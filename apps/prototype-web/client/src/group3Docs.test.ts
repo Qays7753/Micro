@@ -39,7 +39,8 @@ describe("documentation consistency — Group 3 implemented on the remediation b
     expect(section32).toContain("٣٥ / ٢٧ بلا تغيير");
     /* S05 (DOC-014، 2026-10-29): ٤٠/٣٢ — عائلة الأطراف المحفوظة بأمر S05
      * المأذون (نمط D-037 نفسه). */
-    expect(String(localSchemaVersion)).toBe("42");
+    /* M6.3 (قرار D-7): المخطط 43 بعد إسقاط مخازن مانج القديمة. */
+    expect(String(localSchemaVersion)).toBe("43");
     expect(String(localExportVersion)).toBe("35");
   });
 

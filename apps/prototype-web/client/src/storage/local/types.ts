@@ -40,7 +40,10 @@ import type { CommandReceipt } from "@micro-domain/shared/index.js";
  * المعنى) و`command-receipts` (إيصالات الأوامر: استرداد نتيجة المعاملة المنسقة
  * متعددة المصادر) — لا حقول جديدة على سجل قائم ولا ترحيل بيانات؛ القاعدة
  * القديمة تفتح وتجدهما فارغين، وكل الأزواج الموروثة تُقبل كما كانت. */
-export const localSchemaVersion = 42;
+/* M6.3 (المرحلة ٦ — جرد الحذف، قرار المالك D-7): الإصدار 43 يسقط مخازن
+ * مانج المالية القديمة الـ34 فيزيائيًا (deleteObjectStore) ويُبقي الثمانية
+ * المحفوظة (§3.3 + cost-estimates لأدواتي) — لا ترحيل بيانات (D-1). */
+export const localSchemaVersion = 43;
 export const localProfileId = "local-profile";
 export const localPreferencesId = "local-preferences";
 export const localExportFormat = "micro-prototype-local-export";

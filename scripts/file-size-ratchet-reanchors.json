@@ -14045,6 +14045,25 @@
         "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 489->494 nbLOC (baseline-chained)"
       },
       "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 489->494 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "M6-3-TOUCHPOINTS-FLOOR",
+      "date": "2026-11-28",
+      "path": "scripts/check-entity-touchpoints.mjs",
+      "from": {
+        "nbLoc": 249,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "reason": "M6.3 (المرحلة ٦ — جرد الحذف بقرار المالك D-7): إعادة إرساء حد المخازن الأدنى 20→9 بعد إسقاط مخازن مانج المالية القديمة الـ34 فيزيائيًا (الترقية 42→43) — تعليق مؤرخ بنفس الـPR يشرح الانكماش؛ منطق الحارس نفسه لم يتغير.",
+      "authorization": {
+        "ownerReview": "أمر المرحلة ٦ المحصَّن عند 59816891 — كل إرساء نفس-الـPR موثق (النمط المعتمد)",
+        "trigger": "phase-6-prompt-EN.md §M6.3 + قرار المالك D-7 (TRACKER §3)",
+        "ocRef": "ARCH-007"
+      }
     }
   ]
 }

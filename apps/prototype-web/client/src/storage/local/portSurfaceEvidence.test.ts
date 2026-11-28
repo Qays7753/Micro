@@ -140,7 +140,7 @@ describe("P-04 — أدلة سطح منفذ التخزين المحلي (OD-PRES
     );
   });
 
-  it("ثابتا الإصدار كما هما بالقيمة: localSchemaVersion = 42 وlocalExportVersion = 35 (محروسان بقرار مالك؛ المظروف 35 منذ M6.1 والمخطط 42 حتى M6.3)", () => {
+  it("ثابتا الإصدار كما هما بالقيمة: localSchemaVersion = 43 وlocalExportVersion = 35 (محروسان بقرار مالك؛ المظروف 35 منذ M6.1 والمخطط 43 منذ M6.3 بإسقاط مخازن مانج — D-7)", () => {
     /* S14 (DOC-023 / UNIT-002 — عائلتا المنسق): الزوج الحي 41/34 (تصحيح مؤرخ
      * 2026-11-02 DOC-023/S14؛ كان 40/33 — مخزنا period-summaries و
      * command-receipts بنمط D-037 بلا ترحيل بيانات).
@@ -149,7 +149,7 @@ describe("P-04 — أدلة سطح منفذ التخزين المحلي (OD-PRES
      * ترحيل بيانات؛ كان 41/34.
      * M6.1 (المرحلة ٦ — جرد الحذف): لا تغيير هنا عمدًا — ترقية المخطط
      * الفيزيائي (deleteObjectStore) تأتي في M6.3 بقرار مالك موثق. */
-    expect(localSchemaVersion).toBe(42);
+    expect(localSchemaVersion).toBe(43);
     expect(localExportVersion).toBe(35);
   });
 
