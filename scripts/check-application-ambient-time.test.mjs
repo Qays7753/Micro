@@ -9,10 +9,12 @@ import { classifyAmbientTime, ROOT, APPROVED_ID_FALLBACK_SITES } from "./check-a
  * يثبت أن الحارس يمسك بكل ما يجب رفضه ويمرر ما هو معتمد — مع سلبيات
  * خصومية صريحة (تعليقات، نصوص، ||، مستقبل خاطئ، fallback خاطئ، متغيرات
  * معاد تسميتها، قراءات خارج العائلة، بناء محيط، ساعة أداء، مرجع بلا
- * نداء، فشل مغلق عند خطأ التحليل) وثبات الجرد الحي (22 موقعًا).
+ * نداء، فشل مغلق عند خطأ التحليل) وثبات الجرد الحي (3 مواقع بعد جرد
+ * الحذف M6.1 — المرحلة ٦ — جرد الحذف، 2026-11-28؛ كان 25 موقعًا فحُذف
+ * 22 منها بملفاتها).
  *
- * ملاحظة بنيوية: في أشجار الاختبار المؤقتة تغيب الملفات المثبتة الـ21
- * كلها، فتظهر 21 خرق AT-stale-id-fallback-site حتمًا — الاختبارات تعزل
+ * ملاحظة بنيوية: في أشجار الاختبار المؤقتة تغيب الملفات المثبتة الـ3
+ * كلها، فتظهر 3 خرق AT-stale-id-fallback-site حتمًا — الاختبارات تعزل
  * قواعدها المستهدفة بالتصفية وتتحقق من العدد الحتمي صراحة حيث يلزم.
  */
 
@@ -42,12 +44,12 @@ function withTree(build, run) {
 }
 
 describe("check-application-ambient-time (R11 W1b-3 / D-12 — OD-TIME)", () => {
-  it("الجرد الحي: صفر خرق؛ 25 منطقة معتمدة فيها 25 نداء معفى؛ منفذ ساعة واحد؛ التحليل الصريح مسموح (تصحيح مؤرخ 2026-11-22 DOC-041/WS-251 — إضافة بيت اسأل بأمر المالك الملحق §10.2)", () => {
+  it("الجرد الحي: صفر خرق؛ 3 مناطق معتمدة فيها 3 نداءات معفية؛ منفذ ساعة واحد؛ التحليل الصريح مسموح (إعادة إرساء موثقة M6.1 — المرحلة ٦ — جرد الحذف، 2026-11-28: كان الجرد 25 = 21+4 بتصحيح 2026-11-22 DOC-041/WS-251 فحُذف 22 موقعًا بملفاتها في موجة حذف الإدارة القديمة)", () => {
     const { violations, stats } = classifyAmbientTime(ROOT);
     expect(violations).toEqual([]);
-    expect(stats.files).toBeGreaterThan(100);
-    expect(stats.approvedIdFallbackRegions).toBe(25);
-    expect(stats.approvedDateNowCalls).toBe(25);
+    expect(stats.files).toBeGreaterThan(60);
+    expect(stats.approvedIdFallbackRegions).toBe(3);
+    expect(stats.approvedDateNowCalls).toBe(3);
     expect(stats.clockBoundarySites).toBe(1);
     expect(stats.parseCalls).toBeGreaterThan(0);
   });
@@ -254,17 +256,17 @@ describe("check-application-ambient-time (R11 W1b-3 / D-12 — OD-TIME)", () => 
     );
   });
 
-  it("الشكلان المعتمدان في ملف مثبت (fixture للشكل أ والشكل ب) يعفيان النداءَين", () => {
+  it("الشكلان المعتمدان يعفيان نداءَيهما من قراءة الساعة (الشكل أ في ملف مثبت يطابق الجرد؛ الشكل ب بنية سليمة في ملف غير مثبت يُعفى من القراءة ويُرفض للجاتشة فقط — M6.1: لا ملف مثبت شكل-ب حيًا بعد جرد الحذف)", () => {
     const { violations, stats } = withTree(
       tree => {
         write(
           tree,
-          "apps/prototype-web/client/src/application/assets/assetService.ts",
+          "apps/prototype-web/client/src/application/estimates/costEstimateService.ts",
           "export const id = (p: string) => `${p}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;\n",
         );
         write(
           tree,
-          "apps/prototype-web/client/src/application/cost/costService.ts",
+          "apps/prototype-web/client/src/application/demo/ternary.ts",
           'const newId = (prefix: string) =>\n  typeof crypto !== "undefined" && "randomUUID" in crypto\n    ? `${prefix}-${crypto.randomUUID()}`\n    : `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;\nexport { newId };\n',
         );
       },
@@ -272,11 +274,11 @@ describe("check-application-ambient-time (R11 W1b-3 / D-12 — OD-TIME)", () => 
     );
     const rules = rulesOf(violations);
     expect(rules).not.toContain("AT-date-now-out-of-family");
-    expect(rules).not.toContain("AT-new-id-fallback-site");
+    expect(rules).toContain("AT-new-id-fallback-site"); /* الشكل ب في ملف غير مثبت — رفض الجاتشة وحده */
     expect(stats.approvedIdFallbackRegions).toBe(2);
     expect(stats.approvedDateNowCalls).toBe(2);
     expect(rules.filter(rule => rule === "AT-stale-id-fallback-site")).toHaveLength(
-      APPROVED_ID_FALLBACK_SITES.length - 2,
+      APPROVED_ID_FALLBACK_SITES.length - 1,
     );
   });
 

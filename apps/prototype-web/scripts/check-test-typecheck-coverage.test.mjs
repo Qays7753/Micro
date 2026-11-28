@@ -56,7 +56,9 @@ describe("check-test-typecheck-coverage negatives (NF-020 part 2)", () => {
 
   it("the live config is clean and the live test census is non-empty", () => {
     expect(loadTsconfig().exclude ?? []).not.toContain("**/*.test.ts");
-    expect(listTestFiles().length).toBeGreaterThan(200);
+    /* M6.1 (المرحلة ٦ — جرد الحذف): اختبارات الكود المحذوف أزيلت معه —
+     * تعداد الاختبارات الحي انكمش؛ الحد الأدنى أُعيد إرساؤه موثقًا. */
+    expect(listTestFiles().length).toBeGreaterThan(110);
     /* البرنامج الحي يُفحص في المسار الرسمي (pnpm guards) لا هنا — بلا تكرار بطيء. */
   });
 });

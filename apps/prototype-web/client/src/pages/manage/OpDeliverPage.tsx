@@ -267,11 +267,10 @@ export default function OpDeliverPage() {
                 setPriceText(text);
                 setPriceError(null);
                 /* «الكامل» يتبع السعر المرشَّح — رقم خادمي متجدد. */
+                const candidateFils = parseJodInputToFils(text);
                 void fetchDeliverContext({
                   saleId,
-                  ...(parseJodInputToFils(text) === null
-                    ? {}
-                    : { finalPriceFils: parseJodInputToFils(text) }),
+                  ...(candidateFils === null ? {} : { finalPriceFils: candidateFils }),
                 })
                   .then(ctx => {
                     setContext(ctx);

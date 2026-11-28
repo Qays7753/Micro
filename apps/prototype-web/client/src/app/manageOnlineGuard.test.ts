@@ -77,9 +77,10 @@ describe("manage online mode guard (M6)", () => {
   });
 
   it("guards ONLY commit* recipes — reads, replacement, and recovery pass through untouched", () => {
-    const calls: string[] = [];
     const fakeStore = {
-      commitAssetRecord: vi.fn(() => "committed"),
+      /* M6.1 (المرحلة ٦ — جرد الحذف): commitAssetRecord حُذف مع مجاله —
+       * المثال الحي الآن حد إنشاء حساب التكلفة المحروس (S10-MR-001). */
+      commitCostEstimateCreate: vi.fn(() => "committed"),
       readSnapshot: vi.fn(() => "read"),
       replaceSnapshot: vi.fn(() => "replaced"),
       saveFormDraft: vi.fn(() => "draft"),
@@ -87,57 +88,52 @@ describe("manage online mode guard (M6)", () => {
     const guarded = guardLocalStoreForOnlineMode(fakeStore);
 
     // Mode OFF (today): everything passes through exactly as before.
-    expect((guarded.commitAssetRecord as unknown as () => string)()).toBe("committed");
+    expect((guarded.commitCostEstimateCreate as unknown as () => string)()).toBe("committed");
     expect((guarded.readSnapshot as unknown as () => string)()).toBe("read");
 
     // Mode ON (operator-gated, test-only): the financial commit refuses…
     setManageOnlineModeForTest("online_only");
-    expect(() => (guarded.commitAssetRecord as unknown as () => string)()).toThrow(ManageOnlineOnlyError);
+    expect(() => (guarded.commitCostEstimateCreate as unknown as () => string)()).toThrow(
+      ManageOnlineOnlyError,
+    );
     // …while reads, the protected replacement (recovery), and drafts stay available.
     expect((guarded.readSnapshot as unknown as () => string)()).toBe("read");
     expect((guarded.replaceSnapshot as unknown as () => string)()).toBe("replaced");
     expect((guarded.saveFormDraft as unknown as () => string)()).toBe("draft");
-    void calls;
   });
 
   /* Post-Group 6 W1 (EX-D24 / MNG-LOCAL-01 — أمر المالك bd242b3e): تعداد
    * كل وصفة كتابة مالية محروسة — كل واحدة تُرفض رفضًا صادقًا في وضع القطع،
-   * وكل وصفة غير مالية (مسودة/تفضيلات/تهيئة/كتالوج/قراءة) تمر كما هي.
-   * هذا هو اختبار التعداد الذي يتطلبه إغلاق النتيجة. */
+   * وكل وصفة غير مالية (مسودة/تفضيلات/هوية/تقديرات/قراءة) تمر كما هي.
+   * هذا هو اختبار التعداد الذي يتطلبه إغلاق النتيجة.
+   *
+   * M6.1 (المرحلة ٦ — جرد الحذف): وصفات الكتابة المالية المحلية القديمة
+   * حُذفت مع مخازنها (GUARDED_LOCAL_FINANCIAL_WRITES فارغ بصدق) — المحروس
+   * اليوم هو وصفات commit* الباقية على المخزن الوحيد وحدها. */
   it("MNG-LOCAL-01: enumerates EVERY guarded financial mutation — each refuses honestly under online-only", () => {
     const financialRecipes = [
-      "commitAssetRecord",
-      "commitFinancialEventCorrection",
-      "commitOrderUpdate",
-      "commitCashContinuity",
-      "saveOrder",
-      "saveDirectSale",
-      "saveFinancialEvent",
-      "saveSupplierPurchase",
-      "saveShortCashDeclaration",
-      "saveOwnerEntitlementRecord",
-      "saveOwnerEntitlementOpeningBalance",
-      "saveActualTimeRecord",
-      "saveInventoryActivation",
-      "saveExpenseBudget",
-      "saveExpenseBudgetRevisionPair",
+      "commitProfileCreate",
+      "commitProfileRename",
+      "commitPreferencesUpdate",
+      "commitCostEstimateCreate",
+      "commitReplacementIntent",
     ];
     const passThroughRecipes = [
       "readSnapshot",
       "replaceSnapshot",
-      "runProtectedReplacement",
-      "listFinancialEvents",
-      "listExpenseBudgets",
-      "saveDraft",
+      "beginReplacementIntent",
+      "abortReplacementIntent",
+      "readRestoreProtection",
+      "listCommandReceipts",
+      "saveFormDraft",
+      "clearFormDrafts",
       "savePreferences",
       "saveProfile",
       "saveOwnerProfile",
-      "saveCatalogItem",
-      "saveMeasurementUnit",
-      "saveCatalogTemplate",
-      "saveAllocationPolicy",
-      "saveSchedule",
-      "saveRecurrence",
+      "saveCostEstimate",
+      "saveAskHistoryEntry",
+      "saveLocalSecurity",
+      "deleteCostEstimate",
     ];
     const fakeStore: Record<string, ReturnType<typeof vi.fn>> = {};
     for (const recipe of [...financialRecipes, ...passThroughRecipes]) {

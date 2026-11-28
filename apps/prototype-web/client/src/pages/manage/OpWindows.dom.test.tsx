@@ -361,7 +361,7 @@ describe("M5.9 — P-73 إلغاء الطلب", () => {
 
   it("بلا دفعات: تأكيد مباشر بلا قيد ولا سؤال", async () => {
     paramsValue = { saleId: "sale-x" };
-    detailsApi.mockResolvedValue(saleDetails({ prepaymentFils: 0, prepaymentsText: "0.000 د" }));
+    detailsApi.mockResolvedValue(saleDetails({ prepaymentFils: 0, prepaymentFullText: "0.000 د" }));
     render(<OpCancelSalePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_sale"])).toBeTruthy());
     expect(screen.queryByTestId("manage-cancel-keep")).toBeNull();

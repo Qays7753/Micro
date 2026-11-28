@@ -293,7 +293,11 @@ describe("baseline schema v2 (fail-closed)", () => {
     const raw = fs.readFileSync(path.join(REPO_ROOT, "scripts", "file-size-ratchet-baseline.json"), "utf8");
     const baseline = JSON.parse(raw);
     expect(validateBaseline(baseline, raw)).toBeNull();
-    expect(Object.keys(baseline.measurements).length).toBeGreaterThan(450);
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كان الحد 450 فوق شجرة ما قبل
+     * الحذف — حُذفت 318 صفًا لملفات غادرت الشجرة في موجة حذف الإدارة القديمة
+     * (تنظيف عمدي موثق بقاعدة ٣ نفس-الـPR) فصار الأساس 205 صفًا؛ الحد
+     * الجديد 150 يحرس بقاء التعداد جادًا فوق الشجرة الحية المتبقية. */
+    expect(Object.keys(baseline.measurements).length).toBeGreaterThan(150);
     expect(baseline.provenance?.historical_growth_evidence ?? "").toContain("R6-SCAN-F-005");
   });
 });

@@ -22,8 +22,9 @@
  *      الربط بنيوي لا نصي-مجاور: تعليق يحوي النمط أو نص يحويه أو `||`
  *      بدل `??` أو مستقبل خاطئ أو متغير وسيط (alias) — لا يُعفي أيًّا منها.
  *  AT-2 (ratشية المواقع): جرد المناطق المعفاة يطابق حرفيًا القائمة المثبتة
- *      الـ23 موقعًا (19 شكل-أ + 4 شكل-ب) — موقع جديد في ملف غير مثبت
- *      = رفض حتى إعادة إرساء موثقة، وموقع مثبت غادر = رفض (تحديث القائمة).
+ *      (3 مواقع شكل-أ بعد جرد الحذف M6.1 — انظر الملاحظة المؤرخة أدناه) — موقع
+ *      جديد في ملف غير مثبت = رفض حتى إعادة إرساء موثقة، وموقع مثبت غادر =
+ *      رفض (تحديث القائمة).
  *  AT-3 (بناء محيط): `new Date()` بلا وسيط في طبقة التطبيق مسموح حصريًا في
  *      `application/time/clock.ts` داخل شكل `new Date().toISOString()` —
  *      منفذ systemClock الموثق (STR-618): الساعة المحيطية النشطة الوحيدة.
@@ -86,44 +87,25 @@ export const CLOCK_BOUNDARY_FILE = "application/time/clock.ts";
 export const CLOCK_BOUNDARY_SHAPE = "new Date().toISOString()";
 
 /**
- * الجرد المثبت للـ25 موقعًا المعتمدًا (قرار OD-TIME — لا يُعدَّل بصمت؛
- * (تصحيح مؤرخ 2026-11-22 DOC-041/WS-251: 25 = 21 شكل-أ + 4 شكل-ب بعد
- * إضافة بيت اسأل بأمر المالك الملحق §10.2؛ كان العدد الحي 24 = 20+4)
+ * الجرد المثبت للـ3 مواقع المعتمدة (قرار OD-TIME — لا يُعدَّل بصمت؛
  * أي تغيير يتطلب إعادة إرساء موثقة في نفس الـPR مع مرجع مراجعة مالك).
+ * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كان الجرد 25 موقعًا
+ * (21 شكل-أ + 4 شكل-ب — تصحيح مؤرخ 2026-11-22 DOC-041/WS-251) فحُذف
+ * 22 موقعًا منها بملفاتها في موجة حذف الإدارة القديمة (بيت اسأل المقترح،
+ * والأصول، والميزانيات، والنقد بشقيه، والفهرس، والتحصيلات، والتكاليف،
+ * والبيع المباشر، والمسودات، وكتابات الأحداث المالية والأعمال المتكررة،
+ * والتحليل المالي، والودائع المحتجزة، والمخزون، والقروض بنوعيها،
+ * واستحقاقات المالك، وسجل الأطراف، والمصروفات الدورية، والمشتريات،
+ * والزمن الفعلي) — إزالتها من الجرد نتيجة موثقة لجرد الحذف لا تخفيفًا
+ * للحارس: الأشكال المعتمدة نفسها (أ + ب) باقية مطبَّقة كما هي، والباقي
+ * الحي 3 مواقع شكل-أ (التقديرات بشقيها وملف المالك).
  */
 export const APPROVED_ID_FALLBACK_SITES = [
-  /* الملحق §10.2 (قرار المالك المعتمد 2026-11-22 — DOC-041/WS-251، إعادة
-   * إرساء موثقة بنفس الـPR): مولّد معرف مسودة الحدث المالي المقترح في بيت
-   * اسأل — النمط المعتمد نفسه (مساعد واحد لكل ملف). */
-  { file: "application/ask/askFinancialDraftService.ts", shape: "nullish" },
-  { file: "application/assets/assetService.ts", shape: "nullish" },
-  { file: "application/budgets/expenseBudgetService.ts", shape: "nullish" },
-  { file: "application/cash/cashContinuityService.ts", shape: "nullish" },
-  /* S04 (DOC-013، 2026-10-28): مساعد العهدة نفسه انتقل مع recordCashCount إلى خدمة العدّ المستقلة — إرساء بنفس الـPR. */
-  { file: "application/cash/cashCountService.ts", shape: "nullish" },
-  { file: "application/catalog/catalogService.ts", shape: "ternary" },
-  { file: "application/collections/collectionReversalService.ts", shape: "nullish" },
-  { file: "application/cost/costService.ts", shape: "ternary" },
-  { file: "application/direct-sales/directSaleService.ts", shape: "nullish" },
-  { file: "application/drafts/draftService.ts", shape: "ternary" },
   { file: "application/estimates/costEstimateService.ts", shape: "nullish" },
   /* S10 (DOC-019، 2026-10-31): مساعد المعرف نفسه انتقل مع دورة حساب T01 المحفوظ إلى
    * الخدمة الكسولة planningCalculationLifecycle (فصل ميزانية الحزمة) — إرساء بنفس الـPR. */
   { file: "application/estimates/planningCalculationLifecycle.ts", shape: "nullish" },
-  { file: "application/finance/projectFinancialEventWrites.ts", shape: "nullish" },
-  { file: "application/finance/recurringWorkService.ts", shape: "nullish" },
-  { file: "application/financial-analysis/financialAnalysisService.ts", shape: "nullish" },
-  { file: "application/financial-records/retainedDepositService.ts", shape: "nullish" },
-  { file: "application/inventory/inventoryMaterialModel.ts", shape: "nullish" },
-  { file: "application/loans/loanService.ts", shape: "nullish" },
-  { file: "application/loans/receivedLoanService.ts", shape: "nullish" },
-  { file: "application/owner-money/ownerEntitlementService.ts", shape: "nullish" },
-  /* S05 (DOC-014 / UNIT-037، 2026-10-29): مولّد معرف الطرف المحفوظ عند الحفظ الصريح — إرساء بنفس الـPR. */
-  { file: "application/parties/partyLedgerService.ts", shape: "nullish" },
   { file: "application/owner/ownerProfileService.ts", shape: "nullish" },
-  { file: "application/recurring/recurringExpenseService.ts", shape: "nullish" },
-  { file: "application/suppliers/supplierPurchaseService.ts", shape: "nullish" },
-  { file: "application/time/actualTimeService.ts", shape: "ternary" },
 ];
 
 const isTestFile = filePath =>
@@ -342,7 +324,7 @@ export function classifyAmbientTime(repoRoot) {
       violations.push({
         rule: "AT-new-id-fallback-site",
         key: `${file}: ${live.nullish}أ/${live.ternary}ب`,
-        hint: "موقع ID-fallback جديد خارج الجرد المعتمد (25 موقعًا — تصحيح مؤرخ 2026-11-22) — الإضافة تتطلب إعادة إرساء موثقة بمرجع مراجعة مالك في نفس الـPR (نمط ratشة R9/D-07)",
+        hint: "موقع ID-fallback جديد خارج الجرد المعتمد (3 مواقع بعد جرد الحذف M6.1 — 2026-11-28) — الإضافة تتطلب إعادة إرساء موثقة بمرجع مراجعة مالك في نفس الـPR (نمط ratشة R9/D-07)",
       });
     }
   }
@@ -366,7 +348,7 @@ function main() {
     `application-ambient-time: PASS — ${stats.files} ملف إنتاج تطبيقي؛ ` +
       `${stats.approvedIdFallbackRegions} منطقة ID-fallback معتمدة فيها ${stats.approvedDateNowCalls} نداء Date.now() معفى؛ ` +
       `${stats.parseCalls} تحليلًا صريحًا (مسموح)؛ منفذ الساعة الموثق ${stats.clockBoundarySites} موقعًا؛ ` +
-      `صفر قراءة ساعة غير عائلية (ratشة OD-TIME على جرد 25 موقعًا: 21 شكل-أ + 4 شكل-ب — تصحيح مؤرخ 2026-11-22 DOC-041/WS-251)`,
+      `صفر قراءة ساعة غير عائلية (ratشة OD-TIME على جرد 3 مواقع: 3 شكل-أ + 0 شكل-ب بعد جرد الحذف M6.1 — المرحلة ٦ — جرد الحذف، 2026-11-28؛ كان الجرد 25 = 21+4 بتصحيح 2026-11-22 DOC-041/WS-251 فحُذفت 22 موقعًا بملفاتها)`,
   );
 }
 

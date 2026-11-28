@@ -17,7 +17,7 @@
  *  - **الخارج (EXITING):** تأكيدٌ تعبيره ينتهي بمعرّف `…Minor` (الورقة
  *    الأخيرة في نص التعبير) إلى نوع غير-Minor:
  *      · `as number` — تضييق هوية بعد فحوص null (MoneyMinor = number
- *        بالسياسة): **راتشة عضوية** على 13 موقعًا مقيسة حية عند 5ef4ce08؛
+ *        بالسياسة): **راتشة عضوية** — كانت 13 موقعًا عند 5ef4ce08 فحُذفت كلها في جرد الحذف M6.1 (2026-11-28) فصار الأساس صفرًا؛
  *        النمو أو غياب موقع = فشل (إعادة إرساء بنفس الـPR).
  *      · أي نوع آخر (`as unknown` و`as string` ووحدة أخرى…) = **غير مصرح**
  *        إطلاقًا — فشل دائم (جسر التبييض `as unknown` يُصاد هنا قبل طبقته).
@@ -61,14 +61,13 @@ export const APPROVED_ZONES = [
  * 2026-10-14) — مفاتيح مستقرة بالمحتوى (الملف :: نص التعبير as number)
  * مع تعداد كل مفتاح (موقعان متطابقان النص في نفس الملف = عدّ 2).
  */
-export const EXIT_NARROWING_BASELINE = {
-  "apps/prototype-web/client/src/application/inventory/inventoryMaterialLifecycle.ts :: input.opening.valueMinor as number": 3,
-  "apps/prototype-web/client/src/application/inventory/inventoryMaterialLifecycle.ts :: input.valueMinor as number": 3,
-  "apps/prototype-web/client/src/application/transfers/transferFamilyValidators.ts :: value.residualValueMinor as number": 2,
-  "apps/prototype-web/client/src/application/transfers/transferFamilyValidators.ts :: value.cashDeltaMinor as number": 1,
-  "apps/prototype-web/client/src/application/transfers/transferFamilyValidators.ts :: value.valueDeltaMinor as number": 1,
-  "apps/prototype-web/client/src/application/transfers/transferSnapshotValidation.ts :: entry.cashDeltaMinor as number": 3,
-};
+/* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): الأساس كان 13 موقعًا في 6
+ * مفاتيح (قياس 5ef4ce08) فحُذفت كلها من الشجرة في موجة حذف الإدارة
+ * القديمة — مدققات عائلات المخزون/المالية المحذوفة غادرت ملفاتها
+ * الباقية فصار القياس الحي صفر مواقع تضييق؛ أُفرغ الأساس بجرد موثق
+ * نفس-الـPR (تضييق لا توسيع: أي موقع جديد يُرفض حتى إعادة إرساء موثقة —
+ * القاعدة قائمة كما هي). */
+export const EXIT_NARROWING_BASELINE = {};
 
 const isTestFile = filePath => /\.(?:test|spec|fixture)\.[jt]sx?$/.test(filePath) || filePath.includes("__fixtures__");
 const isDist = filePath => filePath.includes(`${path.sep}dist${path.sep}`);

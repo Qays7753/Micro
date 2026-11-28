@@ -38,6 +38,13 @@ export /* EX-D21 (Phase B — 2026-11-14): أُزيل بند AppHeader.tsx من 
  * «قريبًا» أُزيلت مع تحول «اسأل Micro» إلى مدخل حقيقي إلى /ask؛ لا حوار
  * في AppHeader بعد الآن (السجل للأسطح المعلنة فقط — قاعدة الحارس نفسها). */
 const CLASSIFIED_DIALOG_SURFACES = [
+  /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): حُذفت خمسة أسطح من الشجرة مع
+   * ملفاتها في موجة حذف الإدارة القديمة (لوحة «وظائف المالية» FinanceFunctionsBoard،
+   * ولوحات الرئيسية Home، وورقة الإجراءات السريعة QuickActionSheet، وأقسام
+   * تفاصيل المصروف الدوري RecurringExpenseDetail بعد أن صارت regions، ولوحة
+   * حالة دفع المصروف في Finance) — إزالتها من السجل المصنف نتيجة موثقة
+   * لجرد الحذف لا تخفيفًا للحارس؛ الأسطح الحية كلها ما زالت مصنفة ومفحوصة
+   * كما هي، وأي سطح حواري جديد يُرفض حتى يصنف في نفس الـPR (القاعة قائمة). */
   /* S02-B (SH-04 — UNIT-042، إلغاء المالك 2026-10-24): أسطح القفل الثلاثة
    * (AppLockGate وDataActionPinGate وprotectionBlocked في الإعدادات) حُذفت
    * مع مكوّناتها — لا غطاء قفل ولا بوابة رمز بعد اليوم؛ إزالتها من السجل
@@ -62,60 +69,6 @@ const CLASSIFIED_DIALOG_SURFACES = [
     model: "TRUE_MODAL",
     focusContract:
       "conformant UNIT-001 — veil + focus-in + Tab-cycle trap + Escape + back-sentinel + restore to trigger",
-  },
-  {
-    /* UNIT-013 / AF-B (تنفيذ S15 بالأمر الموحد §5): لوحة «وظائف المالية» —
-     * وصول واحد غير مودال عند الطلب: تفتح بتركيز على زر إغلاقها (focus-in)،
-     * وEscape/زر الإغلاق/رجوع الهاتف يغلقونها، والصفحة تعيد التركيز إلى زر
-     * الفتح عند الإغلاق (restore to trigger عبر onClose)؛ لا فخ تركيز لغير
-     * المودال (قرار OD-A11Y)؛ مصنفة بنفس الـPR الذي أدخلها (قاعدة الحارس). */
-    file: "components/finance/FinanceFunctionsBoard.tsx",
-    role: "dialog",
-    ariaModal: false,
-    model: "NON_MODAL",
-    focusContract:
-      "conformant UNIT-013 — focus-in on open (close button) + Escape + close button; focus restored to the opener by the page on close; no trap by design (OD-A11Y non-modal)",
-  },
-  {
-    /* UNIT-003 (S16 — HOME-A2): لوحات الرئيسية الأربع (عرض الكل، اختيار
-     * الفترة، معلومات الرئيسية !، اسأل Micro الثانوي) — غير مودالة بقرار
-     * OD-A11Y: Escape يغلقها، والإغلاق الصريح يعيد التركيز لمشغّله، ولا فخ
-     * تركيز لغير المودال؛ مصنفة بنفس الـPR الذي أدخلها (قاعدة الحارس). */
-    file: "pages/Home.tsx",
-    role: "dialog",
-    ariaModal: false,
-    model: "NON_MODAL",
-    focusContract:
-      "conformant UNIT-003/S16 — Escape closes the open layer; explicit close restores focus to its trigger; no trap by design (OD-A11Y non-modal)",
-  },
-  {
-    file: "components/layout/QuickActionSheet.tsx",
-    role: "alertdialog",
-    ariaModal: null,
-    model: "NESTED_CONFIRM",
-    focusContract: "none by design — تأكيد مهمل-الإدخال داخل ورقة قائمة؛ غير تطبيقي-المودال فلا aria-modal",
-  },
-  {
-    file: "pages/RecurringExpenseDetail.tsx",
-    role: "region",
-    ariaModal: null,
-    model: "INLINE_REGION",
-    focusContract:
-      "D-13 منفذ — أقسام داخلية موسعة مصرحة region (كانت dialog خطأً)؛ لا فخ ولا إزاحة تركيز (قرار OD-A11Y: لا فخ لغير المودال)",
-  },
-  {
-    /* F-002 (UXR-03 — أمر W02/UXR-D09): سؤال حالة دفع المصروف — لوحة صغيرة
-     * غير مودالة فوق المالية (نمط لوحات الرئيسية القائم): تفتح بتركيز على
-     * أول أزرارها (focus-in)، وEscape/زر الإلغاء/الخلفية يغلقونها ويعيدون
-     * التركيز لزر «مصروف» الظاهر (restore to trigger)، واختيار الحالة يوجه
-     * للمحرر القائم فورًا؛ لا فخ تركيز لغير المودال (قرار OD-A11Y)؛ مصنفة
-     * بنفس الـPR الذي أدخلها (قاعدة الحارس). */
-    file: "pages/Finance.tsx",
-    role: "dialog",
-    ariaModal: false,
-    model: "NON_MODAL",
-    focusContract:
-      "conformant F-002/UXR-03 — focus-in on open (first choice) + Escape/cancel restore focus to the expense trigger; backdrop closes without restore (pointer user — the standing Home-panels pattern); no trap by design (OD-A11Y non-modal)",
   },
   {
     /* الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §4 G01، 2026-11-22):

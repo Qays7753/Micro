@@ -361,7 +361,7 @@ describe("R7 component->page regression class (R8-F-019)", () => {
       "export const formatMoney = 1;\n",
     );
     const result = checkModuleBoundaries(root);
-    /* (R11 W1A-1 / D-01 — 2026-10-14): الشجرة التركيبية لا تحمل ملفات أساس R8 الـ19 الحية، فيُتوقع من نظافة الأساس
+    /* (R11 W1A-1 / D-01 — 2026-10-14): الشجرة التركيبية لا تحمل ملفات أساس R8 الـ12 الحية (M6.1 — جرد الحذف 2026-11-28: كان 19)، فيُتوقع من نظافة الأساس
      * أن تفشل هنا بأسباب غير متعلق بهدف هذا الاختبار (الاتجاه القانوني صفحة→مكوّن) —
      * يُحصر التأكيد على القواعد المختبرة هنا، ونظافة أساس R8 يختبرها جهاز R8 المختص أدناه على المستودع الحي. */
     expect(result.violations.filter(v => !v.rule.startsWith("R8") && !v.rule.startsWith("R9"))).toEqual([]);
@@ -380,18 +380,33 @@ describe("R7 component->page regression class (R8-F-019)", () => {
 });
 
 describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD Option A)", () => {
-  it("the full baseline is exactly 23 keys and the historical 17 is a strict subset modulo the two documented retirements" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23 — حافة نوع حارس الوضع المتصل (النوع وحده). */, () => {
-    expect(UI_TO_STORAGE_TYPE_BASELINE).toHaveLength(23);
-    expect(new Set(UI_TO_STORAGE_TYPE_BASELINE).size).toBe(23);
-    expect(UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17).toHaveLength(17);
+  it("the full baseline is exactly 12 keys and the historical 17 (now 6) is a strict subset modulo the documented retirements" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23؛ M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): 23→12 — 11 مفتاحًا غادرت الشجرة مع صفحات ومكوّنات الإدارة القديمة المحذوفة (تضييق موثق). */, () => {
+    expect(UI_TO_STORAGE_TYPE_BASELINE).toHaveLength(12);
+    expect(new Set(UI_TO_STORAGE_TYPE_BASELINE).size).toBe(12);
+    expect(UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17).toHaveLength(6);
     /* S10 (UNIT-030/031/032 — أمر b56967d8/DOC-019، نفس-الـPR): مفتاحان
      * تاريخيان تُقاعدا بتوثيق — EstimateDetail.tsx وTools.tsx لم يعودا
      * يستوردان أنواع التخزين إطلاقًا على الشجرة الحية (صفر استيراد storage)،
      * فبقاؤهما في الأساس خرق نظافة المفاتيح المتقدمة؛ التقاعدهما تضييق
      * لا توسيع (الحافة صارت ممنوعة لا مسموحة). */
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): +11 مفتاحًا تاريخيًا تقاعد
+     * مع حذف الإدارة القديمة (المحررات الثمانية المحذوفة ومكوّنا
+     * MaterialSheet وAgreementContextPanel المحذوفان وصفحة حماية البيانات
+     * التي فقدت استيراد أنواع التخزين) — 17 → 6 قائمة و2 → 13 تقاعدًا. */
     const RETIRED_HISTORICAL_2 = [
       "apps/prototype-web/client/src/pages/EstimateDetail.tsx -> @/storage/local/types",
       "apps/prototype-web/client/src/pages/Tools.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/components/cost/MaterialSheet.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/components/order/AgreementContextPanel.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/AgreementEditor.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/CostEditor.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/DraftEditor.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/Finance.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/NewDraft.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/OrderDetail.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/Orders.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/ScheduleEditor.tsx -> @/storage/local/types",
     ];
     for (const key of UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17) {
       const stillPresent = UI_TO_STORAGE_TYPE_BASELINE.includes(key);
@@ -417,10 +432,10 @@ describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD 
     ]);
   });
 
-  it("the live repository passes at the baseline: 23 type edges, zero violations" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23. */, () => {
+  it("the live repository passes at the baseline: 12 type edges, zero violations" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23؛ M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): 23→12 — تضييق موثق مع حذف الإدارة القديمة. */, () => {
     const result = checkModuleBoundaries(REPO_ROOT);
     expect(result.ok).toBe(true);
-    expect(result.stats.uiToStorageType).toBe(23);
+    expect(result.stats.uiToStorageType).toBe(12);
   });
 
   it("growth: a new type-only UI->storage edge is rejected", () => {
@@ -540,7 +555,8 @@ describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD 
     write(root, "apps/prototype-web/client/src/pages/Unrelated.tsx", "export const u = 1;\n");
     const result = checkModuleBoundaries(root);
     const stale = result.violations.filter(v => v.rule === "R8-baseline-stale");
-    expect(stale).toHaveLength(23);
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): الأساس 23 ← 12 مفتاحًا. */
+    expect(stale).toHaveLength(12);
     /* على المستودع الحي: صفر مفاتيح متقدمة (يثبته اختبار المستودع الحي أعلاه). */
   });
 
@@ -553,22 +569,24 @@ describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD 
     );
     write(
       root,
-      "apps/prototype-web/client/src/pages/Finance.tsx",
+      "apps/prototype-web/client/src/pages/Settings.tsx",
       'import type { StoredThing } from "../storage/local/types";\nexport function p(x: StoredThing) { return x; }\n',
     );
     /* الملف مسجل في الأساس بالمحدد المستعار؛ الحافة الحية صارت بالمحدد النسبي —
-     * مفتاح جديد (نمو) + المفتاح المسجل غادر (قِدم) في آن واحد: التبديل مرئي من الجهتين. */
+     * مفتاح جديد (نمو) + المفتاح المسجل غادر (قِدم) في آن واحد: التبديل مرئي من الجهتين.
+     * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كان التمرين على Finance.tsx
+     * فحُذفت صفحتها من الشجرة ومن الأساس — انتقل إلى صفحة حية مسجلة (Settings). */
     const result = checkModuleBoundaries(root);
     expect(
       result.violations.some(
         v =>
           v.rule === "R8-ui-to-storage-type" &&
-          v.key.includes("pages/Finance.tsx") &&
+          v.key.includes("pages/Settings.tsx") &&
           v.key.includes("../storage/local/types"),
       ),
     ).toBe(true);
     expect(
-      result.violations.some(v => v.rule === "R8-baseline-stale" && v.key.includes("pages/Finance.tsx")),
+      result.violations.some(v => v.rule === "R8-baseline-stale" && v.key.includes("pages/Settings.tsx")),
     ).toBe(true);
   });
 });
@@ -646,7 +664,7 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
 
   const r9Only = result => result.violations.filter(v => v.rule.startsWith("R9"));
 
-  it("the live repository passes on the recorded census: 124 edges (84 value + 40 type) — M1.2 cut the estimate->order link 126/84/42 -> 124/84/40 (2026-11-26)", () => {
+  it("the live repository passes on the recorded census: 14 edges (13 value + 1 type) — M6.1 deletion inventory cut 124/84/40 -> 14/13/1 (2026-11-28)", () => {
     /* M1.2 (manage-v2 phase 1، IMPACT S2، 2026-11-26): -2 type edges —
      * orderDetailViewModel.ts لم يعد يستورد draftService ولا
      * costEstimateService (قطع ربط التقدير بتكلفة الطلب)؛ الزوجان
@@ -698,9 +716,17 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
      * وcostEstimateService (قطع رابط التقدير بتكلفة الطلب)؛ الزوجان
      * agreements->drafts/agreements->estimates تقاعدا والأغلف أعيد
      * اشتقاقها؛ تضييق لا توسيع (راجع تقرير الموجة A). */
-    expect(result.stats.houseEdges).toBe(124);
-    expect(result.stats.houseEdgesValue).toBe(84);
-    expect(result.stats.houseEdgesType).toBe(40);
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): حُذفت بيوت الإدارة المالية
+     * القديمة بأكملها فغادرت 110 حواف مسجلة الشجرة، وحُلّت دورتا البيوت
+     * المسجلتان (value {preferences,time} وtype {collections,finance,
+     * financial-analysis,fulfillment,recurring}) فأُزال إرساؤهما، وأُضيفت
+     * حافة preferences/operatingMode -> time/clock (هدف معفى — بيت
+     * التفضيلات ورث «طريقة العمل»)؛ كل الحواف الـ14 الحية على أهداف معفاة
+     * OD-10 فالأغلف المحكومة صفر — 124/84/40 ← 14/13/1 إعادة إرساء موثقة
+     * نفس-الـPR بمنهج الحارس نفسه. */
+    expect(result.stats.houseEdges).toBe(14);
+    expect(result.stats.houseEdgesValue).toBe(13);
+    expect(result.stats.houseEdgesType).toBe(1);
   });
 
   it("fail-closed: a missing census file is a violation, never a pass", () => {

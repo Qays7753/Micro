@@ -28,14 +28,12 @@ describe("Prototype navigation contract", () => {
     expect(getNavigationLabel("/tools")).toBe("أدواتي");
     expect(getNavigationLabel("/delivery")).toBe("التوصيل");
     expect(getNavigationLabel("/market")).toBe("السوق");
-    expect(getNavigationLabel("/parties")).toBe("العملاء والموردون");
-    expect(getNavigationLabel("/cash")).toBe("محافظ النقد");
+    /* M6.1 (المرحلة ٦): تسميات المسارات المحذوفة (/parties و/cash و/catalog
+     * وغيرها) سقطت مع صفحاتها. */
     expect(getNavigationLabel("/settings")).toBe("الإعدادات");
-    /* N-06 (Wave 4.2): الاسم الموحد للكتالوج — «منتجاتي وخدماتي» لا «الكتالوج». */
-    expect(getNavigationLabel("/catalog")).toBe("منتجاتي وخدماتي");
-    /* S17 (DOC-026 / UNIT-033): التسمية المستقلة تقاعدت مع سطحها — المسار
-     * القديم يسقط إلى تسمية بادئته العامة حتى تحيله الموجّهات إلى الإعدادات
-     * حيث يقيم قسم «فحص البيانات». */
+    /* S17 (DOC-026 / UNIT-033) ثم M6.1 (المرحلة ٦): تسميات الكتالوج
+     * والسلامة تقاعدت مع سطحيهما — المسار القديم يسقط إلى تسمية بادئته
+     * العامة حتى تحيله الموجّهات إلى الإعدادات. */
     expect(getNavigationLabel("/tools/integrity")).toBe("أدواتي");
   });
 

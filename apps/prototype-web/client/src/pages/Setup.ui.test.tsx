@@ -646,10 +646,9 @@ describe("UNIT-001 name draft — separate from the identity, explicit restore (
     expect(await screen.findByTestId("setup-draft-offer")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "أكمل الإعداد" }));
     expect((screen.getByLabelText("اسم المشروع") as HTMLInputElement).value).toBe("مسودة تراثية");
-    /* لا أي حقل نقدي عُرض، ولا أي سجل محفظة/افتتاح نشأ — الاسم وحده. */
+    /* لا أي حقل نقدي عُرض — الاسم وحده. M6.1 (المرحلة ٦ — جرد الحذف): لا
+     * مخزن محافظ في النظام الباقي أصلًا فلا سجل قد يُنشأ. */
     expect(screen.queryByLabelText(/محفظة/)).toBeNull();
-    const wallets = await store.listCashWallets();
-    expect(wallets).toMatchObject({ ok: true, value: [] });
     expect(createSpy).not.toHaveBeenCalled();
   });
 
@@ -734,11 +733,10 @@ describe("UNIT-001 name draft — separate from the identity, explicit restore (
       expect(listed.value).toHaveLength(1);
       expect(listed.value[0]).toMatchObject({ id: "setup:new" });
     }
-    /* لا مشروع ولا أي اتفاق/حدث مالي من المسودة إطلاقًا. */
+    /* لا مشروع من المسودة إطلاقًا. M6.1 (المرحلة ٦ — جرد الحذف): لا طلبات
+     * في المخزن المحلي الباقي أصلًا فلا سجل قد يُنشأ. */
     const profile = await store.getProfile();
     expect(profile).toMatchObject({ ok: true, value: null });
-    const orders = await store.listOrders();
-    expect(orders.ok).toBe(true);
   });
 });
 
@@ -753,12 +751,14 @@ describe("UNIT-001 neighbors and financial safety (R13/AC07/ACD001/ACD024)", () 
     });
     fireEvent.click(screen.getByRole("button", { name: "احفظ وابدأ" }));
     await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/?setup=1", { replace: true }));
-    const wallets = await store.listCashWallets();
-    expect(wallets).toMatchObject({ ok: true, value: [] });
-    const events = await store.listFinancialEvents();
-    expect(events.ok).toBe(true);
-    if (events.ok) expect(events.value).toHaveLength(0);
-    /* لا أي سجل افتتاح/محفظة/حركة — الهوية وحدها. */
+    /* M6.1 (المرحلة ٦ — جرد الحذف): لا عائلات مالية في المخزن المحلي
+     * أصلًا — إتمام الإعداد يكتب الهوية وحدها واللقطة الباقية فارغة عداها. */
+    const snapshot = await store.readSnapshot();
+    expect(snapshot).toMatchObject({ ok: true });
+    if (snapshot.ok) {
+      expect(snapshot.value.costEstimates ?? []).toHaveLength(0);
+      expect(snapshot.value.commandReceipts ?? []).toHaveLength(0);
+    }
     const profile = await store.getProfile();
     expect(profile).toMatchObject({ ok: true, value: { activityName: "مشروع بلا محفظة" } });
   });
@@ -969,11 +969,14 @@ describe("UNIT-001 setup draft autosave — the concurrency contract is honored 
     expect(await readDraftName(store)).toBe("مسودة أحدث");
     /* قيم المستخدم باقية في الحقل كما هي. */
     expect(input.value).toBe("اسم هذه النافذة المعدل");
-    /* لا أي أثر مالي من أي مسار مسودة. */
-    const events = await store.listFinancialEvents();
-    expect(events).toMatchObject({ ok: true, value: [] });
-    const wallets = await store.listCashWallets();
-    expect(wallets).toMatchObject({ ok: true, value: [] });
+    /* لا أي أثر مالي من أي مسار مسودة. M6.1 (المرحلة ٦ — جرد الحذف): لا
+     * عائلات مالية في المخزن الباقي أصلًا — اللقطة عدا الهوية فارغة. */
+    const snapshot = await store.readSnapshot();
+    expect(snapshot).toMatchObject({ ok: true });
+    if (snapshot.ok) {
+      expect(snapshot.value.costEstimates ?? []).toHaveLength(0);
+      expect(snapshot.value.commandReceipts ?? []).toHaveLength(0);
+    }
     const profile = await store.getProfile();
     expect(profile).toMatchObject({ ok: true, value: null });
   });

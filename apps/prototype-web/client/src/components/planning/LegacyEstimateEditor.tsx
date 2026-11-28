@@ -8,7 +8,6 @@
 import { PackageOpen, Save, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MoneyValue } from "@/components/presentation/DisplayValue";
-import { readMaterialSuggestions, type MaterialSuggestion } from "@/application/inventory";
 import { EnglishNumberInput } from "@/components/forms/EnglishNumberInput";
 import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button } from "@/components/primitives";
@@ -51,8 +50,9 @@ export function LegacyEstimateEditor({
 }: {
   estimate: CostEstimate;
   service: CostEstimateService;
-  /* المجموعة ٣ (عقد D5): مقترحات مواد المحرر القديم — تعبئة أرقام مقترحة
-   * فقط من قارئ القراءة؛ لا حركة مخزون ولا حدث نقدي من التقدير أبدًا. */
+  /* M6.1 (المرحلة ٦ — R-14، جرد الحذف): لا مخزون في النظام الجديد فمقترحات
+   * المواد انتهت معه — الخاصية تبقى (المستدعي الوحيد يمرر null دائمًا)
+   * والإدخال اليدوي الكامل يبقى كما هو. */
   inventory: { overview: () => Promise<{ ok: boolean; value?: unknown }> } | null;
   onSaved: () => void;
   onGuardStateChange: (state: LegacyEditorGuardState | null) => void;
@@ -101,18 +101,10 @@ export function LegacyEstimateEditor({
     savedToken,
   );
 
-  /* عقد D5: المقترحات من آخر استلام — تعبئة مقترحة بلا أي أثر. */
-  const [materialSuggestions, setMaterialSuggestions] = useState<readonly MaterialSuggestion[]>([]);
-  useEffect(() => {
-    let active = true;
-    if (!inventory) return;
-    void readMaterialSuggestions(inventory as never).then(suggestions => {
-      if (active && suggestions) setMaterialSuggestions(suggestions);
-    });
-    return () => {
-      active = false;
-    };
-  }, [inventory]);
+  /* عقد D5: المقترحات من آخر استلام — تعبئة مقترحة بلا أي أثر.
+   * M6.1 (المرحلة ٦ — جرد الحذف): مصدر المقترحات (مخزون مانج القديم) حُذف
+   * مع مجاله — لا مقترحات بعد اليوم؛ الإدخال اليدوي كامل كما هو. */
+  void inventory;
 
   async function save(): Promise<boolean> {
     setSaving(true);
@@ -193,39 +185,6 @@ export function LegacyEstimateEditor({
         <span>عنوان الحساب</span>
         <input value={title} onChange={event => setTitle(event.target.value)} />
       </label>
-      {materialSuggestions.length > 0 ? (
-        <div className="micro-suggest-group" data-testid="legacy-material-suggestions">
-          <small className="micro-suggest-group-label">مقترحات من موادك — السعر من آخر استلام</small>
-          <div className="micro-suggest-chip-row">
-            {materialSuggestions.map(suggestion => (
-              <button
-                key={suggestion.materialId}
-                className="micro-suggest-chip"
-                type="button"
-                onClick={() => {
-                  setMaterials(current => {
-                    const emptyIndex = current.findIndex(item => !item.name.trim());
-                    const filled: EditableMaterial = {
-                      uiId: emptyIndex >= 0 ? current[emptyIndex]!.uiId : `lm-${Date.now()}`,
-                      name: suggestion.name,
-                      quantity: 1,
-                      unit: suggestion.unit,
-                      unitPriceMinor: suggestion.unitPriceMinor ?? 0,
-                      materialId: suggestion.materialId,
-                    };
-                    if (emptyIndex >= 0)
-                      return current.map((item, index) => (index === emptyIndex ? filled : item));
-                    return [...current, filled];
-                  });
-                }}
-              >
-                {suggestion.name}
-                {suggestion.unitPriceMinor !== null ? " · بآخر سعر استلام" : " · بلا سعر بعد"}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
       {materials.map((material, index) => (
         <div className="micro-field-grid" key={material.uiId}>
           <label className="micro-field">

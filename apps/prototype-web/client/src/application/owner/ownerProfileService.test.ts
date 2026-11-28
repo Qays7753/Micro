@@ -59,10 +59,12 @@ describe("OwnerProfileService", () => {
     const snapshot = await store.readSnapshot();
     expect(snapshot.ok && snapshot.value.ownerProfile?.displayName).toBe("أم عبد");
     const restored = new MemoryLocalStore();
+    /* M6.1 (المرحلة ٦ — جرد الحذف): شكل اللقطة انكمش إلى العائلات الباقية —
+     * البديل الفارغ الصادق هو حقولها الخمسة وحدها. */
     await restored.replaceSnapshot(
       snapshot.ok
         ? snapshot.value
-        : { profile: null, preferences: null, drafts: [], orders: [], schedules: [], financialEvents: [] },
+        : { profile: null, ownerProfile: null, preferences: null, costEstimates: [], commandReceipts: [] },
     );
     const reread = await restored.getOwnerProfile();
     expect(reread.ok && reread.value?.displayName).toBe("أم عبد");

@@ -10,7 +10,10 @@
  * الحفظ/الفتح/التحديث/الحذف يبقى صفر أثر أعمال، والفتح لا يعيد تسعير
  * التاريخ بأسعار اليوم.
  */
-import { calculateCostSnapshot } from "@micro-domain/craft-order/index.js";
+/* M6.1 (المرحلة ٦ — سابقة M1.1 الموثقة): مصدر لقطة التكلفة صار النواة
+ * المحايدة `src/domain/costing` مباشرة (كانت عبر إعادة التصدير التوافقية
+ * لمجال طلبات الصنعة المحذوف — جرد الحذف). */
+import { calculateCostSnapshot } from "@micro-domain/costing/index.js";
 import type { CostEstimate, DraftCostMaterial, DraftCostTime } from "@/storage/local/types";
 import type { CostEstimateStore } from "@/storage/local/capabilities/costEstimateStore";
 import {

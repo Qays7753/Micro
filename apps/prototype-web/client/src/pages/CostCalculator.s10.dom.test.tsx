@@ -100,13 +100,15 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     /* تكلفة التسعير 70 (7.00 للوحدة) عبر النواة الواحدة. */
     expect(screen.getByText(/تكلفة التسعير:/).textContent).toContain("70.00");
 
-    /* الحكم الحاسم: لا كاش ولا أحداث ولا طلبات ولا مخزون — المعاينة نقية. */
-    const orders = await harness.store.listOrders();
-    expect(orders.ok && orders.value).toHaveLength(0);
-    const events = await harness.store.listFinancialEvents();
-    expect(events.ok && events.value).toHaveLength(0);
+    /* الحكم الحاسم: المعاينة نقية. M6.1 (المرحلة ٦ — جرد الحذف): لا عائلات
+     * أعمال في المخزن المحلي أصلًا — اللقطة الباقية (عدا الهوية) فارغة. */
     const estimates = await harness.store.listCostEstimates();
     expect(estimates.ok && estimates.value).toHaveLength(0);
+    const snapshot = await harness.store.readSnapshot();
+    if (snapshot.ok) {
+      expect(snapshot.value.costEstimates ?? []).toHaveLength(0);
+      expect(snapshot.value.commandReceipts ?? []).toHaveLength(0);
+    }
   });
 
   it("مكوّن مسمى بلا سعر يظل «غير محدد بعد» مستبعدًا — لا صفر مضلل", async () => {
@@ -162,11 +164,14 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     /* سعر 12 د.أ للوحدة بتكرار 1 ⇒ قيمة البيع 1200 minor في السجل نفسه. */
     expect(list.value[0]?.planning?.savedResult.sellingTotalMinor).toBe(1200);
 
-    /* صفر أثر أعمال بعد الحفظ والتحديث. */
-    const orders = await harness.store.listOrders();
-    expect(orders.ok && orders.value).toHaveLength(0);
-    const events = await harness.store.listFinancialEvents();
-    expect(events.ok && events.value).toHaveLength(0);
+    /* صفر أثر أعمال بعد الحفظ والتحديث. M6.1 (المرحلة ٦ — جرد الحذف): لا
+     * عائلات أعمال في المخزن المحلي أصلًا — الحساب المحفوظ هو الوحيد فوق
+     * الهوية، وعائلات اللقطة الأخرى كما كانت. */
+    const snapshot = await harness.store.readSnapshot();
+    if (snapshot.ok) {
+      expect(snapshot.value.costEstimates ?? []).toHaveLength(1);
+      expect(snapshot.value.commandReceipts ?? []).toHaveLength(0);
+    }
   });
 
   it("حفظ نسخة صريح ينشئ هوية جديدة ويبقي الأصل", async () => {

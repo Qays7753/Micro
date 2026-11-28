@@ -10,7 +10,7 @@
  * EX-D19: حاملو دور السائق يرون بند «بوابة السائق» الصريح داخل القائمة —
  * تبديل السياق صريح ومصرح به (لا يمنح صلاحيات إضافية). */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, CircleUserRound, Landmark, MessageCircleQuestion, Settings, Truck } from "lucide-react";
+import { ChevronDown, CircleUserRound, MessageCircleQuestion, Settings, Truck } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { withReturnTo } from "@/app/navigationContract";
 
@@ -105,7 +105,8 @@ export function AppHeader({
       label: "الحساب والمشروع",
       items: [
         { id: "account", label: accountLabel, icon: CircleUserRound, href: "/profile" },
-        { id: "project-data", label: "بيانات المشروع", icon: Landmark, href: "/foundation" },
+        /* M6.1 (المرحلة ٦): مدخل «بيانات المشروع» إلى صفحة الأساس المحذوفة
+         * أزيل — بيانات المشروع تجد مكانها في الإعدادات ومانج-في₂. */
       ],
     },
     {

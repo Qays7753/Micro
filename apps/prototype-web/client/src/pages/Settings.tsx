@@ -1,30 +1,18 @@
-import {
-  Activity,
-  ArrowRight,
-  BellRing,
-  ChevronLeft,
-  CircleDollarSign,
-  CircleUserRound,
-  Download,
-  FileCheck2,
-  Hammer,
-  MoonStar,
-  RotateCcw,
-  Save,
-  Shield,
-  SlidersHorizontal,
-  Upload,
-  WalletCards,
-} from "lucide-react";
+import { ArrowRight, ChevronLeft, CircleUserRound, SlidersHorizontal, WalletCards } from "lucide-react";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
-import { useLocation, useSearch } from "wouter";
+import { useLocation } from "wouter";
 import { useReturnPath } from "@/app/useReturnNavigation";
 import { withReturnTo } from "@/app/navigationContract";
 import { getPrototypeLocalStore, usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
-import type { OperatingModeValue } from "@/application/time";
+/* M6.1 (المرحلة ٦ — جرد الحذف): بيت «طريقة العمل» انتقل مع مجال الوقت
+ * الفعلي المحذوف إلى application/preferences/operatingMode فوق مخزن
+ * التفضيلات المحفوظ — نفس سلوك القراءة والحفظ حرفيًا. */
+import {
+  readOperatingMode,
+  saveOperatingMode as saveOperatingModeInPreferencesHouse,
+} from "@/application/preferences/operatingMode";
 import type { BoundRestoreIntent, TransferSummary } from "@/application/transfers";
-import type { GuidedOpeningImportPreview } from "@/application/transfers";
 /* S17 (DOC-026 / UNIT-044 — SDF-048): بوابة حجم ملف الاستعادة قبل قراءته —
  * من باب النقل العام (نفس البيت المملوك للعقد). */
 import { IMPORT_FILE_BYTES_LIMIT_MESSAGE, isWithinImportFileBytes } from "@/application/transfers";
@@ -36,16 +24,12 @@ import type { OperatingWorkMode } from "@/storage/local/types";
 import { localDiagnostics } from "@/application/diagnostics";
 
 import { SettingsDataProtectionSection } from "@/components/settings/SettingsDataProtectionSection";
-/* S17 (DOC-026 / UNIT-033): قسم «فحص البيانات» — صيانة قراءة فقط داخل
- * الإعدادات؛ نفس خدمة الفحص الواحدة (لا خدمة ثانية). */
-import { SettingsDataCheckSection } from "@/components/settings/SettingsDataCheckSection";
 import {
   SettingsOperatingModeSection,
   modeOptions,
   type OperatingModeState,
 } from "@/components/settings/SettingsOperatingModeSection";
 import { SettingsAppearanceSection } from "@/components/settings/SettingsAppearanceSection";
-import { SettingsCapabilitiesSection } from "@/components/settings/SettingsCapabilitiesSection";
 /* S03 (UNIT-038/UNIT-039): قسما «ما يقدّمه مشروعك» (تفضيل العرض من مصدره
  * الواحد) و«بيانات المشروع» (محرر الاسم المحروس داخل الإعدادات بعد قرار
  * دمج 038/039). */
@@ -62,39 +46,13 @@ import type { OfferingPreference } from "@/application/preferences";
 
 import { Button, type FeedbackKind } from "@/components/primitives";
 
-/* UXR-06 (F-011): فهرس المجموعات — وصول لا فئات تخزين؛ أربع مجموعات
- * تغطي كل إعداد قائم (المشروع/الاستخدام والقدرات/البيانات والنسخ
- * الاحتياطي/فحص البيانات) بلا فئة فارغة. */
-type SettingsGroupKey = "project" | "usage" | "data" | "check";
-/* UXR-08 (تصحيح كثافة داخل الحد المحروس): صياغة حكم فحص السلامة بعد
- * الاستبدال من prefix الحدث + لواحق الحالات المشتركة — النص المعروض
- * مطابق حرفيًّا لما كان يُركَّب يدويًّا في ثمانية نصوص كاملة؛ ثلاث لواحق
- * (ملاحظات/تعذّر/خلل) واحدة للمسارين، ولاحقا «سليم» يختلفان بكلمة
- * واحدة (المستعادة/المُدخلة) تبقى صريحين. لا تغيير أي معنى أو رسالة. */
-type ReplacementCheckOverall = "PASS" | "WARN" | "UNAVAILABLE" | "FAIL";
-function postReplacementCheckNote(
-  prefix: string,
-  overall: ReplacementCheckOverall,
-  healthyNumbersWord: string,
-): string {
-  switch (overall) {
-    case "PASS":
-      return `${prefix} سليم — الأرقام ${healthyNumbersWord} متسقة مع قواعدها (الاتساق لا الجدوى).`;
-    case "WARN":
-      return `${prefix} توجد ملاحظات للمراجعة — افتح فحص السلامة للتفاصيل.`;
-    case "UNAVAILABLE":
-      return `${prefix} تعذّرت قراءة بعض الفحوص — أعد تشغيل الفحص من أدواته.`;
-    default:
-      return `${prefix} يوجد خلل يحتاج تصحيحًا موثقًا — افتح فحص السلامة للتفاصيل.`;
-  }
-}
-/* UXR-08 (UXR-06 F-011 — تصحيح كثافة داخل الحد المحروس): وصف الصف يبقى فقط
- * حيث يضيف معلومة لا يقولها العنوان ولا محتوى المجموعة — «فحص البيانات»
- * يبقى بوصفه لأنه الإفصاح الوحيد في السكون عن «بلا إصلاح تلقائي» (جسم
- * القسم داخل <details> لا يُعد في السياسة)، بينما أوصاف المجموعات الثلاث
- * كانت تكرر أسماء صفوفها فحسب (SOP-03: لا شرح مكرر) وحصر الإعدادات فوق
- * سقفه المحروس 75. لا تغيير أسماء المجموعات التعاقدية ولا أي محتوى داخل
- * المجموعات ولا أي معنى. */
+/* M6.1 (المرحلة ٦): قسما «فحص البيانات» و«القدرات» أُزيلا مع مانج
+ * المالية القديمة (جرد الحذف) — الفهرس ثلاث مجموعات الآن.
+ *
+ * UXR-06 (F-011): فهرس المجموعات — وصول لا فئات تخزين؛ ثلاث مجموعات
+ * تغطي كل إعداد قائم (المشروع/الاستخدام/البيانات والنسخ الاحتياطي)
+ * بلا فئة فارغة. */
+type SettingsGroupKey = "project" | "usage" | "data";
 const SETTINGS_GROUPS: ReadonlyArray<{
   key: SettingsGroupKey;
   title: string;
@@ -109,7 +67,7 @@ const SETTINGS_GROUPS: ReadonlyArray<{
   },
   {
     key: "usage",
-    title: "الاستخدام والقدرات",
+    title: "الاستخدام",
     description: null,
     icon: SlidersHorizontal,
   },
@@ -119,12 +77,6 @@ const SETTINGS_GROUPS: ReadonlyArray<{
     description: null,
     icon: WalletCards,
   },
-  {
-    key: "check",
-    title: "فحص البيانات",
-    description: "قراءة صادقة لسلامة السجلات — بلا إصلاح تلقائي.",
-    icon: FileCheck2,
-  },
 ];
 
 export default function SettingsPage() {
@@ -132,26 +84,8 @@ export default function SettingsPage() {
   const [, navigate] = useLocation();
   /* S1-13: زر رجوع موحد — الأساس بديل قانوني، و?from (من صفحة الأساس) يُحترم. */
   const returnPath = useReturnPath();
-  const search = useSearch();
-  const {
-    actualTime,
-    transfers,
-    guidedOpeningImport,
-    preferences,
-    profiles,
-    agreements,
-    inventory,
-    supplierPurchases,
-    catalog,
-    dataVersion,
-    notifyDataChanged,
-    /* أمر استئناف S14 (2026-11-03 — A3): مالكات فحص السلامة بعد الاستبدال —
-     * الخدمة نفسها غادرت كومة الإقلاع وتُبنى عند الحاجة من سطحيها (نمط
-     * الخدمات الكسولة)، وهذان المصدران القائمان هما مدخلها الكنوني. */
-    projectFinance,
-    cashContinuity,
-    formDrafts,
-  } = usePrototypeServices();
+  const { transfers, preferences, profiles, formDrafts, dataVersion, notifyDataChanged } =
+    usePrototypeServices();
   /* S02-B (SH-04 — UNIT-042، إلغاء المالك المعتمد): بوابة الرمز حُذفت كاملة
    * — لا طلب PIN للتصدير/الاستيراد/التصفير ولا فعل معلق ينتظر رمزًا. حماية
    * البيانات مستقلة عن القفل وتبقى كما هي: المعاينة المراجعة والتأكيد
@@ -162,21 +96,6 @@ export default function SettingsPage() {
     kind: FeedbackKind;
     message: string;
   }>(null);
-  /* أمر استئناف S14 (2026-11-03 — A3): فحص السلامة بعد الاستبدال يُبنى عند
-   * الحاجة فوق المخزن الأحادي والمالكين القائمين نفسهم الذين كانت الخدمة
-   * تُبنى عليهم في السياق — لا مصدر ثانٍ ولا سلوك جديد؛ فقط لحظة البناء
-   * صارت عند أول حاجة فعلية فلا تدخل عائلة الفحوص كومة الإقلاع. */
-  async function runIntegrityCheckAfterReplacement() {
-    const finance = await import("@/application/finance");
-    const store = getPrototypeLocalStore();
-    return new finance.IntegrityCheckService(
-      store,
-      projectFinance,
-      new finance.StatementService(store, projectFinance),
-      cashContinuity,
-    ).run();
-  }
-
   async function copyDiagnosticReport() {
     setDiagnosticCopyResult(null);
     const clipboard = navigator.clipboard;
@@ -201,12 +120,6 @@ export default function SettingsPage() {
     }
   }
 
-  /* المجموعة ٥ (عقد ٣٩): حكم فحص السلامة بعد الاستعادة — يُعرض مع رابط التفاصيل. */
-  const [restoreCheck, setRestoreCheck] = useState<{
-    /* TOOL-001: «غير متاح» حالة صادقة مستقلة — الاتحاد الكامل لحالات الفحص. */
-    overall: "PASS" | "WARN" | "UNAVAILABLE" | "FAIL";
-    note: string;
-  } | null>(null);
   /* S02-A (SH-03): حالة النسخة السابقة الدائمة — من قاعدة الحماية عبر
    * readRestoreStatus لا من ذاكرة الصفحة، فتصمد بعد الإغلاق وإعادة
    * التحميل، وتحسم أي نية استبدال معلقة أولًا بصدق. */
@@ -216,35 +129,10 @@ export default function SettingsPage() {
    * «الدقة والإعدادات المالية» لا مجموعة لها عمدًا: لا وظيفة قائمة تسكنها،
    * والقائمة تمنع الفئة الفارغة (عقد SET). */
   const [activeGroup, setActiveGroup] = useState<SettingsGroupKey | null>(null);
-  const guidedCardRef = useRef<HTMLDivElement>(null);
-  /* S17 (DOC-026 / UNIT-033): قسم «فحص البيانات» — مطوي افتراضيًا (صيانة
-   * يدوية لا واجبًا يوميًا)؛ إشعار ما بعد الاستعادة يفتحه ويمرر النظر إليه. */
-  const [dataCheckOpen, setDataCheckOpen] = useState(false);
-  const dataCheckRef = useRef<HTMLDetailsElement>(null);
-  const openDataCheck = () => {
-    setDataCheckOpen(true);
-    dataCheckRef.current?.scrollIntoView({ block: "start" });
-  };
   /* Wave 4.2 — P-4.2-3 (T2): القسم الموحد «البيانات والنسخ الاحتياطي» —
-   * الطبقتان القديمتان دُمجتا في قسم واحد مفتوح افتراضيًا؛ الوصلة العميقة
-   * ?focus=guided-import وإشعارات التخزين يفتحانه ويُمرّران النظر إلى بطاقة
-   * الإدخال الافتتاحي (السلوكان القائمان محفوظان). القيمة المجهولة تُهمل. */
+   * الطبقتان القديمتان دُمجتا في قسم واحد مفتوح افتراضيًا؛ إشعارات التخزين
+   * تفتحه ليُرى أثرها (السلوك القائم محفوظ). القيمة المجهولة تُهمل. */
   const [dataSectionOpen, setDataSectionOpen] = useState(true);
-  const [guidedAttention, setGuidedAttention] = useState(() => {
-    try {
-      return new URLSearchParams(search ?? "").get("focus") === "guided-import";
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    if (guidedAttention) {
-      /* UXR-06 (F-011): الوصلة العميقة تفتح مجموعة البيانات مباشرة — السلوكان القائمان محفوظان. */
-      setActiveGroup("data");
-      setDataSectionOpen(true);
-      guidedCardRef.current?.scrollIntoView({ block: "start" });
-    }
-  }, [guidedAttention]);
   const [persistence, setPersistence] = useState<BrowserPersistenceReading | null>(null);
   /* ٥.٧: حالة النسخة المُتحققة وبوابة «ابدأ من جديد». */
   const [lastExport, setLastExport] = useState<string | null>(null);
@@ -290,9 +178,7 @@ export default function SettingsPage() {
     };
   }, [preferences, transfers, dataVersion]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const guidedInputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<BoundRestoreIntent | null>(null);
-  const [guidedPreview, setGuidedPreview] = useState<GuidedOpeningImportPreview | null>(null);
   /* S3-11: الإشعار يُعرض داخل القسم الذي أنتجه — لا في أسفل صفحة بطول ٨٤١ سطرًا. */
   const [notice, setNotice] = useState<{
     kind: FeedbackKind;
@@ -300,7 +186,7 @@ export default function SettingsPage() {
     section: "storage" | "mode";
   } | null>(null);
   /* جولة الاستئناف (استدلال QA حي): إشعارات التخزين (نجاح التصدير، رفض التلاعب،
-   * معاينة الاستيراد) تُعرض داخل طبقة «بيانات البداية والاستعادة» المطوية أصلًا —
+   * معاينة الاستيراد) تُعرض داخل طبقة «البيانات والنسخ الاحتياطي» المطوية أصلًا —
    * فتُفتح الطبقة مع كل إشعار تخزين حتى لا يبقى الأثر غير مرئي للمستخدم. */
   const toggleBackupReminder = () => {
     const next = !backupReminder;
@@ -316,7 +202,9 @@ export default function SettingsPage() {
   };
   const setStorageNotice = (kind: FeedbackKind, text: string) => {
     setNotice({ kind, text, section: "storage" });
-    setGuidedAttention(true);
+    /* جولة الاستئناف: إشعار التخزين يفتح طبقة البيانات المطوية أصلًا —
+     * فلا يبقى الأثر غير مرئي للمستخدم. */
+    setDataSectionOpen(true);
   };
   const setModeNotice = (kind: FeedbackKind, text: string) => setNotice({ kind, text, section: "mode" });
   const [isWorking, setIsWorking] = useState(false);
@@ -328,7 +216,9 @@ export default function SettingsPage() {
   useEffect(() => {
     let active = true;
     setOperatingMode({ phase: "loading" });
-    actualTime.readOperatingMode().then(result => {
+    /* M6.1 (المرحلة ٦): القراءة من بيت التفضيلات فوق المخزن الوحيد —
+     * نفس السلوك القائم (قراءة عند التركيب ومع كل دورة بيانات). */
+    readOperatingMode(getPrototypeLocalStore()).then(result => {
       if (!active) return;
       if (!result.ok) {
         setOperatingMode({ phase: "error", message: result.message });
@@ -341,7 +231,7 @@ export default function SettingsPage() {
     return () => {
       active = false;
     };
-  }, [actualTime, dataVersion]);
+  }, [dataVersion]);
 
   /* ── S03 (UNIT-039 P3.1/P3.2 — عقد §17): بيانات المشروع — الحالة المستقلة
    * (تحميل/غياب/تعذر/جاهز) من مصدر الهوية الواحد، وأساس النسخة المتوقع من
@@ -495,7 +385,9 @@ export default function SettingsPage() {
   async function saveOperatingMode() {
     setNotice(null);
     setIsSavingOperatingMode(true);
-    const result = await actualTime.saveOperatingMode({
+    /* M6.1 (المرحلة ٦): الحفظ من بيت التفضيلات فوق بوابة الدمج الموحدة —
+     * نفس السلوك القائم (حفظ عند الزر بلا تسقط حقول). */
+    const result = await saveOperatingModeInPreferencesHouse(getPrototypeLocalStore(), {
       workMode: selectedMode || null,
       actualTimeTrackingEnabled: trackingEnabled,
     });
@@ -622,7 +514,7 @@ export default function SettingsPage() {
         text: "تمت إعادة التعيين، لكن تعذر مسح مسودات النماذج غير المُسلّمة — لم يُسجّل أي أثر مالي؛ افتح النموذج وتجاهل مسودته.",
         section: "storage",
       });
-      setGuidedAttention(true);
+      setDataSectionOpen(true);
       return;
     }
     navigate("/setup");
@@ -656,7 +548,7 @@ export default function SettingsPage() {
       }
       setPreview(prepared.value);
       /* جولة الاستئناف: معاينة الاستيراد تعرض داخل القسم الموحد — نفتحه لتُرى. */
-      setGuidedAttention(true);
+      setDataSectionOpen(true);
     } catch {
       setStorageNotice("error", "تعذر قراءة الملف. بقيت بيانات هذا الجهاز دون تغيير.");
     } finally {
@@ -705,13 +597,6 @@ export default function SettingsPage() {
       "completion",
       "تم استبدال البيانات المحلية بالملف الذي راجعته؛ نسخة بياناتك السابقة محفوظة أدناه (تنزيل أو استرجاع كامل بمراجعة وتأكيد) — ومعها المسودات غير المُسلّمة معزولة كما كانت.",
     );
-    /* المجموعة ٥ (عقد ٣٩): فحص سلامة بعد الاستعادة مباشرة — قراءة جديدة فوق
-     * البيانات المستعادة، بلا إصلاح تلقائي؛ النتيجة إجمالية مع رابط للتفاصيل. */
-    const check = await runIntegrityCheckAfterReplacement();
-    setRestoreCheck({
-      overall: check.overall,
-      note: postReplacementCheckNote("فحص السلامة بعد الاستعادة:", check.overall, "المستعادة"),
-    });
     if (!result.value.profile) navigate("/setup");
   }
 
@@ -753,76 +638,7 @@ export default function SettingsPage() {
       return;
     }
     setPreview(prepared.value);
-    setGuidedAttention(true);
-  }
-
-  async function chooseGuidedOpeningImport(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    setNotice(null);
-    /* UXR-06 (PERF-002): بوابة الواجهة قبل file.text() نفسها — بوابة الحد القائمة
-     * (S17) لا تُحمّل ملفًا ضخمًا إلى الذاكرة أصلًا؛ الرفض قبل أي قراءة. */
-    if (!isWithinImportFileBytes(file.size)) {
-      setStorageNotice("error", IMPORT_FILE_BYTES_LIMIT_MESSAGE);
-      return;
-    }
-    setIsWorking(true);
-    try {
-      if (!guidedOpeningImport) {
-        setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
-        return;
-      }
-      const prepared = await guidedOpeningImport.prepare(await file.text());
-      if (!prepared.ok) {
-        setStorageNotice("error", prepared.message);
-        return;
-      }
-      setGuidedPreview(prepared.value);
-    } catch {
-      setStorageNotice("error", "تعذر قراءة ملف البداية. بقيت بيانات هذا الجهاز دون تغيير.");
-    } finally {
-      setIsWorking(false);
-    }
-  }
-
-  async function confirmGuidedOpeningImport() {
-    if (!guidedPreview) return;
-    /* S02-B: نفس قاعدة الاستعادة الكاملة بلا رمز — تأكيد صريح بعد معاينة
-     * وحماية تقنية داخل حد الكتابة (بروتوكول S02-A). */
-    await performGuidedOpeningImport();
-  }
-
-  async function performGuidedOpeningImport() {
-    if (!guidedPreview) return;
-    if (!guidedOpeningImport) {
-      setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
-      return;
-    }
-    setNotice(null);
-    setIsWorking(true);
-    const result = await guidedOpeningImport.confirm(guidedPreview);
-    setIsWorking(false);
-    if (!result.ok) {
-      setStorageNotice("error", result.message);
-      return;
-    }
-    setGuidedPreview(null);
-    notifyDataChanged();
-    setStorageNotice(
-      "completion",
-      result.reused
-        ? "تم التعرف على هذه المحاولة مسبقًا؛ لم يتكرر أي أثر."
-        : "تم إدخال الموقف الافتتاحي المحدود مع إبقاء ما لم نعرفه خارج السجل.",
-    );
-    /* EXE-014 (DATA-001): فحص سلامة بعد الاستيراد الافتتاحي أيضًا — نفس
-     * قاعدة الاستعادة الكاملة: قراءة جديدة فوق ما كُتب، بلا إصلاح تلقائي،
-     * والنتيجة ظاهرة برابط التفاصيل. */
-    const check = await runIntegrityCheckAfterReplacement();
-    setRestoreCheck({
-      overall: check.overall,
-      note: postReplacementCheckNote("فحص السلامة بعد الاستيراد الافتتاحي:", check.overall, "المُدخلة"),
-    });
+    setDataSectionOpen(true);
   }
 
   const selectedModeDescription = modeOptions.find(option => option.value === selectedMode)?.description;
@@ -932,7 +748,6 @@ export default function SettingsPage() {
             <SettingsDataProtectionSection
               dataSectionOpen={dataSectionOpen}
               onToggleDataSection={setDataSectionOpen}
-              guidedAttention={guidedAttention}
               persistence={persistence}
               lastExport={lastExport}
               backupReminder={backupReminder}
@@ -943,9 +758,6 @@ export default function SettingsPage() {
               resetNameConfirmation={resetNameConfirmation}
               setResetNameConfirmation={setResetNameConfirmation}
               diagnosticCopyResult={diagnosticCopyResult}
-              guidedPreview={guidedPreview}
-              setGuidedPreview={setGuidedPreview}
-              restoreCheck={restoreCheck}
               rollbackStatus={rollbackStatus}
               downloadRestoreBackup={() => void downloadRestoreBackup()}
               startRollbackRestore={startRollbackRestore}
@@ -962,20 +774,8 @@ export default function SettingsPage() {
               notifyDataChanged={notifyDataChanged}
               onToggleBackupReminder={toggleBackupReminder}
               inputRef={inputRef}
-              chooseGuidedOpeningImport={chooseGuidedOpeningImport}
-              confirmGuidedOpeningImport={confirmGuidedOpeningImport}
               confirmImport={confirmImport}
-              openDataCheck={openDataCheck}
-              guidedCardRef={guidedCardRef}
-              guidedInputRef={guidedInputRef}
             />
-          ) : null}
-          {/* S17 (DOC-026 / UNIT-033 — قرار المالك): «فحص البيانات» صيانة يدوية
-          داخل الإعدادات — نطاق بسيط بحالات صادقة، قراءة فقط بلا إصلاح آلي؛
-          السطح المستقل السابق (/tools/integrity) تقاعد ووصله القديم يوجه
-          إلى هنا (نفس الشريحة — بديل جاهز وروابط ورجوع محفوظان). */}
-          {activeGroup === "check" ? (
-            <SettingsDataCheckSection ref={dataCheckRef} open={dataCheckOpen} onToggle={setDataCheckOpen} />
           ) : null}
 
           {activeGroup === "usage" ? (
@@ -989,19 +789,6 @@ export default function SettingsPage() {
               selectedModeDescription={selectedModeDescription}
               notice={notice}
               saveOperatingMode={saveOperatingMode}
-            />
-          ) : null}
-
-          {/* SET-003: قدرات المشروع — إيقاف الإدخال لا يمس السجلات القائمة. */}
-          {activeGroup === "usage" ? (
-            <SettingsCapabilitiesSection
-              preferences={preferences}
-              agreements={agreements}
-              inventory={inventory}
-              supplierPurchases={supplierPurchases}
-              catalog={catalog}
-              dataVersion={dataVersion}
-              notifyDataChanged={notifyDataChanged}
             />
           ) : null}
 

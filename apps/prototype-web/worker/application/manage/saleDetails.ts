@@ -181,6 +181,9 @@ export async function readSaleDetails(
     unitPriceFils: l.unit_price_minor === null ? null : Number(l.unit_price_minor),
     unitLabel: l.unit_label === null ? null : String(l.unit_label),
     unitCostFils: l.unit_cost_minor === null ? null : Number(l.unit_cost_minor),
+    /* تُستكمل أدناه (لقطة البند أو مكوّنات المنتج الحالية) — فارغة هنا
+     * لتصحيح النوع فقط؛ التعيين نفسه لا يتغير (فجوة M5.9 النوعية). */
+    components: [] as Array<{ name: string; costFils: number }>,
   }));
   /* M5.8 (P-62): مكونات البند للتحرير — لقطة الإنشاء إن عدّلها هذا الطلب
    * (§3.5)، وإلا مكونات المنتج الحالية نقطة انطلاق التحرير (البند النصي
@@ -205,7 +208,7 @@ export async function readSaleDetails(
     }
   }
   for (const [index, l] of lineRows.entries()) {
-    (lines[index] as SaleLineView).components =
+    lines[index]!.components =
       l.components_snapshot !== null
         ? parseComponentsSnapshot(l.components_snapshot)
         : l.product_id === null

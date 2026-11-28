@@ -23,7 +23,8 @@
         "client/src/application/planning/index.ts",
         "client/src/application/estimates/index.ts",
         "client/src/application/manage/api/index.ts",
-        "client/src/application/manage/presentation/index.ts"
+        "client/src/application/manage/presentation/index.ts",
+        "worker/application/manage/*.ts"
       ],
       "project": [
         "client/src/application/manage/**",

@@ -11,8 +11,10 @@ import { describe, expect, it } from "vitest";
 import { CostEstimateService } from "./costEstimateService";
 import { PlanningCalculationLifecycleService } from "./planningCalculationLifecycle";
 import { LocalTransferService } from "@/application/transfers/localTransferService";
-import { ProjectFinancialService } from "@/application/finance/projectFinancialService";
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
+
+/* M6.1 (المرحلة ٦ — جرد الحذف): الخدمة المالية القديمة (readPosition)
+ * حُذفت مع مجالها — إثبات «صفر أثر أعمال» بلقطة المخزن نفسها الآن. */
 
 const NOW = "2026-10-31T09:00:00.000Z";
 const now = () => NOW;
@@ -67,8 +69,7 @@ describe("S10 planning calculations (T01) through the single kernel", () => {
     const store = new MemoryLocalStore();
     const estimates = new CostEstimateService(store, now);
     const planning = new PlanningCalculationLifecycleService(store, now);
-    const finance = new ProjectFinancialService(store, now);
-    const before = await finance.readPosition();
+    const before = await store.readSnapshot();
     if (!before.ok) throw new Error(before.message);
 
     const saved = await planning.savePlanning(planningInput(), "op-key-1");
@@ -94,13 +95,14 @@ describe("S10 planning calculations (T01) through the single kernel", () => {
     expect(saved.value.knowledgeState).toBe("incomplete");
     expect(saved.value.createdOperationKey).toBe("op-key-1");
 
-    /* الحكم الحاسم: صفر أثر أعمال. */
-    const after = await finance.readPosition();
+    /* الحكم الحاسم: صفر أثر أعمال — عائلات اللقطة غير التقديرية كما كانت
+     * (لا عائلات أعمال في المخزن المحلي أصلًا بعد جرد الحذف). */
+    const after = await store.readSnapshot();
     if (!after.ok) throw new Error(after.message);
-    expect(after.value).toEqual(before.value);
-    expect(after.value.projectEventCount).toBe(0);
-    const orders = await store.listOrders();
-    expect(orders.ok && orders.value).toHaveLength(0);
+    expect(after.value.profile).toEqual(before.value.profile);
+    expect(after.value.ownerProfile).toEqual(before.value.ownerProfile);
+    expect(after.value.preferences).toEqual(before.value.preferences);
+    expect(after.value.costEstimates).toHaveLength(1);
   });
 
   it("SDF-002 عبر الحفظ: إجمالي 10 لكمية 3 يبقى 1000 minor في الإسقاط والمصدر معًا", async () => {
@@ -198,12 +200,11 @@ describe("S10 planning calculations (T01) through the single kernel", () => {
     const store = new MemoryLocalStore();
     const estimates = new CostEstimateService(store, now);
     const planning = new PlanningCalculationLifecycleService(store, now);
-    const finance = new ProjectFinancialService(store, now);
     const first = await planning.savePlanning(planningInput(), "op-keep");
     if (!first.ok) throw new Error(first.message);
     const second = await planning.savePlanning(planningInput({ title: "آخر" }), "op-remove");
     if (!second.ok) throw new Error(second.message);
-    const before = await finance.readPosition();
+    const before = await store.readSnapshot();
     if (!before.ok) throw new Error(before.message);
     const removed = await estimates.remove(second.value.id);
     if (!removed.ok) throw new Error(removed.message);
@@ -211,9 +212,12 @@ describe("S10 planning calculations (T01) through the single kernel", () => {
     if (!list.ok) throw new Error(list.message);
     expect(list.value).toHaveLength(1);
     expect(list.value[0]?.id).toBe(first.value.id);
-    const after = await finance.readPosition();
+    const after = await store.readSnapshot();
     if (!after.ok) throw new Error(after.message);
-    expect(after.value).toEqual(before.value);
+    expect(after.value.profile).toEqual(before.value.profile);
+    expect(after.value.ownerProfile).toEqual(before.value.ownerProfile);
+    expect(after.value.preferences).toEqual(before.value.preferences);
+    expect(after.value.costEstimates).toHaveLength(1);
   });
 
   it("التقدير القديم (بلا حقل تخطيط) يبقى مقبولًا وقابلًا للفتح والتعديل بنطاقه", async () => {

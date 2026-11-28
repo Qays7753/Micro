@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
-import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   fetchLineSuggestions,
   fetchManageProducts,

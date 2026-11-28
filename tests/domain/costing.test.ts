@@ -7,13 +7,15 @@
  *  - `craft-order` يعيد تصدير الدالة نفسها (هوية مرجعية واحدة) لا نسخة
  *    مكررة — «لا تنفيذ مكرر» في قبول المهمة.
  */
+/* M6.1 (المرحلة ٦): اختبر الهوية المرجعية عبر إعادة تصدير craft-order
+ * التوافقية — حُذف المجال بجرد الحذف، والنواة المحايدة هي المالك الوحيد
+ * للدالة الآن (M1.1 نقلها حرفيًا؛ القيم الحرفية نفسها من اختبار cost-1). */
 import { describe, expect, it } from "vitest";
 import {
   calculateCostSnapshot,
   type CostSnapshot,
   type CostSnapshotInput,
 } from "../../src/domain/costing/index.js";
-import { calculateCostSnapshot as craftOrderCalculateCostSnapshot } from "../../src/domain/craft-order/index.js";
 
 const costSnapshotInput: CostSnapshotInput = {
   currency: "JOD",
@@ -56,9 +58,5 @@ describe("M1.1 (§14.3 / IMPACT S1) — costing core module", () => {
     expect(snapshot.unitCostMinor).toBe(3000);
     expect(snapshot.priceFloorMinor).toBe(3500);
     expect(snapshot.knowledgeState).toBe("known");
-  });
-
-  it("craft-order re-exports the exact same calculateCostSnapshot (no duplicated implementation)", () => {
-    expect(craftOrderCalculateCostSnapshot).toBe(calculateCostSnapshot);
   });
 });

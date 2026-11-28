@@ -62,18 +62,8 @@ function mockServices(overrides: Record<string, unknown> = {}) {
       }),
       /* S03: لا محرر اسم من هذه الصفحة — القراءة وحدها (التعديل في الإعدادات). */
     },
-    cashContinuity: {
-      overview: vi.fn().mockResolvedValue({
-        ok: true,
-        value: {
-          wallets: [{ id: "w1", name: "الدرج", balanceMinor: 5000, entryCount: 1, openingUnknown: false }],
-          totalWalletCashMinor: 5000,
-          entryCount: 1,
-          unknownOpeningCount: 0,
-          truth: "",
-        },
-      }),
-    },
+    /* M6.1 (المرحلة ٦): خدمة النقد المحلية حُذفت مع مجالها — لا حقائق
+     * محافظ في ملف المشروع بعد اليوم. */
     preferences: {
       readLastVerifiedExport: vi.fn().mockResolvedValue({ ok: true, exportedAt: null }),
     },
@@ -122,7 +112,6 @@ describe("Profile — owner identity and project profile", () => {
     expect(screen.getByText(/تعذر التحقق من حسابك الآن/)).toBeTruthy();
     expect(screen.getByText(/حساب Micro/)).toBeTruthy();
     expect(screen.getByText("مشغل ليان")).toBeTruthy();
-    expect(screen.getByText("الدرج")).toBeTruthy();
     /* لا زر دخول وهمي ولا Google في أي مكان. */
     expect(screen.queryByText(/Google/i)).toBeNull();
     expect(screen.queryByRole("button", { name: /تسجيل الدخول/ })).toBeNull();
@@ -277,30 +266,5 @@ describe("Profile — owner identity and project profile", () => {
     );
     expect(await screen.findByText("تعذر فتح ملفك")).toBeTruthy();
     expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeTruthy();
-  });
-
-  it("رصيد افتتاحي غير محدد يظهر «غير محدد بعد» لا صفرًا", async () => {
-    mockedUsePrototypeServices.mockReturnValue(
-      mockServices({
-        cashContinuity: {
-          overview: vi.fn().mockResolvedValue({
-            ok: true,
-            value: {
-              wallets: [{ id: "w1", name: "الدرج", balanceMinor: 0, entryCount: 0, openingUnknown: true }],
-              totalWalletCashMinor: 0,
-              entryCount: 0,
-              unknownOpeningCount: 1,
-              truth: "",
-            },
-          }),
-        },
-      }),
-    );
-    render(
-      <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Profile />
-      </UnsavedChangesProvider>,
-    );
-    expect(await screen.findByText(/غير محدد بعد — رصيد لم يُوثَّق/)).toBeTruthy();
   });
 });

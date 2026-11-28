@@ -57,11 +57,14 @@ describe("documentation consistency — Group 5 boundaries implemented on the re
     expect(section35).toContain("VITE_APP_VERSION");
   });
 
-  it("schema/export versions stay 40/33 from the constants source (تصحيح مؤرخ 2026-11-01 DOC-021/S12؛ كان 40/32 بعد DOC-014 S05), and the old placeholder is gone from export code", () => {
+  it("schema/export versions stay pinned from the constants source (تصحيح مؤرخ 2026-11-01 DOC-021/S12؛ كان 40/32 بعد DOC-014 S05؛ M6.1 2026: المخطط 42 بلا تغيير والتصدير 34→35 مع انكماش المظروف إلى العائلات الخمس), and the old placeholder is gone from export code", () => {
     /* S05 (DOC-014 / UNIT-037، 2026-10-29): ٤٠/٣٢ — عائلة الأطراف المحفوظة
-     * بأمر S05 المأذون مع كامل أدلة التوافق/الترحيل في النطاق نفسه. */
+     * بأمر S05 المأذون مع كامل أدلة التوافق/الترحيل في النطاق نفسه.
+     * M6.1 (المرحلة ٦ — جرد الحذف، 2026): المظروف المحلي انكمش إلى العائلات
+     * الخمس الباقية — التصدير ارتقى إلى 35 (يرفض الأقدم صراحة) والمخطط
+     * بقي 42 (لا ترحيل بيانات). */
     expect(localSchemaVersion).toBe(42);
-    expect(localExportVersion).toBe(34);
+    expect(localExportVersion).toBe(35);
     const section35 = currentState.split("## §35.")[1] ?? "";
     expect(section35).toContain("٣٥/٢٧ بلا تغيير");
     const transferSource = readFileSync(

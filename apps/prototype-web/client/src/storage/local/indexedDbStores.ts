@@ -20,10 +20,6 @@ export const recurrenceStore = "schedule-recurrences";
 export const financialEventStore = "financial-events";
 export const supplierPurchaseStore = "supplier-purchases";
 
-/* المجموعة ٢ (التحصين الكامل — HIGH-001): رسالة تعارض قالب التكرار — مسار آخر
- * كتب بين قراءة الخدمة والتزامها؛ لا يُكتب شيء ويُعاد المحاولة. */
-export const RECURRENCE_STALE_MESSAGE =
-  "قالب التكرار أو مواعده تغيّرت من مسار آخر بعد فتحك لها — لم يُسجَّل شيء؛ أعد المحاولة.";
 export const cashWalletStore = "cash-wallets";
 export const cashContinuityEntryStore = "cash-continuity-entries";
 export const materialStore = "materials";
@@ -84,8 +80,6 @@ export const balanceObservationStore = "balance-observations";
  * تسمية — طرفان بالتسمية نفسها هويتان مستقلتان (لا دمج بالاسم أبدًا)،
  * وحارس الالتزام داخل حد الكتابة يكفي الحتمية. */
 export const counterpartyStore = "counterparties";
-/* S05 (DOC-014 / UNIT-037 B4): تعارض الكتابة على الطرف من نافذتين — الرسالة
- * الكنونية الموحدة للحد المحروس (نمط RECURRENCE_STALE_MESSAGE). */
 /* S14 (DOC-023 / UNIT-002 + العقد المشترك §7.1/§8/§14.1 — نمط D-037 — الترقية
  * 40→41): ملخصات الفترة — سجلات تاريخية ذو نوع بأبعاد معرفة مستقلة وتغطية،
  * يملك المعنى صاحبه عبر ownerDomain (002 منسق لا مالك محتوى). المُنشئ محروس
@@ -99,10 +93,6 @@ export const periodSummaryStore = "period-summaries";
  * المُنشئ محروس بالترقية نفسها؛ فهرس commandType للتصفح؛ لا فهرس فريد ثانٍ —
  * المفتاح نفسه هو الهوية. */
 export const commandReceiptStore = "command-receipts";
-export const COUNTERPARTY_STALE_MESSAGE =
-  "بيانات هذا الطرف تغيّرت من نافذة أخرى بعد فتحك لها — لم يُحفظ شيء؛ أعد المحاولة.";
-export const COUNTERPARTY_CONFLICT_MESSAGE =
-  "هذا الطرف حُفظ من مسار آخر لحظة حفظك — لم يُكتب شيء فوقه؛ راجع القائمة ثم أعد المحاولة.";
 /* Owner supplement §10.2-7-2 (WS-251/DOC-041 — الترقية 41→42، 2026-11-22): سجل
  * اسأل Micro المحلي — نص الأسئلة والأجوبة فقط، بلا أي صوت خام في أي مكان.
  * خارج اللقطة المؤثرة عمدًا (بيانات راحة عابرة مثل مسودات النماذج وسجل

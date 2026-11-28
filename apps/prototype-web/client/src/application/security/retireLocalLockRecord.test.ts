@@ -18,19 +18,12 @@ import { fileURLToPath } from "node:url";
 import { retireLocalLockRecord } from "./retireLocalLockRecord";
 import { localDiagnostics } from "@/application/diagnostics/localDiagnosticsService";
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
-import { LocalTransferService } from "@/application/transfers/localTransferService";
-import { localSecurityId, type LocalSecurityRecord } from "@/storage/local/types";
-import { PreferenceService } from "@/application/preferences/preferenceService";
-import { AgreementService } from "@/application/agreements/agreementService";
-import { CostService } from "@/application/cost/costService";
-import { InventoryMaterialService } from "@/application/inventory/inventoryMaterialService";
-import { SupplierPurchaseService } from "@/application/suppliers/supplierPurchaseService";
-import { CatalogService } from "@/application/catalog/catalogService";
-import { IntegrityCheckService } from "@/application/finance/integrityCheckService";
-import { ProjectFinancialService } from "@/application/finance/projectFinancialService";
-import { StatementService } from "@/application/finance/statementService";
-import { CashContinuityService } from "@/application/cash/cashContinuityService";
-import { FormDraftService } from "@/application/drafts/formDraftService";
+import { localSecurityId, type CostEstimate, type LocalSecurityRecord } from "@/storage/local/types";
+
+/* M6.1 (المرحلة ٦ — جرد الحذف): خدمات مانج المالية القديمة (الاتفاقات/
+ * التكلفة/المخزون/المشتريات/الكتالوج/الفحص/المالية/النقد) حُذفت مع مجالاتها
+ * — بذرة بيانات الأعمال هنا تُبنى بالوسائل الباقية وحدها (حفظ ملف الهوية
+ * وحفظ حساب تكلفة) ويبقى عقد التقاعد كما هو بلا أي تغيير سلوك. */
 
 const NOW = "2026-10-27T12:00:00.000Z";
 
@@ -58,23 +51,30 @@ async function seedBusinessData(store: MemoryLocalStore) {
     updatedAt: NOW,
   });
   if (!profile.ok) throw new Error(profile.message);
-  const event = await store.saveFinancialEvent({
-    id: "fin-legacy-1",
-    type: "owner_investment_cash",
+  /* M6.1 (المرحلة ٦): بذرة سجل أعمال ناجٍ — حساب تكلفة محفوظ (أداة تفكير
+   * بلا أثر مالي) مكان الحدث المالي المحذوف؛ العقد المفحوص (تنظيف سجل
+   * القفل بمعروف دون مساس بيانات الأعمال) لا يتغير. */
+  const estimate: CostEstimate = {
+    id: "estimate-legacy-1",
+    title: "حساب قديم",
     currency: "JOD",
-    amountMinor: 15000,
-    occurredOn: "2026-09-01",
-    recordedAt: NOW,
-    idempotencyKey: "legacy-investment",
-    note: "استثمار سابق",
-    counterparty: null,
-    relatedEventId: null,
-    cashDeltaMinor: 15000,
-    payableDeltaMinor: 0,
-    ownerCapitalDeltaMinor: 15000,
-    operatingExpenseDeltaMinor: 0,
-  });
-  if (!event.ok) throw new Error(event.message);
+    materialItems: [{ name: "دقيق", quantity: 1, unit: "كيلو", unitPriceMinor: 1200, confidence: "known" }],
+    time: null,
+    packagingMinor: 0,
+    deliveryMinor: 0,
+    wasteMinor: 0,
+    safetyBufferMinor: 500,
+    quantity: 1,
+    plannedCostMinor: 1200,
+    unitCostMinor: 1200,
+    priceFloorMinor: 1700,
+    knowledgeState: "known",
+    note: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
+  const saved = await store.saveCostEstimate(estimate);
+  if (!saved.ok) throw new Error(saved.message);
 }
 
 /* ─── ١) تقاعد السجل القديم ─── */
@@ -95,9 +95,9 @@ describe("S02-B lock record retirement — targeted cleanup with a known outcome
     /* بيانات الأعمال كاملة — لا محو ولا تصفير ولا معرف جديد. */
     const profile = await store.getProfile();
     expect(profile).toMatchObject({ ok: true, value: { activityName: "ورشة النجارة" } });
-    const events = await store.listFinancialEvents();
-    if (!events.ok) throw new Error(events.message);
-    expect(events.value.some(entry => entry.id === "fin-legacy-1")).toBe(true);
+    const estimates = await store.listCostEstimates();
+    if (!estimates.ok) throw new Error(estimates.message);
+    expect(estimates.value.some(entry => entry.id === "estimate-legacy-1")).toBe(true);
     /* التكرار آمن: تشغيل ثانٍ لا يجد شيئًا (معروف، لا فشل). */
     const second = await retireLocalLockRecord(store);
     expect(second).toEqual({ status: "nothing-to-clean" });

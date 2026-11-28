@@ -82,20 +82,13 @@ export function assertLocalFinancialWriteAllowed(): void {
  * محلية في كل وضع. المعيار: السجل يغير حقيقة المال أو المخزون أو حق
  * المالك أو وقت العمل المكتبي — لا المسميات ولا التهيئة ولا المسودات.
  * أي وصفة مالية جديدة تضاف هنا مع اختبار تعداد في نفس الالتزام.
+ *
+ * M6.1 (المرحلة ٦ — جرد الحذف): كل وصفات الكتابة المالية المحلية القديمة
+ * (saveOrder/saveDirectSale/saveFinancialEvent/…) حُذفت مع مخازنها — التعداد
+ * صار فارغًا بصدق. يبقى الآليل نفسه (آلية MNG-LOCAL-01/02) حرسًا على وصفات
+ * commit* المحروسة وعلى أي وصفة مالية مستقبلية تُضاف هنا بتوثيق.
  */
-const GUARDED_LOCAL_FINANCIAL_WRITES: ReadonlySet<string> = new Set([
-  "saveOrder", // الطلب يحمل ماله وعربونه وتسليمه
-  "saveDirectSale", // البيع المباشر قيد مالي
-  "saveFinancialEvent", // الحدث المالي العام (MNG-LOCAL-01)
-  "saveSupplierPurchase", // الشراء يكتب المخزون والمال
-  "saveShortCashDeclaration", // إقرار النقد الناقص
-  "saveOwnerEntitlementRecord", // حق المالك
-  "saveOwnerEntitlementOpeningBalance", // افتتاح حق المالك
-  "saveActualTimeRecord", // وقت العمل الفعلي مدخل تكلفة
-  "saveInventoryActivation", // تفعيل المخزون يكتب حالة المواد
-  "saveExpenseBudget", // ميزانية المصروف (MNG-LOCAL-01)
-  "saveExpenseBudgetRevisionPair", // زوج مراجعة الميزانية
-]);
+const GUARDED_LOCAL_FINANCIAL_WRITES: ReadonlySet<string> = new Set([]);
 
 /**
  * غلاف الحارس حول المخزن الوحيد: يمرر كل شيء كما هو، ويعترض وصفات

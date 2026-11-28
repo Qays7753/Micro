@@ -60,10 +60,15 @@ export async function readCollectContext(
 
   const figures = await computeManageFigures(sql, projectId, today, "month");
   const totals = new Map<string, number>();
+  /* M6.1 (تصحيح جذر موثق لفجوة M5.9): linesCount كان معرّفًا في العقد ولا
+   * يُحسب — سؤال P-71 «لن يُحصّل» لا يظهر أبدًا لأن الشرط دائمًا undefined؛
+   * العدّ هنا (خطوط الاسم المفتوحة في الاتجاه) هو التعريف نفسه §5 OP-COLLECT. */
+  const lineCounts = new Map<string, number>();
   for (const line of figures.balanceLines) {
     if (line.direction !== direction || line.outstandingFils <= 0) continue;
     if (line.counterpartyName === null || line.counterpartyName.trim().length === 0) continue;
     totals.set(line.counterpartyName, (totals.get(line.counterpartyName) ?? 0) + line.outstandingFils);
+    lineCounts.set(line.counterpartyName, (lineCounts.get(line.counterpartyName) ?? 0) + 1);
   }
   const names = [...totals.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ar"))
@@ -71,6 +76,7 @@ export async function readCollectContext(
       name,
       remainingFils: fils,
       remainingText: `${jodTextFromFils(fils)} د`,
+      linesCount: lineCounts.get(name) ?? 0,
     }));
 
   let locked: CollectContextLocked | null = null;

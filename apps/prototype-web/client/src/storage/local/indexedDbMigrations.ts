@@ -4,7 +4,7 @@
  * error bookkeeping (StorageOpenError/upgradeErrors/guardUpgradeCursor) lives here so
  * the lifecycle module can import it without a cycle.
  */
-import { localSchemaVersion, type OrderDraft, type ScheduleEntry, type StorageFailureCode } from "./types";
+import { localSchemaVersion, type StorageFailureCode } from "./types";
 import {
   actualTimeStore,
   allocationPolicyStore,
@@ -490,7 +490,7 @@ export function applySchemaUpgrade(request: IDBOpenDBRequest, event: IDBVersionC
       cursor.onsuccess = () => {
         const current = cursor.result;
         if (!current) return;
-        const legacy = current.value as Partial<OrderDraft>;
+        const legacy = current.value as Record<string, unknown>;
         current.update({
           ...legacy,
           ...(event.oldVersion < 4
@@ -514,13 +514,13 @@ export function applySchemaUpgrade(request: IDBOpenDBRequest, event: IDBVersionC
       cursor.onsuccess = () => {
         const current = cursor.result;
         if (!current) return;
-        const legacy = current.value as Partial<ScheduleEntry>;
+        const legacy = current.value as Record<string, unknown>;
         current.update({
           ...legacy,
           scheduledTime: legacy.scheduledTime ?? null,
           durationMinutes: legacy.durationMinutes ?? null,
           events: Array.isArray(legacy.events)
-            ? legacy.events.map(entry => ({
+            ? legacy.events.map((entry: Record<string, unknown>) => ({
                 ...entry,
                 previousScheduledTime: entry.previousScheduledTime ?? null,
                 scheduledTime: entry.scheduledTime ?? null,

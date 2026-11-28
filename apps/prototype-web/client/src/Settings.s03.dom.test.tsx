@@ -7,15 +7,19 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { usePrototypeServices } from "@/app/PrototypeServicesContext";
+import { usePrototypeServices, getPrototypeLocalStore } from "@/app/PrototypeServicesContext";
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
 import { PreferenceService } from "@/application/preferences/preferenceService";
 import { ProfileService } from "@/application/profile/profileService";
 import Settings from "@/pages/Settings";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 
+/* M6.1 (المرحلة ٦ — جرد الحذف): قدرة الإعدادات و«طريقة العمل» صارت تُدار
+ * من بيتها الجديد فوق getPrototypeLocalStore (Preferences House) — الاختبار
+ * يوجه المخزن نفسه عبر حارس الباب الموّرد. */
 vi.mock("@/app/PrototypeServicesContext", () => ({
   usePrototypeServices: vi.fn(),
+  getPrototypeLocalStore: vi.fn(),
 }));
 
 const wouterMocks = vi.hoisted(() => ({ navigate: vi.fn() }));
@@ -26,29 +30,18 @@ vi.mock("wouter", () => ({
 }));
 
 const mockedUsePrototypeServices = vi.mocked(usePrototypeServices);
+const mockedGetStore = vi.mocked(getPrototypeLocalStore);
 const NOW = "2026-10-28T09:00:00.000Z";
 
 function buildServices(store: MemoryLocalStore) {
+  /* M6.1 (المرحلة ٦): بيت طريقة العمل يقرأ من المخزن الموّرد نفسه فوق
+   * السياق (لا خدمة وقت فعلي بعد اليوم). */
+  mockedGetStore.mockReturnValue(store);
   return {
     formDrafts: { clearAll: vi.fn(async () => ({ ok: true })) },
-    integrityCheck: { run: vi.fn(async () => ({ overall: "PASS", checks: [] })) },
     preferences: new PreferenceService(store, () => NOW),
     profiles: new ProfileService(store, () => NOW),
-    /* أشكال نتائج الخدمات كما تستهلكها قسم القدرات الحقيقي (عدّادات
-     * السجلات القائمة) — قيم فارغة صادقة لا مضاعفات ناقصة. */
-    agreements: { list: vi.fn(async () => ({ ok: true, orders: [] })) },
-    inventory: { overview: vi.fn(async () => ({ ok: true, value: { materials: [] } })) },
-    supplierPurchases: { readSummary: vi.fn(async () => ({ ok: true, value: { purchaseCount: 0 } })) },
-    catalog: { list: vi.fn(async () => ({ ok: true, items: [] })) },
-    actualTime: {
-      readOperatingMode: vi.fn(async () => ({
-        ok: true,
-        value: { workMode: null, actualTimeTrackingEnabled: false },
-      })),
-      saveOperatingMode: vi.fn(),
-    },
     transfers: undefined,
-    guidedOpeningImport: undefined,
     dataVersion: 0,
     notifyDataChanged: vi.fn(),
   } as unknown as ReturnType<typeof usePrototypeServices>;

@@ -152,7 +152,9 @@ export const AMBIENT_LOCAL_DATE_PATTERN =
 export const AMBIENT_NEW_DATE_PATTERN = /new\s+Date\s*\(\s*\)/;
 
 /* ─── R4 (D-03 — R11 W1A-2): الكشف والربط التحليلي ───────────────────────────
- * أربعة مواقع معتمدة (قياس حي معاد الإرساء 2026-11-03) — كل موقع
+ * موقعان معتمدان (إعادة إرساء M6.1 — المرحلة ٦ — جرد الحذف، 2026-11-28:
+ * كان أربعة فحُذف موقعا سجل تاريخ التصحيحات بملفه
+ * correctionHistoryService.ts في موجة حذف الإدارة القديمة — 4 ← 2) — كل موقع
  * مثبت بالملف + نص المعامل الأيسر + مستقبل القص + نوع القص؛ تغيّر أي مكوّن
  * = إعادة إرساء في نفس الـPR (لا موقع خامس، ولا تعديل صامت).
  * S15 (DOC-024 / UNIT-013 — تنفيذ S15 بالأمر الموحد، نفس-الـPR): موقع
@@ -169,18 +171,6 @@ export const GUARDED_FALLBACK_SITES = [
     file: "apps/prototype-web/client/src/components/forms/FormDraftRestoreBanner.tsx",
     left: "formatLocalDate(businessDateFromTimestamp(savedAt))",
     receiver: "savedAt",
-    kind: "slice",
-  },
-  {
-    file: "apps/prototype-web/client/src/application/financial-records/correctionHistoryService.ts",
-    left: "ammanDateOrNull(revision.createdAt)",
-    receiver: "revision.createdAt",
-    kind: "slice",
-  },
-  {
-    file: "apps/prototype-web/client/src/application/financial-records/correctionHistoryService.ts",
-    left: "ammanDateOrNull(revision.changedAt)",
-    receiver: "revision.changedAt",
     kind: "slice",
   },
 ];

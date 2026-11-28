@@ -111,6 +111,7 @@ function baseFigures(overrides: Partial<ManageFiguresResponse> = {}): ManageFigu
     topProfit: [],
     bars: [],
     flags: { newUser: false, incompletePeriod: false, unknownBalance: false },
+    lastBoxKind: null,
     ...overrides,
   };
 }

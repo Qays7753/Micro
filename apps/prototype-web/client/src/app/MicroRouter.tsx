@@ -1,125 +1,30 @@
 /**
  * Micro design reminder: routes render inside one continuous Android-like shell;
  * every destination has a clear next action and no desktop-only navigation split.
+ *
+ * M6.1 (المرحلة ٦ — جرد الحذف): أُزيلت مسارات مانج المالية القديمة كلها
+ * (الطلبات والمسودات والبيع المباشر والجدولة والمالية القديمة والموردون
+ * والصناديق والمخزون والكتالوج والأصول والقروض والأطراف والتحصيل والأساس)
+ * مع صفحاتها المحذوفة؛ الباقي أسطح مانج-في₂ (M5) وأدواتي والسوق والتوصيل
+ * واسأل والمشرف وملف المالك والإعدادات والتأسيس.
  */
 import { lazy, Suspense, useState } from "react";
-import { Redirect, Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Switch } from "wouter";
 import { MicroAppShell } from "@/components/layout/MicroAppShell";
 import { StartupGate } from "@/app/StartupGate";
-import { CapabilityCreateGate } from "@/app/CapabilityRouteGate";
 /* W3 (brand launch splash): one-shot in-app launch splash at the existing startup boundary. */
 import { BrandLaunchSplash } from "@/components/brand/BrandLaunchSplash";
 
 /* M5.2 (مانج-في₂ المرحلة 5 — UX §1): «مشروعي الآن» P-10 — وجهة الفتح
  * دائمًا؛ التطبيق يفتح عليه، وبغياب مشروع مالي يحوّل إلى P-01 (الورقة
- * الكاملة). الصفحة القديمة (pages/Home.tsx) تبقى بملفها حتى حذف المرحلة ٦.
- * نهج التبويب: مسار “/” كما هو — التغيير الوحيد المسموح على الشريط هو
- * الاسم («الرئيسية» ← «مشروعي الآن» — قرار ١١/D-12). */
+ * الكاملة). نهج التبويب: مسار “/” كما هو — التغيير الوحيد المسموح على
+ * الشريط هو الاسم («الرئيسية» ← «مشروعي الآن» — قرار ١١/D-12). */
 const ManageNowPage = lazy(() => import("@/pages/manage/NowPage"));
-/* M5.3: صفحة الطلبات القديمة (pages/Orders.tsx) تبقى بملفها حتى حذف
- * المرحلة ٦ — مقعد «/orders» صار متتبّع مانج P-20 (نمط M5.2 في «/»). */
-const DirectSaleEditor = lazy(() => import("@/pages/DirectSaleEditor"));
 const SettingsPage = lazy(() => import("@/pages/Settings"));
 /* المجموعة ١ (ملف المالك): /profile — سطح بلا مقعد سادس؛ الدخول من الترويسة/الإعدادات. */
 const Profile = lazy(() => import("@/pages/Profile"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const Setup = lazy(() => import("@/pages/Setup"));
-const Foundation = lazy(() => import("@/pages/Foundation"));
-const DraftEditor = lazy(() => import("@/pages/DraftEditor"));
-const NewDraft = lazy(() => import("@/pages/NewDraft"));
-const CostEditor = lazy(() => import("@/pages/CostEditor"));
-const AgreementEditor = lazy(() => import("@/pages/AgreementEditor"));
-const OrderDetail = lazy(() => import("@/pages/OrderDetail"));
-/* المجموعة ٣ (عقد D5): مراجعة التسليم — سطح كامل قبل الالتزام. */
-const DeliveryReview = lazy(() => import("@/pages/DeliveryReview"));
-const Schedule = lazy(() => import("@/pages/Schedule"));
-const ScheduleEditor = lazy(() => import("@/pages/ScheduleEditor"));
-/* M5.4: صفحة المالية القديمة (pages/Finance.tsx) تبقى بملفها حتى حذف
- * المرحلة ٦ — مقعد «/finance» صار مالية مانج P-30. */
-/* Wave 4.2 — P-4.2-4 (F01): «المالية ← المزيد» — سطح قراءة يبقي الشريط السفلي. */
-/* UNIT-013 / AF-D (تنفيذ S15 بالأمر الموحد §5): دليل «المزيد» 014 فقد
- * استقلاله — لوحة وظائف المالية داخل 013 هي الفهرسة الوحيدة؛ المسار
- * القديم يحوَّل إلى المالية لا إلى فهرس ثانٍ. */
-/* Stage 2 — OPS-005/006: «القادم والاستحقاقات» — قارئ موحد يبقي الشريط السفلي. */
-const FinanceUpcoming = lazy(() => import("@/pages/FinanceUpcoming"));
-/* OPS-003 (عقد ٤١): المصاريف المتكررة — قائمة سطح، وتفصيل سطح، والمحرر عمق. */
-const FinanceRecurring = lazy(() => import("@/pages/FinanceRecurring"));
-const RecurringExpenseDetail = lazy(() => import("@/pages/RecurringExpenseDetail"));
-const RecurringExpenseEditor = lazy(() => import("@/pages/RecurringExpenseEditor"));
-const OwnerEntitlement = lazy(() => import("@/pages/OwnerEntitlement"));
-/* X-05 (و٣): المدخل الواحد لسحب المالك — يسأل «سحب من المشروع لنفسك؟» ويكتب إلى المسار الصحيح. */
-const OwnerWithdrawalEditor = lazy(() => import("@/pages/OwnerWithdrawalEditor"));
-const G5DeclarationEditor = lazy(() => import("@/pages/G5DeclarationEditor"));
-const FinancialEventEditor = lazy(() => import("@/pages/FinancialEventEditor"));
-const Suppliers = lazy(() => import("@/pages/Suppliers"));
-const SupplierPurchaseEditor = lazy(() => import("@/pages/SupplierPurchaseEditor"));
-const CashWallets = lazy(() => import("@/pages/CashWallets"));
-const CashWalletEditor = lazy(() => import("@/pages/CashWalletEditor"));
-/* D-004: إكمال رصيد الافتتاح المجهول لاحقًا — حدث موثق إضافي لا إعادة كتابة. */
-const CashOpeningLaterEditor = lazy(() => import("@/pages/CashOpeningLaterEditor"));
-const CashTransferEditor = lazy(() => import("@/pages/CashTransferEditor"));
-const CashAdjustmentEditor = lazy(() => import("@/pages/CashAdjustmentEditor"));
-const CashReversalEditor = lazy(() => import("@/pages/CashReversalEditor"));
-const InventoryMaterials = lazy(() => import("@/pages/InventoryMaterials"));
-const MaterialEditor = lazy(() => import("@/pages/MaterialEditor"));
-const InventoryMovementEditor = lazy(() => import("@/pages/InventoryMovementEditor"));
-const InventoryReversalEditor = lazy(() => import("@/pages/InventoryReversalEditor"));
-const Catalog = lazy(() => import("@/pages/Catalog"));
-/* «أدواتي» → S10 (UNIT-030): وجهة أدوات المشروع الخمس. */
-const Tools = lazy(() => import("@/pages/Tools"));
-/* NAV-001: السوق — المقعد الخامس، إعلان «قريبًا» صادق بلا أي أثر مالي. */
-const Market = lazy(() => import("@/pages/Market"));
-const Delivery = lazy(() => import("@/pages/Delivery"));
-const DeliveryBookingEditor = lazy(() => import("@/pages/DeliveryBookingEditor"));
-const DeliveryBookingDetail = lazy(() => import("@/pages/DeliveryBookingDetail"));
-const DeliveryDrivers = lazy(() => import("@/pages/DeliveryDrivers"));
-const DeliveryReviewQueue = lazy(() => import("@/pages/DeliveryReviewQueue"));
-const DriverPortal = lazy(() => import("@/pages/DriverPortal"));
-/* EX-D21 (Phase B): مدخل Ask Micro الشامل — عمق موحد للسياقين. */
-const AskMicro = lazy(() => import("@/pages/AskMicro"));
-/* Post-Group 6 continuous completion (G02 — Q129): لوحة المشرف — وحدة
- * منفصلة بمسار وتخطيط خاصين (pages/admin + application/admin) يسهل فصلها
- * لاحقًا؛ محمية من الخادم (كل مساراتها admin-only). */
-const AdminPanel = lazy(() => import("@/pages/admin/AdminPanel"));
-const DriverBookingDetail = lazy(() => import("@/pages/DriverBookingDetail"));
-const MarketListingDetail = lazy(() => import("@/pages/MarketListingDetail"));
-const MarketVendorWorkspace = lazy(() => import("@/pages/MarketVendorWorkspace"));
-const MarketListingEditor = lazy(() => import("@/pages/MarketListingEditor"));
-const MarketReview = lazy(() => import("@/pages/MarketReview"));
-/* S10 (UNIT-031/032): حاسبة التخطيط T01 — أداة تفكير بلا أثر مالي ومحفوظاتها داخلها. */
-const CostCalculator = lazy(() => import("@/pages/CostCalculator"));
-/* S10 (UNIT-032): الرابط القديم للتفصيل صار إحالة إلى الحاسبة — لا صفحة مستقلة. */
-const EstimateDetail = lazy(() => import("@/pages/EstimateDetail"));
-/* S10 (UNIT-030): أدوات التخطيط T02–T05 — نقية بلا حفظ. */
-const HourValue = lazy(() => import("@/pages/HourValue"));
-const SalesQuantity = lazy(() => import("@/pages/SalesQuantity"));
-const InvoiceShare = lazy(() => import("@/pages/InvoiceShare"));
-const IdeaReview = lazy(() => import("@/pages/IdeaReview"));
-const Parties = lazy(() => import("@/pages/Parties"));
-const CashDistribution = lazy(() => import("@/pages/CashDistribution"));
-const CashCount = lazy(() => import("@/pages/CashCount"));
-/* المجموعة ٤ (عقد ٢٩): الأصول والقروض وتصنيف العربون — أسطح قراءة ومحررات عميقة. */
-const Assets = lazy(() => import("@/pages/Assets"));
-const AssetEditor = lazy(() => import("@/pages/AssetEditor"));
-const AssetDetail = lazy(() => import("@/pages/AssetDetail"));
-const Loans = lazy(() => import("@/pages/Loans"));
-const LoanEditor = lazy(() => import("@/pages/LoanEditor"));
-const LoanDetail = lazy(() => import("@/pages/LoanDetail"));
-/* FIN-001 (WS-178 — Wave 6): القروض المستلمة — التزام اقتراض يسدَّد؛ المحرر
- * والتفصيل مساران عميقان كسابقة القرض الصادر (الأكثر تحديدًا قبل الأعم). */
-const ReceivedLoanEditor = lazy(() => import("@/pages/ReceivedLoanEditor"));
-const ReceivedLoanDetail = lazy(() => import("@/pages/ReceivedLoanDetail"));
-/* المجموعة ٢ (Scope B): ورقة التحصيل — سطح تحصيل مخصص واعٍ بالسياق والمصدر. */
-const Collect = lazy(() => import("@/pages/Collect"));
-/* المجموعة ٢ (§9.1): دفتر المحفظة — قراءة سطحية فوق سياق المحافظ. */
-const WalletLedger = lazy(() => import("@/pages/WalletLedger"));
-/* المجموعة ٢ (§9.2): كشف الفترة — قراءة سطحية من مالي. */
-const Statement = lazy(() => import("@/pages/Statement"));
-/* المجموعة ٥ (عقد ٣٠): القارئ الكامل للنشاط — سطح قراءة في بيت مالي. */
-const FinanceActivity = lazy(() => import("@/pages/FinanceActivity"));
-/* UNIT-040 (تنفيذ S15 بالأمر الموحد §5): المشاركة ملغاة بالكامل — لا مسار
- * معاينة مشاركة بعد الآن؛ ما يبقى هو تنزيل الكشف (016) والنسخ الاحتياطي
- * (044) بأدواتهما الخاصة. */
 /* M5.1 (مانج-في₂ المرحلة 5 — UX §1 خريطة التطبيق): أسطح مانج الجديدة تحت
  * `pages/manage/` بمساراتها الخاصة؛ نموذج البداية P-01 عمق كامل (ورقة) —
  * يفتح من البطاقة الافتتاحية عند غياب مشروع مالي (R-24: الحساب الواحد
@@ -178,14 +83,36 @@ const ManageOpPriceCorrectionPage = lazy(() => import("@/pages/manage/OpPriceCor
 const ManageOpWriteOffPage = lazy(() => import("@/pages/manage/OpWriteOffPage"));
 const ManageOpTrackerHidePage = lazy(() => import("@/pages/manage/OpTrackerHidePage"));
 const ManageOpCancelOperationPage = lazy(() => import("@/pages/manage/OpCancelOperationPage"));
-
-/* EXE-009 (OWN-002): إحالة المسار الموازي القديم لسحب المالك إلى المدخل
- * الموحد — تحفظ وسم ?from كاملًا فيعيد الخروج بعد الحفظ لمصدره الأصلي. */
-export function OwnerWithdrawalLegacyRedirect() {
-  const [location] = useLocation();
-  const query = location.includes("?") ? location.slice(location.indexOf("?")) : "";
-  return <Redirect to={`/finance/withdraw${query}`} />;
-}
+/* «أدواتي» → S10 (UNIT-030): وجهة أدوات المشروع الخمس. */
+const Tools = lazy(() => import("@/pages/Tools"));
+/* NAV-001: السوق — المقعد الخامس، إعلان «قريبًا» صادق بلا أي أثر مالي. */
+const Market = lazy(() => import("@/pages/Market"));
+const Delivery = lazy(() => import("@/pages/Delivery"));
+const DeliveryBookingEditor = lazy(() => import("@/pages/DeliveryBookingEditor"));
+const DeliveryBookingDetail = lazy(() => import("@/pages/DeliveryBookingDetail"));
+const DeliveryDrivers = lazy(() => import("@/pages/DeliveryDrivers"));
+const DeliveryReviewQueue = lazy(() => import("@/pages/DeliveryReviewQueue"));
+const DriverPortal = lazy(() => import("@/pages/DriverPortal"));
+/* EX-D21 (Phase B): مدخل Ask Micro الشامل — عمق موحد للسياقين. */
+const AskMicro = lazy(() => import("@/pages/AskMicro"));
+/* Post-Group 6 continuous completion (G02 — Q129): لوحة المشرف — وحدة
+ * منفصلة بمسار وتخطيط خاصين (pages/admin + application/admin) يسهل فصلها
+ * لاحقًا؛ محمية من الخادم (كل مساراتها admin-only). */
+const AdminPanel = lazy(() => import("@/pages/admin/AdminPanel"));
+const DriverBookingDetail = lazy(() => import("@/pages/DriverBookingDetail"));
+const MarketListingDetail = lazy(() => import("@/pages/MarketListingDetail"));
+const MarketVendorWorkspace = lazy(() => import("@/pages/MarketVendorWorkspace"));
+const MarketListingEditor = lazy(() => import("@/pages/MarketListingEditor"));
+const MarketReview = lazy(() => import("@/pages/MarketReview"));
+/* S10 (UNIT-031/032): حاسبة التخطيط T01 — أداة تفكير بلا أثر مالي ومحفوظاتها داخلها. */
+const CostCalculator = lazy(() => import("@/pages/CostCalculator"));
+/* S10 (UNIT-032): الرابط القديم للتفصيل صار إحالة إلى الحاسبة — لا صفحة مستقلة. */
+const EstimateDetail = lazy(() => import("@/pages/EstimateDetail"));
+/* S10 (UNIT-030): أدوات التخطيط T02–T05 — نقية بلا حفظ. */
+const HourValue = lazy(() => import("@/pages/HourValue"));
+const SalesQuantity = lazy(() => import("@/pages/SalesQuantity"));
+const InvoiceShare = lazy(() => import("@/pages/InvoiceShare"));
+const IdeaReview = lazy(() => import("@/pages/IdeaReview"));
 
 export function MicroRouter() {
   /* W3: the splash mounts once per page load, overlays the shell until the startup gate
@@ -250,85 +177,6 @@ export function MicroRouter() {
             <Route path="/manage/boxes/split" component={ManageBoxSplitPage} />
             <Route path="/manage/boxes" component={ManageBoxesPage} />
             <Route path="/setup" component={Setup} />
-            {/* §2.5: صفحة الأساس — باب أمامي دائم الوصول لا يُغلق بعد اليوم الأول (القرار ٧). */}
-            <Route path="/foundation" component={Foundation} />
-            <Route path="/orders/new" component={NewDraft} />
-            {/* و٥ (§٥-١): محرر النية الفارغ — المسودة تُنشأ عند أول إدخال حقيقي لا عند النقر.
-             * (المجموعة ٣): المسار الحرفي `/orders/draft/new` حُذف — كان يطابق أولًا في
-             * Switch بلا معاملات فيصل params.id غير معرّف للمحرر؛ النمط `:id` يغطيه
-             * بـ id="new" كما تختبره U-004/G3. */}
-            <Route path="/direct-sales/new" component={DirectSaleEditor} />
-            <Route path="/direct-sales/:id" component={DirectSaleEditor} />
-            <Route path="/orders/draft/:id/agreement" component={AgreementEditor} />
-            <Route path="/orders/draft/:id/cost" component={CostEditor} />
-            {/* G-004: حرس مسار الإنشاء — الرابط العميق البارد إلى مسودة
-             * جديدة والطلبات متوقفة يعرض وضع القدرة المتوقفة لا المحرر. */}
-            <Route path="/orders/draft/:id">
-              {params => (
-                <CapabilityCreateGate capability="orders" isCreate={params.id === "new"}>
-                  <DraftEditor />
-                </CapabilityCreateGate>
-              )}
-            </Route>
-            {/* المجموعة ٣ (عقد D5): مراجعة التسليم قبل المسار الأكثر تحديدًا */}
-            <Route path="/orders/:id/deliver" component={DeliveryReview} />
-            <Route path="/orders/:id" component={OrderDetail} />
-            <Route path="/schedule/:id" component={ScheduleEditor} />
-            <Route path="/schedule" component={Schedule} />
-            {/* EXE-009 (OWN-002): المسار الموازي القديم لسحب المالك (حدث عام
-             * مباشر) يحال للمدخل الموحد /finance/withdraw الذي يوجه للمسار
-             * الصحيح بحسب السياسة — لا كاتب موازٍ يتجاوز التوجيه. الوسم ?from
-             * يبقى محفوظًا في الإحالة. */}
-            <Route path="/finance/new/owner_withdrawal_cash">
-              <OwnerWithdrawalLegacyRedirect />
-            </Route>
-            <Route path="/finance/new/:type" component={FinancialEventEditor} />
-            <Route path="/finance/withdraw" component={OwnerWithdrawalEditor} />
-            <Route path="/finance/owner-entitlement" component={OwnerEntitlement} />
-            <Route path="/finance/g5/declaration" component={G5DeclarationEditor} />
-            <Route path="/suppliers/purchase/:id/payment" component={SupplierPurchaseEditor} />
-            {/* G-004: حرس مسار الإنشاء — شراء مورد جديد والموردين متوقفة. */}
-            <Route path="/suppliers/purchase/:id">
-              {params => (
-                <CapabilityCreateGate capability="suppliers" isCreate={params.id === "new"}>
-                  <SupplierPurchaseEditor />
-                </CapabilityCreateGate>
-              )}
-            </Route>
-            <Route path="/suppliers" component={Suppliers} />
-            <Route path="/cash/wallet/new" component={CashWalletEditor} />
-            {/* المجموعة ٢ (§9.1): دفتر المحفظة — قارئ، يبقى التنقل السفلي، ويعود لمحافظه. */}
-            <Route path="/cash/wallet/:id" component={WalletLedger} />
-            <Route path="/cash/wallet/:id/opening-later" component={CashOpeningLaterEditor} />
-            <Route path="/cash/transfer" component={CashTransferEditor} />
-            <Route path="/cash/distribute" component={CashDistribution} />
-            <Route path="/cash/count" component={CashCount} />
-            <Route path="/cash/wallet/:id/adjust" component={CashAdjustmentEditor} />
-            <Route path="/cash/entry/:id/reverse" component={CashReversalEditor} />
-            <Route path="/cash" component={CashWallets} />
-            {/* المجموعة ٢ (Scope B): ورقة التحصيل — تحصيل الذمم من كل المداخل المعتمدة. */}
-            <Route path="/collect" component={Collect} />
-            {/* G-004: حرس مسار الإنشاء — مادة جديدة والمخزون متوقف.
-             * تأكيد رصيد مادة قائمة (/:id/confirm) تصحيح موثق لا يُحرس. */}
-            <Route path="/inventory/material/new">
-              <CapabilityCreateGate capability="inventory" isCreate={true}>
-                <MaterialEditor />
-              </CapabilityCreateGate>
-            </Route>
-            {/* المجموعة ٢ (عقد ٢٨): تأكيد رصيد مادة قائمة — نفس مكوّن الرحلة بوضع التأكيد. */}
-            <Route path="/inventory/material/:id/confirm" component={MaterialEditor} />
-            <Route path="/inventory/movement/:id/reverse" component={InventoryReversalEditor} />
-            {/* G-004: حرس مسار الإنشاء — حركة جديدة (استلام/استهلاك/هدر/ضبط)
-             * والمخزون متوقف. عكس حركة قائمة (/:id/reverse) تصحيح موثق. */}
-            <Route path="/inventory/movement/:type">
-              {params => (
-                <CapabilityCreateGate capability="inventory" isCreate={true}>
-                  <InventoryMovementEditor key={params.type} />
-                </CapabilityCreateGate>
-              )}
-            </Route>
-            <Route path="/inventory" component={InventoryMaterials} />
-            <Route path="/catalog" component={Catalog} />
             {/* S10 (UNIT-030): أدوات المشروع — خمس أدوات فقط، لا أداة سادسة (الهجرة النهائية للتنقل ملك S16). */}
             <Route path="/tools" component={Tools} />
             {/* NAV-001: السوق — سطح يبقي التنقل السفلي؛ إعلان توسعة لا وظيفة. */}
@@ -365,48 +213,21 @@ export function MicroRouter() {
             <Route path="/tools/invoice-share" component={InvoiceShare} />
             <Route path="/tools/idea-review" component={IdeaReview} />
             {/* S17 (DOC-026 / UNIT-033 — قرار المالك المعتمد): فحص البيانات
-                صار قسمًا داخل الإعدادات — المسار المستقل القديم يوجه إليها
-                (لا صفحة مستقلة ولا 404؛ نمط /finance/more نفسه). */}
+             * القديم تقاعد مع سطح مانج القديم (المرحلة ٦) — الرابط يوجه إلى
+             * الإعدادات (نمط الإحالات الصادقة نفسه). */}
             <Route path="/tools/integrity">
               <Redirect to="/settings" />
             </Route>
-            {/* المجموعة ٤ (عقد ٢٩): محررا الأصل والقرض قبل المسارات الأكثر تحديدًا */}
-            <Route path="/assets/new" component={AssetEditor} />
-            <Route path="/assets/:id" component={AssetDetail} />
-            <Route path="/assets" component={Assets} />
-            {/* FIN-001 (WS-178 — Wave 6): مسارا القرض المستلم قبل /loans/:id
-             * (وإلا لابتلعه نمط :id بمعرف "received"). */}
-            <Route path="/loans/received/new" component={ReceivedLoanEditor} />
-            <Route path="/loans/received/:id" component={ReceivedLoanDetail} />
-            <Route path="/loans/new" component={LoanEditor} />
-            <Route path="/loans/:id" component={LoanDetail} />
-            <Route path="/loans" component={Loans} />
-            <Route path="/parties" component={Parties} />
             {/* M5.4 (مانج-في₂ المرحلة 5 — UX P-30): مقعد «المالية» يفتح مالية
-             * مانج (نمط M5.2/M5.3 في مقعدَي «/» و«الطلبات»)؛ صفحة المالية
-             * القديمة تبقى بملفها حتى حذف المرحلة ٦. */}
+             * مانج (نمط M5.2/M5.3 في مقعدَي «/» و«الطلبات»). */}
             <Route path="/finance" component={ManageFinancePage} />
             {/* F01: سطح «المزيد» — قارئ منظم لا يكتب شيئًا؛ بديله الكنوني المالية. */}
             {/* UNIT-013: /finance/more يقود إلى المالية — لا صفحة أكثر. */}
             <Route path="/finance/more">
               <Redirect to="/finance" />
             </Route>
-            <Route path="/finance/upcoming" component={FinanceUpcoming} />
-            {/* OPS-003 (عقد ٤١): تذكيرات المصروف المتكرر — القائمة والتفصيل سطحان
-             * يبقيان التنقل السفلي؛ المحرر عمق كإخوته (يخفي الشريط ويحرس
-             * المدخلات غير المحفوظة). الأكثر تحديدًا قبل الأعم. */}
-            <Route path="/finance/recurring/new" component={RecurringExpenseEditor} />
-            <Route path="/finance/recurring/:id/edit" component={RecurringExpenseEditor} />
-            <Route path="/finance/recurring/:id" component={RecurringExpenseDetail} />
-            <Route path="/finance/recurring" component={FinanceRecurring} />
-            {/* المجموعة ٢ (§9.2): كشف الفترة — قراءة بسيطة تربط كل سطر بمصدره. */}
-            <Route path="/finance/statement" component={Statement} />
-            <Route path="/finance/activity" component={FinanceActivity} />
-            {/* UNIT-040: مسار /share/preview أزيل بقرار الإلغاء — لا معاينة
-             * مشاركة؛ الوصلة القديمة تسقط إلى 404 الصادقة لا إلى بديل مشاركة. */}
             {/* M5.3 (مانج-في₂ المرحلة 5 — UX P-20): مقعد «الطلبات» يفتح متتبّع
-             * مانج (نمط M5.2 في مقعد «/»); صفحة الطلبات القديمة تبقى بملفها
-             * حتى حذف المرحلة ٦. */}
+             * مانج (نمط M5.2 في «/»). */}
             <Route path="/orders" component={ManageTrackerPage} />
             {/* §2.2: المراجعة اندمجت نبضة داخل مالي؛ المسار القديم يقود إليها لا إلى 404. */}
             <Route path="/review">

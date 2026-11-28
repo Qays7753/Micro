@@ -1,30 +1,11 @@
+/* M6.1 (المرحلة ٦): المظروف المحلي انكمش إلى العائلات الخمس الباقية (قرار D-1/S6)؛ الإصدار 35 يرفض النسخ الأقدم صراحةً — لا ترحيل بيانات. */
 /** Slice 5 transfer boundary: parse and validate first; only an explicit confirmation may replace local IndexedDB state. */
-import { calculateSharedProjectShareMinor } from "@micro-domain/financial-event/index.js";
 import { appIdentity } from "@/application/identity/buildIdentity";
-import { isValidAllocationPolicy, type AllocationPolicy } from "@micro-domain/recurring-margin/index.js";
-/* المجموعة ٩ (STR-030): محقق سياق الهدر من مالكه الكنسي (صاحب حركة
- * الهدر) — الاستيراد كان عبر recurring-margin لإعادة التصدير فقط. */
-import { isValidWasteContext } from "@micro-domain/inventory-material/index.js";
-import {
-  isValidOwnerEntitlementOpeningBalance,
-  isValidOwnerEntitlementPolicy,
-  isValidOwnerEntitlementRecord,
-  isValidOwnerMovement,
-  type OwnerEntitlementOpeningBalance,
-  type OwnerEntitlementPolicy,
-  type OwnerEntitlementRecord,
-  type OwnerMovement,
-} from "@micro-domain/owner-entitlement/index.js";
-import type { DirectSale } from "@micro-domain/direct-sale/index.js";
 import {
   localExportFormat,
   localExportVersion,
-  localInventoryActivationId,
-  localOwnerProfileId,
-  localProfileId,
   localSchemaVersion,
   type FormDraftEnvelope,
-  type LocalExportCounts,
   type LocalExportFile,
   type LocalStoreSnapshot,
   type PrototypeLocalStore,
@@ -39,7 +20,7 @@ import {
   type ReplacementFailureCode,
   type VerifiedBackupBuilder,
 } from "./replacementProtectionProtocol";
-import { isDate, isRecord, normalizeImportedCategoryLabel } from "./transferFamilyValidators";
+import { isDate, isRecord } from "./transferFamilyValidators";
 /* S17 (DOC-026 / UNIT-044 — SDF-048): بوابة حدود الموارد تسبق قراءة المحتوى
  * وتحليله — الملف الأكبر من حد التحقق الآمن يُرفض برسالة محددة قبل أي
  * كتابة وقبل JSON.parse نفسه. */
@@ -51,7 +32,11 @@ import {
   isWithinImportDepth,
   isWithinImportSizeLimit,
 } from "./transferResourceLimits";
-import { isCurrentPair, isReleasedLegacyPair, verifyTransferIntegrity } from "./transferEnvelope";
+import {
+  isCurrentPair,
+  UNSUPPORTED_EXPORT_VERSION_MESSAGE,
+  verifyTransferIntegrity,
+} from "./transferEnvelope";
 import { exportCountsOf, verifyTransferCounts } from "./transferCounters";
 import { verifyTransferArrayFamilies } from "./transferArrayFamilyRoles";
 import { migrateTransferSnapshot } from "./transferSnapshotMigrations";
@@ -63,51 +48,13 @@ import {
 import { STORAGE_ERROR, VALIDATION_ERROR, storageFailure } from "@/application/resultCodes";
 import { systemClock, type Clock } from "@/application/time/clock";
 
+/* M6.1 (D-1): ملخص النقل للعائلات الخمس الباقية وحدها. */
 export type TransferSummary = {
   profile: boolean;
   ownerProfile: boolean;
   preferences: boolean;
-  drafts: number;
-  orders: number;
-  directSales: number;
-  schedules: number;
-  recurrences: number;
-  financialEvents: number;
-  supplierPurchases: number;
-  cashWallets: number;
-  cashContinuityEntries: number;
-  materials: number;
-  inventoryMovements: number;
-  /* المجموعة ٢ (عقد ٢٨): سجلات النقص جزء الملخص — كشف لا يُسقط. */
-  inventoryShortages: number;
-  catalogItems: number;
-  measurementUnits: number;
-  directConversions: number;
-  catalogTemplates: number;
-  actualTimeRecords: number;
-  shortCashDeclarations: number;
-  ownerEntitlementPolicies: number;
-  ownerEntitlementRecords: number;
-  ownerEntitlementOpeningBalances: number;
-  ownerMovements: number;
-  allocationPolicies: number;
   costEstimates: number;
-  /* المجموعة ٤ (عقد ٢٩): سجلات الأصول والقروض في ملخص النقل. */
-  assets: number;
-  loans: number;
-  /* OPS-003 (عقد ٤١): عائلات المصروف المتكرر في ملخص النقل. */
-  recurringExpenseSeries: number;
-  recurringExpenseRevisions: number;
-  recurringExpenseOccurrences: number;
-  /* FIN-002 (عقد ٤٢): عائلة الميزانيات في ملخص النقل. */
-  expenseBudgets: number;
-  /* FIN-001 (WS-178 — Wave 6): عائلة القروض المستلمة في ملخص النقل. */
-  receivedLoans: number;
-  balanceObservations: number;
-  /* S05 (DOC-014 / UNIT-037): عائلة الأطراف المحفوظة في ملخص النقل. */
-  counterparties: number;
-  snapshots: number;
-  events: number;
+  commandReceipts: number;
   exportedAt: string;
 };
 export type TransferPreview = { file: LocalExportFile; summary: TransferSummary };
@@ -147,49 +94,12 @@ export type BoundRestoreIntent = PreparedImport & { intent: RestoreIntentContext
 export type RestoreResult = TransferSummary & { backup: LocalExportFile };
 const fail = <T>(message: string): TransferResult<T> => ({ ok: false, code: VALIDATION_ERROR, message });
 function summary(file: LocalExportFile): TransferSummary {
-  const snapshots =
-    file.data.drafts.reduce((count, draft) => count + draft.costSnapshots.length, 0) +
-    file.data.orders.reduce((count, stored) => count + stored.order.costSnapshots.length, 0);
-  const events = file.data.orders.reduce((count, stored) => count + stored.order.events.length, 0);
   return {
     profile: file.data.profile !== null,
     ownerProfile: file.data.ownerProfile != null,
     preferences: file.data.preferences !== null,
-    drafts: file.data.drafts.length,
-    orders: file.data.orders.length,
-    directSales: file.data.directSales?.length ?? 0,
-    schedules: file.data.schedules.length,
-    recurrences: file.data.recurrences?.length ?? 0,
-    financialEvents: file.data.financialEvents.length,
-    supplierPurchases: file.data.supplierPurchases?.length ?? 0,
-    cashWallets: file.data.cashWallets?.length ?? 0,
-    cashContinuityEntries: file.data.cashContinuityEntries?.length ?? 0,
-    materials: file.data.materials?.length ?? 0,
-    inventoryMovements: file.data.inventoryMovements?.length ?? 0,
-    inventoryShortages: file.data.inventoryShortages?.length ?? 0,
-    catalogItems: file.data.catalogItems?.length ?? 0,
-    measurementUnits: file.data.measurementUnits?.length ?? 0,
-    directConversions: file.data.directConversions?.length ?? 0,
-    catalogTemplates: file.data.catalogTemplates?.length ?? 0,
-    actualTimeRecords: file.data.actualTimeRecords?.length ?? 0,
-    shortCashDeclarations: file.data.shortCashDeclarations?.length ?? 0,
-    ownerEntitlementPolicies: file.data.ownerEntitlementPolicies?.length ?? 0,
-    ownerEntitlementRecords: file.data.ownerEntitlementRecords?.length ?? 0,
-    ownerEntitlementOpeningBalances: file.data.ownerEntitlementOpeningBalances?.length ?? 0,
-    ownerMovements: file.data.ownerMovements?.length ?? 0,
-    allocationPolicies: file.data.allocationPolicies?.length ?? 0,
     costEstimates: file.data.costEstimates?.length ?? 0,
-    assets: file.data.assets?.length ?? 0,
-    loans: file.data.loans?.length ?? 0,
-    recurringExpenseSeries: file.data.recurringExpenseSeries?.length ?? 0,
-    recurringExpenseRevisions: file.data.recurringExpenseRevisions?.length ?? 0,
-    recurringExpenseOccurrences: file.data.recurringExpenseOccurrences?.length ?? 0,
-    expenseBudgets: file.data.expenseBudgets?.length ?? 0,
-    receivedLoans: file.data.receivedLoans?.length ?? 0,
-    balanceObservations: file.data.balanceObservations?.length ?? 0,
-    counterparties: file.data.counterparties?.length ?? 0,
-    snapshots,
-    events,
+    commandReceipts: file.data.commandReceipts?.length ?? 0,
     exportedAt: file.exportedAt,
   };
 }
@@ -243,10 +153,10 @@ export class LocalTransferService {
       return fail("هذا ليس ملف تصدير Micro المحلي. بقيت بيانات هذا الجهاز دون تغيير.");
     /* المجموعة ١٠ (المرحلة 10-د): بوابات المظروف والعدادات والترحيل في
      * وحداتها الداخلية — نفس المفاتيح والرسائل وترتيب الرفض، بلا أي تغيير. */
-    const isCurrent = isCurrentPair(candidate);
-    const isLegacyPair = isReleasedLegacyPair(candidate);
-    if (!isCurrent && !isLegacyPair)
-      return fail("إصدار الملف غير مدعوم في هذا الإصدار من التطبيق؛ بقيت بيانات هذا الجهاز دون تغيير.");
+    /* M6.1 (S6/D-11): الزوج الحالي وحده مقبول — كل إصدار آخر (النسخ
+     * الاحتياطية الأقدم قبل حذف إدارة مانج القديمة) يُرفض صراحةً بلا
+     * ترحيل بيانات؛ الرسالة من بوابة المظروف. */
+    if (!isCurrentPair(candidate)) return fail(UNSUPPORTED_EXPORT_VERSION_MESSAGE);
     if (!isDate(candidate.exportedAt) || !isRecord(candidate.data))
       return fail("الملف ناقص أو لا يطابق بنية Micro المطلوبة. بقيت بيانات هذا الجهاز دون تغيير.");
     /* MNG-LOCAL-06 (Post-Group 6 Wave 5 / DOC-041): حدود العمق والعدد بعد
@@ -256,27 +166,26 @@ export class LocalTransferService {
     const countVerdict = importFamilyCountVerdict(candidate.data);
     if (!countVerdict.ok) return fail(IMPORT_COUNT_LIMIT_MESSAGE);
     /* R2 (M-03/D2، 2026-10-08): خط التحقق كله (بصمة/ترحيل/تحقق/عدادات)
-     * محروس برمي مهيكل — أي رمي غير متوقع (مدقق على ملف مصنوع، فائض حسابي
-     * في حصة المشروع المشتركة) يعود رفضًا صادقًا بقالب validation_error
-     * بدل رسالة «تعذر قراءة الملف» المضللة من الالتقاط العام في الواجهة.
-     * الرسالة الأصلية تُضمَّن للتشخيص لا للفرع التشغيلي (لا مستهلك يتفرع
-     * على النص — مثبت بالجرد العدائي R2-MF-01 §7). */
+     * محروس برمي مهيكل — أي رمي غير متوقع (مدقق على ملف مصنوع) يعود
+     * رفضًا صادقًا بقالب validation_error بدل رسالة «تعذر قراءة الملف»
+     * المضللة من الالتقاط العام في الواجهة. الرسالة الأصلية تُضمَّن
+     * للتشخيص لا للفرع التشغيلي (لا مستهلك يتفرع على النص — مثبت
+     * بالجرد العدائي R2-MF-01 §7). */
     let migrated: unknown;
     try {
-      const integrityError = verifyTransferIntegrity(candidate, isCurrent);
+      const integrityError = verifyTransferIntegrity(candidate);
       if (integrityError !== null) return fail(integrityError);
       /* R10-B2/RC-1 (+NF-009): بوابة البنية الخام قبل الترحيل — الموجود من
-       * كل عائلة مصفوفية يجب أن يكون مصفوفة (حاليًا وموروثًا)، وعائلات مال
-       * المالك الأربع (والعائلات الصارمة) غيابها على الملف الحالي رفض. قبل
-       * هذه البوابة كان الترحيل يسوّي كل قيمة معطوبة إلى [] فيمر الملف
+       * كل عائلة مصفوفية يجب أن يكون مصفوفة، وغيابها على الملف الحالي رفض.
+       * قبل هذه البوابة كان الترحيل يسوّي كل قيمة معطوبة إلى [] فيمر الملف
        * المُعاد ختمه (بصمة وعدادات معاد حسابهما) وتُغسل العائلات المحذوفة
-       * عند الاستبدال. الموروث يبقى اختياريًا-عند-الغياب كما كان. */
-      const rawStructureError = verifyTransferArrayFamilies(candidate.data, isCurrent);
+       * عند الاستبدال. */
+      const rawStructureError = verifyTransferArrayFamilies(candidate.data);
       if (rawStructureError !== null) return fail(rawStructureError);
-      migrated = migrateTransferSnapshot(candidate.data, isCurrent);
+      migrated = migrateTransferSnapshot(candidate.data);
       if (!validateSnapshot(migrated))
         return fail("الملف ناقص أو لا يطابق بنية Micro المطلوبة. بقيت بيانات هذا الجهاز دون تغيير.");
-      const countsError = verifyTransferCounts(candidate, migrated, isCurrent);
+      const countsError = verifyTransferCounts(candidate, migrated);
       if (countsError !== null) return fail(countsError);
     } catch {
       /* MNG-LOCAL-05 (Post-Group 6 Wave 5 / DOC-041): نص الاستثناء الخام لا
@@ -285,16 +194,14 @@ export class LocalTransferService {
       return fail("الملف لا يطابق بنية Micro المطلوبة فتعذر التحقق منه. بقيت بيانات هذا الجهاز دون تغيير.");
     }
     /* R11 W2b / OD-KEYS — W2-2 (تفعيل 2026-10-16 بالحمولة المعتمدة حرفيًا):
-     * رفض مفاتيح data العلوية المجهولة للزوج الحالي وحده — الموضع بعد بوابة
-     * العدادات حصرًا هو الموضع الوحيد الذي أثبت توصيف W2a أنه لا يعيد ترتيب
-     * أي من الرفوضات السبع القائمة (مصفوفة الأعطال السبعة). الإرث (الأزواج
-     * الـ24) لا يُفحص أصلًا؛ لا صدى لاسم المفتاح؛ والرفض قبل أي كتابة.
+     * رفض مفاتيح data العلوية المجهولة — الموضع بعد بوابة العدادات حصرًا هو
+     * الموضع الوحيد الذي أثبت توصيف W2a أنه لا يعيد ترتيب أي من الرفوضات
+     * القائمة. لا صدى لاسم المفتاح؛ والرفض قبل أي كتابة.
+     * M6.1: الملف المقبول كله «حالي» بعد اليوم فالبوابة بلا استثناء.
      * الحمولة: رمز validation_error (الثابت الكنوني عبر fail) + النص العربي
      * الدقيق في transferTopLevelDataKeys.ts (ملحق الاعتماد append-only). */
-    if (isCurrent) {
-      const unknownDataKey = findUnknownTopLevelDataKey(candidate.data);
-      if (unknownDataKey !== null) return fail(W2B_UNKNOWN_TOP_LEVEL_DATA_KEY_MESSAGE);
-    }
+    const unknownDataKey = findUnknownTopLevelDataKey(candidate.data);
+    if (unknownDataKey !== null) return fail(W2B_UNKNOWN_TOP_LEVEL_DATA_KEY_MESSAGE);
     const file: LocalExportFile = {
       format: localExportFormat,
       version: localExportVersion,
@@ -474,51 +381,8 @@ export class LocalTransferService {
       profile: null,
       ownerProfile: null,
       preferences: null,
-      drafts: [],
-      orders: [],
-      directSales: [],
-      schedules: [],
-      recurrences: [],
-      financialEvents: [],
-      supplierPurchases: [],
-      cashWallets: [],
-      cashContinuityEntries: [],
-      materials: [],
-      inventoryMovements: [],
-      /* المجموعة ٢ (عقد ٢٨): لقطة فارغة شاملة — لا نقص قديم ينجو من «ابدأ من جديد». */
-      inventoryShortages: [],
-      inventoryActivation: null,
-      catalogItems: [],
-      measurementUnits: [],
-      directConversions: [],
-      catalogTemplates: [],
-      actualTimeRecords: [],
-      shortCashDeclarations: [],
-      ownerEntitlementPolicies: [],
-      ownerEntitlementRecords: [],
-      ownerEntitlementOpeningBalances: [],
-      ownerMovements: [],
-      allocationPolicies: [],
+      /* M6.1 (D-1): اللقطة الفارغة للعائلات الخمس الباقية — لا اختراع تاريخ. */
       costEstimates: [],
-      /* المجموعة ٤ (عقد ٢٩): لا أصول ولا قروض في اللقطة الفارغة. */
-      assets: [],
-      loans: [],
-      /* OPS-003 (عقد ٤١): لا سلاسل ولا مراجعات ولا فترات في اللقطة الفارغة. */
-      recurringExpenseSeries: [],
-      recurringExpenseRevisions: [],
-      recurringExpenseOccurrences: [],
-      /* FIN-002 (عقد ٤٢): لا ميزانيات في اللقطة الفارغة — «ابدأ من جديد» لا يخترع خطة. */
-      expenseBudgets: [],
-      /* FIN-001 (WS-178 — Wave 6): لا قروض مستلمة في اللقطة الفارغة — «ابدأ
-       * من جديد» لا يخترع التزامًا ولا تاريخًا. */
-      receivedLoans: [],
-      balanceObservations: [],
-      /* S05 (DOC-014 / UNIT-037): لا أطراف محفوظة في اللقطة الفارغة —
-       * «ابدأ من جديد» لا يخترع هوية. */
-      counterparties: [],
-      /* S14 (DOC-023 / UNIT-002): لا ملخصات ولا إيصالات في اللقطة الفارغة —
-       * «ابدأ من جديد» لا يخترع تاريخًا ولا عهدة قصد. */
-      periodSummaries: [],
       commandReceipts: [],
     };
   }
@@ -561,6 +425,3 @@ export class LocalTransferService {
     };
   }
 }
-
-/* المجموعة ٥ (عقد ٣٩): عدادات مظروف النسخة ٢٧ — من اللقطة نفسها قبل أي ترحيل،
- * فتُقارن عند الاستيراد بعدد السجلات المهاجرة فتكشف تغيّرًا أو نقصًا صامتًا. */

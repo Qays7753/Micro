@@ -13945,6 +13945,106 @@
         "ocRef": "ARCH-007"
       },
       "trigger": "within-band-growth rule — chained M5.9 measured 617->725 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-index",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/time/index.ts",
+      "from": {
+        "nbLoc": 17,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 19,
+        "band": "NORMAL"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): باب الوقت — تعليق جرد الحذف الموثق (إزالة خدمة الوقت الفعلي القديمة) محل سطر تصدير النوع المحذوف؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 17->19 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 17->19 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-useformdraft",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/components/forms/useFormDraft.ts",
+      "from": {
+        "nbLoc": 137,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 139,
+        "band": "NORMAL"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): خطاف المسودات — تعليق جرد الحذف الموثق فوق التغيير التوافقي (تقاعد أنواع مسودات العائلات المحذوفة)؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 137->139 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 137->139 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-settingsoperatingmodesection",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/components/settings/SettingsOperatingModeSection.tsx",
+      "from": {
+        "nbLoc": 134,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 136,
+        "band": "NORMAL"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): قسم وضع العمل في الإعدادات — تعليق جرد الحذف الموثق (انتقال طريقة العمل إلى بيت التفضيلات)؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 134->136 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 134->136 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-costcalculator",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/pages/CostCalculator.tsx",
+      "from": {
+        "nbLoc": 609,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 927,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): حاسبة التكلفة — مقترحات مواد المخزون القديم أُسقطت (R-14: لا مخزون في النظام الجديد) فمحرر التقدير التوافقي يستقبل null بتعليق جرد الحذف؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 609->927 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 609->927 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-opcollectpage",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 494,
+        "band": "WATCH"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): نموذج تحصيل مانج — تعليقات جرد الحذف التوافقية (مراجع العائلات المالية المحذوفة)؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 489->494 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 489->494 nbLOC (baseline-chained)"
     }
   ]
 }

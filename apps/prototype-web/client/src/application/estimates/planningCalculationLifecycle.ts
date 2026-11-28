@@ -9,7 +9,9 @@
  * بعد الإقلاع من جذر التركيب؛ لا تدخل كومة الإقلاع (سقف gzip المحروس
  * لا يُرفع). جذر التركيب يستورد التنفيذ مباشرةً — الاستثناء الموثق نفسه.
  */
-import type { CostSnapshot } from "@micro-domain/craft-order/index.js";
+/* M6.1 (المرحلة ٦): النوع من النواة المحايدة `costing` (كان عبر إعادة
+ * التصدير التوافقية لمجال محذوف — سابقة M1.1). */
+import type { CostSnapshot } from "@micro-domain/costing/index.js";
 import { calculatePlanningProjection, isBlankPlanningGroup } from "@micro-domain/planning/index.js";
 import type { PlanningCalculationResult } from "@micro-domain/planning/index.js";
 import type { CostEstimate, DraftCostTime } from "@/storage/local/types";

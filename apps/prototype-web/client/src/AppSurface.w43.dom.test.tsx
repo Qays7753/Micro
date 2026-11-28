@@ -61,7 +61,6 @@ describe("Wave 4.3 — P-4.3-1: open top area and logo menu", () => {
     expect(menu.getAttribute("role")).toBe("menu");
     expect(menu.textContent).toContain("الحساب والمشروع");
     expect(menu.textContent).toContain("النظام");
-    expect(menu.textContent).toContain("بيانات المشروع");
     expect(menu.textContent).toContain("الإعدادات");
   });
 
@@ -83,13 +82,11 @@ describe("Wave 4.3 — P-4.3-1: open top area and logo menu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "الإعدادات" }));
     expect(navigate).toHaveBeenCalledWith("/settings?returnTo=%2Ffinance");
     expect(screen.queryByTestId("micro-logo-menu")).toBeNull();
-    /* الحساب وبيانات المشروع على السلوك نفسه — الوجهات الرسمية نفسها. */
+    /* الحساب على السلوك نفسه — وجهته الرسمية (M6.1: مدخل «بيانات المشروع»
+     * إلى صفحة الأساس المحذوفة أزيل مع المرحلة ٦). */
     fireEvent.click(screen.getByTestId("micro-logo-menu-button"));
     fireEvent.click(screen.getByRole("menuitem", { name: "الحساب" }));
     expect(navigate).toHaveBeenCalledWith("/profile?returnTo=%2Ffinance");
-    fireEvent.click(screen.getByTestId("micro-logo-menu-button"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "بيانات المشروع" }));
-    expect(navigate).toHaveBeenCalledWith("/foundation?returnTo=%2Ffinance");
   });
 
   it("Escape closes the menu and returns focus to the logo button", () => {

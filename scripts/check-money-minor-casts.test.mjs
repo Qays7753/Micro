@@ -1,7 +1,12 @@
 /**
  * R11 W1A-2 / D-02: اختبارات مراقب casts عائلة Minor — حتمية بلا شبكة.
  *
- * تغطي: الأساس الحي (0 داخل / 0 غير مصرح / 13 تضييق هوية)، وكل فشل مقصود
+ * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): مواقع التضييق الـ13 حُذفت كلها
+ * مع عائلات الإدارة المالية القديمة فأُعيد إرساء الأساس إلى صفر (كان 13/13)؛
+ * الشجرة المرجعية صارت فارغة واختبار تقادم الأساس تقاعد معه حتى أول إعادة
+ * تسجيل (القاعدة نفسها أثبتت نفسها حيةً في هذا الإرساء: 6 إحصاءات تقادم).
+ *
+ * تغطي: الأساس الحي (0 داخل / 0 غير مصرح / 0 تضييق هوية بعد M6.1)، وكل فشل مقصود
  * (دخول as MoneyMinor بكل صوره، وخروج غير مصرح، ونمو التضييق، وغياب موقع
  * مسجل)، ومناطق الإعفاء، ودقة طبقة الاسم (قيم كائن حرفي تنتهي بكلمة Minor
  * ليست قيمة مسماة — انحدار guidedOpeningImportService المكتشف والذي
@@ -42,56 +47,37 @@ function write(root, rel, content) {
   fs.writeFileSync(full, content, "utf8");
 }
 
-/** شجرة تحقق الأساس كاملًا: المواقع الـ13 بتعدادها المسجل حرفيًا. */
+/** M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كانت الشجرة المرجعية تعيد
+ * إنتاج المواقع الـ13 بتعدادها؛ الأساس صار صفرًا فالشجرة المرجعية فارغة
+ * (أي موقع تضييق جديد في أي شجرة تركيبية = نمو يُصاد كما يثبت الاختبارات). */
 function baselineTree() {
-  const root = makeTempDir();
-  const q = "x";
-  write(
-    root,
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialLifecycle.ts",
-    `export const a = [${q},${q},${q}];\n` +
-      `export const opening = (input: any) => [input.opening.valueMinor as number, input.opening.valueMinor as number, input.opening.valueMinor as number];\n` +
-      `export const value = (input: any) => [input.valueMinor as number, input.valueMinor as number, input.valueMinor as number];\n`,
-  );
-  write(
-    root,
-    "apps/prototype-web/client/src/application/transfers/transferFamilyValidators.ts",
-    `export const r = (value: any) => [value.residualValueMinor as number, value.residualValueMinor as number];\n` +
-      `export const c = (value: any) => value.cashDeltaMinor as number;\n` +
-      `export const v = (value: any) => value.valueDeltaMinor as number;\n`,
-  );
-  write(
-    root,
-    "apps/prototype-web/client/src/application/transfers/transferSnapshotValidation.ts",
-    `export const s = (entry: any) => [entry.cashDeltaMinor as number, entry.cashDeltaMinor as number, entry.cashDeltaMinor as number];\n`,
-  );
-  return root;
+  return makeTempDir();
 }
 
 describe("money Minor cast monitor (R11 W1A-2 / D-02 — OD-MONEY Option A)", () => {
-  it("the baseline totals 13 identity-narrowing sites across 6 content-stable keys", () => {
+  it("the baseline totals 0 identity-narrowing sites after the M6.1 re-anchor (was 13 across 6 keys)", () => {
     const total = Object.values(EXIT_NARROWING_BASELINE).reduce((sum, count) => sum + count, 0);
-    expect(total).toBe(13);
-    expect(Object.keys(EXIT_NARROWING_BASELINE)).toHaveLength(6);
+    expect(total).toBe(0);
+    expect(Object.keys(EXIT_NARROWING_BASELINE)).toHaveLength(0);
     expect(MINOR_TYPE_PATTERN.test("MoneyMinor")).toBe(true);
     expect(MINOR_TYPE_PATTERN.test("MoneyMinor[]")).toBe(true);
     expect(MINOR_TYPE_PATTERN.test("MinorSemantics")).toBe(false);
   });
 
-  it("the live repository passes: 0 entering, 0 unauthorized, 13/13 narrowing", () => {
+  it("the live repository passes: 0 entering, 0 unauthorized, 0/0 narrowing (M6.1 re-anchor 2026-11-28)", () => {
     const result = checkMoneyMinorCasts(REPO_ROOT);
     expect(result.ok).toBe(true);
     expect(result.violations).toEqual([]);
     expect(result.stats.entering).toBe(0);
     expect(result.stats.exitingUnauthorized).toBe(0);
-    expect(result.stats.exitingNarrowing).toBe(13);
-    expect(result.stats.baselineNarrowing).toBe(13);
+    expect(result.stats.exitingNarrowing).toBe(0);
+    expect(result.stats.baselineNarrowing).toBe(0);
   });
 
-  it("a tree matching the baseline passes (synthetic reproduction)", () => {
+  it("a tree matching the baseline passes (synthetic reproduction of the empty post-M6.1 baseline)", () => {
     const result = checkMoneyMinorCasts(baselineTree());
     expect(result.violations).toEqual([]);
-    expect(result.stats.exitingNarrowing).toBe(13);
+    expect(result.stats.exitingNarrowing).toBe(0);
   });
 
   it("mutation: an unauthorized as MoneyMinor outside zones fails (ENTERING_CAST)", () => {
@@ -125,20 +111,18 @@ describe("money Minor cast monitor (R11 W1A-2 / D-02 — OD-MONEY Option A)", ()
     expect(result.violations.some(v => v.rule === "EXIT_CAST_UNAUTHORIZED" && v.key.includes("Launder.ts"))).toBe(true);
   });
 
-  it("mutation: growth of identity narrowing fails (a 14th as-number site)", () => {
+  it("mutation: growth of identity narrowing fails (a first as-number site after the M6.1 empty baseline; was the 14th-site test)", () => {
     const root = baselineTree();
     write(root, "apps/prototype-web/client/src/application/inventory/newReads.ts", "export const n = (row: any) => row.deltaMinor as number;\n");
     const result = checkMoneyMinorCasts(root);
     expect(result.violations.some(v => v.rule === "EXIT_NARROWING_GROWTH" && v.key.includes("newReads.ts"))).toBe(true);
   });
 
-  it("mutation: a departed/changed baseline site fails (EXIT_NARROWING_STALE)", () => {
-    const root = baselineTree();
-    /* حذف ملف كامل يسقط مواقع snapshot الثلاثة. */
-    fs.rmSync(path.join(root, "apps/prototype-web/client/src/application/transfers/transferSnapshotValidation.ts"));
-    const result = checkMoneyMinorCasts(root);
-    expect(result.violations.some(v => v.rule === "EXIT_NARROWING_STALE" && v.key.includes("transferSnapshotValidation.ts"))).toBe(true);
-  });
+  /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): تقاعد اختبار إعادة إنتاج
+   * التقادم (EXIT_NARROWING_STALE) مع إفراغ الأساس — لا يمكن إطلاقه في
+   * شجرة تركيبية دون حقن أساس؛ القاعدة باقية في الحارس وقد أثبتت نفسها
+   * حيةً في هذا الإرساء نفسه (6 إحصاءات تقادم قبل التثبيت) وتُعاد تغطيته
+   * فور تسجيل أول موقع تضييق مستقبلي. */
 
   it("approved zones are excluded: kernel and formatter casts are not counted", () => {
     const root = baselineTree();

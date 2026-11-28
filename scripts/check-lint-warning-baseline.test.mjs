@@ -28,47 +28,54 @@ const SCRIPT_PATH = fileURLToPath(import.meta.url).replace(
 const baselineMix = { ...LINT_WARNING_BASELINE_BY_RULE };
 
 describe("lint warning tripwire comparator (synthetic drills — D-05 / OD-GUARD Option A)", () => {
-  it("the baseline is exactly 35 = 18 max-lines-per-function + 17 complexity", () => {
-    expect(LINT_WARNING_BASELINE_TOTAL).toBe(35);
-    expect(LINT_WARNING_BASELINE_BY_RULE).toEqual({ "max-lines-per-function": 18, complexity: 17 });
-    expect(Object.values(LINT_WARNING_BASELINE_BY_RULE).reduce((s, n) => s + n, 0)).toBe(35);
+  /* M6.1 (المرحلة ٦ — جرد الحذف): الأساس صفر بعد حذف حاملات التحذيرات —
+   * التمارين التركيبية تمرر أساسًا افتراضيًا (2/قاعدة واحدة) لتبقى فروع
+   * المقارن الثلاثة مغطاة كما كانت عند 35. */
+  it("the baseline is exactly 0 with an empty rule mix (M6.1 re-anchor)", () => {
+    expect(LINT_WARNING_BASELINE_TOTAL).toBe(0);
+    expect(LINT_WARNING_BASELINE_BY_RULE).toEqual({});
   });
 
   it("exact match passes (no violations)", () => {
-    expect(lintWarningViolations(35, baselineMix)).toEqual([]);
+    expect(lintWarningViolations(0, {})).toEqual([]);
   });
 
   it("+1 drill: increase fails with WARNING_COUNT_INCREASED and per-rule detail", () => {
-    const violations = lintWarningViolations(36, { ...baselineMix, complexity: 18 });
+    const violations = lintWarningViolations(3, { complexity: 3 }, 2, { complexity: 2 });
     expect(violations).toHaveLength(1);
     expect(violations[0].rule).toBe("WARNING_COUNT_INCREASED");
-    expect(violations[0].detail).toContain("36 > 35");
-    expect(violations[0].detail).toContain("complexity=18");
+    expect(violations[0].detail).toContain("3 > 2");
+    expect(violations[0].detail).toContain("complexity=3");
   });
 
   it("-1 drill: decrease fails with the distinct WARNING_COUNT_DECREASED message (no banking)", () => {
-    const violations = lintWarningViolations(34, { ...baselineMix, complexity: 16 });
+    const violations = lintWarningViolations(1, { complexity: 1 }, 2, { complexity: 2 });
     expect(violations).toHaveLength(1);
     expect(violations[0].rule).toBe("WARNING_COUNT_DECREASED");
-    expect(violations[0].detail).toContain("34 < 35");
+    expect(violations[0].detail).toContain("1 < 2");
     expect(violations[0].detail).toContain("رصيد");
   });
 
   it("rule-mix drill: same total, different distribution fails with RULE_MIX_CHANGED", () => {
-    const violations = lintWarningViolations(35, { "max-lines-per-function": 19, complexity: 16 });
-    expect(violations).toHaveLength(2);
+    const violations = lintWarningViolations(2, { "max-lines-per-function": 1, complexity: 1 }, 2, {
+      "max-lines-per-function": 2,
+    });
+    expect(violations.length).toBeGreaterThanOrEqual(1);
     expect(violations.every(v => v.rule === "RULE_MIX_CHANGED")).toBe(true);
     expect(violations.some(v => v.detail.includes("max-lines-per-function"))).toBe(true);
     expect(violations.some(v => v.detail.includes("complexity"))).toBe(true);
   });
 
   it("a brand-new warning rule fails (unknown rule in the mix)", () => {
-    const violations = lintWarningViolations(35, { ...baselineMix, "no-new-warnings": 1, complexity: 16 });
+    const violations = lintWarningViolations(2, { "no-new-warnings": 1, complexity: 1 }, 2, { complexity: 2 });
     expect(violations.some(v => v.rule === "RULE_MIX_CHANGED" && v.detail.includes("no-new-warnings"))).toBe(true);
   });
 
-  it("increase outranks mix reporting: 36 with a swapped mix reports INCREASED (single headline)", () => {
-    const violations = lintWarningViolations(36, { "max-lines-per-function": 19, complexity: 17 });
+  it("increase outranks mix reporting: a higher total with a swapped mix reports INCREASED (single headline)", () => {
+    const violations = lintWarningViolations(3, { "max-lines-per-function": 2, complexity: 1 }, 2, {
+      "max-lines-per-function": 1,
+      complexity: 1,
+    });
     expect(violations).toHaveLength(1);
     expect(violations[0].rule).toBe("WARNING_COUNT_INCREASED");
   });

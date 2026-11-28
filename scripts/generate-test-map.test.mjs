@@ -2,12 +2,24 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { countsAsNameMention, generate, ROOT } from "./generate-test-map.mjs";
 
-/** دبوس انجراف خريطة G2 (STR-619): الأدلة الملتزمة تطابق الشجرة الحية دائمًا. */
+/** دبوس انجراف خريطة G2 (STR-619): الأدلة الملتزمة تطابق الشجرة الحية دائمًا.
+ * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): إعادة إرساء موثقة — حذفت
+ * الموجةُ أدلة رقابة كثيرة مع الكود المحذوف (اختبارات العائلات المالية
+ * القديمة)، فصارت 43 عقدًا بلا استشهادات (تُدرج في مجموعة السبب الموثق
+ * أدناه — وثائقها التاريخية باقية حتى موجة وثائق M6.6)، وصفحة واحدة بلا
+ * أي دليل (G5DeclarationEditor — يتيمة: بلا مسار ولا مستورد ولا اختبار؛
+ * تُدرج صراحةً كغير مغطاة حتى حسم مآلها). */
 describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
   it("every page has control evidence or is explicitly listed as uncovered", () => {
     const data = generate();
-    expect(data.pages.withoutDirectEvidence).toEqual([]);
-    expect(Object.values(data.pages.map).every(v => v.evidence.length > 0)).toBe(true);
+    /* M6.1: الصفحة اليتيمة الوحيدة بعد جرد الحذف — مدرجة صراحةً (القائمة
+     * المعلنة التي يسمح عنوان الاختبار بها) حتى حسم مالكها. */
+    expect(data.pages.withoutDirectEvidence).toEqual(["pages/G5DeclarationEditor.tsx"]);
+    expect(
+      Object.entries(data.pages.map)
+        .filter(([k]) => k !== "pages/G5DeclarationEditor.tsx")
+        .every(([, v]) => v.evidence.length > 0),
+    ).toBe(true);
   });
 
   it("contract coverage is complete: literal citations, curated concept links, or the documented-reason set", () => {
@@ -22,6 +34,43 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "23-network-data-lifecycle-recovery-contract.md",
       "24-network-data-classification-field-dictionary-contract.md",
       "25-network-money-representation-contract.md",
+      /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): عقود الإدارة المالية
+       * القديمة — تنفيذها وأدلة رقابتها (اختباراتها) حُذفت في جرد الحذف،
+       * ووثائق العقود باقية كمخططات تاريخية حتى موجة الوثائق M6.6؛ كلها
+       * بلا استشهادات حية فتُدرج هنا بسبب موثق لا صامتًا. */
+      "01-financial-result-contract.md",
+      "02-order-lifecycle-contract.md",
+      "05-financial-p0-policies.md",
+      "06-financial-event-prototype-contract.md",
+      "07-schedule-capacity-prototype-contract.md",
+      "08-expense-classification-prototype-contract.md",
+      "09-supplier-purchase-prototype-contract.md",
+      "10-cash-continuity-prototype-contract.md",
+      "11-inventory-material-consumption-prototype-contract.md",
+      "12-financial-insights-g5-prototype-contract.md",
+      "13-actual-material-per-order-prototype-contract.md",
+      "14-period-result-allocation-policy-prototype-contract.md",
+      "15-catalog-reference-prototype-contract.md",
+      "16-optional-operating-mode-and-actual-time-contract.md",
+      "17-contribution-break-even-short-cash-g5-contract.md",
+      "18-derived-monthly-order-schedule-g6-a-contract.md",
+      "19-bounded-local-schedule-recurrence-g6-b-contract.md",
+      "20-agreement-source-follow-up-g7-a-contract.md",
+      "21-guided-opening-import-prototype-contract.md",
+      "22-bounded-operating-capacity-pilot-contract.md",
+      "23-general-financial-event-correction-boundary-proposal-v1.md",
+      "27-guided-financial-entry-contract.md",
+      "28-selective-inventory-tracking-contract.md",
+      "29-group4-deep-finance-contract.md",
+      "30-unified-activity-reader-contract.md",
+      "31-period-statement-depth-contract.md",
+      "32-local-period-statement-markdown-contract.md",
+      "33-manual-share-preview-contract.md",
+      "34-correction-history-trail-contract.md",
+      "35-integrity-continuity-checks-contract.md",
+      "41-recurring-expense-reminders-contract.md",
+      "42-optional-expense-budgets-goals-contract.md",
+      "43-asset-depreciation-prototype-contract.md",
     ]);
     for (const [contract, entry] of Object.entries(data.contracts.map)) {
       const hasEvidence = entry.citations.length > 0 || (entry.curated ?? []).length > 0;

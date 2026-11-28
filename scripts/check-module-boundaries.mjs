@@ -309,14 +309,17 @@ export const COMPONENT_TO_PAGE_BASELINE = [];
 /** R8 (R11 W1A-1 / D-01 — OD-GUARD الخيار A): الأساس الكامل لحواف النوع
  * فقط من طبقات الواجهة إلى التخزين — قياس حي عند 5ef4ce08 (صفحات +
  * مكوّنات + ملفا app-shell؛ النمط مصرَّح به في ESLint)؛ الراتشة تمنع
- * النمو الصامت والانكماش غير الموثق فحسب. */
+ * النمو الصامت والانكماش غير الموثق فحسب.
+ * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): أُعيد إرساء الأساس بعد حذف
+ * الإدارة القديمة — 11 مفتاحًا غادرت الشجرة (محررات الصفحات المحذوفة:
+ * Agreement/Cost/Draft/Finance/NewDraft/OrderDetail/Orders/Schedule،
+ * ومكوّنا MaterialSheet وAgreementContextPanel المحذوفان، وصفحة حماية
+ * البيانات لم تعد تستورد أنواع التخزين إطلاقًا) فأُزيلت بتوثيق نفس-الـPR
+ * (تضييق: الحافة صارت ممنوعة لا مسموحة)؛ 23 ← 12 مفتاحًا حيًّا. */
 export const UI_TO_STORAGE_TYPE_BASELINE = [
   "apps/prototype-web/client/src/app/PrototypeServicesContext.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/app/StartupGate.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/components/cost/MaterialSheet.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/components/forms/useFormDraft.ts -> @/storage/local/types",
-  "apps/prototype-web/client/src/components/order/AgreementContextPanel.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/components/settings/SettingsOperatingModeSection.tsx -> @/storage/local/types",
   /* S03/DOC-012 (2026-10-28، نفس-الـPR): +1 موثقة — قسم بيانات المشروع
    * يستورد نوع ActivityProfile الكنوني وحده؛ الصف في سجل الملكية §5. */
@@ -324,7 +327,6 @@ export const UI_TO_STORAGE_TYPE_BASELINE = [
   /* EX-D23 M6 (DOC-040، 2026-11-14، نفس-الالتزام): +1 موثقة — حارس الوضع
    * المتصل-فقط يستورد نوع PrototypeLocalStore وحده (تغليف بوكيل الحارس). */
   "apps/prototype-web/client/src/app/manageOnlineGuard.ts -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/AgreementEditor.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/pages/CostCalculator.tsx -> @/storage/local/types",
   /* S10 (UNIT-030/031/032 — أمر b56967d8/DOC-019، نفس-الـPR): +4 موثقة —
    * أسطح التخطيط تستورد الأنواع وحدها (القيم عبر الخدمات). */
@@ -332,35 +334,22 @@ export const UI_TO_STORAGE_TYPE_BASELINE = [
   "apps/prototype-web/client/src/components/planning/PlanningGroupEditor.tsx -> @/storage/local/planningCalculationTypes",
   "apps/prototype-web/client/src/components/planning/SavedCalculations.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/pages/CostCalculator.tsx -> @/storage/local/planningCalculationTypes",
-  "apps/prototype-web/client/src/pages/CostEditor.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/DraftEditor.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/Finance.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/NewDraft.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/OrderDetail.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/Orders.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/ScheduleEditor.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/pages/Settings.tsx -> @/storage/local/types",
 ];
 
 /** R8 — المجموعة التاريخية الـ17 (إحصاء RV1/R10-A: صفحات/مكوّنات فقط) —
  * تُحفظ للمقارنة التاريخية المسماة لا كأساس تنفيذي؛ الاختبار يتحقق
  * أنها مجموعة جزئية صارمة من الأساس الكامل. */
+/* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): القائمة التاريخية انكمشت من
+ * 17 إلى 6 — المفاتيح الـ11 التي غادرت الشجرة في موجة حذف الإدارة القديمة
+ * أُزيلت من هنا أيضًا لتبقى مجموعة جزئية صارمة من الأساس الحي (شرط
+ * الاختبار القائم)؛ راجع قائمة RETIRED_HISTORICAL في الاختبار لتقاعدها
+ * الموثق. */
 export const UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17 = [
-  "apps/prototype-web/client/src/components/cost/MaterialSheet.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/components/forms/useFormDraft.ts -> @/storage/local/types",
-  "apps/prototype-web/client/src/components/order/AgreementContextPanel.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/components/settings/SettingsOperatingModeSection.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/AgreementEditor.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/pages/CostCalculator.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/CostEditor.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/DraftEditor.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/pages/EstimateDetail.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/Finance.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/NewDraft.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/OrderDetail.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/Orders.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/pages/ScheduleEditor.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/pages/Settings.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/pages/Tools.tsx -> @/storage/local/types",
 ];
@@ -863,7 +852,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    `module-boundaries: PASS — ${stats.files} ملف إنتاج؛ الأساس المقبول: ${stats.deepDomain} استيرادًا عميقًا داخل المجال، ${stats.uiToDomain} حافة واجهة→مجال، ${stats.appToPresentation} حافة تطبيق→عرض، ${stats.domainCrossArea} حافة عميقة عابرة لمناطق المجال، ${stats.uiToStorage} حافة واجهة→تخزين (resolution-based)، ${stats.uiToApplicationDeep} استيرادًا عميقًا واجهة→دواخل بيوت التطبيق (راتشة R6/STR-615)، ${stats.componentToPage} حافة مكوّن→صفحة (الصنف الممنوع — R8-F-019)؛ ${stats.uiToStorageType} حافة نوعية واجهة→تخزين (راتشة R8/D-01 على أساس 19 مفتاحًا)؛ ${stats.houseEdges} حافة أزواج بيوت تطبيق منها ${stats.houseEdgesValue} قيمة و${stats.houseEdgesType} نوعًا (راتشة R9/D-07 على جرد 130/81/49 مع إعفاءات OD-10 الورقية)؛ ${stats.clientToManage} حافة عميل→مانج و${stats.manageDomainForeign} حافة أجنبية من مجال مانج (صفر مسموح — R10/R11 جاهزتان قبل كود مانج، M1.6/§14.3/D-5)؛ صفر زيادة صامتة (ratchet — Wave 4E/RC-9 + Wave H/STR-617 + الخطوة ٦/STR-615 + R8/R8-F-019 + M1.6/R10-R11)`,
+    `module-boundaries: PASS — ${stats.files} ملف إنتاج؛ الأساس المقبول: ${stats.deepDomain} استيرادًا عميقًا داخل المجال، ${stats.uiToDomain} حافة واجهة→مجال، ${stats.appToPresentation} حافة تطبيق→عرض، ${stats.domainCrossArea} حافة عميقة عابرة لمناطق المجال، ${stats.uiToStorage} حافة واجهة→تخزين (resolution-based)، ${stats.uiToApplicationDeep} استيرادًا عميقًا واجهة→دواخل بيوت التطبيق (راتشة R6/STR-615)، ${stats.componentToPage} حافة مكوّن→صفحة (الصنف الممنوع — R8-F-019)؛ ${stats.uiToStorageType} حافة نوعية واجهة→تخزين (راتشة R8/D-01 على أساس 12 مفتاحًا حيًّا بعد جرد الحذف M6.1 — كان 23)؛ ${stats.houseEdges} حافة أزواج بيوت تطبيق منها ${stats.houseEdgesValue} قيمة و${stats.houseEdgesType} نوعًا (راتشة R9/D-07 على جرد 14/13/1 بعد جرد الحذف M6.1 — كان 124/84/40؛ كل الحواف الحية على أهداف معفاة OD-10) مع إعفاءات OD-10 الورقية؛ ${stats.clientToManage} حافة عميل→مانج و${stats.manageDomainForeign} حافة أجنبية من مجال مانج (صفر مسموح — R10/R11 جاهزتان قبل كود مانج، M1.6/§14.3/D-5)؛ صفر زيادة صامتة (ratchet — Wave 4E/RC-9 + Wave H/STR-617 + الخطوة ٦/STR-615 + R8/R8-F-019 + M1.6/R10-R11)`,
   );
 }
 

@@ -16,7 +16,6 @@ import { getMicroRouteKind, pathnameOnly, showsGlobalChrome } from "@/app/routeC
 import { UnsavedChangesProvider, useUnsavedChangesNavigation } from "@/components/forms/UnsavedChangesGuard";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav } from "@/components/layout/BottomNav";
-import { QuickRecordingProvider } from "@/app/quickRecording";
 import { PwaInstallControl } from "@/pwa/PwaInstallControl";
 import { PwaRuntimeNotice } from "@/pwa/PwaRuntimeNotice";
 
@@ -45,9 +44,7 @@ export function MicroAppShell({ children }: { children: ReactNode }) {
   const [location, navigate] = useLocation();
   return (
     <UnsavedChangesProvider navigate={navigate}>
-      <QuickRecordingProvider>
-        <ShellContent location={location}>{children}</ShellContent>
-      </QuickRecordingProvider>
+      <ShellContent location={location}>{children}</ShellContent>
     </UnsavedChangesProvider>
   );
 }

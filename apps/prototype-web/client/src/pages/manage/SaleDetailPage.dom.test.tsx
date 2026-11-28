@@ -64,6 +64,8 @@ function details(
       customerRefundDueFils: null,
       customerRefundDueText: null,
       lastEditOn: null,
+      prepaymentFullFils: null,
+      prepaymentFullText: null,
       ...saleOverrides,
     },
     boxesCount: 1,
@@ -75,6 +77,8 @@ function details(
         quantityMilli: 2000,
         unitPriceFils: 18_000,
         unitLabel: "صينية",
+        unitCostFils: null,
+        components: [],
       },
     ],
     deliveryCosts: [

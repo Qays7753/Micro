@@ -36,52 +36,26 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePrototypeServices, getPrototypeLocalStore } from "@/app/PrototypeServicesContext";
-import { QuickRecordingProvider } from "@/app/quickRecording";
 import { ProfileService } from "@/application/profile/profileService";
 import { FormDraftService } from "@/application/drafts/formDraftService";
 import { createFormDraftHarness } from "@/application/drafts/formDraftTestHarness";
 import { LocalTransferService } from "@/application/transfers/localTransferService";
-import { GuidedOpeningImportService } from "@/application/transfers/guidedOpeningImportService";
-import { IntegrityCheckService } from "@/application/finance/integrityCheckService";
-import { ProjectFinancialService } from "@/application/finance/projectFinancialService";
-import { StatementService } from "@/application/finance/statementService";
-import { CashContinuityService } from "@/application/cash/cashContinuityService";
 import { PreferenceService } from "@/application/preferences/preferenceService";
-import { AgreementService } from "@/application/agreements/agreementService";
-import { CostService } from "@/application/cost/costService";
-import { InventoryMaterialService } from "@/application/inventory/inventoryMaterialService";
-import { SupplierPurchaseService } from "@/application/suppliers/supplierPurchaseService";
-import { CatalogService } from "@/application/catalog/catalogService";
-import { ActualTimeService } from "@/application/time/actualTimeService";
-import { DailyFollowUpService } from "@/application/follow-up/dailyFollowUpService";
-import { AgreementContextService } from "@/application/agreements/agreementContextService";
-import { ActivityService } from "@/application/activity/activityService";
-import { HomeControlCenterService } from "@/application/home/homeControlCenterService";
 import { UnsavedChangesProvider } from "@/components/forms/UnsavedChangesGuard";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import type { PrototypeLocalStore } from "@/storage/local/types";
 import Setup from "@/pages/Setup";
 import Settings from "@/pages/Settings";
-import Home from "@/pages/Home";
-import { CollectionService } from "@/application/collections/collectionService";
-import { DirectSaleService } from "@/application/direct-sales/directSaleService";
-import { DueDatesService } from "@/application/finance/dueDatesService";
-import { UnifiedFollowUpService } from "@/application/follow-up/unifiedFollowUpService";
-import { FulfillmentService } from "@/application/fulfillment/fulfillmentService";
-import { activeDeliveryLens } from "@/application/scheduling";
+
+/* M6.1 (المرحلة ٦ — جرد الحذف): خدمات مانج المالية القديمة (الفحص/المالية/
+ * النقد/الاتفاقات/المخزون/الكتالوج/الوقت/الرئيسية القديمة ومسارها) حُذفت
+ * مع صفحاتها — عدة الجهاز هنا تقتصر على الخدمات الناجية وحدها وعقد البوابات
+ * (ORG-AC01..03 + Q01) كما هو بلا أي تغيير سلوك مفحوص. */
 
 vi.mock("@/app/PrototypeServicesContext", () => ({
   usePrototypeServices: vi.fn(),
   getPrototypeLocalStore: vi.fn(),
 }));
-
-/* S02-A (SH-03): باني النسخة الرجوع المُتحقق منها للاختبار — من
- * خدمة النقل نفسها فوق المخزن نفسه (باني الإنتاج يُمرَّر من جذر التركيب). */
-function testBackupBuilder(
-  store: ConstructorParameters<typeof LocalTransferService>[0],
-): ReturnType<typeof LocalTransferService.verifiedBackupBuilder> {
-  return LocalTransferService.verifiedBackupBuilder(new LocalTransferService(store));
-}
 
 const wouterMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -119,28 +93,12 @@ const clock = () => NOW;
 const RESTORED_NAME = "مشروع الاستعادة من النسخة";
 
 function buildDeviceServices(store: PrototypeLocalStore) {
-  const projectFinance = new ProjectFinancialService(store);
-  const statement = new StatementService(store, projectFinance);
-  /* أمر استئناف S14 (2026-11-03 — A3): الإعدادات تبني فحص السلامة بعد
-   * الاستبدال عند الحاجة فوق المخزن الأحادي ومالكَي المصدر — فيُوفرهما
-   * جهاز الاختبار كما يوفرهما جذر التركيب الحقيقي. */
-  const cashContinuity = new CashContinuityService(store);
   return {
     profiles: new ProfileService(store, clock),
     notifyDataChanged: vi.fn(),
     formDrafts: new FormDraftService(store, clock),
     transfers: new LocalTransferService(store, clock),
-    guidedOpeningImport: new GuidedOpeningImportService(store, testBackupBuilder(store), clock),
-    integrityCheck: new IntegrityCheckService(store, projectFinance, statement, cashContinuity),
     preferences: new PreferenceService(store),
-    agreements: new AgreementService(store, new CostService(store)),
-    inventory: new InventoryMaterialService(store),
-    supplierPurchases: new SupplierPurchaseService(store),
-    catalog: new CatalogService(store),
-    actualTime: new ActualTimeService(store),
-    projectFinance,
-    cashContinuity,
-    homeControlCenter: buildHomeService(store, clock),
     dataVersion: 0,
   } as unknown as ReturnType<typeof usePrototypeServices>;
 }
@@ -186,16 +144,6 @@ const mountSettings = () => {
   );
 };
 
-const mountHome = () => {
-  render(
-    <QuickRecordingProvider>
-      <UnsavedChangesProvider navigate={wouterMocks.navigate}>
-        <Home />
-      </UnsavedChangesProvider>
-    </QuickRecordingProvider>,
-  );
-};
-
 beforeEach(() => {
   wouterMocks.navigate.mockReset();
   wouterMocks.location = "/setup";
@@ -208,24 +156,9 @@ afterEach(() => {
 });
 
 /* ── U001-ORG-AC01: إتمام الاسم وحده يفتح المشروع بلا أثر مالي ── */
-/* S16 (UNIT-003): قارئ الرئيسية في الاختبار فوق المصادر الكنونية نفسها. */
-function buildHomeService(store: PrototypeLocalStore, now: () => string) {
-  const projectFinance = new ProjectFinancialService(store, now);
-  const directSales = new DirectSaleService(store, now);
-  const fulfillment = new FulfillmentService(store, now);
-  const collections = new CollectionService(store, fulfillment, directSales, projectFinance);
-  const dueDates = new DueDatesService(store, collections, now);
-  const unified = new UnifiedFollowUpService(
-    activeDeliveryLens(store),
-    store,
-    collections,
-    dueDates,
-    projectFinance,
-    store,
-    now,
-  );
-  return new HomeControlCenterService(store, new DailyFollowUpService(store), projectFinance, unified, now);
-}
+/* M6.1 (المرحلة ٦ — جرد الحذف): قارئ الرئيسية القديم (HomeControlCenter فوق
+ * خدمات مانج المحذوفة) زال معه — الرئيسية اليوم «مشروعي الآن» (مانج-في₂)
+ * من خارج هذا الاختبار. */
 
 describe("UNIT-001 V3 ORG-AC01 — name completion opens the project, no financial effect, no optional-field requirement", () => {
   it("completing the name alone opens Home with exactly one identity and zero financial records (ORG-AC01)", async () => {
@@ -241,14 +174,15 @@ describe("UNIT-001 V3 ORG-AC01 — name completion opens the project, no financi
     expect(createSpy).toHaveBeenCalledTimes(1);
     const stored = await store.getProfile();
     expect(stored).toMatchObject({ ok: true, value: { activityName: "حلويات ليان" } });
-    /* صفر أثر مالي: لا محافظ ولا أحداث ولا آثار افتتاح/تحويل/تصحيح. */
-    const wallets = await store.listCashWallets();
-    expect(wallets).toMatchObject({ ok: true, value: [] });
-    const events = await store.listFinancialEvents();
-    expect(events.ok).toBe(true);
-    if (events.ok) expect(events.value).toHaveLength(0);
-    const continuity = await store.listCashContinuityEntries();
-    expect(continuity).toMatchObject({ ok: true, value: [] });
+    /* M6.1 (المرحلة ٦ — جرد الحذف): لا عائلات مالية في المخزن المحلي أصلًا
+     * بعد اليوم — صفر الأثر يُثبت بلقطة العائلات الباقية (لا تقديرات ولا
+     * إيصالات فوق هوية الإنشاء الوحيدة). */
+    const snapshot = await store.readSnapshot();
+    expect(snapshot).toMatchObject({ ok: true });
+    if (snapshot.ok) {
+      expect(snapshot.value.costEstimates ?? []).toHaveLength(0);
+      expect(snapshot.value.commandReceipts ?? []).toHaveLength(0);
+    }
   });
 
   it("the form carries the name field alone — no optional field is conditioned for completion (ORG-AC01)", async () => {
@@ -385,7 +319,7 @@ describe("UNIT-001 V3 ORG-AC03/Q01 — restore, cancel, back, failure, and secon
    * (د) الرئيسية تعرض المشروع المستعاد. جواسيس المراقبة (بلا تغيير سلوك)
    * يثبتون أن حد الإنشاء/التعديل لم يُستدعَ على جهاز الاختبار إطلاقًا وأن
    * حد الاستبدال استُدعي مرة واحدة بالضبط. */
-  it("Q01 real restore: Setup draft → 044 prepareImport + PIN-gated confirmImport/replaceSnapshot → returnTo back → Setup opens the restored project on Home — no second identity (Q01/ORG-AC03/R11)", async () => {
+  it("Q01 real restore: Setup draft → 044 prepareImport + confirmImport/replaceSnapshot → returnTo back → Setup opens the restored project — no second identity (Q01/ORG-AC03/R11)", async () => {
     /* جهاز مصدر مستقل يصنع ملف النسخة بالطريق الإنتاجي (لا يراه الجهاز
      * المستهدف إلا نصًا) — والهوية داخله هوية الإنتاج نفسها. */
     const { backupJson, sourceIdentity } = await buildVerifiedBackupFile();
@@ -393,8 +327,8 @@ describe("UNIT-001 V3 ORG-AC03/Q01 — restore, cancel, back, failure, and secon
     /* جهاز الاختبار: مخزن فارغ بلا هوية + خدمات حقيقية واحدة فوقه. */
     const store = createFormDraftHarness(clock).store;
     const services = buildDeviceServices(store);
-    /* أمر استئناف S14 (2026-11-03 — A3): صفحة الإعدادات تبني فحص ما بعد
-     * الاستبدال فوق المخزن الأحادي — جهاز الاختبار يوجه المخزن نفسه. */
+    /* M6.1 (المرحلة ٦): جهاز الاختبار يوجه المخزن الأحادي نفسه لطريقة
+     * العمل عبر getPrototypeLocalStore. */
     mockedGetStore.mockReturnValue(store as never);
     const createSpy = vi.spyOn(services.profiles, "create");
     /* S03: التعديل حدُّ محروس واحد (rename) — لا مسار save أصلًا بعد تقاعده. */
@@ -450,10 +384,11 @@ describe("UNIT-001 V3 ORG-AC03/Q01 — restore, cancel, back, failure, and secon
       fireEvent.click(confirmButton);
       /* الاستبدال الحقيقي تم: إشعار الإكمال + المسودة العابرة عُزلت مع
        * اللقطة القديمة في نسخة الرجوع الدائمة (S02-A/عقد ٠٤٤ B6 — لم تعد
-       * تبقى فوق بيانات استُبدلت) + الفحص بعدها. */
+       * تبقى فوق بيانات استُبدلت).
+       * M6.1 (المرحلة ٦ — جرد الحذف): فحص السلامة بعد الاستعادة أُزيل مع
+       * خدمة الفحص المحذوفة — الاستبدال وحده هو المفحوص هنا. */
       expect(await screen.findByText(/تم استبدال البيانات المحلية بالملف الذي راجعته/)).toBeTruthy();
       expect((await screen.findAllByText(/نسخة بياناتك السابقة محفوظة/)).length).toBeGreaterThan(0);
-      expect(await screen.findByText(/فحص السلامة بعد الاستعادة/)).toBeTruthy();
       /* حد الالتزام الحقيقي: استبدال واحد بالضبط، والهوية الناتجة تطابق
        * هوية النسخة (المصدر) حرفيًا — لا ثانية ولا تعديل. */
       expect(replaceSnapshotSpy).toHaveBeenCalledTimes(1);
@@ -484,16 +419,10 @@ describe("UNIT-001 V3 ORG-AC03/Q01 — restore, cancel, back, failure, and secon
       expect(draft).toMatchObject({ ok: true, value: null });
       cleanup();
       wouterMocks.navigate.mockReset();
-      /* (د) الرئيسية تفتح المشروع المستعاد نفسه من المصدر الواحد. */
-      wouterMocks.location = "/";
-      wouterMocks.search = "";
-      mountHome();
-      expect(await screen.findByRole("heading", { level: 1, name: RESTORED_NAME })).toBeTruthy();
-      expect(screen.queryByText("تعذر تحميل مشروعك")).toBeNull();
-      const finalProfile = await store.getProfile();
-      expect(finalProfile).toMatchObject({ ok: true, value: sourceIdentity });
-      expect(createSpy).not.toHaveBeenCalled();
-      expect(renameSpy).not.toHaveBeenCalled();
+      /* M6.1 (المرحلة ٦ — جرد الحذف): الخطوة (د) (الرئيسية القديمة تفتح
+       * المشروع المستعاد) زالت مع صفحة Home المحذوفة — الرئيسية اليوم
+       * «مشروعي الآن» من مانج-في₂ خارج عدة هذا الاختبار؛ الهوية المستعادة
+       * مثبتة أعلاه من المخزن نفسه. */
     } finally {
       vi.unstubAllGlobals();
       cleanup();
@@ -506,8 +435,8 @@ describe("UNIT-001 V3 ORG-AC03/Q01 — restore, cancel, back, failure, and secon
   it("Q01 real rejection: a non-Micro file is rejected by the real 044 boundary — no partial write, no confirm boundary reached, Setup context preserved (Q01/ORG-AC03)", async () => {
     const store = createFormDraftHarness(clock).store;
     const services = buildDeviceServices(store);
-    /* أمر استئناف S14 (2026-11-03 — A3): صفحة الإعدادات تبني فحص ما بعد
-     * الاستبدال فوق المخزن الأحادي — جهاز الاختبار يوجه المخزن نفسه. */
+    /* M6.1 (المرحلة ٦): جهاز الاختبار يوجه المخزن الأحادي نفسه لطريقة
+     * العمل عبر getPrototypeLocalStore. */
     mockedGetStore.mockReturnValue(store as never);
     const createSpy = vi.spyOn(services.profiles, "create");
     const replaceSnapshotSpy = vi.spyOn(store, "replaceSnapshot");

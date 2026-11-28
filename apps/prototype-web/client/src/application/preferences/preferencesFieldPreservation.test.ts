@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { PreferenceService } from "./preferenceService";
 import { updateLocalPreferences } from "./updateLocalPreferences";
-import { ActualTimeService } from "@/application/time/actualTimeService";
-import { ScheduleService } from "@/application/scheduling/scheduleService";
+/* M6.1 (المرحلة ٦ — جرد الحذف): ActualTimeService وScheduleService حُذفتا
+ * مع مجاليهما — طريقة العمل تُكتب الآن من بيتها الجديد
+ * (preferences/operatingMode) وسعة اليوم عبر بوابة الدمج نفسها. */
+import { readOperatingMode, saveOperatingMode } from "./operatingMode";
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
 import type { LocalPreferences } from "@/storage/local/types";
 
@@ -28,20 +30,21 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
   it("no writer drops disabledCapabilities or any other existing field", async () => {
     const store = new MemoryLocalStore();
     const preferences = new PreferenceService(store, now);
-    const time = new ActualTimeService(store, now);
-    const schedule = new ScheduleService(store, now);
 
     /* حالة بذرة مميزة القيم: كل حقل بقيمة يمكن التحقق منها. */
     const seededTheme = await preferences.save("dark");
     expect(seededTheme.ok).toBe(true);
     const seededCapabilities = await preferences.saveDisabledCapabilities(["orders", "inventory"]);
     expect(seededCapabilities.ok).toBe(true);
-    const seededMode = await time.saveOperatingMode({
+    /* M6.1 (المرحلة ٦): طريقة العمل تُبذر من بيتها الجديد فوق المخزن نفسه. */
+    const seededMode = await saveOperatingMode(store, {
       workMode: "material_focused",
       actualTimeTrackingEnabled: true,
     });
     expect(seededMode.ok).toBe(true);
-    const seededCapacity = await schedule.setDailyCapacity(120);
+    /* M6.1 (المرحلة ٦): سعة اليوم لا كاتب خدمي لها بعد حذف الجدولة — تُبذر
+     * عبر بوابة الدمج الموحدة نفسها (الكاتب الكنوني الباقي للحقل). */
+    const seededCapacity = await updateLocalPreferences(store, { dailyScheduleCapacityMinutes: 120 }, now);
     expect(seededCapacity.ok).toBe(true);
     const seededReminder = await preferences.saveBackupReminderEnabled(false);
     expect(seededReminder.ok).toBe(true);
@@ -93,16 +96,16 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
         },
       },
       {
-        name: "operating mode (actualTimeService.saveOperatingMode)",
-        run: () => time.saveOperatingMode({ workMode: "time_focused", actualTimeTrackingEnabled: false }),
+        name: "operating mode (preferences/operatingMode.saveOperatingMode — M6.1)",
+        run: () => saveOperatingMode(store, { workMode: "time_focused", actualTimeTrackingEnabled: false }),
         mutateExpected: () => {
           expected.workMode = "time_focused";
           expected.actualTimeTrackingEnabled = false;
         },
       },
       {
-        name: "daily capacity (scheduleService.setDailyCapacity)",
-        run: () => schedule.setDailyCapacity(240),
+        name: "daily capacity (updateLocalPreferences patch — M6.1)",
+        run: () => updateLocalPreferences(store, { dailyScheduleCapacityMinutes: 240 }, now),
         mutateExpected: () => {
           expected.dailyScheduleCapacityMinutes = 240;
         },
@@ -213,8 +216,8 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
     const store = new MemoryLocalStore();
     const preferences = new PreferenceService(store, now);
     await preferences.saveDisabledCapabilities(["orders"]);
-    const time = new ActualTimeService(store, now);
-    const savedMode = await time.saveOperatingMode({
+    /* M6.1 (المرحلة ٦): طريقة العمل من بيتها الجديد فوق المخزن نفسه. */
+    const savedMode = await saveOperatingMode(store, {
       workMode: "mixed",
       actualTimeTrackingEnabled: true,
     });
@@ -223,8 +226,7 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
     const reloaded = new PreferenceService(store, now);
     const capabilities = await reloaded.readDisabledCapabilities();
     expect(capabilities.ok && capabilities.disabled).toEqual(["orders"]);
-    const reloadedTime = new ActualTimeService(store, now);
-    const mode = await reloadedTime.readOperatingMode();
+    const mode = await readOperatingMode(store);
     expect(mode.ok && mode.value.workMode).toBe("mixed");
     expect(mode.ok && mode.value.actualTimeTrackingEnabled).toBe(true);
   });

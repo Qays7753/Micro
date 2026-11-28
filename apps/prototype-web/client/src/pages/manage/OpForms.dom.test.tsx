@@ -157,8 +157,10 @@ function baseFigures(overrides: Partial<ManageFiguresResponse> = {}): ManageFigu
 
 function context(overrides: Partial<CollectContextResponse> = {}): CollectContextResponse {
   return {
-    names: [{ name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" }],
+    names: [{ name: "سامي", remainingFils: 30_000, remainingText: "30.000 د", linesCount: 1 }],
     locked: null,
+    remainingAfterFils: null,
+    remainingAfterText: null,
     ...overrides,
   };
 }

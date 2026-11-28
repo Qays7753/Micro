@@ -152,11 +152,14 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
     expect(result.violations.some((v) => v.rule === "deleted-path-resurrected" && v.key.includes("ghost"))).toBe(true);
   });
 
-  it("live repo smoke: green — the only deleted row (AskDraftCard, M1.3) has no importer", () => {
+  it("live repo smoke: green — the executed M6.1 rows have no importer and nothing resurrected", () => {
+    /* M6.1 (المرحلة ٦ — جرد الحذف): 21 صفًا deleted بعد تنفيذ العشرين صفًا
+     * المعتمدة (المجالات القديمة + شاشة تسليم الطلب)؛ وصف planning وحده
+     * planned — شرطه «الحذف بعد اكتمال النقل» لم يتحقق بعد (أدواتي حي عليه). */
     const result = checkDeletedImports(REPO_ROOT);
     expect(result.ok).toBe(true);
     expect(result.violations).toEqual([]);
-    expect(result.stats.deleted).toBe(1);
-    expect(result.stats.planned).toBeGreaterThan(20);
+    expect(result.stats.deleted).toBe(21);
+    expect(result.stats.planned).toBe(1);
   });
 });

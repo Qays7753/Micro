@@ -10,7 +10,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormDraftKind } from "@/storage/local/types";
-import type { FormDraftService, FormDraftValues } from "@/application/drafts";
+/* M6.1 (المرحلة ٦ — جرد الحذف): برميل application/drafts حُذفت معه مساراته
+ * القديمة — الخدمة نفسها باقية في ملف وحدتها مباشرة (نمط Wave B/ADR-011). */
+import type { FormDraftService, FormDraftValues } from "@/application/drafts/formDraftService";
 
 export type FormDraftState<Values extends FormDraftValues> =
   | { phase: "clean"; values: Values }

@@ -314,9 +314,12 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
     }
   });
 
-  it("the live repository passes with exactly the four approved sites (no stale, no fifth)", () => {
+  it("the live repository passes with exactly the two approved sites (no stale, no fifth)", () => {
     /* S15 (DOC-024 / UNIT-013 — تنفيذ S15 بالأمر الموحد، نفس-الـPR):
-     * CorrectionsLayer.tsx تقاعد مع طبقته (جرد القارئين) — 5 ← 4. */
+     * CorrectionsLayer.tsx تقاعد مع طبقته (جرد القارئين) — 5 ← 4.
+     * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): موقعا سجل تاريخ التصحيحات
+     * (correctionHistoryService.ts — createdAt وchangedAt) حُذفا مع بيته
+     * financial-records في موجة حذف الإدارة القديمة — 4 ← 2 تضييقًا موثقًا. */
     const violations = findViolations();
     expect(violations).toEqual([]);
   });

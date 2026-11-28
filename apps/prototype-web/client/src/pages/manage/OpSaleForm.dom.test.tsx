@@ -134,6 +134,8 @@ function draft(figures: Partial<SaleDraftResponse>): SaleDraftResponse {
     suggestedFinalText: null,
     expectedProfitFils: null,
     expectedProfitText: null,
+    remainingAfterCollectFils: null,
+    remainingAfterCollectText: null,
     ...figures,
   };
 }

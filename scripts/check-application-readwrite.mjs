@@ -70,34 +70,31 @@ export const WRITE_VOCABULARY_TEXT_PATTERN = /(save|commit|delete|replace|clear)
 /** العائلات الخمس التي تحرسها آلية PC-4 (حدود التسجيل الأصلية). */
 export const PC4_FAMILIES = ["finance", "owner-money", "financial-records", "budgets", "transfers"];
 
-/** طاقم القراءة المسجل (R5/S3 — تعداد حصري من الشجرة عند التأسيس). */
-export const READER_FILES = [
-  "finance/projectFinancialReads.ts",
-  "finance/projectFinancialPeriodReads.ts",
-  "finance/projectFinancialInsights.ts",
-  "finance/statementService.ts",
-  "finance/periodComparisonService.ts",
-  "finance/profitToCashBridgeService.ts",
-  "finance/integrityCheckService.ts",
-  "finance/integrityCheckModel.ts",
-  "finance/integrityCheckCoreFinance.ts",
-  "finance/integrityCheckInventory.ts",
-  "finance/integrityCheckAssetsLoans.ts",
-  "finance/integrityCheckContinuity.ts",
-  "finance/integrityCheckSupplierWallet.ts",
-  "finance/integrityCheckSettlementBasis.ts",
-  "finance/integrityCheckOffenderSummaries.ts",
-  "finance/dueDatesService.ts",
-  "finance/upcomingService.ts",
-  "financial-records/correctionHistoryService.ts",
-];
+/**
+ * طاقم القراءة المسجل (R5/S3 — تعداد حصري من الشجرة عند التأسيس: 18 ملفًا).
+ * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): القارئون المسجلون الـ18 كلهم
+ * كانوا في بيتي finance (17) وfinancial-records (1) وقد حُذف البيتان
+ * بملفاتهما في موجة حذف الإدارة القديمة — أُفرغ الطاقم بجرد موثق لا
+ * تخفيفًا للحارس: قاعدة «القارئ لا يكتب» وآلية الوسم PC-4 والجسم المحروس
+ * كلها قائمة كما هي، وأي قارئ مستقبلي في العائلات الخمس يُسجَّل هنا أو
+ * يُوسم PC-4 ويُفحص بنفس الصرامة (صف مسجل غادر الشجرة يظل فشلًا).
+ */
+export const READER_FILES = [];
 
-/** D-04 (R11 W1A-1، 2026-10-14): جسم القراءة الكامل خارج العائلات الخمس —
- * 63 ملفًا مقيسة حية عند 5ef4ce08 (98 ملفًا خارج العائلات − 35 كاتبًا
- * نصيًا). الالتحاق بالمُسند النصي أعلاه؛ أي ملف مطابق خارج هذا الأساس
- * يُرفض حتى يُصنف في نفس الـPR، وأي مفتاح يغادر الشجرة أو يخرق خاصية
- * القراءة يُرفض. الملف الـ63 (inventory/materialUnitLabels.ts — شريحة
- * R10-B3) مدقق أدناه: مفردات تسميات صرفة بلا أي فعل كتابة. */
+/**
+ * D-04 (R11 W1A-1، 2026-10-14): جسم القراءة الكامل خارج العائلات الخمس —
+ * أُسس بـ63 ملفًا مقيسة حية عند 5ef4ce08 (98 ملفًا خارج العائلات − 35 كاتبًا
+ * نصيًا)، ثم نما وتقلص بسلسلة تصنيفات موثقة حتى 91 عند M5.1 (2026-11-28).
+ * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): حُذفت 50 مفتاحًا من الشجرة
+ * في موجة حذف الإدارة القديمة (بيوت ask/الحدث المقترح، activity، agreements،
+ * assets، cash، catalog، collections، cost، direct-sales، financial-pulse،
+ * follow-up، fulfillment، home، inventory، loans، parties، scheduling،
+ * suppliers وغيرها) — أُعيد إرساء الأساس إلى الـ41 ملفًا الحية بالضبط
+ * (تضييق موثق لا تعديل صامت؛ قاعدة D-04 نفسها: المفتاح الغادر يُرفض حتى
+ * يُزال بنفس الـPR). الالتحاق بالمُسند النصي أعلاه؛ أي ملف مطابق خارج هذا
+ * الأساس يُرفض حتى يُصنف في نفس الـPR، وأي مفتاح يغادر الشجرة أو يخرق
+ * خاصية القراءة يُرفض.
+ */
 export const READ_LIKE_CORPUS_BASELINE = [
   /* الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §4 G01+G02، 2026-11-22):
    * بيت لوحة المشرف الجديد — قراءة من الخادم حصرًا عبر /api/admin/* (الطوابير
@@ -105,88 +102,25 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * أوامر خادمية مدققة عبر الباب نفسه. صنّف في نفس الـPR الذي أدخله (قاعدة الحارس). */
   "admin/adminPanelService.ts",
   "admin/index.ts",
-  /* الملحق §10.2 (DOC-041/WS-251 — أمر المالك 2026-11-22): بيت اسأل Micro
-   * الجديد — بناء سجل الحدث المالي المقترح بدالة إنشاء المجال (بناء قيمة
-   * صِرفة — لا كتابة تخزين محلي ولا أي حفظ قبل تأكيد المستخدم الصريح عبر
-   * المسار الكنوني). صنّف في نفس الـPR الذي أدخله.
-   * (إعادة تصنيف مؤرخة 2026-11-22 — استكمال بروتوكول التسجيل DOC-041/WS-251،
-   * سابقة EX-D23 نفسها: askHistoryService خرجت من جسم القراءة — صارت تحمل
-   * كتابة محلية مقصودة عند منفذ التخزين (saveAskHistoryEntry — سجل اسأل
-   * النصي في المهايئين كليهما) فلم تبق «قارئة» بالمعجم المحروس؛ القراءة
-   * تبقى عبر الباب ask/index.ts.) */
-  "ask/askFinancialDraftService.ts",
+  /* الملحق §10.2 (DOC-041/WS-251 — أمر المالك 2026-11-22): بيت اسأل Micro —
+   * القراءة عبر الباب ask/index.ts (إعادة تصنيف مؤرخة 2026-11-22: الخدمتان
+   * المحذوفتان askFinancialDraftService وaskHistoryService غادرتا الجسم
+   * بملفاتهما في M6.1 — الباب يبقى قارئًا نقيًا). */
   "ask/index.ts",
-  "activity/activityLabels.ts",
-  "activity/activityService.ts",
-  "activity/index.ts",
-  "agreements/agreementPresentation.ts",
-  "agreements/agreementPrice.ts",
-  "agreements/followUpDate.ts",
-  "agreements/index.ts",
-  "agreements/orderDetailViewModel.ts",
-  "assets/index.ts",
-  "cash/cashCountMessages.ts",
-  /* EX-D18 (2026-11-12): بيت الشبكة — عميل BFF نفس الأصل بلا أي كتابة تخزين محلي.
-   * EX-D21 (DOC-037، Phase B — 2026-11-14): خدمة Ask Micro تُضاف للسجل —
-   * قراءة حالة/سياق وإرسال سؤال عبر الباب نفسه؛ لا كتابة محلية إطلاقًا.
-   * EX-D23 M3→M4 (DOC-040، 2026-11-14): خدمة Manage المتصلة أُضيفت للسجل في M3
-   * ثم أُخرجت منه في M4 بإعادة تصنيف موثقة: صارت تحمل كتابة خادمية مقصودة
-   * (saveManageRecord — UPSERT حتمي بCAS على الخادم حصرًا) فلم تبق «قارئة»
-   * بالمعجم المحروس؛ لا كتابة تخزين محلي في أي حال (بيت الشبكة كله). */
-  "network/apiClient.ts",
-  "network/index.ts",
-  "network/sessionService.ts",
-  "network/askMicroService.ts",
-  /* الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §4 G01، 2026-11-22):
-   * خدمة أدوار الحساب — قراءة الحالة وتوجيه أوامر الخادم المدققة
-   * (إلغاء المسودة/إزالة الدور) عبر باب الشبكة؛ صفر تخزين محلي. */
-  "network/accountRolesService.ts",
-  "market/marketService.ts",
-  "market/marketEstimate.ts",
-  "market/index.ts",
   "delivery/deliveryService.ts",
   "delivery/index.ts",
-  "cash/index.ts",
-  "cash/walletLedgerService.ts",
-  "catalog/index.ts",
-  "catalog/templatePlannedCostService.ts",
-  "collections/collectionService.ts",
-  "collections/index.ts",
-  "cost/index.ts",
   "diagnostics/index.ts",
   "diagnostics/localDiagnosticsService.ts",
   "diagnostics/routeTemplate.ts",
-  "direct-sales/directSaleEditorModel.ts",
   "drafts/formDraftTestHarness.ts",
-  "drafts/index.ts",
   "estimates/index.ts",
-  "financial-pulse/financialPulseService.ts",
-  "financial-pulse/index.ts",
-  "follow-up/dailyFollowUpService.ts",
-  /* S13 (DOC-022 / UNIT-018 — أمر 2158b0fc §6): القارئ الموحد للمتابعة
-   * «012/018» — قراءة خالصة فوق أصحاب المصادر بعدسات بنيوية؛ لا فعل كتابة. */
-  "follow-up/unifiedFollowUpService.ts",
-  "follow-up/index.ts",
+  /* S10: كعب اختبار الحد لحاسبة التخطيط (نمط formDraftTestHarness) — يستورد
+   * المخزن وينشئ الخدمة للاختبارات وحدها؛ لا يدخل بناء الإنتاج. */
+  "estimates/planningCalculatorTestHarness.ts",
   "formatting/formatters.ts",
-  "fulfillment/deliveryAttribution.ts",
-  "fulfillment/deliveryContribution.ts",
-  "fulfillment/index.ts",
-  "home/homeControlCenterModel.ts",
-  "home/homeControlCenterService.ts",
-  "home/index.ts",
   "identity/buildIdentity.ts",
   "input/englishNumeric.ts",
   "input/index.ts",
-  "inventory/index.ts",
-  "inventory/inventoryMaterialModel.ts",
-  "inventory/inventoryMaterialReads.ts",
-  "inventory/inventoryMaterialService.ts",
-  "inventory/inventoryMaterialsViewModel.ts",
-  "inventory/inventoryMovementEditorModel.ts",
-  "inventory/inventoryMovementRoute.ts",
-  "inventory/materialSuggestions.ts",
-  "inventory/materialUnitLabels.ts",
-  "loans/index.ts",
   /* M1.8/M1.9a (Wave C — §10/§11 + §14.2/D-7، نفس-الـPR 2026-11-26): بيت
    * كتالوج نصوص مانج — ثلاثته قراءة صرفة: مفاتيح المواصفة (keys.ts) وقيمها
    * العربية الثابتة (ar.ts) وباب البحث فاشلًا مغلقًا (index.ts)؛ أصول
@@ -196,11 +130,10 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "manage/strings/index.ts",
   "manage/strings/keys.ts",
   /* M5.1 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR
-   * 2026-11-28): بيتا عميل مانج الجديدان — api (نداءات HTTP رفيععة عبر باب
+   * 2026-11-28): بيتا عميل مانج الجديدان — api (نداءات HTTP رفيعة عبر باب
    * الشبكة المعتمد: قراءات §8 وكتابات §5 بمفاتيح تكرار، لا كتابة تخزين
    * أبدًا) وpresentation (تنسيق إدخال/عرض خالص + خرائط أخطاء §11)؛ كلاهما
-   * قراءة صرفة بالمعنى الحرفي (لا يستدعيان أي فعل save/commit/delete/
-   * replace/clear على أي منفذ). صنّفا في نفس الـPR وفق قاعدة D-04/R10A-F-019.
+   * قراءة صرفة بالمعنى الحرفي. صنّفا في نفس الـPR وفق قاعدة D-04/R10A-F-019.
    * M5.3 (نفس-الـPR): كتابات مانج غادرت الجسم — saveManageProduct (فعل
    * «حفظ» P-23 الحرفي) جعلت نصها «كاتبًا نصيًا» وبابه الصادق كذلك (كتابات
    * HTTP، لا كتابة تخزين قط) — إعادة التصنيف الموثقة التي ينص عليها D-04. */
@@ -214,34 +147,28 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "manage/presentation/errorText.ts",
   "manage/presentation/index.ts",
   "manage/presentation/moneyInput.ts",
+  "market/index.ts",
+  "market/marketEstimate.ts",
+  "market/marketService.ts",
+  /* EX-D18 (2026-11-12): بيت الشبكة — عميل BFF نفس الأصل بلا أي كتابة تخزين محلي.
+   * EX-D21 (DOC-037، Phase B — 2026-11-14): خدمة Ask Micro — قراءة حالة/سياق
+   * وإرسال سؤال عبر الباب نفسه؛ لا كتابة محلية إطلاقًا.
+   * EX-D23 M3→M4 (DOC-040، 2026-11-14): خدمة Manage المتصلة أُضيفت للسجل في M3
+   * ثم أُخرجت منه في M4 بإعادة تصنيف موثقة (saveManageRecord — UPSERT حتمي
+   * بCAS على الخادم حصرًا)؛ لا كتابة تخزين محلي في أي حال (بيت الشبكة كله). */
+  "network/accountRolesService.ts",
+  "network/apiClient.ts",
+  "network/askMicroService.ts",
+  "network/index.ts",
+  "network/sessionService.ts",
   /* S10 (UNIT-030 — أمر b56967d8، DOC-019): بيت أدوات التخطيط النقي — دوال
    * حساب بلا أي تخزين (حفظ T01 في بيت التقديرات)؛ انضم للجسم بفحص
    * الخاصية نفسه: صفر أفعال كتابة نصيًا وتشغيليًا. */
   "planning/index.ts",
   "planning/planningToolsService.ts",
-  /* S05 (DOC-014 / UNIT-037، 2026-10-29): أُخرج parties/partyLedgerService.ts من جسم القراءة —
-   * صار كاتبًا محروسًا (save/rename/archive عند حد commitCounterpartyWrite) لا قارئًا. */
-  /* S10: كعب اختبار الحد لحاسبة التخطيط (نمط formDraftTestHarness) — يستورد
-   * المخزن وينشئ الخدمة للاختبارات وحدها؛ لا يدخل بناء الإنتاج. */
-  "estimates/planningCalculatorTestHarness.ts",
-  "parties/index.ts",
   "preferences/index.ts",
   "resultCodes.ts",
-  "scheduling/capacityDecisionService.ts",
-  "scheduling/capacityDecisionViewModel.ts",
-  "scheduling/index.ts",
-  /* S13 (DOC-022 / UNIT-006+012 — أمر 2158b0fc §6): القراءة النقية لمجتمع
-   * المواعيد (قائمة/تقويم/متابعة) وعدنة التسليمات النشطة — قراءة فقط؛
-   * والعدنة الاختبارية فوقها بنمط drafts/formDraftTestHarness. */
-  "scheduling/scheduleReads.ts",
-  "scheduling/scheduleReadsTestHarness.ts",
-  "scheduling/scheduleViewModel.ts",
   "security/index.ts",
-  /* S15 (DOC-024 / UNIT-040 — تنفيذ S15 بالأمر الموحد، نفس-الـPR): تقاعد
-   * عائلة المشاركة كاملة (إلغاء 040 بلا بديل) — ملفا الباب والرسالة
-   * حُذفا من الشجرة الحية فأزيلا من الجسم هنا؛ 68 ← 66 (تضييق موثق). */
-  "suppliers/index.ts",
-  "suppliers/supplierPurchaseEditorModel.ts",
   "time/clock.ts",
   "time/index.ts",
 ];

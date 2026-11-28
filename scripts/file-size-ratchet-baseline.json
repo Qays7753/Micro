@@ -16,7 +16,8 @@
     "m2_11_read_model_watch": "M2.11 (مانج-في₂ المرحلة 2 — الموجة I، ARCH-007، 2026-11-27): موديول القراءة الواحد `apps/prototype-web/worker/application/manage/readModel.ts` (كل أشكال §8/§8.2 بإجابة جاهزة للعرض T54) دخل شريط المراجعة WATCH من يومه بنمط إخوته الموثق — التنفيذ الوحيد المسموح للمعادلات (مسح مصدري يحرسه)، صفُّ الأساس يُقيّد القيمة والراتشة تحرس أي نمو لاحقًا؛ لا تصعيد صامت.",
     "m2_12_projlife_manage_branch": "M2.12 (مانج-في₂ المرحلة 2 — الموجة J، ARCH-007، 2026-11-27): فرع مانج في دورة حياة المشروع `projectLifecycle.ts` — نفس مساري التصدير/الحذف يخدمان مشروع مانج-في₂ بمظروف v2 مؤمَّن بقفل قراءة وبحذف export-first بالبصمة (§14.6/SRV-07) — فدخل الملف شريط المراجعة WATCH بإرساء موثق؛ سلوك v1 كما هو (ممرّ الشكل UUID يفصل الفرعين).",
     "m2_13_import_transfer_watch": "M2.13 (مانج-في₂ المرحلة 2 — الموجة J، ARCH-007، 2026-11-27): استيراد مظروف النقل v2 `apps/prototype-web/worker/application/manage/importTransfer.ts` (رفض v1 الصريح + بصمة التنفيذ الواحد + الثوابت السبعة قبل الكتابة + سباق SRV-07 + إعادة تخطيط المعرفات بكل مرجع) دخل شريط المراجعة WATCH من يومه — إدراجات الأعمدة الصريحة الثلاثة عشر لكل جدول §3 هي حجمه الشرعي (أعمدة ثابتة لا أسماء من بيانات المظروف)؛ منع «التنفيذ الثاني» لبصمة المظروف يقتضي هذا التجميع؛ لا تصعيد صامت.",
-    "m5_8_manage_v2_watch": "M5.8/M5.9 (مانج-في₂ المرحلة 5 — ARCH-007، 2026-11-28): خمسة ملفات دخلت أشرطة المراجعة من يومها بنمط إخوتها الموثق — أشكال القراءات api/shapes.ts (408 WATCH) وكتاباتها api/writes.ts (476 WATCH) ونموذج التحصيل OpCollectPage (489 WATCH) وتدفق البيع OpSalePage (863 SPLIT_CANDIDATE بعد قسمة خطوتي P-61/P-62 إلى OpSaleLineSteps) ومصحِّح الدومين correct.ts (421 WATCH بإغلاق قائمة §5 وتفاصيل P-80)؛ إرساءات تأسيسية في الراتشة تقيد القيم والنمو اللاحق. تصحيح نمط M2.11: بوابة M5.8 سبقت staging الملفات الجديدة (غير متتبَّعة = غير مقيسة) فأُسست صفوفها هنا؛ لا تصعيد صامت."
+    "m5_8_manage_v2_watch": "M5.8/M5.9 (مانج-في₂ المرحلة 5 — ARCH-007، 2026-11-28): خمسة ملفات دخلت أشرطة المراجعة من يومها بنمط إخوتها الموثق — أشكال القراءات api/shapes.ts (408 WATCH) وكتاباتها api/writes.ts (476 WATCH) ونموذج التحصيل OpCollectPage (489 WATCH) وتدفق البيع OpSalePage (863 SPLIT_CANDIDATE بعد قسمة خطوتي P-61/P-62 إلى OpSaleLineSteps) ومصحِّح الدومين correct.ts (421 WATCH بإغلاق قائمة §5 وتفاصيل P-80)؛ إرساءات تأسيسية في الراتشة تقيد القيم والنمو اللاحق. تصحيح نمط M2.11: بوابة M5.8 سبقت staging الملفات الجديدة (غير متتبَّعة = غير مقيسة) فأُسست صفوفها هنا؛ لا تصعيد صامت.",
+    "m61_deletion_census": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): deliberate same-PR cleanup sanctioned by rule 3 — 318 baseline rows for files deleted in the old-Manage deletion wave (DELETION-MANIFEST.md) were removed (523 -> 205 rows); every removed row pointed at a path no longer in the tree, so no growth can hide behind this cleanup (the drift audit rejects row removal only for files still alive). Shrunk surviving files keep their tighter baseline values (shrinkage is allowed and reported with the gain-lock recommendation — no silent loosening)."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -47,10 +48,6 @@
       "nbLoc": 226,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/app/quickRecording.tsx": {
-      "nbLoc": 58,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/app/resultFeedback.ts": {
       "nbLoc": 52,
       "band": "NORMAL"
@@ -65,118 +62,6 @@
     },
     "apps/prototype-web/client/src/app/useReturnNavigation.ts": {
       "nbLoc": 20,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/activity/activityLabels.ts": {
-      "nbLoc": 49,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/activity/activityService.ts": {
-      "nbLoc": 542,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/activity/index.ts": {
-      "nbLoc": 12,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/agreements/agreementContextService.ts": {
-      "nbLoc": 174,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/agreements/agreementPresentation.ts": {
-      "nbLoc": 106,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/agreements/agreementPrice.ts": {
-      "nbLoc": 19,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/agreements/agreementService.ts": {
-      "nbLoc": 247,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/agreements/followUpDate.ts": {
-      "nbLoc": 10,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/agreements/index.ts": {
-      "nbLoc": 20,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/agreements/orderDetailViewModel.ts": {
-      "nbLoc": 128,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/agreements/scheduleProposal.ts": {
-      "nbLoc": 44,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/assets/assetService.ts": {
-      "nbLoc": 501,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/assets/index.ts": {
-      "nbLoc": 12,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/budgets/expenseBudgetService.ts": {
-      "nbLoc": 336,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/budgets/index.ts": {
-      "nbLoc": 20,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/cash/cashContinuityService.ts": {
-      "nbLoc": 319,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/cash/cashCountMessages.ts": {
-      "nbLoc": 18,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/cash/index.ts": {
-      "nbLoc": 25,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/cash/walletLedgerService.ts": {
-      "nbLoc": 162,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/catalog/catalogService.ts": {
-      "nbLoc": 431,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/catalog/index.ts": {
-      "nbLoc": 13,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/catalog/templatePlannedCostService.ts": {
-      "nbLoc": 203,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/collections/collectionReversalService.ts": {
-      "nbLoc": 350,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/collections/collectionService.ts": {
-      "nbLoc": 240,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/collections/index.ts": {
-      "nbLoc": 22,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/collections/saleCollectionReversalService.ts": {
-      "nbLoc": 346,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/cost/costService.ts": {
-      "nbLoc": 99,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/cost/index.ts": {
-      "nbLoc": 12,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/delivery/deliveryService.ts": {
@@ -195,32 +80,12 @@
       "nbLoc": 58,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/application/direct-sales/directSaleEditorModel.ts": {
-      "nbLoc": 184,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/direct-sales/directSaleService.ts": {
-      "nbLoc": 255,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/drafts/draftService.ts": {
-      "nbLoc": 116,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/application/drafts/formDraftService.ts": {
       "nbLoc": 129,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/drafts/formDraftTestHarness.ts": {
       "nbLoc": 16,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/drafts/index.ts": {
-      "nbLoc": 19,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/drafts/legacyFormDraftMigration.ts": {
-      "nbLoc": 140,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/estimates/costEstimateService.ts": {
@@ -231,200 +96,8 @@
       "nbLoc": 12,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/application/finance/dueDateAging.ts": {
-      "nbLoc": 23,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/dueDatesService.ts": {
-      "nbLoc": 120,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/financeState.ts": {
-      "nbLoc": 270,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/financialEventEditorModel.ts": {
-      "nbLoc": 209,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/index.ts": {
-      "nbLoc": 64,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/integrityCheckAssetsLoans.ts": {
-      "nbLoc": 400,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/finance/integrityCheckContinuity.ts": {
-      "nbLoc": 111,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/integrityCheckCoreFinance.ts": {
-      "nbLoc": 430,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/finance/integrityCheckInventory.ts": {
-      "nbLoc": 128,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/integrityCheckModel.ts": {
-      "nbLoc": 164,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/integrityCheckOffenderSummaries.ts": {
-      "nbLoc": 123,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/integrityCheckService.ts": {
-      "nbLoc": 200,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/integrityCheckSettlementBasis.ts": {
-      "nbLoc": 24,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/integrityCheckSupplierWallet.ts": {
-      "nbLoc": 65,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/periodComparisonService.ts": {
-      "nbLoc": 433,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/finance/periodPresets.ts": {
-      "nbLoc": 168,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/profitToCashBridgeService.ts": {
-      "nbLoc": 402,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/finance/projectFinancialEventWrites.ts": {
-      "nbLoc": 443,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/finance/projectFinancialInsights.ts": {
-      "nbLoc": 221,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/projectFinancialPeriodReads.ts": {
-      "nbLoc": 422,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/finance/projectFinancialReads.ts": {
-      "nbLoc": 230,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/projectFinancialService.ts": {
-      "nbLoc": 152,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/projectFinancialTypes.ts": {
-      "nbLoc": 288,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/recurringWorkService.ts": {
-      "nbLoc": 559,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/finance/shortCashHorizon.ts": {
-      "nbLoc": 76,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/statementMarkdownService.ts": {
-      "nbLoc": 231,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/statementService.ts": {
-      "nbLoc": 690,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/finance/statementViewModel.ts": {
-      "nbLoc": 70,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/finance/upcomingService.ts": {
-      "nbLoc": 191,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/financial-analysis/financialAnalysisService.ts": {
-      "nbLoc": 572,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/financial-pulse/financialPulseService.ts": {
-      "nbLoc": 75,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/financial-pulse/index.ts": {
-      "nbLoc": 12,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/financial-records/correctionHistoryService.ts": {
-      "nbLoc": 487,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/financial-records/expenseCategorySuggestions.ts": {
-      "nbLoc": 47,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/financial-records/expenseRecordIntent.ts": {
-      "nbLoc": 108,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/financial-records/index.ts": {
-      "nbLoc": 30,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/financial-records/retainedDepositService.ts": {
-      "nbLoc": 248,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/follow-up/dailyFollowUpService.ts": {
-      "nbLoc": 119,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/follow-up/index.ts": {
-      "nbLoc": 12,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/follow-up/unifiedFollowUpService.ts": {
-      "nbLoc": 459,
-      "band": "WATCH"
-    },
     "apps/prototype-web/client/src/application/formatting/formatters.ts": {
       "nbLoc": 227,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/fulfillment/deliveryAttribution.ts": {
-      "nbLoc": 22,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/fulfillment/deliveryContribution.ts": {
-      "nbLoc": 123,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/fulfillment/deliveryReviewService.ts": {
-      "nbLoc": 710,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/fulfillment/fulfillmentService.ts": {
-      "nbLoc": 756,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/fulfillment/index.ts": {
-      "nbLoc": 17,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/home/homeControlCenterModel.ts": {
-      "nbLoc": 209,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/home/homeControlCenterService.ts": {
-      "nbLoc": 617,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/home/index.ts": {
-      "nbLoc": 18,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/identity/buildIdentity.ts": {
@@ -439,96 +112,8 @@
       "nbLoc": 24,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/application/inventory/index.ts": {
-      "nbLoc": 28,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialActivation.ts": {
-      "nbLoc": 84,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialLifecycle.ts": {
-      "nbLoc": 246,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialModel.ts": {
-      "nbLoc": 258,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialReads.ts": {
-      "nbLoc": 324,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialService.ts": {
-      "nbLoc": 203,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialShortages.ts": {
-      "nbLoc": 167,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialWaste.ts": {
-      "nbLoc": 166,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialWrites.ts": {
-      "nbLoc": 276,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMaterialsViewModel.ts": {
-      "nbLoc": 49,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMovementEditorModel.ts": {
-      "nbLoc": 136,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/inventoryMovementRoute.ts": {
-      "nbLoc": 10,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/inventory/materialSuggestions.ts": {
-      "nbLoc": 80,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/loans/index.ts": {
-      "nbLoc": 14,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/loans/loanService.ts": {
-      "nbLoc": 289,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/loans/receivedLoanService.ts": {
-      "nbLoc": 311,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/owner-money/index.ts": {
-      "nbLoc": 24,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/owner-money/ownerEntitlementService.ts": {
-      "nbLoc": 1003,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "apps/prototype-web/client/src/application/owner-money/ownerEntitlementViewModel.ts": {
-      "nbLoc": 73,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/owner-money/withdrawalWalletGuard.ts": {
-      "nbLoc": 58,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/application/owner/ownerProfileService.ts": {
       "nbLoc": 109,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/parties/index.ts": {
-      "nbLoc": 12,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/parties/partyLedgerService.ts": {
-      "nbLoc": 227,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/preferences/index.ts": {
@@ -547,76 +132,12 @@
       "nbLoc": 43,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/application/recurring/recurringExpenseService.ts": {
-      "nbLoc": 770,
-      "band": "WATCH"
-    },
     "apps/prototype-web/client/src/application/resultCodes.ts": {
       "nbLoc": 46,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/application/scheduling/capacityDecisionService.ts": {
-      "nbLoc": 57,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/scheduling/capacityDecisionViewModel.ts": {
-      "nbLoc": 19,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/scheduling/index.ts": {
-      "nbLoc": 20,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/scheduling/recurrenceService.ts": {
-      "nbLoc": 300,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/scheduling/scheduleReads.ts": {
-      "nbLoc": 181,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/scheduling/scheduleReadsTestHarness.ts": {
-      "nbLoc": 9,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/scheduling/scheduleService.ts": {
-      "nbLoc": 495,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/scheduling/scheduleViewModel.ts": {
-      "nbLoc": 63,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/application/security/index.ts": {
       "nbLoc": 12,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/security/localLockService.ts": {
-      "nbLoc": 258,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/share/index.ts": {
-      "nbLoc": 13,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/share/shareMessageService.ts": {
-      "nbLoc": 184,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/suppliers/index.ts": {
-      "nbLoc": 12,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/suppliers/supplierPurchaseEditorModel.ts": {
-      "nbLoc": 106,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/suppliers/supplierPurchaseService.ts": {
-      "nbLoc": 410,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/time/actualTimeService.ts": {
-      "nbLoc": 178,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/time/clock.ts": {
@@ -627,28 +148,12 @@
       "nbLoc": 17,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/application/transfers/domainTransferDriftAnchors.ts": {
-      "nbLoc": 97,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/transfers/guidedOpeningImportService.ts": {
-      "nbLoc": 382,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/transfers/historical817.fixture.ts": {
-      "nbLoc": 290,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/application/transfers/index.ts": {
       "nbLoc": 13,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/transfers/localTransferService.ts": {
       "nbLoc": 306,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/transfers/transferCompatibilityValues.ts": {
-      "nbLoc": 119,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/transfers/transferCounters.ts": {
@@ -681,102 +186,6 @@
     },
     "apps/prototype-web/client/src/components/brand/BrandMark.tsx": {
       "nbLoc": 46,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/catalog/CatalogItemsSection.tsx": {
-      "nbLoc": 329,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/catalog/CatalogReadingsSection.tsx": {
-      "nbLoc": 237,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/catalog/CatalogTemplatesSection.tsx": {
-      "nbLoc": 602,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/components/catalog/CatalogUnitsSection.tsx": {
-      "nbLoc": 319,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/cost/MaterialSheet.tsx": {
-      "nbLoc": 175,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/direct-sales/SaleCollectionReversalSection.tsx": {
-      "nbLoc": 199,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/AllocationReviewCard.tsx": {
-      "nbLoc": 108,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/CorrectionPreview.tsx": {
-      "nbLoc": 166,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/CorrectionsLayer.tsx": {
-      "nbLoc": 277,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/DepositsLayer.tsx": {
-      "nbLoc": 86,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/EventsLayer.tsx": {
-      "nbLoc": 100,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/ExpenseBudgetsSectionBody.tsx": {
-      "nbLoc": 595,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/components/finance/FinanceObligationsCard.tsx": {
-      "nbLoc": 102,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/FinancePeriodResultSection.tsx": {
-      "nbLoc": 496,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/components/finance/FinancePoliciesSection.tsx": {
-      "nbLoc": 485,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/components/finance/FinancialEventRow.tsx": {
-      "nbLoc": 742,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/components/finance/G5DecisionPanel.tsx": {
-      "nbLoc": 339,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/QuickExpenseForm.tsx": {
-      "nbLoc": 337,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/QuickSaleForm.tsx": {
-      "nbLoc": 356,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/RecurringConfirmPanel.tsx": {
-      "nbLoc": 316,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/RestatementNote.tsx": {
-      "nbLoc": 50,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/expenseFormModel.ts": {
-      "nbLoc": 77,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/quickActionFormTypes.ts": {
-      "nbLoc": 23,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/finance/quickFormHelpers.ts": {
-      "nbLoc": 37,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/components/forms/EnglishNumberInput.tsx": {
@@ -819,52 +228,8 @@
       "nbLoc": 148,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/components/layout/QuickActionSheet.tsx": {
-      "nbLoc": 335,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/loans/ReceivedLoanRepaymentSheet.tsx": {
-      "nbLoc": 141,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/loans/RepaymentSheet.tsx": {
-      "nbLoc": 142,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/order/ActualMaterialPanel.tsx": {
-      "nbLoc": 89,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/order/AgreementContextPanel.tsx": {
-      "nbLoc": 208,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/order/OrderEventLog.tsx": {
-      "nbLoc": 51,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/orders/OrderDepositPanels.tsx": {
-      "nbLoc": 523,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/components/owner/CrossModelDuplicateNotice.tsx": {
-      "nbLoc": 47,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/owner/OwnerLedgerFormsSection.tsx": {
-      "nbLoc": 446,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/components/owner/OwnerPolicyFormsSection.tsx": {
-      "nbLoc": 390,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/components/planning/LegacyEstimateEditor.tsx": {
       "nbLoc": 410,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/components/presentation/ActualTimePanel.tsx": {
-      "nbLoc": 426,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/components/presentation/DecisionPanel.tsx": {
@@ -873,14 +238,6 @@
     },
     "apps/prototype-web/client/src/components/presentation/DisplayValue.tsx": {
       "nbLoc": 98,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/presentation/EventEffectPreview.tsx": {
-      "nbLoc": 150,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/presentation/InfoCard.tsx": {
-      "nbLoc": 19,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/components/primitives/Button.tsx": {
@@ -919,24 +276,8 @@
       "nbLoc": 36,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/components/security/AppLockGate.tsx": {
-      "nbLoc": 192,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/security/DataActionPinGate.tsx": {
-      "nbLoc": 97,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/security/LockSettingsCard.tsx": {
-      "nbLoc": 177,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/components/settings/SettingsAppearanceSection.tsx": {
       "nbLoc": 39,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/settings/SettingsCapabilitiesSection.tsx": {
-      "nbLoc": 197,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx": {
@@ -963,10 +304,6 @@
       "nbLoc": 112,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/lib/textDelivery.ts": {
-      "nbLoc": 67,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/lib/utils.ts": {
       "nbLoc": 5,
       "band": "NORMAL"
@@ -975,84 +312,12 @@
       "nbLoc": 6,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/pages/AgreementEditor.tsx": {
-      "nbLoc": 652,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/AssetDetail.tsx": {
-      "nbLoc": 526,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/AssetEditor.tsx": {
-      "nbLoc": 357,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/Assets.tsx": {
-      "nbLoc": 160,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/CashAdjustmentEditor.tsx": {
-      "nbLoc": 202,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/CashCount.tsx": {
-      "nbLoc": 228,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/CashDistribution.tsx": {
-      "nbLoc": 274,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/CashOpeningLaterEditor.tsx": {
-      "nbLoc": 198,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/CashReversalEditor.tsx": {
-      "nbLoc": 220,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/CashTransferEditor.tsx": {
-      "nbLoc": 193,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/CashWalletEditor.tsx": {
-      "nbLoc": 135,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/CashWallets.tsx": {
-      "nbLoc": 306,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/Catalog.tsx": {
-      "nbLoc": 787,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/Collect.tsx": {
-      "nbLoc": 491,
-      "band": "WATCH"
-    },
     "apps/prototype-web/client/src/pages/CostCalculator.tsx": {
       "nbLoc": 609,
       "band": "WATCH"
     },
-    "apps/prototype-web/client/src/pages/CostEditor.tsx": {
-      "nbLoc": 637,
-      "band": "WATCH"
-    },
     "apps/prototype-web/client/src/pages/DeliveryBookingDetail.tsx": {
       "nbLoc": 596,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/DeliveryReview.tsx": {
-      "nbLoc": 558,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/DirectSaleEditor.tsx": {
-      "nbLoc": 999,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "apps/prototype-web/client/src/pages/DraftEditor.tsx": {
-      "nbLoc": 525,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/DriverBookingDetail.tsx": {
@@ -1067,64 +332,8 @@
       "nbLoc": 259,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/pages/Finance.tsx": {
-      "nbLoc": 1480,
-      "band": "SPLIT_NOW"
-    },
-    "apps/prototype-web/client/src/pages/FinanceActivity.tsx": {
-      "nbLoc": 311,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/FinanceMore.tsx": {
-      "nbLoc": 272,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/FinanceRecurring.tsx": {
-      "nbLoc": 192,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/FinanceUpcoming.tsx": {
-      "nbLoc": 257,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/FinancialEventEditor.tsx": {
-      "nbLoc": 1194,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "apps/prototype-web/client/src/pages/Foundation.tsx": {
-      "nbLoc": 328,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/pages/G5DeclarationEditor.tsx": {
       "nbLoc": 256,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/Home.tsx": {
-      "nbLoc": 732,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/InventoryMaterials.tsx": {
-      "nbLoc": 842,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "apps/prototype-web/client/src/pages/InventoryMovementEditor.tsx": {
-      "nbLoc": 954,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "apps/prototype-web/client/src/pages/InventoryReversalEditor.tsx": {
-      "nbLoc": 170,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/LoanDetail.tsx": {
-      "nbLoc": 316,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/LoanEditor.tsx": {
-      "nbLoc": 236,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/Loans.tsx": {
-      "nbLoc": 341,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/Market.tsx": {
@@ -1135,65 +344,13 @@
       "nbLoc": 523,
       "band": "WATCH"
     },
-    "apps/prototype-web/client/src/pages/MaterialEditor.tsx": {
-      "nbLoc": 491,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/NewDraft.tsx": {
-      "nbLoc": 27,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/pages/NotFound.tsx": {
       "nbLoc": 17,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/OrderDetail.tsx": {
-      "nbLoc": 1814,
-      "band": "SPLIT_NOW"
-    },
-    "apps/prototype-web/client/src/pages/Orders.tsx": {
-      "nbLoc": 439,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/OwnerEntitlement.tsx": {
-      "nbLoc": 1137,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "apps/prototype-web/client/src/pages/OwnerWithdrawalEditor.tsx": {
-      "nbLoc": 349,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/Parties.tsx": {
-      "nbLoc": 213,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/Profile.tsx": {
       "nbLoc": 333,
       "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/ReceivedLoanDetail.tsx": {
-      "nbLoc": 370,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/ReceivedLoanEditor.tsx": {
-      "nbLoc": 272,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/RecurringExpenseDetail.tsx": {
-      "nbLoc": 564,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/RecurringExpenseEditor.tsx": {
-      "nbLoc": 381,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/Schedule.tsx": {
-      "nbLoc": 996,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "apps/prototype-web/client/src/pages/ScheduleEditor.tsx": {
-      "nbLoc": 402,
-      "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/Settings.tsx": {
       "nbLoc": 704,
@@ -1203,68 +360,12 @@
       "nbLoc": 432,
       "band": "WATCH"
     },
-    "apps/prototype-web/client/src/pages/SharePreview.tsx": {
-      "nbLoc": 100,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/Statement.tsx": {
-      "nbLoc": 796,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/SupplierPurchaseEditor.tsx": {
-      "nbLoc": 1176,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "apps/prototype-web/client/src/pages/Suppliers.tsx": {
-      "nbLoc": 227,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/pages/Tools.tsx": {
       "nbLoc": 216,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/pages/ToolsIntegrity.tsx": {
-      "nbLoc": 300,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/WalletLedger.tsx": {
-      "nbLoc": 213,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/presentation/activityLabels.ts": {
-      "nbLoc": 5,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/presentation/cashCountMessages.ts": {
-      "nbLoc": 10,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/presentation/catalogPresentation.ts": {
-      "nbLoc": 181,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/presentation/financialEventLabels.ts": {
-      "nbLoc": 30,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/presentation/formatters.ts": {
       "nbLoc": 5,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/presentation/g5Plurals.ts": {
-      "nbLoc": 88,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/presentation/orderAgreementPresentation.ts": {
-      "nbLoc": 5,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/presentation/ownerEntitlementPresentation.ts": {
-      "nbLoc": 73,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/presentation/plurals.ts": {
-      "nbLoc": 45,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/presentation/stateAdapter.ts": {
@@ -1303,38 +404,6 @@
       "nbLoc": 2087,
       "band": "SPLIT_NOW"
     },
-    "apps/prototype-web/client/src/storage/local/capabilities/actualTimeCapabilityAnchors.ts": {
-      "nbLoc": 32,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/actualTimeStore.ts": {
-      "nbLoc": 30,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/allocationPolicyCapabilityAnchors.ts": {
-      "nbLoc": 32,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/allocationPolicyStore.ts": {
-      "nbLoc": 44,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/assetCapabilityAnchors.ts": {
-      "nbLoc": 23,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/assetStore.ts": {
-      "nbLoc": 35,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/catalogCapabilityAnchors.ts": {
-      "nbLoc": 29,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/catalogStore.ts": {
-      "nbLoc": 44,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/storage/local/capabilities/costEstimateCapabilityAnchors.ts": {
       "nbLoc": 32,
       "band": "NORMAL"
@@ -1343,108 +412,8 @@
       "nbLoc": 35,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/storage/local/capabilities/directSaleCapabilityAnchors.ts": {
-      "nbLoc": 32,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/directSaleStore.ts": {
-      "nbLoc": 34,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/expenseBudgetCapabilityAnchors.ts": {
-      "nbLoc": 32,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/expenseBudgetStore.ts": {
-      "nbLoc": 42,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/financialEventCapabilityAnchors.ts": {
-      "nbLoc": 32,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/financialEventStore.ts": {
-      "nbLoc": 47,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/inventoryMaterialCapabilityAnchors.ts": {
-      "nbLoc": 32,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/inventoryMaterialStore.ts": {
-      "nbLoc": 39,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/loanCapabilityAnchors.ts": {
-      "nbLoc": 24,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/loanStore.ts": {
-      "nbLoc": 60,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/orderLifecycleCapabilityAnchors.ts": {
-      "nbLoc": 33,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/orderLifecycleStore.ts": {
-      "nbLoc": 48,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/ownerEntitlementCapabilityAnchors.ts": {
-      "nbLoc": 33,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/ownerEntitlementStore.ts": {
-      "nbLoc": 67,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/recurringExpenseCapabilityAnchors.ts": {
-      "nbLoc": 32,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/recurringExpenseStore.ts": {
-      "nbLoc": 46,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/scheduleCapabilityAnchors.ts": {
-      "nbLoc": 29,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/scheduleStore.ts": {
-      "nbLoc": 40,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/shortCashDeclarationCapabilityAnchors.ts": {
-      "nbLoc": 33,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/shortCashDeclarationStore.ts": {
-      "nbLoc": 50,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/supplierPurchaseCapabilityAnchors.ts": {
-      "nbLoc": 32,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/capabilities/supplierPurchaseStore.ts": {
-      "nbLoc": 36,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/cashContinuityCommitGuard.ts": {
-      "nbLoc": 28,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/storage/local/createBrowserLocalStore.ts": {
       "nbLoc": 6,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/deliveryReversalCommitGuard.ts": {
-      "nbLoc": 275,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/expenseBudgetCommitGuard.ts": {
-      "nbLoc": 71,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/storage/local/indexedDbLifecycle.ts": {
@@ -1471,36 +440,12 @@
       "nbLoc": 130,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/storage/local/loanCommitGuard.ts": {
-      "nbLoc": 62,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/orderCommitGuard.ts": {
-      "nbLoc": 94,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/storage/local/persistentStorage.ts": {
       "nbLoc": 67,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/storage/local/receivedLoanCommitGuard.ts": {
-      "nbLoc": 64,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/recurringExpenseCommitGuard.ts": {
-      "nbLoc": 154,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/storage/local/resultCodes.ts": {
       "nbLoc": 21,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/supplierAttributionCommitGuard.ts": {
-      "nbLoc": 61,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/storage/local/supplierScheduleCommitGuard.ts": {
-      "nbLoc": 336,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/storage/local/types.ts": {
@@ -1791,209 +736,9 @@
       "nbLoc": 51,
       "band": "NORMAL"
     },
-    "src/domain/actual-time/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/actual-time/policies.ts": {
-      "nbLoc": 88,
-      "band": "NORMAL"
-    },
-    "src/domain/actual-time/types.ts": {
-      "nbLoc": 29,
-      "band": "NORMAL"
-    },
-    "src/domain/asset/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/asset/policies.ts": {
-      "nbLoc": 349,
-      "band": "NORMAL"
-    },
-    "src/domain/asset/types.ts": {
-      "nbLoc": 118,
-      "band": "NORMAL"
-    },
-    "src/domain/budget/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/budget/policies.ts": {
-      "nbLoc": 261,
-      "band": "NORMAL"
-    },
-    "src/domain/budget/types.ts": {
-      "nbLoc": 103,
-      "band": "NORMAL"
-    },
-    "src/domain/cash-continuity/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/cash-continuity/policies.ts": {
-      "nbLoc": 119,
-      "band": "NORMAL"
-    },
-    "src/domain/cash-continuity/types.ts": {
-      "nbLoc": 100,
-      "band": "NORMAL"
-    },
-    "src/domain/catalog/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/catalog/policies.ts": {
-      "nbLoc": 209,
-      "band": "NORMAL"
-    },
-    "src/domain/catalog/types.ts": {
-      "nbLoc": 141,
-      "band": "NORMAL"
-    },
-    "src/domain/craft-order/deliveryAttribution.ts": {
-      "nbLoc": 26,
-      "band": "NORMAL"
-    },
-    "src/domain/craft-order/deliveryContribution.ts": {
-      "nbLoc": 51,
-      "band": "NORMAL"
-    },
-    "src/domain/craft-order/deliveryTermsValidation.ts": {
-      "nbLoc": 81,
-      "band": "NORMAL"
-    },
-    "src/domain/craft-order/index.ts": {
-      "nbLoc": 52,
-      "band": "NORMAL"
-    },
-    "src/domain/craft-order/policies.ts": {
-      "nbLoc": 1413,
-      "band": "SPLIT_NOW"
-    },
-    "src/domain/craft-order/settlementInvariant.ts": {
-      "nbLoc": 97,
-      "band": "NORMAL"
-    },
-    "src/domain/craft-order/types.ts": {
-      "nbLoc": 275,
-      "band": "NORMAL"
-    },
-    "src/domain/direct-sale/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/direct-sale/policies.ts": {
-      "nbLoc": 182,
-      "band": "NORMAL"
-    },
-    "src/domain/direct-sale/types.ts": {
-      "nbLoc": 77,
-      "band": "NORMAL"
-    },
-    "src/domain/financial-analysis/index.ts": {
-      "nbLoc": 3,
-      "band": "NORMAL"
-    },
-    "src/domain/financial-analysis/operatingBreakEven.ts": {
-      "nbLoc": 147,
-      "band": "NORMAL"
-    },
-    "src/domain/financial-analysis/policies.ts": {
-      "nbLoc": 941,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "src/domain/financial-analysis/types.ts": {
-      "nbLoc": 189,
-      "band": "NORMAL"
-    },
-    "src/domain/financial-event/index.ts": {
-      "nbLoc": 10,
-      "band": "NORMAL"
-    },
-    "src/domain/financial-event/policies.ts": {
-      "nbLoc": 521,
-      "band": "WATCH"
-    },
-    "src/domain/financial-event/types.ts": {
-      "nbLoc": 148,
-      "band": "NORMAL"
-    },
-    "src/domain/inventory-material/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/inventory-material/policies.ts": {
-      "nbLoc": 334,
-      "band": "NORMAL"
-    },
-    "src/domain/inventory-material/types.ts": {
-      "nbLoc": 127,
-      "band": "NORMAL"
-    },
-    "src/domain/loan/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/loan/policies.ts": {
-      "nbLoc": 148,
-      "band": "NORMAL"
-    },
-    "src/domain/loan/types.ts": {
-      "nbLoc": 61,
-      "band": "NORMAL"
-    },
-    "src/domain/owner-entitlement/index.ts": {
-      "nbLoc": 19,
-      "band": "NORMAL"
-    },
-    "src/domain/owner-entitlement/policies.ts": {
-      "nbLoc": 914,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "src/domain/owner-entitlement/types.ts": {
-      "nbLoc": 150,
-      "band": "NORMAL"
-    },
     "src/domain/planning/policies.ts": {
       "nbLoc": 561,
       "band": "WATCH"
-    },
-    "src/domain/received-loan/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/received-loan/policies.ts": {
-      "nbLoc": 191,
-      "band": "NORMAL"
-    },
-    "src/domain/received-loan/types.ts": {
-      "nbLoc": 77,
-      "band": "NORMAL"
-    },
-    "src/domain/recurring-expense/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/recurring-expense/policies.ts": {
-      "nbLoc": 603,
-      "band": "WATCH"
-    },
-    "src/domain/recurring-expense/types.ts": {
-      "nbLoc": 179,
-      "band": "NORMAL"
-    },
-    "src/domain/recurring-margin/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/recurring-margin/policies.ts": {
-      "nbLoc": 395,
-      "band": "NORMAL"
-    },
-    "src/domain/recurring-margin/types.ts": {
-      "nbLoc": 93,
-      "band": "NORMAL"
     },
     "src/domain/shared/businessTime.ts": {
       "nbLoc": 61,
@@ -2009,18 +754,6 @@
     },
     "src/domain/shared/numeric.ts": {
       "nbLoc": 224,
-      "band": "NORMAL"
-    },
-    "src/domain/supplier-purchase/index.ts": {
-      "nbLoc": 2,
-      "band": "NORMAL"
-    },
-    "src/domain/supplier-purchase/policies.ts": {
-      "nbLoc": 281,
-      "band": "NORMAL"
-    },
-    "src/domain/supplier-purchase/types.ts": {
-      "nbLoc": 115,
       "band": "NORMAL"
     },
     "tools/micromatch-shim/index.js": {
@@ -2061,10 +794,6 @@
     },
     "apps/prototype-web/worker/api/adminPanel.ts": {
       "nbLoc": 487,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/components/ask/AskDraftCard.tsx": {
-      "nbLoc": 588,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/api/ask.ts": {

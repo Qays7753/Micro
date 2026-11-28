@@ -194,23 +194,23 @@ describe("commitPreferencesUpdate — guarded atomic preference patch at the wri
       await store.commitPreferencesUpdate({ theme: "dark" }, null, T0);
       await store.commitPreferencesUpdate({ offeringPreference: "both" }, null, T1);
       await store.commitPreferencesUpdate({ theme: "light" }, T0, T2); /* تعارض — لا يكتب */
-      /* لا حدث مالي ولا محفظة ولا حركة مالك من كتابة التفضيلات — القراءات
-       * نفسها جزء الإثبات: فشلها يفشل الاختبار لا أن يتخطاه بصمت (S03-reval R4-F01). */
-      const events = await store.listFinancialEvents();
-      expect(events.ok).toBe(true);
-      if (events.ok) expect(events.value).toHaveLength(0);
-      const wallets = await store.listCashWallets();
-      expect(wallets.ok).toBe(true);
-      if (wallets.ok) expect(wallets.value).toHaveLength(0);
-      const ownerMovements = await store.listOwnerMovements();
-      expect(ownerMovements.ok).toBe(true);
-      if (ownerMovements.ok) expect(ownerMovements.value).toHaveLength(0);
+      /* M6.1 (المرحلة ٦ — جرد الحذف): عائلات الأحداث/المحافظ/حركات المالك
+       * أُزيلت من السطح؛ بقية الإثبات بنفس الروح — كتابة التفضيلات لا تمس
+       * أي متجر آخر في اللقطة (القراءات نفسها جزء الإثبات: فشلها يفشل
+       * الاختبار لا أن يتخطاه بصمت — S03-reval R4-F01). */
+      const snapshot = await store.readSnapshot();
+      expect(snapshot.ok).toBe(true);
+      if (snapshot.ok) {
+        expect(snapshot.value.costEstimates ?? []).toHaveLength(0);
+        expect(snapshot.value.commandReceipts ?? []).toHaveLength(0);
+      }
       /* المخطط والتصدير: زوج S05 الحي 40/32 عند إصداره (تصحيح مؤرخ 2026-11-01 DOC-021/S12؛ كان 40/33 — تغيير سلك سجل الطلب؛ DOC-014 — عائلة الأطراف
        * المحفوظة)؛ كتابة التفضيلات نفسها لم تمس المخطط ولا صيغة الاستيراد قط. */
-      /* S14 (DOC-023 — أمر ba2ce7b4 §5): مخطط 41/تصدير 34 بعد عائلتي
-       * المنسق — كتابة التفضيلات نفسها لا تمس أي عائلة أخرى. */
+      /* S14 (DOC-023 — أمر ba2ce7b4 §5) ثم M6.1 (المرحلة ٦): المخطط 42
+       * والتصدير 35 بعد انكماش المظروف إلى العائلات الخمس — كتابة التفضيلات
+       * نفسها لا تمس أي عائلة أخرى. */
       expect(localSchemaVersion).toBe(42);
-      expect(localExportVersion).toBe(34);
+      expect(localExportVersion).toBe(35);
     }
   });
 });

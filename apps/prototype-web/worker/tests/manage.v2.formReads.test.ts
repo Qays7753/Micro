@@ -360,11 +360,14 @@ describe("M5.8 — POST /api/manage-v2/collect-context", () => {
     });
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
-      names: Array<{ name: string; remainingFils: number; remainingText: string }>;
+      names: Array<{ name: string; remainingFils: number; remainingText: string; linesCount: number }>;
       locked: { lineId: string; name: string | null; remainingFils: number; remainingText: string } | null;
     };
-    // 50.000 − 20.000 = 30.000 متبقية لسامي.
-    expect(body.names).toEqual([{ name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" }]);
+    // 50.000 − 20.000 = 30.000 متبقية لسامي (خط واحد مفتوح — linesCount عقد P-71
+    // الذي أغلقته المرحلة ٦ بعد فجوة M5.9 النوعية).
+    expect(body.names).toEqual([
+      { name: "سامي", remainingFils: 30_000, remainingText: "30.000 د", linesCount: 1 },
+    ]);
     expect(body.locked).toEqual({
       lineId,
       name: "سامي",

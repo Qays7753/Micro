@@ -243,6 +243,13 @@ export default function OpCollectPage() {
     setBusy(true);
     setFormError(null);
     try {
+      /* تصحيح نوعي موثق (فجوة M5.9): المستدعون (onValidate وخطوة P-71) يضمنون
+       * غير-الفراغ — الحارس الصادق هنا يحفظ العقد للنوع وحده بلا سلوك جديد. */
+      if (amountFils === null) {
+        setBusy(false);
+        setFormError(t("E-AMOUNT"));
+        return;
+      }
       const common = {
         requestId: requestId.current,
         amountFils,

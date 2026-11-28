@@ -2,59 +2,8 @@
  * Local persistence contracts. Domain aggregates, persistence records, and view models stay separate.
  * Schedule records are local operational follow-up only; they do not create financial effects.
  */
-import type { CraftOrder } from "@micro-domain/craft-order/index.js";
-import type { FinancialEvent } from "@micro-domain/financial-event/index.js";
-import type { SupplierPurchase } from "@micro-domain/supplier-purchase/index.js";
-import type {
-  CashContinuityEntry,
-  CashObservation,
-  CashWallet,
-} from "@micro-domain/cash-continuity/index.js";
-import type {
-  InventoryMovement,
-  InventoryShortage,
-  Material,
-} from "@micro-domain/inventory-material/index.js";
-import type {
-  CatalogItem,
-  CatalogTemplate,
-  DirectConversion,
-  MeasurementUnit,
-} from "@micro-domain/catalog/index.js";
-import type { ActualTimeRecord } from "@micro-domain/actual-time/index.js";
-import type { ShortCashDeclaration } from "@micro-domain/financial-analysis/index.js";
-import type {
-  OwnerEntitlementOpeningBalance,
-  OwnerEntitlementPolicy,
-  OwnerEntitlementRecord,
-  OwnerMovement,
-} from "@micro-domain/owner-entitlement/index.js";
-import type { AllocationPolicy } from "@micro-domain/recurring-margin/index.js";
-import type { DirectSale } from "@micro-domain/direct-sale/index.js";
-import type { AssetRecord } from "@micro-domain/asset/index.js";
-import type { LoanRecord } from "@micro-domain/loan/index.js";
-import type { ReceivedLoanRecord } from "@micro-domain/received-loan/index.js";
-/* S07-MR-001 (أمر S08 — القسم ١): عقد الحالة المتوقعة لكتابة المخزون —
- * يُعرَّف عند حارس الالتزام النقي ويُستورَد نوعًا فقط هنا (المهايئان
- * والخدمات تستهلكانه؛ المنفذ لا يعيد تعريفه). */
-import type { InventoryCommitExpectation } from "./inventoryCommitGuard.js";
-import type {
-  RecurringExpenseOccurrence,
-  RecurringExpenseRuleRevision,
-  RecurringExpenseSeries,
-} from "@micro-domain/recurring-expense/index.js";
-import type { ExpenseBudgetRecord } from "@micro-domain/budget/index.js";
-import type { SavedParty } from "@micro-domain/party/index.js";
-/* S14 (DOC-023 / UNIT-002 + العقد المشترك §7.1/§14.1 — أمر ba2ce7b4 §5):
- * ملخص الفترة وإيصال الأمر — سجلان تاريخيان للمنسق الاختياري فوق أصحاب
- * المصادر؛ لا دفتر مال موازٍ ولا أحداث مالية ثانية. */
-import type {
-  CommandEnvelopeDigestInput,
-  CommandReceipt,
-  PeriodSummary,
-} from "@micro-domain/shared/index.js";
-import type { SupplierPurchaseCommit } from "./supplierScheduleCommitGuard";
-import type { CounterpartyWriteCommit } from "./counterpartyCommitGuard";
+/* M6.1 (المرحلة ٦ — جرد الحذف): أُزالت عائلات مانج المالية القديمة من هذا الملف؛ الباقي المخازن الثمانية المحفوظة (قرار D-7/IMPACT §3.3) ومساراتها فقط. */
+import type { CommandReceipt } from "@micro-domain/shared/index.js";
 
 /* المجموعة ٥ (الاستمرارية): المخطط ٣٥ أضاف مخزني `form-drafts` و`local-security`
  * بمُنشئ محروس — لا حقول جديدة على أي سجل قائم ولا ترحيل بيانات؛ القديم يفتح
@@ -70,7 +19,7 @@ import type { CounterpartyWriteCommit } from "./counterpartyCommitGuard";
  * واحدًا لسجلات القروض المستلمة (الحقيقة المالية في أحداثها داخل
  * financial-events) بالمُنشئ المحروس نفسه — لا حقول جديدة على سجل قائم
  * ولا ترحيل بيانات؛ القديم يفتح ويجده فارغًا.
- * S04 (DOC-013 / UNIT-025 + العقد المشترك §8 — نمط D-037): المخطط ٣٩ يضيف
+ * S04 (DOC-013 / UNIT-025 P3.2 + العقد المشترك §5.1/§8 — نمط D-037): المخطط ٣٩ يضيف
  * مخزن `balance-observations` واحدًا لرصد أرصدة النقد (قياس الموجود بنطاقه
  * وقطعه ومعرفته — ليس حركة نقدية ولا افتتاحًا ولا تمويلًا) بالمُنشئ
  * المحروس نفسه — لا حقول جديدة على سجل قائم ولا ترحيل بيانات؛ القديم
@@ -113,7 +62,7 @@ export const localExportFormat = "micro-prototype-local-export";
  * موروثًا مقبولًا في الاستيراد — الغياب يعني قائمة فارغة بلا اختراع قياس.
  * S05 (DOC-014 / UNIT-037): النسخة ٣٢ تضيف عائلة الأطراف المحفوظة إلى لقطة
  * التصدير وعداداتها — هوية الطرف (معرّفه الثابت وتسميته الحالية وهاتفه
- * وملاحظته وحالة أرشيفته) بيانات حقيقية تُنقل مع اللقطة بلا دمج ولا
+ * وملاحظته وحالة أرشفته) بيانات حقيقية تُنقل مع اللقطة بلا دمج ولا
  * اختراع أطراف؛ ملف ٣١/٣٩ يبقى زوجًا موروثًا مقبولًا في الاستيراد —
  * الغياب يعني قائمة فارغة بلا اختراع هوية.
  * S12 (DOC-021 / UNIT-009 — أمر 2e645802 §8): النسخة ٣٣ تغيّر شكل سجل الطلب
@@ -128,7 +77,10 @@ export const localExportFormat = "micro-prototype-local-export";
  * أثرًا عند الاستعادة (فحص الجيل الحي يسبق استرداد النتيجة)؛ ملف ٣٣/٤٠ يبقى
  * زوجًا موروثًا مقبولًا في الاستيراد — الغياب يعني قائمة فارغة بلا اختراع
  * ملخص ولا إيصال. */
-export const localExportVersion = 34;
+/* M6.1 (المرحلة ٦ — قرار S6/D-11): النسخة ٣٥ مظروف ما بعد حذف إدارة مانج
+ * القديمة — يحمل العائلات الخمس الباقية فقط، ويرفض كل نسخة أقدم صراحةً
+ * (لا زوج موروث ولا ترحيل بيانات). */
+export const localExportVersion = 35;
 export const localSecurityId = "local-security";
 /* المجموعة ٥ (التحصين الكامل — حدود المسودة): نوعان جديدان يدخلان الحد نفسه —
  * مسودة محرر الحدث المالي (مهاجرة من مفتاح localStorage القديم لكل نوع) ومسودة
@@ -253,7 +205,7 @@ export type ReplacementReceiptRecord = {
   commandId: string;
   commandType: ReplacementCommandType;
   payloadDigest: string;
-  /** ملخص نتيجة الأمر الأصلي مسلسلًا (يملؤه صاحب العقد في طبقة التطبيق) —
+  /** ملخص نتيجة الأمر الأصلي مسلسل (يملؤه صاحب العقد في طبقة التطبيق) —
    * التخزين يحفظه كسلسلة معتمة بلا تفسير؛ ليس حدثًا ماليًا أبدًا. */
   summaryJson: string;
   /** الجيل الذي صُكّ مع الالتزام (toGeneration). */
@@ -292,49 +244,15 @@ export type LocalExportIntegrity = {
   digest: string;
 };
 export type LocalExportCounts = {
-  orders: number;
-  directSales: number;
-  financialEvents: number;
-  supplierPurchases: number;
-  cashWallets: number;
-  cashContinuityEntries: number;
-  materials: number;
-  inventoryMovements: number;
-  inventoryShortages: number;
-  assets: number;
-  loans: number;
-  schedules: number;
-  drafts: number;
-  /* OPS-003 (عقد ٤١): عائلات المصروف المتكرر داخل العدادات الصارمة. */
-  recurringExpenseSeries: number;
-  recurringExpenseRevisions: number;
-  recurringExpenseOccurrences: number;
-  /* FIN-002 (عقد ٤٢): عائلة الميزانيات داخل العدادات الصارمة. */
-  expenseBudgets: number;
-  /* FIN-001 (WS-178 — Wave 6): عائلة القروض المستلمة داخل العدادات الصارمة. */
-  receivedLoans: number;
-  /* S04 (DOC-013 / UNIT-025): عائلة رصد أرصدة النقد داخل العدادات الصارمة. */
-  balanceObservations: number;
-  /* S05 (DOC-014 / UNIT-037): عائلة الأطراف المحفوظة داخل العدادات الصارمة. */
-  counterparties: number;
-  /* S14 (DOC-023 / UNIT-002): عائلتا ملخصات الفترة وإيصالات الأوامر داخل
-   * العدادات الصارمة. */
-  periodSummaries: number;
-  commandReceipts: number;
   /* R10-B2/RC-1 (R10A-F-009): عائلات مال المالك الأربع داخل العدادات
    * الصارمة — مفاتيح إضافية داخل المفتاح counts نفسه والإصدار يبقى ٣٠
    * (الأزواج الموروثة بلا كتل عدادات لا يمسها التغيير؛ السجل الكنوني:
    * application/transfers/transferArrayFamilyRoles.ts). */
-  ownerEntitlementPolicies: number;
-  ownerEntitlementRecords: number;
-  ownerEntitlementOpeningBalances: number;
-  ownerMovements: number;
+  /* S14 (DOC-023 / UNIT-002): عائلتا المنسق داخل العدادات الصارمة. */
+  costEstimates: number;
+  commandReceipts: number;
 };
-/* المجموعة ٢ (عقد ٢٨ — مخزون انتقائي): مخزن ٣٢/نسخة ٢٤ أضافتا قرار المتابعة
- * ومعرفة رصيد البداية لكل مادة، ووسم معرفة التكلفة على الحركات، وربط الشراء
- * بمادة وكمية متوقعة، وسجلات نقص المخزون (متجر جديد `inventory-shortages`).
- * الحقول اختيارية بلا تعبئة (غياب = سلوك إرث متوافق)؛ الملفات ٢٣/٣١ تُقبل
- * وتُهاجر بقيم null/[] آمنة. */
+/* المجموعة ١: هوية المالك المحلية — سجل واحد بلا علاقات جديدة. */
 export const localOwnerProfileId = "local-owner-profile";
 export type OwnerProfile = {
   id: typeof localOwnerProfileId;
@@ -349,15 +267,6 @@ export type OwnerProfile = {
   externalAccountId: null;
   createdAt: string;
   updatedAt: string;
-};
-/* القرار ٩: تفعيل المخزون صريح مؤرّخ — لحظة معلنة يُعرض تاريخها، والرصيد يوم
- * التفعيل يكفي. الترقية معلنة في الكومِت: سجل واحد بلا علاقات جديدة. */
-export const localInventoryActivationId = "local-inventory-activation";
-export type InventoryActivation = {
-  id: typeof localInventoryActivationId;
-  activatedOn: string;
-  recordedAt: string;
-  operationKey: string;
 };
 
 import type { PlanningCalculationFields } from "./planningCalculationTypes";
@@ -420,158 +329,10 @@ export type PreferencesCommitOutcome =
   | { outcome: "updated"; preferences: LocalPreferences }
   | { outcome: "created"; preferences: LocalPreferences }
   | { outcome: "conflict"; live: LocalPreferences | null };
-export type DraftIntent = "customer_order" | "planned_design";
 /* S10 (أمر b56967d8): بنود التكلفة المشتركة صارت في ملفها الورقي
  * costItemTypes.ts لكسر دورة الأنواع مع أنواع حساب T01 — بيتها القانوني
  * يعاد تصديره هنا فلا يتغير أي مستهلك. */
 export type { DraftCostMaterial, DraftCostTime } from "./costItemTypes";
-export type DraftCostSnapshot = {
-  id: string;
-  revision: number;
-  currency: "JOD";
-  materialItems: readonly DraftCostMaterial[];
-  time: DraftCostTime | null;
-  packagingMinor: number;
-  deliveryMinor: number;
-  wasteMinor: number;
-  safetyBufferMinor: number;
-  quantity: number;
-  createdAt: string;
-  /* S09 (UNIT-008/SH-13 — أمر ad133bae القسم ٢): أساس المجموعات الموثق مع
-   * اللقطة — أساس الوحدة الواحدة لكل مجموعة كما دخلته المستخدمة؛ التوسيع
-   * (expandGroupedCostBasis ثم النواة الواحدة) ضربه في التكرار مرة واحدة
-   * في المدخل المسطح أعلاه. حقل اختياري — الغياب = لقطة غير مجمعة (متوافق
-   * رجعيًا بنمط S06/S07/S08). */
-  groupBasis?: readonly DraftCostGroupBasis[] | null;
-};
-export type DraftCostGroupBasis = {
-  groupId: string;
-  label: string;
-  repeatQuantity: number;
-  /* مكونات الوحدة الواحدة من هذه المجموعة — كما دخلت قبل التوسيع. */
-  unitMaterialItems: readonly DraftCostMaterial[];
-};
-/* S09 (UNIT-029 — أمر ad133bae القسم ٢): مرجع العرض المحفوظ كلقطة موسومة
- * مستقلة — المعرف + مراجعة القالب (إن اختير قالب) + لقطة الاسم + لحظة الأخذ؛
- * تعديل/أرشفة المصدر لاحقًا لا يغير لقطة تاريخية، ولا «الأحدث وقت القراءة»
- * أبدًا (B1-D03/U029-R25). */
-export type DraftOfferingRef = {
-  catalogItemId: string;
-  templateId: string | null;
-  revision: number | null;
-  nameSnapshot: string;
-  takenAt: string;
-};
-/* S09 (UNIT-007 — أمر ad133bae القسم ٢): مجموعات المسودة — هوية ثابتة
- * لكل مجموعة بتسميتها وتكرارها ونوع عرضها ومرجعها الموسوم؛ لا تُبنى من
- * الكتالوج إجبارًا ولا تُنشئ عرضًا تلقائيًا. حقول اختيارية متوافقة رجعيًا. */
-export type DraftGroup = {
-  id: string;
-  label: string;
-  repeatQuantity: number;
-  offeringType: "product" | "service";
-  offeringRef: DraftOfferingRef | null;
-  note: string | null;
-};
-export type OrderDraft = {
-  id: string;
-  intent: DraftIntent;
-  /* Conflict B: الجهة والاسم الودّي اختياريان في المسودة والاتفاق. */
-  customerName: string;
-  orderName?: string | null;
-  itemName: string;
-  catalogItemId: string | null;
-  specifications: string;
-  quantity: number;
-  costSnapshots: readonly DraftCostSnapshot[];
-  activeCostSnapshotId: string | null;
-  linkedOrderId: string | null;
-  /* U-004: مرجع التقدير الذي بدأت منه المسودة — أثر سجل فقط: التقدير لا يتغير،
-   * ومحرر التكلفة يعرض بنوده كاقتراحات قابلة للتعديل. حقل اختياري؛ القديم بلاه يُقرأ فارغًا. */
-  sourceEstimateId?: string | null;
-  /* S09 (UNIT-029): مرجع العرض المحفوظ كلقطة موسومة مستقلة — اختياري؛ الغياب/null = مسودة بلا مرجع (كما كان). */
-  offeringRef?: DraftOfferingRef | null;
-  /* S09 (UNIT-007): مجموعات المسودة — اختيارية؛ الغياب/null = مسودة غير مجمعة (كما كان). */
-  groups?: readonly DraftGroup[] | null;
-  /* S09 (CONS-DEC07): سعر مقترح اختياري يدخله المستخدم — ليس اتفاقًا ولا سعر بيع
-   * فعليًا ولا حدًا أدنى؛ حرية السعر كما اعتمدها المالك. الغياب/null = بلا اقتراح. */
-  suggestedPriceMinor?: number | null;
-  createdAt: string;
-  updatedAt: string;
-};
-export type AgreementSource = "instagram" | "whatsapp" | "referral" | "walk_in" | "other";
-export type FollowUpEvent = {
-  id: string;
-  type: "created" | "changed";
-  idempotencyKey: string;
-  createdAt: string;
-  previousDate: string | null;
-  followUpDate: string | null;
-  reason: string;
-};
-export type StoredCraftOrder = {
-  id: string;
-  order: CraftOrder;
-  catalogItemId: string | null;
-  /* S12 (DOC-021 / UNIT-009 A2/س4 + B3-F04 — J002-DEC02): موعد التسليم قد
-   * يكون مجهولًا صراحة — null = «لم يُحدد بعد» (لا جدول ولا تاريخ صوري)،
-   * والقيمة النصية تاريخ محلي صحيح؛ التمييز بين المجهول وعدم التسجيل
-   * محفوظ، وتحديده لاحقًا لا يعيد إنشاء الاتفاق. */
-  deliveryDate: string | null;
-  agreementSource: AgreementSource | string | null;
-  followUpSummary?: string | null;
-  followUpDate?: string | null;
-  followUpReason?: string | null;
-  followUpEvents?: readonly FollowUpEvent[];
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type ScheduleStatus = "scheduled" | "postponed" | "completed" | "cancelled";
-type ScheduleEventType = "created" | "postponed" | "timing_changed" | "completed" | "cancelled";
-export type ScheduleEvent = {
-  id: string;
-  type: ScheduleEventType;
-  idempotencyKey: string;
-  createdAt: string;
-  previousScheduledFor: string | null;
-  scheduledFor: string;
-  previousScheduledTime: string | null;
-  scheduledTime: string | null;
-  previousDurationMinutes: number | null;
-  durationMinutes: number | null;
-  reason: string | null;
-};
-export type ScheduleEntry = {
-  id: string;
-  orderId: string;
-  kind: "delivery";
-  scheduledFor: string;
-  scheduledTime: string | null;
-  durationMinutes: number | null;
-  status: ScheduleStatus;
-  postponeReason: string | null;
-  events: readonly ScheduleEvent[];
-  recurrenceId?: string | null;
-  recurrenceIndex?: number | null;
-  createdAt: string;
-  updatedAt: string;
-};
-export type ScheduleRecurrenceFrequency = "weekly" | "monthly";
-type ScheduleRecurrenceStatus = "active" | "cancelled";
-export type ScheduleRecurrence = {
-  id: string;
-  sourceScheduleId: string;
-  orderId: string;
-  frequency: ScheduleRecurrenceFrequency;
-  occurrenceCount: number;
-  status: ScheduleRecurrenceStatus;
-  idempotencyKey: string;
-  cancelledAt: string | null;
-  cancellationReason: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
 
 /* تقدير تكلفة مستقل (PA-006 ومبدأ «أدواتي»): حساب تفكير قبل الالتزام — لا يُنشئ
  * أي حدث مالي ولا حركة مخزون ولا طلبًا. يُحفظ للمراجعة اللاحقة فقط ويوسم دائمًا «تقديري». */
@@ -614,68 +375,12 @@ export type LocalStoreSnapshot = {
   profile: ActivityProfile | null;
   ownerProfile?: OwnerProfile | null;
   preferences: LocalPreferences | null;
-  drafts: readonly OrderDraft[];
-  orders: readonly StoredCraftOrder[];
-  directSales?: readonly DirectSale[];
-  schedules: readonly ScheduleEntry[];
-  recurrences?: readonly ScheduleRecurrence[];
-  financialEvents: readonly FinancialEvent[];
-  supplierPurchases?: readonly SupplierPurchase[];
-  cashWallets?: readonly CashWallet[];
-  cashContinuityEntries?: readonly CashContinuityEntry[];
-  materials?: readonly Material[];
-  inventoryMovements?: readonly InventoryMovement[];
-  inventoryShortages?: readonly InventoryShortage[];
-  inventoryActivation?: InventoryActivation | null;
-  catalogItems?: readonly CatalogItem[];
-  measurementUnits?: readonly MeasurementUnit[];
-  directConversions?: readonly DirectConversion[];
-  catalogTemplates?: readonly CatalogTemplate[];
-  actualTimeRecords?: readonly ActualTimeRecord[];
-  shortCashDeclarations?: readonly ShortCashDeclaration[];
-  ownerEntitlementPolicies?: readonly OwnerEntitlementPolicy[];
-  ownerEntitlementRecords?: readonly OwnerEntitlementRecord[];
-  ownerEntitlementOpeningBalances?: readonly OwnerEntitlementOpeningBalance[];
-  ownerMovements?: readonly OwnerMovement[];
-  allocationPolicies?: readonly AllocationPolicy[];
   costEstimates?: readonly CostEstimate[];
-  /* المجموعة ٤ (عقد ٢٩): سجلات الأصول والقروض — مجموعتان جديدتان متجران
-   * مستقلان؛ الحقيقة المالية في أحداثها داخل financialEvents. الغياب في
-   * التصدير القديم = قائمة فارغة بلا اختراع تاريخ. */
-  assets?: readonly AssetRecord[];
-  loans?: readonly LoanRecord[];
-  /* FIN-001 (WS-178 — Wave 6): سجلات القروض المستلمة — مجموعة جديدة فوق
-   * أحداثها داخل financialEvents؛ الاقتراض التزام مستقل لا إيراد ولا رأس
-   * مال. الغياب في التصدير القديم = قائمة فارغة بلا اختراع تاريخ. */
-  receivedLoans?: readonly ReceivedLoanRecord[];
-  /* S04 (DOC-013 / UNIT-025 + العقد المشترك §6.1): رصد أرصدة النقد — قياس
-   * الموجود بنطاقه وقطعه ومعرفته؛ ليس حركة نقدية ولا افتتاحًا ولا تمويلًا
-   * ولا يُعاد تفسيره تسويةً عند النقل. الغياب في التصدير القديم = قائمة
-   * فارغة بلا اختراع قياس. */
-  balanceObservations?: readonly CashObservation[];
-  /* S05 (DOC-014 / UNIT-037 + العقد المشترك §5.1): الأطراف المحفوظة — هوية
-   * تعريفية اختيارية بلا أي أثر مالي (الرصيد يُشتق من المصادر المرتبطة
-   * بمعرف الطرف وقت القراءة). الغياب في التصدير القديم = قائمة فارغة بلا
-   * اختراع هوية ولا ربط تاريخي بالتخمين. */
-  counterparties?: readonly SavedParty[];
-  /* OPS-003 (عقد ٤١): سلاسل المصروف المتكرر ومراجعاتها وفتراتها — ثلاث مجموعات
-   * جديدة فوق أحداثها داخل financialEvents؛ الفترة تحمل رابط الحدث
-   * (recordedFinancialEventId) باتجاه واحد. الغياب في التصدير القديم = قائمة
-   * فارغة بلا اختراع تاريخ. */
-  recurringExpenseSeries?: readonly RecurringExpenseSeries[];
-  recurringExpenseRevisions?: readonly RecurringExpenseRuleRevision[];
-  recurringExpenseOccurrences?: readonly RecurringExpenseOccurrence[];
-  /* FIN-002 (عقد ٤٢): سجلات الميزانية المختارة وأهداف المصروف — مخزن تشغيلي
-   * واحد بلا أي أثر مالي (الخطة ليست حدثًا ماليًا أبدًا)؛ النسخة الخلف
-   * والتوثيق بالإغلاق داخل السجل نفسه بروابط للأمام فقط. الغياب في التصدير
-   * القديم = قائمة فارغة بلا اختراع تاريخ. */
-  expenseBudgets?: readonly ExpenseBudgetRecord[];
   /* S14 (DOC-023 / UNIT-002 + العقد المشترك §7.1/§14.1): ملخصات الفترة —
    * سجلات تاريخية ذو نوع بأبعاد معرفة مستقلة وتغطية يملك معناها صاحبها؛
    * لا دفتر 002 موازٍ ولا عملية وهمية بتاريخ اليوم. والإيصالات — دليل
    * استرداد نتيجة المعاملة المنسقة؛ الاستعادة لا تعيد تنفيذ أثر مالي.
    * الغياب في التصدير القديم = قائمة فارغة بلا اختراع. */
-  periodSummaries?: readonly PeriodSummary[];
   commandReceipts?: readonly CommandReceipt[];
 };
 export type LocalExportFile = {
@@ -714,24 +419,6 @@ export type StorageResult<T> = StorageSuccess<T> | StorageFailure;
  * الأكواد نفسها فلا تُكرر حرفية الكود في خدمات الشاشات. */
 export const storageFailureCode = (code: StorageFailureCode): "storage_error" | "storage_stale" =>
   code === "storage_stale" ? "storage_stale" : "storage_error";
-
-/* OPS-003 (عقد ٤١): زوج تحديث فترة محروس — الأساس الذي قرأته الخدمة
- * والنتيجة المرادة؛ الانحراف بين الأساس والحالة الحية داخل حد الكتابة
- * يُرفض بـstorage_stale بلا كتابة. */
-export type RecurringExpenseOccurrenceChange = {
-  base: RecurringExpenseOccurrence;
-  next: RecurringExpenseOccurrence;
-};
-
-/* S14 (DOC-023 / العقد المشترك §14.1): مظروف الالتزام المنسق — القصد
- * بمعرفه وبصمة حمولته وجيله، والملخصات بتغطيتها المطبقة، وقياس النقد
- * الحالي إن اختير (عبر عهدة decideCashObservationCommit الحية داخل الحد). */
-export type AccountCompletionCommit = {
-  command: CommandEnvelopeDigestInput;
-  summaries: readonly PeriodSummary[];
-  cashObservation: CashObservation | null;
-  recordedAt: string;
-};
 
 export interface PrototypeLocalStore {
   getProfile(): Promise<StorageResult<ActivityProfile | null>>;
@@ -773,308 +460,6 @@ export interface PrototypeLocalStore {
     expectedUpdatedAt: string | null,
     timestamp: string,
   ): Promise<StorageResult<PreferencesCommitOutcome>>;
-  listDrafts(): Promise<StorageResult<readonly OrderDraft[]>>;
-  getDraft(id: string): Promise<StorageResult<OrderDraft | null>>;
-  saveDraft(draft: OrderDraft): Promise<StorageResult<OrderDraft>>;
-  /** القرار ٢١: حذف مسودة غير مرتبطة — سجل بلا أثر مالي؛ الحارس في خدمة التطبيق. */
-  deleteDraft(id: string): Promise<StorageResult<null>>;
-  listOrders(): Promise<StorageResult<readonly StoredCraftOrder[]>>;
-  getOrder(id: string): Promise<StorageResult<StoredCraftOrder | null>>;
-  saveOrder(order: StoredCraftOrder): Promise<StorageResult<StoredCraftOrder>>;
-  /* G-003 (تدقيق الإدارة المالية المتدرجة 2026-09-19): كتابة الطلب العائلية
-   * عبر saveOrder كانت كتابة عمياء (آخر كاتب يفوز) تسمح لمسارين متزامنين
-   * بإسقاط أثر أحدهما بصمت. هذا الالتزام المحروس يتحقق الحالة الحية داخل
-   * حد الكتابة نفسه: إعادة تشغيل العملية نفسها (بمفتاحها) إعادة استخدام
-   * صادقة بلا كتابة، والسجل الحي إن تغيّر منذ قراءة الخدمة (القاعدة)
-   * يُرفض بـstorage_stale ولا يُكتب شيء — فيبقى أثر الفائز محفوظًا ولا
-   * يُدمج حقول مالية/مخزنية بصمت. saveOrder يبقى للإنشاء والبذور فقط. */
-  commitOrderUpdate(
-    base: StoredCraftOrder,
-    next: StoredCraftOrder,
-    idempotencyKeys: readonly string[],
-  ): Promise<StorageResult<{ order: StoredCraftOrder; reused: boolean }>>;
-  /** المجموعة ٦ (البند ١ — S2-04أ): تراجع القبضة مع تخصيصها المطابق في معاملة
-   * واحدة ذرّية — الطلب وأثر الكاش يُكتبان معًا أو لا يُكتب شيء، مع فحص هوية داخل
-   * المعاملة يمنع التكرار المزدوج ويكشف الحالة النصفية بصدق لا بإكمال صامت. */
-  commitOrderCollectionReversal(
-    order: StoredCraftOrder,
-    allocationReversal: CashContinuityEntry | null,
-    reversalEventKey: string,
-  ): Promise<
-    StorageResult<{ order: StoredCraftOrder; cashEntry: CashContinuityEntry | null; reused: boolean }>
-  >;
-  /* Conflict E (FC-06): رد العربون من محفظة المصدر — الطلب المرتد وأثر فك
-   * التخصيصات يُكتبان معًا أو لا يُكتب شيء؛ فحص هوية داخل المعاملة يمنع
-   * الرد المزدوج ويرفض فك تخصيص مُفكوك سابقًا.
-   * EXE-010: النوع الافتراضي deposit_refunded (رد الملغى)؛ reverse-deposit
-   * يعيد استخدام البروتوكول نفسه لعكس العربون النشط قبل التسليم. */
-  commitDepositRefundSettlement(
-    order: StoredCraftOrder,
-    allocationReversals: readonly CashContinuityEntry[],
-    refundEventKey: string,
-    eventType?: "deposit_refunded" | "deposit_reversed",
-  ): Promise<
-    StorageResult<{ order: StoredCraftOrder; cashEntries: readonly CashContinuityEntry[]; reused: boolean }>
-  >;
-  listDirectSales(): Promise<StorageResult<readonly DirectSale[]>>;
-  saveDirectSale(sale: DirectSale): Promise<StorageResult<DirectSale>>;
-  /* EXE-010 (AUD-NEW-04): عكس تحصيل بيع مباشر — البيع المعدل (بمراجعة العكس
-   * الموثقة) وقيد عكس تخصيص المحفظة معًا أو لا شيء؛ فحص هوية داخل المعاملة
-   * يمنع تكرار العكس ويرفض الحالة النصفية بلا كتابة. */
-  commitDirectSaleCollectionReversal(
-    sale: DirectSale,
-    allocationReversal: CashContinuityEntry | null,
-    revisionKey: string,
-  ): Promise<StorageResult<{ sale: DirectSale; cashEntry: CashContinuityEntry | null; reused: boolean }>>;
-  /* S11 (UNIT-005/026 sale-slice — أمر b33a8877 §6): التزام كتابة البيع
-   * المباشر المحروس — الإنشاء (base=null) أو التحصيل/المرتجع/رد الدفع/
-   * التصحيح/الإلغاء (base!=null) داخل حد كتابة واحد عبر نواة القرار
-   * المشتركة decideDirectSaleWrite: فحص الهوية والنسخة والمتبقي الحيين داخل
-   * الحد نفسه (نافذتا تحصيل للمتبقي نفسه تنجح واحدة وتراجع الأخرى)، وعهدة
-   * المفتاح إعادة استخدام صادقة بأثر الكاش المطابق، وحمولة مختلفة بالمفتاح
-   * نفسه تعارض بلا كتابة؛ والبيع مع سطر قيمة النقد المختار (تخصيص القبض/
-   * صرف الرد المرتبط بسطر الحركة القائم) يُكتبان معًا أو لا شيء. */
-  commitDirectSaleWrite(
-    base: DirectSale | null,
-    next: DirectSale,
-    idempotencyKeys: readonly string[],
-    cashEntry: CashContinuityEntry | null,
-  ): Promise<StorageResult<{ sale: DirectSale; cashEntry: CashContinuityEntry | null; reused: boolean }>>;
-  listSchedules(): Promise<StorageResult<readonly ScheduleEntry[]>>;
-  getSchedule(id: string): Promise<StorageResult<ScheduleEntry | null>>;
-  saveSchedule(schedule: ScheduleEntry): Promise<StorageResult<ScheduleEntry>>;
-  /* المجموعة ٢ (التحصين الكامل — HIGH-001): إنشاء موعد كتابةً أولى فقط — وجوده
-   * سلفًا إعادة استخدام لا كتابة فوق مسار آخر (محتوى الإنشاء حتمي بمعرّفه ومفتاحه). */
-  commitScheduleCreate(
-    schedule: ScheduleEntry,
-  ): Promise<StorageResult<{ schedule: ScheduleEntry; reused: boolean }>>;
-  /* المجموعة ٢ (التحصين الكامل — HIGH-001): تحديث موعد بحدث واحد جديد بالضبط —
-   * الأحداث السابقة كما هي حرفيًا وحقول «قبل» في الحدث الجديد تطابق المخزّن الحي؛
-   * التعارض يُرفض بـ storage_stale ولا يُكتب شيء، وإعادة التشغيل بالمفتاح نفسه
-   * تعيد المخزّن كما هو. */
-  commitScheduleUpdate(
-    schedule: ScheduleEntry,
-  ): Promise<StorageResult<{ schedule: ScheduleEntry; reused: boolean }>>;
-  listRecurrences(): Promise<StorageResult<readonly ScheduleRecurrence[]>>;
-  getRecurrence(id: string): Promise<StorageResult<ScheduleRecurrence | null>>;
-  saveRecurrence(recurrence: ScheduleRecurrence): Promise<StorageResult<ScheduleRecurrence>>;
-  commitRecurrence(
-    recurrence: ScheduleRecurrence,
-    schedules: readonly ScheduleEntry[],
-  ): Promise<StorageResult<{ recurrence: ScheduleRecurrence; schedules: readonly ScheduleEntry[] }>>;
-  listFinancialEvents(): Promise<StorageResult<readonly FinancialEvent[]>>;
-  getFinancialEvent(id: string): Promise<StorageResult<FinancialEvent | null>>;
-  saveFinancialEvent(event: FinancialEvent): Promise<StorageResult<FinancialEvent>>;
-  commitFinancialEventCorrection(
-    sourceEventId: string,
-    reversal: FinancialEvent,
-  ): Promise<StorageResult<FinancialEvent>>;
-  /** تعديل موثق واحد-ذرّي: يكتب التراجع والبديل في معاملة واحدة فلا يبقى أثر معلّق بينهما. */
-  commitFinancialEventReplacement(
-    sourceEventId: string,
-    reversal: FinancialEvent,
-    replacement: FinancialEvent,
-  ): Promise<StorageResult<{ reversal: FinancialEvent; replacement: FinancialEvent }>>;
-  listSupplierPurchases(): Promise<StorageResult<readonly SupplierPurchase[]>>;
-  getSupplierPurchase(id: string): Promise<StorageResult<SupplierPurchase | null>>;
-  saveSupplierPurchase(purchase: SupplierPurchase): Promise<StorageResult<SupplierPurchase>>;
-  /* المجموعة ٢ (التحصين الكامل — HIGH-001): كتابة ذرّية مُحروسة لسجل الشراء —
-   * فحص مفتاح الحتمية داخل المعاملة ثم علاقة «عملية مجال واحدة بالضبط» بين
-   * المخزّن والوارد؛ التعارض يُرفض بـ storage_stale ولا يُكتب شيء، وإعادة
-   * التشغيل بنفس المفتاح تعيد السجل الحالي كما هو. */
-  commitSupplierPurchase(
-    commit: SupplierPurchaseCommit,
-  ): Promise<StorageResult<{ purchase: SupplierPurchase; reused: boolean }>>;
-  /* G-002 (تدقيق الإدارة المالية المتدرجة 2026-09-19): دفعة المورد وتخصيص
-   * محفظتها في معاملة واحدة ذرّية — الشراء والدفعة (فحص علاقة المورد نفسه)
-   * وقيد التخصيص السالب يُكتبان معًا أو لا يُكتب شيء. إعادة التشغيل بالمفتاح
-   * نفسه: الدفعة إعادة استخدام صادقة، والتخصيص الناقص يُشفي داخل المعاملة
-   * نفسها (مفتاح العملية الحتمي + تحقق المصدر والمبلغ من الدفعة المخزّنة)
-   * فلا يبقى أثر غير موزع بعد فشل أو انقطاع. */
-  commitSupplierPurchaseWithAttribution(
-    commit: SupplierPurchaseCommit,
-    attribution: CashContinuityEntry | null,
-  ): Promise<
-    StorageResult<{
-      purchase: SupplierPurchase;
-      attributionEntry: CashContinuityEntry | null;
-      reused: boolean;
-    }>
-  >;
-  listCashWallets(): Promise<StorageResult<readonly CashWallet[]>>;
-  listCashContinuityEntries(): Promise<StorageResult<readonly CashContinuityEntry[]>>;
-  commitCashContinuity(
-    wallet: CashWallet | null,
-    entries: readonly CashContinuityEntry[],
-  ): Promise<StorageResult<{ wallet: CashWallet | null; entries: readonly CashContinuityEntry[] }>>;
-  /* S04 (DOC-013 / UNIT-025 + العقد المشترك §6.1/§14): رصد أرصدة النقد —
-   * القياس وتسويته المرتبطة (إن وُجدت) يُكتبان معًا أو لا يُكتب شيء: الرصد
-   * بحد ذاته لا يُنشئ نقدًا ولا يمحو حركة؛ والتسوية (cash_adjustment) تحمل
-   * الفرق عن مرجع معروف فقط. الحتمية داخل الحد: مفتاح الرصد المكرر يُعاد
-   * استخدامه، وقيد التسوية يخضع لفلترة مفاتيح القيود نفسها؛ وعند وجود
-   * تسوية يجب أن يطابق رصيد المحفظة الحي داخل المعاملة المرجع المتوقع
-   * (expectedReferenceMinor) وإلا حُبطت المعاملة كاملة بلا أي كتابة — لا
-   * تسوية مزدوجة من نافذتين ولا قياس يُبتلع (نمط base/next المحروس). */
-  listBalanceObservations(): Promise<StorageResult<readonly CashObservation[]>>;
-  commitCashObservation(
-    observation: CashObservation,
-    settlement: CashContinuityEntry | null,
-    expectedReferenceMinor: number | null,
-  ): Promise<
-    StorageResult<{
-      observation: CashObservation;
-      settlement: CashContinuityEntry | null;
-      reused: boolean;
-    }>
-  >;
-  /* S05 (DOC-014 / UNIT-037 + العقد المشترك §14): كتابة الطرف المحفوظ المحروسة
-   * عند حد الكتابة — القراءة والفحص والكتابة في معاملة واحدة (IndexedDB) أو
-   * خطوة متزامنة واحدة (الذاكرة): إعادة الأمر نفسه (operationKey) إعادة
-   * استخدام صادقة بلا كتابة ثانية؛ والإنشاء فوق سجل قائم بمفتاح مختلف
-   * تعارض صادق؛ والتعديل (تسمية/أرشفة) CAS حي على updatedAt — الأساس الذي
-   * قرأته الخدمة يطابق الحي داخل الحد وإلا حُبط بلا كتابة. */
-  listCounterparties(): Promise<StorageResult<readonly SavedParty[]>>;
-  getCounterparty(id: string): Promise<StorageResult<SavedParty | null>>;
-  commitCounterpartyWrite(
-    commit: CounterpartyWriteCommit,
-  ): Promise<StorageResult<{ party: SavedParty; reused: boolean }>>;
-  /* S14 (DOC-023 / UNIT-002 + العقد المشترك §14.1/§7.2 — أمر ba2ce7b4 §5):
-   * الالتزام المنسق لاستكمال الحسابات — ملخصات الفترة (بعد تطبيق تغطيتها)
-   * وقياس النقد الحالي إن اختير وإيصال الأمر في حد كتابة واحد على
-   * المهايئين: القراءة والقرار والكتابة في معاملة واحدة (IndexedDB) أو
-   * خطوة متزامنة واحدة (الذاكرة) بدفتر تراجع. الحتمية داخل الحد: نفس
-   * commandId بنفس بصمة الحمولة والجيل يعيد نتيجة الأصل بلا أثر ثانٍ،
-   * وبحمولة مختلفة idempotency_conflict بلا كتابة؛ ومفتاح عهدة القياس
-   * والملخصات يُفحص داخل الحد نفسه. الفشل في أي مكوّن يُرجع الكل — لا
-   * نجاح جزئي مستتر (SDF-030). */
-  listPeriodSummaries(): Promise<StorageResult<readonly PeriodSummary[]>>;
-  listCommandReceipts(): Promise<StorageResult<readonly CommandReceipt[]>>;
-  getCommandReceipt(commandId: string): Promise<StorageResult<CommandReceipt | null>>;
-  commitAccountCompletion(commit: AccountCompletionCommit): Promise<
-    StorageResult<{
-      summaries: readonly PeriodSummary[];
-      cashObservation: CashObservation | null;
-      receipt: CommandReceipt;
-      reused: boolean;
-    }>
-  >;
-  listMaterials(): Promise<StorageResult<readonly Material[]>>;
-  listInventoryMovements(): Promise<StorageResult<readonly InventoryMovement[]>>;
-  getInventoryActivation(): Promise<StorageResult<InventoryActivation | null>>;
-  saveInventoryActivation(activation: InventoryActivation): Promise<StorageResult<InventoryActivation>>;
-  /* S07-MR-001 (أمر S08 — القسم ١): كل كتابة مخزون حساسة تتحقق الحالة الحية
-   * داخل حد الكتابة نفسه — الخدمة تُمرر بصمات الحالة التي قرأتها وبنت عليها
-   * حراسها (InventoryCommitExpectation)، والمهايئان يقارنانها بالحقيقة الحية
-   * داخل المعاملة (IndexedDB) أو الخطوة المتزامنة (الذاكرة) ويرفضان
-   * بـstorage_stale بلا أي كتابة جزئية عند أي انحراف، مع حتمية داخل الحد
-   * (المفتاح المتطابق ماليًا يُعاد كما هو، والمختلف تعارض بلا استبدال).
-   * غياب التوقع = مسار البذر/المطابقة منخفض المستوى بسلوكه القائم نفسه. */
-  commitInventory(
-    material: Material | null,
-    movements: readonly InventoryMovement[],
-    expectation?: InventoryCommitExpectation | null,
-  ): Promise<
-    StorageResult<{
-      material: Material | null;
-      movements: readonly InventoryMovement[];
-      reused: boolean;
-    }>
-  >;
-  /* المجموعة ٢ (عقد ٢٨): قراءة سجلات نقص المخزون — مرتبطة زمنيًا كالحركات. */
-  listInventoryShortages(): Promise<StorageResult<readonly InventoryShortage[]>>;
-  /* المجموعة ٢ (عقد ٢٨ / D-027): كتابة ذرّية واحدة للمادة وحركاتها وسجل النقص —
-   * كل شيء أو لا شيء؛ لا حالة بينية (استهلاك جزئي + نقص معًا مثلًا). الحارس
-   * S07-MR-001 يعمل هنا بالعقد نفسه (بصمات + حتمية داخل الحد). */
-  commitInventoryWithShortage(
-    material: Material | null,
-    movements: readonly InventoryMovement[],
-    shortage: InventoryShortage | null,
-    expectation?: InventoryCommitExpectation | null,
-  ): Promise<
-    StorageResult<{
-      material: Material | null;
-      movements: readonly InventoryMovement[];
-      shortage: InventoryShortage | null;
-      reused: boolean;
-    }>
-  >;
-  /** عقد الإغلاق العميق (العقد ١ — الهدر): حركة مخزون مع حدث مالي واحد في
-   * معاملة ذرّية — هدرٌ يؤثر على النتيجة يسجّل حركته وحدث خسارته غير النقدية
-   * معًا أو لا شيء؛ والتراجع عنه يعكس الاثنين معًا. الحتمية داخل المعاملة:
-   * الحركة بمفتاحها والحدث بمفتاحه. حارس S07-MR-001 يعمل هنا بالعقد نفسه. */
-  commitInventoryWithEvents(
-    material: Material | null,
-    movements: readonly InventoryMovement[],
-    events: readonly FinancialEvent[],
-    expectation?: InventoryCommitExpectation | null,
-  ): Promise<
-    StorageResult<{
-      material: Material | null;
-      movements: readonly InventoryMovement[];
-      events: readonly FinancialEvent[];
-      reused: boolean;
-    }>
-  >;
-  listCatalogItems(): Promise<StorageResult<readonly CatalogItem[]>>;
-  getCatalogItem(id: string): Promise<StorageResult<CatalogItem | null>>;
-  saveCatalogItem(item: CatalogItem): Promise<StorageResult<CatalogItem>>;
-  listMeasurementUnits(): Promise<StorageResult<readonly MeasurementUnit[]>>;
-  getMeasurementUnit(id: string): Promise<StorageResult<MeasurementUnit | null>>;
-  saveMeasurementUnit(unit: MeasurementUnit): Promise<StorageResult<MeasurementUnit>>;
-  listDirectConversions(): Promise<StorageResult<readonly DirectConversion[]>>;
-  getDirectConversion(id: string): Promise<StorageResult<DirectConversion | null>>;
-  saveDirectConversion(conversion: DirectConversion): Promise<StorageResult<DirectConversion>>;
-  listCatalogTemplates(catalogItemId?: string): Promise<StorageResult<readonly CatalogTemplate[]>>;
-  getCatalogTemplate(id: string): Promise<StorageResult<CatalogTemplate | null>>;
-  commitCatalogTemplateRevision(
-    previous: CatalogTemplate,
-    next: CatalogTemplate,
-  ): Promise<StorageResult<{ previous: CatalogTemplate; next: CatalogTemplate }>>;
-  saveCatalogTemplate(template: CatalogTemplate): Promise<StorageResult<CatalogTemplate>>;
-  listActualTimeRecords(): Promise<StorageResult<readonly ActualTimeRecord[]>>;
-  listShortCashDeclarations(): Promise<StorageResult<readonly ShortCashDeclaration[]>>;
-  getShortCashDeclaration(id: string): Promise<StorageResult<ShortCashDeclaration | null>>;
-  saveShortCashDeclaration(declaration: ShortCashDeclaration): Promise<StorageResult<ShortCashDeclaration>>;
-  commitShortCashDeclarationReversal(
-    sourceId: string,
-    reversal: ShortCashDeclaration,
-  ): Promise<StorageResult<ShortCashDeclaration>>;
-  listOwnerEntitlementPolicies(): Promise<StorageResult<readonly OwnerEntitlementPolicy[]>>;
-  getOwnerEntitlementPolicy(id: string): Promise<StorageResult<OwnerEntitlementPolicy | null>>;
-  saveOwnerEntitlementPolicy(policy: OwnerEntitlementPolicy): Promise<StorageResult<OwnerEntitlementPolicy>>;
-  commitOwnerEntitlementPolicySuccessor(
-    previous: OwnerEntitlementPolicy,
-    successor: OwnerEntitlementPolicy,
-  ): Promise<StorageResult<{ previous: OwnerEntitlementPolicy; successor: OwnerEntitlementPolicy }>>;
-  listOwnerEntitlementRecords(): Promise<StorageResult<readonly OwnerEntitlementRecord[]>>;
-  getOwnerEntitlementRecord(id: string): Promise<StorageResult<OwnerEntitlementRecord | null>>;
-  saveOwnerEntitlementRecord(record: OwnerEntitlementRecord): Promise<StorageResult<OwnerEntitlementRecord>>;
-  commitOwnerEntitlementRecordReversal(
-    sourceId: string,
-    reversal: OwnerEntitlementRecord,
-  ): Promise<StorageResult<OwnerEntitlementRecord>>;
-  listOwnerEntitlementOpeningBalances(): Promise<StorageResult<readonly OwnerEntitlementOpeningBalance[]>>;
-  saveOwnerEntitlementOpeningBalance(
-    balance: OwnerEntitlementOpeningBalance,
-  ): Promise<StorageResult<OwnerEntitlementOpeningBalance>>;
-  commitOwnerEntitlementOpeningBalanceReversal(
-    sourceId: string,
-    reversal: OwnerEntitlementOpeningBalance,
-  ): Promise<StorageResult<OwnerEntitlementOpeningBalance>>;
-  listOwnerMovements(): Promise<StorageResult<readonly OwnerMovement[]>>;
-  getOwnerMovement(id: string): Promise<StorageResult<OwnerMovement | null>>;
-  commitOwnerMovement(
-    movement: OwnerMovement,
-    cashEntry: CashContinuityEntry,
-  ): Promise<StorageResult<{ movement: OwnerMovement; cashEntry: CashContinuityEntry }>>;
-  saveActualTimeRecord(record: ActualTimeRecord): Promise<StorageResult<ActualTimeRecord>>;
-  listAllocationPolicies(catalogItemId?: string): Promise<StorageResult<readonly AllocationPolicy[]>>;
-  getAllocationPolicy(id: string): Promise<StorageResult<AllocationPolicy | null>>;
-  saveAllocationPolicy(policy: AllocationPolicy): Promise<StorageResult<AllocationPolicy>>;
-  commitAllocationPolicySuccessor(
-    previous: AllocationPolicy,
-    successor: AllocationPolicy,
-  ): Promise<StorageResult<{ previous: AllocationPolicy; successor: AllocationPolicy }>>;
   listCostEstimates(): Promise<StorageResult<readonly CostEstimate[]>>;
   getCostEstimate(id: string): Promise<StorageResult<CostEstimate | null>>;
   saveCostEstimate(estimate: CostEstimate): Promise<StorageResult<CostEstimate>>;
@@ -1090,57 +475,6 @@ export interface PrototypeLocalStore {
   ): Promise<StorageResult<{ estimate: CostEstimate; reused: boolean }>>;
   /** حذف تقدير حر: أداة تفكير لا سجل مالي — يحذف بلا أثر على أي رصيد. */
   deleteCostEstimate(id: string): Promise<StorageResult<null>>;
-  commitOrderFromDraft(
-    order: StoredCraftOrder,
-    draft: OrderDraft,
-    schedule?: ScheduleEntry,
-  ): Promise<
-    StorageResult<{
-      order: StoredCraftOrder;
-      draft: OrderDraft;
-      schedule: ScheduleEntry | null;
-      /* S12 (DOC-021 — أمر 2e645802 §6، تصحيح R3-F01): فحص الوجود داخل
-       * حد الكتابة نفسه — إن وُجد الطلب بالمعرف الحتمي فمسار إعادة الاستخدام
-       * (reused = true مع السجل القائم نفسه، بلا أي كتابة فوقه)، لا طمر
-       * آخر-كاتب-يفوز لإنشاءين متزامنين من المسودة نفسها. */
-      reused: boolean;
-    }>
-  >;
-  /* المجموعة ٣ (عقد D4): معاملة تسليم ذرّية واحدة — الطلب المسلّم وحركات
-   * استهلاك المواد وسجلات النقص وتخصيص الكاش المقبوض عند التسليم تُكتب معًا
-   * أو لا يُكتب شيء؛ فحص الهوية داخل المعاملة يمنع تكرار التسليم والحركات
-   * عند إعادة المحاولة أو الإعادة بعد انقطاع.
-   * G-003: القاعدة (base) هي السجل الذي قرأته الخدمة قبل بناء الحمولة —
-   * كتابة الطلب داخل المعاملة تتحقق مطابقته للسجل الحي قبل أي put، فلا
-   * يُطمر أثر مسار متزامن كُتب بين قراءة الخدمة والالتزام. */
-  commitOrderDelivery(
-    base: StoredCraftOrder,
-    order: StoredCraftOrder,
-    movements: readonly InventoryMovement[],
-    shortages: readonly InventoryShortage[],
-    wallet: CashWallet | null,
-    cashEntry: CashContinuityEntry | null,
-  ): Promise<
-    StorageResult<{
-      order: StoredCraftOrder;
-      movements: readonly InventoryMovement[];
-      shortages: readonly InventoryShortage[];
-      cashEntry: CashContinuityEntry | null;
-      reused: boolean;
-    }>
-  >;
-  /* المجموعة ٣ (عقد D4): عكس التسليم ذرّيًا — الطلب المعكوس وحركات المرآة
-   * تُكتبان معًا؛ لا حالة بينية (عكس بلا حركات أو حركات بلا عكس). */
-  commitOrderDeliveryReversal(
-    order: StoredCraftOrder,
-    reversalMovements: readonly InventoryMovement[],
-  ): Promise<
-    StorageResult<{
-      order: StoredCraftOrder;
-      reversalMovements: readonly InventoryMovement[];
-      reused: boolean;
-    }>
-  >;
   readSnapshot(): Promise<StorageResult<LocalStoreSnapshot>>;
   /* S02-A (SH-03 — عقد ٠٤٤ §16.5): الاستبدال حد واحد يشمل مخازن اللقطة كلها
    * **ومسح مسودات النماذج العابرة في المعاملة نفسها** (كانت تُمسك خارج الحد
@@ -1199,197 +533,9 @@ export interface PrototypeLocalStore {
   /** إحباط نية: حذف المعلقة + حذف النية معًا — الإيصال والنسخة النشطة
    * والجيل لا يُمسّان أبدًا بمحاولة فاشلة (عقد ٠٤٤ B4.3). */
   abortReplacementIntent(): Promise<StorageResult<null>>;
-  /* المجموعة ٤ (عقد ٢٩ — الأصول): قراءة سجل الأصول. */
-  listAssets(): Promise<StorageResult<readonly AssetRecord[]>>;
-  getAsset(id: string): Promise<StorageResult<AssetRecord | null>>;
-  /* كتابة ذرّية واحدة: سجل الأصل مع حدثه المالي (إنشاء/إهلاك دورة حياة/تخلص/
-   * شطب) أو بلا حدث (مراجعة عقد) — كل شيء أو لا شيء؛ إعادة المحاولة آمنة
-   * بفحص هوية داخل المعاملة يعيد الاستخدام الصادق لا التكرار. */
-  commitAssetRecord(
-    record: AssetRecord,
-    event: FinancialEvent | null,
-  ): Promise<StorageResult<{ record: AssetRecord; event: FinancialEvent | null; reused: boolean }>>;
-  /* S08 (UNIT-034): الاقتناء الذري متعدد الأحداث — السجل وأحداث اقتنائه
-   * (نقدي كامل، أو ذمم كاملة، أو جزئيًا: حدث نقدي بالمدفوع + حدث ذمم
-   * بالمتبقي) في معاملة واحدة؛ إعادة الإرسال إعادة استخدام بالمفاتيح
-   * لا تكرارًا، وحارس العلاقة داخل الحد كما هو موثق عند الحارس النقي. */
-  commitAssetAcquisition(
-    record: AssetRecord,
-    events: readonly FinancialEvent[],
-  ): Promise<
-    StorageResult<{
-      record: AssetRecord;
-      events: readonly FinancialEvent[];
-      reused: boolean;
-    }>
-  >;
-  /* تصحيح اقتناء أصل: التراجعات والبدائل والسجل المحدّث في معاملة واحدة.
-   * S08: صيغة المصفوفات — تصحيح الاقتناء الجزئي يعكس حدثيه ويستبدلهما
-   * (حتى حدثين من كل نوع) في المعاملة نفسها. */
-  commitAssetAcquisitionCorrection(
-    record: AssetRecord,
-    reversals: readonly FinancialEvent[],
-    replacements: readonly FinancialEvent[],
-  ): Promise<
-    StorageResult<{
-      record: AssetRecord;
-      reversals: readonly FinancialEvent[];
-      replacements: readonly FinancialEvent[];
-      reused: boolean;
-    }>
-  >;
-  /* S08 (UNIT-034 / SDF-066): تسديد ذممة اقتناء أصل داخل حد الكتابة —
-   * المصدر الحي (حدث asset_purchase_payable فعال) والمبلغ داخل المتبقي
-   * الحي المحسوب من الأحداث داخل المعاملة نفسها؛ إعادة المفتاح المتطابق
-   * إعادة استخدام صادقة والمختلف تعارض بلا استبدال؛ حدث واحد أو لا شيء. */
-  commitAssetPayableSettlement(
-    settlement: FinancialEvent,
-  ): Promise<StorageResult<{ settlement: FinancialEvent; reused: boolean }>>;
-  /* المجموعة ٤ (عقد ٢٩ — القروض): قراءة سجل القروض. */
-  listLoans(): Promise<StorageResult<readonly LoanRecord[]>>;
-  getLoan(id: string): Promise<StorageResult<LoanRecord | null>>;
-  /* كتابة ذرّية واحدة: سجل القرض مع حدثه (إنشاء/سداد) أو تراجع سداد (الحدث
-   * المعكوس) — لا حالة بينية أبدًا. */
-  commitLoanRecord(
-    record: LoanRecord,
-    event: FinancialEvent,
-  ): Promise<StorageResult<{ record: LoanRecord; event: FinancialEvent; reused: boolean }>>;
-  /* تصحيح قرض: التراجع والبديل والسجل المحدّث في معاملة واحدة. */
-  commitLoanCorrection(
-    record: LoanRecord,
-    reversal: FinancialEvent,
-    replacement: FinancialEvent,
-  ): Promise<
-    StorageResult<{
-      record: LoanRecord;
-      reversal: FinancialEvent;
-      replacement: FinancialEvent;
-      reused: boolean;
-    }>
-  >;
-  /* FIN-001 (WS-178 — Wave 6 — القروض المستلمة): قراءة سجل القروض المستلمة. */
-  listReceivedLoans(): Promise<StorageResult<readonly ReceivedLoanRecord[]>>;
-  getReceivedLoan(id: string): Promise<StorageResult<ReceivedLoanRecord | null>>;
-  /* كتابة ذرّية واحدة: سجل القرض المستلم مع حدثه (قبض أصل/سداد أصل/تراجع
-   * سداد) — لا حالة بينية أبدًا؛ نفس عهدة الحتمية وحارس علاقة AV-02. */
-  commitReceivedLoanRecord(
-    record: ReceivedLoanRecord,
-    event: FinancialEvent,
-  ): Promise<StorageResult<{ record: ReceivedLoanRecord; event: FinancialEvent; reused: boolean }>>;
-  /* تصحيح قرض مستلم: التراجع والبديل والسجل المحدّث في معاملة واحدة. */
-  commitReceivedLoanCorrection(
-    record: ReceivedLoanRecord,
-    reversal: FinancialEvent,
-    replacement: FinancialEvent,
-  ): Promise<
-    StorageResult<{
-      record: ReceivedLoanRecord;
-      reversal: FinancialEvent;
-      replacement: FinancialEvent;
-      reused: boolean;
-    }>
-  >;
-  /* المجموعة ٤ (عقد ٢٩ — العربون المحتفظ): تصنيف معنى العربون والحدث المالي
-   * المرتبط في معاملة واحدة؛ التراجع عن تصنيف: تراجع + بديل + الطلب معًا. */
-  commitDepositClassification(
-    order: StoredCraftOrder,
-    event: FinancialEvent,
-  ): Promise<StorageResult<{ order: StoredCraftOrder; event: FinancialEvent; reused: boolean }>>;
-  commitDepositClassificationCorrection(
-    order: StoredCraftOrder,
-    reversal: FinancialEvent,
-    replacement: FinancialEvent,
-  ): Promise<
-    StorageResult<{
-      order: StoredCraftOrder;
-      reversal: FinancialEvent;
-      replacement: FinancialEvent;
-      reused: boolean;
-    }>
-  >;
-  /* OPS-003 (عقد ٤١ — المصروف المتكرر): قراءة العائلات الثلاث. */
-  listRecurringExpenseSeries(): Promise<StorageResult<readonly RecurringExpenseSeries[]>>;
-  getRecurringExpenseSeries(id: string): Promise<StorageResult<RecurringExpenseSeries | null>>;
-  listRecurringExpenseRevisions(): Promise<StorageResult<readonly RecurringExpenseRuleRevision[]>>;
-  listRecurringExpenseOccurrences(): Promise<StorageResult<readonly RecurringExpenseOccurrence[]>>;
-  getRecurringExpenseOccurrence(id: string): Promise<StorageResult<RecurringExpenseOccurrence | null>>;
-  /* إنشاء المسودة: سلسلة + مراجعتها الأولى في معاملة واحدة (إنشاء فقط؛
-   * الوجود = إعادة استخدام صادقة). */
-  commitRecurringExpenseDraft(
-    series: RecurringExpenseSeries,
-    revision: RecurringExpenseRuleRevision,
-  ): Promise<
-    StorageResult<{ series: RecurringExpenseSeries; revision: RecurringExpenseRuleRevision; reused: boolean }>
-  >;
-  /* تغيير محروس على السلسلة (تفعيل/إيقاف/استئناف/أرشفة/استعادة/إلغاء/تعاقب):
-   * الحالة الحية تُقارن بالأساس داخل حد الكتابة — انحراف = storage_stale بلا
-   * كتابة؛ مع مراجعة خلف اختيارية وتحديثات فترات ذرّية في المعاملة نفسها. */
-  commitRecurringExpenseSeriesChange(
-    seriesBase: RecurringExpenseSeries,
-    seriesNext: RecurringExpenseSeries,
-    revision: RecurringExpenseRuleRevision | null,
-    occurrenceUpdates: readonly RecurringExpenseOccurrenceChange[],
-  ): Promise<
-    StorageResult<{
-      series: RecurringExpenseSeries;
-      revision: RecurringExpenseRuleRevision | null;
-      occurrences: readonly RecurringExpenseOccurrence[];
-      reused: boolean;
-    }>
-  >;
-  /* توليد الفترات أماميًا (إضافة فقط): الغائب يُنشأ، والمطابق يُتخطى بلا
-   * كتابة، والمختلف رفض صادر — لا تُمس قرارات الفترات القائمة أبدًا. */
-  commitRecurringExpenseOccurrences(
-    occurrences: readonly RecurringExpenseOccurrence[],
-  ): Promise<StorageResult<{ created: number; skipped: number }>>;
-  /* قرار فترة واحد (تأجيل/تخطٍ/علامة محاولة/فشل معروف): محروس بنفس القاعدة. */
-  /* S06 (UNIT-019 B4/D06 — R2-F01): قرار الربط بمصروف قائم — نفس عهدة قرار
-   * الفترة المفرد زائد حصرية الحدث/الفترة داخل حد الكتابة نفسه. */
-  commitRecurringExpenseOccurrenceLink(
-    base: RecurringExpenseOccurrence,
-    next: RecurringExpenseOccurrence,
-  ): Promise<StorageResult<{ occurrence: RecurringExpenseOccurrence; reused: boolean }>>;
-  commitRecurringExpenseOccurrenceDecision(
-    base: RecurringExpenseOccurrence,
-    next: RecurringExpenseOccurrence,
-  ): Promise<StorageResult<{ occurrence: RecurringExpenseOccurrence; reused: boolean }>>;
-  /* التسجيل الذرّي: تحديث الفترة (recording→recorded) وإنشاء الحدث المالي في
-   * معاملة واحدة — كل شيء أو لا شيء؛ إعادة مفتاح الحتمية = إعادة استخدام،
-   * واصطدام المفتاح بحدث مختلف النوع/المبلغ = رفض صادر بلا كتابة (عقد ٤١ §٨). */
-  commitRecurringExpenseOccurrenceRecord(
-    base: RecurringExpenseOccurrence,
-    next: RecurringExpenseOccurrence,
-    event: FinancialEvent,
-  ): Promise<
-    StorageResult<{
-      occurrence: RecurringExpenseOccurrence;
-      event: FinancialEvent;
-      reused: boolean;
-    }>
-  >;
-  /* FIN-002 (عقد ٤٢ — الميزانيات): قراءة سجلات الميزانية المخزنة كما كُتبت
-   * (المخزن يحفظ سجلات الدومين حرفيًا — لا منطق دومين هنا أبدًا). */
-  listExpenseBudgets(): Promise<StorageResult<readonly ExpenseBudgetRecord[]>>;
-  /* حفظ محروس لسجل واحد: نفس المعرّف بنفس المضمون = إعادة استخدام صادقة بلا
-   * كتابة ثانية؛ والمضمون المختلف على المعرّف نفسه = رفض صادر (storage_stale)
-   * بلا كتابة — لا آخر-كاتب-يفوز على خطة مالية موثقة. */
-  saveExpenseBudget(
-    record: ExpenseBudgetRecord,
-    /* الانتقالات الموثقة في المكان (إغلاق/إخفاء/استعادة) تمرر الحالة المقروءة
-     * المتوقعة — CAS داخل حد الكتابة (قاعدة §10.7): لا كتابة عمياء. */
-    expected?: ExpenseBudgetRecord,
-  ): Promise<StorageResult<{ record: ExpenseBudgetRecord; reused: boolean }>>;
-  /* زوج المراجعة الذرّي (عقد ٤٢ §٥): الخلف النافذ والسابقة المستبدلة في معاملة
-   * تخزين واحدة — كلاهما أو لا شيء؛ إعادة تشغيل الزوج كاملًا = إعادة استخدام،
-   * وأي انحراف = رفض صادر بلا كتابة. */
-  saveExpenseBudgetRevisionPair(
-    successor: ExpenseBudgetRecord,
-    supersededPrevious: ExpenseBudgetRecord,
-  ): Promise<
-    StorageResult<{
-      successor: ExpenseBudgetRecord;
-      supersededPrevious: ExpenseBudgetRecord;
-      reused: boolean;
-    }>
-  >;
+  /* S14 (DOC-023 / UNIT-002 + العقد المشترك §14.1): إيصالات الأوامر — دليل
+   * استرداد نتيجة المعاملة المنسقة؛ القراءة وحدها عند حد التخزين لا تعيد
+   * تنفيذ أي أثر (فحص الجيل الحي عند صاحب البروتوكول). */
+  listCommandReceipts(): Promise<StorageResult<readonly CommandReceipt[]>>;
+  getCommandReceipt(commandId: string): Promise<StorageResult<CommandReceipt | null>>;
 }

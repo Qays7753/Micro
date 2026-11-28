@@ -116,6 +116,7 @@ function baseFigures(overrides: Partial<ManageFiguresResponse> = {}): ManageFigu
       { label: "11/2026", from: "2026-11-01", to: "2026-11-30", netProfitFils: 75_000, incomplete: false },
     ],
     flags: { newUser: false, incompletePeriod: false, unknownBalance: false },
+    lastBoxKind: null,
     ...overrides,
   };
 }

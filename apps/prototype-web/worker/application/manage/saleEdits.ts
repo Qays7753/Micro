@@ -157,7 +157,7 @@ async function assertDraftEditable(
     JOIN operation o ON o.id = e.operation_id
     WHERE o.project_id = ${projectId} AND o.sale_id = ${saleId} AND e.entry_type = 'Q5'
       AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
-    LIMIT 1`) as unknown[];
+    LIMIT 1`) as unknown as unknown[];
   if (delivered.length > 0) throw new OperationRejected("E-LINES-LOCKED");
 }
 

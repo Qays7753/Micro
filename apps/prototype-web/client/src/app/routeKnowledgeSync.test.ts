@@ -109,39 +109,10 @@ const EDITOR_ROUTES: Readonly<Record<string, string>> = {
   "/manage/boxes/add": "مانج: إضافة صندوق P-38 — ورقة عمق (M5.5)",
   "/manage/boxes/merge": "مانج: دمج الصندوقين P-39 — ورقة تأكيد عمق (M5.5)",
   "/manage/boxes/split": "مانج: فصل الصندوقين P-40 — ورقة عمق (M5.5)",
-  "/direct-sales/new": "بيع مباشر جديد — محرر فعل واحد",
-  "/direct-sales/:id": "تعديل/تصحيح بيع مباشر — محرر",
-  "/orders/new": "طلب جديد — محرر مسودة كامل",
-  "/orders/draft/:id": "محرر مسودة الطلب",
-  "/orders/draft/:id/agreement": "محرر الاتفاق",
-  "/orders/draft/:id/cost": "محرر التكلفة",
-  "/orders/:id/deliver": "مراجعة تسليم — محرر فعل قبل الالتزام",
-  "/schedule/:id": "محرر موعد",
-  "/finance/new/:type": "محرر حدث مالي",
-  /* EXE-009 (OWN-002): المسار القديم لسحب المالك — إحالة فورية للمحرر الموحد،
-   * عمقه محرر لأنه يفتح رحلة المحرر نفسها (لا سطح قراءة). */
-  "/finance/new/owner_withdrawal_cash": "إحالة للمحرر الموحد لسحب المالك — لا كاتب موازٍ (EXE-009)",
-  "/finance/withdraw": "المدخل الموحد لسحب المالك (X-05)",
-  "/finance/owner-entitlement": "دفتر حق المالك — محرر عميق",
-  "/finance/g5/declaration": "محرر إعلان التعادل",
-  "/suppliers/purchase/:id": "محرر شراء",
-  "/suppliers/purchase/:id/payment": "ورقة دفعة المورد — محرر فعل",
-  "/cash/wallet/new": "محرر محفظة",
-  /* OPS-003 (عقد ٤١): محرر تذكير المصروف المتكرر — إنشاء أو مراجعة خلف
-   * مستقبلية؛ عمق يحرس المدخلات كإخوته المحررات. */
-  "/finance/recurring/new": "محرر تذكير مصروف متكرر — مسودة/تفعيل",
-  "/finance/recurring/:id/edit": "محرر التعديل المستقبلي — مراجعة خلف جديدة",
-  "/cash/wallet/:id/adjust": "محرر ضبط محفظة",
-  "/cash/wallet/:id/opening-later": "إكمال رصيد الافتتاح (D-004) — محرر",
-  "/cash/transfer": "تحويل بين المحافظ — محرر فعل مالي",
-  "/cash/distribute": "توزيع غير الموزّع — محرر فعل مالي",
-  "/cash/count": "عدّ الصندوق — محرر جلسة عد",
-  "/cash/entry/:id/reverse": "عكس قيد نقد — محرر فعل",
-  "/collect": "ورقة التحصيل — محرر فعل واعٍ بالمصدر",
-  "/inventory/material/new": "محرر مادة",
-  "/inventory/material/:id/confirm": "تأكيد رصيد مادة — محرر عميق",
-  "/inventory/movement/:id/reverse": "عكس حركة مخزون — محرر فعل",
-  "/inventory/movement/:type": "محرر حركة مخزون",
+  /* M6.1 (المرحلة ٦ — جرد الحذف): محررات مانج المالية القديمة حُذفت
+   * مع صفحاتها (الطلبات/المسودات/البيع المباشر/الجدولة/المالية القديمة/
+   * الموردون/النقد/المخزون/التحصيل/الأصول/القروض) — الباقي أدواتي ومانج-في₂
+   * والسوق والتوصيل والسائق. */
   "/tools/calculator": "الحاسبة — أداة تخطيط عميقة تحرس المدخلات",
   /* S10 (UNIT-032): الرابط القديم صار إحالة إلى الحاسبة — لا صفحة مستقلة. */
   "/tools/estimate/:id": "إحالة التقدير القديم إلى الحاسبة — عمق محروس",
@@ -149,14 +120,6 @@ const EDITOR_ROUTES: Readonly<Record<string, string>> = {
   "/tools/sales-quantity": "T03 كمية البيع — أداة عميقة تحرس المدخلات",
   "/tools/invoice-share": "T04 نصيب الفاتورة — أداة عميقة تحرس المدخلات",
   "/tools/idea-review": "T05 فحص الفكرة — أداة عميقة تحرس الإجابات",
-  "/assets/new": "محرر أصل",
-  "/assets/:id": "تفصيل/تحرير أصل — عمق",
-  "/loans/new": "محرر قرض",
-  "/loans/:id": "تفصيل/تحرير قرض — عمق",
-  /* FIN-001 (WS-178 — Wave 6): محرر القرض المستلم وتفصيله — عمق تحرير
-   * مالي واعٍ (اختيار النوع الاقتصادي الصريح) كسابقة عائلة القروض. */
-  "/loans/received/new": "محرر قرض مستلم",
-  "/loans/received/:id": "تفصيل/تحرير قرض مستلم — عمق",
   /* UNIT-040 (تنفيذ S15 بالأمر الموحد §5): مسار /share/preview أزيل مع
    * إلغاء المشاركة — لا معاينة مشاركة ولا بديل رسالة؛ التنزيل (016)
    * والنسخ الاحتياطي (044) أبقيان بأدواتهما الخاصة. */
@@ -172,18 +135,11 @@ const EDITOR_ROUTES: Readonly<Record<string, string>> = {
   "/driver/booking/:id": "تفاصيل حجز السائق — عمق",
 };
 
-/** أسطح القراءة/التنقل — تبقي الشريط السفلي (قاعدة U-005: القارئ سطح). */
+/** أسطح القراءة/التنقل — تبقي الشريط السفلي (قاعدة U-005: القارئ سطح).
+ * M6.1 (المرحلة ٦): أسطح مانج القديمة المحذوفة أزيلت من القائمة. */
 const SURFACE_ROUTES: readonly string[] = [
   "/",
-  "/foundation",
   "/orders",
-  "/orders/:id",
-  "/schedule",
-  "/suppliers",
-  "/cash",
-  "/cash/wallet/:id",
-  "/inventory",
-  "/catalog",
   "/tools",
   "/tools/integrity",
   /* NAV-001 (2026-09-16) + EX-D18 (بوابة الكود 2026-11-12): السوق
@@ -201,9 +157,6 @@ const SURFACE_ROUTES: readonly string[] = [
    * لوحة المشرف سطح قراءة بأفعال مؤكدة (طوابير/بحث/سجل قرارات) — ليست محرر
    * مدخلات؛ التصنيف يطابق المصنف الحي (ليست في أنماط العمق فتبقي الشريط). */
   "/admin",
-  "/assets",
-  "/loans",
-  "/parties",
   "/finance",
   /* UNIT-013 (تنفيذ S15 بالأمر الموحد §5): مسار «المزيد» القديم بقي حيًا
    * كإحالة إلى المالية (AF-AC09: الروابط القديمة محفوظة) — لا صفحة أكثر
@@ -211,13 +164,8 @@ const SURFACE_ROUTES: readonly string[] = [
   "/finance/more",
   /* Stage 2 — OPS-005/006 (2026-09-20): «القادم والاستحقاقات» — قارئ موحد
    * للقادم والمتأخر؛ سطح قراءة يبقي الشريط السفلي (قاعدة U-005). */
-  "/finance/upcoming",
   /* OPS-003 (عقد ٤١): قائمة وتفصيل المصروف المتكرر — قارئان يبقيان
    * الشريط السفلي؛ التسجيل من لوحة التأكيد داخل التفصيل. */
-  "/finance/recurring",
-  "/finance/recurring/:id",
-  "/finance/statement",
-  "/finance/activity",
   /* M5.3 (مانج-في₂ المرحلة 5): أسطح قراءة مانج — المتتبّع P-20 وتفاصيل
    * الطلب P-21 وقائمة منتجاتي P-22 — قارئات يبقين الشريط (U-005). */
   "/manage/tracker",
@@ -247,7 +195,8 @@ const SPECIAL_ROUTES: Readonly<Record<string, string>> = {
 };
 
 /** مسارات خرسانية حرفية إضافية يغطيها النمط البارامتري لكن لها عقد خاص. */
-const LITERAL_PATHS: readonly string[] = ["/orders/draft/new"];
+/* M6.1: المسار الحرفي القديم سقط مع محرر المسودة المحذوف. */
+const LITERAL_PATHS: readonly string[] = [];
 
 type Violations = string[];
 
@@ -373,13 +322,15 @@ describe("route knowledge synchronization (Group 8, STR-010)", () => {
 
   it("every deep-flow pattern in the classifier is live against the real route table", () => {
     expect(checkDeepPatternLiveness(routerPatterns, deepPatterns)).toEqual([]);
-    expect(deepPatterns.length).toBeGreaterThanOrEqual(25);
+    /* M6.1: أنماط العمق انكمشت مع حذف محررات مانج القديمة (20 نمطًا حيًا). */
+    expect(deepPatterns.length).toBeGreaterThanOrEqual(20);
   });
 
-  it("every canonical fallback key and target resolve to real routes (including the /orders/draft/new exact entry)", () => {
+  it("every canonical fallback key and target resolve to real routes", () => {
     expect(checkFallbackTargets(routerPatterns, canonicalReturnFallbacks)).toEqual([]);
-    expect(canonicalReturnFallbacks["/orders/draft/new"]).toBe("/orders");
-    expect(isDeepFlowPath("/orders/draft/new")).toBe(true);
+    /* M6.1: المدخل الحرفي القانوني الباقي — محرر المنتج P-23 يعود لقائمته. */
+    expect(canonicalReturnFallbacks["/manage/products/new"]).toBe("/manage/products");
+    expect(isDeepFlowPath("/manage/products/new")).toBe(true);
   });
 
   it("every editor resolves a real non-self fallback; the redirect target exists; nav labels never break", () => {
@@ -397,14 +348,14 @@ describe("route knowledge synchronization (Group 8, STR-010)", () => {
   });
 
   it("negative proof: the checkers catch drift when fed mutated knowledge (no snapshot duplication)", () => {
-    /* محرر سقط من الجدول — الاكتمال يفشل (UNIT-040: استخدمنا محرر المواد
-     * بدل مسار المشاركة المزال). */
-    const routerMissingEditor = routerPatterns.filter(pattern => pattern !== "/inventory/material/new");
+    /* محرر سقط من الجدول — الاكتمال يفشل (M6.1: استخدمنا محرر الصندوق
+     * بدل محرر المادة المزال). */
+    const routerMissingEditor = routerPatterns.filter(pattern => pattern !== "/manage/boxes/add");
     expect(
       checkClassificationAgreement(routerMissingEditor, EDITOR_ROUTES, SURFACE_ROUTES).length,
     ).toBeGreaterThan(0);
     /* بديل يشير لمسار غير موجود. */
-    expect(checkFallbackTargets(routerPatterns, { "/orders/new": "/does-not-exist" })).not.toEqual([]);
+    expect(checkFallbackTargets(routerPatterns, { "/manage/op/sale": "/does-not-exist" })).not.toEqual([]);
     /* نمط عمق ميت لا يطابق أي مسار قائم. */
     expect(checkDeepPatternLiveness(routerPatterns, [/^\/legacy\/[^/]+$/])).not.toEqual([]);
     /* مسار قائم بلا تصنيف في العقد — الانزلاق الصامت ممنوع. */

@@ -31,9 +31,6 @@ type ProfileState =
       owner: { ownerId: string; displayName: string | null; email: string | null };
       project: {
         activityName: string;
-        walletCount: number;
-        firstWalletName: string | null;
-        unknownOpeningCount: number;
         lastVerifiedExportAt: string | null;
       };
     };
@@ -44,8 +41,10 @@ export default function Profile() {
   const [location, navigate] = useLocation();
   const search = useSearch();
   const returnPath = useReturnPath();
-  const { ownerProfile, profiles, cashContinuity, preferences, dataVersion, notifyDataChanged } =
-    usePrototypeServices();
+  /* M6.1 (المرحلة ٦ — جرد الحذف): خدمة استمرارية النقد حُذفت مع مجالها —
+   * حقائق المحافظ والرصيد الافتتاحي زالت من ملف المشروع (لا نقد محلي بعد
+   * اليوم؛ مال مانج متصل أو لا شيء). */
+  const { ownerProfile, profiles, preferences, dataVersion, notifyDataChanged } = usePrototypeServices();
   /* EX-D22: قراءة حالة الحساب المشترك (لا كتابة ولا ربط بيانات محلية). */
   const { session, loading: sessionLoading, failed: sessionFailed, refresh } = useNetworkSession();
   const [state, setState] = useState<ProfileState>({ phase: "loading" });
@@ -65,49 +64,39 @@ export default function Profile() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      ownerProfile.ensureLocal(),
-      profiles.load(),
-      cashContinuity.overview(),
-      preferences.readLastVerifiedExport(),
-    ]).then(([owner, profile, cash, exportInfo]) => {
-      if (!active) return;
-      if (!owner.ok) {
-        setState({ phase: "error", message: owner.message });
-        return;
-      }
-      if (!profile.ok) {
-        setState({ phase: "error", message: profile.message });
-        return;
-      }
-      if (!cash.ok) {
-        setState({ phase: "error", message: cash.message });
-        return;
-      }
-      if (!exportInfo.ok) {
-        setState({ phase: "error", message: exportInfo.message });
-        return;
-      }
-      setState({
-        phase: "ready",
-        owner: {
-          ownerId: owner.value?.ownerId ?? "—",
-          displayName: owner.value?.displayName ?? null,
-          email: owner.value?.email ?? null,
-        },
-        project: {
-          activityName: profile.value?.activityName ?? "",
-          walletCount: cash.value.wallets.length,
-          firstWalletName: cash.value.wallets[0]?.name ?? null,
-          unknownOpeningCount: cash.value.unknownOpeningCount,
-          lastVerifiedExportAt: exportInfo.exportedAt,
-        },
-      });
-    });
+    Promise.all([ownerProfile.ensureLocal(), profiles.load(), preferences.readLastVerifiedExport()]).then(
+      ([owner, profile, exportInfo]) => {
+        if (!active) return;
+        if (!owner.ok) {
+          setState({ phase: "error", message: owner.message });
+          return;
+        }
+        if (!profile.ok) {
+          setState({ phase: "error", message: profile.message });
+          return;
+        }
+        if (!exportInfo.ok) {
+          setState({ phase: "error", message: exportInfo.message });
+          return;
+        }
+        setState({
+          phase: "ready",
+          owner: {
+            ownerId: owner.value?.ownerId ?? "—",
+            displayName: owner.value?.displayName ?? null,
+            email: owner.value?.email ?? null,
+          },
+          project: {
+            activityName: profile.value?.activityName ?? "",
+            lastVerifiedExportAt: exportInfo.exportedAt,
+          },
+        });
+      },
+    );
     return () => {
       active = false;
     };
-  }, [ownerProfile, profiles, cashContinuity, preferences, dataVersion]);
+  }, [ownerProfile, profiles, preferences, dataVersion]);
 
   const isDirty =
     isEditing &&
@@ -365,26 +354,6 @@ export default function Profile() {
             <div>
               <dt>العملة واللغة</dt>
               <dd>الدينار الأردني · العربية · من اليمين لليسار</dd>
-            </div>
-            <div>
-              <dt>المحفظة</dt>
-              <dd>
-                {project.walletCount === 0
-                  ? "لم تُسجَّل محفظة بعد"
-                  : project.walletCount === 1
-                    ? project.firstWalletName
-                    : `${project.walletCount} محافظ مسجلة`}
-              </dd>
-            </div>
-            <div>
-              <dt>حالة الرصيد الافتتاحي</dt>
-              <dd>
-                {project.walletCount === 0
-                  ? "غير مسجل"
-                  : project.unknownOpeningCount > 0
-                    ? "غير محدد بعد — رصيد لم يُوثَّق"
-                    : "محدد"}
-              </dd>
             </div>
             <div>
               <dt>آخر نسخة احتياطية متحققة</dt>

@@ -161,12 +161,14 @@ describe("R10-B4/OD-12 — centralized route-transition focus and document title
         <section>محتوى</section>
       </Host>,
     );
-    navigateTo("/orders/abc123/deliver");
-    expect(document.title).toBe("مراجعة التسليم");
+    /* M6.1 (المرحلة ٦): مسار التسليم القديم حُذف — المثال العميق القانوني
+     * صار نافذة مانج-في₂ (الموجّه يسميها من خريطة التصنيف). */
+    navigateTo("/manage/op/sale");
+    expect(document.title).toBe("بيع أو طلب");
     expect(document.activeElement).toBe(currentMain());
-    /* S17 (DOC-026 / UNIT-033): تسمية «سلامة الحسابات» المستقلة تقاعدت مع
-     * سطحها — المسار يسقط إلى تسمية بادئته العامة حتى تحيله الموجّهات إلى
-     * الإعدادات حيث يقيم قسم «فحص البيانات» (بيت الفحص الجديد). */
+    /* S17 (DOC-026 / UNIT-033) ثم M6.1: تسمية «سلامة الحسابات» المستقلة
+     * تقاعدت مع سطحها — المسار يسقط إلى تسمية بادئته العامة حتى تحيله
+     * الموجّهات إلى الإعدادات. */
     navigateTo("/tools/integrity");
     expect(document.title).toBe("أدواتي");
     expect(document.activeElement).toBe(currentMain());
@@ -183,10 +185,11 @@ describe("R10-B4/OD-12 — centralized route-transition focus and document title
      * لا يصل التركيز إلى main فيبقى على body — يثبت أن وصول التركيز سببه نداء
      * النظام المركزي وحده، لا أي آلية DOM أخرى (لا autofocus ولا سلوك متصفح). */
     const focusSpy = vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(() => undefined);
-    navigateTo("/cash");
+    /* M6.1: مثال السطح القرائي صار صناديق مانج-في₂ (مسار /cash حُذف). */
+    navigateTo("/manage/boxes");
     expect(document.activeElement).not.toBe(currentMain());
     expect(document.activeElement).toBe(document.body);
-    expect(document.title).toBe("محافظ النقد");
+    expect(document.title).toBe("الصناديق");
     focusSpy.mockRestore();
     /* وبعد إعادة التفعيل: الانتقال التالي يستقبل التركيز مجددًا بالهوية نفسها. */
     navigateTo("/finance");

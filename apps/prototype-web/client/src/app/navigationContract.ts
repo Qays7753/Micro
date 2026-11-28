@@ -151,34 +151,11 @@ export function referrerPath(search: string | null | undefined): string | null {
  * عند غياب `?returnTo` هذه هي الوجهة الموثّقة (نفس سلوك ما قبل المجموعة ١ حيث وُجد).
  */
 export const canonicalReturnFallbacks: Readonly<Record<string, string>> = {
-  "/direct-sales/new": "/orders",
-  "/orders/new": "/orders",
-  "/orders/draft/new": "/orders",
-  "/finance/withdraw": "/finance",
-  "/finance/owner-entitlement": "/finance",
-  "/finance/g5/declaration": "/finance",
-  "/cash/wallet/new": "/cash",
-  "/cash/transfer": "/cash",
-  "/cash/distribute": "/cash",
-  "/cash/count": "/cash",
-  "/inventory/material/new": "/inventory",
-  "/schedule": "/",
-  "/parties": "/finance",
+  /* M6.1 (المرحلة ٦ — جرد الحذف): بدائل رجوع مسارات مانج المالية القديمة
+   * (الطلبات/المسودات/البيع المباشر/السحب والاستحقاق/النقد/المخزون/المواعيد/
+   * الأطراف/التحصيل/الكشف والنشاط/الأصول/القروض/الكتالوج/التكرارات) حُذفت
+   * مع صفحاتها — الناجي وحده يبقى (المصدر: الموجّه الحي). */
   "/profile": "/",
-  /* المجموعة ٢ (Scope B): ورقة التحصيل — البديل القانوني هو الرئيسية (المركز). */
-  "/collect": "/",
-  /* المجموعة ٢ (§9.2): كشف الفترة — يفتح من مالي والرئيسية؛ البديل مالي. */
-  "/finance/statement": "/finance",
-  /* المجموعة ٥ (عقد ٣٠): القارئ الكامل للنشاط — بيته مالي؛ يُفتح من الرئيسية
-   * («افتح السجل الكامل») ومن مالي؛ البديل القانوني مالي. */
-  "/finance/activity": "/finance",
-  /* UNIT-040 (تنفيذ S15 بالأمر الموحد §5): بديل مسار معاينة المشاركة أزيل
-   * مع القدرة الملغاة — لا مسار مشاركة ولا بديل قانوني له. */
-  /* المجموعة ٤ (عقد ٢٩): الأصول والقروض تُفتح من مالي — البديل القانوني مالي. */
-  "/assets": "/finance",
-  "/assets/new": "/assets",
-  "/loans": "/finance",
-  "/loans/new": "/loans",
   /* المجموعة ٣ (Scope C — §9.3): الحاسبة وصفحة التقدير — البديل القانوني أدواتي (بيتهما). */
   "/tools/calculator": "/tools",
   /* S10 (UNIT-030): أدوات التخطيط T02–T05 — بديلها الكنوني مقعد أدوات المشروع. */
@@ -187,15 +164,10 @@ export const canonicalReturnFallbacks: Readonly<Record<string, string>> = {
   "/tools/invoice-share": "/tools",
   "/tools/idea-review": "/tools",
   /* S17 (DOC-026 / UNIT-033 — قرار المالك «فحص البيانات» داخل الإعدادات):
-   * المسار المستقل القديم يوجه إلى الإعدادات (بيت الفحص الجديد)؛ بديله
-   * الكنوني المالية صار للسطح المتقاعد، والقسم الحي داخل الإعدادات. */
+   * المسار المستقل القديم يوجه إلى الإعدادات؛ بديله الكنوني الإعدادات. */
   "/tools/integrity": "/settings",
   /* F01: سطح «المزيد من المالية» — بديله الكنوني المستوى الأول للمالية. */
   "/finance/more": "/finance",
-  /* F04 (قرار المالك — Wave 4.2): البديل الكنوني للكتالوج صار الرئيسية —
-   * بيت قسم «منتجاتي وخدماتي» المعلن بعد تنظيف أدواتي (تحديث موثق واحد مع
-   * عقد ٢٦ §2.2 واختباره). */
-  "/catalog": "/",
   /* EX-D18 (عقد 26 §8 — بوابة الكود 2026-11-12): بدائل رجوع السوق —
    * المحررات تعود لمساحة المورد، والتفاصيل للسوق؛ عقد 26 §2.2. */
   "/market/vendor": "/market",
@@ -240,10 +212,6 @@ export const canonicalReturnFallbacks: Readonly<Record<string, string>> = {
 export function canonicalReturnFor(pathname: string): string {
   const exact = canonicalReturnFallbacks[pathname];
   if (exact) return exact;
-  if (pathname.startsWith("/orders/draft/")) return "/orders";
-  if (pathname.startsWith("/orders/")) return "/orders";
-  if (pathname.startsWith("/direct-sales/")) return "/orders";
-  if (pathname.startsWith("/schedule/")) return "/schedule";
   /* M5.4: تقارير المالية P-31/P-32/P-33 تعود إلى P-30 (بيتها). */
   if (pathname.startsWith("/manage/finance/")) return "/manage/finance";
   /* M5.8: نموذجا الطلب المرتبطان (توصيل/دفعة) بمعرفهما يعودان إلى متتبّع
@@ -261,14 +229,6 @@ export function canonicalReturnFor(pathname: string): string {
   if (pathname.startsWith("/manage/op/cancel/")) return "/manage/activity";
   if (pathname.startsWith("/manage/op/write")) return "/manage/balances";
   if (pathname.startsWith("/finance/")) return "/finance";
-  if (pathname.startsWith("/suppliers/")) return "/suppliers";
-  if (pathname.startsWith("/cash/")) return "/cash";
-  if (pathname.startsWith("/inventory/")) return "/inventory";
-  /* المجموعة ٤ (تصحيح مراجعة 4-c): تفاصيل الأصل/القرض بلا مصدر تعود لقائمتها
-   * لا للرئيسية — نفس نمط الطلبات والمحافظ. */
-  if (pathname.startsWith("/assets/")) return "/assets";
-  if (pathname.startsWith("/loans/")) return "/loans";
-  if (pathname.startsWith("/catalog")) return "/catalog";
   if (pathname.startsWith("/market/vendor/")) return "/market/vendor";
   if (pathname.startsWith("/market/listing/")) return "/market";
   if (pathname.startsWith("/delivery/")) return "/delivery";
