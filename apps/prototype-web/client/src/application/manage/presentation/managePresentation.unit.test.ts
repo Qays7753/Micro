@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   parseJodInputToFils,
   jodInputText,
+  jodDashboardAmount,
   formatDateR21,
   formatMonthR21,
   ageTextR19,
@@ -50,6 +51,18 @@ describe("M5.1 — jodInputText (تعبئة C-01 من فلس الخادم)", () 
 });
 
 describe("M5.1 — التنسيق R-21 والعمر R-19", () => {
+  it("T54 (M5.10): 1250 دينارًا بالتقرير واللوحة وتاريخ 25/11/2026 — R-20/R-21/R-22", () => {
+    /* التقرير: ٣ منازل دائمًا + «د» بفراغ — من الخادم جاهزًا؛ عميلًا
+     * الحقل بلا لاحقة واللاحقة ثابتة على الحقل نفسه (R-22). */
+    expect(jodInputText(1_250_000)).toBe("1,250.000");
+    /* لوحة المؤشرات و«مشروعي الآن»: صحيح بلا كسور + «د» (R-20/G-24). */
+    expect(jodDashboardAmount(1_250_000)).toBe("1,250 د");
+    /* الكسري باللوحة يبقى بثلاث منازل. */
+    expect(jodDashboardAmount(1_250_500)).toBe("1,250.500 د");
+    /* التاريخ في كل مكان dd/mm/yyyy (R-21). */
+    expect(formatDateR21("2026-11-25")).toBe("25/11/2026");
+  });
+
   it("formatDateR21: 2026-11-25 → 25/11/2026 (وغير الصالح كما ورد)", () => {
     expect(formatDateR21("2026-11-25")).toBe("25/11/2026");
     expect(formatDateR21("not-a-date")).toBe("not-a-date");

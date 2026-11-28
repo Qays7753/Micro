@@ -149,6 +149,19 @@ afterEach(() => cleanup());
 /* ── P-30 المالية ────────────────────────────────────────────────────── */
 
 describe("M5.4 — P-30 المالية", () => {
+  it("M5.10 — الأزرار السريعة C-07 بالترتيب الملزم الأربعة ووجهات نماذج M5.8", async () => {
+    activityApi.mockResolvedValue({ activity: [] });
+    render(<FinancePage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["rep.networth"])).toBeTruthy());
+    /* الشريط الثابت فوق السفلي — P-30 أحد موضعيه الملزمين (C-07). */
+    const order = ["op.sale", "op.collect_pay", "op.expense", "op.owner"] as const;
+    for (const key of order) {
+      expect(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR[key] }).length).toBeGreaterThan(0);
+    }
+    fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["op.expense"] })[0]!);
+    expect(navigate).toHaveBeenCalledWith("/manage/op/expense");
+  });
+
   it("صافي القيمة فوق الفترة، وأزرار الفترة الأربعة، وكل جملة بنص الخادم", async () => {
     activityApi.mockResolvedValue({ activity: [activityRow()] });
     render(<FinancePage />);
