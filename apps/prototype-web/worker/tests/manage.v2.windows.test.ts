@@ -357,3 +357,50 @@ describe("M5.9 — P-72: نتيجة التحصيل تحمل مبلغ الزيا�
     void apiGet;
   });
 });
+
+describe("M5.11 — تصحيح مرتجع (§5: RETURN ينضم للمصحِّحات)", () => {
+  it("يُعاد بجسم مخططه وsaleId الأصل وبقائه refund-later محفوظًا", async () => {
+    const ctx = await newProject();
+    const saleId = await createSale(ctx, {
+      plannedDeliveryOn: AMMAN_TODAY,
+      finalPriceFils: 25_000,
+      customerName: "سامي",
+    });
+    await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/deliver", {
+      requestId: `m511-${crypto.randomUUID()}`,
+      projectId: ctx.projectId,
+      saleId,
+    });
+    const ret = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/return", {
+      requestId: `m511-${crypto.randomUUID()}`,
+      projectId: ctx.projectId,
+      saleId,
+      amountFils: 5_000,
+      refund: { mode: "later" },
+    });
+    expect(ret.status).toBe(200);
+    const retOp = ((await ret.json()) as { result: { operationId: string } }).result.operationId;
+
+    /* التصحيح إلى 3.000 عبر المصحِّح العام — الهدف حقنه الأصل. */
+    const correct = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/correct", {
+      requestId: `m511-${crypto.randomUUID()}`,
+      projectId: ctx.projectId,
+      operationId: retOp,
+      inputs: { amountFils: 3_000, refund: { mode: "later" } },
+    });
+    expect(correct.status).toBe(200);
+    const corrected = ((await correct.json()) as {
+      result: { kind: string; amountFils: number; effectiveOn: string };
+    }).result;
+    expect(corrected.kind).toBe("OP-RETURN");
+    expect(corrected.amountFils).toBe(3_000);
+    await withSql(async sql => {
+      const versions = (await sql`SELECT status, corrects_operation_id FROM operation
+        WHERE project_id = ${ctx.projectId} AND kind = ${"OP-RETURN"}
+        ORDER BY created_at`) as Array<{ status: string; corrects_operation_id: string | null }>;
+      expect(versions.length).toBe(2);
+      expect(versions[0]!.status).toBe("reversed");
+      expect(versions[1]!.corrects_operation_id).toBe(retOp);
+    });
+  });
+});

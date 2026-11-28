@@ -52,6 +52,7 @@ import { planWriteOff } from "./writeOff.js";
 import { planAddPriorBalance } from "./addPriorBalance.js";
 import { planPrepayment } from "./prepayment.js";
 import { planSaleDeliveryCost } from "./saleDeliveryCost.js";
+import { planReturn } from "./saleReturn.js";
 import {
   reject,
   requireContext,
@@ -100,6 +101,7 @@ const CORRECTABLE_PLANNERS: Readonly<Record<string, (input: never) => OperationP
   "OP-ADD-PRIOR-BALANCE": planAddPriorBalance,
   "OP-PREPAYMENT": planPrepayment,
   "OP-SALE-DELIVERY-COST": planSaleDeliveryCost,
+  "OP-RETURN": planReturn,
 };
 
 /** Load the original operation (project-scoped, ACTIVE, not already
@@ -244,7 +246,11 @@ async function assertPrepaymentNotDelivered(
 
 /** The sale-bound kinds: the ORIGINAL's sale rides along (the correction
  * never moves the target — M5.8). */
-const SALE_BOUND_KINDS: ReadonlySet<string> = new Set(["OP-PREPAYMENT", "OP-SALE-DELIVERY-COST"]);
+const SALE_BOUND_KINDS: ReadonlySet<string> = new Set([
+  "OP-PREPAYMENT",
+  "OP-SALE-DELIVERY-COST",
+  "OP-RETURN",
+]);
 
 /** The line-bound kinds: the ORIGINAL's balance line rides along (M5.9 —
  * WRITE-OFF explicitly, and COLLECT/PAY when the original was locked on a
