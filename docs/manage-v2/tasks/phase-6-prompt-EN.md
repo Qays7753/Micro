@@ -10,7 +10,7 @@ Read these sources before writing anything:
 - `docs/manage-v2/PLAN.md` — Phase 6 scope and definition of done.
 - `docs/manage-v2/TRACKER.md` — the only task-status source of truth.
 - `docs/manage-v2/REVIEW.md` — review gates and forbidden boundaries.
-- `docs/manage-v2/DELETION-MANIFEST.md` — authoritative deletion inventory; if absent or incomplete, create/update it before deleting.
+- `docs/manage-v2/DELETION-MANIFEST.md` — the pre-existing, authoritative and closed deletion inventory. If it is absent, incomplete, ambiguous, unstaged, or inconsistent with the tracker, **do not delete anything**; report `BLOCKED` and wait for an owner-approved manifest update.
 - `docs/manage-v2/OWNERSHIP-AND-TRUTH-REGISTRY.md` — ownership and source-of-truth registry.
 - `docs/manage-v2/00-document-index.md` — documentation index.
 - `docs/manage-v2/IMPACT.md` — component boundaries.
@@ -26,16 +26,22 @@ Read these sources before writing anything:
 4. Read the tracker and identify the first Phase 6 task that is not actually `DONE`.
 5. Preserve legitimate existing work. Never use `reset`, `clean`, destructive checkout, blind revert, force-push, or reclone-over-work.
 6. If the live state materially differs from the tracker, report `STATE_DRIFT` and stop before deletion.
-7. Before the first deletion, produce or update the deletion inventory and classify every candidate as exactly one of: `DELETE_NOW`, `PRESERVE`, `DEFER`, or `OUT_OF_SCOPE`.
-8. Do not delete anything based only on a filename or a broad directory pattern. Prove consumers/imports/routes/storage references first.
+7. Before the first deletion, read and validate the existing manifest. Do not create, expand, or reinterpret its deletion scope during this run. Every candidate must already be classified in the manifest as exactly one of: `DELETE_NOW`, `PRESERVE`, `DEFER`, or `OUT_OF_SCOPE`.
+8. Freeze the manifest deletion set at the start of the run. A newly discovered candidate, a `knip` result, a guard failure, or an apparently unused file is **not** authorization to add it to `DELETE_NOW`.
+9. Do not delete anything based only on a filename or a broad directory pattern. Prove consumers/imports/routes/storage references first.
+10. If any manifest entry lacks an exact path, owner, reason, allowed task, consumer/reference evidence, or rollback boundary, report `BLOCKED` before any deletion. Classify the item as `DEFER` only through a separately owner-approved manifest update; never silently decide it in code.
 
 ## 2. Non-negotiable deletion and safety rules
 
 - Delete only items explicitly authorized by the approved `DELETION-MANIFEST.md` and the task's allowed scope.
+- The manifest is a closed allowlist, not a discovery checklist. No file, directory, route, store, test, table, migration, export, or symbol may be deleted unless its exact deletion unit is present as `DELETE_NOW` before this run begins.
+- Do not add or promote an item to `DELETE_NOW` in the same execution that deletes it. If the manifest is missing or needs any scope change, stop with `BLOCKED`, commit no deletion, and request a separate owner-approved manifest update.
+- Before each deletion commit, generate a deletion-diff checklist containing the exact paths/objects being removed and verify that every one is a pre-existing `DELETE_NOW` entry. If one item is not an exact match, do not commit or push the deletion.
+- A failed test, `knip` report, guard, import scan, or dead-code signal can justify investigation only; it can never expand the deletion allowlist.
 - Do not change financial semantics, ledger rules, operation behavior, formulas, UI product decisions, or shared money-function semantics in this phase.
 - Do not perform structural refactoring, bulk file moves, renaming campaigns, or unrelated code organization.
 - Do not touch Market, Delivery, or Ask Micro behavior. Preserve `ask-history` and all non-Manage application stores exactly as required.
-- Do not delete shared code merely because it is old-looking. If ownership or usage is unclear, classify it `DEFER` and report the exact consumer/ambiguity.
+- Do not delete shared code merely because it is old-looking. If ownership or usage is unclear, leave the pre-existing manifest classification unchanged, report the exact consumer/ambiguity, and stop with `BLOCKED` if deletion would be required to continue.
 - Do not delete a database table until a repository-wide read/write search proves no remaining reader/writer and the migration order is safe.
 - Never delete `manage_record` before removing all readers/writers and adding the new migration that drops the table.
 - For IndexedDB, remove only the approved Manage stores through a version upgrade and `deleteObjectStore`; preserve `ask-history` and application stores.
@@ -84,7 +90,7 @@ Execute these tasks in order, beginning with the first incomplete task. Each tas
 
 ### M6.6 — Update documentation, ownership registry, and index
 
-- Update `DELETION-MANIFEST.md` with actual deleted/preserved/deferred items and evidence.
+- Do not change the manifest's deletion allowlist in this task. Add only execution evidence, commit SHAs, and status for entries already present; any new scope or classification change is `BLOCKED` and requires a separate owner-approved update.
 - Update `OWNERSHIP-AND-TRUTH-REGISTRY.md`, `00-document-index.md`, `IMPACT.md`, and relevant reports.
 - Do not rewrite historical reports to hide what existed; mark historical references clearly.
 - Record all deferred items, assumptions, rollback boundaries, and security statuses.
