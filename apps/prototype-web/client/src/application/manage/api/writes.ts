@@ -207,3 +207,210 @@ export function splitManageBoxes(input: {
     input.requestId,
   );
 }
+
+/** M5.8 — OP-SALE-CREATE (§5، P-60): إنشاء الطلب/البيع المباشر — بلا
+ * حركة فلوس؛ البنود بقطاتها تُحل في معاملة الخادم. */
+export function createSale(input: {
+  requestId: string;
+  lines: Array<Record<string, unknown>>;
+  plannedDeliveryOn: string;
+  finalPriceFils?: number | null;
+  customerName?: string;
+  tracked?: boolean;
+  note?: string;
+  registeredOn?: string;
+}): Promise<ManageWriteOutcome & { result: { data?: { saleId?: string } } }> {
+  return manageWrite(
+    "/api/manage-v2/sale-create",
+    {
+      requestId: input.requestId,
+      lines: input.lines,
+      plannedDeliveryOn: input.plannedDeliveryOn,
+      ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
+      ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+      ...(input.tracked === undefined ? {} : { tracked: input.tracked }),
+      ...(input.note === undefined ? {} : { note: input.note }),
+      ...(input.registeredOn === undefined ? {} : { registeredOn: input.registeredOn }),
+    },
+    input.requestId,
+  );
+}
+
+/** M5.8 — OP-DELIVER (§5، P-60 «حفظ وتم التسليم»): التسليم بتحصيله الفوري
+ * (حركة منفصلة في المعاملة نفسها) — التاريخ الفعلي بقواعد OP-DELIVER
+ * حين لا يُرسل. */
+export function deliverSale(input: {
+  requestId: string;
+  saleId: string;
+  actualDeliveryOn?: string;
+  collection?: { amountFils: number; box: "cash" | "account" };
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/deliver",
+    {
+      requestId: input.requestId,
+      saleId: input.saleId,
+      ...(input.actualDeliveryOn === undefined ? {} : { actualDeliveryOn: input.actualDeliveryOn }),
+      ...(input.collection === undefined ? {} : { collection: input.collection }),
+    },
+    input.requestId,
+  );
+}
+
+/** M5.8 — OP-SALE-DELIVERY-COST (§5، P-67): توصيل طلب دفعه صاحب المشروع. */
+export function addSaleDeliveryCost(input: {
+  requestId: string;
+  saleId: string;
+  amountFils: number;
+  source: "cash" | "account" | "personal";
+  effectiveOn?: string;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/sale-delivery-cost",
+    {
+      requestId: input.requestId,
+      saleId: input.saleId,
+      amountFils: input.amountFils,
+      source: input.source,
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+    },
+    input.requestId,
+  );
+}
+
+/** M5.8 — OP-PREPAYMENT (§5، P-68): دفعة مقدمة قبل التسليم. */
+export function recordPrepayment(input: {
+  requestId: string;
+  saleId: string;
+  amountFils: number;
+  box: "cash" | "account";
+  effectiveOn?: string;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/prepayment",
+    {
+      requestId: input.requestId,
+      saleId: input.saleId,
+      amountFils: input.amountFils,
+      box: input.box,
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+    },
+    input.requestId,
+  );
+}
+
+/** M5.8 — OP-EXPENSE (§5، P-64): مصروف أو شراء بقيود الدفع الثلاثة. */
+export function recordExpense(input: {
+  requestId: string;
+  amountFils: number;
+  category: string;
+  deliveryCostFils?: number;
+  payment: { type: "full" | "credit" } | { type: "partial"; paidFils: number };
+  source?: "cash" | "account" | "personal";
+  supplierName?: string;
+  effectiveOn?: string;
+  note?: string;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/expense",
+    {
+      requestId: input.requestId,
+      amountFils: input.amountFils,
+      category: input.category,
+      ...(input.deliveryCostFils === undefined ? {} : { deliveryCostFils: input.deliveryCostFils }),
+      payment: input.payment,
+      ...(input.source === undefined ? {} : { source: input.source }),
+      ...(input.supplierName === undefined ? {} : { supplierName: input.supplierName }),
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+      ...(input.note === undefined ? {} : { note: input.note }),
+    },
+    input.requestId,
+  );
+}
+
+/** M5.8 — Q10 (§5، P-65 «إيداع»): من مالي الشخصي أو مبلغ مستدان باسم. */
+export function ownerDeposit(input: {
+  requestId: string;
+  amountFils: number;
+  box: "cash" | "account";
+  source: { type: "personal" } | { type: "borrowed"; name: string };
+  effectiveOn?: string;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/owner-deposit",
+    {
+      requestId: input.requestId,
+      amountFils: input.amountFils,
+      box: input.box,
+      source: input.source,
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+    },
+    input.requestId,
+  );
+}
+
+/** M5.8 — Q12/Q13 (§5، P-65 «سحب»): سحب شخصي أو سلفة لشخص باسم. */
+export function ownerWithdrawal(input: {
+  requestId: string;
+  amountFils: number;
+  box: "cash" | "account";
+  type: { type: "personal" } | { type: "loan_given"; name: string };
+  effectiveOn?: string;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/owner-withdrawal",
+    {
+      requestId: input.requestId,
+      amountFils: input.amountFils,
+      box: input.box,
+      type: input.type,
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+    },
+    input.requestId,
+  );
+}
+
+/** M5.8 — OP-CORRECT (§5، وضع التصحيح من P-42): تعديل حركة ماضية —
+ * عكسٌ وإعادة ترحيل في عملية واحدة؛ المدخلات المصحَّحة بشكل العملية الأصلية. */
+export function correctOperation(input: {
+  requestId: string;
+  operationId: string;
+  inputs: Record<string, unknown>;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/correct",
+    { requestId: input.requestId, operationId: input.operationId, inputs: input.inputs },
+    input.requestId,
+  );
+}
+
+/** M5.8 — تعديل حقول الطلب ومسودته (R-17، P-60 edit): تحديث مباشر بلا
+ * عملية ولا قيد — البنود (استبدال كامل) والتاريخ المخطط والسعر النهائي
+ * قبل التسليم فقط (E-LINES-LOCKED بعده)، والحقول الدائمة دومًا. */
+export function updateSaleFields(input: {
+  saleId: string;
+  customerName?: string | null;
+  note?: string | null;
+  registeredOn?: string;
+  tracked?: boolean;
+  hiddenFromTracker?: boolean;
+  plannedDeliveryOn?: string;
+  finalPriceFils?: number | null;
+  lines?: Array<Record<string, unknown>>;
+}): Promise<{ sale: Record<string, unknown> }> {
+  return manageWrite(
+    "/api/manage-v2/sale-fields",
+    {
+      saleId: input.saleId,
+      ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+      ...(input.note === undefined ? {} : { note: input.note }),
+      ...(input.registeredOn === undefined ? {} : { registeredOn: input.registeredOn }),
+      ...(input.tracked === undefined ? {} : { tracked: input.tracked }),
+      ...(input.hiddenFromTracker === undefined ? {} : { hiddenFromTracker: input.hiddenFromTracker }),
+      ...(input.plannedDeliveryOn === undefined ? {} : { plannedDeliveryOn: input.plannedDeliveryOn }),
+      ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
+      ...(input.lines === undefined ? {} : { lines: input.lines }),
+    },
+    freshRequestId("sale-fields"),
+  );
+}

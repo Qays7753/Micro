@@ -159,6 +159,16 @@ const ManageBalanceLinePage = lazy(() => import("@/pages/manage/BalanceLinePage"
 const ManageAddPriorPage = lazy(() => import("@/pages/manage/AddPriorPage"));
 /* M5.7: نافذة المطابقة P-50–P-53 — تدفق عمق واحد متصل الخطوات (يخفي الشريط). */
 const ManageReconcilePage = lazy(() => import("@/pages/manage/ReconcilePage"));
+/* M5.8: نماذج العمليات P-60–P-68 — أوراق عمق كاملة (النماذج تخفي الشريط —
+ * UX §1.2). نماذج الطلب والتوصيل والدفعة تقبل الوضع العادي (:saleId) ووضع
+ * التصحيح (بلا معرف — الهدف يُحمَّل من الحركة نفسها). */
+const ManageOpSalePage = lazy(() => import("@/pages/manage/OpSalePage"));
+const ManageOpCollectPage = lazy(() => import("@/pages/manage/OpCollectPage"));
+const ManageOpExpensePage = lazy(() => import("@/pages/manage/OpExpensePage"));
+const ManageOpOwnerPage = lazy(() => import("@/pages/manage/OpOwnerPage"));
+const ManageOpTransferPage = lazy(() => import("@/pages/manage/OpTransferPage"));
+const ManageOpSaleDeliveryPage = lazy(() => import("@/pages/manage/OpSaleDeliveryPage"));
+const ManageOpPrepaymentPage = lazy(() => import("@/pages/manage/OpPrepaymentPage"));
 
 /* EXE-009 (OWN-002): إحالة المسار الموازي القديم لسحب المالك إلى المدخل
  * الموحد — تحفظ وسم ?from كاملًا فيعيد الخروج بعد الحفظ لمصدره الأصلي. */
@@ -204,6 +214,16 @@ export function MicroRouter() {
             <Route path="/manage/balances/:id" component={ManageBalanceLinePage} />
             <Route path="/manage/balances" component={ManageBalancesPage} />
             <Route path="/manage/reconcile" component={ManageReconcilePage} />
+            {/* M5.8: نماذج العمليات — الأخص (بمعرف الطلب) قبل العاري (وضع التصحيح). */}
+            <Route path="/manage/op/sale-delivery/:saleId" component={ManageOpSaleDeliveryPage} />
+            <Route path="/manage/op/sale-delivery" component={ManageOpSaleDeliveryPage} />
+            <Route path="/manage/op/prepayment/:saleId" component={ManageOpPrepaymentPage} />
+            <Route path="/manage/op/prepayment" component={ManageOpPrepaymentPage} />
+            <Route path="/manage/op/sale" component={ManageOpSalePage} />
+            <Route path="/manage/op/collect" component={ManageOpCollectPage} />
+            <Route path="/manage/op/expense" component={ManageOpExpensePage} />
+            <Route path="/manage/op/owner" component={ManageOpOwnerPage} />
+            <Route path="/manage/op/transfer" component={ManageOpTransferPage} />
             <Route path="/manage/activity/:id" component={ManageActivityDetailPage} />
             <Route path="/manage/activity" component={ManageActivityPage} />
             <Route path="/manage/boxes/add" component={ManageBoxAddPage} />

@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "cf41e7383deaeb6ae47f69664f13f2fb17305d51",
+  "head": "7410a7b5b385d53bccfcf6244a2cf6e3d74e951d",
   "pages": {
-    "total": 100,
+    "total": 107,
     "map": {
       "pages/AgreementEditor.tsx": {
         "kind": "direct",
@@ -646,6 +646,48 @@
         "kind": "direct",
         "evidence": [
           "pages/manage/NowPage.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpCollectPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpForms.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpExpensePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpForms.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpOwnerPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpForms.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpPrepaymentPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpForms.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpSaleDeliveryPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpForms.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpSalePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpSaleForm.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpTransferPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpForms.dom.test.tsx"
         ]
       },
       "pages/manage/PositionPage.tsx": {

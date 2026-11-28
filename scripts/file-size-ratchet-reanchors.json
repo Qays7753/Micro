@@ -13645,6 +13645,146 @@
         "ocRef": "ARCH-007"
       },
       "trigger": "band-escalation rule — chained M5.7 measured 370->401 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-microrouter",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "reason": "M5.8: تسجيل مسارات نماذج العمليات P-60–P-68 (٩ مسارات بأوضاعها: جديد/تعديل/مطابقة/تصحيح) بمكوّناتها الكسولة.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "band-escalation rule — chained M5.8 measured 299->414 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — chained M5.8 measured 299->414 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-navigationcontract",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigationContract.ts",
+      "from": {
+        "nbLoc": 226,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 256,
+        "band": "NORMAL"
+      },
+      "reason": "M5.8: بدائل رجوع نماذج العمليات (الأزرار السريعة إلى P-10؛ التحويل إلى P-37؛ نموذجا الطلب إلى متتبّعه).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 226->256 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 226->256 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-routeclassifier",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/routeClassifier.ts",
+      "from": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 122,
+        "band": "NORMAL"
+      },
+      "reason": "M5.8: نمط عمق /manage/op لكل مسارات نماذج العمليات (النموذج يخفي الشريط — UX §1.2).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 100->122 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 100->122 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-index-css",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/index.css",
+      "from": {
+        "nbLoc": 7365,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 7473,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.8: استيراد ملف أنماط النماذط المستقل manage-op.css (المجموعات والبنود واللوحة) فوق ملفات مانج القائمة.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 7365->7473 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 7365->7473 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-readmodel",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 814,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M5.8: lastBoxKind (افتراضي C-02/C-03 — الكونسبت §6) وsaleId بصفوف الخطوط (قفل تحصيل P-63) داخل موديول القراءة الواحد.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "band-escalation rule — chained M5.8 measured 682->814 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — chained M5.8 measured 682->814 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-door-baseline",
+      "date": "2026-11-28",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 717,
+        "band": "WATCH"
+      },
+      "reason": "M5.8: توسيع باب manage/api المسجل: ١٢ كتابة و٣ قراءات ونماذجها (نماذج العمليات P-60–P-68) بفحص الخاصية نفسه.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 617->717 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 617->717 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-stylelint-fixture",
+      "date": "2026-11-28",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1339,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.8: دخول manage-op.css بمجموعة CSS الإنتاج (٩ ملفات) — قاعدة الأقران المجمدة بمدخلها التاسع.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 1307->1339 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 1307->1339 nbLOC"
     }
   ]
 }

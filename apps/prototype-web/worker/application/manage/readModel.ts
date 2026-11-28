@@ -169,6 +169,8 @@ interface Snapshot {
   absences: Array<{ startedOn: string; endedOn: string; complete: boolean | null }>;
   hasNonSetupOperation: boolean;
   firstDate: string;
+  /** M5.8 (C-02/C-03): آخر صندوق استُخدم — نوعه، أو null قبل أي استخدام. */
+  lastBoxKind: "cash" | "account" | null;
 }
 
 async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
@@ -240,6 +242,13 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
     SELECT 1 FROM operation WHERE project_id = ${projectId}
       AND kind NOT IN ('OP-SETUP', 'OP-ADD-BOX') LIMIT 1`;
   const dates = postings.map(p => p.effective_on).sort();
+  /* M5.8 (C-02/C-03): آخر صندوق استُخدم — آخر عملية فعلية لها صندوق
+   * (بترتيب الإنشاء؛ عمليات ما قبل اليوم تنتمي للماضي لا للنموذج). */
+  const lastBox = (await sql`
+    SELECT b.kind FROM operation o
+    JOIN box b ON b.id = o.box_id AND b.project_id = o.project_id
+    WHERE o.project_id = ${projectId} AND o.box_id IS NOT NULL
+    ORDER BY o.created_at DESC LIMIT 1`) as Array<{ kind: string }>;
   return {
     postings,
     boxes,
@@ -249,6 +258,7 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
     absences,
     hasNonSetupOperation: nonSetup.length > 0,
     firstDate: dates[0] ?? today,
+    lastBoxKind: lastBox[0] === undefined ? null : lastBox[0].kind === "account" ? "account" : "cash",
   };
 }
 
@@ -401,6 +411,9 @@ export interface ManageFiguresResponse {
     outstandingFils: number;
     overdue: boolean;
     text: string;
+    /** M5.8 (P-63): خط الطلب الذي فتح هذا الخط — قفل «تحصيل على الصف»
+     *  يُحل من هذا الحقل (إيجاد صف ليس حسابًا؛ المجاميع في قراءتها). */
+    saleId: string | null;
   }>;
   salesList: Array<{
     id: string;
@@ -441,6 +454,10 @@ export interface ManageFiguresResponse {
   topProfit: Array<{ productId: string; name: string; profitFils: number; perUnitText: string }>;
   bars: Array<{ label: string; from: string; to: string; netProfitFils: number; incomplete: boolean }>;
   flags: { newUser: boolean; incompletePeriod: boolean; unknownBalance: boolean };
+  /** M5.8 (C-02/C-03): «آخر صندوق استُخدم» — نوع صندوق آخر عملية مالية
+   *  فعلية (بها صندوق)، أو null قبل أي استخدام؛ الافتراضي الرسمي لحقل
+   *  الصندوق في النماذج (الكونسبت §6). */
+  lastBoxKind: "cash" | "account" | null;
 }
 
 interface TopSellerEntry {
@@ -824,6 +841,7 @@ export async function computeManageFigures(
       outstandingFils: l.outstanding,
       overdue: l.line.direction === "to_me" && l.outstanding > 0 && l.line.origin_on <= overdueBefore,
       text: money(l.outstanding).text,
+      saleId: l.line.sale_id,
     })),
     salesList,
     openSales: openSalesRows(salesList),
@@ -835,5 +853,6 @@ export async function computeManageFigures(
       incompletePeriod: unknownBalance || periodOverlapsIncompleteAbsence(range, s.absences),
       unknownBalance,
     },
+    lastBoxKind: s.lastBoxKind,
   };
 }

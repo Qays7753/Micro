@@ -185,7 +185,7 @@ export function perTenRatio(netProfitFils: number, netSalesFils: number): PerTen
  * mulFilsByQuantityMilli (exactly one round_half_up per multiplication). */
 export function expectedProfitFils(
   finalPriceFils: number | null,
-  lines: Array<{ quantityMilli: number; unitCostFils: number | null }>,
+  lines: ReadonlyArray<{ quantityMilli: number; unitCostFils: number | null }>,
   saleDeliveryCostFils: number,
   mulFilsByQuantityMilli: (fils: number, quantityMilli: number) => number,
 ): number | null {

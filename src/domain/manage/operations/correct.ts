@@ -25,11 +25,12 @@
  * Correcting a collection re-applies OP-COLLECT rules to the new inputs
  * (T52: the Q6/Q17 of the old collection reverse first — the line's
  * outstanding is restored — then the new allocation decides). The corrected
- * operation is planned by ITS OWN planner (the phase-2 kinds whose planners
- * exist: EXPENSE, COLLECT, PAY, OWNER-DEPOSIT, OWNER-WITHDRAWAL, TRANSFER,
- * WRITE-OFF, ADD-PRIOR-BALANCE); PREPAYMENT/SALE-DELIVERY-COST/RETURN join
- * when their operations exist (phase 3) — a prepayment of a delivered sale
- * is already rejected here by the §5 rule.
+ * operation is planned by ITS OWN planner (§5's correctable kinds: EXPENSE,
+ * COLLECT, PAY, PREPAYMENT, SALE-DELIVERY-COST, OWNER-DEPOSIT,
+ * OWNER-WITHDRAWAL, TRANSFER, WRITE-OFF, ADD-PRIOR-BALANCE — M5.8 joins the
+ * two phase-3 sale kinds here, completing the §5 list; RETURN joins with
+ * its M5.9 window) — a prepayment of a delivered sale is still rejected
+ * here by the §5 rule (T35).
  *
  * PURE PLANNER (M1.6 boundary) with the M2.10 revision phase: the Q20
  * mirrors build in `loadState` (from the DB snapshot, inside the
@@ -48,6 +49,8 @@ import { planOwnerDeposit, planOwnerWithdrawal } from "./ownerMoney.js";
 import { planTransfer } from "./transfer.js";
 import { planWriteOff } from "./writeOff.js";
 import { planAddPriorBalance } from "./addPriorBalance.js";
+import { planPrepayment } from "./prepayment.js";
+import { planSaleDeliveryCost } from "./saleDeliveryCost.js";
 import {
   reject,
   requireContext,
@@ -79,10 +82,12 @@ interface OriginalOperation {
   category: string | null;
 }
 
-/** §5's correctable kinds whose planners exist in phase 2 — the corrected
- * operation is REBUILT by its own planner. OP-CORRECT itself never appears
- * as a row kind here: the correction row keeps the ORIGINAL's kind (it is
- * the current version of that operation). */
+/** §5's correctable kinds whose planners exist — the corrected operation
+ * is REBUILT by its own planner. OP-CORRECT itself never appears as a row
+ * kind here: the correction row keeps the ORIGINAL's kind (it is the current
+ * version of that operation). M5.8 completes the §5 list with the two
+ * phase-3 sale kinds (PREPAYMENT/SALE-DELIVERY-COST; RETURN joins with its
+ * M5.9 window). */
 const CORRECTABLE_PLANNERS: Readonly<Record<string, (input: never) => OperationPlan>> = {
   "OP-EXPENSE": planExpense,
   "OP-COLLECT": planCollect,
@@ -92,6 +97,8 @@ const CORRECTABLE_PLANNERS: Readonly<Record<string, (input: never) => OperationP
   "OP-TRANSFER": planTransfer,
   "OP-WRITE-OFF": planWriteOff,
   "OP-ADD-PRIOR-BALANCE": planAddPriorBalance,
+  "OP-PREPAYMENT": planPrepayment,
+  "OP-SALE-DELIVERY-COST": planSaleDeliveryCost,
 };
 
 /** Load the original operation (project-scoped, ACTIVE, not already
@@ -209,6 +216,33 @@ async function assertPrepaymentNotDelivered(
   if (delivered.length > 0) reject("E-CORRECTION-BREAKS-BALANCES");
 }
 
+/** M5.8: the corrected operation's planner inputs — the corrected inputs
+ * over the shared context, the ORIGINAL effective date (§5: unless the
+ * corrected inputs move the date itself), and — for the two sale-bound
+ * kinds — the ORIGINAL's sale (the correction never moves the target). */
+function subInputsOf(
+  ctx: { projectId: string; createdByAccountId: string; requestId: string; today: string },
+  original: OriginalOperation,
+  inputs: Record<string, unknown>,
+): Record<string, unknown> {
+  const subInputs: Record<string, unknown> = {
+    ...inputs,
+    projectId: ctx.projectId,
+    createdByAccountId: ctx.createdByAccountId,
+    requestId: ctx.requestId,
+    today: ctx.today,
+    effectiveOn: inputs.effectiveOn ?? original.effectiveOn,
+  };
+  if (
+    (original.kind === "OP-PREPAYMENT" || original.kind === "OP-SALE-DELIVERY-COST") &&
+    original.saleId !== null &&
+    inputs.saleId === undefined
+  ) {
+    subInputs.saleId = original.saleId;
+  }
+  return subInputs;
+}
+
 /** The correction's FIRST phase, inside the transaction: the kind gate
  * (with T35's prepayment rule), the Q20 mirrors of the original's active
  * reversible entries, and the corrected operation's plan (its own loadState
@@ -222,11 +256,12 @@ async function buildCorrection(
   write: OperationWritePlan,
 ): Promise<OperationPlan> {
   const original = await loadOriginal(tx, ctx.projectId, operationId);
-  // Kind routing + the T35 prepayment rule.
+  // Kind routing + the T35 prepayment rule: a prepayment of a DELIVERED
+  // sale is rejected up front; undelivered it corrects through its own
+  // planner (M5.8) — which re-validates the sale state against the
+  // post-reversal snapshot in the revision phase.
   if (original.kind === "OP-PREPAYMENT") {
     await assertPrepaymentNotDelivered(tx, ctx.projectId, original.saleId);
-    // Undelivered: the correction needs the phase-3 prepayment planner.
-    reject("E-AMOUNT");
   }
   if (original.kind === "OP-CANCEL-OPERATION") reject("E-REVERSE-REVERSAL");
   const planner = CORRECTABLE_PLANNERS[original.kind];
@@ -240,16 +275,8 @@ async function buildCorrection(
   // WRITE-OFF states its amount explicitly (its default resolves only
   // against the post-reversal outstanding, which the operation row —
   // written before the revision phase — could not carry).
-  const subInputs: Record<string, unknown> = {
-    ...inputs,
-    projectId: ctx.projectId,
-    createdByAccountId: ctx.createdByAccountId,
-    requestId: ctx.requestId,
-    today: ctx.today,
-    effectiveOn: inputs.effectiveOn ?? original.effectiveOn,
-  };
   if (original.kind === "OP-WRITE-OFF" && inputs.amountFils === undefined) reject("E-AMOUNT");
-  const subPlan = planner(subInputs as never);
+  const subPlan = planner(subInputsOf(ctx, original, inputs) as never);
 
   // The correction row: the operation's CURRENT VERSION — same kind, same
   // context references (the entries are the financial truth), the corrected

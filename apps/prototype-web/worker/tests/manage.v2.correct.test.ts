@@ -41,6 +41,8 @@ import {
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
 import { planCollect } from "../../../../src/domain/manage/operations/collect.js";
 import { planPay } from "../../../../src/domain/manage/operations/pay.js";
+import { planPrepayment } from "../../../../src/domain/manage/operations/prepayment.js";
+import { planSaleDeliveryCost } from "../../../../src/domain/manage/operations/saleDeliveryCost.js";
 import type { SetupBoxSlot } from "../../../../src/domain/manage/operations/setup.js";
 import type { OperationPlan } from "../../../../src/domain/manage/operations/support.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
@@ -765,6 +767,118 @@ describe("M2.10 — routes correct / cancel-operation", () => {
       expect(await accountTotal(sql, projectId, "EXP")).toBe(0);
       expect(await boxBalance(sql, projectId, "cash")).toBe(500_000);
       assertLedgerCoreInvariants(await ledgerState(sql, projectId));
+    });
+  });
+});
+
+/* ── 5. M5.8: the §5 phase-3 sale kinds join the correctable list ──────── */
+
+describe("M5.8 — correcting a prepayment of an UNDELIVERED sale (the §5 completion)", () => {
+  it("reverses the old Q4 and posts the new one at the original date", async () => {
+    const ctx = await newProject([{ kind: "cash", opening: { openingFils: 500_000 } }]);
+    const saleId = crypto.randomUUID();
+    const createdAt = "2026-11-20T10:00:00.000Z";
+    await withSql(async sql => {
+      await sql`INSERT INTO sale (id, project_id, customer_name, registered_on, planned_delivery_on,
+                                  tracked, hidden_from_tracker, created_at, updated_at)
+                VALUES (${saleId}, ${ctx.projectId}, ${"سامي"}, ${"2026-11-20"}, ${"2026-11-25"},
+                        ${true}, ${false}, ${createdAt}, ${createdAt})`;
+    });
+    const prepay = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          planPrepayment({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `req-${suffix()}`,
+            today: AMMAN_TODAY,
+            saleId,
+            amountFils: 30_000,
+            box: "cash",
+            effectiveOn: "2026-11-21",
+          }),
+        ),
+      ),
+      "applied",
+    );
+    const correction = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          correctPlan(ctx, `attempt-${suffix()}`, prepay.operationId, {
+            amountFils: 20_000,
+            box: "cash",
+          }),
+        ),
+      ),
+      "applied",
+    );
+    expect(correction.kind).toBe("OP-PREPAYMENT");
+    expect(correction.amountFils).toBe(20_000);
+    expect(correction.effectiveOn).toBe("2026-11-21");
+    await withSql(async sql => {
+      expect(await accountTotal(sql, ctx.projectId, "PRE")).toBe(20_000);
+      expect(await boxBalance(sql, ctx.projectId, "cash")).toBe(520_000);
+      const versions = (await sql`SELECT status, corrects_operation_id FROM operation
+        WHERE project_id = ${ctx.projectId} AND kind = ${"OP-PREPAYMENT"}
+        ORDER BY created_at`) as Array<{ status: string; corrects_operation_id: string | null }>;
+      expect(versions[0]).toEqual({ status: "reversed", corrects_operation_id: null });
+      expect(versions[1]!.corrects_operation_id).toBe(prepay.operationId);
+      assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+  });
+});
+
+describe("M5.8 — correcting a sale delivery cost (OP-SALE-DELIVERY-COST)", () => {
+  it("reverses the old Q8/Q10 and posts the corrected cost through its planner", async () => {
+    const ctx = await newProject([
+      { kind: "cash", opening: { openingFils: 100_000 } },
+      { kind: "account", opening: { openingFils: 0 } },
+    ]);
+    const saleId = crypto.randomUUID();
+    const createdAt = "2026-11-22T09:00:00.000Z";
+    await withSql(async sql => {
+      await sql`INSERT INTO sale (id, project_id, customer_name, registered_on, planned_delivery_on,
+                                  tracked, hidden_from_tracker, created_at, updated_at)
+                VALUES (${saleId}, ${ctx.projectId}, null, ${"2026-11-22"}, ${"2026-11-24"},
+                        ${true}, ${false}, ${createdAt}, ${createdAt})`;
+    });
+    const original = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          planSaleDeliveryCost({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `req-${suffix()}`,
+            today: AMMAN_TODAY,
+            saleId,
+            amountFils: 3_000,
+            source: "personal",
+            effectiveOn: "2026-11-22",
+          }),
+        ),
+      ),
+      "applied",
+    );
+    const correction = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          correctPlan(ctx, `attempt-${suffix()}`, original.operationId, {
+            amountFils: 5_000,
+            source: "cash",
+          }),
+        ),
+      ),
+      "applied",
+    );
+    expect(correction.kind).toBe("OP-SALE-DELIVERY-COST");
+    expect(correction.amountFils).toBe(5_000);
+    await withSql(async sql => {
+      // Q10 reversed (personal) and the corrected Q8 paid from cash.
+      expect(await accountTotal(sql, ctx.projectId, "EXP")).toBe(5_000);
+      expect(await accountTotal(sql, ctx.projectId, "Q10")).toBe(0);
+      expect(await boxBalance(sql, ctx.projectId, "cash")).toBe(95_000);
+      expect(await boxBalance(sql, ctx.projectId, "account")).toBe(0);
+      assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
     });
   });
 });

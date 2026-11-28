@@ -129,6 +129,9 @@ export {
   reconciliationDue,
   expectedProfitFils,
 } from "./figures/index.js";
+/* M5.8: مسودة البيع — السعر المقترح والربح المتوقع (§3.5/§8) للنموذج. */
+export { saleDraftFigures } from "./saleDraft.js";
+export type { SaleDraftLineFigures, SaleDraftFigures } from "./saleDraft.js";
 export type { OpenBalanceLine } from "./operations/allocation.js";
 export {
   OperationRejected,

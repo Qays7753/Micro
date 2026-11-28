@@ -240,8 +240,11 @@ test(
      * (شريط أسبوع المتتبّع P-20 — قسمة السطح فوق الأساس؛ نظيف كذلك).
      * M5.4 (نفس-الـPR 2026-11-28): 7→8 — أُضيف styles/manage-finance.css
      * (بطاقات المالية القابلة للتطوير وأشرطتها P-30/P-34–P-36 — قسمة
-     * السطح فوق الأساس؛ نظيف كذلك). */
-    assert.equal(actualGlob.report.length, 8, "the Micro CSS file set must be exactly 8 files");
+     * السطح فوق الأساس؛ نظيف كذلك).
+     * M5.8 (نفس-الـPR 2026-11-28): 8→9 — أُضيف styles/manage-op.css
+     * (أنماط نماذج العمليات P-60–P-68: مجموعات الخيارات والبنود واللوحة —
+     * قسمة السطح فوق الأساس؛ نظيف كذلك). */
+    assert.equal(actualGlob.report.length, 9, "the Micro CSS file set must be exactly 9 files");
     assert.ok(
       actualGlob.report.every((r) => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

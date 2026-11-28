@@ -53,7 +53,7 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (107 = 106 نمطًا + المسار الافتراضي؛ /ask أُضيف EX-D21،
+/* كل مسارات الموجّه المسجّلة (116 = 115 نمطًا + المسار الافتراضي؛ /ask أُضيف EX-D21،
  * و/admin أُضيف G02/Q129 بالاستكمال المستمر 2026-11-22، و/manage/start أُضيف
  * مانج-في₂ M5.1 2026-11-28، ومسارات المالية الأربعة أُضيفت M5.4
  * ومسارات الصناديق الأربعة أُضيفت M5.5
@@ -183,6 +183,15 @@ const ROUTES: readonly string[] = [
   "/manage/balances",
   "/manage/balances/line-x",
   "/manage/balances/add-prior",
+  "/manage/op/sale",
+  "/manage/op/collect",
+  "/manage/op/expense",
+  "/manage/op/owner",
+  "/manage/op/transfer",
+  "/manage/op/sale-delivery",
+  "/manage/op/sale-delivery/sale-x",
+  "/manage/op/prepayment",
+  "/manage/op/prepayment/sale-x",
 ];
 
 async function mountApp() {

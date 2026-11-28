@@ -21,6 +21,10 @@ export interface SaleLineView {
   quantityMilli: number;
   unitPriceFils: number | null;
   unitLabel: string | null;
+  /** M5.8 (P-60 edit/P-62): تكلفة الوحدة اللقطة — null لمجهولة. */
+  unitCostFils: number | null;
+  /** M5.8 (P-62): مكوّنات البند اللقطة (بند منتج معدَّل المكوّنات فقط). */
+  components: Array<{ name: string; costFils: number }>;
 }
 
 /** حركة توصيل مرتبطة (OP-SALE-DELIVERY-COST). */
@@ -74,6 +78,10 @@ export interface SaleDetailsResponse {
      *  على الطلب (sale.updated_at الأحدث من الإنشاء — R-17/D-14: تحديث حقل
      *  مباشر بلا عملية) بتاريخ عمّان؛ null إذا لم يُعدّل قط (السطر يسقط). */
     lastEditOn: string | null;
+    /** M5.8 (P-68 «المبلغ كاملاً»): السعر النهائي − الدفعات السابقة، بس إذا
+     *  في سعر نهائي والقيمة > 0 — رقم الخادم الجاهز (لا طرح في الواجهة). */
+    prepaymentFullFils: number | null;
+    prepaymentFullText: string | null;
   };
   /** M5.3 (P-21 «الحالات»): عدد الصناديق النشطة — صفوف السجل تعرض الصندوق
    *  مع صندوقين فقط (C-10). */
@@ -92,6 +100,23 @@ export class SaleDetailsNotFound extends Error {
 
 function money(fils: number): string {
   return `${jodTextFromFils(fils)} د`;
+}
+
+/** M5.8 (P-62): لقطة المكونات كما خزنها الإنشاء — `[{name, cost_minor}]`؛
+ * كل ما ليس بهذا الشكل يُعرض بلا مكونات (البند النصي لا لقطة له أصلًا). */
+function parseComponentsSnapshot(snapshot: string): Array<{ name: string; costFils: number }> {
+  try {
+    const parsed = JSON.parse(snapshot) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap(row => {
+      if (row === null || typeof row !== "object") return [];
+      const { name, cost_minor } = row as { name?: unknown; cost_minor?: unknown };
+      if (typeof name !== "string" || typeof cost_minor !== "number") return [];
+      return [{ name, costFils: cost_minor }];
+    });
+  } catch {
+    return [];
+  }
 }
 
 /** تفاصيل الطلب — الأرقام من موديول القراءة الواحد وحقول العرض فوقها. */
@@ -127,7 +152,7 @@ export async function readSaleDetails(
 
   const lineRows = (await sql`
     SELECT l.id, l.product_id, l.description, l.quantity_milli, l.unit_price_minor,
-           p.unit_label
+           l.unit_cost_minor, l.components_snapshot, p.unit_label
     FROM sale_line l
     LEFT JOIN product p ON p.id = l.product_id AND p.project_id = l.project_id
     WHERE l.sale_id = ${saleId} AND l.project_id = ${projectId}
@@ -137,6 +162,8 @@ export async function readSaleDetails(
     description: string;
     quantity_milli: number;
     unit_price_minor: string | number | null;
+    unit_cost_minor: string | number | null;
+    components_snapshot: string | null;
     unit_label: string | null;
   }>;
   const lines: SaleLineView[] = lineRows.map(l => ({
@@ -146,7 +173,38 @@ export async function readSaleDetails(
     quantityMilli: Number(l.quantity_milli),
     unitPriceFils: l.unit_price_minor === null ? null : Number(l.unit_price_minor),
     unitLabel: l.unit_label === null ? null : String(l.unit_label),
+    unitCostFils: l.unit_cost_minor === null ? null : Number(l.unit_cost_minor),
   }));
+  /* M5.8 (P-62): مكونات البند للتحرير — لقطة الإنشاء إن عدّلها هذا الطلب
+   * (§3.5)، وإلا مكونات المنتج الحالية نقطة انطلاق التحرير (البند النصي
+   * بلا مكونات أصلًا). */
+  const productLineIds = lineRows
+    .filter(l => l.product_id !== null && l.components_snapshot === null)
+    .map(l => String(l.product_id));
+  const currentComponents = new Map<string, Array<{ name: string; costFils: number }>>();
+  if (productLineIds.length > 0) {
+    const rows = (await sql`
+      SELECT product_id, name, cost_minor FROM product_component
+      WHERE project_id = ${projectId} AND product_id = ANY(${productLineIds})
+      ORDER BY product_id, position`) as Array<{
+      product_id: string;
+      name: string;
+      cost_minor: string | number;
+    }>;
+    for (const row of rows) {
+      const list = currentComponents.get(String(row.product_id)) ?? [];
+      list.push({ name: String(row.name), costFils: Number(row.cost_minor) });
+      currentComponents.set(String(row.product_id), list);
+    }
+  }
+  for (const [index, l] of lineRows.entries()) {
+    (lines[index] as SaleLineView).components =
+      l.components_snapshot !== null
+        ? parseComponentsSnapshot(l.components_snapshot)
+        : l.product_id === null
+          ? []
+          : (currentComponents.get(String(l.product_id)) ?? []);
+  }
 
   // حركات التوصيل المرتبطة (مصدر كل وحدة: ترحيلات BOX أو «شخصي»).
   const deliveryRows = (await sql`
@@ -226,6 +284,12 @@ export async function readSaleDetails(
     openRefundFils === null || openRefundFils === 0
       ? undefined
       : { outstandingFils: openRefundFils, text: money(openRefundFils) };
+  /* M5.8 (P-68 «المبلغ كاملاً»): السعر النهائي − الدفعات المقدمة — رقم
+   * الخادم (لا طرح في الواجهة)؛ null بلا سعر نهائي أو عند ≤ 0. */
+  const prepaymentFullFils =
+    saleFigure.finalPriceFils === null || saleFigure.finalPriceFils - saleFigure.prepaymentFils <= 0
+      ? null
+      : saleFigure.finalPriceFils - saleFigure.prepaymentFils;
 
   // M5.3 (P-21 «الحالات»): عدد الصناديق النشطة — الصندوق بصفوف السجل مع
   // صندوقين فقط (C-10: «الصندوق (مع صندوقين بس)»). قراءة عدّ خالصة.
@@ -257,6 +321,9 @@ export async function readSaleDetails(
       /* P-21 §4: آخر تعديل حقول غير مالية (updated_at) بتاريخ عمّان؛
        * لم يُعدّل قط ← null والسطر يسقط من الشاشة. */
       lastEditOn: lastEditDate,
+      /* P-68: السعر − الدفعات المقدمة (server-side؛ > 0 فقط). */
+      prepaymentFullFils,
+      prepaymentFullText: prepaymentFullFils === null ? null : money(prepaymentFullFils),
     },
     boxesCount: boxRows[0] === undefined ? 0 : Number(boxRows[0].n),
     lines,

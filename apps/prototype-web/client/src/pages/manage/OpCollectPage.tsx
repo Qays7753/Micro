@@ -1,0 +1,408 @@
+/**
+ * M5.8 (UX P-63 «تحصيل أو سداد» + §5 OP-COLLECT/OP-PAY): استلام مبلغ لك
+ * أو دفع مبلغ عليك — ورقة عمق كاملة بثلاثة أوضاع:
+ *
+ *  - حر (C-07): مفتاح تحصيل/سداد + C-05 الاسم (اقتراحات الأسماء ذات
+ *    الخطوط المفتوحة بنفس الاتجاه من قراءة collect-context، وتحتها
+ *    «بقي {amount}» بمجموع متبقي الاسم — رقم الخادم) + خيار «مستحق
+ *    سابق»/«التزام سابق» + C-01 + C-02 + C-04.
+ *  - مقفول على خط (P-45/P-21/P-20 ?line=/?sale=/?refund=): الاسم
+ *    للقراءة والمبلغ الافتراضي كامل المتبقي (نص الخادم) والمفتاح مخفي؛
+ *    ?pay=1 يقفل على السداد.
+ *  - مطابقة (P-52 r.more.collect/r.less.pay ?recon=1): المبلغ |Δ|
+ *    مقفلًا والصندوق صندوق الفرق والتاريخ مقفول على اليوم (G-21).
+ *
+ * الحفظ: OP-COLLECT (توزيع من الأقدم) أو OP-PAY؛ الوضع الخاص (Q17
+ * «لن يُحصَّل») ينتمي لنافذة P-71 (M5.9). حقل «ملاحظة» غير موجود هنا
+ * عمدًا: عقد §5 لـOP-COLLECT/OP-PAY مغلق بلا ملاحظة (المواصفة ملزمة).
+ * R-25/T55 لكل محاولة، وT56: انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { Button, Notice } from "@/components/primitives";
+import { AmountField } from "@/components/manage/AmountField";
+import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import { t } from "@/application/manage/strings";
+import { fill, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { todayInAmman } from "@/application/time";
+import {
+  collectPayment,
+  correctOperation,
+  fetchCollectContext,
+  fetchManageFigures,
+  fetchOperationDetails,
+  isNetworkFailure,
+  payDebt,
+  type CollectContextResponse,
+  type ManageFiguresResponse,
+  type OperationVersion,
+} from "@/application/manage/api";
+
+type Direction = "to_me" | "by_me";
+
+export default function OpCollectPage() {
+  const [, navigate] = useLocation();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const today = todayInAmman();
+
+  /* الأقفال: خط مباشر، أو طلب (بقية تسليمه/ردّه)، أو وضع مطابقة. */
+  const lineParam = params.get("line");
+  const saleParam = params.get("sale");
+  const refundParam = params.get("refund");
+  const reconMode = params.get("recon") === "1";
+  const correctId = params.get("correct");
+  const payLock = params.get("pay") === "1" || refundParam !== null;
+  const reconBox = params.get("box") === "account" ? "account" : "cash";
+  const reconAmountText = (params.get("amount") ?? "").replace(/[^\d.,]/g, "");
+  const fromPath = params.get("from");
+
+  const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
+  const [fatalError, setFatalError] = useState<string | null>(null);
+  const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
+  const [context, setContext] = useState<CollectContextResponse | null>(null);
+  const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
+  const [direction, setDirection] = useState<Direction>(payLock ? "by_me" : "to_me");
+  const [name, setName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [prior, setPrior] = useState(false);
+  const [amountText, setAmountText] = useState(reconMode ? reconAmountText : "");
+  const [box, setBox] = useState<BoxKind>(reconBox);
+  const [dateText, setDateText] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const requestId = useRef(globalThis.crypto?.randomUUID() ?? `collect-${Math.random()}`);
+
+  /* الخط المقفول من الطلب: بقية تسليم (لك) أو رد لعميل (عليك). */
+  const lockedBySale = useCallback(
+    (data: ManageFiguresResponse): { lineId: string; pay: boolean } | null => {
+      if (saleParam === null && refundParam === null) return null;
+      const wantDirection: Direction = refundParam !== null ? "by_me" : "to_me";
+      const wantedSale = refundParam ?? saleParam;
+      const line = data.balanceLines.find(
+        row => row.saleId === wantedSale && row.direction === wantDirection && row.outstandingFils > 0,
+      );
+      if (line === undefined) return null;
+      return { lineId: line.id, pay: wantDirection === "by_me" };
+    },
+    [saleParam, refundParam],
+  );
+
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchManageFigures("month");
+      setFigures(data);
+      const saleLock = lockedBySale(data);
+      const effectiveDirection: Direction =
+        lineParam !== null || saleLock !== null
+          ? payLock || saleLock?.pay === true
+            ? "by_me"
+            : "to_me"
+          : reconMode
+            ? "to_me"
+            : direction;
+      const response = await fetchCollectContext({
+        direction: effectiveDirection,
+        ...(lineParam !== null ? { lineId: lineParam } : {}),
+      });
+      setContext(response);
+      const activeBoxes = data.boxes.filter(box => box.status === "active");
+      if (!reconMode) {
+        setBox(
+          (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
+        );
+      }
+      /* القفل: الاسم للقراءة والمبلغ كامل المتبقي (نص الخادم). */
+      const lockedLine = lineParam !== null ? response.locked : null;
+      if (lockedLine !== null) {
+        setName(lockedLine.name ?? "");
+        setAmountText(
+          lockedLine.remainingFils > 0 ? lockedLine.remainingText.replace(` ${t("l.currency")}`, "") : "",
+        );
+      } else if (saleLock !== null) {
+        const saleLine = data.balanceLines.find(row => row.id === saleLock.lineId);
+        setName(saleLine?.counterpartyName ?? "");
+        if (saleLine !== undefined && saleLine.outstandingFils > 0) {
+          setAmountText(saleLine.text.replace(` ${t("l.currency")}`, ""));
+        }
+        setDirection(effectiveDirection);
+      } else {
+        setDirection(effectiveDirection);
+      }
+      /* وضع التصحيح: الحقول معبّأة من الحركة الأصلية. */
+      if (correctId !== null) {
+        const details = await fetchOperationDetails(correctId);
+        setCorrectOriginal(details);
+        setDirection(details.kind === "OP-PAY" ? "by_me" : "to_me");
+        if (details.name !== null) setName(details.name);
+        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+      }
+      setPhase("ready");
+    } catch (error) {
+      if (isNetworkFailure(error)) {
+        setFatalError(t("E-OFFLINE"));
+        setPhase("error");
+        return;
+      }
+      setPhase("missing");
+    }
+  }, [correctId, direction, lineParam, lockedBySale, payLock, reconMode]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (phase === "loading") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
+        <span className="micro-manage-page__loading" />
+      </div>
+    );
+  }
+  if (phase === "error" || phase === "missing") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <div className="micro-manage-sheet__body">
+          <Notice tone="error" role="alert">
+            {phase === "error" ? fatalError : t("e.empty_search")}
+          </Notice>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="secondary" block onClick={() => navigate(fromPath ?? "/")}>
+            {t("a.back")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
+  const locked =
+    (lineParam !== null && context?.locked !== null) || saleParam !== null || refundParam !== null;
+  /* الاسم المطابق (بعد قصّ الفراغ) — «بقي {amount}» من قراءة السياق. */
+  const trimmedName = name.trim();
+  const nameEntry = context?.names.find(row => row.name === trimmedName) ?? null;
+  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+  const backTo =
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : locked
+        ? "/manage/balances"
+        : "/";
+
+  async function onSave(): Promise<void> {
+    if (!locked && !reconMode && trimmedName.length === 0) {
+      setNameError(t("E-NAME-REQUIRED"));
+      return;
+    }
+    if (amountFils === null || amountFils <= 0) {
+      setFormError(t("E-AMOUNT"));
+      return;
+    }
+    setBusy(true);
+    setFormError(null);
+    try {
+      const common = {
+        requestId: requestId.current,
+        amountFils,
+        ...(box === "cash" ? { box: "cash" as const } : { box: "account" as const }),
+        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+      };
+      if (correctId !== null && correctOriginal !== null) {
+        /* وضع التصحيح: OP-CORRECT بمدخلات العملية الأصلية المصحَّحة. */
+        await correctOperation({
+          requestId: requestId.current,
+          operationId: correctId,
+          inputs: {
+            amountFils,
+            box,
+            ...(correctOriginal.kind === "OP-COLLECT" || correctOriginal.kind === "OP-PAY"
+              ? lineParam !== null
+                ? { balanceLineId: lineParam }
+                : {}
+              : {}),
+            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+          },
+        });
+      } else if (direction === "to_me") {
+        await collectPayment({
+          ...common,
+          ...(locked && lineParam !== null
+            ? { balanceLineId: lineParam }
+            : saleParam !== null
+              ? { balanceLineId: lockedBySale(figures!)?.lineId }
+              : {}),
+          ...(!locked && trimmedName.length > 0 ? { counterpartyName: trimmedName } : {}),
+          ...(prior ? { priorBalance: true } : {}),
+        });
+      } else {
+        await payDebt({
+          ...common,
+          ...(locked && lineParam !== null
+            ? { balanceLineId: lineParam }
+            : refundParam !== null
+              ? { balanceLineId: lockedBySale(figures!)?.lineId }
+              : {}),
+          ...(!locked && trimmedName.length > 0 ? { counterpartyName: trimmedName } : {}),
+          ...(prior ? { priorBalance: true } : {}),
+        });
+      }
+      navigate(reconMode ? "/manage/reconcile" : backTo);
+    } catch (error) {
+      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="micro-manage-sheet" dir="rtl">
+      <h1 className="micro-manage-sheet__title">{t(direction === "to_me" ? "op.collect" : "op.pay")}</h1>
+      <div className="micro-manage-sheet__body">
+        {/* 1. المفتاح — مخفي عند القفل أو المطابقة أو التصحيح. */}
+        {!locked && !reconMode && correctId === null ? (
+          <div className="micro-manage-choice" role="group" data-testid="manage-collect-direction">
+            <label className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="collect-direction"
+                checked={direction === "to_me"}
+                onChange={() => {
+                  setDirection("to_me");
+                  setPrior(false);
+                  void (async () => {
+                    const response = await fetchCollectContext({ direction: "to_me" });
+                    setContext(response);
+                  })();
+                }}
+              />
+              <span>{t("op.collect")}</span>
+            </label>
+            <label className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="collect-direction"
+                checked={direction === "by_me"}
+                onChange={() => {
+                  setDirection("by_me");
+                  setPrior(false);
+                  void (async () => {
+                    const response = await fetchCollectContext({ direction: "by_me" });
+                    setContext(response);
+                  })();
+                }}
+              />
+              <span>{t("op.pay")}</span>
+            </label>
+          </div>
+        ) : null}
+
+        {/* 2. الاسم (C-05) — للقراءة عند القفل؛ «بقي {amount}» للأسفل. */}
+        <div className="micro-manage-field">
+          <label className="micro-manage-field__label" htmlFor="manage-collect-name">
+            {t("f.name")}
+          </label>
+          {locked ? (
+            <p className="micro-manage-card__line" data-testid="manage-collect-name-locked">
+              {trimmedName}
+            </p>
+          ) : (
+            <>
+              <input
+                id="manage-collect-name"
+                data-testid="manage-collect-name"
+                type="text"
+                value={name}
+                autoComplete="off"
+                onChange={event => {
+                  setName(event.target.value);
+                  setNameError(null);
+                }}
+                className="micro-manage-field__input"
+              />
+              {/* الاقتراحات: الأسماء ذات الخطوط المفتوحة بنفس الاتجاه. */}
+              {!reconMode && (context?.names.length ?? 0) > 0 && trimmedName.length === 0 ? (
+                <div className="micro-manage-picker">
+                  {context!.names.slice(0, 5).map(row => (
+                    <button
+                      key={row.name}
+                      type="button"
+                      className="micro-manage-picker__row"
+                      onClick={() => {
+                        setName(row.name);
+                        setAmountText(row.remainingText.replace(` ${t("l.currency")}`, ""));
+                      }}
+                    >
+                      <span className="micro-manage-line__desc">{row.name}</span>
+                      <span className="micro-manage-line__meta">
+                        {fill("d.short_remaining", { amount: row.remainingText })}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </>
+          )}
+          {nameEntry !== null && trimmedName.length > 0 ? (
+            <p className="micro-manage-card__line micro-manage-card__line--secondary">
+              {fill("d.short_remaining", { amount: nameEntry.remainingText })}
+            </p>
+          ) : null}
+          {nameError ? (
+            <p className="micro-manage-field__error" role="alert">
+              {nameError}
+            </p>
+          ) : null}
+        </div>
+
+        {/* 3. مستحق/التزام سابق — مخفي عند القفل والمطابقة. */}
+        {!locked && !reconMode && correctId === null ? (
+          <label className="micro-manage-check">
+            <input
+              type="checkbox"
+              checked={prior}
+              onChange={event => setPrior(event.target.checked)}
+              data-testid="manage-collect-prior"
+            />
+            <span>{t(direction === "to_me" ? "f.prior_receivable" : "f.prior_payable")}</span>
+          </label>
+        ) : null}
+        {prior ? (
+          <p className="micro-manage-card__line micro-manage-card__line--secondary">
+            {t("l.prior_no_profit")}
+          </p>
+        ) : null}
+
+        {/* 4. المبلغ (C-01). */}
+        <AmountField
+          label={t("f.amount")}
+          value={amountText}
+          testId="manage-collect-amount"
+          onTextChange={setAmountText}
+        />
+
+        {/* 5. C-02 الصندوق — صندوقان وغير مطابقة. */}
+        {twoBoxes && !reconMode ? (
+          <BoxPicker value={box} onChange={setBox} testId="manage-collect-box" />
+        ) : null}
+
+        {/* 6. C-04 التاريخ — مقفول على تاريخ المطابقة/الأصلي؛ مخفي بالمطابقة. */}
+        {!reconMode ? (
+          <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-collect-date" />
+        ) : null}
+
+        {formError ? (
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+        ) : null}
+      </div>
+      <div className="micro-manage-sheet__save">
+        <Button action="commit" block loading={busy} onClick={() => void onSave()}>
+          {t("a.save")}
+        </Button>
+        <Button action="quiet" block onClick={() => navigate(reconMode ? "/manage/reconcile" : backTo)}>
+          {t("a.back")}
+        </Button>
+      </div>
+    </div>
+  );
+}

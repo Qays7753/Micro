@@ -98,7 +98,9 @@ function stripIds(value: unknown): unknown {
   if (value !== null && typeof value === "object") {
     const out: Record<string, unknown> = {};
     for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
-      if (key === "id" || key === "lineId" || key === "productId") continue;
+      /* M5.8: saleId في صفوف الخطوط (قفل تحصيل P-63) — يُعاد توليده
+       * بالاستيراد فيُجرَّد مثل بقية المعرّفات. */
+      if (key === "id" || key === "lineId" || key === "productId" || key === "saleId") continue;
       out[key] = stripIds(v);
     }
     return out;

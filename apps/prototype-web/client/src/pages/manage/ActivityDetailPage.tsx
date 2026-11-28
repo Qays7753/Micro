@@ -243,7 +243,9 @@ export default function ActivityDetailPage() {
           <Button
             action="secondary"
             onClick={() =>
-              navigate(`${CORRECT_FORMS[details.kind] ?? "/manage/activity"}?correct=${details.operationId}`)
+              navigate(
+                `${CORRECT_FORMS[details.kind] ?? "/manage/activity"}?correct=${details.operationId}&from=${encodeURIComponent(`/manage/activity/${details.operationId}`)}`,
+              )
             }
           >
             {t("a.edit")}

@@ -115,8 +115,9 @@ function optionalPriceFils(value: unknown): number | null {
 }
 
 /** The validated line BEFORE its snapshot resolves (product lines resolve
- * against the live product in loadState). */
-interface PendingLine {
+ * against the live product in loadState). M5.8: exported for the sale's
+ * DRAFT edit surface (the same §3.5 line contract, P-60 edit mode). */
+export interface PendingLine {
   productId: string | undefined;
   description: string | undefined;
   quantityMilli: number;
@@ -146,6 +147,12 @@ function validateLine(line: unknown): PendingLine {
   // A free-text line: its description is the line (R-14 free text, trimmed).
   pending.description = requireName(description);
   return pending;
+}
+
+/** M5.8: the line-input validator exported for the sale-draft edit surface
+ * (P-60 edit mode) — the SAME §3.5 contract the create planner enforces. */
+export function validateSaleLineInput(line: unknown): PendingLine {
+  return validateLine(line);
 }
 
 /** The validated sale form: every field confirmed, defaults applied. */

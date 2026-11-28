@@ -259,6 +259,10 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
           ...(body.registeredOn === undefined ? {} : { registeredOn: body.registeredOn }),
           ...(body.tracked === undefined ? {} : { tracked: body.tracked }),
           ...(body.hiddenFromTracker === undefined ? {} : { hiddenFromTracker: body.hiddenFromTracker }),
+          /* M5.8 (P-60 edit): حقول المسودة — قبل التسليم فقط (E-LINES-LOCKED). */
+          ...(body.plannedDeliveryOn === undefined ? {} : { plannedDeliveryOn: body.plannedDeliveryOn }),
+          ...(body.finalPriceFils === undefined ? {} : { finalPriceFils: body.finalPriceFils }),
+          ...(body.lines === undefined ? {} : { lines: body.lines }),
         });
         return jsonResponse({ sale });
       } catch (error) {

@@ -22,6 +22,9 @@ import type {
   BalanceLineDetails,
   ReconcileBoxDiff,
   ReconcileDiffResponse,
+  SaleDraftResponse,
+  LineSuggestionsResponse,
+  CollectContextResponse,
 } from "./shapes.js";
 
 export type {
@@ -41,6 +44,9 @@ export type {
   BalanceLineDetails,
   ReconcileBoxDiff,
   ReconcileDiffResponse,
+  SaleDraftResponse,
+  LineSuggestionsResponse,
+  CollectContextResponse,
 } from "./shapes.js";
 
 /** M5.1 — موديول القراءة الواحد (§8/§8.2): كل رقم معروض مصدره هنا. */
@@ -116,4 +122,42 @@ export function fetchSaleDetails(saleId: string): Promise<SaleDetailsResponse> {
  *  { active, archived } — كل منهما ProductItem[]). */
 export function fetchManageProducts(): Promise<{ active: ProductItem[]; archived: ProductItem[] }> {
   return apiFetch<{ active: ProductItem[]; archived: ProductItem[] }>("/api/manage-v2/products");
+}
+
+/** M5.8 — أرقام مسودة البيع (P-60/P-62): قراءة بجسم — السعر المقترح
+ * والربح المتوقع وتكلفة كل بند، كلها نصوص الخادم الجاهزة. */
+export function fetchSaleDraft(input: {
+  lines: Array<Record<string, unknown>>;
+  finalPriceFils?: number | null;
+  deliveryCostFils?: number;
+}): Promise<SaleDraftResponse> {
+  return apiFetch("/api/manage-v2/sale-draft", {
+    method: "POST",
+    body: JSON.stringify({
+      lines: input.lines,
+      ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
+      ...(input.deliveryCostFils === undefined ? {} : { deliveryCostFils: input.deliveryCostFils }),
+    }),
+  });
+}
+
+/** M5.8 — اقتراحات اختيار البند (P-61): المنتجات النشطة والأوصاف السابقة. */
+export function fetchLineSuggestions(query: string): Promise<LineSuggestionsResponse> {
+  return apiFetch(
+    `/api/manage-v2/line-suggestions${query.length > 0 ? `?q=${encodeURIComponent(query)}` : ""}`,
+  );
+}
+
+/** M5.8 — سياق التحصيل (P-63): مجاميع الأسماء المفتوحة بالاتجاه والخط المقفول. */
+export function fetchCollectContext(input: {
+  direction: "to_me" | "by_me";
+  lineId?: string;
+}): Promise<CollectContextResponse> {
+  return apiFetch("/api/manage-v2/collect-context", {
+    method: "POST",
+    body: JSON.stringify({
+      direction: input.direction,
+      ...(input.lineId === undefined ? {} : { lineId: input.lineId }),
+    }),
+  });
 }

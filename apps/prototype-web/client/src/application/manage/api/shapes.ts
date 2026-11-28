@@ -1,3 +1,45 @@
+/* ── M5.8 (نماذج العمليات P-60…P-68) ─────────────────────────────────── */
+
+/** أرقام مسودة البيع (M5.8 — P-60/P-62): كل قيمة بنص الخادم الجاهز. */
+export interface SaleDraftResponse {
+  lines: Array<{
+    unitCostFils: number | null;
+    /** نص الحقل («18.000») — null عند التكلفة المجهولة. */
+    unitCostText: string | null;
+  }>;
+  suggestedFinalFils: number | null;
+  /** نص الحقل للسعر المقترح («53.000»). */
+  suggestedFinalText: string | null;
+  expectedProfitFils: number | null;
+  /** نص التسمية («15.000 د»). */
+  expectedProfitText: string | null;
+}
+
+/** اقتراحات اختيار البند (M5.8 — P-61). */
+export interface LineSuggestionsResponse {
+  products: Array<{
+    productId: string;
+    name: string;
+    unitLabel: string | null;
+    unitPriceFils: number;
+    unitPriceText: string;
+    usedCount: number;
+  }>;
+  descriptions: Array<{ description: string; usedCount: number }>;
+  exactMatch: boolean;
+}
+
+/** سياق التحصيل (M5.8 — P-63): مجاميع الأسماء والخط المقفول. */
+export interface CollectContextResponse {
+  names: Array<{ name: string; remainingFils: number; remainingText: string }>;
+  locked: {
+    lineId: string;
+    name: string | null;
+    remainingFils: number;
+    remainingText: string;
+  } | null;
+}
+
 /** فترة §8 (C-06): أسبوع/شهر/سنة/منذ البداية. */
 export type ManagePeriod = "week" | "month" | "year" | "since_start";
 
@@ -95,6 +137,8 @@ export interface ManageFiguresResponse {
     outstandingFils: number;
     overdue: boolean;
     text: string;
+    /** M5.8 (P-63): الطلب الذي فتح الخط — قفل «تحصيل على الصف». */
+    saleId: string | null;
   }>;
   salesList: Array<{
     id: string;
@@ -133,6 +177,8 @@ export interface ManageFiguresResponse {
   topProfit: Array<{ productId: string; name: string; profitFils: number; perUnitText: string }>;
   bars: Array<{ label: string; from: string; to: string; netProfitFils: number; incomplete: boolean }>;
   flags: { newUser: boolean; incompletePeriod: boolean; unknownBalance: boolean };
+  /** M5.8 (C-02/C-03): «آخر صندوق استُخدم» — افتراضي حقل الصندوق في النماذج. */
+  lastBoxKind: "cash" | "account" | null;
 }
 
 /** حالة المشروع (M5.2 — P-10/P-11): الاسم + الانقطاع المفتوح بأيامه. */
@@ -197,6 +243,9 @@ export interface SaleDetailsResponse {
     customerRefundDueText: string | null;
     /** P-21 §4: «آخر تعديل» — بتاريخ عمّان من الخادم؛ null إذا لم يُعدّل قط. */
     lastEditOn: string | null;
+    /** M5.8 (P-68 «المبلغ كاملاً»): السعر − الدفعات المقدمة (server-side). */
+    prepaymentFullFils: number | null;
+    prepaymentFullText: string | null;
   };
   /** P-21 «الحالات»: صفوف السجل تعرض الصندوق مع صندوقين فقط (C-10). */
   boxesCount: number;
@@ -207,6 +256,10 @@ export interface SaleDetailsResponse {
     quantityMilli: number;
     unitPriceFils: number | null;
     unitLabel: string | null;
+    /** M5.8 (P-62): التكلفة اللقطة — null لمجهولة. */
+    unitCostFils: number | null;
+    /** M5.8 (P-62): مكونات البند (اللقطة إن عدّلت، وإلا مكونات المنتج). */
+    components: Array<{ name: string; costFils: number }>;
   }>;
   deliveryCosts: Array<{
     operationId: string;

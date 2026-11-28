@@ -1,0 +1,200 @@
+/**
+ * M5.8 (UX P-66 «تحويل» + §5 Q14): نقل مبلغ بين النقد والحساب — ورقة
+ * عمق كاملة من P-37 «تحويل». سطر الاتجاه «من {from} إلى {to}» برصيد كل
+ * صندوق (نص الخادم §8) + أيقونة تبديل + C-01 + C-04. صندوق واحد: الصفحة
+ * غير موجودة أصلًا (الزر مخفي في P-37) — الوصول المباشر يعيد إلى P-37.
+ *
+ * وضع التصحيح (?correct=): الحقول معبّأة والتاريخ الأصلي (OP-CORRECT).
+ * T56: انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { ArrowLeftRight } from "lucide-react";
+import { Button, Notice } from "@/components/primitives";
+import { AmountField } from "@/components/manage/AmountField";
+import { DateLine, boxLabel, type BoxKind } from "@/components/manage/opFormParts";
+import { t } from "@/application/manage/strings";
+import { fill, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { todayInAmman } from "@/application/time";
+import {
+  correctOperation,
+  fetchManageFigures,
+  fetchOperationDetails,
+  isNetworkFailure,
+  transferBetweenBoxes,
+  type ManageFiguresResponse,
+  type OperationVersion,
+} from "@/application/manage/api";
+
+export default function OpTransferPage() {
+  const [, navigate] = useLocation();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const today = todayInAmman();
+  const correctId = params.get("correct");
+  const fromPath = params.get("from");
+
+  const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
+  const [fatalError, setFatalError] = useState<string | null>(null);
+  const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
+  const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
+  const [fromBox, setFromBox] = useState<BoxKind>("cash");
+  const [amountText, setAmountText] = useState("");
+  const [dateText, setDateText] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const requestId = useRef(globalThis.crypto?.randomUUID() ?? `transfer-${Math.random()}`);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchManageFigures("month");
+      setFigures(data);
+      if (correctId !== null) {
+        const details = await fetchOperationDetails(correctId);
+        setCorrectOriginal(details);
+        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+        setDateText(details.effectiveOn);
+        if (details.boxKind !== null) setFromBox(details.boxKind === "account" ? "account" : "cash");
+      }
+      setPhase("ready");
+    } catch (error) {
+      if (isNetworkFailure(error)) {
+        setFatalError(t("E-OFFLINE"));
+        setPhase("error");
+        return;
+      }
+      setPhase("missing");
+    }
+  }, [correctId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (phase === "loading") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
+        <span className="micro-manage-page__loading" />
+      </div>
+    );
+  }
+  if (phase === "error" || phase === "missing") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <div className="micro-manage-sheet__body">
+          <Notice tone="error" role="alert">
+            {phase === "error" ? fatalError : t("e.empty_search")}
+          </Notice>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="secondary" block onClick={() => navigate("/manage/boxes")}>
+            {t("a.back")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const activeBoxes = figures?.boxes.filter(box => box.status === "active") ?? [];
+  /* صندوق واحد: الصفحة غير موجودة (P-37 يخفي زرها) — عودة صادقة. */
+  if (activeBoxes.length < 2) {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <div className="micro-manage-sheet__body">
+          <Notice tone="error">{t("E-BOX-STATE")}</Notice>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="secondary" block onClick={() => navigate("/manage/boxes")}>
+            {t("a.back")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const toBox: BoxKind = fromBox === "cash" ? "account" : "cash";
+  const backTo =
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/") ? fromPath : "/manage/boxes";
+  const boxText = (kind: BoxKind): string => {
+    const box = activeBoxes.find(row => row.kind === kind);
+    if (box === undefined) return boxLabel(kind);
+    return box.balanceFils === null
+      ? `${boxLabel(kind)}: ${t("l.unknown_balance")}`
+      : `${boxLabel(kind)}: ${box.textDashboard ?? ""}`;
+  };
+  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+
+  async function onSave(): Promise<void> {
+    if (amountFils === null || amountFils <= 0) {
+      setFormError(t("E-AMOUNT"));
+      return;
+    }
+    setBusy(true);
+    setFormError(null);
+    try {
+      const input = {
+        requestId: requestId.current,
+        fromBox,
+        toBox,
+        amountFils,
+        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+      };
+      if (correctId !== null) {
+        await correctOperation({
+          requestId: requestId.current,
+          operationId: correctId,
+          inputs: { fromBox, toBox, amountFils, ...(dateText.length > 0 ? { effectiveOn: dateText } : {}) },
+        });
+      } else {
+        await transferBetweenBoxes(input);
+      }
+      navigate(backTo);
+    } catch (error) {
+      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="micro-manage-sheet" dir="rtl">
+      <h1 className="micro-manage-sheet__title">{t("op.transfer")}</h1>
+      <div className="micro-manage-sheet__body">
+        {/* 2. سطر الاتجاه + الأرصدة (نصوص الخادم §8) + التبديل. */}
+        <div className="micro-manage-field">
+          <span className="micro-manage-field__label" data-testid="manage-transfer-direction">
+            {fill("t.from_to", { from: boxText(fromBox), to: boxText(toBox) })}
+          </span>
+          <Button action="secondary" onClick={() => setFromBox(toBox)} data-testid="manage-transfer-swap">
+            <ArrowLeftRight size={16} aria-hidden="true" />
+            {t("op.transfer")}
+          </Button>
+        </div>
+
+        {/* 3. المبلغ (C-01). */}
+        <AmountField
+          label={t("f.amount")}
+          value={amountText}
+          autoFocus
+          testId="manage-transfer-amount"
+          onTextChange={setAmountText}
+        />
+
+        {/* 4. C-04 التاريخ. */}
+        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-transfer-date" />
+
+        {formError ? (
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+        ) : null}
+      </div>
+      <div className="micro-manage-sheet__save">
+        <Button action="commit" block loading={busy} onClick={() => void onSave()}>
+          {t("a.save")}
+        </Button>
+        <Button action="quiet" block onClick={() => navigate(backTo)}>
+          {t("a.back")}
+        </Button>
+      </div>
+    </div>
+  );
+}

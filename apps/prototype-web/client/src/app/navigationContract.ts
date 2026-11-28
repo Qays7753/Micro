@@ -227,6 +227,13 @@ export const canonicalReturnFallbacks: Readonly<Record<string, string>> = {
   "/manage/boxes/split": "/manage/boxes",
   /* M5.6: إضافة مستحق/التزام سابق P-46 تعود إلى P-44 (بيتها). */
   "/manage/balances/add-prior": "/manage/balances",
+  /* M5.8: نماذج العمليات P-60–P-68 — بداية باردة بلا مصدر تعود لبيتها:
+   * الأزرار السريعة من P-10/P-30 والتحويل من P-37. */
+  "/manage/op/sale": "/",
+  "/manage/op/collect": "/",
+  "/manage/op/expense": "/",
+  "/manage/op/owner": "/",
+  "/manage/op/transfer": "/manage/boxes",
 };
 
 /** البديل القانوني لمسار بمعرّف: يُستخرج من نمط المسار لا من قائمة مغلقة. */
@@ -239,6 +246,10 @@ export function canonicalReturnFor(pathname: string): string {
   if (pathname.startsWith("/schedule/")) return "/schedule";
   /* M5.4: تقارير المالية P-31/P-32/P-33 تعود إلى P-30 (بيتها). */
   if (pathname.startsWith("/manage/finance/")) return "/manage/finance";
+  /* M5.8: نموذجا الطلب المرتبطان (توصيل/دفعة) بمعرفهما يعودان إلى متتبّع
+   * الطلبات (بيت الطلب P-20)؛ بلا معرف (وضع التصحيح) يعودان إلى السجل. */
+  if (pathname.startsWith("/manage/op/sale-delivery")) return "/manage/tracker";
+  if (pathname.startsWith("/manage/op/prepayment")) return "/manage/tracker";
   if (pathname.startsWith("/finance/")) return "/finance";
   if (pathname.startsWith("/suppliers/")) return "/suppliers";
   if (pathname.startsWith("/cash/")) return "/cash";
