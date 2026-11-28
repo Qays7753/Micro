@@ -13915,16 +13915,16 @@
         "band": "NORMAL"
       },
       "to": {
-        "nbLoc": 422,
+        "nbLoc": 428,
         "band": "WATCH"
       },
-      "reason": "M2.10–M5.9: مصحِّح OP-CORRECT بقائمة §5 الكاملة وتفاصيل الحركات المعتمِدة (P-80) وحقن أهداف الأصل.",
+      "reason": "M5.8–M5.11: مصحِّح OP-CORRECT بقائمة §5 الكاملة (M5.11: RETURN) وتفاصيل الحركات المعتمِدة (P-80) وحقن أهداف الأصل — سلسلة واحدة من التأسيس.",
       "authorization": {
         "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
-        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->422 nbLOC",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9/M5.11 establishment measured 0->428 nbLOC",
         "ocRef": "ARCH-007"
       },
-      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->422 nbLOC"
+      "trigger": "new-file-enters-band rule — M5.8/M5.9/M5.11 establishment measured 0->428 nbLOC"
     },
     {
       "id": "arch007-2026-11-28-m59-door-baseline",

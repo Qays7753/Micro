@@ -389,9 +389,11 @@ describe("M5.11 — تصحيح مرتجع (§5: RETURN ينضم للمصحِّح
       inputs: { amountFils: 3_000, refund: { mode: "later" } },
     });
     expect(correct.status).toBe(200);
-    const corrected = ((await correct.json()) as {
-      result: { kind: string; amountFils: number; effectiveOn: string };
-    }).result;
+    const corrected = (
+      (await correct.json()) as {
+        result: { kind: string; amountFils: number; effectiveOn: string };
+      }
+    ).result;
     expect(corrected.kind).toBe("OP-RETURN");
     expect(corrected.amountFils).toBe(3_000);
     await withSql(async sql => {
