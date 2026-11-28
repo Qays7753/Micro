@@ -12,9 +12,14 @@
  *  - مطابقة (P-52 r.more.collect/r.less.pay ?recon=1): المبلغ |Δ|
  *    مقفلًا والصندوق صندوق الفرق والتاريخ مقفول على اليوم (G-21).
  *
- * الحفظ: OP-COLLECT (توزيع من الأقدم) أو OP-PAY؛ الوضع الخاص (Q17
- * «لن يُحصَّل») ينتمي لنافذة P-71 (M5.9). حقل «ملاحظة» غير موجود هنا
- * عمدًا: عقد §5 لـOP-COLLECT/OP-PAY مغلق بلا ملاحظة (المواصفة ملزمة).
+ * الحفظ: OP-COLLECT (توزيع من الأقدم) أو OP-PAY. M5.9: نافذتا الموقف
+ * مدمجتان — P-71 «تحصيل أقل من المتبقي» تظهر قبل التسجيل إذا التحصيل
+ * على خط واحد والمبلغ أقل من متبقيه (الخط المقفول، أو اسم له خط واحد
+ * مفتوح §5 OP-COLLECT) بأزرارها الثلاثة («يبقى مستحقاً» = التحصيل فقط؛
+ * «لن يُحصَّل» = التحصيل + Q17 بالباقي في العملية نفسها)؛ وP-72 «الزيادة
+ * المحصَّلة» تظهر بعد التسجيل من نتيجة الرفيق (S-OVERPAY-KEPT بنصها).
+ * «بقي {amount}» رقم خادمي من collect-context (لا طرح في الواجهة).
+ * حقل «ملاحظة» غير موجود عمدًا: عقد §5 مغلق بلا ملاحظة (المواصفة ملزمة).
  * R-25/T55 لكل محاولة، وT56: انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -39,6 +44,7 @@ import {
 } from "@/application/manage/api";
 
 type Direction = "to_me" | "by_me";
+type Step = "form" | "shortfall" | "overpaid";
 
 export default function OpCollectPage() {
   const [, navigate] = useLocation();
@@ -71,6 +77,8 @@ export default function OpCollectPage() {
   const [dateText, setDateText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<Step>("form");
+  const [overpayText, setOverpayText] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `collect-${Math.random()}`);
 
   /* الخط المقفول من الطلب: بقية تسليم (لك) أو رد لعميل (عليك). */
@@ -189,7 +197,25 @@ export default function OpCollectPage() {
         ? "/manage/balances"
         : "/";
 
-  async function onSave(): Promise<void> {
+  /** شرط P-71 (§5): تحصيل على خط واحد (مقفول أو اسم ذي خط واحد مفتوح)
+   *  والمبلغ أقل من متبقيه — سؤال «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل. */
+  function shortfallDue(): boolean {
+    if (direction !== "to_me" || prior || amountFils === null || amountFils <= 0) return false;
+    if (locked) {
+      const remaining = context?.locked?.remainingFils ?? 0;
+      return remaining > 0 && amountFils < remaining;
+    }
+    if (reconMode) return false;
+    const entry = context?.names.find(row => row.name === trimmedName);
+    return (
+      entry !== undefined &&
+      entry.linesCount === 1 &&
+      entry.remainingFils > 0 &&
+      amountFils < entry.remainingFils
+    );
+  }
+
+  function onValidate(): void {
     if (!locked && !reconMode && trimmedName.length === 0) {
       setNameError(t("E-NAME-REQUIRED"));
       return;
@@ -198,6 +224,22 @@ export default function OpCollectPage() {
       setFormError(t("E-AMOUNT"));
       return;
     }
+    if (shortfallDue()) {
+      /* جملة P-71 برقم خادمي: المتبقي بعد هذا التحصيل المرشَّح. */
+      void fetchCollectContext({
+        direction,
+        ...(lineParam !== null ? { lineId: lineParam } : {}),
+        ...(amountFils === null ? {} : { collectFils: amountFils }),
+      })
+        .then(response => setContext(response))
+        .catch(() => undefined);
+      setStep("shortfall");
+      return;
+    }
+    void doSave();
+  }
+
+  async function doSave(shortfall?: "write_off"): Promise<void> {
     setBusy(true);
     setFormError(null);
     try {
@@ -224,7 +266,7 @@ export default function OpCollectPage() {
           },
         });
       } else if (direction === "to_me") {
-        await collectPayment({
+        const outcome = await collectPayment({
           ...common,
           ...(locked && lineParam !== null
             ? { balanceLineId: lineParam }
@@ -233,7 +275,16 @@ export default function OpCollectPage() {
               : {}),
           ...(!locked && trimmedName.length > 0 ? { counterpartyName: trimmedName } : {}),
           ...(prior ? { priorBalance: true } : {}),
+          ...(shortfall === undefined ? {} : { shortfall }),
         });
+        /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق (T23). */
+        const data = outcome.result.data as { messages?: string[]; overpayKeptText?: string } | undefined;
+        if (data?.messages?.includes("S-OVERPAY-KEPT") === true) {
+          setOverpayText(data.overpayKeptText ?? "");
+          setStep("overpaid");
+          setBusy(false);
+          return;
+        }
       } else {
         await payDebt({
           ...common,
@@ -251,6 +302,54 @@ export default function OpCollectPage() {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
       setBusy(false);
     }
+  }
+
+  /* P-72 — الزيادة المحصَّلة (بعد التسجيل؛ من نتيجة الرفيق). */
+  if (step === "overpaid") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line" data-testid="manage-collect-overpaid">
+            {t("S-OVERPAY-KEPT").replace("{amount}", overpayText ?? "")}
+          </p>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="commit" block onClick={() => navigate(reconMode ? "/manage/reconcile" : backTo)}>
+            {t("a.ok")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  /* P-71 — تحصيل أقل من المتبقي على خط واحد (قبل التسجيل). */
+  if (step === "shortfall") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <h1 className="micro-manage-sheet__title">{t("op.collect")}</h1>
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line" data-testid="manage-collect-shortfall">
+            {t("d.short_remaining").replace("{amount}", context?.remainingAfterText ?? "")}
+          </p>
+          {formError ? (
+            <Notice tone="error" role="alert">
+              {formError}
+            </Notice>
+          ) : null}
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="commit" block loading={busy} onClick={() => void doSave()}>
+            {t("f.short_remain")}
+          </Button>
+          <Button action="secondary" block loading={busy} onClick={() => void doSave("write_off")}>
+            {t("f.short_writeoff")}
+          </Button>
+          <Button action="quiet" block onClick={() => setStep("form")}>
+            {t("a.back")}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -396,7 +495,7 @@ export default function OpCollectPage() {
         ) : null}
       </div>
       <div className="micro-manage-sheet__save">
-        <Button action="commit" block loading={busy} onClick={() => void onSave()}>
+        <Button action="commit" block loading={busy} onClick={onValidate}>
           {t("a.save")}
         </Button>
         <Button action="quiet" block onClick={() => navigate(reconMode ? "/manage/reconcile" : backTo)}>

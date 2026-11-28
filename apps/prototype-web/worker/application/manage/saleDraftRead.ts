@@ -47,6 +47,10 @@ export interface SaleDraftFiguresResponse {
   expectedProfitFils: number | null;
   /** Label-style text of the expected profit («17.000 د»). */
   expectedProfitText: string | null;
+  /** M5.9 (P-71 من P-60): المتبقي بعد التحصيل المرشَّح في «حفظ وتم
+   *  التسليم» (السعر الفعلي − التحصيل؛ طرح خادمي) — null عند ≤ 0. */
+  remainingAfterCollectFils: number | null;
+  remainingAfterCollectText: string | null;
 }
 
 /** One line's quantity: default 1000 (× 1), positive milli (E-QTY). */
@@ -209,6 +213,23 @@ export async function readSaleDraftFigures(
     finalPriceFils: optionalFinalPriceFils(body.finalPriceFils),
     deliveryCostFils: optionalDeliveryCostFils(body.deliveryCostFils),
   });
+  /* P-71: التحصيل المرشَّح (إن أُرسل) والمتبقي بعده — طرح خادمي. */
+  const collectFils =
+    body.collectFils === undefined || body.collectFils === null
+      ? null
+      : typeof body.collectFils === "number" && Number.isSafeInteger(body.collectFils) && body.collectFils > 0
+        ? body.collectFils
+        : null;
+  if (body.collectFils !== undefined && body.collectFils !== null && collectFils === null) {
+    throw new OperationRejected("E-AMOUNT");
+  }
+  const effective = optionalFinalPriceFils(body.finalPriceFils) ?? figures.suggestedFinalFils;
+  const remainingAfterCollectFils =
+    effective === null || collectFils === null
+      ? null
+      : effective - collectFils > 0
+        ? effective - collectFils
+        : null;
   return {
     lines: lineFigures.map(l => ({
       unitCostFils: l.unitCostFils,
@@ -220,5 +241,8 @@ export async function readSaleDraftFigures(
     expectedProfitFils: figures.expectedProfitFils,
     expectedProfitText:
       figures.expectedProfitFils === null ? null : `${jodTextFromFils(figures.expectedProfitFils)} د`,
+    remainingAfterCollectFils,
+    remainingAfterCollectText:
+      remainingAfterCollectFils === null ? null : `${jodTextFromFils(remainingAfterCollectFils)} د`,
   };
 }

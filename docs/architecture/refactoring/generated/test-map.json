@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "7410a7b5b385d53bccfcf6244a2cf6e3d74e951d",
+  "head": "0b9cf4ff6128b474032e6ccc9e817a7b4939973a",
   "pages": {
-    "total": 107,
+    "total": 115,
     "map": {
       "pages/AgreementEditor.tsx": {
         "kind": "direct",
@@ -648,10 +648,29 @@
           "pages/manage/NowPage.dom.test.tsx"
         ]
       },
+      "pages/manage/OpCancelOperationPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpWindows.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpCancelSalePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpWindows.dom.test.tsx"
+        ]
+      },
       "pages/manage/OpCollectPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpForms.dom.test.tsx"
+          "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpWindows.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpDeliverPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpWindows.dom.test.tsx"
         ]
       },
       "pages/manage/OpExpensePage.tsx": {
@@ -672,6 +691,18 @@
           "pages/manage/OpForms.dom.test.tsx"
         ]
       },
+      "pages/manage/OpPriceCorrectionPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpWindows.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpReturnPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpWindows.dom.test.tsx"
+        ]
+      },
       "pages/manage/OpSaleDeliveryPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -684,10 +715,28 @@
           "pages/manage/OpSaleForm.dom.test.tsx"
         ]
       },
+      "pages/manage/OpTrackerHidePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpWindows.dom.test.tsx"
+        ]
+      },
       "pages/manage/OpTransferPage.tsx": {
         "kind": "direct",
         "evidence": [
           "pages/manage/OpForms.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpUndoDeliveryPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpWindows.dom.test.tsx"
+        ]
+      },
+      "pages/manage/OpWriteOffPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/OpWindows.dom.test.tsx"
         ]
       },
       "pages/manage/PositionPage.tsx": {

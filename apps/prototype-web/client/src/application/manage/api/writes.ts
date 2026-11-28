@@ -243,7 +243,12 @@ export function deliverSale(input: {
   requestId: string;
   saleId: string;
   actualDeliveryOn?: string;
-  collection?: { amountFils: number; box: "cash" | "account" };
+  collection?: {
+    amountFils: number;
+    box: "cash" | "account";
+    /** M5.9 (P-71): جواب «لن يُحصَّل» للتحصيل الفوري الجزئي. */
+    shortfall?: "write_off";
+  };
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/deliver",
@@ -412,5 +417,96 @@ export function updateSaleFields(input: {
       ...(input.lines === undefined ? {} : { lines: input.lines }),
     },
     freshRequestId("sale-fields"),
+  );
+}
+
+/** M5.9 — OP-CANCEL-SALE (§5، P-73): الإلغاء النهائي — Q15 بالمحتفَظ به
+ * وجواب الرد؛ الإلغاء دائمًا اليوم (استثناء R-26 الصريح). */
+export function cancelSale(input: {
+  requestId: string;
+  saleId: string;
+  keptFils: number;
+  refund?: { mode: "now"; box: "cash" | "account" } | { mode: "later" };
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/cancel-sale",
+    {
+      requestId: input.requestId,
+      saleId: input.saleId,
+      keptFils: input.keptFils,
+      ...(input.refund === undefined ? {} : { refund: input.refund }),
+    },
+    input.requestId,
+  );
+}
+
+/** M5.9 — OP-RETURN (§5، P-74): مرتجع مبلغ على طلب مسلَّم — Q16 وجواب
+ * الرد الإجباري. */
+export function returnSale(input: {
+  requestId: string;
+  saleId: string;
+  amountFils: number;
+  refund: { mode: "now"; box: "cash" | "account" } | { mode: "later" };
+  effectiveOn?: string;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/return",
+    {
+      requestId: input.requestId,
+      saleId: input.saleId,
+      amountFils: input.amountFils,
+      refund: input.refund,
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+    },
+    input.requestId,
+  );
+}
+
+/** M5.9 — OP-UNDO-DELIVERY (§5، P-75): عكس التسليم وتحويل المحصَّل دفعات. */
+export function undoDelivery(input: { requestId: string; saleId: string }): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/undo-delivery",
+    { requestId: input.requestId, saleId: input.saleId },
+    input.requestId,
+  );
+}
+
+/** M5.9 — OP-PRICE-CORRECTION (§5، P-76): تصحيح السعر بعد التسليم — Q20
+ * للقديم وQ5 جديد بالسعر الجديد بتاريخ التسليم الأصلي. */
+export function correctPrice(input: {
+  requestId: string;
+  saleId: string;
+  newPriceFils: number;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/price-correction",
+    { requestId: input.requestId, saleId: input.saleId, newPriceFils: input.newPriceFils },
+    input.requestId,
+  );
+}
+
+/** M5.9 — OP-WRITE-OFF (§5، P-77): «لن يُحصَّل» — Q17 بمبلغ صريح (الافتراضي
+ * كامل المتبقي يحسمه الخادم عند حذفه). */
+export function writeOffLine(input: {
+  requestId: string;
+  balanceLineId: string;
+  amountFils: number;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/write-off",
+    { requestId: input.requestId, balanceLineId: input.balanceLineId, amountFils: input.amountFils },
+    input.requestId,
+  );
+}
+
+/** M5.9 — OP-CANCEL-OPERATION (§5، P-79): إلغاء حركة بحركة عكسية Q20. */
+export function cancelOperation(input: {
+  requestId: string;
+  operationId: string;
+}): Promise<ManageWriteOutcome> {
+  return manageWrite(
+    "/api/manage-v2/cancel-operation",
+    { requestId: input.requestId, operationId: input.operationId },
+    input.requestId,
   );
 }

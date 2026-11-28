@@ -114,7 +114,7 @@ export function planCancelOperation(input: CancelOperationInput): OperationPlan 
       if (delegated.resultData !== undefined) {
         return delegated.resultData(context);
       }
-      await assertCorrectionKeepsBalances(context.tx, ctx.projectId);
+      await assertCorrectionKeepsBalances(context.tx, ctx.projectId, context.operationId);
       return undefined;
     },
   };

@@ -17,12 +17,7 @@ import { Button, EmptyState } from "@/components/primitives";
 import { OrderRow, saleStatusText } from "@/components/manage/OrderRow";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { fill, formatDateR21, jodInputText } from "@/application/manage/presentation";
-import {
-  addSaleToTracker,
-  fetchSaleDetails,
-  hideSaleFromTracker,
-  type SaleDetailsResponse,
-} from "@/application/manage/api";
+import { addSaleToTracker, fetchSaleDetails, type SaleDetailsResponse } from "@/application/manage/api";
 
 /** أسماء أنواع السجل المالي (جدول ج-1) — المفتاح حسب العملية. */
 const HISTORY_KIND_LABELS: Readonly<Record<string, ManageStringKey>> = {
@@ -312,9 +307,10 @@ export default function SaleDetailPage() {
         </section>
       ) : null}
 
-      {/* المتتبّع: الحذف/الإضافة من هنا وحده (إخفاء بلا أثر مالي — T31). */}
+      {/* المتتبّع: الحذف/الإضافة من هنا وحده (إخفاء بلا أثر مالي — T31)؛
+          M5.9 (P-78): الحذف عبر نافذة تأكيد — لم يعد فعلًا مباشرًا. */}
       {sale.tracked && !sale.hiddenFromTracker ? (
-        <Button action="quiet" onClick={() => void hideSaleFromTracker(sale.id).then(() => void load())}>
+        <Button action="quiet" onClick={() => navigate(`/manage/op/tracker-hide/${sale.id}`)}>
           {t("a.hide_tracker")}
         </Button>
       ) : (

@@ -582,7 +582,12 @@ describe("M2.8 T23 mechanism — collect 55 on a 50 sale remainder", () => {
       ),
       "applied",
     );
-    expect(result.data).toEqual({ messages: ["S-OVERPAY-KEPT"] });
+    /* M5.9 (P-72): الرسالة مع مبلغ الزيادة ونصه الجاهز. */
+    expect(result.data).toEqual({
+      messages: ["S-OVERPAY-KEPT"],
+      overpayKeptFils: 5_000,
+      overpayKeptText: "5.000 د",
+    });
     await withSql(async sql => {
       const cashId = await boxIdOf(sql, ctx.projectId, "cash");
       // T23: Q6 50 + Q18 5; REV 55.

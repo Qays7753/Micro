@@ -13,6 +13,9 @@ export interface SaleDraftResponse {
   expectedProfitFils: number | null;
   /** نص التسمية («15.000 د»). */
   expectedProfitText: string | null;
+  /** M5.9 (P-71 من P-60): المتبقي بعد التحصيل المرشَّح — null عند ≤ 0. */
+  remainingAfterCollectFils: number | null;
+  remainingAfterCollectText: string | null;
 }
 
 /** اقتراحات اختيار البند (M5.8 — P-61). */
@@ -31,13 +34,34 @@ export interface LineSuggestionsResponse {
 
 /** سياق التحصيل (M5.8 — P-63): مجاميع الأسماء والخط المقفول. */
 export interface CollectContextResponse {
-  names: Array<{ name: string; remainingFils: number; remainingText: string }>;
+  names: Array<{
+    name: string;
+    remainingFils: number;
+    remainingText: string;
+    /** M5.9 (P-71): عدد خطوط الاسم المفتوحة (السؤال على خط واحد فقط). */
+    linesCount: number;
+  }>;
   locked: {
     lineId: string;
     name: string | null;
     remainingFils: number;
     remainingText: string;
   } | null;
+  /** M5.9 (P-71): المتبقي بعد التحصيل المرشَّح على الخط المقفول. */
+  remainingAfterFils: number | null;
+  remainingAfterText: string | null;
+}
+
+/** سياق التسليم (M5.9 — P-70): أرقام نافذة «تم التسليم» الخادمية. */
+export interface DeliverContextResponse {
+  collectFullFils: number | null;
+  collectFullText: string | null;
+  prepaymentsFils: number;
+  prepaymentsText: string;
+  defaultActualOn: string;
+  latestPrepaymentOn: string | null;
+  remainingAfterFils: number | null;
+  remainingAfterText: string | null;
 }
 
 /** فترة §8 (C-06): أسبوع/شهر/سنة/منذ البداية. */

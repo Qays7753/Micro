@@ -33,6 +33,12 @@ const KIND_LABELS: Readonly<Record<string, ManageStringKey>> = {
   "OP-RECONCILE": "op.reconcile",
 };
 
+/** M5.9 (P-75/P-80): تسمية نوع حركة بمعرفها — من مفاتيح النشاط نفسها. */
+export function activityKindLabelOf(kind: string): string {
+  const key = KIND_LABELS[kind];
+  return key === undefined ? kind : t(key);
+}
+
 /** التسمية الشرطية لجدول ج-١: السابق والإيداع المستدان والسلفة. */
 export function activityKindText(row: ActivityRow): string {
   if (row.kind === "OP-ADD-PRIOR-BALANCE") {

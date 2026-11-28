@@ -30,10 +30,21 @@ export interface CollectContextLocked {
 
 /** The collect-context response — every money value as ready text. */
 export interface CollectContextResponse {
-  /** The names with open lines in the direction, most remaining first. */
-  names: Array<{ name: string; remainingFils: number; remainingText: string }>;
+  /** The names with open lines in the direction, most remaining first.
+   *  M5.9 (P-71): linesCount — عدد خطوط الاسم المفتوحة (سؤال «لن يُحصَّل»
+   *  يظهر فقط على خط واحد §5 OP-COLLECT). */
+  names: Array<{
+    name: string;
+    remainingFils: number;
+    remainingText: string;
+    linesCount: number;
+  }>;
   /** The locked line (P-63 opened on a specific line), if any. */
   locked: CollectContextLocked | null;
+  /** M5.9 (P-71 «بقي {amount}»): المتبقي بعد التحصيل المرشَّح على الخط
+   *  المقفول — طرح خادمي؛ null بلا خط أو عند ≤ 0. */
+  remainingAfterFils: number | null;
+  remainingAfterText: string | null;
 }
 
 /** Read the collect form's context: the direction's per-name totals and
@@ -74,5 +85,23 @@ export async function readCollectContext(
       };
     }
   }
-  return { names, locked };
+  /* P-71: المتبقي بعد التحصيل المرشَّح على الخط المقفول (إن أُرسل). */
+  let remainingAfterFils: number | null = null;
+  if (
+    locked !== null &&
+    typeof body.collectFils === "number" &&
+    Number.isSafeInteger(body.collectFils) &&
+    body.collectFils > 0
+  ) {
+    const left = locked.remainingFils - body.collectFils;
+    remainingAfterFils = left > 0 ? left : null;
+  } else if (locked !== null && body.collectFils === undefined) {
+    remainingAfterFils = locked.remainingFils > 0 ? locked.remainingFils : null;
+  }
+  return {
+    names,
+    locked,
+    remainingAfterFils,
+    remainingAfterText: remainingAfterFils === null ? null : `${jodTextFromFils(remainingAfterFils)} د`,
+  };
 }

@@ -129,7 +129,7 @@ export default function BalanceLinePage() {
             </Button>
             <Button
               action="secondary"
-              onClick={() => navigate(`/manage/op/write-off?line=${details.line.id}`)}
+              onClick={() => navigate(`/manage/op/writeoff?line=${details.line.id}`)}
             >
               {t("f.short_writeoff")}
             </Button>

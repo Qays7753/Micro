@@ -1,0 +1,197 @@
+/**
+ * M5.9 (UX P-74 «المرتجع» + §5 OP-RETURN Q16): ورقة عمق من P-21/P-42.
+ * المبلغ، وسؤال الرد إذا كان أكبر من المتبقي على العميل (المتبقي من
+ * موديول القراءة بخط الطلب — إيجاد لا حساب)، وC-04 التاريخ.
+ * T56: E-OFFLINE ولا يُحفظ شيء.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useParams, useSearch } from "wouter";
+import { Button, Notice } from "@/components/primitives";
+import { AmountField } from "@/components/manage/AmountField";
+import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import { t } from "@/application/manage/strings";
+import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { todayInAmman } from "@/application/time";
+import {
+  fetchManageFigures,
+  fetchOperationDetails,
+  isNetworkFailure,
+  returnSale,
+  type ManageFiguresResponse,
+  type OperationVersion,
+} from "@/application/manage/api";
+
+type RefundChoice = "now" | "later";
+
+export default function OpReturnPage() {
+  const [, navigate] = useLocation();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const routeParams = useParams<{ saleId: string }>();
+  const saleId = routeParams.saleId ?? "";
+  const today = todayInAmman();
+  const correctId = params.get("correct");
+  const fromPath = params.get("from");
+
+  const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
+  const [fatalError, setFatalError] = useState<string | null>(null);
+  const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
+  const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
+  const [amountText, setAmountText] = useState("");
+  const [refund, setRefund] = useState<RefundChoice>("now");
+  const [box, setBox] = useState<BoxKind>("cash");
+  const [dateText, setDateText] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const requestId = useRef(globalThis.crypto?.randomUUID() ?? `return-${Math.random()}`);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchManageFigures("month");
+      setFigures(data);
+      const activeBoxes = data.boxes.filter(box => box.status === "active");
+      setBox(
+        (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
+      );
+      if (correctId !== null) {
+        const operation = await fetchOperationDetails(correctId);
+        setCorrectOriginal(operation);
+        if (operation.amountText !== null)
+          setAmountText(operation.amountText.replace(` ${t("l.currency")}`, ""));
+        setDateText(operation.effectiveOn);
+      }
+      setPhase("ready");
+    } catch (error) {
+      if (isNetworkFailure(error)) {
+        setFatalError(t("E-OFFLINE"));
+        setPhase("error");
+        return;
+      }
+      setPhase("missing");
+    }
+  }, [correctId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (phase === "loading") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
+        <span className="micro-manage-page__loading" />
+      </div>
+    );
+  }
+  if (phase === "error" || phase === "missing") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <div className="micro-manage-sheet__body">
+          <Notice tone="error" role="alert">
+            {phase === "error" ? fatalError : t("e.empty_search")}
+          </Notice>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="secondary" block onClick={() => navigate(backTo())}>
+            {t("a.back")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
+  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+  /* المتبقي على العميل: خط بقية هذا الطلب من موديول القراءة (إيجاد صف). */
+  const remainderLine =
+    figures?.balanceLines.find(row => row.saleId === saleId && row.direction === "to_me") ?? null;
+  const refundVisible =
+    amountFils !== null && remainderLine !== null && amountFils > remainderLine.outstandingFils;
+  const backTo = () =>
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : `/manage/sale/${saleId}`;
+
+  async function onConfirm(): Promise<void> {
+    if (amountFils === null || amountFils <= 0) {
+      setFormError(t("E-AMOUNT"));
+      return;
+    }
+    setBusy(true);
+    setFormError(null);
+    try {
+      await returnSale({
+        requestId: requestId.current,
+        saleId,
+        amountFils,
+        /* §5: جواب الرد لازم دائمًا (now بصندوقه أو later). */
+        refund: refund === "now" ? { mode: "now", box } : { mode: "later" },
+        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+      });
+      navigate(backTo());
+    } catch (error) {
+      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="micro-manage-sheet" dir="rtl">
+      <h1 className="micro-manage-sheet__title">{t("a.return")}</h1>
+      <div className="micro-manage-sheet__body">
+        {/* 2. المبلغ. */}
+        <AmountField
+          label={t("f.amount")}
+          value={amountText}
+          autoFocus
+          testId="manage-return-amount"
+          onTextChange={setAmountText}
+        />
+
+        {/* 3. سؤال الرد إذا المبلغ أكبر من المتبقي على العميل. */}
+        {refundVisible ? (
+          <>
+            <div className="micro-manage-choice" role="group" data-testid="manage-return-refund">
+              <label className="micro-manage-choice__option">
+                <input
+                  type="radio"
+                  name="return-refund"
+                  checked={refund === "now"}
+                  onChange={() => setRefund("now")}
+                />
+                <span>{t("f.refund_now")}</span>
+              </label>
+              <label className="micro-manage-choice__option">
+                <input
+                  type="radio"
+                  name="return-refund"
+                  checked={refund === "later"}
+                  onChange={() => setRefund("later")}
+                />
+                <span>{t("f.refund_later")}</span>
+              </label>
+            </div>
+            {refund === "now" && twoBoxes ? (
+              <BoxPicker value={box} onChange={setBox} testId="manage-return-box" />
+            ) : null}
+          </>
+        ) : null}
+
+        {/* 4. C-04 التاريخ. */}
+        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-return-date" />
+
+        {formError ? (
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+        ) : null}
+      </div>
+      <div className="micro-manage-sheet__save">
+        <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
+          {t("a.confirm")}
+        </Button>
+        <Button action="quiet" block onClick={() => navigate(backTo())}>
+          {t("a.back")}
+        </Button>
+      </div>
+    </div>
+  );
+}

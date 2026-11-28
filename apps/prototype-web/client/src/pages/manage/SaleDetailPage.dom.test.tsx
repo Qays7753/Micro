@@ -261,8 +261,10 @@ describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتت
     detailsApi.mockResolvedValue(details());
     render(<SaleDetailPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.hide_tracker"])).toBeTruthy());
+    /* M5.9 (P-78): الحذف عبر نافذة التأكيد لا فعلاً مباشرًا. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.hide_tracker"]));
-    await waitFor(() => expect(hideApi).toHaveBeenCalledWith("s1"));
+    expect(navigate).toHaveBeenCalledWith("/manage/op/tracker-hide/s1");
+    expect(hideApi).not.toHaveBeenCalled();
 
     /* مخفي: زر الإضافة. */
     detailsApi.mockResolvedValue(details({ hiddenFromTracker: true }));

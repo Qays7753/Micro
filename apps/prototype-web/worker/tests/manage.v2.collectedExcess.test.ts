@@ -138,7 +138,11 @@ describe("M3.10 T23 — deliver 50, collect 55: Q6 50 + Q18 5, REV 55, S-OVERPAY
         "applied",
       );
       // T23's message — stored with the idempotent response.
-      expect(result.data).toEqual({ messages: ["S-OVERPAY-KEPT"] });
+      expect(result.data).toMatchObject({
+        messages: ["S-OVERPAY-KEPT"],
+        overpayKeptFils: 5_000,
+        overpayKeptText: "5.000 د",
+      });
 
       // T23: Q6 50 + Q18 5, in the handler's write order (result.entryIds),
       // exact postings.

@@ -46,7 +46,7 @@ const CORRECT_FORMS: Readonly<Record<string, string>> = {
   "OP-OWNER-DEPOSIT": "/manage/op/owner",
   "OP-OWNER-WITHDRAWAL": "/manage/op/owner",
   "OP-TRANSFER": "/manage/op/transfer",
-  "OP-WRITE-OFF": "/manage/op/write-off",
+  "OP-WRITE-OFF": "/manage/op/writeoff",
   "OP-RETURN": "/manage/op/return",
   "OP-ADD-PRIOR-BALANCE": "/manage/balances/add-prior",
 };

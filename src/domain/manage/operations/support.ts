@@ -22,18 +22,22 @@
 
 /** A §5 operation contract rejection. The code is the spec's literal §11
  * error id; the Arabic message is looked up by the route layer from the
- * strings catalog (no Arabic literals in domain code). */
+ * strings catalog (no Arabic literals in domain code). `details` (M5.9)
+ * carries structured, non-UI context the SCREEN shows beyond the message —
+ * e.g. P-80/P-75's blocking operation ids (ids only; never Arabic text). */
 export class OperationRejected extends Error {
   readonly code: string;
-  constructor(code: string) {
+  readonly details: Record<string, unknown> | undefined;
+  constructor(code: string, details?: Record<string, unknown>) {
     super(`OperationRejected:${code}`);
     this.code = code;
+    if (details !== undefined) this.details = details;
   }
 }
 
-/** Reject with a §11 error code. */
-export function reject(code: string): never {
-  throw new OperationRejected(code);
+/** Reject with a §11 error code (and optional structured details). */
+export function reject(code: string, details?: Record<string, unknown>): never {
+  throw new OperationRejected(code, details);
 }
 
 /** Trimmed non-empty name or E-NAME-REQUIRED (R-14: free text, trimmed). */

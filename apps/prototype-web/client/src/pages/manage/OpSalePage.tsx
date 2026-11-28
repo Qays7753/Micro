@@ -23,6 +23,7 @@ import { useLocation, useSearch } from "wouter";
 import { Minus, Plus } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
+import { LinePickerStep, LineEditStep } from "@/components/manage/OpSaleLineSteps";
 import {
   BoxPicker,
   ChoiceGroup,
@@ -58,19 +59,11 @@ import {
   type SaleDraftResponse,
 } from "@/application/manage/api";
 
-/** مسودة بند في النموذج — نصوص المستخدم الخام + هوية البند. */
-interface LineDraft {
-  key: string;
-  productId: string | null;
-  description: string;
-  quantityText: string;
-  unitPriceText: string;
-  unitLabel: string | null;
-  /** مكونات معدَّلة لهذا الطلب فقط (§3.5) — null = لم تُعدَّل بعد. */
-  editedComponents: Array<{ name: string; costText: string }> | null;
-}
+/* M5.9 (قسمة السطح): مسودة البند المشتركة مع خطوتي P-61/P-62 —
+ * المكوّن يملكها والصفحة تستوردها (الاتجاه المسموح R7). */
+import type { LineDraft } from "@/components/manage/OpSaleLineSteps";
 
-type Step = "form" | "picker" | "line";
+type Step = "form" | "picker" | "line" | "shortfall" | "overpaid";
 type MoneyChoice = "full" | "part" | "none";
 
 /** فروع الظهور المشتركة بين الأوضاع. */
@@ -161,6 +154,7 @@ export default function OpSalePage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [overpayText, setOverpayText] = useState<string | null>(null);
   /* R-25/T55: مفتاح طلب ثابت لكل محاولة حفظ — إعادة المحاولة لا تكرر. */
   const requestIds = useRef({
     sale: globalThis.crypto?.randomUUID() ?? `sale-${Math.random()}`,
@@ -329,6 +323,36 @@ export default function OpSalePage() {
       setFieldError(t("E-NAME-REQUIRED-FOR-DEBT"));
       return;
     }
+    /* M5.9 (P-71 من P-60): تحصيل فوري جزئي على خط البقية الجديد (خط
+     *  واحد) — سؤال «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل، والمتبقي بعد
+     *  التحصيل رقم خادمي من قراءة المسودة (لا طرح في الواجهة). */
+    if (
+      deliver &&
+      mode !== "edit" &&
+      moneyChoice === "part" &&
+      hasPrice &&
+      parseJodInputToFils(partText) !== null &&
+      (parseJodInputToFils(partText) ?? 0) < (effectivePriceFils ?? 0)
+    ) {
+      const partFilsNow = parseJodInputToFils(partText)!;
+      void fetchSaleDraft({
+        lines: apiLines!,
+        ...(effectivePriceFils === null ? {} : { finalPriceFils: effectivePriceFils }),
+        collectFils: partFilsNow,
+      })
+        .then(response => setDraft(response))
+        .catch(() => undefined);
+      setStep("shortfall");
+      return;
+    }
+    void doSaveChain(deliver);
+  }
+
+  async function doSaveChain(deliver: boolean, shortfall?: "write_off"): Promise<void> {
+    if (apiLines === null || apiLines.length === 0) {
+      setFieldError(apiLines === null ? t("E-QTY") : t("E-NO-LINES"));
+      return;
+    }
     setBusy(true);
     setFieldError(null);
     setFormError(null);
@@ -375,11 +399,26 @@ export default function OpSalePage() {
         if (moneyChoice !== "none" && hasPrice) {
           const fullFils = moneyChoice === "full" ? effectivePriceFils : partFils;
           if (fullFils !== null && fullFils > 0) {
-            await deliverSale({
+            const outcome = await deliverSale({
               requestId: requestIds.current.deliver,
               saleId,
-              collection: { amountFils: fullFils, box },
+              collection: {
+                amountFils: fullFils,
+                box,
+                ...(shortfall === undefined ? {} : { shortfall }),
+              },
             });
+            /* P-72: زيادة محصَّلة على متبقي الطلب — من نتيجة الرفيق. */
+            const companion = (
+              outcome.result.data as
+                { companion?: { data?: { messages?: string[]; overpayKeptText?: string } } } | undefined
+            )?.companion;
+            if (companion?.data?.messages?.includes("S-OVERPAY-KEPT") === true) {
+              setOverpayText(companion.data.overpayKeptText ?? "");
+              setStep("overpaid");
+              setBusy(false);
+              return;
+            }
           } else {
             await deliverSale({ requestId: requestIds.current.deliver, saleId });
           }
@@ -426,8 +465,7 @@ export default function OpSalePage() {
           setLines([...lines, line]);
           setStep("form");
         }}
-        onBack={() => setStep(lines.length > 0 ? "form" : "form")}
-        canClose={lines.length > 0}
+        onBack={() => setStep("form")}
       />
     );
   }
@@ -454,6 +492,54 @@ export default function OpSalePage() {
           setStep("form");
         }}
       />
+    );
+  }
+
+  /* ── P-72: الزيادة المحصَّلة (بعد التسجيل). ── */
+  if (step === "overpaid") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line" data-testid="manage-sale-overpaid">
+            {t("S-OVERPAY-KEPT").replace("{amount}", overpayText ?? "")}
+          </p>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="commit" block onClick={() => navigate(reconMode ? "/manage/reconcile" : backTo)}>
+            {t("a.ok")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── P-71: تحصيل أقل من المتبقي (قبل التسجيل؛ خط البقية الجديد). ── */
+  if (step === "shortfall") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <h1 className="micro-manage-sheet__title">{t("f.prepayment_part")}</h1>
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line" data-testid="manage-sale-shortfall">
+            {t("d.short_remaining").replace("{amount}", draft?.remainingAfterCollectText ?? "")}
+          </p>
+          {formError ? (
+            <Notice tone="error" role="alert">
+              {formError}
+            </Notice>
+          ) : null}
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="commit" block loading={busy} onClick={() => void doSaveChain(true)}>
+            {t("f.short_remain")}
+          </Button>
+          <Button action="secondary" block loading={busy} onClick={() => void doSaveChain(true, "write_off")}>
+            {t("f.short_writeoff")}
+          </Button>
+          <Button action="quiet" block onClick={() => setStep("form")}>
+            {t("a.back")}
+          </Button>
+        </div>
+      </div>
     );
   }
 
@@ -798,332 +884,6 @@ export default function OpSalePage() {
           </>
         )}
         <Button action="quiet" block onClick={() => navigate(backTo)}>
-          {t("a.back")}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/* ── P-61: لوحة اختيار البند ──────────────────────────────────────────── */
-
-function LinePickerStep(props: { onPick: (line: LineDraft) => void; onBack: () => void; canClose: boolean }) {
-  const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<LineSuggestionsResponse | null>(null);
-  const [offline, setOffline] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(() => {
-      fetchLineSuggestions(query)
-        .then(response => {
-          if (active) {
-            setSuggestions(response);
-            setOffline(false);
-          }
-        })
-        .catch(() => {
-          if (active) setOffline(true);
-        });
-    }, 200);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [query]);
-
-  const trimmed = query.trim();
-
-  return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("a.add_product")}</h1>
-      <div className="micro-manage-sheet__body">
-        <div className="micro-manage-field">
-          <label className="micro-manage-field__label" htmlFor="manage-picker-search">
-            {t("t.search")}
-          </label>
-          <input
-            id="manage-picker-search"
-            data-testid="manage-picker-search"
-            type="text"
-            autoFocus
-            autoComplete="off"
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-            className="micro-manage-field__input"
-          />
-        </div>
-        {offline ? (
-          <Notice tone="error" role="alert">
-            {t("E-OFFLINE")}
-          </Notice>
-        ) : null}
-        <div className="micro-manage-picker">
-          {/* المنتجات النشطة المطابقة (الأكثر استخداماً أولًا). */}
-          {suggestions?.products.map(product => (
-            <button
-              key={product.productId}
-              type="button"
-              className="micro-manage-picker__row"
-              data-testid={`manage-picker-product-${product.name}`}
-              onClick={() =>
-                props.onPick({
-                  key: globalThis.crypto?.randomUUID() ?? `line-${Math.random()}`,
-                  productId: product.productId,
-                  description: product.name,
-                  quantityText: "1",
-                  unitPriceText: product.unitPriceText,
-                  unitLabel: product.unitLabel,
-                  editedComponents: null,
-                })
-              }
-            >
-              <span className="micro-manage-line__desc">{product.name}</span>
-              <span className="micro-manage-line__meta">{`${product.unitPriceText} ${t("l.currency")}`}</span>
-            </button>
-          ))}
-          {/* الأوصاف النصية السابقة المطابقة. */}
-          {suggestions?.descriptions.map(item => (
-            <button
-              key={item.description}
-              type="button"
-              className="micro-manage-picker__row micro-manage-picker__row--muted"
-              data-testid={`manage-picker-description-${item.description}`}
-              onClick={() =>
-                props.onPick({
-                  key: globalThis.crypto?.randomUUID() ?? `line-${Math.random()}`,
-                  productId: null,
-                  description: item.description,
-                  quantityText: "1",
-                  unitPriceText: "",
-                  unitLabel: null,
-                  editedComponents: null,
-                })
-              }
-            >
-              <span className="micro-manage-line__desc">{item.description}</span>
-              <span className="micro-manage-line__meta">{t("t.description")}</span>
-            </button>
-          ))}
-          {/* النص غير المطابق تمامًا: صف «وصف نصي» جديد. */}
-          {suggestions !== null && trimmed.length > 0 && !suggestions.exactMatch ? (
-            <button
-              type="button"
-              className="micro-manage-picker__row micro-manage-picker__row--muted"
-              data-testid="manage-picker-free-text"
-              onClick={() =>
-                props.onPick({
-                  key: globalThis.crypto?.randomUUID() ?? `line-${Math.random()}`,
-                  productId: null,
-                  description: trimmed,
-                  quantityText: "1",
-                  unitPriceText: "",
-                  unitLabel: null,
-                  editedComponents: null,
-                })
-              }
-            >
-              <span className="micro-manage-line__desc">{trimmed}</span>
-              <span className="micro-manage-line__meta">{t("t.description")}</span>
-            </button>
-          ) : null}
-          {/* لا منتجات: تلميح دون زر — الإضافة من P-22 فقط. */}
-          {suggestions !== null && suggestions.products.length === 0 && trimmed.length === 0 ? (
-            <p className="micro-manage-card__line micro-manage-card__line--secondary">
-              {t("e.empty_products")}
-            </p>
-          ) : null}
-        </div>
-      </div>
-      <div className="micro-manage-sheet__save">
-        <Button action="quiet" block onClick={props.onBack}>
-          {t("a.back")}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/* ── P-62: تحرير البند ────────────────────────────────────────────────── */
-
-function LineEditStep(props: {
-  line: LineDraft;
-  unitCostText: string | null;
-  locked: boolean;
-  onSave: (line: LineDraft) => void;
-  onDelete: () => void;
-  onBack: () => void;
-}) {
-  const [description, setDescription] = useState(props.line.description);
-  const [quantityText, setQuantityText] = useState(props.line.quantityText);
-  const [priceText, setPriceText] = useState(props.line.unitPriceText);
-  const [components, setComponents] = useState<Array<{ name: string; costText: string }>>(
-    props.line.editedComponents ?? [],
-  );
-  const [componentsLoaded, setComponentsLoaded] = useState(props.line.editedComponents !== null);
-  const [error, setError] = useState<string | null>(null);
-
-  /* بند منتج لم تُعدَّل مكوناته بعد: مكونات المنتج الحالية نقطة الانطلاق. */
-  useEffect(() => {
-    if (props.line.productId === null || componentsLoaded) return;
-    let active = true;
-    fetchManageProducts()
-      .then(response => {
-        if (!active) return;
-        const product = [...response.active, ...response.archived].find(
-          item => item.productId === props.line.productId,
-        );
-        if (product !== undefined) {
-          setComponents(
-            product.components.map(component => ({
-              name: component.name,
-              costText: jodInputText(component.costFils),
-            })),
-          );
-        }
-        setComponentsLoaded(true);
-      })
-      .catch(() => {
-        if (active) setComponentsLoaded(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [props.line.productId, componentsLoaded]);
-
-  const isProductLine = props.line.productId !== null;
-
-  function save(): void {
-    if (parseJodInputToFils(quantityText) === null || quantityText.length === 0) {
-      setError(t("E-QTY"));
-      return;
-    }
-    if (priceText.length > 0 && parseJodInputToFils(priceText) === null) {
-      setError(t("E-AMOUNT"));
-      return;
-    }
-    props.onSave({
-      ...props.line,
-      description: isProductLine ? props.line.description : description.trim(),
-      quantityText,
-      unitPriceText: priceText,
-      ...(isProductLine ? { editedComponents: components } : {}),
-    });
-  }
-
-  return (
-    <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("a.edit")}</h1>
-      <div className="micro-manage-sheet__body">
-        {/* تلميح INV-7: التعديل لهذا الطلب فقط (بند من منتجاتي بس). */}
-        {isProductLine ? (
-          <p className="micro-manage-card__line micro-manage-card__line--secondary">
-            {t("l.line_only_this")}
-          </p>
-        ) : null}
-
-        {/* الوصف: بند منتج = الاسم للقراءة؛ بند نصي = قابل للتعديل. */}
-        <div className="micro-manage-field">
-          <span className="micro-manage-field__label">
-            {isProductLine ? t("t.description") : t("t.description")}
-          </span>
-          {isProductLine ? (
-            <p className="micro-manage-card__line">{props.line.description}</p>
-          ) : (
-            <input
-              data-testid="manage-line-description"
-              type="text"
-              value={description}
-              onChange={event => setDescription(event.target.value)}
-              className="micro-manage-field__input"
-            />
-          )}
-        </div>
-
-        {/* الكمية. */}
-        <AmountField
-          label={t("f.quantity")}
-          value={quantityText}
-          testId="manage-line-quantity"
-          onTextChange={setQuantityText}
-        />
-
-        {/* سعر البيع للوحدة (C-01). */}
-        <AmountField
-          label={t("f.unit_price")}
-          value={priceText}
-          testId="manage-line-price"
-          onTextChange={setPriceText}
-        />
-
-        {/* المكونات (بند منتج بس) + تكلفة الوحدة من الخادم. */}
-        {isProductLine ? (
-          <div className="micro-manage-field">
-            <span className="micro-manage-field__label">{t("f.component_name")}</span>
-            <div className="micro-manage-components">
-              {components.map((component, index) => (
-                <div key={index} className="micro-manage-component">
-                  <input
-                    data-testid={`manage-line-component-name-${index}`}
-                    type="text"
-                    value={component.name}
-                    onChange={event =>
-                      setComponents(
-                        components.map((row, i) =>
-                          i === index ? { ...row, name: event.target.value } : row,
-                        ),
-                      )
-                    }
-                    className="micro-manage-field__input"
-                  />
-                  <AmountField
-                    label={t("f.component_cost")}
-                    value={component.costText}
-                    testId={`manage-line-component-cost-${index}`}
-                    onTextChange={text =>
-                      setComponents(
-                        components.map((row, i) => (i === index ? { ...row, costText: text } : row)),
-                      )
-                    }
-                  />
-                  <Button
-                    action="quiet"
-                    onClick={() => setComponents(components.filter((_, i) => i !== index))}
-                  >
-                    {t("a.delete_line")}
-                  </Button>
-                </div>
-              ))}
-              <Button
-                action="secondary"
-                onClick={() => setComponents([...components, { name: "", costText: "" }])}
-              >
-                {t("a.add_component")}
-              </Button>
-            </div>
-            <p
-              className="micro-manage-card__line micro-manage-card__line--secondary"
-              data-testid="manage-line-unit-cost"
-            >
-              {`${t("f.unit_cost")}: ${props.unitCostText ?? t("l.unit_cost_unknown")}`}
-            </p>
-          </div>
-        ) : null}
-
-        {error ? (
-          <p className="micro-manage-field__error" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
-        <Button action="commit" block onClick={save}>
-          {t("a.save")}
-        </Button>
-        <Button action="secondary" block onClick={props.onDelete}>
-          {t("a.delete_line")}
-        </Button>
-        <Button action="quiet" block onClick={props.onBack}>
           {t("a.back")}
         </Button>
       </div>

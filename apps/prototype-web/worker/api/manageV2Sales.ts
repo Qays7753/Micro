@@ -106,6 +106,10 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
                 collection: {
                   amountFils: (body.collection as Record<string, unknown>).amountFils,
                   box: (body.collection as Record<string, unknown>).box,
+                  /* M5.9 (P-71): جواب «لن يُحصَّل» للتحصيل الفوري الجزئي. */
+                  ...((body.collection as Record<string, unknown>).shortfall === undefined
+                    ? {}
+                    : { shortfall: (body.collection as Record<string, unknown>).shortfall }),
                 },
               }),
         }),

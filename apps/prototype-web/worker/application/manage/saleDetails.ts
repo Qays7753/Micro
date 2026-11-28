@@ -11,6 +11,7 @@
 import type postgres from "postgres";
 import { computeManageFigures } from "./readModel.js";
 import { jodTextFromFils } from "../../../../../src/domain/manage/money/index.js";
+import { defaultActualDeliveryOn } from "../../../../../src/domain/manage/operations/deliver.js";
 import { ammanDateString } from "../../clock.ts";
 
 /** بند الطلب (لقطة §3.5) + وحدة عرض المنتج الحالية (لا تحملها اللقطة). */
@@ -82,6 +83,12 @@ export interface SaleDetailsResponse {
      *  في سعر نهائي والقيمة > 0 — رقم الخادم الجاهز (لا طرح في الواجهة). */
     prepaymentFullFils: number | null;
     prepaymentFullText: string | null;
+    /** M5.9 (P-70): تاريخ التسليم الفعلي الافتراضي بقاعدة OP-DELIVER
+     *  (اليوم؛ والمتأخر أحدث المخطط وآخر دفعة T49/T57) — تعبئة الحقل. */
+    deliverDefaultOn: string;
+    /** M5.9 (P-73): كامل الدفعات نصًا جاهزًا (افتراضي «كم المبلغ الذي
+     *  ستحتفظ به؟»). */
+    prepaymentsText: string;
   };
   /** M5.3 (P-21 «الحالات»): عدد الصناديق النشطة — صفوف السجل تعرض الصندوق
    *  مع صندوقين فقط (C-10). */
@@ -284,6 +291,19 @@ export async function readSaleDetails(
     openRefundFils === null || openRefundFils === 0
       ? undefined
       : { outstandingFils: openRefundFils, text: money(openRefundFils) };
+  /* M5.9 (P-70): قاعدة OP-DELIVER الافتراضية — آخر دفعة فعّالة ثم
+   * defaultActualDeliveryOn (الدومين الصرف). */
+  const latestPrepay = (await sql`
+    SELECT e.effective_on::text AS effective_on FROM ledger_entry e
+    JOIN operation o ON o.id = e.operation_id
+    WHERE o.project_id = ${projectId} AND o.sale_id = ${saleId} AND e.entry_type = 'Q4'
+      AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
+    ORDER BY e.effective_on DESC LIMIT 1`) as Array<{ effective_on: string }>;
+  const defaultActualOn = defaultActualDeliveryOn(
+    saleFigure.plannedDeliveryOn,
+    latestPrepay[0]?.effective_on ?? null,
+    today,
+  );
   /* M5.8 (P-68 «المبلغ كاملاً»): السعر النهائي − الدفعات المقدمة — رقم
    * الخادم (لا طرح في الواجهة)؛ null بلا سعر نهائي أو عند ≤ 0. */
   const prepaymentFullFils =
@@ -324,6 +344,9 @@ export async function readSaleDetails(
       /* P-68: السعر − الدفعات المقدمة (server-side؛ > 0 فقط). */
       prepaymentFullFils,
       prepaymentFullText: prepaymentFullFils === null ? null : money(prepaymentFullFils),
+      /* P-70/P-73: القواعد الخادمية لتعبئة حقلي النافذتين. */
+      deliverDefaultOn: defaultActualOn,
+      prepaymentsText: money(saleFigure.prepaymentFils),
     },
     boxesCount: boxRows[0] === undefined ? 0 : Number(boxRows[0].n),
     lines,

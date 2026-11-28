@@ -17,6 +17,7 @@ import { authedRoute } from "../routes.ts";
 import type { ApiRouter } from "../router.ts";
 import { ammanDateString } from "../clock.ts";
 import { readSaleDraftFigures } from "../application/manage/saleDraftRead.js";
+import { readDeliverContext } from "../application/manage/deliverContextRead.js";
 import { readLineSuggestions } from "../application/manage/lineSuggestionsRead.js";
 import { readCollectContext } from "../application/manage/collectContextRead.js";
 import { jsonResponse, projectRead, projectWrite, toHttpError } from "./manageV2Shared.ts";
@@ -44,6 +45,20 @@ export function registerManageV2FormRoutes(router: ApiRouter): void {
       const { sql, projectId } = await projectRead(ctx, auth);
       const query = new URL(ctx.request.url).searchParams.get("q") ?? "";
       return jsonResponse(await readLineSuggestions(sql, projectId, query));
+    }),
+  );
+
+  // M5.9 — P-70's delivery context: «المبلغ كاملاً» للسعر المرشَّح والتاريخ
+  // الفعلي الافتراضي (قراءة بجسم؛ بلا كتابة ولا حجز).
+  router.post(
+    "api/manage-v2/deliver-context",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId, body } = await projectWrite(ctx, auth);
+      try {
+        return jsonResponse(await readDeliverContext(sql, projectId, ammanDateString(Date.now()), body));
+      } catch (error) {
+        toHttpError(error);
+      }
     }),
   );
 

@@ -163,22 +163,41 @@ async function lockSaleAndActiveQ5(
 
 /** The two §5 blocks (E-UNDO-DELIVERY-BLOCKED): an ACTIVE return on the
  * sale, or a payment on one of its customer_refund lines (an active Q7
- * whose AP posting references the line). */
+ * whose AP posting references the line). M5.9 (P-75): the rejection
+ * carries the BLOCKING operations' ids — the screen renders them as C-10
+ * rows the user opens to fix first. */
 async function assertUndoNotBlocked(tx: TxQuery, projectId: string, saleId: string): Promise<void> {
   const activeReturns = (await tx`
-      SELECT 1 FROM ledger_entry e
+      SELECT o.id, o.kind, o.effective_on::text AS effective_on FROM ledger_entry e
       JOIN operation o ON o.id = e.operation_id
       WHERE o.project_id = ${projectId} AND o.sale_id = ${saleId} AND e.entry_type = 'Q16'
-        AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as unknown[];
-  if (activeReturns.length > 0) reject("E-UNDO-DELIVERY-BLOCKED");
+        AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
+    id: string;
+    kind: string;
+    effective_on: string;
+  }>;
   const paidRefunds = (await tx`
-      SELECT 1 FROM ledger_posting p
+      SELECT o.id, o.kind, o.effective_on::text AS effective_on FROM ledger_posting p
       JOIN ledger_entry e ON e.id = p.entry_id
+      JOIN operation o ON o.id = e.operation_id
       JOIN balance_line l ON l.id = p.ref_id AND l.project_id = p.project_id
       WHERE p.project_id = ${projectId} AND p.account = 'AP' AND l.sale_id = ${saleId}
         AND l.kind = 'customer_refund' AND e.entry_type = 'Q7'
-        AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as unknown[];
-  if (paidRefunds.length > 0) reject("E-UNDO-DELIVERY-BLOCKED");
+        AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
+    id: string;
+    kind: string;
+    effective_on: string;
+  }>;
+  const blockers = [...activeReturns, ...paidRefunds];
+  if (blockers.length > 0) {
+    reject("E-UNDO-DELIVERY-BLOCKED", {
+      operations: blockers.map(row => ({
+        operationId: String(row.id),
+        kind: String(row.kind),
+        effectiveOn: String(row.effective_on),
+      })),
+    });
+  }
 }
 
 /** The tied entries (§5): every ACTIVE Q6/Q17 posted against the sale's

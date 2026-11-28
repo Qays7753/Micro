@@ -250,6 +250,16 @@ export function canonicalReturnFor(pathname: string): string {
    * الطلبات (بيت الطلب P-20)؛ بلا معرف (وضع التصحيح) يعودان إلى السجل. */
   if (pathname.startsWith("/manage/op/sale-delivery")) return "/manage/tracker";
   if (pathname.startsWith("/manage/op/prepayment")) return "/manage/tracker";
+  /* M5.9: نوافذ المواقف المرتبطة بطلب تعود إلى طلبه؛ وإلغاء الحركة إلى
+   * تفاصيلها؛ «لن يُحصَّل» بلا سياق إلى المستحقات. */
+  if (pathname.startsWith("/manage/op/deliver/")) return "/manage/tracker";
+  if (pathname.startsWith("/manage/op/cancel-sale/")) return "/manage/tracker";
+  if (pathname.startsWith("/manage/op/return/")) return "/manage/tracker";
+  if (pathname.startsWith("/manage/op/undo-delivery/")) return "/manage/tracker";
+  if (pathname.startsWith("/manage/op/price-correction/")) return "/manage/tracker";
+  if (pathname.startsWith("/manage/op/tracker-hide/")) return "/manage/tracker";
+  if (pathname.startsWith("/manage/op/cancel/")) return "/manage/activity";
+  if (pathname.startsWith("/manage/op/write")) return "/manage/balances";
   if (pathname.startsWith("/finance/")) return "/finance";
   if (pathname.startsWith("/suppliers/")) return "/suppliers";
   if (pathname.startsWith("/cash/")) return "/cash";

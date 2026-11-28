@@ -169,6 +169,15 @@ const ManageOpOwnerPage = lazy(() => import("@/pages/manage/OpOwnerPage"));
 const ManageOpTransferPage = lazy(() => import("@/pages/manage/OpTransferPage"));
 const ManageOpSaleDeliveryPage = lazy(() => import("@/pages/manage/OpSaleDeliveryPage"));
 const ManageOpPrepaymentPage = lazy(() => import("@/pages/manage/OpPrepaymentPage"));
+/* M5.9: نوافذ المواقف P-70–P-80 — أوراق عمق بموقفها (تأكيدات وأسئلة). */
+const ManageOpDeliverPage = lazy(() => import("@/pages/manage/OpDeliverPage"));
+const ManageOpCancelSalePage = lazy(() => import("@/pages/manage/OpCancelSalePage"));
+const ManageOpReturnPage = lazy(() => import("@/pages/manage/OpReturnPage"));
+const ManageOpUndoDeliveryPage = lazy(() => import("@/pages/manage/OpUndoDeliveryPage"));
+const ManageOpPriceCorrectionPage = lazy(() => import("@/pages/manage/OpPriceCorrectionPage"));
+const ManageOpWriteOffPage = lazy(() => import("@/pages/manage/OpWriteOffPage"));
+const ManageOpTrackerHidePage = lazy(() => import("@/pages/manage/OpTrackerHidePage"));
+const ManageOpCancelOperationPage = lazy(() => import("@/pages/manage/OpCancelOperationPage"));
 
 /* EXE-009 (OWN-002): إحالة المسار الموازي القديم لسحب المالك إلى المدخل
  * الموحد — تحفظ وسم ?from كاملًا فيعيد الخروج بعد الحفظ لمصدره الأصلي. */
@@ -224,6 +233,16 @@ export function MicroRouter() {
             <Route path="/manage/op/expense" component={ManageOpExpensePage} />
             <Route path="/manage/op/owner" component={ManageOpOwnerPage} />
             <Route path="/manage/op/transfer" component={ManageOpTransferPage} />
+            {/* M5.9: نوافذ المواقف — مساراتها المؤجلة من M5.2–M5.8. */}
+            <Route path="/manage/op/deliver/:saleId" component={ManageOpDeliverPage} />
+            <Route path="/manage/op/cancel-sale/:saleId" component={ManageOpCancelSalePage} />
+            <Route path="/manage/op/return/:saleId" component={ManageOpReturnPage} />
+            <Route path="/manage/op/undo-delivery/:saleId" component={ManageOpUndoDeliveryPage} />
+            <Route path="/manage/op/price-correction/:saleId" component={ManageOpPriceCorrectionPage} />
+            <Route path="/manage/op/writeoff" component={ManageOpWriteOffPage} />
+            <Route path="/manage/op/write-off" component={ManageOpWriteOffPage} />
+            <Route path="/manage/op/tracker-hide/:saleId" component={ManageOpTrackerHidePage} />
+            <Route path="/manage/op/cancel/:operationId" component={ManageOpCancelOperationPage} />
             <Route path="/manage/activity/:id" component={ManageActivityDetailPage} />
             <Route path="/manage/activity" component={ManageActivityPage} />
             <Route path="/manage/boxes/add" component={ManageBoxAddPage} />

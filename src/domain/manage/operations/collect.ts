@@ -40,6 +40,7 @@
  * No §8 figure is computed here.
  */
 import { buildLedgerEntry, type BuiltLedgerEntry } from "../ledger/index.js";
+import { jodTextFromFils } from "../money/index.js";
 import type { LedgerWriteOffLineKind } from "../ledger/index.js";
 import {
   allocateOldestFirst,
@@ -307,8 +308,10 @@ export function planCollect(input: CollectInput): OperationPlan {
   };
 
   // Set when the Q18 kept-excess fires (T23): the operation result carries
-  // the S-OVERPAY-KEPT message, stored with the idempotent response.
+  // the S-OVERPAY-KEPT message with its amount (M5.9 — P-72 shows the text),
+  // stored with the idempotent response.
   let overpaymentKept = false;
+  let overpayKeptFils = 0;
 
   return {
     write,
@@ -322,6 +325,7 @@ export function planCollect(input: CollectInput): OperationPlan {
       const { allocations, excessFils } = allocateOldestFirst(targets.lines, form.amountFils);
       const single = assertCollectRules(targets, form, allocations, excessFils);
       overpaymentKept = excessFils > 0;
+      overpayKeptFils = excessFils;
       // The entries, in the contract's order.
       write.entries = [
         ...collectBaseEntries(form, boxId, targets.priorLine, allocations),
@@ -338,6 +342,12 @@ export function planCollect(input: CollectInput): OperationPlan {
     // S-OVERPAY-KEPT (T23): decided inside the transaction, stored with the
     // idempotent response — a replay returns it verbatim (R-25).
     resultData: async (): Promise<Record<string, unknown> | undefined> =>
-      overpaymentKept ? { messages: ["S-OVERPAY-KEPT"] } : undefined,
+      overpaymentKept
+        ? {
+            messages: ["S-OVERPAY-KEPT"],
+            overpayKeptFils,
+            overpayKeptText: `${jodTextFromFils(overpayKeptFils)} د`,
+          }
+        : undefined,
   };
 }

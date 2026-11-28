@@ -52,6 +52,8 @@ import {
 export interface DeliverCollectionInput {
   amountFils: unknown;
   box: unknown;
+  /** M5.9 (P-71): جواب «لن يُحصَّل» للتحصيل الفوري الجزئي على خط واحد. */
+  shortfall?: unknown;
 }
 
 export interface DeliverInput extends OperationContextInput {
@@ -63,11 +65,24 @@ export interface DeliverInput extends OperationContextInput {
 /** The optional immediate collection (§5): {amount > 0, box kind}. */
 function optionalCollection(
   collection: DeliverCollectionInput | undefined,
-): { amountFils: number; box: "cash" | "account" } | undefined {
+): { amountFils: number; box: "cash" | "account"; shortfall?: "keep_outstanding" | "write_off" } | undefined {
   if (collection === undefined) return undefined;
   const amountFils = requirePositiveFils(collection.amountFils);
   if (collection.box !== "cash" && collection.box !== "account") reject("E-AMOUNT");
-  return { amountFils, box: collection.box };
+  /* M5.9 (P-71): the single-line shortfall answer rides along (M2.8's
+   * closed vocabulary; undefined = the keep default). */
+  if (
+    collection.shortfall !== undefined &&
+    collection.shortfall !== "keep_outstanding" &&
+    collection.shortfall !== "write_off"
+  ) {
+    reject("E-AMOUNT");
+  }
+  return {
+    amountFils,
+    box: collection.box,
+    ...(collection.shortfall === undefined ? {} : { shortfall: collection.shortfall }),
+  };
 }
 
 /** Plan OP-DELIVER: validate the inputs, resolve the sale's state and post
@@ -125,6 +140,7 @@ export function planDeliver(input: DeliverInput): OperationPlan {
         box: collection.box,
         balanceLineId: resolved.remainderLineId,
         effectiveOn: resolved.actualOn,
+        ...(collection.shortfall === undefined ? {} : { shortfall: collection.shortfall }),
       });
     },
     resultData: async () => {
@@ -194,6 +210,19 @@ async function prepaymentFacts(
       AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
     ORDER BY e.effective_on DESC LIMIT 1`) as Array<{ effective_on: string }>;
   return { totalFils: Number(totals[0]!.total), latestActiveOn: latest[0]?.effective_on ?? null };
+}
+
+/** M5.9 (P-70): the §5 DEFAULT actual date — today; when the planned date
+ * has passed, the LATER of it and the latest active prepayment (T49/T57).
+ * Pure: the sale-details read uses it to prefill the delivery window's
+ * date field (the client never computes a date default). */
+export function defaultActualDeliveryOn(
+  plannedDeliveryOn: string,
+  latestPrepayOn: string | null,
+  today: string,
+): string {
+  if (plannedDeliveryOn >= today) return today;
+  return latestPrepayOn !== null && latestPrepayOn > plannedDeliveryOn ? latestPrepayOn : plannedDeliveryOn;
 }
 
 /** The §5 actual-date rules: default today; when the planned date has

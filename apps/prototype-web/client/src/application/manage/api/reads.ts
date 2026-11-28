@@ -25,6 +25,7 @@ import type {
   SaleDraftResponse,
   LineSuggestionsResponse,
   CollectContextResponse,
+  DeliverContextResponse,
 } from "./shapes.js";
 
 export type {
@@ -47,6 +48,7 @@ export type {
   SaleDraftResponse,
   LineSuggestionsResponse,
   CollectContextResponse,
+  DeliverContextResponse,
 } from "./shapes.js";
 
 /** M5.1 — موديول القراءة الواحد (§8/§8.2): كل رقم معروض مصدره هنا. */
@@ -130,6 +132,8 @@ export function fetchSaleDraft(input: {
   lines: Array<Record<string, unknown>>;
   finalPriceFils?: number | null;
   deliveryCostFils?: number;
+  /** M5.9 (P-71 من P-60): التحصيل المرشَّح — المتبقي بعده رقم خادمي. */
+  collectFils?: number;
 }): Promise<SaleDraftResponse> {
   return apiFetch("/api/manage-v2/sale-draft", {
     method: "POST",
@@ -137,6 +141,7 @@ export function fetchSaleDraft(input: {
       lines: input.lines,
       ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
       ...(input.deliveryCostFils === undefined ? {} : { deliveryCostFils: input.deliveryCostFils }),
+      ...(input.collectFils === undefined ? {} : { collectFils: input.collectFils }),
     }),
   });
 }
@@ -158,6 +163,23 @@ export function fetchCollectContext(input: {
     body: JSON.stringify({
       direction: input.direction,
       ...(input.lineId === undefined ? {} : { lineId: input.lineId }),
+    }),
+  });
+}
+
+/** M5.9 — سياق التسليم (P-70): «المبلغ كاملاً» للسعر المرشَّح والتاريخ
+ * الفعلي الافتراضي والمتبقي بعد التحصيل المرشَّح (P-71). */
+export function fetchDeliverContext(input: {
+  saleId: string;
+  finalPriceFils?: number;
+  collectFils?: number;
+}): Promise<DeliverContextResponse> {
+  return apiFetch("/api/manage-v2/deliver-context", {
+    method: "POST",
+    body: JSON.stringify({
+      saleId: input.saleId,
+      ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
+      ...(input.collectFils === undefined ? {} : { collectFils: input.collectFils }),
     }),
   });
 }

@@ -13785,6 +13785,166 @@
         "ocRef": "ARCH-007"
       },
       "trigger": "within-band-growth rule — chained M5.8 measured 1307->1339 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m59-microrouter",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "reason": "M5.8+M5.9: مسارات نماذج العمليات (٩) ثم نوافذ المواقف (١٠) — سلسلة واحدة من الأساس 299.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "band-escalation rule — chained M5.9 measured 299->433 nbLOC (baseline-chained)",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — chained M5.9 measured 299->433 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m59-navigationcontract",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigationContract.ts",
+      "from": {
+        "nbLoc": 226,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 266,
+        "band": "NORMAL"
+      },
+      "reason": "M5.8+M5.9: بدائل رجوع نماذج العمليات ونوافذ المواقف — سلسلة واحدة من الأساس 226.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.9 measured 226->266 nbLOC (baseline-chained)",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.9 measured 226->266 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-shapes",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 408,
+        "band": "WATCH"
+      },
+      "reason": "M5.7/M5.8: أشكال قراءات مانج المقسومة من reads.ts (D-04) ثم امتدادات النماذج — بيت أنواع العقد وحده.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->408 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->408 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-writes",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 476,
+        "band": "WATCH"
+      },
+      "reason": "M5.1–M5.9: كتابات مانج الرفيعة المتنامية بالمهام (آخرها كتابات نوافذ المواقف الست وshortfall).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->476 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->476 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-opcollectpage",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "reason": "M5.8/M5.9: نموذج تحصيل/سداد P-63 بأوضاعه الخمسة وP-71/P-72 المدمجتين.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->489 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->489 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-opsalepage",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 863,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M5.8/M5.9: تدفق بيع أو طلب P-60 المتصل (النموذج وسلسلة الحفظ وP-71/P-72) بعد قسمة خطوتي P-61/P-62 إلى OpSaleLineSteps (٣٢٤) — سابقة قسمة الملفات الكبيرة.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->863 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->863 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-correct",
+      "date": "2026-11-28",
+      "path": "src/domain/manage/operations/correct.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "reason": "M2.10–M5.9: مصحِّح OP-CORRECT بقائمة §5 الكاملة وتفاصيل الحركات المعتمِدة (P-80) وحقن أهداف الأصل.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->422 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->422 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m59-door-baseline",
+      "date": "2026-11-28",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 725,
+        "band": "WATCH"
+      },
+      "reason": "M5.9: توسيع باب manage/api بكتابات نوافذ المواقف الست وقراءة سياق التسليم (+٧ قيم و+نوع).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.9 measured 617->725 nbLOC (baseline-chained)",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.9 measured 617->725 nbLOC (baseline-chained)"
     }
   ]
 }

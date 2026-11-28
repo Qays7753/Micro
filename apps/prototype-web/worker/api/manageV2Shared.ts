@@ -58,10 +58,15 @@ export async function requireProject(
   return project.id;
 }
 
-/** Map §11 rejections to the HTTP error envelope (400 + the code). */
+/** Map §11 rejections to the HTTP error envelope (400 + the code). M5.9:
+ * a rejection's structured `details` (e.g. P-80/P-75's blocking operation
+ * ids) joins the envelope — ids and codes only, never display text. */
 export function toHttpError(error: unknown): never {
   if (error instanceof OperationRejected) {
-    throw new HttpError(400, error.code.toLowerCase(), { code: error.code });
+    throw new HttpError(400, error.code.toLowerCase(), {
+      code: error.code,
+      ...(error.details === undefined ? {} : error.details),
+    });
   }
   throw error;
 }

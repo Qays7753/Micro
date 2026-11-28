@@ -39,6 +39,7 @@
  * state reads see the POST-REVERSAL balances. The handler stays the single
  * ledger writer.
  */
+import { localDateInAmman } from "../../shared/index.js";
 import { buildLedgerEntry } from "../ledger/index.js";
 import { buildReversalEntry } from "../ledger/buildReversalEntry.js";
 import type { BuiltLedgerEntry, ReversedLedgerEntry } from "../ledger/index.js";
@@ -190,13 +191,38 @@ export function reversalEntriesOf(originals: ReversedLedgerEntry[]): BuiltLedger
  * inside the transaction after every write; a violation is
  * E-CORRECTION-BREAKS-BALANCES (T29: a payment already settled against the
  * line; T35's PRE) and rolls the whole correction back. */
-export async function assertCorrectionKeepsBalances(tx: TxQuery, projectId: string): Promise<void> {
+export async function assertCorrectionKeepsBalances(
+  tx: TxQuery,
+  projectId: string,
+  correctionOperationId?: string,
+): Promise<void> {
   const negative = (await tx`
     SELECT p.account, p.ref_id FROM ledger_posting p
     WHERE p.project_id = ${projectId} AND p.account IN ('AR', 'AP', 'PRE') AND p.ref_id IS NOT NULL
     GROUP BY p.account, p.ref_id
-    HAVING SUM(p.delta_minor) < 0`) as unknown[];
-  if (negative.length > 0) reject("E-CORRECTION-BREAKS-BALANCES");
+    HAVING SUM(p.delta_minor) < 0`) as Array<{ account: string; ref_id: string }>;
+  if (negative.length === 0) return;
+  /* M5.9 (P-80): the DEPENDENT operations — the active operations whose
+   * postings consume the balance that would go negative (the correction's
+   * own Q20 mirrors excluded — they roll back with it). Ids only; the
+   * screen renders them as C-10 rows from its own read. */
+  const refIds = negative.map(row => row.ref_id);
+  const blockers = (await tx`
+    SELECT DISTINCT o.id, o.kind, o.effective_on FROM operation o
+    JOIN ledger_entry e ON e.operation_id = o.id
+    JOIN ledger_posting p ON p.entry_id = e.id
+    WHERE o.project_id = ${projectId} AND o.id <> ${correctionOperationId ?? ""}
+      AND o.status = 'active' AND p.account IN ('AR', 'AP', 'PRE')
+      AND p.ref_id = ANY(${refIds}) AND p.delta_minor < 0
+    ORDER BY o.effective_on, o.id`) as Array<{ id: string; kind: string; effective_on: string | Date }>;
+  reject("E-CORRECTION-BREAKS-BALANCES", {
+    operations: blockers.map(row => ({
+      operationId: String(row.id),
+      kind: String(row.kind),
+      /* التاريخ الخام من الدومين: نواة التاريخ المشتركة تحوّله (R5). */
+      effectiveOn: localDateInAmman(row.effective_on),
+    })),
+  });
 }
 
 /** T35: a prepayment whose sale is already delivered cannot be corrected
@@ -216,10 +242,20 @@ async function assertPrepaymentNotDelivered(
   if (delivered.length > 0) reject("E-CORRECTION-BREAKS-BALANCES");
 }
 
+/** The sale-bound kinds: the ORIGINAL's sale rides along (the correction
+ * never moves the target — M5.8). */
+const SALE_BOUND_KINDS: ReadonlySet<string> = new Set(["OP-PREPAYMENT", "OP-SALE-DELIVERY-COST"]);
+
+/** The line-bound kinds: the ORIGINAL's balance line rides along (M5.9 —
+ * WRITE-OFF explicitly, and COLLECT/PAY when the original was locked on a
+ * line, §5/T52). */
+const LINE_BOUND_KINDS: ReadonlySet<string> = new Set(["OP-WRITE-OFF", "OP-COLLECT", "OP-PAY"]);
+
 /** M5.8: the corrected operation's planner inputs — the corrected inputs
  * over the shared context, the ORIGINAL effective date (§5: unless the
- * corrected inputs move the date itself), and — for the two sale-bound
- * kinds — the ORIGINAL's sale (the correction never moves the target). */
+ * corrected inputs move the date itself), and the ORIGINAL's target ids
+ * (sale / line / counterparty) when the corrected inputs omit them: the
+ * correction never moves the target, only the amounts. */
 function subInputsOf(
   ctx: { projectId: string; createdByAccountId: string; requestId: string; today: string },
   original: OriginalOperation,
@@ -233,14 +269,41 @@ function subInputsOf(
     today: ctx.today,
     effectiveOn: inputs.effectiveOn ?? original.effectiveOn,
   };
-  if (
-    (original.kind === "OP-PREPAYMENT" || original.kind === "OP-SALE-DELIVERY-COST") &&
-    original.saleId !== null &&
-    inputs.saleId === undefined
-  ) {
+  if (SALE_BOUND_KINDS.has(original.kind) && original.saleId !== null && inputs.saleId === undefined) {
     subInputs.saleId = original.saleId;
   }
+  if (
+    LINE_BOUND_KINDS.has(original.kind) &&
+    original.balanceLineId !== null &&
+    inputs.balanceLineId === undefined
+  ) {
+    subInputs.balanceLineId = original.balanceLineId;
+  }
+  injectOriginalCounterparty(original, inputs, subInputs);
   return subInputs;
+}
+
+/** اسم الطرف الأصلي حين تطلبه مخطط المصحَّح ولم يُرسل: EXPENSE بمورده
+ * (آجل) وCOLLECT/PAY باسمه حين لم تُقفل على خط — صف الحركة يحمل الأصل
+ * على أي حال (§3.7). */
+function injectOriginalCounterparty(
+  original: OriginalOperation,
+  inputs: Record<string, unknown>,
+  subInputs: Record<string, unknown>,
+): void {
+  if (original.counterpartyName === null) return;
+  if (original.kind === "OP-EXPENSE" && inputs.supplierName === undefined) {
+    subInputs.supplierName = original.counterpartyName;
+    return;
+  }
+  const lineLocked = subInputs.balanceLineId !== undefined;
+  if (
+    (original.kind === "OP-COLLECT" || original.kind === "OP-PAY") &&
+    !lineLocked &&
+    inputs.counterpartyName === undefined
+  ) {
+    subInputs.counterpartyName = original.counterpartyName;
+  }
 }
 
 /** The correction's FIRST phase, inside the transaction: the kind gate
@@ -371,7 +434,7 @@ export function planCorrect(input: CorrectInput): OperationPlan {
       operationId: string;
       entryIds: string[];
     }): Promise<Record<string, unknown> | undefined> => {
-      await assertCorrectionKeepsBalances(tx, ctx.projectId);
+      await assertCorrectionKeepsBalances(tx, ctx.projectId, correctionId);
       return subPlan?.resultData === undefined
         ? undefined
         : subPlan.resultData({ tx, operationId: correctionId, entryIds });
