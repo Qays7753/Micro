@@ -37,12 +37,11 @@ function seededSnapshot(): LocalStoreSnapshot {
       id: "local-preferences",
       theme: "dark",
       dailyScheduleCapacityMinutes: null,
-      workMode: null,
+      workMode: "mixed",
       actualTimeTrackingEnabled: false,
       installBannerDismissedAt: null,
       lastVerifiedExportAt: null,
       backupReminderEnabled: false,
-      disabledCapabilities: ["suppliers", "inventory"],
       updatedAt: now(),
     },
     costEstimates: [
@@ -118,7 +117,7 @@ describe("G-004 — the five surviving families survive export/restore in a clea
       /* أعلام تعطيل القدرات باقية كما كُتبت — لا فقدان ولا عودة بصمت. */
       const preferences = await target.getPreferences();
       if (!preferences.ok) throw new Error(preferences.message);
-      expect([...(preferences.value?.disabledCapabilities ?? [])].sort()).toEqual(["inventory", "suppliers"]);
+      expect(preferences.value?.workMode).toBe("mixed");
       expect(preferences.value?.backupReminderEnabled).toBe(false);
 
       /* بقية العائلات الأربع كذلك — لقطة الهدف تطابق لقطة المصدر حرفيًا. */
@@ -133,7 +132,7 @@ describe("G-004 — the five surviving families survive export/restore in a clea
     const source = new MemoryLocalStore();
     const seeded = await source.replaceSnapshot({
       ...seededSnapshot(),
-      preferences: { ...seededSnapshot().preferences!, disabledCapabilities: [] },
+      preferences: { ...seededSnapshot().preferences!, workMode: null },
     });
     if (!seeded.ok) throw new Error(seeded.message);
     const transfers = new LocalTransferService(source, now);
@@ -147,6 +146,6 @@ describe("G-004 — the five surviving families survive export/restore in a clea
     if (!confirmed.ok) throw new Error(confirmed.message);
     const preferences = await target.getPreferences();
     if (!preferences.ok) throw new Error(preferences.message);
-    expect(preferences.value?.disabledCapabilities ?? []).toEqual([]);
+    expect(preferences.value?.workMode).toBe(null);
   });
 });

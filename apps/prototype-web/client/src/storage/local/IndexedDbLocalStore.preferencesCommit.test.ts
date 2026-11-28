@@ -49,7 +49,6 @@ describe("commitPreferencesUpdate — guarded atomic preference patch at the wri
         installBannerDismissedAt: null,
         lastVerifiedExportAt: null,
         backupReminderEnabled: true,
-        disabledCapabilities: [],
         lowStockThresholdsMilli: null,
         offeringPreference: null,
         updatedAt: T0,
@@ -81,10 +80,11 @@ describe("commitPreferencesUpdate — guarded atomic preference patch at the wri
         },
       });
       if (!updated.ok || updated.value.outcome === "conflict") throw new Error("should update");
+      /* M6.2 (المرحلة ٦ — تقليص القدرات): الحقل المتقاعد لم يعد يُرسَّح
+       * بقيمة افتراضية — غيابه من الشكل المعلن صار الحالة الصادقة. */
       expect(updated.value.preferences).toMatchObject({
         lastVerifiedExportAt: null,
         backupReminderEnabled: true,
-        disabledCapabilities: [],
         lowStockThresholdsMilli: null,
         updatedAt: T1,
       });

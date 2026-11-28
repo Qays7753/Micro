@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { PreferenceService, readBrowserPersistence } from "./preferenceService";
+import { updateLocalPreferences } from "./updateLocalPreferences";
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
 
 const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
@@ -55,52 +56,45 @@ describe("PreferenceService", () => {
     });
   });
 
-  /* إصلاح المتابعة (SET-003): كل كاتب تفضيلات غير مرتبط يجب أن ينقل
-   * disabledCapabilities كما هو — كتابة السجل كاملًا أسقطت الحقل في ثلاثة
-   * كتّاب فأعادت تفعيل كل القدرات بصمت. */
-  it("keeps disabledCapabilities intact across every unrelated preference writer", async () => {
+  /* M6.2 (المرحلة ٦ — تقليص القدرات): عقد بوابة الدمج نفسه (EXE-002: لا
+   * كاتب يسقط حقلًا قائمًا) يثبت الآن فوق الحقول المعلنة الحية — وبقيت
+   * عينة المفتاح المتقاعد (disabledCapabilities) تثبت أن السجل الفيزيائي
+   * القديم يُنقل حرفيًا بلا قارئ. */
+  it("keeps every existing preference field intact across each unrelated writer", async () => {
     let stamp = 0;
     const store = new MemoryLocalStore();
     const service = new PreferenceService(store, () => `2026-09-16T0${stamp++}:00:00.000Z`);
-    const disabled = await service.saveDisabledCapabilities(["orders", "inventory"]);
-    if (!disabled.ok) throw new Error(disabled.message);
+    /* بذر عبر بوابة الدمج نفسها: حقلان معلنان ومفتاح متقاعد من M6.2 (فيزيائي فقط). */
+    const seeded = await updateLocalPreferences(
+      store,
+      { workMode: "mixed", backupReminderEnabled: true },
+      () => "2026-09-16T00:00:00.000Z",
+    );
+    if (!seeded.ok) throw new Error("seed failed");
+    await store.savePreferences({ ...seeded.value, disabledCapabilities: ["orders"] } as typeof seeded.value);
 
     await expect(service.save("dark")).resolves.toEqual({ ok: true, preference: "dark" });
-    await expect(service.readDisabledCapabilities()).resolves.toEqual({
-      ok: true,
-      disabled: ["orders", "inventory"],
-    });
-
     await expect(service.markVerifiedExport()).resolves.toMatchObject({ ok: true });
-    await expect(service.readDisabledCapabilities()).resolves.toEqual({
+    await expect(service.saveBackupReminderEnabled(false)).resolves.toMatchObject({
       ok: true,
-      disabled: ["orders", "inventory"],
+      enabled: false,
     });
-
-    await expect(service.saveBackupReminderEnabled(false)).resolves.toEqual({ ok: true, enabled: false });
-    await expect(service.readDisabledCapabilities()).resolves.toEqual({
-      ok: true,
-      disabled: ["orders", "inventory"],
-    });
-
     await expect(service.saveInstallBannerDismissal()).resolves.toMatchObject({ ok: true });
-    await expect(service.readDisabledCapabilities()).resolves.toEqual({
-      ok: true,
-      disabled: ["orders", "inventory"],
-    });
 
-    /* لا يفقد الكاتبُ غيرَ المرتبط حقولًا أخرى أيضًا. */
     const saved = await store.getPreferences();
     if (!saved.ok || !saved.value) throw new Error("preferences should exist");
-    expect(saved.value.theme).toBe("dark");
+    expect(saved.value.workMode).toBe("mixed");
     expect(saved.value.backupReminderEnabled).toBe(false);
+    expect(saved.value.theme).toBe("dark");
     expect(saved.value.installBannerDismissedAt).toBeTruthy();
     expect(saved.value.lastVerifiedExportAt).toBeTruthy();
+    /* المفتاح المتقاعد يُنقل فيزيائيًا ببوابة الدمج بلا قارئ ولا كاتب. */
+    expect((saved.value as Record<string, unknown>).disabledCapabilities).toEqual(["orders"]);
   });
 
-  it("a legacy preferences record without the capabilities field reads as all capabilities enabled", async () => {
+  it("a legacy preferences record without optional fields keeps its live keys untouched through the merge gateway", async () => {
     const store = new MemoryLocalStore();
-    /* سجل قديم قبل حزمة SET-003 — لا حقل disabledCapabilities إطلاقًا. */
+    /* سجل قديم قبل الحقول الاختيارية اللاحقة — بلا offeringPreference. */
     const legacy = await store.savePreferences({
       id: "local-preferences",
       theme: "light",
@@ -109,21 +103,20 @@ describe("PreferenceService", () => {
       actualTimeTrackingEnabled: false,
       installBannerDismissedAt: null,
       updatedAt: "2026-09-01T00:00:00.000Z",
-    });
+    } as Parameters<typeof store.savePreferences>[0]);
     if (!legacy.ok) throw new Error(legacy.message);
     const service = new PreferenceService(store, () => "2026-09-16T09:00:00.000Z");
-    await expect(service.readDisabledCapabilities()).resolves.toEqual({ ok: true, disabled: [] });
-    /* وأول حفظ بعده يرسّخ الحقل بلا مساس ببقية السجل. */
+    /* وأول حفظ بعده يرسّخ الحقول الاختيارية بقيمها الصادقة بلا مساس ببقية السجل. */
     await expect(service.save("system")).resolves.toMatchObject({ ok: true });
     const after = await store.getPreferences();
     if (!after.ok || !after.value) throw new Error("preferences should exist");
-    expect(after.value.disabledCapabilities).toEqual([]);
     expect(after.value.theme).toBe("system");
+    expect(after.value.backupReminderEnabled).toBe(true);
   });
 
   /* حارس العقد: أي دالة عامة جديدة على PreferenceService تُلزم هذا الاختبار
    * بالتحديث — فلا يعود مضاعف اختباري ناقص إلى الرفض غير المعالج الصامت
-   * (عطل CI: preferences.readDisabledCapabilities is not a function). */
+   * (عطل CI تاريخي: دالة عامة بلا تحديث القائمة — النمط باقٍ). */
   it("exposes exactly the public contract Settings surfaces rely on", () => {
     const publicMethods = Object.getOwnPropertyNames(PreferenceService.prototype)
       .filter(name => name !== "constructor")
@@ -135,14 +128,12 @@ describe("PreferenceService", () => {
       "markVerifiedExport",
       "readBackupReminderEnabled",
       "readBrowserPersistence",
-      "readDisabledCapabilities",
       "readInstallBannerDismissal",
       "readLastVerifiedExport",
       "readLowStockThresholds",
       "readOfferingPreference",
       "save",
       "saveBackupReminderEnabled",
-      "saveDisabledCapabilities",
       "saveInstallBannerDismissal",
       "saveLowStockThreshold",
       "saveOfferingPreference",
@@ -182,7 +173,11 @@ describe("PreferenceService.offeringPreference — single-source optional neutra
     const store = new MemoryLocalStore();
     const service = new PreferenceService(store, () => `2026-10-28T0${stamp++}:00:00.000Z`);
     await service.save("dark");
-    await service.saveDisabledCapabilities(["orders"]);
+    await updateLocalPreferences(
+      store,
+      { workMode: "time_focused" },
+      () => `2026-10-28T0${stamp++}:00:00.000Z`,
+    );
     await service.saveBackupReminderEnabled(false);
     await service.saveLowStockThreshold("wood", 8000);
     const saved = await service.saveOfferingPreference("services");
@@ -190,7 +185,7 @@ describe("PreferenceService.offeringPreference — single-source optional neutra
     const record = await store.getPreferences();
     if (!record.ok || !record.value) throw new Error("preferences should exist");
     expect(record.value.theme).toBe("dark");
-    expect(record.value.disabledCapabilities).toEqual(["orders"]);
+    expect(record.value.workMode).toBe("time_focused");
     expect(record.value.backupReminderEnabled).toBe(false);
     expect(record.value.lowStockThresholdsMilli).toEqual({ wood: 8000 });
     expect(record.value.offeringPreference).toBe("services");

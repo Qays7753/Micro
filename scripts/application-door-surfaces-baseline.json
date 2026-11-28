@@ -1,413 +1,412 @@
 {
- "version": 1,
- "description": "R5/S2 ratchet baseline (check-application-door-surfaces.mjs): exact value+type export surfaces of every application door (any-depth index.ts) plus the production application root-file set. Widening, shrinking, an unregistered new door/nested barrel/root barrel/root file, a deleted door, or a wildcard export (export * / export * as ns) all FAIL. Deliberate surface changes update this file in the same PR with a dated note. | Dated additions (2026-11-22, Post-Group 6 continuous completion/DOC-041, owner order 7593b9c4): (G01) network door +4 values/+2 types for the account role-lifecycle commands (final decision ب/Q5); (G02) the NEW admin door registered with its exact surface — the Q129 Platform Admin panel unit (pages/admin + application/admin) built as a separate unit for later extraction, zero Manage financial access. | M5.4 (2026-11-28, Phase-5 continuous execution): manage/api door +1 value (fetchRecentActivity — آخر 5 حركات C-10 للصفحة P-30 §10) و+1 type (ActivityRow)؛ المسار GET /api/manage-v2/recent-activity قراءة فقط خلف R-24. | M5.5 (2026-11-28, Phase-5 continuous execution): manage/api door +3 values (addManageBox/mergeManageBoxes/splitManageBoxes — كتابات عمليات الصناديق §5 P-38/P-39/P-40). | M5.6 (2026-11-28, Phase-5 continuous execution): manage/api door +4 values (fetchActivityLog/fetchOperationDetails/fetchBalanceLine قراءات P-41/P-42/P-45 + addPriorBalance كتابة P-46) و+5 types. | M5.7 (2026-11-28, Phase-5): +3 values (فروق المطابقة قراءةً وإنهاؤها وتحويل §7.1-2) و+2 types.",
- "notes": [
-  "S16 (DOC-025, 2026-11-03): home door surface re-anchored with UNIT-003 — the S16 view model types (glimpse + follow-up brief) replace the retired W43 shapes (facts/insight/period-number/today-item); PC-3 intentional change in the same PR.",
-  "UXR-05/W04 (PERF-003 — عقد ٣٠ §2.2، تسجيل في فحوص المرحلة النهائية W05 2026-11-06): باب النشاط أضاف النوع ActivityReadPage لسطح سجل النشاط (قراءة بحد مُفصح عنه وhasMore حقيقي) — توسيع مقصود موثق في نفس الـPR #384 بأمر المرحلة النهائية (DOC-032/WS-248)؛ مستهلكه FinanceActivity واختباره activityService.paging/FinanceActivity.paging.",
-  "DOC-036 (استكمال المالك 2026-11-12/13، ocRef WS-249): باب التوصيل توسع عمدًا بسبع دوال — موافقة الطرفين الصريحة على retry/hold/return (اقتراح/سحب/قرار؛ OD10)، تعليمات صاحب المشروع من awaiting_instructions (عقد 21 §3.2-3 فاعلها المالك)، والتعديل المؤثر بنسخ مقترح/قبول (OD11). PC-3 تغيير مقصود في نفس الـPR؛ بلا حذف لأي عضو قائم.",
-  "EX-D21/EX-D19 (DOC-037، Phase B — 2026-11-14): توسيع مقصود لباب الشبكة — خدمة Ask Micro (fetchAskStatus/askQuestion وأنواعها) + نوع NetworkWorkspace لعضويات مساحات العمل؛ نفس باب API نفس الأصل بلا أي كتابة محلية؛ موثق في رأس index.ts نفسه (PC-3).",
-  "EX-D23 M3 (DOC-040 — أمر المالك 2026-11-14 MANAGE-ONLINE-IMPLEMENTATION-PROMPT-EN.md §6-M3): باب الشبكة أضاف سطح خدمة Manage المتصلة (حالة الربط/القدرة + القراءات المصرحة + مسار الربط المزدوج بسر يُولَّد داخل Manage) — توسيع مقصود موثق في نفس الالتزام (PC-3)؛ مستهلكه Profile عبر components/profile/ManageOnlineSection.tsx واختباره Profile.manageOnline.dom.",
-  "EX-D23 M4 (DOC-040 — أمر المالك 2026-11-14 §6-M4): باب الشبكة أضاف الكتابة المتصلة saveManageRecord (UPSERT حتمي بCAS — «محفوظ» بعد تأكيد الخادم فقط) — توسيع مقصود موثق في نفس الالتزام (PC-3).",
-  "EX-D23 M5 (DOC-040 — أمر المالك 2026-11-14 §6-M5): باب الشبكة أضاف مسار الترحيل الاصطناعي (تطبيق/حالة/رجوع بالإثبات المزدوج §2-ب) — توسيع مقصود موثق في نفس الالتزام (PC-3).",
-  "EX-D23 M6 (DOC-040 — أمر المالك 2026-11-14 §6-M6): باب الشبكة أضاف قراءة وضع القطع المحروس (معطل افتراضيًا ولا مسار يبدله — قرار مشغل مباشر بعد بوابة المالك النهائية) — توسيع مقصود موثق في نفس الالتزام (PC-3).",
-  "Post-Group 6 W1 (WS-251/DOC-041 — EX-D24 أ-3/أ-7، 2026-11-21): باب الشبكة أضاف جلسات الأجهزة (fetchDeviceSessions/signOutAllDevices — قرار أ-7) وإنشاء المشروع الواحد الصريح (createWorkspace — قرار أ-3/أ-4) والنوع DeviceSession؛ PC-3 توسيع مقصود مؤرخ في نفس الالتزام.",
-  "WS-251/DOC-041 (Post-Group 6 Wave 2 — 2026-11-21، أمر المالك POST-GROUP6-REMEDIATION @ ab08ec74): باب السوق توسع عمدًا بثلاث دوال ونوعين — كشف رقم المورد المدقق revealSupplierPhone (قرار د-1/§8-3)، الأعداد التشغيلية fetchMarketOpsCounts (Q154)، وإدارة التصنيفات الهرمية putMarketCategories (Q49/Q146) مع النوعين ListingVariant وMarketCategoryNode — وحُذف submitVendorProfile لأن مراجعة ملف المورد أُلغيت بقرار المالك النهائي (Q4/Q28: التفعيل بإكمال الملف وقَبول الشروط). PC-3 تغيير مقصود في نفس الـPR.",
-  "Post-Group 6 Wave 3 (DOC-041، 2026-11-21): توسيع سطح باب التوصيل بثلاث وظائف القرار النهائي (إلغاء السائق قبل الاستلام Q106، بلاغ «لم يحضر» Q242، سحب موافقة كشف بيانات المستلم MD-01) وباب الشبكة بوظيفتي اشتراك تنبيهات Web Push أفضل الجهد (G09 د-6) — تعديل مقصود بنفس الـPR بتوثيق مؤرخ.",
-  "الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §5.3، نفس-الـPR 2026-11-22): +نوعان على باب الشبكة (AskDraftField وAskDraftProposal) — نوعا مسودة Ask القابلة للتحرير لمستهلكيهما (AskDraftCard وAskMicro)؛ تصحيح ما فات توصيلهما في الالتزام الأصلي؛ توسيع مقصود PC-3.",
-  "الملحق §10.2-7 (DOC-041/WS-251 — أمر المالك 2026-11-22، نفس-الـPR): باب الشبكة أضاف دالتي موافقة اسأل Micro القابلة للسحب (grantAskConsent/revokeAskConsent) ونوع حالة الحكم AskGovernance (الموافقة + الحدان اليوميان: ٢٠ سؤالًا و١٠٠٠٠ نيورون بلا مسار مدفوع) — توسيع مقصود موثق (PC-3)؛ مستهلكه صفحة AskMicro واختبارات AskMicro.governance.dom.",
-  "الملحق §10.2 (DOC-041/WS-251 — أمر المالك 2026-11-22، نفس-الـPR): باب جديد لبيت اسأل Micro (application/ask) — السجل المحلي النصي وبناء الحدث المالي المقترح؛ تسجيل الباب الجديد بأساسه المضبوط (4 قيم ونوع واحد) كسابقة باب admin المسجل بأمر الاستكمال نفسه (PC-3 مؤرخ).",
-  "الملحق §10.2-7-2 (قرار المالك 2026-11-22 — DOC-041/WS-251، إعادة إرساء موثقة بنفس الـPR): باب اسأل أعيد إرساؤه — الدرجان الحرّان القديمان (loadAskHistory/recordAskExchange) خرجا ودخلت الخدمة القابلة للحقن AskHistoryService تركّبها جذر التركيب كالمعتاد، بعد أن صار السجل المحلي عند منفذ التخزين في المهايئين كليهما (نمط مسودات النماذج — listAskHistory/saveAskHistoryEntry)؛ النوع AskHistoryEntry كما هو.",
-  "M1.9a (Wave C fix-up — §10/§11 + §14.2/D-7، 2026-11-26، نفس الـPR): باب كتالوج نصوص مانج الجديد manage/strings سُجل بسطحه الحي المضبوط — ٣ قيم (MANAGE_STRING_KEYS وMANAGE_STRINGS_AR وt) ونوع واحد (ManageStringKey). نص مهمة M1.9a توقع أيضًا translate وTextCatalog ولم تنفذهما M1.8 (مواصفة M1.8 تسمي t(key) وحدها) — الأساس يثبت السطح الحي لا التوقع (PC-3 مؤرخ)؛ التسجيل بتصحيح M1.9a المعتمد من المالك.",
-  "M5.1 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR 2026-11-28): بابان جديدان لبيت مانج العميل — manage/api (عميل HTTP رفيع لعمليات §5 وقراءات §8: ٤ قيم و٨ أنواع) وmanage/presentation (تنسيق الإدخال R-1a/R-20 والعرض R-19/R-21 واستيفاء الكتالوج وخرائط الأخطاء: ٨ قيم) — سابقة باب manage/strings نفسها (PC-3 مؤرخ).",
-  "M5.2 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR 2026-11-28): توسيع مقصود للبابين — manage/api (+7 قيم: قراءة حالة المشروع وسجل المطابقة وصفوف الطلبات وكشف الانقطاع وإعادة التسمية والتحصيل/السداد الفوري لـP-13؛ +3 أنواع) وmanage/presentation (+قيمتان: تنسيق اللوحة R-20/G-24 ويوم الغد بالنواة المشتركة)؛ PC-3 مؤرخ بنفس الـPR.",
-  "M6.1 (المرحلة ٦ — جرد الحذف، 2026): أُزيلت أبواب مانج المالية القديمة [activity, agreements, assets, budgets, cash, catalog, collections, cost, drafts, finance, financial-pulse, financial-records, follow-up, fulfillment, home, inventory, loans, owner-money, parties, scheduling, suppliers] مع مجالاتها وصفحاتها (قرار D-1/D-7) — إعادة إرساء موثقة: الخرائط أدناه هي الشجرة الحية وحدها (١٦ بابًا)؛ باب time انكمش إلى حد «اليوم» المعياري وحده، وباب transfers فقد صدّرات منسق استكمال الحسابات والإدخال الافتتاحي الموجه مع ملفاتهما المحذوفة، وباب ask فقد بانيتي الأحداث المالية المقترحة (انكماش مقصود موثق بنفس الالتزام)."
- ],
- "doors": {
-  "admin": {
-   "value": [
-    "adminCancelBooking",
-    "fetchAdminDecisions",
-    "fetchAdminQueues",
-    "searchAdminUsers",
-    "suspendAdminIdentity"
-   ],
-   "type": [
-    "AdminDecision",
-    "AdminQueueItem",
-    "AdminQueues",
-    "AdminUserResult"
-   ],
-   "wildcards": []
+  "version": 1,
+  "description": "R5/S2 ratchet baseline (check-application-door-surfaces.mjs): exact value+type export surfaces of every application door (any-depth index.ts) plus the production application root-file set. Widening, shrinking, an unregistered new door/nested barrel/root barrel/root file, a deleted door, or a wildcard export (export * / export * as ns) all FAIL. Deliberate surface changes update this file in the same PR with a dated note. | Dated additions (2026-11-22, Post-Group 6 continuous completion/DOC-041, owner order 7593b9c4): (G01) network door +4 values/+2 types for the account role-lifecycle commands (final decision ب/Q5); (G02) the NEW admin door registered with its exact surface — the Q129 Platform Admin panel unit (pages/admin + application/admin) built as a separate unit for later extraction, zero Manage financial access. | M5.4 (2026-11-28, Phase-5 continuous execution): manage/api door +1 value (fetchRecentActivity — آخر 5 حركات C-10 للصفحة P-30 §10) و+1 type (ActivityRow)؛ المسار GET /api/manage-v2/recent-activity قراءة فقط خلف R-24. | M5.5 (2026-11-28, Phase-5 continuous execution): manage/api door +3 values (addManageBox/mergeManageBoxes/splitManageBoxes — كتابات عمليات الصناديق §5 P-38/P-39/P-40). | M5.6 (2026-11-28, Phase-5 continuous execution): manage/api door +4 values (fetchActivityLog/fetchOperationDetails/fetchBalanceLine قراءات P-41/P-42/P-45 + addPriorBalance كتابة P-46) و+5 types. | M5.7 (2026-11-28, Phase-5): +3 values (فروق المطابقة قراءةً وإنهاؤها وتحويل §7.1-2) و+2 types.",
+  "notes": [
+    "S16 (DOC-025, 2026-11-03): home door surface re-anchored with UNIT-003 — the S16 view model types (glimpse + follow-up brief) replace the retired W43 shapes (facts/insight/period-number/today-item); PC-3 intentional change in the same PR.",
+    "UXR-05/W04 (PERF-003 — عقد ٣٠ §2.2، تسجيل في فحوص المرحلة النهائية W05 2026-11-06): باب النشاط أضاف النوع ActivityReadPage لسطح سجل النشاط (قراءة بحد مُفصح عنه وhasMore حقيقي) — توسيع مقصود موثق في نفس الـPR #384 بأمر المرحلة النهائية (DOC-032/WS-248)؛ مستهلكه FinanceActivity واختباره activityService.paging/FinanceActivity.paging.",
+    "DOC-036 (استكمال المالك 2026-11-12/13، ocRef WS-249): باب التوصيل توسع عمدًا بسبع دوال — موافقة الطرفين الصريحة على retry/hold/return (اقتراح/سحب/قرار؛ OD10)، تعليمات صاحب المشروع من awaiting_instructions (عقد 21 §3.2-3 فاعلها المالك)، والتعديل المؤثر بنسخ مقترح/قبول (OD11). PC-3 تغيير مقصود في نفس الـPR؛ بلا حذف لأي عضو قائم.",
+    "EX-D21/EX-D19 (DOC-037، Phase B — 2026-11-14): توسيع مقصود لباب الشبكة — خدمة Ask Micro (fetchAskStatus/askQuestion وأنواعها) + نوع NetworkWorkspace لعضويات مساحات العمل؛ نفس باب API نفس الأصل بلا أي كتابة محلية؛ موثق في رأس index.ts نفسه (PC-3).",
+    "EX-D23 M3 (DOC-040 — أمر المالك 2026-11-14 MANAGE-ONLINE-IMPLEMENTATION-PROMPT-EN.md §6-M3): باب الشبكة أضاف سطح خدمة Manage المتصلة (حالة الربط/القدرة + القراءات المصرحة + مسار الربط المزدوج بسر يُولَّد داخل Manage) — توسيع مقصود موثق في نفس الالتزام (PC-3)؛ مستهلكه Profile عبر components/profile/ManageOnlineSection.tsx واختباره Profile.manageOnline.dom.",
+    "EX-D23 M4 (DOC-040 — أمر المالك 2026-11-14 §6-M4): باب الشبكة أضاف الكتابة المتصلة saveManageRecord (UPSERT حتمي بCAS — «محفوظ» بعد تأكيد الخادم فقط) — توسيع مقصود موثق في نفس الالتزام (PC-3).",
+    "EX-D23 M5 (DOC-040 — أمر المالك 2026-11-14 §6-M5): باب الشبكة أضاف مسار الترحيل الاصطناعي (تطبيق/حالة/رجوع بالإثبات المزدوج §2-ب) — توسيع مقصود موثق في نفس الالتزام (PC-3).",
+    "EX-D23 M6 (DOC-040 — أمر المالك 2026-11-14 §6-M6): باب الشبكة أضاف قراءة وضع القطع المحروس (معطل افتراضيًا ولا مسار يبدله — قرار مشغل مباشر بعد بوابة المالك النهائية) — توسيع مقصود موثق في نفس الالتزام (PC-3).",
+    "Post-Group 6 W1 (WS-251/DOC-041 — EX-D24 أ-3/أ-7، 2026-11-21): باب الشبكة أضاف جلسات الأجهزة (fetchDeviceSessions/signOutAllDevices — قرار أ-7) وإنشاء المشروع الواحد الصريح (createWorkspace — قرار أ-3/أ-4) والنوع DeviceSession؛ PC-3 توسيع مقصود مؤرخ في نفس الالتزام.",
+    "WS-251/DOC-041 (Post-Group 6 Wave 2 — 2026-11-21، أمر المالك POST-GROUP6-REMEDIATION @ ab08ec74): باب السوق توسع عمدًا بثلاث دوال ونوعين — كشف رقم المورد المدقق revealSupplierPhone (قرار د-1/§8-3)، الأعداد التشغيلية fetchMarketOpsCounts (Q154)، وإدارة التصنيفات الهرمية putMarketCategories (Q49/Q146) مع النوعين ListingVariant وMarketCategoryNode — وحُذف submitVendorProfile لأن مراجعة ملف المورد أُلغيت بقرار المالك النهائي (Q4/Q28: التفعيل بإكمال الملف وقَبول الشروط). PC-3 تغيير مقصود في نفس الـPR.",
+    "Post-Group 6 Wave 3 (DOC-041، 2026-11-21): توسيع سطح باب التوصيل بثلاث وظائف القرار النهائي (إلغاء السائق قبل الاستلام Q106، بلاغ «لم يحضر» Q242، سحب موافقة كشف بيانات المستلم MD-01) وباب الشبكة بوظيفتي اشتراك تنبيهات Web Push أفضل الجهد (G09 د-6) — تعديل مقصود بنفس الـPR بتوثيق مؤرخ.",
+    "الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §5.3، نفس-الـPR 2026-11-22): +نوعان على باب الشبكة (AskDraftField وAskDraftProposal) — نوعا مسودة Ask القابلة للتحرير لمستهلكيهما (AskDraftCard وAskMicro)؛ تصحيح ما فات توصيلهما في الالتزام الأصلي؛ توسيع مقصود PC-3.",
+    "الملحق §10.2-7 (DOC-041/WS-251 — أمر المالك 2026-11-22، نفس-الـPR): باب الشبكة أضاف دالتي موافقة اسأل Micro القابلة للسحب (grantAskConsent/revokeAskConsent) ونوع حالة الحكم AskGovernance (الموافقة + الحدان اليوميان: ٢٠ سؤالًا و١٠٠٠٠ نيورون بلا مسار مدفوع) — توسيع مقصود موثق (PC-3)؛ مستهلكه صفحة AskMicro واختبارات AskMicro.governance.dom.",
+    "الملحق §10.2 (DOC-041/WS-251 — أمر المالك 2026-11-22، نفس-الـPR): باب جديد لبيت اسأل Micro (application/ask) — السجل المحلي النصي وبناء الحدث المالي المقترح؛ تسجيل الباب الجديد بأساسه المضبوط (4 قيم ونوع واحد) كسابقة باب admin المسجل بأمر الاستكمال نفسه (PC-3 مؤرخ).",
+    "الملحق §10.2-7-2 (قرار المالك 2026-11-22 — DOC-041/WS-251، إعادة إرساء موثقة بنفس الـPR): باب اسأل أعيد إرساؤه — الدرجان الحرّان القديمان (loadAskHistory/recordAskExchange) خرجا ودخلت الخدمة القابلة للحقن AskHistoryService تركّبها جذر التركيب كالمعتاد، بعد أن صار السجل المحلي عند منفذ التخزين في المهايئين كليهما (نمط مسودات النماذج — listAskHistory/saveAskHistoryEntry)؛ النوع AskHistoryEntry كما هو.",
+    "M1.9a (Wave C fix-up — §10/§11 + §14.2/D-7، 2026-11-26، نفس الـPR): باب كتالوج نصوص مانج الجديد manage/strings سُجل بسطحه الحي المضبوط — ٣ قيم (MANAGE_STRING_KEYS وMANAGE_STRINGS_AR وt) ونوع واحد (ManageStringKey). نص مهمة M1.9a توقع أيضًا translate وTextCatalog ولم تنفذهما M1.8 (مواصفة M1.8 تسمي t(key) وحدها) — الأساس يثبت السطح الحي لا التوقع (PC-3 مؤرخ)؛ التسجيل بتصحيح M1.9a المعتمد من المالك.",
+    "M5.1 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR 2026-11-28): بابان جديدان لبيت مانج العميل — manage/api (عميل HTTP رفيع لعمليات §5 وقراءات §8: ٤ قيم و٨ أنواع) وmanage/presentation (تنسيق الإدخال R-1a/R-20 والعرض R-19/R-21 واستيفاء الكتالوج وخرائط الأخطاء: ٨ قيم) — سابقة باب manage/strings نفسها (PC-3 مؤرخ).",
+    "M5.2 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR 2026-11-28): توسيع مقصود للبابين — manage/api (+7 قيم: قراءة حالة المشروع وسجل المطابقة وصفوف الطلبات وكشف الانقطاع وإعادة التسمية والتحصيل/السداد الفوري لـP-13؛ +3 أنواع) وmanage/presentation (+قيمتان: تنسيق اللوحة R-20/G-24 ويوم الغد بالنواة المشتركة)؛ PC-3 مؤرخ بنفس الـPR.",
+    "M6.1 (المرحلة ٦ — جرد الحذف، 2026): أُزيلت أبواب مانج المالية القديمة [activity, agreements, assets, budgets, cash, catalog, collections, cost, drafts, finance, financial-pulse, financial-records, follow-up, fulfillment, home, inventory, loans, owner-money, parties, scheduling, suppliers] مع مجالاتها وصفحاتها (قرار D-1/D-7) — إعادة إرساء موثقة: الخرائط أدناه هي الشجرة الحية وحدها (١٦ بابًا)؛ باب time انكمش إلى حد «اليوم» المعياري وحده، وباب transfers فقد صدّرات منسق استكمال الحسابات والإدخال الافتتاحي الموجه مع ملفاتهما المحذوفة، وباب ask فقد بانيتي الأحداث المالية المقترحة (انكماش مقصود موثق بنفس الالتزام).",
+    "M6.2 (المرحلة ٦ — تقليص القدرات، 2026-11-28): باب التفضيلات −قيمة isKnownCapabilityId و−نوع CapabilityId مع حذف طبقة القدرات كاملة (إرساء موثق نفس-الـPR)."
+  ],
+  "doors": {
+    "admin": {
+      "value": [
+        "adminCancelBooking",
+        "fetchAdminDecisions",
+        "fetchAdminQueues",
+        "searchAdminUsers",
+        "suspendAdminIdentity"
+      ],
+      "type": [
+        "AdminDecision",
+        "AdminQueueItem",
+        "AdminQueues",
+        "AdminUserResult"
+      ],
+      "wildcards": []
+    },
+    "ask": {
+      "value": [
+        "AskHistoryService"
+      ],
+      "type": [
+        "AskHistoryEntry"
+      ],
+      "wildcards": []
+    },
+    "delivery": {
+      "value": [
+        "answerContactAttempt",
+        "attachDriverEvidence",
+        "cancelDeliveryRequest",
+        "confirmDeliveryOutcome",
+        "confirmStatement",
+        "createDeliveryRequest",
+        "decideDeliveryChange",
+        "decideDeliveryConsent",
+        "decideDeliveryQuote",
+        "declareCollection",
+        "driverAcceptRequest",
+        "driverCancelBeforePickup",
+        "driverDeclare",
+        "driverDeclineRequest",
+        "driverRequestDetail",
+        "driverSubmitQuote",
+        "fetchBookingDetail",
+        "fetchDriverDirectory",
+        "fetchDriverPortal",
+        "fetchDriverRequests",
+        "fetchDriverStatements",
+        "fetchOwnerOverview",
+        "fetchOwnerStatements",
+        "proposeDeliveryChange",
+        "proposeDeliveryConsent",
+        "rateDeliveryBooking",
+        "recordDeliveryInstructions",
+        "reportNoShow",
+        "revokeRecipientConsent",
+        "setAcceptingNew",
+        "submitDeliveryRequest",
+        "submitDriverApplication",
+        "submitDriverStatement",
+        "toggleSavedDriver",
+        "uploadDriverEvidence",
+        "uploadVehicleProof",
+        "upsertDriverProfileDraft",
+        "upsertDriverVehicleDraft",
+        "withdrawDeliveryChange",
+        "withdrawDeliveryConsent"
+      ],
+      "type": [
+        "BookingDetail",
+        "DriverDirectoryEntryDto",
+        "DriverPortalState",
+        "DriverRequestSummary",
+        "DriverStatementSummary",
+        "OwnerRequestSummary"
+      ],
+      "wildcards": []
+    },
+    "diagnostics": {
+      "value": [
+        "localDiagnostics",
+        "routeTemplateFor"
+      ],
+      "type": [],
+      "wildcards": []
+    },
+    "estimates": {
+      "value": [],
+      "type": [
+        "CostEstimateInput",
+        "CostEstimateService"
+      ],
+      "wildcards": []
+    },
+    "input": {
+      "value": [
+        "allowsEnglishNumericText",
+        "blurEnglishNumericText",
+        "echoQuantityMilli",
+        "focusEnglishNumericText",
+        "formatEnglishNumericValue",
+        "formatEnglishQuantityEcho",
+        "normalizeAsciiDigits",
+        "parseEnglishNumericText",
+        "parseEnglishQuantityText",
+        "percentToBpsExact"
+      ],
+      "type": [
+        "EnglishNumericKind"
+      ],
+      "wildcards": []
+    },
+    "manage/api": {
+      "value": [
+        "addManageBox",
+        "addPriorBalance",
+        "addSaleDeliveryCost",
+        "addSaleToTracker",
+        "archiveManageProduct",
+        "cancelOperation",
+        "cancelSale",
+        "collectPayment",
+        "correctOperation",
+        "correctPrice",
+        "createSale",
+        "deliverSale",
+        "detectAbsence",
+        "fetchActivityLog",
+        "fetchBalanceLine",
+        "fetchCollectContext",
+        "fetchDeliverContext",
+        "fetchLineSuggestions",
+        "fetchManageFigures",
+        "fetchManageProducts",
+        "fetchManageProject",
+        "fetchManageSaleRows",
+        "fetchOperationDetails",
+        "fetchRecentActivity",
+        "fetchReconcileDiff",
+        "fetchReconciliationLog",
+        "fetchSaleDetails",
+        "fetchSaleDraft",
+        "finishReconcile",
+        "hideSaleFromTracker",
+        "isNetworkFailure",
+        "manageErrorCode",
+        "mergeManageBoxes",
+        "ownerDeposit",
+        "ownerWithdrawal",
+        "payDebt",
+        "recordExpense",
+        "recordPrepayment",
+        "renameProject",
+        "returnSale",
+        "saveManageProduct",
+        "setupProject",
+        "splitManageBoxes",
+        "transferBetweenBoxes",
+        "undoDelivery",
+        "updateSaleFields",
+        "writeOffLine"
+      ],
+      "type": [
+        "ActivityCompoundRow",
+        "ActivityLogFilters",
+        "ActivityLogRow",
+        "ActivityRow",
+        "BalanceLineDetails",
+        "CollectContextResponse",
+        "DeliverContextResponse",
+        "Figure",
+        "LineSuggestionsResponse",
+        "ManageFiguresResponse",
+        "ManageOperationResult",
+        "ManagePeriod",
+        "ManageWriteOutcome",
+        "OperationVersion",
+        "ProductItem",
+        "ProjectStateResponse",
+        "ReconcileBoxDiff",
+        "ReconcileDiffResponse",
+        "ReconciliationLogResponse",
+        "SaleDetailsResponse",
+        "SaleDraftResponse",
+        "SaleRow",
+        "SetupBoxOpening",
+        "SetupBoxSlot",
+        "UnknownFigure"
+      ],
+      "wildcards": []
+    },
+    "manage/presentation": {
+      "value": [
+        "MANAGE_FILS_PER_JOD",
+        "ageTextR19",
+        "fill",
+        "formatDateR21",
+        "formatMonthR21",
+        "jodDashboardAmount",
+        "jodInputText",
+        "manageErrorText",
+        "nextLocalDate",
+        "parseJodInputToFils",
+        "shiftLocalDate",
+        "weekStartAnchor"
+      ],
+      "type": [],
+      "wildcards": []
+    },
+    "manage/strings": {
+      "value": [
+        "MANAGE_STRINGS_AR",
+        "MANAGE_STRING_KEYS",
+        "t"
+      ],
+      "type": [
+        "ManageStringKey"
+      ],
+      "wildcards": []
+    },
+    "market": {
+      "value": [
+        "attachListingMedia",
+        "browseMarketListings",
+        "confirmListingAvailability",
+        "createListingDraft",
+        "directUpdateListing",
+        "estimateMaterialValue",
+        "fetchListingDetail",
+        "fetchMarketMeta",
+        "fetchMarketOpsCounts",
+        "fetchVendorListingDraft",
+        "fetchVendorOverview",
+        "formatMicroJodAsJod",
+        "listingLifecycleAction",
+        "putMarketCategories",
+        "reportListing",
+        "revealSupplierPhone",
+        "submitListing",
+        "toggleSavedListing",
+        "updateListingDraft",
+        "uploadListingImage",
+        "upsertVendorProfile"
+      ],
+      "type": [
+        "EstimateInput",
+        "EstimateResult",
+        "ListingDraftInput",
+        "ListingVariant",
+        "MarketCategoryNode",
+        "MarketMeta",
+        "PublicListingDetail",
+        "PublicListingSummary",
+        "VendorListingDraft",
+        "VendorOverview"
+      ],
+      "wildcards": []
+    },
+    "network": {
+      "value": [
+        "ApiError",
+        "apiDownload",
+        "apiFetch",
+        "apiUpload",
+        "applyManageMigration",
+        "askQuestion",
+        "cancelDriverDraft",
+        "cancelSupplierDraft",
+        "confirmManageLink",
+        "createWorkspace",
+        "fetchAskStatus",
+        "fetchDeviceSessions",
+        "fetchManageFamilies",
+        "fetchManageFamilyRecords",
+        "fetchManageMigrationStatus",
+        "fetchManageMode",
+        "fetchManageOnlineState",
+        "fetchSession",
+        "generateManageProofSecret",
+        "grantAskConsent",
+        "newIdempotencyKey",
+        "registerPushSubscription",
+        "removeDriverRole",
+        "removePushSubscription",
+        "removeSupplierRole",
+        "revokeAskConsent",
+        "rollbackManageMigration",
+        "saveManageRecord",
+        "signOut",
+        "signOutAllDevices",
+        "startGoogleSignIn",
+        "startManageLink",
+        "unlinkManage"
+      ],
+      "type": [
+        "ApiCallOptions",
+        "ApiErrorShape",
+        "AskAnswer",
+        "AskDraftField",
+        "AskDraftProposal",
+        "AskGovernance",
+        "AskStatus",
+        "AskStatusContext",
+        "DeviceSession",
+        "ManageFamilies",
+        "ManageFamilyRecords",
+        "ManageFamilySummary",
+        "ManageLinkStartResult",
+        "ManageMigrationEntry",
+        "ManageMigrationReceipt",
+        "ManageOnlineState",
+        "ManageRecordSaveResult",
+        "ManageRecordView",
+        "ManageWorkspaceOnlineState",
+        "NetworkSession",
+        "NetworkWorkspace",
+        "RoleDraftCancelled",
+        "RoleRemoved"
+      ],
+      "wildcards": []
+    },
+    "planning": {
+      "value": [
+        "IDEA_REVIEW_QUESTIONS",
+        "computeHourValue",
+        "computeIdeaReview",
+        "computeInvoiceShare",
+        "computeSalesQuantity",
+        "previewPlanningCalculation",
+        "suggestPlanningPrice"
+      ],
+      "type": [
+        "PlanningToolsResult"
+      ],
+      "wildcards": []
+    },
+    "preferences": {
+      "value": [
+        "isOfferingPreference"
+      ],
+      "type": [
+        "BrowserPersistenceReading",
+        "OfferingPreference",
+        "PreferenceService",
+        "ThemePreference"
+      ],
+      "wildcards": []
+    },
+    "security": {
+      "value": [
+        "retireLocalLockRecord"
+      ],
+      "type": [
+        "LockRetirementOutcome"
+      ],
+      "wildcards": []
+    },
+    "time": {
+      "value": [
+        "todayInAmman"
+      ],
+      "type": [],
+      "wildcards": []
+    },
+    "transfers": {
+      "value": [
+        "IMPORT_FILE_BYTES_LIMIT_MESSAGE",
+        "MAX_IMPORT_FILE_UNITS",
+        "isWithinImportFileBytes"
+      ],
+      "type": [
+        "BoundRestoreIntent",
+        "LocalTransferService",
+        "PreparedImport",
+        "RestoreIntentContext",
+        "RestoreResult",
+        "TransferPreview",
+        "TransferSummary"
+      ],
+      "wildcards": []
+    }
   },
-  "ask": {
-   "value": [
-    "AskHistoryService"
-   ],
-   "type": [
-    "AskHistoryEntry"
-   ],
-   "wildcards": []
-  },
-  "delivery": {
-   "value": [
-    "answerContactAttempt",
-    "attachDriverEvidence",
-    "cancelDeliveryRequest",
-    "confirmDeliveryOutcome",
-    "confirmStatement",
-    "createDeliveryRequest",
-    "decideDeliveryChange",
-    "decideDeliveryConsent",
-    "decideDeliveryQuote",
-    "declareCollection",
-    "driverAcceptRequest",
-    "driverCancelBeforePickup",
-    "driverDeclare",
-    "driverDeclineRequest",
-    "driverRequestDetail",
-    "driverSubmitQuote",
-    "fetchBookingDetail",
-    "fetchDriverDirectory",
-    "fetchDriverPortal",
-    "fetchDriverRequests",
-    "fetchDriverStatements",
-    "fetchOwnerOverview",
-    "fetchOwnerStatements",
-    "proposeDeliveryChange",
-    "proposeDeliveryConsent",
-    "rateDeliveryBooking",
-    "recordDeliveryInstructions",
-    "reportNoShow",
-    "revokeRecipientConsent",
-    "setAcceptingNew",
-    "submitDeliveryRequest",
-    "submitDriverApplication",
-    "submitDriverStatement",
-    "toggleSavedDriver",
-    "uploadDriverEvidence",
-    "uploadVehicleProof",
-    "upsertDriverProfileDraft",
-    "upsertDriverVehicleDraft",
-    "withdrawDeliveryChange",
-    "withdrawDeliveryConsent"
-   ],
-   "type": [
-    "BookingDetail",
-    "DriverDirectoryEntryDto",
-    "DriverPortalState",
-    "DriverRequestSummary",
-    "DriverStatementSummary",
-    "OwnerRequestSummary"
-   ],
-   "wildcards": []
-  },
-  "diagnostics": {
-   "value": [
-    "localDiagnostics",
-    "routeTemplateFor"
-   ],
-   "type": [],
-   "wildcards": []
-  },
-  "estimates": {
-   "value": [],
-   "type": [
-    "CostEstimateInput",
-    "CostEstimateService"
-   ],
-   "wildcards": []
-  },
-  "input": {
-   "value": [
-    "allowsEnglishNumericText",
-    "blurEnglishNumericText",
-    "echoQuantityMilli",
-    "focusEnglishNumericText",
-    "formatEnglishNumericValue",
-    "formatEnglishQuantityEcho",
-    "normalizeAsciiDigits",
-    "parseEnglishNumericText",
-    "parseEnglishQuantityText",
-    "percentToBpsExact"
-   ],
-   "type": [
-    "EnglishNumericKind"
-   ],
-   "wildcards": []
-  },
-  "manage/api": {
-   "value": [
-    "addManageBox",
-    "addPriorBalance",
-    "addSaleDeliveryCost",
-    "addSaleToTracker",
-    "archiveManageProduct",
-    "cancelOperation",
-    "cancelSale",
-    "collectPayment",
-    "correctOperation",
-    "correctPrice",
-    "createSale",
-    "deliverSale",
-    "detectAbsence",
-    "fetchActivityLog",
-    "fetchBalanceLine",
-    "fetchCollectContext",
-    "fetchDeliverContext",
-    "fetchLineSuggestions",
-    "fetchManageFigures",
-    "fetchManageProducts",
-    "fetchManageProject",
-    "fetchManageSaleRows",
-    "fetchOperationDetails",
-    "fetchRecentActivity",
-    "fetchReconcileDiff",
-    "fetchReconciliationLog",
-    "fetchSaleDetails",
-    "fetchSaleDraft",
-    "finishReconcile",
-    "hideSaleFromTracker",
-    "isNetworkFailure",
-    "manageErrorCode",
-    "mergeManageBoxes",
-    "ownerDeposit",
-    "ownerWithdrawal",
-    "payDebt",
-    "recordExpense",
-    "recordPrepayment",
-    "renameProject",
-    "returnSale",
-    "saveManageProduct",
-    "setupProject",
-    "splitManageBoxes",
-    "transferBetweenBoxes",
-    "undoDelivery",
-    "updateSaleFields",
-    "writeOffLine"
-   ],
-   "type": [
-    "ActivityCompoundRow",
-    "ActivityLogFilters",
-    "ActivityLogRow",
-    "ActivityRow",
-    "BalanceLineDetails",
-    "CollectContextResponse",
-    "DeliverContextResponse",
-    "Figure",
-    "LineSuggestionsResponse",
-    "ManageFiguresResponse",
-    "ManageOperationResult",
-    "ManagePeriod",
-    "ManageWriteOutcome",
-    "OperationVersion",
-    "ProductItem",
-    "ProjectStateResponse",
-    "ReconcileBoxDiff",
-    "ReconcileDiffResponse",
-    "ReconciliationLogResponse",
-    "SaleDetailsResponse",
-    "SaleDraftResponse",
-    "SaleRow",
-    "SetupBoxOpening",
-    "SetupBoxSlot",
-    "UnknownFigure"
-   ],
-   "wildcards": []
-  },
-  "manage/presentation": {
-   "value": [
-    "MANAGE_FILS_PER_JOD",
-    "ageTextR19",
-    "fill",
-    "formatDateR21",
-    "formatMonthR21",
-    "jodDashboardAmount",
-    "jodInputText",
-    "manageErrorText",
-    "nextLocalDate",
-    "parseJodInputToFils",
-    "shiftLocalDate",
-    "weekStartAnchor"
-   ],
-   "type": [],
-   "wildcards": []
-  },
-  "manage/strings": {
-   "value": [
-    "MANAGE_STRINGS_AR",
-    "MANAGE_STRING_KEYS",
-    "t"
-   ],
-   "type": [
-    "ManageStringKey"
-   ],
-   "wildcards": []
-  },
-  "market": {
-   "value": [
-    "attachListingMedia",
-    "browseMarketListings",
-    "confirmListingAvailability",
-    "createListingDraft",
-    "directUpdateListing",
-    "estimateMaterialValue",
-    "fetchListingDetail",
-    "fetchMarketMeta",
-    "fetchMarketOpsCounts",
-    "fetchVendorListingDraft",
-    "fetchVendorOverview",
-    "formatMicroJodAsJod",
-    "listingLifecycleAction",
-    "putMarketCategories",
-    "reportListing",
-    "revealSupplierPhone",
-    "submitListing",
-    "toggleSavedListing",
-    "updateListingDraft",
-    "uploadListingImage",
-    "upsertVendorProfile"
-   ],
-   "type": [
-    "EstimateInput",
-    "EstimateResult",
-    "ListingDraftInput",
-    "ListingVariant",
-    "MarketCategoryNode",
-    "MarketMeta",
-    "PublicListingDetail",
-    "PublicListingSummary",
-    "VendorListingDraft",
-    "VendorOverview"
-   ],
-   "wildcards": []
-  },
-  "network": {
-   "value": [
-    "ApiError",
-    "apiDownload",
-    "apiFetch",
-    "apiUpload",
-    "applyManageMigration",
-    "askQuestion",
-    "cancelDriverDraft",
-    "cancelSupplierDraft",
-    "confirmManageLink",
-    "createWorkspace",
-    "fetchAskStatus",
-    "fetchDeviceSessions",
-    "fetchManageFamilies",
-    "fetchManageFamilyRecords",
-    "fetchManageMigrationStatus",
-    "fetchManageMode",
-    "fetchManageOnlineState",
-    "fetchSession",
-    "generateManageProofSecret",
-    "grantAskConsent",
-    "newIdempotencyKey",
-    "registerPushSubscription",
-    "removeDriverRole",
-    "removePushSubscription",
-    "removeSupplierRole",
-    "revokeAskConsent",
-    "rollbackManageMigration",
-    "saveManageRecord",
-    "signOut",
-    "signOutAllDevices",
-    "startGoogleSignIn",
-    "startManageLink",
-    "unlinkManage"
-   ],
-   "type": [
-    "ApiCallOptions",
-    "ApiErrorShape",
-    "AskAnswer",
-    "AskDraftField",
-    "AskDraftProposal",
-    "AskGovernance",
-    "AskStatus",
-    "AskStatusContext",
-    "DeviceSession",
-    "ManageFamilies",
-    "ManageFamilyRecords",
-    "ManageFamilySummary",
-    "ManageLinkStartResult",
-    "ManageMigrationEntry",
-    "ManageMigrationReceipt",
-    "ManageOnlineState",
-    "ManageRecordSaveResult",
-    "ManageRecordView",
-    "ManageWorkspaceOnlineState",
-    "NetworkSession",
-    "NetworkWorkspace",
-    "RoleDraftCancelled",
-    "RoleRemoved"
-   ],
-   "wildcards": []
-  },
-  "planning": {
-   "value": [
-    "IDEA_REVIEW_QUESTIONS",
-    "computeHourValue",
-    "computeIdeaReview",
-    "computeInvoiceShare",
-    "computeSalesQuantity",
-    "previewPlanningCalculation",
-    "suggestPlanningPrice"
-   ],
-   "type": [
-    "PlanningToolsResult"
-   ],
-   "wildcards": []
-  },
-  "preferences": {
-   "value": [
-    "isKnownCapabilityId",
-    "isOfferingPreference"
-   ],
-   "type": [
-    "BrowserPersistenceReading",
-    "CapabilityId",
-    "OfferingPreference",
-    "PreferenceService",
-    "ThemePreference"
-   ],
-   "wildcards": []
-  },
-  "security": {
-   "value": [
-    "retireLocalLockRecord"
-   ],
-   "type": [
-    "LockRetirementOutcome"
-   ],
-   "wildcards": []
-  },
-  "time": {
-   "value": [
-    "todayInAmman"
-   ],
-   "type": [],
-   "wildcards": []
-  },
-  "transfers": {
-   "value": [
-    "IMPORT_FILE_BYTES_LIMIT_MESSAGE",
-    "MAX_IMPORT_FILE_UNITS",
-    "isWithinImportFileBytes"
-   ],
-   "type": [
-    "BoundRestoreIntent",
-    "LocalTransferService",
-    "PreparedImport",
-    "RestoreIntentContext",
-    "RestoreResult",
-    "TransferPreview",
-    "TransferSummary"
-   ],
-   "wildcards": []
-  }
- },
- "rootFiles": [
-  "resultCodes.ts"
- ]
+  "rootFiles": [
+    "resultCodes.ts"
+  ]
 }

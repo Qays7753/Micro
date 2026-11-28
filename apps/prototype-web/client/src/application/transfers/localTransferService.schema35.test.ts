@@ -41,11 +41,10 @@ function seededSnapshot(name: string): LocalStoreSnapshot {
       id: "local-preferences",
       theme: "system",
       dailyScheduleCapacityMinutes: 120,
-      workMode: null,
       actualTimeTrackingEnabled: false,
       installBannerDismissedAt: null,
       backupReminderEnabled: true,
-      disabledCapabilities: ["suppliers"],
+      workMode: "time_focused",
       updatedAt: NOW,
     },
     costEstimates: [
@@ -169,7 +168,7 @@ describe("schema 35 export round-trip (M6.1 — D-1/S6)", () => {
     expect(prepared.value.file.data.profile?.activityName).toBe("ورشة المخطط ٣٥");
     expect(prepared.value.file.data.costEstimates?.[0]!.title).toBe("تقدير صادق");
     expect(prepared.value.file.data.commandReceipts?.[0]!.commandId).toBe("cmd-scheme35");
-    expect(prepared.value.file.data.preferences?.disabledCapabilities).toEqual(["suppliers"]);
+    expect(prepared.value.file.data.preferences?.workMode).toBe("time_focused");
   });
 
   it("restores the five families into a clean store through the protected boundary", async () => {

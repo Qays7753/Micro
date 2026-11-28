@@ -38,7 +38,6 @@ export function freshLocalPreferences(timestamp: string): LocalPreferences {
     installBannerDismissedAt: null,
     lastVerifiedExportAt: null,
     backupReminderEnabled: true,
-    disabledCapabilities: [],
     /* Stage 2 — OPS-002: غياب الحد = لا سياسة = لا تنبيه. */
     lowStockThresholdsMilli: null,
     /* S03 (UNIT-038 P3.2): البداية المحايدة الصادقة — لا يُفترض منتجات. */
@@ -66,7 +65,6 @@ export function applyPreferencesPatch(
    * افتراضًا ثم يثبت، فلا يبقى السجل بلا الحقل إلى الأبد. */
   merged.lastVerifiedExportAt = merged.lastVerifiedExportAt ?? null;
   merged.backupReminderEnabled = merged.backupReminderEnabled ?? true;
-  merged.disabledCapabilities = merged.disabledCapabilities ?? [];
   /* Stage 2 — OPS-002: غياب الحد = لا سياسة = لا تنبيه (افتراض صادق يُرسّى بأول حفظ). */
   merged.lowStockThresholdsMilli = merged.lowStockThresholdsMilli ?? null;
   /* S03 (UNIT-038 P3.2): غياب تفضيل العرض = محايد (لا منتجات). */

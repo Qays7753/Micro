@@ -38,28 +38,16 @@ export function isOfferingPreference(value: unknown): value is OfferingPreferenc
   return value === null || OFFERING_PREFERENCE_VALUES.includes(value as NonNullable<OfferingPreference>);
 }
 
-/* R10-B3/R10A-F-004 (2026-10-11): الإعلان الكنوني الوحيد لمعرّفات القدرات
- * — كانت معاد تعريفه في app/useDisabledCapabilities.ts و
- * components/settings/SettingsCapabilitiesSection.tsx مع قوالب as غير
- * صادقة عند قراءة القائمة المثبتة. المعرّف ملكية خدمة التفضيلات (مالك
- * التخزين) ويُصدَّر عبر الباب؛ القائمة المثبتة تبقى string[] صادقة النوع
- * عند الخدمة، والترشيح إلى المعرّف المعروف يتم عند المستهلك بحدث التحقق
- * isKnownCapabilityId (خيار البطاقة: narrowing صريح عند الاستهلاك لا فرض
- * على مسار التخزين). */
-export const CAPABILITY_IDS = ["orders", "inventory", "suppliers", "catalog"] as const;
-export type CapabilityId = (typeof CAPABILITY_IDS)[number];
-export function isKnownCapabilityId(value: string): value is CapabilityId {
-  return (CAPABILITY_IDS as readonly string[]).includes(value);
-}
+/* M6.2 (المرحلة ٦ — تقليص القدرات): معرّفات القدرات الأربعة كانت كلها
+ * عائلات مانج المالية القديمة (orders/inventory/suppliers/catalog) وحُذفت
+ * معها في M6.1 — إعلانها هنا أزيل؛ السجلات الفيزيائية القديمة تحمل المفتاح
+ * غير المعلن ويُنقل كما هو ببوابة الدمج (بلا قارئ). */
 export type PreferenceResult =
   { ok: true; preference: ThemePreference } | { ok: false; code: "storage_error"; message: string };
 export type InstallBannerDismissalResult =
   { ok: true; dismissedAt: string | null } | { ok: false; code: "storage_error"; message: string };
 export type BackupReminderResult =
   { ok: true; enabled: boolean } | { ok: false; code: "storage_error"; message: string };
-/* SET-003: قراءة/حفظ قائمة القدرات المتوقفة عن الإدخال. */
-export type DisabledCapabilitiesResult =
-  { ok: true; disabled: readonly string[] } | { ok: false; code: "storage_error"; message: string };
 /* S03 (UNIT-038 P3.2): قراءة/حفظ تفضيل ما يقدمه المشروع من المصدر الواحد. */
 export type OfferingPreferenceResult =
   { ok: true; offering: OfferingPreference } | { ok: false; code: "storage_error"; message: string };
@@ -147,27 +135,8 @@ export class PreferenceService {
       ? { ok: true, dismissedAt: result.value.installBannerDismissedAt }
       : storageFailure("تعذر حفظ حالة بطاقة التثبيت.");
   }
-  /* ── SET-003: قدرات المشروع — الإيقاف يخفي مداخل الإدخال اليومية فقط؛
-   * السجلات والديون والالتزامات القائمة تبقى ظاهرة قابلة للتدقيق دائمًا. ── */
-
-  async readDisabledCapabilities(): Promise<DisabledCapabilitiesResult> {
-    const result = await this.store.getPreferences();
-    return result.ok
-      ? { ok: true, disabled: result.value?.disabledCapabilities ?? [] }
-      : storageFailure("تعذر قراءة تفضيلات القدرات المحلية.");
-  }
-
-  async saveDisabledCapabilities(disabled: readonly string[]): Promise<DisabledCapabilitiesResult> {
-    /* EXE-002: merge — لا يُمسّ غير قائمة القدرات نفسها. */
-    const result = await updateLocalPreferences(
-      this.store,
-      { disabledCapabilities: [...disabled] },
-      this.now,
-    );
-    return result.ok
-      ? { ok: true, disabled: result.value.disabledCapabilities ?? [] }
-      : storageFailure("تعذر حفظ تفضيلات القدرات.");
-  }
+  /* M6.2 (المرحلة ٦ — تقليص القدرات): قراءة/حفظ القدرات المتوقفة أزيل —
+   * مسارات الإنشاء المحروسة بها حُذفت في M6.1 فلم يبقَ للعلم قارئ ولا كاتب. */
   /* ── S03 (UNIT-038 P3.2/UNIT-001 P3.2): تفضيل ما يقدمه المشروع — المصدر
    * الواحد لسؤال البداية في 001 وقسم تفضيلات الاستخدام في 038. الغياب محايد
    * (لا يُفترض منتجات)، والحفظ جزئي عبر بوابة الدمج فلا يُسقط أي حقل آخر. ── */
