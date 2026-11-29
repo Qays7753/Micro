@@ -34,6 +34,8 @@
  * choice and the snapshot copies it all the same.
  */
 import { freeTextLineSnapshot, productLineSnapshot, type ProductComponentForm } from "../products.js";
+/* F3 (§14.2): قيمة القاعدة R-3 من ملف الإعدادات الوحيد. */
+import { MANAGE_QUANTITY_MILLI_PER_UNIT } from "../config.js";
 import {
   reject,
   requireContext,
@@ -98,9 +100,10 @@ function editedComponentsOf(value: unknown): ProductComponentForm[] | undefined 
   return forms;
 }
 
-/** One line's quantity: default 1000 (× 1), positive milli-integer (E-QTY). */
+/** One line's quantity: default MANAGE_QUANTITY_MILLI_PER_UNIT (× 1), positive
+ * milli-integer (E-QTY, R-3). */
 function requireQuantityMilli(value: unknown): number {
-  if (value === undefined) return 1000;
+  if (value === undefined) return MANAGE_QUANTITY_MILLI_PER_UNIT;
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) reject("E-QTY");
   return value;
 }

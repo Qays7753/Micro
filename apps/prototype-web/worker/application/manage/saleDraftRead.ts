@@ -23,6 +23,8 @@ import {
 } from "../../../../../src/domain/manage/products.js";
 import { saleDraftFigures } from "../../../../../src/domain/manage/saleDraft.js";
 import { jodTextFromFils } from "../../../../../src/domain/manage/money/index.js";
+/* F3 (§14.2): قيمة القاعدة R-3 من ملف الإعدادات الوحيد. */
+import { MANAGE_QUANTITY_MILLI_PER_UNIT } from "../../../../../src/domain/manage/config.js";
 
 /** One draft line as the form sends it — the OP-SALE-CREATE line shape. */
 export interface SaleDraftLineInput {
@@ -53,9 +55,10 @@ export interface SaleDraftFiguresResponse {
   remainingAfterCollectText: string | null;
 }
 
-/** One line's quantity: default 1000 (× 1), positive milli (E-QTY). */
+/** One line's quantity: default MANAGE_QUANTITY_MILLI_PER_UNIT (× 1), positive
+ * milli (E-QTY, R-3 — from the one config module). */
 function requireQuantityMilli(value: unknown): number {
-  if (value === undefined) return 1000;
+  if (value === undefined) return MANAGE_QUANTITY_MILLI_PER_UNIT;
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0)
     throw new OperationRejected("E-QTY");
   return value;

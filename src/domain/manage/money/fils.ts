@@ -25,7 +25,9 @@
 import type { MoneyFils } from "./types.js";
 
 /** ١ دينار = ١٠٠٠ فلس (ISO 4217 — الوحدة الصغرى للدينار الأردني). */
-export const FILS_PER_JOD = 1000;
+/* F3 (§14.2): قيم القواعد تعيش في ملف الإعدادات الوحيد (config.ts) —
+ * R-1 (فلس/دينار) وR-3 (ملي/وحدة) تُقرأ من هنا فقط. */
+import { FILS_PER_JOD, MANAGE_QUANTITY_MILLI_PER_UNIT } from "../config.js";
 
 const MAX_SAFE_FILS = BigInt(Number.MAX_SAFE_INTEGER);
 const MIN_SAFE_FILS = BigInt(Number.MIN_SAFE_INTEGER);
@@ -131,15 +133,15 @@ export function subFils(left: MoneyFils, right: MoneyFils): MoneyFils {
 
 /**
  * ضرب فلس بكمية بالملي (R-2: قيمة البند = تقريب(الكمية × سعر الوحدة) مرة
- * واحدة): الناتج الدقيق = fils × quantityMilli ÷ FILS_PER_JOD بتقريب نصف
- * لأعلى مرة واحدة بالضبط — لا تقريب وسيط أبدًا. الضرب بـBigInt فلا فائض
+ * واحدة): الناتج الدقيق = fils × quantityMilli ÷ MANAGE_QUANTITY_MILLI_PER_UNIT
+ * بتقريب نصف لأعلى مرة واحدة بالضبط — لا تقريب وسيط أبدًا. الضرب بـBigInt فلا فائض
  * صامت؛ الناتج النهائي فقط يُفحص ضد المدى الآمن.
  */
 export function mulFilsByQuantityMilli(fils: MoneyFils, quantityMilli: number): MoneyFils {
   requireSafeInteger(fils, "المبلغ المضروب");
   requireSafeInteger(quantityMilli, "الكمية بالملي");
   const product = BigInt(fils) * BigInt(quantityMilli);
-  const result = roundHalfUpBig(product, BigInt(FILS_PER_JOD));
+  const result = roundHalfUpBig(product, BigInt(MANAGE_QUANTITY_MILLI_PER_UNIT));
   return toSafeFilsOrThrow(result, "ناتج ضرب المبلغ بالكمية");
 }
 

@@ -4,8 +4,10 @@
  * يجمِّع فقط حتى يكون للاستهلاك بوابة واحدة.
  */
 export type { MoneyFils } from "./types.js";
+/* F3 (§14.2): تعريف R-1 انتقل إلى ملف الإعدادات الوحيد (config.ts) —
+ * البرميل يجمعه من بيته الجديد. */
+export { FILS_PER_JOD } from "../config.js";
 export {
-  FILS_PER_JOD,
   filsFromJodText,
   jodTextFromFils,
   addFils,

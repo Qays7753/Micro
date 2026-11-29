@@ -14178,6 +14178,26 @@
         "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
         "ocRef": "ARCH-007"
       }
+    },
+    {
+      "id": "arch007-2026-11-30-f3-readmodel-config-constants",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 825,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "F3 (§14.2 — أمر المالك): قيم قواعد المواصفة R-1/R-3/R-7 تُقرأ من ملف الإعدادات الوحيد src/domain/manage/config.ts بدل الحرفية المبعثرة (wholeText % FILS_PER_JOD، quantityText/perUnitFils بالملي R-3، overdueBefore بعتبة R-7) داخل موديول القراءة الواحد.",
+      "authorization": {
+        "ownerReview": "Owner-ordered fixes batch on the manage-v2 audit report (AUDIT-REPORT.md §16 — F1–F5, 30/11/2026): F3 moves every R-1…R-27 numeric constant into one config module; same governing ARCH-007 ratchet program as the 2026-11-29 post-execution reanchors.",
+        "trigger": "band-escalation rule — F3 constants extraction measured 682->825 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — F3 constants extraction measured 682->825 nbLOC"
     }
   ]
 }

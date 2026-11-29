@@ -11,6 +11,19 @@
  * المجال — الباب المعلن نفسه؛ والتطابق مع رأس micro-manage-spec-final.md
  * يفرضه tests/manage/specVersion.test.ts عند كل بوابة. */
 export { MANAGE_SPEC_VERSION } from "./config.js";
+/* F3 (§14.2 — «Constants (R-1 … R-27 values): one config module»): قيم
+ * قواعد المواصفة كلها بملف الإعدادات الوحيد (config.ts) — يُعاد تصديرها
+ * هنا بالباب المعلن نفسه؛ عتبتا R-6/R-7 مستهلكاهما الحصريان بطبقة
+ * العامل (خارج نطاق knip الجذري) فالباب يوفر الاستهلاك الجذري. (R-1
+ * FILS_PER_JOD يصل عبر برميل money/index.js كما كان — تعريفه في
+ * config.ts الآن.) */
+export {
+  MANAGE_QUANTITY_MILLI_PER_UNIT,
+  MANAGE_ABSENCE_THRESHOLD_DAYS,
+  MANAGE_OVERDUE_RECEIVABLE_DAYS,
+  MANAGE_RECONCILIATION_DUE_DAYS,
+  MANAGE_MAX_BOXES_PER_KIND,
+} from "./config.js";
 export type { MoneyFils } from "./money/index.js";
 export {
   FILS_PER_JOD,

@@ -29,6 +29,8 @@
  * `return_after_absence` context (the reconcile planner owns it).
  */
 import type postgres from "postgres";
+/* F3 (§14.2): عتبة R-6 من ملف الإعدادات الوحيد لمجال مانج. */
+import { MANAGE_ABSENCE_THRESHOLD_DAYS } from "../../../../../src/domain/manage/config.js";
 
 /** The detection's answer: the open/new event, or null (recently active). */
 export interface AbsenceEvent {
@@ -59,8 +61,9 @@ export async function detectAbsence(
   if (lastOperation.length === 0) return null;
   // The last operation's DAY (created_at, not effective_on).
   const lastDay = String(lastOperation[0]!.created_at).slice(0, 10);
-  // §7.2-1's condition: the last recording is ≥ 14 days before today.
-  if (daysBetween(lastDay, today) < 14) return null;
+  // §7.2-1's condition: the last recording is ≥ MANAGE_ABSENCE_THRESHOLD_DAYS
+  // (R-6) before today.
+  if (daysBetween(lastDay, today) < MANAGE_ABSENCE_THRESHOLD_DAYS) return null;
 
   // An already-open event extends instead of duplicating (the card stays
   // until the flow is finished).

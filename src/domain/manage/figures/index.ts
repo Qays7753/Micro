@@ -31,6 +31,8 @@ import {
   localDatePlusMonthsClamped,
   localDateWeekdayIndex,
 } from "../../shared/index.js";
+/* F3 (§14.2): قيمة القاعدة R-8 من ملف الإعدادات الوحيد. */
+import { MANAGE_RECONCILIATION_DUE_DAYS } from "../config.js";
 
 function dayIndex(date: string): number {
   const day = localDateDayNumber(date);
@@ -154,7 +156,7 @@ export function reconciliationDue(input: {
    * posting other than OP-SETUP. */
   moneyOperationAt: string[];
 }): boolean {
-  if (dayIndex(input.today) - dayIndex(input.anchorDay) < 7) return false;
+  if (dayIndex(input.today) - dayIndex(input.anchorDay) < MANAGE_RECONCILIATION_DUE_DAYS) return false;
   return input.moneyOperationAt.some(at => at > input.anchorAt);
 }
 

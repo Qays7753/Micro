@@ -32,6 +32,8 @@ import {
   type OperationContextInput,
   type OperationPlan,
 } from "./support.js";
+/* F3 (§14.2): قيمة القاعدة R-9 من ملف الإعدادات الوحيد. */
+import { MANAGE_MAX_BOXES_PER_KIND } from "../config.js";
 
 /** One box in the OP-SETUP input: a kind + its own opening. The SETUP
  * carries a LIST of boxes (cash only, or cash + account — R-9); each list
@@ -58,9 +60,13 @@ export function planSetup(input: SetupInput): OperationPlan {
     if (slot?.kind !== "cash" && slot?.kind !== "account") reject("E-BOX-LIMIT");
     wanted.push({ kind: slot.kind, opening: validateOpening(slot.opening) });
   }
-  // R-9 + E-BOX-LIMIT: at most one cash and one account box.
+  // R-9 + E-BOX-LIMIT: at most one cash and one account box
+  // (MANAGE_MAX_BOXES_PER_KIND per kind).
   const kinds = wanted.map(b => b.kind);
-  if (kinds.filter(k => k === "cash").length > 1 || kinds.filter(k => k === "account").length > 1) {
+  if (
+    kinds.filter(k => k === "cash").length > MANAGE_MAX_BOXES_PER_KIND ||
+    kinds.filter(k => k === "account").length > MANAGE_MAX_BOXES_PER_KIND
+  ) {
     reject("E-BOX-LIMIT");
   }
 

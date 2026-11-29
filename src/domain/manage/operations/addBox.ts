@@ -14,6 +14,8 @@
  * other operation.
  */
 import { buildLedgerEntry } from "../ledger/index.js";
+/* F3 (§14.2): قيمة القاعدة R-9 من ملف الإعدادات الوحيد. */
+import { MANAGE_MAX_BOXES_PER_KIND } from "../config.js";
 import {
   reject,
   requireContext,
@@ -74,7 +76,8 @@ export function planAddBox(input: AddBoxInput): OperationPlan {
     loadState: async tx => {
       const existing = (await tx`SELECT 1 FROM box
                                    WHERE project_id = ${ctx.projectId} AND kind = ${kind} LIMIT 1`) as unknown[];
-      if (existing.length > 0) reject("E-BOX-LIMIT");
+      // E-BOX-LIMIT when this kind already has its MANAGE_MAX_BOXES_PER_KIND box.
+      if (existing.length >= MANAGE_MAX_BOXES_PER_KIND) reject("E-BOX-LIMIT");
       await tx`INSERT INTO box (id, project_id, kind, status, opening_status, created_on, created_at)
                VALUES (${boxId}, ${ctx.projectId}, ${kind}, ${"active"},
                        ${opening.unknown ? "unknown" : "known"}, ${ctx.today}, now())`;

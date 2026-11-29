@@ -35,7 +35,16 @@ import {
   type PerTenRatio,
   type PeriodRange,
 } from "../../../../../src/domain/manage/figures/index.js";
-import { jodTextFromFils, mulFilsByQuantityMilli } from "../../../../../src/domain/manage/money/index.js";
+import {
+  jodTextFromFils,
+  mulFilsByQuantityMilli,
+  FILS_PER_JOD,
+} from "../../../../../src/domain/manage/money/index.js";
+/* F3 (§14.2): قيم القواعد R-3/R-7 من ملف الإعدادات الوحيد لمجال مانج. */
+import {
+  MANAGE_OVERDUE_RECEIVABLE_DAYS,
+  MANAGE_QUANTITY_MILLI_PER_UNIT,
+} from "../../../../../src/domain/manage/config.js";
 
 /** A money figure: raw fils + the formatted texts (T54/R-20/R-22). */
 export interface MoneyFigure {
@@ -60,7 +69,7 @@ const CURRENCY = "\u062f";
 function wholeText(fils: number): string {
   const sign = fils < 0 ? "-" : "";
   const absolute = Math.abs(fils);
-  const whole = Math.floor(absolute / 1000);
+  const whole = Math.floor(absolute / FILS_PER_JOD);
   const groups: string[] = [];
   let remaining = String(whole);
   while (remaining.length > 3) {
@@ -76,7 +85,7 @@ function money(fils: number): MoneyFigure {
   return {
     fils,
     text: `${jodTextFromFils(fils)} ${CURRENCY}`,
-    textDashboard: `${fils % 1000 === 0 ? wholeText(fils) : jodTextFromFils(fils)} ${CURRENCY}`,
+    textDashboard: `${fils % FILS_PER_JOD === 0 ? wholeText(fils) : jodTextFromFils(fils)} ${CURRENCY}`,
   };
 }
 
@@ -86,12 +95,15 @@ function unknown(): UnknownFigure {
 
 /** A quantity in milli: whole units, or 3 decimals (R-20's number shape). */
 function quantityText(quantityMilli: number): string {
-  return quantityMilli % 1000 === 0 ? String(quantityMilli / 1000) : jodTextFromFils(quantityMilli);
+  return quantityMilli % MANAGE_QUANTITY_MILLI_PER_UNIT === 0
+    ? String(quantityMilli / MANAGE_QUANTITY_MILLI_PER_UNIT)
+    : jodTextFromFils(quantityMilli);
 }
 
-/** round_half_up(a × 1000 / b) in BigInt — a per-unit fils value. */
+/** round_half_up(a × MANAGE_QUANTITY_MILLI_PER_UNIT / b) in BigInt — a
+ * per-unit fils value (R-3). */
 function perUnitFils(totalFils: number, quantityMilli: number): number {
-  const numerator = BigInt(totalFils) * 1000n;
+  const numerator = BigInt(totalFils) * BigInt(MANAGE_QUANTITY_MILLI_PER_UNIT);
   const denominator = BigInt(quantityMilli);
   return Number((2n * numerator + denominator) / (2n * denominator));
 }
@@ -671,7 +683,7 @@ export async function computeManageFigures(
   const prepaymentsFils = Math.max(sumAccount(s, "PRE"), 0);
   const overdueBefore = (() => {
     const d = new Date(`${today}T00:00:00Z`);
-    return new Date(d.getTime() - 14 * 86_400_000).toISOString().slice(0, 10);
+    return new Date(d.getTime() - MANAGE_OVERDUE_RECEIVABLE_DAYS * 86_400_000).toISOString().slice(0, 10);
   })();
 
   // The period figures (§8).
