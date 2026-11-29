@@ -260,7 +260,9 @@ export default function OpOwnerPage() {
         />
 
         {/* 3. C-02 الصندوق — مقفول على صندوق الفرق ومخفي في وضع المطابقة (G-21). */}
-        {twoBoxes && !reconMode ? <BoxPicker value={box} onChange={setBox} testId="manage-owner-box" /> : null}
+        {twoBoxes && !reconMode ? (
+          <BoxPicker value={box} onChange={setBox} testId="manage-owner-box" />
+        ) : null}
 
         {/* 4. المصدر/النوع — مقفول حسب سؤال المطابقة. */}
         {lockedKind === null && correctId === null ? (

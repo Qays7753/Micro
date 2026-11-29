@@ -179,13 +179,13 @@ export default function ActivityDetailPage() {
   return (
     <div className="micro-manage-page">
       <header className="micro-manage-head">
-        <h1 className="micro-manage-head__title">{kindText(details.kind)}</h1>
+        <h1 className="micro-manage-head__title">{kindText(details.kind, details.variant)}</h1>
       </header>
 
       <section className="micro-manage-card">
         {/* 1. النوع + معدَّلة/ملغاة. 2. التاريخ الفعلي. */}
         <p className="micro-manage-card__line">
-          {kindText(details.kind)}
+          {kindText(details.kind, details.variant)}
           {details.corrected ? ` · ${t("l.edited")}` : ""}
           {details.cancelled ? ` · ${t("l.cancelled_op")}` : ""}
           {" · "}
@@ -291,8 +291,20 @@ export default function ActivityDetailPage() {
   );
 }
 
-/** تسمية النوع (جدول ج-١ الشرطية) — نفس منطق صف الحركة (مصدر واحد). */
-function kindText(kind: string): string {
+/** تسمية النوع (جدول ج-١ الشرطية) — نفس منطق صف الحركة (مصدر واحد).
+ * تدقيق (جدول ج-1): اسم السحب «سحب شخصي» f.withdraw_personal («سحب»
+ * op.withdraw مجموعة الفلتر وحدها)، والـ variants الشرطية من
+ * OperationVersion.variant. */
+function kindText(kind: string, variant: string | null = null): string {
+  if (kind === "OP-ADD-PRIOR-BALANCE") {
+    return t(variant === "by_me" ? "f.prior_payable" : "f.prior_receivable");
+  }
+  if (kind === "OP-OWNER-DEPOSIT" && variant === "borrowed") {
+    return t("f.source_borrowed");
+  }
+  if (kind === "OP-OWNER-WITHDRAWAL" && variant === "loan_given") {
+    return t("f.withdraw_loan");
+  }
   const map: Record<string, ManageStringKey> = {
     "OP-SETUP": "rep.opening",
     "OP-ADD-BOX": "rep.opening",
@@ -306,7 +318,7 @@ function kindText(kind: string): string {
     "OP-WRITE-OFF": "f.short_writeoff",
     "OP-PAY": "op.pay",
     "OP-OWNER-DEPOSIT": "op.deposit",
-    "OP-OWNER-WITHDRAWAL": "op.withdraw",
+    "OP-OWNER-WITHDRAWAL": "f.withdraw_personal",
     "OP-TRANSFER": "op.transfer",
     "OP-RECONCILE": "op.reconcile",
     "OP-MERGE-BOXES": "a.merge",

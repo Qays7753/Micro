@@ -168,9 +168,11 @@ export default function TrackerPage() {
               >
                 ‹
               </button>
-              {/* عنوان الشهر R-21 — كبسته تفتح منتقي التاريخ للقفز لأي يوم. */}
+              {/* عنوان الشهر R-21 — يتبع الأسبوع المعروض لا اليوم المختار
+               * (تدقيق L5: كان يبقى على شهر اليوم عند التنقل)؛ كبسته تفتح
+               * منتقي التاريخ للقفز لأي يوم. */}
               <label className="micro-manage-week__month">
-                {formatMonthR21(selectedDay)}
+                {formatMonthR21(weekDays[3] ?? selectedDay)}
                 <input
                   type="date"
                   className="micro-manage-week__picker"

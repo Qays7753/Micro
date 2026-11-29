@@ -256,15 +256,14 @@ export default function OpExpensePage() {
           </div>
         </div>
 
-        {/* 3. تكلفة التوصيل — ظاهرة دائمًا (قرار صاحب المنتج). */}
-        {!reconMode ? (
-          <AmountField
-            label={t("f.delivery_cost")}
-            value={deliveryText}
-            testId="manage-expense-delivery"
-            onTextChange={setDeliveryText}
-          />
-        ) : null}
+        {/* 3. تكلفة التوصيل — ظاهرة دائمًا (قرار صاحب المنتج؛ تدقيق L1:
+         * G-21 يخفي الحقول 4 و5 و7 فقط — هذه دائمة حتى بالمطابقة). */}
+        <AmountField
+          label={t("f.delivery_cost")}
+          value={deliveryText}
+          testId="manage-expense-delivery"
+          onTextChange={setDeliveryText}
+        />
 
         {/* 4. الدفع + 5. المصدر + 6. المورد — مخفية بالمطابقة (G-21). */}
         {!reconMode ? (

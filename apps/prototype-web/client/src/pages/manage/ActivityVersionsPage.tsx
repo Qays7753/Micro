@@ -72,9 +72,7 @@ export default function ActivityVersionsPage() {
         <h1 className="micro-manage-head__title">{t("l.previous_versions")}</h1>
       </header>
       {versions.length === 0 ? (
-        <p className="micro-manage-card__line micro-manage-card__line--secondary">
-          {t("e.empty_activity")}
-        </p>
+        <p className="micro-manage-card__line micro-manage-card__line--secondary">{t("e.empty_activity")}</p>
       ) : (
         versions.map(version => (
           <section key={version.operationId} className="micro-manage-card" data-testid="manage-version-card">

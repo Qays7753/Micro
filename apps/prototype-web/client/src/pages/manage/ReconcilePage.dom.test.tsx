@@ -200,6 +200,39 @@ describe("M5.7 — P-50 الأرصدة", () => {
     expect(screen.queryByText(MANAGE_STRINGS_AR["r.match"])).toBeNull();
     expect(screen.queryByText(/رصيدك المسجَّل/)).toBeNull();
   });
+
+  it("تدقيق L8: «التالي» معطّل حتى يُنجاوَب كل صندوق؛ غير الصالح يفعّله لتظهر E-AMOUNT (G-08/C-08)", async () => {
+    render(<ReconcilePage />);
+    await waitFor(() => screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    const nextOf = () => screen.getByText(MANAGE_STRINGS_AR["a.next"]).closest("button") as HTMLButtonElement;
+    /* لا صندوق مُنجاوَب بعد: معطّل بلا رسالة (G-08 + P-50 «بعد ما ينجاوب كل صندوق»). */
+    expect(nextOf().disabled).toBe(true);
+    /* مطابق للنقد وحده: الحساب بعده لم يُنجاوَب — يبقى معطّلاً. */
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[0]!);
+    expect(nextOf().disabled).toBe(true);
+    /* نص غير صالح في «الموجود» للحساب: الزر يتفعّل (C-08) والكبسة
+     * تُظهر E-AMOUNT بلا نداء فروق ولا مسح للنص. */
+    fireEvent.change(screen.getByTestId("manage-recon-count-account"), {
+      target: { value: "12.5.5" },
+    });
+    expect(nextOf().disabled).toBe(false);
+    fireEvent.click(nextOf()!);
+    expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy();
+    expect(diffApi).not.toHaveBeenCalled();
+    expect((screen.getByTestId("manage-recon-count-account") as HTMLInputElement).value).toBe("12.5.5");
+    /* الصفر «موجود» مشروعة: يعمل «التالي» ويُرسل الفروق بالصفر (E-AMOUNT لا ينطبق). */
+    fireEvent.change(screen.getByTestId("manage-recon-count-account"), {
+      target: { value: "0" },
+    });
+    diffApi.mockResolvedValueOnce(
+      diffResponse([
+        { boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 300_000 },
+        { boxId: "b-account", kind: "account", recordedFils: 50_000, countedFils: 0 },
+      ]),
+    );
+    fireEvent.click(nextOf()!);
+    await waitFor(() => expect(diffApi).toHaveBeenCalled());
+  });
 });
 
 describe("M5.7 — التالي: الفروق الثلاثة", () => {
@@ -365,14 +398,10 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     await waitFor(() => expect(screen.getByText(/يوجد نقص 10\.000 د/)).toBeTruthy());
     /* «سداد» يظهر مع التزامات مفتوحة (§7.1-3). */
     expect(screen.getByText(MANAGE_STRINGS_AR["r.less.pay"])).toBeTruthy();
-    const fromParam = encodeURIComponent(
-      "/manage/reconcile?step=questions&c=290000&a=50000",
-    );
+    const fromParam = encodeURIComponent("/manage/reconcile?step=questions&c=290000&a=50000");
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.less.pay"]));
     expect(navigate).toHaveBeenCalledWith(
-      `/manage/op/collect?recon=1&box=cash&amount=${encodeURIComponent(
-        "-10.000 د",
-      )}&pay=1&from=${fromParam}`,
+      `/manage/op/collect?recon=1&box=cash&amount=${encodeURIComponent("-10.000 د")}&pay=1&from=${fromParam}`,
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.less.withdraw"]));
     expect(navigate).toHaveBeenCalledWith(
@@ -398,9 +427,7 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
     await waitFor(() => expect(screen.getByText(/توجد زيادة 10\.000 د/)).toBeTruthy());
-    const fromParam = encodeURIComponent(
-      "/manage/reconcile?step=questions&c=310000&a=50000",
-    );
+    const fromParam = encodeURIComponent("/manage/reconcile?step=questions&c=310000&a=50000");
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.more.deposit"]));
     expect(navigate).toHaveBeenCalledWith(
       `/manage/op/owner?recon=1&box=cash&amount=${encodeURIComponent(
@@ -475,9 +502,7 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     await waitFor(() => expect(screen.getByText(/يوجد نقص 5\.000 د/)).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.finish"]));
     await waitFor(() =>
-      expect(finishApi).toHaveBeenCalledWith(
-        expect.objectContaining({ context: "return_after_absence" }),
-      ),
+      expect(finishApi).toHaveBeenCalledWith(expect.objectContaining({ context: "return_after_absence" })),
     );
   });
 

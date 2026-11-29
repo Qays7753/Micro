@@ -64,8 +64,10 @@ describe("M5.3 — P-20 المتتبّع: التقويم", () => {
     rowsApi.mockResolvedValue({ sales: [] });
     render(<TrackerPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_orders_day"])).toBeTruthy());
-    /* عنوان الشهر بصيغة R-21 — 29/11/2026 أحد (اليوم) فالأسبوع كله 11/2026. */
-    expect(screen.getByText("11/2026")).toBeTruthy();
+    /* عنوان الشهر بصيغة R-21 — يتبع الأسبوع المعروض (تدقيق L5): اليوم
+     * أحد 29/11/2026 فالشريط 29/11..5/12 يمتد على شهرين، ووسطه (2/12)
+     * شهرَ الأغلبية — العنوان «12/2026» لا شهر اليوم المختار. */
+    expect(screen.getByText("12/2026")).toBeTruthy();
     /* الأسبوع يبدأ بالأحد 2026-11-29 (اليوم أحد) — اليوم الأول 29. */
     expect(screen.getByText("29")).toBeTruthy();
     /* اليوم ظاهر ومختار: زر «اليوم» لا يظهر (شرط ظهوره). */
@@ -75,13 +77,14 @@ describe("M5.3 — P-20 المتتبّع: التقويم", () => {
   it("زر «اليوم» يظهر عند اختيار يوم آخر ويعيد إليه", async () => {
     rowsApi.mockResolvedValue({ sales: [] });
     render(<TrackerPage />);
-    await waitFor(() => expect(screen.getByText("11/2026")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("12/2026")).toBeTruthy());
     /* سهم الأسبوع التالي: اليوم لم يعد ظاهرًا — الزر يظهر. */
     fireEvent.click(screen.getByLabelText(MANAGE_STRINGS_AR["a.next"]));
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.today"])).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.today"]));
     await waitFor(() => expect(screen.queryByText(MANAGE_STRINGS_AR["a.today"])).toBeNull());
-    expect(screen.getByText("11/2026")).toBeTruthy();
+    /* العودة لأسبوع اليوم (29/11..5/12): العنوان شهر الأغلبية ثانية. */
+    expect(screen.getByText("12/2026")).toBeTruthy();
   });
 
   it("نقطة تحت كل يوم ذي طلبات؛ طلبات اليوم المختار صفوف C-09", async () => {

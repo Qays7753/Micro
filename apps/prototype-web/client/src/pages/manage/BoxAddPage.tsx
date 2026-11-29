@@ -113,6 +113,10 @@ export default function BoxAddPage() {
         <Button action="commit" block disabled={saveDisabled} loading={saving} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>
+        {/* تدقيق L10 (§1.2): كل ورقة فيها «رجوع» — كان الحفظ المخرج الوحيد. */}
+        <Button action="quiet" block onClick={() => navigate("/manage/boxes")}>
+          {t("a.back")}
+        </Button>
       </div>
     </div>
   );

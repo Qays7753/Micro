@@ -158,12 +158,7 @@ export default function OpCancelSalePage() {
         ) : null}
 
         {/* 4. C-04 تاريخ الإلغاء (تدقيق M4 — الافتراضي اليوم، بلا مستقبل). */}
-        <DateLine
-          value={dateText}
-          onChange={setDateText}
-          max={todayInAmman()}
-          testId="manage-cancel-date"
-        />
+        <DateLine value={dateText} onChange={setDateText} max={todayInAmman()} testId="manage-cancel-date" />
 
         {/* 3. سؤال الرد إذا المحتفَظ به أقل من الدفعات. */}
         {refundVisible ? (

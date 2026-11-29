@@ -276,6 +276,13 @@ describe("M5.5 — P-38 إضافة صندوق", () => {
     expect((input as HTMLInputElement).value).toBe("12.35.9");
     expect(addBoxApi).not.toHaveBeenCalled();
   });
+
+  it("تدقيق (§1.2 — L10): «رجوع» يخرج لـP-37 بلا OP-ADD-BOX — الحفظ لم يكن المخرج الوحيد", async () => {
+    render(<BoxAddPage />);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.back"]).closest("button")!);
+    expect(navigate).toHaveBeenCalledWith("/manage/boxes");
+    expect(addBoxApi).not.toHaveBeenCalled();
+  });
 });
 
 /* ── P-39 دمج الصندوقين ──────────────────────────────────────────────── */

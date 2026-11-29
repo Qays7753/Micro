@@ -265,6 +265,7 @@ export default function NowPage() {
             <>
               <p className="micro-manage-section__title micro-manage-section__title--sub">{t("a.today")}</p>
               <div className="micro-manage-rows">
+                {/* حد أقصى 5 صفوف للقسم كله (اليوم+غدًا — تدقيق L4). */}
                 {todayRows.slice(0, 5).map(row => (
                   <OrderRow
                     key={row.id}
@@ -288,7 +289,7 @@ export default function NowPage() {
                 {t("a.tomorrow")}
               </p>
               <div className="micro-manage-rows">
-                {tomorrowRows.slice(0, 5).map(row => (
+                {tomorrowRows.slice(0, Math.max(0, 5 - todayRows.length)).map(row => (
                   <OrderRow
                     key={row.id}
                     saleId={row.id}
@@ -301,7 +302,9 @@ export default function NowPage() {
               </div>
             </>
           ) : null}
-          {todayRows.length > 5 ? (
+          {/* «عرض الكل» عند تجاوز القسم (بمجموعتيه) خمسة (تدقيق L4:
+           * كان يكفي فائض «اليوم» وحده فتُقتطع صفوف «غدًا» بلا مخرج). */}
+          {todayRows.length + tomorrowRows.length > 5 ? (
             <button
               type="button"
               className="micro-manage-link"

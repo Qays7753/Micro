@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { ageTextR19, fill, jodDashboardAmount } from "@/application/manage/presentation";
+import { ageTextR19, fill, jodInputText } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import { fetchManageFigures, isNetworkFailure, type ManageFiguresResponse } from "@/application/manage/api";
 
@@ -186,7 +186,9 @@ export default function BalancesPage() {
                     <span className="micro-manage-row__main">
                       <span className="micro-manage-row__title">{sale.customerName ?? t("l.no_name")}</span>
                       <span className="micro-manage-row__amount">
-                        {jodDashboardAmount(sale.prepaymentFils)}
+                        {/* تدقيق L6 (R-20): صفوف القوائم بثلاث منازل دائمًا مع
+                         * «د» (R-22) — صيغة اللوحة لجمل اللوحة وحدها. */}
+                        {`${jodInputText(sale.prepaymentFils)} ${t("l.currency")}`}
                       </span>
                     </span>
                     <span className="micro-manage-row__meta">{saleStatusOf(sale.status)}</span>

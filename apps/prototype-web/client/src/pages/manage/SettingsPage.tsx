@@ -85,6 +85,11 @@ export default function ManageSettingsPage() {
         <Button action="save" block disabled={loading} loading={saving} onClick={onSave}>
           {t("a.save")}
         </Button>
+        {/* تدقيق (§1.2 — فئة L10): كل ورقة فيها «رجوع» — كان الحفظ المخرج
+         * الوحيد لـP-11؛ الرجوع إلى P-10 بلا تغيير الاسم. */}
+        <Button action="quiet" block onClick={() => navigate("/")}>
+          {t("a.back")}
+        </Button>
       </div>
     </div>
   );

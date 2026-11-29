@@ -341,9 +341,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
     /* «يبقى مستحقاً» والاسم فارغ: E-NAME-REQUIRED-FOR-DEBT ولا شيء يُسجَّل. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
-    await waitFor(() =>
-      expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED-FOR-DEBT"])).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED-FOR-DEBT"])).toBeTruthy());
     expect(deliverApi).not.toHaveBeenCalled();
   });
 
@@ -351,7 +349,13 @@ describe("M5.9 — P-70 تم التسليم", () => {
     paramsValue = { saleId: "sale-x" };
     deliverApi.mockResolvedValue(
       applied("OP-DELIVER", {
-        companion: { operationId: "op-collect", kind: "OP-COLLECT", messages: ["S-OVERPAY-KEPT"], overpayKeptFils: 5_000, overpayKeptText: "5.000 د" },
+        companion: {
+          operationId: "op-collect",
+          kind: "OP-COLLECT",
+          messages: ["S-OVERPAY-KEPT"],
+          overpayKeptFils: 5_000,
+          overpayKeptText: "5.000 د",
+        },
       }),
     );
     render(<OpDeliverPage />);

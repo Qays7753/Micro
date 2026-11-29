@@ -176,8 +176,7 @@ export default function OpDeliverPage() {
       });
       /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق (شكل الخادم
        * المسطّح: الرسائل داخل companion نفسه). */
-      const companion = (result.result.data as { companion?: ManageCompanionData } | undefined)
-        ?.companion;
+      const companion = (result.result.data as { companion?: ManageCompanionData } | undefined)?.companion;
       if (companion?.messages?.includes("S-OVERPAY-KEPT") === true) {
         setOverpayText(companion.overpayKeptText ?? "");
         setStep("overpaid");
@@ -280,7 +279,9 @@ export default function OpDeliverPage() {
     <div className="micro-manage-sheet" dir="rtl">
       <h1 className="micro-manage-sheet__title">{t("a.deliver")}</h1>
       <div className="micro-manage-sheet__body">
-        {/* 2. تاريخ التسليم الفعلي — تعبئة خادمية ولا مستقبل. */}
+        {/* 2. تاريخ التسليم الفعلي — تعبئة خادمية ولا مستقبل (تدقيق L2:
+         * التسمية f.actual_date فوق C-04 كما في P-70 بند 2). */}
+        <p className="micro-manage-field__label">{t("f.actual_date")}</p>
         <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-deliver-date" />
 
         {/* 3. بلا سعر نهائي: إدخاله إجباري (E-PRICE-REQUIRED تسميةً). */}

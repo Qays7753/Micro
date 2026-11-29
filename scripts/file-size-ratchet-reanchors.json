@@ -14064,6 +14064,120 @@
         "trigger": "phase-6-prompt-EN.md §M6.3 + قرار المالك D-7 (TRACKER §3)",
         "ocRef": "ARCH-007"
       }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-routetemplate",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 58,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "reason": "Audit fix M9 (P-43): the prior-versions page became a full standalone route (/manage/activity/:id/versions), so its route template entry was added to the template map. Growth is the one new template record; no other responsibility added.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-shapes",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 408,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "reason": "Audit fixes in the manage API surface: OperationVersion.createdAtText (M9 — P-43 registration time in Amman), OperationVersion.note + nameSuggestions/productDraft/collect-context response shapes (M1/H1/H2 — note contract under show-more, server-computed product unit cost, name suggestions read). Declarative shape types only.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-writes",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 476,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "reason": "Audit fix M1 (P-63/P-65 note contract): optional note parameter wired through the collect/pay/ownerMoney write calls (trimmed client-side, empty means omitted, server stores verbatim with an invariance test), plus the product-draft read call (R-23 V1 — server-computed unit cost for the product editor) and name-suggestions read (H2).",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-opcollectpage",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 533,
+        "band": "WATCH"
+      },
+      "reason": "Audit fixes on P-63: optional note field under «show more» with server persistence (M1), shared C-05 NameField with live-filtered prior-name suggestions for the customer/supplier/person names (H2), and open-line name suggestions with server remittances (H2). Same page responsibility; the additions are the spec's own fields.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-opsalepage",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 863,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 919,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "Audit fixes on P-60: quantity as a direct numeric input between the ± buttons with up-to-3-decimal keyboard input (H1), line search renamed to t.line_search (M), open-line name suggestions with server-side remittance fill except in reconcile mode (H2), and the P-77 sentence filled with {amount} from the field (H3). SPLIT_CANDIDATE is tracked; the audit only added the spec's literal field contracts.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-reconcilepage",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "reason": "Audit growth into WATCH: the M5.7 reconciliation sheet (created under the audit wave as NORMAL — P-50..P-53 flow) grew across the audit batches with spec-literal fixes: G-21 question locks with return payload (M-batch), «لاحقاً» moved to the top of the sheet (M7), the all-boxes-answered next-button gate per P-50 «بعد ما ينجاوب كل صندوق» with the empty-only G-08/C-08 disable rule (L8, this PR), and the return query string. One flow, one sheet — the growth is the spec's own step logic.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
     }
   ]
 }

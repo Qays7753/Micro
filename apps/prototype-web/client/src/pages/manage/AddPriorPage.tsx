@@ -149,6 +149,11 @@ export default function AddPriorPage() {
         <Button action="commit" block disabled={saveDisabled} loading={saving} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>
+        {/* تدقيق (§1.2 — فئة L10): كل ورقة فيها «رجوع» — كان الحفظ المخرج
+         * الوحيد لـP-46؛ الرجوع إلى تبويب الفتح (لك/عليك) بلا تسجيل. */}
+        <Button action="quiet" block onClick={() => navigate(`/manage/balances?tab=${direction}`)}>
+          {t("a.back")}
+        </Button>
       </div>
     </div>
   );

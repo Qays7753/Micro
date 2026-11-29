@@ -9,12 +9,7 @@ import { useLocation, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import {
-  fill,
-  jodInputText,
-  manageErrorText,
-  parseJodInputToFils,
-} from "@/application/manage/presentation";
+import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   correctOperation,
   fetchManageFigures,

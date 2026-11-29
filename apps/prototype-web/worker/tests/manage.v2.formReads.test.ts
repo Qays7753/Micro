@@ -556,11 +556,7 @@ describe("audit — POST /api/manage-v2/product-draft", () => {
 
   it("no complete row → unknown (null, never 0); empty and malformed bodies included", async () => {
     const ctx = await newProject();
-    for (const body of [
-      { projectId: ctx.projectId, components: [] },
-      { projectId: ctx.projectId },
-      {},
-    ]) {
+    for (const body of [{ projectId: ctx.projectId, components: [] }, { projectId: ctx.projectId }, {}]) {
       const response = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/product-draft", body);
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ unitCostFils: null, unitCostText: null });

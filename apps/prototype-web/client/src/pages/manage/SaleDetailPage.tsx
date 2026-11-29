@@ -31,7 +31,8 @@ const HISTORY_KIND_LABELS: Readonly<Record<string, ManageStringKey>> = {
   "OP-COLLECT": "op.collect",
   "OP-WRITE-OFF": "f.short_writeoff",
   "OP-PAY": "op.pay",
-  "OP-SALE-DELIVERY-COST": "f.delivery_cost",
+  /* تدقيق L3 (جدول ج-1): «توصيل طلب» — لا «تكلفة التوصيل». */
+  "OP-SALE-DELIVERY-COST": "sale_delivery",
 };
 
 /** نص الصندوق (C-10: «الصندوق (مع صندوقين بس)»). */

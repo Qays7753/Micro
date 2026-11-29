@@ -39,8 +39,7 @@ function completeComponentFils(component: ProductDraftComponentInput): number | 
   const name = component.name;
   const costFils = component.costFils;
   if (typeof name !== "string" || name.trim().length === 0) return null;
-  if (typeof costFils !== "number" || !Number.isSafeInteger(costFils) || costFils < 0)
-    return null;
+  if (typeof costFils !== "number" || !Number.isSafeInteger(costFils) || costFils < 0) return null;
   return costFils;
 }
 

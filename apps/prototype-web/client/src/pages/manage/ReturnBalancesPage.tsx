@@ -183,7 +183,12 @@ export default function ReturnBalancesPage() {
         <Button action="secondary" onClick={() => navigate("/")}>
           {t("a.later")}
         </Button>
-        <Button action="save" onClick={() => navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances")}>
+        <Button
+          action="save"
+          onClick={() =>
+            navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances")
+          }
+        >
           {t("a.next")}
         </Button>
       </div>

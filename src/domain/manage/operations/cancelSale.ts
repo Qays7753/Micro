@@ -55,8 +55,7 @@ export interface CancelSaleInput extends OperationContextInput {
 export function planCancelSale(input: CancelSaleInput): OperationPlan {
   const ctx = requireContext(input);
   if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-AMOUNT");
-  const effectiveOn =
-    input.effectiveOn === undefined ? ctx.today : requireDate(input.effectiveOn);
+  const effectiveOn = input.effectiveOn === undefined ? ctx.today : requireDate(input.effectiveOn);
   if (effectiveOn > ctx.today) reject("E-FUTURE-DATE");
   const keptFils = input.keptFils === undefined ? undefined : requireNonNegativeFils(input.keptFils);
   const refundChoice = parseRefundChoice(input.refund);

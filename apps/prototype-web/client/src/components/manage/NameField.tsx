@@ -78,7 +78,10 @@ export function NameField({
         className="micro-manage-field__input"
       />
       {matches.length > 0 ? (
-        <div className="micro-manage-picker" data-testid={testId === undefined ? undefined : `${testId}-suggestions`}>
+        <div
+          className="micro-manage-picker"
+          data-testid={testId === undefined ? undefined : `${testId}-suggestions`}
+        >
           {matches.map(name => (
             <button
               key={name}

@@ -179,6 +179,15 @@ describe("M5.2 — P-11 الإعدادات (R-17)", () => {
     expect(alert.textContent).toContain(MANAGE_STRINGS_AR["E-NAME-REQUIRED"]);
     expect(renameApi).not.toHaveBeenCalled();
   });
+
+  it("تدقيق (§1.2 — فئة L10): «رجوع» يخرج لـP-10 بلا إعادة تسمية — الحفظ لم يكن المخرج الوحيد", async () => {
+    projectApi.mockResolvedValue({ projectId: "p1", name: "الاسم القديم", openAbsence: null });
+    render(<SettingsPage />);
+    await screen.findByTestId("manage-settings-name");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.back"] }));
+    expect(navigate).toHaveBeenCalledWith("/");
+    expect(renameApi).not.toHaveBeenCalled();
+  });
 });
 
 describe("M5.2 — P-12 العودة: الطلبات المتأخرة (§7.2)", () => {
@@ -288,9 +297,7 @@ describe("M5.2 — P-13 العودة: المستحقات والالتزامات 
     expect(screen.getByText("أم خالد")).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["l.age_week2"])).toBeTruthy();
     /* الدخول المباشر (بلا ?seen): جملة المقدمة تظهر (P-12 ما بينت). */
-    expect(
-      screen.getByText(MANAGE_STRINGS_AR["r.absence_intro"].replace("{days}", "0")),
-    ).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["r.absence_intro"].replace("{days}", "0"))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.next"] }));
     expect(navigate).toHaveBeenCalledWith(
       "/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances",
@@ -308,9 +315,7 @@ describe("M5.2 — P-13 العودة: المستحقات والالتزامات 
     try {
       render(<ReturnBalancesPage />);
       await screen.findByText(MANAGE_STRINGS_AR["t.to_me"]);
-      expect(
-        screen.queryByText(MANAGE_STRINGS_AR["r.absence_intro"].replace("{days}", "20")),
-      ).toBeNull();
+      expect(screen.queryByText(MANAGE_STRINGS_AR["r.absence_intro"].replace("{days}", "20"))).toBeNull();
     } finally {
       searchValue = "?line=l1";
     }

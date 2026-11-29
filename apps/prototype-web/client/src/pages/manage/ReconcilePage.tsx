@@ -230,9 +230,8 @@ export default function ReconcilePage() {
     counted: Array<{ boxId: string; countedFils: number }>,
     diffForResult: ReconcileDiffResponse | null,
   ): Promise<void> {
-    const context = (figures?.flags.unknownBalance ?? false)
-      ? "first_unknown_opening"
-      : (contextParam ?? "routine");
+    const context =
+      (figures?.flags.unknownBalance ?? false) ? "first_unknown_opening" : (contextParam ?? "routine");
     const result: ManageWriteOutcome = await finishReconcile({
       requestId: finishId.current,
       context,
@@ -290,6 +289,15 @@ export default function ReconcilePage() {
   }
 
   const activeBoxes = figures.boxes.filter(box => box.status === "active");
+  /* تدقيق L8 (P-50: «التالي ... بعد ما ينجاوب كل صندوق» + G-08 معطّل بلا
+   * رسالة): كل صندوق فعّال مطابق أو بموجود مكتوب. الفارغ وحده يعطّل
+   * (G-08)، والنص غير الصالح يفعّل الزر لتظهر E-AMOUNT عند الكبس
+   * (C-08 — نمط التطبيق كله، cf. P-38)، والصفر مقبول (الموجود صفر
+   * حالة مشروعة فلا E-AMOUNT له). */
+  const allBoxesAnswered = activeBoxes.every(box => {
+    const draft = drafts[box.id] ?? { amountText: "", matched: false };
+    return draft.matched || draft.amountText.length > 0;
+  });
   const twoBoxes = activeBoxes.length > 1;
   const unknownBalance = figures.flags.unknownBalance;
   const totalText = figures.totalBalance.fils === null ? "" : figures.totalBalance.textDashboard;
@@ -414,10 +422,7 @@ export default function ReconcilePage() {
                   </p>
                   <div className="micro-manage-card__actions">
                     {(box.deltaFils < 0 ? LESS_LINKS : MORE_LINKS)
-                      .filter(
-                        item =>
-                          item.requiresOpenPayables !== true || (figures?.payables.fils ?? 0) > 0,
-                      )
+                      .filter(item => item.requiresOpenPayables !== true || (figures?.payables.fils ?? 0) > 0)
                       .map(item => (
                         <Button
                           key={item.key}
@@ -464,7 +469,13 @@ export default function ReconcilePage() {
       </div>
       <div className="micro-manage-sheet__save">
         {step === "balances" ? (
-          <Button action="commit" block loading={busy} onClick={() => void onNext()}>
+          <Button
+            action="commit"
+            block
+            disabled={!allBoxesAnswered}
+            loading={busy}
+            onClick={() => void onNext()}
+          >
             {t("a.next")}
           </Button>
         ) : null}

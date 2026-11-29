@@ -281,7 +281,8 @@ export default function ProductEditorPage() {
           </Button>
           {/* «تكلفة الوحدة» تتحدث مع الكتابة (§8.2) — نص الخادم حصراً (R-23). */}
           <p className="micro-manage-card__line micro-manage-card__line--secondary">
-            {t("f.unit_cost")}: {unitCostText === null ? t("l.unit_cost_unknown") : `${unitCostText} ${t("l.currency")}`}
+            {t("f.unit_cost")}:{" "}
+            {unitCostText === null ? t("l.unit_cost_unknown") : `${unitCostText} ${t("l.currency")}`}
           </p>
         </section>
 

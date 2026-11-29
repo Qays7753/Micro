@@ -114,7 +114,9 @@ export default function ReturnOrdersPage() {
                   <Button
                     action="secondary"
                     onClick={() =>
-                      navigate(`/manage/op/deliver/${row.id}?from=${encodeURIComponent("/manage/return/orders")}`)
+                      navigate(
+                        `/manage/op/deliver/${row.id}?from=${encodeURIComponent("/manage/return/orders")}`,
+                      )
                     }
                   >
                     {t("a.deliver")}

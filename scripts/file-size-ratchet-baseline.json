@@ -77,7 +77,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts": {
-      "nbLoc": 58,
+      "nbLoc": 71,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/drafts/formDraftService.ts": {
@@ -821,23 +821,27 @@
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/application/manage/api/shapes.ts": {
-      "nbLoc": 408,
+      "nbLoc": 421,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/application/manage/api/writes.ts": {
-      "nbLoc": 476,
+      "nbLoc": 519,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx": {
-      "nbLoc": 489,
+      "nbLoc": 533,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx": {
-      "nbLoc": 863,
+      "nbLoc": 919,
       "band": "SPLIT_CANDIDATE"
     },
     "src/domain/manage/operations/correct.ts": {
       "nbLoc": 428,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx": {
+      "nbLoc": 490,
       "band": "WATCH"
     }
   }

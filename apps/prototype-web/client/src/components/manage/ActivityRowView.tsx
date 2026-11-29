@@ -28,7 +28,9 @@ const KIND_LABELS: Readonly<Record<string, ManageStringKey>> = {
   "OP-WRITE-OFF": "f.short_writeoff",
   "OP-PAY": "op.pay",
   "OP-OWNER-DEPOSIT": "op.deposit",
-  "OP-OWNER-WITHDRAWAL": "op.withdraw",
+  /* تدقيق (جدول ج-1): اسم صف السحب الشخصي «سحب شخصي» f.withdraw_personal
+   * — op.withdraw («سحب») مجموعة الفلتر وحدها؛ السلفة variant أدناه. */
+  "OP-OWNER-WITHDRAWAL": "f.withdraw_personal",
   "OP-TRANSFER": "op.transfer",
   "OP-RECONCILE": "op.reconcile",
 };

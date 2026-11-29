@@ -80,7 +80,6 @@ interface PayForm {
   note: string | undefined;
 }
 
-
 /** P-63 «ملاحظة» (تدقيق ما بعد التنفيذ M2): نص حر اختياري يقصّ ويُحفظ
  * إن كان غير فارغ — عقد الملاحظة نفسه في كل النماذج (OP-EXPENSE). */
 function requireNote(note: unknown): string | undefined {

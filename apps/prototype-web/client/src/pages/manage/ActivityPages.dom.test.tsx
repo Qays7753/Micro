@@ -264,6 +264,36 @@ describe("M5.6 — P-41 الحركات", () => {
     render(<ActivityPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_activity"])).toBeTruthy());
   });
+
+  it("تدقيق (جدول ج-1): صف السحب «سحب شخصي» وسلفته «سلفة لشخص» — «سحب» مجموعة الفلتر وحدها", async () => {
+    logApi.mockResolvedValue({
+      rows: [
+        singleRow({ operationId: "op-w", kind: "OP-OWNER-WITHDRAWAL", name: null, category: null }),
+        singleRow({
+          operationId: "op-l",
+          kind: "OP-OWNER-WITHDRAWAL",
+          variant: "loan_given",
+          name: "أبو خالد",
+          category: null,
+        }),
+      ],
+    });
+    render(<ActivityPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["f.withdraw_personal"])).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["f.withdraw_loan"])).toBeTruthy();
+    /* مجموعة الفلتر تبقى «سحب» (عمود مجموعة الفلتر في ج-1). */
+    expect(screen.getByText(MANAGE_STRINGS_AR["op.withdraw"])).toBeTruthy();
+  });
+
+  it("تدقيق (جدول ج-1): عنوان تفاصيل السحب «سحب شخصي» — variant من العملية", async () => {
+    currentPath = "/manage/activity/op-w";
+    detailsApi.mockResolvedValue({
+      ...version({ operationId: "op-w", kind: "OP-OWNER-WITHDRAWAL", category: null }),
+      previousVersions: [],
+    });
+    render(<ActivityDetailPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["f.withdraw_personal"])).toBeTruthy());
+  });
 });
 
 /* ── P-42/P-43 تفاصيل الحركة ─────────────────────────────────────────── */
@@ -396,10 +426,11 @@ describe("M5.6 — P-44 المستحقات والالتزامات", () => {
     const view = render(<BalancesPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_payables"])).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["a.add_prior_payable"])).toBeTruthy();
-    /* مجموعة الدفعات المقدمة: طلب محمد بـ20 د. */
+    /* مجموعة الدفعات المقدمة: طلب محمد بـ20.000 د — صفوف القوائم
+     * بثلاث منازل دائمًا مع «د» (R-20/R-22 — تدقيق L6). */
     expect(screen.getByText(MANAGE_STRINGS_AR["t.prepayments_group"])).toBeTruthy();
     expect(screen.getByText("محمد")).toBeTruthy();
-    expect(screen.getByText("20 د")).toBeTruthy();
+    expect(screen.getByText("20.000 د")).toBeTruthy();
     view.unmount();
   });
 });
@@ -478,6 +509,14 @@ describe("M5.6 — P-46 إضافة مستحق سابق", () => {
     fireEvent.change(screen.getByTestId("manage-prior-amount"), { target: { value: "abc" } });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button")!);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(priorApi).not.toHaveBeenCalled();
+  });
+
+  it("تدقيق (§1.2 — فئة L10): «رجوع» يخرج لتبويب الفتح بلا OP-ADD-PRIOR-BALANCE", async () => {
+    currentPath = "/manage/balances/add-prior?direction=to_me";
+    render(<AddPriorPage />);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.back"]).closest("button")!);
+    expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=to_me");
     expect(priorApi).not.toHaveBeenCalled();
   });
 });
