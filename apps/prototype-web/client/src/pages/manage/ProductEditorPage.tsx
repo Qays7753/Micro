@@ -2,14 +2,15 @@
  * M5.3 (UX P-23 «المنتج (إضافة/تعديل)» + P-24 «تأكيد الأرشفة»): ورقة عمق
  * كاملة — الاسم (إجباري)، الوحدة (اختياري)، سعر البيع للوحدة (C-01،
  * إجباري)، والمكوّنات (صف «المكوّن» + «التكلفة» C-01، الصف الناقص يُشال
- * عند الحفظ) مع «تكلفة الوحدة» تتحدث مع الكتابة (§8.2: مجموع المكوّنات —
- * المسموح الوحيد في الواجهة).
+ * عند الحفظ) مع «تكلفة الوحدة» تتحدث مع الكتابة (§8.2) — رقم خادمي حصراً
+ * (تدقيق ما بعد التنفيذ R-23 V1: قراءة product-draft بجسم؛ لا Σ في
+ * الواجهة إطلاقاً — IMPACT §279).
  *
  * R-17: حفظ المنتج تحديث مباشر بلا عملية ولا قيد — ما يغيّر ولا طلب سابق
  * (INV-7). الأرشفة (P-24): بطاقة تأكيد داخل الورقة (نافذة غير معلنة
  * الحوارية — بلا دور حواري)؛ إلغاء الأرشفة فوري.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Trash2 } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
@@ -19,6 +20,7 @@ import { jodInputText, manageErrorText, parseJodInputToFils } from "@/applicatio
 import {
   archiveManageProduct,
   fetchManageProducts,
+  fetchProductDraft,
   saveManageProduct,
   type ProductItem,
 } from "@/application/manage/api";
@@ -48,23 +50,6 @@ const emptyDraft = (): ProductDraft => ({
   priceError: null,
 });
 
-/** §8.2 («تكلفة الوحدة = مجموع المكوّنات» — مسموح في الواجهة): مجموع
- *  أعداد فلس صحيحة آمنة بلا تقريب ولا تحويل. «المكوّن» = صف مكتمل (اسم
- *  وتكلفة صحيحة — ما عداه يُشال عند الحفظ فلا يدخل المجموع الحي كذلك)؛
- *  لا مكوّنات مكتملة ← null («غير معروفة»). */
-function componentsCostFils(components: ComponentDraft[]): number | null {
-  let total = 0;
-  let any = false;
-  for (const component of components) {
-    const name = component.name.trim();
-    const fils = parseJodInputToFils(component.costText);
-    if (name.length === 0 || fils === null) continue;
-    total += fils;
-    any = true;
-  }
-  return any ? total : null;
-}
-
 export default function ProductEditorPage() {
   const [, navigate] = useLocation();
   const params = useParams<{ id: string }>();
@@ -75,6 +60,10 @@ export default function ProductEditorPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [saving, setSaving] = useState(false);
+  /* «تكلفة الوحدة» (§8.2): رقم الخادم حصراً — نص الحقل الجاهز (تحميل منتج
+   * موجود: من قائمة المنتجات نفسها؛ وبعدها من قراءة product-draft). */
+  const [unitCostText, setUnitCostText] = useState<string | null>(null);
+  const draftRequest = useRef(0);
 
   const load = useCallback(async () => {
     if (isNew) return;
@@ -100,6 +89,7 @@ export default function ProductEditorPage() {
         priceError: null,
       });
       setArchived(product.archived);
+      setUnitCostText(product.unitCostFils === null ? null : jodInputText(product.unitCostFils));
     } catch {
       setMissing(true);
     }
@@ -107,6 +97,31 @@ export default function ProductEditorPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /* R-23 (تدقيق ما بعد التنفيذ V1): كل تغيير بالمكوّنات يطلب Σ الخادم
+   * (قراءة بجسم) بعد مهلة قصيرة — نمط sale-draft نفسه؛ فشل القراءة يعني
+   * «غير معروفة» (لا رقم قديم مضلل). العميل يرسل النص مفروساً (تحليل
+   * فقط) والخادم يقرر أي صف كامل. */
+  useEffect(() => {
+    if (draft === null) return;
+    const components = draft.components;
+    const timer = setTimeout(() => {
+      const request = ++draftRequest.current;
+      fetchProductDraft({
+        components: components.map(component => ({
+          name: component.name,
+          costFils: parseJodInputToFils(component.costText),
+        })),
+      })
+        .then(result => {
+          if (request === draftRequest.current) setUnitCostText(result.unitCostText);
+        })
+        .catch(() => {
+          if (request === draftRequest.current) setUnitCostText(null);
+        });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [draft?.components]);
 
   if (missing) {
     return (
@@ -159,8 +174,6 @@ export default function ProductEditorPage() {
       setSaving(false);
     }
   }
-
-  const draftCost = componentsCostFils(draft.components);
 
   return (
     <div className="micro-manage-sheet" dir="rtl">
@@ -266,10 +279,9 @@ export default function ProductEditorPage() {
           >
             {t("a.add_component")}
           </Button>
-          {/* «تكلفة الوحدة» تتحدث مع الكتابة (§8.2 — المجموع المسموح). */}
+          {/* «تكلفة الوحدة» تتحدث مع الكتابة (§8.2) — نص الخادم حصراً (R-23). */}
           <p className="micro-manage-card__line micro-manage-card__line--secondary">
-            {t("f.unit_cost")}:{" "}
-            {draftCost === null ? t("l.unit_cost_unknown") : `${jodInputText(draftCost)} ${t("l.currency")}`}
+            {t("f.unit_cost")}: {unitCostText === null ? t("l.unit_cost_unknown") : `${unitCostText} ${t("l.currency")}`}
           </p>
         </section>
 

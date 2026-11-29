@@ -15,6 +15,7 @@ import ProductEditorPage from "@/pages/manage/ProductEditorPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type { ProductItem } from "@/application/manage/api";
+import { jodInputText } from "@/application/manage/presentation";
 
 const navigate = vi.fn();
 let routeId = "new";
@@ -28,12 +29,14 @@ vi.mock("@/application/manage/api", async importOriginal => {
   return {
     ...actual,
     fetchManageProducts: vi.fn(),
+    fetchProductDraft: vi.fn(),
     saveManageProduct: vi.fn().mockResolvedValue({}),
     archiveManageProduct: vi.fn().mockResolvedValue({}),
   };
 });
 
 const productsApi = vi.mocked(api.fetchManageProducts);
+const draftApi = vi.mocked(api.fetchProductDraft);
 const saveApi = vi.mocked(api.saveManageProduct);
 const archiveApi = vi.mocked(api.archiveManageProduct);
 
@@ -56,6 +59,16 @@ function product(overrides: Partial<ProductItem> = {}): ProductItem {
 beforeEach(() => {
   routeId = "new";
   vi.clearAllMocks();
+  /* تدقيق ما بعد التنفيذ (R-23 V1): «تكلفة الوحدة» رقم خادمي — المحاكاة
+   * تلتزم عقد product-draft حرفيًا (Σ الصفوف الكاملة بنص الحقل). */
+  draftApi.mockImplementation(async ({ components }) => {
+    const complete = components
+      .filter(c => c.name.trim().length > 0 && c.costFils !== null)
+      .map(c => (c as { name: string; costFils: number }).costFils);
+    if (complete.length === 0) return { unitCostFils: null, unitCostText: null };
+    const total = complete.reduce((sum, fils) => sum + fils, 0);
+    return { unitCostFils: total, unitCostText: jodInputText(total) };
+  });
 });
 afterEach(() => cleanup());
 
@@ -108,8 +121,12 @@ describe("M5.3 — P-23 منتج جديد", () => {
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.add_component"] }));
     const nameInputs2 = screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_name"]);
     fireEvent.change(nameInputs2[1]!, { target: { value: "ناقص" } });
-    /* تكلفة الوحدة تتحدث مع الكتابة: 6.000 د وحدها (الصف الناقص لا يدخل). */
-    expect(unitCostLineText()).toContain("6.000 د");
+    /* تكلفة الوحدة تتحدث مع الكتابة: 6.000 د وحدها (الصف الناقص لا يدخل) —
+     * رقم الخادم عبر product-draft (R-23: لا Σ في الواجهة). */
+    await waitFor(() => expect(unitCostLineText()).toContain("6.000 د"));
+    const sent = draftApi.mock.calls.at(-1)![0]!.components;
+    expect(sent[0]).toEqual({ name: "ورق عنب", costFils: 6_000 });
+    expect(sent[1]).toEqual({ name: "ناقص", costFils: null });
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
     await waitFor(() => expect(saveApi).toHaveBeenCalledTimes(1));
     const call = saveApi.mock.calls[0]![0];
@@ -156,7 +173,14 @@ describe("M5.3 — P-23 معبّأة + P-24 تأكيد الأرشفة", () => {
     expect(
       (screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_name"])[0]! as HTMLInputElement).value,
     ).toBe("لحم");
+    /* التحميل يزرع تكلفة الخادم المخزنة، ثم تحدّثها قراءة المسودة الحية —
+     * قيمتهما واحدة (18.000 + 2.500). */
+    await waitFor(() => expect(draftApi).toHaveBeenCalled());
     expect(unitCostLineText()).toContain("20.500 د");
+    expect(draftApi.mock.calls.at(-1)![0]!.components).toEqual([
+      { name: "لحم", costFils: 18_000 },
+      { name: "رز", costFils: 2_500 },
+    ]);
   });
 
   it("الأرشفة: بطاقة التأكيد الحرفية ثم الأرشفة ترجع للقائمة", async () => {

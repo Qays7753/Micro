@@ -26,6 +26,7 @@ import {
   saveProduct,
   setProductArchived,
 } from "../application/manage/products.js";
+import { readProductDraft } from "../application/manage/productDraftRead.js";
 import type { ProductComponentInput } from "../../../../src/domain/manage/products.js";
 import { jsonResponse, projectRead, projectWrite, toHttpError } from "./manageV2Shared.ts";
 
@@ -88,6 +89,18 @@ export function registerManageV2ProductRoutes(router: ApiRouter): void {
     authedRoute(async (ctx, auth) => {
       const { sql, projectId } = await projectRead(ctx, auth);
       return jsonResponse(await listProducts(sql, projectId));
+    }),
+  );
+
+  // Post-execution audit (R-23 V1): the P-23 editor's LIVE unit cost — a
+  // READ with the draft component rows as the body (the sale-draft
+  // posture). The Σ lives on the server; the client only parses its own
+  // input texts (parse-only) and renders the returned field text.
+  router.post(
+    "api/manage-v2/product-draft",
+    authedRoute(async (ctx, auth) => {
+      const { body } = await projectWrite(ctx, auth);
+      return jsonResponse(readProductDraft(body));
     }),
   );
 }

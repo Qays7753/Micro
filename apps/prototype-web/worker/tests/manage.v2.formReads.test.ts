@@ -534,3 +534,46 @@ describe("M5.8 — /api/manage-v2/sale-fields draft fields (lines/planned date/f
     expect(nameOnly.status).toBe(200);
   });
 });
+
+/* ── تدقيق ما بعد التنفيذ (R-23 V1) — POST /product-draft (P-23) ────────── */
+
+describe("audit — POST /api/manage-v2/product-draft", () => {
+  it("answers the live unit cost as the save will record it (Σ complete rows only)", async () => {
+    const ctx = await newProject();
+    const response = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/product-draft", {
+      projectId: ctx.projectId,
+      components: [
+        { name: "أرز", costFils: 10_000 },
+        { name: "لحم", costFils: 8_500 },
+        /* ناقصان: اسم فارغ وتكلفة فاسدة — يُشالان كما يشيلهما الحفظ. */
+        { name: "   ", costFils: 5_000 },
+        { name: "بهار", costFils: null },
+      ],
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ unitCostFils: 18_500, unitCostText: "18.500" });
+  });
+
+  it("no complete row → unknown (null, never 0); empty and malformed bodies included", async () => {
+    const ctx = await newProject();
+    for (const body of [
+      { projectId: ctx.projectId, components: [] },
+      { projectId: ctx.projectId },
+      {},
+    ]) {
+      const response = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/product-draft", body);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ unitCostFils: null, unitCostText: null });
+    }
+  });
+
+  it("a zero-cost complete row counts (a free component is a real row)", async () => {
+    const ctx = await newProject();
+    const response = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/product-draft", {
+      projectId: ctx.projectId,
+      components: [{ name: "ماء", costFils: 0 }],
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ unitCostFils: 0, unitCostText: "0.000" });
+  });
+});

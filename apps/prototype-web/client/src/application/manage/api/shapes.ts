@@ -18,6 +18,14 @@ export interface SaleDraftResponse {
   remainingAfterCollectText: string | null;
 }
 
+/** أرقام مسودة محرر المنتج (تدقيق ما بعد التنفيذ — R-23 V1): قراءة
+ * بجسم؛ Σ المكوّنات الكاملة رقمًا ونص حقل جاهزين من الخادم. */
+export interface ProductDraftResponse {
+  unitCostFils: number | null;
+  /** نص الحقل («18.000») — null عند التكلفة المجهولة. */
+  unitCostText: string | null;
+}
+
 /** اقتراحات اختيار البند (M5.8 — P-61). */
 export interface LineSuggestionsResponse {
   products: Array<{

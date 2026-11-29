@@ -23,6 +23,7 @@ import type {
   ReconcileBoxDiff,
   ReconcileDiffResponse,
   SaleDraftResponse,
+  ProductDraftResponse,
   LineSuggestionsResponse,
   CollectContextResponse,
   DeliverContextResponse,
@@ -46,6 +47,7 @@ export type {
   ReconcileBoxDiff,
   ReconcileDiffResponse,
   SaleDraftResponse,
+  ProductDraftResponse,
   LineSuggestionsResponse,
   CollectContextResponse,
   DeliverContextResponse,
@@ -124,6 +126,19 @@ export function fetchSaleDetails(saleId: string): Promise<SaleDetailsResponse> {
  *  { active, archived } — كل منهما ProductItem[]). */
 export function fetchManageProducts(): Promise<{ active: ProductItem[]; archived: ProductItem[] }> {
   return apiFetch<{ active: ProductItem[]; archived: ProductItem[] }>("/api/manage-v2/products");
+}
+
+/** تدقيق ما بعد التنفيذ (R-23 V1) — تكلفة الوحدة الحية لمحرر المنتج
+ * (P-23): قراءة بجسم؛ العميل يرسل صفوفه (اسم + فلس مفروس من النص —
+ * تحليل فقط) والخادم يجيب بالـΣ بنصه الجاهز (عقد «الصف الكامل» نفسه
+ * الذي يطبقه الحفظ). */
+export function fetchProductDraft(input: {
+  components: Array<{ name: string; costFils: number | null }>;
+}): Promise<ProductDraftResponse> {
+  return apiFetch("/api/manage-v2/product-draft", {
+    method: "POST",
+    body: JSON.stringify({ components: input.components }),
+  });
 }
 
 /** M5.8 — أرقام مسودة البيع (P-60/P-62): قراءة بجسم — السعر المقترح
