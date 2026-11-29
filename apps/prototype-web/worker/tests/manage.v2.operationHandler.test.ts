@@ -369,6 +369,31 @@ describe("M2.4 SRV-03 — the pre-fix outside-transaction shape double-applies",
     // transaction that could roll it back with the store. This is the
     // failing-test proof SRV-03 §2.3 demands: the SAME race the handler
     // passes (case 2) double-applies here.
+    // Race two naive requests. M7.2 hardened the rendezvous: the original
+    // free-running race relied on the two coroutines interleaving inside the
+    // check-then-write window — under a loaded parallel suite (two vitest
+    // workers on two cores) they sometimes serialized and the proof flaked
+    // (1 op instead of 2). The barrier below forces the EXACT interleaving
+    // the vulnerable window allows — both callers clear the empty-check
+    // before either writes — deterministically, so the defect's proof can
+    // no longer depend on machine timing. The test still ASSERTS the
+    // vulnerability is real: the naive shape double-applies (2 operations)
+    // — which is exactly why the handler keeps the reservation inside the
+    // transaction.
+    let checkedCount = 0;
+    let releaseWrites: () => void = () => {};
+    const bothChecked = new Promise<void>(resolve => {
+      releaseWrites = resolve;
+    });
+    const rendezvous = async (): Promise<void> => {
+      checkedCount += 1;
+      if (checkedCount === 2) {
+        releaseWrites();
+      } else {
+        await bothChecked;
+      }
+    };
+
     const naiveApply = async (): Promise<void> => {
       const sql = scopedClient();
       try {
@@ -376,7 +401,10 @@ describe("M2.4 SRV-03 — the pre-fix outside-transaction shape double-applies",
         const existing =
           await sql`SELECT 1 FROM manage_v2_idempotency WHERE project_id = ${ids.projectId} AND request_id = ${write.requestId}`;
         if (existing.length > 0) return;
-        // Both concurrent callers reach here — neither has stored yet.
+        // Both concurrent callers reach here — neither has stored yet. The
+        // rendezvous pins that fact: neither writes until both have cleared
+        // the empty-check (the interleaving SRV-03's window allows).
+        await rendezvous();
         // Step 2: the operation commits in its OWN transaction, with no
         // reservation inside it.
         await sql.begin(async tx => {
@@ -407,12 +435,11 @@ describe("M2.4 SRV-03 — the pre-fix outside-transaction shape double-applies",
       }
     };
 
-    // Race two naive requests. Under the interleaving the check-then-write
-    // gap allows, both pass the empty-check phase. The test ASSERTS the
+    // Race two naive requests through the forced interleaving: both pass
+    // the empty-check phase, both execute. The test ASSERTS the
     // vulnerability is real: the naive shape double-applies (2 operations)
     // — which is exactly why the handler keeps the reservation inside the
-    // transaction. If this ever reports 1, the race did not interleave on
-    // this machine; the assertion documents the defect, not a guarantee.
+    // transaction.
     await Promise.all([naiveApply(), naiveApply()]);
     const sql = scopedClient();
     let ops = 0;
