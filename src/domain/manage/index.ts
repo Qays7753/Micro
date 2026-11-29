@@ -7,6 +7,10 @@
  * الباب المعلن نفسه)؛ تُضاف إليه لاحقًا وحدات العقود والأشكال بموجاتها
  * المصرَّح بها.
  */
+/* F2 (§14.4 — قواعد التوسع): ثابت إصدار المواصفة الملزمة الذي ينفّذه
+ * المجال — الباب المعلن نفسه؛ والتطابق مع رأس micro-manage-spec-final.md
+ * يفرضه tests/manage/specVersion.test.ts عند كل بوابة. */
+export { MANAGE_SPEC_VERSION } from "./config.js";
 export type { MoneyFils } from "./money/index.js";
 export {
   FILS_PER_JOD,
