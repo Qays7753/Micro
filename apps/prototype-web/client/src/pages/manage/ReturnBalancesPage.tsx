@@ -60,7 +60,7 @@ export default function ReturnBalancesPage() {
 
   /* فاضية: ما بتبين — بيروح مباشرة لـP-50 (سياق العودة). */
   if (toMe.length === 0 && byMe.length === 0) {
-    navigate("/manage/reconcile?context=return_after_absence");
+    navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances");
     return (
       <div className="micro-manage-page" aria-busy="true">
         <span className="micro-manage-page__loading" />
@@ -176,7 +176,7 @@ export default function ReturnBalancesPage() {
         <Button action="secondary" onClick={() => navigate("/")}>
           {t("a.later")}
         </Button>
-        <Button action="save" onClick={() => navigate("/manage/reconcile?context=return_after_absence")}>
+        <Button action="save" onClick={() => navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances")}>
           {t("a.next")}
         </Button>
       </div>

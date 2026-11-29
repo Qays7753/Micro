@@ -147,6 +147,10 @@ export default function OpOwnerPage() {
     fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
       ? fromPath
       : "/manage/activity";
+  /** وجهة الرجوع في وضع المطابقة: P-52 بالموجود المحفوظ (from) إن وُجد،
+   * وإلا شاشة المطابقة (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد»). */
+  const reconBackTo =
+    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
 
   async function onSave(): Promise<void> {
     if (amountFils === null || amountFils <= 0) {
@@ -192,7 +196,7 @@ export default function OpOwnerPage() {
           ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
         });
       }
-      navigate(reconMode ? "/manage/reconcile" : backTo);
+      navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
       setBusy(false);
@@ -242,8 +246,8 @@ export default function OpOwnerPage() {
           onTextChange={setAmountText}
         />
 
-        {/* 3. C-02 الصندوق. */}
-        {twoBoxes ? <BoxPicker value={box} onChange={setBox} testId="manage-owner-box" /> : null}
+        {/* 3. C-02 الصندوق — مقفول على صندوق الفرق ومخفي في وضع المطابقة (G-21). */}
+        {twoBoxes && !reconMode ? <BoxPicker value={box} onChange={setBox} testId="manage-owner-box" /> : null}
 
         {/* 4. المصدر/النوع — مقفول حسب سؤال المطابقة. */}
         {lockedKind === null && correctId === null ? (
@@ -319,7 +323,7 @@ export default function OpOwnerPage() {
         <Button action="commit" block loading={busy} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>
-        <Button action="quiet" block onClick={() => navigate(reconMode ? "/manage/reconcile" : backTo)}>
+        <Button action="quiet" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
           {t("a.back")}
         </Button>
       </div>

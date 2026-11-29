@@ -123,6 +123,10 @@ export default function OpSalePage() {
   const homeOf = mode === "edit" && editSaleId !== null ? `/manage/sale/${editSaleId}` : "/";
   const backTo =
     fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/") ? fromPath : homeOf;
+  /** وجهة الرجوع في وضع المطابقة: P-52 بالموجود المحفوظ (from) إن وُجد،
+   * وإلا شاشة المطابقة (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد»). */
+  const reconBackTo =
+    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
   const reconBox = params.get("box") === "account" ? "account" : "cash";
   const reconAmountText = (params.get("amount") ?? "").replace(/[^\d.,]/g, "");
 
@@ -450,7 +454,7 @@ export default function OpSalePage() {
           });
         }
       }
-      navigate(reconMode ? "/manage/reconcile" : backTo);
+      navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
       setBusy(false);
@@ -505,7 +509,7 @@ export default function OpSalePage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => navigate(reconMode ? "/manage/reconcile" : backTo)}>
+          <Button action="commit" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
             {t("a.ok")}
           </Button>
         </div>

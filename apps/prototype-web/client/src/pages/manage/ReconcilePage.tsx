@@ -6,15 +6,20 @@
  * نماذجها القانونية M5.8) → النتيجة.
  *
  * كل Δ واقتراح التحويل نصوص الخادم (قراءة reconcile-diff) — لا طرح في
- * الواجهة. الإنهاء = OP-RECONCILE (سياق routine أو first_unknown_opening
- * مع مجهول §7.3). الخروج «لاحقاً» بلا حفظ.
+ * الواجهة. الإنهاء = OP-RECONCILE (سياق routine أو return_after_absence
+ * §7.2-5 أو first_unknown_opening مع مجهول §7.3). الخروج «لاحقاً» بلا حفظ.
+ *
+ * تدقيق ما بعد التنفيذ (G-21 + P-52): أزرار الإجابات تحمل أقفال السؤال
+ * (pay/mode)؛ بعد الحفظ رجوع لـP-52 والموجود محفوظ بلا إعادة إدخال
+ * (?step=questions&c=&a=) والفرق محسوب من جديد؛ «لاحقاً» و«حسناً»
+ * يرجعان لمصدر الفتح (?from=)؛ «سداد» بس إذا في التزامات مفتوحة (§7.1-3).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
-import { fill, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   fetchManageFigures,
   fetchReconcileDiff,
@@ -35,28 +40,49 @@ interface CountDraft {
 
 type Step = "balances" | "transfer" | "questions" | "result";
 
-/** أسئلة النقص/الزيادة (P-52) — أزرارها إلى نماذجها القانونية (M5.8). */
+/** أسئلة النقص/الزيادة (P-52) — أزرارها إلى نماذجها القانونية (M5.8)
+ * بأقفال G-21: المفتاح والنوع مقفولان حسب السؤال (pay=1 سداد؛
+ * mode=withdraw سحب شخصي / withdraw_loan سلفة / deposit إيداع شخصي /
+ * deposit_borrowed مبلغ مستدان). */
 const LESS_LINKS: ReadonlyArray<{
   key: "r.less.expense" | "r.less.withdraw" | "r.less.pay" | "r.less.lend";
   to: string;
+  lock: string;
+  /** §7.1-3: «سداد» بس إذا في التزامات مفتوحة. */
+  requiresOpenPayables?: boolean;
 }> = [
-  { key: "r.less.expense", to: "/manage/op/expense" },
-  { key: "r.less.withdraw", to: "/manage/op/owner" },
-  { key: "r.less.pay", to: "/manage/op/collect" },
-  { key: "r.less.lend", to: "/manage/op/owner" },
+  { key: "r.less.expense", to: "/manage/op/expense", lock: "" },
+  { key: "r.less.withdraw", to: "/manage/op/owner", lock: "&mode=withdraw" },
+  { key: "r.less.pay", to: "/manage/op/collect", lock: "&pay=1", requiresOpenPayables: true },
+  { key: "r.less.lend", to: "/manage/op/owner", lock: "&mode=withdraw_loan" },
 ];
 const MORE_LINKS: ReadonlyArray<{
   key: "r.more.collect" | "r.more.sale" | "r.more.deposit" | "r.more.borrow";
   to: string;
+  lock: string;
+  requiresOpenPayables?: boolean;
 }> = [
-  { key: "r.more.collect", to: "/manage/op/collect" },
-  { key: "r.more.sale", to: "/manage/op/sale" },
-  { key: "r.more.deposit", to: "/manage/op/owner" },
-  { key: "r.more.borrow", to: "/manage/op/owner" },
+  { key: "r.more.collect", to: "/manage/op/collect", lock: "" },
+  { key: "r.more.sale", to: "/manage/op/sale", lock: "" },
+  { key: "r.more.deposit", to: "/manage/op/owner", lock: "&mode=deposit" },
+  { key: "r.more.borrow", to: "/manage/op/owner", lock: "&mode=deposit_borrowed" },
 ];
 
 export default function ReconcilePage() {
   const [, navigate] = useLocation();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  /* رجوع لإجابة أخرى (P-52): الموجود محفوظ بلا إعادة إدخال. */
+  const returnToQuestions = params.get("step") === "questions";
+  const contextParam = params.get("context") === "return_after_absence" ? "return_after_absence" : null;
+  const fromParam = params.get("from");
+  const returnCountedParam: Record<string, string> = {
+    cash: params.get("c") ?? "",
+    account: params.get("a") ?? "",
+  };
+  /** مصدر الفتح («لاحقاً»/«حسناً» يرجعان إليه — §1.2/P-50). */
+  const originPath =
+    fromParam !== null && (fromParam === "/" || fromParam.startsWith("/manage/")) ? fromParam : "/";
   const [step, setStep] = useState<Step>("balances");
   const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
   const [drafts, setDrafts] = useState<Record<string, CountDraft>>({});
@@ -72,9 +98,38 @@ export default function ReconcilePage() {
     try {
       const response = await fetchManageFigures("month");
       setFigures(response);
+      const activeBoxes = response.boxes.filter(b => b.status === "active");
       const initial: Record<string, CountDraft> = {};
-      for (const box of response.boxes.filter(b => b.status === "active")) {
+      for (const box of activeBoxes) {
         initial[box.id] = { amountText: "", matched: false };
+      }
+      /* رجوع من نموذج إجابة: الموجود المحفوظ يعوَّض والفرق يحسب من جديد
+       * (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد»). */
+      if (returnToQuestions) {
+        const counted: Array<{ boxId: string; countedFils: number }> = [];
+        for (const box of activeBoxes) {
+          const paramFils = Number.parseInt(returnCountedParam[box.kind] ?? "", 10);
+          const fils = Number.isSafeInteger(paramFils) && paramFils >= 0 ? paramFils : null;
+          if (fils === null) {
+            counted.push({ boxId: box.id, countedFils: box.balanceFils ?? 0 });
+            initial[box.id] =
+              box.balanceFils === null || box.balanceFils === 0
+                ? { amountText: "", matched: false }
+                : { amountText: jodInputText(box.balanceFils), matched: false };
+          } else {
+            counted.push({ boxId: box.id, countedFils: fils });
+            initial[box.id] = { amountText: jodInputText(fils), matched: false };
+          }
+        }
+        setDrafts(initial);
+        const diffResponse = await fetchReconcileDiff(counted);
+        setDiff(diffResponse);
+        if (diffResponse.allZero) {
+          await runFinish(counted, diffResponse);
+        } else {
+          setStep("questions");
+        }
+        return;
       }
       setDrafts(initial);
     } catch (error) {
@@ -84,7 +139,7 @@ export default function ReconcilePage() {
       }
       navigate("/manage/start");
     }
-  }, [navigate]);
+  }, [navigate, returnToQuestions, returnCountedParam.cash, returnCountedParam.account]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -106,6 +161,40 @@ export default function ReconcilePage() {
     return { boxes, error: null };
   }
 
+  /** الموجود الحالي كسلسلة معاملات (c=<fils>&a=<fils>) — وجهة الرجوع
+   * لـP-52 بعد إجابة، بلا إعادة إدخال (P-52: «بعد الحفظ: رجوع لـP-52»). */
+  function countedQueryString(): string {
+    if (figures === null) return "";
+    const parts: string[] = [];
+    for (const box of figures.boxes.filter(b => b.status === "active")) {
+      const draft = drafts[box.id] ?? { amountText: "", matched: false };
+      const key = box.kind === "cash" ? "c" : "a";
+      if (draft.matched) {
+        parts.push(`${key}=${box.balanceFils ?? 0}`);
+      } else if (draft.amountText.length > 0) {
+        const fils = parseJodInputToFils(draft.amountText);
+        if (fils !== null) parts.push(`${key}=${fils}`);
+      }
+    }
+    return parts.join("&");
+  }
+
+  /** الإنهاء من زر «إنهاء» أو الرجوع المفلق للفرق — بأخطاء وحالة إرسال
+   * (T56: انقطاع = E-OFFLINE ولا يُحفظ شيء؛ لا رفض صامت). */
+  async function runFinish(
+    counted: Array<{ boxId: string; countedFils: number }>,
+    diffForResult: ReconcileDiffResponse | null,
+  ): Promise<void> {
+    setBusy(true);
+    setFormError(null);
+    try {
+      await doFinish(counted, diffForResult);
+    } catch (error) {
+      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+    }
+    setBusy(false);
+  }
+
   /** «التالي»: فروق الخادم تقرر الوجهة (الكل صفر ← إنهاء ← P-53؛ فرقان
    *  بعكس بعض ← P-51؛ وإلا ← P-52). */
   async function onNext(): Promise<void> {
@@ -122,7 +211,7 @@ export default function ReconcilePage() {
       const response = await fetchReconcileDiff(counted.boxes);
       setDiff(response);
       if (response.allZero) {
-        await doFinish(counted.boxes);
+        await doFinish(counted.boxes, response);
       } else if (response.transferProposal !== null) {
         setStep("transfer");
       } else {
@@ -134,12 +223,16 @@ export default function ReconcilePage() {
     setBusy(false);
   }
 
-  /** الإنهاء = OP-RECONCILE: السياق first_unknown_opening مع صندوق مجهول
-   *  (§7.3) وإلا routine؛ النتيجة Q19 لكل صندوق بفرق غير صفر. */
   /** الإنهاء = OP-RECONCILE؛ نتيجة P-53 تُبنى من فروق اللحظة نفسها
-   *  (Q19 لكل صندوق بفرق ≠ 0 — نص الخادم). */
-  async function doFinish(counted: Array<{ boxId: string; countedFils: number }>): Promise<void> {
-    const context = (figures?.flags.unknownBalance ?? false) ? "first_unknown_opening" : "routine";
+   *  (Q19 لكل صندوق بفرق ≠ 0 — نص الخادم). السياق: مجهول §7.3 أولًا،
+   *  ثم تدفق العودة §7.2-5، وإلا روتين. */
+  async function doFinish(
+    counted: Array<{ boxId: string; countedFils: number }>,
+    diffForResult: ReconcileDiffResponse | null,
+  ): Promise<void> {
+    const context = (figures?.flags.unknownBalance ?? false)
+      ? "first_unknown_opening"
+      : (contextParam ?? "routine");
     const result: ManageWriteOutcome = await finishReconcile({
       requestId: finishId.current,
       context,
@@ -147,7 +240,7 @@ export default function ReconcilePage() {
     });
     void result;
     setUnexplained(
-      ((diff?.boxes ?? []) as ReconcileBoxDiff[])
+      (((diffForResult ?? diff)?.boxes ?? []) as ReconcileBoxDiff[])
         .filter((box: ReconcileBoxDiff) => box.deltaFils !== 0)
         .map((box: ReconcileBoxDiff) => ({ kind: box.kind, text: box.deltaText })),
     );
@@ -171,7 +264,7 @@ export default function ReconcilePage() {
       const response = await fetchReconcileDiff(counted.boxes);
       setDiff(response);
       if (response.allZero) {
-        await doFinish(counted.boxes);
+        await doFinish(counted.boxes, response);
       } else {
         setStep("questions");
       }
@@ -293,7 +386,8 @@ export default function ReconcilePage() {
 
         {step === "questions" && diff !== null ? (
           <>
-            {/* P-52: صندوقًا صندوقًا — الفرق نص الخادم وأسئلته. */}
+            {/* P-52: صندوقًا صندوقًا — الفرق نص الخادم وأسئلته. الرابط يحمل
+             * قفل السؤال (G-21) ووجهة الرجوع بالموجود المحفوظ. */}
             {(diff.boxes as ReconcileBoxDiff[])
               .filter(box => box.deltaFils !== 0)
               .map((box: ReconcileBoxDiff) => (
@@ -305,19 +399,30 @@ export default function ReconcilePage() {
                       })}
                   </p>
                   <div className="micro-manage-card__actions">
-                    {(box.deltaFils < 0 ? LESS_LINKS : MORE_LINKS).map(item => (
-                      <Button
-                        key={item.key}
-                        action="secondary"
-                        onClick={() =>
-                          navigate(
-                            `${item.to}?recon=1&box=${box.kind}&amount=${encodeURIComponent(box.deltaText)}`,
-                          )
-                        }
-                      >
-                        {t(item.key)}
-                      </Button>
-                    ))}
+                    {(box.deltaFils < 0 ? LESS_LINKS : MORE_LINKS)
+                      .filter(
+                        item =>
+                          item.requiresOpenPayables !== true || (figures?.payables.fils ?? 0) > 0,
+                      )
+                      .map(item => (
+                        <Button
+                          key={item.key}
+                          action="secondary"
+                          onClick={() =>
+                            navigate(
+                              `${item.to}?recon=1&box=${box.kind}&amount=${encodeURIComponent(
+                                box.deltaText,
+                              )}${item.lock}&from=${encodeURIComponent(
+                                `/manage/reconcile?step=questions${
+                                  contextParam === null ? "" : "&context=return_after_absence"
+                                }&${countedQueryString()}`,
+                              )}`,
+                            )
+                          }
+                        >
+                          {t(item.key)}
+                        </Button>
+                      ))}
                   </div>
                 </div>
               ))}
@@ -349,7 +454,7 @@ export default function ReconcilePage() {
             <Button action="commit" block loading={busy} onClick={() => void onNext()}>
               {t("a.next")}
             </Button>
-            <Button action="quiet" block onClick={() => navigate("/")}>
+            <Button action="quiet" block onClick={() => navigate(originPath)}>
               {t("d.recon_later")}
             </Button>
           </>
@@ -361,14 +466,18 @@ export default function ReconcilePage() {
             loading={busy}
             onClick={() => {
               const counted = countedOf();
-              void doFinish(counted.boxes);
+              if (counted.error !== null) {
+                setFormError(counted.error);
+                return;
+              }
+              void runFinish(counted.boxes, diff);
             }}
           >
             {t("r.finish")}
           </Button>
         ) : null}
         {step === "result" ? (
-          <Button action="commit" block onClick={() => navigate("/")}>
+          <Button action="commit" block onClick={() => navigate(originPath)}>
             {t("a.ok")}
           </Button>
         ) : null}

@@ -141,7 +141,7 @@ describe("M5.5 — P-37 الصناديق", () => {
     expect(screen.queryByText(MANAGE_STRINGS_AR["a.split"])).toBeNull();
     /* كبسة المطابقة ← P-50. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.start_recon"]));
-    expect(navigate).toHaveBeenCalledWith("/manage/reconcile");
+    expect(navigate).toHaveBeenCalledWith("/manage/reconcile?from=%2Fmanage%2Fboxes");
   });
 
   it("صندوق واحد: زر الإضافة يظهر بلا تحويل ولا دمج؛ والسالب تنبيهه تحت الصندوق", async () => {
@@ -309,7 +309,7 @@ describe("M5.5 — P-39 دمج الصندوقين", () => {
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-MERGE-UNKNOWN"])).toBeTruthy());
     expect(screen.queryByText(MANAGE_STRINGS_AR["a.confirm"])).toBeNull();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.start_recon"]));
-    expect(navigate).toHaveBeenCalledWith("/manage/reconcile");
+    expect(navigate).toHaveBeenCalledWith("/manage/reconcile?from=%2Fmanage%2Fboxes");
   });
 
   it("فشل الخادم: رسالة §11 ولا خروج (E-BOX-STATE مثالًا)", async () => {

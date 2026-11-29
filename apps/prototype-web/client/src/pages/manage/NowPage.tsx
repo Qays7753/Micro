@@ -170,7 +170,7 @@ export default function NowPage() {
         <section className="micro-manage-card">
           <p className="micro-manage-card__line">{t("w.negative_box")}</p>
           <div className="micro-manage-card__actions">
-            <Button action="create" onClick={() => navigate("/manage/reconcile")}>
+            <Button action="create" onClick={() => navigate("/manage/reconcile?from=%2F")}>
               {t("a.start_recon")}
             </Button>
           </div>
@@ -241,7 +241,7 @@ export default function NowPage() {
             </p>
           )}
           <div className="micro-manage-card__actions">
-            <Button action="create" onClick={() => navigate("/manage/reconcile")}>
+            <Button action="create" onClick={() => navigate("/manage/reconcile?from=%2F")}>
               {t("a.start_recon")}
             </Button>
             <Button

@@ -195,7 +195,7 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
     });
     expect(screen.getByText(MANAGE_STRINGS_AR["w.negative_box"])).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["a.start_recon"] })[0]!);
-    expect(navigate).toHaveBeenCalledWith("/manage/reconcile");
+    expect(navigate).toHaveBeenCalledWith("/manage/reconcile?from=%2F");
 
     cleanup();
     navigate.mockClear();

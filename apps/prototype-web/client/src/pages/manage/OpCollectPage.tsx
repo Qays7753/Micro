@@ -196,6 +196,10 @@ export default function OpCollectPage() {
       : locked
         ? "/manage/balances"
         : "/";
+  /** وجهة الرجوع في وضع المطابقة: P-52 بالموجود المحفوظ (from) إن وُجد،
+   * وإلا شاشة المطابقة (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد»). */
+  const reconBackTo =
+    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
 
   /** شرط P-71 (§5): تحصيل على خط واحد (مقفول أو اسم ذي خط واحد مفتوح)
    *  والمبلغ أقل من متبقيه — سؤال «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل. */
@@ -304,7 +308,7 @@ export default function OpCollectPage() {
           ...(prior ? { priorBalance: true } : {}),
         });
       }
-      navigate(reconMode ? "/manage/reconcile" : backTo);
+      navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
       setBusy(false);
@@ -321,7 +325,7 @@ export default function OpCollectPage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => navigate(reconMode ? "/manage/reconcile" : backTo)}>
+          <Button action="commit" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
             {t("a.ok")}
           </Button>
         </div>
@@ -505,7 +509,7 @@ export default function OpCollectPage() {
         <Button action="commit" block loading={busy} onClick={onValidate}>
           {t("a.save")}
         </Button>
-        <Button action="quiet" block onClick={() => navigate(reconMode ? "/manage/reconcile" : backTo)}>
+        <Button action="quiet" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
           {t("a.back")}
         </Button>
       </div>

@@ -15,8 +15,10 @@ import * as api from "@/application/manage/api";
 import type { ManageFiguresResponse } from "@/application/manage/api";
 
 const navigate = vi.fn();
+const searchRef = { value: "" };
 vi.mock("wouter", () => ({
   useLocation: () => ["/manage/reconcile", navigate],
+  useSearch: () => searchRef.value,
 }));
 
 vi.mock("@/application/manage/api", async importOriginal => {
@@ -143,6 +145,7 @@ function diffResponse(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  searchRef.value = "";
   figuresApi.mockResolvedValue(baseFigures());
 });
 afterEach(() => cleanup());
@@ -161,10 +164,18 @@ describe("M5.7 — P-50 الأرصدة", () => {
     );
     /* مطابق للنقد. */
     fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[0]!);
-    /* لاحقًا — خروج بلا حفظ. */
+    /* لاحقًا — خروج بلا حفظ إلى المصدر. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["d.recon_later"]));
     expect(navigate).toHaveBeenCalledWith("/");
     expect(finishApi).not.toHaveBeenCalled();
+  });
+
+  it("«لاحقًا» يرجع لمصدر الفتح (?from=) لا إلى P-10 دائمًا", async () => {
+    searchRef.value = "from=%2Fmanage%2Fboxes";
+    render(<ReconcilePage />);
+    await waitFor(() => screen.getByText(MANAGE_STRINGS_AR["d.recon_later"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["d.recon_later"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/boxes");
   });
 
   it("المجهول: بلا جملة وبلا «مطابق» والموجود إجباري", async () => {
@@ -291,6 +302,8 @@ describe("M5.7 — التالي: الفروق الثلاثة", () => {
     expect(screen.getByText(MANAGE_STRINGS_AR["r.all_places"])).toBeTruthy();
     /* أسئلة الزيادة لا تظهر مع نقص. */
     expect(screen.queryByText(MANAGE_STRINGS_AR["r.more.collect"])).toBeNull();
+    /* «سداد» لا يظهر بلا التزامات مفتوحة (§7.1-3). */
+    expect(screen.queryByText(MANAGE_STRINGS_AR["r.less.pay"])).toBeNull();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.finish"]));
     await waitFor(() => expect(finishApi).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeTruthy());
@@ -334,5 +347,152 @@ describe("M5.7 — التالي: الفروق الثلاثة", () => {
     await waitFor(() =>
       expect(finishApi).toHaveBeenCalledWith(expect.objectContaining({ context: "first_unknown_opening" })),
     );
+  });
+});
+
+describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P-52 وسياق العودة", () => {
+  it("G-21: أزرار النقص تحمل أقفال السؤال (pay=1 / mode) ووجهة الرجوع بالموجود المحفوظ", async () => {
+    figuresApi.mockResolvedValue(baseFigures({ payables: figure(18_000) }));
+    diffApi.mockResolvedValue(
+      diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 290_000 }]),
+    );
+    render(<ReconcilePage />);
+    await waitFor(() => screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    fireEvent.change(screen.getByTestId("manage-recon-count-cash"), { target: { value: "290.000" } });
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    await waitFor(() => expect(screen.getByText(/يوجد نقص 10\.000 د/)).toBeTruthy());
+    /* «سداد» يظهر مع التزامات مفتوحة (§7.1-3). */
+    expect(screen.getByText(MANAGE_STRINGS_AR["r.less.pay"])).toBeTruthy();
+    const fromParam = encodeURIComponent(
+      "/manage/reconcile?step=questions&c=290000&a=50000",
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.less.pay"]));
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/collect?recon=1&box=cash&amount=${encodeURIComponent(
+        "-10.000 د",
+      )}&pay=1&from=${fromParam}`,
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.less.withdraw"]));
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/owner?recon=1&box=cash&amount=${encodeURIComponent(
+        "-10.000 د",
+      )}&mode=withdraw&from=${fromParam}`,
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.less.lend"]));
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/owner?recon=1&box=cash&amount=${encodeURIComponent(
+        "-10.000 د",
+      )}&mode=withdraw_loan&from=${fromParam}`,
+    );
+  });
+
+  it("G-21: أزرار الزيادة تحمل أقفالها (mode=deposit / deposit_borrowed)", async () => {
+    diffApi.mockResolvedValue(
+      diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 310_000 }]),
+    );
+    render(<ReconcilePage />);
+    await waitFor(() => screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    fireEvent.change(screen.getByTestId("manage-recon-count-cash"), { target: { value: "310.000" } });
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    await waitFor(() => expect(screen.getByText(/توجد زيادة 10\.000 د/)).toBeTruthy());
+    const fromParam = encodeURIComponent(
+      "/manage/reconcile?step=questions&c=310000&a=50000",
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.more.deposit"]));
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/owner?recon=1&box=cash&amount=${encodeURIComponent(
+        "10.000 د",
+      )}&mode=deposit&from=${fromParam}`,
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.more.borrow"]));
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/owner?recon=1&box=cash&amount=${encodeURIComponent(
+        "10.000 د",
+      )}&mode=deposit_borrowed&from=${fromParam}`,
+    );
+  });
+
+  it("الرجوع من إجابة (?step=questions&c=&a=): الفرق محسوب من جديد بلا إدخال", async () => {
+    searchRef.value = "step=questions&c=295000&a=50000";
+    diffApi.mockResolvedValue(
+      diffResponse([
+        { boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 295_000 },
+        { boxId: "b-account", kind: "account", recordedFils: 50_000, countedFils: 50_000 },
+      ]),
+    );
+    render(<ReconcilePage />);
+    await waitFor(() => expect(screen.getByText(/يوجد نقص 5\.000 د/)).toBeTruthy());
+    expect(diffApi).toHaveBeenCalledWith([
+      { boxId: "b-cash", countedFils: 295_000 },
+      { boxId: "b-account", countedFils: 50_000 },
+    ]);
+  });
+
+  it("الرجوع المفلق للفرق (كله صفر): إنهاء تلقائي ← P-53", async () => {
+    searchRef.value = "step=questions&c=300000&a=50000";
+    diffApi.mockResolvedValue(
+      diffResponse([
+        { boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 300_000 },
+        { boxId: "b-account", kind: "account", recordedFils: 50_000, countedFils: 50_000 },
+      ]),
+    );
+    finishApi.mockResolvedValue({
+      outcome: "applied",
+      result: {
+        operationId: "op",
+        kind: "OP-RECONCILE",
+        effectiveOn: "2026-11-28",
+        amountFils: 0,
+        entryIds: [],
+      },
+    });
+    render(<ReconcilePage />);
+    await waitFor(() =>
+      expect(finishApi).toHaveBeenCalledWith(expect.objectContaining({ context: "routine" })),
+    );
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeTruthy());
+  });
+
+  it("سياق تدفق العودة (?context=return_after_absence) يصل إلى الإنهاء (§7.2-5)", async () => {
+    searchRef.value = "step=questions&context=return_after_absence&c=295000&a=50000";
+    diffApi.mockResolvedValue(
+      diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 295_000 }]),
+    );
+    finishApi.mockResolvedValue({
+      outcome: "applied",
+      result: {
+        operationId: "op",
+        kind: "OP-RECONCILE",
+        effectiveOn: "2026-11-28",
+        amountFils: 5_000,
+        entryIds: [],
+      },
+    });
+    render(<ReconcilePage />);
+    await waitFor(() => expect(screen.getByText(/يوجد نقص 5\.000 د/)).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.finish"]));
+    await waitFor(() =>
+      expect(finishApi).toHaveBeenCalledWith(
+        expect.objectContaining({ context: "return_after_absence" }),
+      ),
+    );
+  });
+
+  it("فشل الإنهاء (انقطاع): E-OFFLINE ولا نتيجة زائفة (T56)", async () => {
+    diffApi.mockResolvedValue(
+      diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 295_000 }]),
+    );
+    finishApi.mockRejectedValue(new TypeError("fetch failed"));
+    render(<ReconcilePage />);
+    await waitFor(() => screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    fireEvent.change(screen.getByTestId("manage-recon-count-cash"), { target: { value: "295.000" } });
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    await waitFor(() => expect(screen.getByText(/يوجد نقص 5\.000 د/)).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.finish"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    expect(screen.queryByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeNull();
   });
 });

@@ -265,7 +265,9 @@ describe("M5.2 — P-13 العودة: المستحقات والالتزامات 
     expect(screen.getByText("أم خالد")).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["l.age_week2"])).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.next"] }));
-    expect(navigate).toHaveBeenCalledWith("/manage/reconcile?context=return_after_absence");
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances",
+    );
   });
 
   it("صندوق واحد: «حُصِّل أو سُدِّد» ينفّذ فورًا بكامل المتبقي بتاريخ اليوم (R-26)", async () => {

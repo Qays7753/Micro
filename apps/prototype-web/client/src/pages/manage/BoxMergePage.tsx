@@ -107,7 +107,7 @@ export default function BoxMergePage() {
           <>
             <p className="micro-manage-card__line">{t("E-MERGE-UNKNOWN")}</p>
             <div className="micro-manage-card__actions">
-              <Button action="create" onClick={() => navigate("/manage/reconcile")}>
+              <Button action="create" onClick={() => navigate("/manage/reconcile?from=%2Fmanage%2Fboxes")}>
                 {t("a.start_recon")}
               </Button>
             </div>

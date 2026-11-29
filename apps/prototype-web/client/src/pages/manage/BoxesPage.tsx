@@ -122,7 +122,7 @@ export default function BoxesPage() {
             {t("op.transfer")}
           </Button>
         ) : null}
-        <Button action="create" onClick={() => navigate("/manage/reconcile")}>
+        <Button action="create" onClick={() => navigate("/manage/reconcile?from=%2Fmanage%2Fboxes")}>
           {t("a.start_recon")}
         </Button>
         {canAdd ? (
