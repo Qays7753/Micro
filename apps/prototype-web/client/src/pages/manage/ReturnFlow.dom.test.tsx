@@ -139,6 +139,10 @@ function saleRow(overrides: Partial<SaleRow> = {}): SaleRow {
     hiddenFromTracker: false,
     paidFils: 10_000,
     ofFils: 36_000,
+    paidTextReport: "10.000 د",
+    ofTextReport: "36.000 د",
+    paidTextDashboard: "10 د",
+    ofTextDashboard: "36 د",
     fullAmountFils: 26_000,
     ...overrides,
   };
@@ -210,6 +214,10 @@ describe("M5.2 — P-12 العودة: الطلبات المتأخرة (§7.2)", 
     expect(screen.queryByText(MANAGE_STRINGS_AR["st.overdue"])).toBeNull();
     /* تاريخ التسليم المخطط على البطاقة (P-12 بند 3) بصيغة R-21. */
     expect(screen.getByText(`${MANAGE_STRINGS_AR["f.planned_date"]}: 20/11/2026`)).toBeTruthy();
+    /* F5 (قرار المالك AQ-1 على R-20): مؤشر «المدفوع…» بP-12 (خارج
+     * «مشروعي الآن») بثلاث منازل — النصان جاهزان من الخادم. */
+    expect(screen.getByText(/المدفوع 10\.000 د من 36\.000 د/)).toBeTruthy();
+    expect(screen.queryByText(/المدفوع 10 د من 36 د/)).toBeNull();
   });
 
   it("رحلة 3.9: «تم التسليم»/«أُلغي» يفتحان P-70/P-73 بوجهة رجوع هذه الصفحة", async () => {

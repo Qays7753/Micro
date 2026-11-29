@@ -119,6 +119,10 @@ function saleRow(overrides: Partial<SaleRow> = {}): SaleRow {
     hiddenFromTracker: false,
     paidFils: 10_000,
     ofFils: 36_000,
+    paidTextReport: "10.000 د",
+    ofTextReport: "36.000 د",
+    paidTextDashboard: "10 د",
+    ofTextDashboard: "36 د",
     fullAmountFils: 26_000,
     ...overrides,
   };
@@ -356,6 +360,17 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
     const deliverButtons = screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["a.deliver"] });
     fireEvent.click(deliverButtons[0]!);
     expect(navigate).toHaveBeenCalledWith("/manage/op/deliver/s-today");
+  });
+
+  it("مؤشر «المدفوع…» بصفوف C-09 هنا مدوّرًا (قرار المالك AQ-1 — R-20/G-24): «مشروعي الآن» وحده", async () => {
+    await renderReady();
+    /* P-10 هو السطح الوحيد (مع جمل اللوحة) الذي تُعرض فيه المبالغ مدوّرة؛
+     * النصان جاهزان من الخادم بصيغة اللوحة — لا تنسيق بالعميل (R-23). */
+    expect(screen.getByText("المدفوع 10 د من 36 د")).toBeTruthy();
+    expect(screen.queryByText("المدفوع 10.000 د من 36.000 د")).toBeNull();
+    /* «المدفوع {X}» فقط قبل التسليم بلا سعر نهائي: النص المدوّر أيضًا. */
+    await renderReady({}, {}, [saleRow({ ofFils: null, ofTextReport: null, ofTextDashboard: null })]);
+    expect(screen.getByText("المدفوع 10 د")).toBeTruthy();
   });
 
   it("المتأخرة قسم مستقل، والمستحقات المتأخرة بحد 3 + «عرض الكل»", async () => {

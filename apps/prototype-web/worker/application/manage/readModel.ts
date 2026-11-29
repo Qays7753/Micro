@@ -80,8 +80,10 @@ function wholeText(fils: number): string {
   return `${sign}${groups.join(",")}`;
 }
 
-/** T54: report always 3 decimals; dashboard whole-or-3 (R-20). */
-function money(fils: number): MoneyFigure {
+/** T54: report always 3 decimals; dashboard whole-or-3 (R-20).
+ * F5 (قرار المالك AQ-1): صار يُصدَّر ليقرأه صفّ الطلب (saleRows — نصا
+ * «المدفوع…» بالصيغتين) — موديول القراءة الواحد يبقى المنسّق الوحيد (§14.2). */
+export function moneyFigure(fils: number): MoneyFigure {
   return {
     fils,
     text: `${jodTextFromFils(fils)} ${CURRENCY}`,
@@ -537,7 +539,7 @@ function expenseCategories(
     sums.set(category, (sums.get(category) ?? 0) + Number(p.delta_minor));
   }
   const byCategory = [...sums.entries()]
-    .map(([category, fils]) => ({ category, fils, text: money(fils).text }))
+    .map(([category, fils]) => ({ category, fils, text: moneyFigure(fils).text }))
     .sort((a, b) => a.category.localeCompare(b.category));
   const biggest =
     byCategory.length === 0
@@ -653,7 +655,7 @@ export async function computeManageFigures(
         balanceLabelKey: "l.unknown_balance" as const,
       };
     }
-    const figure = money(boxBalanceFils(s, box.id));
+    const figure = moneyFigure(boxBalanceFils(s, box.id));
     return {
       id: box.id,
       kind: box.kind,
@@ -731,17 +733,17 @@ export async function computeManageFigures(
       : openingFils + ownerDepositsFils - ownerWithdrawalsFils + netProfitSinceStart + unexplainedSinceFils;
   const sources = {
     openingFils,
-    openingText: openingFils === null ? null : money(openingFils).text,
+    openingText: openingFils === null ? null : moneyFigure(openingFils).text,
     ownerDepositsFils,
-    ownerDepositsText: money(ownerDepositsFils).text,
+    ownerDepositsText: moneyFigure(ownerDepositsFils).text,
     ownerWithdrawalsFils,
-    ownerWithdrawalsText: money(ownerWithdrawalsFils).text,
+    ownerWithdrawalsText: moneyFigure(ownerWithdrawalsFils).text,
     netProfitSinceStartFils: netProfitSinceStart,
-    netProfitSinceStartText: money(netProfitSinceStart).text,
+    netProfitSinceStartText: moneyFigure(netProfitSinceStart).text,
     unexplainedFils: unexplainedSinceFils,
-    unexplainedText: money(unexplainedSinceFils).text,
+    unexplainedText: moneyFigure(unexplainedSinceFils).text,
     totalFils,
-    totalText: totalFils === null ? null : money(totalFils).text,
+    totalText: totalFils === null ? null : moneyFigure(totalFils).text,
   };
 
   const salesList = salesListRows(s, today, lineFigures);
@@ -811,29 +813,33 @@ export async function computeManageFigures(
       labelText: periodLabel(range),
     },
     boxes,
-    totalBalance: unknownBalance ? unknown() : money(activeKnownTotal),
-    receivables: money(receivablesFils),
-    payables: money(payablesLinesFils + prepaymentsFils),
-    payablesPrepayments: money(prepaymentsFils),
-    whatYouHave: unknownBalance ? unknown() : money(sumAccount(s, "BOX") + receivablesFils),
-    whatYouOwe: money(payablesLinesFils + prepaymentsFils),
+    totalBalance: unknownBalance ? unknown() : moneyFigure(activeKnownTotal),
+    receivables: moneyFigure(receivablesFils),
+    payables: moneyFigure(payablesLinesFils + prepaymentsFils),
+    payablesPrepayments: moneyFigure(prepaymentsFils),
+    whatYouHave: unknownBalance ? unknown() : moneyFigure(sumAccount(s, "BOX") + receivablesFils),
+    whatYouOwe: moneyFigure(payablesLinesFils + prepaymentsFils),
     whatYouOweBreakdown: [...payablesBreakdown.entries()]
-      .map(([kind, fils]) => ({ kind, fils, text: money(fils).text }))
+      .map(([kind, fils]) => ({ kind, fils, text: moneyFigure(fils).text }))
       .sort((a, b) => a.kind.localeCompare(b.kind)),
-    sales: money(salesFils),
-    returnsAndDiscounts: money(returnsFils),
-    netSales: money(netSalesFils),
-    expenses: money(expensesFils),
-    netProfit: money(netProfitFils),
-    equipment: money(equipmentFils),
-    personalWithdrawals: money(withdrawalsFils),
-    ownerDeposits: money(depositsFils),
+    sales: moneyFigure(salesFils),
+    returnsAndDiscounts: moneyFigure(returnsFils),
+    netSales: moneyFigure(netSalesFils),
+    expenses: moneyFigure(expensesFils),
+    netProfit: moneyFigure(netProfitFils),
+    equipment: moneyFigure(equipmentFils),
+    personalWithdrawals: moneyFigure(withdrawalsFils),
+    ownerDeposits: moneyFigure(depositsFils),
     perTenRatio: perTenRatio(netProfitFils, netSalesFils),
     biggestExpense: biggest,
     expensesByCategory: byCategory,
     materialsAlert,
-    unexplained: { fils: unexplainedFils, shown: unexplainedFils !== 0, text: money(unexplainedFils).text },
-    netWorth: unknownBalance ? unknown() : money(netWorthFils),
+    unexplained: {
+      fils: unexplainedFils,
+      shown: unexplainedFils !== 0,
+      text: moneyFigure(unexplainedFils).text,
+    },
+    netWorth: unknownBalance ? unknown() : moneyFigure(netWorthFils),
     netWorthSources: sources,
     overdueReceivables: lineFigures
       .filter(l => l.line.direction === "to_me" && l.outstanding > 0 && l.line.origin_on <= overdueBefore)
@@ -842,7 +848,7 @@ export async function computeManageFigures(
         counterpartyName: l.line.resolved_name,
         outstandingFils: l.outstanding,
         originOn: l.line.origin_on,
-        text: money(l.outstanding).text,
+        text: moneyFigure(l.outstanding).text,
       })),
     balanceLines: lineFigures.map(l => ({
       id: l.line.id,
@@ -852,7 +858,7 @@ export async function computeManageFigures(
       originOn: l.line.origin_on,
       outstandingFils: l.outstanding,
       overdue: l.line.direction === "to_me" && l.outstanding > 0 && l.line.origin_on <= overdueBefore,
-      text: money(l.outstanding).text,
+      text: moneyFigure(l.outstanding).text,
       saleId: l.line.sale_id,
     })),
     salesList,

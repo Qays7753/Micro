@@ -48,6 +48,10 @@ function saleRow(overrides: Partial<SaleRow> = {}): SaleRow {
     hiddenFromTracker: false,
     paidFils: 10_000,
     ofFils: 36_000,
+    paidTextReport: "10.000 د",
+    ofTextReport: "36.000 د",
+    paidTextDashboard: "10 د",
+    ofTextDashboard: "36 د",
     fullAmountFils: 26_000,
     ...overrides,
   };
@@ -102,6 +106,15 @@ describe("M5.3 — P-20 المتتبّع: التقويم", () => {
     fireEvent.click(screen.getByText("30"));
     await waitFor(() => expect(screen.getByText("سلمى")).toBeTruthy());
     expect(screen.queryByText("أبو أحمد")).toBeNull();
+  });
+
+  it("مؤشر «المدفوع…» بصفوف C-09 هنا بثلاث منازل (قرار المالك AQ-1 — R-20): كل قائمة خارج «مشروعي الآن»", async () => {
+    rowsApi.mockResolvedValue({ sales: [saleRow()] });
+    render(<TrackerPage />);
+    /* P-20 (كما P-12 وغيرها خارج P-10): نصا المؤشر جاهزان من الخادم
+     * بصيغة التقرير — ٣ منازل دائمًا؛ «مشروعي الآن» وحده المدوّر. */
+    await waitFor(() => expect(screen.getByText(/المدفوع 10\.000 د من 36\.000 د/)).toBeTruthy());
+    expect(screen.queryByText(/المدفوع 10 د من 36 د/)).toBeNull();
   });
 
   it("الملغى يبقى ظاهرًا بتاريخ تسليمه المخطط (§11: لا حذف تلقائي)؛ المخفي خارج القائمة", async () => {

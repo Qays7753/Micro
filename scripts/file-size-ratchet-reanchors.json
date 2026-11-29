@@ -14198,6 +14198,46 @@
         "ocRef": "ARCH-007"
       },
       "trigger": "band-escalation rule — F3 constants extraction measured 682->825 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-30-f5-readmodel-paid-indicator-texts",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 831,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "F5 (قرار المالك AQ-1 على R-20): منسّق المبالغ الوحيد moneyFigure يُصدَّر ليقرأه صف الطلب (نصا «المدفوع…» بالصيغتين) داخل موديول القراءة الواحد.",
+      "authorization": {
+        "ownerReview": "Owner-ordered fixes batch on the manage-v2 audit report (AUDIT-REPORT.md §16 — F1–F5, 30/11/2026): F5 implements the AQ-1 owner decision on R-20 paid-indicator formatting; same governing ARCH-007 ratchet program as the 2026-11-29 post-execution reanchors.",
+        "trigger": "band-escalation rule — F5 paid-indicator texts measured 682->831 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — F5 paid-indicator texts measured 682->831 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-30-f5-shapes-paid-indicator-texts",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 428,
+        "band": "WATCH"
+      },
+      "reason": "F5 (قرار المالك AQ-1 على R-20): صف C-09 يضيف حقول النصين الجاهزين من الخادم (paidTextReport/ofTextReport وpaidTextDashboard/ofTextDashboard) — إعلان العقد فقط.",
+      "authorization": {
+        "ownerReview": "Owner-ordered fixes batch on the manage-v2 audit report (AUDIT-REPORT.md §16 — F1–F5, 30/11/2026): F5 implements the AQ-1 owner decision on R-20 paid-indicator formatting; same governing ARCH-007 ratchet program as the 2026-11-29 post-execution reanchors.",
+        "trigger": "within-band growth — F5 SaleRow contract fields measured 421->428 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band growth — F5 SaleRow contract fields measured 421->428 nbLOC"
     }
   ]
 }

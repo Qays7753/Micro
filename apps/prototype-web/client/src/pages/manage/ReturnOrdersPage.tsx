@@ -94,7 +94,7 @@ export default function ReturnOrdersPage() {
                   customerName={row.customerName}
                   firstLineDescription={row.firstLineDescription}
                   status={row.status}
-                  paidText={paidOfText(row.paidFils, row.ofFils)}
+                  paidText={paidOfText(row, "report")}
                 />
               </div>
             ) : (
@@ -104,7 +104,7 @@ export default function ReturnOrdersPage() {
                   customerName={row.customerName}
                   firstLineDescription={row.firstLineDescription}
                   status={row.status}
-                  paidText={paidOfText(row.paidFils, row.ofFils)}
+                  paidText={paidOfText(row, "report")}
                   plannedText={`${t("f.planned_date")}: ${formatDateR21(row.plannedDeliveryOn)}`}
                   showStatus={false}
                 />

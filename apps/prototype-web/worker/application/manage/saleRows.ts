@@ -1,7 +1,8 @@
 /**
  * M5.2 (Manage v2 phase 5 — UX §2.0 C-09 «صف الطلب»): قراءة صفوف الطلب —
  * كل ما يحتاجه صف P-10 وP-12 وP-20 من حقول C-09: الاسم (أو لnull
- * «بدون اسم») ووصف أول بند والحالة §6 ونص «المدفوع…» الخام (فلس §8.2).
+ * «بدون اسم») ووصف أول بند والحالة §6 ونص «المدفوع…» (فلس §8.2 الخام
+ * + النصان الجاهزان بالصيغتين — F5 قرار المالك AQ-1).
  *
  * الأرقام كلها من موديول القراءة الواحد (computeManageFigures — لا تنفيذ
  * ثانٍ لأرقام §8/§8.2 أبدًا): هذه الوحدة تضيف حقول العرض وحدها (وصف أول
@@ -9,7 +10,7 @@
  * بتفاصيل الطلب (P-21) من المصدر نفسه.
  */
 import type postgres from "postgres";
-import { computeManageFigures } from "./readModel.js";
+import { computeManageFigures, moneyFigure } from "./readModel.js";
 
 /** صف C-09: حقول العرض + أرقام §8.2 الخام من موديول القراءة. */
 export interface SaleRow {
@@ -24,8 +25,30 @@ export interface SaleRow {
   /** §6/§8.2: المدفوع ومنه — قبل التسليم بلا سعر نهائي: ofFils null. */
   paidFils: number;
   ofFils: number | null;
+  /** F5 (قرار المالك AQ-1 على R-20): نصا «المدفوع…» بصيغة التقرير
+   *  (٣ منازل) جاهزان من الخادم لكل قوائم C-09 خارج «مشروعي الآن»
+   *  (P-12 وP-20 وغيرهما) — القيمة جاهزة ولا تنسيق بالعميل. */
+  paidTextReport: string;
+  ofTextReport: string | null;
+  /** F5: نصا «المدفوع…» بصيغة اللوحة (مدوّرة) لسطح «مشروعي الآن» (P-10)
+   *  وحده — جاهزان من الخادم كذلك. */
+  paidTextDashboard: string;
+  ofTextDashboard: string | null;
   /** «المبلغ كاملاً» = السعر النهائي − الدفعات (null بلا سعر نهائي). */
   fullAmountFils: number | null;
+}
+
+/** F5 (قرار المالك AQ-1): نصا المؤشر بالصيغتين من المنسّق الوحيد —
+ * التقرير ٣ منازل دائمًا، واللوحة مدوّرة — و«د» ملتصقة بكل منهما (R-22). */
+function paidIndicatorTexts(paidFils: number, ofFils: number | null) {
+  const paid = moneyFigure(paidFils);
+  const of = ofFils === null ? null : moneyFigure(ofFils);
+  return {
+    paidTextReport: paid.text,
+    ofTextReport: of?.text ?? null,
+    paidTextDashboard: paid.textDashboard,
+    ofTextDashboard: of?.textDashboard ?? null,
+  };
 }
 
 /** صفوف الطلب كلها بأشكال §8.2 + وصف أول بند. */
@@ -51,6 +74,7 @@ export async function readSaleRows(sql: postgres.Sql, projectId: string, today: 
     hiddenFromTracker: sale.hiddenFromTracker,
     paidFils: sale.paid.paidFils,
     ofFils: sale.paid.ofFils,
+    ...paidIndicatorTexts(sale.paid.paidFils, sale.paid.ofFils),
     fullAmountFils: sale.fullAmountFils,
   }));
 }

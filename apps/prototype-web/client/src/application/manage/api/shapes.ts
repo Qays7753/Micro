@@ -241,7 +241,8 @@ export interface ReconciliationLogResponse {
   }>;
 }
 
-/** صف C-09 (M5.2): حقول عرض الطلب + أرقام §8.2 الخام من موديول القراءة. */
+/** صف C-09 (M5.2): حقول عرض الطلب + أرقام §8.2 الخام ونصا «المدفوع…»
+ *  الجاهزان من الخادم بالصيغتين (F5 — قرار المالك AQ-1 على R-20). */
 export interface SaleRow {
   id: string;
   status: string;
@@ -253,6 +254,12 @@ export interface SaleRow {
   hiddenFromTracker: boolean;
   paidFils: number;
   ofFils: number | null;
+  /** F5: نصا المؤشر بصيغة التقرير (٣ منازل) — للقوائم خارج «مشروعي الآن». */
+  paidTextReport: string;
+  ofTextReport: string | null;
+  /** F5: نصا المؤشر بصيغة اللوحة (مدوّرة) — لسطح «مشروعي الآن» وحده. */
+  paidTextDashboard: string;
+  ofTextDashboard: string | null;
   fullAmountFils: number | null;
 }
 

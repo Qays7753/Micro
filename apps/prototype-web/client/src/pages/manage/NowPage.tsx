@@ -273,7 +273,7 @@ export default function NowPage() {
                     customerName={row.customerName}
                     firstLineDescription={row.firstLineDescription}
                     status={row.status}
-                    paidText={paidOfText(row.paidFils, row.ofFils)}
+                    paidText={paidOfText(row, "dashboard")}
                     action={{
                       labelKey: "a.deliver",
                       onClick: () => navigate(`/manage/op/deliver/${row.id}`),
@@ -296,7 +296,7 @@ export default function NowPage() {
                     customerName={row.customerName}
                     firstLineDescription={row.firstLineDescription}
                     status={row.status}
-                    paidText={paidOfText(row.paidFils, row.ofFils)}
+                    paidText={paidOfText(row, "dashboard")}
                   />
                 ))}
               </div>
@@ -328,7 +328,7 @@ export default function NowPage() {
                 customerName={row.customerName}
                 firstLineDescription={row.firstLineDescription}
                 status={row.status}
-                paidText={paidOfText(row.paidFils, row.ofFils)}
+                paidText={paidOfText(row, "dashboard")}
                 action={{
                   labelKey: "a.deliver",
                   onClick: () => navigate(`/manage/op/deliver/${row.id}`),

@@ -8,7 +8,7 @@
  */
 import { useLocation } from "wouter";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { fill, jodDashboardAmount } from "@/application/manage/presentation";
+import { fill } from "@/application/manage/presentation";
 
 /** مفتاح الحالة §6 → نص الكتالوج (st.*). */
 const STATUS_KEYS: Readonly<Record<string, ManageStringKey>> = {
@@ -88,10 +88,25 @@ export function OrderRow({
   );
 }
 
+/** نصا «المدفوع…» الجاهزان من الخادم بالصيغتين (F5 — قرار المالك AQ-1
+ *  على R-20): التقرير ٣ منازل لكل قوائم C-09 خارج «مشروعي الآن»، واللوحة
+ *  مدوّرة لسطح «مشروعي الآن» وحده — الصيغتان من موديول القراءة الواحد
+ *  بالخادم (لا تنسيق مال بالعميل — R-23). */
+export interface PaidIndicatorTexts {
+  paidTextReport: string;
+  ofTextReport: string | null;
+  paidTextDashboard: string;
+  ofTextDashboard: string | null;
+}
+
 /** «المدفوع {X} من {Y}» قبل التسليم بلا سعر نهائي: «المدفوع {X}» فقط (§6).
- *  X وY بصيغة اللوحة (R-20/G-24: أرقام «مشروعي الآن» مثل جمل اللوحة). */
-export function paidOfText(paidFils: number, ofFils: number | null): string {
-  return ofFils === null
-    ? fill("l.paid_only", { X: jodDashboardAmount(paidFils) })
-    : fill("l.paid_of", { X: jodDashboardAmount(paidFils), Y: jodDashboardAmount(ofFils) });
+ *  X وY نصان جاهزان من الخادم (جاءت مع الصف — لا تُحسب هنا): الصيغة
+ *  المدوّرة لسطح «مشروعي الآن» وحده (P-10)، و٣ منازل بكل قائمة أخرى
+ *  (P-12 وP-20 وP-21…). */
+export function paidOfText(texts: PaidIndicatorTexts, surface: "dashboard" | "report"): string {
+  const paidText = surface === "dashboard" ? texts.paidTextDashboard : texts.paidTextReport;
+  const ofText = surface === "dashboard" ? texts.ofTextDashboard : texts.ofTextReport;
+  return ofText === null
+    ? fill("l.paid_only", { X: paidText })
+    : fill("l.paid_of", { X: paidText, Y: ofText });
 }

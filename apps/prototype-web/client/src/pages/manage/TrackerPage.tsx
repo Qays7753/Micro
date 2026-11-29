@@ -237,7 +237,7 @@ export default function TrackerPage() {
                   customerName={row.customerName}
                   firstLineDescription={row.firstLineDescription}
                   status={row.status}
-                  paidText={paidOfText(row.paidFils, row.ofFils)}
+                  paidText={paidOfText(row, "report")}
                   action={rowAction(row)}
                 />
               ))}
@@ -261,7 +261,7 @@ export default function TrackerPage() {
                         customerName={row.customerName}
                         firstLineDescription={row.firstLineDescription}
                         status={row.status}
-                        paidText={paidOfText(row.paidFils, row.ofFils)}
+                        paidText={paidOfText(row, "report")}
                         action={rowAction(row)}
                       />
                     ))}
@@ -285,7 +285,7 @@ export default function TrackerPage() {
                           customerName={row.customerName}
                           firstLineDescription={row.firstLineDescription}
                           status={row.status}
-                          paidText={paidOfText(row.paidFils, row.ofFils)}
+                          paidText={paidOfText(row, "report")}
                           action={rowAction(row)}
                         />
                       ))}
