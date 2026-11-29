@@ -533,12 +533,10 @@ describe("§10.2-5: the manage-financial-event draft — the canonical Manage fi
     expect(deferred.status).toBe(200);
     const deferredBody = (await deferred.json()) as { draft?: unknown };
     expect(deferredBody.draft).toBeUndefined();
-    // The ask itself wrote nothing — the draft is a card, not a record (the
-    // manage_record store stays byte-identical until the user's OWN explicit
-    // confirm through the canonical write).
-    const db = await rawDb(worker);
-    const records = await db.prepare("SELECT COUNT(*) AS n FROM manage_record").first<{ n: number }>();
-    expect(Number(records!.n)).toBe(0);
+    // The ask itself wrote nothing — the draft is a card, not a record.
+    // (M6.5: the v1 manage_record store was dropped; the no-write guarantee
+    // over the live Manage v2 §3 store is proven by the G13 test —
+    // noAutoFinancialEffect.)
   });
 });
 

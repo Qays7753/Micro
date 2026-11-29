@@ -91,10 +91,14 @@ async function requireProjectOwner(ctx: RouteContext, auth: AuthenticatedContext
 /**
  * GET /api/account/projects/:id/export — build and record the export bundle
  * (ONLY the data the owner owns or may access): the workspace settings, the
- * connected financial records (every manage_record family), his delivery
- * bookings in this workspace, and the file metadata he owns. The export row
- * + its audit commit atomically; the response carries the bundle with its
- * record count and content digest.
+ * owner's delivery bookings in this workspace, and the file metadata he
+ * owns. The export row + its audit commit atomically; the response carries
+ * the bundle with its record count and content digest.
+ *
+ * Phase 6 (M6.5 — owner decision 3/D-8): the connected financial records
+ * (manage_record families) left with the v1 store — a Manage v2 project is
+ * served by the MANAGE branch above (the v2 envelope), and a workspace
+ * export now carries exactly the workspace-owned data that still exists.
  */
 export async function exportProject(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   // The MANAGE branch (M2.12): a Manage v2 project exports the v2 envelope
@@ -149,21 +153,6 @@ export async function exportProject(ctx: RouteContext, auth: AuthenticatedContex
     throw new HttpError(409, "conflict", { reason: "project_already_deleted" });
   }
   const now = nowMs();
-  /* The financial records: every family of this workspace, in the canonical
-   * (family, record_id) ordering with a content digest over the same
-   * ordering (the migration envelope's proven pattern). */
-  const records = await db(ctx)
-    .prepare(
-      "SELECT family, record_id, data_json FROM manage_record WHERE workspace_id = ? ORDER BY family, record_id",
-    )
-    .bind(workspace.id)
-    .all<{ family: string; record_id: string; data_json: string }>();
-  const families: Record<string, { count: number; records: { id: string; data: unknown }[] }> = {};
-  for (const row of records.results) {
-    const family = (families[row.family] ??= { count: 0, records: [] });
-    family.count += 1;
-    family.records.push({ id: row.record_id, data: JSON.parse(row.data_json) });
-  }
   /* The owner's bookings in this workspace (his own data — the delivery
    * requests he created here). */
   const bookings = await db(ctx)
@@ -182,10 +171,8 @@ export async function exportProject(ctx: RouteContext, auth: AuthenticatedContex
     )
     .bind(auth.identityId)
     .all<Record<string, unknown>>();
-  const recordCount = records.results.length + bookings.results.length + files.results.length;
+  const recordCount = bookings.results.length + files.results.length;
   const digestInput =
-    records.results.map(r => `${r.family}\u0000${r.record_id}\u0000${r.data_json}`).join("\u0001") +
-    "\u0002" +
     bookings.results.map(b => `${b.id}\u0000${String(b.status)}`).join("\u0001") +
     "\u0002" +
     files.results.map(f => `${f.id}\u0000${f.r2_key}`).join("\u0001");
@@ -236,7 +223,6 @@ export async function exportProject(ctx: RouteContext, auth: AuthenticatedContex
           createdAt: Number(workspace.created_at),
         },
       },
-      families,
       deliveries: bookings.results.map(row => ({
         id: String(row.id),
         status: String(row.status),
@@ -363,12 +349,13 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
    * + the private-data deletions + the membership removal + the audit row.
    * The completed shared records (submitted+ deliveries, statements,
    * events, notifications, audit history, the export evidence) are NOT
-   * touched — they stay for the counterparties with the mask. */
+   * touched — they stay for the counterparties with the mask. (M6.5: the
+   * connected financial records left with the manage_record store; a Manage
+   * v2 project's financial data is deleted by the MANAGE branch above.) */
   const results = await db(ctx).batch([
     db(ctx)
       .prepare("UPDATE workspace SET deleted_at = ?, deleted_by = ? WHERE id = ? AND deleted_at IS NULL")
       .bind(now, auth.identityId, workspace.id),
-    db(ctx).prepare("DELETE FROM manage_record WHERE workspace_id = ?").bind(workspace.id),
     db(ctx)
       .prepare("DELETE FROM delivery_request WHERE workspace_id = ? AND status = 'draft'")
       .bind(workspace.id),
@@ -390,7 +377,7 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
   if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
     throw new HttpError(409, "conflict", { reason: "project_already_deleted" });
   }
-  if (Number(results[4]?.meta?.changes ?? 0) !== 1) {
+  if (Number(results[3]?.meta?.changes ?? 0) !== 1) {
     throw new HttpError(500, "internal", { reason: "deletion_evidence_missing" });
   }
   /* The honest report: what was deleted, what was retained and why. */
@@ -402,9 +389,8 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
     ok: true,
     deleted: {
       workspaceId: workspace.id,
-      manageRecords: Number(results[1]?.meta?.changes ?? 0),
-      unsharedDrafts: Number(results[2]?.meta?.changes ?? 0),
-      membership: Number(results[3]?.meta?.changes ?? 0),
+      unsharedDrafts: Number(results[1]?.meta?.changes ?? 0),
+      membership: Number(results[2]?.meta?.changes ?? 0),
     },
     retained: {
       sharedCounterpartyRecords: Number(retainedShared?.n ?? 0),

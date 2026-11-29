@@ -76,4 +76,85 @@ describe("manage mode (M6): guarded, default-off, operator-only", () => {
     const back = await apiGet(worker, linked.cookieHeader, "/api/manage/mode");
     expect(((await back.json()) as { onlineOnly: boolean }).onlineOnly).toBe(false);
   });
+
+  /* Ported from manage.reads.test.ts (M6.5 — the families/records reads left
+   * with the manage_record store): the audited-gate and capability behaviors
+   * are properties of the SURVIVING manage read surface, proven here over the
+   * mode route — the only manage read that remains. */
+  it("refuses and AUDITS an unlinked owner without leaking content (MO-02)", async () => {
+    const cookieHeader = (
+      await signInAs(worker, { sub: "sub-m6-unlinked", email: "m6-unlinked@example.test" })
+    ).cookieHeader;
+    const db = await rawDb(worker);
+    const identity = await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("m6-unlinked@example.test")
+      .first<{ id: string }>();
+    await db
+      .prepare(
+        "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES ('ws_m6_unlinked', 'مساحة غير مربوطة', ?, 1, 1, 1, 1)",
+      )
+      .bind(identity!.id)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO workspace_member (workspace_id, identity_id, role, status, granted_by_identity_id, granted_at) VALUES ('ws_m6_unlinked', ?, 'owner', 'active', ?, 1)",
+      )
+      .bind(identity!.id, identity!.id)
+      .run();
+    await db.prepare("UPDATE workspace SET manage_enabled = 1 WHERE id = 'ws_m6_unlinked'").run();
+    const mode = await apiGet(worker, cookieHeader, "/api/manage/mode");
+    expect(mode.status).toBe(403);
+    expect(((await mode.json()) as { error: { code: string } }).error.code).toBe("manage_not_linked");
+    const audits = await db
+      .prepare(
+        "SELECT action, result, object_id FROM network_audit_event WHERE action = 'manage.read.mode' AND actor_identity_id = ?",
+      )
+      .bind(identity!.id)
+      .all<{ action: string; result: string; object_id: string | null }>();
+    expect(audits.results.length).toBe(1);
+    expect(audits.results[0]!.result).toBe("denied");
+    expect(audits.results[0]!.object_id).toBeNull();
+  });
+
+  it("refuses an owner while the capability is disabled (MO-08)", async () => {
+    const cookieHeader = (
+      await signInAs(worker, { sub: "sub-m6-disabled", email: "m6-disabled@example.test" })
+    ).cookieHeader;
+    const db = await rawDb(worker);
+    const identity = await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("m6-disabled@example.test")
+      .first<{ id: string }>();
+    await db
+      .prepare(
+        "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES ('ws_m6_disabled', 'مساحة معطلة', ?, 1, 1, 1, 1)",
+      )
+      .bind(identity!.id)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO workspace_member (workspace_id, identity_id, role, status, granted_by_identity_id, granted_at) VALUES ('ws_m6_disabled', ?, 'owner', 'active', ?, 1)",
+      )
+      .bind(identity!.id, identity!.id)
+      .run();
+    const mode = await apiGet(worker, cookieHeader, "/api/manage/mode");
+    expect(mode.status).toBe(403);
+    expect(((await mode.json()) as { error: { code: string } }).error.code).toBe(
+      "manage_capability_disabled",
+    );
+  });
+
+  it("AUTHZ-05: accepts the caller's own named context and refuses a foreign one honestly", async () => {
+    const linked = await seedLinkedOwner(worker, "m6-ctx@example.test", "ws_m6_ctx");
+    const own = await apiGet(
+      worker,
+      linked.cookieHeader,
+      `/api/manage/mode?workspaceId=${encodeURIComponent(linked.workspaceId)}`,
+    );
+    expect(own.status).toBe(200);
+    const foreign = await apiGet(worker, linked.cookieHeader, "/api/manage/mode?workspaceId=ws_someone_else");
+    expect(foreign.status).toBe(403);
+    expect(((await foreign.json()) as { error: { code: string } }).error.code).toBe("workspace_forbidden");
+  });
 });

@@ -310,7 +310,8 @@ describe("§5.4/§5.5: no write before confirmation, none on failure — the ask
       "delivery_request",
       "delivery_event",
       "supplier_listing",
-      "manage_record",
+      "operation",
+      "ledger_entry",
       "network_audit_event",
       "network_notification",
     ];

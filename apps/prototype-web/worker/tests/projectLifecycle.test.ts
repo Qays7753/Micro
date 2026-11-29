@@ -6,7 +6,7 @@
  * text and this suite are the only exercise of the deletion path).
  *
  *   1. the export: owner-only, the full owner-accessible bundle (settings +
- *      financial records + bookings + file metadata), recorded + audited;
+ *      bookings + file metadata), recorded + audited;
  *   2. deletion is EXPORT-FIRST: without a recorded export it is an honest
  *      409; without the explicit confirmation token an honest 400;
  *   3. an ONGOING booking blocks the deletion honestly (never auto-cancel)
@@ -18,6 +18,12 @@
  *      the export evidence stay, and the membership is gone (the session no
  *      longer lists the project);
  *   5. a repeat deletion is refused honestly.
+ *
+ * M6.5 (Phase 6 — owner decision 3/D-8): the connected financial records
+ * (manage_record families) left with the v1 store; a Manage v2 project's
+ * financial export/deletion is the MANAGE branch (proven in
+ * manage.v2.exportDelete.test.ts) — the workspace branch here covers the
+ * workspace-owned data that still exists (bookings, files, settings).
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -82,51 +88,10 @@ async function seedTerminalSharedBooking(
     .run();
 }
 
-/** Enable the connected Manage store for the workspace and complete the
- * double-proof owner link (the normal setup path — the same M3 flow the
- * manage/G13 tests use) so the canonical financial writes are legal. */
-async function enableManageStore(worker: WorkerInstance, cookie: string, workspaceId: string): Promise<void> {
-  const db = await rawDb(worker);
-  await db.prepare("UPDATE workspace SET manage_enabled = 1 WHERE id = ?").bind(workspaceId).run();
-  const start = await apiPost(worker, cookie, "/api/manage/link/start", {
-    proofSecret: "pl-proof-0123456789abcdef0123456789abcdef",
-  });
-  const started = (await start.json()) as { nonce: string };
-  const confirm = await apiPost(worker, cookie, "/api/manage/link/confirm", { nonce: started.nonce });
-  expect(confirm.status).toBe(200);
-}
-
-function managePut(
-  worker: WorkerInstance,
-  cookie: string,
-  family: string,
-  id: string,
-  body: { data: unknown; workspaceId?: string },
-): Promise<Response> {
-  return worker.fetch(`/api/manage/records/${family}/${id}`, {
-    method: "PUT",
-    headers: { "content-type": "application/json", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: JSON.stringify(body),
-  });
-}
-
 describe("§10.1-3: the project export (export first)", () => {
   it("builds the owner-accessible bundle, records + audits it; a stranger is refused", async () => {
     const owner = await signInAs(worker, { sub: "pl-exp", email: "pl-exp@example.test" });
     const workspaceId = await createWorkspace(worker, owner.cookieHeader, "مشروع التصدير");
-    await enableManageStore(worker, owner.cookieHeader, workspaceId);
-    // Two connected financial records through the canonical write path.
-    const first = await managePut(worker, owner.cookieHeader, "financial-events", "f-1", {
-      data: { id: "f-1", amountMinor: 500 },
-      workspaceId,
-    });
-    expect(first.status).toBe(200);
-    expect(((await first.json()) as { saved: boolean }).saved).toBe(true);
-    const second = await managePut(worker, owner.cookieHeader, "profile", "p-1", {
-      data: { name: "ملف" },
-      workspaceId,
-    });
-    expect(second.status).toBe(200);
     // A stranger gets an honest 404 (never data).
     const stranger = await signInAs(worker, { sub: "pl-str", email: "pl-str@example.test" });
     const strangerExport = await apiGet(
@@ -135,13 +100,14 @@ describe("§10.1-3: the project export (export first)", () => {
       `/api/account/projects/${workspaceId}/export`,
     );
     expect(strangerExport.status).toBe(404);
-    // The owner's export carries the settings, the families, the bookings.
+    // The owner's export carries the settings, the bookings, the files.
+    // (M6.5: the v1 financial families left with the manage_record store —
+    // a Manage v2 project exports through the MANAGE branch instead.)
     const exported = await apiGet(worker, owner.cookieHeader, `/api/account/projects/${workspaceId}/export`);
     expect(exported.status).toBe(201);
     const body = (await exported.json()) as {
       export: { id: string; format: string; recordCount: number; digest: string };
       workspace: { displayName: string; settings: { marketEnabled: boolean; deliveryEnabled: boolean } };
-      families: Record<string, { count: number; records: { id: string }[] }>;
       deliveries: { id: string }[];
       files: unknown[];
       retentionNote: string;
@@ -149,10 +115,12 @@ describe("§10.1-3: the project export (export first)", () => {
     expect(body.export.format).toBe("micro-project-export");
     expect(body.workspace.displayName).toBe("مشروع التصدير");
     expect(body.workspace.settings.marketEnabled).toBe(true);
-    expect(body.families["financial-events"]!.count).toBe(1);
-    expect(body.families["financial-events"]!.records[0]!.id).toBe("f-1");
-    expect(body.families["profile"]!.count).toBe(1);
-    expect(body.export.recordCount).toBeGreaterThanOrEqual(2);
+    // No financial families exist on the workspace branch anymore (M6.5) —
+    // the bundle is the workspace-owned data: bookings + files (may be empty
+    // here; the recorded count and digest prove the recording itself).
+    expect(body.deliveries).toEqual([]);
+    expect(body.files).toEqual([]);
+    expect(body.export.recordCount).toBeGreaterThanOrEqual(0);
     expect(body.export.digest).toBeTruthy();
     expect(body.retentionNote).toContain("مستخدم سابق");
     // The export is recorded and audited.
@@ -256,13 +224,8 @@ describe("§10.1-3: the confirmed deletion (synthetic fixtures only)", () => {
       )
       .bind(ownerIdentityId, workspaceId, driver.driverProfileId)
       .run();
-    // One private financial record.
-    await db
-      .prepare(
-        "INSERT INTO manage_record (workspace_id, family, record_id, data_json, updated_at) VALUES (?, 'financial-events', 'f-private', '{}', 1)",
-      )
-      .bind(workspaceId)
-      .run();
+    // (M6.5: the v1 private financial records left with the manage_record
+    // store — a Manage v2 project's financial deletion is the MANAGE branch.)
     // Export first, then the explicit confirmation.
     const exported = await apiGet(worker, owner.cookieHeader, `/api/account/projects/${workspaceId}/export`);
     expect(exported.status).toBe(201);
@@ -273,21 +236,15 @@ describe("§10.1-3: the confirmed deletion (synthetic fixtures only)", () => {
     });
     expect(deleted.status).toBe(200);
     const deleteBody = (await deleted.json()) as {
-      deleted: { manageRecords: number; unsharedDrafts: number; membership: number };
+      deleted: { unsharedDrafts: number; membership: number };
       retained: { sharedCounterpartyRecords: number; ownerMaskedAs: string; auditHistory: boolean };
     };
-    expect(deleteBody.deleted.manageRecords).toBe(1);
     expect(deleteBody.deleted.unsharedDrafts).toBe(1);
     expect(deleteBody.deleted.membership).toBe(1);
     expect(deleteBody.retained.sharedCounterpartyRecords).toBe(1);
     expect(deleteBody.retained.ownerMaskedAs).toBe("مستخدم سابق");
     expect(deleteBody.retained.auditHistory).toBe(true);
     // The private data is gone; the shared record stays; the tombstone is set.
-    const manageCount = await db
-      .prepare("SELECT COUNT(*) AS n FROM manage_record WHERE workspace_id = ?")
-      .bind(workspaceId)
-      .first<{ n: number }>();
-    expect(Number(manageCount!.n)).toBe(0);
     const draftRow = await db
       .prepare("SELECT COUNT(*) AS n FROM delivery_request WHERE id = 'req_draft_1'")
       .first<{ n: number }>();

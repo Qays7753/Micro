@@ -26,10 +26,18 @@
  *
  * Owner supplement §10.2-5 (2026-11-22): the manage-financial-event kind
  * resolves the previously-documented financial-record draft deferral — Ask
- * may now draft the canonical Manage financial input (the financial event
- * record) through the EXISTING single-record connected write
- * (PUT /api/manage/records/financialEvents/:id) without changing financial
- * meaning or adding any new write path/schema.
+ * may draft the canonical Manage financial input (the financial event
+ * record) through the single-record connected write.
+ *
+ * HISTORICAL NOTE (Phase 6 M6.5 — owner decision 3/D-8, 2026-11-29): the
+ * v1 confirm path (PUT /api/manage/records/financialEvents/:id) was removed
+ * with the manage_record store and its write family; the client-side M1.3
+ * cut (IMPACT S3) already renders no draft card for this kind and triggers
+ * no write, and that cut stands "until the path is redesigned on the new
+ * system". The kind stays in this closed registry as the owner-governed
+ * surface for that future redesign decision (retire vs rebuild on Manage
+ * v2) — retiring it is an owner-reviewed registry change, not a deletion
+ * side effect.
  *
  * Documented deferrals (§10.2-5 — the compound/ambiguous financial flows a
  * standalone draft cannot construct without inventing semantics):

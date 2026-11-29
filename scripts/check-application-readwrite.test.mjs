@@ -148,7 +148,7 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
 
 describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-019, OD-GUARD Option A)", () => {
   /* EX-D21 (DOC-037، Phase B — 2026-11-14): +network/askMicroService.ts — 74 -> 75. */
-  it("the live repository passes at the baseline: 41 corpus files, zero violations (M6.1 re-anchor 2026-11-28; was 91 at M5.1)", () => {
+  it("the live repository passes at the baseline: 42 corpus files, zero violations (M6.5 re-anchor 2026-11-29; was 41 at M6.1, 91 at M5.1)", () => {
     /* R11 Lock Remediation (2026-10-15): +1 — security/localLockBackoff.ts
      * (وحدة الوقفة المشتركة قارئة فقط؛ مصنفة في الجسم بتصنيف موثق في نفس
      * الـPR وفق D-04/R10A-F-019).
@@ -188,11 +188,16 @@ describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-01
      * الشجرة في موجة حذف الإدارة القديمة (بيوت activity وagreements وassets
      * وcash وcatalog وcollections وcost وdirect-sales وfinancial-pulse
      * وfollow-up وfulfillment وhome وinventory وloans وparties وscheduling
-     * وsuppliers وغيرها) — 91 ← 41 تضييقًا موثقًا (قاعدة D-04). */
-    expect(result.stats.readLikeCorpus).toBe(41);
-    expect(result.stats.readLikeBaseline).toBe(41);
-    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(41);
-    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(41);
+     * وsuppliers وغيرها) — 91 ← 41 تضييقًا موثقًا (قاعدة D-04).
+     * M6.5 (المرحلة ٦ — قرار المالك ٣/D-8، نفس-الـPR 2026-11-29): +1 —
+     * network/manageOnlineService.ts عادت للجسم بإعادة تصنيف مؤرخة: كتابة
+     * السجل saveManageRecord وعائلات الترحيل غادرت مع مخزن manage_record
+     * وخادمه فصار نصها قارئًا نقيًا (حالة الربط والوضع وتوليد السر في
+     * الذاكرة)؛ 41 ← 42 (قاعدة D-04 — عكس سابقة M4 نفسها). */
+    expect(result.stats.readLikeCorpus).toBe(42);
+    expect(result.stats.readLikeBaseline).toBe(42);
+    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(42);
+    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(42);
   });
 
   it("growth: a new read-like file outside the governed corpus fails", () => {

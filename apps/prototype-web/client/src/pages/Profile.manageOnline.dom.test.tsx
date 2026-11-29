@@ -1,8 +1,11 @@
 /** @vitest-environment jsdom */
 /**
  * EX-D23 (M3): قسم «ربط Manage المتصل» داخل ملف الحساب — كل حالات الصدق:
- * غير مهيأ، القدرة معطلة، غير مربوط (نموذج الربط المزدوج)، بانتظار التأكيد،
- * مربوط + حالة بيانات الخادم (غير مهاجرة بعد)، وفشل صادق بلا نجاح كاذب.
+ * غير مهيأة، القدرة معطلة، غير مربوط (نموذج الربط المزدوج)، بانتظار التأكيد،
+ * مربوط (مع وضع العمل المحروس)، وفشل صادق بلا نجاح كاذب.
+ *
+ * المرحلة ٦ (M6.5): سطر «حالة بيانات الخادم» غادر مع مخزن manage_record
+ * وقراءة العائلات — القسم يعرض الربط ووضع العمل فقط.
  */
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -67,7 +70,6 @@ vi.mock("@/app/useNetworkSession", () => ({
 
 const serviceMocks = vi.hoisted(() => ({
   fetchManageOnlineState: vi.fn(),
-  fetchManageFamilies: vi.fn(),
   startManageLink: vi.fn(),
   confirmManageLink: vi.fn(),
   unlinkManage: vi.fn(),
@@ -81,7 +83,6 @@ vi.mock("@/application/network", async importOriginal => {
     ...actual,
     ApiError: actual.ApiError,
     fetchManageOnlineState: serviceMocks.fetchManageOnlineState,
-    fetchManageFamilies: serviceMocks.fetchManageFamilies,
     startManageLink: serviceMocks.startManageLink,
     confirmManageLink: serviceMocks.confirmManageLink,
     unlinkManage: serviceMocks.unlinkManage,
@@ -166,7 +167,6 @@ beforeEach(() => {
   serviceMocks.fetchDeviceSessions.mockResolvedValue([
     { id: "s1", createdAt: Date.now(), expiresAt: Date.now() + 1000, current: true },
   ]);
-  serviceMocks.fetchManageFamilies.mockReset();
   serviceMocks.startManageLink.mockReset();
   serviceMocks.confirmManageLink.mockReset();
   serviceMocks.unlinkManage.mockReset();
@@ -233,11 +233,6 @@ describe("Profile manage-online section (M3): truthful states", () => {
     };
     serviceMocks.startManageLink.mockResolvedValue(pending);
     serviceMocks.confirmManageLink.mockResolvedValue({ linked: true, workspaceId: "ws-1" });
-    serviceMocks.fetchManageFamilies.mockResolvedValue({
-      workspaceId: "ws-1",
-      families: [],
-      totalRecords: 0,
-    });
     renderProfile();
     const input = (await screen.findByTestId("manage-proof-input")) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "a".repeat(40) } });
@@ -249,12 +244,9 @@ describe("Profile manage-online section (M3): truthful states", () => {
       expect(serviceMocks.confirmManageLink).toHaveBeenCalledWith("nonce-value-123456");
     });
     expect(await screen.findByTestId("manage-linked")).toBeDefined();
-    // The honest not-migrated server state (local copy stays the working source).
-    expect(
-      await screen.findByText(
-        /الخادم لا يحمل بيانات مهاجرة بعد — نسختك المحلية على هذا الجهاز هي مصدر العمل/,
-      ),
-    ).toBeDefined();
+    // The linked state carries the guarded working-mode line (M6.5: the
+    // server-data line left with the manage_record families read).
+    expect(await screen.findByTestId("manage-working-mode")).toBeDefined();
   });
 
   it("surfaces a start failure honestly (no false success)", async () => {

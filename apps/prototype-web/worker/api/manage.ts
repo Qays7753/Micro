@@ -8,11 +8,12 @@
  * Link protocol (double proof, never email-only — MO-03/MO-04):
  *  1. The owner generates a random ownership secret INSIDE local Manage and
  *     deposits it in the local export file (outside the data snapshot) — the
- *     local side of the proof. Migration (M5) verifies the uploaded export's
- *     secret against the hash stored here.
+ *     local side of the proof. (The v1 export→PostgreSQL migration path that
+ *     consumed this proof was removed in Phase 6 M6.5 with the manage_record
+ *     store; the recorded proof hashes remain the ownership evidence.)
  *  2. `link/start` (cloud session): the owner presents that secret; only its
  *     SHA-256 hash is stored (never the raw secret), on a network-side table
- *     only — the local export envelope and the 41/34 pair are never touched.
+ *     only — the local export envelope is never touched.
  *  3. `link/confirm` (cloud session): the explicit second confirmation with
  *     the pending nonce, within the short expiry window.
  * Email addresses are never read by any step of this flow.
@@ -34,26 +35,29 @@ const PROOF_MIN = 32;
 const PROOF_MAX = 256;
 
 /**
- * Honest configuration probe: has the operator applied the manage migrations
- * (0003 foundation + 0004 records) at all? Absent schema is a deliberate
+ * Honest configuration probe: has the operator applied the manage schema
+ * (0003 foundation + 0006 mode columns) at all? Absent schema is a deliberate
  * unconfigured state (503 manage_not_configured, the ask_not_configured
  * pattern) — never a 500 and never a silent fallback.
+ *
+ * Phase 6 (M6.5 — owner decision 3/D-8): the manage_record table probe left
+ * with the table itself (dropped by migration 0020 after its readers and
+ * writers were removed); the configured state is now exactly the workspace
+ * columns + the owner-link table.
  */
 export async function ensureManageSchema(db: Db): Promise<void> {
   const row = await db
     .prepare(
       "SELECT (SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'workspace' AND column_name = 'manage_enabled') AS has_column, " +
         "(SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'workspace' AND column_name = 'manage_online_only') AS has_mode_column, " +
-        "(SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'manage_owner_link') AS has_link_table, " +
-        "(SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'manage_record') AS has_record_table",
+        "(SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'manage_owner_link') AS has_link_table",
     )
     .first<Record<string, unknown>>();
   if (
     row === null ||
     Number(row.has_column) !== 1 ||
     Number(row.has_mode_column) !== 1 ||
-    Number(row.has_link_table) !== 1 ||
-    Number(row.has_record_table) !== 1
+    Number(row.has_link_table) !== 1
   ) {
     throw new HttpError(503, "manage_not_configured", {
       reason: "manage_schema_not_applied_by_operator",

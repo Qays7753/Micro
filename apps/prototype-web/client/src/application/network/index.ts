@@ -61,34 +61,25 @@ export type { RoleDraftCancelled, RoleRemoved } from "./accountRolesService";
 
 /*
  * توسيع مقصود مؤرخ (EX-D23 — M3 2026-11-14): خدمة Manage المتصلة (حالة
- * الربط والقدرة والقراءات الخادمية المصرحة + مسار الربط المزدوج) — قراءة
- * خادمية صرفة عبر العامل نفسه، بلا أي كتابة محلية، والربط بإثبات ملكية
- * موثق لا بمطابقة البريد أبدًا.
+ * الربط والقدرة والوضع المحروس + مسار الربط المزدوج) — قراءة خادمية صرفة
+ * عبر العامل نفسه، بلا أي كتابة محلية، والربط بإثبات ملكية موثق لا بمطابقة
+ * البريد أبدًا.
+ *
+ * المرحلة ٦ (M6.5 — قرار المالك ٣/D-8، نفس-الـPR): قراءات السجلات
+ * والعائلات ومسار الترحيل القديم غادرت مع مخزن manage_record وخادمها؛
+ * سطح الباب تقلص إلى حالة الربط والوضع فقط.
  */
 
 export {
   fetchManageOnlineState,
-  fetchManageFamilies,
-  fetchManageFamilyRecords,
   startManageLink,
   confirmManageLink,
   unlinkManage,
   generateManageProofSecret,
-  saveManageRecord,
-  applyManageMigration,
-  fetchManageMigrationStatus,
-  rollbackManageMigration,
   fetchManageMode,
 } from "./manageOnlineService";
 export type {
   ManageOnlineState,
   ManageWorkspaceOnlineState,
-  ManageFamilySummary,
-  ManageFamilies,
-  ManageRecordView,
-  ManageFamilyRecords,
   ManageLinkStartResult,
-  ManageRecordSaveResult,
-  ManageMigrationReceipt,
-  ManageMigrationEntry,
 } from "./manageOnlineService";

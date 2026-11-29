@@ -1,16 +1,18 @@
 /**
  * Manage Online route registration (EX-D23 — contract 18 §10, waves M2+M3).
  * The state read is honest-by-design (configured / capability / link per
- * workspace); the link commands are idempotent commands; the record reads
- * are owner-scoped behind requireManageOwner with denied-read auditing, and
- * record writes (M4) are transactional idempotent CAS upserts, and the
- * migration path (M5) is the synthetic-fixture export→PostgreSQL apply/
- * status/rollback family.
+ * workspace); the link commands are idempotent commands; the guarded mode
+ * read (M6) stays owner-scoped behind requireManageOwner with denied-read
+ * auditing.
+ *
+ * Phase 6 (M6.5 — owner decision 3/D-8): the v1 manage_record surfaces (the
+ * families/records reads, the record CAS writes, and the export→PostgreSQL
+ * migrate family) were removed with the store they served; the v2 financial
+ * surface is the manage-v2 operation family. The state/link/mode endpoints
+ * above are the ownership foundation and are preserved exactly as they were.
  */
 import { linkConfirm, linkStart, manageState, unlinkManage } from "./api/manage.ts";
-import { getRecord, listFamilies, listFamilyRecords, manageMode } from "./api/manageReads.ts";
-import { saveManageRecord } from "./api/manageWrites.ts";
-import { applyMigration, migrationStatus, rollbackMigration } from "./api/manageMigration.ts";
+import { manageMode } from "./api/manageReads.ts";
 import { command } from "./commands.ts";
 import { authedRoute } from "./routes.ts";
 import type { ApiRouter } from "./router.ts";
@@ -50,42 +52,5 @@ export function registerManageRoutes(router: ApiRouter): void {
   router.get(
     "api/manage/mode",
     authedRoute((ctx, auth) => manageMode(ctx.env.DB, auth, ctx.request)),
-  );
-  router.get(
-    "api/manage/families",
-    authedRoute((ctx, auth) => listFamilies(ctx.env.DB, auth, ctx.request)),
-  );
-  router.get(
-    "api/manage/records/:family",
-    authedRoute((ctx, auth) => listFamilyRecords(ctx, auth)),
-  );
-  router.get(
-    "api/manage/records/:family/:id",
-    authedRoute((ctx, auth) => getRecord(ctx, auth)),
-  );
-  router.put(
-    "api/manage/records/:family/:id",
-    command(
-      "manage-record-save",
-      authedRoute((ctx, auth) => saveManageRecord(ctx, auth)),
-    ),
-  );
-  router.get(
-    "api/manage/migrate/status",
-    authedRoute((ctx, auth) => migrationStatus(ctx.env.DB, auth, ctx.request)),
-  );
-  router.post(
-    "api/manage/migrate/apply",
-    command(
-      "manage-migrate-apply",
-      authedRoute((ctx, auth) => applyMigration(ctx, auth)),
-    ),
-  );
-  router.post(
-    "api/manage/migrate/rollback",
-    command(
-      "manage-migrate-rollback",
-      authedRoute((ctx, auth) => rollbackMigration(ctx, auth)),
-    ),
   );
 }
