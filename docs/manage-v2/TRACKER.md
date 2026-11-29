@@ -960,7 +960,7 @@
 | M7.2 فحص الثوابت خاصية | `DONE` — 29/11/2026 — `606c281ff9e73756b90b31f620ed16147f3c886b` | `PENDING` |
 | M7.3 عدم كسر التوصيل/السوق/Ask | `DONE` — 29/11/2026 — `fdd546beda25bb5851b8a1cf59699b6003a2b85e` | `PENDING` |
 | M7.4 إعادة فحص البنود الأمنية | `DONE` — 29/11/2026 — `b5b1f0cf7e930e3b52af438c91e34c552ed3a50b` | `PENDING` |
-| M7.5 `pnpm check` + بناء | `DONE` — 29/11/2026 — (SHA أدناه) | `PENDING` |
+| M7.5 `pnpm check` + بناء | `DONE` — 29/11/2026 — `0a4aa624ea1943368d72df234b096ba815e77401` | `PENDING` |
 | M7.6 تقرير جاهزية + قرار دمج | `TODO` | `PENDING` |
 
 ---
