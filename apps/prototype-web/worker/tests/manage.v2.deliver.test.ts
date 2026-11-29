@@ -406,6 +406,9 @@ describe("M3.4 T49/T57/T40 — the actual delivery date rules", () => {
       computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start"),
     );
     expect(figures.salesList.find(s => s.id === saleId)?.deliveredOn).toBe("2026-11-26");
+    // F4 (§13: «Every test ends with assert INV-1 and assert INV-2») — the
+    // closing stamp like every other acceptance test.
+    await withSql(async sql => assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId)));
   });
 
   it("T57: planned 20/11, prepayment dated 22/11 → default actual 22/11; no E-DATE-ORDER", async () => {
@@ -425,6 +428,9 @@ describe("M3.4 T49/T57/T40 — the actual delivery date rules", () => {
                  WHERE project_id = ${ctx.projectId} AND entry_type = 'Q5'`,
     );
     expect(revRow[0]!.effective_on).toBe("2026-11-22");
+    // F4 (§13: «Every test ends with assert INV-1 and assert INV-2») — the
+    // closing stamp like every other acceptance test.
+    await withSql(async sql => assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId)));
   });
 
   it("T40: prepayment dated 5/11, deliver at 3/11 → rejected E-DATE-ORDER", async () => {
