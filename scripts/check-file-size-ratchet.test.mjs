@@ -137,7 +137,9 @@ describe("category scope (register categories, literal)", () => {
     expect(category("scripts/text-density-count.py")).toBe("script");
     expect(category("scripts/check-secrets.test.mjs")).toBe("test");
     expect(category("apps/prototype-web/client/src/pages/P.dom.test.tsx")).toBe("test");
-    expect(category("docs/fixtures/export-goldens/current-pair.golden.json")).toBe("fixture");
+    /* M6.4 (المرحلة ٦): ذهبيات المظروف القديم وإدخال g82 حُذفا مع مولّديهما
+     * (exportGoldens وguidedOpeningImport) — مثال صنف Fixture صار ذهبية كثافة النص. */
+    expect(category("docs/fixtures/text-density/w3-characterization.golden.txt")).toBe("fixture");
     expect(category("docs/operations/control/generated/ACTIVE-WORK.md")).toBe("generated");
     expect(category("package.json")).toBe("config");
     expect(category("README.md")).toBe("doc");

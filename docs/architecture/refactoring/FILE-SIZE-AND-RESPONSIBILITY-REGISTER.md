@@ -756,7 +756,7 @@
 | `apps/prototype-web/tsconfig.json` | config | 24 | 24 | 691 | 0 | 0 | 0 | 0 | NORMAL | infra | INFRA — change via own slice only | — |
 | `docs/operations/control/generated/AGENT-BRIEF.md` | generated | 24 | 37 | 2493 | 0 | 0 | 0 | 0 | NORMAL | ops-generated | GENERATED — no hand edits | — |
 | `apps/prototype-web/vitest.config.ts` | config | 22 | 23 | 891 | 1 | 3 | 3 | 0 | NORMAL | infra | INFRA — change via own slice only | — |
-| `docs/fixtures/g82-guided-opening-import-fixtures.json` | fixture | 22 | 22 | 1750 | 0 | 0 | 1 | 0 | NORMAL | infra | PRESERVE; Wave 3A added 28 export goldens under docs/fixtures/export-goldens/ beside it | — |
+| `docs/fixtures/g82-guided-opening-import-fixtures.json` | fixture | 22 | 22 | 1750 | 0 | 0 | 1 | 0 | NORMAL | infra | REMOVED M6.4 (المرحلة ٦ — جرد الحذف): fixture الإدخال الافتتاحي الموجه حُذف مع خدمته guidedOpeningImportService (M6.1) — لا مولّد ولا مستهلك؛ وذهبيات المظروف تحت docs/fixtures/export-goldens/ حُذفت كذلك مع مولّدها exportGoldens.test.ts | — |
 | `apps/prototype-web/client/src/application/agreements/followUpDate.test.ts` | test | 20 | 24 | 1078 | 0 | 2 | 0 | 0 | NORMAL | application | TEST — judged as test asset, not production | — |
 | `apps/prototype-web/client/src/components/forms/EnglishQuantityInput.test.ts` | test | 20 | 24 | 1225 | 0 | 2 | 0 | 0 | NORMAL | ui | TEST — judged as test asset, not production | — |
 | `apps/prototype-web/tsconfig.node.json` | config | 20 | 22 | 479 | 0 | 0 | 1 | 0 | NORMAL | infra | INFRA — change via own slice only | — |
