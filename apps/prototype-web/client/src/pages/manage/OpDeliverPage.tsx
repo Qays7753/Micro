@@ -22,7 +22,9 @@ import {
   fetchManageFigures,
   fetchSaleDetails,
   isNetworkFailure,
+  updateSaleFields,
   type DeliverContextResponse,
+  type ManageCompanionData,
   type ManageFiguresResponse,
   type SaleDetailsResponse,
 } from "@/application/manage/api";
@@ -50,6 +52,7 @@ export default function OpDeliverPage() {
   const [priceError, setPriceError] = useState<string | null>(null);
   const [moneyChoice, setMoneyChoice] = useState<MoneyChoice>("none");
   const [partText, setPartText] = useState("");
+  const [customerName, setCustomerName] = useState("");
   const [box, setBox] = useState<BoxKind>("cash");
   const [formError, setFormError] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
@@ -142,6 +145,21 @@ export default function OpDeliverPage() {
     setBusy(true);
     setFormError(null);
     try {
+      /* P-70 بند 6: اسم العميل المُدخل عند الحاجة يُسجّل على الطلب أولًا
+       * (تحديث R-17 بلا أثر مالي) قبل التسليم فيحمل خط البقية الاسم. */
+      const needsName =
+        moneyChoice !== "full" &&
+        (details?.sale.customerName ?? "").trim().length === 0 &&
+        effectivePrice !== null &&
+        (context?.prepaymentsFils ?? 0) + (fullFils ?? 0) < effectivePrice;
+      if (needsName && customerName.trim().length === 0) {
+        setFormError(t("E-NAME-REQUIRED-FOR-DEBT"));
+        setBusy(false);
+        return;
+      }
+      if (needsName && customerName.trim().length > 0) {
+        await updateSaleFields({ saleId, customerName: customerName.trim() });
+      }
       const result = await deliverSale({
         requestId: requestId.current,
         saleId,
@@ -156,13 +174,12 @@ export default function OpDeliverPage() {
             }
           : {}),
       });
-      /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق. */
-      const companion = (
-        result.result.data as
-          { companion?: { data?: { messages?: string[]; overpayKeptText?: string } } } | undefined
-      )?.companion;
-      if (companion?.data?.messages?.includes("S-OVERPAY-KEPT") === true) {
-        setOverpayText(companion.data.overpayKeptText ?? "");
+      /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق (شكل الخادم
+       * المسطّح: الرسائل داخل companion نفسه). */
+      const companion = (result.result.data as { companion?: ManageCompanionData } | undefined)
+        ?.companion;
+      if (companion?.messages?.includes("S-OVERPAY-KEPT") === true) {
+        setOverpayText(companion.overpayKeptText ?? "");
         setStep("overpaid");
         setBusy(false);
         return;
@@ -323,14 +340,26 @@ export default function OpDeliverPage() {
             {moneyChoice !== "none" && twoBoxes ? (
               <BoxPicker value={box} onChange={setBox} testId="manage-deliver-box" />
             ) : null}
-            {/* 6. اسم العميل — بس إذا الطلب بدون اسم وبقي مبلغ. */}
+            {/* 6. اسم العميل — بس إذا الطلب بدون اسم وبقي مبلغ: حقل إدخال
+             * (P-70 بند 6) يُسجّل على الطلب قبل التسليم فيحمل خط البقية
+             * الاسم (تحديث R-17 بلا أثر مالي). */}
             {moneyChoice !== "full" &&
             (details?.sale.customerName ?? "").trim().length === 0 &&
             effectivePrice !== null &&
             (context?.prepaymentsFils ?? 0) + (fullFils ?? 0) < effectivePrice ? (
-              <p className="micro-manage-card__line micro-manage-card__line--secondary">
-                {t("E-NAME-REQUIRED-FOR-DEBT")}
-              </p>
+              <div className="micro-manage-field">
+                <label className="micro-manage-field__label" htmlFor="manage-deliver-customer">
+                  {t("f.customer")}
+                </label>
+                <input
+                  id="manage-deliver-customer"
+                  data-testid="manage-deliver-customer"
+                  type="text"
+                  value={customerName}
+                  onChange={event => setCustomerName(event.target.value)}
+                  className="micro-manage-field__input"
+                />
+              </div>
             ) : null}
           </>
         ) : null}

@@ -39,6 +39,7 @@ import {
   isNetworkFailure,
   payDebt,
   type CollectContextResponse,
+  type ManageOperationMessages,
   type ManageFiguresResponse,
   type OperationVersion,
 } from "@/application/manage/api";
@@ -288,8 +289,9 @@ export default function OpCollectPage() {
           ...(prior ? { priorBalance: true } : {}),
           ...(shortfall === undefined ? {} : { shortfall }),
         });
-        /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق (T23). */
-        const data = outcome.result.data as { messages?: string[]; overpayKeptText?: string } | undefined;
+        /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق (T23)
+         * بالشكل المسطّح الموحّد (تحصيل مباشر: الرسائل عند data نفسها). */
+        const data = outcome.result.data as ManageOperationMessages | undefined;
         if (data?.messages?.includes("S-OVERPAY-KEPT") === true) {
           setOverpayText(data.overpayKeptText ?? "");
           setStep("overpaid");

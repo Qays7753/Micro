@@ -13,6 +13,7 @@ import { t } from "@/application/manage/strings";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
+  correctOperation,
   fetchManageFigures,
   fetchOperationDetails,
   isNetworkFailure,
@@ -118,14 +119,30 @@ export default function OpReturnPage() {
     setBusy(true);
     setFormError(null);
     try {
-      await returnSale({
-        requestId: requestId.current,
-        saleId,
-        amountFils,
-        /* §5: جواب الرد لازم دائمًا (now بصندوقه أو later). */
-        refund: refund === "now" ? { mode: "now", box } : { mode: "later" },
-        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
-      });
+      /* وضع التصحيح (P-42 «تعديل» ← P-74): الحفظ = OP-CORRECT يستبدل
+       * الحركة الأصلية (R-11) — لا OP-RETURN جديدًا يكرّر الأثر. */
+      if (correctId !== null) {
+        await correctOperation({
+          requestId: requestId.current,
+          operationId: correctId,
+          inputs: {
+            saleId,
+            amountFils,
+            /* §5: جواب الرد لازم دائمًا (now بصندوقه أو later). */
+            refund: refund === "now" ? { mode: "now", box } : { mode: "later" },
+            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+          },
+        });
+      } else {
+        await returnSale({
+          requestId: requestId.current,
+          saleId,
+          amountFils,
+          /* §5: جواب الرد لازم دائمًا (now بصندوقه أو later). */
+          refund: refund === "now" ? { mode: "now", box } : { mode: "later" },
+          ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+        });
+      }
       navigate(backTo());
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));

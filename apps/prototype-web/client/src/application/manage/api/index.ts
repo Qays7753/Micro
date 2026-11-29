@@ -38,6 +38,8 @@ export {
   cancelOperation,
   type ManageOperationResult,
   type ManageWriteOutcome,
+  type ManageOperationMessages,
+  type ManageCompanionData,
   type SetupBoxOpening,
   type SetupBoxSlot,
 } from "./writes.js";

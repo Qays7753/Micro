@@ -24,6 +24,24 @@ export interface ManageOperationResult {
   data?: Record<string, unknown>;
 }
 
+/** بيانات رسائل نتيجة العملية كما يرسلها معالج M2.4 مسطّحة عند
+ * `result.data` (تحصيل مباشر) أو داخل `result.data.companion` (رفيق
+ * التسليم): الرسائل الجاهزة ونص الزيادة المحصَّلة (P-72/T23) — تُعرض
+ * كما هي، لا حساب في العميل. (تدقيق ما بعد التنفيذ: كانت الصفحات تقرأ
+ * شكلًا متداخلًا `companion.data.messages` لا يرسله الخادم أبدًا فماتت
+ * نافذة P-72 على مسار التسليم.) */
+export interface ManageOperationMessages {
+  messages?: string[];
+  overpayKeptFils?: number;
+  overpayKeptText?: string;
+}
+
+/** الرفيق داخل `result.data.companion`: بيانات رسائله المسطّحة + هويته. */
+export interface ManageCompanionData extends ManageOperationMessages {
+  operationId?: string;
+  kind?: string;
+}
+
 /** مخرج العملية: applied أول حفظ، replay إعادة نداء بالمفتاح نفسه. */
 export interface ManageWriteOutcome {
   outcome: "applied" | "replay";

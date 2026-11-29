@@ -324,7 +324,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     paramsValue = { saleId: "sale-x" };
     deliverApi.mockResolvedValue(
       applied("OP-DELIVER", {
-        companion: { data: { messages: ["S-OVERPAY-KEPT"], overpayKeptText: "5.000 د" } },
+        companion: { operationId: "op-collect", kind: "OP-COLLECT", messages: ["S-OVERPAY-KEPT"], overpayKeptFils: 5_000, overpayKeptText: "5.000 د" },
       }),
     );
     render(<OpDeliverPage />);

@@ -57,6 +57,7 @@ import {
   type ManageFiguresResponse,
   type SaleDetailsResponse,
   type SaleDraftResponse,
+  type ManageCompanionData,
 } from "@/application/manage/api";
 
 /* M5.9 (قسمة السطح): مسودة البند المشتركة مع خطوتي P-61/P-62 —
@@ -144,6 +145,7 @@ export default function OpSalePage() {
   const [priceTouched, setPriceTouched] = useState(reconMode);
   const [customerName, setCustomerName] = useState("");
   const [moneyChoice, setMoneyChoice] = useState<MoneyChoice>(reconMode ? "full" : "none");
+  const [moneyTouched, setMoneyTouched] = useState(reconMode);
   const [partText, setPartText] = useState("");
   const [box, setBox] = useState<BoxKind>(reconBox);
   const [paymentDate, setPaymentDate] = useState("");
@@ -151,6 +153,7 @@ export default function OpSalePage() {
   const [deliveryPersonal, setDeliveryPersonal] = useState(false);
   const [deliverySource, setDeliverySource] = useState<"cash" | "account" | "personal">("cash");
   const [trackToggle, setTrackToggle] = useState(false);
+  const [trackTouched, setTrackTouched] = useState(false);
   const [registeredText, setRegisteredText] = useState("");
   const [noteText, setNoteText] = useState("");
   const [showMore, setShowMore] = useState(false);
@@ -210,6 +213,33 @@ export default function OpSalePage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /* مشتقات مبكرة (قبل الإرجاعات الشرطية — تخدم الأثرين أدناه).
+   * isFuture/effectivePriceFils/hasPrice نفسها المعرفة بعد الإرجاعات. */
+  const earlyIsFuture = plannedDate > today;
+  const earlyEffectivePriceFils: number | null = priceTouched
+    ? priceText.length === 0
+      ? null
+      : parseJodInputToFils(priceText)
+    : (draft?.suggestedFinalFils ?? null);
+  const earlyHasPrice = earlyEffectivePriceFils !== null && earlyEffectivePriceFils > 0;
+
+  /* P-60 بند 6 (اليوم): «المبلغ كاملاً» افتراضي ما دام في سعر نهائي
+   * (رحلة 3.3: ٣ كبسات بلا لمس سؤال الفلوس) — يحترم اختيار المستخدم
+   * الصريح، ويعود إلى «لا» إن زال السعر قبل أي لمس. الطلب المستقبلي
+   * (سؤال الدفعة) افتراضه «لا» كما في المواصفة. */
+  useEffect(() => {
+    if (mode === "edit" || mode === "recon" || earlyIsFuture || moneyTouched) return;
+    setMoneyChoice(earlyHasPrice ? "full" : "none");
+  }, [mode, earlyIsFuture, moneyTouched, earlyHasPrice]);
+
+  /* §3.4: الافتراضي شغّال إذا التاريخ بعد اليوم — مفتاح التتبع يتبع
+   * تاريخ التسليم المخطط ما لم يلمسه المستخدم (كان ثابتًا على مطفأ
+   * فيتجاوز افتراض الخادم عند فتح «إظهار المزيد»). */
+  useEffect(() => {
+    if (mode !== "new" || trackTouched) return;
+    setTrackToggle(earlyIsFuture);
+  }, [mode, trackTouched, earlyIsFuture]);
 
   /* ── قراءة أرقام المسودة (السعر المقترح والربح وتكلفة كل بند). ── */
   const apiLines = useMemo(() => apiLinesOf(lines), [lines]);
@@ -413,12 +443,10 @@ export default function OpSalePage() {
               },
             });
             /* P-72: زيادة محصَّلة على متبقي الطلب — من نتيجة الرفيق. */
-            const companion = (
-              outcome.result.data as
-                { companion?: { data?: { messages?: string[]; overpayKeptText?: string } } } | undefined
-            )?.companion;
-            if (companion?.data?.messages?.includes("S-OVERPAY-KEPT") === true) {
-              setOverpayText(companion.data.overpayKeptText ?? "");
+            const companion = (outcome.result.data as { companion?: ManageCompanionData } | undefined)
+              ?.companion;
+            if (companion?.messages?.includes("S-OVERPAY-KEPT") === true) {
+              setOverpayText(companion.overpayKeptText ?? "");
               setStep("overpaid");
               setBusy(false);
               return;
@@ -655,9 +683,9 @@ export default function OpSalePage() {
               </p>
             ) : null}
           </>
-        ) : (
-          <p className="micro-manage-card__line">{`${t("f.final_price")}: ${priceText.length > 0 ? priceText : t("l.unknown_balance")}`}</p>
-        )}
+        ) : priceText.length > 0 ? (
+          <p className="micro-manage-card__line">{`${t("f.final_price")}: ${priceText}`}</p>
+        ) : null}
 
         {/* 4. تاريخ التسليم المخطط — اليوم/غداً/تقويم (مقفول في المطابقة). */}
         <div className="micro-manage-field">
@@ -715,8 +743,10 @@ export default function OpSalePage() {
           )}
         </div>
 
-        {/* 5. اسم العميل (C-05) — ظاهر وإجباري للطلب؛ مخفي تحت «إظهار المزيد» للبيع المباشر. */}
-        {mode !== "edit" && (isFuture || showMore || moneyChoice !== "full") ? (
+        {/* 5. اسم العميل (C-05) — ظاهر وإجباري للطلب؛ مخفي تحت «إظهار المزيد» للبيع
+         * المباشر؛ وفي وضع التعديل ظاهر دائمًا (P-60 وضع التعديل: «اسم العميل»
+         * متاح قبل التسليم وبعده — تحديث R-17 بلا أثر مالي). */}
+        {mode === "edit" || isFuture || showMore || moneyChoice !== "full" ? (
           <div className="micro-manage-field">
             <label className="micro-manage-field__label" htmlFor="manage-sale-customer">
               {t("f.customer")}
@@ -740,6 +770,7 @@ export default function OpSalePage() {
               value={moneyChoice}
               onChange={choice => {
                 if (choice === "full" && !hasPrice) return;
+                setMoneyTouched(true);
                 setMoneyChoice(choice);
               }}
               testId="manage-sale-money"
@@ -816,7 +847,10 @@ export default function OpSalePage() {
                       <input
                         type="checkbox"
                         checked={trackToggle}
-                        onChange={event => setTrackToggle(event.target.checked)}
+                        onChange={event => {
+                          setTrackTouched(true);
+                          setTrackToggle(event.target.checked);
+                        }}
                       />
                       <span>{t("f.track")}</span>
                     </label>

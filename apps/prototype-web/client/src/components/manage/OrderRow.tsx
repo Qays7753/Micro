@@ -35,6 +35,8 @@ export interface OrderRowProps {
   status: string;
   /** نص «المدفوع…» جاهز من الأب (l.paid_of/l.paid_only المستوفى). */
   paidText: string;
+  /** سطر إضافي في الميتا (P-12: «تاريخ التسليم المخطط: …») — نص جاهز. */
+  plannedText?: string;
   /** زر سياقي على طرف الصف (اختياري): نصه الكتالوجي ووجهته. */
   action?: { labelKey: ManageStringKey; onClick: () => void };
   /** إظهار شارة الحالة (P-12 بلا شارة «متأخر» ولا ألوان تحذير — §7.2). */
@@ -47,6 +49,7 @@ export function OrderRow({
   firstLineDescription,
   status,
   paidText,
+  plannedText,
   action,
   showStatus = true,
 }: OrderRowProps) {
@@ -71,6 +74,7 @@ export function OrderRow({
         >
           {firstLineDescription}
         </button>
+        {plannedText !== undefined ? <span>{plannedText}</span> : null}
         <span>{paidText}</span>
       </div>
       {action ? (

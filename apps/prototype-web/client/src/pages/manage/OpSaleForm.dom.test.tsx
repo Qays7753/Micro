@@ -251,8 +251,9 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() =>
       expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
     );
-    /* «المبلغ كاملاً» الافتراضي مع سعر نهائي. */
-    fireEvent.click(screen.getByTestId("manage-sale-money-full"));
+    /* «المبلغ كاملاً» افتراضي مع سعر نهائي (P-60 بند 6 — رحلة 3.3
+     * بثلاث كبسات بلا لمس سؤال الفلوس): الراديو محدد أصلًا. */
+    expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
     await waitFor(() => expect(deliverApi).toHaveBeenCalled());
     expect(createApi).toHaveBeenCalledWith(
@@ -262,6 +263,38 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       expect.objectContaining({ saleId: "sale-1", collection: { amountFils: 25_000, box: "cash" } }),
     );
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+  });
+
+  it("P-72 (انحدار التدقيق): زيادة محصَّلة من رفيق التسليم بالشكل المسطّح الحقيقي", async () => {
+    /* الشكل الحرفي الذي يرسله معالج M2.4: companion = { operationId, kind,
+     * ...companionData } — الرسائل داخل الرفيق نفسه لا متداخلة. */
+    deliverApi.mockResolvedValue({
+      outcome: "applied",
+      result: {
+        operationId: "op-deliver",
+        kind: "OP-DELIVER",
+        effectiveOn: "2026-11-28",
+        amountFils: null,
+        entryIds: [],
+        data: {
+          companion: {
+            operationId: "op-collect",
+            kind: "OP-COLLECT",
+            messages: ["S-OVERPAY-KEPT"],
+            overpayKeptFils: 5_000,
+            overpayKeptText: "5.000 د",
+          },
+        },
+      },
+    });
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "5.000 د"))).toBeTruthy();
   });
 
   it("طلب مستقبلي: الاسم إجباري (E-NAME-REQUIRED) و«جزء» = OP-PREPAYMENT بتاريخ الدفعة", async () => {

@@ -199,6 +199,27 @@ describe("M5.2 — P-12 العودة: الطلبات المتأخرة (§7.2)", 
     expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["r.still_open"] })).toBeTruthy();
     /* البطاقة المتأخرة بلا شارة الحالة المتأخرة (لا تحذير). */
     expect(screen.queryByText(MANAGE_STRINGS_AR["st.overdue"])).toBeNull();
+    /* تاريخ التسليم المخطط على البطاقة (P-12 بند 3) بصيغة R-21. */
+    expect(screen.getByText(`${MANAGE_STRINGS_AR["f.planned_date"]}: 20/11/2026`)).toBeTruthy();
+  });
+
+  it("رحلة 3.9: «تم التسليم»/«أُلغي» يفتحان P-70/P-73 بوجهة رجوع هذه الصفحة", async () => {
+    projectApi.mockResolvedValue({
+      projectId: "p1",
+      name: "م",
+      openAbsence: { startedOn: "2026-11-09", endedOn: "2026-11-29", daysSinceLastRecord: 20 },
+    });
+    rowsApi.mockResolvedValue({ sales: [saleRow()] });
+    render(<ReturnOrdersPage />);
+    await screen.findByText("أبو أحمد");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.deliver"] }));
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/deliver/s1?from=${encodeURIComponent("/manage/return/orders")}`,
+    );
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["r.cancelled"] }));
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/cancel-sale/s1?from=${encodeURIComponent("/manage/return/orders")}`,
+    );
   });
 
   it("«التالي» → P-13 و«لاحقاً» → P-10؛ وإجابة آخر بطاقة تقفز تلقائيًا (الصفحة لا تُعرض فارغة)", async () => {
@@ -213,15 +234,17 @@ describe("M5.2 — P-12 العودة: الطلبات المتأخرة (§7.2)", 
     render(<ReturnOrdersPage />);
     await screen.findByText("أبو أحمد");
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.next"] }));
-    expect(navigate).toHaveBeenCalledWith("/manage/return/balances");
+    expect(navigate).toHaveBeenCalledWith("/manage/return/balances?seen=1");
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.later"] }));
     expect(navigate).toHaveBeenCalledWith("/");
     /* إجالة البطاقة الوحيدة المتبقية (بطاقة واحدة بعد انطواء سابقتها في
      * الترتيب) — انطواء آخر بطاقة يقفز للصفحة التالية كما عند الدخول
      * الفارغ. */
     fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["r.still_open"] })[0]!);
+    /* البطاقة تنطوي بحالتها st.* (P-12 بند 4). */
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["st.overdue"])).toBeTruthy());
     fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["r.still_open"] })[0]!);
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/return/balances"));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/return/balances?seen=1"));
   });
 
   it("لا متأخرة: الصفحة ما بتبين — قفز مباشر لـP-13", async () => {
@@ -264,10 +287,33 @@ describe("M5.2 — P-13 العودة: المستحقات والالتزامات 
     expect(screen.getByText(MANAGE_STRINGS_AR["t.by_me"])).toBeTruthy();
     expect(screen.getByText("أم خالد")).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["l.age_week2"])).toBeTruthy();
+    /* الدخول المباشر (بلا ?seen): جملة المقدمة تظهر (P-12 ما بينت). */
+    expect(
+      screen.getByText(MANAGE_STRINGS_AR["r.absence_intro"].replace("{days}", "0")),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.next"] }));
     expect(navigate).toHaveBeenCalledWith(
       "/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances",
     );
+  });
+
+  it("الوصول من P-12 (?seen=1): بلا جملة المقدمة (بينت P-12 قبلها)", async () => {
+    projectApi.mockResolvedValue({
+      projectId: "p1",
+      name: "م",
+      openAbsence: { startedOn: "2026-11-09", endedOn: "2026-11-29", daysSinceLastRecord: 20 },
+    });
+    figuresApi.mockResolvedValue(figuresWith(lines));
+    searchValue = "?seen=1";
+    try {
+      render(<ReturnBalancesPage />);
+      await screen.findByText(MANAGE_STRINGS_AR["t.to_me"]);
+      expect(
+        screen.queryByText(MANAGE_STRINGS_AR["r.absence_intro"].replace("{days}", "20")),
+      ).toBeNull();
+    } finally {
+      searchValue = "?line=l1";
+    }
   });
 
   it("صندوق واحد: «حُصِّل أو سُدِّد» ينفّذ فورًا بكامل المتبقي بتاريخ اليوم (R-26)", async () => {

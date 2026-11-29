@@ -7,7 +7,7 @@
  * فاضية: الصفحة ما بتبين — بيروح مباشرة لـP-50 (سياق return_after_absence).
  */
 import { useCallback, useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
 import { ageTextR19, fill, manageErrorText } from "@/application/manage/presentation";
@@ -21,13 +21,17 @@ import {
 } from "@/application/manage/api";
 import { todayInAmman } from "@/application/time";
 
-const settled = new Set<string>();
-
 export default function ReturnBalancesPage() {
   const [, navigate] = useLocation();
+  const search = useSearch();
+  /* P-13 بند 1: جملة المقدمة تظهر فقط إذا ما بينت P-12 (?seen=1 منها). */
+  const seenOrders = new URLSearchParams(search).get("seen") === "1";
   const [project, setProject] = useState<ProjectStateResponse | null>(null);
   const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /* الخطوط المنطوية بعد الإجابة — حالة المكوّن لا وحدة: زيارة لاحقة تعيد
+   * إظهار ما زال مفتوحًا فعلًا (الخادم مصدر الحقيقة؛ «ولا إشي» محلي). */
+  const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     const [projectState, figuresResponse] = await Promise.all([fetchManageProject(), fetchManageFigures()]);
@@ -52,10 +56,10 @@ export default function ReturnBalancesPage() {
   const today = todayInAmman();
 
   const toMe = figures.balanceLines.filter(
-    line => line.direction === "to_me" && line.outstandingFils > 0 && !settled.has(line.id),
+    line => line.direction === "to_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
   );
   const byMe = figures.balanceLines.filter(
-    line => line.direction === "by_me" && line.outstandingFils > 0 && !settled.has(line.id),
+    line => line.direction === "by_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
   );
 
   /* فاضية: ما بتبين — بيروح مباشرة لـP-50 (سياق العودة). */
@@ -83,7 +87,7 @@ export default function ReturnBalancesPage() {
       } else {
         await payDebt(input);
       }
-      settled.add(line.id);
+      setDismissed({ ...dismissed, [line.id]: true });
       await load();
     } catch (cause) {
       setError(manageErrorText(cause));
@@ -92,11 +96,14 @@ export default function ReturnBalancesPage() {
 
   return (
     <div className="micro-manage-page" dir="rtl">
-      <h1 className="micro-manage-head__title">
-        {fill("r.absence_intro", {
-          days: String(project.openAbsence?.daysSinceLastRecord ?? 0),
-        })}
-      </h1>
+      {/* P-13 بند 1: جملة المقدمة فقط إذا ما بينت P-12 قبلها. */}
+      {seenOrders ? null : (
+        <h1 className="micro-manage-head__title">
+          {fill("r.absence_intro", {
+            days: String(project.openAbsence?.daysSinceLastRecord ?? 0),
+          })}
+        </h1>
+      )}
 
       {toMe.length > 0 ? (
         <section className="micro-manage-section">
@@ -122,7 +129,7 @@ export default function ReturnBalancesPage() {
                       {t("r.settled")}
                     </Button>
                   )}
-                  <Button action="quiet" onClick={() => settled.add(line.id) || setFigures({ ...figures })}>
+                  <Button action="quiet" onClick={() => setDismissed({ ...dismissed, [line.id]: true })}>
                     {t("r.still_open")}
                   </Button>
                 </div>
@@ -156,7 +163,7 @@ export default function ReturnBalancesPage() {
                       {t("r.settled")}
                     </Button>
                   )}
-                  <Button action="quiet" onClick={() => settled.add(line.id) || setFigures({ ...figures })}>
+                  <Button action="quiet" onClick={() => setDismissed({ ...dismissed, [line.id]: true })}>
                     {t("r.still_open")}
                   </Button>
                 </div>
