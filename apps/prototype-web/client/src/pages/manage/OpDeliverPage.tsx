@@ -7,6 +7,13 @@
  * الدفعات غطت السعر. التحصيل الفوري حركة منفصلة في معاملة التسليم
  * (الرفيق M2.4) وP-71 «لن يُحصَّل» يمر بجسم التسليم، وP-72 تُعرض من
  * نتيجة الرفيق (S-OVERPAY-KEPT). T56: E-OFFLINE ولا يُحفظ شيء.
+ *
+ * تدقيق ما بعد التنفيذ (R-23 V2): قرار «يتبقى مبلغ؟» (سؤال P-71
+ * وإلزامية الاسم E-NAME-REQUIRED-FOR-DEBT) خادمي حصرًا — كانت
+ * الواجهة تجمع الدفعات + التحصيل المرشَّح؛ الآن يوم التأكيد تُقرأ
+ * deliver-context بالمرشَّح نفسه ويُبنى القرار على remainingAfterFils
+ * وحده (جملة النافذة نفسها)، وحقل الاسم يظهر بمقارنة التحصيل المكتوب
+ * مع «الكامل» الخادمي (مقارنة عرض لا حساب).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
@@ -128,18 +135,7 @@ export default function OpDeliverPage() {
   /* P-71: التحصيل الفوري على خط واحد (خط البقية الجديد) والمبلغ أقل من
    * متبقيه — السؤال قبل التسجيل. المتبقي = السعر − الدفعات (خادمي
    * deliver-context للسعر المرشَّح)؛ المقارنة قرار عرض لا حساب معروض. */
-  const fullFils =
-    moneyChoice === "full"
-      ? needsPrice
-        ? (context?.collectFullFils ?? null)
-        : (context?.collectFullFils ?? null)
-      : partFils;
-  const needsShortfallQuestion =
-    moneyChoice !== "none" &&
-    fullFils !== null &&
-    effectivePrice !== null &&
-    (context?.prepaymentsFils ?? 0) + fullFils < effectivePrice &&
-    fullFils > 0;
+  const fullFils = moneyChoice === "full" ? (context?.collectFullFils ?? null) : partFils;
 
   async function doDeliver(shortfall?: "write_off"): Promise<void> {
     setBusy(true);
@@ -147,11 +143,15 @@ export default function OpDeliverPage() {
     try {
       /* P-70 بند 6: اسم العميل المُدخل عند الحاجة يُسجّل على الطلب أولًا
        * (تحديث R-17 بلا أثر مالي) قبل التسليم فيحمل خط البقية الاسم. */
+      /* R-23 V2: «بقي مبلغ؟» خادمي — «جزء»: المتبقي بعد المرشَّح (قراءة
+       * التأكيد الحديثة)؛ «لا جمع»: «الكامل» الخادمي الموجب؛ «كامل»:
+       * لا متبقي بحكم التعريف. */
       const needsName =
         moneyChoice !== "full" &&
         (details?.sale.customerName ?? "").trim().length === 0 &&
-        effectivePrice !== null &&
-        (context?.prepaymentsFils ?? 0) + (fullFils ?? 0) < effectivePrice;
+        (moneyChoice === "part"
+          ? (context?.remainingAfterFils ?? null) !== null
+          : (context?.collectFullFils ?? null) !== null);
       if (needsName && customerName.trim().length === 0) {
         setFormError(t("E-NAME-REQUIRED-FOR-DEBT"));
         setBusy(false);
@@ -191,7 +191,7 @@ export default function OpDeliverPage() {
     }
   }
 
-  function onConfirm(): void {
+  async function onConfirm(): Promise<void> {
     if (needsPrice) {
       if (typedPrice === null || typedPrice <= 0) {
         setPriceError(t("E-PRICE-REQUIRED"));
@@ -202,19 +202,30 @@ export default function OpDeliverPage() {
       setFormError(t("E-AMOUNT"));
       return;
     }
-    if (needsShortfallQuestion) {
-      /* جملة P-71 برقم خادمي: المتبقي بعد هذا التحصيل المرشَّح. */
-      void fetchDeliverContext({
-        saleId,
-        ...(typedPrice === null ? {} : { finalPriceFils: typedPrice }),
-        ...(fullFils === null ? {} : { collectFils: fullFils }),
-      })
-        .then(ctx => setContext(ctx))
-        .catch(() => undefined);
-      setStep("shortfall");
-      return;
+    /* P-71 (تدقيق V2): «جزء» أقل من المتبقي — قرار الخادم الحرفي بقراءة
+     * حديثة بالمرشَّح نفسه؛ جملة النافذة = المتبقي بعد المرشَّح (الرقم
+     * نفسه لا طرح في الواجهة؛ «الكامل» يغطي بحكم تعريفه فلا سؤال له). */
+    if (moneyChoice === "part" && partFils !== null && partFils > 0) {
+      setBusy(true);
+      try {
+        const ctx = await fetchDeliverContext({
+          saleId,
+          ...(typedPrice === null ? {} : { finalPriceFils: typedPrice }),
+          collectFils: partFils,
+        });
+        setContext(ctx);
+        setBusy(false);
+        if (ctx.remainingAfterFils !== null) {
+          setStep("shortfall");
+          return;
+        }
+      } catch (error) {
+        setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+        setBusy(false);
+        return;
+      }
     }
-    void doDeliver();
+    await doDeliver();
   }
 
   /* P-72 — الزيادة المحصَّلة. */
@@ -345,8 +356,10 @@ export default function OpDeliverPage() {
              * الاسم (تحديث R-17 بلا أثر مالي). */}
             {moneyChoice !== "full" &&
             (details?.sale.customerName ?? "").trim().length === 0 &&
-            effectivePrice !== null &&
-            (context?.prepaymentsFils ?? 0) + (fullFils ?? 0) < effectivePrice ? (
+            ((moneyChoice === "part" &&
+              (partFils === null ||
+                ((context?.collectFullFils ?? null) !== null && partFils < context!.collectFullFils!))) ||
+              (moneyChoice === "none" && (context?.collectFullFils ?? null) !== null)) ? (
               <div className="micro-manage-field">
                 <label className="micro-manage-field__label" htmlFor="manage-deliver-customer">
                   {t("f.customer")}
@@ -371,7 +384,7 @@ export default function OpDeliverPage() {
         ) : null}
       </div>
       <div className="micro-manage-sheet__save">
-        <Button action="commit" block loading={busy} onClick={onConfirm}>
+        <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
           {t("a.confirm")}
         </Button>
         <Button action="quiet" block onClick={() => navigate(backTo())}>

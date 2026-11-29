@@ -320,6 +320,30 @@ describe("M5.9 — P-70 تم التسليم", () => {
     );
   });
 
+  it("تدقيق V2 (R-23): جزء أقل من المتبقي بلا اسم — الإلزامية برقم الخادم وحده", async () => {
+    paramsValue = { saleId: "sale-x" };
+    detailsApi.mockResolvedValue(saleDetails({ customerName: null }));
+    render(<OpDeliverPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-money-part")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-deliver-money-part"));
+    /* الاسم ظاهر فور اختيار «جزء» دون مبلغ: التحصيل المكتوب (لا شيء بعد)
+     * أقل من «الكامل» الخادمي — مقارنة عرض لا جمع. */
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-customer")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-deliver-part"), { target: { value: "30.000" } });
+    /* الخادم وحده يجيب: المتبقي بعد المرشَّح 10.000 — سؤال P-71. */
+    deliverCtxApi.mockResolvedValue(
+      deliverContext({ remainingAfterFils: 10_000, remainingAfterText: "10.000 د" }),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
+    /* «يبقى مستحقاً» والاسم فارغ: E-NAME-REQUIRED-FOR-DEBT ولا شيء يُسجَّل. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
+    await waitFor(() =>
+      expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED-FOR-DEBT"])).toBeTruthy(),
+    );
+    expect(deliverApi).not.toHaveBeenCalled();
+  });
+
   it("P-72: زيادة محصَّلة من نتيجة الرفيق بجملتها ونص مبلغها", async () => {
     paramsValue = { saleId: "sale-x" };
     deliverApi.mockResolvedValue(
