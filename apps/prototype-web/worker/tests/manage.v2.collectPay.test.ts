@@ -145,6 +145,8 @@ type CollectCase = {
   effectiveOn?: string;
   shortfall?: string;
   priorBalance?: boolean;
+  /** تدقيق M2: «ملاحظة» P-63 الاختيارية. */
+  note?: string;
 };
 
 type PayCase = CollectCase;
@@ -166,6 +168,7 @@ function collectInput(
     ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
     ...(input.shortfall === undefined ? {} : { shortfall: input.shortfall }),
     ...(input.priorBalance === undefined ? {} : { priorBalance: input.priorBalance }),
+    ...(input.note === undefined ? {} : { note: input.note }),
   };
 }
 
@@ -1162,6 +1165,41 @@ describe("M2.8 — routes collect / pay", () => {
       expect(await accountTotal(sql, projectId, "OPEN")).toBe(575_000);
       expect((await collectPayRows(sql, projectId)).length).toBe(3);
       assertLedgerCoreInvariants(await ledgerState(sql, projectId));
+    });
+  });
+});
+
+/* ── تدقيق ما بعد التنفيذ (M2) — «ملاحظة» P-63 تُخزَّن وتُقصّ ────────────── */
+
+describe("audit M2 — the optional note persists on collect (trimmed; blank not stored)", () => {
+  it("collect with a prior name stores the trimmed note; a blank note stays null", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      await runPlan(sql, () =>
+        collectPlan(ctx, `aud-note-${suffix()}`, {
+          box: "cash",
+          amountFils: 40_000,
+          counterpartyName: "محمد",
+          priorBalance: true,
+          note: "  دفعة أولى  ",
+        }),
+      );
+      await runPlan(sql, () =>
+        collectPlan(ctx, `aud-note2-${suffix()}`, {
+          box: "cash",
+          amountFils: 20_000,
+          counterpartyName: "أحمد",
+          priorBalance: true,
+          note: "   ",
+        }),
+      );
+      const rows = (await sql`
+        SELECT note FROM operation
+        WHERE project_id = ${ctx.projectId} AND kind = 'OP-COLLECT' ORDER BY created_at`) as Array<{
+        note: string | null;
+      }>;
+      expect(rows[0]!.note).toBe("دفعة أولى");
+      expect(rows[1]!.note).toBeNull();
     });
   });
 });

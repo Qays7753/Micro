@@ -84,6 +84,9 @@ export default function OpOwnerPage() {
   const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
   const [nameError, setNameError] = useState<string | null>(null);
   const [dateText, setDateText] = useState("");
+  /* P-65 بند 6 (تدقيق M3): «إظهار المزيد» ← «ملاحظة». */
+  const [showMore, setShowMore] = useState(false);
+  const [note, setNote] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `owner-${Math.random()}`);
@@ -194,6 +197,7 @@ export default function OpOwnerPage() {
           box,
           source: kind === "named" ? { type: "borrowed", name: name.trim() } : { type: "personal" },
           ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+          ...(note.trim().length > 0 ? { note: note.trim() } : {}),
         });
       } else {
         await ownerWithdrawal({
@@ -202,6 +206,7 @@ export default function OpOwnerPage() {
           box,
           type: kind === "named" ? { type: "loan_given", name: name.trim() } : { type: "personal" },
           ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+          ...(note.trim().length > 0 ? { note: note.trim() } : {}),
         });
       }
       navigate(reconMode ? reconBackTo : backTo);
@@ -309,6 +314,26 @@ export default function OpOwnerPage() {
         {/* 5. C-04 التاريخ — مقفول على تاريخ المطابقة/الأصلي. */}
         {!reconMode ? (
           <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-owner-date" />
+        ) : null}
+
+        {/* 6. «إظهار المزيد» ← «ملاحظة» (تدقيق M3 — §1.2/جدول حقول P-65). */}
+        <Button action="quiet" onClick={() => setShowMore(!showMore)} data-testid="manage-owner-more">
+          {t("a.show_more")}
+        </Button>
+        {showMore ? (
+          <div className="micro-manage-field">
+            <label className="micro-manage-field__label" htmlFor="manage-owner-note">
+              {t("f.note")}
+            </label>
+            <input
+              id="manage-owner-note"
+              data-testid="manage-owner-note"
+              type="text"
+              value={note}
+              onChange={event => setNote(event.target.value)}
+              className="micro-manage-field__input"
+            />
+          </div>
         ) : null}
 
         {formError ? (

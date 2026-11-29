@@ -53,7 +53,7 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (72 — M6.1 المرحلة ٦: القائمة أُعيد إرساؤها
+/* كل مسارات الموجّه المسجّلة (73 — M6.1 المرحلة ٦: القائمة أُعيد إرساؤها
  * على الموجّه الحي بعد حذف مسارات مانج المالية القديمة كلها مع صفحاتها؛
  * مسارات مانج-في₂ (M5.1–M5.9) والسوق والتوصيل وبوابة السائق واسأل ولوحة
  * المشرف وأدواتي هي الناجية)؛ المسارات ذات
@@ -99,6 +99,7 @@ const ROUTES: readonly string[] = [
   "/manage/op/cancel/op-x",
   "/manage/activity",
   "/manage/activity/op-x",
+  "/manage/activity/op-x/versions",
   "/manage/boxes",
   "/manage/boxes/add",
   "/manage/boxes/merge",

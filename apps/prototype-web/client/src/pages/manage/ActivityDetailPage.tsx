@@ -272,29 +272,16 @@ export default function ActivityDetailPage() {
         </div>
       ) : null}
 
-      {/* 8/P-43 — النسخ السابقة (قراءة فقط، الأحدث أولًا). */}
+      {/* 8/P-43 — «النسخ السابقة» زر يفتح صفحتها المستقلة (تدقيق M9: كانت
+       * قسمًا مختصرًا داخل الصفحة — المواصفة: بطاقة كاملة لكل نسخة بنفس
+       * محتوى P-42 (1–6) ووقت تسجيلها + رجوع). */}
       {details.previousVersions.length > 0 ? (
-        <section className="micro-manage-section">
-          <h2 className="micro-manage-section__title">{t("l.previous_versions")}</h2>
-          <div className="micro-manage-rows">
-            {details.previousVersions.map(version => (
-              <div key={version.operationId} className="micro-manage-row micro-manage-row--card">
-                <span className="micro-manage-row__main">
-                  <span className="micro-manage-row__title">
-                    {kindText(version.kind)}
-                    {` · ${formatDateR21(version.effectiveOn)}`}
-                  </span>
-                  {version.amountText !== null ? (
-                    <span className="micro-manage-row__amount">{version.amountText}</span>
-                  ) : null}
-                </span>
-                {version.name !== null ? (
-                  <span className="micro-manage-row__meta">{version.name}</span>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </section>
+        <Button
+          action="secondary"
+          onClick={() => navigate(`/manage/activity/${details.operationId}/versions`)}
+        >
+          {t("l.previous_versions")}
+        </Button>
       ) : null}
 
       <Button action="quiet" onClick={() => navigate("/manage/activity")}>

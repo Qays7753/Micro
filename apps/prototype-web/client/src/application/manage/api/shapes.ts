@@ -404,6 +404,8 @@ export interface OperationVersion {
   corrected: boolean;
   cancelled: boolean;
   variant: string | null;
+  /** P-43 «ووقت تسجيلها» (تدقيق M9): dd/mm/yyyy HH:MM بتوقيت عمّان. */
+  createdAtText: string;
 }
 
 /** خط رصيد وحركاته (M5.6 — P-45). */

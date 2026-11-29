@@ -81,6 +81,9 @@ export default function OpCollectPage() {
   const [amountText, setAmountText] = useState(reconMode ? reconAmountText : "");
   const [box, setBox] = useState<BoxKind>(reconBox);
   const [dateText, setDateText] = useState("");
+  /* P-63 بند 7 (تدقيق M2): «إظهار المزيد» ← «ملاحظة». */
+  const [showMore, setShowMore] = useState(false);
+  const [note, setNote] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<Step>("form");
@@ -154,6 +157,9 @@ export default function OpCollectPage() {
         setDirection(details.kind === "OP-PAY" ? "by_me" : "to_me");
         if (details.name !== null) setName(details.name);
         if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+        /* تدقيق M10 (P-42 وضع التصحيح): C-04 يظهر دائمًا بالتاريخ الأصلي —
+         * كما في كل النماذج الشقيقة. */
+        setDateText(details.effectiveOn);
       }
       setPhase("ready");
     } catch (error) {
@@ -282,6 +288,8 @@ export default function OpCollectPage() {
         amountFils,
         ...(box === "cash" ? { box: "cash" as const } : { box: "account" as const }),
         ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+        /* «ملاحظة» اختيارية (تدقيق M2) — الفارغة غير مرسلة. */
+        ...(note.trim().length > 0 ? { note: note.trim() } : {}),
       };
       if (correctId !== null && correctOriginal !== null) {
         /* وضع التصحيح: OP-CORRECT بمدخلات العملية الأصلية المصحَّحة. */
@@ -297,6 +305,8 @@ export default function OpCollectPage() {
                 : {}
               : {}),
             ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+            /* «ملاحظة» المصحَّحة تمر مع مدخلات العملية الأصلية (تدقيق M2). */
+            ...(note.trim().length > 0 ? { note: note.trim() } : {}),
           },
         });
       } else if (direction === "to_me") {
@@ -469,8 +479,9 @@ export default function OpCollectPage() {
           </p>
         ) : null}
 
-        {/* 3. مستحق/التزام سابق — مخفي عند القفل والمطابقة. */}
-        {!locked && !reconMode && correctId === null ? (
+        {/* 3. مستحق/التزام سابق — مخفي عند القفل والتصحيح فقط (تدقيق M1:
+         * P-52 تحصيل «فيه مستحق سابق» — وضع المطابقة ليس قفل خط). */}
+        {!locked && correctId === null ? (
           <label className="micro-manage-check">
             <input
               type="checkbox"
@@ -503,6 +514,26 @@ export default function OpCollectPage() {
         {/* 6. C-04 التاريخ — مقفول على تاريخ المطابقة/الأصلي؛ مخفي بالمطابقة. */}
         {!reconMode ? (
           <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-collect-date" />
+        ) : null}
+
+        {/* 7. «إظهار المزيد» ← «ملاحظة» (تدقيق M2 — §1.2/جدول حقول P-63). */}
+        <Button action="quiet" onClick={() => setShowMore(!showMore)} data-testid="manage-collect-more">
+          {t("a.show_more")}
+        </Button>
+        {showMore ? (
+          <div className="micro-manage-field">
+            <label className="micro-manage-field__label" htmlFor="manage-collect-note">
+              {t("f.note")}
+            </label>
+            <input
+              id="manage-collect-note"
+              data-testid="manage-collect-note"
+              type="text"
+              value={note}
+              onChange={event => setNote(event.target.value)}
+              className="micro-manage-field__input"
+            />
+          </div>
         ) : null}
 
         {formError ? (

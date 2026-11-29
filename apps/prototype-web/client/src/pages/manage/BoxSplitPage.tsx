@@ -156,22 +156,23 @@ export default function BoxSplitPage() {
         ) : null}
       </div>
       <div className="micro-manage-sheet__save">
-        {blocked ? (
-          <Button action="secondary" block onClick={() => navigate("/manage/boxes")}>
-            {t("a.back")}
-          </Button>
-        ) : (
+        {/* تدقيق ما بعد التنفيذ M6 (P-40 + §1.2): «رجوع» دائمًا — كان في
+         * حالة الحجب فقط. الفارغ وحده يعطّل؛ غير الصالح يفعّل ويعرض
+         * E-AMOUNT (C-08). */}
+        {!blocked ? (
           <Button
             action="commit"
             block
-            /* الفارغ وحده يعطّل؛ غير الصالح يفعّل ويعرض E-AMOUNT (C-08). */
             disabled={amountText.length === 0 || saving}
             loading={saving}
             onClick={() => void onConfirm()}
           >
             {t("a.confirm")}
           </Button>
-        )}
+        ) : null}
+        <Button action="quiet" block onClick={() => navigate("/manage/boxes")}>
+          {t("a.back")}
+        </Button>
       </div>
     </div>
   );

@@ -386,6 +386,18 @@ describe("M5.9 — P-73 إلغاء الطلب", () => {
     );
   });
 
+  it("تدقيق M4: C-04 تاريخ الإلغاء يظهر ويُرسل مع التأكيد", async () => {
+    paramsValue = { saleId: "sale-x" };
+    render(<OpCancelSalePage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.cancel_sale"])).toBeTruthy());
+    expect(screen.getByTestId("manage-cancel-date")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("manage-cancel-date-input"), { target: { value: "2026-11-25" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() =>
+      expect(cancelSaleApi).toHaveBeenCalledWith(expect.objectContaining({ effectiveOn: "2026-11-25" })),
+    );
+  });
+
   it("بلا دفعات: تأكيد مباشر بلا قيد ولا سؤال", async () => {
     paramsValue = { saleId: "sale-x" };
     detailsApi.mockResolvedValue(saleDetails({ prepaymentFils: 0, prepaymentFullText: "0.000 د" }));

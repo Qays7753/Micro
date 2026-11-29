@@ -329,36 +329,33 @@ export default function FinancePage() {
         ) : null}
       </button>
 
-      {/* 9. المستحقات والالتزامات — الصفر يخفي السطر؛ كل سطر ← P-44. */}
+      {/* 9. المستحقات والالتزامات — دائمان حتى بالصفر (تدقيق M12: جدول
+       * أزرار P-30 «دائماً» — إخفاء الصفر منصوص عليه في P-10 وحده). */}
       <section className="micro-manage-section">
         <h2 className="micro-manage-section__title">{t("s.balances")}</h2>
-        {figures.receivables.fils > 0 ? (
-          <button
-            type="button"
-            className="micro-manage-row"
-            onClick={() => navigate("/manage/balances?tab=to_me")}
-          >
-            <span className="micro-manage-row__title">
-              {fill("s.receivables", { amount: figures.receivables.textDashboard })}
-            </span>
-          </button>
-        ) : null}
-        {figures.payables.fils > 0 ? (
-          <button
-            type="button"
-            className="micro-manage-row"
-            onClick={() => navigate("/manage/balances?tab=by_me")}
-          >
-            <span className="micro-manage-row__title">
-              {figures.payablesPrepayments.fils > 0
-                ? fill("s.payables", {
-                    amount: figures.payables.textDashboard,
-                    pre: figures.payablesPrepayments.textDashboard,
-                  })
-                : fill("s.payables_no_pre", { amount: figures.payables.textDashboard })}
-            </span>
-          </button>
-        ) : null}
+        <button
+          type="button"
+          className="micro-manage-row"
+          onClick={() => navigate("/manage/balances?tab=to_me")}
+        >
+          <span className="micro-manage-row__title">
+            {fill("s.receivables", { amount: figures.receivables.textDashboard })}
+          </span>
+        </button>
+        <button
+          type="button"
+          className="micro-manage-row"
+          onClick={() => navigate("/manage/balances?tab=by_me")}
+        >
+          <span className="micro-manage-row__title">
+            {figures.payablesPrepayments.fils > 0
+              ? fill("s.payables", {
+                  amount: figures.payables.textDashboard,
+                  pre: figures.payablesPrepayments.textDashboard,
+                })
+              : fill("s.payables_no_pre", { amount: figures.payables.textDashboard })}
+          </span>
+        </button>
       </section>
 
       {/* 10. الحركات — آخر 5؛ القسم يختفي فارغًا. */}

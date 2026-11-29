@@ -239,10 +239,17 @@ export default function ReconcilePage() {
       boxes: counted,
     });
     void result;
+    /* تدقيق M11 (P-53): جملتا النتيجة الحرفيتان — «يوجد نقص {amount} غير
+     * مفسَّر» / «توجد زيادة {amount} غير مفسَّرة» (|Δ| نص الخادم بلا إشارة). */
     setUnexplained(
       (((diffForResult ?? diff)?.boxes ?? []) as ReconcileBoxDiff[])
         .filter((box: ReconcileBoxDiff) => box.deltaFils !== 0)
-        .map((box: ReconcileBoxDiff) => ({ kind: box.kind, text: box.deltaText })),
+        .map((box: ReconcileBoxDiff) => ({
+          kind: box.kind,
+          text: fill(box.deltaFils < 0 ? "r.unexplained_less" : "r.unexplained_more", {
+            amount: box.deltaText.replace("-", ""),
+          }),
+        })),
     );
     setStep("result");
   }
@@ -301,6 +308,13 @@ export default function ReconcilePage() {
   return (
     <div className="micro-manage-sheet" dir="rtl">
       <h1 className="micro-manage-sheet__title">{t("op.reconcile")}</h1>
+      {/* تدقيق M7 (P-50: «لاحقاً ... دائماً، أعلى الصفحة» — مثل P-12): كان
+       * أسفل الورقة داخل شريط الحفظ في خطوة الأرصدة وحدها. */}
+      <div className="micro-manage-card__actions">
+        <Button action="quiet" onClick={() => navigate(originPath)}>
+          {t("d.recon_later")}
+        </Button>
+      </div>
       <div className="micro-manage-sheet__body">
         {step === "balances" ? (
           <>
@@ -450,14 +464,9 @@ export default function ReconcilePage() {
       </div>
       <div className="micro-manage-sheet__save">
         {step === "balances" ? (
-          <>
-            <Button action="commit" block loading={busy} onClick={() => void onNext()}>
-              {t("a.next")}
-            </Button>
-            <Button action="quiet" block onClick={() => navigate(originPath)}>
-              {t("d.recon_later")}
-            </Button>
-          </>
+          <Button action="commit" block loading={busy} onClick={() => void onNext()}>
+            {t("a.next")}
+          </Button>
         ) : null}
         {step === "questions" ? (
           <Button

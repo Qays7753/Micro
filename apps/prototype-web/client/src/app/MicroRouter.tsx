@@ -59,6 +59,8 @@ const ManageBoxSplitPage = lazy(() => import("@/pages/manage/BoxSplitPage"));
  * ورقة عمق كاملة (النموذج يخفي الشريط). */
 const ManageActivityPage = lazy(() => import("@/pages/manage/ActivityPage"));
 const ManageActivityDetailPage = lazy(() => import("@/pages/manage/ActivityDetailPage"));
+/* P-43 (تدقيق M9): النسخ السابقة صفحة قراءة مستقلة من P-42. */
+const ManageActivityVersionsPage = lazy(() => import("@/pages/manage/ActivityVersionsPage"));
 const ManageBalancesPage = lazy(() => import("@/pages/manage/BalancesPage"));
 const ManageBalanceLinePage = lazy(() => import("@/pages/manage/BalanceLinePage"));
 const ManageAddPriorPage = lazy(() => import("@/pages/manage/AddPriorPage"));
@@ -170,6 +172,7 @@ export function MicroRouter() {
             <Route path="/manage/op/write-off" component={ManageOpWriteOffPage} />
             <Route path="/manage/op/tracker-hide/:saleId" component={ManageOpTrackerHidePage} />
             <Route path="/manage/op/cancel/:operationId" component={ManageOpCancelOperationPage} />
+            <Route path="/manage/activity/:id/versions" component={ManageActivityVersionsPage} />
             <Route path="/manage/activity/:id" component={ManageActivityDetailPage} />
             <Route path="/manage/activity" component={ManageActivityPage} />
             <Route path="/manage/boxes/add" component={ManageBoxAddPage} />

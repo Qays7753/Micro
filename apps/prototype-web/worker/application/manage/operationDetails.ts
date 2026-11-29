@@ -64,6 +64,8 @@ export interface OperationVersion {
   corrected: boolean;
   cancelled: boolean;
   variant: string | null;
+  /** P-43 «ووقت تسجيلها» (تدقيق M9): dd/mm/yyyy HH:MM بتوقيت عمّان. */
+  createdAtText: string;
 }
 
 export interface OperationDetails extends OperationVersion {
@@ -90,6 +92,24 @@ interface RawRow {
   sale_id: string | null;
   box_kind: string | null;
   sale_customer_name: string | null;
+  created_at: string | Date;
+}
+
+/* P-43 «ووقت تسجيلها» (تدقيق ما بعد التنفيذ M9): طابع التسجيل بتوقيت
+ * عمّان — التاريخ بصيغة R-21 والوقت HH:MM (Intl لا حساب يدوي). */
+const ammanRegisteredAtFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Amman",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function registeredAtText(createdAt: string | Date): string {
+  const ms = typeof createdAt === "number" ? createdAt : Date.parse(String(createdAt));
+  return ammanRegisteredAtFormatter.format(new Date(ms)).replace(",", "");
 }
 
 function toVersion(o: RawRow, saleStatus: Map<string, string>): OperationVersion {
@@ -123,6 +143,7 @@ function toVersion(o: RawRow, saleStatus: Map<string, string>): OperationVersion
     corrected: Boolean(o.corrected),
     cancelled: String(o.status) === "reversed",
     variant: variantOf(String(o.kind), payload),
+    createdAtText: registeredAtText(o.created_at),
   };
 }
 
@@ -141,7 +162,7 @@ export async function readOperationDetails(
   const found = (await sql`
     SELECT o.id, o.kind, o.effective_on::text AS effective_on, o.counterparty_name, o.note,
            o.amount_minor, o.delivery_cost_minor, o.category, o.payload,
-           o.corrects_operation_id IS NOT NULL AS corrected, o.status, o.sale_id,
+           o.corrects_operation_id IS NOT NULL AS corrected, o.status, o.sale_id, o.created_at,
            (SELECT k.kind FROM ledger_entry e
             JOIN ledger_posting p ON p.entry_id = e.id
             JOIN box k ON k.id = p.ref_id AND k.project_id = e.project_id
@@ -160,7 +181,7 @@ export async function readOperationDetails(
     const older = (await sql`
       SELECT o.id, o.kind, o.effective_on::text AS effective_on, o.counterparty_name, o.note,
              o.amount_minor, o.delivery_cost_minor, o.category, o.payload,
-             o.corrects_operation_id IS NOT NULL AS corrected, o.status, o.sale_id,
+             o.corrects_operation_id IS NOT NULL AS corrected, o.status, o.sale_id, o.created_at,
              NULL::text AS box_kind,
              s.customer_name AS sale_customer_name
       FROM operation o

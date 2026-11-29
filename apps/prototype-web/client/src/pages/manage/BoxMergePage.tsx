@@ -125,15 +125,16 @@ export default function BoxMergePage() {
         ) : null}
       </div>
       <div className="micro-manage-sheet__save">
-        {blocked ? (
-          <Button action="secondary" block onClick={() => navigate("/manage/boxes")}>
-            {t("a.back")}
-          </Button>
-        ) : (
+        {/* تدقيق ما بعد التنفيذ M5 (P-39 + §1.2): «رجوع» دائمًا — كان في
+         * حالة الحجب E-MERGE-UNKNOWN فقط. */}
+        {!blocked ? (
           <Button action="commit" block loading={saving} onClick={() => void onConfirm()}>
             {t("a.confirm")}
           </Button>
-        )}
+        ) : null}
+        <Button action="quiet" block onClick={() => navigate("/manage/boxes")}>
+          {t("a.back")}
+        </Button>
       </div>
     </div>
   );

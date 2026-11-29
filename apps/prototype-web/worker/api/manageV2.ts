@@ -192,6 +192,7 @@ export function registerManageV2Routes(router: ApiRouter): void {
           box: body.box,
           source: body.source,
           effectiveOn: body.effectiveOn,
+          ...(body.note === undefined ? {} : { note: body.note }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));
@@ -212,6 +213,7 @@ export function registerManageV2Routes(router: ApiRouter): void {
           box: body.box,
           type: body.type,
           effectiveOn: body.effectiveOn,
+          ...(body.note === undefined ? {} : { note: body.note }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));
@@ -259,6 +261,7 @@ export function registerManageV2Routes(router: ApiRouter): void {
           effectiveOn: body.effectiveOn,
           ...(body.shortfall === undefined ? {} : { shortfall: body.shortfall }),
           ...(body.priorBalance === undefined ? {} : { priorBalance: body.priorBalance }),
+          ...(body.note === undefined ? {} : { note: body.note }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));
@@ -281,6 +284,7 @@ export function registerManageV2Routes(router: ApiRouter): void {
           ...(body.counterpartyName === undefined ? {} : { counterpartyName: body.counterpartyName }),
           effectiveOn: body.effectiveOn,
           ...(body.priorBalance === undefined ? {} : { priorBalance: body.priorBalance }),
+          ...(body.note === undefined ? {} : { note: body.note }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));

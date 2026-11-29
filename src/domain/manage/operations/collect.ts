@@ -79,6 +79,8 @@ export interface CollectInput extends OperationContextInput {
   effectiveOn?: unknown;
   shortfall?: unknown;
   priorBalance?: unknown;
+  /** P-63 «ملاحظة» (تدقيق M2) — اختيارية تحت «إظهار المزيد». */
+  note?: unknown;
 }
 
 /** The validated collect form: every field confirmed, defaults applied. */
@@ -86,9 +88,20 @@ interface CollectForm {
   amountFils: number;
   box: "cash" | "account";
   target: CollectTarget;
+  note: string | undefined;
   effectiveOn: string;
   shortfall: CollectShortfall | undefined;
   priorBalance: boolean;
+}
+
+
+/** P-63 «ملاحظة» (تدقيق ما بعد التنفيذ M2): نص حر اختياري يقصّ ويُحفظ
+ * إن كان غير فارغ — عقد الملاحظة نفسه في كل النماذج (OP-EXPENSE). */
+function requireNote(note: unknown): string | undefined {
+  if (note === undefined) return undefined;
+  if (typeof note !== "string") reject("E-AMOUNT");
+  const trimmed = note.trim();
+  return trimmed.length === 0 ? undefined : trimmed;
 }
 
 function requireBoxKind(box: unknown): "cash" | "account" {
@@ -123,7 +136,8 @@ function validateCollect(input: CollectInput, today: string): CollectForm {
   const target: CollectTarget = hasLine
     ? { balanceLineId: typeof input.balanceLineId === "string" ? input.balanceLineId : reject("E-AMOUNT") }
     : { counterpartyName: requireName(input.counterpartyName) };
-  return { amountFils, box, target, effectiveOn, shortfall, priorBalance };
+  const note = requireNote(input.note);
+  return { amountFils, box, target, effectiveOn, shortfall, priorBalance, note };
 }
 
 /** An unnamed sale (§3.4): no customer name at all (null or blank). */
@@ -291,6 +305,7 @@ export function planCollect(input: CollectInput): OperationPlan {
     effectiveOn: form.effectiveOn,
     ...(form.shortfall === undefined ? {} : { shortfall: form.shortfall }),
     ...(form.priorBalance ? { priorBalance: true } : {}),
+    ...(form.note === undefined ? {} : { note: form.note }),
   };
   const write: OperationWritePlan = {
     projectId: ctx.projectId,
@@ -300,6 +315,7 @@ export function planCollect(input: CollectInput): OperationPlan {
     effectiveOn: form.effectiveOn,
     amountFils: form.amountFils,
     ...("counterpartyName" in form.target ? { counterpartyName: form.target.counterpartyName } : {}),
+    ...(form.note === undefined ? {} : { note: form.note }),
     payload: intent,
     intent,
     // The box, the allocation and the entries are resolved inside the

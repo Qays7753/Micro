@@ -86,8 +86,14 @@ export function collectPayment(input: {
   effectiveOn?: string;
   shortfall?: "keep_outstanding" | "write_off";
   priorBalance?: boolean;
+  /** P-63 «ملاحظة» (تدقيق M2) — اختيارية. */
+  note?: string;
 }): Promise<ManageWriteOutcome> {
-  return manageWrite("/api/manage-v2/collect", { ...input }, input.requestId);
+  return manageWrite(
+    "/api/manage-v2/collect",
+    { ...input, ...(input.note !== undefined && input.note.trim().length > 0 ? {} : { note: undefined }) },
+    input.requestId,
+  );
 }
 
 /** M5.2 — OP-PAY (§5): سداد (P-13: كامل متبقيها فورًا). */
@@ -99,8 +105,14 @@ export function payDebt(input: {
   counterpartyName?: string;
   effectiveOn?: string;
   priorBalance?: boolean;
+  /** P-63 «ملاحظة» (تدقيق M2) — اختيارية. */
+  note?: string;
 }): Promise<ManageWriteOutcome> {
-  return manageWrite("/api/manage-v2/pay", { ...input }, input.requestId);
+  return manageWrite(
+    "/api/manage-v2/pay",
+    { ...input, ...(input.note !== undefined && input.note.trim().length > 0 ? {} : { note: undefined }) },
+    input.requestId,
+  );
 }
 
 /** M5.3 — إخفاء من المتتبّع (P-21: الحذف من هنا وحده؛ إخفاء بلا أثر مالي T31). */
@@ -358,6 +370,8 @@ export function ownerDeposit(input: {
   box: "cash" | "account";
   source: { type: "personal" } | { type: "borrowed"; name: string };
   effectiveOn?: string;
+  /** P-65 «ملاحظة» (تدقيق M3) — اختيارية. */
+  note?: string;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/owner-deposit",
@@ -367,6 +381,7 @@ export function ownerDeposit(input: {
       box: input.box,
       source: input.source,
       ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+      ...(noteOf(input.note) === undefined ? {} : { note: noteOf(input.note) }),
     },
     input.requestId,
   );
@@ -379,6 +394,8 @@ export function ownerWithdrawal(input: {
   box: "cash" | "account";
   type: { type: "personal" } | { type: "loan_given"; name: string };
   effectiveOn?: string;
+  /** P-65 «ملاحظة» (تدقيق M3) — اختيارية. */
+  note?: string;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/owner-withdrawal",
@@ -388,6 +405,7 @@ export function ownerWithdrawal(input: {
       box: input.box,
       type: input.type,
       ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
+      ...(noteOf(input.note) === undefined ? {} : { note: noteOf(input.note) }),
     },
     input.requestId,
   );
@@ -445,6 +463,8 @@ export function cancelSale(input: {
   saleId: string;
   keptFils: number;
   refund?: { mode: "now"; box: "cash" | "account" } | { mode: "later" };
+  /** P-73 «C-04 تاريخ الإلغاء» (تدقيق M4) — الافتراضي اليوم. */
+  effectiveOn?: string;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/cancel-sale",
@@ -453,6 +473,7 @@ export function cancelSale(input: {
       saleId: input.saleId,
       keptFils: input.keptFils,
       ...(input.refund === undefined ? {} : { refund: input.refund }),
+      ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
     },
     input.requestId,
   );
@@ -527,4 +548,11 @@ export function cancelOperation(input: {
     { requestId: input.requestId, operationId: input.operationId },
     input.requestId,
   );
+}
+
+/** «ملاحظة» اختيارية: تقصّ الفراغ — الفارغة غير مرسلة أصلاً (تدقيق M2/M3). */
+function noteOf(note: string | undefined): string | undefined {
+  if (note === undefined) return undefined;
+  const trimmed = note.trim();
+  return trimmed.length === 0 ? undefined : trimmed;
 }

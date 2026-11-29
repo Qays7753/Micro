@@ -2,18 +2,21 @@
  * M5.9 (UX P-73 «إلغاء الطلب» + §5 OP-CANCEL-SALE): ورقة عمق من P-21/P-12.
  * «سيُلغى الطلب.» ثم إن عليه دفعات: «كم المبلغ الذي ستحتفظ به؟»
  * (الافتراضي كامل الدفعات — نص الخادم، صفر مقبول) وإن كان المحتفَظ به
- * أقل: سؤال الرد (الآن بصندوقه أو لاحقًا). الإلغاء نهائي. التاريخ: §5
- * يقفل الإلغاء على اليوم (استثناء R-26 الصريح — عقد العملية بلا تاريخ)،
- * فلا حقل تاريخ هنا عمدًا (انحراف موثق لصالح المواصفة الملزمة).
+ * أقل: سؤال الرد (الآن بصندوقه أو لاحقًا). الإلغاء نهائي. C-04 تاريخ
+ * الإلغاء (تدقيق ما بعد التنفيذ M4): §5 OP-CANCEL-SALE «Effective on the
+ * cancellation date (R-26)» والإلغاء ليس في استثناءات R-26 — فالخلاصة
+ * السابقة «عقد بلا تاريخ» كانت قراءة معاكسة؛ C-04 بامتلائه (الافتراضي
+ * اليوم، بلا مستقبل) هو الصواب.
  * T56: E-OFFLINE ولا يُحفظ شيء.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
-import { BoxPicker, type BoxKind } from "@/components/manage/opFormParts";
+import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { todayInAmman } from "@/application/time";
 import {
   cancelSale,
   fetchManageFigures,
@@ -38,6 +41,8 @@ export default function OpCancelSalePage() {
   const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
   const [details, setDetails] = useState<SaleDetailsResponse | null>(null);
   const [keepText, setKeepText] = useState("");
+  /* C-04 تاريخ الإلغاء (تدقيق M4) — الافتراضي اليوم. */
+  const [dateText, setDateText] = useState("");
   const [refund, setRefund] = useState<RefundChoice>("now");
   const [box, setBox] = useState<BoxKind>("cash");
   const [formError, setFormError] = useState<string | null>(null);
@@ -124,6 +129,7 @@ export default function OpCancelSalePage() {
         keptFils: keepFils,
         ...(refundVisible && refund === "now" ? { refund: { mode: "now", box } } : {}),
         ...(refundVisible && refund === "later" ? { refund: { mode: "later" } } : {}),
+        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
       });
       navigate(backTo());
     } catch (error) {
@@ -150,6 +156,14 @@ export default function OpCancelSalePage() {
             onTextChange={setKeepText}
           />
         ) : null}
+
+        {/* 4. C-04 تاريخ الإلغاء (تدقيق M4 — الافتراضي اليوم، بلا مستقبل). */}
+        <DateLine
+          value={dateText}
+          onChange={setDateText}
+          max={todayInAmman()}
+          testId="manage-cancel-date"
+        />
 
         {/* 3. سؤال الرد إذا المحتفَظ به أقل من الدفعات. */}
         {refundVisible ? (

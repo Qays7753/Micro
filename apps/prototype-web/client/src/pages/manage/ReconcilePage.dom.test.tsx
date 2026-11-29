@@ -307,7 +307,8 @@ describe("M5.7 — التالي: الفروق الثلاثة", () => {
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.finish"]));
     await waitFor(() => expect(finishApi).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeTruthy());
-    expect(screen.getByText(/-5\.000 د/)).toBeTruthy();
+    /* تدقيق M11 (P-53): جملة النقص الحرفية — لا دلتا خام بإشارتها. */
+    expect(screen.getByText(/يوجد نقص 5\.000 د غير مفسَّر/)).toBeTruthy();
   });
 
   it("المجهول: السياق first_unknown_opening عند الإنهاء (§7.3)", async () => {

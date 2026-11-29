@@ -182,6 +182,7 @@ const SURFACE_ROUTES: readonly string[] = [
   /* M5.6: الحركات والمستحقات — قارئات يبقين الشريط (U-005). */
   "/manage/activity",
   "/manage/activity/:id",
+  "/manage/activity/:id/versions" /* P-43 (تدقيق M9): قراءة — يبقي الشريط. */,
   "/manage/balances",
   "/manage/balances/:id",
   "/settings",

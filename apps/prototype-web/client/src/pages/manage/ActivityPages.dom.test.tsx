@@ -14,6 +14,7 @@ import ActivityDetailPage from "@/pages/manage/ActivityDetailPage";
 import BalancesPage from "@/pages/manage/BalancesPage";
 import BalanceLinePage from "@/pages/manage/BalanceLinePage";
 import AddPriorPage from "@/pages/manage/AddPriorPage";
+import ActivityVersionsPage from "@/pages/manage/ActivityVersionsPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type { ActivityLogRow, ManageFiguresResponse, OperationVersion } from "@/application/manage/api";
@@ -193,6 +194,7 @@ function version(overrides: Partial<OperationVersion> = {}): OperationVersion {
     corrected: false,
     cancelled: false,
     variant: null,
+    createdAtText: "26/11/2026 14:30",
     ...overrides,
   };
 }
@@ -286,7 +288,41 @@ describe("M5.6 — P-42/P-43 تفاصيل الحركة", () => {
     expect(screen.getByText(MANAGE_STRINGS_AR["a.edit"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["a.cancel"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["l.previous_versions"])).toBeTruthy();
-    expect(screen.getByText("5.000 د")).toBeTruthy();
+    /* تدقيق M9: النسخ السابقة زر يفتح P-43 (لا قسم مختصر داخل الصفحة). */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["l.previous_versions"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-1/versions");
+  });
+
+  it("تدقيق M9 — P-43 النسخ السابقة صفحة كاملة: محتوى P-42 (1–6) ووقت تسجيلها و«رجوع»", async () => {
+    currentPath = "/manage/activity/op-1/versions";
+    detailsApi.mockResolvedValue({
+      ...version({ kind: "OP-COLLECT", corrected: true, boxKind: "cash", name: "سامي" }),
+      previousVersions: [
+        version({
+          operationId: "op-0",
+          kind: "OP-COLLECT",
+          amountText: "5.000 د",
+          boxKind: "cash",
+          name: "سامي",
+          cancelled: true,
+          note: "دفعة أولى",
+          createdAtText: "25/11/2026 10:15",
+        }),
+      ],
+    });
+    render(<ActivityVersionsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("manage-version-card").length).toBe(1));
+    /* نفس محتوى P-42 (1–6): النوع + الملغاة + التاريخ الفعلي. */
+    expect(screen.getByText(/تحصيل · ملغاة · 26\//, { exact: false })).toBeTruthy();
+    /* وقت تسجيلها (نص الخادم بتوقيت عمّان). */
+    expect(screen.getByText("تاريخ التسجيل: 25/11/2026 10:15")).toBeTruthy();
+    expect(screen.getByText("المبلغ: 5.000 د")).toBeTruthy();
+    expect(screen.getByText("الصندوق: نقد")).toBeTruthy();
+    expect(screen.getByText("الاسم: سامي")).toBeTruthy();
+    expect(screen.getByText(`ملاحظة: دفعة أولى`)).toBeTruthy();
+    /* رجوع ← P-42. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.back"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-1");
   });
 
   it("تسليم فعّال: إلغاء التسليم وتصحيح السعر ولا تعديل عام؛ والمجمّع بقائمته", async () => {

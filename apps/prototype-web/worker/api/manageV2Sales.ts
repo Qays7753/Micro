@@ -156,6 +156,8 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
           saleId: body.saleId,
           ...(body.keptFils === undefined ? {} : { keptFils: body.keptFils }),
           ...(body.refund === undefined ? {} : { refund: body.refund as never }),
+          /* P-73 «C-04 تاريخ الإلغاء» (تدقيق M4) — الافتراضي اليوم. */
+          ...(body.effectiveOn === undefined ? {} : { effectiveOn: body.effectiveOn }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));

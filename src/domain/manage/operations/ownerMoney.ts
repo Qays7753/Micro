@@ -59,6 +59,8 @@ export interface OwnerDepositInput extends OperationContextInput {
   box?: unknown;
   source: unknown;
   effectiveOn?: unknown;
+  /** P-65 «ملاحظة» (تدقيق M3) — اختيارية تحت «إظهار المزيد». */
+  note?: unknown;
 }
 
 export interface OwnerWithdrawalInput extends OperationContextInput {
@@ -66,10 +68,22 @@ export interface OwnerWithdrawalInput extends OperationContextInput {
   box?: unknown;
   type: unknown;
   effectiveOn?: unknown;
+  /** P-65 «ملاحظة» (تدقيق M3) — اختيارية تحت «إظهار المزيد». */
+  note?: unknown;
 }
 
 /** The §5 input contract names the box: a box kind (R-9: one box per
  * kind per project) — "cash" | "account", required. */
+
+/** P-65 «ملاحظة» (تدقيق ما بعد التنفيذ M3): نص حر اختياري يقصّ ويُحفظ
+ * إن كان غير فارغ — عقد الملاحظة نفسه في كل النماذج (OP-EXPENSE). */
+function requireNote(note: unknown): string | undefined {
+  if (note === undefined) return undefined;
+  if (typeof note !== "string") reject("E-AMOUNT");
+  const trimmed = note.trim();
+  return trimmed.length === 0 ? undefined : trimmed;
+}
+
 function requireBoxKind(box: unknown): "cash" | "account" {
   if (box !== "cash" && box !== "account") reject("E-AMOUNT");
   return box;
@@ -144,10 +158,11 @@ export function planOwnerDeposit(input: OwnerDepositInput): OperationPlan {
   const box = requireBoxKind(input.box);
   const source = requireDepositSource(input.source);
   const effectiveOn = requireEffectiveOn(input.effectiveOn, ctx.today);
+  const note = requireNote(input.note);
 
   // Idempotency identity (R-25) and the persisted payload: the validated
   // inputs only — the borrowed line id is generated per planning.
-  const intent = { amountFils, box, source, effectiveOn };
+  const intent = { amountFils, box, source, effectiveOn, ...(note === undefined ? {} : { note }) };
   const write: OperationWritePlan = {
     projectId: ctx.projectId,
     createdByAccountId: ctx.createdByAccountId,
@@ -156,6 +171,7 @@ export function planOwnerDeposit(input: OwnerDepositInput): OperationPlan {
     effectiveOn,
     amountFils,
     ...(source.type === "borrowed" ? { counterpartyName: source.name } : {}),
+    ...(note === undefined ? {} : { note }),
     payload: intent,
     intent,
     // The box (and the borrowed line) are resolved inside the transaction.
@@ -202,8 +218,9 @@ export function planOwnerWithdrawal(input: OwnerWithdrawalInput): OperationPlan 
   const box = requireBoxKind(input.box);
   const type = requireWithdrawalType(input.type);
   const effectiveOn = requireEffectiveOn(input.effectiveOn, ctx.today);
+  const note = requireNote(input.note);
 
-  const intent = { amountFils, box, type, effectiveOn };
+  const intent = { amountFils, box, type, effectiveOn, ...(note === undefined ? {} : { note }) };
   const write: OperationWritePlan = {
     projectId: ctx.projectId,
     createdByAccountId: ctx.createdByAccountId,
@@ -212,6 +229,7 @@ export function planOwnerWithdrawal(input: OwnerWithdrawalInput): OperationPlan 
     effectiveOn,
     amountFils,
     ...(type.type === "loan_given" ? { counterpartyName: type.name } : {}),
+    ...(note === undefined ? {} : { note }),
     payload: intent,
     intent,
     entries: [],

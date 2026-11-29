@@ -27,7 +27,12 @@ export default function ReturnConfirmPage() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setFigures(await fetchManageFigures());
+    const data = await fetchManageFigures();
+    setFigures(data);
+    /* تدقيق M8 (C-02): الافتراضي آخر صندوق استُخدم — كان «نقد» ثابتًا. */
+    if (data.lastBoxKind === "account" || data.lastBoxKind === "cash") {
+      setBox(data.lastBoxKind);
+    }
   }, []);
 
   useEffect(() => {

@@ -29,6 +29,7 @@ import type { LedgerRefundChoice } from "../ledger/index.js";
 import {
   reject,
   requireContext,
+  requireDate,
   requireNonNegativeFils,
   type OperationContextInput,
   type OperationPlan,
@@ -44,6 +45,9 @@ export interface CancelSaleInput extends OperationContextInput {
   saleId: unknown;
   keptFils?: unknown;
   refund?: CancelSaleRefundInput;
+  /** P-73 «C-04 تاريخ الإلغاء» (تدقيق ما بعد التنفيذ M4) — الافتراضي
+   * اليوم (R-26)؛ عقد saleReturn نفسه. */
+  effectiveOn?: unknown;
 }
 
 /** Plan OP-CANCEL-SALE: validate, then resolve the sale's state and the
@@ -51,6 +55,9 @@ export interface CancelSaleInput extends OperationContextInput {
 export function planCancelSale(input: CancelSaleInput): OperationPlan {
   const ctx = requireContext(input);
   if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-AMOUNT");
+  const effectiveOn =
+    input.effectiveOn === undefined ? ctx.today : requireDate(input.effectiveOn);
+  if (effectiveOn > ctx.today) reject("E-FUTURE-DATE");
   const keptFils = input.keptFils === undefined ? undefined : requireNonNegativeFils(input.keptFils);
   const refundChoice = parseRefundChoice(input.refund);
   const intent = {
@@ -68,7 +75,7 @@ export function planCancelSale(input: CancelSaleInput): OperationPlan {
     requestId: ctx.requestId,
     kind: "OP-CANCEL-SALE",
     // R-26: the cancellation uses today.
-    effectiveOn: ctx.today,
+    effectiveOn,
     amountFils: keptFils ?? 0, // §5.0: the kept amount, blank if none
     saleId: input.saleId,
     payload: intent,
@@ -84,6 +91,7 @@ export function planCancelSale(input: CancelSaleInput): OperationPlan {
     loadState: cancelSaleLoadState(
       ctx.projectId,
       ctx.today,
+      effectiveOn,
       input.saleId,
       keptFils,
       refundChoice,
@@ -91,9 +99,10 @@ export function planCancelSale(input: CancelSaleInput): OperationPlan {
       resolved,
     ),
     extraWrites: async context => {
-      // §3.4: cancelled_on — the §6 status derives from it.
+      // §3.4: cancelled_on — the §6 status derives from it (P-73's C-04
+      // chosen date, defaulting to today — تدقيق M4).
       await context.tx`
-        UPDATE sale SET cancelled_on = ${ctx.today}, updated_at = now()
+        UPDATE sale SET cancelled_on = ${effectiveOn}, updated_at = now()
         WHERE id = ${input.saleId} AND project_id = ${ctx.projectId}`;
     },
     resultData: async () => ({
@@ -111,6 +120,7 @@ export function planCancelSale(input: CancelSaleInput): OperationPlan {
 function cancelSaleLoadState(
   projectId: string,
   today: string,
+  effectiveOn: string,
   saleId: string,
   keptFils: number | undefined,
   refundChoice: RefundChoice,
@@ -161,7 +171,7 @@ function cancelSaleLoadState(
         prepaymentFils,
         keptFils: kept,
         refund,
-        effectiveOn: today,
+        effectiveOn,
       }),
     ];
     resolved.keptFils = kept;

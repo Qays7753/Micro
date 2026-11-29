@@ -66,6 +66,8 @@ export interface PayInput extends OperationContextInput {
   counterpartyName?: unknown;
   effectiveOn?: unknown;
   priorBalance?: unknown;
+  /** P-63 «ملاحظة» (تدقيق M2) — اختيارية تحت «إظهار المزيد». */
+  note?: unknown;
 }
 
 /** The validated pay form: every field confirmed, defaults applied. */
@@ -75,6 +77,17 @@ interface PayForm {
   target: PayTarget;
   effectiveOn: string;
   priorBalance: boolean;
+  note: string | undefined;
+}
+
+
+/** P-63 «ملاحظة» (تدقيق ما بعد التنفيذ M2): نص حر اختياري يقصّ ويُحفظ
+ * إن كان غير فارغ — عقد الملاحظة نفسه في كل النماذج (OP-EXPENSE). */
+function requireNote(note: unknown): string | undefined {
+  if (note === undefined) return undefined;
+  if (typeof note !== "string") reject("E-AMOUNT");
+  const trimmed = note.trim();
+  return trimmed.length === 0 ? undefined : trimmed;
 }
 
 function requireBoxKind(box: unknown): "cash" | "account" {
@@ -101,7 +114,8 @@ function validatePay(input: PayInput, today: string): PayForm {
   const target: PayTarget = hasLine
     ? { balanceLineId: typeof input.balanceLineId === "string" ? input.balanceLineId : reject("E-AMOUNT") }
     : { counterpartyName: requireName(input.counterpartyName) };
-  return { amountFils, box, target, effectiveOn, priorBalance };
+  const note = requireNote(input.note);
+  return { amountFils, box, target, effectiveOn, priorBalance, note };
 }
 
 /** The loaded target and the prior line the operation may open. */
@@ -183,6 +197,7 @@ export function planPay(input: PayInput): OperationPlan {
     ...form.target,
     effectiveOn: form.effectiveOn,
     ...(form.priorBalance ? { priorBalance: true } : {}),
+    ...(form.note === undefined ? {} : { note: form.note }),
   };
   const write: OperationWritePlan = {
     projectId: ctx.projectId,
@@ -192,6 +207,7 @@ export function planPay(input: PayInput): OperationPlan {
     effectiveOn: form.effectiveOn,
     amountFils: form.amountFils,
     ...("counterpartyName" in form.target ? { counterpartyName: form.target.counterpartyName } : {}),
+    ...(form.note === undefined ? {} : { note: form.note }),
     payload: intent,
     intent,
     entries: [],
