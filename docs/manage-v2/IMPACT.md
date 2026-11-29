@@ -70,6 +70,8 @@
 
 ### 2.1 الواقع الحالي
 
+> **تعليق تنفيذ مؤرخ (M6.5 — المرحلة ٦، 29/11/2026، التزام `66f79d1e` — قرار المالك ٣/§15-D-8):** هذا الجدول لقطة تحليل بتاريخ 25/11/2026 قبل التنفيذ. نُفِّذ ما تَعِد به: حُذف الكاتب (`manageWrites.ts`) ومسار الترحيل (`manageMigration.ts`) وقراءات العائلات والسجلات، وأُسقطت المسارات السبعة، **وأُسقط الجدول نفسه بهجرة أمامية جديدة `0020_drop_manage_record.sql`** بعد مسح صفر-قارئ/كاتب رسمي؛ وبقيت الملكية (`requireManageOwnerAudited` عبر قراءة الوضع) ومساحة العمل والإيصالات الخاملة `manage_migration` (نقطة قرار مالك). الدليل: `docs/manage-v2/reports/M6.5-evidence.md`.
+
 | العنصر | الدليل | الحالة |
 |---|---|---|
 | جدول السجلات | `worker/db/migrations-pg/0004_manage_records.sql` — `manage_record(workspace_id, family, record_id, data_json TEXT, updated_at BIGINT)` | يُستبدل بجداول §3 |
