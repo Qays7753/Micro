@@ -6,6 +6,7 @@
  * عرض خالص: كل تسمية من الكتالوج وكل رقم نص خادم جاهز.
  */
 import { useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
@@ -64,7 +65,7 @@ export function LinePickerStep(props: { onPick: (line: LineDraft) => void; onBac
       <div className="micro-manage-sheet__body">
         <div className="micro-manage-field">
           <label className="micro-manage-field__label" htmlFor="manage-picker-search">
-            {t("t.search")}
+            {t("t.line_search")}
           </label>
           <input
             id="manage-picker-search"
@@ -218,7 +219,10 @@ export function LineEditStep(props: {
   const isProductLine = props.line.productId !== null;
 
   function save(): void {
-    if (parseJodInputToFils(quantityText) === null || quantityText.length === 0) {
+    /* الكمية موجبة حصرًا (R-3): الصفر والنص الفاسد يرفضان فورًا —
+     * الخادم يعيد التحقق على كل حال. */
+    const quantityMilli = parseJodInputToFils(quantityText);
+    if (quantityMilli === null || quantityText.length === 0 || quantityMilli <= 0) {
       setError(t("E-QTY"));
       return;
     }
@@ -264,10 +268,12 @@ export function LineEditStep(props: {
           )}
         </div>
 
-        {/* الكمية. */}
+        {/* الكمية (C-01 بلا لاحقة عملة — R-22 للمبالغ حصرًا؛ الكمية مقياس
+         * الملي R-3 وليست مالًا). */}
         <AmountField
           label={t("f.quantity")}
           value={quantityText}
+          hideCurrency
           testId="manage-line-quantity"
           onTextChange={setQuantityText}
         />
@@ -310,12 +316,14 @@ export function LineEditStep(props: {
                       )
                     }
                   />
-                  <Button
-                    action="quiet"
+                  <button
+                    type="button"
+                    className="micro-manage-icon-button"
+                    aria-label={t("a.delete_line")}
                     onClick={() => setComponents(components.filter((_, i) => i !== index))}
                   >
-                    {t("a.delete_line")}
-                  </Button>
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
                 </div>
               ))}
               <Button

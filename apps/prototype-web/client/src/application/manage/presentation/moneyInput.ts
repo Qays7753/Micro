@@ -72,13 +72,18 @@ export function jodInputText(fils: number): string {
  */
 
 /** نص المبلغ بصيغة اللوحة و«مشروعي الآن» (R-20/G-24 + R-22 «د»): «1,250 د»
- *  أو «1,250.500 د» — مطابق بايت-بايت لـtextDashboard الخادم (كل رقم
- *  معروض يطابق موديول القراءة). */
+ *  أو «1,250.500 د» — والسالب بإشارة أمام المقدار «-1,250 د» (أسابيع
+ *  الخسارة في أشرطة الربح) — مطابق بايت-بايت لـtextDashboard الخادم
+ *  في الحالتين (wholeText/jodTextFromFils يعالجان الإشارة). */
 export function jodDashboardAmount(fils: number): string {
-  if (!Number.isSafeInteger(fils) || fils < 0) return "";
+  if (!Number.isSafeInteger(fils)) return "";
+  const sign = fils < 0 ? "-" : "";
+  const absolute = fils < 0 ? -fils : fils;
+  const whole = floorRatio(absolute, MANAGE_FILS_PER_JOD) ?? 0;
+  const fraction = absolute % MANAGE_FILS_PER_JOD;
   const amount =
-    fils % MANAGE_FILS_PER_JOD !== 0
-      ? jodInputText(fils)
-      : groupThousands(String(floorRatio(fils, MANAGE_FILS_PER_JOD) ?? 0));
-  return `${amount} ${t("l.currency")}`;
+    fraction === 0
+      ? groupThousands(String(whole))
+      : `${groupThousands(String(whole))}.${String(fraction).padStart(3, "0")}`;
+  return `${sign}${amount} ${t("l.currency")}`;
 }

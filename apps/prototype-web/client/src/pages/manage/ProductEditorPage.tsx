@@ -11,6 +11,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
+import { Trash2 } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
@@ -144,12 +145,12 @@ export default function ProductEditorPage() {
         ...(draft.unitLabel.trim().length > 0 ? { unitLabel: draft.unitLabel.trim() } : {}),
         unitPriceFils: priceFils,
         /* الصف الناقص (اسم أو تكلفة) يُشال عند الحفظ (عقد P-23). */
-        components: draft.components
-          .filter(c => c.name.trim().length > 0 && parseJodInputToFils(c.costText) !== null)
-          .map(c => ({
-            name: c.name.trim(),
-            costFils: parseJodInputToFils(c.costText)!,
-          })),
+        components: draft.components.flatMap(c => {
+          const costFils = parseJodInputToFils(c.costText);
+          /* الصف الناقص (اسم أو تكلفة) يُشال عند الحفظ (عقد P-23). */
+          if (c.name.trim().length === 0 || costFils === null) return [];
+          return [{ name: c.name.trim(), costFils }];
+        }),
       });
       /* بعد الحفظ: رجوع لقائمة منتجاتي — بلا رسالة نجاح (قاعدة عامة). */
       navigate("/manage/products");
@@ -221,23 +222,30 @@ export default function ProductEditorPage() {
                 }}
                 className="micro-manage-field__input"
               />
-              <input
-                type="text"
-                inputMode="decimal"
-                dir="ltr"
-                value={component.costText}
-                placeholder={t("f.component_cost")}
-                aria-label={t("f.component_cost")}
-                onChange={event => {
-                  const components = [...draft.components];
-                  components[index] = { ...component, costText: event.target.value };
-                  setDraft({ ...draft, components });
-                }}
-                className="micro-manage-field__input"
-              />
+              <span className="micro-manage-amount">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  dir="ltr"
+                  lang="en"
+                  autoComplete="off"
+                  value={component.costText}
+                  placeholder={t("f.component_cost")}
+                  aria-label={t("f.component_cost")}
+                  onChange={event => {
+                    const components = [...draft.components];
+                    components[index] = { ...component, costText: event.target.value };
+                    setDraft({ ...draft, components });
+                  }}
+                  className="micro-manage-amount__input"
+                />
+                <span className="micro-manage-amount__suffix" aria-hidden="true">
+                  {t("l.currency")}
+                </span>
+              </span>
               <button
                 type="button"
-                className="micro-manage-link"
+                className="micro-manage-icon-button"
                 aria-label={t("a.delete_line")}
                 onClick={() =>
                   setDraft({
@@ -246,7 +254,7 @@ export default function ProductEditorPage() {
                   })
                 }
               >
-                {t("a.delete_line")}
+                <Trash2 size={16} aria-hidden="true" />
               </button>
             </div>
           ))}

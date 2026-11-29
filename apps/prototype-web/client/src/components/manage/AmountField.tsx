@@ -30,11 +30,15 @@ export interface AmountFieldProps {
   disabled?: boolean;
   /** تركيز تلقائي عند الفتح. */
   autoFocus?: boolean;
+  /** إخفاء لاحقة «د» — للحقول الرقمية غير المالية (كمية P-62: R-22
+   *  للمبالطات حصرًا؛ الكمية بلا عملة). */
+  hideCurrency?: boolean;
   /** اسم برمجي للاختبار (data-testid). */
   testId?: string;
 }
 
-/** C-01: حقل المبلغ — عرض خالص، التحليل عند الأب، العملة لاحقة ثابتة. */
+/** C-01: حقل المبلغ — عرض خالص، التحليل عند الأب، العملة لاحقة ثابتة
+ *  (إلا بـhideCurrency لغير المالي). */
 export function AmountField({
   label,
   value,
@@ -43,6 +47,7 @@ export function AmountField({
   hint,
   disabled = false,
   autoFocus = false,
+  hideCurrency = false,
   testId,
 }: AmountFieldProps) {
   const suffixId = useId();
@@ -70,9 +75,11 @@ export function AmountField({
           onChange={event => onTextChange(event.target.value)}
           className="micro-manage-amount__input"
         />
-        <span className="micro-manage-amount__suffix" id={suffixId} aria-hidden="true">
-          {t("l.currency")}
-        </span>
+        {hideCurrency ? null : (
+          <span className="micro-manage-amount__suffix" id={suffixId} aria-hidden="true">
+            {t("l.currency")}
+          </span>
+        )}
       </span>
     </Field>
   );
