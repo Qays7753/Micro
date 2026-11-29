@@ -17,12 +17,14 @@ import { useLocation, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import { NameField } from "@/components/manage/NameField";
 import { t } from "@/application/manage/strings";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
   fetchManageFigures,
+  fetchNameSuggestions,
   fetchOperationDetails,
   isNetworkFailure,
   ownerDeposit,
@@ -78,6 +80,8 @@ export default function OpOwnerPage() {
   const [amountText, setAmountText] = useState(reconMode ? reconAmountText : "");
   const [box, setBox] = useState<BoxKind>(reconBox);
   const [name, setName] = useState("");
+  /* C-05/R-14 (تدقيق H2): أسماء الأشخاص السابقة — قراءة واحدة. */
+  const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
   const [nameError, setNameError] = useState<string | null>(null);
   const [dateText, setDateText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -87,6 +91,10 @@ export default function OpOwnerPage() {
   const load = useCallback(async () => {
     try {
       const data = await fetchManageFigures("month");
+      /* C-05 (تدقيق H2): الأسماء السابقة بلا أثر أعمال — الفشل الصامت. */
+      fetchNameSuggestions()
+        .then(response => setNameSuggestions(response.names))
+        .catch(() => undefined);
       setFigures(data);
       if (!reconMode) {
         const activeBoxes = data.boxes.filter(box => box.status === "active");
@@ -285,27 +293,17 @@ export default function OpOwnerPage() {
           </p>
         )}
         {kind === "named" ? (
-          <div className="micro-manage-field">
-            <label className="micro-manage-field__label" htmlFor="manage-owner-name">
-              {t("f.name")}
-            </label>
-            <input
-              id="manage-owner-name"
-              data-testid="manage-owner-name"
-              type="text"
-              value={name}
-              onChange={event => {
-                setName(event.target.value);
-                setNameError(null);
-              }}
-              className="micro-manage-field__input"
-            />
-            {nameError ? (
-              <p className="micro-manage-field__error" role="alert">
-                {nameError}
-              </p>
-            ) : null}
-          </div>
+          <NameField
+            label={t("f.name")}
+            value={name}
+            error={nameError}
+            testId="manage-owner-name"
+            onTextChange={text => {
+              setName(text);
+              setNameError(null);
+            }}
+            suggestions={nameSuggestions}
+          />
         ) : null}
 
         {/* 5. C-04 التاريخ — مقفول على تاريخ المطابقة/الأصلي. */}

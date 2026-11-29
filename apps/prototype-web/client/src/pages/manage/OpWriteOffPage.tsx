@@ -9,7 +9,12 @@ import { useLocation, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import {
+  fill,
+  jodInputText,
+  manageErrorText,
+  parseJodInputToFils,
+} from "@/application/manage/presentation";
 import {
   correctOperation,
   fetchManageFigures,
@@ -156,9 +161,10 @@ export default function OpWriteOffPage() {
     <div className="micro-manage-sheet" dir="rtl">
       <h1 className="micro-manage-sheet__title">{t("f.short_writeoff")}</h1>
       <div className="micro-manage-sheet__body">
-        {/* 1. الجملة حسب نوع الخط (الرقم يتبع الحقل). */}
+        {/* 1. الجملة حسب نوع الخط — {amount} يُعبَّى من الحقل ويتبعه
+         * (تدقيق ما بعد التنفيذ H3: كان يُعرض الحرفان حرفيًا للمستخدم). */}
         <p className="micro-manage-card__line" data-testid="manage-woff-sentence">
-          {t(sentenceKey)}
+          {fill(sentenceKey, { amount: `${amountText} ${t("l.currency")}`.trim() })}
         </p>
 
         {/* 2. المبلغ — الافتراضي كامل المتبقي. */}

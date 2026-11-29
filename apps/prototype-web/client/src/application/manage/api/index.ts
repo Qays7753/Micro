@@ -58,6 +58,7 @@ export {
   fetchReconcileDiff,
   fetchSaleDraft,
   fetchLineSuggestions,
+  fetchNameSuggestions,
   fetchCollectContext,
   fetchDeliverContext,
   type ActivityCompoundRow,
@@ -80,6 +81,7 @@ export {
   type SaleDraftResponse,
   type ProductDraftResponse,
   type LineSuggestionsResponse,
+  type NameSuggestionsResponse,
   type CollectContextResponse,
   type DeliverContextResponse,
 } from "./reads.js";

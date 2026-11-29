@@ -577,3 +577,38 @@ describe("audit — POST /api/manage-v2/product-draft", () => {
     expect(await response.json()).toEqual({ unitCostFils: 0, unitCostText: "0.000" });
   });
 });
+
+/* ── تدقيق ما بعد التنفيذ (C-05/R-14) — GET /name-suggestions ──────────── */
+
+describe("audit — GET /api/manage-v2/name-suggestions", () => {
+  it("answers the distinct previously used names (customers, suppliers, persons)", async () => {
+    const ctx = await newProject();
+    await createSale(ctx, {
+      plannedDeliveryOn: "2026-11-20",
+      lines: [{ description: "منسف", quantityMilli: 1_000 }],
+      customerName: "أم خالد",
+    });
+    const expense = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/expense", {
+      requestId: `aud-name-${crypto.randomUUID()}`,
+      projectId: ctx.projectId,
+      amountFils: 12_000,
+      category: "materials_packaging",
+      payment: { type: "credit" },
+      supplierName: "مطبعة النور",
+      effectiveOn: "2026-11-20",
+    });
+    expect(expense.status).toBe(200);
+    const response = await apiGet(worker, ctx.session.cookieHeader, "/api/manage-v2/name-suggestions");
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { names: string[] };
+    /* الأحدث استخدامًا أولًا — بلا كيانات (R-14: أسماء حرة). */
+    expect(body.names).toEqual(["مطبعة النور", "أم خالد"]);
+  });
+
+  it("an empty project answers an empty list (no names, no error)", async () => {
+    const ctx = await newProject();
+    const response = await apiGet(worker, ctx.session.cookieHeader, "/api/manage-v2/name-suggestions");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ names: [] });
+  });
+});

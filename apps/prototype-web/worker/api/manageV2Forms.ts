@@ -19,6 +19,7 @@ import { ammanDateString } from "../clock.ts";
 import { readSaleDraftFigures } from "../application/manage/saleDraftRead.js";
 import { readDeliverContext } from "../application/manage/deliverContextRead.js";
 import { readLineSuggestions } from "../application/manage/lineSuggestionsRead.js";
+import { readNameSuggestions } from "../application/manage/nameSuggestionsRead.js";
 import { readCollectContext } from "../application/manage/collectContextRead.js";
 import { jsonResponse, projectRead, projectWrite, toHttpError } from "./manageV2Shared.ts";
 
@@ -45,6 +46,16 @@ export function registerManageV2FormRoutes(router: ApiRouter): void {
       const { sql, projectId } = await projectRead(ctx, auth);
       const query = new URL(ctx.request.url).searchParams.get("q") ?? "";
       return jsonResponse(await readLineSuggestions(sql, projectId, query));
+    }),
+  );
+
+  // Post-execution audit (C-05/R-14): the name fields' «الأسماء السابقة» —
+  // one read per form open; the typed-text filter is client-side display.
+  router.get(
+    "api/manage-v2/name-suggestions",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId } = await projectRead(ctx, auth);
+      return jsonResponse(await readNameSuggestions(sql, projectId));
     }),
   );
 

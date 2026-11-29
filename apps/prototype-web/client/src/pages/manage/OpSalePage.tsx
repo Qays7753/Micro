@@ -32,6 +32,7 @@ import {
   resolveSource,
   type BoxKind,
 } from "@/components/manage/opFormParts";
+import { NameField } from "@/components/manage/NameField";
 import { t } from "@/application/manage/strings";
 import {
   fill,
@@ -43,6 +44,7 @@ import {
 import { todayInAmman } from "@/application/time";
 import {
   addSaleDeliveryCost,
+  fetchNameSuggestions,
   createSale,
   deliverSale,
   fetchLineSuggestions,
@@ -144,6 +146,8 @@ export default function OpSalePage() {
   const [priceText, setPriceText] = useState<string>(reconMode ? reconAmountText : "");
   const [priceTouched, setPriceTouched] = useState(reconMode);
   const [customerName, setCustomerName] = useState("");
+  /* C-05/R-14 (تدقيق H2): الأسماء السابقة — قراءة واحدة عند الفتح. */
+  const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
   const [moneyChoice, setMoneyChoice] = useState<MoneyChoice>(reconMode ? "full" : "none");
   const [moneyTouched, setMoneyTouched] = useState(reconMode);
   const [partText, setPartText] = useState("");
@@ -174,6 +178,10 @@ export default function OpSalePage() {
   const load = useCallback(async () => {
     try {
       const figures: ManageFiguresResponse = await fetchManageFigures("month");
+      /* C-05 (تدقيق H2): الأسماء السابقة بلا أثر أعمال — الفشل الصامت. */
+      fetchNameSuggestions()
+        .then(response => setNameSuggestions(response.names))
+        .catch(() => undefined);
       const activeBoxes = figures.boxes.filter(box => box.status === "active");
       const defaultBox: BoxKind =
         (figures.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash");
@@ -619,7 +627,27 @@ export default function OpSalePage() {
                       >
                         <Minus size={14} aria-hidden="true" />
                       </button>
-                      <span className="micro-manage-line__meta">{line.quantityText}</span>
+                      {/* تدقيق ما بعد التنفيذ H1 (P-60 بند 2): «كبسة على
+                       * الرقم بتفتح لوحة أرقام بكسور حتى 3 منازل» — حقل
+                       * إدخال مباشر بين زرّي ± (تحرير مدخل، لا حساب). */}
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        dir="ltr"
+                        lang="en"
+                        autoComplete="off"
+                        aria-label={t("f.quantity")}
+                        data-testid={`manage-line-qty-${index}`}
+                        className="micro-manage-line__qty-input"
+                        value={line.quantityText}
+                        onChange={event =>
+                          setLines(
+                            lines.map((row, i) =>
+                              i === index ? { ...row, quantityText: event.target.value } : row,
+                            ),
+                          )
+                        }
+                      />
                       <button
                         type="button"
                         aria-label={t("f.quantity")}
@@ -747,19 +775,13 @@ export default function OpSalePage() {
          * المباشر؛ وفي وضع التعديل ظاهر دائمًا (P-60 وضع التعديل: «اسم العميل»
          * متاح قبل التسليم وبعده — تحديث R-17 بلا أثر مالي). */}
         {mode === "edit" || isFuture || showMore || moneyChoice !== "full" ? (
-          <div className="micro-manage-field">
-            <label className="micro-manage-field__label" htmlFor="manage-sale-customer">
-              {t("f.customer")}
-            </label>
-            <input
-              id="manage-sale-customer"
-              data-testid="manage-sale-customer"
-              type="text"
-              value={customerName}
-              onChange={event => setCustomerName(event.target.value)}
-              className="micro-manage-field__input"
-            />
-          </div>
+          <NameField
+            label={t("f.customer")}
+            value={customerName}
+            testId="manage-sale-customer"
+            onTextChange={setCustomerName}
+            suggestions={nameSuggestions}
+          />
         ) : null}
 
         {/* 6. سؤال الفلوس حسب التاريخ (ليس في وضع التعديل). */}

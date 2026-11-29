@@ -14,12 +14,14 @@ import { useLocation, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ChoiceGroup, DateLine, SourcePicker, resolveSource } from "@/components/manage/opFormParts";
+import { NameField } from "@/components/manage/NameField";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
   fetchManageFigures,
+  fetchNameSuggestions,
   fetchOperationDetails,
   isNetworkFailure,
   recordExpense,
@@ -65,6 +67,8 @@ export default function OpExpensePage() {
   const [personal, setPersonal] = useState(false);
   const [source, setSource] = useState<"cash" | "account" | "personal">("cash");
   const [supplier, setSupplier] = useState("");
+  /* C-05/R-14 (تدقيق H2): أسماء الموردين السابقة — قراءة واحدة. */
+  const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
   const [supplierError, setSupplierError] = useState<string | null>(null);
   const [dateText, setDateText] = useState("");
   const [note, setNote] = useState("");
@@ -76,6 +80,10 @@ export default function OpExpensePage() {
   const load = useCallback(async () => {
     try {
       const data = await fetchManageFigures("month");
+      /* C-05 (تدقيق H2): الأسماء السابقة بلا أثر أعمال — الفشل الصامت. */
+      fetchNameSuggestions()
+        .then(response => setNameSuggestions(response.names))
+        .catch(() => undefined);
       setFigures(data);
       if (!reconMode) {
         const activeBoxes = data.boxes.filter(box => box.status === "active");
@@ -291,27 +299,17 @@ export default function OpExpensePage() {
               />
             ) : null}
             {payment === "credit" || payment === "partial" ? (
-              <div className="micro-manage-field">
-                <label className="micro-manage-field__label" htmlFor="manage-expense-supplier">
-                  {t("f.supplier")}
-                </label>
-                <input
-                  id="manage-expense-supplier"
-                  data-testid="manage-expense-supplier"
-                  type="text"
-                  value={supplier}
-                  onChange={event => {
-                    setSupplier(event.target.value);
-                    setSupplierError(null);
-                  }}
-                  className="micro-manage-field__input"
-                />
-                {supplierError ? (
-                  <p className="micro-manage-field__error" role="alert">
-                    {supplierError}
-                  </p>
-                ) : null}
-              </div>
+              <NameField
+                label={t("f.supplier")}
+                value={supplier}
+                error={supplierError}
+                testId="manage-expense-supplier"
+                onTextChange={text => {
+                  setSupplier(text);
+                  setSupplierError(null);
+                }}
+                suggestions={nameSuggestions}
+              />
             ) : null}
           </>
         ) : null}

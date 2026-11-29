@@ -47,6 +47,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchSaleDetails: vi.fn(),
     fetchDeliverContext: vi.fn(),
     fetchCollectContext: vi.fn(),
+    fetchNameSuggestions: vi.fn(),
     fetchOperationDetails: vi.fn(),
     deliverSale: vi.fn(),
     cancelSale: vi.fn(),
@@ -64,6 +65,7 @@ const figuresApi = vi.mocked(api.fetchManageFigures);
 const detailsApi = vi.mocked(api.fetchSaleDetails);
 const deliverCtxApi = vi.mocked(api.fetchDeliverContext);
 const collectCtxApi = vi.mocked(api.fetchCollectContext);
+const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
 const deliverApi = vi.mocked(api.deliverSale);
 const cancelSaleApi = vi.mocked(api.cancelSale);
 const returnApi = vi.mocked(api.returnSale);
@@ -239,6 +241,7 @@ beforeEach(() => {
   detailsApi.mockResolvedValue(saleDetails());
   deliverCtxApi.mockResolvedValue(deliverContext());
   collectCtxApi.mockResolvedValue(collectContext());
+  nameSuggestionsApi.mockResolvedValue({ names: [] });
   deliverApi.mockResolvedValue(applied("OP-DELIVER"));
   cancelSaleApi.mockResolvedValue(applied("OP-CANCEL-SALE"));
   returnApi.mockResolvedValue(applied("OP-RETURN"));
@@ -451,7 +454,12 @@ describe("M5.9 — P-77 لن يُحصَّل", () => {
     searchValue = "?sale=sale-x";
     render(<OpWriteOffPage />);
     await waitFor(() => expect(screen.getByTestId("manage-woff-sentence")).toBeTruthy());
-    expect(screen.getByText(MANAGE_STRINGS_AR["d.writeoff_sale"])).toBeTruthy();
+    /* تدقيق H3: {amount} يُعبَّى من الحقل ويتبعه — لا حرفان خامان. */
+    expect(
+      screen.getByText(
+        MANAGE_STRINGS_AR["d.writeoff_sale"].replace("{amount}", `30.000 ${MANAGE_STRINGS_AR["l.currency"]}`),
+      ),
+    ).toBeTruthy();
     expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("30.000");
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
     await waitFor(() =>
@@ -481,7 +489,17 @@ describe("M5.9 — P-77 لن يُحصَّل", () => {
       }),
     );
     render(<OpWriteOffPage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.writeoff_loan"])).toBeTruthy());
+    /* تدقيق H3: جملة السلفة معبَّاة برقم الحقل — لا {amount} خام. */
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          MANAGE_STRINGS_AR["d.writeoff_loan"].replace(
+            "{amount}",
+            `20.000 ${MANAGE_STRINGS_AR["l.currency"]}`,
+          ),
+        ),
+      ).toBeTruthy(),
+    );
     expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("20.000");
   });
 });

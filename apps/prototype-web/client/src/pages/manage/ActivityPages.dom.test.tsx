@@ -39,6 +39,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchOperationDetails: vi.fn(),
     fetchBalanceLine: vi.fn(),
     fetchManageFigures: vi.fn(),
+    fetchNameSuggestions: vi.fn(),
     addPriorBalance: vi.fn(),
   };
 });
@@ -47,6 +48,7 @@ const logApi = vi.mocked(api.fetchActivityLog);
 const detailsApi = vi.mocked(api.fetchOperationDetails);
 const lineApi = vi.mocked(api.fetchBalanceLine);
 const figuresApi = vi.mocked(api.fetchManageFigures);
+const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
 const priorApi = vi.mocked(api.addPriorBalance);
 
 function figure(fils: number): { fils: number; text: string; textDashboard: string } {
@@ -199,6 +201,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   currentPath = "/manage/activity";
   figuresApi.mockResolvedValue(baseFigures());
+  nameSuggestionsApi.mockResolvedValue({ names: [] });
   logApi.mockResolvedValue({ rows: [] });
 });
 afterEach(() => cleanup());

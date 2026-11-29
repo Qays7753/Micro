@@ -40,6 +40,11 @@ export interface LineSuggestionsResponse {
   exactMatch: boolean;
 }
 
+/** الأسماء السابقة (تدقيق ما بعد التنفيذ — C-05/R-14): الأحدث استخدامًا. */
+export interface NameSuggestionsResponse {
+  names: string[];
+}
+
 /** سياق التحصيل (M5.8 — P-63): مجاميع الأسماء والخط المقفول. */
 export interface CollectContextResponse {
   names: Array<{

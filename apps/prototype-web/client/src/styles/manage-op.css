@@ -135,3 +135,22 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* تدقيق ما بعد التنفيذ H1 (P-60): حقل الكمية بين زرّي ± — «كبسة على الرقم
+ * بتفتح لوحة أرقام بكسور حتى 3 منازل»؛ عرض رقمي مضغوط بلا حدود حتى
+ * يقرأ كنص داخل الشريط. */
+.micro-manage-line__qty-input {
+  width: 4.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--vf-radius-control);
+  background: transparent;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-amount-size);
+  text-align: center;
+  padding: 2px 4px;
+}
+.micro-manage-line__qty-input:focus-visible {
+  outline: 2px solid var(--vf-focus);
+  outline-offset: 1px;
+  border-color: var(--vf-border-interactive);
+}

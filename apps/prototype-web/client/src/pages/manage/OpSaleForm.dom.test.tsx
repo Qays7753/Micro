@@ -34,6 +34,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
   return {
     ...actual,
     fetchManageFigures: vi.fn(),
+    fetchNameSuggestions: vi.fn(),
     fetchSaleDraft: vi.fn(),
     fetchLineSuggestions: vi.fn(),
     fetchManageProducts: vi.fn(),
@@ -48,6 +49,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
 
 const figuresApi = vi.mocked(api.fetchManageFigures);
 const draftApi = vi.mocked(api.fetchSaleDraft);
+const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
 const suggestionsApi = vi.mocked(api.fetchLineSuggestions);
 const productsApi = vi.mocked(api.fetchManageProducts);
 const detailsApi = vi.mocked(api.fetchSaleDetails);
@@ -163,6 +165,7 @@ beforeEach(() => {
   paramsValue = {};
   figuresApi.mockResolvedValue(baseFigures());
   suggestionsApi.mockResolvedValue(suggestions());
+  nameSuggestionsApi.mockResolvedValue({ names: [] });
   draftApi.mockResolvedValue(
     draft({
       suggestedFinalFils: 25_000,
@@ -252,8 +255,12 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
     );
     /* «المبلغ كاملاً» افتراضي مع سعر نهائي (P-60 بند 6 — رحلة 3.3
-     * بثلاث كبسات بلا لمس سؤال الفلوس): الراديو محدد أصلًا. */
-    expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true);
+     * بثلاث كبسات بلا لمس سؤال الفلوس): الراديو محدد أصلًا — الافتراض
+     * أثرٌ يصل مع أرقام المسودة غير المتزامنة فيُنتظر لا يُفحص فورًا
+     * (تدقيق ما بعد التنفيذ H1: كان فحصًا متزامنًا متقلبًا). */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
     await waitFor(() => expect(deliverApi).toHaveBeenCalled());
     expect(createApi).toHaveBeenCalledWith(

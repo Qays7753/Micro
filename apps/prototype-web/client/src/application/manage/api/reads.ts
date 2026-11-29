@@ -25,6 +25,7 @@ import type {
   SaleDraftResponse,
   ProductDraftResponse,
   LineSuggestionsResponse,
+  NameSuggestionsResponse,
   CollectContextResponse,
   DeliverContextResponse,
 } from "./shapes.js";
@@ -49,6 +50,7 @@ export type {
   SaleDraftResponse,
   ProductDraftResponse,
   LineSuggestionsResponse,
+  NameSuggestionsResponse,
   CollectContextResponse,
   DeliverContextResponse,
 } from "./shapes.js";
@@ -166,6 +168,13 @@ export function fetchLineSuggestions(query: string): Promise<LineSuggestionsResp
   return apiFetch(
     `/api/manage-v2/line-suggestions${query.length > 0 ? `?q=${encodeURIComponent(query)}` : ""}`,
   );
+}
+
+/** تدقيق ما بعد التنفيذ (C-05/R-14) — الأسماء السابقة (الأحدث استخدامًا)
+ * لحقول الأسماء: تحمَّل مرة عند الفتح وتُفلتر محليًا أثناء الكتابة
+ * («المطابقة بعد حذف المسافات»). */
+export function fetchNameSuggestions(): Promise<NameSuggestionsResponse> {
+  return apiFetch("/api/manage-v2/name-suggestions");
 }
 
 /** M5.8 — سياق التحصيل (P-63): مجاميع الأسماء المفتوحة بالاتجاه والخط المقفول. */

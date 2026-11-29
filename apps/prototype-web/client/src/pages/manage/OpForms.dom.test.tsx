@@ -39,6 +39,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     ...actual,
     fetchManageFigures: vi.fn(),
     fetchCollectContext: vi.fn(),
+    fetchNameSuggestions: vi.fn(),
     fetchSaleDetails: vi.fn(),
     fetchOperationDetails: vi.fn(),
     collectPayment: vi.fn(),
@@ -55,6 +56,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
 
 const figuresApi = vi.mocked(api.fetchManageFigures);
 const contextApi = vi.mocked(api.fetchCollectContext);
+const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
 const detailsApi = vi.mocked(api.fetchSaleDetails);
 const collectApi = vi.mocked(api.collectPayment);
 const payApi = vi.mocked(api.payDebt);
@@ -171,6 +173,8 @@ beforeEach(() => {
   paramsValue = {};
   figuresApi.mockResolvedValue(baseFigures());
   contextApi.mockResolvedValue(context());
+  /* C-05 (تدقيق H2): الأسماء السابقة — الافتراض بلا سابقة. */
+  nameSuggestionsApi.mockResolvedValue({ names: [] });
   collectApi.mockResolvedValue(applied("OP-COLLECT"));
   payApi.mockResolvedValue(applied("OP-PAY"));
   expenseApi.mockResolvedValue(applied("OP-EXPENSE"));
@@ -201,6 +205,32 @@ describe("M5.8 — P-63 تحصيل أو سداد", () => {
       ),
     );
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+  });
+
+  it("تدقيق C-05/M13: الكتابة تُرشّح بعد حذف المسافات وتُظهر السابقة — «مح» تُرشّح «محمد»", async () => {
+    contextApi.mockResolvedValue(
+      context({
+        names: [
+          { name: "محمد", remainingFils: 30_000, remainingText: "30.000 د", linesCount: 1 },
+          { name: "أم خالد", remainingFils: 18_000, remainingText: "18.000 د", linesCount: 2 },
+        ],
+      }),
+    );
+    nameSuggestionsApi.mockResolvedValue({ names: ["مطبعة النور"] });
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name")).toBeTruthy());
+    /* الفارغ: الخطوط المفتوحة أولًا ثم السابقة (بلا ميتا). */
+    expect(screen.getByText("محمد")).toBeTruthy();
+    expect(screen.getByText("أم خالد")).toBeTruthy();
+    expect(screen.getByText("مطبعة النور")).toBeTruthy();
+    /* «مح» بعد حذف المسافات: «محمد» فقط — الفلترة أثناء الكتابة. */
+    fireEvent.change(screen.getByTestId("manage-collect-name"), { target: { value: "مح" } });
+    expect(screen.getByText("محمد")).toBeTruthy();
+    expect(screen.queryByText("أم خالد")).toBeNull();
+    expect(screen.queryByText("مطبعة النور")).toBeNull();
+    /* اختيار «محمد» يعبّئ الاسم والمبلغ من نص الخادم. */
+    fireEvent.click(screen.getByText("محمد"));
+    expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("30.000");
   });
 
   it("مقفول على خط (?line=): الاسم للقراءة والمبلغ كامل المتبقي والمفتاح مخفي", async () => {

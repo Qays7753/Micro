@@ -27,6 +27,7 @@ import { useLocation, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import { NameField } from "@/components/manage/NameField";
 import { t } from "@/application/manage/strings";
 import { fill, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
@@ -35,6 +36,7 @@ import {
   correctOperation,
   fetchCollectContext,
   fetchManageFigures,
+  fetchNameSuggestions,
   fetchOperationDetails,
   isNetworkFailure,
   payDebt,
@@ -71,6 +73,9 @@ export default function OpCollectPage() {
   const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
   const [direction, setDirection] = useState<Direction>(payLock ? "by_me" : "to_me");
   const [name, setName] = useState("");
+  /* C-05/R-14 (تدقيق H2): الأسماء السابقة — تحمَّل مرة عند الفتح وتُفلتر
+   * محليًا أثناء الكتابة («المطابقة بعد حذف المسافات»). */
+  const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
   const [nameError, setNameError] = useState<string | null>(null);
   const [prior, setPrior] = useState(false);
   const [amountText, setAmountText] = useState(reconMode ? reconAmountText : "");
@@ -115,6 +120,10 @@ export default function OpCollectPage() {
         ...(lineParam !== null ? { lineId: lineParam } : {}),
       });
       setContext(response);
+      /* C-05 (تدقيق H2): الأسماء السابقة — قراءة واحدة، بلا أثر أعمال. */
+      if (saleParam === null && refundParam === null) {
+        setNameSuggestions((await fetchNameSuggestions()).names);
+      }
       const activeBoxes = data.boxes.filter(box => box.status === "active");
       if (!reconMode) {
         setBox(
@@ -185,6 +194,19 @@ export default function OpCollectPage() {
   }
 
   const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
+  /* C-05 (تدقيق H2/M13): مصدرا الاقتراحات — أسماء الخطوط المفتوحة بنفس
+   * الاتجاه أولًا (بمتبقياتها الخادمية)، ثم الأسماء السابقة (R-14) التي
+   * ليست منها. تركيب قوائم عرض — لا حساب. */
+  const openLineNames = new Map((context?.names ?? []).map(row => [row.name, row]));
+  const collectSuggestions = [
+    ...openLineNames.keys(),
+    ...nameSuggestions.filter(previous => !openLineNames.has(previous)),
+  ];
+  const rowMeta = (candidate: string): string | null => {
+    const open = openLineNames.get(candidate);
+    return open === undefined ? null : fill("d.short_remaining", { amount: open.remainingText });
+  };
+
   const locked =
     (lineParam !== null && context?.locked !== null) || saleParam !== null || refundParam !== null;
   /* الاسم المطابق (بعد قصّ الفراغ) — «بقي {amount}» من قراءة السياق. */
@@ -407,63 +429,45 @@ export default function OpCollectPage() {
           </div>
         ) : null}
 
-        {/* 2. الاسم (C-05) — للقراءة عند القفل؛ «بقي {amount}» للأسفل. */}
-        <div className="micro-manage-field">
-          <label className="micro-manage-field__label" htmlFor="manage-collect-name">
-            {t("f.name")}
-          </label>
-          {locked ? (
+        {/* 2. الاسم (C-05) — للقراءة عند القفل؛ الاقتراحات أثناء الكتابة
+         * (تدقيق H2/M13): أسماء الخطوط المفتوحة بنفس الاتجاه أولًا
+         * («بقي {amount}» الخادمية) ثم الأسماء السابقة — فلترة محلية بعد
+         * حذف المسافات، والاختيار من الخطوط المفتوحة يعبّئ المبلغ أيضًا
+         * (بلا تعبئة في وضع المطابقة: المبلغ مقفول على |Δ| G-21). */}
+        {locked ? (
+          <div className="micro-manage-field">
+            <label className="micro-manage-field__label" htmlFor="manage-collect-name-locked">
+              {t("f.name")}
+            </label>
             <p className="micro-manage-card__line" data-testid="manage-collect-name-locked">
               {trimmedName}
             </p>
-          ) : (
-            <>
-              <input
-                id="manage-collect-name"
-                data-testid="manage-collect-name"
-                type="text"
-                value={name}
-                autoComplete="off"
-                onChange={event => {
-                  setName(event.target.value);
-                  setNameError(null);
-                }}
-                className="micro-manage-field__input"
-              />
-              {/* الاقتراحات: الأسماء ذات الخطوط المفتوحة بنفس الاتجاه. */}
-              {!reconMode && (context?.names.length ?? 0) > 0 && trimmedName.length === 0 ? (
-                <div className="micro-manage-picker">
-                  {context!.names.slice(0, 5).map(row => (
-                    <button
-                      key={row.name}
-                      type="button"
-                      className="micro-manage-picker__row"
-                      onClick={() => {
-                        setName(row.name);
-                        setAmountText(row.remainingText.replace(` ${t("l.currency")}`, ""));
-                      }}
-                    >
-                      <span className="micro-manage-line__desc">{row.name}</span>
-                      <span className="micro-manage-line__meta">
-                        {fill("d.short_remaining", { amount: row.remainingText })}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </>
-          )}
-          {nameEntry !== null && trimmedName.length > 0 ? (
-            <p className="micro-manage-card__line micro-manage-card__line--secondary">
-              {fill("d.short_remaining", { amount: nameEntry.remainingText })}
-            </p>
-          ) : null}
-          {nameError ? (
-            <p className="micro-manage-field__error" role="alert">
-              {nameError}
-            </p>
-          ) : null}
-        </div>
+          </div>
+        ) : (
+          <NameField
+            label={t("f.name")}
+            value={name}
+            error={nameError}
+            testId="manage-collect-name"
+            onTextChange={text => {
+              setName(text);
+              setNameError(null);
+            }}
+            suggestions={collectSuggestions}
+            suggestionMeta={rowMeta}
+            onPickSuggestion={pickedName => {
+              const open = openLineNames.get(pickedName);
+              if (open !== undefined && !reconMode) {
+                setAmountText(open.remainingText.replace(` ${t("l.currency")}`, ""));
+              }
+            }}
+          />
+        )}
+        {nameEntry !== null && trimmedName.length > 0 ? (
+          <p className="micro-manage-card__line micro-manage-card__line--secondary">
+            {fill("d.short_remaining", { amount: nameEntry.remainingText })}
+          </p>
+        ) : null}
 
         {/* 3. مستحق/التزام سابق — مخفي عند القفل والمطابقة. */}
         {!locked && !reconMode && correctId === null ? (
