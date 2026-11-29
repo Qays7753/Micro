@@ -77,13 +77,14 @@
   "scripts/ui-application-import-baseline.json",
   "docs/quality/security-exceptions.md",
   "docs/quality/security-exception-register.json",
-  "apps/prototype-web/client/src/applicationDoors.contract.test.ts",
   "apps/prototype-web/scripts/check-bundle-budget.mjs",
-  "apps/prototype-web/scripts/check-bundle-surfaces.mjs"
+  "apps/prototype-web/scripts/check-bundle-surfaces.mjs",
+  "docs/manage-v2/DELETION-MANIFEST.md",
+  "docs/manage-v2/reports/M6.1-evidence.md"
  ],
  "classification": "GOVERNANCE",
  "gate_classification": "NOT_APPLICABLE",
- "updated_at": "2026-10-06",
+ "updated_at": "2026-11-29",
  "next_action": "لا إجراء داخل البرنامج — W0–W10 متحقق على main؛ أي مسار بنيوي جديد يحتاج مسحًا قراءة-فقط وقبول مالك جديد.",
  "status_history": [
   {
@@ -119,5 +120,6 @@
  ],
  "migration_baseline": false,
  "merge_sha": "988e6f0d7ae2c83e62d1d4c50192dec59c00630f",
- "verified_on_main_sha": "988e6f0d7ae2c83e62d1d4c50192dec59c00630f"
+ "verified_on_main_sha": "988e6f0d7ae2c83e62d1d4c50192dec59c00630f",
+ "owner_decision": "مصالحة مؤرخة (M6.7 — المرحلة ٦، 29/11/2026): مسارات أدلة غادرت الشجرة في موجة حذف الإدارة القديمة M6.1 (التزام 7f53e0e5، جرد حذف معتمد) استُبدلت في قائمة الأدلة بمرجعَي الجرد المغلق وأدلة M6.1 الحية — توثيق مراجع فقط، لا تغيير حالة."
 }
