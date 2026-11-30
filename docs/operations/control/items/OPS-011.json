@@ -2,7 +2,7 @@
   "id": "OPS-011",
   "title": "بوابة الدخول لأسطح مانج + صفحة الخصوصية العامة — الجزء 2 من البرومبت الموحّد قبل التجربة",
   "type": "FEATURE",
-  "status": "IN_REVIEW",
+  "status": "MERGED_UNVERIFIED",
   "priority": "P1",
   "stage": "pilot-login-gate-privacy-2026-12-01",
   "summary": "الجزء 2 من البرومبت الموحّد للمالك (2026-12-01): (1) بوابة دخول على مستوى التطبيق — مكوّن واحد قابل لإعادة الاستخدام `requireSession(Component)` في `client/src/app/RequireNetworkSession.tsx` يُطبَّق على أي صفحة تحتاج جلسة Micro موثّقة بسطر واحد عند مسارها في الموجّه — هلأ على أسطح مانج حصرًا (كل مسارات /manage و/finance و/orders و/؛ 46 مسارًا) بلا أي تغيير في سلوك السوق والتوصيل والسائق واسأل والمشرف والأدوات؛ الحماية الفعلية تبقى خادمية (كل مسارات مانج-في₂ خلف authedRoute — 401 للضيف) والبوابة عرض صادق: التحميل والفشل الشبكي (ليس «غير مسجّل» — S12/F-15) والزائر (زر «الدخول بحساب Google») والمسجّل (الصفحة كاملة). (2) سطر الموافقة تحت زر الدخول: «بدخولك بتوافق على سياسة الخصوصية» و«سياسة الخصوصية» رابط داخلي إلى /privacy — لا checkbox ولا أي تخزين للتوافق في القاعدة أو محليًا. (3) صفحة الخصوصية العامة /privacy (`client/src/pages/Privacy.tsx`) بمحتوى صادق مع الواقع المنفَّذ (Google OIDC، كوكي HttpOnly واحد، Neon/Cloudflare، مخزن صور خاص، أدوات محلية على الجهاز، لا بيع بيانات) وإيميل التواصل بأمر المالك qays.khalid.1992@gmail.com. (4) تنظيف المعاينة (preview) على Cloudflare: عمل خارج المستودع — توثق خطواته الحالية والباقية في تقرير التسليم على المالك (تحقق خارجي: بيئة المعاينة بلا DB/MEDIA — 503 network_not_configured على نشر قديم)، ولا تغيير Cloudflare من داخل المستودع.",
@@ -100,8 +100,15 @@
       "changed_at": "2026-12-01",
       "actor": "zai-pilot-login-gate-privacy",
       "reason": "المرشح جاهز: البوابة المحلية الكاملة exit 0 (الجذر 55 ملفًا/739 اختبارًا والتطبيق 208 ملفات/1743 اختبارًا كلها ناجحة، مع الاختبارات الثلاثة الجديدة 5+3+1 والبناء وحدوده PASS وknip أخضر بالأمر الموحّد KNIP_DISABLE_RAW_TRANSFER=1 pnpm knip) — بانتظار الفحص الأخضر على GitHub بعد الدمج إلى main ثم نشر Cloudflare Pages قبل الإغلاق. عند نجاحهما تُحدَّث الحالة إلى MERGED_UNVERIFIED مع merge_sha ومرجع التشغيل، ولا يُغلق البند بفحص محلي وحده."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-01",
+      "actor": "zai-pilot-login-gate-privacy",
+      "reason": "الدمج إلى main بدمج --no-ff (c219384b19cf5ca080a3c20e22108bde4b6b0c17، إيداع الفرع f91101ec) والفحص الأخضر على GitHub (run 46537383493 — badge passing على main) ونشر Cloudflare Pages تلقائيًا بالإنتاج (وسم micro-app-identity للإنتاج = c219384b19cf5ca080a3c20e22108bde4b6b0c17)؛ والتحقق الخارجي الحي: /api/health جاهز (db+media+googleSignIn configured) وبوابة الدخول تُرسم على الإنتاج لزائر حقيقي (زر «الدخول بحساب Google» + سطر الموافقة برابط /privacy) وصفحة الخصوصية عامة كاملة بإيميل التواصل والسوق بلا بوابة كحاله — بانتظار تحقق المالك على الإنتاج للإغلاق VERIFIED."
     }
   ],
-  "next_action": "بانتظار الفحص الأخضر على GitHub لفرع fix/pilot-login-gate-privacy بعد الدمج --no-ff إلى main ثم نشر Cloudflare Pages — عند نجاحهما تُحدَّث الحالة إلى MERGED_UNVERIFIED مع merge_sha ومرجع التشغيل، ثم يتحقق المالك من بوابة الدخول و/privacy على الإنتاج للإغلاق VERIFIED.",
-  "migration_baseline": false
+  "next_action": "تحقق المالك على الإنتاج (https://micro-prototype.pages.dev): فتح المشروع كزائر ← إتماز الإعداد المحلي ← بوابة الدخول بزر Google وسطر الموافقة، و/privacy بالإيميل، وسوق بلا بوابة، ثم دخوله بحسابه الفعلي — عند نجاحه يُغلق البند VERIFIED بأمر المالك.",
+  "migration_baseline": false,
+  "merge_sha": "c219384b19cf5ca080a3c20e22108bde4b6b0c17"
 }
