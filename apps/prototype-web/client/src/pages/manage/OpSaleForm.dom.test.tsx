@@ -315,7 +315,13 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
-    await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy());
+    /* مهلة أطول من الافتراضي (1000م‌ث) لجولة التسليم الكاملة: تشغيل CI
+     * الفعلي للدمج c470f475 (run 1189، مشغّل ثنائي النواة بـ~200 ملف
+     * بالتوازي) جوّع المشغّل حتى تجاوزت مهلة waitFor الافتراضية قبل ظهور
+     * الإشعار — الادعاء نفسه لم يتغير، فقط نافذة الصبر (§18 من التقرير). */
+    await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy(), {
+      timeout: 5000,
+    });
     expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "5.000 د"))).toBeTruthy();
   });
 
