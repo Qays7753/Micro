@@ -843,6 +843,10 @@
     "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx": {
       "nbLoc": 490,
       "band": "WATCH"
+    },
+    "apps/prototype-web/worker/authorization.ts": {
+      "nbLoc": 391,
+      "band": "NORMAL"
     }
   }
 }

@@ -155,11 +155,15 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
   it("live repo smoke: green — the executed M6.1 rows have no importer and nothing resurrected", () => {
     /* M6.1 (المرحلة ٦ — جرد الحذف): 21 صفًا deleted بعد تنفيذ العشرين صفًا
      * المعتمدة (المجالات القديمة + شاشة تسليم الطلب)؛ وصف planning وحده
-     * planned — شرطه «الحذف بعد اكتمال النقل» لم يتحقق بعد (أدواتي حي عليه). */
+     * planned — شرطه «الحذف بعد اكتمال النقل» لم يتحقق بعد (أدواتي حي عليه).
+     * G5 (دمج origin/main بأمر المالك — الدفعة الأخيرة، نفس-الـPR 30/11/2026):
+     * +1 — اختبار guidedOpeningImportService.openFindings.test.ts (الواصل من
+     * main لوحدة حذفها الفرع بقرار المالك M6.1/M6.5) حُذف مع الدمج بقرار
+     * المالك رقم 3 بسطر موثق في DELETION-MANIFEST.md — 21 ← 22. */
     const result = checkDeletedImports(REPO_ROOT);
     expect(result.ok).toBe(true);
     expect(result.violations).toEqual([]);
-    expect(result.stats.deleted).toBe(21);
+    expect(result.stats.deleted).toBe(22);
     expect(result.stats.planned).toBe(1);
   });
 });

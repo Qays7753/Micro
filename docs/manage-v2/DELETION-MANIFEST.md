@@ -30,6 +30,7 @@
 | `src/domain/actual-time/` | الوقت الفعلي (IMPACT §1.1) | أعمار الالتزامات من القيود (§8) | deleted | المرحلة ٦ |
 | `apps/prototype-web/client/src/pages/DeliveryReview.tsx` | شاشة تسليم طلب مانج (مسار `/orders/:id/deliver`) — ليست مكوّن التوصيل (IMPACT §13/§7) | شاشات المبيعات الجديدة (P-60 وما جاورها) | deleted | المرحلة ٦ |
 | `apps/prototype-web/client/src/components/ask/AskDraftCard.tsx` | مسودة «اسأل Micro» المالية — كتابة `financialEvents` (فصل S3 المعتمد) | إعادة تصميم على النظام الجديد بقرار لاحق | deleted | المرحلة ١ (M1.3) |
+| `apps/prototype-web/client/src/application/transfers/guidedOpeningImportService.openFindings.test.ts` | اختبار انحدار وصل حديثًا من `main` (WS-254/DOC-044 — MNG-LOCAL-05/06) لوحدة حذفها الفرع بقرار المالك (guidedOpeningImportService — M6.1/M6.5)؛ وصل بدمج `origin/main` (G5) ولو بقيت لفشل فحص الأنواع باستيراد وحدة غير موجودة | الوحدة نفسها محذوفة بقرار المالك (M6.1/M6.5) فلا موضوع لاختبارها على هذا الفرع؛ غطاؤها السلوكي عند العودة للاستيراد المفتوح الموجه إذا أُعيدت الوحدة بقرار لاحق | deleted | الدفعة الأخيرة (G5 — قرار المالك رقم 3، 30/11/2026) |
 
 ## ملاحظات الحارس
 
