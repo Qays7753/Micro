@@ -32,6 +32,8 @@ import { planPrepayment } from "../../../../src/domain/manage/operations/prepaym
 import { planDeliver } from "../../../../src/domain/manage/operations/deliver.js";
 import { planSaleDeliveryCost } from "../../../../src/domain/manage/operations/saleDeliveryCost.js";
 import { planReturn } from "../../../../src/domain/manage/operations/saleReturn.js";
+import { localDatePlusDays } from "../../../../src/domain/shared/numeric.js";
+import { ammanDateString } from "../clock.ts";
 import { updateSaleFields } from "../application/manage/saleEdits.js";
 import { readSaleDetails } from "../application/manage/saleDetails.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
@@ -49,6 +51,13 @@ afterAll(async () => {
 });
 
 const AMMAN_TODAY = "2026-11-27";
+
+/** H1 (القنبلة الزمنية): قراءة المسار GET /sale/{id} تشتق حالة §6 من ساعة
+ * عمّان الحقيقية (api/manageV2Project.ts: ammanDateString(Date.now())) —
+ * فالبيع المزروع في وصف المسار أدناه كان بتاريخ ثابت 2026-12-01 وكان سينقلب
+ * overdue بعد تجاوزه. يُحسب هنا من اليوم الحقيقي + 1 بالطريقتين
+ * الإنتاجيتين نفسهما، فيبقى scheduled أي يومٍ شُغِّل فيه هذا الاختبار. */
+const ROUTE_PLANNED_ON = localDatePlusDays(ammanDateString(Date.now()), 1)!;
 
 function suffix(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -339,7 +348,7 @@ describe("M5.3 — the sale-details route", () => {
           requestId: `m53-${crypto.randomUUID()}`,
           today: AMMAN_TODAY,
           lines: [{ description: "بند", quantityMilli: 1000, unitPriceFils: 5_000 }],
-          plannedDeliveryOn: "2026-12-01",
+          plannedDeliveryOn: ROUTE_PLANNED_ON,
           customerName: "عميل",
         }),
       );

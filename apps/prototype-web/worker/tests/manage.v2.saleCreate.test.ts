@@ -29,6 +29,8 @@ import {
   setupProject,
 } from "./manage.v2.helpers.ts";
 import { planSaleCreate } from "../../../../src/domain/manage/operations/saleCreate.js";
+import { localDatePlusDays } from "../../../../src/domain/shared/numeric.js";
+import { ammanDateString } from "../clock.ts";
 import { updateSaleFields } from "../application/manage/saleEdits.js";
 import { saveProduct } from "../application/manage/products.js";
 import { computeManageFigures } from "../application/manage/readModel.js";
@@ -50,6 +52,15 @@ afterAll(async () => {
 });
 
 const AMMAN_TODAY = "2026-11-27";
+
+/** H1 (القنبلة الزمنية): مسارات HTTP تسير على ساعة عمّان الحقيقية —
+ * api/manageV2Shared.ts يحسب اليوم بـ ammanDateString(Date.now()) — فلا
+ * يصحّ زرع تاريخ تسليم ثابت (كَ "2026-11-29" سابقًا: صار ماضيًا فانقلب
+ * الطلب إلى overdue وفشل الاختبار بمرور الأيام). تاريخ التسليم عبر
+ * المسار يُحسب هنا من اليوم الحقيقي نفسه + 1 (بالطريقتين الإنتاجيتين
+ * نفسهما)، فيبقى الطلب scheduled أي يومٍ شُغِّل فيه هذا الاختبار، واليوم+1
+ * يجنّب سباق منتصف الليل لو انقلب تاريخ عمّان بين حساب السطر وطلب المسار. */
+const ROUTE_PLANNED_ON = localDatePlusDays(ammanDateString(Date.now()), 1)!;
 
 function suffix(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -572,7 +583,7 @@ describe("M3.2 — idempotency and routes", () => {
       requestId: `route-${suffix()}`,
       projectId,
       lines: [{ description: "طلب مساري", quantityMilli: 1000, unitPriceFils: 12_000 }],
-      plannedDeliveryOn: "2026-11-29",
+      plannedDeliveryOn: ROUTE_PLANNED_ON,
       finalPriceFils: 12_000,
       customerName: "سامي",
       note: "ملاحظة",
