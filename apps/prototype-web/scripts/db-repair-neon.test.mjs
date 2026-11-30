@@ -1,19 +1,28 @@
 /**
  * اختبار سكربت إصلاح قاعدة Neon (scripts/db-repair-neon.mjs) على
- * PostgreSQL الحقيقي للاختبارات (pg-test-server.mjs / MICRO_TEST_PG_CONNECTION):
+ * PostgreSQL الحقيقي للاختبارات (pg-test-server.mjs / MICRO_TEST_PG_CONNECTION —
+ * شغّل الملف نفسه فوق 17 وفوق 18: كل اختباراته يجب أن تنجح على النسختين):
  *
- *  0) بيانات الحالة المتوقعة نفسها (A وB) تُشتق من ملفات الهجرات الحية
- *     وتُقارن حرفيًا — فأي تعديل لاحق على الهجرات يُفشل هذا الاختبار.
+ *  0) بيانات الحالات المتوقعة الثلاث (A وA2 وB) تُشتق من ملفات الهجرات
+ *     الحية وتُقارن حرفيًا — فأي تعديل لاحق على الهجرات يُفشل هذا الاختبار.
  *  1) قاعدة بحالة A بالضبط (0001 + 0018 + 0019 فقط) → السكربت ينجح، يطبع
  *     الملفات الـ 17 كلها ✅، والقاعدة تصير B مطابقة تمامًا.
  *  2) تشغيل ثانٍ على نفس القاعدة → «جاهزة مسبقاً» بنجاح بلا أي تغيير.
- *  3) قاعدة بحالة غريبة (جدول من 0001 محذوف) → توقف فوري بلا أي تغيير،
+ *  3) قاعدة بحالة A2 بالضبط (0001 + 0002 + 0018 + 0019 — واقع قاعدة Neon:
+ *     0002 مطبّق بالفعل) → ينجح بـ 16 ملفًا (0003–0017 ثم 0020) من دون
+ *     إعادة تطبيق 0002 أبدًا، والقاعدة تصير B، والإعادة → «جاهزة مسبقاً».
+ *  4) حالة غريبة (جدول من 0001 محذوف) → توقف فوري بلا أي تغيير،
  *     مع تقرير بالناقص/الزايد بالضبط.
- *  4) ملف يفشل بالنص (سم محقون في نسخة من مجلد الهجرات) → لا يُطبَّق من
- *     الملف شيء أصلًا (تراجع المعاملة الواحدة) والتوقف قبل ما بعده.
- *  5) بدون المتغير الصريح → يرفض قبل أي اتصال (بوابة فاشلة مغلقة).
- *  6) الرابط لا يظهر في أي مخرج أبدًا — لا في النجاح ولا في الفشل.
- *  7) عينة مانج v2 الأساسية على نفس القاعدة الناتجة (الحالة B عبر مسار
+ *  5) ملف يفشل بالنص (سم محقون في نسخة من مجلد الهجرات) → لا يُطبَّق من
+ *     الملف شيء أصلًا (تراجع المعاملة الواحدة) والتوقف قبل ما بعده — في
+ *     مسار A وفي مسار A2 معًا.
+ *  6) بدون المتغير الصريح → يرفض قبل أي اتصال (بوابة فاشلة مغلقة).
+ *  7) الرابط لا يظهر في أي مخرج أبدًا — لا في النجاح ولا في الفشل.
+ *  8) استقلال اللقطة عن نسخة PostgreSQL: قيود NOT NULL المسجّلة كقيود
+ *     (contype ‹n› — 18 يسجّلها بأسماء آلية و17 لا يسجّلها إطلاقًا)
+ *     مرشّحة من snapshot دائمًا؛ فوق 18 يثبت وجودها الفعلي في الكتالوج
+ *     أن الترشيح يعمل، وفوق 17 يثبت غيابها — النتيجة نفسها على النسختين.
+ *  9) عينة مانج v2 الأساسية على نفس القاعدة الناتجة (الحالة B عبر مسار
  *     الإصلاح نفسه) عبر العامل الحقيقي (Miniflare) مع ربط DB إليها.
  */
 import { spawnSync } from "node:child_process";
@@ -26,12 +35,13 @@ import postgres from "postgres";
 import { apiPost, signInAs, startWorker } from "../worker/tests/harness.ts";
 import { ammanDateString } from "../worker/clock.ts";
 import { localDatePlusDays } from "../../../src/domain/shared/numeric.ts";
-import { ALREADY_APPLIED, PENDING_FILES } from "./db-repair-neon.expected.mjs";
+import { ALREADY_APPLIED, PENDING_FILES, PENDING_FILES_A2 } from "./db-repair-neon.expected.mjs";
 import {
   REPAIR_GUARD_ENV,
   REPAIR_MIGRATIONS_DIR_ENV,
   REPAIR_URL_ENV,
   STATE_A,
+  STATE_A2,
   STATE_B,
   compare,
   snapshot,
@@ -77,12 +87,17 @@ function runScript(overrides) {
 }
 
 describe("سكربت إصلاح قاعدة Neon (db-repair-neon.mjs)", () => {
-  it("بيانات الحالتين المتوقعتين مطابقة حرفيًا لما تنتجه ملفات الهجرات الحية", async () => {
+  it("بيانات الحالات الثلاث المتوقعة (A وA2 وB) مطابقة حرفيًا لما تنتجه ملفات الهجرات الحية", async () => {
     const dbA = await freshDb("repair_expected_a");
     await applyFiles(dbA, ALREADY_APPLIED);
     expect((await snapshot(dbA)).tables).toHaveLength(45);
     expect(compare(await snapshot(dbA), STATE_A)).toEqual([]);
     await dbA.end();
+    const dbA2 = await freshDb("repair_expected_a2");
+    await applyFiles(dbA2, [...ALREADY_APPLIED, "0002_report_moderation.sql"]);
+    expect((await snapshot(dbA2)).tables).toHaveLength(45);
+    expect(compare(await snapshot(dbA2), STATE_A2)).toEqual([]);
+    await dbA2.end();
     const dbB = await freshDb("repair_expected_b");
     await applyFiles(dbB, [...ALREADY_APPLIED, ...PENDING_FILES]);
     expect((await snapshot(dbB)).tables).toHaveLength(56);
@@ -115,6 +130,33 @@ describe("سكربت إصلاح قاعدة Neon (db-repair-neon.mjs)", () => {
     const db = postgres(repairedUrl, { max: 1 });
     const before = await snapshot(db);
     const run = runScript({ [REPAIR_GUARD_ENV]: "1", [REPAIR_URL_ENV]: repairedUrl });
+    expect(run.status).toBe(0);
+    expect(run.out).toContain("القاعدة جاهزة، ما في داعي لأي إشي");
+    expect(run.out).toContain("النتيجة: جاهزة مسبقاً ✅");
+    expect(await snapshot(db)).toEqual(before);
+    await db.end();
+  });
+
+  it("قاعدة بحالة A2 بالضبط (0002 مطبّق) → ينجح بـ 16 ملفًا بلا إعادة تطبيق 0002 والقاعدة تصير B", async () => {
+    const dbName = "repair_state_a2";
+    const db = await freshDb(dbName);
+    await applyFiles(db, [...ALREADY_APPLIED, "0002_report_moderation.sql"]);
+    expect((await snapshot(db)).tables).toHaveLength(45);
+    const run = runScript({ [REPAIR_GUARD_ENV]: "1", [REPAIR_URL_ENV]: urlFor(dbName) });
+    expect(run.status).toBe(0);
+    expect(run.out).toContain("الحالة: A2 — مطابقة تمامًا");
+    expect(run.out).toContain("التطبيق: 16 ملفًا");
+    for (const file of PENDING_FILES_A2) expect(run.out).toContain(`${file} ✅`);
+    expect(run.out).not.toContain("0002_report_moderation.sql ✅"); // لا يُعاد تطبيقه أبدًا
+    expect(run.out).toContain("النتيجة: نجح ✅");
+    expect(compare(await snapshot(db), STATE_B)).toEqual([]);
+    await db.end();
+  });
+
+  it("تشغيل ثانٍ على القاعدة الناتجة من A2 → «جاهزة مسبقاً» بنجاح بلا أي تغيير", async () => {
+    const db = postgres(urlFor("repair_state_a2"), { max: 1 });
+    const before = await snapshot(db);
+    const run = runScript({ [REPAIR_GUARD_ENV]: "1", [REPAIR_URL_ENV]: urlFor("repair_state_a2") });
     expect(run.status).toBe(0);
     expect(run.out).toContain("القاعدة جاهزة، ما في داعي لأي إشي");
     expect(run.out).toContain("النتيجة: جاهزة مسبقاً ✅");
@@ -174,6 +216,38 @@ describe("سكربت إصلاح قاعدة Neon (db-repair-neon.mjs)", () => {
     await db.end();
   });
 
+  it("ملف يفشل بالنص في مسار A2 أيضًا → لا يُطبَّق منه شيء (تراجع معاملته) والتوقف قبل ما بعده", async () => {
+    const dbName = "repair_poison_a2";
+    const db = await freshDb(dbName);
+    await applyFiles(db, [...ALREADY_APPLIED, "0002_report_moderation.sql"]);
+    const dir = mkdtempSync(path.join(os.tmpdir(), "repair-migs-a2-"));
+    cpSync(MIG_DIR, dir, { recursive: true });
+    const victim = path.join(dir, "0013_admin_panel.sql");
+    writeFileSync(
+      victim,
+      `${readFileSync(victim, "utf8")}\nCREATE TABLE zz_repair_probe_a2(id int);\nSELECT 1/0;\n`,
+      "utf8",
+    );
+    const run = runScript({
+      [REPAIR_GUARD_ENV]: "1",
+      [REPAIR_URL_ENV]: urlFor(dbName),
+      [REPAIR_MIGRATIONS_DIR_ENV]: dir,
+    });
+    rmSync(dir, { recursive: true, force: true });
+    expect(run.status).toBe(1);
+    expect(run.out).toContain("0013_admin_panel.sql ❌");
+    expect(run.out).toContain("code: 22012"); // SQLSTATE لقسمة الصفر — مستقل عن لغة الخادم
+    expect(run.out).toContain("لم يُطبَّق من هذا الملف أي شيء");
+    expect(run.out).not.toContain("0002_report_moderation.sql ✅"); // مسار A2 لا يعيد 0002
+    const tables = (await db`select tablename from pg_tables where schemaname = 'public' order by 1`).map(
+      row => row.tablename,
+    );
+    expect(tables).not.toContain("zz_repair_probe_a2"); // تراجع المعاملة كاملًا
+    expect(tables).not.toContain("ask_consent"); // 0016 لم تُصل أصلًا
+    expect(tables).toContain("manage_migration"); // 0005 طبُّقت وبقيت
+    await db.end();
+  });
+
   it("بدون المتغير الصريح → يرفض قبل أي اتصال (فشل مغلق)", async () => {
     const run = runScript({ [REPAIR_URL_ENV]: "postgres://nowhere.example.invalid/db" });
     expect(run.status).toBe(1);
@@ -208,6 +282,26 @@ describe("سكربت إصلاح قاعدة Neon (db-repair-neon.mjs)", () => {
       expect(run.out).not.toContain(host);
       expect(run.out).not.toContain("127.0.0.1:1");
     }
+  });
+
+  it("اللقطة مستقلة عن نسخة PostgreSQL: قيود contype ‹n› (18 حصرًا) مرشّحة من قيود اللقطة دائمًا", async () => {
+    const db = await freshDb("repair_version_filter");
+    await applyFiles(db, ALREADY_APPLIED);
+    const snap = await snapshot(db);
+    const nonNull = await db`select conname from pg_constraint
+      where connamespace = 'public'::regnamespace and contype <> 'n' order by 1`;
+    expect(Object.keys(snap.constraints).sort()).toEqual(nonNull.map(row => row.conname).sort());
+    const recorded = await db`select count(*)::int as n from pg_constraint
+      where connamespace = 'public'::regnamespace and contype = 'n'`;
+    const versionNum = (await db`select current_setting('server_version_num')::int as num`)[0].num;
+    if (versionNum >= 180000) {
+      // PostgreSQL 18 يسجّل قيود NOT NULL بأسماء آلية ‹table_column_not_null› — فوجودها
+      // الفعلي هنا يثبت أن الترشيح في snapshot هو ما يوحّد النتيجة مع 17 (لا غيابها)
+      expect(recorded[0].n).toBeGreaterThan(0);
+    } else {
+      expect(recorded[0].n).toBe(0); // 17 لا يسجّلها أصلًا — نفس النتيجة على النسختين
+    }
+    await db.end();
   });
 
   it("عينة مانج v2 الأساسية تعمل على القاعدة الناتجة نفسها (عبر العامل الحقيقي)", async () => {

@@ -1,11 +1,18 @@
 /**
  * الحالة النهائية المتوقعة (B) لمخطط public بعد تطبيق هجرات
  * worker/db/migrations-pg كلها بالترتيب — والحالة A (0001 + 0018 + 0019
- * فقط، وهي واقع قاعدة Neon الحالي) مشتقة منها أدناه بالخصم. البيانات
+ * فقط) والحالة A2 (0001 + 0002 + 0018 + 0019 — واقع قاعدة Neon الحالي
+ * بعد أن طبّق Manus 0002 يدويًا) مشتقتان منها أدناه بالخصم. البيانات
  * مولّدة آليًا فوق PostgreSQL 17 من ملفات الهجرات نفسها، واختبار
  * scripts/db-repair-neon.test.mjs يعيد اشتقاقها من الملفات الحية في كل
  * تشغيل ويثبت التطابق حرفيًا (الجداول والأعمدة والفهارس وأسماء القيود
  * والمشغّلات)، فأي تعديل لاحق على الهجرات يُفشل الاختبار — لا السكربت بصمت.
+ *
+ * استقلال المقارنة عن نسخة PostgreSQL (17/18): PostgreSQL 18 يسجّل قيود
+ * NOT NULL في pg_constraint (contype ‹n› بأسماء ‹table_column_not_null›
+ * آلية) و17 لا يسجّلها — فتُرشّح هذه القيود من المقارنة كلها في snapshot
+ * بالسكربت، فتكون النتيجة حرفيًا نفسها فوق 17 و18 (مثبت بالاختبار على
+ * النسختين معًا، ولا فرق كتالوج آخر بينهما في كل ما يُستقصى هنا).
  */
 
 export const ALREADY_APPLIED = [
@@ -14,7 +21,7 @@ export const ALREADY_APPLIED = [
   "0019_manage_v2_idempotency.sql",
 ];
 
-/** الملفات التي يطبّقها سكربت الإصلاح بهذا الترتيب حرفيًا (كل واحد بمعاملة). */
+/** الملفات التي يطبّقها سكربت الإصلاح للحالة A بهذا الترتيب حرفيًا (كل واحد بمعاملة). */
 export const PENDING_FILES = `
   0002_report_moderation.sql 0003_manage_online_foundation.sql
   0004_manage_records.sql 0005_manage_migration.sql
@@ -28,6 +35,12 @@ export const PENDING_FILES = `
 `
   .trim()
   .split(/\s+/);
+
+/**
+ * ملفات الحالة A2 (0001 + 0002 + 0018 + 0019): نفس القائمة بلا 0002 —
+ * 0002 مطبّق فيها بالفعل فلا يُعاد تطبيقه أبدًا (هو إعادة تعريف قيد واحد).
+ */
+export const PENDING_FILES_A2 = PENDING_FILES.filter(file => file !== "0002_report_moderation.sql");
 
 /** جداول الحالة B (56) — A = B − الجداول الـ 11 الجديدة. */
 export const B_TABLES = `
@@ -222,7 +235,11 @@ export const NEW_CONSTRAINT_NAMES = `
 /** قيد موجود في A وأسقطته الهجرات المعلّقة (0014: UNIQUE(identity_id)). */
 export const DROPPED_CONSTRAINT_NAMES = ["driver_profile_identity_id_key"];
 
-/** القيود المُعاد تعريفها: الاسم + قيمة يجب أن تتضمنها صيغته في B (وغائبة في A). */
+/**
+ * القيود المُعاد تعريفها: الاسم + قيمة يجب أن تتضمنها صيغته في B (وغائبة في
+ * A). العلامة الوحيدة التي يضيفها 0002 وحده هي الأولى — وهي ما يميّز A2 عن
+ * A؛ والعلامات الأربع الباقية كلها من 0008/0010/0012 (بعد A2).
+ */
 export const CONSTRAINT_MARKS = [
   ["market_moderation_event_object_type_check", "market_report"],
   ["supplier_profile_status_check", "active"],
@@ -230,6 +247,9 @@ export const CONSTRAINT_MARKS = [
   ["driver_profile_status_check", "removed"],
   ["delivery_request_need_type_check", "period_booking"],
 ];
+
+/** علامة 0002 وحده — العلامة الوحيدة المتوقعة في الحالة A2 (كل ما عداهم من 0008+). */
+export const MARK_0002 = CONSTRAINT_MARKS[0];
 
 /** المشغّلات الوحيدة في الحالتين A وB: [الاسم، الجدول، tgtype] — 27 = BEFORE ROW UPDATE+DELETE. */
 export const EXPECTED_TRIGGERS = [
