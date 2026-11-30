@@ -243,8 +243,11 @@ test(
      * السطح فوق الأساس؛ نظيف كذلك).
      * M5.8 (نفس-الـPR 2026-11-28): 8→9 — أُضيف styles/manage-op.css
      * (أنماط نماذج العمليات P-60–P-68: مجموعات الخيارات والبنود واللوحة —
-     * قسمة السطح فوق الأساس؛ نظيف كذلك). */
-    assert.equal(actualGlob.report.length, 9, "the Micro CSS file set must be exactly 9 files");
+     * قسمة السطح فوق الأساس؛ نظيف كذلك).
+     * OPS-011 (نفس-الـPR 2026-12-01): 9→10 — أُضيف styles/privacy.css
+     * (صفحة الخصوصية العامة /privacy — أمر المالك، البرومبت الموحّد
+     * الجزء 2؛ نظيف كذلك: صفر تحذيرات). */
+    assert.equal(actualGlob.report.length, 10, "the Micro CSS file set must be exactly 10 files");
     assert.ok(
       actualGlob.report.every((r) => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

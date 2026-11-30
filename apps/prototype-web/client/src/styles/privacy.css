@@ -1,0 +1,36 @@
+/* ============================================================================
+   صفحة الخصوصية (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2):
+   صفحة قراءة قانونية بسيطة — سطر قراءة مريح (max 60ch)، عناوين الأقسام
+   بمنطق section-title المعياري، وكل قيمة من المقاييس (لا لتر جديد).
+   ============================================================================ */
+
+.micro-privacy-lede {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-body-size);
+  line-height: var(--vf-text-body-line);
+}
+.micro-privacy-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.micro-privacy-section h2 {
+  margin: 0;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-section-size);
+  font-weight: var(--vf-text-section-weight);
+  line-height: var(--vf-text-section-line);
+}
+.micro-privacy-section p {
+  margin: 0;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  line-height: var(--vf-text-body-line);
+  max-width: 60ch;
+}
+.micro-privacy-updated {
+  margin: 0;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
+  line-height: var(--vf-text-label-line);
+}

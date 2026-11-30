@@ -1,0 +1,107 @@
+{
+  "id": "OPS-011",
+  "title": "بوابة الدخول لأسطح مانج + صفحة الخصوصية العامة — الجزء 2 من البرومبت الموحّد قبل التجربة",
+  "type": "FEATURE",
+  "status": "IN_REVIEW",
+  "priority": "P1",
+  "stage": "pilot-login-gate-privacy-2026-12-01",
+  "summary": "الجزء 2 من البرومبت الموحّد للمالك (2026-12-01): (1) بوابة دخول على مستوى التطبيق — مكوّن واحد قابل لإعادة الاستخدام `requireSession(Component)` في `client/src/app/RequireNetworkSession.tsx` يُطبَّق على أي صفحة تحتاج جلسة Micro موثّقة بسطر واحد عند مسارها في الموجّه — هلأ على أسطح مانج حصرًا (كل مسارات /manage و/finance و/orders و/؛ 46 مسارًا) بلا أي تغيير في سلوك السوق والتوصيل والسائق واسأل والمشرف والأدوات؛ الحماية الفعلية تبقى خادمية (كل مسارات مانج-في₂ خلف authedRoute — 401 للضيف) والبوابة عرض صادق: التحميل والفشل الشبكي (ليس «غير مسجّل» — S12/F-15) والزائر (زر «الدخول بحساب Google») والمسجّل (الصفحة كاملة). (2) سطر الموافقة تحت زر الدخول: «بدخولك بتوافق على سياسة الخصوصية» و«سياسة الخصوصية» رابط داخلي إلى /privacy — لا checkbox ولا أي تخزين للتوافق في القاعدة أو محليًا. (3) صفحة الخصوصية العامة /privacy (`client/src/pages/Privacy.tsx`) بمحتوى صادق مع الواقع المنفَّذ (Google OIDC، كوكي HttpOnly واحد، Neon/Cloudflare، مخزن صور خاص، أدوات محلية على الجهاز، لا بيع بيانات) وإيميل التواصل بأمر المالك qays.khalid.1992@gmail.com. (4) تنظيف المعاينة (preview) على Cloudflare: عمل خارج المستودع — توثق خطواته الحالية والباقية في تقرير التسليم على المالك (تحقق خارجي: بيئة المعاينة بلا DB/MEDIA — 503 network_not_configured على نشر قديم)، ولا تغيير Cloudflare من داخل المستودع.",
+  "classification": "FIX_BEFORE_PILOT",
+  "gate_classification": "NOT_APPLICABLE",
+  "owner": "ZAI — sole writer under the owner's unified prompt of 2026-12-01 (Part 2: بوابة الدخول + صفحة الخصوصية + تنظيف المعاينة + التوثيق + التسليم), branch fix/pilot-login-gate-privacy",
+  "tests_required": [
+    "apps/prototype-web/client/src/app/RequireNetworkSession.dom.test.tsx — الحالات الأربع: تحميل/فشل صادق بلا زر دخول/زائر بزر Google وسطر الموافقة بلا checkbox ولا تخزين/مسجّل يرسم الطفل + تمرير الموقع الحالي وجهة رجوع",
+    "apps/prototype-web/client/src/app/RequireNetworkSession.routes.test.ts — حارس ميكانيكي: كل مسار مانج محاط ولا مسار آخر يُحاط و/privacy عام",
+    "apps/prototype-web/client/src/pages/Privacy.dom.test.tsx — الصفحة تُرسم كاملة بلا شبكة: العنوان والأقسام الثمانية وإيميل التواصل وتاريخ التحديث"
+  ],
+  "layers": [
+    "client-app",
+    "pages",
+    "styles",
+    "tests"
+  ],
+  "source": {
+    "report": "owner's unified prompt 2026-12-01 (Part 2) with the owner's four additions: privacy contact email qays.khalid.1992@gmail.com, the gate as an app-level reusable wrapper applied with one line to any future part, the consent line under the Google sign-in button with no checkbox and no database storage, and all commits on a branch (not directly on main)",
+    "discovered_at_sha": "91caedb9dfde12b4da1acd5873e2448b0bf48b1a",
+    "evidence": [
+      "apps/prototype-web/client/src/app/RequireNetworkSession.tsx",
+      "apps/prototype-web/client/src/pages/Privacy.tsx",
+      "apps/prototype-web/client/src/app/MicroRouter.tsx"
+    ]
+  },
+  "acceptance": [
+    "المكوّن على مستوى التطبيق: `requireSession(Component)` في `client/src/app/RequireNetworkSession.tsx` قابل للتطبيق على أي جزء لاحقًا (السوق أو التوصيل) بسطر واحد عند مساره: `component={requireSession(SomePage)}` — موثق بتعليق الاستخدام في الموجّه نفسه.",
+    "التطبيق الحالي على أسطح مانج حصرًا: كل مسار يبدأ بـ /manage أو هو /finance أو /orders أو / محاط بالبوابة (46 مسارًا)، وصفر مسار خارجها يُحاط — يثبته حارس ميكانيكي يقرأ الموجّه الحي (RequireNetworkSession.routes.test.ts) فيفشل بالاسم عند أي انجراف صامت في الاتجاهين.",
+    "لا تغيير سلوك السوق والتوصيل والسائق واسأل والمشرف والأدوات والإعدادات وملف المالك والتأسيس: أسطحها كما هي بلا بوابة (الحارس الميكانيكي نفسه يرفض تغليف أي منها).",
+    "سطر الموافقة تحت زر «الدخول بحساب Google»: النص «بدخولك بتوافق على سياسة الخصوصية» و«سياسة الخصوصية» رابط داخلي إلى /privacy — لا checkbox ولا أي كتابة للتوافق في القاعدة أو التخزين المحلي (مثبت باختبار: لا input[type=checkbox] في الشاشة وlocalStorage/sessionStorage فارغان).",
+    "فشل التحقق الشبكي ليس «غير مسجّلًا» (S12/F-15): شاشة فشل صادقة بإعادة محاولة بلا زر دخول، ثم نجاحها يرسم الصفحة — مثبت باختبار.",
+    "صفحة /privacy عامة بلا بوابة: تُرسم لكل زائر بلا نداء شبكة، وتحوي إيميل التواصل بأمر المالك qays.khalid.1992@gmail.com، ومحتواها صادق مع الواقع المنفَّذ (لا ادعاءات مزامنة أو نسخ سحابية).",
+    "البوابة النصية والحراس كلها خضراء نفس-الـPR: سقف كثافة نص Privacy موثق أول قياس (19)، إرساءا راتشة الحجم لـ index.css وprimitives.css بمرجع هذا البند، تحديث خريطة الاختبارات بأداتها، وتجديد مولّدات Operations Control.",
+    "كل الإيداعات على فرع fix/pilot-login-gate-privacy لا على main مباشرة (أمر المالك في إضافات الجزء 2) — والدمج إلى main بدمج --no-ff موثق.",
+    "تنظيف بيئة المعاينة (preview) على Cloudflare خارج المستودع: لا تغيير Cloudflare من هنا؛ خطواته الموثقة لتشغيل المالك/Manus في تقرير التسليم (وما ثبت خارجيًا: بيئة المعاينة بلا DB/MEDIA)."
+  ],
+  "areas": [
+    "apps/prototype-web/client/src/app/RequireNetworkSession.tsx",
+    "apps/prototype-web/client/src/app/RequireNetworkSession.dom.test.tsx",
+    "apps/prototype-web/client/src/app/RequireNetworkSession.routes.test.ts",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/pages/Privacy.tsx",
+    "apps/prototype-web/client/src/pages/Privacy.dom.test.tsx",
+    "apps/prototype-web/client/src/styles/primitives.css",
+    "apps/prototype-web/client/src/styles/privacy.css",
+    "apps/prototype-web/client/src/index.css",
+    "apps/prototype-web/client/src/R2.renderSmoke.test.tsx",
+    "scripts/text_density_policy.py",
+    "scripts/file-size-ratchet-reanchors.json",
+    "docs/architecture/refactoring/generated/test-map.json",
+    "docs/manage-v2/TRACKER.md",
+    "docs/operations/control/items/OPS-011.json",
+    "docs/operations/control/releases/pre-pilot.json",
+    "docs/operations/control/generated/"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/control/README.md",
+    "docs/operations/control/schemas/item.schema.json"
+  ],
+  "evidence": [
+    "apps/prototype-web/client/src/app/RequireNetworkSession.dom.test.tsx",
+    "apps/prototype-web/client/src/app/RequireNetworkSession.routes.test.ts",
+    "apps/prototype-web/client/src/pages/Privacy.dom.test.tsx",
+    "scripts/file-size-ratchet-reanchors.json",
+    "docs/manage-v2/TRACKER.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "OPS-010"
+  ],
+  "updated_at": "2026-12-01",
+  "status_history": [
+    {
+      "status": "READY",
+      "changed_at": "2026-12-01",
+      "actor": "owner-unified-prompt-2026-12-01",
+      "reason": "الجزء 2 من البرومبت الموحّد: بوابة الدخول لأسطح مانج قبل التجربة + صفحة الخصوصية بمعطيات المالك الأربعة (إيميل التواصل، مكوّن عام بسطر واحد، سطر الموافقة بلا checkbox ولا تخزين، وكل إيداع على فرع) + تنظيف المعاينة والتوثيق والتسليم."
+    },
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-01",
+      "actor": "zai-pilot-login-gate-privacy",
+      "reason": "حجز العمل على الفرع fix/pilot-login-gate-privacy من main@91caedb9 — البوابة والصفحة والحراس والتوثيق وحدها في نطاق هذا البند؛ لا كود إنتاج آخر ولا هجرات ولا إعدادات Cloudflare."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-01",
+      "actor": "zai-pilot-login-gate-privacy",
+      "reason": "تنفيذ المكوّن والصفحة والمسارات والاختبارات الثلاثة والحراس المحدثة نفس-الـPR."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-01",
+      "actor": "zai-pilot-login-gate-privacy",
+      "reason": "المرشح جاهز: البوابة المحلية الكاملة exit 0 (الجذر 55 ملفًا/739 اختبارًا والتطبيق 208 ملفات/1743 اختبارًا كلها ناجحة، مع الاختبارات الثلاثة الجديدة 5+3+1 والبناء وحدوده PASS وknip أخضر بالأمر الموحّد KNIP_DISABLE_RAW_TRANSFER=1 pnpm knip) — بانتظار الفحص الأخضر على GitHub بعد الدمج إلى main ثم نشر Cloudflare Pages قبل الإغلاق. عند نجاحهما تُحدَّث الحالة إلى MERGED_UNVERIFIED مع merge_sha ومرجع التشغيل، ولا يُغلق البند بفحص محلي وحده."
+    }
+  ],
+  "next_action": "بانتظار الفحص الأخضر على GitHub لفرع fix/pilot-login-gate-privacy بعد الدمج --no-ff إلى main ثم نشر Cloudflare Pages — عند نجاحهما تُحدَّث الحالة إلى MERGED_UNVERIFIED مع merge_sha ومرجع التشغيل، ثم يتحقق المالك من بوابة الدخول و/privacy على الإنتاج للإغلاق VERIFIED.",
+  "migration_baseline": false
+}
