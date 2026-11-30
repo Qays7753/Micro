@@ -1,0 +1,90 @@
+{
+  "id": "OPS-010",
+  "title": "تصليح سكربت إصلاح قاعدة Neon — استقلال المقارنة عن نسخة PostgreSQL (17/18) ودعم حالة A2 (0001+0002+0018+0019)",
+  "type": "DEFECT",
+  "status": "IN_REVIEW",
+  "priority": "P1",
+  "stage": "neon-db-repair-pg18-2026-12-01",
+  "summary": "أوقف سكربت إصلاح قاعدة Neon نفسه على Neon (PostgreSQL 18.7) عند حالة غير متوقعة والسبب من السكربت لا من القاعدة: PostgreSQL 18 يسجّل قيود NOT NULL في pg_constraint (contype ‹n› بأسماء ‹table_column_not_null› آلية) و17 لا يسجّلها، فظهرت 275 «قيدًا زائدًا» وهمية في مقارنة الحالة. التصليح: ترشيح contype ‹n› من لقطة القيود فتصير المقارنة حرفيًا نفسها فوق النسختين (مثبت تجريبيًا: لا فرق كتالوج آخر بين 17.5 و18.7 في كل ما يُستقصى بعد الترشيح)، وطباعة نسخة الخادم دومًا مع تنبيه إذا كانت خارج 17/18، ودعم حالة A2 (0001+0002+0018+0019 — واقع Neon بعد أن طبّق Manus 0002 يدويًا) بتطبيق 0003–0017 ثم 0020 (16 ملفًا) من دون إعادة تطبيق 0002 أبدًا، مع بقاء A (17 ملفًا) وB («جاهزة مسبقاً») مدعومتين، وأي حالة أخرى توقف بلا أي تغيير بتقرير الناقص/الزايد مقابل الحالات الثلاث كلها.",
+  "finding_classification": "NEW_FINDING",
+  "finding_state": "CONFIRMED",
+  "root_cause": "PostgreSQL 18 records NOT NULL constraints as named rows in pg_constraint (contype 'n', auto-generated <table>_<column>_not_null names); PostgreSQL 17 does not. The state comparison counted catalog rows that exist only on 18 as 'extra constraints' (275 on Neon in state A2), so the fail-closed gate stopped with zero changes — correct fail-closed behavior, wrong cause.",
+  "classification": "FIX_BEFORE_PILOT",
+  "gate_classification": "NOT_APPLICABLE",
+  "owner": "ZAI — sole writer under the owner's unified prompt of 2026-12-01 (Part 1: تصليح سكربت القاعدة لـ PG18 + A2), branch fix/db-repair-pg18",
+  "tests_required": [
+    "apps/prototype-web/scripts/db-repair-neon.test.mjs — 12 scenarios, each green on real PostgreSQL 17.5 and 18.7 servers alike"
+  ],
+  "layers": [
+    "scripts",
+    "tests"
+  ],
+  "source": {
+    "report": "owner's unified prompt 2026-12-01 (Part 1) reporting Manus's run of db-repair-neon.mjs on Neon 18.7 at commit 3636a038: the script stopped with zero changes at an unexpected state, all 275 'extra constraints' being <table>_<column>_not_null (contype 'n'), and market_moderation_event_object_type_check already including market_report (i.e. 0002 applied — state A2)",
+    "discovered_at_sha": "3636a038d527ca21c67e7feae0b19b8e1a05abf9",
+    "evidence": [
+      "apps/prototype-web/scripts/db-repair-neon.mjs",
+      "apps/prototype-web/scripts/db-repair-neon.expected.mjs",
+      "apps/prototype-web/scripts/db-repair-neon.test.mjs",
+      "docs/manage-v2/TRACKER.md"
+    ]
+  },
+  "acceptance": [
+    "المقارنة مستقلة عن نسخة PostgreSQL: لقطة القيود ترشّح contype ‹n› فتكون النتيجة حرفيًا نفسها فوق 17 و18 — مثبتة باختبار يعمل على النسختين، وفوق 18 يتحقق وجود القيود ‹n› فعلاً في الكتالوج كي يثبت الترشيح أنه الفاعل لا غيابها.",
+    "السكربت يطبع نسخة الخادم دومًا بعد الاتصال وينبّه إذا كانت خارج 17/18 المفحوصتين.",
+    "الحالة A2 (0001+0002+0018+0019) تُكتشف من علامة قيد market_moderation_event_object_type_check التي تتضمن market_report، ويُطبَّق لها 0003–0017 ثم 0020 بالترتيب الحرفي كل ملف في معاملة واحدة، من دون إعادة تطبيق 0002 أبدًا.",
+    "الحالة A تبقى مدعومة (0002–0017 ثم 0020)، والحالة B «جاهزة مسبقاً» بلا أي تغيير، وأي حالة أخرى توقف بلا أي تغيير بتقرير الناقص/الزايد مقابل الحالات الثلاث كلها.",
+    "كل السيناريوهات الاثني عشر تُثبت نجاحها فوق PostgreSQL حقيقي 17.5 وفوق 18.7 معًا (قاعدة مطابقة للحالة المتوقعة بعد التطبيق، «جاهزة مسبقاً» عند الإعادة، حالة غريبة توقف بلا تغيير، ملف مسموم يتراجع كاملًا في مساري A وA2، الرفض بلا متغير، حجب الرابط أبدًا، وعينة مانج v2 عبر العامل الحقيقي).",
+    "كل اختبارات worker/tests تُشغَّل فوق PostgreSQL 18.7 مرة واحدة وتُسجَّل نتيجتها كما هي (67 ملفًا/615 اختبارًا — كلها ناجحة عند التنفيذ).",
+    "لا يُلمس كود الإنتاج ولا ملفات الهجرات نفسها — السكربت واختباره وبياناته وحدها، مع أقل ما يلزم لبوابة الحراس (سجل الإرساء وصف الأساس وسطر المتتبع وهذا السجل)."
+  ],
+  "areas": [
+    "apps/prototype-web/scripts/db-repair-neon.mjs",
+    "apps/prototype-web/scripts/db-repair-neon.expected.mjs",
+    "apps/prototype-web/scripts/db-repair-neon.test.mjs",
+    "scripts/file-size-ratchet-baseline.json",
+    "scripts/file-size-ratchet-reanchors.json",
+    "docs/manage-v2/TRACKER.md",
+    "docs/operations/control/items/OPS-010.json"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/control/README.md"
+  ],
+  "evidence": [
+    "local: db-repair-neon.test.mjs 12/12 green on PostgreSQL 18.7 (zonky embedded binaries 18.7.0) and 12/12 on PostgreSQL 17.5 (repository @embedded-postgres/linux-x64 17.5.0-beta.15 binaries) — 2026-12-01",
+    "local: full worker/tests suite on PostgreSQL 18.7 — 67 files / 615 tests, all passed (vitest run worker/tests, 159s)",
+    "local: manual end-to-end run of db-repair-neon.mjs on a fresh PostgreSQL 18.7 database built exactly in state A2 — 16 files applied (0003–0017 then 0020), full post-apply verification, exit 0"
+  ],
+  "dependencies": [],
+  "related_items": [],
+  "updated_at": "2026-12-01",
+  "status_history": [
+    {
+      "status": "READY",
+      "changed_at": "2026-12-01",
+      "actor": "owner-unified-prompt-2026-12-01",
+      "reason": "تقرير المالك عن توقف سكربت الإصلاح على Neon 18.7 بسبب قيود NOT NULL المسجلة كقيود في pg_constraint على 18 حصرًا، مع تطبيق 0002 يدويًا هناك (حالة A2) — تصنيفه عيبًا تشغيليًا يتطلب تصليحًا قبل التجربة."
+    },
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-01",
+      "actor": "zai-fix-db-repair-pg18",
+      "reason": "حجز العمل على الفرع fix/db-repair-pg18 من main@3636a038 — السكربت واختباره وبياناته وحدها في نطاق هذا البند."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-01",
+      "actor": "zai-fix-db-repair-pg18",
+      "reason": "تنفيذ الترشيح المستقل عن النسخة وحالة A2 والتحقق التجريبي على الخادمين 17.5 و18.7 معًا."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-01",
+      "actor": "zai-fix-db-repair-pg18",
+      "reason": "المرشح جاهز: 12/12 على النسختين وworker/tests كاملة خضراء فوق 18.7 — بانتظار فحص GitHub الأخضر على الدمج إلى main ثم نشر Cloudflare Pages قبل الإغلاق."
+    }
+  ],
+  "next_action": "بانتظار الفحص الأخضر على GitHub لفرع fix/db-repair-pg18 بعد الدمج إلى main ثم نشر Cloudflare Pages — عند نجاحهما تُحدَّث الحالة إلى MERGED_UNVERIFIED مع merge_sha ومرجع التشغيل، ولا يُغلق البند بفحص محلي وحده.",
+  "migration_baseline": false
+}

@@ -2,28 +2,39 @@
 /**
  * إصلاح قاعدة بيانات Neon المرتبطة بالتطبيق (Micro) بأمر تشغيل واحد.
  *
- * الوضع المعروف (الحالة A): المطبق على قاعدة Neon هو 0001 + 0018 + 0019
- * فقط (45 جدولًا — واقع 30/11/2026). السكربت:
+ * الوضعان المعروفان المطبّقان على قاعدة Neon (كل واحد منهما نقطة انطلاق
+ * مسموحة):
+ *  - الحالة A: 0001 + 0018 + 0019 فقط (45 جدولًا — واقع 30/11/2026).
+ *  - الحالة A2: 0001 + 0002 + 0018 + 0019 (45 جدولًا و0002 مطبّق —
+ *    واقع قاعدة Neon بعد أن طبّق Manus 0002 يدويًا: قيد
+ *    market_moderation_event_object_type_check يتضمن market_report).
+ * السكربت:
  *  1. يرفض العمل ما لم يُضبط MICRO_DB_REPAIR=1 وMICRO_DB_URL (فشل مغلق: لا
  *     اتصال قبل البوابة أصلًا)، ولا يطبع الرابط ولا أي جزء منه أبدًا.
  *  2. يفحص الحالة كاملة (الجداول والأعمدة والفهارس وأسماء القيود
  *     والمشغّلات وتكرارات workspace_member وdaily_statement التي كانت ستكسر
- *     الفهارس الفريدة في 0007/0010): الحالة A → يكمل الإصلاح؛ الحالة B
- *     (كل الهجرات) → «القاعدة جاهزة» بلا أي تغيير؛ أي حالة أخرى → طباعة
- *     الناقص/الزايد بالضبط والتوقف بلا أي تغيير.
- *  3. يطبّق 0002…0017 ثم 0020 بالترتيب حرفيًا، كل ملف في معاملة واحدة
+ *     الفهارس الفريدة في 0007/0010): الحالة A → يطبّق 0002–0017 ثم 0020؛
+ *     الحالة A2 → يطبّق 0003–0017 ثم 0020 من دون إعادة تطبيق 0002 أبدًا؛
+ *     الحالة B (كل الهجرات) → «القاعدة جاهزة» بلا أي تغيير؛ أي حالة أخرى
+ *     → طباعة الناقص/الزايد بالضبط والتوقف بلا أي تغيير.
+ *  3. المقارنة مستقلة عن نسخة PostgreSQL (17/18): 18 يسجّل قيود NOT NULL
+ *     في pg_constraint (contype ‹n› بأسماء آلية ‹table_column_not_null›)
+ *     و17 لا يسجّلها — فتُرشّح من اللقطة كلها فتصير النتيجة نفسها حرفيًا
+ *     على النسختين، ونسخة الخادم تُطبع دومًا مع تنبيه إذا كانت خارجهما.
+ *  4. يطبّق الملفات بحسب الحالة (A: 0002–0017 ثم 0020؛ A2: 0003–0017 ثم
+ *     0020) بالترتيب الحرفي، كل ملف في معاملة واحدة
  *     (sql.begin والملف كاملًا بنداء unsafe واحد — نمط rtl-review-server)
  *     فشل ملف = تراجعه الكامل والتوقف الفوري قبله ما بعده. لا يوجد في
  *     هذه الهجرات أي أمر خارج المعاملات (كلها CREATE/ALTER/DROP عادية —
  *     مثبت بذلك في اختبار السكربت).
- *  4. يتحقق بعد التطبيق مقابل الحالة المتوقعة بالضبط (بيانات
+ *  5. يتحقق بعد التطبيق مقابل الحالة المتوقعة بالضبط (بيانات
  *     db-repair-neon.expected.mjs): 56 جدولًا، الجداول الـ 11 الجديدة،
  *     غياب manage_record (أنشأه 0004 وأسقطه 0020)، الأعمدة الـ 19، القيود
  *     الثلاث التي فيها market_report وactive وremoved (مع
  *     delivery_request_need_type_check وperiod_booking)، 15 فهرس
  *     idx_manage_v2%، المشغّلان فقط على ledger_entry/ledger_posting،
  *     والتكرارات صفر.
- *  5. فحص النشر (اختياري — MICRO_SITE_URL): قراءة وسم
+ *  6. فحص النشر (اختياري — MICRO_SITE_URL): قراءة وسم
  *     <meta name="micro-app-identity"> ومقارنة الالتزام المنشور بالمتوقع
  *     (MICRO_EXPECTED_COMMIT أو رأس git للمستودع).
  *
@@ -33,8 +44,8 @@
  *
  * المخرجات بالعربية والسطر الأخير وحدة من ثلاث: «النتيجة: نجح ✅» أو
  * «النتيجة: جاهزة مسبقاً ✅» أو «النتيجة: فشل ❌ — <السبب>». الاختبار:
- * scripts/db-repair-neon.test.mjs (ست سيناريوهات + عينة مانج v2 على
- * القاعدة الناتجة نفسها).
+ * scripts/db-repair-neon.test.mjs (سيناريوهات A وA2 وB والحالات الشاذة
+ * فوق PostgreSQL 17 و18 معًا + عينة مانج v2 على القاعدة الناتجة نفسها).
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -45,7 +56,9 @@ import postgres from "postgres";
 import {
   ALREADY_APPLIED,
   PENDING_FILES,
+  PENDING_FILES_A2,
   CONSTRAINT_MARKS,
+  MARK_0002,
   EXPECTED_TRIGGERS,
   NEW_TABLES,
   ALTER_ADDED_COLUMNS,
@@ -69,20 +82,32 @@ const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = path.resolve(appDir, "..", "..");
 const DEFAULT_MIGRATIONS_DIR = path.join(appDir, "worker", "db", "migrations-pg");
 
-/** الحالتان المتوقعتان (البوابة: فحصهما كامل فوق لقطة القاعدة). */
+/**
+ * الحالات الثلاث المتوقعة (البوابة: فحصها كامل فوق لقطة القاعدة). marks =
+ * العلامات التي يجب أن تتضمنها تعريفات القيود المُعاد تعريفها (أي علامة
+ * خارجها تُعدّ تطبيقًا قبل أوانه): A بلا علامات، وA2 بعلامة 0002 وحدها
+ * (قاعدة Neon الحالية — 0002 مطبّق فيها يدويًا)، وB بكل العلامات.
+ */
 export const STATE_A = {
   tables: A_TABLES,
   columns: A_COLUMNS,
   indexes: A_INDEXES,
   constraints: A_CONSTRAINT_NAMES,
-  marks: false,
+  marks: [],
+};
+export const STATE_A2 = {
+  tables: A_TABLES,
+  columns: A_COLUMNS,
+  indexes: A_INDEXES,
+  constraints: A_CONSTRAINT_NAMES,
+  marks: [MARK_0002.join("|")],
 };
 export const STATE_B = {
   tables: B_TABLES,
   columns: B_COLUMNS,
   indexes: B_INDEXES,
   constraints: B_CONSTRAINT_NAMES,
-  marks: true,
+  marks: CONSTRAINT_MARKS.map(([name, mark]) => `${name}|${mark}`),
 };
 
 /* ── طباعة محرّرة: لا يظهر الرابط ولا أي جزء منه في أي مخرج أبدًا ─────── */
@@ -134,8 +159,13 @@ export async function snapshot(sql) {
   );
   const constraints = Object.fromEntries(
     (
+      /* contype ‹n› = قيود NOT NULL المسجّلة كقيود بأسماء آلية في PostgreSQL 18
+       * حصرًا (17 لا يسجّلها إطلاقًا) — ترشيحها يجعل اللقطة حرفيًا نفسها فوق
+       * النسختين؛ وهو الفرق الوحيد بينهما في كل ما يُستقصى هنا (الجداول
+       * والأعمدة والفهارس وتعريفات بقية القيود والمشغّلات — مثبت بالاختبار
+       * scripts/db-repair-neon.test.mjs على الخادمين معًا). */
       await sql`select conname, pg_get_constraintdef(oid) as def
-                  from pg_constraint where connamespace = 'public'::regnamespace`
+                  from pg_constraint where connamespace = 'public'::regnamespace and contype <> 'n'`
     ).map(row => [row.conname, row.def]),
   );
   const triggers = (
@@ -189,8 +219,9 @@ export function compare(actual, state) {
   for (const [name, mark] of CONSTRAINT_MARKS) {
     const definition = actual.constraints[name];
     if (definition === undefined) continue; // فقدان القيد نفسه مسجل أعلاه
-    if (state.marks && !definition.includes(mark)) problems.push(`القيد ${name} بصيغة لا تتضمن «${mark}»`);
-    if (!state.marks && definition.includes(mark))
+    const included = state.marks.includes(`${name}|${mark}`);
+    if (included && !definition.includes(mark)) problems.push(`القيد ${name} بصيغة لا تتضمن «${mark}»`);
+    if (!included && definition.includes(mark))
       problems.push(`القيد ${name} يتضمن «${mark}» قبل أوانه (هجرة معلقة مطبقة جزئيًا؟)`);
   }
   const wantedTriggers = EXPECTED_TRIGGERS.map(([name, table, type]) => `${name}|${table}|${type}`);
@@ -297,8 +328,15 @@ export async function main() {
       return 1;
     }
     sql = postgres(url, { max: 1, connect_timeout: 10 });
-    const version = (await sql`select version()`)[0].version.split(" ").slice(0, 2).join(" ");
-    say(`الاتصال: ناجح (${version}).`);
+    const versionRow = (
+      await sql`select version() as v, current_setting('server_version_num')::int as num`
+    )[0];
+    say(`الاتصال: ناجح (${versionRow.v.split(" ").slice(0, 2).join(" ")}).`);
+    const major = Math.floor(versionRow.num / 10000);
+    if (major !== 17 && major !== 18)
+      say(
+        `تحذير: نسخة الخادم PostgreSQL ${major} خارج النسختين المفحوصتين (17 و18) — نتائج المقارنة غير مضمونة.`,
+      );
     const before = await snapshot(sql);
     say(`الحالة الحالية: ${before.tables.length} جدولًا في المخطط العام (public).`);
     const problemsB = compare(before, STATE_B);
@@ -313,25 +351,37 @@ export async function main() {
       return 0;
     }
     const problemsA = compare(before, STATE_A);
-    if (problemsA.length > 0) {
-      say("الحالة: غير متوقعة — القاعدة ليست الحالة A المتوقعة (0001 + 0018 + 0019) ولا النتيجة النهائية B.");
+    const problemsA2 = compare(before, STATE_A2);
+    if (problemsA.length > 0 && problemsA2.length > 0) {
+      say(
+        "الحالة: غير متوقعة — القاعدة ليست الحالة A (0001 + 0018 + 0019) ولا الحالة A2 " +
+          "(0001 + 0002 + 0018 + 0019) ولا النتيجة النهائية B.",
+      );
       say("الفروق عن الحالة A المتوقعة:");
       for (const problem of problemsA) say(`  - ${problem}`);
+      say("الفروق عن الحالة A2 المتوقعة:");
+      for (const problem of problemsA2) say(`  - ${problem}`);
       say("الفروق عن الحالة B النهائية:");
       for (const problem of problemsB) say(`  - ${problem}`);
       say("لم يغيّر السكربت أي شيء وتوقف — حسم الفروق أعلاه يدويًا أولًا ثم أعد التشغيل.");
       say("النتيجة: فشل ❌ — حالة قاعدة غير متوقعة (التفاصيل أعلاه)");
       return 1;
     }
+    const isA2 = problemsA.length > 0; // مطابقة A2 حصرًا: 0002 مطبق والباقي لا
+    const pending = isA2 ? PENDING_FILES_A2 : PENDING_FILES;
     say(
-      "الحالة: A — مطابقة تمامًا (0001 + 0018 + 0019 فقط؛ 45 جدولًا). فحوص ما قبل التطبيق كلها خضراء " +
-        "(الجداول والأعمدة والفهارس والقيود والمشغّلات والتكرارات).",
+      isA2
+        ? "الحالة: A2 — مطابقة تمامًا (0001 + 0002 + 0018 + 0019 فقط؛ 45 جدولًا، و0002 مطبّق " +
+            "بالفعل فلا يُعاد تطبيقه أبدًا). فحوص ما قبل التطبيق كلها خضراء (الجداول والأعمدة والفهارس " +
+            "والقيود والمشغّلات والتكرارات)."
+        : "الحالة: A — مطابقة تمامًا (0001 + 0018 + 0019 فقط؛ 45 جدولًا). فحوص ما قبل التطبيق كلها خضراء " +
+          "(الجداول والأعمدة والفهارس والقيود والمشغّلات والتكرارات).",
     );
     say(
-      `التطبيق: ${PENDING_FILES.length} ملفًا بالترتيب حرفيًا، كل ملف في معاملة واحدة (فشل ملف = تراجعه الكامل والتوقف الفوري):`,
+      `التطبيق: ${pending.length} ملفًا بالترتيب الحرفي، كل ملف في معاملة واحدة (فشل ملف = تراجعه الكامل والتوقف الفوري):`,
     );
     const applied = [];
-    for (const file of PENDING_FILES) {
+    for (const file of pending) {
       const content = readFileSync(path.join(migrationsDir, file), "utf8");
       try {
         await sql.begin(tx => tx.unsafe(content));

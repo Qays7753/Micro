@@ -14373,6 +14373,25 @@
         "trigger": "open-findings-mng-local-04",
         "ocRef": "DOC-044"
       }
+    },
+    {
+      "id": "ops010-2026-12-01-db-repair-pg18-a2",
+      "date": "2026-12-01",
+      "path": "apps/prototype-web/scripts/db-repair-neon.mjs",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 440,
+        "band": "WATCH"
+      },
+      "reason": "OPS-010 (PG18 + A2 fix, 2026-12-01): the one-command Neon repair script enters the WATCH review band at its authored size — state A2 support (STATE_A2 + A2 flow + A2 file list), version-independent catalog comparison (contype 'n' NOT NULL filtering with its provenance comment), and the server version print with its 17/18 warning. The file is the documented single-entry repair surface (script + expected-state data + one test file); splitting it would scatter the owner-run repair command, so the growth is reanchored and watched as one unit. The file was born at 390 nbLOC (NORMAL) in the fix/neon-db-repair merge 3636a038; this fix adds the A2 path and version independence (390 -> 440 nbLOC).",
+      "authorization": {
+        "ownerReview": "Owner's unified prompt 2026-12-01 Part 1 (Neon repair script fix: version-independent comparison + state A2; only the script, its tests, and its data may change) — this reanchor is part of the same-PR fix",
+        "trigger": "file-size-ratchet rule 2 (new-file-enters-band): a legitimate new-file entry into WATCH requires a same-PR ledger entry with an inventory-record description",
+        "ocRef": "OPS-010"
+      }
     }
   ]
 }
