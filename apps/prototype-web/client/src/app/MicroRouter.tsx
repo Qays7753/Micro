@@ -12,6 +12,12 @@ import { lazy, Suspense, useState } from "react";
 import { Redirect, Route, Switch } from "wouter";
 import { MicroAppShell } from "@/components/layout/MicroAppShell";
 import { StartupGate } from "@/app/StartupGate";
+/* بوابة الدخول (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2): غلاف
+ * واحد بسطر واحد أمام أي صفحة تحتاج جلسة Micro موثّقة — هلأ على أسطح مانج
+ * حصرًا (كل مسارات /manage و/finance و/orders و/)؛ السوق والتوصيل وأدواتها
+ * واسأل والمشرف كما هي بلا تغيير سلوك. التطبيق على جزء جديد لاحقًا =
+ * السطر نفسه: component={requireSession(SomePage)}. */
+import { requireSession } from "@/app/RequireNetworkSession";
 /* W3 (brand launch splash): one-shot in-app launch splash at the existing startup boundary. */
 import { BrandLaunchSplash } from "@/components/brand/BrandLaunchSplash";
 
@@ -102,6 +108,9 @@ const AskMicro = lazy(() => import("@/pages/AskMicro"));
  * لاحقًا؛ محمية من الخادم (كل مساراتها admin-only). */
 const AdminPanel = lazy(() => import("@/pages/admin/AdminPanel"));
 const DriverBookingDetail = lazy(() => import("@/pages/DriverBookingDetail"));
+/* صفحة الخصوصية (الجزء 2): مسار عام بلا بوابة — رابطها في سطر الموافقة
+ * تحت زر الدخول بحساب Google، ومرجع التواصل فيها بأمر المالك. */
+const Privacy = lazy(() => import("@/pages/Privacy"));
 const MarketListingDetail = lazy(() => import("@/pages/MarketListingDetail"));
 const MarketVendorWorkspace = lazy(() => import("@/pages/MarketVendorWorkspace"));
 const MarketListingEditor = lazy(() => import("@/pages/MarketListingEditor"));
@@ -131,54 +140,72 @@ export function MicroRouter() {
          * وتبقى كما هي. */}
         <StartupGate onSettled={() => setGateSettled(true)}>
           <Switch>
-            <Route path="/manage/start" component={ManageStartPage} />
-            <Route path="/manage/settings" component={ManageSettingsPage} />
-            <Route path="/manage/return/orders" component={ManageReturnOrdersPage} />
-            <Route path="/manage/return/balances" component={ManageReturnBalancesPage} />
-            <Route path="/manage/return/confirm" component={ManageReturnConfirmPage} />
-            <Route path="/manage/tracker" component={ManageTrackerPage} />
-            <Route path="/manage/sale/:id" component={ManageSaleDetailPage} />
-            <Route path="/manage/products/new" component={ManageProductEditorPage} />
-            <Route path="/manage/products/:id" component={ManageProductEditorPage} />
-            <Route path="/manage/products" component={ManageProductsPage} />
+            <Route path="/manage/start" component={requireSession(ManageStartPage)} />
+            <Route path="/manage/settings" component={requireSession(ManageSettingsPage)} />
+            <Route path="/manage/return/orders" component={requireSession(ManageReturnOrdersPage)} />
+            <Route path="/manage/return/balances" component={requireSession(ManageReturnBalancesPage)} />
+            <Route path="/manage/return/confirm" component={requireSession(ManageReturnConfirmPage)} />
+            <Route path="/manage/tracker" component={requireSession(ManageTrackerPage)} />
+            <Route path="/manage/sale/:id" component={requireSession(ManageSaleDetailPage)} />
+            <Route path="/manage/products/new" component={requireSession(ManageProductEditorPage)} />
+            <Route path="/manage/products/:id" component={requireSession(ManageProductEditorPage)} />
+            <Route path="/manage/products" component={requireSession(ManageProductsPage)} />
             {/* M5.4: تقارير المالية P-31/P-32/P-33 — الأكثر تحديدًا قبل P-30. */}
-            <Route path="/manage/finance/income" component={ManageIncomePage} />
-            <Route path="/manage/finance/position" component={ManagePositionPage} />
-            <Route path="/manage/finance/sources" component={ManageSourcesPage} />
-            <Route path="/manage/finance" component={ManageFinancePage} />
+            <Route path="/manage/finance/income" component={requireSession(ManageIncomePage)} />
+            <Route path="/manage/finance/position" component={requireSession(ManagePositionPage)} />
+            <Route path="/manage/finance/sources" component={requireSession(ManageSourcesPage)} />
+            <Route path="/manage/finance" component={requireSession(ManageFinancePage)} />
             {/* M5.5: الصناديق — الأوراق الأخص قبل سطح P-37. */}
             {/* M5.6: الحركات والمستحقات — الأخص قبل القوائم. */}
-            <Route path="/manage/balances/add-prior" component={ManageAddPriorPage} />
-            <Route path="/manage/balances/:id" component={ManageBalanceLinePage} />
-            <Route path="/manage/balances" component={ManageBalancesPage} />
-            <Route path="/manage/reconcile" component={ManageReconcilePage} />
+            <Route path="/manage/balances/add-prior" component={requireSession(ManageAddPriorPage)} />
+            <Route path="/manage/balances/:id" component={requireSession(ManageBalanceLinePage)} />
+            <Route path="/manage/balances" component={requireSession(ManageBalancesPage)} />
+            <Route path="/manage/reconcile" component={requireSession(ManageReconcilePage)} />
             {/* M5.8: نماذج العمليات — الأخص (بمعرف الطلب) قبل العاري (وضع التصحيح). */}
-            <Route path="/manage/op/sale-delivery/:saleId" component={ManageOpSaleDeliveryPage} />
-            <Route path="/manage/op/sale-delivery" component={ManageOpSaleDeliveryPage} />
-            <Route path="/manage/op/prepayment/:saleId" component={ManageOpPrepaymentPage} />
-            <Route path="/manage/op/prepayment" component={ManageOpPrepaymentPage} />
-            <Route path="/manage/op/sale" component={ManageOpSalePage} />
-            <Route path="/manage/op/collect" component={ManageOpCollectPage} />
-            <Route path="/manage/op/expense" component={ManageOpExpensePage} />
-            <Route path="/manage/op/owner" component={ManageOpOwnerPage} />
-            <Route path="/manage/op/transfer" component={ManageOpTransferPage} />
+            <Route
+              path="/manage/op/sale-delivery/:saleId"
+              component={requireSession(ManageOpSaleDeliveryPage)}
+            />
+            <Route path="/manage/op/sale-delivery" component={requireSession(ManageOpSaleDeliveryPage)} />
+            <Route path="/manage/op/prepayment/:saleId" component={requireSession(ManageOpPrepaymentPage)} />
+            <Route path="/manage/op/prepayment" component={requireSession(ManageOpPrepaymentPage)} />
+            <Route path="/manage/op/sale" component={requireSession(ManageOpSalePage)} />
+            <Route path="/manage/op/collect" component={requireSession(ManageOpCollectPage)} />
+            <Route path="/manage/op/expense" component={requireSession(ManageOpExpensePage)} />
+            <Route path="/manage/op/owner" component={requireSession(ManageOpOwnerPage)} />
+            <Route path="/manage/op/transfer" component={requireSession(ManageOpTransferPage)} />
             {/* M5.9: نوافذ المواقف — مساراتها المؤجلة من M5.2–M5.8. */}
-            <Route path="/manage/op/deliver/:saleId" component={ManageOpDeliverPage} />
-            <Route path="/manage/op/cancel-sale/:saleId" component={ManageOpCancelSalePage} />
-            <Route path="/manage/op/return/:saleId" component={ManageOpReturnPage} />
-            <Route path="/manage/op/undo-delivery/:saleId" component={ManageOpUndoDeliveryPage} />
-            <Route path="/manage/op/price-correction/:saleId" component={ManageOpPriceCorrectionPage} />
-            <Route path="/manage/op/writeoff" component={ManageOpWriteOffPage} />
-            <Route path="/manage/op/write-off" component={ManageOpWriteOffPage} />
-            <Route path="/manage/op/tracker-hide/:saleId" component={ManageOpTrackerHidePage} />
-            <Route path="/manage/op/cancel/:operationId" component={ManageOpCancelOperationPage} />
-            <Route path="/manage/activity/:id/versions" component={ManageActivityVersionsPage} />
-            <Route path="/manage/activity/:id" component={ManageActivityDetailPage} />
-            <Route path="/manage/activity" component={ManageActivityPage} />
-            <Route path="/manage/boxes/add" component={ManageBoxAddPage} />
-            <Route path="/manage/boxes/merge" component={ManageBoxMergePage} />
-            <Route path="/manage/boxes/split" component={ManageBoxSplitPage} />
-            <Route path="/manage/boxes" component={ManageBoxesPage} />
+            <Route path="/manage/op/deliver/:saleId" component={requireSession(ManageOpDeliverPage)} />
+            <Route path="/manage/op/cancel-sale/:saleId" component={requireSession(ManageOpCancelSalePage)} />
+            <Route path="/manage/op/return/:saleId" component={requireSession(ManageOpReturnPage)} />
+            <Route
+              path="/manage/op/undo-delivery/:saleId"
+              component={requireSession(ManageOpUndoDeliveryPage)}
+            />
+            <Route
+              path="/manage/op/price-correction/:saleId"
+              component={requireSession(ManageOpPriceCorrectionPage)}
+            />
+            <Route path="/manage/op/writeoff" component={requireSession(ManageOpWriteOffPage)} />
+            <Route path="/manage/op/write-off" component={requireSession(ManageOpWriteOffPage)} />
+            <Route
+              path="/manage/op/tracker-hide/:saleId"
+              component={requireSession(ManageOpTrackerHidePage)}
+            />
+            <Route
+              path="/manage/op/cancel/:operationId"
+              component={requireSession(ManageOpCancelOperationPage)}
+            />
+            <Route
+              path="/manage/activity/:id/versions"
+              component={requireSession(ManageActivityVersionsPage)}
+            />
+            <Route path="/manage/activity/:id" component={requireSession(ManageActivityDetailPage)} />
+            <Route path="/manage/activity" component={requireSession(ManageActivityPage)} />
+            <Route path="/manage/boxes/add" component={requireSession(ManageBoxAddPage)} />
+            <Route path="/manage/boxes/merge" component={requireSession(ManageBoxMergePage)} />
+            <Route path="/manage/boxes/split" component={requireSession(ManageBoxSplitPage)} />
+            <Route path="/manage/boxes" component={requireSession(ManageBoxesPage)} />
             <Route path="/setup" component={Setup} />
             {/* S10 (UNIT-030): أدوات المشروع — خمس أدوات فقط، لا أداة سادسة (الهجرة النهائية للتنقل ملك S16). */}
             <Route path="/tools" component={Tools} />
@@ -223,7 +250,7 @@ export function MicroRouter() {
             </Route>
             {/* M5.4 (مانج-في₂ المرحلة 5 — UX P-30): مقعد «المالية» يفتح مالية
              * مانج (نمط M5.2/M5.3 في مقعدَي «/» و«الطلبات»). */}
-            <Route path="/finance" component={ManageFinancePage} />
+            <Route path="/finance" component={requireSession(ManageFinancePage)} />
             {/* F01: سطح «المزيد» — قارئ منظم لا يكتب شيئًا؛ بديله الكنوني المالية. */}
             {/* UNIT-013: /finance/more يقود إلى المالية — لا صفحة أكثر. */}
             <Route path="/finance/more">
@@ -231,16 +258,18 @@ export function MicroRouter() {
             </Route>
             {/* M5.3 (مانج-في₂ المرحلة 5 — UX P-20): مقعد «الطلبات» يفتح متتبّع
              * مانج (نمط M5.2 في «/»). */}
-            <Route path="/orders" component={ManageTrackerPage} />
+            <Route path="/orders" component={requireSession(ManageTrackerPage)} />
             {/* §2.2: المراجعة اندمجت نبضة داخل مالي؛ المسار القديم يقود إليها لا إلى 404. */}
             <Route path="/review">
               <Redirect to="/finance" />
             </Route>
+            {/* صفحة الخصوصية (الجزء 2): مسار عام — سطر الموافقة تحت زر Google يرتبط به. */}
+            <Route path="/privacy" component={Privacy} />
             <Route path="/settings" component={SettingsPage} />
             <Route path="/profile" component={Profile} />
             {/* M5.2: P-10 «مشروعي الآن» يحل محل الرئيسية القديمة في مقعد
              * الفتح «/» — الشريط السفلي نفسه ومساراته؛ التسمية من الكتالوج. */}
-            <Route path="/" component={ManageNowPage} />
+            <Route path="/" component={requireSession(ManageNowPage)} />
             <Route component={NotFound} />
           </Switch>
         </StartupGate>

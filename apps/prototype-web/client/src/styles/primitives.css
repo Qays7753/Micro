@@ -492,3 +492,30 @@
   font-size: inherit;
   line-height: inherit;
 }
+
+/* -- Text link + consent line (owner order — unified prompt Part 2, 2026-12-01) --
+   The app has no raw <a> in-app links yet (only external contact actions):
+   this is the ONE shared text-link primitive — identity clay-interactive ink
+   (the sanctioned "pressed/chosen edge or underline" token) on inherit size.
+   The consent line under the sign-in button is plain honest text: no
+   checkbox, no storage — the link alone carries the policy. */
+.micro-prim-link {
+  color: var(--vf-clay-interactive);
+  font-size: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.micro-prim-link:focus-visible {
+  outline: 2px solid var(--vf-focus);
+  outline-offset: 1px;
+  border-radius: var(--vf-radius-control);
+}
+.micro-prim-consent-line {
+  margin: 0;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
+  line-height: var(--vf-text-label-line);
+  text-align: center;
+}

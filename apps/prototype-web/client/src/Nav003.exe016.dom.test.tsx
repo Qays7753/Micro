@@ -83,7 +83,11 @@ describe("EXE-016 — عقود الروابط العميقة على التطبي
   it("الرابط القديم الواضح /review يمر عبر توافقه المحدود إلى مالي", async () => {
     navigateTo("/review");
     await mountApp();
-    expect(await screen.findByRole("heading", { level: 1, name: "المالية" })).toBeTruthy();
+    /* بوابة الدخول (OPS-011 — البرومبت الموحّد الجزء 2، 2026-12-01): التحويل
+     * القديم نفسه باقٍ حرفيًا إلى /finance، لكن أسطح مانج الآن خلف بوابة
+     * الجلسة — بلا خادم جلسة في الاختبار تعرض البوابة فشل تحققها الصادق
+     * (S12/F-15) بدل صفحة المالية؛ عقد الرابط هو التحويل لا الرسم. */
+    expect(await screen.findByTestId("network-session-gate-failed")).toBeTruthy();
     expect(window.location.pathname).toBe("/finance");
   });
 });

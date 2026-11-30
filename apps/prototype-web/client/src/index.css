@@ -19,6 +19,8 @@
 @import "./styles/manage-finance.css";
 /* M5.8: أنماط نماذج العمليات P-60…P-68 (مجموعات الخيارات والبنود واللوحة). */
 @import "./styles/manage-op.css";
+/* صفحة الخصوصية (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2). */
+@import "./styles/privacy.css";
 
 @custom-variant dark (&:is(.dark *));
 

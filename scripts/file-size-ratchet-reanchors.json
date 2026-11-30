@@ -14392,6 +14392,82 @@
         "trigger": "file-size-ratchet rule 2 (new-file-enters-band): a legitimate new-file entry into WATCH requires a same-PR ledger entry with an inventory-record description",
         "ocRef": "OPS-010"
       }
+    },
+    {
+      "id": "OPS011-2026-12-01-indexcss-privacy-import",
+      "date": "2026-12-01",
+      "path": "apps/prototype-web/client/src/index.css",
+      "from": {
+        "nbLoc": 7365,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 7475,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "Part 2 of the owner's unified prompt (2026-12-01): one documented @import line for the new privacy page stylesheet (styles/privacy.css) with its dated comment — the same documented-import pattern every surface stylesheet enters through (manage.css, manage-tracker.css, manage-finance.css, manage-op.css).",
+      "authorization": {
+        "ownerReview": "OPS-011 branch review (fix/pilot-login-gate-privacy) — part of the same-PR diff",
+        "trigger": "Owner's unified prompt Part 2: the public /privacy page with its stylesheet enters through the single sanctioned import seam",
+        "ocRef": "OPS-011"
+      }
+    },
+    {
+      "id": "OPS011-2026-12-01-primitivescss-link-consent",
+      "date": "2026-12-01",
+      "path": "apps/prototype-web/client/src/styles/primitives.css",
+      "from": {
+        "nbLoc": 482,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 508,
+        "band": "WATCH"
+      },
+      "reason": "Part 2 of the owner's unified prompt (2026-12-01): the app's first shared in-app text-link primitive (.micro-prim-link — identity clay-interactive ink, the sanctioned underline token) plus the consent line class (.micro-prim-consent-line) under the Google sign-in button — token-only values, no new raw values, dark mode rides the existing token rebinds.",
+      "authorization": {
+        "ownerReview": "OPS-011 branch review (fix/pilot-login-gate-privacy) — part of the same-PR diff",
+        "trigger": "Owner's unified prompt Part 2 addition 3: the consent line «بدخولك بتوافق على سياسة الخصوصية» under the sign-in button with the policy link — needs the one shared link primitive",
+        "ocRef": "OPS-011"
+      }
+    },
+    {
+      "id": "OPS011-2026-12-01-stylelint-runs-privacy",
+      "date": "2026-12-01",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1347,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "Part 2 of the owner's unified prompt (2026-12-01): the frozen stylelint parity fixture records the live Micro CSS file set; the new public privacy page stylesheet (styles/privacy.css, zero warnings) enters the corpus exactly as every prior surface stylesheet did (manage.css, manage-tracker.css, manage-finance.css, manage-op.css) — two added fixture lines (the pretty report entry and the inline raw entry), with the parity pin updated 9->10 files in the same PR.",
+      "authorization": {
+        "ownerReview": "OPS-011 branch review (fix/pilot-login-gate-privacy) — part of the same-PR diff",
+        "trigger": "Same-PR fixture protocol: a new production CSS file must enter the frozen stylelint runs fixture with its pin updated (precedent M5.3/M5.4/M5.8)",
+        "ocRef": "OPS-011"
+      }
+    },
+    {
+      "id": "OPS011-2026-12-01-routeTemplate-privacy",
+      "date": "2026-12-01",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 73,
+        "band": "NORMAL"
+      },
+      "reason": "Part 2 of the owner's unified prompt (2026-12-01): the public privacy page route /privacy enters the safe route-template table (privacy as a standalone group, no subroutes) with its dated header note — the same documented entry every new route takes; the sync test (routeTemplateSync) fails by name if the table drifts from the live router.",
+      "authorization": {
+        "ownerReview": "OPS-011 branch review (fix/pilot-login-gate-privacy) — part of the same-PR diff",
+        "trigger": "New live router route requires its own template entry (F-047/W4-E contract)",
+        "ocRef": "OPS-011"
+      }
     }
   ]
 }

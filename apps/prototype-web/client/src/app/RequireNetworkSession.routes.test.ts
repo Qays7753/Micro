@@ -1,0 +1,62 @@
+/*
+ * بوابة الدخول (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2): حارس
+ * ميكانيكي لمزامنة بوابة الجلسة مع الموجّه الحي — بأسلوب RouterSmokeSync
+ * نفسه: يقرأ مصدر MicroRouter.tsx مباشرة فيفشل بالاسم عند أي انجراف صامت:
+ *  - كل مسار من عائلة مانج (/manage* و/finance و/orders و/) محاط بـ
+ *    requireSession(…) بسطر واحد عند مساره؛
+ *  - ولا مسار آخر يُحاط (سلوك السوق والتوصيل والسائق واسأل والمشرف
+ *    والأدوات والإعدادات وملف المالك والتأسيس والخصوصية كما هو)؛
+ *  - ومسار /privacy موجود وعام (بلا بوابة) — رابط سطر الموافقة يعمل.
+ * التطبيق على جزء جديد لاحقًا = السطر نفسه: component={requireSession(X)}.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROUTER_SOURCE = resolve(import.meta.dirname, "MicroRouter.tsx");
+
+interface RouteLine {
+  path: string;
+  component: string;
+}
+
+function routerComponentRoutes(): RouteLine[] {
+  const source = readFileSync(ROUTER_SOURCE, "utf8");
+  const matches = [...source.matchAll(/<Route\s+path="([^"]+)"\s+component=\{([^}]+)\}\s+\/>/g)];
+  return matches.map(match => ({ path: match[1], component: match[2].trim() }));
+}
+
+/** عائلة مانج المحمية: كل أسطح مانج-في₂ وأفواهها في الشريط (P-10/P-20/P-30). */
+function isManageFamilyRoute(path: string): boolean {
+  return path.startsWith("/manage") || path === "/finance" || path === "/orders" || path === "/";
+}
+
+describe("بوابة الدخول — مزامنة ميكانيكية مع الموجّه الحي", () => {
+  it("كل مسار من عائلة مانج محاط بـ requireSession", () => {
+    const routes = routerComponentRoutes();
+    const ungated = routes.filter(
+      route => isManageFamilyRoute(route.path) && !route.component.startsWith("requireSession("),
+    );
+    expect(
+      ungated,
+      `مسارات مانج بلا بوابة: ${ungated.map(route => route.path).join("، ")} — اغلّفها بـ component={requireSession(…)}`,
+    ).toEqual([]);
+  });
+
+  it("لا مسار خارج عائلة مانج يُحاط — سلوك السوق والتوصيل وغيرهما كما هو", () => {
+    const routes = routerComponentRoutes();
+    const wronglyGated = routes.filter(
+      route => !isManageFamilyRoute(route.path) && route.component.startsWith("requireSession("),
+    );
+    expect(
+      wronglyGated,
+      `مسارات محاطة خطأً خارج مانج: ${wronglyGated.map(route => route.path).join("، ")}`,
+    ).toEqual([]);
+  });
+
+  it("مسار /privacy موجود وعام (بلا بوابة)", () => {
+    const privacy = routerComponentRoutes().find(route => route.path === "/privacy");
+    expect(privacy, 'أضف <Route path="/privacy" component={Privacy} /> للموجّه').toBeTruthy();
+    expect(privacy?.component).toBe("Privacy");
+  });
+});

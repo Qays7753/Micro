@@ -1,0 +1,92 @@
+/**
+ * بوابة الدخول على مستوى التطبيق (أمر المالك — البرومبت الموحّد 2026-12-01،
+ * الجزء 2): غلاف واحد يُلفّ أي صفحة تحتاج جلسة Micro موثّقة، بحيث يُطبَّق
+ * على أي جزء لاحقًا (السوق أو التوصيل أو غيرهما) بسطر واحد عند مساره:
+ *
+ *   component={requireSession(SomePage)}
+ *
+ * هلأ يُطبَّق على أسطح مانج وحدها (MicroRouter — كل مسارات /manage و/finance
+ * و/orders و/) ولا يغيّر سلوك السوق والتوصيل وأدواتها شيء: أسطحها كما هي
+ * تعرض حالات «تحتاج تسجيل الدخول» الخاصة بها عند حاجتها.
+ *
+ * حدود صادقة (S12/F-15 — عقد الجلسة القشري): فشل التحقق الشبكي يُميَّز عن
+ * «غير مسجّل» — انقطاع الاتصال لا يتحول إلى شاشة دخول أبدًا، بل إعادة
+ * محاولة صادقة. لا checkbox ولا أي تخزين للموافقة: سطر «بدخولك بتوافق على
+ * سياسة الخصوصية» رابط محض إلى /privacy. الحماية الفعلية تبقى خادمية
+ * (كل مسارات مانج-في₂ خلف authedRoute — 401 للضيف)؛ البوابة عرض قارئ صادق
+ * لا حدود أمن: منع الوصول الحقيقي عند الخادم.
+ */
+import { createElement, type ComponentType, type ReactNode } from "react";
+import { Link, useLocation } from "wouter";
+import { Button, EmptyState, Notice } from "@/components/primitives";
+import { useNetworkSession } from "@/app/useNetworkSession";
+
+/** شاشة الدخول: زر Google + سطر الموافقة تحته — لا checkbox ولا تخزين. */
+export function NetworkSessionGate({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  const { loading, failed, session, refresh, signIn } = useNetworkSession();
+
+  if (loading) {
+    return (
+      <div className="micro-route-loading" role="status">
+        جارٍ التحقق من الجلسة…
+      </div>
+    );
+  }
+
+  /* فشل التحقق (انقطاع/خادم معطل) ليس «غير مسجّل» — إعادة محاولة صادقة. */
+  if (failed) {
+    return (
+      <section className="micro-page" data-testid="network-session-gate-failed">
+        <div className="micro-page-heading">
+          <h1>تعذّر التحقق من الجلسة</h1>
+        </div>
+        <Notice tone="error">تعذّر الوصول إلى الخدمة الآن — تحقق من اتصالك ثم أعد المحاولة.</Notice>
+        <Button action="secondary" onClick={() => void refresh()}>
+          إعادة المحاولة
+        </Button>
+      </section>
+    );
+  }
+
+  if (!session.authenticated) {
+    return (
+      <section className="micro-page" data-testid="network-session-gate">
+        <div className="micro-page-heading">
+          <h1>تسجيل الدخول</h1>
+        </div>
+        <EmptyState
+          title="هذا الجزء يحتاج تسجيل الدخول"
+          description="بيانات هذا الجزء محفوظة على الخادم لحسابك وحده — سجّل الدخول بحسابك لاستخدامها."
+          action={
+            <Button action="create" onClick={() => signIn(location)}>
+              الدخول بحساب Google
+            </Button>
+          }
+        />
+        <p className="micro-prim-consent-line">
+          بدخولك بتوافق على{" "}
+          <Link className="micro-prim-link" href="/privacy">
+            سياسة الخصوصية
+          </Link>
+        </p>
+      </section>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+/**
+ * الغلاف القابل لإعادة الاستخدام: يأخذ الصفحة التي تحتاج حماية ويعيدها
+ * مغلّفة — سطر واحد أمام أي جزء عند مساره في الموجّه.
+ */
+export function requireSession<P>(Component: ComponentType<P>): ComponentType<P> {
+  function GatedByNetworkSession(props: P) {
+    /* تمرير عام بلا قيود JSX: TS لا يتحقق من تمرير الأدوار العامة عبر
+     * createElement، فالتحويل الوحيد هنا عند الحد الطبيعي للغلاف نفسه. */
+    const renderChild = Component as unknown as ComponentType<object>;
+    return <NetworkSessionGate>{createElement(renderChild, props as object)}</NetworkSessionGate>;
+  }
+  return GatedByNetworkSession;
+}
