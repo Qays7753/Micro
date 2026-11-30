@@ -14238,6 +14238,26 @@
         "ocRef": "ARCH-007"
       },
       "trigger": "within-band growth — F5 SaleRow contract fields measured 421->428 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-30-g1-opsalepage-part-autofocus",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 919,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 922,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "G1 (أمر المالك — الدفعة الأخيرة): حقل مبلغ «جزء» في P-60 يفتح جاهزًا للكتابة وحده — سطر autoFocus واحد على AmountField الحالي مع تعليقه المؤرَّخ؛ الحقل نفسه بلا مسؤولية جديدة (نمط OpOwnerPage/OpReturnPage autoFocus) واختباره DOM بـOpSaleForm.dom.test.tsx.",
+      "authorization": {
+        "ownerReview": "Owner-ordered final fixes batch (AUDIT-REPORT.md §17 — G1, 30/11/2026): the «جزء» amount field must open ready-for-typing by itself like the other forms, with a DOM test per surface; same governing ARCH-007 ratchet program as the 2026-11-30 F-batch reanchors.",
+        "trigger": "within-band growth — G1 autoFocus measured 919->922 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band growth — G1 autoFocus measured 919->922 nbLOC"
     }
   ]
 }

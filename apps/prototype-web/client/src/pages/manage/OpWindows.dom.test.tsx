@@ -255,6 +255,15 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("M5.9 — P-70 تم التسليم", () => {
+  it("G1 (P-70): اختيار «جزء» ينفتح حقل المبلغ جاهزًا للكتابة وحده (autoFocus — بلا لمسة)", async () => {
+    paramsValue = { saleId: "sale-x" };
+    render(<OpDeliverPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-money-part")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-deliver-money-part"));
+    /* الحقل ينفتح جاهزًا للكتابة لحاله: التركيز فيه دون أي كبسة إضافية. */
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("manage-deliver-part")));
+  });
+
   it("التاريخ الافتراضي الخادمي معبّأ و«المبلغ كاملاً» يتبع السعر المرشَّح", async () => {
     paramsValue = { saleId: "sale-x" };
     render(<OpDeliverPage />);

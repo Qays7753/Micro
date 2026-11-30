@@ -248,6 +248,21 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(screen.getByTestId("manage-sale-money-part")).toBeTruthy();
   });
 
+  it("G1 (P-60): اختيار «جزء» ينفتح حقل المبلغ جاهزًا للكتابة وحده (autoFocus — بلا لمسة)", async () => {
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    /* «المبلغ كاملاً» افتراضي مع سعر نهائي — كبسة «جزء» واحدة كافية. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByTestId("manage-sale-money-part"));
+    /* الحقل ينفتح جاهزًا للكتابة لحاله: التركيز فيه دون أي كبسة إضافية. */
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("manage-sale-part")));
+  });
+
   it("«حفظ وتم التسليم» اليوم: OP-SALE-CREATE ثم OP-DELIVER بتحصيله الكامل", async () => {
     render(<OpSalePage />);
     await pickFirstProduct();

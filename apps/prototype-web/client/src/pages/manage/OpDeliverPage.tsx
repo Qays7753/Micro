@@ -341,9 +341,13 @@ export default function OpDeliverPage() {
               ]}
             />
             {moneyChoice === "part" ? (
+              /* G1 (أمر المالك — الدفعة الأخيرة): حقل مبلغ «جزء» ينفتح جاهزًا
+               * للكتابة لحاله عند اختيار «جزء» — نمط باقي النماذج
+               * (OpOwnerPage/OpReturnPage autoFocus). */
               <AmountField
                 label={t("f.amount")}
                 value={partText}
+                autoFocus
                 testId="manage-deliver-part"
                 onTextChange={setPartText}
               />

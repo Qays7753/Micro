@@ -813,9 +813,12 @@ export default function OpSalePage() {
             {moneyChoice !== "none" ? (
               <>
                 {moneyChoice === "part" ? (
+                  /* G1 (أمر المالك — الدفعة الأخيرة): حقل مبلغ «جزء» ينفتح جاهزًا
+                   * للكتابة لحاله — نمط باقي النماذج (autoFocus). */
                   <AmountField
                     label={t("f.amount")}
                     value={partText}
+                    autoFocus
                     testId="manage-sale-part"
                     onTextChange={setPartText}
                   />
