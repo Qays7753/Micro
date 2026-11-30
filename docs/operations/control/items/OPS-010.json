@@ -45,16 +45,19 @@
     "scripts/file-size-ratchet-baseline.json",
     "scripts/file-size-ratchet-reanchors.json",
     "docs/manage-v2/TRACKER.md",
-    "docs/operations/control/items/OPS-010.json"
+    "docs/operations/control/items/OPS-010.json",
+    "docs/operations/control/releases/pre-pilot.json",
+    "docs/operations/control/generated/"
   ],
   "contracts": [
     "AGENTS.md",
     "docs/operations/control/README.md"
   ],
   "evidence": [
-    "local: db-repair-neon.test.mjs 12/12 green on PostgreSQL 18.7 (zonky embedded binaries 18.7.0) and 12/12 on PostgreSQL 17.5 (repository @embedded-postgres/linux-x64 17.5.0-beta.15 binaries) — 2026-12-01",
-    "local: full worker/tests suite on PostgreSQL 18.7 — 67 files / 615 tests, all passed (vitest run worker/tests, 159s)",
-    "local: manual end-to-end run of db-repair-neon.mjs on a fresh PostgreSQL 18.7 database built exactly in state A2 — 16 files applied (0003–0017 then 0020), full post-apply verification, exit 0"
+    "apps/prototype-web/scripts/db-repair-neon.test.mjs",
+    "apps/prototype-web/scripts/db-repair-neon.expected.mjs",
+    "docs/manage-v2/TRACKER.md",
+    "scripts/file-size-ratchet-reanchors.json"
   ],
   "dependencies": [],
   "related_items": [],
@@ -82,7 +85,7 @@
       "status": "IN_REVIEW",
       "changed_at": "2026-12-01",
       "actor": "zai-fix-db-repair-pg18",
-      "reason": "المرشح جاهز: 12/12 على النسختين وworker/tests كاملة خضراء فوق 18.7 — بانتظار فحص GitHub الأخضر على الدمج إلى main ثم نشر Cloudflare Pages قبل الإغلاق."
+      "reason": "المرشح جاهز: 12/12 على النسختين وworker/tests كاملة خضراء فوق 18.7 — بانتظار فحص GitHub الأخضر على الدمج إلى main ثم نشر Cloudflare Pages قبل الإغلاق. — النتائج المسجلة: 12/12 على 17.5 و18.7 معًا؛ worker/tests كاملة فوق 18.7: 67 ملفًا/615 اختبارًا كلها ناجحة؛ تشغيل يدوي كامل لسكربت الإصلاح على قاعدة 18.7 مبنية بحالة A2 بالضبط: 16 ملفًا (0003–0017 ثم 0020) وتحقق كامل وexit 0."
     }
   ],
   "next_action": "بانتظار الفحص الأخضر على GitHub لفرع fix/db-repair-pg18 بعد الدمج إلى main ثم نشر Cloudflare Pages — عند نجاحهما تُحدَّث الحالة إلى MERGED_UNVERIFIED مع merge_sha ومرجع التشغيل، ولا يُغلق البند بفحص محلي وحده.",
