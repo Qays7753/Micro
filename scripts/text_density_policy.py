@@ -16,9 +16,11 @@ is the policy's source of truth and is preserved untouched.
 """
 
 # Screens fed through the app context rather than direct imports.
-EXPLICIT_SERVICES: dict[str, list[str]] = {
-    "Home": ["application/home/homeControlCenterService.ts"],
-}
+# M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كان البيت الوحيد المغذّى
+# صراحةً هو Home عبر homeControlCenterService — حُذف الصفحة وخدمتها معًا
+# في موجة حذف الإدارة القديمة فصار الجدول فارغًا (يبقى المخطط نفسه لأي
+# تغذية سياق صريحة مستقبلية).
+EXPLICIT_SERVICES: dict[str, list[str]] = {}
 
 # §10.1 target caps: Home 15, any single screen 30. Today's honest whole-screen
 # measure (literals + JSX text) sits above the target on the screens below; the
@@ -990,6 +992,13 @@ CAPS: dict[str, int] = {
 
 }
 
+# M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): حُذفت 48 سطحًا من الشجرة في
+# موجة حذف الإدارة القديمة (الرئيسية والمالية والطلبات والمسودات والمخزون
+# والكتالوج والموردين والجدولة والنقد والتحصيل والأطراف والأصول والقروض
+# ومستحقات المالك...) فأُزيلت من سجل القياس بجرد موثق نفس-الـPR؛ الباقي
+# الحي 25 سطحًا. التعليقات التاريخية أعلى القائمة بقيت عمدًا سجلًا مجمدًا
+# لمن أُقيس ومتى (وأسقفها في CAPS كذلك تاريخٌ مجمّد لأسطح غادرت — لا
+# تُقرأ ولن تُرفع). أي سطح جديد يدخل PAGES بتوثيق كما دخل كل سلفه.
 PAGES = [
     # التوسعة الشبكية (EX-D18 — 2026-11-12): أسطح السوق والتوصيل وبوابة السائق
     # تدخل القياس بأسقف موثقة أعلاه (أول قياس فوق الشجرة النهائية).
@@ -1003,31 +1012,11 @@ PAGES = [
     "MarketListingEditor",
     "MarketReview",
     "MarketVendorWorkspace",
-    "Home",
-    "Finance",
-    "OrderDetail",
-    "Orders",
-    "DirectSaleEditor",
-    "DraftEditor",
-    "CostEditor",
-    "AgreementEditor",
-    "Catalog",
-    "InventoryMaterials",
     # المجموعة ٢ (عقد ٢٨): محررات المخزون تدخل القياس أول مرة (يوم القياس الأول).
     "Market",
     # UNIT-043 (S16): صفحة التوصيل — إعلان «قريبًا» صادق؛ تقاس من يومها الأول.
     "Delivery",
-    "MaterialEditor",
-    "InventoryMovementEditor",
-    "SupplierPurchaseEditor",
-    "Suppliers",
-    "Foundation",
     "Setup",
-    "CashWallets",
-    "OwnerEntitlement",
-    "Schedule",
-    "ScheduleEditor",
-    "OwnerWithdrawalEditor",
     # G5DeclarationEditor 23 -> 24 (2026-10-10, R7/R7-5 — the g5Service module-path
     # string swapped for the canonical financialAnalysisService specifier; no copy
     # change; cap unchanged 30).
@@ -1046,7 +1035,6 @@ PAGES = [
     "InvoiceShare",
     "IdeaReview",
     # المجموعة ٣ (عقد D5): مراجعة التسليم — تقاس من يومها الأول.
-    "DeliveryReview",
     "EstimateDetail",
     "Tools",
     "Settings",
@@ -1059,41 +1047,14 @@ PAGES = [
     # من القياس مع فقدان استقلالها (UNIT-013 — انظر سجل الإزالة أعلاه).
     # Stage 2 — OPS-005/006 (2026-09-20): سطح «القادم والاستحقاقات» — قارئ
     # موحد للقادم والمتأخر؛ يُقاس من يومه الأول (سابقة Profile/FinanceMore).
-    "FinanceUpcoming",
     # OPS-003 (عقد ٤١، 2026-09-21): أسطح المصروف المتكرر — القائمة والتفصيل
     # والمحرر؛ تقاس من يومها الأول (سابقة Profile/FinanceUpcoming).
-    "FinanceRecurring",
-    "RecurringExpenseDetail",
-    "RecurringExpenseEditor",
     # المجموعة ٥ (عقد ٣٠/٣٣): قارئ النشاط الكامل — يُقاس من يومه الأول؛
     # معاينة المشاركة أزيلت مع UNIT-040 (انظر سجل الإزالة أعلاه).
-    "FinanceActivity",
-    "FinancialEventEditor",
-    "Statement",
     # المجموعة ٤ (عقد ٢٩): أسطح الأصول والقروض ومحرراتها — تقاس من يومها الأول
     # (سابقة Profile/CostCalculator/DeliveryReview).
-    "Assets",
-    "AssetEditor",
-    "AssetDetail",
-    "Loans",
-    "LoanEditor",
-    "LoanDetail",
     # FIN-001 (WS-178 — Wave 6): سطحا القرض المستلم ضمن القياس (سابقة AR-04).
-    "ReceivedLoanEditor",
-    "ReceivedLoanDetail",
     # المجموعة ٦ (تدقيق A1 — AR-04): كل صفحات المسارات تدخل القياس — كان ١٢
     # سطحًا (عائلة الكاش/التحصيل/الأطراف/الدفتر) خارج §10.1 بلا قياس، فكانت
     # رسالة «كل الأسطح ضمن السقوف» أوسع من الحقيقة.
-    "CashAdjustmentEditor",
-    "CashCount",
-    "CashDistribution",
-    "CashOpeningLaterEditor",
-    "CashReversalEditor",
-    "CashTransferEditor",
-    "CashWalletEditor",
-    "Collect",
-    "InventoryReversalEditor",
-    "NewDraft",
-    "Parties",
-    "WalletLedger",
 ]

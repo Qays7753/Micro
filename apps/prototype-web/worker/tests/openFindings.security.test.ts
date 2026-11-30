@@ -309,12 +309,13 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
     expect(body.error.details?.reason).toBe("body_too_large");
   });
 
-  it("the migration apply route keeps its documented larger envelope ceiling (an export-sized body is NOT refused as too large)", async () => {
-    // A body over the canonical 256 KB JSON cap but well under the migration
-    // envelope ceiling: the wrapper's cap is the route-registered larger one,
-    // so the request proceeds past the body gates to the honest auth gate
-    // (this caller is an active NON-owner member naming a workspace → 403
-    // workspace_forbidden from the manage owner gate, never 400 body_too_large).
+  it("the v1 migration apply route is GONE with the v1 manage_record store (M6.5): an honest 404 even for a signed-in caller", async () => {
+    // G5 merge decision (the owner, 2026-11-30): this branch deleted the v1
+    // migrate family by the owner's decision M6.5 (3/D-8) with the
+    // manage_record store it served, so the old migration envelope ceiling
+    // this test asserted on main no longer exists here. The honest answer of
+    // the merged tree is the router's not_found — even for an authed member
+    // naming a real workspace — never the old migration behavior.
     const envelopeSized = JSON.stringify({
       workspaceId: ownerWorkspaceId,
       proofSecret: "s".repeat(300 * 1024),
@@ -330,9 +331,9 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
       },
       body: envelopeSized,
     });
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(404);
     const body = (await response.json()) as { error: { code: string } };
-    expect(body.error.code).toBe("workspace_forbidden");
+    expect(body.error.code).toBe("not_found");
   });
 
   it("SRV-02 follow-up: an oversized raw MEDIA upload is refused with the route's documented size error (integration)", async () => {

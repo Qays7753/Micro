@@ -61,7 +61,7 @@
     "docs/expansion/handoffs/zai-micro-prototype-readiness-2026-11-23/EXECUTION-REPORT-AR.md",
     "apps/prototype-web/worker/tests/openFindings.security.test.ts",
     "apps/prototype-web/client/src/app/manageOnlineGuard.test.ts",
-    "apps/prototype-web/client/src/application/transfers/guidedOpeningImportService.openFindings.test.ts",
+    "docs/manage-v2/DELETION-MANIFEST.md",
     "apps/prototype-web/client/src/application/transfers/transferResourceLimits.wave5.test.ts",
     "docs/expansion/handoffs/zai-micro-prototype-readiness-2026-11-23/FOLLOW-UP-REMEDIATION-REPORT-2026-11-24.md"
   ],

@@ -1,0 +1,876 @@
+/**
+ * M2.11 (Manage v2 phase 2, wave I — spec §8, §8.2, §14.2, R-20–R-23; tests
+ * S1, S7, S9, T14, T54): THE one server read module — every §8 figure and
+ * the §8.2 entity-level derived values computable in phase 2, over the §3
+ * tables, in ONE response ready to display.
+ *
+ * THE SINGLE IMPLEMENTATION (§14.2): the §8/§8.2 formulas live HERE (with
+ * their pure helpers in src/domain/manage/figures/) and nowhere else — the
+ * acceptance test source-scans the new Manage surfaces for a second
+ * implementation (a fils→JOD division or a REV/EXP figure computation
+ * outside this module). The client only renders (R-23): it receives raw
+ * fils AND the formatted text (T54: report «1,250.000 د», dashboard
+ * «1,250 د», dates dd/mm/yyyy — R-20/R-21/R-22) plus catalog KEYS for
+ * labels (S-LOSS, c.withdrawals_only, l.unknown_balance) — no Arabic UI
+ * literal is produced here beyond R-22's currency symbol «د» that is part
+ * of every formatted amount.
+ *
+ * Posture: pure SQL reads (one snapshot per request — INV-3: no cache), all
+ * sums over ledger_posting with integer fils; "active entries and their
+ * reversals both count" (§8) — an entry reversed by a Q20 drops out and
+ * the Q20 itself stays, so they net to zero (the binding interpretation 2).
+ * The per-entry equation, invariants and every write stay where they are;
+ * this module only READS.
+ */
+import type postgres from "postgres";
+import {
+  displayDate,
+  expectedProfitFils,
+  perTenRatio,
+  periodLabel,
+  periodOverlapsIncompleteAbsence,
+  periodRangeOf,
+  profitBarsOf,
+  type FigurePeriodKind,
+  type PerTenRatio,
+  type PeriodRange,
+} from "../../../../../src/domain/manage/figures/index.js";
+import {
+  jodTextFromFils,
+  mulFilsByQuantityMilli,
+  FILS_PER_JOD,
+} from "../../../../../src/domain/manage/money/index.js";
+/* F3 (§14.2): قيم القواعد R-3/R-7 من ملف الإعدادات الوحيد لمجال مانج. */
+import {
+  MANAGE_OVERDUE_RECEIVABLE_DAYS,
+  MANAGE_QUANTITY_MILLI_PER_UNIT,
+} from "../../../../../src/domain/manage/config.js";
+
+/** A money figure: raw fils + the formatted texts (T54/R-20/R-22). */
+export interface MoneyFigure {
+  fils: number;
+  /** Report style: always 3 decimals («75.000 د»). */
+  text: string;
+  /** Dashboard style: whole amounts without decimals, fractional with 3. */
+  textDashboard: string;
+}
+
+/** An unknown figure (an active box has an unknown opening — §8). */
+export interface UnknownFigure {
+  fils: null;
+  labelKey: "l.unknown_balance";
+}
+
+export type Figure = MoneyFigure | UnknownFigure;
+
+/** «د» — R-22's currency symbol, part of every formatted amount. */
+const CURRENCY = "\u062f";
+
+function wholeText(fils: number): string {
+  const sign = fils < 0 ? "-" : "";
+  const absolute = Math.abs(fils);
+  const whole = Math.floor(absolute / FILS_PER_JOD);
+  const groups: string[] = [];
+  let remaining = String(whole);
+  while (remaining.length > 3) {
+    groups.unshift(remaining.slice(-3));
+    remaining = remaining.slice(0, -3);
+  }
+  groups.unshift(remaining);
+  return `${sign}${groups.join(",")}`;
+}
+
+/** T54: report always 3 decimals; dashboard whole-or-3 (R-20).
+ * F5 (قرار المالك AQ-1): صار يُصدَّر ليقرأه صفّ الطلب (saleRows — نصا
+ * «المدفوع…» بالصيغتين) — موديول القراءة الواحد يبقى المنسّق الوحيد (§14.2). */
+export function moneyFigure(fils: number): MoneyFigure {
+  return {
+    fils,
+    text: `${jodTextFromFils(fils)} ${CURRENCY}`,
+    textDashboard: `${fils % FILS_PER_JOD === 0 ? wholeText(fils) : jodTextFromFils(fils)} ${CURRENCY}`,
+  };
+}
+
+function unknown(): UnknownFigure {
+  return { fils: null, labelKey: "l.unknown_balance" };
+}
+
+/** A quantity in milli: whole units, or 3 decimals (R-20's number shape). */
+function quantityText(quantityMilli: number): string {
+  return quantityMilli % MANAGE_QUANTITY_MILLI_PER_UNIT === 0
+    ? String(quantityMilli / MANAGE_QUANTITY_MILLI_PER_UNIT)
+    : jodTextFromFils(quantityMilli);
+}
+
+/** round_half_up(a × MANAGE_QUANTITY_MILLI_PER_UNIT / b) in BigInt — a
+ * per-unit fils value (R-3). */
+function perUnitFils(totalFils: number, quantityMilli: number): number {
+  const numerator = BigInt(totalFils) * BigInt(MANAGE_QUANTITY_MILLI_PER_UNIT);
+  const denominator = BigInt(quantityMilli);
+  return Number((2n * numerator + denominator) / (2n * denominator));
+}
+
+/* ── The loaded snapshot (one query round per request — INV-3) ─────────── */
+
+interface PostingRow {
+  /** Whether the entry is ACTIVE (not reversed) — the entry-level activity
+   * checks (delivered, active return) filter on this; the §8 sums do not. */
+  is_active: boolean;
+  account: string;
+  ref_id: string | null;
+  category: string | null;
+  rev_kind: string | null;
+  delta_minor: string | number;
+  effective_on: string;
+  entry_type: string;
+  /** The owning operation's kind and sale (§3.7): EXP postings carry no
+   * ref_id, so a sale_delivery expense links to its sale through the
+   * OP-SALE-DELIVERY-COST operation. */
+  operation_kind: string;
+  operation_sale_id: string | null;
+}
+
+interface BoxRow {
+  id: string;
+  kind: string;
+  status: string;
+  opening_status: string;
+}
+
+interface LineRow {
+  id: string;
+  direction: string;
+  kind: string;
+  counterparty_name: string | null;
+  /** §3.6/T44 (M3.2): the display name — the line's own, or the SALE's
+   * customer name for sale_remainder/customer_refund lines (they take the
+   * name from the sale, so a rename carries them). */
+  resolved_name: string | null;
+  origin_on: string;
+  sale_id: string | null;
+}
+
+interface SaleRow {
+  id: string;
+  customer_name: string | null;
+  registered_on: string;
+  planned_delivery_on: string;
+  final_price_minor: string | number | null;
+  cancelled_on: string | null;
+  tracked: boolean;
+  hidden_from_tracker: boolean;
+}
+
+interface SaleLineRow {
+  id: string;
+  sale_id: string;
+  product_id: string | null;
+  description: string;
+  quantity_milli: number;
+  unit_price_minor: number | null;
+  unit_cost_minor: number | null;
+  /** M5.4 (P-30 الأعلى مبيعاً «({qty} {unit})»): وحدة عرض المنتج الحالية —
+   * خارج اللقطة §3.5 (لا تحملها)، كسابقة P-21 (سطر واحد للوحدة الحالية). */
+  unit_label: string | null;
+}
+
+interface Snapshot {
+  postings: PostingRow[];
+  boxes: BoxRow[];
+  lines: LineRow[];
+  sales: SaleRow[];
+  saleLines: SaleLineRow[];
+  absences: Array<{ startedOn: string; endedOn: string; complete: boolean | null }>;
+  hasNonSetupOperation: boolean;
+  firstDate: string;
+  /** M5.8 (C-02/C-03): آخر صندوق استُخدم — نوعه، أو null قبل أي استخدام. */
+  lastBoxKind: "cash" | "account" | null;
+}
+
+async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
+  // M3.8's §8 fix (a latent M2.11 gap, exposed by the price correction):
+  // "Only active entries AND THEIR REVERSALS both count — a reversal nets
+  // its original to zero" — the sums must see EVERY posting (the original
+  // and its Q20 cancel naturally); excluding reversed ENTRIES loses the
+  // original's contribution and keeps only the mirror. The entry-level
+  // activity checks (delivered, has-active-return) filter the flag below.
+  const postings = (await sql`
+    SELECT p.account, p.ref_id, p.category, p.rev_kind, p.delta_minor, e.effective_on::text AS effective_on,
+           e.entry_type, o.kind AS operation_kind, o.sale_id AS operation_sale_id,
+           NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id) AS is_active
+    FROM ledger_posting p
+    JOIN ledger_entry e ON e.id = p.entry_id
+    JOIN operation o ON o.id = e.operation_id
+    WHERE p.project_id = ${projectId}`) as unknown as PostingRow[];
+  const boxes = (await sql`
+    SELECT id, kind, status, opening_status FROM box WHERE project_id = ${projectId}`) as unknown as BoxRow[];
+  const lines = (await sql`
+    SELECT l.id, l.direction, l.kind, l.counterparty_name, l.origin_on::text AS origin_on, l.sale_id,
+           COALESCE(l.counterparty_name, s.customer_name) AS resolved_name
+    FROM balance_line l
+    LEFT JOIN sale s ON s.id = l.sale_id AND s.project_id = l.project_id
+    WHERE l.project_id = ${projectId}`) as unknown as LineRow[];
+  const sales = (await sql`
+    SELECT id, customer_name, registered_on::text AS registered_on,
+           planned_delivery_on::text AS planned_delivery_on, final_price_minor,
+           cancelled_on::text AS cancelled_on, tracked, hidden_from_tracker
+    FROM sale WHERE project_id = ${projectId}`) as unknown as SaleRow[];
+  const saleLineRows = (await sql`
+    SELECT l.id, l.sale_id, l.product_id, l.description, l.quantity_milli, l.unit_price_minor,
+           l.unit_cost_minor, p.unit_label
+    FROM sale_line l
+    LEFT JOIN product p ON p.id = l.product_id AND p.project_id = l.project_id
+    WHERE l.project_id = ${projectId}`) as Array<{
+    id: string;
+    sale_id: string;
+    product_id: string | null;
+    description: string;
+    quantity_milli: number;
+    unit_price_minor: string | number | null;
+    unit_cost_minor: string | number | null;
+    unit_label: string | null;
+  }>;
+  const saleLines: SaleLineRow[] = saleLineRows.map(l => ({
+    id: l.id,
+    sale_id: l.sale_id,
+    product_id: l.product_id,
+    description: l.description,
+    quantity_milli: Number(l.quantity_milli),
+    unit_price_minor: l.unit_price_minor === null ? null : Number(l.unit_price_minor),
+    unit_cost_minor: l.unit_cost_minor === null ? null : Number(l.unit_cost_minor),
+    unit_label: l.unit_label === null ? null : String(l.unit_label),
+  }));
+  const absenceRows = (await sql`
+    SELECT started_on::text AS started_on, ended_on::text AS ended_on, complete
+    FROM absence_event WHERE project_id = ${projectId}`) as Array<{
+    started_on: string;
+    ended_on: string;
+    complete: boolean | null;
+  }>;
+  const absences = absenceRows.map(a => ({
+    startedOn: a.started_on,
+    endedOn: a.ended_on,
+    complete: a.complete,
+  }));
+  const nonSetup = await sql`
+    SELECT 1 FROM operation WHERE project_id = ${projectId}
+      AND kind NOT IN ('OP-SETUP', 'OP-ADD-BOX') LIMIT 1`;
+  const dates = postings.map(p => p.effective_on).sort();
+  /* M5.8 (C-02/C-03): آخر صندوق استُخدم — آخر عملية فعلية لها صندوق
+   * (بترتيب الإنشاء؛ عمليات ما قبل اليوم تنتمي للماضي لا للنموذج). */
+  const lastBox = (await sql`
+    SELECT b.kind FROM operation o
+    JOIN box b ON b.id = o.box_id AND b.project_id = o.project_id
+    WHERE o.project_id = ${projectId} AND o.box_id IS NOT NULL
+    ORDER BY o.created_at DESC LIMIT 1`) as Array<{ kind: string }>;
+  return {
+    postings,
+    boxes,
+    lines,
+    sales,
+    saleLines,
+    absences,
+    hasNonSetupOperation: nonSetup.length > 0,
+    firstDate: dates[0] ?? today,
+    lastBoxKind: lastBox[0] === undefined ? null : lastBox[0].kind === "account" ? "account" : "cash",
+  };
+}
+
+/* ── The sums (§8: integer fils over the posting snapshot) ─────────────── */
+
+function inPeriod(row: { effective_on: string }, range: PeriodRange): boolean {
+  return row.effective_on >= range.from && row.effective_on <= range.to;
+}
+
+function sumAccount(s: Snapshot, account: string, range?: PeriodRange): number {
+  return s.postings
+    .filter(p => p.account === account && (range === undefined || inPeriod(p, range)))
+    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+}
+
+/** Σ of an account over rows matching a predicate. */
+function sumWhere(
+  s: Snapshot,
+  account: string,
+  predicate: (p: PostingRow) => boolean,
+  range?: PeriodRange,
+): number {
+  return s.postings
+    .filter(p => p.account === account && predicate(p) && (range === undefined || inPeriod(p, range)))
+    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+}
+
+function boxBalanceFils(s: Snapshot, boxId: string): number {
+  return s.postings
+    .filter(p => p.account === "BOX" && p.ref_id === boxId)
+    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+}
+
+function lineOutstandingFils(s: Snapshot, lineId: string, direction: "to_me" | "by_me"): number {
+  const account = direction === "to_me" ? "AR" : "AP";
+  return s.postings
+    .filter(p => p.account === account && p.ref_id === lineId)
+    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+}
+
+/** The sale's delivered_on: the effective date of its active Q5 (§3.4). */
+function deliveredOn(s: Snapshot, saleId: string): string | null {
+  const delivery = s.postings.find(
+    p =>
+      p.is_active &&
+      p.entry_type === "Q5" &&
+      p.account === "REV" &&
+      p.ref_id === saleId &&
+      p.rev_kind === "delivery",
+  );
+  return delivery === undefined ? null : delivery.effective_on;
+}
+
+/** The sale's active Q16 (return) — excludes it from top sellers (§8). */
+function hasActiveReturn(s: Snapshot, saleId: string): boolean {
+  return s.postings.some(
+    p => p.is_active && p.entry_type === "Q16" && p.account === "REV" && p.ref_id === saleId,
+  );
+}
+
+/** Σ EXP[sale_delivery] linked to the sale (the §8 expected-profit term). */
+function saleDeliveryCostFils(s: Snapshot, saleId: string): number {
+  return s.postings
+    .filter(
+      p =>
+        p.operation_kind === "OP-SALE-DELIVERY-COST" &&
+        p.operation_sale_id === saleId &&
+        p.account === "EXP" &&
+        p.category === "sale_delivery",
+    )
+    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+}
+
+/** §6 sale status, derived from the ledger state. */
+function saleStatus(
+  s: Snapshot,
+  sale: SaleRow,
+  delivered: string | null,
+  remainderOutstanding: number,
+  today: string,
+): "cancelled" | "scheduled" | "overdue" | "delivered_unpaid" | "completed" {
+  if (sale.cancelled_on !== null) return "cancelled";
+  if (delivered === null) return sale.planned_delivery_on >= today ? "scheduled" : "overdue";
+  return remainderOutstanding > 0 ? "delivered_unpaid" : "completed";
+}
+
+/* ── The response ──────────────────────────────────────────────────────── */
+
+export interface ManageFiguresResponse {
+  period: { kind: FigurePeriodKind; from: string; to: string; label: string; labelText: string };
+  boxes: Array<{
+    id: string;
+    kind: string;
+    status: string;
+    openingStatus: string;
+    balanceFils: number | null;
+    balanceLabelKey?: "l.unknown_balance";
+    text?: string;
+    textDashboard?: string;
+  }>;
+  totalBalance: Figure;
+  receivables: Figure;
+  payables: Figure;
+  payablesPrepayments: Figure;
+  whatYouHave: Figure;
+  whatYouOwe: Figure;
+  whatYouOweBreakdown: Array<{ kind: string; fils: number; text: string }>;
+  sales: Figure;
+  returnsAndDiscounts: Figure;
+  netSales: Figure;
+  netProfit: Figure;
+  expenses: Figure;
+  equipment: Figure;
+  personalWithdrawals: Figure;
+  ownerDeposits: Figure;
+  perTenRatio: PerTenRatio;
+  biggestExpense: { category: string; fils: number; text: string } | null;
+  expensesByCategory: Array<{ category: string; fils: number; text: string }>;
+  materialsAlert: boolean;
+  unexplained: { fils: number; shown: boolean; text: string };
+  netWorth: Figure;
+  netWorthSources: {
+    /** الافتتاح مجهول مع صندوق مجهول (§8.2) — null، وباقي المصادر معروفة. */
+    openingFils: number | null;
+    openingText: string | null;
+    ownerDepositsFils: number;
+    ownerDepositsText: string;
+    ownerWithdrawalsFils: number;
+    ownerWithdrawalsText: string;
+    netProfitSinceStartFils: number;
+    netProfitSinceStartText: string;
+    unexplainedFils: number;
+    unexplainedText: string;
+    totalFils: number | null;
+    totalText: string | null;
+  };
+  overdueReceivables: Array<{
+    lineId: string;
+    counterpartyName: string | null;
+    outstandingFils: number;
+    originOn: string;
+    text: string;
+  }>;
+  balanceLines: Array<{
+    id: string;
+    direction: string;
+    kind: string;
+    counterpartyName: string | null;
+    originOn: string;
+    outstandingFils: number;
+    overdue: boolean;
+    text: string;
+    /** M5.8 (P-63): خط الطلب الذي فتح هذا الخط — قفل «تحصيل على الصف»
+     *  يُحل من هذا الحقل (إيجاد صف ليس حسابًا؛ المجاميع في قراءتها). */
+    saleId: string | null;
+  }>;
+  salesList: Array<{
+    id: string;
+    status: string;
+    customerName: string | null;
+    registeredOn: string;
+    plannedDeliveryOn: string;
+    deliveredOn: string | null;
+    tracked: boolean;
+    hiddenFromTracker: boolean;
+    finalPriceFils: number | null;
+    prepaymentFils: number;
+    netSaleRevenueFils: number;
+    expectedProfitFils: number | null;
+    fullAmountFils: number | null;
+    paid: { paidFils: number; ofFils: number | null };
+  }>;
+  /** §8.2 (M3.2, T48): «مشروعي الآن» — every sale not delivered and not
+   * cancelled, by planned date, REGARDLESS of tracker flags. */
+  openSales: Array<{
+    id: string;
+    status: string;
+    customerName: string | null;
+    plannedDeliveryOn: string;
+    tracked: boolean;
+    hiddenFromTracker: boolean;
+    finalPriceFils: number | null;
+    prepaymentFils: number;
+    fullAmountFils: number | null;
+  }>;
+  topSellers: Array<{
+    productId: string;
+    name: string;
+    valueFils: number;
+    quantityText: string;
+    unitLabel: string | null;
+  }>;
+  topProfit: Array<{ productId: string; name: string; profitFils: number; perUnitText: string }>;
+  bars: Array<{ label: string; from: string; to: string; netProfitFils: number; incomplete: boolean }>;
+  flags: { newUser: boolean; incompletePeriod: boolean; unknownBalance: boolean };
+  /** M5.8 (C-02/C-03): «آخر صندوق استُخدم» — نوع صندوق آخر عملية مالية
+   *  فعلية (بها صندوق)، أو null قبل أي استخدام؛ الافتراضي الرسمي لحقل
+   *  الصندوق في النماذج (الكونسبت §6). */
+  lastBoxKind: "cash" | "account" | null;
+}
+
+interface TopSellerEntry {
+  productId: string;
+  name: string;
+  valueFils: number;
+  quantityMilli: number;
+  costKnown: boolean;
+  profitFils: number;
+  /** M5.4: وحدة العرض الحالية للمنتج (سطر واحد للمنتج — آخر سطر مقروء). */
+  unitLabel: string | null;
+}
+
+/** The §8 top-sellers/top-profit set: product lines of sales delivered in
+ * the period, excluding sales with any active return (§8). */
+function topProductEntries(s: Snapshot, range: PeriodRange): TopSellerEntry[] {
+  const byProduct = new Map<string, TopSellerEntry>();
+  for (const sale of s.sales) {
+    const delivered = deliveredOn(s, sale.id);
+    if (delivered === null || delivered < range.from || delivered > range.to) continue;
+    if (hasActiveReturn(s, sale.id)) continue;
+    for (const line of s.saleLines.filter(l => l.sale_id === sale.id && l.product_id !== null)) {
+      const value =
+        line.unit_price_minor === null
+          ? 0
+          : mulFilsByQuantityMilli(line.unit_price_minor, line.quantity_milli);
+      const entry = byProduct.get(line.product_id!) ?? {
+        productId: line.product_id!,
+        name: line.description,
+        valueFils: 0,
+        quantityMilli: 0,
+        costKnown: true,
+        profitFils: 0,
+        unitLabel: line.unit_label,
+      };
+      entry.valueFils += value;
+      entry.quantityMilli += line.quantity_milli;
+      if (line.unit_cost_minor !== null) {
+        entry.profitFils += value - mulFilsByQuantityMilli(line.unit_cost_minor, line.quantity_milli);
+      } else {
+        entry.costKnown = false;
+      }
+      /* آخر سطر مقروء يحمل وحدة العرض الحالية (الوحدة عرض لا رقم — أي سطر
+       * صالح؛ اتحاد الأسطر لوحدات مختلفة غير وارد عمليًا لمنتج واحد). */
+      if (line.unit_label !== null) entry.unitLabel = line.unit_label;
+      byProduct.set(line.product_id!, entry);
+    }
+  }
+  return [...byProduct.values()];
+}
+
+/** The period's expenses per category (§8.2), the biggest (§8, ties by
+ * descending amount then category ascending — binding interpretation 5). */
+function expenseCategories(
+  s: Snapshot,
+  range: PeriodRange,
+): {
+  byCategory: Array<{ category: string; fils: number; text: string }>;
+  biggest: { category: string; fils: number; text: string } | null;
+} {
+  const sums = new Map<string, number>();
+  for (const p of s.postings) {
+    if (p.account !== "EXP" || !inPeriod(p, range)) continue;
+    const category = p.category ?? "";
+    sums.set(category, (sums.get(category) ?? 0) + Number(p.delta_minor));
+  }
+  const byCategory = [...sums.entries()]
+    .map(([category, fils]) => ({ category, fils, text: moneyFigure(fils).text }))
+    .sort((a, b) => a.category.localeCompare(b.category));
+  const biggest =
+    byCategory.length === 0
+      ? null
+      : [...byCategory].sort((a, b) => b.fils - a.fils || a.category.localeCompare(b.category))[0]!;
+  return { byCategory, biggest };
+}
+
+/** The per-sale derived values (§8.2/§6): status, prepayment, net sale
+ * revenue, expected profit, «المبلغ كاملاً» and the paid indicator. */
+function salesListRows(
+  s: Snapshot,
+  today: string,
+  lineFigures: Array<{ line: LineRow; outstanding: number }>,
+): ManageFiguresResponse["salesList"] {
+  return s.sales.map(sale => {
+    const delivered = deliveredOn(s, sale.id);
+    const remainder = lineFigures.find(l => l.line.sale_id === sale.id && l.line.kind === "sale_remainder");
+    const remainderOutstanding = remainder === undefined ? 0 : Math.max(remainder.outstanding, 0);
+    const prepay = Math.max(
+      s.postings
+        .filter(p => p.account === "PRE" && p.ref_id === sale.id)
+        .reduce((sum, p) => sum + Number(p.delta_minor), 0),
+      0,
+    );
+    const finalPrice = sale.final_price_minor === null ? null : Number(sale.final_price_minor);
+    const netSaleRevenue = s.postings
+      .filter(p => p.account === "REV" && p.ref_id === sale.id)
+      .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+    const lines = s.saleLines
+      .filter(l => l.sale_id === sale.id)
+      .map(l => ({ quantityMilli: l.quantity_milli, unitCostFils: l.unit_cost_minor }));
+    const expected = expectedProfitFils(
+      finalPrice,
+      lines,
+      saleDeliveryCostFils(s, sale.id),
+      mulFilsByQuantityMilli,
+    );
+    const status = saleStatus(s, sale, delivered, remainderOutstanding, today);
+    const paid =
+      delivered === null
+        ? { paidFils: prepay, ofFils: finalPrice }
+        : { paidFils: netSaleRevenue - remainderOutstanding, ofFils: netSaleRevenue };
+    return {
+      id: sale.id,
+      status,
+      customerName: sale.customer_name,
+      registeredOn: sale.registered_on,
+      plannedDeliveryOn: sale.planned_delivery_on,
+      deliveredOn: delivered,
+      tracked: sale.tracked,
+      hiddenFromTracker: sale.hidden_from_tracker,
+      finalPriceFils: finalPrice,
+      prepaymentFils: prepay,
+      netSaleRevenueFils: netSaleRevenue,
+      expectedProfitFils: expected,
+      fullAmountFils: finalPrice === null ? null : finalPrice - prepay,
+      paid,
+    };
+  });
+}
+
+/** §8.2 (M3.2, T48): the «مشروعي الآن» open-sales list — every sale not
+ * delivered and not cancelled, by planned date then registered date,
+ * REGARDLESS of the tracker flags (a tracked = false sale shows here the
+ * same as a tracked one). */
+function openSalesRows(rows: ManageFiguresResponse["salesList"]): ManageFiguresResponse["openSales"] {
+  // §8.2: every sale not delivered and not cancelled, by planned date —
+  // the tracker flags do NOT filter this list (T48), they only mark rows.
+  return rows
+    .filter(r => r.deliveredOn === null && r.status !== "cancelled")
+    .sort(
+      (a, b) =>
+        a.plannedDeliveryOn.localeCompare(b.plannedDeliveryOn) ||
+        a.registeredOn.localeCompare(b.registeredOn) ||
+        a.id.localeCompare(b.id),
+    )
+    .map(r => ({
+      id: r.id,
+      status: r.status,
+      customerName: r.customerName,
+      plannedDeliveryOn: r.plannedDeliveryOn,
+      tracked: r.tracked,
+      hiddenFromTracker: r.hiddenFromTracker,
+      finalPriceFils: r.finalPriceFils,
+      prepaymentFils: r.prepaymentFils,
+      fullAmountFils: r.fullAmountFils,
+    }));
+}
+
+/** Compute every §8/§8.2 figure of one project for one period. */
+export async function computeManageFigures(
+  sql: postgres.Sql,
+  projectId: string,
+  today: string,
+  periodKind: FigurePeriodKind = "month",
+): Promise<ManageFiguresResponse> {
+  const s = await loadSnapshot(sql, projectId, today);
+  const range = periodRangeOf(periodKind, today);
+  const sinceStart = periodRangeOf("since_start", today);
+
+  // Boxes and balances (§8: unknown opening → unknown display, never partial).
+  const activeBoxes = s.boxes.filter(b => b.status === "active");
+  const unknownBalance = activeBoxes.some(b => b.opening_status === "unknown");
+  const boxes = s.boxes.map(box => {
+    if (box.opening_status === "unknown") {
+      return {
+        id: box.id,
+        kind: box.kind,
+        status: box.status,
+        openingStatus: box.opening_status,
+        balanceFils: null,
+        balanceLabelKey: "l.unknown_balance" as const,
+      };
+    }
+    const figure = moneyFigure(boxBalanceFils(s, box.id));
+    return {
+      id: box.id,
+      kind: box.kind,
+      status: box.status,
+      openingStatus: box.opening_status,
+      balanceFils: figure.fils,
+      text: figure.text,
+      textDashboard: figure.textDashboard,
+    };
+  });
+  const activeKnownTotal = activeBoxes
+    .filter(b => b.opening_status === "known")
+    .reduce((sum, b) => sum + boxBalanceFils(s, b.id), 0);
+
+  // Lines and their outstanding (§8.2) — shared by the aggregates and the
+  // per-sale derivations.
+  const lineFigures = s.lines.map(line => ({
+    line,
+    outstanding: lineOutstandingFils(s, line.id, line.direction === "to_me" ? "to_me" : "by_me"),
+  }));
+  const receivablesFils = lineFigures
+    .filter(l => l.line.direction === "to_me")
+    .reduce((sum, l) => sum + Math.max(l.outstanding, 0), 0);
+  const payablesLinesFils = lineFigures
+    .filter(l => l.line.direction === "by_me")
+    .reduce((sum, l) => sum + Math.max(l.outstanding, 0), 0);
+  const prepaymentsFils = Math.max(sumAccount(s, "PRE"), 0);
+  const overdueBefore = (() => {
+    const d = new Date(`${today}T00:00:00Z`);
+    return new Date(d.getTime() - MANAGE_OVERDUE_RECEIVABLE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  })();
+
+  // The period figures (§8).
+  const salesFils = sumWhere(
+    s,
+    "REV",
+    p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
+    range,
+  );
+  const returnsFils =
+    -sumWhere(s, "REV", p => p.rev_kind === "return" || p.rev_kind === "write_off", range) + 0;
+  const netSalesFils = salesFils - returnsFils;
+  const expensesFils = sumAccount(s, "EXP", range);
+  const netProfitFils = netSalesFils - expensesFils;
+  const equipmentFils = sumWhere(s, "EXP", p => p.category === "equipment", range);
+  const withdrawalsFils = sumAccount(s, "OWN_OUT", range);
+  const depositsFils = sumAccount(s, "OWN_IN", range);
+  const unexplainedFils = sumAccount(s, "UNEXP", range);
+  const materialsFils = sumWhere(s, "EXP", p => p.category === "materials_packaging", range);
+
+  // Net worth and its sources (§8, INV-1).
+  const netWorthFils =
+    sumAccount(s, "BOX") +
+    lineFigures.reduce((sum, l) => sum + l.outstanding * (l.line.direction === "to_me" ? 1 : -1), 0) -
+    Math.max(sumAccount(s, "PRE"), 0);
+  const netProfitSinceStart =
+    sumWhere(
+      s,
+      "REV",
+      p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
+      sinceStart,
+    ) +
+    sumWhere(s, "REV", p => p.rev_kind === "return" || p.rev_kind === "write_off", sinceStart) -
+    sumAccount(s, "EXP", sinceStart);
+  /* المصادر (§8): الافتتاح وحده مجهول مع صندوق مجهول (§8.2 — P-33 يعرض
+   * «غير معروف حتى المطابقة» على الرصيد الافتتاحي وصافي القيمة فقط، وباقي
+   * المصادر تبقى معروفة لأن قيودها كلها محسوبة). */
+  const openingFils = unknownBalance ? null : sumAccount(s, "OPEN");
+  const ownerDepositsFils = sumAccount(s, "OWN_IN");
+  const ownerWithdrawalsFils = sumAccount(s, "OWN_OUT");
+  const unexplainedSinceFils = sumAccount(s, "UNEXP");
+  const totalFils =
+    openingFils === null
+      ? null
+      : openingFils + ownerDepositsFils - ownerWithdrawalsFils + netProfitSinceStart + unexplainedSinceFils;
+  const sources = {
+    openingFils,
+    openingText: openingFils === null ? null : moneyFigure(openingFils).text,
+    ownerDepositsFils,
+    ownerDepositsText: moneyFigure(ownerDepositsFils).text,
+    ownerWithdrawalsFils,
+    ownerWithdrawalsText: moneyFigure(ownerWithdrawalsFils).text,
+    netProfitSinceStartFils: netProfitSinceStart,
+    netProfitSinceStartText: moneyFigure(netProfitSinceStart).text,
+    unexplainedFils: unexplainedSinceFils,
+    unexplainedText: moneyFigure(unexplainedSinceFils).text,
+    totalFils,
+    totalText: totalFils === null ? null : moneyFigure(totalFils).text,
+  };
+
+  const salesList = salesListRows(s, today, lineFigures);
+
+  // Top sellers / top profit (§8, binding interpretation 5 for the order).
+  const products = topProductEntries(s, range);
+  const topSellers = [...products]
+    .sort((a, b) => b.valueFils - a.valueFils || a.productId.localeCompare(b.productId))
+    .map(e => ({
+      productId: e.productId,
+      name: e.name,
+      valueFils: e.valueFils,
+      quantityText: quantityText(e.quantityMilli),
+      unitLabel: e.unitLabel,
+    }));
+  const topProfit = [...products]
+    .filter(e => e.costKnown)
+    .sort((a, b) => b.profitFils - a.profitFils || a.productId.localeCompare(b.productId))
+    .map(e => ({
+      productId: e.productId,
+      name: e.name,
+      profitFils: e.profitFils,
+      perUnitText: quantityText(perUnitFils(e.profitFils, e.quantityMilli)),
+    }));
+
+  // Expenses by category, the biggest, the materials alert (§8/§8.2).
+  const { byCategory, biggest } = expenseCategories(s, range);
+  const materialsAlert = netSalesFils > 0 && materialsFils > netSalesFils / 2;
+
+  // The profit bars (§8) with the incomplete marking (§8).
+  const bars = profitBarsOf(periodKind, today, s.firstDate).map(bar => {
+    const barRange: PeriodRange = { kind: range.kind, from: bar.from, to: bar.to };
+    const barSales = sumWhere(
+      s,
+      "REV",
+      p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
+      barRange,
+    );
+    const barReturns = -sumWhere(
+      s,
+      "REV",
+      p => p.rev_kind === "return" || p.rev_kind === "write_off",
+      barRange,
+    );
+    return {
+      label: bar.label,
+      from: bar.from,
+      to: bar.to,
+      netProfitFils: barSales - barReturns - sumAccount(s, "EXP", barRange),
+      incomplete: unknownBalance || periodOverlapsIncompleteAbsence(barRange, s.absences),
+    };
+  });
+
+  const payablesBreakdown = lineFigures
+    .filter(l => l.line.direction === "by_me" && l.outstanding > 0)
+    .reduce<Map<string, number>>((map, l) => {
+      map.set(l.line.kind, (map.get(l.line.kind) ?? 0) + l.outstanding);
+      return map;
+    }, new Map());
+
+  return {
+    period: {
+      kind: periodKind,
+      from: range.kind === "since_start" ? s.firstDate : range.from,
+      to: range.to,
+      label: periodLabel(range),
+      labelText: periodLabel(range),
+    },
+    boxes,
+    totalBalance: unknownBalance ? unknown() : moneyFigure(activeKnownTotal),
+    receivables: moneyFigure(receivablesFils),
+    payables: moneyFigure(payablesLinesFils + prepaymentsFils),
+    payablesPrepayments: moneyFigure(prepaymentsFils),
+    whatYouHave: unknownBalance ? unknown() : moneyFigure(sumAccount(s, "BOX") + receivablesFils),
+    whatYouOwe: moneyFigure(payablesLinesFils + prepaymentsFils),
+    whatYouOweBreakdown: [...payablesBreakdown.entries()]
+      .map(([kind, fils]) => ({ kind, fils, text: moneyFigure(fils).text }))
+      .sort((a, b) => a.kind.localeCompare(b.kind)),
+    sales: moneyFigure(salesFils),
+    returnsAndDiscounts: moneyFigure(returnsFils),
+    netSales: moneyFigure(netSalesFils),
+    expenses: moneyFigure(expensesFils),
+    netProfit: moneyFigure(netProfitFils),
+    equipment: moneyFigure(equipmentFils),
+    personalWithdrawals: moneyFigure(withdrawalsFils),
+    ownerDeposits: moneyFigure(depositsFils),
+    perTenRatio: perTenRatio(netProfitFils, netSalesFils),
+    biggestExpense: biggest,
+    expensesByCategory: byCategory,
+    materialsAlert,
+    unexplained: {
+      fils: unexplainedFils,
+      shown: unexplainedFils !== 0,
+      text: moneyFigure(unexplainedFils).text,
+    },
+    netWorth: unknownBalance ? unknown() : moneyFigure(netWorthFils),
+    netWorthSources: sources,
+    overdueReceivables: lineFigures
+      .filter(l => l.line.direction === "to_me" && l.outstanding > 0 && l.line.origin_on <= overdueBefore)
+      .map(l => ({
+        lineId: l.line.id,
+        counterpartyName: l.line.resolved_name,
+        outstandingFils: l.outstanding,
+        originOn: l.line.origin_on,
+        text: moneyFigure(l.outstanding).text,
+      })),
+    balanceLines: lineFigures.map(l => ({
+      id: l.line.id,
+      direction: l.line.direction,
+      kind: l.line.kind,
+      counterpartyName: l.line.resolved_name,
+      originOn: l.line.origin_on,
+      outstandingFils: l.outstanding,
+      overdue: l.line.direction === "to_me" && l.outstanding > 0 && l.line.origin_on <= overdueBefore,
+      text: moneyFigure(l.outstanding).text,
+      saleId: l.line.sale_id,
+    })),
+    salesList,
+    openSales: openSalesRows(salesList),
+    topSellers,
+    topProfit,
+    bars,
+    flags: {
+      newUser: !s.hasNonSetupOperation,
+      incompletePeriod: unknownBalance || periodOverlapsIncompleteAbsence(range, s.absences),
+      unknownBalance,
+    },
+    lastBoxKind: s.lastBoxKind,
+  };
+}

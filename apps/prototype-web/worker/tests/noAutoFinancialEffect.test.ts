@@ -2,11 +2,19 @@
  * G13 (owner order 7593b9c4 §4 + final decision أ-8: «لا أثر مالي تلقائي:
  * Market وDelivery لا ينشئان أي قيد في Manage — Q68/Q200»): the focused
  * synthetic integration proof that NO Market/Delivery/Ask Micro action can
- * create or alter a Manage financial record, and that the ONLY way a
- * Manage record appears is the owner's OWN explicit write through the
- * normal financial flow (PUT /api/manage/records) with the audited
- * server-side owner gate accepting it — never a side effect, never a
- * cross-account write, never a model/suggestion write.
+ * create or alter a Manage financial record, and that the ONLY writers of
+ * the Manage v2 store are the owner's own explicit operations through the
+ * Manage v2 family (R-24 project scoping and cross-account refusal are
+ * proven in manage.v2.projectState).
+ *
+ * Phase 6 (M6.5 — owner decision 3/D-8): the v1 substrate (the
+ * manage_record store and its owner-gated record writes) was dropped with
+ * its migration; the proof now runs over the LIVE Manage financial store —
+ * the thirteen Manage v2 §3 tables. A project is seeded through the
+ * canonical composition (setup with a KNOWN non-zero cash opening) so the
+ * assertion covers ALTERATION too, not just creation from empty; the
+ * digest spans every §3 table globally, so no action may create or alter
+ * even a single row anywhere in the Manage v2 store.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -21,11 +29,13 @@ import {
   type WorkerInstance,
 } from "./harness.ts";
 import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.helpers.ts";
+import { fileSqlUrl, scopedClient, setupProject } from "./manage.v2.helpers.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;
 let askMock: AskProviderMock;
 let refs: WorkerRefs;
+let dbUrl = "";
 
 beforeEach(async () => {
   askMock = { nextResult: null, received: [] };
@@ -41,21 +51,44 @@ beforeEach(async () => {
     .run();
   adminCookie = admin.cookieHeader;
   refs = { worker, adminCookie };
+  dbUrl = await fileSqlUrl(worker);
 });
 
 afterEach(async () => {
   await worker.close();
 });
 
-/** The exact manage_record state: count + content digest (any alteration shows). */
-async function manageState(): Promise<string> {
-  const db = await rawDb(worker);
-  const rows = await db
-    .prepare(
-      "SELECT workspace_id, family, record_id, data_json, updated_at FROM manage_record ORDER BY workspace_id, family, record_id",
-    )
-    .all<Record<string, unknown>>();
-  return JSON.stringify(rows.results);
+/** The exact Manage v2 state: every §3 table's full rows, in a canonical
+ * ordering (first columns — `id` everywhere except the composite-keyed
+ * reconciliation_box) — any creation or alteration anywhere shows. */
+const V2_TABLES = [
+  "project",
+  "box",
+  "product",
+  "product_component",
+  "sale",
+  "sale_line",
+  "balance_line",
+  "operation",
+  "ledger_entry",
+  "ledger_posting",
+  "absence_event",
+  "reconciliation",
+  "reconciliation_box",
+] as const;
+
+async function v2State(): Promise<string> {
+  const sql = scopedClient(dbUrl);
+  try {
+    const parts: string[] = [];
+    for (const table of V2_TABLES) {
+      const rows = await sql`select * from ${sql(table)} order by 1, 2`;
+      parts.push(`${table}:${JSON.stringify(rows)}`);
+    }
+    return parts.join("\u0002");
+  } finally {
+    await sql.end();
+  }
 }
 
 async function publishListing(tag: string): Promise<{ vendorCookie: string; listingId: string }> {
@@ -107,53 +140,32 @@ async function publishListing(tag: string): Promise<{ vendorCookie: string; list
   return { vendorCookie: vendor.cookieHeader, listingId: listing.listing.id };
 }
 
-/** Enable the connected Manage store for the workspace and complete the
- * double-proof owner link (the normal setup path) so the owner's explicit
- * financial writes are legal — exactly the M3 flow the manage tests use. */
-async function enableManageStore(worker: WorkerInstance, cookie: string, workspaceId: string): Promise<void> {
-  const db = await rawDb(worker);
-  await db.prepare("UPDATE workspace SET manage_enabled = 1 WHERE id = ?").bind(workspaceId).run();
-  const start = await apiPost(worker, cookie, "/api/manage/link/start", {
-    proofSecret: "g13-proof-0123456789abcdef0123456789abcdef",
-  });
-  const started = (await start.json()) as { nonce: string };
-  const confirm = await apiPost(worker, cookie, "/api/manage/link/confirm", { nonce: started.nonce });
-  expect(confirm.status).toBe(200);
-}
-
-function managePut(
-  worker: WorkerInstance,
-  cookie: string,
-  family: string,
-  id: string,
-  body: { data: unknown; workspaceId?: string },
-): Promise<Response> {
-  return worker.fetch(`/api/manage/records/${family}/${id}`, {
-    method: "PUT",
-    headers: { "content-type": "application/json", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: JSON.stringify(body),
-  });
-}
-
 describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", () => {
-  it("NO market or delivery or ask action ever creates or alters a manage_record", async () => {
+  it("NO market or delivery or ask action ever creates or alters a Manage v2 financial record", async () => {
+    /* Seed ONE Manage v2 project through the canonical composition (setup
+     * with a KNOWN non-zero cash opening) so the assertion covers
+     * ALTERATION too, not just creation from empty — the owner's explicit
+     * financial write path is the Manage v2 operation family alone. */
+    const seedSql = scopedClient(dbUrl);
+    try {
+      await setupProject(seedSql, {
+        projectId: crypto.randomUUID(),
+        owner: "g13-manage-owner",
+        today: "2026-11-29",
+        boxes: [{ kind: "cash", opening: { openingFils: 250_000 } }],
+      });
+    } finally {
+      await seedSql.end();
+    }
+
     const owner = await signInAs(worker, { sub: "g13-owner", email: "g13-owner@example.test" });
     const ownerWorkspaceId = await createWorkspace(worker, owner.cookieHeader, "مشروع G13");
     await grantAskConsent(worker, owner.cookieHeader);
     const driver = await createApprovedDriver(refs, "g13-driver@example.test", "g13-driver");
     const { vendorCookie, listingId } = await publishListing("a");
 
-    /* Seed ONE manage record through the ONLY legal path first (the owner's
-     * explicit write through the normal financial flow) so the assertion
-     * covers ALTERATION too, not just creation from empty. */
-    await enableManageStore(worker, owner.cookieHeader, ownerWorkspaceId);
-    const seeded = await managePut(worker, owner.cookieHeader, "financial-events", "fe-seed", {
-      data: { type: "expense", amountJod: "12.5", date: "2026-11-22", note: "سجل مالي صريح" },
-      workspaceId: ownerWorkspaceId,
-    });
-    expect(seeded.status).toBe(200);
-
-    const before = await manageState();
+    const before = await v2State();
+    expect(before).toContain("g13-manage-owner");
 
     /* ── Market actions (the full public + party surface) ── */
     await apiGet(worker, null, "/api/market/listings");
@@ -170,8 +182,8 @@ describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", ()
       reason: "spam",
       details: "بلاغ اختبار",
     });
-    /* The vendor's own workspace actions (his listings — his own manage store
-     * must stay untouched by his MARKET activity). */
+    /* The vendor's own workspace actions (his listings — the Manage v2
+     * store must stay untouched by his MARKET activity). */
     await apiGet(worker, vendorCookie, "/api/market/vendor/overview");
     await apiPost(worker, vendorCookie, "/api/market/vendor/listings", {
       title: "إعلان ثانٍ بعد النشر لا يمس المال",
@@ -256,7 +268,7 @@ describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", ()
     const askBody = (await ask.json()) as { draft?: unknown };
     expect(askBody.draft).toBeDefined();
     /* Even the ask-draft's canonical confirm (a DELIVERY create — proven in
-     * the ask tests) is exercised here to show it touches no manage record. */
+     * the ask tests) is exercised here to show it touches no Manage record. */
     const second = await apiPost(worker, owner.cookieHeader, "/api/delivery/requests", {
       driverProfileId: driver.driverProfileId,
       needType: "deliver_to_customer",
@@ -270,42 +282,8 @@ describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", ()
     });
     expect(second.status).toBe(201);
 
-    /* ── The assertion: byte-identical manage state after ALL of it ── */
-    const after = await manageState();
+    /* ── The assertion: byte-identical Manage v2 state after ALL of it ── */
+    const after = await v2State();
     expect(after).toBe(before);
-  });
-
-  it("the ONLY write path is the owner's explicit manage write — a cross-account attempt is refused and writes nothing", async () => {
-    const owner = await signInAs(worker, { sub: "g13-owner2", email: "g13-owner2@example.test" });
-    const ownerWorkspaceId = await createWorkspace(worker, owner.cookieHeader, "مشروع المالك الثاني");
-    const stranger = await signInAs(worker, { sub: "g13-stranger", email: "g13-stranger@example.test" });
-    const strangerWorkspaceId = await createWorkspace(worker, stranger.cookieHeader, "مشروع غريب");
-    const before = await manageState();
-    /* The stranger targets the owner's workspace explicitly — the audited
-     * owner gate refuses (a cross-project context is an honest 403). */
-    await enableManageStore(worker, owner.cookieHeader, ownerWorkspaceId);
-    await enableManageStore(worker, stranger.cookieHeader, strangerWorkspaceId);
-    const refused = await managePut(worker, stranger.cookieHeader, "financial-events", "fe-x", {
-      data: { type: "expense", amountJod: "99" },
-      workspaceId: ownerWorkspaceId,
-    });
-    expect(refused.status).toBe(403);
-    /* And the stranger's own store write is HIS explicit action on HIS
-     * workspace — the normal flow; it must not touch the owner's records. */
-    const ownWrite = await managePut(worker, stranger.cookieHeader, "financial-events", "fe-own", {
-      data: { type: "expense", amountJod: "5", date: "2026-11-22" },
-      workspaceId: strangerWorkspaceId,
-    });
-    expect(ownWrite.status).toBe(200);
-    const after = await manageState();
-    expect(after).not.toBe(before);
-    /* The delta is EXACTLY the stranger's own single record — nothing else. */
-    const db = await rawDb(worker);
-    const rows = await db
-      .prepare("SELECT workspace_id, record_id FROM manage_record")
-      .all<{ workspace_id: string; record_id: string }>();
-    expect(rows.results).toHaveLength(1);
-    expect(rows.results[0]!.record_id).toBe("fe-own");
-    expect(rows.results[0]!.workspace_id).not.toBe(ownerWorkspaceId);
   });
 });

@@ -113,8 +113,10 @@ describe("governance consistency — Group 6 prevention implemented on the remed
   it("schema/export versions stay 40/33 (تصحيح مؤرخ 2026-11-01 DOC-021/S12؛ كان 40/32 بعد DOC-014 S05؛ وكان 39/31 زوج S04 بأمر مالك) and the limits stay pinned between code and docs (no silent raise; gzip 155,300 per ADR-017 dated 2026-10-04)", () => {
     /* S05 (DOC-014، 2026-10-29): ٤٠/٣٣ اليوم (تصحيح مؤرخ 2026-11-01 DOC-021/S12؛ كان ٤٠/٣٢) — عائلة الأطراف المحفوظة بأمر S05
      * المأذون مع كامل أدلة التوافق/الترحيل في النطاق نفسه (نمط D-037). */
-    expect(localSchemaVersion).toBe(42);
-    expect(localExportVersion).toBe(34);
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026): التصدير 34→35 مع انكماش المظروف
+     * إلى العائلات الخمس؛ ثم M6.3 (قرار D-7): المخطط 43 أسقط المخازن الـ34. */
+    expect(localSchemaVersion).toBe(43);
+    expect(localExportVersion).toBe(35);
     expect(RAW_BYTE_LIMIT).toBe(650_000);
     expect(GZIP_BYTE_LIMIT).toBe(155_300);
     const lintScript = rootPackageJson.scripts?.lint ?? "";
@@ -162,16 +164,27 @@ describe("governance consistency — Group 6 prevention implemented on the remed
     /* S05 (DOC-014، 2026-10-29): المخزن الأربعون counterparties (39/31 صار 40/32). */
     /* S14 (DOC-023): عائلتا المنسق (40 ← 42 مخزنًا). */
     /* الملحق §10.2-7-2 (2026-11-22 — DOC-041/WS-251): مخزن سجل اسأل المحلي النصي عند منفذ التخزين في المهائئن كليهما (42 ← 43 مخزنًا — نمط مسودات النماذج). */
-    expect(manifest.objectStores).toHaveLength(43);
+    /* M6.3 (قرار D-7): التسعة الباقية بعد إسقاط مخازن مانج القديمة. */
+    expect(manifest.objectStores).toHaveLength(9);
     const notExported = manifest.objectStores.filter(entry => entry.snapshotField === null);
-    /* S02-A (SH-02/SH-03): مخزن حماية الاستبدال المنفصل انضم للمستثنى من
-     * التصدير — أدلة حماية محلية لا تغادر الجهاز أبدًا. */
-    expect(notExported.map(entry => entry.store).sort()).toEqual([
-      /* الملحق §10.2-7-2 (2026-11-22): سجل اسأل المحلي النصي — عابر خارج المظرف كمسودات النماذج. */
-      "ask-history",
-      "form-drafts",
-      "local-security",
-      "restore-protection",
+    /* S02-A (SH-02/SH-03): مخزن حماية الاستبدال مستثنى من التصدير؛ وM6.1
+     * (المرحلة ٦ — جرد الحذف): عائلات لقطة مخازن مانج المالية القديمة
+     * الأربعة والثلاثين زالت معها (المظروف انكمش إلى العائلات الخمس —
+     * D-1/S6) فصارت خارج التصدير بسبب موثق حتى إسقاطها الفيزيائي في M6.3. */
+    expect(notExported.length).toBe(4);
+    for (const store of ["ask-history", "form-drafts", "local-security", "restore-protection"]) {
+      expect(notExported.some(entry => entry.store === store)).toBe(true);
+    }
+    /* العائلات الخمس الباقية في المظروف (M6.1) — ومنها cost-estimates لأدواتي. */
+    const exportedStores = manifest.objectStores
+      .filter(entry => entry.snapshotField !== null)
+      .map(entry => entry.store);
+    expect(exportedStores.sort()).toEqual([
+      "activity-profile",
+      "command-receipts",
+      "cost-estimates",
+      "local-preferences",
+      "owner-profile",
     ]);
     for (const entry of notExported) {
       expect(entry.notExportedReason.length).toBeGreaterThanOrEqual(10);

@@ -83,7 +83,8 @@ describe("MicroAppShell — UXR-02 scroll-ownership route-kind sync (W01, F-015)
   });
 
   it("mirrors the deep route kind (fixed bottom bar hidden) for editor routes", () => {
-    renderShellAt("/cash/transfer");
+    /* M6.1: المحررات القديمة حُذفت — مثال العمق القانوني نافذة مانج-في₂. */
+    renderShellAt("/manage/op/sale");
     expect(document.documentElement.dataset.microRouteKind).toBe("deep");
   });
 

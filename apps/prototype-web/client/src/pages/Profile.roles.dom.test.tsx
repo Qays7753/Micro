@@ -57,7 +57,6 @@ vi.mock("@/app/useNetworkSession", () => ({
 
 const serviceMocks = vi.hoisted(() => ({
   fetchManageOnlineState: vi.fn(),
-  fetchManageFamilies: vi.fn(),
   startManageLink: vi.fn(),
   confirmManageLink: vi.fn(),
   unlinkManage: vi.fn(),
@@ -77,7 +76,6 @@ vi.mock("@/application/network", async importOriginal => {
     ...actual,
     ApiError: actual.ApiError,
     fetchManageOnlineState: serviceMocks.fetchManageOnlineState,
-    fetchManageFamilies: serviceMocks.fetchManageFamilies,
     startManageLink: serviceMocks.startManageLink,
     confirmManageLink: serviceMocks.confirmManageLink,
     unlinkManage: serviceMocks.unlinkManage,
@@ -163,9 +161,6 @@ beforeEach(() => {
     driver: null,
   };
   serviceMocks.fetchManageOnlineState.mockReset().mockResolvedValue({ configured: true, workspaces: [] });
-  serviceMocks.fetchManageFamilies
-    .mockReset()
-    .mockResolvedValue({ configured: true, workspaces: [], families: [], totalRecords: 0 });
   serviceMocks.fetchDeviceSessions
     .mockReset()
     .mockResolvedValue([{ id: "s1", createdAt: Date.now(), expiresAt: Date.now() + 1000, current: true }]);

@@ -48,7 +48,10 @@ export const DEFAULTS = {
 };
 
 /** الحد الأدنى المتوقع من stores — أقل من هذا يعني تغير بنية المصدر. */
-export const MIN_EXPECTED_STORES = 20;
+/* M6.3 (المرحلة ٦ — جرد الحذف، قرار D-7): المخازن الحية صارت تسعة بعد
+ * إسقاط مخازن مانج المالية القديمة الـ34 (42→43) — الحد الأدنى أُعيد
+ * إرساؤه موثقًا. */
+export const MIN_EXPECTED_STORES = 9;
 
 export const CREATE_STORE_REGEX = /createObjectStore\(\s*([A-Za-z_$][\w$]*)\s*,/g;
 export const CONST_STRING_REGEX = /const\s+([A-Za-z_$][\w$]*)\s*=\s*"([^"]*)"/g;

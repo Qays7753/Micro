@@ -9,7 +9,9 @@
  * بعد الإقلاع من جذر التركيب؛ لا تدخل كومة الإقلاع (سقف gzip المحروس
  * لا يُرفع). جذر التركيب يستورد التنفيذ مباشرةً — الاستثناء الموثق نفسه.
  */
-import type { CostSnapshot } from "@micro-domain/craft-order/index.js";
+/* M6.1 (المرحلة ٦): النوع من النواة المحايدة `costing` (كان عبر إعادة
+ * التصدير التوافقية لمجال محذوف — سابقة M1.1). */
+import type { CostSnapshot } from "@micro-domain/costing/index.js";
 import { calculatePlanningProjection, isBlankPlanningGroup } from "@micro-domain/planning/index.js";
 import type { PlanningCalculationResult } from "@micro-domain/planning/index.js";
 import type { CostEstimate, DraftCostTime } from "@/storage/local/types";
@@ -39,10 +41,12 @@ export type PlanningSaveInput = {
   commission: PlanningPersistCommission | null;
 };
 
-/** S10: نسخة مدخلات حساب التخطيط عند الحفظ (تترقى مع تغير النموذج). */
-export const PLANNING_INPUT_SCHEMA_VERSION = 1;
-/** S10: نسخة محرك الحساب المسجلة مع النتيجة التاريخية. */
-export const PLANNING_CALCULATION_VERSION = 1;
+/** S10: نسخة مدخلات حساب التخطيط عند الحفظ (تترقى مع تغير النموذج).
+ * لا تُصدَّر (M1.11/knip): لا مستورد لها خارج الوحدة — تُستهلك محليًا أدناه. */
+const PLANNING_INPUT_SCHEMA_VERSION = 1;
+/** S10: نسخة محرك الحساب المسجلة مع النتيجة التاريخية.
+ * لا تُصدَّر (M1.11/knip): لا مستورد لها خارج الوحدة — تُستهلك محليًا أدناه. */
+const PLANNING_CALCULATION_VERSION = 1;
 
 const id = (prefix: string) =>
   globalThis.crypto?.randomUUID?.() ?? `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;

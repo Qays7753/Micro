@@ -63,8 +63,7 @@ export default function CostCalculator() {
   const returnPath = useReturnPath();
   const search = useSearch();
   const requestedEstimateId = estimateIdFromSearch(search);
-  const { costEstimates, planningCalculations, dataVersion, notifyDataChanged, inventory } =
-    usePrototypeServices();
+  const { costEstimates, planningCalculations, dataVersion, notifyDataChanged } = usePrototypeServices();
 
   /* قائمة الحسابات المحفوظة — تُقرأ من بيتها عبر الخدمة حصرًا. */
   const [savedEstimates, setSavedEstimates] = useState<readonly CostEstimate[]>([]);
@@ -473,7 +472,10 @@ export default function CostCalculator() {
           key={openedLegacy.id}
           estimate={openedLegacy}
           service={costEstimates}
-          inventory={inventory}
+          /* M6.1 (المرحلة ٦ — R-14): لا مخزون في النظام الجديد فمقترحات
+           * المواد من مخزون مانج القديم انتهت معه؛ المحرر التوافقي يقبل
+           * غيابها (null) ويبقى الإدخال اليدوي كاملًا. */
+          inventory={null}
           onSaved={() => {
             void refreshList();
           }}

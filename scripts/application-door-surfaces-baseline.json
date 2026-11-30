@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "R5/S2 ratchet baseline (check-application-door-surfaces.mjs): exact value+type export surfaces of every application door (any-depth index.ts) plus the production application root-file set. Widening, shrinking, an unregistered new door/nested barrel/root barrel/root file, a deleted door, or a wildcard export (export * / export * as ns) all FAIL. Deliberate surface changes update this file in the same PR with a dated note. | Dated additions (2026-11-22, Post-Group 6 continuous completion/DOC-041, owner order 7593b9c4): (G01) network door +4 values/+2 types for the account role-lifecycle commands (final decision ب/Q5); (G02) the NEW admin door registered with its exact surface — the Q129 Platform Admin panel unit (pages/admin + application/admin) built as a separate unit for later extraction, zero Manage financial access.",
+  "description": "R5/S2 ratchet baseline (check-application-door-surfaces.mjs): exact value+type export surfaces of every application door (any-depth index.ts) plus the production application root-file set. Widening, shrinking, an unregistered new door/nested barrel/root barrel/root file, a deleted door, or a wildcard export (export * / export * as ns) all FAIL. Deliberate surface changes update this file in the same PR with a dated note. | Dated additions (2026-11-22, Post-Group 6 continuous completion/DOC-041, owner order 7593b9c4): (G01) network door +4 values/+2 types for the account role-lifecycle commands (final decision ب/Q5); (G02) the NEW admin door registered with its exact surface — the Q129 Platform Admin panel unit (pages/admin + application/admin) built as a separate unit for later extraction, zero Manage financial access. | M5.4 (2026-11-28, Phase-5 continuous execution): manage/api door +1 value (fetchRecentActivity — آخر 5 حركات C-10 للصفحة P-30 §10) و+1 type (ActivityRow)؛ المسار GET /api/manage-v2/recent-activity قراءة فقط خلف R-24. | M5.5 (2026-11-28, Phase-5 continuous execution): manage/api door +3 values (addManageBox/mergeManageBoxes/splitManageBoxes — كتابات عمليات الصناديق §5 P-38/P-39/P-40). | M5.6 (2026-11-28, Phase-5 continuous execution): manage/api door +4 values (fetchActivityLog/fetchOperationDetails/fetchBalanceLine قراءات P-41/P-42/P-45 + addPriorBalance كتابة P-46) و+5 types. | M5.7 (2026-11-28, Phase-5): +3 values (فروق المطابقة قراءةً وإنهاؤها وتحويل §7.1-2) و+2 types. | M6.5 (2026-11-29, Phase-6 owner decision 3/D-8): network door -6 values/-7 types — قراءات السجلات والعائلات ومسار الترحيل القديم لخدمة Manage المتصلة (families/records/migrate) غادرت مع مخزن manage_record وخادمه؛ الباقي حالة الربط والوضع المحروس فقط (السطح المالي الحي في باب manage/api). | Post-Execution Audit (2026-11-29, owner-ordered autonomous audit): manage/api door +2 types (ManageOperationMessages/ManageCompanionData — عقد بيانات رسائل نتيجة العملة والرفيق المسطّحة كما يرسلها معالج M2.4 حرفيًا؛ كانت الصفحات تقرأ شكلًا متداخلًا لا يرسله الخادم فماتت نافذة P-72 على مسار التسليم)؛ PC-3 توسيع مقصود مؤرخ بنفس الـPR.",
   "notes": [
     "S16 (DOC-025, 2026-11-03): home door surface re-anchored with UNIT-003 — the S16 view model types (glimpse + follow-up brief) replace the retired W43 shapes (facts/insight/period-number/today-item); PC-3 intentional change in the same PR.",
     "UXR-05/W04 (PERF-003 — عقد ٣٠ §2.2، تسجيل في فحوص المرحلة النهائية W05 2026-11-06): باب النشاط أضاف النوع ActivityReadPage لسطح سجل النشاط (قراءة بحد مُفصح عنه وhasMore حقيقي) — توسيع مقصود موثق في نفس الـPR #384 بأمر المرحلة النهائية (DOC-032/WS-248)؛ مستهلكه FinanceActivity واختباره activityService.paging/FinanceActivity.paging.",
@@ -16,522 +16,31 @@
     "الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §5.3، نفس-الـPR 2026-11-22): +نوعان على باب الشبكة (AskDraftField وAskDraftProposal) — نوعا مسودة Ask القابلة للتحرير لمستهلكيهما (AskDraftCard وAskMicro)؛ تصحيح ما فات توصيلهما في الالتزام الأصلي؛ توسيع مقصود PC-3.",
     "الملحق §10.2-7 (DOC-041/WS-251 — أمر المالك 2026-11-22، نفس-الـPR): باب الشبكة أضاف دالتي موافقة اسأل Micro القابلة للسحب (grantAskConsent/revokeAskConsent) ونوع حالة الحكم AskGovernance (الموافقة + الحدان اليوميان: ٢٠ سؤالًا و١٠٠٠٠ نيورون بلا مسار مدفوع) — توسيع مقصود موثق (PC-3)؛ مستهلكه صفحة AskMicro واختبارات AskMicro.governance.dom.",
     "الملحق §10.2 (DOC-041/WS-251 — أمر المالك 2026-11-22، نفس-الـPR): باب جديد لبيت اسأل Micro (application/ask) — السجل المحلي النصي وبناء الحدث المالي المقترح؛ تسجيل الباب الجديد بأساسه المضبوط (4 قيم ونوع واحد) كسابقة باب admin المسجل بأمر الاستكمال نفسه (PC-3 مؤرخ).",
-    "الملحق §10.2-7-2 (قرار المالك 2026-11-22 — DOC-041/WS-251، إعادة إرساء موثقة بنفس الـPR): باب اسأل أعيد إرساؤه — الدرجان الحرّان القديمان (loadAskHistory/recordAskExchange) خرجا ودخلت الخدمة القابلة للحقن AskHistoryService تركّبها جذر التركيب كالمعتاد، بعد أن صار السجل المحلي عند منفذ التخزين في المهايئين كليهما (نمط مسودات النماذج — listAskHistory/saveAskHistoryEntry)؛ النوع AskHistoryEntry كما هو."
+    "الملحق §10.2-7-2 (قرار المالك 2026-11-22 — DOC-041/WS-251، إعادة إرساء موثقة بنفس الـPR): باب اسأل أعيد إرساؤه — الدرجان الحرّان القديمان (loadAskHistory/recordAskExchange) خرجا ودخلت الخدمة القابلة للحقن AskHistoryService تركّبها جذر التركيب كالمعتاد، بعد أن صار السجل المحلي عند منفذ التخزين في المهايئين كليهما (نمط مسودات النماذج — listAskHistory/saveAskHistoryEntry)؛ النوع AskHistoryEntry كما هو.",
+    "M1.9a (Wave C fix-up — §10/§11 + §14.2/D-7، 2026-11-26، نفس الـPR): باب كتالوج نصوص مانج الجديد manage/strings سُجل بسطحه الحي المضبوط — ٣ قيم (MANAGE_STRING_KEYS وMANAGE_STRINGS_AR وt) ونوع واحد (ManageStringKey). نص مهمة M1.9a توقع أيضًا translate وTextCatalog ولم تنفذهما M1.8 (مواصفة M1.8 تسمي t(key) وحدها) — الأساس يثبت السطح الحي لا التوقع (PC-3 مؤرخ)؛ التسجيل بتصحيح M1.9a المعتمد من المالك.",
+    "M5.1 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR 2026-11-28): بابان جديدان لبيت مانج العميل — manage/api (عميل HTTP رفيع لعمليات §5 وقراءات §8: ٤ قيم و٨ أنواع) وmanage/presentation (تنسيق الإدخال R-1a/R-20 والعرض R-19/R-21 واستيفاء الكتالوج وخرائط الأخطاء: ٨ قيم) — سابقة باب manage/strings نفسها (PC-3 مؤرخ).",
+    "M5.2 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR 2026-11-28): توسيع مقصود للبابين — manage/api (+7 قيم: قراءة حالة المشروع وسجل المطابقة وصفوف الطلبات وكشف الانقطاع وإعادة التسمية والتحصيل/السداد الفوري لـP-13؛ +3 أنواع) وmanage/presentation (+قيمتان: تنسيق اللوحة R-20/G-24 ويوم الغد بالنواة المشتركة)؛ PC-3 مؤرخ بنفس الـPR.",
+    "M6.1 (المرحلة ٦ — جرد الحذف، 2026): أُزيلت أبواب مانج المالية القديمة [activity, agreements, assets, budgets, cash, catalog, collections, cost, drafts, finance, financial-pulse, financial-records, follow-up, fulfillment, home, inventory, loans, owner-money, parties, scheduling, suppliers] مع مجالاتها وصفحاتها (قرار D-1/D-7) — إعادة إرساء موثقة: الخرائط أدناه هي الشجرة الحية وحدها (١٦ بابًا)؛ باب time انكمش إلى حد «اليوم» المعياري وحده، وباب transfers فقد صدّرات منسق استكمال الحسابات والإدخال الافتتاحي الموجه مع ملفاتهما المحذوفة، وباب ask فقد بانيتي الأحداث المالية المقترحة (انكماش مقصود موثق بنفس الالتزام).",
+    "M6.2 (المرحلة ٦ — تقليص القدرات، 2026-11-28): باب التفضيلات −قيمة isKnownCapabilityId و−نوع CapabilityId مع حذف طبقة القدرات كاملة (إرساء موثق نفس-الـPR).",
+    "2026-11-29 post-execution audit (owner order, feature/manage-v2 H-batch): manage/api door widened with two read-only no-entity endpoints — fetchNameSuggestions (+NameSuggestionsResponse, prior names for C-05 suggestions) and fetchProductDraft (+ProductDraftResponse, server-computed unit cost for the product editor per R-23 V1). Intentional, same-PR baseline update.",
+    "G2 (أمر المالك — الدفعة الأخيرة، 30/11/2026): توسيع مقصود باب manage/api برمز واحد — installManageAppReturnAbsenceCheck (فحص الانقطاع عند الرجوع للتطبيق بعد ≥ 60 دقيقة بالخلفية — R-6: «فتح التطبيق» يعني تشغيله أو الرجوع له)؛ الباقي داخلية للبيت (العتبة ودالة القرار) بلا عرض بابي — التسجيل بنفس إيداع G2 نفسه."
   ],
   "doors": {
-    "activity": {
-      "value": [],
-      "type": [
-        "ActivityEffectClass",
-        "ActivityFamily",
-        "ActivityReadPage",
-        "ActivityRecord",
-        "ActivityService"
-      ]
-    },
-    "agreements": {
+    "admin": {
       "value": [
-        "agreementPriceIsReady",
-        "agreementSummaryParts",
-        "applyProtectionPriceAsStart",
-        "classifyFollowUpDate",
-        "clearScheduleProposal",
-        "consumeScheduleProposal",
-        "protectionPriceIsReadyForAgreement",
-        "readScheduleProposal",
-        "startAgreementPrice",
-        "storeScheduleProposal"
+        "adminCancelBooking",
+        "fetchAdminDecisions",
+        "fetchAdminQueues",
+        "searchAdminUsers",
+        "suspendAdminIdentity"
       ],
-      "type": [
-        "AgreementContextService",
-        "AgreementResult",
-        "AgreementService",
-        "AgreementSourceValue"
-      ]
+      "type": ["AdminDecision", "AdminQueueItem", "AdminQueues", "AdminUserResult"],
+      "wildcards": []
     },
-    "assets": {
-      "value": [],
-      "type": [
-        "AssetOverviewRead",
-        "AssetService",
-        "AssetSummaryRow"
-      ]
-    },
-    "budgets": {
-      "value": [
-        "ExpenseBudgetService"
-      ],
-      "type": [
-        "ExpenseBudgetMonthList",
-        "ExpenseBudgetStatusLine",
-        "ExpenseBudgetStatusesReading"
-      ]
-    },
-    "cash": {
-      "value": [
-        "CashContinuityService",
-        "WalletLedgerService",
-        "cashCountDifferenceReason",
-        "cashCountSettlementNote"
-      ],
-      "type": [
-        "CashContinuityOverview",
-        "CashWalletBalance",
-        "WalletLedgerOverview"
-      ]
-    },
-    "catalog": {
-      "value": [],
-      "type": [
-        "CatalogService",
-        "TemplatePlannedCost",
-        "TemplatePlannedCostService"
-      ]
-    },
-    "collections": {
-      "value": [],
-      "type": [
-        "CollectionOutcome",
-        "CollectionReversalPreview",
-        "CollectionReversalResult",
-        "CollectionReversalService",
-        "CollectionService",
-        "ReceivableSource",
-        "ReversibleSaleCollection",
-        "SaleCollectionReversalPreview",
-        "SaleCollectionReversalService"
-      ]
-    },
-    "cost": {
-      "value": [],
-      "type": [
-        "CostEditorInput",
-        "CostService",
-        "GroupedCostEditorInput"
-      ]
-    },
-    "diagnostics": {
-      "value": [
-        "localDiagnostics",
-        "routeTemplateFor"
-      ],
-      "type": []
-    },
-    "drafts": {
-      "value": [
-        "FormDraftService"
-      ],
-      "type": [
-        "FormDraftValues"
-      ]
-    },
-    "estimates": {
-      "value": [],
-      "type": [
-        "CostEstimateInput",
-        "CostEstimateService"
-      ]
-    },
-    "finance": {
-      "value": [
-        "DueDatesService",
-        "IntegrityCheckService",
-        "PAYMENT_SOURCE_UNSET",
-        "PeriodComparisonService",
-        "ProfitToCashBridgeService",
-        "ProjectFinancialService",
-        "RecurringExpenseService",
-        "RecurringWorkService",
-        "StatementMarkdownService",
-        "StatementService",
-        "UpcomingService",
-        "isPeriodActive",
-        "previousEqualPeriod",
-        "resolveDefaultPaymentSource",
-        "resolvePeriodPreset"
-      ],
-      "type": [
-        "BridgeState",
-        "FinanceBlockId",
-        "FinanceState",
-        "FinancialInsights",
-        "FinancialMetricEvidence",
-        "IntegrityCheckReport",
-        "IntegrityCheckResult",
-        "IntegrityCheckStatus",
-        "IntegrityOffenderSummary",
-        "PayableDueRow",
-        "PayablesAgingOverview",
-        "PeriodComparisonReading",
-        "ProfitToCashBridgeReading",
-        "ProjectFinancialPosition",
-        "RecordedPeriodResult",
-        "RecurringExpenseDetailReading",
-        "RecurringExpenseSeriesCardReading",
-        "RecurringWorkPolicyInput",
-        "RecurringWorkReading",
-        "RecurringWorkReadings",
-        "SettleablePayable",
-        "StatementExpenseCategoryGroup",
-        "StatementLine",
-        "StatementReading",
-        "UpcomingBlockResult",
-        "UpcomingEntry",
-        "UpcomingOverview"
-      ]
-    },
-    "financial-pulse": {
-      "value": [],
-      "type": [
-        "FinancialPulseService",
-        "LocalFinancialPulse"
-      ]
-    },
-    "financial-records": {
-      "value": [
-        "CorrectionHistoryService",
-        "RetainedDepositService",
-        "deriveExpenseCategorySuggestions",
-        "expandExpenseRecordIntent",
-        "matchesSharedBillOwnerPartConfirmation",
-        "normalizeCategoryLabelInput",
-        "sharedBillOwnerPartConfirmationOf"
-      ],
-      "type": [
-        "CorrectionDigest",
-        "CorrectionHistoryEntry",
-        "CorrectionHistoryGroup",
-        "CorrectionHistoryKind",
-        "RetainedDepositRow",
-        "SharedBillOwnerPartConfirmation",
-        "SharedExpenseRecordInput"
-      ]
-    },
-    "follow-up": {
-      "value": [
-        "UnifiedFollowUpService",
-        "projectFollowUp"
-      ],
-      "type": [
-        "DailyFollowUp",
-        "DailyFollowUpService",
-        "FollowUpFilter",
-        "FollowUpGroup",
-        "FollowUpProjection",
-        "FollowUpSourceKey",
-        "FollowUpSourceState",
-        "FollowUpTask",
-        "FollowUpTaskKind",
-        "PayablesAgingReader",
-        "ReceivablesReader",
-        "SettleablePayablesReader",
-        "UnifiedFollowUpReading",
-        "UnifiedFollowUpResult"
-      ]
-    },
-    "fulfillment": {
-      "value": [],
-      "type": [
-        "DeliveryConsumptionAction",
-        "DeliveryReview",
-        "DeliveryReviewService",
-        "DepositOverview",
-        "FulfillmentResult",
-        "FulfillmentService"
-      ]
-    },
-    "home": {
-      "value": [],
-      "type": [
-        "HomeControlCenterViewModel",
-        "HomeFinancialGlimpse",
-        "HomeFollowUpBrief",
-        "HomeFollowUpRow",
-        "HomeGlimpseNumber",
-        "HomeGlimpsePeriodKind",
-        "HomeGlimpsePeriodNumbers"
-      ]
-    },
-    "input": {
-      "value": [
-        "allowsEnglishNumericText",
-        "blurEnglishNumericText",
-        "echoQuantityMilli",
-        "focusEnglishNumericText",
-        "formatEnglishNumericValue",
-        "formatEnglishQuantityEcho",
-        "normalizeAsciiDigits",
-        "parseEnglishNumericText",
-        "parseEnglishQuantityText",
-        "percentToBpsExact"
-      ],
-      "type": [
-        "EnglishNumericKind"
-      ]
-    },
-    "inventory": {
-      "value": [
-        "InventoryMaterialService",
-        "materialUnitLabel",
-        "readMaterialSuggestions",
-        "resolveInventoryMovementType"
-      ],
-      "type": [
-        "InventoryActivationState",
-        "InventoryMaterialOverview",
-        "InventoryMovementRouteType",
-        "InventoryOverview",
-        "InventoryReferences",
-        "MaterialSuggestion",
-        "OrderActualMaterialComparison",
-        "PeriodWasteReading",
-        "PurchaseReceiptStatus"
-      ]
-    },
-    "loans": {
-      "value": [
-        "ReceivedLoanService"
-      ],
-      "type": [
-        "LoanOverviewRead",
-        "LoanService",
-        "LoanSummaryRow",
-        "ReceivedLoanOverviewRead",
-        "ReceivedLoanSummaryRow"
-      ]
-    },
-    "owner-money": {
-      "value": [
-        "OwnerEntitlementService"
-      ],
-      "type": [
-        "CrossModelOwnerDuplicate",
-        "OwnerEntitlementOverview",
-        "OwnerMoneyOverview"
-      ]
-    },
-    "parties": {
-      "value": [
-        "purchasePartySnapshotOf",
-        "salePartySnapshotOf",
-        "supplierDisplayLabelOf"
-      ],
-      "type": [
-        "PartyAccountEntry",
-        "PartyDirectoryOverview",
-        "PartyDirectoryResult",
-        "PartyDirectoryService",
-        "PartyDirectoryServiceStore",
-        "PartyMovement",
-        "PartyMovementKind",
-        "RenamePartyInput",
-        "SavePartyInput",
-        "SetPartyArchiveInput"
-      ]
-    },
-    "preferences": {
-      "value": [
-        "isKnownCapabilityId",
-        "isOfferingPreference"
-      ],
-      "type": [
-        "BrowserPersistenceReading",
-        "CapabilityId",
-        "OfferingPreference",
-        "PreferenceService",
-        "ThemePreference"
-      ]
-    },
-    "scheduling": {
-      "value": [
-        "activeDeliveryLens",
-        "activeEntries",
-        "bucketOfDate",
-        "buildCapacityDecisionViewModel",
-        "compareEntries",
-        "entriesForDate",
-        "readScheduleCommunity",
-        "windowOf"
-      ],
-      "type": [
-        "ActiveDeliveryRow",
-        "DerivedScheduleStatus",
-        "MonthOverview",
-        "RecurrenceView",
-        "ScheduleCommunity",
-        "ScheduleCommunityEntry",
-        "ScheduleDay",
-        "ScheduleOverview",
-        "ScheduleReadResult",
-        "ScheduleReadStore",
-        "ScheduleRecurrenceService",
-        "ScheduleService",
-        "ScheduleWindow",
-        "ScheduledOrder"
-      ]
-    },
-    "security": {
-      "value": [
-        "retireLocalLockRecord"
-      ],
-      "type": [
-        "LockRetirementOutcome"
-      ]
-    },
-    "suppliers": {
-      "value": [],
-      "type": [
-        "SupplierPurchaseService",
-        "SupplierPurchaseSummary"
-      ]
-    },
-    "time": {
-      "value": [
-        "todayInAmman"
-      ],
-      "type": [
-        "ActualTimeService",
-        "OperatingModeValue"
-      ]
-    },
-    "transfers": {
-      "value": [
-        "AccountCompletionService",
-        "IMPORT_FILE_BYTES_LIMIT_MESSAGE",
-        "MAX_IMPORT_FILE_UNITS",
-        "createAccountCompletionHarness",
-        "isWithinImportFileBytes"
-      ],
-      "type": [
-        "AccountCompletionInput",
-        "AccountCompletionPlan",
-        "AccountCompletionPreview",
-        "AccountCompletionServiceResult",
-        "BoundRestoreIntent",
-        "CompletionAnswer",
-        "GuidedOpeningImportPreview",
-        "GuidedOpeningImportService",
-        "LocalTransferService",
-        "PreparedImport",
-        "RestoreIntentContext",
-        "RestoreResult",
-        "SummaryAnswer",
-        "TransferPreview",
-        "TransferSummary"
-      ]
-    },
-    "planning": {
-      "value": [
-        "previewPlanningCalculation",
-        "suggestPlanningPrice",
-        "computeHourValue",
-        "computeSalesQuantity",
-        "computeInvoiceShare",
-        "computeIdeaReview",
-        "IDEA_REVIEW_QUESTIONS"
-      ],
-      "type": [
-        "PlanningToolsResult"
-      ]
-    },
-    "network": {
-      "value": [
-        "ApiError",
-        "apiDownload",
-        "apiFetch",
-        "apiUpload",
-        "applyManageMigration",
-        "askQuestion",
-        "cancelDriverDraft",
-        "cancelSupplierDraft",
-        "confirmManageLink",
-        "createWorkspace",
-        "fetchAskStatus",
-        "fetchDeviceSessions",
-        "fetchManageFamilies",
-        "fetchManageFamilyRecords",
-        "fetchManageMigrationStatus",
-        "fetchManageMode",
-        "fetchManageOnlineState",
-        "fetchSession",
-        "generateManageProofSecret",
-        "grantAskConsent",
-        "newIdempotencyKey",
-        "registerPushSubscription",
-        "removeDriverRole",
-        "removePushSubscription",
-        "removeSupplierRole",
-        "revokeAskConsent",
-        "rollbackManageMigration",
-        "saveManageRecord",
-        "signOut",
-        "signOutAllDevices",
-        "startGoogleSignIn",
-        "startManageLink",
-        "unlinkManage"
-      ],
-      "type": [
-        "ApiCallOptions",
-        "ApiErrorShape",
-        "AskAnswer",
-        "AskDraftField",
-        "AskDraftProposal",
-        "AskGovernance",
-        "AskStatus",
-        "AskStatusContext",
-        "DeviceSession",
-        "ManageFamilies",
-        "ManageFamilyRecords",
-        "ManageFamilySummary",
-        "ManageLinkStartResult",
-        "ManageMigrationEntry",
-        "ManageMigrationReceipt",
-        "ManageOnlineState",
-        "ManageRecordSaveResult",
-        "ManageRecordView",
-        "ManageWorkspaceOnlineState",
-        "NetworkSession",
-        "NetworkWorkspace",
-        "RoleDraftCancelled",
-        "RoleRemoved"
-      ]
-    },
-    "market": {
-      "value": [
-        "attachListingMedia",
-        "browseMarketListings",
-        "confirmListingAvailability",
-        "createListingDraft",
-        "directUpdateListing",
-        "estimateMaterialValue",
-        "fetchListingDetail",
-        "fetchMarketMeta",
-        "fetchMarketOpsCounts",
-        "fetchVendorListingDraft",
-        "fetchVendorOverview",
-        "formatMicroJodAsJod",
-        "listingLifecycleAction",
-        "putMarketCategories",
-        "reportListing",
-        "revealSupplierPhone",
-        "submitListing",
-        "toggleSavedListing",
-        "updateListingDraft",
-        "uploadListingImage",
-        "upsertVendorProfile"
-      ],
-      "type": [
-        "EstimateInput",
-        "EstimateResult",
-        "ListingDraftInput",
-        "ListingVariant",
-        "MarketCategoryNode",
-        "MarketMeta",
-        "PublicListingDetail",
-        "PublicListingSummary",
-        "VendorListingDraft",
-        "VendorOverview"
-      ]
+    "ask": {
+      "value": ["AskHistoryService"],
+      "type": ["AskHistoryEntry"],
+      "wildcards": []
     },
     "delivery": {
       "value": [
@@ -583,35 +92,273 @@
         "DriverRequestSummary",
         "DriverStatementSummary",
         "OwnerRequestSummary"
-      ]
+      ],
+      "wildcards": []
     },
-    "admin": {
+    "diagnostics": {
+      "value": ["localDiagnostics", "routeTemplateFor"],
+      "type": [],
+      "wildcards": []
+    },
+    "estimates": {
+      "value": [],
+      "type": ["CostEstimateInput", "CostEstimateService"],
+      "wildcards": []
+    },
+    "input": {
       "value": [
-        "adminCancelBooking",
-        "fetchAdminDecisions",
-        "fetchAdminQueues",
-        "searchAdminUsers",
-        "suspendAdminIdentity"
+        "allowsEnglishNumericText",
+        "blurEnglishNumericText",
+        "echoQuantityMilli",
+        "focusEnglishNumericText",
+        "formatEnglishNumericValue",
+        "formatEnglishQuantityEcho",
+        "normalizeAsciiDigits",
+        "parseEnglishNumericText",
+        "parseEnglishQuantityText",
+        "percentToBpsExact"
+      ],
+      "type": ["EnglishNumericKind"],
+      "wildcards": []
+    },
+    "manage/api": {
+      "value": [
+        "addManageBox",
+        "addPriorBalance",
+        "addSaleDeliveryCost",
+        "addSaleToTracker",
+        "archiveManageProduct",
+        "cancelOperation",
+        "cancelSale",
+        "collectPayment",
+        "correctOperation",
+        "correctPrice",
+        "createSale",
+        "deliverSale",
+        "detectAbsence",
+        "fetchActivityLog",
+        "fetchBalanceLine",
+        "fetchCollectContext",
+        "fetchDeliverContext",
+        "fetchLineSuggestions",
+        "fetchManageFigures",
+        "fetchManageProducts",
+        "fetchManageProject",
+        "fetchManageSaleRows",
+        "fetchNameSuggestions",
+        "fetchOperationDetails",
+        "fetchProductDraft",
+        "fetchRecentActivity",
+        "fetchReconcileDiff",
+        "fetchReconciliationLog",
+        "fetchSaleDetails",
+        "fetchSaleDraft",
+        "finishReconcile",
+        "hideSaleFromTracker",
+        "isNetworkFailure",
+        "manageErrorCode",
+        "installManageAppReturnAbsenceCheck",
+        "mergeManageBoxes",
+        "ownerDeposit",
+        "ownerWithdrawal",
+        "payDebt",
+        "recordExpense",
+        "recordPrepayment",
+        "renameProject",
+        "returnSale",
+        "saveManageProduct",
+        "setupProject",
+        "splitManageBoxes",
+        "transferBetweenBoxes",
+        "undoDelivery",
+        "updateSaleFields",
+        "writeOffLine"
       ],
       "type": [
-        "AdminDecision",
-        "AdminQueueItem",
-        "AdminQueues",
-        "AdminUserResult"
-      ]
+        "ActivityCompoundRow",
+        "ActivityLogFilters",
+        "ActivityLogRow",
+        "ActivityRow",
+        "BalanceLineDetails",
+        "CollectContextResponse",
+        "DeliverContextResponse",
+        "Figure",
+        "LineSuggestionsResponse",
+        "ManageCompanionData",
+        "ManageFiguresResponse",
+        "ManageOperationMessages",
+        "ManageOperationResult",
+        "ManagePeriod",
+        "ManageWriteOutcome",
+        "NameSuggestionsResponse",
+        "OperationVersion",
+        "ProductDraftResponse",
+        "ProductItem",
+        "ProjectStateResponse",
+        "ReconcileBoxDiff",
+        "ReconcileDiffResponse",
+        "ReconciliationLogResponse",
+        "SaleDetailsResponse",
+        "SaleDraftResponse",
+        "SaleRow",
+        "SetupBoxOpening",
+        "SetupBoxSlot",
+        "UnknownFigure"
+      ],
+      "wildcards": []
     },
-    "ask": {
+    "manage/presentation": {
       "value": [
-        "constructFinancialEventRecord",
-        "askDraftAmountMinor",
-        "AskHistoryService"
+        "MANAGE_FILS_PER_JOD",
+        "ageTextR19",
+        "fill",
+        "formatDateR21",
+        "formatMonthR21",
+        "jodDashboardAmount",
+        "jodInputText",
+        "manageErrorText",
+        "nextLocalDate",
+        "parseJodInputToFils",
+        "shiftLocalDate",
+        "weekStartAnchor"
+      ],
+      "type": [],
+      "wildcards": []
+    },
+    "manage/strings": {
+      "value": ["MANAGE_STRINGS_AR", "MANAGE_STRING_KEYS", "t"],
+      "type": ["ManageStringKey"],
+      "wildcards": []
+    },
+    "market": {
+      "value": [
+        "attachListingMedia",
+        "browseMarketListings",
+        "confirmListingAvailability",
+        "createListingDraft",
+        "directUpdateListing",
+        "estimateMaterialValue",
+        "fetchListingDetail",
+        "fetchMarketMeta",
+        "fetchMarketOpsCounts",
+        "fetchVendorListingDraft",
+        "fetchVendorOverview",
+        "formatMicroJodAsJod",
+        "listingLifecycleAction",
+        "putMarketCategories",
+        "reportListing",
+        "revealSupplierPhone",
+        "submitListing",
+        "toggleSavedListing",
+        "updateListingDraft",
+        "uploadListingImage",
+        "upsertVendorProfile"
       ],
       "type": [
-        "AskHistoryEntry"
-      ]
+        "EstimateInput",
+        "EstimateResult",
+        "ListingDraftInput",
+        "ListingVariant",
+        "MarketCategoryNode",
+        "MarketMeta",
+        "PublicListingDetail",
+        "PublicListingSummary",
+        "VendorListingDraft",
+        "VendorOverview"
+      ],
+      "wildcards": []
+    },
+    "network": {
+      "value": [
+        "ApiError",
+        "apiDownload",
+        "apiFetch",
+        "apiUpload",
+        "askQuestion",
+        "cancelDriverDraft",
+        "cancelSupplierDraft",
+        "confirmManageLink",
+        "createWorkspace",
+        "fetchAskStatus",
+        "fetchDeviceSessions",
+        "fetchManageMode",
+        "fetchManageOnlineState",
+        "fetchSession",
+        "generateManageProofSecret",
+        "grantAskConsent",
+        "newIdempotencyKey",
+        "registerPushSubscription",
+        "removeDriverRole",
+        "removePushSubscription",
+        "removeSupplierRole",
+        "revokeAskConsent",
+        "signOut",
+        "signOutAllDevices",
+        "startGoogleSignIn",
+        "startManageLink",
+        "unlinkManage"
+      ],
+      "type": [
+        "ApiCallOptions",
+        "ApiErrorShape",
+        "AskAnswer",
+        "AskDraftField",
+        "AskDraftProposal",
+        "AskGovernance",
+        "AskStatus",
+        "AskStatusContext",
+        "DeviceSession",
+        "ManageLinkStartResult",
+        "ManageOnlineState",
+        "ManageWorkspaceOnlineState",
+        "NetworkSession",
+        "NetworkWorkspace",
+        "RoleDraftCancelled",
+        "RoleRemoved"
+      ],
+      "wildcards": []
+    },
+    "planning": {
+      "value": [
+        "IDEA_REVIEW_QUESTIONS",
+        "computeHourValue",
+        "computeIdeaReview",
+        "computeInvoiceShare",
+        "computeSalesQuantity",
+        "previewPlanningCalculation",
+        "suggestPlanningPrice"
+      ],
+      "type": ["PlanningToolsResult"],
+      "wildcards": []
+    },
+    "preferences": {
+      "value": ["isOfferingPreference"],
+      "type": ["BrowserPersistenceReading", "OfferingPreference", "PreferenceService", "ThemePreference"],
+      "wildcards": []
+    },
+    "security": {
+      "value": ["retireLocalLockRecord"],
+      "type": ["LockRetirementOutcome"],
+      "wildcards": []
+    },
+    "time": {
+      "value": ["todayInAmman"],
+      "type": [],
+      "wildcards": []
+    },
+    "transfers": {
+      "value": ["IMPORT_FILE_BYTES_LIMIT_MESSAGE", "MAX_IMPORT_FILE_UNITS", "isWithinImportFileBytes"],
+      "type": [
+        "BoundRestoreIntent",
+        "LocalTransferService",
+        "PreparedImport",
+        "RestoreIntentContext",
+        "RestoreResult",
+        "TransferPreview",
+        "TransferSummary"
+      ],
+      "wildcards": []
     }
   },
-  "rootFiles": [
-    "resultCodes.ts"
-  ]
+  "rootFiles": ["resultCodes.ts"]
 }

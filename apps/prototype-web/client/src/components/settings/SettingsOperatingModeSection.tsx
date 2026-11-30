@@ -6,7 +6,9 @@
 import { type Dispatch, type SetStateAction } from "react";
 import { Hammer, Save } from "lucide-react";
 import type { OperatingWorkMode } from "@/storage/local/types";
-import type { OperatingModeValue } from "@/application/time";
+/* M6.1 (المرحلة ٦ — جرد الحذف): نوع طريقة العمل انتقل مع بيته إلى
+ * application/preferences/operatingMode (مجال الوقت الفعلي حُذف). */
+import type { OperatingModeValue } from "@/application/preferences/operatingMode";
 
 import { Button, FeedbackNote, type FeedbackKind } from "@/components/primitives";
 export type OperatingModeState =

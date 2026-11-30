@@ -176,22 +176,27 @@ describe("layer boundary fixtures — application must not depend on UI (Group 8
   });
 
   it("keeps legitimate application imports passing (application/domain/presentation) and the moved type clean", async () => {
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كان العينان على وحدات
+     * المخزون المحذوفة (inventoryMaterialService و@micro-domain/
+     * inventory-material) — أُعيد إرساء العينات إلى وحدات حية (التقديرات
+     * والتخطيط والمجال المشترك). */
     const legitimate = await ruleIdsFor(
       APPLICATION,
-      'import type { InventoryOverview } from "@/application/inventory/inventoryMaterialService";\nimport type { InventoryMovement } from "@micro-domain/inventory-material/index.js";\nexport type O = InventoryOverview & { m: InventoryMovement };\n',
+      'import type { CostEstimate } from "@/application/estimates/costEstimateService";\nimport type { PlanningInputs } from "@/application/planning/planningToolsService";\nimport type { Money } from "@micro-domain/shared/index.js";\nexport type O = CostEstimate & { p: PlanningInputs; m: Money };\n',
     );
     expect(legitimate).toEqual([]);
-    /* الملف الحقيقي بعد نقل النوع يجب أن يمر نظيفًا على المحرك نفسه — البرهان
-     * أن الحارس لا يمنع المسار القانوني الذي أنشئ له. */
+    /* الملف الحقيقي يجب أن يمر نظيفًا على المحرك نفسه — البرهان أن الحارس
+     * لا يمنع المسار القانوني الذي أنشئ له (M6.1: ملف تقديرات حي بدل
+     * وحدة اقتراحات المخزون المحذوفة). */
     const realSource = await eslint.lintText(
       (await import("node:fs")).readFileSync(
-        path.join(ROOT, "apps/prototype-web/client/src/application/inventory/materialSuggestions.ts"),
+        path.join(ROOT, "apps/prototype-web/client/src/application/estimates/costEstimateService.ts"),
         "utf8",
       ),
       {
         filePath: path.join(
           ROOT,
-          "apps/prototype-web/client/src/application/inventory/materialSuggestions.ts",
+          "apps/prototype-web/client/src/application/estimates/costEstimateService.ts",
         ),
       },
     );
@@ -258,9 +263,10 @@ describe("layer boundary fixtures — application Math rounding boundary (Group 
     /* المجموعة ٩ (STR-006): الاستثناءان الماليان المؤقتان السابقان
      * (deliveryReviewService وg5Service) أُزيل فعليًا — توحيد الكمية ألغى
      * حاجتهما، فالقاعدة العامة تحرسهما الآن مثل بقية ملفات التطبيق. */
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): homeControlCenterService
+     * حُذف مع بيت الرئيسية القديم — أُزيل من القائمة بجرد موثق. */
     for (const relative of [
       "apps/prototype-web/client/src/application/diagnostics/localDiagnosticsService.ts",
-      "apps/prototype-web/client/src/application/home/homeControlCenterService.ts",
       "apps/prototype-web/client/src/application/input/englishNumeric.ts",
     ]) {
       const [result] = await eslint.lintText(await readReal(relative), {
@@ -275,9 +281,13 @@ describe("layer boundary fixtures — application Math rounding boundary (Group 
      * materialSuggestions (اشتقاق roundHalfUp الكنسي) وintegrityCheckService
      * (formatMoneyWithUnit الكنسي) صارا تحت الحظر العام ويظلان نظيفين،
      * فالحد المعلن بصدق: انزلاق Math جديد في أي ملف تطبيق يكشفه الحارس. */
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): ملفا الاستثناءين الرياضيّين
+     * السابقين (materialSuggestions وintegrityCheckService) حُذفا مع عائلتيهما
+     * — استُبدلا بمكافئين حيّين تحت الحظر العام نفسه (خدمة التقديرات
+     * ومدققة أُسر النقل: صفر Math وصفر قواعد محظورة). */
     for (const relative of [
-      "apps/prototype-web/client/src/application/inventory/materialSuggestions.ts",
-      "apps/prototype-web/client/src/application/finance/integrityCheckService.ts",
+      "apps/prototype-web/client/src/application/estimates/costEstimateService.ts",
+      "apps/prototype-web/client/src/application/transfers/transferFamilyValidators.ts",
       /* S02-B (SH-04 — UNIT-042، 2026-10-27): ملف localLockService حُذف مع
        * تقاعد القفل بقرار المالك — استُبدل بمكافئه الحي: وحدة تقاعد السجل
        * (نفس البيت الأمني، نفس الفحص: صفر Math وصفر قواعد محظورة). */

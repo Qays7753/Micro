@@ -20,7 +20,7 @@ describe("MNG-LOCAL-06: import depth/count resource limits", () => {
     expect(measureJsonDepth(null)).toBe(0);
     expect(measureJsonDepth("text")).toBe(0);
     expect(measureJsonDepth({ a: 1 })).toBe(1);
-    expect(measureJsonDepth({ data: { orders: [{ id: 1 }] } })).toBe(4);
+    expect(measureJsonDepth({ data: { costEstimates: [{ id: 1 }] } })).toBe(4);
   });
 
   it("a hostile deeply-nested value is rejected by the depth gate", () => {
@@ -36,19 +36,23 @@ describe("MNG-LOCAL-06: import depth/count resource limits", () => {
   it("an honest export depth passes with a wide margin", () => {
     const honest = {
       format: "micro-prototype-local-export",
-      data: { orders: [{ id: "o-1", items: [{ id: "i-1", note: { deep: { deeper: 1 } } }] }] },
+      data: {
+        costEstimates: [{ id: "e-1", materialItems: [{ id: "i-1", note: { deep: { deeper: 1 } } }] }],
+      },
     };
     expect(isWithinImportDepth(honest)).toBe(true);
   });
 
   it("the family-count verdict rejects a bloated family and a bloated total", () => {
     const bloatedFamily: Record<string, unknown> = {
-      orders: Array.from({ length: MAX_IMPORT_FAMILY_RECORDS + 1 }, (_, index) => ({ id: `o-${index}` })),
+      costEstimates: Array.from({ length: MAX_IMPORT_FAMILY_RECORDS + 1 }, (_, index) => ({
+        id: `e-${index}`,
+      })),
     };
     expect(importFamilyCountVerdict(bloatedFamily)).toEqual({
       ok: false,
       reason: "family",
-      family: "orders",
+      family: "costEstimates",
     });
     // Many families each under the family cap but over the total.
     const bloatedTotal: Record<string, unknown> = {};
@@ -56,7 +60,11 @@ describe("MNG-LOCAL-06: import depth/count resource limits", () => {
       bloatedTotal[`family-${family}`] = Array.from({ length: 1000 }, (_, index) => ({ id: index }));
     }
     expect(importFamilyCountVerdict(bloatedTotal)).toEqual({ ok: false, reason: "total" });
-    const honest: Record<string, unknown> = { orders: [{ id: "o-1" }], profile: null };
+    const honest: Record<string, unknown> = {
+      costEstimates: [{ id: "e-1" }],
+      commandReceipts: [{ id: "c-1" }],
+      profile: null,
+    };
     expect(importFamilyCountVerdict(honest)).toEqual({ ok: true });
   });
 

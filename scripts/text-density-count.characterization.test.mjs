@@ -1,4 +1,14 @@
 /**
+ * M6.5 (المرحلة ٦ — قرار المالك ٣/D-8، نفس-الـPR 2026-11-29): Profile
+ * 66 ← 64 — سطرا «حالة بيانات الخادم» في قسم ربط Manage المتصل غادرا مع
+ * قراءة عائلات manage_record المحذوفة (إعادة تجميد موثقة بنفس البروتوكول).
+ *
+ * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): أُعيد تجميد الذهبي بعد حذف
+ * 48 سطحًا من سجل القياس (PAGES 73 ← 25) في موجة حذف الإدارة القديمة —
+ * نفس بروتوكول الراتشة الموثق («أي تغيير واعٍ في الشاشات أو السقوف يحدث
+ * الذهبي في نفس الـPR»)، وخرائط التمرين انتقلت لأسطح حية (Setup بدل
+ * Home وWalletLedger المحذوفين).
+ *
  * R6-W3/F-009 (2026-10-09): توصيف عقد CLI لعدّاد كثافة النص — قبل الفصل وبعده.
  *
  * الغرض: تثبيت العقد الحرفي الحالي (خروج/مخرجات/ترتيب/سلوك) قبل فصل دفتر
@@ -85,7 +95,9 @@ describe("R6-W3/F-009 — text-density-count.py CLI characterization (byte-exact
   });
 
   it("--list <Page> prints the sorted breakdown for that page only (exit 0)", () => {
-    const run = spawnSync("python3", [SCRIPT, "--list", "WalletLedger"], { cwd: REPO_ROOT, encoding: "utf8" });
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): WalletLedger حُذف — التمرين
+     * على سطح حي (Settings). */
+    const run = spawnSync("python3", [SCRIPT, "--list", "Settings"], { cwd: REPO_ROOT, encoding: "utf8" });
     expect(run.status).toBe(0);
     const listed = run.stdout
       .split("\n")
@@ -96,13 +108,15 @@ describe("R6-W3/F-009 — text-density-count.py CLI characterization (byte-exact
   });
 
   it("negative (R6-W3): an altered policy cap is detected — the engine fails when a cap is tampered below the real count", () => {
-    /* تعديل مدخل سياسة قائم (Home cap → 3) داخل العملية نفسها: المحرك يستهلك
-     * كائن السياسة نفسه، فيفشل الخروج ويطبع التجاوز — «السياسة المعدلة تكشف». */
+    /* تعديل مدخل سياسة قائم (Setup cap → 3) داخل العملية نفسها: المحرك يستهلك
+     * كائن السياسة نفسه، فيفشل الخروج ويطبع التجاوز — «السياسة المعدلة تكشف».
+     * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كان التمرين على Home المحذوف —
+     * انتقل لسطح حي له سقف مسجل (Setup). */
     const run = runPython(
       `import sys\n` +
         `sys.path.insert(0, ${JSON.stringify(path.dirname(POLICY))})\n` +
         `import text_density_policy as policy\n` +
-        `policy.CAPS["Home"] = 3\n` +
+        `policy.CAPS["Setup"] = 3\n` +
         `import runpy\n` +
         `sys.argv = [${JSON.stringify(SCRIPT)}]\n` +
         `try:\n` +
@@ -112,7 +126,7 @@ describe("R6-W3/F-009 — text-density-count.py CLI characterization (byte-exact
     );
     expect(run.status).toBe(1);
     expect(run.stdout).toContain("OVER");
-    expect(run.stdout).toContain("Home");
+    expect(run.stdout).toContain("Setup");
   });
 
   it("negative (R6-W3): a malformed policy entry is rejected loudly by the engine's policy validation (exit 2, clear error)", () => {

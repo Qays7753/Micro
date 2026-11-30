@@ -1,0 +1,25 @@
+-- Phase 6 (M6.5 — owner decision 3, IMPACT §15; TRACKER decision log D-8,
+-- 25/11/2026): drop the v1 connected Manage record store. Repository
+-- migration ONLY — never applied to the shared Neon project by Z AI. The
+-- v1 store's readers, writers, and migration path were removed in the same
+-- task (repository-wide scan: zero reads/writes/references outside
+-- historical documentation); the Manage v2 financial surface lives in the
+-- §3 tables (migrations 0018/0019), which this migration does not touch.
+--
+-- Ordering and safety:
+--   * Forward-only history (§14.4): 0004_manage_records.sql (the creator)
+--     stays untouched — this migration closes the lifecycle it started.
+--   * DROP TABLE removes the table together with its indexes
+--     (idx_manage_record_family) and composite primary key; nothing else
+--     references manage_record (no foreign keys point at it — verified by
+--     the pre-deletion scan).
+--   * Fresh setup (all migrations in order) creates and then drops the
+--     table; an existing schema upgrades by applying this migration after
+--     0019. No data migration and no backup is performed (owner decision
+--     D-1: no data migration — the local export remains the recovery
+--     source; the v1 server copy was derived, never primary).
+--   * The manage_migration receipts table is intentionally NOT dropped
+--     here: only manage_record is authorized by decision 3/D-8. Its
+--     readers/writers left with the migrate endpoints; the dormant table
+--     is disclosed in the M6.5 evidence for a separate owner decision.
+DROP TABLE manage_record;

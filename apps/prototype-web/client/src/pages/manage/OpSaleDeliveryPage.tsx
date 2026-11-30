@@ -1,0 +1,194 @@
+/**
+ * M5.8 (UX P-67 «تكلفة التوصيل التي دفعتها» + §5 OP-SALE-DELIVERY-COST
+ * Q8): توصيل طلب دفعه صاحب المشروع لهذا الطلب — ورقة عمق من P-21/P-42.
+ * مسموحة بأي حالة إلا «ملغى» وأكثر من مرة. صندوق واحد: مفتاح «من مالي
+ * الشخصي» وحده (C-03)؛ صندوقان: ثلاثة خيارات.
+ *
+ * وضع التصحيح (?correct=): الحقول معبّأة والتاريخ الأصلي (OP-CORRECT).
+ * T56: انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useParams, useSearch } from "wouter";
+import { Button, Notice } from "@/components/primitives";
+import { AmountField } from "@/components/manage/AmountField";
+import { DateLine, SourcePicker, resolveSource } from "@/components/manage/opFormParts";
+import { t } from "@/application/manage/strings";
+import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { todayInAmman } from "@/application/time";
+import {
+  addSaleDeliveryCost,
+  correctOperation,
+  fetchManageFigures,
+  fetchOperationDetails,
+  isNetworkFailure,
+  type ManageFiguresResponse,
+  type OperationVersion,
+} from "@/application/manage/api";
+
+export default function OpSaleDeliveryPage() {
+  const [, navigate] = useLocation();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const routeParams = useParams<{ saleId: string }>();
+  const saleId = routeParams.saleId ?? "";
+  const today = todayInAmman();
+  const correctId = params.get("correct");
+  const fromPath = params.get("from");
+
+  const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
+  const [fatalError, setFatalError] = useState<string | null>(null);
+  const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
+  const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
+  const [amountText, setAmountText] = useState("");
+  const [personal, setPersonal] = useState(false);
+  const [source, setSource] = useState<"cash" | "account" | "personal">("cash");
+  const [dateText, setDateText] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const requestId = useRef(globalThis.crypto?.randomUUID() ?? `sdcost-${Math.random()}`);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchManageFigures("month");
+      setFigures(data);
+      const activeBoxes = data.boxes.filter(box => box.status === "active");
+      setSource(
+        (data.lastBoxKind as "cash" | "account" | null) ??
+          (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
+      );
+      if (correctId !== null) {
+        const details = await fetchOperationDetails(correctId);
+        setCorrectOriginal(details);
+        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+        setDateText(details.effectiveOn);
+        if (details.personalMoney) {
+          setPersonal(true);
+          setSource("personal");
+        }
+      }
+      setPhase("ready");
+    } catch (error) {
+      if (isNetworkFailure(error)) {
+        setFatalError(t("E-OFFLINE"));
+        setPhase("error");
+        return;
+      }
+      setPhase("missing");
+    }
+  }, [correctId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (phase === "loading") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
+        <span className="micro-manage-page__loading" />
+      </div>
+    );
+  }
+  if (phase === "error" || phase === "missing") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <div className="micro-manage-sheet__body">
+          <Notice tone="error" role="alert">
+            {phase === "error" ? fatalError : t("e.empty_search")}
+          </Notice>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="secondary" block onClick={() => navigate(`/manage/sale/${saleId}`)}>
+            {t("a.back")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
+  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+  const backTo =
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : saleId.length > 0
+        ? `/manage/sale/${saleId}`
+        : "/manage/activity";
+
+  async function onSave(): Promise<void> {
+    if (amountFils === null || amountFils <= 0) {
+      setFormError(t("E-AMOUNT"));
+      return;
+    }
+    setBusy(true);
+    setFormError(null);
+    try {
+      const effectiveSource = resolveSource({ twoBoxes, personal, source });
+      if (correctId !== null && correctOriginal !== null) {
+        await correctOperation({
+          requestId: requestId.current,
+          operationId: correctId,
+          inputs: {
+            saleId: correctOriginal.saleId ?? saleId,
+            amountFils,
+            source: effectiveSource,
+            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+          },
+        });
+      } else {
+        await addSaleDeliveryCost({
+          requestId: requestId.current,
+          saleId,
+          amountFils,
+          source: effectiveSource,
+          ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+        });
+      }
+      navigate(backTo);
+    } catch (error) {
+      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="micro-manage-sheet" dir="rtl">
+      <h1 className="micro-manage-sheet__title">{t("f.sale_delivery")}</h1>
+      <div className="micro-manage-sheet__body">
+        {/* 2. المبلغ (C-01). */}
+        <AmountField
+          label={t("f.amount")}
+          value={amountText}
+          autoFocus
+          testId="manage-sdelivery-amount"
+          onTextChange={setAmountText}
+        />
+
+        {/* 3. C-03 المصدر. */}
+        <SourcePicker
+          twoBoxes={twoBoxes}
+          personal={personal}
+          onPersonalChange={setPersonal}
+          source={source}
+          onSourceChange={setSource}
+          testId="manage-sdelivery-source"
+        />
+
+        {/* 4. C-04 التاريخ. */}
+        <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-sdelivery-date" />
+
+        {formError ? (
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+        ) : null}
+      </div>
+      <div className="micro-manage-sheet__save">
+        <Button action="commit" block loading={busy} onClick={() => void onSave()}>
+          {t("a.save")}
+        </Button>
+        <Button action="quiet" block onClick={() => navigate(backTo)}>
+          {t("a.back")}
+        </Button>
+      </div>
+    </div>
+  );
+}

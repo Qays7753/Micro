@@ -9,25 +9,18 @@ import {
   semanticStatePresentation,
   type StatePresentation,
 } from "./stateAdapter";
-import { activityStatusLabel } from "./activityLabels";
-import type { ActivityStatus } from "@/application/activity/activityService";
 import type { MicroActivityStatus } from "./stateAdapter";
-
-/* فحص المطابقة النوعية: الاتحاد المحلي يجب أن يطابق ActivityStatus تمامًا
- * (يمنع انحراف المهايئ عن المصدر دون سحب الخدمة إلى عدّاد كثافة النص). */
-type _ActivityStatusSync = MicroActivityStatus extends ActivityStatus
-  ? ActivityStatus extends MicroActivityStatus
-    ? true
-    : never
-  : never;
-const activityStatusSync: _ActivityStatusSync = true;
 
 /*
  * W1 — اختبارات مهايئ الحالات: صون كلمات Micro، صدق الحالات، وعقود العرض.
- * المهايئ لا ينتج كلمات — لذلك نثبّت القاموس القائم كما هو (أي إعادة تسمية
- * عرضية تفشل هنا) ونتحقق من قواعد المعيار: الانتظار ليس نجاحًا، المجهول
- * ليس فشلًا، حالات المعرفة محايدة، والفراغات الثلاثة مميزة.
- */
+ * المهايئ لا ينتج كلمات — لذلك نثبّت القواعد القائمة (أي إعادة تسمية
+ * عرضية تفشل هنا) ونتحقق من معيار الانتظار ليس نجاحًا والمجهول ليس فشلًا
+ * وحالات المعرفة محايدة والفراغات الثلاثة مميزة.
+ *
+ * M6.1 (المرحلة ٦ — جرد الحذف): قاموس كلمات حالة النشاط (activityLabels)
+ * ومصدره (application/activity) حُذفا مع مجال النشاط القديم — اتحاد
+ * MicroActivityStatus المحلي هو التعريف الكنوني الآن، وفحص التزامن مع
+ * المصدر الخارجي تقاعد معه. */
 
 const ALL_SEMANTIC = [
   "success",
@@ -54,15 +47,11 @@ const ALL_KNOWLEDGE = [
 ] as const;
 
 describe("W1 State Adapter: state-word preservation (no renames)", () => {
-  it("the local activity union stays in lockstep with the source ActivityStatus type", () => {
-    expect(activityStatusSync).toBe(true);
-  });
-
-  it("keeps Micro's existing activity status words exactly as they are", () => {
-    expect(activityStatusLabel.active).toBe("ساري");
-    expect(activityStatusLabel.pending).toBe("بانتظار قرار");
-    expect(activityStatusLabel.reversed).toBe("متراجع موثقًا");
-    expect(activityStatusLabel.cancelled).toBe("ملغى");
+  it("the local activity union stays closed over the four live statuses", () => {
+    const live: readonly MicroActivityStatus[] = ["active", "pending", "reversed", "cancelled"];
+    for (const status of live) {
+      expect(() => activityStatePresentation(status)).not.toThrow();
+    }
   });
 
   it("returns presentations only — never a word (the adapter owns markers/tone, not vocabulary)", () => {

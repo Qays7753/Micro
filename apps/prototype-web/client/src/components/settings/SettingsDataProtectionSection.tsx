@@ -19,23 +19,18 @@ import {
   RotateCcw,
   Shield,
   Upload,
-  type LucideIcon,
 } from "lucide-react";
 import { type RefObject } from "react";
 import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
-import type { GuidedOpeningImportPreview } from "@/application/transfers";
 import type { BrowserPersistenceReading } from "@/application/preferences";
 import type { BoundRestoreIntent, TransferSummary } from "@/application/transfers";
-import type { LocalExportFile } from "@/storage/local/types";
 import { DateTimeValue, IntegerValue } from "@/components/presentation/DisplayValue";
 
 import { Button, FeedbackNote, type FeedbackKind } from "@/components/primitives";
 export type SettingsDataProtectionSectionProps = {
-  /* حالة القسم الموحد (مفتوح افتراضيًا؛ الإشعار والوصلة العميقة يفتحانه). */
+  /* حالة القسم الموحد (مفتوح افتراضيًا؛ الإشعار يفتحه). */
   dataSectionOpen: boolean;
   onToggleDataSection: (open: boolean) => void;
-  /* إبراز البطاقة الافتتاحية عند الوصلة العميقة أو الإشعار (سلوك الطبقة القديمة). */
-  guidedAttention: boolean;
   persistence: BrowserPersistenceReading | null;
   lastExport: string | null;
   backupReminder: boolean | null;
@@ -48,10 +43,6 @@ export type SettingsDataProtectionSectionProps = {
   resetNameConfirmation: string;
   setResetNameConfirmation: Dispatch<SetStateAction<string>>;
   diagnosticCopyResult: { kind: FeedbackKind; message: string } | null;
-  /* الإدخال الافتتاحي الموجه ومعاينات الاستعادة — انتقلت من طبقتها القديمة إلى هنا. */
-  guidedPreview: GuidedOpeningImportPreview | null;
-  setGuidedPreview: Dispatch<SetStateAction<GuidedOpeningImportPreview | null>>;
-  restoreCheck: { overall: "PASS" | "WARN" | "UNAVAILABLE" | "FAIL"; note: string } | null;
   /* S02-A/SH-03: النسخة السابقة الدائمة من قاعدة الحماية — تصمد بعد إعادة
    * التحميل (لا حالة واجهة)، ولها استرجاع كامل بنفس خدمة الاستعادة
    * ومعاينتها وتأكيدها (عقد ٠٤٤ B4.4). */
@@ -71,20 +62,12 @@ export type SettingsDataProtectionSectionProps = {
   notifyDataChanged: () => void;
   onToggleBackupReminder: () => void;
   inputRef: RefObject<HTMLInputElement | null>;
-  chooseGuidedOpeningImport: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
-  confirmGuidedOpeningImport: () => Promise<void>;
   confirmImport: () => Promise<void>;
-  /* S17 (DOC-026 / UNIT-033): التنقل غادر هذا القسم — الفحص داخل الصفحة
-   * نفسها الآن؛ الخاصية تبقى للفحص فقط كي لا يتغير عقد الاستهلاك بلا حاجة. */
-  openDataCheck: () => void;
-  guidedCardRef: RefObject<HTMLDivElement | null>;
-  guidedInputRef: RefObject<HTMLInputElement | null>;
 };
 
 export function SettingsDataProtectionSection({
   dataSectionOpen,
   onToggleDataSection,
-  guidedAttention,
   persistence,
   lastExport,
   backupReminder,
@@ -95,9 +78,6 @@ export function SettingsDataProtectionSection({
   resetNameConfirmation,
   setResetNameConfirmation,
   diagnosticCopyResult,
-  guidedPreview,
-  setGuidedPreview,
-  restoreCheck,
   rollbackStatus,
   downloadRestoreBackup,
   startRollbackRestore,
@@ -114,12 +94,7 @@ export function SettingsDataProtectionSection({
   notifyDataChanged,
   onToggleBackupReminder,
   inputRef,
-  chooseGuidedOpeningImport,
-  confirmGuidedOpeningImport,
   confirmImport,
-  openDataCheck,
-  guidedCardRef,
-  guidedInputRef,
 }: SettingsDataProtectionSectionProps) {
   return (
     <details
@@ -244,48 +219,17 @@ export function SettingsDataProtectionSection({
             </p>
             <ul>
               <li>{preview.summary.profile ? "ملف نشاط واحد" : "لا يحتوي ملف نشاط"}</li>
+              <li>{preview.summary.ownerProfile ? "هوية مالك محلية" : "لا يحتوي هوية مالك"}</li>
               <li>
                 {preview.summary.preferences ? "تفضيل مظهر وطريقة عمل محفوظ" : "لا يحتوي تفضيلًا محفوظًا"}
               </li>
               <li>
-                <IntegerValue value={preview.summary.drafts} className="micro-inline-number" /> مسودة
+                <IntegerValue value={preview.summary.costEstimates} className="micro-inline-number" /> حساب
+                تكلفة محفوظ
               </li>
               <li>
-                <IntegerValue value={preview.summary.orders} className="micro-inline-number" /> طلب ·{" "}
-                <IntegerValue value={preview.summary.directSales} className="micro-inline-number" /> بيع مباشر
-              </li>
-              <li>
-                <IntegerValue value={preview.summary.schedules} className="micro-inline-number" /> موعد
-              </li>
-              <li>
-                <IntegerValue value={preview.summary.supplierPurchases} className="micro-inline-number" />{" "}
-                شراء مواد
-              </li>
-              <li>
-                <IntegerValue value={preview.summary.cashWallets} className="micro-inline-number" /> محافظ نقد
-                و
-                <IntegerValue
-                  value={preview.summary.cashContinuityEntries}
-                  className="micro-inline-number"
-                />{" "}
-                آثار افتتاح/تحويل/تصحيح
-              </li>
-              <li>
-                <IntegerValue value={preview.summary.materials} className="micro-inline-number" /> مواد و
-                <IntegerValue
-                  value={preview.summary.inventoryMovements}
-                  className="micro-inline-number"
-                />{" "}
-                حركات مخزون
-              </li>
-              <li>
-                <IntegerValue value={preview.summary.snapshots} className="micro-inline-number" /> نسخة تكلفة
-                و<IntegerValue value={preview.summary.events} className="micro-inline-number" /> حدث
-                مالي/تشغيلي داخل الطلب
-              </li>
-              <li>
-                <IntegerValue value={preview.summary.actualTimeRecords} className="micro-inline-number" /> سجل
-                وقت فعلي تفسيري مستقل عن المال
+                <IntegerValue value={preview.summary.commandReceipts} className="micro-inline-number" /> إيصال
+                أوامر (دليل استرداد)
               </li>
             </ul>
             <p className="micro-field-error">
@@ -303,9 +247,12 @@ export function SettingsDataProtectionSection({
             {/* ٥.٧: معاينة الاستعادة تعرض ما سيُستبدل — أرقامك الحالية مقابل محتوى الملف. */}
             {currentSummary ? (
               <p>
-                <b>ما سيُستبدل من بياناتك الحالية:</b> {currentSummary.orders} طلب ·{" "}
-                {currentSummary.directSales} بيع مباشر · {currentSummary.financialEvents} حدث مالي ·{" "}
-                {currentSummary.costEstimates} تقدير محفوظ · {currentSummary.cashWallets} محفظة.
+                {/* M6.1 (المرحلة ٦): العائلات الخمس الباقية هي محتوى الاستبدال —
+                    لا محافظ ولا طلبات ولا أحداث في المخزن المحلي بعد جرد الحذف. */}
+                <b>ما سيُستبدل من بياناتك الحالية:</b> {currentSummary.profile ? "ملف نشاط" : "بلا ملف نشاط"}{" "}
+                · {currentSummary.ownerProfile ? "هوية مالك" : "بلا هوية مالك"} ·{" "}
+                {currentSummary.preferences ? "تفضيلات محفوظة" : "بلا تفضيلات"} ·{" "}
+                {currentSummary.costEstimates} حساب تكلفة · {currentSummary.commandReceipts} إيصال أوامر.
               </p>
             ) : null}
             {/* EXE-014 (DATA-001 / AUD-NEW-09): الاستثناءات المقصودة تُفصح في
@@ -362,120 +309,9 @@ export function SettingsDataProtectionSection({
             </div>
           </article>
         ) : null}
-        {restoreCheck ? (
-          <article className="micro-setting-row" data-status={restoreCheck.overall} role="status">
-            {/* تصحيح مؤرخ 2026-11-06 (UXR-W05/مراجعة 2): حكم الفحص غير المتزامن
-                يُعلن بمنطقة حية مهذبة — لحظة ثقة مالية (WCAG 4.1.3/SOP-12). */}
-            <div>
-              <strong data-status={restoreCheck.overall}>{restoreCheck.note}</strong>
-              {/* S17 (DOC-026 / UNIT-033): الفحص داخل الإعدادات نفسها — يفتح
-                  القسم ويمرر النظر إليه (المسار المستقل تقاعد). */}
-              <button className="micro-text-action" type="button" onClick={openDataCheck}>
-                افتح فحص البيانات
-              </button>
-            </div>
-          </article>
-        ) : null}
-        {/* ٥ — الإدخال الافتتاحي الموجه (يكتب مرة على فراغ) — انتقل إلى القسم الموحد
-            محافظًا على الوصلة العميقة ?focus=guided-import (scrollIntoView) وبطاقته المركّزة. */}
-        <div
-          ref={guidedCardRef}
-          className="micro-settings-focused-card"
-          data-focused={guidedAttention || undefined}
-        >
-          <section className="micro-form-card" aria-labelledby="guided-opening-title">
-            <div className="micro-section-heading">
-              <div>
-                <span className="micro-overline">بداية محدودة</span>
-                <h2 id="guided-opening-title">استيراد بيانات البداية</h2>
-              </div>
-              <Upload aria-hidden="true" />
-            </div>
-            <p>
-              أدخل نشاطًا ومحافظ نقد وموادًا معلنة من تاريخ البداية فقط. لا يحول هذا الملف تاريخًا قديمًا إلى
-              مبيعات أو ربح أو ديون.
-            </p>
-            <Button
-              action="secondary"
-
-              disabled={isWorking}
-              onClick={() => guidedInputRef.current?.click()}
-            >
-              اختيار ملف البداية
-            </Button>
-            <input
-              ref={guidedInputRef}
-              className="micro-visually-hidden"
-              type="file"
-              accept="application/json,.json"
-              onChange={chooseGuidedOpeningImport}
-            />
-          </section>
-          {guidedPreview ? (
-            <section className="micro-import-preview" aria-live="polite">
-              <span className="micro-overline">
-                <FileCheck2 aria-hidden="true" /> مراجعة قبل الكتابة
-              </span>
-              <h2>لم نغير بياناتك بعد</h2>
-              <p>سيُدخل الملف موقفًا افتتاحيًا محدودًا فقط:</p>
-              <ul>
-                <li>
-                  <IntegerValue
-                    value={guidedPreview.summary.acceptedWallets}
-                    className="micro-inline-number"
-                  />{" "}
-                  محفظة نقد بقيمة{" "}
-                  <IntegerValue
-                    value={guidedPreview.summary.acceptedCashMinor}
-                    className="micro-inline-number"
-                  />{" "}
-                  قرشًا
-                </li>
-                <li>
-                  <IntegerValue
-                    value={guidedPreview.summary.acceptedMaterials}
-                    className="micro-inline-number"
-                  />{" "}
-                  مادة بكمية{" "}
-                  <IntegerValue
-                    value={guidedPreview.summary.acceptedMaterialQuantityMilli}
-                    className="micro-inline-number"
-                  />{" "}
-                  (أجزاء من ألف)
-                </li>
-                <li>
-                  <IntegerValue
-                    value={guidedPreview.summary.estimatedRecords}
-                    className="micro-inline-number"
-                  />{" "}
-                  قيمة تقديرية تحتاج مراجعة
-                </li>
-              </ul>
-              <p className="micro-local-truth">
-                الإدخال يكتب مرة واحدة على بيانات فارغة، وإعادة المحاولة لا تكرر الأثر. لا توجد استعادة
-                تلقائية بعد التأكيد.
-              </p>
-              <div className="micro-form-actions">
-                <Button
-                  action="secondary"
-
-                  disabled={isWorking}
-                  onClick={() => setGuidedPreview(null)}
-                >
-                  إلغاء
-                </Button>
-                <Button
-                  action="save"
-
-                  disabled={isWorking}
-                  onClick={confirmGuidedOpeningImport}
-                >
-                  {isWorking ? "جارٍ الإدخال…" : "تأكيد إدخال البداية"}
-                </Button>
-              </div>
-            </section>
-          ) : null}
-        </div>
+        {/* M6.1 (المرحلة ٦): بطاقة الإدخال الافتتاحي الموجه وحكم فحص السلامة بعد
+            الاستبدال أُزيلا مع مانج المالية القديمة (جرد الحذف) — المظروف المحلي
+            انكمش إلى العائلات الخمس الباقية. */}
         {/* ٦ — تذكير النسخة الدوري (تفضيل هادئ). */}
         <article className="micro-setting-row">
           <span className="micro-setting-icon">

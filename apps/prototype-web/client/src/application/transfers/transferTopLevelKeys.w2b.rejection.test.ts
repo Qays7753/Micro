@@ -1,70 +1,55 @@
 /**
  * R11 W2b / OD-KEYS — W2-2 (تفعيل 2026-10-16، موجة المتابعة الموحدة):
- * اختبارات سلوك رفض مفاتيح `data` العلوية المجهولة للزوج الحالي
- * (Schema 38, Export 30) وحده — بالحمولة المعتمدة من المالك حرفيًا:
- * رمز `validation_error` + النص العربي الدقيق في
+ * اختبارات سلوك رفض مفاتيح `data` العلوية المجهولة بالحمولة المعتمدة من
+ * المالك حرفيًا: رمز `validation_error` + النص العربي الدقيق في
  * `transferTopLevelDataKeys.ts` (المسجل append-only في ملحق اعتماد الحمولة).
  *
  * يثبت هذا الملف:
  *  1) الرفض بالحمولة الدقيقة (رمز + نص) لمفتاح واحد ولمفاتيح متعددة — بلا
  *     صدى لأسماء المفاتيح في الرسالة أبدًا.
  *  2) اشتقاق المجموعة المسموحة الإنتاجي مطابق لمفاتيح اللقطة الفارغة
- *     الكنونية (36 = 32 عائلة + 4 غير عائلية) — لا انجراف يدوي.
- *  3) كل مفاتيح المصدّر غير العائلية الصحيحة مقبولة، والذهبيان الحاليان
- *     وMANIFEST مقبولان كما كانا.
- *  4) كل زوج تراثي من الأزواج الـ24 الصادرة يبقى مقبولًا حتى مع مفتاح
- *     مجهول — الإرث لا يتغير.
- *  5) الرفض صفر كتابات: الجهاز كما هو بالضبط (deep-equal قبل/بعد) فوق
+ *     الكنونية (M6.1: 5 = عائلتان + 3 غير عائلية) — لا انجراف يدوي،
+ *     ومطابقة العائلات المعدودة لمفاتيح العدادات الصارمة.
+ *  3) كل مفاتيح المصدّر الصحيحة مقبولة، ومخرجات المصدّر الحية نظيفة فوق
+ *     المهايئين معًا — لا مفتاح مجهول يصدره المصدّر نفسه فيُرفض ملفه.
+ *  4) الرفض صفر كتابات: الجهاز كما هو بالضبط (deep-equal قبل/بعد) فوق
  *     المهايئين معًا.
- *  6) مخرجات المصدّر الحية نظيفة فوق المهايئين — لا مفتاح مجهول يصدره
- *     المصدّر نفسه فيُرفض ملفه.
- *  7) جولة التصدير الكاملة (استيراد صالح ← تأكيد ← إعادة تصدير) بايت-بايت
+ *  5) جولة التصدير الكاملة (استيراد صالح ← تأكيد ← إعادة تصدير) بايت-بايت
  *     كما كانت مطلوبة.
  *
- * أسبقية الرفض السباعية القائمة مع المفتاح المجهول حاضرًا تُحرس في ملف
- * التوصيف `transferTopLevelKeys.odkeys.characterization.test.ts` (مصفوفة
- * الأعطال السبعة) — لم تُمس.
+ * M6.1 (المرحلة ٦ — قرار D-1/S6): لا مسار موروث بعد اليوم — البوابة على
+ * كل ملف مقبول (الحالي وحده)، فحُذف طاقم الأزواج الـ24 والذهبيات القديمة.
  */
 import "fake-indexeddb/auto";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { syncSha256Hex } from "@/lib/syncSha256";
 import { IndexedDbLocalStore } from "@/storage/local/IndexedDbLocalStore";
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
-import { localExportVersion, localSchemaVersion, type LocalStoreSnapshot } from "@/storage/local/types";
+import type { LocalStoreSnapshot } from "@/storage/local/types";
 import { LocalTransferService } from "./localTransferService";
-import { TRANSFER_ARRAY_FAMILY_ROLES } from "./transferArrayFamilyRoles";
+import { TRANSFER_ARRAY_FAMILY_ROLES, countedArrayFamilyKeys } from "./transferArrayFamilyRoles";
+import { exportCountsOf } from "./transferCounters";
 import {
   ALLOWED_TOP_LEVEL_DATA_KEYS,
   W2B_UNKNOWN_TOP_LEVEL_DATA_KEY_MESSAGE,
 } from "./transferTopLevelDataKeys";
 
-const GOLDEN_DIR = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../../../../../docs/fixtures/export-goldens",
-);
-const supplementGolden = JSON.parse(
-  readFileSync(path.join(GOLDEN_DIR, "current-pair-supplement.golden.json"), "utf8"),
-) as Record<string, unknown>;
-const manifest = JSON.parse(readFileSync(path.join(GOLDEN_DIR, "MANIFEST.json"), "utf8")) as {
-  files: { file: string; sha256: string }[];
-};
-
-const NOW = () => "2026-10-16T00:00:00.000Z";
+const NOW = () => "2026-12-16T00:00:00.000Z";
 const ROGUE_KEY = "rogueUnknownSection";
 
 const databaseName = "micro-prototype-local";
-function clearDatabase() {
+function clearDatabases() {
   return new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(databaseName);
-    request.onsuccess = () => resolve();
+    request.onsuccess = () => {
+      const restoreRequest = indexedDB.deleteDatabase("micro-prototype-restore");
+      restoreRequest.onsuccess = () => resolve();
+      restoreRequest.onerror = () => reject(restoreRequest.error);
+    };
     request.onerror = () => reject(request.error);
   });
 }
-
-afterEach(clearDatabase);
+afterEach(clearDatabases);
 
 type ExportFileShape = {
   format: string;
@@ -81,6 +66,85 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** لقطة بذر صادقة للعائلات الخمس (بديل الذهبيات القديمة بعد M6.1). */
+function seededSnapshot(): LocalStoreSnapshot {
+  return {
+    profile: {
+      id: "local-profile",
+      activityName: "ورشة W2b",
+      currency: "JOD",
+      activityType: "custom_craft",
+      createdAt: "2026-12-16T00:00:00.000Z",
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    },
+    ownerProfile: {
+      id: "local-owner-profile",
+      ownerId: "owner-w2b",
+      displayName: null,
+      email: null,
+      provider: null,
+      externalAccountId: null,
+      createdAt: "2026-12-16T00:00:00.000Z",
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    },
+    preferences: {
+      id: "local-preferences",
+      theme: "system",
+      dailyScheduleCapacityMinutes: null,
+      workMode: null,
+      actualTimeTrackingEnabled: false,
+      installBannerDismissedAt: null,
+      lastVerifiedExportAt: null,
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    },
+    costEstimates: [
+      {
+        id: "estimate-w2b",
+        title: "تقدير البذر",
+        currency: "JOD",
+        materialItems: [
+          {
+            name: "خيط",
+            unit: "متر",
+            quantity: 1,
+            unitPriceMinor: 300,
+            confidence: "known",
+            materialId: null,
+          },
+        ],
+        time: null,
+        packagingMinor: 0,
+        deliveryMinor: 0,
+        wasteMinor: 0,
+        safetyBufferMinor: 0,
+        quantity: 1,
+        plannedCostMinor: 300,
+        unitCostMinor: 300,
+        priceFloorMinor: 350,
+        knowledgeState: "known",
+        note: null,
+        createdAt: "2026-12-16T00:00:00.000Z",
+        updatedAt: "2026-12-16T00:00:00.000Z",
+      },
+    ],
+    commandReceipts: [
+      {
+        id: "cmd-w2b",
+        commandId: "cmd-w2b",
+        commandType: "cost_estimate_create",
+        generation: "0",
+        payloadVersion: 1,
+        payloadDigest: "b".repeat(64),
+        outcome: "confirmed" as const,
+        resultRefs: ["cost_estimate:estimate-w2b"],
+        failureCode: null,
+        failureMessage: null,
+        recordedAt: "2026-12-16T00:00:00.000Z",
+      },
+    ],
+  };
+}
+
 /** إعادة ختم بصمة التكامل بعد أي تعديل على data — حتى يكون العطل الوحيد
  * هو العطل المقصود بالضبط (نفس ما يفعله الملف المُعاد ختمه). */
 function restamp(file: ExportFileShape): ExportFileShape {
@@ -91,7 +155,7 @@ function restamp(file: ExportFileShape): ExportFileShape {
 
 async function liveExport(makeStore: () => MemoryLocalStore | IndexedDbLocalStore) {
   const store = makeStore();
-  const seeded = await store.replaceSnapshot(supplementGolden.data as LocalStoreSnapshot);
+  const seeded = await store.replaceSnapshot(seededSnapshot());
   expect(seeded.ok).toBe(true);
   const transfers = new LocalTransferService(store, NOW);
   const exported = await transfers.createExport();
@@ -100,18 +164,23 @@ async function liveExport(makeStore: () => MemoryLocalStore | IndexedDbLocalStor
 }
 
 describe("W2b — derivation parity of the production allowed set", () => {
-  it("the production allowed set equals the canonical empty-snapshot keys exactly (39 = 35 families + 4 non-family)", () => {
-    /* S05 (DOC-014): عائلة counterparties (32 ← 33 عائلة). */
-    /* S14 (DOC-023): عائلتا المنسق (33 ← 35 عائلة؛ 37 ← 39 مفتاحًا). */
-    expect(ALLOWED_TOP_LEVEL_DATA_KEYS.size).toBe(39);
+  it("the production allowed set equals the canonical empty-snapshot keys exactly (5 = 2 families + 3 non-family)", () => {
+    /* M6.1 (D-1): العائلات المصفوفية صارت عائلتين بعد حذف إدارة مانج القديمة. */
+    expect(ALLOWED_TOP_LEVEL_DATA_KEYS.size).toBe(5);
     expect([...ALLOWED_TOP_LEVEL_DATA_KEYS].sort()).toEqual(
       Object.keys(LocalTransferService.emptySnapshot()).sort(),
     );
-    expect(Object.keys(TRANSFER_ARRAY_FAMILY_ROLES)).toHaveLength(35);
+    expect(Object.keys(TRANSFER_ARRAY_FAMILY_ROLES)).toHaveLength(2);
+  });
+
+  it("the counted array families equal the strict export-counts keys exactly (canonical parity)", () => {
+    expect([...countedArrayFamilyKeys()].sort()).toEqual(
+      Object.keys(exportCountsOf(LocalTransferService.emptySnapshot())).sort(),
+    );
   });
 });
 
-describe("W2b — the live pair (40/33 today; dated correction 2026-11-01 DOC-021/S12; was 38/30 when written): unknown top-level data keys are rejected with the exact owner payload", () => {
+describe("W2b — unknown top-level data keys are rejected with the exact owner payload (every accepted file is Current after M6.1)", () => {
   it("one unknown key is rejected with validation_error and the verbatim Arabic message", async () => {
     const { transfers, exported } = await liveExport(() => new MemoryLocalStore());
     const base = clone(exported);
@@ -176,25 +245,13 @@ describe("W2b — the live pair (40/33 today; dated correction 2026-11-01 DOC-02
 });
 
 describe("W2b — every exporter-produced key stays accepted (no false rejection)", () => {
-  it("the four non-family exporter keys are all accepted on the Current pair", async () => {
+  it("the five exporter keys are all present and accepted", async () => {
     const { transfers, exported } = await liveExport(() => new MemoryLocalStore());
-    for (const key of ["profile", "ownerProfile", "preferences", "inventoryActivation"]) {
+    for (const key of ["profile", "ownerProfile", "preferences", "costEstimates", "commandReceipts"]) {
       expect((exported.data as Record<string, unknown>)[key]).not.toBeUndefined();
     }
     const prepared = transfers.prepareImport(JSON.stringify(exported));
     expect(prepared.ok).toBe(true);
-  });
-
-  it("the Current-pair goldens (byte-pinned by MANIFEST) remain accepted as-is", async () => {
-    for (const name of ["current-pair.golden.json", "current-pair-supplement.golden.json"]) {
-      /* بصمة MANIFEST على النص الخام كما وُلّد — لا على إعادة تسلسل. */
-      const raw = readFileSync(path.join(GOLDEN_DIR, name), "utf8");
-      const entry = manifest.files.find(candidate => candidate.file === name);
-      if (!entry) throw new Error(`golden missing from MANIFEST: ${name}`);
-      expect(syncSha256Hex(raw)).toBe(entry.sha256);
-      const prepared = new LocalTransferService(new MemoryLocalStore(), NOW).prepareImport(raw);
-      expect(prepared.ok).toBe(true);
-    }
   });
 
   it.each([
@@ -214,9 +271,7 @@ describe("W2b — every exporter-produced key stays accepted (no false rejection
       if (!finalExport.ok) throw new Error(finalExport.message);
       /* جولة كاملة: المفتاح المجهول لا يظهر أبدًا والمخرج بايت-بايت نظيف. */
       expect(findRogue(finalExport.value.data as Record<string, unknown>)).toBe(false);
-      expect((finalExport.value.data as Record<string, unknown>).financialEvents).toHaveLength(
-        (supplementGolden.data as unknown as Record<string, unknown[]>).financialEvents.length,
-      );
+      expect(finalExport.value.data).toEqual(seededSnapshot());
       void store;
     },
   );
@@ -224,66 +279,4 @@ describe("W2b — every exporter-produced key stays accepted (no false rejection
   function findRogue(data: Record<string, unknown>): boolean {
     return Object.keys(data).some(key => !ALLOWED_TOP_LEVEL_DATA_KEYS.has(key));
   }
-});
-
-describe("W2b — the 24 released legacy pairs stay accepted even with an unknown top-level data key", () => {
-  /** لقطة أدنى صالحة لكل زوج موروث (نمط releasedPairs) + مفتاح مجهول. */
-  function legacyMinimalWithRogue(version: number, schemaVersion: number): string {
-    const data: Record<string, unknown> = {
-      profile: null,
-      preferences: null,
-      drafts: [],
-      orders: [],
-      schedules: [],
-      financialEvents: [],
-      actualTimeRecords: [],
-      [ROGUE_KEY]: "legacy extra",
-    };
-    return JSON.stringify({
-      format: "micro-prototype-local-export",
-      version,
-      schemaVersion,
-      exportedAt: "2026-08-24T10:00:00.000Z",
-      data,
-    });
-  }
-
-  it("every released legacy pair accepts the unknown key exactly as before (the gate is Current-only)", () => {
-    const legacyPairs: [number, number][] = [
-      [29, 37],
-      [28, 36],
-      [27, 35],
-      [26, 34],
-      [25, 33],
-      [24, 32],
-      [23, 31],
-      [22, 30],
-      [21, 29],
-      [20, 28],
-      [19, 27],
-      [18, 27],
-      [17, 26],
-      [16, 25],
-      [15, 24],
-      [14, 23],
-      [13, 22],
-      [12, 21],
-      [11, 20],
-      [10, 19],
-      [9, 18],
-      [8, 17],
-      [7, 15],
-      [6, 14],
-    ];
-    expect(legacyPairs).toHaveLength(24);
-    for (const [version, schemaVersion] of legacyPairs) {
-      const prepared = new LocalTransferService(new MemoryLocalStore(), NOW).prepareImport(
-        legacyMinimalWithRogue(version, schemaVersion),
-      );
-      if (!prepared.ok)
-        throw new Error(`الزوج التراثي ${version}/${schemaVersion} رُفض مع مفتاح مجهول: ${prepared.message}`);
-      expect(prepared.value.file.version).toBe(localExportVersion);
-      expect(prepared.value.file.schemaVersion).toBe(localSchemaVersion);
-    }
-  });
 });

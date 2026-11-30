@@ -2,16 +2,19 @@
  * EX-D23 (M3 — 2026-11-14): قسم «ربط Manage المتصل» داخل ملف الحساب —
  * أصغر حد تطبيقي متوافق يوصل الشاشة القائمة (ملف المالك) بحالة الخادم:
  * الحالة الصادقة لكل مساحة (مهيأة/معطلة/ربط)، مسار الربط المزدوج
- * (سر يُولَّد داخل Manage هنا + تأكيد ثانٍ داخل الجلسة)، وحالة بيانات
- * الخادم (غير مهاجرة بعد = الصدق؛ اللقطة المحلية تبقى مصدر العمل).
- * لا كتابة محلية إطلاقًا من هذا القسم؛ والمطابقة بالبريد ممنوعة بنيويًا.
+ * (سر يُولَّد داخل Manage هنا + تأكيد ثانٍ داخل الجلسة)، ووضع العمل
+ * المحروس. لا كتابة محلية إطلاقًا من هذا القسم؛ والمطابقة بالبريد ممنوعة
+ * بنيويًا.
+ *
+ * المرحلة ٦ (M6.5 — قرار المالك ٣/D-8): سطر «حالة بيانات الخادم»
+ * (قراءة العائلات المُهاجرة) غادر مع مخزن manage_record وخادمه — لم يعد
+ * للخادم مخزن مالي قديم يُعدّ؛ الوضع المالي الحي في مانج-في₂.
  */
 import { Link2, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
   confirmManageLink,
-  fetchManageFamilies,
   fetchManageMode,
   fetchManageOnlineState,
   generateManageProofSecret,
@@ -36,8 +39,6 @@ export function ManageOnlineSection() {
   const [phase, setPhase] = useState<LinkPhase>({ step: "idle" });
   const [proof, setProof] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
-  const [familiesText, setFamiliesText] = useState<string | null>(null);
-  const [familiesLoading, setFamiliesLoading] = useState(false);
   /* EX-D23 (M6): وضع العمل المتصل-فقط المحروس — محلي افتراضيًا حتى قرار
    * المشغل بعد بوابة المالك النهائية؛ يُعرض كما هو بلا ادعاء قطع. */
   const [onlineOnly, setOnlineOnly] = useState<boolean | null>(null);
@@ -63,26 +64,6 @@ export function ManageOnlineSection() {
   /* W1 (EX-D24/AUTHZ-05): السياق النشط الصريح — يرسل مع كل استدعاء لاحق
    * ويتحقق منه الخادم (مشروع واحد لكل حساب بنيويًا). */
   const activeWorkspaceId = state?.workspaces[0]?.id;
-
-  const loadFamilies = useCallback(async () => {
-    setFamiliesLoading(true);
-    try {
-      const families = await fetchManageFamilies(activeWorkspaceId);
-      setFamiliesText(
-        families.totalRecords === 0
-          ? "الخادم لا يحمل بيانات مهاجرة بعد — نسختك المحلية على هذا الجهاز هي مصدر العمل."
-          : `الخادم يحمل ${families.totalRecords} سجلًا مهاجرًا في ${families.families.length} عائلة.`,
-      );
-    } catch (error) {
-      setFamiliesText(error instanceof ApiError ? error.message : "تعذر قراءة حالة بيانات الخادم الآن.");
-    } finally {
-      setFamiliesLoading(false);
-    }
-  }, [activeWorkspaceId]);
-
-  useEffect(() => {
-    if (linked) void loadFamilies();
-  }, [linked, loadFamilies]);
 
   useEffect(() => {
     if (!linked) return;
@@ -134,7 +115,6 @@ export function ManageOnlineSection() {
     setPhase({ step: "unlinked-refresh" });
     try {
       await unlinkManage();
-      setFamiliesText(null);
       await loadState();
     } catch (error) {
       setActionError(error instanceof ApiError ? error.message : "تعذر فك الربط الآن.");
@@ -179,7 +159,6 @@ export function ManageOnlineSection() {
           <p data-testid="manage-linked" className="micro-save-note" role="status">
             ربط موثق قائم: هذا الحساب هو مالك Manage لهذه المساحة (بإثبات ملكية موثق، لا بمطابقة البريد).
           </p>
-          <p role="status">{familiesLoading ? "جارٍ قراءة حالة بيانات الخادم…" : familiesText}</p>
           <p data-testid="manage-working-mode">
             وضع العمل:{" "}
             {onlineOnly === null

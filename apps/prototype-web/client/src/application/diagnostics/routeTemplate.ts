@@ -24,9 +24,18 @@
  * قبل :type، وrecurring/new قبل recurring/:id) كي لا يبتلعه.
  * الاستكمال المستمر (G02/Q129 — أمر المالك 7593b9c4، نفس-الـPR 2026-11-22):
  * أُضيف قسم admin بلا مسارات فرعية — لوحة المشرف مسار واحد مسطح.
+ *
+ * M5.1 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR
+ * 2026-11-28): قسم manage — مسارات مانج-في₂ الجديدة (البداية start أولًا؛
+ * تُمد المجموعة بمهام المرحلة مع مساراتها).
+ * M5.4: مقعد المالية P-30 وتقاريرها P-31/P-32/P-33 تُضاف للمجموعة.
+ * M5.5: الصناديق P-37 وأوراقها P-38/P-39/P-40.
+ * M5.6: الحركات والمستحقات P-41/P-42/P-44/P-45/P-46.
+ * M5.7: نافذة المطابقة P-50–P-53. وتدقيق ما بعد التنفيذ (M9): P-43
+ * النسخ السابقة activity/:id/versions.
  */
 const ROUTE_GROUPS =
-  "admin ask assets:new,:id cash:count,distribute,transfer,entry/:id/reverse,wallet/new,wallet/:id,wallet/:id/adjust,wallet/:id/opening-later catalog collect direct-sales:new,:id finance:activity,g5/declaration,more,new/owner_withdrawal_cash,new/:type,owner-entitlement,recurring,recurring/new,recurring/:id,recurring/:id/edit,statement,upcoming,withdraw foundation inventory:material/new,material/:id/confirm,movement/:id/reverse,movement/:type loans:new,:id,received/new,received/:id market:listing/:id,review,vendor,vendor/new,vendor/:id delivery:booking/new,booking/:id,drivers,review driver:booking/:id orders:new,draft/:id,draft/:id/agreement,draft/:id/cost,:id,:id/deliver parties profile review schedule::id settings setup suppliers:purchase/:id,purchase/:id/payment tools:calculator,estimate/:id,hour-value,idea-review,integrity,invoice-share,sales-quantity";
+  "admin ask assets:new,:id cash:count,distribute,transfer,entry/:id/reverse,wallet/new,wallet/:id,wallet/:id/adjust,wallet/:id/opening-later catalog collect direct-sales:new,:id finance:activity,g5/declaration,more,new/owner_withdrawal_cash,new/:type,owner-entitlement,recurring,recurring/new,recurring/:id,recurring/:id/edit,statement,upcoming,withdraw foundation inventory:material/new,material/:id/confirm,movement/:id/reverse,movement/:type loans:new,:id,received/new,received/:id manage:activity,activity/:id,activity/:id/versions,balances,reconcile,balances/add-prior,balances/:id,boxes,boxes/add,boxes/merge,boxes/split,products,products/new,products/:id,sale/:id,start,settings,tracker,finance,finance/income,finance/position,finance/sources,return/balances,return/confirm,return/orders,op/sale,op/collect,op/expense,op/owner,op/transfer,op/sale-delivery,op/sale-delivery/:saleId,op/prepayment,op/prepayment/:saleId,op/deliver/:saleId,op/cancel-sale/:saleId,op/return/:saleId,op/undo-delivery/:saleId,op/price-correction/:saleId,op/writeoff,op/write-off,op/tracker-hide/:saleId,op/cancel/:operationId market:listing/:id,review,vendor,vendor/new,vendor/:id delivery:booking/new,booking/:id,drivers,review driver:booking/:id orders:new,draft/:id,draft/:id/agreement,draft/:id/cost,:id,:id/deliver parties profile review schedule::id settings setup suppliers:purchase/:id,purchase/:id/payment tools:calculator,estimate/:id,hour-value,idea-review,integrity,invoice-share,sales-quantity";
 
 const ROUTE_TEMPLATES: string[] = ["/"];
 for (const group of ROUTE_GROUPS.split(" ")) {

@@ -5,7 +5,7 @@ import { isPublicLocalRecoveryRoute } from "./StartupGate";
 describe("Prototype navigation contract", () => {
   it("keeps the approved five-destination bar (SH-21/S16 — NAV-01 V15 §1): المالية، الطلبات، الرئيسية، التوصيل، السوق — no sixth seat; tools live behind the home entry", () => {
     expect(primaryNavigation.map(item => item.href)).toEqual([
-      "/finance",
+      "/manage/finance",
       "/orders",
       "/",
       "/delivery",
@@ -14,27 +14,26 @@ describe("Prototype navigation contract", () => {
     expect(primaryNavigation.map(item => item.label)).toEqual([
       "المالية",
       "الطلبات",
-      "الرئيسية",
+      "مشروعي الآن",
       "التوصيل",
       "السوق",
     ]);
   });
 
   it("maps each known path to an Arabic contextual label with the unified finance name", () => {
-    expect(getNavigationLabel("/")).toBe("الرئيسية");
+    expect(getNavigationLabel("/")).toBe("مشروعي الآن");
     expect(getNavigationLabel("/orders")).toBe("الطلبات");
     expect(getNavigationLabel("/finance")).toBe("المالية");
+    expect(getNavigationLabel("/manage/finance")).toBe("المالية");
     expect(getNavigationLabel("/tools")).toBe("أدواتي");
     expect(getNavigationLabel("/delivery")).toBe("التوصيل");
     expect(getNavigationLabel("/market")).toBe("السوق");
-    expect(getNavigationLabel("/parties")).toBe("العملاء والموردون");
-    expect(getNavigationLabel("/cash")).toBe("محافظ النقد");
+    /* M6.1 (المرحلة ٦): تسميات المسارات المحذوفة (/parties و/cash و/catalog
+     * وغيرها) سقطت مع صفحاتها. */
     expect(getNavigationLabel("/settings")).toBe("الإعدادات");
-    /* N-06 (Wave 4.2): الاسم الموحد للكتالوج — «منتجاتي وخدماتي» لا «الكتالوج». */
-    expect(getNavigationLabel("/catalog")).toBe("منتجاتي وخدماتي");
-    /* S17 (DOC-026 / UNIT-033): التسمية المستقلة تقاعدت مع سطحها — المسار
-     * القديم يسقط إلى تسمية بادئته العامة حتى تحيله الموجّهات إلى الإعدادات
-     * حيث يقيم قسم «فحص البيانات». */
+    /* S17 (DOC-026 / UNIT-033) ثم M6.1 (المرحلة ٦): تسميات الكتالوج
+     * والسلامة تقاعدت مع سطحيهما — المسار القديم يسقط إلى تسمية بادئته
+     * العامة حتى تحيله الموجّهات إلى الإعدادات. */
     expect(getNavigationLabel("/tools/integrity")).toBe("أدواتي");
   });
 

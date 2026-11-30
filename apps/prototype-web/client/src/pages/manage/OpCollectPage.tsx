@@ -1,0 +1,555 @@
+/**
+ * M5.8 (UX P-63 «تحصيل أو سداد» + §5 OP-COLLECT/OP-PAY): استلام مبلغ لك
+ * أو دفع مبلغ عليك — ورقة عمق كاملة بثلاثة أوضاع:
+ *
+ *  - حر (C-07): مفتاح تحصيل/سداد + C-05 الاسم (اقتراحات الأسماء ذات
+ *    الخطوط المفتوحة بنفس الاتجاه من قراءة collect-context، وتحتها
+ *    «بقي {amount}» بمجموع متبقي الاسم — رقم الخادم) + خيار «مستحق
+ *    سابق»/«التزام سابق» + C-01 + C-02 + C-04.
+ *  - مقفول على خط (P-45/P-21/P-20 ?line=/?sale=/?refund=): الاسم
+ *    للقراءة والمبلغ الافتراضي كامل المتبقي (نص الخادم) والمفتاح مخفي؛
+ *    ?pay=1 يقفل على السداد.
+ *  - مطابقة (P-52 r.more.collect/r.less.pay ?recon=1): المبلغ |Δ|
+ *    مقفلًا والصندوق صندوق الفرق والتاريخ مقفول على اليوم (G-21).
+ *
+ * الحفظ: OP-COLLECT (توزيع من الأقدم) أو OP-PAY. M5.9: نافذتا الموقف
+ * مدمجتان — P-71 «تحصيل أقل من المتبقي» تظهر قبل التسجيل إذا التحصيل
+ * على خط واحد والمبلغ أقل من متبقيه (الخط المقفول، أو اسم له خط واحد
+ * مفتوح §5 OP-COLLECT) بأزرارها الثلاثة («يبقى مستحقاً» = التحصيل فقط؛
+ * «لن يُحصَّل» = التحصيل + Q17 بالباقي في العملية نفسها)؛ وP-72 «الزيادة
+ * المحصَّلة» تظهر بعد التسجيل من نتيجة الرفيق (S-OVERPAY-KEPT بنصها).
+ * «بقي {amount}» رقم خادمي من collect-context (لا طرح في الواجهة).
+ * حقل «ملاحظة» غير موجود عمدًا: عقد §5 مغلق بلا ملاحظة (المواصفة ملزمة).
+ * R-25/T55 لكل محاولة، وT56: انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { Button, Notice } from "@/components/primitives";
+import { AmountField } from "@/components/manage/AmountField";
+import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import { NameField } from "@/components/manage/NameField";
+import { t } from "@/application/manage/strings";
+import { fill, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { todayInAmman } from "@/application/time";
+import {
+  collectPayment,
+  correctOperation,
+  fetchCollectContext,
+  fetchManageFigures,
+  fetchNameSuggestions,
+  fetchOperationDetails,
+  isNetworkFailure,
+  payDebt,
+  type CollectContextResponse,
+  type ManageOperationMessages,
+  type ManageFiguresResponse,
+  type OperationVersion,
+} from "@/application/manage/api";
+
+type Direction = "to_me" | "by_me";
+type Step = "form" | "shortfall" | "overpaid";
+
+export default function OpCollectPage() {
+  const [, navigate] = useLocation();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const today = todayInAmman();
+
+  /* الأقفال: خط مباشر، أو طلب (بقية تسليمه/ردّه)، أو وضع مطابقة. */
+  const lineParam = params.get("line");
+  const saleParam = params.get("sale");
+  const refundParam = params.get("refund");
+  const reconMode = params.get("recon") === "1";
+  const correctId = params.get("correct");
+  const payLock = params.get("pay") === "1" || refundParam !== null;
+  const reconBox = params.get("box") === "account" ? "account" : "cash";
+  const reconAmountText = (params.get("amount") ?? "").replace(/[^\d.,]/g, "");
+  const fromPath = params.get("from");
+
+  const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
+  const [fatalError, setFatalError] = useState<string | null>(null);
+  const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
+  const [context, setContext] = useState<CollectContextResponse | null>(null);
+  const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
+  const [direction, setDirection] = useState<Direction>(payLock ? "by_me" : "to_me");
+  const [name, setName] = useState("");
+  /* C-05/R-14 (تدقيق H2): الأسماء السابقة — تحمَّل مرة عند الفتح وتُفلتر
+   * محليًا أثناء الكتابة («المطابقة بعد حذف المسافات»). */
+  const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [prior, setPrior] = useState(false);
+  const [amountText, setAmountText] = useState(reconMode ? reconAmountText : "");
+  const [box, setBox] = useState<BoxKind>(reconBox);
+  const [dateText, setDateText] = useState("");
+  /* P-63 بند 7 (تدقيق M2): «إظهار المزيد» ← «ملاحظة». */
+  const [showMore, setShowMore] = useState(false);
+  const [note, setNote] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState<Step>("form");
+  const [overpayText, setOverpayText] = useState<string | null>(null);
+  const requestId = useRef(globalThis.crypto?.randomUUID() ?? `collect-${Math.random()}`);
+
+  /* الخط المقفول من الطلب: بقية تسليم (لك) أو رد لعميل (عليك). */
+  const lockedBySale = useCallback(
+    (data: ManageFiguresResponse): { lineId: string; pay: boolean } | null => {
+      if (saleParam === null && refundParam === null) return null;
+      const wantDirection: Direction = refundParam !== null ? "by_me" : "to_me";
+      const wantedSale = refundParam ?? saleParam;
+      const line = data.balanceLines.find(
+        row => row.saleId === wantedSale && row.direction === wantDirection && row.outstandingFils > 0,
+      );
+      if (line === undefined) return null;
+      return { lineId: line.id, pay: wantDirection === "by_me" };
+    },
+    [saleParam, refundParam],
+  );
+
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchManageFigures("month");
+      setFigures(data);
+      const saleLock = lockedBySale(data);
+      const effectiveDirection: Direction =
+        lineParam !== null || saleLock !== null
+          ? payLock || saleLock?.pay === true
+            ? "by_me"
+            : "to_me"
+          : reconMode
+            ? "to_me"
+            : direction;
+      const response = await fetchCollectContext({
+        direction: effectiveDirection,
+        ...(lineParam !== null ? { lineId: lineParam } : {}),
+      });
+      setContext(response);
+      /* C-05 (تدقيق H2): الأسماء السابقة — قراءة واحدة، بلا أثر أعمال. */
+      if (saleParam === null && refundParam === null) {
+        setNameSuggestions((await fetchNameSuggestions()).names);
+      }
+      const activeBoxes = data.boxes.filter(box => box.status === "active");
+      if (!reconMode) {
+        setBox(
+          (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
+        );
+      }
+      /* القفل: الاسم للقراءة والمبلغ كامل المتبقي (نص الخادم). */
+      const lockedLine = lineParam !== null ? response.locked : null;
+      if (lockedLine !== null) {
+        setName(lockedLine.name ?? "");
+        setAmountText(
+          lockedLine.remainingFils > 0 ? lockedLine.remainingText.replace(` ${t("l.currency")}`, "") : "",
+        );
+      } else if (saleLock !== null) {
+        const saleLine = data.balanceLines.find(row => row.id === saleLock.lineId);
+        setName(saleLine?.counterpartyName ?? "");
+        if (saleLine !== undefined && saleLine.outstandingFils > 0) {
+          setAmountText(saleLine.text.replace(` ${t("l.currency")}`, ""));
+        }
+        setDirection(effectiveDirection);
+      } else {
+        setDirection(effectiveDirection);
+      }
+      /* وضع التصحيح: الحقول معبّأة من الحركة الأصلية. */
+      if (correctId !== null) {
+        const details = await fetchOperationDetails(correctId);
+        setCorrectOriginal(details);
+        setDirection(details.kind === "OP-PAY" ? "by_me" : "to_me");
+        if (details.name !== null) setName(details.name);
+        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+        /* تدقيق M10 (P-42 وضع التصحيح): C-04 يظهر دائمًا بالتاريخ الأصلي —
+         * كما في كل النماذج الشقيقة. */
+        setDateText(details.effectiveOn);
+      }
+      setPhase("ready");
+    } catch (error) {
+      if (isNetworkFailure(error)) {
+        setFatalError(t("E-OFFLINE"));
+        setPhase("error");
+        return;
+      }
+      setPhase("missing");
+    }
+  }, [correctId, direction, lineParam, lockedBySale, payLock, reconMode]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (phase === "loading") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
+        <span className="micro-manage-page__loading" />
+      </div>
+    );
+  }
+  if (phase === "error" || phase === "missing") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <div className="micro-manage-sheet__body">
+          <Notice tone="error" role="alert">
+            {phase === "error" ? fatalError : t("e.empty_search")}
+          </Notice>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="secondary" block onClick={() => navigate(fromPath ?? "/")}>
+            {t("a.back")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
+  /* C-05 (تدقيق H2/M13): مصدرا الاقتراحات — أسماء الخطوط المفتوحة بنفس
+   * الاتجاه أولًا (بمتبقياتها الخادمية)، ثم الأسماء السابقة (R-14) التي
+   * ليست منها. تركيب قوائم عرض — لا حساب. */
+  const openLineNames = new Map((context?.names ?? []).map(row => [row.name, row]));
+  const collectSuggestions = [
+    ...openLineNames.keys(),
+    ...nameSuggestions.filter(previous => !openLineNames.has(previous)),
+  ];
+  const rowMeta = (candidate: string): string | null => {
+    const open = openLineNames.get(candidate);
+    return open === undefined ? null : fill("d.short_remaining", { amount: open.remainingText });
+  };
+
+  const locked =
+    (lineParam !== null && context?.locked !== null) || saleParam !== null || refundParam !== null;
+  /* الاسم المطابق (بعد قصّ الفراغ) — «بقي {amount}» من قراءة السياق. */
+  const trimmedName = name.trim();
+  const nameEntry = context?.names.find(row => row.name === trimmedName) ?? null;
+  const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
+  const backTo =
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : locked
+        ? "/manage/balances"
+        : "/";
+  /** وجهة الرجوع في وضع المطابقة: P-52 بالموجود المحفوظ (from) إن وُجد،
+   * وإلا شاشة المطابقة (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد»). */
+  const reconBackTo =
+    fromPath !== null && fromPath.startsWith("/manage/reconcile") ? fromPath : "/manage/reconcile";
+
+  /** شرط P-71 (§5): تحصيل على خط واحد (مقفول أو اسم ذي خط واحد مفتوح)
+   *  والمبلغ أقل من متبقيه — سؤال «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل. */
+  function shortfallDue(): boolean {
+    if (direction !== "to_me" || prior || amountFils === null || amountFils <= 0) return false;
+    if (locked) {
+      const remaining = context?.locked?.remainingFils ?? 0;
+      return remaining > 0 && amountFils < remaining;
+    }
+    if (reconMode) return false;
+    const entry = context?.names.find(row => row.name === trimmedName);
+    return (
+      entry !== undefined &&
+      entry.linesCount === 1 &&
+      entry.remainingFils > 0 &&
+      amountFils < entry.remainingFils
+    );
+  }
+
+  function onValidate(): void {
+    if (!locked && !reconMode && trimmedName.length === 0) {
+      setNameError(t("E-NAME-REQUIRED"));
+      return;
+    }
+    if (amountFils === null || amountFils <= 0) {
+      setFormError(t("E-AMOUNT"));
+      return;
+    }
+    if (shortfallDue()) {
+      /* جملة P-71 برقم خادمي: المتبقي بعد هذا التحصيل المرشَّح. */
+      void fetchCollectContext({
+        direction,
+        ...(lineParam !== null ? { lineId: lineParam } : {}),
+        ...(amountFils === null ? {} : { collectFils: amountFils }),
+      })
+        .then(response => setContext(response))
+        .catch(() => undefined);
+      setStep("shortfall");
+      return;
+    }
+    void doSave();
+  }
+
+  async function doSave(shortfall?: "write_off"): Promise<void> {
+    setBusy(true);
+    setFormError(null);
+    try {
+      /* تصحيح نوعي موثق (فجوة M5.9): المستدعون (onValidate وخطوة P-71) يضمنون
+       * غير-الفراغ — الحارس الصادق هنا يحفظ العقد للنوع وحده بلا سلوك جديد. */
+      if (amountFils === null) {
+        setBusy(false);
+        setFormError(t("E-AMOUNT"));
+        return;
+      }
+      const common = {
+        requestId: requestId.current,
+        amountFils,
+        ...(box === "cash" ? { box: "cash" as const } : { box: "account" as const }),
+        ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+        /* «ملاحظة» اختيارية (تدقيق M2) — الفارغة غير مرسلة. */
+        ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+      };
+      if (correctId !== null && correctOriginal !== null) {
+        /* وضع التصحيح: OP-CORRECT بمدخلات العملية الأصلية المصحَّحة. */
+        await correctOperation({
+          requestId: requestId.current,
+          operationId: correctId,
+          inputs: {
+            amountFils,
+            box,
+            ...(correctOriginal.kind === "OP-COLLECT" || correctOriginal.kind === "OP-PAY"
+              ? lineParam !== null
+                ? { balanceLineId: lineParam }
+                : {}
+              : {}),
+            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+            /* «ملاحظة» المصحَّحة تمر مع مدخلات العملية الأصلية (تدقيق M2). */
+            ...(note.trim().length > 0 ? { note: note.trim() } : {}),
+          },
+        });
+      } else if (direction === "to_me") {
+        const outcome = await collectPayment({
+          ...common,
+          ...(locked && lineParam !== null
+            ? { balanceLineId: lineParam }
+            : saleParam !== null
+              ? { balanceLineId: lockedBySale(figures!)?.lineId }
+              : {}),
+          ...(!locked && trimmedName.length > 0 ? { counterpartyName: trimmedName } : {}),
+          ...(prior ? { priorBalance: true } : {}),
+          ...(shortfall === undefined ? {} : { shortfall }),
+        });
+        /* P-72: زيادة محصَّلة على متبقي طلب — من نتيجة الرفيق (T23)
+         * بالشكل المسطّح الموحّد (تحصيل مباشر: الرسائل عند data نفسها). */
+        const data = outcome.result.data as ManageOperationMessages | undefined;
+        if (data?.messages?.includes("S-OVERPAY-KEPT") === true) {
+          setOverpayText(data.overpayKeptText ?? "");
+          setStep("overpaid");
+          setBusy(false);
+          return;
+        }
+      } else {
+        await payDebt({
+          ...common,
+          ...(locked && lineParam !== null
+            ? { balanceLineId: lineParam }
+            : refundParam !== null
+              ? { balanceLineId: lockedBySale(figures!)?.lineId }
+              : {}),
+          ...(!locked && trimmedName.length > 0 ? { counterpartyName: trimmedName } : {}),
+          ...(prior ? { priorBalance: true } : {}),
+        });
+      }
+      navigate(reconMode ? reconBackTo : backTo);
+    } catch (error) {
+      setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      setBusy(false);
+    }
+  }
+
+  /* P-72 — الزيادة المحصَّلة (بعد التسجيل؛ من نتيجة الرفيق). */
+  if (step === "overpaid") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line" data-testid="manage-collect-overpaid">
+            {t("S-OVERPAY-KEPT").replace("{amount}", overpayText ?? "")}
+          </p>
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="commit" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
+            {t("a.ok")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  /* P-71 — تحصيل أقل من المتبقي على خط واحد (قبل التسجيل). */
+  if (step === "shortfall") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <h1 className="micro-manage-sheet__title">{t("op.collect")}</h1>
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line" data-testid="manage-collect-shortfall">
+            {t("d.short_remaining").replace("{amount}", context?.remainingAfterText ?? "")}
+          </p>
+          {formError ? (
+            <Notice tone="error" role="alert">
+              {formError}
+            </Notice>
+          ) : null}
+        </div>
+        <div className="micro-manage-sheet__save">
+          <Button action="commit" block loading={busy} onClick={() => void doSave()}>
+            {t("f.short_remain")}
+          </Button>
+          <Button action="secondary" block loading={busy} onClick={() => void doSave("write_off")}>
+            {t("f.short_writeoff")}
+          </Button>
+          <Button action="quiet" block onClick={() => setStep("form")}>
+            {t("a.back")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="micro-manage-sheet" dir="rtl">
+      <h1 className="micro-manage-sheet__title">{t(direction === "to_me" ? "op.collect" : "op.pay")}</h1>
+      <div className="micro-manage-sheet__body">
+        {/* 1. المفتاح — مخفي عند القفل أو المطابقة أو التصحيح. */}
+        {!locked && !reconMode && correctId === null ? (
+          <div className="micro-manage-choice" role="group" data-testid="manage-collect-direction">
+            <label className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="collect-direction"
+                checked={direction === "to_me"}
+                onChange={() => {
+                  setDirection("to_me");
+                  setPrior(false);
+                  void (async () => {
+                    const response = await fetchCollectContext({ direction: "to_me" });
+                    setContext(response);
+                  })();
+                }}
+              />
+              <span>{t("op.collect")}</span>
+            </label>
+            <label className="micro-manage-choice__option">
+              <input
+                type="radio"
+                name="collect-direction"
+                checked={direction === "by_me"}
+                onChange={() => {
+                  setDirection("by_me");
+                  setPrior(false);
+                  void (async () => {
+                    const response = await fetchCollectContext({ direction: "by_me" });
+                    setContext(response);
+                  })();
+                }}
+              />
+              <span>{t("op.pay")}</span>
+            </label>
+          </div>
+        ) : null}
+
+        {/* 2. الاسم (C-05) — للقراءة عند القفل؛ الاقتراحات أثناء الكتابة
+         * (تدقيق H2/M13): أسماء الخطوط المفتوحة بنفس الاتجاه أولًا
+         * («بقي {amount}» الخادمية) ثم الأسماء السابقة — فلترة محلية بعد
+         * حذف المسافات، والاختيار من الخطوط المفتوحة يعبّئ المبلغ أيضًا
+         * (بلا تعبئة في وضع المطابقة: المبلغ مقفول على |Δ| G-21). */}
+        {locked ? (
+          <div className="micro-manage-field">
+            <label className="micro-manage-field__label" htmlFor="manage-collect-name-locked">
+              {t("f.name")}
+            </label>
+            <p className="micro-manage-card__line" data-testid="manage-collect-name-locked">
+              {trimmedName}
+            </p>
+          </div>
+        ) : (
+          <NameField
+            label={t("f.name")}
+            value={name}
+            error={nameError}
+            testId="manage-collect-name"
+            onTextChange={text => {
+              setName(text);
+              setNameError(null);
+            }}
+            suggestions={collectSuggestions}
+            suggestionMeta={rowMeta}
+            onPickSuggestion={pickedName => {
+              const open = openLineNames.get(pickedName);
+              if (open !== undefined && !reconMode) {
+                setAmountText(open.remainingText.replace(` ${t("l.currency")}`, ""));
+              }
+            }}
+          />
+        )}
+        {nameEntry !== null && trimmedName.length > 0 ? (
+          <p className="micro-manage-card__line micro-manage-card__line--secondary">
+            {fill("d.short_remaining", { amount: nameEntry.remainingText })}
+          </p>
+        ) : null}
+
+        {/* 3. مستحق/التزام سابق — مخفي عند القفل والتصحيح فقط (تدقيق M1:
+         * P-52 تحصيل «فيه مستحق سابق» — وضع المطابقة ليس قفل خط). */}
+        {!locked && correctId === null ? (
+          <label className="micro-manage-check">
+            <input
+              type="checkbox"
+              checked={prior}
+              onChange={event => setPrior(event.target.checked)}
+              data-testid="manage-collect-prior"
+            />
+            <span>{t(direction === "to_me" ? "f.prior_receivable" : "f.prior_payable")}</span>
+          </label>
+        ) : null}
+        {prior ? (
+          <p className="micro-manage-card__line micro-manage-card__line--secondary">
+            {t("l.prior_no_profit")}
+          </p>
+        ) : null}
+
+        {/* 4. المبلغ (C-01). */}
+        <AmountField
+          label={t("f.amount")}
+          value={amountText}
+          testId="manage-collect-amount"
+          onTextChange={setAmountText}
+        />
+
+        {/* 5. C-02 الصندوق — صندوقان وغير مطابقة. */}
+        {twoBoxes && !reconMode ? (
+          <BoxPicker value={box} onChange={setBox} testId="manage-collect-box" />
+        ) : null}
+
+        {/* 6. C-04 التاريخ — مقفول على تاريخ المطابقة/الأصلي؛ مخفي بالمطابقة. */}
+        {!reconMode ? (
+          <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-collect-date" />
+        ) : null}
+
+        {/* 7. «إظهار المزيد» ← «ملاحظة» (تدقيق M2 — §1.2/جدول حقول P-63). */}
+        <Button action="quiet" onClick={() => setShowMore(!showMore)} data-testid="manage-collect-more">
+          {t("a.show_more")}
+        </Button>
+        {showMore ? (
+          <div className="micro-manage-field">
+            <label className="micro-manage-field__label" htmlFor="manage-collect-note">
+              {t("f.note")}
+            </label>
+            <input
+              id="manage-collect-note"
+              data-testid="manage-collect-note"
+              type="text"
+              value={note}
+              onChange={event => setNote(event.target.value)}
+              className="micro-manage-field__input"
+            />
+          </div>
+        ) : null}
+
+        {formError ? (
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+        ) : null}
+      </div>
+      <div className="micro-manage-sheet__save">
+        <Button action="commit" block loading={busy} onClick={onValidate}>
+          {t("a.save")}
+        </Button>
+        <Button action="quiet" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
+          {t("a.back")}
+        </Button>
+      </div>
+    </div>
+  );
+}

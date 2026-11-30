@@ -105,12 +105,33 @@ function listClientProductionFiles(repoRoot) {
 /**
  * البقايا المثبتة — الحالة المقاسة الحية عند تنفيذ R11 W3 (OD-LABEL) بعد
  * ترحيل مستهلك طبقة التطبيق الوحيد القابل للترحيل المحايد
- * (agreementPresentation.ts صار يستهلك fieldLabelAr من الدومين). البقية
+ * (agreementPresentation.ts كان يستهلك fieldLabelAr من الدومين قبل حذفه في جرد الحذف M6.1 — 2026-11-28؛ لا مستهلك تطبيقي حيًّا اليوم). البقية
  * مصنفة: owner-gated (حافة R2 مطلوبة) أو variant (تطابق بايت عرضي) أو
  * display (عرض قائم موثق). أي إضافة تكرارية جديدة تُرفض حتى تصنف هنا
  * في نفس الـPR.
  */
 export const PINNED_LABEL_LITERALS = {
+  /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): حُذفت 19 ملفًا مثبتًا من
+   * الشجرة في موجة حذف الإدارة القديمة (أقسام الكتالوج والتكلفة والمالية
+   * ومال المالك ولوحة الوقت الفعلي ومحررات الأصول/النقد/التحصيل/البيع
+   * المباشر/المسودة/الحدث المالي/حركة المخزون/استحقاق المالك/مشتريات
+   * الموردين) وأزيلت تثبياتها معها؛ و«المحفظة» غادرت صفحة الملف (Profile)
+   * فأُزيل تثبيتها كذلك — جرد نظافة موثق نفس-الـPR وفق بروتوكول الحارس
+   * (البقايا الحية كلها ما زالت مصنفة ومفحوصة؛ أي تكرار جديد يُرفض حتى
+   * يصنف في نفس الـPR — القاعدة قائمة كما هي). */
+  /* M1.8/M1.9a (Wave C — §10/§11 + §14.2/D-7، نفس-الـPR 2026-11-26): القيم
+   * الخمس في كتالوج نصوص مانج المتطابقة بايت-بايت مع تسميات FIELD_LABELS_AR
+   * الدومينية — المصدر السلطوي لكل منها نص المواصفة §10 نفسه (نسخ حرفي في
+   * M1.8 لا اشتقاق من المجال)؛ تصنيف «variant» (تطابق بايت عرضي — يسجل
+   * ولا يوحَّد): الكتالوج نبع نصوص مانج المستقل عن معجم المجال. تصحيح
+   * M1.9a المعتمد من المالك. */
+  "application/manage/strings/ar.ts": {
+    "الكمية": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.quantity)؛ تطابق بايت عرضي مع تسمية المجال quantity؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+    "اسم العميل": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.customer)؛ تطابق بايت عرضي مع تسمية المجال customerName؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+    "المبلغ": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.amount)؛ تطابق بايت عرضي مع تسمية المجال amountMinor؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+    "اسم المورد": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.supplier)؛ تطابق بايت عرضي مع تسمية المجال supplierName؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+    "الاسم": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.name)؛ تطابق بايت عرضي مع تسمية المجال name؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+  },
   /* Post-Group 6 Wave 3 (DOC-041، 2026-11-21 — Q100 «حجز لفترة»): تسميتا
    * بداية الفترة ونهايتها في محرر حجز التوصيل — عرض لحقل نافذة الحجز
    * (scheduledStartAt/scheduledEndAt) لا لحقل استحقاق المالك؛ نفس نص المجال
@@ -119,31 +140,6 @@ export const PINNED_LABEL_LITERALS = {
     "بداية الفترة": "owner-gated display — تسمية حقل بداية نافذة «حجز لفترة» (Q100)؛ Wave 3 DOC-041",
     "نهاية الفترة": "owner-gated display — تسمية حقل نهاية نافذة «حجز لفترة» (Q100)؛ Wave 3 DOC-041",
   },
-  "components/catalog/CatalogTemplatesSection.tsx": {
-    "الكمية": "owner-gated display — تسمية حقل الكمية؛ حافة قيمة جديدة للواجهة→المجال يمنعها R2/STR-106",
-    "أجر الساعة": "owner-gated display — aria-label لحقل أجر الساعة؛ R2/STR-106",
-  },
-  "components/catalog/CatalogUnitsSection.tsx": {
-    "المصدر": "owner-gated display — تسمية حقل المصدر؛ R2/STR-106",
-  },
-  "components/cost/MaterialSheet.tsx": {
-    "الكمية": "owner-gated display — تسمية حقل الكمية؛ R2/STR-106",
-  },
-  "components/finance/ExpenseBudgetsSectionBody.tsx": {
-    "المبلغ": "owner-gated display — تسمية حقل المبلغ؛ R2/STR-106",
-  },
-  "components/finance/FinancePoliciesSection.tsx": {
-    "المبلغ": "owner-gated display — تسمية حقل المبلغ؛ R2/STR-106",
-    "النسبة": "owner-gated display — تسمية حقل النسبة؛ R2/STR-106",
-    "المصدر": "owner-gated display — تسمية حقل المصدر؛ R2/STR-106",
-    "السبب": "owner-gated display — تسمية حقل السبب؛ R2/STR-106",
-  },
-  "components/finance/RecurringConfirmPanel.tsx": {
-    "المحفظة": "owner-gated display — تسمية حقل اختيار المحفظة؛ R2/STR-106",
-  },
-  "components/finance/AllocationReviewCard.tsx": {
-    "إجمالي المصروف المشترك": "owner-gated display — تسمية حقل الإجمالي؛ R2/STR-106",
-  },
   /* S10 (UNIT-031/032 — أمر b56967d8/DOC-019): محرر التقدير الموروث — تسمية
    * حقل كمية البند (jsx-text) وaria-label أجر الساعة (string-literal)، بنمط
    * MaterialSheet/CatalogTemplatesSection نفسه؛ تصنيف موثق في نفس الـPR. */
@@ -151,59 +147,11 @@ export const PINNED_LABEL_LITERALS = {
     "الكمية": "owner-gated display — تسمية حقل الكمية؛ R2/STR-106",
     "أجر الساعة": "owner-gated display — aria-label لحقل أجر الساعة؛ R2/STR-106",
   },
-  "components/owner/OwnerLedgerFormsSection.tsx": {
-    "السبب": "owner-gated display — تسمية حقل السبب؛ R2/STR-106",
-    "تاريخ الحركة": "owner-gated display — تسمية حقل تاريخ الحركة؛ R2/STR-106",
-  },
-  "components/presentation/ActualTimePanel.tsx": {
-    "سبب التراجع": "owner-gated display — تسمية حقل سبب التراجع؛ R2/STR-106",
-  },
-  "pages/AssetEditor.tsx": {
-    "تاريخ الشراء": "owner-gated display — تسمية حقل تاريخ الشراء؛ R2/STR-106",
-  },
-  "pages/CashDistribution.tsx": {
-    "المحفظة": "owner-gated display — تسميات/عرض المحفظة؛ R2/STR-106",
-  },
-  "pages/CashWalletEditor.tsx": {
-    "تاريخ البداية": "owner-gated display — تسمية حقل تاريخ البداية؛ R2/STR-106",
-  },
-  "pages/Collect.tsx": {
-    "المحفظة": "owner-gated display — عرض المحفظة؛ R2/STR-106",
-  },
   "pages/CostCalculator.tsx": {
     /* S10 (UNIT-031/032 — أمر b56967d8/DOC-019): «الكمية» غادرت الصفحة مع
      * محرر المجموعات/الميراث (تسميتها الآن في LegacyEstimateEditor أدناه) —
      * إزالة التثبيت المتقادم بنفس الـPR وفق بروتوكول النظافة. */
     "أجر الساعة": "owner-gated display — تسمية حقل أجر الساعة؛ R2/STR-106",
-  },
-  "pages/DirectSaleEditor.tsx": {
-    "المحفظة": "variant — اسم شائع كبديل عرض لاسم محفظة غائب (walletName ?? «المحفظة»)، لا تسمية حقل walletId؛ يسجل ولا يوحد",
-    "الكمية": "owner-gated display — تسمية حقل الكمية؛ R2/STR-106",
-    /* S11-MR-001 (UNIT-005 A2/س1 — أمر 2e645802): «السعر المتفق عليه» غادرت
-     * الصفحة مع إعادة ترتيب A2 (الحقل الأول صار «إجمالي البيع — د.أ») —
-     * إزالة التثبيت المتقادم بنفس الـPR وفق بروتوكول النظافة (سابقة
-     * CostCalculator في S10). */
-  },
-  "pages/DraftEditor.tsx": {
-    "الكمية": "owner-gated display — تسمية حقل الكمية؛ R2/STR-106",
-  },
-  "pages/FinancialEventEditor.tsx": {
-    "إجمالي المصروف المشترك": "owner-gated display — تسمية حقل الإجمالي؛ R2/STR-106",
-  },
-  "pages/InventoryMovementEditor.tsx": {
-    "الكمية": "owner-gated display — تسمية حقل الكمية؛ R2/STR-106",
-    "تاريخ الحركة": "owner-gated display — تسمية حقل تاريخ الحركة؛ R2/STR-106",
-    "السبب": "owner-gated display — تسمية حقل السبب؛ R2/STR-106",
-  },
-  "pages/OwnerEntitlement.tsx": {
-    "سبب التراجع": "owner-gated display — تسمية حقل سبب التراجع؛ R2/STR-106",
-  },
-  "pages/Profile.tsx": {
-    "المحفظة": "owner-gated display — عرض المحفظة؛ R2/STR-106",
-  },
-  "pages/SupplierPurchaseEditor.tsx": {
-    "اسم المورد": "owner-gated display — تسمية حقل اسم المورد؛ R2/STR-106",
-    "تاريخ الشراء": "owner-gated display — تسمية حقل تاريخ الشراء؛ R2/STR-106",
   },
 };
 
@@ -273,7 +221,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    `label-vocabulary: PASS — ${stats.domainLabels} تسمية دومين كنونية؛ ${stats.scanned} ملف إنتاج زُرع؛ ${stats.pinnedEntries} مدخلًا مثبتًا مصنفًا يغطي ${stats.pinnedLive} موضعًا حيًّا (owner-gated/variant — راتشة OD-LABEL: التكرار الجديد يُرفض حتى يصنف)؛ مستهلك طبقة التطبيق الوحيد المحايد (agreementPresentation) يستهلك fieldLabelAr من الدومين`,
+    `label-vocabulary: PASS — ${stats.domainLabels} تسمية دومين كنونية؛ ${stats.scanned} ملف إنتاج زُرع؛ ${stats.pinnedEntries} مدخلًا مثبتًا مصنفًا يغطي ${stats.pinnedLive} موضعًا حيًّا (owner-gated/variant — راتشة OD-LABEL: التكرار الجديد يُرفض حتى يصنف)` + `؛ مستهلك طبقة التطبيق الوحيد المحايد (agreementPresentation) حُذف بملفه في جرد الحذف M6.1 (2026-11-28) فلا مستهلك تطبيقي حيًّا لمعجم المجال اليوم — القاموس الدوميني باقٍ مصدرًا كنونيًّا كما هو`
   );
 }
 

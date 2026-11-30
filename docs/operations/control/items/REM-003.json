@@ -1,112 +1,112 @@
 {
-  "id": "REM-003",
-  "title": "Wave 3 — العقود والمصطلحات والحالات الداخلية (بلا UI)",
-  "type": "DEFECT",
-  "status": "VERIFIED",
-  "priority": "P1",
-  "stage": "master-remediation-wave-3",
-  "summary": "تنفيذ نطاق الموجة 3 من الميثاق (F-020..F-032 حيث يمس المجال/بيانات التطبيق/التقارير/التصدير فقط): توحيد المفردات المحسومة في المستهلكين غير المرئيين (تصدير الكشف وجسر الربح وأسر النسخ — F-021/F-031 بمفردات قاموس 08 وقرار N-06 القائمة)، إعلانات الصدق الخدمية (وسم «مسجلة» لمبيعات الرئيسية مع حقول غير المحصّل المشتقة — F-020، تسمية اقتراح الإهلاك غير النقدي بصدق — F-024، عناوين MIC-9 «حالة الرقم» — F-028)، وإغلاق قاموس 08 للفجوات التي توثق دلالات مُشحّنة فعلًا في العقود (F-032 الجزء التوثيقي) — مع تأجيل موثق: F-023 خلف قرار D-09، F-026 خلف D-08، F-022/F-029/F-030 وعناصر العرض = DEFERRED_UI، F-027 مغلقة على main في D-15-A، وF-025 محفوظة (القارئ يميز بالفعل؛ التجميع عرضي).",
-  "acceptance": [
-    "لا يستخدم أي مستهلك غير مرئي (تصدير/جسر/أسر نسخ/خدمات) مصطلحًا حظرته مفردات محسومة: «إيراد معترف به» يصير «المحتسب عند التسليم» في تصدير الكشف وجسر الربح (F-021 — قاموس 08:93)، و«الكتالوج» يصير «منتجاتي وخدماتي» في أسر النسخ المؤثرة (F-031 — قرار N-06)",
-    "تسميات خدمة الرئيسية تميز المسجل عن المقبوض: «مبيعات مسجلة اليوم/الشهر» مع حقول مشتقة إضافية للفرق غير المحصّل بلا تغيير أي معادلة (F-020 — سطر العرض نفسه ينتظر س4/D-05 في موجة UI)",
-    "اقتراح الإهلاك يُسمى اقتراحًا غير نقدي: «إهلاك مقترح للتسجيل (غير نقدي)» في سلاسل الخدمة والمجال الثلاث (F-024 — عقد 43)",
-    "MIC-9 يحمل عنوان «صدق حالة الرقم» في الخدمة (F-028 — قاموس 08:103)",
-    "قاموس 08 يستوعب الدلالات المُشحّنة فعلًا الموثقة في العقود: قيمة الطلب (بأساس D-15-A القابل للتحصيل)، الكاش المسجل، عربون محتفظ مصنف، البيع المباشر، التسوية بمعانيها، التغطية بمعنييها، المظروف، MIC — بلا اختراع دلالات جديدة (F-032 الجزء التوثيقي)",
-    "تأجيل موثق بأدلة: F-023 (D-09 مفردات المعاني الثمانية — الحالة المخزنة لا تتغير)، F-025 (القارئ يميز عبر kind وamountMinor — التسمية عرضية)، F-026 (D-08 الاسم الموحد للحالة)، F-022/F-029/F-030 وبنود العرض في F-020/F-021/F-024/F-028/F-031 = DEFERRED_UI",
-    "F-027 تُغلق كمنفذة على main: رسائل السقوف الثلاث تقول «قيمة الطلب القابلة للتحصيل» منذ D-15-A — لا إجراء",
-    "لا تعديل أي ملف React أو DOM test أو CSS؛ لا حالات مخطط جديدة؛ لا تغيير هوية أحداث أو سلاسل مخزنة"
-  ],
-  "areas": [
-    "finance",
-    "reports",
-    "glossary",
-    "contracts",
-    "tests"
-  ],
-  "contracts": [
-    "docs/08-glossary.md",
-    "docs/contracts/43-asset-depreciation-prototype-contract.md",
-    "docs/operations/control/evidence/micro-master-remediation-2026-09-27/MICRO-MASTER-REMEDIATION-CHARTER-AR.md"
-  ],
+ "id": "REM-003",
+ "title": "Wave 3 — العقود والمصطلحات والحالات الداخلية (بلا UI)",
+ "type": "DEFECT",
+ "status": "VERIFIED",
+ "priority": "P1",
+ "stage": "master-remediation-wave-3",
+ "summary": "تنفيذ نطاق الموجة 3 من الميثاق (F-020..F-032 حيث يمس المجال/بيانات التطبيق/التقارير/التصدير فقط): توحيد المفردات المحسومة في المستهلكين غير المرئيين (تصدير الكشف وجسر الربح وأسر النسخ — F-021/F-031 بمفردات قاموس 08 وقرار N-06 القائمة)، إعلانات الصدق الخدمية (وسم «مسجلة» لمبيعات الرئيسية مع حقول غير المحصّل المشتقة — F-020، تسمية اقتراح الإهلاك غير النقدي بصدق — F-024، عناوين MIC-9 «حالة الرقم» — F-028)، وإغلاق قاموس 08 للفجوات التي توثق دلالات مُشحّنة فعلًا في العقود (F-032 الجزء التوثيقي) — مع تأجيل موثق: F-023 خلف قرار D-09، F-026 خلف D-08، F-022/F-029/F-030 وعناصر العرض = DEFERRED_UI، F-027 مغلقة على main في D-15-A، وF-025 محفوظة (القارئ يميز بالفعل؛ التجميع عرضي).",
+ "acceptance": [
+  "لا يستخدم أي مستهلك غير مرئي (تصدير/جسر/أسر نسخ/خدمات) مصطلحًا حظرته مفردات محسومة: «إيراد معترف به» يصير «المحتسب عند التسليم» في تصدير الكشف وجسر الربح (F-021 — قاموس 08:93)، و«الكتالوج» يصير «منتجاتي وخدماتي» في أسر النسخ المؤثرة (F-031 — قرار N-06)",
+  "تسميات خدمة الرئيسية تميز المسجل عن المقبوض: «مبيعات مسجلة اليوم/الشهر» مع حقول مشتقة إضافية للفرق غير المحصّل بلا تغيير أي معادلة (F-020 — سطر العرض نفسه ينتظر س4/D-05 في موجة UI)",
+  "اقتراح الإهلاك يُسمى اقتراحًا غير نقدي: «إهلاك مقترح للتسجيل (غير نقدي)» في سلاسل الخدمة والمجال الثلاث (F-024 — عقد 43)",
+  "MIC-9 يحمل عنوان «صدق حالة الرقم» في الخدمة (F-028 — قاموس 08:103)",
+  "قاموس 08 يستوعب الدلالات المُشحّنة فعلًا الموثقة في العقود: قيمة الطلب (بأساس D-15-A القابل للتحصيل)، الكاش المسجل، عربون محتفظ مصنف، البيع المباشر، التسوية بمعانيها، التغطية بمعنييها، المظروف، MIC — بلا اختراع دلالات جديدة (F-032 الجزء التوثيقي)",
+  "تأجيل موثق بأدلة: F-023 (D-09 مفردات المعاني الثمانية — الحالة المخزنة لا تتغير)، F-025 (القارئ يميز عبر kind وamountMinor — التسمية عرضية)، F-026 (D-08 الاسم الموحد للحالة)، F-022/F-029/F-030 وبنود العرض في F-020/F-021/F-024/F-028/F-031 = DEFERRED_UI",
+  "F-027 تُغلق كمنفذة على main: رسائل السقوف الثلاث تقول «قيمة الطلب القابلة للتحصيل» منذ D-15-A — لا إجراء",
+  "لا تعديل أي ملف React أو DOM test أو CSS؛ لا حالات مخطط جديدة؛ لا تغيير هوية أحداث أو سلاسل مخزنة"
+ ],
+ "areas": [
+  "finance",
+  "reports",
+  "glossary",
+  "contracts",
+  "tests"
+ ],
+ "contracts": [
+  "docs/08-glossary.md",
+  "docs/contracts/43-asset-depreciation-prototype-contract.md",
+  "docs/operations/control/evidence/micro-master-remediation-2026-09-27/MICRO-MASTER-REMEDIATION-CHARTER-AR.md"
+ ],
+ "evidence": [
+  "docs/operations/control/evidence/micro-master-remediation-2026-09-27/MICRO-MASTER-REMEDIATION-CHARTER-AR.md",
+  "docs/operations/control/evidence/micro-master-remediation-2026-09-27/W3A-SLICE-REPORT-2026-09-29.md",
+  "docs/operations/control/evidence/micro-master-remediation-2026-09-27/W3B-SLICE-REPORT-2026-09-29.md",
+  "docs/operations/control/evidence/micro-master-remediation-2026-09-27/W3C-SLICE-REPORT-2026-09-29.md",
+  "docs/operations/control/evidence/micro-master-remediation-2026-09-27/WAVE3-WAVE-REPORT-2026-09-29.md"
+ ],
+ "dependencies": [
+  "REM-002"
+ ],
+ "related_items": [],
+ "owner_decision": "المفردات المستخدمة محسومة سلفًا: قاموس 08:93 («المحتسب عند التسليم») و08:103 («حالة الرقم») وقرار N-06 («منتجاتي وخدماتي») وعقد 43 (الإهلاك اقتراح غير نقدي) — لا مفردة جديدة تُخترع. البنود المحتاجة مفردات جديدة مؤجلة بقرار موثق (D-08/D-09 وس4/DF-05 وصوت العلامة لرأس الجسر). مصالحة مؤرخة (M6.7 — المرحلة ٦، 29/11/2026): مسارات في source.evidence غادرت الشجرة في موجة حذف الإدارة القديمة M6.1 (التزام 7f53e0e5، جرد حذف معتمد) فاستُبدلت بمرجعَي الجرد المغلق وأدلة M6.1 الحية — توثيق مراجع فقط، لا تغيير حالة.",
+ "updated_at": "2026-11-29",
+ "finding_classification": "DEEPENS_EXISTING",
+ "finding_state": "CONFIRMED",
+ "root_cause": "audit-findings:F-020..F-032 (root causes: non-visual consumers using glossary-forbidden or owner-superseded terms; service-level labels not distinguishing recorded vs collected; non-cash proposal named as due obligation; glossary gaps for shipped domain semantics)",
+ "source": {
+  "report": "docs/operations/control/evidence/micro-master-remediation-2026-09-27/WAVE3-WAVE-REPORT-2026-09-29.md (derived from the historical concept-policy audit; PR #245 branch deleted after closure)",
+  "discovered_at_sha": "2ebb435334dd69da0273d592ec8bffac5e70c1cf",
   "evidence": [
-    "docs/operations/control/evidence/micro-master-remediation-2026-09-27/MICRO-MASTER-REMEDIATION-CHARTER-AR.md",
-    "docs/operations/control/evidence/micro-master-remediation-2026-09-27/W3A-SLICE-REPORT-2026-09-29.md",
-    "docs/operations/control/evidence/micro-master-remediation-2026-09-27/W3B-SLICE-REPORT-2026-09-29.md",
-    "docs/operations/control/evidence/micro-master-remediation-2026-09-27/W3C-SLICE-REPORT-2026-09-29.md",
-    "docs/operations/control/evidence/micro-master-remediation-2026-09-27/WAVE3-WAVE-REPORT-2026-09-29.md"
-  ],
-  "dependencies": [
-    "REM-002"
-  ],
-  "related_items": [],
-  "owner_decision": "المفردات المستخدمة محسومة سلفًا: قاموس 08:93 («المحتسب عند التسليم») و08:103 («حالة الرقم») وقرار N-06 («منتجاتي وخدماتي») وعقد 43 (الإهلاك اقتراح غير نقدي) — لا مفردة جديدة تُخترع. البنود المحتاجة مفردات جديدة مؤجلة بقرار موثق (D-08/D-09 وس4/DF-05 وصوت العلامة لرأس الجسر).",
-  "updated_at": "2026-09-29",
-  "finding_classification": "DEEPENS_EXISTING",
-  "finding_state": "CONFIRMED",
-  "root_cause": "audit-findings:F-020..F-032 (root causes: non-visual consumers using glossary-forbidden or owner-superseded terms; service-level labels not distinguishing recorded vs collected; non-cash proposal named as due obligation; glossary gaps for shipped domain semantics)",
-  "source": {
-    "report": "docs/operations/control/evidence/micro-master-remediation-2026-09-27/WAVE3-WAVE-REPORT-2026-09-29.md (derived from the historical concept-policy audit; PR #245 branch deleted after closure)",
-    "discovered_at_sha": "2ebb435334dd69da0273d592ec8bffac5e70c1cf",
-    "evidence": [
-      "apps/prototype-web/client/src/application/finance/statementMarkdownService.ts",
-      "apps/prototype-web/client/src/application/finance/profitToCashBridgeService.ts",
-      "apps/prototype-web/client/src/storage/local/influentialSnapshotFamilies.ts"
-    ]
+   "apps/prototype-web/client/src/storage/local/influentialSnapshotFamilies.ts",
+   "docs/manage-v2/DELETION-MANIFEST.md",
+   "docs/manage-v2/reports/M6.1-evidence.md"
+  ]
+ },
+ "status_history": [
+  {
+   "status": "READY",
+   "changed_at": "2026-09-29",
+   "actor": "program:master-remediation",
+   "reason": "تسجيل الموجة 3 (F-020..F-032) بعد إغلاق REM-002 والتحقق على main d2b81c7 — البوابة التالية المسموحة حصرًا بالميثاق."
   },
-  "status_history": [
-    {
-      "status": "READY",
-      "changed_at": "2026-09-29",
-      "actor": "program:master-remediation",
-      "reason": "تسجيل الموجة 3 (F-020..F-032) بعد إغلاق REM-002 والتحقق على main d2b81c7 — البوابة التالية المسموحة حصرًا بالميثاق."
-    },
-    {
-      "status": "CLAIMED",
-      "changed_at": "2026-09-29",
-      "actor": "claim:ws-192",
-      "reason": "فتح Claim WS-192 لشريحة W3-A (مفردات محسومة في المستهلكين غير المرئيين) من origin/main d2b81c7."
-    },
-    {
-      "status": "IN_PROGRESS",
-      "changed_at": "2026-09-29",
-      "actor": "claim:ws-192",
-      "reason": "بدء تنفيذ شرائح الموجة الثالثة (W3-A ثم W3-B ثم W3-C عبر WS-192/WS-193/WS-194)."
-    },
-    {
-      "status": "IN_REVIEW",
-      "changed_at": "2026-09-29",
-      "actor": "pr:258,pr:261,pr:262",
-      "reason": "شرائح الموجة عبر PRs #258 (W3-A) و#261 (W3-B) و#262 (W3-C) مع إغلاقي دعم: #259 (إغلاق WS-192) و#260 (إصلاح قنبلة زمن U-10 التي أحمرّت CI على SHA إغلاق WS-192)."
-    },
-    {
-      "status": "MERGED_UNVERIFIED",
-      "changed_at": "2026-09-29",
-      "actor": "merge:pr-262",
-      "reason": "آخر شريحة (W3-C) دُمجت عند d9171405b365a6a8b257986486e78bd40f7ac290 — الشجرة الكاملة للموجة على main."
-    },
-    {
-      "status": "VERIFIED",
-      "changed_at": "2026-09-29",
-      "actor": "verify:main-ci",
-      "reason": "CI وCloudflare ناجحان على SHA الدمج نفسه لكل شريحة (47825ed و98a3517 وd917140)؛ الشجرة مطابقة لكل فرع مختبر؛ جذري 510/510 وتطبيق 1972/1972 وقت الإغلاق؛ الحزمة 649,914/650,000 خام على CI (+121 لكل W3-B مدفوعة داخل شريحتها)؛ المخطط/التصدير 38/30 كما هي؛ فحص القاموس 4/4."
-    }
-  ],
-  "classification": "FIX_BEFORE_PILOT",
-  "gate_classification": "DEPENDENCY_GATE_REQUIRED_BEFORE_PILOT",
-  "owner": "Product owner / Z AI execution with Manus coordination",
-  "migration_baseline": false,
-  "next_action": "الموجة 3 مغلقة VERIFIED على main d917140 (شرائحها: W3-A 47825ed وW3-B 98a3517 وW3-C d917140). البوابة التالية المسموحة فقط: الموجة 4 (التوثيق/السلطة/الثبات/التاريخ/الحراس — F-033..F-042 وF-044 وF-046 وF-047 وF-051..F-060) بClaim مستقل من أحدث origin/main وبلا UI.",
-  "tests_required": [
-    "قلب موثق لدبوس المصطلح الممنوع مع حارس سلبي not.toContain",
-    "اختبارات التحلل والجسر وذهاب-وعودة exe014 خضراء بعد التبديلات",
-    "لا اختبارات UI جديدة — بنود العرض مؤجلة"
-  ],
-  "layers": [
-    "application",
-    "storage",
-    "docs",
-    "tests"
-  ],
-  "merge_sha": "d9171405b365a6a8b257986486e78bd40f7ac290",
-  "verified_on_main_sha": "d9171405b365a6a8b257986486e78bd40f7ac290"
+  {
+   "status": "CLAIMED",
+   "changed_at": "2026-09-29",
+   "actor": "claim:ws-192",
+   "reason": "فتح Claim WS-192 لشريحة W3-A (مفردات محسومة في المستهلكين غير المرئيين) من origin/main d2b81c7."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2026-09-29",
+   "actor": "claim:ws-192",
+   "reason": "بدء تنفيذ شرائح الموجة الثالثة (W3-A ثم W3-B ثم W3-C عبر WS-192/WS-193/WS-194)."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2026-09-29",
+   "actor": "pr:258,pr:261,pr:262",
+   "reason": "شرائح الموجة عبر PRs #258 (W3-A) و#261 (W3-B) و#262 (W3-C) مع إغلاقي دعم: #259 (إغلاق WS-192) و#260 (إصلاح قنبلة زمن U-10 التي أحمرّت CI على SHA إغلاق WS-192)."
+  },
+  {
+   "status": "MERGED_UNVERIFIED",
+   "changed_at": "2026-09-29",
+   "actor": "merge:pr-262",
+   "reason": "آخر شريحة (W3-C) دُمجت عند d9171405b365a6a8b257986486e78bd40f7ac290 — الشجرة الكاملة للموجة على main."
+  },
+  {
+   "status": "VERIFIED",
+   "changed_at": "2026-09-29",
+   "actor": "verify:main-ci",
+   "reason": "CI وCloudflare ناجحان على SHA الدمج نفسه لكل شريحة (47825ed و98a3517 وd917140)؛ الشجرة مطابقة لكل فرع مختبر؛ جذري 510/510 وتطبيق 1972/1972 وقت الإغلاق؛ الحزمة 649,914/650,000 خام على CI (+121 لكل W3-B مدفوعة داخل شريحتها)؛ المخطط/التصدير 38/30 كما هي؛ فحص القاموس 4/4."
+  }
+ ],
+ "classification": "FIX_BEFORE_PILOT",
+ "gate_classification": "DEPENDENCY_GATE_REQUIRED_BEFORE_PILOT",
+ "owner": "Product owner / Z AI execution with Manus coordination",
+ "migration_baseline": false,
+ "next_action": "الموجة 3 مغلقة VERIFIED على main d917140 (شرائحها: W3-A 47825ed وW3-B 98a3517 وW3-C d917140). البوابة التالية المسموحة فقط: الموجة 4 (التوثيق/السلطة/الثبات/التاريخ/الحراس — F-033..F-042 وF-044 وF-046 وF-047 وF-051..F-060) بClaim مستقل من أحدث origin/main وبلا UI.",
+ "tests_required": [
+  "قلب موثق لدبوس المصطلح الممنوع مع حارس سلبي not.toContain",
+  "اختبارات التحلل والجسر وذهاب-وعودة exe014 خضراء بعد التبديلات",
+  "لا اختبارات UI جديدة — بنود العرض مؤجلة"
+ ],
+ "layers": [
+  "application",
+  "storage",
+  "docs",
+  "tests"
+ ],
+ "merge_sha": "d9171405b365a6a8b257986486e78bd40f7ac290",
+ "verified_on_main_sha": "d9171405b365a6a8b257986486e78bd40f7ac290"
 }

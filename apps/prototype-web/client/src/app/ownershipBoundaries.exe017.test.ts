@@ -12,7 +12,7 @@
  * ويفشل عند أي انتهاك جديد — لا يعتمد على تشغيل الصفحات. الاستثناءات
  * الموثقة هنا هي عقد، لا تساهل: كل استثناء يسجل ملفه وسببه.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -43,59 +43,17 @@ const isStorageAdapter = (path: string) => path.startsWith("storage/local/");
 const isTestFile = (path: string) => /\.test\.(ts|tsx)$/.test(path);
 
 describe("EXE-017 — حدود الملكية التقنية (خريطة الملكية المعتمدة)", () => {
-  it("سياسات التوزيع/التحميل: الكاتب الوحيد خارج طبقة التخزين هو خدمة مالية (recurringWorkService)", () => {
-    for (const path of srcFiles) {
-      if (isStorageAdapter(path) || isTestFile(path)) continue;
-      const content = readSrcFile(path);
-      const writerCalls = content.match(/\.(?:saveAllocationPolicy|commitAllocationPolicySuccessor)\s*\(/g);
-      if (writerCalls && path !== "application/finance/recurringWorkService.ts") {
-        throw new Error(
-          `انتهاك ملكية: ${path} يستدعي كاتب سياسة التوزيع مباشرة — الكاتب القانوني الوحيد هو application/finance/recurringWorkService.ts (المالية).`,
-        );
-      }
-    }
-    /* الخدمة نفسها موجودة في بيتها المالي — النقل موثق في تقرير الموجة ٣. */
-    expect(
-      existsSync(fileURLToPath(new URL("../application/finance/recurringWorkService.ts", import.meta.url))),
-    ).toBe(true);
-  });
-
-  it("سياسات استحقاق المالك: كاتبها الوحيد خارج التخزين هو ownerEntitlementService (مال المالك — Wave 4B)", () => {
-    for (const path of srcFiles) {
-      if (isStorageAdapter(path) || isTestFile(path)) continue;
-      const content = readSrcFile(path);
-      const writerCalls = content.match(
-        /\.(?:saveOwnerEntitlementPolicy|commitOwnerEntitlementPolicySuccessor)\s*\(/g,
-      );
-      if (writerCalls && path !== "application/owner-money/ownerEntitlementService.ts") {
-        throw new Error(
-          `انتهاك ملكية: ${path} يستدعي كاتب سياسة استحقاق المالك — الكاتب القانوني الوحيد هو application/owner-money/ownerEntitlementService.ts (مال المالك — نقل مؤرخ Wave 4B).`,
-        );
-      }
-    }
-  });
-
-  it("الكتالوج مستهلك للنتائج: لا يستورد خدمة سياسات التوزيع استيرادًا قيميًا (الأنواع فقط مسموحة)", () => {
-    const catalogFiles = ["pages/Catalog.tsx", ...listSourceFiles("../components/catalog")];
-    const typeOnlyImport =
-      /import\s+type\s*\{[\s\S]*?\}\s*from\s*"@\/application\/finance\/recurringWorkService";?/g;
-    for (const relative of catalogFiles) {
-      const content = readSrcFile(relative);
-      const remaining = content.replace(typeOnlyImport, "");
-      expect(
-        remaining.includes("@/application/finance/recurringWorkService"),
-        `${relative} يستورد recurringWorkService خارج نمط «أنواع فقط» — الطريق القانوني الوحيد للكتالوج هو سياق الخدمات (usePrototypeServices).`,
-      ).toBe(false);
-    }
-  });
+  /* M6.1 (المرحلة ٦ — جرد الحذف): اختبارات ملكية سياسات التوزيع
+   * (recurringWorkService) واستحقاق المالك (ownerEntitlementService)
+   * والكتالوج وخدمة فحص سلامة الحسابات (integrityCheckService) حُذفت مع
+   * مجالاتها — الأبواب والمخازن والصفحات كلها زالت مع جرد الحذف. */
 
   it("أدواتي المستقلة: لا كاتبًا ماليًا في صفحاتها — كتابها الوحيد مخزن التقديرات المستقل", () => {
     const toolsPages = [
       "pages/Tools.tsx",
-      /* S17 (DOC-026 / UNIT-033): ToolsIntegrity تقاعد — فحص البيانات صار
-       * قسمًا داخل الإعدادات (components/settings/SettingsDataCheckSection)
-       * ومساره القديم إحالة إلى /settings؛ حارس الكتابة للقسم الجديد في
-       * اختباره الخاص وصفر كتابات مثبت فيه (اللقطة قبل/بعد). */
+      /* S17 (DOC-026 / UNIT-033): ToolsIntegrity تقاعد ومساره القديم إحالة
+       * إلى /settings. M6.1 (المرحلة ٦ — جرد الحذف): قسم «فحص البيانات»
+       * نفسه أُزيل لاحقًا مع مانج المالية القديمة. */
       "pages/CostCalculator.tsx",
       "pages/EstimateDetail.tsx",
     ];
@@ -130,18 +88,17 @@ describe("EXE-017 — حدود الملكية التقنية (خريطة الم�
      * النسخ وصف السوق الميت وقسم حالة الوحدات كله.
      *
      * تحديث مؤرخ 2026-11-04 (S17 / DOC-026 — UNIT-033): صفحة ToolsIntegrity
-     * تقاعد مع انتقال فحص البيانات إلى قسم داخل الإعدادات
-     * (SettingsDataCheckSection) — القسم يستهلك مالكي المصدر نفسيهما
-     * (projectFinance وcashContinuity) لبناء خدمة الفحص الواحدة كسولًا،
-     * ولا قارئ سجل جديد ولا قراءة خارج بيت المالية. */
+     * تقاعد. M6.1 (المرحلة ٦ — جرد الحذف): قسم «فحص البيانات» نفسه أُزيل
+     * لاحقًا مع مانج المالية القديمة وخدمة فحصها المحذوفة. */
     const allowedServicesByPage: Record<string, readonly string[]> = {
       /* S10 (DOC-019 — أمر b56967d8): +planningCalculations — دورة حساب T01
        * المحفوظ الكسولة (نفس مخزن التقديرات المستقل؛ سابقة assets/loans)،
-       * لا قارئ سجل مالي جديد. */
+       * لا قارئ سجل مالي جديد.
+       * M6.1 (المرحلة ٦ — جرد الحذف): قارئ المخزون حُذف من الحاسبة مع
+       * مجاله (R-14) — الأربعة الباقية هي الاستهلاك الحي. */
       "pages/CostCalculator.tsx": [
         "dataVersion",
         "costEstimates",
-        "inventory",
         "notifyDataChanged",
         "planningCalculations",
       ],
@@ -210,11 +167,5 @@ describe("EXE-017 — حدود الملكية التقنية (خريطة الم�
         );
       }
     }
-  });
-
-  it("فحص سلامة الحسابات: خدمته مقيمة في بيت المالية (المالك التقني)", () => {
-    expect(
-      existsSync(fileURLToPath(new URL("../application/finance/integrityCheckService.ts", import.meta.url))),
-    ).toBe(true);
   });
 });

@@ -2,13 +2,15 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import { IndexedDbLocalStore } from "./IndexedDbLocalStore";
 import { MemoryLocalStore } from "./MemoryLocalStore";
-import type { PrototypeLocalStore, ScheduleEntry } from "./types";
+import type { PrototypeLocalStore } from "./types";
 
-/* R10-B2/R10A-F-008: الاستدعاء المباشر للطرق الست التي لم تُستدعَ بالاسم في
- * أي ملف اختبار تخزين محلي (getOwnerProfile، saveOwnerProfile، saveSchedule،
- * deleteDraft، deleteFormDraft، deleteLocalSecurity) — على المحوّلين معًا،
- * فتصبح مطالبة «كل طريقة مُدارة لكل محوّل» حرفية كما يثبت جرد الأسماء
- * (130/130). تغيير اختباري فقط — لا سلوك إنتاجيًا يُمس. */
+/* R10-B2/R10A-F-008: الاستدعاء المباشر للطرق التي لم تُستدعَ بالاسم في أي ملف
+ * اختبار تخزين محلي آخر — على المحوّلين معًا، فتصبح مطالبة «كل طريقة مُدارة
+ * لكل محوّل» حرفية كما يثبت جرد الأسماء. تغيير اختباري فقط — لا سلوك
+ * إنتاجيًا يُمس.
+ * M6.1 (المرحلة ٦ — جرد الحذف — قرار D-7/IMPACT §3.3): أُزيلت أجنحة
+ * المسودات والمواعيد (عائلات محذوفة) وبقي الجناحان الباقيان: ملف المالك
+ * ومسودات النماذج وسجل القفل وإيصالات الأوامر. */
 
 const databaseName = "micro-prototype-local";
 function clearDatabase() {
@@ -28,38 +30,6 @@ const ownerProfile = {
   email: null,
   provider: null,
   externalAccountId: null,
-  createdAt: TS,
-  updatedAt: TS,
-} as const;
-
-const schedule: ScheduleEntry = {
-  id: "schedule-f008",
-  orderId: "order-1",
-  kind: "delivery",
-  scheduledFor: "2026-10-12T10:00:00.000Z",
-  scheduledTime: null,
-  durationMinutes: null,
-  status: "scheduled",
-  postponeReason: null,
-  createdAt: TS,
-  updatedAt: TS,
-  events: [],
-  recurrenceId: null,
-  recurrenceIndex: null,
-};
-
-const orderDraft = {
-  id: "draft-f008",
-  intent: "customer_order",
-  customerName: "سامي",
-  orderName: null,
-  itemName: "طلب اختبار",
-  catalogItemId: null,
-  specifications: "مواصفة",
-  quantity: 1,
-  costSnapshots: [],
-  activeCostSnapshotId: null,
-  linkedOrderId: null,
   createdAt: TS,
   updatedAt: TS,
 } as const;
@@ -92,7 +62,7 @@ function adapters(): Array<[name: string, make: () => PrototypeLocalStore]> {
   ];
 }
 
-describe("R10-B2/F-008 — direct per-adapter invocations for the six never-named methods", () => {
+describe("R10-B2/F-008 — direct per-adapter invocations for the never-named surviving methods", () => {
   afterEach(async () => {
     await clearDatabase();
   });
@@ -111,41 +81,34 @@ describe("R10-B2/F-008 — direct per-adapter invocations for the six never-name
       if (read.ok) expect(read.value).toEqual({ ...ownerProfile });
     });
 
-    it(`${name}: saveSchedule persists and lists (direct write path)`, async () => {
+    it(`${name}: form draft round-trip, listing, targeted delete, and atomic clear`, async () => {
       const store = make();
-      const saved = await store.saveSchedule({ ...schedule });
-      expect(saved.ok).toBe(true);
-      const listed = await store.listSchedules();
-      expect(listed.ok).toBe(true);
-      if (listed.ok) {
-        expect(listed.value).toHaveLength(1);
-        expect(listed.value[0]).toEqual({ ...schedule });
-      }
-    });
+      const absent = await store.getFormDraft("finance_event:new");
+      expect(absent.ok).toBe(true);
+      if (absent.ok) expect(absent.value).toBeNull();
 
-    it(`${name}: deleteDraft removes exactly the targeted order draft`, async () => {
-      const store = make();
-      const saved = await store.saveDraft({ ...orderDraft });
-      expect(saved.ok).toBe(true);
-      const removed = await store.deleteDraft("draft-f008");
-      expect(removed.ok).toBe(true);
-      const listed = await store.listDrafts();
-      expect(listed.ok && listed.value).toHaveLength(0);
-      /* حذف غائب: نتيجة ناجحة بلا خطأ (deleteOne idempotent by contract). */
-      const again = await store.deleteDraft("draft-f008");
-      expect(again.ok).toBe(true);
-    });
-
-    it(`${name}: deleteFormDraft removes exactly the targeted form draft`, async () => {
-      const store = make();
       const saved = await store.saveFormDraft({ ...formDraft });
       expect(saved.ok).toBe(true);
+      const read = await store.getFormDraft("finance_event:new");
+      expect(read.ok).toBe(true);
+      if (read.ok) expect(read.value).toEqual({ ...formDraft });
+
+      const listed = await store.listFormDrafts();
+      expect(listed.ok && listed.value).toHaveLength(1);
       const removed = await store.deleteFormDraft("finance_event:new");
       expect(removed.ok).toBe(true);
-      const listed = await store.listFormDrafts();
-      expect(listed.ok && listed.value).toHaveLength(0);
+      const listedAfterRemove = await store.listFormDrafts();
+      expect(listedAfterRemove.ok && listedAfterRemove.value).toHaveLength(0);
+      /* حذف غائب: نتيجة ناجحة بلا خطأ (deleteOne idempotent by contract). */
       const again = await store.deleteFormDraft("finance_event:new");
       expect(again.ok).toBe(true);
+
+      /* المسح الذرّي الكامل لسياسة إعادة التعيين المعلنة. */
+      await store.saveFormDraft({ ...formDraft });
+      const cleared = await store.clearFormDrafts();
+      expect(cleared.ok).toBe(true);
+      const listedAfterClear = await store.listFormDrafts();
+      expect(listedAfterClear.ok && listedAfterClear.value).toHaveLength(0);
     });
 
     it(`${name}: deleteLocalSecurity removes the lock record (and only it)`, async () => {
@@ -159,6 +122,44 @@ describe("R10-B2/F-008 — direct per-adapter invocations for the six never-name
       if (read.ok) expect(read.value).toBeNull();
       const again = await store.deleteLocalSecurity();
       expect(again.ok).toBe(true);
+    });
+
+    it(`${name}: command receipt reads (absent → empty list and null, present → verbatim)`, async () => {
+      const store = make();
+      const listed = await store.listCommandReceipts();
+      expect(listed.ok).toBe(true);
+      if (listed.ok) expect(listed.value).toEqual([]);
+      const absent = await store.getCommandReceipt("command-f008");
+      expect(absent.ok).toBe(true);
+      if (absent.ok) expect(absent.value).toBeNull();
+
+      /* القراءة الحرفية كما كُتبت عبر الاستبدال — دليل استرداد لا أثر مالي. */
+      const restored = await store.replaceSnapshot({
+        profile: null,
+        ownerProfile: null,
+        preferences: null,
+        commandReceipts: [
+          {
+            id: "command-f008",
+            commandId: "command-f008",
+            commandType: "account_completion",
+            generation: "0",
+            payloadVersion: 1,
+            payloadDigest: "ab".repeat(32),
+            outcome: "confirmed",
+            resultRefs: [],
+            failureCode: null,
+            failureMessage: null,
+            recordedAt: TS,
+          },
+        ],
+      });
+      expect(restored.ok).toBe(true);
+      const read = await store.getCommandReceipt("command-f008");
+      expect(read.ok).toBe(true);
+      if (read.ok) expect(read.value?.commandId).toBe("command-f008");
+      const listedAfterRestore = await store.listCommandReceipts();
+      expect(listedAfterRestore.ok && listedAfterRestore.value).toHaveLength(1);
     });
   }
 });

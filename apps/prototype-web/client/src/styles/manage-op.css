@@ -1,0 +1,156 @@
+/*
+ * M5.8 (Manage v2 phase 5 — نماذج العمليات P-60…P-68): أنماط أجزاء
+ * النماذج المشتركة فوق توكنات المشروع (--vf-*) حصرًا — مجموعة الخيارات
+ * الحصرية (C-02/C-03 والأسئلة) وصفوف بنود البيع ولوحة اختيار البند.
+ */
+
+/* -- مجموعة الخيارات الحصرية (راديو أفقي ملتف) --------------------------- */
+.micro-manage-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.micro-manage-choice__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--vf-control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--vf-border-interactive);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-label-size);
+  cursor: pointer;
+}
+.micro-manage-choice__option:has(input:checked) {
+  border-color: var(--vf-clay-interactive);
+  background: var(--vf-surface-page);
+  font-weight: 600;
+}
+.micro-manage-choice__option > input {
+  width: var(--vf-icon-sm);
+  height: var(--vf-icon-sm);
+  accent-color: var(--vf-clay-interactive);
+}
+.micro-manage-choice__option:focus-within {
+  outline: 2px solid var(--vf-focus);
+  outline-offset: 1px;
+}
+
+/* -- بنود البيع (P-60): صف لكل بند + أزرار الكمية ─/＋ ------------------- */
+.micro-manage-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.micro-manage-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--vf-radius-card);
+  background: var(--vf-surface);
+}
+.micro-manage-line__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.micro-manage-line__desc {
+  color: var(--vf-ink);
+  font-size: var(--vf-text-label-size);
+  font-weight: 500;
+}
+.micro-manage-line__meta {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
+}
+.micro-manage-line__qty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.micro-manage-line__qty > button {
+  width: calc(var(--vf-control-height) - 6px);
+  height: calc(var(--vf-control-height) - 6px);
+  border: 1px solid var(--vf-border-interactive);
+  border-radius: var(--vf-radius-control);
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-amount-size);
+  line-height: 1;
+  cursor: pointer;
+}
+.micro-manage-line__qty > button:focus-visible {
+  outline: 2px solid var(--vf-focus);
+  outline-offset: 1px;
+}
+.micro-manage-line__qty > button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* -- لوحة اختيار البند (P-61) --------------------------------------------- */
+.micro-manage-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.micro-manage-picker__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--vf-radius-card);
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.micro-manage-picker__row:focus-visible {
+  outline: 2px solid var(--vf-focus);
+  outline-offset: 1px;
+}
+.micro-manage-picker__row--muted .micro-manage-line__meta {
+  color: var(--vf-ink-secondary);
+}
+
+/* -- صف مكونات البند (P-62) ----------------------------------------------- */
+.micro-manage-components {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.micro-manage-component {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* تدقيق ما بعد التنفيذ H1 (P-60): حقل الكمية بين زرّي ± — «كبسة على الرقم
+ * بتفتح لوحة أرقام بكسور حتى 3 منازل»؛ عرض رقمي مضغوط بلا حدود حتى
+ * يقرأ كنص داخل الشريط. */
+.micro-manage-line__qty-input {
+  width: 4.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--vf-radius-control);
+  background: transparent;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-amount-size);
+  text-align: center;
+  padding: 2px 4px;
+}
+.micro-manage-line__qty-input:focus-visible {
+  outline: 2px solid var(--vf-focus);
+  outline-offset: 1px;
+  border-color: var(--vf-border-interactive);
+}

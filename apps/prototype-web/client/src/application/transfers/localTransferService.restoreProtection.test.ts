@@ -8,6 +8,7 @@ import { canonicalSnapshotDigest } from "@/storage/local/snapshotCanonicalizatio
 import {
   localExportVersion,
   localSchemaVersion,
+  type CostEstimate,
   type FormDraftEnvelope,
   type LocalExportFile,
   type PrototypeLocalStore,
@@ -16,7 +17,8 @@ import {
 } from "@/storage/local/types";
 
 /* S02-A (SH-02/SH-03): قبول حدود حماية الاستبدال — الحالات الأساسية للعقد
- * المشترك §14/§16 وعقد ٠٤٤ B4/B6:
+ * المشترك §14/§16 وعقد ٠٤٤ B4/B6 (M6.1: البذر بالعائلات الخمس الباقية —
+ * تقديرات التكلفة بدل الأحداث المالية المحذوفة):
  *  - SDF-049: نسخة رجوع دائمة مُتحقق منها قبل الاستبدال؛ تعذّرها يمنع البدء.
  *  - SDF-050: تغيّر البيانات بعد المعاينة يرفض الأمر القديم (stale_context)
  *    ولو لم يتغير projectId؛ وسياج المعاملة يصد كاتبًا سبقها.
@@ -49,6 +51,30 @@ function clearDatabases() {
 }
 afterEach(clearDatabases);
 
+function costEstimateOf(id: string): CostEstimate {
+  return {
+    id,
+    title: `تقدير ${id}`,
+    currency: "JOD",
+    materialItems: [
+      { name: "خيط", unit: "متر", quantity: 1, unitPriceMinor: 300, confidence: "known", materialId: null },
+    ],
+    time: null,
+    packagingMinor: 0,
+    deliveryMinor: 0,
+    wasteMinor: 0,
+    safetyBufferMinor: 0,
+    quantity: 1,
+    plannedCostMinor: 300,
+    unitCostMinor: 300,
+    priceFloorMinor: 350,
+    knowledgeState: "known",
+    note: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
+}
+
 async function seedProject(store: PrototypeLocalStore, name: string) {
   const saved = await store.saveProfile({
     id: "local-profile",
@@ -59,23 +85,8 @@ async function seedProject(store: PrototypeLocalStore, name: string) {
     updatedAt: NOW,
   });
   if (!saved.ok) throw new Error(saved.message);
-  const event = await store.saveFinancialEvent({
-    id: `event-${name}`,
-    type: "owner_investment_cash",
-    currency: "JOD",
-    amountMinor: 12000,
-    occurredOn: "2026-10-01",
-    recordedAt: NOW,
-    idempotencyKey: `seed:${name}`,
-    note: "استثمار افتتاحي",
-    counterparty: null,
-    relatedEventId: null,
-    cashDeltaMinor: 12000,
-    payableDeltaMinor: 0,
-    ownerCapitalDeltaMinor: 12000,
-    operatingExpenseDeltaMinor: 0,
-  });
-  if (!event.ok) throw new Error(event.message);
+  const estimate = await store.saveCostEstimate(costEstimateOf(`estimate-${name}`));
+  if (!estimate.ok) throw new Error(estimate.message);
 }
 
 async function exportFileOf(service: LocalTransferService): Promise<LocalExportFile> {
@@ -185,33 +196,18 @@ describe("S02-A restore protection boundary — SDF-050 stale review and the in-
     if (!prepared.ok) throw new Error(prepared.message);
 
     /* كتابة من نافذة ثانية بعد المعاينة وقبل التأكيد — نفس المشروع تمامًا. */
-    const saved = await store.saveFinancialEvent({
-      id: "event-late",
-      type: "owner_investment_cash",
-      currency: "JOD",
-      amountMinor: 700,
-      occurredOn: "2026-10-02",
-      recordedAt: NOW,
-      idempotencyKey: "late-write",
-      note: "تمويل لاحق",
-      counterparty: null,
-      relatedEventId: null,
-      cashDeltaMinor: 700,
-      payableDeltaMinor: 0,
-      ownerCapitalDeltaMinor: 700,
-      operatingExpenseDeltaMinor: 0,
-    });
+    const saved = await store.saveCostEstimate(costEstimateOf("estimate-late"));
     if (!saved.ok) throw new Error(saved.message);
 
     const confirmed = await service.confirmImport(prepared.value);
     expect(confirmed).toMatchObject({ ok: false, code: "stale_context" });
-    /* لا كتابة: الحدث اللاحق باقٍ والجيل لم يتحرك. */
+    /* لا كتابة: التقدير اللاحق باقٍ والجيل لم يتحرك. */
     const protection = await protectionOf(store);
     expect(protection.intent).toBeNull();
     expect(protection.generation).toBe(0);
-    const events = await store.listFinancialEvents();
-    if (!events.ok) throw new Error(events.message);
-    expect(events.value.some(event => event.id === "event-late")).toBe(true);
+    const estimates = await store.listCostEstimates();
+    if (!estimates.ok) throw new Error(estimates.message);
+    expect(estimates.value.some(estimate => estimate.id === "estimate-late")).toBe(true);
   });
 
   it("the in-transaction fence aborts a replacement when a writer slips between the binding read and the transaction (both adapters)", async () => {
@@ -255,8 +251,8 @@ describe("S02-A restore protection boundary — SDF-037/038/042 command receipt 
     const second = await service.confirmImport(prepared.value);
     expect(second.ok).toBe(true);
     if (second.ok) {
-      expect(second.value.orders).toBe(first.value.orders);
-      expect(second.value.financialEvents).toBe(first.value.financialEvents);
+      expect(second.value.costEstimates).toBe(first.value.costEstimates);
+      expect(second.value.commandReceipts).toBe(first.value.commandReceipts);
     }
     const protection = await protectionOf(store);
     expect(protection.generation).toBe(generationAfterFirst);
@@ -343,7 +339,12 @@ describe("S02-A restore protection boundary — SDF-037/038/042 command receipt 
     const store = new MemoryLocalStore();
     await seedProject(store, "ورشة الإحباط");
     const service = new LocalTransferService(store, clock);
-    const file = await exportFileOf(service);
+    /* M6.1: حمولة استبدال حقيقية من مشروع آخر — بصمة «ما بعد» النية تختلف
+     * عن بصمة الحي فيُحسم مآل النية المعلقة إحباطًا (لم يلتزم الاستبدال)
+     * ويُعاد الأمر من جديد على القاعدة نفسها. */
+    const other = new MemoryLocalStore();
+    await seedProject(other, "ورشة بعد الإحباط");
+    const file = await exportFileOf(new LocalTransferService(other, clock));
     const prepared = await service.prepareRestore(JSON.stringify(file));
     if (!prepared.ok) throw new Error(prepared.message);
 
@@ -391,22 +392,7 @@ describe("S02-A restore protection boundary — SDF-037/038/042 command receipt 
 
     /* نية قديمة قائمة، والكتابات تجاوزتها إلى حالة ثالثة — لا يمكن إثبات
      * القديم أو الجديد، فكل نية استبدال جديدة تُحجب حتى الحسم. */
-    const saved = await store.saveFinancialEvent({
-      id: "event-third-state",
-      type: "owner_investment_cash",
-      currency: "JOD",
-      amountMinor: 300,
-      occurredOn: "2026-10-03",
-      recordedAt: NOW,
-      idempotencyKey: "third-state",
-      note: "كتابة ثالثة",
-      counterparty: null,
-      relatedEventId: null,
-      cashDeltaMinor: 300,
-      payableDeltaMinor: 0,
-      ownerCapitalDeltaMinor: 300,
-      operatingExpenseDeltaMinor: 0,
-    });
+    const saved = await store.saveCostEstimate(costEstimateOf("estimate-third-state"));
     if (!saved.ok) throw new Error(saved.message);
     const live = await store.readSnapshot();
     if (!live.ok) throw new Error(live.message);
@@ -465,6 +451,9 @@ describe("S02-A restore protection boundary — generation and durable rollback 
     const exported = await exportFileOf(service);
     expect(JSON.stringify(exported).includes("data-generation")).toBe(false);
     expect((exported as unknown as Record<string, unknown>).generation).toBeUndefined();
+    /* والزوج على الملف هو الحالي دائمًا. */
+    expect(exported.version).toBe(localExportVersion);
+    expect(exported.schemaVersion).toBe(localSchemaVersion);
   });
 
   it("rollback restore swaps back to the old data and its isolated drafts while protecting the current state first (عقد ٠٤٤ B4.4)", async () => {
@@ -536,6 +525,8 @@ describe("S02-A restore protection boundary — protected reset (ابدأ من �
     const snapshot = await store.readSnapshot();
     if (!snapshot.ok) throw new Error(snapshot.message);
     expect(snapshot.value.profile).toBeNull();
+    /* اللقطة الفارغة للعائلات الخمس الباقية فقط. */
+    expect(snapshot.value).toEqual(LocalTransferService.emptySnapshot());
     const draftRead = await store.getFormDraft("direct_sale:new");
     if (!draftRead.ok) throw new Error(draftRead.message);
     expect(draftRead.value).toBeNull();

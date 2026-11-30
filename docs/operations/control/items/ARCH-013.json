@@ -12,7 +12,7 @@
  "gate_classification": "EXTERNAL_REVIEW_REQUIRED",
  "root_cause": "مكتشفا D-09 (R10B-NF-011 مفاتيح علوية مجهولة) وD-11 (R10B-NF-013 تغطية العدادات) وثّقا فجوة أدلة قبل أي تغيير سلوك؛ قرارات المالك OD-KEYS (W2-1 توصيف ثم W2-2 تفعيل محكوم) وOD-COUNTS (اختباري فقط 31/31) تفرض هذه المرحلة الدلالية قبل أي رفض صارم.",
  "owner": "Micro owner (Qays7753)",
- "owner_decision": "OD-KEYS = OWNER_APPROVED — OPTION_A — W2_GATED (الرفض للزوج الحالي وحده بعد التوصيف وكامل الشروط وبعد حمولة معتمدة)؛ OD-COUNTS = OWNER_APPROVED — TEST_SIDE_ONLY — 31_OF_31_REQUIRED. اعتماد الحمولة النهائي (2026-10-16): عقد المتابعة الموحدة §3.2 فك بوابة EXACT_PAYLOAD_REQUIRED — الرمز = validation_error عبر الثابت الكنوني القائم VALIDATION_ERROR (لا عائلة أكواد موازية)؛ النص العربي الحرفي = «تعذّر استيراد الملف لأنه يحتوي على أقسام بيانات غير معروفة لهذا الإصدار. بقيت بيانات هذا الجهاز دون تغيير.» — مسجل append-only في evidence/W2B-OWNER-PAYLOAD-ADDENDUM-2026-10-16.md.",
+ "owner_decision": "OD-KEYS = OWNER_APPROVED — OPTION_A — W2_GATED (الرفض للزوج الحالي وحده بعد التوصيف وكامل الشروط وبعد حمولة معتمدة)؛ OD-COUNTS = OWNER_APPROVED — TEST_SIDE_ONLY — 31_OF_31_REQUIRED. اعتماد الحمولة النهائي (2026-10-16): عقد المتابعة الموحدة §3.2 فك بوابة EXACT_PAYLOAD_REQUIRED — الرمز = validation_error عبر الثابت الكنوني القائم VALIDATION_ERROR (لا عائلة أكواد موازية)؛ النص العربي الحرفي = «تعذّر استيراد الملف لأنه يحتوي على أقسام بيانات غير معروفة لهذا الإصدار. بقيت بيانات هذا الجهاز دون تغيير.» — مسجل append-only في evidence/W2B-OWNER-PAYLOAD-ADDENDUM-2026-10-16.md. مصالحة مؤرخة (M6.7 — المرحلة ٦، 29/11/2026): مسارات أدلة غادرت الشجرة في موجة حذف الإدارة القديمة M6.1 (التزام 7f53e0e5، جرد حذف معتمد) استُبدلت في قائمة الأدلة بمرجعَي الجرد المغلق وأدلة M6.1 الحية — توثيق مراجع فقط، لا تغيير حالة.",
  "tests_required": [
   "العدّاد الجانبي-الاختبار 31/31 فوق المهايئين مع meta-test السجل==المصدّر",
   "توصيف مفاتيح data العلوية: الاشتقاق + نظافة الجسد + السلوك الحالي + الإرث + counts + أسبقية الرفض السباعية",
@@ -49,20 +49,20 @@
   "https://github.com/Qays7753/Micro/blob/b0aa8d8b9acbb98d6c262bc76851405936db0112/docs/architecture/refactoring/r11-unified-followup-20261016/R11-UNIFIED-FOLLOWUP-EXECUTION-PROMPT-2026-10-16.md"
  ],
  "evidence": [
-  "apps/prototype-web/client/src/application/transfers/transferCountsOracle.odcounts.test.ts",
-  "apps/prototype-web/client/src/application/transfers/transferTopLevelKeys.odkeys.characterization.test.ts",
   "apps/prototype-web/client/src/application/transfers/transferTopLevelKeys.w2b.rejection.test.ts",
   "apps/prototype-web/client/src/application/transfers/transferTopLevelDataKeys.ts",
   "docs/architecture/refactoring/r11-w2a-20261015/R11-W2A-CORPUS-MATRIX-AND-EVIDENCE-2026-10-15.md",
   "docs/architecture/refactoring/r11-unified-followup-20261016/evidence/W2B-OWNER-PAYLOAD-ADDENDUM-2026-10-16.md",
-  "docs/architecture/ADRs/ADR-017-bundle-ceiling-derivation-and-finite-pool.md"
+  "docs/architecture/ADRs/ADR-017-bundle-ceiling-derivation-and-finite-pool.md",
+  "docs/manage-v2/DELETION-MANIFEST.md",
+  "docs/manage-v2/reports/M6.1-evidence.md"
  ],
  "dependencies": [],
  "related_items": [
   "ARCH-010",
   "ARCH-011"
  ],
- "updated_at": "2026-10-16",
+ "updated_at": "2026-11-29",
  "status_history": [
   {
    "status": "CLAIMED",

@@ -122,19 +122,11 @@ describe("resolveReturnPath / referrerPath", () => {
 
 describe("canonicalReturnFor", () => {
   it("يحل البدائل القانونية المعروفة", () => {
-    expect(canonicalReturnFor("/orders/abc")).toBe("/orders");
-    expect(canonicalReturnFor("/orders/draft/abc")).toBe("/orders");
-    expect(canonicalReturnFor("/direct-sales/abc")).toBe("/orders");
-    expect(canonicalReturnFor("/schedule/abc")).toBe("/schedule");
-    expect(canonicalReturnFor("/finance/new/operating_expense_cash")).toBe("/finance");
-    expect(canonicalReturnFor("/cash/wallet/abc/adjust")).toBe("/cash");
-    expect(canonicalReturnFor("/inventory/movement/consume")).toBe("/inventory");
-    expect(canonicalReturnFor("/suppliers/purchase/abc")).toBe("/suppliers");
-    expect(canonicalReturnFor("/cash/count")).toBe("/cash");
-    expect(canonicalReturnFor("/finance/withdraw")).toBe("/finance");
-    /* المجموعة ٤ (تصحيح مراجعة 4-c): تفاصيل الأصل/القرض بلا مصدر تعود لقائمتها. */
-    expect(canonicalReturnFor("/assets/asset-9")).toBe("/assets");
-    expect(canonicalReturnFor("/loans/loan-9")).toBe("/loans");
+    /* M6.1 (المرحلة ٦ — جرد الحذف): بدائل المسارات المحذوفة سقطت معها؛
+     * الباقي أسطح مانج-في₂ والأدوات والسوق والتوصيل. */
+    expect(canonicalReturnFor("/manage/finance/income")).toBe("/manage/finance");
+    expect(canonicalReturnFor("/market/listing/abc")).toBe("/market");
+    expect(canonicalReturnFor("/delivery/booking/abc")).toBe("/delivery");
   });
   it("المسار المجهول يعود للرئيسية بأمان", () => {
     expect(canonicalReturnFor("/unknown-path")).toBe("/");

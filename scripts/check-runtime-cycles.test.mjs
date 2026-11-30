@@ -119,8 +119,10 @@ describe("check-runtime-cycles — edge classification and resolution", () => {
 
   it("resolves @/ and @micro-domain/ aliases and ignores external packages", () => {
     const fromApp = path.join(ROOT, "apps", "prototype-web", "client", "src", "app", "probe.ts");
-    expect(resolveSpecifier("@/pages/Orders", fromApp, ROOT)).toBe(
-      path.join(ROOT, "apps", "prototype-web", "client", "src", "pages", "Orders.tsx"),
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): صفحة Orders حُذفت مع
+     * الإدارة القديمة — المسبار ينتقل لصفحة حية. */
+    expect(resolveSpecifier("@/pages/CostCalculator", fromApp, ROOT)).toBe(
+      path.join(ROOT, "apps", "prototype-web", "client", "src", "pages", "CostCalculator.tsx"),
     );
     expect(resolveSpecifier("@micro-domain/shared/index.js", fromApp, ROOT)).toBe(
       path.join(ROOT, "src", "domain", "shared", "index.ts"),

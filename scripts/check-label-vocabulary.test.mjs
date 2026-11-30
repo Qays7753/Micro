@@ -126,10 +126,13 @@ describe("check-label-vocabulary (R11 W3 OD-LABEL duplicate-literal ratchet)", (
      * «كل الملفات غائبة» كان مستحيلًا بنيويًا لكلا القاعدتين معًا — فرع غياب
      * الملف في الحارس يستمر (continue) قبل فحص التسمية، فلا يمكن أن تُطلق
      * pinned-literal-stale في مستودع بلا ملفات عميل أصلًا؛ الاختبار كما كُتب أول
-     * مرة لم ينجز قط. هذا الشكل يثبت كل قاعدة في شرطها الصحيح. */
+     * مرة لم ينجز قط. هذا الشكل يثبت كل قاعدة في شرطها الصحيح.
+     * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كان الملف المثبت المستخدم
+     * Collect.tsx فحُذف بملفه وأُزيل تثبيته — التمرين انتقل إلى ملف مثبت
+     * حي (CostCalculator.tsx وتثبيته «أجر الساعة»). */
     writeClientFile(
       dir,
-      "pages/Collect.tsx",
+      "pages/CostCalculator.tsx",
       'export const plain = "نص عادي لا يطابق أي تسمية دومين";\n',
     );
     const { ok, violations } = checkLabelVocabulary(dir);
@@ -141,13 +144,15 @@ describe("check-label-vocabulary (R11 W3 OD-LABEL duplicate-literal ratchet)", (
 
   it("accepts a pinned literal that remains present (the frozen residual set is the contract)", () => {
     const dir = tempRepoWithLiveDomain();
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): Collect.tsx ومثبتها حُذفا —
+     * التمرين على تثبيت حي (CostCalculator.tsx و«أجر الساعة"). */
     writeClientFile(
       dir,
-      "pages/Collect.tsx",
-      'export const walletFallback = "المحفظة";\n',
+      "pages/CostCalculator.tsx",
+      'export const hourlyRateLabel = "أجر الساعة";\n',
     );
     const { violations } = checkLabelVocabulary(dir);
-    expect(violations.some(v => v.key.includes("pages/Collect.tsx"))).toBe(false);
+    expect(violations.some(v => v.key.includes("pages/CostCalculator.tsx"))).toBe(false);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 

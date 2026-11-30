@@ -8,8 +8,10 @@
  *   «إلغاء حجز جارٍ بقرار إداري مع سبب» (administrative cancel of an
  *   ongoing booking with a reason + the immediate booker notification),
  *   «أرقام تشغيلية بسيطة» (the honest Q154 counts).
- * Least privilege: no route here reads or writes manage_record — the admin
- * gains NO Manage financial access; non-admin callers are refused everywhere.
+ * Least privilege: no route here reads or writes any Manage financial store
+ * (the v1 manage_record table was dropped in Phase 6 M6.5; the Manage v2 §3
+ * tables are untouched here) — the admin gains NO Manage financial access;
+ * non-admin callers are refused everywhere.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {

@@ -315,37 +315,23 @@ describe("AUTHZ-05 — explicit context on the manage surfaces", () => {
     linked = { cookieHeader: owner.cookieHeader, workspaceId };
   });
 
+  /* M6.5: the v1 manage record routes (families/records reads and the record
+   * CAS write) left with the manage_record store; the explicit-context rule
+   * (W1/AUTHZ-05) is proven here over the surviving manage read — the guarded
+   * mode route. The v2 surfaces carry their own project-scoped context proof
+   * (R-24, manage.v2.projectState). */
   it("accepts the caller's own named context", async () => {
-    const families = await apiGet(
+    const mode = await apiGet(
       worker,
       linked.cookieHeader,
-      `/api/manage/families?workspaceId=${encodeURIComponent(linked.workspaceId)}`,
+      `/api/manage/mode?workspaceId=${encodeURIComponent(linked.workspaceId)}`,
     );
-    expect(families.status).toBe(200);
+    expect(mode.status).toBe(200);
   });
 
   it("refuses a named context the caller does not own (cross-account)", async () => {
-    const foreign = await apiGet(
-      worker,
-      linked.cookieHeader,
-      "/api/manage/families?workspaceId=ws_someone_else",
-    );
+    const foreign = await apiGet(worker, linked.cookieHeader, "/api/manage/mode?workspaceId=ws_someone_else");
     expect(foreign.status).toBe(403);
     expect(((await foreign.json()) as { error: { code: string } }).error.code).toBe("workspace_forbidden");
-  });
-
-  it("refuses a foreign context on writes too (record save)", async () => {
-    const refused = await worker.fetch("/api/manage/records/assets/w-ctx", {
-      method: "PUT",
-      headers: {
-        "content-type": "application/json",
-        origin: worker.origin,
-        "x-micro-api": "1",
-        cookie: linked.cookieHeader,
-        "idempotency-key": "w1-ctx-foreign-1",
-      },
-      body: JSON.stringify({ data: { note: "x" }, workspaceId: "ws_someone_else" }),
-    });
-    expect(refused.status).toBe(403);
   });
 });

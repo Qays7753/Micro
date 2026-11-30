@@ -65,10 +65,15 @@ describe("check-a11y-dialog-surfaces (R11 W4-0 interaction-model census guard)",
      * وتأكيد الإلغاء الإداري (AdminCancelBooking.tsx)، كلها alertdialog
      * غير مودال بنمط micro-confirm-box القائم؛ السجل صار 10 أسطح (9 ملفات
      * بتصريح حي)؛ تصنيف موثق نفس-الـPR (قاعدة الحارس). */
-    expect(stdout).toMatch(/10 سطحًا حواريًا مصنفًا/);
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): خمسة أسطح حُذفت مع ملفاتها
+     * في موجة حذف الإدارة القديمة (FinanceFunctionsBoard وHome و
+     * QuickActionSheet وRecurringExpenseDetail وFinance) — السجل صار 5
+     * أسطح (5 ملفات بتصريح حي)؛ إزالة موثقة نفس-الـPR (راجع ملاحظة M6.1
+     * في السجل داخل الحارس). */
+    expect(stdout).toMatch(/5 سطحًا حواريًا مصنفًا/);
     const { ok, stats } = checkA11yDialogSurfaces(ROOT);
     expect(ok).toBe(true);
-    expect(stats.classified).toBe(10);
+    expect(stats.classified).toBe(5);
   });
 
   it("extracts string and expression dialog declarations from JSX", () => {
@@ -106,9 +111,12 @@ describe("check-a11y-dialog-surfaces (R11 W4-0 interaction-model census guard)",
   it("rejects role drift against the registry (intended change updates the registry in-PR)", () => {
     const dir = tempRepo();
     /* EX-D21 (Phase B): بند AppHeader غادر السجل مع إزالة لوحة «قريبًا» —
-     * هدف اختبار انجراف الدور ينتقل لسطح حوار حي قائم (لوحة وظائف المالية). */
+     * هدف اختبار انجراف الدور ينتقل لسطح حوار حي قائم (كان لوحة وظائف
+     * المالية).
+     * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): FinanceFunctionsBoard حُذف
+     * مع الإدارة القديمة — الهدف ينتقل لحوار حي قائم (معلومات الإعداد). */
     const target = CLASSIFIED_DIALOG_SURFACES.find(
-      s => s.role === "dialog" && s.file.includes("FinanceFunctionsBoard"),
+      s => s.role === "dialog" && s.file.includes("Setup"),
     );
     writeClientFile(
       dir,
@@ -123,7 +131,10 @@ describe("check-a11y-dialog-surfaces (R11 W4-0 interaction-model census guard)",
 
   it("rejects aria-modal drift against the registry", () => {
     const dir = tempRepo();
-    const target = CLASSIFIED_DIALOG_SURFACES.find(s => s.file.includes("QuickActionSheet"));
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): QuickActionSheet حُذف مع
+     * الإدارة القديمة — الهدف ينتقل لسطح alertdialog حي لا يصرح بمودال
+     * (صناديق تأكيد الأدوار). */
+    const target = CLASSIFIED_DIALOG_SURFACES.find(s => s.file.includes("RolesSection"));
     writeClientFile(
       dir,
       target.file,

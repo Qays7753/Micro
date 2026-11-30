@@ -12696,6 +12696,1590 @@
       }
     },
     {
+      "id": "arch007-2026-11-26-m19a-door-baseline-registration",
+      "date": "2026-11-26",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 628,
+        "band": "WATCH"
+      },
+      "reason": "M1.9a (Wave C — guard re-anchoring per the phase-1 execution order + the owner's updated M1.9a authorization 2026-11-26, commit dbabe541): registering the manage/strings door in the door-surfaces baseline with its pinned live surface (3 values — MANAGE_STRING_KEYS, MANAGE_STRINGS_AR, t — plus one type — ManageStringKey; the minimal registration is 9 lines, no smaller); the same documented door-widening pattern as doc040-2026-11-14-m3-network-door-surface. No threshold, band, or guard semantics touched.",
+      "authorization": {
+        "ownerReview": "Owner's updated M1.9a task text (phase-1-prompt-EN.md, commit dbabe541 «authorize ZAI to fix the diagnostic-storage pin and the file-size ratchet too», 2026-11-26) — item 6 authorizes these ledger entries in the standard format; the manage-v2 program holds no Operations Control record of its own as of this date (items/workstreams checked — the Wave-C report question), so the referral follows the ledger-native governing record ARCH-007 (the first-named referral precedent; the same pattern as the 67 backfilled v1 entries); the full human-auditable owner review is this text.",
+        "trigger": "Wave C M1.9a items 2+6 — the size ratchet requires a documented re-anchor for any growth above the baseline",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-26-m19a-readwrite-corpus-registration",
+      "date": "2026-11-26",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 370,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 382,
+        "band": "NORMAL"
+      },
+      "reason": "M1.9a (Wave C — guard re-anchoring per the phase-1 execution order + the owner's updated M1.9a authorization 2026-11-26, commit dbabe541): registering the three manage/strings files (ar.ts, index.ts, keys.ts) in the guarded read-like corpus with the dated D-04 classification the protocol itself mandates (3 entry lines + the dated classification comment); the same documented corpus-addition pattern as doc040-2026-11-14-m3-readlike-corpus. No threshold, band, or guard semantics touched.",
+      "authorization": {
+        "ownerReview": "Owner's updated M1.9a task text (phase-1-prompt-EN.md, commit dbabe541 «authorize ZAI to fix the diagnostic-storage pin and the file-size ratchet too», 2026-11-26) — item 6 authorizes these ledger entries in the standard format; the manage-v2 program holds no Operations Control record of its own as of this date (items/workstreams checked — the Wave-C report question), so the referral follows the ledger-native governing record ARCH-007 (the first-named referral precedent; the same pattern as the 67 backfilled v1 entries); the full human-auditable owner review is this text.",
+        "trigger": "Wave C M1.9a items 3+6 — the read-like corpus guard requires classifying new files in the same commit and a documented re-anchor for the growth",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-26-m110-doc-index-manage-v2-scope",
+      "date": "2026-11-26",
+      "path": "scripts/check-doc-index-coverage.mjs",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 180,
+        "band": "NORMAL"
+      },
+      "reason": "M1.10 (Wave D, owner-authorized 893fcd82): docs/manage-v2 joins FULL_COVERAGE_DIRS with a dated 3-line rationale comment and one array element (+4 nbLOC over the last anchored 176) — coverage expands BEFORE the Manage v2 UI exists, not after; no threshold or exemption touched.",
+      "authorization": {
+        "ownerReview": "Owner launcher 2026-11-26 (Wave D authorized in phase-1 prompt @ 893fcd82) + M1.10 allowed files include this guard script; Autonomous Self-Correction rule authorizes the matching ledger entry in the same commit. Same-PR re-anchor per the documented protocol; ocRef resolves against the live OC tree (ARCH-007 VERIFIED).",
+        "trigger": "wave-d-m1.10-doc-index-manage-v2-coverage",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-27-m211-figures-route",
+      "date": "2026-11-27",
+      "path": "apps/prototype-web/worker/api/manageV2.ts",
+      "from": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 427,
+        "band": "WATCH"
+      },
+      "reason": "M2.11 (مانج-في₂ المرحلة 2 — الموجة I): مسار القراءة الواحد GET /api/manage-v2/figures (موديول القراءة §8/§8.2 بخيار الفترة) على واجهة الكتابة نفسها — الحارس يشمل الملف كله فينمو نموًا موثقًا داخل الشريط نفسه؛ لا تغيير دلالات كتابة.",
+      "authorization": {
+        "ownerReview": "Phase-2 wave I execution under the approved continuous phase-2 prompt (same governing program as the M1.9a/M1.10 entries); same-PR re-anchor per the documented protocol.",
+        "trigger": "M2.11 task: the read module's route joins the manage v2 surface file",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-27-m211-read-module-watch",
+      "date": "2026-11-27",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "reason": "M2.11 (مانج-في₂ المرحلة 2 — الموجة I): موديول القراءة الواحد لأشكال §8/§8.2 — التنفيذ الوحيد المسموح لكل معادلة عرض (T54 بإجابة جاهزة) فوق لقطة القيود الصرفة؛ ملف جديد يدخل شريط المراجعة WATCH من يومه بإرساء موثق (from=0 تأسيس لا نمو) بنمط إخوته manageV2.ts/operationHandler.ts. سُجّل هذا الإرساء في تصحيح لاحق للمهمة (M2.11-correction): بوابة الموجة I الأصلية أرسلت manageV2.ts وحده وأغفلت هذا الملف ففشل حارس الراتشة على شجرة الالتزام نفسها.",
+      "authorization": {
+        "ownerReview": "Phase-2 wave I execution under the approved continuous phase-2 prompt (same governing program as the M2.10/M2.11 manage entries); establishment entry recorded in the M2.11-correction commit per the documented same-PR protocol.",
+        "trigger": "new-file-enters-band rule — the one §8/§8.2 read module (M2.11) measured 682 nbLOC at establishment",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-27-m212-projlife-manage-branch",
+      "date": "2026-11-27",
+      "path": "apps/prototype-web/worker/api/projectLifecycle.ts",
+      "from": {
+        "nbLoc": 301,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "reason": "M2.12 (مانج-في₂ المرحلة 2 — الموجة J): فرع مانج في ملف دورة حياة المشروع — مسارا التصدير والحذف نفساهما يخدمان مشروع مانج-في₂ (§14.6/SRV-07): مظروف v2 كامل الجداول بقراءة مقفولة FOR SHARE وبصمة بيانات مستقرة، وحذف export-first بالبصمة + رمز التأكيد داخل معاملة واحدة بترتيب FK آمن مع تعطيل/إعادة تسليح حارسي append-only داخلها؛ ممرّ الشكل UUID يفصل الفرعين فبقاء سلوك v1 حرفيًا (اختباراته 4/4).",
+      "authorization": {
+        "ownerReview": "Phase-2 wave J execution under the approved continuous phase-2 prompt (same governing program as the M2.10/M2.11 manage entries); same-PR re-anchor per the documented protocol.",
+        "trigger": "M2.12 task: the project lifecycle endpoints gain the Manage v2 branch (export v2 envelope + export-first digest deletion)",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-27-m213-import-transfer-watch",
+      "date": "2026-11-27",
+      "path": "apps/prototype-web/worker/application/manage/importTransfer.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 401,
+        "band": "WATCH"
+      },
+      "reason": "M2.13 (مانج-في₂ المرحلة 2 — الموجة J): استيراد مظروف النقل v2 — النصف الثاني للمظروف فوق جداول §3: رفض v1 الصراحة (E-ENVELOPE-V1-UNSUPPORTED)، بصمة البيانات بتنفيذ التصدير الواحد، الثوابت السبعة أحادية الحالة شبكة أمان قبل الكتابة، سباق الاستيرادين بفائز واحد (UNIQUE داخل المعاملة)، وإعادة تخطيط كل معرف كيان بكل مرجع (ref_id متعدد الصيغ وسلاسل العملية/القيد) — إدراجات الأعمدة الصريحة الثلاثة عشر لكل جدول هي الحجم الشرعي (أعمدة ثابتة لا مساحة أسماء من بيانات المظروف)؛ from=0 تأسيس موثق بنمط readModel.ts.",
+      "authorization": {
+        "ownerReview": "Phase-2 wave J execution under the approved continuous phase-2 prompt (same governing program as the M2.11/M2.12 manage entries); establishment entry recorded in the M2.13 pin commit per the documented same-PR protocol.",
+        "trigger": "new-file-enters-band rule — the v2 transfer-envelope import module (M2.13) measured 401 nbLOC at establishment",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-27-m32-readmodel-opensales",
+      "date": "2026-11-27",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 745,
+        "band": "WATCH"
+      },
+      "reason": "M3.2 (مانج-في₂ المرحلة 3): توسيع موديول القراءة الواحد (§14.2 — لا تنفيذ ثانٍ لأرقام §8/§8.2): حل أسماء أسطر البيع عبر البيع COALESCE(l.counterparty_name, s.customer_name) (§3.6/T44 — الباقي والرد يتبعان اسم الطلب)، وحقول salesList الكاملة (الاسم/التواريخ/العلامات/تاريخ التسليم) لقائمة §6، وقسم openSales الجديد (§8.2 «مشروعي الآن» بغض النظر عن علامات المتتبّع — T48). النمو داخل WATCH موثق هنا؛ الوحدة تبقى المكان الواحد لكل شكل عرض.",
+      "authorization": {
+        "ownerReview": "Phase-3 continuous execution under the approved phase-3 prompt (same governing program as the M2.11/M2.12/M2.13 manage entries); establishment entry recorded in the M3.2 task commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — the one read module (M3.2's additions: resolved sale-line names + salesList fields + openSales) measured 682->745 nbLOC",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-27-m34-handler-companion",
+      "date": "2026-11-27",
+      "path": "apps/prototype-web/worker/application/manage/operationHandler.ts",
+      "from": {
+        "nbLoc": 426,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 517,
+        "band": "WATCH"
+      },
+      "reason": "M3.4 (مانج-في₂ المرحلة 3): توسيع المعالج M2.4 بآلية «العملية المرافقة» — §5 OP-DELIVER حرفيًا: «التسليم والتحصيل الفوري عمليتان منفصلتان تُنشآن معًا ذرّيًا» — نفس المعاملة ونفس حجز idempotency الواحد: مصفوفة العملية الثانية وقيودها بنفس كاتب القيود الواحد، ونتيجتها تُداخل تحت result.data.companion؛ كل رفض يرجع العمليتين معًا (R-12). النمو داخل WATCH موثق هنا.",
+      "authorization": {
+        "ownerReview": "Phase-3 continuous execution under the approved phase-3 prompt (same governing program as the M2.11/M2.12/M2.13/M3.2 manage entries); establishment entry recorded in the M3.4 task commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — the M3.4 companion mechanism (a spec-mandated second §5 operation in the one transaction) measured 426->517 nbLOC",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-27-m38-readmodel-s8-reversal-fix",
+      "date": "2026-11-27",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 761,
+        "band": "WATCH"
+      },
+      "reason": "M3.8 (مانج-في₂ المرحلة 3): إصلاح ثغرة §8 كامنة في M2.11 كشفها تصحيح السعر، وتوسيع M3.2 قبلها (الأسماء عبر الطلب + openSales) — تُوثَّق معًا في سلسلة الإرساء من الأساس 682: (١) M3.2: حل أسماء أسطر البيع عبر الطلب §3.6/T44 وحقول salesList وقسم openSales §8.2/T48؛ (٢) M3.8: إصلاح احتساب §8 للعكوس («القيود النشطة وعكوسها كلاهما يُحتسب») بإبقاء كل الترحيلات مع علم is_active تفلتر به فحوص النشاط وحدها. الوحدة تبقى المكان الواحد لكل شكل عرض (§14.2).",
+      "authorization": {
+        "ownerReview": "Phase-3 continuous execution under the approved phase-3 prompt (same governing program as the previous manage entries); the §8 fix is a correctness repair proven by T18's figures; establishment entry recorded in the M3.8 task commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — the §8 reversal-accounting fix (all postings + is_active flag) measured 745->761 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — the chained M3.2 additions + the M3.8 §8 reversal-accounting fix measured 682->761 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m51-manage-client-doors-baseline",
+      "date": "2026-11-28",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 673,
+        "band": "WATCH"
+      },
+      "reason": "M5.1 (مانج-في₂ المرحلة 5): تسجيل البابين الجديدين لبيت مانج العميل — manage/api (عميل HTTP رفيع: ٤ قيم و٨ أنواع) وmanage/presentation (تنسيق الإدخال والعرض وخرائط الأخطاء: ٨ قيم) — بنفس-الـPR مع الكود الذي أنشأهما وبتوثيق مؤرخ في notes الباب نفسه؛ سابقة باب manage/strings (M1.9a) نفسها. — M5.2: توسيع مقصود للسطحين (+9 قيم و3 أنواع) بنفس-الـPR مع الكود.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the previous manage entries); guard registration in the same commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — chained M5.1+M5.2 door registrations measured 617->673 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.1+M5.2 door registrations measured 617->673 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m51-manage-client-readlike-corpus",
+      "date": "2026-11-28",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 370,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 396,
+        "band": "NORMAL"
+      },
+      "reason": "M5.1 (مانج-في₂ المرحلة 5): تصنيف ملفات بيتي مانج العميل الجديدين (api الأربعة وpresentation الأربعة) في جسم القراءة المحروس بالتصنيف المؤرخ الذي تفرضه القاعدة نفسها (D-04/R10A-F-019) — كلاهما قراءة صرفة بلا أي فعل كتابة؛ نمط إضافة الجسم الموثق نفسه (سابقة doc040-2026-11-14-m3-readlike-corpus وM1.9a).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the previous manage entries); corpus registration in the same commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — classifying the eight new manage client files measured 370->396 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — classifying the eight new manage client files measured 370->396 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m51-manage-css-import",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/index.css",
+      "from": {
+        "nbLoc": 7365,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 7467,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.1 (مانج-في₂ المرحلة 5): سطر الاستيراد الواحد لملف أنماط مانج الجديد (styles/manage.css — عقود أسطح مانج فوق توكنات --vf-* حصرًا)؛ أنماط مانج في ملفها المستقل تمامًا كسابقة brand-launch-splash، والاستيراد في الجذر هو نقطة التجميع القائمة نفسها.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the previous manage entries); the import line addition in the same commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — the one manage.css import line measured 7365->7467 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — the one manage.css import line measured 7365->7467 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m51-routeClassifierts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/routeClassifier.ts",
+      "from": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 111,
+        "band": "NORMAL"
+      },
+      "reason": "M5.1 (مانج-في₂ المرحلة 5): أنماط عمق مانج الجديدة في deepFlowPatterns (البداية P-01 والعودة والمطابقة ونماذج العمليات) — أسطح القراءة تبقي الشريط (U-005)؛ نفس آلية التصنيف المركزي بلا أي منطق جديد.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the previous manage entries); the routing/label wiring in the same commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — the manage deep-flow patterns measured 100->111 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — the manage deep-flow patterns measured 100->111 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m51-navigationts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 102,
+        "band": "NORMAL"
+      },
+      "reason": "M5.1 (مانج-في₂ المرحلة 5): تسميات أسطح مانج السياقية من كتالوج مانج (§10) عبر بابه المعلن — لا حرفية عربية لسطح مانج في هذا الملف؛ نفس خريطة التسميات المركزية. — M5.2: تسميات أسطح مانج الإضافية (الإعدادات/العودة/الصناديق/الحركات/المستحقات/المالية الفرعية) من الكتالوج + تعديل اسم مقعد الفتح إلى «مشروعي الآن» (قرار ١١/D-12).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the previous manage entries); the routing/label wiring in the same commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — chained M5.1+M5.2 measured 64->102 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.1+M5.2 measured 64->102 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m51-MicroRoutertsx",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 336,
+        "band": "NORMAL"
+      },
+      "reason": "M5.1 (مانج-في₂ المرحلة 5): الاستيراد الكسول لمسار /manage/start (نموذج البداية P-01) وتسجيل المسار — نقطة التجميع القائمة نفسها. — M5.2: مسارات مانج الجديدة (P-10 في مقعد «/» + الإعدادات + تدفق العودة الثلاثي).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the previous manage entries); the routing/label wiring in the same commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — chained M5.1+M5.2 measured 299->336 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.1+M5.2 measured 299->336 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m51-manage-route-template",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 58,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 66,
+        "band": "NORMAL"
+      },
+      "reason": "M5.1 (مانج-في₂ المرحلة 5): قسم manage في ROUTE_GROUPS لمسارات مانج-في₂ (start أولًا) — سلسلة القوالب المشتقة نفسها؛ يُمد القسم بمهام المرحلة مع مساراتها.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the previous manage entries); the template registration in the same commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — the manage route-template group measured 58->66 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — the manage route-template group measured 58->66 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m51-stylelint-fixture-manage-css",
+      "date": "2026-11-28",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1315,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.1 (مانج-في₂ المرحلة 5): إدخال styles/manage.css النظيف في تثبيتات stylelint الذهبية (النتيجة نفسها التي ينتجها الرتل الأصلي على ملف نظيف: صفر تحذيرات) + تحديث تثبيت عدد ملفات الإنتاج 5→6 في اختبار التكافؤ — نفس-الـPR مع الملف الذي أضافه؛ سكربت الالتقاط نفسه يظل مرفوضًا من غير الرتل الأصلي (تعويته محفوظة).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the previous manage entries); the fixture entry mirrors the clean-file result the original stack produces (proven by design-guards exit 0).",
+        "trigger": "within-band-growth rule — the manage.css fixture entry measured 1307->1315 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — the manage.css fixture entry measured 1307->1315 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m53-MicroRoutertsx",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 352,
+        "band": "NORMAL"
+      },
+      "reason": "M5.3 (مانج-في₂ المرحلة 5): مسارات مانج الجديدة — المتتبّع P-20 وتفاصيل الطلب P-21 بنمط :id وقائمة منتجاتي P-22 ومحرر المنتج P-23/P-24 (ورقة/ورقة معبّأة)، ومقعد «/orders» يفتح متتبّع مانج (نمط M5.2 في مقعد «/») مع تقاعد استيراد صفحة الطلبات القديمة بملفها حتى المرحلة ٦ — نقطة التجميع القائمة نفسها.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1/M5.2 manage entries); the routing wiring committed in the same task commit per the documented same-PR protocol.",
+        "trigger": "within-band-growth rule — chained M5.3 measured 299->352 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.3 measured 299->352 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m53-routeClassifierts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/routeClassifier.ts",
+      "from": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 113,
+        "band": "NORMAL"
+      },
+      "reason": "M5.3: نمط عمق محرر المنتج P-23/P-24 (^/manage/products/(new|[^/]+)$) — الورقة نموذج يخفي الشريط (UX §1.2)؛ أسطح القراءة الثلاثة (المتتبّع وتفاصيل الطلب والقائمة) ليست هنا (U-005).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1/M5.2 manage entries); the depth decision tested in routeKnowledgeSync in the same commit.",
+        "trigger": "within-band-growth rule — chained M5.3 measured 100->113 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.3 measured 100->113 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m53-navigationts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 104,
+        "band": "NORMAL"
+      },
+      "reason": "M5.3: تسمية المتتبّع P-20 (s.tracker من كتالوج مانج) قبل سقف «/manage» العام — تسمية سياقية واحدة بتعليقها.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1/M5.2 manage entries); the label from the manage catalog via its declared door (M5.1 documentation).",
+        "trigger": "within-band-growth rule — chained M5.3 measured 64->104 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.3 measured 64->104 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m53-navigationContractts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigationContract.ts",
+      "from": {
+        "nbLoc": 226,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 236,
+        "band": "NORMAL"
+      },
+      "reason": "M5.3: بدائل رجوع محرر المنتج P-23/P-24 إلى قائمة منتجاتي P-22 (بيته) — سطران بالخريطة الكنونية بتعليقهما.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the previous manage entries); the fallback contract updated with its route in the same commit.",
+        "trigger": "within-band-growth rule — chained M5.3 measured 226->236 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.3 measured 226->236 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m53-manage-route-template",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 58,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 66,
+        "band": "NORMAL"
+      },
+      "reason": "M5.3: قسم manage في ROUTE_GROUPS يتمم مسارات المرحلة — tracker وsale/:id وproducts وproducts/new وproducts/:id؛ سلسلة القوالب المشتقة نفسها.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1/M5.2 manage entries); the template group extended with its routes in the same commit.",
+        "trigger": "within-band-growth rule — chained M5.3 measured 58->66 nbLOC (routeTemplate measured 66 nbLOC — same value as the M5.2 chain top)",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.3 measured 58->66 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m53-indexcss-import",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/index.css",
+      "from": {
+        "nbLoc": 7365,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 7469,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.3: سطر استيراد واحد لملف شريط أسبوع المتتبّع manage-tracker.css (نمط القسمة بالسطح فوق أساس manage.css — كل ملف أسطح مانج تحت شريط المراجعة) مع سطر تعليقه.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1 manage-css-import entry); the import committed in the same task commit.",
+        "trigger": "within-band-growth rule — chained M5.3 measured 7365->7469 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.3 measured 7365->7469 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m53-manage-client-doors-baseline",
+      "date": "2026-11-28",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 683,
+        "band": "WATCH"
+      },
+      "reason": "M5.3: تسجيل أسطح أبواب مانج الموسعة — باب api بست قيم قراءة/كتابة جديدة (تفاصيل الطلب P-21، منتجاتي P-22/23، متتبّع P-21) ونوعين، وباب العرض بغلافي أسبوع المتتبّع (weekStartAnchor/shiftLocalDate — STR-106).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1 doors-baseline entry); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.3 measured 617->683 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.3 measured 617->683 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m53-readwrite-corpus-reclassification",
+      "date": "2026-11-28",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 370,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 399,
+        "band": "NORMAL"
+      },
+      "reason": "M5.3: إخراج manage/api/writes.ts من جسم القراءة (D-04) — دالة حفظ المنتج saveManageProduct (فعل «حفظ» P-23 الحرفي) جعلت نصه كاتبًا نصيًا وبابه الصادق كذلك (كتابات HTTP بلا كتابة تخزين)؛ إعادة التصنيف الموثقة التي ينص عليها الحارس نفسه، بتعليقها المؤرخ في نفس الـPR.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1 corpus registration); the documented D-04 reclassification in the same task commit.",
+        "trigger": "within-band-growth rule — chained M5.3 measured 370->399 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.3 measured 370->399 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m53-stylelint-fixture-manage-tracker-css",
+      "date": "2026-11-28",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1323,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.3: إدخال styles/manage-tracker.css النظيف في تثبيتات stylelint الذهبية (النتيجة نفسها التي ينتجها الرتل الأصلي على ملف نظيف — صفحة مصدر واحدة زائدة بلا أي تحذير)؛ نفس نمط M5.1 مع manage.css.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1 stylelint-fixture entry); the fixture updated with the CSS file that added it in the same commit.",
+        "trigger": "within-band-growth rule — chained M5.3 measured 1307->1323 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.3 measured 1307->1323 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m54-microroutertsx",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 367,
+        "band": "NORMAL"
+      },
+      "reason": "M5.4: مقعد «المالية» يفتح مالية مانج P-30 وتقاريرها P-31/P-32/P-33 — أربعة مسارات جديدة بالاستيراد الكسول لنمط M5.2/M5.3 (المقعد القديم يبقى بملفه حتى المرحلة ٦).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.3 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.4 measured 299->367 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.4 measured 299->367 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m54-navigationts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 106,
+        "band": "NORMAL"
+      },
+      "reason": "M5.4: مقعد «المالية» صار /manage/finance والتسمية من كتالوج مانج (tab.finance) — المقر والترتيب كما هما (سابقة قرار ١١/D-12 في M5.2).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.3 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.4 measured 64->106 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.4 measured 64->106 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m54-navigationcontractts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigationContract.ts",
+      "from": {
+        "nbLoc": 226,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 238,
+        "band": "NORMAL"
+      },
+      "reason": "M5.4: بدائل الرجوع لتقارير المالية P-31/P-32/P-33 تعود إلى P-30 (بيتها) — قاعدة بادئة واحدة في canonicalReturnFor.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.3 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.4 measured 226->238 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.4 measured 226->238 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m54-routetemplatets",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 58,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 67,
+        "band": "NORMAL"
+      },
+      "reason": "M5.4: قسم manage في جدول القوالب الآمنة يُمد بمسارات المالية الأربعة (finance, finance/income, finance/position, finance/sources) — نفس نمط M5.1/M5.3.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.3 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.4 measured 58->67 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.4 measured 58->67 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m54-microappshelltsx",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 197,
+        "band": "NORMAL"
+      },
+      "reason": "M5.4: إخفاء مقعد المالية عن الضيف غير الموثق بصقله الجديد /manage/finance، وإضافة /manage/finance إلى مسارات h1 المكرر (التبويب هو العنوان الظاهر).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.3 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.4 measured 148->197 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.4 measured 148->197 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m54-indexcss",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/index.css",
+      "from": {
+        "nbLoc": 7365,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 7471,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.4: استيراد styles/manage-finance.css — ملف سطح مستقل لبطاقات المالية القابلة للتطوير وأشرطتها (قسمة السطح).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.3 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.4 measured 7365->7471 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.4 measured 7365->7471 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m54-readmodelts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 794,
+        "band": "WATCH"
+      },
+      "reason": "M5.4: حقول عرض لمالية P-30–P-33 — وحدة المنتج الحالية مع صف الأعلى مبيعاً (جملة «{qty} {unit}»)، ونصوص مصادر صافي القيمة جاهزة (٣ منازل — تقرير P-33) مع افتتاح ومجموع null عند رصيد مجهول (§8.2).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.3 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.4 measured 682->794 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.4 measured 682->794 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m54-manage-client-doors-baseline",
+      "date": "2026-11-28",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 702,
+        "band": "WATCH"
+      },
+      "reason": "M5.4…M5.7: تسجيل سطح باب api الموسع — قراءات المالية والسجل والتفاصيل والفروق وكتابات الصناديق والسابق والمطابقة والتحويل بأنواعها؛ نفس نمط M5.3.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.3 doors-baseline entry); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.4…M5.7 measured 617->702 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.4…M5.7 measured 617->702 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m54-stylelint-fixture-manage-finance-css",
+      "date": "2026-11-28",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1331,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.4: إدخال styles/manage-finance.css النظيف في تثبيتات stylelint الذهبية (صفحة مصدر واحدة زائدة بلا أي تحذير)؛ نفس نمط M5.1/M5.3.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.3 stylelint-fixture entry); the fixture updated with the CSS file that added it in the same commit.",
+        "trigger": "within-band-growth rule — chained M5.4 measured 1307->1331 nbLOC (M5.3 entry covered to 1323)",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.4 measured 1307->1331 nbLOC (M5.3 entry covered to 1323)"
+    },
+    {
+      "id": "arch007-2026-11-28-m55-microroutertsx",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 378,
+        "band": "NORMAL"
+      },
+      "reason": "M5.5: مسارات الصناديق الأربعة (P-37 سطح وP-38/39/40 أوراق عمق) بالاستيراد الكسول — نفس نمط M5.1–M5.4.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.4 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.5 measured 299->378 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.5 measured 299->378 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m55-navigationcontractts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigationContract.ts",
+      "from": {
+        "nbLoc": 226,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 243,
+        "band": "NORMAL"
+      },
+      "reason": "M5.5: بدائل رجوع أوراق الصناديق P-38/P-39/P-40 تعود إلى P-37 (بيتها).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.4 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.5 measured 226->243 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.5 measured 226->243 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m55-routeclassifierts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/routeClassifier.ts",
+      "from": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 115,
+        "band": "NORMAL"
+      },
+      "reason": "M5.5: نمط عمق واحد لأوراق الصناديق الثلاث P-38/P-39/P-40 (النماذج تخفي الشريط — UX §1.2).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.4 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.5 measured 100->115 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.5 measured 100->115 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m55-routetemplatets",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 58,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 68,
+        "band": "NORMAL"
+      },
+      "reason": "M5.5: مجموعة manage تُمد بمسارات الصناديق الأربعة — نفس نمط M5.1–M5.4.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.4 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.5 measured 58->68 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.5 measured 58->68 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m56-microroutertsx",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 391,
+        "band": "NORMAL"
+      },
+      "reason": "M5.6: مسارات الحركات والمستحقات الخمسة (P-41/P-42/P-44/P-45 قارئات وP-46 ورقة عمق) — نفس نمط M5.1–M5.5.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.5 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.6 measured 299->391 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.6 measured 299->391 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m56-navigationcontractts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigationContract.ts",
+      "from": {
+        "nbLoc": 226,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 245,
+        "band": "NORMAL"
+      },
+      "reason": "M5.6: إضافة السابق P-46 تعود إلى P-44 (بيتها).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.5 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.6 measured 226->245 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.6 measured 226->245 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m56-routeclassifierts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/routeClassifier.ts",
+      "from": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 117,
+        "band": "NORMAL"
+      },
+      "reason": "M5.6: نمط عمق واحد لورقة إضافة السابق P-46 (النموذج يخفي الشريط).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.5 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.6 measured 100->117 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.6 measured 100->117 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m56-routetemplatets",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 58,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 69,
+        "band": "NORMAL"
+      },
+      "reason": "M5.6: مجموعة manage تُمد بمسارات الحركات والمستحقات الخمسة — نفس نمط M5.1–M5.5.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.5 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.6 measured 58->69 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.6 measured 58->69 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m57-microroutertsx",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 394,
+        "band": "NORMAL"
+      },
+      "reason": "M5.7: مسار نافذة المطابقة P-50–P-53 — نفس نمط M5.1–M5.6.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.6 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.7 measured 299->394 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.7 measured 299->394 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m57-routeclassifierts",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/routeClassifier.ts",
+      "from": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 119,
+        "band": "NORMAL"
+      },
+      "reason": "M5.7: نمط عمق نافذة المطابقة (تدفق يخفي الشريط).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.6 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.7 measured 100->119 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.7 measured 100->119 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m57-routetemplatets",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 58,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 70,
+        "band": "NORMAL"
+      },
+      "reason": "M5.7: مجموعة manage تُمد بمسار المطابقة.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.6 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.7 measured 58->70 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.7 measured 58->70 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m57-readwrite-corpus-shapes",
+      "date": "2026-11-28",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 370,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 401,
+        "band": "WATCH"
+      },
+      "reason": "M5.7: انضمام manage/api/shapes.ts لجسم القراءة (أنواع فقط — قسمة السطح من reads.ts) بفحص الخاصية نفسه؛ إعادة التصنيف الموثقة التي ينص عليها D-04.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.3 reclassification); the corpus registration in the same task commit.",
+        "trigger": "band-escalation rule — chained M5.7 measured 370->401 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — chained M5.7 measured 370->401 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-microrouter",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "reason": "M5.8: تسجيل مسارات نماذج العمليات P-60–P-68 (٩ مسارات بأوضاعها: جديد/تعديل/مطابقة/تصحيح) بمكوّناتها الكسولة.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "band-escalation rule — chained M5.8 measured 299->414 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — chained M5.8 measured 299->414 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-navigationcontract",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigationContract.ts",
+      "from": {
+        "nbLoc": 226,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 256,
+        "band": "NORMAL"
+      },
+      "reason": "M5.8: بدائل رجوع نماذج العمليات (الأزرار السريعة إلى P-10؛ التحويل إلى P-37؛ نموذجا الطلب إلى متتبّعه).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 226->256 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 226->256 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-routeclassifier",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/routeClassifier.ts",
+      "from": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 122,
+        "band": "NORMAL"
+      },
+      "reason": "M5.8: نمط عمق /manage/op لكل مسارات نماذج العمليات (النموذج يخفي الشريط — UX §1.2).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 100->122 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 100->122 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-index-css",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/index.css",
+      "from": {
+        "nbLoc": 7365,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 7473,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.8: استيراد ملف أنماط النماذط المستقل manage-op.css (المجموعات والبنود واللوحة) فوق ملفات مانج القائمة.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 7365->7473 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 7365->7473 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-readmodel",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 814,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M5.8: lastBoxKind (افتراضي C-02/C-03 — الكونسبت §6) وsaleId بصفوف الخطوط (قفل تحصيل P-63) داخل موديول القراءة الواحد.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "band-escalation rule — chained M5.8 measured 682->814 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — chained M5.8 measured 682->814 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-door-baseline",
+      "date": "2026-11-28",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 717,
+        "band": "WATCH"
+      },
+      "reason": "M5.8: توسيع باب manage/api المسجل: ١٢ كتابة و٣ قراءات ونماذجها (نماذج العمليات P-60–P-68) بفحص الخاصية نفسه.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 617->717 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 617->717 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-stylelint-fixture",
+      "date": "2026-11-28",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1339,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "M5.8: دخول manage-op.css بمجموعة CSS الإنتاج (٩ ملفات) — قاعدة الأقران المجمدة بمدخلها التاسع.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.7 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.8 measured 1307->1339 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.8 measured 1307->1339 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m59-microrouter",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "reason": "M5.8+M5.9: مسارات نماذج العمليات (٩) ثم نوافذ المواقف (١٠) — سلسلة واحدة من الأساس 299.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "band-escalation rule — chained M5.9 measured 299->433 nbLOC (baseline-chained)",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — chained M5.9 measured 299->433 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m59-navigationcontract",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/app/navigationContract.ts",
+      "from": {
+        "nbLoc": 226,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 266,
+        "band": "NORMAL"
+      },
+      "reason": "M5.8+M5.9: بدائل رجوع نماذج العمليات ونوافذ المواقف — سلسلة واحدة من الأساس 226.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.9 measured 226->266 nbLOC (baseline-chained)",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.9 measured 226->266 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-shapes",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 408,
+        "band": "WATCH"
+      },
+      "reason": "M5.7/M5.8: أشكال قراءات مانج المقسومة من reads.ts (D-04) ثم امتدادات النماذج — بيت أنواع العقد وحده.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->408 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->408 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-writes",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 476,
+        "band": "WATCH"
+      },
+      "reason": "M5.1–M5.9: كتابات مانج الرفيعة المتنامية بالمهام (آخرها كتابات نوافذ المواقف الست وshortfall).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->476 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->476 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-opcollectpage",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "reason": "M5.8/M5.9: نموذج تحصيل/سداد P-63 بأوضاعه الخمسة وP-71/P-72 المدمجتين.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->489 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->489 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-opsalepage",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 863,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M5.8/M5.9: تدفق بيع أو طلب P-60 المتصل (النموذج وسلسلة الحفظ وP-71/P-72) بعد قسمة خطوتي P-61/P-62 إلى OpSaleLineSteps (٣٢٤) — سابقة قسمة الملفات الكبيرة.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->863 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9 establishment measured 0->863 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m58-correct",
+      "date": "2026-11-28",
+      "path": "src/domain/manage/operations/correct.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 428,
+        "band": "WATCH"
+      },
+      "reason": "M5.8–M5.11: مصحِّح OP-CORRECT بقائمة §5 الكاملة (M5.11: RETURN) وتفاصيل الحركات المعتمِدة (P-80) وحقن أهداف الأصل — سلسلة واحدة من التأسيس.",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3. M5.9-correction: the M5.8 gate ran before the new files were staged (untracked = unmeasured) so their bands were established here — the M2.11-correction precedent.",
+        "trigger": "new-file-enters-band rule — M5.8/M5.9/M5.11 establishment measured 0->428 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "new-file-enters-band rule — M5.8/M5.9/M5.11 establishment measured 0->428 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-28-m59-door-baseline",
+      "date": "2026-11-28",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 725,
+        "band": "WATCH"
+      },
+      "reason": "M5.9: توسيع باب manage/api بكتابات نوافذ المواقف الست وقراءة سياق التسليم (+٧ قيم و+نوع).",
+      "authorization": {
+        "ownerReview": "Phase-5 continuous execution under the approved phase-5 prompt (docs/manage-v2/tasks/phase-5-prompt-EN.md — same governing program as the M5.1–M5.8 reanchors); the deliberate surface widening registered in the same task commit per PC-3.",
+        "trigger": "within-band-growth rule — chained M5.9 measured 617->725 nbLOC (baseline-chained)",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band-growth rule — chained M5.9 measured 617->725 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-index",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/application/time/index.ts",
+      "from": {
+        "nbLoc": 17,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 19,
+        "band": "NORMAL"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): باب الوقت — تعليق جرد الحذف الموثق (إزالة خدمة الوقت الفعلي القديمة) محل سطر تصدير النوع المحذوف؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 17->19 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 17->19 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-useformdraft",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/components/forms/useFormDraft.ts",
+      "from": {
+        "nbLoc": 137,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 139,
+        "band": "NORMAL"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): خطاف المسودات — تعليق جرد الحذف الموثق فوق التغيير التوافقي (تقاعد أنواع مسودات العائلات المحذوفة)؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 137->139 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 137->139 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-settingsoperatingmodesection",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/components/settings/SettingsOperatingModeSection.tsx",
+      "from": {
+        "nbLoc": 134,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 136,
+        "band": "NORMAL"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): قسم وضع العمل في الإعدادات — تعليق جرد الحذف الموثق (انتقال طريقة العمل إلى بيت التفضيلات)؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 134->136 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 134->136 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-costcalculator",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/pages/CostCalculator.tsx",
+      "from": {
+        "nbLoc": 609,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 927,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): حاسبة التكلفة — مقترحات مواد المخزون القديم أُسقطت (R-14: لا مخزون في النظام الجديد) فمحرر التقدير التوافقي يستقبل null بتعليق جرد الحذف؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 609->927 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 609->927 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "arch007-2026-11-28-m61-opcollectpage",
+      "date": "2026-11-28",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 494,
+        "band": "WATCH"
+      },
+      "reason": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): نموذج تحصيل مانج — تعليقات جرد الحذف التوافقية (مراجع العائلات المالية المحذوفة)؛ لا مسؤولية جديدة.",
+      "authorization": {
+        "ownerReview": "Phase-6 deletion inventory execution under the approved phase-6 prompt (docs/manage-v2/tasks/phase-6-prompt-EN.md) and the closed deletion manifest (docs/manage-v2/DELETION-MANIFEST.md) — the surviving file absorbed the documented M6.1 compatibility edits (import removals / null seams / dated header notes) in the same PR; registered per the ARCH-007 ratchet re-anchor precedent.",
+        "ocRef": "ARCH-007",
+        "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 489->494 nbLOC (baseline-chained)"
+      },
+      "trigger": "within-band-growth rule — chained M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28) measured 489->494 nbLOC (baseline-chained)"
+    },
+    {
+      "id": "M6-3-TOUCHPOINTS-FLOOR",
+      "date": "2026-11-28",
+      "path": "scripts/check-entity-touchpoints.mjs",
+      "from": {
+        "nbLoc": 249,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "reason": "M6.3 (المرحلة ٦ — جرد الحذف بقرار المالك D-7): إعادة إرساء حد المخازن الأدنى 20→9 بعد إسقاط مخازن مانج المالية القديمة الـ34 فيزيائيًا (الترقية 42→43) — تعليق مؤرخ بنفس الـPR يشرح الانكماش؛ منطق الحارس نفسه لم يتغير.",
+      "authorization": {
+        "ownerReview": "أمر المرحلة ٦ المحصَّن عند 59816891 — كل إرساء نفس-الـPR موثق (النمط المعتمد)",
+        "trigger": "phase-6-prompt-EN.md §M6.3 + قرار المالك D-7 (TRACKER §3)",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-routetemplate",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 58,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "reason": "Audit fix M9 (P-43): the prior-versions page became a full standalone route (/manage/activity/:id/versions), so its route template entry was added to the template map. Growth is the one new template record; no other responsibility added.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-shapes",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 408,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "reason": "Audit fixes in the manage API surface: OperationVersion.createdAtText (M9 — P-43 registration time in Amman), OperationVersion.note + nameSuggestions/productDraft/collect-context response shapes (M1/H1/H2 — note contract under show-more, server-computed product unit cost, name suggestions read). Declarative shape types only.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-writes",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 476,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "reason": "Audit fix M1 (P-63/P-65 note contract): optional note parameter wired through the collect/pay/ownerMoney write calls (trimmed client-side, empty means omitted, server stores verbatim with an invariance test), plus the product-draft read call (R-23 V1 — server-computed unit cost for the product editor) and name-suggestions read (H2).",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-opcollectpage",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 533,
+        "band": "WATCH"
+      },
+      "reason": "Audit fixes on P-63: optional note field under «show more» with server persistence (M1), shared C-05 NameField with live-filtered prior-name suggestions for the customer/supplier/person names (H2), and open-line name suggestions with server remittances (H2). Same page responsibility; the additions are the spec's own fields.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-opsalepage",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 863,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 919,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "Audit fixes on P-60: quantity as a direct numeric input between the ± buttons with up-to-3-decimal keyboard input (H1), line search renamed to t.line_search (M), open-line name suggestions with server-side remittance fill except in reconcile mode (H2), and the P-77 sentence filled with {amount} from the field (H3). SPLIT_CANDIDATE is tracked; the audit only added the spec's literal field contracts.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-29-postexec-reconcilepage",
+      "date": "2026-11-29",
+      "path": "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "reason": "Audit growth into WATCH: the M5.7 reconciliation sheet (created under the audit wave as NORMAL — P-50..P-53 flow) grew across the audit batches with spec-literal fixes: G-21 question locks with return payload (M-batch), «لاحقاً» moved to the top of the sheet (M7), the all-boxes-answered next-button gate per P-50 «بعد ما ينجاوب كل صندوق» with the empty-only G-08/C-08 disable rule (L8, this PR), and the return query string. One flow, one sheet — the growth is the spec's own step logic.",
+      "authorization": {
+        "ownerReview": "Post-execution audit PR review (owner order 2026-11-29, feature/manage-v2: continuous audit-fix batches H/M/L) — this entry is part of the audit diff",
+        "trigger": "Post-Execution Quality & Front-End Audit prompt (2026-11-29): immediate fixes on feature/manage-v2 without stopping; ratchet growth from those fixes is documented same-PR per the ledger protocol",
+        "ocRef": "ARCH-007"
+      }
+    },
+    {
+      "id": "arch007-2026-11-30-f3-readmodel-config-constants",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 825,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "F3 (§14.2 — أمر المالك): قيم قواعد المواصفة R-1/R-3/R-7 تُقرأ من ملف الإعدادات الوحيد src/domain/manage/config.ts بدل الحرفية المبعثرة (wholeText % FILS_PER_JOD، quantityText/perUnitFils بالملي R-3، overdueBefore بعتبة R-7) داخل موديول القراءة الواحد.",
+      "authorization": {
+        "ownerReview": "Owner-ordered fixes batch on the manage-v2 audit report (AUDIT-REPORT.md §16 — F1–F5, 30/11/2026): F3 moves every R-1…R-27 numeric constant into one config module; same governing ARCH-007 ratchet program as the 2026-11-29 post-execution reanchors.",
+        "trigger": "band-escalation rule — F3 constants extraction measured 682->825 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — F3 constants extraction measured 682->825 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-30-f5-readmodel-paid-indicator-texts",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 831,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "F5 (قرار المالك AQ-1 على R-20): منسّق المبالغ الوحيد moneyFigure يُصدَّر ليقرأه صف الطلب (نصا «المدفوع…» بالصيغتين) داخل موديول القراءة الواحد.",
+      "authorization": {
+        "ownerReview": "Owner-ordered fixes batch on the manage-v2 audit report (AUDIT-REPORT.md §16 — F1–F5, 30/11/2026): F5 implements the AQ-1 owner decision on R-20 paid-indicator formatting; same governing ARCH-007 ratchet program as the 2026-11-29 post-execution reanchors.",
+        "trigger": "band-escalation rule — F5 paid-indicator texts measured 682->831 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "band-escalation rule — F5 paid-indicator texts measured 682->831 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-30-f5-shapes-paid-indicator-texts",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 428,
+        "band": "WATCH"
+      },
+      "reason": "F5 (قرار المالك AQ-1 على R-20): صف C-09 يضيف حقول النصين الجاهزين من الخادم (paidTextReport/ofTextReport وpaidTextDashboard/ofTextDashboard) — إعلان العقد فقط.",
+      "authorization": {
+        "ownerReview": "Owner-ordered fixes batch on the manage-v2 audit report (AUDIT-REPORT.md §16 — F1–F5, 30/11/2026): F5 implements the AQ-1 owner decision on R-20 paid-indicator formatting; same governing ARCH-007 ratchet program as the 2026-11-29 post-execution reanchors.",
+        "trigger": "within-band growth — F5 SaleRow contract fields measured 421->428 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band growth — F5 SaleRow contract fields measured 421->428 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-30-g1-opsalepage-part-autofocus",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 919,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 922,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "G1 (أمر المالك — الدفعة الأخيرة): حقل مبلغ «جزء» في P-60 يفتح جاهزًا للكتابة وحده — سطر autoFocus واحد على AmountField الحالي مع تعليقه المؤرَّخ؛ الحقل نفسه بلا مسؤولية جديدة (نمط OpOwnerPage/OpReturnPage autoFocus) واختباره DOM بـOpSaleForm.dom.test.tsx.",
+      "authorization": {
+        "ownerReview": "Owner-ordered final fixes batch (AUDIT-REPORT.md §17 — G1, 30/11/2026): the «جزء» amount field must open ready-for-typing by itself like the other forms, with a DOM test per surface; same governing ARCH-007 ratchet program as the 2026-11-30 F-batch reanchors.",
+        "trigger": "within-band growth — G1 autoFocus measured 919->922 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band growth — G1 autoFocus measured 919->922 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-30-g2-main-app-return-absence-wiring",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/client/src/main.tsx",
+      "from": {
+        "nbLoc": 6,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 10,
+        "band": "NORMAL"
+      },
+      "reason": "G2 (أمر المالك — الدفعة الأخيرة، R-6): سلك فحص الانقطاع عند الرجوع للتطبيق بعد ≥ 60 دقيقة بالخلفية — استدعاء installManageAppReturnAbsenceCheck() من باب manage/api عند الإقلاع (سطر استيراد + سطر استدعاء + تعليقه المؤرَّخ الموجِّه)؛ لا مسؤولية جديدة للملف: تسجيل واحد عند الإقلاع بنمط registerPwaServiceWorker القائم.",
+      "authorization": {
+        "ownerReview": "Owner-ordered final fixes batch (AUDIT-REPORT.md §17 — G2, 30/11/2026): the R-6 app-return absence check must fire once when the app returns to the foreground after 60+ minutes in the background, with the 60-minute threshold as a settings constant in the interface-allowed place; same governing ARCH-007 ratchet program as the 2026-11-30 G/F-batch reanchors.",
+        "trigger": "within-band growth — G2 app-return wiring measured 6->10 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band growth — G2 app-return wiring measured 6->10 nbLOC"
+    },
+    {
       "id": "doc044-2026-11-23-authz-role-dimension",
       "date": "2026-11-23",
       "path": "apps/prototype-web/worker/authorization.ts",
@@ -12764,7 +14348,7 @@
         "nbLoc": 462,
         "band": "WATCH"
       },
-      "reason": "Open-findings remediation MNG-LOCAL-05/06 (WS-254/DOC-044): the canonical count gate (family/total caps, one door per importer) lands on the guided opening import's wallet/material sections before any per-item mapping or write, and the last raw-exception passthrough (the domain-object/snapshot build catch) becomes the fixed safe message.",
+      "reason": "Open-findings remediation MNG-LOCAL-05/06 (WS-254/DOC-044): the canonical count gate (family/total caps, one door per importer) lands on the guided opening import's wallet/material sections before any per-item mapping or write, and the last raw-exception passthrough (the domain-object/snapshot build catch) becomes the fixed safe message. [G5 union note, 30/11/2026: this path is DELETED on this branch by the owner's decision M6.1/M6.5 (the old financial domains + the guided-opening import service with the manage_record store) — no post-merge measurement exists for a deleted file; the from/to values are main's own historical record, preserved so nothing from either side is lost. The deletion is recorded in docs/manage-v2/DELETION-MANIFEST.md.]",
       "authorization": {
         "ownerReview": "Owner order OPEN-FINDINGS-AND-PROTOTYPE-CODE-PROMPT-EN.md (2026-11-23, branch manus/zai-prompt-open-findings-20261123) — documented same-PR baseline re-anchor under WS-254/DOC-044 (the same documented protocol)",
         "trigger": "open-findings-mng-local-05-06",
@@ -12780,10 +14364,10 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 638,
-        "band": "WATCH"
+        "nbLoc": 477,
+        "band": "NORMAL"
       },
-      "reason": "Open-findings remediation MNG-LOCAL-04 (WS-254/DOC-044): the restore preview now states the honest checksum-capacity guarantee at the trust-decision moment (verification detects accidental corruption only, never origin/authenticity — no digital signature in this release) alongside the existing export notice.",
+      "reason": "Open-findings remediation MNG-LOCAL-04 (WS-254/DOC-044): the restore preview now states the honest checksum-capacity guarantee at the trust-decision moment (verification detects accidental corruption only, never origin/authenticity — no digital signature in this release) alongside the existing export notice. [G5 union re-measure, 30/11/2026: on this merged tree the branch's slimmed section + main's honesty statements measure 477 nbLOC (main had measured 638 on its own tree with the old local-storage code the branch removed per M6.1) — the from value is preserved as history.]",
       "authorization": {
         "ownerReview": "Owner order OPEN-FINDINGS-AND-PROTOTYPE-CODE-PROMPT-EN.md (2026-11-23, branch manus/zai-prompt-open-findings-20261123) — documented same-PR baseline re-anchor under WS-254/DOC-044 (the same documented protocol)",
         "trigger": "open-findings-mng-local-04",

@@ -24,41 +24,9 @@ type ArrayFamilyKey = {
 }[keyof LocalStoreSnapshot];
 
 const ARRAY_FAMILY_KEYS: readonly ArrayFamilyKey[] = [
-  "drafts",
-  "orders",
-  "directSales",
-  "schedules",
-  "recurrences",
-  "financialEvents",
-  "supplierPurchases",
-  "cashWallets",
-  "cashContinuityEntries",
-  "materials",
-  "inventoryMovements",
-  "inventoryShortages",
-  "catalogItems",
-  "measurementUnits",
-  "directConversions",
-  "catalogTemplates",
-  "actualTimeRecords",
-  "shortCashDeclarations",
-  "ownerEntitlementPolicies",
-  "ownerEntitlementRecords",
-  "ownerEntitlementOpeningBalances",
-  "ownerMovements",
-  "allocationPolicies",
   "costEstimates",
-  "assets",
-  "loans",
-  "receivedLoans",
-  /* S04 (DOC-013 / UNIT-025): رصد الأرصدة داخل التنسيق الكنوني للبصمة. */
-  "balanceObservations",
-  /* S05 (DOC-014 / UNIT-037): الأطراف المحفوظة داخل التنسيق الكنوني للبصمة. */
-  "counterparties",
-  "recurringExpenseSeries",
-  "recurringExpenseRevisions",
-  "recurringExpenseOccurrences",
-  "expenseBudgets",
+  /* S14 (DOC-023 / UNIT-002): إيصالات الأوامر داخل التنسيق الكنوني للبصمة. */
+  "commandReceipts",
 ] as const;
 
 /** تسلسل كنوني مستقر: مفاتيح الكائنات مفروزة دائمًا؛ المحتوى المتداخل

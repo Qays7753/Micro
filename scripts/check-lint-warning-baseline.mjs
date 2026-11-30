@@ -43,12 +43,12 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 export const LINT_TARGETS = ["src", "tests", "apps/prototype-web/client/src", "tools"];
 
 /** الأساس المعتمد (OD-GUARD الخيار A، مقيس حيًا عند 5ef4ce08 بتاريخ
- * 2026-10-14): 35 تحذيرًا = 18 max-lines-per-function + 17 complexity. */
-export const LINT_WARNING_BASELINE_TOTAL = 35;
-export const LINT_WARNING_BASELINE_BY_RULE = {
-  "max-lines-per-function": 18,
-  complexity: 17,
-};
+ * 2026-10-14): 35 تحذيرًا = 18 max-lines-per-function + 17 complexity.
+ * إعادة إرساء مؤرخة M6.1 (المرحلة ٦ — جرد الحذف، 2026): صفر تحذيرات —
+ * حاملاتها حُذفت مع مانج القديمة وما نجا أُعيد تشكيله تحت الحدود؛
+ * النقصان ليس رصيدًا مستقبليًا (D-05) فالأساس صفر. */
+export const LINT_WARNING_BASELINE_TOTAL = 0;
+export const LINT_WARNING_BASELINE_BY_RULE = {};
 
 /** تشغيل eslint بصيغة JSON — يعيد {exitCode, stdout, stderr}. */
 export function runEslintJson(repoRoot = ROOT) {

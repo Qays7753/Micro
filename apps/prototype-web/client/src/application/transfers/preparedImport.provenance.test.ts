@@ -105,7 +105,9 @@ describe("S-2 PreparedImport — عقد المصدر الشفاف (type-level + 
     const productionFiles = [
       ...new Set([...listProductionFiles(CLIENT_SRC_ROOT), ...listProductionFiles(DOMAIN_SRC_ROOT)]),
     ];
-    expect(productionFiles.length).toBeGreaterThan(400);
+    /* M6.1 (المرحلة ٦): حذف إدارة مانج القديمة قلّص سطح الإنتاج — الحد
+     * الأدنى يتبع الشجرة الناجية (~٢٩٠ ملفًا) لا رقمًا تاريخيًا. */
+    expect(productionFiles.length).toBeGreaterThan(250);
     const offenders: string[] = [];
     for (const file of productionFiles) {
       if (file === MINT_FILE) continue;

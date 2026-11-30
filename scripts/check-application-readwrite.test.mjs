@@ -3,7 +3,12 @@
  * العينات تُبنى في مجلدات مؤقتة (شجرة مصغرة تحاكي مسارات العائلات الخمس)
  * وتُمسح بعدها.
  *
- * تغطي: الأساس الحي يمر (18 قارئًا مسجلًا)، وكل قاعدة رفض على حدة (استدعاء
+ * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): القارئون المسجلون الـ18 حُذفوا
+ * بملفاتهم (بيتا finance وfinancial-records) فأُفرغ الطاقم الموثق؛ اختبارات
+ * الرفض الكتابي تُمارَس الآن عبر آلية الوسم PC-4 الحية، واختبار الصف المسجل
+ * الغادر تقاعد مع القاعدة الساكنة حتى إعادة تسجيل أول قارئ.
+ *
+ * تغطي: الأساس الحي يمر (0 قارئًا مسجلًا بعد M6.1)، وكل قاعدة رفض على حدة (استدعاء
  * كتابة بصيغة الوصول، بصيغة المعرف المجرد، replaceSnapshot، clearFormDrafts،
  * ملف موسوم PC-4 فيه كتابة، صف مسجل غادر الشجرة)، وسلوك CLI على الحي.
  */
@@ -48,7 +53,7 @@ function write(root, rel, content) {
 function cleanTree() {
   const root = makeTempDir();
   for (const rel of READER_FILES) write(root, path.join(APP, rel), "export const read = () => 1;\n");
-  /* (R11 W1A-1 / D-04 — 2026-10-14): جسم القراءة الـ63 صار جزءًا من الشجرة
+  /* (R11 W1A-1 / D-04 — 2026-10-14): جسم القراءة بأساسه الحي صار جزءًا من الشجرة
    * النظيفة المرجعية — بدونه تفشل كل الأشجار التركيبية بنظافة أساس الجسم
    * لغياب المفاتيح الحية (نفس منطق الأساس في R6/R8). */
   for (const rel of READ_LIKE_CORPUS_BASELINE)
@@ -57,10 +62,11 @@ function cleanTree() {
 }
 
 describe("application read/write guard (R5/S3 — readers never write)", () => {
-  it("live repo: all 18 registered readers are write-free (zero violations)", () => {
+  it("live repo: zero registered readers after M6.1 — the write-free rule holds on the live tree (re-anchor 2026-11-28)", () => {
     const result = checkApplicationReadWrite(REPO_ROOT);
     expect(result.ok).toBe(true);
-    expect(result.stats.registered).toBe(18);
+    /* M6.1: كان 18 قارئًا مسجلًا — كلهم في بيوت finance/financial-records المحذوفة. */
+    expect(result.stats.registered).toBe(0);
     expect(result.violations).toEqual([]);
   });
 
@@ -70,8 +76,13 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
 
   it("a property-access write call in a reader fails (store.saveX)", () => {
     const root = cleanTree();
-    const first = READER_FILES[0];
-    write(root, path.join(APP, first), "export const read = (store: { saveX(): void }) => store.saveX();\n");
+    /* M6.1: القارئون المسجلون أُفرغوا — التمرين عبر آلية PC-4 الحية. */
+    const first = path.join("finance", "newReaderA.ts");
+    write(
+      root,
+      path.join(APP, first),
+      "/* PC-4 read-model: demo */\nexport const read = (store: { saveX(): void }) => store.saveX();\n",
+    );
     const result = checkApplicationReadWrite(root);
     expect(result.ok).toBe(false);
     expect(result.violations).toContainEqual({
@@ -82,8 +93,12 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
 
   it("a destructured bare-identifier write call fails (const { commitX } = store)", () => {
     const root = cleanTree();
-    const first = READER_FILES[0];
-    write(root, path.join(APP, first), "export const read = (commitX: () => void) => commitX();\n");
+    const first = path.join("finance", "newReaderB.ts");
+    write(
+      root,
+      path.join(APP, first),
+      "/* PC-4 read-model: demo */\nexport const read = (commitX: () => void) => commitX();\n",
+    );
     const result = checkApplicationReadWrite(root);
     expect(result.ok).toBe(false);
     expect(result.violations.some(v => v.key.includes("commitX()"))).toBe(true);
@@ -91,8 +106,16 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
 
   it("replaceSnapshot and clearFormDrafts are both banned", () => {
     const root = cleanTree();
-    write(root, path.join(APP, READER_FILES[1]), "export const a = (s: any) => s.replaceSnapshot({});\n");
-    write(root, path.join(APP, READER_FILES[2]), "export const b = (s: any) => s.clearFormDrafts();\n");
+    write(
+      root,
+      path.join(APP, "finance", "newReaderC.ts"),
+      "/* PC-4 read-model: demo */\nexport const a = (s: any) => s.replaceSnapshot({});\n",
+    );
+    write(
+      root,
+      path.join(APP, "finance", "newReaderD.ts"),
+      "/* PC-4 read-model: demo */\nexport const b = (s: any) => s.clearFormDrafts();\n",
+    );
     const result = checkApplicationReadWrite(root);
     expect(result.violations.some(v => v.key.includes("replaceSnapshot()"))).toBe(true);
     expect(result.violations.some(v => v.key.includes("clearFormDrafts()"))).toBe(true);
@@ -126,15 +149,9 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("a registered reader that left the tree fails (stale row)", () => {
-    const root = cleanTree();
-    fs.rmSync(path.join(root, APP, READER_FILES[0]));
-    const result = checkApplicationReadWrite(root);
-    expect(result.violations).toContainEqual({
-      rule: "reader-file-stale",
-      key: path.join(APP, READER_FILES[0]).split(path.sep).join("/"),
-    });
-  });
+  /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): تقاعد اختبار «الصف المسجل
+   * الغادر» مع إفراغ طاقم READER_FILES — القاعدة نفسها (reader-file-stale)
+   * باقية في الحارس وتُعاد تغطيتها فور تسجيل أول قارئ مستقبلي. */
 
   it("CLI exits 0 on the live repo and 2 on a non-repo path", () => {
     const okRun = spawnSync("node", [SCRIPT_PATH, REPO_ROOT], { encoding: "utf8" });
@@ -147,7 +164,7 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
 
 describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-019, OD-GUARD Option A)", () => {
   /* EX-D21 (DOC-037، Phase B — 2026-11-14): +network/askMicroService.ts — 74 -> 75. */
-  it("the live repository passes at the baseline: 80 corpus files, zero violations (reclassification 2026-11-22)", () => {
+  it("the live repository passes at the baseline: 42 corpus files, zero violations (M6.5 re-anchor 2026-11-29; was 41 at M6.1, 91 at M5.1)", () => {
     /* R11 Lock Remediation (2026-10-15): +1 — security/localLockBackoff.ts
      * (وحدة الوقفة المشتركة قارئة فقط؛ مصنفة في الجسم بتصنيف موثق في نفس
      * الـPR وفق D-04/R10A-F-019).
@@ -173,11 +190,34 @@ describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-01
      * نفس-الـPR 2026-11-22): +3 — بيت لوحة المشرف الجديد (admin/adminPanelService.ts
      * + بابه admin/index.ts — قراءة خادمية حصرًا) وخدمة أدوار الحساب
      * (network/accountRolesService.ts — قراءة وأوامر خادمية مدققة، صفر تخزين
-     * محلي)؛ 75 ← 78 (الاستكمال المستمر) ← 81 بالملحق §10.2 بتصنيف موثق نفس-الـPR ← 80 بإعادة تصنيف مؤرخة 2026-11-22 (استكمال التسجيل DOC-041/WS-251: askHistoryService صارت كاتبة عند منفذ التخزين — saveAskHistoryEntry؛ سابقة EX-D23 نفسها) (قاعدة D-04). */
-    expect(result.stats.readLikeCorpus).toBe(80);
-    expect(result.stats.readLikeBaseline).toBe(80);
-    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(80);
-    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(80);
+     * محلي)؛ 75 ← 78 (الاستكمال المستمر) ← 81 بالملحق §10.2 بتصنيف موثق نفس-الـPR ← 80 بإعادة تصنيف مؤرخة 2026-11-22 (استكمال التسجيل DOC-041/WS-251: askHistoryService صارت كاتبة عند منفذ التخزين — saveAskHistoryEntry؛ سابقة EX-D23 نفسها) (قاعدة D-04).
+     * M1.9a (Wave C fix-up — §10/§11 + §14.2/D-7، نفس-الـPR 2026-11-26): +3 —
+     * بيت كتالوج نصوص مانج (manage/strings/keys.ts وar.ts وبابه index.ts —
+     * مفاتيح وقيم ثابتة وبحث فاشلًا مغلقًا؛ صفر حالة وصفر كتابة تخزين)؛
+     * 80 ← 83 بتصنيف موثق نفس-الـPR (قاعدة D-04 — تصحيح M1.9a المعتمد).
+     * M5.3 (مانج-في₂ المرحلة 5، نفس-الـPR 2026-11-28): -1 — كتابات مانج
+     * (manage/api/writes.ts) غادرت الجسم بإعادة تصنيف مؤرخة: دالة حفظ
+     * المنتج saveManageProduct (فعل «حفظ» P-23 الحرفي) جعلت نصها كاتبًا
+     * نصيًا وبابه الصادق كذلك (كتابات HTTP بلا كتابة تخزين) — التعليق
+     * الموثق في READ_LIKE_CORPUS_BASELINE نفسه؛ 91 ← 90 (قاعدة D-04)؛ M5.7: shapes.ts انضمت — 90 ← 91.
+     * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): -50 — خمسون مفتاحًا غادرت
+     * الشجرة في موجة حذف الإدارة القديمة (بيوت activity وagreements وassets
+     * وcash وcatalog وcollections وcost وdirect-sales وfinancial-pulse
+     * وfollow-up وfulfillment وhome وinventory وloans وparties وscheduling
+     * وsuppliers وغيرها) — 91 ← 41 تضييقًا موثقًا (قاعدة D-04).
+     * M6.5 (المرحلة ٦ — قرار المالك ٣/D-8، نفس-الـPR 2026-11-29): +1 —
+     * network/manageOnlineService.ts عادت للجسم بإعادة تصنيف مؤرخة: كتابة
+     * السجل saveManageRecord وعائلات الترحيل غادرت مع مخزن manage_record
+     * وخادمه فصار نصها قارئًا نقيًا (حالة الربط والوضع وتوليد السر في
+     * الذاكرة)؛ 41 ← 42 (قاعدة D-04 — عكس سابقة M4 نفسها).
+     * G2 (أمر المالك — الدفعة الأخيرة، نفس-الـPR 30/11/2026): +1 —
+     * manage/api/appReturn.ts انضم للجسم بتصنيف مؤرخ (مستمع عودة التطبيق
+     * لفحص الانقطاع R-6: يستدعي كتابة HTTP وحيدة detectAbsence عبر باب
+     * writes بلا أي كتابة تخزين)؛ 42 ← 43 (قاعدة D-04). */
+    expect(result.stats.readLikeCorpus).toBe(43);
+    expect(result.stats.readLikeBaseline).toBe(43);
+    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(43);
+    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(43);
   });
 
   it("growth: a new read-like file outside the governed corpus fails", () => {
@@ -197,15 +237,16 @@ describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-01
      * الذي صنّف preferenceService.ts وlegacyFormDraftMigration.ts كاتبين
      * (الثاني حُذف بتقاعد ARCH-012 في 2026-10-15 — الجسم 63 لم يتغير: الملف
      * كان خارج جسم القراءة أصلًا بوصفه كاتبًا نصيًا). */
+    /* M6.1: activity/activityLabels.ts حُذف — التمرين على مفتاح حي. */
     write(
       root,
-      path.join(APP, "activity", "activityLabels.ts"),
-      "export function saveActivityLabels() { return 1; }\n",
+      path.join(APP, "diagnostics", "routeTemplate.ts"),
+      "export function saveRouteTemplate() { return 1; }\n",
     );
     const result = checkApplicationReadWrite(root);
     expect(
       result.violations.some(
-        v => v.rule === "read-like-corpus-property" && v.key === "activity/activityLabels.ts",
+        v => v.rule === "read-like-corpus-property" && v.key === "diagnostics/routeTemplate.ts",
       ),
     ).toBe(true);
   });
@@ -221,15 +262,16 @@ describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-01
 
   it("swap is caught: the arriving file is growth AND the departing key is stale", () => {
     const root = cleanTree();
-    fs.rmSync(path.join(root, APP, "cash", "walletLedgerService.ts"));
-    write(root, path.join(APP, "cash", "walletReads.ts"), "export const listWallets = () => 1;\n");
+    /* M6.1: بيت cash حُذف — التمرين على بيت حي (market). */
+    fs.rmSync(path.join(root, APP, "market", "marketEstimate.ts"));
+    write(root, path.join(APP, "market", "marketReads.ts"), "export const listEstimates = () => 1;\n");
     const result = checkApplicationReadWrite(root);
     expect(
-      result.violations.some(v => v.rule === "read-like-corpus-growth" && v.key === "cash/walletReads.ts"),
+      result.violations.some(v => v.rule === "read-like-corpus-growth" && v.key === "market/marketReads.ts"),
     ).toBe(true);
     expect(
       result.violations.some(
-        v => v.rule === "read-like-corpus-stale" && v.key === "cash/walletLedgerService.ts",
+        v => v.rule === "read-like-corpus-stale" && v.key === "market/marketEstimate.ts",
       ),
     ).toBe(true);
   });

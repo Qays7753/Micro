@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { PreferenceService } from "./preferenceService";
 import { updateLocalPreferences } from "./updateLocalPreferences";
-import { ActualTimeService } from "@/application/time/actualTimeService";
-import { ScheduleService } from "@/application/scheduling/scheduleService";
+/* M6.1 (المرحلة ٦ — جرد الحذف): ActualTimeService وScheduleService حُذفتا
+ * مع مجاليهما — طريقة العمل تُكتب الآن من بيتها الجديد
+ * (preferences/operatingMode) وسعة اليوم عبر بوابة الدمج نفسها. */
+import { readOperatingMode, saveOperatingMode } from "./operatingMode";
 import { MemoryLocalStore } from "@/storage/local/MemoryLocalStore";
 import type { LocalPreferences } from "@/storage/local/types";
 
 /* EXE-002 (AUD-NEW-02 / SET-003): انحدار شامل لسلامة سجل التفضيلات — كل كاتب
  * تفضيلات في التطبيق (المظهر، التصدير المتحقق، تذكير النسخ، بطاقة التثبيت،
- * القدرات، طريقة العمل، سعة اليوم) يمر من بوابة merge الموحدة، فلا يُسقط
- * أي كاتب حقلًا قائمًا. العيب المكتشف: saveOperatingMode وsetDailyCapacity
- * كانا يعيدان بناء السجل يدويًا بلا disabledCapabilities فتعود القدرات
- * الموقوفة للتفعيل بصمت. الاختبار يمشي على الكتّاب السبعة كلهم لا الكاتبين
- * المكتشفين فقط، ويثبت بقاء كل حقل غير مستهدف بعد كل كتابة. */
+ * طريقة العمل، سعة اليوم) يمر من بوابة merge الموحدة، فلا يُسقط أي كاتب
+ * حقلًا قائمًا. العيب المكتشف تاريخيًا: كتابات يدوية كانت تسقط الحقول
+ * بصمت. M6.2 (المرحلة ٦ — تقليص القدرات): كاتب القدرات حُذف مع مساراته،
+ * وبقيت عينة المفتاح المتقاعد (disabledCapabilities) تُثبت أن السجل
+ * الفيزيائي القديم يُنقل حرفيًا بلا قارئ. الاختبار يمشي على الكتّاب
+ * الأحياء كلهم ويثبت بقاء كل حقل غير مستهدف بعد كل كتابة. */
 
 const NOW = "2026-09-16T12:00:00.000Z";
 const now = () => NOW;
@@ -25,23 +28,34 @@ type WriterCase = {
 };
 
 describe("EXE-002 — preferences field preservation across every writer", () => {
-  it("no writer drops disabledCapabilities or any other existing field", async () => {
+  it("no writer drops any existing field (incl. the retired physical key)", async () => {
     const store = new MemoryLocalStore();
     const preferences = new PreferenceService(store, now);
-    const time = new ActualTimeService(store, now);
-    const schedule = new ScheduleService(store, now);
 
     /* حالة بذرة مميزة القيم: كل حقل بقيمة يمكن التحقق منها. */
     const seededTheme = await preferences.save("dark");
     expect(seededTheme.ok).toBe(true);
-    const seededCapabilities = await preferences.saveDisabledCapabilities(["orders", "inventory"]);
-    expect(seededCapabilities.ok).toBe(true);
-    const seededMode = await time.saveOperatingMode({
+    /* M6.2 (المرحلة ٦ — تقليص القدرات): كاتب القدرات حُذف مع مساراته —
+     * البذرة المميزة تنتقل إلى تفضيل العرض (حقل معلن حي) والمفتاح المتقاعد
+     * يُبذر فيزيائيًا وحده لإثبات نقله الحرفي. */
+    const seededFirstOffering = await preferences.saveOfferingPreference("services");
+    expect(seededFirstOffering.ok).toBe(true);
+    {
+      const base = await store.getPreferences();
+      if (!base.ok || !base.value) throw new Error("seed failed");
+      const withRetiredKey = { ...base.value, disabledCapabilities: ["orders"] } as LocalPreferences;
+      const saved = await store.savePreferences(withRetiredKey);
+      if (!saved.ok) throw new Error(saved.message ?? "seed save failed");
+    }
+    /* M6.1 (المرحلة ٦): طريقة العمل تُبذر من بيتها الجديد فوق المخزن نفسه. */
+    const seededMode = await saveOperatingMode(store, {
       workMode: "material_focused",
       actualTimeTrackingEnabled: true,
     });
     expect(seededMode.ok).toBe(true);
-    const seededCapacity = await schedule.setDailyCapacity(120);
+    /* M6.1 (المرحلة ٦): سعة اليوم لا كاتب خدمي لها بعد حذف الجدولة — تُبذر
+     * عبر بوابة الدمج الموحدة نفسها (الكاتب الكنوني الباقي للحقل). */
+    const seededCapacity = await updateLocalPreferences(store, { dailyScheduleCapacityMinutes: 120 }, now);
     expect(seededCapacity.ok).toBe(true);
     const seededReminder = await preferences.saveBackupReminderEnabled(false);
     expect(seededReminder.ok).toBe(true);
@@ -55,12 +69,13 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
     if (seededThresholds.ok) expect(seededThresholds.thresholds.get("wood")).toBe(8000);
     /* S03 (UNIT-038 P3.2): تفضيل العرض يُبذر — يجب أن ينجو من كل كاتب آخر،
      * وكاتبه لا يسقط غيره (نفس عقد بقية الحقول الاختيارية). */
+    /* (البذرة الأولى services أعلاه تُستبدل هنا بـboth — كاتب العرض يملك حقه.) */
     const seededOffering = await preferences.saveOfferingPreference("both");
     expect(seededOffering.ok).toBe(true);
 
     const baseline = await store.getPreferences();
     if (!baseline.ok || !baseline.value) throw new Error("baseline preferences should read");
-    expect(baseline.value.disabledCapabilities).toEqual(["orders", "inventory"]);
+    expect((baseline.value as Record<string, unknown>).disabledCapabilities).toEqual(["orders"]);
 
     /* كل كاتب يغيّر حرفه فقط — كل الحقول الأخرى تبقى كما بُذرت. */
     const writers: WriterCase[] = [
@@ -93,16 +108,16 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
         },
       },
       {
-        name: "operating mode (actualTimeService.saveOperatingMode)",
-        run: () => time.saveOperatingMode({ workMode: "time_focused", actualTimeTrackingEnabled: false }),
+        name: "operating mode (preferences/operatingMode.saveOperatingMode — M6.1)",
+        run: () => saveOperatingMode(store, { workMode: "time_focused", actualTimeTrackingEnabled: false }),
         mutateExpected: () => {
           expected.workMode = "time_focused";
           expected.actualTimeTrackingEnabled = false;
         },
       },
       {
-        name: "daily capacity (scheduleService.setDailyCapacity)",
-        run: () => schedule.setDailyCapacity(240),
+        name: "daily capacity (updateLocalPreferences patch — M6.1)",
+        run: () => updateLocalPreferences(store, { dailyScheduleCapacityMinutes: 240 }, now),
         mutateExpected: () => {
           expected.dailyScheduleCapacityMinutes = 240;
         },
@@ -126,8 +141,9 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
       backupReminderEnabled: boolean;
       lastVerifiedExportAt: string | null;
       installBannerDismissedAt: string | null;
-      disabledCapabilities: string[];
       offeringPreference: NonNullable<LocalPreferences["offeringPreference"]> | null;
+      /** مفتاح متقاعد (M6.2) — فيزيائي فقط، يُتتبع عبر القيمة المتوقعة نفسها. */
+      retiredCapabilitiesKey: string[];
     } = {
       theme: "dark",
       workMode: "material_focused",
@@ -136,8 +152,8 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
       backupReminderEnabled: false,
       lastVerifiedExportAt: NOW,
       installBannerDismissedAt: NOW,
-      disabledCapabilities: ["orders", "inventory"],
       offeringPreference: "both",
+      retiredCapabilitiesKey: ["orders"],
     };
 
     for (const writer of writers) {
@@ -147,9 +163,10 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
       const record = await store.getPreferences();
       if (!record.ok || !record.value) throw new Error(`${writer.name}: preferences should read`);
       /* كل حقل يساوي قيمته المتوقعة — لا كاتب يُسقط حقلًا أو يعيده للافتراض. */
-      expect(record.value.disabledCapabilities, `${writer.name} kept disabledCapabilities`).toEqual(
-        expected.disabledCapabilities,
-      );
+      expect(
+        (record.value as Record<string, unknown>).disabledCapabilities,
+        `${writer.name} kept the retired physical key`,
+      ).toEqual(expected.retiredCapabilitiesKey);
       expect(record.value.theme, `${writer.name} theme`).toBe(expected.theme);
       expect(record.value.workMode, `${writer.name} workMode`).toBe(expected.workMode);
       expect(record.value.actualTimeTrackingEnabled, `${writer.name} time flag`).toBe(
@@ -177,12 +194,13 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
       );
     }
 
-    /* كاتب القدرات نفسه يغيّر حقه فقط ولا يمسّ بقية السجل (بقيم ما بعد الكتّاب). */
-    const changed = await preferences.saveDisabledCapabilities(["loans"]);
+    /* M6.2: كاتب القدرات حُذف — البديل الكنوني (بوابة الدمج برقعة عامة)
+     * يغيّر حقه فقط ولا يمسّ بقية السجل (بقيم ما بعد الكتّاب). */
+    const changed = await updateLocalPreferences(store, { offeringPreference: "products" }, now);
     expect(changed.ok).toBe(true);
     const record = await store.getPreferences();
-    if (!record.ok || !record.value) throw new Error("capabilities writer: preferences should read");
-    expect(record.value.disabledCapabilities).toEqual(["loans"]);
+    if (!record.ok || !record.value) throw new Error("patch writer: preferences should read");
+    expect(record.value.offeringPreference).toBe("products");
     expect(record.value.theme).toBe(expected.theme);
     expect(record.value.workMode).toBe(expected.workMode);
     expect(record.value.actualTimeTrackingEnabled).toBe(expected.actualTimeTrackingEnabled);
@@ -198,7 +216,6 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
     expect(update.ok).toBe(true);
     if (!update.ok) return;
     expect(update.value.theme).toBe("dark");
-    expect(update.value.disabledCapabilities).toEqual([]);
     expect(update.value.backupReminderEnabled).toBe(true);
     expect(update.value.workMode).toBeNull();
     expect(update.value.dailyScheduleCapacityMinutes).toBeNull();
@@ -212,19 +229,18 @@ describe("EXE-002 — preferences field preservation across every writer", () =>
   it("re-reading through a fresh service instance returns the same persisted record (reload stability)", async () => {
     const store = new MemoryLocalStore();
     const preferences = new PreferenceService(store, now);
-    await preferences.saveDisabledCapabilities(["orders"]);
-    const time = new ActualTimeService(store, now);
-    const savedMode = await time.saveOperatingMode({
+    await preferences.save("dark");
+    /* M6.1 (المرحلة ٦): طريقة العمل من بيتها الجديد فوق المخزن نفسه. */
+    const savedMode = await saveOperatingMode(store, {
       workMode: "mixed",
       actualTimeTrackingEnabled: true,
     });
     expect(savedMode.ok).toBe(true);
     /* «إعادة تحميل»: مثيلات خدمات جديدة فوق المخزن نفسه تقرأ ما كُتب. */
     const reloaded = new PreferenceService(store, now);
-    const capabilities = await reloaded.readDisabledCapabilities();
-    expect(capabilities.ok && capabilities.disabled).toEqual(["orders"]);
-    const reloadedTime = new ActualTimeService(store, now);
-    const mode = await reloadedTime.readOperatingMode();
+    const theme = await reloaded.load();
+    expect(theme).toMatchObject({ ok: true, preference: "dark" });
+    const mode = await readOperatingMode(store);
     expect(mode.ok && mode.value.workMode).toBe("mixed");
     expect(mode.ok && mode.value.actualTimeTrackingEnabled).toBe(true);
   });

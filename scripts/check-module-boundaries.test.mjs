@@ -361,7 +361,7 @@ describe("R7 component->page regression class (R8-F-019)", () => {
       "export const formatMoney = 1;\n",
     );
     const result = checkModuleBoundaries(root);
-    /* (R11 W1A-1 / D-01 — 2026-10-14): الشجرة التركيبية لا تحمل ملفات أساس R8 الـ19 الحية، فيُتوقع من نظافة الأساس
+    /* (R11 W1A-1 / D-01 — 2026-10-14): الشجرة التركيبية لا تحمل ملفات أساس R8 الـ12 الحية (M6.1 — جرد الحذف 2026-11-28: كان 19)، فيُتوقع من نظافة الأساس
      * أن تفشل هنا بأسباب غير متعلق بهدف هذا الاختبار (الاتجاه القانوني صفحة→مكوّن) —
      * يُحصر التأكيد على القواعد المختبرة هنا، ونظافة أساس R8 يختبرها جهاز R8 المختص أدناه على المستودع الحي. */
     expect(result.violations.filter(v => !v.rule.startsWith("R8") && !v.rule.startsWith("R9"))).toEqual([]);
@@ -380,18 +380,33 @@ describe("R7 component->page regression class (R8-F-019)", () => {
 });
 
 describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD Option A)", () => {
-  it("the full baseline is exactly 23 keys and the historical 17 is a strict subset modulo the two documented retirements" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23 — حافة نوع حارس الوضع المتصل (النوع وحده). */, () => {
-    expect(UI_TO_STORAGE_TYPE_BASELINE).toHaveLength(23);
-    expect(new Set(UI_TO_STORAGE_TYPE_BASELINE).size).toBe(23);
-    expect(UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17).toHaveLength(17);
+  it("the full baseline is exactly 12 keys and the historical 17 (now 6) is a strict subset modulo the documented retirements" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23؛ M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): 23→12 — 11 مفتاحًا غادرت الشجرة مع صفحات ومكوّنات الإدارة القديمة المحذوفة (تضييق موثق). */, () => {
+    expect(UI_TO_STORAGE_TYPE_BASELINE).toHaveLength(12);
+    expect(new Set(UI_TO_STORAGE_TYPE_BASELINE).size).toBe(12);
+    expect(UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17).toHaveLength(6);
     /* S10 (UNIT-030/031/032 — أمر b56967d8/DOC-019، نفس-الـPR): مفتاحان
      * تاريخيان تُقاعدا بتوثيق — EstimateDetail.tsx وTools.tsx لم يعودا
      * يستوردان أنواع التخزين إطلاقًا على الشجرة الحية (صفر استيراد storage)،
      * فبقاؤهما في الأساس خرق نظافة المفاتيح المتقدمة؛ التقاعدهما تضييق
      * لا توسيع (الحافة صارت ممنوعة لا مسموحة). */
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): +11 مفتاحًا تاريخيًا تقاعد
+     * مع حذف الإدارة القديمة (المحررات الثمانية المحذوفة ومكوّنا
+     * MaterialSheet وAgreementContextPanel المحذوفان وصفحة حماية البيانات
+     * التي فقدت استيراد أنواع التخزين) — 17 → 6 قائمة و2 → 13 تقاعدًا. */
     const RETIRED_HISTORICAL_2 = [
       "apps/prototype-web/client/src/pages/EstimateDetail.tsx -> @/storage/local/types",
       "apps/prototype-web/client/src/pages/Tools.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/components/cost/MaterialSheet.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/components/order/AgreementContextPanel.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/AgreementEditor.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/CostEditor.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/DraftEditor.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/Finance.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/NewDraft.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/OrderDetail.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/Orders.tsx -> @/storage/local/types",
+      "apps/prototype-web/client/src/pages/ScheduleEditor.tsx -> @/storage/local/types",
     ];
     for (const key of UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17) {
       const stillPresent = UI_TO_STORAGE_TYPE_BASELINE.includes(key);
@@ -417,10 +432,10 @@ describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD 
     ]);
   });
 
-  it("the live repository passes at the baseline: 23 type edges, zero violations" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23. */, () => {
+  it("the live repository passes at the baseline: 12 type edges, zero violations" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23؛ M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): 23→12 — تضييق موثق مع حذف الإدارة القديمة. */, () => {
     const result = checkModuleBoundaries(REPO_ROOT);
     expect(result.ok).toBe(true);
-    expect(result.stats.uiToStorageType).toBe(23);
+    expect(result.stats.uiToStorageType).toBe(12);
   });
 
   it("growth: a new type-only UI->storage edge is rejected", () => {
@@ -540,7 +555,8 @@ describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD 
     write(root, "apps/prototype-web/client/src/pages/Unrelated.tsx", "export const u = 1;\n");
     const result = checkModuleBoundaries(root);
     const stale = result.violations.filter(v => v.rule === "R8-baseline-stale");
-    expect(stale).toHaveLength(23);
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): الأساس 23 ← 12 مفتاحًا. */
+    expect(stale).toHaveLength(12);
     /* على المستودع الحي: صفر مفاتيح متقدمة (يثبته اختبار المستودع الحي أعلاه). */
   });
 
@@ -553,22 +569,24 @@ describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD 
     );
     write(
       root,
-      "apps/prototype-web/client/src/pages/Finance.tsx",
+      "apps/prototype-web/client/src/pages/Settings.tsx",
       'import type { StoredThing } from "../storage/local/types";\nexport function p(x: StoredThing) { return x; }\n',
     );
     /* الملف مسجل في الأساس بالمحدد المستعار؛ الحافة الحية صارت بالمحدد النسبي —
-     * مفتاح جديد (نمو) + المفتاح المسجل غادر (قِدم) في آن واحد: التبديل مرئي من الجهتين. */
+     * مفتاح جديد (نمو) + المفتاح المسجل غادر (قِدم) في آن واحد: التبديل مرئي من الجهتين.
+     * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كان التمرين على Finance.tsx
+     * فحُذفت صفحتها من الشجرة ومن الأساس — انتقل إلى صفحة حية مسجلة (Settings). */
     const result = checkModuleBoundaries(root);
     expect(
       result.violations.some(
         v =>
           v.rule === "R8-ui-to-storage-type" &&
-          v.key.includes("pages/Finance.tsx") &&
+          v.key.includes("pages/Settings.tsx") &&
           v.key.includes("../storage/local/types"),
       ),
     ).toBe(true);
     expect(
-      result.violations.some(v => v.rule === "R8-baseline-stale" && v.key.includes("pages/Finance.tsx")),
+      result.violations.some(v => v.rule === "R8-baseline-stale" && v.key.includes("pages/Settings.tsx")),
     ).toBe(true);
   });
 });
@@ -646,7 +664,12 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
 
   const r9Only = result => result.violations.filter(v => v.rule.startsWith("R9"));
 
-  it("the live repository passes on the recorded census: 126 edges (84 value + 42 type) — ask port registration 124/82/42 -> 126/84/42 (2026-11-22)", () => {
+  it("the live repository passes on the recorded census: 14 edges (13 value + 1 type) — M6.1 deletion inventory cut 124/84/40 -> 14/13/1 (2026-11-28)", () => {
+    /* M1.2 (manage-v2 phase 1، IMPACT S2، 2026-11-26): -2 type edges —
+     * orderDetailViewModel.ts لم يعد يستورد draftService ولا
+     * costEstimateService (قطع ربط التقدير بتكلفة الطلب)؛ الزوجان
+     * agreements->drafts وagreements->estimates تقاعدا (type 1→0 لكلًّا)
+     * والأغلف أعيد اشتقاقها — إعادة إرساء موثقة نفس-الـPR. */
     /* R11 Lock Remediation (2026-10-15): +1 type edge — pinOperations.ts (الوحدة
      * الكسولة لعمليات الرمز) -> application/time/clock.ts (هدف معفى OD-10؛
      * صف الجرد مضاف في نفس الـPR — نمو مرئي لا صامت).
@@ -687,10 +710,27 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
      * S16 (DOC-025, 2026-11-03 — UNIT-003): الجرد 129/84/45 صار 124/82/42 —
      * قارئ الرئيسية حذف حوافه عديمة المستهلك (activity ×2، agreements،
      * formatting، inventory، suppliers) وكسب حافة القارئ الموحد للمتابعة
-     * (type)؛ تضييق لا توسيع (راجع تقرير S16). */
-    expect(result.stats.houseEdges).toBe(126);
-    expect(result.stats.houseEdgesValue).toBe(84);
-    expect(result.stats.houseEdgesType).toBe(42);
+     * (type)؛ تضييق لا توسيع (راجع تقرير S16).
+     * M1.2 (manage-v2 phase 1، IMPACT S2، 2026-11-26): الجرد 126/84/42 صار
+     * 124/84/40 — orderDetailViewModel.ts فقد استيرادَي draftService
+     * وcostEstimateService (قطع رابط التقدير بتكلفة الطلب)؛ الزوجان
+     * agreements->drafts/agreements->estimates تقاعدا والأغلف أعيد
+     * اشتقاقها؛ تضييق لا توسيع (راجع تقرير الموجة A). */
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): حُذفت بيوت الإدارة المالية
+     * القديمة بأكملها فغادرت 110 حواف مسجلة الشجرة، وحُلّت دورتا البيوت
+     * المسجلتان (value {preferences,time} وtype {collections,finance,
+     * financial-analysis,fulfillment,recurring}) فأُزال إرساؤهما، وأُضيفت
+     * حافة preferences/operatingMode -> time/clock (هدف معفى — بيت
+     * التفضيلات ورث «طريقة العمل»)؛ كل الحواف الـ14 الحية على أهداف معفاة
+     * OD-10 فالأغلف المحكومة صفر — 124/84/40 ← 14/13/1 إعادة إرساء موثقة
+     * نفس-الـPR بمنهج الحارس نفسه.
+     * G2 (أمر المالك — الدفعة الأخيرة، نفس-الـPR 30/11/2026): +1 حافة
+     * معفاة — manage/api/appReturn -> time/clock (systemClock: الزمن
+     * المحيط النشط الوحيد المسموح بقرار OD-TIME؛ فحص الانقطاع عند الرجوع
+     * للتطبيق R-6)؛ 14/13/1 ← 15/14/1 إعادة إرساء موثقة نفس-الـPR. */
+    expect(result.stats.houseEdges).toBe(15);
+    expect(result.stats.houseEdgesValue).toBe(14);
+    expect(result.stats.houseEdgesType).toBe(1);
   });
 
   it("fail-closed: a missing census file is a violation, never a pass", () => {
@@ -886,5 +926,142 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
     const edges = collectHouseEdges(collectAllImports(root));
     expect(edges).toHaveLength(1);
     expect(edges[0].kind).toBe("type");
+  });
+});
+
+describe("R10/R11 (M1.6 — manage-v2 phase 1, §14.1–14.3/D-5: client isolation + manage-domain purity)", () => {
+  it("R10: a client file importing the manage domain via alias (barrel or bare) is rejected — type or value", () => {
+    const root = makeTempDir();
+    write(root, "src/domain/manage/index.ts", DOMAIN_BARREL());
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/ManageLeak.tsx",
+      'import type { T } from "@micro-domain/manage/index.js";\nexport type X = T;\n',
+    );
+    write(
+      root,
+      "apps/prototype-web/client/src/application/manage/service.ts",
+      'import { v } from "@micro-domain/manage";\nexport const s = v;\n',
+    );
+    const result = checkModuleBoundaries(root);
+    const r10 = result.violations.filter(v => v.rule === "R10-client-to-manage-import");
+    expect(r10).toHaveLength(2);
+    expect(r10.some(v => v.key.includes("pages/ManageLeak.tsx"))).toBe(true);
+    expect(r10.some(v => v.key.includes("application/manage/service.ts"))).toBe(true);
+    expect(result.stats.clientToManage).toBe(2);
+  });
+
+  it("R10: a RELATIVE client import into src/domain/manage is caught even when the target file does not exist yet", () => {
+    const root = makeTempDir();
+    write(root, "src/domain/shared/index.ts", DOMAIN_BARREL());
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/RelativeLeak.tsx",
+      'import { v } from "../../../../../src/domain/manage/money/index.js";\nexport const p = v;\n',
+    );
+    const result = checkModuleBoundaries(root);
+    const r10 = result.violations.filter(v => v.rule === "R10-client-to-manage-import");
+    expect(r10).toHaveLength(1);
+    expect(r10[0].key).toContain("pages/RelativeLeak.tsx");
+  });
+
+  it("R10: a client import into worker/application/manage (relative, real worker location) is caught — target need not exist", () => {
+    const root = makeTempDir();
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/WorkerLeak.tsx",
+      'import { handler } from "../../../worker/application/manage/createExpense.js";\nexport const p = handler;\n',
+    );
+    const result = checkModuleBoundaries(root);
+    const r10 = result.violations.filter(v => v.rule === "R10-client-to-manage-import");
+    expect(r10).toHaveLength(1);
+    expect(r10[0].key).toContain("pages/WorkerLeak.tsx");
+  });
+
+  it("R10: lookalike area names (management, market) are NOT the manage area — no over-matching", () => {
+    const root = makeTempDir();
+    write(root, "src/domain/management/index.ts", DOMAIN_BARREL());
+    write(root, "src/domain/market/index.ts", DOMAIN_BARREL());
+    write(
+      root,
+      "apps/prototype-web/client/src/pages/Lookalike.tsx",
+      'import type { T } from "@micro-domain/management/index.js";\nimport type { M } from "@micro-domain/market";\nexport type X = T;\nexport type Y = M;\n',
+    );
+    const result = checkModuleBoundaries(root);
+    expect(result.violations.filter(v => v.rule === "R10-client-to-manage-import")).toEqual([]);
+    expect(result.stats.clientToManage).toBe(0);
+  });
+
+  it("R10: non-client sources are not this rule's business (a domain file importing the manage barrel is left to R11/§14)", () => {
+    const root = makeTempDir();
+    write(root, "src/domain/manage/index.ts", DOMAIN_BARREL());
+    write(root, "src/domain/widget/consumer.ts", APP_SERVICE("@micro-domain/manage/index.js"));
+    const result = checkModuleBoundaries(root);
+    expect(result.violations.filter(v => v.rule === "R10-client-to-manage-import")).toEqual([]);
+  });
+
+  it("R11: a manage-domain file importing its own subtree and src/domain/shared passes (both spellings)", () => {
+    const root = makeTempDir();
+    write(root, "src/domain/shared/index.ts", DOMAIN_BARREL());
+    write(root, "src/domain/manage/index.ts", DOMAIN_BARREL());
+    write(
+      root,
+      "src/domain/manage/money/math.ts",
+      [
+        'import { v } from "../index.js";',
+        'import type { T } from "@micro-domain/shared/index.js";',
+        "export const m = v;",
+      ].join("\n"),
+    );
+    const result = checkModuleBoundaries(root);
+    expect(result.violations.filter(v => v.rule === "R11-manage-domain-import")).toEqual([]);
+    expect(result.stats.manageDomainForeign).toBe(0);
+  });
+
+  it("R11: a manage-domain file importing another domain area (even its barrel, even type-only) is rejected", () => {
+    const root = makeTempDir();
+    write(root, "src/domain/craft-order/index.ts", DOMAIN_BARREL());
+    write(root, "src/domain/manage/index.ts", DOMAIN_BARREL());
+    write(
+      root,
+      "src/domain/manage/money/math.ts",
+      'import type { T } from "@micro-domain/craft-order/index.js";\nexport type X = T;\n',
+    );
+    const result = checkModuleBoundaries(root);
+    const r11 = result.violations.filter(v => v.rule === "R11-manage-domain-import");
+    expect(r11).toHaveLength(1);
+    expect(r11[0].key).toContain("src/domain/manage/money/math.ts");
+    expect(result.stats.manageDomainForeign).toBe(1);
+  });
+
+  it("R11: client/worker internals from the manage domain are rejected; external packages are not repo paths", () => {
+    const root = makeTempDir();
+    write(
+      root,
+      "apps/prototype-web/client/src/application/manage/clientService.ts",
+      "export const cs = 1;\n",
+    );
+    write(
+      root,
+      "src/domain/manage/money/leak.ts",
+      [
+        'import { cs } from "@/application/manage/clientService";',
+        'import { h } from "../../../../apps/prototype-web/worker/application/manage/handler.js";',
+        'import { e } from "some-external-package";',
+        "export const l = cs;",
+      ].join("\n"),
+    );
+    const result = checkModuleBoundaries(root);
+    const r11 = result.violations.filter(v => v.rule === "R11-manage-domain-import");
+    expect(r11).toHaveLength(2);
+    expect(result.stats.manageDomainForeign).toBe(2);
+  });
+
+  it("the live repository has zero R10/R11 violations (no Manage code yet — the rules stand ready)", () => {
+    const result = checkModuleBoundaries(REPO_ROOT);
+    expect(result.ok).toBe(true);
+    expect(result.violations.filter(v => v.rule.startsWith("R10") || v.rule.startsWith("R11"))).toEqual([]);
+    expect(result.stats.clientToManage).toBe(0);
+    expect(result.stats.manageDomainForeign).toBe(0);
   });
 });

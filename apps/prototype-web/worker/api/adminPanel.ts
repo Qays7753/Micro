@@ -10,11 +10,11 @@
  *    بقرار إداري مع سبب. أرقام تشغيلية بسيطة (Q154).»
  *
  * Least privilege (order §4 G02): the admin gains NO Manage financial access
- * here — nothing in this module reads or writes manage_record; every route is
- * admin-only and the consequential actions (suspension, administrative
- * cancel) are audited. Suspension never auto-cancels an ongoing booking
- * (final decision ج) — the administrative cancel is a separate explicit
- * action that notifies the booker immediately with the reason.
+ * here — nothing in this module reads or writes any Manage financial store
+ * (v1 manage_record dropped in Phase 6 M6.5); every route is admin-only,
+ * and the consequential actions are audited. Suspension never auto-cancels
+ * an ongoing booking (final decision ج) — the administrative cancel is a
+ * separate explicit action notifying the booker with the reason.
  */
 
 import { audit } from "../audit.ts";

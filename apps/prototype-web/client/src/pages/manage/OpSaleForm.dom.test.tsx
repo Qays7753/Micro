@@ -1,0 +1,432 @@
+/** @vitest-environment jsdom */
+
+/*
+ * M5.8 (UX P-60/P-61/P-62 «بيع أو طلب»): نموذج واحد للطلب والبيع المباشر —
+ * ينفتح على لوحة اختيار البند (P-61)، والسعر النهائي يتعبّأ تلقائيًا
+ * بنص الخادم المقترح والربح المتوقع نصًا جاهزًا (صفر حسابات في الواجهة)،
+ * وسؤال الفلوس يتغير بالتاريخ (طلب/بيع مباشر)، و«حفظ وتم التسليم» يسلسل
+ * OP-SALE-CREATE ثم OP-DELIVER بتحصيله الفوري، وT56: انقطاع الشبكة
+ * يعرض E-OFFLINE ولا يُحفظ شيء.
+ */
+import React from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import OpSalePage from "@/pages/manage/OpSalePage";
+import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
+import * as api from "@/application/manage/api";
+import type {
+  LineSuggestionsResponse,
+  ManageFiguresResponse,
+  SaleDraftResponse,
+} from "@/application/manage/api";
+
+const navigate = vi.fn();
+let searchValue = "";
+let paramsValue: Record<string, string> = {};
+vi.mock("wouter", () => ({
+  useLocation: () => ["/manage/op/sale", navigate],
+  useSearch: () => searchValue,
+  useParams: () => paramsValue,
+}));
+
+vi.mock("@/application/manage/api", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/manage/api")>();
+  return {
+    ...actual,
+    fetchManageFigures: vi.fn(),
+    fetchNameSuggestions: vi.fn(),
+    fetchSaleDraft: vi.fn(),
+    fetchLineSuggestions: vi.fn(),
+    fetchManageProducts: vi.fn(),
+    fetchSaleDetails: vi.fn(),
+    createSale: vi.fn(),
+    deliverSale: vi.fn(),
+    recordPrepayment: vi.fn(),
+    addSaleDeliveryCost: vi.fn(),
+    updateSaleFields: vi.fn(),
+  };
+});
+
+const figuresApi = vi.mocked(api.fetchManageFigures);
+const draftApi = vi.mocked(api.fetchSaleDraft);
+const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
+const suggestionsApi = vi.mocked(api.fetchLineSuggestions);
+const productsApi = vi.mocked(api.fetchManageProducts);
+const detailsApi = vi.mocked(api.fetchSaleDetails);
+const createApi = vi.mocked(api.createSale);
+const deliverApi = vi.mocked(api.deliverSale);
+const prepayApi = vi.mocked(api.recordPrepayment);
+const deliveryCostApi = vi.mocked(api.addSaleDeliveryCost);
+const fieldsApi = vi.mocked(api.updateSaleFields);
+
+function baseFigures(): ManageFiguresResponse {
+  return {
+    period: { kind: "month", from: "2026-11-01", to: "2026-11-30", label: "11/2026", labelText: "11/2026" },
+    boxes: [
+      {
+        id: "b-cash",
+        kind: "cash",
+        status: "active",
+        openingStatus: "known",
+        balanceFils: 300_000,
+        text: "300.000 د",
+        textDashboard: "300 د",
+      },
+      {
+        id: "b-account",
+        kind: "account",
+        status: "active",
+        openingStatus: "known",
+        balanceFils: 50_000,
+        text: "50.000 د",
+        textDashboard: "50 د",
+      },
+    ],
+    totalBalance: { fils: 350_000, text: "350.000 د", textDashboard: "350 د" },
+    receivables: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    payables: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    payablesPrepayments: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    whatYouHave: { fils: 350_000, text: "350.000 د", textDashboard: "350 د" },
+    whatYouOwe: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    whatYouOweBreakdown: [],
+    sales: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    returnsAndDiscounts: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    netSales: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    netProfit: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    expenses: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    equipment: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    personalWithdrawals: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    ownerDeposits: { fils: 0, text: "0.000 د", textDashboard: "0 د" },
+    perTenRatio: { kind: "hidden", labelKey: "c.withdrawals_only" },
+    biggestExpense: null,
+    expensesByCategory: [],
+    materialsAlert: false,
+    unexplained: { fils: 0, shown: false, text: "0.000 د" },
+    netWorth: { fils: 350_000, text: "350.000 د", textDashboard: "350 د" },
+    netWorthSources: {
+      openingFils: 0,
+      openingText: "0.000 د",
+      ownerDepositsFils: 0,
+      ownerDepositsText: "0.000 د",
+      ownerWithdrawalsFils: 0,
+      ownerWithdrawalsText: "0.000 د",
+      netProfitSinceStartFils: 0,
+      netProfitSinceStartText: "0.000 د",
+      unexplainedFils: 0,
+      unexplainedText: "0.000 د",
+      totalFils: 0,
+      totalText: "0.000 د",
+    },
+    overdueReceivables: [],
+    balanceLines: [],
+    salesList: [],
+    openSales: [],
+    topSellers: [],
+    topProfit: [],
+    bars: [],
+    flags: { newUser: false, incompletePeriod: false, unknownBalance: false },
+    lastBoxKind: "cash",
+  } as ManageFiguresResponse;
+}
+
+function draft(figures: Partial<SaleDraftResponse>): SaleDraftResponse {
+  return {
+    lines: [{ unitCostFils: 18_000, unitCostText: "18.000" }],
+    suggestedFinalFils: null,
+    suggestedFinalText: null,
+    expectedProfitFils: null,
+    expectedProfitText: null,
+    remainingAfterCollectFils: null,
+    remainingAfterCollectText: null,
+    ...figures,
+  };
+}
+
+function suggestions(): LineSuggestionsResponse {
+  return {
+    products: [
+      {
+        productId: "p-1",
+        name: "منسف",
+        unitLabel: "صحن",
+        unitPriceFils: 25_000,
+        unitPriceText: "25.000",
+        usedCount: 3,
+      },
+    ],
+    descriptions: [{ description: "توصيل لحفلة", usedCount: 1 }],
+    exactMatch: false,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  searchValue = "";
+  paramsValue = {};
+  figuresApi.mockResolvedValue(baseFigures());
+  suggestionsApi.mockResolvedValue(suggestions());
+  nameSuggestionsApi.mockResolvedValue({ names: [] });
+  draftApi.mockResolvedValue(
+    draft({
+      suggestedFinalFils: 25_000,
+      suggestedFinalText: "25.000",
+      expectedProfitFils: 7_000,
+      expectedProfitText: "7.000 د",
+    }),
+  );
+  createApi.mockResolvedValue({
+    outcome: "applied",
+    result: {
+      operationId: "op-1",
+      kind: "OP-SALE-CREATE",
+      effectiveOn: "2026-11-28",
+      amountFils: 25_000,
+      entryIds: [],
+      data: { saleId: "sale-1" },
+    },
+  });
+  deliverApi.mockResolvedValue({
+    outcome: "applied",
+    result: {
+      operationId: "op-2",
+      kind: "OP-DELIVER",
+      effectiveOn: "2026-11-28",
+      amountFils: null,
+      entryIds: [],
+    },
+  });
+  prepayApi.mockResolvedValue({
+    outcome: "applied",
+    result: {
+      operationId: "op-3",
+      kind: "OP-PREPAYMENT",
+      effectiveOn: "2026-11-28",
+      amountFils: 5_000,
+      entryIds: [],
+    },
+  });
+});
+afterEach(() => {
+  cleanup();
+});
+
+async function pickFirstProduct(): Promise<void> {
+  await waitFor(() => expect(screen.getByTestId("manage-picker-product-منسف")).toBeTruthy());
+  fireEvent.click(screen.getByTestId("manage-picker-product-منسف"));
+  await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["f.lines"])).toBeTruthy());
+}
+
+/** ظهور صفوف اللوحة (قراءتها ممهلة 200 مللي). */
+async function pickerReady(): Promise<void> {
+  await waitFor(() => expect(screen.getByTestId("manage-picker-product-منسف")).toBeTruthy());
+  await waitFor(() => expect(screen.getByTestId("manage-picker-description-توصيل لحفلة")).toBeTruthy());
+}
+
+describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
+  it("بيع جديد: تنفتح P-61 مباشرة والاختيار يعود بالنموذج والسعر المقترح والربح نص الخادم", async () => {
+    render(<OpSalePage />);
+    /* P-61 أولًا: البحث والمنتجات والأوصاف السابقة. */
+    await waitFor(() => expect(screen.getByTestId("manage-picker-search")).toBeTruthy());
+    await pickerReady();
+    await pickFirstProduct();
+    /* السعر النهائي معبّأ بنص الخادم المقترح. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    expect(screen.getByText(`${MANAGE_STRINGS_AR["l.expected_profit"]} 7.000 د`)).toBeTruthy();
+  });
+
+  it("نص حر غير مطابق: صف «وصف نصي» يضيف بندًا بلا سعر", async () => {
+    render(<OpSalePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-picker-search")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-picker-search"), { target: { value: "طلب خاص" } });
+    await waitFor(() => expect(screen.getByTestId("manage-picker-free-text")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-picker-free-text"));
+    await waitFor(() => expect(screen.getByText("طلب خاص")).toBeTruthy());
+    /* بلا سعر: لا «المبلغ كاملاً» في سؤال الفلوس (اليوم). */
+    expect(screen.queryByTestId("manage-sale-money-full")).toBeNull();
+    expect(screen.getByTestId("manage-sale-money-part")).toBeTruthy();
+  });
+
+  it("G1 (P-60): اختيار «جزء» ينفتح حقل المبلغ جاهزًا للكتابة وحده (autoFocus — بلا لمسة)", async () => {
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    /* «المبلغ كاملاً» افتراضي مع سعر نهائي — كبسة «جزء» واحدة كافية. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByTestId("manage-sale-money-part"));
+    /* الحقل ينفتح جاهزًا للكتابة لحاله: التركيز فيه دون أي كبسة إضافية. */
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("manage-sale-part")));
+  });
+
+  it("«حفظ وتم التسليم» اليوم: OP-SALE-CREATE ثم OP-DELIVER بتحصيله الكامل", async () => {
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    /* «المبلغ كاملاً» افتراضي مع سعر نهائي (P-60 بند 6 — رحلة 3.3
+     * بثلاث كبسات بلا لمس سؤال الفلوس): الراديو محدد أصلًا — الافتراض
+     * أثرٌ يصل مع أرقام المسودة غير المتزامنة فيُنتظر لا يُفحص فورًا
+     * (تدقيق ما بعد التنفيذ H1: كان فحصًا متزامنًا متقلبًا). */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    await waitFor(() => expect(deliverApi).toHaveBeenCalled());
+    expect(createApi).toHaveBeenCalledWith(
+      expect.objectContaining({ plannedDeliveryOn: expect.any(String), lines: expect.any(Array) }),
+    );
+    expect(deliverApi).toHaveBeenCalledWith(
+      expect.objectContaining({ saleId: "sale-1", collection: { amountFils: 25_000, box: "cash" } }),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+  });
+
+  it("P-72 (انحدار التدقيق): زيادة محصَّلة من رفيق التسليم بالشكل المسطّح الحقيقي", async () => {
+    /* الشكل الحرفي الذي يرسله معالج M2.4: companion = { operationId, kind,
+     * ...companionData } — الرسائل داخل الرفيق نفسه لا متداخلة. */
+    deliverApi.mockResolvedValue({
+      outcome: "applied",
+      result: {
+        operationId: "op-deliver",
+        kind: "OP-DELIVER",
+        effectiveOn: "2026-11-28",
+        amountFils: null,
+        entryIds: [],
+        data: {
+          companion: {
+            operationId: "op-collect",
+            kind: "OP-COLLECT",
+            messages: ["S-OVERPAY-KEPT"],
+            overpayKeptFils: 5_000,
+            overpayKeptText: "5.000 د",
+          },
+        },
+      },
+    });
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "5.000 د"))).toBeTruthy();
+  });
+
+  it("طلب مستقبلي: الاسم إجباري (E-NAME-REQUIRED) و«جزء» = OP-PREPAYMENT بتاريخ الدفعة", async () => {
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    /* غدًا: وضع الطلب — سؤال «هل استلمت دفعة؟». */
+    fireEvent.click(screen.getByTestId("manage-sale-date-tomorrow"));
+    expect(screen.getByText(MANAGE_STRINGS_AR["f.prepayment_q"])).toBeTruthy();
+    /* الاسم إجباري قبل الحفظ. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED"])).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "سامي" } });
+    fireEvent.click(screen.getByTestId("manage-sale-money-part"));
+    fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "5.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(prepayApi).toHaveBeenCalled());
+    expect(prepayApi).toHaveBeenCalledWith(
+      expect.objectContaining({ saleId: "sale-1", amountFils: 5_000, box: "cash" }),
+    );
+    expect(deliverApi).not.toHaveBeenCalled();
+  });
+
+  it("T56: انقطاع الشبكة عند الحفظ — E-OFFLINE ولا يُكتب شيء", async () => {
+    createApi.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_only"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    expect(deliverApi).not.toHaveBeenCalled();
+    expect(prepayApi).not.toHaveBeenCalled();
+    /* المسودة باقية: البند لم يُمسح. */
+    expect(screen.getByText("منسف")).toBeTruthy();
+  });
+
+  it("وضع التعديل (?id=): التاريخ والسعر قابلان للتعديل قبل التسليم والحفظ = /sale-fields", async () => {
+    searchValue = "?id=sale-9";
+    detailsApi.mockResolvedValue({
+      sale: {
+        id: "sale-9",
+        status: "scheduled",
+        customerName: "سامي",
+        registeredOn: "2026-11-28",
+        plannedDeliveryOn: "2026-11-30",
+        deliveredOn: null,
+        finalPriceFils: 25_000,
+        finalPriceText: "25.000 د",
+        tracked: true,
+        hiddenFromTracker: false,
+        note: null,
+        prepaymentFils: 0,
+        expectedProfitFils: 7_000,
+        netSaleRevenueFils: 0,
+        fullAmountFils: 25_000,
+        paidFils: 0,
+        paidOfFils: 25_000,
+        customerRefundDueFils: null,
+        customerRefundDueText: null,
+        lastEditOn: null,
+        prepaymentFullFils: 25_000,
+        prepaymentFullText: "25.000 د",
+      },
+      boxesCount: 2,
+      lines: [
+        {
+          id: "l-1",
+          productId: null,
+          description: "منسف",
+          quantityMilli: 1000,
+          unitPriceFils: 25_000,
+          unitLabel: "صحن",
+          unitCostFils: 18_000,
+          components: [],
+        },
+      ],
+      deliveryCosts: [],
+      history: [],
+    });
+    fieldsApi.mockResolvedValue({ sale: {} });
+    render(<OpSalePage />);
+    await waitFor(() => expect(screen.getByText("منسف")).toBeTruthy());
+    /* لا سؤال فلوس في وضع التعديل. */
+    expect(screen.queryByText(MANAGE_STRINGS_AR["f.prepayment_q"])).toBeNull();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["t.collected_now"])).toBeNull();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() =>
+      expect(fieldsApi).toHaveBeenCalledWith(expect.objectContaining({ saleId: "sale-9" })),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-9"));
+  });
+
+  it("وضع المطابقة (?recon=1): التاريخ اليوم وزر وحيد والتحصيل الكامل على صندوق الفرق", async () => {
+    searchValue = "?recon=1&box=account&amount=53.000%20%D8%AF";
+    render(<OpSalePage />);
+    /* بيع جديد: تنفتح P-61 أولًا. */
+    await pickFirstProduct();
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.today"])).toBeTruthy());
+    /* السعر معبّأ بفرق المطابقة والمفتاح تحصيل كامل مقفول. */
+    expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("53.000");
+    expect(screen.queryByTestId("manage-sale-date-tomorrow")).toBeNull();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    await waitFor(() => expect(deliverApi).toHaveBeenCalled());
+    expect(deliverApi).toHaveBeenCalledWith(
+      expect.objectContaining({ saleId: "sale-1", collection: { amountFils: 53_000, box: "account" } }),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/reconcile"));
+  });
+});

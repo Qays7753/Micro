@@ -34,9 +34,10 @@ export const STORAGE_BOUNDARY_FILES = [
   "apps/prototype-web/client/src/storage/local/indexedDbPrimitives.ts",
   "apps/prototype-web/client/src/storage/local/indexedDbSnapshot.ts",
   "apps/prototype-web/client/src/storage/local/indexedDbLifecycle.ts",
-  /* S14 (DOC-023 — أمر ba2ce7b4 §5): وحدة حد الاستكمال — مستمعات الكسولة
-   * داخل نطاق الحارس نفسه. */
-  "apps/prototype-web/client/src/storage/local/accountCompletionBoundary.ts",
+  /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): وحدة حد الاستكمال
+   * (accountCompletionBoundary.ts) حُذفت مع عائلة استكمال الحسابات في
+   * موجة حذف الإدارة القديمة — أُزيلت من نطاق الحارس بجرد موثق نفس-الـPR؛
+   * الملفات الأربعة الباقية محروسة كما هي وأي مستمع جديد في أي منها يُرفض. */
 ];
 
 /** الاستثناءات الموثقة: أجسام لا يمكن أن يرمي شيء فيها بحكم البناء.
