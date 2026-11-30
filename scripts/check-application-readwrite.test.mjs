@@ -78,7 +78,11 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
     const root = cleanTree();
     /* M6.1: القارئون المسجلون أُفرغوا — التمرين عبر آلية PC-4 الحية. */
     const first = path.join("finance", "newReaderA.ts");
-    write(root, path.join(APP, first), "/* PC-4 read-model: demo */\nexport const read = (store: { saveX(): void }) => store.saveX();\n");
+    write(
+      root,
+      path.join(APP, first),
+      "/* PC-4 read-model: demo */\nexport const read = (store: { saveX(): void }) => store.saveX();\n",
+    );
     const result = checkApplicationReadWrite(root);
     expect(result.ok).toBe(false);
     expect(result.violations).toContainEqual({
@@ -90,7 +94,11 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
   it("a destructured bare-identifier write call fails (const { commitX } = store)", () => {
     const root = cleanTree();
     const first = path.join("finance", "newReaderB.ts");
-    write(root, path.join(APP, first), "/* PC-4 read-model: demo */\nexport const read = (commitX: () => void) => commitX();\n");
+    write(
+      root,
+      path.join(APP, first),
+      "/* PC-4 read-model: demo */\nexport const read = (commitX: () => void) => commitX();\n",
+    );
     const result = checkApplicationReadWrite(root);
     expect(result.ok).toBe(false);
     expect(result.violations.some(v => v.key.includes("commitX()"))).toBe(true);
@@ -98,8 +106,16 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
 
   it("replaceSnapshot and clearFormDrafts are both banned", () => {
     const root = cleanTree();
-    write(root, path.join(APP, "finance", "newReaderC.ts"), "/* PC-4 read-model: demo */\nexport const a = (s: any) => s.replaceSnapshot({});\n");
-    write(root, path.join(APP, "finance", "newReaderD.ts"), "/* PC-4 read-model: demo */\nexport const b = (s: any) => s.clearFormDrafts();\n");
+    write(
+      root,
+      path.join(APP, "finance", "newReaderC.ts"),
+      "/* PC-4 read-model: demo */\nexport const a = (s: any) => s.replaceSnapshot({});\n",
+    );
+    write(
+      root,
+      path.join(APP, "finance", "newReaderD.ts"),
+      "/* PC-4 read-model: demo */\nexport const b = (s: any) => s.clearFormDrafts();\n",
+    );
     const result = checkApplicationReadWrite(root);
     expect(result.violations.some(v => v.key.includes("replaceSnapshot()"))).toBe(true);
     expect(result.violations.some(v => v.key.includes("clearFormDrafts()"))).toBe(true);
@@ -193,11 +209,15 @@ describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-01
      * network/manageOnlineService.ts عادت للجسم بإعادة تصنيف مؤرخة: كتابة
      * السجل saveManageRecord وعائلات الترحيل غادرت مع مخزن manage_record
      * وخادمه فصار نصها قارئًا نقيًا (حالة الربط والوضع وتوليد السر في
-     * الذاكرة)؛ 41 ← 42 (قاعدة D-04 — عكس سابقة M4 نفسها). */
-    expect(result.stats.readLikeCorpus).toBe(42);
-    expect(result.stats.readLikeBaseline).toBe(42);
-    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(42);
-    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(42);
+     * الذاكرة)؛ 41 ← 42 (قاعدة D-04 — عكس سابقة M4 نفسها).
+     * G2 (أمر المالك — الدفعة الأخيرة، نفس-الـPR 30/11/2026): +1 —
+     * manage/api/appReturn.ts انضم للجسم بتصنيف مؤرخ (مستمع عودة التطبيق
+     * لفحص الانقطاع R-6: يستدعي كتابة HTTP وحيدة detectAbsence عبر باب
+     * writes بلا أي كتابة تخزين)؛ 42 ← 43 (قاعدة D-04). */
+    expect(result.stats.readLikeCorpus).toBe(43);
+    expect(result.stats.readLikeBaseline).toBe(43);
+    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(43);
+    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(43);
   });
 
   it("growth: a new read-like file outside the governed corpus fails", () => {

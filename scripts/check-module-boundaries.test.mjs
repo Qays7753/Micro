@@ -723,9 +723,13 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
      * حافة preferences/operatingMode -> time/clock (هدف معفى — بيت
      * التفضيلات ورث «طريقة العمل»)؛ كل الحواف الـ14 الحية على أهداف معفاة
      * OD-10 فالأغلف المحكومة صفر — 124/84/40 ← 14/13/1 إعادة إرساء موثقة
-     * نفس-الـPR بمنهج الحارس نفسه. */
-    expect(result.stats.houseEdges).toBe(14);
-    expect(result.stats.houseEdgesValue).toBe(13);
+     * نفس-الـPR بمنهج الحارس نفسه.
+     * G2 (أمر المالك — الدفعة الأخيرة، نفس-الـPR 30/11/2026): +1 حافة
+     * معفاة — manage/api/appReturn -> time/clock (systemClock: الزمن
+     * المحيط النشط الوحيد المسموح بقرار OD-TIME؛ فحص الانقطاع عند الرجوع
+     * للتطبيق R-6)؛ 14/13/1 ← 15/14/1 إعادة إرساء موثقة نفس-الـPR. */
+    expect(result.stats.houseEdges).toBe(15);
+    expect(result.stats.houseEdgesValue).toBe(14);
     expect(result.stats.houseEdgesType).toBe(1);
   });
 
@@ -1032,7 +1036,11 @@ describe("R10/R11 (M1.6 — manage-v2 phase 1, §14.1–14.3/D-5: client isolati
 
   it("R11: client/worker internals from the manage domain are rejected; external packages are not repo paths", () => {
     const root = makeTempDir();
-    write(root, "apps/prototype-web/client/src/application/manage/clientService.ts", "export const cs = 1;\n");
+    write(
+      root,
+      "apps/prototype-web/client/src/application/manage/clientService.ts",
+      "export const cs = 1;\n",
+    );
     write(
       root,
       "src/domain/manage/money/leak.ts",

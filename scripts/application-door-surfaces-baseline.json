@@ -22,7 +22,8 @@
     "M5.2 (مانج-في₂ المرحلة 5 — أمر المالك phase-5-prompt-EN.md، نفس-الـPR 2026-11-28): توسيع مقصود للبابين — manage/api (+7 قيم: قراءة حالة المشروع وسجل المطابقة وصفوف الطلبات وكشف الانقطاع وإعادة التسمية والتحصيل/السداد الفوري لـP-13؛ +3 أنواع) وmanage/presentation (+قيمتان: تنسيق اللوحة R-20/G-24 ويوم الغد بالنواة المشتركة)؛ PC-3 مؤرخ بنفس الـPR.",
     "M6.1 (المرحلة ٦ — جرد الحذف، 2026): أُزيلت أبواب مانج المالية القديمة [activity, agreements, assets, budgets, cash, catalog, collections, cost, drafts, finance, financial-pulse, financial-records, follow-up, fulfillment, home, inventory, loans, owner-money, parties, scheduling, suppliers] مع مجالاتها وصفحاتها (قرار D-1/D-7) — إعادة إرساء موثقة: الخرائط أدناه هي الشجرة الحية وحدها (١٦ بابًا)؛ باب time انكمش إلى حد «اليوم» المعياري وحده، وباب transfers فقد صدّرات منسق استكمال الحسابات والإدخال الافتتاحي الموجه مع ملفاتهما المحذوفة، وباب ask فقد بانيتي الأحداث المالية المقترحة (انكماش مقصود موثق بنفس الالتزام).",
     "M6.2 (المرحلة ٦ — تقليص القدرات، 2026-11-28): باب التفضيلات −قيمة isKnownCapabilityId و−نوع CapabilityId مع حذف طبقة القدرات كاملة (إرساء موثق نفس-الـPR).",
-    "2026-11-29 post-execution audit (owner order, feature/manage-v2 H-batch): manage/api door widened with two read-only no-entity endpoints — fetchNameSuggestions (+NameSuggestionsResponse, prior names for C-05 suggestions) and fetchProductDraft (+ProductDraftResponse, server-computed unit cost for the product editor per R-23 V1). Intentional, same-PR baseline update."
+    "2026-11-29 post-execution audit (owner order, feature/manage-v2 H-batch): manage/api door widened with two read-only no-entity endpoints — fetchNameSuggestions (+NameSuggestionsResponse, prior names for C-05 suggestions) and fetchProductDraft (+ProductDraftResponse, server-computed unit cost for the product editor per R-23 V1). Intentional, same-PR baseline update.",
+    "G2 (أمر المالك — الدفعة الأخيرة، 30/11/2026): توسيع مقصود باب manage/api برمز واحد — installManageAppReturnAbsenceCheck (فحص الانقطاع عند الرجوع للتطبيق بعد ≥ 60 دقيقة بالخلفية — R-6: «فتح التطبيق» يعني تشغيله أو الرجوع له)؛ الباقي داخلية للبيت (العتبة ودالة القرار) بلا عرض بابي — التسجيل بنفس إيداع G2 نفسه."
   ],
   "doors": {
     "admin": {
@@ -33,21 +34,12 @@
         "searchAdminUsers",
         "suspendAdminIdentity"
       ],
-      "type": [
-        "AdminDecision",
-        "AdminQueueItem",
-        "AdminQueues",
-        "AdminUserResult"
-      ],
+      "type": ["AdminDecision", "AdminQueueItem", "AdminQueues", "AdminUserResult"],
       "wildcards": []
     },
     "ask": {
-      "value": [
-        "AskHistoryService"
-      ],
-      "type": [
-        "AskHistoryEntry"
-      ],
+      "value": ["AskHistoryService"],
+      "type": ["AskHistoryEntry"],
       "wildcards": []
     },
     "delivery": {
@@ -104,19 +96,13 @@
       "wildcards": []
     },
     "diagnostics": {
-      "value": [
-        "localDiagnostics",
-        "routeTemplateFor"
-      ],
+      "value": ["localDiagnostics", "routeTemplateFor"],
       "type": [],
       "wildcards": []
     },
     "estimates": {
       "value": [],
-      "type": [
-        "CostEstimateInput",
-        "CostEstimateService"
-      ],
+      "type": ["CostEstimateInput", "CostEstimateService"],
       "wildcards": []
     },
     "input": {
@@ -132,9 +118,7 @@
         "parseEnglishQuantityText",
         "percentToBpsExact"
       ],
-      "type": [
-        "EnglishNumericKind"
-      ],
+      "type": ["EnglishNumericKind"],
       "wildcards": []
     },
     "manage/api": {
@@ -173,6 +157,7 @@
         "hideSaleFromTracker",
         "isNetworkFailure",
         "manageErrorCode",
+        "installManageAppReturnAbsenceCheck",
         "mergeManageBoxes",
         "ownerDeposit",
         "ownerWithdrawal",
@@ -241,14 +226,8 @@
       "wildcards": []
     },
     "manage/strings": {
-      "value": [
-        "MANAGE_STRINGS_AR",
-        "MANAGE_STRING_KEYS",
-        "t"
-      ],
-      "type": [
-        "ManageStringKey"
-      ],
+      "value": ["MANAGE_STRINGS_AR", "MANAGE_STRING_KEYS", "t"],
+      "type": ["ManageStringKey"],
       "wildcards": []
     },
     "market": {
@@ -349,45 +328,26 @@
         "previewPlanningCalculation",
         "suggestPlanningPrice"
       ],
-      "type": [
-        "PlanningToolsResult"
-      ],
+      "type": ["PlanningToolsResult"],
       "wildcards": []
     },
     "preferences": {
-      "value": [
-        "isOfferingPreference"
-      ],
-      "type": [
-        "BrowserPersistenceReading",
-        "OfferingPreference",
-        "PreferenceService",
-        "ThemePreference"
-      ],
+      "value": ["isOfferingPreference"],
+      "type": ["BrowserPersistenceReading", "OfferingPreference", "PreferenceService", "ThemePreference"],
       "wildcards": []
     },
     "security": {
-      "value": [
-        "retireLocalLockRecord"
-      ],
-      "type": [
-        "LockRetirementOutcome"
-      ],
+      "value": ["retireLocalLockRecord"],
+      "type": ["LockRetirementOutcome"],
       "wildcards": []
     },
     "time": {
-      "value": [
-        "todayInAmman"
-      ],
+      "value": ["todayInAmman"],
       "type": [],
       "wildcards": []
     },
     "transfers": {
-      "value": [
-        "IMPORT_FILE_BYTES_LIMIT_MESSAGE",
-        "MAX_IMPORT_FILE_UNITS",
-        "isWithinImportFileBytes"
-      ],
+      "value": ["IMPORT_FILE_BYTES_LIMIT_MESSAGE", "MAX_IMPORT_FILE_UNITS", "isWithinImportFileBytes"],
       "type": [
         "BoundRestoreIntent",
         "LocalTransferService",
@@ -400,7 +360,5 @@
       "wildcards": []
     }
   },
-  "rootFiles": [
-    "resultCodes.ts"
-  ]
+  "rootFiles": ["resultCodes.ts"]
 }

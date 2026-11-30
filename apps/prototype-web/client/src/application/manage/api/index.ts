@@ -1,10 +1,13 @@
 /**
  * M5.1 (IMPACT §12 — «Client API»): باب عميل مانج-في₂ — القراءات (reads)
- * والكتابات (writes) وخرائط الأخطاء (errors). عامل رفيع: طلب/استجابة
- * ورموز أخطاء §11 — لا منطق أعمال ولا رياضيات (R10: لا استيراد من مجال
- * مانج ولا من عامل الخادم؛ الأنواع تعكس عقد HTTP حرفيًا).
+ * والكتابات (writes) وخرائط الأخطاء (errors) وفحص الرجوع للتطبيق (appReturn
+ * — G2/R-6: «فتح التطبيق» يعني تشغيله أو الرجوع له بعد ≥ 60 دقيقة
+ * بالخلفية). عامل رفيع: طلب/استجابة ورموز أخطاء §11 — لا منطق أعمال ولا
+ * رياضيات (R10: لا استيراد من مجال مانج ولا من عامل الخادم؛ الأنواع تعكس
+ * عقد HTTP حرفيًا).
  */
 export { manageErrorCode, isNetworkFailure } from "./errors.js";
+export { installManageAppReturnAbsenceCheck } from "./appReturn.js";
 export {
   setupProject,
   detectAbsence,

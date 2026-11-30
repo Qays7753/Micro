@@ -14258,6 +14258,26 @@
         "ocRef": "ARCH-007"
       },
       "trigger": "within-band growth — G1 autoFocus measured 919->922 nbLOC"
+    },
+    {
+      "id": "arch007-2026-11-30-g2-main-app-return-absence-wiring",
+      "date": "2026-11-30",
+      "path": "apps/prototype-web/client/src/main.tsx",
+      "from": {
+        "nbLoc": 6,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 10,
+        "band": "NORMAL"
+      },
+      "reason": "G2 (أمر المالك — الدفعة الأخيرة، R-6): سلك فحص الانقطاع عند الرجوع للتطبيق بعد ≥ 60 دقيقة بالخلفية — استدعاء installManageAppReturnAbsenceCheck() من باب manage/api عند الإقلاع (سطر استيراد + سطر استدعاء + تعليقه المؤرَّخ الموجِّه)؛ لا مسؤولية جديدة للملف: تسجيل واحد عند الإقلاع بنمط registerPwaServiceWorker القائم.",
+      "authorization": {
+        "ownerReview": "Owner-ordered final fixes batch (AUDIT-REPORT.md §17 — G2, 30/11/2026): the R-6 app-return absence check must fire once when the app returns to the foreground after 60+ minutes in the background, with the 60-minute threshold as a settings constant in the interface-allowed place; same governing ARCH-007 ratchet program as the 2026-11-30 G/F-batch reanchors.",
+        "trigger": "within-band growth — G2 app-return wiring measured 6->10 nbLOC",
+        "ocRef": "ARCH-007"
+      },
+      "trigger": "within-band growth — G2 app-return wiring measured 6->10 nbLOC"
     }
   ]
 }

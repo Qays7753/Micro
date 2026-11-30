@@ -143,6 +143,12 @@ export const READ_LIKE_CORPUS_BASELINE = [
   /* M5.7 (قسمة السطح): أشكال قراءات مانج — أنواع فقط (قراءة صرفة بلا أي
    * فعل كتابة)؛ انضمت للجسم بفحص الخاصية نفسه في نفس الـPR. */
   "manage/api/shapes.ts",
+  /* G2 (أمر المالك — الدفعة الأخيرة، R-6، نفس-الـPR 30/11/2026): مستمع عودة
+   * التطبيق لفحص الانقطاع — قراءة صراحة نصيًا (لا فعل save/commit/delete/
+   * replace/clear): يسجّل مستمع visibilitychange ويستدعي كتابة HTTP وحيدة
+   * (detectAbsence عبر باب writes) بلا أي كتابة تخزين محلي — التصنيف
+   * الموثق الذي ينص عليه D-04/R10A-F-019. */
+  "manage/api/appReturn.ts",
   "manage/presentation/display.ts",
   "manage/presentation/errorText.ts",
   "manage/presentation/index.ts",

@@ -369,6 +369,64 @@ describe("M4.3 — complete = false branches", () => {
   });
 });
 
+/* ── 4. G2 (R-6): تكرار طلب absence-detect للانقطاع نفسه — حدث واحد فقط ── */
+
+describe("G2 (R-6) — تكرار طلب absence-detect للانقطاع نفسه: absence_event واحد فقط", () => {
+  it("the route requested twice for the SAME absence: one event, extended — never duplicated", async () => {
+    const sub = `g2-route-${suffix()}`;
+    const session = await signInAs(worker, { sub, email: `${sub}@example.com` });
+    const setup = await apiPost(worker, session.cookieHeader, "/api/manage-v2/setup", {
+      requestId: `g2-${crypto.randomUUID()}`,
+      projectName: "مشروع تكرار الفحص",
+      boxes: [{ kind: "cash", opening: { openingFils: 100_000 } }],
+    });
+    expect(setup.status).toBe(200);
+    const projectId = ((await setup.json()) as { projectId: string }).projectId;
+
+    // The absence given-state: the last operation moved back (20-day gap).
+    await withSql(async sql => {
+      await sql`UPDATE operation SET created_at = ${`${LAST_OP_DAY} 10:00:00+00`}::timestamptz
+                 WHERE project_id = ${projectId}`;
+    });
+
+    /* عودتان للتطبيق (مثال G2: عودة بعد الخلفية + فتح P-10) — طلبان للمسار
+     * نفسه للانقطاع نفسه: «المفتوح يتمدد لا يتكرر» (absence.ts). */
+    const first = await apiPost(worker, session.cookieHeader, "/api/manage-v2/absence-detect", {
+      requestId: `g2-${crypto.randomUUID()}`,
+      projectId,
+    });
+    expect(first.status).toBe(200);
+    const firstEvent = ((await first.json()) as { absence: { id: string } }).absence;
+    expect(firstEvent).not.toBeNull();
+
+    const second = await apiPost(worker, session.cookieHeader, "/api/manage-v2/absence-detect", {
+      requestId: `g2-${crypto.randomUUID()}`,
+      projectId,
+    });
+    expect(second.status).toBe(200);
+    const secondEvent = ((await second.json()) as { absence: { id: string } }).absence;
+    expect(secondEvent).not.toBeNull();
+    expect(secondEvent!.id).toBe(firstEvent!.id);
+
+    await withSql(async sql => {
+      const events =
+        (await sql`SELECT id, started_on::text AS started_on, ended_on::text AS ended_on, complete
+                                 FROM absence_event WHERE project_id = ${projectId}`) as Array<{
+          id: string;
+          started_on: string;
+          ended_on: string;
+          complete: boolean | null;
+        }>;
+      /* انقطاع واحد بس: صف واحد، مفتوح (complete NULL)، يبدأ من آخر عملية. */
+      expect(events).toHaveLength(1);
+      expect(events[0]!.started_on).toBe(LAST_OP_DAY);
+      expect(events[0]!.complete).toBeNull();
+
+      await assertLedgerCoreInvariants(await ledgerState(sql, projectId));
+    });
+  });
+});
+
 /* ── 4. R-25 replay and the HTTP route ────────────────────────────────── */
 
 describe("M4.3 — R-25 replay and the absence-detect route", () => {
