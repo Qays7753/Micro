@@ -116,7 +116,7 @@ export default function FinancePage() {
   const materials = figures.expensesByCategory.find(c => c.category === "materials_packaging");
 
   return (
-    <div className="micro-manage-page micro-manage-page--with-quickbar">
+    <div className="micro-manage-page">
       {pageTitle}
       {/* 1. صافي القيمة فوق الفترة (لا يتغير معها) — كبسة ← P-32. */}
       <button

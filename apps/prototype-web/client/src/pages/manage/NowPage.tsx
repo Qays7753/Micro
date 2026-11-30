@@ -137,7 +137,7 @@ export default function NowPage() {
       : null;
 
   return (
-    <div className="micro-manage-page micro-manage-page--with-quickbar">
+    <div className="micro-manage-page">
       {/* ١. الرأس: اسم المشروع + الإعدادات (P-11). */}
       <header className="micro-manage-head">
         <h1 className="micro-manage-head__title">{project.name}</h1>
