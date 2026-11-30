@@ -25,8 +25,10 @@ import { detectAbsence } from "./writes.js";
 /** R-6: عتبة الرجوع بالدقائق — 60 دقيقة بالخلفية قبل أن يعني الظهور «فتحًا». */
 export const MANAGE_APP_RETURN_ABSENCE_MINUTES = 60;
 
-/** R-6: العتبة نفسها بالمللي ثانية (60 × 60 × 1000). */
-export const MANAGE_APP_RETURN_ABSENCE_MS = MANAGE_APP_RETURN_ABSENCE_MINUTES * 60_000;
+/** R-6: العتبة نفسها بالمللي ثانية (60 × 60 × 1000) — داخلية حصرًا
+ * (يستهلكها absenceCheckDueOnReturn أدناه؛ بلا مستهلك خارجي فلا تُصدَّر —
+ * حارس knip يرفض التصدير بلا قارئ). */
+const MANAGE_APP_RETURN_ABSENCE_MS = MANAGE_APP_RETURN_ABSENCE_MINUTES * 60_000;
 
 /** قرار R-6: هل عودة الظهور (nowIso) بعد خلفية بدأت hiddenAtIso توجب فحص
  *  الانقطاع؟ (الحد 60 دقيقة بالضبط موجب — «على الأقل»). */

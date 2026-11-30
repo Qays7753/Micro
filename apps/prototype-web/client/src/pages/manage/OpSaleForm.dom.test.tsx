@@ -314,14 +314,18 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() =>
       expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
     );
+    /* «المبلغ كاملاً» افتراضي مع سعر نهائي — يُنتظر تحدّده قبل الكبسة (نمط
+     * الاختبار الشقيق «حفظ وتم التسليم» نفسه): الافتراض أثرٌ يصل مع أرقام
+     * المسودة غير المتزامنة، وكبسة «سلّم الآن» قبل تحدّده تُوقِع في فرع
+     * "بلا تحصيل" فلا يُقرأ رفيق التسليم أصلًا ولا يظهر إشعار الزيادة —
+     * هذا هو جذر الرشّة (شوهد في CI run 1189 وبمحلي 30/11/2026: الإشعار
+     * لا يظهر أبدًا فلا تنفع أي مهلة أطول)؛ التراجع عن مهلة 5000م‌ث
+     * المؤقتة إلى الافتراض بعد علاج الجذر. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
-    /* مهلة أطول من الافتراضي (1000م‌ث) لجولة التسليم الكاملة: تشغيل CI
-     * الفعلي للدمج c470f475 (run 1189، مشغّل ثنائي النواة بـ~200 ملف
-     * بالتوازي) جوّع المشغّل حتى تجاوزت مهلة waitFor الافتراضية قبل ظهور
-     * الإشعار — الادعاء نفسه لم يتغير، فقط نافذة الصبر (§18 من التقرير). */
-    await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy(), {
-      timeout: 5000,
-    });
+    await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "5.000 د"))).toBeTruthy();
   });
 

@@ -320,17 +320,33 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
       workspaceId: ownerWorkspaceId,
       proofSecret: "s".repeat(300 * 1024),
     });
-    const response = await worker.fetch("/api/manage/migrate/apply", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: worker.origin,
-        "x-micro-api": "1",
-        cookie: memberCookie,
-        "idempotency-key": "srv02-migration-envelope-sized",
-      },
-      body: envelopeSized,
-    });
+    /* نقل محلي فقط: المسار المحذوف يجيب 404 قبل أن يُستهلك جسم الطلب
+     * الكبير، فيغلق workerd المقعد بينما ما زال undici يكتب الجسم —
+     * ECONNRESET كتابةً بلا أي استجابة وصلت (شوهد في CI run 1189/1190
+     * وبتشغيل محلي 30/11/2026؛ إنتاجًا حافة Cloudflare تستوعب الطلب كاملًا).
+     * لا شيء قُرئ ولا استجابة وصلت قبلها، فإعادة المحاولة على هذا النقل
+     * وحده محايدة تمامًا — وضعية الاختبار كاملة كما هي. */
+    const fetchGoneRoute = async (): Promise<Response> => {
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          return await worker.fetch("/api/manage/migrate/apply", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              origin: worker.origin,
+              "x-micro-api": "1",
+              cookie: memberCookie,
+              "idempotency-key": "srv02-migration-envelope-sized",
+            },
+            body: envelopeSized,
+          });
+        } catch (error) {
+          const code = (error as { cause?: { code?: string } }).cause?.code;
+          if (attempt >= 3 || code !== "ECONNRESET") throw error;
+        }
+      }
+    };
+    const response = await fetchGoneRoute();
     expect(response.status).toBe(404);
     const body = (await response.json()) as { error: { code: string } };
     expect(body.error.code).toBe("not_found");
