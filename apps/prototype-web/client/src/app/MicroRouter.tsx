@@ -30,7 +30,6 @@ const SettingsPage = lazy(() => import("@/pages/Settings"));
 /* المجموعة ١ (ملف المالك): /profile — سطح بلا مقعد سادس؛ الدخول من الترويسة/الإعدادات. */
 const Profile = lazy(() => import("@/pages/Profile"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
-const Setup = lazy(() => import("@/pages/Setup"));
 /* M5.1 (مانج-في₂ المرحلة 5 — UX §1 خريطة التطبيق): أسطح مانج الجديدة تحت
  * `pages/manage/` بمساراتها الخاصة؛ نموذج البداية P-01 عمق كامل (ورقة) —
  * يفتح من البطاقة الافتتاحية عند غياب مشروع مالي (R-24: الحساب الواحد
@@ -206,7 +205,12 @@ export function MicroRouter() {
             <Route path="/manage/boxes/merge" component={requireSession(ManageBoxMergePage)} />
             <Route path="/manage/boxes/split" component={requireSession(ManageBoxSplitPage)} />
             <Route path="/manage/boxes" component={requireSession(ManageBoxesPage)} />
-            <Route path="/setup" component={Setup} />
+            {/* قرار المالك (2026-12-01 — إزالة شاشة /setup): أي رابط قديم
+             * محفوظ إلى /setup يُحوّل إلى البداية (بوابة الدخول ثم P-10/P-01) —
+             * لا شاشة إعداد قديمة قبل الدخول ولا بعده أبدًا. */}
+            <Route path="/setup">
+              <Redirect to="/" />
+            </Route>
             {/* S10 (UNIT-030): أدوات المشروع — خمس أدوات فقط، لا أداة سادسة (الهجرة النهائية للتنقل ملك S16). */}
             <Route path="/tools" component={Tools} />
             {/* NAV-001: السوق — سطح يبقي التنقل السفلي؛ إعلان توسعة لا وظيفة. */}

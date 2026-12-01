@@ -6,6 +6,9 @@ import path from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
 import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 import { VitePWA } from "vite-plugin-pwa";
+/* حادثة الإنتاج 2026-12-01 (زر الدخول): سياسة احتياطي التنقّل تُستورد من
+ * وحدة قابلة للاختبار — مسارات /api أرض الخادم حصرًا (انظر ملف الوحدة). */
+import { SERVICE_WORKER_NAVIGATION_FALLBACK_ALLOWLIST } from "./client/src/pwa/navigationFallbackPolicy.ts";
 
 // =============================================================================
 // Manus Debug Collector - Vite Plugin
@@ -289,15 +292,24 @@ const pwa = VitePWA({
   },
   workbox: {
     cleanupOutdatedCaches: true,
-    clientsClaim: false,
-    skipWaiting: false,
+    /* حادثة الإنتاج 2026-12-01 (زر الدخول انمسك بالواجهة): العامل الجديد
+     * يجب أن يستلم بنفسه فوق القديم دون أي فعل من المستخدم (skipWaiting +
+     * clientsClaim) — المستخدم الذي عنده النسخة القديمة من العامل (تخدم
+     * /api من الاحتياطي) يأخذ الإصلاح لحاله بأول فحص تحديث (عند الفتح أو
+     * العودة للظهور)؛ الصفحة المشغّلة تبقى بلا إعادة تحميل فوق نموذج قذر
+     * (عقد ٣8 في pwa/register.ts يحمي الإعادة عند اللزوم). */
+    skipWaiting: true,
+    clientsClaim: true,
     navigateFallback: "/index.html",
-    navigateFallbackAllowlist: [/^\/(?!__manus__)/],
+    /* مسارات /api أرض الخادم حصرًا — لا يخدمها العامل أبدًا فيمر التنقّل
+     * الكامل (زر الدخول ورجوعه) إلى الشبكة. السياسة في وحدة محروسة
+     * باختباراتها (navigationFallbackPolicy.ts). */
+    navigateFallbackAllowlist: SERVICE_WORKER_NAVIGATION_FALLBACK_ALLOWLIST,
     globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
     /* EX-D18 (2026-11-12): the network worker (_worker.js) is emitted AFTER the
-         * client build by scripts/build-worker.mjs and must never be precached —
-         * belt-and-braces exclusion in addition to build order. */
-        globIgnores: ["**/__manus__/**", "**/_worker.js"],
+     * client build by scripts/build-worker.mjs and must never be precached —
+     * belt-and-braces exclusion in addition to build order. */
+    globIgnores: ["**/__manus__/**", "**/_worker.js"],
     maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
   },
   devOptions: { enabled: false },

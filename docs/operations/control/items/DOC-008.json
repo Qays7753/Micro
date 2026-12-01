@@ -12,7 +12,7 @@
  "gate_classification": "NOT_APPLICABLE",
  "root_cause": "معالج الإعداد الحالي يجمع إنشاء الهوية وإعداد النقد (كاتب مالي ثانٍ داخل البداية) ويترك دليلًا لتحرير هوية قائمة من مسار الإعداد، بلا مدخل استعادة في شاشة الإعداد — المواصفة V2 تفصل الملكية: 001 ينشئ الهوية وحدها، و022 يملك النقد، و044 يملك الاستعادة، و039 يملك تعديل الاسم.",
  "owner": "Micro owner (Qays7753)",
- "owner_decision": "نطاق V3 دُمج عبر PR #378، وأُصلح Dependency Audit جذريًا عبر PR #380؛ فحوص GitHub وCloudflare على main عند الرأس dba90fa9d7e7e01652a16c311421d05b7320f34e نجحت. الحالة VERIFIED؛ لا يبدأ UNIT-002 قبل عقده المستقل واعتماد المالك. مصالحة مؤرخة (M6.7 — المرحلة ٦، 29/11/2026): مسارات في source.evidence غادرت الشجرة في موجة حذف الإدارة القديمة M6.1 (التزام 7f53e0e5، جرد حذف معتمد) فاستُبدلت بمرجعَي الجرد المغلق وأدلة M6.1 الحية — توثيق مراجع فقط، لا تغيير حالة.",
+ "owner_decision": "نطاق V3 دُمج عبر PR #378، وأُصلح Dependency Audit جذريًا عبر PR #380؛ فحوص GitHub وCloudflare على main عند الرأس dba90fa9d7e7e01652a16c311421d05b7320f34e نجحت. الحالة VERIFIED؛ لا يبدأ UNIT-002 قبل عقده المستقل واعتماد المالك. مصالحة مؤرخة (M6.7 — المرحلة ٦، 29/11/2026): مسارات في source.evidence غادرت الشجرة في موجة حذف الإدارة القديمة M6.1 (التزام 7f53e0e5، جرد حذف معتمد) فاستُبدلت بمرجعَي الجرد المغلق وأدلة M6.1 الحية — توثيق مراجع فقط، لا تغيير حالة. مصالحة مؤرخة (إصلاح الإنتاج 2026-12-01 — إزالة شاشة /setup بقرار المالك): Setup.tsx غادر الشجرة مع اختباريه (جرد حذف معتمد في DELETION-MANIFEST) فاستُبدل مرجعه في source.evidence ببند الإزالة الموثق OPS-013 — توثيق مراجع فقط، لا تغيير حالة.",
  "tests_required": [
   "pnpm --filter @micro/prototype-web test -- client/src/pages/Setup.ui.test.tsx",
   "pnpm --filter @micro/prototype-web test -- client/src/pages/Setup.v3Gates.test.tsx",
@@ -38,7 +38,7 @@
   "report": "docs/product/components/UNIT-001-PROJECT-SETUP-SPEC-V3.md (GitHub canonical؛ provenance Drive موثق في evidence/R11-UNIT001-V2-V3-DRIVE-GITHUB-COMPARISON-2026-10-18.md) + docs/architecture/refactoring/r11-unit001-20261018/R11-UNIT001-V3-EXECUTION-PROMPT-2026-10-18.md",
   "discovered_at_sha": "fd5d7ce689d32d8dcc462bcea2ff1c006256f064",
   "evidence": [
-   "apps/prototype-web/client/src/pages/Setup.tsx",
+   "docs/operations/control/items/OPS-013.json",
    "apps/prototype-web/client/src/app/StartupGate.tsx",
    "apps/prototype-web/client/src/application/profile/profileService.ts",
    "docs/contracts/36-form-drafts-local-boundary-contract.md",
@@ -116,7 +116,7 @@
  "related_items": [
   "DOC-007"
  ],
- "updated_at": "2026-11-29",
+ "updated_at": "2026-12-01",
  "status_history": [
   {
    "status": "CLAIMED",

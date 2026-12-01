@@ -99,24 +99,23 @@ describe("R6-W3/F-009 — text-density-count.py CLI characterization (byte-exact
      * على سطح حي (Settings). */
     const run = spawnSync("python3", [SCRIPT, "--list", "Settings"], { cwd: REPO_ROOT, encoding: "utf8" });
     expect(run.status).toBe(0);
-    const listed = run.stdout
-      .split("\n")
-      .filter(l => l.startsWith("    - "));
+    const listed = run.stdout.split("\n").filter(l => l.startsWith("    - "));
     expect(listed.length).toBeGreaterThan(0);
     const values = listed.map(l => l.slice(6));
     expect(values).toEqual([...values].sort());
   });
 
   it("negative (R6-W3): an altered policy cap is detected — the engine fails when a cap is tampered below the real count", () => {
-    /* تعديل مدخل سياسة قائم (Setup cap → 3) داخل العملية نفسها: المحرك يستهلك
-     * كائن السياسة نفسه، فيفشل الخروج ويطبع التجاوز — «السياسة المعدلة تكشف».
-     * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): كان التمرين على Home المحذوف —
-     * انتقل لسطح حي له سقف مسجل (Setup). */
+    /* تعديل مدخل سياسة قائم داخل العملية نفسها: المحرك يستهلك كائن السياسة
+     * نفسه، فيفشل الخروج ويطبع التجاوز — «السياسة المعدلة تكشف».
+     * M6.1 (2026-11-28): كان التمرين على Home المحذوف — انتقل إلى Setup.
+     * إصلاح الإنتاج 2026-12-01 (قرار المالك — إزالة شاشة /setup): حُذف Setup
+     * من PAGES فانتقل التمرين إلى سطح حي آخر له سقف مسجل (Privacy). */
     const run = runPython(
       `import sys\n` +
         `sys.path.insert(0, ${JSON.stringify(path.dirname(POLICY))})\n` +
         `import text_density_policy as policy\n` +
-        `policy.CAPS["Setup"] = 3\n` +
+        `policy.CAPS["Privacy"] = 3\n` +
         `import runpy\n` +
         `sys.argv = [${JSON.stringify(SCRIPT)}]\n` +
         `try:\n` +
@@ -126,7 +125,7 @@ describe("R6-W3/F-009 — text-density-count.py CLI characterization (byte-exact
     );
     expect(run.status).toBe(1);
     expect(run.stdout).toContain("OVER");
-    expect(run.stdout).toContain("Setup");
+    expect(run.stdout).toContain("Privacy");
   });
 
   it("negative (R6-W3): a malformed policy entry is rejected loudly by the engine's policy validation (exit 2, clear error)", () => {

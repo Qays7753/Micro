@@ -49,11 +49,43 @@ function canRegisterServiceWorker() {
   return window.isSecureContext || location.hostname === "localhost" || location.hostname === "127.0.0.1";
 }
 
+/* حادثة الإنتاج 2026-12-01 (زر الدخول): عامل الخدمة الجديد يستلم بنفسه
+ * (skipWaiting + clientsClaim في vite.config.ts) — حين يستلم فوق صفحة
+ * مشغّلة (كانت تحت سيطرة عامل أقدم) نقارب الصفحة إلى النسخة المنشورة
+ * بإعادة تحميل واحدة، وبنفس حراسة عقد ٣۸: لا إعادة تحميل فوق نموذج قذر
+ * (الصفحة تبقى تعمل كما هي — الاستلام يغير توجيه التنقّلات فقط)، ولا
+ * تكرار أبدًا (راية واحدة لكل جلسة تُشارك مع مسار البطاقة). */
+function currentServiceWorkerController(): ServiceWorker | null {
+  try {
+    return navigator.serviceWorker?.controller ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/* الاستلام محروس ومرة واحدة — راية مشتركة مع مسار البطاقة (onNeedReload). */
+
 export function registerPwaServiceWorker() {
   if (started || !canRegisterServiceWorker()) return;
   started = true;
   state = { ...state, serviceWorkerSupported: true };
   emit();
+
+  /* الاستلام فوق صفحة مشغّلة يُعرف بوجود متحكم قبل التسجيل — أول تسجيل
+   * (لا متحكم سابقًا) ليس استلامًا فلا مستمع له ولا إعادة تحميل بعده. */
+  const hadControllerAtBoot = currentServiceWorkerController() !== null;
+  const handleControllerTakeover = () => {
+    if (reloadRequested || hasDirtyForms()) return;
+    reloadRequested = true;
+    window.location.reload();
+  };
+  if (hadControllerAtBoot) {
+    try {
+      navigator.serviceWorker?.addEventListener?.("controllerchange", handleControllerTakeover);
+    } catch {
+      /* بلا serviceWorker قابل للاستماع — لا إعادة تحميل قسرية. */
+    }
+  }
 
   updateServiceWorker = registerSW({
     immediate: true,
@@ -91,7 +123,6 @@ export function registerPwaServiceWorker() {
     visibilityHandlerRegistered = true;
   }
 }
-
 export function getPwaRuntimeState() {
   return state;
 }

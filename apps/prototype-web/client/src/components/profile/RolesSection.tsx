@@ -111,7 +111,9 @@ export function RolesSection({ vendorStatus, driverStatus, hasProject, onChanged
        * مدخل واحد صريح، وللدور المُزال مدخل إعادة تقديم بنسخة صادقة. */}
       <div className="micro-roles-add" data-testid="roles-add-entry-points">
         {!hasProject ? (
-          <Button action="create" onClick={() => navigate("/setup")}>
+          /* قرار المالك (2026-12-01 — إزالة شاشة /setup): إنشاء المشروع
+           * يفتح البداية (بوابة الدخول ثم P-01) — لا شاشة إعداد قديمة. */
+          <Button action="create" onClick={() => navigate("/")}>
             أنشئ مشروعك (دور صاحب المشروع)
           </Button>
         ) : null}

@@ -69,11 +69,15 @@ describe("check-a11y-dialog-surfaces (R11 W4-0 interaction-model census guard)",
      * في موجة حذف الإدارة القديمة (FinanceFunctionsBoard وHome و
      * QuickActionSheet وRecurringExpenseDetail وFinance) — السجل صار 5
      * أسطح (5 ملفات بتصريح حي)؛ إزالة موثقة نفس-الـPR (راجع ملاحظة M6.1
+     * في السجل داخل الحارس).
+     * إصلاح الإنتاج 2026-12-01 (قرار المالك — إزالة شاشة /setup): حوار
+     * «معلومات الإعداد» حُذف مع ملفه (pages/Setup.tsx) — السجل صار 4 أسطح
+     * (4 ملفات بتصريح حي)؛ إزالة موثقة نفس-الـPR (راجع الملاحظة المؤرخة
      * في السجل داخل الحارس). */
-    expect(stdout).toMatch(/5 سطحًا حواريًا مصنفًا/);
+    expect(stdout).toMatch(/4 سطحًا حواريًا مصنفًا/);
     const { ok, stats } = checkA11yDialogSurfaces(ROOT);
     expect(ok).toBe(true);
-    expect(stats.classified).toBe(5);
+    expect(stats.classified).toBe(4);
   });
 
   it("extracts string and expression dialog declarations from JSX", () => {
@@ -114,9 +118,12 @@ describe("check-a11y-dialog-surfaces (R11 W4-0 interaction-model census guard)",
      * هدف اختبار انجراف الدور ينتقل لسطح حوار حي قائم (كان لوحة وظائف
      * المالية).
      * M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): FinanceFunctionsBoard حُذف
-     * مع الإدارة القديمة — الهدف ينتقل لحوار حي قائم (معلومات الإعداد). */
+     * مع الإدارة القديمة — الهدف انتقل لحوار حي قائم (معلومات الإعداد).
+     * إصلاح الإنتاج 2026-12-01 (إزالة شاشة /setup): حوار معلومات الإعداد
+     * حُذف مع ملفه — الهدف ينتقل لسطح الحوار الحي القائم الوحيد
+     * (UnsavedChangesGuard). */
     const target = CLASSIFIED_DIALOG_SURFACES.find(
-      s => s.role === "dialog" && s.file.includes("Setup"),
+      s => s.role === "dialog" && s.file.includes("UnsavedChangesGuard"),
     );
     writeClientFile(
       dir,
