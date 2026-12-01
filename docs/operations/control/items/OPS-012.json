@@ -2,7 +2,7 @@
   "id": "OPS-012",
   "title": "أداة التحديثات الدائمة db:migrate (الأمر الواحد) + تنظيف مفهوم المعاينة من المستودع + إغلاق APP-DEF-2 — الدفعة الأخيرة قبل تجربة المالك",
   "type": "FEATURE",
-  "status": "IN_PROGRESS",
+  "status": "MERGED_UNVERIFIED",
   "priority": "P1",
   "stage": "db-migrate-tool-2026-12-01",
   "summary": "الدفعة الأخيرة من البرومبت الموحّد قبل تجربة المالك (2026-12-01): (1) أداة التحديثات الدائمة db:migrate — الأمر الواحد `pnpm db:migrate` (apps/prototype-web/scripts/db-migrate.mjs بمكتبة postgres الموجودة، بلا psql) بسجل schema_migrations تنشئه الأداة (اسم الملف، بصمة SHA-256، وقت التطبيق)، تطبّق الناقص حصرًا بترتيب الأسماء كل ملف بمعاملة وحدة تشمل تطبيقه وتسجيله، تفشل مغلقة بلا MICRO_DB_MIGRATE=1 ولا تطبع الرابط أبدًا، تتعرف أول تشغيل على قاعدة Neon الحالية (كل الهجرات العشرين مطبقة بلا سجل — منطق مقارنة الحالات المنقول من سكربت الإصلاح السابق) فتسجلها بلا تطبيق أي شيء، وتوقف بلا تغيير على أي حالة أخرى بلا سجل مع طباعة الفرق، وتفحص النشر اختياريًا بوسم micro-app-identity مقابل آخر commit على main؛ تقرير عربي بآخر سطر واحد من ثلاثة حصرًا. (2) حذف سكربت الإصلاح السابق بملفاته الثلاثة بعد نقل منطقه (لا أداتين) مع صفوف DELETION-MANIFEST. (3) تنظيف مفهوم المعاينة كبيئة من مستند العامل الحي (worker/README.md): بيئة واحدة هي الإنتاج بالأسماء الحالية micro-db وmicro-media — بلا أي تغيير سلوك. (4) ملاحظة المواصفات: بوابة الدخول وصفحة الخصوصية انبنيا على مستوى التطبيق والبيئة وحدة (Production). (5) TRACKER.md: قاعدة التحديثات الدائمة (ملف هجرة جديد + db:migrate بعد الدمج) وبند APP-DEF-3 (النشر على Cloudflare بعد نجاح فحص GitHub) وقائمة «قبل الإطلاق» وإغلاق APP-DEF-2 بإضافة knip لسلسلة check المحلية بنفس أمر CI.",
@@ -96,8 +96,21 @@
       "changed_at": "2026-12-01",
       "actor": "zai-db-migrate-tool",
       "reason": "تنفيذ الأداة والبيانات والاختبار وتحديثات الوثائق (worker/README وTRACKER وDELETION-MANIFEST وpackage.json) نفس-الـPR."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-01",
+      "actor": "zai-db-migrate-tool",
+      "reason": "المرشح جاهز: البوابة المحلية الكاملة exit 0 (الجذر 55 ملفًا/739 اختبارًا والتطبيق 208 ملفات/1742 اختبارًا كلها ناجحة والبناء وحدوده PASS وknip أخضر داخل check نفسه بعد إضافته) والسيناريوهات الـ 11 فوق PostgreSQL حقيقي 17.5 و18.7 معًا خضراء."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-01",
+      "actor": "zai-db-migrate-tool",
+      "reason": "الدمج إلى main بدمج --no-ff (a97a4de51f90fd02f020db0d8524a9a66f663c53، إيداع الفرع 715b8f0a). أحمرّت بوابة تدقيق التبعيات على الدمج (run 46587303040) بتحذيرين أمنيين منشورين اليوم بعد آخر تشغيل أخضر (GHSA-ghv9-86vm-4v8m critical على cross-spawn وGHSA-qxr8-q827-836c على glob) بلا أي علاقة بتغييرات البند (البوابة المحلية على الشجرة نفسها كانت خضراء) — عولجا بفرع fix/audit-glob-cross-spawn-2026-12-01 برفع التبعيتين للنسختين المرقعتين (glob 14.0.6 وcross-spawn 7.1.0) بدمج 370a316dbb444239008229bc8f97111eb0c16944. تشغيل GitHub الأخضر: run 46590222381 على main — المحاولة 1 فشلت برشّة ECONNRESET في openFindings (نمط رشّة معروف موثق) والمحاولة 2 برشّة مهلة 5 ثوان في security.hardening SRV-06 — كلتاها flaky أعيد التشغيل بأمر المالك وسُجلتا، والمحاولة 3 نجحت كاملة. نشر Cloudflare Pages تلقائيًا: وسم micro-app-identity للإنتاج = 370a316d (رأس main الأخير) و/api/health جاهز (db+media+googleSignIn configured). بانتظار تحقق المالك (تشغيل الأمر الواحد على قاعدة Neon ثم التجربة) للإغلاق VERIFIED."
     }
   ],
-  "next_action": "إكمال البوابة المحلية الكاملة (pnpm check مع knip الجديدة) ثم السيناريوهات فوق 18.7، ثم الدمج --no-ff إلى main وانتظار فحص GitHub ونشر Cloudflare الأخضرين قبل الإغلاق.",
-  "migration_baseline": false
+  "next_action": "تحقق المالك على الإنتاج (https://micro-prototype.pages.dev): تشغيل الأمر الواحد MICRO_DB_MIGRATE=1 MICRO_DB_URL='<رابط Neon>' MICRO_SITE_URL='https://micro-prototype.pages.dev' pnpm db:migrate من جذر مستودع محدّث (أول تشغيل يسجّل الهجرات العشرين بلا تطبيق أي شيء) ثم تجربته للتطبيق — عند نجاحه يُغلق البند VERIFIED بأمر المالك.",
+  "migration_baseline": false,
+  "merge_sha": "a97a4de51f90fd02f020db0d8524a9a66f663c53"
 }
