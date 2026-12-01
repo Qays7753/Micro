@@ -1,0 +1,103 @@
+{
+  "id": "OPS-012",
+  "title": "أداة التحديثات الدائمة db:migrate (الأمر الواحد) + تنظيف مفهوم المعاينة من المستودع + إغلاق APP-DEF-2 — الدفعة الأخيرة قبل تجربة المالك",
+  "type": "FEATURE",
+  "status": "IN_PROGRESS",
+  "priority": "P1",
+  "stage": "db-migrate-tool-2026-12-01",
+  "summary": "الدفعة الأخيرة من البرومبت الموحّد قبل تجربة المالك (2026-12-01): (1) أداة التحديثات الدائمة db:migrate — الأمر الواحد `pnpm db:migrate` (apps/prototype-web/scripts/db-migrate.mjs بمكتبة postgres الموجودة، بلا psql) بسجل schema_migrations تنشئه الأداة (اسم الملف، بصمة SHA-256، وقت التطبيق)، تطبّق الناقص حصرًا بترتيب الأسماء كل ملف بمعاملة وحدة تشمل تطبيقه وتسجيله، تفشل مغلقة بلا MICRO_DB_MIGRATE=1 ولا تطبع الرابط أبدًا، تتعرف أول تشغيل على قاعدة Neon الحالية (كل الهجرات العشرين مطبقة بلا سجل — منطق مقارنة الحالات المنقول من سكربت الإصلاح السابق) فتسجلها بلا تطبيق أي شيء، وتوقف بلا تغيير على أي حالة أخرى بلا سجل مع طباعة الفرق، وتفحص النشر اختياريًا بوسم micro-app-identity مقابل آخر commit على main؛ تقرير عربي بآخر سطر واحد من ثلاثة حصرًا. (2) حذف سكربت الإصلاح السابق بملفاته الثلاثة بعد نقل منطقه (لا أداتين) مع صفوف DELETION-MANIFEST. (3) تنظيف مفهوم المعاينة كبيئة من مستند العامل الحي (worker/README.md): بيئة واحدة هي الإنتاج بالأسماء الحالية micro-db وmicro-media — بلا أي تغيير سلوك. (4) ملاحظة المواصفات: بوابة الدخول وصفحة الخصوصية انبنيا على مستوى التطبيق والبيئة وحدة (Production). (5) TRACKER.md: قاعدة التحديثات الدائمة (ملف هجرة جديد + db:migrate بعد الدمج) وبند APP-DEF-3 (النشر على Cloudflare بعد نجاح فحص GitHub) وقائمة «قبل الإطلاق» وإغلاق APP-DEF-2 بإضافة knip لسلسلة check المحلية بنفس أمر CI.",
+  "classification": "FIX_BEFORE_PILOT",
+  "gate_classification": "NOT_APPLICABLE",
+  "owner": "ZAI — sole writer under the owner's unified prompt of 2026-12-01 (final batch: أداة db:migrate + تنظيف المعاينة + TRACKER + المواصفات + knip في check), branch fix/db-migrate-tool",
+  "tests_required": [
+    "apps/prototype-web/scripts/db-migrate.test.mjs — السيناريوهات المطلوبة التسعة (تبنّي الحالة B بلا سجل بلا أي تغيير بالمخطط، الإعادة «القاعدة محدّثة»، القاعدة الفاضية يطبّق الكل بالترتيب، ملف هجرة وهمي جديد يطبّقه وحده ويسجّله، حالة غريبة بلا سجل توقف بلا تغيير، ملف يفشل بالنص لا يطبّق منه شيء ويعيد تشغيله الاحتساب، ملف مطبق تغيّر محتواه يوقف بلا تطبيق، الرفض بلا المتغير الصريح قبل أي اتصال، الرابط لا يظهر أبدًا) + اشتقاق بيانات الحالة من الهجرات الحية + فحص النشر تطابقًا وخلافًا — فوق PostgreSQL حقيقي 17 و18 معًا"
+  ],
+  "layers": [
+    "scripts",
+    "tests",
+    "docs",
+    "config"
+  ],
+  "source": {
+    "report": "owner's unified prompt 2026-12-01 (final batch before the owner's trial): the permanent db:migrate one-command tool with its record/checksum/first-run/publish-check requirements and its nine test scenarios on PostgreSQL 17 and 18; the repo preview-environment cleanup (2.4); the TRACKER deferred item (Cloudflare publish only after GitHub check) and the pre-launch list; the specs note (app-level login gate + privacy page, single Production environment); closing APP-DEF-2 (knip in local pnpm check); all commits on branches",
+    "discovered_at_sha": "1bd38b1ae31259565681db1e04355f05a72a1957",
+    "evidence": [
+      "apps/prototype-web/scripts/db-migrate.mjs",
+      "apps/prototype-web/scripts/db-migrate.expected.mjs",
+      "apps/prototype-web/scripts/db-migrate.test.mjs",
+      "docs/manage-v2/TRACKER.md"
+    ]
+  },
+  "acceptance": [
+    "الأمر الواحد: `pnpm db:migrate` في package.json يشغّل apps/prototype-web/scripts/db-migrate.mjs بمكتبة postgres الموجودة حصرًا (بلا psql وبلا تبعيات جديدة).",
+    "بوابة فاشلة مغلقة (MICRO_DB_MIGRATE=1) بلا اتصال قبل البوابة أصلًا، والرابط في MICRO_DB_URL فقط ولا يطبع ولا أي جزء منه في أي مخرج أبدًا (نجاحًا وفشلًا) — مثبت باختبار.",
+    "سجل التحديثات schema_migrations (اسم الملف، بصمة SHA-256 للمحتوى، وقت التطبيق) تنشئه الأداة وحدها إذا لم يوجد — قرار موثق: لا ملف هجرة 0021 (أبسط تركيب يحافظ على اختبارات العامل الحالية التي تطبّق الهجرات العشرين ولا تعرف الجدول).",
+    "يطبّق الملفات الناقصة حصرًا بترتيب أسمائها، كل ملف بمعاملة وحدة واحدة تشمل تطبيقه وتسجيله معًا؛ فشل ملف = تراجعه الكامل والتوقف الفوري قبله ما بعده مع طباعة الخطأ كاملًا — مثبت باختبار (فوق قاعدة فاضية بملف مسموم: 0001–0009 تسجّل، ولا يطبّق من 0010 شيء، و0011+ لا تُصل).",
+    "ملف مطبق تغيّر محتواه (بصمة مختلفة) → توقف وتحذير ولا يطبّق أي شيء؛ وسجل يحوي ملفات غير موجودة بالمستودع → توقف — مثبت باختبار.",
+    "أول تشغيل على قاعدة بلا سجل: قاعدة Neon الحالية (كل الهجرات العشرين مطبقة — الحالة B) تُتععرّف بمنطق مقارنة الحالات المنقول من سكربت الإصلاح السابق وتُسجّل الملفات العشرين بلا تطبيق أي شيء وبلا أي تغيير بالمخطط؛ قاعدة فاضية تُطبّق الكل بالترتيب؛ أي حالة أخرى بلا سجل → توقف بلا أي تغيير (ولا ينشئ جدول السجل أصلًا) مع طباعة الفرق — مثبت باختبار في مسارين (الحالة A وB ناقصة جدولًا).",
+    "يطبع نسخة الخادم دومًا ويعمل حرفيًا فوق PostgreSQL 17 و18 (ترشيح قيود contype ‹n› من اللقطة) — كل السيناريوهات فوق 17.5 و18.7 معًا.",
+    "فحص النشر (اختياري — MICRO_SITE_URL): قراءة وسم micro-app-identity ومقارنته بآخر commit على main (MICRO_EXPECTED_COMMIT أو git) — مثبت باختبار بتطابق وخلاف.",
+    "التقرير بالعربية والسطر الأخير واحدًا من ثلاثة حصرًا: «النتيجة: نجح ✅» أو «النتيجة: القاعدة محدّثة، ما في إشي جديد ✅» أو «النتيجة: فشل ❌ — <السبب>».",
+    "سكربت إصلاح Neon السابق حُذف بملفاته الثلاثة بعد نقل منطقه (بوابة المتغير وحجب الرابط ولقطة/مقارنة الحالة والفحص الاختياري) — «ما بدنا أداتين» — وسُجّل في DELETION-MANIFEST بصفوف deleted وحارس الاستيراد المحذوف أخضر.",
+    "تنظيف مفهوم المعاينة كبيئة من مستند العامل الحي (worker/README.md): بيئة واحدة هي الإنتاج (https://micro-prototype.pages.dev) بالأسماء الحالية micro-db وmicro-media وredirect URI بالإنتاج وحده وعلم nodejs_compat بالإنتاج وحده — بلا أي تغيير سلوك (السجلات والقرارات المؤرخة لا تُمسّ).",
+    "ملاحظة المواصفات في worker/README.md: بوابة الدخول وصفحة الخصوصية انبنيا على مستوى التطبيق (requireSession و/privacy) والبيئة وحدة (Production).",
+    "TRACKER.md: قاعدة التحديثات الدائمة (أي تطوير بيغيّر القاعدة = ملف هجرة جديد وبعد الدمج Manus بيشغّل db:migrate) + بند APP-DEF-3 (النشر على Cloudflare بعد نجاح فحص GitHub) + قائمة «قبل الإطلاق» (تغيير كلمة سر القاعدة، نسخ احتياطية أطول من 6 ساعات، توحيد نسخة PostgreSQL بين الاختبارات والإنتاج، حذف الحساب، نشر تطبيق Google) + إغلاق APP-DEF-2.",
+    "APP-DEF-2 مغلق: `KNIP_DISABLE_RAW_TRANSFER=1 pnpm knip` أُضيفت لسلسلة check المحلية في package.json بنفس أمر CI حرفيًا فصار الفحص المحلي يطابق CI.",
+    "لا يُلمس أي ملف هجرة قائم (0001–0020) ولا كود إنتاج غير ما تحتاجه الأداة؛ لا يُمسّ السوق والتوصيل واسأل Micro.",
+    "كل الإيداعات على فرع fix/db-migrate-tool لا على main مباشرة، والدمج إلى main بدمج --no-ff موثق."
+  ],
+  "areas": [
+    "apps/prototype-web/scripts/db-migrate.mjs",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "apps/prototype-web/scripts/db-migrate.test.mjs",
+    "package.json",
+    "apps/prototype-web/worker/README.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/manage-v2/DELETION-MANIFEST.md",
+    "docs/operations/control/items/OPS-012.json",
+    "docs/operations/control/releases/pre-pilot.json",
+    "scripts/file-size-ratchet-baseline.json",
+    "scripts/file-size-ratchet-reanchors.json",
+    "docs/architecture/refactoring/generated/test-map.json",
+    "docs/operations/control/generated/"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/control/README.md",
+    "docs/operations/control/schemas/item.schema.json"
+  ],
+  "evidence": [
+    "apps/prototype-web/scripts/db-migrate.test.mjs",
+    "apps/prototype-web/scripts/db-migrate.mjs",
+    "docs/manage-v2/TRACKER.md",
+    "scripts/file-size-ratchet-reanchors.json"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "OPS-010",
+    "OPS-011"
+  ],
+  "updated_at": "2026-12-01",
+  "status_history": [
+    {
+      "status": "READY",
+      "changed_at": "2026-12-01",
+      "actor": "owner-unified-prompt-2026-12-01-final-batch",
+      "reason": "الدفعة الأخيرة قبل تجربة المالك: أداة التحديثات الدائمة db:migrate بأمر واحد + تنظيف مفهوم المعاينة من المستودع + بنود المتتبّع والمواصفات + إغلاق APP-DEF-2 بknip في check المحلي."
+    },
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-01",
+      "actor": "zai-db-migrate-tool",
+      "reason": "حجز العمل على الفرع fix/db-migrate-tool من main@1bd38b1a — الأداة واختبارها ووثائقها وحدها في نطاق هذا البند؛ لا هجرات معدلة ولا كود إنتاج آخر ولا السوق والتوصيل واسأل Micro."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-01",
+      "actor": "zai-db-migrate-tool",
+      "reason": "تنفيذ الأداة والبيانات والاختبار وتحديثات الوثائق (worker/README وTRACKER وDELETION-MANIFEST وpackage.json) نفس-الـPR."
+    }
+  ],
+  "next_action": "إكمال البوابة المحلية الكاملة (pnpm check مع knip الجديدة) ثم السيناريوهات فوق 18.7، ثم الدمج --no-ff إلى main وانتظار فحص GitHub ونشر Cloudflare الأخضرين قبل الإغلاق.",
+  "migration_baseline": false
+}

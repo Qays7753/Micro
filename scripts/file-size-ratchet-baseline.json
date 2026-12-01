@@ -852,6 +852,10 @@
     "apps/prototype-web/scripts/db-repair-neon.mjs": {
       "nbLoc": 440,
       "band": "WATCH"
+    },
+    "apps/prototype-web/scripts/db-migrate.mjs": {
+      "nbLoc": 442,
+      "band": "WATCH"
     }
   }
 }

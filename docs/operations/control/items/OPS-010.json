@@ -23,9 +23,9 @@
     "report": "owner's unified prompt 2026-12-01 (Part 1) reporting Manus's run of db-repair-neon.mjs on Neon 18.7 at commit 3636a038: the script stopped with zero changes at an unexpected state, all 275 'extra constraints' being <table>_<column>_not_null (contype 'n'), and market_moderation_event_object_type_check already including market_report (i.e. 0002 applied — state A2)",
     "discovered_at_sha": "3636a038d527ca21c67e7feae0b19b8e1a05abf9",
     "evidence": [
-      "apps/prototype-web/scripts/db-repair-neon.mjs",
-      "apps/prototype-web/scripts/db-repair-neon.expected.mjs",
-      "apps/prototype-web/scripts/db-repair-neon.test.mjs",
+      "apps/prototype-web/scripts/db-migrate.mjs",
+      "apps/prototype-web/scripts/db-migrate.expected.mjs",
+      "apps/prototype-web/scripts/db-migrate.test.mjs",
       "docs/manage-v2/TRACKER.md"
     ]
   },
@@ -39,23 +39,24 @@
     "لا يُلمس كود الإنتاج ولا ملفات الهجرات نفسها — السكربت واختباره وبياناته وحدها، مع أقل ما يلزم لبوابة الحراس (سجل الإرساء وصف الأساس وسطر المتتبع وهذا السجل)."
   ],
   "areas": [
-    "apps/prototype-web/scripts/db-repair-neon.mjs",
-    "apps/prototype-web/scripts/db-repair-neon.expected.mjs",
-    "apps/prototype-web/scripts/db-repair-neon.test.mjs",
+    "apps/prototype-web/scripts/db-migrate.mjs",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "apps/prototype-web/scripts/db-migrate.test.mjs",
     "scripts/file-size-ratchet-baseline.json",
     "scripts/file-size-ratchet-reanchors.json",
     "docs/manage-v2/TRACKER.md",
     "docs/operations/control/items/OPS-010.json",
     "docs/operations/control/releases/pre-pilot.json",
-    "docs/operations/control/generated/"
+    "docs/operations/control/generated/",
+    "docs/manage-v2/DELETION-MANIFEST.md"
   ],
   "contracts": [
     "AGENTS.md",
     "docs/operations/control/README.md"
   ],
   "evidence": [
-    "apps/prototype-web/scripts/db-repair-neon.test.mjs",
-    "apps/prototype-web/scripts/db-repair-neon.expected.mjs",
+    "apps/prototype-web/scripts/db-migrate.test.mjs",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
     "docs/manage-v2/TRACKER.md",
     "scripts/file-size-ratchet-reanchors.json"
   ],
@@ -89,5 +90,6 @@
     }
   ],
   "next_action": "بانتظار الفحص الأخضر على GitHub لفرع fix/db-repair-pg18 بعد الدمج إلى main ثم نشر Cloudflare Pages — عند نجاحهما تُحدَّث الحالة إلى MERGED_UNVERIFIED مع merge_sha ومرجع التشغيل، ولا يُغلق البند بفحص محلي وحده.",
-  "migration_baseline": false
+  "migration_baseline": false,
+  "owner_decision": "أمر المالك 01/12/2026 (بند OPS-012، القسم 3.3): «db-repair-neon: بعد ما تنقل منطقه للأداة الجديدة، احذفه هو وملفاته (ما بدنا أداتين). وسجّله بـ DELETION-MANIFEST.md» — منطق السكربت (بوابة المتغير وحجب الرابط ولقطة/مقارنة الحالة والفحص الاختياري للنشر) نُقل حرفيًا إلى أداة التحديثات الدائمة db-migrate وحُذفت ملفاته الثلاثة بصفوف الجرد؛ مراجع الملفات في هذا البند حُدّثت إلى الخلَف (ملفات db-migrate) لأن حارس مراجع Operations Control يتطلب مسارات موجودة حية، والتوثيق الكامل للحذف في DELETION-MANIFEST وبند OPS-012."
 }

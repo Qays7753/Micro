@@ -1,0 +1,402 @@
+/**
+ * اختبار أداة التحديثات الدائمة db:migrate (scripts/db-migrate.mjs) على
+ * PostgreSQL حقيقي للاختبارات (pg-test-server.mjs / MICRO_TEST_PG_CONNECTION —
+ * شغّل الملف نفسه فوق 17 وفوق 18: كل اختباراته يجب أن تنجح على النسختين):
+ *
+ *  0) بيانات الحالة الكاملة المتوقعة (B) تُشتق من ملفات الهجرات الحية
+ *     وتُقارن حرفيًا (وأي ملف هجرة يحوي BEGIN/COMMIT يُفشل الاختبار — ضمان
+ *     المعاملة الواحدة لكل ملف) — فأي تعديل لاحق على الهجرات يُفشل الاختبار.
+ *  1) قاعدة بحالة B بالضبط (كل الهجرات العشرين مطبقة) **بلا سجل** (واقع قاعدة
+ *     Neon الحالية) → تعرّف أول تشغيل: تسجيل العشرين كلها بلا تطبيق أي شيء،
+ *     ولا يتغير أي شيء في المخطط (غير جدول السجل نفسه).
+ *  2) تشغيل ثانٍ على نفس القاعدة → «النتيجة: القاعدة محدّثة، ما في إشي جديد ✅».
+ *  3) قاعدة فارغة → يطبّق كل الملفات العشرين بترتيب أسمائها ويسجّلها،
+ *     والقاعدة تصير B مطابقة تمامًا.
+ *  4) ملف هجرة وهمي جديد (0021) → يطبّقه هو حصرًا ويسجّله، والعشرون
+ *     المسجّلة لا يعاد تطبيقها ولا يتغير غيره (جدول واحد جديد بالضبط).
+ *  5) حالة غريبة بلا سجل (الحالة A: 0001+0018+0019 فقط؛ وبعدها B ناقصة
+ *     جدولًا) → توقف فوري بلا أي تغيير (ولا ينشئ جدول السجل أصلًا) مع
+ *     تقرير بالناقص بالضبط.
+ *  6) ملف يفشل بالنص (سم محقون في 0010 فوق قاعدة فارغة) → 0001–0009 تطبّق
+ *     وتُسجّل، ولا يُطبَّق من 0010 شيء أصلًا (تراجع المعاملة الواحدة) والتوقف
+ *     قبل ما بعده، والخطأ كامل في المخرجات.
+ *  7) ملف مطبق تغيّر محتواه (تعليق في 0002 يغيّر البصمة بلا تغيير المخطط)
+ *     → توقف وتحذير ولا يُطبَّق أي شيء والسجل والمخطط كما هما.
+ *  8) بدون المتغير الصريح MICRO_DB_MIGRATE → يرفض قبل أي اتصال (بوابة
+ *     فاشلة مغلقة).
+ *  9) الرابط لا يظهر في أي مخرج أبدًا — لا في النجاح ولا في الفشل.
+ * 10) فحص النشر (MICRO_SITE_URL): وسم micro-app-identity يُقرأ ويقارن بآخر
+ *     commit على main (MICRO_EXPECTED_COMMIT) — تطابق ✅ وخلافه فشل للتشغيل.
+ */
+import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import process from "node:process";
+import { promisify } from "node:util";
+import { describe, expect, it } from "vitest";
+import postgres from "postgres";
+import {
+  MIGRATE_GUARD_ENV,
+  MIGRATE_MIGRATIONS_DIR_ENV,
+  MIGRATE_URL_ENV,
+  STATE_B,
+  checksumOf,
+  compare,
+  snapshot,
+} from "./db-migrate.mjs";
+
+const SCRIPT = path.join(import.meta.dirname, "db-migrate.mjs");
+const MIG_DIR = path.join(import.meta.dirname, "..", "worker", "db", "migrations-pg");
+const ALL_FILES = readdirSync(MIG_DIR)
+  .filter(file => file.endsWith(".sql"))
+  .sort();
+const A_FILES = ["0001_init.sql", "0018_manage_v2_schema.sql", "0019_manage_v2_idempotency.sql"];
+const SENTINEL_PASSWORD = "SentinelPass123456";
+
+function adminUrl() {
+  const value = process.env.MICRO_TEST_PG_CONNECTION;
+  if (!value)
+    throw new Error("MICRO_TEST_PG_CONNECTION is not set — run under vitest (pg-test-server globalSetup)");
+  return value;
+}
+
+function urlFor(dbName, password) {
+  const parsed = new URL(adminUrl());
+  parsed.pathname = `/${dbName}`;
+  if (password) parsed.password = password;
+  return parsed.toString();
+}
+
+async function freshDb(name) {
+  const admin = postgres(adminUrl(), { max: 1 });
+  await admin`drop database if exists ${admin(name)}`;
+  await admin`create database ${admin(name)}`;
+  await admin.end();
+  return postgres(urlFor(name), { max: 1 });
+}
+
+async function applyFiles(db, names) {
+  for (const name of names) await db.unsafe(readFileSync(path.join(MIG_DIR, name), "utf8"));
+}
+
+/** تشغيل الأداة الحقيقية كعملية مستقلة (بوابة/كود خروج/مخرجات كما هي). */
+function runTool(overrides) {
+  const result = spawnSync(process.execPath, [SCRIPT], {
+    encoding: "utf8",
+    env: { ...process.env, ...overrides },
+  });
+  return { status: result.status ?? -1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+}
+
+/** تشغيل الأداة كعملية مستقلة غير محجوبة — لسيناريو فحص النشر: الخادم يعيش في
+ * هذه العملية، فلو حُجب حدثها بspawnSync لتعذر الرد على نداء الأداة حتى
+ * انتهاء مهلته (مأزق حتمي)، لذا الاختبار يشغّلها بexecFile غير المحجوب. */
+async function runToolAsync(overrides) {
+  try {
+    const { stdout, stderr } = await promisify(execFile)(process.execPath, [SCRIPT], {
+      encoding: "utf8",
+      env: { ...process.env, ...overrides },
+    });
+    return { status: 0, out: `${stdout ?? ""}${stderr ?? ""}` };
+  } catch (error) {
+    return { status: error.code ?? 1, out: `${error.stdout ?? ""}${error.stderr ?? ""}` };
+  }
+}
+
+/** مجلد هجرات مؤقت (نسخة كاملة) لتعديلات السيناريوهات. */
+function tempMigrationsDir() {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "db-migrate-migs-"));
+  cpSync(MIG_DIR, dir, { recursive: true });
+  expect(readdirSync(dir).filter(f => f.endsWith(".sql"))).toHaveLength(ALL_FILES.length);
+  return dir;
+}
+
+describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)", () => {
+  it("بيانات الحالة الكاملة (B) مشتقة حرفيًا من ملفات الهجرات الحية، ولا هجرة تحوي أوامر معاملات", async () => {
+    const db = await freshDb("migrate_expected_b");
+    await applyFiles(db, ALL_FILES);
+    const snap = await snapshot(db);
+    expect(snap.tables).toHaveLength(56);
+    expect(compare(snap, STATE_B)).toEqual([]);
+    // ضمان المعاملة الواحدة لكل ملف: لا هجرة تحوي BEGIN/COMMIT/ROLLBACK
+    for (const file of ALL_FILES) {
+      const content = readFileSync(path.join(MIG_DIR, file), "utf8");
+      expect(
+        /^\s*(begin|commit|rollback|start transaction)[;\s]/im.test(content),
+        `${file} يحوي أمر معاملة لا يعمل داخل معاملة الأداة`,
+      ).toBe(false);
+    }
+    await db.end();
+  });
+
+  let migratedUrl = "";
+
+  it("قاعدة بحالة B بالضبط بلا سجل (واقع Neon) → تسجيل العشرين بلا تطبيق أي شيء وبلا أي تغيير بالمخطط", async () => {
+    const dbName = "migrate_adopt_b";
+    const db = await freshDb(dbName);
+    await applyFiles(db, ALL_FILES);
+    const before = await snapshot(db);
+    expect(before.tables).toHaveLength(56);
+    const run = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
+    expect(run.status).toBe(0);
+    expect(run.out).toContain("PostgreSQL");
+    expect(run.out).toContain("تعرّف أول تشغيل: كل الهجرات الحالية مطبقة بالفعل");
+    expect(run.out).toContain("بلا تطبيق أي شيء");
+    expect(run.out).toContain("النتيجة: نجح ✅");
+    // السجل: العشرون كلها ببصماتها الحقيقية ووقت تطبيق غير فارغ
+    const rows = await db`select filename, checksum, applied_at from schema_migrations order by filename`;
+    expect(rows).toHaveLength(20);
+    expect(rows.map(row => row.filename)).toEqual(ALL_FILES);
+    for (const row of rows)
+      expect(row.checksum).toBe(checksumOf(readFileSync(path.join(MIG_DIR, row.filename), "utf8")));
+    expect(
+      (await db`select count(*)::int as n from schema_migrations where applied_at is not null`)[0].n,
+    ).toBe(20);
+    // المخطط كما هو حرفيًا (اللقطة تستثني جدول السجل وحده)
+    expect(await snapshot(db)).toEqual(before);
+    const extra = await db`select tablename from pg_tables
+      where schemaname = 'public' and tablename <> all(${before.tables}) order by 1`;
+    expect(extra.map(row => row.tablename)).toEqual(["schema_migrations"]);
+    await db.end();
+    migratedUrl = urlFor(dbName);
+  });
+
+  it("تشغيل ثانٍ على نفس القاعدة → «القاعدة محدّثة، ما في إشي جديد ✅» بلا أي تغيير", async () => {
+    const db = postgres(migratedUrl, { max: 1 });
+    const before = await snapshot(db);
+    const run = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: migratedUrl });
+    expect(run.status).toBe(0);
+    expect(run.out).toContain("ما في ملفات ناقصة — القاعدة محدّثة.");
+    expect(run.out).toContain("فحص النشر: لم يُطلب");
+    expect(run.out).toContain("النتيجة: القاعدة محدّثة، ما في إشي جديد ✅");
+    expect(await snapshot(db)).toEqual(before);
+    expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(20);
+    await db.end();
+  });
+
+  it("قاعدة فارغة → يطبّق كل الملفات العشرين بترتيب أسمائها ويسجّلها والقاعدة تصير B", async () => {
+    const dbName = "migrate_empty";
+    const db = await freshDb(dbName);
+    const run = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
+    expect(run.status).toBe(0);
+    expect(run.out).toContain("تعرّف أول تشغيل: قاعدة فارغة — تطبيق كل الملفات بالترتيب.");
+    expect(run.out).toContain("التطبيق: 20 ملفًا بترتيب الأسماء");
+    // الملفات بالترتيب الحرفي نفسه في المخرجات
+    const appliedLines = [...run.out.matchAll(/^  - (\S+\.sql) ✅$/gm)].map(match => match[1]);
+    expect(appliedLines).toEqual(ALL_FILES);
+    expect(run.out).toContain("مطابقة تمامًا للحالة الكاملة المتوقعة (56 جدولًا)");
+    expect(run.out).toContain("النتيجة: نجح ✅");
+    expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(20);
+    expect(compare(await snapshot(db), STATE_B)).toEqual([]);
+    await db.end();
+  });
+
+  it("ملف هجرة وهمي جديد → يطبّقه هو حصرًا ويسجّله ولا يعيد تطبيق أي شيء", async () => {
+    const dir = tempMigrationsDir();
+    const dummy = "0021_dummy_probe.sql";
+    writeFileSync(path.join(dir, dummy), "CREATE TABLE zz_migrate_probe(id int primary key);\n", "utf8");
+    try {
+      const run = runTool({
+        [MIGRATE_GUARD_ENV]: "1",
+        [MIGRATE_URL_ENV]: migratedUrl,
+        [MIGRATE_MIGRATIONS_DIR_ENV]: dir,
+      });
+      expect(run.status).toBe(0);
+      expect(run.out).toContain("التطبيق: 1 ملفًا ناقصًا بترتيب الأسماء");
+      expect(run.out).toContain(`  - ${dummy} ✅`);
+      expect(run.out).not.toContain("0001_init.sql ✅"); // العشرون المسجّلة لا يعاد تطبيقها
+      expect(run.out).toContain("سجل التحديثات بعد التطبيق: 21 ملفًا مسجلًا.");
+      expect(run.out).toContain("النتيجة: نجح ✅");
+      const db = postgres(migratedUrl, { max: 1 });
+      expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(21);
+      expect((await db`select checksum from schema_migrations where filename = ${dummy}`)[0].checksum).toBe(
+        checksumOf("CREATE TABLE zz_migrate_probe(id int primary key);\n"),
+      );
+      const snap = await snapshot(db);
+      expect([...snap.tables].sort()).toEqual([...STATE_B.tables, "zz_migrate_probe"].sort()); // جدول واحد جديد بالضبط
+      await db.end();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("حالة غريبة بلا سجل (A: 0001+0018+0019؛ ثم B ناقصة جدولًا) → توقف بلا أي تغيير ولا ينشئ جدول السجل", async () => {
+    const dbName = "migrate_weird_a";
+    const db = await freshDb(dbName);
+    await applyFiles(db, A_FILES);
+    const before = await snapshot(db);
+    let run = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
+    expect(run.status).toBe(1);
+    expect(run.out).toContain("حالة قاعدة غير مفهومة بلا سجل");
+    expect(run.out).toContain("جداول ناقصة");
+    expect(run.out).toContain("ask_consent");
+    expect(run.out).toContain("لم تغيّر الأداة أي شيء وتوقفت (ولم تنشئ جدول السجل أصلًا)");
+    expect(run.out).toContain("النتيجة: فشل ❌ — حالة قاعدة غير متوقعة بلا سجل");
+    expect(await snapshot(db)).toEqual(before);
+    expect((await db`select to_regclass('public.schema_migrations') is not null as ok`)[0].ok).toBe(false);
+    await db.end();
+    const dbName2 = "migrate_weird_b_minus";
+    const db2 = await freshDb(dbName2);
+    await applyFiles(db2, ALL_FILES);
+    await db2`drop table ask_consent`;
+    const before2 = await snapshot(db2);
+    run = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName2) });
+    expect(run.status).toBe(1);
+    expect(run.out).toContain("حالة قاعدة غير مفهومة بلا سجل");
+    expect(run.out).toContain("جداول ناقصة (1): ask_consent");
+    expect(run.out).toContain("النتيجة: فشل ❌ — حالة قاعدة غير متوقعة بلا سجل");
+    expect(await snapshot(db2)).toEqual(before2);
+    await db2.end();
+  });
+
+  it("ملف يفشل بالنص → 0001–0009 تطبّق وتُسجّل، ولا يُطبَّق من 0010 شيء (تراجع معاملته) والتوقف قبل ما بعده", async () => {
+    const dbName = "migrate_poison";
+    const db = await freshDb(dbName);
+    const dir = tempMigrationsDir();
+    const victim = path.join(dir, "0010_delivery_product.sql");
+    writeFileSync(
+      victim,
+      `${readFileSync(victim, "utf8")}\nCREATE TABLE zz_poison_probe(id int);\nSELECT 1/0;\n`,
+      "utf8",
+    );
+    try {
+      const run = runTool({
+        [MIGRATE_GUARD_ENV]: "1",
+        [MIGRATE_URL_ENV]: urlFor(dbName),
+        [MIGRATE_MIGRATIONS_DIR_ENV]: dir,
+      });
+      expect(run.status).toBe(1);
+      expect(run.out).toContain("0010_delivery_product.sql ❌");
+      expect(run.out).toContain("code: 22012"); // SQLSTATE لقسمة الصفر — مستقل عن لغة الخادم
+      expect(run.out).toContain("لم يُطبَّق من هذا الملف أي شيء");
+      expect(run.out).toContain("الملفات التي طبُّقت قبله وسُجّلت وبقيت مطبقة (9):");
+      expect(run.out).toContain("النتيجة: فشل ❌ — توقف عند 0010_delivery_product.sql");
+      expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(9);
+      const recorded = (await db`select filename from schema_migrations order by filename`).map(
+        row => row.filename,
+      );
+      expect(recorded).toEqual(ALL_FILES.slice(0, 9));
+      const tables = (
+        await db`select tablename from pg_tables where schemaname = 'public' order by 1`
+      ).map(row => row.tablename);
+      expect(tables).not.toContain("zz_poison_probe"); // تراجع المعاملة كاملًا
+      expect(tables).not.toContain("recipient_data_consent"); // حتى ما قبل الفشل داخل الملف نفسه
+      expect(tables).toContain("manage_owner_link"); // 0003 طبُّقت وبقيت
+      expect(tables).toContain("market_phone_reveal"); // 0008 طبُّقت وبقيت
+      expect(tables).not.toContain("ask_consent"); // 0016 لم تُصل أصلًا
+      const probe = await db`select count(*)::int as n from information_schema.columns
+        where table_name = 'delivery_request' and column_name = 'load_class'`;
+      expect(probe[0].n).toBe(0); // حتى أوامر الملف قبل الفشل تراجعت معه
+      await db.end();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ملف مطبق تغيّر محتواه (بصمة مختلفة بلا تغيير مخطط) → توقف وتحذير ولا يُطبَّق أي شيء", async () => {
+    const dbName = "migrate_drift";
+    const db = await freshDb(dbName);
+    await applyFiles(db, ALL_FILES);
+    const adopt = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
+    expect(adopt.status).toBe(0);
+    const before = await snapshot(db);
+    const dir = tempMigrationsDir();
+    const victim = path.join(dir, "0002_report_moderation.sql");
+    writeFileSync(victim, `${readFileSync(victim, "utf8")}\n-- drift\n`, "utf8");
+    try {
+      const run = runTool({
+        [MIGRATE_GUARD_ENV]: "1",
+        [MIGRATE_URL_ENV]: urlFor(dbName),
+        [MIGRATE_MIGRATIONS_DIR_ENV]: dir,
+      });
+      expect(run.status).toBe(1);
+      expect(run.out).toContain("تحذير: ملفات مطبقة تغيّر محتواها بعد التطبيق");
+      expect(run.out).toContain("0002_report_moderation.sql");
+      expect(run.out).toContain("لم يُطبَّق أي شيء ولم يتغير أي شيء");
+      expect(run.out).toContain("النتيجة: فشل ❌ — ملف مطبق تغيّر محتواه (0002_report_moderation.sql)");
+      expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(20);
+      expect(await snapshot(db)).toEqual(before);
+      await db.end();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("بدون المتغير الصريح → يرفض قبل أي اتصال (بوابة فاشلة مغلقة)", async () => {
+    const run = runTool({ [MIGRATE_URL_ENV]: "postgres://nowhere.example.invalid/db" });
+    expect(run.status).toBe(1);
+    expect(run.out).toContain("رفض:");
+    expect(run.out).toContain(MIGRATE_GUARD_ENV);
+    expect(run.out).not.toContain("الاتصال:");
+    expect(run.out).not.toContain("الحالة الحالية:");
+    expect(run.out).not.toContain("سجل التحديثات:");
+  });
+
+  it("الرابط لا يظهر في أي مخرج أبدًا — لا في النجاح ولا في الفشل", async () => {
+    const dbName = "migrate_secret_ok";
+    const db = await freshDb(dbName);
+    await applyFiles(db, ALL_FILES);
+    await db.end();
+    const ok = runTool({
+      [MIGRATE_GUARD_ENV]: "1",
+      [MIGRATE_URL_ENV]: urlFor(dbName, SENTINEL_PASSWORD),
+    });
+    expect(ok.status).toBe(0);
+    // رابط فاشل بكلمة سر حارسة — يُبنى وقت التشغيل (حارس الأسرار يمنع الصيغة الحرفية في المصدر)
+    const badUrl = new URL(adminUrl());
+    badUrl.password = SENTINEL_PASSWORD;
+    badUrl.hostname = "127.0.0.1";
+    badUrl.port = "1";
+    badUrl.pathname = "/sentinel_db_name9";
+    const bad = runTool({
+      [MIGRATE_GUARD_ENV]: "1",
+      [MIGRATE_URL_ENV]: badUrl.toString(),
+    });
+    expect(bad.status).toBe(1);
+    for (const run of [ok, bad]) {
+      expect(run.out).not.toContain(SENTINEL_PASSWORD);
+      expect(run.out).not.toContain("sentinel_db_name9");
+      expect(run.out).not.toContain("postgres://");
+      expect(run.out).not.toContain("127.0.0.1:1");
+    }
+  });
+
+  it("فحص النشر: وسم micro-app-identity يقارن بآخر commit على main (تطابق ✅ وخلافه فشل)", async () => {
+    const dbName = "migrate_publish";
+    const db = await freshDb(dbName);
+    await applyFiles(db, ALL_FILES);
+    await db.end();
+    const identity = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const server = http.createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(`<!doctype html><html><head><meta name="micro-app-identity" content="${identity}"></head><body>x</body></html>`);
+    });
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address();
+    const base = { [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) };
+    try {
+      const match = await runToolAsync({
+        ...base,
+        MICRO_SITE_URL: `http://127.0.0.1:${port}/`,
+        MICRO_EXPECTED_COMMIT: identity,
+      });
+      expect(match.status).toBe(0);
+      expect(match.out).toContain("فحص النشر: متطابقان ✅");
+      expect(match.out).toContain("النتيجة: نجح ✅");
+      const mismatch = await runToolAsync({
+        ...base,
+        MICRO_SITE_URL: `http://127.0.0.1:${port}/`,
+        MICRO_EXPECTED_COMMIT: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      });
+      expect(mismatch.status).toBe(1);
+      expect(mismatch.out).toContain("فحص النشر: الالتزام المنشور على الموقع = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+      expect(mismatch.out).toContain("يخالف آخر commit على main");
+      expect(mismatch.out).toContain("النتيجة: فشل ❌"); // الإعادة باتت بالمسار الدائم: محدّثة لكن فحص النشر فشل
+    } finally {
+      server.close();
+    }
+  });
+});

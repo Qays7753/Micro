@@ -1,48 +1,21 @@
 /**
- * الحالة النهائية المتوقعة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها بالترتيب — والحالة A (0001 + 0018 + 0019
- * فقط) والحالة A2 (0001 + 0002 + 0018 + 0019 — واقع قاعدة Neon الحالي
- * بعد أن طبّق Manus 0002 يدويًا) مشتقتان منها أدناه بالخصم. البيانات
- * مولّدة آليًا فوق PostgreSQL 17 من ملفات الهجرات نفسها، واختبار
- * scripts/db-repair-neon.test.mjs يعيد اشتقاقها من الملفات الحية في كل
- * تشغيل ويثبت التطابق حرفيًا (الجداول والأعمدة والفهارس وأسماء القيود
- * والمشغّلات)، فأي تعديل لاحق على الهجرات يُفشل الاختبار — لا السكربت بصمت.
+ * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
+ * worker/db/migrations-pg كلها (الملفات العشرون الحالية 0001–0020) بالترتيب —
+ * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
+ * قاعدة Neon الحالية: هجرات العشرين مطبقة فيها قبل وجود أداة السجل) وعلى
+ * طباعة الفرق عند أي حالة أخرى بلا سجل. البيانات مولّدة آليًا فوق
+ * PostgreSQL 17 من ملفات الهجرات نفسها، واختبار scripts/db-migrate.test.mjs
+ * يعيد اشتقاقها من الملفات الحية في كل تشغيل ويثبت التطابق حرفيًا
+ * (الجداول والأعمدة والفهارس وأسماء القيود والمشغّلات)، فأي تعديل لاحق على
+ * الهجرات يُفشل الاختبار — لا الأداة بصمت.
  *
  * استقلال المقارنة عن نسخة PostgreSQL (17/18): PostgreSQL 18 يسجّل قيود
  * NOT NULL في pg_constraint (contype ‹n› بأسماء ‹table_column_not_null›
  * آلية) و17 لا يسجّلها — فتُرشّح هذه القيود من المقارنة كلها في snapshot
- * بالسكربت، فتكون النتيجة حرفيًا نفسها فوق 17 و18 (مثبت بالاختبار على
- * النسختين معًا، ولا فرق كتالوج آخر بينهما في كل ما يُستقصى هنا).
+ * بالأداة، فتكون النتيجة حرفيًا نفسها فوق 17 و18 (مثبت بالاختبار على
+ * النسختين معًا).
  */
 
-export const ALREADY_APPLIED = [
-  "0001_init.sql",
-  "0018_manage_v2_schema.sql",
-  "0019_manage_v2_idempotency.sql",
-];
-
-/** الملفات التي يطبّقها سكربت الإصلاح للحالة A بهذا الترتيب حرفيًا (كل واحد بمعاملة). */
-export const PENDING_FILES = `
-  0002_report_moderation.sql 0003_manage_online_foundation.sql
-  0004_manage_records.sql 0005_manage_migration.sql
-  0006_manage_online_only.sql 0007_explicit_project_context.sql
-  0008_market_wave2.sql 0009_delivery_case.sql
-  0010_delivery_product.sql 0011_manage_migration_unique.sql
-  0012_role_removal.sql 0013_admin_panel.sql
-  0014_role_readd.sql 0015_suspension_lift.sql
-  0016_ask_governance.sql 0017_project_lifecycle.sql
-  0020_drop_manage_record.sql
-`
-  .trim()
-  .split(/\s+/);
-
-/**
- * ملفات الحالة A2 (0001 + 0002 + 0018 + 0019): نفس القائمة بلا 0002 —
- * 0002 مطبّق فيها بالفعل فلا يُعاد تطبيقه أبدًا (هو إعادة تعريف قيد واحد).
- */
-export const PENDING_FILES_A2 = PENDING_FILES.filter(file => file !== "0002_report_moderation.sql");
-
-/** جداول الحالة B (56) — A = B − الجداول الـ 11 الجديدة. */
 export const B_TABLES = `
   absence_event ask_consent ask_daily_usage balance_line box daily_statement delivery_case delivery_change_proposal
   delivery_consent_proposal delivery_event delivery_execution delivery_quote delivery_request driver_evidence driver_invitation driver_profile
@@ -55,23 +28,6 @@ export const B_TABLES = `
   .trim()
   .split(/\s+/);
 
-/** الجداول الـ 11 التي تنشئها الملفات المعلّقة (0002–0017 + 0020 صافيًا). */
-export const NEW_TABLES = `
-  ask_consent ask_daily_usage delivery_case identity_suspension manage_migration manage_owner_link
-  market_phone_reveal no_show_report project_export recipient_data_consent web_push_subscription
-`
-  .trim()
-  .split(/\s+/);
-
-/** الأعمدة الـ 19 التي تضيفها الملفات المعلّقة على جداول قائمة بالفعل. */
-export const ALTER_ADDED_COLUMNS = {
-  delivery_request: ["load_class", "piece_count", "scheduled_end_at", "scheduled_start_at", "weight_band"],
-  driver_profile: ["max_concurrent_bookings", "removed_at"],
-  idempotency: ["reserved_at"],
-  supplier_listing: ["verification_call_at", "verification_call_note"],
-  supplier_profile: ["activated_at", "delivery_option", "removed_at", "supplier_type", "terms_accepted_at"],
-  workspace: ["deleted_at", "deleted_by", "manage_enabled", "manage_online_only"],
-};
 
 /** أعمدة كل جدول في الحالة B (سلسلة مفصولة بمسافات، أبجديًا). */
 export const B_COLUMNS = {
@@ -172,19 +128,6 @@ export const B_INDEXES = `
   .trim()
   .split(/\s+/);
 
-/** الفهارس الجديدة في B (28). */
-export const NEW_INDEXES = `
-  ask_consent_pkey ask_daily_usage_pkey delivery_case_pkey identity_suspension_pkey idx_delivery_case_reporter idx_delivery_case_request idx_driver_profile_identity
-  idx_identity_suspension_active idx_identity_suspension_identity idx_manage_migration_workspace idx_manage_owner_identity idx_manage_owner_linked_one idx_no_show_driver_time idx_phone_reveal_window
-  idx_project_export_workspace idx_request_driver_window idx_workspace_member_one_owned manage_migration_pkey manage_owner_link_pkey market_phone_reveal_pkey no_show_report_pkey
-  no_show_report_request_id_key project_export_pkey recipient_data_consent_pkey uq_manage_migration_applied uq_push_identity_endpoint uq_statement_pending_pair_day web_push_subscription_pkey
-`
-  .trim()
-  .split(/\s+/);
-
-/** فهارس موجودة في A وأسقطتها الهجرات المعلّقة (0014). */
-export const DROPPED_INDEXES = ["driver_profile_identity_id_key"];
-
 /** أسماء قيود الحالة B (208) — A = B − الجديدة + المسقطة. */
 export const B_CONSTRAINT_NAMES = `
   absence_event_pkey ask_consent_identity_id_fkey ask_consent_pkey ask_daily_usage_identity_id_fkey ask_daily_usage_pkey balance_line_pkey box_pkey daily_statement_driver_profile_id_fkey
@@ -217,28 +160,11 @@ export const B_CONSTRAINT_NAMES = `
   .trim()
   .split(/\s+/);
 
-/** قيود جديدة في B (على الجداول الجديدة + أعمدة 0010/0008). */
-export const NEW_CONSTRAINT_NAMES = `
-  ask_consent_identity_id_fkey ask_consent_pkey ask_daily_usage_identity_id_fkey ask_daily_usage_pkey delivery_case_pkey
-  delivery_case_reporter_identity_id_fkey delivery_case_request_id_fkey delivery_case_status_check delivery_request_load_class_check delivery_request_piece_count_check
-  delivery_request_weight_band_check driver_profile_max_concurrent_bookings_check identity_suspension_identity_id_fkey identity_suspension_pkey identity_suspension_suspended_by_fkey
-  manage_migration_applied_by_identity_id_fkey manage_migration_pkey manage_migration_status_check manage_migration_workspace_id_fkey manage_owner_link_identity_id_fkey
-  manage_owner_link_pkey manage_owner_link_status_check manage_owner_link_workspace_id_fkey market_phone_reveal_identity_id_fkey market_phone_reveal_pkey
-  market_phone_reveal_supplier_profile_id_fkey no_show_report_driver_profile_id_fkey no_show_report_pkey no_show_report_reporter_identity_id_fkey no_show_report_request_id_fkey
-  no_show_report_request_id_key project_export_pkey project_export_requested_by_fkey project_export_workspace_id_fkey recipient_data_consent_granted_by_identity_id_fkey
-  recipient_data_consent_pkey recipient_data_consent_request_id_fkey supplier_profile_delivery_option_check supplier_profile_supplier_type_check web_push_subscription_identity_id_fkey
-  web_push_subscription_pkey
-`
-  .trim()
-  .split(/\s+/);
-
-/** قيد موجود في A وأسقطته الهجرات المعلّقة (0014: UNIQUE(identity_id)). */
-export const DROPPED_CONSTRAINT_NAMES = ["driver_profile_identity_id_key"];
-
 /**
- * القيود المُعاد تعريفها: الاسم + قيمة يجب أن تتضمنها صيغته في B (وغائبة في
- * A). العلامة الوحيدة التي يضيفها 0002 وحده هي الأولى — وهي ما يميّز A2 عن
- * A؛ والعلامات الأربع الباقية كلها من 0008/0010/0012 (بعد A2).
+ * القيود المُعاد تعريفها: الاسم + قيمة يجب أن تتضمنها صيغته في B — علامات
+ * تطبيق 0002 (market_report) و0008/0010 (active وremoved وperiod_booking)
+ * على القيود المُعاد تعريفها فوق جداول قائمة؛ تُفحص في المقارنة فتظهر
+ * هجرةً مطبقة قبل أوانها إذا وُجدت علامة معزولة بلا بقية الحالة.
  */
 export const CONSTRAINT_MARKS = [
   ["market_moderation_event_object_type_check", "market_report"],
@@ -248,32 +174,8 @@ export const CONSTRAINT_MARKS = [
   ["delivery_request_need_type_check", "period_booking"],
 ];
 
-/** علامة 0002 وحده — العلامة الوحيدة المتوقعة في الحالة A2 (كل ما عداهم من 0008+). */
-export const MARK_0002 = CONSTRAINT_MARKS[0];
-
-/** المشغّلات الوحيدة في الحالتين A وB: [الاسم، الجدول، tgtype] — 27 = BEFORE ROW UPDATE+DELETE. */
+/** المشغّلات الوحيدة المتوقعة: [الاسم، الجدول، tgtype] — 27 = BEFORE ROW UPDATE+DELETE. */
 export const EXPECTED_TRIGGERS = [
   ["manage_ledger_entry_append_only", "ledger_entry", 27],
   ["manage_ledger_posting_append_only", "ledger_posting", 27],
-];
-
-/* ── الحالة A مشتقة من B بالخصم (لا نسخ ثانٍ للبيانات) ───────────────── */
-
-export const A_TABLES = B_TABLES.filter(t => !NEW_TABLES.includes(t));
-
-export const A_COLUMNS = Object.fromEntries(
-  A_TABLES.map(t => [
-    t,
-    (B_COLUMNS[t] ?? "")
-      .split(" ")
-      .filter(c => !(ALTER_ADDED_COLUMNS[t] ?? []).includes(c))
-      .join(" "),
-  ]),
-);
-
-export const A_INDEXES = [...B_INDEXES.filter(i => !NEW_INDEXES.includes(i)), ...DROPPED_INDEXES];
-
-export const A_CONSTRAINT_NAMES = [
-  ...B_CONSTRAINT_NAMES.filter(c => !NEW_CONSTRAINT_NAMES.includes(c)),
-  ...DROPPED_CONSTRAINT_NAMES,
 ];

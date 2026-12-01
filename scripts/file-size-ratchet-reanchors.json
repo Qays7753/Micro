@@ -14468,6 +14468,25 @@
         "trigger": "New live router route requires its own template entry (F-047/W4-E contract)",
         "ocRef": "OPS-011"
       }
+    },
+    {
+      "id": "ops012-2026-12-01-db-migrate-tool",
+      "date": "2026-12-01",
+      "path": "apps/prototype-web/scripts/db-migrate.mjs",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 442,
+        "band": "WATCH"
+      },
+      "reason": "OPS-012 (دفعة المالك الأخيرة قبل التجربة، 01/12/2026): أداة التحديثات الدائمة db:migrate الجديدة — الأمر الواحد بسجل schema_migrations (بوابة MICRO_DB_MIGRATE + حجب الرابط + لقطة/مقارنة الحالة المنقولة من سكربت الإصلاح السابق المحذوف + التطبيق الناقص بمعاملة لكل ملف + فحص النشر الاختياري) — ملف جديد يدخل WATCH بحكمه (442 nbLOC) بإرساء موثق كنمط سابقه db-repair-neon.mjs (ops010).",
+      "authorization": {
+        "ownerReview": "أمر المالك الموحّد 2026-12-01 (الدفعة الأخيرة قبل التجربة) — القسم 3 (أداة التحديثات الدائمة db:migrate) — جزء من فرع OPS-012 fix/db-migrate-tool",
+        "trigger": "أمر المالك: «سكربت Node بمكتبة postgres الموجودة (بدون psql)، ومعه أمر pnpm واضح» — سكربت جديد كامل الأركان للبوابة المحلية",
+        "ocRef": "OPS-012"
+      }
     }
   ]
 }
