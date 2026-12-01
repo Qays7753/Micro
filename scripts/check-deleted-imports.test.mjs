@@ -159,11 +159,15 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
      * G5 (دمج origin/main بأمر المالك — الدفعة الأخيرة، نفس-الـPR 30/11/2026):
      * +1 — اختبار guidedOpeningImportService.openFindings.test.ts (الواصل من
      * main لوحدة حذفها الفرع بقرار المالك M6.1/M6.5) حُذف مع الدمج بقرار
-     * المالك رقم 3 بسطر موثق في DELETION-MANIFEST.md — 21 ← 22. */
+     * المالك رقم 3 بسطر موثق في DELETION-MANIFEST.md — 21 ← 22.
+     * OPS-012 (الدفعة الأخيرة قبل التجربة، نفس-الـPR 01/12/2026): +3 — سكربت
+     * إصلاح قاعدة Neon حُذف بملفاته الثلاثة (db-repair-neon{,.expected.mjs,
+     * .test.mjs}) بعد نقل منطقه إلى أداة التحديثات الدائمة db:migrate بأمر
+     * المالك («ما بدنا أداتين») — 22 ← 25. */
     const result = checkDeletedImports(REPO_ROOT);
     expect(result.ok).toBe(true);
     expect(result.violations).toEqual([]);
-    expect(result.stats.deleted).toBe(22);
+    expect(result.stats.deleted).toBe(25);
     expect(result.stats.planned).toBe(1);
   });
 });
