@@ -181,8 +181,11 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     expect(absent.closest("section")!.getAttribute("role")).toBe("status");
     expect(absent.closest(".micro-storage-error")).toBeNull();
     expect(screen.getByTestId("settings-project-absent")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "افتح إعداد المشروع" }));
-    expect(wouterMocks.navigate).toHaveBeenCalledWith(expect.stringContaining("/setup"));
+    /* قرار المالك (2026-12-01 — إزالة شاشة /setup): المدخل الوحيد من الغياب
+     * يفتح البداية ("/") — بوابة الدخول ثم P-01؛ الملف المحلي يُنشأ صامتًا
+     * بالخلفية عند الإقلاع التالي. */
+    fireEvent.click(screen.getByRole("button", { name: "افتح البداية" }));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/");
     const stored = await store.getProfile();
     expect(stored).toMatchObject({ ok: true, value: null });
   });

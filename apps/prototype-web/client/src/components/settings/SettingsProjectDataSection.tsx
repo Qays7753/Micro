@@ -103,18 +103,19 @@ export function SettingsProjectDataSection({
           </div>
         ) : null}
         {projectData.phase === "absent" ? (
-          /* S03-R3-F01: الغياب حالة مستقلة صادقة لا فشل — عقد الفراغ الكنوني
-           * (EmptyState: رمز هادئ + عنوان موجّه + فعل واحد)، لا قالب خطأ
-           * التخزين الأحمر المحجوز لتعذّر القراءة وحده. */
+          /* S03-R3-F01 + قرار المالك (2026-12-01 — إزالة شاشة /setup): الغياب
+           * حالة مستقلة صادقة لا فشل — الملف المحلي يُنشأ صامتًا بالخلفية عند
+           * الإقلاع؛ مدخل واحد إلى البداية (بوابة الدخول ثم P-01) لا شاشة
+           * إعداد قديمة. */
           <EmptyState
             role="status"
             data-testid="settings-project-absent"
             symbol={<Landmark aria-hidden="true" />}
             title="لا يوجد ملف مشروع على هذا الجهاز بعد"
-            description="الإعداد ينشئ الهوية مرة واحدة — لا مشروع ثانٍ من هنا."
+            description="يُنشأ ملف مشروعك محليًا تلقائيًا عند فتح التطبيق — افتح البداية لإنشاء مشروعك."
             action={
               <Button action="save" onClick={openSetup}>
-                افتح إعداد المشروع
+                افتح البداية
               </Button>
             }
           />

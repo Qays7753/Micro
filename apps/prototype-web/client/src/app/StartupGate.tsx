@@ -1,11 +1,18 @@
-/** Local boot gate: load the activity profile once and route a first-time owner to minimal setup. */
+/**
+ * Local boot gate: load the activity profile once and make sure a local
+ * project identity exists — silently, in the background, with no screen and
+ * no question (owner decision 2026-12-01: the old first-run /setup screen is
+ * retired; the first screen is always the login gate, then Manj P-01/P-10).
+ */
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import type { NetworkSession } from "@/application/network";
 import { pathnameOnly } from "@/app/routeClassifier";
 import { Button } from "@/components/primitives";
 import { requestPersistentStorage } from "@/storage/local/persistentStorage";
-import type { StorageFailure } from "@/storage/local/types";
+import type { ActivityProfile, StorageFailure } from "@/storage/local/types";
 
 export const isPublicLocalRecoveryRoute = (path: string) => path === "/setup" || path === "/settings";
 
@@ -14,6 +21,20 @@ export const isPublicLocalRecoveryRoute = (path: string) => path === "/setup" ||
  * إعداد /setup يبقى إلزاميًا لأسطح Manage المحلية فقط (عقد 26 §9). */
 export const isConnectedRoute = (path: string) =>
   path === "/ask" || path.startsWith("/market") || path.startsWith("/delivery") || path.startsWith("/driver");
+
+/**
+ * قرار المالك (2026-12-01 — إزالة شاشة /setup): المشروع المحلي يُنشأ صامتًا
+ * بقيم افتراضية بلا شاشة ولا سؤال؛ وإن وُجد اسم مشروع مانج (اسم مساحة
+ * العمل للحساب) فهو اسم المشروع المحلي — لا اسم مبتكر ثانٍ.
+ */
+export const DEFAULT_LOCAL_PROJECT_NAME = "مشروعي";
+
+/** اسم مشروع مانج من الجلسة المشتركة إن وُجد — «مشروعي» الافتراضي غيره. */
+export function manjProjectNameFromSession(session: NetworkSession): string | null {
+  if (!session.authenticated) return null;
+  const name = session.workspaces?.[0]?.displayName?.trim();
+  return name ? name : null;
+}
 
 export function storageRecoveryCopy(failure: StorageFailure): { title: string; description: string } {
   switch (failure.code) {
@@ -42,12 +63,17 @@ export function storageRecoveryCopy(failure: StorageFailure): { title: string; d
 
 export function StartupGate({ children, onSettled }: { children: ReactNode; onSettled?: () => void }) {
   const { profiles, ownerProfile, dataVersion } = usePrototypeServices();
-  const [location, navigate] = useLocation();
+  const [location] = useLocation();
+  const { session, loading: sessionLoading } = useNetworkSession();
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [profile, setProfile] = useState<ActivityProfile | null | undefined>(undefined);
   const [storageFailure, setStorageFailure] = useState<StorageFailure | null>(null);
   /* W3 (brand launch splash): one-shot signal that the existing readiness state has settled
    * (ready OR recovery) — additive only; the gate's own boot behavior is unchanged. */
   const settledRef = useRef(false);
+  /* قرار المالك (2026-12-01): التأسيس الصامت مرة واحدة لكل إقلاع — لا إعادة
+   * قراءة مع كل تغيير مسار (نمط S5-09 نفسه؛ إعادة المحاولة عند الإقلاع التالي). */
+  const bootstrapStartedRef = useRef(false);
   useEffect(() => {
     if (state === "loading" || settledRef.current) return;
     settledRef.current = true;
@@ -71,8 +97,9 @@ export function StartupGate({ children, onSettled }: { children: ReactNode; onSe
         setState("error");
         return;
       }
-      if (!result.value && !isPublicLocalRecoveryRoute(location) && !isConnectedRoute(pathnameOnly(location)))
-        navigate("/setup", { replace: true });
+      /* قرار المالك (2026-12-01 — إزالة شاشة /setup): لا إعادة توجيه إلى
+       * إعداد إطلاقًا — الغياب حالة صامتة يعالجها التأسيس الخلفي أدناه. */
+      setProfile(result.value ?? null);
       /* المجموعة ١ (ملف المالك): بعد وجود المشروع تُضمن هوية مالك محلية ثابتة —
        * إنشاء مرة واحدة ثم قراءة؛ فشلها لا يعطل الإقلاع ولا يغير بيانات قائمة. */
       if (result.value) void ownerProfile.ensureLocal();
@@ -81,7 +108,50 @@ export function StartupGate({ children, onSettled }: { children: ReactNode; onSe
     return () => {
       active = false;
     };
-  }, [dataVersion, location, navigate, ownerProfile, profiles, state]);
+  }, [dataVersion, location, ownerProfile, profiles, state]);
+
+  /* قرار المالك (2026-12-01 — إزالة شاشة /setup): المشروع المحلي (ما زالت
+   * تستهلكه الإعدادات وملف المالك والتصدير/الاستيراد) يُنشأ لحاله بالخلفية
+   * بقيم افتراضية بلا شاشة ولا سؤال — على حدود الإعادة القديمة نفسها (لا
+   * تأسيس قسريًا على الأسطح المتصلة ولا على شاشة الاستعادة). الاسم من مشروع
+   * مانج إن وُجد وقت التأسيس؛ وإن تأسس بالاسم الافتراضي ثم ظهر مشروع مانج
+   * (دخول لاحق) يُزامَن الاسم الافتراضي وحده إليه — تعديل المالك اليدوي
+   * من الإعدادات (039) لا يُداس أبدًا. كل الفشل صامتًا صادقًا: الغياب حالة
+   * معروضة بصدق في الإعدادات/الملف، والإقلاع التالي يعيد المحاولة. */
+  useEffect(() => {
+    if (state !== "ready" || profile === undefined) return;
+    if (bootstrapStartedRef.current) return;
+    if (isPublicLocalRecoveryRoute(location) || isConnectedRoute(pathnameOnly(location))) return;
+    if (sessionLoading) return; // ننتظر اسم مشروع مانج إن كان قادمًا — لا نحجب التطبيق
+    bootstrapStartedRef.current = true;
+    let active = true;
+    void (async () => {
+      const manjName = manjProjectNameFromSession(session);
+      if (profile === null) {
+        const created = await profiles.create(manjName ?? DEFAULT_LOCAL_PROJECT_NAME);
+        if (!active) return;
+        if (created.ok) {
+          setProfile(created.profile);
+          void ownerProfile.ensureLocal();
+        }
+        return;
+      }
+      /* الملف القائم: هوية المالك ضمِنها مسار الإقلاع أعلاه — لا كتابة ثانية هنا. */
+      if (
+        manjName !== null &&
+        manjName !== DEFAULT_LOCAL_PROJECT_NAME &&
+        profile.activityName === DEFAULT_LOCAL_PROJECT_NAME
+      ) {
+        const renamed = await profiles.rename(manjName, profile.updatedAt);
+        if (!active) return;
+        if (renamed.ok && renamed.outcome === "renamed" && renamed.profile) setProfile(renamed.profile);
+        /* التعارض أو الفشل: يبقى الاسم الحالي كما هو — محاولة عند الإقلاع التالي. */
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [state, profile, location, session, sessionLoading, profiles, ownerProfile]);
   if (state === "loading")
     return (
       <div className="micro-route-loading" role="status">

@@ -44,7 +44,7 @@ describe("M1.9 (D-10) — parseDeletionManifest", () => {
       `${MANIFEST_HEADER}| \`src/domain/asset/\` | سبب | بديل | planned | المرحلة ٦ |\n| \`src/x/y.ts\` | سبب | بديل | deleted | المرحلة ٦ |\n`,
     );
     expect(good.errors).toEqual([]);
-    expect(good.rows.map((row) => [row.path, row.status])).toEqual([
+    expect(good.rows.map(row => [row.path, row.status])).toEqual([
       ["src/domain/asset/", "planned"],
       ["src/x/y.ts", "deleted"],
     ]);
@@ -72,7 +72,12 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
     const result = checkDeletedImports(root);
     expect(result.ok).toBe(false);
     expect(
-      result.violations.some((v) => v.rule === "deleted-import" && v.key.includes("other/policies.ts") && v.key.includes("asset/policies")),
+      result.violations.some(
+        v =>
+          v.rule === "deleted-import" &&
+          v.key.includes("other/policies.ts") &&
+          v.key.includes("asset/policies"),
+      ),
     ).toBe(true);
   });
 
@@ -90,7 +95,9 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
     );
     const result = checkDeletedImports(root);
     expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.rule === "deleted-import" && v.key.includes("asset/policies"))).toBe(true);
+    expect(result.violations.some(v => v.rule === "deleted-import" && v.key.includes("asset/policies"))).toBe(
+      true,
+    );
   });
 
   it("fails when a production file imports anything inside a deleted directory", () => {
@@ -107,7 +114,7 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
     );
     const result = checkDeletedImports(root);
     expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.rule === "deleted-import" && v.key.includes("budget"))).toBe(true);
+    expect(result.violations.some(v => v.rule === "deleted-import" && v.key.includes("budget"))).toBe(true);
   });
 
   it("does not enforce planned rows (declaration only, nothing deleted yet)", () => {
@@ -136,7 +143,7 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
     );
     const result = checkDeletedImports(root);
     expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.rule === "manifest-invalid")).toBe(true);
+    expect(result.violations.some(v => v.rule === "manifest-invalid")).toBe(true);
   });
 
   it("fails when a path marked deleted reappears on the tree (dead code returns silently)", () => {
@@ -149,7 +156,9 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
     );
     const result = checkDeletedImports(root);
     expect(result.ok).toBe(false);
-    expect(result.violations.some((v) => v.rule === "deleted-path-resurrected" && v.key.includes("ghost"))).toBe(true);
+    expect(
+      result.violations.some(v => v.rule === "deleted-path-resurrected" && v.key.includes("ghost")),
+    ).toBe(true);
   });
 
   it("live repo smoke: green — the executed M6.1 rows have no importer and nothing resurrected", () => {
@@ -163,11 +172,15 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
      * OPS-012 (الدفعة الأخيرة قبل التجربة، نفس-الـPR 01/12/2026): +3 — سكربت
      * إصلاح قاعدة Neon حُذف بملفاته الثلاثة (db-repair-neon{,.expected.mjs,
      * .test.mjs}) بعد نقل منطقه إلى أداة التحديثات الدائمة db:migrate بأمر
-     * المالك («ما بدنا أداتين») — 22 ← 25. */
+     * المالك («ما بدنا أداتين») — 22 ← 25.
+     * إصلاح الإنتاج 2026-12-01 (زر الدخول/إزالة شاشة /setup): +3 — شاشة
+     * الإعداد القديمة حُذفت مع اختباريها (Setup.tsx وSetup.ui.test.tsx
+     * وSetup.v3Gates.test.tsx) بقرار المالك («ما لازم تطلع للمستخدم أبدًا»)
+     * — 25 ← 28. */
     const result = checkDeletedImports(REPO_ROOT);
     expect(result.ok).toBe(true);
     expect(result.violations).toEqual([]);
-    expect(result.stats.deleted).toBe(25);
+    expect(result.stats.deleted).toBe(28);
     expect(result.stats.planned).toBe(1);
   });
 });

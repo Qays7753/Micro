@@ -336,10 +336,11 @@ export default function SettingsPage() {
     notifyDataChanged();
   }
 
-  /* S03 (UNIT-039 P3.1): الغياب حالة صادقة مستقلة — مدخل واحد للإعداد لا
-   * مشروع ثانٍ من الإعدادات. */
+  /* S03 (UNIT-039 P3.1): الغياب حالة صادقة مستقلة — مدخل واحد إلى البداية
+   * (بوابة الدخول ثم P-01) لا مشروع ثانٍ من الإعدادات (قرار المالك
+   * 2026-12-01: شاشة /setup أُلغيت — الملف المحلي يُنشأ صامتًا بالخلفية). */
   function openSetup() {
-    navigate(withReturnTo("/setup", "/settings"));
+    navigate("/");
   }
 
   /* ── S03 (UNIT-038 P3.2): تفضيل ما يقدّمه المشروع — قراءة المصدر الواحد
@@ -517,7 +518,9 @@ export default function SettingsPage() {
       setDataSectionOpen(true);
       return;
     }
-    navigate("/setup");
+    /* قرار المالك (2026-12-01 — إزالة شاشة /setup): بعد التصفير نعود إلى
+     * البداية؛ الملف المحلي يُنشأ صامتًا بالخلفية عند الإقلاع التالي. */
+    navigate("/");
   }
 
   async function chooseImport(event: ChangeEvent<HTMLInputElement>) {
@@ -597,7 +600,10 @@ export default function SettingsPage() {
       "completion",
       "تم استبدال البيانات المحلية بالملف الذي راجعته؛ نسخة بياناتك السابقة محفوظة أدناه (تنزيل أو استرجاع كامل بمراجعة وتأكيد) — ومعها المسودات غير المُسلّمة معزولة كما كانت.",
     );
-    if (!result.value.profile) navigate("/setup");
+    /* قرار المالك (2026-12-01 — إزالة شاشة /setup): ملف النسخة بلا ملف
+     * مشروع؟ البداية تفتح مشروعك (بوابة الدخول ثم P-01) — والملف المحلي
+     * يُنشأ صامتًا بالخلفية عند الإقلاع التالي. */
+    if (!result.value.profile) navigate("/");
   }
 
   /* S02-A (SH-03): تنزيل النسخة السابقة الدائمة — من قاعدة الحماية نفسها،
