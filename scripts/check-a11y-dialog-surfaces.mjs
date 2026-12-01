@@ -57,19 +57,11 @@ const CLASSIFIED_DIALOG_SURFACES = [
     model: "TRUE_MODAL",
     focusContract: "conformant pre-existing — focus-in + Tab-cycle trap + Escape + restore",
   },
-  {
-    /* UNIT-001 V2 (R08، موجة r11-unit001-20261018): حوار «معلومات الإعداد» —
-     * قراءة خالصة لا يحفظ ولا يغيّر؛ نمط UnsavedChangesGuard المطابق: غطاء +
-     * focus-in + احتواء Tab + Escape + استعادة تركيز للمشغّل، وزر الرجوع
-     * يغلق الحوار وحده (حارس entry تاريخي داخل الصفحة). مصنف بنفس الـPR
-     * الذي أدخله (قاعدة الحارس). */
-    file: "pages/Setup.tsx",
-    role: "dialog",
-    ariaModal: true,
-    model: "TRUE_MODAL",
-    focusContract:
-      "conformant UNIT-001 — veil + focus-in + Tab-cycle trap + Escape + back-sentinel + restore to trigger",
-  },
+  /* إصلاح الإنتاج 2026-12-01 (قرار المالك — إزالة شاشة /setup): حُذف سطح
+   * حوار «معلومات الإعداد» (SetupInfoDialog داخل pages/Setup.tsx) مع
+   * الملف كله — إزالته من السجل نتيجة موثقة للحذف المعتمد لا تخفيفًا
+   * للحارس (نمط موجة M6.1 نفسها)؛ الأسطح الحية كلها ما زالت مصنفة
+   * ومفحوصة، وأي سطح حواري جديد يُرفض حتى يصنف في نفس الـPR. */
   {
     /* الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §4 G01، 2026-11-22):
      * صناديق تأكيد إزالة الدور/إلغاء المسودة داخل قسم «أدوارك» في الملف — أربعة

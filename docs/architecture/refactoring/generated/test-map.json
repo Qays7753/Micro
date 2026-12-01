@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "1bd38b1ae31259565681db1e04355f05a72a1957",
+  "head": "c278284a720abe586d961566d4e1b5fc687e9fc1",
   "pages": {
-    "total": 69,
+    "total": 68,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -156,15 +156,7 @@
       "pages/Settings.tsx": {
         "kind": "direct",
         "evidence": [
-          "Settings.s03.dom.test.tsx",
-          "pages/Setup.v3Gates.test.tsx"
-        ]
-      },
-      "pages/Setup.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/Setup.ui.test.tsx",
-          "pages/Setup.v3Gates.test.tsx"
+          "Settings.s03.dom.test.tsx"
         ]
       },
       "pages/Tools.tsx": {
@@ -578,7 +570,8 @@
         "citations": [],
         "curated": [
           "apps/prototype-web/client/src/app/navigation.test.ts",
-          "apps/prototype-web/client/src/app/navigationContract.test.ts"
+          "apps/prototype-web/client/src/app/navigationContract.test.ts",
+          "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.test.ts"
         ]
       },
       "27-guided-financial-entry-contract.md": {
@@ -645,6 +638,7 @@
           "apps/prototype-web/client/src/components/forms/UnsavedChangesGuard.dirtyBridge.dom.test.tsx",
           "apps/prototype-web/client/src/pwa/PwaRuntimeNotice.dom.test.tsx",
           "apps/prototype-web/client/src/pwa/install.test.ts",
+          "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.test.ts",
           "apps/prototype-web/client/src/pwa/register.dom.test.ts"
         ]
       },

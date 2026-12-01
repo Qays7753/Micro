@@ -287,7 +287,9 @@ describe("Profile roles section (G01 — دورة الدور)", () => {
     renderProfile();
     const createProject = await screen.findByRole("button", { name: "أنشئ مشروعك (دور صاحب المشروع)" });
     fireEvent.click(createProject);
-    expect(wouterMocks.navigate).toHaveBeenCalledWith("/setup");
+    /* قرار المالك (2026-12-01 — إزالة شاشة /setup): إنشاء المشروع يفتح
+     * البداية ("/") — بوابة الدخول ثم P-01؛ لا شاشة إعداد قديمة. */
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/");
   });
 
   it("the project-owner row never offers a delete button (the destructive boundary is undecided)", async () => {

@@ -1,0 +1,114 @@
+{
+  "id": "OPS-013",
+  "title": "إصلاحا الإنتاج المكتشفان بتجربة مستخدم جديد: زر الدخول يُبتلَع من عامل الخدمة (لا يصل /api/* للسيرفر) + شاشة /setup القديمة تظهر قبل بوابة الدخول",
+  "type": "DEFECT",
+  "status": "IN_PROGRESS",
+  "priority": "P0",
+  "stage": "production-fixes-2026-12-01",
+  "summary": "إصلاحا الإنتاج (اكتشفهما المالك بنافذة خاصة كمستخدم جديد): (1) زر «الدخول بحساب Google» يفتح /api/auth/google/start بتنقّل كامل لكن عامل الخدمة (workbox NavigateRoute عبر navigateFallback في vite.config.ts) كان يخدم index.html لكل طلبات التنقّل بما فيها /api/* فلا يصل الطلب للعامل الشبكي أبدًا وتظهر «هذه الصفحة ليست جزءًا من هذا الإصدار» — الخادم نفسه كان سليمًا (curl يرجع 302 إلى accounts.google.com)؛ الإصلاح: سياسة احتياطي تنقّل مستوردة من وحدة محروسة (navigationFallbackPolicy.ts) تستثني كل مسارات /api (بالدخول ورجوعه)، مع skipWaiting وclientsClaim في العامل الجديد ليستلم بنفسه فوق العامل القديم دون أي فعل من المستخدم، وإعادة تحميل واحدة محروسة (عقد ٣٨: لا إعادة تحميل فوق نموذج قذر) في register.ts عند الاستلام فوق صفحة مشغّلة. (2) شاشة /setup القديمة كانت تظهر للمستخدم الجديد قبل بوابة الدخول (StartupGate كان يعيد التوجيه إليها عند غياب المشروع المحلي) وتسأل اسم المشروع مرتين وتعرض «تأسيس محلي» و«استعادة نسخة احتياطية» ضد قرار التطبيق أونلاين (R-23)؛ الإصلاح بقرار المالك: الشاشة تُحذف نهائيًا بملفاتها الثلاثة (مع DELETION-MANIFEST) والمشروع المحلي يُنشأ صامتًا بالخلفية بقيم افتراضية من بوابة الإقلاع نفسها (الاسم من مشروع مانج إن وُجد وإلا «مشروعي»، مع مزامنة صامتة للاسم الافتراضي وحده إذا ظهر اسم مانج لاحقًا)، ومسار /setup يحوّل إلى /، وأي زر كان يفتحه يفتح البداية الآن.",
+  "root_cause": "زر الدخول: navigateFallbackAllowlist في vite.config.ts كان ‎/^\\/(?!__manus__)/‎ فيطابق كل التنقّلات بما فيها /api/auth/google/start و/api/auth/google/callback فيخدمها عامل الخدمة من الاحتياطي المحلي بدل تمريرها للسيرفر. شاشة الإعداد: StartupGate.tsx كان ينفّذ navigate(\"/setup\", { replace: true }) عند غياب المشروع المحلي على أي مسار غير متصل، ومسار /setup في الموجّه لم يكن خلف بوابة الجلسة فيظهر قبل الدخول.",
+  "classification": "FIX_BEFORE_PILOT",
+  "gate_classification": "NOT_APPLICABLE",
+  "owner": "ZAI — sole writer under the owner's production-incident report of 2026-12-01 (new-user trial in a private window), branch fix/login-server-routing-and-setup-removal",
+  "tests_required": [
+    "client/src/pwa/navigationFallbackPolicy.test.ts — حدود سياسة الاحتياطي بالمسارات الحقيقية: كل مسارات /api مستثناة (الدخول ورجوعه والخروج والجلسة)، ومسارات الواجهة كما كانت، و__manus__ كما كان",
+    "client/src/pwa/register.dom.test.ts — الاستلام فوق صفحة مشغّلة يعيد التحميل مرة واحدة محروسة (لا إعادة تحميل فوق نموذج قذر — عقد ٣٨، ولا إعادة تحميل لأول تسجيل)",
+    "client/src/app/StartupGate.silentBootstrap.dom.test.tsx — لا إعادة توجيه إلى /setup أبدًا؛ التأسيس الصامت بالاسم الافتراضي للضيف وباسم مانج إن وُجد؛ لا تأسيس قسري على الأسطح المتصلة؛ اسم المالك اليدوي لا يُداس؛ الفشل صامت لا يكسر الإقلاع",
+    "client/src/app/MicroRouter.setupRedirect.dom.test.tsx — على التطبيق الحقيقي: مستخدم جديد كاملًا يفتح / فيرى بوابة الدخول أولًا بلا أي أثر لشاشة الإعداد، وزر الدخول يمر عبر startGoogleSignIn بوجهة الرجوع، ورابط /setup القديم يُحوَّل إلى /",
+    "client/src/application/network/sessionService.startGoogleSignIn.dom.test.ts — عقد التنقّل الكامل: window.location.assign إلى /api/auth/google/start مع returnTo، والوجهات الخارجية تُقهر إلى /"
+  ],
+  "layers": [
+    "client",
+    "build-config",
+    "tests",
+    "docs",
+    "config"
+  ],
+  "source": {
+    "report": "تقرير المالك على الإنتاج 2026-12-01 (تجربة مستخدم جديد بنافذة خاصة): (1) الضغط على «الدخول بحساب Google» يفتح /api/auth/google/start?returnTo=%2F فتظهر صفحة الواجهة «هذه الصفحة ليست جزءًا من هذا الإصدار» بدل التحويل إلى Google — الطلب انمسك بالواجهة ولم يصل للـworker؛ طلب فحص الاحتمالات الثلاثة (الزر/عامل الخدمة/توجيه Cloudflare) مع ضمان حصول أصحاب النسخة القديمة من عامل الخدمة على الجديدة لحالهم. (2) متصفح جديد فتح / فظهرت شاشة /setup («إعداد مشروعك» و«تأسيس محلي» و«استعادة نسخة احتياطية») قبل بوابة الدخول؛ القرار: الشاشة لا تظهر أبدًا، والمشروع المحلي يُنشأ لحاله بالخلفية بقيم افتراضية (الاسم من مشروع مانج إن وُجد)، وأي رابط إلى /setup يحوّل إلى /، وسلوك أدواتي والسوق والتوصيل واسأل Micro لا يتغير إلا بالمقدار الضروري.",
+    "discovered_at_sha": "c278284a720abe586d961566d4e1b5fc687e9fc1",
+    "evidence": [
+      "apps/prototype-web/vite.config.ts",
+      "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.ts",
+      "apps/prototype-web/client/src/pwa/register.ts",
+      "apps/prototype-web/client/src/app/StartupGate.tsx",
+      "docs/manage-v2/DELETION-MANIFEST.md"
+    ]
+  },
+  "acceptance": [
+    "زر الدخول (startGoogleSignIn) تنقّل كامل حرفيًا (window.location.assign) إلى /api/auth/google/start مع returnTo داخلية آمنة — مثبت باختبار؛ والزر نفسه لم يتغير (كان سليمًا).",
+    "عامل الخدمة لا يمس أي مسار يبدأ بـ /api (بالضبط أو بشرطة مائلة) — لا لطلب تنقّل ولا غيره — فيمر إلى الشبكة؛ السياسة في وحدة واحدة مستوردة في vite.config.ts ومحروسة باختبارها بالمسارات الحقيقية (الدخول ورجوعه).",
+    "العامل الجديد يستلم بنفسه فوق القديم (skipWaiting + clientsClaim): أصحاب النسخة القديمة يأخذون الإصلاح لحالهم بأول فحص تحديث (عند الفتح أو العودة للظهور) دون أي ضغطة زر — وبلا أي كود من الحزمة الجديدة.",
+    "الاستلام فوق صفحة مشغّلة يعيد تحميل الصفحة مرة واحدة فقط وبعد فحص النماذج القذرة (عقد ٣٨: لا إعادة تحميل فوق عمل غير محفوظ)؛ أول تسجيل (لا متحكم سابقًا) لا يعيد التحميل أبدًا — مثبت باختبار.",
+    "متصفح جديد كاملًا (بلا تخزين محلي وبلا جلسة) يفتح / ← أول شاشة هي بوابة الدخول؛ لا /setup في أي نقطة؛ واسم المشروع يُسأل مرة واحدة فقط بعدها (P-01) — مثبت باختبار على التطبيق الحقيقي.",
+    "شاشة /setup حُذفت بملفاتها الثلاثة (Setup.tsx واختباريها) مع صفوف DELETION-MANIFEST وسجل حارس الاستيراد المحذوف محدّث (25 ← 28).",
+    "المشروع المحلي يُنشأ صامتًا بالخلفية بقيم افتراضية (لا شاشة ولا سؤال): الاسم من مشروع مانج إن وُجد وقت التأسيم وإلا «مشروعي»، والاسم الافتراضي وحده يتزامن صامتًا مع اسم مانج إذا ظهر لاحقًا (تعديل المالك اليدوي من الإعدادات لا يُداس أبدًا) — مثبت باختبار.",
+    "التأسيس الصامت على حدود الإعادة القديمة نفسها: لا تأسيس قسريًا على الأسطح المتصلة (السوق والتوصيل والسائق واسأل) ولا على شاشة الاستعادة — مثبت باختبار.",
+    "أي رابط يصل إلى /setup (رابط قديم محفوظ أو زر داخل التطبيق) يحوّل إلى / — مثبت باختبار على التطبيق الحقيقي؛ وكل الأزرار التي كانت تفتح /setup (بيانات المشروع الغائبة في الإعدادات، أدوار المالك، بعد التصفير، بعد استيراد بلا ملف مشروع) تفتح البداية / الآن.",
+    "أدواتي والسوق والتوصيل واسأل Micro ومنطق مانج المالي: بلا أي تغيير سلوكي (اختباراتها كلها خضراء كما هي)؛ التعديل الوحيد خارج نطاق الإصلاحين كان تحديث الأزرار التي كانت توجّه إلى /setup لتوجّه إلى /.",
+    "حارس أسطح الحوار: صف pages/Setup.tsx أُزيل من السجل المصنف بجرد موثق (السطح حُذف مع ملفه) وحارسه أخضر؛ وكثافة النص: سطح Setup أُزيل من PAGES (سقفه في CAPS تاريخ مجمّد) والذهبي أُعيد توليده نفس-الـPR.",
+    "كل الإيداعات على فرع لا على main مباشرة، والدمج إلى main بدمج --no-ff موثق، والفحص المحلي الكامل (ومنه knip) أخضر قبل الدفع."
+  ],
+  "areas": [
+    "apps/prototype-web/vite.config.ts",
+    "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.ts",
+    "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.test.ts",
+    "apps/prototype-web/client/src/pwa/register.ts",
+    "apps/prototype-web/client/src/pwa/register.dom.test.ts",
+    "apps/prototype-web/client/src/app/StartupGate.tsx",
+    "apps/prototype-web/client/src/app/StartupGate.silentBootstrap.dom.test.tsx",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/app/MicroRouter.setupRedirect.dom.test.tsx",
+    "apps/prototype-web/client/src/application/network/sessionService.startGoogleSignIn.dom.test.ts",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsProjectDataSection.tsx",
+    "apps/prototype-web/client/src/components/profile/RolesSection.tsx",
+    "scripts/check-a11y-dialog-surfaces.mjs",
+    "scripts/text_density_policy.py",
+    "docs/fixtures/text-density/w3-characterization.golden.txt",
+    "docs/manage-v2/DELETION-MANIFEST.md",
+    "scripts/file-size-ratchet-reanchors.json",
+    "docs/operations/control/items/OPS-013.json",
+    "docs/architecture/refactoring/generated/test-map.json"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/control/README.md",
+    "docs/operations/control/schemas/item.schema.json"
+  ],
+  "evidence": [
+    "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.test.ts",
+    "apps/prototype-web/client/src/pwa/register.dom.test.ts",
+    "apps/prototype-web/client/src/app/StartupGate.silentBootstrap.dom.test.tsx",
+    "apps/prototype-web/client/src/app/MicroRouter.setupRedirect.dom.test.tsx",
+    "docs/manage-v2/DELETION-MANIFEST.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "OPS-011",
+    "OPS-012"
+  ],
+  "updated_at": "2026-12-01",
+  "status_history": [
+    {
+      "status": "READY",
+      "changed_at": "2026-12-01",
+      "actor": "owner-production-report-2026-12-01",
+      "reason": "تقرير المالك على الإنتاج بعد تجربة مستخدم جديد بنافذة خاصة: مشكلتا زر الدخول (لا يصل للسيرفر) وشاشة /setup (تظهر قبل الدخول) مع قراراته المفصلة."
+    },
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-01",
+      "actor": "zai-production-fixes",
+      "reason": "حجز العمل على الفرع fix/login-server-routing-and-setup-removal من main@c278284a — الإصلاحان واختباراتهما ووثائقهما وحدها في نطاق هذا البند."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-01",
+      "actor": "zai-production-fixes",
+      "reason": "التنفيذ: سياسة الاحتياطي + تخطي الانتظار والاستلام + إعادة التحميل المحروسة + إزالة شاشة /setup بملفاتها + التأسيس الصامت + تحويلات / وكل حراس المستودع."
+    }
+  ],
+  "next_action": "إكمال البوابة المحلية الكاملة (ومنها knip) ثم الدمج إلى main بدمج --no-ff والدفع، وانتظار فحص GitHub ونشر Cloudflare الأخضرين، ثم التحقق الإلزامي على الإنتاج بمتصفح حقيقي بالحالتين (متصفح جديد كاملًا يضغط زر الدخول فيصل إلى accounts.google.com، ومتصفح عنده النسخة القديمة من عامل الخدمة بعد زيارة وإعادة تحميل) وتسجيل الأدلة للإغلاق VERIFIED.",
+  "migration_baseline": false
+}
