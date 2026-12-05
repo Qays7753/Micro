@@ -237,24 +237,59 @@ describe("SRV-06 — rate keys hold no raw IP and expired windows are cleaned", 
     }
   });
 
-  it("cleans windows older than the retention horizon", async () => {
+  it("cleans windows older than the retention horizon", { timeout: 30_000 }, async () => {
     const db = await rawDb(worker);
     await db
       .prepare("INSERT INTO rate_counter (bucket, window_start, count) VALUES ('sec-stale:test', 1, 5)")
       .run();
-    // Enough enforcing traffic gives the probabilistic cleanup a real chance.
-    for (let i = 0; i < 200; i += 1) {
+    /* M1b (05/12/2026): التنظيف الفرصي احتمالي (2% لكل طلب إلزامي —
+     * SRV-06)؛ عدد الطلبات الثابت (200) ترك احتمال ~1.8% ألا يُطلق التنظيف
+     * أصلًا، ومهلته القصيرة 5 ثوان اندلعت فعلاً على CI (المحاولة الثانية من
+     * run 46590222381 — 01/12/2026: «Test timed out in 5000ms» في هذا
+     * الاختبار نفسه). الحسم: استمر بالطلبات الإلزامية حتى إزالة النافذة
+     * المتقاعدة — مرتبَطة بألف طلب (احتمال البقاء ~1.7e-9) وبمهلة صريحة
+     * 30 ثانية — فيصير الاختبار حتميّاً على أي مشغّل مهما بطُؤ، والادعاء
+     * نفسه: حركة الإلزام الكافية تجرف النوافذ المتقاعدة. */
+    const staleCount = async (): Promise<number> =>
+      Number(
+        (
+          await db
+            .prepare("SELECT COUNT(*) AS n FROM rate_counter WHERE bucket = 'sec-stale:test'")
+            .first<{ n: number }>()
+        )?.n ?? 0,
+      );
+    for (let i = 0; i < 1_000 && (await staleCount()) > 0; i += 1) {
       await apiGet(worker, null, "/api/market/listings");
     }
-    const stale = await db
-      .prepare("SELECT COUNT(*) AS n FROM rate_counter WHERE bucket = 'sec-stale:test'")
-      .first<{ n: number }>();
-    expect(Number(stale!.n)).toBe(0);
+    expect(await staleCount()).toBe(0);
   });
 });
 
 describe("API-01 — the public quantity-check path is rate-limited", () => {
   it("refuses with 429 after the per-minute engineering limit", async () => {
+    /* M1b (05/12/2026): الحد 60/دقيقة بنافذة ثابتة تتصرّف عند كل دقيقة
+     * جديدة، فعلى مشغّل CI بطيء تتوزع الطلبات على دقيقتين ولا تبلغ 60 في
+     * نافذة واحدة فيبقى الرفض false (موثق في AUDIT-REPORT.md §18.5 —
+     * رشّة قائمة في main نفسها؛ أصلها إيداع 7d737e44، ونجاحها في run
+     * 1188/1190 محض حظ زمني). الحسم الحرفي الموثق هناك (نمط
+     * auth.session.test.ts:277-291): زرع حد أدنى للمسار الإداري قبل
+     * الحلقة — PUT /api/admin/settings/rate.limits بقيمة
+     * {"quantityChecksPerMinute": 5} — ثم استرجاع الوضع السخي بعدها،
+     * فيصبح الرفض حتميّاً في أي نافذة وعلى أي مشغّل بلا مساس بالادعاء
+     * (الحد نفسه إشارة هندسية قابلة للضبط، EX-O16). */
+    const putRateLimits = async (value: Record<string, number>): Promise<Response> =>
+      worker.fetch("/api/admin/settings/rate.limits", {
+        method: "PUT",
+        headers: {
+          "content-type": "application/json",
+          origin: worker.origin,
+          "x-micro-api": "1",
+          cookie: adminCookie,
+        },
+        body: JSON.stringify({ value }),
+      });
+    const planted = await putRateLimits({ quantityChecksPerMinute: 5 });
+    expect(planted.status).toBe(200);
     let refused = false;
     for (let i = 0; i < 70 && !refused; i += 1) {
       const response = await apiPost(worker, null, "/api/market/quantity-check", {
@@ -270,6 +305,16 @@ describe("API-01 — the public quantity-check path is rate-limited", () => {
       }
     }
     expect(refused).toBe(true);
+    // Restore the generous harness posture for the rest of the suite.
+    const restored = await putRateLimits({
+      submissionsPerDay: 1000,
+      imagesPerDay: 1000,
+      reportsPerDay: 1000,
+      guestReadsPerMinute: 100_000,
+      authStartsPerMinute: 100_000,
+      quantityChecksPerMinute: 100_000,
+    });
+    expect(restored.status).toBe(200);
   });
 });
 

@@ -325,7 +325,12 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
      * ECONNRESET كتابةً بلا أي استجابة وصلت (شوهد في CI run 1189/1190
      * وبتشغيل محلي 30/11/2026؛ إنتاجًا حافة Cloudflare تستوعب الطلب كاملًا).
      * لا شيء قُرئ ولا استجابة وصلت قبلها، فإعادة المحاولة على هذا النقل
-     * وحده محايدة تمامًا — وضعية الاختبار كاملة كما هي. */
+     * وحده محايدة تمامًا — وضعية الاختبار كاملة كما هي.
+     * M1b (05/12/2026): المحاولة الأولى من run 46590222381 (01/12/2026)
+     * أثبتت أن الرشّة قد تتجاوز سقف المحاولات الثلاث (ثلاث ECONNRESET
+     * متتالية فاندلعت من الالتقاط) — فوسّع السقف إلى عشر محاولات مع
+     * مهلة صغيرة متصاعدة بينها: كل محاولة محايدة بالتعليل نفسه، والحد
+     * الأعلى للزمن المضاف نحو 900ms في أسوأ حالة. */
     const fetchGoneRoute = async (): Promise<Response> => {
       for (let attempt = 1; ; attempt += 1) {
         try {
@@ -342,7 +347,8 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
           });
         } catch (error) {
           const code = (error as { cause?: { code?: string } }).cause?.code;
-          if (attempt >= 3 || code !== "ECONNRESET") throw error;
+          if (attempt >= 10 || code !== "ECONNRESET") throw error;
+          await new Promise(resolve => setTimeout(resolve, 20 * attempt));
         }
       }
     };
