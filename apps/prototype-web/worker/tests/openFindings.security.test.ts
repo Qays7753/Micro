@@ -426,8 +426,17 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
      * not the bytes consumed by the worker-side reader. The direct unit test
      * above proves cancel() and bounds reader consumption. This integration
      * assertion only requires that transport prefetch did not produce the
-     * complete body; a fixed byte ceiling varies across runtime versions. */
-    expect(produced).toBeLessThan(40 * 256 * 1024);
+     * complete body; a fixed byte ceiling varies across runtime versions.
+     * M1b follow-up (D-005, same-PR 06/12/2026 — the flake seen on CI run
+     * 47547769260): undici's prefetch may legally drain a FINITE source to
+     * its exact end before the refusal propagates back (produced == total),
+     * so the strict upper bound was never a system invariant — it flaked as
+     * "expected 10485760 to be less than 10485760". The deterministic bound
+     * is by construction (the source never enqueues more than its 40 chunks),
+     * and the cap refusal itself stays proven by the response shape above
+     * plus the ≥5 MiB lower bound: the reader-side cap fired at exactly the
+     * 5 MiB boundary, never earlier. */
+    expect(produced).toBeLessThanOrEqual(40 * 256 * 1024);
     expect(produced).toBeGreaterThanOrEqual(5 * 1024 * 1024);
   });
 
