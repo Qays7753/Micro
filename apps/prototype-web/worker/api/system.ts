@@ -67,12 +67,20 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
     }
     const parsed = value as Record<string, unknown>;
     const out: Record<string, number> = {};
+    /* M1b (05/12/2026): quantityChecksPerMinute يقبل هنا الآن — الحد
+     * موجود في RateLimits ويقرأه فرض API-01 (worker/ratelimit.ts) لكن
+     * لم يكن مقبولاً في سطح الإعداد الإداري أبدًا؛ إضافته تكمل التصميم
+     * القائم (إشارة هندسية قابلة لضبط المشرف كالحدود الأخرى، EX-O16)
+     * وتحسم رشّة API-01 الموثقة (AUDIT-REPORT.md §18.5: نافذة الدقيقة
+     * الثابتة 60/دقيقة تتصرّف عند كل دقيقة جديدة فتوزّع الطلبات على
+     * دقيقتين على مشغّل بطيء ولا يرفض أحدها). */
     for (const key of [
       "submissionsPerDay",
       "imagesPerDay",
       "reportsPerDay",
       "guestReadsPerMinute",
       "authStartsPerMinute",
+      "quantityChecksPerMinute",
     ]) {
       const raw = parsed[key];
       if (raw === undefined) continue;
