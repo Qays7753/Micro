@@ -39,6 +39,7 @@ import {
 import { askConsentGrant, askConsentRevoke, askQuestion, askStatus } from "./api/ask.ts";
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
+import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
 import { registerManageRoutes } from "./routes.manage.ts";
 import { registerManageV2Routes } from "./api/manageV2.ts";
 import { registerManageV2ProductRoutes } from "./api/manageV2Products.ts";
@@ -318,6 +319,11 @@ export function buildRouter(): ApiRouter {
   );
   registerMarketRoutes(router);
   registerDeliveryRoutes(router);
+  // Delivery v2 foundation (plan part 2أ) — every party-facing route is
+  // fail-closed behind the delivery_v2 flag (closed until 4ج) inside the
+  // module itself; the state read stays ungated so the client can render
+  // the honest closed state.
+  registerDeliveryV2Routes(router);
   registerManageRoutes(router);
   registerManageV2Routes(router);
   registerManageV2ProductRoutes(router);

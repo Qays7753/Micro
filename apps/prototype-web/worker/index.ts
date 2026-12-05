@@ -12,6 +12,7 @@ import { assertSameOrigin } from "./auth/csrf.ts";
 import type { Env } from "./env.ts";
 import { errorResponse, jsonResponse } from "./http.ts";
 import { processDueReminders } from "./api/reminders.ts";
+import { runDeliveryScheduledTick } from "./application/delivery/scheduledTask.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -88,12 +89,21 @@ export default {
    * the trigger itself is an owner/Manus Cloudflare setup step (Cron Trigger
    * on the Pages project — see worker/README.md), with the admin endpoint
    * POST /api/admin/reminders/due as the manual fallback. Idempotent; never
-   * transitions product state (no auto-close ever). */
+   * transitions product state (no auto-close ever).
+   *
+   * Delivery v2 scheduled structure (delivery plan part 2أ, plan §3.3 —
+   * COMPLETELY ISOLATED from the contract-19 processor above: separate
+   * module, separate dispatch, zero shared code, per the owner's answer to
+   * phase-1 question 4): runs the delivery v2 tick — today the G-03 box
+   * retention purge plus an EMPTY automatic-transition registry that the
+   * later build parts (3ب, 3ج…) fill in. Idempotent; manual fallback
+   * POST /api/admin/delivery-v2/scheduled/run. */
   async scheduled(_controller: unknown, env: Env, _ctx: unknown): Promise<void> {
     if (!env.DB) return;
     const db = withDbEnv(env).DB;
     try {
       await processDueReminders(db, Date.now());
+      await runDeliveryScheduledTick(db, Date.now());
     } finally {
       await endDb(db);
     }

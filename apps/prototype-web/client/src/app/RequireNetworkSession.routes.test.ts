@@ -26,9 +26,20 @@ function routerComponentRoutes(): RouteLine[] {
   return matches.map(match => ({ path: match[1], component: match[2].trim() }));
 }
 
-/** عائلة مانج المحمية: كل أسطح مانج-في₂ وأفواهها في الشريط (P-10/P-20/P-30). */
+/** عائلة مانج المحمية: كل أسطح مانج-في₂ وأفواهها في الشريط (P-10/P-20/P-30).
+ * ديليفري v2 — الجزء 2أ من خطة التسليم (نفس-الـPR 06/12/2026): أسطح
+ * G-03/G-05 (/v2/notifications*) محاطة بـ requireSession عمدًا — الإشعارات
+ * والاشتراكات تُقرأ وتُكتب بجلسة موثّقة فقط (12.1)، وهي خارج عائلة مانج
+ * فتُضاف هنا للسماح بغلفها المقصود دون كسر العقد الميكانيكي. */
 function isManageFamilyRoute(path: string): boolean {
-  return path.startsWith("/manage") || path === "/finance" || path === "/orders" || path === "/";
+  return (
+    path.startsWith("/manage") ||
+    path === "/finance" ||
+    path === "/orders" ||
+    path === "/" ||
+    path === "/v2/notifications" ||
+    path === "/v2/notifications/setup"
+  );
 }
 
 describe("بوابة الدخول — مزامنة ميكانيكية مع الموجّه الحي", () => {
