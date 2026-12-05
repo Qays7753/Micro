@@ -1,5 +1,7 @@
 # حالة Micro الحية
 
+> ⚠️ قديم منذ 23/11/2026. الإنتاج اليوم متصل بقاعدة البيانات والوسائط ودخول Google. يُحدَّث في المرحلة 1 (البند 1.8) من docs/delivery/implementation-plan.md.
+
 **الحالة:** `CURRENT / UPDATE WITH EVERY MERGED SLICE`
 **آخر تحديث:** 23 نوفمبر 2026 — رأس `origin/main` عند بدء متابعة ما بعد الدمج هو `3dc26ee0accabce74547821ed58f034db88fbf0f` (دمج PR #385 عادي بلا بادئة تخطٍ). نجح CI على SHA الدمج (run 45223275102) ونشر Pages تلقائيًا (834779de-e410-4b3c-b4fe-3d6eedbe29d8)؛ عاد الموقعان 200، بينما `/api/health` يرد `503 network_not_configured` لغياب DB/MEDIA. لا خدمات متصلة ولا بيانات حقيقية، ولم تتغير إعدادات Cloudflare أو قاعدة البيانات.
 **التاريخ:** كل سجل الشرائح والموجات المؤرخ (§9–§138 وفقرات المتابعة قبل 2026-10-01) في [`current-state-log.md`](current-state-log.md) — append-only ولا يُحمَّل مع هذا الملف.
