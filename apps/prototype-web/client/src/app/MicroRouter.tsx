@@ -99,6 +99,29 @@ const DeliveryBookingEditor = lazy(() => import("@/pages/DeliveryBookingEditor")
 const DeliveryBookingDetail = lazy(() => import("@/pages/DeliveryBookingDetail"));
 const DeliveryDrivers = lazy(() => import("@/pages/DeliveryDrivers"));
 const DeliveryReviewQueue = lazy(() => import("@/pages/DeliveryReviewQueue"));
+/* ديليفري v2 (خطة التسليم 2أ): G-03/G-05 خلف بوابة المفتاح delivery_v2
+ * (مغلق حتى 4ج) وبوابة الجلسة — الإشعارات تُطلب بجلسة موثّقة. */
+const DeliveryNotificationsPage = lazy(() => import("@/pages/delivery/DeliveryNotificationsPage"));
+const DeliveryNotificationsSetupPage = lazy(() => import("@/pages/delivery/DeliveryNotificationsSetupPage"));
+const DeliveryV2GateLazy = lazy(() =>
+  import("@/pages/delivery/DeliveryV2Gate").then(mod => ({ default: mod.DeliveryV2Gate })),
+);
+/* مسارات G-03/G-05 مركّبة عند مستوى الوحدة (مراجع مستقرة للموجه):
+ * البوابة الصادقة للمفتاح ثم الصفحة. */
+function DeliveryNotificationsRoute() {
+  return (
+    <DeliveryV2GateLazy>
+      <DeliveryNotificationsPage />
+    </DeliveryV2GateLazy>
+  );
+}
+function DeliveryNotificationsSetupRoute() {
+  return (
+    <DeliveryV2GateLazy>
+      <DeliveryNotificationsSetupPage />
+    </DeliveryV2GateLazy>
+  );
+}
 const DriverPortal = lazy(() => import("@/pages/DriverPortal"));
 /* EX-D21 (Phase B): مدخل Ask Micro الشامل — عمق موحد للسياقين. */
 const AskMicro = lazy(() => import("@/pages/AskMicro"));
@@ -233,6 +256,15 @@ export function MicroRouter() {
             <Route path="/delivery/review" component={DeliveryReviewQueue} />
             <Route path="/driver" component={DriverPortal} />
             <Route path="/driver/booking/:id" component={DriverBookingDetail} />
+            {/* ديليفري v2 (خطة التسليم 2أ بند 6/7): G-03 صندوق الإشعارات
+                وG-05 تفعيل الإشعارات وتجربتها — خلف بوابة المفتاح الصادقة
+                وببوابة الجلسة؛ المسار القائم /driver و/delivery كما هي
+                حتى إزالة القديم في 4ب. */}
+            <Route path="/v2/notifications" component={requireSession(DeliveryNotificationsRoute)} />
+            <Route
+              path="/v2/notifications/setup"
+              component={requireSession(DeliveryNotificationsSetupRoute)}
+            />
             <Route path="/ask" component={AskMicro} />
             {/* G02 (Q129): لوحة المشرف — مسار خاص بوحدة منفصلة، محمي خادميًا؛
                 غير المشرف يرى رفضًا صادقًا داخلها لا إخفاء تنقل فقط. */}

@@ -108,6 +108,17 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * بملفاتهما في M6.1 — الباب يبقى قارئًا نقيًا). */
   "ask/index.ts",
   "delivery/deliveryService.ts",
+  /* ديليفري v2 — الجزء 2أ من خطة التسليم (نفس-الـPR، 06/12/2026): أساس
+   * ديليفري v2 — الأربعة قراءة صرفة بالمعنى الحرفي: خدمة العميل الجديدة
+   * (deliveryV2Service.ts: قراءة حالة المفتاح والمشروعات والإشعارات عبر
+   * باب الشبكة + كتابات HTTP بمفاتيح تكرار، لا كتابة تخزين محلي أبدًا)
+   * وثلاثية كتالوج النصوص (keys.ts: مفاتيح المواصفة، ar.ts: القيم
+   * العربية الثابتة، index.ts: باب البحث فاشلًا مغلقًا) بنمط بيت مانج
+   * نفسه (M1.8/M1.9a). صنّفت وفق قاعدة D-04/R10A-F-019. */
+  "delivery/deliveryV2Service.ts",
+  "delivery/strings/ar.ts",
+  "delivery/strings/index.ts",
+  "delivery/strings/keys.ts",
   "delivery/index.ts",
   "diagnostics/index.ts",
   "diagnostics/localDiagnosticsService.ts",

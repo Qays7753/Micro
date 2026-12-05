@@ -6,6 +6,7 @@
 import { audit, listNotifications, notify, isNotificationType } from "../audit.ts";
 import { nowMs } from "../clock.ts";
 import { putSetting, type Db } from "../db/db.ts";
+import { validateDeliveryV2SettingValue } from "../application/delivery/settings.ts";
 import { validateCategoryTree } from "../domain/market.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
@@ -117,6 +118,32 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
   "market.categories": value => {
     return validateCategoryTree(value);
   },
+  /* Delivery v2 (plan part 2أ — خطة التنفيذ §المرحلة 2): the feature flag
+   * plus the four [اقتراح] settings of data-model.md §4. The flag stays
+   * CLOSED until the owner opens it in part 4ج (plan §3.2); validation is
+   * the one shared coercer in application/delivery/settings.ts so the
+   * allowlist and the reader can never drift apart. */
+  ...Object.fromEntries(
+    [
+      "delivery_v2",
+      "delivery.evidence_expiry_warn_days",
+      "delivery.max_fare_minor",
+      "delivery.notify_no_reply_hours",
+      "delivery.notifications_retention_days",
+    ].map(key => [
+      key,
+      (value: unknown) => {
+        const coerced = validateDeliveryV2SettingValue(key, value);
+        if (coerced === null) {
+          throw new HttpError(400, "bad_request", {
+            field: "value",
+            reason: `invalid_${key.replace(/\./g, "_")}`,
+          });
+        }
+        return coerced;
+      },
+    ]),
+  ),
 };
 
 /** PUT /api/admin/settings/:key — admin-only, allowlisted network settings. */

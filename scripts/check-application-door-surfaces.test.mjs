@@ -62,7 +62,7 @@ function fixtureRoot(doorContent = DOOR_OK) {
 }
 
 describe("application door surfaces (R5/S2 — PC-3 exact value+type pin)", () => {
-  it("live repo: all 16 doors + the root file match the registered baseline", () => {
+  it("live repo: all 17 doors + the root file match the registered baseline", () => {
     /* S10 (UNIT-030 — أمر b56967d8/DOC-019، نفس-الـPR): بيت أدوات التخطيط
      * النقي بابه المسجل planning/index.ts (29 ← 30)؛ الأسطح (قيمًا وأنواعًا)
      * مثبتة بالأساس المحدث نفسه-الـPR.
@@ -83,10 +83,15 @@ describe("application door surfaces (R5/S2 — PC-3 exact value+type pin)", () =
      * catalog/collections/cost/drafts/finance/financial-pulse/financial-records/
      * follow-up/fulfillment/home/inventory/loans/owner-money/parties/scheduling/
      * suppliers) وأسطح time/ask/transfers انكمشت مع ملفاتها المحذوفة —
-     * 37 ← 16 إعادة إرساء موثقة في الأساس بنفس الالتزام. */
+     * 37 ← 16 إعادة إرساء موثقة في الأساس بنفس الالتزام.
+     * ديليفري v2 — الجزء 2أ من خطة التسليم (نفس-الـPR 06/12/2026): باب
+     * كتالوج نصوص ديليفري الجديد application/delivery/strings/index.ts
+     * سُجل بسطحه الحي (٤ قيم + نوع واحد) في الأساس، وباب ديليفري نفسه
+     * اتسع بأسطح v2 الخمسة أنواع وسبع قيم — 16 ← 17؛ بلا أي تغيير في
+     * الحارس نفسه. */
     const result = checkApplicationDoorSurfaces(REPO_ROOT);
     expect(result.ok).toBe(true);
-    expect(result.stats.doors).toBe(16);
+    expect(result.stats.doors).toBe(17);
     expect(result.stats.rootFiles).toBe(1);
     expect(result.violations).toEqual([]);
   });

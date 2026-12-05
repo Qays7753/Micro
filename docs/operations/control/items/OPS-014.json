@@ -1,0 +1,101 @@
+{
+  "id": "OPS-014",
+  "title": "بناء ديليفري v2 المتصل من الجزء 2أ إلى 4ج — الأساس وقطع التوصيل والدورة الكاملة والإطلاق وفق برومت البناء المعتمد",
+  "type": "FEATURE",
+  "status": "IN_PROGRESS",
+  "priority": "P1",
+  "stage": "delivery-build-2026-12-06",
+  "summary": "تنفيذ برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md على فرع delivery/phase1): تسعة أجزاء متتالية على الفرع الموحد للبناء delivery/build (مفرّع من delivery/phase1؛ لا دمج إلى main قبل بوابة المرحلة 4 وقبول المالك): 2أ الأساس (توحيد المشروع بجدول network_project بخيار ج، والمعرّفات المتسلسلة D-1042/B-20931، والإعدادات من network_settings وحدها، والسجل الدائم delivery_booking_event/delivery_driver_event المحروس من التحديث والحذف، وهيكل المهمة المجدولة المعزول، والإشعارات وصندوقها G-03 وWeb Push G-05، وتبديل الواجهة G-04، ومفتاح الميزة delivery_v2 المغلق حتى 4ج، وكتالوج النصوص dl.*) ثم 2ب قطع التوصيل، فمرحلة 3 الكاملة (السائق والدليل والحجز والتنفيذ والتقييم)، فمرحلة 4 (الدفعة الثانية وإزالة القديم بلا ترحيل بيانات وفق D-003 والإطلاق). القرار D-003 حاكم: لا مستخدمين ولا بيانات وقاعدة الإنتاج فارغة تماماً، وأي جدول غير فارغ قبل حذفه يوقف البناء فوراً. المرجع الملزم: micro-delivery-ux-spec.md وimplementation-plan.md §2–§4. أمر المالك 06/12/2026: النفاذ الكامل المتصل بلا توقف (سجل الافتراضات في تقارير الأجزاء docs/delivery/reports/part-*.md والتراكر docs/delivery/TRACKER.md محدّث في كل جزء بنفس الالتزام).",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "NOT_APPLICABLE",
+  "owner": "ZAI — sole writer under the owner's adopted build prompt of 05/12/2026 and the owner's full-continuation order of 06/12/2026, branches delivery/build + delivery/part-*",
+  "tests_required": [
+    "apps/prototype-web/worker/tests/delivery.v2.foundation.test.ts — أساس 2أ: الهجرة 0021 على قاعدة فارغة، والتسلسلات الرقمية متمايزة رتيبة، والسجل الدائم يرفض UPDATE/DELETE ويقبل INSERT، والمفتاح delivery_v2 مغلق افتراضياً وكل مسار v2 المواجه للأطراف فاشل مغلق خلفه",
+    "apps/prototype-web/client/src/application/delivery/strings/stringsCatalog.test.ts — الكتالوج dl.* فاشل مغلق: مفتاح مجهول أو متغير ناقص يرمي، لا سقوط صامت",
+    "كل جزء لاحق باختباراته مع الكود في نفس الجزء (قاعدة البرومت §1) والبوابة المحلية الكاملة خضراء قبل كل دفعة"
+  ],
+  "layers": [
+    "apps/prototype-web/client/src/application/delivery",
+    "apps/prototype-web/client/src/components/delivery",
+    "apps/prototype-web/client/src/pages/delivery",
+    "apps/prototype-web/worker/application/delivery",
+    "apps/prototype-web/worker/api/deliveryV2.ts",
+    "apps/prototype-web/worker/db/migrations-pg",
+    "scripts",
+    "docs"
+  ],
+  "source": {
+    "report": "برومت البناء المتصل من 2أ إلى 4ج المعتمد من المالك قيس 05/12/2026 (المصدر: أمر المالك عبر Manus على فرع delivery/phase1 — docs/delivery/prompts/build-2-to-4.md)، وأمر المالك المباشر 06/12/2026 بالنفاذ الكامل المتصل حتى النهاية بلا توقف مع الحفاظ على البيئة (لا إعادة استنساخ). شرط البداية (القسم 0): مهام المرحلة 1 الأربع M1b/M2/M3/M4 منفذة بدلائلها (PRs #393–#398 على delivery/phase1 بCI أخضر من المحاولة الأولى) وتقريرها النهائي reports/phase-1-to-owner.md يثبت التوقف الإلزامي قبل 2أ؛ أمر المالك 06/12/2026 بالنفاذ الكامل هو فتح البوابة المرجوة (الافتراضات المسجلة في تقارير الأجزاء وفق §4 من البرومت).",
+    "discovered_at_sha": "53f767620ef0be9fca35985cf8fcafb78b8176e4",
+    "evidence": [
+      "docs/delivery/prompts/build-2-to-4.md",
+      "docs/delivery/micro-delivery-ux-spec.md",
+      "docs/delivery/implementation-plan.md",
+      "docs/delivery/TRACKER.md",
+      "docs/delivery/reports/phase-1-to-owner.md"
+    ]
+  },
+  "acceptance": [
+    "كل جزء من التسعة يُبنى على فرع خاص بجزء واحد لكل PR إلى delivery/build ودمج --no-ff بعد CI أخضر (لا دمج إلى main قبل بوابة المرحلة 4 وقبول المالك).",
+    "التراكر docs/delivery/TRACKER.md يُحدّث في نفس الالتزامات: قيد التنفيذ عند البدء ومنتهية مع SHA ونتيجة الاختبارات عند الإغلاق، وتقرير قصير لكل جزء في docs/delivery/reports/part-<رقم>.md.",
+    "مفتاح delivery_v2 يبقى مغلقاً حتى موافقة المالك في 4ج؛ كل مسار v2 مواجه للأطراف فاشل مغلق خلفه (فشل مغلق حتمي).",
+    "قبل أي migration تحذف أو تغيّر جدولاً أو عموداً: SELECT count(*) على الجدول — أي صف أكبر من صفر يوقف المهمة فوراً ويُبلغ للمالك؛ ونسخة احتياطية موثقة قبل أي migration مدمّرة.",
+    "لا تغيير على مكوّنات مانج المشتركة أو منطقها المالي؛ إن لزم تغيير مشترك وثّق وتوقف.",
+    "راجع docs/expansion/security-findings-status.md في كل جزء وسجل أثره على النتائج المفتوحة؛ لا اختبار بحسابات حقيقية (بوابة M3 قائمة).",
+    "اختبار الجهاز الحقيقي والإنتاج: NOT_EXECUTED حسب D-004 — خطوات الاختبار تُكتب في تقرير الجزء وتُسجل النتيجة NOT_EXECUTED ويمضي البناء.",
+    "التقرير النهائي docs/delivery/reports/final.md بعد 4ج يجمع ما بُني وكل SHA والاختبارات وما لم يُنفّذ والنتائج الأمنية وما يحتاج قرار المالك."
+  ],
+  "areas": [
+    "docs/delivery/prompts/build-2-to-4.md",
+    "docs/delivery/TRACKER.md",
+    "apps/prototype-web/worker/db/migrations-pg/0021_delivery_v2_foundation.sql",
+    "apps/prototype-web/worker/application/delivery",
+    "apps/prototype-web/worker/api/deliveryV2.ts",
+    "apps/prototype-web/client/src/application/delivery",
+    "apps/prototype-web/client/src/components/delivery",
+    "apps/prototype-web/client/src/pages/delivery"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/control/README.md",
+    "docs/operations/control/schemas/item.schema.json"
+  ],
+  "evidence": [
+    "apps/prototype-web/worker/tests/delivery.v2.foundation.test.ts",
+    "apps/prototype-web/client/src/application/delivery/strings/stringsCatalog.test.ts",
+    "docs/delivery/reports/phase-1-to-owner.md"
+  ],
+  "dependencies": [
+    "OPS-011",
+    "OPS-012",
+    "OPS-013"
+  ],
+  "related_items": [
+    "OPS-011",
+    "OPS-012",
+    "OPS-013"
+  ],
+  "updated_at": "2026-12-06",
+  "status_history": [
+    {
+      "status": "READY",
+      "changed_at": "2026-12-05",
+      "actor": "owner-build-prompt-2026-12-05",
+      "reason": "اعتماد المالك برومت البناء المتصل من 2أ إلى 4ج مع اكتمال شرط البداية (مهام المرحلة 1 الأربع منفذة بدلائلها وأدلتها)."
+    },
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-06",
+      "actor": "ZAI",
+      "reason": "أخذ العمل على فرع البناء delivery/build (المفرّع من delivery/phase1 عند 53f76762) وفرع الجزء delivery/part-1-2a-foundation لأجل أمر المالك بالنفاذ الكامل المتصل."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-06",
+      "actor": "ZAI",
+      "reason": "بدء تنفيذ الجزء 2أ (الأساس) — القاعدة فارغة تماماً وفق D-003 والهجرة 0021 تنشئ جداولها جديدة فارغة؛ مفتاح delivery_v2 مغلق افتراضياً حتى 4ج."
+    }
+  ],
+  "migration_baseline": true,
+  "next_action": "إكمال الجزء 2أ (الأساس) حتى PR ودمج --no-ff ثم المتابعة المتصلة 2ب فمرحلة 3 فمرحلة 4 وفق ترتيب البرومت §3 مع تحديث التراكر وتقارير الأجزاء. ملاحظة أساس الهجرة: D-003 — قاعدة الإنتاج فارغة تماماً (لا مستخدمين ولا بيانات)؛ الهجرة 0021 تنشئ جداولها جديدة فارغة ولا تحذف شيئاً؛ إزالة القديم وإسقاط الجداول الفارغة في 4ب بعد عدّ الصفوف والنسخة الاحتياطية؛ آخر هجرة: 0021_delivery_v2_foundation.sql."
+}

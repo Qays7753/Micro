@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "c278284a720abe586d961566d4e1b5fc687e9fc1",
+  "head": "53f767620ef0be9fca35985cf8fcafb78b8176e4",
   "pages": {
-    "total": 68,
+    "total": 71,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -182,6 +182,24 @@
         "kind": "named-reference",
         "evidence": [
           "pages/admin/AdminPanel.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DeliveryNotificationsPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DeliveryNotificationsPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DeliveryNotificationsSetupPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DeliveryNotificationsSetupPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DeliveryV2Gate.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DeliveryV2Gate.dom.test.tsx"
         ]
       },
       "pages/manage/ActivityDetailPage.tsx": {
