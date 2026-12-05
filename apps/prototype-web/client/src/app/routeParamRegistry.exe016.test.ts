@@ -76,6 +76,11 @@ const DOCUMENTED_PARAMS: Readonly<Record<string, string>> = {
     "تدقيق ما بعد التنفيذ: سياق تدفق العودة بعد الانقطاع يصل OP-RECONCILE (context=return_after_absence §7.2-5)",
   c: "تدقيق ما بعد التنفيذ: نص العدة الصندوقية المحفوظة في رجوع P-52 (ReconcilePage)",
   a: "تدقيق ما بعد التنفيذ: نص العدة الحسابية المحفوظة في رجوع P-52 (ReconcilePage)",
+  /* ديليفري v2 — الجزء 3أ من خطة التسليم (نفس-الـPR 06/12/2026): رقاقة
+   * فلتر قوائم إدارة التوصيل (A-02 طلبات السائقين: new/resubmitted/edits،
+   * وA-05 كل السائقين بالحالة) — قيمة عرض واحدة تُقرأ عند الفتح فقط. */
+  filter:
+    "ديليفري v2 3أ: رقاقة فلتر طابور A-02 (new/resubmitted/edits) وقائمة A-05 (approved/in_review/rejected/suspended/paused)",
   /* تدقيق ما بعد التنفيذ (الالتزام d3365fdc): جملة مقدمة P-13 تظهر فقط
    * إذا جاء الزائر من تتبّع طلبات P-12 (?seen=1). */
   seen: "تدقيق ما بعد التنفيذ: جملة مقدمة P-13 الشرطية من P-12 (seen=1 — ReturnBalancesPage)",

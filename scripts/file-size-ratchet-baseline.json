@@ -18,7 +18,9 @@
     "m2_13_import_transfer_watch": "M2.13 (مانج-في₂ المرحلة 2 — الموجة J، ARCH-007، 2026-11-27): استيراد مظروف النقل v2 `apps/prototype-web/worker/application/manage/importTransfer.ts` (رفض v1 الصريح + بصمة التنفيذ الواحد + الثوابت السبعة قبل الكتابة + سباق SRV-07 + إعادة تخطيط المعرفات بكل مرجع) دخل شريط المراجعة WATCH من يومه — إدراجات الأعمدة الصريحة الثلاثة عشر لكل جدول §3 هي حجمه الشرعي (أعمدة ثابتة لا أسماء من بيانات المظروف)؛ منع «التنفيذ الثاني» لبصمة المظروف يقتضي هذا التجميع؛ لا تصعيد صامت.",
     "m5_8_manage_v2_watch": "M5.8/M5.9 (مانج-في₂ المرحلة 5 — ARCH-007، 2026-11-28): خمسة ملفات دخلت أشرطة المراجعة من يومها بنمط إخوتها الموثق — أشكال القراءات api/shapes.ts (408 WATCH) وكتاباتها api/writes.ts (476 WATCH) ونموذج التحصيل OpCollectPage (489 WATCH) وتدفق البيع OpSalePage (863 SPLIT_CANDIDATE بعد قسمة خطوتي P-61/P-62 إلى OpSaleLineSteps) ومصحِّح الدومين correct.ts (421 WATCH بإغلاق قائمة §5 وتفاصيل P-80)؛ إرساءات تأسيسية في الراتشة تقيد القيم والنمو اللاحق. تصحيح نمط M2.11: بوابة M5.8 سبقت staging الملفات الجديدة (غير متتبَّعة = غير مقيسة) فأُسست صفوفها هنا؛ لا تصعيد صامت.",
     "m61_deletion_census": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): deliberate same-PR cleanup sanctioned by rule 3 — 318 baseline rows for files deleted in the old-Manage deletion wave (DELETION-MANIFEST.md) were removed (523 -> 205 rows); every removed row pointed at a path no longer in the tree, so no growth can hide behind this cleanup (the drift audit rejects row removal only for files still alive). Shrunk surviving files keep their tighter baseline values (shrinkage is allowed and reported with the gain-lock recommendation — no silent loosening).",
-    "ops010_neon_repair_watch": "OPS-010 (2026-12-01): سكربت إصلاح قاعدة Neon بأمر واحد دخل شريط المراجعة WATCH عند 440 nbLOC بولادته الثانية (تصليح PG18 + حالة A2 فوق ميله الأول 390 nbLOC في دمج 3636a038) بإرساء موثق ops010-2026-12-01-db-repair-pg18-a2 — سطح إصلاح المالك الواحد (سكربت + بيانات الحالة المتوقعة + اختبار واحد) يُراقب كوحدة واحدة؛ لا تصعيد صامت."
+    "ops010_neon_repair_watch": "OPS-010 (2026-12-01): سكربت إصلاح قاعدة Neon بأمر واحد دخل شريط المراجعة WATCH عند 440 nbLOC بولادته الثانية (تصليح PG18 + حالة A2 فوق ميله الأول 390 nbLOC في دمج 3636a038) بإرساء موثق ops010-2026-12-01-db-repair-pg18-a2 — سطح إصلاح المالك الواحد (سكربت + بيانات الحالة المتوقعة + اختبار واحد) يُراقب كوحدة واحدة؛ لا تصعيد صامت.",
+    "delivery3a_catalog_watch": "ديليفري v2 — الجزء 3أ (OPS-014، البناء المتصل 06/12/2026): بذر أساس لملفي كتالوج ديليفري v2 strings/ar.ts (579 WATCH) وstrings/keys.ts (569 WATCH) — دخولهما شريط المراجعة مباشرة مع توسيع الكتالوج بأسطح الجزء 3أ (D-01…D-16 وA-01…A-07، 273 مفتاحًا جديدًا فوق أساس 2أ/2ب)؛ كتالوجات نصية حصرية بلا منطق — قاعدة الكتالوج dl.* حصرًا وبلا نص خارج ar.ts؛ لا تصعيد صامت.",
+    "delivery3a_split_watch": "ديليفري v2 — الجزء 3أ (OPS-014، البناء المتصل 06/12/2026): بذر أساس لخمسة ملفات دخلت شريط المراجعة — قلب التقديم worker/application/delivery/driverApplication.ts (563 WATCH) وإدارة السائقين driverAdminDrivers.ts (480 WATCH) ومراجعة الإدارة driverAdminReview.ts (689 WATCH) بعد انقسام الملف الواحد 2678 nbLOC (SPLIT_NOW) إلى ست وحدات كلها تحت سقف شريط المراجعة (الخدمة الذاتية والقراءات والتحقق بقيت NORMAL)، وباب تطبيق العميل deliveryDriverV2Service.ts (557 WATCH) وصفحة تقديم السائق DriverApplicationPage.tsx (767 WATCH) — إرساءات تأسيسية بنفس-الـPR بتوثيق الانقسام في تقرير الجزء؛ لا تصعيد صامت."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -855,6 +857,34 @@
     },
     "apps/prototype-web/scripts/db-migrate.mjs": {
       "nbLoc": 442,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/delivery/strings/ar.ts": {
+      "nbLoc": 582,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/delivery/strings/keys.ts": {
+      "nbLoc": 569,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/driverApplication.ts": {
+      "nbLoc": 566,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts": {
+      "nbLoc": 480,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/driverAdminReview.ts": {
+      "nbLoc": 689,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts": {
+      "nbLoc": 557,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx": {
+      "nbLoc": 767,
       "band": "WATCH"
     }
   }

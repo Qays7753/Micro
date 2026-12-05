@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "R5/S2 ratchet baseline (check-application-door-surfaces.mjs): exact value+type export surfaces of every application door (any-depth index.ts) plus the production application root-file set. Widening, shrinking, an unregistered new door/nested barrel/root barrel/root file, a deleted door, or a wildcard export (export * / export * as ns) all FAIL. Deliberate surface changes update this file in the same PR with a dated note. | Dated additions (2026-11-22, Post-Group 6 continuous completion/DOC-041, owner order 7593b9c4): (G01) network door +4 values/+2 types for the account role-lifecycle commands (final decision ب/Q5); (G02) the NEW admin door registered with its exact surface — the Q129 Platform Admin panel unit (pages/admin + application/admin) built as a separate unit for later extraction, zero Manage financial access. | M5.4 (2026-11-28, Phase-5 continuous execution): manage/api door +1 value (fetchRecentActivity — آخر 5 حركات C-10 للصفحة P-30 §10) و+1 type (ActivityRow)؛ المسار GET /api/manage-v2/recent-activity قراءة فقط خلف R-24. | M5.5 (2026-11-28, Phase-5 continuous execution): manage/api door +3 values (addManageBox/mergeManageBoxes/splitManageBoxes — كتابات عمليات الصناديق §5 P-38/P-39/P-40). | M5.6 (2026-11-28, Phase-5 continuous execution): manage/api door +4 values (fetchActivityLog/fetchOperationDetails/fetchBalanceLine قراءات P-41/P-42/P-45 + addPriorBalance كتابة P-46) و+5 types. | M5.7 (2026-11-28, Phase-5): +3 values (فروق المطابقة قراءةً وإنهاؤها وتحويل §7.1-2) و+2 types. | M6.5 (2026-11-29, Phase-6 owner decision 3/D-8): network door -6 values/-7 types — قراءات السجلات والعائلات ومسار الترحيل القديم لخدمة Manage المتصلة (families/records/migrate) غادرت مع مخزن manage_record وخادمه؛ الباقي حالة الربط والوضع المحروس فقط (السطح المالي الحي في باب manage/api). | Post-Execution Audit (2026-11-29, owner-ordered autonomous audit): manage/api door +2 types (ManageOperationMessages/ManageCompanionData — عقد بيانات رسائل نتيجة العملة والرفيق المسطّحة كما يرسلها معالج M2.4 حرفيًا؛ كانت الصفحات تقرأ شكلًا متداخلًا لا يرسله الخادم فماتت نافذة P-72 على مسار التسليم)؛ PC-3 توسيع مقصود مؤرخ بنفس الـPR.",
+  "description": "R5/S2 ratchet baseline (check-application-door-surfaces.mjs): exact value+type export surfaces of every application door (any-depth index.ts) plus the production application root-file set. Widening, shrinking, an unregistered new door/nested barrel/root barrel/root file, a deleted door, or a wildcard export (export * / export * as ns) all FAIL. Deliberate surface changes update this file in the same PR with a dated note. | Dated additions (2026-11-22, Post-Group 6 continuous completion/DOC-041, owner order 7593b9c4): (G01) network door +4 values/+2 types for the account role-lifecycle commands (final decision ب/Q5); (G02) the NEW admin door registered with its exact surface — the Q129 Platform Admin panel unit (pages/admin + application/admin) built as a separate unit for later extraction, zero Manage financial access. | M5.4 (2026-11-28, Phase-5 continuous execution): manage/api door +1 value (fetchRecentActivity — آخر 5 حركات C-10 للصفحة P-30 §10) و+1 type (ActivityRow)؛ المسار GET /api/manage-v2/recent-activity قراءة فقط خلف R-24. | M5.5 (2026-11-28, Phase-5 continuous execution): manage/api door +3 values (addManageBox/mergeManageBoxes/splitManageBoxes — كتابات عمليات الصناديق §5 P-38/P-39/P-40). | M5.6 (2026-11-28, Phase-5 continuous execution): manage/api door +4 values (fetchActivityLog/fetchOperationDetails/fetchBalanceLine قراءات P-41/P-42/P-45 + addPriorBalance كتابة P-46) و+5 types. | M5.7 (2026-11-28, Phase-5): +3 values (فروق المطابقة قراءةً وإنهاؤها وتحويل §7.1-2) و+2 types. | M6.5 (2026-11-29, Phase-6 owner decision 3/D-8): network door -6 values/-7 types — قراءات السجلات والعائلات ومسار الترحيل القديم لخدمة Manage المتصلة (families/records/migrate) غادرت مع مخزن manage_record وخادمه؛ الباقي حالة الربط والوضع المحروس فقط (السطح المالي الحي في باب manage/api). | Post-Execution Audit (2026-11-29, owner-ordered autonomous audit): manage/api door +2 types (ManageOperationMessages/ManageCompanionData — عقد بيانات رسائل نتيجة العملة والرفيق المسطّحة كما يرسلها معالج M2.4 حرفيًا؛ كانت الصفحات تقرأ شكلًا متداخلًا لا يرسله الخادم فماتت نافذة P-72 على مسار التسليم)؛ PC-3 توسيع مقصود مؤرخ بنفس الـPR. (3أ — الجزء الثالث من البناء المتصل، 06/12/2026، بترخيص OPS-014: توسيع مقصود باب delivery بأسطح سائق ديليفري v2 كاملة — 33 قيمة و17 نوعًا من deliveryDriverV2Service (حالة السائق والتقديم بالخطوات الثماني والأسعار والخطوط واليوم الكامل وطلب تعديل الملف D-16، ولوحة الإدارة A-01…A-07 وA-14 وA-16)؛ v1 القائم كما هو حرفيًا.",
   "notes": [
     "S16 (DOC-025, 2026-11-03): home door surface re-anchored with UNIT-003 — the S16 view model types (glimpse + follow-up brief) replace the retired W43 shapes (facts/insight/period-number/today-item); PC-3 intentional change in the same PR.",
     "UXR-05/W04 (PERF-003 — عقد ٣٠ §2.2، تسجيل في فحوص المرحلة النهائية W05 2026-11-06): باب النشاط أضاف النوع ActivityReadPage لسطح سجل النشاط (قراءة بحد مُفصح عنه وhasMore حقيقي) — توسيع مقصود موثق في نفس الـPR #384 بأمر المرحلة النهائية (DOC-032/WS-248)؛ مستهلكه FinanceActivity واختباره activityService.paging/FinanceActivity.paging.",
@@ -35,16 +35,30 @@
         "searchAdminUsers",
         "suspendAdminIdentity"
       ],
-      "type": ["AdminDecision", "AdminQueueItem", "AdminQueues", "AdminUserResult"],
+      "type": [
+        "AdminDecision",
+        "AdminQueueItem",
+        "AdminQueues",
+        "AdminUserResult"
+      ],
       "wildcards": []
     },
     "ask": {
-      "value": ["AskHistoryService"],
-      "type": ["AskHistoryEntry"],
+      "value": [
+        "AskHistoryService"
+      ],
+      "type": [
+        "AskHistoryEntry"
+      ],
       "wildcards": []
     },
     "delivery": {
       "value": [
+        "DELIVERY_GOVERNORATES",
+        "DELIVERY_ROUTE_DAYS",
+        "DELIVERY_VEHICLE_TYPES",
+        "acceptDeliveryApplication",
+        "acceptDeliveryProfileChange",
         "answerContactAttempt",
         "attachDriverEvidence",
         "cancelDeliveryRequest",
@@ -56,6 +70,8 @@
         "decideDeliveryConsent",
         "decideDeliveryQuote",
         "declareCollection",
+        "deleteDeliveryDriverRoute",
+        "deliveryAdminSearch",
         "driverAcceptRequest",
         "driverCancelBeforePickup",
         "driverDeclare",
@@ -63,7 +79,14 @@
         "driverRequestDetail",
         "driverSubmitQuote",
         "fetchBookingDetail",
+        "fetchDeliveryAdminDrivers",
+        "fetchDeliveryAdminQueue",
+        "fetchDeliveryApplication",
+        "fetchDeliveryApplications",
+        "fetchDeliveryDriverLog",
+        "fetchDeliveryDriverState",
         "fetchDeliveryNotifications",
+        "fetchDeliveryProfileChange",
         "fetchDeliveryV2Projects",
         "fetchDeliveryV2State",
         "fetchDriverDirectory",
@@ -72,54 +95,103 @@
         "fetchDriverStatements",
         "fetchOwnerOverview",
         "fetchOwnerStatements",
+        "fetchSuspendImpact",
         "isDeliveryV2Closed",
         "markDeliveryNotificationsRead",
         "proposeDeliveryChange",
         "proposeDeliveryConsent",
         "rateDeliveryBooking",
+        "reactivateDeliveryDriver",
         "recordDeliveryInstructions",
+        "rejectDeliveryApplication",
+        "rejectDeliveryProfileChange",
+        "relativeSince",
         "reportNoShow",
         "revokeRecipientConsent",
+        "saveDeliveryDriverPrices",
+        "saveDeliveryDriverRoute",
+        "saveDeliveryDriverStep",
+        "saveDeliveryFullDay",
+        "saveDeliveryWorkArea",
         "sendDeliveryTestNotification",
         "setAcceptingNew",
+        "setDeliveryAcceptingNew",
+        "setDeliveryRouteWeek",
+        "submitDeliveryDriverApplication",
+        "submitDeliveryProfileEdit",
         "submitDeliveryRequest",
         "submitDriverApplication",
         "submitDriverStatement",
+        "suspendDeliveryDriver",
         "toggleSavedDriver",
+        "uploadDeliveryMedia",
         "uploadDriverEvidence",
         "uploadVehicleProof",
         "upsertDriverProfileDraft",
         "upsertDriverVehicleDraft",
+        "vehicleTypeCarries",
+        "vehicleTypeLabel",
+        "warnDeliveryDriver",
         "withdrawDeliveryChange",
         "withdrawDeliveryConsent"
       ],
       "type": [
+        "AdminApplicationDetail",
+        "AdminApplicationRow",
+        "AdminChangeDetail",
+        "AdminChangeRow",
+        "AdminDriverLogDto",
+        "AdminDriverRowDto",
+        "AdminQueueCounts",
+        "AdminSearchResultsDto",
         "BookingDetail",
         "DeliveryNotification",
+        "DeliveryRouteDay",
         "DeliveryV2Project",
         "DeliveryV2Settings",
         "DeliveryV2State",
+        "DeliveryVehicleType",
         "DriverDirectoryEntryDto",
+        "DriverDraft",
+        "DriverDuplicateDto",
         "DriverPortalState",
+        "DriverPriceView",
         "DriverRequestSummary",
+        "DriverRouteView",
+        "DriverStateView",
         "DriverStatementSummary",
+        "EvidenceDecisionInput",
         "OwnerRequestSummary",
+        "SuspendImpactDto",
         "TestNotificationResult"
       ],
       "wildcards": []
     },
     "delivery/strings": {
-      "value": ["DL_STRING_KEYS", "DL_STRINGS_AR", "t", "tf"],
-      "type": ["DeliveryStringKey"]
+      "value": [
+        "DL_STRING_KEYS",
+        "DL_STRINGS_AR",
+        "t",
+        "tf"
+      ],
+      "type": [
+        "DeliveryStringKey"
+      ]
     },
     "diagnostics": {
-      "value": ["localDiagnostics", "routeTemplateFor"],
+      "value": [
+        "localDiagnostics",
+        "routeTemplateFor"
+      ],
       "type": [],
       "wildcards": []
     },
     "estimates": {
       "value": [],
-      "type": ["CostEstimateInput", "CostEstimateService"],
+      "type": [
+        "CostEstimateInput",
+        "CostEstimateService"
+      ],
       "wildcards": []
     },
     "input": {
@@ -135,7 +207,9 @@
         "parseEnglishQuantityText",
         "percentToBpsExact"
       ],
-      "type": ["EnglishNumericKind"],
+      "type": [
+        "EnglishNumericKind"
+      ],
       "wildcards": []
     },
     "manage/api": {
@@ -243,8 +317,14 @@
       "wildcards": []
     },
     "manage/strings": {
-      "value": ["MANAGE_STRINGS_AR", "MANAGE_STRING_KEYS", "t"],
-      "type": ["ManageStringKey"],
+      "value": [
+        "MANAGE_STRINGS_AR",
+        "MANAGE_STRING_KEYS",
+        "t"
+      ],
+      "type": [
+        "ManageStringKey"
+      ],
       "wildcards": []
     },
     "market": {
@@ -345,26 +425,45 @@
         "previewPlanningCalculation",
         "suggestPlanningPrice"
       ],
-      "type": ["PlanningToolsResult"],
+      "type": [
+        "PlanningToolsResult"
+      ],
       "wildcards": []
     },
     "preferences": {
-      "value": ["isOfferingPreference"],
-      "type": ["BrowserPersistenceReading", "OfferingPreference", "PreferenceService", "ThemePreference"],
+      "value": [
+        "isOfferingPreference"
+      ],
+      "type": [
+        "BrowserPersistenceReading",
+        "OfferingPreference",
+        "PreferenceService",
+        "ThemePreference"
+      ],
       "wildcards": []
     },
     "security": {
-      "value": ["retireLocalLockRecord"],
-      "type": ["LockRetirementOutcome"],
+      "value": [
+        "retireLocalLockRecord"
+      ],
+      "type": [
+        "LockRetirementOutcome"
+      ],
       "wildcards": []
     },
     "time": {
-      "value": ["todayInAmman"],
+      "value": [
+        "todayInAmman"
+      ],
       "type": [],
       "wildcards": []
     },
     "transfers": {
-      "value": ["IMPORT_FILE_BYTES_LIMIT_MESSAGE", "MAX_IMPORT_FILE_UNITS", "isWithinImportFileBytes"],
+      "value": [
+        "IMPORT_FILE_BYTES_LIMIT_MESSAGE",
+        "MAX_IMPORT_FILE_UNITS",
+        "isWithinImportFileBytes"
+      ],
       "type": [
         "BoundRestoreIntent",
         "LocalTransferService",
@@ -377,5 +476,7 @@
       "wildcards": []
     }
   },
-  "rootFiles": ["resultCodes.ts"]
+  "rootFiles": [
+    "resultCodes.ts"
+  ]
 }

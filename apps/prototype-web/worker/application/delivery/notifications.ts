@@ -37,7 +37,34 @@ export const DELIVERY_V2_TARGETS = {
   notifications: "/v2/notifications",
   /** G-05 — the enable-and-test screen (trial notification lands here). */
   notificationsSetup: "/v2/notifications/setup",
+  /** D-03 — the application status screen (rejection/suspension land here). */
+  driverStatus: "/v2/driver/status",
+  /** D-04 — the welcome screen (acceptance lands here — ر-س1). */
+  driverWelcome: "/v2/driver/welcome",
+  /** D-13 — the driver profile (profile-edit decisions land here). */
+  driverProfile: "/v2/driver/profile",
+  /** D-05 — the requests list (§12.3 reactivation). Until 3ب builds D-05's
+   * route, reactivation notifications target the driver profile D-13 (the
+   * driver's real surface in 3أ) — 3ب retargets when D-05 lands. */
+  driverRequests: "/v2/driver/profile",
+  /** A-02 — the driver requests queue (§12.4 admin alerts on it). */
+  adminDriverRequests: "/v2/admin/delivery/requests",
 } as const;
+
+/** A-03 — one application's review screen (the driver profile id rides the path). */
+export function adminApplicationTarget(driverProfileId: string): string {
+  return `/v2/admin/delivery/requests/${driverProfileId}`;
+}
+
+/** A-04 — one profile-edit review screen. */
+export function adminProfileChangeTarget(changeId: string): string {
+  return `/v2/admin/delivery/changes/${changeId}`;
+}
+
+/** A-06 — one driver's log screen. */
+export function adminDriverLogTarget(driverProfileId: string): string {
+  return `/v2/admin/delivery/drivers/${driverProfileId}`;
+}
 
 export interface DeliveryV2Notification {
   identityId: string;

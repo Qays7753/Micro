@@ -73,11 +73,15 @@ describe("check-a11y-dialog-surfaces (R11 W4-0 interaction-model census guard)",
      * إصلاح الإنتاج 2026-12-01 (قرار المالك — إزالة شاشة /setup): حوار
      * «معلومات الإعداد» حُذف مع ملفه (pages/Setup.tsx) — السجل صار 4 أسطح
      * (4 ملفات بتصريح حي)؛ إزالة موثقة نفس-الـPR (راجع الملاحظة المؤرخة
-     * في السجل داخل الحارس). */
-    expect(stdout).toMatch(/4 سطحًا حواريًا مصنفًا/);
+     * في السجل داخل الحارس).
+     * ديليفري v2 — الجزء 3أ من خطة التسليم (نفس-الـPR 06/12/2026):
+     * +8 أوراق تأكيد ديليفري (D-02/D-13/D-14/D-15 وA-03/A-04/A-06/A-07)
+     * كلها بنموذج NESTED_CONFIRM الموثق — السجل صار 12 سطحًا (12 ملفًا
+     * بتصريح حي)؛ تصنيف موثق نفس-الـPR وفق بروتوكول الحارس. */
+    expect(stdout).toMatch(/12 سطحًا حواريًا مصنفًا/);
     const { ok, stats } = checkA11yDialogSurfaces(ROOT);
     expect(ok).toBe(true);
-    expect(stats.classified).toBe(4);
+    expect(stats.classified).toBe(12);
   });
 
   it("extracts string and expression dialog declarations from JSX", () => {

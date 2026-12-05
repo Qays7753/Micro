@@ -40,6 +40,7 @@ import { askConsentGrant, askConsentRevoke, askQuestion, askStatus } from "./api
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
+import { registerDeliveryV2DriverRoutes } from "./api/deliveryV2Driver.ts";
 import { registerManageRoutes } from "./routes.manage.ts";
 import { registerManageV2Routes } from "./api/manageV2.ts";
 import { registerManageV2ProductRoutes } from "./api/manageV2Products.ts";
@@ -324,6 +325,10 @@ export function buildRouter(): ApiRouter {
   // module itself; the state read stays ungated so the client can render
   // the honest closed state.
   registerDeliveryV2Routes(router);
+  // Delivery v2 driver (plan part 3أ — السائق، التقديم والقبول): the D-01…
+  // D-16 driver surfaces and the A-01…A-07 admin console, all fail-closed
+  // behind the delivery_v2 flag inside the module itself.
+  registerDeliveryV2DriverRoutes(router);
   registerManageRoutes(router);
   registerManageV2Routes(router);
   registerManageV2ProductRoutes(router);

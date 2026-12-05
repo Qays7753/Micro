@@ -11,7 +11,8 @@ import { ALLOWED_MEDIA_TYPES, MAX_MEDIA_BYTES, type Env, type R2Bucket } from ".
 import { HttpError } from "./http.ts";
 import { newId, type Db, type RuntimeEnv } from "./db/db.ts";
 
-export type MediaPurpose = "market_listing_media" | "driver_evidence" | "driver_vehicle_proof";
+export type MediaPurpose =
+  "market_listing_media" | "driver_evidence" | "driver_vehicle_proof" | "driver_photo";
 
 export interface MediaObjectRow {
   id: string;

@@ -53,10 +53,10 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (76 — M6.1 المرحلة ٦: القائمة أُعيد إرساؤها
+/* كل مسارات الموجّه المسجّلة (92 — M6.1 المرحلة ٦: القائمة أُعيد إرساؤها
  * على الموجّه الحي بعد حذف مسارات مانج المالية القديمة كلها مع صفحاتها؛
  * مسارات مانج-في₂ (M5.1–M5.9) والسوق والتوصيل وبوابة السائق واسأل ولوحة
- * المشرف وأدواتي هي الناجية؛ +2 ديليفري v2 — الجزء 2أ 06/12/2026)؛ المسارات ذات
+ * المشرف وأدواتي هي الناجية؛ +2 ديليفري v2 — الجزء 2أ 06/12/2026؛ +17 أسطح 3أ 06/12/2026)؛ المسارات ذات
  * المعاملات تُفتح بمعرّف تجريبي — الصفحة تعرض فراغها الصادق (غير موجود/خطأ
  * قراءة) وهو نفسه ضمن العقد. R10-B4/F-015: القائمة مغطاة ميكانيكيًا
  * — اختبار المزامنة RouterSmokeSync.r10b.test.ts يفشل عند أي انجراف بين
@@ -127,6 +127,24 @@ const ROUTES: readonly string[] = [
    * الصادقة تُرسم بلا انهيار (نمط EX-D19 نفسه). */
   "/v2/notifications",
   "/v2/notifications/setup",
+  /* ديليفري v2 — الجزء 3أ 06/12/2026: أسطح السائق D-01…D-16 ولوحة
+   * الإدارة A-01…A-07 — كلها خلف بوابة المفتاح الصادقة (فارغة هنا). */
+  "/v2/choose-role",
+  "/v2/driver/apply",
+  "/v2/driver/apply/1",
+  "/v2/driver/status",
+  "/v2/driver/welcome",
+  "/v2/driver/profile",
+  "/v2/driver/prices",
+  "/v2/driver/route",
+  "/v2/driver/edit",
+  "/v2/admin/delivery",
+  "/v2/admin/delivery/requests",
+  "/v2/admin/delivery/requests/req-x",
+  "/v2/admin/delivery/changes/chg-x",
+  "/v2/admin/delivery/drivers",
+  "/v2/admin/delivery/drivers/drv-x",
+  "/v2/admin/delivery/drivers/drv-x/suspend",
   /* EX-D21 (Phase B): مدخل Ask Micro الشامل — عمق موحد للسياقين. */
   "/ask",
   /* الاستكمال المستمر (G02/Q129 — أمر المالك 7593b9c4، نفس-الـPR 2026-11-22):
