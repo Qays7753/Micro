@@ -98,7 +98,79 @@ const CLASSIFIED_DIALOG_SURFACES = [
     focusContract:
       "none by design — تأكيد إلغاء إداري inline داخل اللوحة (نمط QuickActionSheet)؛ غير تطبيقي-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
   },
+  /* ديليفري v2 — الجزء 3أ من خطة التسليم (نفس-الـPR 06/12/2026): أوراق
+   * تأكيد وأوراق شكل مصغرة داخل أسطح ديليفري v2 (micro-dl-sheet) — أوراق
+   * inline غير تطبيقية-المودال بنمط micro-confirm-box القائم (RolesSection):
+   * role="alertdialog" مصرحة بلا aria-modal، أزرار رجوع/تنفيذ متاحة دومًا،
+   * وبلا فخ تركيز بقرار OD-A11Y لغير المودال. الشكل الكامل (aria-modal
+   * وفخ التركيز وح38) مع خط مكتبة التصميم لاحقًا وفق §0.1 — المنطق
+   * كامل الآن. مصنفة بنفس الـPR الذي أدخلها (قاعدة الحارس). */
+  {
+    file: "pages/delivery/DriverApplicationPage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة خروج التقديم D-02 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)؛ الشكل مع مكتبة التصميم (§0.1)",
+  },
+  {
+    file: "pages/delivery/DriverProfilePage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقتا إيقاف الاستقبال وتعديل المنطقة D-13 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
+  {
+    file: "pages/delivery/DriverPricesPage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة إضافة سعر D-14 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
+  {
+    file: "pages/delivery/DriverRoutePage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة تأكيد حذف الخط D-15 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
+  {
+    file: "pages/delivery/AdminDriverReviewPage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقتا قبول السائق ورفض التقديم A-03 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
+  {
+    file: "pages/delivery/AdminProfileChangePage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة رفض التعديل A-04 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
+  {
+    file: "pages/delivery/AdminDriverLogPage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقتا التنبيه A-16 وإعادة التفعيل A-06 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
+  {
+    file: "pages/delivery/AdminSuspendDriverPage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة تأكيد الإيقاف A-07 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
 ];
+
 
 function listClientProductionFiles(repoRoot) {
   const out = [];

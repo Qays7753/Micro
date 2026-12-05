@@ -14543,6 +14543,158 @@
         "ownerReview": "برومت البناء المتصل من 2أ إلى 4ج المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md) — أمر المالك 06/12/2026 بالنفاذ الكامل المتصل؛ الجزء 2أ بند 6 (G-03/G-05 الإشعارات) وافق 12.1 (كل إشعار يفتح الشاشة الصحيحة) يوجبان تسجيل القوالب.",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3a-2026-12-06-strings-ar-catalog",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: كتالوج نصوص ديليفري v2 العربي كامل (511 مفتاح dl.*) — نصوص المواصفة §9/§10/§12/§13 حرفية لأسطح السائق D-01…D-16 ولوحة الإدارة A-01…A-07 مع 273 مفتاحًا جديدًا للجزء 3أ فوق أساس 2أ/2ب؛ ملف نصي كتالوجي حصري (لا منطق) — from=0 يوثق تأسيس دخوله شريط المراجعة مباشرة (لا نمو ملف قائم).",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (خطة §1: الكتالوج dl.* حصرًا، بلا نص خارج ar.ts)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-strings-keys-catalog",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: مفاتيح كتالوج ديليفري v2 (511 مفتاح) — قائمة المفاتيح المضيومة النمطية نفسها لar.ts (منها 273 مفتاحًا جديدًا للجزء 3أ)؛ ملف مفاتيح حصري بلا منطق — from=0 يوثق تأسيس دخوله شريط المراجعة مباشرة.",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (خطة §1: الكتالوج dl.* فاشل مغلق)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-routetemplate-3a-section",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 80,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: توسيع قسم v2 في جدول قوالب التشخيص بأسطح السائق D-01…D-16 ولوحة الإدارة A-01…A-07 (17 مسارًا بمعاملاتها) كي تدخل التشخيص بقالبها المعروف لا /unknown — امتداد موثق لقسم 2أ نفسه.",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (اختبار التزامن routeTemplateSync يفشل بالاسم عند أي خطأ ترميز)",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-driverapplication-split-core",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/driverApplication.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 566,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: قلب التقديم (D-02 بخطواتها الثماني والإرسال والموافقتين ولقطة التقديم وحساب «ما تغيّر» وكشف التكرار D-02.1) — انقسام موثق للملف الواحد 2678 nbLOC (شريط SPLIT_NOW) إلى ست وحدات كلها تحت سقف شريط المراجعة: هذا القلب + المراجعة الإدارية + إدارة السائقين + الخدمة الذاتية + قراءات الحالة + التحقق المشترك (فك الانقسام نفسه مبرر دخول SPLIT_NOW: الملف الجديد المؤلف يدخل WATCH بحكم حجمه المحسوب بعد التقسيم — لا تصعيد صامت)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (التقسيم موثق في تقرير الجزء §الانقسام)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-driveradmindrivers-split",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 480,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: إدارة السائقين بعد القبول (A-01 الهيكل بطابوره وبحث A-14 والسجل A-06 والإيقاف A-07 بتأثيره وإعادة التفعيل والتنبيه A-16) — وحدة من الانقسام الموثق أعلاه (2678 nbLOC SPLIT_NOW → ست وحدات)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (التقسيم موثق في تقرير الجزء §الانقسام)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-driveradminreview-split",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminReview.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 689,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: مراجعة الإدارة (A-02 الطابور بأعداده وA-03 القرار بالوثائق وقرار كل وثيقة بتاريخ انتهاء وقبول/رفض التقديم بخطواته وقرار تعديل الملف بإذن الإدارة A-04) — وحدة من الانقسام الموثق أعلاه (2678 nbLOC SPLIT_NOW → ست وحدات)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (التقسيم موثق في تقرير الجزء §الانقسام)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-deliverydriverv2service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: باب تطبيق ديليفري v2 للعميل — دوال استدعاء أسطح السائق D-01…D-16 ولوحة الإدارة A-01…A-07 خلف G-03 (تحقّق المفتاح قبل كل نداء) — ملف دوال استدعاء حصرًا بلا منطق عرض",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-driverapplicationpage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 767,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: صفحة تقديم السائق D-02 كاملة بخطواتها الثماني وشريط تقدمها وورقة الخروج وملخص الإرسال بموافقتيه وخطوات الرفض التي تفتح عليها التقديم — صفحة سطح المواصفة §9 حرفيًا خلف بوابة المفتاح",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

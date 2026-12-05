@@ -103,6 +103,25 @@ const DeliveryReviewQueue = lazy(() => import("@/pages/DeliveryReviewQueue"));
  * (مغلق حتى 4ج) وبوابة الجلسة — الإشعارات تُطلب بجلسة موثّقة. */
 const DeliveryNotificationsPage = lazy(() => import("@/pages/delivery/DeliveryNotificationsPage"));
 const DeliveryNotificationsSetupPage = lazy(() => import("@/pages/delivery/DeliveryNotificationsSetupPage"));
+/* ديليفري v2 (خطة التسليم 3أ — السائق، التقديم والقبول): أسطح السائق
+ * D-01…D-16 وأسطح الإدارة A-01…A-07 — كلها خلف بوابة المفتاح الصادقة
+ * وببوابة الجلسة. */
+const DriverChooseRolePage = lazy(() => import("@/pages/delivery/DriverChooseRolePage"));
+const DriverApplyIntroPage = lazy(() => import("@/pages/delivery/DriverApplyIntroPage"));
+const DriverApplicationPage = lazy(() => import("@/pages/delivery/DriverApplicationPage"));
+const DriverStatusPage = lazy(() => import("@/pages/delivery/DriverStatusPage"));
+const DriverWelcomePage = lazy(() => import("@/pages/delivery/DriverWelcomePage"));
+const DriverProfilePage = lazy(() => import("@/pages/delivery/DriverProfilePage"));
+const DriverPricesPage = lazy(() => import("@/pages/delivery/DriverPricesPage"));
+const DriverRoutePage = lazy(() => import("@/pages/delivery/DriverRoutePage"));
+const DriverEditInfoPage = lazy(() => import("@/pages/delivery/DriverEditInfoPage"));
+const AdminDeliveryPage = lazy(() => import("@/pages/delivery/AdminDeliveryPage"));
+const AdminDriverRequestsPage = lazy(() => import("@/pages/delivery/AdminDriverRequestsPage"));
+const AdminDriverReviewPage = lazy(() => import("@/pages/delivery/AdminDriverReviewPage"));
+const AdminProfileChangePage = lazy(() => import("@/pages/delivery/AdminProfileChangePage"));
+const AdminDriversPage = lazy(() => import("@/pages/delivery/AdminDriversPage"));
+const AdminDriverLogPage = lazy(() => import("@/pages/delivery/AdminDriverLogPage"));
+const AdminSuspendDriverPage = lazy(() => import("@/pages/delivery/AdminSuspendDriverPage"));
 const DeliveryV2GateLazy = lazy(() =>
   import("@/pages/delivery/DeliveryV2Gate").then(mod => ({ default: mod.DeliveryV2Gate })),
 );
@@ -121,6 +140,16 @@ function DeliveryNotificationsSetupRoute() {
       <DeliveryNotificationsSetupPage />
     </DeliveryV2GateLazy>
   );
+}
+/** غلاف عام لأي صفحة ديليفري v2 (المفتاح الصادق ثم الصفحة). */
+function DeliveryV2GateLazyWrapped(Page: React.ComponentType) {
+  return function DeliveryV2Route() {
+    return (
+      <DeliveryV2GateLazy>
+        <Page />
+      </DeliveryV2GateLazy>
+    );
+  };
 }
 const DriverPortal = lazy(() => import("@/pages/DriverPortal"));
 /* EX-D21 (Phase B): مدخل Ask Micro الشامل — عمق موحد للسياقين. */
@@ -264,6 +293,72 @@ export function MicroRouter() {
             <Route
               path="/v2/notifications/setup"
               component={requireSession(DeliveryNotificationsSetupRoute)}
+            />
+            {/* 3أ — G-01 اختيار الدور وD-01…D-16 أسطح السائق */}
+            <Route
+              path="/v2/choose-role"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverChooseRolePage))}
+            />
+            <Route
+              path="/v2/driver/apply"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverApplyIntroPage))}
+            />
+            <Route
+              path="/v2/driver/apply/:step"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverApplicationPage))}
+            />
+            <Route
+              path="/v2/driver/status"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverStatusPage))}
+            />
+            <Route
+              path="/v2/driver/welcome"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverWelcomePage))}
+            />
+            <Route
+              path="/v2/driver/profile"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverProfilePage))}
+            />
+            <Route
+              path="/v2/driver/prices"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverPricesPage))}
+            />
+            <Route
+              path="/v2/driver/route"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverRoutePage))}
+            />
+            <Route
+              path="/v2/driver/edit"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverEditInfoPage))}
+            />
+            {/* 3أ — A-01…A-07 لوحة إدارة التوصيل */}
+            <Route
+              path="/v2/admin/delivery"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/requests"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverRequestsPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/requests/:id"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverReviewPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/changes/:id"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminProfileChangePage))}
+            />
+            <Route
+              path="/v2/admin/delivery/drivers"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriversPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/drivers/:id"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverLogPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/drivers/:id/suspend"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminSuspendDriverPage))}
             />
             <Route path="/ask" component={AskMicro} />
             {/* G02 (Q129): لوحة المشرف — مسار خاص بوحدة منفصلة، محمي خادميًا؛

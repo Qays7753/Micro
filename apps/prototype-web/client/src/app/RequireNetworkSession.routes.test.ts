@@ -38,7 +38,13 @@ function isManageFamilyRoute(path: string): boolean {
     path === "/orders" ||
     path === "/" ||
     path === "/v2/notifications" ||
-    path === "/v2/notifications/setup"
+    path === "/v2/notifications/setup" ||
+    /* ديليفري v2 — الجزء 3أ (نفس-الـPR 06/12/2026): كل أسطح السائق
+     * D-01…D-16 ولوحة الإدارة A-01…A-07 محاطة بـ requireSession عمدًا —
+     * التقديم والملف والمراجعة كلها بجلسة موثّقة فقط (12.1). */
+    path.startsWith("/v2/driver") ||
+    path.startsWith("/v2/admin/delivery") ||
+    path === "/v2/choose-role"
   );
 }
 

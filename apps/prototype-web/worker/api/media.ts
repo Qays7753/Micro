@@ -21,7 +21,12 @@ import {
 import { readBodyBytesWithin, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 
-const PURPOSES: readonly MediaPurpose[] = ["market_listing_media", "driver_evidence", "driver_vehicle_proof"];
+const PURPOSES: readonly MediaPurpose[] = [
+  "market_listing_media",
+  "driver_evidence",
+  "driver_vehicle_proof",
+  "driver_photo",
+];
 
 /** POST /api/media?purpose=... — raw-bytes upload with content-type. */
 export async function uploadMedia(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {

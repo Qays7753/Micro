@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "53f767620ef0be9fca35985cf8fcafb78b8176e4",
+  "head": "0d1c0d4a77db309b2f7edf8d60cc0854f9067a4e",
   "pages": {
-    "total": 71,
+    "total": 87,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -184,6 +184,48 @@
           "pages/admin/AdminPanel.dom.test.tsx"
         ]
       },
+      "pages/delivery/AdminDeliveryPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminDeliveryPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/AdminDriverLogPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminConsole.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/AdminDriverRequestsPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminDriverRequestsPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/AdminDriverReviewPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminDriverReviewPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/AdminDriversPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminConsole.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/AdminProfileChangePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminConsole.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/AdminSuspendDriverPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminConsole.dom.test.tsx"
+        ]
+      },
       "pages/delivery/DeliveryNotificationsPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -200,6 +242,60 @@
         "kind": "direct",
         "evidence": [
           "pages/delivery/DeliveryV2Gate.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverApplicationPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverApplicationPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverApplyIntroPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverApplyIntroPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverChooseRolePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverChooseRolePage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverEditInfoPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverEditInfoPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverPricesPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverPricesPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverProfilePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverProfilePage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverRoutePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverRoutePage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverStatusPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverStatusPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverWelcomePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverWelcomePage.dom.test.tsx"
         ]
       },
       "pages/manage/ActivityDetailPage.tsx": {
