@@ -444,7 +444,7 @@ export async function fileReport(
   // قرار 10: ما دام الحجز مفتوحاً، وحتى 48 ساعة بعد إغلاقه.
   const closedRow = await db
     .prepare(
-      "SELECT closed_at, returned_at, no_show_reported_at, expired_at, driver_responded_at, updated_at FROM delivery_booking WHERE id = ?",
+      "SELECT closed_at, returned_at, no_show_reported_at, expired_at, updated_at FROM delivery_booking WHERE id = ?",
     )
     .bind(bookingId)
     .first<Record<string, unknown>>();
@@ -459,7 +459,6 @@ export async function fileReport(
       closedRow.returned_at,
       closedRow.no_show_reported_at,
       closedRow.expired_at,
-      closedRow.driver_responded_at,
       closedRow.updated_at,
     ]
       .map(value => (value === null || value === undefined ? 0 : Number(value)))

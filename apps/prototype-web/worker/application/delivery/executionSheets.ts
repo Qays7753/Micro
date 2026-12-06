@@ -335,6 +335,8 @@ export async function driverRecordDelivery(
         fullDay: booking.fullDay,
         receivedMinor,
         notReceivedReason,
+        driver: booking.driverName,
+        project: booking.projectName,
       },
       idempotencyKey: `dv2_delivered:${bookingId}`,
     },
