@@ -15398,6 +15398,25 @@
         "trigger": "within-band growth after final Prettier formatting — documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3c-2026-12-06-cifix-executionservice",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 451,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 453,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (دفعة إصلاح حرّاس CI على PR #407): تصحيح OD-TIME — قراءة لحظة الضغط صارت عبر منفذ الساعة الموثق systemClock بتحليل صريح (+سطران: الاستيراد والتعليق المؤرخ)؛ سلسلة من قيمة الأساس 451 (تأسيس 5أ) — إرساء مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the CI guard fix batch",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }
