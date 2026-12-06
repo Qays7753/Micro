@@ -15664,6 +15664,25 @@
         "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-postfix-sheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverExecutionSheets.tsx",
+      "from": {
+        "nbLoc": 361,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 363,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (دفعة السائق): إصلاح حارس قسر المال — معطيات الورقة صارت نوعًا معلنًا DriverSheetPayload بدل القسر (سطران)؛ سلسلة من قيمة الأساس 361 — إرساء مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the typed-payload guard fix",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

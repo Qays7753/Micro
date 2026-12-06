@@ -75,17 +75,20 @@ export function OutboxWaitingBadge({ bookingId }: { bookingId: string }) {
   );
 }
 
+/** معطيات ورقة السائق — المال بوحدات صغرى نصية (لا قوالب مجهولة ولا قسر). */
+interface DriverSheetPayload {
+  receivedMinor?: string;
+  notReceivedReasonKey?: string;
+  reasonKey?: string;
+}
+
 async function sendSheet(
   bookingId: string,
   sheet: "pickup" | "deliver" | "fail" | "return",
-  payload: Record<string, unknown>,
+  payload: DriverSheetPayload,
 ): Promise<SheetSend> {
   try {
-    const outcome: SheetOutcome = await queueDriverSheet(
-      bookingId,
-      sheet,
-      payload as { receivedMinor?: string; notReceivedReasonKey?: string; reasonKey?: string },
-    );
+    const outcome: SheetOutcome = await queueDriverSheet(bookingId, sheet, payload);
     if (outcome.queued) return { kind: "queued" };
     return { kind: "sent" };
   } catch (error) {
@@ -129,7 +132,7 @@ export function DeliverSheet({ context }: { context: DriverSheetContext }) {
   const title = context.fullDay ? t("d10.deliver_title_fd") : t("d10.deliver_title_project");
 
   const send = async () => {
-    const payload: Record<string, unknown> = {};
+    const payload: DriverSheetPayload = {};
     if (moneyNeeded) {
       if (notReceived) payload.notReceivedReasonKey = reasonKey ?? "other";
       else {
