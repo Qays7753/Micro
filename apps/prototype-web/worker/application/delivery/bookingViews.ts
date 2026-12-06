@@ -20,12 +20,17 @@
  */
 
 import { rowNumber, rowString, type Db } from "../../db/db.ts";
+import { nowMs } from "../../clock.ts";
 import { HttpError } from "../../http.ts";
+import { deriveExecution, OPEN_POST_CONFIRM_STATUSES } from "./executionRules.ts";
+import { codNetMinor } from "./executionMoney.ts";
 
 interface BookingListRow {
   bookingId: string;
   bookingNo: number;
   status: string;
+  /** الحالة المعروضة المشتقة (خطة §3.3 قاعدة 2) — قد تسبق تخزين المهمة. */
+  effectiveStatus: string;
   needType: string;
   fullDay: boolean;
   fromGovernorate: string;
@@ -41,27 +46,58 @@ interface BookingListRow {
   createdAt: number;
   driverName: string | null;
   projectName: string | null;
+  pickupRecordedAt: number | null;
+  deliveredAt: number | null;
+  failedAt: number | null;
+  failureReason: string | null;
+  returnedAt: number | null;
+  codReceivedMinor: string | null;
+  codNotReceivedReason: string | null;
+  codRecordedBy: string | null;
+  codHandedAt: number | null;
+  codConfirmedAt: number | null;
+  codFareMode: "owner_pays" | "driver_deducts" | null;
+  netMinor: string | null;
+  notCompletedReason: string | null;
+  statusReason: string | null;
+  noShowReportedAt: number | null;
+  noShowObjectedAt: number | null;
+  noShowSettledAt: number | null;
+  closedAt: number | null;
+  closedKind: string | null;
+  adminNote: string | null;
+  noShowSettled: boolean;
 }
 
 const SELECT_LIST =
   "SELECT b.id, b.booking_no, b.status, b.need_type, b.full_day, b.payload_json, b.ready_from, " +
   "b.arrival_start, b.arrival_end, b.pickup_at, b.offered_fare_minor, b.agreed_fare_minor, " +
-  "b.cod_amount_minor, b.modified_at, b.created_at, d.v2_last_submitted_json AS driver_json, " +
-  "p.name AS project_name FROM delivery_booking b JOIN driver_profile d ON d.id = b.driver_profile_id " +
-  "JOIN network_project p ON p.id = b.project_id";
+  "b.cod_amount_minor, b.cod_received_minor, b.cod_not_received_reason, b.cod_recorded_by, b.cod_handed_at, " +
+  "b.cod_confirmed_at, b.modified_at, b.created_at, b.driver_responded_at, b.pickup_recorded_at, b.delivered_at, " +
+  "b.failed_at, b.failure_reason, b.returned_at, b.not_completed_reason, b.status_reason, b.no_show_reported_at, " +
+  "b.no_show_objected_at, b.no_show_settled_at, b.closed_at, b.closed_kind, b.admin_note, " +
+  "d.v2_last_submitted_json AS driver_json, p.name AS project_name FROM delivery_booking b " +
+  "JOIN driver_profile d ON d.id = b.driver_profile_id JOIN network_project p ON p.id = b.project_id";
 
-function mapListRow(row: Record<string, unknown>): BookingListRow {
+function mapListRow(row: Record<string, unknown>, now: number): BookingListRow {
   let fromGov = "";
   let toGov = "";
+  let codFareMode: "owner_pays" | "driver_deducts" | null = null;
   try {
     const payload = JSON.parse(String(row.payload_json ?? "{}")) as {
-      draft?: { from?: { governorate?: string }; to?: { governorate?: string } };
+      draft?: {
+        from?: { governorate?: string };
+        to?: { governorate?: string };
+        cod?: { fareMode?: string } | null;
+      };
     };
     fromGov = payload.draft?.from?.governorate ?? "";
     toGov = payload.draft?.to?.governorate ?? "";
+    if (payload.draft?.cod !== null && payload.draft?.cod !== undefined) {
+      codFareMode = payload.draft.cod.fareMode === "driver_deducts" ? "driver_deducts" : "owner_pays";
+    }
   } catch {
     fromGov = "";
-    toGov = "";
   }
   let driverName: string | null = null;
   try {
@@ -72,10 +108,39 @@ function mapListRow(row: Record<string, unknown>): BookingListRow {
   } catch {
     driverName = null;
   }
+  const optional = (column: string): number | null => {
+    const value = row[column];
+    return value === null || value === undefined ? null : rowNumber(row, column);
+  };
+  const minor = (column: string): string | null => {
+    const value = row[column];
+    return value === null || value === undefined ? null : String(value);
+  };
+  const agreedFareMinor = minor("agreed_fare_minor");
+  const codReceivedMinor = minor("cod_received_minor");
+  const status = rowString(row, "status");
+  const derived = deriveExecution(
+    {
+      status,
+      pickupRecordedAt: optional("pickup_recorded_at"),
+      deliveredAt: optional("delivered_at"),
+      failedAt: optional("failed_at"),
+      arrivalEnd: rowNumber(row, "arrival_end"),
+      noShowReportedAt: optional("no_show_reported_at"),
+      noShowObjectedAt: optional("no_show_objected_at"),
+      noShowSettledAt: optional("no_show_settled_at"),
+    },
+    now,
+  );
+  const netMinor =
+    codReceivedMinor !== null && agreedFareMinor !== null && codFareMode !== null
+      ? codNetMinor(codReceivedMinor, codFareMode, agreedFareMinor)
+      : null;
   return {
     bookingId: rowString(row, "id"),
     bookingNo: rowNumber(row, "booking_no"),
-    status: rowString(row, "status"),
+    status,
+    effectiveStatus: derived.status,
     needType: rowString(row, "need_type"),
     fullDay: Number(row.full_day) === 1,
     fromGovernorate: fromGov,
@@ -83,25 +148,36 @@ function mapListRow(row: Record<string, unknown>): BookingListRow {
     readyFrom: rowNumber(row, "ready_from"),
     arrivalStart: rowNumber(row, "arrival_start"),
     arrivalEnd: rowNumber(row, "arrival_end"),
-    pickupAt: row.pickup_at === null || row.pickup_at === undefined ? null : rowNumber(row, "pickup_at"),
-    offeredFareMinor:
-      row.offered_fare_minor === null || row.offered_fare_minor === undefined
-        ? null
-        : String(row.offered_fare_minor),
-    agreedFareMinor:
-      row.agreed_fare_minor === null || row.agreed_fare_minor === undefined
-        ? null
-        : String(row.agreed_fare_minor),
-    codAmountMinor:
-      row.cod_amount_minor === null || row.cod_amount_minor === undefined
-        ? null
-        : String(row.cod_amount_minor),
-    modifiedAt:
-      row.modified_at === null || row.modified_at === undefined ? null : rowNumber(row, "modified_at"),
+    pickupAt: optional("pickup_at"),
+    offeredFareMinor: minor("offered_fare_minor"),
+    agreedFareMinor,
+    codAmountMinor: minor("cod_amount_minor"),
+    codReceivedMinor,
+    codNotReceivedReason: minor("cod_not_received_reason"),
+    codRecordedBy: minor("cod_recorded_by"),
+    codHandedAt: optional("cod_handed_at"),
+    codConfirmedAt: optional("cod_confirmed_at"),
+    codFareMode,
+    netMinor,
+    modifiedAt: optional("modified_at"),
     createdAt: rowNumber(row, "created_at"),
     driverName,
     projectName:
       row.project_name === null || row.project_name === undefined ? null : String(row.project_name),
+    pickupRecordedAt: optional("pickup_recorded_at"),
+    deliveredAt: optional("delivered_at"),
+    failedAt: optional("failed_at"),
+    failureReason: minor("failure_reason"),
+    returnedAt: optional("returned_at"),
+    notCompletedReason: minor("not_completed_reason"),
+    statusReason: minor("status_reason"),
+    noShowReportedAt: optional("no_show_reported_at"),
+    noShowObjectedAt: optional("no_show_objected_at"),
+    noShowSettledAt: optional("no_show_settled_at"),
+    closedAt: optional("closed_at"),
+    closedKind: minor("closed_kind"),
+    adminNote: minor("admin_note"),
+    noShowSettled: derived.noShowSettled,
   };
 }
 
@@ -154,7 +230,7 @@ export async function listOwnerBookings(
     )
     .bind(...(like === null ? [projectId] : [projectId, like, like, like]))
     .all<Record<string, unknown>>();
-  const mapped = rows.results.map(mapListRow);
+  const mapped = rows.results.map(row => mapListRow(row, nowMs()));
   const waitingDecision = mapped.filter(row => row.status === "awaiting_price_approval");
   const upcomingStatuses = new Set([
     "awaiting_driver",
@@ -185,7 +261,7 @@ export async function listDriverRequests(db: Db, driverProfileId: string): Promi
     )
     .bind(driverProfileId)
     .all<Record<string, unknown>>();
-  const mapped = rows.results.map(mapListRow);
+  const mapped = rows.results.map(row => mapListRow(row, nowMs()));
   return {
     newRequests: mapped.filter(row => row.status === "awaiting_driver"),
     awaitingOwnerPrice: mapped.filter(row => row.status === "awaiting_price_approval"),
@@ -202,7 +278,7 @@ export async function listDriverWork(db: Db, driverProfileId: string): Promise<B
     )
     .bind(driverProfileId)
     .all<Record<string, unknown>>();
-  return rows.results.map(mapListRow);
+  return rows.results.map(row => mapListRow(row, nowMs()));
 }
 
 /* ─── O-10/D-06/D-09: تفاصيل الحجز بحسب الناظر ───────────────────────── */
@@ -245,6 +321,32 @@ export interface BookingDetailView {
   modifiedAt: number | null;
   apologyReason: string | null;
   createdAt: number;
+  /** 3ج — الحالة المعروضة المشتقة (خطة §3.3 قاعدة 2) و«ثبتت» (قرار 18). */
+  effectiveStatus: string;
+  noShowSettled: boolean;
+  execution: {
+    pickupRecordedAt: number | null;
+    deliveredAt: number | null;
+    failedAt: number | null;
+    failureReason: string | null;
+    returnedAt: number | null;
+    notCompletedReason: string | null;
+    statusReason: string | null;
+    noShowReportedAt: number | null;
+    noShowObjectedAt: number | null;
+    noShowSettledAt: number | null;
+    closedAt: number | null;
+    closedKind: string | null;
+    adminNote: string | null;
+  };
+  money: {
+    receivedMinor: string | null;
+    notReceivedReason: string | null;
+    recordedBy: string | null;
+    handedAt: number | null;
+    confirmedAt: number | null;
+    netMinor: string | null;
+  };
   /** لصاحب المشروع: قسم السائق (O-10) — وللسائق: قسم المشروع (D-06). */
   counterpart: {
     kind: "driver" | "project";
@@ -321,15 +423,8 @@ export async function getBookingDetail(
     .bind(rowString(row, "driver_profile_id"))
     .first<Record<string, unknown>>();
   const status = rowString(row, "status");
-  const postConfirmation = new Set([
-    "confirmed",
-    "with_driver",
-    "delivery_failed",
-    "delivered",
-    "with_admin",
-    "completed",
-    "not_completed",
-  ]).has(status);
+  // قرار 17: اللوحة في الحالات المفتوحة بعد التأكيد فقط — تختفي حين يُغلق.
+  const postConfirmation = OPEN_POST_CONFIRM_STATUSES.includes(status);
   const eventRows = await db
     .prepare(
       "SELECT id, actor_kind, event_type, detail_json, created_at FROM delivery_booking_event " +
@@ -356,10 +451,65 @@ export async function getBookingDetail(
     }
   }
   const codFareMode = draft.cod?.fareMode ?? null;
+  const opt = (column: string): number | null => {
+    const value = row[column];
+    return value === null || value === undefined ? null : rowNumber(row, column);
+  };
+  const text = (column: string): string | null => {
+    const value = row[column];
+    return value === null || value === undefined ? null : String(value);
+  };
+  const derived = deriveExecution(
+    {
+      status,
+      pickupRecordedAt: opt("pickup_recorded_at"),
+      deliveredAt: opt("delivered_at"),
+      failedAt: opt("failed_at"),
+      arrivalEnd: rowNumber(row, "arrival_end"),
+      noShowReportedAt: opt("no_show_reported_at"),
+      noShowObjectedAt: opt("no_show_objected_at"),
+      noShowSettledAt: opt("no_show_settled_at"),
+    },
+    nowMs(),
+  );
+  const receivedMinor = text("cod_received_minor");
+  const agreedFareMinorText =
+    row.agreed_fare_minor === null || row.agreed_fare_minor === undefined
+      ? null
+      : String(row.agreed_fare_minor);
+  const netMinor =
+    receivedMinor !== null && agreedFareMinorText !== null && codFareMode !== null
+      ? codNetMinor(receivedMinor, codFareMode, agreedFareMinorText)
+      : null;
   return {
     bookingId,
     bookingNo: rowNumber(row, "booking_no"),
     status,
+    effectiveStatus: derived.status,
+    noShowSettled: derived.noShowSettled,
+    execution: {
+      pickupRecordedAt: opt("pickup_recorded_at"),
+      deliveredAt: opt("delivered_at"),
+      failedAt: opt("failed_at"),
+      failureReason: text("failure_reason"),
+      returnedAt: opt("returned_at"),
+      notCompletedReason: text("not_completed_reason"),
+      statusReason: text("status_reason"),
+      noShowReportedAt: opt("no_show_reported_at"),
+      noShowObjectedAt: opt("no_show_objected_at"),
+      noShowSettledAt: opt("no_show_settled_at"),
+      closedAt: opt("closed_at"),
+      closedKind: text("closed_kind"),
+      adminNote: text("admin_note"),
+    },
+    money: {
+      receivedMinor,
+      notReceivedReason: text("cod_not_received_reason"),
+      recordedBy: text("cod_recorded_by"),
+      handedAt: opt("cod_handed_at"),
+      confirmedAt: opt("cod_confirmed_at"),
+      netMinor,
+    },
     needType: rowString(row, "need_type"),
     fullDay: Number(row.full_day) === 1,
     draft: {

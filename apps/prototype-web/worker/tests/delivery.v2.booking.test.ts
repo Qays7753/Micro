@@ -427,7 +427,8 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
       {
         projectId,
         mode: "after_confirm",
-        reason: "غيرت رأيي",
+        // 3ج: سبب الإلغاء بعد التأكيد صار مفتاحًا من قائمة 11.2 المغلقة.
+        reasonKey: "schedule_changed",
       },
     );
     expect(cancelAfter.status).toBe(200);

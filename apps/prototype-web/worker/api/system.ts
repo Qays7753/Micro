@@ -119,10 +119,11 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
     return validateCategoryTree(value);
   },
   /* Delivery v2 (plan part 2أ — خطة التنفيذ §المرحلة 2): the feature flag
-   * plus the four [اقتراح] settings of data-model.md §4. The flag stays
-   * CLOSED until the owner opens it in part 4ج (plan §3.2); validation is
-   * the one shared coercer in application/delivery/settings.ts so the
-   * allowlist and the reader can never drift apart. */
+   * plus the [اقتراح] settings of data-model.md §4. The flag stays CLOSED
+   * until the owner opens it in part 4ج (plan §3.2); validation is the one
+   * shared coercer in application/delivery/settings.ts so the allowlist and
+   * the reader can never drift apart. 3ج أضاف مفاتيح §3.2 الأربعة: مهلة
+   * تذكير الإغلاق التلقائي وأوقات تذكيرات السائق الثلاثة (دقائق عمّان). */
   ...Object.fromEntries(
     [
       "delivery_v2",
@@ -130,6 +131,10 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
       "delivery.max_fare_minor",
       "delivery.notify_no_reply_hours",
       "delivery.notifications_retention_days",
+      "delivery.auto_close_reminder_hours",
+      "delivery.pickup_reminder_minutes",
+      "delivery.delivery_day_reminder_minutes",
+      "delivery.evening_reminder_minutes",
     ].map(key => [
       key,
       (value: unknown) => {

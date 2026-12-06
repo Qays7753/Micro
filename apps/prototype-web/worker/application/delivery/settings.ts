@@ -29,6 +29,18 @@ export interface DeliveryV2Settings {
    * retention [اقتراح 30]. The permanent booking/driver event logs are NOT
    * covered by this: they are never deleted (2أ item 4). */
   notificationsRetentionDays: number;
+  /** delivery.auto_close_reminder_hours — 3ج §3.2 [اقتراح 4]: the reminder
+   * before «وصل ← مكتمل تلقائياً» («سيصير الحجز مكتملًا بعد 4 ساعات»). */
+  autoCloseReminderHours: number;
+  /** delivery.pickup_reminder_minutes — 3ج §3.2 [اقتراح 20:00]: تذكير
+   * السائق بالجلب مساء اليوم السابق — دقائق من منتصف الليل بتوقيت عمّان. */
+  pickupReminderMinutes: number;
+  /** delivery.delivery_day_reminder_minutes — 3ج §3.2 [اقتراح 7:30]:
+   * تذكير السائق بيوم التوصيل صباحًا (دقائق من منتصف الليل بتوقيت عمّان). */
+  deliveryDayReminderMinutes: number;
+  /** delivery.evening_reminder_minutes — 3ج §3.2 [اقتراح 21:00]: تذكير
+   * المساء «حجوزات تحتاج تحديثاً» (دقائق من منتصف الليل بتوقيت عمّان). */
+  eveningReminderMinutes: number;
 }
 
 const DEFAULTS: DeliveryV2Settings = {
@@ -37,6 +49,10 @@ const DEFAULTS: DeliveryV2Settings = {
   maxFareMinor: 10_000_000,
   notifyNoReplyHours: 24,
   notificationsRetentionDays: 30,
+  autoCloseReminderHours: 4,
+  pickupReminderMinutes: 20 * 60,
+  deliveryDayReminderMinutes: 7 * 60 + 30,
+  eveningReminderMinutes: 21 * 60,
 };
 
 /** The closed default set, exposed for the settings-shape test. */
@@ -46,20 +62,37 @@ export function deliveryV2SettingsDefaults(): DeliveryV2Settings {
 
 /** Read the whole delivery v2 settings block in one round trip of reads. */
 export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings> {
-  const [enabled, evidenceExpiryWarnDays, maxFareMinor, notifyNoReplyHours, retentionDays] =
-    await Promise.all([
-      getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
-      getSetting<number>(db, "delivery.evidence_expiry_warn_days", DEFAULTS.evidenceExpiryWarnDays),
-      getSetting<number>(db, "delivery.max_fare_minor", DEFAULTS.maxFareMinor),
-      getSetting<number>(db, "delivery.notify_no_reply_hours", DEFAULTS.notifyNoReplyHours),
-      getSetting<number>(db, "delivery.notifications_retention_days", DEFAULTS.notificationsRetentionDays),
-    ]);
+  const [
+    enabled,
+    evidenceExpiryWarnDays,
+    maxFareMinor,
+    notifyNoReplyHours,
+    retentionDays,
+    autoCloseReminderHours,
+    pickupReminderMinutes,
+    deliveryDayReminderMinutes,
+    eveningReminderMinutes,
+  ] = await Promise.all([
+    getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
+    getSetting<number>(db, "delivery.evidence_expiry_warn_days", DEFAULTS.evidenceExpiryWarnDays),
+    getSetting<number>(db, "delivery.max_fare_minor", DEFAULTS.maxFareMinor),
+    getSetting<number>(db, "delivery.notify_no_reply_hours", DEFAULTS.notifyNoReplyHours),
+    getSetting<number>(db, "delivery.notifications_retention_days", DEFAULTS.notificationsRetentionDays),
+    getSetting<number>(db, "delivery.auto_close_reminder_hours", DEFAULTS.autoCloseReminderHours),
+    getSetting<number>(db, "delivery.pickup_reminder_minutes", DEFAULTS.pickupReminderMinutes),
+    getSetting<number>(db, "delivery.delivery_day_reminder_minutes", DEFAULTS.deliveryDayReminderMinutes),
+    getSetting<number>(db, "delivery.evening_reminder_minutes", DEFAULTS.eveningReminderMinutes),
+  ]);
   return {
     enabled,
     evidenceExpiryWarnDays,
     maxFareMinor,
     notifyNoReplyHours,
     notificationsRetentionDays: retentionDays,
+    autoCloseReminderHours,
+    pickupReminderMinutes,
+    deliveryDayReminderMinutes,
+    eveningReminderMinutes,
   };
 }
 
@@ -84,6 +117,14 @@ export function validateDeliveryV2SettingValue(key: string, value: unknown): unk
       return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 72 ? value : null;
     case "delivery.notifications_retention_days":
       return typeof value === "number" && Number.isInteger(value) && value >= 7 && value <= 365
+        ? value
+        : null;
+    case "delivery.auto_close_reminder_hours":
+      return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 12 ? value : null;
+    case "delivery.pickup_reminder_minutes":
+    case "delivery.delivery_day_reminder_minutes":
+    case "delivery.evening_reminder_minutes":
+      return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 23 * 60 + 59
         ? value
         : null;
     default:

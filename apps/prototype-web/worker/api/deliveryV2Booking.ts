@@ -488,11 +488,12 @@ async function postCancel(ctx: RouteContext, auth: AuthenticatedContext): Promis
   const body = await readBody(ctx);
   const project = await resolveProject(ctx, auth, body);
   if (body.mode === "after_confirm") {
+    // 3ج: السبب بعد التأكيد مفتاح من قائمة 11.2 (يُتحقق منه في التطبيق).
     await ownerCancelAfterConfirm(
       ctx.env.DB,
       project.id,
       pathId(ctx, "id"),
-      typeof body.reason === "string" ? body.reason : "",
+      typeof body.reasonKey === "string" ? body.reasonKey : "",
       nowMs(),
     );
   } else {
