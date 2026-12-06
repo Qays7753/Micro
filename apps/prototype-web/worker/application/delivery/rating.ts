@@ -212,8 +212,10 @@ export async function driverReputation(db: Db, driverProfileId: string): Promise
     )
     .bind(driverProfileId)
     .first<Record<string, unknown>>();
-  const ratingCount = rowNumber(ratingRow ?? {}, "cnt");
-  const projectCount = rowNumber(ratingRow ?? {}, "projects");
+  // PostgreSQL يعيد COUNT/AVG نصًا (bigint/numeric) — التحويل الرقمي الصريح
+  // لا rowNumber (يرمي على غير الأعداد).
+  const ratingCount = Number(ratingRow?.cnt ?? 0);
+  const projectCount = Number(ratingRow?.projects ?? 0);
   const averageText = ratingCount === 0 ? null : Number(ratingRow?.avg_stars ?? 0).toFixed(1);
 
   const countsRow = await db
@@ -239,8 +241,8 @@ export async function driverReputation(db: Db, driverProfileId: string): Promise
     ratingCount,
     projectCount,
     isNew: ratingCount < 3,
-    completedCount: rowNumber(countsRow ?? {}, "completed"),
-    confirmedEverCount: rowNumber(countsRow ?? {}, "confirmed_ever"),
+    completedCount: Number(countsRow?.completed ?? 0),
+    confirmedEverCount: Number(countsRow?.confirmed_ever ?? 0),
     driverSinceMonth,
   };
 }
@@ -329,7 +331,7 @@ export async function getDriverLog(
         : Number.MAX_SAFE_INTEGER;
   const earningsRow = await db
     .prepare(
-      "SELECT COALESCE(SUM(agreed_fare_minor), 0) AS total FROM delivery_booking " +
+      "SELECT COALESCE(SUM(agreed_fare_minor::BIGINT), 0) AS total FROM delivery_booking " +
         "WHERE driver_profile_id = ? AND status = 'completed' AND agreed_fare_minor IS NOT NULL AND " +
         "closed_at >= ? AND closed_at < ?",
     )

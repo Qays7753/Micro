@@ -1022,7 +1022,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/worker/application/delivery/rating.ts": {
-      "nbLoc": 521,
+      "nbLoc": 523,
       "band": "WATCH"
     }
   }
