@@ -15360,6 +15360,44 @@
         "trigger": "new-file-enters-band rule / within-band growth — documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5b-postfmt-BookingDetailPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 621,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 626,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5): O-10 كاملة (3ج دفعة صاحب المشروع) — إرساء القيمة بعد تنسيق Prettier النهائي (سلسلة التأسيس 0→621 في نفس-الـPR)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth after final Prettier formatting — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5b-postfmt-ownerDecisions",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/ownerDecisions.ts",
+      "from": {
+        "nbLoc": 476,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 478,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5): أوراق صاحب المشروع — إرساء القيمة بعد تنسيق Prettier النهائي (سلسلة التأسيس 0→476 في نفس-الـPR)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth after final Prettier formatting — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }
