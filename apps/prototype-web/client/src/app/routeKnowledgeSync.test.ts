@@ -205,6 +205,8 @@ const SURFACE_ROUTES: readonly string[] = [
   "/v2/driver/requests",
   "/v2/driver/requests/:bookingId",
   "/v2/driver/work",
+  /* ديليفري v2 — الجزء 3د: D-11 سجلّي — سطح حالة (لا محرر). */
+  "/v2/driver/log",
   "/v2/admin/delivery/projects/suspend",
   /* الاستكمال المستمر (G02/Q129 — أمر المالك 7593b9c4، نفس-الـPR 2026-11-22):
    * لوحة المشرف سطح قراءة بأفعال مؤكدة (طوابير/بحث/سجل قرارات) — ليست محرر

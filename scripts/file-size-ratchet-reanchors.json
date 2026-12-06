@@ -15987,6 +15987,291 @@
         "trigger": "file relocation to the components layer (module semantics) — documented ledger entries",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-deliveryRatingV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryRatingV2Service.ts",
+      "from": {
+        "nbLoc": 92,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 92,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): خدمة التقييم والسجل (قراءة وأوامر HTTP عبر باب الشبكة)؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-RatingSheet",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/components/delivery/RatingSheet.tsx",
+      "from": {
+        "nbLoc": 119,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 119,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): ورقة O-12 بفئة طبقة المكوّنات؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-DriverLogPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx",
+      "from": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): صفحة D-11 «سجلّي» بأقسامها الثلاثة وورقة D-12؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-MyBookingsPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx",
+      "from": {
+        "nbLoc": 223,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): قسم صفوف «قيّم» بالنجوم السريعة وورقة O-12؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-BookingDetailPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 621,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): زر «قيّم {السائق}» (c13/c15) وسطر c14 وورقة O-12؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-DriverPublicProfilePage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): كتلة السمعة 2.2.9 كاملة؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-notificationTexts",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 210,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): قاعدتا إشعارَي التقييم",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-MicroRouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6): مسار D-11 (+6 أسطر) — إعادة إرساء من قيمة origin/main 299 بنمط 3أ/3ب/3ج (السلسلة الكاملة 299→530)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-routeTemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): قالب مسار D-11",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-deliveryBookingV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 378,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): أعمدة التقييم في العقد +reputation للملف",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-index",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/index.ts",
+      "from": {
+        "nbLoc": 198,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 205,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): تصديرات خدمة التقييم؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-ar",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 582,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): مفاتيح 3د الحرفية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-keys",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): مفاتيح 3د",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-bookingViews",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): ratedStars وratingWindowUntil في القائمة والتفاصيل",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-rating",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/rating.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): تصحيح JOIN ملف المشروع في مبالغ السائق؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

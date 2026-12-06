@@ -359,9 +359,11 @@ export async function getDriverLog(
   // مبالغ لديك — لكل مشروع: الصافي غير المسوّى والصفحة تفصيلية.
   const moneyRows = await db
     .prepare(
-      "SELECT b.id, b.booking_no, b.created_at, b.payload_json, b.project_id, p.name AS project_name, p.owner_display_name, " +
+      "SELECT b.id, b.booking_no, b.created_at, b.payload_json, b.project_id, p.name AS project_name, " +
+        "pp.owner_display_name, pp.owner_phone, " +
         "b.agreed_fare_minor, b.cod_received_minor, b.cod_not_received_reason, b.cod_recorded_by, b.cod_handed_at, b.cod_confirmed_at " +
         "FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
+        "LEFT JOIN delivery_project_profile pp ON pp.project_id = b.project_id " +
         "WHERE b.driver_profile_id = ? AND b.cod_received_minor IS NOT NULL AND (b.cod_handed_at IS NULL OR b.cod_confirmed_at IS NULL) " +
         "ORDER BY b.created_at DESC",
     )
@@ -408,10 +410,7 @@ export async function getDriverLog(
         projectName: rowString(raw, "project_name"),
         netMinor: "0",
         bookingsCount: 0,
-        phone:
-          raw.owner_display_name === null || raw.owner_display_name === undefined
-            ? null
-            : String(raw.owner_display_name),
+        phone: raw.owner_phone === null || raw.owner_phone === undefined ? null : String(raw.owner_phone),
         bookings: [],
       };
       byProject.set(projectId, entry);

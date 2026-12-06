@@ -139,9 +139,39 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
       </p>
       <section aria-label={t("o04.reputation")}>
         <h2 className="micro-dl-section-title">{t("o04.reputation")}</h2>
-        <p className="micro-dl-body" data-testid="o04-reputation">
-          {t("o04.rating_zero")} · {t("o04.deliveries_zero")}
-        </p>
+        {/* 3د — 2.2.9: كتلة السمعة الكاملة من الخادم (المعدّل نجمة واحدة
+            ورقم لا خمس نجوم)، و«سائق جديد» دون 3 تقييمات. */}
+        {profile.reputation !== null ? (
+          <div data-testid="o04-reputation">
+            {profile.reputation.isNew ? (
+              <p className="micro-dl-body" data-testid="o04-rep-new">
+                {t("rep.new_driver")} — {t("rep.not_enough")}
+              </p>
+            ) : (
+              <p className="micro-dl-body" data-testid="o04-rep-avg">
+                ★ {profile.reputation.averageText} ·{" "}
+                {tf("rep.ratings_count", {
+                  N: String(profile.reputation.ratingCount),
+                  M: String(profile.reputation.projectCount),
+                })}
+              </p>
+            )}
+            <p className="micro-dl-body" data-testid="o04-rep-metrics">
+              {profile.reputation.completedCount === 0
+                ? t("rep.no_deliveries")
+                : tf("rep.completed_of", {
+                    X: String(profile.reputation.completedCount),
+                    Y: String(profile.reputation.confirmedEverCount),
+                  })}{" "}
+              · {tf("rep.deliveries", { N: String(profile.reputation.completedCount) })} ·{" "}
+              {tf("rep.since", { الشهر: profile.reputation.driverSinceMonth })}
+            </p>
+          </div>
+        ) : (
+          <p className="micro-dl-body" data-testid="o04-reputation">
+            {t("o04.rating_zero")} · {t("o04.deliveries_zero")}
+          </p>
+        )}
       </section>
       <section aria-label={t("o04.phone_label")}>
         <h2 className="micro-dl-section-title">{t("o04.phone_label")}</h2>

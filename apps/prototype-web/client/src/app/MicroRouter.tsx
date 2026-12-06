@@ -118,6 +118,7 @@ const SharedDriverEntryPage = lazy(() =>
 const BookingFormPage = lazy(() => import("@/pages/delivery/BookingFormPage"));
 const MyBookingsPage = lazy(() => import("@/pages/delivery/MyBookingsPage"));
 const OwnerMoneyPage = lazy(() => import("@/pages/delivery/OwnerMoneyPage"));
+const DriverLogPage = lazy(() => import("@/pages/delivery/DriverLogPage"));
 const AdminDeliveryCasesPage = lazy(() => import("@/pages/delivery/AdminDeliveryCasesPage"));
 const AdminCaseDetailPage = lazy(() => import("@/pages/delivery/AdminCaseDetailPage"));
 const AdminProjectPage = lazy(() => import("@/pages/delivery/AdminProjectPage"));
@@ -451,6 +452,11 @@ export function MicroRouter() {
             <Route
               path="/v2/driver/work"
               component={requireSession(DeliveryV2GateLazyWrapped(DriverWorkPage))}
+            />
+            {/* 3د — D-11 «سجلّي»: السمعة والأجور والتقييمات والمبالغ. */}
+            <Route
+              path="/v2/driver/log"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverLogPage))}
             />
             <Route
               path="/v2/admin/delivery/projects/suspend"

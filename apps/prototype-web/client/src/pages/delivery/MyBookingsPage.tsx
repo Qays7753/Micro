@@ -8,6 +8,7 @@ import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
+import { RatingSheet } from "@/components/delivery/RatingSheet";
 import {
   approveBookingPrice,
   fetchOwnerBookings,
@@ -77,6 +78,8 @@ export function MyBookingsPage() {
   const [query, setQuery] = useState<string | null>(null);
   const [view, setView] = useState<Awaited<ReturnType<typeof fetchOwnerBookings>> | null>(null);
   const [balances, setBalances] = useState<DeliveryV2OwnerBalances | null>(null);
+  /* 3د — O-12: ورقة التقييم (صف «قيّم» بنجمة مسبقة الاختيار — المواصفة 2.1.4). */
+  const [rating, setRating] = useState<{ row: BookingRow; stars: number } | null>(null);
 
   useEffect(() => {
     fetchDeliveryV2Projects()
@@ -121,6 +124,15 @@ export function MyBookingsPage() {
    * المبلغ» (استلمت) — القرار داخل التفاصيل أو مباشرة من الصف. */
   const waiting3c = view.upcoming.filter(
     row => row.status === "delivered" || (row.codHandedAt !== null && row.codConfirmedAt === null),
+  );
+
+  /* 3د — صفوف «قيّم» (O-09): مكتمل بلا تقييم والنافذة (48 ساعة) مفتوحة. */
+  const ratable = view.ended.filter(
+    row =>
+      row.status === "completed" &&
+      row.ratedStars === null &&
+      row.ratingWindowUntil !== null &&
+      row.ratingWindowUntil > Date.now(),
   );
 
   return (
@@ -211,6 +223,36 @@ export function MyBookingsPage() {
           </section>
           <section aria-label={t("o09.upcoming")} data-testid="o09-upcoming">
             <h2 className="micro-dl-section-title">{t("o09.upcoming")}</h2>
+            <section aria-label={t("o09.rate_row")} data-testid="o09-rating">
+              {ratable.length === 0 ? null : (
+                <ul>
+                  {ratable.map(row => (
+                    <li key={row.bookingId} className="micro-dl-row" data-testid="o09-rate-row">
+                      <span className="micro-dl-row-main">
+                        {row.driverName ?? row.projectName ?? "—"} ·{" "}
+                        {tf("o09.rate_row", { السائق: row.driverName ?? "—" })}
+                      </span>
+                      <span className="micro-dl-body" role="radiogroup">
+                        {[1, 2, 3, 4, 5].map(star => (
+                          <button
+                            key={star}
+                            type="button"
+                            role="radio"
+                            aria-checked={false}
+                            aria-label={tf("o12.stars_aria", { N: String(star) })}
+                            data-testid={`o09-rate-star-${row.bookingId}-${star}`}
+                            onClick={() => setRating({ row, stars: star })}
+                          >
+                            ☆
+                          </button>
+                        ))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
             {view.upcoming.length === 0 ? <p className="micro-dl-body">{t("o09.empty_upcoming")}</p> : null}
             {view.upcoming.map(row => (
               <Row key={row.bookingId} row={row} />
@@ -226,6 +268,23 @@ export function MyBookingsPage() {
           </section>
         </>
       )}
+
+      {rating !== null ? (
+        <RatingSheet
+          context={{
+            bookingId: rating.row.bookingId,
+            bookingNo: rating.row.bookingNo,
+            driverName: rating.row.driverName,
+            createdAt: rating.row.createdAt,
+            initialStars: rating.stars,
+            onDone: () => {
+              setRating(null);
+              fetchOwnerBookings(projectId, query).then(setView);
+            },
+            onClose: () => setRating(null),
+          }}
+        />
+      ) : null}
     </section>
   );
 }
