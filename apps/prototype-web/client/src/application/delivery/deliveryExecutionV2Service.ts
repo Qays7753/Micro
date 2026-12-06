@@ -274,12 +274,11 @@ export async function fetchDriverBalance(
 
 export async function ownerConfirmMoneyReceipt(
   projectId: string,
-  driverProfileId: string,
   bookingIds: string[],
 ): Promise<{ confirmed: number; settled: number; totalMinor: string }> {
   return apiFetch<{ confirmed: number; settled: number; totalMinor: string }>(
     "/api/delivery-v2/money/received",
-    { method: "POST", body: JSON.stringify({ projectId, driverProfileId, bookingIds }) },
+    { method: "POST", body: JSON.stringify({ projectId, bookingIds }) },
   );
 }
 

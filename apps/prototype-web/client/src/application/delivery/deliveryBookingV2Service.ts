@@ -133,10 +133,37 @@ export interface BookingDetail {
   modifiedAt: number | null;
   apologyReason: string | null;
   createdAt: number;
+  /** 3ج — الحالة المعروضة المشتقة (خطة §3.3 قاعدة 2) و«ثبتت» (قرار 18). */
+  effectiveStatus: string;
+  noShowSettled: boolean;
+  execution: {
+    pickupRecordedAt: number | null;
+    deliveredAt: number | null;
+    failedAt: number | null;
+    failureReason: string | null;
+    returnedAt: number | null;
+    notCompletedReason: string | null;
+    statusReason: string | null;
+    noShowReportedAt: number | null;
+    noShowObjectedAt: number | null;
+    noShowSettledAt: number | null;
+    closedAt: number | null;
+    closedKind: string | null;
+    adminNote: string | null;
+  };
+  money: {
+    receivedMinor: string | null;
+    notReceivedReason: string | null;
+    recordedBy: string | null;
+    handedAt: number | null;
+    confirmedAt: number | null;
+    netMinor: string | null;
+  };
   counterpart: {
     kind: "driver" | "project";
     displayName: string | null;
     phone: string | null;
+    driverProfileId: string | null;
     driverNo: number | null;
     plateNo: string | null;
     projectName: string | null;
@@ -325,11 +352,12 @@ export async function cancelBooking(
   bookingId: string,
   projectId: string,
   mode: "before_reply" | "after_confirm",
-  reason?: string,
+  reasonKey?: string,
 ): Promise<void> {
+  // ديليفري v2 — الجزء 3ج: سبب الإلغاء بعد التأكيد مفتاح من قائمة 11.2.
   await apiFetch(`/api/delivery-v2/bookings/${bookingId}/cancel`, {
     method: "POST",
-    body: JSON.stringify({ projectId, mode, reason }),
+    body: JSON.stringify({ projectId, mode, reasonKey }),
   });
 }
 

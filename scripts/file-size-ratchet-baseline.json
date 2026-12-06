@@ -25,7 +25,8 @@
     "delivery3b_prettier_watch": "ديليفري v2 — الجزء 3ب (OPS-014، البناء المتصل 06/12/2026): تطبيق بوابة التنسيق Prettier على ملفات الجزء قبل الدفعة الختامية (CI run 47642866876 فشل عند format:check ب17 ملفًا) — النمو كله تغليف أسطر طويلة بلا أي سطر كود جديد: إرساء القيم الجديدة MicroRouter 456→492 وBookingFormPage 434→517 وdeliveryV2Booking 495→618 وbookingDraft 608→629 بمداخل مؤرخة، وبذر أساس bookingViews.ts عند 406 WATCH (دخل شريط المراجعة بتغليف التنسيق بعد ولادته تحت العتبة في طبقة الخادم فبلا إرساء لذلك)؛ لا تصعيد صامت.",
     "delivery3c_server_watch": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 2/5 بيت الخادم — بذر أساس لأربعة ملفات دخلت شريط المراجعة من يومها (قواعد التنفيذ executionRules 416، أوراق السائق executionSheets 579، أوراق صاحب المشروع ownerDecisions 476، طابور الإدارة adminCases 588 — وحدة المال executionMoney بقيت NORMAL 261 فبلا بذر) وإرساء نمو bookingViews 406→556 بأعمدة التنفيذ والحالة المشتقة وتصحيح قرار 17، وdeliveryV2Booking 618→619 بعقد reasonKey لإلغاء ما بعد التأكيد؛ إرساءات مؤرخة بنفس-الـPR؛ لا تصعيد صامت.",
     "delivery3c_api_watch": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 4/5 — بذر أساس لملف API التنفيذ deliveryV2Execution.ts عند 499 WATCH (19 مسارًا فاشلة مغلقة خلف المفتاح خلف الجلسة والإدارية خلف admin — نمط deliveryV2Booking)؛ routes.ts نما سطرين بتسجيل الباب وتبقى تحت أساسها؛ إرساء مؤرخ بنفس-الـPR؛ لا تصعيد صامت.",
-    "delivery3c_client_foundation": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 5 دفعة الأساس — بذر خدمة التنفيذ deliveryExecutionV2Service ونمو كتالوجي ar/keys بنصوص 3ج الحرفية والباب +22 قيمة و8 أنواع، ومهايئ طابور الانقطاء G-07 (الموضع المسجل الثاني لتخزين المتصفح — مسجل في الحارس وسجل الكيانات الدائمة مع اختباريه)؛ إرساءات مؤرخة بنفس-الـPR."
+    "delivery3c_client_foundation": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 5 دفعة الأساس — بذر خدمة التنفيذ deliveryExecutionV2Service ونمو كتالوجي ar/keys بنصوص 3ج الحرفية والباب +22 قيمة و8 أنواع، ومهايئ طابور الانقطاء G-07 (الموضع المسجل الثاني لتخزين المتصفح — مسجل في الحارس وسجل الكيانات الدائمة مع اختباريه)؛ إرساءات مؤرخة بنفس-الـPR.",
+    "delivery3c_owner_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة صفحات صاحب المشروع — O-10 كاملة (BookingDetailPage بأوراق O-11 وكتلة المال وG-06) ووحدتا البطاقات والأوراق المشتركة وعقد إلغاء reasonKey؛ إرساءات مؤرخة بنفس-الـPR."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -939,6 +940,22 @@
     "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts": {
       "nbLoc": 451,
       "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx": {
+      "nbLoc": 621,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/bookingOwnerCards.ts": {
+      "nbLoc": 289,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/executionSheetsShared.tsx": {
+      "nbLoc": 237,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts": {
+      "nbLoc": 378,
+      "band": "NORMAL"
     }
   }
 }

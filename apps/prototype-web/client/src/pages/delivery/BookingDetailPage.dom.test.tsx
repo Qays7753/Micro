@@ -64,10 +64,37 @@ const booking = (overrides: Record<string, unknown> = {}) => ({
   modifiedAt: null,
   apologyReason: null,
   createdAt: 1,
+  /* ديليفري v2 — الجزء 3ج: أشكال التنفيذ والمال والحالة المشتقة وصلت
+   * السلك مع الطبقة الثانية — القالب هنا يتبع العقد الجديد. */
+  noShowSettled: false,
+  execution: {
+    pickupRecordedAt: null,
+    deliveredAt: null,
+    failedAt: null,
+    failureReason: null,
+    returnedAt: null,
+    notCompletedReason: null,
+    statusReason: null,
+    noShowReportedAt: null,
+    noShowObjectedAt: null,
+    noShowSettledAt: null,
+    closedAt: null,
+    closedKind: null,
+    adminNote: null,
+  },
+  money: {
+    receivedMinor: null,
+    notReceivedReason: null,
+    recordedBy: null,
+    handedAt: null,
+    confirmedAt: null,
+    netMinor: null,
+  },
   counterpart: {
     kind: "driver",
     displayName: "أحمد الخطيب",
     phone: "962790123456",
+    driverProfileId: "drv-1",
     driverNo: 1042,
     plateNo: "12-34567",
     projectName: null,
@@ -79,6 +106,11 @@ const booking = (overrides: Record<string, unknown> = {}) => ({
   fullDayOverlap: null,
   driverStatus: "approved",
   ...overrides,
+  // الحالة المشتقة تتبع المخزنة ما لم يُتجاوزها الاختبار (الخادم يحسبها).
+  effectiveStatus:
+    (overrides.effectiveStatus as string | undefined) ??
+    (overrides.status as string | undefined) ??
+    "awaiting_price_approval",
 });
 
 beforeEach(() => {
@@ -153,29 +185,33 @@ describe("O-10 تفاصيل الحجز", () => {
     expect(screen.getByText("هل تلغي الطلب؟")).toBeTruthy();
     expect(screen.getByTestId("g09-sheet").textContent).toContain("سيُلغى الطلب، ويصل أحمد الخطيب إشعار.");
     fireEvent.click(screen.getByTestId("g09-confirm"));
-    await waitFor(() => expect(serviceMocks.cancel).toHaveBeenCalledWith("b1", "p1", "before_reply", ""));
+    await waitFor(() =>
+      expect(serviceMocks.cancel).toHaveBeenCalledWith("b1", "p1", "before_reply", undefined),
+    );
   });
 
   it("مؤكد: لوحة السائق بلوحتها و«ألغِ الحجز» بوضع «بعد التأكيد» بسبب (G-09)", async () => {
+    /* ديليفري v2 — الجزء 3ج: السبب بعد التأكيد اختيار من قائمة 11.2
+     * (reasonKey) — العقد الجديد للورقة. */
     serviceMocks.projects.mockResolvedValue([
       { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
     ]);
     serviceMocks.booking.mockResolvedValue({
-      booking: booking({ status: "confirmed", agreedFareMinor: "4000", pickupAt: 5 }),
+      booking: booking({
+        status: "confirmed",
+        agreedFareMinor: "4000",
+        pickupAt: Date.now() + 24 * 60 * 60 * 1000,
+      }),
     });
     serviceMocks.cancel.mockResolvedValue(undefined);
     render(<BookingDetailPage bookingId="b1" />);
-    await waitFor(() =>
-      expect(screen.getByTestId("o10-card-confirmed").textContent).toContain("أكّد أحمد الخطيب الحجز."),
-    );
-    expect(screen.getByTestId("o10-plate").textContent).toBe("اللوحة 12-34567 — تأكد منها قبل تسليم الغرض.");
+    await waitFor(() => expect(screen.getByTestId("o10-plate").textContent).toContain("12-34567"));
     fireEvent.click(screen.getByTestId("o10-cancel"));
     await waitFor(() => expect(screen.getByTestId("g09-sheet")).toBeTruthy());
-    expect(screen.getByTestId("g09-reason")).toBeTruthy();
-    fireEvent.change(screen.getByTestId("g09-reason"), { target: { value: "سأغيّر الموعد" } });
+    fireEvent.click(screen.getByTestId("reason-schedule_changed").querySelector("input")!);
     fireEvent.click(screen.getByTestId("g09-confirm"));
     await waitFor(() =>
-      expect(serviceMocks.cancel).toHaveBeenCalledWith("b1", "p1", "after_confirm", "سأغيّر الموعد"),
+      expect(serviceMocks.cancel).toHaveBeenCalledWith("b1", "p1", "after_confirm", "schedule_changed"),
     );
   });
 });

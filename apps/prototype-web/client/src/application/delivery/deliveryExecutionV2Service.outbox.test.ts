@@ -73,9 +73,7 @@ describe("طابور انقطاء G-07 — خدمة التنفيذ 3ج", () => {
     await queueDriverSheet("bkg-2", "deliver", { receivedMinor: "25000" });
     expect(readOutbox()).toHaveLength(1);
     stubFetch(() =>
-      Promise.resolve(
-        jsonResponse({ error: { code: "wrong_status", message: "الحجز ملغى" } }, 409),
-      ),
+      Promise.resolve(jsonResponse({ error: { code: "wrong_status", message: "الحجز ملغى" } }, 409)),
     );
     const flush = await flushOutbox();
     expect(flush.sent).toHaveLength(0);

@@ -326,19 +326,12 @@ async function getDriverBalance(ctx: RouteContext, auth: AuthenticatedContext): 
 async function postMoneyReceived(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
   const project = await resolveProject(ctx, auth, body);
-  if (typeof body.driverProfileId !== "string")
-    throw new HttpError(400, "bad_request", { field: "driverProfileId" });
   const bookingIds = Array.isArray(body.bookingIds)
     ? body.bookingIds.filter((id): id is string => typeof id === "string")
     : [];
-  const result = await ownerConfirmMoneyReceipt(
-    ctx.env.DB,
-    project.id,
-    body.driverProfileId,
-    bookingIds,
-    nowMs(),
-  );
-  await auditWrite(ctx.env.DB, auth, "delivery_v2_money_receipt_confirmed", body.driverProfileId, {
+  // السائق يُستنتج من الحجوزات في الخادم (O-11.6 من صفحة سائق واحد).
+  const result = await ownerConfirmMoneyReceipt(ctx.env.DB, project.id, bookingIds, nowMs());
+  await auditWrite(ctx.env.DB, auth, "delivery_v2_money_receipt_confirmed", bookingIds[0] ?? "", {
     ...result,
   });
   return jsonResponse({ ...result });

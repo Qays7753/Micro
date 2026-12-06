@@ -352,6 +352,7 @@ export interface BookingDetailView {
     kind: "driver" | "project";
     displayName: string | null;
     phone: string | null;
+    driverProfileId: string | null;
     driverNo: number | null;
     plateNo: string | null;
     projectName: string | null;
@@ -548,6 +549,7 @@ export async function getBookingDetail(
             kind: "driver",
             displayName: driverName,
             phone: driverPhone,
+            driverProfileId: rowString(row, "driver_profile_id"),
             driverNo:
               row.driver_no === null || row.driver_no === undefined ? null : rowNumber(row, "driver_no"),
             // قرار 17: اللوحة بعد التأكيد فقط
@@ -558,6 +560,7 @@ export async function getBookingDetail(
             kind: "project",
             displayName: payload.ownerContact?.name ?? null,
             phone: payload.ownerContact?.phone ?? null,
+            driverProfileId: null,
             driverNo: null,
             plateNo: null,
             projectName: String(row.project_name ?? ""),

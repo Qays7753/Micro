@@ -338,7 +338,6 @@ export interface MoneyReceiptResult {
 export async function ownerConfirmMoneyReceipt(
   db: Db,
   projectId: string,
-  driverProfileId: string,
   bookingIds: string[],
   now: number,
 ): Promise<MoneyReceiptResult> {
@@ -347,11 +346,14 @@ export async function ownerConfirmMoneyReceipt(
   let settled = 0;
   let total = 0n;
   let driverIdentityId: string | null = null;
+  let driverProfileId: string | null = null;
   const confirmedNos: number[] = [];
   for (const bookingId of bookingIds) {
     const booking = await loadExecutionBooking(db, bookingId);
     requireOwnerBooking(booking, projectId);
+    if (driverProfileId === null) driverProfileId = booking.driverProfileId;
     if (booking.driverProfileId !== driverProfileId) {
+      // O-11.6 من صفحة سائق واحد — حجوزات سائقين مختلفين تُرفض صادقة.
       throw new HttpError(403, "forbidden", { reason: "other_driver_booking" });
     }
     if (booking.codReceivedMinor === null || booking.codRecordedBy === null) {
@@ -385,7 +387,7 @@ export async function ownerConfirmMoneyReceipt(
       now,
     );
   }
-  if (confirmed > 0 && driverIdentityId !== null) {
+  if (confirmed > 0 && driverIdentityId !== null && driverProfileId !== null) {
     await notifyDeliveryV2(
       db,
       {
