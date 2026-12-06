@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "0d1c0d4a77db309b2f7edf8d60cc0854f9067a4e",
+  "head": "6eeccda3138fd9fb5482da008988c5e3a0048e9e",
   "pages": {
-    "total": 87,
+    "total": 94,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -226,6 +226,24 @@
           "pages/delivery/AdminConsole.dom.test.tsx"
         ]
       },
+      "pages/delivery/BookingDetailPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/BookingDetailPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/BookingFormPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/BookingFormPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DeliveryDirectoryPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DeliveryDirectoryPage.dom.test.tsx"
+        ]
+      },
       "pages/delivery/DeliveryNotificationsPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -280,6 +298,18 @@
           "pages/delivery/DriverProfilePage.dom.test.tsx"
         ]
       },
+      "pages/delivery/DriverPublicProfilePage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverPublicProfilePage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/DriverRequestsPages.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverRequestsPages.dom.test.tsx"
+        ]
+      },
       "pages/delivery/DriverRoutePage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -296,6 +326,18 @@
         "kind": "direct",
         "evidence": [
           "pages/delivery/DriverWelcomePage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/MyBookingsPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/MyBookingsPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/QuickProjectPages.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/QuickProjectPages.dom.test.tsx"
         ]
       },
       "pages/manage/ActivityDetailPage.tsx": {

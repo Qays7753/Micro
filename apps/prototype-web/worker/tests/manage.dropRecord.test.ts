@@ -87,11 +87,11 @@ describe("M6.5: 0020 drops manage_record — ordering, fresh setup, upgrade path
         .sort();
       expect(files[0]).toBe("0001_init.sql");
       /* ديليفري v2 — الجزء 2أ من خطة التسليم (نفس-الـPR 06/12/2026):
-       * 0022_delivery_v2_driver.sql هو آخر ملف الآن (سائق ديليفري v2 — الجزء 3أ
+       * 0023_delivery_v2_booking.sql هو آخر ملف الآن (حجز ديليفري v2 — الجزء 3ب
        * على القاعدة الفارغة — D-003؛ لا يمس manage_record ولا أي جدول
        * مانج)؛ هذا الاختبار يبقى على غرضه: الترتيب والقاعدة الناتجة بلا
        * manage_record. */
-      expect(files[files.length - 1]).toBe("0022_delivery_v2_driver.sql");
+      expect(files[files.length - 1]).toBe("0023_delivery_v2_booking.sql");
       for (const file of files) {
         for (const statement of runnerStatements(migrationSql(file))) {
           await client.unsafe(statement);

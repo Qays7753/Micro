@@ -44,7 +44,13 @@ function isManageFamilyRoute(path: string): boolean {
      * التقديم والملف والمراجعة كلها بجلسة موثّقة فقط (12.1). */
     path.startsWith("/v2/driver") ||
     path.startsWith("/v2/admin/delivery") ||
-    path === "/v2/choose-role"
+    path === "/v2/choose-role" ||
+    /* ديليفري v2 — الجزء 3ب (نفس-الـPR 06/12/2026): أسطح صاحب المشروع
+     * المحجوزة بجلسة عمدًا — الحجز ونموذجه وتفاصيله ومشروعه السريع
+     * كلها بجلسة موثّقة فقط (O-05/O-07/O-09/O-10/V-04)، وهي خارج عائلة
+     * مانج فتُضاف هنا للسماح بغلفها المقصود دون كسر العقد الميكانيكي. */
+    path === "/v2/quick-project" ||
+    path.startsWith("/v2/booking")
   );
 }
 

@@ -205,10 +205,14 @@ describe("2أ item 4 — the permanent event logs are append-only", () => {
       )
       .bind("dp_bookinglog", identity!.id)
       .run();
+    /* ديليفري v2 — الجزء 3ب (نفس-الـPR): مواعيد الطلب المزروع للسجل
+     * مستقبلية كي لا تُنهيه قاعدة 3ب «انتهاء بلا رد عند بداية_الوصول»
+     * ويبقى اختبار التكتلة أدناه صفر-انتقالات (المكوث الآمن لا الخمول
+     * الكاذب) — القاعدة نفسها مثبتة باختباراتها في 3ب. */
     await db
       .prepare(
         "INSERT INTO delivery_booking (id, booking_no, project_id, driver_profile_id, requester_identity_id, need_type, payload_json, ready_from, arrival_start, arrival_end, status, created_at, updated_at) " +
-          "VALUES ('bk_logprobe', 20001, ?, ?, ?, 'deliver_to_customer', '{}', 1, 2, 3, 'awaiting_driver', 1, 1)",
+          "VALUES ('bk_logprobe', 20001, ?, ?, ?, 'deliver_to_customer', '{}', 999999999000, 1000086400000, 1000172800000, 'awaiting_driver', 1, 1)",
       )
       .bind("prj_bookinglog", "dp_bookinglog", identity!.id)
       .run();
@@ -274,7 +278,10 @@ describe("2أ item 5 — the scheduled structure (isolated, idempotent)", () => 
   it("runs the tick twice: zero transitions, no duplicated purge", async () => {
     const db = await rawDb(worker);
     const before = await runDeliveryScheduledTick(db, 1_000_000_000_000);
-    expect(before.registeredRules).toBe(0);
+    /* ديليفري v2 — الجزء 3ب (نفس-الـPR 06/12/2026): القاعدتان المسجلتان
+     * الآن قاعدتا 3ب §3.2 سطرا 1-2 — انتهاء الطلب بلا رد عند بداية_الوصول
+     * وتذكير «لم يرد بعد» (قرار 4) — كلتاهما idempotent بعلامتيهما. */
+    expect(before.registeredRules).toBe(2);
     expect(before.transitionsApplied).toBe(0);
     expect(before.notificationsSent).toBe(0);
 
@@ -330,7 +337,8 @@ describe("2أ item 5 — the scheduled structure (isolated, idempotent)", () => 
     const run = await apiPost(worker, admin.cookieHeader, "/api/admin/delivery-v2/scheduled/run", {});
     expect(run.status).toBe(200);
     const summary = (await run.json()) as { ok: boolean; summary: { registeredRules: number } };
-    expect(summary.summary.registeredRules).toBe(0);
+    /* ديليفري v2 — الجزء 3ب: قاعدتا §3.2 (انتهاء بلا رد + التذكير). */
+    expect(summary.summary.registeredRules).toBe(2);
 
     const plain = await signInAs(worker, { sub: "dv2-sched-user", email: "dv2-sched-user@example.test" });
     const refused = await apiPost(worker, plain.cookieHeader, "/api/admin/delivery-v2/scheduled/run", {});

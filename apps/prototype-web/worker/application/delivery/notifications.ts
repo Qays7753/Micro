@@ -43,10 +43,14 @@ export const DELIVERY_V2_TARGETS = {
   driverWelcome: "/v2/driver/welcome",
   /** D-13 — the driver profile (profile-edit decisions land here). */
   driverProfile: "/v2/driver/profile",
-  /** D-05 — the requests list (§12.3 reactivation). Until 3ب builds D-05's
-   * route, reactivation notifications target the driver profile D-13 (the
-   * driver's real surface in 3أ) — 3ب retargets when D-05 lands. */
-  driverRequests: "/v2/driver/profile",
+  /** D-05 — the requests list (§12.3 new requests and reactivation). */
+  driverRequests: "/v2/driver/requests",
+  /** D-08 — the driver's work list (pickup/delivery-day reminders). */
+  driverWork: "/v2/driver/work",
+  /** O-01 — the directory (project suspension/restore banners §12.2). */
+  directory: "/v2/directory",
+  /** O-09 — the owner's bookings list. */
+  ownerBookings: "/v2/bookings",
   /** A-02 — the driver requests queue (§12.4 admin alerts on it). */
   adminDriverRequests: "/v2/admin/delivery/requests",
 } as const;
@@ -64,6 +68,16 @@ export function adminProfileChangeTarget(changeId: string): string {
 /** A-06 — one driver's log screen. */
 export function adminDriverLogTarget(driverProfileId: string): string {
   return `/v2/admin/delivery/drivers/${driverProfileId}`;
+}
+
+/** O-10 — one booking's detail screen for the project owner (§12.2). */
+export function ownerBookingTarget(bookingId: string): string {
+  return `/v2/bookings/${bookingId}`;
+}
+
+/** D-06/D-09 — one request/booking detail screen for the driver (§12.3). */
+export function driverBookingTarget(bookingId: string): string {
+  return `/v2/driver/requests/${bookingId}`;
 }
 
 export interface DeliveryV2Notification {

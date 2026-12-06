@@ -1,0 +1,216 @@
+/** @vitest-environment jsdom */
+/**
+ * D-05 «الطلبات» + D-06 «تفاصيل الطلب» بورقتيه + D-08 «عملي»
+ * (خطة التسليم 3ب): أجندة الطلبات الجديدة وقسم بانتظار موافقتهم، وورقة
+ * الموافقة بالسعر ووقت الجلب (قرار 16)، وورقة الاعتذار بسببها، وشارة
+ * «عُدّل» وتنبيه تقاطع اليوم الكامل (قرار 7)، وعمل اليوم مؤكداً.
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  DriverRequestDetailPage,
+  DriverRequestsPage,
+  DriverWorkPage,
+} from "@/pages/delivery/DriverRequestsPages";
+
+const wouterMocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  location: "/v2/driver/requests",
+}));
+
+vi.mock("wouter", () => ({
+  useLocation: () => [wouterMocks.location, wouterMocks.navigate],
+  useSearch: () => "",
+  useParams: () => ({}),
+}));
+
+const serviceMocks = vi.hoisted(() => ({
+  requests: vi.fn(),
+  detail: vi.fn(),
+  approve: vi.fn(),
+  apologize: vi.fn(),
+  work: vi.fn(),
+}));
+
+vi.mock("@/application/delivery", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/delivery")>();
+  return {
+    ...actual,
+    fetchDeliveryV2DriverRequests: serviceMocks.requests,
+    fetchDriverRequestDetail: serviceMocks.detail,
+    driverApproveRequest: serviceMocks.approve,
+    driverApologizeRequest: serviceMocks.apologize,
+    fetchDriverWork: serviceMocks.work,
+  };
+});
+
+const row = (overrides: Record<string, unknown> = {}) => ({
+  bookingId: "b1",
+  bookingNo: 7,
+  status: "awaiting_driver",
+  needType: "deliver_to_customer",
+  fullDay: false,
+  fromGovernorate: "عمان",
+  toGovernorate: "الزرقاء",
+  readyFrom: 1,
+  arrivalStart: 2,
+  arrivalEnd: 3,
+  pickupAt: null,
+  offeredFareMinor: "3500",
+  agreedFareMinor: null,
+  codAmountMinor: null,
+  modifiedAt: null,
+  createdAt: 1,
+  driverName: null,
+  projectName: "ورشة النجارة",
+  ...overrides,
+});
+
+const detailBooking = (overrides: Record<string, unknown> = {}) => ({
+  bookingId: "b1",
+  bookingNo: 7,
+  status: "awaiting_driver",
+  needType: "deliver_to_customer",
+  fullDay: false,
+  draft: {
+    from: { governorate: "عمان", area: "ماركا", description: "" },
+    to: { governorate: "الزرقاء", area: "الهاشمية", description: "" },
+    contactPerson: { name: "قيس", phone: "0790000000" },
+    load: { loadClass: null, weightBand: null, pieceCount: 2, description: null },
+    cod: null,
+    notes: null,
+  },
+  readyFrom: 4,
+  arrivalStart: 5,
+  arrivalEnd: 6,
+  pickupAt: null,
+  offeredFareMinor: "3500",
+  agreedFareMinor: null,
+  codAmountMinor: null,
+  codFareMode: null,
+  modifiedAt: null,
+  apologyReason: null,
+  createdAt: 1,
+  counterpart: {
+    kind: "project",
+    displayName: "قيس",
+    phone: "962790123456",
+    driverNo: null,
+    plateNo: null,
+    projectName: "ورشة النجارة",
+  },
+  events: [],
+  fullDayOverlap: null,
+  driverStatus: "approved",
+  ...overrides,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+afterEach(() => cleanup());
+
+describe("D-05 الطلبات", () => {
+  it("قائمة الطلبات الجديدة بمسارها وسعرها وقسم «بانتظار موافقتهم على السعر»", async () => {
+    serviceMocks.requests.mockResolvedValue({
+      newRequests: [row()],
+      awaitingOwnerPrice: [
+        row({
+          bookingId: "b2",
+          status: "awaiting_price_approval",
+          agreedFareMinor: "4000",
+          projectName: "المخبز",
+        }),
+      ],
+    });
+    render(<DriverRequestsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("d05-row").length).toBe(1));
+    expect(screen.getByTestId("d05-row").textContent).toContain("ورشة النجارة · عمان ← الزرقاء");
+    expect(screen.getByTestId("d05-row").textContent).toContain("3.500 د");
+    expect(screen.getByTestId("d05-awaiting-row").textContent).toContain("المخبز · 4.000 د");
+    expect(screen.getByTestId("d05-requests").textContent).toContain("بانتظار موافقتهم على السعر (1)");
+  });
+
+  it("الفراغ: «لا توجد طلبات جديدة.» الصادقة", async () => {
+    serviceMocks.requests.mockResolvedValue({ newRequests: [], awaitingOwnerPrice: [] });
+    render(<DriverRequestsPage />);
+    await waitFor(() => expect(screen.getByText("لا توجد طلبات جديدة.")).toBeTruthy());
+  });
+});
+
+describe("D-06 تفاصيل الطلب", () => {
+  it("الطلب بلا عرض سعر يظهر «حدد السعر» وشخص المشروع باتصاله وواتسابه", async () => {
+    serviceMocks.detail.mockResolvedValue({ booking: detailBooking({ offeredFareMinor: null }) });
+    render(<DriverRequestDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("d06-detail")).toBeTruthy());
+    expect(screen.getByText("طلب من ورشة النجارة")).toBeTruthy();
+    expect(screen.getByTestId("d06-project").innerHTML).toContain("tel:962790123456");
+    expect(screen.getByTestId("d06-project").innerHTML).toContain("wa.me/962790123456");
+    expect(screen.queryByTestId("d06-fare")).toBeNull();
+    expect(screen.getByTestId("d06-route").textContent).toContain("عمان ← الزرقاء");
+    expect(screen.getByTestId("d06-times").textContent).toContain("الجلب: تحدده أنت");
+  });
+
+  it("ورقة الموافقة: السعر بأسعارك وزر «وافق بـ … د» يستدعي الموافقة بالسعر ووقت الجلب (قرار 16)", async () => {
+    serviceMocks.detail.mockResolvedValue({ booking: detailBooking() });
+    serviceMocks.approve.mockResolvedValue({ confirmedDirectly: true });
+    render(<DriverRequestDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("d06-fare").textContent).toBe("حسب أسعارك: 3.500 د"));
+    fireEvent.click(screen.getByTestId("d06-approve-open"));
+    await waitFor(() => expect(screen.getByTestId("d06-approve-sheet")).toBeTruthy());
+    expect(screen.getByText("وافق على الطلب")).toBeTruthy();
+    expect(screen.getByTestId("d06-approve").textContent).toBe("وافق بـ 3.500 د");
+    fireEvent.click(screen.getByTestId("d06-approve"));
+    await waitFor(() => expect(serviceMocks.approve).toHaveBeenCalledWith("b1", "3500", 4));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/driver/requests");
+  });
+
+  it("ورقة الاعتذار: السبب إلزامي ويوصل للخادم ثم عودة إلى القائمة", async () => {
+    serviceMocks.detail.mockResolvedValue({ booking: detailBooking() });
+    serviceMocks.apologize.mockResolvedValue(undefined);
+    render(<DriverRequestDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("d06-detail")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("d06-apologize-open"));
+    await waitFor(() => expect(screen.getByTestId("d06-apologize-sheet")).toBeTruthy());
+    expect(screen.getByText("لماذا تعتذر؟")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("d06-apologize-reason"), { target: { value: "مشغول بخط ثابت" } });
+    fireEvent.click(screen.getByTestId("d06-apologize"));
+    await waitFor(() => expect(serviceMocks.apologize).toHaveBeenCalledWith("b1", "مشغول بخط ثابت"));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/driver/requests");
+  });
+
+  it("شارة «عُدّل» وتنبيه تقاطع اليوم الكامل (قرار 7 — تنبيه لا منع)", async () => {
+    serviceMocks.detail.mockResolvedValue({
+      booking: detailBooking({ modifiedAt: 9, fullDayOverlap: { projectName: "المخبز", start: 8, end: 16 } }),
+    });
+    render(<DriverRequestDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("d06-modified").textContent).toBe("عُدّل"));
+    expect(screen.getByTestId("d06-overlap")).toBeTruthy();
+    expect(screen.getByTestId("d06-overlap").textContent).toContain("المخبز");
+  });
+});
+
+describe("D-08 عملي", () => {
+  it("عمل اليوم مؤكداً بمساره ووقت جلبه، والفراغ صادق", async () => {
+    serviceMocks.work.mockResolvedValue({
+      work: [
+        row({
+          status: "confirmed",
+          pickupAt: new Date(2026, 11, 7, 8, 0, 0).getTime(),
+          projectName: "ورشة النجارة",
+        }),
+      ],
+    });
+    render(<DriverWorkPage />);
+    await waitFor(() => expect(screen.getAllByTestId("d08-row").length).toBe(1));
+    expect(screen.getByTestId("d08-row").textContent).toContain("ورشة النجارة · مؤكد · عمان ← الزرقاء");
+    expect(screen.getByTestId("d08-row").textContent).toContain("الجلب 8");
+  });
+
+  it("لا عمل مؤكد: الحالة الصادقة", async () => {
+    serviceMocks.work.mockResolvedValue({ work: [] });
+    render(<DriverWorkPage />);
+    await waitFor(() => expect(screen.getByText("لا يوجد عمل مؤكد لديك.")).toBeTruthy());
+  });
+});
