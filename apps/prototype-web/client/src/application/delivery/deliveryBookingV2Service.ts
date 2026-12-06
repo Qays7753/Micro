@@ -54,6 +54,16 @@ export interface DriverPublicProfile {
   }[];
   prices: { fromGovernorate: string; toGovernorate: string; priceMinor: string }[];
   favorite: boolean;
+  /** 3د — 2.2.9 كتلة السمعة (من الخادم حصرًا؛ null لغير المتاح). */
+  reputation: {
+    averageText: string | null;
+    ratingCount: number;
+    projectCount: number;
+    isNew: boolean;
+    completedCount: number;
+    confirmedEverCount: number;
+    driverSinceMonth: string;
+  } | null;
 }
 
 export interface BookingDraftInput {
@@ -101,6 +111,9 @@ export interface BookingRow {
   createdAt: number;
   driverName: string | null;
   projectName: string | null;
+  /* 3د — التقييم: نجوم التقييم إن قُيّم ونافذة 48 ساعة (O-09 صف «قيّم»). */
+  ratedStars: number | null;
+  ratingWindowUntil: number | null;
   /* 3ج — أعمدة مسار التنفيذ والمال في صفوف القوائم (تعكس الخادم حرفيًا). */
   effectiveStatus: string;
   pickupRecordedAt: number | null;
@@ -156,6 +169,9 @@ export interface BookingDetail {
   /** 3ج — الحالة المعروضة المشتقة (خطة §3.3 قاعدة 2) و«ثبتت» (قرار 18). */
   effectiveStatus: string;
   noShowSettled: boolean;
+  /* 3د — التقييم: إن قُيّم (c14) ونافذته (زر «قيّم {السائق}» c13/c15). */
+  ratedStars: number | null;
+  ratingWindowUntil: number | null;
   execution: {
     pickupRecordedAt: number | null;
     deliveredAt: number | null;

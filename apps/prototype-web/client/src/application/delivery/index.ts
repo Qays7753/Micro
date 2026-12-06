@@ -198,3 +198,10 @@ export {
   driverHandOverMoney,
   driverCancelAfterConfirm,
 } from "./deliveryExecutionV2Service";
+export { fetchDriverLog, objectRating, submitRating } from "./deliveryRatingV2Service";
+export type {
+  DeliveryV2DriverLog,
+  DeliveryV2DriverMoneyProject,
+  DeliveryV2Reputation,
+  DeliveryV2RatingReceipt,
+} from "./deliveryRatingV2Service";

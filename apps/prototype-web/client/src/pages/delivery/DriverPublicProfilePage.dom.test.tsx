@@ -76,6 +76,16 @@ const profile = (overrides: Record<string, unknown> = {}) => ({
     { fromGovernorate: "عمان", toGovernorate: "الزرقاء", priceMinor: "8000" },
   ],
   favorite: false,
+  /* 3د — كتلة السمعة (2.2.9) في ثابت الاختبار: سائق جديد صادق. */
+  reputation: {
+    averageText: null,
+    ratingCount: 2,
+    projectCount: 2,
+    isNew: true,
+    completedCount: 4,
+    confirmedEverCount: 5,
+    driverSinceMonth: "03/2026",
+  },
   ...overrides,
 });
 
@@ -94,7 +104,9 @@ describe("O-04/V-02 ملف السائق", () => {
     await waitFor(() => expect(screen.getByTestId("o04-name").textContent).toBe("أحمد الخطيب"));
     expect(screen.getByTestId("o04-no").textContent).toContain("السائق 1042");
     expect(screen.getByTestId("o04-no").textContent).toContain("من ماركا، عمان");
-    expect(screen.getByTestId("o04-reputation").textContent).toBe("لا تقييمات بعد · لا توصيلات بعد");
+    /* 3د — كتلة السمعة الحقيقية (2.2.9): سائق جديد بدل الصفر الصادق القديم. */
+    expect(screen.getByTestId("o04-rep-new").textContent).toContain("سائق جديد");
+    expect(screen.getByTestId("o04-rep-metrics").textContent).toContain("أكمل 4 من 5");
     expect(screen.getByTestId("v02-phone-gate").textContent).toContain("سجّل الدخول لترى الرقم");
     expect(screen.getByTestId("o04-lines").textContent).toContain("عمان ← الزرقاء");
     expect(screen.getByTestId("o04-lines").textContent).toContain("الجلب 08:30");

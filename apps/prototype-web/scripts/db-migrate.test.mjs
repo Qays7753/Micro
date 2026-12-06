@@ -7,12 +7,12 @@
  *     وتُقارن حرفيًا (وأي ملف هجرة يحوي BEGIN/COMMIT يُفشل الاختبار — ضمان
  *     المعاملة الواحدة لكل ملف) — فأي تعديل لاحق على الهجرات يُفشل الاختبار.
  *  1) قاعدة بحالة B بالضبط (كل الهجرات الـ24 مطبقة) **بلا سجل** (واقع قاعدة
- *     Neon الحالية) → تعرّف أول تشغيل: تسجيل الـ24 كلها بلا تطبيق أي شيء،
+ *     Neon الحالية) → تعرّف أول تشغيل: تسجيل الـ25 كلها بلا تطبيق أي شيء،
  *     ولا يتغير أي شيء في المخطط (غير جدول السجل نفسه).
  *  2) تشغيل ثانٍ على نفس القاعدة → «النتيجة: القاعدة محدّثة، ما في إشي جديد ✅».
- *  3) قاعدة فارغة → يطبّق كل الملفات الـ24 بترتيب أسمائها ويسجّلها،
+ *  3) قاعدة فارغة → يطبّق كل الملفات الـ25 بترتيب أسمائها ويسجّلها،
  *     والقاعدة تصير B مطابقة تمامًا.
- *  4) ملف هجرة وهمي جديد (0025) → يطبّقه هو حصرًا ويسجّله، والـ24
+ *  4) ملف هجرة وهمي جديد (0025) → يطبّقه هو حصرًا ويسجّله، والـ25
  *     المسجّلة لا يعاد تطبيقها ولا يتغير غيره (جدول واحد جديد بالضبط).
  *  5) حالة غريبة بلا سجل (الحالة A: 0001+0018+0019 فقط؛ وبعدها B ناقصة
  *     جدولًا) → توقف فوري بلا أي تغيير (ولا ينشئ جدول السجل أصلًا) مع
@@ -119,7 +119,7 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
     const db = await freshDb("migrate_expected_b");
     await applyFiles(db, ALL_FILES);
     const snap = await snapshot(db);
-    expect(snap.tables).toHaveLength(68);
+    expect(snap.tables).toHaveLength(69); /* 3د: 68→69 — delivery_rating. */
     expect(compare(snap, STATE_B)).toEqual([]);
     // ضمان المعاملة الواحدة لكل ملف: لا هجرة تحوي BEGIN/COMMIT/ROLLBACK
     for (const file of ALL_FILES) {
@@ -134,12 +134,12 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
 
   let migratedUrl = "";
 
-  it("قاعدة بحالة B بالضبط بلا سجل (واقع Neon) → تسجيل الـ24 بلا تطبيق أي شيء وبلا أي تغيير بالمخطط", async () => {
+  it("قاعدة بحالة B بالضبط بلا سجل (واقع Neon) → تسجيل الـ25 بلا تطبيق أي شيء وبلا أي تغيير بالمخطط", async () => {
     const dbName = "migrate_adopt_b";
     const db = await freshDb(dbName);
     await applyFiles(db, ALL_FILES);
     const before = await snapshot(db);
-    expect(before.tables).toHaveLength(68);
+    expect(before.tables).toHaveLength(69); /* 3د: 68→69. */
     const run = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
     expect(run.status).toBe(0);
     expect(run.out).toContain("PostgreSQL");
@@ -148,13 +148,13 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
     expect(run.out).toContain("النتيجة: نجح ✅");
     // السجل: الملفات الـ24 كلها ببصماتها الحقيقية ووقت تطبيق غير فارغ
     const rows = await db`select filename, checksum, applied_at from schema_migrations order by filename`;
-    expect(rows).toHaveLength(24);
+    expect(rows).toHaveLength(25); /* 3د: 24→25 — هجرة التقييم. */
     expect(rows.map(row => row.filename)).toEqual(ALL_FILES);
     for (const row of rows)
       expect(row.checksum).toBe(checksumOf(readFileSync(path.join(MIG_DIR, row.filename), "utf8")));
     expect(
       (await db`select count(*)::int as n from schema_migrations where applied_at is not null`)[0].n,
-    ).toBe(24);
+    ).toBe(25); /* 3د: 24→25. */
     // المخطط كما هو حرفيًا (اللقطة تستثني جدول السجل وحده)
     expect(await snapshot(db)).toEqual(before);
     const extra = await db`select tablename from pg_tables
@@ -173,23 +173,23 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
     expect(run.out).toContain("فحص النشر: لم يُطلب");
     expect(run.out).toContain("النتيجة: القاعدة محدّثة، ما في إشي جديد ✅");
     expect(await snapshot(db)).toEqual(before);
-    expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(24);
+    expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(25); /* 3د: 24→25. */
     await db.end();
   });
 
-  it("قاعدة فارغة → يطبّق كل الملفات الـ24 بترتيب أسمائها ويسجّلها والقاعدة تصير B", async () => {
+  it("قاعدة فارغة → يطبّق كل الملفات الـ25 بترتيب أسمائها ويسجّلها والقاعدة تصير B", async () => {
     const dbName = "migrate_empty";
     const db = await freshDb(dbName);
     const run = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
     expect(run.status).toBe(0);
     expect(run.out).toContain("تعرّف أول تشغيل: قاعدة فارغة — تطبيق كل الملفات بالترتيب.");
-    expect(run.out).toContain("التطبيق: 24 ملفًا بترتيب الأسماء");
+    expect(run.out).toContain("التطبيق: 25 ملفًا بترتيب الأسماء");
     // الملفات بالترتيب الحرفي نفسه في المخرجات
     const appliedLines = [...run.out.matchAll(/^  - (\S+\.sql) ✅$/gm)].map(match => match[1]);
     expect(appliedLines).toEqual(ALL_FILES);
-    expect(run.out).toContain("مطابقة تمامًا للحالة الكاملة المتوقعة (68 جدولًا)");
+    expect(run.out).toContain("مطابقة تمامًا للحالة الكاملة المتوقعة (69 جدولًا)"); /* 3د: 68→69. */
     expect(run.out).toContain("النتيجة: نجح ✅");
-    expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(24);
+    expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(25); /* 3د: 24→25. */
     expect(compare(await snapshot(db), STATE_B)).toEqual([]);
     await db.end();
   });
@@ -208,10 +208,14 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
       expect(run.out).toContain("التطبيق: 1 ملفًا ناقصًا بترتيب الأسماء");
       expect(run.out).toContain(`  - ${dummy} ✅`);
       expect(run.out).not.toContain("0001_init.sql ✅"); // المسجّلة لا يعاد تطبيقها
-      expect(run.out).toContain("سجل التحديثات بعد التطبيق: 25 ملفًا مسجلًا.");
+      expect(run.out).toContain(
+        "سجل التحديثات بعد التطبيق: 26 ملفًا مسجلًا.",
+      ); /* 3د: 25 الحقيقية + الوهمي = 26. */
       expect(run.out).toContain("النتيجة: نجح ✅");
       const db = postgres(migratedUrl, { max: 1 });
-      expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(25);
+      expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(
+        26,
+      ); /* 3د: 25 + الوهمي. */
       expect((await db`select checksum from schema_migrations where filename = ${dummy}`)[0].checksum).toBe(
         checksumOf("CREATE TABLE zz_migrate_probe(id int primary key);\n"),
       );
@@ -279,9 +283,9 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
         row => row.filename,
       );
       expect(recorded).toEqual(ALL_FILES.slice(0, 9));
-      const tables = (
-        await db`select tablename from pg_tables where schemaname = 'public' order by 1`
-      ).map(row => row.tablename);
+      const tables = (await db`select tablename from pg_tables where schemaname = 'public' order by 1`).map(
+        row => row.tablename,
+      );
       expect(tables).not.toContain("zz_poison_probe"); // تراجع المعاملة كاملًا
       expect(tables).not.toContain("recipient_data_consent"); // حتى ما قبل الفشل داخل الملف نفسه
       expect(tables).toContain("manage_owner_link"); // 0003 طبُّقت وبقيت
@@ -317,7 +321,7 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
       expect(run.out).toContain("0002_report_moderation.sql");
       expect(run.out).toContain("لم يُطبَّق أي شيء ولم يتغير أي شيء");
       expect(run.out).toContain("النتيجة: فشل ❌ — ملف مطبق تغيّر محتواه (0002_report_moderation.sql)");
-      expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(24);
+      expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(25); /* 3د: 24→25. */
       expect(await snapshot(db)).toEqual(before);
       await db.end();
     } finally {
@@ -372,7 +376,9 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
     const identity = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const server = http.createServer((_req, res) => {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      res.end(`<!doctype html><html><head><meta name="micro-app-identity" content="${identity}"></head><body>x</body></html>`);
+      res.end(
+        `<!doctype html><html><head><meta name="micro-app-identity" content="${identity}"></head><body>x</body></html>`,
+      );
     });
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
     const { port } = server.address();
@@ -392,7 +398,9 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
         MICRO_EXPECTED_COMMIT: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       });
       expect(mismatch.status).toBe(1);
-      expect(mismatch.out).toContain("فحص النشر: الالتزام المنشور على الموقع = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+      expect(mismatch.out).toContain(
+        "فحص النشر: الالتزام المنشور على الموقع = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      );
       expect(mismatch.out).toContain("يخالف آخر commit على main");
       expect(mismatch.out).toContain("النتيجة: فشل ❌"); // الإعادة باتت بالمسار الدائم: محدّثة لكن فحص النشر فشل
     } finally {

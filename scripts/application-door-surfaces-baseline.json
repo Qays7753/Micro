@@ -28,7 +28,8 @@
     "ديليفري v2 — الجزء 3ب من خطة التسليم (نفس-الـPR 06/12/2026، OPS-014): باب ديليفري توسع عمدًا بأسطح خدمة الحجز الجديدة deliveryBookingV2Service (طبقة العميل) — 22 قيمة و7 نوعًا: مسودة الحجز وتحليلها بأقسامها الستة والموافقة G-02 والإرسال idempotent بمعرّف المسودة G-07 والمعلومات الناقصة O-06 وقرار السعر وافق/رفض O-11.1 والإلغاء بوضعيّه G-09 ودليل السائق للزائر بلا جلسة خلف المفتاح وملف السائق للمسجل والمفضلون وطلب سائق لطريق وطلبات السائق D-05/D-06 بورقتي الرد والاعتذار وعملي D-08 وإيقاف/إعادة حجز التوصيل للمشروع O-16 (ر-أ7) والبحث في حجوزاتي — مستهلكها صفحات الجزء الثمانية عشر الجديدة واختبارها worker delivery.v2.booking؛ PC-3 توسيع مقصود مؤرخ بنفس الـPR بلا حذف أي عضو قائم.",
     "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): باب ديليفري توسع عمدًا بأسطح خدمة التنفيذ الجديدة deliveryExecutionV2Service (طبقة العميل) — 22 قيمة و8 أنواع: أوراق قرار صاحب المشروع O-11 و«كل شيء سليم» والبلاغ G-06، ومعاينة الصافي وقراءات O-15 وتأكيد الاستلام، وأوراق السائق الأربع بوقت الجهاز G-07 والاعتراض وتسليم المبلغ والإلغاء بعد التأكيد، وطابور الانقطاء (قراءة وترتيب وتفريغ)، وطابور الإدارة (الحالات والتفاصيل والإغلاق والقرار والتنبيه)؛ مستهلكها صفحات الجزء واختبارها worker delivery.v2.execution؛ PC-3 توسيع مقصود مؤرخ بنفس-الـPR بلا حذف أي عضو قائم.",
     "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): +نوع واحد لخدمة التنفيذ (DeliveryV2SheetOutcome — نتيجة ورقة G-07: أُرسلت/في الطابور) تستهلكه أوراق D-10 في صفحات السائق؛ توسيع مقصود مؤرخ بنفس-الـPR.",
-    "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): +قيمة fetchAdminProject ونوع AdminProjectView (قراءة A-15 للمشروع — الحجوزات/الإشارات/السجل) تستهلكها صفحة A-15؛ توسيع مقصود مؤرخ بنفس-الـPR."
+    "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): +قيمة fetchAdminProject ونوع AdminProjectView (قراءة A-15 للمشروع — الحجوزات/الإشارات/السجل) تستهلكها صفحة A-15؛ توسيع مقصود مؤرخ بنفس-الـPR.",
+    "ديليفري v2 — الجزء 3د (نفس-الـPR 06/12/2026، OPS-014): +3 قيم (submitRating وobjectRating وfetchDriverLog) و+4 أنواع (الوصل والسجل والسمعة والإيصال) لخدمة التقييم؛ توسيع مقصود مؤرخ بنفس-الـPR."
   ],
   "doors": {
     "admin": {
@@ -114,6 +115,7 @@
         "fetchDriverBalance",
         "fetchDriverDirectory",
         "fetchDriverEntry",
+        "fetchDriverLog",
         "fetchDriverPortal",
         "fetchDriverProfile",
         "fetchDriverRequestDetail",
@@ -131,6 +133,7 @@
         "isDeliveryV2Closed",
         "markDeliveryNotificationsRead",
         "modifyBookingRequest",
+        "objectRating",
         "ownerConfirmArrival",
         "ownerConfirmCompletion",
         "ownerConfirmMoneyReceipt",
@@ -169,6 +172,7 @@
         "submitDeliveryRequest",
         "submitDriverApplication",
         "submitDriverStatement",
+        "submitRating",
         "suspendDeliveryDriver",
         "suspendProjectDeliveryApi",
         "toggleDirectoryFavorite",
@@ -204,7 +208,11 @@
         "BookingRow",
         "DeliveryNotification",
         "DeliveryRouteDay",
+        "DeliveryV2DriverLog",
+        "DeliveryV2DriverMoneyProject",
         "DeliveryV2Project",
+        "DeliveryV2RatingReceipt",
+        "DeliveryV2Reputation",
         "DeliveryV2Settings",
         "DeliveryV2State",
         "DeliveryVehicleType",

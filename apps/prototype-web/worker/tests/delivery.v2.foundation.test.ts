@@ -282,7 +282,9 @@ describe("2أ item 5 — the scheduled structure (isolated, idempotent)", () => 
      * (§3.2 سطرا 1-2: الانتهاء بلا رد والتذكير بقرار 4) + ثماني قواعد 3ج
      * (تثبيت «لم يحضر» بقرار 18 والإغلاق التلقائي وتذكيره و«مؤكد بلا
      * حركة» والعالقة والتذكيرات الثلاثة) = 10 — كلها idempotent بعلاماتها. */
-    expect(before.registeredRules).toBe(10);
+    expect(before.registeredRules).toBe(
+      11,
+    ); /* الجزء 3د (نفس-الـPR 06/12/2026): +1 — قاعدة تذكير التقييم بعد 24 ساعة داخل نافذة 48 (remind_rating)؛ 10→11 */
     expect(before.transitionsApplied).toBe(0);
     expect(before.notificationsSent).toBe(0);
 
@@ -339,7 +341,9 @@ describe("2أ item 5 — the scheduled structure (isolated, idempotent)", () => 
     expect(run.status).toBe(200);
     const summary = (await run.json()) as { ok: boolean; summary: { registeredRules: number } };
     /* ديليفري v2 — الجزء 3ب + 3ج: قاعدتا §3.2 سطرا 1-2 + ثماني قواعد 3ج. */
-    expect(summary.summary.registeredRules).toBe(10);
+    expect(summary.summary.registeredRules).toBe(
+      11,
+    ); /* الجزء 3د (نفس-الـPR 06/12/2026): +1 — قاعدة تذكير التقييم بعد 24 ساعة داخل نافذة 48 (remind_rating)؛ 10→11 */
 
     const plain = await signInAs(worker, { sub: "dv2-sched-user", email: "dv2-sched-user@example.test" });
     const refused = await apiPost(worker, plain.cookieHeader, "/api/admin/delivery-v2/scheduled/run", {});

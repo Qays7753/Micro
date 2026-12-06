@@ -64,6 +64,8 @@ interface BookingListRow {
   noShowObjectedAt: number | null;
   noShowSettledAt: number | null;
   closedAt: number | null;
+  ratedStars: number | null;
+  ratingWindowUntil: number | null;
   closedKind: string | null;
   adminNote: string | null;
   noShowSettled: boolean;
@@ -76,6 +78,7 @@ const SELECT_LIST =
   "b.cod_confirmed_at, b.modified_at, b.created_at, b.driver_responded_at, b.pickup_recorded_at, b.delivered_at, " +
   "b.failed_at, b.failure_reason, b.returned_at, b.not_completed_reason, b.status_reason, b.no_show_reported_at, " +
   "b.no_show_objected_at, b.no_show_settled_at, b.closed_at, b.closed_kind, b.admin_note, " +
+  "b.rating_window_until, (SELECT r.stars FROM delivery_rating r WHERE r.booking_id = b.id) AS rated_stars, " +
   "d.v2_last_submitted_json AS driver_json, p.name AS project_name FROM delivery_booking b " +
   "JOIN driver_profile d ON d.id = b.driver_profile_id JOIN network_project p ON p.id = b.project_id";
 
@@ -176,6 +179,8 @@ function mapListRow(row: Record<string, unknown>, now: number): BookingListRow {
     noShowSettledAt: optional("no_show_settled_at"),
     closedAt: optional("closed_at"),
     closedKind: minor("closed_kind"),
+    ratedStars: row.rating_stars === null || row.rating_stars === undefined ? null : Number(row.rating_stars),
+    ratingWindowUntil: optional("rating_window_until"),
     adminNote: minor("admin_note"),
     noShowSettled: derived.noShowSettled,
   };
@@ -324,6 +329,8 @@ export interface BookingDetailView {
   /** 3ج — الحالة المعروضة المشتقة (خطة §3.3 قاعدة 2) و«ثبتت» (قرار 18). */
   effectiveStatus: string;
   noShowSettled: boolean;
+  ratedStars: number | null;
+  ratingWindowUntil: number | null;
   execution: {
     pickupRecordedAt: number | null;
     deliveredAt: number | null;
@@ -374,7 +381,8 @@ export async function getBookingDetail(
   const row = await db
     .prepare(
       "SELECT b.*, p.owner_identity_id, p.name AS project_name, d.status AS driver_status, " +
-        "d.v2_last_submitted_json AS driver_json, d.driver_no FROM delivery_booking b " +
+        "d.v2_last_submitted_json AS driver_json, d.driver_no, " +
+        "(SELECT r.stars FROM delivery_rating r WHERE r.booking_id = b.id) AS rated_stars FROM delivery_booking b " +
         "JOIN network_project p ON p.id = b.project_id JOIN driver_profile d ON d.id = b.driver_profile_id " +
         "WHERE b.id = ?",
     )
@@ -488,6 +496,8 @@ export async function getBookingDetail(
     status,
     effectiveStatus: derived.status,
     noShowSettled: derived.noShowSettled,
+    ratedStars: row.rated_stars === null || row.rated_stars === undefined ? null : Number(row.rated_stars),
+    ratingWindowUntil: opt("rating_window_until"),
     execution: {
       pickupRecordedAt: opt("pickup_recorded_at"),
       deliveredAt: opt("delivered_at"),

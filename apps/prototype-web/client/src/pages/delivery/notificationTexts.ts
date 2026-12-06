@@ -88,6 +88,11 @@ const OWNER_RULES: Record<string, Rule> = {
   },
   dv2_o_admin_alert: { key: "n.o_admin_alert", vars: p => ({ النص: p.text ?? "" }) },
   dv2_o_auto_close_reminder: { key: "n.o_auto_close_reminder", vars: p => ({ السائق: p.driver ?? "" }) },
+  /* 3د — التقييم (§12.2/§12.3): التذكير بعد 24 ساعة والإشعار للسائق. */
+  dv2_o_rate_reminder: {
+    key: "n.o_rate_reminder",
+    vars: p => ({ السائق: p.driver ?? "", الوقت: String(p.time ?? "") }),
+  },
   dv2_o_project_delivery_suspended: {
     key: "n.o_project_delivery_suspended",
     vars: p => ({ المشروع: p.project ?? "", السبب: p.reason ?? "" }),
@@ -160,6 +165,10 @@ const DRIVER_RULES: Record<string, Rule> = {
     vars: p => ({ العدد: String(p.count ?? 0) }),
   },
   dv2_d_evening_reminder: { key: "n.d_evening_reminder", vars: p => ({ العدد: String(p.count ?? 0) }) },
+  dv2_d_new_rating: {
+    key: "n.d_new_rating",
+    vars: p => ({ المشروع: p.project ?? "", النجوم: String(p.stars ?? "") }),
+  },
   dv2_d_moved_to_admin: { key: "n.d_moved_to_admin", vars: p => ({ المشروع: p.project ?? "" }) },
   dv2_d_admin_decision: {
     key: "n.d_admin_decision",

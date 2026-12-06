@@ -125,6 +125,11 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * نفسه — خارج منفذ المخزن وحارسه check-diagnostics-storage)، والخدمة
    * تحقن منفذه ولا تعرف المتصفح. صنّف وفق قاعدة D-04/R10A-F-019. */
   "delivery/deliveryExecutionV2Service.ts",
+  /* ديليفري v2 — الجزء 3د (نفس-الـPR 06/12/2026): خدمة التقييم والسمعة
+   * والسجل — قراءتها وأوامرها عبر باب الشبكة حصرًا (تقديم تقييم واعتراض
+   * وسجل السائق بفتراته)، بلا أي كتابة تخزين محلي على منفذ المخزن.
+   * صنّف وفق قاعدة D-04/R10A-F-019. */
+  "delivery/deliveryRatingV2Service.ts",
   "delivery/strings/ar.ts",
   "delivery/strings/index.ts",
   "delivery/strings/keys.ts",

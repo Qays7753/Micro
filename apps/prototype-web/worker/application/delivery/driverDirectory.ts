@@ -24,6 +24,7 @@
  */
 
 import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
+import { driverReputation } from "./rating.ts";
 import { randomToken } from "../../crypto.ts";
 import { HttpError } from "../../http.ts";
 import { loadPrices, loadProfileRow, loadRoutes, parseJsonArray } from "./driverStateViews.ts";
@@ -339,6 +340,17 @@ export interface DriverPublicProfile {
   }[];
   prices: { fromGovernorate: string; toGovernorate: string; priceMinor: string }[];
   favorite: boolean;
+  /** 2.2.9 كتلة السمعة (الجزء 3د): كل الأرقام من الخادم حصرًا — المعدّل
+   * و«من كم مشروعاً» و«أكمل X من Y» و«سائق منذ»؛ null لسائق جديد. */
+  reputation: {
+    averageText: string | null;
+    ratingCount: number;
+    projectCount: number;
+    isNew: boolean;
+    completedCount: number;
+    confirmedEverCount: number;
+    driverSinceMonth: string;
+  } | null;
 }
 
 export async function getDriverPublicProfile(
@@ -373,6 +385,7 @@ export async function getDriverPublicProfile(
       routes: [],
       prices: [],
       favorite: false,
+      reputation: null,
     };
   }
   const profile = await loadProfileRow(db, driverProfileId);
@@ -418,6 +431,7 @@ export async function getDriverPublicProfile(
     })),
     prices,
     favorite: favorites.has(driverProfileId),
+    reputation: await driverReputation(db, driverProfileId),
   };
 }
 

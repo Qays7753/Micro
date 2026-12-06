@@ -37,6 +37,7 @@ import { driverBookingTarget } from "./notifications.ts";
 import { bookingEvent } from "./bookingDraft.ts";
 import { notifyDeliveryV2 } from "./notifications.ts";
 import { runExecutionRules } from "./executionTaskRules.ts";
+import { remindRatings } from "./rating.ts";
 
 /** One registered automatic-transition rule. Every rule MUST be idempotent:
  * repeated runs of the same rule over the same rows produce no second
@@ -95,6 +96,11 @@ export const DELIVERY_TRANSITION_RULES: readonly DeliveryTransitionRule[] = [
   {
     id: "remind_evening",
     source: "§3.2 [اقتراح]: تذكير المساء 9:00 م — «لديك {N} حجوزات تحتاج تحديثاً» مجمّعة لكل سائق (ر-س12)",
+  },
+  {
+    id: "remind_rating",
+    source:
+      "§12.2 + الخطة 3د: تذكير التقييم بعد 24 ساعة من الإغلاق داخل نافذة 48 ساعة — «كيف كان {السائق}؟ قيّمه قبل {الوقت}.» (علامة rating_reminded_at عند الإرسال)",
   },
 ];
 
@@ -212,6 +218,7 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
   const expiry = await expireUnansweredRequests(db, now);
   const reminder = await remindNoReply(db, now, settings.notifyNoReplyHours);
   const execution = await runExecutionRules(db, now, settings);
+  const rating = await remindRatings(db, now);
   const retentionCutoff = now - settings.notificationsRetentionDays * 24 * 60 * 60 * 1000;
   // G-03 «مدة البقاء 30 يوماً [اقتراح]» — the notification BOX only. The
   // network_audit_event trail and the two permanent delivery event logs are
@@ -224,7 +231,7 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
     ranAt: now,
     registeredRules: DELIVERY_TRANSITION_RULES.length,
     transitionsApplied: expiry.transitions + execution.transitions,
-    notificationsSent: expiry.sent + reminder.sent + execution.sent,
+    notificationsSent: expiry.sent + reminder.sent + execution.sent + rating.sent,
     notificationsPurged: purge.meta.changes,
     retentionDays: settings.notificationsRetentionDays,
   };

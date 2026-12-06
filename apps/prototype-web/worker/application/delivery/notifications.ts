@@ -47,6 +47,8 @@ export const DELIVERY_V2_TARGETS = {
   driverRequests: "/v2/driver/requests",
   /** D-08 — the driver's work list (pickup/delivery-day reminders). */
   driverWork: "/v2/driver/work",
+  /** D-11 — the driver's log «سجلّي» (3د: new rating lands in تقييماتي). */
+  driverLog: "/v2/driver/log",
   /** O-01 — the directory (project suspension/restore banners §12.2). */
   directory: "/v2/directory",
   /** O-09 — the owner's bookings list. */

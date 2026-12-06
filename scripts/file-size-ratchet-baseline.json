@@ -29,7 +29,8 @@
     "delivery3c_owner_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة صفحات صاحب المشروع — O-10 كاملة (BookingDetailPage بأوراق O-11 وكتلة المال وG-06) ووحدتا البطاقات والأوراق المشتركة وعقد إلغاء reasonKey؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery3c_o15_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة O-15 — بذر صفحة المبالغ OwnerMoneyPage (قائمة + صفحة السائق + O-11.6) ونمو O-09 بصف المباليد وصفوف القرار الجديدة والموجّه بقالبي مساري /v2/money؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery3c_driver_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة السائق 5ج — بذر أوراق D-10 (DriverExecutionSheets) وبطاقات السائق (driverExecutionCards) ونمو DriverRequestsPages بعملي وتفاصيل الجاري وO-10 بتحويل المال النصي؛ إرساءات مؤرخة بنفس-الـPR.",
-    "delivery3c_admin_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة الإدارة 5د — بذر A-08 وA-09 وA-15 وعارض نصوص §12 (طبقة العرض) ونمو A-01 وعدادات الطابور الفعلية والموجّه بثلاثة مسارات وقوالبها وقراءة A-15 عبر الخدمة؛ إرساءات مؤرخة بنفس-الـPR."
+    "delivery3c_admin_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة الإدارة 5د — بذر A-08 وA-09 وA-15 وعارض نصوص §12 (طبقة العرض) ونمو A-01 وعدادات الطابور الفعلية والموجّه بثلاثة مسارات وقوالبها وقراءة A-15 عبر الخدمة؛ إرساءات مؤرخة بنفس-الـPR.",
+    "delivery3d_client": "ديليفري v2 — الجزء 3د (OPS-014، 06/12/2026): الطبقة 4 — بذر خدمة التقييم وورقة O-12 وصفحة D-11 ونمو O-04/O-09/O-10 وأعمدة التقييم في الخادم؛ إرساءات مؤرخة بنفس-الـPR."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -41,7 +42,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/MicroRouter.tsx": {
-      "nbLoc": 524,
+      "nbLoc": 530,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/app/PrototypeServicesContext.tsx": {
@@ -869,12 +870,12 @@
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/application/delivery/strings/ar.ts": {
-      "nbLoc": 582,
-      "band": "WATCH"
+      "nbLoc": 1338,
+      "band": "SPLIT_NOW"
     },
     "apps/prototype-web/client/src/application/delivery/strings/keys.ts": {
-      "nbLoc": 569,
-      "band": "WATCH"
+      "nbLoc": 1317,
+      "band": "SPLIT_NOW"
     },
     "apps/prototype-web/worker/application/delivery/driverApplication.ts": {
       "nbLoc": 566,
@@ -917,7 +918,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/bookingViews.ts": {
-      "nbLoc": 406,
+      "nbLoc": 569,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/executionRules.ts": {
@@ -945,7 +946,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx": {
-      "nbLoc": 621,
+      "nbLoc": 663,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/delivery/bookingOwnerCards.ts": {
@@ -953,15 +954,15 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts": {
-      "nbLoc": 378,
-      "band": "NORMAL"
+      "nbLoc": 414,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx": {
       "nbLoc": 220,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx": {
-      "nbLoc": 223,
+      "nbLoc": 279,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts": {
@@ -985,7 +986,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts": {
-      "nbLoc": 210,
+      "nbLoc": 219,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx": {
@@ -993,7 +994,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/delivery/index.ts": {
-      "nbLoc": 198,
+      "nbLoc": 205,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/components/delivery/ExecutionSheetsShared.tsx": {
@@ -1003,6 +1004,26 @@
     "apps/prototype-web/client/src/components/delivery/DriverExecutionSheets.tsx": {
       "nbLoc": 363,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/application/delivery/deliveryRatingV2Service.ts": {
+      "nbLoc": 92,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/RatingSheet.tsx": {
+      "nbLoc": 119,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx": {
+      "nbLoc": 279,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx": {
+      "nbLoc": 257,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/worker/application/delivery/rating.ts": {
+      "nbLoc": 523,
+      "band": "WATCH"
     }
   }
 }

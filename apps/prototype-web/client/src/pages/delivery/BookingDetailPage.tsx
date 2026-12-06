@@ -37,6 +37,7 @@ import {
   majorInputToMinor,
   reasonKeyToLabel,
 } from "@/components/delivery/ExecutionSheetsShared";
+import { RatingSheet } from "@/components/delivery/RatingSheet";
 
 function statusKey(status: string): DeliveryStringKey {
   const map: Record<string, DeliveryStringKey> = {
@@ -70,7 +71,7 @@ function lastEvent(
   return null;
 }
 
-type SheetName = "noshow" | "arrived" | "notarrived" | "problem" | "report" | "money" | null;
+type SheetName = "noshow" | "arrived" | "notarrived" | "problem" | "report" | "money" | "rating" | null;
 
 export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   const params = useParams<{ bookingId?: string }>();
@@ -314,6 +315,24 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
                 {buttonLabel[button]}
               </Button>
             ))}
+          {/* 3د — c13/c15: «قيّم {السائق}» ما دامت النافذة مفتوحة وبلا
+              تقييم؛ وc14 يعرض سطر «قيّمت {السائق} {النجوم} من 5.». */}
+          {booking.effectiveStatus === "completed" && booking.ratedStars !== null ? (
+            <p className="micro-dl-body" data-testid="o10-rated-line">
+              {tf("o12.rated_line", {
+                السائق: driver.displayName ?? "—",
+                النجوم: String(booking.ratedStars),
+              })}
+            </p>
+          ) : null}
+          {booking.effectiveStatus === "completed" &&
+          booking.ratedStars === null &&
+          booking.ratingWindowUntil !== null &&
+          booking.ratingWindowUntil > Date.now() ? (
+            <Button data-testid="o10-btn-rate" onClick={() => setSheet("rating")}>
+              {tf("c13.rate_button", { السائق: driver.displayName ?? "—" })}
+            </Button>
+          ) : null}
         </Notice>
       ) : null}
 
@@ -607,6 +626,7 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
             })}
           </h2>
           {sheetError !== null ? <Notice tone="error">{sheetError}</Notice> : null}
+
           <Button
             data-testid="o11-money-yes"
             onClick={() =>
@@ -621,6 +641,21 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
             {t("o11.back")}
           </Button>
         </section>
+      ) : null}
+      {sheet === "rating" ? (
+        <RatingSheet
+          context={{
+            bookingId: id,
+            bookingNo: booking.bookingNo,
+            driverName: driver.displayName,
+            createdAt: booking.createdAt,
+            onDone: () => {
+              setSheet(null);
+              reload();
+            },
+            onClose: () => setSheet(null),
+          }}
+        />
       ) : null}
 
       {sheet === "report" ? (

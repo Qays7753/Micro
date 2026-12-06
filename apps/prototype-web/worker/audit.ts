@@ -81,6 +81,8 @@ export const DELIVERY_V2_NOTIFICATION_TYPES = [
   "dv2_o_pickup_recorded",
   "dv2_o_delivered_recorded",
   "dv2_o_auto_close_reminder",
+  /* الجزء 3د — التقييم (§12.2): تذكير التقييم بعد 24 ساعة داخل النافذة. */
+  "dv2_o_rate_reminder",
   "dv2_o_delivery_failed_recorded",
   "dv2_o_return_recorded",
   "dv2_o_pickup_after_no_show",
