@@ -6,9 +6,10 @@
  * وعمله المؤكد. §0.1: المنطق الآن والشكل لاحقاً.
  */
 import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
+import { deliveryMoneyText, formatDeliveryMinor } from "@/components/delivery/Money";
 import {
   driverApproveRequest,
   driverApologizeRequest,
@@ -23,10 +24,10 @@ const HOUR = 60 * 60 * 1000;
 
 export function DriverRequestsPage() {
   const [, navigate] = useLocation();
-  const [view, setView] = useState<Awaited<ReturnType<typeof fetchDriverRequests>> | null>(null);
+  const [view, setView] = useState<Awaited<ReturnType<typeof fetchDeliveryV2DriverRequests>> | null>(null);
 
   useEffect(() => {
-    fetchDriverRequests()
+    fetchDeliveryV2DriverRequests()
       .then(result => setView(result))
       .catch(() => setView(null));
   }, []);
@@ -41,21 +42,29 @@ export function DriverRequestsPage() {
       <ul>
         {view.newRequests.map(row => (
           <li key={row.bookingId} className="micro-dl-row" data-testid="d05-row">
-            <button type="button" className="micro-dl-row-main" onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}>
+            <button
+              type="button"
+              className="micro-dl-row-main"
+              onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
+            >
               {row.projectName ?? "—"} · {row.fromGovernorate} ← {row.toGovernorate || row.fromGovernorate}
-              {row.offeredFareMinor !== null ? ` · ${tf("bk.money", { المبلغ: row.offeredFareMinor })}` : ` · ${t("d05.set_price")}`}
+              {row.offeredFareMinor !== null
+                ? ` · ${deliveryMoneyText(row.offeredFareMinor, "detailed")}`
+                : ` · ${t("d05.set_price")}`}
             </button>
           </li>
         ))}
       </ul>
       {view.awaitingOwnerPrice.length > 0 ? (
         <section aria-label={t("d05.awaiting_section")}>
-          <h2 className="micro-dl-section-title">{tf("d05.awaiting_section", { N: String(view.awaitingOwnerPrice.length) })}</h2>
+          <h2 className="micro-dl-section-title">
+            {tf("d05.awaiting_section", { N: String(view.awaitingOwnerPrice.length) })}
+          </h2>
           <ul>
             {view.awaitingOwnerPrice.map(row => (
               <li key={row.bookingId} className="micro-dl-row" data-testid="d05-awaiting-row">
                 <button type="button" onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}>
-                  {row.projectName ?? "—"} · {tf("bk.money", { المبلغ: row.agreedFareMinor ?? "" })}
+                  {row.projectName ?? "—"} · {deliveryMoneyText(row.agreedFareMinor, "detailed")}
                 </button>
               </li>
             ))}
@@ -66,8 +75,10 @@ export function DriverRequestsPage() {
   );
 }
 
-export function DriverRequestDetailPage({ bookingId }: { bookingId: string }) {
+export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
   const [, navigate] = useLocation();
+  const params = useParams<{ bookingId?: string }>();
+  const id = bookingId ?? params.bookingId ?? "";
   const [booking, setBooking] = useState<BookingDetail | null>(null);
   const [sheet, setSheet] = useState<"approve" | "apologize" | null>(null);
   const [price, setPrice] = useState("");
@@ -75,32 +86,42 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId: string }) {
   const [reason, setReason] = useState("");
 
   useEffect(() => {
-    fetchDriverRequestDetail(bookingId)
+    fetchDriverRequestDetail(id)
       .then(body => {
         setBooking(body.booking);
         setPrice(body.booking.offeredFareMinor ?? "");
         setPickupAt(body.booking.readyFrom);
       })
       .catch(() => setBooking(null));
-  }, [bookingId]);
+  }, [id]);
 
   if (booking === null) return null;
   const project = booking.counterpart;
 
   const doApprove = () => {
-    void driverApproveRequest(bookingId, price, pickupAt).then(() => navigate("/v2/driver/requests"));
+    void driverApproveRequest(id, price, pickupAt).then(() => navigate("/v2/driver/requests"));
   };
   const doApologize = () => {
-    void driverApologizeRequest(bookingId, reason).then(() => navigate("/v2/driver/requests"));
+    void driverApologizeRequest(id, reason).then(() => navigate("/v2/driver/requests"));
   };
 
   return (
     <section className="micro-dl-page" data-testid="d06-detail">
-      <h1 className="micro-dl-page-title">{tf("d06.title", { المشروع: project.projectName ?? project.displayName ?? "" })}</h1>
-      {booking.modifiedAt !== null ? <Notice tone="info" data-testid="d06-modified">{t("d05.modified_badge")}</Notice> : null}
+      <h1 className="micro-dl-page-title">
+        {tf("d06.title", { المشروع: project.projectName ?? project.displayName ?? "" })}
+      </h1>
+      {booking.modifiedAt !== null ? (
+        <Notice tone="info" data-testid="d06-modified">
+          {t("d05.modified_badge")}
+        </Notice>
+      ) : null}
       {booking.fullDayOverlap !== null ? (
         <Notice tone="info" data-testid="d06-overlap">
-          {tf("d06.full_day_overlap", { المشروع: booking.fullDayOverlap.projectName, البداية: new Date(booking.fullDayOverlap.start).getHours().toString(), النهاية: new Date(booking.fullDayOverlap.end).getHours().toString() })}
+          {tf("d06.full_day_overlap", {
+            المشروع: booking.fullDayOverlap.projectName,
+            البداية: new Date(booking.fullDayOverlap.start).getHours().toString(),
+            النهاية: new Date(booking.fullDayOverlap.end).getHours().toString(),
+          })}
         </Notice>
       ) : null}
       <section aria-label={t("o10.project_section")}>
@@ -124,20 +145,37 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId: string }) {
         {t("d06.pickup_hint")} · {t("o05.ready_from")} {new Date(booking.readyFrom).toLocaleString("ar-JO")}
       </p>
       {booking.offeredFareMinor !== null ? (
-        <p className="micro-dl-body" data-testid="d06-fare">{tf("d06.fare_your_price", { السعر: booking.offeredFareMinor })}</p>
+        <p className="micro-dl-body" data-testid="d06-fare">
+          {tf("d06.fare_your_price", {
+            السعر: formatDeliveryMinor(booking.offeredFareMinor, "detailed") ?? "",
+          })}
+        </p>
       ) : (
         <p className="micro-dl-body">{t("d06.fare_no_price")}</p>
       )}
       <footer className="micro-dl-actionbar" data-testid="d06-actions">
-        <Button data-testid="d06-approve-open" onClick={() => setSheet("approve")}>{t("d06.approve")}</Button>{" "}
-        <Button data-testid="d06-apologize-open" onClick={() => setSheet("apologize")}>{t("d06.apologize")}</Button>
+        <Button data-testid="d06-approve-open" onClick={() => setSheet("approve")}>
+          {t("d06.approve")}
+        </Button>{" "}
+        <Button data-testid="d06-apologize-open" onClick={() => setSheet("apologize")}>
+          {t("d06.apologize")}
+        </Button>
       </footer>
       {sheet === "approve" ? (
-        <section className="micro-dl-sheet" data-testid="d06-approve-sheet" aria-label={t("d06.approve_title")}>
+        <section
+          className="micro-dl-sheet"
+          data-testid="d06-approve-sheet"
+          aria-label={t("d06.approve_title")}
+        >
           <h2>{t("d06.approve_title")}</h2>
           <label className="micro-dl-field">
             <span>{t("d06.price")}</span>
-            <input data-testid="d06-price" inputMode="numeric" value={price} onChange={e => setPrice(e.target.value)} />
+            <input
+              data-testid="d06-price"
+              inputMode="numeric"
+              value={price}
+              onChange={e => setPrice(e.target.value)}
+            />
           </label>
           <label className="micro-dl-field">
             <span>{t("d06.pickup_time")}</span>
@@ -148,18 +186,28 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId: string }) {
             />
           </label>
           <Button block data-testid="d06-approve" disabled={price.length === 0} onClick={doApprove}>
-            {tf("d06.approve_with", { السعر: price })}
+            {tf("d06.approve_with", { السعر: formatDeliveryMinor(price, "detailed") ?? price })}
           </Button>
         </section>
       ) : null}
       {sheet === "apologize" ? (
-        <section className="micro-dl-sheet" data-testid="d06-apologize-sheet" aria-label={t("d06.apologize_title")}>
+        <section
+          className="micro-dl-sheet"
+          data-testid="d06-apologize-sheet"
+          aria-label={t("d06.apologize_title")}
+        >
           <h2>{t("d06.apologize_title")}</h2>
           <label className="micro-dl-field">
             <span>{t("g09.reason")}</span>
-            <input data-testid="d06-apologize-reason" value={reason} onChange={e => setReason(e.target.value)} />
+            <input
+              data-testid="d06-apologize-reason"
+              value={reason}
+              onChange={e => setReason(e.target.value)}
+            />
           </label>
-          <Button block data-testid="d06-apologize" onClick={doApologize}>{t("d06.apologize_yes")}</Button>
+          <Button block data-testid="d06-apologize" onClick={doApologize}>
+            {t("d06.apologize_yes")}
+          </Button>
         </section>
       ) : null}
     </section>
@@ -181,8 +229,11 @@ export function DriverWorkPage() {
       <ul>
         {rows.map(row => (
           <li key={row.bookingId} className="micro-dl-row" data-testid="d08-row">
-            {row.projectName ?? "—"} · {t("st.confirmed")} · {row.fromGovernorate} ← {row.toGovernorate || row.fromGovernorate}
-            {row.pickupAt !== null ? ` · ${tf("bk.pickup_at", { الوقت: new Date(row.pickupAt).getHours().toString() })}` : ""}
+            {row.projectName ?? "—"} · {t("st.confirmed")} · {row.fromGovernorate} ←{" "}
+            {row.toGovernorate || row.fromGovernorate}
+            {row.pickupAt !== null
+              ? ` · ${tf("bk.pickup_at", { الوقت: new Date(row.pickupAt).getHours().toString() })}`
+              : ""}
           </li>
         ))}
       </ul>

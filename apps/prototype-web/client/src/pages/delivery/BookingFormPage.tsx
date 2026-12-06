@@ -9,10 +9,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { Button, Notice } from "@/components/primitives";
-import { t, tf } from "@/application/delivery/strings";
+import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
+import { deliveryMoneyText } from "@/components/delivery/Money";
 import {
   analyzeBookingDraft,
+  fetchBooking,
   fetchBookingContext,
+  modifyBookingRequest,
   recordBookingConsent,
   saveBookingProfile,
   sendBookingRequest,
@@ -20,7 +23,20 @@ import {
   type DeliveryV2DraftAnalysis as DraftAnalysis,
 } from "@/application/delivery";
 
-const GOVS = ["عمان", "إربد", "الزرقاء", "البلقاء", "المفرق", "العقبة", "جرش", "عجلون", "مادبا", "الكرك", "الطفيلة", "معان"];
+const GOVS = [
+  "عمان",
+  "إربد",
+  "الزرقاء",
+  "البلقاء",
+  "المفرق",
+  "العقبة",
+  "جرش",
+  "عجلون",
+  "مادبا",
+  "الكرك",
+  "الطفيلة",
+  "معان",
+];
 const HOUR = 60 * 60 * 1000;
 
 function point(governorate: string, area: string, description: string) {
@@ -32,6 +48,10 @@ export function BookingFormPage() {
   const query = new URLSearchParams(window.location.search);
   const driverProfileId = query.get("driver") ?? "";
   const projectId = query.get("project") ?? "";
+  /* وضع التعديل (المواصفة ص1: «عدّل الطلب» — O-05 بوضع التعديل): الحجز
+   * القائم يُعبّئ النموذج والإرسال يصبح تعديلاً قبل الرد عبر الخادم. */
+  const modifyBookingId = query.get("booking") ?? "";
+  const isModify = modifyBookingId.length > 0;
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [missing, setMissing] = useState<string[]>([]);
   const [consentOpen, setConsentOpen] = useState(false);
@@ -58,6 +78,45 @@ export function BookingFormPage() {
   const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
+    if (isModify) {
+      /* وضع التعديل: التعبئة من الحجز القائم — السياق موجود أصلًا فلا O-06/G-02. */
+      fetchBooking(modifyBookingId)
+        .then(({ booking }) => {
+          setNeedType(
+            booking.needType === "full_day" || booking.needType === "fetch_ready_goods"
+              ? booking.needType
+              : "deliver_to_customer",
+          );
+          setFrom(booking.draft.from);
+          setTo(booking.draft.to);
+          if (booking.draft.contactPerson !== null) {
+            setPersonName(booking.draft.contactPerson.name);
+            setPersonPhone(booking.draft.contactPerson.phone);
+          }
+          setReadyFrom(booking.readyFrom);
+          setArrivalStart(booking.arrivalStart);
+          setArrivalEnd(booking.arrivalEnd);
+          if (booking.draft.load !== null) {
+            setLoadClass(booking.draft.load.loadClass ?? "");
+            setPieceCount(booking.draft.load.pieceCount ?? 1);
+          }
+          if (booking.draft.cod !== null) {
+            setCodOn(true);
+            setCodAmount(booking.draft.cod.amountMinor);
+            setCodFareMode(booking.draft.cod.fareMode === "driver_deducts" ? "driver_deducts" : "owner_pays");
+          }
+          setNotes(booking.draft.notes ?? "");
+          setAnalysis({
+            missingInfo: [],
+            firstBooking: false,
+            consentRecorded: true,
+            expectedFareMinor: booking.agreedFareMinor ?? booking.offeredFareMinor,
+            fareSource: null,
+          });
+        })
+        .catch(() => setPhase("error"));
+      return;
+    }
     fetchBookingContext(driverProfileId, projectId)
       .then(context => {
         setMissing(context.profile.ownerDisplayName === null ? ["owner_name"] : []);
@@ -67,7 +126,7 @@ export function BookingFormPage() {
         }
       })
       .catch(() => setPhase("error"));
-  }, [driverProfileId, projectId]);
+  }, [isModify, modifyBookingId, driverProfileId, projectId]);
 
   const draft: BookingDraftInput = useMemo(
     () => ({
@@ -78,30 +137,63 @@ export function BookingFormPage() {
       readyFrom,
       arrivalStart,
       arrivalEnd,
-      load: needType === "full_day" ? null : { loadClass: loadClass || null, weightBand: null, pieceCount, description: null },
-      cod: needType === "deliver_to_customer" && codOn ? { amountMinor: codAmount, fareMode: codFareMode } : null,
+      load:
+        needType === "full_day"
+          ? null
+          : { loadClass: loadClass || null, weightBand: null, pieceCount, description: null },
+      cod:
+        needType === "deliver_to_customer" && codOn
+          ? { amountMinor: codAmount, fareMode: codFareMode }
+          : null,
       notes: notes || null,
     }),
-    [needType, from, to, personName, personPhone, readyFrom, arrivalStart, arrivalEnd, loadClass, pieceCount, codOn, codAmount, codFareMode, notes],
+    [
+      needType,
+      from,
+      to,
+      personName,
+      personPhone,
+      readyFrom,
+      arrivalStart,
+      arrivalEnd,
+      loadClass,
+      pieceCount,
+      codOn,
+      codAmount,
+      codFareMode,
+      notes,
+    ],
   );
 
   const fareLine = (): string => {
     if (needType === "full_day") return t("o05.fare_full_day");
     if (from.governorate === "" || to.governorate === "") return t("o05.fare_pick_govs");
     if (analysis === null) return t("o05.fare_pick_govs");
-    return analysis.expectedFareMinor === null ? t("o05.fare_driver_sets") : tf("bk.money", { المبلغ: analysis.expectedFareMinor });
+    return analysis.expectedFareMinor === null
+      ? t("o05.fare_driver_sets")
+      : deliveryMoneyText(analysis.expectedFareMinor, "detailed");
   };
 
   const review = useCallback(() => {
-    setErrors([]);
+    /* فحص الحقول أولاً (المواصفة O-05: «راجع الطلب» يعرض الأخطاء تحت
+     * حقولها ولا يتقدم): أي خطأ محلي يوقف المراجعة حتى يُصحّح. */
+    const errs: string[] = [];
     if (needType !== "full_day") {
-      if (personName.trim().length < 2) setErrors(e => [...e, "o05.person_name_error"]);
-      if (!/^\d{9,15}$/.test(personPhone)) setErrors(e => [...e, "o05.person_phone_error"]);
+      if (personName.trim().length < 2) errs.push("o05.person_name_error");
+      if (!/^\d{9,15}$/.test(personPhone)) errs.push("o05.person_phone_error");
     }
-    if (arrivalEnd <= 0 || arrivalEnd <= arrivalStart) setErrors(e => [...e, "g09.reason"]);
-    if (readyFrom >= arrivalEnd) setErrors(e => [...e, "g09.reason"]);
-    if (needType === "full_day" && from.governorate === "") setErrors(e => [...e, "o05.area_error"]);
-    if (needType !== "full_day" && (from.governorate === "" || to.governorate === "")) setErrors(e => [...e, "o05.area_error"]);
+    if (arrivalEnd <= 0 || arrivalEnd <= arrivalStart) errs.push("g09.reason");
+    if (readyFrom >= arrivalEnd) errs.push("g09.reason");
+    if (needType === "full_day" && from.governorate === "") errs.push("o05.area_error");
+    if (needType !== "full_day" && (from.governorate === "" || to.governorate === ""))
+      errs.push("o05.area_error");
+    setErrors(errs);
+    if (errs.length > 0) return;
+    if (isModify) {
+      /* وضع التعديل: لا تحليل جديد — الخادم يتحقق عند التعديل نفسه. */
+      setPhase("ready");
+      return;
+    }
     analyzeBookingDraft({ projectId, driverProfileId, draft })
       .then(body => {
         setAnalysis(body.analysis);
@@ -114,10 +206,28 @@ export function BookingFormPage() {
         }
       })
       .catch(() => setPhase("error"));
-  }, [needType, personName, personPhone, arrivalStart, arrivalEnd, readyFrom, from, to, projectId, driverProfileId, draft, consented]);
+  }, [
+    needType,
+    personName,
+    personPhone,
+    arrivalStart,
+    arrivalEnd,
+    readyFrom,
+    from,
+    to,
+    projectId,
+    driverProfileId,
+    draft,
+    consented,
+  ]);
 
   const saveMissing = () => {
-    const input: { projectId: string; ownerDisplayName?: string; ownerPhone?: string; location?: { governorate: string; area: string; description: string } } = { projectId };
+    const input: {
+      projectId: string;
+      ownerDisplayName?: string;
+      ownerPhone?: string;
+      location?: { governorate: string; area: string; description: string };
+    } = { projectId };
     if (missing.includes("owner_name")) input.ownerDisplayName = personName;
     if (missing.includes("owner_phone")) input.ownerPhone = personPhone;
     if (missing.includes("project_location")) input.location = from;
@@ -135,6 +245,17 @@ export function BookingFormPage() {
   const send = () => {
     setSending(true);
     setSendError(null);
+    if (isModify) {
+      void modifyBookingRequest({ projectId, bookingId: modifyBookingId, draft })
+        .then(() => {
+          navigate(`/v2/bookings/${modifyBookingId}`);
+        })
+        .catch(() => {
+          setSendError(t("o07.send_failed"));
+          setSending(false);
+        });
+      return;
+    }
     sendBookingRequest({ projectId, driverProfileId, draftId, draft })
       .then(result => {
         navigate(`/v2/bookings/${result.bookingId}`);
@@ -161,51 +282,96 @@ export function BookingFormPage() {
                 data-testid={`o05-need-${value}`}
                 onClick={() => setNeedType(value)}
               >
-                {t(`o05.need_${value === "deliver_to_customer" ? "deliver" : value === "fetch_ready_goods" ? "fetch" : "full_day"}`)}
+                {t(
+                  `o05.need_${value === "deliver_to_customer" ? "deliver" : value === "fetch_ready_goods" ? "fetch" : "full_day"}`,
+                )}
               </button>
             ))}
           </div>
           <p className="micro-dl-body">
-            {t(needType === "deliver_to_customer" ? "o05.need_deliver_sub" : needType === "fetch_ready_goods" ? "o05.need_fetch_sub" : "o05.need_full_day_sub")}
+            {t(
+              needType === "deliver_to_customer"
+                ? "o05.need_deliver_sub"
+                : needType === "fetch_ready_goods"
+                  ? "o05.need_fetch_sub"
+                  : "o05.need_full_day_sub",
+            )}
           </p>
         </section>
         <section aria-label={t("o05.s2")}>
           <h2 className="micro-dl-section-title">{t("o05.s2")}</h2>
           <label className="micro-dl-field">
             <span>{t("o05.governorate")}</span>
-            <select data-testid="o05-from-gov" value={from.governorate} onChange={e => setFrom({ ...from, governorate: e.target.value })}>
+            <select
+              data-testid="o05-from-gov"
+              value={from.governorate}
+              onChange={e => setFrom({ ...from, governorate: e.target.value })}
+            >
               <option value="">—</option>
-              {GOVS.map(gov => <option key={gov} value={gov}>{gov}</option>)}
+              {GOVS.map(gov => (
+                <option key={gov} value={gov}>
+                  {gov}
+                </option>
+              ))}
             </select>
           </label>
           <label className="micro-dl-field">
             <span>{t("o05.area")}</span>
-            <input data-testid="o05-from-area" value={from.area} onChange={e => setFrom({ ...from, area: e.target.value })} />
+            <input
+              data-testid="o05-from-area"
+              value={from.area}
+              onChange={e => setFrom({ ...from, area: e.target.value })}
+            />
           </label>
           <label className="micro-dl-field">
             <span>{t("o05.description")}</span>
-            <input data-testid="o05-from-desc" value={from.description} onChange={e => setFrom({ ...from, description: e.target.value })} />
+            <input
+              data-testid="o05-from-desc"
+              value={from.description}
+              onChange={e => setFrom({ ...from, description: e.target.value })}
+            />
           </label>
           {needType !== "full_day" ? (
             <>
               <label className="micro-dl-field">
                 <span>{t("o05.to")}</span>
-                <select data-testid="o05-to-gov" value={to.governorate} onChange={e => setTo({ ...to, governorate: e.target.value })}>
+                <select
+                  data-testid="o05-to-gov"
+                  value={to.governorate}
+                  onChange={e => setTo({ ...to, governorate: e.target.value })}
+                >
                   <option value="">—</option>
-                  {GOVS.map(gov => <option key={gov} value={gov}>{gov}</option>)}
+                  {GOVS.map(gov => (
+                    <option key={gov} value={gov}>
+                      {gov}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="micro-dl-field">
                 <span>{t("o05.area")}</span>
-                <input data-testid="o05-to-area" value={to.area} onChange={e => setTo({ ...to, area: e.target.value })} />
+                <input
+                  data-testid="o05-to-area"
+                  value={to.area}
+                  onChange={e => setTo({ ...to, area: e.target.value })}
+                />
               </label>
               <label className="micro-dl-field">
                 <span>{t("o05.person_name")}</span>
-                <input data-testid="o05-person-name" value={personName} onChange={e => setPersonName(e.target.value)} />
+                <input
+                  data-testid="o05-person-name"
+                  value={personName}
+                  onChange={e => setPersonName(e.target.value)}
+                />
               </label>
               <label className="micro-dl-field">
                 <span>{t("o05.person_phone")}</span>
-                <input data-testid="o05-person-phone" inputMode="tel" value={personPhone} onChange={e => setPersonPhone(e.target.value)} />
+                <input
+                  data-testid="o05-person-phone"
+                  inputMode="tel"
+                  value={personPhone}
+                  onChange={e => setPersonPhone(e.target.value)}
+                />
               </label>
             </>
           ) : null}
@@ -238,10 +404,18 @@ export function BookingFormPage() {
               }}
             >
               <option value="">{t("o05.arrival_any")}</option>
-              <option value={new Date(Date.now() + 9 * HOUR).toISOString().slice(0, 16)}>{t("o05.arrival_morning")}</option>
-              <option value={new Date(Date.now() + 12 * HOUR).toISOString().slice(0, 16)}>{t("o05.arrival_noon")}</option>
-              <option value={new Date(Date.now() + 15 * HOUR).toISOString().slice(0, 16)}>{t("o05.arrival_afternoon")}</option>
-              <option value={new Date(Date.now() + 18 * HOUR).toISOString().slice(0, 16)}>{t("o05.arrival_evening")}</option>
+              <option value={new Date(Date.now() + 9 * HOUR).toISOString().slice(0, 16)}>
+                {t("o05.arrival_morning")}
+              </option>
+              <option value={new Date(Date.now() + 12 * HOUR).toISOString().slice(0, 16)}>
+                {t("o05.arrival_noon")}
+              </option>
+              <option value={new Date(Date.now() + 15 * HOUR).toISOString().slice(0, 16)}>
+                {t("o05.arrival_afternoon")}
+              </option>
+              <option value={new Date(Date.now() + 18 * HOUR).toISOString().slice(0, 16)}>
+                {t("o05.arrival_evening")}
+              </option>
             </select>
           </label>
           <label className="micro-dl-field">
@@ -258,7 +432,11 @@ export function BookingFormPage() {
             <h2 className="micro-dl-section-title">{t("o05.s4")}</h2>
             <label className="micro-dl-field">
               <span>{t("o05.load_class")}</span>
-              <input data-testid="o05-load-class" value={loadClass} onChange={e => setLoadClass(e.target.value)} />
+              <input
+                data-testid="o05-load-class"
+                value={loadClass}
+                onChange={e => setLoadClass(e.target.value)}
+              />
             </label>
             <label className="micro-dl-field">
               <span>{t("o05.pieces")}</span>
@@ -288,7 +466,11 @@ export function BookingFormPage() {
               <>
                 <label className="micro-dl-field">
                   <span>{t("o05.cod_amount")}</span>
-                  <input data-testid="o05-cod-amount" value={codAmount} onChange={e => setCodAmount(e.target.value)} />
+                  <input
+                    data-testid="o05-cod-amount"
+                    value={codAmount}
+                    onChange={e => setCodAmount(e.target.value)}
+                  />
                 </label>
                 <label className="micro-dl-field">
                   <input
@@ -315,11 +497,19 @@ export function BookingFormPage() {
         ) : null}
         <section aria-label={t("o05.s6")}>
           <h2 className="micro-dl-section-title">{t("o05.s6")}</h2>
-          <textarea data-testid="o05-notes" maxLength={300} placeholder={t("o05.notes_hint")} value={notes} onChange={e => setNotes(e.target.value)} />
+          <textarea
+            data-testid="o05-notes"
+            maxLength={300}
+            placeholder={t("o05.notes_hint")}
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+          />
         </section>
         {errors.length > 0 ? (
-          <Notice tone="problem" data-testid="o05-errors">
-            {errors.map(key => <p key={key}>{t(key)}</p>)}
+          <Notice tone="error" data-testid="o05-errors">
+            {errors.map(key => (
+              <p key={key}>{t(key as DeliveryStringKey)}</p>
+            ))}
           </Notice>
         ) : null}
         <footer className="micro-dl-actionbar" data-testid="o05-actionbar">
@@ -335,13 +525,22 @@ export function BookingFormPage() {
             {missing.includes("owner_name") ? (
               <label className="micro-dl-field">
                 <span>{t("o06.name")}</span>
-                <input data-testid="o06-name" value={personName} onChange={e => setPersonName(e.target.value)} />
+                <input
+                  data-testid="o06-name"
+                  value={personName}
+                  onChange={e => setPersonName(e.target.value)}
+                />
               </label>
             ) : null}
             {missing.includes("owner_phone") ? (
               <label className="micro-dl-field">
                 <span>{t("o06.phone")}</span>
-                <input data-testid="o06-phone" inputMode="tel" value={personPhone} onChange={e => setPersonPhone(e.target.value)} />
+                <input
+                  data-testid="o06-phone"
+                  inputMode="tel"
+                  value={personPhone}
+                  onChange={e => setPersonPhone(e.target.value)}
+                />
               </label>
             ) : null}
             <Button block data-testid="o06-save" onClick={saveMissing}>
@@ -370,22 +569,25 @@ export function BookingFormPage() {
     <section className="micro-dl-page" data-testid="o07-review">
       <h1 className="micro-dl-page-title">{t("o07.title")}</h1>
       <p className="micro-dl-body" data-testid="o07-summary">
-        {from.governorate} ← {to.governorate || from.governorate} · {t("o05.ready_from")} {new Date(readyFrom).toLocaleString("ar-JO")}
+        {from.governorate} ← {to.governorate || from.governorate} · {t("o05.ready_from")}{" "}
+        {new Date(readyFrom).toLocaleString("ar-JO")}
       </p>
       <section className="micro-dl-well" data-testid="o07-fare">
         {analysis?.expectedFareMinor !== null && analysis !== null ? (
           <>
-            <p>{t("o05.fare_expected")} {tf("bk.money", { المبلغ: analysis.expectedFareMinor ?? "" })}</p>
+            <p>
+              {t("o05.fare_expected")} {deliveryMoneyText(analysis.expectedFareMinor, "detailed")}
+            </p>
             <p className="micro-dl-body">{t("o07.fare_fixed_note")}</p>
           </>
         ) : (
           <p className="micro-dl-body">{t("o07.fare_driver_note")}</p>
         )}
       </section>
-      {sendError !== null ? <Notice tone="problem">{sendError}</Notice> : null}
+      {sendError !== null ? <Notice tone="error">{sendError}</Notice> : null}
       <footer className="micro-dl-actionbar">
         <Button data-testid="o07-send" disabled={sending} onClick={send}>
-          {t("o07.send")}
+          {isModify ? t("log.btn.save_edit") : t("o07.send")}
         </Button>
       </footer>
     </section>

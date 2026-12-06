@@ -108,16 +108,31 @@ const DeliveryNotificationsSetupPage = lazy(() => import("@/pages/delivery/Deliv
  * وصاحب المشروع والسائق — الدليل والملف للزائر بلا بوابة جلسة خلف
  * بوابة المفتاح الصادقة، والباقي خلف الجلسة والبوابة. */
 const DeliveryDirectoryPage = lazy(() => import("@/pages/delivery/DeliveryDirectoryPage"));
-const DirectoryLoginPage = lazy(() => import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.DirectoryLoginPage })));
+const DirectoryLoginPage = lazy(() =>
+  import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.DirectoryLoginPage })),
+);
 const DriverPublicProfilePage = lazy(() => import("@/pages/delivery/DriverPublicProfilePage"));
+const SharedDriverEntryPage = lazy(() =>
+  import("@/pages/delivery/DriverPublicProfilePage").then(m => ({ default: m.SharedDriverEntryPage })),
+);
 const BookingFormPage = lazy(() => import("@/pages/delivery/BookingFormPage"));
 const MyBookingsPage = lazy(() => import("@/pages/delivery/MyBookingsPage"));
 const BookingDetailPage = lazy(() => import("@/pages/delivery/BookingDetailPage"));
-const DriverRequestsPage = lazy(() => import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverRequestsPage })));
-const DriverRequestDetailPage = lazy(() => import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverRequestDetailPage })));
-const DriverWorkPage = lazy(() => import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverWorkPage })));
-const QuickProjectPage = lazy(() => import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.QuickProjectPage })));
-const AdminProjectSuspendPage = lazy(() => import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.AdminProjectSuspendPage })));
+const DriverRequestsPage = lazy(() =>
+  import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverRequestsPage })),
+);
+const DriverRequestDetailPage = lazy(() =>
+  import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverRequestDetailPage })),
+);
+const DriverWorkPage = lazy(() =>
+  import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverWorkPage })),
+);
+const QuickProjectPage = lazy(() =>
+  import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.QuickProjectPage })),
+);
+const AdminProjectSuspendPage = lazy(() =>
+  import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.AdminProjectSuspendPage })),
+);
 
 /* ديليفري v2 (خطة التسليم 3أ — السائق، التقديم والقبول): أسطح السائق
  * D-01…D-16 وأسطح الإدارة A-01…A-07 — كلها خلف بوابة المفتاح الصادقة
@@ -393,14 +408,44 @@ export function MicroRouter() {
                 <DriverPublicProfilePage />
               </DeliveryV2GateLazy>
             </Route>
-            <Route path="/v2/quick-project" component={requireSession(DeliveryV2GateLazyWrapped(QuickProjectPage))} />
-            <Route path="/v2/booking/new" component={requireSession(DeliveryV2GateLazyWrapped(BookingFormPage))} />
-            <Route path="/v2/bookings" component={requireSession(DeliveryV2GateLazyWrapped(MyBookingsPage))} />
-            <Route path="/v2/bookings/:bookingId" component={requireSession(DeliveryV2GateLazyWrapped(BookingDetailPage))} />
-            <Route path="/v2/driver/requests" component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestsPage))} />
-            <Route path="/v2/driver/requests/:bookingId" component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestDetailPage))} />
-            <Route path="/v2/driver/work" component={requireSession(DeliveryV2GateLazyWrapped(DriverWorkPage))} />
-            <Route path="/v2/admin/delivery/projects/suspend" component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage))} />
+            {/* V-02 الرابط المشارك «شارك ملفي» — /d/{رقم السائق}: عام للزائر مباشرة (ر-ز1) */}
+            <Route path="/d/:driverNo">
+              <DeliveryV2GateLazy>
+                <SharedDriverEntryPage />
+              </DeliveryV2GateLazy>
+            </Route>
+            <Route
+              path="/v2/quick-project"
+              component={requireSession(DeliveryV2GateLazyWrapped(QuickProjectPage))}
+            />
+            <Route
+              path="/v2/booking/new"
+              component={requireSession(DeliveryV2GateLazyWrapped(BookingFormPage))}
+            />
+            <Route
+              path="/v2/bookings"
+              component={requireSession(DeliveryV2GateLazyWrapped(MyBookingsPage))}
+            />
+            <Route
+              path="/v2/bookings/:bookingId"
+              component={requireSession(DeliveryV2GateLazyWrapped(BookingDetailPage))}
+            />
+            <Route
+              path="/v2/driver/requests"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestsPage))}
+            />
+            <Route
+              path="/v2/driver/requests/:bookingId"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestDetailPage))}
+            />
+            <Route
+              path="/v2/driver/work"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverWorkPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/projects/suspend"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage))}
+            />
 
             <Route path="/ask" component={AskMicro} />
             {/* G02 (Q129): لوحة المشرف — مسار خاص بوحدة منفصلة، محمي خادميًا؛

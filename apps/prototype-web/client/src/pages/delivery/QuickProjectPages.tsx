@@ -8,7 +8,11 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
-import { createDeliveryV2Project, fetchDeliveryV2Projects, suspendProjectDeliveryApi } from "@/application/delivery";
+import {
+  createDeliveryV2Project,
+  fetchDeliveryV2Projects,
+  suspendProjectDeliveryApi,
+} from "@/application/delivery";
 
 export function QuickProjectPage() {
   const [, navigate] = useLocation();
@@ -41,7 +45,7 @@ export function QuickProjectPage() {
         <span>{t("v04.name")}</span>
         <input data-testid="v04-name" value={name} onChange={e => setName(e.target.value)} />
       </label>
-      {error !== null ? <Notice tone="problem">{error}</Notice> : null}
+      {error !== null ? <Notice tone="error">{error}</Notice> : null}
       <Button block data-testid="v04-create" disabled={busy} onClick={create}>
         {t("v04.create")}
       </Button>
@@ -62,7 +66,11 @@ export function AdminProjectSuspendPage() {
   }, []);
 
   if (projects === null) {
-    return <section className="micro-dl-page"><EmptyState title={t("v2.error.title")} /></section>;
+    return (
+      <section className="micro-dl-page">
+        <EmptyState title={t("v2.error.title")} />
+      </section>
+    );
   }
 
   const suspend = () => {
@@ -80,7 +88,9 @@ export function AdminProjectSuspendPage() {
         <select data-testid="a15-project" value={selected} onChange={e => setSelected(e.target.value)}>
           <option value="">—</option>
           {projects.map(project => (
-            <option key={project.id} value={project.id}>{project.name}</option>
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
           ))}
         </select>
       </label>
@@ -88,8 +98,17 @@ export function AdminProjectSuspendPage() {
         <span>{t("a15.reason")}</span>
         <input data-testid="a15-reason" value={reason} onChange={e => setReason(e.target.value)} />
       </label>
-      {done !== null ? <Notice tone="info" data-testid="a15-done">{done}</Notice> : null}
-      <Button block data-testid="a15-suspend-btn" disabled={selected.length === 0 || reason.trim().length < 3} onClick={suspend}>
+      {done !== null ? (
+        <Notice tone="info" data-testid="a15-done">
+          {done}
+        </Notice>
+      ) : null}
+      <Button
+        block
+        data-testid="a15-suspend-btn"
+        disabled={selected.length === 0 || reason.trim().length < 3}
+        onClick={suspend}
+      >
         {t("a15.suspend")}
       </Button>
     </section>
@@ -107,8 +126,12 @@ export function DirectoryLoginPage() {
     <section className="micro-dl-page" data-testid="v03-login">
       <h1 className="micro-dl-page-title">{t("v03.title")}</h1>
       <p className="micro-dl-body">{t("v03.body")}</p>
-      <Button block onClick={() => navigate("/")}>{t("v03.google")}</Button>
-      <Button tone="text" data-testid="v03-later" onClick={() => navigate("/v2/directory")}>{t("v03.later")}</Button>
+      <Button block onClick={() => navigate("/")}>
+        {t("v03.google")}
+      </Button>
+      <Button action="secondary" data-testid="v03-later" onClick={() => navigate("/v2/directory")}>
+        {t("v03.later")}
+      </Button>
     </section>
   );
 }

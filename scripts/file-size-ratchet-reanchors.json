@@ -14866,6 +14866,215 @@
         "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-microrouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 492,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: الموجّه تجاوز قيمة إرساء التأسيس 456 (ثمانية مسارات الجزء) إلى 492 بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "band-escalation rule — documented same-PR ledger entry (growth beyond the foundation anchor 456)",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-bookingformpage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 517,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: نموذج الحجز (O-05 بأقسامه الستة) من 434 إلى 517 بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-bookingapi",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 618,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: جدول API الحجز من 495 إلى 618 بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-bookingdraft",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "from": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 629,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: تحليل المسودة (G-07/O-06/G-02) من 608 إلى 629 بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-bookingviews",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: قراءات الحجز (O-09/O-10/D-05/D-06/D-08) وُلد في طبقة الخادم تحت عتبة WATCH فبلا إرساء، ودخل شريط المراجعة عند 406 بتغليف التنسيق نفسه — from=0 يوثق تأسيس دخوله شريط المراجعة بلا نمو ملف قائم بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-share-route-microrouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 501,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): مسار الرابط المشارك /d/:driverNo (V-02 «الرابط المشارك» — ر-ز1: رابط «شارك ملفي» يفتح الملف مباشرة): استيراد SharedDriverEntryPage الكسول ومساره العام فوق بوابة المفتاح مع تعليقه — بجانب مسارات الجزء الاثني عشر الموجودة؛ لا مساس بأي مسار قائم",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: البوابة المحلية الكاملة والCI أخضر شرط الدمج) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "band-escalation rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-share-route-routetemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): مجموعة d الجديدة للرابط المشارك d::driverNo (نمط schedule::id نفسه) كي يدخل سجل التشخيص بقالبه المعروف لا /unknown — امتداد موثق لقسم الجزء 3ب نفسه (اختبار التزامن routeTemplateSync يفشل بالاسم عند أي خطأ ترميز)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: البوابة المحلية الكاملة والCI أخضر شرط الدمج) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-review-validation",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): إصلاح تدقيق «راجع الطلب» في O-05: أي خطأ حقلي (الاسم/الهاتف/المواعيد/المحافظات) يوقف المراجعة ويعرض الأخطاء تحت حقولها (نص المواصفة) بدل التقدم الصامت الذي كان يجتاز التحليل — مع تأطير مفاتيح الكتالوج بالأنواع ليجتاز فحص أنواع التطبيق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: البوابة المحلية الكاملة والCI أخضر شرط الدمج) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-modify-catalog-ar",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 582,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 892,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): مفتاح o10.modify واحد («عدّل الطلب» — زر بطاقة ص1) فوق كتالوج الجزء المؤرس أصلاً عند 891 في نفس-الـPR هذا؛ ملف نصي كتالوجي حصري بلا منطق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "band-escalation rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-modify-catalog-keys",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 879,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): مفتاح o10.modify نفسه في قائمة المفاتيح المضيومة النمطية (892/879 متزامنان حرفيًا مع ar.ts) — إرساء موثق في نفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "band-escalation rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-modify-mode",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 583,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): وضع التعديل في O-05 (المواصفة ص1: «عدّل الطلب» هو O-05 بوضع التعديل): قراءة معامل الحجز وتعبئة النموذج من الحجز القائم وتحويل الإرسال إلى modifyBookingRequest قبل الرد بلا O-06/G-02 (السياق قائم أصلًا) — مع إصلاح تدقيق «راجع الطلب» المؤرس أعلاه؛ وعرض المال بالمنسّق القانوني (deliveryMoneyText بثلاث منازل بلا تقريب — 2.2.11/2ب) بدل القيمة الصغرى الخام",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

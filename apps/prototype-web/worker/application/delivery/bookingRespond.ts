@@ -63,9 +63,13 @@ async function loadBooking(db: Db, bookingId: string): Promise<BookingCoreRow> {
     requesterIdentityId: rowString(row, "requester_identity_id"),
     status: rowString(row, "status"),
     offeredFareMinor:
-      row.offered_fare_minor === null || row.offered_fare_minor === undefined ? null : String(row.offered_fare_minor),
+      row.offered_fare_minor === null || row.offered_fare_minor === undefined
+        ? null
+        : String(row.offered_fare_minor),
     agreedFareMinor:
-      row.agreed_fare_minor === null || row.agreed_fare_minor === undefined ? null : String(row.agreed_fare_minor),
+      row.agreed_fare_minor === null || row.agreed_fare_minor === undefined
+        ? null
+        : String(row.agreed_fare_minor),
     fullDay: Number(row.full_day) === 1,
     fullDayPriceMinor:
       row.full_day_price_minor === null || row.full_day_price_minor === undefined
@@ -230,7 +234,11 @@ export async function ownerApprovePrice(
       identityId: booking.driverIdentityId,
       type: "dv2_d_price_approved",
       targetPath: driverBookingTarget(bookingId),
-      payload: { bookingNo: booking.bookingNo, priceMinor: booking.agreedFareMinor, pickupAt: booking.pickupAt },
+      payload: {
+        bookingNo: booking.bookingNo,
+        priceMinor: booking.agreedFareMinor,
+        pickupAt: booking.pickupAt,
+      },
       idempotencyKey: `dv2_price_approved:${bookingId}`,
     },
     now,
@@ -291,7 +299,16 @@ export async function ownerCancelBeforeReply(
     )
     .bind(now, bookingId)
     .run();
-  await bookingEvent(db, bookingId, "owner", booking.requesterIdentityId, "request_cancelled", "status", {}, now);
+  await bookingEvent(
+    db,
+    bookingId,
+    "owner",
+    booking.requesterIdentityId,
+    "request_cancelled",
+    "status",
+    {},
+    now,
+  );
   await notifyDeliveryV2(
     db,
     {

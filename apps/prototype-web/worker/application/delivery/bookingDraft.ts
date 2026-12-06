@@ -58,7 +58,12 @@ export interface BookingDraft {
   readyFrom: number;
   arrivalStart: number;
   arrivalEnd: number;
-  load: { loadClass: string | null; weightBand: string | null; pieceCount: number | null; description: string | null } | null;
+  load: {
+    loadClass: string | null;
+    weightBand: string | null;
+    pieceCount: number | null;
+    description: string | null;
+  } | null;
   cod: { amountMinor: string; fareMode: "owner_pays" | "driver_deducts" } | null;
   notes: string | null;
 }
@@ -118,7 +123,10 @@ export async function readProjectProfile(db: Db, projectId: string): Promise<Pro
   }
   const locationGov = row.location_governorate;
   return {
-    ownerDisplayName: row.owner_display_name === null || row.owner_display_name === undefined ? null : String(row.owner_display_name),
+    ownerDisplayName:
+      row.owner_display_name === null || row.owner_display_name === undefined
+        ? null
+        : String(row.owner_display_name),
     ownerPhone: row.owner_phone === null || row.owner_phone === undefined ? null : String(row.owner_phone),
     location:
       locationGov === null || locationGov === undefined
@@ -128,8 +136,14 @@ export async function readProjectProfile(db: Db, projectId: string): Promise<Pro
             area: String(row.location_area ?? ""),
             description: String(row.location_description ?? ""),
           },
-    bookingConsentAt: row.booking_consent_at === null || row.booking_consent_at === undefined ? null : rowNumber(row, "booking_consent_at"),
-    bookingConsentText: row.booking_consent_text === null || row.booking_consent_text === undefined ? null : String(row.booking_consent_text),
+    bookingConsentAt:
+      row.booking_consent_at === null || row.booking_consent_at === undefined
+        ? null
+        : rowNumber(row, "booking_consent_at"),
+    bookingConsentText:
+      row.booking_consent_text === null || row.booking_consent_text === undefined
+        ? null
+        : String(row.booking_consent_text),
   };
 }
 
@@ -141,7 +155,8 @@ export async function saveProjectProfile(
   now: number,
 ): Promise<void> {
   const existing = await readProjectProfile(db, projectId);
-  const name = input.ownerDisplayName === undefined ? existing.ownerDisplayName : input.ownerDisplayName.trim();
+  const name =
+    input.ownerDisplayName === undefined ? existing.ownerDisplayName : input.ownerDisplayName.trim();
   const phone = input.ownerPhone === undefined ? existing.ownerPhone : input.ownerPhone.trim();
   const location = input.location === undefined ? existing.location : input.location;
   if (name !== null && name.length > 0 && (name.length < 2 || name.length > 40)) {
@@ -391,7 +406,11 @@ export async function sendBookingRequest(
     .bind(draftId)
     .first<Record<string, unknown>>();
   if (existing !== null) {
-    return { bookingId: rowString(existing, "id"), bookingNo: rowNumber(existing, "booking_no"), duplicate: true };
+    return {
+      bookingId: rowString(existing, "id"),
+      bookingNo: rowNumber(existing, "booking_no"),
+      duplicate: true,
+    };
   }
   const analysis = await analyzeDraft(db, projectId, driverProfileId, draft, now);
   if (analysis.missingInfo.length > 0) {
@@ -412,7 +431,11 @@ export async function sendBookingRequest(
     .prepare("SELECT id, status, accepting_new, identity_id FROM driver_profile WHERE id = ?")
     .bind(driverProfileId)
     .first<Record<string, unknown>>();
-  if (driverRow === null || rowString(driverRow, "status") !== "approved" || Number(driverRow.accepting_new) !== 1) {
+  if (
+    driverRow === null ||
+    rowString(driverRow, "status") !== "approved" ||
+    Number(driverRow.accepting_new) !== 1
+  ) {
     throw new HttpError(409, "driver_not_accepting", { reason: "o07_send_failure" });
   }
   const profile = await readProjectProfile(db, projectId);
@@ -464,7 +487,11 @@ export async function sendBookingRequest(
       .bind(draftId)
       .first<Record<string, unknown>>();
     if (raced !== null) {
-      return { bookingId: rowString(raced, "id"), bookingNo: rowNumber(raced, "booking_no"), duplicate: true };
+      return {
+        bookingId: rowString(raced, "id"),
+        bookingNo: rowNumber(raced, "booking_no"),
+        duplicate: true,
+      };
     }
     throw new HttpError(409, "booking_conflict", { reason: "insert_failed" });
   }
@@ -479,14 +506,22 @@ export async function sendBookingRequest(
     now,
   );
   // «إن كان وقت التذكير قد مضى عند الإرسال، لا يُرسل التذكير» (§3.2)
-  const reminderMoment = Math.min(draft.readyFrom, draft.arrivalStart) - settings.notifyNoReplyHours * 60 * 60 * 1000;
+  const reminderMoment =
+    Math.min(draft.readyFrom, draft.arrivalStart) - settings.notifyNoReplyHours * 60 * 60 * 1000;
   if (reminderMoment <= now) {
     await db
       .prepare("UPDATE delivery_booking SET no_reply_reminded_at = ?, updated_at = ? WHERE id = ?")
       .bind(now, now, bookingId)
       .run();
   }
-  await notifyDriverOfNewRequest(db, rowString(driverRow, "identity_id"), bookingId, bookingNo, payload.projectName, now);
+  await notifyDriverOfNewRequest(
+    db,
+    rowString(driverRow, "identity_id"),
+    bookingId,
+    bookingNo,
+    payload.projectName,
+    now,
+  );
   return { bookingId, bookingNo, duplicate: false };
 }
 
@@ -591,7 +626,16 @@ export async function modifyBookingRequest(
       bookingId,
     )
     .run();
-  await bookingEvent(db, bookingId, "owner", ownerIdentityId, "request_modified", "change", { by: "owner" }, now);
+  await bookingEvent(
+    db,
+    bookingId,
+    "owner",
+    ownerIdentityId,
+    "request_modified",
+    "change",
+    { by: "owner" },
+    now,
+  );
   const driverIdentityRow = await db
     .prepare("SELECT identity_id FROM driver_profile WHERE id = ?")
     .bind(driverProfileId)
@@ -610,4 +654,3 @@ export async function modifyBookingRequest(
     );
   }
 }
-

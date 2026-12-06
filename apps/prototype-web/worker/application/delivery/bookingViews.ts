@@ -85,15 +85,23 @@ function mapListRow(row: Record<string, unknown>): BookingListRow {
     arrivalEnd: rowNumber(row, "arrival_end"),
     pickupAt: row.pickup_at === null || row.pickup_at === undefined ? null : rowNumber(row, "pickup_at"),
     offeredFareMinor:
-      row.offered_fare_minor === null || row.offered_fare_minor === undefined ? null : String(row.offered_fare_minor),
+      row.offered_fare_minor === null || row.offered_fare_minor === undefined
+        ? null
+        : String(row.offered_fare_minor),
     agreedFareMinor:
-      row.agreed_fare_minor === null || row.agreed_fare_minor === undefined ? null : String(row.agreed_fare_minor),
+      row.agreed_fare_minor === null || row.agreed_fare_minor === undefined
+        ? null
+        : String(row.agreed_fare_minor),
     codAmountMinor:
-      row.cod_amount_minor === null || row.cod_amount_minor === undefined ? null : String(row.cod_amount_minor),
-    modifiedAt: row.modified_at === null || row.modified_at === undefined ? null : rowNumber(row, "modified_at"),
+      row.cod_amount_minor === null || row.cod_amount_minor === undefined
+        ? null
+        : String(row.cod_amount_minor),
+    modifiedAt:
+      row.modified_at === null || row.modified_at === undefined ? null : rowNumber(row, "modified_at"),
     createdAt: rowNumber(row, "created_at"),
     driverName,
-    projectName: row.project_name === null || row.project_name === undefined ? null : String(row.project_name),
+    projectName:
+      row.project_name === null || row.project_name === undefined ? null : String(row.project_name),
   };
 }
 
@@ -171,8 +179,10 @@ export interface DriverRequestsView {
 
 export async function listDriverRequests(db: Db, driverProfileId: string): Promise<DriverRequestsView> {
   const rows = await db
-    .prepare(`${SELECT_LIST} WHERE b.driver_profile_id = ? AND b.status IN ('awaiting_driver', 'awaiting_price_approval') ` +
-      "ORDER BY b.arrival_start ASC, b.created_at ASC")
+    .prepare(
+      `${SELECT_LIST} WHERE b.driver_profile_id = ? AND b.status IN ('awaiting_driver', 'awaiting_price_approval') ` +
+        "ORDER BY b.arrival_start ASC, b.created_at ASC",
+    )
     .bind(driverProfileId)
     .all<Record<string, unknown>>();
   const mapped = rows.results.map(mapListRow);
@@ -215,7 +225,12 @@ export interface BookingDetailView {
     from: { governorate: string; area: string; description: string };
     to: { governorate: string; area: string; description: string };
     contactPerson: { name: string; phone: string } | null;
-    load: { loadClass: string | null; weightBand: string | null; pieceCount: number | null; description: string | null } | null;
+    load: {
+      loadClass: string | null;
+      weightBand: string | null;
+      pieceCount: number | null;
+      description: string | null;
+    } | null;
     cod: { amountMinor: string; fareMode: string } | null;
     notes: string | null;
   };
@@ -246,8 +261,7 @@ export interface BookingDetailView {
 }
 
 export type BookingViewer =
-  | { kind: "owner"; ownerIdentityId: string }
-  | { kind: "driver"; driverProfileId: string };
+  { kind: "owner"; ownerIdentityId: string } | { kind: "driver"; driverProfileId: string };
 
 export async function getBookingDetail(
   db: Db,
@@ -307,7 +321,15 @@ export async function getBookingDetail(
     .bind(rowString(row, "driver_profile_id"))
     .first<Record<string, unknown>>();
   const status = rowString(row, "status");
-  const postConfirmation = new Set(["confirmed", "with_driver", "delivery_failed", "delivered", "with_admin", "completed", "not_completed"]).has(status);
+  const postConfirmation = new Set([
+    "confirmed",
+    "with_driver",
+    "delivery_failed",
+    "delivered",
+    "with_admin",
+    "completed",
+    "not_completed",
+  ]).has(status);
   const eventRows = await db
     .prepare(
       "SELECT id, actor_kind, event_type, detail_json, created_at FROM delivery_booking_event " +
@@ -353,13 +375,20 @@ export async function getBookingDetail(
     arrivalEnd: rowNumber(row, "arrival_end"),
     pickupAt: row.pickup_at === null || row.pickup_at === undefined ? null : rowNumber(row, "pickup_at"),
     offeredFareMinor:
-      row.offered_fare_minor === null || row.offered_fare_minor === undefined ? null : String(row.offered_fare_minor),
+      row.offered_fare_minor === null || row.offered_fare_minor === undefined
+        ? null
+        : String(row.offered_fare_minor),
     agreedFareMinor:
-      row.agreed_fare_minor === null || row.agreed_fare_minor === undefined ? null : String(row.agreed_fare_minor),
+      row.agreed_fare_minor === null || row.agreed_fare_minor === undefined
+        ? null
+        : String(row.agreed_fare_minor),
     codAmountMinor:
-      row.cod_amount_minor === null || row.cod_amount_minor === undefined ? null : String(row.cod_amount_minor),
+      row.cod_amount_minor === null || row.cod_amount_minor === undefined
+        ? null
+        : String(row.cod_amount_minor),
     codFareMode,
-    modifiedAt: row.modified_at === null || row.modified_at === undefined ? null : rowNumber(row, "modified_at"),
+    modifiedAt:
+      row.modified_at === null || row.modified_at === undefined ? null : rowNumber(row, "modified_at"),
     apologyReason:
       row.apology_reason === null || row.apology_reason === undefined ? null : String(row.apology_reason),
     createdAt: rowNumber(row, "created_at"),
@@ -369,7 +398,8 @@ export async function getBookingDetail(
             kind: "driver",
             displayName: driverName,
             phone: driverPhone,
-            driverNo: row.driver_no === null || row.driver_no === undefined ? null : rowNumber(row, "driver_no"),
+            driverNo:
+              row.driver_no === null || row.driver_no === undefined ? null : rowNumber(row, "driver_no"),
             // قرار 17: اللوحة بعد التأكيد فقط
             plateNo: postConfirmation && plateRow !== null ? String(plateRow.plate_no ?? "") || null : null,
             projectName: null,

@@ -195,18 +195,18 @@ export interface DirectoryResult {
 export async function listDirectory(
   db: Db,
   filter: DirectoryFilter,
-  opts: { projectId: string | null; selfDriverProfileId: string | null; excludeDriverProfileId: string | null },
+  opts: {
+    projectId: string | null;
+    selfDriverProfileId: string | null;
+    excludeDriverProfileId: string | null;
+  },
 ): Promise<DirectoryResult> {
   const drivers = await loadDirectoryDrivers(db);
-  const visible = drivers.filter(
-    driver => driver.id !== opts.excludeDriverProfileId,
-  );
+  const visible = drivers.filter(driver => driver.id !== opts.excludeDriverProfileId);
   const ids = visible.map(driver => driver.id);
   const [stats, favorites, globalAvg] = await Promise.all([
     driverStats(db, ids),
-    opts.projectId === null
-      ? Promise.resolve(new Set<string>())
-      : listFavoriteDriverIds(db, opts.projectId),
+    opts.projectId === null ? Promise.resolve(new Set<string>()) : listFavoriteDriverIds(db, opts.projectId),
     allDriversAverageRating(db),
   ]);
 
@@ -299,7 +299,14 @@ export async function listDirectory(
   });
 
   const levels: DirectoryLevel[] = [];
-  for (const level of ["line_that_day", "line_other_day", "covers_route", "line_day", "other", "unfiltered"] as const) {
+  for (const level of [
+    "line_that_day",
+    "line_other_day",
+    "covers_route",
+    "line_day",
+    "other",
+    "unfiltered",
+  ] as const) {
     const group = cards.filter(card => card.level === level);
     if (group.length > 0) levels.push({ level, drivers: group });
   }
@@ -478,14 +485,7 @@ export async function requestRouteDriver(
       "INSERT INTO delivery_route_request (id, project_id, from_governorate, to_governorate, day_of_week, created_at) " +
         "VALUES (?, ?, ?, ?, ?, ?)",
     )
-    .bind(
-      newId("drr", randomToken),
-      projectId,
-      input.fromGovernorate,
-      input.toGovernorate,
-      input.day,
-      now,
-    )
+    .bind(newId("drr", randomToken), projectId, input.fromGovernorate, input.toGovernorate, input.day, now)
     .run();
   await notifyAdmins(
     db,

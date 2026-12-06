@@ -1,0 +1,173 @@
+/** @vitest-environment jsdom */
+/**
+ * O-04/V-02 «ملف السائق» (خطة التسليم 3ب): السمعة صفر صادقة، والهاتف
+ * للمسجل فقط (الزائر بوابة الدخول)، والخطوط والأسعار واليوم الكامل، وزر
+ * «احجز توصيلاً» بوجهيه، وحالات غير المتاح/الموقف، والرابط المشارك
+ * /d/{رقم} يفتح الملف مباشرة (ر-ز1).
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DriverPublicProfilePage, SharedDriverEntryPage } from "@/pages/delivery/DriverPublicProfilePage";
+
+const wouterMocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  location: "/v2/directory/driver/d1",
+}));
+
+vi.mock("wouter", () => ({
+  useLocation: () => [wouterMocks.location, wouterMocks.navigate],
+  useSearch: () => "",
+  useParams: () => ({}),
+}));
+
+const serviceMocks = vi.hoisted(() => ({
+  profile: vi.fn(),
+  entry: vi.fn(),
+  projects: vi.fn(),
+}));
+
+const sessionMocks = vi.hoisted(() => ({
+  session: vi.fn(),
+}));
+
+vi.mock("@/application/delivery", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/delivery")>();
+  return {
+    ...actual,
+    fetchDriverProfile: serviceMocks.profile,
+    fetchDriverEntry: serviceMocks.entry,
+    fetchDeliveryV2Projects: serviceMocks.projects,
+  };
+});
+
+vi.mock("@/application/network", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/network")>();
+  return {
+    ...actual,
+    fetchSession: sessionMocks.session,
+  };
+});
+
+const profile = (overrides: Record<string, unknown> = {}) => ({
+  driverProfileId: "d1",
+  driverNo: 1042,
+  displayName: "أحمد الخطيب",
+  photoMediaId: null,
+  vehicleType: "sedan",
+  homeGovernorate: "عمان",
+  homeArea: "ماركا",
+  servingGovernorates: ["عمان", "الزرقاء"],
+  fullDayEnabled: true,
+  fullDayPriceMinor: "25000",
+  availability: "available",
+  phone: "962790123456",
+  routes: [
+    {
+      id: "r1",
+      fromGovernorate: "عمان",
+      toGovernorates: ["الزرقاء"],
+      days: ["sat"],
+      pickupTime: "08:30",
+      pausedWeek: false,
+    },
+  ],
+  prices: [
+    { fromGovernorate: "عمان", toGovernorate: "عمان", priceMinor: "3500" },
+    { fromGovernorate: "عمان", toGovernorate: "الزرقاء", priceMinor: "8000" },
+  ],
+  favorite: false,
+  ...overrides,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+afterEach(() => cleanup());
+
+describe("O-04/V-02 ملف السائق", () => {
+  it("الزائر: سمعة صفر صادقة وبوابة الهاتف ورابط المشاركة، والأسعار واليوم الكامل", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByTestId("o04-name").textContent).toBe("أحمد الخطيب"));
+    expect(screen.getByTestId("o04-no").textContent).toContain("السائق 1042");
+    expect(screen.getByTestId("o04-no").textContent).toContain("من ماركا، عمان");
+    expect(screen.getByTestId("o04-reputation").textContent).toBe("لا تقييمات بعد · لا توصيلات بعد");
+    expect(screen.getByTestId("v02-phone-gate").textContent).toContain("سجّل الدخول لترى الرقم");
+    expect(screen.getByTestId("o04-lines").textContent).toContain("عمان ← الزرقاء");
+    expect(screen.getByTestId("o04-lines").textContent).toContain("الجلب 08:30");
+    expect(screen.getByTestId("o04-prices").textContent).toContain("داخل عمان — 3.500 د");
+    expect(screen.getByTestId("o04-prices").textContent).toContain("عمان ← الزرقاء — 8.000 د");
+    expect(screen.getByTestId("o04-fullday").textContent).toContain("يقبل حجز يوم كامل");
+    expect(screen.getByTestId("o04-fullday").textContent).toContain("25.000 د");
+    expect(screen.getByTestId("v02-book-guest").textContent).toBe("احجز توصيلاً");
+    expect(screen.getByTestId("o04-profile").textContent).toContain("↗");
+  });
+
+  it("الزائر يضغط «احجز توصيلاً» فيذهب لبوابة الدخول V-03", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByTestId("v02-book-guest")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("v02-book-guest"));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/directory/login");
+  });
+
+  it("المسجل: هاتف الاتصال وواتساب وزر الحجز يفتح نموذج O-05 بالمشروع", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByTestId("o04-phone")).toBeTruthy());
+    expect(screen.getByTestId("o04-phone").innerHTML).toContain("tel:962790123456");
+    expect(screen.getByTestId("o04-phone").innerHTML).toContain("wa.me/962790123456");
+    fireEvent.click(screen.getByTestId("o04-book"));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/booking/new?driver=d1&project=p1");
+  });
+
+  it("السائق الموقف: شريط «لا يستقبل … طلبات الآن» وزر الحجز معطل بنصه", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.profile.mockResolvedValue({ profile: profile({ availability: "paused" }) });
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() =>
+      expect(screen.getByTestId("o04-paused").textContent).toBe("لا يستقبل أحمد الخطيب طلبات الآن."),
+    );
+    expect(screen.getByTestId("o04-book-paused").textContent).toBe("لا يستقبل طلبات");
+  });
+
+  it("غير المتاح: حالة «هذا السائق غير متاح الآن» وزر «اعرض سائقين آخرين» (قرار 14)", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.profile.mockResolvedValue({ profile: profile({ availability: "unavailable" }) });
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByTestId("v02-unavailable")).toBeTruthy());
+    expect(screen.getByText("هذا السائق غير متاح الآن.")).toBeTruthy();
+    expect(screen.getByText("اعرض سائقين آخرين")).toBeTruthy();
+  });
+
+  it("الرابط المشارك /d/{رقم}: يحل الرقم عبر الخادم ثم يعرض الملف نفسه", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.entry.mockResolvedValue({ profile: profile() });
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    render(<SharedDriverEntryPage driverNo="1042" />);
+    await waitFor(() => expect(screen.getByTestId("o04-name").textContent).toBe("أحمد الخطيب"));
+    expect(serviceMocks.entry).toHaveBeenCalledWith(1042);
+  });
+
+  it("الرابط المشارك برقم غير موجود: «لم نجد هذا السائق.» الصادقة", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.entry.mockRejectedValue(new Error("not found"));
+    render(<SharedDriverEntryPage driverNo="9999" />);
+    await waitFor(() => expect(screen.getByTestId("v02-notfound")).toBeTruthy());
+    expect(screen.getByText("لم نجد هذا السائق.")).toBeTruthy();
+  });
+});

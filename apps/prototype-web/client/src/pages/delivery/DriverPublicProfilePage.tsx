@@ -9,9 +9,44 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
+import { deliveryMoneyText } from "@/components/delivery/Money";
 import { fetchDriverEntry, fetchDriverProfile } from "@/application/delivery";
-import { fetchDeliveryV2State, fetchDeliveryV2Projects } from "@/application/delivery";
+import { fetchDeliveryV2Projects } from "@/application/delivery";
+import { fetchSession } from "@/application/network";
 import type { DeliveryV2DriverPublicProfile as DriverPublicProfile } from "@/application/delivery";
+
+/**
+ * V-02 الرابط المشارك «شارك ملفي» — /d/{رقم السائق} (المواصفة §7 ر-ز1):
+ * حلّ الرقم عبر الخادم (fetchDriverEntry) ثم اعرض الملف نفسه؛ الرقم غير
+ * الصالح أو غير الموجود يظهر حالة «لم نجد هذا السائق» الصادقة.
+ */
+export function SharedDriverEntryPage({ driverNo }: { driverNo?: string }) {
+  const [, navigate] = useLocation();
+  const [driverProfileId, setDriverProfileId] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const no = Number(driverNo ?? window.location.pathname.split("/d/")[1] ?? "");
+    if (!Number.isInteger(no) || no <= 0) {
+      setFailed(true);
+      return;
+    }
+    fetchDriverEntry(no)
+      .then(body => setDriverProfileId(body.profile.driverProfileId))
+      .catch(() => setFailed(true));
+  }, [driverNo]);
+  if (failed) {
+    return (
+      <section className="micro-dl-page" data-testid="v02-notfound">
+        <EmptyState
+          title={t("v02.not_found")}
+          action={<Button onClick={() => navigate("/v2/directory")}>{t("v02.show_drivers")}</Button>}
+        />
+      </section>
+    );
+  }
+  if (driverProfileId === null) return null;
+  return <DriverPublicProfilePage driverProfileId={driverProfileId} />;
+}
 
 export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?: string }) {
   const [, navigate] = useLocation();
@@ -21,9 +56,9 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
   const [projectId, setProjectId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchDeliveryV2State()
-      .then(state => {
-        setAuthed(state.session === true);
+    fetchSession()
+      .then(session => {
+        setAuthed(session.authenticated);
         return fetchDeliveryV2Projects();
       })
       .then(projects => setProjectId(projects.length > 0 ? projects[0].id : null))
@@ -48,14 +83,20 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
   if (phase === "notfound") {
     return (
       <section className="micro-dl-page" data-testid="v02-notfound">
-        <EmptyState title={t("v02.not_found")} action={<Button onClick={() => navigate("/v2/directory")}>{t("v02.show_drivers")}</Button>} />
+        <EmptyState
+          title={t("v02.not_found")}
+          action={<Button onClick={() => navigate("/v2/directory")}>{t("v02.show_drivers")}</Button>}
+        />
       </section>
     );
   }
   if (phase === "error" || profile === null) {
     return (
       <section className="micro-dl-page">
-        <EmptyState title={t("v2.error.title")} action={<Button onClick={() => location.reload()}>{t("v2.error.action")}</Button>} />
+        <EmptyState
+          title={t("v2.error.title")}
+          action={<Button onClick={() => location.reload()}>{t("v2.error.action")}</Button>}
+        />
       </section>
     );
   }
@@ -82,8 +123,14 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
 
   return (
     <section className="micro-dl-page" data-testid="o04-profile">
-      {profile.availability === "paused" ? <Notice tone="info" data-testid="o04-paused">{tf("o04.paused_banner", { السائق: profile.displayName ?? "" })}</Notice> : null}
-      <h1 className="micro-dl-page-title" data-testid="o04-name">{profile.displayName ?? "—"}</h1>
+      {profile.availability === "paused" ? (
+        <Notice tone="info" data-testid="o04-paused">
+          {tf("o04.paused_banner", { السائق: profile.displayName ?? "" })}
+        </Notice>
+      ) : null}
+      <h1 className="micro-dl-page-title" data-testid="o04-name">
+        {profile.displayName ?? "—"}
+      </h1>
       <p className="micro-dl-body" data-testid="o04-no">
         {tf("o04.driver_no", { رقم: String(profile.driverNo ?? "") })}
         {profile.homeGovernorate !== null
@@ -117,8 +164,14 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
           <ul data-testid="o04-lines">
             {profile.routes.map(route => (
               <li key={route.id} className="micro-dl-row">
-                <span>{route.fromGovernorate} ← {route.toGovernorates.join("، ")}</span>
-                <span> · {t("o04.pickup")} {route.pickupTime}{route.pausedWeek ? ` · ${t("o04.week_paused")}` : ""}</span>
+                <span>
+                  {route.fromGovernorate} ← {route.toGovernorates.join("، ")}
+                </span>
+                <span>
+                  {" "}
+                  · {t("o04.pickup")} {route.pickupTime}
+                  {route.pausedWeek ? ` · ${t("o04.week_paused")}` : ""}
+                </span>
               </li>
             ))}
           </ul>
@@ -126,7 +179,9 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
       </section>
       <section aria-label={t("o04.serves_title")}>
         <h2 className="micro-dl-section-title">{t("o04.serves_title")}</h2>
-        <p className="micro-dl-body" data-testid="o04-serves">{profile.servingGovernorates.join(" · ") || "—"}</p>
+        <p className="micro-dl-body" data-testid="o04-serves">
+          {profile.servingGovernorates.join(" · ") || "—"}
+        </p>
       </section>
       <section aria-label={t("o04.prices_title")}>
         <h2 className="micro-dl-section-title">{t("o04.prices_title")}</h2>
@@ -140,7 +195,7 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
                   ? tf("o04.inside", { المحافظة: price.fromGovernorate })
                   : `${price.fromGovernorate} ← ${price.toGovernorate}`}
                 {" — "}
-                {tf("bk.money", { المبلغ: price.priceMinor })}
+                {deliveryMoneyText(price.priceMinor, "detailed")}
               </li>
             ))}
           </ul>
@@ -151,8 +206,8 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
         <section aria-label={t("o04.full_day_title")}>
           <h2 className="micro-dl-section-title">{t("o04.full_day_title")}</h2>
           <p className="micro-dl-body" data-testid="o04-fullday">
-            {t("o04.accepts_full_day")} ·{" "}
-            {tf("bk.money", { المبلغ: profile.fullDayPriceMinor ?? "" })} {t("o04.per_day")}
+            {t("o04.accepts_full_day")} · {deliveryMoneyText(profile.fullDayPriceMinor, "detailed")}{" "}
+            {t("o04.per_day")}
           </p>
         </section>
       ) : null}

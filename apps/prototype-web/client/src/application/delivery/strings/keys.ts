@@ -762,6 +762,7 @@ export const DL_STRING_KEYS = [
   "o10.driver_section",
   "o10.project_section",
   "o10.plate",
+  "o10.modify",
   "o10.plate_note",
   "o10.load_section",
   "o10.notes_section",

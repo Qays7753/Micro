@@ -113,7 +113,11 @@ function adminDeliveryGated(handler: (ctx: RouteContext, auth: AuthenticatedCont
   });
 }
 
-async function activeProjectId(db: Db, auth: AuthenticatedContext, raw: string | null): Promise<string | null> {
+async function activeProjectId(
+  db: Db,
+  auth: AuthenticatedContext,
+  raw: string | null,
+): Promise<string | null> {
   if (raw === null || raw.length === 0) return null;
   return (await findOwnProject(db, auth.identityId, raw)).id;
 }
@@ -194,21 +198,31 @@ async function getDriverProfile(ctx: RouteContext, auth: AuthenticatedContext): 
 
 async function postFavorite(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  const projectId = await activeProjectId(ctx.env.DB, auth, typeof body.projectId === "string" ? body.projectId : null);
+  const projectId = await activeProjectId(
+    ctx.env.DB,
+    auth,
+    typeof body.projectId === "string" ? body.projectId : null,
+  );
   if (projectId === null) throw new HttpError(400, "bad_request", { field: "projectId" });
-  if (typeof body.driverProfileId !== "string") throw new HttpError(400, "bad_request", { field: "driverProfileId" });
+  if (typeof body.driverProfileId !== "string")
+    throw new HttpError(400, "bad_request", { field: "driverProfileId" });
   await toggleFavorite(ctx.env.DB, projectId, body.driverProfileId, body.favorite === true, nowMs());
   return jsonResponse({ ok: true });
 }
 
 async function postRouteRequest(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  const projectId = await activeProjectId(ctx.env.DB, auth, typeof body.projectId === "string" ? body.projectId : null);
+  const projectId = await activeProjectId(
+    ctx.env.DB,
+    auth,
+    typeof body.projectId === "string" ? body.projectId : null,
+  );
   if (projectId === null) throw new HttpError(400, "bad_request", { field: "projectId" });
   const project = await findOwnProject(ctx.env.DB, auth.identityId, projectId);
   const from = typeof body.fromGovernorate === "string" ? body.fromGovernorate : "";
   const to = typeof body.toGovernorate === "string" ? body.toGovernorate : "";
-  const day = typeof body.day === "string" && (ROUTE_DAYS as readonly string[]).includes(body.day) ? body.day : null;
+  const day =
+    typeof body.day === "string" && (ROUTE_DAYS as readonly string[]).includes(body.day) ? body.day : null;
   const result = await requestRouteDriver(
     ctx.env.DB,
     projectId,
@@ -224,7 +238,11 @@ async function postRouteRequest(ctx: RouteContext, auth: AuthenticatedContext): 
 function readRoutePoint(raw: unknown, field: string): BookingDraftRoutePoint {
   if (raw === null || typeof raw !== "object") throw new HttpError(400, "bad_request", { field });
   const value = raw as Record<string, unknown>;
-  if (typeof value.governorate !== "string" || typeof value.area !== "string" || typeof value.description !== "string") {
+  if (
+    typeof value.governorate !== "string" ||
+    typeof value.area !== "string" ||
+    typeof value.description !== "string"
+  ) {
     throw new HttpError(400, "bad_request", { field });
   }
   return { governorate: value.governorate, area: value.area, description: value.description };
@@ -286,8 +304,7 @@ async function getBookingContext(ctx: RouteContext, auth: AuthenticatedContext):
     favoriteProjectId: project.id,
     selfDriverProfileId: null,
   });
-  const countRow = await ctx.env.DB
-    .prepare("SELECT COUNT(*) AS n FROM delivery_booking WHERE project_id = ?")
+  const countRow = await ctx.env.DB.prepare("SELECT COUNT(*) AS n FROM delivery_booking WHERE project_id = ?")
     .bind(project.id)
     .first<Record<string, unknown>>();
   const projects = await listProjects(ctx.env.DB, auth.identityId);
@@ -310,10 +327,7 @@ async function postProfile(ctx: RouteContext, auth: AuthenticatedContext): Promi
     {
       ownerDisplayName: body.ownerDisplayName === undefined ? undefined : String(body.ownerDisplayName),
       ownerPhone: body.ownerPhone === undefined ? undefined : String(body.ownerPhone),
-      location:
-        locationRaw === undefined
-          ? undefined
-          : readRoutePoint(locationRaw, "location"),
+      location: locationRaw === undefined ? undefined : readRoutePoint(locationRaw, "location"),
     },
     nowMs(),
   );
@@ -331,15 +345,23 @@ async function postConsent(ctx: RouteContext, auth: AuthenticatedContext): Promi
 async function postAnalyze(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
   const project = await resolveProject(ctx, auth, body);
-  if (typeof body.driverProfileId !== "string") throw new HttpError(400, "bad_request", { field: "driverProfileId" });
-  const analysis = await analyzeDraft(ctx.env.DB, project.id, body.driverProfileId, readDraft(body.draft), nowMs());
+  if (typeof body.driverProfileId !== "string")
+    throw new HttpError(400, "bad_request", { field: "driverProfileId" });
+  const analysis = await analyzeDraft(
+    ctx.env.DB,
+    project.id,
+    body.driverProfileId,
+    readDraft(body.draft),
+    nowMs(),
+  );
   return jsonResponse({ analysis });
 }
 
 async function postSend(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
   const project = await resolveProject(ctx, auth, body);
-  if (typeof body.driverProfileId !== "string") throw new HttpError(400, "bad_request", { field: "driverProfileId" });
+  if (typeof body.driverProfileId !== "string")
+    throw new HttpError(400, "bad_request", { field: "driverProfileId" });
   if (typeof body.draftId !== "string" || body.draftId.length < 8) {
     throw new HttpError(400, "bad_request", { field: "draftId" });
   }
@@ -393,7 +415,11 @@ async function getBookings(ctx: RouteContext, auth: AuthenticatedContext): Promi
   if (projectId.length === 0) throw new HttpError(400, "bad_request", { field: "projectId" });
   const project = await findOwnProject(ctx.env.DB, auth.identityId, projectId);
   const query = ctx.url.searchParams.get("q");
-  const view = await listOwnerBookings(ctx.env.DB, project.id, query === null || query.length === 0 ? null : query);
+  const view = await listOwnerBookings(
+    ctx.env.DB,
+    project.id,
+    query === null || query.length === 0 ? null : query,
+  );
   const suspension = await readProjectDeliveryState(ctx.env.DB, project.id);
   return jsonResponse({ ...view, suspension });
 }
@@ -401,8 +427,9 @@ async function getBookings(ctx: RouteContext, auth: AuthenticatedContext): Promi
 async function getBooking(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const bookingId = pathId(ctx, "id");
   // الناظر: صاحب الطلب، أو سائقه — غيرهما يرى 404 واحدة (شكل R-24 نفسه).
-  const row = await ctx.env.DB
-    .prepare("SELECT requester_identity_id, driver_profile_id FROM delivery_booking WHERE id = ?")
+  const row = await ctx.env.DB.prepare(
+    "SELECT requester_identity_id, driver_profile_id FROM delivery_booking WHERE id = ?",
+  )
     .bind(bookingId)
     .first<Record<string, unknown>>();
   if (row === null) throw new HttpError(404, "not_found", { reason: "booking_not_found" });
@@ -425,7 +452,17 @@ async function postPriceApprove(ctx: RouteContext, auth: AuthenticatedContext): 
   const body = await readBody(ctx);
   const project = await resolveProject(ctx, auth, body);
   await ownerApprovePrice(ctx.env.DB, project.id, pathId(ctx, "id"), nowMs());
-  await audit(ctx.env.DB, { actorIdentityId: auth.identityId, action: "delivery_v2_price_approved", objectType: "delivery_booking", objectId: pathId(ctx, "id"), result: "success" }, nowMs());
+  await audit(
+    ctx.env.DB,
+    {
+      actorIdentityId: auth.identityId,
+      action: "delivery_v2_price_approved",
+      objectType: "delivery_booking",
+      objectId: pathId(ctx, "id"),
+      result: "success",
+    },
+    nowMs(),
+  );
   return jsonResponse({ ok: true });
 }
 
@@ -433,7 +470,17 @@ async function postPriceReject(ctx: RouteContext, auth: AuthenticatedContext): P
   const body = await readBody(ctx);
   const project = await resolveProject(ctx, auth, body);
   await ownerRejectPrice(ctx.env.DB, project.id, pathId(ctx, "id"), nowMs());
-  await audit(ctx.env.DB, { actorIdentityId: auth.identityId, action: "delivery_v2_price_rejected", objectType: "delivery_booking", objectId: pathId(ctx, "id"), result: "success" }, nowMs());
+  await audit(
+    ctx.env.DB,
+    {
+      actorIdentityId: auth.identityId,
+      action: "delivery_v2_price_rejected",
+      objectType: "delivery_booking",
+      objectId: pathId(ctx, "id"),
+      result: "success",
+    },
+    nowMs(),
+  );
   return jsonResponse({ ok: true });
 }
 
@@ -441,11 +488,28 @@ async function postCancel(ctx: RouteContext, auth: AuthenticatedContext): Promis
   const body = await readBody(ctx);
   const project = await resolveProject(ctx, auth, body);
   if (body.mode === "after_confirm") {
-    await ownerCancelAfterConfirm(ctx.env.DB, project.id, pathId(ctx, "id"), typeof body.reason === "string" ? body.reason : "", nowMs());
+    await ownerCancelAfterConfirm(
+      ctx.env.DB,
+      project.id,
+      pathId(ctx, "id"),
+      typeof body.reason === "string" ? body.reason : "",
+      nowMs(),
+    );
   } else {
     await ownerCancelBeforeReply(ctx.env.DB, project.id, pathId(ctx, "id"), nowMs());
   }
-  await audit(ctx.env.DB, { actorIdentityId: auth.identityId, action: "delivery_v2_booking_cancelled", objectType: "delivery_booking", objectId: pathId(ctx, "id"), result: "success", meta: { mode: body.mode } }, nowMs());
+  await audit(
+    ctx.env.DB,
+    {
+      actorIdentityId: auth.identityId,
+      action: "delivery_v2_booking_cancelled",
+      objectType: "delivery_booking",
+      objectId: pathId(ctx, "id"),
+      result: "success",
+      meta: { mode: body.mode },
+    },
+    nowMs(),
+  );
   return jsonResponse({ ok: true });
 }
 
@@ -470,16 +534,48 @@ async function postDriverApprove(ctx: RouteContext, auth: AuthenticatedContext):
   const body = await readBody(ctx);
   const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
   if (typeof body.priceMinor !== "string") throw new HttpError(400, "bad_request", { field: "priceMinor" });
-  const result = await driverApprove(ctx.env.DB, driverProfileId, pathId(ctx, "bookingId"), { priceMinor: body.priceMinor, pickupAt: Number(body.pickupAt) }, nowMs());
-  await audit(ctx.env.DB, { actorIdentityId: auth.identityId, action: "delivery_v2_driver_approved", objectType: "delivery_booking", objectId: pathId(ctx, "bookingId"), result: "success" }, nowMs());
+  const result = await driverApprove(
+    ctx.env.DB,
+    driverProfileId,
+    pathId(ctx, "bookingId"),
+    { priceMinor: body.priceMinor, pickupAt: Number(body.pickupAt) },
+    nowMs(),
+  );
+  await audit(
+    ctx.env.DB,
+    {
+      actorIdentityId: auth.identityId,
+      action: "delivery_v2_driver_approved",
+      objectType: "delivery_booking",
+      objectId: pathId(ctx, "bookingId"),
+      result: "success",
+    },
+    nowMs(),
+  );
   return jsonResponse({ ...result });
 }
 
 async function postDriverApologize(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
   const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
-  await driverApologize(ctx.env.DB, driverProfileId, pathId(ctx, "bookingId"), typeof body.reason === "string" ? body.reason : "", nowMs());
-  await audit(ctx.env.DB, { actorIdentityId: auth.identityId, action: "delivery_v2_driver_apologized", objectType: "delivery_booking", objectId: pathId(ctx, "bookingId"), result: "success" }, nowMs());
+  await driverApologize(
+    ctx.env.DB,
+    driverProfileId,
+    pathId(ctx, "bookingId"),
+    typeof body.reason === "string" ? body.reason : "",
+    nowMs(),
+  );
+  await audit(
+    ctx.env.DB,
+    {
+      actorIdentityId: auth.identityId,
+      action: "delivery_v2_driver_apologized",
+      objectType: "delivery_booking",
+      objectId: pathId(ctx, "bookingId"),
+      result: "success",
+    },
+    nowMs(),
+  );
   return jsonResponse({ ok: true });
 }
 
@@ -493,14 +589,41 @@ async function getDriverWork(ctx: RouteContext, auth: AuthenticatedContext): Pro
 
 async function postSuspendProject(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  const impact = await suspendProjectDelivery(ctx.env.DB, auth.identityId, pathId(ctx, "projectId"), typeof body.reason === "string" ? body.reason : "", nowMs());
-  await audit(ctx.env.DB, { actorIdentityId: auth.identityId, action: "delivery_v2_project_suspended", objectType: "network_project", objectId: pathId(ctx, "projectId"), result: "success", meta: impact }, nowMs());
+  const impact = await suspendProjectDelivery(
+    ctx.env.DB,
+    auth.identityId,
+    pathId(ctx, "projectId"),
+    typeof body.reason === "string" ? body.reason : "",
+    nowMs(),
+  );
+  await audit(
+    ctx.env.DB,
+    {
+      actorIdentityId: auth.identityId,
+      action: "delivery_v2_project_suspended",
+      objectType: "network_project",
+      objectId: pathId(ctx, "projectId"),
+      result: "success",
+      meta: impact,
+    },
+    nowMs(),
+  );
   return jsonResponse({ ...impact });
 }
 
 async function postRestoreProject(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   await restoreProjectDelivery(ctx.env.DB, auth.identityId, pathId(ctx, "projectId"), nowMs());
-  await audit(ctx.env.DB, { actorIdentityId: auth.identityId, action: "delivery_v2_project_delivery_restored", objectType: "network_project", objectId: pathId(ctx, "projectId"), result: "success" }, nowMs());
+  await audit(
+    ctx.env.DB,
+    {
+      actorIdentityId: auth.identityId,
+      action: "delivery_v2_project_delivery_restored",
+      objectType: "network_project",
+      objectId: pathId(ctx, "projectId"),
+      result: "success",
+    },
+    nowMs(),
+  );
   return jsonResponse({ ok: true });
 }
 

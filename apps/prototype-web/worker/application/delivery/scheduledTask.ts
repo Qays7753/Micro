@@ -55,7 +55,8 @@ export const DELIVERY_TRANSITION_RULES: readonly DeliveryTransitionRule[] = [
   },
   {
     id: "remind_no_reply",
-    source: "§3.2 صف 2 + قرار 4: تذكير صاحب المشروع «لم يرد بعد» قبل الأقرب بين جاهز_من وبداية_الوصول بـ24 ساعة — ولا يُرسل إن كان وقت التذكير قد مضى عند الإرسال (علامة no_reply_reminded_at توضع عند الإرسال)",
+    source:
+      "§3.2 صف 2 + قرار 4: تذكير صاحب المشروع «لم يرد بعد» قبل الأقرب بين جاهز_من وبداية_الوصول بـ24 ساعة — ولا يُرسل إن كان وقت التذكير قد مضى عند الإرسال (علامة no_reply_reminded_at توضع عند الإرسال)",
   },
 ];
 
@@ -135,12 +136,15 @@ async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise
     .all<Record<string, unknown>>();
   let sent = 0;
   for (const row of rows.results) {
-    const reminderMoment = Math.min(rowNumber(row, "ready_from"), rowNumber(row, "arrival_start")) - noReplyHours * 60 * 60 * 1000;
+    const reminderMoment =
+      Math.min(rowNumber(row, "ready_from"), rowNumber(row, "arrival_start")) - noReplyHours * 60 * 60 * 1000;
     if (now < reminderMoment) continue; // لم يحن وقت التذكير بعد
     if (now >= Math.min(rowNumber(row, "ready_from"), rowNumber(row, "arrival_start"))) continue; // انتهى أو على وشك الانتهاء — الانتهاء يتكفل به
     const bookingId = rowString(row, "id");
     const result = await db
-      .prepare("UPDATE delivery_booking SET no_reply_reminded_at = ?, updated_at = ? WHERE id = ? AND no_reply_reminded_at IS NULL")
+      .prepare(
+        "UPDATE delivery_booking SET no_reply_reminded_at = ?, updated_at = ? WHERE id = ? AND no_reply_reminded_at IS NULL",
+      )
       .bind(now, now, bookingId)
       .run();
     if (Number(result.meta.changes ?? 0) === 0) continue;

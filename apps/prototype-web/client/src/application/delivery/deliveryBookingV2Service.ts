@@ -44,7 +44,14 @@ export interface DriverPublicProfile {
   fullDayPriceMinor: string | null;
   availability: "available" | "paused" | "unavailable";
   phone: string | null;
-  routes: { id: string; fromGovernorate: string; toGovernorates: string[]; days: string[]; pickupTime: string; pausedWeek: boolean }[];
+  routes: {
+    id: string;
+    fromGovernorate: string;
+    toGovernorates: string[];
+    days: string[];
+    pickupTime: string;
+    pausedWeek: boolean;
+  }[];
   prices: { fromGovernorate: string; toGovernorate: string; priceMinor: string }[];
   favorite: boolean;
 }
@@ -57,7 +64,12 @@ export interface BookingDraftInput {
   readyFrom: number;
   arrivalStart: number;
   arrivalEnd: number;
-  load: { loadClass: string | null; weightBand: string | null; pieceCount: number | null; description: string | null } | null;
+  load: {
+    loadClass: string | null;
+    weightBand: string | null;
+    pieceCount: number | null;
+    description: string | null;
+  } | null;
   cod: { amountMinor: string; fareMode: "owner_pays" | "driver_deducts" } | null;
   notes: string | null;
 }
@@ -101,7 +113,12 @@ export interface BookingDetail {
     from: { governorate: string; area: string; description: string };
     to: { governorate: string; area: string; description: string };
     contactPerson: { name: string; phone: string } | null;
-    load: { loadClass: string | null; weightBand: string | null; pieceCount: number | null; description: string | null } | null;
+    load: {
+      loadClass: string | null;
+      weightBand: string | null;
+      pieceCount: number | null;
+      description: string | null;
+    } | null;
     cod: { amountMinor: string; fareMode: string } | null;
     notes: string | null;
   };
@@ -124,7 +141,13 @@ export interface BookingDetail {
     plateNo: string | null;
     projectName: string | null;
   };
-  events: { id: number; actorKind: string; eventType: string; detailJson: string | null; createdAt: number }[];
+  events: {
+    id: number;
+    actorKind: string;
+    eventType: string;
+    detailJson: string | null;
+    createdAt: number;
+  }[];
   fullDayOverlap: { projectName: string; start: number; end: number } | null;
   driverStatus: string;
 }
@@ -162,7 +185,10 @@ export async function fetchDirectory(params: {
   return apiFetch<DirectoryResult>(`/api/delivery-v2/directory?${search.toString()}`);
 }
 
-export async function fetchDriverEntry(driverNo: number, projectId?: string | null): Promise<{ profile: DriverPublicProfile }> {
+export async function fetchDriverEntry(
+  driverNo: number,
+  projectId?: string | null,
+): Promise<{ profile: DriverPublicProfile }> {
   const search = new URLSearchParams();
   if (projectId) search.set("projectId", projectId);
   return apiFetch<{ profile: DriverPublicProfile }>(
@@ -170,14 +196,21 @@ export async function fetchDriverEntry(driverNo: number, projectId?: string | nu
   );
 }
 
-export async function fetchDriverProfile(driverProfileId: string, projectId?: string | null): Promise<{ profile: DriverPublicProfile }> {
+export async function fetchDriverProfile(
+  driverProfileId: string,
+  projectId?: string | null,
+): Promise<{ profile: DriverPublicProfile }> {
   const suffix = projectId ? `?projectId=${projectId}` : "";
   return apiFetch<{ profile: DriverPublicProfile }>(
     `/api/delivery-v2/directory/profile/${driverProfileId}${suffix}`,
   );
 }
 
-export async function toggleDirectoryFavorite(projectId: string, driverProfileId: string, favorite: boolean): Promise<void> {
+export async function toggleDirectoryFavorite(
+  projectId: string,
+  driverProfileId: string,
+  favorite: boolean,
+): Promise<void> {
   await apiFetch("/api/delivery-v2/directory/favorite", {
     method: "POST",
     body: JSON.stringify({ projectId, driverProfileId, favorite }),
@@ -196,7 +229,10 @@ export async function sendRouteRequest(input: {
   });
 }
 
-export async function fetchBookingContext(driverProfileId: string, projectId: string): Promise<BookingContext> {
+export async function fetchBookingContext(
+  driverProfileId: string,
+  projectId: string,
+): Promise<BookingContext> {
   return apiFetch<BookingContext>(
     `/api/delivery-v2/booking/context?driverProfileId=${driverProfileId}&projectId=${projectId}`,
   );
@@ -235,10 +271,13 @@ export async function sendBookingRequest(input: {
   draftId: string;
   draft: BookingDraftInput;
 }): Promise<{ bookingId: string; bookingNo: number; duplicate: boolean }> {
-  return apiFetch<{ bookingId: string; bookingNo: number; duplicate: boolean }>("/api/delivery-v2/booking/send", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
+  return apiFetch<{ bookingId: string; bookingNo: number; duplicate: boolean }>(
+    "/api/delivery-v2/booking/send",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
 }
 
 export async function modifyBookingRequest(input: {
@@ -249,7 +288,10 @@ export async function modifyBookingRequest(input: {
   await apiFetch("/api/delivery-v2/booking/modify", { method: "POST", body: JSON.stringify(input) });
 }
 
-export async function fetchOwnerBookings(projectId: string, query?: string | null): Promise<{
+export async function fetchOwnerBookings(
+  projectId: string,
+  query?: string | null,
+): Promise<{
   waitingDecision: BookingRow[];
   upcoming: BookingRow[];
   ended: BookingRow[];
@@ -279,14 +321,22 @@ export async function rejectBookingPrice(bookingId: string, projectId: string): 
   });
 }
 
-export async function cancelBooking(bookingId: string, projectId: string, mode: "before_reply" | "after_confirm", reason?: string): Promise<void> {
+export async function cancelBooking(
+  bookingId: string,
+  projectId: string,
+  mode: "before_reply" | "after_confirm",
+  reason?: string,
+): Promise<void> {
   await apiFetch(`/api/delivery-v2/bookings/${bookingId}/cancel`, {
     method: "POST",
     body: JSON.stringify({ projectId, mode, reason }),
   });
 }
 
-export async function fetchDriverRequests(): Promise<{ newRequests: BookingRow[]; awaitingOwnerPrice: BookingRow[] }> {
+export async function fetchDriverRequests(): Promise<{
+  newRequests: BookingRow[];
+  awaitingOwnerPrice: BookingRow[];
+}> {
   return apiFetch("/api/delivery-v2/driver/requests");
 }
 
@@ -294,7 +344,11 @@ export async function fetchDriverRequestDetail(bookingId: string): Promise<{ boo
   return apiFetch<{ booking: BookingDetail }>(`/api/delivery-v2/driver/requests/${bookingId}`);
 }
 
-export async function driverApproveRequest(bookingId: string, priceMinor: string, pickupAt: number): Promise<{ confirmedDirectly: boolean }> {
+export async function driverApproveRequest(
+  bookingId: string,
+  priceMinor: string,
+  pickupAt: number,
+): Promise<{ confirmedDirectly: boolean }> {
   return apiFetch<{ confirmedDirectly: boolean }>(`/api/delivery-v2/driver/requests/${bookingId}/approve`, {
     method: "POST",
     body: JSON.stringify({ priceMinor, pickupAt }),
@@ -312,7 +366,10 @@ export async function fetchDriverWork(): Promise<{ work: BookingRow[] }> {
   return apiFetch("/api/delivery-v2/driver/work");
 }
 
-export async function suspendProjectDeliveryApi(projectId: string, reason: string): Promise<{ cancelledOpenRequests: number }> {
+export async function suspendProjectDeliveryApi(
+  projectId: string,
+  reason: string,
+): Promise<{ cancelledOpenRequests: number }> {
   return apiFetch<{ cancelledOpenRequests: number }>(`/api/admin/delivery-v2/projects/${projectId}/suspend`, {
     method: "POST",
     body: JSON.stringify({ reason }),

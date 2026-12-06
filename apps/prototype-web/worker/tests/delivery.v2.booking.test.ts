@@ -56,23 +56,49 @@ async function prepareDriver(): Promise<void> {
   for (const category of ["identity", "license", "vehicle_ownership"]) {
     const res = await worker.fetch("/api/media?purpose=driver_evidence", {
       method: "POST",
-      headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie: driverCookie },
+      headers: {
+        "content-type": "image/png",
+        origin: worker.origin,
+        "x-micro-api": "1",
+        cookie: driverCookie,
+      },
       body: new Uint8Array([1, 2, 3, 4]),
     });
     const body = (await res.json()) as { media: { id: string } };
     evidenceMap[category] = body.media.id;
   }
   const steps: Record<number, Record<string, unknown>> = {
-    1: { displayName: "أحمد الخطيب", phone: "962790123456", nationalIdNo: "1000000001", photoMediaId: photoId },
+    1: {
+      displayName: "أحمد الخطيب",
+      phone: "962790123456",
+      nationalIdNo: "1000000001",
+      photoMediaId: photoId,
+    },
     2: { vehicleType: "sedan", plateNo: "12-10001" },
-    3: { evidence: { identity: evidenceMap["identity"], license: evidenceMap["license"], vehicle_ownership: evidenceMap["vehicle_ownership"] } },
+    3: {
+      evidence: {
+        identity: evidenceMap["identity"],
+        license: evidenceMap["license"],
+        vehicle_ownership: evidenceMap["vehicle_ownership"],
+      },
+    },
     4: { homeGovernorate: "عمان", homeArea: "ماركا", servingGovernorates: ["عمان", "الزرقاء"] },
-    5: { prices: [{ fromGovernorate: "عمان", toGovernorate: "الزرقاء", priceMinor: "8000" }, { fromGovernorate: "عمان", toGovernorate: "عمان", priceMinor: "3500" }] },
-    6: { routes: [{ fromGovernorate: "عمان", toGovernorates: ["الزرقاء"], days: ["sat"], pickupTime: "08:30" }] },
+    5: {
+      prices: [
+        { fromGovernorate: "عمان", toGovernorate: "الزرقاء", priceMinor: "8000" },
+        { fromGovernorate: "عمان", toGovernorate: "عمان", priceMinor: "3500" },
+      ],
+    },
+    6: {
+      routes: [{ fromGovernorate: "عمان", toGovernorates: ["الزرقاء"], days: ["sat"], pickupTime: "08:30" }],
+    },
     7: { fullDayEnabled: true, fullDayPriceMinor: "25000" },
   };
   for (const step of [1, 2, 3, 4, 5, 6, 7]) {
-    const res = await apiPost(worker, driverCookie, "/api/delivery-v2/driver/step", { step, data: steps[step] });
+    const res = await apiPost(worker, driverCookie, "/api/delivery-v2/driver/step", {
+      step,
+      data: steps[step],
+    });
     expect(res.status).toBe(201);
   }
   const submit = await apiPost(worker, driverCookie, "/api/delivery-v2/driver/submit", {
@@ -95,10 +121,15 @@ async function prepareDriver(): Promise<void> {
     accepted: true,
     expiresAt: Date.now() + 365 * 24 * 60 * 60 * 1000,
   }));
-  const accept = await apiPost(worker, adminCookie, `/api/admin/delivery-v2/applications/${driverProfileId}/accept`, {
-    evidence,
-    confirmCalled: true,
-  });
+  const accept = await apiPost(
+    worker,
+    adminCookie,
+    `/api/admin/delivery-v2/applications/${driverProfileId}/accept`,
+    {
+      evidence,
+      confirmCalled: true,
+    },
+  );
   expect(accept.status).toBe(200);
 }
 
@@ -134,9 +165,13 @@ afterAll(async () => {
   await worker.close();
 });
 
-async function notificationsOf(cookie: string): Promise<{ type: string; payload: Record<string, unknown> | null }[]> {
+async function notificationsOf(
+  cookie: string,
+): Promise<{ type: string; payload: Record<string, unknown> | null }[]> {
   const response = await apiGet(worker, cookie, "/api/notifications");
-  const body = (await response.json()) as { notifications: { type: string; payload: Record<string, unknown> | null }[] };
+  const body = (await response.json()) as {
+    notifications: { type: string; payload: Record<string, unknown> | null }[];
+  };
   return body.notifications;
 }
 
@@ -165,15 +200,21 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
     const closedSend = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/send", {});
     expect(closedSend.status).toBe(503);
     await enableDeliveryV2();
-    const guestDirectory = await worker.fetch("/api/delivery-v2/directory", { headers: { origin: worker.origin } });
+    const guestDirectory = await worker.fetch("/api/delivery-v2/directory", {
+      headers: { origin: worker.origin },
+    });
     expect(guestDirectory.status).toBe(200);
     const guestProfile = await worker.fetch(`/api/delivery-v2/directory/profile/${driverProfileId}`, {
       headers: { origin: worker.origin },
     });
     expect(guestProfile.status).toBe(401); // بلا جلسة — الملف الكامل خلف جلسة
-    const guestEntry = await worker.fetch("/api/delivery-v2/directory/entry/1000", { headers: { origin: worker.origin } });
+    const guestEntry = await worker.fetch("/api/delivery-v2/directory/entry/1000", {
+      headers: { origin: worker.origin },
+    });
     expect(guestEntry.status).toBe(200);
-    const body = (await guestEntry.json()) as { profile: { phone: string | null; displayName: string | null } };
+    const body = (await guestEntry.json()) as {
+      profile: { phone: string | null; displayName: string | null };
+    };
     expect(body.profile.displayName).toBe("أحمد الخطيب");
     expect(body.profile.phone).toBeNull(); // «الرقم لا يُرسل إلى الهاتف أصلاً»
   });
@@ -185,7 +226,11 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
       draft: draftPayload(Date.now()),
     });
     expect(analyze1.status).toBe(200);
-    const analysis1 = ((await analyze1.json()) as { analysis: { missingInfo: string[]; firstBooking: boolean; expectedFareMinor: string | null } }).analysis;
+    const analysis1 = (
+      (await analyze1.json()) as {
+        analysis: { missingInfo: string[]; firstBooking: boolean; expectedFareMinor: string | null };
+      }
+    ).analysis;
     expect(analysis1.missingInfo).toContain("owner_name");
     expect(analysis1.expectedFareMinor).toBe("8000"); // زوج عمان/الزرقاء بأي اتجاه
 
@@ -235,13 +280,20 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
       draft: draftPayload(now),
     });
     const booking = (await send.json()) as { bookingId: string };
-    const approve = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${booking.bookingId}/approve`, {
-      priceMinor: "8000",
-      pickupAt: now + 2 * DAY,
-    });
+    const approve = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/requests/${booking.bookingId}/approve`,
+      {
+        priceMinor: "8000",
+        pickupAt: now + 2 * DAY,
+      },
+    );
     expect(approve.status).toBe(200);
     const detail = await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${booking.bookingId}`);
-    const detailBody = (await detail.json()) as { booking: { status: string; counterpart: { plateNo: string | null } } };
+    const detailBody = (await detail.json()) as {
+      booking: { status: string; counterpart: { plateNo: string | null } };
+    };
     expect(detailBody.booking.status).toBe("confirmed");
     expect(detailBody.booking.counterpart.plateNo).not.toBe(null); // قرار 17 بعد التأكيد
     const ownerNotes = await notificationsOf(ownerCookie);
@@ -254,19 +306,33 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
       draft: draftPayload(now),
     });
     const booking2 = (await send2.json()) as { bookingId: string };
-    const approve2 = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${booking2.bookingId}/approve`, {
-      priceMinor: "9000",
-      pickupAt: now + 2 * DAY,
-    });
+    const approve2 = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/requests/${booking2.bookingId}/approve`,
+      {
+        priceMinor: "9000",
+        pickupAt: now + 2 * DAY,
+      },
+    );
     expect(((await approve2.json()) as { confirmedDirectly: boolean }).confirmedDirectly).toBe(false);
-    let detail2 = (await (await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${booking2.bookingId}`)).json()) as {
+    let detail2 = (await (
+      await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${booking2.bookingId}`)
+    ).json()) as {
       booking: { status: string };
     };
     expect(detail2.booking.status).toBe("awaiting_price_approval");
 
-    const approveOwner = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${booking2.bookingId}/price-approve`, { projectId });
+    const approveOwner = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${booking2.bookingId}/price-approve`,
+      { projectId },
+    );
     expect(approveOwner.status).toBe(200);
-    detail2 = (await (await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${booking2.bookingId}`)).json()) as { booking: { status: string } };
+    detail2 = (await (
+      await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${booking2.bookingId}`)
+    ).json()) as { booking: { status: string } };
     expect(detail2.booking.status).toBe("confirmed");
     const driverNotes = await notificationsOf(driverCookie);
     expect(driverNotes.some(n => n.type === "dv2_d_price_approved")).toBe(true);
@@ -282,9 +348,16 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
       priceMinor: "9500",
       pickupAt: now + 2 * DAY,
     });
-    const reject = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${booking3.bookingId}/price-reject`, { projectId });
+    const reject = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${booking3.bookingId}/price-reject`,
+      { projectId },
+    );
     expect(reject.status).toBe(200);
-    const detail3 = (await (await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${booking3.bookingId}`)).json()) as { booking: { status: string } };
+    const detail3 = (await (
+      await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${booking3.bookingId}`)
+    ).json()) as { booking: { status: string } };
     expect(detail3.booking.status).toBe("cancelled"); // O-11.1: ملغى
   });
 
@@ -297,11 +370,18 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
       draft: draftPayload(now),
     });
     const booking = (await send.json()) as { bookingId: string };
-    const apologize = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${booking.bookingId}/apologize`, {
-      reason: "عندي التزام آخر",
-    });
+    const apologize = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/requests/${booking.bookingId}/apologize`,
+      {
+        reason: "عندي التزام آخر",
+      },
+    );
     expect(apologize.status).toBe(200);
-    const detail = (await (await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${booking.bookingId}`)).json()) as {
+    const detail = (await (
+      await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${booking.bookingId}`)
+    ).json()) as {
       booking: { status: string; apologyReason: string | null };
     };
     expect(detail.booking.status).toBe("driver_declined");
@@ -314,12 +394,19 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
       draft: draftPayload(now),
     });
     const bookingB = (await sendB.json()) as { bookingId: string };
-    const cancelBefore = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingB.bookingId}/cancel`, {
-      projectId,
-      mode: "before_reply",
-    });
+    const cancelBefore = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${bookingB.bookingId}/cancel`,
+      {
+        projectId,
+        mode: "before_reply",
+      },
+    );
     expect(cancelBefore.status).toBe(200);
-    const detailB = (await (await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingB.bookingId}`)).json()) as { booking: { status: string } };
+    const detailB = (await (
+      await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingB.bookingId}`)
+    ).json()) as { booking: { status: string } };
     expect(detailB.booking.status).toBe("cancelled");
 
     const sendC = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/send", {
@@ -329,12 +416,20 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
       draft: draftPayload(now),
     });
     const bookingC = (await sendC.json()) as { bookingId: string };
-    await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingC.bookingId}/approve`, { priceMinor: "8000", pickupAt: now + 2 * DAY });
-    const cancelAfter = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingC.bookingId}/cancel`, {
-      projectId,
-      mode: "after_confirm",
-      reason: "غيرت رأيي",
+    await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingC.bookingId}/approve`, {
+      priceMinor: "8000",
+      pickupAt: now + 2 * DAY,
     });
+    const cancelAfter = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${bookingC.bookingId}/cancel`,
+      {
+        projectId,
+        mode: "after_confirm",
+        reason: "غيرت رأيي",
+      },
+    );
     expect(cancelAfter.status).toBe(200);
 
     const sendD = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/send", {
@@ -347,12 +442,16 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
     // محاكاة مضيّ وقت الوصول: تأريخ البداية والنهاية إلى الماضي مباشرة في القاعدة
     const pastDb = await rawDb(worker);
     await pastDb
-      .prepare("UPDATE delivery_booking SET arrival_start = ?, arrival_end = ?, no_reply_reminded_at = ? WHERE id = ?")
+      .prepare(
+        "UPDATE delivery_booking SET arrival_start = ?, arrival_end = ?, no_reply_reminded_at = ? WHERE id = ?",
+      )
       .bind(Date.now() - 2 * DAY, Date.now() - DAY, Date.now() - 2 * DAY, bookingD.bookingId)
       .run();
     const run1 = await apiPost(worker, adminCookie, "/api/admin/delivery-v2/scheduled/run", {});
     expect(run1.status).toBe(200);
-    const detailD = (await (await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingD.bookingId}`)).json()) as { booking: { status: string } };
+    const detailD = (await (
+      await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingD.bookingId}`)
+    ).json()) as { booking: { status: string } };
     expect(detailD.booking.status).toBe("expired"); // §3.2 صف 1
     const run2 = await apiPost(worker, adminCookie, "/api/admin/delivery-v2/scheduled/run", {});
     expect(run2.status).toBe(200);
@@ -377,22 +476,38 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
       draft: draftPayload(now),
     });
     const fixedBooking = (await sendFixed.json()) as { bookingId: string };
-    await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${fixedBooking.bookingId}/approve`, {
-      priceMinor: "8000",
-      pickupAt: now + 2 * DAY,
-    });
+    await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/requests/${fixedBooking.bookingId}/approve`,
+      {
+        priceMinor: "8000",
+        pickupAt: now + 2 * DAY,
+      },
+    );
 
-    const suspend = await apiPost(worker, adminCookie, `/api/admin/delivery-v2/projects/${projectId}/suspend`, {
-      reason: "بلاغ متكرر",
-    });
+    const suspend = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/delivery-v2/projects/${projectId}/suspend`,
+      {
+        reason: "بلاغ متكرر",
+      },
+    );
     expect(suspend.status).toBe(200);
-    expect(((await suspend.json()) as { cancelledOpenRequests: number }).cancelledOpenRequests).toBeGreaterThanOrEqual(1);
+    expect(
+      ((await suspend.json()) as { cancelledOpenRequests: number }).cancelledOpenRequests,
+    ).toBeGreaterThanOrEqual(1);
 
-    const openDetail = (await (await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${openBooking.bookingId}`)).json()) as {
+    const openDetail = (await (
+      await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${openBooking.bookingId}`)
+    ).json()) as {
       booking: { status: string; statusReason: string | null };
     };
     expect(openDetail.booking.status).toBe("cancelled");
-    const fixedDetail = (await (await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${fixedBooking.bookingId}`)).json()) as {
+    const fixedDetail = (await (
+      await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings/${fixedBooking.bookingId}`)
+    ).json()) as {
       booking: { status: string };
     };
     expect(fixedDetail.booking.status).toBe("confirmed"); // ر-ص12: المؤكدة تبقى
@@ -405,7 +520,12 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
     });
     expect(blockedSend.status).toBe(409); // O-16: الحجز موقوف
 
-    const restore = await apiPost(worker, adminCookie, `/api/admin/delivery-v2/projects/${projectId}/restore`, {});
+    const restore = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/delivery-v2/projects/${projectId}/restore`,
+      {},
+    );
     expect(restore.status).toBe(200);
     const sendAgain = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/send", {
       projectId,
