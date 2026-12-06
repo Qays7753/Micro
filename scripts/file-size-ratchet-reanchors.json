@@ -14695,6 +14695,158 @@
         "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3b-2026-12-06-driverdirectory",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/driverDirectory.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 513,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: الدليل (O-01/V-01) — المطابقة والترتيب حرفيين من المواصفة §8/O-01 (التغطية أو الخط الثابت بثلاثة مستويات والمعلّق لا يُحتسب وقرار 12) وملف السائق العام (O-04/V-02) والهاتف لا يصل للزائر إطلاقًا والمفضلون وحالة إيقاف المشروع (O-16)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-bookingdraft",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: إنشاء الحجز (O-05/O-06/O-07) — تحليل الأقسام الستة بمصادرها والسعر المتوقع للزوج الموحد الاتجاه والناقص 422 بقائمة O-06 والإرسال idempotent بمعرّف المسودة (G-07) والإشعار §12.3",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-bookingrespond",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingRespond.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: الرد — ورقتا D-06 (الموافقة بالسعر المطابق تؤكد مباشرة وغيره بانتظار المشروع والجلب وقت واحد قرار 16 واليوم الكامل ثابت قرار 3) وقرار السعر O-11.1 وG-09 بوضعيّه (قرار 11 قبل الرد بلا سبب وبعده بسببه)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-bookingformpage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: صفحة نموذج الحجز O-05 (الأقسام الستة وفترات الوصول الجاهزة وكتلة المال بقراراتها) مع ورقة O-06 للناقص وO-07 للمراجعة — ورقة عمق تخفي الشريط (routeClassifier)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-microrouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 456,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: ثمانية مسارات جديدة (directory وdirectory/:id للزائر بلا جلسة وbooking/new وbookings وbookings/:id وdriver/requests وdriver/requests/:id وdriver/work) خلف البوابة الصادقة — نمو موثق بنفس-الـPR (المسار الوحيد للأسطح الجديدة)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "band-escalation rule — crossing NORMAL→WATCH requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-ar-catalog",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 582,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 747,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: توسيع الكتالوج بأسطح الجزء (الدليل والفلتر وملف السائق والحجز بأقسامه وراجعه وحجوزاتي والتفاصيل وورقتي الإلغاء وطلبات السائق وعملي والحالات للطرفين 3.3) — 152 مفتاحًا جديدًا فوق أساس 3أ/2أ/2ب؛ كتالوج نصي حصري بلا منطق — نمو داخل WATCH موثق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "within-band-growth rule — growth inside WATCH requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-keys-catalog",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 734,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: مفاتيح كتالوج الجزء (152 مفتاحًا جديدًا) — قائمة مضبوطة نمطية نفس ar.ts؛ ملف مفاتيح حصري بلا منطق — نمو داخل WATCH موثق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "within-band-growth rule — growth inside WATCH requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-routetemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 84,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: توسيع قسم v2 بأسطح الجزء الثمانية (directory/:id وdriver/requests/:id بمعاملاتها) مع تعليق مؤرخ — نمو داخل NORMAL موثق (قيم جرد المسارات)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR (نمط 3أ نفسه بترخيص OPS-014)",
+        "trigger": "within-band-growth rule — growth inside NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

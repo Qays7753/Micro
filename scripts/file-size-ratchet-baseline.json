@@ -20,7 +20,8 @@
     "m61_deletion_census": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): deliberate same-PR cleanup sanctioned by rule 3 — 318 baseline rows for files deleted in the old-Manage deletion wave (DELETION-MANIFEST.md) were removed (523 -> 205 rows); every removed row pointed at a path no longer in the tree, so no growth can hide behind this cleanup (the drift audit rejects row removal only for files still alive). Shrunk surviving files keep their tighter baseline values (shrinkage is allowed and reported with the gain-lock recommendation — no silent loosening).",
     "ops010_neon_repair_watch": "OPS-010 (2026-12-01): سكربت إصلاح قاعدة Neon بأمر واحد دخل شريط المراجعة WATCH عند 440 nbLOC بولادته الثانية (تصليح PG18 + حالة A2 فوق ميله الأول 390 nbLOC في دمج 3636a038) بإرساء موثق ops010-2026-12-01-db-repair-pg18-a2 — سطح إصلاح المالك الواحد (سكربت + بيانات الحالة المتوقعة + اختبار واحد) يُراقب كوحدة واحدة؛ لا تصعيد صامت.",
     "delivery3a_catalog_watch": "ديليفري v2 — الجزء 3أ (OPS-014، البناء المتصل 06/12/2026): بذر أساس لملفي كتالوج ديليفري v2 strings/ar.ts (579 WATCH) وstrings/keys.ts (569 WATCH) — دخولهما شريط المراجعة مباشرة مع توسيع الكتالوج بأسطح الجزء 3أ (D-01…D-16 وA-01…A-07، 273 مفتاحًا جديدًا فوق أساس 2أ/2ب)؛ كتالوجات نصية حصرية بلا منطق — قاعدة الكتالوج dl.* حصرًا وبلا نص خارج ar.ts؛ لا تصعيد صامت.",
-    "delivery3a_split_watch": "ديليفري v2 — الجزء 3أ (OPS-014، البناء المتصل 06/12/2026): بذر أساس لخمسة ملفات دخلت شريط المراجعة — قلب التقديم worker/application/delivery/driverApplication.ts (563 WATCH) وإدارة السائقين driverAdminDrivers.ts (480 WATCH) ومراجعة الإدارة driverAdminReview.ts (689 WATCH) بعد انقسام الملف الواحد 2678 nbLOC (SPLIT_NOW) إلى ست وحدات كلها تحت سقف شريط المراجعة (الخدمة الذاتية والقراءات والتحقق بقيت NORMAL)، وباب تطبيق العميل deliveryDriverV2Service.ts (557 WATCH) وصفحة تقديم السائق DriverApplicationPage.tsx (767 WATCH) — إرساءات تأسيسية بنفس-الـPR بتوثيق الانقسام في تقرير الجزء؛ لا تصعيد صامت."
+    "delivery3a_split_watch": "ديليفري v2 — الجزء 3أ (OPS-014، البناء المتصل 06/12/2026): بذر أساس لخمسة ملفات دخلت شريط المراجعة — قلب التقديم worker/application/delivery/driverApplication.ts (563 WATCH) وإدارة السائقين driverAdminDrivers.ts (480 WATCH) ومراجعة الإدارة driverAdminReview.ts (689 WATCH) بعد انقسام الملف الواحد 2678 nbLOC (SPLIT_NOW) إلى ست وحدات كلها تحت سقف شريط المراجعة (الخدمة الذاتية والقراءات والتحقق بقيت NORMAL)، وباب تطبيق العميل deliveryDriverV2Service.ts (557 WATCH) وصفحة تقديم السائق DriverApplicationPage.tsx (767 WATCH) — إرساءات تأسيسية بنفس-الـPR بتوثيق الانقسام في تقرير الجزء؛ لا تصعيد صامت.",
+    "delivery3b_watch_note": "ديليفري v2 — الجزء 3ب (OPS-014، البناء المتصل 06/12/2026): إرساء نمو الملفات المشتركة (MicroRouter 299→456 WATCH بثمانية مسارات الجزء، وكتالوجا ar/keys 582/569→747/734 داخل WATCH ب152 مفتاحًا جديدًا، وrouteTemplate 71→84 داخل NORMAL) — كل إرساء بمدخل مؤرخ بنفس-الـPR؛ لا تصعيد صامت."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -885,6 +886,22 @@
     },
     "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx": {
       "nbLoc": 767,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/driverDirectory.ts": {
+      "nbLoc": 513,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/bookingDraft.ts": {
+      "nbLoc": 608,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/bookingRespond.ts": {
+      "nbLoc": 487,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx": {
+      "nbLoc": 434,
       "band": "WATCH"
     }
   }
