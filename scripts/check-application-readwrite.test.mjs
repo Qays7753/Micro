@@ -220,11 +220,11 @@ describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-01
      * وثلاثية كتالوج النصوص delivery/strings/{keys,ar,index}.ts بنمط بيت
      * مانج نفسه (M1.8/M1.9a)؛ 43 ← 47 بتصنيف موثق نفس-الـPR (قاعدة D-04). */
     expect(result.stats.readLikeCorpus).toBe(48); /* ديليفري v2 — الجزء 3ج: 47→48 (خدمة التنفيذ انضمت بتصنيف موثق). */
-    expect(result.stats.readLikeBaseline).toBe(47);
+    expect(result.stats.readLikeBaseline).toBe(48); /* ديليفري v2 — الجزء 3ج: 47→48. */
     expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(
       48,
     ); /* ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026): 47→48 — خدمة التنفيذ deliveryExecutionV2Service انضمت للجسم بتصنيف موثق (قراءة وكتابات HTTP عبر باب الشبكة حصرًا؛ طابور G-07 عبر المهايئ المسجل خارج منفذ المخزن) — لا تعديل صامت. */
-    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(47);
+    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(48); /* ديليفري v2 — الجزء 3ج: 47→48. */
   });
 
   it("growth: a new read-like file outside the governed corpus fails", () => {

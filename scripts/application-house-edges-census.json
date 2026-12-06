@@ -8,12 +8,12 @@
     "m61_reanchor": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): إعادة إرساء موثقة نفس-الـPR — حُذفت 110 حافة من الشجرة الحية في موجة حذف الإدارة القديمة (بيوت agreements وassets وbudgets وcash وcatalog وcollections وcost وdirect-sales وfinancial-analysis وfinancial-pulse وfinancial-records وfollow-up وfulfillment وhome وinventory وloans وowner-money وparties وrecurring وscheduling وsuppliers غادرت بأكملها)؛ أُزيلت صفوفها المتقادمة (124 ← 14 حافة)، وأُضيفت حافة preferences/operatingMode.ts -> time/clock.ts (بيت التفضيلات ورث «طريقة العمل» من خدمة الوقت الفعلي المحذوفة — هدف معفي بنمط الباب نفسه)، وحُلّت دورتا البيوت المسجلتان (value {preferences,time} وtype {collections,finance,financial-analysis,fulfillment,recurring}) فأُزال إرساؤهما، وأعيد اشتقاق الأغلف والإجماليات من القياس الحي بمنهج الحارس نفسه. مرشح المراجعة inventory/materialUnitLabels حُذف بملفه فأُزيل. لا تغيير في منطق الحارس."
   },
   "totals": {
-    "edges": 15,
-    "value": 14,
+    "edges": 16,
+    "value": 15,
     "type": 1,
     "governedEdges": 0,
     "governedPairs": 0,
-    "exemptTargetEdges": 15
+    "exemptTargetEdges": 16
   },
   "edges": [
     {
@@ -90,6 +90,11 @@
       "key": "application/manage/api/appReturn.ts -> application/time/clock.ts",
       "kind": "value",
       "exemptTarget": true
+    },
+    {
+      "key": "application/delivery/deliveryExecutionV2Service.ts -> application/time/clock.ts",
+      "kind": "value",
+      "exemptTarget": true
     }
   ],
   "pairCaps": {},
@@ -97,13 +102,17 @@
     {
       "path": "application/time/clock.ts",
       "role": "leaf",
-      "importAllowlist": ["@micro-domain/shared/index.js"],
+      "importAllowlist": [
+        "@micro-domain/shared/index.js"
+      ],
       "notes": "The clock port (STR-618): the ONLY active ambient clock (systemClock) + todayInAmman. 12 census edges target it. Frozen behind OD-10; additions require a new owner decision."
     },
     {
       "path": "application/formatting/formatters.ts",
       "role": "leaf",
-      "importAllowlist": ["@micro-domain/shared/index.js"],
+      "importAllowlist": [
+        "@micro-domain/shared/index.js"
+      ],
       "notes": "The canonical display-formatting kernel (ADR-011 §2). 0 census edges target it. const Intl.NumberFormat initializers are declarations (syntactic purity proxy passes)."
     },
     {
@@ -115,7 +124,9 @@
     {
       "path": "application/resultCodes.ts",
       "role": "root-file",
-      "importAllowlist": ["@/storage/local/resultCodes"],
+      "importAllowlist": [
+        "@/storage/local/resultCodes"
+      ],
       "notes": "Legal-by-definition ROOT file (imports targeting it are outside the census by the house-interior rule). Its single import is the ADR-012 single-sourcing of two pure string constants from @/storage/local/resultCodes (STORAGE_ERROR/STORAGE_STALE) — a dated, documented allowance recorded with this census entry, not a storage-machinery dependency."
     }
   ],
@@ -137,6 +148,7 @@
     "الملحق §10.2 (قرار المالك 2026-11-22 — DOC-041/WS-251، إعادة إرساء موثقة بنفس الـPR): حافتا قيمة جديدتان على الهدف الورقي المعفى time/clock.ts من بيت اسأل (askFinancialDraftService: اللحظة المسجلة عبر منفذ الساعة بعد إصلاح OD-TIME؛ askHistoryService: ساعة الخدمة المحقونة) — النمو على الأهداف المعفاة مسموح ومسجل هنا لا صامتًا.",
     "House-level SCC baselines are recorded as the LIVE state after the M6.1 deletion inventory re-anchor (2026-11-28): both registered cycles resolved with their houses' deletion ({\"value\":[[\"preferences\",\"time\"]],\"type\":[[\"collections\",\"finance\",\"financial-analysis\",\"fulfillment\",\"recurring\"]]} → empty); a new cycle still fails the guard until documented.",
     "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): الجرد أعيد اشتقاقه من القياس الحي بمنهج الحارس نفسه بعد حذف بيوت الإدارة المالية القديمة — راجع provenance.m61_reanchor.",
-    "G2 (أمر المالك — الدفعة الأخيرة، 30/11/2026): حافة معفاة واحدة جديدة مع إيداع G2 — application/manage/api/appReturn.ts -> application/time/clock.ts (systemClock — الزمن المحيط النشط الوحيد المسموح في طبقة التطبيق بقرار OD-TIME؛ فحص الانقطاع عند الرجوع للتطبيق بعد ≥ 60 دقيقة بالخلفية — R-6). نمو مرئي بنفس الـPR لا صمتًا."
+    "G2 (أمر المالك — الدفعة الأخيرة، 30/11/2026): حافة معفاة واحدة جديدة مع إيداع G2 — application/manage/api/appReturn.ts -> application/time/clock.ts (systemClock — الزمن المحيط النشط الوحيد المسموح في طبقة التطبيق بقرار OD-TIME؛ فحص الانقطاع عند الرجوع للتطبيق بعد ≥ 60 دقيقة بالخلفية — R-6). نمو مرئي بنفس الـPR لا صمتًا.",
+    "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): حافة قيمة واحدة جديدة على هدف معفى — خدمة التنفيذ تقرأ اللحظة عبر منفذ الساعة الموثق systemClock (STR-618) لوقت ضغط خطوات G-07 بعد تصحيح OD-TIME؛ النمو مرئي بنفس-الـPR."
   ]
 }

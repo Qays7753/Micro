@@ -8,6 +8,7 @@
  * صادقًا ولا يُعاد إرساله.
  */
 import { apiFetch, ApiError } from "../network";
+import { systemClock } from "@/application/time/clock";
 import {
   browserOfflineOutboxStorage,
   type OutboxEntry,
@@ -417,7 +418,9 @@ export async function queueDriverSheet(
   sheet: OfflineSheetKind,
   payload: OutboxEntry["payload"] = {},
 ): Promise<SheetOutcome> {
-  const pressedAt = Date.now();
+  // OD-TIME: قراءة اللحظة عبر منفذ الساعة الموثق حصرًا (STR-618) — التحليل
+  // الصريح لطابع ISO ليس زمنًا محيطيًا؛ وقت الضغط يُسلك بوقته الأصلي (G-07).
+  const pressedAt = Date.parse(systemClock());
   const call = sheetCall(bookingId, sheet, pressedAt, payload);
   try {
     const result = await apiFetch<{ duplicate?: boolean; netMinor?: string }>(call.path, {
