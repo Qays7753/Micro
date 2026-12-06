@@ -877,6 +877,7 @@ export const DL_STRING_KEYS = [
   "day.thu",
   "day.fri",
 
+  "d09.title",
   // ─── الجزء 3ج: بطاقات الخطوة التالية لصاحب المشروع (جدول 3.4.1 ص5–ص18) ───
   "c5.sentence",
   "c5.explain",

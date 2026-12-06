@@ -34,6 +34,7 @@ import {
   PROBLEM_REASON_KEYS,
   ReasonList,
   ReportSheet,
+  majorInputToMinor,
   reasonKeyToLabel,
 } from "./executionSheetsShared";
 
@@ -208,7 +209,7 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   };
   const onCardButton = (key: string) => {
     if (key === "arrived") {
-      setArrivedAmount(booking.codAmountMinor ?? "");
+      setArrivedAmount(formatDeliveryMinor(booking.codAmountMinor, "compact") ?? "");
       setSheet("arrived");
     } else if (key === "noshow") setSheet("noshow");
     else if (key === "not_arrived") setSheet("notarrived");
@@ -502,9 +503,9 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
                 <span>{t("o11.arrived_amount_q")}</span>
                 <input
                   data-testid="o11-arrived-amount"
-                  inputMode="numeric"
-                  value={formatDeliveryMinor(arrivedAmount, "detailed") ?? arrivedAmount}
-                  onChange={e => setArrivedAmount(e.target.value.replace(/[^\d.]/g, "").replace(".", ""))}
+                  inputMode="decimal"
+                  value={arrivedAmount}
+                  onChange={e => setArrivedAmount(e.target.value.replace(/[^\d.]/g, ""))}
                 />
               </label>
               <p className="micro-dl-body">
@@ -515,15 +516,17 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
           {sheetError !== null ? <Notice tone="error">{sheetError}</Notice> : null}
           <Button
             data-testid="o11-arrived-yes"
-            onClick={() =>
+            onClick={() => {
+              // المُدخل بالدينار — السلك وحدات صغرى (تحويل نصي لا عائمة).
+              const minor =
+                booking.codAmountMinor === null || arrivedAmount.length === 0
+                  ? null
+                  : majorInputToMinor(arrivedAmount);
+              if (minor === null) return;
               void runAction(async () => {
-                await ownerConfirmArrival(
-                  id,
-                  projectId ?? "",
-                  booking.codAmountMinor === null ? null : arrivedAmount,
-                );
-              })
-            }
+                await ownerConfirmArrival(id, projectId ?? "", minor);
+              });
+            }}
           >
             {t("o11.arrived_yes")}
           </Button>

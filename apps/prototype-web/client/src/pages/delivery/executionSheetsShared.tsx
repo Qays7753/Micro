@@ -136,6 +136,16 @@ export function reasonKeyToLabel(key: string, family: string): string {
   return mapped === undefined ? key : t(mapped);
 }
 
+/** تحويل مُدخل «دينار» نصي (مثل "25" أو "25.5" أو "25.125") إلى وحدات
+ * صغرى نصية ("25000"/"25500"/"25125") — بلا أرقام عشرية عائمة أبدًا
+ * (0.5: المال «د» بثلاث منازل). غير الصالح يرجع null. */
+export function majorInputToMinor(text: string): string | null {
+  const trimmed = text.trim();
+  if (!/^\d{1,6}(\.\d{1,3})?$/.test(trimmed)) return null;
+  const [whole, fraction = ""] = trimmed.split(".");
+  const paddedFraction = fraction.padEnd(3, "0");
+  return `${whole}${paddedFraction}`;
+}
 /** قائمة أسباب Radio — الصف كله يُضغط وآخر خيار «سبب آخر» دائمًا. */
 export function ReasonList({
   keys,

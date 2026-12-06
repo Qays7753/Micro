@@ -90,24 +90,14 @@ const detail = {
   ],
 };
 
-let mocks: {
-  projects: ReturnType<typeof vi.fn>;
-  balances: ReturnType<typeof vi.fn>;
-  detail: ReturnType<typeof vi.fn>;
-  confirm: ReturnType<typeof vi.fn>;
-};
+const confirmSpy = vi.fn().mockResolvedValue({ confirmed: 1, settled: 1, totalMinor: "21000" });
 
 beforeEach(() => {
-  mocks = {
-    projects: vi.fn().mockResolvedValue(projects),
-    balances: vi.fn().mockResolvedValue(balances),
-    detail: vi.fn().mockResolvedValue(detail),
-    confirm: vi.fn().mockResolvedValue({ confirmed: 1, settled: 1, totalMinor: "21000" }),
-  };
-  vi.spyOn(door, "fetchDeliveryV2Projects").mockImplementation(mocks.projects);
-  vi.spyOn(door, "fetchOwnerBalances").mockImplementation(mocks.balances);
-  vi.spyOn(door, "fetchDriverBalance").mockImplementation(mocks.detail);
-  vi.spyOn(door, "ownerConfirmMoneyReceipt").mockImplementation(mocks.confirm);
+  confirmSpy.mockClear();
+  vi.spyOn(door, "fetchDeliveryV2Projects").mockResolvedValue(projects as never);
+  vi.spyOn(door, "fetchOwnerBalances").mockResolvedValue(balances as never);
+  vi.spyOn(door, "fetchDriverBalance").mockResolvedValue(detail as never);
+  vi.spyOn(door, "ownerConfirmMoneyReceipt").mockImplementation(confirmSpy as never);
 });
 
 describe("O-15 المبالغ لدى السائقين (ديليفري v2 — 3ج)", () => {
@@ -129,6 +119,6 @@ describe("O-15 المبالغ لدى السائقين (ديليفري v2 — 3ج
     fireEvent.click(screen.getByTestId("o15-money-row-20931").querySelector("input")!);
     await waitFor(() => expect(confirmButton.getAttribute("disabled")).toBeNull());
     fireEvent.click(confirmButton);
-    await waitFor(() => expect(mocks.confirm).toHaveBeenCalledWith("p1", ["b1"]));
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalledWith("p1", ["b1"]));
   });
 });

@@ -164,6 +164,7 @@ export {
 // والمال وطابور الإدارة وطابور انقطاع السائق الأربع (G-07 — الطابور عبر
 // المهايئ المسجل storage/delivery/offlineOutboxStorage حصرًا).
 export {
+  type SheetOutcome as DeliveryV2SheetOutcome,
   type ExecutionBookingRow as DeliveryV2ExecutionBookingRow,
   type ExecutionBookingDetail as DeliveryV2ExecutionBookingDetail,
   type OwnerBalances as DeliveryV2OwnerBalances,

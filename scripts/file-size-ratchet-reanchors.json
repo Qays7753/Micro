@@ -15512,6 +15512,158 @@
         "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-DriverExecutionSheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverExecutionSheets.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 361,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): أوراق D-10 الأربع بوقت الجهاز G-07 والاعتراض وتسليم المبلغ وإلغاء السائق — ملف جديد",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-driverExecutionCards",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 211,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): حساب بطاقة السائق (جدول 3.4.2 س3–س14) دالة صرفة — ملف جديد",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-DriverRequestsPages",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): D-08 بقسم «مضى وقتها» وأزرار الصفوف وD-09 ببطاقاته وأوراقه وG-07",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-executionSheetsShared",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/executionSheetsShared.tsx",
+      "from": {
+        "nbLoc": 237,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 247,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): محوّل دينار→وحدات صغرى نصي (majorInputToMinor) مشترك",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-BookingDetailPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 621,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 629,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): ورقة «وصل الغرض»: المُدخل بالدينار والتحويل نصيًا عند الإرسال",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-OwnerMoneyPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx",
+      "from": {
+        "nbLoc": 220,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 220,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): تنسيق نهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-ar",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 582,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1293,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): مفتاح d09.title",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-keys",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1272,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): مفتاح d09.title",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

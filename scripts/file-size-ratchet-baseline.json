@@ -27,7 +27,8 @@
     "delivery3c_api_watch": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 4/5 — بذر أساس لملف API التنفيذ deliveryV2Execution.ts عند 499 WATCH (19 مسارًا فاشلة مغلقة خلف المفتاح خلف الجلسة والإدارية خلف admin — نمط deliveryV2Booking)؛ routes.ts نما سطرين بتسجيل الباب وتبقى تحت أساسها؛ إرساء مؤرخ بنفس-الـPR؛ لا تصعيد صامت.",
     "delivery3c_client_foundation": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 5 دفعة الأساس — بذر خدمة التنفيذ deliveryExecutionV2Service ونمو كتالوجي ar/keys بنصوص 3ج الحرفية والباب +22 قيمة و8 أنواع، ومهايئ طابور الانقطاء G-07 (الموضع المسجل الثاني لتخزين المتصفح — مسجل في الحارس وسجل الكيانات الدائمة مع اختباريه)؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery3c_owner_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة صفحات صاحب المشروع — O-10 كاملة (BookingDetailPage بأوراق O-11 وكتلة المال وG-06) ووحدتا البطاقات والأوراق المشتركة وعقد إلغاء reasonKey؛ إرساءات مؤرخة بنفس-الـPR.",
-    "delivery3c_o15_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة O-15 — بذر صفحة المبالغ OwnerMoneyPage (قائمة + صفحة السائق + O-11.6) ونمو O-09 بصف المباليد وصفوف القرار الجديدة والموجّه بقالبي مساري /v2/money؛ إرساءات مؤرخة بنفس-الـPR."
+    "delivery3c_o15_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة O-15 — بذر صفحة المبالغ OwnerMoneyPage (قائمة + صفحة السائق + O-11.6) ونمو O-09 بصف المباليد وصفوف القرار الجديدة والموجّه بقالبي مساري /v2/money؛ إرساءات مؤرخة بنفس-الـPR.",
+    "delivery3c_driver_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة السائق 5ج — بذر أوراق D-10 (DriverExecutionSheets) وبطاقات السائق (driverExecutionCards) ونمو DriverRequestsPages بعملي وتفاصيل الجاري وO-10 بتحويل المال النصي؛ إرساءات مؤرخة بنفس-الـPR."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -965,6 +966,18 @@
     "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx": {
       "nbLoc": 223,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverExecutionSheets.tsx": {
+      "nbLoc": 361,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts": {
+      "nbLoc": 211,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx": {
+      "nbLoc": 535,
+      "band": "WATCH"
     }
   }
 }

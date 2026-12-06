@@ -64,6 +64,10 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   driverName: null,
   projectName: "ورشة النجارة",
   ...overrides,
+  effectiveStatus:
+    (overrides.effectiveStatus as string | undefined) ??
+    (overrides.status as string | undefined) ??
+    "awaiting_driver",
 });
 
 const detailBooking = (overrides: Record<string, unknown> = {}) => ({
@@ -90,6 +94,32 @@ const detailBooking = (overrides: Record<string, unknown> = {}) => ({
   codFareMode: null,
   modifiedAt: null,
   apologyReason: null,
+  /* ديليفري v2 — الجزء 3ج: أشكال التنفيذ والمال والحالة المشتقة (عقد D-09). */
+  effectiveStatus: null,
+  noShowSettled: false,
+  execution: {
+    pickupRecordedAt: null,
+    deliveredAt: null,
+    failedAt: null,
+    failureReason: null,
+    returnedAt: null,
+    notCompletedReason: null,
+    statusReason: null,
+    noShowReportedAt: null,
+    noShowObjectedAt: null,
+    noShowSettledAt: null,
+    closedAt: null,
+    closedKind: null,
+    adminNote: null,
+  },
+  money: {
+    receivedMinor: null,
+    notReceivedReason: null,
+    recordedBy: null,
+    handedAt: null,
+    confirmedAt: null,
+    netMinor: null,
+  },
   createdAt: 1,
   counterpart: {
     kind: "project",
@@ -204,8 +234,10 @@ describe("D-08 عملي", () => {
     });
     render(<DriverWorkPage />);
     await waitFor(() => expect(screen.getAllByTestId("d08-row").length).toBe(1));
-    expect(screen.getByTestId("d08-row").textContent).toContain("ورشة النجارة · مؤكد · عمان ← الزرقاء");
-    expect(screen.getByTestId("d08-row").textContent).toContain("الجلب 8");
+    /* ديليفري v2 — الجزء 3ج: صف D-08 صار بشارات الجلب والتسليم وزر الإجراء
+     * داخل الصف (ر-س2) بدل اسم الحالة. */
+    expect(screen.getByTestId("d08-row").textContent).toContain("ورشة النجارة");
+    expect(screen.getByTestId("d08-row").textContent).toContain("جلب 8");
   });
 
   it("لا عمل مؤكد: الحالة الصادقة", async () => {

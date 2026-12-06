@@ -1,11 +1,14 @@
 /**
  * D-05 «الطلبات» + D-06 «تفاصيل الطلب الجديد» بورقتيه + D-08 «عملي»
- * (خطة التسليم 3ب — المواصفة §9): أجندة الطلبات الجديدة للسائق وردّه
- * (ورقة أ: وافق بـ{السعر} والجلب داخل الحدود — قرار 16 واليوم الكامل
- * ثابت بقرار 3 وتقاطع اليوم الكامل تنبيه بقرار 7؛ وورقة ب: اعتذر بسببه)
- * وعمله المؤكد. §0.1: المنطق الآن والشكل لاحقاً.
+ * + D-09 «تفاصيل الحجز الجاري» كاملة (خطة التسليم 3ب ثم 3ج — المواصفة
+ * §9): أجندة الطلبات الجديدة وردّ السائق (ورقتا D-06)، وعمله المؤكد
+ * بقسم «مضى وقتها» (D-08 بأزرار الإجراء داخل الصفوف)، وبطاقة الخطوة
+ * التالية للسائق بجدول 3.4.2 س3–س14 مع أوراق D-10 الأربع بوقت الجهاز
+ * G-07 (طابور الانقطاء: تُحفظ بوقت الضغط وتُرسل وحدها عند عودة
+ * الاتصال بوقتها الأصلي) والاعتراض على «لم يحضر» (قرار 18) و«سلّمت
+ * المبلغ» (ر-ص9) وإلغاء السائق بعد التأكيد (11.3) وG-06 البلاغ.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -19,8 +22,35 @@ import {
   type DeliveryV2BookingDetail as BookingDetail,
   type DeliveryV2BookingRow as BookingRow,
 } from "@/application/delivery";
+import { driverCard, type DriverCardButton } from "./driverExecutionCards";
+import {
+  DeliverSheet,
+  DriverCancelSheet,
+  FailureSheet,
+  HandOverMoneySheet,
+  ObjectNoShowSheet,
+  OutboxWaitingBadge,
+  PickupSheet,
+  ReportSheet,
+  ReturnSheet,
+  useOutboxFlush,
+  type DriverSheetContext,
+} from "./DriverExecutionSheets";
 
 const HOUR = 60 * 60 * 1000;
+
+type D09Sheet =
+  | "approve"
+  | "apologize"
+  | "pickup"
+  | "deliver"
+  | "fail"
+  | "return"
+  | "object"
+  | "hand"
+  | "cancel"
+  | "report"
+  | null;
 
 export function DriverRequestsPage() {
   const [, navigate] = useLocation();
@@ -80,11 +110,17 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
   const params = useParams<{ bookingId?: string }>();
   const id = bookingId ?? params.bookingId ?? "";
   const [booking, setBooking] = useState<BookingDetail | null>(null);
-  const [sheet, setSheet] = useState<"approve" | "apologize" | null>(null);
+  const [sheet, setSheet] = useState<D09Sheet>(null);
   const [price, setPrice] = useState("");
   const [pickupAt, setPickupAt] = useState(0);
   const [reason, setReason] = useState("");
+  const [banner, setBanner] = useState<string | null>(null);
 
+  const reload = useCallback(() => {
+    fetchDriverRequestDetail(id)
+      .then(body => setBooking(body.booking))
+      .catch(() => setBooking(null));
+  }, [id]);
   useEffect(() => {
     fetchDriverRequestDetail(id)
       .then(body => {
@@ -94,9 +130,62 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
       })
       .catch(() => setBooking(null));
   }, [id]);
+  // G-07: تفريغ طابور الانقطاع عند فتح الشاشة وعند عودة الاتصال.
+  const outbox = useOutboxFlush(reload);
+  useEffect(() => {
+    if (outbox.rejected.length > 0) {
+      setBanner(tf("g07.rejected", { الخطوة: "خطوة", السبب: outbox.rejected[outbox.rejected.length - 1] }));
+    }
+  }, [outbox.rejected]);
 
   if (booking === null) return null;
   const project = booking.counterpart;
+  const awaiting = booking.status === "awaiting_driver" || booking.status === "awaiting_price_approval";
+
+  const sheetContext: DriverSheetContext = {
+    bookingId: id,
+    bookingNo: booking.bookingNo,
+    fullDay: booking.fullDay,
+    projectName: project.projectName ?? project.displayName ?? "",
+    recipientLabel: booking.draft.contactPerson?.name ?? project.projectName ?? "",
+    codAmountMinor: booking.codAmountMinor,
+    agreedFareMinor: booking.agreedFareMinor,
+    money: booking.money,
+    onDone: () => {
+      setSheet(null);
+      reload();
+    },
+  };
+
+  const card = awaiting
+    ? null
+    : driverCard(
+        {
+          status: booking.status,
+          effectiveStatus: booking.effectiveStatus,
+          noShowSettled: booking.noShowSettled,
+          fullDay: booking.fullDay,
+          bookingNo: booking.bookingNo,
+          pickupAt: booking.pickupAt,
+          pickupRecordedAt: booking.execution.pickupRecordedAt,
+          deliveredAt: booking.execution.deliveredAt,
+          failedAt: booking.execution.failedAt,
+          arrivalStart: booking.arrivalStart,
+          arrivalEnd: booking.arrivalEnd,
+          projectName: project.projectName ?? project.displayName,
+          apologyReason: booking.apologyReason,
+          failureReason: booking.execution.failureReason,
+          notCompletedReason: booking.execution.notCompletedReason,
+          statusReason: booking.execution.statusReason,
+          adminNote: booking.execution.adminNote,
+          noShowObjectedAt: booking.execution.noShowObjectedAt,
+          noShowReportedAt: booking.execution.noShowReportedAt,
+          codAmountMinor: booking.codAmountMinor,
+          money: booking.money,
+          lastCancelReasonKey: lastReasonKeyOf(booking, "booking_cancelled"),
+        },
+        Date.now(),
+      );
 
   const doApprove = () => {
     void driverApproveRequest(id, price, pickupAt).then(() => navigate("/v2/driver/requests"));
@@ -105,11 +194,47 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
     void driverApologizeRequest(id, reason).then(() => navigate("/v2/driver/requests"));
   };
 
+  const buttonLabel = (button: DriverCardButton): string =>
+    button === "pickup"
+      ? booking.fullDay
+        ? t("db.pickup_fd")
+        : t("db.pickup")
+      : button === "deliver"
+        ? booking.fullDay
+          ? t("db.deliver_fd")
+          : t("db.deliver")
+        : button === "fail"
+          ? booking.fullDay
+            ? t("db.fail_fd")
+            : t("db.fail")
+          : button === "return"
+            ? booking.fullDay
+              ? t("db.return_fd")
+              : t("db.return")
+            : button === "hand"
+              ? t("db.hand")
+              : button === "object"
+                ? t("db.object")
+                : t("db.cancel");
+
+  const onSheetButton = (button: DriverCardButton) => {
+    if (button === "report") setSheet("report");
+    else setSheet(button);
+  };
+
   return (
-    <section className="micro-dl-page" data-testid="d06-detail">
+    <section className="micro-dl-page" data-testid={awaiting ? "d06-detail" : "d09-detail"}>
       <h1 className="micro-dl-page-title">
-        {tf("d06.title", { المشروع: project.projectName ?? project.displayName ?? "" })}
+        {awaiting
+          ? tf("d06.title", { المشروع: project.projectName ?? project.displayName ?? "" })
+          : tf("d09.title", { رقم: String(booking.bookingNo) })}
       </h1>
+      {banner !== null ? (
+        <Notice tone="error" data-testid="g07-rejected-banner">
+          {banner}
+        </Notice>
+      ) : null}
+      <OutboxWaitingBadge bookingId={id} />
       {booking.modifiedAt !== null ? (
         <Notice tone="info" data-testid="d06-modified">
           {t("d05.modified_badge")}
@@ -144,7 +269,11 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
       <p className="micro-dl-body" data-testid="d06-times">
         {t("d06.pickup_hint")} · {t("o05.ready_from")} {new Date(booking.readyFrom).toLocaleString("ar-JO")}
       </p>
-      {booking.offeredFareMinor !== null ? (
+      {booking.agreedFareMinor !== null ? (
+        <p className="micro-dl-body" data-testid="d09-fare">
+          {deliveryMoneyText(booking.agreedFareMinor, "detailed")}
+        </p>
+      ) : booking.offeredFareMinor !== null ? (
         <p className="micro-dl-body" data-testid="d06-fare">
           {tf("d06.fare_your_price", {
             السعر: formatDeliveryMinor(booking.offeredFareMinor, "detailed") ?? "",
@@ -153,14 +282,61 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
       ) : (
         <p className="micro-dl-body">{t("d06.fare_no_price")}</p>
       )}
-      <footer className="micro-dl-actionbar" data-testid="d06-actions">
-        <Button data-testid="d06-approve-open" onClick={() => setSheet("approve")}>
-          {t("d06.approve")}
-        </Button>{" "}
-        <Button data-testid="d06-apologize-open" onClick={() => setSheet("apologize")}>
-          {t("d06.apologize")}
-        </Button>
-      </footer>
+      {/* 3ج — قاعدة المال قبل التسليم (س5) وكتلة «لديك لـ{المشروع}». */}
+      {booking.codAmountMinor !== null && booking.effectiveStatus === "with_driver" ? (
+        <Notice tone="info" data-testid="d09-money-rule">
+          <p>{tf("dr5.explain_money", { المبلغ: deliveryMoneyText(booking.codAmountMinor, "compact") })}</p>
+          <p className="micro-dl-body">{tf("dr5.rule", { المشروع: sheetContext.projectName })}</p>
+        </Notice>
+      ) : null}
+      {booking.money.netMinor !== null && booking.money.confirmedAt === null ? (
+        <p className="micro-dl-body" data-testid="d09-money-line">
+          {tf("d10.result", {
+            المشروع: sheetContext.projectName,
+            الصافي: deliveryMoneyText(booking.money.netMinor, "detailed"),
+          })}
+          {booking.money.handedAt === null
+            ? ""
+            : ` — ${tf("d10.hand_state", { المشروع: sheetContext.projectName })}`}
+        </p>
+      ) : null}
+      {card !== null ? (
+        <Notice tone="info" data-testid={`d09-card-${card.caseId}`}>
+          <p>{tf(card.sentenceKey, card.vars)}</p>
+          {card.explainKey !== null ? (
+            <p className="micro-dl-body" data-testid={`d09-card-${card.caseId}-explain`}>
+              {tf(card.explainKey, card.vars)}
+            </p>
+          ) : null}
+          {card.buttons
+            .filter(button => button !== "report")
+            .map(button => (
+              <Button
+                key={button}
+                data-testid={`d09-btn-${button}`}
+                action={button === "cancel" ? "destructive" : "save"}
+                onClick={() => onSheetButton(button)}
+              >
+                {buttonLabel(button)}
+              </Button>
+            ))}
+          <Button action="ghost" data-testid="d09-btn-report" onClick={() => setSheet("report")}>
+            {t("g06.title")}
+          </Button>
+        </Notice>
+      ) : null}
+
+      {awaiting ? (
+        <footer className="micro-dl-actionbar" data-testid="d06-actions">
+          <Button data-testid="d06-approve-open" onClick={() => setSheet("approve")}>
+            {t("d06.approve")}
+          </Button>{" "}
+          <Button data-testid="d06-apologize-open" onClick={() => setSheet("apologize")}>
+            {t("d06.apologize")}
+          </Button>
+        </footer>
+      ) : null}
+
       {sheet === "approve" ? (
         <section
           className="micro-dl-sheet"
@@ -210,33 +386,175 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
           </Button>
         </section>
       ) : null}
+
+      {sheet === "pickup" ? <PickupSheet context={sheetContext} /> : null}
+      {sheet === "deliver" ? <DeliverSheet context={sheetContext} /> : null}
+      {sheet === "fail" ? <FailureSheet context={sheetContext} /> : null}
+      {sheet === "return" ? <ReturnSheet context={sheetContext} /> : null}
+      {sheet === "object" ? <ObjectNoShowSheet context={sheetContext} /> : null}
+      {sheet === "hand" ? <HandOverMoneySheet context={sheetContext} /> : null}
+      {sheet === "cancel" ? <DriverCancelSheet context={sheetContext} /> : null}
+      {sheet === "report" ? (
+        <ReportSheet
+          bookingId={id}
+          bookingNo={booking.bookingNo}
+          side="driver"
+          projectId={null}
+          onDone={() => {
+            setSheet(null);
+            reload();
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
     </section>
   );
 }
 
+/** آخر سبب إلغاء من السجل الدائم (مفتاح 11.3). */
+function lastReasonKeyOf(booking: BookingDetail, eventType: string): string | null {
+  for (let index = booking.events.length - 1; index >= 0; index -= 1) {
+    if (booking.events[index].eventType === eventType) {
+      try {
+        const detail = JSON.parse(booking.events[index].detailJson ?? "{}") as { reasonKey?: unknown };
+        return detail.reasonKey === undefined ? null : String(detail.reasonKey);
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+/** D-08 «عملي» — «مضى وقتها» وأزرار الإجراء داخل الصفوف (ر-س2). */
 export function DriverWorkPage() {
+  const [, navigate] = useLocation();
   const [rows, setRows] = useState<BookingRow[] | null>(null);
-  useEffect(() => {
+  const [sheet, setSheet] = useState<{ row: BookingRow; sheet: Exclude<D09Sheet, null> } | null>(null);
+
+  const reload = useCallback(() => {
     fetchDriverWork()
       .then(body => setRows(body.work))
       .catch(() => setRows(null));
   }, []);
+  useEffect(reload, [reload]);
+  const outbox = useOutboxFlush(reload);
+
   if (rows === null) return null;
+
+  const isStale = (row: BookingRow): boolean =>
+    (row.status === "confirmed" && row.pickupAt !== null && Date.now() > row.pickupAt + HOUR) ||
+    (row.status === "with_driver" && Date.now() > row.arrivalEnd);
+  const stale = rows.filter(isStale);
+  const fresh = rows.filter(row => !isStale(row));
+
+  const rowButtons = (row: BookingRow) => {
+    const buttons: DriverCardButton[] = [];
+    if (row.status === "confirmed") buttons.push("pickup", "cancel");
+    if (row.status === "with_driver") buttons.push("deliver", "fail");
+    if (row.status === "delivery_failed") buttons.push("deliver", "return");
+    if (row.status === "delivered" && row.codHandedAt === null && row.codReceivedMinor !== null)
+      buttons.push("hand");
+    return buttons.map(button => (
+      <Button
+        key={`${row.bookingId}-${button}`}
+        data-testid={`d08-btn-${button}`}
+        action={button === "cancel" ? "destructive" : "secondary"}
+        onClick={e => {
+          e.stopPropagation();
+          setSheet({ row, sheet: button === "report" ? "report" : button });
+        }}
+      >
+        {button === "pickup"
+          ? t("db.pickup")
+          : button === "deliver"
+            ? t("db.deliver")
+            : button === "fail"
+              ? t("db.fail")
+              : button === "return"
+                ? t("db.return")
+                : button === "hand"
+                  ? t("db.hand")
+                  : t("db.cancel")}
+      </Button>
+    ));
+  };
+
+  const contextOf = (row: BookingRow): DriverSheetContext => ({
+    bookingId: row.bookingId,
+    bookingNo: row.bookingNo,
+    fullDay: row.fullDay,
+    projectName: row.projectName ?? "",
+    recipientLabel: "",
+    codAmountMinor: row.codAmountMinor,
+    agreedFareMinor: row.agreedFareMinor,
+    money: { receivedMinor: row.codReceivedMinor, handedAt: row.codHandedAt, netMinor: row.netMinor },
+    onDone: () => {
+      setSheet(null);
+      reload();
+    },
+  });
+
   return (
     <section className="micro-dl-page" data-testid="d08-work">
       <h1 className="micro-dl-page-title">{t("d08.title")}</h1>
-      {rows.length === 0 ? <EmptyState title={t("d08.empty")} /> : null}
-      <ul>
-        {rows.map(row => (
+      {outbox.rejected.length > 0 ? (
+        <Notice tone="error" data-testid="d08-g07-rejected">
+          {tf("g07.rejected", { الخطوة: "خطوة", السبب: outbox.rejected[outbox.rejected.length - 1] })}
+        </Notice>
+      ) : null}
+      {rows.length === 0 ? (
+        <EmptyState title={t("dw.empty")} action={<p className="micro-dl-body">{t("dw.empty_sub")}</p>} />
+      ) : null}
+      {stale.length > 0 ? (
+        <section aria-label={t("dw.stale")} data-testid="d08-stale">
+          <h2 className="micro-dl-section-title">{tf("dw.stale_filter", { العدد: String(stale.length) })}</h2>
+          <ul>
+            {stale.map(row => (
+              <li key={row.bookingId} className="micro-dl-row" data-testid="d08-stale-row">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
+                  className="micro-dl-row-main"
+                >
+                  {row.projectName ?? "—"} · {t("dw.stale")} ·{" "}
+                  {new Date(row.pickupAt ?? row.arrivalEnd).toLocaleString("ar-JO")}
+                </button>
+                {rowButtons(row)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <ul data-testid="d08-rows">
+        {fresh.map(row => (
           <li key={row.bookingId} className="micro-dl-row" data-testid="d08-row">
-            {row.projectName ?? "—"} · {t("st.confirmed")} · {row.fromGovernorate} ←{" "}
-            {row.toGovernorate || row.fromGovernorate}
-            {row.pickupAt !== null
-              ? ` · ${tf("bk.pickup_at", { الوقت: new Date(row.pickupAt).getHours().toString() })}`
-              : ""}
+            <button
+              type="button"
+              className="micro-dl-row-main"
+              onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
+            >
+              {row.projectName ?? "—"} · {t("dw.pickup_badge")}{" "}
+              {row.pickupAt !== null ? new Date(row.pickupAt).getHours().toString() : ""} ·{" "}
+              {t("dw.deliver_badge")} {new Date(row.arrivalEnd).getHours().toString()}
+              {row.codAmountMinor !== null
+                ? ` · ${tf("dw.cod", { المبلغ: deliveryMoneyText(row.codAmountMinor, "compact") })}`
+                : ""}
+            </button>
+            {rowButtons(row)}
           </li>
         ))}
       </ul>
+      {sheet !== null ? (
+        <section className="micro-dl-page">
+          {sheet.sheet === "pickup" ? <PickupSheet context={contextOf(sheet.row)} /> : null}
+          {sheet.sheet === "deliver" ? <DeliverSheet context={contextOf(sheet.row)} /> : null}
+          {sheet.sheet === "fail" ? <FailureSheet context={contextOf(sheet.row)} /> : null}
+          {sheet.sheet === "return" ? <ReturnSheet context={contextOf(sheet.row)} /> : null}
+          {sheet.sheet === "hand" ? <HandOverMoneySheet context={contextOf(sheet.row)} /> : null}
+          {sheet.sheet === "cancel" ? <DriverCancelSheet context={contextOf(sheet.row)} /> : null}
+        </section>
+      ) : null}
     </section>
   );
 }
