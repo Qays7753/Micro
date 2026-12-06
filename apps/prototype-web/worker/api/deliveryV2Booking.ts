@@ -25,7 +25,7 @@ import type { ApiRouter } from "../router.ts";
 import { authedRoute } from "../routes.ts";
 import { audit } from "../audit.ts";
 import { rowString, type Db } from "../db/db.ts";
-import { authenticate } from "../auth/session.ts";
+import { authenticate } from "../api/auth.ts";
 import { deliveryV2Enabled } from "../application/delivery/settings.ts";
 import {
   listDirectory,

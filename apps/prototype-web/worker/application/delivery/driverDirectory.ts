@@ -71,7 +71,7 @@ interface DriverRowLite {
 async function loadDirectoryDrivers(db: Db): Promise<DriverRowLite[]> {
   const rows = await db
     .prepare(
-      "SELECT id, driver_no, accepting_new FROM driver_profile WHERE status = 'approved' AND accepting_new = TRUE",
+      "SELECT id, driver_no, accepting_new FROM driver_profile WHERE status = 'approved' AND accepting_new = 1",
     )
     .all<Record<string, unknown>>();
   return rows.results.map(row => ({
@@ -96,19 +96,18 @@ async function driverStats(
 ): Promise<Map<string, { ownRating: number; completed: number }>> {
   const stats = new Map<string, { ownRating: number; completed: number }>();
   if (driverProfileIds.length === 0) return stats;
+  // قراءة مجمعة واحدة بلا ربط مصفوفات (D1-style binds): كل الصفوف ثم مطابقة في الذاكرة
   const ratingRows = await db
     .prepare(
       "SELECT driver_profile_id, COALESCE(AVG(stars), 0) AS avg_stars FROM task_rating " +
-        "WHERE status = 'accepted' AND driver_profile_id IN (SELECT unnest(?::text[])) GROUP BY driver_profile_id",
+        "WHERE status = 'accepted' GROUP BY driver_profile_id",
     )
-    .bind(driverProfileIds)
     .all<Record<string, unknown>>();
   const completedRows = await db
     .prepare(
       "SELECT driver_profile_id, COUNT(*) AS n FROM delivery_booking " +
-        "WHERE status = 'completed' AND driver_profile_id IN (SELECT unnest(?::text[])) GROUP BY driver_profile_id",
+        "WHERE status = 'completed' GROUP BY driver_profile_id",
     )
-    .bind(driverProfileIds)
     .all<Record<string, unknown>>();
   const ratings = new Map<string, number>();
   for (const row of ratingRows.results) {
