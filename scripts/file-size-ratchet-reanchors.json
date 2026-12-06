@@ -15949,6 +15949,44 @@
         "trigger": "within-band growth from the delivered-notification payload names",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3c-2026-12-06-move-ExecutionSheetsShared",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/components/delivery/ExecutionSheetsShared.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 247,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (بوابة الطبقة 6): نقل الوحدة المشتركة من pages/ إلى components/delivery/ (موقعها البنيوي الصحيح — وحدات مشتركة لا صفحات؛ أصل خريطة الاختبارات عدّها صفحات يتيمة) بلا تغيير أي سطر منطق — المسار القديم غادر الشجرة فأُزيل بذره بنفس-الـPR؛ إرساء مؤرخ",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "file relocation to the components layer (module semantics) — documented ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-move-DriverExecutionSheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/components/delivery/DriverExecutionSheets.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 363,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (بوابة الطبقة 6): نقل الوحدة المشتركة من pages/ إلى components/delivery/ (موقعها البنيوي الصحيح — وحدات مشتركة لا صفحات؛ أصل خريطة الاختبارات عدّها صفحات يتيمة) بلا تغيير أي سطر منطق — المسار القديم غادر الشجرة فأُزيل بذره بنفس-الـPR؛ إرساء مؤرخ",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "file relocation to the components layer (module semantics) — documented ledger entries",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

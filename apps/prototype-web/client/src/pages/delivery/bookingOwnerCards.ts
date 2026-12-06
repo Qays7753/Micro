@@ -5,7 +5,7 @@
  * والنصوص كلها من الكتالوج dl.* (لا نص عربي هنا).
  */
 import type { DeliveryStringKey } from "@/application/delivery/strings";
-import { reasonKeyToLabel } from "./executionSheetsShared";
+import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
 import { formatDeliveryMinor } from "@/components/delivery/Money";
 
 export type OwnerCardButton =

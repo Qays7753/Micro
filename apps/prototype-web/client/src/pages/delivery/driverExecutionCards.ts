@@ -4,7 +4,7 @@
  * المشتقة والأوقات؛ النصوص كلها من الكتالوج dl.* (لا نص عربي هنا).
  */
 import type { DeliveryStringKey } from "@/application/delivery/strings";
-import { reasonKeyToLabel } from "./executionSheetsShared";
+import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
 
 export type DriverCardButton =
   "pickup" | "deliver" | "fail" | "return" | "hand" | "object" | "cancel" | "report";

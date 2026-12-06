@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "42b1e45af4880f6c7bed945788b38b3eeea3510e",
+  "head": "01a047bbc5dbb6fcfa2522d6541c621578f61ad5",
   "pages": {
-    "total": 100,
+    "total": 98,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -304,10 +304,6 @@
           "pages/delivery/DriverEditInfoPage.dom.test.tsx"
         ]
       },
-      "pages/delivery/DriverExecutionSheets.tsx": {
-        "kind": "direct",
-        "evidence": []
-      },
       "pages/delivery/DriverPricesPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -368,10 +364,6 @@
         "evidence": [
           "pages/delivery/QuickProjectPages.dom.test.tsx"
         ]
-      },
-      "pages/delivery/executionSheetsShared.tsx": {
-        "kind": "direct",
-        "evidence": []
       },
       "pages/manage/ActivityDetailPage.tsx": {
         "kind": "direct",
@@ -616,9 +608,7 @@
       }
     },
     "withoutDirectEvidence": [
-      "pages/G5DeclarationEditor.tsx",
-      "pages/delivery/DriverExecutionSheets.tsx",
-      "pages/delivery/executionSheetsShared.tsx"
+      "pages/G5DeclarationEditor.tsx"
     ],
     "withoutDirectRendering": [
       "pages/admin/AdminCancelBooking.tsx",

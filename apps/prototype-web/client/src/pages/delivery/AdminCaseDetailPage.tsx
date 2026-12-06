@@ -18,7 +18,7 @@ import {
   fetchAdminCase,
   type DeliveryV2AdminCaseDetailView as AdminCaseDetail,
 } from "@/application/delivery";
-import { reasonKeyToLabel } from "./executionSheetsShared";
+import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
 
 type Sheet = "close" | "close_report" | "decision" | "notify_driver" | "notify_project" | null;
 

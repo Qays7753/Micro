@@ -952,10 +952,6 @@
       "nbLoc": 289,
       "band": "NORMAL"
     },
-    "apps/prototype-web/client/src/pages/delivery/executionSheetsShared.tsx": {
-      "nbLoc": 237,
-      "band": "NORMAL"
-    },
     "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts": {
       "nbLoc": 378,
       "band": "NORMAL"
@@ -966,10 +962,6 @@
     },
     "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx": {
       "nbLoc": 223,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/DriverExecutionSheets.tsx": {
-      "nbLoc": 361,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts": {
@@ -1002,6 +994,14 @@
     },
     "apps/prototype-web/client/src/application/delivery/index.ts": {
       "nbLoc": 198,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/ExecutionSheetsShared.tsx": {
+      "nbLoc": 247,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/DriverExecutionSheets.tsx": {
+      "nbLoc": 363,
       "band": "NORMAL"
     }
   }

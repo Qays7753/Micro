@@ -36,7 +36,7 @@ import {
   ReportSheet,
   majorInputToMinor,
   reasonKeyToLabel,
-} from "./executionSheetsShared";
+} from "@/components/delivery/ExecutionSheetsShared";
 
 function statusKey(status: string): DeliveryStringKey {
   const map: Record<string, DeliveryStringKey> = {
