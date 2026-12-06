@@ -116,6 +116,15 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * العربية الثابتة، index.ts: باب البحث فاشلًا مغلقًا) بنمط بيت مانج
    * نفسه (M1.8/M1.9a). صنّفت وفق قاعدة D-04/R10A-F-019. */
   "delivery/deliveryV2Service.ts",
+  /* ديليفري v2 — الجزء 3ج من خطة التسليم (نفس-الـPR، 06/12/2026): خدمة
+   * التنفيذ والإغلاق والمال — قراءتها ومنفذها باب الشبكة حصرًا (O-15
+   * والطابور الإداري ومعاينة الصافي)، وكتاباتها أوامر HTTP مدققة على
+   * مسارات 3ج خلف الجلسة والمفتاح، بلا أي كتابة تخزين محلي على منفذ
+   * المخزن. طابور انقطاء G-07 (الخطوات الأربع) يلمس تخزين المتصفح عبر
+   * المهايئ المسجل storage/delivery/offlineOutboxStorage حصرًا (حد RV2
+   * نفسه — خارج منفذ المخزن وحارسه check-diagnostics-storage)، والخدمة
+   * تحقن منفذه ولا تعرف المتصفح. صنّف وفق قاعدة D-04/R10A-F-019. */
+  "delivery/deliveryExecutionV2Service.ts",
   "delivery/strings/ar.ts",
   "delivery/strings/index.ts",
   "delivery/strings/keys.ts",

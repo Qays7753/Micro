@@ -164,7 +164,7 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
 
 describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-019, OD-GUARD Option A)", () => {
   /* EX-D21 (DOC-037، Phase B — 2026-11-14): +network/askMicroService.ts — 74 -> 75. */
-  it("the live repository passes at the baseline: 47 corpus files, zero violations (delivery v2 part 2أ re-anchor 06/12/2026; was 43 at G2, 42 at M6.5)", () => {
+  it("the live repository passes at the baseline: 48 corpus files, zero violations (delivery v2 part 3ج re-anchor 06/12/2026; was 47 at 2أ, 43 at G2)", () => {
     /* R11 Lock Remediation (2026-10-15): +1 — security/localLockBackoff.ts
      * (وحدة الوقفة المشتركة قارئة فقط؛ مصنفة في الجسم بتصنيف موثق في نفس
      * الـPR وفق D-04/R10A-F-019).
@@ -219,9 +219,11 @@ describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-01
      * (قراءات وكتابات HTTP بمفاتيح تكرار عبر باب الشبكة، لا كتابة تخزين)
      * وثلاثية كتالوج النصوص delivery/strings/{keys,ar,index}.ts بنمط بيت
      * مانج نفسه (M1.8/M1.9a)؛ 43 ← 47 بتصنيف موثق نفس-الـPR (قاعدة D-04). */
-    expect(result.stats.readLikeCorpus).toBe(47);
+    expect(result.stats.readLikeCorpus).toBe(48); /* ديليفري v2 — الجزء 3ج: 47→48 (خدمة التنفيذ انضمت بتصنيف موثق). */
     expect(result.stats.readLikeBaseline).toBe(47);
-    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(47);
+    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(
+      48,
+    ); /* ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026): 47→48 — خدمة التنفيذ deliveryExecutionV2Service انضمت للجسم بتصنيف موثق (قراءة وكتابات HTTP عبر باب الشبكة حصرًا؛ طابور G-07 عبر المهايئ المسجل خارج منفذ المخزن) — لا تعديل صامت. */
     expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(47);
   });
 
