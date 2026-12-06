@@ -1,11 +1,12 @@
 /**
- * Delivery v2 scheduled task — the STRUCTURE only (delivery plan part 2أ item
- * 5, plan §3.3): an isolated Cloudflare Cron-driven tick that (a) applies the
- * automatic status transitions of the 12-state model and (b) sends their
- * reminders, idempotently. In this foundation part the transition registry
- * is EMPTY on purpose — each build part (3ب, 3ج…) registers its own rules as
- * its screens and states land; the tick's contract, run summary, and
- * idempotency discipline are fixed HERE so later parts only add rules.
+ * Delivery v2 scheduled task — the STRUCTURE (delivery plan part 2أ item
+ * 5, plan §3.3) plus the two 3ب rules (الجزء 3ب — الدليل والحجز والرد):
+ * an isolated Cloudflare Cron-driven tick that (a) applies the automatic
+ * status transitions of the 12-state model and (b) sends their reminders,
+ * idempotently. Part 2أ shipped the tick's contract, run summary, and
+ * idempotency discipline with an EMPTY registry; each later part registers
+ * its own rules as its screens and states land. 3ب registers the two rules
+ * its states need (§3.2 rows 1-2); 3ج/3د will add theirs.
  *
  * Isolation (owner answer to phase-1 question 4 — تقرير المرحلة 1 §2):
  * completely separate from the contract-19 in-app reminders processor
@@ -14,12 +15,12 @@
  * isolated dispatches.
  *
  * Idempotency (plan §3.3): re-running the tick never duplicates a
- * transition or a notification. Today's only live rule — the G-03
- * notification-box retention purge — is naturally idempotent (deleting
- * rows older than the retention horizon twice deletes nothing new the
- * second time). The permanent booking/driver event logs are never touched
- * by the tick: they are append-only (2أ item 4), and the box is NOT the
- * permanent log.
+ * transition or a notification. The 3ب rules are idempotent by their
+ * transition marks (expired_at / no_reply_reminded_at — set in the SAME
+ * statement batch as the transition) and by their notification keys
+ * (per booking id); the expiry re-run finds nothing left to flip. The
+ * permanent booking/driver event logs are never touched beyond the one
+ * INSERT per applied transition; the box is NOT the permanent log.
  *
  * Invocation paths (mirroring reminders exactly):
  * 1. The worker `scheduled` export (Cron Trigger — an owner/Manus setup
@@ -28,13 +29,15 @@
  *    for local emulation and tests.
  */
 
-import type { Db } from "../../db/db.ts";
+import { rowNumber, rowString, type Db } from "../../db/db.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
+import { driverBookingTarget } from "./notifications.ts";
+import { bookingEvent } from "./bookingDraft.ts";
+import { notifyDeliveryV2 } from "./notifications.ts";
 
-/** One registered automatic-transition rule. The registry is empty in 2أ
- * (structure only); later parts push their rules here. Every rule MUST be
- * idempotent: repeated runs of the same rule over the same rows produce no
- * second transition, no second event row, no second notification. */
+/** One registered automatic-transition rule. Every rule MUST be idempotent:
+ * repeated runs of the same rule over the same rows produce no second
+ * transition, no second event row, no second notification. */
 export interface DeliveryTransitionRule {
   id: string;
   /** Source: the spec row that defines this rule (e.g. «3.2: مؤكد بلا حركة
@@ -43,8 +46,18 @@ export interface DeliveryTransitionRule {
   source: string;
 }
 
-/** The transition registry — EMPTY in part 2أ by design. */
-export const DELIVERY_TRANSITION_RULES: readonly DeliveryTransitionRule[] = [];
+/** The transition registry — 2أ shipped it EMPTY by design; 3ب registers
+ * its two rules (§3.2 rows 1-2). */
+export const DELIVERY_TRANSITION_RULES: readonly DeliveryTransitionRule[] = [
+  {
+    id: "expire_unanswered_requests",
+    source: "§3.2 صف 1: «ينتهي الطلب بلا رد (بانتظار السائق أو بانتظار موافقتك على السعر) عند بداية_الوصول»",
+  },
+  {
+    id: "remind_no_reply",
+    source: "§3.2 صف 2 + قرار 4: تذكير صاحب المشروع «لم يرد بعد» قبل الأقرب بين جاهز_من وبداية_الوصول بـ24 ساعة — ولا يُرسل إن كان وقت التذكير قد مضى عند الإرسال (علامة no_reply_reminded_at توضع عند الإرسال)",
+  },
+];
 
 export interface DeliveryScheduledRunSummary {
   ranAt: number;
@@ -60,13 +73,102 @@ export interface DeliveryScheduledRunSummary {
   retentionDays: number;
 }
 
+/** Rule 1 — انتهاء الطلب بلا رد عند بداية_الوصول (§3.2 صف 1). */
+async function expireUnansweredRequests(db: Db, now: number): Promise<{ transitions: number; sent: number }> {
+  const rows = await db
+    .prepare(
+      "SELECT b.id, b.booking_no, b.driver_profile_id, b.requester_identity_id, b.project_id, b.status, " +
+        "p.name AS project_name, d.identity_id AS driver_identity_id FROM delivery_booking b " +
+        "JOIN network_project p ON p.id = b.project_id JOIN driver_profile d ON d.id = b.driver_profile_id " +
+        "WHERE b.status IN ('awaiting_driver', 'awaiting_price_approval') AND b.arrival_start < ? AND b.expired_at IS NULL",
+    )
+    .bind(now)
+    .all<Record<string, unknown>>();
+  let transitions = 0;
+  let sent = 0;
+  for (const row of rows.results) {
+    const bookingId = rowString(row, "id");
+    const result = await db
+      .prepare(
+        "UPDATE delivery_booking SET status = 'expired', expired_at = ?, status_reason = 'unanswered_expired', " +
+          "updated_at = ? WHERE id = ? AND status IN ('awaiting_driver', 'awaiting_price_approval')",
+      )
+      .bind(now, now, bookingId)
+      .run();
+    if (Number(result.meta.changes ?? 0) === 0) continue; // سباق/تكرار تشغيل — بلا ازدواج
+    transitions += 1;
+    await bookingEvent(db, bookingId, "system", null, "request_expired", "status", {}, now);
+    await notifyDeliveryV2(
+      db,
+      {
+        identityId: rowString(row, "requester_identity_id"),
+        type: "dv2_o_request_expired",
+        targetPath: `/v2/bookings/${bookingId}`,
+        payload: { bookingNo: rowNumber(row, "booking_no") },
+        idempotencyKey: `dv2_expired_owner:${bookingId}`,
+      },
+      now,
+    );
+    await notifyDeliveryV2(
+      db,
+      {
+        identityId: rowString(row, "driver_identity_id"),
+        type: "dv2_d_request_expired",
+        targetPath: driverBookingTarget(bookingId),
+        payload: { bookingNo: rowNumber(row, "booking_no"), project: rowString(row, "project_name") },
+        idempotencyKey: `dv2_expired_driver:${bookingId}`,
+      },
+      now,
+    );
+    sent += 2;
+  }
+  return { transitions, sent };
+}
+
+/** Rule 2 — تذكير «لم يرد بعد» (§3.2 صف 2 + قرار 4). */
+async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise<{ sent: number }> {
+  const rows = await db
+    .prepare(
+      "SELECT b.id, b.booking_no, b.driver_profile_id, b.requester_identity_id, b.ready_from, b.arrival_start " +
+        "FROM delivery_booking b WHERE b.status = 'awaiting_driver' AND b.no_reply_reminded_at IS NULL",
+    )
+    .all<Record<string, unknown>>();
+  let sent = 0;
+  for (const row of rows.results) {
+    const reminderMoment = Math.min(rowNumber(row, "ready_from"), rowNumber(row, "arrival_start")) - noReplyHours * 60 * 60 * 1000;
+    if (now < reminderMoment) continue; // لم يحن وقت التذكير بعد
+    if (now >= Math.min(rowNumber(row, "ready_from"), rowNumber(row, "arrival_start"))) continue; // انتهى أو على وشك الانتهاء — الانتهاء يتكفل به
+    const bookingId = rowString(row, "id");
+    const result = await db
+      .prepare("UPDATE delivery_booking SET no_reply_reminded_at = ?, updated_at = ? WHERE id = ? AND no_reply_reminded_at IS NULL")
+      .bind(now, now, bookingId)
+      .run();
+    if (Number(result.meta.changes ?? 0) === 0) continue;
+    await notifyDeliveryV2(
+      db,
+      {
+        identityId: rowString(row, "requester_identity_id"),
+        type: "dv2_o_no_reply_reminder",
+        targetPath: `/v2/bookings/${bookingId}`,
+        payload: { bookingNo: rowNumber(row, "booking_no") },
+        idempotencyKey: `dv2_no_reply:${bookingId}`,
+      },
+      now,
+    );
+    sent += 1;
+  }
+  return { sent };
+}
+
 /**
  * One delivery v2 tick. Never throws across rules (a failure aborts the run
- * honestly — the summary is only returned on a clean pass), never mutates
- * product state while the registry is empty, and never writes anything twice.
+ * honestly — the summary is only returned on a clean pass), and never writes
+ * anything twice.
  */
 export async function runDeliveryScheduledTick(db: Db, now: number): Promise<DeliveryScheduledRunSummary> {
   const settings = await readDeliveryV2Settings(db);
+  const expiry = await expireUnansweredRequests(db, now);
+  const reminder = await remindNoReply(db, now, settings.notifyNoReplyHours);
   const retentionCutoff = now - settings.notificationsRetentionDays * 24 * 60 * 60 * 1000;
   // G-03 «مدة البقاء 30 يوماً [اقتراح]» — the notification BOX only. The
   // network_audit_event trail and the two permanent delivery event logs are
@@ -78,8 +180,8 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
   return {
     ranAt: now,
     registeredRules: DELIVERY_TRANSITION_RULES.length,
-    transitionsApplied: 0,
-    notificationsSent: 0,
+    transitionsApplied: expiry.transitions,
+    notificationsSent: expiry.sent + reminder.sent,
     notificationsPurged: purge.meta.changes,
     retentionDays: settings.notificationsRetentionDays,
   };

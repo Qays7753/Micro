@@ -129,3 +129,13 @@ CREATE TABLE IF NOT EXISTS delivery_project_profile (
   created_at BIGINT NOT NULL,
   updated_at BIGINT NOT NULL
 );
+
+-- 6. need_type widening (additive — same constraint name, the two existing
+--    values stay valid): 'full_day' is O-05's third request type («يوم كامل»
+--    — «{السائق} لمشروعك وحده من وقت إلى وقت بسعر ثابت») with its price
+--    from driver_profile.full_day_price_minor and its pickup fixed at the
+--    day start (decision 3); the CONSTRAINT_MARKS entry pins the widened
+--    definition as the applied one.
+ALTER TABLE delivery_booking DROP CONSTRAINT IF EXISTS delivery_booking_need_type_check;
+ALTER TABLE delivery_booking ADD CONSTRAINT delivery_booking_need_type_check
+  CHECK (need_type IN ('deliver_to_customer', 'fetch_ready_goods', 'full_day'));

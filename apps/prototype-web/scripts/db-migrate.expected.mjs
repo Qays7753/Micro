@@ -230,6 +230,7 @@ export const CONSTRAINT_MARKS = [
   ["driver_profile_status_check", "removed"],
   ["delivery_request_need_type_check", "period_booking"],
   ["media_object_purpose_check", "driver_photo"],
+  ["delivery_booking_need_type_check", "full_day"],
 ];
 
 /** المشغّلات الوحيدة المتوقعة: [الاسم، الجدول، tgtype] — 27 = BEFORE ROW UPDATE+DELETE. */
