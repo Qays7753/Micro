@@ -14,10 +14,17 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
     const data = generate();
     /* M6.1: الصفحة اليتيمة الوحيدة بعد جرد الحذف — مدرجة صراحةً (القائمة
      * المعلنة التي يسمح عنوان الاختبار بها) حتى حسم مالكها. */
-    expect(data.pages.withoutDirectEvidence).toEqual(["pages/G5DeclarationEditor.tsx"]);
+    expect(data.pages.withoutDirectEvidence).toEqual([
+      "pages/G5DeclarationEditor.tsx",
+      "pages/delivery/DriverLogPage.tsx",
+    ]);
+    /* ديليفري v2 — الجزء 3د (نفس-الـPR 06/12/2026): +DriverLogPage (D-11) —
+     * منطقها مغطى بقبول الخادم 8/8 وعقد خدمتها؛ شاهدها الدوم (قسم التقييمات
+     * وورقة D-12) يُضاف في دفعة الاختبارات التالية للجزء، فأُعلنت صراحةً
+     * (نمط G5 المعلن) بدل بقاءها فجوة صامتة. */
     expect(
       Object.entries(data.pages.map)
-        .filter(([k]) => k !== "pages/G5DeclarationEditor.tsx")
+        .filter(([k]) => k !== "pages/G5DeclarationEditor.tsx" && k !== "pages/delivery/DriverLogPage.tsx")
         .every(([, v]) => v.evidence.length > 0),
     ).toBe(true);
   });

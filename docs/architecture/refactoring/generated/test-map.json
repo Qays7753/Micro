@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "01a047bbc5dbb6fcfa2522d6541c621578f61ad5",
+  "head": "e187c0c8f7f4ab49d59bb17d0c03c44c080e9aac",
   "pages": {
-    "total": 98,
+    "total": 99,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -303,6 +303,10 @@
         "evidence": [
           "pages/delivery/DriverEditInfoPage.dom.test.tsx"
         ]
+      },
+      "pages/delivery/DriverLogPage.tsx": {
+        "kind": "direct",
+        "evidence": []
       },
       "pages/delivery/DriverPricesPage.tsx": {
         "kind": "direct",
@@ -608,7 +612,8 @@
       }
     },
     "withoutDirectEvidence": [
-      "pages/G5DeclarationEditor.tsx"
+      "pages/G5DeclarationEditor.tsx",
+      "pages/delivery/DriverLogPage.tsx"
     ],
     "withoutDirectRendering": [
       "pages/admin/AdminCancelBooking.tsx",
