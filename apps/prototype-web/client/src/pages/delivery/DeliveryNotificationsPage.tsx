@@ -33,19 +33,26 @@ interface NotificationRowProps {
   onOpen: (notification: DeliveryNotification) => void;
 }
 
-/** نص صف الإشعار: من الكتالوج حصراً — نوع dv2_test يعرض نص التجربة،
- * وكل نوع آخر يعرض عنوانه (النص الكامل يكتمل مع أجزاء 3ب+ حيث تولد
- * الأحداث حمولتها؛ الصندوق الآن يعرض العنوان الصادق ولا يخترع نصاً). */
+/** نص صف الإشعار: من الكتالوج حصراً عبر عارض §12 (ديليفري v2 — الجزء
+ * 3ج): نصوص 12.2/12.3/12.4 الحرفية بمتغيرات الحمولة؛ والنوع الذي تنقص
+ * حمولته متغيراته يبقى بنوعه الخام الصادق (لا نص مُخترع). */
+import { deliveryNotificationInterfaceLine, renderDeliveryNotification } from "./notificationTexts";
+
 function rowTitle(notification: DeliveryNotification): string {
-  if (notification.type === "dv2_test") {
-    return t("notify.test.title");
-  }
-  return notification.type;
+  const rendered = renderDeliveryNotification(notification.type, (notification.payload ?? null) as never);
+  return rendered?.title ?? notification.type;
+}
+
+function interfaceLine(notification: DeliveryNotification): string | null {
+  return deliveryNotificationInterfaceLine(
+    notification.type,
+    (notification.payload ?? null) as { ifc?: unknown; project?: unknown } | null,
+  );
 }
 
 function NotificationRow({ notification, onOpen }: NotificationRowProps) {
   const unread = notification.readAt === null;
-  const ifcName = typeof notification.payload?.ifc === "string" ? (notification.payload.ifc as string) : null;
+  const ifcName = interfaceLine(notification);
   return (
     <button
       type="button"

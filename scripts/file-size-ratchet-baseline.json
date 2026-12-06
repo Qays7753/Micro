@@ -22,7 +22,14 @@
     "delivery3a_catalog_watch": "ديليفري v2 — الجزء 3أ (OPS-014، البناء المتصل 06/12/2026): بذر أساس لملفي كتالوج ديليفري v2 strings/ar.ts (579 WATCH) وstrings/keys.ts (569 WATCH) — دخولهما شريط المراجعة مباشرة مع توسيع الكتالوج بأسطح الجزء 3أ (D-01…D-16 وA-01…A-07، 273 مفتاحًا جديدًا فوق أساس 2أ/2ب)؛ كتالوجات نصية حصرية بلا منطق — قاعدة الكتالوج dl.* حصرًا وبلا نص خارج ar.ts؛ لا تصعيد صامت.",
     "delivery3a_split_watch": "ديليفري v2 — الجزء 3أ (OPS-014، البناء المتصل 06/12/2026): بذر أساس لخمسة ملفات دخلت شريط المراجعة — قلب التقديم worker/application/delivery/driverApplication.ts (563 WATCH) وإدارة السائقين driverAdminDrivers.ts (480 WATCH) ومراجعة الإدارة driverAdminReview.ts (689 WATCH) بعد انقسام الملف الواحد 2678 nbLOC (SPLIT_NOW) إلى ست وحدات كلها تحت سقف شريط المراجعة (الخدمة الذاتية والقراءات والتحقق بقيت NORMAL)، وباب تطبيق العميل deliveryDriverV2Service.ts (557 WATCH) وصفحة تقديم السائق DriverApplicationPage.tsx (767 WATCH) — إرساءات تأسيسية بنفس-الـPR بتوثيق الانقسام في تقرير الجزء؛ لا تصعيد صامت.",
     "delivery3b_watch_note": "ديليفري v2 — الجزء 3ب (OPS-014، البناء المتصل 06/12/2026): إرساء نمو الملفات المشتركة (MicroRouter 299→456 WATCH بثمانية مسارات الجزء، وكتالوجا ar/keys 582/569→747/734 داخل WATCH ب152 مفتاحًا جديدًا، وrouteTemplate 71→84 داخل NORMAL) — كل إرساء بمدخل مؤرخ بنفس-الـPR؛ لا تصعيد صامت.",
-    "delivery3b_prettier_watch": "ديليفري v2 — الجزء 3ب (OPS-014، البناء المتصل 06/12/2026): تطبيق بوابة التنسيق Prettier على ملفات الجزء قبل الدفعة الختامية (CI run 47642866876 فشل عند format:check ب17 ملفًا) — النمو كله تغليف أسطر طويلة بلا أي سطر كود جديد: إرساء القيم الجديدة MicroRouter 456→492 وBookingFormPage 434→517 وdeliveryV2Booking 495→618 وbookingDraft 608→629 بمداخل مؤرخة، وبذر أساس bookingViews.ts عند 406 WATCH (دخل شريط المراجعة بتغليف التنسيق بعد ولادته تحت العتبة في طبقة الخادم فبلا إرساء لذلك)؛ لا تصعيد صامت."
+    "delivery3b_prettier_watch": "ديليفري v2 — الجزء 3ب (OPS-014، البناء المتصل 06/12/2026): تطبيق بوابة التنسيق Prettier على ملفات الجزء قبل الدفعة الختامية (CI run 47642866876 فشل عند format:check ب17 ملفًا) — النمو كله تغليف أسطر طويلة بلا أي سطر كود جديد: إرساء القيم الجديدة MicroRouter 456→492 وBookingFormPage 434→517 وdeliveryV2Booking 495→618 وbookingDraft 608→629 بمداخل مؤرخة، وبذر أساس bookingViews.ts عند 406 WATCH (دخل شريط المراجعة بتغليف التنسيق بعد ولادته تحت العتبة في طبقة الخادم فبلا إرساء لذلك)؛ لا تصعيد صامت.",
+    "delivery3c_server_watch": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 2/5 بيت الخادم — بذر أساس لأربعة ملفات دخلت شريط المراجعة من يومها (قواعد التنفيذ executionRules 416، أوراق السائق executionSheets 579، أوراق صاحب المشروع ownerDecisions 476، طابور الإدارة adminCases 588 — وحدة المال executionMoney بقيت NORMAL 261 فبلا بذر) وإرساء نمو bookingViews 406→556 بأعمدة التنفيذ والحالة المشتقة وتصحيح قرار 17، وdeliveryV2Booking 618→619 بعقد reasonKey لإلغاء ما بعد التأكيد؛ إرساءات مؤرخة بنفس-الـPR؛ لا تصعيد صامت.",
+    "delivery3c_api_watch": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 4/5 — بذر أساس لملف API التنفيذ deliveryV2Execution.ts عند 499 WATCH (19 مسارًا فاشلة مغلقة خلف المفتاح خلف الجلسة والإدارية خلف admin — نمط deliveryV2Booking)؛ routes.ts نما سطرين بتسجيل الباب وتبقى تحت أساسها؛ إرساء مؤرخ بنفس-الـPR؛ لا تصعيد صامت.",
+    "delivery3c_client_foundation": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 5 دفعة الأساس — بذر خدمة التنفيذ deliveryExecutionV2Service ونمو كتالوجي ar/keys بنصوص 3ج الحرفية والباب +22 قيمة و8 أنواع، ومهايئ طابور الانقطاء G-07 (الموضع المسجل الثاني لتخزين المتصفح — مسجل في الحارس وسجل الكيانات الدائمة مع اختباريه)؛ إرساءات مؤرخة بنفس-الـPR.",
+    "delivery3c_owner_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة صفحات صاحب المشروع — O-10 كاملة (BookingDetailPage بأوراق O-11 وكتلة المال وG-06) ووحدتا البطاقات والأوراق المشتركة وعقد إلغاء reasonKey؛ إرساءات مؤرخة بنفس-الـPR.",
+    "delivery3c_o15_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة O-15 — بذر صفحة المبالغ OwnerMoneyPage (قائمة + صفحة السائق + O-11.6) ونمو O-09 بصف المباليد وصفوف القرار الجديدة والموجّه بقالبي مساري /v2/money؛ إرساءات مؤرخة بنفس-الـPR.",
+    "delivery3c_driver_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة السائق 5ج — بذر أوراق D-10 (DriverExecutionSheets) وبطاقات السائق (driverExecutionCards) ونمو DriverRequestsPages بعملي وتفاصيل الجاري وO-10 بتحويل المال النصي؛ إرساءات مؤرخة بنفس-الـPR.",
+    "delivery3c_admin_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة الإدارة 5د — بذر A-08 وA-09 وA-15 وعارض نصوص §12 (طبقة العرض) ونمو A-01 وعدادات الطابور الفعلية والموجّه بثلاثة مسارات وقوالبها وقراءة A-15 عبر الخدمة؛ إرساءات مؤرخة بنفس-الـPR."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -34,8 +41,8 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/MicroRouter.tsx": {
-      "nbLoc": 299,
-      "band": "NORMAL"
+      "nbLoc": 524,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/app/PrototypeServicesContext.tsx": {
       "nbLoc": 360,
@@ -82,7 +89,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts": {
-      "nbLoc": 71,
+      "nbLoc": 85,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/drafts/formDraftService.ts": {
@@ -912,6 +919,90 @@
     "apps/prototype-web/worker/application/delivery/bookingViews.ts": {
       "nbLoc": 406,
       "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/executionRules.ts": {
+      "nbLoc": 433,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/executionSheets.ts": {
+      "nbLoc": 614,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/ownerDecisions.ts": {
+      "nbLoc": 489,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/adminCases.ts": {
+      "nbLoc": 718,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/deliveryV2Execution.ts": {
+      "nbLoc": 499,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts": {
+      "nbLoc": 481,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx": {
+      "nbLoc": 621,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/bookingOwnerCards.ts": {
+      "nbLoc": 289,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts": {
+      "nbLoc": 378,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx": {
+      "nbLoc": 220,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx": {
+      "nbLoc": 223,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts": {
+      "nbLoc": 211,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx": {
+      "nbLoc": 535,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx": {
+      "nbLoc": 90,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx": {
+      "nbLoc": 346,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx": {
+      "nbLoc": 147,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts": {
+      "nbLoc": 210,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx": {
+      "nbLoc": 222,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/application/delivery/index.ts": {
+      "nbLoc": 198,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/ExecutionSheetsShared.tsx": {
+      "nbLoc": 247,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/DriverExecutionSheets.tsx": {
+      "nbLoc": 363,
+      "band": "NORMAL"
     }
   }
 }

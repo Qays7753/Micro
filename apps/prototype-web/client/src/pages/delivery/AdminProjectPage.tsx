@@ -1,0 +1,154 @@
+/**
+ * A-15 «المشروع» للإدارة (خطة التسليم 3ج — المواصفة §10/A-15): أقسامه
+ * الثلاثة (الحجوزات/الإشارات/السجل) و«نبّه» A-16 ورابطا إيقاف حجز
+ * التوصيل وإعادته (سطح 3ب القائم) وعدد الإشارات خلال 30 يومًا.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "wouter";
+import { Button, EmptyState, Notice } from "@/components/primitives";
+import { t, tf } from "@/application/delivery/strings";
+import { deliveryMoneyText } from "@/components/delivery/Money";
+import {
+  adminNotify,
+  fetchAdminProject,
+  type DeliveryV2AdminProjectView as AdminProjectView,
+} from "@/application/delivery";
+
+type Segment = "bookings" | "flags" | "log";
+
+export function AdminProjectPage() {
+  const params = useParams<{ projectId?: string }>();
+  const projectId = params.projectId ?? "";
+  const [view, setView] = useState<AdminProjectView | null>(null);
+  const [segment, setSegment] = useState<Segment>("bookings");
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const [notifyText, setNotifyText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(() => {
+    fetchAdminProject(projectId)
+      .then(result => setView(result))
+      .catch(() => setView(null));
+  }, [projectId]);
+  useEffect(reload, [reload]);
+
+  if (view === null) {
+    return (
+      <section className="micro-dl-page" data-testid="a15-error">
+        <EmptyState
+          title={t("v2.error.title")}
+          action={<Button onClick={reload}>{t("v2.error.action")}</Button>}
+        />
+      </section>
+    );
+  }
+
+  const send = async () => {
+    setError(null);
+    try {
+      await adminNotify("project", projectId, notifyText.trim());
+      setNotifyOpen(false);
+      setNotifyText("");
+    } catch {
+      setError(t("v2.error.title"));
+    }
+  };
+
+  return (
+    <section className="micro-dl-page" data-testid="a15-project">
+      <h1 className="micro-dl-page-title">{view.projectName}</h1>
+      {view.suspended ? (
+        <Notice tone="error" data-testid="a15-suspended">
+          {tf("o16.banner", { المشروع: view.projectName, السبب: view.suspensionReason ?? "" })}
+        </Notice>
+      ) : null}
+      <p className="micro-dl-body" data-testid="a15-flags-count">
+        {tf("a15.flags_count", { إشارات: String(view.flags.length), حجوزات: String(view.bookings.length) })}
+      </p>
+      <nav aria-label={t("a15.segment_bookings")} data-testid="a15-segments">
+        {(["bookings", "flags", "log"] as Segment[]).map(seg => (
+          <button
+            key={seg}
+            type="button"
+            data-testid={`a15-segment-${seg}`}
+            aria-pressed={segment === seg}
+            onClick={() => setSegment(seg)}
+          >
+            {seg === "bookings"
+              ? t("a15.segment_bookings")
+              : seg === "flags"
+                ? t("a15.segment_flags")
+                : t("a15.segment_log")}
+          </button>
+        ))}
+      </nav>
+      {segment === "bookings" ? (
+        <ul data-testid="a15-bookings">
+          {view.bookings.map(row => (
+            <li key={row.bookingId} className="micro-dl-body" data-testid="a15-booking-row">
+              {String(row.bookingNo)} · {row.driverName ?? "—"} ·{" "}
+              {deliveryMoneyText(row.agreedFareMinor ?? row.offeredFareMinor ?? "0", "detailed")} ·{" "}
+              {new Date(row.createdAt).toLocaleDateString("ar-JO")}
+            </li>
+          ))}
+          {view.bookings.length === 0 ? <p className="micro-dl-body">{t("a08.empty")}</p> : null}
+        </ul>
+      ) : null}
+      {segment === "flags" ? (
+        <ul data-testid="a15-flags">
+          {view.flags.map((flag, index) => (
+            <li key={index} className="micro-dl-body" data-testid="a15-flag-row">
+              {new Date(flag.createdAt).toLocaleDateString("ar-JO")} · {flag.kind}
+            </li>
+          ))}
+          {view.flags.length === 0 ? <p className="micro-dl-body">{t("a08.empty")}</p> : null}
+        </ul>
+      ) : null}
+      {segment === "log" ? (
+        <ul data-testid="a15-log">
+          {view.log.map((entry, index) => (
+            <li key={index} className="micro-dl-body" data-testid="a15-log-row">
+              {new Date(entry.at).toLocaleString("ar-JO")} · {entry.kind}
+              {entry.bookingNo !== null ? ` · ${String(entry.bookingNo)}` : ""}
+            </li>
+          ))}
+          {view.log.length === 0 ? <p className="micro-dl-body">{t("a08.empty")}</p> : null}
+        </ul>
+      ) : null}
+      <footer className="micro-dl-actionbar" data-testid="a15-actions">
+        <Button action="secondary" data-testid="a15-notify" onClick={() => setNotifyOpen(true)}>
+          {t("a15.notify")}
+        </Button>
+      </footer>
+      {notifyOpen ? (
+        <section className="micro-dl-sheet" data-testid="a15-notify-sheet" aria-label={t("a16.title")}>
+          <h2>{tf("a16.title", { الاسم: view.projectName })}</h2>
+          <label className="micro-dl-field">
+            <span>{t("a16.text")}</span>
+            <textarea
+              data-testid="a15-notify-text"
+              rows={3}
+              maxLength={300}
+              value={notifyText}
+              onChange={e => setNotifyText(e.target.value)}
+            />
+          </label>
+          <p className="micro-dl-body">{tf("a16.preview", { النص: notifyText })}</p>
+          {error !== null ? <Notice tone="error">{error}</Notice> : null}
+          <Button
+            data-testid="a15-notify-send"
+            disabled={notifyText.trim().length < 3}
+            onClick={() => void send()}
+          >
+            {t("a16.send")}
+          </Button>
+          <Button action="secondary" onClick={() => setNotifyOpen(false)}>
+            {t("o11.back")}
+          </Button>
+        </section>
+      ) : null}
+    </section>
+  );
+}
+
+export default AdminProjectPage;

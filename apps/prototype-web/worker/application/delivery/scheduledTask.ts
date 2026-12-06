@@ -6,7 +6,9 @@
  * idempotently. Part 2أ shipped the tick's contract, run summary, and
  * idempotency discipline with an EMPTY registry; each later part registers
  * its own rules as its screens and states land. 3ب registers the two rules
- * its states need (§3.2 rows 1-2); 3ج/3د will add theirs.
+ * its states need (§3.2 rows 1-2); 3ج registers its six transitions and
+ * three reminders (executionTaskRules — §3.2 rows 5-11 + driver
+ * reminders); 3د will add the rating-window rules.
  *
  * Isolation (owner answer to phase-1 question 4 — تقرير المرحلة 1 §2):
  * completely separate from the contract-19 in-app reminders processor
@@ -34,6 +36,7 @@ import { readDeliveryV2Settings } from "./settings.ts";
 import { driverBookingTarget } from "./notifications.ts";
 import { bookingEvent } from "./bookingDraft.ts";
 import { notifyDeliveryV2 } from "./notifications.ts";
+import { runExecutionRules } from "./executionTaskRules.ts";
 
 /** One registered automatic-transition rule. Every rule MUST be idempotent:
  * repeated runs of the same rule over the same rows produce no second
@@ -47,7 +50,8 @@ export interface DeliveryTransitionRule {
 }
 
 /** The transition registry — 2أ shipped it EMPTY by design; 3ب registers
- * its two rules (§3.2 rows 1-2). */
+ * its two rules (§3.2 rows 1-2); 3ج registers its six transition rules and
+ * its three reminder rules (§3.2 rows 5-11 + the driver reminders). */
 export const DELIVERY_TRANSITION_RULES: readonly DeliveryTransitionRule[] = [
   {
     id: "expire_unanswered_requests",
@@ -57,6 +61,40 @@ export const DELIVERY_TRANSITION_RULES: readonly DeliveryTransitionRule[] = [
     id: "remind_no_reply",
     source:
       "§3.2 صف 2 + قرار 4: تذكير صاحب المشروع «لم يرد بعد» قبل الأقرب بين جاهز_من وبداية_الوصول بـ24 ساعة — ولا يُرسل إن كان وقت التذكير قد مضى عند الإرسال (علامة no_reply_reminded_at توضع عند الإرسال)",
+  },
+  {
+    id: "settle_no_show",
+    source: "§3.2 + قرار 18: «ثبتت» لم يحضر — 48 ساعة بلا اعتراض تُحتسب على السائق وتفتح التقييم",
+  },
+  {
+    id: "auto_close_delivered",
+    source: "§3.2: «وصل ← مكتمل تلقائياً» عند وقت «وصّلت» + 24 ساعة (والإغلاق التلقائي بلا إشعار — قرار 9)",
+  },
+  {
+    id: "remind_auto_close",
+    source: "§3.2 [اقتراح 4]: تذكير صاحب المشروع قبل الإغلاق التلقائي («سيصير الحجز مكتملاً بعد 4 ساعات»)",
+  },
+  {
+    id: "expire_confirmed_stale",
+    source: "§3.2: «مؤكد بلا حركة ← لم يكتمل تلقائياً» عند نهاية_الوصول + 24 ساعة، بلا إشارة على أحد (ر-ص5)",
+  },
+  {
+    id: "move_stuck_to_admin",
+    source:
+      "§3.2: «مع السائق ← لدى الإدارة» عند نهاية_الوصول + 24، و«تعذّر ← لدى الإدارة» عند الأبعد بين نهاية_الوصول + 24 ووقت التعذّر + 24 (حجز عالق)",
+  },
+  {
+    id: "remind_pickup",
+    source:
+      "§3.2 [اقتراح]: تذكير السائق بالجلب 8:00 م في اليوم السابق — وإن تأكد الحجز بعد هذا الوقت فلا تذكير",
+  },
+  {
+    id: "remind_delivery_day",
+    source: "§3.2 [اقتراح]: تذكير السائق بيوم التوصيل 7:30 ص (بوقت جدار عمّان من الإعدادات)",
+  },
+  {
+    id: "remind_evening",
+    source: "§3.2 [اقتراح]: تذكير المساء 9:00 م — «لديك {N} حجوزات تحتاج تحديثاً» مجمّعة لكل سائق (ر-س12)",
   },
 ];
 
@@ -173,6 +211,7 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
   const settings = await readDeliveryV2Settings(db);
   const expiry = await expireUnansweredRequests(db, now);
   const reminder = await remindNoReply(db, now, settings.notifyNoReplyHours);
+  const execution = await runExecutionRules(db, now, settings);
   const retentionCutoff = now - settings.notificationsRetentionDays * 24 * 60 * 60 * 1000;
   // G-03 «مدة البقاء 30 يوماً [اقتراح]» — the notification BOX only. The
   // network_audit_event trail and the two permanent delivery event logs are
@@ -184,8 +223,8 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
   return {
     ranAt: now,
     registeredRules: DELIVERY_TRANSITION_RULES.length,
-    transitionsApplied: expiry.transitions,
-    notificationsSent: expiry.sent + reminder.sent,
+    transitionsApplied: expiry.transitions + execution.transitions,
+    notificationsSent: expiry.sent + reminder.sent + execution.sent,
     notificationsPurged: purge.meta.changes,
     retentionDays: settings.notificationsRetentionDays,
   };

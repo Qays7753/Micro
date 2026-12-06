@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "6eeccda3138fd9fb5482da008988c5e3a0048e9e",
+  "head": "01a047bbc5dbb6fcfa2522d6541c621578f61ad5",
   "pages": {
-    "total": 94,
+    "total": 98,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -184,6 +184,18 @@
           "pages/admin/AdminPanel.dom.test.tsx"
         ]
       },
+      "pages/delivery/AdminCaseDetailPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminDeliveryCases.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/AdminDeliveryCasesPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminDeliveryCases.dom.test.tsx"
+        ]
+      },
       "pages/delivery/AdminDeliveryPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -218,6 +230,12 @@
         "kind": "direct",
         "evidence": [
           "pages/delivery/AdminConsole.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/AdminProjectPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminDeliveryCases.dom.test.tsx"
         ]
       },
       "pages/delivery/AdminSuspendDriverPage.tsx": {
@@ -307,6 +325,7 @@
       "pages/delivery/DriverRequestsPages.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/delivery/DriverExecutionPages.dom.test.tsx",
           "pages/delivery/DriverRequestsPages.dom.test.tsx"
         ]
       },
@@ -332,6 +351,12 @@
         "kind": "direct",
         "evidence": [
           "pages/delivery/MyBookingsPage.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/OwnerMoneyPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/OwnerMoneyPage.dom.test.tsx"
         ]
       },
       "pages/delivery/QuickProjectPages.tsx": {

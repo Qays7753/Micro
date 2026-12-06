@@ -11,7 +11,10 @@ import { deliveryMoneyText } from "@/components/delivery/Money";
 import {
   approveBookingPrice,
   fetchOwnerBookings,
+  fetchOwnerBalances,
+  ownerConfirmMoneyReceipt,
   type DeliveryV2BookingRow as BookingRow,
+  type DeliveryV2OwnerBalances,
 } from "@/application/delivery";
 import { fetchDeliveryV2Projects } from "@/application/delivery";
 
@@ -73,6 +76,7 @@ export function MyBookingsPage() {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [query, setQuery] = useState<string | null>(null);
   const [view, setView] = useState<Awaited<ReturnType<typeof fetchOwnerBookings>> | null>(null);
+  const [balances, setBalances] = useState<DeliveryV2OwnerBalances | null>(null);
 
   useEffect(() => {
     fetchDeliveryV2Projects()
@@ -85,6 +89,10 @@ export function MyBookingsPage() {
     fetchOwnerBookings(projectId, query)
       .then(result => setView(result))
       .catch(() => setView(null));
+    // 3ج — صف المبالغ (O-15): الرصيد غير المسوّى من الخادم حصرًا.
+    fetchOwnerBalances(projectId)
+      .then(result => setBalances(result))
+      .catch(() => setBalances(null));
   }, [projectId, query]);
 
   if (projectId === null) {
@@ -109,12 +117,32 @@ export function MyBookingsPage() {
     );
   };
 
+  /* 3ج — صفوف «بانتظار قرارك» الجديدة: «وصل» (كل شيء سليم) و«سلّم السائق
+   * المبلغ» (استلمت) — القرار داخل التفاصيل أو مباشرة من الصف. */
+  const waiting3c = view.upcoming.filter(
+    row => row.status === "delivered" || (row.codHandedAt !== null && row.codConfirmedAt === null),
+  );
+
   return (
     <section className="micro-dl-page" data-testid="o09-bookings">
       {view.suspension.suspended ? (
         <Notice tone="error">{tf("o16.banner", { المشروع: "", السبب: view.suspension.reason ?? "" })}</Notice>
       ) : null}
       <h1 className="micro-dl-page-title">{t("o01.tab_bookings")}</h1>
+      {balances !== null && (balances.driversCount > 0 || balances.negativeDrivers.length > 0) ? (
+        <button
+          type="button"
+          className="micro-dl-row"
+          data-testid="o09-money-row"
+          onClick={() => navigate("/v2/money")}
+        >
+          <span className="micro-dl-row-main">{t("m15.title")}</span>
+          <span className="micro-dl-body">
+            {deliveryMoneyText(balances.totalMinor, "detailed")} ·{" "}
+            {tf("m15.total_sub", { العدد: String(balances.driversCount) })}
+          </span>
+        </button>
+      ) : null}
       <input
         data-testid="o09-search"
         placeholder={t("o09.search_placeholder")}
@@ -137,7 +165,7 @@ export function MyBookingsPage() {
         <>
           <section aria-label={t("o09.waiting")} data-testid="o09-waiting">
             <h2 className="micro-dl-section-title">
-              {t("o09.waiting")} ({view.waitingDecision.length})
+              {t("o09.waiting")} ({view.waitingDecision.length + waiting3c.length})
             </h2>
             {view.waitingDecision.map(row => (
               <Row
@@ -148,6 +176,31 @@ export function MyBookingsPage() {
                     <Button data-testid="o09-approve" onClick={() => approve(row)}>
                       {t("o09.approve")}
                     </Button>{" "}
+                    <Button data-testid="o09-show" onClick={() => navigate(`/v2/bookings/${row.bookingId}`)}>
+                      {t("o09.show")}
+                    </Button>
+                  </span>
+                }
+              />
+            ))}
+            {waiting3c.map(row => (
+              <Row
+                key={row.bookingId}
+                row={row}
+                action={
+                  <span>
+                    {row.codHandedAt !== null && row.netMinor !== null ? (
+                      <Button
+                        data-testid="o09-money-received"
+                        onClick={() =>
+                          void ownerConfirmMoneyReceipt(projectId, [row.bookingId]).then(() =>
+                            fetchOwnerBookings(projectId, query).then(setView),
+                          )
+                        }
+                      >
+                        {t("c.received_money")}
+                      </Button>
+                    ) : null}{" "}
                     <Button data-testid="o09-show" onClick={() => navigate(`/v2/bookings/${row.bookingId}`)}>
                       {t("o09.show")}
                     </Button>

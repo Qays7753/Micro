@@ -13,17 +13,21 @@ import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import {
+  fetchAdminCases,
   fetchDeliveryAdminQueue,
   relativeSince,
   deliveryAdminSearch,
   type AdminQueueCounts,
   type AdminSearchResultsDto,
+  type DeliveryV2AdminCaseQueue as AdminCaseQueue,
 } from "@/application/delivery";
 
 export function AdminDeliveryPage() {
   const [, navigate] = useLocation();
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [queue, setQueue] = useState<AdminQueueCounts | null>(null);
+  /* 3ج — عدادات طابور الحالات الفعلية (A-08) بجانب عدادات 3أ. */
+  const [caseQueue, setCaseQueue] = useState<AdminCaseQueue | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AdminSearchResultsDto | null>(null);
 
@@ -38,6 +42,13 @@ export function AdminDeliveryPage() {
       })
       .catch(() => {
         if (!cancelled) setPhase("error");
+      });
+    fetchAdminCases("all")
+      .then(result => {
+        if (!cancelled) setCaseQueue(result.summary);
+      })
+      .catch(() => {
+        if (!cancelled) setCaseQueue(null);
       });
     return () => {
       cancelled = true;
@@ -56,26 +67,28 @@ export function AdminDeliveryPage() {
 
   const now = Date.now();
   const tasks: { key: string; label: string; count: number; oldest: number | null; open: () => void }[] = [
+    /* 3ج — الحجوزات لدى الإدارة واعتراضات «لم يحضر» والبلاغات من
+     * طابور delivery_admin_case الفعلي، وتفتح A-08. */
     {
       key: "admin_cases",
       label: t("a01.task_admin_cases"),
-      count: queue.withAdminBookings,
-      oldest: null,
-      open: () => navigate("/v2/admin/delivery"),
+      count: caseQueue?.withAdminCases ?? queue.withAdminBookings,
+      oldest: caseQueue?.oldestCaseAt ?? null,
+      open: () => navigate("/v2/admin/delivery/cases"),
     },
     {
       key: "objections",
       label: t("a01.task_objections"),
-      count: 0,
-      oldest: null,
-      open: () => navigate("/v2/admin/delivery"),
+      count: caseQueue?.objections ?? 0,
+      oldest: caseQueue?.oldestCaseAt ?? null,
+      open: () => navigate("/v2/admin/delivery/cases?kind=no_show_objection"),
     },
     {
       key: "reports",
       label: t("a01.task_reports"),
-      count: 0,
-      oldest: null,
-      open: () => navigate("/v2/admin/delivery"),
+      count: caseQueue?.reports ?? 0,
+      oldest: caseQueue?.oldestCaseAt ?? null,
+      open: () => navigate("/v2/admin/delivery/cases?kind=report"),
     },
     {
       key: "applications",

@@ -51,9 +51,23 @@ export const DELIVERY_V2_TARGETS = {
   directory: "/v2/directory",
   /** O-09 — the owner's bookings list. */
   ownerBookings: "/v2/bookings",
+  /** O-15 — المبالغ لدى السائقين (3ج). */
+  ownerMoney: "/v2/money",
   /** A-02 — the driver requests queue (§12.4 admin alerts on it). */
   adminDriverRequests: "/v2/admin/delivery/requests",
+  /** A-08 — the administration's case queue (3ج: حجوزات لدى الإدارة). */
+  adminCases: "/v2/admin/delivery/cases",
 } as const;
+
+/** A-09 — one administration case (3ج). */
+export function adminCaseTarget(caseId: string): string {
+  return `/v2/admin/delivery/cases/${caseId}`;
+}
+
+/** O-15 — one driver's money page (3ج). */
+export function ownerMoneyTarget(driverProfileId: string): string {
+  return `/v2/money/${driverProfileId}`;
+}
 
 /** A-03 — one application's review screen (the driver profile id rides the path). */
 export function adminApplicationTarget(driverProfileId: string): string {

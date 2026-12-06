@@ -56,7 +56,14 @@ describe("بوابة 2ب: لا أثر على مانج من قطع التوصيل
         for (const importLine of imports) {
           // مانج-في₂: بيت مانج وحده — لا يُلمس من التوصيل (القراءة عبر باب
           // الشبكة القائم إن لزم مستقبلاً يكون بقرار موثق، لا باستيراد صامت)
-          if (/from "@\/application\/manage/.test(importLine) || /from "@\/storage\//.test(importLine)) {
+          // ديليفري v2 — الجزء 3ج (نفس-الـPR): استثناء وحيد موثق — مهايئ
+          // طابور انقطاء G-07 المسجل (storage/delivery/offlineOutboxStorage)
+          // في حارس التشخيص وسجل الكيانات الدائمة؛ ليس تخزين مانج المحلي.
+          const g07OutboxAdapter = /from "@\/storage\/delivery\/offlineOutboxStorage"/;
+          if (
+            (/from "@\/application\/manage/.test(importLine) || /from "@\/storage\//.test(importLine)) &&
+            !g07OutboxAdapter.test(importLine)
+          ) {
             violations.push(`${file}: ${importLine}`);
           }
         }

@@ -24,6 +24,7 @@ import { HttpError } from "../../http.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import { bookingEvent } from "./bookingDraft.ts";
 import { driverBookingTarget, notifyDeliveryV2 } from "./notifications.ts";
+import { applyReasonCountedOn, OWNER_CANCEL_REASONS, requireReasonKey } from "./executionRules.ts";
 
 interface BookingCoreRow {
   id: string;
@@ -322,12 +323,13 @@ export async function ownerCancelBeforeReply(
   );
 }
 
-/** بعد رد السائق (مؤكد قبل الجلب): سبب إلزامي يصل للطرف الآخر. */
+/** بعد رد السائق (مؤكد قبل الجلب): سبب إلزامي من قائمة 11.2 يصل للطرف الآخر
+ * — و3ج: السبب مفتاح من القائمة المغلقة وإشارته تُحتسب حسب §11.2. */
 export async function ownerCancelAfterConfirm(
   db: Db,
   projectId: string,
   bookingId: string,
-  reason: string,
+  reasonKey: string,
   now: number,
 ): Promise<void> {
   const booking = await loadBooking(db, bookingId);
@@ -335,10 +337,7 @@ export async function ownerCancelAfterConfirm(
     throw new HttpError(403, "forbidden", { reason: "not_your_booking" });
   }
   requireStatus(booking, ["confirmed"]);
-  const trimmed = reason.trim();
-  if (trimmed.length < 3 || trimmed.length > 300) {
-    throw new HttpError(400, "bad_request", { field: "reason" });
-  }
+  const def = requireReasonKey(OWNER_CANCEL_REASONS, reasonKey, "reasonKey");
   await db
     .prepare(
       "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'owner_cancelled', updated_at = ? WHERE id = ?",
@@ -352,16 +351,17 @@ export async function ownerCancelAfterConfirm(
     booking.requesterIdentityId,
     "booking_cancelled",
     "status",
-    { reason: trimmed },
+    { by: "owner", reasonKey },
     now,
   );
+  await applyReasonCountedOn(db, booking, def, "cancellation", reasonKey, now);
   await notifyDeliveryV2(
     db,
     {
       identityId: booking.driverIdentityId,
       type: "dv2_d_booking_cancelled_after_reply",
       targetPath: driverBookingTarget(bookingId),
-      payload: { bookingNo: booking.bookingNo, reason: trimmed },
+      payload: { bookingNo: booking.bookingNo, reasonKey },
       idempotencyKey: `dv2_cancelled_after_reply:${bookingId}`,
     },
     now,

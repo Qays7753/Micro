@@ -53,7 +53,7 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (104 — M6.1 المرحلة ٦: القائمة أُعيد إرساؤها
+/* كل مسارات الموجّه المسجّلة (109 — M6.1 المرحلة ٦: القائمة أُعيد إرساؤها
  * على الموجّه الحي بعد حذف مسارات مانج المالية القديمة كلها مع صفحاتها؛
  * مسارات مانج-في₂ (M5.1–M5.9) والسوق والتوصيل وبوابة السائق واسأل ولوحة
  * المشرف وأدواتي هي الناجية؛ +2 ديليفري v2 — الجزء 2أ 06/12/2026؛ +17 أسطح 3أ 06/12/2026؛
@@ -159,6 +159,14 @@ const ROUTES: readonly string[] = [
   "/v2/booking/new",
   "/v2/bookings",
   "/v2/bookings/bk-x",
+  /* ديليفري v2 — الجزء 3ج 06/12/2026: O-15 المبالغ لدى السائقين وصفحة
+   * السائق الواحد (+2 مسارين). */
+  "/v2/money",
+  "/v2/money/drv-x",
+  /* ديليفري v2 — الجزء 3ج (إدارة): A-08 وA-09 وA-15 (+3 مسارات). */
+  "/v2/admin/delivery/cases",
+  "/v2/admin/delivery/cases/case-x",
+  "/v2/admin/delivery/projects/prj-x",
   "/v2/driver/requests",
   "/v2/driver/requests/bk-x",
   "/v2/driver/work",

@@ -1,10 +1,12 @@
 /**
- * O-10 «تفاصيل الحجز» (خطة التسليم 3ب — المواصفة §8/O-10 حتى حالة «مؤكد»):
- * بطاقة الخطوة التالية بحسب الحالة (ص1/ص2/ص3/ص4/ص16/ص17/ص18)، وقسم
- * السائق بلوحة بعد التأكيد (قرار 17)، والقرارات: وافق على السعر، ورفضه
- * (O-11.1)، والإلغاء بوضعيّه (G-09 — قرار 11)، والسجل الدائم.
+ * O-10 «تفاصيل الحجز» كاملة (خطة التسليم 3ب ثم 3ج — المواصفة §8/O-10
+ * وجدول 3.4.1 ص1–ص18): بطاقة الخطوة التالية لكل حالة ووقت (بطاقات 3ب
+ * القائمة للصباح + بطاقات 3ج للتنفيذ والإغلاق والمال)، وقسم السائق بلوحته
+ * بعد التأكيد (قرار 17 — الحالات المفتوحة حصرًا)، وكتلة المال (2.2.2)
+ * وزوج التسوية، وأوراق القرار O-11 كلها، والقرارات القائمة (قرار السعر
+ * O-11.1 والإلغاء G-09 بوضعيّه)، وG-06 البلاغ، والسجل الدائم بأسطر 13.5.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
@@ -17,6 +19,24 @@ import {
   type DeliveryV2BookingDetail as BookingDetail,
 } from "@/application/delivery";
 import { fetchDeliveryV2Projects } from "@/application/delivery";
+import {
+  ownerConfirmArrival,
+  ownerConfirmCompletion,
+  ownerConfirmMoneyReceipt,
+  ownerRecordNoShow,
+  ownerReportNotArrived,
+  ownerReportProblem,
+} from "@/application/delivery";
+import { ownerCard } from "./bookingOwnerCards";
+import {
+  NOT_ARRIVED_REASON_KEYS,
+  OWNER_CANCEL_REASON_KEYS,
+  PROBLEM_REASON_KEYS,
+  ReasonList,
+  ReportSheet,
+  majorInputToMinor,
+  reasonKeyToLabel,
+} from "@/components/delivery/ExecutionSheetsShared";
 
 function statusKey(status: string): DeliveryStringKey {
   const map: Record<string, DeliveryStringKey> = {
@@ -30,6 +50,28 @@ function statusKey(status: string): DeliveryStringKey {
   return map[status] ?? "st.expired";
 }
 
+/** آخر حدث من نوع معين (بتفكيك detailJson لسبب الإلغاء/الإدارة). */
+function lastEvent(
+  booking: BookingDetail,
+  types: string[],
+): { type: string; detail: Record<string, unknown> } | null {
+  for (let index = booking.events.length - 1; index >= 0; index -= 1) {
+    const event = booking.events[index];
+    if (types.includes(event.eventType)) {
+      let detail: Record<string, unknown> = {};
+      try {
+        detail = JSON.parse(event.detailJson ?? "{}") as Record<string, unknown>;
+      } catch {
+        detail = {};
+      }
+      return { type: event.eventType, detail };
+    }
+  }
+  return null;
+}
+
+type SheetName = "noshow" | "arrived" | "notarrived" | "problem" | "report" | "money" | null;
+
 export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   const params = useParams<{ bookingId?: string }>();
   const id = bookingId ?? params.bookingId ?? "";
@@ -37,8 +79,12 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   const [booking, setBooking] = useState<BookingDetail | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [cancelReason, setCancelReason] = useState("");
+  const [cancelReasonKey, setCancelReasonKey] = useState<string | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [sheet, setSheet] = useState<SheetName>(null);
+  const [arrivedAmount, setArrivedAmount] = useState("");
+  const [sheetReasonKey, setSheetReasonKey] = useState<string | null>(null);
+  const [sheetError, setSheetError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchDeliveryV2Projects()
@@ -53,6 +99,13 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   }, [id]);
   useEffect(reload, [reload]);
 
+  const closeSheet = useCallback(() => {
+    setSheet(null);
+    setSheetReasonKey(null);
+    setSheetError(null);
+    setArrivedAmount("");
+  }, []);
+
   if (booking === null) {
     return (
       <section className="micro-dl-page">
@@ -66,6 +119,56 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
 
   const driver = booking.counterpart;
   const fare = booking.agreedFareMinor ?? booking.offeredFareMinor;
+  const exec = booking.execution;
+  const cancelEvent = lastEvent(booking, ["booking_cancelled"]);
+  const adminEvent = lastEvent(booking, [
+    "owner_reported_problem",
+    "owner_reported_not_arrived",
+    "driver_objected_no_show",
+    "moved_to_admin_stuck",
+  ]);
+  const card = ownerCard(
+    {
+      status: booking.status,
+      effectiveStatus: booking.effectiveStatus,
+      noShowSettled: booking.noShowSettled,
+      fullDay: booking.fullDay,
+      bookingNo: booking.bookingNo,
+      pickupAt: booking.pickupAt,
+      pickupRecordedAt: exec.pickupRecordedAt,
+      deliveredAt: exec.deliveredAt,
+      arrivalStart: booking.arrivalStart,
+      arrivalEnd: booking.arrivalEnd,
+      driverName: driver.displayName,
+      apologyReason: booking.apologyReason,
+      agreedFareMinor: booking.agreedFareMinor,
+      failureReason: exec.failureReason,
+      notCompletedReason: exec.notCompletedReason,
+      statusReason: exec.statusReason,
+      adminNote: exec.adminNote,
+      noShowObjectedAt: exec.noShowObjectedAt,
+      noShowReportedAt: exec.noShowReportedAt,
+      codAmountMinor: booking.codAmountMinor,
+      money: booking.money,
+      lastAdminEventType: adminEvent?.type ?? null,
+      lastAdminReasonKey:
+        adminEvent?.detail.reasonKey === undefined ? null : String(adminEvent.detail.reasonKey),
+      lastCancelReasonKey:
+        cancelEvent?.detail.reasonKey === undefined ? null : String(cancelEvent.detail.reasonKey),
+    },
+    Date.now(),
+  );
+
+  const runAction = async (action: () => Promise<void>) => {
+    setSheetError(null);
+    try {
+      await action();
+      closeSheet();
+      reload();
+    } catch {
+      setSheetError(t("v2.error.title"));
+    }
+  };
 
   const doApprove = () => {
     if (projectId === null) return;
@@ -82,11 +185,53 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   const doCancel = () => {
     if (projectId === null) return;
     const mode = booking.status === "awaiting_driver" ? "before_reply" : "after_confirm";
-    void cancelBooking(id, projectId, mode, cancelReason).then(() => {
+    void cancelBooking(
+      id,
+      projectId,
+      mode,
+      mode === "after_confirm" ? (cancelReasonKey ?? "other") : undefined,
+    ).then(() => {
       setConfirmCancel(false);
       reload();
     });
   };
+
+  const buttonLabel: Record<string, string> = {
+    arrived: t("c.arrived"),
+    noshow: t("c.noshow"),
+    not_arrived: t("c.not_arrived"),
+    all_good: t("c.all_good"),
+    problem: t("c.problem"),
+    received_money: t("c.received_money"),
+    book_again: t("c.book_again"),
+    send_other: t("c.send_other"),
+    modify: t("c.modify"),
+  };
+  const onCardButton = (key: string) => {
+    if (key === "arrived") {
+      setArrivedAmount(formatDeliveryMinor(booking.codAmountMinor, "compact") ?? "");
+      setSheet("arrived");
+    } else if (key === "noshow") setSheet("noshow");
+    else if (key === "not_arrived") setSheet("notarrived");
+    else if (key === "all_good") void runAction(() => ownerConfirmCompletion(id, projectId ?? ""));
+    else if (key === "problem") setSheet("problem");
+    else if (key === "received_money") setSheet("money");
+    else if (key === "book_again")
+      // «احجز الطلب نفسه» بلسائق الحجز نفسه — تعبئة النموذج التام مع 4أ
+      // (O-13)؛ الآن يفتح ملف السائق حيث «احجز توصيلاً».
+      navigate(`/v2/directory/driver/${driver.driverProfileId ?? ""}`);
+    else if (key === "send_other") navigate("/v2/directory");
+  };
+
+  const money = booking.money;
+  const moneyState =
+    money.handedAt !== null && money.confirmedAt !== null
+      ? "settled"
+      : money.handedAt !== null
+        ? "handed"
+        : money.confirmedAt !== null
+          ? "awaiting_driver"
+          : "not_handed";
 
   return (
     <section className="micro-dl-page" data-testid="o10-detail">
@@ -97,12 +242,11 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
           <p className="micro-dl-body">
             {tf("card.awaiting_sub", { الوقت: new Date(booking.arrivalStart).getHours().toString() })}
           </p>
-          {/* ص1: «عدّل الطلب» — O-05 بوضع التعديل قبل رد السائق (المواصفة جدول 4.2/ص1) */}
           <Button
             data-testid="o10-modify"
             onClick={() => navigate(`/v2/booking/new?project=${projectId ?? ""}&booking=${id}`)}
           >
-            {t("o10.modify")}
+            {t("c.modify")}
           </Button>
         </Notice>
       ) : null}
@@ -122,7 +266,7 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
           </Button>
         </Notice>
       ) : null}
-      {booking.status === "confirmed" ? (
+      {booking.status === "confirmed" && card === null ? (
         <Notice tone="info" data-testid="o10-card-confirmed">
           {tf("card.confirmed", {
             السائق: driver.displayName ?? "",
@@ -131,13 +275,47 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
           })}
         </Notice>
       ) : null}
-      {booking.status === "driver_declined" ? (
+      {booking.status === "driver_declined" && card === null ? (
         <Notice tone="neutral" data-testid="o10-card-apologized">
           {tf("card.apologized", { السائق: driver.displayName ?? "", السبب: booking.apologyReason ?? "" })}
         </Notice>
       ) : null}
-      {booking.status === "cancelled" ? <Notice tone="neutral">{t("card.cancelled")}</Notice> : null}
-      {booking.status === "expired" ? <Notice tone="neutral">{t("card.expired")}</Notice> : null}
+      {card !== null ? (
+        <Notice
+          tone={
+            card.caseId === "c11"
+              ? "info"
+              : card.caseId.startsWith("c1") && card.caseId !== "c12"
+                ? "neutral"
+                : "info"
+          }
+          data-testid={`o10-card-${card.caseId}`}
+        >
+          <p>{tf(card.sentenceKey, card.vars)}</p>
+          {card.moneyLines.map((line, index) => (
+            <p key={index} className="micro-dl-body">
+              {line.text}
+            </p>
+          ))}
+          {card.explainKey !== null ? (
+            <p className="micro-dl-body" data-testid={`o10-card-${card.caseId}-explain`}>
+              {tf(card.explainKey, card.vars)}
+            </p>
+          ) : null}
+          {card.buttons
+            .filter(button => button !== "contact")
+            .map(button => (
+              <Button
+                key={button}
+                data-testid={`o10-btn-${button}`}
+                action={button === "problem" || button === "noshow" ? "secondary" : "save"}
+                onClick={() => onCardButton(button)}
+              >
+                {buttonLabel[button]}
+              </Button>
+            ))}
+        </Notice>
+      ) : null}
 
       <section aria-label={t("o10.driver_section")} data-testid="o10-driver">
         <h2 className="micro-dl-section-title">
@@ -149,9 +327,13 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
           {driver.phone !== null ? (
             <>
               {" · "}
-              <a href={`tel:${driver.phone}`}>{t("o04.call")}</a>
+              <a href={`tel:${driver.phone}`} data-testid="o10-call">
+                {t("o04.call")}
+              </a>
               {" · "}
-              <a href={`https://wa.me/${driver.phone}`}>{t("o04.whatsapp")}</a>
+              <a href={`https://wa.me/${driver.phone}`} data-testid="o10-whatsapp">
+                {t("o04.whatsapp")}
+              </a>
             </>
           ) : null}
         </p>
@@ -163,7 +345,7 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
       </section>
 
       <p className="micro-dl-body" data-testid="o10-route">
-        {t(statusKey(booking.status))} · {booking.draft.from.governorate} ←{" "}
+        {t(statusKey(booking.effectiveStatus))} · {booking.draft.from.governorate} ←{" "}
         {booking.draft.to.governorate || booking.draft.from.governorate}
       </p>
       <p className="micro-dl-body" data-testid="o10-times">
@@ -177,6 +359,51 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
         <p className="micro-dl-body" data-testid="o10-fare">
           {deliveryMoneyText(fare, "detailed")}
         </p>
+      ) : null}
+      {booking.codAmountMinor !== null ? (
+        <section className="micro-dl-money" data-testid="o10-money" aria-label={t("mk.cod")}>
+          <p className="micro-dl-body">
+            {t("mk.cod")}: {deliveryMoneyText(booking.codAmountMinor, "detailed")}
+          </p>
+          {money.receivedMinor !== null ? (
+            <p className="micro-dl-body" data-testid="o10-money-received">
+              {t("mk.received")}: {deliveryMoneyText(money.receivedMinor, "detailed")}
+              {money.recordedBy === "owner" ? ` · ${t("mk.by_owner")}` : null}
+            </p>
+          ) : money.notReceivedReason !== null ? (
+            <p className="micro-dl-body" data-testid="o10-money-not-received">
+              {tf("mk.not_received", { السبب: reasonKeyToLabel(money.notReceivedReason, "cnr") })}
+            </p>
+          ) : (
+            <p className="micro-dl-body">{t("mk.not_recorded")}</p>
+          )}
+          {booking.draft.cod?.fareMode !== undefined && booking.draft.cod !== null ? (
+            <p className="micro-dl-body">
+              {booking.draft.cod.fareMode === "driver_deducts"
+                ? t("mk.fare_mode_deduct")
+                : t("mk.fare_mode_owner")}
+            </p>
+          ) : null}
+          {money.netMinor !== null && (moneyState === "not_handed" || moneyState === "handed") ? (
+            <p className="micro-dl-body" data-testid="o10-money-at-driver">
+              {tf("mk.at_driver", {
+                السائق: driver.displayName ?? "",
+                المبلغ: deliveryMoneyText(money.netMinor, "detailed"),
+              })}
+            </p>
+          ) : null}
+          {moneyState === "not_handed" ? <p className="micro-dl-body">{t("mk.h_state_1")}</p> : null}
+          {moneyState === "handed" ? (
+            <>
+              <p className="micro-dl-body">{t("mk.h_state_2")}</p>
+              <Button data-testid="o10-btn-received_money" onClick={() => setSheet("money")}>
+                {t("c.received_money")}
+              </Button>
+            </>
+          ) : null}
+          {moneyState === "awaiting_driver" ? <p className="micro-dl-body">{t("mk.h_state_wait")}</p> : null}
+          {moneyState === "settled" ? <p className="micro-dl-body">{t("mk.h_state_3")}</p> : null}
+        </section>
       ) : null}
       {booking.draft.notes !== null ? <p className="micro-dl-body">{booking.draft.notes}</p> : null}
 
@@ -197,6 +424,9 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
             {booking.status === "awaiting_driver" ? t("g09.cancel_request_yes") : t("g09.cancel_booking_yes")}
           </Button>
         ) : null}
+        <Button action="secondary" data-testid="o10-report" onClick={() => setSheet("report")}>
+          {t("g06.title")}
+        </Button>
       </footer>
 
       {confirmCancel ? (
@@ -213,27 +443,198 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
           {booking.status === "confirmed" ? (
             <>
               <h3>{t("g09.cancel_confirm_title")}</h3>
-              <label className="micro-dl-field">
-                <span>{t("g09.reason")}</span>
-                <input
-                  data-testid="g09-reason"
-                  value={cancelReason}
-                  onChange={e => setCancelReason(e.target.value)}
-                />
-              </label>
+              <ReasonList
+                keys={OWNER_CANCEL_REASON_KEYS}
+                family="oc"
+                name="g09-reason"
+                selected={cancelReasonKey}
+                onSelect={setCancelReasonKey}
+              />
             </>
           ) : (
             <p className="micro-dl-body">
               {tf("g09.cancel_request_body", { السائق: driver.displayName ?? "" })}
             </p>
           )}
-          <Button action="destructive" data-testid="g09-confirm" onClick={doCancel}>
+          <Button
+            action="destructive"
+            data-testid="g09-confirm"
+            disabled={booking.status === "confirmed" && cancelReasonKey === null}
+            onClick={doCancel}
+          >
             {booking.status === "awaiting_driver" ? t("g09.cancel_request_yes") : t("g09.cancel_booking_yes")}
           </Button>
           <Button action="secondary" onClick={() => setConfirmCancel(false)}>
             {t("o11.back")}
           </Button>
         </section>
+      ) : null}
+
+      {sheet === "noshow" ? (
+        <section className="micro-dl-sheet" data-testid="o11-noshow-sheet" aria-label={t("o11.noshow_title")}>
+          <h2>{t("o11.noshow_title")}</h2>
+          <p className="micro-dl-body">{t("o11.noshow_body")}</p>
+          <p className="micro-dl-body">{tf("o11.noshow_result", { السائق: driver.displayName ?? "" })}</p>
+          {sheetError !== null ? <Notice tone="error">{sheetError}</Notice> : null}
+          <Button
+            action="destructive"
+            data-testid="o11-noshow-yes"
+            onClick={() => void runAction(() => ownerRecordNoShow(id, projectId ?? ""))}
+          >
+            {t("o11.noshow_yes")}
+          </Button>
+          <Button action="secondary" onClick={closeSheet}>
+            {t("o11.back")}
+          </Button>
+        </section>
+      ) : null}
+
+      {sheet === "arrived" ? (
+        <section
+          className="micro-dl-sheet"
+          data-testid="o11-arrived-sheet"
+          aria-label={t("o11.arrived_title")}
+        >
+          <h2>{t("o11.arrived_title")}</h2>
+          <p className="micro-dl-body">{t("o11.arrived_body")}</p>
+          {booking.codAmountMinor !== null ? (
+            <>
+              <label className="micro-dl-field">
+                <span>{t("o11.arrived_amount_q")}</span>
+                <input
+                  data-testid="o11-arrived-amount"
+                  inputMode="decimal"
+                  value={arrivedAmount}
+                  onChange={e => setArrivedAmount(e.target.value.replace(/[^\d.]/g, ""))}
+                />
+              </label>
+              <p className="micro-dl-body">
+                {tf("o11.arrived_amount_hint", { السائق: driver.displayName ?? "" })}
+              </p>
+            </>
+          ) : null}
+          {sheetError !== null ? <Notice tone="error">{sheetError}</Notice> : null}
+          <Button
+            data-testid="o11-arrived-yes"
+            onClick={() => {
+              // المُدخل بالدينار — السلك وحدات صغرى (تحويل نصي لا عائمة).
+              const minor =
+                booking.codAmountMinor === null || arrivedAmount.length === 0
+                  ? null
+                  : majorInputToMinor(arrivedAmount);
+              if (minor === null) return;
+              void runAction(async () => {
+                await ownerConfirmArrival(id, projectId ?? "", minor);
+              });
+            }}
+          >
+            {t("o11.arrived_yes")}
+          </Button>
+          <Button action="secondary" onClick={closeSheet}>
+            {t("o11.back")}
+          </Button>
+        </section>
+      ) : null}
+
+      {sheet === "notarrived" ? (
+        <section
+          className="micro-dl-sheet"
+          data-testid="o11-notarrived-sheet"
+          aria-label={t("o11.notarrived_title")}
+        >
+          <h2>{t("o11.notarrived_title")}</h2>
+          <ReasonList
+            keys={NOT_ARRIVED_REASON_KEYS}
+            family="na"
+            name="o11-notarrived"
+            selected={sheetReasonKey}
+            onSelect={setSheetReasonKey}
+          />
+          <p className="micro-dl-body">{t("o11.notarrived_confirm")}</p>
+          {sheetError !== null ? <Notice tone="error">{sheetError}</Notice> : null}
+          <Button
+            data-testid="o11-notarrived-yes"
+            disabled={sheetReasonKey === null}
+            onClick={() =>
+              void runAction(() => ownerReportNotArrived(id, projectId ?? "", sheetReasonKey ?? ""))
+            }
+          >
+            {t("o11.notarrived_yes")}
+          </Button>
+          <Button action="secondary" onClick={closeSheet}>
+            {t("o11.back")}
+          </Button>
+        </section>
+      ) : null}
+
+      {sheet === "problem" ? (
+        <section
+          className="micro-dl-sheet"
+          data-testid="o11-problem-sheet"
+          aria-label={t("o11.problem_title")}
+        >
+          <h2>{t("o11.problem_title")}</h2>
+          <ReasonList
+            keys={PROBLEM_REASON_KEYS}
+            family="pr"
+            name="o11-problem"
+            selected={sheetReasonKey}
+            onSelect={setSheetReasonKey}
+          />
+          <p className="micro-dl-body">{t("o11.notarrived_confirm")}</p>
+          {sheetError !== null ? <Notice tone="error">{sheetError}</Notice> : null}
+          <Button
+            data-testid="o11-problem-yes"
+            disabled={sheetReasonKey === null}
+            onClick={() =>
+              void runAction(() => ownerReportProblem(id, projectId ?? "", sheetReasonKey ?? ""))
+            }
+          >
+            {t("o11.notarrived_yes")}
+          </Button>
+          <Button action="secondary" onClick={closeSheet}>
+            {t("o11.back")}
+          </Button>
+        </section>
+      ) : null}
+
+      {sheet === "money" ? (
+        <section className="micro-dl-sheet" data-testid="o11-money-sheet" aria-label={t("o11.money_title")}>
+          <h2>
+            {tf("o11.money_title", {
+              المبلغ: money.netMinor === null ? "" : deliveryMoneyText(money.netMinor, "detailed"),
+              السائق: driver.displayName ?? "",
+            })}
+          </h2>
+          {sheetError !== null ? <Notice tone="error">{sheetError}</Notice> : null}
+          <Button
+            data-testid="o11-money-yes"
+            onClick={() =>
+              void runAction(() => ownerConfirmMoneyReceipt(projectId ?? "", [id]).then(() => undefined))
+            }
+          >
+            {tf("o11.money_yes", {
+              المجموع: money.netMinor === null ? "" : deliveryMoneyText(money.netMinor, "compact"),
+            })}
+          </Button>
+          <Button action="secondary" onClick={closeSheet}>
+            {t("o11.back")}
+          </Button>
+        </section>
+      ) : null}
+
+      {sheet === "report" ? (
+        <ReportSheet
+          bookingId={id}
+          bookingNo={booking.bookingNo}
+          side="owner"
+          projectId={projectId}
+          onDone={() => {
+            closeSheet();
+            reload();
+          }}
+          onClose={closeSheet}
+        />
       ) : null}
 
       {rejectOpen ? (

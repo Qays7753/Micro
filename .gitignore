@@ -36,3 +36,4 @@ temp/
 
 # OS
 Thumbs.db
+__pycache__/
