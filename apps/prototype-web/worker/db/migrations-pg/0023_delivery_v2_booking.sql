@@ -104,3 +104,28 @@ CREATE TABLE IF NOT EXISTS delivery_route_request (
 
 CREATE INDEX IF NOT EXISTS idx_delivery_route_request_recent
   ON delivery_route_request(from_governorate, to_governorate, created_at);
+
+-- 5. delivery_project_profile — the project's booking context (O-06/G-02):
+--    «اسمك بالعربية» and «رقم هاتفك» (reaching the driver with the request —
+--    §1.3 «بيانات صاحب المشروع تصل السائق مع الطلب»), the project location
+--    (المحافظة/المنطقة/الوصف — the O-05 «من أين» prefill «معبّأة من موقع
+--    المشروع»), and the first-booking G-02 consent record (المستخدم والوقت
+--    ونسخة النص 13.1 — «يسجّل الموافقة»). ONE row per project (PK on
+--    project_id); missing fields are exactly O-06's «الناقص» list.
+ALTER TABLE delivery_booking ADD COLUMN draft_key TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_delivery_booking_draft_key
+  ON delivery_booking(draft_key) WHERE draft_key IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS delivery_project_profile (
+  project_id TEXT PRIMARY KEY REFERENCES network_project(id),
+  owner_display_name TEXT,
+  owner_phone TEXT,
+  location_governorate TEXT,
+  location_area TEXT,
+  location_description TEXT,
+  booking_consent_at BIGINT,
+  booking_consent_text TEXT,
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL
+);

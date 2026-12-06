@@ -119,7 +119,7 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
     const db = await freshDb("migrate_expected_b");
     await applyFiles(db, ALL_FILES);
     const snap = await snapshot(db);
-    expect(snap.tables).toHaveLength(65);
+    expect(snap.tables).toHaveLength(66);
     expect(compare(snap, STATE_B)).toEqual([]);
     // ضمان المعاملة الواحدة لكل ملف: لا هجرة تحوي BEGIN/COMMIT/ROLLBACK
     for (const file of ALL_FILES) {
@@ -139,7 +139,7 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
     const db = await freshDb(dbName);
     await applyFiles(db, ALL_FILES);
     const before = await snapshot(db);
-    expect(before.tables).toHaveLength(65);
+    expect(before.tables).toHaveLength(66);
     const run = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
     expect(run.status).toBe(0);
     expect(run.out).toContain("PostgreSQL");
@@ -187,7 +187,7 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
     // الملفات بالترتيب الحرفي نفسه في المخرجات
     const appliedLines = [...run.out.matchAll(/^  - (\S+\.sql) ✅$/gm)].map(match => match[1]);
     expect(appliedLines).toEqual(ALL_FILES);
-    expect(run.out).toContain("مطابقة تمامًا للحالة الكاملة المتوقعة (65 جدولًا)");
+    expect(run.out).toContain("مطابقة تمامًا للحالة الكاملة المتوقعة (66 جدولًا)");
     expect(run.out).toContain("النتيجة: نجح ✅");
     expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(23);
     expect(compare(await snapshot(db), STATE_B)).toEqual([]);
