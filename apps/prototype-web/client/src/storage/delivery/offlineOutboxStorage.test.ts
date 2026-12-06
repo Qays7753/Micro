@@ -7,7 +7,11 @@
 import { describe, expect, it } from "vitest";
 import { browserOfflineOutboxStorage, OUTBOX_STORAGE_KEY, type OutboxEntry } from "./offlineOutboxStorage";
 
-function memoryStorage(): { getItem: (k: string) => string | null; setItem: (k: string, v: string) => void; store: Map<string, string> } {
+function memoryStorage(): {
+  getItem: (k: string) => string | null;
+  setItem: (k: string, v: string) => void;
+  store: Map<string, string>;
+} {
   const store = new Map<string, string>();
   return {
     getItem: key => (store.has(key) ? store.get(key)! : null),
@@ -35,7 +39,10 @@ describe("offlineOutboxStorage (G-07 — ديليفري v2 3ج)", () => {
     try {
       const adapter = browserOfflineOutboxStorage();
       expect(adapter.read()).toEqual([]);
-      adapter.write([entry(), entry({ id: "outbox-2", sheet: "deliver", payload: { receivedMinor: "25000" } })]);
+      adapter.write([
+        entry(),
+        entry({ id: "outbox-2", sheet: "deliver", payload: { receivedMinor: "25000" } }),
+      ]);
       expect(adapter.read()).toHaveLength(2);
       expect(adapter.read()[1].payload.receivedMinor).toBe("25000");
       expect(memory.store.get(OUTBOX_STORAGE_KEY)).toContain("bkg-1");
