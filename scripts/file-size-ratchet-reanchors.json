@@ -14800,10 +14800,10 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 747,
-        "band": "WATCH"
+        "nbLoc": 891,
+        "band": "SPLIT_CANDIDATE"
       },
-      "reason": "ديليفري v2 — الجزء 3ب: توسيع الكتالوج بأسطح الجزء (الدليل والفلتر وملف السائق والحجز بأقسامه وراجعه وحجوزاتي والتفاصيل وورقتي الإلغاء وطلبات السائق وعملي والحالات للطرفين 3.3) — 152 مفتاحًا جديدًا فوق أساس 3أ/2أ/2ب؛ كتالوج نصي حصري بلا منطق — نمو داخل WATCH موثق",
+      "reason": "ديليفري v2 — الجزء 3ب: توسيع الكتالوج بأسطح الجزء (الدليل والفلتر وملف السائق والحجز بأقسامه وراجعه وحجوزاتي والتفاصيل وورقتي الإلغاء وطلبات السائق وعملي والحالات للطرفين 3.3) — 300 مفتاحًا جديدًا فوق أساس 3أ/2أ/2ب؛ كتالوج نصي حصري بلا منطق — نمو داخل WATCH موثق",
       "authorization": {
         "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
         "trigger": "within-band-growth rule — growth inside WATCH requires a documented ledger entry",
@@ -14819,10 +14819,10 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 734,
-        "band": "WATCH"
+        "nbLoc": 878,
+        "band": "SPLIT_CANDIDATE"
       },
-      "reason": "ديليفري v2 — الجزء 3ب: مفاتيح كتالوج الجزء (152 مفتاحًا جديدًا) — قائمة مضبوطة نمطية نفس ar.ts؛ ملف مفاتيح حصري بلا منطق — نمو داخل WATCH موثق",
+      "reason": "ديليفري v2 — الجزء 3ب: مفاتيح كتالوج الجزء (300 مفتاحًا جديدًا) — قائمة مضبوطة نمطية نفس ar.ts؛ ملف مفاتيح حصري بلا منطق — نمو داخل WATCH موثق",
       "authorization": {
         "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
         "trigger": "within-band-growth rule — growth inside WATCH requires a documented ledger entry",
@@ -14845,6 +14845,25 @@
       "authorization": {
         "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR (نمط 3أ نفسه بترخيص OPS-014)",
         "trigger": "within-band-growth rule — growth inside NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-bookingapi",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: بيت API الحجز — كل مسارات الجزء (الدليل والملف للزائر بلا جلسة خلف المفتاح، والمسودة والإرسال idempotent والقرارات والإلغاء وG-09، وطلبات السائق وورقتا الرد، وإيقاف المشروع للإدارة) بنمط deliveryV2Driver نفسه — ملف جديد يدخل WATCH بمدخل مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
         "ocRef": "OPS-014"
       }
     }

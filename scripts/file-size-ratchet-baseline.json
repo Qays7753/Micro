@@ -903,6 +903,10 @@
     "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx": {
       "nbLoc": 434,
       "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/deliveryV2Booking.ts": {
+      "nbLoc": 495,
+      "band": "WATCH"
     }
   }
 }

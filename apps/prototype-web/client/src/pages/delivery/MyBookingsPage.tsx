@@ -1,0 +1,123 @@
+/**
+ * O-09 «حجوزاتي» (خطة التسليم 3ب — المواصفة §8/O-09): قسم «بانتظار قرارك»
+ * بقراراته المباشرة (وافق/اعرض)، و«القادمة» و«المنتهية» بصفوف الحجز،
+ * والبحث، وشريط إيقاف المشروع (O-16). §0.1: المنطق الآن والشكل لاحقاً.
+ */
+import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
+import { Button, EmptyState, Notice } from "@/components/primitives";
+import { t, tf } from "@/application/delivery/strings";
+import { approveBookingPrice, fetchOwnerBookings, type DeliveryV2BookingRow as BookingRow } from "@/application/delivery";
+import { fetchDeliveryV2Projects } from "@/application/delivery";
+
+function statusKey(status: string): string {
+  switch (status) {
+    case "awaiting_driver": return "st.awaiting_driver";
+    case "awaiting_price_approval": return "st.awaiting_price";
+    case "confirmed": return "st.confirmed";
+    case "with_driver": return "st.with_driver";
+    case "delivery_failed": return "st.delivery_failed";
+    case "delivered": return "st.delivered";
+    case "with_admin": return "st.with_admin";
+    case "completed": return "st.completed";
+    case "not_completed": return "st.not_completed";
+    case "cancelled": return "st.cancelled";
+    case "driver_declined": return "st.driver_declined";
+    default: return "st.expired";
+  }
+}
+
+export function Row({ row, action }: { row: BookingRow; action?: JSX.Element }) {
+  const [, navigate] = useLocation();
+  return (
+    <button type="button" className="micro-dl-row" data-testid="o09-row" onClick={() => navigate(`/v2/bookings/${row.bookingId}`)}>
+      <span className="micro-dl-row-main">
+        {row.driverName ?? row.projectName ?? "—"} · {t(statusKey(row.status))}
+      </span>
+      <span className="micro-dl-body">
+        {row.fromGovernorate} ← {row.toGovernorate || row.fromGovernorate} ·{" "}
+        {row.pickupAt !== null ? tf("bk.pickup_at", { الوقت: new Date(row.pickupAt).getHours().toString() }) : tf("bk.until", { الوقت: new Date(row.arrivalEnd).getHours().toString() })} ·{" "}
+        {tf("bk.money", { المبلغ: row.agreedFareMinor ?? row.offeredFareMinor ?? "0" })}
+      </span>
+      {action}
+    </button>
+  );
+}
+
+export function MyBookingsPage() {
+  const [, navigate] = useLocation();
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [query, setQuery] = useState<string | null>(null);
+  const [view, setView] = useState<Awaited<ReturnType<typeof fetchOwnerBookings>> | null>(null);
+
+  useEffect(() => {
+    fetchDeliveryV2Projects()
+      .then(projects => setProjectId(projects.length > 0 ? projects[0].id : null))
+      .catch(() => setProjectId(null));
+  }, []);
+
+  useEffect(() => {
+    if (projectId === null) return;
+    fetchOwnerBookings(projectId, query)
+      .then(result => setView(result))
+      .catch(() => setView(null));
+  }, [projectId, query]);
+
+  if (projectId === null) {
+    return (
+      <section className="micro-dl-page" data-testid="o09-empty">
+        <EmptyState title={t("o09.empty")} action={<Button onClick={() => navigate("/v2/directory")}>{t("o02.any_vehicle") && "اعرض السائقين"}</Button>} />
+      </section>
+    );
+  }
+  if (view === null) return null;
+
+  const approve = (row: BookingRow) => {
+    void approveBookingPrice(row.bookingId, projectId).then(() => fetchOwnerBookings(projectId, query).then(setView));
+  };
+
+  return (
+    <section className="micro-dl-page" data-testid="o09-bookings">
+      {view.suspension.suspended ? <Notice tone="problem">{tf("o16.banner", { المشروع: "", السبب: view.suspension.reason ?? "" })}</Notice> : null}
+      <h1 className="micro-dl-page-title">{t("o01.tab_bookings")}</h1>
+      <input
+        data-testid="o09-search"
+        placeholder={t("o09.search_placeholder")}
+        value={query ?? ""}
+        onChange={e => setQuery(e.target.value === "" ? null : e.target.value)}
+      />
+      {query !== null && view.matched !== null ? (
+        view.matched.length === 0 ? (
+          <EmptyState title={tf("o09.search_empty", { النص: query })} />
+        ) : (
+          <ul>{view.matched.map(row => <li key={row.bookingId}><Row row={row} /></li>)}</ul>
+        )
+      ) : (
+        <>
+          <section aria-label={t("o09.waiting")} data-testid="o09-waiting">
+            <h2 className="micro-dl-section-title">{t("o09.waiting")} ({view.waitingDecision.length})</h2>
+            {view.waitingDecision.map(row => (
+              <Row key={row.bookingId} row={row} action={
+                <span>
+                  <Button data-testid="o09-approve" onClick={() => approve(row)}>{t("o09.approve")}</Button>{" "}
+                  <Button data-testid="o09-show" onClick={() => navigate(`/v2/bookings/${row.bookingId}`)}>{t("o09.show")}</Button>
+                </span>
+              } />
+            ))}
+          </section>
+          <section aria-label={t("o09.upcoming")} data-testid="o09-upcoming">
+            <h2 className="micro-dl-section-title">{t("o09.upcoming")}</h2>
+            {view.upcoming.length === 0 ? <p className="micro-dl-body">{t("o09.empty_upcoming")}</p> : null}
+            {view.upcoming.map(row => <Row key={row.bookingId} row={row} />)}
+          </section>
+          <section aria-label={t("o09.ended")} data-testid="o09-ended">
+            <h2 className="micro-dl-section-title">{t("o09.ended")} ({view.ended.length})</h2>
+            {view.ended.map(row => <Row key={row.bookingId} row={row} />)}
+          </section>
+        </>
+      )}
+    </section>
+  );
+}
+
+export default MyBookingsPage;
