@@ -203,7 +203,6 @@
         "DeliveryRouteDay",
         "DeliveryV2Project",
         "DeliveryV2Settings",
-        "DeliveryV2SheetOutcome",
         "DeliveryV2State",
         "DeliveryVehicleType",
         "DirectoryCard",
@@ -225,6 +224,7 @@
         "ExecutionBookingRow",
         "OwnerBalances",
         "OwnerRequestSummary",
+        "SheetOutcome",
         "SuspendImpactDto",
         "TestNotificationResult"
       ],
