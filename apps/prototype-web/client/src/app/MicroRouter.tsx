@@ -117,6 +117,7 @@ const SharedDriverEntryPage = lazy(() =>
 );
 const BookingFormPage = lazy(() => import("@/pages/delivery/BookingFormPage"));
 const MyBookingsPage = lazy(() => import("@/pages/delivery/MyBookingsPage"));
+const OwnerMoneyPage = lazy(() => import("@/pages/delivery/OwnerMoneyPage"));
 const BookingDetailPage = lazy(() => import("@/pages/delivery/BookingDetailPage"));
 const DriverRequestsPage = lazy(() =>
   import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverRequestsPage })),
@@ -429,6 +430,12 @@ export function MicroRouter() {
             <Route
               path="/v2/bookings/:bookingId"
               component={requireSession(DeliveryV2GateLazyWrapped(BookingDetailPage))}
+            />
+            {/* 3ج — O-15: المبالغ لدى السائقين وصفحة السائق الواحد (ر-ص9). */}
+            <Route path="/v2/money" component={requireSession(DeliveryV2GateLazyWrapped(OwnerMoneyPage))} />
+            <Route
+              path="/v2/money/:driverProfileId"
+              component={requireSession(DeliveryV2GateLazyWrapped(OwnerMoneyPage))}
             />
             <Route
               path="/v2/driver/requests"

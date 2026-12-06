@@ -159,6 +159,10 @@ const ROUTES: readonly string[] = [
   "/v2/booking/new",
   "/v2/bookings",
   "/v2/bookings/bk-x",
+  /* ديليفري v2 — الجزء 3ج 06/12/2026: O-15 المبالغ لدى السائقين وصفحة
+   * السائق الواحد (+2 مسارين). */
+  "/v2/money",
+  "/v2/money/drv-x",
   "/v2/driver/requests",
   "/v2/driver/requests/bk-x",
   "/v2/driver/work",

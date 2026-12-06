@@ -101,6 +101,26 @@ export interface BookingRow {
   createdAt: number;
   driverName: string | null;
   projectName: string | null;
+  /* 3ج — أعمدة مسار التنفيذ والمال في صفوف القوائم (تعكس الخادم حرفيًا). */
+  effectiveStatus: string;
+  pickupRecordedAt: number | null;
+  deliveredAt: number | null;
+  failedAt: number | null;
+  failureReason: string | null;
+  returnedAt: number | null;
+  codReceivedMinor: string | null;
+  codNotReceivedReason: string | null;
+  codRecordedBy: string | null;
+  codHandedAt: number | null;
+  codConfirmedAt: number | null;
+  netMinor: string | null;
+  notCompletedReason: string | null;
+  statusReason: string | null;
+  noShowReportedAt: number | null;
+  noShowObjectedAt: number | null;
+  noShowSettledAt: number | null;
+  closedAt: number | null;
+  closedKind: string | null;
 }
 
 export interface BookingDetail {

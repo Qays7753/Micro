@@ -15417,6 +15417,101 @@
         "trigger": "within-band growth from the CI guard fix batch",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-OwnerMoneyPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 220,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): صفحة O-15 (3ج): قائمة المبالغ بالموجب والسالب و«ما استلمته» وصفحة السائق باختيار الحجوزات وتأكيد O-11.6",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-MyBookingsPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 223,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): O-09 (3ج): صف المبالغ أعلى القائمة وصفوف «بانتظار قرارك» الجديدة (وصل/استلمت المبلغ)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-MicroRouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 508,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): مسارا O-15 الجديدان (+2)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-routeTemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): قالبا مساري O-15 في جدول المسارات",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-deliveryBookingV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 378,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 398,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): عقد BookingRow توسع بأعمدة مسار التنفيذ والمال (تعكس الخادم)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }
