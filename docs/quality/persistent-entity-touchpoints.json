@@ -168,6 +168,17 @@
       ],
       "notExportedReason": "التشخيص المحلي الخصوصي (G5 §35): حلقة محدودة ٢٥ إدخالًا/٤٨٠٠٠ بايت بحقول الثمانية المسوحة؛ لا يُصدَّر ولا يُرفع ولا يدخل أي ملف نقل — عزل مقصود لا نقص.",
       "docs": "current-state.md §35 (التشخيص الخصوصي)"
+    },
+    {
+      "record": "micro.delivery.outbox.v1",
+      "storage": "localStorage",
+      "boundary": "storage/delivery/offlineOutboxStorage.ts (ديليفري v2 الجزء 3ج — G-07 طابور انقطاء خطوات السائق الأربع؛ المدخل المسجل الثاني في حارس check-diagnostics-storage.mjs)",
+      "adapterTests": [
+        "apps/prototype-web/client/src/storage/delivery/offlineOutboxStorage.test.ts",
+        "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.outbox.test.ts"
+      ],
+      "notExportedReason": "طابور مؤقت لإرسال مؤجل فقط (G-07: الخطوة تُحفظ بوقت الضغط وتُرسل وحدها عند عودة الاتصال بوقتها الأصلي) — يُفرغ بالإرسال أو يُزال عند رفض الخادم؛ ليس جزءًا من نسخة بيانات المستخدم ولا يدخل أي ملف نقل؛ عزل مقصود لا نقص.",
+      "docs": "docs/delivery/micro-delivery-ux-spec.md §6/G-07 (الاستثناء المعتمد)"
     }
   ],
   "m6_1_note": "M6.1 (المرحلة ٦): 34 مخزن مانج مالي لم تعد عائلات اللقطة موجودة — snapshotField=null موثق أعلاه؛ حذف المخازن الفيزيائية (deleteObjectStore بإصدار 43) مهمة M6.3 فتبقى المداخل مسجلة حتى حينها.",
