@@ -160,6 +160,7 @@ export interface AdminCaseDetailView {
   };
   booking: {
     id: string;
+    projectId: string;
     bookingNo: number;
     status: string;
     needType: string;
@@ -334,6 +335,36 @@ export async function adminCloseBooking(
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export interface AdminProjectBookingRowView {
+  bookingId: string;
+  bookingNo: number;
+  status: string;
+  effectiveStatus: string;
+  needType: string;
+  fullDay: boolean;
+  createdAt: number;
+  agreedFareMinor: string | null;
+  offeredFareMinor: string | null;
+  driverName: string | null;
+  notCompletedReason: string | null;
+  statusReason: string | null;
+}
+
+export interface AdminProjectView {
+  projectId: string;
+  projectName: string;
+  suspended: boolean;
+  suspensionReason: string | null;
+  bookings: AdminProjectBookingRowView[];
+  flags: { kind: string; reason: string | null; createdAt: number }[];
+  log: { at: number; kind: string; bookingNo: number | null; text: string }[];
+}
+
+/** A-15 — المشروع للإدارة (الحجوزات/الإشارات/السجل). */
+export async function fetchAdminProject(projectId: string): Promise<AdminProjectView> {
+  return apiFetch<AdminProjectView>(`/api/admin/delivery-v2/projects/${projectId}`);
 }
 
 export async function adminNotify(

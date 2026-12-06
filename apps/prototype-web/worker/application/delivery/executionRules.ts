@@ -259,6 +259,9 @@ export interface CasePartyRow {
   requesterIdentityId: string;
   driverIdentityId: string;
   bookingNo: number;
+  /** أسماء العرض لحمولة الإشعار (§12) — قد تكون null عند الشاحن. */
+  driverName?: string | null;
+  projectName?: string | null;
 }
 
 /** فتح حالة إدارة — حالة تحكم واحدة مفتوحة من كل نوع للحجز (idempotent)،
@@ -388,7 +391,13 @@ export async function notifyAdminCaseOpened(
             ? "dv2_a_objection"
             : "dv2_a_booking_moved_to_admin",
       targetPath: adminCaseTarget(caseId),
-      payload: { bookingNo: party.bookingNo, reason, kind },
+      payload: {
+        bookingNo: party.bookingNo,
+        reason,
+        kind,
+        driver: party.driverName ?? null,
+        project: party.projectName ?? null,
+      },
       idempotencyKey: `dv2_case_open:${kind}:${caseId}`,
     },
     now,
@@ -409,7 +418,11 @@ export async function notifyMovedToAdmin(
       identityId: party.requesterIdentityId,
       type: "dv2_o_moved_to_admin",
       targetPath: `/v2/bookings/${bookingId}`,
-      payload: { bookingNo: party.bookingNo },
+      payload: {
+        bookingNo: party.bookingNo,
+        driver: party.driverName ?? null,
+        project: party.projectName ?? null,
+      },
       idempotencyKey: `dv2_moved_admin_owner:${bookingId}`,
     },
     now,
@@ -420,7 +433,11 @@ export async function notifyMovedToAdmin(
       identityId: party.driverIdentityId,
       type: "dv2_d_moved_to_admin",
       targetPath: driverBookingTarget(bookingId),
-      payload: { bookingNo: party.bookingNo },
+      payload: {
+        bookingNo: party.bookingNo,
+        driver: party.driverName ?? null,
+        project: party.projectName ?? null,
+      },
       idempotencyKey: `dv2_moved_admin_driver:${bookingId}`,
     },
     now,

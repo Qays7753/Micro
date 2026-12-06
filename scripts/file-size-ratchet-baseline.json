@@ -28,7 +28,8 @@
     "delivery3c_client_foundation": "ديليفري v2 — الجزء 3ج (OPS-014، البناء المتصل 06/12/2026): الطبقة 5 دفعة الأساس — بذر خدمة التنفيذ deliveryExecutionV2Service ونمو كتالوجي ar/keys بنصوص 3ج الحرفية والباب +22 قيمة و8 أنواع، ومهايئ طابور الانقطاء G-07 (الموضع المسجل الثاني لتخزين المتصفح — مسجل في الحارس وسجل الكيانات الدائمة مع اختباريه)؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery3c_owner_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة صفحات صاحب المشروع — O-10 كاملة (BookingDetailPage بأوراق O-11 وكتلة المال وG-06) ووحدتا البطاقات والأوراق المشتركة وعقد إلغاء reasonKey؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery3c_o15_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة O-15 — بذر صفحة المبالغ OwnerMoneyPage (قائمة + صفحة السائق + O-11.6) ونمو O-09 بصف المباليد وصفوف القرار الجديدة والموجّه بقالبي مساري /v2/money؛ إرساءات مؤرخة بنفس-الـPR.",
-    "delivery3c_driver_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة السائق 5ج — بذر أوراق D-10 (DriverExecutionSheets) وبطاقات السائق (driverExecutionCards) ونمو DriverRequestsPages بعملي وتفاصيل الجاري وO-10 بتحويل المال النصي؛ إرساءات مؤرخة بنفس-الـPR."
+    "delivery3c_driver_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة السائق 5ج — بذر أوراق D-10 (DriverExecutionSheets) وبطاقات السائق (driverExecutionCards) ونمو DriverRequestsPages بعملي وتفاصيل الجاري وO-10 بتحويل المال النصي؛ إرساءات مؤرخة بنفس-الـPR.",
+    "delivery3c_admin_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة الإدارة 5د — بذر A-08 وA-09 وA-15 وعارض نصوص §12 (طبقة العرض) ونمو A-01 وعدادات الطابور الفعلية والموجّه بثلاثة مسارات وقوالبها وقراءة A-15 عبر الخدمة؛ إرساءات مؤرخة بنفس-الـPR."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -40,8 +41,8 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/MicroRouter.tsx": {
-      "nbLoc": 299,
-      "band": "NORMAL"
+      "nbLoc": 524,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/app/PrototypeServicesContext.tsx": {
       "nbLoc": 360,
@@ -88,7 +89,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts": {
-      "nbLoc": 71,
+      "nbLoc": 85,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/drafts/formDraftService.ts": {
@@ -920,19 +921,19 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/executionRules.ts": {
-      "nbLoc": 416,
+      "nbLoc": 433,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/executionSheets.ts": {
-      "nbLoc": 579,
+      "nbLoc": 612,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/ownerDecisions.ts": {
-      "nbLoc": 476,
+      "nbLoc": 489,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/adminCases.ts": {
-      "nbLoc": 588,
+      "nbLoc": 718,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/api/deliveryV2Execution.ts": {
@@ -940,7 +941,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts": {
-      "nbLoc": 451,
+      "nbLoc": 481,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx": {
@@ -978,6 +979,30 @@
     "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx": {
       "nbLoc": 535,
       "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx": {
+      "nbLoc": 90,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx": {
+      "nbLoc": 346,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx": {
+      "nbLoc": 147,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts": {
+      "nbLoc": 210,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx": {
+      "nbLoc": 222,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/application/delivery/index.ts": {
+      "nbLoc": 198,
+      "band": "NORMAL"
     }
   }
 }

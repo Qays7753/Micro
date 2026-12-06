@@ -15683,6 +15683,253 @@
         "trigger": "within-band growth from the typed-payload guard fix",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-AdminDeliveryCasesPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx",
+      "from": {
+        "nbLoc": 84,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 90,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): A-08 طابور الإدارة بفلاتره الستة وصفوفه؛ القيمة بعد تنسيق Prettier النهائي؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-AdminCaseDetailPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx",
+      "from": {
+        "nbLoc": 326,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 346,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): A-09 تفاصيل الحالة وورقة الإغلاق وقرار الاعتراض وA-16؛ القيمة بعد تنسيق Prettier النهائي؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-AdminProjectPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx",
+      "from": {
+        "nbLoc": 143,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 147,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): A-15 المشروع بأقسامه الثلاثة وورقة التنبيه؛ القيمة بعد تنسيق Prettier النهائي؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-notificationTexts",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 172,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 210,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): عارض نصوص الإشعارات §12 (في طبقة العرض — يستورد مكوّن المال)؛ القيمة بعد تنسيق Prettier النهائي؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-AdminDeliveryPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx",
+      "from": {
+        "nbLoc": 222,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 222,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): A-01: عدادات الحالات الفعلية من الطابور وتفتح A-08؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-MicroRouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 524,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): مسارات A-08/A-09/A-15 الثلاثة؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-routeTemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): قوالب مسارات الإدارة الثلاثة؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-deliveryExecutionV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 451,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 481,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): قراءة A-15 للإدارة عبر الخدمة؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-index",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/index.ts",
+      "from": {
+        "nbLoc": 198,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 198,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): تصدير fetchAdminProject ونوعه؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-worker-adminCases",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 588,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة): قراءة A-15 للمشروع (الحجوزات/الإشارات/السجل) واسم الطرفين في حمولات القرارات — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the 5d batch (names in payloads + A-15 read)",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-worker-executionRules",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/executionRules.ts",
+      "from": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة): أسماء العرض في واجهة CasePartyRow وحمولات إخطار الإدارة — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the 5d batch (names in payloads + A-15 read)",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-worker-executionSheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/executionSheets.ts",
+      "from": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 612,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة): اسم السائق في الحمل الموحّد وأسماء الطرفين في الحمولات — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the 5d batch (names in payloads + A-15 read)",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-worker-ownerDecisions",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/ownerDecisions.ts",
+      "from": {
+        "nbLoc": 476,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة): أسماء الطرفين في حمولات إشعارات الأوراق — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the 5d batch (names in payloads + A-15 read)",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

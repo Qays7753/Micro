@@ -163,6 +163,10 @@ const ROUTES: readonly string[] = [
    * السائق الواحد (+2 مسارين). */
   "/v2/money",
   "/v2/money/drv-x",
+  /* ديليفري v2 — الجزء 3ج (إدارة): A-08 وA-09 وA-15 (+3 مسارات). */
+  "/v2/admin/delivery/cases",
+  "/v2/admin/delivery/cases/case-x",
+  "/v2/admin/delivery/projects/prj-x",
   "/v2/driver/requests",
   "/v2/driver/requests/bk-x",
   "/v2/driver/work",

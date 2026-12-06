@@ -118,6 +118,9 @@ const SharedDriverEntryPage = lazy(() =>
 const BookingFormPage = lazy(() => import("@/pages/delivery/BookingFormPage"));
 const MyBookingsPage = lazy(() => import("@/pages/delivery/MyBookingsPage"));
 const OwnerMoneyPage = lazy(() => import("@/pages/delivery/OwnerMoneyPage"));
+const AdminDeliveryCasesPage = lazy(() => import("@/pages/delivery/AdminDeliveryCasesPage"));
+const AdminCaseDetailPage = lazy(() => import("@/pages/delivery/AdminCaseDetailPage"));
+const AdminProjectPage = lazy(() => import("@/pages/delivery/AdminProjectPage"));
 const BookingDetailPage = lazy(() => import("@/pages/delivery/BookingDetailPage"));
 const DriverRequestsPage = lazy(() =>
   import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverRequestsPage })),
@@ -452,6 +455,19 @@ export function MicroRouter() {
             <Route
               path="/v2/admin/delivery/projects/suspend"
               component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage))}
+            />
+            {/* 3ج — A-08/A-09 طابور الإدارة وA-15 المشروع. */}
+            <Route
+              path="/v2/admin/delivery/cases"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryCasesPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/cases/:caseId"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminCaseDetailPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/projects/:projectId"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectPage))}
             />
 
             <Route path="/ask" component={AskMicro} />

@@ -151,6 +151,7 @@ export interface AdminCaseDetail {
   };
   booking: {
     id: string;
+    projectId: string;
     bookingNo: number;
     status: string;
     needType: string;
@@ -256,6 +257,7 @@ export async function getAdminCase(db: Db, caseId: string): Promise<AdminCaseDet
     },
     booking: {
       id: booking.id,
+      projectId: booking.projectId,
       bookingNo: booking.bookingNo,
       status: booking.status,
       needType: booking.needType,
@@ -403,7 +405,12 @@ export async function adminCloseBooking(
         identityId: party.identityId,
         type: party.type,
         targetPath: party.path,
-        payload: { bookingNo: booking.bookingNo, note },
+        payload: {
+          bookingNo: booking.bookingNo,
+          note,
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
         idempotencyKey: `dv2_admin_close:${party.type}:${bookingId}`,
       },
       now,
@@ -606,4 +613,133 @@ export async function adminNotifyProject(
     },
     now,
   );
+}
+
+/* ─── A-15: المشروع للإدارة (الحجوزات/الإشارات/السجل) ───────────────────── */
+
+export interface AdminProjectBookingRow {
+  bookingId: string;
+  bookingNo: number;
+  status: string;
+  effectiveStatus: string;
+  needType: string;
+  fullDay: boolean;
+  createdAt: number;
+  agreedFareMinor: string | null;
+  offeredFareMinor: string | null;
+  driverName: string | null;
+  notCompletedReason: string | null;
+  statusReason: string | null;
+}
+
+export interface AdminProjectFlagRow {
+  kind: string;
+  reason: string | null;
+  createdAt: number;
+}
+
+export interface AdminProjectLogRow {
+  at: number;
+  kind: string;
+  bookingNo: number | null;
+  text: string;
+}
+
+export interface AdminProjectView {
+  projectId: string;
+  projectName: string;
+  suspended: boolean;
+  suspensionReason: string | null;
+  bookings: AdminProjectBookingRow[];
+  flags: AdminProjectFlagRow[];
+  log: AdminProjectLogRow[];
+}
+
+export async function getAdminProject(db: Db, projectId: string): Promise<AdminProjectView> {
+  const project = await db
+    .prepare(
+      "SELECT id, name, delivery_suspended_at, delivery_suspended_reason FROM network_project WHERE id = ?",
+    )
+    .bind(projectId)
+    .first<Record<string, unknown>>();
+  if (project === null) throw new HttpError(404, "not_found", { reason: "project_not_found" });
+  const bookingRows = await db
+    .prepare(
+      "SELECT b.id, b.booking_no, b.status, b.need_type, b.full_day, b.created_at, b.agreed_fare_minor, b.offered_fare_minor, " +
+        "b.not_completed_reason, b.status_reason, d.v2_last_submitted_json AS driver_json FROM delivery_booking b " +
+        "JOIN driver_profile d ON d.id = b.driver_profile_id WHERE b.project_id = ? ORDER BY b.created_at DESC LIMIT 100",
+    )
+    .bind(projectId)
+    .all<Record<string, unknown>>();
+  const bookings: AdminProjectBookingRow[] = bookingRows.results.map(row => {
+    let driverName: string | null = null;
+    try {
+      const snapshot = JSON.parse(String(row.driver_json ?? "null")) as {
+        s1?: { displayName?: string } | null;
+      } | null;
+      driverName = snapshot?.s1?.displayName ?? null;
+    } catch {
+      driverName = null;
+    }
+    return {
+      bookingId: rowString(row, "id"),
+      bookingNo: rowNumber(row, "booking_no"),
+      status: rowString(row, "status"),
+      effectiveStatus: rowString(row, "status"),
+      needType: rowString(row, "need_type"),
+      fullDay: Number(row.full_day) === 1,
+      createdAt: rowNumber(row, "created_at"),
+      agreedFareMinor:
+        row.agreed_fare_minor === null || row.agreed_fare_minor === undefined
+          ? null
+          : String(row.agreed_fare_minor),
+      offeredFareMinor:
+        row.offered_fare_minor === null || row.offered_fare_minor === undefined
+          ? null
+          : String(row.offered_fare_minor),
+      driverName,
+      notCompletedReason:
+        row.not_completed_reason === null || row.not_completed_reason === undefined
+          ? null
+          : String(row.not_completed_reason),
+      statusReason:
+        row.status_reason === null || row.status_reason === undefined ? null : String(row.status_reason),
+    };
+  });
+  const flagRows = await db
+    .prepare(
+      "SELECT kind, reason, created_at FROM delivery_flag WHERE project_id = ? ORDER BY created_at DESC LIMIT 100",
+    )
+    .bind(projectId)
+    .all<Record<string, unknown>>();
+  const flags: AdminProjectFlagRow[] = flagRows.results.map(row => ({
+    kind: rowString(row, "kind"),
+    reason: row.reason === null || row.reason === undefined ? null : String(row.reason),
+    createdAt: rowNumber(row, "created_at"),
+  }));
+  const eventRows = await db
+    .prepare(
+      "SELECT e.event_type, e.actor_kind, e.detail_json, e.created_at, b.booking_no FROM delivery_booking_event e " +
+        "JOIN delivery_booking b ON b.id = e.booking_id WHERE b.project_id = ? ORDER BY e.created_at DESC, e.id DESC LIMIT 100",
+    )
+    .bind(projectId)
+    .all<Record<string, unknown>>();
+  const log: AdminProjectLogRow[] = eventRows.results.map(row => ({
+    at: rowNumber(row, "created_at"),
+    kind: rowString(row, "event_type"),
+    bookingNo: row.booking_no === null || row.booking_no === undefined ? null : rowNumber(row, "booking_no"),
+    text: rowString(row, "detail_json"),
+  }));
+  return {
+    projectId,
+    projectName: rowString(project, "name"),
+    suspended: project.delivery_suspended_at !== null && project.delivery_suspended_at !== undefined,
+    suspensionReason:
+      project.delivery_suspended_reason === null || project.delivery_suspended_reason === undefined
+        ? null
+        : String(project.delivery_suspended_reason),
+    bookings,
+    flags,
+    log,
+  };
 }

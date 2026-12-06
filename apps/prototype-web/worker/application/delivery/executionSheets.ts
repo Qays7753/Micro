@@ -56,6 +56,7 @@ export interface ExecutionBookingRow {
   requesterIdentityId: string;
   status: string;
   needType: string;
+  driverName: string | null;
   fullDay: boolean;
   offeredFareMinor: string | null;
   agreedFareMinor: string | null;
@@ -93,13 +94,23 @@ function minorOrNull(row: Record<string, unknown>, column: string): string | nul
 export async function loadExecutionBooking(db: Db, bookingId: string): Promise<ExecutionBookingRow> {
   const row = await db
     .prepare(
-      "SELECT b.*, p.name AS project_name, p.delivery_suspended_at, d.identity_id AS driver_identity_id " +
+      "SELECT b.*, p.name AS project_name, p.delivery_suspended_at, d.identity_id AS driver_identity_id, " +
+        "d.v2_last_submitted_json AS driver_json " +
         "FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
         "JOIN driver_profile d ON d.id = b.driver_profile_id WHERE b.id = ?",
     )
     .bind(bookingId)
     .first<Record<string, unknown>>();
   if (row === null) throw new HttpError(404, "not_found", { reason: "booking_not_found" });
+  let driverDisplayName: string | null = null;
+  try {
+    const snapshot = JSON.parse(String(row.driver_json ?? "null")) as {
+      s1?: { displayName?: string } | null;
+    } | null;
+    driverDisplayName = snapshot?.s1?.displayName ?? null;
+  } catch {
+    driverDisplayName = null;
+  }
   let codFareMode: "owner_pays" | "driver_deducts" | null = null;
   let recipientName: string | null = null;
   try {
@@ -125,6 +136,7 @@ export async function loadExecutionBooking(db: Db, bookingId: string): Promise<E
     requesterIdentityId: rowString(row, "requester_identity_id"),
     status: rowString(row, "status"),
     needType: rowString(row, "need_type"),
+    driverName: driverDisplayName,
     fullDay: Number(row.full_day) === 1,
     offeredFareMinor: minorOrNull(row, "offered_fare_minor"),
     agreedFareMinor: minorOrNull(row, "agreed_fare_minor"),
@@ -217,7 +229,12 @@ export async function driverRecordPickup(
       identityId: booking.requesterIdentityId,
       type: afterNoShow ? "dv2_o_pickup_after_no_show" : "dv2_o_pickup_recorded",
       targetPath: `/v2/bookings/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo, fullDay: booking.fullDay },
+      payload: {
+        bookingNo: booking.bookingNo,
+        fullDay: booking.fullDay,
+        driver: booking.driverName,
+        project: booking.projectName,
+      },
       idempotencyKey: `dv2_pickup:${bookingId}`,
     },
     now,
@@ -370,7 +387,13 @@ export async function driverRecordFailure(
       identityId: booking.requesterIdentityId,
       type: "dv2_o_delivery_failed_recorded",
       targetPath: `/v2/bookings/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo, reasonKey, fullDay: booking.fullDay },
+      payload: {
+        bookingNo: booking.bookingNo,
+        reasonKey,
+        fullDay: booking.fullDay,
+        driver: booking.driverName,
+        project: booking.projectName,
+      },
       idempotencyKey: `dv2_failed:${bookingId}`,
     },
     now,
@@ -418,7 +441,7 @@ export async function driverRecordReturn(
       identityId: booking.requesterIdentityId,
       type: "dv2_o_return_recorded",
       targetPath: `/v2/bookings/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo },
+      payload: { bookingNo: booking.bookingNo, driver: booking.driverName, project: booking.projectName },
       idempotencyKey: `dv2_returned:${bookingId}`,
     },
     now,
@@ -531,7 +554,12 @@ export async function driverHandOverMoney(
       identityId: booking.requesterIdentityId,
       type: "dv2_o_money_handed",
       targetPath: ownerMoneyTarget(booking.driverProfileId),
-      payload: { bookingNo: booking.bookingNo, amountMinor: netMinor },
+      payload: {
+        bookingNo: booking.bookingNo,
+        amountMinor: netMinor,
+        driver: booking.driverName,
+        project: booking.projectName,
+      },
       idempotencyKey: `dv2_money_handed:${bookingId}`,
     },
     now,
@@ -592,7 +620,12 @@ export async function driverCancelAfterConfirm(
       identityId: booking.requesterIdentityId,
       type: "dv2_o_driver_cancelled_after_confirm",
       targetPath: `/v2/bookings/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo, reasonKey },
+      payload: {
+        bookingNo: booking.bookingNo,
+        reasonKey,
+        driver: booking.driverName,
+        project: booking.projectName,
+      },
       idempotencyKey: `dv2_driver_cancelled:${bookingId}`,
     },
     now,

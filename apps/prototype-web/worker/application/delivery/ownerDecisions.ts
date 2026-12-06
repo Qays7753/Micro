@@ -92,7 +92,7 @@ export async function ownerRecordNoShow(
       identityId: booking.driverIdentityId,
       type: "dv2_d_no_show_recorded",
       targetPath: `/v2/driver/requests/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo },
+      payload: { bookingNo: booking.bookingNo, driver: booking.driverName, project: booking.projectName },
       idempotencyKey: `dv2_no_show:${bookingId}`,
     },
     now,
@@ -169,7 +169,12 @@ export async function ownerConfirmArrival(
       type:
         receivedMinor === null ? "dv2_d_completion_confirmed" : "dv2_d_owner_recorded_delivery_and_payment",
       targetPath: `/v2/driver/requests/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo, amountMinor: receivedMinor },
+      payload: {
+        bookingNo: booking.bookingNo,
+        amountMinor: receivedMinor,
+        driver: booking.driverName,
+        project: booking.projectName,
+      },
       idempotencyKey: `dv2_arrived:${bookingId}`,
     },
     now,
@@ -205,6 +210,8 @@ export async function ownerReportNotArrived(
     requesterIdentityId: booking.requesterIdentityId,
     driverIdentityId: booking.driverIdentityId,
     bookingNo: booking.bookingNo,
+    driverName: booking.driverName,
+    projectName: booking.projectName,
   };
   const opened = await openAdminCase(
     db,
@@ -256,6 +263,8 @@ export async function ownerReportProblem(
     requesterIdentityId: booking.requesterIdentityId,
     driverIdentityId: booking.driverIdentityId,
     bookingNo: booking.bookingNo,
+    driverName: booking.driverName,
+    projectName: booking.projectName,
   };
   const opened = await openAdminCase(
     db,
@@ -320,7 +329,7 @@ export async function ownerConfirmCompletion(
       identityId: booking.driverIdentityId,
       type: "dv2_d_completion_confirmed",
       targetPath: `/v2/driver/requests/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo },
+      payload: { bookingNo: booking.bookingNo, driver: booking.driverName, project: booking.projectName },
       idempotencyKey: `dv2_completion:${bookingId}`,
     },
     now,
@@ -486,6 +495,8 @@ export async function fileReport(
       requesterIdentityId: booking.requesterIdentityId,
       driverIdentityId: booking.driverIdentityId,
       bookingNo: booking.bookingNo,
+      driverName: booking.driverName,
+      projectName: booking.projectName,
     },
     opened.caseId,
     "report",

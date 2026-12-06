@@ -54,6 +54,7 @@ import {
 import {
   adminCaseQueueSummary,
   adminCloseBooking,
+  getAdminProject,
   adminCloseReport,
   adminNotifyDriver,
   adminNotifyProject,
@@ -496,6 +497,11 @@ async function postAdminNotify(ctx: RouteContext, auth: AuthenticatedContext): P
   return jsonResponse({ ok: true });
 }
 
+async function getAdminProjectView(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const view = await getAdminProject(ctx.env.DB, pathId(ctx, "projectId"));
+  return jsonResponse({ ...view });
+}
+
 export function registerDeliveryV2ExecutionRoutes(router: ApiRouter): void {
   // أوراق تنفيذ السائق (D-10/D-09) — خلف الجلسة والمفتاح وملف السائق.
   router.post("api/delivery-v2/driver/bookings/:id/pickup", ownerGated(postPickup));
@@ -524,4 +530,5 @@ export function registerDeliveryV2ExecutionRoutes(router: ApiRouter): void {
   router.post("api/admin/delivery-v2/cases/:caseId/no-show-decision", adminDeliveryGated(postNoShowDecision));
   router.post("api/admin/delivery-v2/bookings/:bookingId/close", adminDeliveryGated(postAdminCloseBooking));
   router.post("api/admin/delivery-v2/notify", adminDeliveryGated(postAdminNotify));
+  router.get("api/admin/delivery-v2/projects/:projectId", adminDeliveryGated(getAdminProjectView));
 }

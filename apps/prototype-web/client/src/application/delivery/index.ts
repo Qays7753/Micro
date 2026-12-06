@@ -189,6 +189,8 @@ export {
   adminNoShowDecision,
   adminCloseBooking,
   adminNotify,
+  fetchAdminProject,
+  type AdminProjectView as DeliveryV2AdminProjectView,
   queueDriverSheet,
   flushOutbox,
   readOutbox,
