@@ -1,11 +1,12 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ23 الحالية 0001–0023) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ24 الحالية 0001–0024) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
  * سائق ديليفري v2 للجزء 3أ و0023_delivery_v2_booking.sql الدليل والحجز
- * والرد للجزء 3ب) وعلى
+ * والرد للجزء 3ب و0024_delivery_v2_execution.sql التنفيذ والإغلاق
+ * والمال للجزء 3ج) وعلى
  * طباعة الفرق عند أي حالة أخرى بلا سجل. البيانات مولّدة آليًا فوق
  * PostgreSQL 17 من ملفات الهجرات نفسها، واختبار scripts/db-migrate.test.mjs
  * يعيد اشتقاقها من الملفات الحية في كل تشغيل ويثبت التطابق حرفيًا
@@ -21,9 +22,9 @@
 
 export const B_TABLES = `
   absence_event ask_consent ask_daily_usage balance_line
-  box daily_statement delivery_booking delivery_booking_event
+  box daily_statement delivery_admin_case delivery_booking delivery_booking_event
   delivery_case delivery_change_proposal delivery_consent_proposal delivery_driver_event
-  delivery_event delivery_project_profile delivery_execution delivery_favorite_driver delivery_quote delivery_request
+  delivery_event delivery_flag delivery_project_profile delivery_execution delivery_favorite_driver delivery_quote delivery_request
   delivery_route_request   driver_evidence driver_invitation driver_profile driver_profile_change
   driver_route driver_route_price driver_vehicle idempotency
   identity_suspension ledger_entry ledger_posting listing_media
@@ -49,7 +50,8 @@ export const B_COLUMNS = {
   balance_line: "counterparty_name direction id kind origin_on origin_operation_id project_id sale_id",
   box: "created_at created_on id kind opening_status project_id status",
   daily_statement: "confirmed_at created_at difference_note driver_profile_id id items_json requester_identity_id statement_date status supplement_of total_minor",
-  delivery_booking: "admin_case_id agreed_fare_minor agreement_copy_json arrival_end arrival_start apology_reason booking_no cod_amount_minor cod_status created_at draft_key driver_profile_id driver_responded_at expired_at full_day full_day_price_minor id load_class modified_at need_type no_show_objected_at no_show_reported_at no_reply_reminded_at not_completed_reason offered_fare_minor payload_json pickup_at piece_count price_decided_at project_id rating_window_until ready_from requester_identity_id status status_reason updated_at vehicle_type_required weight_band",
+  delivery_booking: "admin_case_id admin_counted_on admin_note agreed_fare_minor agreement_copy_json apology_reason arrival_end arrival_start auto_close_reminded_at booking_no closed_at closed_kind cod_amount_minor cod_confirmed_at cod_handed_at cod_not_received_reason cod_received_minor cod_recorded_by cod_status created_at delivered_at delivery_day_reminded_at draft_key driver_profile_id driver_responded_at expired_at failed_at failure_reason full_day full_day_price_minor id load_class modified_at need_type no_reply_reminded_at no_show_objected_at no_show_reported_at no_show_settled_at not_completed_reason offered_fare_minor payload_json pickup_at pickup_recorded_at pickup_reminded_at piece_count price_decided_at project_id rating_window_until ready_from requester_identity_id returned_at status status_reason updated_at vehicle_type_required weight_band",
+  delivery_admin_case: "booking_id counted_on created_at id kind note opened_at reason reporter_identity_id reporter_side resolution_note resolved_at resolved_by_identity_id",
   delivery_booking_event: "actor_identity_id actor_kind axis booking_id created_at detail_json event_type id",
   delivery_case: "closed_at closed_by created_at details id reason reporter_identity_id request_id resolution_note status",
   delivery_change_proposal: "changes_json created_at decided_at decided_by_identity_id decision_note id proposed_by_identity_id request_id resulting_agreement_version status updated_at",
@@ -57,6 +59,7 @@ export const B_COLUMNS = {
   delivery_driver_event: "actor_identity_id actor_kind created_at detail_json driver_profile_id event_type id",
   delivery_project_profile: "booking_consent_at booking_consent_text created_at location_area location_description location_governorate owner_display_name owner_phone project_id updated_at",
   delivery_event: "actor_identity_id axis created_at event_type from_value id reason request_id to_value",
+  delivery_flag: "booking_id created_at driver_profile_id id ignored_at kind project_id reason side",
   delivery_execution: "confirmation_requested_at confirmation_status contact_status execution_status goods_location money_status request_id updated_at",
   delivery_favorite_driver: "created_at driver_profile_id id project_id",
   delivery_quote: "created_at driver_profile_id fare_minor id request_id scope_json superseded_by valid_until",
@@ -111,16 +114,16 @@ export const B_COLUMNS = {
   workspace_member: "granted_at granted_by_identity_id identity_id role status workspace_id",
 };
 
-/** فهارس الحالة B (150) — A = B − الجديدة + المسقطة. */
+/** فهارس الحالة B (160) — A = B − الجديدة + المسقطة. */
 export const B_INDEXES = `
   absence_event_pkey ask_consent_pkey ask_daily_usage_pkey balance_line_pkey box_pkey
-  daily_statement_pkey delivery_booking_booking_no_key delivery_booking_event_pkey delivery_booking_pkey delivery_case_pkey
+  daily_statement_pkey delivery_admin_case_pkey delivery_booking_booking_no_key delivery_booking_event_pkey delivery_booking_pkey delivery_case_pkey
   delivery_change_proposal_pkey delivery_consent_proposal_pkey delivery_driver_event_pkey delivery_event_pkey delivery_execution_pkey
-  delivery_favorite_driver_pkey delivery_project_profile_pkey delivery_quote_pkey delivery_request_pkey delivery_route_request_pkey driver_evidence_pkey driver_invitation_pkey driver_profile_change_pkey
+  delivery_favorite_driver_pkey delivery_flag_pkey delivery_project_profile_pkey delivery_quote_pkey delivery_request_pkey delivery_route_request_pkey driver_evidence_pkey driver_invitation_pkey driver_profile_change_pkey
   driver_profile_pkey driver_route_pkey driver_route_price_pkey driver_vehicle_pkey idempotency_pkey
-  identity_suspension_pkey idx_audit_object idx_change_request_status idx_consent_request_status uq_delivery_booking_draft_key idx_delivery_booking_driver idx_delivery_booking_driver_status
-  idx_delivery_booking_event_booking idx_delivery_booking_project idx_delivery_booking_project_status idx_delivery_booking_status_arrival idx_delivery_case_reporter idx_delivery_case_request
-  idx_delivery_driver_event_driver idx_delivery_event_request idx_delivery_favorite_driver idx_driver_profile_change_driver idx_driver_profile_change_status idx_driver_profile_identity
+  identity_suspension_pkey idx_audit_object idx_change_request_status idx_consent_request_status uq_delivery_booking_draft_key idx_delivery_admin_case_booking idx_delivery_admin_case_open idx_delivery_booking_driver idx_delivery_booking_driver_cod idx_delivery_booking_driver_status
+  idx_delivery_booking_event_booking idx_delivery_booking_execution_open idx_delivery_booking_project idx_delivery_booking_project_cod idx_delivery_booking_project_status idx_delivery_booking_status_arrival idx_delivery_case_reporter idx_delivery_case_request
+  idx_delivery_driver_event_driver idx_delivery_event_request idx_delivery_favorite_driver idx_delivery_flag_booking idx_delivery_flag_side_driver idx_delivery_flag_side_project idx_driver_profile_change_driver idx_driver_profile_change_status idx_driver_profile_identity
   idx_driver_route_driver idx_driver_route_price_driver idx_driver_vehicle_plate idx_evidence_driver idx_execution_confirmation_pending
   idx_identity_suspension_active idx_identity_suspension_identity idx_listing_media_media idx_listing_public idx_listing_vendor
   idx_manage_migration_workspace idx_manage_owner_identity idx_manage_owner_linked_one idx_manage_v2_balance_line_origin idx_manage_v2_balance_line_party
@@ -146,12 +149,12 @@ export const B_INDEXES = `
   .trim()
   .split(/\s+/);
 
-/** أسماء قيود الحالة B (253) — A = B − الجديدة + المسقطة. */
+/** أسماء قيود الحالة B (268) — A = B − الجديدة + المسقطة. */
 export const B_CONSTRAINT_NAMES = `
   absence_event_pkey ask_consent_identity_id_fkey ask_consent_pkey ask_daily_usage_identity_id_fkey
   ask_daily_usage_pkey balance_line_pkey box_pkey daily_statement_driver_profile_id_fkey
-  daily_statement_pkey daily_statement_requester_identity_id_fkey daily_statement_status_check delivery_booking_admin_case_id_fkey
-  delivery_booking_booking_no_key delivery_booking_cod_status_check delivery_booking_driver_profile_id_fkey delivery_booking_event_actor_identity_id_fkey
+  daily_statement_pkey daily_statement_requester_identity_id_fkey daily_statement_status_check delivery_admin_case_booking_id_fkey delivery_admin_case_counted_on_check delivery_admin_case_kind_check delivery_admin_case_pkey delivery_admin_case_reporter_identity_id_fkey delivery_admin_case_reporter_side_check delivery_admin_case_resolved_by_identity_id_fkey
+  delivery_booking_admin_case_id_fkey delivery_booking_admin_counted_on_check delivery_booking_booking_no_key delivery_booking_closed_kind_check delivery_booking_cod_recorded_by_check delivery_booking_cod_status_check delivery_booking_driver_profile_id_fkey delivery_booking_event_actor_identity_id_fkey
   delivery_booking_event_actor_kind_check delivery_booking_event_axis_check delivery_booking_event_booking_id_fkey delivery_booking_event_pkey
   delivery_booking_load_class_check delivery_booking_need_type_check delivery_booking_not_completed_reason_check delivery_booking_piece_count_check
   delivery_booking_pkey delivery_booking_project_id_fkey delivery_booking_requester_identity_id_fkey delivery_booking_status_check
@@ -163,7 +166,7 @@ export const B_CONSTRAINT_NAMES = `
   delivery_event_pkey delivery_event_request_id_fkey delivery_execution_confirmation_status_check delivery_execution_contact_status_check
   delivery_execution_execution_status_check delivery_execution_goods_location_check delivery_execution_money_status_check delivery_execution_pkey
   delivery_execution_request_id_fkey delivery_favorite_driver_driver_profile_id_fkey
-  delivery_favorite_driver_pkey delivery_favorite_driver_project_id_fkey delivery_project_profile_pkey
+  delivery_flag_booking_id_fkey delivery_flag_driver_profile_id_fkey delivery_flag_pkey delivery_flag_project_id_fkey delivery_flag_side_check delivery_favorite_driver_pkey delivery_favorite_driver_project_id_fkey delivery_project_profile_pkey
   delivery_project_profile_project_id_fkey delivery_quote_pkey delivery_quote_request_id_fkey delivery_request_collection_content_check
   delivery_request_driver_profile_id_fkey delivery_request_load_class_check delivery_request_need_type_check delivery_request_piece_count_check
   delivery_request_pkey delivery_request_pricing_mode_check delivery_request_requester_identity_id_fkey delivery_request_status_check
