@@ -194,6 +194,14 @@ const SURFACE_ROUTES: readonly string[] = [
   "/d/:driverNo",
   "/v2/bookings",
   "/v2/bookings/:bookingId",
+  /* ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026): المبالغ O-15 بصفحتيها
+   * وطابور الإدارة A-08/A-09 والمشروع A-15 — أسطح كروم صادقة (لا أوراق
+   * عمق: القرارات صفحات حالات لا محررات). */
+  "/v2/money",
+  "/v2/money/:driverProfileId",
+  "/v2/admin/delivery/cases",
+  "/v2/admin/delivery/cases/:caseId",
+  "/v2/admin/delivery/projects/:projectId",
   "/v2/driver/requests",
   "/v2/driver/requests/:bookingId",
   "/v2/driver/work",

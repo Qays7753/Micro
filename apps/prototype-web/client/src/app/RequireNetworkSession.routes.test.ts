@@ -50,7 +50,10 @@ function isManageFamilyRoute(path: string): boolean {
      * كلها بجلسة موثّقة فقط (O-05/O-07/O-09/O-10/V-04)، وهي خارج عائلة
      * مانج فتُضاف هنا للسماح بغلفها المقصود دون كسر العقد الميكانيكي. */
     path === "/v2/quick-project" ||
-    path.startsWith("/v2/booking")
+    path.startsWith("/v2/booking") ||
+    /* ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026): المبالغ لدى السائقين
+     * O-15 بصفحتيها — مال المشروع وجلسة موثّقة فقط (ر-ص9). */
+    path.startsWith("/v2/money")
   );
 }
 
