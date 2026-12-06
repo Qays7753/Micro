@@ -205,10 +205,14 @@ describe("2أ item 4 — the permanent event logs are append-only", () => {
       )
       .bind("dp_bookinglog", identity!.id)
       .run();
+    /* ديليفري v2 — الجزء 3ب (نفس-الـPR): مواعيد الطلب المزروع للسجل
+     * مستقبلية كي لا تُنهيه قاعدة 3ب «انتهاء بلا رد عند بداية_الوصول»
+     * ويبقى اختبار التكتلة أدناه صفر-انتقالات (المكوث الآمن لا الخمول
+     * الكاذب) — القاعدة نفسها مثبتة باختباراتها في 3ب. */
     await db
       .prepare(
         "INSERT INTO delivery_booking (id, booking_no, project_id, driver_profile_id, requester_identity_id, need_type, payload_json, ready_from, arrival_start, arrival_end, status, created_at, updated_at) " +
-          "VALUES ('bk_logprobe', 20001, ?, ?, ?, 'deliver_to_customer', '{}', 1, 2, 3, 'awaiting_driver', 1, 1)",
+          "VALUES ('bk_logprobe', 20001, ?, ?, ?, 'deliver_to_customer', '{}', 999999999000, 1000086400000, 1000172800000, 'awaiting_driver', 1, 1)",
       )
       .bind("prj_bookinglog", "dp_bookinglog", identity!.id)
       .run();
