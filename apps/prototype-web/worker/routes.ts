@@ -42,6 +42,7 @@ import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
 import { registerDeliveryV2DriverRoutes } from "./api/deliveryV2Driver.ts";
 import { registerDeliveryV2BookingRoutes } from "./api/deliveryV2Booking.ts";
+import { registerDeliveryV2ExecutionRoutes } from "./api/deliveryV2Execution.ts";
 import { registerManageRoutes } from "./routes.manage.ts";
 import { registerManageV2Routes } from "./api/manageV2.ts";
 import { registerManageV2ProductRoutes } from "./api/manageV2Products.ts";
@@ -331,6 +332,7 @@ export function buildRouter(): ApiRouter {
   // behind the delivery_v2 flag inside the module itself.
   registerDeliveryV2DriverRoutes(router);
   registerDeliveryV2BookingRoutes(router);
+  registerDeliveryV2ExecutionRoutes(router);
   registerManageRoutes(router);
   registerManageV2Routes(router);
   registerManageV2ProductRoutes(router);

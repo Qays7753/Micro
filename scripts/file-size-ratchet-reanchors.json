@@ -15189,6 +15189,25 @@
         "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery3c-2026-12-06-executionapi",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 4/5 API): باب API التنفيذ — أوراق السائق السبع (الأربع بوقت الجهاز G-07 والاعتراض وتسليم المبلغ والإلغاء بعد التأكيد) وأوراق صاحب المشروع الست والبلاغ المشترك ومعاينة الصافي من الخادم وقراءات O-15 وتأكيدها (19 مسارًا كلها فاشلة مغلقة خلف المفتاح خلف الجلسة والإدارية خلف admin) بنمط deliveryV2Booking نفسه — ملف جديد يدخل WATCH بمدخل مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }
