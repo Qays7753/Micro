@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "e187c0c8f7f4ab49d59bb17d0c03c44c080e9aac",
+  "head": "cb6ba3e688346a59e20a8c423367d4e9ce87a814",
   "pages": {
-    "total": 99,
+    "total": 103,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -202,6 +202,12 @@
           "pages/delivery/AdminDeliveryPage.dom.test.tsx"
         ]
       },
+      "pages/delivery/AdminDocumentsPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminLists4a.dom.test.tsx"
+        ]
+      },
       "pages/delivery/AdminDriverLogPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -226,6 +232,12 @@
           "pages/delivery/AdminConsole.dom.test.tsx"
         ]
       },
+      "pages/delivery/AdminFlagsPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminLists4a.dom.test.tsx"
+        ]
+      },
       "pages/delivery/AdminProfileChangePage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -236,6 +248,12 @@
         "kind": "direct",
         "evidence": [
           "pages/delivery/AdminDeliveryCases.dom.test.tsx"
+        ]
+      },
+      "pages/delivery/AdminRouteRequestsPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/AdminLists4a.dom.test.tsx"
         ]
       },
       "pages/delivery/AdminSuspendDriverPage.tsx": {
@@ -307,6 +325,12 @@
       "pages/delivery/DriverLogPage.tsx": {
         "kind": "direct",
         "evidence": []
+      },
+      "pages/delivery/DriverPickerPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/delivery/DriverPickerPage.dom.test.tsx"
+        ]
       },
       "pages/delivery/DriverPricesPage.tsx": {
         "kind": "direct",

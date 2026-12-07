@@ -30,6 +30,7 @@ import {
   STUCK_HOURS,
 } from "./executionRules.ts";
 import type { DeliveryV2Settings } from "./settings.ts";
+import { dropOpenProposal } from "./proposals.ts";
 
 export interface ExecutionTickResult {
   transitions: number;
@@ -94,6 +95,8 @@ async function autoCloseDelivered(db: Db, now: number): Promise<{ transitions: n
       .run();
     if (Number(result.meta.changes ?? 0) === 0) continue;
     transitions += 1;
+    // 4أ/ر-ص7: الإغلاق التلقائي يسقط أي اقتراح مفتوح — سطر بلا إشعار.
+    await dropOpenProposal(db, bookingId, now);
     await bookingEvent(db, bookingId, "system", null, "auto_closed_completed", "status", {}, now);
   }
   return { transitions };
@@ -158,6 +161,8 @@ async function expireConfirmedStale(db: Db, now: number): Promise<{ transitions:
       .run();
     if (Number(result.meta.changes ?? 0) === 0) continue;
     transitions += 1;
+    // 4أ/ر-ص7: «مؤكد بلا حركة ← لم يكتمل» يسقط أي اقتراح مفتوح.
+    await dropOpenProposal(db, bookingId, now);
     await bookingEvent(db, bookingId, "system", null, "stale_not_completed", "status", {}, now);
   }
   return { transitions };

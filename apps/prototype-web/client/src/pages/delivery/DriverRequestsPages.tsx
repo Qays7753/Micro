@@ -7,13 +7,17 @@
  * G-07 (طابور الانقطاء: تُحفظ بوقت الضغط وتُرسل وحدها عند عودة
  * الاتصال بوقتها الأصلي) والاعتراض على «لم يحضر» (قرار 18) و«سلّمت
  * المبلغ» (ر-ص9) وإلغاء السائق بعد التأكيد (11.3) وG-06 البلاغ.
+ * 4أ: D-07 «وافق على الكل» (طلبات المشروع نفسه في اليوم نفسه بضغطة —
+ * وقت جلب واحد وكل طلب بسعره)، وG-08 للسائق (إنشاء ورد وأجرة الإرجاع
+ * قرار 19 بعد «أرجعت الغرض» داخل 48 ساعة من الإغلاق).
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText, formatDeliveryMinor } from "@/components/delivery/Money";
 import {
+  driverApproveAll,
   driverApproveRequest,
   driverApologizeRequest,
   fetchDriverRequestDetail,
@@ -23,6 +27,13 @@ import {
   type DeliveryV2BookingRow as BookingRow,
 } from "@/application/delivery";
 import { driverCard, type DriverCardButton } from "./driverExecutionCards";
+import { businessDateFromTimestamp } from "@/presentation/formatters";
+import {
+  OpenProposalSection,
+  ProposalCreateSheet,
+  proposalFareHint,
+} from "@/components/delivery/ProposalSheet";
+import { ApproveAllSheet } from "@/components/delivery/DriverApproveAllSheet";
 import {
   DeliverSheet,
   DriverCancelSheet,
@@ -39,6 +50,21 @@ import {
 
 const HOUR = 60 * 60 * 1000;
 
+/** 4أ — قرار 19: نافذة اقتراح أجرة الإرجاع بعد الإغلاق (48 ساعة). */
+const RETURN_FARE_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+/** 4أ — G-08 للمواقف نفسها (تعكس PROPOSAL_ALLOWED_STATUSES حرفيًا). */
+function statusAllowsProposal(status: string): boolean {
+  return status === "confirmed" || status === "with_driver" || status === "delivery_failed";
+}
+
+/** 4أ — D-05: تجميع طلبات المشروع نفسه في اليوم نفسه (بتاريخ الوصول
+ *  بتوقيت عمّان — عبر أداة الأعمال القانونية لا قصًا خامًا R4/M-08). */
+function groupKeyOf(row: BookingRow): string {
+  const day = businessDateFromTimestamp(new Date(row.arrivalStart).toISOString());
+  return `${row.projectName ?? "—"}·${day ?? ""}`;
+}
+
 type D09Sheet =
   | "approve"
   | "apologize"
@@ -50,17 +76,36 @@ type D09Sheet =
   | "hand"
   | "cancel"
   | "report"
+  | "proposal"
+  | "return_fare"
   | null;
 
 export function DriverRequestsPage() {
   const [, navigate] = useLocation();
   const [view, setView] = useState<Awaited<ReturnType<typeof fetchDeliveryV2DriverRequests>> | null>(null);
+  /* 4أ — D-07: ورقة «وافق على الكل» لمجموعة طلبات المشروع نفسه باليوم نفسه. */
+  const [approveAllGroup, setApproveAllGroup] = useState<BookingRow[] | null>(null);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     fetchDeliveryV2DriverRequests()
       .then(result => setView(result))
       .catch(() => setView(null));
   }, []);
+  useEffect(reload, [reload]);
+
+  /* 4أ — D-05: مجموعات «المشروع نفسه في اليوم نفسه» (رأس المجموعة فيه
+   * زر «وافق على الكل» لاثنين أو أكثر — المواصفة §9/D-05). */
+  const groups = useMemo(() => {
+    if (view === null) return [] as { key: string; rows: BookingRow[] }[];
+    const map = new Map<string, BookingRow[]>();
+    for (const row of view.newRequests) {
+      const key = groupKeyOf(row);
+      const list = map.get(key) ?? [];
+      list.push(row);
+      map.set(key, list);
+    }
+    return [...map.entries()].map(([key, rows]) => ({ key, rows }));
+  }, [view]);
 
   if (view === null) return null;
   return (
@@ -69,22 +114,39 @@ export function DriverRequestsPage() {
       {view.newRequests.length === 0 && view.awaitingOwnerPrice.length === 0 ? (
         <EmptyState title={t("d05.empty")} />
       ) : null}
-      <ul>
-        {view.newRequests.map(row => (
-          <li key={row.bookingId} className="micro-dl-row" data-testid="d05-row">
-            <button
-              type="button"
-              className="micro-dl-row-main"
-              onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
+      {groups.map(group => (
+        <section key={group.key} data-testid="d05-group" aria-label={group.rows[0]?.projectName ?? ""}>
+          <h2 className="micro-dl-section-title">
+            {group.rows[0]?.projectName ?? "—"} · {tf("d05.requests", { N: String(group.rows.length) })}
+          </h2>
+          {group.rows.length >= 2 ? (
+            <Button
+              action="secondary"
+              data-testid="d05-approve-all-open"
+              onClick={() => setApproveAllGroup(group.rows)}
             >
-              {row.projectName ?? "—"} · {row.fromGovernorate} ← {row.toGovernorate || row.fromGovernorate}
-              {row.offeredFareMinor !== null
-                ? ` · ${deliveryMoneyText(row.offeredFareMinor, "detailed")}`
-                : ` · ${t("d05.set_price")}`}
-            </button>
-          </li>
-        ))}
-      </ul>
+              {t("d07.group")}
+            </Button>
+          ) : null}
+          <ul>
+            {group.rows.map(row => (
+              <li key={row.bookingId} className="micro-dl-row" data-testid="d05-row">
+                <button
+                  type="button"
+                  className="micro-dl-row-main"
+                  onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
+                >
+                  {row.projectName ?? "—"} · {row.fromGovernorate} ←{" "}
+                  {row.toGovernorate || row.fromGovernorate}
+                  {row.offeredFareMinor !== null
+                    ? ` · ${deliveryMoneyText(row.offeredFareMinor, "detailed")}`
+                    : ` · ${t("d05.set_price")}`}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
       {view.awaitingOwnerPrice.length > 0 ? (
         <section aria-label={t("d05.awaiting_section")}>
           <h2 className="micro-dl-section-title">
@@ -100,6 +162,16 @@ export function DriverRequestsPage() {
             ))}
           </ul>
         </section>
+      ) : null}
+      {approveAllGroup !== null ? (
+        <ApproveAllSheet
+          group={approveAllGroup}
+          onDone={() => {
+            setApproveAllGroup(null);
+            reload();
+          }}
+          onClose={() => setApproveAllGroup(null)}
+        />
       ) : null}
     </section>
   );
@@ -141,6 +213,13 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
   if (booking === null) return null;
   const project = booking.counterpart;
   const awaiting = booking.status === "awaiting_driver" || booking.status === "awaiting_price_approval";
+  /* 4أ — قرار 19: أهلية اقتراح أجرة الإرجاع (س10) — الحجز المرجوع المغلق
+   * داخل 48 ساعة من الإغلاق؛ الخادم يحرس الباقي (الملكية والنافذة). */
+  const returnFareEligible =
+    booking.status === "not_completed" &&
+    booking.execution.notCompletedReason === "returned" &&
+    booking.execution.closedAt !== null &&
+    Date.now() < booking.execution.closedAt + RETURN_FARE_WINDOW_MS;
 
   const sheetContext: DriverSheetContext = {
     bookingId: id,
@@ -282,6 +361,12 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
       ) : (
         <p className="micro-dl-body">{t("d06.fare_no_price")}</p>
       )}
+      {/* 4أ — 2.2.2: «اقترح {الطرف} 5 د.» تحت الأجرة حين اقتراح سعر مفتوح. */}
+      {booking.openProposal !== null && booking.openProposal.proposedFareMinor !== null ? (
+        <p className="micro-dl-caption" data-testid="d09-fare-hint">
+          {proposalFareHint(booking.openProposal, project.projectName ?? project.displayName ?? "—")}
+        </p>
+      ) : null}
       {/* 3ج — قاعدة المال قبل التسليم (س5) وكتلة «لديك لـ{المشروع}». */}
       {booking.codAmountMinor !== null && booking.effectiveStatus === "with_driver" ? (
         <Notice tone="info" data-testid="d09-money-rule">
@@ -334,6 +419,37 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
           <Button data-testid="d06-apologize-open" onClick={() => setSheet("apologize")}>
             {t("d06.apologize")}
           </Button>
+        </footer>
+      ) : null}
+
+      {/* 4أ — G-08 للسائق: القسم المفتوح (الرد حين اقترح المشروع)، وإنشاء
+          اقتراح في مؤكد/مع السائق/تعذّر، وأجرة الإرجاع بعد «أرجعت الغرض».
+          داخل 48 ساعة من الإغلاق (قرار 19). */}
+      {booking.openProposal !== null ? (
+        <OpenProposalSection
+          proposal={booking.openProposal}
+          viewerSide="driver"
+          counterpartName={project.projectName ?? project.displayName ?? "—"}
+          booking={booking}
+          onAnswered={reload}
+        />
+      ) : null}
+      {!awaiting ? (
+        <footer className="micro-dl-actionbar" data-testid="d09-actions">
+          {statusAllowsProposal(booking.status) && booking.openProposal === null ? (
+            <Button action="secondary" data-testid="d09-proposal-open" onClick={() => setSheet("proposal")}>
+              {t("g08.entry")}
+            </Button>
+          ) : null}
+          {returnFareEligible ? (
+            <Button
+              action="secondary"
+              data-testid="d09-return-fare-open"
+              onClick={() => setSheet("return_fare")}
+            >
+              {t("g08.return_title")}
+            </Button>
+          ) : null}
         </footer>
       ) : null}
 
@@ -400,6 +516,33 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
           bookingNo={booking.bookingNo}
           side="driver"
           projectId={null}
+          onDone={() => {
+            setSheet(null);
+            reload();
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+
+      {/* 4أ — G-08: ورقة اقتراح السائق (السعر والموعد ووقت الجلب إن لم يستلم). */}
+      {sheet === "proposal" ? (
+        <ProposalCreateSheet
+          booking={booking}
+          side="driver"
+          onDone={() => {
+            setSheet(null);
+            reload();
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+
+      {/* 4أ — قرار 19: ورقة أجرة الإرجاع (حقل واحد معبّأ بالأجرة الحالية). */}
+      {sheet === "return_fare" ? (
+        <ProposalCreateSheet
+          booking={booking}
+          side="driver"
+          returnFare
           onDone={() => {
             setSheet(null);
             reload();

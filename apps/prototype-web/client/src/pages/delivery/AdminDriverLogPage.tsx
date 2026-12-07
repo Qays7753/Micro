@@ -21,7 +21,23 @@ import {
   relativeSince,
   type AdminDriverLogDto,
 } from "@/application/delivery";
+import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
+import { deliveryMoneyText } from "@/components/delivery/Money";
 import type { DeliveryStringKey } from "@/application/delivery/strings";
+
+/** 4أ — تسمية نوع الإشارة المسجل في A-06/A-11 (قيم النظام الصادقة). */
+export function flagKindLabel(kind: string): string {
+  const map: Record<string, DeliveryStringKey> = {
+    no_show: "fkind.no_show",
+    low_rating: "fkind.low_rating",
+    cancellation: "fkind.cancellation",
+    cod_not_received: "fkind.cod_not_received",
+    delivery_failed: "fkind.delivery_failed",
+    admin_decision: "fkind.admin_decision",
+  };
+  const key = map[kind];
+  return key === undefined ? kind : t(key);
+}
 
 const TABS: { key: string; labelKey: DeliveryStringKey }[] = [
   { key: "profile", labelKey: "a06.tab_profile" },
@@ -123,8 +139,15 @@ export function AdminDriverLogPage() {
       <ContactBar phone={log.phone} channels="call" />
       <div className="micro-dl-metrics">
         <div>
-          <span className="micro-dl-metric">{t("a06.rating")}</span>
-          <span className="micro-dl-caption">—</span>
+          <span className="micro-dl-metric">
+            {log.metrics.ratingAverage === null
+              ? t("rep.new_driver")
+              : tf("a06.rating_head", {
+                  المتوسط: log.metrics.ratingAverage.toString(),
+                  العدد: String(log.metrics.ratingCount),
+                })}
+          </span>
+          <span className="micro-dl-caption">{t("a06.rating")}</span>
         </div>
         <div>
           <span className="micro-dl-metric">
@@ -232,9 +255,111 @@ export function AdminDriverLogPage() {
         )
       ) : null}
 
-      {tab === "ratings" ? <p className="micro-dl-body">{t("a06.no_ratings")}</p> : null}
-      {tab === "signals" ? <p className="micro-dl-body">{t("a06.no_money")}</p> : null}
-      {tab === "money" ? <p className="micro-dl-body">{t("a06.no_money")}</p> : null}
+      {/* 4أ — A-06 «التقييمات»: كل تقييم وسببه، والاعتراضات ونتائجها؛
+          المزالة من المعدّل عليها «غير محسوب» (قرار 15). */}
+      {tab === "ratings" ? (
+        log.ratings.length === 0 ? (
+          <p className="micro-dl-body">{t("a06.no_ratings")}</p>
+        ) : (
+          <ul className="micro-dl-plain-list">
+            {log.ratings.map(rating => (
+              <li key={rating.bookingNo} data-testid="a06-rating-row">
+                <span className="micro-dl-body">
+                  {tf("comp.booking_no_caption", { الرقم: rating.bookingNo })} ·{" "}
+                  {tf("o12.rated_line", {
+                    السائق: log.displayName,
+                    النجوم: String(rating.stars),
+                  })}
+                </span>
+                {rating.reasonKey !== null ? (
+                  <span className="micro-dl-caption">
+                    {" · "}
+                    {reasonKeyToLabel(rating.reasonKey, "rr")}
+                  </span>
+                ) : null}
+                {rating.objectionAt !== null && rating.objectionResolvedAt === null ? (
+                  <span className="micro-dl-caption" data-testid="a06-rating-objection">
+                    {" · "}
+                    {t("d11.objection_pending")}
+                  </span>
+                ) : null}
+                {rating.removed ? (
+                  <span className="micro-dl-badge" data-testid="a06-rating-removed">
+                    {t("a06.removed")}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
+
+      {/* 4أ — A-06 «الإشارات والبلاغات»: كل إشارة (نوعها والحجز) وكل بلاغ عليه. */}
+      {tab === "signals" ? (
+        log.flags.length === 0 && log.reports.length === 0 ? (
+          <p className="micro-dl-body">{t("a06.no_signals")}</p>
+        ) : (
+          <>
+            <ul className="micro-dl-plain-list">
+              {log.flags.map((flag, index) => (
+                <li key={`${flag.createdAt}-${index}`} data-testid="a06-flag-row">
+                  <span className="micro-dl-body">
+                    {tf("a06.flag_line", {
+                      النوع: flagKindLabel(flag.kind),
+                      رقم: flag.bookingNo ?? 0,
+                    })}
+                    {flag.reason !== null ? ` · ${flag.reason}` : ""}
+                  </span>
+                  <span className="micro-dl-caption">
+                    {" · "}
+                    {new Date(flag.createdAt).toLocaleDateString("ar-JO")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <ul className="micro-dl-plain-list">
+              {log.reports.map(report => (
+                <li key={report.bookingNo} data-testid="a06-report-row">
+                  <span className="micro-dl-body">
+                    {tf("a09.what_report", {
+                      الطرف: report.reporterSide === "driver" ? t("a09.driver") : t("a09.owner"),
+                      السبب: report.reason ?? "—",
+                      الملاحظة: report.note ?? "",
+                    })}
+                    {" · "}
+                    {tf("comp.booking_no_caption", { الرقم: report.bookingNo })}
+                  </span>
+                  <span className="micro-dl-caption">
+                    {report.resolvedAt !== null
+                      ? ` ✓ ${new Date(report.resolvedAt).toLocaleDateString("ar-JO")}`
+                      : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      ) : null}
+
+      {/* 4أ — A-06 «المبالغ»: ما لديه ولم يسلّمه لكل مشروع (توصيل فقط — 0.6). */}
+      {tab === "money" ? (
+        log.metrics.owesByProject.length === 0 ? (
+          <p className="micro-dl-body">{t("a06.no_money")}</p>
+        ) : (
+          <ul className="micro-dl-plain-list">
+            {log.metrics.owesByProject.map(entry => (
+              <li key={entry.projectName} data-testid="a06-money-row">
+                <span className="micro-dl-body">
+                  {tf("a06.money_row", {
+                    المشروع: entry.projectName,
+                    المبلغ: deliveryMoneyText(entry.minor, "compact") ?? entry.minor,
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : null}
 
       {tab === "log" ? (
         <ul className="micro-dl-plain-list">

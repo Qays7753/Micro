@@ -10,6 +10,7 @@ import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import {
   fetchDirectory,
+  sendRouteRequest,
   toggleDirectoryFavorite,
   type DeliveryV2DirectoryCard as DirectoryCard,
   type DeliveryV2DirectoryResult as DirectoryResult,
@@ -69,6 +70,9 @@ export function DeliveryDirectoryPage() {
   const [day, setDay] = useState<string | null>(null);
   const [vehicle, setVehicle] = useState<string | null>(null);
   const [favorites, setFavorites] = useState(false);
+  /* 4أ — O-03: ورقة «أريد سائقاً لهذا الطريق» وسطر النتيجة/التكرار. */
+  const [routeSheetOpen, setRouteSheetOpen] = useState(false);
+  const [routeSent, setRouteSent] = useState<null | { duplicate: boolean }>(null);
 
   useEffect(() => {
     fetchSession()
@@ -227,17 +231,30 @@ export function DeliveryDirectoryPage() {
                 : t("o01.empty_all")
           }
           action={
-            <Button
-              onClick={() => {
-                setFrom(null);
-                setTo(null);
-                setDay(null);
-                setVehicle(null);
-                setFavorites(false);
-              }}
-            >
-              {t("o01.show_all")}
-            </Button>
+            <>
+              {/* 4أ — O-03: «أريد سائقاً لهذا الطريق» في الفراغ (مع «من» أو
+                  «إلى» أو بلا فلاتر — الورقة تطلب «من» و«إلى»). */}
+              {authed === true && (activeFilters === 0 || from !== null || to !== null) ? (
+                <Button
+                  action="secondary"
+                  data-testid="o01-route-request-open"
+                  onClick={() => setRouteSheetOpen(true)}
+                >
+                  {t("o03.entry")}
+                </Button>
+              ) : null}
+              <Button
+                onClick={() => {
+                  setFrom(null);
+                  setTo(null);
+                  setDay(null);
+                  setVehicle(null);
+                  setFavorites(false);
+                }}
+              >
+                {t("o01.show_all")}
+              </Button>
+            </>
           }
         />
       ) : (
@@ -288,6 +305,118 @@ export function DeliveryDirectoryPage() {
           {t("v01.driver_cta")}
         </p>
       )}
+
+      {/* 4أ — O-03: نتيجة «أُرسل الطلب» (والتكرار سطر caption بعد الإرسال). */}
+      {routeSent !== null ? (
+        <Notice tone="info" data-testid="o03-sent">
+          {routeSent.duplicate ? t("o03.duplicate") : t("o03.send")}
+        </Notice>
+      ) : null}
+
+      {routeSheetOpen ? (
+        <RouteRequestSheet
+          projectId={projectId}
+          fromFilter={from}
+          toFilter={to}
+          dayFilter={day}
+          onSent={receipt => setRouteSent(receipt)}
+          onClose={() => setRouteSheetOpen(false)}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+/** 4أ — O-03 «أريد سائقاً لهذا الطريق»: يُسجَّل دائمًا ويخطر الإدارة؛
+ *  «من» و«إلى» معبّآن من الفلاتر، و«اليوم» اختياري («أي يوم» افتراضيًا). */
+function RouteRequestSheet({
+  projectId,
+  fromFilter,
+  toFilter,
+  dayFilter,
+  onSent,
+  onClose,
+}: {
+  projectId: string | null;
+  fromFilter: string | null;
+  toFilter: string | null;
+  dayFilter: string | null;
+  onSent: (receipt: { duplicate: boolean }) => void;
+  onClose: () => void;
+}) {
+  const [fromGov, setFromGov] = useState(fromFilter ?? "");
+  const [toGov, setToGov] = useState(toFilter ?? "");
+  const [dayOfWeek, setDayOfWeek] = useState(dayFilter ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = async () => {
+    setError(null);
+    if (projectId === null || fromGov.length === 0 || toGov.length === 0 || fromGov === toGov) {
+      setError(t("v2.error.title"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const { recentDuplicate } = await sendRouteRequest({
+        projectId,
+        fromGovernorate: fromGov,
+        toGovernorate: toGov,
+        day: dayOfWeek.length > 0 ? dayOfWeek : null,
+      });
+      onSent({ duplicate: recentDuplicate });
+      onClose();
+    } catch {
+      setError(t("v2.error.title"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="micro-dl-sheet" data-testid="o03-sheet" aria-label={t("o03.title")}>
+      <h2 className="micro-dl-section-title">{t("o03.title")}</h2>
+      <p className="micro-dl-body">{t("o03.body")}</p>
+      <label className="micro-dl-field">
+        <span>{t("o03.from")}</span>
+        <select data-testid="o03-from" value={fromGov} onChange={event => setFromGov(event.target.value)}>
+          <option value="" />
+          {GOVS.map(gov => (
+            <option key={gov} value={gov}>
+              {gov}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="micro-dl-field">
+        <span>{t("o03.to")}</span>
+        <select data-testid="o03-to" value={toGov} onChange={event => setToGov(event.target.value)}>
+          <option value="" />
+          {GOVS.map(gov => (
+            <option key={gov} value={gov}>
+              {gov}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="micro-dl-field">
+        <span>{t("o03.day")}</span>
+        <select data-testid="o03-day" value={dayOfWeek} onChange={event => setDayOfWeek(event.target.value)}>
+          <option value="">{t("o02.any_day")}</option>
+          {DAYS.map(d => (
+            <option key={d} value={d}>
+              {t(`day.${d}` as DeliveryStringKey)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error !== null ? <Notice tone="error">{error}</Notice> : null}
+      <Button block loading={busy} data-testid="o03-send" onClick={() => void send()}>
+        {t("o03.send")}
+      </Button>
+      <Button action="secondary" onClick={onClose}>
+        {t("o11.back")}
+      </Button>
     </section>
   );
 }

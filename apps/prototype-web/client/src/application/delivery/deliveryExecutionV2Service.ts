@@ -147,6 +147,8 @@ export interface AdminCaseRowView {
 export interface AdminCaseQueue {
   withAdminCases: number;
   objections: number;
+  /* 4أ: اعتراضات التقييم المفتوحة (A-08 رقاقة «اعتراض تقييم»). */
+  ratingObjections: number;
   reports: number;
   routeRequests: number;
   oldestCaseAt: number | null;
@@ -192,6 +194,16 @@ export interface AdminCaseDetailView {
     flags30d: number;
     bookings30d: number;
   };
+  /* 4أ/A-10: بيانات اعتراض التقييم حين نوع الحالة rating_objection حصرًا. */
+  ratingObjection: {
+    stars: number;
+    reasonKey: string | null;
+    createdAt: number;
+    objectionAt: number | null;
+    objectionResolvedAt: number | null;
+    objectionRemoved: boolean | null;
+    objectionNote: string | null;
+  } | null;
 }
 
 /* ─── أوراق صاحب المشروع O-11/ص11 + G-06 ─────────────────────────────── */

@@ -11,7 +11,7 @@ import { HttpError } from "../../http.ts";
 import { randomToken } from "../../crypto.ts";
 import { bookingEvent } from "./bookingDraft.ts";
 import { findOwnProject } from "./projects.ts";
-import { recordFlag } from "./executionRules.ts";
+import { notifyAdminCaseOpened, openAdminCase, recordFlag } from "./executionRules.ts";
 import { notifyDeliveryV2, DELIVERY_V2_TARGETS } from "./notifications.ts";
 import { codNetMinor } from "./executionMoney.ts";
 
@@ -480,9 +480,11 @@ export async function objectRating(
 ): Promise<{ bookingNo: number; objectionState: "pending" }> {
   const ratingRow = await db
     .prepare(
-      "SELECT r.id, b.booking_no, r.created_at, r.objection_at, r.driver_profile_id, d.identity_id AS driver_identity_id " +
+      "SELECT r.id, b.booking_no, r.created_at, r.objection_at, r.driver_profile_id, d.identity_id AS driver_identity_id, " +
+        "b.requester_identity_id, p.name AS project_name " +
         "FROM delivery_rating r JOIN delivery_booking b ON b.id = r.booking_id " +
-        "JOIN driver_profile d ON d.id = r.driver_profile_id WHERE r.booking_id = ?",
+        "JOIN driver_profile d ON d.id = r.driver_profile_id " +
+        "JOIN network_project p ON p.id = b.project_id WHERE r.booking_id = ?",
     )
     .bind(bookingId)
     .first<Record<string, unknown>>();
@@ -502,6 +504,32 @@ export async function objectRating(
     .bind(now, bookingId)
     .run();
   await bookingEvent(db, bookingId, "driver", driverIdentityId, "booking_rating_objected", "rating", {}, now);
+  // 4أ/A-10: الاعتراض يفتح حالة إدارة (rating_objection) في طابور A-08
+  // بقرار الإدارة على A-10 — 3د سجّل الاعتراض نفسه وترك الحسم لهذا الجزء.
+  const opened = await openAdminCase(
+    db,
+    bookingId,
+    "rating_objection",
+    driverIdentityId,
+    "driver",
+    "rating_objection",
+    null,
+    now,
+  );
+  await notifyAdminCaseOpened(
+    db,
+    {
+      requesterIdentityId: rowString(ratingRow, "requester_identity_id"),
+      driverIdentityId,
+      bookingNo: rowNumber(ratingRow, "booking_no"),
+      driverName: null,
+      projectName: rowString(ratingRow, "project_name"),
+    },
+    opened.caseId,
+    "rating_objection",
+    "rating_objection",
+    now,
+  );
   return { bookingNo: rowNumber(ratingRow, "booking_no"), objectionState: "pending" };
 }
 

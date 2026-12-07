@@ -29,6 +29,7 @@ import { bookingEvent } from "./bookingDraft.ts";
 import { notifyDeliveryV2 } from "./notifications.ts";
 import { loadExecutionBooking, type ExecutionBookingRow } from "./executionSheets.ts";
 import { codNetMinor } from "./executionMoney.ts";
+import { dropOpenProposal } from "./proposals.ts";
 import {
   DRIVER_REPORT_REASONS,
   HOUR_MS,
@@ -86,6 +87,8 @@ export async function ownerRecordNoShow(
     {},
     now,
   );
+  // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
+  await dropOpenProposal(db, bookingId, now);
   await notifyDeliveryV2(
     db,
     {
@@ -148,6 +151,8 @@ export async function ownerConfirmArrival(
       bookingId,
     )
     .run();
+  // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
+  await dropOpenProposal(db, bookingId, now);
   await bookingEvent(
     db,
     bookingId,
@@ -313,6 +318,8 @@ export async function ownerConfirmCompletion(
     .run();
   if (Number(result.meta.changes ?? 0) === 0)
     throw new HttpError(409, "wrong_status", { status: booking.status });
+  // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
+  await dropOpenProposal(db, bookingId, now);
   await bookingEvent(
     db,
     bookingId,

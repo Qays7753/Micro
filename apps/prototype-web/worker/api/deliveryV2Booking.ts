@@ -31,7 +31,6 @@ import {
   listDirectory,
   getDriverPublicProfile,
   getDriverPublicProfileByNo,
-  requestRouteDriver,
   toggleFavorite,
   type DirectoryFilter,
 } from "../application/delivery/driverDirectory.ts";
@@ -208,29 +207,6 @@ async function postFavorite(ctx: RouteContext, auth: AuthenticatedContext): Prom
     throw new HttpError(400, "bad_request", { field: "driverProfileId" });
   await toggleFavorite(ctx.env.DB, projectId, body.driverProfileId, body.favorite === true, nowMs());
   return jsonResponse({ ok: true });
-}
-
-async function postRouteRequest(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const body = await readBody(ctx);
-  const projectId = await activeProjectId(
-    ctx.env.DB,
-    auth,
-    typeof body.projectId === "string" ? body.projectId : null,
-  );
-  if (projectId === null) throw new HttpError(400, "bad_request", { field: "projectId" });
-  const project = await findOwnProject(ctx.env.DB, auth.identityId, projectId);
-  const from = typeof body.fromGovernorate === "string" ? body.fromGovernorate : "";
-  const to = typeof body.toGovernorate === "string" ? body.toGovernorate : "";
-  const day =
-    typeof body.day === "string" && (ROUTE_DAYS as readonly string[]).includes(body.day) ? body.day : null;
-  const result = await requestRouteDriver(
-    ctx.env.DB,
-    projectId,
-    project.name,
-    { fromGovernorate: from, toGovernorate: to, day },
-    nowMs(),
-  );
-  return jsonResponse({ ...result }, 201);
 }
 
 /* ─── O-05/O-06/O-07/G-02/G-07: المسودة والإرسال ─────────────────────── */
@@ -634,7 +610,7 @@ export function registerDeliveryV2BookingRoutes(router: ApiRouter): void {
   router.get("api/delivery-v2/directory/entry/:driverNo", guestGated(getDriverEntry));
   router.get("api/delivery-v2/directory/profile/:driverProfileId", ownerGated(getDriverProfile));
   router.post("api/delivery-v2/directory/favorite", ownerGated(postFavorite));
-  router.post("api/delivery-v2/route-request", ownerGated(postRouteRequest));
+  // O-03 route-request: مسار 4أ في deliveryV2Part4a.ts (كان هنا القديم يحجبه — أزيل 4أ).
   // المسودة والإرسال (O-05/O-06/O-07/G-02/G-07).
   router.get("api/delivery-v2/booking/context", ownerGated(getBookingContext));
   router.post("api/delivery-v2/booking/profile", ownerGated(postProfile));

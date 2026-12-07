@@ -28,6 +28,7 @@ import { HttpError } from "../../http.ts";
 import { bookingEvent } from "./bookingDraft.ts";
 import { adminCaseTarget, driverBookingTarget, notifyDeliveryV2 } from "./notifications.ts";
 import { notifyAdmins } from "./driverValidation.ts";
+import { getSetting } from "../../db/db.ts";
 
 /* ─── الثوابت من جدول 3.2 حرفياً (لا إعدادات — لا [اقتراح] عليها) ──────── */
 
@@ -252,7 +253,8 @@ export function deriveExecution(marks: ExecutionMarks, now: number): DerivedExec
 
 /* ─── طابور الإدارة ودفتر الإشارات ────────────────────────────────────── */
 
-export type AdminCaseKind = "problem" | "not_arrived" | "stuck" | "no_show_objection" | "report";
+export type AdminCaseKind =
+  "problem" | "not_arrived" | "stuck" | "no_show_objection" | "report" | "rating_objection";
 export type ReporterSide = "owner" | "driver" | "admin" | "system";
 
 export interface CasePartyRow {
@@ -337,6 +339,54 @@ export async function recordFlag(
     )
     .bind(newId("dflag", randomToken), side, ids.driverProfileId, ids.projectId, bookingId, kind, reason, now)
     .run();
+  // 4أ/A-11 [الكونسبت §5.3]: بلوغ العتبة (عدد قابل للتعديل من الإعدادات)
+  // يخطر الإدارة مرة واحدة عند العبور — «بلغ {الاسم} {N} إشارات خلال 30 يوماً.»
+  // العبور وحده يخطر (total === threshold بالضبط) فلا تكرار في الإشارات التالية.
+  if (side === "driver" && ids.driverProfileId !== null) {
+    const threshold = await getSetting<number>(db, "delivery.repeat_flags_threshold", 3);
+    const since = now - 30 * DAY_MS;
+    const counted = await db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM delivery_flag WHERE side = 'driver' AND driver_profile_id = ? AND created_at > ? AND ignored_at IS NULL",
+      )
+      .bind(ids.driverProfileId, since)
+      .first<Record<string, unknown>>();
+    const total = counted === null || counted.n === null || counted.n === undefined ? 0 : Number(counted.n);
+    if (total === threshold) {
+      const profileRow = await db
+        .prepare("SELECT v2_last_submitted_json, driver_no FROM driver_profile WHERE id = ?")
+        .bind(ids.driverProfileId)
+        .first<Record<string, unknown>>();
+      let driverName: string | null = null;
+      try {
+        const snapshot = JSON.parse(String(profileRow?.v2_last_submitted_json ?? "null")) as {
+          s1?: { displayName?: string } | null;
+        } | null;
+        driverName = snapshot?.s1?.displayName ?? null;
+      } catch {
+        driverName = null;
+      }
+      const dayKey = new Date(now).toISOString().slice(0, 10);
+      await notifyAdmins(
+        db,
+        {
+          type: "dv2_a_repeat_signals",
+          targetPath: `/v2/admin/delivery/flags?driver=${ids.driverProfileId}`,
+          payload: {
+            driver: driverName,
+            driverNo:
+              profileRow === null || profileRow.driver_no === null || profileRow.driver_no === undefined
+                ? null
+                : Number(profileRow.driver_no),
+            count: String(total),
+            bookingNo: null,
+          },
+          idempotencyKey: `dv2_repeat_signals:${dayKey}:${ids.driverProfileId}`,
+        },
+        now,
+      );
+    }
+  }
 }
 
 /** تُطبَّق عند تسجيل سبب إلزامي: إشارة فورية حين countedOn محسوم على طرف،
@@ -387,7 +437,7 @@ export async function notifyAdminCaseOpened(
       type:
         kind === "report"
           ? "dv2_a_report"
-          : kind === "no_show_objection"
+          : kind === "no_show_objection" || kind === "rating_objection"
             ? "dv2_a_objection"
             : "dv2_a_booking_moved_to_admin",
       targetPath: adminCaseTarget(caseId),

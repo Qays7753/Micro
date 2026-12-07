@@ -24,6 +24,7 @@ import { nowMs } from "../../clock.ts";
 import { HttpError } from "../../http.ts";
 import { deriveExecution, OPEN_POST_CONFIRM_STATUSES } from "./executionRules.ts";
 import { codNetMinor } from "./executionMoney.ts";
+import { getOpenProposal } from "./proposals.ts";
 
 interface BookingListRow {
   bookingId: string;
@@ -368,6 +369,18 @@ export interface BookingDetailView {
   /** قرار 7: تقاطع هذا الطلب مع يوم كامل مؤكد لدى السائق (تنبيه فقط). */
   fullDayOverlap: { projectName: string; start: number; end: number } | null;
   driverStatus: string;
+  /** 4أ/G-08: قسم الاقتراح المفتوح (2.2.6) — null حين لا اقتراح.
+   *  يراه الطرفان؛ الطرف المقترِس يرى «بانتظار الرد» والآخر زرَي الرد. */
+  openProposal: {
+    fromSide: "owner" | "driver";
+    kind: "price" | "schedule" | "price_schedule" | "return_fare";
+    proposedFareMinor: string | null;
+    proposedArrivalStart: number | null;
+    proposedArrivalEnd: number | null;
+    proposedPickupAt: number | null;
+    createdAt: number;
+    expiresAt: number | null;
+  } | null;
 }
 
 export type BookingViewer =
@@ -585,5 +598,20 @@ export async function getBookingDetail(
     })),
     fullDayOverlap,
     driverStatus: rowString(row, "driver_status"),
+    openProposal: await (async () => {
+      const proposal = await getOpenProposal(db, bookingId);
+      return proposal === null
+        ? null
+        : {
+            fromSide: proposal.fromSide,
+            kind: proposal.kind,
+            proposedFareMinor: proposal.proposedFareMinor,
+            proposedArrivalStart: proposal.proposedArrivalStart,
+            proposedArrivalEnd: proposal.proposedArrivalEnd,
+            proposedPickupAt: proposal.proposedPickupAt,
+            createdAt: proposal.createdAt,
+            expiresAt: proposal.expiresAt,
+          };
+    })(),
   };
 }

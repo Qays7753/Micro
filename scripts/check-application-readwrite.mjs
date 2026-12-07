@@ -130,6 +130,11 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * وسجل السائق بفتراته)، بلا أي كتابة تخزين محلي على منفذ المخزن.
    * صنّف وفق قاعدة D-04/R10A-F-019. */
   "delivery/deliveryRatingV2Service.ts",
+  /* ديليفري v2 — الجزء 4أ (نفس-الـPR 07/12/2026): خدمة الدفعة الثانية —
+   * قراءاتها وأوامرها عبر باب الشبكة حصرًا (اقتراح G-08 و«وافق على الكل»
+   * D-07 ومنتقي O-14 وقرارات الإدارة A-10…A-13)، بلا أي كتابة تخزين محلي
+   * على منفذ المخزن. صنّف وفق قاعدة D-04/R10A-F-019. */
+  "delivery/deliveryPart4aService.ts",
   "delivery/strings/ar.ts",
   "delivery/strings/index.ts",
   "delivery/strings/keys.ts",

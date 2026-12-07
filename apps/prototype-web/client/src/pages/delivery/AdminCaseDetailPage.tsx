@@ -15,12 +15,14 @@ import {
   adminCloseCase,
   adminNoShowDecision,
   adminNotify,
+  adminRatingDecision,
   fetchAdminCase,
   type DeliveryV2AdminCaseDetailView as AdminCaseDetail,
 } from "@/application/delivery";
 import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
 
-type Sheet = "close" | "close_report" | "decision" | "notify_driver" | "notify_project" | null;
+type Sheet =
+  "close" | "close_report" | "decision" | "rating_decision" | "notify_driver" | "notify_project" | null;
 
 export function AdminCaseDetailPage() {
   const params = useParams<{ caseId?: string }>();
@@ -32,6 +34,8 @@ export function AdminCaseDetailPage() {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notifyText, setNotifyText] = useState("");
+  /* 4أ — A-10: قرار اعتراض التقييم (إزالة من المعدّل أو إبقاء). */
+  const [ratingDecision, setRatingDecision] = useState<"remove" | "keep">("remove");
 
   const reload = useCallback(() => {
     fetchAdminCase(caseId)
@@ -72,6 +76,10 @@ export function AdminCaseDetailPage() {
     if (caseRow.kind === "no_show_objection") {
       return tf("a09.what_objection", { رقم: String(caseRow.bookingNo) });
     }
+    /* 4أ — A-10: اعتراض التقييم — «اعتراض على تقييم، الحجز {رقم}.» */
+    if (caseRow.kind === "rating_objection") {
+      return tf("a10.rating_title", { رقم: String(caseRow.bookingNo) });
+    }
     return tf("a09.what_report", {
       الطرف: caseRow.reporterSide === "driver" ? t("a09.driver") : t("a09.owner"),
       السبب: reasonKeyToLabel(caseRow.reason ?? "", caseRow.reporterSide === "driver" ? "rep_d" : "rep_o"),
@@ -95,6 +103,15 @@ export function AdminCaseDetailPage() {
       <h1 className="micro-dl-page-title">{tf("a09.title", { رقم: String(caseRow.bookingNo) })}</h1>
       <Notice tone="info" data-testid="a09-what">
         <p>{whatHappened()}</p>
+        {/* 4أ — A-10: التقييم المعترض وسببه قبل القرار. */}
+        {detail.ratingObjection !== null ? (
+          <p className="micro-dl-body" data-testid="a10-rating">
+            {tf("a10.stars_line", { النجوم: String(detail.ratingObjection.stars) })}
+            {detail.ratingObjection.reasonKey !== null
+              ? ` · ${reasonKeyToLabel(detail.ratingObjection.reasonKey, "rr")}`
+              : ""}
+          </p>
+        ) : null}
         {caseRow.resolvedAt !== null ? (
           <p className="micro-dl-body">
             {caseRow.resolutionNote ?? ""} · {new Date(caseRow.resolvedAt).toLocaleString("ar-JO")}
@@ -145,6 +162,12 @@ export function AdminCaseDetailPage() {
         {caseRow.kind === "no_show_objection" && caseRow.resolvedAt === null ? (
           <Button data-testid="a09-decision-open" onClick={() => setSheet("decision")}>
             {t("a09.decision_uphold")}
+          </Button>
+        ) : null}
+        {/* 4أ — A-10: قرار اعتراض التقييم (أزل من المعدّل/أبقِ). */}
+        {caseRow.kind === "rating_objection" && caseRow.resolvedAt === null ? (
+          <Button data-testid="a10-decision-open" onClick={() => setSheet("rating_decision")}>
+            {t("a09.decision_save")}
           </Button>
         ) : null}
         {booking.status !== "completed" && booking.status !== "not_completed" ? (
@@ -306,6 +329,58 @@ export function AdminCaseDetailPage() {
             onClick={() => void runAction(() => adminNoShowDecision(caseId, "cancel", note.trim()))}
           >
             {t("a09.decision_cancel")}
+          </Button>
+          <Button action="secondary" onClick={closeSheet}>
+            {t("o11.back")}
+          </Button>
+        </section>
+      ) : null}
+
+      {/* 4أ — A-10: «أزل التقييم من المعدّل» / «أبقِ التقييم» + ملاحظة إلزامية. */}
+      {sheet === "rating_decision" ? (
+        <section
+          className="micro-dl-sheet"
+          data-testid="a10-decision-sheet"
+          aria-label={t("a09.decision_save")}
+        >
+          <h2>{tf("a10.rating_title", { رقم: String(caseRow.bookingNo) })}</h2>
+          {detail.ratingObjection !== null ? (
+            <p className="micro-dl-body" data-testid="a10-rating-line">
+              {tf("a10.stars_line", { النجوم: String(detail.ratingObjection.stars) })}
+            </p>
+          ) : null}
+          <label className="micro-dl-field">
+            <span>{t("a09.close_result")}</span>
+            <select
+              data-testid="a10-decision-select"
+              value={ratingDecision}
+              onChange={e => setRatingDecision(e.target.value === "keep" ? "keep" : "remove")}
+            >
+              <option value="remove">{t("a10.remove")}</option>
+              <option value="keep">{t("a10.keep")}</option>
+            </select>
+          </label>
+          <label className="micro-dl-field">
+            <span>{t("a09.close_note")}</span>
+            <textarea
+              data-testid="a10-decision-note"
+              rows={3}
+              maxLength={300}
+              value={note}
+              onChange={e => setNote(e.target.value)}
+            />
+          </label>
+          {error !== null ? <Notice tone="error">{error}</Notice> : null}
+          <Button
+            data-testid="a10-decision-save"
+            disabled={note.trim().length < 3}
+            onClick={() =>
+              void runAction(() =>
+                adminRatingDecision(caseId, ratingDecision, note.trim()).then(() => undefined),
+              )
+            }
+          >
+            {t("a09.decision_save")}
           </Button>
           <Button action="secondary" onClick={closeSheet}>
             {t("o11.back")}

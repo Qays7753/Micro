@@ -51,7 +51,14 @@ export function BookingFormPage() {
   /* وضع التعديل (المواصفة ص1: «عدّل الطلب» — O-05 بوضع التعديل): الحجز
    * القائم يُعبّئ النموذج والإرسال يصبح تعديلاً قبل الرد عبر الخادم. */
   const modifyBookingId = query.get("booking") ?? "";
-  const isModify = modifyBookingId.length > 0;
+  /* 4أ — O-13 «للسائق نفسه»: تعبئة من الحجز القائم والإرسال طلب جديد
+   * (معبّأ إلا التواريخ — المواصفة §8/O-13). */
+  const isRebook = query.get("rebook") === "1" && modifyBookingId.length > 0;
+  const isModify = modifyBookingId.length > 0 && !isRebook;
+  /* 4أ — O-14: تعبئة من طلب مانج — الاسم والعنوان فقط بلا أي مبلغ (0.6). */
+  const saleParam = query.get("sale") ?? "";
+  const saleName = query.get("name") ?? "";
+  const saleAddress = query.get("address") ?? "";
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [missing, setMissing] = useState<string[]>([]);
   const [consentOpen, setConsentOpen] = useState(false);
@@ -78,8 +85,9 @@ export function BookingFormPage() {
   const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
-    if (isModify) {
-      /* وضع التعديل: التعبئة من الحجز القائم — السياق موجود أصلًا فلا O-06/G-02. */
+    if (modifyBookingId.length > 0) {
+      /* وضع التعديل/إعادة الحجز (المواصفة ص1 وO-13): التعبئة من الحجز
+       * القائم — السياق موجود أصلًا فلا O-06/G-02. */
       fetchBooking(modifyBookingId)
         .then(({ booking }) => {
           setNeedType(
@@ -124,9 +132,16 @@ export function BookingFormPage() {
         if (context.profile.location !== null) {
           setFrom(context.profile.location);
         }
+        /* 4أ — O-14: «توصيل لعميل» معبّأ بالمستلم والعنوان من طلب مانج
+         * (الاسم والعنوان فقط — بلا أي مبلغ). */
+        if (saleParam.length > 0) {
+          setNeedType("deliver_to_customer");
+          setTo(point("", "", saleAddress));
+          setPersonName(saleName);
+        }
       })
       .catch(() => setPhase("error"));
-  }, [isModify, modifyBookingId, driverProfileId, projectId]);
+  }, [isModify, modifyBookingId, driverProfileId, projectId, saleParam, saleName, saleAddress]);
 
   const draft: BookingDraftInput = useMemo(
     () => ({
@@ -269,7 +284,18 @@ export function BookingFormPage() {
   if (phase === "loading") {
     return (
       <section className="micro-dl-page" data-testid="o05-form">
-        <h1 className="micro-dl-page-title">{t("o05.title")}</h1>
+        <h1 className="micro-dl-page-title">{isModify ? t("o05.title_edit") : t("o05.title")}</h1>
+        {/* 4أ — سياق التعبئة (O-05 بنود 3): من طلب مانج، ومن الحجز نفسه. */}
+        {saleParam.length > 0 ? (
+          <p className="micro-dl-body" data-testid="o05-banner-from-manage">
+            {tf("o05.banner_from_manage", { رقم: saleParam })}
+          </p>
+        ) : null}
+        {isRebook ? (
+          <p className="micro-dl-body" data-testid="o05-banner-rebook">
+            {tf("o05.banner_rebook", { رقم: modifyBookingId })}
+          </p>
+        ) : null}
         <section aria-label={t("o05.s1")}>
           <h2 className="micro-dl-section-title">{t("o05.s1")}</h2>
           <div className="micro-dl-chips" role="radiogroup">

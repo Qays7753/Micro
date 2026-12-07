@@ -19,6 +19,8 @@ const FILTERS: { key: string; label: string }[] = [
   { key: "not_arrived", label: "a08.filter_not_arrived" },
   { key: "stuck", label: "a08.filter_stuck" },
   { key: "no_show_objection", label: "a08.filter_objection" },
+  /* 4أ — A-08: رقاقة «اعتراض تقييم» (rating_objection). */
+  { key: "rating_objection", label: "a08.filter_rating" },
   { key: "report", label: "a08.filter_report" },
 ];
 
@@ -84,7 +86,9 @@ export function AdminDeliveryCasesPage() {
                 ? t("a08.filter_report")
                 : row.kind === "stuck"
                   ? t("a08.filter_stuck")
-                  : ""}{" "}
+                  : row.kind === "rating_objection"
+                    ? t("a08.filter_rating")
+                    : ""}{" "}
               · {ageOf(row.openedAt)}
             </button>
           </li>

@@ -19,6 +19,7 @@ import {
   loadRoutes,
 } from "./driverStateViews.ts";
 import { DELIVERY_V2_TARGETS, notifyDeliveryV2 } from "./notifications.ts";
+import { dropOpenProposal } from "./proposals.ts";
 
 export interface AdminDriverRow {
   driverProfileId: string;
@@ -109,6 +110,28 @@ export interface AdminDriverLog {
     createdAt: number;
   }[];
   bookings: { bookingNo: number; status: string; createdAt: number }[];
+  /** 4أ/A-06 «التقييمات»: كل تقييم وسببه والاعتراضات ونتيجتها. */
+  ratings: {
+    bookingNo: number;
+    stars: number;
+    reasonKey: string | null;
+    createdAt: number;
+    objectionAt: number | null;
+    objectionResolvedAt: number | null;
+    /** قرار 15: null = ما زال محسوبًا (اعتراض مفتوح أو بلا اعتراض). */
+    removed: boolean;
+  }[];
+  /** 4أ/A-06 «الإشارات والبلاغات»: كل إشارة وكل بلاغ عليه. */
+  flags: { kind: string; reason: string | null; bookingNo: number | null; createdAt: number }[];
+  reports: {
+    bookingNo: number;
+    reporterSide: string;
+    reason: string | null;
+    note: string | null;
+    openedAt: number;
+    resolvedAt: number | null;
+    resolutionNote: string | null;
+  }[];
 }
 
 /** A-06 — everything about one driver on his number («ولا يُحذف منه شيء»). */
@@ -163,6 +186,63 @@ export async function getDriverLog(db: Db, driverProfileId: string): Promise<Adm
     .first<Record<string, unknown>>();
   const num = (r: Record<string, unknown> | null, key: string): number =>
     r === null || r[key] === null || r[key] === undefined ? 0 : Number(r[key]);
+  // 4أ/A-06 — الأقسام الثلاثة الباقية بقيت أصفارًا صادقة في 3أ ووتصل هنا:
+  // التقييمات، والإشارات والبلاغات، والمبالغ.
+  const ratingRows = await db
+    .prepare(
+      "SELECT r.stars, r.reason_key, r.created_at, r.objection_at, r.objection_resolved_at, r.objection_removed, b.booking_no " +
+        "FROM delivery_rating r JOIN delivery_booking b ON b.id = r.booking_id " +
+        "WHERE r.driver_profile_id = ? ORDER BY r.created_at DESC",
+    )
+    .bind(driverProfileId)
+    .all<Record<string, unknown>>();
+  const flagRows = await db
+    .prepare(
+      "SELECT f.kind, f.reason, f.created_at, b.booking_no FROM delivery_flag f " +
+        "LEFT JOIN delivery_booking b ON b.id = f.booking_id " +
+        "WHERE f.side = 'driver' AND f.driver_profile_id = ? ORDER BY f.created_at DESC",
+    )
+    .bind(driverProfileId)
+    .all<Record<string, unknown>>();
+  const reportRows = await db
+    .prepare(
+      "SELECT c.reason, c.note, c.reporter_side, c.opened_at, c.resolved_at, c.resolution_note, b.booking_no " +
+        "FROM delivery_admin_case c JOIN delivery_booking b ON b.id = c.booking_id " +
+        "WHERE c.kind = 'report' AND b.driver_profile_id = ? ORDER BY c.opened_at DESC",
+    )
+    .bind(driverProfileId)
+    .all<Record<string, unknown>>();
+  const signals30Row = await db
+    .prepare(
+      "SELECT COUNT(DISTINCT booking_id) AS bookings, COUNT(*) AS n FROM delivery_flag " +
+        "WHERE side = 'driver' AND driver_profile_id = ? AND created_at > ?",
+    )
+    .bind(driverProfileId, Date.now() - 30 * 24 * 60 * 60 * 1000)
+    .first<Record<string, unknown>>();
+  const moneyRows = await db
+    .prepare(
+      "SELECT b.project_id, p.name AS project_name, COUNT(*) AS n, " +
+        "SUM(COALESCE(b.cod_received_minor, '0')::BIGINT) AS received " +
+        "FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
+        "WHERE b.driver_profile_id = ? AND b.cod_received_minor IS NOT NULL " +
+        "AND (b.cod_handed_at IS NULL OR b.cod_confirmed_at IS NULL) GROUP BY b.project_id, p.name",
+    )
+    .bind(driverProfileId)
+    .all<Record<string, unknown>>();
+  // المتوسط الخانة العشرية (2.2.9) — التقييم المعترض عليه يبقى محسوبًا حتى
+  // قرار الإدارة (قرار 15)، والمزال يسقط من العدّ والمعدّل معًا.
+  const counted = ratingRows.results.filter(
+    r =>
+      !(
+        r.objection_removed !== null &&
+        r.objection_removed !== undefined &&
+        Number(r.objection_removed) === 1
+      ),
+  );
+  const ratingAverage =
+    counted.length === 0
+      ? null
+      : Math.round((counted.reduce((sum, r) => sum + Number(r.stars), 0) / counted.length) * 10) / 10;
   return {
     driverProfileId,
     identityId: rowString(identityRow as Record<string, unknown>, "identity_id"),
@@ -195,13 +275,16 @@ export async function getDriverLog(db: Db, driverProfileId: string): Promise<Adm
     fullDayEnabled: snapshot.s7.fullDayEnabled,
     fullDayPriceMinor: snapshot.s7.fullDayPriceMinor,
     metrics: {
-      ratingAverage: null,
-      ratingCount: 0,
+      ratingAverage,
+      ratingCount: counted.length,
       completed: num(completedCount, "n"),
       confirmed: num(confirmedCount, "n"),
-      signals30: 0,
+      signals30: num(signals30Row, "n"),
       bookings30: num(recent, "n"),
-      owesByProject: [],
+      owesByProject: moneyRows.results.map(m => ({
+        projectName: rowString(m, "project_name"),
+        minor: String(m.received ?? "0"),
+      })),
     },
     events: events.results.map(e => ({
       id: rowNumber(e, "id"),
@@ -214,6 +297,38 @@ export async function getDriverLog(db: Db, driverProfileId: string): Promise<Adm
       bookingNo: rowNumber(b, "booking_no"),
       status: rowString(b, "status"),
       createdAt: rowNumber(b, "created_at"),
+    })),
+    ratings: ratingRows.results.map(r => ({
+      bookingNo: rowNumber(r, "booking_no"),
+      stars: rowNumber(r, "stars"),
+      reasonKey: r.reason_key === null || r.reason_key === undefined ? null : String(r.reason_key),
+      createdAt: rowNumber(r, "created_at"),
+      objectionAt:
+        r.objection_at === null || r.objection_at === undefined ? null : rowNumber(r, "objection_at"),
+      objectionResolvedAt:
+        r.objection_resolved_at === null || r.objection_resolved_at === undefined
+          ? null
+          : rowNumber(r, "objection_resolved_at"),
+      removed:
+        r.objection_removed !== null &&
+        r.objection_removed !== undefined &&
+        Number(r.objection_removed) === 1,
+    })),
+    flags: flagRows.results.map(f => ({
+      kind: rowString(f, "kind"),
+      reason: f.reason === null || f.reason === undefined ? null : String(f.reason),
+      bookingNo: f.booking_no === null || f.booking_no === undefined ? null : rowNumber(f, "booking_no"),
+      createdAt: rowNumber(f, "created_at"),
+    })),
+    reports: reportRows.results.map(c => ({
+      bookingNo: rowNumber(c, "booking_no"),
+      reporterSide: rowString(c, "reporter_side"),
+      reason: c.reason === null || c.reason === undefined ? null : String(c.reason),
+      note: c.note === null || c.note === undefined ? null : String(c.note),
+      openedAt: rowNumber(c, "opened_at"),
+      resolvedAt: c.resolved_at === null || c.resolved_at === undefined ? null : rowNumber(c, "resolved_at"),
+      resolutionNote:
+        c.resolution_note === null || c.resolution_note === undefined ? null : String(c.resolution_note),
     })),
   };
 }
@@ -291,6 +406,8 @@ export async function suspendDriver(
       )
       .bind(`driver_suspended:${driverProfileId}`, now, bookingId)
       .run();
+    // 4أ/ر-ص7: إلغاء إيقاف السائق يسقط أي اقتراح مفتوح — سطر بلا إشعار.
+    await dropOpenProposal(db, bookingId, now);
     await db
       .prepare(
         "INSERT INTO delivery_booking_event (booking_id, actor_identity_id, actor_kind, axis, event_type, detail_json, created_at) VALUES (?, ?, 'admin', 'status', 'booking_cancelled_driver_suspended', ?, ?)",

@@ -94,10 +94,17 @@ describe("A-01 التوصيل: المهام والبحث", () => {
     });
     render(<AdminDeliveryPage />);
     await waitFor(() => expect(screen.getByTestId("a01-search-input")).toBeTruthy());
-    fireEvent.change(screen.getByTestId("a01-search-input"), { target: { value: "1042" } });
+    /* 4أ — A-14: البحث بالاسم يظهر صفحة النتائج بأقسامها الثلاثة. */
+    fireEvent.change(screen.getByTestId("a01-search-input"), { target: { value: "أحمد" } });
     fireEvent.submit(screen.getByTestId("a01-search-input").closest("form")!);
     await waitFor(() => expect(screen.getByText("السائقون")).toBeTruthy());
     expect(screen.getByText(/السائق 1042 — أحمد الخطيب/)).toBeTruthy();
+
+    /* 4أ — A-14 الفتح المباشر: رقم السائق الكامل المطابق يفتح سجله بلا
+     * صفحة نتائج (المواصفة §10/A-14). */
+    fireEvent.change(screen.getByTestId("a01-search-input"), { target: { value: "1042" } });
+    fireEvent.submit(screen.getByTestId("a01-search-input").closest("form")!);
+    await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/admin/delivery/drivers/d1"));
 
     serviceMocks.search.mockResolvedValue({ drivers: [], bookings: [], projects: [] });
     fireEvent.change(screen.getByTestId("a01-search-input"), { target: { value: "لاشيء" } });

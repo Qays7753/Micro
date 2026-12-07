@@ -3,6 +3,9 @@
  * O-10 «تفاصيل الحجز» + O-11.1 + G-09 (خطة التسليم 3ب): بطاقات الحالات،
  * وقسم السائق بلوحته (قرار 17)، وقرار السعر وافق/رفض، والإلغاء بوضعيّه —
  * قبل الرد بلا سبب وبعده بسبب (قرار 11)، والسجل الدائم.
+ * 4أ: G-08 إنشاء الاقتراح وقسم المفتوح بردّه (وافق يطبّق/ارفض بتأكيد)،
+ * وسطر «اقترح {الطرف} {المبلغ} د.» تحت الأجرة، وO-13 «للسائق نفسه أم
+ * لسائق آخر؟» من بطاقة «احجز الطلب نفسه» للحالات النهائية.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,6 +28,8 @@ const serviceMocks = vi.hoisted(() => ({
   approve: vi.fn(),
   reject: vi.fn(),
   cancel: vi.fn(),
+  createProposal: vi.fn(),
+  answerProposal: vi.fn(),
 }));
 
 vi.mock("@/application/delivery", async importOriginal => {
@@ -36,6 +41,8 @@ vi.mock("@/application/delivery", async importOriginal => {
     approveBookingPrice: serviceMocks.approve,
     rejectBookingPrice: serviceMocks.reject,
     cancelBooking: serviceMocks.cancel,
+    createProposal: serviceMocks.createProposal,
+    answerProposal: serviceMocks.answerProposal,
   };
 });
 
@@ -104,6 +111,8 @@ const booking = (overrides: Record<string, unknown> = {}) => ({
     { id: 2, actorKind: "driver", eventType: "offered_price", detailJson: null, createdAt: 2 },
   ],
   fullDayOverlap: null,
+  /* 4أ — G-08: لا اقتراح مفتوح في العقد الافتراضي للاختبارات. */
+  openProposal: null,
   driverStatus: "approved",
   ...overrides,
   // الحالة المشتقة تتبع المخزنة ما لم يُتجاوزها الاختبار (الخادم يحسبها).
@@ -213,5 +222,124 @@ describe("O-10 تفاصيل الحجز", () => {
     await waitFor(() =>
       expect(serviceMocks.cancel).toHaveBeenCalledWith("b1", "p1", "after_confirm", "schedule_changed"),
     );
+  });
+});
+
+/* ─── 4أ — G-08 + O-13 ─────────────────────────────────────────────── */
+
+describe("4أ — G-08 اقترح تغيير السعر أو الموعد + O-13", () => {
+  it("G-08 مؤكد: زر الدخول يفتح الورقة، و«السعر» مربع + السعر الجديد يرسل اقتراح السعر عبر الخادم", async () => {
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.booking.mockResolvedValue({
+      booking: booking({ status: "confirmed", agreedFareMinor: "4000" }),
+    });
+    serviceMocks.createProposal.mockResolvedValue({
+      bookingId: "b1",
+      fromSide: "owner",
+      kind: "price",
+      proposedFareMinor: "5000",
+      proposedArrivalStart: null,
+      proposedArrivalEnd: null,
+      proposedPickupAt: null,
+      expiresAt: null,
+    });
+    render(<BookingDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("o10-proposal-open")).toBeTruthy());
+    expect(screen.getByTestId("o10-proposal-open").textContent).toBe("اقترح تغيير السعر أو الموعد");
+    fireEvent.click(screen.getByTestId("o10-proposal-open"));
+    await waitFor(() => expect(screen.getByTestId("g08-sheet")).toBeTruthy());
+    expect(screen.getByText("اقترح تغييراً")).toBeTruthy();
+    /* مربع «السعر» ثم السعر الجديد — صاحب المشروع بلا وقت جلب. */
+    fireEvent.click(screen.getByTestId("g08-price-toggle").querySelector("input")!);
+    fireEvent.change(screen.getByTestId("g08-new-price"), { target: { value: "5" } });
+    expect(screen.getByTestId("g08-sheet").textContent).toContain("الخلاف على السعر لا يوقف التسليم");
+    fireEvent.click(screen.getByTestId("g08-send"));
+    await waitFor(() =>
+      expect(serviceMocks.createProposal).toHaveBeenCalledWith("b1", { fareMinor: "5000" }),
+    );
+  });
+
+  it("G-08 قسم الاقتراح المفتوح من السائق: الجملة والصفوف وسطر الأجرة، و«وافق» يرد عبر الخادم", async () => {
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.booking.mockResolvedValue({
+      booking: booking({
+        status: "confirmed",
+        agreedFareMinor: "4000",
+        openProposal: {
+          fromSide: "driver",
+          kind: "price",
+          proposedFareMinor: "5000",
+          proposedArrivalStart: null,
+          proposedArrivalEnd: null,
+          proposedPickupAt: null,
+          createdAt: 5,
+          expiresAt: null,
+        },
+      }),
+    });
+    serviceMocks.answerProposal.mockResolvedValue({ kind: "price", fromSide: "driver" });
+    render(<BookingDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("prop-open")).toBeTruthy());
+    expect(screen.getByTestId("prop-sentence").textContent).toContain("اقترح أحمد الخطيب تغيير السعر");
+    expect(screen.getByTestId("prop-rows").textContent).toContain("5 د");
+    /* 2.2.2: «اقترح {الطرف} 5 د.» تحت الأجرة. */
+    expect(screen.getByTestId("o10-fare-hint").textContent).toContain("اقترح أحمد الخطيب 5 د.");
+    fireEvent.click(screen.getByTestId("prop-accept"));
+    await waitFor(() => expect(serviceMocks.answerProposal).toHaveBeenCalledWith("b1", "accept"));
+  });
+
+  it("G-08 «ارفض» يفتح تأكيد «يبقى الاتفاق الحالي.» ثم يرد بالرفض", async () => {
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.booking.mockResolvedValue({
+      booking: booking({
+        status: "confirmed",
+        agreedFareMinor: "4000",
+        openProposal: {
+          fromSide: "driver",
+          kind: "price",
+          proposedFareMinor: "5000",
+          proposedArrivalStart: null,
+          proposedArrivalEnd: null,
+          proposedPickupAt: null,
+          createdAt: 5,
+          expiresAt: null,
+        },
+      }),
+    });
+    serviceMocks.answerProposal.mockResolvedValue({ kind: "price", fromSide: "driver" });
+    render(<BookingDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("prop-reject")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("prop-reject"));
+    await waitFor(() => expect(screen.getByTestId("prop-reject-confirm")).toBeTruthy());
+    expect(screen.getByTestId("prop-reject-confirm").textContent).toContain("يبقى الاتفاق الحالي.");
+    fireEvent.click(screen.getByTestId("prop-reject-yes"));
+    await waitFor(() => expect(serviceMocks.answerProposal).toHaveBeenCalledWith("b1", "reject"));
+  });
+
+  it("O-13 «احجز الطلب نفسه» من الحالة المكتملة: الورقة بخياريها، و«للسائق نفسه» يفتح O-05 معبّأ", async () => {
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.booking.mockResolvedValue({
+      booking: booking({ status: "completed", agreedFareMinor: "4000" }),
+    });
+    render(<BookingDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("o10-btn-book_again")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("o10-btn-book_again"));
+    await waitFor(() => expect(screen.getByTestId("o13-sheet")).toBeTruthy());
+    expect(screen.getByTestId("o13-same-driver").textContent).toContain("للسائق نفسه: أحمد الخطيب");
+    expect(screen.getByTestId("o13-other-driver").textContent).toContain("لسائق آخر");
+    fireEvent.click(screen.getByTestId("o13-same-driver"));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith(
+      "/v2/booking/new?driver=drv-1&booking=b1&rebook=1&project=p1",
+    );
+    fireEvent.click(screen.getByTestId("o13-other-driver"));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/directory");
   });
 });

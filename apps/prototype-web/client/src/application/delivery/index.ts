@@ -205,3 +205,24 @@ export type {
   DeliveryV2Reputation,
   DeliveryV2RatingReceipt,
 } from "./deliveryRatingV2Service";
+
+// ─── الجزء 4أ (الدفعة الثانية): G-08 وD-07 وO-14 والأدوات الإدارية ───
+export {
+  type OpenProposalView as DeliveryV2OpenProposal,
+  type ProposalReceipt as DeliveryV2ProposalReceipt,
+  type ApproveAllResult as DeliveryV2ApproveAllResult,
+  type DriverPickRow as DeliveryV2DriverPickRow,
+  type DriverPickList as DeliveryV2DriverPickList,
+  type RepeatFlagRow as DeliveryV2RepeatFlagRow,
+  type DriverDocumentRow as DeliveryV2DriverDocumentRow,
+  type RouteRequestRow as DeliveryV2RouteRequestRow,
+  createProposal,
+  answerProposal,
+  driverApproveAll,
+  fetchDriverPickList,
+  adminRatingDecision,
+  fetchAdminFlags,
+  adminIgnoreFlags,
+  fetchAdminDocuments,
+  fetchAdminRouteRequests,
+} from "./deliveryPart4aService";
