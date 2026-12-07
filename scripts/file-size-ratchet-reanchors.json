@@ -16804,6 +16804,25 @@
         "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminFlagsPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminFlagsPage.tsx",
+      "from": {
+        "nbLoc": 110,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 111,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): نقل data-testid=\"a11-row\" من <li> إلى الزر داخل الصف ليقيس الاختبار صف الإشارات الصحيح — نمو سطر واحد داخل شريط NORMAL",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }
