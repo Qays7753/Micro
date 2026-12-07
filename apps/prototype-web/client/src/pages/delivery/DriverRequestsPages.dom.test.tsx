@@ -223,11 +223,20 @@ describe("D-06 تفاصيل الطلب", () => {
 
 describe("D-08 عملي", () => {
   it("عمل اليوم مؤكداً بمساره ووقت جلبه، والفراغ صادق", async () => {
+    /* قيمة مطلقة (7/12/2026 08:00) كانت قنبلة تاريخ: بمجرد تجاوز الساعة 9 من
+     * يوم الالتقاط يصنّف الصف «مضى وقتها» فيفشل الاختبار بلا أي تغيير في الكود —
+     * غدًا 8:00 محسوبة من «الآن» تبقي الصف طازجًا والشارة «جلب 8» كما هي. */
+    const tomorrowAt8 = () => {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      d.setHours(8, 0, 0, 0);
+      return d.getTime();
+    };
     serviceMocks.work.mockResolvedValue({
       work: [
         row({
           status: "confirmed",
-          pickupAt: new Date(2026, 11, 7, 8, 0, 0).getTime(),
+          pickupAt: tomorrowAt8(),
           projectName: "ورشة النجارة",
         }),
       ],
