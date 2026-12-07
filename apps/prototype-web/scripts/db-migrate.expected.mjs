@@ -1,12 +1,14 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ25 الحالية 0001–0025) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ26 الحالية 0001–0026) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
  * سائق ديليفري v2 للجزء 3أ و0023_delivery_v2_booking.sql الدليل والحجز
  * والرد للجزء 3ب و0024_delivery_v2_execution.sql التنفيذ والإغلاق
- * والمال للجزء 3ج و0025_delivery_v2_rating.sql التقييم والسمعة للجزء 3د) وعلى
+ * والمال للجزء 3ج و0025_delivery_v2_rating.sql التقييم والسمعة للجزء 3د
+ * و0026_delivery_v2_part4a.sql اقتراحات الاتفاق وقرار اعتراض التقييم
+ * للجزء 4أ) وعلى
  * طباعة الفرق عند أي حالة أخرى بلا سجل. البيانات مولّدة آليًا فوق
  * PostgreSQL 17 من ملفات الهجرات نفسها، واختبار scripts/db-migrate.test.mjs
  * يعيد اشتقاقها من الملفات الحية في كل تشغيل ويثبت التطابق حرفيًا
@@ -24,7 +26,7 @@ export const B_TABLES = `
   absence_event ask_consent ask_daily_usage balance_line
   box daily_statement delivery_admin_case delivery_booking delivery_booking_event
   delivery_case delivery_change_proposal delivery_consent_proposal delivery_driver_event
-  delivery_event delivery_flag delivery_project_profile delivery_execution delivery_favorite_driver delivery_quote delivery_rating delivery_request
+  delivery_event delivery_flag delivery_project_profile delivery_execution delivery_favorite_driver delivery_proposal delivery_quote delivery_rating delivery_request
   delivery_route_request   driver_evidence driver_invitation driver_profile driver_profile_change
   driver_route driver_route_price driver_vehicle idempotency
   identity_suspension ledger_entry ledger_posting listing_media
@@ -65,6 +67,8 @@ export const B_COLUMNS = {
     "actor_identity_id actor_kind created_at detail_json driver_profile_id event_type id",
   delivery_project_profile:
     "booking_consent_at booking_consent_text created_at location_area location_description location_governorate owner_display_name owner_phone project_id updated_at",
+  delivery_proposal:
+    "answered_at booking_id created_at expires_at from_side id kind proposed_arrival_end proposed_arrival_start proposed_fare_minor proposed_pickup_at status",
   delivery_event: "actor_identity_id axis created_at event_type from_value id reason request_id to_value",
   delivery_flag: "booking_id created_at driver_profile_id id ignored_at kind project_id reason side",
   delivery_execution:
@@ -146,7 +150,7 @@ export const B_INDEXES = `
   absence_event_pkey ask_consent_pkey ask_daily_usage_pkey balance_line_pkey box_pkey
   daily_statement_pkey delivery_admin_case_pkey delivery_booking_booking_no_key delivery_booking_event_pkey delivery_booking_pkey delivery_case_pkey
   delivery_change_proposal_pkey delivery_consent_proposal_pkey delivery_driver_event_pkey delivery_event_pkey delivery_execution_pkey
-  delivery_favorite_driver_pkey delivery_flag_pkey delivery_rating_pkey delivery_rating_booking_id_key idx_delivery_rating_driver idx_delivery_rating_project delivery_project_profile_pkey delivery_quote_pkey delivery_request_pkey delivery_route_request_pkey driver_evidence_pkey driver_invitation_pkey driver_profile_change_pkey
+  delivery_favorite_driver_pkey delivery_flag_pkey delivery_rating_pkey delivery_rating_booking_id_key idx_delivery_rating_driver idx_delivery_rating_project delivery_project_profile_pkey delivery_proposal_pkey idx_delivery_proposal_booking uq_delivery_proposal_open delivery_quote_pkey delivery_request_pkey delivery_route_request_pkey driver_evidence_pkey driver_invitation_pkey driver_profile_change_pkey
   driver_profile_pkey driver_route_pkey driver_route_price_pkey driver_vehicle_pkey idempotency_pkey
   identity_suspension_pkey idx_audit_object idx_change_request_status idx_consent_request_status uq_delivery_booking_draft_key idx_delivery_admin_case_booking idx_delivery_admin_case_open idx_delivery_booking_driver idx_delivery_booking_driver_cod idx_delivery_booking_driver_status
   idx_delivery_booking_event_booking idx_delivery_booking_execution_open idx_delivery_booking_project idx_delivery_booking_project_cod idx_delivery_booking_rating_open idx_delivery_booking_project_status idx_delivery_booking_status_arrival idx_delivery_case_reporter idx_delivery_case_request
@@ -193,7 +197,7 @@ export const B_CONSTRAINT_NAMES = `
   delivery_event_pkey delivery_event_request_id_fkey delivery_execution_confirmation_status_check delivery_execution_contact_status_check
   delivery_execution_execution_status_check delivery_execution_goods_location_check delivery_execution_money_status_check delivery_execution_pkey
   delivery_execution_request_id_fkey delivery_favorite_driver_driver_profile_id_fkey
-  delivery_flag_booking_id_fkey delivery_flag_driver_profile_id_fkey delivery_rating_pkey delivery_rating_booking_id_key delivery_rating_booking_id_fkey delivery_rating_project_id_fkey delivery_rating_driver_profile_id_fkey delivery_rating_author_identity_id_fkey delivery_rating_stars_check delivery_rating_reason_key_check delivery_flag_pkey delivery_flag_project_id_fkey delivery_flag_side_check delivery_favorite_driver_pkey delivery_favorite_driver_project_id_fkey delivery_project_profile_pkey
+  delivery_flag_booking_id_fkey delivery_flag_driver_profile_id_fkey delivery_rating_pkey delivery_rating_booking_id_key delivery_rating_booking_id_fkey delivery_rating_project_id_fkey delivery_rating_driver_profile_id_fkey delivery_rating_author_identity_id_fkey delivery_rating_stars_check delivery_rating_reason_key_check delivery_flag_pkey delivery_flag_project_id_fkey delivery_flag_side_check delivery_favorite_driver_pkey delivery_favorite_driver_project_id_fkey delivery_project_profile_pkey delivery_proposal_booking_id_fkey delivery_proposal_from_side_check delivery_proposal_kind_check delivery_proposal_pkey delivery_proposal_status_check
   delivery_project_profile_project_id_fkey delivery_quote_pkey delivery_quote_request_id_fkey delivery_request_collection_content_check
   delivery_request_driver_profile_id_fkey delivery_request_load_class_check delivery_request_need_type_check delivery_request_piece_count_check
   delivery_request_pkey delivery_request_pricing_mode_check delivery_request_requester_identity_id_fkey delivery_request_status_check
@@ -261,6 +265,7 @@ export const CONSTRAINT_MARKS = [
   ["delivery_request_need_type_check", "period_booking"],
   ["media_object_purpose_check", "driver_photo"],
   ["delivery_booking_need_type_check", "full_day"],
+  ["delivery_admin_case_kind_check", "rating_objection"],
 ];
 
 /** المشغّلات الوحيدة المتوقعة: [الاسم، الجدول، tgtype] — 27 = BEFORE ROW UPDATE+DELETE. */
