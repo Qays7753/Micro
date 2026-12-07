@@ -79,6 +79,8 @@ const caseDetail = {
     flags30d: 3,
     bookings30d: 11,
   },
+  /* 4أ — A-10: لا اعتراض تقييم في الحالة الافتراضية للاختبارات. */
+  ratingObjection: null,
 };
 
 const projectView = {

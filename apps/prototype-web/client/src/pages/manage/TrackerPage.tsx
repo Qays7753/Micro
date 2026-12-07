@@ -14,11 +14,15 @@
  * كل تاريخ عبر نواة التاريخ المشتركة (فهرس اليوم، الإزاحات) — لا حساب
  * مالي؛ الأرقام نصوص الخادم (paidOfText بقيم §8.2 الخام).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { Button, ChoiceRow, ChoiceButton, EmptyState } from "@/components/primitives";
 import { OrderRow, paidOfText } from "@/components/manage/OrderRow";
 import { t } from "@/application/manage/strings";
+/* ديليفري v2 — الجزء 4أ/O-14: زر «احجز توصيلاً» على طلب في صفحة طلبات مانج
+ * يفتح منتقي السائق؛ نصه من كتالوج ديليفري (الوظيفة توصيل والنص حرفي من
+ * مواصفته) — بلا أي مساس بمكوّنات مانج المشتركة أو نصوصه. */
+import { t as tDelivery } from "@/application/delivery/strings";
 import {
   formatDateR21,
   formatMonthR21,
@@ -103,6 +107,19 @@ export default function TrackerPage() {
       todaySection.current?.scrollIntoView?.({ block: "start" });
     }
   }, [mode, rows]);
+
+  /** 4أ/O-14: «احجز توصيلاً» بجانب كل طلب متتبّع — الاسم والعنوان فقط
+   * يعبران إلى ديليفري (0.6 — بلا أي مبلغ). */
+  function bookDeliveryOf(row: SaleRow) {
+    navigate(
+      "/v2/booking/pick?sale=" +
+        encodeURIComponent(row.id) +
+        "&name=" +
+        encodeURIComponent(row.customerName ?? "") +
+        "&address=" +
+        encodeURIComponent(row.firstLineDescription),
+    );
+  }
 
   /** زر الصف حسب الحالة: «تم التسليم» للمجدول/المتأخر، «تحصيل» للمسلَّم غير المدفوع. */
   function rowAction(row: SaleRow) {
@@ -231,15 +248,24 @@ export default function TrackerPage() {
           ) : (
             <div className="micro-manage-rows">
               {selectedRows.map(row => (
-                <OrderRow
-                  key={row.id}
-                  saleId={row.id}
-                  customerName={row.customerName}
-                  firstLineDescription={row.firstLineDescription}
-                  status={row.status}
-                  paidText={paidOfText(row, "report")}
-                  action={rowAction(row)}
-                />
+                <Fragment key={row.id}>
+                  <OrderRow
+                    saleId={row.id}
+                    customerName={row.customerName}
+                    firstLineDescription={row.firstLineDescription}
+                    status={row.status}
+                    paidText={paidOfText(row, "report")}
+                    action={rowAction(row)}
+                  />
+                  <button
+                    type="button"
+                    className="micro-manage-link"
+                    data-testid="tracker-book-delivery"
+                    onClick={() => bookDeliveryOf(row)}
+                  >
+                    {tDelivery("o14.entry")}
+                  </button>
+                </Fragment>
               ))}
             </div>
           )}
@@ -255,15 +281,24 @@ export default function TrackerPage() {
                   <h2 className="micro-manage-section__title">{t("s.overdue_orders")}</h2>
                   <div className="micro-manage-rows">
                     {overdueRows.map(row => (
-                      <OrderRow
-                        key={row.id}
-                        saleId={row.id}
-                        customerName={row.customerName}
-                        firstLineDescription={row.firstLineDescription}
-                        status={row.status}
-                        paidText={paidOfText(row, "report")}
-                        action={rowAction(row)}
-                      />
+                      <Fragment key={row.id}>
+                        <OrderRow
+                          saleId={row.id}
+                          customerName={row.customerName}
+                          firstLineDescription={row.firstLineDescription}
+                          status={row.status}
+                          paidText={paidOfText(row, "report")}
+                          action={rowAction(row)}
+                        />
+                        <button
+                          type="button"
+                          className="micro-manage-link"
+                          data-testid="tracker-book-delivery"
+                          onClick={() => bookDeliveryOf(row)}
+                        >
+                          {tDelivery("o14.entry")}
+                        </button>
+                      </Fragment>
                     ))}
                   </div>
                 </section>
@@ -279,15 +314,24 @@ export default function TrackerPage() {
                     {(byDay.get(day) ?? [])
                       .filter(row => !overdueIds.has(row.id))
                       .map(row => (
-                        <OrderRow
-                          key={row.id}
-                          saleId={row.id}
-                          customerName={row.customerName}
-                          firstLineDescription={row.firstLineDescription}
-                          status={row.status}
-                          paidText={paidOfText(row, "report")}
-                          action={rowAction(row)}
-                        />
+                        <Fragment key={row.id}>
+                          <OrderRow
+                            saleId={row.id}
+                            customerName={row.customerName}
+                            firstLineDescription={row.firstLineDescription}
+                            status={row.status}
+                            paidText={paidOfText(row, "report")}
+                            action={rowAction(row)}
+                          />
+                          <button
+                            type="button"
+                            className="micro-manage-link"
+                            data-testid="tracker-book-delivery"
+                            onClick={() => bookDeliveryOf(row)}
+                          >
+                            {tDelivery("o14.entry")}
+                          </button>
+                        </Fragment>
                       ))}
                   </div>
                 </section>

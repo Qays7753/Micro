@@ -38,6 +38,17 @@ import {
   reasonKeyToLabel,
 } from "@/components/delivery/ExecutionSheetsShared";
 import { RatingSheet } from "@/components/delivery/RatingSheet";
+import {
+  OpenProposalSection,
+  ProposalCreateSheet,
+  proposalFareHint,
+} from "@/components/delivery/ProposalSheet";
+import type { DeliveryV2OpenProposal as OpenProposal } from "@/application/delivery";
+
+/** 4أ — المواقف التي يظهر فيها G-08 (تعكس PROPOSAL_ALLOWED_STATIEWS حرفيًا). */
+function bookingStatusAllowsProposal(status: string): boolean {
+  return status === "confirmed" || status === "with_driver" || status === "delivery_failed";
+}
 
 function statusKey(status: string): DeliveryStringKey {
   const map: Record<string, DeliveryStringKey> = {
@@ -71,7 +82,8 @@ function lastEvent(
   return null;
 }
 
-type SheetName = "noshow" | "arrived" | "notarrived" | "problem" | "report" | "money" | "rating" | null;
+type SheetName =
+  "noshow" | "arrived" | "notarrived" | "problem" | "report" | "money" | "rating" | "proposal" | null;
 
 export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   const params = useParams<{ bookingId?: string }>();
@@ -86,6 +98,11 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   const [arrivedAmount, setArrivedAmount] = useState("");
   const [sheetReasonKey, setSheetReasonKey] = useState<string | null>(null);
   const [sheetError, setSheetError] = useState<string | null>(null);
+  /* 4أ — O-13: «احجز الطلب نفسه» بورقتها (للسائق نفسه أم لسائق آخر). */
+  const [o13Open, setO13Open] = useState(false);
+  /* 4أ — G-08: اقتراح تغيير الاتفاق للمواقف المؤكدة (confirmed/مع السائق/تعذّر). */
+  const proposalAllowed =
+    bookingStatusAllowsProposal(booking?.status ?? "") && (booking?.openProposal ?? null) === null;
 
   useEffect(() => {
     fetchDeliveryV2Projects()
@@ -218,9 +235,8 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
     else if (key === "problem") setSheet("problem");
     else if (key === "received_money") setSheet("money");
     else if (key === "book_again")
-      // «احجز الطلب نفسه» بلسائق الحجز نفسه — تعبئة النموذج التام مع 4أ
-      // (O-13)؛ الآن يفتح ملف السائق حيث «احجز توصيلاً».
-      navigate(`/v2/directory/driver/${driver.driverProfileId ?? ""}`);
+      // 4أ — O-13: ورقة «للسائق نفسه أم لسائق آخر؟» ثم O-05 معبّأ إلا التواريخ.
+      setO13Open(true);
     else if (key === "send_other") navigate("/v2/directory");
   };
 
@@ -336,6 +352,17 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
         </Notice>
       ) : null}
 
+      {/* 4أ — §2.2.6: قسم الاقتراح المفتوح (إن وُجد) — للمعروض للرد أو «بانتظار الرد». */}
+      {booking.openProposal !== null ? (
+        <OpenProposalSection
+          proposal={booking.openProposal}
+          viewerSide="owner"
+          counterpartName={driver.displayName ?? "—"}
+          booking={booking}
+          onAnswered={reload}
+        />
+      ) : null}
+
       <section aria-label={t("o10.driver_section")} data-testid="o10-driver">
         <h2 className="micro-dl-section-title">
           {driver.kind === "driver" ? t("o10.driver_section") : t("o10.project_section")}
@@ -377,6 +404,12 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
       {fare !== null ? (
         <p className="micro-dl-body" data-testid="o10-fare">
           {deliveryMoneyText(fare, "detailed")}
+        </p>
+      ) : null}
+      {/* 4أ — 2.2.2: «اقترح {الطرف} 5 د.» تحت الأجرة حين اقتراح سعر مفتوح. */}
+      {booking.openProposal !== null && booking.openProposal.proposedFareMinor !== null ? (
+        <p className="micro-dl-caption" data-testid="o10-fare-hint">
+          {proposalFareHint(booking.openProposal, driver.displayName ?? "—")}
         </p>
       ) : null}
       {booking.codAmountMinor !== null ? (
@@ -441,6 +474,13 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
         {booking.status === "awaiting_driver" || booking.status === "confirmed" ? (
           <Button action="destructive" data-testid="o10-cancel" onClick={() => setConfirmCancel(true)}>
             {booking.status === "awaiting_driver" ? t("g09.cancel_request_yes") : t("g09.cancel_booking_yes")}
+          </Button>
+        ) : null}
+        {/* 4أ — G-08: «اقترح تغيير السعر أو الموعد» في مؤكد/مع السائق/تعذّر،
+            ومعطّل حين يوجد اقتراح مفتوح (قسمه يظهر أعلاه). */}
+        {proposalAllowed ? (
+          <Button action="secondary" data-testid="o10-proposal-open" onClick={() => setSheet("proposal")}>
+            {t("g08.entry")}
           </Button>
         ) : null}
         <Button action="secondary" data-testid="o10-report" onClick={() => setSheet("report")}>
@@ -670,6 +710,52 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
           }}
           onClose={closeSheet}
         />
+      ) : null}
+
+      {/* 4أ — G-08: ورقة إنشاء الاقتراح (السعر والموعد، وللسائق وقت الجلب). */}
+      {sheet === "proposal" ? (
+        <ProposalCreateSheet
+          booking={booking}
+          side="owner"
+          onDone={() => {
+            setSheet(null);
+            reload();
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+
+      {/* 4أ — O-13: «للسائق نفسه أم لسائق آخر؟» ثم O-05 معبّأ إلا التواريخ. */}
+      {o13Open ? (
+        <section className="micro-dl-sheet" data-testid="o13-sheet" aria-label={t("c.book_again")}>
+          <h2 className="micro-dl-section-title">{t("c.book_again")}</h2>
+          <button
+            type="button"
+            className="micro-dl-task-row"
+            data-testid="o13-same-driver"
+            onClick={() =>
+              navigate(
+                `/v2/booking/new?driver=${driver.driverProfileId ?? ""}&booking=${id}&rebook=1&project=${projectId ?? ""}`,
+              )
+            }
+          >
+            <span className="micro-dl-body-strong">
+              {tf("o13.same_driver", { السائق: driver.displayName ?? "—" })}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="micro-dl-task-row"
+            data-testid="o13-other-driver"
+            onClick={() => navigate("/v2/directory")}
+          >
+            <span className="micro-dl-body-strong">{t("o13.other")}</span>
+            <span className="micro-dl-caption">{t("o13.other_sub")}</span>
+          </button>
+          <Button action="secondary" onClick={() => setO13Open(false)}>
+            {t("o11.back")}
+          </Button>
+        </section>
       ) : null}
 
       {rejectOpen ? (

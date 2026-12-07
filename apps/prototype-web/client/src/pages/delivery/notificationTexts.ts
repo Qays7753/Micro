@@ -106,6 +106,16 @@ const OWNER_RULES: Record<string, Rule> = {
     vars: p => ({ السائق: p.driver ?? "", الوقت: dateOf(p.pickupAt) }),
   },
   dv2_o_request_expired: { key: "n.o_request_expired", vars: p => ({ السائق: p.driver ?? "" }) },
+  /* 4أ — G-08 (§12.2): «اقترح {السائق} تغيير {التغيير}.» والرد عليه. */
+  dv2_o_proposal_received: {
+    key: "n.o_proposal_received",
+    vars: p => ({ السائق: p.driver ?? "", التغيير: String(p["التغيير"] ?? "") }),
+  },
+  dv2_o_proposal_answered_yes: { key: "n.o_proposal_answered_yes", vars: p => ({ السائق: p.driver ?? "" }) },
+  dv2_o_proposal_answered_no: {
+    key: "n.o_proposal_answered_no",
+    vars: p => ({ السائق: p.driver ?? "" }),
+  },
 };
 
 /** §12.3 — السائق. */
@@ -181,6 +191,19 @@ const DRIVER_RULES: Record<string, Rule> = {
     key: "n.d_project_suspended_impact",
     vars: p => ({ المشروع: p.project ?? "" }),
   },
+  /* 4أ — G-08 (§12.3): «اقترح {المشروع} تغيير {التغيير}.» والرد عليه. */
+  dv2_d_proposal_received: {
+    key: "n.d_proposal_received",
+    vars: p => ({ المشروع: p.project ?? "", التغيير: String(p["التغيير"] ?? "") }),
+  },
+  dv2_d_proposal_answered_yes: {
+    key: "n.d_proposal_answered_yes",
+    vars: p => ({ المشروع: p.project ?? "" }),
+  },
+  dv2_d_proposal_answered_no: {
+    key: "n.d_proposal_answered_no",
+    vars: p => ({ المشروع: p.project ?? "" }),
+  },
 };
 
 /** §12.4 — الإدارة. */
@@ -193,6 +216,15 @@ const ADMIN_RULES: Record<string, Rule> = {
   dv2_a_report: {
     key: "n.a_report",
     vars: p => ({ رقم: String(p.bookingNo ?? ""), السبب: p.reason ?? p.reasonKey ?? "" }),
+  },
+  /* 4أ — A-11/A-13 (§12.4): الإشارات المتكررة وطلب سائق لطريق. */
+  dv2_a_repeat_signals: {
+    key: "n.a_repeat_signals",
+    vars: p => ({ الاسم: p.driver ?? "", N: String(p.count ?? "") }),
+  },
+  dv2_a_route_request: {
+    key: "n.a_route_request",
+    vars: p => ({ من: String(p.from ?? ""), إلى: String(p.to ?? "") }),
   },
 };
 

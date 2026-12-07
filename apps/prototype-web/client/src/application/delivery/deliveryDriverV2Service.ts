@@ -535,6 +535,26 @@ export interface AdminDriverLogDto {
     createdAt: number;
   }[];
   bookings: { bookingNo: number; status: string; createdAt: number }[];
+  /* 4أ/A-06: التقييمات (مع الاعتراضات ونتائجها)، والإشارات والبلاغات. */
+  ratings: {
+    bookingNo: number;
+    stars: number;
+    reasonKey: string | null;
+    createdAt: number;
+    objectionAt: number | null;
+    objectionResolvedAt: number | null;
+    removed: boolean;
+  }[];
+  flags: { kind: string; reason: string | null; bookingNo: number | null; createdAt: number }[];
+  reports: {
+    bookingNo: number;
+    reporterSide: string;
+    reason: string | null;
+    note: string | null;
+    openedAt: number;
+    resolvedAt: number | null;
+    resolutionNote: string | null;
+  }[];
 }
 
 export async function fetchDeliveryDriverLog(

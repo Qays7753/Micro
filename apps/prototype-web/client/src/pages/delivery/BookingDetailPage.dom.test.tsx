@@ -104,6 +104,8 @@ const booking = (overrides: Record<string, unknown> = {}) => ({
     { id: 2, actorKind: "driver", eventType: "offered_price", detailJson: null, createdAt: 2 },
   ],
   fullDayOverlap: null,
+  /* 4أ — G-08: لا اقتراح مفتوح في العقد الافتراضي للاختبارات. */
+  openProposal: null,
   driverStatus: "approved",
   ...overrides,
   // الحالة المشتقة تتبع المخزنة ما لم يُتجاوزها الاختبار (الخادم يحسبها).

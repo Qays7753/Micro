@@ -6,6 +6,7 @@
  * الأشكال تعكس الخادم حرفيًا (worker/api/deliveryV2Booking.ts).
  */
 import { apiFetch } from "../network";
+import type { OpenProposalView } from "./deliveryPart4aService";
 
 export interface DirectoryCard {
   driverProfileId: string;
@@ -211,6 +212,8 @@ export interface BookingDetail {
     detailJson: string | null;
     createdAt: number;
   }[];
+  /* 4أ/G-08: القسم المفتوح إن وُجد (2.2.6) — يعرضه الطرفان ويجيب المقابل. */
+  openProposal: OpenProposalView | null;
   fullDayOverlap: { projectName: string; start: number; end: number } | null;
   driverStatus: string;
 }

@@ -14,12 +14,15 @@ import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import {
   fetchAdminCases,
+  fetchAdminFlags,
   fetchDeliveryAdminQueue,
   relativeSince,
   deliveryAdminSearch,
   type AdminQueueCounts,
   type AdminSearchResultsDto,
   type DeliveryV2AdminCaseQueue as AdminCaseQueue,
+  type DeliveryV2AdminCaseRowView as AdminCaseRowView,
+  type DeliveryV2RepeatFlagRow as RepeatFlagRow,
 } from "@/application/delivery";
 
 export function AdminDeliveryPage() {
@@ -28,6 +31,10 @@ export function AdminDeliveryPage() {
   const [queue, setQueue] = useState<AdminQueueCounts | null>(null);
   /* 3ج — عدادات طابور الحالات الفعلية (A-08) بجانب عدادات 3أ. */
   const [caseQueue, setCaseQueue] = useState<AdminCaseQueue | null>(null);
+  /* 4أ — A-11: صفوف الإشارات المتكررة لعدّاد مهمة «الإشارات المتكررة». */
+  const [flags, setFlags] = useState<RepeatFlagRow[] | null>(null);
+  /* 4أ — A-14: صفوف الحالات المفتوحة لفتح الحجز المطابقة على حالته. */
+  const [casesRows, setCasesRows] = useState<AdminCaseRowView[] | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AdminSearchResultsDto | null>(null);
 
@@ -45,10 +52,23 @@ export function AdminDeliveryPage() {
       });
     fetchAdminCases("all")
       .then(result => {
-        if (!cancelled) setCaseQueue(result.summary);
+        if (!cancelled) {
+          setCaseQueue(result.summary);
+          setCasesRows(result.cases);
+        }
       })
       .catch(() => {
-        if (!cancelled) setCaseQueue(null);
+        if (!cancelled) {
+          setCaseQueue(null);
+          setCasesRows(null);
+        }
+      });
+    fetchAdminFlags()
+      .then(result => {
+        if (!cancelled) setFlags(result);
+      })
+      .catch(() => {
+        if (!cancelled) setFlags(null);
       });
     return () => {
       cancelled = true;
@@ -79,7 +99,8 @@ export function AdminDeliveryPage() {
     {
       key: "objections",
       label: t("a01.task_objections"),
-      count: caseQueue?.objections ?? 0,
+      /* 4أ — «لم يحضر» والتقييمات معًا (A-08 المواصفة §10). */
+      count: (caseQueue?.objections ?? 0) + (caseQueue?.ratingObjections ?? 0),
       oldest: caseQueue?.oldestCaseAt ?? null,
       open: () => navigate("/v2/admin/delivery/cases?kind=no_show_objection"),
     },
@@ -104,35 +125,57 @@ export function AdminDeliveryPage() {
       oldest: queue.oldestProfileEditAt,
       open: () => navigate("/v2/admin/delivery/requests?filter=edits"),
     },
-    {
-      key: "documents",
-      label: t("a01.task_documents"),
-      count: queue.documentsExpiring,
-      oldest: null,
-      open: () => navigate("/v2/admin/delivery/drivers?filter=approved"),
-    },
+    /* 4أ — A-11: الإشارات المتكررة (السائقون والمشاريع التي بلغت العتبة). */
     {
       key: "signals",
       label: t("a01.task_signals"),
-      count: 0,
+      count: flags?.length ?? 0,
       oldest: null,
-      open: () => navigate("/v2/admin/delivery"),
+      open: () => navigate("/v2/admin/delivery/flags"),
     },
+    /* 4أ — A-12: الوثائق (المنتهية والتي تنتهي خلال 30 يوماً). */
+    {
+      key: "documents",
+      label: t("a01.task_documents"),
+      count: queue.documentsExpiring + queue.documentsExpired,
+      oldest: null,
+      open: () => navigate("/v2/admin/delivery/documents"),
+    },
+    /* 4أ — A-13: طلبات سائق لطريق (O-03 مجمّعة بالطريق). */
     {
       key: "route_requests",
       label: t("a01.task_route_requests"),
-      count: 0,
+      count: caseQueue?.routeRequests ?? 0,
       oldest: null,
-      open: () => navigate("/v2/admin/delivery"),
+      open: () => navigate("/v2/admin/delivery/route-requests"),
     },
   ];
 
+  /* 4أ — A-14 الفتح المباشر: رقم سائق كامل مطابق يفتح السجل فورًا؛ ورقم
+   * حجز كامل مطابق يفتح حالته لدى الإدارة إن وُجدت (بحث API بلا معرف
+   * الحجز — المسجل في تقرير الجزء)، وإلا تظهر صفحة النتائج. */
   const search = async () => {
     if (query.trim() === "") {
       setResults(null);
       return;
     }
     const found = await deliveryAdminSearch(query);
+    const digits = /^\d{1,9}$/.test(query.trim()) ? Number(query.trim()) : null;
+    if (digits !== null) {
+      const driver = found.drivers.find(row => row.driverNo === digits);
+      if (driver !== undefined) {
+        navigate(`/v2/admin/delivery/drivers/${driver.driverProfileId}`);
+        return;
+      }
+      const booking = found.bookings.find(row => row.bookingNo === digits);
+      if (booking !== undefined && casesRows !== null) {
+        const open = casesRows.find(row => row.bookingNo === digits);
+        if (open !== undefined) {
+          navigate(`/v2/admin/delivery/cases/${open.caseId}`);
+          return;
+        }
+      }
+    }
     setResults(found);
   };
 

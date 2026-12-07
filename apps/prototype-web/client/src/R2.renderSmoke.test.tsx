@@ -173,6 +173,11 @@ const ROUTES: readonly string[] = [
   /* ديليفري v2 — الجزء 3د 06/12/2026: D-11 «سجلّي» (+1 مسار). */
   "/v2/driver/log",
   "/v2/admin/delivery/projects/suspend",
+  /* ديليفري v2 — الجزء 4أ: A-11 وA-12 وA-13 وO-14 (+4 مسارات). */
+  "/v2/admin/delivery/flags",
+  "/v2/admin/delivery/documents",
+  "/v2/admin/delivery/route-requests",
+  "/v2/booking/pick",
   /* EX-D21 (Phase B): مدخل Ask Micro الشامل — عمق موحد للسياقين. */
   "/ask",
   /* الاستكمال المستمر (G02/Q129 — أمر المالك 7593b9c4، نفس-الـPR 2026-11-22):

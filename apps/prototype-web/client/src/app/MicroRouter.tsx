@@ -152,6 +152,10 @@ const DriverPricesPage = lazy(() => import("@/pages/delivery/DriverPricesPage"))
 const DriverRoutePage = lazy(() => import("@/pages/delivery/DriverRoutePage"));
 const DriverEditInfoPage = lazy(() => import("@/pages/delivery/DriverEditInfoPage"));
 const AdminDeliveryPage = lazy(() => import("@/pages/delivery/AdminDeliveryPage"));
+const AdminFlagsPage = lazy(() => import("@/pages/delivery/AdminFlagsPage"));
+const AdminDocumentsPage = lazy(() => import("@/pages/delivery/AdminDocumentsPage"));
+const AdminRouteRequestsPage = lazy(() => import("@/pages/delivery/AdminRouteRequestsPage"));
+const DriverPickerPage = lazy(() => import("@/pages/delivery/DriverPickerPage"));
 const AdminDriverRequestsPage = lazy(() => import("@/pages/delivery/AdminDriverRequestsPage"));
 const AdminDriverReviewPage = lazy(() => import("@/pages/delivery/AdminDriverReviewPage"));
 const AdminProfileChangePage = lazy(() => import("@/pages/delivery/AdminProfileChangePage"));
@@ -427,6 +431,11 @@ export function MicroRouter() {
               path="/v2/booking/new"
               component={requireSession(DeliveryV2GateLazyWrapped(BookingFormPage))}
             />
+            {/* 4أ — O-14 «من يوصّل الطلب؟» من طلبات مانج (الاسم والعنوان فقط). */}
+            <Route
+              path="/v2/booking/pick"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverPickerPage))}
+            />
             <Route
               path="/v2/bookings"
               component={requireSession(DeliveryV2GateLazyWrapped(MyBookingsPage))}
@@ -466,6 +475,19 @@ export function MicroRouter() {
             <Route
               path="/v2/admin/delivery/cases"
               component={requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryCasesPage))}
+            />
+            {/* 4أ — A-11 الإشارات المتكررة وA-12 الوثائق وA-13 طلبات الطرق. */}
+            <Route
+              path="/v2/admin/delivery/flags"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminFlagsPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/documents"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDocumentsPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/route-requests"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminRouteRequestsPage))}
             />
             <Route
               path="/v2/admin/delivery/cases/:caseId"

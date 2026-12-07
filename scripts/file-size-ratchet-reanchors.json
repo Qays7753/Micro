@@ -16500,6 +16500,310 @@
         "trigger": "documented same-PR ledger entries",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-MicroRouter",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 552,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): الموجّه: مسارات A-11 وA-12 وA-13 وO-14 الأربعة",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-deliveryBookingV2Service",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 417,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): عقد العميل: openProposal في BookingDetail (G-08)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-deliveryDriverV2Service",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 577,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): عقد العميل: أقسام A-06 (التقييمات والإشارات والبلاغات) في AdminDriverLogDto",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-deliveryExecutionV2Service",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 481,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 493,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): عقد العميل: ratingObjections في طابور الحالات وratingObjection في تفاصيل A-09 (A-10)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-index",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/index.ts",
+      "from": {
+        "nbLoc": 205,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 225,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): باب التطبيق: تصدير خدمة الجزء 4أ",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-ar",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1432,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): الكتالوج: نصوص G-08/D-07/O-13/O-14/A-10…A-13 وأقسام A-06 الحرفية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-keys",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1406,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): الكتالوج: مفاتيح 4أ الجديدة",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminCaseDetailPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx",
+      "from": {
+        "nbLoc": 346,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 420,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): A-10: ورقة قرار اعتراض التقييم وسطر التقييم المعترض",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminDeliveryCasesPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx",
+      "from": {
+        "nbLoc": 90,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 94,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): A-08: رقاقة «اعتراض تقييم»",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminDeliveryPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx",
+      "from": {
+        "nbLoc": 222,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 265,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): A-01: أسلاك المهام الثلاث الجديدة وعداداتها والفتح المباشر A-14",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-BookingDetailPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 745,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): O-10: قسم الاقتراح المفتوح وورقة G-08 وورقة O-13 وسطر الأجرة 2.2.2",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-BookingFormPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 609,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): O-05: وضعا إعادة الحجز (O-13) والتعبئة من طلب مانج (O-14) بشعاريهما",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-DriverRequestsPages",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 671,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): D-05: مجموعات المشروع/اليوم بزر «وافق على الكل»، وG-08 للسائق وأجرة الإرجاع؛ القيمة بعد تنسيق Prettier النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-notificationTexts",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 251,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): عارض §12: قواعد اقتراحات الطرفين والإشارات المتكررة وطلب الطريق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminDriverLogPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDriverLogPage.tsx",
+      "from": {
+        "nbLoc": 296,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): دخول شريط WATCH في 4أ — بذر صف سجل الجرد بالقيمة الحية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-DeliveryDirectoryPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.tsx",
+      "from": {
+        "nbLoc": 295,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 407,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): دخول شريط WATCH في 4أ — بذر صف سجل الجرد بالقيمة الحية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

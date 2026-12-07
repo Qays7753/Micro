@@ -131,6 +131,8 @@ const detailBooking = (overrides: Record<string, unknown> = {}) => ({
   },
   events: [],
   fullDayOverlap: null,
+  /* 4أ — G-08: لا اقتراح مفتوح في العقد الافتراضي للاختبارات. */
+  openProposal: null,
   driverStatus: "approved",
   ...overrides,
 });

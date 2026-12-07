@@ -85,6 +85,8 @@ const base = {
     createdAt: number;
   }[],
   fullDayOverlap: null,
+  /* 4أ — G-08: لا اقتراح مفتوح في العقد الافتراضي للاختبارات. */
+  openProposal: null,
   driverStatus: "approved",
 };
 
