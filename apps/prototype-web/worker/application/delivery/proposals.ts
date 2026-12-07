@@ -62,18 +62,22 @@ export async function getOpenProposal(db: Db, bookingId: string): Promise<Propos
     bookingId: rowString(row, "booking_id"),
     fromSide: rowString(row, "from_side") as ProposalSide,
     kind: rowString(row, "kind") as ProposalKind,
-    proposedFareMinor: row.proposed_fare_minor === null || row.proposed_fare_minor === undefined
-      ? null
-      : rowString(row, "proposed_fare_minor"),
-    proposedArrivalStart: row.proposed_arrival_start === null || row.proposed_arrival_start === undefined
-      ? null
-      : rowNumber(row, "proposed_arrival_start"),
-    proposedArrivalEnd: row.proposed_arrival_end === null || row.proposed_arrival_end === undefined
-      ? null
-      : rowNumber(row, "proposed_arrival_end"),
-    proposedPickupAt: row.proposed_pickup_at === null || row.proposed_pickup_at === undefined
-      ? null
-      : rowNumber(row, "proposed_pickup_at"),
+    proposedFareMinor:
+      row.proposed_fare_minor === null || row.proposed_fare_minor === undefined
+        ? null
+        : rowString(row, "proposed_fare_minor"),
+    proposedArrivalStart:
+      row.proposed_arrival_start === null || row.proposed_arrival_start === undefined
+        ? null
+        : rowNumber(row, "proposed_arrival_start"),
+    proposedArrivalEnd:
+      row.proposed_arrival_end === null || row.proposed_arrival_end === undefined
+        ? null
+        : rowNumber(row, "proposed_arrival_end"),
+    proposedPickupAt:
+      row.proposed_pickup_at === null || row.proposed_pickup_at === undefined
+        ? null
+        : rowNumber(row, "proposed_pickup_at"),
     status: rowString(row, "status") as ProposalStatus,
     createdAt: rowNumber(row, "created_at"),
     expiresAt: row.expires_at === null || row.expires_at === undefined ? null : rowNumber(row, "expires_at"),
@@ -184,7 +188,9 @@ export async function createProposal(
     }
     const hasPrice = typeof input.fareMinor === "string" && input.fareMinor.length > 0;
     const hasSchedule =
-      typeof input.arrivalStart === "number" && typeof input.arrivalEnd === "number" && input.arrivalEnd > input.arrivalStart;
+      typeof input.arrivalStart === "number" &&
+      typeof input.arrivalEnd === "number" &&
+      input.arrivalEnd > input.arrivalStart;
     if (!hasPrice && !hasSchedule) {
       throw new HttpError(400, "bad_request", { field: "proposal", reason: "one_change_required" });
     }
@@ -253,9 +259,7 @@ export async function createProposal(
       identityId: received.identityId,
       type: received.type,
       targetPath:
-        fromSide === "owner"
-          ? DELIVERY_V2_TARGETS.driverRequests
-          : DELIVERY_V2_TARGETS.ownerBookings,
+        fromSide === "owner" ? DELIVERY_V2_TARGETS.driverRequests : DELIVERY_V2_TARGETS.ownerBookings,
       payload: {
         bookingNo: booking.bookingNo,
         التغيير: changeTextOf(kind),
@@ -285,8 +289,7 @@ export async function answerProposal(
   if (proposal === null) throw new HttpError(404, "not_found", { reason: "no_open_proposal" });
 
   // الرد من الطرف المقابل حصرًا (المقترِح يرى «بانتظار الرد» بلا زرين).
-  const expected =
-    proposal.fromSide === "owner" ? booking.driverIdentityId : booking.requesterIdentityId;
+  const expected = proposal.fromSide === "owner" ? booking.driverIdentityId : booking.requesterIdentityId;
   if (callerIdentityId !== expected) {
     throw new HttpError(403, "forbidden", { reason: "not_the_responder" });
   }
@@ -317,7 +320,11 @@ export async function answerProposal(
         sets.push("pickup_at = ?");
         binds.push(proposal.proposedPickupAt);
       }
-      sets.push("auto_close_reminded_at = NULL", "pickup_reminded_at = NULL", "delivery_day_reminded_at = NULL");
+      sets.push(
+        "auto_close_reminded_at = NULL",
+        "pickup_reminded_at = NULL",
+        "delivery_day_reminded_at = NULL",
+      );
     }
     sets.push("updated_at = ?");
     binds.push(now, bookingId);
@@ -395,7 +402,9 @@ export async function expireReturnFareProposals(db: Db, now: number): Promise<nu
     .all<Record<string, unknown>>();
   for (const row of rows.results) {
     await db
-      .prepare("UPDATE delivery_proposal SET status = 'dropped', answered_at = ? WHERE id = ? AND status = 'open'")
+      .prepare(
+        "UPDATE delivery_proposal SET status = 'dropped', answered_at = ? WHERE id = ? AND status = 'open'",
+      )
       .bind(now, rowString(row, "id"))
       .run();
     await bookingEvent(

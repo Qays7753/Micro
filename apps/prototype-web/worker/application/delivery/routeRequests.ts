@@ -57,7 +57,12 @@ export async function submitRouteRequest(
     .prepare(
       "SELECT id FROM delivery_route_request WHERE project_id = ? AND from_governorate = ? AND to_governorate = ? AND created_at > ?",
     )
-    .bind(project.id, input.fromGovernorate, input.toGovernorate, now - duplicateWindowDays * 24 * 60 * 60 * 1000)
+    .bind(
+      project.id,
+      input.fromGovernorate,
+      input.toGovernorate,
+      now - duplicateWindowDays * 24 * 60 * 60 * 1000,
+    )
     .first<Record<string, unknown>>();
   await db
     .prepare(
@@ -109,7 +114,8 @@ export async function ownerDriverPickList(
   const project = await findOwnProject(db, callerIdentityId, projectId);
   // سطر سعر السائق مخزّن بزوج المحافظات الموحّد (from <= to) و«كل سعر
   // للاتجاهين» (D-02.5) — فالبحث بالنفس الزوج الموحّد أياً كان اتجاه السفر.
-  const priceFrom = route.fromGovernorate <= route.toGovernorate ? route.fromGovernorate : route.toGovernorate;
+  const priceFrom =
+    route.fromGovernorate <= route.toGovernorate ? route.fromGovernorate : route.toGovernorate;
   const priceTo = route.fromGovernorate <= route.toGovernorate ? route.toGovernorate : route.fromGovernorate;
   // المستخدم نفسه إن كان سائقًا لا يظهر.
   const ownDriver = await db

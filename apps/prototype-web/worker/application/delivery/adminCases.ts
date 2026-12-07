@@ -108,13 +108,7 @@ export interface AdminCaseRow {
 }
 
 export type AdminCaseFilter =
-  | "all"
-  | "problem"
-  | "not_arrived"
-  | "stuck"
-  | "no_show_objection"
-  | "report"
-  | "rating_objection";
+  "all" | "problem" | "not_arrived" | "stuck" | "no_show_objection" | "report" | "rating_objection";
 
 export async function listAdminCases(db: Db, filter: AdminCaseFilter): Promise<AdminCaseRow[]> {
   const kindFilter = filter === "all" ? null : filter;
@@ -273,7 +267,9 @@ export async function getAdminCase(db: Db, caseId: string): Promise<AdminCaseDet
           rating.reason_key === null || rating.reason_key === undefined ? null : String(rating.reason_key),
         createdAt: rowNumber(rating, "created_at"),
         objectionAt:
-          rating.objection_at === null || rating.objection_at === undefined ? null : rowNumber(rating, "objection_at"),
+          rating.objection_at === null || rating.objection_at === undefined
+            ? null
+            : rowNumber(rating, "objection_at"),
         objectionResolvedAt:
           rating.objection_resolved_at === null || rating.objection_resolved_at === undefined
             ? null
@@ -649,7 +645,12 @@ export async function adminDecideRatingObjection(
         identityId: party.identityId,
         type: party.type,
         targetPath: party.path,
-        payload: { bookingNo: booking.bookingNo, note: trimmed, driver: booking.driverName, project: booking.projectName },
+        payload: {
+          bookingNo: booking.bookingNo,
+          note: trimmed,
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
         idempotencyKey: `dv2_rating_decision:${party.type}:${bookingId}`,
       },
       now,

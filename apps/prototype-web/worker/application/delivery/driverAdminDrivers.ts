@@ -231,7 +231,14 @@ export async function getDriverLog(db: Db, driverProfileId: string): Promise<Adm
     .all<Record<string, unknown>>();
   // المتوسط الخانة العشرية (2.2.9) — التقييم المعترض عليه يبقى محسوبًا حتى
   // قرار الإدارة (قرار 15)، والمزال يسقط من العدّ والمعدّل معًا.
-  const counted = ratingRows.results.filter(r => !(r.objection_removed !== null && r.objection_removed !== undefined && Number(r.objection_removed) === 1));
+  const counted = ratingRows.results.filter(
+    r =>
+      !(
+        r.objection_removed !== null &&
+        r.objection_removed !== undefined &&
+        Number(r.objection_removed) === 1
+      ),
+  );
   const ratingAverage =
     counted.length === 0
       ? null
@@ -296,12 +303,16 @@ export async function getDriverLog(db: Db, driverProfileId: string): Promise<Adm
       stars: rowNumber(r, "stars"),
       reasonKey: r.reason_key === null || r.reason_key === undefined ? null : String(r.reason_key),
       createdAt: rowNumber(r, "created_at"),
-      objectionAt: r.objection_at === null || r.objection_at === undefined ? null : rowNumber(r, "objection_at"),
+      objectionAt:
+        r.objection_at === null || r.objection_at === undefined ? null : rowNumber(r, "objection_at"),
       objectionResolvedAt:
         r.objection_resolved_at === null || r.objection_resolved_at === undefined
           ? null
           : rowNumber(r, "objection_resolved_at"),
-      removed: r.objection_removed !== null && r.objection_removed !== undefined && Number(r.objection_removed) === 1,
+      removed:
+        r.objection_removed !== null &&
+        r.objection_removed !== undefined &&
+        Number(r.objection_removed) === 1,
     })),
     flags: flagRows.results.map(f => ({
       kind: rowString(f, "kind"),

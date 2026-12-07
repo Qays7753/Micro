@@ -254,12 +254,7 @@ export function deriveExecution(marks: ExecutionMarks, now: number): DerivedExec
 /* ─── طابور الإدارة ودفتر الإشارات ────────────────────────────────────── */
 
 export type AdminCaseKind =
-  | "problem"
-  | "not_arrived"
-  | "stuck"
-  | "no_show_objection"
-  | "report"
-  | "rating_objection";
+  "problem" | "not_arrived" | "stuck" | "no_show_objection" | "report" | "rating_objection";
 export type ReporterSide = "owner" | "driver" | "admin" | "system";
 
 export interface CasePartyRow {

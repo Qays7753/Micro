@@ -74,7 +74,8 @@ export async function listRepeatFlags(db: Db): Promise<RepeatFlagRow[]> {
       flags: rowNumber(raw, "n"),
       bookings: rowNumber(raw, "bookings"),
       lastKind: last === null ? "—" : rowString(last, "kind"),
-      lastReason: last === null ? null : (last.reason === null || last.reason === undefined ? null : String(last.reason)),
+      lastReason:
+        last === null ? null : last.reason === null || last.reason === undefined ? null : String(last.reason),
       lastAt: rowNumber(raw, "last_at"),
     });
   }
@@ -109,7 +110,8 @@ export async function listRepeatFlags(db: Db): Promise<RepeatFlagRow[]> {
       flags: rowNumber(raw, "n"),
       bookings: rowNumber(raw, "bookings"),
       lastKind: last === null ? "—" : rowString(last, "kind"),
-      lastReason: last === null ? null : (last.reason === null || last.reason === undefined ? null : String(last.reason)),
+      lastReason:
+        last === null ? null : last.reason === null || last.reason === undefined ? null : String(last.reason),
       lastAt: rowNumber(raw, "last_at"),
     });
   }

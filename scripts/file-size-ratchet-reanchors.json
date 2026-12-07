@@ -16272,6 +16272,234 @@
         "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-proposals",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/proposals.ts",
+      "from": {
+        "nbLoc": 389,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 398,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — خدمة الاقتراحات G-08 الجديدة (إنشاء/رد/سقوط/انتهاء أجرة الإرجاع)؛ بذر أساس",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-adminLists",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/adminLists.ts",
+      "from": {
+        "nbLoc": 256,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 259,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — قوائم A-11/A-12/A-13 الجديدة؛ بذر أساس",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-routeRequests",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/routeRequests.ts",
+      "from": {
+        "nbLoc": 157,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 162,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — O-03 وO-14 الجديدة؛ بذر أساس",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-api-deliveryV2Part4a",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/api/deliveryV2Part4a.ts",
+      "from": {
+        "nbLoc": 289,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 293,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، 07/12/2026): الطبقة 3/5 — باب API الدفعة الثانية (10 مسارات فاشلة مغلقة)؛ بذر أساس",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-adminCases",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 863,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — قرار اعتراض التقييم A-10 (adminDecideRatingObjection بملاحظة إلزامية وحل الحالة وإشعارا الطرفين) وبطاقة الحالة الإدارية ratingObjection وعدادها وفلترها؛ دخول شريط SPLIT_CANDIDATE موثق بنفس-الـPR (كل مسارات الإدارة في ملف واحد بنمط بيته)، الانقسام مؤجل للجزء القادم إن نما",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-bookingRespond",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/bookingRespond.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 546,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — D-07 «وافق على الكل» (مشروع واحد ووقت جلب واحد داخل تقاطع الحدود وكل طلب بسعره) وسقوط الاقتراح عند إلغاء صاحب المشروع",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-bookingViews",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 597,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — قسم الاقتراح المفتوح 2.2.6 في تفاصيل الحجز للطرفين (openProposal)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-driverAdminDrivers",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+      "from": {
+        "nbLoc": 480,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 593,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — A-06 يمتلئ بأقسامه الصادقة (التقييمات مع الاعتراضات ونتائجها، والإشارات والبلاغات، والمبالغ لكل مشروع) والمقاييس بمتوسط خانة عشرية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-executionRules",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/executionRules.ts",
+      "from": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 483,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — سقوط الاقتراح عند إلغاء إيقاف السائق + إخطار عبور عتبة الإشارات المتكررة A-11 في recordFlag نفسه",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-executionSheets",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/executionSheets.ts",
+      "from": {
+        "nbLoc": 614,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 620,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — سقوط الاقتراح عند إرجاع الغرض (قبل إنشاء اقتراح أجرة الإرجاع) وعند إلغاء السائق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-ownerDecisions",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/ownerDecisions.ts",
+      "from": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — سقوط الاقتراح عند إغلاقات صاحب المشروع (لم يحضر ووصل وكل شيء سليم)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-rating",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/rating.ts",
+      "from": {
+        "nbLoc": 523,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 551,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — objectRating يفتح الحالة الإدارية rating_objection ويخطر الإدارة (A-10)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }
