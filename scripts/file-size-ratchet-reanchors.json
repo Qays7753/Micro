@@ -16823,6 +16823,82 @@
         "trigger": "within-band growth — documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery4a-2026-12-08-rescue-executionSheets",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/executionSheets.ts",
+      "from": {
+        "nbLoc": 614,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 623,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): driverRecordReturn يضبط closed_at لحظة الإرجاع نفسه (قرار 19 — الإرجاع إغلاق فتُسجّل لحظته لنافذة أجرة الإرجاع 48 ساعة) بثلاثة أسطر موثقة؛ سلسلة من قيمة الأساس 614",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر الإنفاذ 08/12/2026: التزام الإنقاذ أولًا قبل كل شيء)",
+        "trigger": "within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-08-rescue-proposals",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/proposals.ts",
+      "from": {
+        "nbLoc": 398,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): تصحيح اتجاه إشعار الرد على الاقتراح إلى المقترِح نفسه (§12.2/12.3 — كان معكوساً) بسطرين موثقين يدخلان الملف شريط WATCH — بذر صف سجل الجرد بالقيمة الحية 400",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر الإنفاذ 08/12/2026: التزام الإنقاذ أولًا قبل كل شيء)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-08-rescue-adminCases",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 866,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): إصلاح ربط القيمة المنطقية الحرفية بدل الرقم 1 في قرار A-10 (postgres.js يكتب الرقم 1 في عمود BOOLEAN false بصمت — أثبته تحقيق 08/12/2026) بثلاثة أسطر شرح؛ سلسلة من قيمة الأساس 718، والإدخال السابق غطى حتى 863 (إدخال 7c6a43d8) وهذا يمد السلسلة إلى 866",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر الإنفاذ 08/12/2026: احسم ربط الرقم 1 بعمود BOOLEAN في postgres.js)",
+        "trigger": "within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-08-rescue-routeTemplate",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 91,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ إغلاق الجلسة 08/12/2026): أربعة قوالب مسارات جديدة في جدول القوالب الآمنة (booking/pick للمنتقي O-14 وadmin/delivery/flags وdocuments وroute-requests للإدارة A-11/A-12/A-13) — أغلقوا فشل routeTemplateSync (المسارات كانت تؤول إلى /unknown) مع تعليق مؤرخ؛ سلسلة من قيمة الأساس 85 (آخر إرساء في السلسلة قبل هذا غطى 71→85)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر الإنفاذ 08/12/2026: أعد اختبارات الجذر كاملة قبل الدفع)",
+        "trigger": "within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
     }
   ]
 }

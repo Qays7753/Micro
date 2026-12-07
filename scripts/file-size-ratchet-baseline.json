@@ -31,7 +31,8 @@
     "delivery3c_driver_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة السائق 5ج — بذر أوراق D-10 (DriverExecutionSheets) وبطاقات السائق (driverExecutionCards) ونمو DriverRequestsPages بعملي وتفاصيل الجاري وO-10 بتحويل المال النصي؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery3c_admin_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة الإدارة 5د — بذر A-08 وA-09 وA-15 وعارض نصوص §12 (طبقة العرض) ونمو A-01 وعدادات الطابور الفعلية والموجّه بثلاثة مسارات وقوالبها وقراءة A-15 عبر الخدمة؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery3d_client": "ديليفري v2 — الجزء 3د (OPS-014، 06/12/2026): الطبقة 4 — بذر خدمة التقييم وورقة O-12 وصفحة D-11 ونمو O-04/O-09/O-10 وأعمدة التقييم في الخادم؛ إرساءات مؤرخة بنفس-الـPR.",
-    "delivery4a_client": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 4/5 العميل — بذر خدمة الجزء (deliveryPart4aService) ومكوّني الاقتراح G-08 (ProposalSheet) وورقة D-07 (DriverApproveAllSheet) وصفحات A-11/A-12/A-13/O-14، وصفوف أساس لسجل السائق والدليل بعد دخولهما WATCH، ونمو الكتالوج والباب والصفحات القائمة؛ إرساءات مؤرخة بنفس-الـPR."
+    "delivery4a_client": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 4/5 العميل — بذر خدمة الجزء (deliveryPart4aService) ومكوّني الاقتراح G-08 (ProposalSheet) وورقة D-07 (DriverApproveAllSheet) وصفحات A-11/A-12/A-13/O-14، وصفوف أساس لسجل السائق والدليل بعد دخولهما WATCH، ونمو الكتالوج والباب والصفحات القائمة؛ إرساءات مؤرخة بنفس-الـPR.",
+    "delivery4a_rescue": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): التزام الإنقاذ — بذر صف proposals.ts (الخادم) بالقيمة الحية 400 WATCH بعد تصحيح اتجاه إشعار الرد (§12.2/12.3)، ونمو executionSheets 614→623 بضبط closed_at عند الإرجاع (قرار 19)؛ إرساءات مؤرخة بنفس-الـPR."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -1061,6 +1062,10 @@
     "apps/prototype-web/client/src/components/delivery/DriverApproveAllSheet.tsx": {
       "nbLoc": 149,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/worker/application/delivery/proposals.ts": {
+      "nbLoc": 400,
+      "band": "WATCH"
     }
   }
 }

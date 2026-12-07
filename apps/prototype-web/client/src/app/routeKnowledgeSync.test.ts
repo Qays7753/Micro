@@ -205,6 +205,15 @@ const SURFACE_ROUTES: readonly string[] = [
   "/v2/driver/requests",
   "/v2/driver/requests/:bookingId",
   "/v2/driver/work",
+  /* ديليفري v2 — الجزء 4أ (نفس-الـPR 07/12/2026): أربعة أسطح قارئة/ذات
+   * أفعال مؤكدة تُبقي الشريط السفلي — منتقي السائق O-14 (اختيار سائق من
+   * قائمة المرشحين: قراءة وأفعال تأكيد لا محرر مدخلات)، وقوائم الإدارة
+   * A-11 الإشارات المتكررة وA-12 الوثائق وA-13 طلبات الطرق (أسطح كروم
+   * صادقة بنمط 3ج نفسه: صفحات حالات لا محررات). */
+  "/v2/booking/pick",
+  "/v2/admin/delivery/flags",
+  "/v2/admin/delivery/documents",
+  "/v2/admin/delivery/route-requests",
   /* ديليفري v2 — الجزء 3د: D-11 سجلّي — سطح حالة (لا محرر). */
   "/v2/driver/log",
   "/v2/admin/delivery/projects/suspend",

@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "e9d9b1a88345240bf59e679d64e26c4ed869d16a",
+  "head": "cb6ba3e688346a59e20a8c423367d4e9ce87a814",
   "pages": {
     "total": 103,
     "map": {
@@ -204,7 +204,9 @@
       },
       "pages/delivery/AdminDocumentsPage.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/delivery/AdminLists4a.dom.test.tsx"
+        ]
       },
       "pages/delivery/AdminDriverLogPage.tsx": {
         "kind": "direct",
@@ -232,7 +234,9 @@
       },
       "pages/delivery/AdminFlagsPage.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/delivery/AdminLists4a.dom.test.tsx"
+        ]
       },
       "pages/delivery/AdminProfileChangePage.tsx": {
         "kind": "direct",
@@ -248,7 +252,9 @@
       },
       "pages/delivery/AdminRouteRequestsPage.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/delivery/AdminLists4a.dom.test.tsx"
+        ]
       },
       "pages/delivery/AdminSuspendDriverPage.tsx": {
         "kind": "direct",
@@ -322,7 +328,9 @@
       },
       "pages/delivery/DriverPickerPage.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/delivery/DriverPickerPage.dom.test.tsx"
+        ]
       },
       "pages/delivery/DriverPricesPage.tsx": {
         "kind": "direct",
@@ -629,11 +637,7 @@
     },
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
-      "pages/delivery/AdminDocumentsPage.tsx",
-      "pages/delivery/AdminFlagsPage.tsx",
-      "pages/delivery/AdminRouteRequestsPage.tsx",
-      "pages/delivery/DriverLogPage.tsx",
-      "pages/delivery/DriverPickerPage.tsx"
+      "pages/delivery/DriverLogPage.tsx"
     ],
     "withoutDirectRendering": [
       "pages/admin/AdminCancelBooking.tsx",

@@ -89,7 +89,9 @@ async function prepareDriverProfile(
     1: {
       displayName,
       phone: "962790123456",
-      nationalIdNo: Math.floor(Math.random() * 1e10).toString().padStart(10, "0"),
+      nationalIdNo: Math.floor(Math.random() * 1e10)
+        .toString()
+        .padStart(10, "0"),
       photoMediaId: photoId,
     },
     2: { vehicleType: "sedan", plateNo: plate },
@@ -254,9 +256,7 @@ async function sentBooking(
 }
 
 /** إرسال + موافقة السائق بالسعر المطابق (تأكيد مباشر) بنافذة مستقبلية. */
-async function confirmedBooking(
-  driverId: string,
-): Promise<{ bookingId: string; bookingNo: number }> {
+async function confirmedBooking(driverId: string): Promise<{ bookingId: string; bookingNo: number }> {
   const now = Date.now();
   const booking = await sentBooking(driverId, now + 2 * DAY);
   const approve = await apiPost(
@@ -309,10 +309,15 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
       { decision: "accept" },
     );
     expect(closedAnswer.status).toBe(503);
-    const closedApproveAll = await apiPost(worker, driverCookie, "/api/delivery-v2/driver/requests/approve-all", {
-      items: [],
-      pickupAt: 1,
-    });
+    const closedApproveAll = await apiPost(
+      worker,
+      driverCookie,
+      "/api/delivery-v2/driver/requests/approve-all",
+      {
+        items: [],
+        pickupAt: 1,
+      },
+    );
     expect(closedApproveAll.status).toBe(503);
     const closedRouteRequest = await apiPost(worker, ownerCookie, "/api/delivery-v2/route-request", {
       projectId,
@@ -349,13 +354,23 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
   it("G-08: المشروع يقترح سعراً والسائق يقبل — الأجرة تتحدث، والاقتراح الوحيد والرد من المقابل حصراً، والإشعارات تصل", async () => {
     const booking = await confirmedBooking(driverProfileId);
     /* السعر نفسه الحالي مرفوض قبل أي اقتراح مفتوح («اكتب سعراً غير الحالي»). */
-    const same = await apiPost(worker, driverCookie, `/api/delivery-v2/bookings/${booking.bookingId}/proposal`, {
-      fareMinor: "8000",
-    });
+    const same = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/bookings/${booking.bookingId}/proposal`,
+      {
+        fareMinor: "8000",
+      },
+    );
     expect(same.status).toBe(400);
-    const create = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${booking.bookingId}/proposal`, {
-      fareMinor: "9000",
-    });
+    const create = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${booking.bookingId}/proposal`,
+      {
+        fareMinor: "9000",
+      },
+    );
     expect(create.status).toBe(200);
     const proposal = (await create.json()) as {
       proposal: { kind: string; fromSide: string; proposedFareMinor: string | null };
@@ -364,9 +379,14 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
     expect(proposal.proposal.fromSide).toBe("owner");
     expect(proposal.proposal.proposedFareMinor).toBe("9000");
     /* ر-ص7: اقتراح واحد مفتوح — الثاني مرفوض 409. */
-    const second = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${booking.bookingId}/proposal`, {
-      fareMinor: "9500",
-    });
+    const second = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${booking.bookingId}/proposal`,
+      {
+        fareMinor: "9500",
+      },
+    );
     expect(second.status).toBe(409);
     /* المقترِح لا يرد على اقتراحه. */
     const selfAnswer = await apiPost(
@@ -413,10 +433,15 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
     const now = Date.now();
     const arrivalStart = now + 3 * DAY;
     const arrivalEnd = arrivalStart + 4 * HOUR;
-    const create = await apiPost(worker, driverCookie, `/api/delivery-v2/bookings/${booking.bookingId}/proposal`, {
-      arrivalStart,
-      arrivalEnd,
-    });
+    const create = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/bookings/${booking.bookingId}/proposal`,
+      {
+        arrivalStart,
+        arrivalEnd,
+      },
+    );
     expect(create.status).toBe(200);
     const answer = await apiPost(
       worker,
@@ -442,14 +467,24 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
       occurredAt: now - 2 * HOUR,
     });
     /* الإرجاع يتطلب «تعذّر» (11.4) أولاً — الدورة الصادقة للورقة D-10.4. */
-    const fail = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${booking.bookingId}/fail`, {
-      reasonKey: "car_problem",
-      occurredAt: now - 90 * 60 * 1000,
-    });
+    const fail = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${booking.bookingId}/fail`,
+      {
+        reasonKey: "car_problem",
+        occurredAt: now - 90 * 60 * 1000,
+      },
+    );
     expect(fail.status).toBe(200);
-    const returned = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${booking.bookingId}/return`, {
-      occurredAt: now - 30 * 60 * 1000,
-    });
+    const returned = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${booking.bookingId}/return`,
+      {
+        occurredAt: now - 30 * 60 * 1000,
+      },
+    );
     expect(returned.status).toBe(200);
     /* النسخة للسائق وحده — المشروع مرفوض 403. */
     const ownerTry = await apiPost(
@@ -459,10 +494,15 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
       { returnFare: true, fareMinor: "6000" },
     );
     expect(ownerTry.status).toBe(403);
-    const create = await apiPost(worker, driverCookie, `/api/delivery-v2/bookings/${booking.bookingId}/proposal`, {
-      returnFare: true,
-      fareMinor: "6000",
-    });
+    const create = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/bookings/${booking.bookingId}/proposal`,
+      {
+        returnFare: true,
+        fareMinor: "6000",
+      },
+    );
     expect(create.status).toBe(200);
     const proposal = (await create.json()) as { proposal: { kind: string; expiresAt: number | null } };
     expect(proposal.proposal.kind).toBe("return_fare");
@@ -480,24 +520,36 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
 
   it("ر-ص7: إغلاق الحجز يسقط الاقتراح المفتوح بسطر في السجل بلا إشعار", async () => {
     const booking = await confirmedBooking(driverProfileId);
-    const create = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${booking.bookingId}/proposal`, {
-      fareMinor: "9000",
-    });
+    const create = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${booking.bookingId}/proposal`,
+      {
+        fareMinor: "9000",
+      },
+    );
     expect(create.status).toBe(200);
-    const ownerNotesBefore = (await notificationsOf(ownerCookie)).filter(n => n.type === "dv2_o_proposal_answered")
-      .length;
-    const cancel = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${booking.bookingId}/cancel`, {
-      projectId,
-      mode: "after_confirm",
-      reasonKey: "schedule_changed",
-    });
+    const ownerNotesBefore = (await notificationsOf(ownerCookie)).filter(
+      n => n.type === "dv2_o_proposal_answered",
+    ).length;
+    const cancel = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${booking.bookingId}/cancel`,
+      {
+        projectId,
+        mode: "after_confirm",
+        reasonKey: "schedule_changed",
+      },
+    );
     expect(cancel.status).toBe(200);
     const proposals = await proposalRows(booking.bookingId);
     expect(String(proposals[0].status)).toBe("dropped");
     const events = await bookingEvents(booking.bookingId);
     expect(events.some(e => e.event_type === "proposal_dropped")).toBe(true);
-    const ownerNotesAfter = (await notificationsOf(ownerCookie)).filter(n => n.type === "dv2_o_proposal_answered")
-      .length;
+    const ownerNotesAfter = (await notificationsOf(ownerCookie)).filter(
+      n => n.type === "dv2_o_proposal_answered",
+    ).length;
     expect(ownerNotesAfter).toBe(ownerNotesBefore);
   });
 
@@ -528,10 +580,15 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
     expect(Number(row1.pickup_at)).toBe(pickup);
     expect(Number(row2.pickup_at)).toBe(pickup);
     /* السائق غير صاحب الطلب مرفوض. */
-    const notYours = await apiPost(worker, secondDriverCookie, "/api/delivery-v2/driver/requests/approve-all", {
-      items: [{ bookingId: b1.bookingId, priceMinor: "8000" }],
-      pickupAt: pickup,
-    });
+    const notYours = await apiPost(
+      worker,
+      secondDriverCookie,
+      "/api/delivery-v2/driver/requests/approve-all",
+      {
+        items: [{ bookingId: b1.bookingId, priceMinor: "8000" }],
+        pickupAt: pickup,
+      },
+    );
     expect(notYours.status).toBe(403);
   });
 
@@ -637,7 +694,9 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
     expect(object.status).toBe(200);
     const db = await rawDb(worker);
     const caseRow = await db
-      .prepare("SELECT id FROM delivery_admin_case WHERE kind = 'rating_objection' AND booking_id = ? AND resolved_at IS NULL")
+      .prepare(
+        "SELECT id FROM delivery_admin_case WHERE kind = 'rating_objection' AND booking_id = ? AND resolved_at IS NULL",
+      )
       .bind(booking.bookingId)
       .first<{ id: string }>();
     expect(caseRow).not.toBeNull();
@@ -657,7 +716,9 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
     );
     expect(decide.status).toBe(200);
     const ratingRow = await db
-      .prepare("SELECT objection_removed, objection_resolved_at, objection_note FROM delivery_rating WHERE booking_id = ?")
+      .prepare(
+        "SELECT objection_removed, objection_resolved_at, objection_note FROM delivery_rating WHERE booking_id = ?",
+      )
       .bind(booking.bookingId)
       .first<Record<string, unknown>>();
     expect(Number(ratingRow!.objection_removed)).toBe(1);
@@ -676,13 +737,17 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
   it("A-11: الإشارات المتكررة عند العتبة (3 خلال 30 يوماً) تظهر للإدارة، و«تجاهل» يخفيها حتى إشارة جديدة", async () => {
     const db = await rawDb(worker);
     /* ثلاث إشارات سائق حقيقية خلال 30 يوماً (بزجاج مباشر: القائمة تجميع
-     * دفتري — إنشاء إشارات حقيقية ثلاث يتطلب ثلاثة تقييمات منخفضة كاملة). */
+     * دفتري — إنشاء إشارات حقيقية ثلاث يتطلب ثلاثة تقييمات منخفضة كاملة).
+     * العزل: الإشارات تُزرع على السائق الثاني المخصص (صفر إشارات سابقة
+     * له في الملف) — السائق الأول تراكمت له إشارتان من الاختبارات
+     * الأسبق في نفس ملف القاعدة (delivery_failed من قرار 19 وlow_rating
+     * من A-10) فثبات العدد 3 لا يتحقق عليه. */
     for (let i = 0; i < 3; i += 1) {
       await db
         .prepare(
           "INSERT INTO delivery_flag (id, side, driver_profile_id, kind, reason, created_at) VALUES (?, 'driver', ?, 'low_rating', 'تأخير متكرر', ?)",
         )
-        .bind(`flg-4a-${Date.now()}-${i}`, driverProfileId, Date.now() - i * HOUR)
+        .bind(`flg-4a-${Date.now()}-${i}`, secondDriverProfileId, Date.now() - i * HOUR)
         .run();
     }
     const flags = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/flags");
@@ -690,30 +755,30 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
     const body = (await flags.json()) as {
       flags: { side: string; driverProfileId: string | null; flags: number; bookings: number }[];
     };
-    const mine = body.flags.find(f => f.driverProfileId === driverProfileId);
+    const mine = body.flags.find(f => f.driverProfileId === secondDriverProfileId);
     expect(mine).toBeDefined();
     expect(mine!.flags).toBe(3);
     const ignore = await apiPost(worker, adminCookie, "/api/admin/delivery-v2/flags/ignore", {
       side: "driver",
-      driverProfileId,
+      driverProfileId: secondDriverProfileId,
     });
     expect(ignore.status).toBe(200);
     expect(((await ignore.json()) as { ignored: number }).ignored).toBe(3);
     const after = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/flags");
     const afterBody = (await after.json()) as { flags: { driverProfileId: string | null }[] };
-    expect(afterBody.flags.some(f => f.driverProfileId === driverProfileId)).toBe(false);
+    expect(afterBody.flags.some(f => f.driverProfileId === secondDriverProfileId)).toBe(false);
     /* ثلاث إشارات جديدة تعيد الصف للقائمة (التجاهل حتى إشارة جديدة، والعتبة للمجموع الجاري). */
     for (let i = 0; i < 3; i += 1) {
       await db
         .prepare(
           "INSERT INTO delivery_flag (id, side, driver_profile_id, kind, reason, created_at) VALUES (?, 'driver', ?, 'low_rating', 'إشارة جديدة', ?)",
         )
-        .bind(`flg-4a-new-${Date.now()}-${i}`, driverProfileId, Date.now() + i * 1000)
+        .bind(`flg-4a-new-${Date.now()}-${i}`, secondDriverProfileId, Date.now() + i * 1000)
         .run();
     }
     const again = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/flags");
     const againBody = (await again.json()) as { flags: { driverProfileId: string | null; flags: number }[] };
-    const returned = againBody.flags.find(f => f.driverProfileId === driverProfileId);
+    const returned = againBody.flags.find(f => f.driverProfileId === secondDriverProfileId);
     expect(returned).toBeDefined();
     expect(returned!.flags).toBe(3);
   });
@@ -736,7 +801,13 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
     const documents = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/documents");
     expect(documents.status).toBe(200);
     const body = (await documents.json()) as {
-      documents: { evidenceId: string; driverNo: number | null; expired: boolean; expiresAt: number; category: string }[];
+      documents: {
+        evidenceId: string;
+        driverNo: number | null;
+        expired: boolean;
+        expiresAt: number;
+        category: string;
+      }[];
     };
     const expired = body.documents.find(d => d.evidenceId === first.id);
     const expiring = body.documents.find(d => d.evidenceId === second.id);
@@ -759,7 +830,9 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
         driversOnRoute: number;
       }[];
     };
-    const ammanIrbid = body.routeRequests.find(r => r.fromGovernorate === "عمان" && r.toGovernorate === "إربد");
+    const ammanIrbid = body.routeRequests.find(
+      r => r.fromGovernorate === "عمان" && r.toGovernorate === "إربد",
+    );
     expect(ammanIrbid).toBeDefined();
     expect(ammanIrbid!.requests).toBeGreaterThanOrEqual(2);
     expect(ammanIrbid!.projects).toBe(1);

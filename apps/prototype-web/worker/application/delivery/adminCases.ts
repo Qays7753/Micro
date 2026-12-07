@@ -607,7 +607,10 @@ export async function adminDecideRatingObjection(
       "UPDATE delivery_rating SET objection_resolved_at = ?, objection_removed = ?, objection_note = ? " +
         "WHERE booking_id = ? AND objection_resolved_at IS NULL",
     )
-    .bind(now, removed ? 1 : 0, trimmed, bookingId)
+    // postgres.js: عمود BOOLEAN لا يقبل ربط الرقم (الرقم 1 يُكتب false بصمت
+    // — أثبته تحقيق 08/12/2026)؛ القيمة المنطقية الحرفية هي الصحيحة،
+    // والقراءة في rating.ts/adminCases.ts/driverAdminDrivers.ts تتوقع true.
+    .bind(now, removed, trimmed, bookingId)
     .run();
   await db
     .prepare(
