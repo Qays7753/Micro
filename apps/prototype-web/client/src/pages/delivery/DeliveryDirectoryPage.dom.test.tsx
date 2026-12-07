@@ -23,6 +23,7 @@ const serviceMocks = vi.hoisted(() => ({
   directory: vi.fn(),
   favorite: vi.fn(),
   projects: vi.fn(),
+  routeRequest: vi.fn(),
 }));
 
 const sessionMocks = vi.hoisted(() => ({
@@ -36,6 +37,7 @@ vi.mock("@/application/delivery", async importOriginal => {
     fetchDirectory: serviceMocks.directory,
     toggleDirectoryFavorite: serviceMocks.favorite,
     fetchDeliveryV2Projects: serviceMocks.projects,
+    sendRouteRequest: serviceMocks.routeRequest,
   };
 });
 
@@ -153,5 +155,76 @@ describe("O-01/V-01 دليل السائقين", () => {
     fireEvent.change(screen.getByTestId("o01-filter-from"), { target: { value: "عمان" } });
     await waitFor(() => expect(screen.getByText("لا يوجد سائقون بهذه الفلاتر.")).toBeTruthy());
     expect(serviceMocks.directory).toHaveBeenLastCalledWith(expect.objectContaining({ from: "عمان" }));
+  });
+});
+
+/* ─── 4أ — O-03 «أريد سائقاً لهذا الطريق» ─────────────────────────── */
+
+describe("4أ — O-03 أريد سائقاً لهذا الطريق", () => {
+  it("المسجل والفراغ بالفلاتر: زر الدخول يفتح الورقة معبّأة من الفلاتر، و«أرسل الطلب» يوصل للخادم ثم سطر النتيجة", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    /* فراغ بالفلاتر «من» و«إلى» — المكان الطبيعي للزر (§8/O-01). */
+    serviceMocks.directory.mockResolvedValue(result({ total: 0, levels: [] }));
+    serviceMocks.routeRequest.mockResolvedValue({ recentDuplicate: false });
+    render(<DeliveryDirectoryPage />);
+    /* الفراغ بلا فلاتر: «لا يوجد سائقون معتمدون بعد.» — والزر ظاهر (§8/O-01). */
+    await waitFor(() => expect(screen.getByText("لا يوجد سائقون معتمدون بعد.")).toBeTruthy());
+    expect(screen.getByTestId("o01-route-request-open")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("o01-filter-from"), { target: { value: "عمان" } });
+    fireEvent.change(screen.getByTestId("o01-filter-to"), { target: { value: "الزرقاء" } });
+    await waitFor(() =>
+      expect(screen.getByTestId("o01-route-request-open").textContent).toBe("أريد سائقاً لهذا الطريق"),
+    );
+    fireEvent.click(screen.getByTestId("o01-route-request-open"));
+    await waitFor(() => expect(screen.getByTestId("o03-sheet")).toBeTruthy());
+    expect(screen.getByText("هل تحتاج سائقاً لهذا الطريق؟")).toBeTruthy();
+    expect(screen.getByTestId("o03-sheet").textContent).toContain("نرسل طلبك إلى الإدارة");
+    /* «من» و«إلى» معبآن من الفلاتر — الورقة تعكس الفلترين. */
+    expect((screen.getByTestId("o03-from") as HTMLSelectElement).value).toBe("عمان");
+    expect((screen.getByTestId("o03-to") as HTMLSelectElement).value).toBe("الزرقاء");
+    fireEvent.click(screen.getByTestId("o03-send"));
+    await waitFor(() =>
+      expect(serviceMocks.routeRequest).toHaveBeenCalledWith({
+        projectId: "p1",
+        fromGovernorate: "عمان",
+        toGovernorate: "الزرقاء",
+        day: null,
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId("o03-sent")).toBeTruthy());
+    expect(screen.getByTestId("o03-sent").textContent).toContain("أرسل الطلب");
+  });
+
+  it("التكرار خلال النافذة: سطر caption «سبق أن طلبت هذا الطريق» بعد الإرسال", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.directory.mockResolvedValue(result({ total: 0, levels: [] }));
+    serviceMocks.routeRequest.mockResolvedValue({ recentDuplicate: true });
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() => expect(screen.getByTestId("o01-route-request-open")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("o01-route-request-open"));
+    await waitFor(() => expect(screen.getByTestId("o03-sheet")).toBeTruthy());
+    /* تعبئة يدوية داخل الورقة نفسها (لا فلاتر). */
+    fireEvent.change(screen.getByTestId("o03-from"), { target: { value: "عمان" } });
+    fireEvent.change(screen.getByTestId("o03-to"), { target: { value: "إربد" } });
+    fireEvent.change(screen.getByTestId("o03-day"), { target: { value: "sat" } });
+    fireEvent.click(screen.getByTestId("o03-send"));
+    await waitFor(() =>
+      expect(serviceMocks.routeRequest).toHaveBeenCalledWith({
+        projectId: "p1",
+        fromGovernorate: "عمان",
+        toGovernorate: "إربد",
+        day: "sat",
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId("o03-sent")).toBeTruthy());
+    expect(screen.getByTestId("o03-sent").textContent).toContain(
+      "سبق أن طلبت هذا الطريق، والإدارة على علم.",
+    );
   });
 });

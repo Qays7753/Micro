@@ -4,6 +4,9 @@
  * (خطة التسليم 3ب): أجندة الطلبات الجديدة وقسم بانتظار موافقتهم، وورقة
  * الموافقة بالسعر ووقت الجلب (قرار 16)، وورقة الاعتذار بسببها، وشارة
  * «عُدّل» وتنبيه تقاطع اليوم الكامل (قرار 7)، وعمل اليوم مؤكداً.
+ * 4أ: D-07 «وافق على الكل» بوقت جلب واحد وكل طلب بسعره والمجموع، وG-08
+ * للسائق (إنشاء بمربعات السعر والموعد ووقت الجلب، وردّ على اقتراح
+ * المشروع، ونسخة أجرة الإرجاع قرار 19 بعد «أرجعت الغرض”).
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,6 +33,9 @@ const serviceMocks = vi.hoisted(() => ({
   approve: vi.fn(),
   apologize: vi.fn(),
   work: vi.fn(),
+  approveAll: vi.fn(),
+  createProposal: vi.fn(),
+  answerProposal: vi.fn(),
 }));
 
 vi.mock("@/application/delivery", async importOriginal => {
@@ -41,6 +47,9 @@ vi.mock("@/application/delivery", async importOriginal => {
     driverApproveRequest: serviceMocks.approve,
     driverApologizeRequest: serviceMocks.apologize,
     fetchDriverWork: serviceMocks.work,
+    driverApproveAll: serviceMocks.approveAll,
+    createProposal: serviceMocks.createProposal,
+    answerProposal: serviceMocks.answerProposal,
   };
 });
 
@@ -255,5 +264,180 @@ describe("D-08 عملي", () => {
     serviceMocks.work.mockResolvedValue({ work: [] });
     render(<DriverWorkPage />);
     await waitFor(() => expect(screen.getByText("لا يوجد عمل مؤكد لديك.")).toBeTruthy());
+  });
+});
+
+/* ─── 4أ — D-07 «وافق على الكل» + G-08 للسائق ──────────────────────── */
+
+describe("4أ — D-07 وافق على الكل + G-08 للسائق", () => {
+  it("D-07 طلبان للمشروع نفسه في اليوم نفسه: زر المجموعة يفتح الورقة بصفوفها وأسعارها ومجموعها، و«وافق على 2» يرسل عبر الخادم", async () => {
+    /* مطلق 2/1/1970 (طلبا الوصول نفسه) — بتاريخ أعمال ثابت لا قنبلة تاريخ. */
+    serviceMocks.requests.mockResolvedValue({
+      newRequests: [
+        row({ bookingId: "b1", bookingNo: 7, offeredFareMinor: "3500" }),
+        row({
+          bookingId: "b2",
+          bookingNo: 8,
+          offeredFareMinor: "2000",
+          fromGovernorate: "عمان",
+          toGovernorate: "إربد",
+        }),
+      ],
+      awaitingOwnerPrice: [],
+    });
+    serviceMocks.approveAll.mockResolvedValue({
+      results: [
+        { bookingId: "b1", state: "confirmed", bookingNo: 7 },
+        { bookingId: "b2", state: "awaiting_price_approval", bookingNo: 8 },
+      ],
+    });
+    render(<DriverRequestsPage />);
+    await waitFor(() => expect(screen.getByTestId("d05-approve-all-open")).toBeTruthy());
+    expect(screen.getByTestId("d05-approve-all-open").textContent).toBe("وافق على الكل");
+    fireEvent.click(screen.getByTestId("d05-approve-all-open"));
+    await waitFor(() => expect(screen.getByTestId("d07-sheet")).toBeTruthy());
+    expect(screen.getByText("وافق على طلبات ورشة النجارة")).toBeTruthy();
+    expect(screen.getByTestId("d07-sheet").textContent).toContain("2 طلبات");
+    expect(screen.getAllByTestId("d07-row").length).toBe(2);
+    /* المجموع = 3500 + 2000 = 5.5 د (compact بلا أصفار زائدة). */
+    expect(screen.getByTestId("d07-total").textContent).toContain("المجموع");
+    expect(screen.getByTestId("d07-total").textContent).toContain("5.5");
+    expect(screen.getByTestId("d07-send").textContent).toBe("وافق على 2");
+    fireEvent.click(screen.getByTestId("d07-send"));
+    await waitFor(() =>
+      expect(serviceMocks.approveAll).toHaveBeenCalledWith(
+        [
+          { bookingId: "b1", priceMinor: "3500" },
+          { bookingId: "b2", priceMinor: "2000" },
+        ],
+        expect.any(Number),
+      ),
+    );
+  });
+
+  it("D-07 طلب واحد بلا مجموعة: لا زر «وافق على الكل»", async () => {
+    serviceMocks.requests.mockResolvedValue({ newRequests: [row()], awaitingOwnerPrice: [] });
+    render(<DriverRequestsPage />);
+    await waitFor(() => expect(screen.getAllByTestId("d05-row").length).toBe(1));
+    expect(screen.queryByTestId("d05-approve-all-open")).toBeNull();
+  });
+
+  it("G-08 السائق في مؤكد: إنشاء اقتراح سعر والموعد مع وقت الجلب (حقله للسائق دون تسجيل استلام)", async () => {
+    serviceMocks.detail.mockResolvedValue({
+      booking: detailBooking({
+        status: "confirmed",
+        agreedFareMinor: "3500",
+        pickupAt: null,
+      }),
+    });
+    serviceMocks.createProposal.mockResolvedValue({
+      bookingId: "b1",
+      fromSide: "driver",
+      kind: "price_schedule",
+      proposedFareMinor: "4000",
+      proposedArrivalStart: 5,
+      proposedArrivalEnd: 6,
+      proposedPickupAt: 4,
+      expiresAt: null,
+    });
+    render(<DriverRequestDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("d09-proposal-open")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("d09-proposal-open"));
+    await waitFor(() => expect(screen.getByTestId("g08-sheet")).toBeTruthy());
+    /* مربعا «السعر» و«الموعد»، ووقت الجلب للسائق بلا استلام مسجل. */
+    fireEvent.click(screen.getByTestId("g08-price-toggle").querySelector("input")!);
+    fireEvent.change(screen.getByTestId("g08-new-price"), { target: { value: "4" } });
+    fireEvent.click(screen.getByTestId("g08-schedule-toggle").querySelector("input")!);
+    expect(screen.getByTestId("g08-pickup")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("g08-date"), { target: { value: "2030-06-01" } });
+    fireEvent.change(screen.getByTestId("g08-arrival-from"), { target: { value: "10:00" } });
+    fireEvent.change(screen.getByTestId("g08-arrival-to"), { target: { value: "13:00" } });
+    fireEvent.change(screen.getByTestId("g08-pickup"), { target: { value: "09:30" } });
+    fireEvent.click(screen.getByTestId("g08-send"));
+    await waitFor(() =>
+      expect(serviceMocks.createProposal).toHaveBeenCalledWith(
+        "b1",
+        expect.objectContaining({
+          fareMinor: "4000",
+          arrivalStart: expect.any(Number),
+          arrivalEnd: expect.any(Number),
+          pickupAt: expect.any(Number),
+        }),
+      ),
+    );
+  });
+
+  it("G-08 السائق يرد على اقتراح المشروع: القسم بجملته و«وافق» يرسل الرد", async () => {
+    serviceMocks.detail.mockResolvedValue({
+      booking: detailBooking({
+        status: "confirmed",
+        agreedFareMinor: "3500",
+        openProposal: {
+          fromSide: "owner",
+          kind: "price",
+          proposedFareMinor: "4000",
+          proposedArrivalStart: null,
+          proposedArrivalEnd: null,
+          proposedPickupAt: null,
+          createdAt: 5,
+          expiresAt: null,
+        },
+      }),
+    });
+    serviceMocks.answerProposal.mockResolvedValue({ kind: "price", fromSide: "owner" });
+    render(<DriverRequestDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("prop-open")).toBeTruthy());
+    expect(screen.getByTestId("prop-sentence").textContent).toContain("اقترح ورشة النجارة تغيير السعر");
+    fireEvent.click(screen.getByTestId("prop-accept"));
+    await waitFor(() => expect(serviceMocks.answerProposal).toHaveBeenCalledWith("b1", "accept"));
+  });
+
+  it("قرار 19 — أجرة الإرجاع: الحجز المرجوع المغلق داخل 48 ساعة يظهر زر النسخة بحقلها الوحيد المعبّأ", async () => {
+    const closedAt = Date.now() - 2 * 60 * 60 * 1000; /* أُغلق قبل ساعتين — داخل النافذة. */
+    serviceMocks.detail.mockResolvedValue({
+      booking: detailBooking({
+        status: "not_completed",
+        agreedFareMinor: "3500",
+        execution: {
+          pickupRecordedAt: null,
+          deliveredAt: null,
+          failedAt: null,
+          failureReason: null,
+          returnedAt: 1,
+          notCompletedReason: "returned",
+          statusReason: null,
+          noShowReportedAt: null,
+          noShowObjectedAt: null,
+          noShowSettledAt: null,
+          closedAt,
+          closedKind: null,
+          adminNote: null,
+        },
+      }),
+    });
+    serviceMocks.createProposal.mockResolvedValue({
+      bookingId: "b1",
+      fromSide: "driver",
+      kind: "return_fare",
+      proposedFareMinor: "4000",
+      proposedArrivalStart: null,
+      proposedArrivalEnd: null,
+      proposedPickupAt: null,
+      expiresAt: null,
+    });
+    render(<DriverRequestDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("d09-return-fare-open")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("d09-return-fare-open"));
+    await waitFor(() => expect(screen.getByTestId("g08-return-sheet")).toBeTruthy());
+    expect(screen.getByTestId("g08-return-sheet").textContent).toContain("اقترح أجرة الإرجاع");
+    expect(screen.getByTestId("g08-return-fare")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("g08-return-fare"), { target: { value: "4" } });
+    fireEvent.click(screen.getByTestId("g08-send"));
+    await waitFor(() =>
+      expect(serviceMocks.createProposal).toHaveBeenCalledWith("b1", {
+        fareMinor: "4000",
+        returnFare: true,
+      }),
+    );
   });
 });
