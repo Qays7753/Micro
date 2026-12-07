@@ -38,6 +38,7 @@ import { bookingEvent } from "./bookingDraft.ts";
 import { notifyDeliveryV2 } from "./notifications.ts";
 import { runExecutionRules } from "./executionTaskRules.ts";
 import { remindRatings } from "./rating.ts";
+import { expireReturnFareProposals } from "./proposals.ts";
 
 /** One registered automatic-transition rule. Every rule MUST be idempotent:
  * repeated runs of the same rule over the same rows produce no second
@@ -219,6 +220,8 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
   const reminder = await remindNoReply(db, now, settings.notifyNoReplyHours);
   const execution = await runExecutionRules(db, now, settings);
   const rating = await remindRatings(db, now);
+  // 4أ/قرار 19: سقوط اقتراحات أجرة الإرجاع بانتهاء الـ48 ساعة بعد الإغلاق.
+  await expireReturnFareProposals(db, now);
   const retentionCutoff = now - settings.notificationsRetentionDays * 24 * 60 * 60 * 1000;
   // G-03 «مدة البقاء 30 يوماً [اقتراح]» — the notification BOX only. The
   // network_audit_event trail and the two permanent delivery event logs are

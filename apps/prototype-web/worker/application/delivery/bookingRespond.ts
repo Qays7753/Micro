@@ -25,6 +25,7 @@ import { readDeliveryV2Settings } from "./settings.ts";
 import { bookingEvent } from "./bookingDraft.ts";
 import { driverBookingTarget, notifyDeliveryV2 } from "./notifications.ts";
 import { applyReasonCountedOn, OWNER_CANCEL_REASONS, requireReasonKey } from "./executionRules.ts";
+import { dropOpenProposal } from "./proposals.ts";
 
 interface BookingCoreRow {
   id: string;
@@ -159,6 +160,73 @@ export async function driverApprove(
     now,
   );
   return { confirmedDirectly };
+}
+
+/* ─── D-07 (4أ): «وافق على الكل» — طلبات المشروع نفسه بضغطة ───────────── */
+
+export interface DriverApproveAllItem {
+  bookingId: string;
+  priceMinor: string;
+}
+
+export interface DriverApproveAllResult {
+  results: { bookingId: string; bookingNo: number; confirmedDirectly: boolean }[];
+}
+
+export async function driverApproveAll(
+  db: Db,
+  driverProfileId: string,
+  input: { items: DriverApproveAllItem[]; pickupAt: number },
+  now: number,
+): Promise<DriverApproveAllResult> {
+  const items = input.items.filter(item => typeof item.bookingId === "string" && item.bookingId.length > 0);
+  if (items.length === 0) throw new HttpError(400, "bad_request", { field: "items" });
+  const bookings = [];
+  for (const item of items) {
+    const booking = await loadBooking(db, item.bookingId);
+    if (booking.driverProfileId !== driverProfileId) {
+      throw new HttpError(403, "forbidden", { reason: "not_your_request" });
+    }
+    requireStatus(booking, ["awaiting_driver"]);
+    if (booking.fullDay) {
+      // جلب اليوم الكامل ثابت عند وقت البداية (قرار 3) — لا يدخل الدفعة.
+      throw new HttpError(400, "bad_request", { field: "items", reason: "full_day_not_batchable" });
+    }
+    // AmountField لكل طلب معبّأ بالمتوقع أو فارغ يجب ملؤه (D-07).
+    if (typeof item.priceMinor !== "string" || item.priceMinor.length === 0) {
+      throw new HttpError(400, "bad_request", { field: "priceMinor", reason: "price_required" });
+    }
+    bookings.push({ booking, priceMinor: item.priceMinor });
+  }
+  // «طلبات المشروع نفسه في اليوم نفسه» (D-07) — المشروع واحد للكل.
+  const projectId = bookings[0].booking.projectId;
+  if (!bookings.every(entry => entry.booking.projectId === projectId)) {
+    throw new HttpError(400, "bad_request", { field: "items", reason: "same_project_required" });
+  }
+  // «وقت جلب واحد للكل» داخل تقاطع حدود كل الطلبات: أقصى جاهز_من إلى أدنى
+  // نهاية_وصول (نفس حدود الورقة أ — قرار 16).
+  const from = Math.max(...bookings.map(entry => entry.booking.readyFrom));
+  const to = Math.min(...bookings.map(entry => entry.booking.arrivalEnd));
+  if (from > to || input.pickupAt < from || input.pickupAt > to) {
+    throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "no_common_pickup_window" });
+  }
+  const results = [];
+  for (const entry of bookings) {
+    // كل طلب بسعره: المطابق للمتوقع يتأكد والباقي بانتظار موافقة المشروع.
+    const outcome = await driverApprove(
+      db,
+      driverProfileId,
+      entry.booking.id,
+      { priceMinor: entry.priceMinor, pickupAt: input.pickupAt },
+      now,
+    );
+    results.push({
+      bookingId: entry.booking.id,
+      bookingNo: entry.booking.bookingNo,
+      confirmedDirectly: outcome.confirmedDirectly,
+    });
+  }
+  return { results };
 }
 
 /* ─── D-06 الورقة ب: «اعتذر» (بلا تأكيد ثانٍ) ────────────────────────── */
@@ -344,6 +412,8 @@ export async function ownerCancelAfterConfirm(
     )
     .bind(now, bookingId)
     .run();
+  // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
+  await dropOpenProposal(db, bookingId, now);
   await bookingEvent(
     db,
     bookingId,

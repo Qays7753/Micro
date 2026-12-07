@@ -135,6 +135,8 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
       "delivery.pickup_reminder_minutes",
       "delivery.delivery_day_reminder_minutes",
       "delivery.evening_reminder_minutes",
+      "delivery.repeat_flags_threshold",
+      "delivery.route_request_duplicate_days",
     ].map(key => [
       key,
       (value: unknown) => {

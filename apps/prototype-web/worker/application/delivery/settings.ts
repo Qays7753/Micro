@@ -41,6 +41,13 @@ export interface DeliveryV2Settings {
   /** delivery.evening_reminder_minutes — 3ج §3.2 [اقتراح 21:00]: تذكير
    * المساء «حجوزات تحتاج تحديثاً» (دقائق من منتصف الليل بتوقيت عمّان). */
   eveningReminderMinutes: number;
+  /** delivery.repeat_flags_threshold — 4أ A-11 [الكونسبت §5.3]: عدد
+   * الإشارات خلال 30 يومًا الذي يظهر به الطرف في قائمة الإشارات المتكررة
+   * ويخطر الإدارة (3 مثالاً في المواصفة — قابل للتعديل). */
+  repeatFlagsThreshold: number;
+  /** delivery.route_request_duplicate_days — 4أ O-03 [اقتراح]: نافذة
+   * «سبق أن طلبت هذا الطريق» بالنسبة للمشروع الواحد (7 أيام مثالاً). */
+  routeRequestDuplicateDays: number;
 }
 
 const DEFAULTS: DeliveryV2Settings = {
@@ -53,6 +60,8 @@ const DEFAULTS: DeliveryV2Settings = {
   pickupReminderMinutes: 20 * 60,
   deliveryDayReminderMinutes: 7 * 60 + 30,
   eveningReminderMinutes: 21 * 60,
+  repeatFlagsThreshold: 3,
+  routeRequestDuplicateDays: 7,
 };
 
 /** The closed default set, exposed for the settings-shape test. */
@@ -72,6 +81,8 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     pickupReminderMinutes,
     deliveryDayReminderMinutes,
     eveningReminderMinutes,
+    repeatFlagsThreshold,
+    routeRequestDuplicateDays,
   ] = await Promise.all([
     getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
     getSetting<number>(db, "delivery.evidence_expiry_warn_days", DEFAULTS.evidenceExpiryWarnDays),
@@ -82,6 +93,8 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     getSetting<number>(db, "delivery.pickup_reminder_minutes", DEFAULTS.pickupReminderMinutes),
     getSetting<number>(db, "delivery.delivery_day_reminder_minutes", DEFAULTS.deliveryDayReminderMinutes),
     getSetting<number>(db, "delivery.evening_reminder_minutes", DEFAULTS.eveningReminderMinutes),
+    getSetting<number>(db, "delivery.repeat_flags_threshold", DEFAULTS.repeatFlagsThreshold),
+    getSetting<number>(db, "delivery.route_request_duplicate_days", DEFAULTS.routeRequestDuplicateDays),
   ]);
   return {
     enabled,
@@ -93,6 +106,8 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     pickupReminderMinutes,
     deliveryDayReminderMinutes,
     eveningReminderMinutes,
+    repeatFlagsThreshold,
+    routeRequestDuplicateDays,
   };
 }
 
@@ -127,6 +142,10 @@ export function validateDeliveryV2SettingValue(key: string, value: unknown): unk
       return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 23 * 60 + 59
         ? value
         : null;
+    case "delivery.repeat_flags_threshold":
+      return typeof value === "number" && Number.isInteger(value) && value >= 2 && value <= 20 ? value : null;
+    case "delivery.route_request_duplicate_days":
+      return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 30 ? value : null;
     default:
       return null;
   }

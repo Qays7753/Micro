@@ -45,6 +45,7 @@ import {
   type ReasonDef,
 } from "./executionRules.ts";
 import { codNetMinor } from "./executionMoney.ts";
+import { dropOpenProposal } from "./proposals.ts";
 
 export interface ExecutionBookingRow {
   id: string;
@@ -427,6 +428,9 @@ export async function driverRecordReturn(
     .bind(deviceTime, now, bookingId)
     .run();
   if (Number(result.meta.changes ?? 0) === 0) return { duplicate: true };
+  // 4أ/ر-ص7: الإغلاق يسقط أي اقتراح مفتوح (اقتراح أجرة الإرجاع نفسه يُنشأ
+  // من الطبقة العليا بعد هذا الإغلاق — قرار 19).
+  await dropOpenProposal(db, bookingId, now);
   await bookingEvent(
     db,
     bookingId,
@@ -605,6 +609,8 @@ export async function driverCancelAfterConfirm(
     )
     .bind(now, bookingId)
     .run();
+  // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
+  await dropOpenProposal(db, bookingId, now);
   await bookingEvent(
     db,
     bookingId,

@@ -29,6 +29,7 @@ import { driverBookingTarget, notifyDeliveryV2 } from "./notifications.ts";
 import { driverEvent } from "./driverValidation.ts";
 import { loadExecutionBooking } from "./executionSheets.ts";
 import { codNetMinor } from "./executionMoney.ts";
+import { dropOpenProposal } from "./proposals.ts";
 import {
   HOUR_MS,
   OPEN_POST_CONFIRM_STATUSES,
@@ -43,6 +44,7 @@ import {
 export interface AdminCaseQueueSummary {
   withAdminCases: number;
   objections: number;
+  ratingObjections: number;
   reports: number;
   routeRequests: number;
   oldestCaseAt: number | null;
@@ -60,6 +62,11 @@ export async function adminCaseQueueSummary(db: Db): Promise<AdminCaseQueueSumma
       "SELECT COUNT(*) AS n FROM delivery_admin_case WHERE resolved_at IS NULL AND kind = 'no_show_objection'",
     )
     .first<Record<string, unknown>>();
+  const ratingObjections = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM delivery_admin_case WHERE resolved_at IS NULL AND kind = 'rating_objection'",
+    )
+    .first<Record<string, unknown>>();
   const reports = await db
     .prepare("SELECT COUNT(*) AS n FROM delivery_admin_case WHERE resolved_at IS NULL AND kind = 'report'")
     .first<Record<string, unknown>>();
@@ -72,6 +79,7 @@ export async function adminCaseQueueSummary(db: Db): Promise<AdminCaseQueueSumma
   return {
     withAdminCases: num(control),
     objections: num(objections),
+    ratingObjections: num(ratingObjections),
     reports: num(reports),
     routeRequests: num(routes),
     oldestCaseAt:
@@ -99,7 +107,14 @@ export interface AdminCaseRow {
   driverName: string | null;
 }
 
-export type AdminCaseFilter = "all" | "problem" | "not_arrived" | "stuck" | "no_show_objection" | "report";
+export type AdminCaseFilter =
+  | "all"
+  | "problem"
+  | "not_arrived"
+  | "stuck"
+  | "no_show_objection"
+  | "report"
+  | "rating_objection";
 
 export async function listAdminCases(db: Db, filter: AdminCaseFilter): Promise<AdminCaseRow[]> {
   const kindFilter = filter === "all" ? null : filter;
@@ -183,6 +198,16 @@ export interface AdminCaseDetail {
     flags30d: number;
     bookings30d: number;
   };
+  /** 4أ/A-10: بيانات اعتراض التقييم حين نوع الحالة rating_objection حصرًا. */
+  ratingObjection: {
+    stars: number;
+    reasonKey: string | null;
+    createdAt: number;
+    objectionAt: number | null;
+    objectionResolvedAt: number | null;
+    objectionRemoved: boolean | null;
+    objectionNote: string | null;
+  } | null;
 }
 
 export async function getAdminCase(db: Db, caseId: string): Promise<AdminCaseDetail> {
@@ -232,6 +257,38 @@ export async function getAdminCase(db: Db, caseId: string): Promise<AdminCaseDet
     booking.codReceivedMinor !== null && booking.agreedFareMinor !== null && booking.codFareMode !== null
       ? codNetMinor(booking.codReceivedMinor, booking.codFareMode, booking.agreedFareMinor)
       : null;
+  let ratingObjection: AdminCaseDetail["ratingObjection"] = null;
+  if (rowString(row, "kind") === "rating_objection") {
+    const rating = await db
+      .prepare(
+        "SELECT stars, reason_key, created_at, objection_at, objection_resolved_at, objection_removed, objection_note " +
+          "FROM delivery_rating WHERE booking_id = ?",
+      )
+      .bind(bookingId)
+      .first<Record<string, unknown>>();
+    if (rating !== null) {
+      ratingObjection = {
+        stars: rowNumber(rating, "stars"),
+        reasonKey:
+          rating.reason_key === null || rating.reason_key === undefined ? null : String(rating.reason_key),
+        createdAt: rowNumber(rating, "created_at"),
+        objectionAt:
+          rating.objection_at === null || rating.objection_at === undefined ? null : rowNumber(rating, "objection_at"),
+        objectionResolvedAt:
+          rating.objection_resolved_at === null || rating.objection_resolved_at === undefined
+            ? null
+            : rowNumber(rating, "objection_resolved_at"),
+        objectionRemoved:
+          rating.objection_removed === null || rating.objection_removed === undefined
+            ? null
+            : Number(rating.objection_removed) === 1,
+        objectionNote:
+          rating.objection_note === null || rating.objection_note === undefined
+            ? null
+            : String(rating.objection_note),
+      };
+    }
+  }
   return {
     caseRow: {
       caseId: rowString(row, "id"),
@@ -305,6 +362,7 @@ export async function getAdminCase(db: Db, caseId: string): Promise<AdminCaseDet
       bookings30d:
         bookings30 === null || bookings30.n === null || bookings30.n === undefined ? 0 : Number(bookings30.n),
     },
+    ratingObjection,
   };
 }
 
@@ -341,6 +399,8 @@ export async function adminCloseBooking(
     .run();
   if (Number(result.meta.changes ?? 0) === 0)
     throw new HttpError(409, "wrong_status", { status: booking.status });
+  // 4أ/ر-ص7: إغلاق الإدارة للحجز يسقط أي اقتراح مفتوح — سطر بلا إشعار.
+  await dropOpenProposal(db, bookingId, now);
   if (input.result === "not_completed") {
     await db
       .prepare("UPDATE delivery_booking SET not_completed_reason = 'admin_decision' WHERE id = ?")
@@ -510,6 +570,92 @@ export async function adminResolveNoShowObjection(
       now,
     );
   }
+}
+
+/* ─── A-10 (4أ): قرار الإدارة على اعتراض التقييم — قرار 15 ────────────── */
+
+export async function adminDecideRatingObjection(
+  db: Db,
+  adminIdentityId: string,
+  caseId: string,
+  decision: "remove" | "keep",
+  note: string,
+  now: number,
+): Promise<{ bookingNo: number; removed: boolean }> {
+  const caseRow = await db
+    .prepare(
+      "SELECT id, booking_id FROM delivery_admin_case WHERE id = ? AND kind = 'rating_objection' AND resolved_at IS NULL",
+    )
+    .bind(caseId)
+    .first<Record<string, unknown>>();
+  if (caseRow === null) throw new HttpError(404, "not_found", { reason: "case_not_found" });
+  const bookingId = rowString(caseRow, "booking_id");
+  const booking = await loadExecutionBooking(db, bookingId);
+  const trimmed = note.trim();
+  // «ملاحظة للطرفين» إلزامية (A-10) — تصل الطرفين في الإشعار (§12.2/12.3).
+  if (trimmed.length < 3 || trimmed.length > 300) {
+    throw new HttpError(400, "bad_request", { field: "note" });
+  }
+  const ratingRow = await db
+    .prepare(
+      "SELECT stars FROM delivery_rating WHERE booking_id = ? AND objection_at IS NOT NULL AND objection_resolved_at IS NULL",
+    )
+    .bind(bookingId)
+    .first<Record<string, unknown>>();
+  if (ratingRow === null) {
+    throw new HttpError(409, "wrong_state", { reason: "objection_already_resolved" });
+  }
+  const removed = decision === "remove";
+  await db
+    .prepare(
+      "UPDATE delivery_rating SET objection_resolved_at = ?, objection_removed = ?, objection_note = ? " +
+        "WHERE booking_id = ? AND objection_resolved_at IS NULL",
+    )
+    .bind(now, removed ? 1 : 0, trimmed, bookingId)
+    .run();
+  await db
+    .prepare(
+      "UPDATE delivery_admin_case SET resolved_at = ?, resolved_by_identity_id = ?, resolution_note = ?, counted_on = 'none' WHERE id = ? AND resolved_at IS NULL",
+    )
+    .bind(now, adminIdentityId, trimmed, caseId)
+    .run();
+  await bookingEvent(
+    db,
+    bookingId,
+    "admin",
+    adminIdentityId,
+    "admin_rating_objection_decided",
+    "rating",
+    { decision, note: trimmed, stars: rowNumber(ratingRow, "stars") },
+    now,
+  );
+  // §12.2/12.3: «قرار الإدارة على الحجز مع {الطرف}: {الملاحظة}» — للطرفين.
+  const parties = [
+    {
+      identityId: booking.requesterIdentityId,
+      type: "dv2_o_admin_decision" as const,
+      path: `/v2/bookings/${bookingId}`,
+    },
+    {
+      identityId: booking.driverIdentityId,
+      type: "dv2_d_admin_decision" as const,
+      path: driverBookingTarget(bookingId),
+    },
+  ];
+  for (const party of parties) {
+    await notifyDeliveryV2(
+      db,
+      {
+        identityId: party.identityId,
+        type: party.type,
+        targetPath: party.path,
+        payload: { bookingNo: booking.bookingNo, note: trimmed, driver: booking.driverName, project: booking.projectName },
+        idempotencyKey: `dv2_rating_decision:${party.type}:${bookingId}`,
+      },
+      now,
+    );
+  }
+  return { bookingNo: booking.bookingNo, removed };
 }
 
 /* ─── ورقة «أغلق البلاغ» (داخلية — لا تصل أحداً) ──────────────────────── */

@@ -92,9 +92,10 @@ describe("M6.5: 0020 drops manage_record — ordering, fresh setup, upgrade path
        * delivery_booking وجدولان جديدان فلا يمس manage_record ولا أي جدول
        * مانج)؛ هذا الاختبار يبقى على غرضه: الترتيب والقاعدة الناتجة بلا
        * manage_record (نمط تحديث الدبوس 0022→0023 نفسه من إكمال 3ب). */
-      /* ديليفري v2 — الجزء 3د (نفس-الـPR 06/12/2026): آخر ملف صار
-       * 0025_delivery_v2_rating.sql (التقييم والسمعة)؛ 0024 سابقًا. */
-      expect(files[files.length - 1]).toBe("0025_delivery_v2_rating.sql");
+      /* ديليفري v2 — الجزء 4أ (نفس-الـPR 07/12/2026): آخر ملف صار
+       * 0026_delivery_v2_part4a.sql (اقتراحات الاتفاق وقرار اعتراض التقييم)؛
+       * 0025 (التقييم والسمعة) سابقًا. */
+      expect(files[files.length - 1]).toBe("0026_delivery_v2_part4a.sql");
       for (const file of files) {
         for (const statement of runnerStatements(migrationSql(file))) {
           await client.unsafe(statement);
