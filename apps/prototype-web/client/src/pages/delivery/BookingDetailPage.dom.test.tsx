@@ -333,9 +333,7 @@ describe("4أ — G-08 اقترح تغيير السعر أو الموعد + O-13
     await waitFor(() => expect(screen.getByTestId("o10-btn-book_again")).toBeTruthy());
     fireEvent.click(screen.getByTestId("o10-btn-book_again"));
     await waitFor(() => expect(screen.getByTestId("o13-sheet")).toBeTruthy());
-    expect(
-      screen.getByTestId("o13-same-driver").textContent,
-    ).toContain("للسائق نفسه: أحمد الخطيب");
+    expect(screen.getByTestId("o13-same-driver").textContent).toContain("للسائق نفسه: أحمد الخطيب");
     expect(screen.getByTestId("o13-other-driver").textContent).toContain("لسائق آخر");
     fireEvent.click(screen.getByTestId("o13-same-driver"));
     expect(wouterMocks.navigate).toHaveBeenCalledWith(

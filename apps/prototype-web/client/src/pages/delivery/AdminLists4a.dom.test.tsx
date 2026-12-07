@@ -93,9 +93,7 @@ afterEach(cleanup);
 describe("A-11 الإشارات المتكررة", () => {
   it("رقاقة السائقون تعرض الصف بعداداته وآخر إشارة، و«تجاهل» يستدعي الخادم ثم يعيد التحميل", async () => {
     const fetchSpy = vi.spyOn(door, "fetchAdminFlags").mockResolvedValue(flagsView as never);
-    const ignore = vi.spyOn(door, "adminIgnoreFlags")
-      .mockResolvedValue({ ignored: 4 })
-      .mockClear();
+    const ignore = vi.spyOn(door, "adminIgnoreFlags").mockResolvedValue({ ignored: 4 }).mockClear();
     render(<AdminFlagsPage />);
     await waitFor(() => expect(screen.getByTestId("a11-row")).toBeTruthy());
     expect(screen.getByText(/أحمد الخطيب/)).toBeTruthy();
@@ -137,9 +135,7 @@ describe("A-12 الوثائق", () => {
   it("الفراغ الصادق", async () => {
     vi.spyOn(door, "fetchAdminDocuments").mockResolvedValue([]);
     render(<AdminDocumentsPage />);
-    await waitFor(() =>
-      expect(screen.getByText("لا وثائق منتهية ولا تنتهي قريباً.")).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText("لا وثائق منتهية ولا تنتهي قريباً.")).toBeTruthy());
   });
 });
 

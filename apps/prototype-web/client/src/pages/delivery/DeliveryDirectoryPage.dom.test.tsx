@@ -223,8 +223,6 @@ describe("4أ — O-03 أريد سائقاً لهذا الطريق", () => {
       }),
     );
     await waitFor(() => expect(screen.getByTestId("o03-sent")).toBeTruthy());
-    expect(screen.getByTestId("o03-sent").textContent).toContain(
-      "سبق أن طلبت هذا الطريق، والإدارة على علم.",
-    );
+    expect(screen.getByTestId("o03-sent").textContent).toContain("سبق أن طلبت هذا الطريق، والإدارة على علم.");
   });
 });

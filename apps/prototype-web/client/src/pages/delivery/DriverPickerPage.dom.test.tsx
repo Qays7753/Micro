@@ -16,7 +16,8 @@ const wouterMocks = vi.hoisted(() => ({ navigate: vi.fn(), location: "/" }));
 vi.mock("wouter", () => ({
   useLocation: () => [wouterMocks.location, wouterMocks.navigate],
   useParams: () => ({}),
-  useSearch: () => "?sale=sale-7&name=%D9%85%D8%AD%D9%85%D8%AF&address=%D9%85%D8%B1%D9%83%D8%A8%20%D8%B9%D8%A8%D8%AF%D9%88%D9%86",
+  useSearch: () =>
+    "?sale=sale-7&name=%D9%85%D8%AD%D9%85%D8%AF&address=%D9%85%D8%B1%D9%83%D8%A8%20%D8%B9%D8%A8%D8%AF%D9%88%D9%86",
   Link: ({ children }: { children: unknown }) => children,
 }));
 
