@@ -423,9 +423,12 @@ export async function driverRecordReturn(
   const result = await db
     .prepare(
       "UPDATE delivery_booking SET status = 'not_completed', not_completed_reason = 'returned', " +
-        "returned_at = ?, updated_at = ? WHERE id = ? AND returned_at IS NULL",
+        // 4أ/قرار 19: الإرجاع نفسه إغلاق (ر-ص7 يسقط المفتوح هنا) — فتُضبط
+        // لحظة الإغلاق ليبدأ منها مبدئيًا مفتاح نافذة الـ48 ساعة لأجرة الإرجاع
+        // (expires_at النهائي يحسب من هذه القيمة عند إنشاء الاقتراح).
+        "returned_at = ?, closed_at = ?, updated_at = ? WHERE id = ? AND returned_at IS NULL",
     )
-    .bind(deviceTime, now, bookingId)
+    .bind(deviceTime, now, now, bookingId)
     .run();
   if (Number(result.meta.changes ?? 0) === 0) return { duplicate: true };
   // 4أ/ر-ص7: الإغلاق يسقط أي اقتراح مفتوح (اقتراح أجرة الإرجاع نفسه يُنشأ

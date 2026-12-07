@@ -111,7 +111,9 @@ function answerTarget(
   fromSide: ProposalSide,
   accepted: boolean,
 ): { identityId: string; type: DeliveryV2NotificationType } {
-  const toOwner = fromSide === "driver";
+  // §12.2/12.3: «رد {الطرف} على اقتراحك» يصل للمقترِح نفسه (O-10 لاقتراح
+  // المشروع يجيب عليه السائق، وD-09 لاقتراح السائق يجيب عليه المشروع).
+  const toOwner = fromSide === "owner";
   const prefix = toOwner ? "dv2_o_proposal_answered_" : "dv2_d_proposal_answered_";
   return {
     identityId: toOwner ? booking.requesterIdentityId : booking.driverIdentityId,
@@ -352,8 +354,8 @@ export async function answerProposal(
       type: answered.type,
       targetPath:
         proposal.fromSide === "owner"
-          ? DELIVERY_V2_TARGETS.driverRequests
-          : DELIVERY_V2_TARGETS.ownerBookings,
+          ? DELIVERY_V2_TARGETS.ownerBookings
+          : DELIVERY_V2_TARGETS.driverRequests,
       payload: {
         bookingNo: booking.bookingNo,
         driver: booking.driverName,
