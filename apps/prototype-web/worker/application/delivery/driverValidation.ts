@@ -62,6 +62,10 @@ export const DRIVER_PROFILE_STATUSES = [
   "changes_requested",
   "rejected",
   "suspended_new",
+  /* 4ب (08/12/2026): «removed» كان غائباً من القائمة رغم أنه داخل قيد
+   * driver_profile_status_check منذ هجرة 0012 (دورة الدور) — يُضاف لتطابق
+   * القيد والقائمة (إزالة الدور + إعادة التقديم بعدها). */
+  "removed",
 ] as const;
 export type DriverProfileStatus = (typeof DRIVER_PROFILE_STATUSES)[number];
 

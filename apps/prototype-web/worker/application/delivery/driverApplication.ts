@@ -46,6 +46,9 @@ import {
 import { readDeliveryV2Settings } from "./settings.ts";
 import { adminApplicationTarget } from "./notifications.ts";
 import { allocateDriverNo } from "./identifiers.ts";
+/* 4ب (08/12/2026): إعادة التقديم بعد الإزالة تُدوّق audit — انظر
+ * saveApplicationStep. */
+import { audit } from "../../audit.ts";
 
 export const APPLICATION_STEP_COUNT = 8;
 
@@ -111,6 +114,11 @@ async function saveEvidenceRows(
 export interface SaveStepResult {
   driverNo: number;
   reached: number;
+  /** 4ب (08/12/2026): معرّف الصف الحالي وراية «إعادة تقديم بعد إزالة
+   * الدور» — القرار 2026-11-21 (دورة الدور): «الإضافة من «حسابي» في أي
+   * وقت» فيبدأ الصف المُزال طلباً جديداً كلياً لا استعادة للقديم. */
+  driverProfileId: string;
+  reapplied: boolean;
 }
 
 /** POST one step of the application draft. Step 1 allocates the driver
@@ -126,7 +134,17 @@ export async function saveApplicationStep(
     throw new HttpError(400, "bad_request", { field: "step", rule: "step_range" });
   }
   const existing = await loadDriverRow(db, identityId);
-  if (existing !== null && existing.status !== "draft" && existing.status !== "rejected") {
+  /* 4ب (08/12/2026) — دورة الدور (قرار 2026-11-21): الصف المُزال ليس طلباً
+   * حياً بل أرشيف — «الإضافة من «حسابي» في أي وقت» تبدأ طلباً جديداً كلياً
+   * (صف draft برقم جديد)؛ الصف القديم يبقى أرشيفاً بحجوزه القديمة مقنّعة
+   * «مستخدم سابق» على وجه الطالب (قناع bookingViews). */
+  const removedReapply = existing !== null && existing.status === "removed";
+  if (
+    existing !== null &&
+    !removedReapply &&
+    existing.status !== "draft" &&
+    existing.status !== "rejected"
+  ) {
     // After submission the application is locked until the admin decides
     // (resubmission happens through the same D-02 flow after a rejection).
     throw new HttpError(409, "conflict", { reason: "application_locked", status: existing.status });
@@ -135,7 +153,7 @@ export async function saveApplicationStep(
   let driverProfileId: string;
   let driverNo: number | null;
   let draft: DriverDraft;
-  if (existing === null) {
+  if (existing === null || removedReapply) {
     if (step !== 1) {
       throw new HttpError(409, "conflict", { reason: "application_not_started" });
     }
@@ -149,6 +167,21 @@ export async function saveApplicationStep(
       )
       .bind(driverProfileId, identityId, driverNo, JSON.stringify(draft), now, now)
       .run();
+    if (removedReapply) {
+      /* المسار المدوّق: إعادة التقديم بعد الإزالة طلب جديد — نفس نمط إعادة
+       * المورد (supplier_role_reapplied في accountRoles). */
+      await audit(
+        db,
+        {
+          actorIdentityId: identityId,
+          action: "driver_role_reapplied",
+          objectType: "driver_profile",
+          objectId: driverProfileId,
+          result: "success",
+        },
+        now,
+      );
+    }
   } else {
     driverProfileId = existing.id;
     driverNo = existing.driverNo;
@@ -314,7 +347,9 @@ export async function saveApplicationStep(
       .bind(driverNo, driverProfileId)
       .run();
   }
-  return { driverNo, reached: draft.reached };
+  /* 4ب: الحقول الجديدة (driverProfileId/reapplied) لكل استدعاء — reapplied
+   * صادقة فقط حين بدأ هذا الاستدعاء طلباً جديداً بعد إزالة الدور. */
+  return { driverNo, reached: draft.reached, driverProfileId, reapplied: removedReapply };
 }
 
 /* ─── Submission (D-02.8 «راجع وأرسل») ─────────────────────────────────── */

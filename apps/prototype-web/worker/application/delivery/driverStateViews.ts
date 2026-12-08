@@ -50,7 +50,9 @@ export interface DriverPendingChangeView {
 export interface DriverStateView {
   /** null = لم يقدّم بعد (D-01 البداية). */
   application: {
-    status: "draft" | "submitted" | "under_review" | "rejected" | "suspended_new" | "approved";
+    /* 4ب (08/12/2026): «removed» داخل القيد منذ 0012 — الصادق أن حالة
+     * السائق المُزال تُقرأ كما هي (وإعادة التقديم تبدأ طلباً جديداً). */
+    status: "draft" | "submitted" | "under_review" | "rejected" | "suspended_new" | "approved" | "removed";
     driverNo: number | null;
     reachedStep: number;
     draft: DriverDraft | null;
