@@ -6,7 +6,7 @@
  */
 import type { DeliveryStringKey } from "@/application/delivery/strings";
 import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
-import { formatDeliveryMinor } from "@/components/delivery/Money";
+import { deliveryMoneyText } from "@/components/delivery/Money";
 
 export type OwnerCardButton =
   | "arrived"
@@ -186,9 +186,11 @@ export function ownerCard(booking: OwnerCardBooking, now: number): OwnerCard | n
     };
   }
   if (status === "delivered") {
+    /* 4ج (الجزء 15 «النصوص»): سطر المال بالوحدة من الكتالوج (comp.money_unit)
+     * عبر deliveryMoneyText — كانت الوحدة «د» حرفية قالب هنا. */
     const moneyLine =
       booking.codAmountMinor !== null && booking.money.receivedMinor !== null
-        ? { text: `+ ${formatDeliveryMinor(booking.money.receivedMinor, "compact") ?? ""} د` }
+        ? { text: `+ ${deliveryMoneyText(booking.money.receivedMinor, "compact")}` }
         : null;
     return {
       caseId: "c11",

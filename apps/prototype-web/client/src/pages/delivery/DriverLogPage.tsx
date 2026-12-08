@@ -106,7 +106,12 @@ export function DriverLogPage() {
             data-testid={`d11-period-${entry}`}
             onClick={() => setPeriod(entry)}
           >
-            {entry === "month" ? "هذا الشهر" : entry === "last_month" ? "الشهر الماضي" : "منذ البداية"}
+            {/* 4ج (الجزء 15 «النصوص»): مفاتيح تبديل الفترة من الكتالوج (§9/D-11). */}
+            {entry === "month"
+              ? t("d11.period_month")
+              : entry === "last_month"
+                ? t("d11.period_last_month")
+                : t("d11.period_all")}
           </button>
         ))}
       </nav>
@@ -139,13 +144,14 @@ export function DriverLogPage() {
                 aria-pressed={filter === entry}
                 onClick={() => setFilter(entry)}
               >
+                {/* 4ج (الجزء 15 «النصوص»): رقاقات الفلترة من الكتالوج (§9/D-11). */}
                 {entry === "all"
-                  ? "الكل"
+                  ? t("d11.filter_all")
                   : entry === "completed"
-                    ? "مكتمل"
+                    ? t("d11.filter_completed")
                     : entry === "not_completed"
-                      ? "لم يكتمل"
-                      : "ملغى"}
+                      ? t("d11.filter_not_completed")
+                      : t("d11.filter_cancelled")}
               </button>
             ))}
           </nav>

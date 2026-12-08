@@ -103,11 +103,7 @@ export function MyBookingsPage() {
       <section className="micro-dl-page" data-testid="o09-empty">
         <EmptyState
           title={t("o09.empty")}
-          action={
-            <Button onClick={() => navigate("/v2/directory")}>
-              {t("o02.any_vehicle") && "اعرض السائقين"}
-            </Button>
-          }
+          action={<Button onClick={() => navigate("/v2/directory")}>{t("o09.show_drivers")}</Button>}
         />
       </section>
     );

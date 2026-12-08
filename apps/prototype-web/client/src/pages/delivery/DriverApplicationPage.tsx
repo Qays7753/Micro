@@ -52,7 +52,12 @@ export function minorToDinars(minor: string | null): string {
 
 /* ─── خريطة أخطاء الخادم إلى نصوص الكتالوج ─────────────────────────────── */
 
-function ruleText(error: unknown): string {
+/* 4ج (الجزء 15 «النصوص»): خطأ السعر يحمل متغير {المحافظة} في المواصفة
+ * (§7/D-02: «حدد سعرك داخل {المحافظة}.») — كان يُقتطع القالب بـreplace
+ * فتظهر جملة مبتورة «حدد سعرك داخل .»؛ الآن يُستوفى بمحافظة السائق
+ * (خارج نطاق السعر في الأصل — الخطأ الخادمي يصله بعد حفظ الخطوة 4
+ * حيث محافظته موجودة، وتعبئة الفارغ تعيد الجملة كما كانت قبل الإصلاح). */
+function ruleText(error: unknown, homeGovernorate: string): string {
   if (error instanceof ApiError) {
     const details = error.details as { field?: string; rule?: string } | undefined;
     const rule = details?.rule ?? "";
@@ -68,7 +73,7 @@ function ruleText(error: unknown): string {
       case "area_length":
         return t("verr.area_length");
       case "price_positive":
-        return t("verr.price_positive").replace("{المحافظة}", "");
+        return tf("verr.price_positive", { المحافظة: homeGovernorate });
       case "price_above_max":
         return t("verr.price_max");
       case "days_min_one":
@@ -250,7 +255,7 @@ export function DriverApplicationPage() {
       case 5: {
         const homeMinor = dinarsToMinor(homePrice);
         if (homeMinor === null || Number(homeMinor) <= 0) {
-          setError(t("verr.price_positive"));
+          setError(tf("verr.price_positive", { المحافظة: homeGov }));
           return null;
         }
         const prices: { fromGovernorate: string; toGovernorate: string; priceMinor: string }[] = [
@@ -270,7 +275,7 @@ export function DriverApplicationPage() {
         if (fullDay) {
           const minor = dinarsToMinor(fullDayPrice);
           if (minor === null || Number(minor) <= 0) {
-            setError(t("verr.price_positive"));
+            setError(tf("verr.price_positive", { المحافظة: homeGov }));
             return null;
           }
           return { step: 7, data: { fullDayEnabled: true, fullDayPriceMinor: minor } };
@@ -295,7 +300,7 @@ export function DriverApplicationPage() {
       }
       gotoStep(Math.min(8, payload.step + 1));
     } catch (err) {
-      setError(ruleText(err));
+      setError(ruleText(err, homeGov));
     } finally {
       setSaving(false);
     }
@@ -314,7 +319,7 @@ export function DriverApplicationPage() {
       setPhase("sent");
       navigate("/v2/driver/status");
     } catch (err) {
-      setError(ruleText(err));
+      setError(ruleText(err, homeGov));
     } finally {
       setSaving(false);
     }

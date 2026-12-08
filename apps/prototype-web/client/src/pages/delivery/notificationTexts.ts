@@ -21,6 +21,11 @@ export interface DeliveryNotificationPayloadView {
   pickupAt?: number;
   dayText?: string;
   route?: string;
+  /* 4ج (الجزء 15 «النصوص»): حقل «التغيير» في حمولة اقتراح G-08 من
+   * الخادم (worker/delivery/proposals.ts يكتب الاسم نفسه بقيم «السعر»
+   * و«الموعد» و«السعر والموعد») — مُعلن هنا فيكفّ الوصول بالسلسلة
+   * الحرفية p["التغيير"] (حارس النص الحرفي) ويعطي النوع الصادق. */
+  التغيير?: string;
   [key: string]: unknown;
 }
 
@@ -109,7 +114,7 @@ const OWNER_RULES: Record<string, Rule> = {
   /* 4أ — G-08 (§12.2): «اقترح {السائق} تغيير {التغيير}.» والرد عليه. */
   dv2_o_proposal_received: {
     key: "n.o_proposal_received",
-    vars: p => ({ السائق: p.driver ?? "", التغيير: String(p["التغيير"] ?? "") }),
+    vars: p => ({ السائق: p.driver ?? "", التغيير: p.التغيير ?? "" }),
   },
   dv2_o_proposal_answered_yes: { key: "n.o_proposal_answered_yes", vars: p => ({ السائق: p.driver ?? "" }) },
   dv2_o_proposal_answered_no: {
@@ -194,7 +199,7 @@ const DRIVER_RULES: Record<string, Rule> = {
   /* 4أ — G-08 (§12.3): «اقترح {المشروع} تغيير {التغيير}.» والرد عليه. */
   dv2_d_proposal_received: {
     key: "n.d_proposal_received",
-    vars: p => ({ المشروع: p.project ?? "", التغيير: String(p["التغيير"] ?? "") }),
+    vars: p => ({ المشروع: p.project ?? "", التغيير: p.التغيير ?? "" }),
   },
   dv2_d_proposal_answered_yes: {
     key: "n.d_proposal_answered_yes",

@@ -143,8 +143,8 @@ export function AdminCaseDetailPage() {
             {booking.netMinor !== null
               ? ` · ${t("m15.net")}: ${deliveryMoneyText(booking.netMinor, "detailed")}`
               : ""}
-            {booking.codHandedAt !== null ? " · سجّل أنه سلّمه" : ""}
-            {booking.codConfirmedAt !== null ? " · استلمه المشروع" : ""}
+            {booking.codHandedAt !== null ? ` · ${t("a09.cod_handed")}` : ""}
+            {booking.codConfirmedAt !== null ? ` · ${t("a09.cod_confirmed")}` : ""}
           </p>
         </section>
       ) : null}

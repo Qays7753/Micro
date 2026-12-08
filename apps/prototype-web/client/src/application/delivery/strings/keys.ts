@@ -27,6 +27,8 @@ export const DL_STRING_KEYS = [
   "g03.earlier",
   "g03.unavailable",
   "g03.unavailable_ok",
+  /* 4ج (الجزء 15 «النصوص»، 09/12/2026): تسمية نقطة غير المقروء. */
+  "g03.unread",
   // §6 — G-04 تبديل الواجهة
   "g04.sheet_title",
   "g04.driver_row",
@@ -766,6 +768,8 @@ export const DL_STRING_KEYS = [
   "o09.empty_upcoming",
   "o09.approve",
   "o09.show",
+  /* 4ج (الجزء 15، 09/12/2026): زر حالة الفراغ الكامل (§8/O-09). */
+  "o09.show_drivers",
   "o10.title",
   "o10.driver_section",
   "o10.project_section",
@@ -962,9 +966,18 @@ export const DL_STRING_KEYS = [
   "d11.deliveries_metric",
   "d11.earnings_metric",
   "d11.earnings_hint",
+  /* 4ج (الجزء 15، 09/12/2026): مفاتيح تبديل فترة الأجور (§9/D-11). */
+  "d11.period_month",
+  "d11.period_last_month",
+  "d11.period_all",
   "d11.tab_deliveries",
   "d11.tab_ratings",
   "d11.tab_money",
+  /* 4ج (الجزء 15، 09/12/2026): رقاقات فلتر «توصيلاتي» (§9/D-11). */
+  "d11.filter_all",
+  "d11.filter_completed",
+  "d11.filter_not_completed",
+  "d11.filter_cancelled",
   "d11.empty_deliveries",
   "d11.empty_ratings",
   "d11.empty_money",
@@ -1206,6 +1219,13 @@ export const DL_STRING_KEYS = [
   "g07.offline",
   "g07.waiting",
   "g07.rejected",
+  /* 4ج (الجزء 15، 09/12/2026): أسماء خطوات التنفيذ الأربع التي تعبّئ
+   * {الخطوة} في رسالة رفض الخادم (§5/G-07) والاسم العام للطابور. */
+  "g07.step_pickup",
+  "g07.step_deliver",
+  "g07.step_fail",
+  "g07.step_return",
+  "g07.step_generic",
   "g07.sent",
   // ─── الجزء 3ج: O-15 المبالغ لدى السائقين ───
   "m15.title",
@@ -1240,6 +1260,9 @@ export const DL_STRING_KEYS = [
   "a08.filter_report",
   "a08.empty",
   "a08.since",
+  /* 4ج (الجزء 15، 09/12/2026): وحدتا اختصار المدة (§10/A-08). */
+  "a08.unit_hours",
+  "a08.unit_days",
   "a09.title",
   "a09.what_problem",
   "a09.what_not_arrived",
@@ -1250,6 +1273,10 @@ export const DL_STRING_KEYS = [
   "a09.owner",
   "a09.driver",
   "a09.flags_line",
+  /* 4ج (الجزء 15، 09/12/2026): حالتا المبلغ عند التسليم في كتلة مال
+   * الحجز (§10/A-09؛ «سجّل أنه سلّمه» بنص §8/O-15 الحرفي). */
+  "a09.cod_handed",
+  "a09.cod_confirmed",
   "a09.close_booking",
   "a09.close_report",
   "a09.close_result",

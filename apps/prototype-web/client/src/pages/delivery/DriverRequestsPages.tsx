@@ -206,7 +206,13 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
   const outbox = useOutboxFlush(reload);
   useEffect(() => {
     if (outbox.rejected.length > 0) {
-      setBanner(tf("g07.rejected", { الخطوة: "خطوة", السبب: outbox.rejected[outbox.rejected.length - 1] }));
+      /* 4ج (الجزء 15 «النصوص»): اسم الخطوة العام من الكتالوج لا حرفية. */
+      setBanner(
+        tf("g07.rejected", {
+          الخطوة: t("g07.step_generic"),
+          السبب: outbox.rejected[outbox.rejected.length - 1],
+        }),
+      );
     }
   }, [outbox.rejected]);
 
@@ -643,7 +649,11 @@ export function DriverWorkPage() {
       <h1 className="micro-dl-page-title">{t("d08.title")}</h1>
       {outbox.rejected.length > 0 ? (
         <Notice tone="error" data-testid="d08-g07-rejected">
-          {tf("g07.rejected", { الخطوة: "خطوة", السبب: outbox.rejected[outbox.rejected.length - 1] })}
+          {/* 4ج (الجزء 15 «النصوص»): اسم الخطوة العام من الكتالوج لا حرفية. */}
+          {tf("g07.rejected", {
+            الخطوة: t("g07.step_generic"),
+            السبب: outbox.rejected[outbox.rejected.length - 1],
+          })}
         </Notice>
       ) : null}
       {rows.length === 0 ? (

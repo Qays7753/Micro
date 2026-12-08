@@ -13,6 +13,7 @@ import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
 import {
   analyzeBookingDraft,
+  DELIVERY_GOVERNORATES,
   fetchBooking,
   fetchBookingContext,
   modifyBookingRequest,
@@ -23,20 +24,11 @@ import {
   type DeliveryV2DraftAnalysis as DraftAnalysis,
 } from "@/application/delivery";
 
-const GOVS = [
-  "عمان",
-  "إربد",
-  "الزرقاء",
-  "البلقاء",
-  "المفرق",
-  "العقبة",
-  "جرش",
-  "عجلون",
-  "مادبا",
-  "الكرك",
-  "الطفيلة",
-  "معان",
-];
+/* 4ج (الجزء 15 «النصوص»، 09/12/2026): قائمة المحافظات المغلقة لم تعد
+ * تُكرر هنا — تُستورد من موضع إعلانها الوحيد DELIVERY_GOVERNORATES
+ * (deliveryDriverV2Service — مرآة JORDAN_GOVERNORATES الخادمية، ملحق
+ * م.2) كما يشترط حارس النص الحرفي. */
+const GOVS: readonly string[] = DELIVERY_GOVERNORATES;
 const HOUR = 60 * 60 * 1000;
 
 function point(governorate: string, area: string, description: string) {
