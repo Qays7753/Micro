@@ -385,11 +385,7 @@ function sessionToken(request: Request): string | undefined {
  * بدل جدول الكشوف اليومية v1 المسقط — المصدر الحي الوحيد للمال في v2
  * (قرار 0.6: هذه المبالغ لا تنتقل إلى مانج ولا تأتي منه). */
 
-async function ownerFacts(
-  db: Db,
-  identityId: string,
-  now: number,
-): Promise<AskContextFact[]> {
+async function ownerFacts(db: Db, identityId: string, now: number): Promise<AskContextFact[]> {
   /* §10.2-7-5: the owner facts are the asker's own ongoing bookings — the v2
    * ledger books per project (network_project, the asker's own), never per
    * workspace; the requester filter IS the no-merged-scope guarantee (a

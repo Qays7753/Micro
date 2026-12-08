@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "cb6ba3e688346a59e20a8c423367d4e9ce87a814",
+  "head": "9aeb1044b6572af79f7da8dc7285e3930a1f6a84",
   "pages": {
-    "total": 103,
+    "total": 96,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -17,52 +17,6 @@
         "kind": "direct",
         "evidence": [
           "pages/CostCalculator.s10.dom.test.tsx"
-        ]
-      },
-      "pages/Delivery.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/Delivery.journeys.dom.test.tsx"
-        ]
-      },
-      "pages/DeliveryBookingDetail.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/Delivery.wave3.dom.test.tsx",
-          "pages/MarketDeliverySurfaces.dom.test.tsx"
-        ]
-      },
-      "pages/DeliveryBookingEditor.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/Delivery.journeys.dom.test.tsx",
-          "pages/Delivery.wave3.dom.test.tsx"
-        ]
-      },
-      "pages/DeliveryDrivers.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/MarketDeliverySurfaces.dom.test.tsx"
-        ]
-      },
-      "pages/DeliveryReviewQueue.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/MarketDeliverySurfaces.dom.test.tsx"
-        ]
-      },
-      "pages/DriverBookingDetail.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/Delivery.journeys.dom.test.tsx",
-          "pages/Delivery.wave3.dom.test.tsx",
-          "pages/MarketDeliverySurfaces.dom.test.tsx"
-        ]
-      },
-      "pages/DriverPortal.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/Delivery.journeys.dom.test.tsx"
         ]
       },
       "pages/EstimateDetail.tsx": {
@@ -141,7 +95,6 @@
       "pages/Profile.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/Delivery.wave3.dom.test.tsx",
           "pages/Profile.manageOnline.dom.test.tsx",
           "pages/Profile.roles.dom.test.tsx",
           "pages/Profile.ui.test.tsx"

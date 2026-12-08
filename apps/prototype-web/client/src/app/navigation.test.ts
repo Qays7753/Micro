@@ -8,7 +8,9 @@ describe("Prototype navigation contract", () => {
       "/manage/finance",
       "/orders",
       "/",
-      "/delivery",
+      /* الجزء 4ب (08/12/2026 — ملحق م.2): مقعد التوصيل يفتح حجوزاتي v2
+       * الحي — مسار v1 صار إحالة لحظية في الموجّه (المقر والترتيب والتسمية كما هي). */
+      "/v2/bookings",
       "/market",
     ]);
     expect(primaryNavigation.map(item => item.label)).toEqual([
@@ -26,7 +28,11 @@ describe("Prototype navigation contract", () => {
     expect(getNavigationLabel("/finance")).toBe("المالية");
     expect(getNavigationLabel("/manage/finance")).toBe("المالية");
     expect(getNavigationLabel("/tools")).toBe("أدواتي");
-    expect(getNavigationLabel("/delivery")).toBe("التوصيل");
+    /* الجزء 4ب (08/12/2026): تسمية v1 (/delivery) سقطت مع صفحته المحذوفة —
+     * المقعد يفتح الحي v2، والمسار القديم إحالة لحظية تسقط إلى الهوية العامة
+     * (نمط M6.1: تسميات المسارات المحذوفة تسقط مع صفحاتها). */
+    expect(getNavigationLabel("/v2/bookings")).toBe("التوصيل");
+    expect(getNavigationLabel("/delivery")).toBe("مايكرو");
     expect(getNavigationLabel("/market")).toBe("السوق");
     /* M6.1 (المرحلة ٦): تسميات المسارات المحذوفة (/parties و/cash و/catalog
      * وغيرها) سقطت مع صفحاتها. */

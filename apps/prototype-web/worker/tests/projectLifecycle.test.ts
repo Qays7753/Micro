@@ -79,13 +79,7 @@ async function seedTerminalSharedBooking(
   driverCookie: string,
   driverProfileId: string,
 ): Promise<string> {
-  const bookingId = await setupExecutionPair(
-    worker,
-    ownerCookie,
-    driverCookie,
-    driverProfileId,
-    undefined,
-  );
+  const bookingId = await setupExecutionPair(worker, ownerCookie, driverCookie, driverProfileId, undefined);
   const cancel = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/cancel`, {
     reasonKey: "car_broke_down",
   });
@@ -279,7 +273,11 @@ describe("§10.1-3: the confirmed deletion (the real v2 flow only)", () => {
     expect(detailBody.booking.counterpart.displayName).toBe("مستخدم سابق");
     expect(detailBody.booking.counterpart.phone).toBeNull();
     // The OWNER's own view of his record still opens (his data, his access).
-    const ownDetail = await apiGet(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${sharedBookingId}`);
+    const ownDetail = await apiGet(
+      worker,
+      owner.cookieHeader,
+      `/api/delivery-v2/bookings/${sharedBookingId}`,
+    );
     expect(ownDetail.status).toBe(200);
     // The membership is gone — the session no longer lists the project.
     const session = await apiGet(worker, owner.cookieHeader, "/api/auth/session");

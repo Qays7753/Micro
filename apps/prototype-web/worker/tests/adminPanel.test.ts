@@ -23,7 +23,12 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, enableDeliveryV2, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
+import {
+  createApprovedDriver,
+  enableDeliveryV2,
+  setupExecutionPair,
+  type WorkerRefs,
+} from "./delivery.v2.helpers.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;

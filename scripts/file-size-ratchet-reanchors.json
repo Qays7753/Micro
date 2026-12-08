@@ -16899,6 +16899,177 @@
         "trigger": "within-band growth — documented ledger entry",
         "ocRef": "OPS-014"
       }
+    },
+    {
+      "id": "delivery4b-2026-12-08-client-MicroRouter",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 572,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب (إزالة القديم): صفحات v1 السبع تُحذف ومساراتها السبعة تبقى إحالات صادقة موثقة إلى نظائرها v2 (نمط /setup و/finance/more) بحاملين صغيرين لمعرّف الحجز — يمتد السلسلة من 552 (إدخال 4أ) إلى 572",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: إحالات المسارات السبعة القديمة إلى v2)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-client-ar-strings",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1435,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: حالة البوابة المغلقة الصادقة بلا إحالة إلى القائم v1 المُزال (بند strings للجزء) — يمتد السلسلة من 1432 (إدخال 4أ) إلى 1435",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: حالة البوابة المغلقة الصادقة بلا القائم v1)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-adminPanel",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/api/adminPanel.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 525,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: طوابير اللوحة تقرأ دفتر v2 (delivery_booking وdelivery_admin_case) وحالات v1 الثلاث أُزيلت — يمتد السلسلة من 491 إلى 525",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: طوابير اللوحة على دفتر v2)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-ask",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/api/ask.ts",
+      "from": {
+        "nbLoc": 541,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 552,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: استعلامات الحقائق الخمسة تتحول إلى دفتر v2 (delivery_booking بحالاتها وأعمدتها) بدل مخطط v1 المسقوط — يمتد السلسلة من 541 إلى 552",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: استعلامات ask على دفتر v2)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-deliveryV2Booking",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 637,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: F-09 حد قراءة الضيف على قراءات الدليل العام v2 + عقد 22 §4 تدقيق قراءة السائق المعيَّن والمحاولة المرفوضة — يمتد السلسلة من 619 إلى 637",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: F-09 حد قراءة الضيف + تدقيق عقد 22 §4)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-market",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/api/market.ts",
+      "from": {
+        "nbLoc": 710,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 723,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: عدّ الحجوزات الأسبوعي في لوحة أرقام السوق يقرأ delivery_booking الحي بدل delivery_request المسقوط — يمتد السلسلة من 720 إلى 723",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: عدّ الأسبوع على delivery_booking)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-bookingViews",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 644,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: القناع «مستخدم سابق» بلا هاتف لتفاصيل الطرف المقابل حين يُزال السائق (قرار 2026-11-21) يقرأ حالة السائق في SELECT_LIST — يمتد السلسلة من 597 إلى 644",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: قناع «مستخدم سابق» للسائق المُزال)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-driverAdminReview",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminReview.ts",
+      "from": {
+        "nbLoc": 689,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 703,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: AUTHZ-02 حرس فصل الواجبات (self_review_forbidden) ينزل داخل acceptApplication/rejectApplication قرار التقديم v2 الواحد — يمتد السلسلة من 689 إلى 703",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: حرس فصل الواجبات AUTHZ-02 في قرار v2)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-driverApplication",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/driverApplication.ts",
+      "from": {
+        "nbLoc": 566,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 596,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: إعادة التقديم بعد الإزالة (قرار دورة الدور 2026-11-21) — الصف المُزال ليس طلباً جديداً بل إعادة تقديم بمعرّف الصف نفسه مع راية reapplied وتدقيق كامل — يمتد السلسلة من 566 إلى 596",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: إعادة التقديم بعد الإزالة بمعرّف الصف نفسه)"
+      }
     }
   ]
 }

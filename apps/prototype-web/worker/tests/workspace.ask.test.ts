@@ -401,10 +401,14 @@ describe("ask micro: universal permission-scoped boundary (EX-D21)", () => {
     const db = await rawDb(worker);
     /* 4ب (08/12/2026): سطح المنتج المراقب على دفتر v2 (كان delivery_event v1
      * المسقط — يهبط الاختبار بخطأ «جدول غير موجود»). */
-    const before = (await db.prepare("SELECT COUNT(*) AS n FROM delivery_booking_event").first<{ n: number }>())?.n;
+    const before = (
+      await db.prepare("SELECT COUNT(*) AS n FROM delivery_booking_event").first<{ n: number }>()
+    )?.n;
     await apiGet(worker, owner.cookieHeader, "/api/ask/status");
     await apiPost(worker, owner.cookieHeader, "/api/ask", { question: "سؤال اختبار الحدود" });
-    const after = (await db.prepare("SELECT COUNT(*) AS n FROM delivery_booking_event").first<{ n: number }>())?.n;
+    const after = (
+      await db.prepare("SELECT COUNT(*) AS n FROM delivery_booking_event").first<{ n: number }>()
+    )?.n;
     expect(after).toBe(before);
   });
 });

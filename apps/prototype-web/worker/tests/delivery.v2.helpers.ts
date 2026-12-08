@@ -57,7 +57,9 @@ export async function createApprovedDriver(
        * قاعدة name_arabic_two_words لأن البريد لاتيني) — اسم عربي ثابت الكلمتين. */
       displayName: "سائق التوصيل",
       phone: "962790000010",
-      nationalIdNo: Math.floor(Math.random() * 1e10).toString().padStart(10, "0"),
+      nationalIdNo: Math.floor(Math.random() * 1e10)
+        .toString()
+        .padStart(10, "0"),
       photoMediaId: photo,
     },
     2: {
@@ -149,7 +151,9 @@ async function ensureOwnerProject(
   if (projectsBody.projects.length > 0) {
     projectId = projectsBody.projects[0].id;
   } else {
-    const create = await apiPost(worker, ownerCookie, "/api/delivery-v2/projects", { name: "مشروع الاختبار" });
+    const create = await apiPost(worker, ownerCookie, "/api/delivery-v2/projects", {
+      name: "مشروع الاختبار",
+    });
     expect(create.status).toBe(201);
     projectId = ((await create.json()) as { project: { id: string } }).project.id;
   }
@@ -213,10 +217,15 @@ export async function setupExecutionPair(
   const bookingId = ((await send.json()) as { bookingId: string }).bookingId;
   /* Approving at the route price (8000 — the fixed line price) confirms the
    * booking immediately; the arrival window is already future. */
-  const approve = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingId}/approve`, {
-    priceMinor: "8000",
-    pickupAt: now + 2 * DAY,
-  });
+  const approve = await apiPost(
+    worker,
+    driverCookie,
+    `/api/delivery-v2/driver/requests/${bookingId}/approve`,
+    {
+      priceMinor: "8000",
+      pickupAt: now + 2 * DAY,
+    },
+  );
   expect(approve.status).toBe(200);
   return bookingId;
 }

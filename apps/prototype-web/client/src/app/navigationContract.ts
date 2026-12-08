@@ -175,16 +175,11 @@ export const canonicalReturnFallbacks: Readonly<Record<string, string>> = {
   "/market/listing/:id": "/market",
   "/market/vendor/new": "/market/vendor",
   "/market/vendor/:id": "/market/vendor",
-  /* EX-D18 (عقد 26 §8): بدائل رجوع التوصيل وبوابة السائق. */
-  "/delivery/booking/new": "/delivery",
-  "/delivery/booking/:id": "/delivery",
-  "/delivery/drivers": "/delivery",
-  /* طابور مراجعة التوصيل (OD17/OD22/OD28–OD31) يعود إلى بيت التوصيل. */
-  "/delivery/review": "/delivery",
-  /* جذر بوابة السائق وجهتها نفسها؛ البديل هنا للبدء البارد بلا سياق فقط
-   * (رابط خارجي) — داخل البوابة كل رجوع يعود لأصلها /driver. */
-  "/driver": "/",
-  "/driver/booking/:id": "/driver",
+  /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): بدائل رجوع v1
+   * (/delivery/booking/new و/delivery/booking/:id و/delivery/drivers
+   * و/delivery/review و/driver و/driver/booking/:id) سقطت مع صفحاتها
+   * المحذوفة — المسارات القديمة صارت إحالات لحظية إلى نظائرها v2 في
+   * الموجّه فلا يُطلب لها بديل رجوع أبداً (الإحالة تحل قبل أي رجوع). */
   /* EX-D21 (Phase B): Ask Micro تعود لأصل سياقها عبر ?returnTo القياسي؛
    * بديل البدء البارد بلا سياق هو الرئيسية. */
   "/ask": "/",
@@ -231,8 +226,8 @@ export function canonicalReturnFor(pathname: string): string {
   if (pathname.startsWith("/finance/")) return "/finance";
   if (pathname.startsWith("/market/vendor/")) return "/market/vendor";
   if (pathname.startsWith("/market/listing/")) return "/market";
-  if (pathname.startsWith("/delivery/")) return "/delivery";
-  if (pathname.startsWith("/driver")) return "/driver";
+  /* الجزء 4ب (08/12/2026): قاعدتا البادئة v1 (/delivery/ و/driver) سقطتا
+   * مع صفحاتهما — مساراتهما القديمة إحالات لحظية إلى v2 فلا تصل هنا أبداً. */
   if (pathname.startsWith("/ask")) return "/";
   if (pathname.startsWith("/tools")) return "/tools";
   if (pathname === "/profile") return "/";

@@ -139,12 +139,7 @@ export async function saveApplicationStep(
    * (صف draft برقم جديد)؛ الصف القديم يبقى أرشيفاً بحجوزه القديمة مقنّعة
    * «مستخدم سابق» على وجه الطالب (قناع bookingViews). */
   const removedReapply = existing !== null && existing.status === "removed";
-  if (
-    existing !== null &&
-    !removedReapply &&
-    existing.status !== "draft" &&
-    existing.status !== "rejected"
-  ) {
+  if (existing !== null && !removedReapply && existing.status !== "draft" && existing.status !== "rejected") {
     // After submission the application is locked until the admin decides
     // (resubmission happens through the same D-02 flow after a rejection).
     throw new HttpError(409, "conflict", { reason: "application_locked", status: existing.status });

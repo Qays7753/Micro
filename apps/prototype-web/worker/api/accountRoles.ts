@@ -37,8 +37,7 @@ function db(ctx: RouteContext): Db {
  * requester's decision on a quote, or confirmed. ديليفري v2 — الجزء 4ب
  * (08/12/2026): الصارت حالات v2 الاثنتي عشرة على delivery_booking (كانت
  * حالات v1 الثلاث على delivery_request المسقطة). */
-const ONGOING_BOOKING_STATUSES =
-  "('awaiting_driver','awaiting_price_approval','confirmed')" as const;
+const ONGOING_BOOKING_STATUSES = "('awaiting_driver','awaiting_price_approval','confirmed')" as const;
 
 /** POST /api/account/roles/supplier/cancel-draft — «إلغاء المسودة فوري». */
 export async function cancelSupplierDraft(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {

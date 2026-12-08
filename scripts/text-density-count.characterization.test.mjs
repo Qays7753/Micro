@@ -62,7 +62,10 @@ describe("R6-W3/F-009 — text-density-count.py CLI characterization (byte-exact
     const run = spawnSync("python3", [SCRIPT], { cwd: REPO_ROOT, encoding: "utf8" });
     const lines = run.stdout.split("\n");
     const pageLines = lines.filter(l => PAGE_LINE.test(l));
-    expect(pageLines.length).toBeGreaterThan(20);
+    /* الجزء 4ب (08/12/2026 — إزالة القديم): أسطح v1 السبعة غادرت القياس
+     * مع ملفاتها (PAGES 25 ← 18) — الحدّ السفلي للسلامة أُعيد إرساؤه من
+     * >20 إلى >15 بنفس الـPR (نفس بروتوكول M6.1 عند 73←25). */
+    expect(pageLines.length).toBeGreaterThan(15);
     for (const line of pageLines) expect(line).toMatch(PAGE_LINE);
     /* الترتيب من وحدة السياسة (المصدر الواحد) — لا ترتيب مجلد أو صدفة. */
     const pages = runPython(

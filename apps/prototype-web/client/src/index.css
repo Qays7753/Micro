@@ -7468,22 +7468,10 @@ button.micro-driver-request-card:focus-visible,
   flex: none;
 }
 
-.micro-driver-shell-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--vf-control-height);
-  /* Stage C (S13/R5-12): نفس حجز الحز الآمن العلوي الذي تحمله ترويسة
-     المالك — وضع PWA المستقل على الأجهزة ذات النوتش لا يضع شريط هوية
-     السائق تحت شريط الحالة. */
-  padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-3) var(--space-2);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* مدخل Ask Micro الشامل في ترويسة السائق (EX-D21). مراجعة RTL المرسومة
- * (Phase E، 360/390/430): الزر بلا نمط كان 27px ارتفاعًا — أدنى من حد
- * اللمس 32px؛ صار عنصر تحكم كامل الارتفاع بصمة هادئة على سطح الترويسة. */
+/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): ترويسة بوابة السائق
+ * v1 المستقلة (micro-driver-shell-header وmicro-driver-ask-entry) سقطت
+ * مع مسارها المحذوف /driver — أسطح السائق v2 تحمل شريطها الخاص (9.0)
+ * داخل الصفحة، ومدخل اسأل Micro في ترويسة الأسطح الحية (AppHeader). */
 /* Stage C (S13/R5-4): أنماط سطح Ask Micro — كانت أسماء بلا قواعد فتُركت
  * خارج نظام التصميم؛ الآن بنفس لغة البطاقات والحقق الكنونية. */
 .micro-page-pad {
@@ -7538,24 +7526,6 @@ button.micro-driver-request-card:focus-visible,
 .micro-ask-form textarea:focus-visible {
   outline: 2px solid var(--color-accent-text);
   outline-offset: 1px;
-}
-
-.micro-driver-ask-entry {
-  min-height: 36px;
-  min-width: 36px;
-  padding: var(--space-1) var(--space-3);
-  font: inherit;
-  font-size: 0.875rem;
-  color: var(--color-text-primary);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  cursor: pointer;
-}
-
-.micro-driver-ask-entry:focus-visible {
-  outline: 2px solid var(--vf-focus);
-  outline-offset: 2px;
 }
 
 .micro-service-areas {

@@ -132,9 +132,14 @@ describe("AUTHZ-01 — agreement changes are decided by the PARTIES only", () =>
     /* 4ب (08/12/2026): اقتراح G-08 على دفتر v2 (كان مسارا v1 المحذوفين
      * change/decide)؛ الرد من الطرف المقابل حصراً — غير الطرف يرى 403
      * not_the_responder. */
-    const proposal = await apiPost(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${requestId}/proposal`, {
-      fareMinor: "400",
-    });
+    const proposal = await apiPost(
+      worker,
+      owner.cookieHeader,
+      `/api/delivery-v2/bookings/${requestId}/proposal`,
+      {
+        fareMinor: "400",
+      },
+    );
     expect(proposal.status).toBe(200);
 
     // The ADMIN (not a party) can never answer it — the honest 403.

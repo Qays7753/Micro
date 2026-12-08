@@ -41,8 +41,7 @@ function requireAdmin(auth: AuthenticatedContext): void {
 /** The ongoing-booking set — the only states an administrative cancel may act on.
  * ديليفري v2 — الجزء 4ب (08/12/2026): صارت حالات v2 الاثنتي عشرة على
  * delivery_booking (كانت حالات v1 الثلاث على delivery_request المسقطة). */
-const ONGOING_BOOKING_STATUSES =
-  "('awaiting_driver','awaiting_price_approval','confirmed')" as const;
+const ONGOING_BOOKING_STATUSES = "('awaiting_driver','awaiting_price_approval','confirmed')" as const;
 const ONGOING_V2_STATUS_SET = new Set(["awaiting_driver", "awaiting_price_approval", "confirmed"]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;

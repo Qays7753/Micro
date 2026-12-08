@@ -24,7 +24,12 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, enableDeliveryV2, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
+import {
+  createApprovedDriver,
+  enableDeliveryV2,
+  setupExecutionPair,
+  type WorkerRefs,
+} from "./delivery.v2.helpers.ts";
 
 /* 4ب (08/12/2026): أدوات مسارات v2 المشتركة داخل هذا الجناح — إنشاء مسودة
  * سائق (الخطوة 1 بصورة) وقراءة مشروع المالك وحجوزاته (كانت مسارات v1). */
@@ -50,7 +55,9 @@ async function saveDraftStep1(
     data: {
       displayName,
       phone,
-      nationalIdNo: Math.floor(Math.random() * 1e10).toString().padStart(10, "0"),
+      nationalIdNo: Math.floor(Math.random() * 1e10)
+        .toString()
+        .padStart(10, "0"),
       photoMediaId: photo,
     },
   });
@@ -413,9 +420,14 @@ describe("G01 role re-add (owner supplement §10.1-1): a removed role is re-adde
     );
     // Terminate the booking honestly (v2 G-09 driver cancel with a closed
     // reason key), then remove the role (no ongoing booking).
-    const cancelBooking = await apiPost(worker, driver.cookie, `/api/delivery-v2/driver/bookings/${bookingId}/cancel`, {
-      reasonKey: "car_broke_down",
-    });
+    const cancelBooking = await apiPost(
+      worker,
+      driver.cookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/cancel`,
+      {
+        reasonKey: "car_broke_down",
+      },
+    );
     expect(cancelBooking.status).toBe(200);
     const remove = await apiPost(worker, driver.cookie, "/api/account/roles/driver/remove", {});
     expect(remove.status).toBe(200);
@@ -503,9 +515,14 @@ describe("G01 role lifecycle: driver removal — «لا يُزال دوره وع
     );
     // Terminate the booking honestly (the v2 driver cancel with a closed
     // reason key → 'cancelled', a terminal state — nothing «جارٍ» remains).
-    const cancel = await apiPost(worker, driver.cookie, `/api/delivery-v2/driver/bookings/${bookingId}/cancel`, {
-      reasonKey: "car_broke_down",
-    });
+    const cancel = await apiPost(
+      worker,
+      driver.cookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/cancel`,
+      {
+        reasonKey: "car_broke_down",
+      },
+    );
     expect(cancel.status).toBe(200);
     const remove = await apiPost(worker, driver.cookie, "/api/account/roles/driver/remove", {});
     expect(remove.status).toBe(200);
@@ -559,7 +576,9 @@ describe("G01 role lifecycle: driver removal — «لا يُزال دوره وع
       levels: { drivers: { driverProfileId: string }[] }[];
     };
     expect(
-      directoryAfter.levels.flatMap(level => level.drivers).find(d => d.driverProfileId === driver.driverProfileId),
+      directoryAfter.levels
+        .flatMap(level => level.drivers)
+        .find(d => d.driverProfileId === driver.driverProfileId),
     ).toBeUndefined();
     // Audited.
     const auditRow = await db

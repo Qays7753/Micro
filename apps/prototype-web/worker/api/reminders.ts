@@ -16,11 +16,7 @@
 
 import { notify } from "../audit.ts";
 import { nowMs } from "../clock.ts";
-import {
-  EVIDENCE_REMINDER_MS,
-  LISTING_FRESHNESS_HIDE_MS,
-  LISTING_FRESHNESS_REMINDER_MS,
-} from "../env.ts";
+import { EVIDENCE_REMINDER_MS, LISTING_FRESHNESS_HIDE_MS, LISTING_FRESHNESS_REMINDER_MS } from "../env.ts";
 import type { Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
@@ -92,8 +88,8 @@ export async function processDueReminders(db: Db, now: number): Promise<Reminder
    * المسقطين فقوض النبضة كلها بخطأ «جدول غير موجود»؛ ذكريات التوصيل
    * الحية كلها في المهمة المجدولة المعزولة لديليفري v2 (العزل الموثق في
    * scheduledTask.ts: لا شيء هنا يستدعيها ولا شيء هناك يستدعي هذا —
-     * تذكير التأكيد/الالتقاط/يوم التسليم/auto_close في executionTaskRules،
-     * وتغطيتها في delivery.v2.execution.test.ts). */
+   * تذكير التأكيد/الالتقاط/يوم التسليم/auto_close في executionTaskRules،
+   * وتغطيتها في delivery.v2.execution.test.ts). */
 
   // (3) Driver evidence expiry (OD31): approaching expiry only — an evidence
   // with a CLEAR date within 7 days gets one reminder to its driver; the

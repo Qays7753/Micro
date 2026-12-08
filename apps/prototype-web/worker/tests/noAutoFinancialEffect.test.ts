@@ -208,9 +208,14 @@ describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", ()
       ownerWorkspaceId,
       { collectionMinor: "150" },
     );
-    const pickup = await apiPost(worker, driver.cookie, `/api/delivery-v2/driver/bookings/${bookingId}/pickup`, {
-      occurredAt: Date.now(),
-    });
+    const pickup = await apiPost(
+      worker,
+      driver.cookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/pickup`,
+      {
+        occurredAt: Date.now(),
+      },
+    );
     expect(pickup.status).toBe(200);
     const deliver = await apiPost(
       worker,
@@ -221,9 +226,14 @@ describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", ()
     expect(deliver.status).toBe(200);
     const g13Projects = await apiGet(worker, owner.cookieHeader, "/api/delivery-v2/projects");
     const g13ProjectId = ((await g13Projects.json()) as { projects: { id: string }[] }).projects[0]!.id;
-    const close = await apiPost(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${bookingId}/confirm`, {
-      projectId: g13ProjectId,
-    });
+    const close = await apiPost(
+      worker,
+      owner.cookieHeader,
+      `/api/delivery-v2/bookings/${bookingId}/confirm`,
+      {
+        projectId: g13ProjectId,
+      },
+    );
     expect(close.status).toBe(200);
     const rate = await apiPost(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${bookingId}/rating`, {
       stars: 5,

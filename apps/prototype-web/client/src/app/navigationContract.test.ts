@@ -126,7 +126,10 @@ describe("canonicalReturnFor", () => {
      * الباقي أسطح مانج-في₂ والأدوات والسوق والتوصيل. */
     expect(canonicalReturnFor("/manage/finance/income")).toBe("/manage/finance");
     expect(canonicalReturnFor("/market/listing/abc")).toBe("/market");
-    expect(canonicalReturnFor("/delivery/booking/abc")).toBe("/delivery");
+    /* الجزء 4ب (08/12/2026 — ملحق م.2): بدائل رجوع v1 سقطت مع صفحاتها —
+     * مسار v1 القديم صار إحالة لحظية إلى نظيره v2 في الموجّه فلا يُطلب له
+     * بديل رجوع أبداً (يسقط إلى الرئيسية بأمان). */
+    expect(canonicalReturnFor("/delivery/booking/abc")).toBe("/");
   });
   it("المسار المجهول يعود للرئيسية بأمان", () => {
     expect(canonicalReturnFor("/unknown-path")).toBe("/");
