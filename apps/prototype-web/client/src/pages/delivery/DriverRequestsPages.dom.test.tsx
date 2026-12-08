@@ -255,9 +255,10 @@ describe("D-08 عملي", () => {
     render(<DriverWorkPage />);
     await waitFor(() => expect(screen.getAllByTestId("d08-row").length).toBe(1));
     /* ديليفري v2 — الجزء 3ج: صف D-08 صار بشارات الجلب والتسليم وزر الإجراء
-     * داخل الصف (ر-س2) بدل اسم الحالة. */
+     * داخل الصف (ر-س2) بدل اسم الحالة. 4ج (الجزء 15 «النصوص»/§0.5): شارتا
+     * الجلب والتسليم وقتا نهار بص/م عبر النواة الكنونية لا ساعات 24 بلا فترة. */
     expect(screen.getByTestId("d08-row").textContent).toContain("ورشة النجارة");
-    expect(screen.getByTestId("d08-row").textContent).toContain("جلب 8");
+    expect(screen.getByTestId("d08-row").textContent).toContain("جلب 08:00 ص");
   });
 
   it("لا عمل مؤكد: الحالة الصادقة", async () => {

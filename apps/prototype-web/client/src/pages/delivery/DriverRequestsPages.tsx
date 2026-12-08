@@ -27,7 +27,11 @@ import {
   type DeliveryV2BookingRow as BookingRow,
 } from "@/application/delivery";
 import { driverCard, type DriverCardButton } from "./driverExecutionCards";
-import { businessDateFromTimestamp, formatLocalDateTime } from "@/presentation/formatters";
+import {
+  businessDateFromTimestamp,
+  formatLocalDateTime,
+  formatTimestampTime,
+} from "@/presentation/formatters";
 import {
   OpenProposalSection,
   ProposalCreateSheet,
@@ -329,8 +333,9 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
         <Notice tone="info" data-testid="d06-overlap">
           {tf("d06.full_day_overlap", {
             المشروع: booking.fullDayOverlap.projectName,
-            البداية: new Date(booking.fullDayOverlap.start).getHours().toString(),
-            النهاية: new Date(booking.fullDayOverlap.end).getHours().toString(),
+            /* 4ج (الجزء 15 «النصوص»/§0.5): طرفا النافذة وقتا نهار بص/م عبر النواة الكنونية لا getHours بلا فترة (قرار 7). */
+            البداية: formatTimestampTime(new Date(booking.fullDayOverlap.start).toISOString()) ?? "",
+            النهاية: formatTimestampTime(new Date(booking.fullDayOverlap.end).toISOString()) ?? "",
           })}
         </Notice>
       ) : null}
@@ -690,9 +695,10 @@ export function DriverWorkPage() {
               className="micro-dl-row-main"
               onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
             >
+              {/* 4ج (الجزء 15 «النصوص»/§0.5): وقتا الجلب والتسليم عبر النواة الكنونية لا getHours بلا فترة. */}
               {row.projectName ?? "—"} · {t("dw.pickup_badge")}{" "}
-              {row.pickupAt !== null ? new Date(row.pickupAt).getHours().toString() : ""} ·{" "}
-              {t("dw.deliver_badge")} {new Date(row.arrivalEnd).getHours().toString()}
+              {row.pickupAt !== null ? (formatTimestampTime(new Date(row.pickupAt).toISOString()) ?? "") : ""}{" "}
+              · {t("dw.deliver_badge")} {formatTimestampTime(new Date(row.arrivalEnd).toISOString()) ?? ""}
               {row.codAmountMinor !== null
                 ? ` · ${tf("dw.cod", { المبلغ: deliveryMoneyText(row.codAmountMinor, "compact") })}`
                 : ""}

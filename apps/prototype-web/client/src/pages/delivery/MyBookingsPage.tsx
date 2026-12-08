@@ -8,6 +8,7 @@ import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
+import { formatTimestampTime } from "@/presentation/formatters";
 import { RatingSheet } from "@/components/delivery/RatingSheet";
 import {
   approveBookingPrice,
@@ -61,10 +62,11 @@ export function Row({ row, action }: { row: BookingRow; action?: ReactNode }) {
         {row.driverName ?? row.projectName ?? "—"} · {t(statusKey(row.status))}
       </span>
       <span className="micro-dl-body">
+        {/* 4ج (الجزء 15 «النصوص»/§0.5): وقتا الجلب والتسليم عبر النواة الكنونية لا getHours بلا فترة. */}
         {row.fromGovernorate} ← {row.toGovernorate || row.fromGovernorate} ·{" "}
         {row.pickupAt !== null
-          ? tf("bk.pickup_at", { الوقت: new Date(row.pickupAt).getHours().toString() })
-          : tf("bk.until", { الوقت: new Date(row.arrivalEnd).getHours().toString() })}{" "}
+          ? tf("bk.pickup_at", { الوقت: formatTimestampTime(new Date(row.pickupAt).toISOString()) ?? "" })
+          : tf("bk.until", { الوقت: formatTimestampTime(new Date(row.arrivalEnd).toISOString()) ?? "" })}{" "}
         · {deliveryMoneyText(row.agreedFareMinor ?? row.offeredFareMinor ?? "0", "detailed")}
       </span>
       {action}

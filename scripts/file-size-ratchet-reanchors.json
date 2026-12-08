@@ -17621,6 +17621,44 @@
         "ocRef": "OPS-014",
         "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «الخصوصية والقواعد» لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
       }
+    },
+    {
+      "id": "delivery4c-2026-12-09-BookingDetailPage-part15-times2",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 753,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): بطاقتا O-10 بانتظار السائق والمؤكدة كان وقتاهما getHours() بلا فترة (ساعات 24) فصارتا وقتي نهار بص/م عبر formatTimestampTime الكنونية، مع معّلقات مؤرخة.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverRequestsPages-part15-times2",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 690,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تنبيه اليوم الكامل المتقاطع D-06 (قرار 7) طرفا نافذته ووقتا شارات صف D-08 كانا getHours() بلا فترة فصارتا وقتي نهار بص/م عبر formatTimestampTime الكنونية، مع معّلقين مؤرخين.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
     }
   ]
 }

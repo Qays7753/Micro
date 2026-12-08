@@ -258,7 +258,10 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
         <Notice tone="info" data-testid="o10-card-awaiting">
           <p>{tf("card.awaiting", { السائق: driver.displayName ?? "" })}</p>
           <p className="micro-dl-body">
-            {tf("card.awaiting_sub", { الوقت: new Date(booking.arrivalStart).getHours().toString() })}
+            {/* 4ج (الجزء 15 «النصوص»/§0.5): الوقت عبر النواة الكنونية لا getHours بلا فترة. */}
+            {tf("card.awaiting_sub", {
+              الوقت: formatTimestampTime(new Date(booking.arrivalStart).toISOString()) ?? "",
+            })}
           </p>
           <Button
             data-testid="o10-modify"
@@ -289,7 +292,10 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
           {tf("card.confirmed", {
             السائق: driver.displayName ?? "",
             اليوم: "",
-            الوقت: booking.pickupAt !== null ? new Date(booking.pickupAt).getHours().toString() : "",
+            الوقت:
+              booking.pickupAt !== null
+                ? (formatTimestampTime(new Date(booking.pickupAt).toISOString()) ?? "")
+                : "",
           })}
         </Notice>
       ) : null}
