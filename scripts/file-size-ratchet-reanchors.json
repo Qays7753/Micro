@@ -17260,6 +17260,234 @@
         "ocRef": "OPS-014",
         "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح الحرفيات الـ48 عبر الكتالوج مع الاستثناءات الموثقة فقط، ثم ثبّت الحارس في البوابة)"
       }
+    },
+    {
+      "id": "delivery4c-2026-12-09-formatters-timestamp-time",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/formatting/formatters.ts",
+      "from": {
+        "nbLoc": 227,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 246,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): الدالة الكنونية الجديدة formatTimestampTime — الجزء الزمني وحده من عقد formatLocalDateTime نفسه (12 ساعة، فترة عربية ص/م، صفر بادئ، أرقام ASCII) لأجل {الوقت} في الإشعارات وبطاقات الحجز وO-10، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminCaseDetailPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx",
+      "from": {
+        "nbLoc": 346,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 423,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): موعد الحل (resolvedAt) في تفصيل القضية عبر formatLocalDateTime الكنونية بدل toLocaleString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminDocumentsPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDocumentsPage.tsx",
+      "from": {
+        "nbLoc": 77,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 80,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تاريخ انتهاء الوثيقة عبر formatLocalDate(businessDateFromTimestamp(...)) الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminDriverLogPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDriverLogPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 404,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تاريخا الإشارة والتقرير المحلول في سجل السائق الإداري عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminFlagsPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminFlagsPage.tsx",
+      "from": {
+        "nbLoc": 110,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 114,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): متغير {التاريخ} في a11.last عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminProjectPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx",
+      "from": {
+        "nbLoc": 147,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 150,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تواريخ الحجوزات والإشارات ومدة السجل في مشروع الإدارة عبر formatLocalDate/formatLocalDateTime الكنونية بدل toLocale المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminRouteRequestsPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminRouteRequestsPage.tsx",
+      "from": {
+        "nbLoc": 91,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 96,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): متغير {التاريخ} في a13.last عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-BookingDetailPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 747,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): كتلة أوقات O-10 (readyFrom بformatLocalDateTime وpickupAt/arrivalEnd بformatTimestampTime) وسجل الأحداث، كلها عبر النواة الكنونية بدل toLocale المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverLogPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx",
+      "from": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 288,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تاريخا صف الحجز وصف التقييم في سجل السائق عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-bookingOwnerCards-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/bookingOwnerCards.ts",
+      "from": {
+        "nbLoc": 289,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 301,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): timeVars ({الوقت} بformatTimestampTime و{الموعد} بformatLocalDateTime) ومتغيرات c6/c7/c9 ({الموعد} و{اليوم}) كلها عبر النواة الكنونية بدل toLocale المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-driverExecutionCards-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts",
+      "from": {
+        "nbLoc": 211,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 215,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): timeVars ({الوقت}) و{اليوم} في dr3 وdr5 عبر النواة الكنونية (formatTimestampTime/formatLocalDate) بدل toLocale المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-notificationTexts-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 260,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): timeOf وdateOf عبر النواة الكنونية (formatTimestampTime/formatLocalDate مع businessDateFromTimestamp) بدل toLocale المحلية في نصوص الإشعارات (§12)، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
     }
   ]
 }

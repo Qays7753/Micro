@@ -10,6 +10,7 @@ import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
+import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 import {
   fetchDriverLog,
   objectRating,
@@ -165,7 +166,8 @@ export function DriverLogPage() {
                   onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
                 >
                   {String(row.bookingNo)} · {row.projectName} ·{" "}
-                  {new Date(row.createdAt).toLocaleDateString("ar-JO")}
+                  {/* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ عبر النواة الكنونية لا toLocale المحلية. */}
+                  {formatLocalDate(businessDateFromTimestamp(new Date(row.createdAt).toISOString())) ?? "—"}
                   {row.agreedFareMinor !== null
                     ? ` · ${deliveryMoneyText(row.agreedFareMinor, "compact")}`
                     : ""}
@@ -185,7 +187,8 @@ export function DriverLogPage() {
                 <span className="micro-dl-row-main">
                   {"★".repeat(row.stars)}
                   {"☆".repeat(5 - row.stars)} · {row.projectName} ·{" "}
-                  {new Date(row.createdAt).toLocaleDateString("ar-JO")} · {String(row.bookingNo)}
+                  {formatLocalDate(businessDateFromTimestamp(new Date(row.createdAt).toISOString())) ?? "—"} ·{" "}
+                  {String(row.bookingNo)}
                 </span>
                 {row.reasonKey !== null ? (
                   <span className="micro-dl-body"> · {reasonLabel(row.reasonKey)}</span>

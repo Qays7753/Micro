@@ -12,7 +12,7 @@ import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { ContactBar } from "@/components/delivery/ContactBar";
 import { t, tf } from "@/application/delivery/strings";
-import { businessDateFromTimestamp } from "@/presentation/formatters";
+import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 import {
   fetchDeliveryDriverLog,
   reactivateDeliveryDriver,
@@ -312,7 +312,9 @@ export function AdminDriverLogPage() {
                   </span>
                   <span className="micro-dl-caption">
                     {" · "}
-                    {new Date(flag.createdAt).toLocaleDateString("ar-JO")}
+                    {/* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ عبر النواة الكنونية لا toLocale المحلية. */}
+                    {formatLocalDate(businessDateFromTimestamp(new Date(flag.createdAt).toISOString())) ??
+                      "—"}
                   </span>
                 </li>
               ))}
@@ -331,7 +333,7 @@ export function AdminDriverLogPage() {
                   </span>
                   <span className="micro-dl-caption">
                     {report.resolvedAt !== null
-                      ? ` ✓ ${new Date(report.resolvedAt).toLocaleDateString("ar-JO")}`
+                      ? ` ✓ ${formatLocalDate(businessDateFromTimestamp(new Date(report.resolvedAt).toISOString())) ?? ""}`
                       : ""}
                   </span>
                 </li>

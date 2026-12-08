@@ -7,6 +7,12 @@
 import type { DeliveryStringKey } from "@/application/delivery/strings";
 import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
 import { deliveryMoneyText } from "@/components/delivery/Money";
+import {
+  businessDateFromTimestamp,
+  formatLocalDate,
+  formatLocalDateTime,
+  formatTimestampTime,
+} from "@/presentation/formatters";
 
 export type OwnerCardButton =
   | "arrived"
@@ -68,11 +74,14 @@ export interface OwnerCardBooking {
 
 const HOUR = 60 * 60 * 1000;
 
+/* 4ج (الجزء 15 «النصوص»/§0.5): {الوقت} و{الموعد} و{اليوم} عبر النواة
+ * الكنونية لا toLocale المحلية — 12 ساعة بص/م وأرقام ASCII، والتاريخ
+ * dd/mm/yyyy بتاريخ الأعمال الكنوني بتوقيت عمّان. */
 function timeVars(at: number): Record<string, string> {
-  const date = new Date(at);
+  const iso = new Date(at).toISOString();
   return {
-    الوقت: date.toLocaleTimeString("ar-JO", { hour: "numeric", minute: "2-digit" }),
-    الموعد: date.toLocaleString("ar-JO"),
+    الوقت: formatTimestampTime(iso) ?? "",
+    الموعد: formatLocalDateTime(iso) ?? "",
   };
 }
 
@@ -131,7 +140,7 @@ export function ownerCard(booking: OwnerCardBooking, now: number): OwnerCard | n
         caseId: "c6",
         sentenceKey: "c6.sentence",
         explainKey: "c6.explain",
-        vars: { الموعد: new Date(closeAt).toLocaleString("ar-JO") },
+        vars: { الموعد: formatLocalDateTime(new Date(closeAt).toISOString()) ?? "" },
         moneyLines: [],
         buttons: ["arrived", ...(now >= pickup + HOUR ? (["noshow"] as OwnerCardButton[]) : [])],
       };
@@ -147,7 +156,8 @@ export function ownerCard(booking: OwnerCardBooking, now: number): OwnerCard | n
         vars: {
           السائق: driver,
           ...(booking.pickupRecordedAt === null ? {} : timeVars(booking.pickupRecordedAt)),
-          اليوم: new Date(booking.arrivalStart).toLocaleDateString("ar-JO"),
+          اليوم:
+            formatLocalDate(businessDateFromTimestamp(new Date(booking.arrivalStart).toISOString())) ?? "",
           الفترة: `${arrival.الوقت} – ${arrivalEnd.الوقت}`,
         },
         moneyLines: [],
@@ -170,7 +180,7 @@ export function ownerCard(booking: OwnerCardBooking, now: number): OwnerCard | n
       caseId: "c9",
       sentenceKey: "c9.sentence",
       explainKey: "c9.explain",
-      vars: { الموعد: new Date(closeAt).toLocaleString("ar-JO") },
+      vars: { الموعد: formatLocalDateTime(new Date(closeAt).toISOString()) ?? "" },
       moneyLines: [],
       buttons: ["contact", "arrived", "not_arrived"] as OwnerCardButton[],
     };

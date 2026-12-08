@@ -7,6 +7,7 @@ import {
   formatLocalDateTime,
   formatMoneyMinor,
   formatMonthLabel,
+  formatTimestampTime,
   localDateInAmman,
 } from "./formatters";
 
@@ -55,6 +56,27 @@ describe("presentation formatters", () => {
      * عربية، والمنطقة الزمنية معاملًا صريحًا لاختبارات حتمية (المكوّنات
      * تستدعي بلا معامل فيتبع توقيت الجهاز). */
     expect(formatLocalDateTime("2026-08-23T22:30:00.000Z", "Asia/Amman")).toBe("24/08/2026، 01:30 ص");
+  });
+
+  /* 4ج (ديليفري v2 — الجزء 15 «النصوص»/§0.5، 09/12/2026): وقت اليوم من
+   * لحظة مسجلة — الجزء الزمني وحده من عقد formatLocalDateTime نفسه
+   * (12 ساعة، ص/م، صفر بادئ، أرقام ASCII). */
+  it("formats the time-of-day of an instant with Arabic day period and leading zeros", () => {
+    expect(formatTimestampTime("2026-08-23T22:30:00.000Z", "Asia/Amman")).toBe("01:30 ص");
+    expect(formatTimestampTime("2026-08-23T11:30:00.000Z", "Asia/Amman")).toBe("02:30 م");
+    expect(formatTimestampTime("2026-08-23T22:05:00.000Z", "Asia/Amman")).toBe("01:05 ص");
+    /* منتصف الليل ومنتصف النهار بنظام 12 ساعة: 12 ص/12 م لا 00/12. */
+    expect(formatTimestampTime("2026-08-23T21:00:00.000Z", "Asia/Amman")).toBe("12:00 ص");
+    expect(formatTimestampTime("2026-08-23T09:00:00.000Z", "Asia/Amman")).toBe("12:00 م");
+  });
+
+  it("time-of-day honest-absence: null for Date-only (not a moment), null/invalid, ASCII digits only", () => {
+    expect(formatTimestampTime("2026-08-24")).toBeNull();
+    expect(formatTimestampTime(null)).toBeNull();
+    expect(formatTimestampTime("")).toBeNull();
+    expect(formatTimestampTime("not-a-timestamp")).toBeNull();
+    const arabicIndic = /[\u0660-\u0669\u06F0-\u06F9]/;
+    expect(arabicIndic.test(formatTimestampTime("2026-08-23T22:30:00.000Z") ?? "")).toBe(false);
   });
 
   it("المجموعة ٦ (البند ٥): تسمية الشهر رقمية MM/YYYY — لا كلمات شهور", () => {

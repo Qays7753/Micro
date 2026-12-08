@@ -11,6 +11,7 @@ import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText, formatDeliveryMinor } from "@/components/delivery/Money";
+import { formatLocalDateTime, formatTimestampTime } from "@/presentation/formatters";
 import {
   approveBookingPrice,
   cancelBooking,
@@ -395,11 +396,12 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
         {booking.draft.to.governorate || booking.draft.from.governorate}
       </p>
       <p className="micro-dl-body" data-testid="o10-times">
-        {t("o05.ready_from")} {new Date(booking.readyFrom).toLocaleString("ar-JO")}
+        {/* 4ج (الجزء 15 «النصوص»/§0.5): {الموعد} و{الوقت} عبر النواة الكنونية لا toLocale المحلية. */}
+        {t("o05.ready_from")} {formatLocalDateTime(new Date(booking.readyFrom).toISOString()) ?? ""}
         {booking.pickupAt !== null
-          ? ` · ${tf("bk.pickup_at", { الوقت: new Date(booking.pickupAt).toLocaleTimeString("ar-JO") })}`
+          ? ` · ${tf("bk.pickup_at", { الوقت: formatTimestampTime(new Date(booking.pickupAt).toISOString()) ?? "" })}`
           : ""}
-        {` · ${tf("bk.until", { الوقت: new Date(booking.arrivalEnd).toLocaleTimeString("ar-JO") })}`}
+        {` · ${tf("bk.until", { الوقت: formatTimestampTime(new Date(booking.arrivalEnd).toISOString()) ?? "" })}`}
       </p>
       {fare !== null ? (
         <p className="micro-dl-body" data-testid="o10-fare">
@@ -464,7 +466,7 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
         <ul>
           {booking.events.map(event => (
             <li key={event.id} className="micro-dl-body">
-              {new Date(event.createdAt).toLocaleString("ar-JO")} — {event.eventType}
+              {formatLocalDateTime(new Date(event.createdAt).toISOString()) ?? ""} — {event.eventType}
             </li>
           ))}
         </ul>

@@ -6,6 +6,7 @@
  */
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { formatDeliveryMinor } from "@/components/delivery/Money";
+import { businessDateFromTimestamp, formatLocalDate, formatTimestampTime } from "@/presentation/formatters";
 
 export interface DeliveryNotificationPayloadView {
   driver?: string;
@@ -33,14 +34,17 @@ export interface RenderedNotification {
   title: string;
 }
 
+/* 4ج (الجزء 15 «النصوص»/§0.5): {الوقت} و{اليوم} عبر النواة الكنونية لا
+ * toLocale المحلية — 12 ساعة بص/م وأرقام ASCII، والتاريخ dd/mm/yyyy بتاريخ
+ * الأعمال الكنوني بتوقيت عمّان (نمط D-05 نفسه). */
 function timeOf(at: number | undefined): string {
   if (at === undefined) return "";
-  return new Date(at).toLocaleTimeString("ar-JO", { hour: "numeric", minute: "2-digit" });
+  return formatTimestampTime(new Date(at).toISOString()) ?? "";
 }
 
 function dateOf(at: number | undefined): string {
   if (at === undefined) return "";
-  return new Date(at).toLocaleDateString("ar-JO");
+  return formatLocalDate(businessDateFromTimestamp(new Date(at).toISOString())) ?? "";
 }
 
 function moneyOf(minor: string | number | undefined): string {

@@ -16,6 +16,7 @@ import {
   fetchAdminFlags,
   type DeliveryV2RepeatFlagRow as RepeatFlagRow,
 } from "@/application/delivery";
+import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 import { flagKindLabel } from "./AdminDriverLogPage";
 
 export function AdminFlagsPage() {
@@ -101,7 +102,9 @@ export function AdminFlagsPage() {
               <span className="micro-dl-caption">
                 {tf("a11.last", {
                   النوع: flagKindLabel(row.lastKind),
-                  التاريخ: new Date(row.lastAt).toLocaleDateString("ar-JO"),
+                  /* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ عبر النواة الكنونية لا toLocale المحلية. */
+                  التاريخ:
+                    formatLocalDate(businessDateFromTimestamp(new Date(row.lastAt).toISOString())) ?? "",
                 })}
               </span>
             </button>

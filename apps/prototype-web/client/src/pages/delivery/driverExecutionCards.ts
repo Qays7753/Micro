@@ -5,6 +5,7 @@
  */
 import type { DeliveryStringKey } from "@/application/delivery/strings";
 import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
+import { businessDateFromTimestamp, formatLocalDate, formatTimestampTime } from "@/presentation/formatters";
 
 export type DriverCardButton =
   "pickup" | "deliver" | "fail" | "return" | "hand" | "object" | "cancel" | "report";
@@ -51,8 +52,11 @@ export interface DriverCardBooking {
 
 const HOUR = 60 * 60 * 1000;
 
+/* 4ج (الجزء 15 «النصوص»/§0.5): {الوقت} و{اليوم} عبر النواة الكنونية لا
+ * toLocale المحلية — 12 ساعة بص/م وأرقام ASCII، والتاريخ dd/mm/yyyy بتاريخ
+ * الأعمال الكنوني بتوقيت عمّان. */
 function timeVars(at: number): Record<string, string> {
-  return { الوقت: new Date(at).toLocaleTimeString("ar-JO", { hour: "numeric", minute: "2-digit" }) };
+  return { الوقت: formatTimestampTime(new Date(at).toISOString()) ?? "" };
 }
 
 /** جدول 3.4.2 — اختيار البطاقة بحسب الحالة المشتقة والأوقات والساعة. */
@@ -71,7 +75,7 @@ export function driverCard(booking: DriverCardBooking, now: number): DriverCard 
       sentenceKey: "dr3.sentence",
       explainKey: "dr4.explain",
       vars: {
-        اليوم: new Date(pickup).toLocaleDateString("ar-JO"),
+        اليوم: formatLocalDate(businessDateFromTimestamp(new Date(pickup).toISOString())) ?? "",
         ...timeVars(pickup),
         المنطقة: toGovernorateArea,
         الاسم: "",
@@ -90,7 +94,7 @@ export function driverCard(booking: DriverCardBooking, now: number): DriverCard 
       sentenceKey: "dr5.sentence",
       explainKey: "dr5.explain",
       vars: {
-        اليوم: new Date(booking.arrivalStart).toLocaleDateString("ar-JO"),
+        اليوم: formatLocalDate(businessDateFromTimestamp(new Date(booking.arrivalStart).toISOString())) ?? "",
         الفترة: `${new Date(booking.arrivalStart).getHours().toString()}–${new Date(booking.arrivalEnd).getHours().toString()}`,
         المنطقة: toGovernorateArea,
       },
