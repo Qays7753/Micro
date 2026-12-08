@@ -22,6 +22,9 @@ import { useTheme } from "@/contexts/ThemeContext";
 import type { BrowserPersistenceReading } from "@/application/preferences";
 import type { OperatingWorkMode } from "@/storage/local/types";
 import { localDiagnostics } from "@/application/diagnostics";
+/* 4ج — شرط الإطلاق: وجه الخادم لبوابة «ابدأ من جديد» (تصدير بيانات
+ * مانج الخادمية ثم مسحها) — نفس باب الشبكة، بلا أي كتابة محلية. */
+import { exportAccountMange, resetAccountMange } from "@/application/network";
 
 import { SettingsDataProtectionSection } from "@/components/settings/SettingsDataProtectionSection";
 import {
@@ -143,6 +146,10 @@ export default function SettingsPage() {
     { phase: "idle" } | { phase: "exporting" } | { phase: "confirm" } | { phase: "done" }
   >({ phase: "idle" });
   const [resetNameConfirmation, setResetNameConfirmation] = useState("");
+  /* 4ج: هضم تصدير بيانات مانج الخادمية — يملؤه المسار عند بدء البوابة
+   * (null = لا مشروع مانج على الخادم فالمسح محلي فقط)، ويقفل مسح الخادم
+   * على الحالة نفسها التي رآها المستخدم (هضم مُتحقق داخل معاملة الحذف). */
+  const [mangeResetDigest, setMangeResetDigest] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     void preferences.readBrowserPersistence().then(value => {
@@ -475,6 +482,33 @@ export default function SettingsPage() {
     await preferences.markVerifiedExport();
     setLastExport(result.value.file.exportedAt);
     setResetNameConfirmation("");
+    /* 4ج — شرط الإطلاق: بيانات مانج على الخادم تُصدَّر وتُنزّل قبل أي مسح —
+     * «لا يبدأ المسح قبل نسخة احتياطية ناجحة» تشمل الوجه الخادم أيضاً.
+     * لا مشروع على الخادم (exists=false) → مسح الجهاز فقط (الهضم null).
+     * فشل النداء يوقف البوابة كلها — لا مسح بلا تصدير خادمي ناجح. */
+    setMangeResetDigest(null);
+    try {
+      const serverExport = await exportAccountMange();
+      if (serverExport.exists && serverExport.digest !== undefined) {
+        setMangeResetDigest(serverExport.digest);
+        const serverBlob = new Blob([JSON.stringify(serverExport.envelope ?? {}, null, 2)], {
+          type: "application/json",
+        });
+        const serverUrl = URL.createObjectURL(serverBlob);
+        const serverLink = document.createElement("a");
+        serverLink.href = serverUrl;
+        serverLink.download = `micro-manage-server-${businessDateFromTimestamp(result.value.file.exportedAt)}.json`;
+        serverLink.click();
+        globalThis.setTimeout(() => URL.revokeObjectURL(serverUrl), 30_000);
+      }
+    } catch {
+      setResetFlow({ phase: "idle" });
+      setStorageNotice(
+        "error",
+        "تعذر تصدير بيانات مانج من الخادم الآن — لا يبدأ أي مسح قبل تصدير ناجح لكل بياناتك (الجهاز والخادم). بياناتك كما هي؛ أعد المحاولة بعد لحظة.",
+      );
+      return;
+    }
     setResetFlow({ phase: "confirm" });
   }
 
@@ -490,6 +524,24 @@ export default function SettingsPage() {
       setResetFlow({ phase: "idle" });
       setStorageNotice("error", "جارٍ تجهيز أدوات البيانات بعد الإقلاع — أعد المحاولة بعد لحظة.");
       return;
+    }
+    /* 4ج — شرط الإطلاق: مسح الخادم أولاً (كلمة التأكيد المكتوبة نفسها
+     * + الهضم الذي قفل المسح على الحالة المُصدَّرة). فشله يوقف البوابة
+     * كلها — لا يُمس الجهاز إلا بعد نظافة الخادم. alreadyClean = نظف
+     * سابقاً (إعادة ضغط البوابة بعد نجاح) فمسح الجهاز يكمل. */
+    if (mangeResetDigest !== null) {
+      try {
+        await resetAccountMange(resetNameConfirmation.trim(), mangeResetDigest);
+        setMangeResetDigest(null);
+      } catch (error) {
+        setIsWorking(false);
+        setResetFlow({ phase: "idle" });
+        setStorageNotice(
+          "error",
+          `${error instanceof Error ? error.message : "تعذر مسح بيانات مانج على الخادم."} بيانات جهازك كما هي ولم يُمس شيء منها؛ أعد التصدير ثم المسح.`,
+        );
+        return;
+      }
     }
     const result = await transfers.resetAll();
     setIsWorking(false);

@@ -199,8 +199,12 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * M6.5 (المرحلة ٦ — قرار المالك ٣/D-8، نفس-الـPR 2026-11-29): عادت للجسم —
    * كتابة السجل saveManageRecord وعائلات الترحيل غادرت مع مخزن manage_record
    * وخادمه؛ الباقي (حالة الربط والوضع وتوليد السر في الذاكرة) قراءة صرفة بلا
-   * أي فعل كتابة نصيًا (إعادة التصنيف الموثقة التي ينص عليها D-04). */
+   * أي فعل كتابة نصيًا (إعادة التصنيف الموثقة التي ينص عليها D-04).
+   * الجزء 4ج (شرط الإطلاق، نفس-الـPR 08/12/2026): انضم
+   * network/accountMangeService.ts — قراءة التصدير وأمر المسح الخادمي لبيانات
+   * مانج عبر باب الشبكة (بوابة «ابدأ من جديد»)؛ لا كتابة تخزين محلي أبدًا. */
   "network/accountRolesService.ts",
+  "network/accountMangeService.ts",
   "network/apiClient.ts",
   "network/askMicroService.ts",
   "network/index.ts",
