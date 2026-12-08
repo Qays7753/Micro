@@ -91,7 +91,7 @@ function listDeliverySurfaceFiles(repoRoot) {
   for (const relativeRoot of DELIVERY_LITERAL_SCAN_ROOTS) {
     const absolute = path.join(repoRoot, relativeRoot);
     if (!fs.existsSync(absolute)) continue;
-    const walk = (dir) => {
+    const walk = dir => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
@@ -111,13 +111,15 @@ export function arabicLiteralsIn(full) {
   const push = (text, line, kind) => {
     if (ARABIC_PATTERN.test(text)) hits.push({ text: text.trim(), line, kind });
   };
-  const visit = (node) => {
-    if (ts.isStringLiteral(node)) push(node.text, sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, "string-literal");
+  const visit = node => {
+    if (ts.isStringLiteral(node))
+      push(node.text, sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, "string-literal");
     if (ts.isNoSubstitutionTemplateLiteral(node))
       push(node.text, sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, "template-literal");
     if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node))
       push(node.text, sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, "template-piece");
-    if (ts.isJsxText(node)) push(node.text, sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, "jsx-text");
+    if (ts.isJsxText(node))
+      push(node.text, sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, "jsx-text");
     node.forEachChild(visit);
   };
   visit(sf);
@@ -165,7 +167,9 @@ function main() {
   }
   const { ok, violations, stats } = checkDeliveryLiteralText(repoRoot);
   if (!ok) {
-    console.error(`delivery-literal-text: FAIL — ${violations.length} حرفية عربية خارج الكتالوج على أسطح ديليفري:`);
+    console.error(
+      `delivery-literal-text: FAIL — ${violations.length} حرفية عربية خارج الكتالوج على أسطح ديليفري:`,
+    );
     for (const v of violations) {
       console.error(`  [${v.rule}] ${v.key}`);
       console.error(`    ${v.hint}`);
