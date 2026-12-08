@@ -45,3 +45,31 @@ export async function resetAccountMange(
     { ...options, idempotencyKey: options.idempotencyKey ?? newIdempotencyKey() },
   );
 }
+
+/* ─── 4ج — حذف الحساب ──────────────────────────────────────────────── */
+
+/** نتيجة حذف الحساب — العدّ الصادق لما حُذف وما بقي ولمن. */
+export interface AccountDeleteResult {
+  ok: boolean;
+  deleted: Record<string, number>;
+  retained: Record<string, unknown>;
+  deletedAt: number;
+}
+
+/** POST /api/account/delete — كلمة «حذف حسابي» الحرفية + هضم تصدير مانج
+ * الحالي (مطلوب فقط إن وُجدت بيانات مانج خادمية — تُجلب من
+ * exportAccountMange نفسها قبل النداء). */
+export async function deleteAccount(
+  confirm: string,
+  mangeExportDigest: string | null,
+  options: ApiCallOptions = {},
+): Promise<AccountDeleteResult> {
+  return apiFetch<AccountDeleteResult>(
+    "/api/account/delete",
+    {
+      method: "POST",
+      body: JSON.stringify({ confirm, ...(mangeExportDigest === null ? {} : { mangeExportDigest }) }),
+    },
+    { ...options, idempotencyKey: options.idempotencyKey ?? newIdempotencyKey() },
+  );
+}

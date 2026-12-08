@@ -77,6 +77,21 @@ const CLASSIFIED_DIALOG_SURFACES = [
       "none by design — صناديق تأكيد inline داخل قسم الأدوار (نمط QuickActionSheet)؛ غير تطبيقي-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
   },
   {
+    /* 4j (Launch requirement - account deletion, same-PR 08/12/2026): confirmation box
+     * for account deletion inside the Account section of the Profile — a single inline surface
+     * with the same existing micro-confirm-box pattern: role="alertdialog" declared
+     * without aria-modal (confirmation inside an existing surface - non-application-modal),
+     * always-available rollback/execute buttons and the typed phrase gates the destructive
+     * one, and no focus trap per the OD-A11Y decision for non-modals; classified in the
+     * same PR that introduced it (guard rule). */
+    file: "components/profile/DeleteAccountSection.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design - inline account-deletion confirmation box (micro-confirm-box pattern); non-application-modal so no aria-modal and no focus trap (OD-A11Y)",
+  },
+  {
     /* الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §4 G02، 2026-11-22):
      * صندوق تأكيد الإيقاف داخل نتائج بحث المشرف — نفس نمط micro-confirm-box:
      * السبب الإلزامي مكتوب قبل التفعيل وزر التأكيد معطل دونه. */
@@ -170,7 +185,6 @@ const CLASSIFIED_DIALOG_SURFACES = [
       "none by design — ورقة تأكيد الإيقاف A-07 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
   },
 ];
-
 
 function listClientProductionFiles(repoRoot) {
   const out = [];

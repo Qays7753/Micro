@@ -423,6 +423,7 @@
         "cancelSupplierDraft",
         "confirmManageLink",
         "createWorkspace",
+        "deleteAccount",
         "exportAccountMange",
         "fetchAskStatus",
         "fetchDeviceSessions",
@@ -445,6 +446,7 @@
         "unlinkManage"
       ],
       "type": [
+        "AccountDeleteResult",
         "AccountMangeExport",
         "AccountMangeReset",
         "ApiCallOptions",

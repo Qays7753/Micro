@@ -56,10 +56,12 @@ export type { RoleDraftCancelled, RoleRemoved } from "./accountRolesService";
  * توسيع مقصود مؤرخ (الجزء 4ج — شرط الإطلاق، 2026-12-08): وجه الخادم
  * لبوابة «ابدأ من جديد» — تصدير بيانات مانج الخادمية للحساب ثم مسحها
  * بكلمة التأكيد المكتوبة وهضم التصدير (التصدير أولاً). قراءة وأمر
- * خادمي موثق فقط — بلا أي كتابة محلية (PC-3).
+ * خادمي موثق فقط — بلا أي كتابة محلية (PC-3). ومعه حذف الحساب (شرط
+ * الإطلاق الثاني): كلمة «حذف حسابي» + هضم تصدير مانج إن وُجدت بيانات
+ * خادمية — النمط الصادق نفسه.
  */
-export { exportAccountMange, resetAccountMange } from "./accountMangeService";
-export type { AccountMangeExport, AccountMangeReset } from "./accountMangeService";
+export { exportAccountMange, resetAccountMange, deleteAccount } from "./accountMangeService";
+export type { AccountMangeExport, AccountMangeReset, AccountDeleteResult } from "./accountMangeService";
 
 /*
  * توسيع مقصود مؤرخ (Post-Group 6 W1 — 2026-11-21 / EX-D24): جلسات
