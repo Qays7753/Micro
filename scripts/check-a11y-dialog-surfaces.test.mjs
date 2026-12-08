@@ -77,11 +77,16 @@ describe("check-a11y-dialog-surfaces (R11 W4-0 interaction-model census guard)",
      * ديليفري v2 — الجزء 3أ من خطة التسليم (نفس-الـPR 06/12/2026):
      * +8 أوراق تأكيد ديليفري (D-02/D-13/D-14/D-15 وA-03/A-04/A-06/A-07)
      * كلها بنموذج NESTED_CONFIRM الموثق — السجل صار 12 سطحًا (12 ملفًا
-     * بتصريح حي)؛ تصنيف موثق نفس-الـPR وفق بروتوكول الحارس. */
-    expect(stdout).toMatch(/12 سطحًا حواريًا مصنفًا/);
+     * بتصريح حي)؛ تصنيف موثق نفس-الـPR وفق بروتوكول الحارس.
+     * ديليفري v2 — الجزء 4ج من خطة التسليم (نفس-الـPR 08/12/2026):
+     * +1 حوار تأكيد «حذف الحساب» في components/profile/DeleteAccountSection.tsx
+     * بنموذج NESTED_CONFIRM الموثق (كلمة «حذف حسابي» الحرفية والتصدير
+     * قبل الحذف) — السجل صار 13 سطحًا (13 ملفًا بتصريح حي)؛ تصنيف
+     * موثق نفس-الـPR وفق بروتوكول الحارس. */
+    expect(stdout).toMatch(/13 سطحًا حواريًا مصنفًا/);
     const { ok, stats } = checkA11yDialogSurfaces(ROOT);
     expect(ok).toBe(true);
-    expect(stats.classified).toBe(12);
+    expect(stats.classified).toBe(13);
   });
 
   it("extracts string and expression dialog declarations from JSX", () => {

@@ -202,10 +202,7 @@ describe("O-05 نموذج الحجز", () => {
     );
     fireEvent.click(screen.getByTestId("g02-agree"));
     await waitFor(() =>
-      expect(serviceMocks.consent).toHaveBeenCalledWith(
-        "p1",
-        DL_STRINGS_AR["d02.s8.responsibility"],
-      ),
+      expect(serviceMocks.consent).toHaveBeenCalledWith("p1", DL_STRINGS_AR["d02.s8.responsibility"]),
     );
     await waitFor(() => expect(screen.getByTestId("o07-review")).toBeTruthy());
   });

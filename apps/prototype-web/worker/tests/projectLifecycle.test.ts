@@ -236,14 +236,19 @@ describe("§10.1-3: the confirmed deletion (the real v2 flow only)", () => {
     expect(deleted.status).toBe(200);
     const deleteBody = (await deleted.json()) as {
       deleted: { unsharedDrafts: number; membership: number };
-      retained: { sharedCounterpartyRecords: number; ownerMaskedAs: string; auditHistory: boolean };
+      retained: { sharedCounterpartyRecords: number; ownerMaskedAs: string | null; auditHistory: boolean };
     };
     /* 4ب: v2 بلا مسودات خادمية — صفر، والعضوية تُحذف، والسجل المشترك الواحد
      * يبقى للسائق (D-003). */
     expect(deleteBody.deleted.unsharedDrafts).toBe(0);
     expect(deleteBody.deleted.membership).toBe(1);
     expect(deleteBody.retained.sharedCounterpartyRecords).toBe(1);
-    expect(deleteBody.retained.ownerMaskedAs).toBe("مستخدم سابق");
+    /* 4ج (08/12/2026 — حذف الحساب): مطالبة القناع في الرد صادقة الشرط —
+     * مالك هذا السيناريو يملك مشروعاً موحداً نشطاً (السجل المشترك نفسه
+     * قائم عليه) فحذف المساحة القديمة لا يجعله «مستخدم سابق»؛ الرد
+     * لا يدّعي قناعاً لا يقع (null). المالك بلا أي نشط بعد حذف الحساب
+     * الكامل يغطيه account.delete.test.ts (القناع يقع فعلاً هناك). */
+    expect(deleteBody.retained.ownerMaskedAs).toBeNull();
     expect(deleteBody.retained.auditHistory).toBe(true);
     // The private data is gone; the shared record stays; the tombstone is set.
     const sharedRow = await db
@@ -264,14 +269,17 @@ describe("§10.1-3: the confirmed deletion (the real v2 flow only)", () => {
       )
       .first<{ action: string }>();
     expect(auditRow).not.toBeNull();
-    // The DRIVER's view of the retained shared record masks the owner.
+    // The DRIVER's view of the retained shared record: 4ج — the owner is
+    // STILL an active user (his unified v2 project carries this very record),
+    // so the real name and phone show; the «مستخدم سابق» mask applies only
+    // after the whole account is gone (covered by account.delete.test.ts).
     const driverDetail = await apiGet(worker, driver.cookie, `/api/delivery-v2/bookings/${sharedBookingId}`);
     expect(driverDetail.status).toBe(200);
     const detailBody = (await driverDetail.json()) as {
       booking: { counterpart: { displayName: string | null; phone: string | null } };
     };
-    expect(detailBody.booking.counterpart.displayName).toBe("مستخدم سابق");
-    expect(detailBody.booking.counterpart.phone).toBeNull();
+    expect(detailBody.booking.counterpart.displayName).toBe("صاحب الاختبار");
+    expect(detailBody.booking.counterpart.phone).toBe("962790000001");
     // The OWNER's own view of his record still opens (his data, his access).
     const ownDetail = await apiGet(
       worker,
