@@ -53,12 +53,19 @@ export async function createApprovedDriver(
   const ownershipMedia = await uploadMedia(worker, cookie, "driver_evidence");
   const steps: Record<number, Record<string, unknown>> = {
     1: {
-      displayName: `سائق ${email}`,
+      /* D-02.1: الاسم كلمة عربية على الأقل في كلمتين («سائق ${email}» كان يفشل
+       * قاعدة name_arabic_two_words لأن البريد لاتيني) — اسم عربي ثابت الكلمتين. */
+      displayName: "سائق التوصيل",
       phone: "962790000010",
       nationalIdNo: Math.floor(Math.random() * 1e10).toString().padStart(10, "0"),
       photoMediaId: photo,
     },
-    2: { vehicleType: "sedan", plateNo: `${Math.floor(Math.random() * 90000) + 10000}` },
+    2: {
+      vehicleType: "sedan",
+      /* D-02.2 (قرار 17): صيغة اللوحة الأردنية «12-34567» — الرقم العشوائي
+       * يُولّد بالصيغة نفسها (كان بلا شرطة في دفعة الإنقاذ فرفضت الخطوة 2). */
+      plateNo: `${Math.floor(Math.random() * 900) + 100}-${Math.floor(Math.random() * 900000) + 100000}`,
+    },
     3: {
       evidence: { identity: identityMedia, license: licenseMedia, vehicle_ownership: ownershipMedia },
     },
@@ -79,7 +86,10 @@ export async function createApprovedDriver(
       step,
       data: steps[step],
     });
-    expect(response.status).toBe(201);
+    if (response.status !== 201) {
+      const body = await response.clone().text();
+      throw new Error(`driver step ${step} failed: ${response.status} ${body.slice(0, 300)}`);
+    }
   }
   const submit = await apiPost(worker, cookie, "/api/delivery-v2/driver/submit", {
     consentMicro: true,

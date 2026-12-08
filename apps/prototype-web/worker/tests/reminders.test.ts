@@ -17,7 +17,7 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, type WorkerRefs, setupExecutionPair } from "./delivery.helpers.ts";
+import { createApprovedDriver, type WorkerRefs, setupExecutionPair } from "./delivery.v2.helpers.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 

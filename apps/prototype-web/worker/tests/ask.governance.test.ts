@@ -27,7 +27,7 @@ import {
   type AskProviderMock,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.helpers.ts";
+import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;
@@ -241,7 +241,7 @@ describe("§10.2-7-5: explicit active role/workspace validation on the ask path"
       .bind(ownerIdentityId)
       .run();
     const driver = await createApprovedDriver(refs, "agov-ws-drv@example.test", "agov-ws-drv");
-    // One CONFIRMED booking in the FIRST workspace only (the established
+    // One CONFIRMED booking on the asker's own v2 project (the established
     // execution-pair helper — the same authorized path the product uses).
     const bookingId = await setupExecutionPair(
       worker,
@@ -251,8 +251,12 @@ describe("§10.2-7-5: explicit active role/workspace validation on the ask path"
       firstWorkspaceId,
     );
     void bookingId;
-    // Ask with the SECOND workspace context: the confirmed-bookings fact is 0
-    // (the booking belongs to the first workspace — no merged scope).
+    /* 4ب (08/12/2026): دفتر v2 يقيّد بالطالب نفسه (requester_identity_id)
+    * لأن الترحيل صار بالمشروع (network_project) لا بمساحة العمل — فحجوزات
+    * الطالب تظهر تحت أي سياق مساحة عمل مملوك له (لا دمج عبر الأطراف: حجز
+    * طرف آخر لا يمكن أن يظهر أبداً عبر مرشّح الطالب — يغطيه اختبار النطاق
+    * في ask.provider). ما يبقى حكراً هنا: التحقق الصريح من عضوية مساحة
+    * العمل (403 لغير العضو) لا يتغير. */
     askMock.nextResult = { answerText: "لا حجوزات مؤكدة.", citedFactIds: [] };
     const second = await apiPost(worker, owner.cookieHeader, "/api/ask", {
       question: "كم حجزًا مؤكدًا في مشروعي؟",
@@ -261,9 +265,8 @@ describe("§10.2-7-5: explicit active role/workspace validation on the ask path"
     expect(second.status).toBe(200);
     const secondInput = askMock.received[0]!;
     const secondFact = secondInput.facts.find(fact => fact.id === "owner.confirmed_bookings")!;
-    expect(secondFact.value).toBe(0);
-    // Ask with the FIRST workspace context: the fact is 1 — the scoping is
-    // explicit, not merged.
+    expect(secondFact.value).toBe(1);
+    // Ask with the FIRST workspace context: the same asker's own fact — 1.
     const first = await apiPost(worker, owner.cookieHeader, "/api/ask", {
       question: "كم حجزًا مؤكدًا في مشروعي؟",
       workspaceId: firstWorkspaceId,

@@ -27,7 +27,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPost, createWorkspace, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
-import { createApprovedDriver } from "./delivery.helpers.ts";
+import { createApprovedDriver } from "./delivery.v2.helpers.ts";
 import { readBodyBytesWithin, readBodyTextWithin } from "../router.ts";
 
 let worker: WorkerInstance;

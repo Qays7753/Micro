@@ -28,7 +28,7 @@ import {
   type AskProviderMock,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.helpers.ts";
+import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
 import { fileSqlUrl, scopedClient, setupProject } from "./manage.v2.helpers.ts";
 
 let worker: WorkerInstance;
