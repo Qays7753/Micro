@@ -17488,6 +17488,120 @@
         "ocRef": "OPS-014",
         "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
       }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverApproveAllSheet-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/components/delivery/DriverApproveAllSheet.tsx",
+      "from": {
+        "nbLoc": 149,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 151,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): {اليوم} في ترويسة D-07 عبر formatLocalDate(businessDateFromTimestamp(...)) الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-ProposalSheet-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/components/delivery/ProposalSheet.tsx",
+      "from": {
+        "nbLoc": 357,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 364,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): نوافذ الوصول الأربع (الحالية في G-08 وprop.current وprop.proposed) ووقت الجلب المقترح (prop-pickup) كلها عبر النواة الكنونية (formatLocalDateTime للرأس وformatTimestampTime للذيل) بدل toLocale المحلية، مع معّلقات مؤرخة.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-RatingSheet-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/components/delivery/RatingSheet.tsx",
+      "from": {
+        "nbLoc": 119,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 122,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): متغير {التاريخ} في ترويسة ورقة التقييم O-12 عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverRequestsPages-part15-dt2",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 684,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): موعدا d06-times (جاهز_من) وصف الطالب المتقادم (dw.stale) عبر formatLocalDateTime الكنونية بدل toLocaleString المحلية، مع معّلقين مؤرخين.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-OwnerMoneyPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx",
+      "from": {
+        "nbLoc": 220,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 224,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تاريخ الصف المسوى في O-15 عبر formatLocalDate(businessDateFromTimestamp(...)) الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-driverExecutionCards-part15-period",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts",
+      "from": {
+        "nbLoc": 211,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 218,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): فترة الوصول في dr5 صارت طرفيها وقتي نهار بص/م عبر formatTimestampTime (نمط c7 نفسه في bookingOwnerCards) بدل ساعات getHours الـ24 بلا فترة، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
     }
   ]
 }

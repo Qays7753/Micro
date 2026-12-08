@@ -27,7 +27,7 @@ import {
   type DeliveryV2BookingRow as BookingRow,
 } from "@/application/delivery";
 import { driverCard, type DriverCardButton } from "./driverExecutionCards";
-import { businessDateFromTimestamp } from "@/presentation/formatters";
+import { businessDateFromTimestamp, formatLocalDateTime } from "@/presentation/formatters";
 import {
   OpenProposalSection,
   ProposalCreateSheet,
@@ -352,7 +352,9 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
         {booking.draft.from.governorate} ← {booking.draft.to.governorate || booking.draft.from.governorate}
       </p>
       <p className="micro-dl-body" data-testid="d06-times">
-        {t("d06.pickup_hint")} · {t("o05.ready_from")} {new Date(booking.readyFrom).toLocaleString("ar-JO")}
+        {/* 4ج (الجزء 15 «النصوص»/§0.5): الموعد عبر النواة الكنونية لا toLocale المحلية. */}
+        {t("d06.pickup_hint")} · {t("o05.ready_from")}{" "}
+        {formatLocalDateTime(new Date(booking.readyFrom).toISOString()) ?? ""}
       </p>
       {booking.agreedFareMinor !== null ? (
         <p className="micro-dl-body" data-testid="d09-fare">
@@ -670,8 +672,9 @@ export function DriverWorkPage() {
                   onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
                   className="micro-dl-row-main"
                 >
+                  {/* 4ج (الجزء 15 «النصوص»/§0.5): الموعد عبر النواة الكنونية لا toLocale المحلية. */}
                   {row.projectName ?? "—"} · {t("dw.stale")} ·{" "}
-                  {new Date(row.pickupAt ?? row.arrivalEnd).toLocaleString("ar-JO")}
+                  {formatLocalDateTime(new Date(row.pickupAt ?? row.arrivalEnd).toISOString()) ?? ""}
                 </button>
                 {rowButtons(row)}
               </li>

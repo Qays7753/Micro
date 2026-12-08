@@ -95,7 +95,10 @@ export function driverCard(booking: DriverCardBooking, now: number): DriverCard 
       explainKey: "dr5.explain",
       vars: {
         اليوم: formatLocalDate(businessDateFromTimestamp(new Date(booking.arrivalStart).toISOString())) ?? "",
-        الفترة: `${new Date(booking.arrivalStart).getHours().toString()}–${new Date(booking.arrivalEnd).getHours().toString()}`,
+        /* 4ج (الجزء 15 «النصوص»/§0.5): فترة الوصول عبر النواة الكنونية لا getHours
+         * العددية — نمط c7 نفسه في bookingOwnerCards: طرفا الفترة وقتا
+         * نهار بص/م لا ساعات 24 بلا فترة. */
+        الفترة: `${formatTimestampTime(new Date(booking.arrivalStart).toISOString()) ?? ""}–${formatTimestampTime(new Date(booking.arrivalEnd).toISOString()) ?? ""}`,
         المنطقة: toGovernorateArea,
       },
       buttons: [

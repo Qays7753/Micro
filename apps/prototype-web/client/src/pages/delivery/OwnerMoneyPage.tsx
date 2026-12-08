@@ -10,6 +10,7 @@ import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
+import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 import {
   fetchDeliveryV2Projects,
   fetchDriverBalance,
@@ -123,8 +124,11 @@ export function OwnerMoneyPage() {
           <ul>
             {view.recentlySettled.map(row => (
               <li key={row.bookingId} className="micro-dl-body" data-testid="o15-settled-row">
+                {/* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ عبر النواة الكنونية لا toLocale المحلية. */}
                 {String(row.bookingNo)} · {deliveryMoneyText(row.netMinor, "detailed")} ·{" "}
-                {new Date(row.confirmedAt ?? row.createdAt).toLocaleDateString("ar-JO")}
+                {formatLocalDate(
+                  businessDateFromTimestamp(new Date(row.confirmedAt ?? row.createdAt).toISOString()),
+                ) ?? "—"}
               </li>
             ))}
           </ul>
