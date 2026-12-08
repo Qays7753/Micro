@@ -526,6 +526,31 @@ export async function getBookingDetail(
     receivedMinor !== null && agreedFareMinorText !== null && codFareMode !== null
       ? codNetMinor(receivedMinor, codFareMode, agreedFareMinorText)
       : null;
+  let ownerContactName: string | null = payload.ownerContact?.name ?? null;
+  let ownerContactPhone: string | null = payload.ownerContact?.phone ?? null;
+  if (viewer.kind === "driver") {
+    /* قناع «مستخدم سابق» للمالك على وجه السائق — قرار 2026-11-21 (دورة
+     * الدور): «السجلات المنتهية التي تخص الطرف الآخر تبقى باسم مستخدم
+     * سابق». 4ب (08/12/2026): الصورة v2 — بعد حذف مالك المشروع مساحات
+     * عمله كلها (شاهد القبر workspace.deleted_at) لم يعد مستخدماً نشطاً
+     * فتُقنّع بياناته لسجلات السائق؛ إن عاد بمساحة نشطة عاد اسمه. */
+    const ownerWorkspaces = await db
+      .prepare(
+        "SELECT COUNT(*) FILTER (WHERE deleted_at IS NULL) AS active_n, " +
+          "COUNT(*) FILTER (WHERE deleted_at IS NOT NULL) AS deleted_n " +
+          "FROM workspace WHERE created_by_identity_id = ?",
+      )
+      .bind(rowString(row, "requester_identity_id"))
+      .first<{ active_n: number; deleted_n: number }>();
+    const ownerIsFormerUser =
+      ownerWorkspaces !== null &&
+      Number(ownerWorkspaces.active_n) === 0 &&
+      Number(ownerWorkspaces.deleted_n) > 0;
+    if (ownerIsFormerUser) {
+      ownerContactName = FORMER_DRIVER_MASK;
+      ownerContactPhone = null;
+    }
+  }
   return {
     bookingId,
     bookingNo: rowNumber(row, "booking_no"),
@@ -604,8 +629,8 @@ export async function getBookingDetail(
           }
         : {
             kind: "project",
-            displayName: payload.ownerContact?.name ?? null,
-            phone: payload.ownerContact?.phone ?? null,
+            displayName: ownerContactName,
+            phone: ownerContactPhone,
             driverProfileId: null,
             driverNo: null,
             plateNo: null,

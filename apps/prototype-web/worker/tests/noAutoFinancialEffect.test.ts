@@ -196,7 +196,10 @@ describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", ()
       quantity: { unit: "حبة", minQuantityMilli: "30000", stepMilli: "5000", unpacked: true },
     });
 
-    /* ── Delivery actions (booking lifecycle with money fields) ── */
+    /* ── Delivery actions (booking lifecycle with money fields) ──
+     * 4ب (08/12/2026): سلسلة v2 الحية كاملة — حجز مؤكد بمبلغ COD
+     * معلن ثم الاستلام والتسليم بالمبلغ المستلم والإقفال والتقييم
+     * (كان الإقرار+الكشف+التقييم v1 على المسارات المسقطة). */
     const bookingId = await setupExecutionPair(
       worker,
       owner.cookieHeader,
@@ -205,17 +208,27 @@ describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", ()
       ownerWorkspaceId,
       { collectionMinor: "150" },
     );
-    await apiPost(worker, driver.cookie, `/api/driver/requests/${bookingId}/declare`, { amountMinor: "150" });
-    await apiPost(worker, driver.cookie, "/api/driver/statements", {
-      requesterWorkspaceId: ownerWorkspaceId,
-      statementDate: "2026-11-22",
-      items: [{ requestId: bookingId, collectedMinor: "150" }],
-      totalMinor: "150",
+    const pickup = await apiPost(worker, driver.cookie, `/api/delivery-v2/driver/bookings/${bookingId}/pickup`, {
+      occurredAt: Date.now(),
     });
-    await apiPost(worker, owner.cookieHeader, `/api/delivery/requests/${bookingId}/rate`, {
+    expect(pickup.status).toBe(200);
+    const deliver = await apiPost(
+      worker,
+      driver.cookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/deliver`,
+      { receivedMinor: "150", occurredAt: Date.now() },
+    );
+    expect(deliver.status).toBe(200);
+    const g13Projects = await apiGet(worker, owner.cookieHeader, "/api/delivery-v2/projects");
+    const g13ProjectId = ((await g13Projects.json()) as { projects: { id: string }[] }).projects[0]!.id;
+    const close = await apiPost(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${bookingId}/confirm`, {
+      projectId: g13ProjectId,
+    });
+    expect(close.status).toBe(200);
+    const rate = await apiPost(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${bookingId}/rating`, {
       stars: 5,
-      comment: "ممتاز",
     });
+    expect(rate.status).toBe(200);
 
     /* ── Ask Micro actions (status + question with a draft proposal) ── */
     await apiGet(worker, owner.cookieHeader, "/api/ask/status");
@@ -268,17 +281,27 @@ describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", ()
     const askBody = (await ask.json()) as { draft?: unknown };
     expect(askBody.draft).toBeDefined();
     /* Even the ask-draft's canonical confirm (a DELIVERY create — proven in
-     * the ask tests) is exercised here to show it touches no Manage record. */
-    const second = await apiPost(worker, owner.cookieHeader, "/api/delivery/requests", {
+     * the ask tests) is exercised here to show it touches no Manage record.
+     * 4ب: الإرسال الحقيقي الثاني على v2 (كان POST /api/delivery/requests). */
+    const projects = await apiGet(worker, owner.cookieHeader, "/api/delivery-v2/projects");
+    const projectId = ((await projects.json()) as { projects: { id: string }[] }).projects[0]!.id;
+    const now = Date.now();
+    const second = await apiPost(worker, owner.cookieHeader, "/api/delivery-v2/booking/send", {
+      projectId,
       driverProfileId: driver.driverProfileId,
-      needType: "deliver_to_customer",
-      loadClass: "small",
-      weightBand: "under_10kg",
-      pieceCount: 1,
-      pricingMode: "prepriced",
-      offeredFareMinor: "200",
-      workspaceId: ownerWorkspaceId,
-      payload: { pickup: { governorate: "عمان" }, dropoff: { governorate: "الزرقاء" } },
+      draftId: `dft-g13-second-${now}`,
+      draft: {
+        needType: "deliver_to_customer",
+        from: { governorate: "عمان", area: "ماركا", description: "قرب الجسر" },
+        to: { governorate: "الزرقاء", area: "وسط البلد", description: "عمارة 5" },
+        contactPerson: { name: "سامر", phone: "962790123456" },
+        readyFrom: now + 2 * 24 * 60 * 60 * 1000,
+        arrivalStart: now + 2 * 24 * 60 * 60 * 1000,
+        arrivalEnd: now + 2 * 24 * 60 * 60 * 1000 + 5 * 60 * 60 * 1000,
+        load: { loadClass: "small", weightBand: "under_10kg", pieceCount: 1, description: null },
+        cod: null,
+        notes: null,
+      },
     });
     expect(second.status).toBe(201);
 

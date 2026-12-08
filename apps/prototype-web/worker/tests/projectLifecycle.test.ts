@@ -70,22 +70,27 @@ async function identityIdOf(email: string): Promise<string> {
   return row.id;
 }
 
-/** Seed one TERMINAL shared booking row (a completed counterparty record)
- * directly — the deletion logic is the subject here, not the booking flow. */
+/** Create one TERMINAL shared booking row (a completed counterparty record)
+ * through the REAL v2 flow — send + driver-approve + driver-cancel — the
+ * deletion logic is the subject here, not the booking flow.
+ * 4ب (08/12/2026): كان يزرع صف delivery_request خام (الجدول مسقط). */
 async function seedTerminalSharedBooking(
-  workspaceId: string,
-  requesterIdentityId: string,
+  ownerCookie: string,
+  driverCookie: string,
   driverProfileId: string,
-  id: string,
-): Promise<void> {
-  const db = await rawDb(worker);
-  await db
-    .prepare(
-      "INSERT INTO delivery_request (id, requester_identity_id, workspace_id, driver_profile_id, need_type, payload_json, pricing_mode, status, created_at, updated_at) " +
-        "VALUES (?, ?, ?, ?, 'deliver_to_customer', '{}', 'prepriced', 'cancelled', 5, 5)",
-    )
-    .bind(id, requesterIdentityId, workspaceId, driverProfileId)
-    .run();
+): Promise<string> {
+  const bookingId = await setupExecutionPair(
+    worker,
+    ownerCookie,
+    driverCookie,
+    driverProfileId,
+    undefined,
+  );
+  const cancel = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/cancel`, {
+    reasonKey: "car_broke_down",
+  });
+  expect(cancel.status).toBe(200);
+  return bookingId;
 }
 
 describe("§10.1-3: the project export (export first)", () => {
@@ -200,32 +205,32 @@ describe("§10.1-3: deletion is export-first and explicitly confirmed", () => {
       .bind(workspaceId)
       .first<{ deleted_at: number | null }>();
     expect(workspace!.deleted_at).toBeNull();
+    /* 4ب: الدفتر v2 — حجز الطالب على مشروعه (كان workspace_id v1). */
     const bookings = await db
-      .prepare("SELECT COUNT(*) AS n FROM delivery_request WHERE workspace_id = ?")
-      .bind(workspaceId)
+      .prepare(
+        "SELECT COUNT(*) AS n FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
+          "WHERE p.owner_identity_id = (SELECT id FROM network_identity WHERE email = 'pl-ongoing@example.test')",
+      )
       .first<{ n: number }>();
     expect(Number(bookings!.n)).toBeGreaterThan(0);
   });
 });
 
-describe("§10.1-3: the confirmed deletion (synthetic fixtures only)", () => {
+describe("§10.1-3: the confirmed deletion (the real v2 flow only)", () => {
   it("deletes the private data + unshared drafts, retains the shared records with the «مستخدم سابق» mask", async () => {
     const owner = await signInAs(worker, { sub: "pl-del", email: "pl-del@example.test" });
     const workspaceId = await createWorkspace(worker, owner.cookieHeader, "مشروع الحذف المؤكد");
     const ownerIdentityId = await identityIdOf("pl-del@example.test");
     const driver = await createApprovedDriver(refs, "pl-del-drv@example.test", "pl-del-drv");
-    // One TERMINAL shared record (completed, counterparty-shared) + one UNSHARED draft.
-    await seedTerminalSharedBooking(workspaceId, ownerIdentityId, driver.driverProfileId, "req_shared_1");
+    // One TERMINAL shared record (driver-cancelled — a counterparty-shared
+    // terminal booking on the real v2 ledger; no server-side drafts exist in
+    // v2 — the booking draft is client-side until send).
+    const sharedBookingId = await seedTerminalSharedBooking(
+      owner.cookieHeader,
+      driver.cookie,
+      driver.driverProfileId,
+    );
     const db = await rawDb(worker);
-    await db
-      .prepare(
-        "INSERT INTO delivery_request (id, requester_identity_id, workspace_id, driver_profile_id, need_type, payload_json, pricing_mode, status, created_at, updated_at) " +
-          "VALUES ('req_draft_1', ?, ?, ?, 'deliver_to_customer', '{}', 'prepriced', 'draft', 4, 4)",
-      )
-      .bind(ownerIdentityId, workspaceId, driver.driverProfileId)
-      .run();
-    // (M6.5: the v1 private financial records left with the manage_record
-    // store — a Manage v2 project's financial deletion is the MANAGE branch.)
     // Export first, then the explicit confirmation.
     const exported = await apiGet(worker, owner.cookieHeader, `/api/account/projects/${workspaceId}/export`);
     expect(exported.status).toBe(201);
@@ -239,18 +244,17 @@ describe("§10.1-3: the confirmed deletion (synthetic fixtures only)", () => {
       deleted: { unsharedDrafts: number; membership: number };
       retained: { sharedCounterpartyRecords: number; ownerMaskedAs: string; auditHistory: boolean };
     };
-    expect(deleteBody.deleted.unsharedDrafts).toBe(1);
+    /* 4ب: v2 بلا مسودات خادمية — صفر، والعضوية تُحذف، والسجل المشترك الواحد
+     * يبقى للسائق (D-003). */
+    expect(deleteBody.deleted.unsharedDrafts).toBe(0);
     expect(deleteBody.deleted.membership).toBe(1);
     expect(deleteBody.retained.sharedCounterpartyRecords).toBe(1);
     expect(deleteBody.retained.ownerMaskedAs).toBe("مستخدم سابق");
     expect(deleteBody.retained.auditHistory).toBe(true);
     // The private data is gone; the shared record stays; the tombstone is set.
-    const draftRow = await db
-      .prepare("SELECT COUNT(*) AS n FROM delivery_request WHERE id = 'req_draft_1'")
-      .first<{ n: number }>();
-    expect(Number(draftRow!.n)).toBe(0);
     const sharedRow = await db
-      .prepare("SELECT status FROM delivery_request WHERE id = 'req_shared_1'")
+      .prepare("SELECT status FROM delivery_booking WHERE id = ?")
+      .bind(sharedBookingId)
       .first<{ status: string }>();
     expect(sharedRow!.status).toBe("cancelled");
     const workspace = await db
@@ -267,15 +271,16 @@ describe("§10.1-3: the confirmed deletion (synthetic fixtures only)", () => {
       .first<{ action: string }>();
     expect(auditRow).not.toBeNull();
     // The DRIVER's view of the retained shared record masks the owner.
-    const driverDetail = await apiGet(worker, driver.cookie, "/api/delivery/requests/req_shared_1");
+    const driverDetail = await apiGet(worker, driver.cookie, `/api/delivery-v2/bookings/${sharedBookingId}`);
     expect(driverDetail.status).toBe(200);
-    const detailBody = (await driverDetail.json()) as { requester: { displayName: string } };
-    expect(detailBody.requester.displayName).toBe("مستخدم سابق");
-    // The OWNER's own view of his record keeps HIS name (the G01 pattern).
-    const ownDetail = await apiGet(worker, owner.cookieHeader, "/api/delivery/requests/req_shared_1");
+    const detailBody = (await driverDetail.json()) as {
+      booking: { counterpart: { displayName: string | null; phone: string | null } };
+    };
+    expect(detailBody.booking.counterpart.displayName).toBe("مستخدم سابق");
+    expect(detailBody.booking.counterpart.phone).toBeNull();
+    // The OWNER's own view of his record still opens (his data, his access).
+    const ownDetail = await apiGet(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${sharedBookingId}`);
     expect(ownDetail.status).toBe(200);
-    const ownBody = (await ownDetail.json()) as { requester: { displayName: string } };
-    expect(ownBody.requester.displayName).toBe("pl-del@example.test");
     // The membership is gone — the session no longer lists the project.
     const session = await apiGet(worker, owner.cookieHeader, "/api/auth/session");
     const sessionBody = (await session.json()) as { workspaces: { id: string }[] };

@@ -157,48 +157,12 @@ describe("reminders due-processing (contract 19 §9 — §17-6 closure)", () => 
     for (const row of rows.results) expect(row.status).toBe("approved_for_publish");
   }, 120_000);
 
-  it("24-hour requester-confirmation reminder, once, without closing anything", async () => {
-    const requestId = await setupExecutionPair(
-      worker,
-      ownerCookie,
-      driverCookie,
-      driverProfileId,
-      rmOwnerWorkspaceId,
-    );
-    await apiPost(worker, driverCookie, `/api/driver/requests/${requestId}/declare`, { kind: "start" });
-    await apiPost(worker, driverCookie, `/api/driver/requests/${requestId}/declare`, { kind: "arrive" });
-    await apiPost(worker, driverCookie, `/api/driver/requests/${requestId}/declare`, {
-      kind: "pickup_declared",
-    });
-    await apiPost(worker, driverCookie, `/api/driver/requests/${requestId}/declare`, {
-      kind: "transit_started",
-    });
-    await apiPost(worker, driverCookie, `/api/driver/requests/${requestId}/declare`, {
-      kind: "delivery_declared",
-    });
-    const db = await rawDb(worker);
-    // The declaration stamped the anchor; age it past 24h.
-    const stamped = await db
-      .prepare("SELECT confirmation_requested_at FROM delivery_execution WHERE request_id = ?")
-      .bind(requestId)
-      .first<{ confirmation_requested_at: number | null }>();
-    expect(stamped!.confirmation_requested_at).not.toBeNull();
-    await db
-      .prepare("UPDATE delivery_execution SET confirmation_requested_at = ? WHERE request_id = ?")
-      .bind(Date.now() - 25 * 60 * 60 * 1000, requestId)
-      .run();
-    await apiPost(worker, adminCookie, "/api/admin/reminders/due", {});
-    expect(await countNotifications("rm-owner@example.test", "confirmation_requested")).toBe(1);
-    // Idempotent on a second run.
-    await apiPost(worker, adminCookie, "/api/admin/reminders/due", {});
-    expect(await countNotifications("rm-owner@example.test", "confirmation_requested")).toBe(1);
-    // OD16: the reminder never closed or confirmed anything.
-    const execution = await db
-      .prepare("SELECT confirmation_status FROM delivery_execution WHERE request_id = ?")
-      .bind(requestId)
-      .first<{ confirmation_status: string }>();
-    expect(execution!.confirmation_status).toBe("awaiting_requester_confirmation");
-  });
+  /* 4ب (08/12/2026): اختبار تذكير تأكيد الطلب (contract 21 §3.2-5) أُزيل
+   * مع كتلتَي v1 في المعالج نفسه — تذكيرات التوصيل الحية كلها في المهمة
+   * المجدولة المعزولة لديليفري v2 (executionTaskRules: تذكير التأكيد
+   * 24 ساعة/auto_close والالتقاط ويوم التسليم) وتغطيتها الكاملة في
+   * delivery.v2.execution.test.ts (3ج) — بلا مسار v1 هنا بعد إسقاط
+   * delivery_execution/delivery_request. */
 
   it("7-day evidence-expiry reminder only for a CLEAR approaching date", async () => {
     const db = await rawDb(worker);

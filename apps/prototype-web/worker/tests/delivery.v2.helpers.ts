@@ -171,7 +171,9 @@ async function ensureOwnerProject(
 
 /** Create + send + driver-approve a booking (the v2 confirmed booking — the
  * old v1 prepriced accept equivalent). The old `ownerWorkspaceId` fifth
- * parameter is accepted and ignored (v2 books by project, not workspace). */
+ * parameter is accepted and ignored (v2 books by project, not workspace).
+ * 4ب (08/12/2026): the old `collectionMinor` option now seeds the v2 COD
+ * declaration on the draft (the v1 collection column equivalent). */
 export async function setupExecutionPair(
   worker: WorkerInstance,
   ownerCookie: string,
@@ -200,7 +202,10 @@ export async function setupExecutionPair(
       arrivalStart: now + 2 * DAY,
       arrivalEnd: now + 2 * DAY + 5 * 60 * 60 * 1000,
       load: { loadClass: "small", weightBand: "under_10kg", pieceCount: 2, description: null },
-      cod: null,
+      cod:
+        _options.collectionMinor === undefined
+          ? null
+          : { amountMinor: _options.collectionMinor, fareMode: "owner_pays" },
       notes: null,
     },
   });
