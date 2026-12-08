@@ -71,6 +71,9 @@ const booking = (overrides: Record<string, unknown> = {}) => ({
   modifiedAt: null,
   apologyReason: null,
   createdAt: 1,
+  /* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): اسما الفاعلين لأسطر السجل. */
+  driverName: "أحمد الخطيب",
+  projectName: "مشروع قيس",
   /* ديليفري v2 — الجزء 3ج: أشكال التنفيذ والمال والحالة المشتقة وصلت
    * السلك مع الطبقة الثانية — القالب هنا يتبع العقد الجديد. */
   noShowSettled: false,
@@ -107,8 +110,14 @@ const booking = (overrides: Record<string, unknown> = {}) => ({
     projectName: null,
   },
   events: [
-    { id: 1, actorKind: "owner", eventType: "created", detailJson: null, createdAt: 1 },
-    { id: 2, actorKind: "driver", eventType: "offered_price", detailJson: null, createdAt: 2 },
+    { id: 1, actorKind: "owner", eventType: "request_sent", detailJson: null, createdAt: 1 },
+    {
+      id: 2,
+      actorKind: "driver",
+      eventType: "driver_approved",
+      detailJson: JSON.stringify({ priceMinor: "4500", pickupAt: 3, confirmedDirectly: false }),
+      createdAt: 2,
+    },
   ],
   fullDayOverlap: null,
   /* 4أ — G-08: لا اقتراح مفتوح في العقد الافتراضي للاختبارات. */
@@ -143,7 +152,8 @@ describe("O-10 تفاصيل الحجز", () => {
     expect(screen.getByText("الحجز 7")).toBeTruthy();
     expect(screen.getByTestId("o10-fare").textContent).toBe("4.000 د");
     expect(screen.getByTestId("o10-route").textContent).toContain("عمان ← الزرقاء");
-    expect(screen.getByTestId("o10-log").textContent).toContain("offered_price");
+    expect(screen.getByTestId("o10-log").textContent).toContain("أُرسل الطلب");
+    expect(screen.getByTestId("o10-log").textContent).toContain("وافق أحمد الخطيب بـ 4.500 د");
     expect(screen.getByTestId("o10-detail").textContent).toContain("غرض حساس");
   });
 

@@ -17659,6 +17659,120 @@
         "ocRef": "OPS-014",
         "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
       }
+    },
+    {
+      "id": "delivery4c-2026-12-09-ar-part15-loglines",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1484,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): أسطر السجل الدائم للانتقالات الباقية (request_expired وcancelled_by_suspension وcancelled_driver_suspended وproposal_dropped وadmin_decision وأدوار الفاعل وزر اعرض كل الخطوات) — أعمدة 3ج نفسها موجودة بمفاتيحها فلم تُكرر.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-keys-part15-loglines",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1442,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): مفاتيح أسطر السجل الدائم الجديدة الستة في keys.ts.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-BookingDetailPage-part15-activitylog",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 793,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/«الحالات والسلوك»): السجل الدائم O-10 بسطور الكتالوج (2.2.4: آخر 3 وزر اعرض كل الخطوات) بدل رموز الخام، والشاشة تتحدث وحدها (تحديث دوري 30 ثانية وهي ظاهرة ودفعة عند العودة — Toast «تحدّث الحجز» عنصر شكل §0.1).",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverRequestsPages-part15-activitylog",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 735,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/«الحالات والسلوك»): قسم السجل الدائم D-09 الجديد بسطور الكتالوج (2.2.4) والشاشة تتحدث وحدها (نمط O-10 نفسه).",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-bookingViews-part15-actornames",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 662,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» — 2.2.4): الاسمان الفاعلان (driverName/projectName) في رد تفصيل الحجز لأسطر السجل الدائم — القيمتان محملتان أصلًا في سطر القراءة (driver_json/project_name)؛ توسيع قراءة موثق بنفس-الـPR.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-deliveryBookingV2Service-part15-actornames",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 420,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» — 2.2.4): عمودا driverName/projectName في عقد BookingDetail العملي (مرآة الخادم).",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
     }
   ]
 }

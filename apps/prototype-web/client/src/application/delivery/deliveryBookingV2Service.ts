@@ -143,6 +143,9 @@ export interface BookingDetail {
   status: string;
   needType: string;
   fullDay: boolean;
+  /* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): اسما الفاعلين لأسطر السجل الدائم. */
+  driverName: string | null;
+  projectName: string;
   draft: {
     from: { governorate: string; area: string; description: string };
     to: { governorate: string; area: string; description: string };

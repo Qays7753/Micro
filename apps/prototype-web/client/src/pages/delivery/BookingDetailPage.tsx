@@ -11,6 +11,7 @@ import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText, formatDeliveryMinor } from "@/components/delivery/Money";
+import { bookingEventLine } from "./bookingEventLog";
 import { formatLocalDateTime, formatTimestampTime } from "@/presentation/formatters";
 import {
   approveBookingPrice,
@@ -101,13 +102,18 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   const [sheetError, setSheetError] = useState<string | null>(null);
   /* 4أ — O-13: «احجز الطلب نفسه» بورقتها (للسائق نفسه أم لسائق آخر). */
   const [o13Open, setO13Open] = useState(false);
+  /* 4ج (الجزء 15 «النصوص» — 2.2.4): أكثر من 4 أحداث ⇒ آخر 3 وزر
+   * «اعرض كل الخطوات ({العدد})» — السجل يُقرأ من أوله والأحدث في الأسفل. */
+  const [logExpanded, setLogExpanded] = useState(false);
   /* 4أ — G-08: اقتراح تغيير الاتفاق للمواقف المؤكدة (confirmed/مع السائق/تعذّر). */
   const proposalAllowed =
     bookingStatusAllowsProposal(booking?.status ?? "") && (booking?.openProposal ?? null) === null;
 
   useEffect(() => {
     fetchDeliveryV2Projects()
-      .then(projects => setProjectId(projects.length > 0 ? projects[0].id : null))
+      .then(projects => {
+        setProjectId(projects.length > 0 ? projects[0].id : null);
+      })
       .catch(() => setProjectId(null));
   }, []);
 
@@ -117,6 +123,26 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
       .catch(() => setBooking(null));
   }, [id]);
   useEffect(reload, [reload]);
+
+  /* 4ج (الجزء 15 «الحالات والسلوك» — الشاشة تتحدث وحدها، 09/12/2026): إن
+   * تصرّف الطرف الآخر والصفحة مفتوحة فالبطاقة تتحدث بلا إعادة تحميل —
+   * تحديث دوري خفيف كل 30 ثانية وهي ظاهرة، ودفعة عند العودة إليها
+   * (visibilitychange — نمط appReturn الموثق نفسه في مانج)؛ وإشعار Toast
+   * «تحدّث الحجز: {الحدث}» عنصر شكل (Toast مكوّن مكتبة — §0.1 مع
+   * مكتبة التصميم). */
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") reload();
+    }, 30_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [reload]);
 
   const closeSheet = useCallback(() => {
     setSheet(null);
@@ -469,13 +495,28 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
 
       <section aria-label={t("o10.log_section")} data-testid="o10-log">
         <h2 className="micro-dl-section-title">{t("o10.log_section")}</h2>
+        {/* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): سطر كل حدث من الكتالوج log.*
+         * بمتغيراته (السائق/المشروع/السعر/الوقت/السبب/المبلغ) — لا رمز الخام. */}
         <ul>
-          {booking.events.map(event => (
+          {(logExpanded || booking.events.length <= 4
+            ? booking.events
+            : booking.events.slice(booking.events.length - 3)
+          ).map(event => (
             <li key={event.id} className="micro-dl-body">
-              {formatLocalDateTime(new Date(event.createdAt).toISOString()) ?? ""} — {event.eventType}
+              {bookingEventLine(event, {
+                driverName: booking.driverName ?? "—",
+                projectName: booking.projectName,
+              })}
+              {" — "}
+              {formatLocalDateTime(new Date(event.createdAt).toISOString()) ?? ""}
             </li>
           ))}
         </ul>
+        {booking.events.length > 4 && !logExpanded ? (
+          <Button action="secondary" onClick={() => setLogExpanded(true)} data-testid="o10-log-expand">
+            {tf("o10.show_all_steps", { العدد: String(booking.events.length) })}
+          </Button>
+        ) : null}
       </section>
 
       <footer className="micro-dl-actionbar" data-testid="o10-actions">

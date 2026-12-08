@@ -319,6 +319,12 @@ export interface BookingDetailView {
   status: string;
   needType: string;
   fullDay: boolean;
+  /* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5، 09/12/2026): اسما الفاعلين
+   * لأسطر السجل الدائم (جمل 13.5 تحمل {السائق} و{المشروع}) — القيمتان
+   * محمّلتان أصلًا في سطر القراءة (driver_json/project_name)؛ القناع
+   * نفسه ينطبق على الاسم كما في counterpart. */
+  driverName: string | null;
+  projectName: string;
   draft: {
     from: { governorate: string; area: string; description: string };
     to: { governorate: string; area: string; description: string };
@@ -565,6 +571,8 @@ export async function getBookingDetail(
     bookingId,
     bookingNo: rowNumber(row, "booking_no"),
     status,
+    driverName,
+    projectName: String(row.project_name ?? ""),
     effectiveStatus: derived.status,
     noShowSettled: derived.noShowSettled,
     ratedStars: row.rated_stars === null || row.rated_stars === undefined ? null : Number(row.rated_stars),

@@ -27,6 +27,7 @@ import {
   type DeliveryV2BookingRow as BookingRow,
 } from "@/application/delivery";
 import { driverCard, type DriverCardButton } from "./driverExecutionCards";
+import { bookingEventLine } from "./bookingEventLog";
 import {
   businessDateFromTimestamp,
   formatLocalDateTime,
@@ -191,12 +192,32 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
   const [pickupAt, setPickupAt] = useState(0);
   const [reason, setReason] = useState("");
   const [banner, setBanner] = useState<string | null>(null);
+  /* 4ج (الجزء 15 «النصوص» — 2.2.4): أكثر من 4 أحداث ⇒ آخر 3 وزر اعرض. */
+  const [logExpanded, setLogExpanded] = useState(false);
 
   const reload = useCallback(() => {
     fetchDriverRequestDetail(id)
       .then(body => setBooking(body.booking))
       .catch(() => setBooking(null));
   }, [id]);
+
+  /* 4ج (الجزء 15 «الحالات والسلوك» — الشاشة تتحدث وحدها، 09/12/2026):
+   * إن تصرّف المشروع والصفحة مفتوحة فبطاقة الخطوة التالية للسائق تتحدث —
+   * تحديث دوري خفيف كل 30 ثانية وهي ظاهرة، ودفعة عند العودة إليها
+   * (نمط appReturn نفسه)؛ Toast «تحدّث الحجز» عنصر شكل (§0.1). */
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") reload();
+    }, 30_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [reload]);
   useEffect(() => {
     fetchDriverRequestDetail(id)
       .then(body => {
@@ -423,6 +444,32 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
           </Button>
         </Notice>
       ) : null}
+
+      {/* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): السجل الدائم D-09 — سطر كل
+          حدث من الكتالوج log.* بمتغيراته (لا رمز الخام)، وأكثر من 4 ⇒ آخر 3
+          وزر «اعرض كل الخطوات». الأحدث في الأسفل — القصة من أولها. */}
+      <section aria-label={t("o10.log_section")} data-testid="d09-log">
+        <h2 className="micro-dl-section-title">{t("o10.log_section")}</h2>
+        <ul>
+          {(logExpanded || booking.events.length <= 4 ? booking.events : booking.events.slice(-3)).map(
+            event => (
+              <li key={event.id} className="micro-dl-body">
+                {bookingEventLine(event, {
+                  driverName: booking.driverName ?? "—",
+                  projectName: booking.projectName,
+                })}
+                {" — "}
+                {formatLocalDateTime(new Date(event.createdAt).toISOString()) ?? ""}
+              </li>
+            ),
+          )}
+        </ul>
+        {booking.events.length > 4 && !logExpanded ? (
+          <Button action="secondary" onClick={() => setLogExpanded(true)} data-testid="d09-log-expand">
+            {tf("o10.show_all_steps", { العدد: String(booking.events.length) })}
+          </Button>
+        ) : null}
+      </section>
 
       {awaiting ? (
         <footer className="micro-dl-actionbar" data-testid="d06-actions">

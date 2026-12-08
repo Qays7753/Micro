@@ -173,6 +173,15 @@ export const DL_STRING_KEYS = [
   "log.rating_submitted",
   "log.report_filed",
   "log.decision_reverted",
+  // 4ج (الجزء 15 «النصوص» — 2.2.4/13.5، 09/12/2026): بقية أسطر السجل
+  // الدائم — أسطر 3ج المحسومة موجودة بمفاتيحها فلا تُكرر.
+  "log.request_expired",
+  "log.cancelled_by_suspension",
+  "log.cancelled_driver_suspended",
+  "log.proposal_dropped",
+  "log.admin_decision",
+  "o10.show_all_steps",
+  "log.admin_actor",
   // §13.5 — تسميات الأزرار نفسها (عمود «الزر» في جدول 13.5) — تُستهلك مع
   // أوراق القرار في 3ب/3ج
   "log.btn.send_request",

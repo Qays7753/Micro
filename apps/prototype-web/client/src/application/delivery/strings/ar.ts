@@ -190,6 +190,19 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "log.rating_submitted": "قيّم {المشروع} السائق",
   "log.report_filed": "بلّغ {الطرف} الإدارة: {السبب}",
   "log.decision_reverted": "تراجع {المشروع} عن {القرار}",
+  /* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5، 09/12/2026): بقية أسطر السجل
+   * الدائم — الانتقالات المحسومة بنصوص حالاتها (ص18/ص16/§1100) وزر
+   * «اعرض كل الخطوات»؛ انتقالات 3ج (no_show_settled وauto_closed_completed
+   * وstale_not_completed وmoved_to_admin_stuck وأخواتها) وُلدت مع أحداثها
+   * في 3ج فتُستعمل بمفاتيحها هناك — لا تكرار هنا. */
+  "log.request_expired": "انتهى الطلب بلا رد",
+  "log.cancelled_by_suspension": "أُلغي الحجز لإيقاف حجز التوصيل",
+  "log.cancelled_driver_suspended": "أُلغي لإيقاف السائق: {السبب}",
+  "log.proposal_dropped": "سقط اقتراح {الطرف} لإغلاق الحجز",
+  "log.admin_decision": "قرار الإدارة: {الملاحظة}",
+  "o10.show_all_steps": "اعرض كل الخطوات ({العدد})",
+  /* 4ج (2.2.4): فاعل {الطرف} حين يكون الإدارة في أسطر السجل. */
+  "log.admin_actor": "الإدارة",
   // ─── §13.5 — تسميات الأزرار (عمود «الزر» في الجدول) ───
   "log.btn.send_request": "أرسل الطلب",
   "log.btn.save_edit": "احفظ التعديل",
