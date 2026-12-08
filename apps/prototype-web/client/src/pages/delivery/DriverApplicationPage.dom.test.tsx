@@ -6,6 +6,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DL_STRINGS_AR } from "@/application/delivery/strings";
 import { DriverApplicationPage } from "@/pages/delivery/DriverApplicationPage";
 
 const wouterMocks = vi.hoisted(() => ({
@@ -139,7 +140,12 @@ describe("D-02 التقديم — الخطوة 8 (راجع وأرسل)", () => {
     );
     render(<DriverApplicationPage />);
     await waitFor(() => expect(screen.getByText("راجع وأرسل")).toBeTruthy());
-    expect(screen.getByText(/تصلك Micro بسائقين موثوقين/)).toBeTruthy();
+    /* 4ج — شرط الإطلاق: نص 13.1 يظهر فعلاً في خطوة 8 من التقديم (النص
+     * في بئر d02-responsibility) — النص المعتمد كاملاً لا مقتطف. */
+    const well = screen.getByTestId("d02-responsibility");
+    expect(well.textContent).toContain(DL_STRINGS_AR["d02.s8.responsibility"]);
+    expect(well.textContent).toContain("الاتفاق والتعويض بين صاحب المشروع والسائق.");
+    expect(screen.getByText("أوافق على مسؤولية Micro.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("d02-send"));
     await waitFor(() => expect(screen.getByText("يجب الموافقة على الاثنين.")).toBeTruthy());
     expect(serviceMocks.submit).not.toHaveBeenCalled();

@@ -58,6 +58,27 @@ describe("كتالوج dl.* — البنية", () => {
   });
 });
 
+describe("كتالوج dl.* — 13.1 مسؤولية Micro حرفياً (شروط الإطلاق 4ج)", () => {
+  /** النص المعتمد 13.1 كاقتباس نطاق (blockquote) في المواصفة نفسها — يُقارن
+   * بالمفتاحين اللذين يعرضانه: d02.s8.responsibility (G-02 وخطوة 8 من
+   * D-02) وresponsibility.text (نفس النص في سياق G-02). البلوك-كوت يحمل
+   * علامات تنسيق ** فتُنزع قبل المقارنة الحرفية — النص الباقي يطابق
+   * الكتالوج حرفياً وإلا فشل الاختبار (لا انحراف مستقبلي عن المعتمد). */
+  it("نص 13.1 المعتمد يساوي مفتاحي الكتالوج حرفياً (d02.s8.responsibility وresponsibility.text)", () => {
+    const spec = readFileSync(SPEC_PATH, "utf8");
+    const marker = "## 13.1 مسؤولية Micro";
+    const start = spec.indexOf(marker);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const section = spec.slice(start, spec.indexOf("## 13.2", start));
+    const quoteLine = section.split("\n").find(line => line.startsWith("> "));
+    expect(quoteLine).toBeDefined();
+    const approved = quoteLine!.replace(/^> /, "").replace(/\*\*/g, "").trim();
+    expect(approved.length).toBeGreaterThan(100); // الجمل الثلاث كاملة لا مبتورة
+    expect(DL_STRINGS_AR["d02.s8.responsibility"]).toBe(approved);
+    expect(DL_STRINGS_AR["responsibility.text"]).toBe(approved);
+  });
+});
+
 describe("كتالوج dl.* — الحرفية من المواصفة", () => {
   it("كل نص مقتبس في §12–§13 يقابله نص كتالوج (أو استثناء موثق)", () => {
     const spec = readFileSync(SPEC_PATH, "utf8");
