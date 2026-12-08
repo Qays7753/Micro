@@ -23,7 +23,7 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
+import { createApprovedDriver, enableDeliveryV2, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;
@@ -104,7 +104,7 @@ describe("G02 admin panel: queues with ages + honest operational counts", () => 
     const body = (await response.json()) as {
       queues: {
         driverApplications: { id: string; ageMs: number | null }[];
-        openCases: { id: number; requestId: string; ageMs: number | null }[];
+        openCases: { id: number; bookingId: string; ageMs: number | null }[];
         marketListings: unknown[];
       };
       opsCounts: { activeDrivers: number; weeklyBookings: number; activeSuppliers: number };
@@ -112,16 +112,22 @@ describe("G02 admin panel: queues with ages + honest operational counts", () => 
     expect(body.opsCounts.activeDrivers).toBe(1);
     expect(body.opsCounts.weeklyBookings).toBeGreaterThanOrEqual(1);
     expect(body.opsCounts.activeSuppliers).toBe(0);
-    // An open case filed on the ongoing booking appears with its age.
-    const filed = await apiPost(worker, owner.cookieHeader, `/api/delivery/requests/${bookingId}/report`, {
-      reason: "undelivered",
-      details: "بلاغ اختبار اللوحة",
+    // An open admin case filed on the ongoing booking appears with its age.
+    /* 4ب (08/12/2026): البلاغ عبر مسار v2 (G-06 «بلّغ الإدارة» — كان
+     * /api/delivery/requests/:id/report v1) بمفتاح سبب مغلق وملاحظة؛ يفتح
+     * حالة إدارة على دفتر v2 تظهر في طابور الحالات المفتوحة بالعمر. */
+    const projects = await apiGet(worker, owner.cookieHeader, "/api/delivery-v2/projects");
+    const projectId = ((await projects.json()) as { projects: { id: string }[] }).projects[0]!.id;
+    const filed = await apiPost(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${bookingId}/report`, {
+      projectId,
+      reasonKey: "rude_behavior",
+      note: "بلاغ اختبار اللوحة",
     });
-    expect(filed.status).toBe(201);
+    expect(filed.status).toBe(200);
     const after = (await (await apiGet(worker, adminCookie, "/api/admin/panel/queues")).json()) as {
-      queues: { openCases: { requestId: string; ageMs: number | null }[] };
+      queues: { openCases: { bookingId: string; ageMs: number | null }[] };
     };
-    const openCase = after.queues.openCases.find(c => c.requestId === bookingId);
+    const openCase = after.queues.openCases.find(c => c.bookingId === bookingId);
     expect(openCase).toBeDefined();
     expect(openCase!.ageMs).not.toBeNull();
     expect(openCase!.ageMs!).toBeGreaterThanOrEqual(0);
@@ -172,7 +178,9 @@ describe("G02 admin panel: the decisions log", () => {
     };
     expect(body.decisions.length).toBeGreaterThan(0);
     expect(body.decisions.every(d => d.ageMs >= 0)).toBe(true);
-    expect(body.decisions.some(d => d.action.includes("review") || d.action.includes("approve"))).toBe(true);
+    /* 4ب: قرار الإدارة الحي على v2 هو قبول التقديم — فعل التدقيق
+     * delivery_v2_application_accepted (كان أفعال المراجعة v1). */
+    expect(body.decisions.some(d => d.action.includes("accept") || d.action.includes("review"))).toBe(true);
     // A regular user's audit events never appear here (admin actors only).
     const user = await signInAs(worker, { sub: "ap-noise", email: "ap-noise@example.test" });
     const ws = await createWorkspace(worker, user.cookieHeader, "مشروع ضجيج");
@@ -217,13 +225,14 @@ describe("G02 admin panel: «إيقاف هوية كاملة بسبب»", () => {
     );
     expect(suspended.status).toBe(201);
     // Every active session of the identity is revoked NOW — his API access fails.
-    const portal = await apiGet(worker, driver.cookie, "/api/driver/portal");
+    /* 4ب: أي مسار مصادق v2 يكشف فسخ الجلسة (كان بوابة السائق v1). */
+    const portal = await apiGet(worker, driver.cookie, "/api/delivery-v2/driver");
     expect(portal.status).toBe(401);
     // The ongoing booking is NOT auto-cancelled (final decision ج) — it stays
     // for its parties; the administrative cancel is a separate explicit act.
     const db = await rawDb(worker);
     const booking = await db
-      .prepare("SELECT status FROM delivery_request WHERE id = ?")
+      .prepare("SELECT status FROM delivery_booking WHERE id = ?")
       .bind(bookingId)
       .first<{ status: string }>();
     expect(booking!.status).toBe("confirmed");
@@ -334,33 +343,37 @@ describe("G02 admin panel: «إلغاء حجز جارٍ بقرار إداري م
     const body = (await cancelled.json()) as { from: string };
     expect(body.from).toBe("confirmed");
     const db = await rawDb(worker);
+    /* 4ب (08/12/2026): الدفتر v2 — الحالة على delivery_booking والحدث على
+     * delivery_booking_event والسبب داخل detail_json (كان الجدولان v1). */
     const booking = await db
-      .prepare("SELECT status FROM delivery_request WHERE id = ?")
+      .prepare("SELECT status FROM delivery_booking WHERE id = ?")
       .bind(bookingId)
       .first<{ status: string }>();
     expect(booking!.status).toBe("cancelled");
     const event = await db
       .prepare(
-        "SELECT event_type, reason FROM delivery_event WHERE request_id = ? AND event_type = 'admin_cancelled'",
+        "SELECT event_type, detail_json FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'admin_booking_cancelled'",
       )
       .bind(bookingId)
-      .first<{ event_type: string; reason: string }>();
+      .first<{ event_type: string; detail_json: string }>();
     expect(event).not.toBeNull();
-    expect(event!.reason).toBe("خطر على الناس — إلغاء إداري");
+    expect(event!.detail_json).toContain("خطر على الناس — إلغاء إداري");
     // «يُبلَّغ صاحب الحجز فورًا» — the in-app notification with the reason
     // (located by the admin-cancel idempotency key — the precise row).
+    /* 4ب: إشعار الطرفين dv2_* بإقفال dv2_admin_cancel (كان status_changed
+     * v1)؛ إشعار صاحب الحجز هو dv2_o_admin_decision بحموله التي تحمل السبب. */
     const ownerIdentityId = await identityIdOf("ap-cancel-owner@example.test");
     const notification = await db
       .prepare(
         "SELECT type, payload_json FROM network_notification WHERE identity_id = ? AND idempotency_key = ?",
       )
-      .bind(ownerIdentityId, `admin-cancel:${bookingId}`)
+      .bind(ownerIdentityId, `dv2_admin_cancel:dv2_o_admin_decision:${bookingId}`)
       .first<{ type: string; payload_json: string }>();
     expect(notification).not.toBeNull();
-    expect(notification!.type).toBe("status_changed");
+    expect(notification!.type).toBe("dv2_o_admin_decision");
     expect(notification!.payload_json).toContain("خطر على الناس — إلغاء إداري");
     // The booking's records survive (never deleted) — the requester still reads it.
-    const detail = await apiGet(worker, owner.cookieHeader, `/api/delivery/requests/${bookingId}`);
+    const detail = await apiGet(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${bookingId}`);
     expect(detail.status).toBe(200);
     // A TERMINAL booking is not cancellable administratively (ongoing only).
     const again = await apiPost(
@@ -389,7 +402,7 @@ describe("G02 admin panel: the audited suspension LIFT (owner supplement §10.1-
     await apiPost(worker, adminCookie, `/api/admin/panel/identities/${driverIdentityId}/suspend`, {
       reason: "بلاغ قيد التحقق — إيقاف مؤقت",
     });
-    const blocked = await apiGet(worker, driver.cookie, "/api/driver/portal");
+    const blocked = await apiGet(worker, driver.cookie, "/api/delivery-v2/driver");
     expect(blocked.status).toBe(401);
     // A reason is mandatory on the lift too.
     const noReason = await apiPost(
@@ -436,7 +449,7 @@ describe("G02 admin panel: the audited suspension LIFT (owner supplement §10.1-
     expect(suspension!.lifted_by).toBe(adminIdentityId); // the Admin identity is recorded
     // The booking was NEVER touched by suspension or lift.
     const booking = await db
-      .prepare("SELECT status FROM delivery_request WHERE id = ?")
+      .prepare("SELECT status FROM delivery_booking WHERE id = ?")
       .bind(bookingId)
       .first<{ status: string }>();
     expect(booking!.status).toBe("confirmed");
@@ -450,10 +463,10 @@ describe("G02 admin panel: the audited suspension LIFT (owner supplement §10.1-
     expect(auditRow!.meta_json).toContain("رفع الإيقاف");
     // The old session stays revoked (it was revoked at suspension) — but a NEW
     // sign-in works again (resolveSession keys on lifted_at IS NULL).
-    const stillRevoked = await apiGet(worker, driver.cookie, "/api/driver/portal");
+    const stillRevoked = await apiGet(worker, driver.cookie, "/api/delivery-v2/driver");
     expect(stillRevoked.status).toBe(401);
     const fresh = await signInAs(worker, { sub: "ap-lift-driver", email: "ap-lift-driver@example.test" });
-    const portal = await apiGet(worker, fresh.cookieHeader, "/api/driver/portal");
+    const portal = await apiGet(worker, fresh.cookieHeader, "/api/delivery-v2/driver");
     expect(portal.status).toBe(200);
     // A second lift is an honest conflict; lifting a never-suspended identity is 404.
     const twice = await apiPost(
@@ -528,15 +541,35 @@ describe("G02 admin panel: the audited suspension LIFT (owner supplement §10.1-
 describe("G02 admin panel: every queue type carries the item age (owner supplement §10.3-9)", () => {
   it("driver evidence and vehicles queues report ageMs like every other queue", async () => {
     // A driver application left pending: profile submitted + pending evidence + pending vehicle.
+    /* 4ب (08/12/2026): المسودة عبر الخطوة الأولى من v2 (بالعلم + الصورة —
+     * كان /api/driver/profile v1) ثم الطوابع الخام نفسها: submitted_at
+     * عمود محفوظ على driver_profile. */
+    await enableDeliveryV2(worker);
     const applicant = await signInAs(worker, {
       sub: "ap-queue-driver",
       email: "ap-queue-driver@example.test",
     });
-    await apiPost(worker, applicant.cookieHeader, "/api/driver/profile", {
-      displayName: "سائق الطوابير",
-      phone: "+962790000011",
-      serviceAreas: ["عمان"],
+    const photoResponse = await worker.fetch("/api/media?purpose=driver_photo", {
+      method: "POST",
+      headers: {
+        "content-type": "image/png",
+        origin: worker.origin,
+        "x-micro-api": "1",
+        cookie: applicant.cookieHeader,
+      },
+      body: new Uint8Array([1, 2, 3, 4]),
     });
+    const photo = ((await photoResponse.json()) as { media: { id: string } }).media.id;
+    const step = await apiPost(worker, applicant.cookieHeader, "/api/delivery-v2/driver/step", {
+      step: 1,
+      data: {
+        displayName: "سائق الطوابير",
+        phone: "962790000011",
+        nationalIdNo: "5554443332",
+        photoMediaId: photo,
+      },
+    });
+    expect(step.status).toBe(201);
     const db = await rawDb(worker);
     const profile = await db
       .prepare(
@@ -626,9 +659,11 @@ describe("G02 admin cancel: atomic state/event/notification/audit (owner supplem
     expect(cancelled.status).toBe(200);
     const db = await rawDb(worker);
     const counts = async () => {
+      /* 4ب: الدليل الذرّي على دفتر v2 (delivery_booking_event) والإشعار
+       * dv2_o_admin_decision بإقفال dv2_admin_cancel — نفس عمل admin-cancel. */
       const event = await db
         .prepare(
-          "SELECT COUNT(*) AS n FROM delivery_event WHERE request_id = ? AND event_type = 'admin_cancelled'",
+          "SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'admin_booking_cancelled'",
         )
         .bind(bookingId)
         .first<{ n: number }>();
@@ -637,7 +672,7 @@ describe("G02 admin cancel: atomic state/event/notification/audit (owner supplem
         .prepare(
           "SELECT COUNT(*) AS n FROM network_notification WHERE identity_id = ? AND idempotency_key = ?",
         )
-        .bind(ownerIdentityId, `admin-cancel:${bookingId}`)
+        .bind(ownerIdentityId, `dv2_admin_cancel:dv2_o_admin_decision:${bookingId}`)
         .first<{ n: number }>();
       const audit = await db
         .prepare(
