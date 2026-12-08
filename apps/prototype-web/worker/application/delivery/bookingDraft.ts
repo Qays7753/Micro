@@ -438,6 +438,15 @@ export async function sendBookingRequest(
   ) {
     throw new HttpError(409, "driver_not_accepting", { reason: "o07_send_failure" });
   }
+  /* 4ج (الجزء 15 «الخصوصية والقواعد»، 09/12/2026): منع حجز المستخدم مع
+   * نفسه خادميًا — أي مشروع له وأي طريق (الدليل، والروابط، و«احجز الطلب
+   * نفسه» O-13، وطلبات مانج O-14): قوائم العرض تستثني سائق المستخدم
+   * نفسه (شارة «أنت» في O-01 واستثناء O-14 الخادمي)، وهذا الحارس نقطة
+   * الخنق الأخيرة على الإرسال نفسه فلا يمر حجز إلى سائق المستخدم مهما
+   * صُنع الطلب — المسارات العرضية وحدها لم تكن تحرس الإرسال. */
+  if (rowString(driverRow, "identity_id") === ownerIdentityId) {
+    throw new HttpError(403, "forbidden", { reason: "self_booking_forbidden" });
+  }
   const profile = await readProjectProfile(db, projectId);
   const payload = {
     v: 1,
