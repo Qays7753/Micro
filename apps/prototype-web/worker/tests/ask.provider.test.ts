@@ -31,7 +31,7 @@ import {
   type AskProviderMock,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.helpers.ts";
+import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;
@@ -306,9 +306,11 @@ describe("§5.4/§5.5: no write before confirmation, none on failure — the ask
     await createWorkspace(worker, owner.cookieHeader, "مشروع بلا كتابة");
     askMock.nextResult = { answerText: "لا حجوزات هذا الأسبوع.", citedFactIds: ["owner.weekly_bookings"] };
     const db = await rawDb(worker);
+    /* 4ب (08/12/2026): سطح الكتابة المراقب على دفتر v2 الحي — كان يقرأ
+     * جدولي v1 المسقطين فيهبط الاختبار بخطأ «جدول غير موجود». */
     const tables = [
-      "delivery_request",
-      "delivery_event",
+      "delivery_booking",
+      "delivery_booking_event",
       "supplier_listing",
       "operation",
       "ledger_entry",
@@ -345,8 +347,8 @@ describe("§5.4/§5.5: no write before confirmation, none on failure — the ask
     expect(body.error.code).toBe("ask_provider_failed");
     expect(body.error.details?.message).toContain("لم يُرسل شيء ولا تغيّر شيء");
     const db = await rawDb(worker);
-    const requests = await db.prepare("SELECT COUNT(*) AS n FROM delivery_request").first<{ n: number }>();
-    expect(Number(requests!.n)).toBe(0);
+    const bookings = await db.prepare("SELECT COUNT(*) AS n FROM delivery_booking").first<{ n: number }>();
+    expect(Number(bookings!.n)).toBe(0);
   });
 
   it("an empty provider answer is the honest «لا أعرف» — never a fabricated one", async () => {

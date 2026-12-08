@@ -34,9 +34,10 @@ function db(ctx: RouteContext): Db {
 
 /* The requester-visible states that make a driver booking «جارٍ» — the exact
  * set the final decision protects: awaiting the driver's answer, awaiting the
- * requester's decision on a quote, or confirmed. */
-const ONGOING_BOOKING_STATUSES =
-  "('awaiting_driver_response','awaiting_requester_decision','confirmed')" as const;
+ * requester's decision on a quote, or confirmed. ديليفري v2 — الجزء 4ب
+ * (08/12/2026): الصارت حالات v2 الاثنتي عشرة على delivery_booking (كانت
+ * حالات v1 الثلاث على delivery_request المسقطة). */
+const ONGOING_BOOKING_STATUSES = "('awaiting_driver','awaiting_price_approval','confirmed')" as const;
 
 /** POST /api/account/roles/supplier/cancel-draft — «إلغاء المسودة فوري». */
 export async function cancelSupplierDraft(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
@@ -184,7 +185,7 @@ export async function removeDriverRole(ctx: RouteContext, auth: AuthenticatedCon
   // The protection the decision states: an ONGOING booking blocks removal.
   const ongoing = await db(ctx)
     .prepare(
-      `SELECT COUNT(*) AS n FROM delivery_request WHERE driver_profile_id = ? AND status IN ${ONGOING_BOOKING_STATUSES}`,
+      `SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND status IN ${ONGOING_BOOKING_STATUSES}`,
     )
     .bind(profileId)
     .first<Record<string, unknown>>();

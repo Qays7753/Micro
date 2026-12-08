@@ -123,7 +123,9 @@ export function RolesSection({ vendorStatus, driverStatus, hasProject, onChanged
           </Button>
         ) : null}
         {driverStatus === null ? (
-          <Button action="create" onClick={() => navigate("/driver")}>
+          /* الجزء 4ب (08/12/2026 — ملحق م.2): بوابة السائق المستقلة /driver
+           * أُزيلت مع صفحتها — التقديم عبر معالج v2 الحي (D-02) مباشرة. */
+          <Button action="create" onClick={() => navigate("/v2/driver/apply")}>
             أضف دور السائق
           </Button>
         ) : null}
@@ -205,7 +207,7 @@ export function RolesSection({ vendorStatus, driverStatus, hasProject, onChanged
                   <small className="micro-role-note">
                     صفحتك العامة السابقة مخفية وسجلاتك محفوظة — إعادة الدور طلب جديد يخضع لاعتماد المشرف من
                     البداية ولا تستعيد سجلات الطلب السابق.
-                    <Button action="secondary" onClick={() => navigate("/driver")}>
+                    <Button action="secondary" onClick={() => navigate("/v2/driver/apply")}>
                       قدّم طلب سائق جديد
                     </Button>
                   </small>

@@ -116,12 +116,14 @@ const ROUTES: readonly string[] = [
   "/market/vendor/new",
   "/market/listing/lst_smoke_sample",
   "/market/review",
+  /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): المسارات السبعة
+   * القديمة صارت إحالات لحظية إلى نظائرها v2 الحية في الموجّه — تبقى في
+   * القائمة عمداً لتثبت شرط القبول: لا رابط قديم يعطي صفحة مكسورة
+   * (تُرسم نظائرها v2 خلف البوابات الصادقة نفسها). */
   "/delivery",
   "/delivery/booking/new",
   "/delivery/booking/dlv_smoke_sample",
   "/delivery/drivers",
-  /* إغلاق فجوات §17 (2026-11-12، مطالبة WS-249): طابور مراجعة التوصيل
-   * للمراجع المخول — سطح قارئ كطابور مراجعة السوق (OD17/OD22/OD28–OD31). */
   "/delivery/review",
   "/driver",
   "/driver/booking/dlv_smoke_sample",

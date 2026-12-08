@@ -80,10 +80,20 @@ const SELECT_LIST =
   "b.failed_at, b.failure_reason, b.returned_at, b.not_completed_reason, b.status_reason, b.no_show_reported_at, " +
   "b.no_show_objected_at, b.no_show_settled_at, b.closed_at, b.closed_kind, b.admin_note, " +
   "b.rating_window_until, (SELECT r.stars FROM delivery_rating r WHERE r.booking_id = b.id) AS rated_stars, " +
-  "d.v2_last_submitted_json AS driver_json, p.name AS project_name FROM delivery_booking b " +
+  "d.v2_last_submitted_json AS driver_json, d.status AS driver_status, p.name AS project_name FROM delivery_booking b " +
   "JOIN driver_profile d ON d.id = b.driver_profile_id JOIN network_project p ON p.id = b.project_id";
 
-function mapListRow(row: Record<string, unknown>, now: number): BookingListRow {
+/** قناع «مستخدم سابق» — قرار 2026-11-21 (دورة الدور): «السجلات المنتهية التي
+ * تخص الطرف الآخر تبقى باسم «مستخدم سابق»» — يظهر على وجه الطالب فقط
+ * (وجه السائق نفسه يبقى باسمه). 4ب (08/12/2026): أُنيط بقراءة حالة السائق
+ * على دفتر v2 (كان يقرأ من مخطط v1). */
+const FORMER_DRIVER_MASK = "مستخدم سابق";
+
+function mapListRow(
+  row: Record<string, unknown>,
+  now: number,
+  viewerKind: "owner" | "driver" = "driver",
+): BookingListRow {
   let fromGov = "";
   let toGov = "";
   let codFareMode: "owner_pays" | "driver_deducts" | null = null;
@@ -111,6 +121,10 @@ function mapListRow(row: Record<string, unknown>, now: number): BookingListRow {
     driverName = snapshot?.s1?.displayName ?? null;
   } catch {
     driverName = null;
+  }
+  /* القناع على وجه صاحب المشروع فقط — قرار دورة الدور (أعلاه). */
+  if (viewerKind === "owner" && rowString(row, "driver_status") === "removed") {
+    driverName = FORMER_DRIVER_MASK;
   }
   const optional = (column: string): number | null => {
     const value = row[column];
@@ -236,7 +250,8 @@ export async function listOwnerBookings(
     )
     .bind(...(like === null ? [projectId] : [projectId, like, like, like]))
     .all<Record<string, unknown>>();
-  const mapped = rows.results.map(row => mapListRow(row, nowMs()));
+  /* وجه صاحب المشروع: القناع «مستخدم سابق» على سجلات السائق المُزال. */
+  const mapped = rows.results.map(row => mapListRow(row, nowMs(), "owner"));
   const waitingDecision = mapped.filter(row => row.status === "awaiting_price_approval");
   const upcomingStatuses = new Set([
     "awaiting_driver",
@@ -267,7 +282,8 @@ export async function listDriverRequests(db: Db, driverProfileId: string): Promi
     )
     .bind(driverProfileId)
     .all<Record<string, unknown>>();
-  const mapped = rows.results.map(row => mapListRow(row, nowMs()));
+  /* وجه السائق نفسه: بلا قناع — يبقى باسمه. */
+  const mapped = rows.results.map(row => mapListRow(row, nowMs(), "driver"));
   return {
     newRequests: mapped.filter(row => row.status === "awaiting_driver"),
     awaitingOwnerPrice: mapped.filter(row => row.status === "awaiting_price_approval"),
@@ -284,7 +300,7 @@ export async function listDriverWork(db: Db, driverProfileId: string): Promise<B
     )
     .bind(driverProfileId)
     .all<Record<string, unknown>>();
-  return rows.results.map(row => mapListRow(row, nowMs()));
+  return rows.results.map(row => mapListRow(row, nowMs(), "driver"));
 }
 
 /* ─── O-10/D-06/D-09: تفاصيل الحجز بحسب الناظر ───────────────────────── */
@@ -440,6 +456,13 @@ export async function getBookingDetail(
   } catch {
     driverName = null;
   }
+  /* قناع «مستخدم سابق» على تفاصيل الحجز بوجه صاحب المشروع فقط — وبلا أي
+   * وسيلة اتصال للسائق المُزال (القناع يغطي الاسم والهاتف معاً). */
+  const driverRemoved = rowString(row, "driver_status") === "removed";
+  if (viewer.kind === "owner" && driverRemoved) {
+    driverName = FORMER_DRIVER_MASK;
+    driverPhone = null;
+  }
   const plateRow = await db
     .prepare("SELECT plate_no FROM driver_vehicle WHERE driver_profile_id = ? LIMIT 1")
     .bind(rowString(row, "driver_profile_id"))
@@ -503,6 +526,31 @@ export async function getBookingDetail(
     receivedMinor !== null && agreedFareMinorText !== null && codFareMode !== null
       ? codNetMinor(receivedMinor, codFareMode, agreedFareMinorText)
       : null;
+  let ownerContactName: string | null = payload.ownerContact?.name ?? null;
+  let ownerContactPhone: string | null = payload.ownerContact?.phone ?? null;
+  if (viewer.kind === "driver") {
+    /* قناع «مستخدم سابق» للمالك على وجه السائق — قرار 2026-11-21 (دورة
+     * الدور): «السجلات المنتهية التي تخص الطرف الآخر تبقى باسم مستخدم
+     * سابق». 4ب (08/12/2026): الصورة v2 — بعد حذف مالك المشروع مساحات
+     * عمله كلها (شاهد القبر workspace.deleted_at) لم يعد مستخدماً نشطاً
+     * فتُقنّع بياناته لسجلات السائق؛ إن عاد بمساحة نشطة عاد اسمه. */
+    const ownerWorkspaces = await db
+      .prepare(
+        "SELECT COUNT(*) FILTER (WHERE deleted_at IS NULL) AS active_n, " +
+          "COUNT(*) FILTER (WHERE deleted_at IS NOT NULL) AS deleted_n " +
+          "FROM workspace WHERE created_by_identity_id = ?",
+      )
+      .bind(rowString(row, "requester_identity_id"))
+      .first<{ active_n: number; deleted_n: number }>();
+    const ownerIsFormerUser =
+      ownerWorkspaces !== null &&
+      Number(ownerWorkspaces.active_n) === 0 &&
+      Number(ownerWorkspaces.deleted_n) > 0;
+    if (ownerIsFormerUser) {
+      ownerContactName = FORMER_DRIVER_MASK;
+      ownerContactPhone = null;
+    }
+  }
   return {
     bookingId,
     bookingNo: rowNumber(row, "booking_no"),
@@ -581,8 +629,8 @@ export async function getBookingDetail(
           }
         : {
             kind: "project",
-            displayName: payload.ownerContact?.name ?? null,
-            phone: payload.ownerContact?.phone ?? null,
+            displayName: ownerContactName,
+            phone: ownerContactPhone,
             driverProfileId: null,
             driverNo: null,
             plateNo: null,

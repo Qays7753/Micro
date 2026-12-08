@@ -314,7 +314,7 @@ export async function askQuestion(db: Db, ctx: RouteContext): Promise<Response> 
     facts.push(...(await supplierFacts(db, vendor.supplierProfileId)));
   } else {
     role = "owner";
-    facts.push(...(await ownerFacts(db, identityId, now, ownerWorkspaceId!)));
+    facts.push(...(await ownerFacts(db, identityId, now)));
   }
   facts.push(...(await publicMarketFacts(db)));
   /* The provider port call — a plain fetch against the approved binding. */
@@ -373,34 +373,41 @@ function sessionToken(request: Request): string | undefined {
 /* ── The bounded per-role fact builders (§5.1) ──────────────────────────────
  * Every query below is the SAME authorized read shape the product endpoints
  * use, reduced to counts/sums — no cross-workspace data can appear because
- * each query is scoped by identity/assignment. */
+ * each query is scoped by identity/assignment.
+ *
+ * ديليفري v2 — الجزء 4ب (08/12/2026): كل استعلام أدناه تحوّل من مخطط v1
+ * المسقط (delivery_request بعمود workspace_id + daily_statement) إلى دفتر v2
+ * الحي (delivery_booking): الحجوزات بطلب الطالب نفسه (requester_identity_id)
+ * لأن الترحيل v2 يقيّد بالطالب مباشرة — الطالب = صاحب المشروع دائماً في
+ * مسار الإرسال الحقيقي، فلا يمكن لبيانات طرف آخر أن تظهر عبر هذا الفلتر
+ * (نطاق «لا دمج» يحفظ نفسه بضمّان الطالب). المبالغ الشهرية للسائق تُقرأ
+ * الآن من أعمدة cod على دفتر v2 (cod_received_minor عند delivered_at)
+ * بدل جدول الكشوف اليومية v1 المسقط — المصدر الحي الوحيد للمال في v2
+ * (قرار 0.6: هذه المبالغ لا تنتقل إلى مانج ولا تأتي منه). */
 
-async function ownerFacts(
-  db: Db,
-  identityId: string,
-  now: number,
-  workspaceId: string,
-): Promise<AskContextFact[]> {
-  /* §10.2-7-5: the owner facts are scoped to the caller's EXPLICIT active
-   * workspace (validated in askQuestion) — never a merged cross-workspace
-   * scope. */
+async function ownerFacts(db: Db, identityId: string, now: number): Promise<AskContextFact[]> {
+  /* §10.2-7-5: the owner facts are the asker's own ongoing bookings — the v2
+   * ledger books per project (network_project, the asker's own), never per
+   * workspace; the requester filter IS the no-merged-scope guarantee (a
+   * booking row of another owner can never satisfy requester_identity_id =
+   * the asker). */
   const pending = await db
     .prepare(
-      "SELECT COUNT(*) AS n FROM delivery_request WHERE requester_identity_id = ? AND workspace_id = ? AND status IN ('awaiting_driver_response','awaiting_requester_decision')",
+      "SELECT COUNT(*) AS n FROM delivery_booking WHERE requester_identity_id = ? AND status IN ('awaiting_driver','awaiting_price_approval')",
     )
-    .bind(identityId, workspaceId)
+    .bind(identityId)
     .first<Record<string, unknown>>();
   const confirmed = await db
     .prepare(
-      "SELECT COUNT(*) AS n FROM delivery_request WHERE requester_identity_id = ? AND workspace_id = ? AND status = 'confirmed'",
+      "SELECT COUNT(*) AS n FROM delivery_booking WHERE requester_identity_id = ? AND status IN ('confirmed','with_driver')",
     )
-    .bind(identityId, workspaceId)
+    .bind(identityId)
     .first<Record<string, unknown>>();
   const weekly = await db
     .prepare(
-      "SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN offered_fare_minor IS NULL THEN 0 ELSE CAST(offered_fare_minor AS BIGINT) END),0) AS fare FROM delivery_request WHERE requester_identity_id = ? AND workspace_id = ? AND created_at >= ?",
+      "SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN offered_fare_minor IS NULL THEN 0 ELSE CAST(offered_fare_minor AS BIGINT) END),0) AS fare FROM delivery_booking WHERE requester_identity_id = ? AND created_at >= ?",
     )
-    .bind(identityId, workspaceId, now - 7 * DAY_MS)
+    .bind(identityId, now - 7 * DAY_MS)
     .first<Record<string, unknown>>();
   return [
     {
@@ -468,15 +475,20 @@ async function supplierFacts(db: Db, supplierProfileId: string): Promise<AskCont
 }
 
 async function driverFacts(db: Db, driverProfileId: string, now: number): Promise<AskContextFact[]> {
+  /* 4ب (08/12/2026): «المهام الجارية» للسائق على دفتر v2 = الطلبات
+   * المنتظرة لردّه أو لردّ صاحبها + المؤكدة + التي بيده (نفس حالة
+   * التنفيذ في النموذج ذي الـ12 حالة). المبالغ: استلامات cod المثبتة
+   * على تسليماته خلال آخر 30 يوماً — المصدر الحي (delivery_booking)
+   * بعد إسقاط daily_statement v1. */
   const open = await db
     .prepare(
-      "SELECT COUNT(*) AS n FROM delivery_request WHERE driver_profile_id = ? AND status IN ('awaiting_driver_response','confirmed')",
+      "SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND status IN ('awaiting_driver','awaiting_price_approval','confirmed','with_driver')",
     )
     .bind(driverProfileId)
     .first<Record<string, unknown>>();
   const monthAmounts = await db
     .prepare(
-      "SELECT COUNT(*) AS n, COALESCE(SUM(CAST(total_minor AS BIGINT)),0) AS total FROM daily_statement WHERE driver_profile_id = ? AND created_at >= ?",
+      "SELECT COUNT(*) AS n, COALESCE(SUM(CAST(cod_received_minor AS BIGINT)),0) AS total FROM delivery_booking WHERE driver_profile_id = ? AND delivered_at >= ? AND cod_received_minor IS NOT NULL",
     )
     .bind(driverProfileId, now - 30 * DAY_MS)
     .first<Record<string, unknown>>();
@@ -495,15 +507,15 @@ async function driverFacts(db: Db, driverProfileId: string, now: number): Promis
     },
     {
       id: "driver.monthly_statements",
-      label: "كشوف آخر ٣٠ يومًا",
+      label: "استلامات مبالغ آخر ٣٠ يومًا",
       value: Number(monthAmounts?.n ?? 0),
-      source: "سجل كشوفك اليومية",
+      source: "سجل مبالغ حجوزاتك",
     },
     {
       id: "driver.monthly_collection_minor",
-      label: "إجمالي المبالغ المصرّح بها آخر ٣٠ يومًا (قروش)",
+      label: "إجمالي المبالغ المستلمة عند التسليم آخر ٣٠ يومًا (قروش)",
       value: String(monthAmounts?.total ?? 0),
-      source: "سجل كشوفك اليومية — مجموع خادمي",
+      source: "سجل مبالغ حجوزاتك — مجموع خادمي",
     },
     {
       id: "driver.valid_documents",
@@ -535,10 +547,11 @@ async function publicMarketFacts(db: Db): Promise<AskContextFact[]> {
  * because every query is scoped by identity/assignment. */
 
 async function ownerPendingDecisionCount(db: Db, identityId: string): Promise<number> {
+  /* 4ب (08/12/2026): حالات v2 الجارية بانتظار قرار الطالب على دفتر v2. */
   const row = await db
     .prepare(
-      "SELECT COUNT(*) AS n FROM delivery_request " +
-        "WHERE requester_identity_id = ? AND status IN ('awaiting_driver_response','awaiting_requester_decision')",
+      "SELECT COUNT(*) AS n FROM delivery_booking " +
+        "WHERE requester_identity_id = ? AND status IN ('awaiting_driver','awaiting_price_approval')",
     )
     .bind(identityId)
     .first<Record<string, unknown>>();
@@ -554,9 +567,10 @@ async function vendorListingCount(db: Db, supplierProfileId: string): Promise<nu
 }
 
 async function driverOpenTaskCount(db: Db, driverProfileId: string): Promise<number> {
+  /* 4ب (08/12/2026): نفس طقم «المهام الجارية» أعلاه على دفتر v2. */
   const row = await db
     .prepare(
-      "SELECT COUNT(*) AS n FROM delivery_request WHERE driver_profile_id = ? AND status IN ('awaiting_driver_response','confirmed')",
+      "SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND status IN ('awaiting_driver','awaiting_price_approval','confirmed','with_driver')",
     )
     .bind(driverProfileId)
     .first<Record<string, unknown>>();

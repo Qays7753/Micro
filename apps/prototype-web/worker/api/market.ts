@@ -687,7 +687,10 @@ export async function marketOpsCounts(ctx: RouteContext, auth: AuthenticatedCont
     .prepare("SELECT COUNT(*) AS n FROM driver_profile WHERE status = 'approved'")
     .first<Record<string, unknown>>();
   const weeklyBookings = await db(ctx)
-    .prepare("SELECT COUNT(*) AS n FROM delivery_request WHERE created_at >= ?")
+    /* الجزء 4ب (08/12/2026): جدول delivery_request v1 مُسقط بالهجرة 0027 —
+     * عدّ الأسبوع يقرأ دفتر v2 الحي delivery_booking (نفس العدّ الأسبوعي
+     * في adminPanel.ts)؛ الاستعلام القديم كان يرمي 500 لأن الجدول غير موجود. */
+    .prepare("SELECT COUNT(*) AS n FROM delivery_booking WHERE created_at >= ?")
     .bind(now - 7 * DAY_MS)
     .first<Record<string, unknown>>();
   return jsonResponse({

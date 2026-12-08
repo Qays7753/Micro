@@ -24,7 +24,67 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.helpers.ts";
+import {
+  createApprovedDriver,
+  enableDeliveryV2,
+  setupExecutionPair,
+  type WorkerRefs,
+} from "./delivery.v2.helpers.ts";
+
+/* 4ب (08/12/2026): أدوات مسارات v2 المشتركة داخل هذا الجناح — إنشاء مسودة
+ * سائق (الخطوة 1 بصورة) وقراءة مشروع المالك وحجوزاته (كانت مسارات v1). */
+async function uploadDriverPhoto(worker: WorkerInstance, cookie: string): Promise<string> {
+  const response = await worker.fetch("/api/media?purpose=driver_photo", {
+    method: "POST",
+    headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie },
+    body: new Uint8Array([1, 2, 3, 4]),
+  });
+  const body = (await response.json()) as { media: { id: string } };
+  return body.media.id;
+}
+
+async function saveDraftStep1(
+  worker: WorkerInstance,
+  cookie: string,
+  displayName: string,
+  phone: string,
+): Promise<{ driverProfileId: string; reapplied?: boolean }> {
+  const photo = await uploadDriverPhoto(worker, cookie);
+  const response = await apiPost(worker, cookie, "/api/delivery-v2/driver/step", {
+    step: 1,
+    data: {
+      displayName,
+      phone,
+      nationalIdNo: Math.floor(Math.random() * 1e10)
+        .toString()
+        .padStart(10, "0"),
+      photoMediaId: photo,
+    },
+  });
+  expect(response.status).toBe(201);
+  return (await response.json()) as { driverProfileId: string; reapplied?: boolean };
+}
+
+async function ownerProjectId(worker: WorkerInstance, ownerCookie: string): Promise<string> {
+  const projects = await apiGet(worker, ownerCookie, "/api/delivery-v2/projects");
+  const body = (await projects.json()) as { projects: { id: string }[] };
+  expect(body.projects.length).toBeGreaterThan(0);
+  return body.projects[0]!.id;
+}
+
+async function ownerBookingRows(
+  worker: WorkerInstance,
+  ownerCookie: string,
+  projectId: string,
+): Promise<{ bookingId: string; driverName: string | null }[]> {
+  const response = await apiGet(worker, ownerCookie, `/api/delivery-v2/bookings?projectId=${projectId}`);
+  const view = (await response.json()) as {
+    waitingDecision: { bookingId: string; driverName: string | null }[];
+    upcoming: { bookingId: string; driverName: string | null }[];
+    ended: { bookingId: string; driverName: string | null }[];
+  };
+  return [...view.waitingDecision, ...view.upcoming, ...view.ended];
+}
 
 let worker: WorkerInstance;
 let adminCookie: string;
@@ -173,14 +233,12 @@ describe("G01 role lifecycle: supplier draft cancellation (immediate)", () => {
   });
 
   it("a driver draft cancels immediately — profile, vehicle and evidence rows gone", async () => {
+    /* 4ب (08/12/2026): المسودة تُبدأ بخطوة v2 الأولى (صورة + اسم + هاتف +
+     * رقم وطني) — مسار /api/driver/profile v1 أُزيل مع مخططه. */
+    await enableDeliveryV2(worker);
     const session = await signInAs(worker, { sub: "drv-draft1", email: "drv-draft1@example.test" });
     const cookie = session.cookieHeader;
-    const profileResponse = await apiPost(worker, cookie, "/api/driver/profile", {
-      displayName: "سائق مسودة",
-      phone: "+962790300001",
-      serviceAreas: ["عمان"],
-    });
-    const profile = (await profileResponse.json()) as { driverProfileId: string };
+    const profile = await saveDraftStep1(worker, cookie, "سائق مسودة", "962790300001");
     const cancel = await apiPost(worker, cookie, "/api/account/roles/driver/cancel-draft", {});
     expect(cancel.status).toBe(200);
     const db = await rawDb(worker);
@@ -360,20 +418,24 @@ describe("G01 role re-add (owner supplement §10.1-1): a removed role is re-adde
       driver.driverProfileId,
       ownerWorkspaceId,
     );
-    // Terminate the booking honestly, then remove the role (no ongoing booking).
-    await apiPost(worker, driver.cookie, `/api/driver/requests/${bookingId}/cancel`, {
-      reason: "إنهاء لإجراء اختبار الإضافة من جديد",
-    });
+    // Terminate the booking honestly (v2 G-09 driver cancel with a closed
+    // reason key), then remove the role (no ongoing booking).
+    const cancelBooking = await apiPost(
+      worker,
+      driver.cookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/cancel`,
+      {
+        reasonKey: "car_broke_down",
+      },
+    );
+    expect(cancelBooking.status).toBe(200);
     const remove = await apiPost(worker, driver.cookie, "/api/account/roles/driver/remove", {});
     expect(remove.status).toBe(200);
     // Re-apply through the normal save path: a NEW draft row (201, new id).
-    const save = await apiPost(worker, driver.cookie, "/api/driver/profile", {
-      displayName: "سائق عاد بطلب جديد",
-      phone: "+962790000010",
-      serviceAreas: ["عمان"],
-    });
-    expect(save.status).toBe(201);
-    const saved = (await save.json()) as { driverProfileId: string; reapplied?: boolean };
+    /* 4ب (08/12/2026): إعادة التقديم عبر الخطوة الأولى من مسار v2 — القرار
+     * 2026-11-21 «الإضافة من «حسابي» في أي وقت» (كان مسار v1 المحذوف). */
+    await enableDeliveryV2(worker);
+    const saved = await saveDraftStep1(worker, driver.cookie, "سائق عاد بطلب جديد", "962790000010");
     expect(saved.driverProfileId).not.toBe(driver.driverProfileId);
     expect(saved.reapplied).toBe(true);
     const db = await rawDb(worker);
@@ -389,10 +451,11 @@ describe("G01 role re-add (owner supplement §10.1-1): a removed role is re-adde
       .first<{ n: number }>();
     expect(Number(oldVehicles!.n)).toBeGreaterThan(0); // preserved archived, never deleted
     // The requester's record of the old booking keeps the «مستخدم سابق» mask.
-    const overview = (await (await apiGet(worker, owner.cookieHeader, "/api/delivery/overview")).json()) as {
-      requests: { id: string; driverName: string | null }[];
-    };
-    const oldBooking = overview.requests.find(request => request.id === bookingId);
+    /* 4ب: قائمة حجوزات الطالب على v2 (كان /api/delivery/overview v1) — القناع
+     * في وجه الطالب من bookingViews. */
+    const projectId = await ownerProjectId(worker, owner.cookieHeader);
+    const rows = await ownerBookingRows(worker, owner.cookieHeader, projectId);
+    const oldBooking = rows.find(request => request.bookingId === bookingId);
     expect(oldBooking?.driverName).toBe("مستخدم سابق");
     // The NEW application starts from the beginning: draft → submit needs its
     // own evidence; the admin approval is the normal flow (not a restoration).
@@ -401,8 +464,11 @@ describe("G01 role re-add (owner supplement §10.1-1): a removed role is re-adde
       .bind(saved.driverProfileId)
       .first<{ status: string }>();
     expect(newProfileStatus!.status).toBe("draft");
-    const submitTooEarly = await apiPost(worker, driver.cookie, "/api/driver/submit", {});
-    expect(submitTooEarly.status).toBe(400); // identity+license of the NEW application required first
+    const submitTooEarly = await apiPost(worker, driver.cookie, "/api/delivery-v2/driver/submit", {
+      consentMicro: true,
+      consentPersonal: true,
+    });
+    expect(submitTooEarly.status).toBe(400); // steps_incomplete — الخطوة 1 وحدها لا تُرسل
     const auditRow = await db
       .prepare(
         "SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'driver_role_reapplied' AND result = 'success'",
@@ -447,12 +513,16 @@ describe("G01 role lifecycle: driver removal — «لا يُزال دوره وع
       driver.driverProfileId,
       ownerWorkspaceId,
     );
-    // Terminate the booking honestly (the driver cancels before pickup with
-    // a written reason → 'cancelled', a terminal state — nothing «جارٍ»
-    // remains; Q106 د-3).
-    const cancel = await apiPost(worker, driver.cookie, `/api/driver/requests/${bookingId}/cancel`, {
-      reason: "تعطلت المركبة قبل الاستلام — إنهاء الاختبار",
-    });
+    // Terminate the booking honestly (the v2 driver cancel with a closed
+    // reason key → 'cancelled', a terminal state — nothing «جارٍ» remains).
+    const cancel = await apiPost(
+      worker,
+      driver.cookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/cancel`,
+      {
+        reasonKey: "car_broke_down",
+      },
+    );
     expect(cancel.status).toBe(200);
     const remove = await apiPost(worker, driver.cookie, "/api/account/roles/driver/remove", {});
     expect(remove.status).toBe(200);
@@ -463,43 +533,53 @@ describe("G01 role lifecycle: driver removal — «لا يُزال دوره وع
       .first<{ status: string; removed_at: number | null }>();
     expect(profile!.status).toBe("removed");
     expect(profile!.removed_at).not.toBeNull();
-    // The directory and the public profile no longer expose him.
-    const directory = (await (await apiGet(worker, null, "/api/delivery/drivers")).json()) as {
-      drivers: { driverProfileId: string }[];
+    // The v2 directory and the public profile no longer expose him.
+    /* 4ب (08/12/2026): دليل v2 العام (كان /api/delivery/drivers v1) — الحالة
+     * الوحيدة الظاهرة «approved» فالمُزال يختفي تلقائياً؛ وملفه العام
+     * (V-02 قرار 14) يظهر البطاقة الصادقة «غير متاح» بلا سبب — بلا هاتف
+     * ولا خطوط ولا أسعار. */
+    const directory = (await (await apiGet(worker, null, "/api/delivery-v2/directory")).json()) as {
+      levels: { drivers: { driverProfileId: string }[] }[];
     };
-    expect(directory.drivers.find(d => d.driverProfileId === driver.driverProfileId)).toBeUndefined();
-    const publicProfile = await apiGet(worker, null, `/api/delivery/drivers/${driver.driverProfileId}`);
-    expect(publicProfile.status).toBe(404);
+    const directoryDrivers = directory.levels.flatMap(level => level.drivers);
+    expect(directoryDrivers.find(d => d.driverProfileId === driver.driverProfileId)).toBeUndefined();
+    const publicProfile = (await (
+      await apiGet(worker, owner.cookieHeader, `/api/delivery-v2/directory/profile/${driver.driverProfileId}`)
+    ).json()) as { profile: { availability: string; phone: string | null; routes: unknown[] } };
+    expect(publicProfile.profile.availability).toBe("unavailable");
+    expect(publicProfile.profile.phone).toBeNull();
+    expect(publicProfile.profile.routes).toHaveLength(0);
     // The booking ROW survives untouched (never deleted).
     const bookingRow = await db
-      .prepare("SELECT status FROM delivery_request WHERE id = ?")
+      .prepare("SELECT status FROM delivery_booking WHERE id = ?")
       .bind(bookingId)
       .first<{ status: string }>();
     expect(bookingRow!.status).toBe("cancelled");
-    // His own portal still opens and reports the honest removed state.
-    const portal = (await (await apiGet(worker, driver.cookie, "/api/driver/portal")).json()) as {
-      driver: { status: string } | null;
+    // His own state view still opens and reports the honest removed state.
+    const state = (await (await apiGet(worker, driver.cookie, "/api/delivery-v2/driver")).json()) as {
+      state: { application: { status: string | null } | null };
     };
-    expect(portal.driver?.status).toBe("removed");
+    expect(state.state.application?.status).toBe("removed");
     /* Owner supplement §10.1-1 (2026-11-22): a save after removal is now a
      * NEW application (a fresh draft row — proven in the re-add suite); here
      * we pin that it is NOT a restoration: the removed row keeps its state
      * and stays out of the public directory. */
-    const save = await apiPost(worker, driver.cookie, "/api/driver/profile", {
-      displayName: "سائق يحاول العودة",
-      phone: "+962790300010",
-      serviceAreas: ["عمان"],
-    });
-    expect(save.status).toBe(201);
+    await enableDeliveryV2(worker);
+    const save = await saveDraftStep1(worker, driver.cookie, "سائق يحاول العودة", "962790300010");
+    expect(save.driverProfileId).not.toBe(driver.driverProfileId);
     const oldRow = await db
       .prepare("SELECT status FROM driver_profile WHERE id = ?")
       .bind(driver.driverProfileId)
       .first<{ status: string }>();
     expect(oldRow!.status).toBe("removed"); // never restored by the re-application
-    const directoryAfter = (await (await apiGet(worker, null, "/api/delivery/drivers")).json()) as {
-      drivers: { driverProfileId: string }[];
+    const directoryAfter = (await (await apiGet(worker, null, "/api/delivery-v2/directory")).json()) as {
+      levels: { drivers: { driverProfileId: string }[] }[];
     };
-    expect(directoryAfter.drivers.find(d => d.driverProfileId === driver.driverProfileId)).toBeUndefined();
+    expect(
+      directoryAfter.levels
+        .flatMap(level => level.drivers)
+        .find(d => d.driverProfileId === driver.driverProfileId),
+    ).toBeUndefined();
     // Audited.
     const auditRow = await db
       .prepare(
@@ -520,30 +600,29 @@ describe("G01 role lifecycle: driver removal — «لا يُزال دوره وع
       driver.driverProfileId,
       ownerWorkspaceId,
     );
-    await apiPost(worker, driver.cookie, `/api/driver/requests/${bookingId}/cancel`, {
-      reason: "تعطلت المركبة قبل الاستلام — إنهاء اختبار القناع",
+    await apiPost(worker, driver.cookie, `/api/delivery-v2/driver/bookings/${bookingId}/cancel`, {
+      reasonKey: "car_broke_down",
     });
     await apiPost(worker, driver.cookie, "/api/account/roles/driver/remove", {});
-    // The requester's overview card: the former-user mask, not the name.
-    const overview = (await (await apiGet(worker, owner.cookieHeader, "/api/delivery/overview")).json()) as {
-      requests: { id: string; driverName: string | null }[];
-    };
-    const card = overview.requests.find(r => r.id === bookingId);
+    // The requester's bookings card: the former-user mask, not the name.
+    /* 4ب (08/12/2026): قائمة حجوزات الطالب على v2 — القناع في وجه الطالب. */
+    const projectId = await ownerProjectId(worker, owner.cookieHeader);
+    const rows = await ownerBookingRows(worker, owner.cookieHeader, projectId);
+    const card = rows.find(r => r.bookingId === bookingId);
     expect(card?.driverName).toBe("مستخدم سابق");
     // The requester's detail view: masked name, no contact.
     const detail = (await (
-      await apiGet(worker, owner.cookieHeader, `/api/delivery/requests/${bookingId}`)
+      await apiGet(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${bookingId}`)
     ).json()) as {
-      driver: { profile: { displayName: string; phone?: string } };
+      booking: { counterpart: { displayName: string | null; phone: string | null } };
     };
-    expect(detail.driver.profile.displayName).toBe("مستخدم سابق");
-    expect(detail.driver.profile.phone).toBeUndefined();
-    // The removed driver's OWN view of the same record keeps his identity.
-    const own = (await (
-      await apiGet(worker, driver.cookie, `/api/delivery/requests/${bookingId}`)
-    ).json()) as {
-      driver: { profile: { displayName: string } };
+    expect(detail.booking.counterpart.displayName).toBe("مستخدم سابق");
+    expect(detail.booking.counterpart.phone).toBeNull();
+    // The removed driver's OWN surface keeps his identity (D-13: his state
+    // view carries his real name — never the mask).
+    const own = (await (await apiGet(worker, driver.cookie, "/api/delivery-v2/driver")).json()) as {
+      state: { profile: { displayName: string | null } };
     };
-    expect(own.driver.profile.displayName).not.toBe("مستخدم سابق");
+    expect(own.state.profile.displayName).not.toBe("مستخدم سابق");
   });
 });

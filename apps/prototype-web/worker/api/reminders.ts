@@ -16,12 +16,7 @@
 
 import { notify } from "../audit.ts";
 import { nowMs } from "../clock.ts";
-import {
-  CONFIRMATION_REMINDER_MS,
-  EVIDENCE_REMINDER_MS,
-  LISTING_FRESHNESS_HIDE_MS,
-  LISTING_FRESHNESS_REMINDER_MS,
-} from "../env.ts";
+import { EVIDENCE_REMINDER_MS, LISTING_FRESHNESS_HIDE_MS, LISTING_FRESHNESS_REMINDER_MS } from "../env.ts";
 import type { Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
@@ -30,9 +25,7 @@ import type { AuthenticatedContext } from "../auth/session.ts";
 export interface ReminderRunSummary {
   freshnessReminders: number;
   expiryNotices: number;
-  confirmationReminders: number;
   evidenceReminders: number;
-  responseExpiryNotices: number;
   processedAt: number;
 }
 
@@ -42,9 +35,7 @@ export async function processDueReminders(db: Db, now: number): Promise<Reminder
   const summary: ReminderRunSummary = {
     freshnessReminders: 0,
     expiryNotices: 0,
-    confirmationReminders: 0,
     evidenceReminders: 0,
-    responseExpiryNotices: 0,
     processedAt: now,
   };
 
@@ -92,31 +83,13 @@ export async function processDueReminders(db: Db, now: number): Promise<Reminder
     }
   }
 
-  // (2) Delivery requester confirmation (contract 21 §3.2-5): ONE engineering
-  // reminder 24h after the wait opened. Silence never closes anything (OD16).
-  const awaitingConfirmations = await db
-    .prepare(
-      "SELECT e.request_id, e.confirmation_requested_at, r.requester_identity_id FROM delivery_execution e " +
-        "JOIN delivery_request r ON r.id = e.request_id " +
-        "WHERE e.confirmation_status = 'awaiting_requester_confirmation' AND e.confirmation_requested_at IS NOT NULL " +
-        "AND e.confirmation_requested_at <= ?",
-    )
-    .bind(now - CONFIRMATION_REMINDER_MS)
-    .all<{ request_id: string; confirmation_requested_at: number; requester_identity_id: string }>();
-  for (const waiting of awaitingConfirmations.results) {
-    await notify(
-      db,
-      {
-        identityId: String(waiting.requester_identity_id),
-        type: "confirmation_requested",
-        targetPath: `/delivery/booking/${String(waiting.request_id)}`,
-        payload: { requestId: String(waiting.request_id) },
-        idempotencyKey: `confirmation-reminder:${waiting.request_id}:${Number(waiting.confirmation_requested_at)}`,
-      },
-      now,
-    );
-    summary.confirmationReminders += 1;
-  }
+  /* (2) Delivery requester confirmation (contract 21 §3.2-5) — أزيل في
+   * الجزء 4ب (08/12/2026): كان يقرأ delivery_execution/delivery_request
+   * المسقطين فقوض النبضة كلها بخطأ «جدول غير موجود»؛ ذكريات التوصيل
+   * الحية كلها في المهمة المجدولة المعزولة لديليفري v2 (العزل الموثق في
+   * scheduledTask.ts: لا شيء هنا يستدعيها ولا شيء هناك يستدعي هذا —
+   * تذكير التأكيد/الالتقاط/يوم التسليم/auto_close في executionTaskRules،
+   * وتغطيتها في delivery.v2.execution.test.ts). */
 
   // (3) Driver evidence expiry (OD31): approaching expiry only — an evidence
   // with a CLEAR date within 7 days gets one reminder to its driver; the
@@ -144,33 +117,10 @@ export async function processDueReminders(db: Db, now: number): Promise<Reminder
     summary.evidenceReminders += 1;
   }
 
-  // (4) G09 (القرار النهائي د-6 — Post-Group 6 Wave 3): مهلة الرد المنتهية
-  // تُبلّغ صاحب الحجز مرة واحدة — كل المهل على ساعة الخادم (الحالة تُحسب
-  // قراءةً في effectiveRequestStatus؛ هذا التنبيه فقط، لا تغيير حالة).
-  // الحجز يبقى قابلًا للاستبدال بزر «احجز سائقًا آخر» في الواجهة؛ قبول
-  // متأخر بعد المهلة مرفوض 410 من آلة الحالات نفسها (لا عودة صامتة).
-  const expiredWindows = await db
-    .prepare(
-      "SELECT id, requester_identity_id, response_deadline_at FROM delivery_request " +
-        "WHERE status IN ('awaiting_driver_response', 'awaiting_requester_decision') " +
-        "AND response_deadline_at IS NOT NULL AND response_deadline_at <= ?",
-    )
-    .bind(now)
-    .all<{ id: string; requester_identity_id: string; response_deadline_at: number }>();
-  for (const expired of expiredWindows.results) {
-    await notify(
-      db,
-      {
-        identityId: String(expired.requester_identity_id),
-        type: "response_window_expired",
-        targetPath: `/delivery/booking/${String(expired.id)}`,
-        payload: { requestId: String(expired.id) },
-        idempotencyKey: `response-expired:${expired.id}:${Number(expired.response_deadline_at)}`,
-      },
-      now,
-    );
-    summary.responseExpiryNotices += 1;
-  }
+  /* (4) G09 (مهلة الرد المنتهية) — أزيل في الجزء 4ب (08/12/2026) بنفس
+   * أساس (3): مهلة الرد في نموذج v2 ذات الـ12 حالة تنتهي بقاعدة
+   * expire_unanswered_requests المجدولة (dv2_o_request_expired للطالب
+   * وdv2_d_request_expired للسائق — scheduledTask.ts)؛ لا مسار v1 هنا. */
 
   return summary;
 }

@@ -56,7 +56,9 @@ export function DeliveryV2Gate({ children }: { children: ReactNode }) {
         title={t("v2.closed.title")}
         description={t("v2.closed.body")}
         action={
-          <Button action="secondary" onClick={() => navigate("/delivery")}>
+          /* الجزء 4ب (08/12/2026): القائم v1 أُزيل — العودة إلى الرئيسية
+           * فقط (لا رابط إلى سطح مزال). */
+          <Button action="secondary" onClick={() => navigate("/")}>
             {t("v2.closed.back")}
           </Button>
         }

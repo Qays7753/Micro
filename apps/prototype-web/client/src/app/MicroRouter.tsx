@@ -9,7 +9,7 @@
  * واسأل والمشرف وملف المالك والإعدادات والتأسيس.
  */
 import { lazy, Suspense, useState } from "react";
-import { Redirect, Route, Switch } from "wouter";
+import { Redirect, Route, Switch, useParams } from "wouter";
 import { MicroAppShell } from "@/components/layout/MicroAppShell";
 import { StartupGate } from "@/app/StartupGate";
 /* بوابة الدخول (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2): غلاف
@@ -20,6 +20,19 @@ import { StartupGate } from "@/app/StartupGate";
 import { requireSession } from "@/app/RequireNetworkSession";
 /* W3 (brand launch splash): one-shot in-app launch splash at the existing startup boundary. */
 import { BrandLaunchSplash } from "@/components/brand/BrandLaunchSplash";
+
+/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): إحالتان قديمتان
+ * بمعرّف — wouter's Redirect لا يعوّض معاملات المسار، فالحاملان الصغيران
+ * أدناه يقرآن المعرف ويحوّلان إلى نظيره v2 الحي (النمط الموثّق نفسه
+ * لإحالات /setup و/finance/more: حامل تحويل لا صفحة). */
+function LegacyBookingParamRedirect() {
+  const params = useParams<{ id?: string }>();
+  return <Redirect to={`/v2/bookings/${params.id ?? ""}`} />;
+}
+function LegacyDriverBookingParamRedirect() {
+  const params = useParams<{ id?: string }>();
+  return <Redirect to={`/v2/driver/requests/${params.id ?? ""}`} />;
+}
 
 /* M5.2 (مانج-في₂ المرحلة 5 — UX §1): «مشروعي الآن» P-10 — وجهة الفتح
  * دائمًا؛ التطبيق يفتح عليه، وبغياب مشروع مالي يحوّل إلى P-01 (الورقة
@@ -94,11 +107,10 @@ const ManageOpCancelOperationPage = lazy(() => import("@/pages/manage/OpCancelOp
 const Tools = lazy(() => import("@/pages/Tools"));
 /* NAV-001: السوق — المقعد الخامس، إعلان «قريبًا» صادق بلا أي أثر مالي. */
 const Market = lazy(() => import("@/pages/Market"));
-const Delivery = lazy(() => import("@/pages/Delivery"));
-const DeliveryBookingEditor = lazy(() => import("@/pages/DeliveryBookingEditor"));
-const DeliveryBookingDetail = lazy(() => import("@/pages/DeliveryBookingDetail"));
-const DeliveryDrivers = lazy(() => import("@/pages/DeliveryDrivers"));
-const DeliveryReviewQueue = lazy(() => import("@/pages/DeliveryReviewQueue"));
+/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): صفحات v1 الخمس
+ * لمالك المشروع وطابور مراجعة الوثائق حُذفت مع مساراتها الخادمية كاملة —
+ * المسارات السبعة القديمة تبقى إحالات صادقة إلى بدائلها v2 الحية حتى لا
+ * ينكسر أي رابط قديم محفوظ (نمط /setup و/finance/more نفسه). */
 /* ديليفري v2 (خطة التسليم 2أ): G-03/G-05 خلف بوابة المفتاح delivery_v2
  * (مغلق حتى 4ج) وبوابة الجلسة — الإشعارات تُطلب بجلسة موثّقة. */
 const DeliveryNotificationsPage = lazy(() => import("@/pages/delivery/DeliveryNotificationsPage"));
@@ -191,14 +203,11 @@ function DeliveryV2GateLazyWrapped(Page: React.ComponentType) {
     );
   };
 }
-const DriverPortal = lazy(() => import("@/pages/DriverPortal"));
-/* EX-D21 (Phase B): مدخل Ask Micro الشامل — عمق موحد للسياقين. */
 const AskMicro = lazy(() => import("@/pages/AskMicro"));
 /* Post-Group 6 continuous completion (G02 — Q129): لوحة المشرف — وحدة
  * منفصلة بمسار وتخطيط خاصين (pages/admin + application/admin) يسهل فصلها
  * لاحقًا؛ محمية من الخادم (كل مساراتها admin-only). */
 const AdminPanel = lazy(() => import("@/pages/admin/AdminPanel"));
-const DriverBookingDetail = lazy(() => import("@/pages/DriverBookingDetail"));
 /* صفحة الخصوصية (الجزء 2): مسار عام بلا بوابة — رابطها في سطر الموافقة
  * تحت زر الدخول بحساب Google، ومرجع التواصل فيها بأمر المالك. */
 const Privacy = lazy(() => import("@/pages/Privacy"));
@@ -314,21 +323,33 @@ export function MicroRouter() {
             <Route path="/market/vendor/:id" component={MarketListingEditor} />
             <Route path="/market/listing/:id" component={MarketListingDetail} />
             <Route path="/market/review" component={MarketReview} />
-            {/* EX-D18 (عقد 26 §8): تجربة صاحب المشروع للتوصيل أسطح قارئة
-                ومحررها عمق؛ بوابة السائق /driver سياق مستقل تمامًا (OD01). */}
-            <Route path="/delivery" component={Delivery} />
-            <Route path="/delivery/booking/new" component={DeliveryBookingEditor} />
-            <Route path="/delivery/booking/:id" component={DeliveryBookingDetail} />
-            <Route path="/delivery/drivers" component={DeliveryDrivers} />
-            {/* طابور مراجعة التوصيل للمراجع المخول (OD17/OD22/OD28–OD31) —
-                سطح قارئ كطابور مراجعة السوق (عقد 26 §8). */}
-            <Route path="/delivery/review" component={DeliveryReviewQueue} />
-            <Route path="/driver" component={DriverPortal} />
-            <Route path="/driver/booking/:id" component={DriverBookingDetail} />
+            {/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): كل مسار v1
+                قديم يُحوَّل إلى بديله v2 الحي — لا رابط قديم يعطي صفحة
+                مكسورة أبدًا (نمط إحالات /setup و/finance/more الموثّق):
+                بيت التوصيل → حجوزاتي v2، المحرر → نموذج v2، التفاصيل
+                بالمعرّف نفسه، سائقوني → الدليل العام v2، طابور مراجعة
+                الوثائق → وثائق الإدارة v2، وبوابة السائق المستقلة (OD01)
+                استُبدلت بشريط السائق الخاص (م.2) → طلبات السائق v2. */}
+            <Route path="/delivery">
+              <Redirect to="/v2/bookings" />
+            </Route>
+            <Route path="/delivery/booking/new">
+              <Redirect to="/v2/booking/new" />
+            </Route>
+            <Route path="/delivery/booking/:id" component={LegacyBookingParamRedirect} />
+            <Route path="/delivery/drivers">
+              <Redirect to="/v2/directory" />
+            </Route>
+            <Route path="/delivery/review">
+              <Redirect to="/v2/admin/delivery/documents" />
+            </Route>
+            <Route path="/driver">
+              <Redirect to="/v2/driver/requests" />
+            </Route>
+            <Route path="/driver/booking/:id" component={LegacyDriverBookingParamRedirect} />
             {/* ديليفري v2 (خطة التسليم 2أ بند 6/7): G-03 صندوق الإشعارات
                 وG-05 تفعيل الإشعارات وتجربتها — خلف بوابة المفتاح الصادقة
-                وببوابة الجلسة؛ المسار القائم /driver و/delivery كما هي
-                حتى إزالة القديم في 4ب. */}
+                وببوابة الجلسة؛ 4ب: القديم أُزيل والإحالات أعلاه تحمله. */}
             <Route path="/v2/notifications" component={requireSession(DeliveryNotificationsRoute)} />
             <Route
               path="/v2/notifications/setup"

@@ -82,10 +82,16 @@ async function loadDirectoryDrivers(db: Db): Promise<DriverRowLite[]> {
   }));
 }
 
-/** متوسط تقييم كل السائقين المعتمدين (قرار 12) — قاعدة فارغة ⇒ 0 صادق. */
+/** متوسط تقييم كل السائقين المعتمدين (قرار 12) — قاعدة فارغة ⇒ 0 صادق.
+ * ديليفري v2 — الجزء 4ب (08/12/2026): المصدر صار دفتر v2 (delivery_rating
+ * — نفس قاعدة rating.ts: المحسوب = غير المُزال بقرار إدارة IS NOT TRUE
+ * بقرار 15)؛ كان يقرأ جدول task_rating المسقط (شوهد دائماً فارغاً —
+ * السمعة الحية كانت تكتب delivery_rating حصراً). */
 async function allDriversAverageRating(db: Db): Promise<number> {
   const row = await db
-    .prepare("SELECT COALESCE(AVG(r.stars), 0) AS avg_stars FROM task_rating r WHERE r.status = 'accepted'")
+    .prepare(
+      "SELECT COALESCE(AVG(r.stars), 0) AS avg_stars FROM delivery_rating r WHERE r.objection_removed IS NOT TRUE",
+    )
     .first<Record<string, unknown>>();
   if (row === null || row.avg_stars === undefined || row.avg_stars === null) return 0;
   return Number(row.avg_stars);
@@ -98,10 +104,11 @@ async function driverStats(
   const stats = new Map<string, { ownRating: number; completed: number }>();
   if (driverProfileIds.length === 0) return stats;
   // قراءة مجمعة واحدة بلا ربط مصفوفات (D1-style binds): كل الصفوف ثم مطابقة في الذاكرة
+  // (4ب: المصدر delivery_rating v2 — غير المُزال بقرار إدارة؛ كان task_rating v1)
   const ratingRows = await db
     .prepare(
-      "SELECT driver_profile_id, COALESCE(AVG(stars), 0) AS avg_stars FROM task_rating " +
-        "WHERE status = 'accepted' GROUP BY driver_profile_id",
+      "SELECT driver_profile_id, COALESCE(AVG(stars), 0) AS avg_stars FROM delivery_rating " +
+        "WHERE objection_removed IS NOT TRUE GROUP BY driver_profile_id",
     )
     .all<Record<string, unknown>>();
   const completedRows = await db
