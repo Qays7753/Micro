@@ -24,7 +24,8 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, type WorkerRefs } from "./delivery.v2.helpers.ts";
+import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
+import { putSetting } from "../db/db.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;
@@ -134,68 +135,46 @@ describe("workspace: personal workspace and capability enforcement", () => {
   });
 
   it("a disabled delivery capability fails closed for booking creation", async () => {
+    /* 4ب (08/12/2026): مفتاح القتل الحي في v2 هو علم delivery_v2 نفسه
+     * (فشل مغلق 503 — كان ميزة مساحة العمل delivery_enabled على مسار v1)؛
+     * إرسال الحجز الحقيقي عبر مسار v2 (كان POST /api/delivery/requests). */
     const refs: WorkerRefs = { worker, adminCookie };
     const driver = await createApprovedDriver(refs, "ws-driver-1@example.test", "ws-driver-1");
     const owner = await signInAs(worker, { sub: "ws-o1", email: "ws-o1@example.test" });
-    const wsO1 = await createWorkspace(worker, owner.cookieHeader, "مشروع الحجز");
-    const first = await apiPost(worker, owner.cookieHeader, "/api/delivery/requests", {
-      driverProfileId: driver.driverProfileId,
-      needType: "deliver_to_customer",
-      loadClass: "small",
-      weightBand: "under_10kg",
-      pieceCount: 2,
-      pricingMode: "prepriced",
-      offeredFareMinor: "300",
-      workspaceId: wsO1,
-      payload: {
-        pickup: {
-          governorate: "عمان",
-          area: "تلاع العلي",
-          name: "ورشة",
-          phone: "+962795555001",
-          address: "شارع 1",
-        },
-        dropoff: {
-          governorate: "الزرقاء",
-          area: "هاشمي الشمالي",
-          name: "زبون",
-          phone: "+962795555002",
-          address: "شارع 2",
-        },
-      },
-    });
-    expect(first.status).toBe(201);
+    const bookingId = await setupExecutionPair(
+      worker,
+      owner.cookieHeader,
+      driver.cookie,
+      driver.driverProfileId,
+    );
+    expect(bookingId).toBeTruthy();
     const db = await rawDb(worker);
-    await db.prepare("UPDATE workspace SET delivery_enabled = 0").run();
-    const create = await apiPost(worker, owner.cookieHeader, "/api/delivery/requests", {
+    /* اقرأ المشروع قبل إطفاء العلم (مسارات v2 كلها خلفه). */
+    const projects = await apiGet(worker, owner.cookieHeader, "/api/delivery-v2/projects");
+    const projectId = ((await projects.json()) as { projects: { id: string }[] }).projects[0]!.id;
+    await putSetting(db, "delivery_v2", false, "test", 1);
+    const now = Date.now();
+    const create = await apiPost(worker, owner.cookieHeader, "/api/delivery-v2/booking/send", {
+      projectId,
       driverProfileId: driver.driverProfileId,
-      needType: "deliver_to_customer",
-      loadClass: "small",
-      weightBand: "under_10kg",
-      pieceCount: 2,
-      pricingMode: "prepriced",
-      offeredFareMinor: "300",
-      workspaceId: wsO1,
-      payload: {
-        pickup: {
-          governorate: "عمان",
-          area: "تلاع العلي",
-          name: "ورشة",
-          phone: "+962795555001",
-          address: "شارع 1",
-        },
-        dropoff: {
-          governorate: "الزرقاء",
-          area: "هاشمي الشمالي",
-          name: "زبون",
-          phone: "+962795555002",
-          address: "شارع 2",
-        },
+      draftId: `dft-ws-off-${now}`,
+      draft: {
+        needType: "deliver_to_customer",
+        from: { governorate: "عمان", area: "تلاع العلي", description: "ورشة" },
+        to: { governorate: "الزرقاء", area: "هاشمي الشمالي", description: "شارع 2" },
+        contactPerson: { name: "زبون", phone: "962795555002" },
+        readyFrom: now + 2 * 24 * 60 * 60 * 1000,
+        arrivalStart: now + 2 * 24 * 60 * 60 * 1000,
+        arrivalEnd: now + 2 * 24 * 60 * 60 * 1000 + 5 * 60 * 60 * 1000,
+        load: { loadClass: "small", weightBand: "under_10kg", pieceCount: 2, description: null },
+        cod: null,
+        notes: null,
       },
     });
-    expect(create.status).toBe(403);
+    expect(create.status).toBe(503);
     const body = (await create.json()) as { error: { code: string } };
-    expect(body.error.code).toBe("workspace_capability_disabled");
+    expect(body.error.code).toBe("delivery_v2_disabled");
+    await putSetting(db, "delivery_v2", true, "test", 1);
   });
 
   it("records of another workspace are never visible to a non-member (cross-workspace denial)", async () => {
@@ -420,10 +399,12 @@ describe("ask micro: universal permission-scoped boundary (EX-D21)", () => {
     await createWorkspace(worker, owner.cookieHeader, "مشروع حدود الكتابة");
     await grantAskConsent(worker, owner.cookieHeader);
     const db = await rawDb(worker);
-    const before = (await db.prepare("SELECT COUNT(*) AS n FROM delivery_event").first<{ n: number }>())?.n;
+    /* 4ب (08/12/2026): سطح المنتج المراقب على دفتر v2 (كان delivery_event v1
+     * المسقط — يهبط الاختبار بخطأ «جدول غير موجود»). */
+    const before = (await db.prepare("SELECT COUNT(*) AS n FROM delivery_booking_event").first<{ n: number }>())?.n;
     await apiGet(worker, owner.cookieHeader, "/api/ask/status");
     await apiPost(worker, owner.cookieHeader, "/api/ask", { question: "سؤال اختبار الحدود" });
-    const after = (await db.prepare("SELECT COUNT(*) AS n FROM delivery_event").first<{ n: number }>())?.n;
+    const after = (await db.prepare("SELECT COUNT(*) AS n FROM delivery_booking_event").first<{ n: number }>())?.n;
     expect(after).toBe(before);
   });
 });

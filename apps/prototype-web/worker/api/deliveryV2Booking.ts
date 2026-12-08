@@ -27,6 +27,9 @@ import { audit } from "../audit.ts";
 import { rowString, type Db } from "../db/db.ts";
 import { authenticate } from "../api/auth.ts";
 import { deliveryV2Enabled } from "../application/delivery/settings.ts";
+/* 4ب (08/12/2026): حد قراءة الضيف نفسه الذي كان على مسارات v1 العامة
+ * (F-09 — تحكم إساءة الاستخدام) ينزل على قراءات الدليل العام v2. */
+import { enforceGuestReadLimit } from "../ratelimit.ts";
 import {
   listDirectory,
   getDriverPublicProfile,
@@ -133,6 +136,10 @@ async function loadSelfDriverProfileId(db: Db, auth: AuthenticatedContext): Prom
 /* ─── V-01/V-02 + O-01/O-02/O-04: الدليل وملف السائق ─────────────────── */
 
 async function getDirectory(ctx: RouteContext, auth: AuthenticatedContext | null): Promise<Response> {
+  /* 4ب (08/12/2026): F-09 — حد قراءة الضيف على القراءة العامة المجهولة. */
+  if (auth === null) {
+    await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
+  }
   const params = ctx.url.searchParams;
   const filter: DirectoryFilter = {
     fromGovernorate: params.get("from"),
@@ -166,6 +173,10 @@ async function getDirectory(ctx: RouteContext, auth: AuthenticatedContext | null
 }
 
 async function getDriverEntry(ctx: RouteContext, auth: AuthenticatedContext | null): Promise<Response> {
+  /* 4ب (08/12/2026): F-09 — حد قراءة الضيف على القراءة العامة المجهولة. */
+  if (auth === null) {
+    await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
+  }
   const driverNo = Number(pathId(ctx, "driverNo"));
   if (!Number.isInteger(driverNo) || driverNo <= 0) {
     throw new HttpError(400, "bad_request", { field: "driverNo" });
@@ -416,7 +427,37 @@ async function getBooking(ctx: RouteContext, auth: AuthenticatedContext): Promis
     const selfDriverProfileId = await loadSelfDriverProfileId(ctx.env.DB, auth);
     if (selfDriverProfileId !== null && selfDriverProfileId === rowString(row, "driver_profile_id")) {
       viewer = { kind: "driver", driverProfileId: selfDriverProfileId };
+      /* عقد 22 §4 (4ب 08/12/2026): قراءة السائق المعيَّن لتفاصيل الحجز —
+       * تفاصيل الطرف المقابل وبيانات المستلم تحت الإفصاح المسموح — تُدقَّق
+       * بوسم النطاق حصراً **بلا أي نسخة محتوى** (لا يظهر الهاتف في السجل
+       * إطلاقاً)؛ كان الفحص على مسارات v1 المحذوفة (delivery_scoped_read). */
+      await audit(
+        ctx.env.DB,
+        {
+          actorIdentityId: auth.identityId,
+          action: "delivery_scoped_read",
+          objectType: "delivery_booking",
+          objectId: bookingId,
+          result: "success",
+          meta: { scope: "recipient_details" },
+        },
+        nowMs(),
+      );
     } else {
+      /* عقد 22 §4 (4ب 08/12/2026): المحاولة المرفوضة لغير الأطراف تُدقَّق
+       * `delivery_booking_read`/`denied` بلا أي نسخة محتوى ثم 404 واحدة —
+       * كان الفحص على مسارات v1 المحذوفة (delivery_request_read). */
+      await audit(
+        ctx.env.DB,
+        {
+          actorIdentityId: auth.identityId,
+          action: "delivery_booking_read",
+          objectType: "delivery_booking",
+          objectId: bookingId,
+          result: "denied",
+        },
+        nowMs(),
+      );
       throw new HttpError(404, "not_found", { reason: "booking_not_found" });
     }
   }

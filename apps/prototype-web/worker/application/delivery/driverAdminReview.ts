@@ -345,6 +345,13 @@ export async function acceptApplication(
     .bind(driverProfileId)
     .first<Record<string, unknown>>();
   if (row === null) throw new HttpError(404, "not_found", { field: "driverProfileId" });
+  /* AUTHZ-02 (عقد 22 — فصل الواجبات، 4ب 08/12/2026): الأدمن لا يراجع سجله
+   * هو أبدًا — كان الحرس على مسارات المراجعة v1 المحذوفة
+   * (self_review_forbidden على review/driver+evidence+vehicle)؛ ينزل على
+   * قرار التقديم v2 كاملاً (الوثائق والمركبة داخل جسم القبول نفسه). */
+  if (rowString(row, "identity_id") === adminIdentityId) {
+    throw new HttpError(403, "forbidden", { reason: "self_review_forbidden" });
+  }
   const status = rowString(row, "status");
   if (status !== "submitted" && status !== "under_review") {
     throw new HttpError(409, "conflict", { reason: "application_not_in_review", status });
@@ -429,6 +436,13 @@ export async function rejectApplication(
     .bind(driverProfileId)
     .first<Record<string, unknown>>();
   if (row === null) throw new HttpError(404, "not_found", { field: "driverProfileId" });
+  /* AUTHZ-02 (عقد 22 — فصل الواجبات، 4ب 08/12/2026): الأدمن لا يراجع سجله
+   * هو أبدًا — كان الحرس على مسارات المراجعة v1 المحذوفة
+   * (self_review_forbidden على review/driver+evidence+vehicle)؛ ينزل على
+   * قرار التقديم v2 كاملاً (الوثائق والمركبة داخل جسم القبول نفسه). */
+  if (rowString(row, "identity_id") === adminIdentityId) {
+    throw new HttpError(403, "forbidden", { reason: "self_review_forbidden" });
+  }
   const status = rowString(row, "status");
   if (status !== "submitted" && status !== "under_review") {
     throw new HttpError(409, "conflict", { reason: "application_not_in_review", status });
