@@ -63,7 +63,7 @@ import {
   liftIdentitySuspension,
   suspendIdentity,
 } from "./api/adminPanel.ts";
-import { registerPushSubscription, removePushSubscription } from "./webPush.ts";
+import { getPushConfig, registerPushSubscription, removePushSubscription } from "./webPush.ts";
 
 /** Resolve the session then run the handler with it (uniform auth guard). */
 export function withAuth(
@@ -113,6 +113,9 @@ export function buildRouter(): ApiRouter {
   const router = new ApiRouter();
   router.get("api/health", ctx => health(ctx.env));
   router.get("api/auth/session", async ctx => sessionInfo(ctx.env.DB, ctx.request));
+  // المهمة 4 (10/12/2026): المفتاح العام لـVAPID فقط — يحتاجه المتصفح
+  // ليُنشئ اشتراك Web Push؛ لا سر هنا ولا جلسة.
+  router.get("api/auth/push-config", async ctx => getPushConfig(ctx.env));
   router.get("api/auth/google/start", async ctx => googleStart(ctx.env.DB, ctx.env, ctx.url, ctx.request));
   router.get("api/auth/google/callback", async ctx =>
     googleCallback(ctx.env.DB, ctx.env, ctx.url, ctx.request),

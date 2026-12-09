@@ -7,16 +7,15 @@
  */
 import { BellRing } from "lucide-react";
 import { useState } from "react";
-import { ApiError, registerPushSubscription } from "@/application/network";
+import {
+  ApiError,
+  fetchPushConfig,
+  registerPushSubscription,
+  subscribeDeviceForPush,
+} from "@/application/network";
 import { Button, Notice } from "@/components/primitives";
 
 type PermissionState = "unknown" | "denied" | "unavailable" | "permission-granted" | "registered";
-
-interface BrowserPushSubscription {
-  endpoint: string;
-  getKey?: (name: string) => ArrayBuffer | null;
-  toJSON?: () => { endpoint?: string; keys?: Record<string, string> };
-}
 
 export function PushNotificationsSection() {
   const [state, setState] = useState<PermissionState>("unknown");
@@ -37,24 +36,22 @@ export function PushNotificationsSection() {
         setState(permission === "denied" ? "denied" : "unavailable");
         return;
       }
-      // A REAL browser subscription is registered server-side when one
-      // exists; nothing is invented otherwise. Today no push provider is
-      // configured (G09 — best-effort only), so the honest outcome is the
-      // permission-granted state with in-app notifications as the base.
-      const serviceWorker = (globalThis as { serviceWorker?: ServiceWorkerContainer }).serviceWorker;
-      const registration = (await serviceWorker?.getRegistration?.()) ?? undefined;
-      const existing = (await registration?.pushManager?.getSubscription?.()) as
-        BrowserPushSubscription | undefined;
-      if (existing !== undefined && typeof existing.endpoint === "string") {
-        const json = existing.toJSON?.();
-        await registerPushSubscription({
-          endpoint: existing.endpoint,
-          keys: json?.keys ?? {},
-        });
-        setState("registered");
+      // المفتاح العام من الخادم (المهمة 4): إن لم يكن VAPID مهيأ بعد تبقى
+      // الحالة الصادقة «منح الإذن» والإشعار داخل التطبيق هو الأساس. وإن
+      // كان مهيأ فيُنشأ اشتراك فعلي بمفتاح التطبيق ثم يُسجَّل خادميًا — لا
+      // اختراع اشتراك أبدًا.
+      const config = await fetchPushConfig();
+      if (!config.configured || config.publicKey === null) {
+        setState("permission-granted");
         return;
       }
-      setState("permission-granted");
+      const subscription = await subscribeDeviceForPush(config.publicKey);
+      if (subscription === null) {
+        setState("permission-granted");
+        return;
+      }
+      await registerPushSubscription(subscription);
+      setState("registered");
     } catch (cause) {
       setError(
         cause instanceof ApiError ? cause.message : "تعذر تسجيل التنبيهات على هذا الجهاز — أعد المحاولة.",

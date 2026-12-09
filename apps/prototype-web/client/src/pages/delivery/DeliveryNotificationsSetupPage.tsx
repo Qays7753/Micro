@@ -14,18 +14,18 @@
  * إلى الشاشة الرئيسية (PWA) — Web Push على iPhone يتطلب ذلك (خطة §3.4).
  */
 import { useEffect, useMemo, useState } from "react";
-import { ApiError, registerPushSubscription } from "@/application/network";
+import {
+  ApiError,
+  fetchPushConfig,
+  registerPushSubscription,
+  subscribeDeviceForPush,
+} from "@/application/network";
 import { sendDeliveryTestNotification } from "@/application/delivery";
 import { t } from "@/application/delivery/strings";
 import { Button, Notice } from "@/components/primitives";
 
 type Step = "enable" | "denied" | "trial" | "sent";
 type DeviceKind = "ios-pwa-missing" | "android" | "desktop";
-
-interface BrowserPushSubscription {
-  endpoint: string;
-  toJSON?: () => { endpoint?: string; keys?: Record<string, string> };
-}
 
 function detectDevice(): DeviceKind {
   const ua = navigator.userAgent;
@@ -65,17 +65,13 @@ export function DeliveryNotificationsSetupPage() {
         setStep("denied");
         return;
       }
-      // اشتراك حقيقي يُسجَّل عند وجوده — لا اختراع اشتراك (نمط G09 نفسه).
-      const serviceWorker = (globalThis as { serviceWorker?: ServiceWorkerContainer }).serviceWorker;
-      const registration = (await serviceWorker?.getRegistration?.()) ?? undefined;
-      const existing = (await registration?.pushManager?.getSubscription?.()) as
-        BrowserPushSubscription | undefined;
-      if (existing !== undefined && typeof existing.endpoint === "string") {
-        const json = existing.toJSON?.();
-        await registerPushSubscription({
-          endpoint: existing.endpoint,
-          keys: json?.keys ?? {},
-        });
+      // المفتاح العام من الخادم (المهمة 4): إن كان VAPID مهيأ يُنشأ
+      // الاشتراك الفعلي بمفتاح التطبيق ويُسجَّل؛ وإلا تبقى الحالة الصادقة
+      // «الإذن ممنوح» والإشعار داخل التطبيق هو الأساس — لا اختراع اشتراك.
+      const config = await fetchPushConfig();
+      if (config.configured && config.publicKey !== null) {
+        const subscription = await subscribeDeviceForPush(config.publicKey);
+        if (subscription !== null) await registerPushSubscription(subscription);
       }
       setStep("trial");
     } catch (cause) {
