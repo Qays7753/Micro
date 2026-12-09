@@ -37,8 +37,10 @@
         "adminCancelBooking",
         "fetchAdminDecisions",
         "fetchAdminQueues",
+        "fetchAdminSetting",
         "searchAdminUsers",
-        "suspendAdminIdentity"
+        "suspendAdminIdentity",
+        "updateAdminSetting"
       ],
       "type": [
         "AdminDecision",

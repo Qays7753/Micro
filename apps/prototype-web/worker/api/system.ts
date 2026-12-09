@@ -5,7 +5,7 @@
 
 import { audit, listNotifications, notify, isNotificationType } from "../audit.ts";
 import { nowMs } from "../clock.ts";
-import { putSetting, type Db } from "../db/db.ts";
+import { getSetting, putSetting, type Db } from "../db/db.ts";
 import { validateDeliveryV2SettingValue } from "../application/delivery/settings.ts";
 import { validateCategoryTree } from "../domain/market.ts";
 import { HttpError, jsonResponse } from "../http.ts";
@@ -137,6 +137,7 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
       "delivery.evening_reminder_minutes",
       "delivery.repeat_flags_threshold",
       "delivery.route_request_duplicate_days",
+      "delivery_v2_testers",
     ].map(key => [
       key,
       (value: unknown) => {
@@ -152,6 +153,21 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
     ]),
   ),
 };
+
+/** GET /api/admin/settings/:key — admin-only read of an allowlisted setting. */
+export async function getAdminSetting(
+  db: Db,
+  ctx: RouteContext,
+  auth: AuthenticatedContext,
+): Promise<Response> {
+  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  const key = ctx.params.key!;
+  if (!Object.prototype.hasOwnProperty.call(ADMIN_SETTINGS_ALLOWLIST, key)) {
+    throw new HttpError(404, "not_found");
+  }
+  const value = await getSetting<unknown>(db, key, null);
+  return jsonResponse({ key, value });
+}
 
 /** PUT /api/admin/settings/:key — admin-only, allowlisted network settings. */
 export async function putAdminSetting(

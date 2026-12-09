@@ -12,5 +12,7 @@ export {
   searchAdminUsers,
   suspendAdminIdentity,
   adminCancelBooking,
+  fetchAdminSetting,
+  updateAdminSetting,
 } from "./adminPanelService";
 export type { AdminQueueItem, AdminQueues, AdminUserResult, AdminDecision } from "./adminPanelService";

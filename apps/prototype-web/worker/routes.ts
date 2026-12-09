@@ -16,7 +16,12 @@ import {
   signOutAll,
 } from "./api/auth.ts";
 import { readMedia, removeMedia, uploadMedia } from "./api/media.ts";
-import { listMyNotifications, markNotificationsRead, putAdminSetting } from "./api/system.ts";
+import {
+  getAdminSetting,
+  listMyNotifications,
+  markNotificationsRead,
+  putAdminSetting,
+} from "./api/system.ts";
 import { createWorkspace } from "./api/workspace.ts";
 import type { AuthenticatedContext } from "./auth/session.ts";
 import { command } from "./commands.ts";
@@ -220,6 +225,11 @@ export function buildRouter(): ApiRouter {
       return markNotificationsRead(ctx.env.DB, ctx, auth);
     }),
   );
+  router.get("api/admin/settings/:key", async ctx => {
+    const auth = await authenticate(ctx.env.DB, ctx.request);
+    if (!auth) return errorResponse("unauthorized", 401);
+    return getAdminSetting(ctx.env.DB, ctx, auth);
+  });
   router.put(
     "api/admin/settings/:key",
     command("admin-setting-update", async ctx => {

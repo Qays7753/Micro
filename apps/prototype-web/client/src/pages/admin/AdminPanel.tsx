@@ -152,6 +152,13 @@ export default function AdminPanel() {
       <button className="micro-back-button" type="button" onClick={() => navigate(returnTo)}>
         <ArrowRight aria-hidden="true" /> رجوع
       </button>
+      <Button
+        action="secondary"
+        onClick={() => navigate("/admin/settings")}
+        data-testid="admin-settings-link"
+      >
+        إعدادات الإدارة
+      </Button>
       <div className="micro-page-heading">
         <span className="micro-overline">لوحة المشرف</span>
         <h1>لوحة الإشراف</h1>

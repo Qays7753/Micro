@@ -208,6 +208,8 @@ const AskMicro = lazy(() => import("@/pages/AskMicro"));
  * منفصلة بمسار وتخطيط خاصين (pages/admin + application/admin) يسهل فصلها
  * لاحقًا؛ محمية من الخادم (كل مساراتها admin-only). */
 const AdminPanel = lazy(() => import("@/pages/admin/AdminPanel"));
+/* المهمة 5 (10/12/2026): شاشة إعدادات الإدارة — قائمة مختبِري ديليفري v2. */
+const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage"));
 /* صفحة الخصوصية (الجزء 2): مسار عام بلا بوابة — رابطها في سطر الموافقة
  * تحت زر الدخول بحساب Google، ومرجع التواصل فيها بأمر المالك. */
 const Privacy = lazy(() => import("@/pages/Privacy"));
@@ -523,6 +525,7 @@ export function MicroRouter() {
             {/* G02 (Q129): لوحة المشرف — مسار خاص بوحدة منفصلة، محمي خادميًا؛
                 غير المشرف يرى رفضًا صادقًا داخلها لا إخفاء تنقل فقط. */}
             <Route path="/admin" component={AdminPanel} />
+            <Route path="/admin/settings" component={AdminSettingsPage} />
             {/* S10 (UNIT-031/032): حاسبة التخطيط T01 بعمق كامل مع محفوظاتها داخلها؛
                 والرابط القديم /tools/estimate/:id صار إحالة إليها (لا صفحة مستقلة). */}
             <Route path="/tools/calculator" component={CostCalculator} />
