@@ -1,0 +1,145 @@
+/** @vitest-environment jsdom */
+/**
+ * O-09 «حجوزاتي» (خطة التسليم 3ب): قسم «بانتظار قرارك» بقراريه المباشرين
+ * (وافق/اعرض)، وصفوف القادمة والمنتهية، والبحث بنتيجته، وشريط إيقاف
+ * المشروع (O-16)، وحالة «لا مشروع» الصادقة.
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MyBookingsPage } from "@/pages/delivery/MyBookingsPage";
+
+const wouterMocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  location: "/v2/bookings",
+}));
+
+vi.mock("wouter", () => ({
+  useLocation: () => [wouterMocks.location, wouterMocks.navigate],
+  useSearch: () => "",
+  useParams: () => ({}),
+}));
+
+const serviceMocks = vi.hoisted(() => ({
+  bookings: vi.fn(),
+  projects: vi.fn(),
+  approve: vi.fn(),
+}));
+
+vi.mock("@/application/delivery", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/delivery")>();
+  return {
+    ...actual,
+    fetchOwnerBookings: serviceMocks.bookings,
+    fetchDeliveryV2Projects: serviceMocks.projects,
+    approveBookingPrice: serviceMocks.approve,
+  };
+});
+
+const row = (overrides: Record<string, unknown> = {}) => ({
+  bookingId: "b1",
+  bookingNo: 7,
+  status: "awaiting_driver",
+  needType: "deliver_to_customer",
+  fullDay: false,
+  fromGovernorate: "عمان",
+  toGovernorate: "الزرقاء",
+  readyFrom: 1,
+  arrivalStart: 2,
+  arrivalEnd: 3,
+  pickupAt: null,
+  offeredFareMinor: "3500",
+  agreedFareMinor: null,
+  codAmountMinor: null,
+  modifiedAt: null,
+  createdAt: 1,
+  driverName: "أحمد الخطيب",
+  projectName: null,
+  ...overrides,
+});
+
+const view = (overrides: Record<string, unknown> = {}) => ({
+  waitingDecision: [],
+  upcoming: [],
+  ended: [],
+  matched: null,
+  suspension: { suspended: false, reason: null, suspendedAt: null },
+  ...overrides,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+afterEach(() => cleanup());
+
+describe("O-09 حجوزاتي", () => {
+  it("«بانتظار قرارك» بقراريه (وافق/اعرض) والصف يحمل الاسم والحالة والمسار والسعر", async () => {
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.bookings.mockResolvedValue(
+      view({
+        waitingDecision: [row()],
+        ended: [row({ bookingId: "b2", status: "cancelled", driverName: "سالم" })],
+      }),
+    );
+    render(<MyBookingsPage />);
+    await waitFor(() => expect(screen.getByTestId("o09-waiting").textContent).toContain("بانتظار قرارك (1)"));
+    const rows = screen.getAllByTestId("o09-row");
+    expect(rows[0].textContent).toContain("أحمد الخطيب · بانتظار رد السائق");
+    expect(rows[0].textContent).toContain("عمان ← الزرقاء");
+    expect(rows[0].textContent).toContain("3.500 د");
+    expect(screen.getByTestId("o09-approve").textContent).toBe("وافق");
+    expect(screen.getByTestId("o09-show").textContent).toBe("اعرض");
+    expect(screen.getByTestId("o09-ended").textContent).toContain("المنتهية (1)");
+    expect(rows[1].textContent).toContain("سالم · ملغى");
+  });
+
+  it("«وافق» يستدعي قرار السعر عبر الخادم ثم يعيد التحميل", async () => {
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.bookings.mockResolvedValue(
+      view({ waitingDecision: [row({ status: "awaiting_price_approval", agreedFareMinor: "4000" })] }),
+    );
+    serviceMocks.approve.mockResolvedValue(undefined);
+    render(<MyBookingsPage />);
+    await waitFor(() => expect(screen.getByTestId("o09-approve")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("o09-approve"));
+    await waitFor(() => expect(serviceMocks.approve).toHaveBeenCalledWith("b1", "p1"));
+    expect(serviceMocks.bookings).toHaveBeenCalledTimes(2);
+  });
+
+  it("شريط إيقاف المشروع O-16 يظهر بسببه في الحجوزات", async () => {
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.bookings.mockResolvedValue(
+      view({ suspension: { suspended: true, reason: "سفر", suspendedAt: 1 } }),
+    );
+    render(<MyBookingsPage />);
+    await waitFor(() =>
+      expect(screen.getByTestId("o09-bookings").textContent).toContain("أُوقف حجز التوصيل"),
+    );
+    expect(screen.getByTestId("o09-bookings").textContent).toContain("سفر");
+  });
+
+  it("البحث يستعلم بالقيمة ويعرض حالة الفراغ بلا نتائج", async () => {
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.bookings.mockResolvedValue(view({ matched: [] }));
+    render(<MyBookingsPage />);
+    await waitFor(() => expect(screen.getByTestId("o09-search")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("o09-search"), { target: { value: "99" } });
+    await waitFor(() => expect(serviceMocks.bookings).toHaveBeenLastCalledWith("p1", "99"));
+    await waitFor(() => expect(screen.getByText(/لا توجد حجوزات تطابق/)).toBeTruthy());
+  });
+
+  it("لا مشروع للمتصل: حالة «لا توجد حجوزات…» الصادقة", async () => {
+    serviceMocks.projects.mockResolvedValue([]);
+    render(<MyBookingsPage />);
+    await waitFor(() => expect(screen.getByTestId("o09-empty")).toBeTruthy());
+    expect(screen.getByText("لا توجد حجوزات. اختر سائقاً واحجز أول توصيلة.")).toBeTruthy();
+  });
+});

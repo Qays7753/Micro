@@ -164,7 +164,7 @@ describe("application read/write guard (R5/S3 — readers never write)", () => {
 
 describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-019, OD-GUARD Option A)", () => {
   /* EX-D21 (DOC-037، Phase B — 2026-11-14): +network/askMicroService.ts — 74 -> 75. */
-  it("the live repository passes at the baseline: 42 corpus files, zero violations (M6.5 re-anchor 2026-11-29; was 41 at M6.1, 91 at M5.1)", () => {
+  it("the live repository passes at the baseline: 49 corpus files, zero violations (الجزء 4ب 08/12/2026 — إزالة القديم: deliveryService.ts غادر الجسم بملفه ف50→49؛ كانت 50 عند 4أ و49 عند 3د و48 عند 3ج)", () => {
     /* R11 Lock Remediation (2026-10-15): +1 — security/localLockBackoff.ts
      * (وحدة الوقفة المشتركة قارئة فقط؛ مصنفة في الجسم بتصنيف موثق في نفس
      * الـPR وفق D-04/R10A-F-019).
@@ -213,11 +213,24 @@ describe("read-like corpus membership + property (R11 W1A-1 / D-04 — R10A-F-01
      * G2 (أمر المالك — الدفعة الأخيرة، نفس-الـPR 30/11/2026): +1 —
      * manage/api/appReturn.ts انضم للجسم بتصنيف مؤرخ (مستمع عودة التطبيق
      * لفحص الانقطاع R-6: يستدعي كتابة HTTP وحيدة detectAbsence عبر باب
-     * writes بلا أي كتابة تخزين)؛ 42 ← 43 (قاعدة D-04). */
-    expect(result.stats.readLikeCorpus).toBe(43);
-    expect(result.stats.readLikeBaseline).toBe(43);
-    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(43);
-    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(43);
+     * writes بلا أي كتابة تخزين)؛ 42 ← 43 (قاعدة D-04).
+     * ديليفري v2 — الجزء 2أ من خطة التسليم (نفس-الـPR 06/12/2026): +4 —
+     * أساس ديليفري v2 قراءة صرفة: خدمة العميل delivery/deliveryV2Service.ts
+     * (قراءات وكتابات HTTP بمفاتيح تكرار عبر باب الشبكة، لا كتابة تخزين)
+     * وثلاثية كتالوج النصوص delivery/strings/{keys,ar,index}.ts بنمط بيت
+     * مانج نفسه (M1.8/M1.9a)؛ 43 ← 47 بتصنيف موثق نفس-الـPR (قاعدة D-04). */
+    expect(result.stats.readLikeCorpus).toBe(
+      49,
+    ); /* 4ب: 50→49 — خدمة العميل v1 غادرت الجسم بملفها (إزالة القديم 08/12/2026). */ /* 4أ: 49→50 — خدمة الدفعة الثانية. */ /* 3د: 48→49 — خدمة التقييم. */ /* ديليفري v2 — الجزء 3ج: 47→48 (خدمة التنفيذ انضمت بتصنيف موثق). */
+    expect(result.stats.readLikeBaseline).toBe(
+      49,
+    ); /* 4ب: 50→49 — إزالة القديم. */ /* 4أ: 49→50. */ /* 3د: 48→49. */ /* ديليفري v2 — الجزء 3ج: 47→48. */
+    expect(READ_LIKE_CORPUS_BASELINE).toHaveLength(
+      49,
+    ); /* ديليفري v2 — الجزء 4ب (نفس-الـPR 08/12/2026 — إزالة القديم): 50→49 (خدمة العميل v1 deliveryService.ts غادرت الجسم بملفها مع صفحات v1 السبع — إعادة إرساء موثقة لا تعديل صامت). */ /* ديليفري v2 — الجزء 4أ (نفس-الـPR 07/12/2026): 49→50 (خدمة الدفعة الثانية deliveryPart4aService بتصنيف موثق في READ_LIKE_CORPUS_BASELINE نفسه) — لا تعديل صامت. */ /* ديليفري v2 — الجزء 3ج ثم 3د (نفس-الـPR 06/12/2026): 47→48 (خدمة التنفيذ) ثم 48→49 (خدمة التقييم deliveryRatingV2Service بتصنيف موثق) — لا تعديل صامت. */
+    expect(new Set(READ_LIKE_CORPUS_BASELINE).size).toBe(
+      49,
+    ); /* 4ب: 50→49 — إزالة القديم. */ /* 4أ: 49→50. */ /* 3د: 48→49. */ /* ديليفري v2 — الجزء 3ج: 47→48. */
   });
 
   it("growth: a new read-like file outside the governed corpus fails", () => {

@@ -61,13 +61,94 @@ export const MARKET_NOTIFICATION_TYPES = [
   "listing_expired",
 ] as const;
 
+/** Delivery v2 notification types (delivery plan part 2أ — spec §12.2
+ * owner table, §12.3 driver table, §12.4 admin table, §12.5 additions, plus
+ * G-05's trial). Names read dv2_<audience>_<event>: o = project owner,
+ * d = driver, a = administration. The list lives here (with the other two
+ * closed sets) so the closed-set union stays in ONE import direction; the
+ * composer module re-exports it for delivery callers. Adding a type is an
+ * explicit, dated action in this file. */
+export const DELIVERY_V2_NOTIFICATION_TYPES = [
+  // §12.2 — project owner
+  "dv2_o_driver_confirmed",
+  "dv2_o_driver_offered_other_price",
+  "dv2_o_driver_declined",
+  "dv2_o_no_reply_reminder",
+  "dv2_o_request_expired",
+  "dv2_o_driver_cancelled_after_confirm",
+  "dv2_o_proposal_received",
+  "dv2_o_proposal_answered",
+  "dv2_o_pickup_recorded",
+  "dv2_o_delivered_recorded",
+  "dv2_o_auto_close_reminder",
+  /* الجزء 3د — التقييم (§12.2): تذكير التقييم بعد 24 ساعة داخل النافذة. */
+  "dv2_o_rate_reminder",
+  "dv2_o_delivery_failed_recorded",
+  "dv2_o_return_recorded",
+  "dv2_o_pickup_after_no_show",
+  "dv2_o_rating_reminder",
+  "dv2_o_money_handed",
+  "dv2_o_moved_to_admin",
+  "dv2_o_admin_decision",
+  "dv2_o_admin_alert",
+  "dv2_o_project_delivery_suspended",
+  "dv2_o_project_delivery_restored",
+  "dv2_o_driver_suspended_booking_cancelled",
+  "dv2_o_driver_suspended_goods_with_driver",
+  // §12.3 — driver
+  "dv2_d_new_request",
+  "dv2_d_new_requests_batch",
+  "dv2_d_request_modified",
+  "dv2_d_request_cancelled_before_reply",
+  "dv2_d_booking_cancelled_after_reply",
+  "dv2_d_price_approved",
+  "dv2_d_price_rejected",
+  "dv2_d_request_expired",
+  "dv2_d_proposal_received",
+  "dv2_d_proposal_answered",
+  "dv2_d_completion_confirmed",
+  "dv2_d_owner_recorded_delivery_and_payment",
+  "dv2_d_no_show_recorded",
+  "dv2_d_money_receipt_confirmed",
+  "dv2_d_new_rating",
+  "dv2_d_pickup_reminder",
+  "dv2_d_delivery_day_reminder",
+  "dv2_d_evening_reminder",
+  "dv2_d_moved_to_admin",
+  "dv2_d_admin_decision",
+  "dv2_d_application_accepted",
+  "dv2_d_application_rejected",
+  "dv2_d_profile_edit_accepted",
+  "dv2_d_profile_edit_rejected",
+  "dv2_d_evidence_expiring",
+  "dv2_d_admin_alert",
+  "dv2_d_suspended",
+  "dv2_d_reactivated",
+  "dv2_d_project_suspended_impact",
+  // §12.4 — administration
+  "dv2_a_driver_application",
+  "dv2_a_driver_reapplication",
+  "dv2_a_driver_profile_edit",
+  "dv2_a_booking_moved_to_admin",
+  "dv2_a_objection",
+  "dv2_a_report",
+  "dv2_a_repeat_signals",
+  "dv2_a_route_request",
+  "dv2_a_evidence_expiry_batch",
+  // G-05 — the enable-and-test trial notification
+  "dv2_test",
+] as const;
+
 export type NotificationType =
-  (typeof DELIVERY_NOTIFICATION_TYPES)[number] | (typeof MARKET_NOTIFICATION_TYPES)[number];
+  | (typeof DELIVERY_NOTIFICATION_TYPES)[number]
+  | (typeof MARKET_NOTIFICATION_TYPES)[number]
+  | (typeof DELIVERY_V2_NOTIFICATION_TYPES)[number];
 
 export function isNotificationType(value: string): value is NotificationType {
   return (
     (DELIVERY_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
-    (MARKET_NOTIFICATION_TYPES as readonly string[]).includes(value)
+    (MARKET_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
+    (DELIVERY_V2_NOTIFICATION_TYPES as readonly string[]).includes(value)
   );
 }
 

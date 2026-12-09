@@ -14525,6 +14525,3254 @@
         "trigger": "أمر المالك: ضمان حصول أصحاب النسخة القديمة من عامل الخدمة على الجديدة تلقائيًا دون أي فعل منهم",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "delivery2a-2026-12-06-routetemplate-v2-section",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 76,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 2أ من خطة التسليم (نفس-الـPR): قسم v2 الجديد في جدول قوالب المسار بسطحّي G-03/G-05 (notifications وnotifications/setup) خلف بوابة المفتاح — مساران مسطحان بلا معاملات يدخلان سجل التشخيص بقالبهما المعروف لا /unknown؛ النمو أربعة أسطر ترويسة موثقة بنفس الشريحة (السطر الوظيفي نفسه داخل سلسلة ROUTE_GROUPS القائمة).",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل من 2أ إلى 4ج المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md) — أمر المالك 06/12/2026 بالنفاذ الكامل المتصل؛ الجزء 2أ بند 6 (G-03/G-05 الإشعارات) وافق 12.1 (كل إشعار يفتح الشاشة الصحيحة) يوجبان تسجيل القوالب.",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-strings-ar-catalog",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: كتالوج نصوص ديليفري v2 العربي كامل (511 مفتاح dl.*) — نصوص المواصفة §9/§10/§12/§13 حرفية لأسطح السائق D-01…D-16 ولوحة الإدارة A-01…A-07 مع 273 مفتاحًا جديدًا للجزء 3أ فوق أساس 2أ/2ب؛ ملف نصي كتالوجي حصري (لا منطق) — from=0 يوثق تأسيس دخوله شريط المراجعة مباشرة (لا نمو ملف قائم).",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (خطة §1: الكتالوج dl.* حصرًا، بلا نص خارج ar.ts)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-strings-keys-catalog",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: مفاتيح كتالوج ديليفري v2 (511 مفتاح) — قائمة المفاتيح المضيومة النمطية نفسها لar.ts (منها 273 مفتاحًا جديدًا للجزء 3أ)؛ ملف مفاتيح حصري بلا منطق — from=0 يوثق تأسيس دخوله شريط المراجعة مباشرة.",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (خطة §1: الكتالوج dl.* فاشل مغلق)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-routetemplate-3a-section",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 80,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: توسيع قسم v2 في جدول قوالب التشخيص بأسطح السائق D-01…D-16 ولوحة الإدارة A-01…A-07 (17 مسارًا بمعاملاتها) كي تدخل التشخيص بقالبها المعروف لا /unknown — امتداد موثق لقسم 2أ نفسه.",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (اختبار التزامن routeTemplateSync يفشل بالاسم عند أي خطأ ترميز)",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-driverapplication-split-core",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/driverApplication.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 566,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: قلب التقديم (D-02 بخطواتها الثماني والإرسال والموافقتين ولقطة التقديم وحساب «ما تغيّر» وكشف التكرار D-02.1) — انقسام موثق للملف الواحد 2678 nbLOC (شريط SPLIT_NOW) إلى ست وحدات كلها تحت سقف شريط المراجعة: هذا القلب + المراجعة الإدارية + إدارة السائقين + الخدمة الذاتية + قراءات الحالة + التحقق المشترك (فك الانقسام نفسه مبرر دخول SPLIT_NOW: الملف الجديد المؤلف يدخل WATCH بحكم حجمه المحسوب بعد التقسيم — لا تصعيد صامت)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (التقسيم موثق في تقرير الجزء §الانقسام)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-driveradmindrivers-split",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 480,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: إدارة السائقين بعد القبول (A-01 الهيكل بطابوره وبحث A-14 والسجل A-06 والإيقاف A-07 بتأثيره وإعادة التفعيل والتنبيه A-16) — وحدة من الانقسام الموثق أعلاه (2678 nbLOC SPLIT_NOW → ست وحدات)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (التقسيم موثق في تقرير الجزء §الانقسام)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-driveradminreview-split",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminReview.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 689,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: مراجعة الإدارة (A-02 الطابور بأعداده وA-03 القرار بالوثائق وقرار كل وثيقة بتاريخ انتهاء وقبول/رفض التقديم بخطواته وقرار تعديل الملف بإذن الإدارة A-04) — وحدة من الانقسام الموثق أعلاه (2678 nbLOC SPLIT_NOW → ست وحدات)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR (التقسيم موثق في تقرير الجزء §الانقسام)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-deliverydriverv2service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: باب تطبيق ديليفري v2 للعميل — دوال استدعاء أسطح السائق D-01…D-16 ولوحة الإدارة A-01…A-07 خلف G-03 (تحقّق المفتاح قبل كل نداء) — ملف دوال استدعاء حصرًا بلا منطق عرض",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3a-2026-12-06-driverapplicationpage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 767,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3أ: صفحة تقديم السائق D-02 كاملة بخطواتها الثماني وشريط تقدمها وورقة الخروج وملخص الإرسال بموافقتيه وخطوات الرفض التي تفتح عليها التقديم — صفحة سطح المواصفة §9 حرفيًا خلف بوابة المفتاح",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3أ بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-driverdirectory",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/driverDirectory.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 513,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: الدليل (O-01/V-01) — المطابقة والترتيب حرفيين من المواصفة §8/O-01 (التغطية أو الخط الثابت بثلاثة مستويات والمعلّق لا يُحتسب وقرار 12) وملف السائق العام (O-04/V-02) والهاتف لا يصل للزائر إطلاقًا والمفضلون وحالة إيقاف المشروع (O-16)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-bookingdraft",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: إنشاء الحجز (O-05/O-06/O-07) — تحليل الأقسام الستة بمصادرها والسعر المتوقع للزوج الموحد الاتجاه والناقص 422 بقائمة O-06 والإرسال idempotent بمعرّف المسودة (G-07) والإشعار §12.3",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-bookingrespond",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingRespond.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: الرد — ورقتا D-06 (الموافقة بالسعر المطابق تؤكد مباشرة وغيره بانتظار المشروع والجلب وقت واحد قرار 16 واليوم الكامل ثابت قرار 3) وقرار السعر O-11.1 وG-09 بوضعيّه (قرار 11 قبل الرد بلا سبب وبعده بسببه)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-bookingformpage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: صفحة نموذج الحجز O-05 (الأقسام الستة وفترات الوصول الجاهزة وكتلة المال بقراراتها) مع ورقة O-06 للناقص وO-07 للمراجعة — ورقة عمق تخفي الشريط (routeClassifier)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-microrouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 456,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: ثمانية مسارات جديدة (directory وdirectory/:id للزائر بلا جلسة وbooking/new وbookings وbookings/:id وdriver/requests وdriver/requests/:id وdriver/work) خلف البوابة الصادقة — نمو موثق بنفس-الـPR (المسار الوحيد للأسطح الجديدة)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "band-escalation rule — crossing NORMAL→WATCH requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-ar-catalog",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 582,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 891,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: توسيع الكتالوج بأسطح الجزء (الدليل والفلتر وملف السائق والحجز بأقسامه وراجعه وحجوزاتي والتفاصيل وورقتي الإلغاء وطلبات السائق وعملي والحالات للطرفين 3.3) — 300 مفتاحًا جديدًا فوق أساس 3أ/2أ/2ب؛ كتالوج نصي حصري بلا منطق — نمو داخل WATCH موثق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "within-band-growth rule — growth inside WATCH requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-keys-catalog",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 878,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: مفاتيح كتالوج الجزء (300 مفتاحًا جديدًا) — قائمة مضبوطة نمطية نفس ar.ts؛ ملف مفاتيح حصري بلا منطق — نمو داخل WATCH موثق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "within-band-growth rule — growth inside WATCH requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-routetemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 84,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: توسيع قسم v2 بأسطح الجزء الثمانية (directory/:id وdriver/requests/:id بمعاملاتها) مع تعليق مؤرخ — نمو داخل NORMAL موثق (قيم جرد المسارات)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR (نمط 3أ نفسه بترخيص OPS-014)",
+        "trigger": "within-band-growth rule — growth inside NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-bookingapi",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب: بيت API الحجز — كل مسارات الجزء (الدليل والملف للزائر بلا جلسة خلف المفتاح، والمسودة والإرسال idempotent والقرارات والإلغاء وG-09، وطلبات السائق وورقتا الرد، وإيقاف المشروع للإدارة) بنمط deliveryV2Driver نفسه — ملف جديد يدخل WATCH بمدخل مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك 05/12/2026 — الجزء 3ب بنفس-الـPR",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-microrouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 492,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: الموجّه تجاوز قيمة إرساء التأسيس 456 (ثمانية مسارات الجزء) إلى 492 بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "band-escalation rule — documented same-PR ledger entry (growth beyond the foundation anchor 456)",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-bookingformpage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 517,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: نموذج الحجز (O-05 بأقسامه الستة) من 434 إلى 517 بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-bookingapi",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 618,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: جدول API الحجز من 495 إلى 618 بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-bookingdraft",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "from": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 629,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: تحليل المسودة (G-07/O-06/G-02) من 608 إلى 629 بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-prettier-bookingviews",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 559,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): CI run 47642866876 على رأس الطبقة الخامسة (6eeccda3) فشل عند format:check — ملفات الجزء كتبت بأسطر أطول من حد Prettier؛ طُبق prettier --write على 17 ملفًا فتغلف الأسطر الطويلة: قراءات الحجز (O-09/O-10/D-05/D-06/D-08) وُلد في طبقة الخادم تحت عتبة WATCH فبلا إرساء، ودخل شريط المراجعة عند 406 بتغليف التنسيق نفسه — from=0 يوثق تأسيس دخوله شريط المراجعة بلا نمو ملف قائم بلا أي سطر كود جديد ولا تغيير منطق (الفرق كله إعادة تغليف وتقسيم تعبيرات طويلة)؛ الإرساء الموثق هذا يثبت القيمة الجديدة بعد التنسيق — لا تصعيد صامت؛ القيمة بعد تنسيق Prettier النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: الدمج --no-ff بعد CI أخضر والبوابة المحلية الكاملة تشمل format:check) — أمر المالك 06/12/2026 بالحفظ والدفع بعد كل طبقة وإكمال الجزء؛ فشل CI عند بوابة التنسيق إلزامي الإصلاح داخل نطاق الجزء قبل الدفعة الختامية",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-share-route-microrouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 501,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): مسار الرابط المشارك /d/:driverNo (V-02 «الرابط المشارك» — ر-ز1: رابط «شارك ملفي» يفتح الملف مباشرة): استيراد SharedDriverEntryPage الكسول ومساره العام فوق بوابة المفتاح مع تعليقه — بجانب مسارات الجزء الاثني عشر الموجودة؛ لا مساس بأي مسار قائم",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: البوابة المحلية الكاملة والCI أخضر شرط الدمج) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "band-escalation rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-share-route-routetemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): مجموعة d الجديدة للرابط المشارك d::driverNo (نمط schedule::id نفسه) كي يدخل سجل التشخيص بقالبه المعروف لا /unknown — امتداد موثق لقسم الجزء 3ب نفسه (اختبار التزامن routeTemplateSync يفشل بالاسم عند أي خطأ ترميز)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: البوابة المحلية الكاملة والCI أخضر شرط الدمج) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-review-validation",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): إصلاح تدقيق «راجع الطلب» في O-05: أي خطأ حقلي (الاسم/الهاتف/المواعيد/المحافظات) يوقف المراجعة ويعرض الأخطاء تحت حقولها (نص المواصفة) بدل التقدم الصامت الذي كان يجتاز التحليل — مع تأطير مفاتيح الكتالوج بالأنواع ليجتاز فحص أنواع التطبيق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1: البوابة المحلية الكاملة والCI أخضر شرط الدمج) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-modify-catalog-ar",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 582,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 892,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): مفتاح o10.modify واحد («عدّل الطلب» — زر بطاقة ص1) فوق كتالوج الجزء المؤرس أصلاً عند 891 في نفس-الـPR هذا؛ ملف نصي كتالوجي حصري بلا منطق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "band-escalation rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-modify-catalog-keys",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 879,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): مفتاح o10.modify نفسه في قائمة المفاتيح المضيومة النمطية (892/879 متزامنان حرفيًا مع ar.ts) — إرساء موثق في نفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "band-escalation rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3b-2026-12-06-modify-mode",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 583,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ب (نفس-الـPR قبل الدفعة الختامية): وضع التعديل في O-05 (المواصفة ص1: «عدّل الطلب» هو O-05 بوضع التعديل): قراءة معامل الحجز وتعبئة النموذج من الحجز القائم وتحويل الإرسال إلى modifyBookingRequest قبل الرد بلا O-06/G-02 (السياق قائم أصلًا) — مع إصلاح تدقيق «راجع الطلب» المؤرس أعلاه؛ وعرض المال بالمنسّق القانوني (deliveryMoneyText بثلاث منازل بلا تقريب — 2.2.11/2ب) بدل القيمة الصغرى الخام",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 (docs/delivery/prompts/build-2-to-4.md §1) — أمر المالك 06/12/2026 بإكمال الجزء وإصلاح ما يظهر داخله قبل الدفعة الختامية",
+        "trigger": "within-band-growth rule — documented same-PR ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-executionrules",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/executionRules.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 2/5 بيت الخادم): قواعد التنفيذ المشتركة — ثوابت جدول 3.2 الحرفية (ساعة/24/48 وقرارا 10 و18 ونافذة التقييم وحدود وقت الجهاز G-07) وقوائم الأسباب 11.2–11.8 مع «على من يُحتسب» (خادميًا حصرًا) والاشتقاق عند القراءة (خطة §3.3 قاعدة 2) وحالات الإدارة والإشارات — ملف جديد يدخل WATCH بمدخل مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-executionsheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/executionSheets.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 2/5): أوراق السائق — حمل الحجز الموحّد بأعمدة التنفيذ والأوراق الأربع (استلمت/وصّلت/تعذّر/أرجعت) بوقت الجهاز G-07 المقيّد والidempotent بعلاماتها، والاعتراض على «لم يحضر» (قرار 18)، و«سلّمت المبلغ» (ر-ص9)، وإلغاء السائق بعد التأكيد بـ11.3 — ملف جديد يدخل WATCH بمدخل مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-ownerdecisions",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/ownerDecisions.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 478,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 2/5): أوراق صاحب المشروع — «لم يحضر» بعد الجلب+ساعة (خادميًا)، و«وصل الغرض» بسؤال «كم دفع العميل؟» (قرار 6) و«الغرض لم يصل» (قرار 5) و«هناك مشكلة» و«كل شيء سليم» و«استلمت المبلغ» نصف زوج التسوية، وG-06 للطرفين بنافذة 48 ساعة بعد الإغلاق (قرار 10) — ملف جديد يدخل WATCH بمدخل مؤرخ بنفس-الـPR؛ القيمة بعد تنسيق Prettier النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-admincases",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 588,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 2/5): طابور الإدارة — عدّاد A-01 من حالات `delivery_admin_case` وقائمة A-08 بفلاترها وتفاصيل A-09 بطرفيها ومالها و«{N} إشارات من {M} حجزاً»، وورقة «أغلق الحجز» بعلامة «على من يُحتسب» الإدارية وملاحظتها الإلزامية للطرفين، وقرار اعتراض «لم يحضر» (ثبّت/ألغِ)، و«أغلق البلاغ» الداخلية، و«نبّه» A-16 — ملف جديد يدخل WATCH بمدخل مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-bookingviews-exec",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 559,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 2/5): قراءات الحجز توسعت بأعمدة مسار التنفيذ والمال (O-10 كاملة/D-08/D-09) والحالة المشتقة effectiveStatus وnoShowSettled (خطة §3.3 قاعدة 2) وقرار 17 صُحح (اللوحة للحالات المفتوحة بعد التأكيد فقط — كانت تظهر بعد الإغلاق)؛ الإرساء يثبت القيمة الجديدة بنفس-الـPR؛ القيمة بعد تنسيق Prettier النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-bookingapi-reasonkey",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 619,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 2/5): عقد إلغاء ما بعد التأكيد صار مفتاح سبب من قائمة 11.2 المغلقة (reasonKey بدل نص حر) — سطر واحد في المعالج مع تعليق مؤرخ؛ مسارات 3ج كاملة تُضاف في الطبقة الرابعة",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-executionapi",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 4/5 API): باب API التنفيذ — أوراق السائق السبع (الأربع بوقت الجهاز G-07 والاعتراض وتسليم المبلغ والإلغاء بعد التأكيد) وأوراق صاحب المشروع الست والبلاغ المشترك ومعاينة الصافي من الخادم وقراءات O-15 وتأكيدها (19 مسارًا كلها فاشلة مغلقة خلف المفتاح خلف الجلسة والإدارية خلف admin) بنمط deliveryV2Booking نفسه — ملف جديد يدخل WATCH بمدخل مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-deliveryExecutionV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 451,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5 العميل، دفعة الأساس): بيت خدمة التنفيذ 3ج — أوراق الطرفين والمال وطابور الإدارة وطابور انقطاء G-07 (22 دالة تستهلكها صفحات الجزء واختباراته) — ملف جديد يدخل شريطه بمدخل مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-index",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/index.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 195,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5 العميل، دفعة الأساس): باب البيت توسع بتصدير أسطح خدمة التنفيذ 3ج (22 قيمة و8 أنواع) — ملف جديد يدخل شريطه بمدخل مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-ar",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 582,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1292,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5 العميل، دفعة الأساس): نصوص 3ج الحرفية من المواصفة (بطاقات 3.4.1/3.4.2 وأوراق D-10/O-11 وقوائم الأسباب 11.2–11.8 ونصوص الإشعارات §12 وأسطر السجل 13.5 ورسائل واتساب 13.4.3/13.4.5) — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-keys",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1276,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5 العميل، دفعة الأساس): مفاتيح كتالوج 3ج المقابلة لنصوص ar.ts — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule — new production file above NORMAL requires a documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5b-BookingDetailPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 626,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5 العميل، دفعة صاحب المشروع): O-10 كاملة (3ج): بطاقات 3.4.1 ص5–ص18 وأوراق O-11 الخمس وكتلة المال وزوج التسوية وG-06 — نمو موثق بنفس-الـPR؛ القيمة بعد تنسيق Prettier النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5b-bookingOwnerCards",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/bookingOwnerCards.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 289,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5 العميل، دفعة صاحب المشروع): حساب بطاقة الخطوة التالية لصاحب المشروع (جدول 3.4.1) دالة صرفة — ملف جديد",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5b-executionSheetsShared",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/executionSheetsShared.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 237,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5 العميل، دفعة صاحب المشروع): قوائم الأسباب 11.x (مفاتيح السلك → كتالوج) وورقة G-06 المشتركة — ملف جديد",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5b-deliveryBookingV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 378,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5 العميل، دفعة صاحب المشروع): عقد الإلغاء بعد التأكيد صار reasonKey من 11.2 + أشكال التنفيذ والمال وdriverProfileId في عقد التفاصيل",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band rule / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5b-postfmt-BookingDetailPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 621,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 626,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5): O-10 كاملة (3ج دفعة صاحب المشروع) — إرساء القيمة بعد تنسيق Prettier النهائي (سلسلة التأسيس 0→621 في نفس-الـPR)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth after final Prettier formatting — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5b-postfmt-ownerDecisions",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/ownerDecisions.ts",
+      "from": {
+        "nbLoc": 476,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 478,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5): أوراق صاحب المشروع — إرساء القيمة بعد تنسيق Prettier النهائي (سلسلة التأسيس 0→476 في نفس-الـPR)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth after final Prettier formatting — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-cifix-executionservice",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 451,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 453,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (دفعة إصلاح حرّاس CI على PR #407): تصحيح OD-TIME — قراءة لحظة الضغط صارت عبر منفذ الساعة الموثق systemClock بتحليل صريح (+سطران: الاستيراد والتعليق المؤرخ)؛ سلسلة من قيمة الأساس 451 (تأسيس 5أ) — إرساء مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the CI guard fix batch",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-OwnerMoneyPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 220,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): صفحة O-15 (3ج): قائمة المبالغ بالموجب والسالب و«ما استلمته» وصفحة السائق باختيار الحجوزات وتأكيد O-11.6",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-MyBookingsPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 223,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): O-09 (3ج): صف المبالغ أعلى القائمة وصفوف «بانتظار قرارك» الجديدة (وصل/استلمت المبلغ)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-MicroRouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 508,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): مسارا O-15 الجديدان (+2)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-routeTemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): قالبا مساري O-15 في جدول المسارات",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-o15-deliveryBookingV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 378,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 398,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة O-15): عقد BookingRow توسع بأعمدة مسار التنفيذ والمال (تعكس الخادم)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-DriverExecutionSheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverExecutionSheets.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 361,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): أوراق D-10 الأربع بوقت الجهاز G-07 والاعتراض وتسليم المبلغ وإلغاء السائق — ملف جديد",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-driverExecutionCards",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 211,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): حساب بطاقة السائق (جدول 3.4.2 س3–س14) دالة صرفة — ملف جديد",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-DriverRequestsPages",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): D-08 بقسم «مضى وقتها» وأزرار الصفوف وD-09 ببطاقاته وأوراقه وG-07",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-executionSheetsShared",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/executionSheetsShared.tsx",
+      "from": {
+        "nbLoc": 237,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 247,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): محوّل دينار→وحدات صغرى نصي (majorInputToMinor) مشترك",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-BookingDetailPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 621,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 629,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): ورقة «وصل الغرض»: المُدخل بالدينار والتحويل نصيًا عند الإرسال",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-OwnerMoneyPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx",
+      "from": {
+        "nbLoc": 220,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 220,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): تنسيق نهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-ar",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 582,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1293,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): مفتاح d09.title",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-keys",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1272,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة السائق 5ج): مفتاح d09.title",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5c-postfix-sheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverExecutionSheets.tsx",
+      "from": {
+        "nbLoc": 361,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 363,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (دفعة السائق): إصلاح حارس قسر المال — معطيات الورقة صارت نوعًا معلنًا DriverSheetPayload بدل القسر (سطران)؛ سلسلة من قيمة الأساس 361 — إرساء مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the typed-payload guard fix",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-AdminDeliveryCasesPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx",
+      "from": {
+        "nbLoc": 84,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 90,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): A-08 طابور الإدارة بفلاتره الستة وصفوفه؛ القيمة بعد تنسيق Prettier النهائي؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-AdminCaseDetailPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx",
+      "from": {
+        "nbLoc": 326,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 346,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): A-09 تفاصيل الحالة وورقة الإغلاق وقرار الاعتراض وA-16؛ القيمة بعد تنسيق Prettier النهائي؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-AdminProjectPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx",
+      "from": {
+        "nbLoc": 143,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 147,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): A-15 المشروع بأقسامه الثلاثة وورقة التنبيه؛ القيمة بعد تنسيق Prettier النهائي؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-notificationTexts",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 172,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 210,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): عارض نصوص الإشعارات §12 (في طبقة العرض — يستورد مكوّن المال)؛ القيمة بعد تنسيق Prettier النهائي؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-AdminDeliveryPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx",
+      "from": {
+        "nbLoc": 222,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 222,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): A-01: عدادات الحالات الفعلية من الطابور وتفتح A-08؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-MicroRouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 524,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): مسارات A-08/A-09/A-15 الثلاثة؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-routeTemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 71,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): قوالب مسارات الإدارة الثلاثة؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-deliveryExecutionV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 451,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 481,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): قراءة A-15 للإدارة عبر الخدمة؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-index",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/index.ts",
+      "from": {
+        "nbLoc": 198,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 198,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة 5د): تصدير fetchAdminProject ونوعه؛ سلسلة من قيمة الأساس بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-worker-adminCases",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 588,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة): قراءة A-15 للمشروع (الحجوزات/الإشارات/السجل) واسم الطرفين في حمولات القرارات — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the 5d batch (names in payloads + A-15 read)",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-worker-executionRules",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/executionRules.ts",
+      "from": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة): أسماء العرض في واجهة CasePartyRow وحمولات إخطار الإدارة — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the 5d batch (names in payloads + A-15 read)",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-worker-executionSheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/executionSheets.ts",
+      "from": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 612,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة): اسم السائق في الحمل الموحّد وأسماء الطرفين في الحمولات — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the 5d batch (names in payloads + A-15 read)",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-5d-worker-ownerDecisions",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/ownerDecisions.ts",
+      "from": {
+        "nbLoc": 476,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 5/5، دفعة الإدارة): أسماء الطرفين في حمولات إشعارات الأوراق — نمو موثق بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the 5d batch (names in payloads + A-15 read)",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-6-executionSheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/executionSheets.ts",
+      "from": {
+        "nbLoc": 612,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 614,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (الطبقة 6): أسماء الطرفين في حمولة إشعار التسليم (سطران) وتصحيح مرساة نافذة البلاغ (قرار 10) — سلسلة من قيمة الأساس؛ إرساء مؤرخ بنفس-الـPR",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "within-band growth from the delivered-notification payload names",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-move-ExecutionSheetsShared",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/components/delivery/ExecutionSheetsShared.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 247,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (بوابة الطبقة 6): نقل الوحدة المشتركة من pages/ إلى components/delivery/ (موقعها البنيوي الصحيح — وحدات مشتركة لا صفحات؛ أصل خريطة الاختبارات عدّها صفحات يتيمة) بلا تغيير أي سطر منطق — المسار القديم غادر الشجرة فأُزيل بذره بنفس-الـPR؛ إرساء مؤرخ",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "file relocation to the components layer (module semantics) — documented ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3c-2026-12-06-move-DriverExecutionSheets",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/components/delivery/DriverExecutionSheets.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 363,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3ج (بوابة الطبقة 6): نقل الوحدة المشتركة من pages/ إلى components/delivery/ (موقعها البنيوي الصحيح — وحدات مشتركة لا صفحات؛ أصل خريطة الاختبارات عدّها صفحات يتيمة) بلا تغيير أي سطر منطق — المسار القديم غادر الشجرة فأُزيل بذره بنفس-الـPR؛ إرساء مؤرخ",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3ج بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "file relocation to the components layer (module semantics) — documented ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-deliveryRatingV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryRatingV2Service.ts",
+      "from": {
+        "nbLoc": 92,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 92,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): خدمة التقييم والسجل (قراءة وأوامر HTTP عبر باب الشبكة)؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-RatingSheet",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/components/delivery/RatingSheet.tsx",
+      "from": {
+        "nbLoc": 119,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 119,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): ورقة O-12 بفئة طبقة المكوّنات؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-DriverLogPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx",
+      "from": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): صفحة D-11 «سجلّي» بأقسامها الثلاثة وورقة D-12؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-MyBookingsPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx",
+      "from": {
+        "nbLoc": 223,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): قسم صفوف «قيّم» بالنجوم السريعة وورقة O-12؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-BookingDetailPage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 621,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): زر «قيّم {السائق}» (c13/c15) وسطر c14 وورقة O-12؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-DriverPublicProfilePage",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): كتلة السمعة 2.2.9 كاملة؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-notificationTexts",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 210,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): قاعدتا إشعارَي التقييم",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-MicroRouter",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 299,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6): مسار D-11 (+6 أسطر) — إعادة إرساء من قيمة origin/main 299 بنمط 3أ/3ب/3ج (السلسلة الكاملة 299→530)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-routeTemplate",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): قالب مسار D-11",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-deliveryBookingV2Service",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 378,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): أعمدة التقييم في العقد +reputation للملف",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-index",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/index.ts",
+      "from": {
+        "nbLoc": 198,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 205,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): تصديرات خدمة التقييم؛ القيمة بعد التنسيق النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-ar",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 582,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): مفاتيح 3د الحرفية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-keys",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): مفاتيح 3د",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-bookingViews",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): ratedStars وratingWindowUntil في القائمة والتفاصيل",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery3d-2026-12-06-client-rating",
+      "date": "2026-12-06",
+      "path": "apps/prototype-web/worker/application/delivery/rating.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 523,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 3د (الطبقة 4/6، العميل): تصحيح JOIN ملف المشروع في مبالغ السائق؛ القيمة بعد التنسيق النهائي؛ القيمة النهائية بعد الإصلاحات",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 3د بنفس-الـPR (أمر النفاذ الكامل 06/12/2026)",
+        "trigger": "new-file-enters-band / corpus classification — documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-proposals",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/proposals.ts",
+      "from": {
+        "nbLoc": 389,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 398,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — خدمة الاقتراحات G-08 الجديدة (إنشاء/رد/سقوط/انتهاء أجرة الإرجاع)؛ بذر أساس",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-adminLists",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/adminLists.ts",
+      "from": {
+        "nbLoc": 256,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 259,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — قوائم A-11/A-12/A-13 الجديدة؛ بذر أساس",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-routeRequests",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/routeRequests.ts",
+      "from": {
+        "nbLoc": 157,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 162,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — O-03 وO-14 الجديدة؛ بذر أساس",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-api-deliveryV2Part4a",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/api/deliveryV2Part4a.ts",
+      "from": {
+        "nbLoc": 289,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 293,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، 07/12/2026): الطبقة 3/5 — باب API الدفعة الثانية (10 مسارات فاشلة مغلقة)؛ بذر أساس",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-adminCases",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 863,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — قرار اعتراض التقييم A-10 (adminDecideRatingObjection بملاحظة إلزامية وحل الحالة وإشعارا الطرفين) وبطاقة الحالة الإدارية ratingObjection وعدادها وفلترها؛ دخول شريط SPLIT_CANDIDATE موثق بنفس-الـPR (كل مسارات الإدارة في ملف واحد بنمط بيته)، الانقسام مؤجل للجزء القادم إن نما",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-bookingRespond",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/bookingRespond.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 546,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — D-07 «وافق على الكل» (مشروع واحد ووقت جلب واحد داخل تقاطع الحدود وكل طلب بسعره) وسقوط الاقتراح عند إلغاء صاحب المشروع",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-bookingViews",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 597,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — قسم الاقتراح المفتوح 2.2.6 في تفاصيل الحجز للطرفين (openProposal)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-driverAdminDrivers",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+      "from": {
+        "nbLoc": 480,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 593,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — A-06 يمتلئ بأقسامه الصادقة (التقييمات مع الاعتراضات ونتائجها، والإشارات والبلاغات، والمبالغ لكل مشروع) والمقاييس بمتوسط خانة عشرية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-executionRules",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/executionRules.ts",
+      "from": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 483,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — سقوط الاقتراح عند إلغاء إيقاف السائق + إخطار عبور عتبة الإشارات المتكررة A-11 في recordFlag نفسه",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-executionSheets",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/executionSheets.ts",
+      "from": {
+        "nbLoc": 614,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 620,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — سقوط الاقتراح عند إرجاع الغرض (قبل إنشاء اقتراح أجرة الإرجاع) وعند إلغاء السائق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-ownerDecisions",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/ownerDecisions.ts",
+      "from": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — سقوط الاقتراح عند إغلاقات صاحب المشروع (لم يحضر ووصل وكل شيء سليم)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-server-rating",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/worker/application/delivery/rating.ts",
+      "from": {
+        "nbLoc": 523,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 551,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 2/5 بيت الخادم — objectRating يفتح الحالة الإدارية rating_objection ويخطر الإدارة (A-10)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "documented same-PR ledger entries",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-MicroRouter",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 552,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): الموجّه: مسارات A-11 وA-12 وA-13 وO-14 الأربعة",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-deliveryBookingV2Service",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 417,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): عقد العميل: openProposal في BookingDetail (G-08)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-deliveryDriverV2Service",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 577,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): عقد العميل: أقسام A-06 (التقييمات والإشارات والبلاغات) في AdminDriverLogDto",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-deliveryExecutionV2Service",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 481,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 493,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): عقد العميل: ratingObjections في طابور الحالات وratingObjection في تفاصيل A-09 (A-10)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-index",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/index.ts",
+      "from": {
+        "nbLoc": 205,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 225,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): باب التطبيق: تصدير خدمة الجزء 4أ",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-ar",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1432,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): الكتالوج: نصوص G-08/D-07/O-13/O-14/A-10…A-13 وأقسام A-06 الحرفية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-keys",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1406,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): الكتالوج: مفاتيح 4أ الجديدة",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminCaseDetailPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx",
+      "from": {
+        "nbLoc": 346,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 420,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): A-10: ورقة قرار اعتراض التقييم وسطر التقييم المعترض",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminDeliveryCasesPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx",
+      "from": {
+        "nbLoc": 90,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 94,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): A-08: رقاقة «اعتراض تقييم»",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminDeliveryPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx",
+      "from": {
+        "nbLoc": 222,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 265,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): A-01: أسلاك المهام الثلاث الجديدة وعداداتها والفتح المباشر A-14",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-BookingDetailPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 745,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): O-10: قسم الاقتراح المفتوح وورقة G-08 وورقة O-13 وسطر الأجرة 2.2.2",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-BookingFormPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx",
+      "from": {
+        "nbLoc": 434,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 609,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): O-05: وضعا إعادة الحجز (O-13) والتعبئة من طلب مانج (O-14) بشعاريهما",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-DriverRequestsPages",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 671,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): D-05: مجموعات المشروع/اليوم بزر «وافق على الكل»، وG-08 للسائق وأجرة الإرجاع؛ القيمة بعد تنسيق Prettier النهائي",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-notificationTexts",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 251,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): عارض §12: قواعد اقتراحات الطرفين والإشارات المتكررة وطلب الطريق",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminDriverLogPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDriverLogPage.tsx",
+      "from": {
+        "nbLoc": 296,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): دخول شريط WATCH في 4أ — بذر صف سجل الجرد بالقيمة الحية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-DeliveryDirectoryPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.tsx",
+      "from": {
+        "nbLoc": 295,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 407,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): دخول شريط WATCH في 4أ — بذر صف سجل الجرد بالقيمة الحية",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth / new-file-enters-band — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-07-client-AdminFlagsPage",
+      "date": "2026-12-07",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminFlagsPage.tsx",
+      "from": {
+        "nbLoc": 110,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 111,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ الطبقة 4/5 (OPS-014، البناء المتصل 07/12/2026): نقل data-testid=\"a11-row\" من <li> إلى الزر داخل الصف ليقيس الاختبار صف الإشارات الصحيح — نمو سطر واحد داخل شريط NORMAL",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ الطبقة 4/5 (العميل) بنفس-الـPR (أمر النفاذ الكامل 07/12/2026)",
+        "trigger": "within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-08-rescue-executionSheets",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/executionSheets.ts",
+      "from": {
+        "nbLoc": 614,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 623,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): driverRecordReturn يضبط closed_at لحظة الإرجاع نفسه (قرار 19 — الإرجاع إغلاق فتُسجّل لحظته لنافذة أجرة الإرجاع 48 ساعة) بثلاثة أسطر موثقة؛ سلسلة من قيمة الأساس 614",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر الإنفاذ 08/12/2026: التزام الإنقاذ أولًا قبل كل شيء)",
+        "trigger": "within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-08-rescue-proposals",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/proposals.ts",
+      "from": {
+        "nbLoc": 398,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): تصحيح اتجاه إشعار الرد على الاقتراح إلى المقترِح نفسه (§12.2/12.3 — كان معكوساً) بسطرين موثقين يدخلان الملف شريط WATCH — بذر صف سجل الجرد بالقيمة الحية 400",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر الإنفاذ 08/12/2026: التزام الإنقاذ أولًا قبل كل شيء)",
+        "trigger": "new-file-enters-band / within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-08-rescue-adminCases",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 866,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): إصلاح ربط القيمة المنطقية الحرفية بدل الرقم 1 في قرار A-10 (postgres.js يكتب الرقم 1 في عمود BOOLEAN false بصمت — أثبته تحقيق 08/12/2026) بثلاثة أسطر شرح؛ سلسلة من قيمة الأساس 718، والإدخال السابق غطى حتى 863 (إدخال 7c6a43d8) وهذا يمد السلسلة إلى 866",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر الإنفاذ 08/12/2026: احسم ربط الرقم 1 بعمود BOOLEAN في postgres.js)",
+        "trigger": "within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4a-2026-12-08-rescue-routeTemplate",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 91,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ إغلاق الجلسة 08/12/2026): أربعة قوالب مسارات جديدة في جدول القوالب الآمنة (booking/pick للمنتقي O-14 وadmin/delivery/flags وdocuments وroute-requests للإدارة A-11/A-12/A-13) — أغلقوا فشل routeTemplateSync (المسارات كانت تؤول إلى /unknown) مع تعليق مؤرخ؛ سلسلة من قيمة الأساس 85 (آخر إرساء في السلسلة قبل هذا غطى 71→85)",
+      "authorization": {
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4أ بنفس-الـPR (أمر الإنفاذ 08/12/2026: أعد اختبارات الجذر كاملة قبل الدفع)",
+        "trigger": "within-band growth — documented ledger entry",
+        "ocRef": "OPS-014"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-client-MicroRouter",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 572,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب (إزالة القديم): صفحات v1 السبع تُحذف ومساراتها السبعة تبقى إحالات صادقة موثقة إلى نظائرها v2 (نمط /setup و/finance/more) بحاملين صغيرين لمعرّف الحجز — يمتد السلسلة من 552 (إدخال 4أ) إلى 572",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: إحالات المسارات السبعة القديمة إلى v2)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-client-ar-strings",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1435,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: حالة البوابة المغلقة الصادقة بلا إحالة إلى القائم v1 المُزال (بند strings للجزء) — يمتد السلسلة من 1432 (إدخال 4أ) إلى 1435",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: حالة البوابة المغلقة الصادقة بلا القائم v1)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-adminPanel",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/api/adminPanel.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 525,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: طوابير اللوحة تقرأ دفتر v2 (delivery_booking وdelivery_admin_case) وحالات v1 الثلاث أُزيلت — يمتد السلسلة من 491 إلى 525",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: طوابير اللوحة على دفتر v2)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-ask",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/api/ask.ts",
+      "from": {
+        "nbLoc": 541,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 552,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: استعلامات الحقائق الخمسة تتحول إلى دفتر v2 (delivery_booking بحالاتها وأعمدتها) بدل مخطط v1 المسقوط — يمتد السلسلة من 541 إلى 552",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: استعلامات ask على دفتر v2)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-deliveryV2Booking",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 637,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: F-09 حد قراءة الضيف على قراءات الدليل العام v2 + عقد 22 §4 تدقيق قراءة السائق المعيَّن والمحاولة المرفوضة — يمتد السلسلة من 619 إلى 637",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: F-09 حد قراءة الضيف + تدقيق عقد 22 §4)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-market",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/api/market.ts",
+      "from": {
+        "nbLoc": 710,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 723,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: عدّ الحجوزات الأسبوعي في لوحة أرقام السوق يقرأ delivery_booking الحي بدل delivery_request المسقوط — يمتد السلسلة من 720 إلى 723",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: عدّ الأسبوع على delivery_booking)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-bookingViews",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 644,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: القناع «مستخدم سابق» بلا هاتف لتفاصيل الطرف المقابل حين يُزال السائق (قرار 2026-11-21) يقرأ حالة السائق في SELECT_LIST — يمتد السلسلة من 597 إلى 644",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: قناع «مستخدم سابق» للسائق المُزال)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-driverAdminReview",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminReview.ts",
+      "from": {
+        "nbLoc": 689,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 703,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: AUTHZ-02 حرس فصل الواجبات (self_review_forbidden) ينزل داخل acceptApplication/rejectApplication قرار التقديم v2 الواحد — يمتد السلسلة من 689 إلى 703",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: حرس فصل الواجبات AUTHZ-02 في قرار v2)"
+      }
+    },
+    {
+      "id": "delivery4b-2026-12-08-worker-driverApplication",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/driverApplication.ts",
+      "from": {
+        "nbLoc": 566,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 596,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ب: إعادة التقديم بعد الإزالة (قرار دورة الدور 2026-11-21) — الصف المُزال ليس طلباً جديداً بل إعادة تقديم بمعرّف الصف نفسه مع راية reapplied وتدقيق كامل — يمتد السلسلة من 566 إلى 596",
+      "authorization": {
+        "trigger": "الجزء 4ب (08/12/2026) — documented ledger entry (نمط 4أ نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — الجزء 4ب (إزالة القديم) بنفس-الـPR (أمر الإنفاذ 08/12/2026: إعادة التقديم بعد الإزالة بمعرّف الصف نفسه)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-08-worker-bookingViews",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 654,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (شرط الإطلاق: حذف الحساب، الهجرة 0028): قناع «مستخدم سابق» للمالك على وجه السائق صار يقرأ المساحات والمشاريع الموحدة معاً (لا مساحة نشطة ولا مشروع نشط مع قبر واحد = القناع) — مالك v2 قد لا يملك مساحة v1 أصلاً فمشروعه الموحد قبره الوحيد بعد حذف حسابه، وإلا بقى اسمه وهاتفه في سجلات السائق المشتركة (استعلام واحد مركب بدل استعلام المساحات وحده).",
+      "authorization": {
+        "trigger": "الجزء 4ج (08/12/2026) — documented ledger entry (نمط 4ب نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — شرط الإطلاق 4ج (حذف الحساب) بنفس-الـPR (أمر الإنفاذ 08/12/2026: قناع مالك v2 بقبر المشروع الموحد)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-08-api-projectLifecycle-mask-claim",
+      "date": "2026-12-08",
+      "path": "apps/prototype-web/worker/api/projectLifecycle.ts",
+      "from": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 426,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (شرط الإطلاق: حذف الحساب): مطالبة القناع «مستخدم سابق» في رد حذف المشروع (retained.ownerMaskedAs) صارت صادقة الشرط — تُحسب بقاعدة bookingViews نفسها منذ 4ج (لا مساحة نشطة ولا مشروع موحد نشط مع قبر واحد على الأقل = القناع)؛ فمالك يملك مشروعاً موحداً نشطاً وحذف مساحة قديمة لا يُدّعى قناعه في الرد (null) — كان الرد القديم يدّعي قناعاً لا يقع على وجه السائق فعلاً.",
+      "authorization": {
+        "trigger": "الجزء 4ج (08/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — شرط الإطلاق 4ج (حذف الحساب) بنفس-الـPR (أمر الإنفاذ 08/12/2026: إكمال شرط 3 ببيانات الحالة المتوقعة للهجرة 0028 وكل الدبابيس المتأثرة، وصدق الردود في الاختبارات)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-strings-ar-catalog-part15",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1471,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» البند الأول): 18 مفتاح كتالوج جديدًا لمسح 24 حرفية عربية من أسطح ديليفري (g03.unread وg07.step_* الخمسة وa08.unit_* وa09.cod_* وd11.period_* الثلاثة وd11.filter_* الأربعة وo09.show_drivers) — الكتالوج هو المصدر الواحد (الجزء 15/0.4) وكل مفتاح بمعلّق مؤرخ؛ كتالوج نصي حصر بلا منطق.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح الحرفيات الـ48 عبر الكتالوج مع الاستثناءات الموثقة فقط، ثم ثبّت الحارس في البوابة)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-strings-keys-catalog-part15",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1433,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» البند الأول): الاتحاد النوعي نفسه للمفاتيح الـ18 الجديدة المقابلة لـar.ts (لا مفتاح بلا نص والعكس — النوع Record يفرضه وقت البناء) بمعلّقات مؤرخة مطابقة.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح الحرفيات الـ48 عبر الكتالوج مع الاستثناءات الموثقة فقط، ثم ثبّت الحارس في البوابة)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminDeliveryCasesPage-units",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx",
+      "from": {
+        "nbLoc": 90,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 95,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» البند الأول): وحدتا اختصار المدة (ي/س) في ageOf صارتا من الكتالوج (a08.unit_days/a08.unit_hours) بدل حرفيتي قالب مع معّلق مؤرخ — بنود الجزء 15 على كل شاشة.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح الحرفيات الـ48 عبر الكتالوج مع الاستثناءات الموثقة فقط، ثم ثبّت الحارس في البوابة)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverApplicationPage-price-gov",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx",
+      "from": {
+        "nbLoc": 767,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 772,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» البند الأول): خطأ السعر «حدد سعرك داخل {المحافظة}.» (§7/D-02) كان يُقتطع قالبُه بـreplace فيظهر مبتورًا؛ الآن ruleText يستقبل محافظة السائق ويستوفي المتغير بـtf في الثلاثة مسارات (خريطة أخطاء الخادم والتحققين المحليين للخطوتين 5 و7).",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح الحرفيات الـ48 عبر الكتالوج مع الاستثناءات الموثقة فقط، ثم ثبّت الحارس في البوابة)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverLogPage-part15",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx",
+      "from": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 285,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» البند الأول): مفاتيح تبديل فترة الأجور الثلاثة (d11.period_*) ورقاقات الفلترة الأربع (d11.filter_*) من الكتالوج حرفيًا من §9/D-11 بدل الحرفيات السبع في الصفحة.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح الحرفيات الـ48 عبر الكتالوج مع الاستثناءات الموثقة فقط، ثم ثبّت الحارس في البوابة)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverRequestsPages-step-generic",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 681,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» البند الأول): اسم الخطوة العام في رسالة رفض الخادم (g07.rejected) صار من الكتالوج (g07.step_generic) في موضعيه مع معّلقين مؤرخين — بنود الجزء 15 على شاشات الطلبات.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح الحرفيات الـ48 عبر الكتالوج مع الاستثناءات الموثقة فقط، ثم ثبّت الحارس في البوابة)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-bookingOwnerCards-money-unit",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/bookingOwnerCards.ts",
+      "from": {
+        "nbLoc": 289,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 291,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» البند الأول): سطر مال التسليم («+ {المبلغ} د») صار بdeliveryMoneyText فوحدته من الكتالوج (comp.money_unit) بدل حرفية القالب مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح الحرفيات الـ48 عبر الكتالوج مع الاستثناءات الموثقة فقط، ثم ثبّت الحارس في البوابة)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-notificationTexts-change-field",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 256,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» البند الأول): حقل «التغيير» في حمولة اقتراح G-08 مُعلن في الواجهة (التغيير?: string) فوصول النقاط صار نوعيًا صادقًا بدل السلسلة الحرفية p[\"التغيير\"] — قيمه بيانات من الخادم (السعر/الموعد/السعر والموعد) لا نصوص واجهة، والنص يبقى من الكتالوج n.*_proposal_received.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح الحرفيات الـ48 عبر الكتالوج مع الاستثناءات الموثقة فقط، ثم ثبّت الحارس في البوابة)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-formatters-timestamp-time",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/formatting/formatters.ts",
+      "from": {
+        "nbLoc": 227,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 246,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): الدالة الكنونية الجديدة formatTimestampTime — الجزء الزمني وحده من عقد formatLocalDateTime نفسه (12 ساعة، فترة عربية ص/م، صفر بادئ، أرقام ASCII) لأجل {الوقت} في الإشعارات وبطاقات الحجز وO-10، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminCaseDetailPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx",
+      "from": {
+        "nbLoc": 346,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 423,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): موعد الحل (resolvedAt) في تفصيل القضية عبر formatLocalDateTime الكنونية بدل toLocaleString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminDocumentsPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDocumentsPage.tsx",
+      "from": {
+        "nbLoc": 77,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 80,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تاريخ انتهاء الوثيقة عبر formatLocalDate(businessDateFromTimestamp(...)) الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminDriverLogPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDriverLogPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 404,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تاريخا الإشارة والتقرير المحلول في سجل السائق الإداري عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminFlagsPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminFlagsPage.tsx",
+      "from": {
+        "nbLoc": 110,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 114,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): متغير {التاريخ} في a11.last عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminProjectPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx",
+      "from": {
+        "nbLoc": 147,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 150,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تواريخ الحجوزات والإشارات ومدة السجل في مشروع الإدارة عبر formatLocalDate/formatLocalDateTime الكنونية بدل toLocale المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-AdminRouteRequestsPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminRouteRequestsPage.tsx",
+      "from": {
+        "nbLoc": 91,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 96,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): متغير {التاريخ} في a13.last عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-BookingDetailPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 747,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): كتلة أوقات O-10 (readyFrom بformatLocalDateTime وpickupAt/arrivalEnd بformatTimestampTime) وسجل الأحداث، كلها عبر النواة الكنونية بدل toLocale المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverLogPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx",
+      "from": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 288,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تاريخا صف الحجز وصف التقييم في سجل السائق عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-bookingOwnerCards-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/bookingOwnerCards.ts",
+      "from": {
+        "nbLoc": 289,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 301,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): timeVars ({الوقت} بformatTimestampTime و{الموعد} بformatLocalDateTime) ومتغيرات c6/c7/c9 ({الموعد} و{اليوم}) كلها عبر النواة الكنونية بدل toLocale المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-driverExecutionCards-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts",
+      "from": {
+        "nbLoc": 211,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 215,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): timeVars ({الوقت}) و{اليوم} في dr3 وdr5 عبر النواة الكنونية (formatTimestampTime/formatLocalDate) بدل toLocale المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-notificationTexts-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 260,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): timeOf وdateOf عبر النواة الكنونية (formatTimestampTime/formatLocalDate مع businessDateFromTimestamp) بدل toLocale المحلية في نصوص الإشعارات (§12)، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص»/§0.5 بنفس-الـPR (أمر الإنفاذ 09/12/2026: أصلح المواضع الـ25 لتنسيق التاريخ والوقت إلى dd/mm/yyyy مع ص/م عبر النواة الكنونية، لا بـtoLocaleDateString)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverApproveAllSheet-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/components/delivery/DriverApproveAllSheet.tsx",
+      "from": {
+        "nbLoc": 149,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 151,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): {اليوم} في ترويسة D-07 عبر formatLocalDate(businessDateFromTimestamp(...)) الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-ProposalSheet-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/components/delivery/ProposalSheet.tsx",
+      "from": {
+        "nbLoc": 357,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 364,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): نوافذ الوصول الأربع (الحالية في G-08 وprop.current وprop.proposed) ووقت الجلب المقترح (prop-pickup) كلها عبر النواة الكنونية (formatLocalDateTime للرأس وformatTimestampTime للذيل) بدل toLocale المحلية، مع معّلقات مؤرخة.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-RatingSheet-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/components/delivery/RatingSheet.tsx",
+      "from": {
+        "nbLoc": 119,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 122,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): متغير {التاريخ} في ترويسة ورقة التقييم O-12 عبر formatLocalDate الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverRequestsPages-part15-dt2",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 684,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): موعدا d06-times (جاهز_من) وصف الطالب المتقادم (dw.stale) عبر formatLocalDateTime الكنونية بدل toLocaleString المحلية، مع معّلقين مؤرخين.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-OwnerMoneyPage-part15-dt",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx",
+      "from": {
+        "nbLoc": 220,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 224,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تاريخ الصف المسوى في O-15 عبر formatLocalDate(businessDateFromTimestamp(...)) الكنونية بدل toLocaleDateString المحلية، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-driverExecutionCards-part15-period",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts",
+      "from": {
+        "nbLoc": 211,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 218,
+        "band": "NORMAL"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): فترة الوصول في dr5 صارت طرفيها وقتي نهار بص/م عبر formatTimestampTime (نمط c7 نفسه في bookingOwnerCards) بدل ساعات getHours الـ24 بلا فترة، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 المتبقية لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية — مسح آخر مواضع toLocale من أسطح ديليفري لتحقق الجزء 15 «لكل شاشة»)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-bookingDraft-self-booking-guard",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "from": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 638,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «الخصوصية والقواعد»): حارس منع حجز المستخدم مع نفسه خادميًا في نقطة الخنق على الإرسال نفسه (identity_id المطابقة ⇒ 403 self_booking_forbidden) — قوائم العرض كانت تستثني سائق المستخدم (شارة «أنت» واستثناء O-14 الخادمي) والإرسال نفسه لم يكن محروسًا، مع معّلق مؤرخ.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «الخصوصية والقواعد» لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-BookingDetailPage-part15-times2",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 753,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): بطاقتا O-10 بانتظار السائق والمؤكدة كان وقتاهما getHours() بلا فترة (ساعات 24) فصارتا وقتي نهار بص/م عبر formatTimestampTime الكنونية، مع معّلقات مؤرخة.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverRequestsPages-part15-times2",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 690,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/§0.5): تنبيه اليوم الكامل المتقاطع D-06 (قرار 7) طرفا نافذته ووقتا شارات صف D-08 كانا getHours() بلا فترة فصارتا وقتي نهار بص/م عبر formatTimestampTime الكنونية، مع معّلقين مؤرخين.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بنود الجزء 15 «النصوص»/§0.5 لكل شاشة بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-ar-part15-loglines",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1484,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): أسطر السجل الدائم للانتقالات الباقية (request_expired وcancelled_by_suspension وcancelled_driver_suspended وproposal_dropped وadmin_decision وأدوار الفاعل وزر اعرض كل الخطوات) — أعمدة 3ج نفسها موجودة بمفاتيحها فلم تُكرر.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-keys-part15-loglines",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1442,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): مفاتيح أسطر السجل الدائم الجديدة الستة في keys.ts.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-BookingDetailPage-part15-activitylog",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 793,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/«الحالات والسلوك»): السجل الدائم O-10 بسطور الكتالوج (2.2.4: آخر 3 وزر اعرض كل الخطوات) بدل رموز الخام، والشاشة تتحدث وحدها (تحديث دوري 30 ثانية وهي ظاهرة ودفعة عند العودة — Toast «تحدّث الحجز» عنصر شكل §0.1).",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-DriverRequestsPages-part15-activitylog",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 735,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص»/«الحالات والسلوك»): قسم السجل الدائم D-09 الجديد بسطور الكتالوج (2.2.4) والشاشة تتحدث وحدها (نمط O-10 نفسه).",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-bookingViews-part15-actornames",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 662,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» — 2.2.4): الاسمان الفاعلان (driverName/projectName) في رد تفصيل الحجز لأسطر السجل الدائم — القيمتان محملتان أصلًا في سطر القراءة (driver_json/project_name)؛ توسيع قراءة موثق بنفس-الـPR.",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
+    },
+    {
+      "id": "delivery4c-2026-12-09-deliveryBookingV2Service-part15-actornames",
+      "date": "2026-12-09",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 420,
+        "band": "WATCH"
+      },
+      "reason": "ديليفري v2 — الجزء 4ج (الجزء 15 «النصوص» — 2.2.4): عمودا driverName/projectName في عقد BookingDetail العملي (مرآة الخادم).",
+      "authorization": {
+        "trigger": "الجزء 4ج (09/12/2026) — documented ledger entry (نمط 4ب/4ج نفسه)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
+      }
     }
   ]
 }

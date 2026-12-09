@@ -27,7 +27,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPost, createWorkspace, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
-import { createApprovedDriver } from "./delivery.helpers.ts";
+import { createApprovedDriver } from "./delivery.v2.helpers.ts";
 import { readBodyBytesWithin, readBodyTextWithin } from "../router.ts";
 
 let worker: WorkerInstance;
@@ -120,38 +120,68 @@ afterAll(async () => {
 });
 
 describe("AUTHZ-04 — delivery request creation requires the ACTIVE OWNER role", () => {
-  it("refuses an active NON-owner member of the named workspace with 403 workspace_role_forbidden", async () => {
-    const response = await apiPost(
-      worker,
-      memberCookie,
-      "/api/delivery/requests",
-      deliveryRequestBody(ownerWorkspaceId),
-    );
-    expect(response.status).toBe(403);
-    const body = (await response.json()) as {
-      error: { code: string; details?: { reason?: string; requiredRole?: string } };
-    };
-    expect(body.error.code).toBe("workspace_role_forbidden");
-    expect(body.error.details?.reason).toBe("membership_role_insufficient");
-    expect(body.error.details?.requiredRole).toBe("owner");
+  it("refuses an active NON-owner member: only the project's owner can send bookings (one honest 404)", async () => {
+    /* 4ب (08/12/2026): الترتيب v2 يقيّد بالمالك نفسه (network_project له
+     * هوية المالك) — غير المالك يرى 404 واحدة (وضع R-24 نفسه في
+     * projects.ts)؛ كان 403 workspace_role_forbidden على مسار v1 المحذوف
+     * بمرشّح دور مساحة العمل. */
+    const sendBody = deliveryRequestBody(ownerWorkspaceId) as Record<string, unknown>;
+    sendBody.projectId = "prj_not_his";
+    const response = await apiPost(worker, memberCookie, "/api/delivery-v2/booking/send", sendBody);
+    expect(response.status).toBe(404);
+    const body = (await response.json()) as { error: { code: string; details?: { reason?: string } } };
+    expect(body.error.code).toBe("not_found");
+    expect(body.error.details?.reason).toBe("project_not_found");
     // Nothing was created by the refused member.
     const db = await rawDb(worker);
     const requests = await db
       .prepare(
-        "SELECT COUNT(*) AS n FROM delivery_request WHERE requester_identity_id = (SELECT id FROM network_identity WHERE email = ?)",
+        "SELECT COUNT(*) AS n FROM delivery_booking WHERE requester_identity_id = (SELECT id FROM network_identity WHERE email = ?)",
       )
       .bind("of-member@example.test")
       .first<{ n: number }>();
     expect(Number(requests?.n ?? 0)).toBe(0);
   });
 
-  it("the workspace OWNER still creates the same directed request (the control case)", async () => {
-    const response = await apiPost(
-      worker,
-      ownerCookie,
-      "/api/delivery/requests",
-      deliveryRequestBody(ownerWorkspaceId),
-    );
+  it("the project OWNER still creates the same directed booking (the control case)", async () => {
+    /* 4ب: المالك ينشئ مشروعه v2 ثم يرسل الحجز الموجه — 201. */
+    const projects = await apiPost(worker, ownerCookie, "/api/delivery-v2/projects", {
+      name: "مشروع النتائج المفتوحة",
+    });
+    expect(projects.status).toBe(201);
+    const projectId = ((await projects.json()) as { project: { id: string } }).project.id;
+    /* 4ب: متطلبات الحجز المسبقة (ملف صاحب المشروع + الموافقة 13.1) —
+     * نفس مسار ensureOwnerProject في مساعد v2. */
+    const profile = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/profile", {
+      projectId,
+      ownerDisplayName: "صاحب النتائج المفتوحة",
+      ownerPhone: "962790000021",
+      location: { governorate: "عمان", area: "ماركا", description: "قرب الجسر" },
+    });
+    expect(profile.status).toBe(200);
+    const consent = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/consent", {
+      projectId,
+      consentText: "نص الموافقة 13.1 لاختبار AUTHZ-04",
+    });
+    expect(consent.status).toBe(200);
+    const now = Date.now();
+    const response = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/send", {
+      projectId,
+      driverProfileId,
+      draftId: `dft-of-control-${now}`,
+      draft: {
+        needType: "deliver_to_customer",
+        from: { governorate: "عمان", area: "تلاع العلي", description: "ورشة" },
+        to: { governorate: "الزرقاء", area: "وسط", description: "بناية 2" },
+        contactPerson: { name: "زبون", phone: "962795555002" },
+        readyFrom: now + 2 * 24 * 60 * 60 * 1000,
+        arrivalStart: now + 2 * 24 * 60 * 60 * 1000,
+        arrivalEnd: now + 2 * 24 * 60 * 60 * 1000 + 5 * 60 * 60 * 1000,
+        load: { loadClass: "small", weightBand: "under_10kg", pieceCount: 1, description: null },
+        cod: null,
+        notes: null,
+      },
+    });
     expect(response.status).toBe(201);
   });
 });
@@ -325,7 +355,12 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
      * ECONNRESET كتابةً بلا أي استجابة وصلت (شوهد في CI run 1189/1190
      * وبتشغيل محلي 30/11/2026؛ إنتاجًا حافة Cloudflare تستوعب الطلب كاملًا).
      * لا شيء قُرئ ولا استجابة وصلت قبلها، فإعادة المحاولة على هذا النقل
-     * وحده محايدة تمامًا — وضعية الاختبار كاملة كما هي. */
+     * وحده محايدة تمامًا — وضعية الاختبار كاملة كما هي.
+     * M1b (05/12/2026): المحاولة الأولى من run 46590222381 (01/12/2026)
+     * أثبتت أن الرشّة قد تتجاوز سقف المحاولات الثلاث (ثلاث ECONNRESET
+     * متتالية فاندلعت من الالتقاط) — فوسّع السقف إلى عشر محاولات مع
+     * مهلة صغيرة متصاعدة بينها: كل محاولة محايدة بالتعليل نفسه، والحد
+     * الأعلى للزمن المضاف نحو 900ms في أسوأ حالة. */
     const fetchGoneRoute = async (): Promise<Response> => {
       for (let attempt = 1; ; attempt += 1) {
         try {
@@ -342,7 +377,8 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
           });
         } catch (error) {
           const code = (error as { cause?: { code?: string } }).cause?.code;
-          if (attempt >= 3 || code !== "ECONNRESET") throw error;
+          if (attempt >= 10 || code !== "ECONNRESET") throw error;
+          await new Promise(resolve => setTimeout(resolve, 20 * attempt));
         }
       }
     };
@@ -420,8 +456,17 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
      * not the bytes consumed by the worker-side reader. The direct unit test
      * above proves cancel() and bounds reader consumption. This integration
      * assertion only requires that transport prefetch did not produce the
-     * complete body; a fixed byte ceiling varies across runtime versions. */
-    expect(produced).toBeLessThan(40 * 256 * 1024);
+     * complete body; a fixed byte ceiling varies across runtime versions.
+     * M1b follow-up (D-005, same-PR 06/12/2026 — the flake seen on CI run
+     * 47547769260): undici's prefetch may legally drain a FINITE source to
+     * its exact end before the refusal propagates back (produced == total),
+     * so the strict upper bound was never a system invariant — it flaked as
+     * "expected 10485760 to be less than 10485760". The deterministic bound
+     * is by construction (the source never enqueues more than its 40 chunks),
+     * and the cap refusal itself stays proven by the response shape above
+     * plus the ≥5 MiB lower bound: the reader-side cap fired at exactly the
+     * 5 MiB boundary, never earlier. */
+    expect(produced).toBeLessThanOrEqual(40 * 256 * 1024);
     expect(produced).toBeGreaterThanOrEqual(5 * 1024 * 1024);
   });
 

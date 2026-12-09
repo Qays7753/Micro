@@ -24,6 +24,11 @@ import { newId, type Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+/* ديليفري v2 — الجزء 4ب: قراءة الحجز الحية والإشعارات وإسقاط الاقتراح —
+ * الدفتر v2 نفسه الذي تستعمله قرارات الإدارة (adminCases). */
+import { loadExecutionBooking } from "../application/delivery/executionSheets.ts";
+import { dropOpenProposal } from "../application/delivery/proposals.ts";
+import { driverBookingTarget, notifyDeliveryV2 } from "../application/delivery/notifications.ts";
 
 function db(ctx: RouteContext): Db {
   return ctx.env.DB;
@@ -33,9 +38,11 @@ function requireAdmin(auth: AuthenticatedContext): void {
   if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
 }
 
-/** The ongoing-booking set — the only states an administrative cancel may act on. */
-const ONGOING_BOOKING_STATUSES =
-  "('awaiting_driver_response','awaiting_requester_decision','confirmed')" as const;
+/** The ongoing-booking set — the only states an administrative cancel may act on.
+ * ديليفري v2 — الجزء 4ب (08/12/2026): صارت حالات v2 الاثنتي عشرة على
+ * delivery_booking (كانت حالات v1 الثلاث على delivery_request المسقطة). */
+const ONGOING_BOOKING_STATUSES = "('awaiting_driver','awaiting_price_approval','confirmed')" as const;
+const ONGOING_V2_STATUS_SET = new Set(["awaiting_driver", "awaiting_price_approval", "confirmed"]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -84,7 +91,7 @@ export async function adminPanelQueues(ctx: RouteContext, auth: AuthenticatedCon
     .all<Record<string, unknown>>();
   const openCases = await db(ctx)
     .prepare(
-      "SELECT id, request_id, reason, created_at FROM delivery_case WHERE status = 'open' ORDER BY created_at LIMIT 100",
+      "SELECT id, booking_id, kind, reason, opened_at FROM delivery_admin_case WHERE resolved_at IS NULL ORDER BY opened_at LIMIT 100",
     )
     .all<Record<string, unknown>>();
   /* Q154 — الأرقام التشغيلية الصادقة نفسها (قواعد العد الموثقة نفسها؛
@@ -101,7 +108,7 @@ export async function adminPanelQueues(ctx: RouteContext, auth: AuthenticatedCon
     .prepare("SELECT COUNT(*) AS n FROM driver_profile WHERE status = 'approved'")
     .first<Record<string, unknown>>();
   const weeklyBookings = await db(ctx)
-    .prepare("SELECT COUNT(*) AS n FROM delivery_request WHERE created_at >= ?")
+    .prepare("SELECT COUNT(*) AS n FROM delivery_booking WHERE created_at >= ?")
     .bind(now - 7 * DAY_MS)
     .first<Record<string, unknown>>();
   const suspendedIdentities = await db(ctx)
@@ -142,9 +149,10 @@ export async function adminPanelQueues(ctx: RouteContext, auth: AuthenticatedCon
       })),
       openCases: openCases.results.map(row => ({
         id: Number(row.id),
-        requestId: String(row.request_id),
-        reason: String(row.reason),
-        ageMs: age(row.created_at),
+        bookingId: String(row.booking_id),
+        kind: String(row.kind),
+        reason: row.reason === null || row.reason === undefined ? null : String(row.reason),
+        ageMs: age(row.opened_at),
       })),
     },
     opsCounts: {
@@ -431,73 +439,99 @@ export async function liftIdentitySuspension(
  * POST /api/admin/panel/delivery/requests/:id/admin-cancel — «إلغاء حجز
  * جارٍ بقرار إداري مع سبب» (final decision ج): an ONGOING booking only,
  * with a REQUIRED reason, CAS on the current status, an event on the
- * request's audit axis, the booker notified immediately («يُبلَّغ صاحب الحجز
+ * booking's audit axis, the booker notified immediately («يُبلَّغ صاحب الحجز
  * فورًا»), and the administrative decision audited. The driver's own record
  * of the cancelled booking stays (never deleted).
+ *
+ * ديليفري v2 — الجزء 4ب (08/12/2026): أُعيد توجيه القرار من مخطط v1
+ * (delivery_request + delivery_event المسقطة) إلى دفتر v2 الحي:
+ * delivery_booking بحالاتها الاثنتي عشرة، وdelivery_booking_event،
+ * وdv2_* الإشعارات للطرفين (نمط قرارات الإدارة في adminCases نفسه)،
+ * وإسقاط أي اقتراح مفتوح مع الإلغاء (ر-ص7 — إغلاق الحجز يسقط
+ * الاقتراح المفتوح)، والفاعل «الإدارة» في السجل الدائم.
  */
 export async function adminCancelBooking(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as { reason?: unknown };
   const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
   if (reason.length < 4) throw new HttpError(400, "bad_request", { field: "reason" });
-  const requestId = ctx.params.id!;
+  const bookingId = ctx.params.id!;
   const now = nowMs();
-  const row = await db(ctx)
-    .prepare(
-      `SELECT id, requester_identity_id, driver_profile_id, status FROM delivery_request WHERE id = ? AND status IN ${ONGOING_BOOKING_STATUSES}`,
-    )
-    .bind(requestId)
-    .first<Record<string, unknown>>();
-  if (!row) throw new HttpError(404, "not_found", { reason: "ongoing_booking_required" });
-  const from = String(row.status);
-  /* Atomic (owner supplement §10.3-10, 2026-11-22): the CAS state change, the
-   * request-axis event, the REQUIRED booker notification, and the admin audit
-   * commit in ONE PostgreSQL transaction — the event/notification/audit
-   * inserts ride an EXISTS guard on the cancellation marker (status='cancelled'
-   * AND updated_at=now) so they exist ONLY when the cancellation itself happened;
-   * any statement failure rolls the whole transaction back (all-or-nothing). */
-  const results = await db(ctx).batch([
-    db(ctx)
-      .prepare("UPDATE delivery_request SET status = 'cancelled', updated_at = ? WHERE id = ? AND status = ?")
-      .bind(now, requestId, from),
-    db(ctx)
+  const database = db(ctx);
+  const booking = await loadExecutionBooking(database, bookingId);
+  if (!ONGOING_V2_STATUS_SET.has(booking.status)) {
+    throw new HttpError(404, "not_found", { reason: "ongoing_booking_required" });
+  }
+  const from = booking.status;
+  /* Atomic (owner supplement §10.3-10, 2026-11-22; نفس النمط في 3ج): the CAS
+   * state change, the booking-axis event, and the admin audit commit in ONE
+   * PostgreSQL transaction — the event/audit inserts ride an EXISTS guard on
+   * the cancellation marker (status='cancelled' AND updated_at=now) so they
+   * exist ONLY when the cancellation itself happened; any statement failure
+   * rolls the whole transaction back (all-or-nothing). */
+  const results = await database.batch([
+    database
       .prepare(
-        "INSERT INTO delivery_event (request_id, actor_identity_id, axis, event_type, from_value, to_value, reason, created_at) " +
-          "SELECT ?, ?, 'request', 'admin_cancelled', ?, 'cancelled', ?, ? " +
-          "WHERE EXISTS (SELECT 1 FROM delivery_request WHERE id = ? AND status = 'cancelled' AND updated_at = ?)",
+        "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'admin_cancelled', updated_at = ? " +
+          "WHERE id = ? AND status = ?",
       )
-      .bind(requestId, auth.identityId, from, reason, now, requestId, now),
-    db(ctx)
+      .bind(now, bookingId, from),
+    database
       .prepare(
-        "INSERT INTO network_notification (identity_id, type, target_path, payload_json, created_at, idempotency_key) " +
-          "SELECT ?, 'status_changed', ?, ?, ?, ? " +
-          "WHERE EXISTS (SELECT 1 FROM delivery_request WHERE id = ? AND status = 'cancelled' AND updated_at = ?) " +
-          "ON CONFLICT DO NOTHING",
+        "INSERT INTO delivery_booking_event (booking_id, actor_identity_id, actor_kind, axis, event_type, detail_json, created_at) " +
+          "SELECT ?, ?, 'admin', 'status', 'admin_booking_cancelled', ?, ? " +
+          "WHERE EXISTS (SELECT 1 FROM delivery_booking WHERE id = ? AND status = 'cancelled' AND updated_at = ?)",
       )
-      .bind(
-        String(row.requester_identity_id),
-        `/delivery/booking/${requestId}`,
-        JSON.stringify({ requestId, reason, by: "admin" }),
-        now,
-        `admin-cancel:${requestId}`,
-        requestId,
-        now,
-      ),
-    db(ctx)
+      .bind(bookingId, auth.identityId, JSON.stringify({ by: "admin", reason }), now, bookingId, now),
+    database
       .prepare(
         "INSERT INTO network_audit_event (actor_identity_id, action, object_type, object_id, result, created_at, meta_json) " +
-          "SELECT ?, 'admin_booking_cancelled', 'delivery_request', ?, 'success', ?, ? " +
-          "WHERE EXISTS (SELECT 1 FROM delivery_request WHERE id = ? AND status = 'cancelled' AND updated_at = ?)",
+          "SELECT ?, 'admin_booking_cancelled', 'delivery_booking', ?, 'success', ?, ? " +
+          "WHERE EXISTS (SELECT 1 FROM delivery_booking WHERE id = ? AND status = 'cancelled' AND updated_at = ?)",
       )
-      .bind(auth.identityId, requestId, now, JSON.stringify({ reason, from }), requestId, now),
+      .bind(auth.identityId, bookingId, now, JSON.stringify({ reason, from }), bookingId, now),
   ]);
   if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
-    throw new HttpError(409, "conflict", { reason: "request_state_changed" });
+    throw new HttpError(409, "conflict", { reason: "booking_state_changed" });
   }
-  if (Number(results[1]?.meta?.changes ?? 0) !== 1 || Number(results[3]?.meta?.changes ?? 0) !== 1) {
-    // The transaction committed the cancellation but its event/audit rider
-    // did not fire — an honest 500, never a silent partial state.
+  if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
+    // The transaction committed the cancellation but its event rider did not
+    // fire — an honest 500, never a silent partial state.
     throw new HttpError(500, "internal", { reason: "cancel_evidence_missing" });
   }
-  return jsonResponse({ ok: true, cancelled: requestId, from });
+  /* ر-ص7: الإلغاء (إغلاق الحجز) يسقط أي اقتراح مفتوح بسجل بلا إشعار. */
+  await dropOpenProposal(database, bookingId, now);
+  /* «يُبلَّغ صاحب الحجز فورًا» — قرار الإدارة يصل الطرفين (§12.2/12.3،
+   * نمط dv2_o/dv2_d_admin_decision نفسه في قرارات الإدارة). */
+  const parties = [
+    {
+      identityId: booking.requesterIdentityId,
+      type: "dv2_o_admin_decision" as const,
+      path: `/v2/bookings/${bookingId}`,
+    },
+    {
+      identityId: booking.driverIdentityId,
+      type: "dv2_d_admin_decision" as const,
+      path: driverBookingTarget(bookingId),
+    },
+  ];
+  for (const party of parties) {
+    await notifyDeliveryV2(
+      database,
+      {
+        identityId: party.identityId,
+        type: party.type,
+        targetPath: party.path,
+        payload: {
+          bookingNo: booking.bookingNo,
+          note: reason,
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
+        idempotencyKey: `dv2_admin_cancel:${party.type}:${bookingId}`,
+      },
+      now,
+    );
+  }
+  return jsonResponse({ ok: true, cancelled: bookingId, from });
 }

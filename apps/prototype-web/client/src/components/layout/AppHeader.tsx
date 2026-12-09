@@ -119,8 +119,10 @@ export function AppHeader({
         { id: "assistant", label: "اسأل Micro", icon: MessageCircleQuestion, href: "/ask" },
         ...(hasDriverRole
           ? [
-              /* EX-D19: مدخل صريح لبوابة السائق (سياق مستقل — عقد 26 §8). */
-              { id: "driver-portal", label: "بوابة السائق", icon: Truck, href: "/driver" },
+              /* EX-D19: مدخل صريح لبوابة السائق (سياق مستقل — عقد 26 §8).
+               * الجزء 4ب (08/12/2026 — ملحق م.2): للسائق شريطه الخاص (9.0)
+               * والبوابة المستقلة /driver أُزيلت — المدخل يفتح طلبات السائق v2. */
+              { id: "driver-portal", label: "بوابة السائق", icon: Truck, href: "/v2/driver/requests" },
             ]
           : []),
       ],

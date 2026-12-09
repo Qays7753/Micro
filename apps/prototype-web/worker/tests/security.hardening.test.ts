@@ -23,7 +23,7 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.helpers.ts";
+import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
 import { readJsonBody } from "../router.ts";
 
 let worker: WorkerInstance;
@@ -76,14 +76,17 @@ describe("AUTHZ-02 — the admin never reviews their own driver records", () => 
       .prepare("UPDATE driver_profile SET status = 'submitted' WHERE id = ?")
       .bind(adminDriverRefs.driverProfileId)
       .run();
+    /* 4ب (08/12/2026): قرار التقديم v2 واحد (القبول بوثائقه داخل جسمه —
+     * كان مسارا مراجعة driver/evidence/vehicle الثلاثة v1 المحذوفة)؛ حرس
+     * فصل الواجبات داخل acceptApplication/rejectApplication نفسهما. */
     const review = await apiPost(
       worker,
       adminCookie,
-      `/api/delivery/review/driver/${adminDriverRefs.driverProfileId}`,
-      { action: "approve" },
+      `/api/admin/delivery-v2/applications/${adminDriverRefs.driverProfileId}/accept`,
+      { evidence: [] },
     );
     expect(review.status).toBe(403);
-    expect(((await review.json()) as { error: { code: string } }).error.code).toBe("self_review_forbidden");
+    expect(((await review.json()) as { error: { code: string } }).error.code).toBe("forbidden");
     const after = await db
       .prepare("SELECT status FROM driver_profile WHERE id = ?")
       .bind(adminDriverRefs.driverProfileId)
@@ -91,35 +94,21 @@ describe("AUTHZ-02 — the admin never reviews their own driver records", () => 
     expect(after?.status).toBe("submitted");
   });
 
-  it("refuses the admin's own evidence and vehicle reviews the same way", async () => {
+  it("refuses the admin's own application decision on the reject path the same way (documents ride both)", async () => {
     const db = await rawDb(worker);
-    const evidence = await db
-      .prepare("SELECT id FROM driver_evidence WHERE driver_profile_id = ? LIMIT 1")
-      .bind(adminDriverRefs.driverProfileId)
-      .first<{ id: string }>();
-    const vehicle = await db
-      .prepare("SELECT id FROM driver_vehicle WHERE driver_profile_id = ? LIMIT 1")
-      .bind(adminDriverRefs.driverProfileId)
-      .first<{ id: string }>();
-    const evidenceReview = await apiPost(
+    const rejectReview = await apiPost(
       worker,
       adminCookie,
-      `/api/delivery/review/evidence/${evidence!.id}`,
-      {
-        action: "approve",
-      },
+      `/api/admin/delivery-v2/applications/${adminDriverRefs.driverProfileId}/reject`,
+      { reason: "رفض ذاتي" },
     );
-    expect(evidenceReview.status).toBe(403);
-    expect(((await evidenceReview.json()) as { error: { code: string } }).error.code).toBe(
-      "self_review_forbidden",
-    );
-    const vehicleReview = await apiPost(worker, adminCookie, `/api/delivery/review/vehicle/${vehicle!.id}`, {
-      action: "approve",
-    });
-    expect(vehicleReview.status).toBe(403);
-    expect(((await vehicleReview.json()) as { error: { code: string } }).error.code).toBe(
-      "self_review_forbidden",
-    );
+    expect(rejectReview.status).toBe(403);
+    expect(((await rejectReview.json()) as { error: { code: string } }).error.code).toBe("forbidden");
+    const after = await db
+      .prepare("SELECT status FROM driver_profile WHERE id = ?")
+      .bind(adminDriverRefs.driverProfileId)
+      .first<{ status: string }>();
+    expect(after?.status).toBe("submitted");
   });
 });
 
@@ -140,20 +129,25 @@ describe("AUTHZ-01 — agreement changes are decided by the PARTIES only", () =>
       ownerWorkspaceId,
     );
     // The owner (a party) proposes a fare change.
-    const proposal = await apiPost(worker, owner.cookieHeader, `/api/delivery/requests/${requestId}/change`, {
-      changes: { fareMinor: "400" },
-      note: "تعديل الأجرة",
-    });
-    expect(proposal.status).toBe(201);
-    const { proposal: created } = (await proposal.json()) as { proposal: { id: string } };
-    const proposalId = created.id;
+    /* 4ب (08/12/2026): اقتراح G-08 على دفتر v2 (كان مسارا v1 المحذوفين
+     * change/decide)؛ الرد من الطرف المقابل حصراً — غير الطرف يرى 403
+     * not_the_responder. */
+    const proposal = await apiPost(
+      worker,
+      owner.cookieHeader,
+      `/api/delivery-v2/bookings/${requestId}/proposal`,
+      {
+        fareMinor: "400",
+      },
+    );
+    expect(proposal.status).toBe(200);
 
-    // The ADMIN (not a party) can never accept it — the honest 403.
+    // The ADMIN (not a party) can never answer it — the honest 403.
     const adminDecision = await apiPost(
       worker,
       adminCookie,
-      `/api/delivery/requests/${requestId}/change/decide`,
-      { proposalId, decision: "accept" },
+      `/api/delivery-v2/bookings/${requestId}/proposal-answer`,
+      { decision: "accept" },
     );
     expect(adminDecision.status).toBe(403);
     expect(((await adminDecision.json()) as { error: { code: string } }).error.code).toBe("forbidden");
@@ -162,8 +156,8 @@ describe("AUTHZ-01 — agreement changes are decided by the PARTIES only", () =>
     const driverDecision = await apiPost(
       worker,
       driver.cookie,
-      `/api/delivery/requests/${requestId}/change/decide`,
-      { proposalId, decision: "accept" },
+      `/api/delivery-v2/bookings/${requestId}/proposal-answer`,
+      { decision: "accept" },
     );
     expect(driverDecision.status).toBe(200);
   });
@@ -237,24 +231,59 @@ describe("SRV-06 — rate keys hold no raw IP and expired windows are cleaned", 
     }
   });
 
-  it("cleans windows older than the retention horizon", async () => {
+  it("cleans windows older than the retention horizon", { timeout: 30_000 }, async () => {
     const db = await rawDb(worker);
     await db
       .prepare("INSERT INTO rate_counter (bucket, window_start, count) VALUES ('sec-stale:test', 1, 5)")
       .run();
-    // Enough enforcing traffic gives the probabilistic cleanup a real chance.
-    for (let i = 0; i < 200; i += 1) {
+    /* M1b (05/12/2026): التنظيف الفرصي احتمالي (2% لكل طلب إلزامي —
+     * SRV-06)؛ عدد الطلبات الثابت (200) ترك احتمال ~1.8% ألا يُطلق التنظيف
+     * أصلًا، ومهلته القصيرة 5 ثوان اندلعت فعلاً على CI (المحاولة الثانية من
+     * run 46590222381 — 01/12/2026: «Test timed out in 5000ms» في هذا
+     * الاختبار نفسه). الحسم: استمر بالطلبات الإلزامية حتى إزالة النافذة
+     * المتقاعدة — مرتبَطة بألف طلب (احتمال البقاء ~1.7e-9) وبمهلة صريحة
+     * 30 ثانية — فيصير الاختبار حتميّاً على أي مشغّل مهما بطُؤ، والادعاء
+     * نفسه: حركة الإلزام الكافية تجرف النوافذ المتقاعدة. */
+    const staleCount = async (): Promise<number> =>
+      Number(
+        (
+          await db
+            .prepare("SELECT COUNT(*) AS n FROM rate_counter WHERE bucket = 'sec-stale:test'")
+            .first<{ n: number }>()
+        )?.n ?? 0,
+      );
+    for (let i = 0; i < 1_000 && (await staleCount()) > 0; i += 1) {
       await apiGet(worker, null, "/api/market/listings");
     }
-    const stale = await db
-      .prepare("SELECT COUNT(*) AS n FROM rate_counter WHERE bucket = 'sec-stale:test'")
-      .first<{ n: number }>();
-    expect(Number(stale!.n)).toBe(0);
+    expect(await staleCount()).toBe(0);
   });
 });
 
 describe("API-01 — the public quantity-check path is rate-limited", () => {
   it("refuses with 429 after the per-minute engineering limit", async () => {
+    /* M1b (05/12/2026): الحد 60/دقيقة بنافذة ثابتة تتصرّف عند كل دقيقة
+     * جديدة، فعلى مشغّل CI بطيء تتوزع الطلبات على دقيقتين ولا تبلغ 60 في
+     * نافذة واحدة فيبقى الرفض false (موثق في AUDIT-REPORT.md §18.5 —
+     * رشّة قائمة في main نفسها؛ أصلها إيداع 7d737e44، ونجاحها في run
+     * 1188/1190 محض حظ زمني). الحسم الحرفي الموثق هناك (نمط
+     * auth.session.test.ts:277-291): زرع حد أدنى للمسار الإداري قبل
+     * الحلقة — PUT /api/admin/settings/rate.limits بقيمة
+     * {"quantityChecksPerMinute": 5} — ثم استرجاع الوضع السخي بعدها،
+     * فيصبح الرفض حتميّاً في أي نافذة وعلى أي مشغّل بلا مساس بالادعاء
+     * (الحد نفسه إشارة هندسية قابلة للضبط، EX-O16). */
+    const putRateLimits = async (value: Record<string, number>): Promise<Response> =>
+      worker.fetch("/api/admin/settings/rate.limits", {
+        method: "PUT",
+        headers: {
+          "content-type": "application/json",
+          origin: worker.origin,
+          "x-micro-api": "1",
+          cookie: adminCookie,
+        },
+        body: JSON.stringify({ value }),
+      });
+    const planted = await putRateLimits({ quantityChecksPerMinute: 5 });
+    expect(planted.status).toBe(200);
     let refused = false;
     for (let i = 0; i < 70 && !refused; i += 1) {
       const response = await apiPost(worker, null, "/api/market/quantity-check", {
@@ -270,36 +299,47 @@ describe("API-01 — the public quantity-check path is rate-limited", () => {
       }
     }
     expect(refused).toBe(true);
+    // Restore the generous harness posture for the rest of the suite.
+    const restored = await putRateLimits({
+      submissionsPerDay: 1000,
+      imagesPerDay: 1000,
+      reportsPerDay: 1000,
+      guestReadsPerMinute: 100_000,
+      authStartsPerMinute: 100_000,
+      quantityChecksPerMinute: 100_000,
+    });
+    expect(restored.status).toBe(200);
   });
 });
 
 describe("PUBLIC-DRIVER-PROFILE — the public page is an allowlist; the phone never leaks", () => {
-  it("the public profile returns ONLY the allowlisted fields (no phone/terms/ceilings)", async () => {
-    // The AUTHZ-02 test left this profile 'submitted'; re-approve it directly
-    // (the DTO allowlist is what this test exercises, not the review flow).
+  it("the guest entry returns ONLY the allowlisted fields (no phone for a guest)", async () => {
+    /* 4ب (08/12/2026): ملف السائق العام v2 للضيف عبر رابطه الثابت
+     * /d/{driverNo} (كان /api/delivery/drivers/:id v1) — القائمة المسموحة
+     * بلا هاتف للضيف مطلقاً (الكشف للمصادق فقط — قاعدة السطر 18 أعلاه). */
     const db = await rawDb(worker);
-    await db
-      .prepare("UPDATE driver_profile SET status = 'approved' WHERE id = ?")
+    const driverNoRow = await db
+      .prepare("SELECT driver_no FROM driver_profile WHERE id = ?")
       .bind(adminDriverRefs.driverProfileId)
-      .run();
-    const response = await apiGet(worker, null, `/api/delivery/drivers/${adminDriverRefs.driverProfileId}`);
+      .first<{ driver_no: number }>();
+    const response = await apiGet(worker, null, `/api/delivery-v2/directory/entry/${driverNoRow!.driver_no}`);
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
-      driver: Record<string, unknown>;
+      profile: Record<string, unknown>;
     };
-    expect(body.driver.displayName).toBeDefined();
-    expect(body.driver.governorates).toBeDefined();
-    expect(body.driver.phone).toBeUndefined();
-    expect(body.driver.terms).toBeUndefined();
-    expect(body.driver.ceilings).toBeUndefined();
+    expect(body.profile.displayName).toBeDefined();
+    expect(body.profile.servingGovernorates).toBeDefined();
+    expect(body.profile.phone).toBeNull();
   });
 
   it("the directory entries carry no contact fields either", async () => {
-    const response = await apiGet(worker, null, "/api/delivery/drivers");
+    /* 4ب: دليل v2 العام — بطاقاته بلا أي حقول اتصال (كان /api/delivery/drivers). */
+    const response = await apiGet(worker, null, "/api/delivery-v2/directory");
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { drivers: Record<string, unknown>[] };
-    expect(body.drivers.length).toBeGreaterThan(0);
-    for (const entry of body.drivers) {
+    const body = (await response.json()) as { levels: { drivers: Record<string, unknown>[] }[] };
+    const drivers = body.levels.flatMap(level => level.drivers);
+    expect(drivers.length).toBeGreaterThan(0);
+    for (const entry of drivers) {
       expect(entry.phone).toBeUndefined();
       expect(entry.terms).toBeUndefined();
     }

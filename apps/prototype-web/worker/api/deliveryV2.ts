@@ -1,0 +1,159 @@
+/**
+ * Delivery v2 foundation API (delivery plan part 2أ — the foundation routes
+ * of the connected build, behind the `delivery_v2` feature flag which stays
+ * CLOSED until the owner opens it in part 4ج — plan §3.2):
+ *
+ * - GET  /api/delivery-v2/state — the flag + settings read. NOT gated: the
+ *   client must see the flag honestly to keep serving the current UI while
+ *   the flag is closed (the same posture as the F-25 module switches).
+ * - GET  /api/delivery-v2/projects — list the caller's unified projects.
+ * - POST /api/delivery-v2/projects — create the caller's next project
+ *   (≤ 2, structural). Not idempotent on purpose — a retried creation
+ *   surfaces the existing state (the workspace posture).
+ * - POST /api/delivery-v2/notifications/test — G-05's trial notification to
+ *   the caller themself + the honest Web Push attempt status.
+ * - POST /api/admin/delivery-v2/scheduled/run — admin-only manual tick of
+ *   the scheduled structure (the reminders emulation posture; admin
+ *   operations tooling, not the user feature — not flag-gated).
+ */
+
+import { audit } from "../audit.ts";
+import { nowMs } from "../clock.ts";
+import { randomToken } from "../crypto.ts";
+import { HttpError, jsonResponse } from "../http.ts";
+import { readJsonBody, type RouteContext } from "../router.ts";
+import type { AuthenticatedContext } from "../auth/session.ts";
+import { attemptWebPush, type PushAttempt } from "../webPush.ts";
+import { authedRoute } from "../routes.ts";
+import type { ApiRouter } from "../router.ts";
+import { createProject, listProjects, validateProjectName } from "../application/delivery/projects.ts";
+import { buildTestNotification, notifyDeliveryV2 } from "../application/delivery/notifications.ts";
+import { readDeliveryV2Settings, deliveryV2Enabled } from "../application/delivery/settings.ts";
+import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
+
+/**
+ * Fail-closed wrapper for delivery v2 party-facing routes: 503 while the
+ * flag is closed (until the owner's 4ج approval), mirroring moduleGated.
+ */
+function deliveryV2Gated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
+  return authedRoute(async (ctx, auth) => {
+    const enabled = await deliveryV2Enabled(ctx.env.DB);
+    if (!enabled) {
+      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
+    }
+    return handler(ctx, auth);
+  });
+}
+
+/** GET /api/delivery-v2/state — the flag and settings (ungated read). */
+export async function getDeliveryV2State(
+  db: Parameters<typeof readDeliveryV2Settings>[0],
+  _auth: AuthenticatedContext,
+): Promise<Response> {
+  const settings = await readDeliveryV2Settings(db);
+  return jsonResponse({ enabled: settings.enabled, settings });
+}
+
+/** GET /api/delivery-v2/projects — the caller's unified projects. */
+export async function listMyDeliveryV2Projects(
+  db: Parameters<typeof listProjects>[0],
+  auth: AuthenticatedContext,
+): Promise<Response> {
+  const projects = await listProjects(db, auth.identityId);
+  return jsonResponse({ projects });
+}
+
+/** POST /api/delivery-v2/projects — create the caller's next project. */
+export async function createMyDeliveryV2Project(
+  db: Parameters<typeof createProject>[0],
+  ctx: RouteContext,
+  auth: AuthenticatedContext,
+): Promise<Response> {
+  const body = (await readJsonBody(ctx.request)) as Record<string, unknown>;
+  if (typeof body.name !== "string") {
+    throw new HttpError(400, "bad_request", { field: "name" });
+  }
+  const name = validateProjectName(body.name);
+  const now = nowMs();
+  const project = await createProject(db, auth.identityId, name, now, randomToken);
+  await audit(
+    db,
+    {
+      actorIdentityId: auth.identityId,
+      action: "delivery_v2_project_created",
+      objectType: "network_project",
+      objectId: project.id,
+      result: "success",
+      meta: { ordinal: project.ordinal },
+    },
+    now,
+  );
+  return jsonResponse({ project }, 201);
+}
+
+/** POST /api/delivery-v2/notifications/test — G-05's trial notification. */
+export async function sendDeliveryV2TestNotification(
+  db: Parameters<typeof notifyDeliveryV2>[0],
+  env: { PUSH_VAPID_PRIVATE_KEY?: string },
+  auth: AuthenticatedContext,
+): Promise<Response> {
+  const now = nowMs();
+  const notification = buildTestNotification(auth.identityId, now);
+  await notifyDeliveryV2(db, notification, now);
+  // Best-effort side-channel (G09/د-6): the box row above is the honest
+  // delivery; the push outcome is reported exactly as attempted.
+  const push: PushAttempt = await attemptWebPush(db, env, auth.identityId);
+  await audit(
+    db,
+    {
+      actorIdentityId: auth.identityId,
+      action: "delivery_v2_test_notification",
+      objectType: "network_identity",
+      objectId: auth.identityId,
+      result: "success",
+      meta: { pushStatus: push.status },
+    },
+    now,
+  );
+  return jsonResponse({ ok: true, notification: { type: notification.type }, push });
+}
+
+/** POST /api/admin/delivery-v2/scheduled/run — manual scheduled tick. */
+export async function runDeliveryScheduledNow(
+  db: Parameters<typeof runDeliveryScheduledTick>[0],
+  _auth: AuthenticatedContext,
+): Promise<Response> {
+  const summary = await runDeliveryScheduledTick(db, nowMs());
+  return jsonResponse({ ok: true, summary });
+}
+
+export function registerDeliveryV2Routes(router: ApiRouter): void {
+  // The flag + settings read stays ungated: the client must see the closed
+  // flag honestly to keep serving the current UI while delivery_v2 is off.
+  router.get(
+    "api/delivery-v2/state",
+    authedRoute(async (ctx, auth) => getDeliveryV2State(ctx.env.DB, auth)),
+  );
+  router.get(
+    "api/delivery-v2/projects",
+    deliveryV2Gated(async (ctx, auth) => listMyDeliveryV2Projects(ctx.env.DB, auth)),
+  );
+  router.post(
+    "api/delivery-v2/projects",
+    deliveryV2Gated(async (ctx, auth) => createMyDeliveryV2Project(ctx.env.DB, ctx, auth)),
+  );
+  router.post(
+    "api/delivery-v2/notifications/test",
+    deliveryV2Gated(async (ctx, auth) => sendDeliveryV2TestNotification(ctx.env.DB, ctx.env, auth)),
+  );
+  // Admin operations tooling (the reminders emulation posture): NOT
+  // flag-gated — the owner/admin can exercise the scheduled structure and
+  // the retention purge regardless of the user-facing flag.
+  router.post(
+    "api/admin/delivery-v2/scheduled/run",
+    authedRoute(async (ctx, auth) => {
+      if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+      return runDeliveryScheduledNow(ctx.env.DB, auth);
+    }),
+  );
+}

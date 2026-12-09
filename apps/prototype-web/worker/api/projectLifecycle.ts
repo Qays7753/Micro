@@ -153,14 +153,17 @@ export async function exportProject(ctx: RouteContext, auth: AuthenticatedContex
     throw new HttpError(409, "conflict", { reason: "project_already_deleted" });
   }
   const now = nowMs();
-  /* The owner's bookings in this workspace (his own data — the delivery
-   * requests he created here). */
+  /* The owner's bookings (his own data — every delivery booking he created
+   * across his v2 projects). ديليفري v2 — الجزء 4ب (08/12/2026): الدفتر
+   * الحي يقيّد بالطالب/مشروعه (كان workspace_id على delivery_request v1
+   * المسقطة)؛ نفس حزمة بيانات المالك بصيغة v2. */
   const bookings = await db(ctx)
     .prepare(
-      "SELECT id, status, need_type, pricing_mode, offered_fare_minor, collection_minor, collection_content, created_at " +
-        "FROM delivery_request WHERE workspace_id = ? AND requester_identity_id = ? ORDER BY created_at, id",
+      "SELECT b.id, b.booking_no, b.status, b.need_type, b.offered_fare_minor, b.agreed_fare_minor, b.cod_amount_minor, b.created_at " +
+        "FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
+        "WHERE p.owner_identity_id = ? ORDER BY b.created_at, b.id",
     )
-    .bind(workspace.id, auth.identityId)
+    .bind(auth.identityId)
     .all<Record<string, unknown>>();
   /* The file metadata he owns (the binaries stay in object storage under the
    * declared retention policy — the export carries the references). */
@@ -225,12 +228,12 @@ export async function exportProject(ctx: RouteContext, auth: AuthenticatedContex
       },
       deliveries: bookings.results.map(row => ({
         id: String(row.id),
+        bookingNo: Number(row.booking_no),
         status: String(row.status),
         needType: String(row.need_type),
-        pricingMode: String(row.pricing_mode),
         offeredFareMinor: row.offered_fare_minor === null ? null : String(row.offered_fare_minor),
-        collectionMinor: row.collection_minor === null ? null : String(row.collection_minor),
-        collectionContent: row.collection_content === null ? null : String(row.collection_content),
+        agreedFareMinor: row.agreed_fare_minor === null ? null : String(row.agreed_fare_minor),
+        codAmountMinor: row.cod_amount_minor === null ? null : String(row.cod_amount_minor),
         createdAt: Number(row.created_at),
       })),
       files: files.results.map(row => ({
@@ -330,12 +333,16 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
     });
   }
   /* An ONGOING booking blocks the deletion honestly (the owner's own
-   * protection: never auto-cancel; finish or resolve first). */
+   * protection: never auto-cancel; finish or resolve first).
+   * ديليفري v2 — الجزء 4ب (08/12/2026): دفتر v2 يقيّد بالمشروع
+   * (network_project للهوية نفسها — كان workspace_id على delivery_request
+   * v1 المسقطة)؛ حماية الحجز الجاري نفسها بمعيار الحالات الجارية. */
   const ongoing = await db(ctx)
     .prepare(
-      "SELECT COUNT(*) AS n FROM delivery_request WHERE workspace_id = ? AND status IN ('awaiting_driver_response','awaiting_requester_decision','confirmed')",
+      "SELECT COUNT(*) AS n FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
+        "WHERE p.owner_identity_id = ? AND b.status IN ('awaiting_driver','awaiting_price_approval','confirmed')",
     )
-    .bind(workspace.id)
+    .bind(auth.identityId)
     .first<{ n: number }>();
   if (Number(ongoing?.n ?? 0) > 0) {
     throw new HttpError(409, "conflict", {
@@ -347,18 +354,19 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
   const now = nowMs();
   /* The deletion itself — ONE atomic transaction (§10.3-10): the tombstone
    * + the private-data deletions + the membership removal + the audit row.
-   * The completed shared records (submitted+ deliveries, statements,
-   * events, notifications, audit history, the export evidence) are NOT
-   * touched — they stay for the counterparties with the mask. (M6.5: the
-   * connected financial records left with the manage_record store; a Manage
-   * v2 project's financial data is deleted by the MANAGE branch above.) */
+   * The completed shared records (deliveries, statements, events,
+   * notifications, audit history, the export evidence) are NOT touched —
+   * they stay for the counterparties with the mask.
+   *
+   * ديليفري v2 — الجزء 4ب (08/12/2026): دفتر v2 بلا مسودات خادمية
+   * (مسودة الحجز عميلية حتى الإرسال — bookingDraft) فلا صفوف مسودة
+   * خاصة تُحذف هنا؛ حجوزات v2 المتبقية سجلات مشتركة محفوظة أبدًا
+   * للسائق (D-003) بقناع «مستخدم سابق» على وجهه (bookingViews — بعد
+   * حذف مساحات عمل مالكها لا يبقى له مساحة نشطة). */
   const results = await db(ctx).batch([
     db(ctx)
       .prepare("UPDATE workspace SET deleted_at = ?, deleted_by = ? WHERE id = ? AND deleted_at IS NULL")
       .bind(now, auth.identityId, workspace.id),
-    db(ctx)
-      .prepare("DELETE FROM delivery_request WHERE workspace_id = ? AND status = 'draft'")
-      .bind(workspace.id),
     db(ctx).prepare("DELETE FROM workspace_member WHERE workspace_id = ?").bind(workspace.id),
     db(ctx)
       .prepare(
@@ -377,24 +385,47 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
   if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
     throw new HttpError(409, "conflict", { reason: "project_already_deleted" });
   }
-  if (Number(results[3]?.meta?.changes ?? 0) !== 1) {
+  if (Number(results[2]?.meta?.changes ?? 0) !== 1) {
     throw new HttpError(500, "internal", { reason: "deletion_evidence_missing" });
   }
   /* The honest report: what was deleted, what was retained and why. */
   const retainedShared = await db(ctx)
-    .prepare("SELECT COUNT(*) AS n FROM delivery_request WHERE workspace_id = ? AND status <> 'draft'")
-    .bind(workspace.id)
+    .prepare(
+      "SELECT COUNT(*) AS n FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
+        "WHERE p.owner_identity_id = ?",
+    )
+    .bind(auth.identityId)
     .first<{ n: number }>();
+  /* 4ج (08/12/2026 — حذف الحساب): صدق مطالبة القناع في الرد — «مستخدم
+   * سابق» يقع فعلاً على وجه الطرف الآخر فقط حين لا يبقى للمالك أي مساحة
+   * عمل أو مشروع موحد نشط مع قبر واحد على الأقل (نفس قاعدة bookingViews
+   * منذ 4ج). مالك يملك مشروعاً موحداً نشطاً وحذف مساحة قديمة يبقى
+   * مستخدماً نشطاً فلا يُدّعى قناع لا يقع. */
+  const ownerState = await db(ctx)
+    .prepare(
+      "SELECT " +
+        "(SELECT COUNT(*) FROM workspace WHERE created_by_identity_id = ? AND deleted_at IS NULL) + " +
+        "(SELECT COUNT(*) FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NULL) AS active_n, " +
+        "(SELECT COUNT(*) FROM workspace WHERE created_by_identity_id = ? AND deleted_at IS NOT NULL) + " +
+        "(SELECT COUNT(*) FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NOT NULL) AS deleted_n",
+    )
+    .bind(auth.identityId, auth.identityId, auth.identityId, auth.identityId)
+    .first<{ active_n: number; deleted_n: number }>();
+  const ownerMaskedAs =
+    ownerState !== null && Number(ownerState.active_n) === 0 && Number(ownerState.deleted_n) > 0
+      ? "مستخدم سابق"
+      : null;
   return jsonResponse({
     ok: true,
     deleted: {
       workspaceId: workspace.id,
-      unsharedDrafts: Number(results[1]?.meta?.changes ?? 0),
-      membership: Number(results[2]?.meta?.changes ?? 0),
+      /* 4ب: بلا مسودات خادمية في v2 — صفر دوماً (كان يحذف صفوف v1). */
+      unsharedDrafts: 0,
+      membership: Number(results[1]?.meta?.changes ?? 0),
     },
     retained: {
       sharedCounterpartyRecords: Number(retainedShared?.n ?? 0),
-      ownerMaskedAs: "مستخدم سابق",
+      ownerMaskedAs,
       auditHistory: true,
       exportEvidence: exportId,
       backups: "النسخ الاحتياطية تتبع سياسة الاحتفاظ المعلنة في المستودع",

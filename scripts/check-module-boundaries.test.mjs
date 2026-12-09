@@ -728,8 +728,12 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
      * معفاة — manage/api/appReturn -> time/clock (systemClock: الزمن
      * المحيط النشط الوحيد المسموح بقرار OD-TIME؛ فحص الانقطاع عند الرجوع
      * للتطبيق R-6)؛ 14/13/1 ← 15/14/1 إعادة إرساء موثقة نفس-الـPR. */
-    expect(result.stats.houseEdges).toBe(15);
-    expect(result.stats.houseEdgesValue).toBe(14);
+    /* ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): +1 حافة قيمة —
+     * خدمة التنفيذ تقرأ لحظة ضغط خطوة G-07 عبر منفذ الساعة الموثق
+     * systemClock (هدف معفى OD-10) بعد تصحيح OD-TIME؛ 15/14/1 ← 16/15/1
+     * إعادة إرساء موثقة نفس-الـPR (صف الجرد مضاف في scripts/application-house-edges-census.json). */
+    expect(result.stats.houseEdges).toBe(16);
+    expect(result.stats.houseEdgesValue).toBe(15);
     expect(result.stats.houseEdgesType).toBe(1);
   });
 

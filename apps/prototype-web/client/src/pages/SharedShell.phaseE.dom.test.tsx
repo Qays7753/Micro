@@ -7,10 +7,10 @@
  *    guard (R9 family) to the CONNECTED surfaces.
  *  - EX-D19/EX-D21 navigation: the shared shell exposes the four product
  *    entry points in owner context (Manage home + Market + Delivery in the
- *    bottom bar; Ask Micro in the logo menu), an explicit driver-portal
- *    entry for driver-role accounts, and the driver context renders ONLY
- *    the driver shell header (Ask Micro inside it — no owner chrome, no
- *    bottom bar, no Market/Manage entries).
+ *    bottom bar; Ask Micro in the logo menu), and an explicit driver-portal
+ *    entry for driver-role accounts (الجزء 4ب 08/12/2026: فحص سياق بوابة
+ *    السائق v1 المستقلة حُذف مع سطحه المحذوف — المدخل يفتح /v2/driver/
+ *    requests).
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
@@ -212,35 +212,6 @@ describe("shared shell navigation — four product entry points (EX-D19/EX-D21)"
     fireEvent.click(screen.getByTestId("micro-logo-menu-button"));
     expect(screen.getByRole("menuitem", { name: "اسأل Micro" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "بوابة السائق" })).toBeTruthy();
-  });
-
-  it("driver context (/driver): ONLY the driver shell header with its Ask Micro entry — no owner chrome, no bottom bar, no logo menu", async () => {
-    sessionSessionResponder(DRIVER_HAT_SESSION);
-    wouterState.location = "/driver";
-    render(
-      <Host>
-        <p>بوابة السائق</p>
-      </Host>,
-    );
-    // The driver shell header exists with its universal Ask Micro entry…
-    const driverHeader = await waitFor(() => {
-      const header = document.querySelector("header.micro-driver-shell-header");
-      expect(header).not.toBeNull();
-      return header as HTMLElement;
-    });
-    expect(driverHeader.textContent).toContain("Micro — السائق");
-    const askEntry = screen.getByRole("button", { name: "اسأل Micro" });
-    expect(askEntry.className).toContain("micro-driver-ask-entry");
-    // …and the owner chrome never renders in driver context (OD01): no
-    // bottom navigation and no owner logo menu.
-    expect(screen.queryByRole("navigation", { name: "التنقل الرئيسي" })).toBeNull();
-    expect(screen.queryByTestId("micro-logo-menu-button")).toBeNull();
-    // Navigating back to an owner surface restores the shared shell.
-    navigateTo("/market");
-    await waitFor(() => {
-      expect(screen.getByRole("navigation", { name: "التنقل الرئيسي" })).toBeTruthy();
-    });
-    expect(document.querySelector("header.micro-driver-shell-header")).toBeNull();
   });
 
   it("Ask Micro (/ask) is a focused space with no bottom bar in both contexts — it opens on demand and returns to its origin", async () => {

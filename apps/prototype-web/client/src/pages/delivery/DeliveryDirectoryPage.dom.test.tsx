@@ -1,0 +1,228 @@
+/** @vitest-environment jsdom */
+/**
+ * O-01/V-01 «دليل السائقين» (خطة التسليم 3ب): الفلاتر الخمسة وسطر النتيجة
+ * وشريط الزائر وحالة إيقاف المشروع (O-16) والمفضلة للمسجل، وبطاقة السائق
+ * الجديد بشارة «سائق جديد».
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DeliveryDirectoryPage } from "@/pages/delivery/DeliveryDirectoryPage";
+
+const wouterMocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  location: "/v2/directory",
+}));
+
+vi.mock("wouter", () => ({
+  useLocation: () => [wouterMocks.location, wouterMocks.navigate],
+  useSearch: () => "",
+  useParams: () => ({}),
+}));
+
+const serviceMocks = vi.hoisted(() => ({
+  directory: vi.fn(),
+  favorite: vi.fn(),
+  projects: vi.fn(),
+  routeRequest: vi.fn(),
+}));
+
+const sessionMocks = vi.hoisted(() => ({
+  session: vi.fn(),
+}));
+
+vi.mock("@/application/delivery", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/delivery")>();
+  return {
+    ...actual,
+    fetchDirectory: serviceMocks.directory,
+    toggleDirectoryFavorite: serviceMocks.favorite,
+    fetchDeliveryV2Projects: serviceMocks.projects,
+    sendRouteRequest: serviceMocks.routeRequest,
+  };
+});
+
+vi.mock("@/application/network", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/network")>();
+  return {
+    ...actual,
+    fetchSession: sessionMocks.session,
+  };
+});
+
+const card = (overrides: Record<string, unknown> = {}) => ({
+  driverProfileId: "d1",
+  driverNo: 1042,
+  displayName: "أحمد الخطيب",
+  photoMediaId: null,
+  vehicleType: "sedan",
+  homeGovernorate: "عمان",
+  homeArea: "ماركا",
+  effectiveRating: 5,
+  ownRating: 0,
+  isNewDriver: false,
+  completedCount: 12,
+  favorite: false,
+  isSelf: false,
+  level: "line_that_day",
+  linePickupTime: "08:30",
+  ...overrides,
+});
+
+const result = (overrides: Record<string, unknown> = {}) => ({
+  total: 2,
+  levels: [
+    {
+      level: "line_that_day",
+      drivers: [card(), card({ driverProfileId: "d2", displayName: "سائق جديد فعلاً", isNewDriver: true })],
+    },
+  ],
+  suspension: { suspended: false, reason: null, suspendedAt: null },
+  ...overrides,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+afterEach(() => cleanup());
+
+describe("O-01/V-01 دليل السائقين", () => {
+  it("الزائر: شريط التوصيل ورابط الدخول وسطر النتيجة وبطاقتان بلا أزرار مفضلة", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.directory.mockResolvedValue(result());
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() => expect(screen.getByTestId("o01-count").textContent).toBe("2 سائقاً"));
+    expect(screen.getByTestId("v01-banner").textContent).toContain("التوصيل لأصحاب المشاريع.");
+    expect(screen.getByText("سجّل الدخول")).toBeTruthy();
+    expect(screen.getByTestId("v01-driver-cta").textContent).toContain("هل أنت سائق؟");
+    expect(screen.getAllByTestId("o01-card").length).toBe(2);
+    expect(screen.getByText("أحمد الخطيب")).toBeTruthy();
+    expect(screen.getByText("سائق جديد فعلاً").parentNode?.textContent).toContain("سائق جديد");
+    expect(screen.queryByTestId("o01-favorite")).toBeNull();
+    expect(screen.queryByTestId("o01-filter-favorites")).toBeNull();
+  });
+
+  it("المسجل: زر المفضلة يبدّلها عبر الخادم ثم يعيد التحميل، ورابط «حجوزاتي» ظاهر", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.directory.mockResolvedValue(result());
+    serviceMocks.favorite.mockResolvedValue(undefined);
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() => expect(screen.getByTestId("o01-filter-favorites")).toBeTruthy());
+    await waitFor(() =>
+      expect(serviceMocks.directory).toHaveBeenCalledWith(expect.objectContaining({ projectId: "p1" })),
+    );
+    fireEvent.click(screen.getAllByTestId("o01-favorite")[0]);
+    await waitFor(() => expect(serviceMocks.favorite).toHaveBeenCalledWith("p1", "d1", true));
+    expect(screen.getByText("حجوزاتي")).toBeTruthy();
+    expect(screen.queryByTestId("v01-driver-cta")).toBeNull();
+  });
+
+  it("بطاقة السائق نفسه تحمل «أنت» وتستثنى من المفضلة", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.directory.mockResolvedValue(
+      result({ levels: [{ level: "line_that_day", drivers: [card({ isSelf: true })] }], total: 1 }),
+    );
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() => expect(screen.getByTestId("o01-card").textContent).toContain("أنت"));
+    expect(screen.queryByTestId("o01-favorite")).toBeNull();
+  });
+
+  it("شريط إيقاف المشروع O-16 يظهر بسببه", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.directory.mockResolvedValue(
+      result({ suspension: { suspended: true, reason: "سفر", suspendedAt: 1 } }),
+    );
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() => expect(screen.getByTestId("o16-banner").textContent).toContain("أُوقف حجز التوصيل"));
+    expect(screen.getByTestId("o16-banner").textContent).toContain("سفر");
+  });
+
+  it("الفلتر يعيد التحميل ويعرض حالة الفراغ بالفلاتر", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.directory.mockResolvedValue(result());
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() => expect(screen.getByTestId("o01-count").textContent).toBe("2 سائقاً"));
+    serviceMocks.directory.mockResolvedValueOnce(result({ total: 0, levels: [] }));
+    fireEvent.change(screen.getByTestId("o01-filter-from"), { target: { value: "عمان" } });
+    await waitFor(() => expect(screen.getByText("لا يوجد سائقون بهذه الفلاتر.")).toBeTruthy());
+    expect(serviceMocks.directory).toHaveBeenLastCalledWith(expect.objectContaining({ from: "عمان" }));
+  });
+});
+
+/* ─── 4أ — O-03 «أريد سائقاً لهذا الطريق» ─────────────────────────── */
+
+describe("4أ — O-03 أريد سائقاً لهذا الطريق", () => {
+  it("المسجل والفراغ بالفلاتر: زر الدخول يفتح الورقة معبّأة من الفلاتر، و«أرسل الطلب» يوصل للخادم ثم سطر النتيجة", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    /* فراغ بالفلاتر «من» و«إلى» — المكان الطبيعي للزر (§8/O-01). */
+    serviceMocks.directory.mockResolvedValue(result({ total: 0, levels: [] }));
+    serviceMocks.routeRequest.mockResolvedValue({ recentDuplicate: false });
+    render(<DeliveryDirectoryPage />);
+    /* الفراغ بلا فلاتر: «لا يوجد سائقون معتمدون بعد.» — والزر ظاهر (§8/O-01). */
+    await waitFor(() => expect(screen.getByText("لا يوجد سائقون معتمدون بعد.")).toBeTruthy());
+    expect(screen.getByTestId("o01-route-request-open")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("o01-filter-from"), { target: { value: "عمان" } });
+    fireEvent.change(screen.getByTestId("o01-filter-to"), { target: { value: "الزرقاء" } });
+    await waitFor(() =>
+      expect(screen.getByTestId("o01-route-request-open").textContent).toBe("أريد سائقاً لهذا الطريق"),
+    );
+    fireEvent.click(screen.getByTestId("o01-route-request-open"));
+    await waitFor(() => expect(screen.getByTestId("o03-sheet")).toBeTruthy());
+    expect(screen.getByText("هل تحتاج سائقاً لهذا الطريق؟")).toBeTruthy();
+    expect(screen.getByTestId("o03-sheet").textContent).toContain("نرسل طلبك إلى الإدارة");
+    /* «من» و«إلى» معبآن من الفلاتر — الورقة تعكس الفلترين. */
+    expect((screen.getByTestId("o03-from") as HTMLSelectElement).value).toBe("عمان");
+    expect((screen.getByTestId("o03-to") as HTMLSelectElement).value).toBe("الزرقاء");
+    fireEvent.click(screen.getByTestId("o03-send"));
+    await waitFor(() =>
+      expect(serviceMocks.routeRequest).toHaveBeenCalledWith({
+        projectId: "p1",
+        fromGovernorate: "عمان",
+        toGovernorate: "الزرقاء",
+        day: null,
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId("o03-sent")).toBeTruthy());
+    expect(screen.getByTestId("o03-sent").textContent).toContain("أرسل الطلب");
+  });
+
+  it("التكرار خلال النافذة: سطر caption «سبق أن طلبت هذا الطريق» بعد الإرسال", async () => {
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.directory.mockResolvedValue(result({ total: 0, levels: [] }));
+    serviceMocks.routeRequest.mockResolvedValue({ recentDuplicate: true });
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() => expect(screen.getByTestId("o01-route-request-open")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("o01-route-request-open"));
+    await waitFor(() => expect(screen.getByTestId("o03-sheet")).toBeTruthy());
+    /* تعبئة يدوية داخل الورقة نفسها (لا فلاتر). */
+    fireEvent.change(screen.getByTestId("o03-from"), { target: { value: "عمان" } });
+    fireEvent.change(screen.getByTestId("o03-to"), { target: { value: "إربد" } });
+    fireEvent.change(screen.getByTestId("o03-day"), { target: { value: "sat" } });
+    fireEvent.click(screen.getByTestId("o03-send"));
+    await waitFor(() =>
+      expect(serviceMocks.routeRequest).toHaveBeenCalledWith({
+        projectId: "p1",
+        fromGovernorate: "عمان",
+        toGovernorate: "إربد",
+        day: "sat",
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId("o03-sent")).toBeTruthy());
+    expect(screen.getByTestId("o03-sent").textContent).toContain("سبق أن طلبت هذا الطريق، والإدارة على علم.");
+  });
+});

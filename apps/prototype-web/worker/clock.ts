@@ -44,3 +44,33 @@ export function parseDateOnly(date: string): number | null {
   }
   return probe.getTime();
 }
+
+const ammanWallClockFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Amman",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+/**
+ * Amman local wall-clock minutes since midnight for an epoch-ms instant —
+ * the 3ج reminder rules (§3.2: 8:00 م / 7:30 ص / 9:00 م) compare the tick's
+ * Amman wall clock against the reminder minutes (Intl — no manual offsets).
+ */
+export function ammanMinutesOfDay(ms: number): number {
+  const parts = ammanWallClockFormatter.formatToParts(new Date(ms));
+  const hour = Number(parts.find(part => part.type === "hour")?.value ?? "0");
+  const minute = Number(parts.find(part => part.type === "minute")?.value ?? "0");
+  return hour * 60 + minute;
+}
+
+/**
+ * A `YYYY-MM-DD` calendar date shifted by whole days — UTC calendar math on
+ * the date-only family above (the Amman calendar carries no DST), so the
+ * day-before-pickup date of the 3ج pickup reminder is a pure date shift.
+ */
+export function utcDatePlusDays(date: string, days: number): string | null {
+  const base = parseDateOnly(date);
+  if (base === null) return null;
+  return new Date(base + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}

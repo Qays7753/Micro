@@ -20,7 +20,12 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.helpers.ts";
+import {
+  createApprovedDriver,
+  enableDeliveryV2,
+  setupExecutionPair,
+  type WorkerRefs,
+} from "./delivery.v2.helpers.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;
@@ -146,25 +151,28 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
   });
 
   it("delivery disabled → booking creation fails closed 503", async () => {
+    /* 4ب (08/12/2026): مفتاح إيقاف التوصيل الحي في v2 هو علم delivery_v2
+     * (فشل مغلق 503 — كان مفتاح delivery.enabled لمسارات v1). الإرسال الحقيقي
+     * عبر مسار v2، والدليل العام مقفول بالعلم نفسه (وضع 2أ الموثق: العلم
+     * يقفل الوحدة كلها — بقاء الإدخالات حالة v1). */
     const refs: WorkerRefs = { worker, adminCookie };
     const driver = await createApprovedDriver(refs, "pe-driver-k@example.test", "pe-driver-k");
     const owner = await signInAs(worker, { sub: "pe-ok1", email: "pe-ok1@example.test" });
     const peOk1Workspace = await createWorkspace(worker, owner.cookieHeader, "مشروع حجز القاطع");
-    const first = await apiPost(worker, owner.cookieHeader, "/api/delivery/requests", {
-      ...BOOKING_PAYLOAD(driver.driverProfileId),
-      workspaceId: peOk1Workspace,
-    });
-    expect(first.status).toBe(201);
-    expect((await putSetting(adminCookie, "delivery.enabled", "disabled")).status).toBe(200);
-    const blocked = await apiPost(worker, owner.cookieHeader, "/api/delivery/requests", {
-      ...BOOKING_PAYLOAD(driver.driverProfileId),
-      workspaceId: peOk1Workspace,
-    });
+    const first = await setupExecutionPair(
+      worker,
+      owner.cookieHeader,
+      driver.cookie,
+      driver.driverProfileId,
+      peOk1Workspace,
+    );
+    expect(first).toBeTruthy();
+    expect((await putSetting(adminCookie, "delivery_v2", false)).status).toBe(200);
+    const blocked = await apiGet(worker, owner.cookieHeader, "/api/delivery-v2/directory");
     expect(blocked.status).toBe(503);
     const body = (await blocked.json()) as { error: { code: string } };
-    expect(body.error.code).toBe("module_globally_disabled");
-    // The driver directory (public read) is unaffected.
-    expect((await apiGet(worker, null, "/api/delivery/drivers")).status).toBe(200);
+    expect(body.error.code).toBe("delivery_v2_disabled");
+    expect((await putSetting(adminCookie, "delivery_v2", true)).status).toBe(200);
   });
 
   it("Phase F (reviews 3+5): the kill-switch covers NON-ENTRY business writes too — listing submission and booking submission — while bookmarks, reports, and admin review stay available", async () => {
@@ -260,26 +268,48 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
     const driver = await createApprovedDriver(refs, "pe-driver-cov@example.test", "pe-driver-cov");
     const owner = await signInAs(worker, { sub: "pe-oc", email: "pe-oc@example.test" });
     const peOcWorkspace = await createWorkspace(worker, owner.cookieHeader, "مشروع الحجز غير المدخلي");
-    const draft = await apiPost(worker, owner.cookieHeader, "/api/delivery/requests", {
-      ...BOOKING_PAYLOAD(driver.driverProfileId),
-      workspaceId: peOcWorkspace,
-    });
-    expect(draft.status).toBe(201);
-    expect((await putSetting(adminCookie, "delivery.enabled", "disabled")).status).toBe(200);
-    const submitDraftBlocked = await apiPost(
+    /* 4ب (08/12/2026): مسودة الحجز في v2 عميلية حتى الإرسال — فالكتابة غير
+     * المدخلية هي الإرسال نفسه؛ بالعلم مطفأ تفشل مغلقة 503. */
+    const bookingId = await setupExecutionPair(
       worker,
       owner.cookieHeader,
-      `/api/delivery/requests/${((await draft.json()) as { request: { id: string } }).request.id}/submit`,
-      {},
+      driver.cookie,
+      driver.driverProfileId,
+      peOcWorkspace,
     );
-    expect(submitDraftBlocked.status).toBe(503);
-    expect(((await submitDraftBlocked.json()) as { error: { code: string } }).error.code).toBe(
-      "module_globally_disabled",
+    expect(bookingId).toBeTruthy();
+    expect((await putSetting(adminCookie, "delivery_v2", false)).status).toBe(200);
+    const projectsRow = await rawDb(worker);
+    const projectIdRow = await projectsRow
+      .prepare(
+        "SELECT id FROM network_project WHERE owner_identity_id = (SELECT id FROM network_identity WHERE email = 'pe-oc@example.test') LIMIT 1",
+      )
+      .first<{ id: string }>();
+    const sendBlocked = await apiPost(worker, owner.cookieHeader, "/api/delivery-v2/booking/send", {
+      projectId: projectIdRow!.id,
+      driverProfileId: driver.driverProfileId,
+      draftId: `dft-pe-blocked-${Date.now()}`,
+      draft: {
+        needType: "deliver_to_customer",
+        from: { governorate: "عمان", area: "تلاع العلي", description: "ورشة" },
+        to: { governorate: "الزرقاء", area: "وسط", description: "بناية 2" },
+        contactPerson: { name: "زبون", phone: "962795555002" },
+        readyFrom: Date.now() + 2 * 24 * 60 * 60 * 1000,
+        arrivalStart: Date.now() + 2 * 24 * 60 * 60 * 1000,
+        arrivalEnd: Date.now() + 2 * 24 * 60 * 60 * 1000 + 5 * 60 * 60 * 1000,
+        load: { loadClass: "small", weightBand: "under_10kg", pieceCount: 2, description: null },
+        cod: null,
+        notes: null,
+      },
+    });
+    expect(sendBlocked.status).toBe(503);
+    expect(((await sendBlocked.json()) as { error: { code: string } }).error.code).toBe(
+      "delivery_v2_disabled",
     );
     // Restore BOTH switches — later guards in this file (F-07/F-08) perform
     // ordinary module writes and must not inherit an incident state.
     expect((await putSetting(adminCookie, "market.enabled", "enabled")).status).toBe(200);
-    expect((await putSetting(adminCookie, "delivery.enabled", "enabled")).status).toBe(200);
+    expect((await putSetting(adminCookie, "delivery_v2", true)).status).toBe(200);
   });
 });
 
@@ -605,10 +635,28 @@ describe("F-13: driver application invitations (OD22 — context only, single-us
     const expired = await apiPost(worker, user.cookieHeader, `/api/driver/invitation/${code2}`, {});
     expect(expired.status).toBe(410);
     // OD22: self-application is NEVER blocked by invitation state.
-    const apply = await apiPost(worker, user.cookieHeader, "/api/driver/profile", {
-      displayName: "سائق متقدم",
-      phone: "+962790000120",
-      serviceAreas: ["عمان"],
+    /* 4ب (08/12/2026): التقديم الذاتي عبر الخطوة الأولى من مسار v2 (كان
+     * /api/driver/profile v1) — بالعلم والصورة والاسم العربي الكلمتين. */
+    await enableDeliveryV2(worker);
+    const applyPhoto = await worker.fetch("/api/media?purpose=driver_photo", {
+      method: "POST",
+      headers: {
+        "content-type": "image/png",
+        origin: worker.origin,
+        "x-micro-api": "1",
+        cookie: user.cookieHeader,
+      },
+      body: new Uint8Array([1, 2, 3, 4]),
+    });
+    const applyPhotoId = ((await applyPhoto.json()) as { media: { id: string } }).media.id;
+    const apply = await apiPost(worker, user.cookieHeader, "/api/delivery-v2/driver/step", {
+      step: 1,
+      data: {
+        displayName: "سائق متقدم",
+        phone: "962790000120",
+        nationalIdNo: "6665554443",
+        photoMediaId: applyPhotoId,
+      },
     });
     expect(apply.status).toBe(201);
     const profileRow = await db
@@ -625,7 +673,9 @@ describe("F-09: the public driver profile is rate-limited (guest abuse control)"
     const refs: WorkerRefs = { worker, adminCookie };
     const driver = await createApprovedDriver(refs, "pe-d9@example.test", "pe-d9");
     expect((await putSetting(adminCookie, "rate.limits", { guestReadsPerMinute: 2 })).status).toBe(200);
-    const read = () => apiGet(worker, null, `/api/delivery/drivers/${driver.driverProfileId}`);
+    /* 4ب (08/12/2026): قراءة الدليل العام v2 للضيف خلف الحد نفسه (F-09 —
+     * كان مسار ملف السائق العام v1 المحذوف). */
+    const read = () => apiGet(worker, null, "/api/delivery-v2/directory");
     expect((await read()).status).toBe(200);
     expect((await read()).status).toBe(200);
     const throttled = await read();
@@ -648,13 +698,16 @@ describe("F-07: delivery scoped-read and denied-read audit (contract 22 §4)", (
       peO2Workspace,
     );
     const stranger = await signInAs(worker, { sub: "pe-s1", email: "pe-s1@example.test" });
-    const denied = await apiGet(worker, stranger.cookieHeader, `/api/delivery/requests/${requestId}`);
+    /* 4ب (08/12/2026): عقد 22 §4 على دفتر v2 — المحاولة المرفوضة لغير
+     * الأطراف تُدقّق delivery_booking_read/denied بلا أي نسخة محتوى ثم 404
+     * واحدة (كان delivery_request_read على مسار v1 المحذوف). */
+    const denied = await apiGet(worker, stranger.cookieHeader, `/api/delivery-v2/bookings/${requestId}`);
     expect(denied.status).toBe(404);
     const db = await rawDb(worker);
     const strangerId = await identityIdOf("pe-s1@example.test");
     const row = await db
       .prepare(
-        "SELECT actor_identity_id, action, result, object_id, meta_json, created_at FROM network_audit_event WHERE action = 'delivery_request_read'",
+        "SELECT actor_identity_id, action, result, object_id, meta_json, created_at FROM network_audit_event WHERE action = 'delivery_booking_read'",
       )
       .first<{
         actor_identity_id: string;
@@ -688,8 +741,11 @@ describe("F-07: delivery scoped-read and denied-read audit (contract 22 §4)", (
       driver.driverProfileId,
       peO3Workspace,
     );
-    const view = await apiGet(worker, driver.cookie, `/api/delivery/requests/${requestId}`);
+    const view = await apiGet(worker, driver.cookie, `/api/delivery-v2/bookings/${requestId}`);
     expect(view.status).toBe(200);
+    /* 4ب (08/12/2026): عقد 22 §4 على دفتر v2 — قراءة السائق المعيّن
+     * لتفاصيل الطرف المقابل تُدقّق delivery_scoped_read/success بوسم
+     * النطاق حصراً بلا أي نسخة محتوى (كان على مسار v1 المحذوف). */
     const db = await rawDb(worker);
     const driverId = await identityIdOf("pe-d2@example.test");
     const row = await db
@@ -711,7 +767,7 @@ describe("F-07: delivery scoped-read and denied-read audit (contract 22 §4)", (
     expect(row?.meta_json).toBe(JSON.stringify({ scope: "recipient_details" }));
     expect(row?.meta_json).not.toContain("+962");
     // The requester reading their own request is NOT a scoped read (own data).
-    await apiGet(worker, owner.cookieHeader, `/api/delivery/requests/${requestId}`);
+    await apiGet(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${requestId}`);
     const scopedCount = (
       await db
         .prepare("SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'delivery_scoped_read'")

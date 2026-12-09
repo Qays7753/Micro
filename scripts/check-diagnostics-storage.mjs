@@ -43,7 +43,8 @@ import ts from "typescript";
 import { ROOT } from "./check-runtime-cycles.mjs";
 
 const CLIENT_SRC = path.join("apps", "prototype-web", "client", "src");
-const TEST_PAT = /\.(test|spec|dom\.test|ui\.test|contract\.test|characterization\.test|mutation\.test)\.[cm]?[jt]sx?$/;
+const TEST_PAT =
+  /\.(test|spec|dom\.test|ui\.test|contract\.test|characterization\.test|mutation\.test)\.[cm]?[jt]sx?$/;
 const SOURCE_EXT = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
 const WEB_STORAGE_KEYS = new Set(["localStorage", "sessionStorage"]);
 const GLOBAL_RECEIVERS = new Set(["window", "globalThis", "self", "global"]);
@@ -51,12 +52,25 @@ const GLOBAL_RECEIVERS = new Set(["window", "globalThis", "self", "global"]);
 /** المدخل المسجل حرفيًا (registered-entry) — لا اجتهاد في العدّ.
  * R11 ARCH-012 (2026-10-15): المدخل التراثي الثاني أُزيل بتقاعد الترحيل. */
 export const REGISTERED_DIAGNOSTICS_ADAPTER = path.join(
-  CLIENT_SRC, "storage", "diagnostics", "browserDiagnosticStorage.ts",
+  CLIENT_SRC,
+  "storage",
+  "diagnostics",
+  "browserDiagnosticStorage.ts",
 );
 export const REGISTERED_ENTRIES = [
   {
     file: REGISTERED_DIAGNOSTICS_ADAPTER,
     reason: "مهايئ تشخيص المتصفح — الحد الجذري R11-W1A-NF-001 (ARCH-010)",
+  },
+  /* ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): المدخل المسجل
+   * الثاني — مهايئ طابور انقطاع خطوات السائق الأربع (G-07: تُحفظ على
+   * الهاتف بوقت الضغط وتُرسل وحدها عند عودة الاتصال بوقتها الأصلي). سجل
+   * محلي دائم مؤقت يُفرغ بالإرسال: مسجل في persistent-entity-touchpoints
+   * (localOnlyRecords: micro.delivery.outbox.v1) مع اختباره المهايئ، ولا
+   * يدخل أي ملف نقل (عزل مقصود — notExportedReason في السجل). */
+  {
+    file: path.join(CLIENT_SRC, "storage", "delivery", "offlineOutboxStorage.ts"),
+    reason: "مهايئ طابور انقطاء خطوات السائق الأربع — G-07 (ديليفري v2 الجزء 3ج، OPS-014)",
   },
 ];
 
@@ -94,11 +108,12 @@ function isTypeMemberName(node) {
 export function webStorageAccessSites(fileName, content) {
   const sf = ts.createSourceFile(fileName, content, ts.ScriptTarget.Latest, true);
   const sites = [];
-  const record = (node, kind) => sites.push({
-    line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
-    kind,
-    text: node.getText(sf).slice(0, 100),
-  });
+  const record = (node, kind) =>
+    sites.push({
+      line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+      kind,
+      text: node.getText(sf).slice(0, 100),
+    });
   const visit = node => {
     if (ts.isPropertyAccessExpression(node)) {
       if (WEB_STORAGE_KEYS.has(node.name.text)) {
@@ -110,12 +125,15 @@ export function webStorageAccessSites(fileName, content) {
         record(node, "computed literal access");
       }
     } else if (ts.isIdentifier(node)) {
-      if (!WEB_STORAGE_KEYS.has(node.text)) { /* fallthrough */ }
-      else {
+      if (!WEB_STORAGE_KEYS.has(node.text)) {
+        /* fallthrough */
+      } else {
         const parent = node.parent;
-        if (!parent) { /* orphan — treat as reference */ }
-        else if (isTypeMemberName(node)) { /* تعريف عضو نوع — ليس وصولًا */ }
-        else if (ts.isPropertyAccessExpression(parent) && parent.name === node) {
+        if (!parent) {
+          /* orphan — treat as reference */
+        } else if (isTypeMemberName(node)) {
+          /* تعريف عضو نوع — ليس وصولًا */
+        } else if (ts.isPropertyAccessExpression(parent) && parent.name === node) {
           /* اسم خاصية على مستقبِل غير معروف — يُفحص أعلاه عبر الجذر فقط */
         } else if (
           (ts.isBindingElement(parent) && parent.name === node && parent.propertyName === undefined) ||
@@ -127,14 +145,10 @@ export function webStorageAccessSites(fileName, content) {
           (parent.name === node || parent.propertyName === node)
         ) {
           record(node, "import/export binding");
-        } else if (
-          ts.isVariableDeclaration(parent) && parent.name === node
-        ) {
+        } else if (ts.isVariableDeclaration(parent) && parent.name === node) {
           /* تصريح متغير بهذا الاسم نفسه يظل مشبوهًا (تظليل) — يُسجل */
           record(node, "identifier declaration/alias");
-        } else if (
-          ts.isPropertyAssignment(parent) && parent.name === node
-        ) {
+        } else if (ts.isPropertyAssignment(parent) && parent.name === node) {
           /* مفتاح كائن حرفي بهذا الاسم (تشكيل كائن تخزين مزيف) — يُسجل */
           record(node, "object literal key");
         } else if (

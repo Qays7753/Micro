@@ -38,7 +38,15 @@ import {
 } from "./api/accountRoles.ts";
 import { askConsentGrant, askConsentRevoke, askQuestion, askStatus } from "./api/ask.ts";
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
+import { exportAccountMange, resetAccountMange } from "./api/accountMange.ts";
+import { deleteAccount } from "./api/accountDelete.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
+import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
+import { registerDeliveryV2DriverRoutes } from "./api/deliveryV2Driver.ts";
+import { registerDeliveryV2BookingRoutes } from "./api/deliveryV2Booking.ts";
+import { registerDeliveryV2ExecutionRoutes } from "./api/deliveryV2Execution.ts";
+import { registerDeliveryV2RatingRoutes } from "./api/deliveryV2Rating.ts";
+import { registerDeliveryV2Part4aRoutes } from "./api/deliveryV2Part4a.ts";
 import { registerManageRoutes } from "./routes.manage.ts";
 import { registerManageV2Routes } from "./api/manageV2.ts";
 import { registerManageV2ProductRoutes } from "./api/manageV2Products.ts";
@@ -243,6 +251,37 @@ export function buildRouter(): ApiRouter {
       authedRoute((ctx, auth) => deleteProject(ctx, auth)),
     ),
   );
+  // 4ج — شرط الإطلاق (خطة التنفيذ §الجزء 4ج): زر «ابدأ من جديد» يمسح
+  // بيانات مانج على الخادم. التصدير قراءة (هضم مغلف بيانات الحساب)،
+  // والمسح أمر موثق idempotent بكلمة التأكيد المكتوبة حرفياً «ابدأ من
+  // جديد» وهضم التصدير — النمط الصادق نفسه الذي يمشي عليه حذف المشروع
+  // (التصدير أولاً، الهضم مُتحقق داخل معاملة الحذف SRV-07، وحدود
+  // الأخطاء مقفلة). النطاق: جداول مانج المالية للحساب وحدها.
+  router.get(
+    "api/account/mange/export",
+    command(
+      "account-mange-export",
+      authedRoute((ctx, auth) => exportAccountMange(ctx, auth)),
+    ),
+  );
+  router.post(
+    "api/account/mange/reset",
+    command(
+      "account-mange-reset",
+      authedRoute((ctx, auth) => resetAccountMange(ctx, auth)),
+    ),
+  );
+  // 4ج — شرط الإطلاق: حذف الحساب. أمر موثق idempotent خلف الجلسة بكلمة
+  // «حذف حسابي» الحرفية؛ الحجوزات الجارية تمنعه (لا إلغاء تلقائي)، وبيانات
+  // مانج الخادمية لا تُمسح إلا بهضم تصدير حال، والسجلات المشتركة تبقى
+  // للطرف الآخر بقناع «مستخدم سابق»، وسطر التدقيق يوثق الحذف.
+  router.post(
+    "api/account/delete",
+    command(
+      "account-delete",
+      authedRoute((ctx, auth) => deleteAccount(ctx, auth)),
+    ),
+  );
   // Post-Group 6 continuous completion (final decision ب — دورة الدور Q5 /
   // G01): the account's OWN role lifecycle. Draft cancellation is immediate
   // (draft-only rows, never public); activated-role removal preserves every
@@ -318,6 +357,19 @@ export function buildRouter(): ApiRouter {
   );
   registerMarketRoutes(router);
   registerDeliveryRoutes(router);
+  // Delivery v2 foundation (plan part 2أ) — every party-facing route is
+  // fail-closed behind the delivery_v2 flag (closed until 4ج) inside the
+  // module itself; the state read stays ungated so the client can render
+  // the honest closed state.
+  registerDeliveryV2Routes(router);
+  // Delivery v2 driver (plan part 3أ — السائق، التقديم والقبول): the D-01…
+  // D-16 driver surfaces and the A-01…A-07 admin console, all fail-closed
+  // behind the delivery_v2 flag inside the module itself.
+  registerDeliveryV2DriverRoutes(router);
+  registerDeliveryV2BookingRoutes(router);
+  registerDeliveryV2ExecutionRoutes(router);
+  registerDeliveryV2RatingRoutes(router);
+  registerDeliveryV2Part4aRoutes(router);
   registerManageRoutes(router);
   registerManageV2Routes(router);
   registerManageV2ProductRoutes(router);

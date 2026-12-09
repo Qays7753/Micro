@@ -25,7 +25,10 @@ export const primaryNavigation: readonly NavigationItem[] = [
   /* M5.2 (قرار ١١/D-12): «الرئيسية» ← «مشروعي الآن» — التعديل الوحيد
    * المسموح على الشريط السفلي؛ التسمية من كتالوج مانج (s.now). */
   { href: "/", label: manageT("s.now"), icon: House },
-  { href: "/delivery", label: "التوصيل", icon: Truck },
+  /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): مقعد «التوصيل» يفتح
+   * حجوزاتي v2 الحية — مقعد v1 (/delivery) أُزيل مع صفحته وصار إحالة
+   * (نمط المالية/فالرانس في M5.2/M5.4 نفسه: المقر والترتيب والتسمية كما هي). */
+  { href: "/v2/bookings", label: "التوصيل", icon: Truck },
   { href: "/market", label: "السوق", icon: Store },
 ];
 
@@ -47,12 +50,11 @@ export function getNavigationLabel(pathname: string) {
   if (pathname.startsWith("/market/listing/")) return "تفاصيل الإعلان";
   if (pathname.startsWith("/market/review")) return "مراجعة السوق";
   if (pathname === "/market" || pathname.startsWith("/market")) return "السوق";
-  /* EX-D18 (عقد 26 §8): تسميات التوصيل وبوابة السائق المستقلة (OD01). */
-  if (pathname.startsWith("/delivery/booking/")) return "تفاصيل الحجز";
-  if (pathname.startsWith("/delivery/drivers")) return "سائقوني";
-  if (pathname.startsWith("/delivery/review")) return "مراجعة التوصيل";
-  if (pathname.startsWith("/delivery")) return "التوصيل";
-  if (pathname.startsWith("/driver")) return "Micro — السائق";
+  /* الجزء 4ب (08/12/2026): مسارات v1 (/delivery و/delivery/drivers
+   * و/delivery/review و/driver) صارت إحالات لحظية إلى v2 — تسمياتها
+   * الموتى سقطت مع صفحاتها (نمط M6.1: تسميات المسارات المحذوفة تسقط
+   * مع صفحاتها)؛ المسار القديم يسقط إلى تسمية بادئته العامة حتى تحيله
+   * الإحالة إلى نظيره v2 الحي. */
   /* M5.1+ (مانج-في₂ المرحلة 5): أسطح مانج الجديدة — تسميات سياقية من
    * كتالوج مانج (§10) عبر بابه المعلن: لا حرفية نص هنا لسطح مانج. */
   if (pathname.startsWith("/manage/start")) return manageT("t.project_name");

@@ -35,9 +35,27 @@
  * النسخ السابقة activity/:id/versions.
  * صفحة الخصوصية (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2):
  * قسم privacy مستقل بلا مسارات فرعية — مسار عام واحد مسطح.
+ * ديليفري v2 — الجزء 2أ من خطة التسليم (نفس-الـPR 06/12/2026): قسم v2
+ * بسطحّي G-03/G-05 (notifications وnotifications/setup) خلف بوابة المفتاح —
+ * مساران مسطحان بلا معاملات يدخلان سجل التشخيص بقالبهما المعروف لا /unknown.
+ * ديليفري v2 — الجزء 3أ (نفس-الـPR 06/12/2026): توسيع قسم v2 بأسطح
+ * السائق D-01…D-16 ولوحة الإدارة A-01…A-07 — اختيار الدور وحدود
+ * apply/:step وroute والأسطح الإدارية بمعاملاتها تدخل التشخيص بقالبها
+ * المعروف لا /unknown.
+ * ديليفري v2 — الجزء 3ب (نفس-الـPR 06/12/2026): توسيع قسم v2 بأسطح
+ * الدليل والحجز والرد (الدليل والملف والبوابة والمشروع السريع والحجز
+ * وتفاصيله وطلبات السائق وعمله وإيقاف المشروع) — ومجموعة d الجديدة
+ * للرابط المشارك /d/:driverNo العام للزائر (ر-ز1) يدخل التشخيص بقالبه
+ * المعروف لا /unknown.
+ * ديليفري v2 — الجزء 3ج/3د (نفس-الـPR 06/12/2026): مبالغ O-15 وطابور
+ * الإدارة A-08/A-09 والمشروع A-15 وسجل السائق D-11 وإيقاف المشروع.
+ * ديليفري v2 — الجزء 4أ (نفس-الـPR 07/12/2026): أربعة أسطح جديدة تدخل
+ * التشخيص بقالبها المعروف لا /unknown — منتقي السائق O-14 booking/pick
+ * وقوائم الإدارة A-11/A-12/A-13 (الإشارات المتكررة والوثائق وطلبات
+ * الطرق) خلف بوابة المفتاح الصادقة.
  */
 const ROUTE_GROUPS =
-  "admin ask assets:new,:id cash:count,distribute,transfer,entry/:id/reverse,wallet/new,wallet/:id,wallet/:id/adjust,wallet/:id/opening-later catalog collect direct-sales:new,:id finance:activity,g5/declaration,more,new/owner_withdrawal_cash,new/:type,owner-entitlement,recurring,recurring/new,recurring/:id,recurring/:id/edit,statement,upcoming,withdraw foundation inventory:material/new,material/:id/confirm,movement/:id/reverse,movement/:type loans:new,:id,received/new,received/:id manage:activity,activity/:id,activity/:id/versions,balances,reconcile,balances/add-prior,balances/:id,boxes,boxes/add,boxes/merge,boxes/split,products,products/new,products/:id,sale/:id,start,settings,tracker,finance,finance/income,finance/position,finance/sources,return/balances,return/confirm,return/orders,op/sale,op/collect,op/expense,op/owner,op/transfer,op/sale-delivery,op/sale-delivery/:saleId,op/prepayment,op/prepayment/:saleId,op/deliver/:saleId,op/cancel-sale/:saleId,op/return/:saleId,op/undo-delivery/:saleId,op/price-correction/:saleId,op/writeoff,op/write-off,op/tracker-hide/:saleId,op/cancel/:operationId market:listing/:id,review,vendor,vendor/new,vendor/:id delivery:booking/new,booking/:id,drivers,review driver:booking/:id orders:new,draft/:id,draft/:id/agreement,draft/:id/cost,:id,:id/deliver parties profile privacy review schedule::id settings setup suppliers:purchase/:id,purchase/:id/payment tools:calculator,estimate/:id,hour-value,idea-review,integrity,invoice-share,sales-quantity";
+  "admin ask assets:new,:id cash:count,distribute,transfer,entry/:id/reverse,wallet/new,wallet/:id,wallet/:id/adjust,wallet/:id/opening-later catalog collect direct-sales:new,:id finance:activity,g5/declaration,more,new/owner_withdrawal_cash,new/:type,owner-entitlement,recurring,recurring/new,recurring/:id,recurring/:id/edit,statement,upcoming,withdraw foundation inventory:material/new,material/:id/confirm,movement/:id/reverse,movement/:type loans:new,:id,received/new,received/:id manage:activity,activity/:id,activity/:id/versions,balances,reconcile,balances/add-prior,balances/:id,boxes,boxes/add,boxes/merge,boxes/split,products,products/new,products/:id,sale/:id,start,settings,tracker,finance,finance/income,finance/position,finance/sources,return/balances,return/confirm,return/orders,op/sale,op/collect,op/expense,op/owner,op/transfer,op/sale-delivery,op/sale-delivery/:saleId,op/prepayment,op/prepayment/:saleId,op/deliver/:saleId,op/cancel-sale/:saleId,op/return/:saleId,op/undo-delivery/:saleId,op/price-correction/:saleId,op/writeoff,op/write-off,op/tracker-hide/:saleId,op/cancel/:operationId market:listing/:id,review,vendor,vendor/new,vendor/:id d::driverNo delivery:booking/new,booking/:id,drivers,review driver:booking/:id v2:choose-role,notifications,notifications/setup,driver/apply,driver/apply/:step,driver/status,driver/welcome,driver/profile,driver/prices,driver/route,driver/edit,driver/requests,driver/requests/:bookingId,driver/work,driver/log,directory,directory/login,directory/driver/:driverProfileId,quick-project,booking/new,booking/pick,bookings,bookings/:bookingId,money,money/:driverProfileId,admin/delivery/cases,admin/delivery/cases/:caseId,admin/delivery,admin/delivery/flags,admin/delivery/documents,admin/delivery/route-requests,admin/delivery/projects/suspend,admin/delivery/projects/:projectId,admin/delivery/requests,admin/delivery/requests/:id,admin/delivery/changes/:id,admin/delivery/drivers,admin/delivery/drivers/:id,admin/delivery/drivers/:id/suspend orders:new,draft/:id,draft/:id/agreement,draft/:id/cost,:id,:id/deliver parties profile privacy review schedule::id settings setup suppliers:purchase/:id,purchase/:id/payment tools:calculator,estimate/:id,hour-value,idea-review,integrity,invoice-share,sales-quantity";
 
 const ROUTE_TEMPLATES: string[] = ["/"];
 for (const group of ROUTE_GROUPS.split(" ")) {

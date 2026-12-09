@@ -9,7 +9,7 @@
  * واسأل والمشرف وملف المالك والإعدادات والتأسيس.
  */
 import { lazy, Suspense, useState } from "react";
-import { Redirect, Route, Switch } from "wouter";
+import { Redirect, Route, Switch, useParams } from "wouter";
 import { MicroAppShell } from "@/components/layout/MicroAppShell";
 import { StartupGate } from "@/app/StartupGate";
 /* بوابة الدخول (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2): غلاف
@@ -20,6 +20,19 @@ import { StartupGate } from "@/app/StartupGate";
 import { requireSession } from "@/app/RequireNetworkSession";
 /* W3 (brand launch splash): one-shot in-app launch splash at the existing startup boundary. */
 import { BrandLaunchSplash } from "@/components/brand/BrandLaunchSplash";
+
+/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): إحالتان قديمتان
+ * بمعرّف — wouter's Redirect لا يعوّض معاملات المسار، فالحاملان الصغيران
+ * أدناه يقرآن المعرف ويحوّلان إلى نظيره v2 الحي (النمط الموثّق نفسه
+ * لإحالات /setup و/finance/more: حامل تحويل لا صفحة). */
+function LegacyBookingParamRedirect() {
+  const params = useParams<{ id?: string }>();
+  return <Redirect to={`/v2/bookings/${params.id ?? ""}`} />;
+}
+function LegacyDriverBookingParamRedirect() {
+  const params = useParams<{ id?: string }>();
+  return <Redirect to={`/v2/driver/requests/${params.id ?? ""}`} />;
+}
 
 /* M5.2 (مانج-في₂ المرحلة 5 — UX §1): «مشروعي الآن» P-10 — وجهة الفتح
  * دائمًا؛ التطبيق يفتح عليه، وبغياب مشروع مالي يحوّل إلى P-01 (الورقة
@@ -94,19 +107,107 @@ const ManageOpCancelOperationPage = lazy(() => import("@/pages/manage/OpCancelOp
 const Tools = lazy(() => import("@/pages/Tools"));
 /* NAV-001: السوق — المقعد الخامس، إعلان «قريبًا» صادق بلا أي أثر مالي. */
 const Market = lazy(() => import("@/pages/Market"));
-const Delivery = lazy(() => import("@/pages/Delivery"));
-const DeliveryBookingEditor = lazy(() => import("@/pages/DeliveryBookingEditor"));
-const DeliveryBookingDetail = lazy(() => import("@/pages/DeliveryBookingDetail"));
-const DeliveryDrivers = lazy(() => import("@/pages/DeliveryDrivers"));
-const DeliveryReviewQueue = lazy(() => import("@/pages/DeliveryReviewQueue"));
-const DriverPortal = lazy(() => import("@/pages/DriverPortal"));
-/* EX-D21 (Phase B): مدخل Ask Micro الشامل — عمق موحد للسياقين. */
+/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): صفحات v1 الخمس
+ * لمالك المشروع وطابور مراجعة الوثائق حُذفت مع مساراتها الخادمية كاملة —
+ * المسارات السبعة القديمة تبقى إحالات صادقة إلى بدائلها v2 الحية حتى لا
+ * ينكسر أي رابط قديم محفوظ (نمط /setup و/finance/more نفسه). */
+/* ديليفري v2 (خطة التسليم 2أ): G-03/G-05 خلف بوابة المفتاح delivery_v2
+ * (مغلق حتى 4ج) وبوابة الجلسة — الإشعارات تُطلب بجلسة موثّقة. */
+const DeliveryNotificationsPage = lazy(() => import("@/pages/delivery/DeliveryNotificationsPage"));
+const DeliveryNotificationsSetupPage = lazy(() => import("@/pages/delivery/DeliveryNotificationsSetupPage"));
+
+/* ديليفري v2 (خطة التسليم 3ب — الدليل والحجز والرد): أسطح الزائر
+ * وصاحب المشروع والسائق — الدليل والملف للزائر بلا بوابة جلسة خلف
+ * بوابة المفتاح الصادقة، والباقي خلف الجلسة والبوابة. */
+const DeliveryDirectoryPage = lazy(() => import("@/pages/delivery/DeliveryDirectoryPage"));
+const DirectoryLoginPage = lazy(() =>
+  import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.DirectoryLoginPage })),
+);
+const DriverPublicProfilePage = lazy(() => import("@/pages/delivery/DriverPublicProfilePage"));
+const SharedDriverEntryPage = lazy(() =>
+  import("@/pages/delivery/DriverPublicProfilePage").then(m => ({ default: m.SharedDriverEntryPage })),
+);
+const BookingFormPage = lazy(() => import("@/pages/delivery/BookingFormPage"));
+const MyBookingsPage = lazy(() => import("@/pages/delivery/MyBookingsPage"));
+const OwnerMoneyPage = lazy(() => import("@/pages/delivery/OwnerMoneyPage"));
+const DriverLogPage = lazy(() => import("@/pages/delivery/DriverLogPage"));
+const AdminDeliveryCasesPage = lazy(() => import("@/pages/delivery/AdminDeliveryCasesPage"));
+const AdminCaseDetailPage = lazy(() => import("@/pages/delivery/AdminCaseDetailPage"));
+const AdminProjectPage = lazy(() => import("@/pages/delivery/AdminProjectPage"));
+const BookingDetailPage = lazy(() => import("@/pages/delivery/BookingDetailPage"));
+const DriverRequestsPage = lazy(() =>
+  import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverRequestsPage })),
+);
+const DriverRequestDetailPage = lazy(() =>
+  import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverRequestDetailPage })),
+);
+const DriverWorkPage = lazy(() =>
+  import("@/pages/delivery/DriverRequestsPages").then(m => ({ default: m.DriverWorkPage })),
+);
+const QuickProjectPage = lazy(() =>
+  import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.QuickProjectPage })),
+);
+const AdminProjectSuspendPage = lazy(() =>
+  import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.AdminProjectSuspendPage })),
+);
+
+/* ديليفري v2 (خطة التسليم 3أ — السائق، التقديم والقبول): أسطح السائق
+ * D-01…D-16 وأسطح الإدارة A-01…A-07 — كلها خلف بوابة المفتاح الصادقة
+ * وببوابة الجلسة. */
+const DriverChooseRolePage = lazy(() => import("@/pages/delivery/DriverChooseRolePage"));
+const DriverApplyIntroPage = lazy(() => import("@/pages/delivery/DriverApplyIntroPage"));
+const DriverApplicationPage = lazy(() => import("@/pages/delivery/DriverApplicationPage"));
+const DriverStatusPage = lazy(() => import("@/pages/delivery/DriverStatusPage"));
+const DriverWelcomePage = lazy(() => import("@/pages/delivery/DriverWelcomePage"));
+const DriverProfilePage = lazy(() => import("@/pages/delivery/DriverProfilePage"));
+const DriverPricesPage = lazy(() => import("@/pages/delivery/DriverPricesPage"));
+const DriverRoutePage = lazy(() => import("@/pages/delivery/DriverRoutePage"));
+const DriverEditInfoPage = lazy(() => import("@/pages/delivery/DriverEditInfoPage"));
+const AdminDeliveryPage = lazy(() => import("@/pages/delivery/AdminDeliveryPage"));
+const AdminFlagsPage = lazy(() => import("@/pages/delivery/AdminFlagsPage"));
+const AdminDocumentsPage = lazy(() => import("@/pages/delivery/AdminDocumentsPage"));
+const AdminRouteRequestsPage = lazy(() => import("@/pages/delivery/AdminRouteRequestsPage"));
+const DriverPickerPage = lazy(() => import("@/pages/delivery/DriverPickerPage"));
+const AdminDriverRequestsPage = lazy(() => import("@/pages/delivery/AdminDriverRequestsPage"));
+const AdminDriverReviewPage = lazy(() => import("@/pages/delivery/AdminDriverReviewPage"));
+const AdminProfileChangePage = lazy(() => import("@/pages/delivery/AdminProfileChangePage"));
+const AdminDriversPage = lazy(() => import("@/pages/delivery/AdminDriversPage"));
+const AdminDriverLogPage = lazy(() => import("@/pages/delivery/AdminDriverLogPage"));
+const AdminSuspendDriverPage = lazy(() => import("@/pages/delivery/AdminSuspendDriverPage"));
+const DeliveryV2GateLazy = lazy(() =>
+  import("@/pages/delivery/DeliveryV2Gate").then(mod => ({ default: mod.DeliveryV2Gate })),
+);
+/* مسارات G-03/G-05 مركّبة عند مستوى الوحدة (مراجع مستقرة للموجه):
+ * البوابة الصادقة للمفتاح ثم الصفحة. */
+function DeliveryNotificationsRoute() {
+  return (
+    <DeliveryV2GateLazy>
+      <DeliveryNotificationsPage />
+    </DeliveryV2GateLazy>
+  );
+}
+function DeliveryNotificationsSetupRoute() {
+  return (
+    <DeliveryV2GateLazy>
+      <DeliveryNotificationsSetupPage />
+    </DeliveryV2GateLazy>
+  );
+}
+/** غلاف عام لأي صفحة ديليفري v2 (المفتاح الصادق ثم الصفحة). */
+function DeliveryV2GateLazyWrapped(Page: React.ComponentType) {
+  return function DeliveryV2Route() {
+    return (
+      <DeliveryV2GateLazy>
+        <Page />
+      </DeliveryV2GateLazy>
+    );
+  };
+}
 const AskMicro = lazy(() => import("@/pages/AskMicro"));
 /* Post-Group 6 continuous completion (G02 — Q129): لوحة المشرف — وحدة
  * منفصلة بمسار وتخطيط خاصين (pages/admin + application/admin) يسهل فصلها
  * لاحقًا؛ محمية من الخادم (كل مساراتها admin-only). */
 const AdminPanel = lazy(() => import("@/pages/admin/AdminPanel"));
-const DriverBookingDetail = lazy(() => import("@/pages/DriverBookingDetail"));
 /* صفحة الخصوصية (الجزء 2): مسار عام بلا بوابة — رابطها في سطر الموافقة
  * تحت زر الدخول بحساب Google، ومرجع التواصل فيها بأمر المالك. */
 const Privacy = lazy(() => import("@/pages/Privacy"));
@@ -222,17 +323,202 @@ export function MicroRouter() {
             <Route path="/market/vendor/:id" component={MarketListingEditor} />
             <Route path="/market/listing/:id" component={MarketListingDetail} />
             <Route path="/market/review" component={MarketReview} />
-            {/* EX-D18 (عقد 26 §8): تجربة صاحب المشروع للتوصيل أسطح قارئة
-                ومحررها عمق؛ بوابة السائق /driver سياق مستقل تمامًا (OD01). */}
-            <Route path="/delivery" component={Delivery} />
-            <Route path="/delivery/booking/new" component={DeliveryBookingEditor} />
-            <Route path="/delivery/booking/:id" component={DeliveryBookingDetail} />
-            <Route path="/delivery/drivers" component={DeliveryDrivers} />
-            {/* طابور مراجعة التوصيل للمراجع المخول (OD17/OD22/OD28–OD31) —
-                سطح قارئ كطابور مراجعة السوق (عقد 26 §8). */}
-            <Route path="/delivery/review" component={DeliveryReviewQueue} />
-            <Route path="/driver" component={DriverPortal} />
-            <Route path="/driver/booking/:id" component={DriverBookingDetail} />
+            {/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): كل مسار v1
+                قديم يُحوَّل إلى بديله v2 الحي — لا رابط قديم يعطي صفحة
+                مكسورة أبدًا (نمط إحالات /setup و/finance/more الموثّق):
+                بيت التوصيل → حجوزاتي v2، المحرر → نموذج v2، التفاصيل
+                بالمعرّف نفسه، سائقوني → الدليل العام v2، طابور مراجعة
+                الوثائق → وثائق الإدارة v2، وبوابة السائق المستقلة (OD01)
+                استُبدلت بشريط السائق الخاص (م.2) → طلبات السائق v2. */}
+            <Route path="/delivery">
+              <Redirect to="/v2/bookings" />
+            </Route>
+            <Route path="/delivery/booking/new">
+              <Redirect to="/v2/booking/new" />
+            </Route>
+            <Route path="/delivery/booking/:id" component={LegacyBookingParamRedirect} />
+            <Route path="/delivery/drivers">
+              <Redirect to="/v2/directory" />
+            </Route>
+            <Route path="/delivery/review">
+              <Redirect to="/v2/admin/delivery/documents" />
+            </Route>
+            <Route path="/driver">
+              <Redirect to="/v2/driver/requests" />
+            </Route>
+            <Route path="/driver/booking/:id" component={LegacyDriverBookingParamRedirect} />
+            {/* ديليفري v2 (خطة التسليم 2أ بند 6/7): G-03 صندوق الإشعارات
+                وG-05 تفعيل الإشعارات وتجربتها — خلف بوابة المفتاح الصادقة
+                وببوابة الجلسة؛ 4ب: القديم أُزيل والإحالات أعلاه تحمله. */}
+            <Route path="/v2/notifications" component={requireSession(DeliveryNotificationsRoute)} />
+            <Route
+              path="/v2/notifications/setup"
+              component={requireSession(DeliveryNotificationsSetupRoute)}
+            />
+            {/* 3أ — G-01 اختيار الدور وD-01…D-16 أسطح السائق */}
+            <Route
+              path="/v2/choose-role"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverChooseRolePage))}
+            />
+            <Route
+              path="/v2/driver/apply"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverApplyIntroPage))}
+            />
+            <Route
+              path="/v2/driver/apply/:step"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverApplicationPage))}
+            />
+            <Route
+              path="/v2/driver/status"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverStatusPage))}
+            />
+            <Route
+              path="/v2/driver/welcome"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverWelcomePage))}
+            />
+            <Route
+              path="/v2/driver/profile"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverProfilePage))}
+            />
+            <Route
+              path="/v2/driver/prices"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverPricesPage))}
+            />
+            <Route
+              path="/v2/driver/route"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverRoutePage))}
+            />
+            <Route
+              path="/v2/driver/edit"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverEditInfoPage))}
+            />
+            {/* 3أ — A-01…A-07 لوحة إدارة التوصيل */}
+            <Route
+              path="/v2/admin/delivery"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/requests"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverRequestsPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/requests/:id"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverReviewPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/changes/:id"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminProfileChangePage))}
+            />
+            <Route
+              path="/v2/admin/delivery/drivers"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriversPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/drivers/:id"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverLogPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/drivers/:id/suspend"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminSuspendDriverPage))}
+            />
+
+            {/* 3ب — الدليل والحجز والرد: الزائر بلا جلسة، والباقي خلف الجلسة والمفتاح */}
+            <Route path="/v2/directory">
+              <DeliveryV2GateLazy>
+                <DeliveryDirectoryPage />
+              </DeliveryV2GateLazy>
+            </Route>
+            <Route path="/v2/directory/login">
+              <DeliveryV2GateLazy>
+                <DirectoryLoginPage />
+              </DeliveryV2GateLazy>
+            </Route>
+            <Route path="/v2/directory/driver/:driverProfileId">
+              <DeliveryV2GateLazy>
+                <DriverPublicProfilePage />
+              </DeliveryV2GateLazy>
+            </Route>
+            {/* V-02 الرابط المشارك «شارك ملفي» — /d/{رقم السائق}: عام للزائر مباشرة (ر-ز1) */}
+            <Route path="/d/:driverNo">
+              <DeliveryV2GateLazy>
+                <SharedDriverEntryPage />
+              </DeliveryV2GateLazy>
+            </Route>
+            <Route
+              path="/v2/quick-project"
+              component={requireSession(DeliveryV2GateLazyWrapped(QuickProjectPage))}
+            />
+            <Route
+              path="/v2/booking/new"
+              component={requireSession(DeliveryV2GateLazyWrapped(BookingFormPage))}
+            />
+            {/* 4أ — O-14 «من يوصّل الطلب؟» من طلبات مانج (الاسم والعنوان فقط). */}
+            <Route
+              path="/v2/booking/pick"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverPickerPage))}
+            />
+            <Route
+              path="/v2/bookings"
+              component={requireSession(DeliveryV2GateLazyWrapped(MyBookingsPage))}
+            />
+            <Route
+              path="/v2/bookings/:bookingId"
+              component={requireSession(DeliveryV2GateLazyWrapped(BookingDetailPage))}
+            />
+            {/* 3ج — O-15: المبالغ لدى السائقين وصفحة السائق الواحد (ر-ص9). */}
+            <Route path="/v2/money" component={requireSession(DeliveryV2GateLazyWrapped(OwnerMoneyPage))} />
+            <Route
+              path="/v2/money/:driverProfileId"
+              component={requireSession(DeliveryV2GateLazyWrapped(OwnerMoneyPage))}
+            />
+            <Route
+              path="/v2/driver/requests"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestsPage))}
+            />
+            <Route
+              path="/v2/driver/requests/:bookingId"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestDetailPage))}
+            />
+            <Route
+              path="/v2/driver/work"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverWorkPage))}
+            />
+            {/* 3د — D-11 «سجلّي»: السمعة والأجور والتقييمات والمبالغ. */}
+            <Route
+              path="/v2/driver/log"
+              component={requireSession(DeliveryV2GateLazyWrapped(DriverLogPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/projects/suspend"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage))}
+            />
+            {/* 3ج — A-08/A-09 طابور الإدارة وA-15 المشروع. */}
+            <Route
+              path="/v2/admin/delivery/cases"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryCasesPage))}
+            />
+            {/* 4أ — A-11 الإشارات المتكررة وA-12 الوثائق وA-13 طلبات الطرق. */}
+            <Route
+              path="/v2/admin/delivery/flags"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminFlagsPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/documents"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminDocumentsPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/route-requests"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminRouteRequestsPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/cases/:caseId"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminCaseDetailPage))}
+            />
+            <Route
+              path="/v2/admin/delivery/projects/:projectId"
+              component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectPage))}
+            />
+
             <Route path="/ask" component={AskMicro} />
             {/* G02 (Q129): لوحة المشرف — مسار خاص بوحدة منفصلة، محمي خادميًا؛
                 غير المشرف يرى رفضًا صادقًا داخلها لا إخفاء تنقل فقط. */}

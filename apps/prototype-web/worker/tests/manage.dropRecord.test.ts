@@ -86,7 +86,25 @@ describe("M6.5: 0020 drops manage_record — ordering, fresh setup, upgrade path
         .filter(name => name.endsWith(".sql"))
         .sort();
       expect(files[0]).toBe("0001_init.sql");
-      expect(files[files.length - 1]).toBe("0020_drop_manage_record.sql");
+      /* ديليفري v2 — الجزء 3ج من خطة التسليم (نفس-الـPR 06/12/2026):
+       * آخر ملف هجرة يحدد ترتيب التطبيق (كان 0024 مسار التنفيذ والمال
+       * والجدولان الإداريان على القاعدة الفارغة — D-003؛ أعمدة على
+       * delivery_booking وجدولان جديدان فلا يمس manage_record ولا أي جدول
+       * مانج)؛ هذا الاختبار يبقى على غرضه: الترتيب والقاعدة الناتجة بلا
+       * manage_record (نمط تحديث الدبوس 0022→0023 نفسه من إكمال 3ب). */
+      /* ديليفري v2 — الجزء 4ج (نفس-الـPR 08/12/2026): آخر ملف صار
+       * 0028_delivery_v2_part4c.sql (شواهد قبر المشروع الموحد — عمودا
+       * deleted_at/deleted_by على network_project وإعادة فهرس التفرد جزئيًا
+       * على النشطة؛ إضافة محضة لا تمس بيانات ولا جدولاً قائماً — D-003)؛
+       * هذا الاختبار يبقى على غرضه: الترتيب والقاعدة الناتجة بلا
+       * manage_record.
+       * ديليفري v2 — الجزء 4ب (نفس-الـPR 08/12/2026): آخر ملف كان
+       * 0027_delivery_v2_removal.sql (إزالة القديم — إسقاط مخطط v1
+       * الصفري بD-003 وإزالة العمود الميت admin_case_id).
+       * ديليفري v2 — الجزء 4أ (نفس-الـPR 07/12/2026): آخر ملف كان
+       * 0026_delivery_v2_part4a.sql (اقتراحات الاتفاق وقرار اعتراض التقييم)؛
+       * 0025 (التقييم والسمعة) سابقًا. */
+      expect(files[files.length - 1]).toBe("0028_delivery_v2_part4c.sql");
       for (const file of files) {
         for (const statement of runnerStatements(migrationSql(file))) {
           await client.unsafe(statement);

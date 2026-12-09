@@ -273,7 +273,9 @@ describe("Profile roles section (G01 — دورة الدور)", () => {
     fireEvent.click(addVendor);
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/market/vendor");
     fireEvent.click(addDriver);
-    expect(wouterMocks.navigate).toHaveBeenCalledWith("/driver");
+    /* الجزء 4ب (08/12/2026 — ملحق م.2): بوابة السائق v1 أُزيلت — إضافة
+     * دور السائق يفتح معالج التقديم v2 الحي (D-02) مباشرة. */
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/driver/apply");
   });
 
   it("Q5: an account with NO project gets the explicit project-creation entry from My Account", async () => {

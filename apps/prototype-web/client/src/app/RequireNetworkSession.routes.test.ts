@@ -26,9 +26,35 @@ function routerComponentRoutes(): RouteLine[] {
   return matches.map(match => ({ path: match[1], component: match[2].trim() }));
 }
 
-/** عائلة مانج المحمية: كل أسطح مانج-في₂ وأفواهها في الشريط (P-10/P-20/P-30). */
+/** عائلة مانج المحمية: كل أسطح مانج-في₂ وأفواهها في الشريط (P-10/P-20/P-30).
+ * ديليفري v2 — الجزء 2أ من خطة التسليم (نفس-الـPR 06/12/2026): أسطح
+ * G-03/G-05 (/v2/notifications*) محاطة بـ requireSession عمدًا — الإشعارات
+ * والاشتراكات تُقرأ وتُكتب بجلسة موثّقة فقط (12.1)، وهي خارج عائلة مانج
+ * فتُضاف هنا للسماح بغلفها المقصود دون كسر العقد الميكانيكي. */
 function isManageFamilyRoute(path: string): boolean {
-  return path.startsWith("/manage") || path === "/finance" || path === "/orders" || path === "/";
+  return (
+    path.startsWith("/manage") ||
+    path === "/finance" ||
+    path === "/orders" ||
+    path === "/" ||
+    path === "/v2/notifications" ||
+    path === "/v2/notifications/setup" ||
+    /* ديليفري v2 — الجزء 3أ (نفس-الـPR 06/12/2026): كل أسطح السائق
+     * D-01…D-16 ولوحة الإدارة A-01…A-07 محاطة بـ requireSession عمدًا —
+     * التقديم والملف والمراجعة كلها بجلسة موثّقة فقط (12.1). */
+    path.startsWith("/v2/driver") ||
+    path.startsWith("/v2/admin/delivery") ||
+    path === "/v2/choose-role" ||
+    /* ديليفري v2 — الجزء 3ب (نفس-الـPR 06/12/2026): أسطح صاحب المشروع
+     * المحجوزة بجلسة عمدًا — الحجز ونموذجه وتفاصيله ومشروعه السريع
+     * كلها بجلسة موثّقة فقط (O-05/O-07/O-09/O-10/V-04)، وهي خارج عائلة
+     * مانج فتُضاف هنا للسماح بغلفها المقصود دون كسر العقد الميكانيكي. */
+    path === "/v2/quick-project" ||
+    path.startsWith("/v2/booking") ||
+    /* ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026): المبالغ لدى السائقين
+     * O-15 بصفحتيها — مال المشروع وجلسة موثّقة فقط (ر-ص9). */
+    path.startsWith("/v2/money")
+  );
 }
 
 describe("بوابة الدخول — مزامنة ميكانيكية مع الموجّه الحي", () => {

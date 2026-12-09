@@ -11,7 +11,6 @@ import { useLocation } from "wouter";
 import { getNavigationLabel, primaryNavigation } from "@/app/navigation";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
-import { withReturnTo } from "@/app/navigationContract";
 import { getMicroRouteKind, pathnameOnly, showsGlobalChrome } from "@/app/routeClassifier";
 import { UnsavedChangesProvider, useUnsavedChangesNavigation } from "@/components/forms/UnsavedChangesGuard";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -31,13 +30,11 @@ const CONTEXT_REPEATS_H1 = new Set([
   "/suppliers",
   "/cash",
   "/market",
-  "/delivery",
   "/market/vendor",
   "/market/review",
-  "/delivery/drivers",
-  /* Stage C (S13/R5-10): ترويسة «مراجعة التوصيل» كانت تكرر عنوان h1
-   * نفسه — ضمّها لمجموعة عدم التكرار كأخواتها في مراجعة السوق. */
-  "/delivery/review",
+  /* الجزء 4ب (08/12/2026 — ملحق م.2): مدخلات عدم تكرار v1 الثلاثة
+   * (/delivery و/delivery/drivers و/delivery/review) سقطت مع صفحاتها —
+   * مساراتها صارت إحالات لحظية إلى v2 فلا تُعرض ترويسة لها أبدًا. */
 ]);
 
 export function MicroAppShell({ children }: { children: ReactNode }) {
@@ -150,35 +147,21 @@ function ShellContent({ location, children }: { location: string; children: Reac
   useEffect(() => {
     document.title = getNavigationLabel(pathname);
   }, [pathname]);
-  /* بوابة السائق (عقد ٢٦ §8/OD01): سياق مستقل تمامًا — لا ترويسة المالك
-   * (قائمة الشعار → الحساب/البيانات/الإعدادات) ولا شريط سفلي؛ شريط هوية
-   * السائق وحده أعلى البوابة. */
-  const isDriverPortal = pathname.startsWith("/driver");
+  /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): فرع بوابة السائق v1
+   * المستقلة (/driver بترويستها micro-driver-shell-header) سقط كاملاً مع
+   * مساره المحذوف — /driver صار إحالة لحظية إلى /v2/driver/requests حيث
+   * تحمل أسطح السائق شريطها الخاص (9.0) داخل الصفحة نفسها، والترويسة
+   * المشتركة (AppHeader) هي الـ«كروم» الموحد لكل الأسطح الحية. */
   return (
     <div className="micro-app" data-route-kind={routeKind} data-keyboard-open={isKeyboardOpen} dir="rtl">
-      {isDriverPortal ? (
-        /* عقد 26 §8/OD01: ترويسة السائق وحدها — لا كروم مالك؛ ومدخل Ask
-         * Micro الشامل داخلها (EX-D21) يبقى في سياق السائق ويعود إليه. */
-        <header className="micro-driver-shell-header">
-          <span className="micro-overline">Micro — السائق</span>
-          <button
-            type="button"
-            className="micro-driver-ask-entry"
-            onClick={() => requestNavigation(withReturnTo("/ask", "/driver"))}
-          >
-            اسأل Micro
-          </button>
-        </header>
-      ) : (
-        <AppHeader
-          contextLabel={
-            isSetup ? "تأسيس محلي" : CONTEXT_REPEATS_H1.has(pathname) ? null : getNavigationLabel(location)
-          }
-          accountComplete={accountComplete}
-          hasDriverRole={hasDriverRole}
-          onNavigate={requestNavigation}
-        />
-      )}
+      <AppHeader
+        contextLabel={
+          isSetup ? "تأسيس محلي" : CONTEXT_REPEATS_H1.has(pathname) ? null : getNavigationLabel(location)
+        }
+        accountComplete={accountComplete}
+        hasDriverRole={hasDriverRole}
+        onNavigate={requestNavigation}
+      />
       <main
         className="micro-main"
         data-route-kind={routeKind}

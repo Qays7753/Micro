@@ -6,6 +6,7 @@
 import { audit, listNotifications, notify, isNotificationType } from "../audit.ts";
 import { nowMs } from "../clock.ts";
 import { putSetting, type Db } from "../db/db.ts";
+import { validateDeliveryV2SettingValue } from "../application/delivery/settings.ts";
 import { validateCategoryTree } from "../domain/market.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
@@ -67,12 +68,20 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
     }
     const parsed = value as Record<string, unknown>;
     const out: Record<string, number> = {};
+    /* M1b (05/12/2026): quantityChecksPerMinute يقبل هنا الآن — الحد
+     * موجود في RateLimits ويقرأه فرض API-01 (worker/ratelimit.ts) لكن
+     * لم يكن مقبولاً في سطح الإعداد الإداري أبدًا؛ إضافته تكمل التصميم
+     * القائم (إشارة هندسية قابلة لضبط المشرف كالحدود الأخرى، EX-O16)
+     * وتحسم رشّة API-01 الموثقة (AUDIT-REPORT.md §18.5: نافذة الدقيقة
+     * الثابتة 60/دقيقة تتصرّف عند كل دقيقة جديدة فتوزّع الطلبات على
+     * دقيقتين على مشغّل بطيء ولا يرفض أحدها). */
     for (const key of [
       "submissionsPerDay",
       "imagesPerDay",
       "reportsPerDay",
       "guestReadsPerMinute",
       "authStartsPerMinute",
+      "quantityChecksPerMinute",
     ]) {
       const raw = parsed[key];
       if (raw === undefined) continue;
@@ -109,6 +118,39 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
   "market.categories": value => {
     return validateCategoryTree(value);
   },
+  /* Delivery v2 (plan part 2أ — خطة التنفيذ §المرحلة 2): the feature flag
+   * plus the [اقتراح] settings of data-model.md §4. The flag stays CLOSED
+   * until the owner opens it in part 4ج (plan §3.2); validation is the one
+   * shared coercer in application/delivery/settings.ts so the allowlist and
+   * the reader can never drift apart. 3ج أضاف مفاتيح §3.2 الأربعة: مهلة
+   * تذكير الإغلاق التلقائي وأوقات تذكيرات السائق الثلاثة (دقائق عمّان). */
+  ...Object.fromEntries(
+    [
+      "delivery_v2",
+      "delivery.evidence_expiry_warn_days",
+      "delivery.max_fare_minor",
+      "delivery.notify_no_reply_hours",
+      "delivery.notifications_retention_days",
+      "delivery.auto_close_reminder_hours",
+      "delivery.pickup_reminder_minutes",
+      "delivery.delivery_day_reminder_minutes",
+      "delivery.evening_reminder_minutes",
+      "delivery.repeat_flags_threshold",
+      "delivery.route_request_duplicate_days",
+    ].map(key => [
+      key,
+      (value: unknown) => {
+        const coerced = validateDeliveryV2SettingValue(key, value);
+        if (coerced === null) {
+          throw new HttpError(400, "bad_request", {
+            field: "value",
+            reason: `invalid_${key.replace(/\./g, "_")}`,
+          });
+        }
+        return coerced;
+      },
+    ]),
+  ),
 };
 
 /** PUT /api/admin/settings/:key — admin-only, allowlisted network settings. */
