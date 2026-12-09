@@ -12,6 +12,8 @@ import { DeliveryNotificationsSetupPage } from "@/pages/delivery/DeliveryNotific
 const serviceMocks = vi.hoisted(() => ({
   sendTrial: vi.fn(),
   registerPush: vi.fn(),
+  fetchPushConfig: vi.fn(),
+  subscribe: vi.fn(),
 }));
 
 vi.mock("@/application/delivery", () => ({
@@ -27,6 +29,8 @@ vi.mock("@/application/network", () => ({
     }
   },
   registerPushSubscription: serviceMocks.registerPush,
+  fetchPushConfig: serviceMocks.fetchPushConfig,
+  subscribeDeviceForPush: serviceMocks.subscribe,
 }));
 
 type NotificationShape = {
@@ -45,6 +49,8 @@ function stubNotification(permission: NotificationPermission): NotificationShape
 
 beforeEach(() => {
   vi.clearAllMocks();
+  serviceMocks.fetchPushConfig.mockResolvedValue({ configured: false, publicKey: null });
+  serviceMocks.subscribe.mockResolvedValue(null);
   vi.unstubAllGlobals();
   // سطح مكتب افتراضيًا (لا خطوات iPhone) — اختبار iOS يعيد تعريفها.
   vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (X11; Linux) desktop" });
@@ -97,6 +103,27 @@ describe("G-05 فعّل الإشعارات وجرّبها", () => {
     expect(screen.getByText("اضغط زر المشاركة في أسفل Safari.")).toBeTruthy();
     expect(screen.getByText('اختر "إضافة إلى الشاشة الرئيسية".')).toBeTruthy();
     expect(screen.getByText("افتح Micro من الأيقونة الجديدة.")).toBeTruthy();
+  });
+
+  it("الخطوة 1 مع VAPID مهيأ: ينشئ الاشتراك بمفتاح التطبيق ويسجّله خادميًا", async () => {
+    const notification = stubNotification("default");
+    notification.requestPermission = vi.fn().mockResolvedValue("granted");
+    serviceMocks.fetchPushConfig.mockResolvedValue({ configured: true, publicKey: "BPublicKey" });
+    serviceMocks.subscribe.mockResolvedValue({
+      endpoint: "https://push.example.test/subscription",
+      keys: { p256dh: "key", auth: "auth" },
+    });
+    render(<DeliveryNotificationsSetupPage />);
+
+    fireEvent.click(screen.getByTestId("notification-enable"));
+    await waitFor(() => expect(serviceMocks.subscribe).toHaveBeenCalledWith("BPublicKey"));
+    await waitFor(() =>
+      expect(serviceMocks.registerPush).toHaveBeenCalledWith({
+        endpoint: "https://push.example.test/subscription",
+        keys: { p256dh: "key", auth: "auth" },
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId("notification-send-trial")).toBeTruthy());
   });
 
   it("الإذن ممنوح مسبقًا يبدأ من خطوة التجربة مباشرة", async () => {

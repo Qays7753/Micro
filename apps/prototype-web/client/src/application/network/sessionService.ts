@@ -64,6 +64,55 @@ export async function fetchDeviceSessions(signal?: AbortSignal): Promise<DeviceS
 }
 
 /**
+ * إعدادات Web Push العامة (المفتاح العام فقط — لا سر): يحتاجها المتصفح
+ * ليُنشئ اشتراكًا بمفتاح التطبيق.
+ */
+export interface PushConfig {
+  configured: boolean;
+  publicKey: string | null;
+}
+
+/** قراءة إعدادات Web Push العامة (بلا جلسة؛ المفتاح العام ليس سرًا). */
+export async function fetchPushConfig(signal?: AbortSignal): Promise<PushConfig> {
+  return apiFetch<PushConfig>("/api/auth/push-config", { signal });
+}
+
+/** base64url → bytes (مفتاح التطبيق في PushManager.subscribe). */
+export function base64UrlToBytes(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+/**
+ * إنشاء اشتراك هذا الجهاز فعليًا بمفتاح VAPID العام (أو إعادة استخدام
+ * الاشتراك القائم) — ثم يُسجَّل الخادم. يعيد null حين لا يدعم المتصفح
+ * PushManager أو لم يُمنح الإذن بعد؛ لا يُخترع اشتراك.
+ */
+export async function subscribeDeviceForPush(publicKey: string): Promise<{
+  endpoint: string;
+  keys: Record<string, unknown>;
+} | null> {
+  const serviceWorker = (globalThis as { serviceWorker?: ServiceWorkerContainer }).serviceWorker;
+  const registration = (await serviceWorker?.getRegistration?.()) ?? undefined;
+  const pushManager = registration?.pushManager;
+  if (pushManager === undefined) return null;
+  const existing = (await pushManager.getSubscription?.()) as
+    { endpoint: string; toJSON?: () => { endpoint?: string; keys?: Record<string, unknown> } } | undefined;
+  if (existing !== undefined && typeof existing.endpoint === "string") {
+    const json = existing.toJSON?.();
+    return { endpoint: existing.endpoint, keys: json?.keys ?? {} };
+  }
+  const subscription = (await pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: base64UrlToBytes(publicKey),
+  })) as { endpoint: string; toJSON?: () => { endpoint?: string; keys?: Record<string, unknown> } };
+  const json = subscription.toJSON?.();
+  return { endpoint: subscription.endpoint, keys: json?.keys ?? {} };
+}
+
+/**
  * «تسجيل الخروج من كل الأجهزة» — إبطال خادمي لكل جلسات الحساب بما فيها
  * الحالية؛ بعد النجاح يعاد تحميل حالة الجلسة (غير مسجل).
  */

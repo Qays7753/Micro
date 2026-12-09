@@ -76,6 +76,14 @@ export interface Env {
    * delivery is never claimed). An operator configuring it later is a setup
    * step outside this repository's authorization. */
   PUSH_VAPID_PRIVATE_KEY?: string;
+  /** Web Push VAPID PUBLIC key (base64url, 65 bytes) — the browser needs it
+   * as `applicationServerKey` to subscribe; exposed ONLY through
+   * `GET /api/auth/push-config` (never the private key). ABSENT in every
+   * current environment (G09 best-effort semantics — no provider write, no
+   * real keys). The coordinator (Manus) generates and sets both keys. */
+  PUSH_VAPID_PUBLIC_KEY?: string;
+  /** Optional VAPID contact (`mailto:` or `https:`) — RFC 8292 `sub`. */
+  PUSH_VAPID_SUBJECT?: string;
   /** Shared secret for the INTERNAL scheduled-run endpoint
    * (`POST /api/internal/delivery-v2/scheduled/run`): the separate cron
    * Worker sends it in the `X-Scheduled-Token` header and the endpoint

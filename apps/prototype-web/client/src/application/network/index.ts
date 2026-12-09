@@ -20,8 +20,11 @@ export {
   createWorkspace,
   registerPushSubscription,
   removePushSubscription,
+  fetchPushConfig,
+  subscribeDeviceForPush,
+  base64UrlToBytes,
 } from "./sessionService";
-export type { NetworkSession, NetworkWorkspace, DeviceSession } from "./sessionService";
+export type { NetworkSession, NetworkWorkspace, DeviceSession, PushConfig } from "./sessionService";
 export { fetchAskStatus, askQuestion, grantAskConsent, revokeAskConsent } from "./askMicroService";
 export type {
   AskStatus,

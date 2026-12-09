@@ -419,6 +419,7 @@
         "apiFetch",
         "apiUpload",
         "askQuestion",
+        "base64UrlToBytes",
         "cancelDriverDraft",
         "cancelSupplierDraft",
         "confirmManageLink",
@@ -429,6 +430,7 @@
         "fetchDeviceSessions",
         "fetchManageMode",
         "fetchManageOnlineState",
+        "fetchPushConfig",
         "fetchSession",
         "generateManageProofSecret",
         "grantAskConsent",
@@ -443,6 +445,7 @@
         "signOutAllDevices",
         "startGoogleSignIn",
         "startManageLink",
+        "subscribeDeviceForPush",
         "unlinkManage"
       ],
       "type": [
@@ -463,6 +466,7 @@
         "ManageWorkspaceOnlineState",
         "NetworkSession",
         "NetworkWorkspace",
+        "PushConfig",
         "RoleDraftCancelled",
         "RoleRemoved"
       ],
