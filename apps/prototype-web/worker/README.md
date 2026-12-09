@@ -164,7 +164,7 @@ self-application. Everything is audited (`driver_invitation_*`).
 ## Local development (no Cloudflare account required)
 
 The automated tests (`pnpm --filter @micro/prototype-web test`) boot an
-**embedded PostgreSQL 17** once per run (devDependency
+**embedded PostgreSQL 18** (18.7 — the same major as production Neon) once per run (devDependency
 `@embedded-postgres/linux-x64`; MIT wrapper, PostgreSQL-licensed binaries —
 free, no account) through the vitest globalSetup
 `apps/prototype-web/scripts/pg-test-server.mjs`, then run the real worker in

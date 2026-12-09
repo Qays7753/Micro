@@ -30,25 +30,31 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Stage B (S13/M-F3، 2026-11-14): حاوية خدمة PostgreSQL تحل محل إقلاع
-    # PostgreSQL المدمج داخل `pnpm prototype:test`. الثنائيات المدمجة
-    # (@embedded-postgres/linux-x64@17.5.0-beta.15) مترابطة مع libicuuc.so.60
-    # التي لم تعد صورة ubuntu-latest تحملها — وهو السبب الجذري الوحيد لفشل
-    # التشغيلين 43491920672 (رأس 52b3030e) و43519977749 (رأس 4c93e04c) عند
-    # خطوة initdb نفسها. `MICRO_TEST_PG_CONNECTION` هي مسار التجاوز المدعوم
+    # PostgreSQL المدمج داخل `pnpm prototype:test` على عدّاء GitHub — الثنائيات
+    # المدمجة القديمة (17.5.0-beta.15) كانت مترابطة مع libicuuc.so.60 التي لم
+    # تعد صورة ubuntu-latest تحملها (السبب الجذري لفشل التشغيلين 43491920672
+    # و43519977749 عند خطوة initdb نفسها)، فالحاوية تعزل الاختبار عن روابط
+    # النظام هذا عزلًا كاملًا. `MICRO_TEST_PG_CONNECTION` هي مسار التجاوز المدعوم
     # في الكود أصلًا (apps/prototype-web/scripts/pg-test-server.mjs) — لا اختبار
-    # يُتخطى أو يُضعف أو يُعاد إرساؤه: المجموعات نفسها تعمل فوق PostgreSQL 17
-    # حقيقي بنسخة مطابقة للمدمجة (17.5). المصادقة trust على localhost فقط —
+    # يُتخطى أو يُضعف أو يُعاد إرساؤه: المجموعات نفسها تعمل فوق PostgreSQL 18
+    # حقيقي (18.7 = نسخة إنتاج Neon نفسها). المصادقة trust على localhost فقط —
     # نفس وضع الخادم المدمج نفسه (initdb --auth=trust)، وسلسلة الاتصال بلا
     # كلمة مرور فلا تلمس حراسة الأسرار (db-url-with-credentials تلتقط
     # user:pass@ حصرًا).
     services:
       postgres:
         # CI-002 (Post-Group 6 Wave 5 / DOC-041): the service image is pinned
-        # by IMMUTABLE digest (postgres:17.5 @
-        # sha256:aadf2c0696f5ef357aa7a68da995137f0cf17bad0bf6e1f17de06ae5c769b302)
+        # by IMMUTABLE digest (postgres:18.7 @
+        # sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328)
         # — a moving tag can silently change the CI database under us; the
         # digest cannot. The tag stays for human readability.
-        image: postgres:17.5@sha256:aadf2c0696f5ef357aa7a68da995137f0cf17bad0bf6e1f17de06ae5c769b302
+        # 2026-12-10 (توحيد PostgreSQL 17/18): الإنتاج على Neon 18.7، فصار
+        # الاختبار فوق أحدث 18.x (18.7) بدل 17.5 ليماثل الإنتاج حرفيًا؛
+        # local devDependency المضمّن يطابق النسخة نفسها (18.7.0-beta.19).
+        # الفرق السلوكي الموثق بين 17 و18 (قيود NOT NULL المسجلة في
+        # pg_constraint على 18 فقط) تعالجه أداة db:migrate بترشيح contype ‹n›
+        # من اللقطة — فبقيت المقارنة حرفية على النسختين، ولا اختبار تغيّر.
+        image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
