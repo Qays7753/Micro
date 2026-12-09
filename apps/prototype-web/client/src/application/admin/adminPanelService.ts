@@ -90,6 +90,23 @@ export async function suspendAdminIdentity(identityId: string, reason: string): 
   });
 }
 
+/** قراءة إعداد إداري مسموح (قائمة المختبِرين مثلًا) — المشرف فقط. */
+export async function fetchAdminSetting(key: string): Promise<unknown> {
+  const body = await apiFetch<{ key: string; value: unknown }>(
+    `/api/admin/settings/${encodeURIComponent(key)}`,
+  );
+  return body.value;
+}
+
+/** تحديث إعداد إداري مسموح — المشرف فقط، والتحقق خادمي. */
+export async function updateAdminSetting(key: string, value: unknown): Promise<unknown> {
+  const body = await apiFetch<{ key: string; value: unknown }>(
+    `/api/admin/settings/${encodeURIComponent(key)}`,
+    { method: "PUT", body: JSON.stringify({ value }) },
+  );
+  return body.value;
+}
+
 export async function adminCancelBooking(requestId: string, reason: string): Promise<void> {
   await apiFetch(`/api/admin/panel/delivery/requests/${encodeURIComponent(requestId)}/admin-cancel`, {
     method: "POST",

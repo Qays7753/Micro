@@ -28,7 +28,7 @@ import { authedRoute } from "../routes.ts";
 import type { ApiRouter } from "../router.ts";
 import { createProject, listProjects, validateProjectName } from "../application/delivery/projects.ts";
 import { buildTestNotification, notifyDeliveryV2 } from "../application/delivery/notifications.ts";
-import { readDeliveryV2Settings, deliveryV2Enabled } from "../application/delivery/settings.ts";
+import { deliveryV2Access, readDeliveryV2Settings } from "../application/delivery/settings.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
 
 /**
@@ -37,8 +37,8 @@ import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.
  */
 function deliveryV2Gated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    const enabled = await deliveryV2Enabled(ctx.env.DB);
-    if (!enabled) {
+    const access = await deliveryV2Access(ctx.env.DB, auth.email);
+    if (!access.enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
     return handler(ctx, auth);
@@ -48,10 +48,21 @@ function deliveryV2Gated(handler: (ctx: RouteContext, auth: AuthenticatedContext
 /** GET /api/delivery-v2/state — the flag and settings (ungated read). */
 export async function getDeliveryV2State(
   db: Parameters<typeof readDeliveryV2Settings>[0],
-  _auth: AuthenticatedContext,
+  auth: AuthenticatedContext,
 ): Promise<Response> {
-  const settings = await readDeliveryV2Settings(db);
-  return jsonResponse({ enabled: settings.enabled, settings });
+  const [settings, access] = await Promise.all([
+    readDeliveryV2Settings(db),
+    deliveryV2Access(db, auth.email),
+  ]);
+  // `enabled` is THIS account's effective state (public flag OR allowlist);
+  // `publicEnabled` stays the owner's switch, so the client can never infer
+  // a public launch from a tester's private access.
+  return jsonResponse({
+    enabled: access.enabled,
+    publicEnabled: access.publicEnabled,
+    accessSource: access.source,
+    settings,
+  });
 }
 
 /** GET /api/delivery-v2/projects — the caller's unified projects. */

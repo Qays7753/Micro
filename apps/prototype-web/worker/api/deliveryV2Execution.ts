@@ -25,7 +25,7 @@ import type { ApiRouter } from "../router.ts";
 import { authedRoute } from "../routes.ts";
 import { audit } from "../audit.ts";
 import type { Db } from "../db/db.ts";
-import { deliveryV2Enabled } from "../application/delivery/settings.ts";
+import { deliveryV2Access } from "../application/delivery/settings.ts";
 import { requireDriverProfileId } from "../application/delivery/driverStateViews.ts";
 import { findOwnProject } from "../application/delivery/projects.ts";
 import {
@@ -79,7 +79,7 @@ function pathId(ctx: RouteContext, key: string): string {
 /** Session + flag (the 2أ party posture). */
 function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!(await deliveryV2Enabled(ctx.env.DB))) {
+    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
     return handler(ctx, auth);
@@ -90,7 +90,7 @@ function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => 
 function adminDeliveryGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
     if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
-    if (!(await deliveryV2Enabled(ctx.env.DB))) {
+    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
     return handler(ctx, auth);

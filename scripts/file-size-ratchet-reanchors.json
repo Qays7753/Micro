@@ -17773,6 +17773,44 @@
         "ocRef": "OPS-014",
         "ownerReview": "برومت البناء المتصل المعتمد من المالك قيس 05/12/2026 — بند الجزء 15 «النصوص» (2.2.4/13.5: أسطر السجل الدائم) بنفس-الـPR (أمر الإنفاذ 09/12/2026: بقية بنود §4ج الكودية)"
       }
+    },
+    {
+      "id": "delivery5-2026-12-10-microrouter-admin-settings-route",
+      "date": "2026-12-10",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 575,
+        "band": "WATCH"
+      },
+      "reason": "المهمة 5: مسار /admin/settings لشاشة إعدادات الإدارة (قائمة مختبِري ديليفري v2) — سطر lazy وسطر Route فقط.",
+      "authorization": {
+        "trigger": "المهمة 5 (10/12/2026) — قائمة سماح مختبِري ديليفري v2 (أمر المالك بعد الدمج)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت المهام السبع بعد دمج المرحلة 4 (10/12/2026) — المهمة 5: شاشة إعدادات الإدارة وقائمة المختبِرين؛ توسيع موثق بنفس-الـPR."
+      }
+    },
+    {
+      "id": "delivery5-2026-12-10-booking-testers-access-gate",
+      "date": "2026-12-10",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 638,
+        "band": "WATCH"
+      },
+      "reason": "المهمة 5: بوابة guestGated صارت تستدعي deliveryV2Access بإيميل الجلسة الاختيارية (قائمة المختبِرين) — تعليق وسطر واحد.",
+      "authorization": {
+        "trigger": "المهمة 5 (10/12/2026) — قائمة سماح مختبِري ديليفري v2 (أمر المالك بعد الدمج)",
+        "ocRef": "OPS-014",
+        "ownerReview": "برومت المهام السبع بعد دمج المرحلة 4 (10/12/2026) — المهمة 5: شاشة إعدادات الإدارة وقائمة المختبِرين؛ توسيع موثق بنفس-الـPR."
+      }
     }
   ]
 }

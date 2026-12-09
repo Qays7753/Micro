@@ -48,6 +48,10 @@ export interface DeliveryV2Settings {
   /** delivery.route_request_duplicate_days — 4أ O-03 [اقتراح]: نافذة
    * «سبق أن طلبت هذا الطريق» بالنسبة للمشروع الواحد (7 أيام مثالاً). */
   routeRequestDuplicateDays: number;
+  /** delivery_v2_testers — المهمة 5 (10/12/2026): قائمة سماح بإيميلات
+   * حسابات Google التي ترى ميزة ديليفري v2 قبل فتح المفتاح العام.
+   * مقارنة غير حساسة لحالة الأحرف؛ القائمة فارغة افتراضيًا. */
+  testers: string[];
 }
 
 const DEFAULTS: DeliveryV2Settings = {
@@ -62,6 +66,7 @@ const DEFAULTS: DeliveryV2Settings = {
   eveningReminderMinutes: 21 * 60,
   repeatFlagsThreshold: 3,
   routeRequestDuplicateDays: 7,
+  testers: [],
 };
 
 /** The closed default set, exposed for the settings-shape test. */
@@ -83,6 +88,7 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     eveningReminderMinutes,
     repeatFlagsThreshold,
     routeRequestDuplicateDays,
+    testers,
   ] = await Promise.all([
     getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
     getSetting<number>(db, "delivery.evidence_expiry_warn_days", DEFAULTS.evidenceExpiryWarnDays),
@@ -95,6 +101,7 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     getSetting<number>(db, "delivery.evening_reminder_minutes", DEFAULTS.eveningReminderMinutes),
     getSetting<number>(db, "delivery.repeat_flags_threshold", DEFAULTS.repeatFlagsThreshold),
     getSetting<number>(db, "delivery.route_request_duplicate_days", DEFAULTS.routeRequestDuplicateDays),
+    getSetting<unknown>(db, "delivery_v2_testers", DEFAULTS.testers),
   ]);
   return {
     enabled,
@@ -108,12 +115,55 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     eveningReminderMinutes,
     repeatFlagsThreshold,
     routeRequestDuplicateDays,
+    testers: readTesterEmails(testers),
   };
 }
 
-/** The feature flag alone (fail-closed default) for cheap route gating. */
+/** تطبيع قائمة إيميلات المختبِرين: نصوص صالحة فقط، صغيرة، بلا تكرار. */
+export function readTesterEmails(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const value of raw) {
+    if (typeof value !== "string") continue;
+    const email = value.trim().toLowerCase();
+    if (email.length === 0 || email.length > 254 || !email.includes("@")) continue;
+    if (!out.includes(email)) out.push(email);
+    if (out.length >= 200) break;
+  }
+  return out;
+}
+
+/** The feature flag alone (fail-closed default) — kept for the state read. */
 export async function deliveryV2Enabled(db: Db): Promise<boolean> {
   return getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled);
+}
+
+export interface DeliveryV2Access {
+  /** هل يرى هذا الحساب ميزة ديليفري v2؟ */
+  enabled: boolean;
+  /** المفتاح العام — يبقى false حتى يفتحه المالك. */
+  publicEnabled: boolean;
+  /** مصدر السماح: المفتاح العام، أو قائمة المختبِرين، أو لا شيء. */
+  source: "flag" | "allowlist" | "none";
+}
+
+/**
+ * THE ONE shared decision point for every delivery v2 route (المهمة 5):
+ * the public flag OR the signed-in account's email in the tester allowlist
+ * (case-insensitive). Guests have no email, so they never pass the allowlist.
+ * All v2 gating wrappers call this function — there is no second decision.
+ */
+export async function deliveryV2Access(db: Db, email: string | null): Promise<DeliveryV2Access> {
+  const [publicEnabled, rawTesters] = await Promise.all([
+    getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
+    getSetting<unknown>(db, "delivery_v2_testers", DEFAULTS.testers),
+  ]);
+  if (publicEnabled) return { enabled: true, publicEnabled: true, source: "flag" };
+  const normalized = email === null ? null : email.trim().toLowerCase();
+  if (normalized !== null && normalized.length > 0 && readTesterEmails(rawTesters).includes(normalized)) {
+    return { enabled: true, publicEnabled: false, source: "allowlist" };
+  }
+  return { enabled: false, publicEnabled: false, source: "none" };
 }
 
 /** Coerce a raw admin-provided value for a delivery v2 settings key — the
@@ -146,6 +196,12 @@ export function validateDeliveryV2SettingValue(key: string, value: unknown): unk
       return typeof value === "number" && Number.isInteger(value) && value >= 2 && value <= 20 ? value : null;
     case "delivery.route_request_duplicate_days":
       return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 30 ? value : null;
+    case "delivery_v2_testers": {
+      // قائمة إيميلات فقط — أي عنصر غير صالح يرفض القيمة كاملة (لا تصحيح صامت).
+      if (!Array.isArray(value) || value.length > 200) return null;
+      const emails = readTesterEmails(value);
+      return emails.length === value.length ? emails : null;
+    }
     default:
       return null;
   }

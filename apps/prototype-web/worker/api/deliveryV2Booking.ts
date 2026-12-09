@@ -26,7 +26,7 @@ import { authedRoute } from "../routes.ts";
 import { audit } from "../audit.ts";
 import { rowString, type Db } from "../db/db.ts";
 import { authenticate } from "../api/auth.ts";
-import { deliveryV2Enabled } from "../application/delivery/settings.ts";
+import { deliveryV2Access } from "../application/delivery/settings.ts";
 /* 4ب (08/12/2026): حد قراءة الضيف نفسه الذي كان على مسارات v1 العامة
  * (F-09 — تحكم إساءة الاستخدام) ينزل على قراءات الدليل العام v2. */
 import { enforceGuestReadLimit } from "../ratelimit.ts";
@@ -86,10 +86,11 @@ function pathId(ctx: RouteContext, key: string): string {
 /** Flag-gated, session-OPTIONAL wrapper (V-01/V-02 — the guest posture). */
 function guestGated(handler: (ctx: RouteContext, auth: AuthenticatedContext | null) => Promise<Response>) {
   return async (ctx: RouteContext) => {
-    if (!(await deliveryV2Enabled(ctx.env.DB))) {
+    // الجلسة اختيارية هنا: الزائر بلا إيميل فلا يدخل عبر قائمة المختبِرين.
+    const auth = await authenticate(ctx.env.DB, ctx.request);
+    if (!(await deliveryV2Access(ctx.env.DB, auth?.email ?? null)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
-    const auth = await authenticate(ctx.env.DB, ctx.request);
     return handler(ctx, auth);
   };
 }
@@ -97,7 +98,7 @@ function guestGated(handler: (ctx: RouteContext, auth: AuthenticatedContext | nu
 /** Session + flag (the 2أ party posture). */
 function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!(await deliveryV2Enabled(ctx.env.DB))) {
+    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
     return handler(ctx, auth);
@@ -108,7 +109,7 @@ function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => 
 function adminDeliveryGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
     if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
-    if (!(await deliveryV2Enabled(ctx.env.DB))) {
+    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
     return handler(ctx, auth);
