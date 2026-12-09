@@ -76,6 +76,14 @@ export interface Env {
    * delivery is never claimed). An operator configuring it later is a setup
    * step outside this repository's authorization. */
   PUSH_VAPID_PRIVATE_KEY?: string;
+  /** Shared secret for the INTERNAL scheduled-run endpoint
+   * (`POST /api/internal/delivery-v2/scheduled/run`): the separate cron
+   * Worker sends it in the `X-Scheduled-Token` header and the endpoint
+   * compares it in constant time. ABSENT in every current environment: the
+   * coordinator (Manus) sets it in Cloudflare secret storage for BOTH the
+   * main worker and the scheduled worker. The value never lives in this
+   * repository and is never logged. */
+  SCHEDULED_RUN_TOKEN?: string;
   /** Optional service binding carrying an APPROVED Ask Micro provider
    * (Post-Group 6 continuous completion — owner order 7593b9c4 §5). ABSENT
    * in every current environment by design: no provider is chosen,

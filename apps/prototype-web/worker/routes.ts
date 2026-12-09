@@ -42,6 +42,7 @@ import { exportAccountMange, resetAccountMange } from "./api/accountMange.ts";
 import { deleteAccount } from "./api/accountDelete.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
+import { runScheduledInternal } from "./api/scheduledRun.ts";
 import { registerDeliveryV2DriverRoutes } from "./api/deliveryV2Driver.ts";
 import { registerDeliveryV2BookingRoutes } from "./api/deliveryV2Booking.ts";
 import { registerDeliveryV2ExecutionRoutes } from "./api/deliveryV2Execution.ts";
@@ -362,6 +363,10 @@ export function buildRouter(): ApiRouter {
   // module itself; the state read stays ungated so the client can render
   // the honest closed state.
   registerDeliveryV2Routes(router);
+  // المهمة 3 (10/12/2026): باب التشغيل الداخلي للمهمة المجدولة — بلا جلسة
+  // وبلا مفتاح idempotency؛ الحماية برأس X-Scheduled-Token فقط (مقارنة ثابتة
+  // الزمن بـSCHEDULED_RUN_TOKEN). يستدعي نفس runDeliveryScheduledTick.
+  router.post("api/internal/delivery-v2/scheduled/run", async ctx => runScheduledInternal(ctx));
   // Delivery v2 driver (plan part 3أ — السائق، التقديم والقبول): the D-01…
   // D-16 driver surfaces and the A-01…A-07 admin console, all fail-closed
   // behind the delivery_v2 flag inside the module itself.
