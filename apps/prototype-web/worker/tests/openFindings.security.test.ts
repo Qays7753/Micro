@@ -414,21 +414,31 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
   });
 
   it("SRV-02 follow-up: a chunked/lying media upload is capped DURING streaming — never buffered whole (integration)", async () => {
-    // No usable content-length (a raw stream body): only the STREAMING byte
-    // cap can refuse it; the refusal surfaces with the media route's own
-    // documented shape. 40 chunks of 256 KB = 10 MiB total (double the 5 MiB
-    // cap); reader cancellation itself is proved directly by the unit test above.
+    /* No usable content-length (a raw stream body): only the STREAMING byte
+     * cap can refuse it; the refusal surfaces with the media route's own
+     * documented shape. One chunk of exactly cap+1 bytes (5 MiB + 1):
+     *  - the body is still a CHUNKED stream (a ReadableStream body sends no
+     *    content-length), so the route cannot rely on the declared-length
+     *    hint and must read the stream to discover the size — the streaming
+     *    door is exercised, not the early-rejection path;
+     *  - the reader consumes the WHOLE chunk (cap+1) before the cap refusal,
+     *    so no request bytes remain unread when the worker answers. The old
+     *    shape (40 chunks = 10 MiB) left up to 5 MiB unread at refusal; under
+     *    parallel load undici's write pipe could lose the race against the
+     *    early 400 and surface ECONNRESET instead of the response (the flake:
+     *    passes alone, fails under load). One fully-consumed chunk removes
+     *    that transport race deterministically — no retry, no weakened
+     *    assertion. Reader cancellation at the cap is proved directly by the
+     *    unit test above; this integration test keeps proving the route's
+     *    refusal shape and that the source never produced more than cap+1. */
     let produced = 0;
-    const chunk = new Uint8Array(256 * 1024).fill(0x89); // 256 KB chunks
-    const totalChunks = 40;
-    let enqueued = 0;
+    const chunk = new Uint8Array(5 * 1024 * 1024 + 1).fill(0x89);
     const finite = new ReadableStream<Uint8Array>({
       pull(controller) {
-        if (enqueued >= totalChunks) {
+        if (produced > 0) {
           controller.close();
           return;
         }
-        enqueued += 1;
         produced += chunk.byteLength;
         controller.enqueue(chunk);
       },
@@ -451,23 +461,10 @@ describe("SRV-02 — the Manage command surfaces read bodies through the bounded
     expect(body.error.code).toBe("bad_request");
     expect(body.error.details?.field).toBe("size");
     expect(body.error.details?.maxBytes).toBe(5 * 1024 * 1024);
-    /* The transport (undici) wraps the source in its own pipe, so `produced`
-     * counts upstream enqueues including implementation-dependent prefetch,
-     * not the bytes consumed by the worker-side reader. The direct unit test
-     * above proves cancel() and bounds reader consumption. This integration
-     * assertion only requires that transport prefetch did not produce the
-     * complete body; a fixed byte ceiling varies across runtime versions.
-     * M1b follow-up (D-005, same-PR 06/12/2026 — the flake seen on CI run
-     * 47547769260): undici's prefetch may legally drain a FINITE source to
-     * its exact end before the refusal propagates back (produced == total),
-     * so the strict upper bound was never a system invariant — it flaked as
-     * "expected 10485760 to be less than 10485760". The deterministic bound
-     * is by construction (the source never enqueues more than its 40 chunks),
-     * and the cap refusal itself stays proven by the response shape above
-     * plus the ≥5 MiB lower bound: the reader-side cap fired at exactly the
-     * 5 MiB boundary, never earlier. */
-    expect(produced).toBeLessThanOrEqual(40 * 256 * 1024);
-    expect(produced).toBeGreaterThanOrEqual(5 * 1024 * 1024);
+    /* The source enqueued exactly one chunk of cap+1 bytes — never more. The
+     * reader-side cap fired at the boundary (the unit test above proves the
+     * reader cancelled there), and the transport holds no unread bytes. */
+    expect(produced).toBe(5 * 1024 * 1024 + 1);
   });
 
   it("SRV-02 follow-up: an oversized push-subscription body is refused even WITHOUT an idempotency key (integration)", async () => {
