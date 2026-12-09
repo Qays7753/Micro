@@ -218,6 +218,26 @@ export function formatLocalDateTime(value: string | null | undefined, timeZone?:
   return `${part("day")}/${part("month")}/${part("year")}، ${hour}:${part("minute")} ${dayPeriod}`;
 }
 
+/* 4ج (ديليفري v2 — الجزء 15 «النصوص»/§0.5، 09/12/2026): وقت اليوم من لحظة
+ * مسجّلة — أسطح ديليفري v2 كانت تنسّق {الوقت} في الإشعارات (§12) وبطاقات
+ * الحجز وO-10 بـtoLocaleTimeString المحلية فأجيبت بأرقام غير ASCII؛ توسيع
+ * سطح مقصود بنفس الموجة (PC-3 — الخطة §4.2، بنمط R2 الموثق نفسه): نفس
+ * آلة formatLocalDateTime وعقدها حرفيًا (12 ساعة، فترة عربية ص/م، صفر بادئ
+ * للساعة والدقيقة، عرض على توقيت جهاز المستخدم؛ timeZone اختياري
+ * للاختبارات الحتمية) — الجزء الزمني وحده بلا التاريخ. Date-only ليس لحظة
+ * فلا وقت اليوم له (null الصادقة كالنواة كلها). */
+export function formatTimestampTime(value: string | null | undefined, timeZone?: string) {
+  if (!value) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.valueOf())) return null;
+  const parts = dateTimeFormatterFor(timeZone).formatToParts(parsed);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value ?? "";
+  const hour = part("hour").padStart(2, "0");
+  const dayPeriod = part("dayPeriod").toUpperCase() === "PM" ? "م" : "ص";
+  return `${hour}:${part("minute")} ${dayPeriod}`;
+}
+
 export function formatMonthLabel(value: string) {
   if (!/^\d{4}-\d{2}$/.test(value)) return value;
   return `${value.slice(5)}/${value.slice(0, 4)}`;

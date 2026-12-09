@@ -21,6 +21,8 @@ import { CreateProjectCard } from "@/components/profile/CreateProjectCard";
 import { DeviceSessionsSection } from "@/components/profile/DeviceSessionsSection";
 import { PushNotificationsSection } from "@/components/profile/PushNotificationsSection";
 import { RolesSection } from "@/components/profile/RolesSection";
+/* 4ج — شرط الإطلاق: حذف الحساب (الأشد تدميراً أخيراً في قسم الحساب). */
+import { DeleteAccountSection } from "@/components/profile/DeleteAccountSection";
 
 import { Button } from "@/components/primitives";
 type ProfileState =
@@ -283,6 +285,9 @@ export default function Profile() {
                 hasProject={(session.workspaces?.length ?? 0) > 0}
                 onChanged={() => void refresh()}
               />
+              {/* 4ج — شرط الإطلاق (خطة §الجزء 4ج): حذف الحساب — كلمة مكتوبة
+                  وتصدير مانج أولاً وحدود صادقة، أخر ما في قسم الحساب. */}
+              <DeleteAccountSection onDeleted={() => void refresh()} />
             </>
           ) : (
             <>

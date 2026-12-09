@@ -10,6 +10,7 @@ import { useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
+import { formatLocalDateTime } from "@/presentation/formatters";
 import {
   adminCloseBooking,
   adminCloseCase,
@@ -114,7 +115,9 @@ export function AdminCaseDetailPage() {
         ) : null}
         {caseRow.resolvedAt !== null ? (
           <p className="micro-dl-body">
-            {caseRow.resolutionNote ?? ""} · {new Date(caseRow.resolvedAt).toLocaleString("ar-JO")}
+            {/* 4ج (الجزء 15 «النصوص»/§0.5): الموعد عبر النواة الكنونية لا toLocale المحلية. */}
+            {caseRow.resolutionNote ?? ""} ·{" "}
+            {formatLocalDateTime(new Date(caseRow.resolvedAt).toISOString()) ?? ""}
           </p>
         ) : null}
       </Notice>
@@ -143,8 +146,8 @@ export function AdminCaseDetailPage() {
             {booking.netMinor !== null
               ? ` · ${t("m15.net")}: ${deliveryMoneyText(booking.netMinor, "detailed")}`
               : ""}
-            {booking.codHandedAt !== null ? " · سجّل أنه سلّمه" : ""}
-            {booking.codConfirmedAt !== null ? " · استلمه المشروع" : ""}
+            {booking.codHandedAt !== null ? ` · ${t("a09.cod_handed")}` : ""}
+            {booking.codConfirmedAt !== null ? ` · ${t("a09.cod_confirmed")}` : ""}
           </p>
         </section>
       ) : null}

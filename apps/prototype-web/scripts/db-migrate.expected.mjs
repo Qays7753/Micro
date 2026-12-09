@@ -1,6 +1,6 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ27 الحالية 0001–0027) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ28 الحالية 0001–0028) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
@@ -10,7 +10,10 @@
  * و0026_delivery_v2_part4a.sql اقتراحات الاتفاق وقرار اعتراض التقييم
  * للجزء 4أ و0027_delivery_v2_removal.sql إزالة القديم للجزء 4ب —
  * إسقاط مخطط v1 الصفري بالكامل بقرار D-003 وإزالة العمود الميت
- * admin_case_id الوحيد من delivery_booking) وعلى
+ * admin_case_id الوحيد من delivery_booking — و0028_delivery_v2_part4c.sql
+ * شواهد قبر المشروع الموحد للجزء 4ج (عمودا deleted_at/deleted_by على
+ * network_project — إضافة محضة بلا مساس بيانات D-003 — وفهرس التفرد
+ * (المالك، الترتيب) يُعاد جزئيًا على النشطة حيث deleted_at IS NULL) وعلى
  * طباعة الفرق عند أي حالة أخرى بلا سجل. البيانات مولّدة آليًا فوق
  * PostgreSQL 17 من ملفات الهجرات نفسها، واختبار scripts/db-migrate.test.mjs
  * يعيد اشتقاقها من الملفات الحية في كل تشغيل ويثبت التطابق حرفيًا
@@ -47,45 +50,61 @@ export const B_COLUMNS = {
   ask_daily_usage: "identity_id neurons_used question_count window_start",
   balance_line: "counterparty_name direction id kind origin_on origin_operation_id project_id sale_id",
   box: "created_at created_on id kind opening_status project_id status",
-  delivery_admin_case: "booking_id counted_on created_at id kind note opened_at reason reporter_identity_id reporter_side resolution_note resolved_at resolved_by_identity_id",
-  delivery_booking: "admin_counted_on admin_note agreed_fare_minor agreement_copy_json apology_reason arrival_end arrival_start auto_close_reminded_at booking_no closed_at closed_kind cod_amount_minor cod_confirmed_at cod_handed_at cod_not_received_reason cod_received_minor cod_recorded_by cod_status created_at delivered_at delivery_day_reminded_at draft_key driver_profile_id driver_responded_at expired_at failed_at failure_reason full_day full_day_price_minor id load_class modified_at need_type no_reply_reminded_at no_show_objected_at no_show_reported_at no_show_settled_at not_completed_reason offered_fare_minor payload_json pickup_at pickup_recorded_at pickup_reminded_at piece_count price_decided_at project_id rating_reminded_at rating_window_until ready_from requester_identity_id returned_at status status_reason updated_at vehicle_type_required weight_band",
+  delivery_admin_case:
+    "booking_id counted_on created_at id kind note opened_at reason reporter_identity_id reporter_side resolution_note resolved_at resolved_by_identity_id",
+  delivery_booking:
+    "admin_counted_on admin_note agreed_fare_minor agreement_copy_json apology_reason arrival_end arrival_start auto_close_reminded_at booking_no closed_at closed_kind cod_amount_minor cod_confirmed_at cod_handed_at cod_not_received_reason cod_received_minor cod_recorded_by cod_status created_at delivered_at delivery_day_reminded_at draft_key driver_profile_id driver_responded_at expired_at failed_at failure_reason full_day full_day_price_minor id load_class modified_at need_type no_reply_reminded_at no_show_objected_at no_show_reported_at no_show_settled_at not_completed_reason offered_fare_minor payload_json pickup_at pickup_recorded_at pickup_reminded_at piece_count price_decided_at project_id rating_reminded_at rating_window_until ready_from requester_identity_id returned_at status status_reason updated_at vehicle_type_required weight_band",
   delivery_booking_event: "actor_identity_id actor_kind axis booking_id created_at detail_json event_type id",
-  delivery_driver_event: "actor_identity_id actor_kind created_at detail_json driver_profile_id event_type id",
+  delivery_driver_event:
+    "actor_identity_id actor_kind created_at detail_json driver_profile_id event_type id",
   delivery_favorite_driver: "created_at driver_profile_id id project_id",
   delivery_flag: "booking_id created_at driver_profile_id id ignored_at kind project_id reason side",
-  delivery_project_profile: "booking_consent_at booking_consent_text created_at location_area location_description location_governorate owner_display_name owner_phone project_id updated_at",
-  delivery_proposal: "answered_at booking_id created_at expires_at from_side id kind proposed_arrival_end proposed_arrival_start proposed_fare_minor proposed_pickup_at status",
-  delivery_rating: "author_identity_id booking_id created_at driver_profile_id id objection_at objection_note objection_removed objection_resolved_at project_id reason_key stars",
+  delivery_project_profile:
+    "booking_consent_at booking_consent_text created_at location_area location_description location_governorate owner_display_name owner_phone project_id updated_at",
+  delivery_proposal:
+    "answered_at booking_id created_at expires_at from_side id kind proposed_arrival_end proposed_arrival_start proposed_fare_minor proposed_pickup_at status",
+  delivery_rating:
+    "author_identity_id booking_id created_at driver_profile_id id objection_at objection_note objection_removed objection_resolved_at project_id reason_key stars",
   delivery_route_request: "created_at day_of_week from_governorate id project_id to_governorate",
-  driver_evidence: "category created_at driver_profile_id expires_at id media_id review_reason reviewed_at reviewed_by status updated_at",
+  driver_evidence:
+    "category created_at driver_profile_id expires_at id media_id review_reason reviewed_at reviewed_by status updated_at",
   driver_invitation: "code created_at created_by_identity_id expires_at used_at used_by_identity_id",
-  driver_profile: "accepting_new consent_micro_at consent_personal_at consent_text created_at driver_no full_day_enabled full_day_price_minor home_area home_governorate id identity_id max_concurrent_bookings national_id_no photo_media_id public_copy_json removed_at review_reason reviewed_at reviewed_by serving_governorates_json status submitted_at suspended_reason updated_at v2_changed_json v2_draft_json v2_fix_steps_json v2_last_submitted_json v2_resubmitted_at v2_submitted_at work_copy_json",
+  driver_profile:
+    "accepting_new consent_micro_at consent_personal_at consent_text created_at driver_no full_day_enabled full_day_price_minor home_area home_governorate id identity_id max_concurrent_bookings national_id_no photo_media_id public_copy_json removed_at review_reason reviewed_at reviewed_by serving_governorates_json status submitted_at suspended_reason updated_at v2_changed_json v2_draft_json v2_fix_steps_json v2_last_submitted_json v2_resubmitted_at v2_submitted_at work_copy_json",
   driver_profile_change: "created_at decided_at decided_by driver_profile_id fields_json id reason status",
-  driver_route: "created_at days_json driver_profile_id from_governorate id paused_week pickup_time to_governorates_json updated_at",
-  driver_route_price: "created_at driver_profile_id from_governorate id price_minor to_governorate updated_at",
-  driver_vehicle: "created_at driver_profile_id id info_json ownership_proof_media_id plate_no status updated_at vehicle_type",
+  driver_route:
+    "created_at days_json driver_profile_id from_governorate id paused_week pickup_time to_governorates_json updated_at",
+  driver_route_price:
+    "created_at driver_profile_id from_governorate id price_minor to_governorate updated_at",
+  driver_vehicle:
+    "created_at driver_profile_id id info_json ownership_proof_media_id plate_no status updated_at vehicle_type",
   idempotency: "created_at key request_hash reserved_at response_body response_status",
   identity_suspension: "id identity_id lift_reason lifted_at lifted_by reason suspended_at suspended_by",
   ledger_entry: "created_at effective_on entry_type id operation_id project_id reverses_entry_id",
   ledger_posting: "account category delta_minor entry_id id project_id ref_id rev_kind",
   listing_media: "kind listing_id media_id",
-  manage_migration: "applied_at applied_by_identity_id content_checksum export_fingerprint export_version family_counts_json rolled_back_at schema_version status total_records workspace_id",
+  manage_migration:
+    "applied_at applied_by_identity_id content_checksum export_fingerprint export_version family_counts_json rolled_back_at schema_version status total_records workspace_id",
   manage_owner_link: "created_at identity_id nonce proof_hash status updated_at workspace_id",
-  manage_v2_idempotency: "created_at project_id request_hash request_id reserved_at response_body response_status",
+  manage_v2_idempotency:
+    "created_at project_id request_hash request_id reserved_at response_body response_status",
   market_moderation_event: "action actor_identity_id created_at id object_id object_type reason",
   market_phone_reveal: "created_at identity_id supplier_profile_id window_start",
-  market_report: "created_at details id object_id object_type reason reporter_identity_id resolution_note resolved_at resolved_by status",
+  market_report:
+    "created_at details id object_id object_type reason reporter_identity_id resolution_note resolved_at resolved_by status",
   market_saved_item: "created_at identity_id listing_id",
   media_object: "content_type created_at id owner_identity_id purpose r2_key size_bytes status",
   network_audit_event: "action actor_identity_id created_at id meta_json object_id object_type result",
   network_identity: "created_at display_name email email_verified google_sub id last_seen_at picture_url",
   network_membership: "granted_at granted_by identity_id role status",
   network_notification: "created_at id idempotency_key identity_id payload_json read_at target_path type",
-  network_project: "created_at delivery_suspended_at delivery_suspended_reason id manage_enabled name ordinal owner_identity_id updated_at",
+  network_project:
+    "created_at deleted_at deleted_by delivery_suspended_at delivery_suspended_reason id manage_enabled name ordinal owner_identity_id updated_at",
   network_session: "created_at expires_at id identity_id revoked_at token_hash",
   network_settings: "key updated_at updated_by value_json",
   oauth_flow: "created_at expires_at nonce return_to state_hash",
-  operation: "amount_minor balance_line_id box_id category corrects_operation_id counterparty_name created_at created_by_account_id delivery_cost_minor effective_on id kind note payload project_id reversed_by_operation_id sale_id status",
+  operation:
+    "amount_minor balance_line_id box_id category corrects_operation_id counterparty_name created_at created_by_account_id delivery_cost_minor effective_on id kind note payload project_id reversed_by_operation_id sale_id status",
   product: "archived created_at id name project_id unit_label unit_price_minor updated_at",
   product_component: "cost_minor id name position product_id project_id",
   project: "created_at id name owner_account_id",
@@ -94,11 +113,15 @@ export const B_COLUMNS = {
   reconciliation: "context created_at id performed_on project_id",
   reconciliation_box: "box_id counted_minor project_id reconciliation_id recorded_minor",
   sale: "cancelled_on created_at customer_name final_price_minor hidden_from_tracker id note planned_delivery_on project_id registered_on tracked updated_at",
-  sale_line: "components_snapshot description id position product_id project_id quantity_milli sale_id unit_cost_minor unit_price_minor",
-  supplier_listing: "availability_confirmed_at availability_status category contact_channel_json created_at description freshness_state governorate hidden_at id identity_id min_quantity_milli price_basis_json price_micro_jod price_mode public_copy_json published_at quantity_step_milli quantity_unit review_reason reviewed_at reviewed_by revision_status status submitted_at supplier_profile_id title updated_at verification_call_at verification_call_note work_copy_json",
-  supplier_profile: "activated_at created_at delivery_option id identity_id public_copy_json removed_at review_reason reviewed_at reviewed_by status submitted_at supplier_type terms_accepted_at updated_at work_copy_json workspace_id",
+  sale_line:
+    "components_snapshot description id position product_id project_id quantity_milli sale_id unit_cost_minor unit_price_minor",
+  supplier_listing:
+    "availability_confirmed_at availability_status category contact_channel_json created_at description freshness_state governorate hidden_at id identity_id min_quantity_milli price_basis_json price_micro_jod price_mode public_copy_json published_at quantity_step_milli quantity_unit review_reason reviewed_at reviewed_by revision_status status submitted_at supplier_profile_id title updated_at verification_call_at verification_call_note work_copy_json",
+  supplier_profile:
+    "activated_at created_at delivery_option id identity_id public_copy_json removed_at review_reason reviewed_at reviewed_by status submitted_at supplier_type terms_accepted_at updated_at work_copy_json workspace_id",
   web_push_subscription: "created_at endpoint id identity_id keys_json",
-  workspace: "created_at created_by_identity_id deleted_at deleted_by delivery_enabled display_name id manage_enabled manage_online_only market_enabled updated_at",
+  workspace:
+    "created_at created_by_identity_id deleted_at deleted_by delivery_enabled display_name id manage_enabled manage_online_only market_enabled updated_at",
   workspace_member: "granted_at granted_by_identity_id identity_id role status workspace_id",
 };
 

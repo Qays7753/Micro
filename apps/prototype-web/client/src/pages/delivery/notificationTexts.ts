@@ -6,6 +6,7 @@
  */
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { formatDeliveryMinor } from "@/components/delivery/Money";
+import { businessDateFromTimestamp, formatLocalDate, formatTimestampTime } from "@/presentation/formatters";
 
 export interface DeliveryNotificationPayloadView {
   driver?: string;
@@ -21,6 +22,11 @@ export interface DeliveryNotificationPayloadView {
   pickupAt?: number;
   dayText?: string;
   route?: string;
+  /* 4ج (الجزء 15 «النصوص»): حقل «التغيير» في حمولة اقتراح G-08 من
+   * الخادم (worker/delivery/proposals.ts يكتب الاسم نفسه بقيم «السعر»
+   * و«الموعد» و«السعر والموعد») — مُعلن هنا فيكفّ الوصول بالسلسلة
+   * الحرفية p["التغيير"] (حارس النص الحرفي) ويعطي النوع الصادق. */
+  التغيير?: string;
   [key: string]: unknown;
 }
 
@@ -28,14 +34,17 @@ export interface RenderedNotification {
   title: string;
 }
 
+/* 4ج (الجزء 15 «النصوص»/§0.5): {الوقت} و{اليوم} عبر النواة الكنونية لا
+ * toLocale المحلية — 12 ساعة بص/م وأرقام ASCII، والتاريخ dd/mm/yyyy بتاريخ
+ * الأعمال الكنوني بتوقيت عمّان (نمط D-05 نفسه). */
 function timeOf(at: number | undefined): string {
   if (at === undefined) return "";
-  return new Date(at).toLocaleTimeString("ar-JO", { hour: "numeric", minute: "2-digit" });
+  return formatTimestampTime(new Date(at).toISOString()) ?? "";
 }
 
 function dateOf(at: number | undefined): string {
   if (at === undefined) return "";
-  return new Date(at).toLocaleDateString("ar-JO");
+  return formatLocalDate(businessDateFromTimestamp(new Date(at).toISOString())) ?? "";
 }
 
 function moneyOf(minor: string | number | undefined): string {
@@ -109,7 +118,7 @@ const OWNER_RULES: Record<string, Rule> = {
   /* 4أ — G-08 (§12.2): «اقترح {السائق} تغيير {التغيير}.» والرد عليه. */
   dv2_o_proposal_received: {
     key: "n.o_proposal_received",
-    vars: p => ({ السائق: p.driver ?? "", التغيير: String(p["التغيير"] ?? "") }),
+    vars: p => ({ السائق: p.driver ?? "", التغيير: p.التغيير ?? "" }),
   },
   dv2_o_proposal_answered_yes: { key: "n.o_proposal_answered_yes", vars: p => ({ السائق: p.driver ?? "" }) },
   dv2_o_proposal_answered_no: {
@@ -194,7 +203,7 @@ const DRIVER_RULES: Record<string, Rule> = {
   /* 4أ — G-08 (§12.3): «اقترح {المشروع} تغيير {التغيير}.» والرد عليه. */
   dv2_d_proposal_received: {
     key: "n.d_proposal_received",
-    vars: p => ({ المشروع: p.project ?? "", التغيير: String(p["التغيير"] ?? "") }),
+    vars: p => ({ المشروع: p.project ?? "", التغيير: p.التغيير ?? "" }),
   },
   dv2_d_proposal_answered_yes: {
     key: "n.d_proposal_answered_yes",

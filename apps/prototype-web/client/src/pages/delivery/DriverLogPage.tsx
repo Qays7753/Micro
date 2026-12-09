@@ -10,6 +10,7 @@ import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
+import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 import {
   fetchDriverLog,
   objectRating,
@@ -106,7 +107,12 @@ export function DriverLogPage() {
             data-testid={`d11-period-${entry}`}
             onClick={() => setPeriod(entry)}
           >
-            {entry === "month" ? "هذا الشهر" : entry === "last_month" ? "الشهر الماضي" : "منذ البداية"}
+            {/* 4ج (الجزء 15 «النصوص»): مفاتيح تبديل الفترة من الكتالوج (§9/D-11). */}
+            {entry === "month"
+              ? t("d11.period_month")
+              : entry === "last_month"
+                ? t("d11.period_last_month")
+                : t("d11.period_all")}
           </button>
         ))}
       </nav>
@@ -139,13 +145,14 @@ export function DriverLogPage() {
                 aria-pressed={filter === entry}
                 onClick={() => setFilter(entry)}
               >
+                {/* 4ج (الجزء 15 «النصوص»): رقاقات الفلترة من الكتالوج (§9/D-11). */}
                 {entry === "all"
-                  ? "الكل"
+                  ? t("d11.filter_all")
                   : entry === "completed"
-                    ? "مكتمل"
+                    ? t("d11.filter_completed")
                     : entry === "not_completed"
-                      ? "لم يكتمل"
-                      : "ملغى"}
+                      ? t("d11.filter_not_completed")
+                      : t("d11.filter_cancelled")}
               </button>
             ))}
           </nav>
@@ -159,7 +166,8 @@ export function DriverLogPage() {
                   onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
                 >
                   {String(row.bookingNo)} · {row.projectName} ·{" "}
-                  {new Date(row.createdAt).toLocaleDateString("ar-JO")}
+                  {/* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ عبر النواة الكنونية لا toLocale المحلية. */}
+                  {formatLocalDate(businessDateFromTimestamp(new Date(row.createdAt).toISOString())) ?? "—"}
                   {row.agreedFareMinor !== null
                     ? ` · ${deliveryMoneyText(row.agreedFareMinor, "compact")}`
                     : ""}
@@ -179,7 +187,8 @@ export function DriverLogPage() {
                 <span className="micro-dl-row-main">
                   {"★".repeat(row.stars)}
                   {"☆".repeat(5 - row.stars)} · {row.projectName} ·{" "}
-                  {new Date(row.createdAt).toLocaleDateString("ar-JO")} · {String(row.bookingNo)}
+                  {formatLocalDate(businessDateFromTimestamp(new Date(row.createdAt).toISOString())) ?? "—"} ·{" "}
+                  {String(row.bookingNo)}
                 </span>
                 {row.reasonKey !== null ? (
                   <span className="micro-dl-body"> · {reasonLabel(row.reasonKey)}</span>

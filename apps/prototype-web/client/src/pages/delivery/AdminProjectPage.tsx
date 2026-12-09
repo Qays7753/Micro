@@ -8,6 +8,7 @@ import { useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
+import { businessDateFromTimestamp, formatLocalDate, formatLocalDateTime } from "@/presentation/formatters";
 import {
   adminNotify,
   fetchAdminProject,
@@ -87,8 +88,9 @@ export function AdminProjectPage() {
           {view.bookings.map(row => (
             <li key={row.bookingId} className="micro-dl-body" data-testid="a15-booking-row">
               {String(row.bookingNo)} · {row.driverName ?? "—"} ·{" "}
+              {/* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ والوقت عبر النواة الكنونية لا toLocale المحلية. */}
               {deliveryMoneyText(row.agreedFareMinor ?? row.offeredFareMinor ?? "0", "detailed")} ·{" "}
-              {new Date(row.createdAt).toLocaleDateString("ar-JO")}
+              {formatLocalDate(businessDateFromTimestamp(new Date(row.createdAt).toISOString())) ?? "—"}
             </li>
           ))}
           {view.bookings.length === 0 ? <p className="micro-dl-body">{t("a08.empty")}</p> : null}
@@ -98,7 +100,8 @@ export function AdminProjectPage() {
         <ul data-testid="a15-flags">
           {view.flags.map((flag, index) => (
             <li key={index} className="micro-dl-body" data-testid="a15-flag-row">
-              {new Date(flag.createdAt).toLocaleDateString("ar-JO")} · {flag.kind}
+              {formatLocalDate(businessDateFromTimestamp(new Date(flag.createdAt).toISOString())) ?? "—"} ·{" "}
+              {flag.kind}
             </li>
           ))}
           {view.flags.length === 0 ? <p className="micro-dl-body">{t("a08.empty")}</p> : null}
@@ -108,7 +111,7 @@ export function AdminProjectPage() {
         <ul data-testid="a15-log">
           {view.log.map((entry, index) => (
             <li key={index} className="micro-dl-body" data-testid="a15-log-row">
-              {new Date(entry.at).toLocaleString("ar-JO")} · {entry.kind}
+              {formatLocalDateTime(new Date(entry.at).toISOString()) ?? "—"} · {entry.kind}
               {entry.bookingNo !== null ? ` · ${String(entry.bookingNo)}` : ""}
             </li>
           ))}

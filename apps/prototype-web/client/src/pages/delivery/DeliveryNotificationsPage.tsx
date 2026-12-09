@@ -63,7 +63,7 @@ function NotificationRow({ notification, onOpen }: NotificationRowProps) {
     >
       {ifcName !== null ? <span className="micro-notification-ifc">{ifcName}</span> : null}
       <span className="micro-notification-title">{rowTitle(notification)}</span>
-      {unread ? <span className="micro-dot-unread" aria-label="غير مقروء" /> : null}
+      {unread ? <span className="micro-dot-unread" aria-label={t("g03.unread")} /> : null}
     </button>
   );
 }

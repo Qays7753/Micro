@@ -9,6 +9,7 @@ import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import {
+  DELIVERY_GOVERNORATES,
   fetchDirectory,
   sendRouteRequest,
   toggleDirectoryFavorite,
@@ -18,20 +19,11 @@ import {
 import { fetchDeliveryV2Projects } from "@/application/delivery";
 import { fetchSession } from "@/application/network";
 
-const GOVS = [
-  "عمان",
-  "إربد",
-  "الزرقاء",
-  "البلقاء",
-  "المفرق",
-  "العقبة",
-  "جرش",
-  "عجلون",
-  "مادبا",
-  "الكرك",
-  "الطفيلة",
-  "معان",
-];
+/* 4ج (الجزء 15 «النصوص»، 09/12/2026): قائمة المحافظات المغلقة لم تعد
+ * تُكرر هنا — تُستورد من موضع إعلانها الوحيد DELIVERY_GOVERNORATES
+ * (deliveryDriverV2Service — مرآة JORDAN_GOVERNORATES الخادمية، ملحق
+ * م.2) كما يشترط حارس النص الحرفي. */
+const GOVS: readonly string[] = DELIVERY_GOVERNORATES;
 const DAYS = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"];
 const VEHICLES = ["motorcycle", "sedan", "suv", "small_van", "pickup", "large_van", "small_truck"];
 

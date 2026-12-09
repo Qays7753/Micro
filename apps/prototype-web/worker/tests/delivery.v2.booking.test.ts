@@ -536,4 +536,56 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
     });
     expect(sendAgain.status).toBe(201);
   });
+
+  it("4ج — الجزء 15 «الخصوصية»: منع حجز المستخدم مع نفسه خادميًا (نقطة الخنق على الإرسال — أي مشروع له وأي طريق)", async () => {
+    /* السائق نفسه يفتح مشروعًا (سائق بمشروع = المستخدم المزدوج) ويحاول
+     * الحجز على ملفه هو: قوائم العرض تستثنيه (شارة «أنت» في O-01 واستثناء
+     * O-14 الخادمي)، وهنا يُختبر حارس الإرسال نفسه — آخر نقطة قبل الدفتر. */
+    const now = Date.now();
+    const selfProject = await apiPost(worker, driverCookie, "/api/delivery-v2/projects", {
+      name: "مشروع السائق نفسه",
+    });
+    expect(selfProject.status).toBe(201);
+    const selfProjectId = ((await selfProject.json()) as { project: { id: string } }).project.id;
+
+    const profile = await apiPost(worker, driverCookie, "/api/delivery-v2/booking/profile", {
+      projectId: selfProjectId,
+      ownerDisplayName: "أحمد الخطيب",
+      ownerPhone: "962790123456",
+      location: { governorate: "عمان", area: "ماركا", description: "قرب الجسر" },
+    });
+    expect(profile.status).toBe(200);
+    const consent = await apiPost(worker, driverCookie, "/api/delivery-v2/booking/consent", {
+      projectId: selfProjectId,
+      consentText: "نص الموافقة 13.1 للاختبار — مشروع السائق نفسه",
+    });
+    expect(consent.status).toBe(200);
+
+    const selfSend = await apiPost(worker, driverCookie, "/api/delivery-v2/booking/send", {
+      projectId: selfProjectId,
+      driverProfileId, // ملف السائق نفسه — هو طالب الحجز
+      draftId: "dft-4c-self-booking",
+      draft: draftPayload(now),
+    });
+    expect(selfSend.status).toBe(403); // نقطة الخنق: لا حجز مع النفس مهما صُنع الطلب
+    const selfBody = (await selfSend.json()) as { error: { details?: { reason?: string } } };
+    expect(selfBody.error.details?.reason).toBe("self_booking_forbidden");
+
+    /* لا صف حجز وُلد أصلًا للمشروع النفسي (الحارس قبل الإدراج)؛ والمشروع
+     * الأصلي للمالك لم يتأثر — حجوزاته كما هي والسائق الحقيقي قابل للحجز. */
+    const db = await rawDb(worker);
+    const selfRows = await db
+      .prepare("SELECT COUNT(*) AS n FROM delivery_booking WHERE project_id = ?")
+      .bind(selfProjectId)
+      .first<{ n: number }>();
+    expect(Number(selfRows!.n)).toBe(0);
+
+    const normalSend = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/send", {
+      projectId,
+      driverProfileId,
+      draftId: "dft-4c-self-guard-still-books",
+      draft: draftPayload(now),
+    });
+    expect(normalSend.status).toBe(201); // الحارس لا يعترض الحجز الطبيعي
+  });
 });

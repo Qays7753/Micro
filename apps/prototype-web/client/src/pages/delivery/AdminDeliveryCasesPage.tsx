@@ -26,9 +26,10 @@ const FILTERS: { key: string; label: string }[] = [
 
 function ageOf(at: number): string {
   const hours = Math.max(1, Math.round((Date.now() - at) / (60 * 60 * 1000)));
+  /* 4ج (الجزء 15 «النصوص»): وحدتا اختصار المدة من الكتالوج لا حرفيتي قالب. */
   return hours >= 48
-    ? tf("a08.since", { المدة: `${Math.round(hours / 24)} ي` })
-    : tf("a08.since", { المدة: `${hours} س` });
+    ? tf("a08.since", { المدة: `${Math.round(hours / 24)} ${t("a08.unit_days")}` })
+    : tf("a08.since", { المدة: `${hours} ${t("a08.unit_hours")}` });
 }
 
 export function AdminDeliveryCasesPage() {

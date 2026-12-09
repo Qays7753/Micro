@@ -11,8 +11,10 @@ import { useLocation } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
+import { formatLocalDateTime } from "@/presentation/formatters";
 import {
   analyzeBookingDraft,
+  DELIVERY_GOVERNORATES,
   fetchBooking,
   fetchBookingContext,
   modifyBookingRequest,
@@ -23,20 +25,11 @@ import {
   type DeliveryV2DraftAnalysis as DraftAnalysis,
 } from "@/application/delivery";
 
-const GOVS = [
-  "عمان",
-  "إربد",
-  "الزرقاء",
-  "البلقاء",
-  "المفرق",
-  "العقبة",
-  "جرش",
-  "عجلون",
-  "مادبا",
-  "الكرك",
-  "الطفيلة",
-  "معان",
-];
+/* 4ج (الجزء 15 «النصوص»، 09/12/2026): قائمة المحافظات المغلقة لم تعد
+ * تُكرر هنا — تُستورد من موضع إعلانها الوحيد DELIVERY_GOVERNORATES
+ * (deliveryDriverV2Service — مرآة JORDAN_GOVERNORATES الخادمية، ملحق
+ * م.2) كما يشترط حارس النص الحرفي. */
+const GOVS: readonly string[] = DELIVERY_GOVERNORATES;
 const HOUR = 60 * 60 * 1000;
 
 function point(governorate: string, area: string, description: string) {
@@ -595,8 +588,9 @@ export function BookingFormPage() {
     <section className="micro-dl-page" data-testid="o07-review">
       <h1 className="micro-dl-page-title">{t("o07.title")}</h1>
       <p className="micro-dl-body" data-testid="o07-summary">
+        {/* 4ج (الجزء 15 «النصوص»/§0.5): الموعد عبر النواة الكنونية لا toLocale المحلية. */}
         {from.governorate} ← {to.governorate || from.governorate} · {t("o05.ready_from")}{" "}
-        {new Date(readyFrom).toLocaleString("ar-JO")}
+        {formatLocalDateTime(new Date(readyFrom).toISOString()) ?? ""}
       </p>
       <section className="micro-dl-well" data-testid="o07-fare">
         {analysis?.expectedFareMinor !== null && analysis !== null ? (

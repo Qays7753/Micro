@@ -7,6 +7,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DL_STRINGS_AR } from "@/application/delivery/strings";
 import { BookingFormPage } from "@/pages/delivery/BookingFormPage";
 
 const wouterMocks = vi.hoisted(() => ({
@@ -192,13 +193,16 @@ describe("O-05 نموذج الحجز", () => {
     fireEvent.click(screen.getByTestId("o05-review"));
     await waitFor(() => expect(screen.getByTestId("g02-sheet")).toBeTruthy());
     expect(screen.getByText("قبل أول حجز")).toBeTruthy();
-    expect(screen.getByTestId("g02-sheet").textContent).toContain("Micro ليست طرفاً في التوصيل");
+    /* 4ج — شرط الإطلاق: نص مسؤولية Micro (13.1) يظهر في G-02 فعلاً.
+     * المقارنة بالنص المعتمد كاملاً (قيمة المفتاح نفسه الذي يعرضه المقطع،
+     * وحرفيته بالمواصفة يثبتها اختبار الكتالوج) — لا مقتطف جزئي. */
+    expect(screen.getByTestId("g02-sheet").textContent).toContain(DL_STRINGS_AR["d02.s8.responsibility"]);
+    expect(screen.getByTestId("g02-sheet").textContent).toContain(
+      "الاتفاق والتعويض بين صاحب المشروع والسائق.",
+    );
     fireEvent.click(screen.getByTestId("g02-agree"));
     await waitFor(() =>
-      expect(serviceMocks.consent).toHaveBeenCalledWith(
-        "p1",
-        expect.stringContaining("Micro ليست طرفاً في التوصيل"),
-      ),
+      expect(serviceMocks.consent).toHaveBeenCalledWith("p1", DL_STRINGS_AR["d02.s8.responsibility"]),
     );
     await waitFor(() => expect(screen.getByTestId("o07-review")).toBeTruthy());
   });

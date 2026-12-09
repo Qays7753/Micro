@@ -13,6 +13,7 @@ import {
   fetchAdminDocuments,
   type DeliveryV2DriverDocumentRow as DriverDocumentRow,
 } from "@/application/delivery";
+import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 
 export function AdminDocumentsPage() {
   const [, navigate] = useLocation();
@@ -53,7 +54,9 @@ export function AdminDocumentsPage() {
           {row.driverNo !== null ? ` · ${row.driverNo}` : ""}
         </span>
         <span className="micro-dl-caption">
-          {row.category} · {new Date(row.expiresAt).toLocaleDateString("ar-JO")}
+          {/* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ عبر النواة الكنونية لا toLocale المحلية. */}
+          {row.category} ·{" "}
+          {formatLocalDate(businessDateFromTimestamp(new Date(row.expiresAt).toISOString())) ?? "—"}
         </span>
       </button>
     </li>

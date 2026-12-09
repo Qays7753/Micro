@@ -70,7 +70,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   codAmountMinor: null,
   modifiedAt: null,
   createdAt: 1,
-  driverName: null,
+  driverName: "أحمد الخطيب",
   projectName: "ورشة النجارة",
   ...overrides,
   effectiveStatus:
@@ -103,8 +103,9 @@ const detailBooking = (overrides: Record<string, unknown> = {}) => ({
   codFareMode: null,
   modifiedAt: null,
   apologyReason: null,
-  /* ديليفري v2 — الجزء 3ج: أشكال التنفيذ والمال والحالة المشتقة (عقد D-09). */
-  effectiveStatus: null,
+  /* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): اسما الفاعلين لأسطر السجل الدائم. */
+  driverName: "أحمد الخطيب",
+  projectName: "ورشة النجارة",
   noShowSettled: false,
   execution: {
     pickupRecordedAt: null,
@@ -138,7 +139,15 @@ const detailBooking = (overrides: Record<string, unknown> = {}) => ({
     plateNo: null,
     projectName: "ورشة النجارة",
   },
-  events: [],
+  events: [
+    {
+      id: 1,
+      actorKind: "driver",
+      eventType: "driver_approved",
+      detailJson: JSON.stringify({ priceMinor: "3500", pickupAt: 4, confirmedDirectly: true }),
+      createdAt: 2,
+    },
+  ],
   fullDayOverlap: null,
   /* 4أ — G-08: لا اقتراح مفتوح في العقد الافتراضي للاختبارات. */
   openProposal: null,
@@ -191,6 +200,9 @@ describe("D-06 تفاصيل الطلب", () => {
     expect(screen.queryByTestId("d06-fare")).toBeNull();
     expect(screen.getByTestId("d06-route").textContent).toContain("عمان ← الزرقاء");
     expect(screen.getByTestId("d06-times").textContent).toContain("الجلب: تحدده أنت");
+    /* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): السجل الدائم بسطور الكتالوج
+     * لا رموز الخام — {السائق} اسم السائق نفسه في D-09. */
+    expect(screen.getByTestId("d09-log").textContent).toContain("وافق أحمد الخطيب بـ 3.500 د");
   });
 
   it("ورقة الموافقة: السعر بأسعارك وزر «وافق بـ … د» يستدعي الموافقة بالسعر ووقت الجلب (قرار 16)", async () => {
@@ -255,9 +267,10 @@ describe("D-08 عملي", () => {
     render(<DriverWorkPage />);
     await waitFor(() => expect(screen.getAllByTestId("d08-row").length).toBe(1));
     /* ديليفري v2 — الجزء 3ج: صف D-08 صار بشارات الجلب والتسليم وزر الإجراء
-     * داخل الصف (ر-س2) بدل اسم الحالة. */
+     * داخل الصف (ر-س2) بدل اسم الحالة. 4ج (الجزء 15 «النصوص»/§0.5): شارتا
+     * الجلب والتسليم وقتا نهار بص/م عبر النواة الكنونية لا ساعات 24 بلا فترة. */
     expect(screen.getByTestId("d08-row").textContent).toContain("ورشة النجارة");
-    expect(screen.getByTestId("d08-row").textContent).toContain("جلب 8");
+    expect(screen.getByTestId("d08-row").textContent).toContain("جلب 08:00 ص");
   });
 
   it("لا عمل مؤكد: الحالة الصادقة", async () => {

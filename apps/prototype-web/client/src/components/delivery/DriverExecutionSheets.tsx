@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
-import { formatDeliveryMinor } from "@/components/delivery/Money";
+import { deliveryMoneyText, formatDeliveryMinor } from "@/components/delivery/Money";
 import {
   driverCancelAfterConfirm,
   driverObjectNoShow,
@@ -110,7 +110,7 @@ export function PickupSheet({ context }: { context: DriverSheetContext }) {
       <p className="micro-dl-body">{t("d10.pickup_body")}</p>
       {result !== null && result.kind === "rejected" ? (
         <p className="micro-dl-body" data-testid="d10-pickup-rejected">
-          {tf("g07.rejected", { الخطوة: "استلمت", السبب: result.reason })}
+          {tf("g07.rejected", { الخطوة: t("g07.step_pickup"), السبب: result.reason })}
         </p>
       ) : null}
       <Button data-testid="d10-pickup-yes" onClick={() => void send()} disabled={result?.kind === "queued"}>
@@ -153,7 +153,7 @@ export function DeliverSheet({ context }: { context: DriverSheetContext }) {
       {moneyNeeded ? (
         <>
           <p className="micro-dl-body" data-testid="d10-money-q">
-            {t("d10.money_q")} ({formatDeliveryMinor(context.codAmountMinor ?? "0", "compact") ?? ""} د)
+            {t("d10.money_q")} ({deliveryMoneyText(context.codAmountMinor ?? "0", "compact")})
           </p>
           <label className="micro-dl-field">
             <input
@@ -199,7 +199,7 @@ export function DeliverSheet({ context }: { context: DriverSheetContext }) {
       ) : null}
       {result !== null && result.kind === "rejected" ? (
         <p className="micro-dl-body" data-testid="d10-deliver-rejected">
-          {tf("g07.rejected", { الخطوة: "وصّلت", السبب: result.reason })}
+          {tf("g07.rejected", { الخطوة: t("g07.step_deliver"), السبب: result.reason })}
         </p>
       ) : null}
       <Button
@@ -240,7 +240,7 @@ export function FailureSheet({ context }: { context: DriverSheetContext }) {
       <p className="micro-dl-body">{tf("d10.fail_hint", { المشروع: context.projectName })}</p>
       {result !== null && result.kind === "rejected" ? (
         <p className="micro-dl-body" data-testid="d10-fail-rejected">
-          {tf("g07.rejected", { الخطوة: "تعذّر", السبب: result.reason })}
+          {tf("g07.rejected", { الخطوة: t("g07.step_fail"), السبب: result.reason })}
         </p>
       ) : null}
       <Button
@@ -267,7 +267,7 @@ export function ReturnSheet({ context }: { context: DriverSheetContext }) {
       <h2>{context.fullDay ? t("d10.return_title_fd") : t("d10.return_title")}</h2>
       {result !== null && result.kind === "rejected" ? (
         <p className="micro-dl-body" data-testid="d10-return-rejected">
-          {tf("g07.rejected", { الخطوة: "أرجعت", السبب: result.reason })}
+          {tf("g07.rejected", { الخطوة: t("g07.step_return"), السبب: result.reason })}
         </p>
       ) : null}
       <Button

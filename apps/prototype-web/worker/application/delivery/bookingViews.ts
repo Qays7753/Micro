@@ -319,6 +319,12 @@ export interface BookingDetailView {
   status: string;
   needType: string;
   fullDay: boolean;
+  /* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5، 09/12/2026): اسما الفاعلين
+   * لأسطر السجل الدائم (جمل 13.5 تحمل {السائق} و{المشروع}) — القيمتان
+   * محمّلتان أصلًا في سطر القراءة (driver_json/project_name)؛ القناع
+   * نفسه ينطبق على الاسم كما في counterpart. */
+  driverName: string | null;
+  projectName: string;
   draft: {
     from: { governorate: string; area: string; description: string };
     to: { governorate: string; area: string; description: string };
@@ -533,19 +539,29 @@ export async function getBookingDetail(
      * الدور): «السجلات المنتهية التي تخص الطرف الآخر تبقى باسم مستخدم
      * سابق». 4ب (08/12/2026): الصورة v2 — بعد حذف مالك المشروع مساحات
      * عمله كلها (شاهد القبر workspace.deleted_at) لم يعد مستخدماً نشطاً
-     * فتُقنّع بياناته لسجلات السائق؛ إن عاد بمساحة نشطة عاد اسمه. */
-    const ownerWorkspaces = await db
+     * فتُقنّع بياناته لسجلات السائق؛ إن عاد بمساحة نشطة عاد اسمه.
+     * 4ج (08/12/2026 — حذف الحساب، الهجرة 0028): مالك v2 قد لا يملك
+     * مساحة v1 أصلاً (مشروعه الموحد network_project وحده) فصار القناع
+     * يقرأ المساحات والمشاريع الموحدة معاً — لا مساحة نشطة ولا مشروع
+     * نشط مع قبر واحد على الأقل (مساحة أو مشروع) = «مستخدم سابق»؛ وإن
+     * عاد بأي نشط منهما عاد اسمه. */
+    const ownerState = await db
       .prepare(
-        "SELECT COUNT(*) FILTER (WHERE deleted_at IS NULL) AS active_n, " +
-          "COUNT(*) FILTER (WHERE deleted_at IS NOT NULL) AS deleted_n " +
-          "FROM workspace WHERE created_by_identity_id = ?",
+        "SELECT " +
+          "(SELECT COUNT(*) FROM workspace WHERE created_by_identity_id = ? AND deleted_at IS NULL) + " +
+          "(SELECT COUNT(*) FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NULL) AS active_n, " +
+          "(SELECT COUNT(*) FROM workspace WHERE created_by_identity_id = ? AND deleted_at IS NOT NULL) + " +
+          "(SELECT COUNT(*) FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NOT NULL) AS deleted_n",
       )
-      .bind(rowString(row, "requester_identity_id"))
+      .bind(
+        rowString(row, "requester_identity_id"),
+        rowString(row, "requester_identity_id"),
+        rowString(row, "requester_identity_id"),
+        rowString(row, "requester_identity_id"),
+      )
       .first<{ active_n: number; deleted_n: number }>();
     const ownerIsFormerUser =
-      ownerWorkspaces !== null &&
-      Number(ownerWorkspaces.active_n) === 0 &&
-      Number(ownerWorkspaces.deleted_n) > 0;
+      ownerState !== null && Number(ownerState.active_n) === 0 && Number(ownerState.deleted_n) > 0;
     if (ownerIsFormerUser) {
       ownerContactName = FORMER_DRIVER_MASK;
       ownerContactPhone = null;
@@ -555,6 +571,8 @@ export async function getBookingDetail(
     bookingId,
     bookingNo: rowNumber(row, "booking_no"),
     status,
+    driverName,
+    projectName: String(row.project_name ?? ""),
     effectiveStatus: derived.status,
     noShowSettled: derived.noShowSettled,
     ratedStars: row.rated_stars === null || row.rated_stars === undefined ? null : Number(row.rated_stars),

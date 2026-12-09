@@ -27,7 +27,12 @@ import {
   type DeliveryV2BookingRow as BookingRow,
 } from "@/application/delivery";
 import { driverCard, type DriverCardButton } from "./driverExecutionCards";
-import { businessDateFromTimestamp } from "@/presentation/formatters";
+import { bookingEventLine } from "./bookingEventLog";
+import {
+  businessDateFromTimestamp,
+  formatLocalDateTime,
+  formatTimestampTime,
+} from "@/presentation/formatters";
 import {
   OpenProposalSection,
   ProposalCreateSheet,
@@ -187,12 +192,32 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
   const [pickupAt, setPickupAt] = useState(0);
   const [reason, setReason] = useState("");
   const [banner, setBanner] = useState<string | null>(null);
+  /* 4ج (الجزء 15 «النصوص» — 2.2.4): أكثر من 4 أحداث ⇒ آخر 3 وزر اعرض. */
+  const [logExpanded, setLogExpanded] = useState(false);
 
   const reload = useCallback(() => {
     fetchDriverRequestDetail(id)
       .then(body => setBooking(body.booking))
       .catch(() => setBooking(null));
   }, [id]);
+
+  /* 4ج (الجزء 15 «الحالات والسلوك» — الشاشة تتحدث وحدها، 09/12/2026):
+   * إن تصرّف المشروع والصفحة مفتوحة فبطاقة الخطوة التالية للسائق تتحدث —
+   * تحديث دوري خفيف كل 30 ثانية وهي ظاهرة، ودفعة عند العودة إليها
+   * (نمط appReturn نفسه)؛ Toast «تحدّث الحجز» عنصر شكل (§0.1). */
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") reload();
+    }, 30_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [reload]);
   useEffect(() => {
     fetchDriverRequestDetail(id)
       .then(body => {
@@ -206,7 +231,13 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
   const outbox = useOutboxFlush(reload);
   useEffect(() => {
     if (outbox.rejected.length > 0) {
-      setBanner(tf("g07.rejected", { الخطوة: "خطوة", السبب: outbox.rejected[outbox.rejected.length - 1] }));
+      /* 4ج (الجزء 15 «النصوص»): اسم الخطوة العام من الكتالوج لا حرفية. */
+      setBanner(
+        tf("g07.rejected", {
+          الخطوة: t("g07.step_generic"),
+          السبب: outbox.rejected[outbox.rejected.length - 1],
+        }),
+      );
     }
   }, [outbox.rejected]);
 
@@ -323,8 +354,9 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
         <Notice tone="info" data-testid="d06-overlap">
           {tf("d06.full_day_overlap", {
             المشروع: booking.fullDayOverlap.projectName,
-            البداية: new Date(booking.fullDayOverlap.start).getHours().toString(),
-            النهاية: new Date(booking.fullDayOverlap.end).getHours().toString(),
+            /* 4ج (الجزء 15 «النصوص»/§0.5): طرفا النافذة وقتا نهار بص/م عبر النواة الكنونية لا getHours بلا فترة (قرار 7). */
+            البداية: formatTimestampTime(new Date(booking.fullDayOverlap.start).toISOString()) ?? "",
+            النهاية: formatTimestampTime(new Date(booking.fullDayOverlap.end).toISOString()) ?? "",
           })}
         </Notice>
       ) : null}
@@ -346,7 +378,9 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
         {booking.draft.from.governorate} ← {booking.draft.to.governorate || booking.draft.from.governorate}
       </p>
       <p className="micro-dl-body" data-testid="d06-times">
-        {t("d06.pickup_hint")} · {t("o05.ready_from")} {new Date(booking.readyFrom).toLocaleString("ar-JO")}
+        {/* 4ج (الجزء 15 «النصوص»/§0.5): الموعد عبر النواة الكنونية لا toLocale المحلية. */}
+        {t("d06.pickup_hint")} · {t("o05.ready_from")}{" "}
+        {formatLocalDateTime(new Date(booking.readyFrom).toISOString()) ?? ""}
       </p>
       {booking.agreedFareMinor !== null ? (
         <p className="micro-dl-body" data-testid="d09-fare">
@@ -410,6 +444,32 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
           </Button>
         </Notice>
       ) : null}
+
+      {/* 4ج (الجزء 15 «النصوص» — 2.2.4/13.5): السجل الدائم D-09 — سطر كل
+          حدث من الكتالوج log.* بمتغيراته (لا رمز الخام)، وأكثر من 4 ⇒ آخر 3
+          وزر «اعرض كل الخطوات». الأحدث في الأسفل — القصة من أولها. */}
+      <section aria-label={t("o10.log_section")} data-testid="d09-log">
+        <h2 className="micro-dl-section-title">{t("o10.log_section")}</h2>
+        <ul>
+          {(logExpanded || booking.events.length <= 4 ? booking.events : booking.events.slice(-3)).map(
+            event => (
+              <li key={event.id} className="micro-dl-body">
+                {bookingEventLine(event, {
+                  driverName: booking.driverName ?? "—",
+                  projectName: booking.projectName,
+                })}
+                {" — "}
+                {formatLocalDateTime(new Date(event.createdAt).toISOString()) ?? ""}
+              </li>
+            ),
+          )}
+        </ul>
+        {booking.events.length > 4 && !logExpanded ? (
+          <Button action="secondary" onClick={() => setLogExpanded(true)} data-testid="d09-log-expand">
+            {tf("o10.show_all_steps", { العدد: String(booking.events.length) })}
+          </Button>
+        ) : null}
+      </section>
 
       {awaiting ? (
         <footer className="micro-dl-actionbar" data-testid="d06-actions">
@@ -643,7 +703,11 @@ export function DriverWorkPage() {
       <h1 className="micro-dl-page-title">{t("d08.title")}</h1>
       {outbox.rejected.length > 0 ? (
         <Notice tone="error" data-testid="d08-g07-rejected">
-          {tf("g07.rejected", { الخطوة: "خطوة", السبب: outbox.rejected[outbox.rejected.length - 1] })}
+          {/* 4ج (الجزء 15 «النصوص»): اسم الخطوة العام من الكتالوج لا حرفية. */}
+          {tf("g07.rejected", {
+            الخطوة: t("g07.step_generic"),
+            السبب: outbox.rejected[outbox.rejected.length - 1],
+          })}
         </Notice>
       ) : null}
       {rows.length === 0 ? (
@@ -660,8 +724,9 @@ export function DriverWorkPage() {
                   onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
                   className="micro-dl-row-main"
                 >
+                  {/* 4ج (الجزء 15 «النصوص»/§0.5): الموعد عبر النواة الكنونية لا toLocale المحلية. */}
                   {row.projectName ?? "—"} · {t("dw.stale")} ·{" "}
-                  {new Date(row.pickupAt ?? row.arrivalEnd).toLocaleString("ar-JO")}
+                  {formatLocalDateTime(new Date(row.pickupAt ?? row.arrivalEnd).toISOString()) ?? ""}
                 </button>
                 {rowButtons(row)}
               </li>
@@ -677,9 +742,10 @@ export function DriverWorkPage() {
               className="micro-dl-row-main"
               onClick={() => navigate(`/v2/driver/requests/${row.bookingId}`)}
             >
+              {/* 4ج (الجزء 15 «النصوص»/§0.5): وقتا الجلب والتسليم عبر النواة الكنونية لا getHours بلا فترة. */}
               {row.projectName ?? "—"} · {t("dw.pickup_badge")}{" "}
-              {row.pickupAt !== null ? new Date(row.pickupAt).getHours().toString() : ""} ·{" "}
-              {t("dw.deliver_badge")} {new Date(row.arrivalEnd).getHours().toString()}
+              {row.pickupAt !== null ? (formatTimestampTime(new Date(row.pickupAt).toISOString()) ?? "") : ""}{" "}
+              · {t("dw.deliver_badge")} {formatTimestampTime(new Date(row.arrivalEnd).toISOString()) ?? ""}
               {row.codAmountMinor !== null
                 ? ` · ${tf("dw.cod", { المبلغ: deliveryMoneyText(row.codAmountMinor, "compact") })}`
                 : ""}

@@ -396,6 +396,25 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
     )
     .bind(auth.identityId)
     .first<{ n: number }>();
+  /* 4ج (08/12/2026 — حذف الحساب): صدق مطالبة القناع في الرد — «مستخدم
+   * سابق» يقع فعلاً على وجه الطرف الآخر فقط حين لا يبقى للمالك أي مساحة
+   * عمل أو مشروع موحد نشط مع قبر واحد على الأقل (نفس قاعدة bookingViews
+   * منذ 4ج). مالك يملك مشروعاً موحداً نشطاً وحذف مساحة قديمة يبقى
+   * مستخدماً نشطاً فلا يُدّعى قناع لا يقع. */
+  const ownerState = await db(ctx)
+    .prepare(
+      "SELECT " +
+        "(SELECT COUNT(*) FROM workspace WHERE created_by_identity_id = ? AND deleted_at IS NULL) + " +
+        "(SELECT COUNT(*) FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NULL) AS active_n, " +
+        "(SELECT COUNT(*) FROM workspace WHERE created_by_identity_id = ? AND deleted_at IS NOT NULL) + " +
+        "(SELECT COUNT(*) FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NOT NULL) AS deleted_n",
+    )
+    .bind(auth.identityId, auth.identityId, auth.identityId, auth.identityId)
+    .first<{ active_n: number; deleted_n: number }>();
+  const ownerMaskedAs =
+    ownerState !== null && Number(ownerState.active_n) === 0 && Number(ownerState.deleted_n) > 0
+      ? "مستخدم سابق"
+      : null;
   return jsonResponse({
     ok: true,
     deleted: {
@@ -406,7 +425,7 @@ export async function deleteProject(ctx: RouteContext, auth: AuthenticatedContex
     },
     retained: {
       sharedCounterpartyRecords: Number(retainedShared?.n ?? 0),
-      ownerMaskedAs: "مستخدم سابق",
+      ownerMaskedAs,
       auditHistory: true,
       exportEvidence: exportId,
       backups: "النسخ الاحتياطية تتبع سياسة الاحتفاظ المعلنة في المستودع",

@@ -14,6 +14,7 @@ import { Button, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText, formatDeliveryMinor } from "@/components/delivery/Money";
 import { majorInputToMinor } from "./ExecutionSheetsShared";
+import { formatLocalDateTime, formatTimestampTime } from "@/presentation/formatters";
 import {
   answerProposal,
   createProposal,
@@ -174,8 +175,10 @@ export function ProposalCreateSheet({
           {scheduleOn ? (
             <>
               <p className="micro-dl-body" data-testid="g08-current-schedule">
-                {t("o05.arrival_window")}: {new Date(booking.arrivalStart).toLocaleString("ar-JO")} —{" "}
-                {new Date(booking.arrivalEnd).toLocaleTimeString("ar-JO")}
+                {/* 4ج (الجزء 15 «النصوص»/§0.5): نافذة الوصول عبر النواة الكنونية لا toLocale المحلية. */}
+                {t("o05.arrival_window")}:{" "}
+                {formatLocalDateTime(new Date(booking.arrivalStart).toISOString()) ?? ""} —{" "}
+                {formatTimestampTime(new Date(booking.arrivalEnd).toISOString()) ?? ""}
               </p>
               <label className="micro-dl-field">
                 <span>{t("o05.delivery_date")}</span>
@@ -295,22 +298,26 @@ export function OpenProposalSection({
           <div>
             <dt>{t("prop.current")}</dt>
             <dd>
-              {new Date(booking.arrivalStart).toLocaleString("ar-JO")} —{" "}
-              {new Date(booking.arrivalEnd).toLocaleTimeString("ar-JO")}
+              {/* 4ج (الجزء 15 «النصوص»/§0.5): النافذة الحالية عبر النواة الكنونية لا toLocale المحلية. */}
+              {formatLocalDateTime(new Date(booking.arrivalStart).toISOString()) ?? ""} —{" "}
+              {formatTimestampTime(new Date(booking.arrivalEnd).toISOString()) ?? ""}
             </dd>
           </div>
           <div>
             <dt>{t("prop.proposed")}</dt>
             <dd>
-              {new Date(proposal.proposedArrivalStart).toLocaleString("ar-JO")} —{" "}
-              {new Date(proposal.proposedArrivalEnd).toLocaleTimeString("ar-JO")}
+              {/* 4ج (الجزء 15 «النصوص»/§0.5): النافذة المقترحة عبر النواة الكنونية لا toLocale المحلية. */}
+              {formatLocalDateTime(new Date(proposal.proposedArrivalStart).toISOString()) ?? ""} —{" "}
+              {formatTimestampTime(new Date(proposal.proposedArrivalEnd).toISOString()) ?? ""}
             </dd>
           </div>
         </dl>
       ) : null}
       {proposal.proposedPickupAt !== null ? (
         <p className="micro-dl-body" data-testid="prop-pickup">
-          {t("d06.pickup_time")}: {new Date(proposal.proposedPickupAt).toLocaleTimeString("ar-JO")}
+          {/* 4ج (الجزء 15 «النصوص»/§0.5): وقت الجلب عبر النواة الكنونية لا toLocale المحلية. */}
+          {t("d06.pickup_time")}:{" "}
+          {formatTimestampTime(new Date(proposal.proposedPickupAt).toISOString()) ?? ""}
         </p>
       ) : null}
       {error !== null ? <Notice tone="error">{error}</Notice> : null}

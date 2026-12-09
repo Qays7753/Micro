@@ -14,6 +14,7 @@ import {
   fetchAdminRouteRequests,
   type DeliveryV2RouteRequestRow as RouteRequestRow,
 } from "@/application/delivery";
+import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 
 const DAY_LABEL: Record<string, DeliveryStringKey> = {
   sat: "day.sat",
@@ -84,7 +85,11 @@ export function AdminRouteRequestsPage() {
               )}
             </div>
             <p className="micro-dl-caption">
-              {tf("a13.last", { التاريخ: new Date(row.lastRequestAt).toLocaleDateString("ar-JO") })}
+              {/* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ عبر النواة الكنونية لا toLocale المحلية. */}
+              {tf("a13.last", {
+                التاريخ:
+                  formatLocalDate(businessDateFromTimestamp(new Date(row.lastRequestAt).toISOString())) ?? "",
+              })}
             </p>
             <p className="micro-dl-body">{tf("a13.drivers_now", { العدد: String(row.driversOnRoute) })}</p>
           </li>

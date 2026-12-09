@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Button, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { submitRating } from "@/application/delivery";
+import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 
 export const LOW_RATING_REASON_KEYS = [
   "late",
@@ -69,7 +70,9 @@ export function RatingSheet({ context }: { context: RatingSheetContext }) {
       <p className="micro-dl-body" data-testid="o12-caption">
         {tf("o12.caption", {
           رقم_الحجز: String(context.bookingNo),
-          التاريخ: new Date(context.createdAt).toLocaleDateString("ar-JO"),
+          /* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ عبر النواة الكنونية لا toLocale المحلية. */
+          التاريخ:
+            formatLocalDate(businessDateFromTimestamp(new Date(context.createdAt).toISOString())) ?? "",
         })}
       </p>
       <div role="radiogroup" aria-label={t("o12.reason_q")} data-testid="o12-stars">

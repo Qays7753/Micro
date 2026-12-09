@@ -423,6 +423,8 @@
         "cancelSupplierDraft",
         "confirmManageLink",
         "createWorkspace",
+        "deleteAccount",
+        "exportAccountMange",
         "fetchAskStatus",
         "fetchDeviceSessions",
         "fetchManageMode",
@@ -435,6 +437,7 @@
         "removeDriverRole",
         "removePushSubscription",
         "removeSupplierRole",
+        "resetAccountMange",
         "revokeAskConsent",
         "signOut",
         "signOutAllDevices",
@@ -443,6 +446,9 @@
         "unlinkManage"
       ],
       "type": [
+        "AccountDeleteResult",
+        "AccountMangeExport",
+        "AccountMangeReset",
         "ApiCallOptions",
         "ApiErrorShape",
         "AskAnswer",

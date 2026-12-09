@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Button, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { formatDeliveryMinor } from "@/components/delivery/Money";
+import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 import { driverApproveAll, type DeliveryV2BookingRow as BookingRow } from "@/application/delivery";
 
 export /** 4أ — D-07 «وافق على الكل»: وقت جلب واحد داخل تقاطع الحدود، وكل طلب
@@ -76,7 +77,11 @@ function ApproveAllSheet({
     }
   };
 
-  const day = group[0] !== undefined ? new Date(group[0].arrivalStart).toLocaleDateString("ar-JO") : "";
+  /* 4ج (الجزء 15 «النصوص»/§0.5): التاريخ عبر النواة الكنونية لا toLocale المحلية. */
+  const day =
+    group[0] !== undefined
+      ? (formatLocalDate(businessDateFromTimestamp(new Date(group[0].arrivalStart).toISOString())) ?? "")
+      : "";
 
   return (
     <section className="micro-dl-sheet" data-testid="d07-sheet" aria-label={t("d07.group")}>

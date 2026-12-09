@@ -38,6 +38,8 @@ import {
 } from "./api/accountRoles.ts";
 import { askConsentGrant, askConsentRevoke, askQuestion, askStatus } from "./api/ask.ts";
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
+import { exportAccountMange, resetAccountMange } from "./api/accountMange.ts";
+import { deleteAccount } from "./api/accountDelete.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
 import { registerDeliveryV2DriverRoutes } from "./api/deliveryV2Driver.ts";
@@ -247,6 +249,37 @@ export function buildRouter(): ApiRouter {
     command(
       "project-delete",
       authedRoute((ctx, auth) => deleteProject(ctx, auth)),
+    ),
+  );
+  // 4ج — شرط الإطلاق (خطة التنفيذ §الجزء 4ج): زر «ابدأ من جديد» يمسح
+  // بيانات مانج على الخادم. التصدير قراءة (هضم مغلف بيانات الحساب)،
+  // والمسح أمر موثق idempotent بكلمة التأكيد المكتوبة حرفياً «ابدأ من
+  // جديد» وهضم التصدير — النمط الصادق نفسه الذي يمشي عليه حذف المشروع
+  // (التصدير أولاً، الهضم مُتحقق داخل معاملة الحذف SRV-07، وحدود
+  // الأخطاء مقفلة). النطاق: جداول مانج المالية للحساب وحدها.
+  router.get(
+    "api/account/mange/export",
+    command(
+      "account-mange-export",
+      authedRoute((ctx, auth) => exportAccountMange(ctx, auth)),
+    ),
+  );
+  router.post(
+    "api/account/mange/reset",
+    command(
+      "account-mange-reset",
+      authedRoute((ctx, auth) => resetAccountMange(ctx, auth)),
+    ),
+  );
+  // 4ج — شرط الإطلاق: حذف الحساب. أمر موثق idempotent خلف الجلسة بكلمة
+  // «حذف حسابي» الحرفية؛ الحجوزات الجارية تمنعه (لا إلغاء تلقائي)، وبيانات
+  // مانج الخادمية لا تُمسح إلا بهضم تصدير حال، والسجلات المشتركة تبقى
+  // للطرف الآخر بقناع «مستخدم سابق»، وسطر التدقيق يوثق الحذف.
+  router.post(
+    "api/account/delete",
+    command(
+      "account-delete",
+      authedRoute((ctx, auth) => deleteAccount(ctx, auth)),
     ),
   );
   // Post-Group 6 continuous completion (final decision ب — دورة الدور Q5 /

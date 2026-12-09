@@ -40,12 +40,15 @@ export function validateProjectName(rawName: string): string {
 }
 
 /** List the caller's projects (oldest first — ordinal is the switcher's
- * order too). */
+ * order too). 4ج (الهجرة 0028): projects tombstoned by the account's
+ * deletion are not the caller's live projects — they stay as graves for the
+ * shared records' keys and never count toward the two-project cap nor the
+ * switcher. */
 export async function listProjects(db: Db, ownerIdentityId: string): Promise<UnifiedProject[]> {
   const rows = await db
     .prepare(
       "SELECT id, owner_identity_id, name, manage_enabled, ordinal, created_at " +
-        "FROM network_project WHERE owner_identity_id = ? ORDER BY ordinal ASC",
+        "FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NULL ORDER BY ordinal ASC",
     )
     .bind(ownerIdentityId)
     .all<Record<string, unknown>>();
@@ -115,7 +118,10 @@ export async function createProject(
 }
 
 /** The caller's own project by id — authorization shape for every later
- * v2 read/write (R-24 posture: foreign/unknown ids are one 404). */
+ * v2 read/write (R-24 posture: foreign/unknown ids are one 404). 4ج: a
+ * project tombstoned by the account deletion is nobody's live project —
+ * the same honest 404 for the returned owner (they can create a fresh one
+ * — the cap counts live projects only). */
 export async function findOwnProject(
   db: Db,
   ownerIdentityId: string,
@@ -124,7 +130,7 @@ export async function findOwnProject(
   const row = await db
     .prepare(
       "SELECT id, owner_identity_id, name, manage_enabled, ordinal, created_at " +
-        "FROM network_project WHERE id = ? AND owner_identity_id = ?",
+        "FROM network_project WHERE id = ? AND owner_identity_id = ? AND deleted_at IS NULL",
     )
     .bind(projectId, ownerIdentityId)
     .first<Record<string, unknown>>();
