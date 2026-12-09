@@ -966,9 +966,23 @@ describe("ديليفري v2 — الجزء 3ج: التنفيذ والإغلاق 
 
   it("تذكيرات السائق الثلاثة بوقت جدار عمّان: الجلب 8 م بالأمس (لا تذكير إن تأكد بعده) ويوم التوصيل 7:30 ص والمساء 9 م", async () => {
     const db = await rawDb(worker);
-    // عمّان = UTC+3: 10:00 صباح الغد = 07:00 UTC؛ و20:30 مساء اليوم = 17:30 UTC.
-    const pickupAtUtc = Date.UTC(2026, 11, 10, 7, 0); // غدًا 10:00 عمّان
-    const eveningBeforeUtc = Date.UTC(2026, 11, 9, 17, 30); // اليوم 20:30 عمّان
+    // عمّان = UTC+3. التواريخ تُحسب من «الآن» لا كقيم مطلقة: موعد التأكيد هو
+    // لحظة الإنشاء، فيجب أن يسبق نافذة التذكير المسائية وإلا سقط التذكير
+    // بقاعدة «إن تأكد الحجز بعد هذا الوقت فلا تذكير» (قنبلة تاريخ من نفس
+    // صنف D-08 — ظهرت عند تشغيل البوابة على PostgreSQL 18 بعد تجاوز التاريخ
+    // المطلق، وليست فرقًا سلوكيًا بين 17 و18). لذلك: نافذة الأمس المسائية =
+    // غدًا 20:30 عمّان (مستقبلية دائمًا)، والجلب = بعده بيوم 10:00 عمّان.
+    const ammanNow = new Date(Date.now() + 3 * 60 * 60 * 1000);
+    const ammanDay = (dayOffset: number, hour: number, minute: number): number =>
+      Date.UTC(
+        ammanNow.getUTCFullYear(),
+        ammanNow.getUTCMonth(),
+        ammanNow.getUTCDate() + dayOffset,
+        hour - 3,
+        minute,
+      );
+    const pickupAtUtc = ammanDay(2, 10, 0); // بعد غد 10:00 عمّان
+    const eveningBeforeUtc = ammanDay(1, 20, 30); // غدًا 20:30 عمّان
     const booking = await confirmedBooking({
       pickupAt: pickupAtUtc,
       arrivalStart: pickupAtUtc,
@@ -986,7 +1000,7 @@ describe("ديليفري v2 — الجزء 3ج: التنفيذ والإغلاق 
     expect(Number(pickupReminders[pickupReminders.length - 1].payload?.count ?? 1)).toBeGreaterThanOrEqual(1);
 
     // 7:30 ص يوم التوصيل: تذكير اليوم مجمّعًا.
-    const morningUtc = Date.UTC(2026, 11, 10, 4, 45); // 07:45 عمّان
+    const morningUtc = ammanDay(2, 7, 45); // 07:45 عمّان
     const dayBefore = (await notificationsOf(driverCookie)).filter(
       n => n.type === "dv2_d_delivery_day_reminder",
     ).length;
@@ -997,7 +1011,7 @@ describe("ديليفري v2 — الجزء 3ج: التنفيذ والإغلاق 
     expect(dayReminders.length).toBe(dayBefore + 1);
 
     // 9 م: «حجوزات تحتاج تحديثاً» مجمّعة لكل سائق (هذا الحجز مضى جلبه).
-    const nightUtc = Date.UTC(2026, 11, 10, 18, 15); // 21:15 عمّان
+    const nightUtc = ammanDay(2, 21, 15); // 21:15 عمّان
     const eveningBeforeCount = (await notificationsOf(driverCookie)).filter(
       n => n.type === "dv2_d_evening_reminder",
     ).length;

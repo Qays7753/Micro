@@ -1,6 +1,6 @@
 /**
  * Vitest globalSetup — repository-supported local PostgreSQL test server
- * (EX-D20 Phase B). Boots an embedded PostgreSQL 17 (devDependency
+ * (EX-D20 Phase B). Boots an embedded PostgreSQL 18 (devDependency
  * @embedded-postgres/linux-x64 binaries — MIT wrapper, PostgreSQL-licensed
  * server) once per test run, then exposes its connection string through
  * MICRO_TEST_PG_CONNECTION for worker/tests/harness.ts (per-file isolated
