@@ -1,0 +1,17 @@
+# Micro — العامل المجدول المنفصل (المهمة 3، 10/12/2026).
+# النشر والأسرار مسؤولية المنسق (Manus): لا قيم هنا إطلاقًا.
+name = "micro-scheduled-worker"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+# نبضة كل عشر دقائق (المهمة 3 حرفيًا).
+[triggers]
+crons = ["*/10 * * * *"]
+
+# متغير عادي (ليس سرًا): أصل عامل الإنتاج الذي يستدعيه هذا العامل.
+[vars]
+SCHEDULED_TARGET_URL = "https://micro-prototype.pages.dev"
+
+# السر الوحيد: SCHEDULED_RUN_TOKEN — يُضاف بـ:
+#   npx wrangler secret put SCHEDULED_RUN_TOKEN
+# ويجب أن يكون مضبوطًا بالقيمة نفسها في عامل الإنتاج.
