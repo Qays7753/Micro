@@ -218,11 +218,11 @@ timing values are documented operational engineering choices
 الإرسال أفضل جهد (G09) ولا يُدَّعى وصول أبدًا. يقرأ العامل المفاتيح من
 البيئة حصرًا:
 
-| المتغير | النوع | ملاحظة |
-|---|---|---|
-| `PUSH_VAPID_PUBLIC_KEY` | سر/متغير | base64url بحجم 65 بايت — يُرسل للمتصفح في `GET /api/auth/push-config` فقط |
-| `PUSH_VAPID_PRIVATE_KEY` | سر | base64url بحجم 32 بايت — لا يغادر العامل أبدًا |
-| `PUSH_VAPID_SUBJECT` | متغير (اختياري) | جهة اتصال VAPID (mailto/https)؛ الافتراضي `https://micro-prototype.pages.dev` |
+| المتغير                  | النوع           | ملاحظة                                                                        |
+| ------------------------ | --------------- | ----------------------------------------------------------------------------- |
+| `PUSH_VAPID_PUBLIC_KEY`  | سر/متغير        | base64url بحجم 65 بايت — يُرسل للمتصفح في `GET /api/auth/push-config` فقط     |
+| `PUSH_VAPID_PRIVATE_KEY` | سر              | base64url بحجم 32 بايت — لا يغادر العامل أبدًا                                |
+| `PUSH_VAPID_SUBJECT`     | متغير (اختياري) | جهة اتصال VAPID (mailto/https)؛ الافتراضي `https://micro-prototype.pages.dev` |
 
 قبل ضبط المفتاحين يبقى كل طلب `skipped_not_configured`. توليد المفاتيح
 وإضافة الأسرار خطوة المنسق (Manus) — لا قيمة في المستودع أبدًا.
