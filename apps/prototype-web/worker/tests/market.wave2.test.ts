@@ -230,7 +230,14 @@ describe("Wave 2 د-1/§8-3: the audited supplier phone reveal", () => {
     // A DIFFERENT account starts with its own full budget.
     const fresh = await reveal(buyerCookie, listing11Id);
     expect(fresh.status).toBe(200);
-  });
+    // مهلة صريحة: هذا الاختبار ثقيل بتصميمه — عشرة موردين كاملين (دخول
+    // ومساحة وملف وإعلان وإرسال ومراجعة وكشف) ثم المورّد الحادي عشر
+    // ورفضه والميزانية الجديدة، كلها طلبات API متتالية فوق القاعدة الحقيقية
+    // فزمنه الطبيعي عند حافة مهلة vitest الافتراضية (5000ms)؛ تحت حمل CI
+    // بعد دمج PR #430 تجاوزها (run 48518269103 على main: «Test timed out
+    // in 5000ms» وهذا الاختبار وحده) فأُعطي مهلة صريحة 120 ثانية بنمط
+    // أخيه market.pagination.test.ts (120_000) وreminders.test.ts نفسه.
+  }, 120_000);
 
   it("a draft or unpublished listing has no reveal path (404)", async () => {
     const created = await apiPost(worker, vendorCookie, "/api/market/vendor/listings", {
