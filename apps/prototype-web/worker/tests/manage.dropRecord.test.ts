@@ -54,18 +54,27 @@ describe("M6.5: 0020 drops manage_record — ordering, fresh setup, upgrade path
 
   afterAll(async () => {
     if (admin !== null) {
-      for (const name of databases) {
-        await admin`drop database if exists ${admin(name)}`;
-      }
-      await admin.end();
+      // الإسقاط بالتوازي لا متتابعاً — عائلة الفشل نفسها التي ضربت
+      // migration.0028.part4c.schema.test.ts (run 48501697389 على main:
+      // كل الاختبارات نجحت وفشل هوك afterAll وحده بمهلة 10 ثوانٍ
+      // لمجموع إسقاطات متتابعة فوق اتصال إداري واحد)؛ هذا الملف نفسه
+      // يُسقط قاعدتين بنمط المتتابعة نفسه فطُبّق عليه الإصلاح ذاته:
+      // توازٍ فوق تجمّع بعرض كافٍ ثم مهلة صريحة 60 ثانية احتياطاً خلفياً.
+      // (ثابت pool محلي: تضييق admin !== null لا ينتقل إلى داخل إغلاق
+      // callback في TypeScript.)
+      const pool = admin;
+      await Promise.all(databases.map(name => pool`drop database if exists ${pool(name)}`));
+      await pool.end();
     }
-  });
+  }, 60_000);
 
   async function newDatabase(tag: string): Promise<postgres.Sql> {
     const base = process.env.MICRO_TEST_PG_CONNECTION;
     if (!base)
       throw new Error("MICRO_TEST_PG_CONNECTION is not set (prototype vitest globalSetup provides it)");
-    admin ??= postgres(base, { max: 1 });
+    // تجمّع بعرض كافٍ (لا max: 1) ليصبح الإسقاط المتوازي في afterAll
+    // حقيقياً (قاعدتان هنا) — بنفس مسوّغ migration.0028.part4c.
+    admin ??= postgres(base, { max: 8 });
     const name = `micro_m65_${tag}_${Math.random().toString(36).slice(2, 10)}`;
     const existing = await admin`select 1 as ok from pg_database where datname = ${name}`;
     if (existing.length === 0) {

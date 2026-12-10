@@ -278,13 +278,21 @@ beforeAll(async () => {
   }
 });
 
-afterAll(async () => {
-  if (client) await client.end();
-  if (admin) {
-    await admin`drop database if exists ${admin(databaseName)}`;
-    await admin.end();
-  }
-});
+afterAll(
+  async () => {
+    if (client) await client.end();
+    if (admin) {
+      await admin`drop database if exists ${admin(databaseName)}`;
+      await admin.end();
+    }
+  },
+  // مهلة صريحة احتياطية: قاعدة واحدة فلا يوجد ما يُوازى أو يُجمَّع في
+  // هذا الملف، لكن هوك التنظيف نفسه معرَّض لعائلة الفشل ذاتها التي ضربت
+  // migration.0028.part4c.schema.test.ts (run 48501697389 على main: كل
+  // الاختبارات نجحت وفشل afterAll بمهلة الهوك الافتراضية 10 ثوانٍ
+  // تحت حمل CI) — فترفع مهلة هذا الهوك وحده إلى 60 ثانية.
+  60_000,
+);
 
 describe("M2.1 §3 schema applies to an empty database (runner 1: harness split)", () => {
   it("creates exactly the thirteen §3 tables and nothing else", async () => {
