@@ -35,9 +35,16 @@
  *     (MICRO_EXPECTED_COMMIT أو git) — فشله فشل للتشغيل كله (انتظر اكتمال
  *     نشر Cloudflare Pages ثم أعد التشغيل).
  *
- * السطر الأخير واحد من ثلاث حصرًا:
+ * الوضع التجريبي (--dry-run، المهمة 7 — 10/12/2026): قراءة فقط بالكامل.
+ *   يطبع الملفات التي *ستُطبَّق* (أو التي *ستُسجَّل* في حالة التعرف على قاعدة
+ *   Neon) بلا تطبيق أي ترحيل، وبلا إنشاء جدول السجل، وبلا تغيير أي شيء في
+ *   القاعدة أو في سجل الترحيلات. لا يطبع رابط القاعدة ولا أي سر. يُستخدم
+ *   قبل التشغيل الحقيقي لمعرفة ما سيحدث بالضبط.
+ *
+ * السطر الأخير واحد من أربعة حصرًا:
  *   «النتيجة: نجح ✅» (طُبّق شيء جديد أو سُجّلت الحالة القائمة)
  *   «النتيجة: القاعدة محدّثة، ما في إشي جديد ✅» (لا ناقص)
+ *   «النتيجة: تجربة ناجحة — <وصف>، ولم يتغير شيء ✅» (--dry-run فقط)
  *   «النتيجة: فشل ❌ — <السبب>»
  *
  * الاختبار: scripts/db-migrate.test.mjs (السيناريوهات التسعة المطلوبة فوق
@@ -66,6 +73,8 @@ export const MIGRATE_SITE_ENV = "MICRO_SITE_URL";
 export const MIGRATE_EXPECTED_COMMIT_ENV = "MICRO_EXPECTED_COMMIT";
 export const MIGRATE_MIGRATIONS_DIR_ENV = "MICRO_MIGRATIONS_DIR";
 export const RECORD_TABLE = "schema_migrations";
+/** علم الوضع التجريبي: قراءة فقط بلا تطبيق ولا إنشاء سجل. */
+export const DRY_RUN_FLAG = "--dry-run";
 
 /** الحالة الكاملة المتوقعة (B): نتيجة تطبيق كل ملفات الهجرات بالترتيب. */
 export const STATE_B = {
@@ -265,8 +274,9 @@ async function applyFile(sql, migrationsDir, file) {
 }
 
 /** جوهر الأداة — يعيد كود الخروج (0 نجاح/محدّثة، 1 رفض/فشل). */
-export async function main() {
+export async function main(argv = process.argv) {
   const env = process.env;
+  const dryRun = argv.includes(DRY_RUN_FLAG);
   if (env[MIGRATE_GUARD_ENV] !== "1") {
     say(`رفض: ${MIGRATE_GUARD_ENV} ليست 1 — هذه أداة تحديث قاعدة الإنتاج، ولا تعمل إلا بضبطها صراحةً.`);
     return 1;
@@ -279,6 +289,7 @@ export async function main() {
   collectSecrets(url);
   const migrationsDir = env[MIGRATE_MIGRATIONS_DIR_ENV] ?? DEFAULT_MIGRATIONS_DIR;
   say("===== أداة تحديثات قاعدة بيانات Micro (db:migrate) — الأمر الواحد =====");
+  if (dryRun) say("الوضع: تجربة (--dry-run) — قراءة فقط؛ لن يُطبَّق أي ترحيل ولن يتغير شيء.");
   say(`الوقت (UTC): ${new Date().toISOString()}`);
   let sql = null;
   try {
@@ -312,6 +323,61 @@ export async function main() {
     say(
       `سجل التحديثات (${RECORD_TABLE}): ${recordExists ? `${Object.keys(record).length} ملفًا مسجلًا` : "غير موجود"}.`,
     );
+
+    /* ── الوضع التجريبي: نفس القراءة والقرار، بلا أي كتابة ─────────────────── */
+    if (dryRun) {
+      const fileSet = new Set(files);
+      const missing = Object.keys(record).filter(file => !fileSet.has(file));
+      if (missing.length > 0) {
+        say(`تحذير: ملفات مسجلة كمطبقة غير موجودة في مجلد الهجرات: ${missing.join("، ")}`);
+        say("لم يتغير شيء — السجل يحوي ملفات غير موجودة في المستودع (راجع فرعك).");
+        say("النتيجة: فشل ❌ — سجل يحوي ملفات غير موجودة في المستودع");
+        return 1;
+      }
+      const drifted = files.filter(
+        file =>
+          record[file] !== undefined &&
+          record[file] !== checksumOf(readFileSync(path.join(migrationsDir, file), "utf8")),
+      );
+      if (drifted.length > 0) {
+        say("تحذير: ملفات مطبقة تغيّر محتواها بعد التطبيق (البصمة المسجلة ≠ بصمة الملف الحالي):");
+        for (const file of drifted) say(`  - ${file}`);
+        say("لم يتغير شيء — الملف المطبق لا يُعدَّل أبدًا؛ استرجع محتواه الأصلي أو احسمه يدويًا.");
+        say(`النتيجة: فشل ❌ — ملف مطبق تغيّر محتواه (${drifted.join("، ")})`);
+        return 1;
+      }
+      if (Object.keys(record).length === 0) {
+        const snap = await snapshot(sql);
+        if (snap.tables.length === 0) {
+          say("تعرّف أول تشغيل: قاعدة فارغة — ستُطبَّق كل الملفات بهذا الترتيب (في التشغيل الحقيقي فقط):");
+          for (const file of files) say(`  - ${file} (سيُطبَّق)`);
+          say(`النتيجة: تجربة ناجحة — ${files.length} ملفًا سيُطبَّق، ولم يتغير شيء ✅`);
+          return 0;
+        }
+        const problems = compare(snap, STATE_B);
+        if (problems.length > 0) {
+          say("حالة قاعدة غير مفهومة بلا سجل — ليست فارغة ولا الحالة الكاملة المتوقعة:");
+          for (const problem of problems) say(`  - ${problem}`);
+          say("لم يتغير شيء (ولم يُنشأ جدول السجل) — حسم الفروق يدويًا أولًا ثم أعد التشغيل.");
+          say("النتيجة: فشل ❌ — حالة قاعدة غير متوقعة بلا سجل (التفاصيل أعلاه)");
+          return 1;
+        }
+        say("تعرّف أول تشغيل: كل الهجرات مطبقة فعلاً — ستُسجَّل كلها كمطبقة بلا تطبيق أي شيء:");
+        for (const file of files) say(`  - ${file} (سيُسجَّل فقط)`);
+        say(`النتيجة: تجربة ناجحة — ${files.length} ملفًا سيُسجَّل، ولم يتغير شيء ✅`);
+        return 0;
+      }
+      const pending = files.filter(file => record[file] === undefined);
+      if (pending.length === 0) {
+        say("لا ملفات ناقصة — التشغيل الحقيقي لن يطبّق شيئًا.");
+        say("النتيجة: تجربة ناجحة — لا ملفات ناقصة، ولم يتغير شيء ✅");
+        return 0;
+      }
+      say(`ستُطبَّق ${pending.length} ملفًا ناقصًا بهذا الترتيب (في التشغيل الحقيقي فقط):`);
+      for (const file of pending) say(`  - ${file} (سيُطبَّق)`);
+      say(`النتيجة: تجربة ناجحة — ${pending.length} ملفًا سيُطبَّق، ولم يتغير شيء ✅`);
+      return 0;
+    }
 
     /* ── المسار الأول: أول تشغيل على قاعدة بلا سجل (تعرّف الحالة) ────────── */
     if (Object.keys(record).length === 0) {
