@@ -14,6 +14,23 @@ access separation per module. The D1 engine is no longer an active runtime
 path; `db/migrations/` is kept untouched as labelled superseded history and
 `db/migrations-pg/` is the active ordered PostgreSQL schema.
 
+## SPA fallback and `_redirects` (2026-12-10)
+
+The repository no longer ships a `client/public/_redirects` rule. The old
+`/* /index.html 200` rewrite was rejected by Cloudflare Pages as an infinite
+loop and silently ignored; the real failure was outside the repository (the
+preview environment was bound to a missing R2 bucket) and the coordinator
+(Manus) fixed it by disabling preview deploys.
+
+The worker owns the SPA fallback itself (`index.ts` → `serveStatic`): it asks
+`ASSETS` for the requested path first, and when that is a 404 **and** the
+request is a navigation (`sec-fetch-dest: document` / `Accept: text/html`) it
+serves `/index.html` with status 200. Non-navigation requests keep the honest
+404, so a missing asset never receives the app shell. Opening an internal link
+directly (e.g. `/delivery` or `/settings`) and refreshing returns 200 and the
+correct page — proved by `worker/tests/spaFallback.test.ts` over the real
+worker with a mocked `ASSETS` binding.
+
 ## Layout
 
 | Path                | Purpose                                                                                                                                                                                                                                          |
