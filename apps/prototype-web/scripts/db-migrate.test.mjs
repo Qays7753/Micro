@@ -27,6 +27,9 @@
  *  9) الرابط لا يظهر في أي مخرج أبدًا — لا في النجاح ولا في الفشل.
  * 10) فحص النشر (MICRO_SITE_URL): وسم micro-app-identity يُقرأ ويقارن بآخر
  *     commit على main (MICRO_EXPECTED_COMMIT) — تطابق ✅ وخلافه فشل للتشغيل.
+ * 11) --dry-run (المهمة 7 — 10/12/2026): قراءة فقط تطبع ما سيُطبَّق بلا أي
+ *     تطبيق ولا إنشاء سجل ولا تغيير في المخطط — على قاعدة فارغة (ثم ينجح
+ *     التشغيل الحقيقي بعدها) وعلى قاعدة بسجل ناقص (ويبقى السجل كما هو).
  */
 import { spawnSync } from "node:child_process";
 import { execFile } from "node:child_process";
@@ -39,6 +42,7 @@ import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import postgres from "postgres";
 import {
+  DRY_RUN_FLAG,
   MIGRATE_GUARD_ENV,
   MIGRATE_MIGRATIONS_DIR_ENV,
   MIGRATE_URL_ENV,
@@ -85,6 +89,15 @@ async function applyFiles(db, names) {
 /** تشغيل الأداة الحقيقية كعملية مستقلة (بوابة/كود خروج/مخرجات كما هي). */
 function runTool(overrides) {
   const result = spawnSync(process.execPath, [SCRIPT], {
+    encoding: "utf8",
+    env: { ...process.env, ...overrides },
+  });
+  return { status: result.status ?? -1, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+}
+
+/** تشغيل الأداة بمعاملات إضافية (وضع --dry-run) كعملية مستقلة. */
+function runToolArgs(args, overrides) {
+  const result = spawnSync(process.execPath, [SCRIPT, ...args], {
     encoding: "utf8",
     env: { ...process.env, ...overrides },
   });
@@ -379,6 +392,61 @@ describe("أداة التحديثات الدائمة db:migrate (db-migrate.mjs)
       expect(run.out).not.toContain("postgres://");
       expect(run.out).not.toContain("127.0.0.1:1");
     }
+  });
+
+  it("--dry-run على قاعدة فارغة: يطبع كل الملفات بلا تطبيق ولا إنشاء سجل، ثم التشغيل الحقيقي ينجح", async () => {
+    const dbName = "migrate_dry_empty";
+    const db = await freshDb(dbName);
+    const before = await snapshot(db);
+    expect(before.tables).toHaveLength(0);
+    const run = runToolArgs([DRY_RUN_FLAG], { [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
+    expect(run.status).toBe(0);
+    expect(run.out).toContain("الوضع: تجربة (--dry-run)");
+    expect(run.out).toContain(`${ALL_FILES.length} ملفًا سيُطبَّق`);
+    for (const file of ALL_FILES) expect(run.out).toContain(file);
+    expect(run.out).not.toContain(urlFor(dbName));
+    expect(await snapshot(db)).toEqual(before);
+    const record = await db`select to_regclass('public.schema_migrations') is not null as ok`;
+    expect(record[0].ok).toBe(false);
+    // لم يُستهلك شيء: التشغيل الحقيقي بعدها يطبّق كل الملفات وينجح.
+    const real = runTool({ [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
+    expect(real.status).toBe(0);
+    expect(real.out).toContain("النتيجة: نجح ✅");
+    expect((await db`select count(*)::int as n from schema_migrations`)[0].n).toBe(ALL_FILES.length);
+    await db.end();
+  });
+
+  it("--dry-run مع سجل ناقص: يطبع الناقص حصرًا ولا يغيّر السجل ولا المخطط", async () => {
+    const dbName = "migrate_dry_pending";
+    const db = await freshDb(dbName);
+    await db`create table schema_migrations (
+      filename text primary key,
+      checksum text not null,
+      applied_at timestamptz not null default now()
+    )`;
+    const recorded = ALL_FILES.slice(0, -2);
+    for (const file of recorded) {
+      await db`insert into schema_migrations (filename, checksum) values (${file}, ${checksumOf(
+        readFileSync(path.join(MIG_DIR, file), "utf8"),
+      )})`;
+    }
+    const before = await snapshot(db);
+    const rowsBefore = (await db`select filename from schema_migrations order by filename`).map(
+      row => row.filename,
+    );
+    const run = runToolArgs([DRY_RUN_FLAG], { [MIGRATE_GUARD_ENV]: "1", [MIGRATE_URL_ENV]: urlFor(dbName) });
+    expect(run.status).toBe(0);
+    const pending = ALL_FILES.slice(-2);
+    for (const file of pending) expect(run.out).toContain(file);
+    expect(run.out).toContain("2 ملفًا سيُطبَّق");
+    expect(run.out).not.toContain(ALL_FILES[0]);
+    expect(run.out).not.toContain(urlFor(dbName));
+    expect(await snapshot(db)).toEqual(before);
+    const rowsAfter = (await db`select filename from schema_migrations order by filename`).map(
+      row => row.filename,
+    );
+    expect(rowsAfter).toEqual(rowsBefore);
+    await db.end();
   });
 
   it("فحص النشر: وسم micro-app-identity يقارن بآخر commit على main (تطابق ✅ وخلافه فشل)", async () => {
