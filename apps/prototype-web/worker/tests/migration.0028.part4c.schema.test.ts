@@ -94,18 +94,29 @@ describe("4ج: 0028 — بيانات الحالة المتوقعة لشواهد 
 
   afterAll(async () => {
     if (admin !== null) {
-      for (const name of databases) {
-        await admin`drop database if exists ${admin(name)}`;
-      }
-      await admin.end();
+      // الإسقاط بالتوازي لا متتابعاً: تحت حمل CI تجاوز مجموع ثلاث إسقاطات
+      // متتابعة فوق اتصال إداري واحد (max: 1) مهلة الهوك الافتراضية
+      // (10 ثوانٍ) ففشل الملف كجناح بعد نجاح كل اختباراته — run 48501697389
+      // على main بعد دمج PR #429: 1882/1882 اختباراً نجح و«Hook timed out
+      // in 10000ms» على هذا الهوك وحده. التوازي فوق تجمّع بعرض كافٍ
+      // (newDatabase) يجعل زمن التنظيف أقصى إسقاط واحد لا مجموعها،
+      // والمهلة الصريحة 60 ثانية احتياطٌ خلفي موثق. (ثابت pool محلي: تضييق
+      // admin !== null لا ينتقل إلى داخل إغلاق callback في TypeScript.)
+      const pool = admin;
+      await Promise.all(databases.map(name => pool`drop database if exists ${pool(name)}`));
+      await pool.end();
     }
-  });
+  }, 60_000);
 
   async function newDatabase(tag: string): Promise<postgres.Sql> {
     const base = process.env.MICRO_TEST_PG_CONNECTION;
     if (!base)
       throw new Error("MICRO_TEST_PG_CONNECTION is not set (prototype vitest globalSetup provides it)");
-    admin ??= postgres(base, { max: 1 });
+    // تجمّع بعرض كافٍ (لا max: 1) ليصبح إسقاط القواعد في afterAll متوازياً
+    // فعلاً: باتصال واحد تتكدّس الاستعلامات على التسلسل نفسه الذي فشل
+    // (run 48501697389)؛ العرض 8 يغطي الإسقاطات المتوازية في هذا الملف
+    // (3 قواعد) مع فائض رأس.
+    admin ??= postgres(base, { max: 8 });
     const name = `micro_p48_${tag}_${Math.random().toString(36).slice(2, 10)}`;
     const existing = await admin`select 1 as ok from pg_database where datname = ${name}`;
     if (existing.length === 0) {
