@@ -26,6 +26,7 @@
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { putSetting } from "../db/db.ts";
+import { ammanDateString, parseDateOnly, utcDatePlusDays } from "../clock.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -270,6 +271,35 @@ async function bookingRow(bookingId: string): Promise<Record<string, unknown>> {
   const row = await db.prepare("SELECT * FROM delivery_booking WHERE id = ?").bind(bookingId).first();
   if (row === null) throw new Error("booking not found");
   return row;
+}
+
+/* ─── المهمة 8 (10/12/2026): أدوات تجميد الساعة للتذكيرات ──────────────── */
+
+/** لحظة بتوقيت جدار عمّان على تقويم اللحظة الأساس ± أيام: عمّان = UTC+3
+ * ثابتة بلا توقيت صيفي (نفس ملاحظة clock.ts «التقويم بلا DST»)، والتقويم
+ * نفسه يُحسب بمساعدات الإنتاج (ammanDateString وutcDatePlusDays) — لا
+ * حساب يدوي منفصل يمكن أن ينحرف عنها. */
+function ammanInstant(base: number, dayOffset: number, hour: number, minute: number): number {
+  const day = utcDatePlusDays(ammanDateString(base), dayOffset);
+  if (day === null) throw new Error("amman date shift failed");
+  const midnight = parseDateOnly(day);
+  if (midnight === null) throw new Error("amman date parse failed");
+  return midnight - 3 * HOUR + (hour * 60 + minute) * 60 * 1000;
+}
+
+/** تثبيت لحظة التأكيد (وساعة الصف) عند قيمة مجمّدة — بعد هذا لا يقرأ
+ * الاختبار الساعة الحقيقية في أي قرار. */
+async function freezeBookingClock(
+  db: Awaited<ReturnType<typeof rawDb>>,
+  bookingId: string,
+  confirmedAt: number,
+): Promise<void> {
+  await db
+    .prepare(
+      "UPDATE delivery_booking SET driver_responded_at = ?, price_decided_at = ?, updated_at = ? WHERE id = ?",
+    )
+    .bind(confirmedAt, confirmedAt, confirmedAt, bookingId)
+    .run();
 }
 
 async function flagsOf(side: "driver" | "project"): Promise<{ kind: string; reason: string | null }[]> {
@@ -964,58 +994,51 @@ describe("ديليفري v2 — الجزء 3ج: التنفيذ والإغلاق 
     expect(cases.some(c => c.kind === "stuck" && c.booking_id === withDriver.bookingId)).toBe(true);
   });
 
-  it("تذكيرات السائق الثلاثة بوقت جدار عمّان: الجلب 8 م بالأمس (لا تذكير إن تأكد بعده) ويوم التوصيل 7:30 ص والمساء 9 م", async () => {
+  it("تذكيرات السائق الثلاثة بوقت جدار عمّان (الساعة مجمّدة): الجلب 8 م في اليوم السابق (لا تذكير إن تأكد بعده) ويوم التوصيل 7:30 ص والمساء 9 م", async () => {
     const db = await rawDb(worker);
-    // عمّان = UTC+3. التواريخ تُحسب من «الآن» لا كقيم مطلقة: موعد التأكيد هو
-    // لحظة الإنشاء، فيجب أن يسبق نافذة التذكير المسائية وإلا سقط التذكير
-    // بقاعدة «إن تأكد الحجز بعد هذا الوقت فلا تذكير» (قنبلة تاريخ من نفس
-    // صنف D-08 — ظهرت عند تشغيل البوابة على PostgreSQL 18 بعد تجاوز التاريخ
-    // المطلق، وليست فرقًا سلوكيًا بين 17 و18). لذلك: نافذة الأمس المسائية =
-    // غدًا 20:30 عمّان (مستقبلية دائمًا)، والجلب = بعده بيوم 10:00 عمّان.
-    const ammanNow = new Date(Date.now() + 3 * 60 * 60 * 1000);
-    const ammanDay = (dayOffset: number, hour: number, minute: number): number =>
-      Date.UTC(
-        ammanNow.getUTCFullYear(),
-        ammanNow.getUTCMonth(),
-        ammanNow.getUTCDate() + dayOffset,
-        hour - 3,
-        minute,
-      );
-    const pickupAtUtc = ammanDay(2, 10, 0); // بعد غد 10:00 عمّان
-    const eveningBeforeUtc = ammanDay(1, 20, 30); // غدًا 20:30 عمّان
+    /* المهمة 8 — تجميد الساعة كاملًا: لحظة واحدة تُلتقط مرة واحدة وكل
+     * الأوقات بعدها مشتقة منها — بما فيها لحظة التأكيد نفسها التي تُثبَّت
+     * في الصف مباشرة (freezeBookingClock)، فلا يبقى أي اعتماد على الساعة
+     * الحقيقية في أي قرار، ونتيجة الاختبار واحدة متى شُغّل.
+     * الأصل الموثق: قنبلة تاريخ في الاختبار نفسه (تواريخ مطلقة 9–10/12/2026
+     * في CI run 48411353930 عند 00:42 عمّان — تفصيله في وصف PR هذه)، والكود
+     * يحسب جدار عمّان صحيحًا (برهان الحدود في delivery.v2.ammanClock.test
+     * وفي اختبار الحدود بعده). الجلب بعد غد (D+2) 10:00 عمّان، والتذكيرات:
+     * 20:30 من D+1 (الجلب)، 07:45 من D+2 (اليوم)، 21:15 من D+2 (المساء). */
+    const frozen = Date.now();
+    const pickupAt = ammanInstant(frozen, 2, 10, 0); // بعد غد 10:00 عمّان
     const booking = await confirmedBooking({
-      pickupAt: pickupAtUtc,
-      arrivalStart: pickupAtUtc,
-      arrivalEnd: pickupAtUtc + 5 * HOUR,
+      pickupAt,
+      arrivalStart: pickupAt,
+      arrivalEnd: ammanInstant(frozen, 2, 15, 0),
     });
+    await freezeBookingClock(db, booking.bookingId, frozen);
     const before = (await notificationsOf(driverCookie)).filter(
       n => n.type === "dv2_d_pickup_reminder",
     ).length;
-    const tickEvening = await runDeliveryScheduledTick(db, eveningBeforeUtc);
+    const tickEvening = await runDeliveryScheduledTick(db, ammanInstant(frozen, 1, 20, 30));
     expect(tickEvening.notificationsSent).toBeGreaterThanOrEqual(1);
     const pickupReminders = (await notificationsOf(driverCookie)).filter(
       n => n.type === "dv2_d_pickup_reminder",
     );
     expect(pickupReminders.length).toBe(before + 1);
-    expect(Number(pickupReminders[pickupReminders.length - 1].payload?.count ?? 1)).toBeGreaterThanOrEqual(1);
+    expect(pickupReminders.some(n => n.payload?.bookingNo === booking.bookingNo)).toBe(true);
 
-    // 7:30 ص يوم التوصيل: تذكير اليوم مجمّعًا.
-    const morningUtc = ammanDay(2, 7, 45); // 07:45 عمّان
+    // 7:30 ص يوم التوصيل: تذكير اليوم مجمّعًا (07:45 عمّان).
     const dayBefore = (await notificationsOf(driverCookie)).filter(
       n => n.type === "dv2_d_delivery_day_reminder",
     ).length;
-    await runDeliveryScheduledTick(db, morningUtc);
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 2, 7, 45));
     const dayReminders = (await notificationsOf(driverCookie)).filter(
       n => n.type === "dv2_d_delivery_day_reminder",
     );
     expect(dayReminders.length).toBe(dayBefore + 1);
 
     // 9 م: «حجوزات تحتاج تحديثاً» مجمّعة لكل سائق (هذا الحجز مضى جلبه).
-    const nightUtc = ammanDay(2, 21, 15); // 21:15 عمّان
     const eveningBeforeCount = (await notificationsOf(driverCookie)).filter(
       n => n.type === "dv2_d_evening_reminder",
     ).length;
-    const tickNight = await runDeliveryScheduledTick(db, nightUtc);
+    const tickNight = await runDeliveryScheduledTick(db, ammanInstant(frozen, 2, 21, 15));
     expect(tickNight.notificationsSent).toBeGreaterThanOrEqual(1);
     const eveningReminders = (await notificationsOf(driverCookie)).filter(
       n => n.type === "dv2_d_evening_reminder",
@@ -1024,6 +1047,107 @@ describe("ديليفري v2 — الجزء 3ج: التنفيذ والإغلاق 
     expect(Number(eveningReminders[eveningReminders.length - 1].payload?.count ?? 0)).toBeGreaterThanOrEqual(
       1,
     );
+  });
+
+  it("حدود جدار عمّان للتذكيرات الثلاثة (ساعة مجمّدة): 19:59/20:00 و23:59/00:00 و00:42 و07:29/07:30 و«إن تأكد بعده فلا تذكير»", async () => {
+    const db = await rawDb(worker);
+    /* نفس التجميد: يوم D = تقويم عمّان للحظة المجمدة، والجلب D+2 10:00،
+     * والتأكيد عند اللحظة المجمدة إلا في حالة حدّ التأكيد. كل حدّ بحجز
+     * جديد خاص به، والتوكيد على أعمدة الصف نفسها (pickup_reminded_at و
+     * delivery_day_reminded_at) وعلى صفوف الإشعارات في القاعدة مباشرة —
+     * لا على صندوق الواجهة المحدود بمئة صف. */
+    const frozen = Date.now();
+    const pickupAt = ammanInstant(frozen, 2, 10, 0);
+
+    const freshBooking = async (pickupWallDay = 2): Promise<{ bookingId: string; bookingNo: number }> => {
+      const wall = ammanInstant(frozen, pickupWallDay, 10, 0);
+      const created = await confirmedBooking({
+        pickupAt: wall,
+        arrivalStart: wall,
+        arrivalEnd: ammanInstant(frozen, pickupWallDay, 15, 0),
+      });
+      await freezeBookingClock(db, created.bookingId, frozen);
+      return created;
+    };
+    const pickupReminded = async (bookingId: string): Promise<boolean> => {
+      const row = await bookingRow(bookingId);
+      return row.pickup_reminded_at !== null && row.pickup_reminded_at !== undefined;
+    };
+    const dayReminded = async (bookingId: string): Promise<boolean> => {
+      const row = await bookingRow(bookingId);
+      return row.delivery_day_reminded_at !== null && row.delivery_day_reminded_at !== undefined;
+    };
+    const pickupReminderRows = async (bookingNo: number): Promise<number> => {
+      const row = await db
+        .prepare(
+          "SELECT COUNT(*)::int AS n FROM network_notification WHERE type = 'dv2_d_pickup_reminder' AND payload_json LIKE ?",
+        )
+        .bind(`%"bookingNo":${bookingNo}%`)
+        .first<{ n: number }>();
+      return row?.n ?? 0;
+    };
+    const eveningReminderRowsAt = async (instant: number): Promise<number> => {
+      const row = await db
+        .prepare(
+          "SELECT COUNT(*)::int AS n FROM network_notification WHERE type = 'dv2_d_evening_reminder' AND created_at = ?",
+        )
+        .bind(instant)
+        .first<{ n: number }>();
+      return row?.n ?? 0;
+    };
+
+    // 19:59 من اليوم السابق للجلب: قبل الباب — لا تذكير جلب.
+    const at1959 = await freshBooking();
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 1, 19, 59));
+    expect(await pickupReminded(at1959.bookingId)).toBe(false);
+    expect(await pickupReminderRows(at1959.bookingNo)).toBe(0);
+
+    // 20:00 من اليوم السابق: الباب نفسه — التذكير يُرسل.
+    const at2000 = await freshBooking();
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 1, 20, 0));
+    expect(await pickupReminded(at2000.bookingId)).toBe(true);
+    expect(await pickupReminderRows(at2000.bookingNo)).toBe(1);
+
+    // 23:59 من اليوم السابق: ما زال اليوم السابق — التذكير يُرسل.
+    const at2359 = await freshBooking();
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 1, 23, 59));
+    expect(await pickupReminded(at2359.bookingId)).toBe(true);
+
+    // 00:00 من يوم الجلب: انقلب «اليوم» — لا تذكير جلب (فات وقت الأمس).
+    const atMidnight = await freshBooking();
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 2, 0, 0));
+    expect(await pickupReminded(atMidnight.bookingId)).toBe(false);
+
+    // 00:42 من يوم الجلب (دقيقة فشل CI run 48411353930): لا تذكير جلب.
+    const at0042 = await freshBooking();
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 2, 0, 42));
+    expect(await pickupReminded(at0042.bookingId)).toBe(false);
+
+    // 07:29 من يوم التوصيل: قبل تذكير اليوم — ثم 07:30 يفتحه (نفس الحجز).
+    const deliveryDay = await freshBooking();
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 2, 7, 29));
+    expect(await dayReminded(deliveryDay.bookingId)).toBe(false);
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 2, 7, 30));
+    expect(await dayReminded(deliveryDay.bookingId)).toBe(true);
+
+    // «إن تأكد الحجز بعد هذا الوقت فلا تذكير» (المواصفة §3.2): تأكيد 19:59
+    // من اليوم السابق يُذكَّر، وتأكيد 20:00 نفسه لا يُذكَّر — نفس النبضة.
+    const confirmedBefore8 = await freshBooking();
+    await freezeBookingClock(db, confirmedBefore8.bookingId, ammanInstant(frozen, 1, 19, 59));
+    const confirmedAt8 = await freshBooking();
+    await freezeBookingClock(db, confirmedAt8.bookingId, ammanInstant(frozen, 1, 20, 0));
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 1, 23, 59));
+    expect(await pickupReminded(confirmedBefore8.bookingId)).toBe(true);
+    expect(await pickupReminded(confirmedAt8.bookingId)).toBe(false);
+
+    // المساء 9 م (الحد الثالث من §3.2): 20:59 لا يُرسل، و21:00 يُرسل — حجز
+    // يوم D+3 حتى لا تتصادم مفاتيح الإيدمبوتنسي مع تذكير المساء في
+    // اختبار الدورة أعلاه (مفتاح المساء لكل سائق ويوم).
+    const evening = await freshBooking(3);
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 3, 20, 59));
+    expect(await eveningReminderRowsAt(ammanInstant(frozen, 3, 20, 59))).toBe(0);
+    await runDeliveryScheduledTick(db, ammanInstant(frozen, 3, 21, 0));
+    expect(await eveningReminderRowsAt(ammanInstant(frozen, 3, 21, 0))).toBeGreaterThanOrEqual(1);
   });
 
   it("إلغاء السائق بعد التأكيد بـ11.3 بإشارته، وA-16 التنبيه، وقراءة A-15 للمشروع", async () => {
