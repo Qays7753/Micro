@@ -213,7 +213,9 @@
 | «لم يحضر» يظهر | `update delivery_booking set pickup_at = pickup_at - 61*60000, ready_from = ready_from - 61*60000 where id = '<ID>';` | بطاقة ص5 مع زر «لم يحضر السائق» |
 | «انتهى» بلا رد | `update delivery_booking set arrival_start = arrival_start - 60*60000, arrival_end = arrival_end - 60*60000 where id = '<ID>';` | «انتهى» + إشعار للطرفين |
 | إغلاق تلقائي بعد «وصّلت» | `update delivery_booking set delivered_at = delivered_at - 25*3600000 where id = '<ID>';` | «مكتمل» تلقائياً + ورقة التقييم |
-| «لدى الإدارة» بعد تعذّر | `update delivery_booking set failed_at = failed_at - 4*3600000 where id = '<ID>';` | «لدى الإدارة» |
+| «لدى الإدارة» بعد تعذّر (عالق) | `update delivery_booking set arrival_start = arrival_start - 25*3600000, arrival_end = arrival_end - 25*3600000, failed_at = failed_at - 25*3600000 where id = '<ID>';` | «لدى الإدارة» |
+
+السبب: قاعدة «عالق» تحسب على الأكبر بين `arrival_end` و`failed_at` مضافاً إليه 24 ساعة، فلا يكفي تعديل `failed_at` وحده.
 
 بعد كل تجربة أحتفظ بمعرّف الحجز، وأسجّل الحالة قبل/بعد، ثم لا أرجع الأوقات (الحجوزات التجريبية تبقى كما هي؛ لا حاجة لتنظيفها الآن).
 
