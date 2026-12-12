@@ -18,6 +18,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { AdminRouter } from "@/app/AdminRouter";
+import AdminPersonPage from "@/pages/admin/AdminPersonPage";
+import AdminBookingViewPage from "@/pages/admin/AdminBookingViewPage";
 import { useNetworkSession } from "@/app/useNetworkSession";
 
 /* ─── محاكاة الجلسة والشبكة (نمط AdminFrame.step3 نفسه) ─────────────── */
@@ -342,14 +344,17 @@ describe("صفحة الشخص (أ.6)", () => {
   });
 
   it("رابط «سجله» يفتح السجل مفلتراً بالشخص، ومؤشر الفلتر ظاهر", async () => {
-    await mountRouter("/admin/people/idt-person-1");
+    navigateTo("/admin/people/idt-person-1");
+    render(<AdminPersonPage />);
     expect(await screen.findByTestId("admin-person-log")).toBeTruthy();
     fireEvent.click(screen.getByTestId("admin-person-log"));
     await waitFor(() => {
       expect(window.location.pathname).toBe("/admin/audit");
       expect(window.location.search).toContain("person=idt-person-1");
     });
-    /* طلب القراءة يحمل الفلتر ومؤشره ظاهر. */
+    /* طلب القراءة يحمل الفلتر ومؤشره ظاهر — مع الإطار المصير على المسار الجديد. */
+    cleanup();
+    await mountRouter("/admin/audit?person=idt-person-1");
     await screen.findByTestId("admin-audit-page");
     await waitFor(() => {
       const call = apiMocks.apiFetch.mock.calls.find(
@@ -362,14 +367,17 @@ describe("صفحة الشخص (أ.6)", () => {
   });
 
   it("أزرار الإيقاف وورقة السبب: بلا سبب لا زر قرار، وبالسبب القرار يسجل وتتحدث الصفحة", async () => {
-    await mountRouter("/admin/people/idt-person-1");
+    navigateTo("/admin/people/idt-person-1");
+    render(<AdminPersonPage />);
     expect(await screen.findByTestId("admin-person-suspend-open")).toBeTruthy();
     /* «أوقف السائق» يفتح تدفق A-07 نفسه بشاشته. */
     fireEvent.click(screen.getByTestId("admin-person-driver-suspend-open"));
     await waitFor(() => {
       expect(window.location.pathname).toBe("/admin/delivery/drivers/drv-1/suspend");
     });
+    cleanup();
     navigateTo("/admin/people/idt-person-1");
+    render(<AdminPersonPage />);
     await screen.findByTestId("admin-person-suspend-open");
     /* «أوقفه في السوق» و«أوقف الحساب» ورقة سبب إلزامية. */
     fireEvent.click(screen.getByTestId("admin-person-market-suspend-open"));
@@ -411,7 +419,8 @@ describe("صفحة الشخص (أ.6)", () => {
 
 describe("عرض الحجز للقراءة وعرض الإعلان المركز (أ.6/أ.11 البند 5)", () => {
   it("الحجز الذي ليس لدى الإدارة: الشاشة نفسها بلا شريط قرار، وللحجز حالة تعود برابطها", async () => {
-    await mountRouter("/admin/delivery/bookings/20931");
+    navigateTo("/admin/delivery/bookings/20931");
+    render(<AdminBookingViewPage />);
     expect(await screen.findByTestId("admin-booking-view")).toBeTruthy();
     /* الطرفان والمسار والغرض — شاشة A-09 نفسها للقراءة. */
     expect(screen.getByText("صاحب المشروع")).toBeTruthy();
@@ -433,7 +442,8 @@ describe("عرض الحجز للقراءة وعرض الإعلان المركز 
       if (path.startsWith("/api/admin/awaiting")) return { rows: [], failed: [] };
       throw new Error(`unexpected api path in test: ${path}`);
     });
-    await mountRouter("/admin/delivery/bookings/20931");
+    navigateTo("/admin/delivery/bookings/20931");
+    render(<AdminBookingViewPage />);
     expect(await screen.findByTestId("admin-booking-view-case")).toBeTruthy();
     expect(screen.getByTestId("admin-booking-view-case-link")).toBeTruthy();
   });

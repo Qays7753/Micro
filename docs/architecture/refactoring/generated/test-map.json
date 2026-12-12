@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "4fa93f6b15429bf5da8dbee28e009ee0e60958ec",
+  "head": "240c09107c890512f7c99d512e2de7dd6ebdb528",
   "pages": {
-    "total": 96,
+    "total": 98,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -133,6 +133,18 @@
         "kind": "direct",
         "evidence": [
           "pages/admin/AdminAwaiting.step4.dom.test.tsx"
+        ]
+      },
+      "pages/admin/AdminBookingViewPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/admin/AdminSearch.step5.dom.test.tsx"
+        ]
+      },
+      "pages/admin/AdminPersonPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/admin/AdminSearch.step5.dom.test.tsx"
         ]
       },
       "pages/admin/AdminSettingsPage.tsx": {
