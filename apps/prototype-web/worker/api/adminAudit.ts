@@ -36,6 +36,20 @@ const SECTION_OBJECT_TYPES: Record<string, readonly string[]> = {
   settings: ["network_settings"],
 };
 
+/** فلتر الشخص الواحد (أ.6 — الخطوة 5): سطر السجل «عن الشخص» حين يكون
+ * موضوعه هويته نفسها، أو ملف سائقه أو تعديله، أو ملف مورده، أو أحد
+ * إعلاناته أو صوره، أو حجزاً طلبه هو. معامل واحد (person=identityId)
+ * يجمع موضوعاته كلها — الأدنى الذي يجعل «سجله» صادقاً (موثق في تقرير
+ * الخطوة 5). */
+const PERSON_PREDICATE =
+  "(e.object_type = 'network_identity' AND e.object_id = ?) " +
+  "OR (e.object_type = 'driver_profile' AND EXISTS (SELECT 1 FROM driver_profile d WHERE d.id = e.object_id AND d.identity_id = ?)) " +
+  "OR (e.object_type = 'driver_profile_change' AND EXISTS (SELECT 1 FROM driver_profile_change c JOIN driver_profile d ON d.id = c.driver_profile_id WHERE c.id = e.object_id AND d.identity_id = ?)) " +
+  "OR (e.object_type = 'supplier_profile' AND EXISTS (SELECT 1 FROM supplier_profile p WHERE p.id = e.object_id AND p.identity_id = ?)) " +
+  "OR (e.object_type = 'supplier_listing' AND EXISTS (SELECT 1 FROM supplier_listing l WHERE l.id = e.object_id AND l.identity_id = ?)) " +
+  "OR (e.object_type = 'media_object' AND EXISTS (SELECT 1 FROM media_object m WHERE m.id = e.object_id AND m.owner_identity_id = ?)) " +
+  "OR (e.object_type = 'delivery_booking' AND EXISTS (SELECT 1 FROM delivery_booking b WHERE b.id = e.object_id AND b.requester_identity_id = ?))";
+
 /** GET /api/admin/audit — الأحدث أولاً بفلاتر القسم والتاريخ ورقم الموضوع. */
 export async function listAdminAudit(
   db: Db,
@@ -51,6 +65,11 @@ export async function listAdminAudit(
   const fromParam = params.get("from");
   const toParam = params.get("to");
   const objectId = params.get("objectId");
+  /* الخطوة 5 (أ.6/أ.7): فلتر الشخص — «سجله» من صفحة الشخص يفتح السجل
+   * مفلتراً به. فلتر objectId وحده لا يكفي: قرارات الشخص موزعة على
+   * موضوعاته (هويته وملف سائقه وتعديلاته وملف موردة وإعلاناته وصوره
+   * وحجوزاته التي طلبها)، فالفلتر الواحد يجمعها كلها بمعرّف الهوية. */
+  const person = params.get("person");
   const pageParam = params.get("page");
   const page = pageParam === null ? 1 : Number(pageParam);
   if (!Number.isInteger(page) || page < 1) throw new HttpError(400, "bad_request", { field: "page" });
@@ -75,6 +94,10 @@ export async function listAdminAudit(
   if (objectId !== null && objectId.length > 0) {
     conditions.push("e.object_id = ?");
     values.push(objectId);
+  }
+  if (person !== null && person.length > 0) {
+    conditions.push(`(${PERSON_PREDICATE})`);
+    values.push(person, person, person, person, person, person, person);
   }
   const where = conditions.length === 0 ? "" : `WHERE ${conditions.join(" AND ")}`;
   /* صفحة واحدة من 50 + سطر واحد إضافي يكشف وجود ما بعدها (hasMore صادقة). */
