@@ -458,8 +458,7 @@ export async function reviewMedia(ctx: RouteContext, auth: AuthenticatedContext)
   if (!["approve", "reject"].includes(body.action ?? "")) {
     throw new HttpError(400, "bad_request", { field: "action" });
   }
-  const reason =
-    typeof body.reason === "string" ? body.reason.trim() : "";
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
   if (body.action === "reject" && (reason.length < 3 || reason.length > 300)) {
     throw new HttpError(400, "bad_request", { field: "reason", rule: "reason_required_3_300" });
   }

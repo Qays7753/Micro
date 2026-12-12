@@ -481,9 +481,21 @@ async function postAdminNotify(ctx: RouteContext, auth: AuthenticatedContext): P
   if (typeof body.text !== "string") throw new HttpError(400, "bad_request", { field: "text" });
   let alertText: string;
   if (body.target === "driver") {
-    ({ text: alertText } = await adminNotifyDriver(ctx.env.DB, auth.identityId, body.targetId, body.text, nowMs()));
+    ({ text: alertText } = await adminNotifyDriver(
+      ctx.env.DB,
+      auth.identityId,
+      body.targetId,
+      body.text,
+      nowMs(),
+    ));
   } else if (body.target === "project") {
-    ({ text: alertText } = await adminNotifyProject(ctx.env.DB, auth.identityId, body.targetId, body.text, nowMs()));
+    ({ text: alertText } = await adminNotifyProject(
+      ctx.env.DB,
+      auth.identityId,
+      body.targetId,
+      body.text,
+      nowMs(),
+    ));
   } else {
     throw new HttpError(400, "bad_request", { field: "target" });
   }

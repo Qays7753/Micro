@@ -53,7 +53,11 @@ async function postRating(ctx: RouteContext, auth: AuthenticatedContext): Promis
   await refuseAdminBusinessAction(
     ctx.env.DB,
     auth,
-    { action: "delivery_rating", objectType: "delivery_booking", route: "/api/delivery-v2/bookings/:id/rating" },
+    {
+      action: "delivery_rating",
+      objectType: "delivery_booking",
+      route: "/api/delivery-v2/bookings/:id/rating",
+    },
     nowMs(),
   );
   const body = await readBody(ctx);

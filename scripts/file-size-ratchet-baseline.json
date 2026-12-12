@@ -1066,6 +1066,10 @@
     "apps/prototype-web/worker/application/delivery/proposals.ts": {
       "nbLoc": 400,
       "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/deliveryV2Driver.ts": {
+      "nbLoc": 416,
+      "band": "WATCH"
     }
   }
 }

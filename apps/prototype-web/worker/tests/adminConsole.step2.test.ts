@@ -97,7 +97,10 @@ async function uploadMedia(cookie: string, purpose: string): Promise<string> {
 }
 
 /** تقديم سائق كامل (خطوات 1-7 ثم الإرسال) بلا قبول إداري — يبقى submitted. */
-async function submitDriverApplication(email: string, sub: string): Promise<{ cookie: string; driverProfileId: string }> {
+async function submitDriverApplication(
+  email: string,
+  sub: string,
+): Promise<{ cookie: string; driverProfileId: string }> {
   await enableDeliveryV2(worker);
   const session = await signInAs(worker, { sub, email });
   const cookie = session.cookieHeader;
@@ -126,7 +129,9 @@ async function submitDriverApplication(email: string, sub: string): Promise<{ co
         { fromGovernorate: "عمان", toGovernorate: "الزرقاء", priceMinor: "8000" },
       ],
     },
-    6: { routes: [{ fromGovernorate: "عمان", toGovernorates: ["الزرقاء"], days: ["sat"], pickupTime: "09:00" }] },
+    6: {
+      routes: [{ fromGovernorate: "عمان", toGovernorates: ["الزرقاء"], days: ["sat"], pickupTime: "09:00" }],
+    },
     7: { fullDayEnabled: true, fullDayPriceMinor: "25000" },
   };
   for (const step of [1, 2, 3, 4, 5, 6, 7]) {
@@ -257,12 +262,9 @@ describe("أ.1 — نقطة فحص المدير الواحدة: كل مسار إ
     );
     expect(byUser.status).toBe(403);
     expect(await errorCodeOf(byUser)).toBe("forbidden");
-    const byAdmin = await apiPost(
-      worker,
-      adminCookie,
-      `/api/admin/panel/identities/${targetId}/suspend`,
-      { reason: "سبب موثق للاختبار" },
-    );
+    const byAdmin = await apiPost(worker, adminCookie, `/api/admin/panel/identities/${targetId}/suspend`, {
+      reason: "سبب موثق للاختبار",
+    });
     expect(byAdmin.status).toBe(201);
   });
 });
@@ -277,9 +279,7 @@ describe("أ.9 — مع delivery_v2 مغلقاً والمدير خارج الق�
     const refs = { worker, adminCookie };
     const driver = await createApprovedDriver(refs, "step2-driver@example.test", "step2-driver");
     const db = await rawDb(worker);
-    await db
-      .prepare("UPDATE network_settings SET value_json = 'false' WHERE key = 'delivery_v2'")
-      .run();
+    await db.prepare("UPDATE network_settings SET value_json = 'false' WHERE key = 'delivery_v2'").run();
     /* القراءة الإدارية تعمل والمفتاح مغلق. */
     const queue = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/queue");
     expect(queue.status).toBe(200);
@@ -318,19 +318,25 @@ describe("أ.2.1 — حارس العمل التجاري الموحد: سبعة �
     expect(denials[0].meta?.action).toBe("create_project");
     expect(denials[0].meta?.route).toBe("/api/workspaces");
     const user = await signInAs(worker, { sub: "step2-owner", email: "step2-owner@example.test" });
-    const created = await apiPost(worker, user.cookieHeader, "/api/workspaces", { displayName: "مشروع المستخدم" });
+    const created = await apiPost(worker, user.cookieHeader, "/api/workspaces", {
+      displayName: "مشروع المستخدم",
+    });
     expect(created.status).toBe(201);
   });
 
   it("إنشاء مشروع v2 (المشروع الموحد): المدير مرفوض بالحارس نفسه؛ والمستخدم 201", async () => {
     await enableDeliveryV2(worker);
-    const refused = await apiPost(worker, adminCookie, "/api/delivery-v2/projects", { name: "مشروع الإدارة v2" });
+    const refused = await apiPost(worker, adminCookie, "/api/delivery-v2/projects", {
+      name: "مشروع الإدارة v2",
+    });
     expect(refused.status).toBe(403);
     expect(await errorCodeOf(refused)).toBe("admin_account_no_business");
     const denials = await auditEvents("admin_business_action_denied");
     expect(denials[0].meta?.route).toBe("/api/delivery-v2/projects");
     const user = await signInAs(worker, { sub: "step2-v2owner", email: "step2-v2owner@example.test" });
-    const created = await apiPost(worker, user.cookieHeader, "/api/delivery-v2/projects", { name: "مشروع المستخدم v2" });
+    const created = await apiPost(worker, user.cookieHeader, "/api/delivery-v2/projects", {
+      name: "مشروع المستخدم v2",
+    });
     expect(created.status).toBe(201);
   });
 
@@ -458,7 +464,9 @@ describe("أ.2.2 — منح الإدارة يرفض حساباً له أي دو�
       ).json()) as { isAdmin: boolean };
       expect(refusedSession.isAdmin).toBe(false);
       const refusal = await db
-        .prepare("SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'signin_bootstrap_admin_refused'")
+        .prepare(
+          "SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'signin_bootstrap_admin_refused'",
+        )
         .first<{ n: number }>();
       expect(Number(refusal!.n)).toBe(1);
     } finally {
@@ -474,11 +482,7 @@ describe("أ.7 — قرارات التوصيل v2 السبعة تكتب السب
 
   beforeEach(async () => {
     const { createApprovedDriver } = await import("./delivery.v2.helpers.ts");
-    driver = await createApprovedDriver(
-      { worker, adminCookie },
-      "step2-drv@example.test",
-      "step2-drv",
-    );
+    driver = await createApprovedDriver({ worker, adminCookie }, "step2-drv@example.test", "step2-drv");
   });
 
   /** صاحب فريد لكل اختبار — مساحة مشروع العميل تتخزن مؤقتاً بالبريد في
@@ -540,7 +544,9 @@ describe("أ.7 — قرارات التوصيل v2 السبعة تكتب السب
       { reason: "أكمل الالتزام المطلوب" },
     );
     expect(reactivate.status).toBe(200);
-    expect((await auditEvents("delivery_v2_driver_reactivated"))[0].meta?.reason).toBe("أكمل الالتزام المطلوب");
+    expect((await auditEvents("delivery_v2_driver_reactivated"))[0].meta?.reason).toBe(
+      "أكمل الالتزام المطلوب",
+    );
 
     const warn = await apiPost(
       worker,
@@ -579,12 +585,7 @@ describe("أ.7 — قرارات التوصيل v2 السبعة تكتب السب
   it("إغلاق بلاغ وقرار «لم يحضر»: الملاحظة في meta.reason", async () => {
     const { setupExecutionPair } = await import("./delivery.v2.helpers.ts");
     const ownerCookie = await freshOwner("report");
-    const bookingId = await setupExecutionPair(
-      worker,
-      ownerCookie,
-      driver.cookie,
-      driver.driverProfileId,
-    );
+    const bookingId = await setupExecutionPair(worker, ownerCookie, driver.cookie, driver.driverProfileId);
     /* بلاغ مشترك من السائق → حالة report لدى الإدارة. */
     const now = Date.now();
     const db = await rawDb(worker);
@@ -598,14 +599,23 @@ describe("أ.7 — قرارات التوصيل v2 السبعة تكتب السب
     });
     expect(report.status).toBe(200);
     const caseRow = await db
-      .prepare("SELECT id FROM delivery_admin_case WHERE booking_id = ? AND kind = 'report' AND resolved_at IS NULL")
+      .prepare(
+        "SELECT id FROM delivery_admin_case WHERE booking_id = ? AND kind = 'report' AND resolved_at IS NULL",
+      )
       .bind(bookingId)
       .first<{ id: string }>();
-    const closeCase = await apiPost(worker, adminCookie, `/api/admin/delivery-v2/cases/${caseRow!.id}/close`, {
-      note: "اتصل الطرفان وحُلّت المسألة",
-    });
+    const closeCase = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/delivery-v2/cases/${caseRow!.id}/close`,
+      {
+        note: "اتصل الطرفان وحُلّت المسألة",
+      },
+    );
     expect(closeCase.status).toBe(200);
-    expect((await auditEvents("delivery_v2_case_closed"))[0].meta?.reason).toBe("اتصل الطرفان وحُلّت المسألة");
+    expect((await auditEvents("delivery_v2_case_closed"))[0].meta?.reason).toBe(
+      "اتصل الطرفان وحُلّت المسألة",
+    );
 
     /* «لم يحضر» + اعتراض → قرار الإدارة — صاحب الحجز الثاني بنفسه. */
     const noshowOwnerCookie = await freshOwner("noshow");
@@ -621,18 +631,23 @@ describe("أ.7 — قرارات التوصيل v2 السبعة تكتب السب
       .bind(Date.now() - 2 * HOUR, booking2)
       .run();
     const noShow = await apiPost(worker, noshowOwnerCookie, `/api/delivery-v2/bookings/${booking2}/no-show`, {
-      projectId: (
-        await db2
-          .prepare("SELECT project_id FROM delivery_booking WHERE id = ?")
-          .bind(booking2)
-          .first<{ project_id: string }>()
-      )!.project_id,
+      projectId: (await db2
+        .prepare("SELECT project_id FROM delivery_booking WHERE id = ?")
+        .bind(booking2)
+        .first<{ project_id: string }>())!.project_id,
     });
     expect(noShow.status).toBe(200);
-    const objection = await apiPost(worker, driver.cookie, `/api/delivery-v2/driver/bookings/${booking2}/object-no-show`, {});
+    const objection = await apiPost(
+      worker,
+      driver.cookie,
+      `/api/delivery-v2/driver/bookings/${booking2}/object-no-show`,
+      {},
+    );
     expect(objection.status).toBe(200);
     const objectionCase = await db2
-      .prepare("SELECT id FROM delivery_admin_case WHERE booking_id = ? AND kind = 'no_show_objection' AND resolved_at IS NULL")
+      .prepare(
+        "SELECT id FROM delivery_admin_case WHERE booking_id = ? AND kind = 'no_show_objection' AND resolved_at IS NULL",
+      )
       .bind(booking2)
       .first<{ id: string }>();
     const decision = await apiPost(
@@ -698,9 +713,14 @@ describe("أ.14 — رفض صورة السوق ورفع الإيقاف وإعا�
     expect(rows[0].objectId).toBe("sp_step2_suspended");
     expect(rows[0].meta?.reason).toBe("استوفى المورد الالتزام وأزيل سبب الإيقاف");
     /* الإيقاف كما كان: سبب إلزامي. */
-    const noReasonSuspend = await apiPost(worker, adminCookie, "/api/market/review/profile/sp_step2_suspended", {
-      action: "suspend",
-    });
+    const noReasonSuspend = await apiPost(
+      worker,
+      adminCookie,
+      "/api/market/review/profile/sp_step2_suspended",
+      {
+        action: "suspend",
+      },
+    );
     expect(noReasonSuspend.status).toBe(400);
   });
 
@@ -711,17 +731,32 @@ describe("أ.14 — رفض صورة السوق ورفع الإيقاف وإعا�
       name: "مشروع الإعادة",
     });
     const projectId = ((await created.json()) as { project: { id: string } }).project.id;
-    const suspended = await apiPost(worker, adminCookie, `/api/admin/delivery-v2/projects/${projectId}/suspend`, {
-      reason: "سبب إيقاف موثق",
-    });
+    const suspended = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/delivery-v2/projects/${projectId}/suspend`,
+      {
+        reason: "سبب إيقاف موثق",
+      },
+    );
     expect(suspended.status).toBe(200);
     const suspendRows = await auditEvents("delivery_v2_project_suspended");
     expect(suspendRows[0].meta?.reason).toBe("سبب إيقاف موثق");
-    const noReason = await apiPost(worker, adminCookie, `/api/admin/delivery-v2/projects/${projectId}/restore`, {});
+    const noReason = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/delivery-v2/projects/${projectId}/restore`,
+      {},
+    );
     expect(noReason.status).toBe(400);
-    const restored = await apiPost(worker, adminCookie, `/api/admin/delivery-v2/projects/${projectId}/restore`, {
-      reason: "عاد الالتزام فأعيد الحجز",
-    });
+    const restored = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/delivery-v2/projects/${projectId}/restore`,
+      {
+        reason: "عاد الالتزام فأعيد الحجز",
+      },
+    );
     expect(restored.status).toBe(200);
     const restoreRows = await auditEvents("delivery_v2_project_delivery_restored");
     expect(restoreRows[0].objectId).toBe(projectId);
@@ -733,17 +768,14 @@ describe("أ.14 — رفض صورة السوق ورفع الإيقاف وإعا�
 
 describe("أ.12.10 — الإعدادات: القيمة قبل وبعد والسبب في السجل", () => {
   it("التحديث الأول (بلا قيمة سابقة) ثم الثاني: before/after صادقة والسبب إن أُرسل", async () => {
-    const first = await apiPut(
-      adminCookie,
-      "/api/admin/settings/delivery.notifications_retention_days",
-      { value: 30, reason: "ضبط مبدئي للاختبار" },
-    );
+    const first = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
+      value: 30,
+      reason: "ضبط مبدئي للاختبار",
+    });
     expect(first.status).toBe(200);
-    const second = await apiPut(
-      adminCookie,
-      "/api/admin/settings/delivery.notifications_retention_days",
-      { value: 60 },
-    );
+    const second = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
+      value: 60,
+    });
     expect(second.status).toBe(200);
     const rows = await auditEvents("admin_setting_update");
     expect(rows).toHaveLength(2);
@@ -782,7 +814,15 @@ describe("أ.12.7 — GET /api/admin/audit: الفلاتر والترقيم وا
     const all = await apiGet(worker, adminCookie, "/api/admin/audit");
     expect(all.status).toBe(200);
     const allBody = (await all.json()) as {
-      events: Array<{ id: number; createdAt: number; actorName: string; action: string; reason: string | null; before: unknown; after: unknown }>;
+      events: Array<{
+        id: number;
+        createdAt: number;
+        actorName: string;
+        action: string;
+        reason: string | null;
+        before: unknown;
+        after: unknown;
+      }>;
       page: number;
       hasMore: boolean;
       pageSize: number;
@@ -809,13 +849,19 @@ describe("أ.12.7 — GET /api/admin/audit: الفلاتر والترقيم وا
       adminCookie,
       `/api/admin/audit?objectId=${encodeURIComponent(targetId)}`,
     );
-    const byObjectBody = (await byObject.json()) as { events: Array<{ objectId: string | null; reason: string | null }> };
+    const byObjectBody = (await byObject.json()) as {
+      events: Array<{ objectId: string | null; reason: string | null }>;
+    };
     expect(byObjectBody.events.length).toBeGreaterThanOrEqual(1);
     expect(byObjectBody.events.every(event => event.objectId === targetId)).toBe(true);
     expect(byObjectBody.events[0].reason).toBe("سبب إيقاف الهوية");
     /* التاريخ من/إلى: نافذة ضيقة حول إعداد الفحص لا تجلب الأقدم. */
     const now = Date.now();
-    const none = await apiGet(worker, adminCookie, `/api/admin/audit?from=${now + 60_000}&to=${now + 120_000}`);
+    const none = await apiGet(
+      worker,
+      adminCookie,
+      `/api/admin/audit?from=${now + 60_000}&to=${now + 120_000}`,
+    );
     const noneBody = (await none.json()) as { events: unknown[] };
     expect(noneBody.events).toHaveLength(0);
     const wide = await apiGet(worker, adminCookie, `/api/admin/audit?from=0&to=${now + 60_000}`);

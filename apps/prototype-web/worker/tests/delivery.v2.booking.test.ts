@@ -521,11 +521,19 @@ describe("ديليفري v2 — الجزء 3ب: الدليل والحجز وال
     });
     expect(blockedSend.status).toBe(409); // O-16: الحجز موقوف
 
-    const restore = await apiPost(
+    /* أ.14 قرار 3 (D-009): سبب الإعادة إلزامي — بلا سبب 400 صادقة. */
+    const restoreNoReason = await apiPost(
       worker,
       adminCookie,
       `/api/admin/delivery-v2/projects/${projectId}/restore`,
       {},
+    );
+    expect(restoreNoReason.status).toBe(400);
+    const restore = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/delivery-v2/projects/${projectId}/restore`,
+      { reason: "عاد الالتزام فأعيد الحجز" },
     );
     expect(restore.status).toBe(200);
     const sendAgain = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/send", {

@@ -37,7 +37,11 @@ const SECTION_OBJECT_TYPES: Record<string, readonly string[]> = {
 };
 
 /** GET /api/admin/audit — الأحدث أولاً بفلاتر القسم والتاريخ ورقم الموضوع. */
-export async function listAdminAudit(db: Db, ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+export async function listAdminAudit(
+  db: Db,
+  ctx: RouteContext,
+  auth: AuthenticatedContext,
+): Promise<Response> {
   requireAdmin(auth);
   const params = ctx.url.searchParams;
   const section = params.get("section");
@@ -53,9 +57,7 @@ export async function listAdminAudit(db: Db, ctx: RouteContext, auth: Authentica
   const conditions: string[] = [];
   const values: unknown[] = [];
   if (section !== null) {
-    conditions.push(
-      `e.object_type IN (${SECTION_OBJECT_TYPES[section].map(() => "?").join(", ")})`,
-    );
+    conditions.push(`e.object_type IN (${SECTION_OBJECT_TYPES[section].map(() => "?").join(", ")})`);
     values.push(...SECTION_OBJECT_TYPES[section]);
   }
   if (fromParam !== null) {

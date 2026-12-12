@@ -17830,6 +17830,291 @@
         "ocRef": "OPS-014",
         "ownerReview": "برومت المهام السبع بعد دمج المرحلة 4 (10/12/2026) — المهمة 7: dry-run لأداة الترحيل؛ توسيع موثق بنفس-الـPR."
       }
+    },
+    {
+      "id": "admin-step2-2026-12-12-deliveryBookingV2Service",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 424,
+        "band": "WATCH"
+      },
+      "reason": "restoreProjectDeliveryApi now carries the mandatory restore reason (a.14 decision 3) in its body",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-ar",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1485,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "one new catalog key a15.restore_reason (a.14 decision 3); the file is a closed literal catalog so growth is key-additive by design",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-keys",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1443,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "one new catalog key a15.restore_reason (a.14 decision 3); the file is a closed literal catalog so growth is key-additive by design",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-MarketReviewx",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/MarketReview.tsx",
+      "from": {
+        "nbLoc": 574,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "reason": "media rejection reason field at the same decision spot with the reject button gated until 3 chars, and the supplier reason now mandatory for both suspend and unsuspend (a.14 decision 3)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-AdminProjectPagex",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx",
+      "from": {
+        "nbLoc": 147,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 197,
+        "band": "NORMAL"
+      },
+      "reason": "the restore-delivery reason field beside the restore button in the current A-15 project screen (a.14 decision 3)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-deliveryV2Booking",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 657,
+        "band": "WATCH"
+      },
+      "reason": "the unified admin business guard on booking send (a.2.1), and the validated suspend/restore reasons now written to the audit log meta.reason (a.7/a.14)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-deliveryV2Execution",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "from": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 515,
+        "band": "WATCH"
+      },
+      "reason": "the one admin checkpoint replaces the flag+isAdmin wrapper (a.1/a.9) and the validated notes now ride the audit meta.reason (a.7)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-market",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/market.ts",
+      "from": {
+        "nbLoc": 710,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 727,
+        "band": "WATCH"
+      },
+      "reason": "the unified admin business guard replaces the inline vendor-path admin refusal (a.2.1) and the ops-counts route moves to the single admin checkpoint (a.1)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-marketListings",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/marketListings.ts",
+      "from": {
+        "nbLoc": 658,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 674,
+        "band": "WATCH"
+      },
+      "reason": "the unified admin business guard on listing submit and market report (a.2.1)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-marketReview",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/marketReview.ts",
+      "from": {
+        "nbLoc": 454,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "reason": "five isAdmin checks moved to the one checkpoint (a.1), mandatory reject reason 3-300 written to the audit log (a.14 decision 3), and the unsuspend reason became mandatory (a.14 decision 3)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-adminCases",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 874,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "the validated notes now return with each decision so the API layer writes them to the audit log meta.reason (a.7); crossing into SPLIT_CANDIDATE is documented here, splitting the module is out of scope for this step",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-bookingRespond",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/application/delivery/bookingRespond.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 556,
+        "band": "WATCH"
+      },
+      "reason": "restoreProjectDelivery takes the mandatory validated reason (a.14 decision 3) and suspendProjectDelivery returns its validated reason for the audit log (a.7)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-driverAdminDrivers",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+      "from": {
+        "nbLoc": 480,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 599,
+        "band": "WATCH"
+      },
+      "reason": "suspend/reactivate/warn return their validated reasons so the audit log carries meta.reason (a.7)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-driverAdminReview",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminReview.ts",
+      "from": {
+        "nbLoc": 689,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 717,
+        "band": "WATCH"
+      },
+      "reason": "acceptApplication approves pending vehicles inside the same db.batch transaction (a.14 decision 1) and reject paths return their validated reasons for the audit log (a.7)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-deliveryV2Driver-census",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/deliveryV2Driver.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "reason": "the 3أ driver API file was never tracked in the baseline (it sat under 400 nbLOC); step 2 grows it past WATCH with the one admin checkpoint replacing the flag wrapper (a.1/a.9), the unified business guard on driver submit (a.2.1), and the validated reasons written to the audit log (a.7) — anchored at its live measurement so the ratchet tracks it from now on",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
     }
   ]
 }

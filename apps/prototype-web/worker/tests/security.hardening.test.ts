@@ -48,20 +48,26 @@ beforeAll(async () => {
   worker = await startWorker();
   adminCookie = (await signInAs(worker, { sub: "sec-admin", email: "sec-admin@example.test" })).cookieHeader;
   await grantAdmin("sec-admin@example.test");
-  // A SEPARATE second admin approves the first admin's driver records — the
-  // same separation of duties the new guard enforces (nobody approves their
-  // own record, so the helper cannot use the owner's own admin session).
-  const secondAdminCookie = (await signInAs(worker, { sub: "sec-admin2", email: "sec-admin2@example.test" }))
-    .cookieHeader;
-  await grantAdmin("sec-admin2@example.test");
-  // The SAME identity as the admin (same sub): the driver profile belongs to
-  // the reviewer himself — the multi-hat case the final decision structurally
-  // refuses going forward, seeded here directly to exercise the
-  // separation-of-duties guard on the review path.
+  /* أ.2.1 (لوحة الإدارة — D-008): الحارس الموحد أغلق مسار API لتقديم
+   * حساب الإدارة كسائق (403 admin_account_no_business) — فالحالة متعددة
+   * القبعات، هدف فصل الواجبات أدناه، تُبذر مباشرة في القاعدة كما كان
+   * التعليق يوثق («seeded here directly»)، لا عبر المسار الحي. */
+  const db = await rawDb(worker);
+  const adminIdentity = await db
+    .prepare("SELECT id FROM network_identity WHERE email = ?")
+    .bind("sec-admin@example.test")
+    .first<{ id: string }>();
+  await db
+    .prepare(
+      "INSERT INTO driver_profile (id, identity_id, work_copy_json, status, created_at, updated_at) VALUES ('dp_sec_admin_hat', ?, '{}', 'submitted', 1, 1)",
+    )
+    .bind(adminIdentity!.id)
+    .run();
+  /* والسائق الحقيقي (غير الإداري) يُبنى عبر المسار الطبيعي لدليل العموم. */
   adminDriverRefs = await createApprovedDriver(
-    { worker, adminCookie: secondAdminCookie },
-    "sec-admin@example.test",
-    "sec-admin",
+    { worker, adminCookie },
+    "sec-driver0@example.test",
+    "sec-driver0",
   );
 });
 
@@ -74,7 +80,7 @@ describe("AUTHZ-02 — the admin never reviews their own driver records", () => 
     const db = await rawDb(worker);
     await db
       .prepare("UPDATE driver_profile SET status = 'submitted' WHERE id = ?")
-      .bind(adminDriverRefs.driverProfileId)
+      .bind("dp_sec_admin_hat")
       .run();
     /* 4ب (08/12/2026): قرار التقديم v2 واحد (القبول بوثائقه داخل جسمه —
      * كان مسارا مراجعة driver/evidence/vehicle الثلاثة v1 المحذوفة)؛ حرس
@@ -82,14 +88,14 @@ describe("AUTHZ-02 — the admin never reviews their own driver records", () => 
     const review = await apiPost(
       worker,
       adminCookie,
-      `/api/admin/delivery-v2/applications/${adminDriverRefs.driverProfileId}/accept`,
+      `/api/admin/delivery-v2/applications/dp_sec_admin_hat/accept`,
       { evidence: [] },
     );
     expect(review.status).toBe(403);
     expect(((await review.json()) as { error: { code: string } }).error.code).toBe("forbidden");
     const after = await db
       .prepare("SELECT status FROM driver_profile WHERE id = ?")
-      .bind(adminDriverRefs.driverProfileId)
+      .bind("dp_sec_admin_hat")
       .first<{ status: string }>();
     expect(after?.status).toBe("submitted");
   });
@@ -99,14 +105,14 @@ describe("AUTHZ-02 — the admin never reviews their own driver records", () => 
     const rejectReview = await apiPost(
       worker,
       adminCookie,
-      `/api/admin/delivery-v2/applications/${adminDriverRefs.driverProfileId}/reject`,
+      `/api/admin/delivery-v2/applications/dp_sec_admin_hat/reject`,
       { reason: "رفض ذاتي" },
     );
     expect(rejectReview.status).toBe(403);
     expect(((await rejectReview.json()) as { error: { code: string } }).error.code).toBe("forbidden");
     const after = await db
       .prepare("SELECT status FROM driver_profile WHERE id = ?")
-      .bind(adminDriverRefs.driverProfileId)
+      .bind("dp_sec_admin_hat")
       .first<{ status: string }>();
     expect(after?.status).toBe("submitted");
   });
