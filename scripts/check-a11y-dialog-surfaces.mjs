@@ -168,6 +168,16 @@ const CLASSIFIED_DIALOG_SURFACES = [
   },  /* لوحة الإدارة — الخطوة 5 (أ.6، 12/12/2026): ورقة سبب قرارات إيقاف صفحة الشخص
    * بنمط الورقات القائمة نفسه (تطابق بايت أوراق A-03/A-04/A-07)؛
    * صنّفت في نفس-الـPR الذي أدخلها (قاعدة الحارس). */
+  /* لوحة الإدارة — ثغورة الخطوة 5 (أ.6 — Q129، 12/12/2026): ورقة إلغاء
+   * الحجز الجاري في عرض الحجز — نمط الأوراق القائمة نفسه؛ صنّفت في نفس-الـPR (قاعدة الحارس). */
+  {
+    file: "pages/admin/AdminBookingViewPage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة إلغاء الحجز الجاري (أ.6 — ثغورة الخطوة 5) inline (نمط micro-confirm-box ونمط أوراق A-03/A-04/A-07 القائمة نفسه)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
   {
     file: "pages/admin/AdminPersonPage.tsx",
     role: "alertdialog",

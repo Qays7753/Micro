@@ -31,6 +31,7 @@ export {
   ADMIN_LISTING_STATUS_LABELS,
   adminSearchKindOf,
   adminSearchReady,
+  cancelAdminBooking,
   fetchAdminBookingView,
   fetchAdminListingView,
   fetchAdminPerson,
