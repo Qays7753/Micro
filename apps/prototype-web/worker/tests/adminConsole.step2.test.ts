@@ -767,23 +767,34 @@ describe("أ.14 — رفض صورة السوق ورفع الإيقاف وإعا�
 /* ─── أ.12.10: الإعدادات قبل/بعد + السبق ────────────────────────────── */
 
 describe("أ.12.10 — الإعدادات: القيمة قبل وبعد والسبب في السجل", () => {
-  it("التحديث الأول (بلا قيمة سابقة) ثم الثاني: before/after صادقة والسبب إن أُرسل", async () => {
+  it("التحديث بلا سبب مرفوض (400 — أ.14.4 أصبح إلزامياً في الخطوة 3)، ومع السبب قبل/after صادقة", async () => {
     const first = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
       value: 30,
       reason: "ضبط مبدئي للاختبار",
     });
     expect(first.status).toBe(200);
+    /* الخطوة 3 (أ.14.4): السبب إلزامي بعد التقليم — بلا سبب أو بأقل من 3 أحرف رفض 400. */
     const second = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
       value: 60,
     });
-    expect(second.status).toBe(200);
+    expect(second.status).toBe(400);
+    const shortReason = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
+      value: 60,
+      reason: "  م  ",
+    });
+    expect(shortReason.status).toBe(400);
+    const third = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
+      value: 60,
+      reason: "زيادة مدة الاحتفاظ للفحص",
+    });
+    expect(third.status).toBe(200);
     const rows = await auditEvents("admin_setting_update");
     expect(rows).toHaveLength(2);
-    /* الأحدث أولاً: التحديث الثاني بلا سبب. */
+    /* الأحدث أولاً: التحديث الثالث بالسبب. */
     expect(rows[0].meta?.key).toBe("delivery.notifications_retention_days");
     expect(rows[0].meta?.before).toBe(30);
     expect(rows[0].meta?.after).toBe(60);
-    expect("reason" in (rows[0].meta ?? {})).toBe(false);
+    expect(rows[0].meta?.reason).toBe("زيادة مدة الاحتفاظ للفحص");
     expect(rows[1].meta?.before).toBeNull();
     expect(rows[1].meta?.after).toBe(30);
     expect(rows[1].meta?.reason).toBe("ضبط مبدئي للاختبار");

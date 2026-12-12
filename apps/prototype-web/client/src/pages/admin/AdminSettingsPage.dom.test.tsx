@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 /**
- * المهمة 5 — شاشة إعدادات الإدارة لقائمة مختبِري ديليفري v2:
- * تحميل القائمة، تحرير الإيميلات (سطر لكل إيميل)، الحفظ عبر الباب الإداري،
- * ورفض غير المشرف. لا يغيّر الشاشة المفتاح العام أبدًا.
+ * المهمة 5 + الخطوة 3 (أ.8 + أ.14.4): شاشة إعدادات الإدارة لقائمة مختبِري
+ * ديليفري v2 — تحميل القائمة، والسطر الثابت فوق الإعدادات، والحفظ يفتح
+ * ورقة «غيّر {الاسم}؟» فيها القيمة قبل وبعد والسبب الإلزامي (3 أحرف على
+ * الأقل بعد التقليم — القيمة الموحدة مع خادم الخطوة 2) ثم الإرسال مع
+ * السبب، ورفض غير المشرف. لا يغيّر الشاشة المفتاح العام أبدًا.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -44,7 +46,7 @@ afterEach(() => {
 });
 
 describe("المهمة 5 — شاشة إعدادات الإدارة", () => {
-  it("يحمّل القائمة ويحفظ الإيميلات بعد تحريرها — سطرًا لكل إيميل", async () => {
+  it("يحمّل القائمة ويعرض السطر الثابت فوق الإعدادات", async () => {
     render(<AdminSettingsPage />);
     await waitFor(() => expect(screen.getByTestId("admin-testers-input")).toBeTruthy());
     await waitFor(() =>
@@ -52,19 +54,61 @@ describe("المهمة 5 — شاشة إعدادات الإدارة", () => {
         "tester@example.test",
       ),
     );
+    expect(screen.getByTestId("admin-settings-steady-line").textContent).toBe(
+      "إدارة الأقسام تعمل دائماً، مهما كانت هذه المفاتيح.",
+    );
+  });
+
+  it("الحفظ يفتح ورقة السبب: قبل/بعد ظاهران والزر مقفول دون 3 أحرف (أ.8/أ.14.4)", async () => {
+    render(<AdminSettingsPage />);
+    await waitFor(() => expect(screen.getByTestId("admin-testers-input")).toBeTruthy());
 
     fireEvent.change(screen.getByTestId("admin-testers-input"), {
       target: { value: "tester@example.test\nsecond@example.test\n" },
     });
     fireEvent.click(screen.getByTestId("admin-testers-save"));
+    expect(screen.getByTestId("admin-settings-sheet")).toBeTruthy();
+    expect(screen.getByText("غيّر مختبِرو ديليفري v2؟")).toBeTruthy();
+    /* القيمة قبل وبعد ظاهرتان في الورقة. */
+    expect(screen.getByTestId("admin-settings-before-after").textContent).toContain("tester@example.test");
+    expect(screen.getByTestId("admin-settings-before-after").textContent).toContain("second@example.test");
+    /* السبب إلزامي: الزر مقفول والسبب القصير لا يكفي (3 أحرف على الأقل بعد التقليم). */
+    const confirm = screen.getByTestId("admin-settings-confirm") as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(screen.getByTestId("admin-settings-reason"), { target: { value: "م" } });
+    expect(confirm.disabled).toBe(true);
+    /* 3 أحرف تفتح الزر. */
+    fireEvent.change(screen.getByTestId("admin-settings-reason"), { target: { value: "abc" } });
+    expect(confirm.disabled).toBe(false);
+    /* التراجع يغلق الورقة بلا إرسال. */
+    fireEvent.click(screen.getByTestId("admin-settings-cancel"));
+    expect(screen.queryByTestId("admin-settings-sheet")).toBeNull();
+    expect(serviceMocks.updateAdminSetting).not.toHaveBeenCalled();
+  });
+
+  it("الإرسال يحمل القيمة والسبب معاً إلى باب الإدارة", async () => {
+    render(<AdminSettingsPage />);
+    await waitFor(() => expect(screen.getByTestId("admin-testers-input")).toBeTruthy());
+
+    fireEvent.change(screen.getByTestId("admin-testers-input"), {
+      target: { value: "tester@example.test\nsecond@example.test\n" },
+    });
+    fireEvent.click(screen.getByTestId("admin-testers-save"));
+    fireEvent.change(screen.getByTestId("admin-settings-reason"), {
+      target: { value: "إضافة مختبِر جديد للتجربة" },
+    });
+    fireEvent.click(screen.getByTestId("admin-settings-confirm"));
 
     await waitFor(() =>
-      expect(serviceMocks.updateAdminSetting).toHaveBeenCalledWith("delivery_v2_testers", [
-        "tester@example.test",
-        "second@example.test",
-      ]),
+      expect(serviceMocks.updateAdminSetting).toHaveBeenCalledWith(
+        "delivery_v2_testers",
+        ["tester@example.test", "second@example.test"],
+        "إضافة مختبِر جديد للتجربة",
+      ),
     );
     await waitFor(() => expect(screen.getByTestId("admin-testers-saved")).toBeTruthy());
+    /* بعد الحفظ تُغلق الورقة. */
+    expect(screen.queryByTestId("admin-settings-sheet")).toBeNull();
   });
 
   it("غير المشرف يرى الرفض الصادق ولا تُحمَّل القائمة", async () => {

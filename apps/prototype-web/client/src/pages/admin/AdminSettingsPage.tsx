@@ -6,6 +6,11 @@
  * `delivery_v2` يبقى false — هذه قائمة سماح خاصة بالمختبِرين فقط، والمقارنة
  * غير حساسة لحالة الأحرف على الخادم.
  *
+ * أ.8 + أ.14.4 (لوحة الإدارة — الخطوة 3): سطر ثابت فوق الإعدادات «إدارة
+ * الأقسام تعمل دائماً مهما كانت هذه المفاتيح»، والحفظ يطلب سبباً في ورقة
+ * «غيّر {الاسم}؟» فيها القيمة قبل وبعد والسبب وزر «غيّر الإعداد» — والسبب
+ * إلزامي على الخادم أيضاً بعد التقليم (3 أحرف على الأقل).
+ *
  * كل مسار الإعدادات محمي خادميًا (admin فقط)؛ غير المشرف يرى الرفض الصادق.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +19,13 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 
 const SETTING_KEY = "delivery_v2_testers";
+
+/** اسم الإعداد المعروض في ورقة التغيير (أ.8: «غيّر {الاسم}؟»). */
+const SETTING_NAME = "مختبِرو ديليفري v2";
+
+/** أقل طول للسبب بعد التقليم — القيمة الأكثر استعمالاً في شاشات الإدارة
+ * وخادم الخطوة 2 (المواصفة أ.5 تذكر 10؛ موثّق الفرق في تقرير الخطوة 3). */
+const REASON_MIN = 3;
 
 function parseEmails(text: string): string[] {
   const seen = new Set<string>();
@@ -34,12 +46,19 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  /* أ.8: ورقة السبب — تُفتح بالحفظ، وفيها القيمة قبل وبعد والسبب الإلزامي. */
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [beforeText, setBeforeText] = useState("");
+  const [afterText, setAfterText] = useState("");
+  const [beforeValue, setBeforeValue] = useState<unknown>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const value = await fetchAdminSetting(SETTING_KEY);
+      setBeforeValue(value);
       setText(Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").join("\n") : "");
     } catch {
       setError("تعذر تحميل قائمة المختبِرين الآن — أعد المحاولة.");
@@ -53,16 +72,39 @@ export default function AdminSettingsPage() {
     void load();
   }, [sessionLoading, session.authenticated, load]);
 
+  /* أ.8: الحفظ يفتح ورقة السبب — لا حفظ بلا سبب. */
+  function openChangeSheet(): void {
+    setError(null);
+    setSaved(false);
+    setReason("");
+    setBeforeText(
+      Array.isArray(beforeValue)
+        ? beforeValue.filter((v): v is string => typeof v === "string").join("\n")
+        : "",
+    );
+    setAfterText(parseEmails(text).join("\n"));
+    setSheetOpen(true);
+  }
+
+  function closeChangeSheet(): void {
+    setSheetOpen(false);
+  }
+
   async function save(): Promise<void> {
     setSaving(true);
     setError(null);
     setSaved(false);
     try {
-      const value = await updateAdminSetting(SETTING_KEY, parseEmails(text));
+      const value = await updateAdminSetting(SETTING_KEY, parseEmails(text), reason.trim());
       setText(Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").join("\n") : "");
+      setBeforeValue(value);
+      setBeforeText(
+        Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").join("\n") : "",
+      );
       setSaved(true);
+      setSheetOpen(false);
     } catch {
-      setError("تعذر حفظ القائمة — تأكد من أن كل سطر إيميل صالح ثم أعد المحاولة.");
+      setError("تعذر حفظ القائمة — تأكد من أن كل سطر إيميل صالح وأن السبب 3 أحرف على الأقل ثم أعد المحاولة.");
     } finally {
       setSaving(false);
     }
@@ -99,10 +141,15 @@ export default function AdminSettingsPage() {
   return (
     <section className="micro-page" data-testid="admin-settings-page">
       <div className="micro-page-heading">
-        <span className="micro-overline">لوحة المشرف</span>
+        <span className="micro-overline">لوحة الإدارة</span>
         <h1>إعدادات الإدارة</h1>
         <p>قائمة سماح خاصة بالمختبِرين — المفتاح العام لديليفري v2 يبقى مغلقًا.</p>
       </div>
+
+      {/* أ.8: السطر الثابت فوق الإعدادات. */}
+      <p className="admin-settings-steady-line" data-testid="admin-settings-steady-line">
+        إدارة الأقسام تعمل دائماً، مهما كانت هذه المفاتيح.
+      </p>
 
       <section className="micro-admin-section" aria-labelledby="admin-testers-title">
         <h2 id="admin-testers-title">مختبِرو ديليفري v2</h2>
@@ -126,7 +173,7 @@ export default function AdminSettingsPage() {
                 spellCheck={false}
               />
             </label>
-            <Button onClick={() => void save()} loading={saving} data-testid="admin-testers-save">
+            <Button onClick={openChangeSheet} data-testid="admin-testers-save">
               حفظ القائمة
             </Button>
             {saved ? (
@@ -138,6 +185,43 @@ export default function AdminSettingsPage() {
           </>
         )}
       </section>
+
+      {sheetOpen ? (
+        <section
+          className="admin-settings-sheet"
+          aria-label={`تغيير ${SETTING_NAME}`}
+          data-testid="admin-settings-sheet"
+        >
+          <h2>غيّر {SETTING_NAME}؟</h2>
+          <p className="admin-settings-value-pair" data-testid="admin-settings-before-after">
+            <bdi dir="ltr">قبل: {beforeText === "" ? "—" : beforeText.replace(/\n/g, "، ")}</bdi>
+            <bdi dir="ltr">بعد: {afterText === "" ? "—" : afterText.replace(/\n/g, "، ")}</bdi>
+          </p>
+          <label className="micro-field">
+            <span className="micro-field-label">السبب</span>
+            <textarea
+              data-testid="admin-settings-reason"
+              value={reason}
+              onChange={event => setReason(event.target.value)}
+              rows={3}
+            />
+          </label>
+          <div className="admin-settings-sheet-actions">
+            <Button
+              action="create"
+              loading={saving}
+              disabled={reason.trim().length < REASON_MIN}
+              onClick={() => void save()}
+              data-testid="admin-settings-confirm"
+            >
+              غيّر الإعداد
+            </Button>
+            <Button action="secondary" onClick={closeChangeSheet} data-testid="admin-settings-cancel">
+              تراجع
+            </Button>
+          </div>
+        </section>
+      ) : null}
     </section>
   );
 }

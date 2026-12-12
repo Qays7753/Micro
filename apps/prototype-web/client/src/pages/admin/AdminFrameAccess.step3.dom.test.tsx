@@ -1,0 +1,135 @@
+/** @vitest-environment jsdom */
+/**
+ * لوحة الإدارة — الخطوة 3 (أ.2.3): على التطبيق الحقيقي الكامل بحساب إدارة
+ * موثّق (جلسة مُحاكاة عند حد الخدمة نفسه): الإدارة تُعاد من أي مسار عادي
+ * إلى /admin والإطار يظهر بلا شريط مستخدم، وتصل إلى /market/review
+ * و/v2/admin/delivery بلا تحويل (المستثنى من التحويل حتى الخطوة 4)،
+ * والحساب العادي الذي يفتح /admin يرى الرفض الصادق.
+ */
+import "fake-indexeddb/auto";
+import React from "react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "@/App";
+
+const appNetworkMocks = vi.hoisted(() => ({
+  fetchSession: vi.fn(),
+  apiFetch: vi.fn(),
+}));
+
+vi.mock("@/application/network", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/network")>();
+  return {
+    ...actual,
+    fetchSession: appNetworkMocks.fetchSession,
+    apiFetch: appNetworkMocks.apiFetch,
+  };
+});
+
+/* jsdom يفتقر إلى matchMedia (يستخدمه ThemeContext ومطابقة التقليل الحركي). */
+beforeAll(() => {
+  if (!window.matchMedia) {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+  }
+});
+
+function navigateTo(path: string) {
+  window.history.pushState({}, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+async function mountApp() {
+  const utils = render(<App />);
+  await waitFor(
+    () => {
+      expect(screen.queryByText("جارٍ فتح مشروعك المحلي…")).toBeNull();
+    },
+    { timeout: 4000 },
+  );
+  return utils;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  appNetworkMocks.apiFetch.mockRejectedValue(new Error("network unavailable in jsdom"));
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+afterAll(() => {
+  window.history.pushState({}, "", "/");
+});
+
+describe("الخطوة 3 — الوصول (أ.2.3/أ.2.4) على التطبيق الحقيقي", () => {
+  it("الإدارة تُعاد من مسار عادي (/settings) إلى /admin والإطار يظهر بلا شريط مستخدم", async () => {
+    appNetworkMocks.fetchSession.mockResolvedValue({
+      authenticated: true,
+      isAdmin: true,
+      identity: { email: "admin@example.test", displayName: "قيس" },
+    });
+    navigateTo("/settings");
+    await mountApp();
+    expect(await screen.findByText("Micro · الإدارة", {}, { timeout: 4000 })).toBeTruthy();
+    expect(window.location.pathname).toBe("/admin");
+    expect(screen.getByTestId("admin-sidebar")).toBeTruthy();
+    expect(screen.queryByTestId("micro-logo-menu-button")).toBeNull();
+  });
+
+  it("حساب الإدارة يفتح /market/review فيصل إليها ولا يُعاد", async () => {
+    appNetworkMocks.fetchSession.mockResolvedValue({
+      authenticated: true,
+      isAdmin: true,
+      identity: { email: "admin@example.test", displayName: "قيس" },
+    });
+    navigateTo("/market/review");
+    await mountApp();
+    expect(await screen.findByTestId("market-review-page", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.queryByText("Micro · الإدارة")).toBeNull();
+    expect(screen.queryByTestId("admin-sidebar")).toBeNull();
+    expect(window.location.pathname).toBe("/market/review");
+  });
+
+  it("حساب الإدارة يفتح /v2/admin/delivery فيصل إليها ولا يُعاد", async () => {
+    appNetworkMocks.fetchSession.mockResolvedValue({
+      authenticated: true,
+      isAdmin: true,
+      identity: { email: "admin@example.test", displayName: "قيس" },
+    });
+    navigateTo("/v2/admin/delivery");
+    await mountApp();
+    /* بوابة المفتاح الصادقة تحسم عرضها (فشل الشبكة في jsdom حالة صادقة) —
+     * المهم: لا تحويل إلى /admin ولا إطار إداري. */
+    await waitFor(() => {
+      expect(document.querySelector(".admin-frame")).toBeNull();
+    });
+    expect(window.location.pathname).toBe("/v2/admin/delivery");
+    expect(screen.queryByText("Micro · الإدارة")).toBeNull();
+  });
+
+  it("الحساب العادي يفتح /admin فيرى الرفض الصادق (أ.2.4)", async () => {
+    appNetworkMocks.fetchSession.mockResolvedValue({
+      authenticated: true,
+      isAdmin: false,
+      identity: { email: "user@example.test", displayName: "مستخدم" },
+    });
+    navigateTo("/admin");
+    await mountApp();
+    expect(await screen.findByTestId("admin-access-refusal", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText("هذا الحساب ليس حساب إدارة.")).toBeTruthy();
+    expect(screen.getByTestId("admin-back-to-micro")).toBeTruthy();
+  });
+});
