@@ -86,10 +86,10 @@ describe("check-a11y-dialog-surfaces (R11 W4-0 interaction-model census guard)",
      * بـ«بانتظارك» (تعودان في البحث وصفحة الشخص — أ.6/الخطوة 5) فصار
      * السجل 11 سطحًا؛ إزالة الصفين موثقة في نفس-الـPR (قاعدة الحارس).
      * موثق نفس-الـPR وفق بروتوكول الحارس. */
-    expect(stdout).toMatch(/11 سطحًا حواريًا مصنفًا/);
+    expect(stdout).toMatch(/12 سطحًا حواريًا مصنفًا/); /* لوحة الإدارة — الخطوة 5 (نفس-الـPR 12/12/2026): 11→12 — ورقة سبب قرارات صفحة الشخص (أ.6) صنفت بنمط أوراق A-03/A-04/A-07 القائمة نفسها. */
     const { ok, stats } = checkA11yDialogSurfaces(ROOT);
     expect(ok).toBe(true);
-    expect(stats.classified).toBe(11); /* الخطوة 4 (نفس-الـPR 12/12/2026): 13→11 — صفحتا المشرف المحذوفتان مع استبدال لوحة /admin. */
+    expect(stats.classified).toBe(12); /* الخطوة 5 (نفس-الـPR 12/12/2026): 11→12 — ورقة سبب قرارات صفحة الشخص (أ.6) بنمط الأوراق القائمة. */ /* الخطوة 4 (نفس-الـPR 12/12/2026): 13→11 — صفحتا المشرف المحذوفتان مع استبدال لوحة /admin. */
   });
 
   it("extracts string and expression dialog declarations from JSX", () => {

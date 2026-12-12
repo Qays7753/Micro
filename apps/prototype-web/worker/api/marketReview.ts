@@ -314,10 +314,18 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
     typeof body.reason === "string" && body.reason.trim().length > 0
       ? body.reason.trim().slice(0, 1000)
       : null;
-  if (!["approve", "changes_requested", "reject", "admin_suspend"].includes(action ?? "")) {
+  if (!["approve", "changes_requested", "reject", "admin_suspend", "unsuspend"].includes(action ?? "")) {
     throw new HttpError(400, "bad_request", { field: "action" });
   }
-  if ((action === "changes_requested" || action === "reject" || action === "admin_suspend") && !reason) {
+  /* الخطوة 5 (أ.6): «أعد الإعلان» — السبب إلزامي في الإعادة كما في الرفع
+   * (أ.14 قرار 3: قرار بلا توثيق لا يبقى في السجل الدائم). */
+  if (
+    (action === "changes_requested" ||
+      action === "reject" ||
+      action === "admin_suspend" ||
+      action === "unsuspend") &&
+    !reason
+  ) {
     throw new HttpError(400, "bad_request", { field: "reason" });
   }
   const now = nowMs();
@@ -609,13 +617,34 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
         throw new HttpError(409, "conflict", { reason: "media_not_pending" });
       }
     }
-  } else {
+  } else if (action === "admin_suspend") {
     await db(ctx)
       .prepare(
         "UPDATE supplier_listing SET status = 'admin_suspended', review_reason = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ?",
       )
       .bind(reason, auth.identityId, now, now, listingId)
       .run();
+  } else {
+    /* الخطوة 5 (أ.6): «أعد الإعلان» — CAS على الحالة الإدارية الموقوفة،
+     * ولا يعود إلا ما كان منشوراً قبل إيقافه (published_at ليس فارغاً) —
+     * الإعلان الذي لم يُنشر قط يمر بالمراجعة لا يقفز فوق بوابة النشر.
+     * نمط رفع إيقاف المورد نفسه: سبب إلزامي وحادث إشراف وسطر سجل
+     * وإشعار للمورد — بلا أي جدول جديد. */
+    if (status !== "admin_suspended") {
+      throw new HttpError(409, "conflict", { reason: `listing_status_${status}` });
+    }
+    if (listing.published_at === null || listing.published_at === undefined) {
+      throw new HttpError(409, "conflict", { reason: "listing_never_published" });
+    }
+    const restored = await db(ctx)
+      .prepare(
+        "UPDATE supplier_listing SET status = 'approved_for_publish', review_reason = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ? AND status = 'admin_suspended'",
+      )
+      .bind(reason, auth.identityId, now, now, listingId)
+      .run();
+    if (Number(restored.meta?.changes ?? 0) !== 1) {
+      throw new HttpError(409, "conflict", { reason: "listing_status_changed" });
+    }
   }
   await moderationEvent(db(ctx), "supplier_listing", listingId, auth.identityId, action ?? "", reason, now);
   await notify(

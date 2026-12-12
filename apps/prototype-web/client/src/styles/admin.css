@@ -629,3 +629,217 @@
   border-color: var(--color-danger-text);
   color: var(--color-danger-text);
 }
+
+/* ============================================================================
+   الخطوة 5 (أ.6): حقل البحث في الشريط العلوي — كل شاشة إدارة، والاختصار «/».
+   ---------------------------------------------------------------------------- */
+
+.admin-search {
+  position: relative;
+  flex: 1;
+  max-width: 480px;
+  margin-inline-start: var(--space-4);
+}
+
+.admin-search__input {
+  width: 100%;
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.admin-search__input:focus-visible {
+  outline: 2px solid var(--color-brand-text);
+  outline-offset: 1px;
+}
+
+.admin-search__dropdown {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 60dvh;
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: 0 4px 16px var(--vf-scrim);
+}
+
+.admin-search__message {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.admin-search__section-title {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.admin-search__option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.admin-search__option[data-active="true"] {
+  background: var(--color-bg-canvas);
+  outline: 1px solid var(--color-border);
+}
+
+.admin-search__option-hint {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* ============================================================================
+   الخطوة 5 (أ.6): صفحة الشخص — البيانات والصفات وقرارات الإيقاف.
+   ---------------------------------------------------------------------------- */
+
+.admin-person-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.admin-person-facts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.admin-person-facts dt {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-person-facts dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.admin-person-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.admin-person-projects ul,
+.admin-person-listings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-person-projects li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.admin-person-listing-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.admin-person-listing-title {
+  font-weight: 600;
+}
+
+.admin-person-listing-id {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  word-break: break-all;
+}
+
+.admin-person-listing-status {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-person-empty {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.admin-person-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.admin-person-sheet h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.admin-person-hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* رابط نصي داخل إشعار (رابط الحالة الإدارية في عرض الحجز). */
+.admin-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-brand-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* مؤشر فلتر الشخص في السجل (أ.6 — الخطوة 5). */
+.admin-audit-person-filter {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}

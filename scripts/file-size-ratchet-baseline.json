@@ -1082,6 +1082,14 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/worker/api/adminSearch.ts": {
+      "nbLoc": 550,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx": {
+      "nbLoc": 413,
+      "band": "WATCH"
     }
   }
 }

@@ -142,7 +142,7 @@ export function AdminDriverReviewPage({
       /* لوحة الإدارة (أ.3/الخطوة 4): الوضع المضمّن لا ينتقل خارج الشاشة —
        * القرار يُخبر «بانتظارك» فتتحدث قائمتها ويعود إليها على الهاتف. */
       if (embedded) onDecided?.();
-      else navigate("/v2/admin/delivery/requests");
+      else navigate("/admin/delivery/requests");
     } catch (cause) {
       if (embedded && cause instanceof ApiError && cause.status === 409) onStale?.();
       setError(t("verr.generic"));
@@ -161,7 +161,7 @@ export function AdminDriverReviewPage({
     try {
       await rejectDeliveryApplication(driverProfileId, rejectReason.trim(), fixSteps);
       if (embedded) onDecided?.();
-      else navigate("/v2/admin/delivery/requests");
+      else navigate("/admin/delivery/requests");
     } catch (cause) {
       if (embedded && cause instanceof ApiError && cause.status === 409) onStale?.();
       setError(t("verr.generic"));

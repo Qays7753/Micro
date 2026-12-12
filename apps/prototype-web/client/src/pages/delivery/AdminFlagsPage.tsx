@@ -99,8 +99,8 @@ export function AdminFlagsPage({
               onClick={() =>
                 navigate(
                   row.side === "driver"
-                    ? `/v2/admin/delivery/drivers/${row.driverProfileId ?? ""}`
-                    : `/v2/admin/delivery/projects/${row.projectId ?? ""}`,
+                    ? `/admin/delivery/drivers/${row.driverProfileId ?? ""}`
+                    : `/admin/delivery/projects/${row.projectId ?? ""}`,
                 )
               }
             >

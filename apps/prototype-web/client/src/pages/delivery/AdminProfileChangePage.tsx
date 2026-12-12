@@ -83,7 +83,7 @@ export function AdminProfileChangePage({
       await acceptDeliveryProfileChange(changeId, []);
       /* لوحة الإدارة (أ.3/الخطوة 4): الوضع المضمّن لا ينتقل خارج الشاشة. */
       if (embedded) onDecided?.();
-      else navigate("/v2/admin/delivery/requests?filter=edits");
+      else navigate("/admin/delivery/requests?filter=edits");
     } catch (cause) {
       if (embedded && cause instanceof ApiError && cause.status === 409) onStale?.();
       setError(t("verr.generic"));
@@ -102,7 +102,7 @@ export function AdminProfileChangePage({
     try {
       await rejectDeliveryProfileChange(changeId, reason.trim());
       if (embedded) onDecided?.();
-      else navigate("/v2/admin/delivery/requests?filter=edits");
+      else navigate("/admin/delivery/requests?filter=edits");
     } catch (cause) {
       if (embedded && cause instanceof ApiError && cause.status === 409) onStale?.();
       setError(t("verr.generic"));
@@ -130,7 +130,7 @@ export function AdminProfileChangePage({
       <button
         type="button"
         className="micro-dl-link"
-        onClick={() => navigate(`/v2/admin/delivery/drivers/${detail.driverProfileId}`)}
+        onClick={() => navigate(`/admin/delivery/drivers/${detail.driverProfileId}`)}
         data-testid="a04-driver-log"
       >
         {t("a04.driver_log")}

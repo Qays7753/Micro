@@ -10,7 +10,7 @@ import { AdminDriverRequestsPage } from "@/pages/delivery/AdminDriverRequestsPag
 
 const wouterMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
-  location: "/v2/admin/delivery/requests",
+  location: "/admin/delivery/requests",
   search: "",
 }));
 
@@ -80,7 +80,7 @@ describe("A-02 طلبات السائقين", () => {
     expect(row.textContent).toContain("تكرار");
     expect(row.textContent).toContain("منذ 5 دقائق");
     fireEvent.click(row);
-    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/admin/delivery/requests/d1");
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/admin/delivery/requests/d1");
   });
 
   it("رقاقة التعديلات تعرض صف التعديل وتفتح A-04", async () => {
@@ -89,7 +89,7 @@ describe("A-02 طلبات السائقين", () => {
     fireEvent.click(screen.getByTestId("a02-filter-edits"));
     await waitFor(() => expect(screen.getByTestId("a02-edit-row")).toBeTruthy());
     fireEvent.click(screen.getByTestId("a02-edit-row"));
-    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/admin/delivery/changes/c1");
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/admin/delivery/changes/c1");
   });
 
   it("الفراغ الصادق «لا توجد طلبات.»", async () => {

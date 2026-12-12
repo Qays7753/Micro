@@ -33,6 +33,7 @@ export const ACTION_LABELS: Record<string, string> = {
   review_listing_changes_requested: "طلب تعديل إعلان",
   review_listing_reject: "رفض إعلان",
   review_listing_admin_suspend: "إيقاف إعلان",
+  review_listing_unsuspend: "إعادة إعلان",
   review_media_approve: "قبول صورة",
   review_media_reject: "رفض صورة",
   review_report_acknowledge: "إشعار بلاغ",
@@ -49,13 +50,18 @@ export const ACTION_LABELS: Record<string, string> = {
 };
 
 /** أنواع الموضوعات التي لها شاشة متاحة اليوم — الباقي بلا رابط.
- * الخطوة 4 (أ.13): الروابط إلى المسارات الجديدة داخل الإطار الإداري. */
+ * الخطوة 4 (أ.13): الروابط إلى المسارات الجديدة داخل الإطار الإداري.
+ * الخطوة 5 (أ.6): الهوية إلى صفحة الشخص، والإعلان إلى عرضه المركز،
+ * والحجز إلى عرضه للقراءة (المعرّف bkg_… يعمل في النقطة نفسها). */
 export const SUBJECT_ROUTES: Partial<Record<string, (objectId: string) => string>> = {
   driver_profile: objectId => `/admin/delivery/drivers/${objectId}`,
   driver_profile_change: objectId => `/admin/delivery/changes/${objectId}`,
   delivery_admin_case: objectId => `/admin/delivery/cases/${objectId}`,
   network_project: objectId => `/admin/delivery/projects/${objectId}`,
   network_settings: () => "/admin/settings",
+  network_identity: objectId => `/admin/people/${objectId}`,
+  supplier_listing: objectId => `/admin/market/review/listing/${objectId}`,
+  delivery_booking: objectId => `/admin/delivery/bookings/${objectId}`,
 };
 
 export const OBJECT_TYPE_LABELS: Record<string, string> = {

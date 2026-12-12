@@ -111,7 +111,7 @@ describe("A-11 الإشارات المتكررة", () => {
     fireEvent.click(screen.getByTestId("a11-side-projects"));
     expect(screen.getByText(/ورشة النجارة/)).toBeTruthy();
     fireEvent.click(screen.getByTestId("a11-row"));
-    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/admin/delivery/projects/prj-1");
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/admin/delivery/projects/prj-1");
   });
 
   it("الفراغ الصادق: لا أحد بلغ العتبة", async () => {
@@ -129,7 +129,7 @@ describe("A-12 الوثائق", () => {
     expect(screen.getByTestId("a12-expired").textContent).toContain("منتهية");
     expect(screen.getByTestId("a12-expiring").textContent).toContain("تنتهي خلال 30 يوماً");
     fireEvent.click(screen.getAllByTestId("a12-row")[0]!.querySelector("button")!);
-    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/admin/delivery/drivers/drv-1");
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/admin/delivery/drivers/drv-1");
   });
 
   it("الفراغ الصادق", async () => {

@@ -97,7 +97,7 @@ export function AdminDriversPage() {
               <button
                 type="button"
                 className="micro-dl-task-row"
-                onClick={() => navigate(`/v2/admin/delivery/drivers/${driver.driverProfileId}`)}
+                onClick={() => navigate(`/admin/delivery/drivers/${driver.driverProfileId}`)}
                 data-testid="a05-driver-row"
               >
                 <span className="micro-dl-body-strong">{driver.displayName ?? ""}</span>

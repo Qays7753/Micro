@@ -165,6 +165,16 @@ const CLASSIFIED_DIALOG_SURFACES = [
     model: "NESTED_CONFIRM",
     focusContract:
       "none by design — ورقة تأكيد الإيقاف A-07 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },  /* لوحة الإدارة — الخطوة 5 (أ.6، 12/12/2026): ورقة سبب قرارات إيقاف صفحة الشخص
+   * بنمط الورقات القائمة نفسه (تطابق بايت أوراق A-03/A-04/A-07)؛
+   * صنّفت في نفس-الـPR الذي أدخلها (قاعدة الحارس). */
+  {
+    file: "pages/admin/AdminPersonPage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة سبب قرارات إيقاف صفحة الشخص أ.6 inline (نمط micro-confirm-box ونمط أوراق A-03/A-04/A-07 القائمة نفسه)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
   },
 ];
 

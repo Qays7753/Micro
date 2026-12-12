@@ -72,6 +72,9 @@ import { registerAdminAuditRoutes } from "./api/adminAudit.ts";
 /* لوحة الإدارة — الخطوة 4 (أ.4): نقطة «بانتظارك» — قراءة موحدة للطوابير
  * القائمة، بلا جدول جديد وبلا استلام وبلا تأجيل. */
 import { adminAwaitingQueue } from "./api/adminAwaiting.ts";
+/* لوحة الإدارة — الخطوة 5 (أ.6): نقطة البحث الواحدة ونقطة الشخص وعرض
+ * الحجز للقراءة وعرض الإعلان — قراءات وحدها على الجداول القائمة. */
+import { adminBookingView, adminListingView, adminPerson, adminSearch } from "./api/adminSearch.ts";
 import { getPushConfig, registerPushSubscription, removePushSubscription } from "./webPush.ts";
 
 /** Resolve the session then run the handler with it (uniform auth guard). */
@@ -378,6 +381,25 @@ export function buildRouter(): ApiRouter {
   router.get(
     "api/admin/awaiting",
     authedRoute((ctx, auth) => adminAwaitingQueue(ctx, auth)),
+  );
+  // لوحة الإدارة — الخطوة 5 (أ.6): البحث في الشريط العلوي وصفحة الشخص
+  // وعرض الحجز وعرض الإعلان — قراءات للمدير وحده من المصادر القائمة
+  // نفسها (نقطة فحص المدير الواحدة داخل كل نقطة، بلا جدول جديد).
+  router.get(
+    "api/admin/search",
+    authedRoute((ctx, auth) => adminSearch(ctx, auth)),
+  );
+  router.get(
+    "api/admin/people/:id",
+    authedRoute((ctx, auth) => adminPerson(ctx, auth)),
+  );
+  router.get(
+    "api/admin/booking-view/:ref",
+    authedRoute((ctx, auth) => adminBookingView(ctx, auth)),
+  );
+  router.get(
+    "api/admin/listing-view/:id",
+    authedRoute((ctx, auth) => adminListingView(ctx, auth)),
   );
   registerMarketRoutes(router);
   registerDeliveryRoutes(router);

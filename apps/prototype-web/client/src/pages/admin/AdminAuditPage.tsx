@@ -9,7 +9,7 @@
  * شاشة له بعد يظهر بلا رابط (لا روابط ميتة).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { apiFetch } from "@/application/network";
 import { formatLocalDateTime } from "@/presentation/formatters";
 import { LocalDateField } from "@/components/forms/LocalDateField";
@@ -44,9 +44,12 @@ interface AuditQuery {
   from: string;
   to: string;
   objectId: string;
+  /** الخطوة 5 (أ.6): فلتر الشخص من رابط «سجله» في صفحة الشخص — يأتي من
+   * *مسار* الصفحة (?person=…) فلا يُحرّك من حقول النموذج. */
+  person: string | null;
 }
 
-const EMPTY_QUERY: AuditQuery = { section: "", from: "", to: "", objectId: "" };
+const EMPTY_QUERY: AuditQuery = { section: "", from: "", to: "", objectId: "", person: null };
 
 /** أقسام الفلتر (أ.7) — أسماؤها كما في المواصفة. */
 const SECTION_OPTIONS: readonly { value: string; label: string }[] = [
@@ -67,13 +70,15 @@ function eventTimeLabel(createdAt: number): string {
   return formatLocalDateTime(new Date(createdAt).toISOString()) ?? "—";
 }
 
-/** فلتر التاريخ: من منتصف ليل اليوم (UTC) — الفارغ لا يُرسل. */
+/** فلتر التاريخ: من منتصف ليل اليوم (UTC) — الفارغ لا يُرسل. وفلتر الشخص
+ * يُرسل كما جاء من الرابط (أ.6 — الخطوة 5). */
 function queryFor(query: AuditQuery, page: number): string {
   const params = new URLSearchParams();
   if (query.section !== "") params.set("section", query.section);
   if (query.from !== "") params.set("from", String(new Date(query.from).getTime()));
   if (query.to !== "") params.set("to", String(new Date(query.to).getTime() + 86_399_999));
   if (query.objectId.trim() !== "") params.set("objectId", query.objectId.trim());
+  if (query.person !== null) params.set("person", query.person);
   params.set("page", String(page));
   return `/api/admin/audit?${params.toString()}`;
 }
@@ -86,9 +91,13 @@ function valueLabel(value: unknown): string {
 
 export default function AdminAuditPage() {
   const { session, loading: sessionLoading, failed: sessionFailed } = useNetworkSession();
+  /* الخطوة 5 (أ.6): فلتر الشخص يأتي من رابط «سجله» في صفحة الشخص (?person=…) —
+   * يُطبّق فور فتح الصفحة ويُزال بزر «مسح الفلاتر» بالعودة إلى مسار السجل.
+   * (useSearch من wouter — فالـuseLocation يعيد المسار بلا الاستعلام.) */
+  const personParam = new URLSearchParams(useSearch()).get("person");
   const [, navigate] = useLocation();
   const [draft, setDraft] = useState<AuditQuery>(EMPTY_QUERY);
-  const [applied, setApplied] = useState<AuditQuery>(EMPTY_QUERY);
+  const [applied, setApplied] = useState<AuditQuery>({ ...EMPTY_QUERY, person: personParam });
   const [page, setPage] = useState(1);
   const [events, setEvents] = useState<AuditEvent[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -109,6 +118,11 @@ export default function AdminAuditPage() {
       });
   }, []);
 
+  /* الرابط نفسه قد يتغير (شخص آخر من صفحة شخصية أخرى) — الفلتر يتبعه. */
+  useEffect(() => {
+    setApplied(current => (current.person === personParam ? current : { ...current, person: personParam }));
+  }, [personParam]);
+
   useEffect(() => {
     if (sessionLoading || !session.authenticated || session.isAdmin !== true) return;
     load(applied, page);
@@ -117,7 +131,8 @@ export default function AdminAuditPage() {
   const applyFilters = () => {
     setPage(1);
     setExpandedId(null);
-    setApplied({ ...draft });
+    /* فلتر الشخص من الرابط يبقى مع فلاتر النموذج — هما يؤلفان معاً. */
+    setApplied({ ...draft, person: applied.person });
   };
 
   const resetFilters = () => {
@@ -125,6 +140,8 @@ export default function AdminAuditPage() {
     setPage(1);
     setExpandedId(null);
     setApplied(EMPTY_QUERY);
+    /* فلتر الشخص جاء من المسار — مسحه يعيد إلى مسار السجل المجرد. */
+    if (personParam !== null) navigate("/admin/audit");
   };
 
   const goToPage = (nextPage: number) => {
@@ -173,6 +190,12 @@ export default function AdminAuditPage() {
         <p>كل قرار وإجراء إداري — الأحدث أولاً، 50 لكل صفحة.</p>
       </div>
 
+      {/* الخطوة 5 (أ.6): مؤشر فلتر الشخص النشط من رابط «سجله». */}
+      {applied.person !== null ? (
+        <p className="admin-audit-person-filter" data-testid="admin-audit-person-filter">
+          السجل مفلتر بشخص — اضغط «مسح الفلاتر» لعرض كل السجل.
+        </p>
+      ) : null}
       <form
         className="admin-audit-filters"
         data-testid="admin-audit-filters"

@@ -10,15 +10,23 @@
  * القديمة تعمل وتحوّل المدير إلى نظائره هنا (MicroRouter). شاشات التوصيل
  * هنا خلف الجلسة (requireSession) وبلا بوابة المفتاح (أ.9): الإدارة لا
  * تمر على مفاتيح ميزات المستخدمين.
+ *
+ * الخطوة 5 (أ.6/أ.13): صفحة الشخص /admin/people/:id، وعرض الحجز للقراءة
+ * /admin/delivery/bookings/:bookingNo، وعرض الإعلان المركز
+ * /admin/market/review/listing/:id — روابط مباشرة تعمل بالتحديث من
+ * نتائج البحث وصفحة الشخص والسجل.
  */
 import { lazy, Suspense } from "react";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useParams } from "wouter";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { requireSession } from "@/app/RequireNetworkSession";
 
 const AdminAwaitingPage = lazy(() => import("@/pages/admin/AdminAwaitingPage"));
 const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage"));
 const AdminAuditPage = lazy(() => import("@/pages/admin/AdminAuditPage"));
+/* الخطوة 5 (أ.6): صفحة الشخص وعرض الحجز للقراءة. */
+const AdminPersonPage = lazy(() => import("@/pages/admin/AdminPersonPage"));
+const AdminBookingViewPage = lazy(() => import("@/pages/admin/AdminBookingViewPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 /* أ.13 (الخطوة 4): الشاشات القائمة نفسها تدخل الإطار — بلا نسخ. مراجعة
  * السوق بوضع التضمين (زر «رجوع» يختفي لأن الإطار يوفر التنقل). */
@@ -67,6 +75,13 @@ const SessionedAdminDriverLogPage = requireSession(AdminDriverLogPage);
 const SessionedAdminSuspendDriverPage = requireSession(AdminSuspendDriverPage);
 const SessionedAdminCaseDetailPage = requireSession(AdminCaseDetailPage);
 const SessionedAdminProjectPage = requireSession(AdminProjectPage);
+const SessionedAdminPersonPage = requireSession(AdminPersonPage);
+/* الخطوة 5 (أ.6): عرض الإعلان المركز في غلاف مراجعة السوق — الشاشة
+ * القائمة نفسها بوضع التضمين والتركيز. */
+function AdminListingFocusRoute() {
+  const params = useParams<{ listingId?: string }>();
+  return <MarketReview embedded focus={{ kind: "listing", id: params.listingId ?? "" }} />;
+}
 const SessionedAdminFlagsPage = requireSession(AdminFlagsPage);
 
 /** فرع الإدارة في الموجّه: الإطار يغلّف مسارات /admin وحدها. */
@@ -79,8 +94,22 @@ export function AdminRouter() {
           <Route path="/admin" component={AdminAwaitingPage} />
           <Route path="/admin/settings" component={AdminSettingsPage} />
           <Route path="/admin/audit" component={AdminAuditPage} />
+          {/* الخطوة 5 (أ.6): صفحة الشخص — من البحث وكل رابط اسم شخص. */}
+          <Route path="/admin/people/:identityId">
+            <SessionedAdminPersonPage />
+          </Route>
+          {/* الخطوة 5 (أ.6/أ.11 البند 5): عرض الحجز للقراءة — الشاشة نفسها بلا
+           * شريط قرار للحجز الذي ليس لدى الإدارة. */}
+          <Route
+            path="/admin/delivery/bookings/:bookingNo"
+            component={requireSession(AdminBookingViewPage)}
+          />
           {/* أ.13: السوق والتوصيل داخل الإطار — الشاشات القائمة نفسها. */}
           <Route path="/admin/market/review" component={() => <MarketReview embedded />} />
+          {/* الخطوة 5 (أ.6): عرض الإعلان المركز — من البحث وصفوف إعلانات الشخص. */}
+          <Route path="/admin/market/review/listing/:listingId">
+            <AdminListingFocusRoute />
+          </Route>
           <Route path="/admin/delivery" component={requireSession(AdminDeliveryPage)} />
           <Route path="/admin/delivery/requests" component={requireSession(AdminDriverRequestsPage)} />
           <Route path="/admin/delivery/requests/:id">
