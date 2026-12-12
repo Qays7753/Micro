@@ -69,6 +69,9 @@ import {
   suspendIdentity,
 } from "./api/adminPanel.ts";
 import { registerAdminAuditRoutes } from "./api/adminAudit.ts";
+/* لوحة الإدارة — الخطوة 4 (أ.4): نقطة «بانتظارك» — قراءة موحدة للطوابير
+ * القائمة، بلا جدول جديد وبلا استلام وبلا تأجيل. */
+import { adminAwaitingQueue } from "./api/adminAwaiting.ts";
 import { getPushConfig, registerPushSubscription, removePushSubscription } from "./webPush.ts";
 
 /** Resolve the session then run the handler with it (uniform auth guard). */
@@ -369,6 +372,12 @@ export function buildRouter(): ApiRouter {
       "admin-booking-cancel",
       authedRoute((ctx, auth) => adminCancelBooking(ctx, auth)),
     ),
+  );
+  // لوحة الإدارة — الخطوة 4 (أ.4): «بانتظارك» — الصفوف الموحدة من كل
+  // الطوابير القائمة (المدير وحده — نقطة فحص المدير الواحدة داخلها).
+  router.get(
+    "api/admin/awaiting",
+    authedRoute((ctx, auth) => adminAwaitingQueue(ctx, auth)),
   );
   registerMarketRoutes(router);
   registerDeliveryRoutes(router);
