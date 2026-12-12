@@ -18115,6 +18115,25 @@
         "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
         "ocRef": "ADMIN-001"
       }
+    },
+    {
+      "id": "admin-step3-2026-12-12-microrouter-admin-branch",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 586,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 3 (a.3 by owner decision D-010): the router-level split that moves every /admin path onto the independent admin shell — the isAdminPath branch check, the AdminRouteBarrier wrap (a.2.3) and the admin shell import replace the two in-shell admin routes and their lazy imports; net +11 nbLOC, no route semantics changed for the regular app; from equals the baseline measurement value (ledger anchor rule: from == baseline value)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 3 (D-010) — this entry is part of the step-3 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.2.3/a.3 (D-010); docs/admin/TRACKER.md step 3",
+        "ocRef": "ADMIN-001"
+      }
     }
   ]
 }
