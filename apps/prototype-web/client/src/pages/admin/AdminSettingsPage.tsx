@@ -141,7 +141,7 @@ export default function AdminSettingsPage() {
   return (
     <section className="micro-page" data-testid="admin-settings-page">
       <div className="micro-page-heading">
-        <span className="micro-overline">لوحة الإدارة</span>
+        <span className="micro-overline">لوحة المشرف</span>
         <h1>إعدادات الإدارة</h1>
         <p>قائمة سماح خاصة بالمختبِرين — المفتاح العام لديليفري v2 يبقى مغلقًا.</p>
       </div>
