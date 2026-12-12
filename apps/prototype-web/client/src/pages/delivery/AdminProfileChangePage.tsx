@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
+import { ApiError } from "@/application/network";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import {
@@ -24,9 +25,22 @@ const FIELD_LABELS: Record<string, () => string> = {
   evidence: () => t("a03.documents_section"),
 };
 
-export function AdminProfileChangePage() {
+export function AdminProfileChangePage({
+  id: idProp,
+  embedded = false,
+  onDecided,
+  onStale,
+}: {
+  /** وضع التضمين (أ.3/الخطوة 4): المعرّف كخاصية من «بانتظارك» بدل المسار. */
+  id?: string;
+  embedded?: boolean;
+  /** بعد قرار: تُحدّث قائمة «بانتظارك» (وعلى الهاتف يعود إليها). */
+  onDecided?: () => void;
+  /** قرار على عنصر لم يعد ينتظر (409): رسالة الصدق وتحديث القائمة (أ.5). */
+  onStale?: () => void;
+} = {}) {
   const params = useParams<{ id?: string }>();
-  const changeId = params.id ?? "";
+  const changeId = idProp ?? params.id ?? "";
   const [, navigate] = useLocation();
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [detail, setDetail] = useState<AdminChangeDetail | null>(null);
@@ -67,8 +81,11 @@ export function AdminProfileChangePage() {
     setError(null);
     try {
       await acceptDeliveryProfileChange(changeId, []);
-      navigate("/v2/admin/delivery/requests?filter=edits");
-    } catch {
+      /* لوحة الإدارة (أ.3/الخطوة 4): الوضع المضمّن لا ينتقل خارج الشاشة. */
+      if (embedded) onDecided?.();
+      else navigate("/admin/delivery/requests?filter=edits");
+    } catch (cause) {
+      if (embedded && cause instanceof ApiError && cause.status === 409) onStale?.();
       setError(t("verr.generic"));
     } finally {
       setBusy(false);
@@ -84,8 +101,10 @@ export function AdminProfileChangePage() {
     setError(null);
     try {
       await rejectDeliveryProfileChange(changeId, reason.trim());
-      navigate("/v2/admin/delivery/requests?filter=edits");
-    } catch {
+      if (embedded) onDecided?.();
+      else navigate("/admin/delivery/requests?filter=edits");
+    } catch (cause) {
+      if (embedded && cause instanceof ApiError && cause.status === 409) onStale?.();
       setError(t("verr.generic"));
     } finally {
       setBusy(false);
@@ -111,7 +130,7 @@ export function AdminProfileChangePage() {
       <button
         type="button"
         className="micro-dl-link"
-        onClick={() => navigate(`/v2/admin/delivery/drivers/${detail.driverProfileId}`)}
+        onClick={() => navigate(`/admin/delivery/drivers/${detail.driverProfileId}`)}
         data-testid="a04-driver-log"
       >
         {t("a04.driver_log")}

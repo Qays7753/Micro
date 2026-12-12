@@ -23,6 +23,7 @@ import type { Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { requireAdmin } from "../auth/admin.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_TTL_DAYS = 7;
@@ -37,7 +38,7 @@ export async function createDriverInvitation(
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as { expiresInDays?: unknown };
   const days = body.expiresInDays === undefined ? DEFAULT_TTL_DAYS : body.expiresInDays;
   if (typeof days !== "number" || !Number.isInteger(days) || days < 1 || days > MAX_TTL_DAYS) {
@@ -126,7 +127,7 @@ export async function cancelDriverInvitation(
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const code = ctx.params.code!;
   const now = nowMs();
   const row = await db(ctx)

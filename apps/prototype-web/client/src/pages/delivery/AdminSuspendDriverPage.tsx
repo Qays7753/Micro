@@ -60,7 +60,7 @@ export function AdminSuspendDriverPage() {
     setError(null);
     try {
       await suspendDeliveryDriver(driverProfileId, reason.trim());
-      navigate(`/v2/admin/delivery/drivers/${driverProfileId}`);
+      navigate(`/admin/delivery/drivers/${driverProfileId}`);
     } catch {
       setError(t("verr.generic"));
     } finally {

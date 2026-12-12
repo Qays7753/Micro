@@ -16,7 +16,6 @@
  */
 
 import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
-import { isAdminIdentity } from "../../authorization.ts";
 import { HttpError } from "../../http.ts";
 
 export interface UnifiedProject {
@@ -67,8 +66,8 @@ export async function listProjects(db: Db, ownerIdentityId: string): Promise<Uni
  * existing rows inside the same statement batch; the UNIQUE(owner, ordinal)
  * index is the structural cap — a third project fails closed (409) even if
  * two creations race, because both would land on ordinal 3... which the
- * CHECK rejects outright. Admin identities hold no business roles and are
- * refused (the same posture as workspaces).
+ * CHECK rejects outright. أ.2.1 (لوحة الإدارة): حساب الإدارة يُرفض من
+ * الحارس الموحد عند مدخل المسار (worker/auth/admin.ts) لا هنا.
  */
 export async function createProject(
   db: Db,
@@ -77,13 +76,6 @@ export async function createProject(
   now: number,
   randomToken: (byteLength?: number) => string,
 ): Promise<UnifiedProject> {
-  // The administration account holds no business roles (the same posture as
-  // the explicit workspace creation).
-  if (await isAdminIdentity(db, ownerIdentityId)) {
-    throw new HttpError(403, "admin_identity_forbidden", {
-      reason: "admin_account_holds_no_business_roles",
-    });
-  }
   const name = validateProjectName(rawName);
   const existing = await listProjects(db, ownerIdentityId);
   if (existing.length >= 2) {

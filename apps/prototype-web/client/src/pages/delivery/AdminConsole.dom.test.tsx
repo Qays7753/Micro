@@ -13,7 +13,7 @@ import { AdminSuspendDriverPage } from "@/pages/delivery/AdminSuspendDriverPage"
 
 const wouterMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
-  location: "/v2/admin/delivery",
+  location: "/admin/delivery",
   search: "",
   params: {} as Record<string, string>,
 }));
@@ -117,7 +117,7 @@ describe("A-05 كل السائقين", () => {
     expect(row.textContent).toContain("السائق 1042");
     expect(row.textContent).toContain("مقبول");
     fireEvent.click(row);
-    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/admin/delivery/drivers/d1");
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/admin/delivery/drivers/d1");
   });
 });
 

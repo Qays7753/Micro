@@ -1,0 +1,434 @@
+/**
+ * لوحة الإدارة — الخطوة 4 (أ.4): نقطة «بانتظارك» الواحدة.
+ *
+ * قائمة واحدة تجمع الطوابير الموجودة اليوم من السوق والتوصيل — بلا جدول
+ * عناصر عمل جديد وبلا استلام وبلا تأجيل: تقرأ الطوابير القائمة نفسها
+ * (خدمات القوائم الحالية كما هي: listAdminCases وlistApplications و
+ * listRepeatFlags وlistDriverDocuments وlistRouteRequests، وثلاث قراءات
+ * سوق على الجداول نفسها التي تقرأ منها نقطة مراجعة السوق) وتعيد صفوفاً
+ * موحدة: النوع، والقسم، والفئة، والموضوع ورقمه، والسطر، وتاريخ الإنشاء،
+ * والرابط الذي يفتحه داخل الإطار.
+ *
+ * قواعد أ.4 الملزمة هنا:
+ *  - «عنصر واحد لكل سبب»: بلاغات الإعلان نفسه صف واحد بعددها (GROUP BY
+ *    object_id)، وصور الإعلان المنشور صف لكل إعلان بعدد صوره، وصور
+ *    الإعلان قيد المراجعة داخل صفه (لا صف صور منفصل له — دمج أ.5).
+ *  - «لا يُعدّ العنصر مرتين إن ظهر في طابورين» (أ.11 البند 3): القراءة
+ *    من الشاشات المرجع وحدها (A-08/A-02/A-11/A-12/A-13 ومراجعة السوق)
+ *    لا من طوابير لوحة /admin القديمة — فلا ازدواج أصلاً.
+ *  - «الترتيب: الفئة أولاً ثم الأقدم»: الفئات الأربع بأرقامها، وضمن
+ *    الفئة الأقدم أولاً (الوثائق استثناء موثق: ترتيبها بأقرب انتهاء لأنها
+ *    بلا قرار — طابعها موعد لا عمر).
+ *  - «فشل مصدر واحد لا يُسقط القائمة»: كل مصدر في حوضه الخاص؛ الفاشل
+ *    يُعلن برمزه في failed والباقي يعود.
+ *  - المدير وحده (نقطة فحص المدير الواحدة من الخطوة 2 — requireAdmin).
+ *
+ * مصادر أ.4 الاثنا عشر بعد حذف المركبات والتوثيق بقرار D-009 (أ.14):
+ * حجز لدى الإدارة، وبلاغ حجز، وبلاغ إعلان فيه احتيال، واعتراض، وتقديم
+ * سائق، وتعديل ملف سائق، وإعلان قيد المراجعة (بصوره داخله — أ.5)، وصور
+ * جديدة لإعلان منشور، وبلاغ إعلان غير الاحتيال، وإشارة متكررة، ووثيقة
+ * تنتهي، وطلب سائق لطريق.
+ */
+import { nowMs } from "../clock.ts";
+import type { Db } from "../db/db.ts";
+import { jsonResponse } from "../http.ts";
+import type { RouteContext } from "../router.ts";
+import type { AuthenticatedContext } from "../auth/session.ts";
+import { requireAdmin } from "../auth/admin.ts";
+import { listAdminCases } from "../application/delivery/adminCases.ts";
+import { listApplications } from "../application/delivery/driverAdminReview.ts";
+import {
+  listDriverDocuments,
+  listRepeatFlags,
+  listRouteRequests,
+} from "../application/delivery/adminLists.ts";
+
+/** أقسام لوحة الإدارة كما تُعرض في الفلتر (أ.4). */
+export type AdminAwaitingSection = "market" | "delivery";
+
+/** صف موحد واحد من صفوف «بانتظارك» (أ.4). */
+export interface AdminAwaitingRow {
+  /** مفتاح الصف الثابت: `${type}:${targetId}`. */
+  id: string;
+  /** رمز النوع الثابت (مرجعه الجزء 6 من المواصفة). */
+  type: string;
+  /** اسم النوع كما يظهر للمدير: «حجز لدى الإدارة». */
+  typeName: string;
+  section: AdminAwaitingSection;
+  /** 1 أغراض ومبالغ وسلامة، 2 ينتظرون قراراً، 3 محتوى وجودة، 4 متابعة. */
+  category: 1 | 2 | 3 | 4;
+  /** وقت دخول العنصر الطابور (مللي) — أو null حين لا وقت له (الوثائق). */
+  createdAt: number | null;
+  /** موعد الانتهاء للوثائق (مللي) — مفتاح ترتيبها وعرضها، وإلا null. */
+  deadlineAt: number | null;
+  /** الموضوع ورقمه: «الحجز 20931 · نقل أثاث». */
+  subject: string;
+  /** سطر القائمة: «مورد جديد · 6 صور» — أو null حين لا معلومة إضافية. */
+  line: string | null;
+  /** عدد المجمّع حين يُجمع السبب (بلاغات الإعلان، صور الإعلان) — وإلا null. */
+  count: number | null;
+  /** الرابط الذي يفتحه الصف داخل الإطار. */
+  href: string;
+  /** معرّف ما يفتحه الصف (شاشة القرار) — لوضع التضمين في الواجهة. */
+  targetId: string;
+}
+
+/** رموز المصادر التسعة كما تُعلن في failed عند فشل مصدر واحد (أ.4). */
+export type AdminAwaitingSourceCode =
+  | "cases"
+  | "driver_applications"
+  | "driver_changes"
+  | "market_listings"
+  | "market_media"
+  | "market_reports"
+  | "flags"
+  | "documents"
+  | "route_requests";
+
+/** أسباب البلاغ التي تجعل بلاغ الإعلان «فيه احتيال» (فئة 1 — أ.4).
+ *
+ * مجموعة أسباب البلاغ المغلقة اليوم (reportListing): misleading و
+ * out_of_scope وspam وcontact_issue وother — لا مفتاح احتيال فيها بعد،
+ * فلا تُولَّد فئة 1 لبلاغات الإعلان ببيانات اليوم؛ الحارس هنا جاهز
+ * للقيمة التي يقررها المالك حين تُضاف، بلا تحويل انتقائي لمفتاح قائم
+ * (لا يُعدّ «مضلل» احتيالاً). */
+const FRAUD_REPORT_REASONS: readonly string[] = ["fraud"];
+
+const CASE_KIND_LABELS: Record<string, string> = {
+  problem: "هناك مشكلة",
+  not_arrived: "الغرض لم يصل",
+  stuck: "عالقة",
+  no_show_objection: "اعتراض لم يحضر",
+  rating_objection: "اعتراض تقييم",
+  report: "بلاغ",
+};
+
+/** حد القراءة لكل مصدر — كنقطة الطوابير القائمة نفسها (اللوحة القديمة). */
+const SOURCE_LIMIT = 100;
+
+/** إسناد صف التاريخ إلى نص كنوني بأرقام غربية: 2027-01-05. */
+function isoDate(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+async function readDeliveryCases(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* A-08 المرجع نفسه — كل الحالات المفتوحة (listAdminCases "all"). */
+  const cases = await listAdminCases(db, "all");
+  for (const item of cases.slice(0, SOURCE_LIMIT)) {
+    const kindLabel = CASE_KIND_LABELS[item.kind] ?? item.kind;
+    const subject = `الحجز ${item.bookingNo}` + (item.projectName ? ` · ${item.projectName}` : "");
+    const isDispute = item.kind === "no_show_objection" || item.kind === "rating_objection";
+    const isReport = item.kind === "report";
+    rows.push({
+      id: `${isDispute ? "delivery.dispute" : isReport ? "delivery.booking_report" : "delivery.case"}:${item.caseId}`,
+      type: isDispute ? "delivery.dispute" : isReport ? "delivery.booking_report" : "delivery.case",
+      typeName: isDispute ? "اعتراض" : isReport ? "بلاغ حجز" : "حجز لدى الإدارة",
+      section: "delivery",
+      /* الفئة: الحجز والبلاغ أغراض ومبالغ وسلامة (1)، والاعتراض شخص ينتظر قراراً (2). */
+      category: isDispute ? 2 : 1,
+      createdAt: item.openedAt,
+      deadlineAt: null,
+      subject,
+      line: kindLabel,
+      count: null,
+      href: `/admin/delivery/cases/${item.caseId}`,
+      targetId: item.caseId,
+    });
+  }
+}
+
+async function readDriverApplications(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* A-02 المرجع — الجديد والمُعاد تقديمه معاً (كل تقديم بانتظار قرار). */
+  const [fresh, resubmitted] = await Promise.all([
+    listApplications(db, "new"),
+    listApplications(db, "resubmitted"),
+  ]);
+  const applications = [...fresh.applications, ...resubmitted.applications];
+  for (const item of applications.slice(0, SOURCE_LIMIT)) {
+    const subject = `السائق ${item.driverNo ?? "—"}${item.displayName ? ` · ${item.displayName}` : ""}`;
+    rows.push({
+      id: `delivery.driver.application:${item.driverProfileId}`,
+      type: "delivery.driver.application",
+      typeName: "تقديم سائق",
+      section: "delivery",
+      category: 2,
+      createdAt: item.submittedAt,
+      deadlineAt: null,
+      subject,
+      line: item.homeGovernorate ?? null,
+      count: null,
+      href: `/admin/delivery/requests/${item.driverProfileId}`,
+      targetId: item.driverProfileId,
+    });
+  }
+}
+
+async function readDriverChanges(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* A-02 المرجع — تعديلات الملف المعلقة. */
+  const { edits } = await listApplications(db, "edits");
+  for (const item of edits.slice(0, SOURCE_LIMIT)) {
+    const subject = `السائق ${item.driverNo ?? "—"}${item.displayName ? ` · ${item.displayName}` : ""}`;
+    rows.push({
+      id: `delivery.driver.change:${item.changeId}`,
+      type: "delivery.driver.change",
+      typeName: "تعديل ملف سائق",
+      section: "delivery",
+      category: 2,
+      createdAt: item.createdAt,
+      deadlineAt: null,
+      subject,
+      line: null,
+      count: null,
+      href: `/admin/delivery/changes/${item.changeId}`,
+      targetId: item.changeId,
+    });
+  }
+}
+
+interface ListingQueueRow {
+  id: string;
+  title: string;
+  status: string;
+  revision_status: string;
+  submitted_at: number | null;
+  pending_photos: number;
+  has_published: number;
+}
+
+async function readMarketListings(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* جدول مراجعة السوق نفسه (supplier_listing قيد المراجعة) مع عدد صوره
+   * المعلقة داخل الصف (أ.5) وعَلَم أول إعلان للمورد — الاستعلامات نفسها
+   * التي تقرأ منها نقطة مراجعة السوق (adminPanel/reviewQueue). */
+  const listings = await db
+    .prepare(
+      "SELECT l.id, l.title, l.status, l.revision_status, l.submitted_at, " +
+        "(SELECT COUNT(*) FROM listing_media lm JOIN media_object m ON m.id = lm.media_id " +
+        "WHERE lm.listing_id = l.id AND m.status = 'pending' AND m.purpose = 'market_listing_media') AS pending_photos, " +
+        "(SELECT COUNT(*) FROM supplier_listing o WHERE o.supplier_profile_id = l.supplier_profile_id " +
+        "AND o.id != l.id AND o.status = 'approved_for_publish' AND o.published_at IS NOT NULL) AS has_published " +
+        "FROM supplier_listing l WHERE l.status = 'submitted' OR l.revision_status IN ('submitted','renewal_requested') " +
+        "ORDER BY l.submitted_at LIMIT " +
+        SOURCE_LIMIT,
+    )
+    .all<ListingQueueRow>();
+  for (const listing of listings.results.slice(0, SOURCE_LIMIT)) {
+    /* سطر القائمة (6.1 أ): «مورد جديد» أو «تعديل لإعلان منشور»، وعدد
+     * الصور؛ والإعلان الجديد من مورد منشور له من قبل سطره الصادق. */
+    const isRevision =
+      listing.revision_status === "submitted" || listing.revision_status === "renewal_requested";
+    const lineKind = isRevision
+      ? "تعديل لإعلان منشور"
+      : Number(listing.has_published) > 0
+        ? "إعلان جديد"
+        : "مورد جديد";
+    const photos = Number(listing.pending_photos);
+    rows.push({
+      id: `market.listing.review:${listing.id}`,
+      type: "market.listing.review",
+      typeName: "إعلان قيد المراجعة",
+      section: "market",
+      category: 2,
+      createdAt: listing.submitted_at === null ? null : Number(listing.submitted_at),
+      deadlineAt: null,
+      subject: `الإعلان · ${listing.title}`,
+      line: photos > 0 ? `${lineKind} · ${photos} صور` : lineKind,
+      count: photos > 0 ? photos : null,
+      href: "/admin/market/review",
+      targetId: listing.id,
+    });
+  }
+}
+
+interface MediaQueueRow {
+  listing_id: string | null;
+  title: string | null;
+  status: string | null;
+  n: number;
+  first_at: number;
+}
+
+async function readMarketMedia(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* طابور الصور المنفصل يبقى للصور المضافة إلى إعلان منشور فقط (أ.5/أ.4):
+   * صور الإعلان قيد المراجعة داخل صفه، والمعلّقة بلا إعلان صفوفها
+   * الخاصة — مجموعة واحدة لكل إعلان بعدد صورها. */
+  const media = await db
+    .prepare(
+      "SELECT lm.listing_id, l.title, l.status, COUNT(*) AS n, MIN(m.created_at) AS first_at " +
+        "FROM media_object m JOIN listing_media lm ON lm.media_id = m.id " +
+        "LEFT JOIN supplier_listing l ON l.id = lm.listing_id " +
+        "WHERE m.status = 'pending' AND m.purpose = 'market_listing_media' " +
+        "GROUP BY lm.listing_id, l.title, l.status",
+    )
+    .all<MediaQueueRow>();
+  for (const mediaRow of media.results.slice(0, SOURCE_LIMIT)) {
+    /* صور الإعلان قيد المراجعة (غير المنشور) داخل صف الإعلان نفسه لا هنا. */
+    if (mediaRow.listing_id !== null && mediaRow.status !== "approved_for_publish") continue;
+    const photos = Number(mediaRow.n);
+    rows.push({
+      id: `market.listing.photos:${mediaRow.listing_id ?? "unattached"}`,
+      type: "market.listing.photos",
+      typeName: "صور جديدة لإعلان منشور",
+      section: "market",
+      category: 3,
+      createdAt: Number(mediaRow.first_at),
+      deadlineAt: null,
+      subject: mediaRow.listing_id === null ? "صور بلا إعلان" : `الإعلان · ${mediaRow.title ?? "—"}`,
+      line: `${photos} صور جديدة`,
+      count: photos,
+      href: "/admin/market/review",
+      targetId: mediaRow.listing_id ?? "",
+    });
+  }
+}
+
+interface ReportQueueRow {
+  object_id: string;
+  title: string | null;
+  n: number;
+  first_at: number;
+  has_fraud: number;
+}
+
+async function readMarketReports(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* بلاغات مراجعة السوق المفتوحة — عنصر واحد لكل إعلان بعدد بلاغاته،
+   * وفئته 1 إن كان أحد بلاغاته «احتيال» وإلا 3 (6.1 د وأ.4). */
+  const reports = await db
+    .prepare(
+      "SELECT r.object_id, l.title, COUNT(*) AS n, MIN(r.created_at) AS first_at, " +
+        `MAX(CASE WHEN r.reason IN (${FRAUD_REPORT_REASONS.map(() => "?").join(",")}) THEN 1 ELSE 0 END) AS has_fraud ` +
+        "FROM market_report r LEFT JOIN supplier_listing l ON l.id = r.object_id " +
+        "WHERE r.status = 'open' GROUP BY r.object_id, l.title ORDER BY first_at LIMIT " +
+        SOURCE_LIMIT,
+    )
+    .bind(...FRAUD_REPORT_REASONS)
+    .all<ReportQueueRow>();
+  for (const report of reports.results.slice(0, SOURCE_LIMIT)) {
+    const count = Number(report.n);
+    const hasFraud = Number(report.has_fraud) > 0;
+    rows.push({
+      id: `market.listing.report:${report.object_id}`,
+      type: "market.listing.report",
+      typeName: "بلاغ عن إعلان",
+      section: "market",
+      category: hasFraud ? 1 : 3,
+      createdAt: Number(report.first_at),
+      deadlineAt: null,
+      subject: `الإعلان · ${report.title ?? report.object_id}`,
+      line: `${count} بلاغات` + (hasFraud ? " · فيه احتيال" : ""),
+      count,
+      href: "/admin/market/review",
+      targetId: report.object_id,
+    });
+  }
+}
+
+async function readFlags(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* A-11 المرجع — الإشارات المتكررة (سائقون ومشاريع). */
+  const flags = await listRepeatFlags(db);
+  for (const item of flags.slice(0, SOURCE_LIMIT)) {
+    const subject =
+      item.side === "driver"
+        ? `السائق ${item.driverNo ?? "—"}${item.name && item.name !== "—" ? ` · ${item.name}` : ""}`
+        : `المشروع · ${item.name}`;
+    rows.push({
+      id: `delivery.flag:${item.side}:${item.driverProfileId ?? item.projectId ?? ""}`,
+      type: "delivery.flag",
+      typeName: "إشارة متكررة",
+      section: "delivery",
+      category: 3,
+      createdAt: item.lastAt,
+      deadlineAt: null,
+      subject,
+      line: `${item.flags} إشارات · ${item.bookings} حجوزات`,
+      count: item.flags,
+      href: "/admin/delivery/flags",
+      targetId: item.driverProfileId ?? item.projectId ?? "",
+    });
+  }
+}
+
+async function readDocuments(db: Db, now: number, rows: AdminAwaitingRow[]): Promise<void> {
+  /* A-12 المرجع — المنتهية وتنتهي خلال 30 يوماً (لا قرار — متابعة). */
+  const documents = await listDriverDocuments(db, now);
+  for (const item of documents.slice(0, SOURCE_LIMIT)) {
+    const subject = `السائق ${item.driverNo ?? "—"}${item.driverName && item.driverName !== "—" ? ` · ${item.driverName}` : ""}`;
+    rows.push({
+      id: `delivery.document:${item.evidenceId}`,
+      type: "delivery.document",
+      typeName: "وثيقة تنتهي",
+      section: "delivery",
+      category: 4,
+      /* الوثيقة بلا «عمر طابور» — موعدها انتهاؤها: الترتيب والسطر بها. */
+      createdAt: null,
+      deadlineAt: item.expiresAt,
+      subject,
+      line: item.expired
+        ? `${item.category} · منتهية`
+        : `${item.category} · تنتهي ${isoDate(item.expiresAt)}`,
+      count: null,
+      href: "/admin/delivery/documents",
+      targetId: item.evidenceId,
+    });
+  }
+}
+
+async function readRouteRequests(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
+  /* A-13 المرجع — طلبات سائق لطريق مجمّعة بالطريق. */
+  const routes = await listRouteRequests(db);
+  for (const item of routes.slice(0, SOURCE_LIMIT)) {
+    rows.push({
+      id: `delivery.route_request:${item.fromGovernorate}|${item.toGovernorate}`,
+      type: "delivery.route_request",
+      typeName: "طلب سائق لطريق",
+      section: "delivery",
+      category: 4,
+      createdAt: item.lastRequestAt,
+      deadlineAt: null,
+      subject: `${item.fromGovernorate} ← ${item.toGovernorate}`,
+      line: `${item.requests} طلبات من ${item.projects} مشاريع`,
+      count: item.requests,
+      href: "/admin/delivery/route-requests",
+      targetId: `${item.fromGovernorate}|${item.toGovernorate}`,
+    });
+  }
+}
+
+/**
+ * GET /api/admin/awaiting — «بانتظارك» (أ.4): الصفوف الموحدة من كل الطوابير
+ * القائمة، بلا جدول جديد. فشل مصدر واحد لا يُسقط القائمة: الباقي يعود
+ * مع رمز المصدر الفاشل في failed.
+ */
+export async function adminAwaitingQueue(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  requireAdmin(auth);
+  const db = ctx.env.DB;
+  const now = nowMs();
+  const rows: AdminAwaitingRow[] = [];
+  const failed: AdminAwaitingSourceCode[] = [];
+
+  const sources: { code: AdminAwaitingSourceCode; run: () => Promise<void> }[] = [
+    { code: "cases", run: () => readDeliveryCases(db, rows) },
+    { code: "driver_applications", run: () => readDriverApplications(db, rows) },
+    { code: "driver_changes", run: () => readDriverChanges(db, rows) },
+    { code: "market_listings", run: () => readMarketListings(db, rows) },
+    { code: "market_media", run: () => readMarketMedia(db, rows) },
+    { code: "market_reports", run: () => readMarketReports(db, rows) },
+    { code: "flags", run: () => readFlags(db, rows) },
+    { code: "documents", run: () => readDocuments(db, now, rows) },
+    { code: "route_requests", run: () => readRouteRequests(db, rows) },
+  ];
+  for (const source of sources) {
+    try {
+      await source.run();
+    } catch {
+      failed.push(source.code);
+    }
+  }
+
+  /* الترتيب: الفئة أولاً، ثم الأقدم أولاً داخل الفئة (أ.4) — والوثائق
+   * (الفئة 4) بمعرّفها الموعد: أقرب انتهاء أولاً. */
+  const sortKey = (row: AdminAwaitingRow): number =>
+    row.deadlineAt ?? row.createdAt ?? Number.MAX_SAFE_INTEGER;
+  rows.sort((a, b) => (a.category !== b.category ? a.category - b.category : sortKey(a) - sortKey(b)));
+
+  return jsonResponse({ rows, failed, computedAt: now });
+}

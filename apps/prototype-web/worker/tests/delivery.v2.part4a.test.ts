@@ -295,7 +295,7 @@ async function bookingEvents(bookingId: string): Promise<{ event_type: string }[
 }
 
 describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", () => {
-  it("المفتاح مغلق: مسارات 4أ العشرة فاشلة مغلقة", async () => {
+  it("المفتاح مغلق: مسارات الأطراف فاشلة مغلقة؛ ومسارات الإدارة تعمل (أ.9)", async () => {
     const db = await rawDb(worker);
     await putSetting(db, "delivery_v2", false, "test", 1);
     const closedProposal = await apiPost(worker, ownerCookie, "/api/delivery-v2/bookings/bk-x/proposal", {
@@ -331,23 +331,28 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
       `/api/delivery-v2/driver-picker?projectId=${projectId}`,
     );
     expect(closedPicker.status).toBe(503);
+    /* أ.9 (لوحة الإدارة — D-008): الإدارة لا تمر على المفتاح — القرار
+     * الإداري على حالة مجهولة صار 404 صادقاً (فحص المدير ناجح ثم الحالة
+     * غير موجودة) لا 503 مفتاحاً. */
     const closedDecision = await apiPost(
       worker,
       adminCookie,
       "/api/admin/delivery-v2/cases/cs-x/rating-decision",
       { decision: "remove", note: "..." },
     );
-    expect(closedDecision.status).toBe(503);
+    expect(closedDecision.status).toBe(404);
     const closedFlags = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/flags");
-    expect(closedFlags.status).toBe(503);
+    expect(closedFlags.status).toBe(200);
+    /* بقية مسارات الإدارة (أ.9): كلها تعمل والمفتاح مغلق — التجاهل بلا
+     * معرف سائق يُرفض 400 صادقاً لا 503 مفتاحاً. */
     const closedIgnore = await apiPost(worker, adminCookie, "/api/admin/delivery-v2/flags/ignore", {
       side: "driver",
     });
-    expect(closedIgnore.status).toBe(503);
+    expect(closedIgnore.status).toBe(400);
     const closedDocuments = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/documents");
-    expect(closedDocuments.status).toBe(503);
+    expect(closedDocuments.status).toBe(200);
     const closedRouteRequests = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/route-requests");
-    expect(closedRouteRequests.status).toBe(503);
+    expect(closedRouteRequests.status).toBe(200);
     await enableDeliveryV2();
   });
 

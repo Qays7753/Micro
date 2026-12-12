@@ -446,6 +446,10 @@ export async function suspendProjectDeliveryApi(
   });
 }
 
-export async function restoreProjectDeliveryApi(projectId: string): Promise<void> {
-  await apiFetch(`/api/admin/delivery-v2/projects/${projectId}/restore`, { method: "POST" });
+/** أ.14 قرار 3 (لوحة الإدارة — D-009): سبب إعادة الحجز إلزامي (3-300). */
+export async function restoreProjectDeliveryApi(projectId: string, reason: string): Promise<void> {
+  await apiFetch(`/api/admin/delivery-v2/projects/${projectId}/restore`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
 }

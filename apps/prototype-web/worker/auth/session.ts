@@ -7,6 +7,7 @@
 
 import { randomToken, sha256Hex } from "../crypto.ts";
 import { SESSION_TTL_MS } from "../env.ts";
+import { identityHoldsBusinessRole } from "../authorization.ts";
 import type { Db } from "../db/db.ts";
 
 export interface SessionIdentityRow {
@@ -193,11 +194,13 @@ export async function bootstrapFirstAdmin(
     .prepare("SELECT COUNT(*) AS n FROM network_membership WHERE role = 'admin' AND status = 'active'")
     .first<Record<string, unknown>>();
   if (Number(adminCount?.n ?? 0) > 0) return { granted: false, reason: "admin_exists" };
-  const businessRole = await db
-    .prepare("SELECT 1 AS ok FROM workspace_member WHERE identity_id = ? AND status = 'active' LIMIT 1")
-    .bind(identityId)
-    .first<Record<string, unknown>>();
-  if (businessRole !== null) return { granted: false, reason: "business_role_present" };
+  /* أ.2.2 (لوحة الإدارة — D-008): الشرط الموحد لكل منح إدارة — الحساب
+   * الذي له أي دور تجاري (عضوية مشروع أو ملف مورد أو ملف سائق) لا يُمنح
+   * الإدارة أبداً. نفس الشرط الذي يرفض الأعمال التجارية لحساب الإدارة
+   * في الاتجاه المعاكس (authorization.ts — identityHoldsBusinessRole). */
+  if (await identityHoldsBusinessRole(db, identityId)) {
+    return { granted: false, reason: "business_role_present" };
+  }
   await db
     .prepare(
       "INSERT INTO network_membership (identity_id, role, status, granted_by, granted_at) VALUES (?, 'admin', 'active', 'bootstrap', ?) " +

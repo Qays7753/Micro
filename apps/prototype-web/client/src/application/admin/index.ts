@@ -1,18 +1,51 @@
 /**
  * باب لوحة المشرف (Post-Group 6 continuous completion — G02/Q129،
- * 2026-11-22): وحدة منفصلة في الكود يسهل فصلها لاحقًا كما يفرض القرار —
- * الطوابير مع الأعمار، البحث عن مستخدم، سجل القرارات، إيقاف هوية كاملة
- * بسبب، والإلغاء الإداري لحجز جارٍ. توسيع سطحه تعديل مقصود بنفس الـPR
- * (PC-3). لا قراءة ولا كتابة لسجل مالي في Manage من هذا البيت أبدًا.
+ * 2026-11-22): وحدة منفصلة في الكود يسهل فصلها لاحقًا كما يفرض القرار.
+ *
+ * لوحة الإدارة — الخطوة 4 (أ.4/أ.13): لوحة /admin القديمة استُبدلت
+ * بـ«بانتظارك» — طوابيرها في القراءة الموحدة (adminAwaitingService)،
+ * وبحث المستخدمين وإيقافهم في البحث وصفحة الشخص (أ.6، الخطوة 5)،
+ * وسجل القرارات في السجل (أ.7 — الخطوة 3). بقيت هنا قراءة الإعداد
+ * وتحديثه (شاشة الإعدادات داخل الإطار) وخدمة «بانتظارك» الجديدة.
  */
 
+export { fetchAdminSetting, updateAdminSetting } from "./adminPanelService";
+/* الخطوة 4 (أ.4): «بانتظارك» — الصفوف الموحدة من النقطة الخادمية الواحدة. */
 export {
-  fetchAdminQueues,
-  fetchAdminDecisions,
-  searchAdminUsers,
+  fetchAdminAwaiting,
+  failedSectionsOf,
+  awaitingAgeLabel,
+  isAwaitingAgeAlerted,
+  AWAITING_AGE_ALERT_MS,
+  AWAITING_CATEGORY_TITLES,
+  AWAITING_SECTION_LABELS,
+} from "./adminAwaitingService";
+export type {
+  AdminAwaitingRow,
+  AdminAwaitingResponse,
+  AdminAwaitingSectionFilter,
+} from "./adminAwaitingService";
+/* الخطوة 5 (أ.6): البحث وصفحة الشخص وعرض الحجز وعرض الإعلان — وقرارات
+ * صفحة الشخص الثلاثة عبر النقاط القائمة نفسها. */
+export {
+  ADMIN_LISTING_STATUS_LABELS,
+  adminSearchKindOf,
+  adminSearchReady,
+  cancelAdminBooking,
+  fetchAdminBookingView,
+  fetchAdminListingView,
+  fetchAdminPerson,
+  fetchAdminSearch,
+  liftAdminIdentitySuspension,
   suspendAdminIdentity,
-  adminCancelBooking,
-  fetchAdminSetting,
-  updateAdminSetting,
-} from "./adminPanelService";
-export type { AdminQueueItem, AdminQueues, AdminUserResult, AdminDecision } from "./adminPanelService";
+  suspendMarketVendor,
+} from "./adminSearchService";
+export type {
+  AdminBookingViewResponse,
+  AdminListingViewResponse,
+  AdminPersonResponse,
+  AdminSearchBookingRow,
+  AdminSearchListingRow,
+  AdminSearchPersonRow,
+  AdminSearchResponse,
+} from "./adminSearchService";

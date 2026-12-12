@@ -21,6 +21,7 @@ import type { ApiRouter } from "../router.ts";
 import { authedRoute } from "../routes.ts";
 import { audit } from "../audit.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
+import { requireAdmin, refuseAdminBusinessAction } from "../auth/admin.ts";
 import { readDeliveryV2Settings } from "../application/delivery/settings.ts";
 import { saveApplicationStep, submitApplication } from "../application/delivery/driverApplication.ts";
 import {
@@ -65,13 +66,12 @@ function driverGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) =>
   });
 }
 
-/** Admin routes: session + admin + the flag. */
+/** Admin routes: session + the ONE admin checkpoint (أ.1/أ.9 — لوحة
+ * الإدارة): فحص المدير وحده؛ الإدارة لا تمر على مفاتيح ميزات
+ * المستخدمين فلا حاجز مفتاح delivery_v2 هنا. */
 function adminDeliveryGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
-    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
-    }
+    requireAdmin(auth);
     return handler(ctx, auth);
   });
 }
@@ -116,8 +116,15 @@ async function postDriverStep(ctx: RouteContext, auth: AuthenticatedContext): Pr
   return jsonResponse({ ...result }, 201);
 }
 
-/** POST /api/delivery-v2/driver/submit — the final submission (D-02.8). */
+/** POST /api/delivery-v2/driver/submit — the final submission (D-02.8).
+ * أ.2.1 (لوحة الإدارة): الحارس الموحد — حساب الإدارة لا يقدّم سائقاً. */
 async function postDriverSubmit(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    ctx.env.DB,
+    auth,
+    { action: "driver_application", objectType: "driver_profile", route: "/api/delivery-v2/driver/submit" },
+    nowMs(),
+  );
   const body = await readBody(ctx);
   const result = await submitApplication(ctx.env.DB, auth.identityId, body, nowMs());
   await audit(
@@ -247,11 +254,12 @@ async function postAccept(ctx: RouteContext, auth: AuthenticatedContext): Promis
   return jsonResponse({ ok: true });
 }
 
-/** POST /api/admin/delivery-v2/applications/:id/reject — «ارفض». */
+/** POST /api/admin/delivery-v2/applications/:id/reject — «ارفض». أ.7: السبب
+ * المتحقق منه يكتب في السجل الدائم (meta.reason) لا في جداول العمل وحدها. */
 async function postReject(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
   const driverProfileId = pathId(ctx, "id");
-  await rejectApplication(ctx.env.DB, auth.identityId, driverProfileId, body, nowMs());
+  const { reason } = await rejectApplication(ctx.env.DB, auth.identityId, driverProfileId, body, nowMs());
   await audit(
     ctx.env.DB,
     {
@@ -260,6 +268,7 @@ async function postReject(ctx: RouteContext, auth: AuthenticatedContext): Promis
       objectType: "driver_profile",
       objectId: driverProfileId,
       result: "success",
+      meta: { reason },
     },
     nowMs(),
   );
@@ -290,10 +299,11 @@ async function postChangeAccept(ctx: RouteContext, auth: AuthenticatedContext): 
   return jsonResponse({ ok: true });
 }
 
-/** POST /api/admin/delivery-v2/changes/:id/reject — «ارفض» بسبب. */
+/** POST /api/admin/delivery-v2/changes/:id/reject — «ارفض» بسبب. أ.7:
+ * السبب المتحقق منه يكتب في السجل الدائم (meta.reason). */
 async function postChangeReject(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  await rejectProfileEdit(ctx.env.DB, auth.identityId, pathId(ctx, "id"), body, nowMs());
+  const { reason } = await rejectProfileEdit(ctx.env.DB, auth.identityId, pathId(ctx, "id"), body, nowMs());
   await audit(
     ctx.env.DB,
     {
@@ -302,6 +312,7 @@ async function postChangeReject(ctx: RouteContext, auth: AuthenticatedContext): 
       objectType: "driver_profile_change",
       objectId: pathId(ctx, "id"),
       result: "success",
+      meta: { reason },
     },
     nowMs(),
   );
@@ -332,11 +343,19 @@ async function getSuspendImpact(ctx: RouteContext, _auth: AuthenticatedContext):
   return jsonResponse({ impact });
 }
 
-/** POST /api/admin/delivery-v2/drivers/:id/suspend — «نعم، أوقفه» (A-07). */
+/** POST /api/admin/delivery-v2/drivers/:id/suspend — «نعم، أوقفه» (A-07).
+ * أ.7: السبب المتحقق منه يكتب في السجل الدائم (meta.reason)؛ استجابة
+ * الأثر للشاشة كما كانت تماماً. */
 async function postSuspend(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
   const driverProfileId = pathId(ctx, "id");
-  const impact = await suspendDriver(ctx.env.DB, auth.identityId, driverProfileId, body, nowMs());
+  const { reason, ...impact } = await suspendDriver(
+    ctx.env.DB,
+    auth.identityId,
+    driverProfileId,
+    body,
+    nowMs(),
+  );
   await audit(
     ctx.env.DB,
     {
@@ -345,16 +364,18 @@ async function postSuspend(ctx: RouteContext, auth: AuthenticatedContext): Promi
       objectType: "driver_profile",
       objectId: driverProfileId,
       result: "success",
+      meta: { reason },
     },
     nowMs(),
   );
   return jsonResponse({ impact });
 }
 
-/** POST /api/admin/delivery-v2/drivers/:id/reactivate — A-06 «أعد تفعيل». */
+/** POST /api/admin/delivery-v2/drivers/:id/reactivate — A-06 «أعد تفعيل».
+ * أ.7: السبب المتحقق منه يكتب في السجل الدائم (meta.reason). */
 async function postReactivate(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  await reactivateDriver(ctx.env.DB, auth.identityId, pathId(ctx, "id"), body, nowMs());
+  const { reason } = await reactivateDriver(ctx.env.DB, auth.identityId, pathId(ctx, "id"), body, nowMs());
   await audit(
     ctx.env.DB,
     {
@@ -363,16 +384,18 @@ async function postReactivate(ctx: RouteContext, auth: AuthenticatedContext): Pr
       objectType: "driver_profile",
       objectId: pathId(ctx, "id"),
       result: "success",
+      meta: { reason },
     },
     nowMs(),
   );
   return jsonResponse({ ok: true });
 }
 
-/** POST /api/admin/delivery-v2/drivers/:id/warn — A-16 «نبّه». */
+/** POST /api/admin/delivery-v2/drivers/:id/warn — A-16 «نبّه». أ.7: النص
+ * المتحقق منه يكتب في السجل الدائم (meta.reason). */
 async function postWarn(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  await warnDriver(ctx.env.DB, auth.identityId, pathId(ctx, "id"), body, nowMs());
+  const { text } = await warnDriver(ctx.env.DB, auth.identityId, pathId(ctx, "id"), body, nowMs());
   await audit(
     ctx.env.DB,
     {
@@ -381,6 +404,7 @@ async function postWarn(ctx: RouteContext, auth: AuthenticatedContext): Promise<
       objectType: "driver_profile",
       objectId: pathId(ctx, "id"),
       result: "success",
+      meta: { reason: text },
     },
     nowMs(),
   );

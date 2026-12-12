@@ -1,0 +1,79 @@
+{
+  "id": "ADMIN-001",
+  "title": "لوحة الإدارة — الجزء أ (الخادم والإطار والشاشات داخل الإطار) وفق المواصفة v1.1",
+  "type": "FEATURE",
+  "status": "IN_PROGRESS",
+  "priority": "P1",
+  "stage": "admin-console-build-2026-12-12",
+  "summary": "بناء لوحة الإدارة بالجزء أ وحده من docs/admin/admin-console-spec-v1.1.md (قرار D-008 في docs/delivery/decisions-log.md) على فرع التكامل admin/build المفرّع من رأس main، خطوة خطوة بترتيب الجزء 18: (1) فحص قراءة فقط لبنود أ.11 السبعة — أُغلق بتقرير docs/admin/reports/step-1-audit.md وقرارات المالك أ.14/D-009؛ (2) الخادم: نقطة فحص المدير الواحدة worker/auth/admin.ts (أ.1)، حارس العمل التجاري الموحد admin_account_no_business (أ.2.1)، توحيد شرط منح الإدارة على identityHoldsBusinessRole (أ.2.2)، حذف مفتاح delivery_v2 من مسارات الإدارة (أ.9)، السبب المتحقق منه في network_audit_event لكل قرار حساس وقيم الإعدادات قبل/بعد (أ.7/أ.12.7/أ.12.10)، المركبات تعتمد مع قبول التقديم في المعاملة نفسها وسبب إلزامي لرفض صورة السوق ورفع إيقاف مورد وإعادة حجز مشروع (أ.14)، ونقطة قراءة السجل GET /api/admin/audit. التعديل المالك على الجزء أ: التشريح الموحد وشريط القرار الثابت (أ.5) مؤجلان، والشاشات الحالية تدخل الإطار كما هي. تجربة التوصيل v2 مؤجلة حتى انتهاء اللوحة (D-008).",
+  "finding_classification": "NEW_FINDING",
+  "finding_state": "CONFIRMED",
+  "root_cause": "control-record:ADMIN-001",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "NOT_APPLICABLE",
+  "owner": "ZAI — الكاتب الوحيد بأمر المالك (D-008)؛ Manus ينسّق ويراجع",
+  "tests_required": [
+    "apps/prototype-web/worker/tests/adminConsole.step2.test.ts — الخطوة 2 كاملة: نقطة الفحص، أ.9، الحارس التجاري بأفعاله السبعة، منح الإدارة، السبب في السجل (7+3)، الإعدادات قبل/بعد، نقطة السجل، المركبات",
+    "apps/prototype-web/client/src/pages/MarketReview.mediaReason.dom.test.tsx — حقل سبب رفض الصورة في شاشة السوق الحالية (أ.14)",
+    "apps/prototype-web/client/src/pages/delivery/AdminProjectRestore.dom.test.tsx — حقل سبب إعادة حجز المشروع بجانب زر الإعادة (أ.14)"
+  ],
+  "layers": [
+    "apps/prototype-web/worker/auth",
+    "apps/prototype-web/worker/api",
+    "apps/prototype-web/worker/application/delivery",
+    "apps/prototype-web/client/src/pages"
+  ],
+  "source": {
+    "report": "قرار المالك D-008 (12/12/2026) ببناء لوحة الإدارة بالجزء أ من المواصفة v1.1، وقرار D-009 على أسئلة الفحص الثلاثة (أ.14). المصدر: أمر المالك عبر Manus على فرع admin/build — المواصفة الملزمة docs/admin/admin-console-spec-v1.1.md والتراكر docs/admin/TRACKER.md. الخطوة 1 أُغلقت بـPR #439 (تقرير الفحص docs/admin/reports/step-1-audit.md)، وأ.14 نزلت في main عبر PR #440.",
+    "discovered_at_sha": "5951cf37",
+    "evidence": [
+      "docs/admin/admin-console-spec-v1.1.md",
+      "docs/admin/TRACKER.md",
+      "docs/admin/reports/step-1-audit.md"
+    ]
+  },
+  "acceptance": [
+    "حساب الإدارة لا يستطيع أي عمل تجاري ولو بطلب يدوي (403 admin_account_no_business وسطر سجل denied)",
+    "كل قرار إداري حساس يظهر في السجل بسببه (meta.reason) وكل تغيير إعداد بقيمه قبل/بعد",
+    "إدارة التوصيل تعمل مع delivery_v2 مغلقاً (الإدارة لا تمر على مفاتيح ميزات المستخدمين)",
+    "pnpm check كامل exit 0 قبل كل دفعة، ودمج --no-ff على admin/build بعد CI أخضر"
+  ],
+  "areas": [
+    "docs/admin",
+    "apps/prototype-web/worker/auth/admin.ts",
+    "apps/prototype-web/worker/api/adminAudit.ts",
+    "apps/prototype-web/worker/api/marketReview.ts",
+    "apps/prototype-web/worker/api/deliveryV2Driver.ts",
+    "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+    "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+    "apps/prototype-web/worker/application/delivery/driverAdminReview.ts",
+    "apps/prototype-web/client/src/pages/MarketReview.tsx",
+    "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/control/README.md",
+    "docs/operations/control/schemas/item.schema.json"
+  ],
+  "evidence": [
+    "docs/admin/reports/step-1-audit.md",
+    "docs/admin/reports/step-2-server.md",
+    "apps/prototype-web/worker/tests/adminConsole.step2.test.ts"
+  ],
+  "dependencies": ["OPS-014"],
+  "related_items": ["OPS-014"],
+  "owner_decision": "",
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-12",
+  "status_history": [
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-12",
+      "actor": "owner-order-D-008",
+      "reason": "تسجيل سجل البناء بعد إغلاق الخطوة 1 (PR #439) وقرارات المالك أ.14/D-009 (PR #440)؛ الخطوة 2 (الخادم) قيد التنفيذ على فرع admin/step-2-server."
+    }
+  ],
+  "migration_baseline": true,
+  "next_action": "إغلاق الخطوة 2 (الخادم) بـPR إلى admin/build بعد CI أخضر؛ ثم الخطوة 3 (الإطار وصفحة السجل والإعدادات داخل الإطار)."
+}

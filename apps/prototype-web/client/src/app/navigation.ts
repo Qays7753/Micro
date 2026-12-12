@@ -82,9 +82,25 @@ export function getNavigationLabel(pathname: string) {
   if (pathname.startsWith("/manage/finance/sources")) return manageT("rep.sources");
   if (pathname.startsWith("/manage/finance")) return manageT("tab.finance");
   if (pathname.startsWith("/manage")) return manageT("s.now");
-  /* Post-Group 6 continuous completion (G02 — Q129): لوحة المشرف — مسار
-   * وتخطيط خاصان لوحدة منفصلة. */
-  if (pathname.startsWith("/admin")) return "لوحة الإشراف";
+  /* لوحة الإدارة (أ.3 بقرار D-010، الخطوة 3): تسميات سياقية لمساراتها
+   * داخل الإطار الإداري — الأخص قبل العام. الخطوة 4 (أ.4/أ.13): «بانتظارك»
+   * تحل محل اللوحة القديمة، وأقسام السوق والتوصيل داخل الإطار. */
+  if (pathname === "/admin/audit" || pathname.startsWith("/admin/audit/")) return "السجل";
+  if (pathname === "/admin/settings" || pathname.startsWith("/admin/settings/")) return "إعدادات الإدارة";
+  if (pathname.startsWith("/admin/market/review")) return "مراجعة السوق";
+  if (pathname.startsWith("/admin/delivery/changes/")) return "تعديل ملف سائق";
+  if (pathname.startsWith("/admin/delivery/requests/")) return "مراجعة تقديم سائق";
+  if (pathname.startsWith("/admin/delivery/drivers/")) return "سجل السائق";
+  if (pathname.startsWith("/admin/delivery/projects/")) return "مشروع التوصيل";
+  if (pathname.startsWith("/admin/delivery/cases/")) return "لدى الإدارة";
+  if (pathname.startsWith("/admin/delivery/requests")) return "طلبات السائقين";
+  if (pathname.startsWith("/admin/delivery/documents")) return "الوثائق";
+  if (pathname.startsWith("/admin/delivery/route-requests")) return "طلبات الطرق والدعوات";
+  if (pathname.startsWith("/admin/delivery/flags")) return "الإشارات المتكررة";
+  if (pathname.startsWith("/admin/delivery/drivers")) return "السائقون";
+  if (pathname.startsWith("/admin/delivery/cases")) return "لدى الإدارة";
+  if (pathname.startsWith("/admin/delivery")) return "المهام والبحث";
+  if (pathname.startsWith("/admin")) return "بانتظارك";
   return (
     primaryNavigation.find(
       item => item.href === pathname || (item.href !== "/" && pathname.startsWith(item.href)),

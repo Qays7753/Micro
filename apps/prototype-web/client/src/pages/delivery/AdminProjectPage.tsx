@@ -12,6 +12,7 @@ import { businessDateFromTimestamp, formatLocalDate, formatLocalDateTime } from 
 import {
   adminNotify,
   fetchAdminProject,
+  restoreProjectDeliveryApi,
   type DeliveryV2AdminProjectView as AdminProjectView,
 } from "@/application/delivery";
 
@@ -25,6 +26,11 @@ export function AdminProjectPage() {
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [notifyText, setNotifyText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /* أ.14 قرار 3 (لوحة الإدارة — D-009): إعادة حجز التوصيل بسببه الإلزامي —
+   * الحقل بجانب زر الإعادة في شاشة المشروع الحالية نفسها. */
+  const [restoreReason, setRestoreReason] = useState("");
+  const [restoredNotice, setRestoredNotice] = useState<string | null>(null);
+  const [restoreBusy, setRestoreBusy] = useState(false);
 
   const reload = useCallback(() => {
     fetchAdminProject(projectId)
@@ -55,6 +61,21 @@ export function AdminProjectPage() {
     }
   };
 
+  const restore = async () => {
+    setRestoreBusy(true);
+    setError(null);
+    try {
+      await restoreProjectDeliveryApi(projectId, restoreReason);
+      setRestoredNotice(t("a15.restored"));
+      setRestoreReason("");
+      reload();
+    } catch {
+      setError(t("v2.error.title"));
+    } finally {
+      setRestoreBusy(false);
+    }
+  };
+
   return (
     <section className="micro-dl-page" data-testid="a15-project">
       <h1 className="micro-dl-page-title">{view.projectName}</h1>
@@ -62,6 +83,33 @@ export function AdminProjectPage() {
         <Notice tone="error" data-testid="a15-suspended">
           {tf("o16.banner", { المشروع: view.projectName, السبب: view.suspensionReason ?? "" })}
         </Notice>
+      ) : null}
+      {/* أ.14 قرار 3: إعادة حجز التوصيل بسببه الإلزامي — الحقل بجانب زر
+       * الإعادة، والزر مقفول حتى 3 أحرف كنمط الإيقاف نفسه. */}
+      {restoredNotice !== null ? (
+        <Notice tone="info" data-testid="a15-restore-done">
+          {restoredNotice}
+        </Notice>
+      ) : null}
+      {view.suspended ? (
+        <div data-testid="a15-restore-box" className="micro-dl-sheet">
+          <label className="micro-dl-field">
+            <span>{t("a15.restore_reason")}</span>
+            <input
+              data-testid="a15-restore-reason"
+              value={restoreReason}
+              maxLength={300}
+              onChange={e => setRestoreReason(e.target.value)}
+            />
+          </label>
+          <Button
+            data-testid="a15-restore-btn"
+            disabled={restoreBusy || restoreReason.trim().length < 3}
+            onClick={() => void restore()}
+          >
+            {t("a15.restore")}
+          </Button>
+        </div>
       ) : null}
       <p className="micro-dl-body" data-testid="a15-flags-count">
         {tf("a15.flags_count", { إشارات: String(view.flags.length), حجوزات: String(view.bookings.length) })}

@@ -921,6 +921,7 @@ export const DL_STRING_KEYS = [
   "a15.reason",
   "a15.suspend",
   "a15.restored",
+  "a15.restore_reason",
   "a15.cancelled_n",
   "bk.money",
   "bk.pickup_at",

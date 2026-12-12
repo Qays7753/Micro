@@ -440,14 +440,16 @@ export async function ownerCancelAfterConfirm(
 
 /* ─── ر-أ7/A-15: إيقاف حجز التوصيل للمشروع (O-16) ───────────────────── */
 
-/** «أوقف حجز التوصيل»: الطلبات المفتوحة تُلغى بالسبب الثابت، والمؤكدة تبقى. */
+/** «أوقف حجز التوصيل»: الطلبات المفتوحة تُلغى بالسبب الثابت، والمؤكدة تبقى.
+ * أ.7 (لوحة الإدارة): يعيد السبب المتحقق منه مع الأثر ليُكتب في السجل
+ * الدائم (meta.reason) — استجابة الأثر للشاشة كما كانت تماماً. */
 export async function suspendProjectDelivery(
   db: Db,
   adminIdentityId: string,
   projectId: string,
   reason: string,
   now: number,
-): Promise<{ cancelledOpenRequests: number }> {
+): Promise<{ cancelledOpenRequests: number; reason: string }> {
   const trimmed = reason.trim();
   if (trimmed.length < 3 || trimmed.length > 300) {
     throw new HttpError(400, "bad_request", { field: "reason" });
@@ -530,16 +532,23 @@ export async function suspendProjectDelivery(
       now,
     );
   }
-  return { cancelledOpenRequests: openRequests.results.length };
+  return { cancelledOpenRequests: openRequests.results.length, reason: trimmed };
 }
 
-/** «أعد حجز التوصيل» (ر-ص12/5): يختفي الشريط وتنفتح الحجوزات من جديد. */
+/** «أعد حجز التوصيل» (ر-ص12/5): يختفي الشريط وتنفتح الحجوزات من جديد.
+ * أ.14 قرار 3 (لوحة الإدارة — D-009): السبب إلزامي (3-300) كالإيقاف تماماً،
+ * ويعود المتحقق منه ليُكتب في السجل الدائم (meta.reason). */
 export async function restoreProjectDelivery(
   db: Db,
   adminIdentityId: string,
   projectId: string,
+  reason: string,
   now: number,
-): Promise<void> {
+): Promise<{ reason: string }> {
+  const trimmed = reason.trim();
+  if (trimmed.length < 3 || trimmed.length > 300) {
+    throw new HttpError(400, "bad_request", { field: "reason", rule: "reason_required_3_300" });
+  }
   await db
     .prepare(
       "UPDATE network_project SET delivery_suspended_reason = NULL, delivery_suspended_at = NULL, updated_at = ? " +
@@ -565,4 +574,5 @@ export async function restoreProjectDelivery(
     );
   }
   void adminIdentityId;
+  return { reason: trimmed };
 }

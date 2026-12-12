@@ -1,0 +1,845 @@
+/* ============================================================================
+   لوحة الإدارة — الإطار (أ.3 المعدّل بقرار المالك D-010، 12/12/2026 — الخطوة 3)
+   ----------------------------------------------------------------------------
+   بلا تصميم بصري جديد: توكنات Micro القائمة وحدها (--vf-* عبر أسماء
+   التشغيل)، وإيقاع 4px، وأرقام إنجليزية. الشريط الجانبي يمينًا (البداية
+   المنطقية في RTL) بعرض 240 عند 1024 فأكثر، وتحتها يفتحه زر القائمة مع
+   غطاء تعتيم. الحاوية عمود واحد بعرض كامل، والشاشات المصممة للهاتف بلا
+   ترتيب سطح مكتب يحدّها 720 في وسط المحتوى.
+   ============================================================================ */
+
+.admin-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--color-bg-canvas);
+}
+
+.admin-frame-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding-inline: var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.admin-frame-brand {
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* زر القائمة يظهر تحت 1024 فقط — فوقها الشريط مفتوح دائمًا. */
+.admin-frame-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  color: var(--color-text-primary);
+  background: transparent;
+}
+
+.admin-frame-menu-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.admin-frame-account {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.admin-frame-account-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  border: 0;
+  padding: 0 var(--space-2);
+  color: var(--color-text-secondary);
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-frame-account-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-frame-account-menu {
+  position: absolute;
+  inset-inline-end: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  margin-block-start: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  box-shadow: 0 4px 12px var(--vf-scrim);
+}
+
+.admin-frame-account-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  border: 0;
+  padding-inline: var(--space-2);
+  color: var(--color-text-primary);
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-frame-account-item svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-frame-body {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-height: 0;
+}
+
+.admin-frame-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 240px;
+  flex-shrink: 0;
+  padding: var(--space-4);
+  border-inline-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.admin-frame-sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-frame-sidebar-group + .admin-frame-sidebar-group {
+  border-block-start: 1px solid var(--color-border);
+  padding-block-start: var(--space-2);
+}
+
+.admin-frame-sidebar-group-label {
+  margin: 0;
+  padding-inline: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.admin-frame-sidebar-item {
+  display: block;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-control);
+  padding-inline: var(--space-3);
+  color: var(--color-text-secondary);
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: start;
+}
+
+.admin-frame-sidebar-item[data-active="true"] {
+  color: var(--color-brand-text);
+  background: var(--color-bg-well);
+  font-weight: 700;
+}
+
+.admin-frame-main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+/* الشاشات المصممة للهاتف بلا ترتيب سطح مكتب: أقصاها 720 في وسط المحتوى. */
+.admin-frame-main[data-content-frame="phone-max"] {
+  display: flex;
+  justify-content: center;
+}
+
+.admin-frame-main[data-content-frame="phone-max"] > * {
+  width: 100%;
+  max-width: 720px;
+}
+
+/* أ.2.4: رفض الحساب العادي — عمود واحد صادق بلا إطار إداري. */
+.admin-frame--refusal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+  max-width: 720px;
+  margin: var(--space-6) auto;
+  padding: var(--space-5);
+}
+
+.admin-frame--refusal h1 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+/* ─── صفحة السجل (أ.7 — الخطوة 3) ─────────────────────────────────────── */
+
+.admin-audit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.admin-audit-filters .micro-field {
+  flex: 1 1 180px;
+}
+
+.admin-audit-filter-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.admin-audit-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+/* سطح المكتب (1024 فأكثر): جدول بخمسة أعمدة؛ والهاتف: صفوف مختصرة عمودية
+   بلا جدول عريض ولا تمرير أفقي (أ.3/أ.7). */
+.admin-audit-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+  width: 100%;
+  border: 0;
+  border-block-start: 1px solid var(--color-border);
+  padding: var(--space-3);
+  color: var(--color-text-primary);
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  text-align: start;
+}
+
+.admin-audit-headline {
+  display: none;
+}
+
+.admin-audit-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-audit-row .admin-audit-time {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-audit-row .admin-audit-action {
+  font-weight: 600;
+}
+
+.admin-audit-row .admin-audit-reason {
+  color: var(--color-text-secondary);
+}
+
+.admin-audit-row .admin-audit-subject a {
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+.admin-audit-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border-block-start: 1px dashed var(--color-border);
+  padding: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.admin-audit-detail p {
+  margin: 0;
+}
+
+.admin-audit-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin-audit-page-no {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-audit-back {
+  width: fit-content;
+}
+
+@media (min-width: 1024px) {
+  .admin-audit-headline {
+    display: grid;
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .admin-audit-row {
+    grid-template-columns: 170px 140px 1fr 1fr 1fr;
+    align-items: baseline;
+  }
+}
+
+/* ─── الإعدادات داخل الإطار (أ.8 + أ.14.4 — الخطوة 3) ─────────────────── */
+
+/* السطر الثابت فوق الإعدادات: إدارة الأقسام لا تعطل بمفاتيح التجربة. */
+.admin-settings-steady-line {
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  background: var(--color-bg-well);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* ورقة «غيّر {الاسم}؟»: القيمة قبل وبعد، والسبب الإلزامي، وزرا التنفيذ
+   والتراجع — نمط ورقات ديليفري القائمة (قسم بلا مودالية مزيّفة). */
+.admin-settings-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  background: var(--color-surface);
+}
+
+.admin-settings-sheet h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.admin-settings-value-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  border-inline-start: 3px solid var(--color-border);
+  padding-inline-start: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.admin-settings-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (max-width: 1023px) {
+  .admin-frame-menu-button {
+    display: inline-flex;
+  }
+
+  .admin-frame-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    display: none;
+    overflow-y: auto;
+    padding-block: var(--space-4);
+  }
+
+  .admin-frame[data-sidebar-open="true"] .admin-frame-sidebar {
+    display: flex;
+  }
+
+  .admin-frame-backdrop {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: 0;
+    z-index: 40;
+    border: 0;
+    padding: 0;
+    background: var(--vf-scrim);
+  }
+
+  .admin-frame-main {
+    padding: var(--space-4);
+  }
+}
+
+/* ─── الخطوة 4 (أ.4): عدد «بانتظارك» في الشريط الجانبي ─────────────────── */
+
+.admin-frame-sidebar-count {
+  min-inline-size: 1.5rem;
+  padding-inline: var(--space-1);
+  border-radius: 999px;
+  background: var(--color-bg-well);
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+/* ─── الخطوة 4 (D-010): حاوية «قائمة + تفاصيل» ─────────────────────────── */
+
+.admin-queue-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.admin-queue-list {
+  min-inline-size: 0;
+}
+
+.admin-queue-details {
+  min-inline-size: 0;
+}
+
+.admin-queue-details-empty {
+  color: var(--color-text-secondary);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--vf-border);
+  border-radius: var(--radius-control);
+}
+
+.admin-queue-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block-end: var(--space-3);
+  border: 0;
+  padding: var(--space-1) 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .admin-queue-layout {
+    /* RTL: العمود الأول على اليمين — القائمة بعرض 360 والتفاصيل يسارها (D-010). */
+    grid-template-columns: 360px 1fr;
+    align-items: stretch;
+  }
+
+  .admin-queue-list {
+    max-block-size: calc(100vh - 10rem);
+    overflow-y: auto;
+    padding-inline-end: var(--space-3);
+    border-inline-end: 1px solid var(--vf-border);
+  }
+}
+
+/* الهاتف وأقل من 1024: عمود واحد — القائمة أو شاشة القرار بالعرض الكامل. */
+@media (max-width: 1023.98px) {
+  .admin-queue-layout[data-selected="false"] .admin-queue-details {
+    display: none;
+  }
+
+  .admin-queue-layout[data-selected="true"] .admin-queue-list {
+    display: none;
+  }
+}
+
+/* ─── الخطوة 4 (أ.4): صفحة «بانتظارك» ──────────────────────────────────── */
+
+.admin-awaiting-filter {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  margin-block-end: var(--space-2);
+}
+
+.admin-awaiting-filter__option {
+  border: 1px solid var(--vf-border);
+  border-radius: 999px;
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-awaiting-filter__option[data-active="true"] {
+  border-color: var(--color-brand-text);
+  color: var(--color-brand-text);
+}
+
+.admin-awaiting-count {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.admin-awaiting-failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-danger-text);
+  border-radius: var(--radius-control);
+}
+
+.admin-awaiting-empty {
+  color: var(--color-text-secondary);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.admin-awaiting-group__title {
+  margin: var(--space-3) 0 var(--space-1);
+  font-weight: 600;
+}
+
+.admin-awaiting-group__count {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.admin-awaiting-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  inline-size: 100%;
+  margin-block-end: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  background: none;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-awaiting-row[data-selected="true"] {
+  border-color: var(--color-brand-text);
+}
+
+.admin-awaiting-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-awaiting-row__type {
+  font-weight: 600;
+}
+
+.admin-awaiting-row__subject {
+  color: var(--color-text-secondary);
+}
+
+.admin-awaiting-row__side {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* التنبيه الوحيد على العمر (أ.4): «حجز لدى الإدارة» أقدم من 24 ساعة —
+ * المدة بلون المشكلة مع أيقونة تنبيه، بلا خلفية ملونة (5.2). */
+.admin-awaiting-row__age[data-alert="true"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-danger-text);
+  font-weight: 600;
+}
+
+/* ─── الخطوة 4 (أ.5): علامات الصور داخل مراجعة الإعلان ───────────────── */
+
+.micro-review-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-2);
+}
+
+.micro-review-media-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.micro-review-media-card[data-rejected="true"] .micro-review-image {
+  opacity: 0.5;
+}
+
+.micro-review-media-marks {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.micro-review-media-mark {
+  flex: 1;
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-1);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.micro-review-media-mark[data-active="true"] {
+  border-color: var(--color-brand-text);
+  color: var(--color-brand-text);
+}
+
+.micro-review-media-mark--reject[data-active="true"] {
+  border-color: var(--color-danger-text);
+  color: var(--color-danger-text);
+}
+
+/* ============================================================================
+   الخطوة 5 (أ.6): حقل البحث في الشريط العلوي — كل شاشة إدارة، والاختصار «/».
+   ---------------------------------------------------------------------------- */
+
+.admin-search {
+  position: relative;
+  flex: 1;
+  max-width: 480px;
+  margin-inline-start: var(--space-4);
+}
+
+.admin-search__input {
+  width: 100%;
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.admin-search__input:focus-visible {
+  outline: 2px solid var(--color-brand-text);
+  outline-offset: 1px;
+}
+
+.admin-search__dropdown {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 60dvh;
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: 0 4px 16px var(--vf-scrim);
+}
+
+.admin-search__message {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.admin-search__section-title {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.admin-search__option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.admin-search__option[data-active="true"] {
+  background: var(--color-bg-canvas);
+  outline: 1px solid var(--color-border);
+}
+
+.admin-search__option-hint {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* ============================================================================
+   الخطوة 5 (أ.6): صفحة الشخص — البيانات والصفات وقرارات الإيقاف.
+   ---------------------------------------------------------------------------- */
+
+.admin-person-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.admin-person-facts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.admin-person-facts dt {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-person-facts dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.admin-person-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.admin-person-projects ul,
+.admin-person-listings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-person-projects li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.admin-person-listing-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.admin-person-listing-title {
+  font-weight: 600;
+}
+
+.admin-person-listing-id {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  word-break: break-all;
+}
+
+.admin-person-listing-status {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-person-empty {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.admin-person-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.admin-person-sheet h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.admin-person-hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* رابط نصي داخل إشعار (رابط الحالة الإدارية في عرض الحجز). */
+.admin-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-brand-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* مؤشر فلتر الشخص في السجل (أ.6 — الخطوة 5). */
+.admin-audit-person-filter {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}

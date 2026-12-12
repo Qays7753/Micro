@@ -80,7 +80,7 @@ export function AdminDeliveryCasesPage() {
             <button
               type="button"
               className="micro-dl-row-main"
-              onClick={() => navigate(`/v2/admin/delivery/cases/${row.caseId}`)}
+              onClick={() => navigate(`/admin/delivery/cases/${row.caseId}`)}
             >
               {String(row.bookingNo)} · {row.projectName} · {row.driverName ?? "—"} ·{" "}
               {row.kind === "report"

@@ -15,6 +15,7 @@ import type { Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { refuseAdminBusinessAction } from "../auth/admin.ts";
 
 const DISPLAY_NAME_MIN = 2;
 const DISPLAY_NAME_MAX = 80;
@@ -32,6 +33,15 @@ function db(ctx: RouteContext): Db {
  * index, so even a race cannot produce two projects).
  */
 export async function createWorkspace(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  /* أ.2.1 (لوحة الإدارة — D-008): الحارس الموحد عند مدخل الإنشاء — حساب
+   * الإدارة لا ينشئ مشروعاً (ولا عضويته التي تُنشأ معه)؛ 403 admin_account_no_business
+   * وسطر تدقيق denied بلا أي تفصيل إضافي. */
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "create_project", objectType: "workspace", route: "/api/workspaces" },
+    nowMs(),
+  );
   const body = (await readJsonBody(ctx.request)) as Record<string, unknown>;
   const rawName = body.displayName;
   if (typeof rawName !== "string") {

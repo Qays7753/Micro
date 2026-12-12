@@ -21,6 +21,7 @@ import type { Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { requireAdmin } from "../auth/admin.ts";
 
 export interface ReminderRunSummary {
   freshnessReminders: number;
@@ -129,7 +130,7 @@ export async function processDueReminders(db: Db, now: number): Promise<Reminder
  * idempotent processor (local emulation tests + UAT fallback when no cron
  * trigger is configured). Never transitions any product state. */
 export async function runDueRemindersNow(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const summary = await processDueReminders(ctx.env.DB, nowMs());
   return jsonResponse({ ok: true, summary });
 }

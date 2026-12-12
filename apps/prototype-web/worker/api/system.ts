@@ -11,6 +11,7 @@ import { validateCategoryTree } from "../domain/market.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { ADMIN_REASON_MIN, requireAdmin } from "../auth/admin.ts";
 
 /** GET /api/notifications — the recipient's in-app inbox (bounded). */
 export async function listMyNotifications(db: Db, auth: AuthenticatedContext): Promise<Response> {
@@ -160,7 +161,7 @@ export async function getAdminSetting(
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const key = ctx.params.key!;
   if (!Object.prototype.hasOwnProperty.call(ADMIN_SETTINGS_ALLOWLIST, key)) {
     throw new HttpError(404, "not_found");
@@ -169,18 +170,27 @@ export async function getAdminSetting(
   return jsonResponse({ key, value });
 }
 
-/** PUT /api/admin/settings/:key — admin-only, allowlisted network settings. */
+/** PUT /api/admin/settings/:key — admin-only, allowlisted network settings.
+ * أ.7/أ.12.10/أ.14.4 (لوحة الإدارة — الخطوة 3): السبب إلزامي بعد التقليم،
+ * والسجل يكتب القيمة قبل وبعد وبالسبب. الحد الأدنى ADMIN_REASON_MIN
+ * الموحّد في نقطة فحص المدير (3 أحرف — القيمة الأكثر استعمالاً في شاشات
+ * الإدارة وخادم الخطوة 2: reason_required 3–300)؛ والمواصفة (أ.5) تذكر
+ * 10 للحقول الجديدة — موثّق الفرق في تقرير الخطوة 3. */
 export async function putAdminSetting(
   db: Db,
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const key = ctx.params.key!;
   const transform = ADMIN_SETTINGS_ALLOWLIST[key];
   if (transform === undefined) throw new HttpError(404, "not_found");
-  const body = (await readJsonBody(ctx.request)) as { value?: unknown };
+  const body = (await readJsonBody(ctx.request)) as { value?: unknown; reason?: unknown };
   const value = transform(body.value);
+  const trimmedReason = typeof body.reason === "string" ? body.reason.trim() : "";
+  if (trimmedReason.length < ADMIN_REASON_MIN) throw new HttpError(400, "bad_request", { field: "reason" });
+  const reason = trimmedReason.slice(0, 500);
+  const before = await getSetting<unknown>(db, key, null);
   const now = nowMs();
   await putSetting(db, key, value, auth.identityId, now);
   await audit(
@@ -191,7 +201,7 @@ export async function putAdminSetting(
       objectType: "network_settings",
       objectId: key,
       result: "success",
-      meta: { key },
+      meta: { key, before, after: value, reason },
     },
     now,
   );

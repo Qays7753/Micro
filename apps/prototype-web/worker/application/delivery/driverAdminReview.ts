@@ -379,27 +379,37 @@ export async function acceptApplication(
   if (!allAccepted) {
     throw new HttpError(400, "bad_request", { field: "evidence", rule: "all_documents_must_be_accepted" });
   }
-  for (const decision of decisions) {
-    await db
+  /* أ.14 قرار 1 (لوحة الإدارة — D-009): قبول التقديم يعتمد مركبات السائق
+   * بحالة pending في المعاملة نفسها — driver_evidence وdriver_profile
+   * وdriver_vehicle في دفعة واحدة (db.batch = معاملة PostgreSQL واحدة)،
+   * فلا تبقى مركبة معلقة بلا مستهلك بعد القبول، ولا تغيير فيما يراه
+   * المستخدم ولا قاعدة v3 جديدة. */
+  await db.batch([
+    ...decisions.map(decision =>
+      db
+        .prepare(
+          "UPDATE driver_evidence SET status = ?, expires_at = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ?",
+        )
+        .bind(
+          decision.accepted ? "approved" : "rejected",
+          decision.expiresAt,
+          adminIdentityId,
+          now,
+          now,
+          decision.evidenceId,
+        ),
+    ),
+    db
       .prepare(
-        "UPDATE driver_evidence SET status = ?, expires_at = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ?",
+        "UPDATE driver_profile SET status = 'approved', accepting_new = 1, reviewed_by = ?, reviewed_at = ?, review_reason = NULL, updated_at = ? WHERE id = ?",
       )
-      .bind(
-        decision.accepted ? "approved" : "rejected",
-        decision.expiresAt,
-        adminIdentityId,
-        now,
-        now,
-        decision.evidenceId,
+      .bind(adminIdentityId, now, now, driverProfileId),
+    db
+      .prepare(
+        "UPDATE driver_vehicle SET status = 'approved', updated_at = ? WHERE driver_profile_id = ? AND status = 'pending'",
       )
-      .run();
-  }
-  await db
-    .prepare(
-      "UPDATE driver_profile SET status = 'approved', accepting_new = 1, reviewed_by = ?, reviewed_at = ?, review_reason = NULL, updated_at = ? WHERE id = ?",
-    )
-    .bind(adminIdentityId, now, now, driverProfileId)
-    .run();
+      .bind(now, driverProfileId),
+  ]);
   await driverEvent(
     db,
     driverProfileId,
@@ -423,14 +433,15 @@ export async function acceptApplication(
 }
 
 /** «ارفض» — reason (≤300 chars) + which steps to fix (the driver's D-02
- * opens on the first marked step). */
+ * opens on the first marked step). أ.7 (لوحة الإدارة): يعيد السبب
+ * المتحقق منه ليُكتب في السجل الدائم (meta.reason) لا الخام. */
 export async function rejectApplication(
   db: Db,
   adminIdentityId: string,
   driverProfileId: string,
   body: Record<string, unknown>,
   now: number,
-): Promise<void> {
+): Promise<{ reason: string }> {
   const row = await db
     .prepare("SELECT id, identity_id, driver_no, status FROM driver_profile WHERE id = ?")
     .bind(driverProfileId)
@@ -480,6 +491,7 @@ export async function rejectApplication(
     },
     now,
   );
+  return { reason };
 }
 
 /* ─── A-04 review of a profile edit ───────────────────────────────────── */
@@ -668,14 +680,15 @@ export async function acceptProfileEdit(
   }
 }
 
-/** رفض التعديل — سبب إلزامي يصل إلى السائق (A-04). */
+/** رفض التعديل — سبب إلزامي يصل إلى السائق (A-04). أ.7 (لوحة الإدارة):
+ * يعيد السبب المتحقق منه ليُكتب في السجل الدائم (meta.reason). */
 export async function rejectProfileEdit(
   db: Db,
   adminIdentityId: string,
   changeId: string,
   body: Record<string, unknown>,
   now: number,
-): Promise<void> {
+): Promise<{ reason: string }> {
   const pending = await db
     .prepare("SELECT id, driver_profile_id FROM driver_profile_change WHERE id = ? AND status = 'pending'")
     .bind(changeId)
@@ -718,4 +731,5 @@ export async function rejectProfileEdit(
       now,
     );
   }
+  return { reason };
 }

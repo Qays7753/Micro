@@ -12,7 +12,7 @@ import { AdminDriverReviewPage } from "@/pages/delivery/AdminDriverReviewPage";
 
 const wouterMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
-  location: "/v2/admin/delivery/requests/d1",
+  location: "/admin/delivery/requests/d1",
 }));
 
 vi.mock("wouter", () => ({
@@ -135,6 +135,6 @@ describe("A-03 مراجعة تقديم سائق", () => {
     await waitFor(() =>
       expect(serviceMocks.reject).toHaveBeenCalledWith("d1", "الصورة غير واضحة والوثائق قديمة.", []),
     );
-    await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/admin/delivery/requests"));
+    await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/admin/delivery/requests"));
   });
 });

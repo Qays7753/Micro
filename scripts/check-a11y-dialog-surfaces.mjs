@@ -91,28 +91,10 @@ const CLASSIFIED_DIALOG_SURFACES = [
     focusContract:
       "none by design - inline account-deletion confirmation box (micro-confirm-box pattern); non-application-modal so no aria-modal and no focus trap (OD-A11Y)",
   },
-  {
-    /* الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §4 G02، 2026-11-22):
-     * صندوق تأكيد الإيقاف داخل نتائج بحث المشرف — نفس نمط micro-confirm-box:
-     * السبب الإلزامي مكتوب قبل التفعيل وزر التأكيد معطل دونه. */
-    file: "pages/admin/AdminUserSearch.tsx",
-    role: "alertdialog",
-    ariaModal: null,
-    model: "NESTED_CONFIRM",
-    focusContract:
-      "none by design — تأكيد إيقاف inline داخل نتيجة البحث (نمط QuickActionSheet)؛ غير تطبيقي-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
-  },
-  {
-    /* الاستكمال المستمر (DOC-041/WS-251 — أمر المالك 7593b9c4 §4 G02، 2026-11-22):
-     * صندوق تأكيد الإلغاء الإداري للحجز — نفس النمط؛ معرف الحجز والسبب الإلزامي
-     * قبل التفعيل. */
-    file: "pages/admin/AdminCancelBooking.tsx",
-    role: "alertdialog",
-    ariaModal: null,
-    model: "NESTED_CONFIRM",
-    focusContract:
-      "none by design — تأكيد إلغاء إداري inline داخل اللوحة (نمط QuickActionSheet)؛ غير تطبيقي-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
-  },
+  /* لوحة الإدارة — الخطوة 4 (أ.13، نفس-الـPR 12/12/2026): صفحتا نتائج بحث
+   * المشرف وطلب الإلغاء الإداري للحجز غادرتا الشجرة مع استبدال لوحة /admin
+   * القديمة بـ«بانتظارك» — البحث والإيقاف والإلغاء يعودان في البحث وصفحة
+   * الشخص (أ.6، الخطوة 5)؛ صفّا الجرد أُزيلا في نفس الـPR (قاعدة الحارس). */
   /* ديليفري v2 — الجزء 3أ من خطة التسليم (نفس-الـPR 06/12/2026): أوراق
    * تأكيد وأوراق شكل مصغرة داخل أسطح ديليفري v2 (micro-dl-sheet) — أوراق
    * inline غير تطبيقية-المودال بنمط micro-confirm-box القائم (RolesSection):
@@ -183,6 +165,26 @@ const CLASSIFIED_DIALOG_SURFACES = [
     model: "NESTED_CONFIRM",
     focusContract:
       "none by design — ورقة تأكيد الإيقاف A-07 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },  /* لوحة الإدارة — الخطوة 5 (أ.6، 12/12/2026): ورقة سبب قرارات إيقاف صفحة الشخص
+   * بنمط الورقات القائمة نفسه (تطابق بايت أوراق A-03/A-04/A-07)؛
+   * صنّفت في نفس-الـPR الذي أدخلها (قاعدة الحارس). */
+  /* لوحة الإدارة — ثغورة الخطوة 5 (أ.6 — Q129، 12/12/2026): ورقة إلغاء
+   * الحجز الجاري في عرض الحجز — نمط الأوراق القائمة نفسه؛ صنّفت في نفس-الـPR (قاعدة الحارس). */
+  {
+    file: "pages/admin/AdminBookingViewPage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة إلغاء الحجز الجاري (أ.6 — ثغورة الخطوة 5) inline (نمط micro-confirm-box ونمط أوراق A-03/A-04/A-07 القائمة نفسه)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
+  },
+  {
+    file: "pages/admin/AdminPersonPage.tsx",
+    role: "alertdialog",
+    ariaModal: null,
+    model: "NESTED_CONFIRM",
+    focusContract:
+      "none by design — ورقة سبب قرارات إيقاف صفحة الشخص أ.6 inline (نمط micro-confirm-box ونمط أوراق A-03/A-04/A-07 القائمة نفسه)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
   },
 ];
 

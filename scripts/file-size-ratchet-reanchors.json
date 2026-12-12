@@ -17830,6 +17830,595 @@
         "ocRef": "OPS-014",
         "ownerReview": "برومت المهام السبع بعد دمج المرحلة 4 (10/12/2026) — المهمة 7: dry-run لأداة الترحيل؛ توسيع موثق بنفس-الـPR."
       }
+    },
+    {
+      "id": "admin-step2-2026-12-12-deliveryBookingV2Service",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 424,
+        "band": "WATCH"
+      },
+      "reason": "restoreProjectDeliveryApi now carries the mandatory restore reason (a.14 decision 3) in its body",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-ar",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1485,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "one new catalog key a15.restore_reason (a.14 decision 3); the file is a closed literal catalog so growth is key-additive by design",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-keys",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1443,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "one new catalog key a15.restore_reason (a.14 decision 3); the file is a closed literal catalog so growth is key-additive by design",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-MarketReviewx",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/MarketReview.tsx",
+      "from": {
+        "nbLoc": 574,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "reason": "media rejection reason field at the same decision spot with the reject button gated until 3 chars, and the supplier reason now mandatory for both suspend and unsuspend (a.14 decision 3)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-AdminProjectPagex",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx",
+      "from": {
+        "nbLoc": 147,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 197,
+        "band": "NORMAL"
+      },
+      "reason": "the restore-delivery reason field beside the restore button in the current A-15 project screen (a.14 decision 3)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-deliveryV2Booking",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 657,
+        "band": "WATCH"
+      },
+      "reason": "the unified admin business guard on booking send (a.2.1), and the validated suspend/restore reasons now written to the audit log meta.reason (a.7/a.14)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-deliveryV2Execution",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "from": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 515,
+        "band": "WATCH"
+      },
+      "reason": "the one admin checkpoint replaces the flag+isAdmin wrapper (a.1/a.9) and the validated notes now ride the audit meta.reason (a.7)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-market",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/market.ts",
+      "from": {
+        "nbLoc": 710,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 727,
+        "band": "WATCH"
+      },
+      "reason": "the unified admin business guard replaces the inline vendor-path admin refusal (a.2.1) and the ops-counts route moves to the single admin checkpoint (a.1)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-marketListings",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/marketListings.ts",
+      "from": {
+        "nbLoc": 658,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 674,
+        "band": "WATCH"
+      },
+      "reason": "the unified admin business guard on listing submit and market report (a.2.1)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-marketReview",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/marketReview.ts",
+      "from": {
+        "nbLoc": 454,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "reason": "five isAdmin checks moved to the one checkpoint (a.1), mandatory reject reason 3-300 written to the audit log (a.14 decision 3), and the unsuspend reason became mandatory (a.14 decision 3)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-adminCases",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 874,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "the validated notes now return with each decision so the API layer writes them to the audit log meta.reason (a.7); crossing into SPLIT_CANDIDATE is documented here, splitting the module is out of scope for this step",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-bookingRespond",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/application/delivery/bookingRespond.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 556,
+        "band": "WATCH"
+      },
+      "reason": "restoreProjectDelivery takes the mandatory validated reason (a.14 decision 3) and suspendProjectDelivery returns its validated reason for the audit log (a.7)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-driverAdminDrivers",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+      "from": {
+        "nbLoc": 480,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 599,
+        "band": "WATCH"
+      },
+      "reason": "suspend/reactivate/warn return their validated reasons so the audit log carries meta.reason (a.7)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-driverAdminReview",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminReview.ts",
+      "from": {
+        "nbLoc": 689,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 717,
+        "band": "WATCH"
+      },
+      "reason": "acceptApplication approves pending vehicles inside the same db.batch transaction (a.14 decision 1) and reject paths return their validated reasons for the audit log (a.7)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step2-2026-12-12-deliveryV2Driver-census",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/deliveryV2Driver.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "reason": "the 3أ driver API file was never tracked in the baseline (it sat under 400 nbLOC); step 2 grows it past WATCH with the one admin checkpoint replacing the flag wrapper (a.1/a.9), the unified business guard on driver submit (a.2.1), and the validated reasons written to the audit log (a.7) — anchored at its live measurement so the ratchet tracks it from now on",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 2 (D-008 + a.14/D-009) — this entry is part of the step-2 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.1/a.2/a.7/a.9/a.12/a.14; docs/admin/TRACKER.md step 2",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step3-2026-12-12-microrouter-admin-branch",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 592,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 3 (a.3 by owner decision D-010): the router-level split that moves every /admin path onto the independent admin shell — the isAdminPath branch check, the AdminRouteBarrier wrap (a.2.3) and the admin shell import replace the two in-shell admin routes and their lazy imports; net +11 nbLOC, no route semantics changed for the regular app; from equals the baseline measurement value (ledger anchor rule: from == baseline value)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 3 (D-010) — this entry is part of the step-3 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.2.3/a.3 (D-010); docs/admin/TRACKER.md step 3",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step3-2026-12-12-stylelint-fixture-admin-css",
+      "date": "2026-12-12",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1355,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "admin console step 3 (a.3 by owner decision D-010): the frozen stylelint parity fixture records the live Micro CSS file set; the new admin shell stylesheet (styles/admin.css, zero warnings — frame sidebar/topbar, settings sheet, audit rows over --vf-* tokens only) enters the corpus exactly as every prior surface stylesheet did (manage.css, manage-tracker.css, manage-finance.css, manage-op.css, privacy.css), with the parity pin updated 10->11 files in the same PR",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 3 (D-008/D-010) — part of the step-3 PR diff",
+        "trigger": "Same-PR fixture protocol: a new production CSS file must enter the frozen stylelint runs fixture with its pin updated (precedent M5.3/M5.4/M5.8/OPS-011)",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-microrouter-legacy-admin-redirects",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 661,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.13): the legacy-route redirect wrappers (AdminLegacyRoute + adminLegacyRoute helper + 14 wrapped /v2/admin/delivery routes + /market/review) send admins to their in-frame twins under /admin while non-admins keep the screens exactly as they were; net growth is the two small holders plus the Route component prop rewrites; no route semantics changed for the regular app",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-marketreview-media-merge",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/MarketReview.tsx",
+      "from": {
+        "nbLoc": 574,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 788,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.5/Part 15 item 1 + a.13): the pending photos render inside the listing review card with per-photo مقبولة/مرفوضة marks (all accepted by default), rejecting a photo converts the approve button into طلب تعديل and fills the reason with photo ordinals, the merged decision sends the media marks in one transaction, the standalone photo section now only carries photos added to a PUBLISHED listing (no double decision surface), plus the embedded/focus modes (a.3) used by بانتظارك",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-casedetail-embed",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx",
+      "from": {
+        "nbLoc": 346,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 435,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.3 embedding mode): A-09 accepts the case id as a prop from بانتظارك (caseId/embedded/onDecided) so it renders in the details pane without leaving the list; standalone route behavior unchanged; band escalates to WATCH by the documented protocol (no silent growth)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-flagspage-embed",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminFlagsPage.tsx",
+      "from": {
+        "nbLoc": 110,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 126,
+        "band": "NORMAL"
+      },
+      "reason": "admin console step 4 (a.3/a.4): A-11 accepts the embedding wrapper (embedded/onDecided) — after تجاهل the بانتظارك list refreshes too; the screen content and standalone behavior unchanged",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-admincss-queue-layout",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/styles/admin.css",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 542,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.4/D-010): step-4 styles on the step-3 frozen-token stylesheet — the sidebar count chip, the AdminQueueLayout grid (360px list on the right at 1024+, single column with رجوع below), the بانتظارك rows/filters/groups with the single 24h age-alert color, and the merged photo marks grid inside the listing review card; seeded into the baseline as a WATCH entry per the documented same-PR protocol (deliveryV2Driver precedent)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-adminawaiting-endpoint",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/adminAwaiting.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 411,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.4): the single بانتظارك endpoint GET /api/admin/awaiting — reads the nine existing queue sources (the very service functions the sections use), returns unified rows (type/section/category/subject/line/createdAt/href), one row per cause (report grouping per listing, waiting-listing photos inside their listing row), category-then-oldest ordering (documents by nearest deadline), per-source failure marking, admin-only via the step-2 single checkpoint; seeded into the baseline as WATCH (deliveryV2Driver precedent)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-marketreview-server-merge",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/marketReview.ts",
+      "from": {
+        "nbLoc": 454,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 780,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.5/a.12 items 8-9): reviewListing accepts media[] marks applied with the listing decision in ONE db.batch transaction (approve+reject-mark refused honestly — the client converts the button), rejecting a listing rejects its pending photos in the same transaction (no orphan photos on dead listings), plus the still-waiting guard (409 listing_not_awaiting) on the three queue actions and the pending guard (409 media_not_pending) on reviewMedia; the no-media legacy shape works exactly as before",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-routes-awaiting",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.4): registering GET /api/admin/awaiting (admin-only read of the existing queues — no table, no claim, no deferral); the router file crosses the WATCH threshold by this documented seed (deliveryV2Driver precedent)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-search-endpoints",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/adminSearch.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 550,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6/a.12 items 5-6): the four admin-only read endpoints in one module — GET /api/admin/search parses the input literally per the a.6 table (email; phone normalized across the local 07 and international 962 forms read from the driver snapshot and the supplier work copy; digits = booking number + listing id together with 10-digit-07 as phone; B-20931 booking v3; lst_ id) returning the three sections capped at 5 with exact-first, GET /api/admin/people/:id with the person's data/roles/listings (admin account: name + mudeer only), GET /api/admin/booking-view/:ref serving the A-09 read fields for a booking not with the administration, and GET /api/admin/listing-view/:id for the market read view — no new table, read-only",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-person-page",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6): the person page /admin/people/:id — data (name, Google email, phone, registration date, account status active/suspended-since), the three roles with their links (project + A-15 booking link, driver with number+status and A-06 log link, supplier with market status and listings each opening the listing view), the sajjaloh link to the person-filtered audit, and the three suspension pairs through the existing flows with a mandatory-reason sheet (identity via the existing panel endpoints, driver suspend via the A-07 flow itself and reactivate via the existing endpoint, market via the existing market review endpoint), refreshing after every decision; admin accounts render name + mudeer only",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-marketreview-read-focus",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/MarketReview.tsx",
+      "from": {
+        "nbLoc": 574,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 795,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6): the focused listing that is NOT in the review queue (opened from search results and the person page rows) now renders the read view with its status and the suspend/unsuspend actions instead of the stale 'no longer awaiting review' dead end, and the embedded sign-in return path points at the canonical /admin/market/review",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-marketreview-unsuspend",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/marketReview.ts",
+      "from": {
+        "nbLoc": 454,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 804,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "admin console step 5 (a.6): the listing restore action in the same reviewListing endpoint following the vendor-unsuspend pattern — mandatory reason, CAS on admin_suspended, restores only listings published before suspension (never-published stays out of the publication gate), moderation event + audit + vendor notification; 4 nbLOC over the SPLIT_CANDIDATE band edge — the split decision is deferred to the final gate together with the owner-deferred a.5 unified decision anatomy which reshapes these very screens, documented here rather than trimmed cosmetically",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-admincss-search-person",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/styles/admin.css",
+      "from": {
+        "nbLoc": 542,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 728,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6): styles for the top-bar search field and its dropdown (sections, options, messages), the person page (facts, roles, listings, the reason sheet), the audit person-filter indicator, and the inline link button — existing tokens only, no new design",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-routes-step5",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 427,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6/a.12 items 5-6): registering the four admin read routes (search, people/:id, booking-view/:ref, listing-view/:id) behind the single admin check inside each handler",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
     }
   ]
 }

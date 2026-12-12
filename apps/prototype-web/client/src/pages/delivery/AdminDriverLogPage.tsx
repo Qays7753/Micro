@@ -175,7 +175,7 @@ export function AdminDriverLogPage() {
         ) : (
           <Button
             action="secondary"
-            onClick={() => navigate(`/v2/admin/delivery/drivers/${driverProfileId}/suspend`)}
+            onClick={() => navigate(`/admin/delivery/drivers/${driverProfileId}/suspend`)}
             data-testid="a06-suspend-open"
           >
             {t("a06.suspend")}

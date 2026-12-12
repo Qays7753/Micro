@@ -43,11 +43,12 @@ async function makeAdmin(email: string): Promise<string> {
   return session.cookieHeader;
 }
 
+/* الخطوة 3 (أ.14.4): السبب إلزامي في PUT الإعدادات — الغلاف يرسله دائماً. */
 async function putSetting(cookie: string, key: string, value: unknown): Promise<Response> {
   return worker.fetch(`/api/admin/settings/${key}`, {
     method: "PUT",
     headers: { "content-type": "application/json", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: JSON.stringify({ value }),
+    body: JSON.stringify({ value, reason: "سبب فحص إعدادات الخطوة 3" }),
   });
 }
 
@@ -325,8 +326,10 @@ describe("F-08: a multi-hat admin cannot review their own records", () => {
       workspaceId: "ws_any",
     });
     expect(refused.status).toBe(403);
+    /* أ.2.1 (لوحة الإدارة — D-008): الحارس الموحد حل محل الفحص المتفرق —
+     * نفس الرفض 403 لكن بالرمز الموحد admin_account_no_business. */
     expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
-      "admin_identity_forbidden",
+      "admin_account_no_business",
     );
     // The self-review guard itself stays enforced for any seeded/legacy
     // record owned by the reviewer: seed the profile directly (the API path
@@ -669,19 +672,35 @@ describe("F-13: driver application invitations (OD22 — context only, single-us
 });
 
 describe("F-09: the public driver profile is rate-limited (guest abuse control)", () => {
-  it("exceeding the guest read limit throttles driver profile reads like the directory", async () => {
-    const refs: WorkerRefs = { worker, adminCookie };
-    const driver = await createApprovedDriver(refs, "pe-d9@example.test", "pe-d9");
-    expect((await putSetting(adminCookie, "rate.limits", { guestReadsPerMinute: 2 })).status).toBe(200);
-    /* 4ب (08/12/2026): قراءة الدليل العام v2 للضيف خلف الحد نفسه (F-09 —
-     * كان مسار ملف السائق العام v1 المحذوف). */
-    const read = () => apiGet(worker, null, "/api/delivery-v2/directory");
-    expect((await read()).status).toBe(200);
-    expect((await read()).status).toBe(200);
-    const throttled = await read();
-    expect(throttled.status).toBe(429);
-    expect(((await throttled.json()) as { error: { code: string } }).error.code).toBe("too_many_requests");
-  });
+  /* المهلة الصريحة 90 ثانية: انتظار تجاوز حدّ الدقيقة (حتى حوالي 60 ثانية) يحتاج أكثر من المهلة الافتراضية (5 ثوانٍ). */
+  it(
+    "exceeding the guest read limit throttles driver profile reads like the directory",
+    { timeout: 90_000 },
+    async () => {
+      const refs: WorkerRefs = { worker, adminCookie };
+      const driver = await createApprovedDriver(refs, "pe-d9@example.test", "pe-d9");
+      expect((await putSetting(adminCookie, "rate.limits", { guestReadsPerMinute: 2 })).status).toBe(200);
+      /* الخطوة 5 (تثبيت F-09): النافذة دقيقة حائطية ثابتة (windowStart في
+       * ratelimit.ts يطرح لبداية الدقيقة الجارية، ومفتاح الدلو يحمل رقمها)
+       * — فإذا وقعت القراءات الثلاث على جانبي حدّ الدقيقة حصلت الثالثة على
+       * دلو جديد فرجعت 200 بدل 429 (رشّة CI مرتين بهذا الوجه). الضبط في
+       * زمن الاختبار وحده: ننتظر تجاوز الحدّ قبل القراءات إن كنا في آخر
+       * الدقيقة، فتتم الثلاث كاملة داخل دقيقة واحدة — الفحص نفسه لا
+       * يُضعف ولا سلوك الحد يتغير (قراءتان مسموحتان ثم 429 كما كان). */
+      const msLeftInMinute = 60_000 - (Date.now() % 60_000);
+      if (msLeftInMinute < 10_000) {
+        await new Promise(resolve => setTimeout(resolve, msLeftInMinute + 250));
+      }
+      /* 4ب (08/12/2026): قراءة الدليل العام v2 للضيف خلف الحد نفسه (F-09 —
+       * كان مسار ملف السائق العام v1 المحذوف). */
+      const read = () => apiGet(worker, null, "/api/delivery-v2/directory");
+      expect((await read()).status).toBe(200);
+      expect((await read()).status).toBe(200);
+      const throttled = await read();
+      expect(throttled.status).toBe(429);
+      expect(((await throttled.json()) as { error: { code: string } }).error.code).toBe("too_many_requests");
+    },
+  );
 });
 
 describe("F-07: delivery scoped-read and denied-read audit (contract 22 §4)", () => {

@@ -94,7 +94,7 @@ export function AdminDeliveryPage() {
       label: t("a01.task_admin_cases"),
       count: caseQueue?.withAdminCases ?? queue.withAdminBookings,
       oldest: caseQueue?.oldestCaseAt ?? null,
-      open: () => navigate("/v2/admin/delivery/cases"),
+      open: () => navigate("/admin/delivery/cases"),
     },
     {
       key: "objections",
@@ -102,28 +102,28 @@ export function AdminDeliveryPage() {
       /* 4أ — «لم يحضر» والتقييمات معًا (A-08 المواصفة §10). */
       count: (caseQueue?.objections ?? 0) + (caseQueue?.ratingObjections ?? 0),
       oldest: caseQueue?.oldestCaseAt ?? null,
-      open: () => navigate("/v2/admin/delivery/cases?kind=no_show_objection"),
+      open: () => navigate("/admin/delivery/cases?kind=no_show_objection"),
     },
     {
       key: "reports",
       label: t("a01.task_reports"),
       count: caseQueue?.reports ?? 0,
       oldest: caseQueue?.oldestCaseAt ?? null,
-      open: () => navigate("/v2/admin/delivery/cases?kind=report"),
+      open: () => navigate("/admin/delivery/cases?kind=report"),
     },
     {
       key: "applications",
       label: t("a01.task_driver_applications"),
       count: queue.applicationsNew + queue.applicationsResubmitted,
       oldest: queue.oldestApplicationAt,
-      open: () => navigate("/v2/admin/delivery/requests"),
+      open: () => navigate("/admin/delivery/requests"),
     },
     {
       key: "profile_edits",
       label: t("a01.task_profile_edits"),
       count: queue.profileEditsPending,
       oldest: queue.oldestProfileEditAt,
-      open: () => navigate("/v2/admin/delivery/requests?filter=edits"),
+      open: () => navigate("/admin/delivery/requests?filter=edits"),
     },
     /* 4أ — A-11: الإشارات المتكررة (السائقون والمشاريع التي بلغت العتبة). */
     {
@@ -131,7 +131,7 @@ export function AdminDeliveryPage() {
       label: t("a01.task_signals"),
       count: flags?.length ?? 0,
       oldest: null,
-      open: () => navigate("/v2/admin/delivery/flags"),
+      open: () => navigate("/admin/delivery/flags"),
     },
     /* 4أ — A-12: الوثائق (المنتهية والتي تنتهي خلال 30 يوماً). */
     {
@@ -139,7 +139,7 @@ export function AdminDeliveryPage() {
       label: t("a01.task_documents"),
       count: queue.documentsExpiring + queue.documentsExpired,
       oldest: null,
-      open: () => navigate("/v2/admin/delivery/documents"),
+      open: () => navigate("/admin/delivery/documents"),
     },
     /* 4أ — A-13: طلبات سائق لطريق (O-03 مجمّعة بالطريق). */
     {
@@ -147,7 +147,7 @@ export function AdminDeliveryPage() {
       label: t("a01.task_route_requests"),
       count: caseQueue?.routeRequests ?? 0,
       oldest: null,
-      open: () => navigate("/v2/admin/delivery/route-requests"),
+      open: () => navigate("/admin/delivery/route-requests"),
     },
   ];
 
@@ -164,14 +164,14 @@ export function AdminDeliveryPage() {
     if (digits !== null) {
       const driver = found.drivers.find(row => row.driverNo === digits);
       if (driver !== undefined) {
-        navigate(`/v2/admin/delivery/drivers/${driver.driverProfileId}`);
+        navigate(`/admin/delivery/drivers/${driver.driverProfileId}`);
         return;
       }
       const booking = found.bookings.find(row => row.bookingNo === digits);
       if (booking !== undefined && casesRows !== null) {
         const open = casesRows.find(row => row.bookingNo === digits);
         if (open !== undefined) {
-          navigate(`/v2/admin/delivery/cases/${open.caseId}`);
+          navigate(`/admin/delivery/cases/${open.caseId}`);
           return;
         }
       }
@@ -229,7 +229,7 @@ export function AdminDeliveryPage() {
                 <button
                   type="button"
                   className="micro-dl-link"
-                  onClick={() => navigate(`/v2/admin/delivery/drivers/${driver.driverProfileId}`)}
+                  onClick={() => navigate(`/admin/delivery/drivers/${driver.driverProfileId}`)}
                 >
                   {tf("adm.driver_no", { الرقم: driver.driverNo ?? 0 })} — {driver.displayName ?? ""}
                 </button>
@@ -256,7 +256,7 @@ export function AdminDeliveryPage() {
       <div className="micro-dl-actions-row">
         <Button
           action="secondary"
-          onClick={() => navigate("/v2/admin/delivery/drivers")}
+          onClick={() => navigate("/admin/delivery/drivers")}
           data-testid="a01-all-drivers"
         >
           {t("a01.all_drivers")}

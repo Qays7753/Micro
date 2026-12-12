@@ -32,11 +32,8 @@ export function requireIdentity(auth: AuthContext): string {
   return auth.identityId;
 }
 
-export function requireAdmin(auth: AuthContext): string {
-  const identityId = requireIdentity(auth);
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
-  return identityId;
-}
+/* أ.1 (لوحة الإدارة — D-008): فحص المدير انتقل إلى نقطته الواحدة في
+ * worker/auth/admin.ts (requireAdmin)؛ لا نسخة ثانية هنا. */
 
 export interface VendorStatus {
   status: string;
@@ -215,11 +212,12 @@ export async function identityHoldsBusinessRole(db: Db, identityId: string): Pro
  * the pre-W1 auto-creation on first business action): registration creates
  * no role and no project; the project is created by one explicit request,
  * one project per owner account, one owner per project. Refuses:
- *  - 403 admin_identity_forbidden — the admin account holds no business roles;
  *  - 409 one_project_per_account — an active owned workspace already exists
  *    (application check first, then the migration-0007 partial unique index
  *    makes a race degrade to the same honest 409, never a silent second
  *    project).
+ * أ.2.1 (لوحة الإدارة): رفض حساب الإدارة انتقل إلى الحارس الموحد عند
+ * مدخل المسار (worker/auth/admin.ts) — هنا منطق المشروع وحده.
  * Idempotence is NOT provided on purpose: a retried creation must surface
  * the existing project (the caller lists memberships), not create another.
  */
@@ -230,11 +228,6 @@ export async function createPersonalWorkspace(
   now: number,
   randomToken: (byteLength?: number) => string,
 ): Promise<WorkspaceContext> {
-  if (await isAdminIdentity(db, identityId)) {
-    throw new HttpError(403, "admin_identity_forbidden", {
-      reason: "admin_account_holds_no_business_roles",
-    });
-  }
   const existing = await db
     .prepare(
       "SELECT m.workspace_id FROM workspace_member m " +
