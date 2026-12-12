@@ -82,8 +82,10 @@ export function getNavigationLabel(pathname: string) {
   if (pathname.startsWith("/manage/finance/sources")) return manageT("rep.sources");
   if (pathname.startsWith("/manage/finance")) return manageT("tab.finance");
   if (pathname.startsWith("/manage")) return manageT("s.now");
-  /* Post-Group 6 continuous completion (G02 — Q129): لوحة المشرف — مسار
-   * وتخطيط خاصان لوحدة منفصلة. */
+  /* لوحة الإدارة (أ.3 بقرار D-010، الخطوة 3): تسميات سياقية لمساراتها
+   * داخل الإطار الإداري — الأخص قبل العام. */
+  if (pathname === "/admin/audit" || pathname.startsWith("/admin/audit/")) return "السجل";
+  if (pathname === "/admin/settings" || pathname.startsWith("/admin/settings/")) return "إعدادات الإدارة";
   if (pathname.startsWith("/admin")) return "لوحة الإشراف";
   return (
     primaryNavigation.find(

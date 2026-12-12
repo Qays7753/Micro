@@ -11,7 +11,7 @@ import { validateCategoryTree } from "../domain/market.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
-import { requireAdmin } from "../auth/admin.ts";
+import { ADMIN_REASON_MIN, requireAdmin } from "../auth/admin.ts";
 
 /** GET /api/notifications — the recipient's in-app inbox (bounded). */
 export async function listMyNotifications(db: Db, auth: AuthenticatedContext): Promise<Response> {
@@ -171,8 +171,11 @@ export async function getAdminSetting(
 }
 
 /** PUT /api/admin/settings/:key — admin-only, allowlisted network settings.
- * أ.7/أ.12.10 (لوحة الإدارة): السجل يكتب القيمة قبل وبعد وبالسبب إن أُرسل
- * (إلزام السبب على الخادم يأتي مع شاشة الإعدادات في الخطوة 3 — أ.14.4). */
+ * أ.7/أ.12.10/أ.14.4 (لوحة الإدارة — الخطوة 3): السبب إلزامي بعد التقليم،
+ * والسجل يكتب القيمة قبل وبعد وبالسبب. الحد الأدنى ADMIN_REASON_MIN
+ * الموحّد في نقطة فحص المدير (3 أحرف — القيمة الأكثر استعمالاً في شاشات
+ * الإدارة وخادم الخطوة 2: reason_required 3–300)؛ والمواصفة (أ.5) تذكر
+ * 10 للحقول الجديدة — موثّق الفرق في تقرير الخطوة 3. */
 export async function putAdminSetting(
   db: Db,
   ctx: RouteContext,
@@ -184,10 +187,9 @@ export async function putAdminSetting(
   if (transform === undefined) throw new HttpError(404, "not_found");
   const body = (await readJsonBody(ctx.request)) as { value?: unknown; reason?: unknown };
   const value = transform(body.value);
-  const reason =
-    typeof body.reason === "string" && body.reason.trim().length > 0
-      ? body.reason.trim().slice(0, 500)
-      : null;
+  const trimmedReason = typeof body.reason === "string" ? body.reason.trim() : "";
+  if (trimmedReason.length < ADMIN_REASON_MIN) throw new HttpError(400, "bad_request", { field: "reason" });
+  const reason = trimmedReason.slice(0, 500);
   const before = await getSetting<unknown>(db, key, null);
   const now = nowMs();
   await putSetting(db, key, value, auth.identityId, now);
@@ -199,7 +201,7 @@ export async function putAdminSetting(
       objectType: "network_settings",
       objectId: key,
       result: "success",
-      meta: reason === null ? { key, before, after: value } : { key, before, after: value, reason },
+      meta: { key, before, after: value, reason },
     },
     now,
   );

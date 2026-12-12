@@ -261,11 +261,12 @@ describe("foundation: admin settings and guest abuse limits", () => {
       )
       .bind(identity!.id, Date.now())
       .run();
+    /* الخطوة 3 (أ.14.4): السبب إلزامي في PUT الإعدادات — الغلاف يرسله دائماً. */
     const put = (cookie: string, key: string, value: unknown) =>
       worker.fetch(`/api/admin/settings/${key}`, {
         method: "PUT",
         headers: { "content-type": "application/json", origin: worker.origin, "x-micro-api": "1", cookie },
-        body: JSON.stringify({ value }),
+        body: JSON.stringify({ value, reason: "سبب فحص إعدادات الخطوة 3" }),
       });
     // Non-admin is rejected; unknown keys are not settable; a bad value is a 400.
     const plain = await signInAs(worker, { sub: "sub-settings-plain", email: "settings-plain@example.test" });
