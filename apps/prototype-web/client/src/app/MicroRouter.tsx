@@ -15,7 +15,8 @@ import { pathnameOnly } from "@/app/routeClassifier";
 /* لوحة الإدارة (أ.3 بقرار D-010، الخطوة 3): فرع إداري مستقل يغلّف كل
  * مسار يبدأ بـ/admin بدل MicroAppShell — الفصل هنا على مستوى الموجّه،
  * والمسارات العادية تبقى على MicroAppShell كما هي بلا أي تغيير. */
-import { AdminRouteBarrier, AdminRouter, isAdminPath } from "@/components/layout/AdminShell";
+import { AdminRouteBarrier, isAdminPath } from "@/components/layout/AdminShell";
+import { AdminRouter } from "@/app/AdminRouter";
 import { StartupGate } from "@/app/StartupGate";
 /* بوابة الدخول (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2): غلاف
  * واحد بسطر واحد أمام أي صفحة تحتاج جلسة Micro موثّقة — هلأ على أسطح مانج

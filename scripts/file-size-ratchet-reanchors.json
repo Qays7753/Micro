@@ -18125,7 +18125,7 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 586,
+        "nbLoc": 587,
         "band": "WATCH"
       },
       "reason": "admin console step 3 (a.3 by owner decision D-010): the router-level split that moves every /admin path onto the independent admin shell — the isAdminPath branch check, the AdminRouteBarrier wrap (a.2.3) and the admin shell import replace the two in-shell admin routes and their lazy imports; net +11 nbLOC, no route semantics changed for the regular app; from equals the baseline measurement value (ledger anchor rule: from == baseline value)",

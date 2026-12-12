@@ -8,7 +8,8 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { AdminRouter, AdminShell } from "@/components/layout/AdminShell";
+import { AdminShell } from "@/components/layout/AdminShell";
+import { AdminRouter } from "@/app/AdminRouter";
 import AdminAuditPage from "@/pages/admin/AdminAuditPage";
 import { useNetworkSession } from "@/app/useNetworkSession";
 

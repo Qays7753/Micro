@@ -20,18 +20,12 @@
  *    «ارجع إلى Micro» (أ.2.4). الخادم يبقى الحكم — هذا تنقل وتجربة.
  */
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Redirect, Route, Switch, useLocation } from "wouter";
-import { lazy, Suspense } from "react";
+import { Redirect, useLocation } from "wouter";
 import { ChevronDown, LogOut, Menu } from "lucide-react";
 import { getNavigationLabel } from "@/app/navigation";
 import { pathnameOnly } from "@/app/routeClassifier";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button } from "@/components/primitives";
-
-const AdminPanel = lazy(() => import("@/pages/admin/AdminPanel"));
-const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage"));
-const AdminAuditPage = lazy(() => import("@/pages/admin/AdminAuditPage"));
-const NotFound = lazy(() => import("@/pages/NotFound"));
 
 /** هل هذا مسار لوحة الإدارة؟ (قرار الفرع في الموجّه — أ.3) */
 export function isAdminPath(pathname: string): boolean {
@@ -282,30 +276,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-    </div>
-  );
-}
-
-/** فرع الإدارة في الموجّه: الإطار يغلّف مسارات /admin وحدها. */
-export function AdminRouter() {
-  return (
-    <AdminShell>
-      <Suspense fallback={<RouteLoadingState />}>
-        <Switch>
-          <Route path="/admin" component={AdminPanel} />
-          <Route path="/admin/settings" component={AdminSettingsPage} />
-          <Route path="/admin/audit" component={AdminAuditPage} />
-          <Route component={NotFound} />
-        </Switch>
-      </Suspense>
-    </AdminShell>
-  );
-}
-
-function RouteLoadingState() {
-  return (
-    <div className="micro-route-loading" role="status">
-      جارٍ فتح المسار…
     </div>
   );
 }
