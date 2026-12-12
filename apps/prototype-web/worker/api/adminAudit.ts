@@ -1,0 +1,128 @@
+/**
+ * نقطة قراءة سجل الإدارة (لوحة الإدارة — المواصفة admin-console-spec-v1.1.md
+ * أ.7/أ.12.7، قرار D-008): القائمة الأحدث أولاً بحد 50 لكل صفحة، بفلاتر
+ * القسم والتاريخ ورقم الموضوع — للمدير وحده خلف نقطة الفحص الواحدة (أ.1).
+ * السجل يُضاف إليه فقط: هذه قراءة؛ لا مسار تعديل ولا حذف في أي مكان
+ * (الدليل في تقرير الخطوة 2).
+ */
+
+import { nowMs } from "../clock.ts";
+import type { Db } from "../db/db.ts";
+import { HttpError, jsonResponse } from "../http.ts";
+import type { RouteContext } from "../router.ts";
+import type { ApiRouter } from "../router.ts";
+import type { AuthenticatedContext } from "../auth/session.ts";
+import { requireAdmin } from "../auth/admin.ts";
+import { authedRoute } from "../routes.ts";
+
+/** 50 لكل صفحة (أ.7) — حد ثابت لا يطلبه العميل. */
+const PAGE_SIZE = 50;
+
+/** أقسام الفلتر (أ.7): أنواع الموضوعات لكل قسم — قراءة لا كتابة. */
+const SECTION_OBJECT_TYPES: Record<string, readonly string[]> = {
+  market: ["supplier_profile", "supplier_listing", "media_object", "market_report"],
+  delivery: [
+    "driver_profile",
+    "driver_profile_change",
+    "delivery_booking",
+    "delivery_admin_case",
+    "delivery_flag",
+    "network_project",
+    "driver_invitation",
+    "delivery_route_request",
+    "task_rating",
+  ],
+  accounts: ["network_identity", "network_membership", "workspace"],
+  settings: ["network_settings"],
+};
+
+/** GET /api/admin/audit — الأحدث أولاً بفلاتر القسم والتاريخ ورقم الموضوع. */
+export async function listAdminAudit(db: Db, ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  requireAdmin(auth);
+  const params = ctx.url.searchParams;
+  const section = params.get("section");
+  if (section !== null && !(section in SECTION_OBJECT_TYPES)) {
+    throw new HttpError(400, "bad_request", { field: "section" });
+  }
+  const fromParam = params.get("from");
+  const toParam = params.get("to");
+  const objectId = params.get("objectId");
+  const pageParam = params.get("page");
+  const page = pageParam === null ? 1 : Number(pageParam);
+  if (!Number.isInteger(page) || page < 1) throw new HttpError(400, "bad_request", { field: "page" });
+  const conditions: string[] = [];
+  const values: unknown[] = [];
+  if (section !== null) {
+    conditions.push(
+      `e.object_type IN (${SECTION_OBJECT_TYPES[section].map(() => "?").join(", ")})`,
+    );
+    values.push(...SECTION_OBJECT_TYPES[section]);
+  }
+  if (fromParam !== null) {
+    const from = Number(fromParam);
+    if (!Number.isFinite(from)) throw new HttpError(400, "bad_request", { field: "from" });
+    conditions.push("e.created_at >= ?");
+    values.push(Math.trunc(from));
+  }
+  if (toParam !== null) {
+    const to = Number(toParam);
+    if (!Number.isFinite(to)) throw new HttpError(400, "bad_request", { field: "to" });
+    conditions.push("e.created_at <= ?");
+    values.push(Math.trunc(to));
+  }
+  if (objectId !== null && objectId.length > 0) {
+    conditions.push("e.object_id = ?");
+    values.push(objectId);
+  }
+  const where = conditions.length === 0 ? "" : `WHERE ${conditions.join(" AND ")}`;
+  /* صفحة واحدة من 50 + سطر واحد إضافي يكشف وجود ما بعدها (hasMore صادقة). */
+  const rows = await db
+    .prepare(
+      "SELECT e.id, e.actor_identity_id, e.action, e.object_type, e.object_id, e.result, e.created_at, e.meta_json, " +
+        "(SELECT i.display_name FROM network_identity i WHERE i.id = e.actor_identity_id) AS actor_name " +
+        `FROM network_audit_event e ${where} ` +
+        "ORDER BY e.created_at DESC, e.id DESC LIMIT ?",
+    )
+    .bind(...values, PAGE_SIZE + 1)
+    .all<Record<string, unknown>>();
+  const hasMore = rows.results.length > PAGE_SIZE;
+  const events = rows.results.slice(0, PAGE_SIZE).map(row => {
+    let meta: Record<string, unknown> | null = null;
+    if (row.meta_json !== null && row.meta_json !== undefined) {
+      try {
+        meta = JSON.parse(String(row.meta_json)) as Record<string, unknown>;
+      } catch {
+        meta = null;
+      }
+    }
+    return {
+      id: Number(row.id),
+      createdAt: Number(row.created_at),
+      actorName: row.actor_name === null || row.actor_name === undefined ? null : String(row.actor_name),
+      action: String(row.action),
+      objectType: String(row.object_type),
+      objectId: row.object_id === null ? null : String(row.object_id),
+      result: String(row.result),
+      reason: meta !== null && typeof meta.reason === "string" ? meta.reason : null,
+      before: meta !== null && "before" in meta ? (meta.before ?? null) : null,
+      after: meta !== null && "after" in meta ? (meta.after ?? null) : null,
+      section: sectionOf(String(row.object_type)),
+    };
+  });
+  return jsonResponse({ events, page, hasMore, pageSize: PAGE_SIZE, computedAt: nowMs() });
+}
+
+/** قسم العرض لكل نوع موضوع (أقسام أ.7؛ null = خارج الأقسام الأربعة). */
+function sectionOf(objectType: string): string | null {
+  for (const [section, types] of Object.entries(SECTION_OBJECT_TYPES)) {
+    if (types.includes(objectType)) return section;
+  }
+  return null;
+}
+
+export function registerAdminAuditRoutes(router: ApiRouter): void {
+  router.get(
+    "api/admin/audit",
+    authedRoute((ctx, auth) => listAdminAudit(ctx.env.DB, ctx, auth)),
+  );
+}

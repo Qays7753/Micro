@@ -19,6 +19,7 @@ import type { ApiRouter } from "../router.ts";
 import { authedRoute } from "../routes.ts";
 import { audit } from "../audit.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
+import { requireAdmin } from "../auth/admin.ts";
 import { requireDriverProfileId } from "../application/delivery/driverStateViews.ts";
 import { answerProposal, createProposal } from "../application/delivery/proposals.ts";
 import { driverApproveAll } from "../application/delivery/bookingRespond.ts";
@@ -66,13 +67,11 @@ function driverGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) =>
   });
 }
 
-/** Session + admin + flag (the adminPanel posture). */
+/** Session + the ONE admin checkpoint (أ.1/أ.9 — لوحة الإدارة): فحص المدير
+ * وحده؛ الإدارة لا تمر على مفاتيح ميزات المستخدمين. */
 function adminDeliveryGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
-    }
-    if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+    requireAdmin(auth);
     return handler(ctx, auth);
   });
 }
@@ -214,14 +213,16 @@ async function getDriverPicker(ctx: RouteContext, auth: AuthenticatedContext): P
   return jsonResponse({ ...list });
 }
 
-/** A-10: قرار الإدارة على اعتراض التقييم (إزالة/إبقاء + ملاحظة إلزامية). */
+/** A-10: قرار الإدارة على اعتراض التقييم (إزالة/إبقاء + ملاحظة إلزامية).
+ * أ.7 (لوحة الإدارة): الملاحظة المتحقق منها تكتب في السجل (meta.reason)؛
+ * استجابة المسار كما كانت تماماً. */
 async function postRatingDecision(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
   const decision = body.decision === "remove" ? "remove" : body.decision === "keep" ? "keep" : null;
   if (decision === null) throw new HttpError(400, "bad_request", { field: "decision" });
   if (typeof body.note !== "string") throw new HttpError(400, "bad_request", { field: "note" });
   const caseId = pathId(ctx, "caseId");
-  const result = await adminDecideRatingObjection(
+  const { note, ...result } = await adminDecideRatingObjection(
     ctx.env.DB,
     auth.identityId,
     caseId,
@@ -237,7 +238,7 @@ async function postRatingDecision(ctx: RouteContext, auth: AuthenticatedContext)
       objectType: "delivery_admin_case",
       objectId: caseId,
       result: "success",
-      meta: { decision, bookingNo: result.bookingNo, removed: result.removed },
+      meta: { decision, bookingNo: result.bookingNo, removed: result.removed, reason: note },
     },
     nowMs(),
   );
@@ -250,11 +251,17 @@ async function getFlags(ctx: RouteContext, _auth: AuthenticatedContext): Promise
   return jsonResponse({ flags: rows });
 }
 
-/** A-11 «⋯» → «تجاهل»: يخفي حتى إشارة جديدة. */
+/** A-11 «⋯» → «تجاهل»: يخفي حتى إشارة جديدة. أ.7 (لوحة الإدارة): يقبل
+ * سبباً اختيارياً (3-300) ويكتبه في السجل إن أُرسل — الحقل الإلزامي ليس
+ * من تعديلات أ.14 الثلاثة فيبقى اختيارياً هنا حتى قرار المالك. */
 async function postFlagsIgnore(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
   const side = body.side === "driver" ? "driver" : body.side === "project" ? "project" : null;
   if (side === null) throw new HttpError(400, "bad_request", { field: "side" });
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+  if (reason.length > 0 && (reason.length < 3 || reason.length > 300)) {
+    throw new HttpError(400, "bad_request", { field: "reason", rule: "reason_required_3_300" });
+  }
   const result = await adminIgnoreFlags(
     ctx.env.DB,
     auth.identityId,
@@ -273,7 +280,7 @@ async function postFlagsIgnore(ctx: RouteContext, auth: AuthenticatedContext): P
       objectType: "delivery_flag",
       objectId: side === "driver" ? String(body.driverProfileId) : String(body.projectId),
       result: "success",
-      meta: { ignored: result.ignored, side },
+      meta: reason.length > 0 ? { ignored: result.ignored, side, reason } : { ignored: result.ignored, side },
     },
     nowMs(),
   );

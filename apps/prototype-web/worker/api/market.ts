@@ -33,7 +33,8 @@ import {
 import { LISTING_FRESHNESS_HIDE_MS, LISTING_FRESHNESS_REMINDER_MS } from "../env.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
-import { isAdminIdentity, requireWorkspaceContext, vendorStatus } from "../authorization.ts";
+import { requireWorkspaceContext, vendorStatus } from "../authorization.ts";
+import { requireAdmin, refuseAdminBusinessAction } from "../auth/admin.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 
 function db(ctx: RouteContext): Db {
@@ -363,6 +364,14 @@ export async function vendorOverview(ctx: RouteContext, auth: AuthenticatedConte
  * status is returned).
  */
 export async function saveVendorProfile(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  /* أ.2.1 (لوحة الإدارة — D-008): الحارس الموحد — حساب الإدارة لا يبدأ
+   * مسار مورد؛ الرد 403 admin_account_no_business وسطر تدقيق denied. */
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "vendor_profile", objectType: "supplier_profile", route: "/api/market/vendor/profile" },
+    nowMs(),
+  );
   const body = (await readJsonBody(ctx.request)) as {
     displayName?: string;
     contactPhone?: string;
@@ -400,11 +409,6 @@ export async function saveVendorProfile(ctx: RouteContext, auth: AuthenticatedCo
       : null;
   const termsAccepted = body.termsAccepted === true;
   const now = nowMs();
-  if (await isAdminIdentity(db(ctx), auth.identityId)) {
-    throw new HttpError(403, "admin_identity_forbidden", {
-      reason: "admin_account_holds_no_business_roles",
-    });
-  }
   /* AUTHZ-05 (2026-11-23): the supplier profile binds to the caller's own
    * project workspace — the membership ROLE is enforced server-side too (the
    * owner's final decisions: one owner per project, no team roles), not just
@@ -673,7 +677,7 @@ export async function revealSupplierPhone(ctx: RouteContext, auth: Authenticated
  * a launch-threshold claim (synthetic data never satisfies the gate).
  */
 export async function marketOpsCounts(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const now = nowMs();
   const countedSuppliers = await db(ctx)
     .prepare(

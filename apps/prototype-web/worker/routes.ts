@@ -68,6 +68,7 @@ import {
   liftIdentitySuspension,
   suspendIdentity,
 } from "./api/adminPanel.ts";
+import { registerAdminAuditRoutes } from "./api/adminAudit.ts";
 import { getPushConfig, registerPushSubscription, removePushSubscription } from "./webPush.ts";
 
 /** Resolve the session then run the handler with it (uniform auth guard). */
@@ -389,6 +390,7 @@ export function buildRouter(): ApiRouter {
   registerDeliveryV2RatingRoutes(router);
   registerDeliveryV2Part4aRoutes(router);
   registerManageRoutes(router);
+  registerAdminAuditRoutes(router);
   registerManageV2Routes(router);
   registerManageV2ProductRoutes(router);
   registerManageV2SaleRoutes(router);

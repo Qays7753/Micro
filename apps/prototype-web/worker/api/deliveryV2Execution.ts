@@ -26,6 +26,7 @@ import { authedRoute } from "../routes.ts";
 import { audit } from "../audit.ts";
 import type { Db } from "../db/db.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
+import { requireAdmin } from "../auth/admin.ts";
 import { requireDriverProfileId } from "../application/delivery/driverStateViews.ts";
 import { findOwnProject } from "../application/delivery/projects.ts";
 import {
@@ -86,13 +87,11 @@ function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => 
   });
 }
 
-/** Session + admin + flag (the adminPanel posture). */
+/** Session + the ONE admin checkpoint (أ.1/أ.9 — لوحة الإدارة): فحص المدير
+ * وحده؛ الإدارة لا تمر على مفاتيح ميزات المستخدمين. */
 function adminDeliveryGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
-    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
-    }
+    requireAdmin(auth);
     return handler(ctx, auth);
   });
 }
@@ -400,7 +399,7 @@ async function getCaseDetail(ctx: RouteContext, auth: AuthenticatedContext): Pro
 
 async function postCloseCase(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  await adminCloseReport(
+  const { note } = await adminCloseReport(
     ctx.env.DB,
     auth.identityId,
     pathId(ctx, "caseId"),
@@ -415,6 +414,7 @@ async function postCloseCase(ctx: RouteContext, auth: AuthenticatedContext): Pro
       objectType: "delivery_admin_case",
       objectId: pathId(ctx, "caseId"),
       result: "success",
+      meta: { reason: note },
     },
     nowMs(),
   );
@@ -425,7 +425,7 @@ async function postNoShowDecision(ctx: RouteContext, auth: AuthenticatedContext)
   const body = await readBody(ctx);
   const decision = body.decision === "cancel" ? "cancel" : body.decision === "uphold" ? "uphold" : null;
   if (decision === null) throw new HttpError(400, "bad_request", { field: "decision" });
-  await adminResolveNoShowObjection(
+  const { note } = await adminResolveNoShowObjection(
     ctx.env.DB,
     auth.identityId,
     pathId(ctx, "caseId"),
@@ -441,7 +441,7 @@ async function postNoShowDecision(ctx: RouteContext, auth: AuthenticatedContext)
       objectType: "delivery_admin_case",
       objectId: pathId(ctx, "caseId"),
       result: "success",
-      meta: { decision },
+      meta: { decision, reason: note },
     },
     nowMs(),
   );
@@ -453,7 +453,9 @@ async function postAdminCloseBooking(ctx: RouteContext, auth: AuthenticatedConte
   const result = body.result === "not_completed" ? "not_completed" : "completed";
   const countedOn =
     body.countedOn === "driver" ? "driver" : body.countedOn === "project" ? "project" : "none";
-  const impact = await adminCloseBooking(
+  /* أ.7 (لوحة الإدارة): الملاحظة المتحقق منها تكتب في السجل (meta.reason)
+   * مع النتيجة وعلى من تُحتسب؛ استجابة الأثر كما كانت تماماً. */
+  const { note, ...impact } = await adminCloseBooking(
     ctx.env.DB,
     auth.identityId,
     pathId(ctx, "bookingId"),
@@ -465,6 +467,7 @@ async function postAdminCloseBooking(ctx: RouteContext, auth: AuthenticatedConte
     nowMs(),
   );
   await auditWrite(ctx.env.DB, auth, "delivery_v2_admin_closed_booking", pathId(ctx, "bookingId"), {
+    reason: note,
     result,
     countedOn,
     ...impact,
@@ -476,10 +479,11 @@ async function postAdminNotify(ctx: RouteContext, auth: AuthenticatedContext): P
   const body = await readBody(ctx);
   if (typeof body.targetId !== "string") throw new HttpError(400, "bad_request", { field: "targetId" });
   if (typeof body.text !== "string") throw new HttpError(400, "bad_request", { field: "text" });
+  let alertText: string;
   if (body.target === "driver") {
-    await adminNotifyDriver(ctx.env.DB, auth.identityId, body.targetId, body.text, nowMs());
+    ({ text: alertText } = await adminNotifyDriver(ctx.env.DB, auth.identityId, body.targetId, body.text, nowMs()));
   } else if (body.target === "project") {
-    await adminNotifyProject(ctx.env.DB, auth.identityId, body.targetId, body.text, nowMs());
+    ({ text: alertText } = await adminNotifyProject(ctx.env.DB, auth.identityId, body.targetId, body.text, nowMs()));
   } else {
     throw new HttpError(400, "bad_request", { field: "target" });
   }
@@ -491,6 +495,7 @@ async function postAdminNotify(ctx: RouteContext, auth: AuthenticatedContext): P
       objectType: body.target === "driver" ? "driver_profile" : "network_project",
       objectId: body.targetId,
       result: "success",
+      meta: { reason: alertText },
     },
     nowMs(),
   );
