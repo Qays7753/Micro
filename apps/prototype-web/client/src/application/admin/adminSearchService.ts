@@ -195,3 +195,16 @@ export async function suspendMarketVendor(
     body: JSON.stringify({ action, reason }),
   });
 }
+
+/**
+ * ثغرة الخطوة 5 (أ.6 — Q129): إلغاء الحجز الإداري — النقطة الخادمية
+ * القائمة من الخطوة 2 بنفسها («إلغاء حجز جارٍ بقرار إداري مع سبب») للحجز
+ * الجاري حصراً: الخادم يتحقق من السبب (أ.14.4) ويكتب سطر السجل ويبلّغ
+ * الطرفين — لا تغيير في منطق الإلغاء الخادمي.
+ */
+export async function cancelAdminBooking(bookingId: string, reason: string): Promise<void> {
+  await apiFetch(`/api/admin/panel/delivery/requests/${encodeURIComponent(bookingId)}/admin-cancel`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}

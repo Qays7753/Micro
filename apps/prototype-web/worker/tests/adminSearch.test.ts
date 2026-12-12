@@ -288,6 +288,76 @@ describe("نقطة البحث الخادمية — المدير وحده وتف�
 
 describe("عرض الحجز للقراءة ونقطة الشخص", () => {
   it(
+    "ثغورة الخطوة 5 (أ.6 — Q129): إلغاء الحجز من عرضه — بلا سبب 400 وبسبب إلغاء وسطر في السجل",
+    { timeout: 90_000 },
+    async () => {
+      const driver = await createApprovedDriver(refs, "search-cdriver@example.test", "search-cdriver");
+      const owner = await signInAs(worker, { sub: "search-cowner", email: "search-cowner@example.test" });
+      const ownerWorkspace = await createWorkspace(worker, owner.cookieHeader, "مشروع إلغاء الحجز");
+      const bookingId = await setupExecutionPair(
+        worker,
+        owner.cookieHeader,
+        driver.cookie,
+        driver.driverProfileId,
+        ownerWorkspace,
+      );
+      const db = await rawDb(worker);
+      const booking = await db
+        .prepare("SELECT booking_no FROM delivery_booking WHERE id = ?")
+        .bind(bookingId)
+        .first<{ booking_no: number }>();
+      const bookingNo = Number(booking?.booking_no);
+      /* الحجز الجاري يُرى في العرض قبل الإلغاء
+       * (إناء الزوج يمضي به إلى حالة جارية أخرى من الثلاث). */
+      const before = (await (
+        await apiGet(worker, adminCookie, `/api/admin/booking-view/${bookingNo}`)
+      ).json()) as {
+        booking: { status: string };
+      };
+      expect(["awaiting_driver", "awaiting_price_approval", "confirmed"]).toContain(before.booking.status);
+      /* بلا سبب: رفض صادق (الحارس الخادمي من الخطوة 2 كما هو). */
+      const refused = await apiPost(
+        worker,
+        adminCookie,
+        `/api/admin/panel/delivery/requests/${bookingId}/admin-cancel`,
+        {},
+      );
+      expect(refused.status).toBe(400);
+      /* بسبب ADMIN_REASON_MIN (ثلاثة أحرف): إلغاء وسطر في السجل. */
+      const cancelled = await apiPost(
+        worker,
+        adminCookie,
+        `/api/admin/panel/delivery/requests/${bookingId}/admin-cancel`,
+        { reason: "سبب" },
+      );
+      expect(cancelled.status).toBe(200);
+      const after = (await (
+        await apiGet(worker, adminCookie, `/api/admin/booking-view/${bookingNo}`)
+      ).json()) as {
+        booking: { status: string };
+      };
+      expect(after.booking.status).toBe("cancelled");
+      const auditRow = await db
+        .prepare(
+          "SELECT action, meta_json FROM network_audit_event WHERE object_type = 'delivery_booking' AND object_id = ? " +
+            "ORDER BY id DESC LIMIT 1",
+        )
+        .bind(bookingId)
+        .first<{ action: string; meta_json: string | null }>();
+      expect(auditRow?.action).toBe("admin_booking_cancelled");
+      expect(auditRow?.meta_json?.includes("سبب")).toBe(true);
+      /* وإلغاء حجز ملغى مسبقاً يُرفض صادقاً — لا إلغاء مزدوج. */
+      const again = await apiPost(
+        worker,
+        adminCookie,
+        `/api/admin/panel/delivery/requests/${bookingId}/admin-cancel`,
+        { reason: "سبب ثانٍ" },
+      );
+      expect(again.status).toBe(404);
+    },
+  );
+
+  it(
     "الحجز الذي ليس لدى الإدارة: الشاشة نفسها بلا شريط قرار — بلا حالة إدارية؛ ومع بلاغ تعود الحالة المفتوحة",
     { timeout: 90_000 },
     async () => {

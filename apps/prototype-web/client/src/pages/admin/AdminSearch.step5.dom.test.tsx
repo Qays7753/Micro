@@ -195,7 +195,9 @@ function mockApi() {
       return { ok: true };
     }
     if (path.startsWith("/api/market/")) return { categories: [], opsCounts: null };
-    if (path.startsWith("/api/admin/panel/")) return { ok: true };
+    if (path.startsWith("/api/admin/panel/") && init?.method === "POST") {
+      return { ok: true };
+    }
     throw new Error(`unexpected api path in test: ${path}`);
   });
 }
@@ -446,6 +448,49 @@ describe("عرض الحجز للقراءة وعرض الإعلان المركز 
     render(<AdminBookingViewPage />);
     expect(await screen.findByTestId("admin-booking-view-case")).toBeTruthy();
     expect(screen.getByTestId("admin-booking-view-case-link")).toBeTruthy();
+  });
+
+  it("ثغورة الخطوة 5: «إلغي الحجز» للجاري — ورقة سبب إلزامية والقرار يسجل والصفحة تتحدث", async () => {
+    /* الحجز في حالة جارية (موطمأٍ) من الثلاث التي يعمل عليها الإلغاء خادمياً. */
+    apiMocks.apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path.startsWith("/api/admin/booking-view/")) {
+        return { ...BOOKING_VIEW, booking: { ...BOOKING_VIEW.booking, status: "confirmed" } };
+      }
+      if (path.startsWith("/api/admin/panel/delivery/requests/") && init?.method === "POST") {
+        return { ok: true };
+      }
+      if (path.startsWith("/api/admin/awaiting")) return { rows: [], failed: [] };
+      throw new Error(`unexpected api path in test: ${path}`);
+    });
+    navigateTo("/admin/delivery/bookings/20931");
+    render(<AdminBookingViewPage />);
+    expect(await screen.findByTestId("admin-booking-view")).toBeTruthy();
+    /* الحجز جارٍ — زر الإلغاء ظاهر. */
+    const openButton = await screen.findByTestId("admin-booking-cancel-open");
+    fireEvent.click(openButton);
+    const sheet = await screen.findByTestId("admin-booking-cancel-sheet");
+    expect(sheet).toBeTruthy();
+    const confirm = screen.getByTestId("admin-booking-cancel-confirm") as HTMLButtonElement;
+    /* بلا سبب: الزر معطلً وتحت الحقل «اكتب السبب.» */
+    expect(confirm.disabled).toBe(true);
+    expect(screen.getByText("اكتب السبب.")).toBeTruthy();
+    fireEvent.change(screen.getByTestId("admin-booking-cancel-reason"), { target: { value: "سبب إلغاء" } });
+    await waitFor(() => {
+      expect((screen.getByTestId("admin-booking-cancel-confirm") as HTMLButtonElement).disabled).toBe(false);
+    });
+    fireEvent.click(screen.getByTestId("admin-booking-cancel-confirm"));
+    await waitFor(() => {
+      const call = apiMocks.apiFetch.mock.calls.find(
+        args =>
+          typeof args[0] === "string" &&
+          (args[0] as string).startsWith("/api/admin/panel/delivery/requests/bkg_1/admin-cancel") &&
+          (args[1] as RequestInit | undefined)?.method === "POST",
+      );
+      expect(call).toBeDefined();
+    });
+    /* بعد القرار: إشعار النجاح والورقة مغلقة. */
+    expect(await screen.findByTestId("admin-booking-view-decided")).toBeTruthy();
+    expect(screen.queryByTestId("admin-booking-cancel-sheet")).toBeNull();
   });
 
   it("عرض الإعلان المركز: للقراءة مع حالته وإجراء «أوقف الإعلان» بسبب إلزامي", async () => {
