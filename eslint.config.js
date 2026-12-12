@@ -407,6 +407,11 @@ export default [
       "apps/prototype-web/client/src/application/home/homeControlCenterService.ts",
       "apps/prototype-web/client/src/application/input/englishNumeric.ts",
       "apps/prototype-web/client/src/application/formatting/formatters.ts",
+      /* لوحة الإدارة — الخطوة 4 (أ.4، 12/12/2026): 7) awaitingAgeLabel —
+       * تجزئة عمر طابور للعرض («منذ 5 ساعات» و«تنتهي بعد N يوم»): قسمة
+       * صحيحة/بقية صحيحة تفكك المدة ولا تقرب مالًا ولا كمية — سابقة
+       * الاستثناء 4 نفسها (فرق أيام بين تاريخين للعرض). */
+      "apps/prototype-web/client/src/application/admin/adminAwaitingService.ts",
     ],
     languageOptions: {
       parser: tseslint.parser,

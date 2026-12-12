@@ -110,14 +110,8 @@ export function AdminRouter() {
           <Route path="/admin/delivery/flags">
             <SessionedAdminFlagsPage />
           </Route>
-          <Route
-            path="/admin/delivery/documents"
-            component={requireSession(AdminDocumentsPage)}
-          />
-          <Route
-            path="/admin/delivery/route-requests"
-            component={requireSession(AdminRouteRequestsPage)}
-          />
+          <Route path="/admin/delivery/documents" component={requireSession(AdminDocumentsPage)} />
+          <Route path="/admin/delivery/route-requests" component={requireSession(AdminRouteRequestsPage)} />
           <Route component={NotFound} />
         </Switch>
       </Suspense>

@@ -81,12 +81,15 @@ describe("check-a11y-dialog-surfaces (R11 W4-0 interaction-model census guard)",
      * ديليفري v2 — الجزء 4ج من خطة التسليم (نفس-الـPR 08/12/2026):
      * +1 حوار تأكيد «حذف الحساب» في components/profile/DeleteAccountSection.tsx
      * بنموذج NESTED_CONFIRM الموثق (كلمة «حذف حسابي» الحرفية والتصدير
-     * قبل الحذف) — السجل صار 13 سطحًا (13 ملفًا بتصريح حي)؛ تصنيف
+     * قبل الحذف) — السجل صار 11 سطحًا (11 ملفًا بتصريح حي)؛ تصنيف (نفس-الـPR 12/12/2026): صفحتا بحث المشرف
+     * وطلب الإلغاء الإداري غادرتا الشجرة مع استبدال لوحة /admin القديمة
+     * بـ«بانتظارك» (تعودان في البحث وصفحة الشخص — أ.6/الخطوة 5) فصار
+     * السجل 11 سطحًا؛ إزالة الصفين موثقة في نفس-الـPR (قاعدة الحارس).
      * موثق نفس-الـPR وفق بروتوكول الحارس. */
-    expect(stdout).toMatch(/13 سطحًا حواريًا مصنفًا/);
+    expect(stdout).toMatch(/11 سطحًا حواريًا مصنفًا/);
     const { ok, stats } = checkA11yDialogSurfaces(ROOT);
     expect(ok).toBe(true);
-    expect(stats.classified).toBe(13);
+    expect(stats.classified).toBe(11); /* الخطوة 4 (نفس-الـPR 12/12/2026): 13→11 — صفحتا المشرف المحذوفتان مع استبدال لوحة /admin. */
   });
 
   it("extracts string and expression dialog declarations from JSX", () => {

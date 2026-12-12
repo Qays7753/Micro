@@ -211,10 +211,7 @@ export default function MarketReview({
     }
   };
   /** قرار الإعلان مع علامات صوره في معاملة واحدة (أ.5/أ.12.8). */
-  const decideListingWithMedia = (
-    listingId: string,
-    action: "approve" | "changes_requested",
-  ) => {
+  const decideListingWithMedia = (listingId: string, action: "approve" | "changes_requested") => {
     const marks = listingPhotos(listingId).map(media => ({
       id: media.id,
       action: mediaMarks[media.id] === "rejected" ? "reject" : "approve",
@@ -339,60 +336,63 @@ export default function MarketReview({
           {!focused ? (
             <section>
               <h2>الموردون</h2>
-            <p className="micro-review-queue-empty">لا مراجعة للملفات — التفعيل بإكمال الملف والشروط.</p>
-            {queue.profiles.map(profile => {
-              const work = JSON.parse(profile.work_copy_json) as {
-                displayName?: string;
-                governorate?: string;
-              };
-              return (
-                <article
-                  key={profile.id}
-                  className="micro-review-item"
-                  data-testid={`supplier-${profile.id}`}
-                >
-                  <strong>{work.displayName ?? "مورد بلا اسم"}</strong>
-                  <p className="micro-review-item__meta">
-                    {work.governorate ?? "—"} · {profile.status === "suspended" ? "موقوف" : "فعّال"}
-                  </p>
-                  {/* أ.14 قرار 3 (لوحة الإدارة — D-009): السبب إلزامي في
-                   * الإيقاف والرفع معاً — الزران مقفولان حتى يُكتب. */}
-                  <Field label="سبب القرار (إلزامي)">
-                    <input
-                      value={reasons[`profile:${profile.id}`] ?? ""}
-                      onChange={event =>
-                        setReasons(current => ({ ...current, [`profile:${profile.id}`]: event.target.value }))
-                      }
-                    />
-                  </Field>
-                  <div className="micro-review-item__actions">
-                    {profile.status !== "suspended" ? (
-                      <Button
-                        action="destructive"
-                        disabled={
-                          pendingDecision !== null ||
-                          (reasons[`profile:${profile.id}`] ?? "").trim().length === 0
+              <p className="micro-review-queue-empty">لا مراجعة للملفات — التفعيل بإكمال الملف والشروط.</p>
+              {queue.profiles.map(profile => {
+                const work = JSON.parse(profile.work_copy_json) as {
+                  displayName?: string;
+                  governorate?: string;
+                };
+                return (
+                  <article
+                    key={profile.id}
+                    className="micro-review-item"
+                    data-testid={`supplier-${profile.id}`}
+                  >
+                    <strong>{work.displayName ?? "مورد بلا اسم"}</strong>
+                    <p className="micro-review-item__meta">
+                      {work.governorate ?? "—"} · {profile.status === "suspended" ? "موقوف" : "فعّال"}
+                    </p>
+                    {/* أ.14 قرار 3 (لوحة الإدارة — D-009): السبب إلزامي في
+                     * الإيقاف والرفع معاً — الزران مقفولان حتى يُكتب. */}
+                    <Field label="سبب القرار (إلزامي)">
+                      <input
+                        value={reasons[`profile:${profile.id}`] ?? ""}
+                        onChange={event =>
+                          setReasons(current => ({
+                            ...current,
+                            [`profile:${profile.id}`]: event.target.value,
+                          }))
                         }
-                        onClick={() => void decide("profile", profile.id, "suspend")}
-                      >
-                        إيقاف المورد
-                      </Button>
-                    ) : (
-                      <Button
-                        action="save"
-                        disabled={
-                          pendingDecision !== null ||
-                          (reasons[`profile:${profile.id}`] ?? "").trim().length === 0
-                        }
-                        onClick={() => void decide("profile", profile.id, "unsuspend")}
-                      >
-                        رفع الإيقاف
-                      </Button>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+                      />
+                    </Field>
+                    <div className="micro-review-item__actions">
+                      {profile.status !== "suspended" ? (
+                        <Button
+                          action="destructive"
+                          disabled={
+                            pendingDecision !== null ||
+                            (reasons[`profile:${profile.id}`] ?? "").trim().length === 0
+                          }
+                          onClick={() => void decide("profile", profile.id, "suspend")}
+                        >
+                          إيقاف المورد
+                        </Button>
+                      ) : (
+                        <Button
+                          action="save"
+                          disabled={
+                            pendingDecision !== null ||
+                            (reasons[`profile:${profile.id}`] ?? "").trim().length === 0
+                          }
+                          onClick={() => void decide("profile", profile.id, "unsuspend")}
+                        >
+                          رفع الإيقاف
+                        </Button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
             </section>
           ) : null}
 
@@ -400,8 +400,7 @@ export default function MarketReview({
             <h2>الإعلانات</h2>
             {/* الخطوة 4 (أ.4): تركيز إعلان واحد من «بانتظارك» — وإن لم يعد
              * قيد المراجعة فقد حُسم قراره في مكان آخر (الحالة الصادقة). */}
-            {focusListing !== null &&
-            !queue.listings.some(listing => listing.id === focusListing) ? (
+            {focusListing !== null && !queue.listings.some(listing => listing.id === focusListing) ? (
               <p className="micro-review-queue-empty">لم يعد هذا الإعلان قيد المراجعة.</p>
             ) : null}
             {focusListing === null && queue.listings.length === 0 ? (
@@ -410,206 +409,213 @@ export default function MarketReview({
             {queue.listings
               .filter(listing => focusListing === null || listing.id === focusListing)
               .map(listing => {
-              /* Stage C (S13/R1-9): المحتوى الكامل قبل قرار البوابة — كان
-               * المراجع يقبل/يرفض من العنوان وحده؛ النسخة العاملة تُعرض
-               * كاملة. */
-              const work = JSON.parse(listing.work_copy_json) as {
-                title?: string;
-                category?: string;
-                governorate?: string;
-                description?: string;
-                pricing?: { mode?: string; priceMicroJod?: string | null };
-                quantity?: { unit?: string; minQuantityMilli?: string };
-                contactType?: string;
-                contactValue?: string;
-              };
-              return (
-                <article key={listing.id} className="micro-review-item">
-                  <strong>{listing.title}</strong>
-                  <dl className="micro-review-item__meta" data-testid={`listing-work-${listing.id}`}>
-                    <div>
-                      <dt>التصنيف</dt>
-                      <dd>{work.category ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt>المحافظة</dt>
-                      <dd>{work.governorate ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt>السعر</dt>
-                      <dd>
-                        {work.pricing?.mode === "quote_required" ? (
-                          "يحتاج تسعيرًا"
-                        ) : work.pricing?.mode === "tiered" ? (
-                          "حسب الكمية"
-                        ) : work.pricing?.priceMicroJod != null ? (
-                          <>
-                            <bdi dir="ltr">
-                              {`${(BigInt(work.pricing.priceMicroJod) / 1_000_000n).toString()}.${(
-                                BigInt(work.pricing.priceMicroJod) % 1_000_000n
-                              )
-                                .toString()
-                                .padStart(6, "0")
-                                .slice(0, 3)}`}
-                            </bdi>{" "}
-                            د.أ
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>الحد الأدنى</dt>
-                      <dd>
-                        {work.quantity?.minQuantityMilli != null ? (
-                          <>
-                            <bdi dir="ltr">
-                              {(() => {
-                                const value = BigInt(work.quantity.minQuantityMilli);
-                                const whole = value / 1000n;
-                                const fraction = value % 1000n;
-                                return fraction === 0n
-                                  ? whole.toString()
-                                  : `${whole.toString()}.${fraction.toString().padStart(3, "0")}`;
-                              })()}
-                            </bdi>{" "}
-                            {work.quantity?.unit ?? ""}
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>التواصل</dt>
-                      <dd>
-                        {work.contactValue != null ? (
-                          <>
-                            {work.contactType === "whatsapp" ? "واتساب: " : "هاتف: "}
-                            <bdi dir="ltr">{work.contactValue}</bdi>
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-                  <p className="micro-review-item__meta">{work.description ?? ""}</p>
-                  <p className="micro-review-item__meta">
-                    {LISTING_STATUS_LABELS[listing.status] ?? listing.status}
-                    {listing.revision_status !== "none"
-                      ? ` · ${REVISION_STATUS_LABELS[listing.revision_status] ?? listing.revision_status}`
-                      : ""}
-                  </p>
-                  <Field label="سبب القرار">
-                    <input
-                      data-testid={`listing-reason-${listing.id}`}
-                      value={reasons[`listing:${listing.id}`] ?? ""}
-                      onChange={event =>
-                        setReasons(current => ({ ...current, [`listing:${listing.id}`]: event.target.value }))
-                      }
-                    />
-                  </Field>
-                  {/* أ.5 (الخطوة 4 — الجزء 15 البند 1): الصور المعلقة داخل
-                   * مراجعة الإعلان — علامة «مقبولة» أو «مرفوضة» لكل صورة
-                   * والكل «مقبولة» افتراضياً؛ ورفض صورة يحوّل «اقبل الإعلان»
-                   * إلى «اطلب تعديلاً» وسبب القرار يذكر أرقام الصور. */}
-                  {listingPhotos(listing.id).length > 0 ? (
-                    <div className="micro-review-media" data-testid={`listing-photos-${listing.id}`}>
-                      <p className="micro-review-item__meta">صور الإعلان — علّم كل صورة:</p>
-                      <div className="micro-review-media-grid">
-                        {listingPhotos(listing.id).map((media, photoIndex) => {
-                          const rejected = mediaMarks[media.id] === "rejected";
-                          return (
-                            <div key={media.id} className="micro-review-media-card" data-rejected={rejected}>
-                              <img
-                                src={`/api/media/${media.id}`}
-                                alt={`صورة ${photoIndex + 1}`}
-                                className="micro-review-image"
-                              />
-                              <div className="micro-review-media-marks">
-                                <button
-                                  type="button"
-                                  className="micro-review-media-mark"
-                                  data-active={!rejected ? "true" : "false"}
-                                  data-testid={`media-mark-approve-${media.id}`}
-                                  onClick={() => setMediaMark(listing.id, media.id, "approved")}
-                                >
-                                  مقبولة
-                                </button>
-                                <button
-                                  type="button"
-                                  className="micro-review-media-mark micro-review-media-mark--reject"
-                                  data-active={rejected ? "true" : "false"}
-                                  data-testid={`media-mark-reject-${media.id}`}
-                                  onClick={() => setMediaMark(listing.id, media.id, "rejected")}
-                                >
-                                  مرفوضة
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
+                /* Stage C (S13/R1-9): المحتوى الكامل قبل قرار البوابة — كان
+                 * المراجع يقبل/يرفض من العنوان وحده؛ النسخة العاملة تُعرض
+                 * كاملة. */
+                const work = JSON.parse(listing.work_copy_json) as {
+                  title?: string;
+                  category?: string;
+                  governorate?: string;
+                  description?: string;
+                  pricing?: { mode?: string; priceMicroJod?: string | null };
+                  quantity?: { unit?: string; minQuantityMilli?: string };
+                  contactType?: string;
+                  contactValue?: string;
+                };
+                return (
+                  <article key={listing.id} className="micro-review-item">
+                    <strong>{listing.title}</strong>
+                    <dl className="micro-review-item__meta" data-testid={`listing-work-${listing.id}`}>
+                      <div>
+                        <dt>التصنيف</dt>
+                        <dd>{work.category ?? "—"}</dd>
                       </div>
-                    </div>
-                  ) : null}
-                  {/* ب-قواعد: اتصال التحقق يسجل مع قبول أول إعلان للمورد —
-                   * لو كان أول إعلان ولم يُسجل، يرفض الخادم برسالة صادقة. */}
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={verificationCalls[`listing:${listing.id}`] === true}
-                      onChange={event =>
-                        setVerificationCalls(current => ({
-                          ...current,
-                          [`listing:${listing.id}`]: event.target.checked,
-                        }))
-                      }
-                    />
-                    أجريت اتصال التحقق مع المورد (إلزامي لقبول أول إعلان)
-                  </label>
-                  <div className="micro-review-item__actions">
-                    {/* أ.5: مع رفض صورة واحدة أو أكثر يتحول «اقبل الإعلان»
-                     * تلقائياً إلى «اطلب تعديلاً»، والسبب يُملأ بـ«صور لا
-                     * تُقبل» مع أرقام الصور — القرار واحد في معاملة واحدة. */}
-                    {listingHasRejectedPhoto(listing.id) ? (
+                      <div>
+                        <dt>المحافظة</dt>
+                        <dd>{work.governorate ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt>السعر</dt>
+                        <dd>
+                          {work.pricing?.mode === "quote_required" ? (
+                            "يحتاج تسعيرًا"
+                          ) : work.pricing?.mode === "tiered" ? (
+                            "حسب الكمية"
+                          ) : work.pricing?.priceMicroJod != null ? (
+                            <>
+                              <bdi dir="ltr">
+                                {`${(BigInt(work.pricing.priceMicroJod) / 1_000_000n).toString()}.${(
+                                  BigInt(work.pricing.priceMicroJod) % 1_000_000n
+                                )
+                                  .toString()
+                                  .padStart(6, "0")
+                                  .slice(0, 3)}`}
+                              </bdi>{" "}
+                              د.أ
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>الحد الأدنى</dt>
+                        <dd>
+                          {work.quantity?.minQuantityMilli != null ? (
+                            <>
+                              <bdi dir="ltr">
+                                {(() => {
+                                  const value = BigInt(work.quantity.minQuantityMilli);
+                                  const whole = value / 1000n;
+                                  const fraction = value % 1000n;
+                                  return fraction === 0n
+                                    ? whole.toString()
+                                    : `${whole.toString()}.${fraction.toString().padStart(3, "0")}`;
+                                })()}
+                              </bdi>{" "}
+                              {work.quantity?.unit ?? ""}
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>التواصل</dt>
+                        <dd>
+                          {work.contactValue != null ? (
+                            <>
+                              {work.contactType === "whatsapp" ? "واتساب: " : "هاتف: "}
+                              <bdi dir="ltr">{work.contactValue}</bdi>
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
+                    <p className="micro-review-item__meta">{work.description ?? ""}</p>
+                    <p className="micro-review-item__meta">
+                      {LISTING_STATUS_LABELS[listing.status] ?? listing.status}
+                      {listing.revision_status !== "none"
+                        ? ` · ${REVISION_STATUS_LABELS[listing.revision_status] ?? listing.revision_status}`
+                        : ""}
+                    </p>
+                    <Field label="سبب القرار">
+                      <input
+                        data-testid={`listing-reason-${listing.id}`}
+                        value={reasons[`listing:${listing.id}`] ?? ""}
+                        onChange={event =>
+                          setReasons(current => ({
+                            ...current,
+                            [`listing:${listing.id}`]: event.target.value,
+                          }))
+                        }
+                      />
+                    </Field>
+                    {/* أ.5 (الخطوة 4 — الجزء 15 البند 1): الصور المعلقة داخل
+                     * مراجعة الإعلان — علامة «مقبولة» أو «مرفوضة» لكل صورة
+                     * والكل «مقبولة» افتراضياً؛ ورفض صورة يحوّل «اقبل الإعلان»
+                     * إلى «اطلب تعديلاً» وسبب القرار يذكر أرقام الصور. */}
+                    {listingPhotos(listing.id).length > 0 ? (
+                      <div className="micro-review-media" data-testid={`listing-photos-${listing.id}`}>
+                        <p className="micro-review-item__meta">صور الإعلان — علّم كل صورة:</p>
+                        <div className="micro-review-media-grid">
+                          {listingPhotos(listing.id).map((media, photoIndex) => {
+                            const rejected = mediaMarks[media.id] === "rejected";
+                            return (
+                              <div
+                                key={media.id}
+                                className="micro-review-media-card"
+                                data-rejected={rejected}
+                              >
+                                <img
+                                  src={`/api/media/${media.id}`}
+                                  alt={`صورة ${photoIndex + 1}`}
+                                  className="micro-review-image"
+                                />
+                                <div className="micro-review-media-marks">
+                                  <button
+                                    type="button"
+                                    className="micro-review-media-mark"
+                                    data-active={!rejected ? "true" : "false"}
+                                    data-testid={`media-mark-approve-${media.id}`}
+                                    onClick={() => setMediaMark(listing.id, media.id, "approved")}
+                                  >
+                                    مقبولة
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="micro-review-media-mark micro-review-media-mark--reject"
+                                    data-active={rejected ? "true" : "false"}
+                                    data-testid={`media-mark-reject-${media.id}`}
+                                    onClick={() => setMediaMark(listing.id, media.id, "rejected")}
+                                  >
+                                    مرفوضة
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : null}
+                    {/* ب-قواعد: اتصال التحقق يسجل مع قبول أول إعلان للمورد —
+                     * لو كان أول إعلان ولم يُسجل، يرفض الخادم برسالة صادقة. */}
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={verificationCalls[`listing:${listing.id}`] === true}
+                        onChange={event =>
+                          setVerificationCalls(current => ({
+                            ...current,
+                            [`listing:${listing.id}`]: event.target.checked,
+                          }))
+                        }
+                      />
+                      أجريت اتصال التحقق مع المورد (إلزامي لقبول أول إعلان)
+                    </label>
+                    <div className="micro-review-item__actions">
+                      {/* أ.5: مع رفض صورة واحدة أو أكثر يتحول «اقبل الإعلان»
+                       * تلقائياً إلى «اطلب تعديلاً»، والسبب يُملأ بـ«صور لا
+                       * تُقبل» مع أرقام الصور — القرار واحد في معاملة واحدة. */}
+                      {listingHasRejectedPhoto(listing.id) ? (
+                        <Button
+                          action="save"
+                          disabled={pendingDecision !== null}
+                          data-testid={`listing-request-changes-${listing.id}`}
+                          onClick={() => void decideListingWithMedia(listing.id, "changes_requested")}
+                        >
+                          طلب تعديل
+                        </Button>
+                      ) : (
+                        <Button
+                          action="save"
+                          disabled={pendingDecision !== null}
+                          data-testid={`listing-approve-${listing.id}`}
+                          onClick={() => void decideListingWithMedia(listing.id, "approve")}
+                        >
+                          قبول المحتوى
+                        </Button>
+                      )}
                       <Button
-                        action="save"
+                        action="outline"
                         disabled={pendingDecision !== null}
-                        data-testid={`listing-request-changes-${listing.id}`}
-                        onClick={() => void decideListingWithMedia(listing.id, "changes_requested")}
+                        onClick={() => void decide("listing", listing.id, "changes_requested")}
                       >
                         طلب تعديل
                       </Button>
-                    ) : (
                       <Button
-                        action="save"
+                        action="destructive"
                         disabled={pendingDecision !== null}
-                        data-testid={`listing-approve-${listing.id}`}
-                        onClick={() => void decideListingWithMedia(listing.id, "approve")}
+                        onClick={() => void decide("listing", listing.id, "reject")}
                       >
-                        قبول المحتوى
+                        رفض
                       </Button>
-                    )}
-                    <Button
-                      action="outline"
-                      disabled={pendingDecision !== null}
-                      onClick={() => void decide("listing", listing.id, "changes_requested")}
-                    >
-                      طلب تعديل
-                    </Button>
-                    <Button
-                      action="destructive"
-                      disabled={pendingDecision !== null}
-                      onClick={() => void decide("listing", listing.id, "reject")}
-                    >
-                      رفض
-                    </Button>
-                  </div>
-                </article>
-              );
-            })}
+                    </div>
+                  </article>
+                );
+              })}
           </section>
 
           {/* Q146: شاشة إدارة التصنيفات — إضافة/إزالة رئيسي وفرعي وتعديل
@@ -739,43 +745,41 @@ export default function MarketReview({
           {focusListing === null && focusReportListing === null ? (
             <section data-testid="market-review-media">
               <h2>الصور</h2>
-              {queue.media.length === 0 ? (
-                <p className="micro-review-queue-empty">لا صور معلقة.</p>
-              ) : null}
+              {queue.media.length === 0 ? <p className="micro-review-queue-empty">لا صور معلقة.</p> : null}
               {queue.media
                 .filter(media => focusMediaListing === null || media.listing_id === focusMediaListing)
                 .filter(media => !queue.listings.some(listing => listing.id === media.listing_id))
                 .map(media => (
-              <article key={media.id} className="micro-review-item">
-                <div className="micro-review-item__meta">
-                  <img src={`/api/media/${media.id}`} alt="صورة مراجعة" className="micro-review-image" />
-                </div>
-                {/* أ.14 قرار 3 (لوحة الإدارة — D-009): سبب رفض الصورة إلزامي
-                 * (3-300) — الحقل في الموضع نفسه وزر الرفض مقفول دونه. */}
-                <Field label="سبب رفض الصورة (إلزامي للرفض)">
-                  <input
-                    data-testid={`media-reason-${media.id}`}
-                    value={reasons[`media:${media.id}`] ?? ""}
-                    maxLength={300}
-                    onChange={event =>
-                      setReasons(current => ({ ...current, [`media:${media.id}`]: event.target.value }))
-                    }
-                  />
-                </Field>
-                <div className="micro-review-item__actions">
-                  <Button action="save" onClick={() => void decide("media", media.id, "approve")}>
-                    قبول الصورة
-                  </Button>
-                  <Button
-                    action="destructive"
-                    disabled={(reasons[`media:${media.id}`] ?? "").trim().length < 3}
-                    onClick={() => void decide("media", media.id, "reject")}
-                  >
-                    رفض الصورة
-                  </Button>
-                </div>
-              </article>
-            ))}
+                  <article key={media.id} className="micro-review-item">
+                    <div className="micro-review-item__meta">
+                      <img src={`/api/media/${media.id}`} alt="صورة مراجعة" className="micro-review-image" />
+                    </div>
+                    {/* أ.14 قرار 3 (لوحة الإدارة — D-009): سبب رفض الصورة إلزامي
+                     * (3-300) — الحقل في الموضع نفسه وزر الرفض مقفول دونه. */}
+                    <Field label="سبب رفض الصورة (إلزامي للرفض)">
+                      <input
+                        data-testid={`media-reason-${media.id}`}
+                        value={reasons[`media:${media.id}`] ?? ""}
+                        maxLength={300}
+                        onChange={event =>
+                          setReasons(current => ({ ...current, [`media:${media.id}`]: event.target.value }))
+                        }
+                      />
+                    </Field>
+                    <div className="micro-review-item__actions">
+                      <Button action="save" onClick={() => void decide("media", media.id, "approve")}>
+                        قبول الصورة
+                      </Button>
+                      <Button
+                        action="destructive"
+                        disabled={(reasons[`media:${media.id}`] ?? "").trim().length < 3}
+                        onClick={() => void decide("media", media.id, "reject")}
+                      >
+                        رفض الصورة
+                      </Button>
+                    </div>
+                  </article>
+                ))}
             </section>
           ) : null}
 

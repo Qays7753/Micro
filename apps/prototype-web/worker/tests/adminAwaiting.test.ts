@@ -21,7 +21,12 @@ import {
   startWorker,
   type WorkerInstance,
 } from "./harness.ts";
-import { createApprovedDriver, enableDeliveryV2, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
+import {
+  createApprovedDriver,
+  enableDeliveryV2,
+  setupExecutionPair,
+  type WorkerRefs,
+} from "./delivery.v2.helpers.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -132,11 +137,16 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
       );
       const projects = await apiGet(worker, owner.cookieHeader, "/api/delivery-v2/projects");
       const projectId = ((await projects.json()) as { projects: { id: string }[] }).projects[0]!.id;
-      const filed = await apiPost(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${bookingId}/report`, {
-        projectId,
-        reasonKey: "rude_behavior",
-        note: "بلاغ لحجز بانتظار الإدارة",
-      });
+      const filed = await apiPost(
+        worker,
+        owner.cookieHeader,
+        `/api/delivery-v2/bookings/${bookingId}/report`,
+        {
+          projectId,
+          reasonKey: "rude_behavior",
+          note: "بلاغ لحجز بانتظار الإدارة",
+        },
+      );
       expect(filed.status).toBe(200);
       const db = await rawDb(worker);
       const ownerId = await identityIdOf("await-owner@example.test");
@@ -156,7 +166,10 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
         .bind(bookingId, ownerId, now - 1 * DAY, now - 1 * DAY)
         .run();
       /* — تقديم سائق (A-02): يبقى submitted بلا قرار — */
-      const applicant = await signInAs(worker, { sub: "await-applicant", email: "await-applicant@example.test" });
+      const applicant = await signInAs(worker, {
+        sub: "await-applicant",
+        email: "await-applicant@example.test",
+      });
       const applicantCookie = applicant.cookieHeader;
       const photo = await uploadMedia(applicantCookie, "driver_photo");
       const identityMedia = await uploadMedia(applicantCookie, "driver_evidence");
@@ -170,10 +183,14 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
           photoMediaId: photo,
         },
         2: { vehicleType: "sedan", plateNo: "111-222333" },
-        3: { evidence: { identity: identityMedia, license: licenseMedia, vehicle_ownership: ownershipMedia } },
+        3: {
+          evidence: { identity: identityMedia, license: licenseMedia, vehicle_ownership: ownershipMedia },
+        },
         4: { homeGovernorate: "عمان", homeArea: "ماركا", servingGovernorates: ["عمان"] },
         5: { prices: [{ fromGovernorate: "عمان", toGovernorate: "عمان", priceMinor: "3000" }] },
-        6: { routes: [{ fromGovernorate: "عمان", toGovernorates: ["عمان"], days: ["sat"], pickupTime: "09:00" }] },
+        6: {
+          routes: [{ fromGovernorate: "عمان", toGovernorates: ["عمان"], days: ["sat"], pickupTime: "09:00" }],
+        },
         7: { fullDayEnabled: true, fullDayPriceMinor: "25000" },
       };
       for (const step of [1, 2, 3, 4, 5, 6, 7]) {
@@ -268,27 +285,41 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
         sub: "await-pvendor",
         email: "await-pvendor@example.test",
       });
-      const publishedWorkspaceId = await createWorkspace(worker, publishedVendor.cookieHeader, "مشروع مورد منشور");
-      const publishedProfile = await apiPost(worker, publishedVendor.cookieHeader, "/api/market/vendor/profile", {
-        displayName: "مورد منشور",
-        contactPhone: "+962790555071",
-        governorate: "عمان",
-        supplierType: "manufacturer",
-        deliveryOption: "pickup_only",
-        termsAccepted: true,
-        workspaceId: publishedWorkspaceId,
-      });
+      const publishedWorkspaceId = await createWorkspace(
+        worker,
+        publishedVendor.cookieHeader,
+        "مشروع مورد منشور",
+      );
+      const publishedProfile = await apiPost(
+        worker,
+        publishedVendor.cookieHeader,
+        "/api/market/vendor/profile",
+        {
+          displayName: "مورد منشور",
+          contactPhone: "+962790555071",
+          governorate: "عمان",
+          supplierType: "manufacturer",
+          deliveryOption: "pickup_only",
+          termsAccepted: true,
+          workspaceId: publishedWorkspaceId,
+        },
+      );
       expect(publishedProfile.status).toBe(201);
-      const publishedCreated = await apiPost(worker, publishedVendor.cookieHeader, "/api/market/vendor/listings", {
-        title: "أكواب كرتون",
-        category: "packaging",
-        governorate: "عمان",
-        description: "وصف مادة كافٍ للطول المطلوب في اختبار الخطوة الرابعة.",
-        contactType: "phone",
-        contactValue: "+962790555071",
-        pricing: { mode: "fixed", priceMicroJod: "1200000", basis: { units: "1", unit: "حبة" } },
-        quantity: { unit: "حبة", minQuantityMilli: "1000", stepMilli: "500", unpacked: true },
-      });
+      const publishedCreated = await apiPost(
+        worker,
+        publishedVendor.cookieHeader,
+        "/api/market/vendor/listings",
+        {
+          title: "أكواب كرتون",
+          category: "packaging",
+          governorate: "عمان",
+          description: "وصف مادة كافٍ للطول المطلوب في اختبار الخطوة الرابعة.",
+          contactType: "phone",
+          contactValue: "+962790555071",
+          pricing: { mode: "fixed", priceMicroJod: "1200000", basis: { units: "1", unit: "حبة" } },
+          quantity: { unit: "حبة", minQuantityMilli: "1000", stepMilli: "500", unpacked: true },
+        },
+      );
       const publishedListingId = ((await publishedCreated.json()) as { listing: { id: string } }).listing.id;
       await apiPost(
         worker,
@@ -354,7 +385,9 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
       expect(fraudReportRow.count).toBe(1);
 
       /* لا تكرار: صور الإعلان قيد المراجعة داخل صفه لا صف صور منفصل له. */
-      const waitingListingRow = rows.find(row => row.type === "market.listing.review" && row.targetId === waitingListingId);
+      const waitingListingRow = rows.find(
+        row => row.type === "market.listing.review" && row.targetId === waitingListingId,
+      );
       expect(waitingListingRow).toBeDefined();
       expect(waitingListingRow!.line).toContain("مورد جديد");
       expect(waitingListingRow!.line).toContain("صور");
@@ -461,7 +494,10 @@ describe("أ.5 — دمج قرارات الصور في قرار الإعلان (
   let seedCounter = 0;
   async function seedWaitingListingWithPhotos(): Promise<MarketFixture> {
     seedCounter += 1;
-    const vendor = await signInAs(worker, { sub: `mg-vendor-${seedCounter}`, email: `mg-vendor-${seedCounter}@example.test` });
+    const vendor = await signInAs(worker, {
+      sub: `mg-vendor-${seedCounter}`,
+      email: `mg-vendor-${seedCounter}@example.test`,
+    });
     const vendorCookie = vendor.cookieHeader;
     const workspaceId = await createWorkspace(worker, vendorCookie, "مشروع دمج الصور");
     const profile = await apiPost(worker, vendorCookie, "/api/market/vendor/profile", {
@@ -500,69 +536,73 @@ describe("أ.5 — دمج قرارات الصور في قرار الإعلان (
     return { listingId, photoIds };
   }
 
-  it("رفض صورة مع «اقبل الإعلان» يُرفض 400؛ وطلب التعديل بعلامات الصور قرار واحد: الإعلان وصوره في معاملة واحدة", { timeout: 45_000 }, async () => {
-    const { listingId, photoIds } = await seedWaitingListingWithPhotos();
-    /* رفض صورة مع القبول: رفض صادق — الزر يتحول في الواجهة إلى طلب تعديل. */
-    const refused = await apiPost(worker, adminCookie, `/api/market/review/listing/${listingId}`, {
-      action: "approve",
-      verificationCall: { done: true, note: "اتصال" },
-      media: [
-        { id: photoIds[0], action: "approve" },
-        { id: photoIds[1], action: "reject" },
-      ],
-    });
-    expect(refused.status).toBe(400);
-    expect(await errorCodeOf(refused)).toBe("media_rejects_require_changes_requested");
+  it(
+    "رفض صورة مع «اقبل الإعلان» يُرفض 400؛ وطلب التعديل بعلامات الصور قرار واحد: الإعلان وصوره في معاملة واحدة",
+    { timeout: 45_000 },
+    async () => {
+      const { listingId, photoIds } = await seedWaitingListingWithPhotos();
+      /* رفض صورة مع القبول: رفض صادق — الزر يتحول في الواجهة إلى طلب تعديل. */
+      const refused = await apiPost(worker, adminCookie, `/api/market/review/listing/${listingId}`, {
+        action: "approve",
+        verificationCall: { done: true, note: "اتصال" },
+        media: [
+          { id: photoIds[0], action: "approve" },
+          { id: photoIds[1], action: "reject" },
+        ],
+      });
+      expect(refused.status).toBe(400);
+      expect(await errorCodeOf(refused)).toBe("media_rejects_require_changes_requested");
 
-    /* طلب التعديل مع رفض صورة: القرار واحد في معاملة واحدة. */
-    const decided = await apiPost(worker, adminCookie, `/api/market/review/listing/${listingId}`, {
-      action: "changes_requested",
-      reason: "صور لا تُقبل — الصور: 2",
-      media: [
-        { id: photoIds[0], action: "approve" },
-        { id: photoIds[1], action: "reject" },
-      ],
-    });
-    expect(decided.status).toBe(200);
-    const db = await rawDb(worker);
-    const listingRow = await db
-      .prepare("SELECT status FROM supplier_listing WHERE id = ?")
-      .bind(listingId)
-      .first<{ status: string }>();
-    expect(listingRow!.status).toBe("changes_requested");
-    const mediaRows = await db
-      .prepare("SELECT id, status FROM media_object WHERE id IN (?, ?)")
-      .bind(photoIds[0], photoIds[1])
-      .all<{ id: string; status: string }>();
-    const statuses = new Map(mediaRows.results.map(row => [row.id, row.status]));
-    expect(statuses.get(photoIds[0])).toBe("approved");
-    expect(statuses.get(photoIds[1])).toBe("rejected");
-    /* سطر السجل للصورة المرفوضة سببه سبب القرار. */
-    const auditRow = await db
-      .prepare(
-        "SELECT meta_json FROM network_audit_event WHERE action = 'review_media_reject' AND object_id = ?",
-      )
-      .bind(photoIds[1])
-      .first<{ meta_json: string }>();
-    expect(auditRow).not.toBeNull();
-    expect(JSON.parse(auditRow!.meta_json).reason).toBe("صور لا تُقبل — الصور: 2");
+      /* طلب التعديل مع رفض صورة: القرار واحد في معاملة واحدة. */
+      const decided = await apiPost(worker, adminCookie, `/api/market/review/listing/${listingId}`, {
+        action: "changes_requested",
+        reason: "صور لا تُقبل — الصور: 2",
+        media: [
+          { id: photoIds[0], action: "approve" },
+          { id: photoIds[1], action: "reject" },
+        ],
+      });
+      expect(decided.status).toBe(200);
+      const db = await rawDb(worker);
+      const listingRow = await db
+        .prepare("SELECT status FROM supplier_listing WHERE id = ?")
+        .bind(listingId)
+        .first<{ status: string }>();
+      expect(listingRow!.status).toBe("changes_requested");
+      const mediaRows = await db
+        .prepare("SELECT id, status FROM media_object WHERE id IN (?, ?)")
+        .bind(photoIds[0], photoIds[1])
+        .all<{ id: string; status: string }>();
+      const statuses = new Map(mediaRows.results.map(row => [row.id, row.status]));
+      expect(statuses.get(photoIds[0])).toBe("approved");
+      expect(statuses.get(photoIds[1])).toBe("rejected");
+      /* سطر السجل للصورة المرفوضة سببه سبب القرار. */
+      const auditRow = await db
+        .prepare(
+          "SELECT meta_json FROM network_audit_event WHERE action = 'review_media_reject' AND object_id = ?",
+        )
+        .bind(photoIds[1])
+        .first<{ meta_json: string }>();
+      expect(auditRow).not.toBeNull();
+      expect(JSON.parse(auditRow!.meta_json).reason).toBe("صور لا تُقبل — الصور: 2");
 
-    /* القبول بعلامات مقبولة كلها: المحتوى والصور معاً ثم بوابة النشر. */
-    const second = await seedWaitingListingWithPhotos();
-    const approved = await apiPost(worker, adminCookie, `/api/market/review/listing/${second.listingId}`, {
-      action: "approve",
-      verificationCall: { done: true, note: "اتصال تحقق موثق" },
-      media: second.photoIds.map(id => ({ id, action: "approve" })),
-    });
-    expect(approved.status).toBe(200);
-    const publishedRow = await db
-      .prepare("SELECT status, published_at FROM supplier_listing WHERE id = ?")
-      .bind(second.listingId)
-      .first<{ status: string; published_at: number | null }>();
-    /* القرار واحد أتم البوابة: المحتوى مقبول والصور كلها مقبولة → منشور. */
-    expect(publishedRow!.status).toBe("approved_for_publish");
-    expect(publishedRow!.published_at).not.toBeNull();
-  });
+      /* القبول بعلامات مقبولة كلها: المحتوى والصور معاً ثم بوابة النشر. */
+      const second = await seedWaitingListingWithPhotos();
+      const approved = await apiPost(worker, adminCookie, `/api/market/review/listing/${second.listingId}`, {
+        action: "approve",
+        verificationCall: { done: true, note: "اتصال تحقق موثق" },
+        media: second.photoIds.map(id => ({ id, action: "approve" })),
+      });
+      expect(approved.status).toBe(200);
+      const publishedRow = await db
+        .prepare("SELECT status, published_at FROM supplier_listing WHERE id = ?")
+        .bind(second.listingId)
+        .first<{ status: string; published_at: number | null }>();
+      /* القرار واحد أتم البوابة: المحتوى مقبول والصور كلها مقبولة → منشور. */
+      expect(publishedRow!.status).toBe("approved_for_publish");
+      expect(publishedRow!.published_at).not.toBeNull();
+    },
+  );
 
   it("رفض الإعلان يرفض صوره المعلقة معه في المعاملة نفسها", { timeout: 45_000 }, async () => {
     const { listingId, photoIds } = await seedWaitingListingWithPhotos();

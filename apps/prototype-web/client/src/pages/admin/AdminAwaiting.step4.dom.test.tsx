@@ -193,9 +193,7 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
     expect(screen.getAllByTestId("admin-awaiting-row")).toHaveLength(1);
     fireEvent.click(screen.getByText("حاول مرة أخرى"));
     await waitFor(() =>
-      expect(apiMocks.apiFetch.mock.calls.filter(([path]) => path === "/api/admin/awaiting").length).toBe(
-        2,
-      ),
+      expect(apiMocks.apiFetch.mock.calls.filter(([path]) => path === "/api/admin/awaiting").length).toBe(2),
     );
   });
 
@@ -237,9 +235,7 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
 describe("الخطوة 4 — قائمة + تفاصيل (D-010)", () => {
   it("على الكمبيوتر: الضغط يعرض شاشة القرار في جانب التفاصيل بلا مغادرة القائمة، وبعد القرار تتحدث القائمة", async () => {
     mediaMocks.matches = true;
-    const rows = [
-      awaitingRow({ id: "delivery.case:ac-layout", targetId: "ac-layout" }),
-    ];
+    const rows = [awaitingRow({ id: "delivery.case:ac-layout", targetId: "ac-layout" })];
     mockAwaiting(rows);
     render(<AdminAwaitingPage />);
     await waitFor(() => expect(screen.getAllByTestId("admin-awaiting-row")).toHaveLength(1));

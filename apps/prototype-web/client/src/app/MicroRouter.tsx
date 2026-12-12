@@ -446,31 +446,52 @@ export function MicroRouter() {
               {/* 3أ — A-01…A-07 لوحة إدارة التوصيل */}
               <Route
                 path="/v2/admin/delivery"
-                component={adminLegacyRoute("/admin/delivery", requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryPage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/requests"
-                component={adminLegacyRoute("/admin/delivery/requests", requireSession(DeliveryV2GateLazyWrapped(AdminDriverRequestsPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/requests",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminDriverRequestsPage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/requests/:id"
-                component={adminLegacyRoute("/admin/delivery/requests/:id", requireSession(DeliveryV2GateLazyWrapped(AdminDriverReviewPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/requests/:id",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminDriverReviewPage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/changes/:id"
-                component={adminLegacyRoute("/admin/delivery/changes/:id", requireSession(DeliveryV2GateLazyWrapped(AdminProfileChangePage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/changes/:id",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminProfileChangePage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/drivers"
-                component={adminLegacyRoute("/admin/delivery/drivers", requireSession(DeliveryV2GateLazyWrapped(AdminDriversPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/drivers",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminDriversPage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/drivers/:id"
-                component={adminLegacyRoute("/admin/delivery/drivers/:id", requireSession(DeliveryV2GateLazyWrapped(AdminDriverLogPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/drivers/:id",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminDriverLogPage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/drivers/:id/suspend"
-                component={adminLegacyRoute("/admin/delivery/drivers/:id/suspend", requireSession(DeliveryV2GateLazyWrapped(AdminSuspendDriverPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/drivers/:id/suspend",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminSuspendDriverPage)),
+                )}
               />
 
               {/* 3ب — الدليل والحجز والرد: الزائر بلا جلسة، والباقي خلف الجلسة والمفتاح */}
@@ -541,33 +562,54 @@ export function MicroRouter() {
               />
               <Route
                 path="/v2/admin/delivery/projects/suspend"
-                component={adminLegacyRoute("/admin/delivery/projects/suspend", requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/projects/suspend",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage)),
+                )}
               />
               {/* 3ج — A-08/A-09 طابور الإدارة وA-15 المشروع. */}
               <Route
                 path="/v2/admin/delivery/cases"
-                component={adminLegacyRoute("/admin/delivery/cases", requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryCasesPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/cases",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryCasesPage)),
+                )}
               />
               {/* 4أ — A-11 الإشارات المتكررة وA-12 الوثائق وA-13 طلبات الطرق. */}
               <Route
                 path="/v2/admin/delivery/flags"
-                component={adminLegacyRoute("/admin/delivery/flags", requireSession(DeliveryV2GateLazyWrapped(AdminFlagsPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/flags",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminFlagsPage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/documents"
-                component={adminLegacyRoute("/admin/delivery/documents", requireSession(DeliveryV2GateLazyWrapped(AdminDocumentsPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/documents",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminDocumentsPage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/route-requests"
-                component={adminLegacyRoute("/admin/delivery/route-requests", requireSession(DeliveryV2GateLazyWrapped(AdminRouteRequestsPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/route-requests",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminRouteRequestsPage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/cases/:caseId"
-                component={adminLegacyRoute("/admin/delivery/cases/:caseId", requireSession(DeliveryV2GateLazyWrapped(AdminCaseDetailPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/cases/:caseId",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminCaseDetailPage)),
+                )}
               />
               <Route
                 path="/v2/admin/delivery/projects/:projectId"
-                component={adminLegacyRoute("/admin/delivery/projects/:projectId", requireSession(DeliveryV2GateLazyWrapped(AdminProjectPage)))}
+                component={adminLegacyRoute(
+                  "/admin/delivery/projects/:projectId",
+                  requireSession(DeliveryV2GateLazyWrapped(AdminProjectPage)),
+                )}
               />
 
               <Route path="/ask" component={AskMicro} />

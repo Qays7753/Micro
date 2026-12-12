@@ -78,13 +78,9 @@ function AwaitingDecisionScreen({
     case "delivery.dispute":
       return <AdminCaseDetailPage caseId={row.targetId} embedded onDecided={onDecided} />;
     case "delivery.driver.application":
-      return (
-        <AdminDriverReviewPage id={row.targetId} embedded onDecided={onDecided} onStale={onStale} />
-      );
+      return <AdminDriverReviewPage id={row.targetId} embedded onDecided={onDecided} onStale={onStale} />;
     case "delivery.driver.change":
-      return (
-        <AdminProfileChangePage id={row.targetId} embedded onDecided={onDecided} onStale={onStale} />
-      );
+      return <AdminProfileChangePage id={row.targetId} embedded onDecided={onDecided} onStale={onStale} />;
     case "market.listing.review":
       return (
         <MarketReview
@@ -157,7 +153,7 @@ function AwaitingRowButton({
           data-alert={alerted ? "true" : "false"}
         >
           {alerted ? <AlertTriangle aria-hidden="true" size={14} /> : null}
-          {awaitingAgeLabel(row, now)}
+          {awaitingAgeLabel(row.createdAt, row.deadlineAt, now)}
         </span>
       </span>
     </button>
@@ -231,8 +227,7 @@ export default function AdminAwaitingPage() {
     );
   }
 
-  const filtered =
-    filter === "all" ? state.rows : state.rows.filter(row => row.section === filter);
+  const filtered = filter === "all" ? state.rows : state.rows.filter(row => row.section === filter);
   const failedSectionList = failedSectionsOf(state.failed);
 
   return (
@@ -246,9 +241,7 @@ export default function AdminAwaitingPage() {
           هذا العنصر لم يعد ينتظر قراراً.
         </Notice>
       ) : null}
-      {state.phase === "error" ? (
-        <Notice tone="error">تعذر تحميل القائمة الآن — أعد المحاولة.</Notice>
-      ) : null}
+      {state.phase === "error" ? <Notice tone="error">تعذر تحميل القائمة الآن — أعد المحاولة.</Notice> : null}
       <AdminQueueLayout
         testIdPrefix="admin-awaiting"
         onDecisionMade={() => {
@@ -313,9 +306,7 @@ export default function AdminAwaitingPage() {
               : null}
             {state.phase === "ready" && filtered.length === 0 ? (
               <p className="admin-awaiting-empty" data-testid="admin-awaiting-empty">
-                {filter === "all"
-                  ? "لا شيء ينتظرك."
-                  : `لا شيء ينتظرك في ${AWAITING_SECTION_LABELS[filter]}.`}
+                {filter === "all" ? "لا شيء ينتظرك." : `لا شيء ينتظرك في ${AWAITING_SECTION_LABELS[filter]}.`}
               </p>
             ) : null}
             {AWAITING_CATEGORY_TITLES.map(({ category, title }) => {

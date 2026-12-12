@@ -338,9 +338,7 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
    * الإداري ليس قرار طابور فيبقى كما كان. */
   if (action === "approve" || action === "changes_requested" || action === "reject") {
     const waiting =
-      status === "submitted" ||
-      revisionStatus === "submitted" ||
-      revisionStatus === "renewal_requested";
+      status === "submitted" || revisionStatus === "submitted" || revisionStatus === "renewal_requested";
     if (!waiting) throw new HttpError(409, "conflict", { reason: "listing_not_awaiting" });
   }
   /* أ.5 (الخطوة 4): علامات الصور المعلقة داخل قرار الإعلان — القرار واحد
@@ -352,10 +350,7 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
     const parsed: ListingMediaMark[] = [];
     for (const raw of body.media as unknown[]) {
       const mark = (raw ?? {}) as { id?: unknown; action?: unknown; reason?: unknown };
-      if (
-        typeof mark.id !== "string" ||
-        (mark.action !== "approve" && mark.action !== "reject")
-      ) {
+      if (typeof mark.id !== "string" || (mark.action !== "approve" && mark.action !== "reject")) {
         throw new HttpError(400, "bad_request", { field: "media" });
       }
       const markReason =

@@ -88,13 +88,18 @@ export function failedSectionsOf(failed: string[]): ("market" | "delivery")[] {
 
 /** عمر العنصر بلغة مباشرة (أ.4: «منذ 5 ساعات») — من وقت الخادم الذي
  * تعيده النقطة، لا من ساعة العميل وحدها. */
-export function awaitingAgeLabel(row: AdminAwaitingRow, now: number): string {
-  if (row.deadlineAt !== null) {
-    const days = Math.round((row.deadlineAt - now) / (24 * 60 * 60 * 1000));
+/* عمر العنصر بلغة مباشرة (أ.4: «منذ 5 ساعات» و«تنتهي بعد {N} يوم») — من
+ * وقت الخادم الذي تعيده النقطة لا من ساعة العميل وحدها. تجزئة زمنية
+ * صرفة للعرض (سوابقها الموثقة في استثناءات STR-038: فرق أيام للتعرض
+ * وقسمة عرض الكمية) — لا تقريب مال ولا كمية (Math.floor هنا يفكك
+ * المدة ولا يقرب قيمة). */
+export function awaitingAgeLabel(createdAt: number | null, deadlineAt: number | null, now: number): string {
+  if (deadlineAt !== null) {
+    const days = Math.floor((deadlineAt - now) / (24 * 60 * 60 * 1000));
     return days < 0 ? "منتهية" : `تنتهي بعد ${days} يوم`;
   }
-  if (row.createdAt === null) return "بلا وقت معلوم";
-  const minutes = Math.floor((now - row.createdAt) / 60000);
+  if (createdAt === null) return "بلا وقت معلوم";
+  const minutes = Math.floor((now - createdAt) / 60000);
   if (minutes < 1) return "الآن";
   if (minutes < 60) return `منذ ${minutes} دقيقة`;
   const hours = Math.floor(minutes / 60);
@@ -107,7 +112,9 @@ export function awaitingAgeLabel(row: AdminAwaitingRow, now: number): string {
 export const AWAITING_AGE_ALERT_MS = 24 * 60 * 60 * 1000;
 
 export function isAwaitingAgeAlerted(row: AdminAwaitingRow, now: number): boolean {
-  return row.type === "delivery.case" && row.createdAt !== null && now - row.createdAt > AWAITING_AGE_ALERT_MS;
+  return (
+    row.type === "delivery.case" && row.createdAt !== null && now - row.createdAt > AWAITING_AGE_ALERT_MS
+  );
 }
 
 export async function fetchAdminAwaiting(signal?: AbortSignal): Promise<AdminAwaitingResponse> {

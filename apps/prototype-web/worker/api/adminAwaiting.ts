@@ -37,7 +37,11 @@ import type { AuthenticatedContext } from "../auth/session.ts";
 import { requireAdmin } from "../auth/admin.ts";
 import { listAdminCases } from "../application/delivery/adminCases.ts";
 import { listApplications } from "../application/delivery/driverAdminReview.ts";
-import { listDriverDocuments, listRepeatFlags, listRouteRequests } from "../application/delivery/adminLists.ts";
+import {
+  listDriverDocuments,
+  listRepeatFlags,
+  listRouteRequests,
+} from "../application/delivery/adminLists.ts";
 
 /** أقسام لوحة الإدارة كما تُعرض في الفلتر (أ.4). */
 export type AdminAwaitingSection = "market" | "delivery";
@@ -112,8 +116,7 @@ async function readDeliveryCases(db: Db, rows: AdminAwaitingRow[]): Promise<void
   const cases = await listAdminCases(db, "all");
   for (const item of cases.slice(0, SOURCE_LIMIT)) {
     const kindLabel = CASE_KIND_LABELS[item.kind] ?? item.kind;
-    const subject =
-      `الحجز ${item.bookingNo}` + (item.projectName ? ` · ${item.projectName}` : "");
+    const subject = `الحجز ${item.bookingNo}` + (item.projectName ? ` · ${item.projectName}` : "");
     const isDispute = item.kind === "no_show_objection" || item.kind === "rating_objection";
     const isReport = item.kind === "report";
     rows.push({
@@ -142,8 +145,7 @@ async function readDriverApplications(db: Db, rows: AdminAwaitingRow[]): Promise
   ]);
   const applications = [...fresh.applications, ...resubmitted.applications];
   for (const item of applications.slice(0, SOURCE_LIMIT)) {
-    const subject =
-      `السائق ${item.driverNo ?? "—"}${item.displayName ? ` · ${item.displayName}` : ""}`;
+    const subject = `السائق ${item.driverNo ?? "—"}${item.displayName ? ` · ${item.displayName}` : ""}`;
     rows.push({
       id: `delivery.driver.application:${item.driverProfileId}`,
       type: "delivery.driver.application",
@@ -165,8 +167,7 @@ async function readDriverChanges(db: Db, rows: AdminAwaitingRow[]): Promise<void
   /* A-02 المرجع — تعديلات الملف المعلقة. */
   const { edits } = await listApplications(db, "edits");
   for (const item of edits.slice(0, SOURCE_LIMIT)) {
-    const subject =
-      `السائق ${item.driverNo ?? "—"}${item.displayName ? ` · ${item.displayName}` : ""}`;
+    const subject = `السائق ${item.driverNo ?? "—"}${item.displayName ? ` · ${item.displayName}` : ""}`;
     rows.push({
       id: `delivery.driver.change:${item.changeId}`,
       type: "delivery.driver.change",
@@ -206,13 +207,15 @@ async function readMarketListings(db: Db, rows: AdminAwaitingRow[]): Promise<voi
         "(SELECT COUNT(*) FROM supplier_listing o WHERE o.supplier_profile_id = l.supplier_profile_id " +
         "AND o.id != l.id AND o.status = 'approved_for_publish' AND o.published_at IS NOT NULL) AS has_published " +
         "FROM supplier_listing l WHERE l.status = 'submitted' OR l.revision_status IN ('submitted','renewal_requested') " +
-        "ORDER BY l.submitted_at LIMIT " + SOURCE_LIMIT,
+        "ORDER BY l.submitted_at LIMIT " +
+        SOURCE_LIMIT,
     )
     .all<ListingQueueRow>();
   for (const listing of listings.results.slice(0, SOURCE_LIMIT)) {
     /* سطر القائمة (6.1 أ): «مورد جديد» أو «تعديل لإعلان منشور»، وعدد
      * الصور؛ والإعلان الجديد من مورد منشور له من قبل سطره الصادق. */
-    const isRevision = listing.revision_status === "submitted" || listing.revision_status === "renewal_requested";
+    const isRevision =
+      listing.revision_status === "submitted" || listing.revision_status === "renewal_requested";
     const lineKind = isRevision
       ? "تعديل لإعلان منشور"
       : Number(listing.has_published) > 0
@@ -269,8 +272,7 @@ async function readMarketMedia(db: Db, rows: AdminAwaitingRow[]): Promise<void> 
       category: 3,
       createdAt: Number(mediaRow.first_at),
       deadlineAt: null,
-      subject:
-        mediaRow.listing_id === null ? "صور بلا إعلان" : `الإعلان · ${mediaRow.title ?? "—"}`,
+      subject: mediaRow.listing_id === null ? "صور بلا إعلان" : `الإعلان · ${mediaRow.title ?? "—"}`,
       line: `${photos} صور جديدة`,
       count: photos,
       href: "/admin/market/review",
@@ -295,7 +297,8 @@ async function readMarketReports(db: Db, rows: AdminAwaitingRow[]): Promise<void
       "SELECT r.object_id, l.title, COUNT(*) AS n, MIN(r.created_at) AS first_at, " +
         `MAX(CASE WHEN r.reason IN (${FRAUD_REPORT_REASONS.map(() => "?").join(",")}) THEN 1 ELSE 0 END) AS has_fraud ` +
         "FROM market_report r LEFT JOIN supplier_listing l ON l.id = r.object_id " +
-        "WHERE r.status = 'open' GROUP BY r.object_id, l.title ORDER BY first_at LIMIT " + SOURCE_LIMIT,
+        "WHERE r.status = 'open' GROUP BY r.object_id, l.title ORDER BY first_at LIMIT " +
+        SOURCE_LIMIT,
     )
     .bind(...FRAUD_REPORT_REASONS)
     .all<ReportQueueRow>();
@@ -348,8 +351,7 @@ async function readDocuments(db: Db, now: number, rows: AdminAwaitingRow[]): Pro
   /* A-12 المرجع — المنتهية وتنتهي خلال 30 يوماً (لا قرار — متابعة). */
   const documents = await listDriverDocuments(db, now);
   for (const item of documents.slice(0, SOURCE_LIMIT)) {
-    const subject =
-      `السائق ${item.driverNo ?? "—"}${item.driverName && item.driverName !== "—" ? ` · ${item.driverName}` : ""}`;
+    const subject = `السائق ${item.driverNo ?? "—"}${item.driverName && item.driverName !== "—" ? ` · ${item.driverName}` : ""}`;
     rows.push({
       id: `delivery.document:${item.evidenceId}`,
       type: "delivery.document",
@@ -426,9 +428,7 @@ export async function adminAwaitingQueue(ctx: RouteContext, auth: AuthenticatedC
    * (الفئة 4) بمعرّفها الموعد: أقرب انتهاء أولاً. */
   const sortKey = (row: AdminAwaitingRow): number =>
     row.deadlineAt ?? row.createdAt ?? Number.MAX_SAFE_INTEGER;
-  rows.sort((a, b) =>
-    a.category !== b.category ? a.category - b.category : sortKey(a) - sortKey(b),
-  );
+  rows.sort((a, b) => (a.category !== b.category ? a.category - b.category : sortKey(a) - sortKey(b)));
 
   return jsonResponse({ rows, failed, computedAt: now });
 }
