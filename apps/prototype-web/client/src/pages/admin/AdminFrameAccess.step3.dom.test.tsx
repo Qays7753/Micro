@@ -89,7 +89,7 @@ describe("الخطوة 3 — الوصول (أ.2.3/أ.2.4) على التطبيق 
     expect(screen.queryByTestId("micro-logo-menu-button")).toBeNull();
   });
 
-  it("حساب الإدارة يفتح /market/review فيصل إليها ولا يُعاد", async () => {
+  it("حساب الإدارة يفتح /market/review فيُحوَّل إلى نظيره داخل الإطار (أ.13 — الخطوة 4)", async () => {
     appNetworkMocks.fetchSession.mockResolvedValue({
       authenticated: true,
       isAdmin: true,
@@ -97,13 +97,14 @@ describe("الخطوة 3 — الوصول (أ.2.3/أ.2.4) على التطبيق 
     });
     navigateTo("/market/review");
     await mountApp();
+    /* المسار القديم يعمل ويحوّل المدير إلى /admin/market/review داخل
+     * الإطار — فتح الرابط مباشرة وتحديث الصفحة يعطيان الصفحة الصحيحة. */
+    expect(await screen.findByText("Micro · الإدارة", {}, { timeout: 4000 })).toBeTruthy();
     expect(await screen.findByTestId("market-review-page", {}, { timeout: 4000 })).toBeTruthy();
-    expect(screen.queryByText("Micro · الإدارة")).toBeNull();
-    expect(screen.queryByTestId("admin-sidebar")).toBeNull();
-    expect(window.location.pathname).toBe("/market/review");
+    expect(window.location.pathname).toBe("/admin/market/review");
   });
 
-  it("حساب الإدارة يفتح /v2/admin/delivery فيصل إليها ولا يُعاد", async () => {
+  it("حساب الإدارة يفتح /v2/admin/delivery فيُحوَّل إلى نظيره داخل الإطار (أ.13 — الخطوة 4)", async () => {
     appNetworkMocks.fetchSession.mockResolvedValue({
       authenticated: true,
       isAdmin: true,
@@ -111,13 +112,12 @@ describe("الخطوة 3 — الوصول (أ.2.3/أ.2.4) على التطبيق 
     });
     navigateTo("/v2/admin/delivery");
     await mountApp();
-    /* بوابة المفتاح الصادقة تحسم عرضها (فشل الشبكة في jsdom حالة صادقة) —
-     * المهم: لا تحويل إلى /admin ولا إطار إداري. */
-    await waitFor(() => {
-      expect(document.querySelector(".admin-frame")).toBeNull();
-    });
-    expect(window.location.pathname).toBe("/v2/admin/delivery");
-    expect(screen.queryByText("Micro · الإدارة")).toBeNull();
+    /* المسار القديم يعمل ويحوّل المدير إلى /admin/delivery داخل الإطار —
+     * وبلا بوابة المفتاح (أ.9: الإدارة لا تمر على مفاتيح ميزات
+     * المستخدمين). */
+    expect(await screen.findByText("Micro · الإدارة", {}, { timeout: 4000 })).toBeTruthy();
+    expect(window.location.pathname).toBe("/admin/delivery");
+    expect(screen.getByTestId("admin-sidebar")).toBeTruthy();
   });
 
   it("الحساب العادي يفتح /admin فيرى الرفض الصادق (أ.2.4)", async () => {

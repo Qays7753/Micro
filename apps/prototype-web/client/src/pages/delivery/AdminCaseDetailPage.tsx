@@ -25,9 +25,19 @@ import { reasonKeyToLabel } from "@/components/delivery/ExecutionSheetsShared";
 type Sheet =
   "close" | "close_report" | "decision" | "rating_decision" | "notify_driver" | "notify_project" | null;
 
-export function AdminCaseDetailPage() {
+export function AdminCaseDetailPage({
+  caseId: caseIdProp,
+  embedded = false,
+  onDecided,
+}: {
+  /** وضع التضمين (أ.3/الخطوة 4): المعرّف كخاصية من «بانتظارك» بدل المسار. */
+  caseId?: string;
+  embedded?: boolean;
+  /** بعد قرار: تُحدّث قائمة «بانتظارك» (وعلى الهاتف يعود إليها). */
+  onDecided?: () => void;
+} = {}) {
   const params = useParams<{ caseId?: string }>();
-  const caseId = params.caseId ?? "";
+  const caseId = caseIdProp ?? params.caseId ?? "";
   const [detail, setDetail] = useState<AdminCaseDetail | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [resultKind, setResultKind] = useState<"completed" | "not_completed">("completed");
@@ -94,6 +104,8 @@ export function AdminCaseDetailPage() {
       await action();
       closeSheet();
       reload();
+      /* لوحة الإدارة (أ.4): بعد أي قرار تتحدث قائمة «بانتظارك». */
+      if (embedded) onDecided?.();
     } catch {
       setError(t("v2.error.title"));
     }

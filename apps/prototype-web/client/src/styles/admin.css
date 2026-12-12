@@ -402,3 +402,230 @@
     padding: var(--space-4);
   }
 }
+
+/* ─── الخطوة 4 (أ.4): عدد «بانتظارك» في الشريط الجانبي ─────────────────── */
+
+.admin-frame-sidebar-count {
+  min-inline-size: 1.5rem;
+  padding-inline: var(--space-1);
+  border-radius: 999px;
+  background: var(--color-bg-well);
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+/* ─── الخطوة 4 (D-010): حاوية «قائمة + تفاصيل» ─────────────────────────── */
+
+.admin-queue-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.admin-queue-list {
+  min-inline-size: 0;
+}
+
+.admin-queue-details {
+  min-inline-size: 0;
+}
+
+.admin-queue-details-empty {
+  color: var(--color-text-secondary);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--vf-border);
+  border-radius: var(--radius-control);
+}
+
+.admin-queue-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block-end: var(--space-3);
+  border: 0;
+  padding: var(--space-1) 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .admin-queue-layout {
+    /* RTL: العمود الأول على اليمين — القائمة بعرض 360 والتفاصيل يسارها (D-010). */
+    grid-template-columns: 360px 1fr;
+    align-items: stretch;
+  }
+
+  .admin-queue-list {
+    max-block-size: calc(100vh - 10rem);
+    overflow-y: auto;
+    padding-inline-end: var(--space-3);
+    border-inline-end: 1px solid var(--vf-border);
+  }
+}
+
+/* الهاتف وأقل من 1024: عمود واحد — القائمة أو شاشة القرار بالعرض الكامل. */
+@media (max-width: 1023.98px) {
+  .admin-queue-layout[data-selected="false"] .admin-queue-details {
+    display: none;
+  }
+
+  .admin-queue-layout[data-selected="true"] .admin-queue-list {
+    display: none;
+  }
+}
+
+/* ─── الخطوة 4 (أ.4): صفحة «بانتظارك» ──────────────────────────────────── */
+
+.admin-awaiting-filter {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  margin-block-end: var(--space-2);
+}
+
+.admin-awaiting-filter__option {
+  border: 1px solid var(--vf-border);
+  border-radius: 999px;
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-awaiting-filter__option[data-active="true"] {
+  border-color: var(--color-brand-text);
+  color: var(--color-brand-text);
+}
+
+.admin-awaiting-count {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.admin-awaiting-failed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-danger-text);
+  border-radius: var(--radius-control);
+}
+
+.admin-awaiting-empty {
+  color: var(--color-text-secondary);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.admin-awaiting-group__title {
+  margin: var(--space-3) 0 var(--space-1);
+  font-weight: 600;
+}
+
+.admin-awaiting-group__count {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.admin-awaiting-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  inline-size: 100%;
+  margin-block-end: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  background: none;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-awaiting-row[data-selected="true"] {
+  border-color: var(--color-brand-text);
+}
+
+.admin-awaiting-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-awaiting-row__type {
+  font-weight: 600;
+}
+
+.admin-awaiting-row__subject {
+  color: var(--color-text-secondary);
+}
+
+.admin-awaiting-row__side {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* التنبيه الوحيد على العمر (أ.4): «حجز لدى الإدارة» أقدم من 24 ساعة —
+ * المدة بلون المشكلة مع أيقونة تنبيه، بلا خلفية ملونة (5.2). */
+.admin-awaiting-row__age[data-alert="true"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-danger-text);
+  font-weight: 600;
+}
+
+/* ─── الخطوة 4 (أ.5): علامات الصور داخل مراجعة الإعلان ───────────────── */
+
+.micro-review-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-2);
+}
+
+.micro-review-media-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.micro-review-media-card[data-rejected="true"] .micro-review-image {
+  opacity: 0.5;
+}
+
+.micro-review-media-marks {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.micro-review-media-mark {
+  flex: 1;
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-1);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.micro-review-media-mark[data-active="true"] {
+  border-color: var(--color-brand-text);
+  color: var(--color-brand-text);
+}
+
+.micro-review-media-mark--reject[data-active="true"] {
+  border-color: var(--color-danger-text);
+  color: var(--color-danger-text);
+}

@@ -60,7 +60,30 @@ interface OpsCounts {
   launchThreshold: { suppliers: number; drivers: number; governorates: number };
 }
 
-export default function MarketReview() {
+/** لوحة الإدارة — الخطوة 4 (أ.5/أ.3): وضع التضمين والتركيز.
+ *  - embedded: تُعرض داخل الإطار الإداري — يختفي زر «رجوع» فقط (ما يكرر
+ *    الإطار — أ.3)؛ محتواها وأزرارها كما هي.
+ *  - focus: تُفتح من «بانتظارك» على عنصر واحد: الإعلان في مراجعته (بصوره
+ *    داخله)، أو صور إعلان منشور، أو بلاغات إعلان — تُعرض الشاشة مركّزة
+ *    عليه بلا أقسام اللوحة، ولا تنتقل خارجها، ومسارها المستقل كما هو.
+ *  - onDecided/onStale: بعد أي قرار تُحدّث قائمة «بانتظارك»، وعلى قرار
+ *    عنصر لم يعد ينتظر (409) تعرض رسالة الصدق (أ.5). */
+export interface MarketReviewFocus {
+  kind: "listing" | "media" | "report";
+  id: string;
+}
+
+export default function MarketReview({
+  embedded = false,
+  focus = null,
+  onDecided,
+  onStale,
+}: {
+  embedded?: boolean;
+  focus?: MarketReviewFocus | null;
+  onDecided?: () => void;
+  onStale?: () => void;
+} = {}) {
   const [, navigate] = useLocation();
   const { session, signIn, loading: sessionLoading, failed: sessionFailed, refresh } = useNetworkSession();
   const [queue, setQueue] = useState<ReviewQueue | null>(null);
@@ -72,6 +95,10 @@ export default function MarketReview() {
   /* الموجة 2 (ب-قواعد): تسجيل اتصال التحقق مع قبول أول إعلان للمورد —
    * مربع صريح لكل إعلان؛ الخادم يرفض قبول أول إعلان بدونه برسالة صادقة. */
   const [verificationCalls, setVerificationCalls] = useState<Record<string, boolean>>({});
+  /* أ.5 (الخطوة 4 — الجزء 15 البند 1): علامات الصور المعلقة داخل مراجعة
+   * الإعلان — الكل «مقبولة» افتراضياً، ورفض صورة يحوّل «اقبل الإعلان» إلى
+   * «اطلب تعديلاً» وسبب القرار يذكر أرقام الصور. */
+  const [mediaMarks, setMediaMarks] = useState<Record<string, "approved" | "rejected">>({});
   const [opsCounts, setOpsCounts] = useState<OpsCounts | null>(null);
   const [categories, setCategories] = useState<MarketCategoryNode[] | null>(null);
 
@@ -131,7 +158,11 @@ export default function MarketReview() {
       );
       setMessage({ tone: "success", text: "سُجل القرار بفاعله وسببه." });
       await load();
+      /* لوحة الإدارة (أ.4): بعد أي قرار تتحدث قائمة «بانتظارك». */
+      if (embedded) onDecided?.();
     } catch (error) {
+      /* أ.5: قرار على عنصر لم يعد ينتظر — رسالة الصدق وتحديث القائمة. */
+      if (embedded && error instanceof ApiError && error.status === 409) onStale?.();
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "تعذر تسجيل القرار." });
     } finally {
       setPendingDecision(null);
@@ -148,6 +179,61 @@ export default function MarketReview() {
     } catch (error) {
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "تعذر حفظ التصنيفات." });
     }
+  };
+
+  /* ─── أ.5 (الخطوة 4): دمج مراجعة الصور في مراجعة الإعلان ────────────────
+   * الصور المعلقة للإعلان داخل بطاقته، وعلامة لكل صورة، والقرار واحد
+   * (الإعلان وصوره معاً — أ.12 البند 8). */
+  const listingPhotos = (listingId: string) =>
+    queue === null ? [] : queue.media.filter(media => media.listing_id === listingId);
+  const listingHasRejectedPhoto = (listingId: string) =>
+    listingPhotos(listingId).some(media => mediaMarks[media.id] === "rejected");
+  const rejectedPhotoNumbers = (listingId: string) =>
+    listingPhotos(listingId)
+      .map((media, index) => ({ media, number: index + 1 }))
+      .filter(entry => mediaMarks[entry.media.id] === "rejected")
+      .map(entry => entry.number);
+  /** تعليم صورة — وعند أول رفض يُملأ سبب القرار بـ«صور لا تُقبل» مع أرقام
+   * الصور (6.1 أ) إن كان حقل السبب فارغاً (كتابة المدير لا تُداس). */
+  const setMediaMark = (listingId: string, mediaId: string, mark: "approved" | "rejected") => {
+    setMediaMarks(current => ({ ...current, [mediaId]: mark }));
+    if (mark === "rejected") {
+      const key = `listing:${listingId}`;
+      setReasons(current => {
+        if ((current[key] ?? "").trim().length > 0) return current;
+        const photos = listingPhotos(listingId);
+        const thisNumber = photos.findIndex(photo => photo.id === mediaId) + 1;
+        const numbers = new Set(rejectedPhotoNumbers(listingId));
+        numbers.add(thisNumber);
+        const sorted = [...numbers].sort((a, b) => a - b);
+        return { ...current, [key]: `صور لا تُقبل — الصور: ${sorted.join("، ")}` };
+      });
+    }
+  };
+  /** قرار الإعلان مع علامات صوره في معاملة واحدة (أ.5/أ.12.8). */
+  const decideListingWithMedia = (
+    listingId: string,
+    action: "approve" | "changes_requested",
+  ) => {
+    const marks = listingPhotos(listingId).map(media => ({
+      id: media.id,
+      action: mediaMarks[media.id] === "rejected" ? "reject" : "approve",
+    }));
+    const extra: Record<string, unknown> = { media: marks };
+    if (action === "approve") {
+      if (verificationCalls[`listing:${listingId}`] === true) {
+        extra.verificationCall = { done: true };
+      }
+    } else {
+      /* سبب طلب التعديل المحوّل من رفض صورة: يذكر أرقام الصور (6.1 أ). */
+      const current = (reasons[`listing:${listingId}`] ?? "").trim();
+      if (current.length > 0) extra.reason = current;
+      else {
+        const numbers = rejectedPhotoNumbers(listingId);
+        if (numbers.length > 0) extra.reason = `صور لا تُقبل — الصور: ${numbers.join("، ")}`;
+      }
+    }
+    return decide("listing", listingId, action, extra);
   };
 
   /* S12/F-15 (Stage C — أمر المالك 2026-11-14): تعذّر التحقق حالة مستقلة
@@ -189,11 +275,21 @@ export default function MarketReview() {
     );
   }
 
+  /* أ.3/الخطوة 4: تركيز عنصر واحد من «بانتظارك» — الإعلان في مراجعته
+   * (بصوره داخله — أ.5)، أو صور إعلان منشور (الفارغة = الصور غير
+   * المرفقة بإعلان منشور — المقطع كله)، أو بلاغات إعلان واحد. */
+  const focusListing = focus?.kind === "listing" ? focus.id : null;
+  const focusMediaListing = focus?.kind === "media" ? (focus.id === "" ? null : focus.id) : null;
+  const focusReportListing = focus?.kind === "report" ? focus.id : null;
+  const focused = focus !== null;
+
   return (
     <section className="micro-page micro-review-page" data-testid="market-review-page">
-      <button className="micro-back-button" type="button" onClick={() => navigate("/market")}>
-        <ArrowRight aria-hidden="true" /> السوق
-      </button>
+      {!embedded ? (
+        <button className="micro-back-button" type="button" onClick={() => navigate("/market")}>
+          <ArrowRight aria-hidden="true" /> السوق
+        </button>
+      ) : null}
       <div className="micro-page-heading">
         <h1>مراجعة السوق</h1>
         <p>قرارات إدارية موثقة — النشر يمر ببوابة اكتمال قبول كل الأجزاء، وأول إعلان معه اتصال التحقق.</p>
@@ -222,8 +318,9 @@ export default function MarketReview() {
       {state === "ready" && queue ? (
         <>
           {/* Q154: أعداد تشغيلية بسيطة — مصادرها صريحة ولا تدّعي جاهزية
-           * إطلاق أبدًا؛ عتبة الإطلاق قرار مالك على حسابات حقيقية. */}
-          {opsCounts !== null ? (
+           * إطلاق أبدًا؛ عتبة الإطلاق قرار مالك على حسابات حقيقية. (تُخفى
+           * في وضع التركيز: جانب التفاصيل سطح قرار لا لوحة أرقام.) */}
+          {opsCounts !== null && !focused ? (
             <section data-testid="market-ops-counts">
               <h2>أرقام تشغيلية</h2>
               <p className="micro-review-item__meta">
@@ -237,9 +334,11 @@ export default function MarketReview() {
           ) : null}
 
           {/* الموجة 2 (Q4/Q28): لا مراجعة ملفات — هؤلاء الموردون الفعّالون/
-           الموقوفون للإيقاف/الرفع الإداري فقط، بقرار مسبب دوما. */}
-          <section>
-            <h2>الموردون</h2>
+           الموقوفون للإيقاف/الرفع الإداري فقط، بقرار مسبب دوما. (وتُخفى
+           اللوحة كلها في وضع التركيز — أ.3/الخطوة 4: سطح قرار لا لوحة.) */}
+          {!focused ? (
+            <section>
+              <h2>الموردون</h2>
             <p className="micro-review-queue-empty">لا مراجعة للملفات — التفعيل بإكمال الملف والشروط.</p>
             {queue.profiles.map(profile => {
               const work = JSON.parse(profile.work_copy_json) as {
@@ -294,14 +393,23 @@ export default function MarketReview() {
                 </article>
               );
             })}
-          </section>
+            </section>
+          ) : null}
 
-          <section>
+          <section data-testid="market-review-listings">
             <h2>الإعلانات</h2>
-            {queue.listings.length === 0 ? (
+            {/* الخطوة 4 (أ.4): تركيز إعلان واحد من «بانتظارك» — وإن لم يعد
+             * قيد المراجعة فقد حُسم قراره في مكان آخر (الحالة الصادقة). */}
+            {focusListing !== null &&
+            !queue.listings.some(listing => listing.id === focusListing) ? (
+              <p className="micro-review-queue-empty">لم يعد هذا الإعلان قيد المراجعة.</p>
+            ) : null}
+            {focusListing === null && queue.listings.length === 0 ? (
               <p className="micro-review-queue-empty">لا إعلانات معلقة.</p>
             ) : null}
-            {queue.listings.map(listing => {
+            {queue.listings
+              .filter(listing => focusListing === null || listing.id === focusListing)
+              .map(listing => {
               /* Stage C (S13/R1-9): المحتوى الكامل قبل قرار البوابة — كان
                * المراجع يقبل/يرفض من العنوان وحده؛ النسخة العاملة تُعرض
                * كاملة. */
@@ -396,12 +504,56 @@ export default function MarketReview() {
                   </p>
                   <Field label="سبب القرار">
                     <input
+                      data-testid={`listing-reason-${listing.id}`}
                       value={reasons[`listing:${listing.id}`] ?? ""}
                       onChange={event =>
                         setReasons(current => ({ ...current, [`listing:${listing.id}`]: event.target.value }))
                       }
                     />
                   </Field>
+                  {/* أ.5 (الخطوة 4 — الجزء 15 البند 1): الصور المعلقة داخل
+                   * مراجعة الإعلان — علامة «مقبولة» أو «مرفوضة» لكل صورة
+                   * والكل «مقبولة» افتراضياً؛ ورفض صورة يحوّل «اقبل الإعلان»
+                   * إلى «اطلب تعديلاً» وسبب القرار يذكر أرقام الصور. */}
+                  {listingPhotos(listing.id).length > 0 ? (
+                    <div className="micro-review-media" data-testid={`listing-photos-${listing.id}`}>
+                      <p className="micro-review-item__meta">صور الإعلان — علّم كل صورة:</p>
+                      <div className="micro-review-media-grid">
+                        {listingPhotos(listing.id).map((media, photoIndex) => {
+                          const rejected = mediaMarks[media.id] === "rejected";
+                          return (
+                            <div key={media.id} className="micro-review-media-card" data-rejected={rejected}>
+                              <img
+                                src={`/api/media/${media.id}`}
+                                alt={`صورة ${photoIndex + 1}`}
+                                className="micro-review-image"
+                              />
+                              <div className="micro-review-media-marks">
+                                <button
+                                  type="button"
+                                  className="micro-review-media-mark"
+                                  data-active={!rejected ? "true" : "false"}
+                                  data-testid={`media-mark-approve-${media.id}`}
+                                  onClick={() => setMediaMark(listing.id, media.id, "approved")}
+                                >
+                                  مقبولة
+                                </button>
+                                <button
+                                  type="button"
+                                  className="micro-review-media-mark micro-review-media-mark--reject"
+                                  data-active={rejected ? "true" : "false"}
+                                  data-testid={`media-mark-reject-${media.id}`}
+                                  onClick={() => setMediaMark(listing.id, media.id, "rejected")}
+                                >
+                                  مرفوضة
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
                   {/* ب-قواعد: اتصال التحقق يسجل مع قبول أول إعلان للمورد —
                    * لو كان أول إعلان ولم يُسجل، يرفض الخادم برسالة صادقة. */}
                   <label>
@@ -418,18 +570,28 @@ export default function MarketReview() {
                     أجريت اتصال التحقق مع المورد (إلزامي لقبول أول إعلان)
                   </label>
                   <div className="micro-review-item__actions">
-                    <Button
-                      action="save"
-                      disabled={pendingDecision !== null}
-                      onClick={() =>
-                        void decide("listing", listing.id, "approve", {
-                          verificationCall:
-                            verificationCalls[`listing:${listing.id}`] === true ? { done: true } : undefined,
-                        })
-                      }
-                    >
-                      قبول المحتوى
-                    </Button>
+                    {/* أ.5: مع رفض صورة واحدة أو أكثر يتحول «اقبل الإعلان»
+                     * تلقائياً إلى «اطلب تعديلاً»، والسبب يُملأ بـ«صور لا
+                     * تُقبل» مع أرقام الصور — القرار واحد في معاملة واحدة. */}
+                    {listingHasRejectedPhoto(listing.id) ? (
+                      <Button
+                        action="save"
+                        disabled={pendingDecision !== null}
+                        data-testid={`listing-request-changes-${listing.id}`}
+                        onClick={() => void decideListingWithMedia(listing.id, "changes_requested")}
+                      >
+                        طلب تعديل
+                      </Button>
+                    ) : (
+                      <Button
+                        action="save"
+                        disabled={pendingDecision !== null}
+                        data-testid={`listing-approve-${listing.id}`}
+                        onClick={() => void decideListingWithMedia(listing.id, "approve")}
+                      >
+                        قبول المحتوى
+                      </Button>
+                    )}
                     <Button
                       action="outline"
                       disabled={pendingDecision !== null}
@@ -451,8 +613,9 @@ export default function MarketReview() {
           </section>
 
           {/* Q146: شاشة إدارة التصنيفات — إضافة/إزالة رئيسي وفرعي وتعديل
-           * التسمية؛ الحفظ يمر بتحقق الخادم للشكل الكامل. */}
-          {categories !== null ? (
+           * التسمية؛ الحفظ يمر بتحقق الخادم للشكل الكامل. (وتُخفى في وضع
+           * التركيز: أداة إدارة لا سطح قرار.) */}
+          {categories !== null && !focused ? (
             <section data-testid="market-categories-admin">
               <h2>إدارة التصنيفات</h2>
               {categories.map((main, mainIndex) => (
@@ -569,10 +732,20 @@ export default function MarketReview() {
             </section>
           ) : null}
 
-          <section>
-            <h2>الصور</h2>
-            {queue.media.length === 0 ? <p className="micro-review-queue-empty">لا صور معلقة.</p> : null}
-            {queue.media.map(media => (
+          {/* طابور الصور المنفصل — للصور المضافة إلى إعلان منشور فقط
+           * (أ.5: صور الإعلان قيد المراجعة داخل مراجعته أعلاه — تُستثنى
+           * هنا فلا سطح قرار مزدوج لعنصر واحد). في وضع تركيز الصور تُعرض
+           * صور الإعلان المعني وحدها. */}
+          {focusListing === null && focusReportListing === null ? (
+            <section data-testid="market-review-media">
+              <h2>الصور</h2>
+              {queue.media.length === 0 ? (
+                <p className="micro-review-queue-empty">لا صور معلقة.</p>
+              ) : null}
+              {queue.media
+                .filter(media => focusMediaListing === null || media.listing_id === focusMediaListing)
+                .filter(media => !queue.listings.some(listing => listing.id === media.listing_id))
+                .map(media => (
               <article key={media.id} className="micro-review-item">
                 <div className="micro-review-item__meta">
                   <img src={`/api/media/${media.id}`} alt="صورة مراجعة" className="micro-review-image" />
@@ -603,23 +776,29 @@ export default function MarketReview() {
                 </div>
               </article>
             ))}
-          </section>
+            </section>
+          ) : null}
 
-          <section>
-            <h2>البلاغات</h2>
-            {queue.reports.length === 0 ? (
-              <p className="micro-review-queue-empty">لا بلاغات مفتوحة.</p>
-            ) : null}
-            {queue.reports.map(report => (
-              <article key={report.id} className="micro-review-item">
-                <strong>بلاغ</strong>
-                <p className="micro-review-item__meta">
-                  {REPORT_REASON_LABELS[report.reason] ?? report.reason}
-                  {report.details ? ` — ${report.details}` : ""}
-                </p>
-              </article>
-            ))}
-          </section>
+          {/* البلاغات — وفي وضع تركيز بلاغ تُعرض بلاغات الإعلان المعني وحدها. */}
+          {focusListing === null && focusMediaListing === null ? (
+            <section data-testid="market-review-reports">
+              <h2>البلاغات</h2>
+              {queue.reports.length === 0 ? (
+                <p className="micro-review-queue-empty">لا بلاغات مفتوحة.</p>
+              ) : null}
+              {queue.reports
+                .filter(report => focusReportListing === null || report.object_id === focusReportListing)
+                .map(report => (
+                  <article key={report.id} className="micro-review-item">
+                    <strong>بلاغ</strong>
+                    <p className="micro-review-item__meta">
+                      {REPORT_REASON_LABELS[report.reason] ?? report.reason}
+                      {report.details ? ` — ${report.details}` : ""}
+                    </p>
+                  </article>
+                ))}
+            </section>
+          ) : null}
         </>
       ) : null}
     </section>
