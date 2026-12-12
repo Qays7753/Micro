@@ -72,7 +72,7 @@ export function parseAdminSearchQuery(raw: string): ParsedAdminSearchQuery | nul
     return { kind: "number", value: q, alt: null };
   }
   if (/^B-\d+$/i.test(q)) return { kind: "booking_ref", value: q.slice(2), alt: null };
-  if (/^lst_[0-9a-f]+$/.test(q.toLowerCase())) return { kind: "listing_id", value: q.toLowerCase(), alt: null };
+  if (/^lst_[A-Za-z0-9_-]+$/.test(q)) return { kind: "listing_id", value: q, alt: null };
   return { kind: "name", value: q.toLowerCase(), alt: null };
 }
 
@@ -140,7 +140,7 @@ async function searchPeople(database: Db, parsed: ParsedAdminSearchQuery): Promi
           "(SELECT s.reason FROM identity_suspension s WHERE s.identity_id = i.id AND s.lifted_at IS NULL LIMIT 1) AS suspension_reason " +
           "FROM network_identity i " +
           "WHERE EXISTS (SELECT 1 FROM driver_profile d WHERE d.identity_id = i.id AND " +
-          "(LOWER(d.work_copy_json) LIKE ? OR LOWER(d.work_copy_json) LIKE ?)) " +
+          "(LOWER(d.v2_last_submitted_json) LIKE ? OR LOWER(d.v2_last_submitted_json) LIKE ?)) " +
           "OR EXISTS (SELECT 1 FROM supplier_profile p WHERE p.identity_id = i.id AND " +
           "(LOWER(p.work_copy_json) LIKE ? OR LOWER(p.work_copy_json) LIKE ?)) " +
           "ORDER BY i.created_at DESC LIMIT ?",
@@ -319,7 +319,7 @@ export async function adminPerson(ctx: RouteContext, auth: AuthenticatedContext)
   }
   const driver = await database
     .prepare(
-      "SELECT id, driver_no, status, work_copy_json FROM driver_profile WHERE identity_id = ? " +
+      "SELECT id, driver_no, status, v2_last_submitted_json FROM driver_profile WHERE identity_id = ? " +
         "ORDER BY created_at DESC, id DESC LIMIT 1",
     )
     .bind(identityId)
@@ -357,8 +357,10 @@ export async function adminPerson(ctx: RouteContext, auth: AuthenticatedContext)
   let phone: string | null = null;
   if (driver !== null) {
     try {
-      const work = JSON.parse(String(driver.work_copy_json)) as { s1?: { phone?: string } | null };
-      phone = work.s1?.phone ?? null;
+      const snapshot = JSON.parse(String(driver.v2_last_submitted_json)) as {
+        s1?: { phone?: string } | null;
+      };
+      phone = snapshot?.s1?.phone ?? null;
     } catch {
       phone = null;
     }
