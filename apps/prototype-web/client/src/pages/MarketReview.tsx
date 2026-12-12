@@ -18,6 +18,9 @@ import {
   type MarketCategoryNode,
 } from "@/application/market";
 import { Button, EmptyState, Field, Notice } from "@/components/primitives";
+/* الخطوة 5 (أ.6): عرض الإعلان من مراجعة السوق للقراءة — يُعرض في وضع التركيز على
+ * إعلان ليس قيد المراجعة (من البحث وصفحة الشخص) مع إجراءي إيقافه وإعادته. */
+import { AdminListingReadView } from "@/components/market/AdminListingReadView";
 
 const LISTING_STATUS_LABELS: Record<string, string> = {
   draft: "مسودة",
@@ -263,7 +266,7 @@ export default function MarketReview({
           title="تسجيل الدخول مطلوب"
           description="أدوات المراجعة للجهة المخولة فقط."
           action={
-            <Button action="secondary" onClick={() => signIn("/market/review")}>
+            <Button action="secondary" onClick={() => signIn(embedded ? "/admin/market/review" : "/market/review")}>
               الدخول عبر Google
             </Button>
           }
@@ -398,10 +401,11 @@ export default function MarketReview({
 
           <section data-testid="market-review-listings">
             <h2>الإعلانات</h2>
-            {/* الخطوة 4 (أ.4): تركيز إعلان واحد من «بانتظارك» — وإن لم يعد
-             * قيد المراجعة فقد حُسم قراره في مكان آخر (الحالة الصادقة). */}
+            {/* الخطوة 5 (أ.6): تركيز إعلان ليس قيد المراجعة من
+             * البحث وصفحة الشخص — معرض القراءة مع إجراءي إيقافه وإعادته؛ وما يستمر قيد
+             * المراجعة يُعرض في بطاقته القائمة أسفله. */}
             {focusListing !== null && !queue.listings.some(listing => listing.id === focusListing) ? (
-              <p className="micro-review-queue-empty">لم يعد هذا الإعلان قيد المراجعة.</p>
+              <AdminListingReadView listingId={focusListing} />
             ) : null}
             {focusListing === null && queue.listings.length === 0 ? (
               <p className="micro-review-queue-empty">لا إعلانات معلقة.</p>

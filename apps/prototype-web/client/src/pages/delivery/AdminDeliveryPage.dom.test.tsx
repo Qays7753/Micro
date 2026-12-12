@@ -10,7 +10,7 @@ import { AdminDeliveryPage } from "@/pages/delivery/AdminDeliveryPage";
 
 const wouterMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
-  location: "/v2/admin/delivery",
+  location: "/admin/delivery",
 }));
 
 vi.mock("wouter", () => ({
@@ -74,7 +74,7 @@ describe("A-01 التوصيل: المهام والبحث", () => {
     expect(screen.getByTestId("a01-task-applications").textContent).toContain("2");
     expect(screen.getByTestId("a01-task-applications").textContent).toContain("منذ 3 ساعات");
     fireEvent.click(screen.getByTestId("a01-task-applications"));
-    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/admin/delivery/requests");
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/admin/delivery/requests");
   });
 
   it("البحث يعرض نتائجه الثلاثة وفراغها الصادق", async () => {
@@ -104,7 +104,7 @@ describe("A-01 التوصيل: المهام والبحث", () => {
      * صفحة نتائج (المواصفة §10/A-14). */
     fireEvent.change(screen.getByTestId("a01-search-input"), { target: { value: "1042" } });
     fireEvent.submit(screen.getByTestId("a01-search-input").closest("form")!);
-    await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/admin/delivery/drivers/d1"));
+    await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/admin/delivery/drivers/d1"));
 
     serviceMocks.search.mockResolvedValue({ drivers: [], bookings: [], projects: [] });
     fireEvent.change(screen.getByTestId("a01-search-input"), { target: { value: "لاشيء" } });

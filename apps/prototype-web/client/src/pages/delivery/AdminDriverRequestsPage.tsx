@@ -99,7 +99,7 @@ export function AdminDriverRequestsPage() {
                 <button
                   type="button"
                   className="micro-dl-task-row"
-                  onClick={() => navigate(`/v2/admin/delivery/changes/${edit.changeId}`)}
+                  onClick={() => navigate(`/admin/delivery/changes/${edit.changeId}`)}
                   data-testid="a02-edit-row"
                 >
                   <span className="micro-dl-body-strong">{edit.displayName ?? ""}</span>
@@ -123,7 +123,7 @@ export function AdminDriverRequestsPage() {
               <button
                 type="button"
                 className="micro-dl-task-row"
-                onClick={() => navigate(`/v2/admin/delivery/requests/${application.driverProfileId}`)}
+                onClick={() => navigate(`/admin/delivery/requests/${application.driverProfileId}`)}
                 data-testid="a02-application-row"
               >
                 <span className="micro-dl-body-strong">{application.displayName ?? ""}</span>

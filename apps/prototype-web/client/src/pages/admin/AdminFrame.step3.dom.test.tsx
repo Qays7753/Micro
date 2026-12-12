@@ -1,10 +1,14 @@
 /** @vitest-environment jsdom */
 /**
  * لوحة الإدارة — الخطوة 3 (أ.3/أ.2.4/أ.7): الإطار الإداري يظهر لحساب
- * الإدارة وبلا شريط مستخدم ولا حقل بحث، وقائمة الحساب فيها «اخرج»،
- * والحساب العادي يرى رسالة الرفض، والشريط الجانبي يفتح ويُغلق تحت 1024،
- * وصفحة السجل تعرض القائمة والفلاتر وفتح السطر والحالة الفارغة والفشل
- * الصادق، وفرع الموجّه يعرض /admin/audit داخل الإطار.
+ * الإدارة وبلا شريط مستخدم، وقائمة الحساب فيها «اخرج»، والحساب العادي
+ * يرى رسالة الرفض، والشريط الجانبي يفتح ويُغلق تحت 1024، وصفحة السجل
+ * تعرض القائمة والفلاتر وفتح السطر والحالة الفارغة والفشل الصادق، وفرع
+ * الموجّه يعرض /admin/audit داخل الإطار.
+ *
+ * تحديث الغلاف وحده في الخطوة 5 (أ.6): حقل البحث أُضيف في الشريط العلوي
+ * مع وظيفته فأصبح الفحص يثبت وجوده (كان يثبت غيابه في الخطوة 3 — لا حقل
+ * بلا وظيفة).
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -109,9 +113,10 @@ describe("الخطوة 3 — الإطار الإداري (أ.3)", () => {
     expect(document.querySelector(".micro-bottom-nav")).toBeNull();
     expect(screen.queryByText("اسأل Micro")).toBeNull();
     expect(screen.queryByTestId("micro-logo-menu-button")).toBeNull();
-    /* لا حقل بحث في الشريط العلوي في هذه الخطوة (أ.6 يأتي مع وظيفته في الخطوة 5). */
-    expect(document.querySelector(".admin-frame-topbar input")).toBeNull();
-    expect(screen.queryByPlaceholderText(/بحث/)).toBeNull();
+    /* الخطوة 5 (أ.6): حقل البحث في الشريط العلوي مع وظيفته — كان مؤجلاً
+     * في الخطوة 3 (لا حقل بلا وظيفة)، وأضيفته الخطوة 5 بوظيفته الكاملة. */
+    expect(document.querySelector(".admin-frame-topbar input")).not.toBeNull();
+    expect(screen.queryByPlaceholderText(/بحث/)).not.toBeNull();
     await waitFor(() => expect(document.title).toContain("السجل"));
   });
 

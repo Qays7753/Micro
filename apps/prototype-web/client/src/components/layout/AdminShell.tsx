@@ -10,6 +10,10 @@
  *  - الشريط العلوي: «Micro · الإدارة» واسم المدير بقائمة فيها «اخرج»
  *    (تسجيل الخروج القائم signOutAndRefresh). لا حقل بحث في هذه الخطوة
  *    إطلاقًا — يُضاف مع وظيفته في الخطوة 5 (لا حقل بلا وظيفة).
+ *
+ * الخطوة 5 (أ.6): حقل البحث في الشريط العلوي — في كل شاشة إدارة،
+ * والاختصار «/» يركّز عليه، والقائمة المنسدلة بأقسامها الثلاثة وEnter
+ * يفتح الأولى. يظهر لحساب الإدارة وحده.
  *  - الشريط الجانبي يمينًا بعرض 240 عند 1024 فأكثر؛ وتحت 1024 والهاتف
  *    يفتحه زر القائمة، والضغط على عنصر يغلق القائمة ويفتح شاشته.
  *  - عناصر السوق والتوصيل تفتح شاشاتها القائمة كما هي خارج الإطار
@@ -33,6 +37,8 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button } from "@/components/primitives";
 /* الخطوة 4 (أ.4): عدد «بانتظارك» بجانب بنده في الشريط الجانبي. */
 import { AdminAwaitingCountProvider, useAdminAwaitingCount } from "./AdminAwaitingCount";
+/* الخطوة 5 (أ.6): حقل البحث في الشريط العلوي — في كل شاشة إدارة. */
+import { AdminSearch } from "./AdminSearch";
 
 /** هل هذا مسار لوحة الإدارة؟ (قرار الفرع في الموجّه — أ.3) */
 export function isAdminPath(pathname: string): boolean {
@@ -214,6 +220,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Menu aria-hidden="true" />
           </button>
           <span className="admin-frame-brand">Micro · الإدارة</span>
+          {/* الخطوة 5 (أ.6): حقل البحث — كل شاشة إدارة، والاختصار «/». */}
+          <AdminSearch />
           <div className="admin-frame-account">
             <button
               ref={accountButtonRef}

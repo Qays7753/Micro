@@ -241,6 +241,12 @@ const SURFACE_ROUTES: readonly string[] = [
    * المسارات القديمة بقت حية كإحالات للمدير إلى نظائرها هنا (نمط
    * إحالات /delivery v1 الموثّق نفسه). */
   "/admin/market/review",
+  /* الخطوة 5 (أ.6/أ.13): صفحة الشخص وعرض الحجز للقراءة وعرض الإعلان
+   * المركز — أسطح قراءة وأفعال مؤكدة داخل الإطار الإداري؛ أورقة
+   * السبب فيها أفعال مؤكدة لا محررات مدخلات مفتوحة — تبقي تصنيفها سطحاً. */
+  "/admin/people/:identityId",
+  "/admin/delivery/bookings/:bookingNo",
+  "/admin/market/review/listing/:listingId",
   "/admin/delivery",
   "/admin/delivery/requests",
   "/admin/delivery/requests/:id",

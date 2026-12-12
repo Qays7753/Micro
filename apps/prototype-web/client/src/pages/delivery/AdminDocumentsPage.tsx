@@ -47,7 +47,7 @@ export function AdminDocumentsPage() {
       <button
         type="button"
         className="micro-dl-task-row"
-        onClick={() => navigate(`/v2/admin/delivery/drivers/${row.driverProfileId}`)}
+        onClick={() => navigate(`/admin/delivery/drivers/${row.driverProfileId}`)}
       >
         <span className="micro-dl-body-strong">
           {row.driverName}

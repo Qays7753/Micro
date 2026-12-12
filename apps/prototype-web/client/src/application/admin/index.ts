@@ -25,3 +25,26 @@ export type {
   AdminAwaitingResponse,
   AdminAwaitingSectionFilter,
 } from "./adminAwaitingService";
+/* الخطوة 5 (أ.6): البحث وصفحة الشخص وعرض الحجز وعرض الإعلان — وقرارات
+ * صفحة الشخص الثلاثة عبر النقاط القائمة نفسها. */
+export {
+  ADMIN_LISTING_STATUS_LABELS,
+  adminSearchKindOf,
+  adminSearchReady,
+  fetchAdminBookingView,
+  fetchAdminListingView,
+  fetchAdminPerson,
+  fetchAdminSearch,
+  liftAdminIdentitySuspension,
+  suspendAdminIdentity,
+  suspendMarketVendor,
+} from "./adminSearchService";
+export type {
+  AdminBookingViewResponse,
+  AdminListingViewResponse,
+  AdminPersonResponse,
+  AdminSearchBookingRow,
+  AdminSearchListingRow,
+  AdminSearchPersonRow,
+  AdminSearchResponse,
+} from "./adminSearchService";
