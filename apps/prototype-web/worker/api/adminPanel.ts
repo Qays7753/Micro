@@ -24,7 +24,7 @@ import { newId, type Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
-import { requireAdmin } from "../auth/admin.ts";
+import { ADMIN_REASON_MIN, requireAdmin } from "../auth/admin.ts";
 /* ديليفري v2 — الجزء 4ب: قراءة الحجز الحية والإشعارات وإسقاط الاقتراح —
  * الدفتر v2 نفسه الذي تستعمله قرارات الإدارة (adminCases). */
 import { loadExecutionBooking } from "../application/delivery/executionSheets.ts";
@@ -289,7 +289,7 @@ export async function suspendIdentity(ctx: RouteContext, auth: AuthenticatedCont
   requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as { reason?: unknown };
   const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
-  if (reason.length < 4) throw new HttpError(400, "bad_request", { field: "reason" });
+  if (reason.length < ADMIN_REASON_MIN) throw new HttpError(400, "bad_request", { field: "reason" });
   const targetId = ctx.params.id!;
   const now = nowMs();
   const target = await db(ctx)
@@ -354,7 +354,7 @@ export async function liftIdentitySuspension(
   requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as { reason?: unknown };
   const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
-  if (reason.length < 4) throw new HttpError(400, "bad_request", { field: "reason" });
+  if (reason.length < ADMIN_REASON_MIN) throw new HttpError(400, "bad_request", { field: "reason" });
   const targetId = ctx.params.id!;
   const now = nowMs();
   const active = await db(ctx)
@@ -451,7 +451,7 @@ export async function adminCancelBooking(ctx: RouteContext, auth: AuthenticatedC
   requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as { reason?: unknown };
   const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
-  if (reason.length < 4) throw new HttpError(400, "bad_request", { field: "reason" });
+  if (reason.length < ADMIN_REASON_MIN) throw new HttpError(400, "bad_request", { field: "reason" });
   const bookingId = ctx.params.id!;
   const now = nowMs();
   const database = db(ctx);

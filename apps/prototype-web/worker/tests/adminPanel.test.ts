@@ -706,3 +706,74 @@ describe("G02 admin cancel: atomic state/event/notification/audit (owner supplem
     expect(unchanged).toEqual(after);
   });
 });
+
+describe("G02 admin panel: الحدّ الموحّد لطول السبب الإداري بعد التقليم (أ.14.4 — ADMIN_REASON_MIN)", () => {
+  it("ثلاثة أحرف تُقبل في الإيقاف والرفع والإلغاء الإداري — القيمة نفسها التي يقبلها تحديث الإعدادات، وأقل منها مرفوض", async () => {
+    const owner = await signInAs(worker, { sub: "ap-rmin-owner", email: "ap-rmin-owner@example.test" });
+    const ownerWorkspaceId = await createWorkspace(worker, owner.cookieHeader, "مشروع الحدّ الموحّد");
+    const driver = await createApprovedDriver(refs, "ap-rmin-driver@example.test", "ap-rmin-driver");
+    const bookingId = await setupExecutionPair(
+      worker,
+      owner.cookieHeader,
+      driver.cookie,
+      driver.driverProfileId,
+      ownerWorkspaceId,
+    );
+    const driverIdentityId = await identityIdOf("ap-rmin-driver@example.test");
+    // حرفان (أقل من الحدّ) مرفوضان 400 — الحدّ واحد في كل المواضع: 3 لا 4.
+    const tooShort = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/panel/identities/${driverIdentityId}/suspend`,
+      { reason: "قص" },
+    );
+    expect(tooShort.status).toBe(400);
+    // ثلاثة أحرف — الحدّ الموحّد ADMIN_REASON_MIN نفسه في PUT /api/admin/settings/:key —
+    // تُقبل في إيقاف الهوية…
+    const suspended = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/panel/identities/${driverIdentityId}/suspend`,
+      { reason: "عطل" },
+    );
+    expect(suspended.status).toBe(201);
+    // …وفي رفع الإيقاف…
+    const lifted = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/panel/identities/${driverIdentityId}/lift-suspension`,
+      { reason: "زال" },
+    );
+    expect(lifted.status).toBe(200);
+    // …وفي الإلغاء الإداري لحجز جارٍ…
+    const cancelled = await apiPost(
+      worker,
+      adminCookie,
+      `/api/admin/panel/delivery/requests/${bookingId}/admin-cancel`,
+      { reason: "خطر" },
+    );
+    expect(cancelled.status).toBe(200);
+    // …وفي تحديث الإعدادات: القيمة نفسها بلا قيمة ثالثة.
+    const setting = await worker.fetch("/api/admin/settings/delivery.notifications_retention_days", {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        origin: worker.origin,
+        "x-micro-api": "1",
+        cookie: adminCookie,
+      },
+      body: JSON.stringify({ value: 30, reason: "ضبط" }),
+    });
+    expect(setting.status).toBe(200);
+    // السبب القصير المقبول يُسجَّل كما هو في سجل التدقيق — لا اقتطاع ولا تغيير.
+    const db = await rawDb(worker);
+    const audit = await db
+      .prepare(
+        "SELECT meta_json FROM network_audit_event WHERE action = 'identity_suspended' AND object_id = ? " +
+          "ORDER BY created_at DESC LIMIT 1",
+      )
+      .bind(driverIdentityId)
+      .first<{ meta_json: string }>();
+    expect(JSON.parse(audit!.meta_json).reason).toBe("عطل");
+  });
+});
