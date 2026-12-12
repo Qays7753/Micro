@@ -48,12 +48,13 @@ export const ACTION_LABELS: Record<string, string> = {
   signin_bootstrap_admin_refused: "رفض منح الإدارة",
 };
 
-/** أنواع الموضوعات التي لها شاشة متاحة اليوم — الباقي بلا رابط. */
+/** أنواع الموضوعات التي لها شاشة متاحة اليوم — الباقي بلا رابط.
+ * الخطوة 4 (أ.13): الروابط إلى المسارات الجديدة داخل الإطار الإداري. */
 export const SUBJECT_ROUTES: Partial<Record<string, (objectId: string) => string>> = {
-  driver_profile: objectId => `/v2/admin/delivery/drivers/${objectId}`,
-  driver_profile_change: objectId => `/v2/admin/delivery/changes/${objectId}`,
-  delivery_admin_case: objectId => `/v2/admin/delivery/cases/${objectId}`,
-  network_project: objectId => `/v2/admin/delivery/projects/${objectId}`,
+  driver_profile: objectId => `/admin/delivery/drivers/${objectId}`,
+  driver_profile_change: objectId => `/admin/delivery/changes/${objectId}`,
+  delivery_admin_case: objectId => `/admin/delivery/cases/${objectId}`,
+  network_project: objectId => `/admin/delivery/projects/${objectId}`,
   network_settings: () => "/admin/settings",
 };
 

@@ -29,24 +29,26 @@
     "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): باب ديليفري توسع عمدًا بأسطح خدمة التنفيذ الجديدة deliveryExecutionV2Service (طبقة العميل) — 22 قيمة و8 أنواع: أوراق قرار صاحب المشروع O-11 و«كل شيء سليم» والبلاغ G-06، ومعاينة الصافي وقراءات O-15 وتأكيد الاستلام، وأوراق السائق الأربع بوقت الجهاز G-07 والاعتراض وتسليم المبلغ والإلغاء بعد التأكيد، وطابور الانقطاء (قراءة وترتيب وتفريغ)، وطابور الإدارة (الحالات والتفاصيل والإغلاق والقرار والتنبيه)؛ مستهلكها صفحات الجزء واختبارها worker delivery.v2.execution؛ PC-3 توسيع مقصود مؤرخ بنفس-الـPR بلا حذف أي عضو قائم.",
     "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): +نوع واحد لخدمة التنفيذ (DeliveryV2SheetOutcome — نتيجة ورقة G-07: أُرسلت/في الطابور) تستهلكه أوراق D-10 في صفحات السائق؛ توسيع مقصود مؤرخ بنفس-الـPR.",
     "ديليفري v2 — الجزء 3ج (نفس-الـPR 06/12/2026، OPS-014): +قيمة fetchAdminProject ونوع AdminProjectView (قراءة A-15 للمشروع — الحجوزات/الإشارات/السجل) تستهلكها صفحة A-15؛ توسيع مقصود مؤرخ بنفس-الـPR.",
-    "ديليفري v2 — الجزء 3د (نفس-الـPR 06/12/2026، OPS-014): +3 قيم (submitRating وobjectRating وfetchDriverLog) و+4 أنواع (الوصل والسجل والسمعة والإيصال) لخدمة التقييم؛ توسيع مقصود مؤرخ بنفس-الـPR."
+    "ديليفري v2 — الجزء 3د (نفس-الـPR 06/12/2026، OPS-014): +3 قيم (submitRating وobjectRating وfetchDriverLog) و+4 أنواع (الوصل والسجل والسمعة والإيصال) لخدمة التقييم؛ توسيع مقصود مؤرخ بنفس-الـPR.",
+    "لوحة الإدارة — الخطوة 4 (أ.4/أ.13، 12/12/2026): باب الإدارة أُعيد إرساؤه مع استبدال لوحة /admin القديمة بـ«بانتظارك» — سقطت دوال الطوابير السبعة القديمة والبحث وسجل القرارات والإيقاف والإلغاء الإداري (بحث المستخدمين وإيقافهم في البحث وصفحة الشخص — أ.6/الخطوة 5)، ودخلت قراءة القائمة الموحدة fetchAdminAwaiting مع مساعدي الفئات والفشل الجزئي وعمر العمر (البيت الكنوني للتنسيق)؛ توسيع وتقليص مقصودان موثقان في نفس-الـPR بأمر بناء المالك (ADMIN-001)."
   ],
   "doors": {
     "admin": {
       "value": [
-        "adminCancelBooking",
-        "fetchAdminDecisions",
-        "fetchAdminQueues",
+        "AWAITING_AGE_ALERT_MS",
+        "AWAITING_CATEGORY_TITLES",
+        "AWAITING_SECTION_LABELS",
+        "awaitingAgeLabel",
+        "failedSectionsOf",
+        "fetchAdminAwaiting",
         "fetchAdminSetting",
-        "searchAdminUsers",
-        "suspendAdminIdentity",
+        "isAwaitingAgeAlerted",
         "updateAdminSetting"
       ],
       "type": [
-        "AdminDecision",
-        "AdminQueueItem",
-        "AdminQueues",
-        "AdminUserResult"
+        "AdminAwaitingResponse",
+        "AdminAwaitingRow",
+        "AdminAwaitingSectionFilter"
       ],
       "wildcards": []
     },

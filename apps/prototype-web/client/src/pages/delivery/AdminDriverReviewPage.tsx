@@ -11,6 +11,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
+import { ApiError } from "@/application/network";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { ContactBar } from "@/components/delivery/ContactBar";
 import { t, tf } from "@/application/delivery/strings";
@@ -57,9 +58,22 @@ function dupLine(duplicate: DriverDuplicateDto): string {
   return tf(key, { الرقم: duplicate.driverNo ?? 0, الحالة: statusWord(duplicate.status) });
 }
 
-export function AdminDriverReviewPage() {
+export function AdminDriverReviewPage({
+  id: idProp,
+  embedded = false,
+  onDecided,
+  onStale,
+}: {
+  /** وضع التضمين (أ.3/الخطوة 4): المعرّف كخاصية من «بانتظارك» بدل المسار. */
+  id?: string;
+  embedded?: boolean;
+  /** بعد قرار: تُحدّث قائمة «بانتظارك» (وعلى الهاتف يعود إليها). */
+  onDecided?: () => void;
+  /** قرار على عنصر لم يعد ينتظر (409): رسالة الصدق وتحديث القائمة (أ.5). */
+  onStale?: () => void;
+} = {}) {
   const params = useParams<{ id?: string }>();
-  const driverProfileId = params.id ?? "";
+  const driverProfileId = idProp ?? params.id ?? "";
   const [, navigate] = useLocation();
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [detail, setDetail] = useState<AdminApplicationDetail | null>(null);
@@ -125,8 +139,12 @@ export function AdminDriverReviewPage() {
             : new Date(decisions[doc.id].expiresAt).getTime(),
       }));
       await acceptDeliveryApplication(driverProfileId, evidence);
-      navigate("/v2/admin/delivery/requests");
-    } catch {
+      /* لوحة الإدارة (أ.3/الخطوة 4): الوضع المضمّن لا ينتقل خارج الشاشة —
+       * القرار يُخبر «بانتظارك» فتتحدث قائمتها ويعود إليها على الهاتف. */
+      if (embedded) onDecided?.();
+      else navigate("/v2/admin/delivery/requests");
+    } catch (cause) {
+      if (embedded && cause instanceof ApiError && cause.status === 409) onStale?.();
       setError(t("verr.generic"));
     } finally {
       setBusy(false);
@@ -142,8 +160,10 @@ export function AdminDriverReviewPage() {
     setError(null);
     try {
       await rejectDeliveryApplication(driverProfileId, rejectReason.trim(), fixSteps);
-      navigate("/v2/admin/delivery/requests");
-    } catch {
+      if (embedded) onDecided?.();
+      else navigate("/v2/admin/delivery/requests");
+    } catch (cause) {
+      if (embedded && cause instanceof ApiError && cause.status === 409) onStale?.();
       setError(t("verr.generic"));
     } finally {
       setBusy(false);

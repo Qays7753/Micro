@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "5464a96a81fb75250901364030e4d43a6518c46a",
+  "head": "4fa93f6b15429bf5da8dbee28e009ee0e60958ec",
   "pages": {
-    "total": 98,
+    "total": 96,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -71,7 +71,8 @@
         "kind": "direct",
         "evidence": [
           "pages/MarketDeliverySurfaces.dom.test.tsx",
-          "pages/MarketReview.mediaReason.dom.test.tsx"
+          "pages/MarketReview.mediaReason.dom.test.tsx",
+          "pages/admin/AdminAwaiting.step4.dom.test.tsx"
         ]
       },
       "pages/MarketVendorWorkspace.tsx": {
@@ -128,28 +129,16 @@
           "pages/admin/AdminFrame.step3.dom.test.tsx"
         ]
       },
-      "pages/admin/AdminCancelBooking.tsx": {
-        "kind": "named-reference",
-        "evidence": [
-          "pages/admin/AdminPanel.dom.test.tsx"
-        ]
-      },
-      "pages/admin/AdminPanel.tsx": {
+      "pages/admin/AdminAwaitingPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/admin/AdminPanel.dom.test.tsx"
+          "pages/admin/AdminAwaiting.step4.dom.test.tsx"
         ]
       },
       "pages/admin/AdminSettingsPage.tsx": {
         "kind": "direct",
         "evidence": [
           "pages/admin/AdminSettingsPage.dom.test.tsx"
-        ]
-      },
-      "pages/admin/AdminUserSearch.tsx": {
-        "kind": "named-reference",
-        "evidence": [
-          "pages/admin/AdminPanel.dom.test.tsx"
         ]
       },
       "pages/delivery/AdminCaseDetailPage.tsx": {
@@ -608,10 +597,7 @@
       "pages/G5DeclarationEditor.tsx",
       "pages/delivery/DriverLogPage.tsx"
     ],
-    "withoutDirectRendering": [
-      "pages/admin/AdminCancelBooking.tsx",
-      "pages/admin/AdminUserSearch.tsx"
-    ]
+    "withoutDirectRendering": []
   },
   "contracts": {
     "total": 49,

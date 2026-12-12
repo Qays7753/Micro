@@ -31,13 +31,16 @@ import { getNavigationLabel } from "@/app/navigation";
 import { pathnameOnly } from "@/app/routeClassifier";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button } from "@/components/primitives";
+/* الخطوة 4 (أ.4): عدد «بانتظارك» بجانب بنده في الشريط الجانبي. */
+import { AdminAwaitingCountProvider, useAdminAwaitingCount } from "./AdminAwaitingCount";
 
 /** هل هذا مسار لوحة الإدارة؟ (قرار الفرع في الموجّه — أ.3) */
 export function isAdminPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
-/** بنود الشريط الجانبي بترتيب أ.3 — الشاشات القائمة تفتح كما هي اليوم. */
+/** بنود الشريط الجانبي بترتيب أ.3 — الخطوة 4 (أ.13): الأقسام داخل
+ * الإطار بمساراتها الجديدة تحت /admin، والعدد بجانب «بانتظارك» (أ.4). */
 const SIDEBAR_SECTIONS: readonly {
   id: string;
   label: string | null;
@@ -51,20 +54,20 @@ const SIDEBAR_SECTIONS: readonly {
   {
     id: "market",
     label: "السوق",
-    items: [{ href: "/market/review", label: "مراجعة السوق", testid: "admin-nav-market-review" }],
+    items: [{ href: "/admin/market/review", label: "مراجعة السوق", testid: "admin-nav-market-review" }],
   },
   {
     id: "delivery",
     label: "التوصيل",
     items: [
-      { href: "/v2/admin/delivery", label: "المهام والبحث", testid: "admin-nav-delivery-tasks" },
-      { href: "/v2/admin/delivery/cases", label: "لدى الإدارة", testid: "admin-nav-delivery-cases" },
-      { href: "/v2/admin/delivery/requests", label: "طلبات السائقين", testid: "admin-nav-delivery-requests" },
-      { href: "/v2/admin/delivery/drivers", label: "السائقون", testid: "admin-nav-delivery-drivers" },
-      { href: "/v2/admin/delivery/flags", label: "الإشارات المتكررة", testid: "admin-nav-delivery-flags" },
-      { href: "/v2/admin/delivery/documents", label: "الوثائق", testid: "admin-nav-delivery-documents" },
+      { href: "/admin/delivery", label: "المهام والبحث", testid: "admin-nav-delivery-tasks" },
+      { href: "/admin/delivery/cases", label: "لدى الإدارة", testid: "admin-nav-delivery-cases" },
+      { href: "/admin/delivery/requests", label: "طلبات السائقين", testid: "admin-nav-delivery-requests" },
+      { href: "/admin/delivery/drivers", label: "السائقون", testid: "admin-nav-delivery-drivers" },
+      { href: "/admin/delivery/flags", label: "الإشارات المتكررة", testid: "admin-nav-delivery-flags" },
+      { href: "/admin/delivery/documents", label: "الوثائق", testid: "admin-nav-delivery-documents" },
       {
-        href: "/v2/admin/delivery/route-requests",
+        href: "/admin/delivery/route-requests",
         label: "طلبات الطرق والدعوات",
         testid: "admin-nav-delivery-routes",
       },
@@ -94,12 +97,44 @@ function AdminAccessRefusal() {
 }
 
 /**
- * الحاوية: عمود واحد بعرض كامل على الكمبيوتر والهاتف، والشاشات المصممة
- * للهاتف بلا ترتيب سطح مكتب (لوحة /admin الحالية) يحدّها 720 في وسط
- * مساحة المحتوى حتى لا تتمدد على الكمبيوتر (أ.3).
+ * الحاوية: عمود واحد بعرض كامل، والشاشات المصممة للهاتف بلا ترتيب سطح
+ * مكتب (شاشات السوق والتوصيل القائمة — أ.13) يحدّها 720 في وسط مساحة
+ * المحتوى؛ و«بانتظارك» (الخطوة 4) بتخطيط قائمة + تفاصيل بعرض كامل
+ * (D-010)، والسجل والإعدادات بعرض كامل.
  */
 function contentFrameOf(pathname: string): "full" | "phone-max" {
-  return pathname === "/admin" ? "phone-max" : "full";
+  if (pathname.startsWith("/admin/market/") || pathname.startsWith("/admin/delivery/")) {
+    return "phone-max";
+  }
+  return "full";
+}
+
+/** بند «بانتظارك» — العدد بجانبه دائماً (أ.3/أ.4)، وقبل أول قراءة ناجحة
+ * يظهر الشريط بلا رقم (لا صفر كاذب قبل القراءة). */
+function AwaitingSidebarItem({
+  href,
+  testid,
+  active,
+  onOpen,
+}: {
+  href: string;
+  testid: string;
+  active: boolean;
+  onOpen: () => void;
+}) {
+  const { count } = useAdminAwaitingCount();
+  return (
+    <button
+      type="button"
+      className="admin-frame-sidebar-item"
+      data-active={active}
+      data-testid={testid}
+      onClick={onOpen}
+    >
+      <span>بانتظارك</span>
+      {count !== null ? <span className="admin-frame-sidebar-count">{count}</span> : null}
+    </button>
+  );
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -164,88 +199,100 @@ export function AdminShell({ children }: { children: ReactNode }) {
     href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="admin-frame" data-sidebar-open={sidebarOpen} dir="rtl">
-      <header className="admin-frame-topbar">
-        <button
-          className="admin-frame-menu-button"
-          type="button"
-          aria-label="قائمة لوحة الإدارة"
-          aria-expanded={sidebarOpen}
-          aria-controls="admin-frame-sidebar"
-          data-testid="admin-sidebar-toggle"
-          onClick={() => setSidebarOpen(open => !open)}
-        >
-          <Menu aria-hidden="true" />
-        </button>
-        <span className="admin-frame-brand">Micro · الإدارة</span>
-        <div className="admin-frame-account">
+    <AdminAwaitingCountProvider>
+      <div className="admin-frame" data-sidebar-open={sidebarOpen} dir="rtl">
+        <header className="admin-frame-topbar">
           <button
-            ref={accountButtonRef}
-            className="admin-frame-account-button"
+            className="admin-frame-menu-button"
             type="button"
-            aria-label="قائمة حساب الإدارة"
-            aria-haspopup="menu"
-            aria-expanded={accountMenuOpen}
-            data-testid="admin-account-button"
-            onClick={() => (accountMenuOpen ? closeAccountMenu(true) : setAccountMenuOpen(true))}
+            aria-label="قائمة لوحة الإدارة"
+            aria-expanded={sidebarOpen}
+            aria-controls="admin-frame-sidebar"
+            data-testid="admin-sidebar-toggle"
+            onClick={() => setSidebarOpen(open => !open)}
           >
-            <span data-testid="admin-account-name">{adminName}</span>
-            <ChevronDown aria-hidden="true" data-open={accountMenuOpen} />
+            <Menu aria-hidden="true" />
           </button>
-          {accountMenuOpen ? (
-            <div
-              ref={accountMenuRef}
-              className="admin-frame-account-menu"
-              role="menu"
-              aria-label="حساب الإدارة"
-              data-testid="admin-account-menu"
+          <span className="admin-frame-brand">Micro · الإدارة</span>
+          <div className="admin-frame-account">
+            <button
+              ref={accountButtonRef}
+              className="admin-frame-account-button"
+              type="button"
+              aria-label="قائمة حساب الإدارة"
+              aria-haspopup="menu"
+              aria-expanded={accountMenuOpen}
+              data-testid="admin-account-button"
+              onClick={() => (accountMenuOpen ? closeAccountMenu(true) : setAccountMenuOpen(true))}
             >
-              <button className="admin-frame-account-item" type="button" role="menuitem" onClick={signOut}>
-                <LogOut aria-hidden="true" />
-                <span>اخرج</span>
-              </button>
-            </div>
-          ) : null}
-        </div>
-      </header>
-      <div className="admin-frame-body">
-        {sidebarOpen ? (
-          <button
-            className="admin-frame-backdrop"
-            type="button"
-            aria-label="أغلق القائمة"
-            data-testid="admin-sidebar-backdrop"
-            onClick={() => setSidebarOpen(false)}
-          />
-        ) : null}
-        <nav
-          id="admin-frame-sidebar"
-          className="admin-frame-sidebar"
-          aria-label="أقسام لوحة الإدارة"
-          data-testid="admin-sidebar"
-        >
-          {SIDEBAR_SECTIONS.map(section => (
-            <div className="admin-frame-sidebar-group" key={section.id}>
-              {section.label ? <p className="admin-frame-sidebar-group-label">{section.label}</p> : null}
-              {section.items.map(item => (
-                <button
-                  key={item.href}
-                  type="button"
-                  className="admin-frame-sidebar-item"
-                  data-active={isActive(item.href)}
-                  data-testid={item.testid}
-                  onClick={() => sidebarNavigate(item.href)}
-                >
-                  {item.label}
+              <span data-testid="admin-account-name">{adminName}</span>
+              <ChevronDown aria-hidden="true" data-open={accountMenuOpen} />
+            </button>
+            {accountMenuOpen ? (
+              <div
+                ref={accountMenuRef}
+                className="admin-frame-account-menu"
+                role="menu"
+                aria-label="حساب الإدارة"
+                data-testid="admin-account-menu"
+              >
+                <button className="admin-frame-account-item" type="button" role="menuitem" onClick={signOut}>
+                  <LogOut aria-hidden="true" />
+                  <span>اخرج</span>
                 </button>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <main className="admin-frame-main" data-content-frame={contentFrame}>
-          {children}
-        </main>
+              </div>
+            ) : null}
+          </div>
+        </header>
+        <div className="admin-frame-body">
+          {sidebarOpen ? (
+            <button
+              className="admin-frame-backdrop"
+              type="button"
+              aria-label="أغلق القائمة"
+              data-testid="admin-sidebar-backdrop"
+              onClick={() => setSidebarOpen(false)}
+            />
+          ) : null}
+          <nav
+            id="admin-frame-sidebar"
+            className="admin-frame-sidebar"
+            aria-label="أقسام لوحة الإدارة"
+            data-testid="admin-sidebar"
+          >
+            {SIDEBAR_SECTIONS.map(section => (
+              <div className="admin-frame-sidebar-group" key={section.id}>
+                {section.label ? <p className="admin-frame-sidebar-group-label">{section.label}</p> : null}
+                {section.items.map(item =>
+                  item.testid === "admin-nav-awaiting" ? (
+                    <AwaitingSidebarItem
+                      key={item.href}
+                      href={item.href}
+                      testid={item.testid}
+                      active={isActive(item.href)}
+                      onOpen={() => sidebarNavigate(item.href)}
+                    />
+                  ) : (
+                    <button
+                      key={item.href}
+                      type="button"
+                      className="admin-frame-sidebar-item"
+                      data-active={isActive(item.href)}
+                      data-testid={item.testid}
+                      onClick={() => sidebarNavigate(item.href)}
+                    >
+                      {item.label}
+                    </button>
+                  ),
+                )}
+              </div>
+            ))}
+          </nav>
+          <main className="admin-frame-main" data-content-frame={contentFrame}>
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </AdminAwaitingCountProvider>
   );
 }

@@ -235,6 +235,26 @@ const SURFACE_ROUTES: readonly string[] = [
   /* لوحة الإدارة — الخطوة 3 (أ.7): صفحة السجل /admin/audit — قارئ إداري
    * بفلاتر داخل الإطار الإداري المستقل (AdminRouter)؛ سطح قراءة. */
   "/admin/audit",
+  /* لوحة الإدارة — الخطوة 4 (أ.4/أ.13): «بانتظارك» وشاشات السوق والتوصيل
+   * داخل الإطار بمساراتها الجديدة تحت /admin — الشاشات القائمة نفسها
+   * (قارئات وذات أفعال مؤكدة لا محررات مدخلات) تبقي تصنيفها سطحًا؛
+   * المسارات القديمة بقت حية كإحالات للمدير إلى نظائرها هنا (نمط
+   * إحالات /delivery v1 الموثّق نفسه). */
+  "/admin/market/review",
+  "/admin/delivery",
+  "/admin/delivery/requests",
+  "/admin/delivery/requests/:id",
+  "/admin/delivery/changes/:id",
+  "/admin/delivery/drivers",
+  "/admin/delivery/drivers/:id",
+  "/admin/delivery/drivers/:id/suspend",
+  "/admin/delivery/projects/suspend",
+  "/admin/delivery/cases",
+  "/admin/delivery/cases/:caseId",
+  "/admin/delivery/projects/:projectId",
+  "/admin/delivery/flags",
+  "/admin/delivery/documents",
+  "/admin/delivery/route-requests",
   "/finance",
   /* UNIT-013 (تنفيذ S15 بالأمر الموحد §5): مسار «المزيد» القديم بقي حيًا
    * كإحالة إلى المالية (AF-AC09: الروابط القديمة محفوظة) — لا صفحة أكثر

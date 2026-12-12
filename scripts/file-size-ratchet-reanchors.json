@@ -18153,6 +18153,158 @@
         "trigger": "Same-PR fixture protocol: a new production CSS file must enter the frozen stylelint runs fixture with its pin updated (precedent M5.3/M5.4/M5.8/OPS-011)",
         "ocRef": "ADMIN-001"
       }
+    },
+    {
+      "id": "admin-step4-2026-12-12-microrouter-legacy-admin-redirects",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 661,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.13): the legacy-route redirect wrappers (AdminLegacyRoute + adminLegacyRoute helper + 14 wrapped /v2/admin/delivery routes + /market/review) send admins to their in-frame twins under /admin while non-admins keep the screens exactly as they were; net growth is the two small holders plus the Route component prop rewrites; no route semantics changed for the regular app",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-marketreview-media-merge",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/MarketReview.tsx",
+      "from": {
+        "nbLoc": 574,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 788,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.5/Part 15 item 1 + a.13): the pending photos render inside the listing review card with per-photo مقبولة/مرفوضة marks (all accepted by default), rejecting a photo converts the approve button into طلب تعديل and fills the reason with photo ordinals, the merged decision sends the media marks in one transaction, the standalone photo section now only carries photos added to a PUBLISHED listing (no double decision surface), plus the embedded/focus modes (a.3) used by بانتظارك",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-casedetail-embed",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx",
+      "from": {
+        "nbLoc": 346,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 435,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.3 embedding mode): A-09 accepts the case id as a prop from بانتظارك (caseId/embedded/onDecided) so it renders in the details pane without leaving the list; standalone route behavior unchanged; band escalates to WATCH by the documented protocol (no silent growth)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-flagspage-embed",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminFlagsPage.tsx",
+      "from": {
+        "nbLoc": 110,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 126,
+        "band": "NORMAL"
+      },
+      "reason": "admin console step 4 (a.3/a.4): A-11 accepts the embedding wrapper (embedded/onDecided) — after تجاهل the بانتظارك list refreshes too; the screen content and standalone behavior unchanged",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-admincss-queue-layout",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/styles/admin.css",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 542,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.4/D-010): step-4 styles on the step-3 frozen-token stylesheet — the sidebar count chip, the AdminQueueLayout grid (360px list on the right at 1024+, single column with رجوع below), the بانتظارك rows/filters/groups with the single 24h age-alert color, and the merged photo marks grid inside the listing review card; seeded into the baseline as a WATCH entry per the documented same-PR protocol (deliveryV2Driver precedent)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-adminawaiting-endpoint",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/adminAwaiting.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 411,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.4): the single بانتظارك endpoint GET /api/admin/awaiting — reads the nine existing queue sources (the very service functions the sections use), returns unified rows (type/section/category/subject/line/createdAt/href), one row per cause (report grouping per listing, waiting-listing photos inside their listing row), category-then-oldest ordering (documents by nearest deadline), per-source failure marking, admin-only via the step-2 single checkpoint; seeded into the baseline as WATCH (deliveryV2Driver precedent)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-marketreview-server-merge",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/marketReview.ts",
+      "from": {
+        "nbLoc": 454,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 780,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.5/a.12 items 8-9): reviewListing accepts media[] marks applied with the listing decision in ONE db.batch transaction (approve+reject-mark refused honestly — the client converts the button), rejecting a listing rejects its pending photos in the same transaction (no orphan photos on dead listings), plus the still-waiting guard (409 listing_not_awaiting) on the three queue actions and the pending guard (409 media_not_pending) on reviewMedia; the no-media legacy shape works exactly as before",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step4-2026-12-12-routes-awaiting",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 4 (a.4): registering GET /api/admin/awaiting (admin-only read of the existing queues — no table, no claim, no deferral); the router file crosses the WATCH threshold by this documented seed (deliveryV2Driver precedent)",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 4 (a.4/a.5/a.13 by D-010) — this entry is part of the step-4 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
+        "ocRef": "ADMIN-001"
+      }
     }
   ]
 }

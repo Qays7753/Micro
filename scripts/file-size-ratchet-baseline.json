@@ -79,9 +79,41 @@
       "nbLoc": 20,
       "band": "NORMAL"
     },
+    "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts": {
+      "nbLoc": 414,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts": {
+      "nbLoc": 557,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts": {
+      "nbLoc": 481,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/delivery/deliveryPart4aService.ts": {
+      "nbLoc": 163,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/application/delivery/deliveryRatingV2Service.ts": {
+      "nbLoc": 92,
+      "band": "NORMAL"
+    },
     "apps/prototype-web/client/src/application/delivery/deliveryService.ts": {
       "nbLoc": 400,
       "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/delivery/index.ts": {
+      "nbLoc": 205,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/application/delivery/strings/ar.ts": {
+      "nbLoc": 1338,
+      "band": "SPLIT_NOW"
+    },
+    "apps/prototype-web/client/src/application/delivery/strings/keys.ts": {
+      "nbLoc": 1317,
+      "band": "SPLIT_NOW"
     },
     "apps/prototype-web/client/src/application/diagnostics/index.ts": {
       "nbLoc": 13,
@@ -126,6 +158,14 @@
     "apps/prototype-web/client/src/application/input/index.ts": {
       "nbLoc": 24,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/application/manage/api/shapes.ts": {
+      "nbLoc": 421,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/manage/api/writes.ts": {
+      "nbLoc": 519,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/application/owner/ownerProfileService.ts": {
       "nbLoc": 109,
@@ -201,6 +241,26 @@
     },
     "apps/prototype-web/client/src/components/brand/BrandMark.tsx": {
       "nbLoc": 46,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/DriverApproveAllSheet.tsx": {
+      "nbLoc": 149,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/DriverExecutionSheets.tsx": {
+      "nbLoc": 363,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/ExecutionSheetsShared.tsx": {
+      "nbLoc": 247,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/ProposalSheet.tsx": {
+      "nbLoc": 357,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/components/delivery/RatingSheet.tsx": {
+      "nbLoc": 119,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/components/forms/EnglishNumberInput.tsx": {
@@ -335,6 +395,10 @@
       "nbLoc": 596,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/pages/DeliveryBookingEditor.tsx": {
+      "nbLoc": 401,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/DriverBookingDetail.tsx": {
       "nbLoc": 731,
       "band": "WATCH"
@@ -354,6 +418,14 @@
     "apps/prototype-web/client/src/pages/Market.tsx": {
       "nbLoc": 230,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/MarketListingEditor.tsx": {
+      "nbLoc": 493,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/MarketReview.tsx": {
+      "nbLoc": 574,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/MarketVendorWorkspace.tsx": {
       "nbLoc": 523,
@@ -378,6 +450,102 @@
     "apps/prototype-web/client/src/pages/Tools.tsx": {
       "nbLoc": 216,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx": {
+      "nbLoc": 346,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx": {
+      "nbLoc": 90,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx": {
+      "nbLoc": 222,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminDocumentsPage.tsx": {
+      "nbLoc": 77,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminDriverLogPage.tsx": {
+      "nbLoc": 402,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminFlagsPage.tsx": {
+      "nbLoc": 110,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx": {
+      "nbLoc": 147,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/AdminRouteRequestsPage.tsx": {
+      "nbLoc": 91,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx": {
+      "nbLoc": 663,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx": {
+      "nbLoc": 434,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.tsx": {
+      "nbLoc": 407,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx": {
+      "nbLoc": 767,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx": {
+      "nbLoc": 279,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverPickerPage.tsx": {
+      "nbLoc": 100,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx": {
+      "nbLoc": 257,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx": {
+      "nbLoc": 535,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx": {
+      "nbLoc": 279,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx": {
+      "nbLoc": 220,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/bookingOwnerCards.ts": {
+      "nbLoc": 289,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts": {
+      "nbLoc": 211,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts": {
+      "nbLoc": 219,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx": {
+      "nbLoc": 533,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx": {
+      "nbLoc": 919,
+      "band": "SPLIT_CANDIDATE"
+    },
+    "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx": {
+      "nbLoc": 490,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/presentation/formatters.ts": {
       "nbLoc": 5,
@@ -467,6 +635,10 @@
       "nbLoc": 876,
       "band": "SPLIT_CANDIDATE"
     },
+    "apps/prototype-web/client/src/styles/admin.css": {
+      "nbLoc": 542,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/styles/brand-launch-splash.css": {
       "nbLoc": 169,
       "band": "NORMAL"
@@ -499,6 +671,34 @@
       "nbLoc": 487,
       "band": "WATCH"
     },
+    "apps/prototype-web/scripts/db-migrate.mjs": {
+      "nbLoc": 442,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/scripts/db-repair-neon.mjs": {
+      "nbLoc": 440,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/adminAwaiting.ts": {
+      "nbLoc": 411,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/adminPanel.ts": {
+      "nbLoc": 487,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/ask.ts": {
+      "nbLoc": 541,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/delivery.ts": {
+      "nbLoc": 785,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/deliveryChange.ts": {
+      "nbLoc": 408,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/api/deliveryExecution.ts": {
       "nbLoc": 489,
       "band": "WATCH"
@@ -507,12 +707,112 @@
       "nbLoc": 616,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/api/deliveryV2Booking.ts": {
+      "nbLoc": 495,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/deliveryV2Driver.ts": {
+      "nbLoc": 416,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/deliveryV2Execution.ts": {
+      "nbLoc": 499,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/manageV2.ts": {
+      "nbLoc": 409,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/market.ts": {
+      "nbLoc": 710,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/api/marketListings.ts": {
       "nbLoc": 658,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/api/marketReview.ts": {
       "nbLoc": 454,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/projectLifecycle.ts": {
+      "nbLoc": 409,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/adminCases.ts": {
+      "nbLoc": 718,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/bookingDraft.ts": {
+      "nbLoc": 608,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/bookingRespond.ts": {
+      "nbLoc": 487,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/bookingViews.ts": {
+      "nbLoc": 569,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts": {
+      "nbLoc": 480,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/driverAdminReview.ts": {
+      "nbLoc": 689,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/driverApplication.ts": {
+      "nbLoc": 566,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/driverDirectory.ts": {
+      "nbLoc": 513,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/executionRules.ts": {
+      "nbLoc": 433,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/executionSheets.ts": {
+      "nbLoc": 614,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/ownerDecisions.ts": {
+      "nbLoc": 489,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/proposals.ts": {
+      "nbLoc": 400,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/delivery/rating.ts": {
+      "nbLoc": 523,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/manage/importTransfer.ts": {
+      "nbLoc": 401,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/manage/operationHandler.ts": {
+      "nbLoc": 426,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/application/manage/readModel.ts": {
+      "nbLoc": 682,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/authorization.ts": {
+      "nbLoc": 391,
+      "band": "NORMAL"
+    },
+    "apps/prototype-web/worker/routes.delivery.ts": {
+      "nbLoc": 418,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/routes.ts": {
+      "nbLoc": 405,
       "band": "WATCH"
     },
     "scripts/application-door-surfaces-baseline.json": {
@@ -751,6 +1051,10 @@
       "nbLoc": 51,
       "band": "NORMAL"
     },
+    "src/domain/manage/operations/correct.ts": {
+      "nbLoc": 428,
+      "band": "WATCH"
+    },
     "src/domain/planning/policies.ts": {
       "nbLoc": 561,
       "band": "WATCH"
@@ -778,298 +1082,6 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/DeliveryBookingEditor.tsx": {
-      "nbLoc": 401,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/MarketListingEditor.tsx": {
-      "nbLoc": 493,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/market.ts": {
-      "nbLoc": 710,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/MarketReview.tsx": {
-      "nbLoc": 574,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/delivery.ts": {
-      "nbLoc": 785,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/deliveryChange.ts": {
-      "nbLoc": 408,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/routes.delivery.ts": {
-      "nbLoc": 418,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/adminPanel.ts": {
-      "nbLoc": 487,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/ask.ts": {
-      "nbLoc": 541,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/projectLifecycle.ts": {
-      "nbLoc": 409,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/manageV2.ts": {
-      "nbLoc": 409,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/manage/operationHandler.ts": {
-      "nbLoc": 426,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/manage/readModel.ts": {
-      "nbLoc": 682,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/manage/importTransfer.ts": {
-      "nbLoc": 401,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/manage/api/shapes.ts": {
-      "nbLoc": 421,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/manage/api/writes.ts": {
-      "nbLoc": 519,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx": {
-      "nbLoc": 533,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx": {
-      "nbLoc": 919,
-      "band": "SPLIT_CANDIDATE"
-    },
-    "src/domain/manage/operations/correct.ts": {
-      "nbLoc": 428,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx": {
-      "nbLoc": 490,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/authorization.ts": {
-      "nbLoc": 391,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/scripts/db-repair-neon.mjs": {
-      "nbLoc": 440,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/scripts/db-migrate.mjs": {
-      "nbLoc": 442,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/delivery/strings/ar.ts": {
-      "nbLoc": 1338,
-      "band": "SPLIT_NOW"
-    },
-    "apps/prototype-web/client/src/application/delivery/strings/keys.ts": {
-      "nbLoc": 1317,
-      "band": "SPLIT_NOW"
-    },
-    "apps/prototype-web/worker/application/delivery/driverApplication.ts": {
-      "nbLoc": 566,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts": {
-      "nbLoc": 480,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/driverAdminReview.ts": {
-      "nbLoc": 689,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts": {
-      "nbLoc": 557,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx": {
-      "nbLoc": 767,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/driverDirectory.ts": {
-      "nbLoc": 513,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/bookingDraft.ts": {
-      "nbLoc": 608,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/bookingRespond.ts": {
-      "nbLoc": 487,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/delivery/BookingFormPage.tsx": {
-      "nbLoc": 434,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/deliveryV2Booking.ts": {
-      "nbLoc": 495,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/bookingViews.ts": {
-      "nbLoc": 569,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/executionRules.ts": {
-      "nbLoc": 433,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/executionSheets.ts": {
-      "nbLoc": 614,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/ownerDecisions.ts": {
-      "nbLoc": 489,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/adminCases.ts": {
-      "nbLoc": 718,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/deliveryV2Execution.ts": {
-      "nbLoc": 499,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts": {
-      "nbLoc": 481,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx": {
-      "nbLoc": 663,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/delivery/bookingOwnerCards.ts": {
-      "nbLoc": 289,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts": {
-      "nbLoc": 414,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx": {
-      "nbLoc": 220,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx": {
-      "nbLoc": 279,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/driverExecutionCards.ts": {
-      "nbLoc": 211,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx": {
-      "nbLoc": 535,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx": {
-      "nbLoc": 90,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx": {
-      "nbLoc": 346,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx": {
-      "nbLoc": 147,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts": {
-      "nbLoc": 219,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx": {
-      "nbLoc": 222,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/delivery/index.ts": {
-      "nbLoc": 205,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/delivery/ExecutionSheetsShared.tsx": {
-      "nbLoc": 247,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/delivery/DriverExecutionSheets.tsx": {
-      "nbLoc": 363,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/application/delivery/deliveryRatingV2Service.ts": {
-      "nbLoc": 92,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/delivery/RatingSheet.tsx": {
-      "nbLoc": 119,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx": {
-      "nbLoc": 279,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx": {
-      "nbLoc": 257,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/worker/application/delivery/rating.ts": {
-      "nbLoc": 523,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/delivery/AdminDriverLogPage.tsx": {
-      "nbLoc": 402,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.tsx": {
-      "nbLoc": 407,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/delivery/deliveryPart4aService.ts": {
-      "nbLoc": 163,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/AdminFlagsPage.tsx": {
-      "nbLoc": 110,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/AdminDocumentsPage.tsx": {
-      "nbLoc": 77,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/AdminRouteRequestsPage.tsx": {
-      "nbLoc": 91,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/delivery/DriverPickerPage.tsx": {
-      "nbLoc": 100,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/delivery/ProposalSheet.tsx": {
-      "nbLoc": 357,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/components/delivery/DriverApproveAllSheet.tsx": {
-      "nbLoc": 149,
-      "band": "NORMAL"
-    },
-    "apps/prototype-web/worker/application/delivery/proposals.ts": {
-      "nbLoc": 400,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/deliveryV2Driver.ts": {
-      "nbLoc": 416,
-      "band": "WATCH"
     }
   }
 }

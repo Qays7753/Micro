@@ -60,8 +60,15 @@ function isManageFamilyRoute(path: string): boolean {
 describe("بوابة الدخول — مزامنة ميكانيكية مع الموجّه الحي", () => {
   it("كل مسار من عائلة مانج محاط بـ requireSession", () => {
     const routes = routerComponentRoutes();
+    /* لوحة الإدارة — الخطوة 4 (أ.13، نفس-الـPR): مسارات /v2/admin/delivery*
+     * القديمة صارت إحالات للمدير إلى نظائرها داخل /admin عبر adminLegacyRoute
+     * — والغلاف نفسه يحمل requireSession لغير المدير (الشاشة كما كانت)،
+     * فالقبول بالبادئتين يحفظ العقد: البوابة موجودة في كل حال. */
     const ungated = routes.filter(
-      route => isManageFamilyRoute(route.path) && !route.component.startsWith("requireSession("),
+      route =>
+        isManageFamilyRoute(route.path) &&
+        !route.component.startsWith("requireSession(") &&
+        !route.component.startsWith("adminLegacyRoute("),
     );
     expect(
       ungated,

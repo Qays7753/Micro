@@ -14,7 +14,7 @@
 import { audit, notify } from "../audit.ts";
 import { nowMs } from "../clock.ts";
 import { effectiveMinQuantityMilli, type ListingVariant } from "../domain/market.ts";
-import type { Db } from "../db/db.ts";
+import type { Db, DbPreparedStatement } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import { LISTING_FRESHNESS_HIDE_MS } from "../env.ts";
@@ -243,13 +243,71 @@ export async function reviewProfile(ctx: RouteContext, auth: AuthenticatedContex
   return jsonResponse({ ok: true });
 }
 
-/** POST /api/market/review/listing/:id — approve/changes_requested/reject/suspend. */
+/** POST /api/market/review/listing/:id — approve/changes_requested/reject/suspend.
+ *
+ * لوحة الإدارة — الخطوة 4 (أ.5 المتبقي وأ.12 البند 8):
+ *  - **رفض القرار على عنصر لم يعد ينتظر** (أ.5): قرار الطابور الثلاثة
+ *    (قبول/طلب تعديل/رفض) يتحقق أن الإعلان ما زال بانتظار قرار، وإلا
+ *    409 listing_not_awaiting — لا قرار مزدوج ولا حذف للقرار القديم.
+ *  - **القرار واحد: الإعلان وصوره معاً في معاملة واحدة** (أ.5/الجزء 15
+ *    البند 1): جسم الطلب يقبل media[] بعلامة «مقبولة» أو «مرفوضة» لكل
+ *    صورة معلقة للإعلان — تُطبّق مع قرار الإعلان في دفعة واحدة، ورفض
+ *    صورة مع القبول يُرفض بصدق (الزر يتحول في الواجهة إلى «اطلب تعديلاً»
+ *    والسبب يذكر أرقام الصور). ورفض الإعلان يرفض صوره المعلقة معه في
+ *    المعاملة نفسها (لا صور معلقة لإعلان ميت في أي طابور).
+ *  - الإرساء القديم بلا media يعمل كما كان حرفياً. */
+
+/** علامة صورة واحدة داخل قرار الإعلان (أ.5/الخطوة 4): «مقبولة» أو «مرفوضة». */
+interface ListingMediaMark {
+  id: string;
+  action: "approve" | "reject";
+  reason: string | null;
+}
+
+/** جمل دفعة قرار الصور (أ.5/أ.12 البند 8): تحديث الحالة CAS على pending
+ * + حدث الإشراف + سطر السجل — تُضمّ في المعاملة الواحدة مع قرار الإعلان.
+ * نفس شكل ما يكتبه مسار reviewMedia المستقل (نفس الأفعال والجداول). */
+function mediaMarkStatements(
+  database: Db,
+  marks: ListingMediaMark[],
+  actorIdentityId: string,
+  now: number,
+): DbPreparedStatement[] {
+  const statements: DbPreparedStatement[] = [];
+  for (const mark of marks) {
+    const nextStatus = mark.action === "approve" ? "approved" : "rejected";
+    statements.push(
+      database
+        .prepare("UPDATE media_object SET status = ? WHERE id = ? AND status = 'pending'")
+        .bind(nextStatus, mark.id),
+      database
+        .prepare(
+          "INSERT INTO market_moderation_event (object_type, object_id, actor_identity_id, action, reason, created_at) VALUES ('listing_media', ?, ?, ?, ?, ?)",
+        )
+        .bind(mark.id, actorIdentityId, mark.action, mark.action === "reject" ? mark.reason : null, now),
+      database
+        .prepare(
+          "INSERT INTO network_audit_event (actor_identity_id, action, object_type, object_id, result, created_at, meta_json) VALUES (?, ?, 'media_object', ?, 'success', ?, ?)",
+        )
+        .bind(
+          actorIdentityId,
+          `review_media_${mark.action}`,
+          mark.id,
+          now,
+          mark.action === "reject" && mark.reason !== null ? JSON.stringify({ reason: mark.reason }) : null,
+        ),
+    );
+  }
+  return statements;
+}
+
 export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as {
     action?: string;
     reason?: string;
     verificationCall?: { done?: boolean; note?: string };
+    media?: unknown;
   };
   const action = body.action;
   const reason =
@@ -275,6 +333,63 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
   requireNotOwnRecord(auth.identityId, vendorIdentityId);
   const status = String(listing.status);
   const revisionStatus = String(listing.revision_status);
+  /* أ.5 (الخطوة 4): قرار الطابور يتحقق أن الإعلان ما زال بانتظار قرار —
+   * وإلا 409 صادقة (لا قرار مزدوج ولا مس بالقرار القديم). قرار الإيقاف
+   * الإداري ليس قرار طابور فيبقى كما كان. */
+  if (action === "approve" || action === "changes_requested" || action === "reject") {
+    const waiting =
+      status === "submitted" || revisionStatus === "submitted" || revisionStatus === "renewal_requested";
+    if (!waiting) throw new HttpError(409, "conflict", { reason: "listing_not_awaiting" });
+  }
+  /* أ.5 (الخطوة 4): علامات الصور المعلقة داخل قرار الإعلان — القرار واحد
+   * في معاملة واحدة. الشكل: [{id, action: approve|reject, reason?}]، وكل
+   * صورة يجب أن تكون معلقة ومرفقة بهذا الإعلان، ورفض صورة مع «اقبل
+   * الإعلان» يُرفض بصدق (الزر يتحول في الواجهة إلى «اطلب تعديلاً»). */
+  let mediaMarks: ListingMediaMark[] | null = null;
+  if (Array.isArray(body.media) && body.media.length > 0) {
+    const parsed: ListingMediaMark[] = [];
+    for (const raw of body.media as unknown[]) {
+      const mark = (raw ?? {}) as { id?: unknown; action?: unknown; reason?: unknown };
+      if (typeof mark.id !== "string" || (mark.action !== "approve" && mark.action !== "reject")) {
+        throw new HttpError(400, "bad_request", { field: "media" });
+      }
+      const markReason =
+        typeof mark.reason === "string" && mark.reason.trim().length > 0
+          ? mark.reason.trim().slice(0, 300)
+          : null;
+      parsed.push({ id: mark.id, action: mark.action, reason: markReason });
+    }
+    /* رفض صورة مع «اقبل الإعلان»: رفض صادق — الزر يتحول في الواجهة إلى
+     * «اطلب تعديلاً» والسبب يذكر أرقام الصور (6.1 أ). */
+    if (action === "approve" && parsed.some(mark => mark.action === "reject")) {
+      throw new HttpError(400, "bad_request", { reason: "media_rejects_require_changes_requested" });
+    }
+    /* سبب رفض الصورة في القرار الموحد: علامة الصورة إن لم تحمل سببها
+     * الخاص تحمل سبب القرار نفسه (المطلوب 3-300 في رفض الصورة — أ.14.3). */
+    for (const mark of parsed) {
+      if (mark.action === "reject" && mark.reason === null) {
+        const inherited = reason === null ? null : reason.slice(0, 300);
+        if (inherited === null || inherited.trim().length < 3) {
+          throw new HttpError(400, "bad_request", { field: "media.reason", rule: "reason_required_3_300" });
+        }
+        mark.reason = inherited;
+      }
+    }
+    for (const mark of parsed) {
+      const attached = await db(ctx)
+        .prepare(
+          "SELECT m.status FROM media_object m JOIN listing_media lm ON lm.media_id = m.id " +
+            "WHERE lm.listing_id = ? AND m.id = ?",
+        )
+        .bind(listingId, mark.id)
+        .first<Record<string, unknown>>();
+      if (!attached) throw new HttpError(404, "not_found", { reason: "media_not_on_listing" });
+      if (String(attached.status) !== "pending") {
+        throw new HttpError(409, "conflict", { reason: "media_not_pending" });
+      }
+    }
+    mediaMarks = parsed;
+  }
   if (action === "approve") {
     // First-listing verification call (final decision ب-قواعد: أول إعلان
     // يرافقه اتصال تحقق من المشرف): when this approval would be the
@@ -323,12 +438,34 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
         if (!published) throw new HttpError(409, "conflict", { reason: "gate_not_satisfied" });
       } else {
         // Content approved; publication waits for file + media (spec §7.4).
-        await db(ctx)
-          .prepare(
-            "UPDATE supplier_listing SET revision_status = 'content_approved', reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ?",
-          )
-          .bind(auth.identityId, now, now, listingId)
-          .run();
+        // أ.5 (الخطوة 4): مع علامات الصور — قرار واحد في معاملة واحدة:
+        // قبول المحتوى وكل علامات الصور معاً (كل الصور مقبولة هنا؛ الرفض
+        // رُفض أعلاه بصدق)، ثم محاولة النشر على البوابة نفسها.
+        if (mediaMarks !== null && mediaMarks.length > 0) {
+          const results = await db(ctx).batch([
+            db(ctx)
+              .prepare(
+                "UPDATE supplier_listing SET revision_status = 'content_approved', reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ?",
+              )
+              .bind(auth.identityId, now, now, listingId),
+            ...mediaMarkStatements(db(ctx), mediaMarks, auth.identityId, now),
+          ]);
+          if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
+            throw new HttpError(409, "conflict", { reason: "listing_not_awaiting" });
+          }
+          for (let position = 1; position < results.length; position += 3) {
+            if (Number(results[position]?.meta?.changes ?? 0) !== 1) {
+              throw new HttpError(409, "conflict", { reason: "media_not_pending" });
+            }
+          }
+        } else {
+          await db(ctx)
+            .prepare(
+              "UPDATE supplier_listing SET revision_status = 'content_approved', reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ?",
+            )
+            .bind(auth.identityId, now, now, listingId)
+            .run();
+        }
         // Content approval may itself be the last gate piece — attempt the
         // atomic publish (a no-op when file/media are still pending).
         await tryPublish(db(ctx), listingId, now);
@@ -392,7 +529,34 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
       throw new HttpError(409, "conflict", { reason: `listing_status_${status}` });
     }
   } else if (action === "changes_requested") {
-    if (status === "approved_for_publish") {
+    /* أ.5 (الخطوة 4): مع علامات الصور — القرار واحد في معاملة واحدة
+     * (طلب تعديل الإعلان + علامات صوره التي رفضها المدير)، وبدونها كما كان. */
+    if (mediaMarks !== null && mediaMarks.length > 0) {
+      const statements = mediaMarkStatements(db(ctx), mediaMarks, auth.identityId, now);
+      const listingStatement =
+        status === "approved_for_publish"
+          ? db(ctx)
+              .prepare(
+                "UPDATE supplier_listing SET revision_status = 'changes_requested', review_reason = ?, reviewed_at = ?, updated_at = ? WHERE id = ? " +
+                  "AND (status = 'submitted' OR revision_status IN ('submitted','renewal_requested'))",
+              )
+              .bind(reason, now, now, listingId)
+          : db(ctx)
+              .prepare(
+                "UPDATE supplier_listing SET status = 'changes_requested', review_reason = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ? " +
+                  "AND (status = 'submitted' OR revision_status IN ('submitted','renewal_requested'))",
+              )
+              .bind(reason, auth.identityId, now, now, listingId);
+      const results = await db(ctx).batch([listingStatement, ...statements]);
+      if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
+        throw new HttpError(409, "conflict", { reason: "listing_not_awaiting" });
+      }
+      for (let position = 1; position < results.length; position += 3) {
+        if (Number(results[position]?.meta?.changes ?? 0) !== 1) {
+          throw new HttpError(409, "conflict", { reason: "media_not_pending" });
+        }
+      }
+    } else if (status === "approved_for_publish") {
       await db(ctx)
         .prepare(
           "UPDATE supplier_listing SET revision_status = 'changes_requested', review_reason = ?, reviewed_at = ?, updated_at = ? WHERE id = ?",
@@ -408,12 +572,43 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
         .run();
     }
   } else if (action === "reject") {
-    await db(ctx)
+    /* أ.5 (الخطوة 4): رفض الإعلان يرفض صوره المعلقة معه في المعاملة نفسها —
+     * القرار واحد (أ.12 البند 8)، ولا تبقى صورة معلقة لإعلان ميت في أي
+     * طابور. حارس CAS على «ما زال بانتظار» يمنع القرار المزدوج (409). */
+    const attachedPending = await db(ctx)
       .prepare(
-        "UPDATE supplier_listing SET status = 'rejected', review_reason = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ?",
+        "SELECT m.id FROM media_object m JOIN listing_media lm ON lm.media_id = m.id " +
+          "WHERE lm.listing_id = ? AND m.status = 'pending'",
       )
-      .bind(reason, auth.identityId, now, now, listingId)
-      .run();
+      .bind(listingId)
+      .all<Record<string, unknown>>();
+    const killMarks: ListingMediaMark[] = attachedPending.results.map(row => ({
+      id: String(row.id),
+      action: "reject",
+      reason: reason === null ? null : reason.slice(0, 300),
+    }));
+    for (const mark of killMarks) {
+      if (mark.action === "reject" && (mark.reason === null || mark.reason.trim().length < 3)) {
+        throw new HttpError(400, "bad_request", { field: "reason", rule: "reason_required_3_300" });
+      }
+    }
+    const results = await db(ctx).batch([
+      db(ctx)
+        .prepare(
+          "UPDATE supplier_listing SET status = 'rejected', review_reason = ?, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ? " +
+            "AND (status = 'submitted' OR revision_status IN ('submitted','renewal_requested'))",
+        )
+        .bind(reason, auth.identityId, now, now, listingId),
+      ...mediaMarkStatements(db(ctx), killMarks, auth.identityId, now),
+    ]);
+    if (Number(results[0]?.meta?.changes ?? 0) !== 1) {
+      throw new HttpError(409, "conflict", { reason: "listing_not_awaiting" });
+    }
+    for (let position = 1; position < results.length; position += 3) {
+      if (Number(results[position]?.meta?.changes ?? 0) !== 1) {
+        throw new HttpError(409, "conflict", { reason: "media_not_pending" });
+      }
+    }
   } else {
     await db(ctx)
       .prepare(
@@ -464,10 +659,15 @@ export async function reviewMedia(ctx: RouteContext, auth: AuthenticatedContext)
   }
   const now = nowMs();
   const media = await db(ctx)
-    .prepare("SELECT id, owner_identity_id FROM media_object WHERE id = ?")
+    .prepare("SELECT id, owner_identity_id, status FROM media_object WHERE id = ?")
     .bind(ctx.params.mediaId!)
     .first<Record<string, unknown>>();
   if (!media) throw new HttpError(404, "not_found");
+  /* أ.5 (الخطوة 4): رفض القرار على صورة لم تعد تنتظر — القرار على ما انتهى
+   * يُرفض 409 بصدق (لا قرار مزدوج ولا مس بالقرار القديم). */
+  if (String(media.status) !== "pending") {
+    throw new HttpError(409, "conflict", { reason: "media_not_pending" });
+  }
   requireNotOwnRecord(auth.identityId, String(media.owner_identity_id));
   await db(ctx)
     .prepare("UPDATE media_object SET status = ? WHERE id = ?")

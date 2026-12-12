@@ -230,7 +230,8 @@ describe("الخطوة 3 — صفحة السجل /admin/audit", () => {
     /* الموضوع ذو الشاشة اليوم يُعرض برابط، والإعداد برابطه، ولا روابط ميتة لغيره. */
     const subjectLinks = screen.getAllByTestId("admin-audit-subject-link");
     expect(subjectLinks.map(link => link.getAttribute("href"))).toEqual([
-      "/v2/admin/delivery/drivers/dp-9",
+      /* الخطوة 4 (أ.13): الروابط إلى المسارات الجديدة داخل الإطار. */
+      "/admin/delivery/drivers/dp-9",
       "/admin/settings",
     ]);
     /* الضغط على السطر يفتح السبب كاملاً وقيمتي قبل/بعد. */

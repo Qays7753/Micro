@@ -19,7 +19,15 @@ import {
 import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 import { flagKindLabel } from "./AdminDriverLogPage";
 
-export function AdminFlagsPage() {
+export function AdminFlagsPage({
+  embedded = false,
+  onDecided,
+}: {
+  /** وضع التضمين (أ.3/الخطوة 4): تُعرض من «بانتظارك» في جانب التفاصيل. */
+  embedded?: boolean;
+  /** بعد قرار (تجاهل): تُحدّث قائمة «بانتظارك». */
+  onDecided?: () => void;
+} = {}) {
   const [, navigate] = useLocation();
   const [side, setSide] = useState<"driver" | "project">("driver");
   const [rows, setRows] = useState<RepeatFlagRow[] | null>(null);
@@ -50,7 +58,11 @@ export function AdminFlagsPage() {
     void adminIgnoreFlags(row.side, {
       driverProfileId: row.driverProfileId ?? undefined,
       projectId: row.projectId ?? undefined,
-    }).then(reload);
+    }).then(() => {
+      reload();
+      /* لوحة الإدارة (أ.4): بعد التجاهل تتحدث قائمة «بانتظارك» أيضاً. */
+      if (embedded) onDecided?.();
+    });
   };
 
   return (

@@ -22,6 +22,11 @@
       "exemptTarget": true
     },
     {
+      "key": "application/delivery/deliveryExecutionV2Service.ts -> application/time/clock.ts",
+      "kind": "value",
+      "exemptTarget": true
+    },
+    {
       "key": "application/diagnostics/localDiagnosticsService.ts -> application/identity/buildIdentity.ts",
       "kind": "value",
       "exemptTarget": true
@@ -43,6 +48,11 @@
     },
     {
       "key": "application/estimates/planningCalculationLifecycle.ts -> application/time/clock.ts",
+      "kind": "value",
+      "exemptTarget": true
+    },
+    {
+      "key": "application/manage/api/appReturn.ts -> application/time/clock.ts",
       "kind": "value",
       "exemptTarget": true
     },
@@ -84,16 +94,6 @@
     {
       "key": "application/transfers/replacementProtectionProtocol.ts -> application/time/clock.ts",
       "kind": "type",
-      "exemptTarget": true
-    },
-    {
-      "key": "application/manage/api/appReturn.ts -> application/time/clock.ts",
-      "kind": "value",
-      "exemptTarget": true
-    },
-    {
-      "key": "application/delivery/deliveryExecutionV2Service.ts -> application/time/clock.ts",
-      "kind": "value",
       "exemptTarget": true
     }
   ],
