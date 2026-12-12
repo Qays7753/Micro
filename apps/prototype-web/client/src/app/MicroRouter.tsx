@@ -9,8 +9,13 @@
  * واسأل والمشرف وملف المالك والإعدادات والتأسيس.
  */
 import { lazy, Suspense, useState } from "react";
-import { Redirect, Route, Switch, useParams } from "wouter";
+import { Redirect, Route, Switch, useLocation, useParams } from "wouter";
 import { MicroAppShell } from "@/components/layout/MicroAppShell";
+import { pathnameOnly } from "@/app/routeClassifier";
+/* لوحة الإدارة (أ.3 بقرار D-010، الخطوة 3): فرع إداري مستقل يغلّف كل
+ * مسار يبدأ بـ/admin بدل MicroAppShell — الفصل هنا على مستوى الموجّه،
+ * والمسارات العادية تبقى على MicroAppShell كما هي بلا أي تغيير. */
+import { AdminRouteBarrier, AdminRouter, isAdminPath } from "@/components/layout/AdminShell";
 import { StartupGate } from "@/app/StartupGate";
 /* بوابة الدخول (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2): غلاف
  * واحد بسطر واحد أمام أي صفحة تحتاج جلسة Micro موثّقة — هلأ على أسطح مانج
@@ -204,12 +209,6 @@ function DeliveryV2GateLazyWrapped(Page: React.ComponentType) {
   };
 }
 const AskMicro = lazy(() => import("@/pages/AskMicro"));
-/* Post-Group 6 continuous completion (G02 — Q129): لوحة المشرف — وحدة
- * منفصلة بمسار وتخطيط خاصين (pages/admin + application/admin) يسهل فصلها
- * لاحقًا؛ محمية من الخادم (كل مساراتها admin-only). */
-const AdminPanel = lazy(() => import("@/pages/admin/AdminPanel"));
-/* المهمة 5 (10/12/2026): شاشة إعدادات الإدارة — قائمة مختبِري ديليفري v2. */
-const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage"));
 /* صفحة الخصوصية (الجزء 2): مسار عام بلا بوابة — رابطها في سطر الموافقة
  * تحت زر الدخول بحساب Google، ومرجع التواصل فيها بأمر المالك. */
 const Privacy = lazy(() => import("@/pages/Privacy"));
@@ -233,344 +232,356 @@ export function MicroRouter() {
    * ordinary navigation (state lives here, set to false only). */
   const [splashActive, setSplashActive] = useState(true);
   const [gateSettled, setGateSettled] = useState(false);
+  /* أ.3 (D-010): الفصل على مستوى الموجّه — مسارات /admin على الإطار الإداري
+   * وحده، وكل ما عداها على القشرة العامة كما هي. */
+  const [location] = useLocation();
+  if (isAdminPath(pathnameOnly(location))) {
+    return <AdminRouter />;
+  }
   return (
-    <MicroAppShell>
-      <Suspense fallback={<RouteLoadingState />}>
-        {/* S02-B (SH-04 — UNIT-042): بوابة القفل أُلغيت بقرار المالك — لا
-         * غطاء ولا مؤقتات ولا طلب رمز عند الفتح أو العودة؛ حراس بيانات ٠٤٤
-         * (المعاينة والتأكيد والنسخة الرجوع الدائمة والسياج) مستقلة عن القفل
-         * وتبقى كما هي. */}
-        <StartupGate onSettled={() => setGateSettled(true)}>
-          <Switch>
-            <Route path="/manage/start" component={requireSession(ManageStartPage)} />
-            <Route path="/manage/settings" component={requireSession(ManageSettingsPage)} />
-            <Route path="/manage/return/orders" component={requireSession(ManageReturnOrdersPage)} />
-            <Route path="/manage/return/balances" component={requireSession(ManageReturnBalancesPage)} />
-            <Route path="/manage/return/confirm" component={requireSession(ManageReturnConfirmPage)} />
-            <Route path="/manage/tracker" component={requireSession(ManageTrackerPage)} />
-            <Route path="/manage/sale/:id" component={requireSession(ManageSaleDetailPage)} />
-            <Route path="/manage/products/new" component={requireSession(ManageProductEditorPage)} />
-            <Route path="/manage/products/:id" component={requireSession(ManageProductEditorPage)} />
-            <Route path="/manage/products" component={requireSession(ManageProductsPage)} />
-            {/* M5.4: تقارير المالية P-31/P-32/P-33 — الأكثر تحديدًا قبل P-30. */}
-            <Route path="/manage/finance/income" component={requireSession(ManageIncomePage)} />
-            <Route path="/manage/finance/position" component={requireSession(ManagePositionPage)} />
-            <Route path="/manage/finance/sources" component={requireSession(ManageSourcesPage)} />
-            <Route path="/manage/finance" component={requireSession(ManageFinancePage)} />
-            {/* M5.5: الصناديق — الأوراق الأخص قبل سطح P-37. */}
-            {/* M5.6: الحركات والمستحقات — الأخص قبل القوائم. */}
-            <Route path="/manage/balances/add-prior" component={requireSession(ManageAddPriorPage)} />
-            <Route path="/manage/balances/:id" component={requireSession(ManageBalanceLinePage)} />
-            <Route path="/manage/balances" component={requireSession(ManageBalancesPage)} />
-            <Route path="/manage/reconcile" component={requireSession(ManageReconcilePage)} />
-            {/* M5.8: نماذج العمليات — الأخص (بمعرف الطلب) قبل العاري (وضع التصحيح). */}
-            <Route
-              path="/manage/op/sale-delivery/:saleId"
-              component={requireSession(ManageOpSaleDeliveryPage)}
-            />
-            <Route path="/manage/op/sale-delivery" component={requireSession(ManageOpSaleDeliveryPage)} />
-            <Route path="/manage/op/prepayment/:saleId" component={requireSession(ManageOpPrepaymentPage)} />
-            <Route path="/manage/op/prepayment" component={requireSession(ManageOpPrepaymentPage)} />
-            <Route path="/manage/op/sale" component={requireSession(ManageOpSalePage)} />
-            <Route path="/manage/op/collect" component={requireSession(ManageOpCollectPage)} />
-            <Route path="/manage/op/expense" component={requireSession(ManageOpExpensePage)} />
-            <Route path="/manage/op/owner" component={requireSession(ManageOpOwnerPage)} />
-            <Route path="/manage/op/transfer" component={requireSession(ManageOpTransferPage)} />
-            {/* M5.9: نوافذ المواقف — مساراتها المؤجلة من M5.2–M5.8. */}
-            <Route path="/manage/op/deliver/:saleId" component={requireSession(ManageOpDeliverPage)} />
-            <Route path="/manage/op/cancel-sale/:saleId" component={requireSession(ManageOpCancelSalePage)} />
-            <Route path="/manage/op/return/:saleId" component={requireSession(ManageOpReturnPage)} />
-            <Route
-              path="/manage/op/undo-delivery/:saleId"
-              component={requireSession(ManageOpUndoDeliveryPage)}
-            />
-            <Route
-              path="/manage/op/price-correction/:saleId"
-              component={requireSession(ManageOpPriceCorrectionPage)}
-            />
-            <Route path="/manage/op/writeoff" component={requireSession(ManageOpWriteOffPage)} />
-            <Route path="/manage/op/write-off" component={requireSession(ManageOpWriteOffPage)} />
-            <Route
-              path="/manage/op/tracker-hide/:saleId"
-              component={requireSession(ManageOpTrackerHidePage)}
-            />
-            <Route
-              path="/manage/op/cancel/:operationId"
-              component={requireSession(ManageOpCancelOperationPage)}
-            />
-            <Route
-              path="/manage/activity/:id/versions"
-              component={requireSession(ManageActivityVersionsPage)}
-            />
-            <Route path="/manage/activity/:id" component={requireSession(ManageActivityDetailPage)} />
-            <Route path="/manage/activity" component={requireSession(ManageActivityPage)} />
-            <Route path="/manage/boxes/add" component={requireSession(ManageBoxAddPage)} />
-            <Route path="/manage/boxes/merge" component={requireSession(ManageBoxMergePage)} />
-            <Route path="/manage/boxes/split" component={requireSession(ManageBoxSplitPage)} />
-            <Route path="/manage/boxes" component={requireSession(ManageBoxesPage)} />
-            {/* قرار المالك (2026-12-01 — إزالة شاشة /setup): أي رابط قديم
-             * محفوظ إلى /setup يُحوّل إلى البداية (بوابة الدخول ثم P-10/P-01) —
-             * لا شاشة إعداد قديمة قبل الدخول ولا بعده أبدًا. */}
-            <Route path="/setup">
-              <Redirect to="/" />
-            </Route>
-            {/* S10 (UNIT-030): أدوات المشروع — خمس أدوات فقط، لا أداة سادسة (الهجرة النهائية للتنقل ملك S16). */}
-            <Route path="/tools" component={Tools} />
-            {/* NAV-001: السوق — سطح يبقي التنقل السفلي؛ إعلان توسعة لا وظيفة. */}
-            {/* EX-D18 (عقد 26 §8 — بوابة الكود 2026-11-12): مسارات السوق —
+    /* أ.2.3: حساب الإدارة يُعاد إلى /admin من أي مسار في التطبيق العادي
+     * (الفحص على مستوى الموجّه بقراءة session.isAdmin داخل الحارس). */
+    <AdminRouteBarrier>
+      <MicroAppShell>
+        <Suspense fallback={<RouteLoadingState />}>
+          {/* S02-B (SH-04 — UNIT-042): بوابة القفل أُلغيت بقرار المالك — لا
+           * غطاء ولا مؤقتات ولا طلب رمز عند الفتح أو العودة؛ حراس بيانات ٠٤٤
+           * (المعاينة والتأكيد والنسخة الرجوع الدائمة والسياج) مستقلة عن القفل
+           * وتبقى كما هي. */}
+          <StartupGate onSettled={() => setGateSettled(true)}>
+            <Switch>
+              <Route path="/manage/start" component={requireSession(ManageStartPage)} />
+              <Route path="/manage/settings" component={requireSession(ManageSettingsPage)} />
+              <Route path="/manage/return/orders" component={requireSession(ManageReturnOrdersPage)} />
+              <Route path="/manage/return/balances" component={requireSession(ManageReturnBalancesPage)} />
+              <Route path="/manage/return/confirm" component={requireSession(ManageReturnConfirmPage)} />
+              <Route path="/manage/tracker" component={requireSession(ManageTrackerPage)} />
+              <Route path="/manage/sale/:id" component={requireSession(ManageSaleDetailPage)} />
+              <Route path="/manage/products/new" component={requireSession(ManageProductEditorPage)} />
+              <Route path="/manage/products/:id" component={requireSession(ManageProductEditorPage)} />
+              <Route path="/manage/products" component={requireSession(ManageProductsPage)} />
+              {/* M5.4: تقارير المالية P-31/P-32/P-33 — الأكثر تحديدًا قبل P-30. */}
+              <Route path="/manage/finance/income" component={requireSession(ManageIncomePage)} />
+              <Route path="/manage/finance/position" component={requireSession(ManagePositionPage)} />
+              <Route path="/manage/finance/sources" component={requireSession(ManageSourcesPage)} />
+              <Route path="/manage/finance" component={requireSession(ManageFinancePage)} />
+              {/* M5.5: الصناديق — الأوراق الأخص قبل سطح P-37. */}
+              {/* M5.6: الحركات والمستحقات — الأخص قبل القوائم. */}
+              <Route path="/manage/balances/add-prior" component={requireSession(ManageAddPriorPage)} />
+              <Route path="/manage/balances/:id" component={requireSession(ManageBalanceLinePage)} />
+              <Route path="/manage/balances" component={requireSession(ManageBalancesPage)} />
+              <Route path="/manage/reconcile" component={requireSession(ManageReconcilePage)} />
+              {/* M5.8: نماذج العمليات — الأخص (بمعرف الطلب) قبل العاري (وضع التصحيح). */}
+              <Route
+                path="/manage/op/sale-delivery/:saleId"
+                component={requireSession(ManageOpSaleDeliveryPage)}
+              />
+              <Route path="/manage/op/sale-delivery" component={requireSession(ManageOpSaleDeliveryPage)} />
+              <Route
+                path="/manage/op/prepayment/:saleId"
+                component={requireSession(ManageOpPrepaymentPage)}
+              />
+              <Route path="/manage/op/prepayment" component={requireSession(ManageOpPrepaymentPage)} />
+              <Route path="/manage/op/sale" component={requireSession(ManageOpSalePage)} />
+              <Route path="/manage/op/collect" component={requireSession(ManageOpCollectPage)} />
+              <Route path="/manage/op/expense" component={requireSession(ManageOpExpensePage)} />
+              <Route path="/manage/op/owner" component={requireSession(ManageOpOwnerPage)} />
+              <Route path="/manage/op/transfer" component={requireSession(ManageOpTransferPage)} />
+              {/* M5.9: نوافذ المواقف — مساراتها المؤجلة من M5.2–M5.8. */}
+              <Route path="/manage/op/deliver/:saleId" component={requireSession(ManageOpDeliverPage)} />
+              <Route
+                path="/manage/op/cancel-sale/:saleId"
+                component={requireSession(ManageOpCancelSalePage)}
+              />
+              <Route path="/manage/op/return/:saleId" component={requireSession(ManageOpReturnPage)} />
+              <Route
+                path="/manage/op/undo-delivery/:saleId"
+                component={requireSession(ManageOpUndoDeliveryPage)}
+              />
+              <Route
+                path="/manage/op/price-correction/:saleId"
+                component={requireSession(ManageOpPriceCorrectionPage)}
+              />
+              <Route path="/manage/op/writeoff" component={requireSession(ManageOpWriteOffPage)} />
+              <Route path="/manage/op/write-off" component={requireSession(ManageOpWriteOffPage)} />
+              <Route
+                path="/manage/op/tracker-hide/:saleId"
+                component={requireSession(ManageOpTrackerHidePage)}
+              />
+              <Route
+                path="/manage/op/cancel/:operationId"
+                component={requireSession(ManageOpCancelOperationPage)}
+              />
+              <Route
+                path="/manage/activity/:id/versions"
+                component={requireSession(ManageActivityVersionsPage)}
+              />
+              <Route path="/manage/activity/:id" component={requireSession(ManageActivityDetailPage)} />
+              <Route path="/manage/activity" component={requireSession(ManageActivityPage)} />
+              <Route path="/manage/boxes/add" component={requireSession(ManageBoxAddPage)} />
+              <Route path="/manage/boxes/merge" component={requireSession(ManageBoxMergePage)} />
+              <Route path="/manage/boxes/split" component={requireSession(ManageBoxSplitPage)} />
+              <Route path="/manage/boxes" component={requireSession(ManageBoxesPage)} />
+              {/* قرار المالك (2026-12-01 — إزالة شاشة /setup): أي رابط قديم
+               * محفوظ إلى /setup يُحوّل إلى البداية (بوابة الدخول ثم P-10/P-01) —
+               * لا شاشة إعداد قديمة قبل الدخول ولا بعده أبدًا. */}
+              <Route path="/setup">
+                <Redirect to="/" />
+              </Route>
+              {/* S10 (UNIT-030): أدوات المشروع — خمس أدوات فقط، لا أداة سادسة (الهجرة النهائية للتنقل ملك S16). */}
+              <Route path="/tools" component={Tools} />
+              {/* NAV-001: السوق — سطح يبقي التنقل السفلي؛ إعلان توسعة لا وظيفة. */}
+              {/* EX-D18 (عقد 26 §8 — بوابة الكود 2026-11-12): مسارات السوق —
                 القارئات أسطح، والمحررات عمق (routeClassifier). */}
-            <Route path="/market" component={Market} />
-            <Route path="/market/vendor" component={MarketVendorWorkspace} />
-            <Route path="/market/vendor/new" component={MarketListingEditor} />
-            <Route path="/market/vendor/:id" component={MarketListingEditor} />
-            <Route path="/market/listing/:id" component={MarketListingDetail} />
-            <Route path="/market/review" component={MarketReview} />
-            {/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): كل مسار v1
+              <Route path="/market" component={Market} />
+              <Route path="/market/vendor" component={MarketVendorWorkspace} />
+              <Route path="/market/vendor/new" component={MarketListingEditor} />
+              <Route path="/market/vendor/:id" component={MarketListingEditor} />
+              <Route path="/market/listing/:id" component={MarketListingDetail} />
+              <Route path="/market/review" component={MarketReview} />
+              {/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): كل مسار v1
                 قديم يُحوَّل إلى بديله v2 الحي — لا رابط قديم يعطي صفحة
                 مكسورة أبدًا (نمط إحالات /setup و/finance/more الموثّق):
                 بيت التوصيل → حجوزاتي v2، المحرر → نموذج v2، التفاصيل
                 بالمعرّف نفسه، سائقوني → الدليل العام v2، طابور مراجعة
                 الوثائق → وثائق الإدارة v2، وبوابة السائق المستقلة (OD01)
                 استُبدلت بشريط السائق الخاص (م.2) → طلبات السائق v2. */}
-            <Route path="/delivery">
-              <Redirect to="/v2/bookings" />
-            </Route>
-            <Route path="/delivery/booking/new">
-              <Redirect to="/v2/booking/new" />
-            </Route>
-            <Route path="/delivery/booking/:id" component={LegacyBookingParamRedirect} />
-            <Route path="/delivery/drivers">
-              <Redirect to="/v2/directory" />
-            </Route>
-            <Route path="/delivery/review">
-              <Redirect to="/v2/admin/delivery/documents" />
-            </Route>
-            <Route path="/driver">
-              <Redirect to="/v2/driver/requests" />
-            </Route>
-            <Route path="/driver/booking/:id" component={LegacyDriverBookingParamRedirect} />
-            {/* ديليفري v2 (خطة التسليم 2أ بند 6/7): G-03 صندوق الإشعارات
+              <Route path="/delivery">
+                <Redirect to="/v2/bookings" />
+              </Route>
+              <Route path="/delivery/booking/new">
+                <Redirect to="/v2/booking/new" />
+              </Route>
+              <Route path="/delivery/booking/:id" component={LegacyBookingParamRedirect} />
+              <Route path="/delivery/drivers">
+                <Redirect to="/v2/directory" />
+              </Route>
+              <Route path="/delivery/review">
+                <Redirect to="/v2/admin/delivery/documents" />
+              </Route>
+              <Route path="/driver">
+                <Redirect to="/v2/driver/requests" />
+              </Route>
+              <Route path="/driver/booking/:id" component={LegacyDriverBookingParamRedirect} />
+              {/* ديليفري v2 (خطة التسليم 2أ بند 6/7): G-03 صندوق الإشعارات
                 وG-05 تفعيل الإشعارات وتجربتها — خلف بوابة المفتاح الصادقة
                 وببوابة الجلسة؛ 4ب: القديم أُزيل والإحالات أعلاه تحمله. */}
-            <Route path="/v2/notifications" component={requireSession(DeliveryNotificationsRoute)} />
-            <Route
-              path="/v2/notifications/setup"
-              component={requireSession(DeliveryNotificationsSetupRoute)}
-            />
-            {/* 3أ — G-01 اختيار الدور وD-01…D-16 أسطح السائق */}
-            <Route
-              path="/v2/choose-role"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverChooseRolePage))}
-            />
-            <Route
-              path="/v2/driver/apply"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverApplyIntroPage))}
-            />
-            <Route
-              path="/v2/driver/apply/:step"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverApplicationPage))}
-            />
-            <Route
-              path="/v2/driver/status"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverStatusPage))}
-            />
-            <Route
-              path="/v2/driver/welcome"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverWelcomePage))}
-            />
-            <Route
-              path="/v2/driver/profile"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverProfilePage))}
-            />
-            <Route
-              path="/v2/driver/prices"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverPricesPage))}
-            />
-            <Route
-              path="/v2/driver/route"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverRoutePage))}
-            />
-            <Route
-              path="/v2/driver/edit"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverEditInfoPage))}
-            />
-            {/* 3أ — A-01…A-07 لوحة إدارة التوصيل */}
-            <Route
-              path="/v2/admin/delivery"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/requests"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverRequestsPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/requests/:id"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverReviewPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/changes/:id"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminProfileChangePage))}
-            />
-            <Route
-              path="/v2/admin/delivery/drivers"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriversPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/drivers/:id"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverLogPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/drivers/:id/suspend"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminSuspendDriverPage))}
-            />
+              <Route path="/v2/notifications" component={requireSession(DeliveryNotificationsRoute)} />
+              <Route
+                path="/v2/notifications/setup"
+                component={requireSession(DeliveryNotificationsSetupRoute)}
+              />
+              {/* 3أ — G-01 اختيار الدور وD-01…D-16 أسطح السائق */}
+              <Route
+                path="/v2/choose-role"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverChooseRolePage))}
+              />
+              <Route
+                path="/v2/driver/apply"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverApplyIntroPage))}
+              />
+              <Route
+                path="/v2/driver/apply/:step"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverApplicationPage))}
+              />
+              <Route
+                path="/v2/driver/status"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverStatusPage))}
+              />
+              <Route
+                path="/v2/driver/welcome"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverWelcomePage))}
+              />
+              <Route
+                path="/v2/driver/profile"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverProfilePage))}
+              />
+              <Route
+                path="/v2/driver/prices"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverPricesPage))}
+              />
+              <Route
+                path="/v2/driver/route"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverRoutePage))}
+              />
+              <Route
+                path="/v2/driver/edit"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverEditInfoPage))}
+              />
+              {/* 3أ — A-01…A-07 لوحة إدارة التوصيل */}
+              <Route
+                path="/v2/admin/delivery"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/requests"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverRequestsPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/requests/:id"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverReviewPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/changes/:id"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminProfileChangePage))}
+              />
+              <Route
+                path="/v2/admin/delivery/drivers"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminDriversPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/drivers/:id"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminDriverLogPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/drivers/:id/suspend"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminSuspendDriverPage))}
+              />
 
-            {/* 3ب — الدليل والحجز والرد: الزائر بلا جلسة، والباقي خلف الجلسة والمفتاح */}
-            <Route path="/v2/directory">
-              <DeliveryV2GateLazy>
-                <DeliveryDirectoryPage />
-              </DeliveryV2GateLazy>
-            </Route>
-            <Route path="/v2/directory/login">
-              <DeliveryV2GateLazy>
-                <DirectoryLoginPage />
-              </DeliveryV2GateLazy>
-            </Route>
-            <Route path="/v2/directory/driver/:driverProfileId">
-              <DeliveryV2GateLazy>
-                <DriverPublicProfilePage />
-              </DeliveryV2GateLazy>
-            </Route>
-            {/* V-02 الرابط المشارك «شارك ملفي» — /d/{رقم السائق}: عام للزائر مباشرة (ر-ز1) */}
-            <Route path="/d/:driverNo">
-              <DeliveryV2GateLazy>
-                <SharedDriverEntryPage />
-              </DeliveryV2GateLazy>
-            </Route>
-            <Route
-              path="/v2/quick-project"
-              component={requireSession(DeliveryV2GateLazyWrapped(QuickProjectPage))}
-            />
-            <Route
-              path="/v2/booking/new"
-              component={requireSession(DeliveryV2GateLazyWrapped(BookingFormPage))}
-            />
-            {/* 4أ — O-14 «من يوصّل الطلب؟» من طلبات مانج (الاسم والعنوان فقط). */}
-            <Route
-              path="/v2/booking/pick"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverPickerPage))}
-            />
-            <Route
-              path="/v2/bookings"
-              component={requireSession(DeliveryV2GateLazyWrapped(MyBookingsPage))}
-            />
-            <Route
-              path="/v2/bookings/:bookingId"
-              component={requireSession(DeliveryV2GateLazyWrapped(BookingDetailPage))}
-            />
-            {/* 3ج — O-15: المبالغ لدى السائقين وصفحة السائق الواحد (ر-ص9). */}
-            <Route path="/v2/money" component={requireSession(DeliveryV2GateLazyWrapped(OwnerMoneyPage))} />
-            <Route
-              path="/v2/money/:driverProfileId"
-              component={requireSession(DeliveryV2GateLazyWrapped(OwnerMoneyPage))}
-            />
-            <Route
-              path="/v2/driver/requests"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestsPage))}
-            />
-            <Route
-              path="/v2/driver/requests/:bookingId"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestDetailPage))}
-            />
-            <Route
-              path="/v2/driver/work"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverWorkPage))}
-            />
-            {/* 3د — D-11 «سجلّي»: السمعة والأجور والتقييمات والمبالغ. */}
-            <Route
-              path="/v2/driver/log"
-              component={requireSession(DeliveryV2GateLazyWrapped(DriverLogPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/projects/suspend"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage))}
-            />
-            {/* 3ج — A-08/A-09 طابور الإدارة وA-15 المشروع. */}
-            <Route
-              path="/v2/admin/delivery/cases"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryCasesPage))}
-            />
-            {/* 4أ — A-11 الإشارات المتكررة وA-12 الوثائق وA-13 طلبات الطرق. */}
-            <Route
-              path="/v2/admin/delivery/flags"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminFlagsPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/documents"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminDocumentsPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/route-requests"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminRouteRequestsPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/cases/:caseId"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminCaseDetailPage))}
-            />
-            <Route
-              path="/v2/admin/delivery/projects/:projectId"
-              component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectPage))}
-            />
+              {/* 3ب — الدليل والحجز والرد: الزائر بلا جلسة، والباقي خلف الجلسة والمفتاح */}
+              <Route path="/v2/directory">
+                <DeliveryV2GateLazy>
+                  <DeliveryDirectoryPage />
+                </DeliveryV2GateLazy>
+              </Route>
+              <Route path="/v2/directory/login">
+                <DeliveryV2GateLazy>
+                  <DirectoryLoginPage />
+                </DeliveryV2GateLazy>
+              </Route>
+              <Route path="/v2/directory/driver/:driverProfileId">
+                <DeliveryV2GateLazy>
+                  <DriverPublicProfilePage />
+                </DeliveryV2GateLazy>
+              </Route>
+              {/* V-02 الرابط المشارك «شارك ملفي» — /d/{رقم السائق}: عام للزائر مباشرة (ر-ز1) */}
+              <Route path="/d/:driverNo">
+                <DeliveryV2GateLazy>
+                  <SharedDriverEntryPage />
+                </DeliveryV2GateLazy>
+              </Route>
+              <Route
+                path="/v2/quick-project"
+                component={requireSession(DeliveryV2GateLazyWrapped(QuickProjectPage))}
+              />
+              <Route
+                path="/v2/booking/new"
+                component={requireSession(DeliveryV2GateLazyWrapped(BookingFormPage))}
+              />
+              {/* 4أ — O-14 «من يوصّل الطلب؟» من طلبات مانج (الاسم والعنوان فقط). */}
+              <Route
+                path="/v2/booking/pick"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverPickerPage))}
+              />
+              <Route
+                path="/v2/bookings"
+                component={requireSession(DeliveryV2GateLazyWrapped(MyBookingsPage))}
+              />
+              <Route
+                path="/v2/bookings/:bookingId"
+                component={requireSession(DeliveryV2GateLazyWrapped(BookingDetailPage))}
+              />
+              {/* 3ج — O-15: المبالغ لدى السائقين وصفحة السائق الواحد (ر-ص9). */}
+              <Route path="/v2/money" component={requireSession(DeliveryV2GateLazyWrapped(OwnerMoneyPage))} />
+              <Route
+                path="/v2/money/:driverProfileId"
+                component={requireSession(DeliveryV2GateLazyWrapped(OwnerMoneyPage))}
+              />
+              <Route
+                path="/v2/driver/requests"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestsPage))}
+              />
+              <Route
+                path="/v2/driver/requests/:bookingId"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverRequestDetailPage))}
+              />
+              <Route
+                path="/v2/driver/work"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverWorkPage))}
+              />
+              {/* 3د — D-11 «سجلّي»: السمعة والأجور والتقييمات والمبالغ. */}
+              <Route
+                path="/v2/driver/log"
+                component={requireSession(DeliveryV2GateLazyWrapped(DriverLogPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/projects/suspend"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage))}
+              />
+              {/* 3ج — A-08/A-09 طابور الإدارة وA-15 المشروع. */}
+              <Route
+                path="/v2/admin/delivery/cases"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminDeliveryCasesPage))}
+              />
+              {/* 4أ — A-11 الإشارات المتكررة وA-12 الوثائق وA-13 طلبات الطرق. */}
+              <Route
+                path="/v2/admin/delivery/flags"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminFlagsPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/documents"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminDocumentsPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/route-requests"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminRouteRequestsPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/cases/:caseId"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminCaseDetailPage))}
+              />
+              <Route
+                path="/v2/admin/delivery/projects/:projectId"
+                component={requireSession(DeliveryV2GateLazyWrapped(AdminProjectPage))}
+              />
 
-            <Route path="/ask" component={AskMicro} />
-            {/* G02 (Q129): لوحة المشرف — مسار خاص بوحدة منفصلة، محمي خادميًا؛
-                غير المشرف يرى رفضًا صادقًا داخلها لا إخفاء تنقل فقط. */}
-            <Route path="/admin" component={AdminPanel} />
-            <Route path="/admin/settings" component={AdminSettingsPage} />
-            {/* S10 (UNIT-031/032): حاسبة التخطيط T01 بعمق كامل مع محفوظاتها داخلها؛
+              <Route path="/ask" component={AskMicro} />
+              {/* S10 (UNIT-031/032): حاسبة التخطيط T01 بعمق كامل مع محفوظاتها داخلها؛
                 والرابط القديم /tools/estimate/:id صار إحالة إليها (لا صفحة مستقلة). */}
-            <Route path="/tools/calculator" component={CostCalculator} />
-            <Route path="/tools/estimate/:id" component={EstimateDetail} />
-            {/* S10 (UNIT-030): أدوات التخطيط T02–T05 — مسارات عميقة كاملة بلا حفظ. */}
-            <Route path="/tools/hour-value" component={HourValue} />
-            <Route path="/tools/sales-quantity" component={SalesQuantity} />
-            <Route path="/tools/invoice-share" component={InvoiceShare} />
-            <Route path="/tools/idea-review" component={IdeaReview} />
-            {/* S17 (DOC-026 / UNIT-033 — قرار المالك المعتمد): فحص البيانات
-             * القديم تقاعد مع سطح مانج القديم (المرحلة ٦) — الرابط يوجه إلى
-             * الإعدادات (نمط الإحالات الصادقة نفسه). */}
-            <Route path="/tools/integrity">
-              <Redirect to="/settings" />
-            </Route>
-            {/* M5.4 (مانج-في₂ المرحلة 5 — UX P-30): مقعد «المالية» يفتح مالية
-             * مانج (نمط M5.2/M5.3 في مقعدَي «/» و«الطلبات»). */}
-            <Route path="/finance" component={requireSession(ManageFinancePage)} />
-            {/* F01: سطح «المزيد» — قارئ منظم لا يكتب شيئًا؛ بديله الكنوني المالية. */}
-            {/* UNIT-013: /finance/more يقود إلى المالية — لا صفحة أكثر. */}
-            <Route path="/finance/more">
-              <Redirect to="/finance" />
-            </Route>
-            {/* M5.3 (مانج-في₂ المرحلة 5 — UX P-20): مقعد «الطلبات» يفتح متتبّع
-             * مانج (نمط M5.2 في «/»). */}
-            <Route path="/orders" component={requireSession(ManageTrackerPage)} />
-            {/* §2.2: المراجعة اندمجت نبضة داخل مالي؛ المسار القديم يقود إليها لا إلى 404. */}
-            <Route path="/review">
-              <Redirect to="/finance" />
-            </Route>
-            {/* صفحة الخصوصية (الجزء 2): مسار عام — سطر الموافقة تحت زر Google يرتبط به. */}
-            <Route path="/privacy" component={Privacy} />
-            <Route path="/settings" component={SettingsPage} />
-            <Route path="/profile" component={Profile} />
-            {/* M5.2: P-10 «مشروعي الآن» يحل محل الرئيسية القديمة في مقعد
-             * الفتح «/» — الشريط السفلي نفسه ومساراته؛ التسمية من الكتالوج. */}
-            <Route path="/" component={requireSession(ManageNowPage)} />
-            <Route component={NotFound} />
-          </Switch>
-        </StartupGate>
-      </Suspense>
-      {splashActive ? (
-        <BrandLaunchSplash gateSettled={gateSettled} onRelease={() => setSplashActive(false)} />
-      ) : null}
-    </MicroAppShell>
+              <Route path="/tools/calculator" component={CostCalculator} />
+              <Route path="/tools/estimate/:id" component={EstimateDetail} />
+              {/* S10 (UNIT-030): أدوات التخطيط T02–T05 — مسارات عميقة كاملة بلا حفظ. */}
+              <Route path="/tools/hour-value" component={HourValue} />
+              <Route path="/tools/sales-quantity" component={SalesQuantity} />
+              <Route path="/tools/invoice-share" component={InvoiceShare} />
+              <Route path="/tools/idea-review" component={IdeaReview} />
+              {/* S17 (DOC-026 / UNIT-033 — قرار المالك المعتمد): فحص البيانات
+               * القديم تقاعد مع سطح مانج القديم (المرحلة ٦) — الرابط يوجه إلى
+               * الإعدادات (نمط الإحالات الصادقة نفسه). */}
+              <Route path="/tools/integrity">
+                <Redirect to="/settings" />
+              </Route>
+              {/* M5.4 (مانج-في₂ المرحلة 5 — UX P-30): مقعد «المالية» يفتح مالية
+               * مانج (نمط M5.2/M5.3 في مقعدَي «/» و«الطلبات»). */}
+              <Route path="/finance" component={requireSession(ManageFinancePage)} />
+              {/* F01: سطح «المزيد» — قارئ منظم لا يكتب شيئًا؛ بديله الكنوني المالية. */}
+              {/* UNIT-013: /finance/more يقود إلى المالية — لا صفحة أكثر. */}
+              <Route path="/finance/more">
+                <Redirect to="/finance" />
+              </Route>
+              {/* M5.3 (مانج-في₂ المرحلة 5 — UX P-20): مقعد «الطلبات» يفتح متتبّع
+               * مانج (نمط M5.2 في «/»). */}
+              <Route path="/orders" component={requireSession(ManageTrackerPage)} />
+              {/* §2.2: المراجعة اندمجت نبضة داخل مالي؛ المسار القديم يقود إليها لا إلى 404. */}
+              <Route path="/review">
+                <Redirect to="/finance" />
+              </Route>
+              {/* صفحة الخصوصية (الجزء 2): مسار عام — سطر الموافقة تحت زر Google يرتبط به. */}
+              <Route path="/privacy" component={Privacy} />
+              <Route path="/settings" component={SettingsPage} />
+              <Route path="/profile" component={Profile} />
+              {/* M5.2: P-10 «مشروعي الآن» يحل محل الرئيسية القديمة في مقعد
+               * الفتح «/» — الشريط السفلي نفسه ومساراته؛ التسمية من الكتالوج. */}
+              <Route path="/" component={requireSession(ManageNowPage)} />
+              <Route component={NotFound} />
+            </Switch>
+          </StartupGate>
+        </Suspense>
+        {splashActive ? (
+          <BrandLaunchSplash gateSettled={gateSettled} onRelease={() => setSplashActive(false)} />
+        ) : null}
+      </MicroAppShell>
+    </AdminRouteBarrier>
   );
 }
 

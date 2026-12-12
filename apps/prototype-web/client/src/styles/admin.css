@@ -1,0 +1,350 @@
+/* ============================================================================
+   لوحة الإدارة — الإطار (أ.3 المعدّل بقرار المالك D-010، 12/12/2026 — الخطوة 3)
+   ----------------------------------------------------------------------------
+   بلا تصميم بصري جديد: توكنات Micro القائمة وحدها (--vf-* عبر أسماء
+   التشغيل)، وإيقاع 4px، وأرقام إنجليزية. الشريط الجانبي يمينًا (البداية
+   المنطقية في RTL) بعرض 240 عند 1024 فأكثر، وتحتها يفتحه زر القائمة مع
+   غطاء تعتيم. الحاوية عمود واحد بعرض كامل، والشاشات المصممة للهاتف بلا
+   ترتيب سطح مكتب يحدّها 720 في وسط المحتوى.
+   ============================================================================ */
+
+.admin-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--color-bg-canvas);
+}
+
+.admin-frame-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding-inline: var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.admin-frame-brand {
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* زر القائمة يظهر تحت 1024 فقط — فوقها الشريط مفتوح دائمًا. */
+.admin-frame-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  color: var(--color-text-primary);
+  background: transparent;
+}
+
+.admin-frame-menu-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.admin-frame-account {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.admin-frame-account-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  border: 0;
+  padding: 0 var(--space-2);
+  color: var(--color-text-secondary);
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-frame-account-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-frame-account-menu {
+  position: absolute;
+  inset-inline-end: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  margin-block-start: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  box-shadow: 0 4px 12px var(--vf-scrim);
+}
+
+.admin-frame-account-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  border: 0;
+  padding-inline: var(--space-2);
+  color: var(--color-text-primary);
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-frame-account-item svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-frame-body {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-height: 0;
+}
+
+.admin-frame-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 240px;
+  flex-shrink: 0;
+  padding: var(--space-4);
+  border-inline-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.admin-frame-sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-frame-sidebar-group + .admin-frame-sidebar-group {
+  border-block-start: 1px solid var(--color-border);
+  padding-block-start: var(--space-2);
+}
+
+.admin-frame-sidebar-group-label {
+  margin: 0;
+  padding-inline: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.admin-frame-sidebar-item {
+  display: block;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-control);
+  padding-inline: var(--space-3);
+  color: var(--color-text-secondary);
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: start;
+}
+
+.admin-frame-sidebar-item[data-active="true"] {
+  color: var(--color-brand-text);
+  background: var(--color-bg-well);
+  font-weight: 700;
+}
+
+.admin-frame-main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+/* الشاشات المصممة للهاتف بلا ترتيب سطح مكتب: أقصاها 720 في وسط المحتوى. */
+.admin-frame-main[data-content-frame="phone-max"] {
+  display: flex;
+  justify-content: center;
+}
+
+.admin-frame-main[data-content-frame="phone-max"] > * {
+  width: 100%;
+  max-width: 720px;
+}
+
+/* أ.2.4: رفض الحساب العادي — عمود واحد صادق بلا إطار إداري. */
+.admin-frame--refusal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+  max-width: 720px;
+  margin: var(--space-6) auto;
+  padding: var(--space-5);
+}
+
+.admin-frame--refusal h1 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+/* ─── صفحة السجل (أ.7 — الخطوة 3) ─────────────────────────────────────── */
+
+.admin-audit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.admin-audit-filters .micro-field {
+  flex: 1 1 180px;
+}
+
+.admin-audit-filter-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.admin-audit-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+/* سطح المكتب (1024 فأكثر): جدول بخمسة أعمدة؛ والهاتف: صفوف مختصرة عمودية
+   بلا جدول عريض ولا تمرير أفقي (أ.3/أ.7). */
+.admin-audit-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+  width: 100%;
+  border: 0;
+  border-block-start: 1px solid var(--color-border);
+  padding: var(--space-3);
+  color: var(--color-text-primary);
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  text-align: start;
+}
+
+.admin-audit-headline {
+  display: none;
+}
+
+.admin-audit-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-audit-row .admin-audit-time {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-audit-row .admin-audit-action {
+  font-weight: 600;
+}
+
+.admin-audit-row .admin-audit-reason {
+  color: var(--color-text-secondary);
+}
+
+.admin-audit-row .admin-audit-subject a {
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+.admin-audit-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border-block-start: 1px dashed var(--color-border);
+  padding: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.admin-audit-detail p {
+  margin: 0;
+}
+
+.admin-audit-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin-audit-page-no {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-audit-back {
+  width: fit-content;
+}
+
+@media (min-width: 1024px) {
+  .admin-audit-headline {
+    display: grid;
+    padding: var(--space-2) var(--space-3);
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .admin-audit-row {
+    grid-template-columns: 170px 140px 1fr 1fr 1fr;
+    align-items: baseline;
+  }
+}
+
+@media (max-width: 1023px) {
+  .admin-frame-menu-button {
+    display: inline-flex;
+  }
+
+  .admin-frame-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    display: none;
+    overflow-y: auto;
+    padding-block: var(--space-4);
+  }
+
+  .admin-frame[data-sidebar-open="true"] .admin-frame-sidebar {
+    display: flex;
+  }
+
+  .admin-frame-backdrop {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: 0;
+    z-index: 40;
+    border: 0;
+    padding: 0;
+    background: var(--vf-scrim);
+  }
+
+  .admin-frame-main {
+    padding: var(--space-4);
+  }
+}

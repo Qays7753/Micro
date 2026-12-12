@@ -53,7 +53,9 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (115 — المهمة 5 10/12/2026: +1 مسار إعدادات
+/* كل مسارات الموجّه المسجّلة (116 — لوحة الإدارة أ.3/D-010، الخطوة 3:
+ * +1 مسار السجل /admin/audit داخل الإطار الإداري المستقل (AdminShell)؛
+ * المهمة 5 10/12/2026: +1 مسار إعدادات
  * الإدارة /admin/settings لقائمة مختبِري ديليفري v2 — شاشة إدارية بفعل حفظ
  * مؤكد؛ M6.1 المرحلة ٦: القائمة أُعيد إرساؤها
  * على الموجّه الحي بعد حذف مسارات مانج المالية القديمة كلها مع صفحاتها؛
@@ -191,6 +193,7 @@ const ROUTES: readonly string[] = [
    * <main> الخاص بالصدفة كأي مسار — عقد الدخان نفسه). */
   "/admin",
   "/admin/settings",
+  "/admin/audit",
   "/tools/calculator",
   "/tools/estimate/estimate-x",
   "/tools/hour-value",
