@@ -27,6 +27,7 @@ import { LISTING_FRESHNESS_HIDE_MS, MAX_LISTING_MEDIA } from "../env.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { refuseAdminBusinessAction } from "../auth/admin.ts";
 
 function db(ctx: RouteContext): Db {
   return ctx.env.DB;
@@ -303,6 +304,13 @@ export async function getVendorListingDraft(
 
 /** POST /api/market/vendor/listings/:id/submit — submit draft or revision. */
 export async function submitListing(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  /* أ.2.1 (لوحة الإدارة): الحارس الموحد — حساب الإدارة لا يعلن. */
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "listing", objectType: "supplier_listing", route: "/api/market/vendor/listings/:id/submit" },
+    nowMs(),
+  );
   const row = await requireOwnListing(ctx, auth, ctx.params.id!);
   const status = String(row.status);
   const now = nowMs();
@@ -629,6 +637,14 @@ export async function toggleSavedListing(ctx: RouteContext, auth: AuthenticatedC
 
 /** POST /api/market/report — report a listing (never auto-mutates it). */
 export async function reportListing(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  /* أ.2.1 (لوحة الإدارة): الحارس الموحد — حساب الإدارة لا يبلّغ؛ البلاغ
+   * عمل تجاري للطرف لا للإدارة. */
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "market_report", objectType: "market_report", route: "/api/market/report" },
+    nowMs(),
+  );
   const reportLimits = await rateLimits(db(ctx));
   await enforceRate(
     db(ctx),

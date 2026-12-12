@@ -27,6 +27,7 @@ import { audit } from "../audit.ts";
 import { rowString, type Db } from "../db/db.ts";
 import { authenticate } from "../api/auth.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
+import { requireAdmin, refuseAdminBusinessAction } from "../auth/admin.ts";
 /* 4ب (08/12/2026): حد قراءة الضيف نفسه الذي كان على مسارات v1 العامة
  * (F-09 — تحكم إساءة الاستخدام) ينزل على قراءات الدليل العام v2. */
 import { enforceGuestReadLimit } from "../ratelimit.ts";
@@ -105,13 +106,11 @@ function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => 
   });
 }
 
-/** Session + admin + flag (the adminPanel posture). */
+/** Session + the ONE admin checkpoint (أ.1/أ.9 — لوحة الإدارة): فحص المدير
+ * وحده؛ الإدارة لا تمر على مفاتيح ميزات المستخدمين. */
 function adminDeliveryGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
-    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
-      throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
-    }
+    requireAdmin(auth);
     return handler(ctx, auth);
   });
 }
@@ -346,6 +345,13 @@ async function postAnalyze(ctx: RouteContext, auth: AuthenticatedContext): Promi
 }
 
 async function postSend(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  /* أ.2.1 (لوحة الإدارة): الحارس الموحد — حساب الإدارة لا يحجز. */
+  await refuseAdminBusinessAction(
+    ctx.env.DB,
+    auth,
+    { action: "delivery_booking", objectType: "delivery_booking", route: "/api/delivery-v2/booking/send" },
+    nowMs(),
+  );
   const body = await readBody(ctx);
   const project = await resolveProject(ctx, auth, body);
   if (typeof body.driverProfileId !== "string")
@@ -608,7 +614,9 @@ async function getDriverWork(ctx: RouteContext, auth: AuthenticatedContext): Pro
 
 async function postSuspendProject(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  const impact = await suspendProjectDelivery(
+  /* أ.7 (لوحة الإدارة): السبب المتحقق منه يكتب في السجل (meta.reason) مع
+   * الأثر؛ استجابة الأثر للشاشة كما كانت تماماً. */
+  const { reason, ...impact } = await suspendProjectDelivery(
     ctx.env.DB,
     auth.identityId,
     pathId(ctx, "projectId"),
@@ -623,7 +631,7 @@ async function postSuspendProject(ctx: RouteContext, auth: AuthenticatedContext)
       objectType: "network_project",
       objectId: pathId(ctx, "projectId"),
       result: "success",
-      meta: impact,
+      meta: { reason, ...impact },
     },
     nowMs(),
   );
@@ -631,7 +639,17 @@ async function postSuspendProject(ctx: RouteContext, auth: AuthenticatedContext)
 }
 
 async function postRestoreProject(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  await restoreProjectDelivery(ctx.env.DB, auth.identityId, pathId(ctx, "projectId"), nowMs());
+  const body = await readBody(ctx);
+  /* أ.14 قرار 3 (لوحة الإدارة — D-009): سبب الإعادة إلزامي (3-300) ويكتب
+   * في السجل الدائم (meta.reason)؛ الحقل أُضيف بجانب زر الإعادة في شاشة
+   * المشروع الحالية. */
+  const { reason } = await restoreProjectDelivery(
+    ctx.env.DB,
+    auth.identityId,
+    pathId(ctx, "projectId"),
+    typeof body.reason === "string" ? body.reason : "",
+    nowMs(),
+  );
   await audit(
     ctx.env.DB,
     {
@@ -640,6 +658,7 @@ async function postRestoreProject(ctx: RouteContext, auth: AuthenticatedContext)
       objectType: "network_project",
       objectId: pathId(ctx, "projectId"),
       result: "success",
+      meta: { reason },
     },
     nowMs(),
   );

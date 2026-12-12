@@ -558,6 +558,7 @@ describe("Wave 2 Q129: administrative supplier suspension", () => {
     expect(browse.listings.map(entry => entry.id)).not.toContain(refs.listingId);
     const unsuspend = await apiPost(worker, adminCookie, `/api/market/review/profile/${refs.profileId}`, {
       action: "unsuspend",
+      reason: "استوفى المورد الالتزام فأعيد تفعيله",
     });
     expect(unsuspend.status).toBe(200);
     expect((await apiGet(worker, null, `/api/market/listings/${refs.listingId}`)).status).toBe(200);

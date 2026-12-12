@@ -377,7 +377,7 @@ export async function suspendDriver(
   driverProfileId: string,
   body: Record<string, unknown>,
   now: number,
-): Promise<SuspendImpact> {
+): Promise<SuspendImpact & { reason: string }> {
   const impact = await readSuspendImpact(db, driverProfileId);
   const row = await db
     .prepare("SELECT id, identity_id, driver_no, status FROM driver_profile WHERE id = ?")
@@ -471,17 +471,20 @@ export async function suspendDriver(
     },
     now,
   );
-  return impact;
+  /* أ.7 (لوحة الإدارة): السبب المتحقق منه يعود مع الأثر ليُكتب في السجل
+   * الدائم (meta.reason) — الاستجابة للشاشة كما كانت (impact). */
+  return { ...impact, reason };
 }
 
-/** «أعد تفعيل السائق» (A-06 — سبب ورقة ثم تأكيد). */
+/** «أعد تفعيل السائق» (A-06 — سبب ورقة ثم تأكيد). أ.7: يعيد السبب
+ * المتحقق منه ليُكتب في السجل الدائم (meta.reason). */
 export async function reactivateDriver(
   db: Db,
   adminIdentityId: string,
   driverProfileId: string,
   body: Record<string, unknown>,
   now: number,
-): Promise<void> {
+): Promise<{ reason: string }> {
   const row = await db
     .prepare("SELECT id, identity_id, status FROM driver_profile WHERE id = ?")
     .bind(driverProfileId)
@@ -511,16 +514,18 @@ export async function reactivateDriver(
     },
     now,
   );
+  return { reason };
 }
 
-/** A-16 «نبّه» — تنبيه من إدارة Micro يصل كإشعار ويسجّل في السجل. */
+/** A-16 «نبّه» — تنبيه من إدارة Micro يصل كإشعار ويسجّل في السجل.
+ * أ.7 (لوحة الإدارة): يعيد النص المتحقق منه ليُكتب في السجل الدائم. */
 export async function warnDriver(
   db: Db,
   adminIdentityId: string,
   driverProfileId: string,
   body: Record<string, unknown>,
   now: number,
-): Promise<void> {
+): Promise<{ text: string }> {
   const row = await db
     .prepare("SELECT id, identity_id, status FROM driver_profile WHERE id = ?")
     .bind(driverProfileId)
@@ -542,6 +547,7 @@ export async function warnDriver(
     },
     now,
   );
+  return { text };
 }
 
 /* ─── A-14 search (بنيته في 3أ: سائقون بحقولهم + الحجوزات والمشاريع) ─── */

@@ -22,6 +22,7 @@ import { deliveryV2Access } from "../application/delivery/settings.ts";
 import { requireDriverProfileId } from "../application/delivery/driverStateViews.ts";
 import { getDriverLog, objectRating, submitRating } from "../application/delivery/rating.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { refuseAdminBusinessAction } from "../auth/admin.ts";
 
 async function readBody(ctx: RouteContext): Promise<Record<string, unknown>> {
   const { readJsonBody } = await import("../router.ts");
@@ -46,8 +47,19 @@ function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => 
   });
 }
 
-/** O-12: أرسل التقييم (نجوم 1-5 + سبب إلزامي لنجمة أو نجمتين). */
+/** O-12: أرسل التقييم (نجوم 1-5 + سبب إلزامي لنجمة أو نجمتين).
+ * أ.2.1 (لوحة الإدارة): الحارس الموحد — حساب الإدارة لا يقيّم. */
 async function postRating(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    ctx.env.DB,
+    auth,
+    {
+      action: "delivery_rating",
+      objectType: "delivery_booking",
+      route: "/api/delivery-v2/bookings/:id/rating",
+    },
+    nowMs(),
+  );
   const body = await readBody(ctx);
   const bookingId = pathId(ctx, "id");
   if (typeof body.stars !== "number" || !Number.isInteger(body.stars)) {

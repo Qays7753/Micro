@@ -23,6 +23,7 @@ import { randomToken } from "../crypto.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { requireAdmin, refuseAdminBusinessAction } from "../auth/admin.ts";
 import { attemptWebPush, type PushAttempt } from "../webPush.ts";
 import { authedRoute } from "../routes.ts";
 import type { ApiRouter } from "../router.ts";
@@ -74,12 +75,19 @@ export async function listMyDeliveryV2Projects(
   return jsonResponse({ projects });
 }
 
-/** POST /api/delivery-v2/projects — create the caller's next project. */
+/** POST /api/delivery-v2/projects — create the caller's next project.
+ * أ.2.1 (لوحة الإدارة): الحارس الموحد أولاً — حساب الإدارة لا ينشئ مشروعاً. */
 export async function createMyDeliveryV2Project(
   db: Parameters<typeof createProject>[0],
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db,
+    auth,
+    { action: "create_project", objectType: "network_project", route: "/api/delivery-v2/projects" },
+    nowMs(),
+  );
   const body = (await readJsonBody(ctx.request)) as Record<string, unknown>;
   if (typeof body.name !== "string") {
     throw new HttpError(400, "bad_request", { field: "name" });
@@ -163,7 +171,7 @@ export function registerDeliveryV2Routes(router: ApiRouter): void {
   router.post(
     "api/admin/delivery-v2/scheduled/run",
     authedRoute(async (ctx, auth) => {
-      if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+      requireAdmin(auth);
       return runDeliveryScheduledNow(ctx.env.DB, auth);
     }),
   );

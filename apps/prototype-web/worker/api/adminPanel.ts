@@ -24,6 +24,7 @@ import { newId, type Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { requireAdmin } from "../auth/admin.ts";
 /* ديليفري v2 — الجزء 4ب: قراءة الحجز الحية والإشعارات وإسقاط الاقتراح —
  * الدفتر v2 نفسه الذي تستعمله قرارات الإدارة (adminCases). */
 import { loadExecutionBooking } from "../application/delivery/executionSheets.ts";
@@ -32,10 +33,6 @@ import { driverBookingTarget, notifyDeliveryV2 } from "../application/delivery/n
 
 function db(ctx: RouteContext): Db {
   return ctx.env.DB;
-}
-
-function requireAdmin(auth: AuthenticatedContext): void {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
 }
 
 /** The ongoing-booking set — the only states an administrative cancel may act on.

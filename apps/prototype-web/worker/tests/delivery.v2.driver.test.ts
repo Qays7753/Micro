@@ -150,8 +150,10 @@ describe("3أ — the flag posture", () => {
     await putSetting(db, "delivery_v2", false, "test", 1);
     const gated = await apiGet(worker, driverCookie, "/api/delivery-v2/driver");
     expect(gated.status).toBe(503);
+    /* أ.9 (لوحة الإدارة — D-008): الإدارة لا تمر على مفتاح ميزات المستخدمين
+     * — مفتاح مغلق والمدير خارج القائمة، ومسار الإدارة يعمل (200 لا 503). */
     const adminGated = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/queue");
-    expect(adminGated.status).toBe(503);
+    expect(adminGated.status).toBe(200);
     const guest = await worker.fetch("/api/delivery-v2/driver");
     expect(guest.status).toBe(401);
     await enableDeliveryV2();

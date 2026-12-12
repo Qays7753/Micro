@@ -285,8 +285,10 @@ describe("G02 — admin separation (server-granted, no business roles)", () => {
         displayName: "مشروع الإدارة",
       });
       expect(refusedWorkspace.status).toBe(403);
+      /* أ.2.1 (لوحة الإدارة — D-008): الحارس الموحد — الرمز الموحد
+       * admin_account_no_business مع سطر تدقيق denied. */
       expect(((await refusedWorkspace.json()) as { error: { code: string } }).error.code).toBe(
-        "admin_identity_forbidden",
+        "admin_account_no_business",
       );
     } finally {
       await adminWorker.close();

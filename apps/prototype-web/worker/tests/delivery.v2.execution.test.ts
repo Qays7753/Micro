@@ -320,7 +320,7 @@ async function openCases(): Promise<{ id: string; kind: string; booking_id: stri
 }
 
 describe("ديليفري v2 — الجزء 3ج: التنفيذ والإغلاق والمال", () => {
-  it("المفتاح مغلق: مسارات 3ج كلها فاشلة مغلقة (السائق والمال والإدارة)", async () => {
+  it("المفتاح مغلق: مسارات الأطراف فاشلة مغلقة؛ ومسارات الإدارة تعمل (أ.9)", async () => {
     const db = await rawDb(worker);
     await putSetting(db, "delivery_v2", false, "test", 1);
     const closedDriver = await apiPost(worker, driverCookie, "/api/delivery-v2/driver/bookings/bk-x/pickup", {
@@ -329,8 +329,9 @@ describe("ديليفري v2 — الجزء 3ج: التنفيذ والإغلاق 
     expect(closedDriver.status).toBe(503);
     const closedMoney = await apiGet(worker, ownerCookie, "/api/delivery-v2/money/balances?projectId=p-x");
     expect(closedMoney.status).toBe(503);
+    /* أ.9 (لوحة الإدارة — D-008): مسارات الإدارة لا تمر على المفتاح. */
     const closedCases = await apiGet(worker, adminCookie, "/api/admin/delivery-v2/cases");
-    expect(closedCases.status).toBe(503);
+    expect(closedCases.status).toBe(200);
     await enableDeliveryV2();
   });
 

@@ -256,7 +256,9 @@ export default function MarketReview() {
                   <p className="micro-review-item__meta">
                     {work.governorate ?? "—"} · {profile.status === "suspended" ? "موقوف" : "فعّال"}
                   </p>
-                  <Field label="سبب القرار (إلزامي للإيقاف)">
+                  {/* أ.14 قرار 3 (لوحة الإدارة — D-009): السبب إلزامي في
+                   * الإيقاف والرفع معاً — الزران مقفولان حتى يُكتب. */}
+                  <Field label="سبب القرار (إلزامي)">
                     <input
                       value={reasons[`profile:${profile.id}`] ?? ""}
                       onChange={event =>
@@ -268,7 +270,10 @@ export default function MarketReview() {
                     {profile.status !== "suspended" ? (
                       <Button
                         action="destructive"
-                        disabled={pendingDecision !== null}
+                        disabled={
+                          pendingDecision !== null ||
+                          (reasons[`profile:${profile.id}`] ?? "").trim().length === 0
+                        }
                         onClick={() => void decide("profile", profile.id, "suspend")}
                       >
                         إيقاف المورد
@@ -276,7 +281,10 @@ export default function MarketReview() {
                     ) : (
                       <Button
                         action="save"
-                        disabled={pendingDecision !== null}
+                        disabled={
+                          pendingDecision !== null ||
+                          (reasons[`profile:${profile.id}`] ?? "").trim().length === 0
+                        }
                         onClick={() => void decide("profile", profile.id, "unsuspend")}
                       >
                         رفع الإيقاف
@@ -569,11 +577,27 @@ export default function MarketReview() {
                 <div className="micro-review-item__meta">
                   <img src={`/api/media/${media.id}`} alt="صورة مراجعة" className="micro-review-image" />
                 </div>
+                {/* أ.14 قرار 3 (لوحة الإدارة — D-009): سبب رفض الصورة إلزامي
+                 * (3-300) — الحقل في الموضع نفسه وزر الرفض مقفول دونه. */}
+                <Field label="سبب رفض الصورة (إلزامي للرفض)">
+                  <input
+                    data-testid={`media-reason-${media.id}`}
+                    value={reasons[`media:${media.id}`] ?? ""}
+                    maxLength={300}
+                    onChange={event =>
+                      setReasons(current => ({ ...current, [`media:${media.id}`]: event.target.value }))
+                    }
+                  />
+                </Field>
                 <div className="micro-review-item__actions">
                   <Button action="save" onClick={() => void decide("media", media.id, "approve")}>
                     قبول الصورة
                   </Button>
-                  <Button action="destructive" onClick={() => void decide("media", media.id, "reject")}>
+                  <Button
+                    action="destructive"
+                    disabled={(reasons[`media:${media.id}`] ?? "").trim().length < 3}
+                    onClick={() => void decide("media", media.id, "reject")}
+                  >
                     رفض الصورة
                   </Button>
                 </div>

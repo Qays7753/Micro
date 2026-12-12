@@ -19,6 +19,7 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import { LISTING_FRESHNESS_HIDE_MS } from "../env.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { requireAdmin } from "../auth/admin.ts";
 
 function db(ctx: RouteContext): Db {
   return ctx.env.DB;
@@ -59,7 +60,7 @@ function requireNotOwnRecord(authIdentityId: string, ownerIdentityId: string): v
  * decision Q4/Q28 abolishes profile moderation; the supplier list stays for
  * the administrative suspend/unsuspend workflow, Q129). */
 export async function reviewQueue(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const profiles = await db(ctx)
     .prepare(
       "SELECT id, identity_id, status, public_copy_json, work_copy_json, activated_at FROM supplier_profile WHERE status IN ('active','suspended') ORDER BY activated_at",
@@ -175,7 +176,7 @@ async function tryPublish(db: Db, listingId: string, now: number): Promise<boole
  * activated; suspension never destroyed the work copy).
  */
 export async function reviewProfile(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as { action?: string; reason?: string };
   const action = body.action;
   const reason =
@@ -188,7 +189,9 @@ export async function reviewProfile(ctx: RouteContext, auth: AuthenticatedContex
       reason: "profile_review_abolished_admin_actions_only",
     });
   }
-  if (action === "suspend" && !reason) {
+  /* أ.14 قرار 3 (لوحة الإدارة): السبب إلزامي في الإيقاف والرفع معاً — رفع
+   * إيقاف المورد بلا سبب يترك قراراً بلا توثيق في السجل الدائم. */
+  if (!reason) {
     throw new HttpError(400, "bad_request", { field: "reason" });
   }
   const now = nowMs();
@@ -242,7 +245,7 @@ export async function reviewProfile(ctx: RouteContext, auth: AuthenticatedContex
 
 /** POST /api/market/review/listing/:id — approve/changes_requested/reject/suspend. */
 export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as {
     action?: string;
     reason?: string;
@@ -446,12 +449,18 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
   return jsonResponse({ ok: true });
 }
 
-/** POST /api/market/review/media/:mediaId — approve/reject an image. */
+/** POST /api/market/review/media/:mediaId — approve/reject an image.
+ * أ.14 قرار 3 (لوحة الإدارة): سبب رفض الصورة إلزامي (3-300 حرف) ويُكتب
+ * في السجل — الشاشة تعطّلت بدونه فأُضيف الحقل في موضع قرار الصورة نفسه. */
 export async function reviewMedia(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as { action?: string; reason?: string };
   if (!["approve", "reject"].includes(body.action ?? "")) {
     throw new HttpError(400, "bad_request", { field: "action" });
+  }
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+  if (body.action === "reject" && (reason.length < 3 || reason.length > 300)) {
+    throw new HttpError(400, "bad_request", { field: "reason", rule: "reason_required_3_300" });
   }
   const now = nowMs();
   const media = await db(ctx)
@@ -470,7 +479,7 @@ export async function reviewMedia(ctx: RouteContext, auth: AuthenticatedContext)
     String(media.id),
     auth.identityId,
     body.action ?? "",
-    typeof body.reason === "string" ? body.reason : null,
+    body.action === "reject" ? reason : null,
     now,
   );
   // Publication gate for the attached listing (last approval publishes).
@@ -489,6 +498,7 @@ export async function reviewMedia(ctx: RouteContext, auth: AuthenticatedContext)
       objectType: "media_object",
       objectId: String(media.id),
       result: "success",
+      meta: { reason: body.action === "reject" ? reason : null },
     },
     now,
   );
@@ -510,7 +520,7 @@ export async function reviewMedia(ctx: RouteContext, auth: AuthenticatedContext)
  * (requireNotOwnRecord — F-08 parity).
  */
 export async function resolveReport(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  if (!auth.isAdmin) throw new HttpError(403, "forbidden", { reason: "admin_only" });
+  requireAdmin(auth);
   const body = (await readJsonBody(ctx.request)) as { action?: string; reason?: string };
   const action = body.action;
   const REPORT_ACTIONS = ["acknowledge", "request_information", "restrict", "close"] as const;

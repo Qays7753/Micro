@@ -1,6 +1,6 @@
 OK  MarketListingDetail        23 distinct at-rest strings (cap 23)
 OK  MarketListingEditor        47 distinct at-rest strings (cap 47)
-OK  MarketReview               38 distinct at-rest strings (cap 40)
+OK  MarketReview               39 distinct at-rest strings (cap 40)
 OK  MarketVendorWorkspace      66 distinct at-rest strings (cap 66)
 OK  Market                     20 distinct at-rest strings (cap 20)
 OK  G5DeclarationEditor         7 distinct at-rest strings (cap 30)

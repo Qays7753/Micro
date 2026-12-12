@@ -376,7 +376,7 @@ export async function adminCloseBooking(
   bookingId: string,
   input: AdminCloseInput,
   now: number,
-): Promise<{ resolvedCases: number }> {
+): Promise<{ resolvedCases: number; note: string }> {
   const booking = await loadExecutionBooking(db, bookingId);
   if (!OPEN_POST_CONFIRM_STATUSES.includes(booking.status)) {
     throw new HttpError(409, "wrong_status", { status: booking.status });
@@ -472,7 +472,9 @@ export async function adminCloseBooking(
       now,
     );
   }
-  return { resolvedCases };
+  /* أ.7 (لوحة الإدارة): الملاحظة المتحقق منها تعود مع الأثر ليُكتب في
+   * السجل الدائم (meta.reason) — استجابة المسار كما كانت تماماً. */
+  return { resolvedCases, note };
 }
 
 /* ─── A-10 (نصف «لم يحضر»): ثبّت / ألغِ (قرار 18) ─────────────────────── */
@@ -484,7 +486,7 @@ export async function adminResolveNoShowObjection(
   decision: "uphold" | "cancel",
   note: string,
   now: number,
-): Promise<void> {
+): Promise<{ note: string }> {
   const caseRow = await db
     .prepare(
       "SELECT id, booking_id FROM delivery_admin_case WHERE id = ? AND kind = 'no_show_objection' AND resolved_at IS NULL",
@@ -566,6 +568,7 @@ export async function adminResolveNoShowObjection(
       now,
     );
   }
+  return { note: trimmed };
 }
 
 /* ─── A-10 (4أ): قرار الإدارة على اعتراض التقييم — قرار 15 ────────────── */
@@ -577,7 +580,7 @@ export async function adminDecideRatingObjection(
   decision: "remove" | "keep",
   note: string,
   now: number,
-): Promise<{ bookingNo: number; removed: boolean }> {
+): Promise<{ bookingNo: number; removed: boolean; note: string }> {
   const caseRow = await db
     .prepare(
       "SELECT id, booking_id FROM delivery_admin_case WHERE id = ? AND kind = 'rating_objection' AND resolved_at IS NULL",
@@ -659,7 +662,8 @@ export async function adminDecideRatingObjection(
       now,
     );
   }
-  return { bookingNo: booking.bookingNo, removed };
+  /* أ.7: الملاحظة المتحقق منها تعود للسجل الدائم؛ الاستجابة تفككها. */
+  return { bookingNo: booking.bookingNo, removed, note: trimmed };
 }
 
 /* ─── ورقة «أغلق البلاغ» (داخلية — لا تصل أحداً) ──────────────────────── */
@@ -670,7 +674,7 @@ export async function adminCloseReport(
   caseId: string,
   note: string,
   now: number,
-): Promise<void> {
+): Promise<{ note: string }> {
   const caseRow = await db
     .prepare("SELECT id, booking_id, kind FROM delivery_admin_case WHERE id = ? AND resolved_at IS NULL")
     .bind(caseId)
@@ -699,6 +703,7 @@ export async function adminCloseReport(
     { note: trimmed },
     now,
   );
+  return { note: trimmed };
 }
 
 /* ─── A-16: «نبّه» (سائق أو مشروع) ────────────────────────────────────── */
@@ -709,7 +714,7 @@ export async function adminNotifyDriver(
   driverProfileId: string,
   text: string,
   now: number,
-): Promise<void> {
+): Promise<{ text: string }> {
   const driverRow = await db
     .prepare("SELECT identity_id FROM driver_profile WHERE id = ?")
     .bind(driverProfileId)
@@ -731,6 +736,8 @@ export async function adminNotifyDriver(
     now,
   );
   await driverEvent(db, driverProfileId, "admin", adminIdentityId, "admin_alert", { text: trimmed }, now);
+  /* أ.7: النص المتحقق منه يعود للسجل الدائم (meta.reason). */
+  return { text: trimmed };
 }
 
 export async function adminNotifyProject(
@@ -739,7 +746,7 @@ export async function adminNotifyProject(
   projectId: string,
   text: string,
   now: number,
-): Promise<void> {
+): Promise<{ text: string }> {
   const ownerRow = await db
     .prepare("SELECT owner_identity_id FROM network_project WHERE id = ?")
     .bind(projectId)
@@ -763,6 +770,7 @@ export async function adminNotifyProject(
     },
     now,
   );
+  return { text: trimmed };
 }
 
 /* ─── A-15: المشروع للإدارة (الحجوزات/الإشارات/السجل) ───────────────────── */
