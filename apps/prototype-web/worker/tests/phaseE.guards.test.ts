@@ -325,8 +325,10 @@ describe("F-08: a multi-hat admin cannot review their own records", () => {
       workspaceId: "ws_any",
     });
     expect(refused.status).toBe(403);
+    /* أ.2.1 (لوحة الإدارة — D-008): الحارس الموحد حل محل الفحص المتفرق —
+     * نفس الرفض 403 لكن بالرمز الموحد admin_account_no_business. */
     expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
-      "admin_identity_forbidden",
+      "admin_account_no_business",
     );
     // The self-review guard itself stays enforced for any seeded/legacy
     // record owned by the reviewer: seed the profile directly (the API path

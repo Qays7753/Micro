@@ -947,6 +947,7 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "a15.reason": "سبب الإيقاف",
   "a15.suspend": "أوقف حجز التوصيل",
   "a15.restored": "أُعيد حجز التوصيل للمشروع.",
+  "a15.restore_reason": "سبب إعادة الحجز",
   "a15.cancelled_n": "أُلغيت {N} طلبات مفتوحة.",
   "bk.money": "{المبلغ} د",
   "bk.pickup_at": "الجلب {الوقت}",
