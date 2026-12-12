@@ -676,6 +676,17 @@ describe("F-09: the public driver profile is rate-limited (guest abuse control)"
     const refs: WorkerRefs = { worker, adminCookie };
     const driver = await createApprovedDriver(refs, "pe-d9@example.test", "pe-d9");
     expect((await putSetting(adminCookie, "rate.limits", { guestReadsPerMinute: 2 })).status).toBe(200);
+    /* الخطوة 5 (تثبيت F-09): النافذة دقيقة حائطية ثابتة (windowStart في
+     * ratelimit.ts يطرح لبداية الدقيقة الجارية، ومفتاح الدلو يحمل رقمها)
+     * — فإذا وقعت القراءات الثلاث على جانبي حدّ الدقيقة حصلت الثالثة على
+     * دلو جديد فرجعت 200 بدل 429 (رشّة CI مرتين بهذا الوجه). الضبط في
+     * زمن الاختبار وحده: ننتظر تجاوز الحدّ قبل القراءات إن كنا في آخر
+     * الدقيقة، فتتم الثلاث كاملة داخل دقيقة واحدة — الفحص نفسه لا
+     * يُضعف ولا سلوك الحد يتغير (قراءتان مسموحتان ثم 429 كما كان). */
+    const msLeftInMinute = 60_000 - (Date.now() % 60_000);
+    if (msLeftInMinute < 10_000) {
+      await new Promise(resolve => setTimeout(resolve, msLeftInMinute + 250));
+    }
     /* 4ب (08/12/2026): قراءة الدليل العام v2 للضيف خلف الحد نفسه (F-09 —
      * كان مسار ملف السائق العام v1 المحذوف). */
     const read = () => apiGet(worker, null, "/api/delivery-v2/directory");
