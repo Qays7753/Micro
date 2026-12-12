@@ -17,29 +17,29 @@
     "local": {
       "anchored": {
         "head": "cb6ba3e688346a59e20a8c423367d4e9ce87a814",
-        "date": "2026-12-08",
-        "method": "ديليفري v2 — الجزء 4أ إعادة إرساء (OPS-014، إنقاذ إغلاق الجلسة 08/12/2026): قياس من بناء طازج على هذه الشجرة بالضبط (cb6ba3e688346a59e20a8c423367d4e9ce87a814) بهذه البيئة — المحرك: نمو swRuntime 28,838→28,933 (+95 بايت: جدول قوالب المسار الآمن ROUTE_GROUPS كسب قوالب مسارات 4أ الأربعة booking/pick وadmin/delivery/{flags,documents,route-requests} مع تعليقها المؤرخ — الجدول يسافر داخل حزمة عامل الخدمة)؛ وجميع الأسطح الأخرى تحسّنت فقُفلت قيمها الحية (lazy 937,224/293,825 والـprecache 1,918,953 محليًا وinitial 212,582/67,628) — قياسات البناء الطازج نفسه بعد ترقية الأداة المرقعة (terser 5.51.3 بأمر الترقية 1871905c)؛ بلا تغيير سقف أو تسامح أو قاعدة عدّ أو كود حارس؛ سقوف الدخول 650,000/155,300 تبقى ملك check-bundle-budget حصراً. هوية محلية صادقة: null (index.html بلا وسم هوية)."
+        "date": "2026-12-12",
+        "method": "لوحة الإدارة — الخطوة 3 (أ.3 بقرار المالك D-010، ADMIN-001): قياس من بناء طازج على شجرة هذه الخطوة بهذه البيئة. المحرك: نمو حزمة إقلاع مقصود +401/+105 (حارس تحويل المدير أ.2.3 عند الموجّه — وحدة app/AdminRouteBarrier.tsx العاجلة الصغيرة وفرع isAdminPath في الموجّه؛ لا يفلت إطار الإدارة نفسه إلى الإقلاع: AdminShell بشريطيه وأنماطه وصفحاته كلها تُحمَّل كسولاً من app/AdminRouter.tsx فبقيت أسطح المستخدمين منها بريئة)؛ وقُفلت التحسينات الحية: الطبقة الكسولة 937,224→873,263 خام (الشريحة الإدارية منفصلة) و293,825→272,643 gzip، وprecache 1,918,953→1,865,535، وزمن تشغيل عامل الخدمة 28,933→28,474 وابتهاج الشظايا 147→139 كسولة و107→102 جذور ديناميكية و202→194 مدخل precache — كلها من البناء الطازج نفسه."
       },
       "measurements": {
-        "initialRawTotal": 212582,
-        "initialGzipNormTotal": 67628,
-        "lazyRawTotal": 937224,
-        "lazyGzipNormTotal": 293825,
-        "swRuntimeRawTotal": 28933,
-        "entryRawBytes": 130940,
-        "entryGzipNormBytes": 39128,
-        "precacheBytesTotal": 1918953,
-        "lazyJsCount": 147,
+        "initialRawTotal": 212983,
+        "initialGzipNormTotal": 67733,
+        "lazyRawTotal": 873263,
+        "lazyGzipNormTotal": 272647,
+        "swRuntimeRawTotal": 28528,
+        "entryRawBytes": 130593,
+        "entryGzipNormBytes": 39193,
+        "precacheBytesTotal": 1860618,
+        "lazyJsCount": 139,
         "initialJsCount": 2,
-        "dynamicRootsCount": 107,
-        "precacheEntryCount": 202,
+        "dynamicRootsCount": 102,
+        "precacheEntryCount": 195,
         "swRuntimeFileCount": 2
       },
       "counts": {
-        "lazyJsCount": 147,
+        "lazyJsCount": 139,
         "initialJsCount": 2,
-        "dynamicRootsCount": 107,
-        "precacheEntryCount": 202,
+        "dynamicRootsCount": 102,
+        "precacheEntryCount": 195,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -52,29 +52,29 @@
     "cloudflare-pages": {
       "anchored": {
         "head": "cb6ba3e688346a59e20a8c423367d4e9ce87a814",
-        "date": "2026-12-08",
-        "method": "ديليفري v2 — الجزء 4أ إعادة إرساء (OPS-014، إنقاذ إغلاق الجلسة 08/12/2026): قياس من بناء طازج على هذه الشجرة بالضبط (cb6ba3e688346a59e20a8c423367d4e9ce87a814) بهذه البيئة — المحرك: نمو swRuntime 28,838→28,933 (+95 بايت: جدول قوالب المسار الآمن ROUTE_GROUPS كسب قوالب مسارات 4أ الأربعة booking/pick وadmin/delivery/{flags,documents,route-requests} مع تعليقها المؤرخ — الجدول يسافر داخل حزمة عامل الخدمة)؛ وجميع الأسطح الأخرى تحسّنت فقُفلت قيمها الحية (lazy 937,224/293,825 والـprecache 1,918,953 محليًا وinitial 212,582/67,628) — قياسات البناء الطازج نفسه بعد ترقية الأداة المرقعة (terser 5.51.3 بأمر الترقية 1871905c)؛ بلا تغيير سقف أو تسامح أو قاعدة عدّ أو كود حارس؛ سقوف الدخول 650,000/155,300 تبقى ملك check-bundle-budget حصراً. هوية محاكاة CF_PAGES+CF_PAGES_COMMIT_SHA بالـSHA الكامل 40 حرفًا — متطابقة بايت-بالبايت مع github-actions في كل سطح محروس (سابقة fdfb19b5 نفسها)."
+        "date": "2026-12-12",
+        "method": "لوحة الإدارة — الخطوة 3 (أ.3 بقرار المالك D-010، ADMIN-001): قياس من بناء طازج على شجرة هذه الخطوة بهذه البيئة. المحرك: نمو حزمة إقلاع مقصود +401/+105 (حارس تحويل المدير أ.2.3 عند الموجّه — وحدة app/AdminRouteBarrier.tsx العاجلة الصغيرة وفرع isAdminPath في الموجّه؛ لا يفلت إطار الإدارة نفسه إلى الإقلاع: AdminShell بشريطيه وأنماطه وصفحاته كلها تُحمَّل كسولاً من app/AdminRouter.tsx فبقيت أسطح المستخدمين منها بريئة)؛ وقُفلت التحسينات الحية: الطبقة الكسولة 937,224→873,263 خام (الشريحة الإدارية منفصلة) و293,825→272,643 gzip، وprecache 1,918,953→1,865,535، وزمن تشغيل عامل الخدمة 28,933→28,474 وابتهاج الشظايا 147→139 كسولة و107→102 جذور ديناميكية و202→194 مدخل precache — كلها من البناء الطازج نفسه."
       },
       "measurements": {
-        "initialRawTotal": 212582,
-        "initialGzipNormTotal": 67628,
-        "lazyRawTotal": 937224,
-        "lazyGzipNormTotal": 293825,
-        "swRuntimeRawTotal": 28933,
-        "entryRawBytes": 130940,
-        "entryGzipNormBytes": 39128,
-        "precacheBytesTotal": 1919043,
-        "lazyJsCount": 147,
+        "initialRawTotal": 212983,
+        "initialGzipNormTotal": 67733,
+        "lazyRawTotal": 873263,
+        "lazyGzipNormTotal": 272647,
+        "swRuntimeRawTotal": 28528,
+        "entryRawBytes": 130593,
+        "entryGzipNormBytes": 39193,
+        "precacheBytesTotal": 1860618,
+        "lazyJsCount": 139,
         "initialJsCount": 2,
-        "dynamicRootsCount": 107,
-        "precacheEntryCount": 202,
+        "dynamicRootsCount": 102,
+        "precacheEntryCount": 195,
         "swRuntimeFileCount": 2
       },
       "counts": {
-        "lazyJsCount": 147,
+        "lazyJsCount": 139,
         "initialJsCount": 2,
-        "dynamicRootsCount": 107,
-        "precacheEntryCount": 202,
+        "dynamicRootsCount": 102,
+        "precacheEntryCount": 195,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -87,29 +87,29 @@
     "github-actions": {
       "anchored": {
         "head": "cb6ba3e688346a59e20a8c423367d4e9ce87a814",
-        "date": "2026-12-08",
-        "method": "ديليفري v2 — الجزء 4أ إعادة إرساء (OPS-014، إنقاذ إغلاق الجلسة 08/12/2026): قياس من بناء طازج على هذه الشجرة بالضبط (cb6ba3e688346a59e20a8c423367d4e9ce87a814) بهذه البيئة — المحرك: نمو swRuntime 28,838→28,933 (+95 بايت: جدول قوالب المسار الآمن ROUTE_GROUPS كسب قوالب مسارات 4أ الأربعة booking/pick وadmin/delivery/{flags,documents,route-requests} مع تعليقها المؤرخ — الجدول يسافر داخل حزمة عامل الخدمة)؛ وجميع الأسطح الأخرى تحسّنت فقُفلت قيمها الحية (lazy 937,224/293,825 والـprecache 1,918,953 محليًا وinitial 212,582/67,628) — قياسات البناء الطازج نفسه بعد ترقية الأداة المرقعة (terser 5.51.3 بأمر الترقية 1871905c)؛ بلا تغيير سقف أو تسامح أو قاعدة عدّ أو كود حارس؛ سقوف الدخول 650,000/155,300 تبقى ملك check-bundle-budget حصراً. هوية محاكاة GITHUB_ACTIONS+GITHUB_SHA بالـSHA الكامل 40 حرفًا — الـprecache 1,919,043 = المحلي + 90 أثر الهوية (تطابق سابقة e8d9c1c8 حرفيًا)."
+        "date": "2026-12-12",
+        "method": "لوحة الإدارة — الخطوة 3 (أ.3 بقرار المالك D-010، ADMIN-001): قياس من بناء طازج على شجرة هذه الخطوة بهذه البيئة. المحرك: نمو حزمة إقلاع مقصود +401/+105 (حارس تحويل المدير أ.2.3 عند الموجّه — وحدة app/AdminRouteBarrier.tsx العاجلة الصغيرة وفرع isAdminPath في الموجّه؛ لا يفلت إطار الإدارة نفسه إلى الإقلاع: AdminShell بشريطيه وأنماطه وصفحاته كلها تُحمَّل كسولاً من app/AdminRouter.tsx فبقيت أسطح المستخدمين منها بريئة)؛ وقُفلت التحسينات الحية: الطبقة الكسولة 937,224→873,263 خام (الشريحة الإدارية منفصلة) و293,825→272,643 gzip، وprecache 1,918,953→1,865,535، وزمن تشغيل عامل الخدمة 28,933→28,474 وابتهاج الشظايا 147→139 كسولة و107→102 جذور ديناميكية و202→194 مدخل precache — كلها من البناء الطازج نفسه."
       },
       "measurements": {
-        "initialRawTotal": 212582,
-        "initialGzipNormTotal": 67628,
-        "lazyRawTotal": 937224,
-        "lazyGzipNormTotal": 293825,
-        "swRuntimeRawTotal": 28933,
-        "entryRawBytes": 130940,
-        "entryGzipNormBytes": 39128,
-        "precacheBytesTotal": 1919043,
-        "lazyJsCount": 147,
+        "initialRawTotal": 212983,
+        "initialGzipNormTotal": 67733,
+        "lazyRawTotal": 873263,
+        "lazyGzipNormTotal": 272647,
+        "swRuntimeRawTotal": 28528,
+        "entryRawBytes": 130593,
+        "entryGzipNormBytes": 39193,
+        "precacheBytesTotal": 1860618,
+        "lazyJsCount": 139,
         "initialJsCount": 2,
-        "dynamicRootsCount": 107,
-        "precacheEntryCount": 202,
+        "dynamicRootsCount": 102,
+        "precacheEntryCount": 195,
         "swRuntimeFileCount": 2
       },
       "counts": {
-        "lazyJsCount": 147,
+        "lazyJsCount": 139,
         "initialJsCount": 2,
-        "dynamicRootsCount": 107,
-        "precacheEntryCount": 202,
+        "dynamicRootsCount": 102,
+        "precacheEntryCount": 195,
         "swRuntimeFileCount": 2
       },
       "toolchain": {

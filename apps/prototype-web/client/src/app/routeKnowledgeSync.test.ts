@@ -25,13 +25,18 @@ function readRepoFile(relative: string): string {
 }
 
 const routerSource = readRepoFile("./MicroRouter.tsx");
+/* لوحة الإدارة — الخطوة 3 (أ.3 بقرار D-010): جدول مسارات الإدارة انتقل إلى
+ * فرع الموجّه الإداري المستقل AdminRouter.tsx (الإطار الإداري بدل
+ * MicroAppShell) — جدول المسارات الحي هو الملفان معاً. */
+const adminRouterSource = readRepoFile("./AdminRouter.tsx");
 const classifierSource = readRepoFile("./routeClassifier.ts");
 
-/** استخراج أنماط المسارات من مصدر الموجّه — فشل التحليل يُعلن بصوت عالٍ. */
+/** استخراج أنماط المسارات من مصدر موجّه — فشل التحليل يُعلن بصوت عالٍ
+ * (جدول الإدارة ملف صغير بثلاثة أنماط، فالفحص الأدنى للمجموع لا لكل ملف). */
 function extractRoutePatterns(source: string): string[] {
   const patterns = [...source.matchAll(/<Route\s+path="([^"]+)"/g)].map(match => match[1]);
-  if (patterns.length < 40) {
-    throw new Error(`route table parse failed: only ${patterns.length} routes extracted`);
+  if (patterns.length === 0) {
+    throw new Error("route table parse failed: no routes extracted");
   }
   return patterns;
 }
@@ -227,6 +232,9 @@ const SURFACE_ROUTES: readonly string[] = [
   /* المهمة 5 (10/12/2026): شاشة إعدادات الإدارة — سطح إداري بفعل حفظ
    * مؤكد (قائمة مختبِرين)؛ ليست محرر مدخلات عميقًا فتبقي الشريط. */
   "/admin/settings",
+  /* لوحة الإدارة — الخطوة 3 (أ.7): صفحة السجل /admin/audit — قارئ إداري
+   * بفلاتر داخل الإطار الإداري المستقل (AdminRouter)؛ سطح قراءة. */
+  "/admin/audit",
   "/finance",
   /* UNIT-013 (تنفيذ S15 بالأمر الموحد §5): مسار «المزيد» القديم بقي حيًا
    * كإحالة إلى المالية (AF-AC09: الروابط القديمة محفوظة) — لا صفحة أكثر
@@ -379,7 +387,10 @@ function checkEditorReturnCoverage(
   return violations;
 }
 
-const routerPatterns = extractRoutePatterns(routerSource);
+const routerPatterns = extractRoutePatterns(routerSource).concat(extractRoutePatterns(adminRouterSource));
+if (routerPatterns.length < 40) {
+  throw new Error(`route table parse failed: only ${routerPatterns.length} routes extracted`);
+}
 const deepPatterns = extractDeepPatternLiterals(classifierSource);
 
 describe("route knowledge synchronization (Group 8, STR-010)", () => {

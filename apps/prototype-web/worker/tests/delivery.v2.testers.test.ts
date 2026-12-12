@@ -35,6 +35,7 @@ async function grantAdmin(email: string): Promise<void> {
     .run();
 }
 
+/* الخطوة 3 (أ.14.4): السبب إلزامي في PUT الإعدادات — الغلاف يرسله دائماً. */
 function putSetting(cookie: string, key: string, value: unknown): Promise<Response> {
   return worker.fetch(`/api/admin/settings/${key}`, {
     method: "PUT",
@@ -44,7 +45,7 @@ function putSetting(cookie: string, key: string, value: unknown): Promise<Respon
       "x-micro-api": "1",
       cookie,
     },
-    body: JSON.stringify({ value }),
+    body: JSON.stringify({ value, reason: "سبب فحص إعدادات الخطوة 3" }),
   });
 }
 

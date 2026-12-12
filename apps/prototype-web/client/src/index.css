@@ -21,8 +21,6 @@
 @import "./styles/manage-op.css";
 /* صفحة الخصوصية (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2). */
 @import "./styles/privacy.css";
-/* لوحة الإدارة — الإطار (أ.3 بقرار D-010، الخطوة 3): قشرة إدارية فوق توكنات --vf-*. */
-@import "./styles/admin.css";
 
 @custom-variant dark (&:is(.dark *));
 

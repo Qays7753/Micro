@@ -17,11 +17,16 @@
  *  - الحاوية: عمود واحد بعرض كامل على الكمبيوتر والهاتف، والشاشات
  *    المصممة للهاتف بلا ترتيب سطح مكتب يحدّها 720 في وسط المحتوى.
  *  - الحساب العادي يفتح /admin: «هذا الحساب ليس حساب إدارة.» وزر
- *    «ارجع إلى Micro» (أ.2.4). الخادم يبقى الحكم — هذا تنقل وتجربة.
+ *    «ارجع إلى Micro» (أ.2.4). حارس تحويل المدير (أ.2.3) في وحدة
+ *    app/AdminRouteBarrier.tsx الصغيرة. الخادم يبقى الحكم — هذا تنقل
+ *    وتجربة.
  */
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Redirect, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { ChevronDown, LogOut, Menu } from "lucide-react";
+/* أنماط الإطار تسافر مع الشريحة الإدارية الكسولة لا مع حزمة إقلاع
+ * المستخدمين (Vite يقسم CSS بالاستيراد المكوّني كما JS). */
+import "@/styles/admin.css";
 import { getNavigationLabel } from "@/app/navigation";
 import { pathnameOnly } from "@/app/routeClassifier";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -30,41 +35,6 @@ import { Button } from "@/components/primitives";
 /** هل هذا مسار لوحة الإدارة؟ (قرار الفرع في الموجّه — أ.3) */
 export function isAdminPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
-}
-
-/**
- * أ.2.3: حساب الإدارة يُعاد إلى /admin من أي مسار في التطبيق العادي.
- * المستثنى (حتى تصل الإدارة إلى شاشاتها التي يفتحها الشريط الجانبي
- * مؤقتًا خارج الإطار حتى الخطوة 4): مراجعة السوق وكل /v2/admin/*.
- * لا توجد مسارات دخول/خروج في العميل (دخول Google خادمي)، وروابط
- * الوسائط والوثائق في شاشات الإدارة عناوين /api لا مسارات صفحات.
- */
-const ADMIN_BARRIER_EXEMPT: readonly { exact?: string; prefix?: string }[] = [
-  { exact: "/market/review" },
-  { prefix: "/v2/admin/" },
-];
-
-function isAdminBarrierExempt(pathname: string): boolean {
-  return ADMIN_BARRIER_EXEMPT.some(
-    rule =>
-      (rule.exact !== undefined && pathname === rule.exact) ||
-      (rule.prefix !== undefined && pathname.startsWith(rule.prefix)),
-  );
-}
-
-/**
- * الحارس القشري للفرع العادي: يقرأ session.isAdmin على مستوى الموجّه،
- * وحين يتحقق أن الداخل مدير على مسار عادي يعيده إلى /admin. أثناء
- * التحميل وفشل التحقق يعرض المحتوى كما هو (لا حجب ولا ادعاء)، ولغير
- * المدير لا أثر إطلاقًا. الحماية الفعلية خادمية (أ.1/أ.2 من الخطوة 2).
- */
-export function AdminRouteBarrier({ children }: { children: ReactNode }) {
-  const [location] = useLocation();
-  const { session, loading, failed } = useNetworkSession();
-  if (loading || failed || session.isAdmin !== true) return <>{children}</>;
-  const pathname = pathnameOnly(location);
-  if (isAdminPath(pathname) || isAdminBarrierExempt(pathname)) return <>{children}</>;
-  return <Redirect to="/admin" />;
 }
 
 /** بنود الشريط الجانبي بترتيب أ.3 — الشاشات القائمة تفتح كما هي اليوم. */

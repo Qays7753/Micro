@@ -286,7 +286,7 @@ describe("API-01 — the public quantity-check path is rate-limited", () => {
           "x-micro-api": "1",
           cookie: adminCookie,
         },
-        body: JSON.stringify({ value }),
+        body: JSON.stringify({ value, reason: "سبب فحص حدود الخطوة 3" }),
       });
     const planted = await putRateLimits({ quantityChecksPerMinute: 5 });
     expect(planted.status).toBe(200);

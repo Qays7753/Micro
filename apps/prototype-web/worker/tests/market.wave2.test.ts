@@ -354,7 +354,8 @@ describe("Wave 2 Q49/Q146: the hierarchical category tree + admin management", (
           "x-micro-api": "1",
           cookie: adminCookie,
         },
-        body: JSON.stringify({ value }),
+        /* الخطوة 3 (أ.14.4): السبب إلزامي في PUT الإعدادات. */
+        body: JSON.stringify({ value, reason: "سبب فحص تصنيفات الخطوة 3" }),
       });
     // Duplicate ids are refused.
     expect(
@@ -413,6 +414,7 @@ describe("Wave 2 Q49/Q146: the hierarchical category tree + admin management", (
         cookie: adminCookie,
       },
       body: JSON.stringify({
+        reason: "سبب فحص تصنيفات الخطوة 3",
         value: [
           {
             id: "packaging",

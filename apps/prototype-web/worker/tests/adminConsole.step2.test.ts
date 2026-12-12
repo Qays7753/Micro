@@ -778,10 +778,14 @@ describe("أ.12.10 — الإعدادات: القيمة قبل وبعد والس
       value: 60,
     });
     expect(second.status).toBe(400);
-    const shortReason = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
-      value: 60,
-      reason: "  م  ",
-    });
+    const shortReason = await apiPut(
+      adminCookie,
+      "/api/admin/settings/delivery.notifications_retention_days",
+      {
+        value: 60,
+        reason: "  م  ",
+      },
+    );
     expect(shortReason.status).toBe(400);
     const third = await apiPut(adminCookie, "/api/admin/settings/delivery.notifications_retention_days", {
       value: 60,

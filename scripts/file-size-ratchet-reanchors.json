@@ -18125,13 +18125,32 @@
         "band": "WATCH"
       },
       "to": {
-        "nbLoc": 587,
+        "nbLoc": 592,
         "band": "WATCH"
       },
       "reason": "admin console step 3 (a.3 by owner decision D-010): the router-level split that moves every /admin path onto the independent admin shell — the isAdminPath branch check, the AdminRouteBarrier wrap (a.2.3) and the admin shell import replace the two in-shell admin routes and their lazy imports; net +11 nbLOC, no route semantics changed for the regular app; from equals the baseline measurement value (ledger anchor rule: from == baseline value)",
       "authorization": {
         "ownerReview": "Owner build order for the admin console step 3 (D-010) — this entry is part of the step-3 PR diff",
         "trigger": "admin-console-spec-v1.1.md a.2.3/a.3 (D-010); docs/admin/TRACKER.md step 3",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step3-2026-12-12-stylelint-fixture-admin-css",
+      "date": "2026-12-12",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1355,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "admin console step 3 (a.3 by owner decision D-010): the frozen stylelint parity fixture records the live Micro CSS file set; the new admin shell stylesheet (styles/admin.css, zero warnings — frame sidebar/topbar, settings sheet, audit rows over --vf-* tokens only) enters the corpus exactly as every prior surface stylesheet did (manage.css, manage-tracker.css, manage-finance.css, manage-op.css, privacy.css), with the parity pin updated 10->11 files in the same PR",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 3 (D-008/D-010) — part of the step-3 PR diff",
+        "trigger": "Same-PR fixture protocol: a new production CSS file must enter the frozen stylelint runs fixture with its pin updated (precedent M5.3/M5.4/M5.8/OPS-011)",
         "ocRef": "ADMIN-001"
       }
     }
