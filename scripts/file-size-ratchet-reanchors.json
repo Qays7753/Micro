@@ -18305,6 +18305,120 @@
         "trigger": "admin-console-spec-v1.1.md a.4/a.5/a.13 (D-010); docs/admin/TRACKER.md step 4",
         "ocRef": "ADMIN-001"
       }
+    },
+    {
+      "id": "admin-step5-2026-12-12-search-endpoints",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/adminSearch.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 550,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6/a.12 items 5-6): the four admin-only read endpoints in one module — GET /api/admin/search parses the input literally per the a.6 table (email; phone normalized across the local 07 and international 962 forms read from the driver snapshot and the supplier work copy; digits = booking number + listing id together with 10-digit-07 as phone; B-20931 booking v3; lst_ id) returning the three sections capped at 5 with exact-first, GET /api/admin/people/:id with the person's data/roles/listings (admin account: name + mudeer only), GET /api/admin/booking-view/:ref serving the A-09 read fields for a booking not with the administration, and GET /api/admin/listing-view/:id for the market read view — no new table, read-only",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-person-page",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6): the person page /admin/people/:id — data (name, Google email, phone, registration date, account status active/suspended-since), the three roles with their links (project + A-15 booking link, driver with number+status and A-06 log link, supplier with market status and listings each opening the listing view), the sajjaloh link to the person-filtered audit, and the three suspension pairs through the existing flows with a mandatory-reason sheet (identity via the existing panel endpoints, driver suspend via the A-07 flow itself and reactivate via the existing endpoint, market via the existing market review endpoint), refreshing after every decision; admin accounts render name + mudeer only",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-marketreview-read-focus",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/pages/MarketReview.tsx",
+      "from": {
+        "nbLoc": 574,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 795,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6): the focused listing that is NOT in the review queue (opened from search results and the person page rows) now renders the read view with its status and the suspend/unsuspend actions instead of the stale 'no longer awaiting review' dead end, and the embedded sign-in return path points at the canonical /admin/market/review",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-marketreview-unsuspend",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/api/marketReview.ts",
+      "from": {
+        "nbLoc": 454,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 804,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "admin console step 5 (a.6): the listing restore action in the same reviewListing endpoint following the vendor-unsuspend pattern — mandatory reason, CAS on admin_suspended, restores only listings published before suspension (never-published stays out of the publication gate), moderation event + audit + vendor notification; 4 nbLOC over the SPLIT_CANDIDATE band edge — the split decision is deferred to the final gate together with the owner-deferred a.5 unified decision anatomy which reshapes these very screens, documented here rather than trimmed cosmetically",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-admincss-search-person",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/client/src/styles/admin.css",
+      "from": {
+        "nbLoc": 542,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 728,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6): styles for the top-bar search field and its dropdown (sections, options, messages), the person page (facts, roles, listings, the reason sheet), the audit person-filter indicator, and the inline link button — existing tokens only, no new design",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-step5-2026-12-12-routes-step5",
+      "date": "2026-12-12",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 427,
+        "band": "WATCH"
+      },
+      "reason": "admin console step 5 (a.6/a.12 items 5-6): registering the four admin read routes (search, people/:id, booking-view/:ref, listing-view/:id) behind the single admin check inside each handler",
+      "authorization": {
+        "ownerReview": "Owner build order for the admin console step 5 (a.6/a.13 by D-008) — this entry is part of the step-5 PR diff",
+        "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
+        "ocRef": "ADMIN-001"
+      }
     }
   ]
 }

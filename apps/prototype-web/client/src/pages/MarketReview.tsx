@@ -266,7 +266,10 @@ export default function MarketReview({
           title="تسجيل الدخول مطلوب"
           description="أدوات المراجعة للجهة المخولة فقط."
           action={
-            <Button action="secondary" onClick={() => signIn(embedded ? "/admin/market/review" : "/market/review")}>
+            <Button
+              action="secondary"
+              onClick={() => signIn(embedded ? "/admin/market/review" : "/market/review")}
+            >
               الدخول عبر Google
             </Button>
           }

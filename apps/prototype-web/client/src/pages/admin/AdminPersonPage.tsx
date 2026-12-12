@@ -188,7 +188,8 @@ export default function AdminPersonPage() {
       if (target === "identity") await suspendAdminIdentity(identity.identityId, reason.trim());
       if (target === "identity_lift") await liftAdminIdentitySuspension(identity.identityId, reason.trim());
       if (target === "market") await suspendMarketVendor(supplier!.profileId, "suspend", reason.trim());
-      if (target === "market_lift") await suspendMarketVendor(supplier!.profileId, "unsuspend", reason.trim());
+      if (target === "market_lift")
+        await suspendMarketVendor(supplier!.profileId, "unsuspend", reason.trim());
       if (target === "driver_reactivate") await reactivateDeliveryDriver(driver!.profileId, reason.trim());
       setDone("سُجل القرار بسببه في السجل.");
       closeSheet();
@@ -263,7 +264,11 @@ export default function AdminPersonPage() {
             سجله
           </Button>
           {identity.suspended ? (
-            <Button action="save" data-testid="admin-person-lift-open" onClick={() => setSheet("identity_lift")}>
+            <Button
+              action="save"
+              data-testid="admin-person-lift-open"
+              onClick={() => setSheet("identity_lift")}
+            >
               أعد الحساب
             </Button>
           ) : (
@@ -344,9 +349,7 @@ export default function AdminPersonPage() {
       {supplier !== null ? (
         <section className="admin-person-supplier" data-testid="admin-person-supplier">
           <h2>السوق</h2>
-          <p data-testid="admin-person-supplier-status">
-            المورد · {statusLabelOfSupplier(supplier.status)}
-          </p>
+          <p data-testid="admin-person-supplier-status">المورد · {statusLabelOfSupplier(supplier.status)}</p>
           <div className="admin-person-actions">
             {supplier.status === "suspended" ? (
               <Button
@@ -394,7 +397,12 @@ export default function AdminPersonPage() {
 
       {/* ورقة السبب (أ.6): السبب إلزامي (3 أحرف) — لا زر قرار قبلها. */}
       {sheet !== null ? (
-        <section className="admin-person-sheet" role="dialog" aria-label={sheetTitle[sheet]} data-testid="admin-person-sheet">
+        <section
+          className="admin-person-sheet"
+          role="alertdialog"
+          aria-label={sheetTitle[sheet]}
+          data-testid="admin-person-sheet"
+        >
           <h2>{sheetTitle[sheet]}</h2>
           <label className="micro-field">
             <span className="micro-field-label">السبب (إلزامي)</span>

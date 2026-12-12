@@ -185,7 +185,8 @@ async function searchPeople(database: Db, parsed: ParsedAdminSearchQuery): Promi
         row.vendor_status === null || row.vendor_status === undefined ? null : String(row.vendor_status),
     };
     const badges: string[] = [];
-    if (person.driver_no !== null && person.driver_status === "approved") badges.push(`سائق ${person.driver_no}`);
+    if (person.driver_no !== null && person.driver_status === "approved")
+      badges.push(`سائق ${person.driver_no}`);
     if (person.vendor_status !== null && person.vendor_status === "active") badges.push("مورد");
     return {
       identityId: person.id,
@@ -238,7 +239,8 @@ async function searchBookings(database: Db, parsed: ParsedAdminSearchQuery): Pro
       status: String(row.status),
       projectName: String(row.project_name),
       driverName,
-      openCaseId: row.open_case_id === null || row.open_case_id === undefined ? null : String(row.open_case_id),
+      openCaseId:
+        row.open_case_id === null || row.open_case_id === undefined ? null : String(row.open_case_id),
     };
   });
 }
@@ -397,17 +399,16 @@ export async function adminPerson(ctx: RouteContext, auth: AuthenticatedContext)
         ? null
         : {
             profileId: String(driver.id),
-            driverNo: driver.driver_no === null || driver.driver_no === undefined ? null : Number(driver.driver_no),
+            driverNo:
+              driver.driver_no === null || driver.driver_no === undefined ? null : Number(driver.driver_no),
             status: String(driver.status),
           },
-    supplier:
-      supplier === null
-        ? null
-        : { profileId: String(supplier.id), status: String(supplier.status) },
+    supplier: supplier === null ? null : { profileId: String(supplier.id), status: String(supplier.status) },
     projects: projects.results.map(project => ({
       id: String(project.id),
       name: String(project.name),
-      deliverySuspended: project.delivery_suspended_at !== null && project.delivery_suspended_at !== undefined,
+      deliverySuspended:
+        project.delivery_suspended_at !== null && project.delivery_suspended_at !== undefined,
     })),
     listings: listings.map(listing => ({
       id: String(listing.id),

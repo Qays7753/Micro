@@ -77,8 +77,14 @@ export function AdminSearch() {
 
   const trimmed = query.trim();
   /* المدخل القصير (أقل من 3 أحرف لنص): نص الحالة وحده — لا طلب قبلها. */
-  const shortInput = trimmed.length > 0 && trimmed.length < 3 && !trimmed.includes("@") && !/^\d+$/.test(trimmed);
-  const searchable = trimmed.length >= 3 || trimmed.includes("@") || /^\d+$/.test(trimmed) || /^B-\d+$/i.test(trimmed) || /^lst_[A-Za-z0-9_-]+$/.test(trimmed);
+  const shortInput =
+    trimmed.length > 0 && trimmed.length < 3 && !trimmed.includes("@") && !/^\d+$/.test(trimmed);
+  const searchable =
+    trimmed.length >= 3 ||
+    trimmed.includes("@") ||
+    /^\d+$/.test(trimmed) ||
+    /^B-\d+$/i.test(trimmed) ||
+    /^lst_[A-Za-z0-9_-]+$/.test(trimmed);
 
   /* فتح القائمة وإغلاقها مع المدخل نفسه: القصير يفتحها لنصه وحده (بلا
    * أي طلب)، والفارغ يغلقها — والنتائج تفتحها من مسار الطلب أدناه. */
@@ -131,7 +137,6 @@ export function AdminSearch() {
       controller.abort();
       clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trimmed, searchable, session.isAdmin]);
 
   /* الاختصار «/» يركّز الحقل — ما لم يكتب المستخدم في حقل آخر. */
@@ -215,7 +220,12 @@ export function AdminSearch() {
         onKeyDown={onKeyDown}
       />
       {open ? (
-        <div className="admin-search__dropdown" id="admin-search-listbox" role="listbox" data-testid="admin-search-dropdown">
+        <div
+          className="admin-search__dropdown"
+          id="admin-search-listbox"
+          role="listbox"
+          data-testid="admin-search-dropdown"
+        >
           {shortInput ? (
             <p className="admin-search__message" data-testid="admin-search-short">
               اكتب 3 أحرف على الأقل.
@@ -257,7 +267,9 @@ export function AdminSearch() {
                       onClick={() => openRow(row)}
                     >
                       <span className="admin-search__option-label">{row.label}</span>
-                      {row.hint !== null ? <span className="admin-search__option-hint">{row.hint}</span> : null}
+                      {row.hint !== null ? (
+                        <span className="admin-search__option-hint">{row.hint}</span>
+                      ) : null}
                     </button>
                   );
                 })}

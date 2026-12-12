@@ -320,7 +320,10 @@ export async function reviewListing(ctx: RouteContext, auth: AuthenticatedContex
   /* الخطوة 5 (أ.6): «أعد الإعلان» — السبب إلزامي في الإعادة كما في الرفع
    * (أ.14 قرار 3: قرار بلا توثيق لا يبقى في السجل الدائم). */
   if (
-    (action === "changes_requested" || action === "reject" || action === "admin_suspend" || action === "unsuspend") &&
+    (action === "changes_requested" ||
+      action === "reject" ||
+      action === "admin_suspend" ||
+      action === "unsuspend") &&
     !reason
   ) {
     throw new HttpError(400, "bad_request", { field: "reason" });

@@ -74,12 +74,7 @@ import { registerAdminAuditRoutes } from "./api/adminAudit.ts";
 import { adminAwaitingQueue } from "./api/adminAwaiting.ts";
 /* لوحة الإدارة — الخطوة 5 (أ.6): نقطة البحث الواحدة ونقطة الشخص وعرض
  * الحجز للقراءة وعرض الإعلان — قراءات وحدها على الجداول القائمة. */
-import {
-  adminBookingView,
-  adminListingView,
-  adminPerson,
-  adminSearch,
-} from "./api/adminSearch.ts";
+import { adminBookingView, adminListingView, adminPerson, adminSearch } from "./api/adminSearch.ts";
 import { getPushConfig, registerPushSubscription, removePushSubscription } from "./webPush.ts";
 
 /** Resolve the session then run the handler with it (uniform auth guard). */

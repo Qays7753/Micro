@@ -148,7 +148,13 @@ const BOOKING_VIEW = {
     adminNote: null,
   },
   owner: { identityId: "idt-owner", name: "صاحب المشروع", phone: "962790000002" },
-  driver: { identityId: "idt-person-1", profileId: "drv-1", driverNo: 1042, name: "شخص الصفات الثلاث", phone: "962790000010" },
+  driver: {
+    identityId: "idt-person-1",
+    profileId: "drv-1",
+    driverNo: 1042,
+    name: "شخص الصفات الثلاث",
+    phone: "962790000010",
+  },
   openCase: null,
 };
 
@@ -350,7 +356,7 @@ describe("صفحة الشخص (أ.6)", () => {
         args => typeof args[0] === "string" && (args[0] as string).startsWith("/api/admin/audit"),
       );
       expect(call).toBeDefined();
-      expect((call![0] as string)).toContain("person=idt-person-1");
+      expect(call![0] as string).toContain("person=idt-person-1");
     });
     expect(await screen.findByTestId("admin-audit-person-filter")).toBeTruthy();
   });
@@ -380,7 +386,8 @@ describe("صفحة الشخص (أ.6)", () => {
     fireEvent.click(screen.getByTestId("admin-person-confirm"));
     await waitFor(() => {
       const call = apiMocks.apiFetch.mock.calls.find(
-        args => typeof args[0] === "string" && (args[0] as string).startsWith("/api/market/review/profile/sup-1"),
+        args =>
+          typeof args[0] === "string" && (args[0] as string).startsWith("/api/market/review/profile/sup-1"),
       );
       expect(call).toBeDefined();
     });

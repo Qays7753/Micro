@@ -122,7 +122,13 @@ export interface AdminBookingViewResponse {
     adminNote: string | null;
   };
   owner: { identityId: string; name: string | null; phone: string | null };
-  driver: { identityId: string; profileId: string; driverNo: number | null; name: string | null; phone: string | null };
+  driver: {
+    identityId: string;
+    profileId: string;
+    driverNo: number | null;
+    name: string | null;
+    phone: string | null;
+  };
   openCase: { caseId: string; kind: string } | null;
 }
 
@@ -179,7 +185,11 @@ export async function liftAdminIdentitySuspension(identityId: string, reason: st
   });
 }
 
-export async function suspendMarketVendor(supplierProfileId: string, action: "suspend" | "unsuspend", reason: string): Promise<void> {
+export async function suspendMarketVendor(
+  supplierProfileId: string,
+  action: "suspend" | "unsuspend",
+  reason: string,
+): Promise<void> {
   await apiFetch(`/api/market/review/profile/${encodeURIComponent(supplierProfileId)}`, {
     method: "POST",
     body: JSON.stringify({ action, reason }),

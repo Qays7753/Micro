@@ -123,29 +123,28 @@ async function seedPublishedVendor(): Promise<{
 }
 
 describe("نقطة البحث الخادمية — المدير وحده وتفسير المدخل وحدوده", () => {
-  it(
-    "الضيف 401 وغير المدير 403 على النقاط الأربع، والمدير يقرأ",
-    { timeout: 30_000 },
-    async () => {
-      const guestSearch = await apiGet(worker, null, "/api/admin/search?q=anything");
-      expect(guestSearch.status).toBe(401);
-      const stranger = await signInAs(worker, { sub: "search-stranger", email: "search-stranger@example.test" });
-      for (const path of [
-        "/api/admin/search?q=anything",
-        "/api/admin/people/none",
-        "/api/admin/booking-view/1",
-        "/api/admin/listing-view/lst_none",
-      ]) {
-        const refused = await apiGet(worker, stranger.cookieHeader, path);
-        expect(refused.status).toBe(403);
-        expect(((await refused.json()) as { error: { details?: { reason?: string } } }).error.details?.reason).toBe(
-          "admin_only",
-        );
-      }
-      const adminSearch = await searchFor("anything");
-      expect(adminSearch.status).toBe(200);
-    },
-  );
+  it("الضيف 401 وغير المدير 403 على النقاط الأربع، والمدير يقرأ", { timeout: 30_000 }, async () => {
+    const guestSearch = await apiGet(worker, null, "/api/admin/search?q=anything");
+    expect(guestSearch.status).toBe(401);
+    const stranger = await signInAs(worker, {
+      sub: "search-stranger",
+      email: "search-stranger@example.test",
+    });
+    for (const path of [
+      "/api/admin/search?q=anything",
+      "/api/admin/people/none",
+      "/api/admin/booking-view/1",
+      "/api/admin/listing-view/lst_none",
+    ]) {
+      const refused = await apiGet(worker, stranger.cookieHeader, path);
+      expect(refused.status).toBe(403);
+      expect(
+        ((await refused.json()) as { error: { details?: { reason?: string } } }).error.details?.reason,
+      ).toBe("admin_only");
+    }
+    const adminSearch = await searchFor("anything");
+    expect(adminSearch.status).toBe(200);
+  });
 
   it(
     "تفسير المدخل: إيميل واسم وهاتف بثلاث صيغ موحدة — والهاتف بالصيغتين معاً",
@@ -233,48 +232,44 @@ describe("نقطة البحث الخادمية — المدير وحده وتف�
     },
   );
 
-  it(
-    "الحد 5 لكل قسم، والمطابقة التامة أولاً",
-    { timeout: 60_000 },
-    async () => {
-      const { listingId, workspaceId } = await seedPublishedVendor();
-      const db = await rawDb(worker);
-      const vendorId = await identityIdOf("search-vendor@example.test");
-      /* ستة أشخاص يحملون المدخل نفسه — واحد منهم مطابقة تامة
-       * يتصدر (اسمه يساوي المدخل حرفياً والباقية تحمله جزءاً). */
-      for (let index = 0; index < 6; index += 1) {
-        const name = index === 0 ? "مطابق تام" : `مطابق تام رقم ${index}`;
-        await db
-          .prepare(
-            "INSERT INTO network_identity (id, google_sub, email, email_verified, display_name, created_at, last_seen_at) " +
-              "VALUES (?, ?, ?, 0, ?, ?, ?)",
-          )
-          .bind(`idt-lim-${index}`, `lim-${index}`, `lim-${index}@example.test`, name, 1000 + index, 1000)
-          .run();
-      }
-      const peopleSearch = await searchFor("مطابق تام");
-      const peopleBody = (await peopleSearch.json()) as SearchBody;
-      expect(peopleBody.people).toHaveLength(5);
-      expect(peopleBody.people[0]!.displayName).toBe("مطابق تام");
-      expect(peopleBody.people[0]!.exact).toBe(true);
-      /* ستة إعلانات ببادئة معرّف واحدة — خمسة تعود والتامة أولاً. */
-      const prefix = listingId.slice(0, -4);
-      for (let index = 0; index < 6; index += 1) {
-        await db
-          .prepare(
-            "INSERT INTO supplier_listing (id, supplier_profile_id, identity_id, title, category, governorate, description, work_copy_json, status, revision_status, price_mode, price_micro_jod, price_basis_json, quantity_unit, min_quantity_milli, quantity_step_milli, availability_status, availability_confirmed_at, freshness_state, contact_channel_json, created_at, updated_at) " +
-              "VALUES (?, (SELECT id FROM supplier_profile WHERE identity_id = ? LIMIT 1), ?, ?, 'packaging', 'عمان', 'وصف', '{}', 'draft', 'none', 'fixed', '1000000', NULL, 'حبة', '1000', '500', 'available', 1000, 'fresh', '{}', 1000, 1000)",
-          )
-          .bind(`${prefix}${index.toString(16).padStart(4, "0")}`, vendorId, vendorId, `إعلان حد ${index}`)
-          .run();
-      }
-      const listingSearch = await searchFor(prefix);
-      const listingBody = (await listingSearch.json()) as SearchBody;
-      expect(listingBody.parsed.kind).toBe("listing_id");
-      expect(listingBody.listings).toHaveLength(5);
-      expect(listingBody.listings[0]!.listingId).toBe(listingId);
-    },
-  );
+  it("الحد 5 لكل قسم، والمطابقة التامة أولاً", { timeout: 60_000 }, async () => {
+    const { listingId, workspaceId } = await seedPublishedVendor();
+    const db = await rawDb(worker);
+    const vendorId = await identityIdOf("search-vendor@example.test");
+    /* ستة أشخاص يحملون المدخل نفسه — واحد منهم مطابقة تامة
+     * يتصدر (اسمه يساوي المدخل حرفياً والباقية تحمله جزءاً). */
+    for (let index = 0; index < 6; index += 1) {
+      const name = index === 0 ? "مطابق تام" : `مطابق تام رقم ${index}`;
+      await db
+        .prepare(
+          "INSERT INTO network_identity (id, google_sub, email, email_verified, display_name, created_at, last_seen_at) " +
+            "VALUES (?, ?, ?, 0, ?, ?, ?)",
+        )
+        .bind(`idt-lim-${index}`, `lim-${index}`, `lim-${index}@example.test`, name, 1000 + index, 1000)
+        .run();
+    }
+    const peopleSearch = await searchFor("مطابق تام");
+    const peopleBody = (await peopleSearch.json()) as SearchBody;
+    expect(peopleBody.people).toHaveLength(5);
+    expect(peopleBody.people[0]!.displayName).toBe("مطابق تام");
+    expect(peopleBody.people[0]!.exact).toBe(true);
+    /* ستة إعلانات ببادئة معرّف واحدة — خمسة تعود والتامة أولاً. */
+    const prefix = listingId.slice(0, -4);
+    for (let index = 0; index < 6; index += 1) {
+      await db
+        .prepare(
+          "INSERT INTO supplier_listing (id, supplier_profile_id, identity_id, title, category, governorate, description, work_copy_json, status, revision_status, price_mode, price_micro_jod, price_basis_json, quantity_unit, min_quantity_milli, quantity_step_milli, availability_status, availability_confirmed_at, freshness_state, contact_channel_json, created_at, updated_at) " +
+            "VALUES (?, (SELECT id FROM supplier_profile WHERE identity_id = ? LIMIT 1), ?, ?, 'packaging', 'عمان', 'وصف', '{}', 'draft', 'none', 'fixed', '1000000', NULL, 'حبة', '1000', '500', 'available', 1000, 'fresh', '{}', 1000, 1000)",
+        )
+        .bind(`${prefix}${index.toString(16).padStart(4, "0")}`, vendorId, vendorId, `إعلان حد ${index}`)
+        .run();
+    }
+    const listingSearch = await searchFor(prefix);
+    const listingBody = (await listingSearch.json()) as SearchBody;
+    expect(listingBody.parsed.kind).toBe("listing_id");
+    expect(listingBody.listings).toHaveLength(5);
+    expect(listingBody.listings[0]!.listingId).toBe(listingId);
+  });
 
   it("لا نتائج صادقة، والمدخل القصير لنص الاسم يُرفض", { timeout: 30_000 }, async () => {
     const empty = await searchFor("اسم لا وجود له إطلاقاً");
@@ -285,9 +280,9 @@ describe("نقطة البحث الخادمية — المدير وحده وتف�
     expect(emptyBody.listings).toHaveLength(0);
     const short = await searchFor("قس");
     expect(short.status).toBe(400);
-    expect(((await short.json()) as { error?: { details?: { reason?: string } } }).error?.details?.reason).toBe(
-      "query_too_short",
-    );
+    expect(
+      ((await short.json()) as { error?: { details?: { reason?: string } } }).error?.details?.reason,
+    ).toBe("query_too_short");
   });
 });
 
@@ -331,11 +326,16 @@ describe("عرض الحجز للقراءة ونقطة الشخص", () => {
       /* بلاغ الحجز يفتح حالة إدارية — فتعود مع صف البحث وعرض الحجز. */
       const projects = await apiGet(worker, owner.cookieHeader, "/api/delivery-v2/projects");
       const projectId = ((await projects.json()) as { projects: { id: string }[] }).projects[0]!.id;
-      const filed = await apiPost(worker, owner.cookieHeader, `/api/delivery-v2/bookings/${bookingId}/report`, {
-        projectId,
-        reasonKey: "rude_behavior",
-        note: "بلاغ لحجز عرض البحث",
-      });
+      const filed = await apiPost(
+        worker,
+        owner.cookieHeader,
+        `/api/delivery-v2/bookings/${bookingId}/report`,
+        {
+          projectId,
+          reasonKey: "rude_behavior",
+          note: "بلاغ لحجز عرض البحث",
+        },
+      );
       expect(filed.status).toBe(200);
       const casedSearch = (await (await searchFor(String(bookingNo))).json()) as SearchBody;
       expect(casedSearch.bookings[0]!.openCaseId).not.toBeNull();
@@ -372,9 +372,17 @@ describe("عرض الحجز للقراءة ونقطة الشخص", () => {
       /* صاحب المشروع: مشروعه معه. */
       const owner = await signInAs(worker, { sub: "search-powner", email: "search-powner@example.test" });
       const ownerWorkspace = await createWorkspace(worker, owner.cookieHeader, "مشروع شخص البحث");
-      await setupExecutionPair(worker, owner.cookieHeader, driver.cookie, driver.driverProfileId, ownerWorkspace);
+      await setupExecutionPair(
+        worker,
+        owner.cookieHeader,
+        driver.cookie,
+        driver.driverProfileId,
+        ownerWorkspace,
+      );
       const ownerId = await identityIdOf("search-powner@example.test");
-      const ownerPerson = (await (await apiGet(worker, adminCookie, `/api/admin/people/${ownerId}`)).json()) as {
+      const ownerPerson = (await (
+        await apiGet(worker, adminCookie, `/api/admin/people/${ownerId}`)
+      ).json()) as {
         driver: null;
         projects: { id: string; name: string; deliverySuspended: boolean }[];
       };
@@ -384,7 +392,9 @@ describe("عرض الحجز للقراءة ونقطة الشخص", () => {
       /* المورد: حالته في السوق وقائمة إعلاناته. */
       const { listingId } = await seedPublishedVendor();
       const vendorId = await identityIdOf("search-vendor@example.test");
-      const vendorPerson = (await (await apiGet(worker, adminCookie, `/api/admin/people/${vendorId}`)).json()) as {
+      const vendorPerson = (await (
+        await apiGet(worker, adminCookie, `/api/admin/people/${vendorId}`)
+      ).json()) as {
         supplier: { status: string } | null;
         listings: { id: string; title: string; status: string }[];
       };
@@ -473,10 +483,15 @@ describe("«أوقف الإعلان» و«أعد الإعلان» — السبب
         action: "admin_suspend",
         reason: "سبب الإيقاف",
       });
-      const neverPublished = await apiPost(worker, adminCookie, `/api/market/review/listing/${unPublishedId}`, {
-        action: "unsuspend",
-        reason: "سبب الإعادة",
-      });
+      const neverPublished = await apiPost(
+        worker,
+        adminCookie,
+        `/api/market/review/listing/${unPublishedId}`,
+        {
+          action: "unsuspend",
+          reason: "سبب الإعادة",
+        },
+      );
       expect(neverPublished.status).toBe(409);
       expect(
         ((await neverPublished.json()) as { error: { details?: { reason?: string } } }).error.details?.reason,
@@ -486,53 +501,55 @@ describe("«أوقف الإعلان» و«أعد الإعلان» — السبب
 });
 
 describe("فلتر الشخص في السجل", () => {
-  it(
-    "يجمع موضوعات الشخص كلها ويستثني قرارات غيره",
-    { timeout: 60_000 },
-    async () => {
-      const { identityId: vendorId } = await seedPublishedVendor();
-      const other = await signInAs(worker, { sub: "search-other", email: "search-other@example.test" });
-      const otherId = await identityIdOf("search-other@example.test");
-      /* ثلاثة قرارات عن الشخص نفسه: هويته ومورده وإعلانه. */
-      await apiPost(worker, adminCookie, `/api/admin/panel/identities/${otherId}/suspend`, {
-        reason: "سبب اختبار الفلتر",
-      });
-      await apiPost(worker, adminCookie, `/api/admin/panel/identities/${otherId}/lift-suspension`, {
-        reason: "سبب اختبار الفلتر",
-      });
-      const db = await rawDb(worker);
-      const profileId = (
-        await db.prepare("SELECT id FROM supplier_profile WHERE identity_id = ?").bind(vendorId).first<{ id: string }>()
-      )?.id;
-      await apiPost(worker, adminCookie, `/api/market/review/profile/${profileId}`, {
-        action: "suspend",
-        reason: "سبب إيقاف مورد الفلتر",
-      });
-      const listingId = (
-        await db.prepare("SELECT id FROM supplier_listing WHERE supplier_profile_id = ?").bind(profileId!).first<{ id: string }>()
-      )?.id;
-      await apiPost(worker, adminCookie, `/api/market/review/listing/${listingId}`, {
-        action: "admin_suspend",
-        reason: "سبب إيقاف إعلان الفلتر",
-      });
-      /* فلتر الشخص: قرارات المورد الثلاثة كلها (هويته عبر الإيقاف لاحقاً
-       * ليست هنا — هوية الشخص الآخر)، ولا شيء من قرارات غيره. */
-      const vendorLog = (await (
-        await apiGet(worker, adminCookie, `/api/admin/audit?person=${vendorId}`)
-      ).json()) as { events: { action: string; objectId: string }[] };
-      const vendorActions = vendorLog.events.map(event => event.action);
-      expect(vendorActions).toContain("review_profile_suspend");
-      expect(vendorActions).toContain("review_listing_admin_suspend");
-      expect(vendorLog.events.every(event => event.objectId !== null)).toBe(true);
-      /* الشخص الآخر: قراراته وحده (إيقاف هويته ورفعه) ولا قرار للمورد. */
-      const otherLog = (await (
-        await apiGet(worker, adminCookie, `/api/admin/audit?person=${otherId}`)
-      ).json()) as { events: { action: string }[] };
-      const otherActions = otherLog.events.map(event => event.action);
-      expect(otherActions).toContain("identity_suspended");
-      expect(otherActions).toContain("identity_suspension_lifted");
-      expect(otherActions).not.toContain("review_profile_suspend");
-      expect(otherActions).not.toContain("review_listing_admin_suspend");
-    },
-  );
+  it("يجمع موضوعات الشخص كلها ويستثني قرارات غيره", { timeout: 60_000 }, async () => {
+    const { identityId: vendorId } = await seedPublishedVendor();
+    const other = await signInAs(worker, { sub: "search-other", email: "search-other@example.test" });
+    const otherId = await identityIdOf("search-other@example.test");
+    /* ثلاثة قرارات عن الشخص نفسه: هويته ومورده وإعلانه. */
+    await apiPost(worker, adminCookie, `/api/admin/panel/identities/${otherId}/suspend`, {
+      reason: "سبب اختبار الفلتر",
+    });
+    await apiPost(worker, adminCookie, `/api/admin/panel/identities/${otherId}/lift-suspension`, {
+      reason: "سبب اختبار الفلتر",
+    });
+    const db = await rawDb(worker);
+    const profileId = (
+      await db
+        .prepare("SELECT id FROM supplier_profile WHERE identity_id = ?")
+        .bind(vendorId)
+        .first<{ id: string }>()
+    )?.id;
+    await apiPost(worker, adminCookie, `/api/market/review/profile/${profileId}`, {
+      action: "suspend",
+      reason: "سبب إيقاف مورد الفلتر",
+    });
+    const listingId = (
+      await db
+        .prepare("SELECT id FROM supplier_listing WHERE supplier_profile_id = ?")
+        .bind(profileId!)
+        .first<{ id: string }>()
+    )?.id;
+    await apiPost(worker, adminCookie, `/api/market/review/listing/${listingId}`, {
+      action: "admin_suspend",
+      reason: "سبب إيقاف إعلان الفلتر",
+    });
+    /* فلتر الشخص: قرارات المورد الثلاثة كلها (هويته عبر الإيقاف لاحقاً
+     * ليست هنا — هوية الشخص الآخر)، ولا شيء من قرارات غيره. */
+    const vendorLog = (await (
+      await apiGet(worker, adminCookie, `/api/admin/audit?person=${vendorId}`)
+    ).json()) as { events: { action: string; objectId: string }[] };
+    const vendorActions = vendorLog.events.map(event => event.action);
+    expect(vendorActions).toContain("review_profile_suspend");
+    expect(vendorActions).toContain("review_listing_admin_suspend");
+    expect(vendorLog.events.every(event => event.objectId !== null)).toBe(true);
+    /* الشخص الآخر: قراراته وحده (إيقاف هويته ورفعه) ولا قرار للمورد. */
+    const otherLog = (await (
+      await apiGet(worker, adminCookie, `/api/admin/audit?person=${otherId}`)
+    ).json()) as { events: { action: string }[] };
+    const otherActions = otherLog.events.map(event => event.action);
+    expect(otherActions).toContain("identity_suspended");
+    expect(otherActions).toContain("identity_suspension_lifted");
+    expect(otherActions).not.toContain("review_profile_suspend");
+    expect(otherActions).not.toContain("review_listing_admin_suspend");
+  });
 });

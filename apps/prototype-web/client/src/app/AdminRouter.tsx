@@ -26,7 +26,7 @@ const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage"));
 const AdminAuditPage = lazy(() => import("@/pages/admin/AdminAuditPage"));
 /* الخطوة 5 (أ.6): صفحة الشخص وعرض الحجز للقراءة. */
 const AdminPersonPage = lazy(() => import("@/pages/admin/AdminPersonPage"));
-const AdminBookingViewPage = lazy(() => import("@/pages/delivery/AdminBookingViewPage"));
+const AdminBookingViewPage = lazy(() => import("@/pages/admin/AdminBookingViewPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 /* أ.13 (الخطوة 4): الشاشات القائمة نفسها تدخل الإطار — بلا نسخ. مراجعة
  * السوق بوضع التضمين (زر «رجوع» يختفي لأن الإطار يوفر التنقل). */
@@ -100,7 +100,10 @@ export function AdminRouter() {
           </Route>
           {/* الخطوة 5 (أ.6/أ.11 البند 5): عرض الحجز للقراءة — الشاشة نفسها بلا
            * شريط قرار للحجز الذي ليس لدى الإدارة. */}
-          <Route path="/admin/delivery/bookings/:bookingNo" component={requireSession(AdminBookingViewPage)} />
+          <Route
+            path="/admin/delivery/bookings/:bookingNo"
+            component={requireSession(AdminBookingViewPage)}
+          />
           {/* أ.13: السوق والتوصيل داخل الإطار — الشاشات القائمة نفسها. */}
           <Route path="/admin/market/review" component={() => <MarketReview embedded />} />
           {/* الخطوة 5 (أ.6): عرض الإعلان المركز — من البحث وصفوف إعلانات الشخص. */}
