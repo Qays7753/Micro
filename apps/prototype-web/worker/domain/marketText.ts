@@ -1,0 +1,52 @@
+/**
+ * Market Arabic text normalization (سوق Micro — الموجة 0، أمر
+ * docs/market/orders/wave-0.md الخطوة 4؛ القواعد من الكونسبت §10.1
+ * ومواصفة الشاشات M-16):
+ * - أ إ آ ا حرف واحد، وكذلك ة ه، وكذلك ى ي.
+ * - التشكيل يُتجاهل (مع تطويل الكلمة ـ).
+ * - الأرقام العربية والإنجليزية متكافئة.
+ * - توحيد المسافات (مسافة واحدة، وحذف الفراغ في الطرفين).
+ * مدخل واحد نقي بلا HTTP ولا تخزين — يُستعمل في البحث والفهرسة
+ * (title_norm وdescription_norm) وبحث المناطق بالاسم اللاتيني.
+ */
+
+/** أرقام عربية-هندية (٠-٩) وممدودة (۰-۹) إلى لاتينية. */
+const ARABIC_DIGITS: Record<string, string> = {};
+for (let code = 0x0660; code <= 0x0669; code += 1) {
+  ARABIC_DIGITS[String.fromCharCode(code)] = String(code - 0x0660);
+}
+for (let code = 0x06f0; code <= 0x06f9; code += 1) {
+  ARABIC_DIGITS[String.fromCharCode(code)] = String(code - 0x06f0);
+}
+
+/** توحيد الحروف: الهمزات على الألف ألفاً، والتاء المربوطة هاءً، وألى ياءً. */
+const LETTER_UNIFICATION: Record<string, string> = {
+  "\u0623": "\u0627", // أ -> ا
+  "\u0625": "\u0627", // إ -> ا
+  "\u0622": "\u0627", // آ -> ا
+  "\u0671": "\u0627", // ٱ (ألف وصل) -> ا
+  "\u0629": "\u0647", // ة -> ه
+  "\u0649": "\u064a", // ى -> ي
+};
+
+/** تشكيل وتطويل وحروف صفرية العرض — تُحذف قبل توحيد المسافات. */
+const STRIP_PATTERN = /[\u064b-\u065f\u0670\u0640\u200b-\u200f\u2060\ufeff]/g;
+
+/**
+ * Normalize a string for market search and indexing. Pure: no I/O, no locale
+ * services, idempotent (normalize(normalize(x)) === normalize(x)).
+ */
+export function normalizeArabicText(input: string): string {
+  if (typeof input !== "string" || input.length === 0) return "";
+  let text = input;
+  for (const [digit, latin] of Object.entries(ARABIC_DIGITS)) {
+    text = text.split(digit).join(latin);
+  }
+  text = text.replace(STRIP_PATTERN, "");
+  for (const [from, to] of Object.entries(LETTER_UNIFICATION)) {
+    text = text.split(from).join(to);
+  }
+  // Latin names like «khalda» must match «Khalda» (concept §7.2).
+  text = text.toLowerCase();
+  return text.replace(/\s+/g, " ").trim();
+}

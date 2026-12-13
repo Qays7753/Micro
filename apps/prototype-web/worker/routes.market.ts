@@ -1,6 +1,7 @@
 /**
  * Market route registration (EX-D18 — contract 20).
  */
+import { refCategories, refCities, refMeta } from "./api/marketRef.ts";
 import {
   browseListings,
   checkQuantity,
@@ -30,6 +31,13 @@ import { authedRoute, moduleGated } from "./routes.ts";
 import type { ApiRouter } from "./router.ts";
 
 export function registerMarketRoutes(router: ApiRouter): void {
+  // Market v2 reference endpoints (wave 0 — docs/market/orders/wave-0.md §4):
+  // three PUBLIC reads (no auth), guest-rate-limited like the rest of the
+  // market, short-cached. Additive only — nothing below touches any existing
+  // market route.
+  router.get("api/market/ref/cities", ctx => refCities(ctx));
+  router.get("api/market/ref/categories", ctx => refCategories(ctx));
+  router.get("api/market/ref/meta", ctx => refMeta(ctx));
   router.get("api/market/listings", ctx => browseListings(ctx));
   router.get("api/market/listings/:id", ctx => listingDetail(ctx));
   router.get("api/market/meta", ctx => marketMeta(ctx));
