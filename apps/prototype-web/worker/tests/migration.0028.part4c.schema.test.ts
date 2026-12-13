@@ -134,7 +134,9 @@ describe("4ج: 0028 — بيانات الحالة المتوقعة لشواهد 
       .readdirSync(migrationsDir)
       .filter(n => n.endsWith(".sql"))
       .sort();
-    expect(names[names.length - 1]).toBe("0028_delivery_v2_part4c.sql");
+    expect(names[names.length - 1]).toBe(
+      "0030_market_v2_seed.sql",
+    ); /* الموجة 0 (سوق Micro): أضيف 0029_market_v2_foundation.sql و0030_market_v2_seed.sql بعده، فآخر ملف صار 0030. */
     for (const file of names) {
       for (const statement of runnerStatements(migrationSql(file))) {
         await client.unsafe(statement);

@@ -120,7 +120,10 @@ export async function refCategories(ctx: RouteContext): Promise<Response> {
     bucket.push({ id: valueRow.id, value: valueRow.value });
     valuesByProperty.set(valueRow.property_id, bucket);
   }
-  const propertiesByCategory = new Map<number, { id: number; name: string; values: { id: number; value: string }[] }[]>();
+  const propertiesByCategory = new Map<
+    number,
+    { id: number; name: string; values: { id: number; value: string }[] }[]
+  >();
   for (const property of properties.results) {
     const bucket = propertiesByCategory.get(property.category_id) ?? [];
     bucket.push({
