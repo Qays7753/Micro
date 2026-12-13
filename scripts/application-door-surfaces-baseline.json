@@ -400,6 +400,8 @@
     },
     "market": {
       "value": [
+        "MK_STRINGS_AR",
+        "MK_STRING_KEYS",
         "attachListingMedia",
         "browseMarketListings",
         "confirmListingAvailability",
@@ -413,11 +415,17 @@
         "fetchVendorOverview",
         "formatMicroJodAsJod",
         "listingLifecycleAction",
+        "marketUnitForms",
+        "normalizeArabicText",
         "putMarketCategories",
+        "quantityWithUnit",
         "reportListing",
         "revealSupplierPhone",
         "submitListing",
+        "t",
+        "tf",
         "toggleSavedListing",
+        "unitFormsFor",
         "updateListingDraft",
         "uploadListingImage",
         "upsertVendorProfile"
@@ -429,6 +437,8 @@
         "ListingVariant",
         "MarketCategoryNode",
         "MarketMeta",
+        "MarketUnitForms",
+        "MkStringKey",
         "PublicListingDetail",
         "PublicListingSummary",
         "VendorListingDraft",
@@ -553,6 +563,18 @@
         "RestoreResult",
         "TransferPreview",
         "TransferSummary"
+      ],
+      "wildcards": []
+    },
+    "market/strings": {
+      "value": [
+        "MK_STRINGS_AR",
+        "MK_STRING_KEYS",
+        "t",
+        "tf"
+      ],
+      "type": [
+        "MkStringKey"
       ],
       "wildcards": []
     }

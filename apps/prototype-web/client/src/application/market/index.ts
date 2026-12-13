@@ -48,3 +48,17 @@ export type {
 } from "./marketService";
 export { estimateMaterialValue, formatMicroJodAsJod } from "./marketEstimate";
 export type { EstimateInput, EstimateResult } from "./marketEstimate";
+
+/*
+ * الموجة 1 (سوق Micro — docs/market/orders/wave-1.md، 14/12/2026): توسيع
+ * مقصود مؤرخ — باب نصوص السوق (strings بيت فرعي ببابه المستقل) وصيغ
+ * الوحدات (3.6) والتطبيع العربي (مطابقة M-16 على الجهاز) تُصدَّر من باب
+ * السوق كي تستوردها مكوّنات التصفح من الباب وحده (R6/STR-615)، والبيت
+ * الفرعي strings له سطحه المسجل في أساس الأبواب. لا كتابة تخزين محلي
+ * هنا؛ عمليات البحث الأخيرة (M-16) على الجهاز في وحدة مستقلة لاحقة.
+ */
+export { MK_STRING_KEYS, MK_STRINGS_AR, t, tf } from "./strings";
+export type { MkStringKey } from "./strings";
+export { marketUnitForms, quantityWithUnit, unitFormsFor } from "./marketUnits";
+export type { MarketUnitForms } from "./marketUnits";
+export { normalizeArabicText } from "./marketText";

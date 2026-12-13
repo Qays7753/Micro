@@ -1,0 +1,173 @@
+/**
+ * مفاتيح كتالوج نصوص سوق Micro v2 (الموجة 1 — أمر docs/market/orders/wave-1.md
+ * الخطوة 2؛ القاعدة من مواصفة الشاشات 0.4(7)): كل نص حرفي من المواصفة
+ * بمفتاح يبدأ بـ«mk.» — شاشات التصفح (الجزء 6: M-01 إلى M-04 وM-16)،
+ * والنصوص الثابتة (الجزء 10)، والوسوم (2.3.2)، والوقت النسبي (0.5(7))،
+ * والعدد مع المعدود (10.6)، والمال بالكلمات لقارئ الشاشة (2.1.1).
+ *
+ * لا مفتاح هنا بلا نص مقابل في ar.ts (النوع Record يفرضه وقت البناء)
+ * والعكس (اختبار الكتالوج يفرض التطابق). العناصر {هكذا} متغيرات تُعوّض
+ * بـ tf() — أي متغير ناقص يرمي فشلاً مغلقاً (لا نص افتراضي ولا سقوط صامت).
+ */
+
+export const MK_STRING_KEYS = [
+  // ─── الشاشات والعناوين (الجزء 6) ───
+  "mk.s.market", // «السوق» — مربع M-01 وهو h1
+  "mk.s.all_categories", // «كل الأقسام» — M-02 وبلاطة M-01 الأخيرة
+  "mk.s.results", // «النتائج» — مربع M-04
+  "mk.s.latest", // «أحدث الإعلانات»
+  "mk.doc.market", // document.title: «السوق · Micro» [قرار 3]
+  // ─── صف الأفعال (M-01، القرار 2) ───
+  "mk.qa.add", // «أضف إعلاناً» — الفعل الأبرز أولاً
+  "mk.qa.mine", // «إعلاناتي»
+  "mk.qa.saved", // «المحفوظة»
+  // ─── البحث (M-16) ───
+  "mk.search.placeholder", // «ابحث في السوق»
+  "mk.search.placeholder_in_category", // «ابحث في {القسم}» — مربع M-03
+  "mk.search.recent", // «عمليات البحث الأخيرة»
+  "mk.search.suggested", // «أقسام مقترحة»
+  "mk.search.search_for", // «ابحث عن "{النص}"»
+  "mk.search.search_in_category", // «ابحث عن "{النص}" في {القسم}»
+  "mk.search.in_all_market", // «ابحث عن "{النص}" في كل السوق»
+  "mk.search.remove_recent", // «احذف "{النص}"» — aria زر حذف عملية بحث
+  "mk.search.back", // «رجوع» — aria زر الخروج من البحث
+  "mk.search.clear", // «امسح البحث» — aria زر مسح النص
+  // ─── البطاقة (2.1.1 / الكونسبت §9) ───
+  "mk.card.save_aria", // «احفظ الإعلان، {العنوان}» — قارئ الشاشة
+  "mk.card.verified", // «موثّق» — قارئ الشاشة للشارة
+  "mk.card.tag_unavailable", // «غير متوفر»
+  "mk.card.tag_unavailable_full", // «غير متوفر مؤقتاً»
+  "mk.card.tag_busy", // «مشغول»
+  "mk.card.tag_busy_full", // «مشغول حالياً»
+  "mk.card.tag_used", // «مستعمل»
+  "mk.card.tag_made_in_jordan", // «صنع في الأردن»
+  "mk.card.stale", // «قد لا يكون محدّثاً»
+  "mk.card.min_order", // «أقل طلب: {الكمية}»
+  "mk.card.delivery_aria", // «يوصّل» — aria أيقونة التوصيل
+  // ─── السعر (0.5 / 3.4) ───
+  "mk.price.currency", // «د»
+  "mk.price.from", // «من» — حسب الكمية أو خيارات بأسعار
+  "mk.price.starts_at", // «يبدأ من» — الخدمات
+  "mk.price.on_contact", // «السعر عند التواصل»
+  // ─── المال بالكلمات لقارئ الشاشة (2.1.1: «12 دينار و500 فلس») ───
+  "mk.money.dinar_one", // «دينار واحد»
+  "mk.money.dinar_two", // «ديناران»
+  "mk.money.dinar_few", // «{N} دنانير» (3 إلى 10)
+  "mk.money.dinar_rest", // «{N} دينار» (11 فأكثر — صيغة مثال المواصفة «12 دينار»)
+  "mk.money.fils_zero", // بلا فلس — لا يُنطق
+  "mk.money.fils_one", // «فلس واحد»
+  "mk.money.fils_two", // «فلسان»
+  "mk.money.fils_few", // «{N} فلوس» (3 إلى 10)
+  "mk.money.fils_rest", // «{N} فلس» (11 فأكثر — «500 فلس»)
+  "mk.money.and", // «و» — بين الدينار والفلس بلا مسافة قبله
+  // ─── الوقت النسبي (0.5(7) / الكونسبت §9) ───
+  "mk.time.now", // «الآن»
+  "mk.time.minute_one", // «منذ دقيقة»
+  "mk.time.minute_two", // «منذ دقيقتين»
+  "mk.time.minutes_few", // «منذ {N} دقائق» (3 إلى 10)
+  "mk.time.minute_many", // «منذ {N} دقيقة» (11 إلى 59)
+  "mk.time.hour_one", // «منذ ساعة»
+  "mk.time.hour_two", // «منذ ساعتين»
+  "mk.time.hours_few", // «منذ {N} ساعات» (3 إلى 10)
+  "mk.time.hour_many", // «منذ {N} ساعة» (11 إلى 23)
+  "mk.time.yesterday", // «أمس»
+  "mk.time.day_two", // «منذ يومين»
+  "mk.time.days_few", // «منذ {N} أيام» (3 إلى 6)
+  // ─── العدد مع المعدود (10.6) ───
+  "mk.count.listing_none", // «لا إعلانات»
+  "mk.count.listing_one", // «إعلان واحد»
+  "mk.count.listing_two", // «إعلانان»
+  "mk.count.listing_few", // «{N} إعلانات» (3 إلى 10)
+  "mk.count.listing_many", // «{N} إعلاناً» (11 إلى 99)
+  "mk.count.listing_hundred", // «{N} إعلان» (100 فأكثر)
+  "mk.count.view_listing_one", // «عرض إعلان واحد»
+  "mk.count.view_listing_two", // «عرض إعلانين»
+  "mk.count.view_listing_few", // «عرض {N} إعلانات»
+  "mk.count.view_listing_many", // «عرض {N} إعلاناً»
+  "mk.count.view_listing_hundred", // «عرض {N} إعلان»
+  // ─── M-01 ───
+  "mk.home.view_all", // «عرض الكل»
+  "mk.home.empty_title", // «السوق في بدايته.»
+  "mk.home.empty_body", // «كن من أول الموردين واعرض ما تبيعه لأصحاب المشاريع.»
+  // ─── M-03 ───
+  "mk.chips.all", // «الكل» — أول وسم فرعي
+  "mk.empty.category", // «لا إعلانات في {القسم} بعد.»
+  "mk.empty.subcategory", // «لا إعلانات في {الفرع} بعد.»
+  "mk.empty.show_all_category", // «اعرض كل {القسم}»
+  "mk.empty.browse_other", // «تصفح أقساماً أخرى»
+  // ─── M-04 ───
+  "mk.results.search_line", // «بحث: {النص}»
+  "mk.sort.newest", // «الأحدث» — الخيار الوحيد الآن (الموجة 2 للورقة)
+  "mk.empty.no_results", // «لا نتائج لـ"{النص}".»
+  "mk.empty.no_results_hint", // «جرّب كلمة أخرى أو تصفح الأقسام.»
+  "mk.empty.no_filters", // «لا نتائج بهذه الفلاتر.»
+  "mk.a.clear_filters", // «امسح الفلاتر»
+  // ─── الحالات العامة (0.7) ───
+  "mk.load.error_title", // «تعذّر تحميل السوق.»
+  "mk.load.error_hint", // «تحقق من الاتصال ثم أعد المحاولة.»
+  "mk.load.retry", // «أعد المحاولة»
+  "mk.load.more_error", // «تعذّر تحميل المزيد.»
+  // ─── الزائر (M-01: GuestShell وزر Google) ───
+  "mk.guest.signin", // «الدخول عبر Google»
+  // ─── قارئ الشاشة: أسماء المجموعات ───
+  "mk.a11y.quick_actions", // «العمليات السريعة»
+  "mk.a11y.sections", // «الأقسام»
+  "mk.a11y.grid", // «شبكة الإعلانات»
+  "mk.a11y.tiles", // «بلاطات الأقسام»
+  // ─── رأس المربع الفرعي ───
+  "mk.nav.back", // «رجوع» — aria زر الرجوع في الشاشات الفرعية
+  // ─── صيغ الوحدات السبع عشرة (3.6 — «لكل وحدة ثلاث صيغ في الكتالوج») ───
+  "mk.unit.piece.singular",
+  "mk.unit.piece.plural",
+  "mk.unit.piece.definite",
+  "mk.unit.carton.singular",
+  "mk.unit.carton.plural",
+  "mk.unit.carton.definite",
+  "mk.unit.box.singular",
+  "mk.unit.box.plural",
+  "mk.unit.box.definite",
+  "mk.unit.pack.singular",
+  "mk.unit.pack.plural",
+  "mk.unit.pack.definite",
+  "mk.unit.dozen.singular",
+  "mk.unit.dozen.plural",
+  "mk.unit.dozen.definite",
+  "mk.unit.bag.singular",
+  "mk.unit.bag.plural",
+  "mk.unit.bag.definite",
+  "mk.unit.sack.singular",
+  "mk.unit.sack.plural",
+  "mk.unit.sack.definite",
+  "mk.unit.roll.singular",
+  "mk.unit.roll.plural",
+  "mk.unit.roll.definite",
+  "mk.unit.board.singular",
+  "mk.unit.board.plural",
+  "mk.unit.board.definite",
+  "mk.unit.kilo.singular",
+  "mk.unit.kilo.plural",
+  "mk.unit.kilo.definite",
+  "mk.unit.ton.singular",
+  "mk.unit.ton.plural",
+  "mk.unit.ton.definite",
+  "mk.unit.liter.singular",
+  "mk.unit.liter.plural",
+  "mk.unit.liter.definite",
+  "mk.unit.gallon.singular",
+  "mk.unit.gallon.plural",
+  "mk.unit.gallon.definite",
+  "mk.unit.meter.singular",
+  "mk.unit.meter.plural",
+  "mk.unit.meter.definite",
+  "mk.unit.square_meter.singular",
+  "mk.unit.square_meter.plural",
+  "mk.unit.square_meter.definite",
+  "mk.unit.cubic_meter.singular",
+  "mk.unit.cubic_meter.plural",
+  "mk.unit.cubic_meter.definite",
+  "mk.unit.set.singular",
+  "mk.unit.set.plural",
+  "mk.unit.set.definite",
+] as const;
+
+export type MkStringKey = (typeof MK_STRING_KEYS)[number];

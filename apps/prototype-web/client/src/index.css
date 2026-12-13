@@ -21,6 +21,8 @@
 @import "./styles/manage-op.css";
 /* صفحة الخصوصية (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2). */
 @import "./styles/privacy.css";
+/* سوق Micro v2 — مكوّنات التصفح (الموجة 1: بطاقة وشبكة وبلاطات وبحث). */
+@import "./styles/market.css";
 
 @custom-variant dark (&:is(.dark *));
 
