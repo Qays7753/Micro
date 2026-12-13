@@ -18419,6 +18419,101 @@
         "trigger": "admin-console-spec-v1.1.md a.6/a.7/a.13; docs/admin/TRACKER.md step 5",
         "ocRef": "ADMIN-001"
       }
+    },
+    {
+      "id": "admin-fixguard-2026-12-14-deliveryV2Booking",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 659,
+        "band": "WATCH"
+      },
+      "reason": "تصليح حارس العمل أ.2.1: تصحيح تعليق الرأس القديم (مسارات الإدارة خلف نقطة فحص المدير الواحدة وحده بعد أ.9، لا مفتاح delivery_v2) — بلا أي كود تنفيذي جديد.",
+      "authorization": {
+        "ownerReview": "مراجعة PR تصليح حارس العمل (أ.2.1 — إكمال الحارس بعد مراجعة Claude المستقلة للوحة) — هذا المدخل جزء من فرق الـPR نفسه",
+        "trigger": "docs/admin/reports/claude-review-package.md السؤال 2؛ المواصفة docs/admin/admin-console-spec-v1.1.md أ.2.1؛ docs/admin/TRACKER.md",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-fixguard-2026-12-14-deliveryV2Driver",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/worker/api/deliveryV2Driver.ts",
+      "from": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 427,
+        "band": "WATCH"
+      },
+      "reason": "تصليح حارس العمل أ.2.1: الحارس الموحد refuseAdminBusinessAction على حفظ خطوة التقديم POST /api/delivery-v2/driver/step (الخطوة 1 تنشئ صف driver_profile برقم سائق) + تصحيح تعليق الرأس القديم نفسه (أ.9).",
+      "authorization": {
+        "ownerReview": "مراجعة PR تصليح حارس العمل (أ.2.1 — إكمال الحارس بعد مراجعة Claude المستقلة للوحة) — هذا المدخل جزء من فرق الـPR نفسه",
+        "trigger": "docs/admin/reports/claude-review-package.md السؤال 2؛ المواصفة docs/admin/admin-console-spec-v1.1.md أ.2.1؛ docs/admin/TRACKER.md",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-fixguard-2026-12-14-deliveryV2Execution",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "from": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 517,
+        "band": "WATCH"
+      },
+      "reason": "تصليح حارس العمل أ.2.1: تصحيح تعليق الرأس القديم (مسارات الإدارة خلف requireAdmin وحده بعد أ.9) — بلا أي كود تنفيذي جديد.",
+      "authorization": {
+        "ownerReview": "مراجعة PR تصليح حارس العمل (أ.2.1 — إكمال الحارس بعد مراجعة Claude المستقلة للوحة) — هذا المدخل جزء من فرق الـPR نفسه",
+        "trigger": "docs/admin/reports/claude-review-package.md السؤال 2؛ المواصفة docs/admin/admin-console-spec-v1.1.md أ.2.1؛ docs/admin/TRACKER.md",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-fixguard-2026-12-14-market",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/worker/api/market.ts",
+      "from": {
+        "nbLoc": 710,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 741,
+        "band": "WATCH"
+      },
+      "reason": "تصليح حارس العمل أ.2.1: الحارس الموحد على كشف رقم المورد POST /api/market/listings/:id/reveal-phone («تواصل في السوق») — كل كشف يُحتسب في دفتر market_phone_reveal فبقاؤه بلا حارس يظهر حساب الإدارة في إحصاءات المورد.",
+      "authorization": {
+        "ownerReview": "مراجعة PR تصليح حارس العمل (أ.2.1 — إكمال الحارس بعد مراجعة Claude المستقلة للوحة) — هذا المدخل جزء من فرق الـPR نفسه",
+        "trigger": "docs/admin/reports/claude-review-package.md السؤال 2؛ المواصفة docs/admin/admin-console-spec-v1.1.md أ.2.1؛ docs/admin/TRACKER.md",
+        "ocRef": "ADMIN-001"
+      }
+    },
+    {
+      "id": "admin-fixguard-2026-12-14-marketListings",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/worker/api/marketListings.ts",
+      "from": {
+        "nbLoc": 658,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 735,
+        "band": "WATCH"
+      },
+      "reason": "تصليح حارس العمل أ.2.1: الحارس الموحد على «حفظ» الإعلان (POST /api/market/saved/:listingId) وعلى مسارات كتابة إعلانات المورد الخمسة (تعديل نسخة العمل وتأكيد التوفر والتعديل المباشر ودورة الحياة إيقاف/عودة/أرشفة وربط الصور) التي كان تجاوز الملكية القديم للمدير في requireOwnListing يفتحها لحساب الإدارة على إعلانات الآخرين.",
+      "authorization": {
+        "ownerReview": "مراجعة PR تصليح حارس العمل (أ.2.1 — إكمال الحارس بعد مراجعة Claude المستقلة للوحة) — هذا المدخل جزء من فرق الـPR نفسه",
+        "trigger": "docs/admin/reports/claude-review-package.md السؤال 2؛ المواصفة docs/admin/admin-console-spec-v1.1.md أ.2.1؛ docs/admin/TRACKER.md",
+        "ocRef": "ADMIN-001"
+      }
     }
   ]
 }

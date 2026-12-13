@@ -5,9 +5,10 @@
  *
  * Every party-facing route is fail-closed behind the `delivery_v2` flag
  * (closed until the owner's 4ج approval) and behind a real session — the
- * same `deliveryV2Gated` posture part 2أ set. Admin routes additionally
- * require `isAdmin` (the adminPanel posture) and stay flag-gated too: the
- * console is part of the new delivery, not ops tooling.
+ * same `deliveryV2Gated` posture part 2أ set. Admin routes sit behind the
+ * ONE admin checkpoint `requireAdmin` alone (أ.1/أ.9 — لوحة الإدارة):
+ * the admin account passes through no user feature flag — no `delivery_v2`
+ * flag gate remains on any admin route here.
  *
  * Writes that change the driver's state run as commands (idempotency
  * storage); reads are plain authed routes.
@@ -96,8 +97,18 @@ async function getMyDriverState(ctx: RouteContext, auth: AuthenticatedContext): 
   return jsonResponse({ state });
 }
 
-/** POST /api/delivery-v2/driver/step — save one application step (D-02). */
+/** POST /api/delivery-v2/driver/step — save one application step (D-02).
+ * أ.2.1 (لوحة الإدارة — تصليح حارس العمل): الحارس الموحد — حساب الإدارة
+ * لا يحفظ خطوة تقديم؛ الخطوة 1 تنشئ صف driver_profile (رقم السائق
+ * يُخصص عند حفظها) فلو بقيت بلا حارس لاكتسب حساب الإدارة ملف سائق
+ * رغم أن الإرسال محروس. */
 async function postDriverStep(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    ctx.env.DB,
+    auth,
+    { action: "driver_application", objectType: "driver_profile", route: "/api/delivery-v2/driver/step" },
+    nowMs(),
+  );
   const body = await readBody(ctx);
   const step = Number(body.step);
   const result = await saveApplicationStep(ctx.env.DB, auth.identityId, step, body, nowMs());

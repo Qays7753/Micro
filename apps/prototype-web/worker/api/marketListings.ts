@@ -179,8 +179,18 @@ export async function createListingDraft(ctx: RouteContext, auth: AuthenticatedC
  * The work copy is the single editable source (contract 20): for a published
  * listing, edits are STAGED in the work copy only — the public columns keep
  * serving the approved copy until a reviewer approves the revision.
- */
+ *
+ * أ.2.1 (لوحة الإدارة — تصليح حارس العمل): الحارس الموحد — الإعلان عمل
+ * تجاري (أ.2.1) والمسار يحرسه المدير أيضاً؛ فحص الملكية في requireOwnListing
+ * يسمح للمدير بدخول أي إعلان (تجاوز الملكية القديم للمدير) فبلا حارس
+ * يكتب حساب الإدارة نسخةَ عمل إعلان مورد آخر. */
 export async function updateListingDraft(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "listing", objectType: "supplier_listing", route: "/api/market/vendor/listings/:id" },
+    nowMs(),
+  );
   const row = await requireOwnListing(ctx, auth, ctx.params.id!);
   const body = (await readJsonBody(ctx.request)) as Record<string, unknown>;
   const status = String(row.status);
@@ -359,8 +369,20 @@ export async function submitListing(ctx: RouteContext, auth: AuthenticatedContex
   return jsonResponse({ ok: true });
 }
 
-/** POST /api/market/vendor/listings/:id/confirm-availability (OD-09 direct). */
+/** POST /api/market/vendor/listings/:id/confirm-availability (OD-09 direct).
+ * أ.2.1 (لوحة الإدارة — تصليح حارس العمل): الحارس الموحد — تأكيد توفر إعلان
+ * المورد عمل تجاري يكتب بيانات تحديته ويحتسب نضارته؛ المدير لا يدخله. */
 export async function confirmAvailability(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    {
+      action: "listing",
+      objectType: "supplier_listing",
+      route: "/api/market/vendor/listings/:id/confirm-availability",
+    },
+    nowMs(),
+  );
   const row = await requireOwnListing(ctx, auth, ctx.params.id!);
   const now = nowMs();
   if (String(row.status) !== "approved_for_publish")
@@ -385,12 +407,21 @@ export async function confirmAvailability(ctx: RouteContext, auth: Authenticated
   return jsonResponse({ ok: true });
 }
 
-/** POST /api/market/vendor/listings/:id/pause | /archive | /resume. */
+/** POST /api/market/vendor/listings/:id/pause | /archive | /resume.
+ * أ.2.1 (لوحة الإدارة — تصليح حارس العمل): الحارس الموحد — دورة حياة إعلان
+ * المورد (إيقاف/أرشفة/عودة) عمل تجاري؛ إشراف الإدارة على الإعلان في
+ * مسارات /api/market/review/* لا في سطح المورد. */
 export async function vendorListingLifecycle(
   ctx: RouteContext,
   auth: AuthenticatedContext,
   action: string,
 ): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "listing", objectType: "supplier_listing", route: `/api/market/vendor/listings/:id/${action}` },
+    nowMs(),
+  );
   const row = await requireOwnListing(ctx, auth, ctx.params.id!);
   const now = nowMs();
   const status = String(row.status);
@@ -428,8 +459,17 @@ export async function vendorListingLifecycle(
   return jsonResponse({ ok: true });
 }
 
-/** POST /api/market/vendor/listings/:id/media — attach an owned media object. */
+/** POST /api/market/vendor/listings/:id/media — attach an owned media object.
+ * أ.2.1 (لوحة الإدارة — تصليح حارس العمل): الحارس الموحد — ربط صورة
+ * بإعلان المورد عمل تجاري؛ تجاوز المدير في requireOwnListing يفتح
+ * بدون الحارس الطريق لربط صور في إعلانات الآخرين. */
 export async function attachListingMedia(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "listing", objectType: "supplier_listing", route: "/api/market/vendor/listings/:id/media" },
+    nowMs(),
+  );
   const row = await requireOwnListing(ctx, auth, ctx.params.id!);
   const body = (await readJsonBody(ctx.request)) as { mediaId?: string; kind?: string };
   if (typeof body.mediaId !== "string") throw new HttpError(400, "bad_request", { field: "mediaId" });
@@ -467,6 +507,19 @@ export async function attachListingMedia(ctx: RouteContext, auth: AuthenticatedC
  * public copy JSONs are kept coherent with the columns so a later content
  * revision can never resurrect a stale direct value. */
 export async function directUpdateListing(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  /* أ.2.1 (لوحة الإدارة — تصليح حارس العمل): الحارس الموحد — التعديل
+   * المباشر لأعمدة إعلان المورد المنشور عمل تجاري؛ المدير مرفوض هنا
+   * وقراراته في مسارات المراجعة. */
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    {
+      action: "listing",
+      objectType: "supplier_listing",
+      route: "/api/market/vendor/listings/:id/direct-update",
+    },
+    nowMs(),
+  );
   const row = await requireOwnListing(ctx, auth, ctx.params.id!);
   if (String(row.status) !== "approved_for_publish")
     throw new HttpError(409, "conflict", { reason: "not_published" });
@@ -607,8 +660,16 @@ export async function directUpdateListing(ctx: RouteContext, auth: Authenticated
   return jsonResponse({ ok: true });
 }
 
-/** POST /api/market/saved/:listingId — save/unsave (toggle). */
+/** POST /api/market/saved/:listingId — save/unsave (toggle).
+ * أ.2.1 (لوحة الإدارة — تصليح حارس العمل): الحارس الموحد — «حفظ» عمل
+ * تجاري في أ.2.1؛ حساب الإدارة لا يحفظ إعلاناً. */
 export async function toggleSavedListing(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "market_save", objectType: "supplier_listing", route: "/api/market/saved/:listingId" },
+    nowMs(),
+  );
   // Only a currently published listing can be saved (honest data, and no FK
   // 500 on made-up ids).
   const listing = await db(ctx)
