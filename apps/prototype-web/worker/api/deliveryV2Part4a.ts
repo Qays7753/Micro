@@ -5,10 +5,12 @@
  * administration's rating-objection decision (A-10), repeat-flags list +
  * ignore (A-11), documents (A-12), and route requests (A-13).
  *
- * Postures (the 2أ/3أ/3ب/3ج/3د inheritance, kept verbatim):
+ * Postures (the 2أ/3أ/3ب/3ج/3د inheritance; the admin line updated by أ.9):
  *  - Every route is fail-closed behind the `delivery_v2` flag AND a real
  *    session; driver routes additionally require the caller's approved
- *    driver profile; admin routes require `isAdmin` + the flag.
+ *    driver profile; admin routes sit behind the ONE admin checkpoint
+ *    `requireAdmin` alone (أ.1/أ.9 — لوحة الإدارة): the admin account
+ *    passes through no user feature flag.
  *  - Writes run as plain audited routes; the lists are plain authed reads.
  */
 

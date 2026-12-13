@@ -591,11 +591,25 @@ async function currentTermsAcceptedAt(db: Db, profileId: string): Promise<number
  * the repository's fixed UTC-day window (dailyBucket convention — server
  * time, never a client clock). Each reveal is recorded with only the
  * necessary audit data (who, which supplier, which day) and audited.
- */
+ *
+ * أ.2.1 (لوحة الإدارة — تصليح حارس العمل): الحارس الموحد يستثني حساب
+ * الإدارة من هذا الإفصاح — «تواصل في السوق» عمل تجاري في أ.2.1، وكل كشف
+ * يُحتسب في دفتر market_phone_reveal الذي تدخل به الإحصاءات؛ حساب الإدارة
+ * لا يستهلك حصة كشف ولا يظهر في دفتر المورد. */
 export const SUPPLIER_PHONE_REVEAL_DAILY_LIMIT = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function revealSupplierPhone(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    {
+      action: "market_phone_reveal",
+      objectType: "supplier_profile",
+      route: "/api/market/listings/:id/reveal-phone",
+    },
+    nowMs(),
+  );
   const now = nowMs();
   const listing = await db(ctx)
     .prepare(
