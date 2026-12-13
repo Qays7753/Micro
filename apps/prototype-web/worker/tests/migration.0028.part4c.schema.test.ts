@@ -135,8 +135,8 @@ describe("4ج: 0028 — بيانات الحالة المتوقعة لشواهد 
       .filter(n => n.endsWith(".sql"))
       .sort();
     expect(names[names.length - 1]).toBe(
-      "0030_market_v2_seed.sql",
-    ); /* الموجة 0 (سوق Micro): أضيف 0029_market_v2_foundation.sql و0030_market_v2_seed.sql بعده، فآخر ملف صار 0030. */
+      "0031_market_listing_no_start.sql",
+    ); /* الموجة 1 (سوق Micro): أضيف 0031_market_listing_no_start.sql بعده (بداية الترقيم — بلا أي تغيير مخطط)، فآخر ملف صار 0031. */ /* الموجة 0 (سوق Micro): أضيف 0029_market_v2_foundation.sql و0030_market_v2_seed.sql بعده، فآخر ملف صار 0030. */
     for (const file of names) {
       for (const statement of runnerStatements(migrationSql(file))) {
         await client.unsafe(statement);

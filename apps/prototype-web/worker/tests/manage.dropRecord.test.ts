@@ -114,8 +114,8 @@ describe("M6.5: 0020 drops manage_record — ordering, fresh setup, upgrade path
        * 0026_delivery_v2_part4a.sql (اقتراحات الاتفاق وقرار اعتراض التقييم)؛
        * 0025 (التقييم والسمعة) سابقًا. */
       expect(files[files.length - 1]).toBe(
-        "0030_market_v2_seed.sql",
-      ); /* الموجة 0 (سوق Micro): أضيف 0029/0030 بعد 0028 فآخر ملف صار 0030. */
+        "0031_market_listing_no_start.sql",
+      ); /* الموجة 1 (سوق Micro): أضيف 0031 (بداية الترقيم) بعد 0030 فآخر ملف صار 0031. */ /* الموجة 0 (سوق Micro): أضيف 0029/0030 بعد 0028 فآخر ملف صار 0030. */
       for (const file of files) {
         for (const statement of runnerStatements(migrationSql(file))) {
           await client.unsafe(statement);
