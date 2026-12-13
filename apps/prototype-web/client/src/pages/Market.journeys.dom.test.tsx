@@ -1,14 +1,15 @@
 /** @vitest-environment jsdom */
 /*
- * EX-D18 — فحوص رحلات واجهة السوق (jsdom): التصفح العام وفراغه وخطئه،
- * تفاصيل الإعلان مع قناة التواصل والتقدير، وبوابة مساحة المورد. الـAPI
- * مُحاكى عند حد النقل — مسارات البيانات الحقيقية محروسة بفحوص العامل
- * (worker/tests/market.*.test.ts).
+ * EX-D18 — فحوص رحلات واجهة السوق (jsdom): تفاصيل الإعلان مع قناة
+ * التواصل والتقدير، وبوابة مساحة المورد. الموجة 1 (سوق Micro — أمر
+ * wave-1.md الخطوة 4): فحوص التصفح القديمة (Market.tsx) حُذفت مع الشاشة
+ * المحذوفة، وخلفها فحوص التصفح الجديدة في pages/market/*.dom.test.tsx.
+ * الـAPI مُحاكى عند حد النقل — مسارات البيانات الحقيقية محروسة بفحوص
+ * العامل (worker/tests/market.*.test.ts).
  */
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Market from "@/pages/Market";
 import MarketListingDetail from "@/pages/MarketListingDetail";
 import MarketVendorWorkspace from "@/pages/MarketVendorWorkspace";
 
@@ -34,26 +35,6 @@ function jsonResponse(data: unknown, status = 200): Response {
   } as unknown as Response;
 }
 
-function listingPayload() {
-  return {
-    listings: [
-      {
-        id: "lst_sample_1",
-        title: "أكواب تغليف شفافة",
-        category: "packaging",
-        governorate: "عمان",
-        priceMode: "fixed",
-        priceMicroJod: "1500000",
-        minQuantityMilli: "24000",
-        quantityUnit: "حبة",
-        availabilityStatus: "available",
-        freshness: "fresh",
-      },
-    ],
-    count: 1,
-  };
-}
-
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
@@ -64,57 +45,6 @@ afterEach(() => {
   cleanup();
 });
 
-describe("market browse (guest, OD-04)", () => {
-  it("renders published listings from the API with price and minimum quantity", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const path = String(input);
-      if (path.startsWith("/api/market/listings")) return jsonResponse(listingPayload());
-      if (path.startsWith("/api/auth/session")) return jsonResponse({ authenticated: false });
-      return jsonResponse({}, 404);
-    });
-    render(<Market />);
-    const card = await screen.findByTestId("market-results");
-    expect(card.textContent).toContain("أكواب تغليف شفافة");
-    expect(card.textContent).toContain("24 حبة");
-    expect(card.textContent).toContain("1.500 د.أ");
-    expect(screen.queryByText(/شراء/)).toBeNull();
-  });
-
-  it("shows an honest empty state when no results match", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const path = String(input);
-      if (path.startsWith("/api/market/listings")) return jsonResponse({ listings: [], count: 0 });
-      if (path.startsWith("/api/auth/session")) return jsonResponse({ authenticated: false });
-      return jsonResponse({}, 404);
-    });
-    render(<Market />);
-    expect(await screen.findByText("لا توجد نتائج مطابقة")).toBeTruthy();
-  });
-
-  it("shows an honest error state with a retry action when the API is unreachable", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const path = String(input);
-      if (path.startsWith("/api/market/listings"))
-        return jsonResponse({ error: { code: "internal_error", message: "تعذر" } }, 500);
-      if (path.startsWith("/api/auth/session")) return jsonResponse({ authenticated: false });
-      return jsonResponse({}, 404);
-    });
-    render(<Market />);
-    expect(await screen.findByText("تعذر تحميل السوق")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeTruthy();
-  });
-
-  it("offers sign-in (not fake data) to guests for the vendor workspace", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const path = String(input);
-      if (path.startsWith("/api/market/listings")) return jsonResponse({ listings: [], count: 0 });
-      if (path.startsWith("/api/auth/session")) return jsonResponse({ authenticated: false });
-      return jsonResponse({}, 404);
-    });
-    render(<Market />);
-    expect(await screen.findByText(/تسجيل الدخول بهوية Micro مطلوب/)).toBeTruthy();
-  });
-});
 
 describe("market listing detail (OD-04 contact + estimate)", () => {
   it("renders the approved copy, the contact channel, and a non-binding estimate", async () => {

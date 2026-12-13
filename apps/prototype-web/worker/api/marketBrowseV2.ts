@@ -153,6 +153,7 @@ export async function browseV2Home(ctx: RouteContext): Promise<Response> {
       latest: home.latest,
       totalPublished: home.totalPublished,
       emptyHome: home.emptyHome,
+      latestNextCursor: home.latestNextCursor === null ? null : encodeCursor(home.latestNextCursor),
     },
     200,
     LISTINGS_CACHE_HEADERS,

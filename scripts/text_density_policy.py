@@ -402,10 +402,8 @@ CAPS: dict[str, int] = {
     # Market first measurement (2026-09-16, product-journey package NAV-001): the
     # fifth bottom-nav seat — honest قريبًا badge + future supplier-marketplace
     # description; no suppliers, no purchase action, no records or effects.
-    # Market 13 -> 20 (2026-11-21, Post-Group 6 Wave 2/DOC-041, owner order
-    # ab08ec74): فلاتر القرار النهائي الإلزامية — نوع المورد وطريقة التسليم
-    # وأقصى حد أدنى والتصنيف الهرمي رئيسي/فرعي (Q49/Q146)؛ لا نص محذوف.
-    "Market": 20,
+    # Market 13 -> 20 (2026-11-21) — غادر السطح بملفه في الموجة 1 (سوق
+    # Micro): سقفه تاريخ مجمّد لسطح غادر (لا يُقرأ ولن يُرفع).
     # MarketListingDetail 20 -> 23 (2026-11-21, Post-Group 6 Wave 2/DOC-041,
     # owner order ab08ec74): تسميات إلزامية بالقرار النهائي — زر «إظهار الرقم»
     # وحالته الصادقة (د-1) وجدول خيارات المنتج (Q38) وزر البلاغ الموصول (د-8)؛
@@ -937,8 +935,9 @@ PAGES = [
     "MarketListingEditor",
     "MarketReview",
     "MarketVendorWorkspace",
-    # المجموعة ٢ (عقد ٢٨): محررات المخزون تدخل القياس أول مرة (يوم القياس الأول).
-    "Market",
+    # الموجة 1 (سوق Micro — أمر wave-1.md الخطوة 4): صفحة Market.tsx القديمة
+    # حُذفت مع شاشاتها، وشاشات التصفح الجديدة تحت pages/market/ مثل أسطح
+    # ديليفري v2: نصوصها كلها من كتالوج mk.* فكثافتها صفر نص حرفي.
     # G5DeclarationEditor 23 -> 24 (2026-10-10, R7/R7-5 — the g5Service module-path
     # string swapped for the canonical financialAnalysisService specifier; no copy
     # change; cap unchanged 30).

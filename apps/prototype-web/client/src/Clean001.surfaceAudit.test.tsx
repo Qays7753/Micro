@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { render, screen, waitFor } from "@testing-library/react";
-import Market from "@/pages/Market";
 
 function readRepoFile(relative: string): string {
   return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
@@ -25,24 +24,9 @@ const FORBIDDEN_WRITERS = [
 ];
 
 describe("CLEAN-001 surface honesty guards (WS-180 — Wave 8)", () => {
-  it("the /market coming-soon surface writes nothing: no services, no store, no localStorage in its source", () => {
-    const source = readRepoFile("./pages/Market.tsx");
-    for (const forbidden of FORBIDDEN_WRITERS) {
-      expect(source).not.toMatch(forbidden);
-    }
-  });
-
-  it("the market surface renders honestly with no data interactions (EX-D18)", async () => {
-    render(<Market />);
-    expect(await screen.findByTestId("market-browse-page")).toBeTruthy();
-    /* EX-D18 (بوابة الكود 2026-11-12): السوق تصفح حقيقي ببيانات الخادم —
-     * بلا اتصال تظهر حالة صادقة (تعذر/فراغ) لا موردين وهميين ولا شراء. */
-    await waitFor(() => {
-      expect(screen.getByText(/تعذر تحميل السوق|لا توجد نتائج|جارٍ التحميل/)).toBeTruthy();
-    });
-    expect(screen.queryByText("قريبًا")).toBeNull();
-    expect(screen.queryByRole("button", { name: /شراء/ })).toBeNull();
-  });
+  /* الموجة 1 (سوق Micro — أمر wave-1.md الخطوة 4): فحوصا سطح التصفح
+   * القديم حُذفا مع الشاشة المحذوفة (Market.tsx) — حراسة الجدوى نفسها
+   * تسري على الشاشات الجديدة عبر فحوص pages/market/*.dom.test.tsx. */
 
   it("the AppHeader soon panels stay honest announcements that write nothing", () => {
     const source = readRepoFile("./components/layout/AppHeader.tsx");

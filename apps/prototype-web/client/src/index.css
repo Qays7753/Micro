@@ -7026,7 +7026,6 @@ button.micro-month-cell:active {
  * للعرض فلا فائض أفقي أبدًا.
  * ─────────────────────────────────────────────────────────────────────────── */
 
-.micro-market-actions,
 .micro-delivery-actions {
   display: flex;
   flex-wrap: wrap;
@@ -7034,71 +7033,6 @@ button.micro-month-cell:active {
   align-items: center;
 }
 
-.micro-market-search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 1 1 220px;
-  min-height: var(--vf-control-height);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  padding: 0 var(--space-3);
-}
-
-.micro-market-search svg {
-  color: var(--color-text-secondary);
-  flex: none;
-}
-
-.micro-market-search input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  padding: var(--space-2) 0;
-  font-family: inherit;
-  font-size: 0.9375rem;
-  color: var(--color-text-primary);
-}
-
-.micro-market-search:focus-within {
-  border-color: var(--color-accent-text);
-}
-
-.micro-market-filters {
-  display: grid;
-  gap: var(--space-2);
-  background: var(--color-bg-well);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  padding: var(--space-3);
-}
-
-.micro-market-filters label {
-  display: grid;
-  gap: var(--space-1);
-  font-size: 0.8125rem;
-  color: var(--color-text-secondary);
-}
-
-.micro-market-filters label:has(input[type="checkbox"]) {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.micro-market-filters select {
-  min-height: var(--vf-control-height-compact);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  padding: var(--space-1) var(--space-2);
-  font-family: inherit;
-  font-size: 0.875rem;
-}
-
-.micro-market-results,
 .micro-delivery-results,
 .micro-drivers-list,
 .micro-driver-picker,
@@ -7115,15 +7049,12 @@ button.micro-month-cell:active {
   gap: var(--space-2);
 }
 
-.micro-market-results li,
 .micro-delivery-results li,
 .micro-drivers-list li,
 .micro-driver-inbox ul li,
 .micro-vendor-listings ul li {
   margin: 0;
 }
-
-.micro-market-card,
 .micro-delivery-card,
 .micro-driver-card,
 .micro-driver-request-card,
@@ -7141,30 +7072,22 @@ button.micro-month-cell:active {
   font-size: 0.8125rem;
   width: 100%;
 }
-
-button.micro-market-card,
 button.micro-delivery-card,
 button.micro-driver-request-card {
   cursor: pointer;
   font-family: inherit;
   transition: border-color var(--motion-out);
 }
-
-button.micro-market-card:hover,
 button.micro-delivery-card:hover,
 button.micro-driver-request-card:hover {
   border-color: var(--color-accent-text);
 }
-
-button.micro-market-card:focus-visible,
 button.micro-delivery-card:focus-visible,
 button.micro-driver-request-card:focus-visible,
 .micro-market-contact__action:focus-visible {
   outline: 2px solid var(--color-accent-text);
   outline-offset: 2px;
 }
-
-.micro-market-card strong,
 .micro-delivery-card strong,
 .micro-driver-card strong,
 .micro-driver-request-card strong,
@@ -7173,12 +7096,6 @@ button.micro-driver-request-card:focus-visible,
   font-size: 0.9375rem;
   /* Stage C (S13/R5-11): عنوان إعلان برمز طويل لا يقص بعرض 320px. */
   overflow-wrap: anywhere;
-}
-
-.micro-market-card__meta,
-.micro-market-card__price,
-.micro-market-card__freshness {
-  font-size: 0.8125rem;
 }
 
 /* R1-17 (أمر المالك 2026-11-14 — Workstream A): سطر ملخص القرار (المسار
@@ -7191,20 +7108,6 @@ button.micro-driver-request-card:focus-visible,
   overflow-wrap: anywhere;
 }
 
-.micro-market-card__price {
-  color: var(--color-text-primary);
-  font-family: var(--font-numeric);
-}
-
-.micro-market-card__freshness {
-  color: var(--color-warning-text);
-}
-
-.micro-market-workspace-entry {
-  display: flex;
-  justify-content: flex-start;
-}
-
 .micro-market-detail,
 .micro-booking-detail,
 .micro-booking-editor,
@@ -7214,8 +7117,7 @@ button.micro-driver-request-card:focus-visible,
 .micro-vendor-page,
 .micro-review-page,
 .micro-drivers-page,
-.micro-delivery-page,
-.micro-market-page {
+.micro-delivery-page {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);

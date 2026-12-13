@@ -17,7 +17,6 @@
 
 export {
   attachListingMedia,
-  browseMarketListings,
   confirmListingAvailability,
   createListingDraft,
   directUpdateListing,
@@ -42,7 +41,6 @@ export type {
   MarketCategoryNode,
   MarketMeta,
   PublicListingDetail,
-  PublicListingSummary,
   VendorListingDraft,
   VendorOverview,
 } from "./marketService";

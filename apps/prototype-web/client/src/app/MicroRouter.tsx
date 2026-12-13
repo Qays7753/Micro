@@ -136,8 +136,14 @@ const ManageOpTrackerHidePage = lazy(() => import("@/pages/manage/OpTrackerHideP
 const ManageOpCancelOperationPage = lazy(() => import("@/pages/manage/OpCancelOperationPage"));
 /* «أدواتي» → S10 (UNIT-030): وجهة أدوات المشروع الخمس. */
 const Tools = lazy(() => import("@/pages/Tools"));
-/* NAV-001: السوق — المقعد الخامس، إعلان «قريبًا» صادق بلا أي أثر مالي. */
-const Market = lazy(() => import("@/pages/Market"));
+/* NAV-001: السوق — المقعد الخامس. الموجة 1 (سوق Micro — أمر
+ * docs/market/orders/wave-1.md الخطوة 4): شاشات التصفح الجديدة M-01 إلى
+ * M-04 وM-16 تحت /market، والقديمة Market.tsx مُحذوفة معها. */
+const MarketHome = lazy(() => import("@/pages/market/MarketHome"));
+const MarketCategories = lazy(() => import("@/pages/market/MarketCategories"));
+const MarketCategory = lazy(() => import("@/pages/market/MarketCategory"));
+const MarketSearchResults = lazy(() => import("@/pages/market/MarketSearchResults"));
+const MarketSearchPanel = lazy(() => import("@/pages/market/MarketSearchPanel"));
 /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): صفحات v1 الخمس
  * لمالك المشروع وطابور مراجعة الوثائق حُذفت مع مساراتها الخادمية كاملة —
  * المسارات السبعة القديمة تبقى إحالات صادقة إلى بدائلها v2 الحية حتى لا
@@ -360,10 +366,17 @@ export function MicroRouter() {
               </Route>
               {/* S10 (UNIT-030): أدوات المشروع — خمس أدوات فقط، لا أداة سادسة (الهجرة النهائية للتنقل ملك S16). */}
               <Route path="/tools" component={Tools} />
-              {/* NAV-001: السوق — سطح يبقي التنقل السفلي؛ إعلان توسعة لا وظيفة. */}
               {/* EX-D18 (عقد 26 §8 — بوابة الكود 2026-11-12): مسارات السوق —
                 القارئات أسطح، والمحررات عمق (routeClassifier). */}
-              <Route path="/market" component={Market} />
+              {/* الموجة 1 (سوق Micro — أمر wave-1.md الخطوة 4): شاشات التصفح
+                M-01 (الرئيسية)، وM-02 (كل الأقسام)، وM-03 (القسم)، وM-04
+                (النتائج)، وM-16 (لوحة البحث — عمق يخفي الشريط). التفاصيل
+                القديمة تبقى حتى الموجة 3 ومساحة المورد ومحرره حتى موجتيهما. */}
+              <Route path="/market" component={MarketHome} />
+              <Route path="/market/categories" component={MarketCategories} />
+              <Route path="/market/category/:slug" component={MarketCategory} />
+              <Route path="/market/search" component={MarketSearchResults} />
+              <Route path="/market/search/panel" component={MarketSearchPanel} />
               <Route path="/market/vendor" component={MarketVendorWorkspace} />
               <Route path="/market/vendor/new" component={MarketListingEditor} />
               <Route path="/market/vendor/:id" component={MarketListingEditor} />

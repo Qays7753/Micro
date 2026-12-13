@@ -88,6 +88,8 @@ export interface HomeResult {
   totalPublished: number;
   /** صفر إعلانات منشورة — حالة «السوق في بدايته» (لا رسالة فلاتر). */
   emptyHome: boolean;
+  /** مؤشر الصفحة التالية لأحدث الإعلانات (التحميل التدريجي من M-01). */
+  latestNextCursor: BrowseListingsResult["nextCursor"];
 }
 
 interface ListingRow {
@@ -387,5 +389,6 @@ export async function browseHome(db: Db): Promise<HomeResult> {
     latest: latest.items,
     totalPublished: latest.total,
     emptyHome: latest.total === 0,
+    latestNextCursor: latest.nextCursor,
   };
 }

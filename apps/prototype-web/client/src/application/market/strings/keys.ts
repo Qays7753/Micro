@@ -97,6 +97,8 @@ export const MK_STRING_KEYS = [
   "mk.empty.browse_other", // «تصفح أقساماً أخرى»
   // ─── M-04 ───
   "mk.results.search_line", // «بحث: {النص}»
+  "mk.results.in_category_only", // «النتائج في {القسم} فقط.» — بحث داخل قسم
+  "mk.results.search_all_market", // «ابحث في كل السوق» — يزيل فلتر القسم
   "mk.sort.newest", // «الأحدث» — الخيار الوحيد الآن (الموجة 2 للورقة)
   "mk.empty.no_results", // «لا نتائج لـ"{النص}".»
   "mk.empty.no_results_hint", // «جرّب كلمة أخرى أو تصفح الأقسام.»

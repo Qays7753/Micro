@@ -116,6 +116,11 @@ const ROUTES: readonly string[] = [
   "/tools",
   /* NAV-001: السوق — سطح إعلان «قريبًا» يرسم في الوضعين. */
   "/market",
+  /* الموجة 1 (سوق Micro — أمر wave-1.md الخطوة 4): شاشات التصفح الجديدة. */
+  "/market/categories",
+  "/market/category/10",
+  "/market/search",
+  "/market/search/panel",
   "/market/vendor",
   "/market/vendor/new",
   "/market/listing/lst_smoke_sample",

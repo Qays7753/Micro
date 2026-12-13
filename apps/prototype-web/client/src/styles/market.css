@@ -132,3 +132,196 @@
     {flex-direction: row;} .market-card__media {flex: none; width: 96px;} .market-card__save {width: 24px;
     height: 24px;} .market-card__save svg,
   .market-card__verified svg {width: 12px; height: 12px;}};
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * الموجة 1 — أسطح شاشات التصفح (M-01 إلى M-04 وM-16): الرأس الفرعي وسطر
+ * النتائج وقوائم الأقسام وصفوف البحث — فوق توكنات المشروع وحدها.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/* العنوان المربع للشاشة (h1 — لا PageHeader) */
+.market-screen-title {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-title-sm-size);
+  font-weight: 700;
+}
+.market-screen-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+.market-screen-head__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--vf-ink);
+  cursor: pointer;
+}
+.market-screen-head--search {
+  align-items: flex-start;
+  padding-block: var(--space-2);
+}
+
+/* رأس قسم داخلي (عنوان + «عرض الكل») */
+.market-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+.market-section-head h2 {
+  margin: 0;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-section-size);
+  font-weight: 600;
+}
+
+/* شريط الضيف (زر Google) وحقل البحث تحته */
+.market-guest-bar {
+  margin: var(--space-2) var(--space-4);
+}
+.market-search-slot {
+  padding: var(--space-2) var(--space-4);
+}
+
+/* قائمة صفوف الأقسام (M-02) */
+.market-rows {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-2) var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.market-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--vf-tint);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  text-align: start;
+  cursor: pointer;
+}
+.market-row__icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.market-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-row__count {
+  flex: none;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-row__forward {
+  flex: none;
+  color: var(--vf-ink-secondary);
+}
+.market-rows__skeleton {
+  height: 48px;
+  border-bottom: 1px solid var(--vf-tint);
+  background: var(--vf-recessed);
+  animation: market-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+/* زر نصي داخل حالة فراغ (رابط «تصفح أقساماً أخرى») */
+.market-link-button {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--vf-clay-interactive);
+  font-size: var(--vf-text-caption-size);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* سطر البحث المعتمد (K1.3) وسياق القسم في M-04 */
+.market-search-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-search-line__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vf-ink-secondary);
+  cursor: pointer;
+}
+.market-search-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-2);
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+
+/* سطر النتائج (2.2.2): «{N} إعلان» و«الأحدث» */
+.market-results-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+}
+.market-results-line__count {
+  color: var(--vf-ink);
+  font-size: var(--vf-text-label-size);
+  font-weight: 600;
+}
+.market-results-line__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  border: 1px solid var(--vf-tint);
+  border-radius: 999px;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-caption-size);
+  cursor: pointer;
+}
+
+/* لوحة البحث M-16 — المربع موسّعاً فوق الشاشة */
+.market-search-panel-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.market-search-panel-slot {
+  flex: 1;
+  padding: 0 var(--space-2) var(--space-4);
+}
+
+/* مساحة أسفل الشريط (قرار 21): آخر بطاقة لا يغطيها TabBar. */
+.market-tab-space {
+  height: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
