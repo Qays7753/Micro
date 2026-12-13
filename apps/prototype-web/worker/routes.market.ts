@@ -2,6 +2,7 @@
  * Market route registration (EX-D18 — contract 20).
  */
 import { refCategories, refCities, refMeta } from "./api/marketRef.ts";
+import { browseV2Categories, browseV2Home, browseV2Listings } from "./api/marketBrowseV2.ts";
 import {
   browseListings,
   checkQuantity,
@@ -38,6 +39,12 @@ export function registerMarketRoutes(router: ApiRouter): void {
   router.get("api/market/ref/cities", ctx => refCities(ctx));
   router.get("api/market/ref/categories", ctx => refCategories(ctx));
   router.get("api/market/ref/meta", ctx => refMeta(ctx));
+  // Market v2 browse endpoints (wave 1 — docs/market/orders/wave-1.md §3):
+  // three PUBLIC reads (no auth), guest-rate-limited, short cache. The old
+  // /api/market/* routes stay untouched until their waves (governing rule).
+  router.get("api/market/v2/listings", ctx => browseV2Listings(ctx));
+  router.get("api/market/v2/categories", ctx => browseV2Categories(ctx));
+  router.get("api/market/v2/home", ctx => browseV2Home(ctx));
   router.get("api/market/listings", ctx => browseListings(ctx));
   router.get("api/market/listings/:id", ctx => listingDetail(ctx));
   router.get("api/market/meta", ctx => marketMeta(ctx));
