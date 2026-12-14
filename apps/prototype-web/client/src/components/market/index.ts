@@ -43,5 +43,15 @@ export type {
 } from "./FilterRows";
 export { useDeferredListingCount } from "./useDeferredListingCount";
 export type { DeferredCountState } from "./useDeferredListingCount";
+/* الموجة 2 (أمر wave-2.md الخطوة 5): ورقة المدينة والمنطقة M-08 بأوضاعها
+ * الثلاثة (filter/picker/cities — القرار 9). */
+export { LocationSheet } from "./LocationSheet";
+export type {
+  LocationSheetMode,
+  LocationSheetProps,
+  LocationFilterSelection,
+  LocationPick,
+  LocationSheetCounts,
+} from "./LocationSheet";
 export { formatListingCount, formatRelativeTime, formatViewListingCount, priceToWords } from "./marketFormat";
 export { categoryIconByName, ALL_CATEGORIES_TILE_ICON, MARKET_ICONS } from "./marketIcons";

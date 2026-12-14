@@ -68,7 +68,9 @@ export function formatListingCount(count: number): string {
  * للموجة 2 (أوراق الفلاتر) والمسار جاهز الآن بلا استعمال خارجها.
  */
 export function formatViewListingCount(count: number): string {
-  if (count <= 0) return t("mk.count.listing_none");
+  /* الموجة 2 (10.6: الزر عند الصفر «لا نتائج» — يخص الزر وحده دون سطر
+   * النتائج «لا إعلانات»). */
+  if (count <= 0) return t("mk.count.view_listing_none");
   if (count === 1) return t("mk.count.view_listing_one");
   if (count === 2) return t("mk.count.view_listing_two");
   if (count >= 3 && count <= 10) return tf("mk.count.view_listing_few", { N: count });

@@ -85,6 +85,29 @@ export const MK_STRING_KEYS = [
   "mk.count.view_listing_few", // «عرض {N} إعلانات»
   "mk.count.view_listing_many", // «عرض {N} إعلاناً»
   "mk.count.view_listing_hundred", // «عرض {N} إعلان»
+  "mk.count.view_listing_none", // «لا نتائج» — زر الورقة عند الصفر (10.6)
+  // ─── M-08: المدينة والمنطقة (الموجة 2 — الخطوة 5) ───
+  "mk.loc.sheet_title", // «الموقع» — رأس الورقة (filter/cities)
+  "mk.loc.sheet_picker_title", // «الموقع» — رأس وضع picker («أين مشروعك؟» يمر عنواناً)
+  "mk.loc.search", // «ابحث عن مدينة أو منطقة»
+  "mk.loc.search_cities", // «ابحث عن مدينة» — وضع cities
+  "mk.loc.search_in_city", // «ابحث في مناطق {المدينة}» — صفحة المدينة
+  "mk.loc.no_match", // «لا مكان بهذا الاسم.»
+  "mk.loc.city_label", // «مدينة» — صف المدينة في نتائج البحث «عمان · مدينة»
+  "mk.loc.whole_city", // «كل المدينة» — ملخص اختيار المدينة الكاملة
+  "mk.loc.one_area", // «منطقة واحدة» — ملخص المدينة
+  "mk.loc.two_areas", // «منطقتان» — ملخص المدينة
+  "mk.loc.n_areas", // «{N} مناطق» — ملخص المدينة
+  "mk.loc.all_city", // «كل {المدينة}» — أول صف صفحة المدينة
+  "mk.loc.top_areas", // «الأكثر إعلانات»
+  "mk.loc.all_areas", // «كل المناطق»
+  "mk.loc.other", // «أخرى» — آخر المناطق
+  "mk.loc.show_empty_areas", // «عرض المناطق التي لا إعلانات فيها ({N})»
+  "mk.loc.all_cities", // «كل المدن» — أول صف في cities
+  "mk.loc.confirm", // «اعتمد» — الأساسي في cities
+  "mk.loc.where_project", // «أين مشروعك؟» — سؤال «منطقتي» (MK-13)
+  "mk.f.clear", // «امسح» — شريط M-05/M-08
+  "mk.f.view_results", // «عرض النتائج» — بلا رقم عند فشل العد (M-05)
   // ─── M-01 ───
   "mk.home.view_all", // «عرض الكل»
   "mk.home.empty_title", // «السوق في بدايته.»
