@@ -79,7 +79,10 @@ export function MarketSheet({
   }, [open]);
 
   return (
-    <Drawer open={open} onOpenChange={next => (next ? undefined : onDismiss())}>
+    /* autoFocus: التركيز على أول عنصر عند الفتح (2.1.12) — vaul يعطّله
+     * افتراضياً فيمنع رادكس تركيز أول عنصر؛ أمر الموجة 2 الخطوة 4 يطلبه،
+     * وكشفته اختبارات لوحة المفاتيح في الخطوة 7. */
+    <Drawer open={open} onOpenChange={next => (next ? undefined : onDismiss())} autoFocus>
       <DrawerContent
         className={pages ? "market-sheet market-sheet--pages" : "market-sheet"}
         data-testid={testId ?? "market-sheet"}

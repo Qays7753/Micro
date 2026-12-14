@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "aad7ee904f92f0bdd16675f6534297528c142d07",
+  "head": "aedce0a5e262058e712740e2baa2661322be366c",
   "pages": {
     "total": 102,
     "map": {
@@ -611,7 +611,8 @@
       "pages/market/MarketHome.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/market/market.pages.dom.test.tsx"
+          "pages/market/market.pages.dom.test.tsx",
+          "pages/market/market.wave2.dom.test.tsx"
         ]
       },
       "pages/market/MarketSearchPanel.tsx": {
