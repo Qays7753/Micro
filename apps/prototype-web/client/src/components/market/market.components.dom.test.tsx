@@ -443,25 +443,23 @@ describe("لوحة البحث M-16 (§10.1)", () => {
   });
 });
 
-describe("صف الأفعال (M-01 / القرار 2)", () => {
-  it("ثلاث بلاطات: «أضف إعلاناً» المميزة أولاً ثم «إعلاناتي» ثم «المحفوظة»", () => {
+describe("صف الأفعال (M-01 / القرار 2 / MK-10)", () => {
+  it("بلاطتان: «أضف إعلاناً» المميزة أولاً ثم «إعلاناتي» — و«المحفوظة» محذوفة مؤقتاً (MK-10 إلى الموجة 6)", () => {
     const onAddListing = vi.fn();
     const onMyListings = vi.fn();
-    const onSaved = vi.fn();
-    render(<QuickActions onAddListing={onAddListing} onMyListings={onMyListings} onSaved={onSaved} />);
+    render(<QuickActions onAddListing={onAddListing} onMyListings={onMyListings} />);
     const nav = screen.getByTestId("market-quick-actions");
     const buttons = nav.querySelectorAll("button");
-    expect(buttons).toHaveLength(3);
+    expect(buttons).toHaveLength(2);
     expect(buttons[0]?.textContent).toContain("أضف إعلاناً");
     expect(buttons[0]?.className).toContain("market-action-tile--featured");
     expect(buttons[1]?.textContent).toContain("إعلاناتي");
-    expect(buttons[2]?.textContent).toContain("المحفوظة");
+    // «المحفوظة» ليست في الصف (MK-10) — نصها باقٍ في الكتالوج غير مستعمل.
+    expect(nav.textContent).not.toContain("المحفوظة");
     fireEvent.click(buttons[0] as HTMLButtonElement);
     expect(onAddListing).toHaveBeenCalledTimes(1);
     fireEvent.click(buttons[1] as HTMLButtonElement);
     expect(onMyListings).toHaveBeenCalledTimes(1);
-    fireEvent.click(buttons[2] as HTMLButtonElement);
-    expect(onSaved).toHaveBeenCalledTimes(1);
   });
 });
 

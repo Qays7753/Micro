@@ -1,6 +1,6 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ30 الحالية 0001–0030) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ32 الحالية 0001–0032) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
@@ -34,7 +34,8 @@ export const B_TABLES = `
   driver_invitation driver_profile driver_profile_change driver_route driver_route_price driver_vehicle
   idempotency identity_suspension ledger_entry ledger_posting listing_media manage_migration
   manage_owner_link manage_v2_idempotency market_moderation_event market_phone_reveal market_report
-  market_saved_item media_object mk_area mk_category mk_city mk_contact_event mk_listing mk_listing_media
+  market_saved_item media_object mk_area mk_category mk_city mk_contact_event mk_listing
+  mk_listing_contact_event mk_listing_media
   mk_listing_option mk_listing_property_value mk_listing_tier mk_listing_view mk_notification mk_property
   mk_property_value mk_reachability mk_report mk_saved mk_settings mk_user_location mk_vendor
   network_audit_event network_identity network_membership network_notification network_project
@@ -101,6 +102,8 @@ export const B_COLUMNS = {
   mk_city: "id name_ar name_latin sort",
   mk_contact_event: "channel created_at id identity_id listing_id",
   mk_listing: "admin_reason area_id availability category_id city_id condition contact_hours contact_phone created_at deleted_at deliver_city_ids delivery_mode description description_norm id kind last_confirmed_at listing_no made_in_jordan min_qty multiplier payment_methods preferred_channel price price_mode price_note published_at rejection_reason revision_status serves_city_ids status subcategory_id title title_norm unit unit_other updated_at vendor_id views_count whatsapp_mode whatsapp_phone",
+  /* الموجة 2 (سوق Micro): أحداث التواصل بالإعلان 0032 — MK-14. */
+  mk_listing_contact_event: "created_at id kind listing_id",
   mk_listing_media: "kind listing_id media_id sort",
   mk_listing_option: "availability id listing_id min_qty name price sort",
   mk_listing_property_value: "listing_id property_value_id",
@@ -146,7 +149,7 @@ export const B_COLUMNS = {
   workspace_member: "granted_at granted_by_identity_id identity_id role status workspace_id",
 };
 
-/** فهارس الحالة B (173 — تحديث الموجة 0: كانت القائمة 138 قبلها والتعليق القديم (160) متقادماً؛ أضافت موجة 0 فهارس mk_* الخمسة والثلاثين) — A = B − الجديدة + المسقطة. */
+/** فهارس الحالة B (175 — الموجة 2: +2 لجدول أحداث التواصل 0032: فهرس (listing_id, created_at DESC) وفهرس المفتاح؛ كانت 173) — A = B − الجديدة + المسقطة. */
 export const B_INDEXES = `
   absence_event_pkey ask_consent_pkey ask_daily_usage_pkey balance_line_pkey box_pkey
   delivery_admin_case_pkey delivery_booking_booking_no_key delivery_booking_event_pkey
@@ -174,7 +177,7 @@ export const B_INDEXES = `
   idx_manage_v2_reconciliation_box_box idx_manage_v2_reconciliation_project idx_manage_v2_sale_line_sale
   idx_manage_v2_sale_project_planned idx_media_owner idx_mk_area_city idx_mk_category_parent
   idx_mk_contact_event_identity idx_mk_contact_event_listing idx_mk_listing_category
-  idx_mk_listing_city_area idx_mk_listing_deliver_cities idx_mk_listing_description_norm
+  idx_mk_listing_city_area idx_mk_listing_contact_event_listing_time idx_mk_listing_deliver_cities idx_mk_listing_description_norm
   idx_mk_listing_payment_methods idx_mk_listing_status_published idx_mk_listing_title_norm
   idx_mk_listing_vendor idx_mk_notification_identity idx_moderation_object idx_network_project_owner
   idx_notification_recipient idx_phone_reveal_window idx_project_export_workspace idx_session_identity
@@ -183,7 +186,7 @@ export const B_INDEXES = `
   manage_migration_pkey manage_owner_link_pkey manage_v2_box_project_kind_unique manage_v2_idempotency_pkey
   manage_v2_project_owner_unique market_moderation_event_pkey market_phone_reveal_pkey market_report_pkey
   market_saved_item_pkey media_object_pkey media_object_r2_key_key mk_area_pkey mk_category_pkey
-  mk_city_pkey mk_contact_event_pkey mk_listing_media_pkey mk_listing_option_pkey mk_listing_pkey
+  mk_city_pkey mk_contact_event_pkey mk_listing_contact_event_pkey mk_listing_media_pkey mk_listing_option_pkey mk_listing_pkey
   mk_listing_property_value_pkey mk_listing_tier_pkey mk_listing_view_pkey mk_notification_pkey
   mk_property_pkey mk_property_value_pkey mk_reachability_pkey mk_report_pkey mk_saved_pkey
   mk_settings_pkey mk_user_location_pkey mk_vendor_identity_id_key mk_vendor_pkey network_audit_event_pkey
@@ -200,7 +203,7 @@ export const B_INDEXES = `
   .trim()
   .split(/\s+/);
 
-/** أسماء قيود الحالة B (297 — تحديث الموجة 0: كانت القائمة 222 قبلها والتعليق القديم (268) متقادماً؛ أضافت موجة 0 قيود mk_* الخمسة والسبعين) — A = B − الجديدة + المسقطة. */
+/** أسماء قيود الحالة B (300 — الموجة 2: +3 لجدول أحداث التواصل 0032: المفتاح والفهرس الأجنبي وفحص kind؛ كانت 297) — A = B − الجديدة + المسقطة. */
 export const B_CONSTRAINT_NAMES = `
   absence_event_pkey ask_consent_identity_id_fkey ask_consent_pkey ask_daily_usage_identity_id_fkey
   ask_daily_usage_pkey balance_line_pkey box_pkey delivery_admin_case_booking_id_fkey
@@ -269,7 +272,9 @@ export const B_CONSTRAINT_NAMES = `
   mk_category_kind_check mk_category_parent_id_fkey mk_category_pkey mk_city_pkey
   mk_contact_event_channel_check mk_contact_event_identity_id_fkey mk_contact_event_listing_id_fkey
   mk_contact_event_pkey mk_listing_area_id_fkey mk_listing_availability_check mk_listing_category_id_fkey
-  mk_listing_city_id_fkey mk_listing_condition_check mk_listing_delivery_mode_check mk_listing_kind_check
+  mk_listing_city_id_fkey mk_listing_condition_check mk_listing_contact_event_kind_check
+  mk_listing_contact_event_listing_id_fkey mk_listing_contact_event_pkey
+  mk_listing_delivery_mode_check mk_listing_kind_check
   mk_listing_media_kind_check mk_listing_media_listing_id_fkey mk_listing_media_media_id_fkey
   mk_listing_media_pkey mk_listing_option_availability_check mk_listing_option_listing_id_fkey
   mk_listing_option_pkey mk_listing_pkey mk_listing_preferred_channel_check mk_listing_price_mode_check

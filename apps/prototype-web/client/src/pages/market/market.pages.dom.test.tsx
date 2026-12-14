@@ -178,9 +178,8 @@ describe("M-01 — الرئيسية (الزائر)", () => {
     assignMock.mockClear();
     fireEvent.click(screen.getByText("إعلاناتي"));
     expect(assignMock).toHaveBeenCalledTimes(1);
-    assignMock.mockClear();
-    fireEvent.click(screen.getByText("المحفوظة"));
-    expect(assignMock).toHaveBeenCalledTimes(1);
+    // «المحفوظة» ليست في الصف (MK-10 — محذوفة إلى الموجة 6/M-11).
+    expect(screen.queryByText("المحفوظة")).toBeNull();
   });
 
   it("المسجل يضيف إعلاناً إلى مساحة المورد القائمة (لا طلب دخول)", async () => {
