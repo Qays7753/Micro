@@ -644,8 +644,8 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/styles/market.css": {
-      "nbLoc": 684,
-      "band": "WATCH"
+      "nbLoc": 936,
+      "band": "SPLIT_CANDIDATE"
     },
     "apps/prototype-web/client/src/styles/primitives.css": {
       "nbLoc": 482,
@@ -836,8 +836,8 @@
       "band": "NORMAL"
     },
     "scripts/check-application-readwrite.mjs": {
-      "nbLoc": 370,
-      "band": "NORMAL"
+      "nbLoc": 414,
+      "band": "WATCH"
     },
     "scripts/check-current-state-size.mjs": {
       "nbLoc": 80,
@@ -1097,6 +1097,10 @@
     },
     "apps/prototype-web/worker/domain/marketQuery.ts": {
       "nbLoc": 639,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/market/marketFilters.ts": {
+      "nbLoc": 421,
       "band": "WATCH"
     }
   }

@@ -8,11 +8,14 @@
  */
 
 import {
+  ArrowUpDown,
   BadgeCheck,
   Bookmark,
   Briefcase,
   BrickWall,
   Brush,
+  Check,
+  ChevronDown,
   CircleDashed,
   Clock,
   Cog,
@@ -30,6 +33,7 @@ import {
   Search,
   Shirt,
   ShoppingBasket,
+  SlidersHorizontal,
   Sprout,
   Store,
   Trees,
@@ -83,4 +87,11 @@ export const MARKET_ICONS = {
   add: Plus,
   delivery: Truck,
   fallback: CircleDashed,
+  /* الموجة 2 (أمر wave-2.md — مواصفة 2.3.2: filters = SlidersHorizontal
+   * Regular 16 وsort = ArrowsDownUp 16): أقرب مكافئ lucide بالوزن نفسه
+   * (MK-11 — مظلة MK-02 لخريطة الأيقونات). */
+  filters: SlidersHorizontal,
+  sort: ArrowUpDown,
+  chevron: ChevronDown,
+  check: Check,
 } as const;

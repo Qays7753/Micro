@@ -18628,6 +18628,63 @@
         "trigger": "أمر تنفيذ docs/market/orders/wave-2.md (الملف المعتمد) الخطوة 2 — نمو مقصود موثق",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave2-2026-12-14-styles-sheets",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/styles/market.css",
+      "from": {
+        "nbLoc": 684,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 936,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 4): أنماط المكوّنات المشتركة للموجة — الورقة على vaul (رأس بعنوان و«✕»، ارتفاع حتى 92% و92% ثابتاً مع الصفحات، انتقال الصفحات وتلاشي «تقليل الحركة»)، صف الفلاتر والسطر المطبق (2.2.3)، صفوف القيم (Checkbox/Radio/Toggle/عدد بcaption وصفرية معطلة)، والقسم القابل للطي (M-06) — كلها فوق الرموز القائمة وحدها (أمر الموجة: market.css حرفياً).",
+      "authorization": {
+        "ownerReview": "مراجعة الموجة 2 للسوق على PR #454 — هذه القيود جزء من فرق الموجة 2 في نفس الـPR",
+        "trigger": "أمر تنفيذ docs/market/orders/wave-2.md الخطوة 4 — نمو مقصود موثق",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "readwrite-wave2-2026-12-14-corpus-market-filters",
+      "date": "2026-12-14",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 370,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 2 (سوق Micro): تصنيف market/marketFilters.ts في جسم القراءة (59 ملفاً) بتعليق مؤرخ بقرار نفس-الـPR — توسيع السجل الحارس نفسه بنمط موجات السوق السابقة.",
+      "authorization": {
+        "ownerReview": "مراجعة الموجة 2 للسوق على PR #454 — القيد جزء من فرق الموجة 2 في نفس الـPR",
+        "trigger": "قاعدة الحارس نفسه: الملف المطابق للمُسند يُرفض حتى يُصنف في نفس الـPR",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave2-2026-12-14-filters-state",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/application/market/marketFilters.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NONE"
+      },
+      "to": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 3): وحدة حالة الفلاتر كاملة — النوع والقراءة/الكتابة بمفاتيح الربط الخمسة عشر، والعدد، والمسح فرادى وكلاً، والتسمية للرقائق (تعليقات عربية موثقة فوق كل دالة).",
+      "authorization": {
+        "ownerReview": "مراجعة الموجة 2 للسوق على PR #454 — القيد جزء من فرق الموجة 2 في نفس الـPR",
+        "trigger": "أمر تنفيذ docs/market/orders/wave-2.md الخطوة 3 — ملف جديد مقصود موثق",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

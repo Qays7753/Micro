@@ -21,5 +21,27 @@ export { SearchPanel } from "./SearchPanel";
 export type { SearchPanelCategory, SearchPanelProps } from "./SearchPanel";
 export { QuickActions } from "./QuickActions";
 export type { QuickActionsProps } from "./QuickActions";
+/* الموجة 2 (أمر wave-2.md الخطوة 4): المكوّنات المشتركة — الورقة على vaul
+ * (2.1.12)، صف الفلاتر والسطر المطبق (2.2.3)، وصفوف القيم والمفتاح
+ * والقسم القابل للطي (M-05/M-06)، وهوك العدد المتأخر 300ms. */
+export { MarketSheet } from "./MarketSheet";
+export type { MarketSheetProps } from "./MarketSheet";
+export { FilterChips, AppliedFiltersRow } from "./FilterChips";
+export type {
+  FilterChipData,
+  FilterChipsProps,
+  AppliedFilterChip,
+  AppliedFiltersRowProps,
+} from "./FilterChips";
+export { CheckboxRow, RadioRow, ToggleRow, Disclosure } from "./FilterRows";
+export type {
+  FilterValueRow,
+  CheckboxRowProps,
+  RadioRowProps,
+  ToggleRowProps,
+  DisclosureProps,
+} from "./FilterRows";
+export { useDeferredListingCount } from "./useDeferredListingCount";
+export type { DeferredCountState } from "./useDeferredListingCount";
 export { formatListingCount, formatRelativeTime, formatViewListingCount, priceToWords } from "./marketFormat";
 export { categoryIconByName, ALL_CATEGORIES_TILE_ICON, MARKET_ICONS } from "./marketIcons";

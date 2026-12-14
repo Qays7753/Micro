@@ -120,6 +120,13 @@ export const MK_STRINGS_AR: Record<MkStringKey, string> = {
   "mk.f.since.week": "آخر أسبوع",
   "mk.f.since.month": "آخر شهر",
   "mk.f.verified_only": "موثّق فقط",
+  // ─── الفلاتر المشتركة (الموجة 2 — الخطوة 4: الرقائق والورقة والسطر) ───
+  "mk.sheet.close": "إغلاق",
+  "mk.f.all_with_count": "كل الفلاتر · {N}",
+  "mk.f.remove_filter": "أزل {الفلتر}",
+  "mk.f.clear_all": "امسح الكل",
+  "mk.a11y.filter_row": "الفلاتر",
+  "mk.a11y.applied_filters": "الفلاتر المطبقة",
   // ─── الحالات العامة (0.7) ───
   "mk.load.error_title": "تعذّر تحميل السوق.",
   "mk.load.error_hint": "تحقق من الاتصال ثم أعد المحاولة.",
