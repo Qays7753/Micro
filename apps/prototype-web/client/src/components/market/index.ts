@@ -53,5 +53,19 @@ export type {
   LocationPick,
   LocationSheetCounts,
 } from "./LocationSheet";
+/* الموجة 2 (أمر wave-2.md الخطوة 6): أوراق الفلاتر — M-05 ورقة فلتر واحد
+ * وM-06 كل الفلاتر وM-07 الترتيب، وصف الفلاتر والسطر المطبق وسطر النتائج
+ * للشاشتين M-03/M-04 (2.2.3)، وحالة «منطقتي» (3.8). */
+export { FilterSheet } from "./FilterSheet";
+export type { FilterSheetProps } from "./FilterSheet";
+export { AllFiltersSheet } from "./AllFiltersSheet";
+export type { AllFiltersSheetProps } from "./AllFiltersSheet";
+export { SortSheet, SortButton } from "./SortSheet";
+export type { SortSheetProps } from "./SortSheet";
+export { MarketFilterBar } from "./MarketFilterBar";
+export type { MarketFilterBarProps, FilterBarContext } from "./MarketFilterBar";
+export { useMyLocation } from "./useMyLocation";
+export type { MyLocationState, UseMyLocationResult } from "./useMyLocation";
+export type { CategoryPropertyRef } from "./filterValues";
 export { formatListingCount, formatRelativeTime, formatViewListingCount, priceToWords } from "./marketFormat";
 export { categoryIconByName, ALL_CATEGORIES_TILE_ICON, MARKET_ICONS } from "./marketIcons";

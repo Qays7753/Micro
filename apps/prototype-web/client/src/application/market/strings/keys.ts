@@ -108,6 +108,32 @@ export const MK_STRING_KEYS = [
   "mk.loc.where_project", // «أين مشروعك؟» — سؤال «منطقتي» (MK-13)
   "mk.f.clear", // «امسح» — شريط M-05/M-08
   "mk.f.view_results", // «عرض النتائج» — بلا رقم عند فشل العد (M-05)
+  // ─── الموجة 2 الخطوة 6: أوراق الفلاتر M-05/M-06/M-07 والرقائق ───
+  "mk.f.all", // «كل الفلاتر» — عنوان M-06
+  "mk.f.view_all", // «عرض الكل ({N})» — أول 6 قيم في M-05 (ح14)
+  "mk.f.my_location", // «منطقتي» — أول صف في ورقة «يوصّل إلى»
+  "mk.f.my_location_city", // «منطقتي ({المدينة})» — الصف مع مدينة محفوظة
+  "mk.f.change", // «غيّر» — بجانب «منطقتي» (M-05)
+  "mk.sort.label", // «الترتيب» — عنوان قسم الترتيب في M-06
+  "mk.sort.title", // «ترتيب النتائج» — عنوان M-07
+  "mk.sort.nearest", // «الأقرب» — §10.4
+  "mk.sort.nearest_to", // «إلى {المدينة}» — كابشن الأقرب مع «منطقتي»
+  "mk.sort.nearest_need", // «حدّد منطقتك أولاً» — بلا «منطقتي»
+  "mk.sort.most_contacted", // «الأكثر تواصلاً» — §10.4
+  "mk.sort.most_contacted_caption", // «في آخر 30 يوماً» — كابشن الأكثر تواصلاً
+  "mk.f.name.location", // «الموقع» — اسم رقاقة/فلتر الموقع
+  "mk.f.name.deliver", // «يوصّل إلى» — منتجات
+  "mk.f.name.deliver_services", // «يخدم في» — خدمات (§3.9)
+  "mk.f.name.payment", // «طرق الدفع»
+  "mk.f.name.price", // «التسعير»
+  "mk.f.name.condition", // «الحالة» — أقسام المنتجات
+  "mk.f.name.availability", // «التوفر»
+  "mk.f.name.since", // «وقت النشر»
+  "mk.f.name.category", // «القسم» — M-04
+  "mk.fq.city", // «المدينة» — رقاقة M-01 السريعة
+  "mk.fq.deliver_my", // «يوصّل لمنطقتي» — رقاقة M-01 السريعة
+  "mk.fq.verified", // «موثّق» — رقاقة M-01 السريعة
+  "mk.fq.deferred", // «دفع آجل» — رقاقة M-01 السريعة
   // ─── M-01 ───
   "mk.home.view_all", // «عرض الكل»
   "mk.home.empty_title", // «السوق في بدايته.»

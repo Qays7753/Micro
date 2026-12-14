@@ -73,12 +73,8 @@
       "wildcards": []
     },
     "ask": {
-      "value": [
-        "AskHistoryService"
-      ],
-      "type": [
-        "AskHistoryEntry"
-      ],
+      "value": ["AskHistoryService"],
+      "type": ["AskHistoryEntry"],
       "wildcards": []
     },
     "delivery": {
@@ -239,30 +235,17 @@
       "wildcards": []
     },
     "delivery/strings": {
-      "value": [
-        "DL_STRING_KEYS",
-        "DL_STRINGS_AR",
-        "t",
-        "tf"
-      ],
-      "type": [
-        "DeliveryStringKey"
-      ]
+      "value": ["DL_STRING_KEYS", "DL_STRINGS_AR", "t", "tf"],
+      "type": ["DeliveryStringKey"]
     },
     "diagnostics": {
-      "value": [
-        "localDiagnostics",
-        "routeTemplateFor"
-      ],
+      "value": ["localDiagnostics", "routeTemplateFor"],
       "type": [],
       "wildcards": []
     },
     "estimates": {
       "value": [],
-      "type": [
-        "CostEstimateInput",
-        "CostEstimateService"
-      ],
+      "type": ["CostEstimateInput", "CostEstimateService"],
       "wildcards": []
     },
     "input": {
@@ -278,9 +261,7 @@
         "parseEnglishQuantityText",
         "percentToBpsExact"
       ],
-      "type": [
-        "EnglishNumericKind"
-      ],
+      "type": ["EnglishNumericKind"],
       "wildcards": []
     },
     "manage/api": {
@@ -388,14 +369,8 @@
       "wildcards": []
     },
     "manage/strings": {
-      "value": [
-        "MANAGE_STRINGS_AR",
-        "MANAGE_STRING_KEYS",
-        "t"
-      ],
-      "type": [
-        "ManageStringKey"
-      ],
+      "value": ["MANAGE_STRINGS_AR", "MANAGE_STRING_KEYS", "t"],
+      "type": ["ManageStringKey"],
       "wildcards": []
     },
     "market": {
@@ -425,6 +400,7 @@
         "getMyLocation",
         "listRecentSearches",
         "listingLifecycleAction",
+        "marketCategoryProperties",
         "marketCities",
         "marketUnitForms",
         "normalizeArabicText",
@@ -469,6 +445,7 @@
         "MarketFilterRefs",
         "MarketMeta",
         "MarketPostedWithin",
+        "MarketPropertyRefDto",
         "MarketSort",
         "MarketSortParam",
         "MarketUnitForms",
@@ -550,45 +527,26 @@
         "previewPlanningCalculation",
         "suggestPlanningPrice"
       ],
-      "type": [
-        "PlanningToolsResult"
-      ],
+      "type": ["PlanningToolsResult"],
       "wildcards": []
     },
     "preferences": {
-      "value": [
-        "isOfferingPreference"
-      ],
-      "type": [
-        "BrowserPersistenceReading",
-        "OfferingPreference",
-        "PreferenceService",
-        "ThemePreference"
-      ],
+      "value": ["isOfferingPreference"],
+      "type": ["BrowserPersistenceReading", "OfferingPreference", "PreferenceService", "ThemePreference"],
       "wildcards": []
     },
     "security": {
-      "value": [
-        "retireLocalLockRecord"
-      ],
-      "type": [
-        "LockRetirementOutcome"
-      ],
+      "value": ["retireLocalLockRecord"],
+      "type": ["LockRetirementOutcome"],
       "wildcards": []
     },
     "time": {
-      "value": [
-        "todayInAmman"
-      ],
+      "value": ["todayInAmman"],
       "type": [],
       "wildcards": []
     },
     "transfers": {
-      "value": [
-        "IMPORT_FILE_BYTES_LIMIT_MESSAGE",
-        "MAX_IMPORT_FILE_UNITS",
-        "isWithinImportFileBytes"
-      ],
+      "value": ["IMPORT_FILE_BYTES_LIMIT_MESSAGE", "MAX_IMPORT_FILE_UNITS", "isWithinImportFileBytes"],
       "type": [
         "BoundRestoreIntent",
         "LocalTransferService",
@@ -601,19 +559,10 @@
       "wildcards": []
     },
     "market/strings": {
-      "value": [
-        "MK_STRINGS_AR",
-        "MK_STRING_KEYS",
-        "t",
-        "tf"
-      ],
-      "type": [
-        "MkStringKey"
-      ],
+      "value": ["MK_STRINGS_AR", "MK_STRING_KEYS", "t", "tf"],
+      "type": ["MkStringKey"],
       "wildcards": []
     }
   },
-  "rootFiles": [
-    "resultCodes.ts"
-  ]
+  "rootFiles": ["resultCodes.ts"]
 }

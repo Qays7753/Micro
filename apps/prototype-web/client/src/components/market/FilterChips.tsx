@@ -89,7 +89,11 @@ export function FilterChips({ chips, appliedCount, onChipPress, onRemoveChip, te
               <span className="market-chip__label">
                 {chip.allFilters === true
                   ? tf("mk.f.all_with_count", { N: String(appliedCount) })
-                  : chip.label}
+                  : chip.toggle === true
+                    ? chip.label
+                    : chip.appliedCount !== undefined && chip.appliedCount > 1
+                      ? `${chip.label} · ${chip.appliedCount}`
+                      : (chip.applied ?? chip.label)}
               </span>
               {chip.toggle === true || removable ? null : (
                 <MARKET_ICONS.chevron size={16} strokeWidth={1.5} aria-hidden="true" />

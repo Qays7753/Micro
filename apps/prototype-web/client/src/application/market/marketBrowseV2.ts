@@ -237,3 +237,23 @@ export async function marketCities(): Promise<MarketCityDto[]> {
   }
   return citiesPromise;
 }
+
+/** خصائص قسم رئيسي (§6.3) — من نقطة المراجع القائمة للقراءة فقط. */
+export interface MarketPropertyRefDto {
+  id: number;
+  name: string;
+  values: { id: number; value: string }[];
+}
+
+const propertiesCache = new Map<number, MarketPropertyRefDto[]>();
+
+/** خصائص القسم المعني (M-03/M-04 بفلتر قسم) — تُحفظ في الذاكرة مرة. */
+export async function marketCategoryProperties(categoryId: number): Promise<MarketPropertyRefDto[]> {
+  const cached = propertiesCache.get(categoryId);
+  if (cached !== undefined) return cached;
+  const response = await apiFetch<{ categories: { id: number; properties: MarketPropertyRefDto[] }[] }>(
+    "/api/market/ref/categories",
+  );
+  for (const main of response.categories) propertiesCache.set(main.id, main.properties);
+  return propertiesCache.get(categoryId) ?? [];
+}

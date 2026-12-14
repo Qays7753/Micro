@@ -288,3 +288,42 @@
   color: var(--vf-ink-tertiary);
   cursor: default;
 }
+
+/* -- الموجة 2 (الخطوة 6): أوراق الفلاتر M-05/M-06/M-07 وصف الرقائق ------
+ * قائمة قيم الورقة وأزرارها (ورقة فلتر واحد: أول 6 ثم «عرض الكل»)، وصف
+ * «منطقتي» و«غيّر» في «يوصّل إلى»، والرقائق السريعة في M-01 — فوق الرموز
+ * القائمة وحدها. */
+.market-filter-sheet__list {
+  display: flex;
+  flex-direction: column;
+}
+.market-filter-sheet__more {
+  align-self: start;
+  margin: var(--space-2) 0 var(--space-3);
+}
+.market-filter-row--my {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.market-filter-row__my-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) 0;
+  border: none;
+  background: none;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  text-align: start;
+  cursor: pointer;
+}
+.market-filter-row__change {
+  flex: none;
+}
+.market-quick-chips {
+  margin-top: var(--space-4);
+}

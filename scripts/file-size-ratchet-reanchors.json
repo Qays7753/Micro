@@ -18704,6 +18704,25 @@
         "trigger": "أمر المالك المباشر (المحادثة) — فشل الحارس حُلّ بالقسمة كما أمر المالك لا بالإرساء",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave2-2026-12-15-door-surfaces-properties",
+      "date": "2026-12-15",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 619,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 621,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 6): باب السوق يتوسع برمزين — marketCategoryProperties (قراءة خصائص القسم المعني من نقطة المراجع القائمة — قراءة صرفة) ونوع MarketPropertyRefDto — لأن M-03/M-04 يحتاجان خصائص القسم لفلاتر §3.9؛ نمو بيانات حارس موثق بنفس-الـPR (نمط توسيع الموجة 1/2 نفسه).",
+      "authorization": {
+        "ownerReview": "أمر الموجة 2 للسوق على PR #454 — الخطوة 6 (أمر تنفيذ docs/market/orders/wave-2.md المعتمد)؛ هذا المدخل جزء من فرق الخطوة 6 في نفس الـPR",
+        "trigger": "docs/market/orders/wave-2.md الخطوة 6 — فلاتر خصائص القسم تحتاج مراجعها",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

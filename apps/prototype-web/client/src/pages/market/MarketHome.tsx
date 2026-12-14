@@ -5,7 +5,10 @@
  * MK-10 إلى الموجة 6)، ثم الأقسام (4×2 بسبعة
  * أقسام و«كل الأقسام» ثامنة — قرار 17)، ثم «أحدث الإعلانات» مع «عرض
  * الكل» وشبكة عمودين تُحمَّل تدريجياً بمؤشر الخادم. لا «شاهدتها مؤخراً»
- * بعد (الموجة 6) ولا صف الفلاتر السريعة (أوراقها M-05…M-08 في الموجة 2).
+ * بعد (الموجة 6). الموجة 2 (الخطوة 6): صف الفلاتر السريعة الخمس (§M-01-4)
+ * — «المدينة» تفتح M-08 بوضع filter ثم M-04 بالنتيجة، و«يوصّل لمنطقتي»
+ * (بلا «منطقتي» يُسأل أولاً — 3.8) و«موثّق» و«دفع آجل» و«صنع في الأردن»
+ * تنقل إلى M-04 بالفلتر مطبقاً؛ كلها ليست مفاتيح هنا (لا تحديد دائم).
  * الزائر: شريط ضيف (زر Google) وحقل بحث تحته والأسعار ظاهرة، وكل فعل
  * يحتاج دخولاً يفتح طلب الدخول القائم. السوق الفارغ: حالة «السوق في
  * بدايته» بلا رسالة فلاتر (§20). TabBar ظاهر (قرار 21) ومساحة أسفل آخر
@@ -15,15 +18,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
-import { t } from "@/application/market/strings";
-import { browseV2Home, browseV2Listings, type BrowseListingCardDto } from "@/application/market";
+import { t, tf } from "@/application/market/strings";
+import {
+  browseV2Facets,
+  browseV2Home,
+  browseV2Listings,
+  marketCities,
+  type BrowseFacetsResponse,
+  type BrowseListingCardDto,
+  type MarketCityDto,
+} from "@/application/market";
 import { Button, EmptyState, Notice } from "@/components/primitives";
+import { MARKET_ICONS } from "@/components/market";
 import {
   ListingGrid,
+  LocationSheet,
   QuickActions,
   SearchField,
   SectionTiles,
+  useMyLocation,
   type ListingCardData,
+  type LocationFilterSelection,
 } from "@/components/market";
 
 function toCardData(listing: BrowseListingCardDto): ListingCardData {
@@ -45,6 +60,25 @@ export default function MarketHome() {
   } | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
+  /* الموجة 2 الخطوة 6: الفلاتر السريعة (§M-01-4) — ورقة المدينة M-08 بوضع
+   * filter وسؤال «منطقتي» (3.8) لرقاقة «يوصّل لمنطقتي». */
+  const [cities, setCities] = useState<MarketCityDto[]>([]);
+  const [facets, setFacets] = useState<BrowseFacetsResponse | null>(null);
+  const [locSheetOpen, setLocSheetOpen] = useState(false);
+  const [askingLocation, setAskingLocation] = useState(false);
+  const myLoc = useMyLocation(cities);
+
+  useEffect(() => {
+    let cancelled = false;
+    marketCities()
+      .then(result => {
+        if (!cancelled) setCities(result);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     document.title = t("mk.doc.market");
@@ -115,6 +149,37 @@ export default function MarketHome() {
     [isGuest, signIn, location],
   );
 
+  const myCityName =
+    myLoc.myLocation === null || myLoc.myLocation.cityId === null
+      ? null
+      : (cities.find(city => city.id === myLoc.myLocation?.cityId)?.nameAr ?? null);
+  /* رقاقة «المدينة»: تفتح M-08 بوضع filter ثم M-04 بالنتيجة (§M-01-4). */
+  const openCitySheet = () => {
+    browseV2Facets({})
+      .then(result => setFacets(result))
+      .catch(() => setFacets(null));
+    setLocSheetOpen(true);
+  };
+  const applyCityFilter = (selection: LocationFilterSelection) => {
+    setLocSheetOpen(false);
+    const target = new URLSearchParams();
+    if (selection.cityIds.length > 0) target.set("city", selection.cityIds.join(","));
+    if (selection.areaIds.length > 0) target.set("area", selection.areaIds.join(","));
+    navigate(`/market/search?scope=latest${target.toString() === "" ? "" : `&${target}`}`);
+  };
+  /* «يوصّل لمنطقتي» بلا «منطقتي» يُسأل أولاً (3.8) ثم M-04 بفلتر «يوصّل
+   * إلى: منطقتي» — ومثله «موثّق» و«دفع آجل» و«صنع في الأردن». */
+  const goWithFilter = (append: string) => {
+    navigate(`/market/search?scope=latest${append}`);
+  };
+  const deliverMy = () => {
+    if (myLoc.myLocation === null || myLoc.myLocation.cityId === null) {
+      setAskingLocation(true);
+      return;
+    }
+    goWithFilter(`&deliver=${myLoc.myLocation.cityId}`);
+  };
+
   const tiles = (home?.categories ?? []).slice(0, CATEGORY_TILE_LIMIT).map(node => ({
     id: String(node.id),
     nameShort: node.nameShort ?? node.nameFull,
@@ -142,6 +207,27 @@ export default function MarketHome() {
         onAddListing={() => requireAuth(() => navigate("/market/vendor/new"))}
         onMyListings={() => requireAuth(() => navigate("/market/vendor"))}
       />
+
+      {/* الفلاتر السريعة (§M-01-4): ليست مفاتيح هنا — كلها تنقل إلى M-04. */}
+      <div className="market-filter-chips market-quick-chips" data-testid="market-quick-chips">
+        <button type="button" className="market-chip" onClick={openCitySheet}>
+          <span className="market-chip__label">{t("mk.fq.city")}</span>
+          <MARKET_ICONS.chevron size={16} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+        <button type="button" className="market-chip" onClick={deliverMy}>
+          <span className="market-chip__label">{t("mk.fq.deliver_my")}</span>
+          <MARKET_ICONS.chevron size={16} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+        <button type="button" className="market-chip" onClick={() => goWithFilter("&verified=1")}>
+          <span className="market-chip__label">{t("mk.fq.verified")}</span>
+        </button>
+        <button type="button" className="market-chip" onClick={() => goWithFilter("&pay=deferred")}>
+          <span className="market-chip__label">{t("mk.fq.deferred")}</span>
+        </button>
+        <button type="button" className="market-chip" onClick={() => goWithFilter("&jordan=1")}>
+          <span className="market-chip__label">{t("mk.card.tag_made_in_jordan")}</span>
+        </button>
+      </div>
 
       {state === "loading" ? (
         <ListingGrid
@@ -205,6 +291,43 @@ export default function MarketHome() {
           <div className="market-tab-space" aria-hidden="true" />
         </>
       ) : null}
+
+      {/* M-08 بوضع filter لرقاقة «المدينة» — ثم M-04 بالنتيجة. */}
+      <LocationSheet
+        mode="filter"
+        open={locSheetOpen}
+        onDismiss={() => setLocSheetOpen(false)}
+        cities={cities}
+        counts={
+          facets === null
+            ? null
+            : {
+                cities: new Map(facets.cities.map(entry => [entry.id, entry.count])),
+                areas: new Map(facets.areas.map(entry => [entry.id, entry.count])),
+              }
+        }
+        selection={{ cityIds: [], areaIds: [] }}
+        onApply={applyCityFilter}
+        countParams={{}}
+        initialCount={home?.totalPublished ?? null}
+      />
+
+      {/* سؤال «أين مشروعك؟» (3.8) لرقاقة «يوصّل لمنطقتي» ثم M-04. */}
+      <LocationSheet
+        mode="picker"
+        open={askingLocation}
+        onDismiss={() => setAskingLocation(false)}
+        cities={cities}
+        title={t("mk.loc.where_project")}
+        onPick={pick => {
+          setAskingLocation(false);
+          void myLoc
+            .save(pick, () => undefined)
+            .then(() => {
+              navigate(`/market/search?scope=latest&deliver=${pick.cityId}`);
+            });
+        }}
+      />
     </section>
   );
 }

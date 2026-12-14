@@ -74,6 +74,7 @@ export {
   browseV2Home,
   browseV2Listings,
   getMyLocation,
+  marketCategoryProperties,
   marketCities,
   putMyLocation,
 } from "./marketBrowseV2";
@@ -87,6 +88,7 @@ export type {
   BrowseListingCardDto,
   MarketAreaDto,
   MarketCityDto,
+  MarketPropertyRefDto,
   MarketSortParam,
   MyLocationDto,
 } from "./marketBrowseV2";
