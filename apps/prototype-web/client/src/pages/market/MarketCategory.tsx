@@ -13,11 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { ChevronLeft } from "lucide-react";
 import { tf, t } from "@/application/market/strings";
-import {
-  browseV2Categories,
-  browseV2Listings,
-  type BrowseListingCardDto,
-} from "@/application/market/marketBrowseV2";
+import { browseV2Categories, browseV2Listings, type BrowseListingCardDto } from "@/application/market";
 import { Button, EmptyState } from "@/components/primitives";
 import { CategoryChipRow, ListingGrid, SearchField, type ListingCardData } from "@/components/market";
 import { useNetworkSession } from "@/app/useNetworkSession";

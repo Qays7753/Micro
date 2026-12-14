@@ -52,7 +52,12 @@ function jsonResponse(data: unknown, status = 200): Response {
   } as unknown as Response;
 }
 
-const categoryNode = (id: number, nameFull: string, nameShort: string | null, parentId: number | null = null) => ({
+const categoryNode = (
+  id: number,
+  nameFull: string,
+  nameShort: string | null,
+  parentId: number | null = null,
+) => ({
   id,
   parentId,
   nameFull,

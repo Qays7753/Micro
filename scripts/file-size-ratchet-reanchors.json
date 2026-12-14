@@ -18514,6 +18514,63 @@
         "trigger": "docs/admin/reports/claude-review-package.md السؤال 2؛ المواصفة docs/admin/admin-console-spec-v1.1.md أ.2.1؛ docs/admin/TRACKER.md",
         "ocRef": "ADMIN-001"
       }
+    },
+    {
+      "id": "market-wave1-2026-12-14-styles",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/styles/market.css",
+      "from": {
+        "nbLoc": 0,
+        "band": "NONE"
+      },
+      "to": {
+        "nbLoc": 684,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 2): ملف أنماط مكوّنات التصفح الجديد كاملاً (بطاقة وشبكة وبلاطات وبحث وصفحات M-01..M-16) فوق توكنات المشروع وحدها؛ بناء جديد مشروع بموجة، لا نمو صامت.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "docs/market/orders/wave-1.md الخطوة 2؛ المواصفة docs/market/spec/micro-market-ux-spec-v1.md (الجزء 2 الأنماط والجزء 6 الشاشات)؛ docs/market/TRACKER.md",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave1-2026-12-14-router",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 674,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 4): طرق الشاشات الخمس الجديدة (M-01/M-02/M-03/M-04/M-16) مع تصنيف العمق للوحة البحث وإخفاء تسمية الترويسة — نمو مشروع موثق بموجة، لا نمو صامت.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "docs/market/orders/wave-1.md الخطوة 4؛ المواصفة docs/market/spec/micro-market-ux-spec-v1.md (الجزء 6 الشاشات وقرار 21)؛ docs/market/TRACKER.md",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave1-2026-12-14-readwrite-corpus",
+      "date": "2026-12-14",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 370,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 409,
+        "band": "NORMAL"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوتان 2-4): تصنيف الملفات السبعة القرائية الجديدة لبيت السوق (خدمة التصفح v2 وعمليات البحث الأخيرة على الجهاز والتوأم النصي marketText وصيغ الوحدات وثلاثية كتالوج النصوص strings) في جسم القراءة المحروس بالتصنيف المؤرخ الذي تفرضه القاعدة نفسها (D-04/R10A-F-019 — نمط تسجيل بيوت مانج وديليفري نفسه؛ 51→58).",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "read-like-corpus-growth rule — classifying the seven new market files measured 370->409 nbLOC (chain over the 370 baseline per the ledgerCovers contract)",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

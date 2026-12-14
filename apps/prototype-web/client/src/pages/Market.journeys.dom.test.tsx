@@ -45,7 +45,6 @@ afterEach(() => {
   cleanup();
 });
 
-
 describe("market listing detail (OD-04 contact + estimate)", () => {
   it("renders the approved copy, the contact channel, and a non-binding estimate", async () => {
     fetchMock.mockImplementation(async (input: RequestInfo | URL) => {

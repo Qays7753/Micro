@@ -72,6 +72,17 @@ export const REGISTERED_ENTRIES = [
     file: path.join(CLIENT_SRC, "storage", "delivery", "offlineOutboxStorage.ts"),
     reason: "مهايئ طابور انقطاء خطوات السائق الأربع — G-07 (ديليفري v2 الجزء 3ج، OPS-014)",
   },
+  /* الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوتان 2-4،
+   * نفس-الـPR 14/12/2026): المدخل المسجل الثالث — سجل عمليات البحث
+   * الأخيرة على الجهاز (M-16: ثمانية عناصر نص بحث محدود على الهاتف،
+   * تُحذف فرادى ولا تُصدَّر أبداً). قراءة وكتابة localStorage مباشرة
+   * بسابقة موثقة بنمط diagnostics المحلي نفسه (R11-W1A-NF-001)؛ الملف
+   * قارئ نصي بمعجم حارس القراءة/الكتابة (صُنّف في جسم القراءة نفسه) —
+   * موضع مسجل بقرار الموجة الموثق في docs/market/orders/wave-1.md. */
+  {
+    file: path.join(CLIENT_SRC, "application", "market", "marketRecentSearches.ts"),
+    reason: "سجل عمليات البحث الأخيرة على الجهاز — M-16 (الموجة 1 من سوق Micro، بترخيص DOC-034)",
+  },
 ];
 
 function listClientSourceFiles(repoRoot) {
@@ -230,7 +241,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    `diagnostics-storage: PASS — ${stats.scanned} ملف إنتاج زُرع؛ صفر وصول غير مسجل لمفاتيح تخزين المتصفح؛ الموضع المسجل الوحيد بالضبط: مهايئ التشخيص (${REGISTERED_DIAGNOSTICS_ADAPTER} — R11-W1A-NF-001)؛ الاستثناء التراثي للمسودات أُزيل بتقاعد ARCH-012 (2026-10-15)؛ والمهايئ نظيف من منفذ التخزين المالية/المحلية (فصل الحدود سارٍ)`,
+    `diagnostics-storage: PASS — ${stats.scanned} ملف إنتاج زُرع؛ صفر وصول غير مسجل لمفاتيح تخزين المتصفح؛ المواضع المسجلة بالضبط (${stats.registeredEntries}): مهايئ التشخيص (${REGISTERED_DIAGNOSTICS_ADAPTER} — R11-W1A-NF-001) ومهايئ طابور الانقطاع G-07 (OPS-014) وسجل عمليات البحث الأخيرة على الجهاز (الموجة 1 من سوق Micro — M-16، DOC-034)؛ الاستثناء التراثي للمسودات أُزيل بتقاعد ARCH-012 (2026-10-15)؛ ومهايئ التشخيص نظيف من منفذ التخزين المالية/المحلية (فصل الحدود سارٍ)`,
   );
 }
 

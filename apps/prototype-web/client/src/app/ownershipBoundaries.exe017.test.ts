@@ -153,7 +153,9 @@ describe("EXE-017 — حدود الملكية التقنية (خريطة الم�
         "@/application/delivery",
         "@/application/input",
       ];
-      const applicationImports = [...market.matchAll(/from "(@\/application\/[^"]+)"/g)].map(match => match[1]);
+      const applicationImports = [...market.matchAll(/from "(@\/application\/[^"]+)"/g)].map(
+        match => match[1],
+      );
       for (const imported of applicationImports) {
         expect(allowedNetworkHomes.some(home => imported.startsWith(home))).toBe(true);
       }

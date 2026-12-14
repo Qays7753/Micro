@@ -202,6 +202,24 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "market/index.ts",
   "market/marketEstimate.ts",
   "market/marketService.ts",
+  /* الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوتان 2-4،
+   * نفس-الـPR 14/12/2026): سبعة ملفات قرائية جديدة لبيت السوق — خدمة
+   * التصفح v2 (marketBrowseV2.ts: قراءات GET عبر باب الشبكة حصرًا)،
+   * وعمليات البحث الأخيرة على الجهاز (marketRecentSearches.ts: سجل محلي
+   * ضيق بثمانية عناصر عبر localStorage مباشرة — حد RV2 نفسه المسجل
+   * لـdiagnostics المحلي، R11-W1A-NF-001؛ بلا أي فعل كتابة بمعجم المنع)،
+   * والتوأم النصي marketText.ts (تطبيع صرف بلا حالة)، وmarketUnits.ts
+   * (صيغ الوحدات من الكتالوج)، وثلاثية كتالوج النصوص strings/{keys,ar,
+   * index}.ts (مفاتيح وقيم عربية ثابتة وباب بحث فاشلًا مغلقًا — نمط بيت
+   * مانج M1.8/M1.9a وبيت ديليفري نفسه)؛ صنّفت بتصنيف مؤرخ نفس-الـPR
+   * وفق قاعدة D-04/R10A-F-019. */
+  "market/marketBrowseV2.ts",
+  "market/marketRecentSearches.ts",
+  "market/marketText.ts",
+  "market/marketUnits.ts",
+  "market/strings/ar.ts",
+  "market/strings/index.ts",
+  "market/strings/keys.ts",
   /* EX-D18 (2026-11-12): بيت الشبكة — عميل BFF نفس الأصل بلا أي كتابة تخزين محلي.
    * EX-D21 (DOC-037، Phase B — 2026-11-14): خدمة Ask Micro — قراءة حالة/سياق
    * وإرسال سؤال عبر الباب نفسه؛ لا كتابة محلية إطلاقًا.

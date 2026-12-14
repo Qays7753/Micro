@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { ChevronLeft } from "lucide-react";
 import { t } from "@/application/market/strings";
-import { browseV2Categories, type BrowseCategoryNodeDto } from "@/application/market/marketBrowseV2";
+import { browseV2Categories, type BrowseCategoryNodeDto } from "@/application/market";
 import { Button, EmptyState } from "@/components/primitives";
 import { formatListingCount } from "@/components/market";
 

@@ -14,12 +14,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { ChevronLeft } from "lucide-react";
 import { t } from "@/application/market/strings";
-import { browseV2Categories, type BrowseCategoryNodeDto } from "@/application/market/marketBrowseV2";
-import {
-  dismissRecentSearch,
-  listRecentSearches,
-  rememberRecentSearch,
-} from "@/application/market/marketRecentSearches";
+import { browseV2Categories, type BrowseCategoryNodeDto } from "@/application/market";
+import { dismissRecentSearch, listRecentSearches, rememberRecentSearch } from "@/application/market";
 import { SearchPanel, type SearchPanelCategory } from "@/components/market";
 
 const SUGGESTED_LIMIT = 6;

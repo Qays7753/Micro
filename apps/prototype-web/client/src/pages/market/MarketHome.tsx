@@ -15,11 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { t } from "@/application/market/strings";
-import {
-  browseV2Home,
-  browseV2Listings,
-  type BrowseListingCardDto,
-} from "@/application/market/marketBrowseV2";
+import { browseV2Home, browseV2Listings, type BrowseListingCardDto } from "@/application/market";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import {
   ListingGrid,

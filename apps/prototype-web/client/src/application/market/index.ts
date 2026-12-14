@@ -60,3 +60,22 @@ export type { MkStringKey } from "./strings";
 export { marketUnitForms, quantityWithUnit, unitFormsFor } from "./marketUnits";
 export type { MarketUnitForms } from "./marketUnits";
 export { normalizeArabicText } from "./marketText";
+
+/* الموجة 1 (أمر wave-1.md الخطوتان 3-4): باب السوق يصدّر أيضاً خدمات
+ * التصفح v2 والعمليات الأخيرة على الجهاز — الشاشات تستورد من الباب وحده
+ * (R6/STR-615) وتوسيع السطح موثق في أساس الأبواب بنفس الـPR. */
+export { browseV2Categories, browseV2Home, browseV2Listings } from "./marketBrowseV2";
+export type {
+  BrowseCategoryNodeDto,
+  BrowseHomeResponse,
+  BrowseListingsParams,
+  BrowseListingsResponse,
+  BrowseListingBadge,
+  BrowseListingCardDto,
+} from "./marketBrowseV2";
+export {
+  dismissRecentSearch,
+  listRecentSearches,
+  rememberRecentSearch,
+  RECENT_SEARCHES_MAX,
+} from "./marketRecentSearches";

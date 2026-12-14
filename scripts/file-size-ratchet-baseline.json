@@ -643,6 +643,10 @@
       "nbLoc": 169,
       "band": "NORMAL"
     },
+    "apps/prototype-web/client/src/styles/market.css": {
+      "nbLoc": 684,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/styles/primitives.css": {
       "nbLoc": 482,
       "band": "WATCH"
