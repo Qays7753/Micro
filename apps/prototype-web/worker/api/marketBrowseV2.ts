@@ -1,22 +1,31 @@
 /**
  * Market v2 browse endpoints (سوق Micro — الموجة 1، أمر
- * docs/market/orders/wave-1.md الخطوة 3): ثلاث نقاط قراءة عامة بلا دخول،
- * بحد الضيف نفسه (enforceGuestReadLimit) وكاش قصير — النتائج والأقسام
- * متغيرة فالكاش دقيقة واحدة، وشجرة الأقسام شبه جامدة فخمس دقائق.
+ * docs/market/orders/wave-1.md الخطوة 3؛ والموجة 2 أمر wave-2.md الخطوة 2):
+ * نقاط قراءة عامة بلا دخول، بحد الضيف نفسه (enforceGuestReadLimit) وكاش
+ * قصير — النتائج والأعداد متغيرة فالكاش دقيقة واحدة، وشجرة الأقسام شبه
+ * جامدة فخمس دقائق.
  *
- * - GET /api/market/v2/listings: الشبكة بمعاملات categoryId/subcategoryId/
- *   cityId/q/sort/cursor/limit(20) — sort «الأحدث» فقط الآن (الأقرب
- *   والأكثر تواصلاً مؤجلان إلى الموجة 2 بأمرها).
+ * - GET /api/market/v2/listings: الشبكة بكل معاملات الفلاتر (§10.3 —
+ *   categoryId/subcategoryId القائمان، وcategoryIds متعددة، وcityId/cityIds/
+ *   areaIds للموقع، وdeliverCityIds، وpaymentMethods/priceModes/conditions/
+ *   availabilities بقيمها الكانونية المغلقة، وpostedWithin، وpropertyValueIds،
+ *   وverifiedOnly/madeInJordan، وq، وsort بثلاثته: newest الافتراضي، و
+ *   nearest بموقع الزائر myCity/myArea أو بموقع الحساب من الخادم، و
+ *   most_contacted بجدول 0032 — MK-14)، والمؤشر v:2 (رتبة التوفر، مفتاح
+ *   الترتيب، تاريخ النشر، المعرّف) — مؤشر v:1 قديم يُرفض بـ400.
  * - GET /api/market/v2/categories: الشجرة بالأسماء والأيقونة والنوع وعدد
  *   المنشور لكل قسم وفرع.
  * - GET /api/market/v2/home: أول 7 أقسام وأحدث 20 إعلاناً وإحصاء
- *   «السوق في بدايته» عند الصفر (صف الأفعال نفسه ثابت في الواجهة — لا
- *   بيانات خادمة له في هذه الموجة).
+ *   «السوق في بدايته» عند الصفر.
  *
- * القواعد الملزمة كلها في worker/domain/marketQuery.ts (طبقة المجال) —
- * هذا الملف تحقق المعاملات والاستدعاء والاستجابة فقط.
+ * كل قيمة تُتحقق هنا قبل المجال: معرّفات أعداد صحيحة موجبة، وقيم مغلقة
+ * لما هو مغلق، وما خرج عن القائمة → 400 bad_request بحقل الخطأ (نمط
+ * الموجة 1). القواعد الملزمة كلها في worker/domain/marketQuery.ts — هذا
+ * الملف تحقق المعاملات والاستدعاء والاستجابة فقط؛ وتحليل الفلاتر يُصدَّر
+ * لـmarketFiltersV2.ts (نقطة الأعداد بالمعاملات نفسها).
  */
 
+import { authenticate } from "./auth.ts";
 import { nowMs } from "../clock.ts";
 import { enforceGuestReadLimit } from "../ratelimit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
@@ -25,14 +34,26 @@ import {
   browseCategories,
   browseHome,
   browseListings,
+  type BrowseCursor,
+  type BrowseFilters,
   type BrowseListingsQuery,
+  type BrowseMyLocation,
+  type BrowseSort,
 } from "../domain/marketQuery.ts";
+import { getMyLocation } from "../domain/marketLocation.ts";
+import { MARKET_PAYMENT_METHODS } from "../domain/marketRef.ts";
 
 const LISTINGS_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
 const CATEGORIES_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=300" };
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 20;
+
+const PRICE_MODES = ["fixed", "tiered", "from", "contact"] as const;
+const CONDITIONS = ["new", "used"] as const;
+const AVAILABILITIES = ["available", "on_order", "busy"] as const;
+const SORTS: readonly BrowseSort[] = ["newest", "nearest", "most_contacted"];
+const POSTED_WITHIN_VALUES = ["24h", "week", "month"] as const;
 
 function db(ctx: RouteContext) {
   return ctx.env.DB;
@@ -53,14 +74,101 @@ function optionalIntParam(ctx: RouteContext, name: string): number | null {
   return value;
 }
 
+/** قائمة معرّفات صحيحة موجبة مفصولة بفواصل — خارجة أو صفرية → 400 بالحقل. */
+function intListParam(ctx: RouteContext, name: string): number[] | null {
+  const raw = ctx.url.searchParams.get(name);
+  if (raw === null) return null;
+  const parts = raw
+    .split(",")
+    .map(part => part.trim())
+    .filter(part => part !== "");
+  if (parts.length === 0) return null;
+  const values: number[] = [];
+  for (const part of parts) {
+    if (!/^\d{1,10}$/.test(part)) throw new HttpError(400, "bad_request", { field: name });
+    const value = Number(part);
+    if (!Number.isSafeInteger(value) || value <= 0) throw new HttpError(400, "bad_request", { field: name });
+    values.push(value);
+  }
+  return values;
+}
+
+/** قائمة قيم مغلقة — أي قيمة خارج القائمة → 400 بالحقل. */
+function closedListParam(ctx: RouteContext, name: string, allowed: readonly string[]): string[] | null {
+  const raw = ctx.url.searchParams.get(name);
+  if (raw === null) return null;
+  const parts = raw
+    .split(",")
+    .map(part => part.trim())
+    .filter(part => part !== "");
+  if (parts.length === 0) return null;
+  for (const part of parts) {
+    if (!allowed.includes(part)) throw new HttpError(400, "bad_request", { field: name });
+  }
+  return parts;
+}
+
+/** علم اختياري: 1/true → true، و0/false → false، وما عداها → 400. */
+function flagParam(ctx: RouteContext, name: string): boolean {
+  const raw = ctx.url.searchParams.get(name);
+  if (raw === null) return false;
+  const trimmed = raw.trim();
+  if (trimmed === "") return false;
+  if (trimmed === "1" || trimmed === "true") return true;
+  if (trimmed === "0" || trimmed === "false") return false;
+  throw new HttpError(400, "bad_request", { field: name });
+}
+
+function searchParam(ctx: RouteContext): string | null {
+  const raw = ctx.url.searchParams.get("q");
+  return raw === null || raw.trim() === "" ? null : raw.trim().slice(0, 200);
+}
+
+function postedWithinParam(ctx: RouteContext): BrowseFilters["postedWithin"] {
+  const raw = ctx.url.searchParams.get("postedWithin");
+  if (raw === null || raw.trim() === "") return null;
+  const trimmed = raw.trim();
+  if (!(POSTED_WITHIN_VALUES as readonly string[]).includes(trimmed)) {
+    throw new HttpError(400, "bad_request", { field: "postedWithin" });
+  }
+  return trimmed as BrowseFilters["postedWithin"];
+}
+
+/** تحليل الفلاتر كلها من نص الاستعلام — التحقق هنا (نمط الموجة 1). */
+export function parseBrowseFilters(ctx: RouteContext): BrowseFilters {
+  return {
+    q: searchParam(ctx),
+    categoryId: optionalIntParam(ctx, "categoryId"),
+    subcategoryId: optionalIntParam(ctx, "subcategoryId"),
+    categoryIds: intListParam(ctx, "categoryIds"),
+    cityId: optionalIntParam(ctx, "cityId"),
+    cityIds: intListParam(ctx, "cityIds"),
+    areaIds: intListParam(ctx, "areaIds"),
+    deliverCityIds: intListParam(ctx, "deliverCityIds"),
+    paymentMethods: closedListParam(
+      ctx,
+      "paymentMethods",
+      MARKET_PAYMENT_METHODS.map(m => m.id),
+    ),
+    priceModes: closedListParam(ctx, "priceModes", PRICE_MODES),
+    conditions: closedListParam(ctx, "conditions", CONDITIONS),
+    availabilities: closedListParam(ctx, "availabilities", AVAILABILITIES),
+    postedWithin: postedWithinParam(ctx),
+    propertyValueIds: intListParam(ctx, "propertyValueIds"),
+    verifiedOnly: flagParam(ctx, "verifiedOnly"),
+    madeInJordan: flagParam(ctx, "madeInJordan"),
+  };
+}
+
 interface DecodedCursor {
-  v: 1;
+  v: 2;
   r: number;
+  k: number;
   p: number;
   i: string;
 }
 
-function decodeCursor(raw: string | null): BrowseListingsQuery["cursor"] {
+function decodeCursor(raw: string | null): BrowseCursor | null {
   if (raw === null || raw.trim() === "") return null;
   let decoded: DecodedCursor;
   try {
@@ -71,19 +179,25 @@ function decodeCursor(raw: string | null): BrowseListingsQuery["cursor"] {
   if (
     decoded === null ||
     typeof decoded !== "object" ||
-    decoded.v !== 1 ||
+    decoded.v !== 2 ||
     (decoded.r !== 0 && decoded.r !== 1) ||
+    typeof decoded.k !== "number" ||
+    !Number.isSafeInteger(decoded.k) ||
+    decoded.k < 0 ||
     typeof decoded.p !== "number" ||
     typeof decoded.i !== "string" ||
     decoded.i === ""
   ) {
+    // مؤشر v:1 القديم وكل مشوه → 400 (لا مستخدمين لهذه الصفحات العامة).
     throw new HttpError(400, "bad_request", { field: "cursor" });
   }
-  return { rank: decoded.r, publishedAt: decoded.p, id: decoded.i };
+  return { rank: decoded.r, sortKey: decoded.k, publishedAt: decoded.p, id: decoded.i };
 }
 
 function encodeCursor(cursor: NonNullable<BrowseListingsQuery["cursor"]>): string {
-  return btoaUrl(JSON.stringify({ v: 1 as const, r: cursor.rank, p: cursor.publishedAt, i: cursor.id }));
+  return btoaUrl(
+    JSON.stringify({ v: 2 as const, r: cursor.rank, k: cursor.sortKey, p: cursor.publishedAt, i: cursor.id }),
+  );
 }
 
 /** base64 آمن بالمسار (+/ → -_) — المؤشر يمر في نص الاستعلام حرفياً. */
@@ -97,12 +211,32 @@ function atobUrl(value: string): string {
   return atob(padded);
 }
 
-/** GET /api/market/v2/listings — شبكة الإعلانات العامة (M-03/M-04). */
+/** «منطقتي» لترتيب الأقرب: من الرابط للزائر (myCity/myArea)، ومن الخادم
+ * للمسجل (mk_user_location — MK-13) إن لم يأتِ في الرابط. المنطقة تابعة
+ * لمدينة — myArea بلا myCity معامل رديء. */
+async function resolveMyLocation(ctx: RouteContext): Promise<BrowseMyLocation | null> {
+  const myCity = optionalIntParam(ctx, "myCity");
+  const myArea = optionalIntParam(ctx, "myArea");
+  if (myArea !== null && myCity === null) {
+    throw new HttpError(400, "bad_request", { field: "myCity" });
+  }
+  if (myCity !== null) {
+    return { cityId: myCity, areaId: myArea };
+  }
+  const auth = await authenticate(ctx.env.DB, ctx.request);
+  if (auth !== null) {
+    return getMyLocation(db(ctx), auth.identityId);
+  }
+  return null;
+}
+
+/** GET /api/market/v2/listings — شبكة الإعلانات العامة (M-03/M-04/M-16). */
 export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
   await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
-  const sort = ctx.url.searchParams.get("sort");
-  if (sort !== null && sort.trim() !== "" && sort.trim() !== "newest") {
-    // «الأحدث» وحده الآن؛ «الأقرب» و«الأكثر تواصلاً» مؤجلان إلى الموجة 2.
+  const sortRaw = ctx.url.searchParams.get("sort");
+  const sort: BrowseSort =
+    sortRaw === null || sortRaw.trim() === "" ? "newest" : (sortRaw.trim() as BrowseSort);
+  if (!SORTS.includes(sort as BrowseSort)) {
     throw new HttpError(400, "bad_request", { field: "sort" });
   }
   const limitRaw = ctx.url.searchParams.get("limit");
@@ -113,15 +247,19 @@ export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
     if (parsed < 1 || parsed > MAX_LIMIT) throw new HttpError(400, "bad_request", { field: "limit" });
     limit = parsed;
   }
-  const qRaw = ctx.url.searchParams.get("q");
-  const q = qRaw === null || qRaw.trim() === "" ? null : qRaw.trim().slice(0, 200);
+  const myLocation = sort === "nearest" ? await resolveMyLocation(ctx) : null;
+  if (sort === "nearest" && myLocation === null) {
+    // «الأقرب» بلا «منطقتي» معامل رديء — الواجهة تسأل أولاً ثم ترسل (§10.4).
+    throw new HttpError(400, "bad_request", { field: "myCity" });
+  }
+  const filters = parseBrowseFilters(ctx);
   const query: BrowseListingsQuery = {
-    categoryId: optionalIntParam(ctx, "categoryId"),
-    subcategoryId: optionalIntParam(ctx, "subcategoryId"),
-    cityId: optionalIntParam(ctx, "cityId"),
-    q,
+    filters,
+    sort,
+    myLocation,
     cursor: decodeCursor(ctx.url.searchParams.get("cursor")),
     limit,
+    now: nowMs(),
   };
   const result = await browseListings(db(ctx), query);
   return jsonResponse(
@@ -146,7 +284,7 @@ export async function browseV2Categories(ctx: RouteContext): Promise<Response> {
 /** GET /api/market/v2/home — بيت الرئيسية (M-01). */
 export async function browseV2Home(ctx: RouteContext): Promise<Response> {
   await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
-  const home = await browseHome(db(ctx));
+  const home = await browseHome(db(ctx), nowMs());
   return jsonResponse(
     {
       categories: home.categories,

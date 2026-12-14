@@ -18609,6 +18609,25 @@
         "trigger": "route template table gains the four wave-1 market browse routes measured 85->95 nbLOC",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave2-2026-12-14-query-filters",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/worker/domain/marketQuery.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NONE"
+      },
+      "to": {
+        "nbLoc": 639,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 2): توسيع طبقة مجال التصفح بالفلاتر الكاملة (§10.3 — الأقسام المتعددة والموقع ويوصّل إلى وطرق الدفع والتسعير والحالة والتوفر ووقت النشر وخصائص القسم والمفتاحان، مع بناء الشروط المصدَّر للأعداد) وبالترتيب الثلاثي (§10.4 — الأحدث والأقرب بموقع «منطقتي» والأكثر تواصلاً بجدول 0032/MK-14) وبمؤشر الترقيم v:2 الذي يحمل مفتاح الترتيب. الملف أُنشئ في الموجة 1 بلا إرساء (NORMAL) وعبر إلى WATCH بنمو الموجة هذا.",
+      "authorization": {
+        "ownerReview": "مراجعة الموجة 2 للسوق على PR #454 — هذه القيود جزء من فرق الموجة 2 في نفس الـPR",
+        "trigger": "أمر تنفيذ docs/market/orders/wave-2.md (الملف المعتمد) الخطوة 2 — نمو مقصود موثق",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

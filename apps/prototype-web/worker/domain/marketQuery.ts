@@ -1,17 +1,30 @@
 /**
  * Market v2 browse queries (سوق Micro — الموجة 1، أمر
- * docs/market/orders/wave-1.md الخطوة 3): طبقة المجال لنطاق القراءة العام
- * على جداول الموجة 0 (mk_*) — الشبكة والعدد وترقيم الصفحات بالمفتاح
- * (keyset) بلا تكرار وبلا فقدان، وشجرة الأقسام بعدد المنشور لكل قسم
- * وفرع، وبيت الرئيسية (أول 7 أقسام + أحدث 20 إعلاناً + إحصاء البداية).
+ * docs/market/orders/wave-1.md الخطوة 3؛ والموجة 2 أمر wave-2.md الخطوة 2):
+ * طبقة المجال لنطاق القراءة العام على جداول الموجة 0 (mk_*) — الشبكة
+ * والعدد وترقيم الصفحات بالمفتاح (keyset) بلا تكرار وبلا فقدان، وشجرة
+ * الأقسام بعدد المنشور لكل قسم وفرع، وبيت الرئيسية (أول 7 أقسام + أحدث
+ * 20 إعلاناً + إحصاء البداية).
  *
- * القواعد الملزمة (أمر الموجة 1): المنشور و«يحتاج تأكيد التوفر» فقط؛
- * «غير متوفر» و«مشغول» في آخر النتائج؛ المخفي والمحذوف والموقوف لا
- * يظهر أبداً؛ الترتيب «الأحدث» بتاريخ النشر وحده (التأكيد لا يرفع)؛
- * الأسعار NUMERIC(14,3) بثلاث منازل نصاً («12.500») والكميات بلا منازل
- * إن كانت صحيحة؛ البحث بتطبيع marketText في العنوان والوصف واسم القسم
- * واسم المورد والمنطقة؛ كل عدد يأتي من الخادم. مدخل نقي بلا HTTP —
- * الاستدعاء والتحقق في api/marketBrowseV2.ts.
+ * الموجة 2 (الفلاتر والترتيب — §10.3/§10.4): الفلاتر الموسعة («أو» داخل
+ * الفلتر و«و» بين الفلاتر): الأقسام المتعددة والموقع (مدن كاملة أو مناطق
+ * — «أو» داخل بعد الموقع) ويوصّل إلى (deliver_city_ids أو serves_city_ids —
+ * النوع لا يملأ إلا مصفوفته فالتطابق بالاثنين يضبط نفسه، وM-04 يطابق
+ * الاثنين) وطرق الدفع والتسعير والحالة والتوفر ووقت النشر وخصائص القسم
+ * (قيمة «أو» داخل الخاصية، «و» بين الخصائص) والمفتاحان (موثّق، صنع في
+ * الأردن). الترتيب: «الأحدث» (الافتراضي)، و«الأقرب» (منطقة «منطقتي» ثم
+ * مدينتها ثم من يوصّل إليها أو يخدم فيها ثم البقية — MK-13)، و«الأكثر
+ * تواصلاً» (عدد أحداث التواصل في آخر 30 يوماً من جدول 0032 — أصفار اليوم
+ * والمساواة تسقط إلى الأحدث — MK-14). المؤشر v:2 يحمل (رتبة التوفر، مفتاح
+ * الترتيب، تاريخ النشر، المعرّف) فلا تكرار ولا فقدان في أي ترتيب.
+ *
+ * القواعد الملزمة (أمر الموجتين): المنشور و«يحتاج تأكيد التوفر» فقط؛
+ * «غير متوفر» و«مشغول» في آخر النتائج في كل ترتيب؛ المخفي والمحذوف
+ * والموقوف لا يظهر أبداً؛ الأسعار NUMERIC(14,3) بثلاث منازل نصاً؛ البحث
+ * بتطبيع marketText؛ كل عدد يأتي من الخادم. مدخل نقي بلا HTTP — الاستدعاء
+ * والتحقق في api/marketBrowseV2.ts؛ وبناء شروط الفلاتر يُصدَّر لـ
+ * marketFacets.ts (الأعداد لكل قيمة بعد بقية الفلاتر — لا اختيارات البعد
+ * نفسه §10.2).
  */
 
 import type { Db } from "../db/db.ts";
@@ -50,15 +63,95 @@ export interface BrowseListingCard {
   delivers: boolean;
 }
 
-/** عقد الاستعلام للشبكة (M-03/M-04/M-16). */
-export interface BrowseListingsQuery {
+/** الفلاتر المطبقة (§10.3) — القيم مُتحقَّقة في طبقة API قبل الوصول هنا. */
+export interface BrowseFilters {
+  /** البحث الخام (§10.1) — يُطبَّع هنا (خلدا/خلدة تجد؛ khalda لا تعمل بعد — MK-06). */
+  q: string | null;
+  /** القسم الواحد (M-03 من المسار، أو سياق بحث داخل قسم) — بعد «الأقسام». */
   categoryId: number | null;
   subcategoryId: number | null;
+  /** أقسام رئيسية متعددة (M-04) — مع categoryId في البعد نفسه. */
+  categoryIds: number[] | null;
+  /** مدينة كاملة (كل مناطقها) — القديم الأحادي مع cityIds في بعد الموقع. */
   cityId: number | null;
-  /** البحث الخام — يُطبَّع هنا (خلدا/خلدة تجد؛ khalda لا تعمل بعد — MK-06). */
-  q: string | null;
-  cursor: { rank: number; publishedAt: number; id: string } | null;
+  cityIds: number[] | null;
+  /** مناطق محددة — «أو» داخل بعد الموقع مع المدن. */
+  areaIds: number[] | null;
+  /** «يوصّل إلى»/«يخدم في» — يطابق deliver_city_ids أو serves_city_ids. */
+  deliverCityIds: number[] | null;
+  paymentMethods: string[] | null;
+  priceModes: string[] | null;
+  conditions: string[] | null;
+  availabilities: string[] | null;
+  postedWithin: "24h" | "week" | "month" | null;
+  /** معرّفات قيم الخصائص («أو» داخل الخاصية، «و» بين الخصائص — القسم المعني). */
+  propertyValueIds: number[] | null;
+  verifiedOnly: boolean;
+  madeInJordan: boolean;
+}
+
+export const EMPTY_FILTERS: BrowseFilters = {
+  q: null,
+  categoryId: null,
+  subcategoryId: null,
+  categoryIds: null,
+  cityId: null,
+  cityIds: null,
+  areaIds: null,
+  deliverCityIds: null,
+  paymentMethods: null,
+  priceModes: null,
+  conditions: null,
+  availabilities: null,
+  postedWithin: null,
+  propertyValueIds: null,
+  verifiedOnly: false,
+  madeInJordan: false,
+};
+
+/** أبعاد الفلترة — يُستثنى البعد نفسه عند حساب أعداده (§10.2: لا تُحتسب
+ * اختيارات الورقة نفسها). البحث والبحث داخل قسم ليسا بعدَي أعداد. */
+export type BrowseFilterDimension =
+  | "category"
+  | "subcategory"
+  | "location"
+  | "deliver"
+  | "payment"
+  | "price"
+  | "condition"
+  | "availability"
+  | "postedWithin"
+  | "properties"
+  | "verified"
+  | "jordan";
+
+/** «منطقتي» (MK-13) — مسجّل في الخادم للمسجل، وفي رابط الصفحة للزائر. */
+export interface BrowseMyLocation {
+  cityId: number;
+  areaId: number | null;
+}
+
+/** الترتيب (§10.4): الأحدث (الافتراضي) · الأقرب · الأكثر تواصلاً. */
+export type BrowseSort = "newest" | "nearest" | "most_contacted";
+
+/** مؤشر الصفحة v:2 — (رتبة التوفر، مفتاح الترتيب، تاريخ النشر، المعرّف). */
+export interface BrowseCursor {
+  rank: number;
+  sortKey: number;
+  publishedAt: number;
+  id: string;
+}
+
+/** عقد الاستعلام للشبكة (M-03/M-04/M-16) مع الفلاتر والترتيب. */
+export interface BrowseListingsQuery {
+  filters: BrowseFilters;
+  sort: BrowseSort;
+  /** مطلوب لـnearest — من الطلب للزائر أو من mk_user_location للمسجل. */
+  myLocation: BrowseMyLocation | null;
+  cursor: BrowseCursor | null;
   limit: number;
+  /** الآن (ms) — نافذتا postedWithin والأكثر تواصلاً تُحسبان منه. */
+  now: number;
 }
 
 /** نتيجة الشبكة مع العدد الكلي وترقيم المفتاح. */
@@ -66,7 +159,7 @@ export interface BrowseListingsResult {
   items: BrowseListingCard[];
   total: number;
   hasMore: boolean;
-  nextCursor: { rank: number; publishedAt: number; id: string } | null;
+  nextCursor: BrowseCursor | null;
 }
 
 /** قسم في شجرة الأقسام مع عدد المنشور فيه. */
@@ -113,6 +206,8 @@ interface ListingRow {
   tier_price: string | null;
   option_min_price: string | null;
   cover_media_id: string | null;
+  /** مفتاح الترتيب الحالي: القرب أو عدد أحداث التواصل — أو صفر للأحدث. */
+  sort_key: number | null;
 }
 
 const LISTING_SELECT =
@@ -131,7 +226,7 @@ const LISTING_FROM =
   "LEFT JOIN mk_area a ON a.id = l.area_id " +
   "JOIN mk_vendor v ON v.id = l.vendor_id ";
 
-/** رتبة «غير متوفر» و«مشغول» في آخر النتائج دائماً (§10.3). */
+/** رتبة «غير متوفر» و«مشغول» في آخر النتائج دائماً (§10.3) — في كل ترتيب. */
 const BACK_ROW_RANK = "(CASE WHEN l.availability IN ('out_of_stock', 'busy') THEN 1 ELSE 0 END)";
 
 /** الكمية: بلا منازل إن كانت صحيحة، وحتى ثلاث إن لم تكن (0.5(2)). */
@@ -152,7 +247,7 @@ export function priceText(raw: string | null): string | null {
   return value.toFixed(3);
 }
 
-/** يحسم وسم البطاقة الواحد بالأولوية (§9: التوفر ثم مستعمل ثم الأردن). */
+/** يحسم وسم البطاقة الواحد بالأولوية (§9: توفر ثم مستعمل ثم الأردن). */
 export function resolveBadge(
   row: Pick<ListingRow, "availability" | "condition" | "made_in_jordan">,
 ): ListingBadge {
@@ -208,7 +303,6 @@ async function matchedReferenceIds(
   normalized: string,
 ): Promise<{ categoryIds: string; vendorIds: string; areaIds: string }> {
   if (normalized === "") return { categoryIds: "", vendorIds: "", areaIds: "" };
-  const pattern = likePattern(normalized);
   // اسم القسم والفرع: مطابقة بالتطبيع على الاسم الكامل.
   const categories = await db
     .prepare("SELECT id, name_full FROM mk_category WHERE is_active")
@@ -244,79 +338,249 @@ async function matchedReferenceIds(
   return { categoryIds, vendorIds, areaIds };
 }
 
-/**
- * شبكة الإعلانات العامة: المنشور و«يحتاج تأكيد التوفر» فقط، «غير متوفر»
- * و«مشغول» آخر النتائج، الأحدث بتاريخ النشر، والترقيم بمفتاح
- * (الرتبة، التاريخ، المعرّف) فلا تكرار ولا فقدان بين الصفحات.
- */
-export async function browseListings(db: Db, query: BrowseListingsQuery): Promise<BrowseListingsResult> {
-  const normalized = query.q === null ? "" : normalizeArabicText(query.q);
-  const hasSearch = normalized !== "";
-  const refs = hasSearch ? await matchedReferenceIds(db, normalized) : null;
-  const pattern = hasSearch ? likePattern(normalized) : null;
+/** نافذتا وقت النشر والأكثر تواصلاً (§10.4: آخر 24 ساعة/أسبوع/شهر و30 يوماً). */
+const WINDOW_MS = {
+  "24h": 24 * 60 * 60 * 1000,
+  week: 7 * 24 * 60 * 60 * 1000,
+  month: 30 * 24 * 60 * 60 * 1000,
+} as const;
 
+const intList = (ids: readonly number[]): string[] => ids.map(String);
+
+/** يجمع قيم الخصائص المختارة بحسب خاصيتها («و» بين الخصائص). */
+async function propertyGroups(db: Db, valueIds: readonly number[]): Promise<number[][]> {
+  if (valueIds.length === 0) return [];
+  const rows = await db
+    .prepare("SELECT id, property_id FROM mk_property_value WHERE id = ANY(?::int[])")
+    .bind(intList(valueIds))
+    .all<{ id: number; property_id: number }>();
+  const byProperty = new Map<number, number[]>();
+  for (const row of rows.results) {
+    const group = byProperty.get(row.property_id) ?? [];
+    group.push(row.id);
+    byProperty.set(row.property_id, group);
+  }
+  return [...byProperty.values()];
+}
+
+/** شروط WHERE كاملة (بلا بحث — البحث «أو» بينه وبين الحقول يُبنى في
+ * browseListings) بترتيب نصي ووسائطه بالضبط. exclude يُسقط بعداً واحداً
+ * (للأعداد §10.2) — null يعني كل الفلاتر. */
+async function filterConditions(
+  db: Db,
+  filters: BrowseFilters,
+  now: number,
+  exclude: BrowseFilterDimension | null,
+): Promise<{ where: string; params: unknown[] }> {
   const params: unknown[] = [];
   const conditions: string[] = [`l.status IN ('${PUBLIC_STATUSES}')`, "l.published_at IS NOT NULL"];
-  if (query.subcategoryId !== null) {
-    params.push(query.subcategoryId);
-    conditions.push("l.subcategory_id = ?");
-  }
-  if (query.categoryId !== null) {
-    params.push(query.categoryId);
-    conditions.push("l.category_id = ?");
-  }
-  if (query.cityId !== null) {
-    params.push(query.cityId);
-    conditions.push("l.city_id = ?");
-  }
-  if (hasSearch && refs !== null) {
-    // حقول البحث «أو» بينها (§10.1): العنوان أو الوصف أو اسم القسم (رئيسي
-    // أو فرعي) أو اسم المورد أو المنطقة — مجموعة واحدة موصولة بـOR.
-    const searchClauses: string[] = [
-      "l.title_norm LIKE ? ESCAPE '\\'",
-      "l.description_norm LIKE ? ESCAPE '\\'",
+  const add = (sql: string, ...bind: unknown[]) => {
+    conditions.push(sql);
+    params.push(...bind);
+  };
+  if (exclude !== "category") {
+    const categoryIds = [
+      ...(filters.categoryId !== null ? [filters.categoryId] : []),
+      ...(filters.categoryIds ?? []),
     ];
-    params.push(pattern, pattern);
-    if (refs.categoryIds !== "") {
-      searchClauses.push("l.category_id = ANY(?::int[])", "l.subcategory_id = ANY(?::int[])");
-      params.push(refs.categoryIds.split(","), refs.categoryIds.split(","));
-    }
-    if (refs.vendorIds !== "") {
-      searchClauses.push("l.vendor_id = ANY(?)");
-      params.push(refs.vendorIds.split(","));
-    }
-    if (refs.areaIds !== "") {
-      searchClauses.push("l.area_id = ANY(?::int[])");
-      params.push(refs.areaIds.split(","));
-    }
-    conditions.push(`(${searchClauses.join(" OR ")})`);
+    if (categoryIds.length > 0) add("l.category_id = ANY(?::int[])", intList(categoryIds));
   }
-  if (query.cursor !== null) {
-    params.push(
-      query.cursor.rank,
-      query.cursor.rank,
-      query.cursor.publishedAt,
-      query.cursor.publishedAt,
-      query.cursor.id,
-    );
-    conditions.push(
-      `(${BACK_ROW_RANK} > ? OR (${BACK_ROW_RANK} = ? AND (l.published_at < ? OR (l.published_at = ? AND l.id < ?))))`,
+  if (exclude !== "subcategory" && filters.subcategoryId !== null) {
+    add("l.subcategory_id = ?", filters.subcategoryId);
+  }
+  // الموقع: مدينة كاملة (كل مناطقها) أو منطقة محددة — «أو» داخل البعد.
+  if (exclude !== "location") {
+    const cityIds = [...(filters.cityId !== null ? [filters.cityId] : []), ...(filters.cityIds ?? [])];
+    const areaIds = filters.areaIds ?? [];
+    if (cityIds.length > 0 && areaIds.length > 0) {
+      add("(l.city_id = ANY(?::int[]) OR l.area_id = ANY(?::int[]))", intList(cityIds), intList(areaIds));
+    } else if (cityIds.length > 0) {
+      add("l.city_id = ANY(?::int[])", intList(cityIds));
+    } else if (areaIds.length > 0) {
+      add("l.area_id = ANY(?::int[])", intList(areaIds));
+    }
+  }
+  // يوصّل إلى / يخدم في: deliver_city_ids للمنتجات وserves_city_ids للخدمات —
+  // النوع لا يملأ إلا مصفوفته فالتطابق بالاثنين يضبط نفسه (وM-04 يطابق الاثنين).
+  if (exclude !== "deliver" && filters.deliverCityIds !== null && filters.deliverCityIds.length > 0) {
+    add(
+      "(l.deliver_city_ids && ?::int[] OR l.serves_city_ids && ?::int[])",
+      intList(filters.deliverCityIds),
+      intList(filters.deliverCityIds),
     );
   }
-  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+  if (exclude !== "payment" && filters.paymentMethods !== null && filters.paymentMethods.length > 0) {
+    add("l.payment_methods && ?::text[]", filters.paymentMethods);
+  }
+  if (exclude !== "price" && filters.priceModes !== null && filters.priceModes.length > 0) {
+    add("l.price_mode = ANY(?::text[])", filters.priceModes);
+  }
+  if (exclude !== "condition" && filters.conditions !== null && filters.conditions.length > 0) {
+    add("l.condition = ANY(?::text[])", filters.conditions);
+  }
+  if (exclude !== "availability" && filters.availabilities !== null && filters.availabilities.length > 0) {
+    add("l.availability = ANY(?::text[])", filters.availabilities);
+  }
+  if (exclude !== "postedWithin" && filters.postedWithin !== null) {
+    add("l.published_at >= ?", now - WINDOW_MS[filters.postedWithin]);
+  }
+  // خصائص القسم: لكل خاصية مختارة قيمة منها على الأقل — «و» بين الخصائص.
+  if (exclude !== "properties" && filters.propertyValueIds !== null && filters.propertyValueIds.length > 0) {
+    const groups = await propertyGroups(db, filters.propertyValueIds);
+    for (const group of groups) {
+      add(
+        "EXISTS (SELECT 1 FROM mk_listing_property_value lpv WHERE lpv.listing_id = l.id AND lpv.property_value_id = ANY(?::int[]))",
+        intList(group),
+      );
+    }
+  }
+  if (exclude !== "verified" && filters.verifiedOnly) {
+    add("v.verified_status = 'verified'");
+  }
+  if (exclude !== "jordan" && filters.madeInJordan) {
+    add("l.made_in_jordan = true");
+  }
+  return { where: conditions.join(" AND "), params };
+}
+
+/** ترويسة FROM الموحدة لكل استعلامات الفلاتر — الشرط الموثّق يحتاج v. */
+const FILTER_FROM = "FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id ";
+
+/** جزء البحث «أو» (§10.1) — يُبنى فوق شروط الفلاتر في الشبكة وحدها. */
+async function searchCondition(
+  db: Db,
+  filters: BrowseFilters,
+): Promise<{ where: string; params: unknown[] } | null> {
+  const normalized = filters.q === null ? "" : normalizeArabicText(filters.q);
+  if (normalized === "") return null;
+  const refs = await matchedReferenceIds(db, normalized);
+  const pattern = likePattern(normalized);
+  const params: unknown[] = [pattern, pattern];
+  const clauses: string[] = ["l.title_norm LIKE ? ESCAPE '\\'", "l.description_norm LIKE ? ESCAPE '\\'"];
+  if (refs.categoryIds !== "") {
+    clauses.push("l.category_id = ANY(?::int[])", "l.subcategory_id = ANY(?::int[])");
+    params.push(refs.categoryIds.split(","), refs.categoryIds.split(","));
+  }
+  if (refs.vendorIds !== "") {
+    clauses.push("l.vendor_id = ANY(?)");
+    params.push(refs.vendorIds.split(","));
+  }
+  if (refs.areaIds !== "") {
+    clauses.push("l.area_id = ANY(?::int[])");
+    params.push(refs.areaIds.split(","));
+  }
+  return { where: `(${clauses.join(" OR ")})`, params };
+}
+
+/** مفتاح الترتيب لكل صف بحسب الترتيب الحالي — أصفر ثابت للأحدث. */
+function sortKeyExpr(
+  sort: BrowseSort,
+  myLocation: BrowseMyLocation | null,
+  now: number,
+): { expr: string; params: unknown[]; dir: "asc" | "desc"; constant: boolean } {
+  if (sort === "nearest" && myLocation !== null) {
+    // «الأقرب»: منطقة «منطقتي» ثم مدينتها ثم من يوصّل إليها أو يخدم فيها ثم البقية.
+    const clauses: string[] = [];
+    const params: unknown[] = [];
+    if (myLocation.areaId !== null) {
+      clauses.push("WHEN l.area_id = ? THEN 0");
+      params.push(myLocation.areaId);
+    }
+    clauses.push("WHEN l.city_id = ? THEN 1");
+    params.push(myLocation.cityId);
+    clauses.push("WHEN l.deliver_city_ids && ?::int[] OR l.serves_city_ids && ?::int[] THEN 2");
+    params.push([String(myLocation.cityId)], [String(myLocation.cityId)]);
+    return { expr: `(CASE ${clauses.join(" ")} ELSE 3 END)`, params, dir: "asc", constant: false };
+  }
+  if (sort === "most_contacted") {
+    // عدد أحداث التواصل في آخر 30 يوماً (جدول 0032 — MK-14؛ أصفار اليوم).
+    return {
+      expr: "(SELECT COUNT(*)::int FROM mk_listing_contact_event ce WHERE ce.listing_id = l.id AND ce.created_at >= ?)",
+      params: [now - WINDOW_MS.month],
+      dir: "desc",
+      constant: false,
+    };
+  }
+  return { expr: "0", params: [], dir: "asc", constant: true };
+}
+
+/** جزء الترتيب الكامل: الرتبة ثم مفتاح الترتيب (إن لم يكن ثابت «الأحدث»)
+ * ثم الأحدث (تعادل MK-14 يسقط إليه). المفتاح الثابت 0 لا يدخل ORDER BY
+ * لأن PostgreSQL يقرأ العدد موضعَ عمود. */
+function orderClause(key: { expr: string; dir: "asc" | "desc"; constant: boolean }): string {
+  const keyPart = key.constant ? "" : `, ${key.expr} ${key.dir === "asc" ? "ASC" : "DESC"}`;
+  return `ORDER BY ${BACK_ROW_RANK} ASC${keyPart}, l.published_at DESC, l.id DESC`;
+}
+
+/** شرط المفتاح v:2 — موقف الصف بعد المؤشر بترتيب الترتيب نفسه فلا تكرار
+ * ولا فقدان: سلسلة (رتبة التوفر، مفتاح الترتيب، published_at، المعرّف). */
+function keysetPredicate(
+  key: { expr: string; params: unknown[]; dir: "asc" | "desc"; constant: boolean },
+  cursor: BrowseCursor,
+): { sql: string; params: unknown[] } {
+  const op = key.dir === "asc" ? ">" : "<";
+  if (key.constant) {
+    const inner = "(l.published_at < ? OR (l.published_at = ? AND l.id < ?))";
+    const sql = `(${BACK_ROW_RANK} > ? OR (${BACK_ROW_RANK} = ? AND ${inner}))`;
+    return { sql, params: [cursor.rank, cursor.rank, cursor.publishedAt, cursor.publishedAt, cursor.id] };
+  }
+  const withKey = `(${key.expr} ${op} ? OR (${key.expr} = ? AND (l.published_at < ? OR (l.published_at = ? AND l.id < ?))))`;
+  const sql = `(${BACK_ROW_RANK} > ? OR (${BACK_ROW_RANK} = ? AND ${withKey}))`;
+  return {
+    sql,
+    params: [
+      cursor.rank,
+      cursor.rank,
+      ...key.params,
+      cursor.sortKey,
+      ...key.params,
+      cursor.sortKey,
+      cursor.publishedAt,
+      cursor.publishedAt,
+      cursor.id,
+    ],
+  };
+}
+
+/**
+ * شبكة الإعلانات العامة: المنشور و«يحتاج تأكيد التوفر» فقط، «غير متوفر»
+ * و«مشغول» آخر النتائج في كل ترتيب، والترقيم بمفتاح v:2 (الرتبة، مفتاح
+ * الترتيب، التاريخ، المعرّف) فلا تكرار ولا فقدان بين الصفحات.
+ */
+export async function browseListings(db: Db, query: BrowseListingsQuery): Promise<BrowseListingsResult> {
+  const { filters, sort, myLocation, cursor, limit, now } = query;
+  if (sort === "nearest" && myLocation === null) {
+    // «الأقرب» بلا «منطقتي» معامل رديء — الواجهة تسأل أولاً ثم ترسل (§10.4).
+    throw new Error("nearest_without_location");
+  }
+  const filter = await filterConditions(db, filters, now, null);
+  const search = await searchCondition(db, filters);
+  const whereParts = [filter.where, ...(search !== null ? [search.where] : [])];
+  const whereParams = [...filter.params, ...(search !== null ? search.params : [])];
+  const where = whereParts.length > 0 ? `WHERE ${whereParts.join(" AND ")}` : "";
 
   const countRow = await db
-    .prepare(`SELECT COUNT(*)::int AS total FROM mk_listing l ${where}`)
-    .bind(...params)
+    .prepare(`SELECT COUNT(*)::int AS total ${FILTER_FROM}${where}`)
+    .bind(...whereParams)
     .first<{ total: number }>();
   const total = countRow?.total ?? 0;
 
-  // صفحة إضافية واحدة تكشف وجود المزيد بلا كذب.
+  const key = sortKeyExpr(sort, myLocation, now);
+  const cursorPredicate = cursor !== null ? keysetPredicate(key, cursor) : null;
+  const whereWithCursor =
+    cursorPredicate !== null ? `${where}${where === "" ? "WHERE" : " AND"} ${cursorPredicate.sql}` : where;
+  // ترتيب الوسائط بترتيب النص: مفتاح الترتيب في SELECT أولاً، ثم شروط
+  // الفلاتر والبحث (WHERE)، ثم المؤشر، ثم مفتاح الترتيب في ORDER BY، ثم الحد.
+  const select = `${LISTING_SELECT}, ${key.constant ? "0 AS sort_key" : `${key.expr} AS sort_key`} `;
   const rows = await db
-    .prepare(
-      `${LISTING_SELECT}${LISTING_FROM}${where} ORDER BY ${BACK_ROW_RANK} ASC, l.published_at DESC, l.id DESC LIMIT ?`,
+    .prepare(`${select}${LISTING_FROM}${whereWithCursor} ${orderClause(key)} LIMIT ?`)
+    .bind(
+      ...key.params,
+      ...whereParams,
+      ...(cursorPredicate !== null ? cursorPredicate.params : []),
+      ...key.params,
+      limit + 1,
     )
-    .bind(...params, query.limit + 1)
     .all<ListingRow>();
   const hasMore = rows.results.length > query.limit;
   const page = rows.results.slice(0, query.limit);
@@ -325,11 +589,31 @@ export async function browseListings(db: Db, query: BrowseListingsQuery): Promis
     hasMore && last !== null
       ? {
           rank: last.availability === "out_of_stock" || last.availability === "busy" ? 1 : 0,
+          sortKey: Number(last.sort_key ?? 0),
           publishedAt: Number(last.published_at),
           id: last.id,
         }
       : null;
   return { items: page.map(toCard), total, hasMore, nextCursor };
+}
+
+/** يجمع شروط الفلاتر (بلا بعد واحد) مع البحث — للاستعلامات المجمّعة
+ * (الأعداد في marketFacets.ts) بترتيب نصي ووسائطه. */
+export async function facetBaseConditions(
+  db: Db,
+  filters: BrowseFilters,
+  now: number,
+  exclude: BrowseFilterDimension,
+): Promise<{ where: string; params: unknown[] }> {
+  // البحث ليس بعدَ أعداد ويُطبَّق دائماً في الأعداد (البحث لا يُفتح من ورقة
+  // فلتر) — يُبنى فوق شروط الفلاتر المستثنى منها بعد واحد.
+  const filter = await filterConditions(db, filters, now, exclude);
+  const search = await searchCondition(db, filters);
+  if (search === null) return filter;
+  return {
+    where: `${filter.where} AND ${search.where}`,
+    params: [...filter.params, ...search.params],
+  };
 }
 
 /** شجرة الأقسام النشطة مع عدد المنشور لكل قسم رئيسي وفرع. */
@@ -372,17 +656,17 @@ export async function browseCategories(db: Db): Promise<CategoryNodeWithCount[]>
 
 /** بيت الرئيسية (M-01): أول 7 أقسام بترتيب الإدارة، وأحدث 20 إعلاناً،
  * وإحصاء «السوق في بدايته» عند صفر منشور (لا رسالة فلاتر §20). */
-export async function browseHome(db: Db): Promise<HomeResult> {
+export async function browseHome(db: Db, now: number): Promise<HomeResult> {
   const categories = await browseCategories(db);
   const mains = categories.filter(node => node.parentId === null);
   const firstSeven = mains.slice(0, 7);
   const latest = await browseListings(db, {
-    categoryId: null,
-    subcategoryId: null,
-    cityId: null,
-    q: null,
+    filters: EMPTY_FILTERS,
+    sort: "newest",
+    myLocation: null,
     cursor: null,
     limit: 20,
+    now,
   });
   return {
     categories: firstSeven,

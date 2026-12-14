@@ -3,6 +3,7 @@
  */
 import { refCategories, refCities, refMeta } from "./api/marketRef.ts";
 import { browseV2Categories, browseV2Home, browseV2Listings } from "./api/marketBrowseV2.ts";
+import { browseV2Facets, getMyLocationV2, putMyLocationV2 } from "./api/marketFiltersV2.ts";
 import {
   browseListings,
   checkQuantity,
@@ -45,6 +46,22 @@ export function registerMarketRoutes(router: ApiRouter): void {
   router.get("api/market/v2/listings", ctx => browseV2Listings(ctx));
   router.get("api/market/v2/categories", ctx => browseV2Categories(ctx));
   router.get("api/market/v2/home", ctx => browseV2Home(ctx));
+  // Market v2 filter endpoints (wave 2 — docs/market/orders/wave-2.md §2):
+  // one PUBLIC facets read (guest rate limit + 1-minute cache) and the
+  // signed-in-only my-location pair (MK-13) — the PUT is a standard command
+  // write. The old /api/market/* routes stay untouched (governing rule).
+  router.get("api/market/v2/facets", ctx => browseV2Facets(ctx));
+  router.get(
+    "api/market/v2/my-location",
+    authedRoute((ctx, auth) => getMyLocationV2(ctx, auth)),
+  );
+  router.put(
+    "api/market/v2/my-location",
+    command(
+      "market-my-location-put",
+      authedRoute((ctx, auth) => putMyLocationV2(ctx, auth)),
+    ),
+  );
   router.get("api/market/listings", ctx => browseListings(ctx));
   router.get("api/market/listings/:id", ctx => listingDetail(ctx));
   router.get("api/market/meta", ctx => marketMeta(ctx));

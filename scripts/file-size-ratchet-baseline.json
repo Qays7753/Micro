@@ -1094,6 +1094,10 @@
     "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx": {
       "nbLoc": 413,
       "band": "WATCH"
+    },
+    "apps/prototype-web/worker/domain/marketQuery.ts": {
+      "nbLoc": 639,
+      "band": "WATCH"
     }
   }
 }
