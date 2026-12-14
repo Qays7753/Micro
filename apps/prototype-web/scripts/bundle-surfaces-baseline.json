@@ -16,19 +16,19 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "928bf9d347160a699ddecdc1549159da458d0249",
+        "head": "4886a2d32c2b04240bae88318ac825e1d637fa2e",
         "date": "2026-12-15",
-        "method": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 6، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR (بناء محلي بلا هوية وبناءا هوية محاكاة GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40 قيسا مباشرة)؛ النمو الوحيد مقصود ومحدد: أوراق الفلاتر — M-05 وM-06 وM-07 وصف الرقائق والسطر المطبق وسطر النتائج وزر الترتيب وحالة «منطقتي» وخدمة خصائص القسم وصفوف الشاشتين M-03/M-04 ورقاقات M-01 السريعة: lazy 984,599→1,065,262 خام و309,206→331,621 gzipNorm و+2 شظية كسولة 153→155 وprecache 2,005,109→2,086,449 محلياً و+90 في السحابيين = 2,086,539 بعناصر 209→211 ورفاق الإطلاق 218,969→218,964 خاماً (انكماش صغير) و69,687→69,684 gzipNorm والمدخل 133,613→133,720 خاماً و39,975→39,985 gzipNorm والجذور الديناميكية 108 ثابتة وزمن تشغيل العامل 29,330→29,434. لا سقف ولا تسامح بُرحا مطلقاً."
+        "method": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 7، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR عند هذه الشجرة (بناء محلي بلا هوية وبناءا هوية محاكاة GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40 قيسا مباشرة؛ قيم السحابيين مطابقة لما رصده CI نفسه على 4886a2d3: lazy 1,065,275 وprecache 2,086,578). النمو الوحيد مقصود ومحدد: تصحيح MarketSheet/autoFocus — vaul يعطل تركيز أول عنصر عند الفتح افتراضياً فخالف 2.1.12 وأمر الخطوة 4 («التركيز على أول عنصر») وكشفته اختبارات لوحة المفاتيح في الخطوة 7؛ أثره بايتات معدودة: lazy 1,065,262→1,065,275 خاماً و331,621→331,632 gzipNorm والمدخل 39,985→39,990 gzipNorm (خامه 133,720 ثابت) وprecache محلياً 2,086,449→2,086,488 والسحابيان 2,086,539→2,086,578 (+90 دالة الهية نفسها)؛ الرفاق 218,964/69,684 وزمن تشغيل العامل 29,434 والجذور الديناميكية 108 وكل الأعداد (155/2/211/2) ثابتة. لا سقف ولا تسامح بُرحا مطلقاً."
       },
       "measurements": {
         "initialRawTotal": 218964,
         "initialGzipNormTotal": 69684,
-        "lazyRawTotal": 1065262,
-        "lazyGzipNormTotal": 331621,
+        "lazyRawTotal": 1065275,
+        "lazyGzipNormTotal": 331632,
         "swRuntimeRawTotal": 29434,
         "entryRawBytes": 133720,
-        "entryGzipNormBytes": 39985,
-        "precacheBytesTotal": 2086449
+        "entryGzipNormBytes": 39990,
+        "precacheBytesTotal": 2086488
       },
       "counts": {
         "lazyJsCount": 155,
@@ -46,19 +46,19 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "928bf9d347160a699ddecdc1549159da458d0249",
+        "head": "4886a2d32c2b04240bae88318ac825e1d637fa2e",
         "date": "2026-12-15",
-        "method": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 6، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR (بناء محلي بلا هوية وبناءا هوية محاكاة GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40 قيسا مباشرة)؛ النمو الوحيد مقصود ومحدد: أوراق الفلاتر — M-05 وM-06 وM-07 وصف الرقائق والسطر المطبق وسطر النتائج وزر الترتيب وحالة «منطقتي» وخدمة خصائص القسم وصفوف الشاشتين M-03/M-04 ورقاقات M-01 السريعة: lazy 984,599→1,065,262 خام و309,206→331,621 gzipNorm و+2 شظية كسولة 153→155 وprecache 2,005,109→2,086,449 محلياً و+90 في السحابيين = 2,086,539 بعناصر 209→211 ورفاق الإطلاق 218,969→218,964 خاماً (انكماش صغير) و69,687→69,684 gzipNorm والمدخل 133,613→133,720 خاماً و39,975→39,985 gzipNorm والجذور الديناميكية 108 ثابتة وزمن تشغيل العامل 29,330→29,434. لا سقف ولا تسامح بُرحا مطلقاً."
+        "method": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 7، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR عند هذه الشجرة (بناء محلي بلا هوية وبناءا هوية محاكاة GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40 قيسا مباشرة؛ قيم السحابيين مطابقة لما رصده CI نفسه على 4886a2d3: lazy 1,065,275 وprecache 2,086,578). النمو الوحيد مقصود ومحدد: تصحيح MarketSheet/autoFocus — vaul يعطل تركيز أول عنصر عند الفتح افتراضياً فخالف 2.1.12 وأمر الخطوة 4 («التركيز على أول عنصر») وكشفته اختبارات لوحة المفاتيح في الخطوة 7؛ أثره بايتات معدودة: lazy 1,065,262→1,065,275 خاماً و331,621→331,632 gzipNorm والمدخل 39,985→39,990 gzipNorm (خامه 133,720 ثابت) وprecache محلياً 2,086,449→2,086,488 والسحابيان 2,086,539→2,086,578 (+90 دالة الهية نفسها)؛ الرفاق 218,964/69,684 وزمن تشغيل العامل 29,434 والجذور الديناميكية 108 وكل الأعداد (155/2/211/2) ثابتة. لا سقف ولا تسامح بُرحا مطلقاً."
       },
       "measurements": {
         "initialRawTotal": 218964,
         "initialGzipNormTotal": 69684,
-        "lazyRawTotal": 1065262,
-        "lazyGzipNormTotal": 331621,
+        "lazyRawTotal": 1065275,
+        "lazyGzipNormTotal": 331632,
         "swRuntimeRawTotal": 29434,
         "entryRawBytes": 133720,
-        "entryGzipNormBytes": 39985,
-        "precacheBytesTotal": 2086539
+        "entryGzipNormBytes": 39990,
+        "precacheBytesTotal": 2086578
       },
       "counts": {
         "lazyJsCount": 155,
@@ -76,19 +76,19 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "928bf9d347160a699ddecdc1549159da458d0249",
+        "head": "4886a2d32c2b04240bae88318ac825e1d637fa2e",
         "date": "2026-12-15",
-        "method": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 6، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR (بناء محلي بلا هوية وبناءا هوية محاكاة GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40 قيسا مباشرة)؛ النمو الوحيد مقصود ومحدد: أوراق الفلاتر — M-05 وM-06 وM-07 وصف الرقائق والسطر المطبق وسطر النتائج وزر الترتيب وحالة «منطقتي» وخدمة خصائص القسم وصفوف الشاشتين M-03/M-04 ورقاقات M-01 السريعة: lazy 984,599→1,065,262 خام و309,206→331,621 gzipNorm و+2 شظية كسولة 153→155 وprecache 2,005,109→2,086,449 محلياً و+90 في السحابيين = 2,086,539 بعناصر 209→211 ورفاق الإطلاق 218,969→218,964 خاماً (انكماش صغير) و69,687→69,684 gzipNorm والمدخل 133,613→133,720 خاماً و39,975→39,985 gzipNorm والجذور الديناميكية 108 ثابتة وزمن تشغيل العامل 29,330→29,434. لا سقف ولا تسامح بُرحا مطلقاً."
+        "method": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 7، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR عند هذه الشجرة (بناء محلي بلا هوية وبناءا هوية محاكاة GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40 قيسا مباشرة؛ قيم السحابيين مطابقة لما رصده CI نفسه على 4886a2d3: lazy 1,065,275 وprecache 2,086,578). النمو الوحيد مقصود ومحدد: تصحيح MarketSheet/autoFocus — vaul يعطل تركيز أول عنصر عند الفتح افتراضياً فخالف 2.1.12 وأمر الخطوة 4 («التركيز على أول عنصر») وكشفته اختبارات لوحة المفاتيح في الخطوة 7؛ أثره بايتات معدودة: lazy 1,065,262→1,065,275 خاماً و331,621→331,632 gzipNorm والمدخل 39,985→39,990 gzipNorm (خامه 133,720 ثابت) وprecache محلياً 2,086,449→2,086,488 والسحابيان 2,086,539→2,086,578 (+90 دالة الهية نفسها)؛ الرفاق 218,964/69,684 وزمن تشغيل العامل 29,434 والجذور الديناميكية 108 وكل الأعداد (155/2/211/2) ثابتة. لا سقف ولا تسامح بُرحا مطلقاً."
       },
       "measurements": {
         "initialRawTotal": 218964,
         "initialGzipNormTotal": 69684,
-        "lazyRawTotal": 1065262,
-        "lazyGzipNormTotal": 331621,
+        "lazyRawTotal": 1065275,
+        "lazyGzipNormTotal": 331632,
         "swRuntimeRawTotal": 29434,
         "entryRawBytes": 133720,
-        "entryGzipNormBytes": 39985,
-        "precacheBytesTotal": 2086539
+        "entryGzipNormBytes": 39990,
+        "precacheBytesTotal": 2086578
       },
       "counts": {
         "lazyJsCount": 155,
@@ -111,6 +111,7 @@
     "ADMIN-001 (admin console step 5 gap fix — a.6/Q129, same-PR 2026-12-13): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: the booking-cancel reason sheet in the booking read view; no ceiling or tolerance changed.",
     "MARKET-WAVE1 (micro market wave 1 — the browse screens, same-PR 2026-12-14, DOC-034): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: the five browse screens M-01..M-04/M-16 with their components, catalog, and styles; no ceiling or tolerance changed.",
     "MARKET-WAVE2-STEPS3-5 (micro market wave 2 steps 3-5 + the owner-ordered split, same-PR 2026-12-15, DOC-034): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: the wave-2 client scope — URL filter state + unified service + deferred count (step 3), the sheet/chips/rows/disclosure components (step 4), and the M-08 city/area sheet split into five parts with its styles split into market-filters.css and market-loc.css per the owner's split order (step 5); no ceiling or tolerance raised.",
-    "MARKET-WAVE2-STEP6 (micro market wave 2 step 6 — the filter sheets M-05/M-06/M-07, the M-03/M-04 filter row, the M-01 quick chips; same-PR 2026-12-15, DOC-034): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: the wave-2 step-6 client scope only; initial companions shrank slightly (218,969→218,964); no ceiling or tolerance raised."
+    "MARKET-WAVE2-STEP6 (micro market wave 2 step 6 — the filter sheets M-05/M-06/M-07, the M-03/M-04 filter row, the M-01 quick chips; same-PR 2026-12-15, DOC-034): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: the wave-2 step-6 client scope only; initial companions shrank slightly (218,969→218,964); no ceiling or tolerance raised.",
+    "MARKET-WAVE2-STEP7 (micro market wave 2 step 7 — the acceptance tests + the MarketSheet autoFocus keyboard fix; same-PR 2026-12-15, DOC-034): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds; the cloud values match what CI itself measured at 4886a2d3). Intentional growth is the autoFocus prop on the market sheet alone: lazy 1,065,262→1,065,275 raw and 331,621→331,632 gzipNorm; entry gzip 39,985→39,990 (raw unchanged 133,720); precache 2,086,449→2,086,488 local / 2,086,539→2,086,578 in the two cloud environments (+90 identity function as before); companions, sw runtime, dynamic roots, and all counts unchanged; no ceiling or tolerance raised."
   ]
 }
