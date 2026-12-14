@@ -213,6 +213,11 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * index}.ts (مفاتيح وقيم عربية ثابتة وباب بحث فاشلًا مغلقًا — نمط بيت
    * مانج M1.8/M1.9a وبيت ديليفري نفسه)؛ صنّفت بتصنيف مؤرخ نفس-الـPR
    * وفق قاعدة D-04/R10A-F-019. */
+  /* الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 3،
+   * نفس-الـPR 14/12/2026): حالة الفلاتر المطبقة في رابط الصفحة — قراءة
+   * وكتابة URLSearchParams وتسمية القيم للرقائق، بلا أي كتابة تخزين
+   * (الرابط وحده الحالة — §10.2-7)؛ صنّفت في نفس الـPR الذي أدخلها. */
+  "market/marketFilters.ts",
   "market/marketBrowseV2.ts",
   "market/marketRecentSearches.ts",
   "market/marketText.ts",

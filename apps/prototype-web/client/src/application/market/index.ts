@@ -64,15 +64,50 @@ export { normalizeArabicText } from "./marketText";
 /* الموجة 1 (أمر wave-1.md الخطوتان 3-4): باب السوق يصدّر أيضاً خدمات
  * التصفح v2 والعمليات الأخيرة على الجهاز — الشاشات تستورد من الباب وحده
  * (R6/STR-615) وتوسيع السطح موثق في أساس الأبواب بنفس الـPR. */
-export { browseV2Categories, browseV2Home, browseV2Listings } from "./marketBrowseV2";
+/* الموجة 2 (أمر wave-2.md الخطوة 3): بيت التصفح نفسه يتوسع بالفلاتر —
+ * كل معاملات §10.3 في نداء الشبكة، ونقطة الأعداد (facets)، وزوج «منطقتي»
+ * (MK-13)، وقائمة المدن والمناطق الكاملة (تحمَّل مرة)، ووحدة حالة الفلاتر
+ * في الرابط (marketFilters.ts) — توسيع مقصود بنفس الـPR (PC-3). */
+export {
+  browseV2Categories,
+  browseV2Facets,
+  browseV2Home,
+  browseV2Listings,
+  getMyLocation,
+  marketCities,
+  putMyLocation,
+} from "./marketBrowseV2";
 export type {
   BrowseCategoryNodeDto,
+  BrowseFacetsResponse,
   BrowseHomeResponse,
   BrowseListingsParams,
   BrowseListingsResponse,
   BrowseListingBadge,
   BrowseListingCardDto,
+  MarketAreaDto,
+  MarketCityDto,
+  MarketSortParam,
+  MyLocationDto,
 } from "./marketBrowseV2";
+export {
+  appliedFilterEntries,
+  countAppliedFilters,
+  EMPTY_MARKET_FILTERS,
+  readMarketFilters,
+  removeFilterValue,
+  resetAllFilters,
+  resetFilterDimension,
+  writeMarketFilters,
+} from "./marketFilters";
+export type {
+  AppliedFilterEntry,
+  AppliedMarketFilters,
+  MarketFilterDimension,
+  MarketFilterRefs,
+  MarketPostedWithin,
+  MarketSort,
+} from "./marketFilters";
 export {
   dismissRecentSearch,
   listRecentSearches,

@@ -104,6 +104,24 @@ export const MK_STRING_KEYS = [
   "mk.empty.no_results_hint", // «جرّب كلمة أخرى أو تصفح الأقسام.»
   "mk.empty.no_filters", // «لا نتائج بهذه الفلاتر.»
   "mk.a.clear_filters", // «امسح الفلاتر»
+  // ─── قيم الفلاتر (الموجة 2 — §10.3 تسميات القيم للرقائق والسطر المطبق) ───
+  "mk.f.pay.cash", // «نقداً»
+  "mk.f.pay.cliq", // «CliQ أو تحويل»
+  "mk.f.pay.deferred", // «آجل»
+  "mk.f.pay.checks", // «شيكات»
+  "mk.f.price.fixed", // «سعر ثابت»
+  "mk.f.price.tiered", // «حسب الكمية»
+  "mk.f.price.from", // «يبدأ من»
+  "mk.f.price.contact", // «السعر عند التواصل»
+  "mk.f.cond.new", // «جديد»
+  "mk.f.cond.used", // «مستعمل»
+  "mk.f.avail.available", // «متوفر»
+  "mk.f.avail.on_order", // «حسب الطلب»
+  "mk.f.avail.busy", // «مشغول حالياً» — قيمة الفلتر للخدمات
+  "mk.f.since.24h", // «آخر 24 ساعة»
+  "mk.f.since.week", // «آخر أسبوع»
+  "mk.f.since.month", // «آخر شهر»
+  "mk.f.verified_only", // «موثّق فقط» — مفتاح M-06 وسطر المطبق
   // ─── الحالات العامة (0.7) ───
   "mk.load.error_title", // «تعذّر تحميل السوق.»
   "mk.load.error_hint", // «تحقق من الاتصال ثم أعد المحاولة.»
