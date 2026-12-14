@@ -16,25 +16,25 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "ff7a7eb20ebd71ddde870c8d991e3a0072a945d7",
-        "date": "2026-12-14",
-        "method": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR: بناء محلي طازج بلا هوية وبناءا هوية محاكاة (GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40) قيسا مباشرة؛ النمو الوحيد مقصود ومحدد: شاشات التصفح الخمس ومكوّناتها وخدمتها وكتالوجها (M-01..M-04/M-16 — lazy 906,114→936,333 خام و282,570→293,232 gzipNorm و+10 شظايا كسولة 141→151 و+4 جذور ديناميكية 104→108 وprecache 1,901,908→1,949,484 محلياً و+90 في السحابيين = 1,949,574 بعناصر 197→207 ودالة الهوية +90 مثبتة) ورفاق الإطلاق 212,680→218,785 خام و67,695→69,633 gzipNorm وزمن تشغيل العامل 28,655→29,214 والمدخل 132,252→133,505 خام و39,514→39,907 gzipNorm. لا سقف ولا تسامح بُرحا مطلقاً."
+        "head": "e6a9732da085b8807ded38cda5d3ac25bfb68796",
+        "date": "2026-12-15",
+        "method": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوات 3-5، أمر المالك «الفصل لا الإرساء» 15/12/2026، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR (بناء محلي طازج بلا هوية وبناءا هوية محاكاة GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40 قيسا مباشرة)؛ النمو الوحيد مقصود ومحدد: عميل الموجة 2 كله — حالة الفلاتر في الرابط وخدمتها الموحدة والبحث المثبت والعدد المتأخر (الخطوة 3) والورقة والرقائق وصفوف القيم والطي (الخطوة 4) وورقة المدينة والمنطقة M-08 بأجزائها الخمسة بعد قسمتها بأمر المالك وأنماطها الثلاثة (الخطوة 5): lazy 936,333→984,599 خام و293,232→309,206 gzipNorm و+2 شظية كسولة 151→153 وprecache 1,949,484→2,005,109 محلياً و+90 في السحابيين = 2,005,199 بعناصر 207→209 ورفاق الإطلاق 218,785→218,969 خام و69,633→69,687 gzipNorm وزمن تشغيل العامل 29,214→29,330 والمدخل 133,505→133,613 خام و39,907→39,975 gzipNorm والجذور الديناميكية 108 ثابتة. لا سقف ولا تسامح بُرحا مطلقاً."
       },
       "measurements": {
-        "initialRawTotal": 218785,
-        "initialGzipNormTotal": 69633,
-        "lazyRawTotal": 936333,
-        "lazyGzipNormTotal": 293232,
-        "swRuntimeRawTotal": 29214,
-        "entryRawBytes": 133505,
-        "entryGzipNormBytes": 39907,
-        "precacheBytesTotal": 1949484
+        "initialRawTotal": 218969,
+        "initialGzipNormTotal": 69687,
+        "lazyRawTotal": 984599,
+        "lazyGzipNormTotal": 309206,
+        "swRuntimeRawTotal": 29330,
+        "entryRawBytes": 133613,
+        "entryGzipNormBytes": 39975,
+        "precacheBytesTotal": 2005109
       },
       "counts": {
-        "lazyJsCount": 151,
+        "lazyJsCount": 153,
         "initialJsCount": 2,
         "dynamicRootsCount": 108,
-        "precacheEntryCount": 207,
+        "precacheEntryCount": 209,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -46,25 +46,25 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "ff7a7eb20ebd71ddde870c8d991e3a0072a945d7",
-        "date": "2026-12-14",
-        "method": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR: بناء محلي طازج بلا هوية وبناءا هوية محاكاة (GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40) قيسا مباشرة؛ النمو الوحيد مقصود ومحدد: شاشات التصفح الخمس ومكوّناتها وخدمتها وكتالوجها (M-01..M-04/M-16 — lazy 906,114→936,333 خام و282,570→293,232 gzipNorm و+10 شظايا كسولة 141→151 و+4 جذور ديناميكية 104→108 وprecache 1,901,908→1,949,484 محلياً و+90 في السحابيين = 1,949,574 بعناصر 197→207 ودالة الهوية +90 مثبتة) ورفاق الإطلاق 212,680→218,785 خام و67,695→69,633 gzipNorm وزمن تشغيل العامل 28,655→29,214 والمدخل 132,252→133,505 خام و39,514→39,907 gzipNorm. لا سقف ولا تسامح بُرحا مطلقاً."
+        "head": "e6a9732da085b8807ded38cda5d3ac25bfb68796",
+        "date": "2026-12-15",
+        "method": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوات 3-5، أمر المالك «الفصل لا الإرساء» 15/12/2026، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR (بناء محلي طازج بلا هوية وبناءا هوية محاكاة GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40 قيسا مباشرة)؛ النمو الوحيد مقصود ومحدد: عميل الموجة 2 كله — حالة الفلاتر في الرابط وخدمتها الموحدة والبحث المثبت والعدد المتأخر (الخطوة 3) والورقة والرقائق وصفوف القيم والطي (الخطوة 4) وورقة المدينة والمنطقة M-08 بأجزائها الخمسة بعد قسمتها بأمر المالك وأنماطها الثلاثة (الخطوة 5): lazy 936,333→984,599 خام و293,232→309,206 gzipNorm و+2 شظية كسولة 151→153 وprecache 1,949,484→2,005,109 محلياً و+90 في السحابيين = 2,005,199 بعناصر 207→209 ورفاق الإطلاق 218,785→218,969 خام و69,633→69,687 gzipNorm وزمن تشغيل العامل 29,214→29,330 والمدخل 133,505→133,613 خام و39,907→39,975 gzipNorm والجذور الديناميكية 108 ثابتة. لا سقف ولا تسامح بُرحا مطلقاً."
       },
       "measurements": {
-        "initialRawTotal": 218785,
-        "initialGzipNormTotal": 69633,
-        "lazyRawTotal": 936333,
-        "lazyGzipNormTotal": 293232,
-        "swRuntimeRawTotal": 29214,
-        "entryRawBytes": 133505,
-        "entryGzipNormBytes": 39907,
-        "precacheBytesTotal": 1949574
+        "initialRawTotal": 218969,
+        "initialGzipNormTotal": 69687,
+        "lazyRawTotal": 984599,
+        "lazyGzipNormTotal": 309206,
+        "swRuntimeRawTotal": 29330,
+        "entryRawBytes": 133613,
+        "entryGzipNormBytes": 39975,
+        "precacheBytesTotal": 2005199
       },
       "counts": {
-        "lazyJsCount": 151,
+        "lazyJsCount": 153,
         "initialJsCount": 2,
         "dynamicRootsCount": 108,
-        "precacheEntryCount": 207,
+        "precacheEntryCount": 209,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -76,25 +76,25 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "ff7a7eb20ebd71ddde870c8d991e3a0072a945d7",
-        "date": "2026-12-14",
-        "method": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR: بناء محلي طازج بلا هوية وبناءا هوية محاكاة (GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40) قيسا مباشرة؛ النمو الوحيد مقصود ومحدد: شاشات التصفح الخمس ومكوّناتها وخدمتها وكتالوجها (M-01..M-04/M-16 — lazy 906,114→936,333 خام و282,570→293,232 gzipNorm و+10 شظايا كسولة 141→151 و+4 جذور ديناميكية 104→108 وprecache 1,901,908→1,949,484 محلياً و+90 في السحابيين = 1,949,574 بعناصر 197→207 ودالة الهوية +90 مثبتة) ورفاق الإطلاق 212,680→218,785 خام و67,695→69,633 gzipNorm وزمن تشغيل العامل 28,655→29,214 والمدخل 132,252→133,505 خام و39,514→39,907 gzipNorm. لا سقف ولا تسامح بُرحا مطلقاً."
+        "head": "e6a9732da085b8807ded38cda5d3ac25bfb68796",
+        "date": "2026-12-15",
+        "method": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوات 3-5، أمر المالك «الفصل لا الإرساء» 15/12/2026، DOC-034): إرساء بالقياس المباشر للبيئات الثلاث في نفس-الـPR (بناء محلي طازج بلا هوية وبناءا هوية محاكاة GITHUB_SHA وCF_PAGES_COMMIT_SHA سداسي-40 قيسا مباشرة)؛ النمو الوحيد مقصود ومحدد: عميل الموجة 2 كله — حالة الفلاتر في الرابط وخدمتها الموحدة والبحث المثبت والعدد المتأخر (الخطوة 3) والورقة والرقائق وصفوف القيم والطي (الخطوة 4) وورقة المدينة والمنطقة M-08 بأجزائها الخمسة بعد قسمتها بأمر المالك وأنماطها الثلاثة (الخطوة 5): lazy 936,333→984,599 خام و293,232→309,206 gzipNorm و+2 شظية كسولة 151→153 وprecache 1,949,484→2,005,109 محلياً و+90 في السحابيين = 2,005,199 بعناصر 207→209 ورفاق الإطلاق 218,785→218,969 خام و69,633→69,687 gzipNorm وزمن تشغيل العامل 29,214→29,330 والمدخل 133,505→133,613 خام و39,907→39,975 gzipNorm والجذور الديناميكية 108 ثابتة. لا سقف ولا تسامح بُرحا مطلقاً."
       },
       "measurements": {
-        "initialRawTotal": 218785,
-        "initialGzipNormTotal": 69633,
-        "lazyRawTotal": 936333,
-        "lazyGzipNormTotal": 293232,
-        "swRuntimeRawTotal": 29214,
-        "entryRawBytes": 133505,
-        "entryGzipNormBytes": 39907,
-        "precacheBytesTotal": 1949574
+        "initialRawTotal": 218969,
+        "initialGzipNormTotal": 69687,
+        "lazyRawTotal": 984599,
+        "lazyGzipNormTotal": 309206,
+        "swRuntimeRawTotal": 29330,
+        "entryRawBytes": 133613,
+        "entryGzipNormBytes": 39975,
+        "precacheBytesTotal": 2005199
       },
       "counts": {
-        "lazyJsCount": 151,
+        "lazyJsCount": 153,
         "initialJsCount": 2,
         "dynamicRootsCount": 108,
-        "precacheEntryCount": 207,
+        "precacheEntryCount": 209,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -109,6 +109,7 @@
     "ADMIN-001 (admin console step 4 — a.4/a.5/a.13/D-010, same-PR 12/12/2026): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) measured directly, so no first-CI fingerprint failure (+90 raw precache identity delta: local 1,870,048 vs cloud 1,870,138).",
     "ADMIN-001 (admin console step 5 — a.6/a.13, same-PR 2026-12-12): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex) — locking the +90 precache identity fingerprint so CI is green on the first run; intentional growth: the step-5 search field + person page + booking/listing read views in the lazy admin chunk; no ceiling or tolerance changed.",
     "ADMIN-001 (admin console step 5 gap fix — a.6/Q129, same-PR 2026-12-13): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: the booking-cancel reason sheet in the booking read view; no ceiling or tolerance changed.",
-    "MARKET-WAVE1 (micro market wave 1 — the browse screens, same-PR 2026-12-14, DOC-034): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: the five browse screens M-01..M-04/M-16 with their components, catalog, and styles; no ceiling or tolerance changed."
+    "MARKET-WAVE1 (micro market wave 1 — the browse screens, same-PR 2026-12-14, DOC-034): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: the five browse screens M-01..M-04/M-16 with their components, catalog, and styles; no ceiling or tolerance changed.",
+    "MARKET-WAVE2-STEPS3-5 (micro market wave 2 steps 3-5 + the owner-ordered split, same-PR 2026-12-15, DOC-034): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: the wave-2 client scope — URL filter state + unified service + deferred count (step 3), the sheet/chips/rows/disclosure components (step 4), and the M-08 city/area sheet split into five parts with its styles split into market-filters.css and market-loc.css per the owner's split order (step 5); no ceiling or tolerance raised."
   ]
 }
