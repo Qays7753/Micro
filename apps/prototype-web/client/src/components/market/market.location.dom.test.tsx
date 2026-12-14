@@ -14,8 +14,8 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocationSheet, type MarketCityDto } from "@/components/market";
-import { browseV2Listings } from "@/application/market";
+import { LocationSheet } from "@/components/market";
+import { browseV2Listings, type MarketCityDto } from "@/application/market";
 
 vi.mock("@/application/market", async importOriginal => {
   const actual = await importOriginal<typeof import("@/application/market")>();
@@ -94,8 +94,9 @@ describe("M-08 — الوضع filter", () => {
     openSheet();
     fireEvent.click(screen.getByTestId("market-loc-city-1"));
     expect(screen.getByText("الأكثر إعلانات")).toBeTruthy();
-    /* top: خلدة (5) والدبوسية (2) — النهضاء وأخرى صفرية مخفيتان. */
-    expect(screen.getByTestId("market-loc-area-101").textContent).toContain("(5)");
+    /* top: خلدة (5) والدبوسية (2) — النهضاء وأخرى صفرية مخفيتان. المنطقة
+     * نفسها في القسمين معاً (الأكثر إعلانات ثم كل المناطق) فتُطلب كلها. */
+    for (const row of screen.getAllByTestId("market-loc-area-101")) expect(row.textContent).toContain("(5)");
     expect(screen.getByText("كل المناطق")).toBeTruthy();
     const rendered = screen.getByTestId("market-loc-virtual").textContent ?? "";
     expect(rendered).toContain("خلدة");
@@ -117,7 +118,7 @@ describe("M-08 — الوضع filter", () => {
 
   it("«كل {المدينة}» يلغي مناطقها المختارة (المدينة كاملة) والتطبيق بالزر وحده", () => {
     const onApply = vi.fn();
-    openSheet({ selection: { cityIds: [], areaIds: [101] } });
+    openSheet({ selection: { cityIds: [], areaIds: [101] }, onApply });
     expect(screen.getByTestId("market-loc-selected").textContent).toContain("خلدة");
     fireEvent.click(screen.getByTestId("market-loc-city-1"));
     fireEvent.click(screen.getByTestId("market-loc-whole-city"));
@@ -128,9 +129,10 @@ describe("M-08 — الوضع filter", () => {
   it("الشريط: «امسح» يظهر مع اختيار و«عرض {N} إعلاناً» — وعند الصفر «لا نتائج» معطل", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.mocked(browseV2Listings).mockResolvedValue({ total: 0, items: [], hasMore: false, nextCursor: null });
-    openSheet({ selection: { cityIds: [], areaIds: [101] } });
+    /* الرقم الأولي null بلا رقم بعد — «عرض النتائج» حتى أول عدد (M-05). */
+    openSheet({ selection: { cityIds: [], areaIds: [101] }, initialCount: null });
     const apply = screen.getByTestId("market-loc-apply") as HTMLButtonElement;
-    expect(apply.textContent).toContain("عرض النتائج"); /* الرقم الأولي null قبل التحديث */
+    expect(apply.textContent).toContain("عرض النتائج");
     await new Promise(resolve => setTimeout(resolve, 500));
     expect(apply.textContent).toContain("لا نتائج");
     expect(apply.disabled).toBe(true);
@@ -153,7 +155,8 @@ describe("M-08 — الوضع filter", () => {
       />,
     );
     fireEvent.click(screen.getByTestId("market-loc-city-1"));
-    fireEvent.click(screen.getByTestId("market-loc-area-101"));
+    /* المنطقة في القسمين معاً (الأكثر إعلانات + كل المناطق) فأول ظهور يكفي. */
+    fireEvent.click(screen.getAllByTestId("market-loc-area-101")[0]!);
     fireEvent.click(screen.getByRole("button", { name: "إغلاق" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onApply).not.toHaveBeenCalled();
@@ -237,9 +240,12 @@ describe("M-08 — الوضع cities («يوصّل إلى»)", () => {
 });
 
 describe("M-08 — البحث (جميع الأوضاع)", () => {
-  it("نتائج مسطحة «خلدة · عمان» بالإبراز — والتطبيع «خلدا» تجد «خلدة» (ة→ه)", () => {
+  it("نتائج مسطحة «خلدة · عمان» بالإبراز — والتطبيع «خلده» تجد «خلدة» (ة→ه)", () => {
+    /* قاعدة marketText (§10.1/M-16): ة→ه توحّد الطرفين — الاستعلام بالهاء
+     * يجد التاء المربوطة؛ «خلدا» بالألف لا قاعدة ترتبط بها فلا تُعدّ
+     * اختباراً للتطبيع (التوأم الخادمي المرجع نفسه). */
     openSheet();
-    fireEvent.change(screen.getByPlaceholderText("ابحث عن مدينة أو منطقة"), { target: { value: "خلدا" } });
+    fireEvent.change(screen.getByPlaceholderText("ابحث عن مدينة أو منطقة"), { target: { value: "خلده" } });
     const flat = screen.getByTestId("market-loc-flat-area-101");
     expect(flat.textContent).toContain("خلدة");
     expect(flat.textContent).toContain("عمان");

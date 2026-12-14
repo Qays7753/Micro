@@ -1,0 +1,290 @@
+/* سوق Micro v2 — الموجة 2: الورقة والفلاتر (قسمة market.css بأمر المالك
+ * 15/12/2026 — الفصل لا الإرساء): الورقة على vaul (رأس بعنوان و«✕» وصفحات
+ * و«تقليل الحركة»)، صف رقائق الفلاتر والسطر المطبق (2.2.3)، صفوف قيم
+ * الفلاتر (Checkbox/Radio/Toggle والعدد والصفرية المعطلة — M-05)، القسم
+ * القابل للطي (M-06)، وشريط أفعال الورقة وأزراره — فوق الرموز القائمة وحدها.
+ */
+
+/* -- الموجة 2: الورقة (2.1.12 على vaul) --------------------------------------
+ * على Drawer القائم (components/ui/drawer.tsx): RTL بميراث الاتجاه، ارتفاع
+ * المحتوى حتى 92% و92% ثابتاً مع الصفحات (لا تقفز الورقة)، والرأس بعنوان
+ * و«✕». صفحات الورقة تنزاح أفقياً بح08 (حركة الموجة القائمة) — الرموز
+ * القائمة وحدها؛ «تقليل الحركة» تلاشٍ. */
+.market-sheet {
+  max-height: 92vh;
+  background: var(--vf-surface);
+  border-top: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-sheet) var(--vf-radius-sheet) 0 0;
+  box-shadow: var(--elevation-3);
+}
+.market-sheet--pages {
+  height: 92vh;
+  max-height: 92vh;
+}
+.market-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+.market-sheet__title {
+  margin: 0;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-title-size);
+  line-height: 1.4;
+}
+.market-sheet__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--vf-ink-secondary);
+  cursor: pointer;
+}
+.market-sheet__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 var(--space-4) var(--space-4);
+}
+/* صفحات الورقة (M-08): صفحة واحدة ظاهرة والانتقال إزاحة أفقية داخل
+ * حدود الورقة — «تقليل الحركة» تلاشٍ (في الأسفل). */
+.market-sheet__page {
+  animation: market-sheet-page-in 160ms ease-out;
+}
+.market-sheet__page--back {
+  animation: market-sheet-page-back 160ms ease-out;
+}
+@keyframes market-sheet-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes market-sheet-page-back {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* -- الموجة 2: صف الفلاتر والسطر المطبق (2.2.3) ----------------------------- */
+.market-filter-chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: var(--space-2) var(--space-4);
+  background: var(--vf-canvas);
+  border-bottom: 1px solid var(--vf-tint);
+  scrollbar-width: none;
+}
+.market-filter-chips::-webkit-scrollbar {
+  display: none;
+}
+.market-filter-chip-wrap {
+  flex: none;
+  display: inline-flex;
+}
+.market-filter-chip-wrap--applied {
+  border: 1px solid var(--vf-clay-interactive);
+  border-radius: 999px;
+  background: var(--vf-surface);
+}
+.market-filter-chip-wrap--applied .market-chip {
+  border: none;
+}
+.market-chip__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 0 999px 999px 0;
+  background: none;
+  color: var(--vf-ink-secondary);
+  cursor: pointer;
+}
+.market-chip__remove:focus-visible {
+  outline: 2px solid var(--vf-clay-interactive);
+  outline-offset: 2px;
+}
+/* السطر المطبق: ينكسر أسطراً ولا يتمرر (2.2.3). */
+.market-applied-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--vf-canvas);
+}
+.market-applied-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.market-applied-clear {
+  flex: none;
+}
+
+/* -- الموجة 2: صفوف قيم الفلاتر (M-05) ---------------------------------------
+ * صف قيمة واحد: مربع/دائرة/مفتاح في البداية، القيمة body، والعدد بcaption
+ * في النهاية «(84)»؛ الصفوف الصفرية معطلة آخر القائمة. */
+.market-filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: none;
+  background: none;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  text-align: start;
+  cursor: pointer;
+}
+.market-filter-row:disabled {
+  color: var(--vf-ink-tertiary);
+  cursor: default;
+}
+.market-filter-row__label {
+  flex: 1;
+}
+.market-filter-row__caption {
+  flex: none;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-filter-row__count {
+  flex: none;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-filter-row__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--vf-ink-secondary);
+  border-radius: var(--radius-control);
+  color: var(--vf-ink-on-tint);
+}
+.market-filter-row__box--checked {
+  border-color: var(--vf-ink);
+  background: var(--vf-ink);
+}
+.market-filter-row__dot {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--vf-ink-secondary);
+  border-radius: 999px;
+}
+.market-filter-row__dot--selected {
+  border: 5px solid var(--vf-ink);
+}
+.market-filter-row__switch {
+  display: inline-flex;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px solid var(--vf-ink-secondary);
+  background: var(--vf-surface);
+}
+.market-filter-row__switch--on {
+  border-color: var(--vf-ink);
+  background: var(--vf-ink);
+}
+.market-filter-row__switch-knob {
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border-radius: 999px;
+  background: var(--vf-surface);
+}
+.market-filter-row__switch--on .market-filter-row__switch-knob {
+  margin-inline-start: auto;
+}
+
+/* -- الموجة 2: القسم القابل للطي (M-06) ------------------------------------- */
+.market-disclosure__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.market-disclosure__title {
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  font-weight: 600;
+}
+.market-disclosure__summary {
+  flex: 1;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-disclosure__body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* «تقليل الحركة» (2.1.12): تلاشٍ بلا إزاحة — والهياكل بلا نبض. */
+@media (prefers-reduced-motion: reduce) {
+  .market-sheet__page,
+  .market-sheet__page--back {
+    animation: market-sheet-fade 120ms linear;
+  }
+}
+@keyframes market-sheet-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* شريط أفعال الورقة (M-05/M-06/M-08) وزرها الأساسي. */
+.market-sheet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--vf-tint);
+}
+.market-loc-apply {
+  flex: 1;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--vf-ink);
+  color: var(--vf-ink-on-dark);
+  font-size: var(--vf-text-label-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+.market-loc-apply:disabled {
+  background: var(--vf-tint);
+  color: var(--vf-ink-tertiary);
+  cursor: default;
+}

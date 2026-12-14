@@ -23,6 +23,12 @@
 @import "./styles/privacy.css";
 /* سوق Micro v2 — مكوّنات التصفح (الموجة 1: بطاقة وشبكة وبلاطات وبحث). */
 @import "./styles/market.css";
+/* سوق Micro v2 — الموجة 2 (أمر المالك 15/12/2026 — الفصل لا الإرساء):
+ * الورقة والفلاتر (MarketSheet والرقائق والصفوف والطي وشريط الأفعال). */
+@import "./styles/market-filters.css";
+/* سوق Micro v2 — الموجة 2: ورقة المدينة والمنطقة M-08 (البحث المسطح
+ * والنافذة المقصوصة وعناوين الحروف). */
+@import "./styles/market-loc.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -18685,6 +18685,25 @@
         "trigger": "أمر تنفيذ docs/market/orders/wave-2.md الخطوة 3 — ملف جديد مقصود موثق",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave2-2026-12-15-stylelint-fixture-split-css",
+      "date": "2026-12-15",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1379,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر المالك «الفصل لا الإرساء» لحل فشل حارس حجم الملف): قُسم styles/market.css إلى ثلاثة بيوت — بيت التصفح (market.css نفسه 684 nbLOC دون أساسه) وstyles/market-filters.css (الورقة والرقائق والصفوف والطي وشريط الأفعال) وstyles/market-loc.css (ورقة المدينة والمنطقة M-08) — فدخلا أساس stylelint المجمد في موضعهما الأبجدي (12→14 ملفاً؛ صفر تحذيرات — بنمط إدخالات market.css نفسها)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر المالك في المحادثة 15/12/2026: «احلّ فشل file-size-ratchet بالفصل لا بالإرساء — قسّم market.css إلى ملف الفلاتر والأوراق وملف البطاقات والتصفح» — هذا المدخل جزء من فرق الموجة 2 في PR #454 نفسه",
+        "trigger": "أمر المالك المباشر (المحادثة) — فشل الحارس حُلّ بالقسمة كما أمر المالك لا بالإرساء",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

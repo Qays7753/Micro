@@ -1,193 +1,55 @@
 /**
- * LocationSheet — ورقة المدينة والمنطقة M-08 (سوق Micro — الموجة 2، أمر
- * docs/market/orders/wave-2.md الخطوة 5؛ المواصفة M-08 والقرار 9 والكونسبت
- * §7.2): ثلاثة أوضاع حرفياً كجدول M-08 —
+ * LocationSheet — سوق Micro — الموجة 2 (أمر docs/market/orders/wave-2.md
+ * الخطوة 5؛ المواصفة M-08 والقرار 9 والكونسبت §7.2): قشرة ورقة المدينة
+ * والمنطقة بأوضاعها الثلاثة —
  * - `filter`: فلتر الموقع و«المدينة» في M-01 — مدن كاملة أو مناطق محددة
  *   (متعدد)، مع الأعداد (تُطلب مع كل فتح) وسطر المختار رقائق ب«✕»،
  *   والمناطق الصفرية مخفية مع «عرض المناطق التي لا إعلانات فيها ({N})»،
  *   وشريط «امسح» و«عرض {N} إعلاناً» بسلوك M-05 (العدد المتأخر 300ms
- *   يحسبه فوق معاملات الأب بلا بعد الموقع — والرقم الحالي الأولي).
+ *   يحسبه فوق معاملات الأب بلا بعد الموقع — والرقم الحالي الأولي؛ بلا
+ *   رقم بعد — «عرض النتائج» — حين لا رقم أصلاً أو عند فشل العد).
  * - `picker`: «منطقتي» (MK-13) — مدينة ومنطقة واحدة اختيارية، بلا شريط
  *   أفعال: الاختيار يغلق فوراً (وموقع الإعلان في موجته بالنمط نفسه).
  * - `cities`: «يوصّل إلى» و«يخدم في» — مدن متعددة بلا مناطق، أول صف
  *   «كل المدن» يلغي غيره واختيار مدينة يلغيه، والأساسي «اعتمد».
- * الصفحة الأولى المدن الأربع عشرة بترتيب الإدارة (وتحتها في filter
- * المختار والعدد وforward)، ثم صفحة المدينة («كل {المدينة}» ثم «الأكثر
- * إعلانات» 8 ثم «كل المناطق» أبجدياً بعناوين حروف مثبتة و«أخرى» آخرها)،
- * والبحث مثبت في الأعلى بنتائج مسطحة «خلدا · عمان» بإبراز المطابقة
- * وتطبيع marketText (الاسم اللاتيني يعمل حين تُراجع البيانات — MK-06).
- * القوائم الطويلة (223 صفاً) بعرض افتراضي: نافذة مقصوصة على التمرير
- * بارتفاع صف ثابت — بلا مكتبة جديدة. نصوص المفاتيح من الكتالوج وحده.
+ * الصفحة الأولى المدن الأربع عشرة بترتيب الإدارة (LocationSheetCitiesPage)،
+ * ثم صفحة المدينة (LocationSheetCityPage)، والبحث مثبت في الأعلى بنتائج
+ * مسطحة «خلدا · عمان» (LocationSheetSearchResults) بإبراز المطابقة وتطبيع
+ * marketText (الاسم اللاتيني يعمل حين تُراجع البيانات — MK-06). الإغلاق
+ * (سحب/«✕»/رجوع) لا يطبق: نسخة العمل تُهمل فور الإغلاق وتعود للاختيار
+ * المطبق عند الفتح التالي (M-05). قسمة الملف بأمر المالك — الفصل لا
+ * الإرساء: الأنواع والمساعدات في locationSheetTypes.ts، والصفوف في
+ * LocationSheetRows.tsx، والصفحتان والبحث في ملفاتها الثلاثة.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, X } from "lucide-react";
+import { X } from "lucide-react";
 import { t, tf } from "@/application/market/strings";
-import { normalizeArabicText, type BrowseListingsParams, type MarketCityDto } from "@/application/market";
+import type { BrowseListingsParams, MarketCityDto } from "@/application/market";
 import { formatViewListingCount } from "./marketFormat";
-import { MARKET_ICONS } from "./marketIcons";
 import { MarketSheet } from "./MarketSheet";
 import { useDeferredListingCount } from "./useDeferredListingCount";
+import { LocationSheetCitiesPage } from "./LocationSheetCitiesPage";
+import { LocationSheetCityPage } from "./LocationSheetCityPage";
+import { LocationSheetSearchResults } from "./LocationSheetSearchResults";
+import {
+  nameMatches,
+  TOP_AREAS_LIMIT,
+  alphabeticalAreas,
+  type AreaRowItem,
+  type LocationFilterSelection,
+  type LocationSheetCounts,
+  type LocationSheetMode,
+  type LocationSheetProps,
+} from "./locationSheetTypes";
 
-export type LocationSheetMode = "filter" | "picker" | "cities";
-
-/** اختيار فلتر الموقع (M-03/M-04): مدن كاملة أو مناطق محددة — «أو» بينهما. */
-export interface LocationFilterSelection {
-  cityIds: number[];
-  areaIds: number[];
-}
-
-/** اختيار واحد (picker): مدينة ومنطقة اختيارية («منطقتي» — MK-13). */
-export interface LocationPick {
-  cityId: number;
-  areaId: number | null;
-}
-
-/** أعداد الموقع من facets: مدينة ثم منطقة (تعاد مع كل فتح في filter). */
-export interface LocationSheetCounts {
-  cities: Map<number, number>;
-  areas: Map<number, number>;
-}
-
-export interface LocationSheetProps {
-  mode: LocationSheetMode;
-  open: boolean;
-  onDismiss: () => void;
-  /** القائمة الكاملة (14 مدينة بمناطقها) — من marketCities() المحملة مرة. */
-  cities: MarketCityDto[];
-  /** الأعداد — filter وحده (M-08 «الأداء»). */
-  counts?: LocationSheetCounts | null;
-  /** الاختيار المطبق حالياً (filter/cities) — نسخة العمل تعمل فوقه. */
-  selection?: LocationFilterSelection;
-  onApply?: (selection: LocationFilterSelection) => void;
-  /** picker: الاختيار يغلق فوراً (بلا شريط أفعال). */
-  onPick?: (pick: LocationPick) => void;
-  /** العنوان (الافتراضي «الموقع»؛ «أين مشروعك؟» لسؤال «منطقتي»). */
-  title?: string;
-  /** معاملات الأب المطبقة بلا بعد الموقع (filter): فوقها يحسب العد المتأخر. */
-  countParams?: BrowseListingsParams | null;
-  /** الرقم الحالي الأولي (العدد الكلي الحالي للشبكة) يظهر قبل أول تحديث. */
-  initialCount?: number | null;
-}
-
-const TOP_AREAS_LIMIT = 8;
-const VIRTUAL_ROW_HEIGHT = 48;
-const VIRTUAL_WINDOW = 14;
-const VIRTUAL_OVERSCAN = 6;
-
-/** تطابق الاسم — العربي دائماً واللاتيني إن روجعت البيانات (MK-06). */
-function nameMatches(query: string, nameAr: string, nameLatin: string | null): boolean {
-  const normalized = normalizeArabicText(query);
-  if (normalized === "") return true;
-  if (normalizeArabicText(nameAr).includes(normalized)) return true;
-  return nameLatin !== null && nameLatin.trim() !== "" && normalizeArabicText(nameLatin).includes(normalized);
-}
-
-/** مواضع الاسم الأصلي المقابلة لأول تطابق مطبّع (الإبراز body-strong). */
-function highlightRange(name: string, query: string): [number, number] | null {
-  const normalized = normalizeArabicText(query);
-  if (normalized === "") return null;
-  /* كل محرف أصلي يقابل محرفاً مطبعاً واحداً في الحالة السائدة (بلا تشكيل). */
-  const chars: { flat: string; index: number }[] = [];
-  for (let i = 0; i < name.length; i += 1) {
-    const ch = name[i]!;
-    if (/[\u064B-\u0652]/.test(ch)) continue; /* تشكيل يُهمل */
-    chars.push({ flat: normalizeArabicText(ch), index: i });
-  }
-  const flattened = chars.map(part => part.flat).join("");
-  const at = flattened.indexOf(normalized);
-  if (at < 0) return null;
-  const start = chars[at]?.index ?? 0;
-  const end = chars[at + normalized.length - 1]?.index ?? start;
-  return [start, Math.max(start + 1, end + 1)];
-}
-
-function HighlightedName({ name, query }: { name: string; query: string }) {
-  const range = highlightRange(name, query);
-  if (range === null) return <>{name}</>;
-  const [start, end] = range;
-  return (
-    <>
-      {name.slice(0, start)}
-      <b className="market-loc-match">{name.slice(start, end)}</b>
-      {name.slice(end)}
-    </>
-  );
-}
-
-function areasCountText(count: number): string {
-  if (count === 1) return t("mk.loc.one_area");
-  if (count === 2) return t("mk.loc.two_areas");
-  return tf("mk.loc.n_areas", { N: String(count) });
-}
-
-interface AreaRowItem {
-  city: MarketCityDto;
-  areaId: number;
-  areaName: string;
-  count: number;
-}
-
-/** ترتيب المناطق أبجدياً و«أخرى» آخرها — مع عناوين الحروف عند تغيرها. */
-function alphabeticalAreas(areas: AreaRowItem[]): { letter: string | null; area: AreaRowItem }[] {
-  const sorted = [...areas].sort((a, b) => {
-    if (a.areaName === "أخرى") return 1;
-    if (b.areaName === "أخرى") return -1;
-    return a.areaName.localeCompare(b.areaName, "ar");
-  });
-  const out: { letter: string | null; area: AreaRowItem }[] = [];
-  let lastLetter: string | null = null;
-  for (const area of sorted) {
-    const letter = area.areaName.slice(0, 1);
-    const changed = letter !== lastLetter && area.areaName !== "أخرى";
-    out.push({ letter: changed ? letter : null, area });
-    lastLetter = letter;
-  }
-  return out;
-}
-
-interface AreaRowProps {
-  area: AreaRowItem;
-  query: string;
-  mode: LocationSheetMode;
-  checked: boolean;
-  onToggleArea: (areaId: number) => void;
-  onPick?: (pick: LocationPick) => void;
-}
-
-function AreaRow({ area, query, mode, checked, onToggleArea, onPick }: AreaRowProps) {
-  const disabled = mode === "filter" && area.count === 0;
-  const showCount = mode === "filter";
-  return (
-    <button
-      type="button"
-      className={disabled ? "market-filter-row market-filter-row--disabled" : "market-filter-row"}
-      role={mode === "picker" ? "radio" : "checkbox"}
-      aria-checked={checked}
-      aria-disabled={disabled === true ? true : undefined}
-      disabled={disabled === true}
-      data-testid={`market-loc-area-${area.areaId}`}
-      onClick={() => {
-        if (mode === "picker") {
-          onPick?.({ cityId: area.city.id, areaId: area.areaId });
-          return;
-        }
-        onToggleArea(area.areaId);
-      }}
-    >
-      <span
-        className={mode === "picker" ? "market-filter-row__dot" : "market-filter-row__box"}
-        aria-hidden="true"
-      >
-        {mode !== "picker" && checked ? <MARKET_ICONS.check size={16} strokeWidth={2} /> : null}
-      </span>
-      <span className="market-filter-row__label">
-        <HighlightedName name={area.areaName} query={query} />
-      </span>
-      {showCount ? <span className="market-filter-row__count">({area.count})</span> : null}
-    </button>
-  );
-}
+export type {
+  LocationFilterSelection,
+  LocationPick,
+  LocationSheetCounts,
+  LocationSheetMode,
+  LocationSheetProps,
+} from "./locationSheetTypes";
 
 export function LocationSheet({
   mode,
@@ -203,26 +65,29 @@ export function LocationSheet({
   initialCount = null,
 }: LocationSheetProps) {
   /* نسخة العمل: تُطبق ب«عرض {N} إعلاناً» أو «اعتمد» فقط — الإغلاق بلا
-   * تطبيق (سحب/«✕»/رجوع) ينساها (M-05). */
+   * تطبيق (سحب/«✕»/رجوع النظام) يهملها فوراً وتعود للاختيار المطبق
+   * عند كل فتح (M-05: «الإغلاق بلا تطبيق»). */
   const [working, setWorking] = useState<LocationFilterSelection>(selection);
   const [pageCityId, setPageCityId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [showEmptyAreas, setShowEmptyAreas] = useState(false);
   const [scrollTop, setScrollTop] = useState(0);
 
-  /* إعادة الضبط عند الفتح فقط (لا عند كل رسم — هوية prop الاختيار تتغير
-   * مع كل رسم من الأب فلا تدخل الاعتماديات). */
+  /* إعادة الضبط عند الفتح وعند الإغلاق — كلاهما يرجع نسخة العمل للاختيار
+   * المطبق. هوية prop الاختيار تتغير مع كل رسم من الأب فلا تدخل
+   * الاعتماديات. */
   const openedRef = useRef(false);
   const selectionRef = useRef(selection);
   selectionRef.current = selection;
+  const resetWork = () => {
+    setWorking(selectionRef.current);
+    setPageCityId(null);
+    setQuery("");
+    setShowEmptyAreas(false);
+    setScrollTop(0);
+  };
   useEffect(() => {
-    if (open && !openedRef.current) {
-      setWorking(selectionRef.current);
-      setPageCityId(null);
-      setQuery("");
-      setShowEmptyAreas(false);
-      setScrollTop(0);
-    }
+    if (open && !openedRef.current) resetWork();
     openedRef.current = open;
   }, [open]);
 
@@ -254,7 +119,7 @@ export function LocationSheet({
     return out;
   }, [cities, counts]);
 
-  /* العد المتأخر 300ms (سلوك M-05): فوق معاملات الأب بلا بعد الموقع وبنسخة
+  /* العد المتأخر 300ms (سلوك M-05): فوق معاملات الأب بلا بعد الموقع ونسخة
    * العمل الحالية (المختار في filter — مدن أو مناطق «أو»). */
   const countFilters = useMemo(() => {
     if (mode !== "filter" || countParams === null) return null;
@@ -266,7 +131,12 @@ export function LocationSheet({
     } satisfies BrowseListingsParams;
   }, [mode, countParams, working.cityIds, working.areaIds]);
   const deferred = useDeferredListingCount(countFilters, initialCount);
-  const applyLabel = deferred.failed ? t("mk.f.view_results") : formatViewListingCount(deferred.count ?? 0);
+  /* بلا رقم بعد (لم يصل أول عدد أصلاً) أو عند الفشل: «عرض النتائج» بلا رقم —
+   * لا يُدّعى الصفر إلا بعد عدد مؤكد (M-05 «السلوك» — رقم صادق). */
+  const applyLabel =
+    deferred.failed || deferred.count === null
+      ? t("mk.f.view_results")
+      : formatViewListingCount(deferred.count);
   const applyDisabled = deferred.count === 0 && !deferred.failed;
 
   const searchResults = useMemo(() => {
@@ -279,7 +149,7 @@ export function LocationSheet({
       })
       .slice(0, 20);
     const cityHits = cities.filter(city => nameMatches(trimmed, city.nameAr, city.nameLatin)).slice(0, 14);
-    return { areaHits, cityHits };
+    return { cityHits, areaHits };
   }, [query, flatAreas, cities]);
 
   const toggleArea = (areaId: number) => {
@@ -303,6 +173,10 @@ export function LocationSheet({
       cityIds: current.cityIds.filter(id => id !== cityId),
       areaIds: current.areaIds.filter(id => !city?.areas.some(area => area.id === id)),
     }));
+  };
+  const openCity = (city: MarketCityDto) => {
+    setPageCityId(city.id);
+    setQuery("");
   };
 
   /* صفحة المدينة: computed في جسم المكوّن (لا شروط على الـhooks). */
@@ -341,262 +215,14 @@ export function LocationSheet({
     return alphabeticalAreas(base);
   }, [pageCity, mode, counts, showEmptyAreas, pageAreas, working.areaIds]);
 
-  const renderCitiesPage = () => {
-    if (mode === "cities") {
-      const allCities = working.cityIds.length === 0;
-      return (
-        <div className="market-loc-list" data-testid="market-loc-cities">
-          <button
-            type="button"
-            className="market-filter-row"
-            role="checkbox"
-            aria-checked={allCities}
-            data-testid="market-loc-all-cities"
-            onClick={() => setWorking({ cityIds: [], areaIds: [] })}
-          >
-            <span
-              className={
-                allCities
-                  ? "market-filter-row__box market-filter-row__box--checked"
-                  : "market-filter-row__box"
-              }
-              aria-hidden="true"
-            >
-              {allCities ? <MARKET_ICONS.check size={16} strokeWidth={2} /> : null}
-            </span>
-            <span className="market-filter-row__label">{t("mk.loc.all_cities")}</span>
-          </button>
-          {cities.map(city => {
-            const checked = working.cityIds.includes(city.id);
-            return (
-              <button
-                key={city.id}
-                type="button"
-                className="market-filter-row"
-                role="checkbox"
-                aria-checked={checked}
-                data-testid={`market-loc-city-${city.id}`}
-                onClick={() =>
-                  setWorking(current => ({
-                    cityIds: checked
-                      ? current.cityIds.filter(id => id !== city.id)
-                      : [...current.cityIds, city.id],
-                    areaIds: [],
-                  }))
-                }
-              >
-                <span
-                  className={
-                    checked
-                      ? "market-filter-row__box market-filter-row__box--checked"
-                      : "market-filter-row__box"
-                  }
-                  aria-hidden="true"
-                >
-                  {checked ? <MARKET_ICONS.check size={16} strokeWidth={2} /> : null}
-                </span>
-                <span className="market-filter-row__label">{city.nameAr}</span>
-              </button>
-            );
-          })}
-        </div>
-      );
-    }
-    return (
-      <div className="market-loc-list" data-testid="market-loc-cities">
-        {cities.map(city => {
-          const selectedAreas = working.areaIds.filter(id => city.areas.some(area => area.id === id)).length;
-          const whole = working.cityIds.includes(city.id);
-          const caption = whole
-            ? t("mk.loc.whole_city")
-            : selectedAreas > 0
-              ? areasCountText(selectedAreas)
-              : null;
-          const count = cityCount(city.id);
-          const disabled = mode === "filter" && count === 0;
-          return (
-            <button
-              key={city.id}
-              type="button"
-              className="market-loc-city"
-              data-testid={`market-loc-city-${city.id}`}
-              disabled={disabled}
-              onClick={() => {
-                setPageCityId(city.id);
-                setQuery("");
-              }}
-            >
-              <span className="market-loc-city__name">{city.nameAr}</span>
-              {caption ? <span className="market-loc-city__caption">{caption}</span> : null}
-              {count !== null ? <span className="market-loc-city__count">({count})</span> : null}
-              <span className="market-loc-city__forward" aria-hidden="true">
-                ‹
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    );
-  };
-
-  const renderCityPage = (city: MarketCityDto) => {
-    const whole = working.cityIds.includes(city.id);
-    return (
-      <div className="market-loc-list market-loc-city-page" data-testid={`market-loc-city-page-${city.id}`}>
-        <div className="market-loc-page-head">
-          <button
-            type="button"
-            className="market-loc-back"
-            aria-label={t("mk.nav.back")}
-            onClick={() => {
-              setPageCityId(null);
-              setQuery("");
-            }}
-          >
-            <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
-          </button>
-        </div>
-        {/* «كل {المدينة}»: filter يلغي مناطقها المختارة؛ picker يختار المدينة
-         * بلا منطقة (المنطقة اختيارية لـ«منطقتي» — MK-13). */}
-        <button
-          type="button"
-          className="market-filter-row"
-          role={mode === "picker" ? "radio" : "checkbox"}
-          aria-checked={whole}
-          data-testid="market-loc-whole-city"
-          onClick={() => {
-            if (mode === "picker") {
-              onPick?.({ cityId: city.id, areaId: null });
-              return;
-            }
-            wholeCity(city.id);
-          }}
-        >
-          <span
-            className={
-              mode === "picker"
-                ? "market-filter-row__dot market-filter-row__dot--selected"
-                : "market-filter-row__box"
-            }
-            style={{ visibility: mode === "picker" ? "visible" : undefined }}
-            aria-hidden="true"
-          >
-            {mode !== "picker" && whole ? <MARKET_ICONS.check size={16} strokeWidth={2} /> : null}
-          </span>
-          <span className="market-filter-row__label">{tf("mk.loc.all_city", { المدينة: city.nameAr })}</span>
-        </button>
-        {topAreas.length > 0 ? (
-          <>
-            <p className="market-loc-group-title">{t("mk.loc.top_areas")}</p>
-            {topAreas.map(area => (
-              <AreaRow
-                key={`top-${area.areaId}`}
-                area={area}
-                query={query}
-                mode={mode}
-                checked={working.areaIds.includes(area.areaId)}
-                onToggleArea={toggleArea}
-                onPick={onPick}
-              />
-            ))}
-          </>
-        ) : null}
-        <p className="market-loc-group-title">{t("mk.loc.all_areas")}</p>
-        <VirtualAreaRows
-          rows={shownAreas}
-          mode={mode}
-          working={working}
-          onToggleArea={toggleArea}
-          onPick={onPick}
-          scrollTop={scrollTop}
-          query={query}
-        />
-        {mode === "filter" && zeroAreasCount > 0 && !showEmptyAreas ? (
-          <button
-            type="button"
-            className="market-link-button market-loc-show-empty"
-            data-testid="market-loc-show-empty"
-            onClick={() => setShowEmptyAreas(true)}
-          >
-            {tf("mk.loc.show_empty_areas", { N: String(zeroAreasCount) })}
-          </button>
-        ) : null}
-      </div>
-    );
-  };
-
-  const renderSearch = () => {
-    const results = searchResults!;
-    const hasResults = results.cityHits.length > 0 || results.areaHits.length > 0;
-    return (
-      <div className="market-loc-list" data-testid="market-loc-search-results">
-        {results.cityHits.map(city => (
-          <button
-            key={`sc-${city.id}`}
-            type="button"
-            className="market-loc-flat"
-            data-testid={`market-loc-flat-city-${city.id}`}
-            onClick={() => {
-              if (mode === "picker") {
-                setPageCityId(city.id);
-                setQuery("");
-                return;
-              }
-              if (mode === "cities") {
-                setWorking(current => ({
-                  cityIds: current.cityIds.includes(city.id)
-                    ? current.cityIds.filter(id => id !== city.id)
-                    : [...current.cityIds, city.id],
-                  areaIds: [],
-                }));
-                return;
-              }
-              wholeCity(city.id);
-            }}
-          >
-            <span className="market-filter-row__label">
-              <HighlightedName name={city.nameAr} query={query} />
-            </span>
-            <span className="market-loc-flat__city">{` · ${t("mk.loc.city_label")}`}</span>
-          </button>
-        ))}
-        {results.areaHits.map(hit => (
-          <button
-            key={`sa-${hit.areaId}`}
-            type="button"
-            className="market-loc-flat"
-            data-testid={`market-loc-flat-area-${hit.areaId}`}
-            onClick={() => {
-              if (mode === "picker") {
-                onPick?.({ cityId: hit.city.id, areaId: hit.areaId });
-                return;
-              }
-              toggleArea(hit.areaId);
-            }}
-          >
-            <span className="market-filter-row__label">
-              <HighlightedName name={hit.areaName} query={query} />
-            </span>
-            <span className="market-loc-flat__city">{` · ${hit.city.nameAr}`}</span>
-          </button>
-        ))}
-        {hasResults ? null : <p className="market-loc-empty">{t("mk.loc.no_match")}</p>}
-      </div>
-    );
-  };
-
-  const bodyContent =
-    searchResults !== null
-      ? renderSearch()
-      : pageCity !== null
-        ? renderCityPage(pageCity)
-        : renderCitiesPage();
-
   return (
     <MarketSheet
       title={sheetTitle}
       open={open}
-      onDismiss={onDismiss}
+      onDismiss={() => {
+        resetWork();
+        onDismiss();
+      }}
       onSystemBack={onSystemBack}
       pages={true}
       testId="market-location-sheet"
@@ -619,7 +245,9 @@ export function LocationSheet({
           aria-label={mode === "cities" ? t("mk.loc.search_cities") : t("mk.loc.search")}
         />
       </div>
-      {mode !== "picker" && query === "" && (working.cityIds.length > 0 || working.areaIds.length > 0) ? (
+      {/* سطر المختار رقائق ب«✕» (2.2.3): يظهر حين في الاختيار شيء — أثناء
+       * البحث كذلك (المواصفة M-08 §1244)؛ picker وحده بلا سطر (اختيار واحد). */}
+      {mode !== "picker" && (working.cityIds.length > 0 || working.areaIds.length > 0) ? (
         <div className="market-applied-row market-loc-selected" data-testid="market-loc-selected">
           {working.cityIds.map(cityId => {
             const city = cities.find(c => c.id === cityId);
@@ -662,7 +290,67 @@ export function LocationSheet({
         data-testid="market-loc-scroll"
         onScroll={event => setScrollTop((event.target as HTMLDivElement).scrollTop)}
       >
-        {bodyContent}
+        {searchResults !== null ? (
+          <LocationSheetSearchResults
+            mode={mode}
+            query={query}
+            results={searchResults}
+            onCityHit={city => {
+              if (mode === "picker") openCity(city);
+              else if (mode === "cities") {
+                setWorking(current => ({
+                  cityIds: current.cityIds.includes(city.id)
+                    ? current.cityIds.filter(id => id !== city.id)
+                    : [...current.cityIds, city.id],
+                  areaIds: [],
+                }));
+              } else wholeCity(city.id);
+            }}
+            onAreaHit={hit => toggleArea(hit.areaId)}
+            onPick={onPick}
+          />
+        ) : pageCity !== null ? (
+          <LocationSheetCityPage
+            mode={mode}
+            city={pageCity}
+            whole={working.cityIds.includes(pageCity.id)}
+            topAreas={topAreas}
+            shownAreas={shownAreas}
+            zeroAreasCount={zeroAreasCount}
+            showEmptyAreas={showEmptyAreas}
+            query={query}
+            scrollTop={scrollTop}
+            working={working}
+            onBack={() => {
+              setPageCityId(null);
+              setQuery("");
+            }}
+            onWholeCity={wholeCity}
+            onToggleArea={toggleArea}
+            onPick={onPick}
+            onShowEmpty={() => setShowEmptyAreas(true)}
+          />
+        ) : (
+          <LocationSheetCitiesPage
+            mode={mode}
+            cities={cities}
+            working={working}
+            cityCount={cityCount}
+            onOpenCity={openCity}
+            onToggleCity={city =>
+              setWorking(current => {
+                const checked = current.cityIds.includes(city.id);
+                return {
+                  cityIds: checked
+                    ? current.cityIds.filter(id => id !== city.id)
+                    : [...current.cityIds, city.id],
+                  areaIds: [],
+                };
+              })
+            }
+            onSelectAllCities={() => setWorking({ cityIds: [], areaIds: [] })}
+          />
+        )}
       </div>
       {mode === "filter" ? (
         <div className="market-sheet-actions" data-testid="market-loc-actions">
@@ -699,62 +387,5 @@ export function LocationSheet({
         </div>
       ) : null}
     </MarketSheet>
-  );
-}
-
-/** نافذة مقصوصة على التمرير (223 صفاً بلا مكتبة جديدة — M-08 الأداء):
- * ارتفاع صف ثابت 48px، وتُعرض نافذة الصفوف حول scrollTop مع فراغين علوياً
- * وسفلياً بارتفاعين صحيحين (فرق القياس عن مكتبة كاملة موثق في تقرير
- * الموجة)، وعناوين الحروف تثبت داخل النافذة. */
-interface VirtualAreaRowsProps {
-  rows: { letter: string | null; area: AreaRowItem }[];
-  mode: LocationSheetMode;
-  working: LocationFilterSelection;
-  onToggleArea: (areaId: number) => void;
-  onPick?: (pick: LocationPick) => void;
-  scrollTop: number;
-  query: string;
-}
-
-function VirtualAreaRows({
-  rows,
-  mode,
-  working,
-  onToggleArea,
-  onPick,
-  scrollTop,
-  query,
-}: VirtualAreaRowsProps) {
-  const first = Math.max(0, Math.floor(scrollTop / VIRTUAL_ROW_HEIGHT) - VIRTUAL_OVERSCAN);
-  const windowSize = VIRTUAL_WINDOW + VIRTUAL_OVERSCAN * 2;
-  const visible = rows.slice(first, first + windowSize);
-  const topSpacer = first * VIRTUAL_ROW_HEIGHT;
-  const bottomSpacer = Math.max(0, (rows.length - (first + visible.length)) * VIRTUAL_ROW_HEIGHT);
-  return (
-    <div
-      className="market-loc-virtual"
-      data-testid="market-loc-virtual"
-      style={{ minHeight: `${rows.length * VIRTUAL_ROW_HEIGHT}px` }}
-    >
-      {topSpacer > 0 ? <div style={{ height: `${topSpacer}px` }} aria-hidden="true" /> : null}
-      {visible.map((row, index) =>
-        row.letter !== null ? (
-          <p key={`l-${row.letter}-${first + index}`} className="market-loc-letter">
-            {row.letter}
-          </p>
-        ) : (
-          <AreaRow
-            key={`a-${row.area.areaId}`}
-            area={row.area}
-            query={query}
-            mode={mode}
-            checked={working.areaIds.includes(row.area.areaId)}
-            onToggleArea={onToggleArea}
-            onPick={onPick}
-          />
-        ),
-      )}
-      {bottomSpacer > 0 ? <div style={{ height: `${bottomSpacer}px` }} aria-hidden="true" /> : null}
-    </div>
   );
 }
