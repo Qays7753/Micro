@@ -252,7 +252,12 @@ test(
      * والعلوي وورقة الإعدادات وصفوف السجل فوق توكنات --vf-* وحدها؛ نظيف
      * كذلك: صفر تحذيرات — الأساس في fixtures/stylelint-runs.json حُدّث
      * بإدخال الملف في موضعه الأبجدي بنفس-الـPR). */
-    assert.equal(actualGlob.report.length, 11, "the Micro CSS file set must be exactly 11 files");
+    /* الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 2،
+     * نفس-الـPR 14/12/2026): 11→12 — أُضيف styles/market.css (أنماط
+     * مكوّنات التصفح للسوق v2 كلها فوق توكنات --vf-* وحدها؛ نظيف كذلك:
+     * صفر تحذيرات — الأساس في fixtures/stylelint-runs.json حُدّث بإدخال
+     * الملف في موضعه الأبجدي بنفس-الـPR، بنمط admin.css نفسه). */
+    assert.equal(actualGlob.report.length, 12, "the Micro CSS file set must be exactly 12 files");
     assert.ok(
       actualGlob.report.every((r) => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

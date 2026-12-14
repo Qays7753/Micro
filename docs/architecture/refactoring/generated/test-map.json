@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "240c09107c890512f7c99d512e2de7dd6ebdb528",
+  "head": "aad7ee904f92f0bdd16675f6534297528c142d07",
   "pages": {
-    "total": 98,
+    "total": 102,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -45,14 +45,6 @@
         "kind": "direct",
         "evidence": [
           "pages/PlanningTools.s10.dom.test.tsx"
-        ]
-      },
-      "pages/Market.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "Clean001.surfaceAudit.test.tsx",
-          "pages/Market.contextualLink.dom.test.tsx",
-          "pages/Market.journeys.dom.test.tsx"
         ]
       },
       "pages/MarketListingDetail.tsx": {
@@ -603,11 +595,40 @@
         "evidence": [
           "pages/manage/TrackerPage.dom.test.tsx"
         ]
+      },
+      "pages/market/MarketCategories.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketCategory.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketHome.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketSearchPanel.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketSearchResults.tsx": {
+        "kind": "direct",
+        "evidence": []
       }
     },
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
-      "pages/delivery/DriverLogPage.tsx"
+      "pages/delivery/DriverLogPage.tsx",
+      "pages/market/MarketSearchResults.tsx"
     ],
     "withoutDirectRendering": []
   },

@@ -18571,6 +18571,44 @@
         "trigger": "read-like-corpus-growth rule — classifying the seven new market files measured 370->409 nbLOC (chain over the 370 baseline per the ledgerCovers contract)",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave1-2026-12-14-stylelint-fixture-market-css",
+      "date": "2026-12-14",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1363,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 2): إدخال styles/market.css في أساس stylelint المجمد في موضعه الأبجدي (صفر تحذيرات — بنمط إدخالات manage/admin نفسها؛ 11→12 ملفاً) — نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "parity harness fixture update — market.css joined the frozen stylelint baseline measured 1307->1363 nbLOC",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave1-2026-12-14-route-templates",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 95,
+        "band": "NORMAL"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 4): أربعة مسارات تصفح للسوق v2 (categories وcategory/:slug وsearch وsearch/panel) تدخل جدول قوالب التشخيص المعروف بقالبها لا /unknown — نمو بيانات موثق بموجة.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "route template table gains the four wave-1 market browse routes measured 85->95 nbLOC",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

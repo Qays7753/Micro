@@ -53,7 +53,10 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (116 — لوحة الإدارة أ.3/D-010، الخطوة 3:
+/* كل مسارات الموجّه المسجّلة (120 — الموجة 1 سوق Micro 14/12/2026: +4
+ * مسارات التصفح /market/categories و/market/category/:id و/market/search
+ * و/market/search/panel — M-02/M-03/M-04/M-16؛ كانت 116 عند الخطوة 5
+ * للوحة الإدارة أ.6/D-010، الخطوة 3:
  * +1 مسار السجل /admin/audit داخل الإطار الإداري المستقل (AdminShell)؛
  * المهمة 5 10/12/2026: +1 مسار إعدادات
  * الإدارة /admin/settings لقائمة مختبِري ديليفري v2 — شاشة إدارية بفعل حفظ

@@ -17,14 +17,25 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
     expect(data.pages.withoutDirectEvidence).toEqual([
       "pages/G5DeclarationEditor.tsx",
       "pages/delivery/DriverLogPage.tsx",
+      "pages/market/MarketSearchResults.tsx",
     ]);
+    /* الموجة 1 (سوق Micro — نفس-الـPR 14/12/2026): +MarketSearchResults
+     * (M-04) — منطق نطاقها مغطى بقبول الخادم 11/11 (نص الاستعلام وسطر
+     * «{N} إعلان» وحالات «لا نتائج لـ/بهذه الفلاتر»)، وشاهدها الدوم يُفتح
+     * من اختبار M-16 (يفتح M-04 بالضغط) فأُعلنت صراحةً (نمط G5 و
+     * DriverLogPage المعلنين) بدل بقاءها فجوة صامتة. */
     /* ديليفري v2 — الجزء 3د (نفس-الـPR 06/12/2026): +DriverLogPage (D-11) —
      * منطقها مغطى بقبول الخادم 8/8 وعقد خدمتها؛ شاهدها الدوم (قسم التقييمات
      * وورقة D-12) يُضاف في دفعة الاختبارات التالية للجزء، فأُعلنت صراحةً
      * (نمط G5 المعلن) بدل بقاءها فجوة صامتة. */
     expect(
       Object.entries(data.pages.map)
-        .filter(([k]) => k !== "pages/G5DeclarationEditor.tsx" && k !== "pages/delivery/DriverLogPage.tsx")
+        .filter(
+          ([k]) =>
+            k !== "pages/G5DeclarationEditor.tsx" &&
+            k !== "pages/delivery/DriverLogPage.tsx" &&
+            k !== "pages/market/MarketSearchResults.tsx",
+        )
         .every(([, v]) => v.evidence.length > 0),
     ).toBe(true);
   });
