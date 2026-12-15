@@ -27,7 +27,8 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { readMarketSettings } from "../domain/marketSettings.ts";
-import { getListingDetail, getOwnerListingDetail, getSimilarListings } from "../domain/marketDetail.ts";
+import { getListingDetail } from "../domain/marketDetail.ts";
+import { getOwnerListingDetail, getSimilarListings } from "../domain/marketDetailOwner.ts";
 import { getSavedState, registerListingView, toggleSavedListing } from "../domain/marketViewSaved.ts";
 
 const DETAIL_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
