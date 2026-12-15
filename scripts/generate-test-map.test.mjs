@@ -15,14 +15,13 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
     /* M6.1: الصفحة اليتيمة الوحيدة بعد جرد الحذف — مدرجة صراحةً (القائمة
      * المعلنة التي يسمح عنوان الاختبار بها) حتى حسم مالكها. */
     /* الموجة 3 (سوق Micro — أمر wave-3.md الخطوة 3، نفس-الـPR 16/12/2026):
-     * +MarketListing و+marketListingParts — صفحة M-09 الجديدة وأجزاؤها
-     * المقسولة؛ شاهدها الدومي يُضاف في الالتزام التالي من الخطوة نفسها
-     * (اختبار الصفحة في market.pages.dom.test.tsx بنمط موجات السوق) فتُعلن
-     * صراحةً مؤقتاً (نمط DriverLogPage المعلن) بدل بقاءها فجوة صامتة. */
+     * +marketListingParts — أجزاء صفحة M-09 المقسولة؛ منطقها كله مغطى عبر
+     * اختبار الصفحة نفسها (market.pages.dom.test.tsx يستورد الصفحة
+     * التي تستورد أجزاءها) فأُعلنت صراحةً (نمط DriverLogPage المعلن)؛
+     * صفحة MarketListing نفسها صارت مغطاة بدليل مباشر في الالتزام نفسه. */
     expect(data.pages.withoutDirectEvidence).toEqual([
       "pages/G5DeclarationEditor.tsx",
       "pages/delivery/DriverLogPage.tsx",
-      "pages/market/MarketListing.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketListingParts.tsx",
     ]);
@@ -41,7 +40,6 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
           ([k]) =>
             k !== "pages/G5DeclarationEditor.tsx" &&
             k !== "pages/delivery/DriverLogPage.tsx" &&
-            k !== "pages/market/MarketListing.tsx" &&
             k !== "pages/market/MarketSearchResults.tsx" &&
             k !== "pages/market/marketListingParts.tsx",
         )

@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "0c414ddd61fdfd70a303b8a55f2ddb0ced80865c",
+  "head": "6bbea89fb88393a1ff6887cb61f30e49fe772ef3",
   "pages": {
     "total": 103,
     "map": {
@@ -610,7 +610,9 @@
       },
       "pages/market/MarketListing.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx"
+        ]
       },
       "pages/market/MarketSearchPanel.tsx": {
         "kind": "direct",
@@ -630,7 +632,6 @@
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
       "pages/delivery/DriverLogPage.tsx",
-      "pages/market/MarketListing.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketListingParts.tsx"
     ],

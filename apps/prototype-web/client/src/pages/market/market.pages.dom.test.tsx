@@ -6,6 +6,10 @@
  * دخولاً تفتح طلب الدخول القائم (startGoogleSignIn بوجهة الرجوع)، وM-02
  * وM-03 وM-16 بسياقاتها. الـAPI محاكى عند حد النقل؛ و«320 بلا تمرير
  * أفقي» محروس بفحص CSS (الشبكة بminmax(0,1fr) فلا فيض).
+ * الموجة 3 (أمر docs/market/orders/wave-3.md الخطوة 3): صفحة M-09 —
+ * البنية الخمسة عشر (h1/h2/h3) والسطر الثابت، و«لم يعد متاحاً» بلا سبب،
+ * وعرض المالك (تحديث سريع/عدّل والإحصاءات وبلا حفظ ولا بلاغ)، وM-12
+ * للزائر عند الحفظ، والمشاهدات مرة لكل جلسة، والرقم بعد أول ضغطة تواصل.
  */
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -15,6 +19,7 @@ import MarketHome from "@/pages/market/MarketHome";
 import MarketCategories from "@/pages/market/MarketCategories";
 import MarketCategory from "@/pages/market/MarketCategory";
 import MarketSearchPanel from "@/pages/market/MarketSearchPanel";
+import MarketListing from "@/pages/market/MarketListing";
 
 const wouterState = vi.hoisted(() => ({ path: "/market", params: {} as Record<string, string> }));
 const assignMock = vi.hoisted(() => vi.fn());
@@ -121,6 +126,8 @@ beforeEach(() => {
   sessionState.loading = false;
   wouterState.path = "/market";
   wouterState.params = {};
+  window.sessionStorage.clear();
+  window.localStorage.clear();
 });
 
 afterEach(() => {
@@ -319,6 +326,242 @@ describe("M-16 — لوحة البحث", () => {
   });
 });
 
+/* ─── الموجة 3 (أمر wave-3.md الخطوة 3): صفحة M-09 — التفاصيل ─── */
+
+function listingDetail(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "lst_1",
+    listingNo: 20931,
+    title: "كراتين شحن مضلعة 40×30 سم",
+    subcategoryName: "كراتين شحن",
+    mainCategoryIcon: "Package",
+    condition: "new",
+    madeInJordan: true,
+    publishedAt: Date.now() - 3_600_000,
+    views: 320,
+    freshness: null,
+    priceMode: "tiered",
+    price: null,
+    priceNote: null,
+    tiers: [
+      { fromQty: "10", unitPrice: "0.750" },
+      { fromQty: "100", unitPrice: "0.700" },
+    ],
+    unitId: "carton",
+    unitOther: null,
+    minQty: "10",
+    multiplier: "10",
+    areaName: "خلدا",
+    cityName: "عمان",
+    availability: "available",
+    deliveryMode: "deliver",
+    deliverCities: [{ id: 1, name: "عمان" }],
+    servesCities: [],
+    paymentMethods: ["cash"],
+    contactHours: { always: true, days: null, from: null, to: null },
+    availableNow: true,
+    hasWhatsapp: true,
+    preferredChannel: "call",
+    vendor: {
+      id: "ven_1",
+      displayName: "شركة النور للتغليف",
+      verified: true,
+      vendorType: "شركة",
+      memberSince: Date.now() - 90 * 86_400_000,
+      otherPublishedCount: 4,
+    },
+    gallery: [
+      { mediaId: "m1", url: "/media/m1.jpg" },
+      { mediaId: "m2", url: "/media/m2.jpg" },
+    ],
+    options: [
+      { id: "o1", name: "40×30×20", price: "0.750", minQty: "10", availability: "available" },
+      { id: "o2", name: "40×30×30", price: "0.900", minQty: "10", availability: "available" },
+      { id: "o3", name: "40×30×40", price: "1.100", minQty: "10", availability: "available" },
+      { id: "o4", name: "40×30×50", price: "1.300", minQty: "10", availability: "available" },
+      { id: "o5", name: "40×30×60", price: "1.500", minQty: "10", availability: "available" },
+    ],
+    description: "كراتين مضلعة بكرتون مزدوج لشحن المواد الغذائية.",
+    properties: [{ name: "المادة", value: "كرتون مزدوج" }],
+    ...overrides,
+  };
+}
+
+function ownerPayload() {
+  return {
+    listing: listingDetail(),
+    status: "published",
+    statusReason: null,
+    stats: {
+      days7: { views: 90, calls: 5, whatsapp: 3, saves: 2 },
+      days30: { views: 320, calls: 18, whatsapp: 9, saves: 11 },
+    },
+  };
+}
+
+/** مسارات الشبكة للصفحة: التفاصيل والمشابهة (والمالك إن كان مسجلاً). */
+function detailRoutes(opts: { owner?: unknown; detailStatus?: number } = {}) {
+  fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = String(input);
+    const method = init?.method ?? "GET";
+    if (path === "/api/market/v2/listing/lst_1/owner") {
+      if (opts.owner !== undefined) return jsonResponse(opts.owner, 200);
+      return jsonResponse({ error: "forbidden" }, 403);
+    }
+    if (path === "/api/market/v2/listing/lst_1") {
+      return jsonResponse(listingDetail(), opts.detailStatus ?? 200);
+    }
+    if (path === "/api/market/v2/listing/lst_1/similar") {
+      return jsonResponse({ items: [card("lst_2", "أكواب تغليف شفافة")] });
+    }
+    if (path === "/api/market/v2/listing/lst_1/view" && method === "POST") {
+      return jsonResponse({ views: 320 });
+    }
+    if (path === "/api/market/v2/listing/lst_1/saved") {
+      return jsonResponse({ saved: false, count: 0 });
+    }
+    if (path === "/api/market/v2/listing/lst_1/contact" && method === "POST") {
+      return jsonResponse({
+        phone: "0791234567",
+        whatsappPhone: "962791234567",
+        preferredChannel: "call",
+        message: "مرحباً، أطمحن للاستفسار عن: كراتين شحن مضلعة 40×30 سم.",
+      });
+    }
+    return jsonResponse({}, 404);
+  });
+}
+
+function renderListing() {
+  wouterState.path = "/market/listing/lst_1";
+  wouterState.params = { id: "lst_1" };
+  return render(<MarketListing />);
+}
+
+describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
+  it("البنية: h1 المربع وh2 العنوان وh3 الأقسام وسطر التعريف بالعدد والسطر الثابت", async () => {
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-listing")).toBeTruthy();
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "تفاصيل الإعلان" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "كراتين شحن مضلعة 40×30 سم" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "الخيارات المتاحة (5)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "إعلانات مشابهة" })).toBeTruthy();
+    /* سطر التعريف: رقم الإعلان والوقت النسبي والمشاهدات بقاعدة 10.6. */
+    expect(screen.getByText(/الإعلان 20931 · منذ ساعة · شوهد 320 مرة/)).toBeTruthy();
+    /* السطر الثابت 2.2.7 أسفل الصفحة. */
+    expect(screen.getByText("Micro يربطك بالمورد فقط، ولا يتدخل في الاتفاق أو الدفع.")).toBeTruthy();
+    /* الحفظ فوق الصورة وحده وشريط التواصل الثابت حاضر بلا TabBar تحته. */
+    expect(screen.getByTestId("market-detail-save")).toBeTruthy();
+    expect(screen.getByTestId("market-contact-bar")).toBeTruthy();
+    expect(screen.getByTestId("market-contact-call")).toBeTruthy();
+    expect(screen.getByTestId("market-contact-whatsapp")).toBeTruthy();
+    /* الوسوم: القسم الفرعي و«جديد» و«صنع في الأردن». */
+    expect(screen.getByText("كراتين شحن")).toBeTruthy();
+    expect(screen.getByText("جديد")).toBeTruthy();
+    expect(screen.getByText("صنع في الأردن")).toBeTruthy();
+    /* الخيارات: أول 3 ثم «عرض كل الخيارات (5)». */
+    expect(screen.getByText("عرض كل الخيارات (5)")).toBeTruthy();
+    expect(screen.queryByText("40×30×60")).toBeNull();
+  });
+
+  it("«لم يعد متاحاً» بلا سبب مع المشابهة وزر العودة إلى السوق", async () => {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const path = String(input);
+      if (path === "/api/market/v2/listing/lst_1") return jsonResponse({ error: "gone" }, 410);
+      if (path === "/api/market/v2/listing/lst_1/similar")
+        return jsonResponse({ items: [card("lst_2", "أكواب تغليف شفافة")] });
+      return jsonResponse({}, 404);
+    });
+    renderListing();
+    expect(await screen.findByText("هذا الإعلان لم يعد متاحاً.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "تفاصيل الإعلان" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "إعلانات مشابهة" })).toBeTruthy();
+    /* السبب لا يُذكر في أي مكان. */
+    expect(screen.queryByText(/حُذف|مسحوق|إيقاف|رفض/)).toBeNull();
+    fireEvent.click(screen.getByText("ارجع إلى السوق"));
+    expect(wouterState.path).toBe("/market");
+  });
+
+  it("عرض المالك: «تحديث سريع» و«عدّل» تنقل والإحصاءات 7/30 وبلا حفظ ولا تواصل", async () => {
+    sessionState.session.authenticated = true;
+    detailRoutes({ owner: ownerPayload() });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByText("تحديث سريع")).toBeTruthy();
+    });
+    expect(screen.getByText("عدّل")).toBeTruthy();
+    /* الإحصاءات 7/30 تحت سطر التعريف — أرقام 30 يوماً. */
+    expect(screen.getByText(/مشاهدات 320 · تواصل 27 · حفظ 11/)).toBeTruthy();
+    expect(screen.getByText(/اتصال 18 · واتساب 9/)).toBeTruthy();
+    /* المالك: بلا حفظ وبلا شريط تواصل وبلا «إعلانات أخرى». */
+    expect(screen.queryByTestId("market-detail-save")).toBeNull();
+    expect(screen.queryByTestId("market-contact-bar")).toBeNull();
+    expect(screen.queryByText(/إعلانات أخرى من/)).toBeNull();
+    fireEvent.click(screen.getByText("عدّل"));
+    expect(wouterState.path).toBe("/market/vendor");
+  });
+
+  it("ورقة more للمالك فيها «شارك» وحدها (بلا بلاغ)", async () => {
+    sessionState.session.authenticated = true;
+    detailRoutes({ owner: ownerPayload() });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByText("تحديث سريع")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    expect(await screen.findByTestId("market-more-sheet")).toBeTruthy();
+    expect(screen.getAllByText("شارك").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("أبلغ عن الإعلان")).toBeNull();
+  });
+
+  it("الزائر يضغط الحفظ فيرى M-12 بعنوان الحفظ (بلا طلب دخول للتواصل هنا)", async () => {
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-save")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-save"));
+    expect(await screen.findByText("سجّل دخولك لحفظ الإعلان")).toBeTruthy();
+    /* بلا نداء نقطة الحفظ قبل الدخول. */
+    const savedCalls = fetchMock.mock.calls.filter(([p]) => String(p).endsWith("/saved"));
+    expect(savedCalls).toHaveLength(0);
+  });
+
+  it("المشاهدات مرة واحدة لكل جلسة عميل لكل إعلان", async () => {
+    detailRoutes();
+    const { unmount } = renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-listing")).toBeTruthy();
+    });
+    const viewsCalls = () =>
+      fetchMock.mock.calls.filter(([p, init]) => String(p).endsWith("/view") && init?.method === "POST");
+    expect(viewsCalls()).toHaveLength(1);
+    unmount();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-listing")).toBeTruthy();
+    });
+    /* العلامة في الجلسة تمنع النداء الثاني داخلها نفسها. */
+    expect(viewsCalls()).toHaveLength(1);
+  });
+
+  it("التواصل بعد الضغطة: الرقم يظهر سطراً تحت الزرين ويُحفظ على الجهاز", async () => {
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-contact-call")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-contact-call"));
+    expect(await screen.findByTestId("market-contact-number")).toBeTruthy();
+    expect(screen.getByText("0791234567")).toBeTruthy();
+    /* MK-17: الرقم يُحفظ على الجهاز بعد أول ضغطة. */
+    expect(window.localStorage.getItem("micro.market.listing-phone.v1")).toContain("lst_1");
+  });
+});
+
 function ruleBlock(css: string, selector: string): string {
   const start = css.indexOf(selector);
   if (start === -1) return "";
@@ -350,5 +593,22 @@ describe("320 بلا تمرير أفقي (فحص CSS)", () => {
     expect(amountBlock).not.toContain("text-overflow");
     const areaBlock = ruleBlock(marketCss, ".market-card__area");
     expect(areaBlock).toContain("text-overflow: ellipsis");
+  });
+
+  /* الموجة 3 (أمر wave-3.md الخطوة 3): ملف أنماط الصفحة الثالث — الوصف
+   * المقصوص 6 أسطر بline-clamp وشريط المشابهة يُمرَّر أفقيًا داخل حاويته
+   * وحدها فلا فيض أفقي على 320 خارج الشريط. */
+  const listingCss = readFileSync("client/src/styles/market-listing.css", "utf8");
+
+  it("الوصف المقصوص 6 أسطر ثم «عرض المزيد» — line-clamp 6", () => {
+    const clampBlock = ruleBlock(listingCss, ".market-detail__description--clamped");
+    expect(clampBlock).toContain("-webkit-line-clamp: 6");
+  });
+
+  it("شريط المشابهة يُمرَّر أفقيًا داخل حاويته وحدها — لا فيض على 320", () => {
+    const similarBlock = ruleBlock(listingCss, ".market-detail__similar");
+    expect(similarBlock).toContain("overflow-x: auto");
+    const cardBlock = ruleBlock(listingCss, ".market-mini");
+    expect(cardBlock).not.toContain("width: 100%");
   });
 });

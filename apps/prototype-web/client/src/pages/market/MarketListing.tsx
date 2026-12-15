@@ -79,23 +79,23 @@ export default function MarketListing() {
   const viewRegistered = useRef(false);
 
   /* التحميل: الزائر التفاصيل العامة؛ والمسجل نقطة المالك (403 لغيره
-   * فيعود إلى العامة) — والمشابهة دائماً من القسم نفسه. */
+   * فيعود إلى العامة) — والمشابهة دائماً من القسم نفسه. الضيف هنا
+   * !authenticated — الجلسة كائن دوماً لذا لا تُقارن بnull. */
   useEffect(() => {
     setState({ kind: "loading" });
     setSimilar([]);
     viewRegistered.current = false;
     let alive = true;
-    const loadDetail =
-      session === null
-        ? fetchListingDetail(id).then(detail => ({ detail, owner: null as OwnerListingDetailDto | null }))
-        : fetchOwnerListingDetail(id)
-            .then(owner => ({ detail: owner.listing, owner }))
-            .catch(() =>
-              fetchListingDetail(id).then(detail => ({
-                detail,
-                owner: null as OwnerListingDetailDto | null,
-              })),
-            );
+    const loadDetail = !session.authenticated
+      ? fetchListingDetail(id).then(detail => ({ detail, owner: null as OwnerListingDetailDto | null }))
+      : fetchOwnerListingDetail(id)
+          .then(owner => ({ detail: owner.listing, owner }))
+          .catch(() =>
+            fetchListingDetail(id).then(detail => ({
+              detail,
+              owner: null as OwnerListingDetailDto | null,
+            })),
+          );
     loadDetail
       .then(result => {
         if (alive) setState({ kind: "ready", ...result });
@@ -123,9 +123,9 @@ export default function MarketListing() {
     }
   }, [state, id]);
 
-  /* حالة الحفظ للمسجل عند الجاهزية. */
+  /* حالة الحفظ للمسجل عند الجاهزية (الضيف لا يسألها). */
   useEffect(() => {
-    if (session === null || state.kind !== "ready" || state.owner !== null) return;
+    if (!session.authenticated || state.kind !== "ready" || state.owner !== null) return;
     fetchSavedState(id)
       .then(body => setSaved(body.saved))
       .catch(() => undefined);
@@ -160,7 +160,7 @@ export default function MarketListing() {
   /* أفعال الزائر: ورقة الدخول أولاً ثم الفعل نفسه (M-12 — المسار الكامل
    * في الخطوة 4؛ هنا ورقة الدخول والفعل بعد العودة بالدخول). */
   const onSave = () => {
-    if (session === null) {
+    if (!session.authenticated) {
       setLogin("save");
       return;
     }
@@ -304,10 +304,15 @@ export default function MarketListing() {
           setMoreOpen(false);
           setShareOpen(true);
         }}
-        onReport={() => {
-          setMoreOpen(false);
-          setReportOpen(true);
-        }}
+        /* ورقة more للمالك فيها «شارك» وحده — بلا صفوف البلاغ (الخطوة 3). */
+        onReport={
+          isOwner
+            ? undefined
+            : () => {
+                setMoreOpen(false);
+                setReportOpen(true);
+              }
+        }
         reported={reported}
       />
       <ShareSheet open={shareOpen} onDismiss={() => setShareOpen(false)} shareText={shareText} />

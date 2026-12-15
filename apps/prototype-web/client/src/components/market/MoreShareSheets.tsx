@@ -18,7 +18,9 @@ export interface MoreSheetProps {
   open: boolean;
   onDismiss: () => void;
   onShare: () => void;
-  onReport: () => void;
+  /** البلاغ للمشتري وحده — بلا معالج (المالك) تُخفى صفوف البلاغ كلها
+   * من ورقة more فبقى «شارك» وحده (أمر الموجة 3 الخطوة 3). */
+  onReport?: () => void;
   /** بعد البلاغ: السطر يحل محل عنصر البلاغ (M-14). */
   reported?: boolean;
 }
@@ -47,7 +49,7 @@ export function MoreSheet({ open, onDismiss, onShare, onReport, reported = false
             {t("mk.d.reported_line")}
             <span className="market-sheet-action__caption">{t("mk.d.reported_caption")}</span>
           </li>
-        ) : (
+        ) : onReport !== undefined ? (
           <li>
             <button
               type="button"
@@ -59,7 +61,7 @@ export function MoreSheet({ open, onDismiss, onShare, onReport, reported = false
               {t("mk.d.more_report")}
             </button>
           </li>
-        )}
+        ) : null}
       </ul>
     </MarketSheet>
   );
