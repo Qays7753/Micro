@@ -50,7 +50,7 @@
 .market-contact__btn--primary {
   border: 0;
   background: var(--vf-accent, var(--vf-ink));
-  color: var(--vf-on-accent, #fff);
+  color: var(--vf-ink-on-dark);
 }
 .market-contact__btn:disabled {
   opacity: 0.6;
@@ -72,7 +72,6 @@
   gap: var(--space-1);
   border: 0;
   padding: 12px 0;
-  margin-block: -12px;
   background: none;
   color: var(--vf-accent, var(--vf-link));
   font-size: var(--vf-text-caption-size);
@@ -113,7 +112,7 @@
   border: 0;
   border-radius: var(--vf-radius-control, 10px);
   background: var(--vf-accent, var(--vf-ink));
-  color: var(--vf-on-accent, #fff);
+  color: var(--vf-ink-on-dark);
   font-size: var(--vf-text-body-size);
   cursor: pointer;
 }
@@ -166,7 +165,7 @@
   resize: vertical;
 }
 .market-report__error {
-  color: var(--vf-problem, #b3261e);
+  color: var(--vf-error);
 }
 .market-reachability__pair {
   display: flex;

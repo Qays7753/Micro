@@ -73,13 +73,13 @@
   z-index: 60;
   display: flex;
   flex-direction: column;
-  background: var(--vf-ink-canvas, #101014);
+  background: var(--vf-ink);
 }
 .market-viewer__close {
   position: absolute;
   top: var(--space-3);
   inset-inline-start: var(--space-3);
-  z-index: 2;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -87,8 +87,8 @@
   height: 40px;
   border: 0;
   border-radius: 999px;
-  background: var(--vf-toast-bg, rgba(16, 16, 20, 0.9));
-  color: var(--vf-on-dark, #fff);
+  background: var(--vf-ink);
+  color: var(--vf-ink-on-dark);
   cursor: pointer;
 }
 .market-viewer__track {
@@ -159,7 +159,7 @@
   border-bottom: 1px solid var(--vf-tint);
 }
 .market-price__tier--matched {
-  background: var(--vf-brand-selected-bg, rgba(23, 92, 255, 0.08));
+  background: var(--vf-brand-soft);
   transition: opacity 120ms ease;
 }
 .market-price__calculator {
@@ -176,7 +176,7 @@
   border: 1px solid var(--vf-tint-strong, var(--vf-tint));
   border-radius: var(--vf-radius-control, 10px);
   background: var(--vf-surface);
-  font-size: 20px;
+  font-size: var(--vf-text-title-sm-size);
   cursor: pointer;
 }
 .market-price__qty-field {

@@ -18723,6 +18723,25 @@
         "trigger": "docs/market/orders/wave-2.md الخطوة 6 — فلاتر خصائص القسم تحتاج مراجعها",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave3-2026-12-16-stylelint-fixture-detail-css",
+      "date": "2026-12-16",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1395,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 2): دخول styles/market-detail.css (المعرض وبطاقة السعر والشرائح والحاسبة وقائمة المعلومات وسطر المورد) وstyles/market-contact.css (شريط التواصل الثابت والأوراق الست) في أساس stylelint المجمد في موضعهما الأبجدي (14→16 ملفاً؛ صفر تحذيرات — بنمط إدخالات الموجتين 1 و2 نفسها)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 3 المكتوب في المستودع (docs/market/orders/wave-3.md) بترخيص المالك عبر DOC-034 وقاعدة الفصل لا الإرساء القائمة — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "parity harness fixture update — market-detail.css and market-contact.css joined the frozen stylelint baseline measured 1307->1395 nbLOC",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

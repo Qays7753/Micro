@@ -287,7 +287,13 @@ test(
      * المدينة والمنطقة M-08)؛ كلا الملفين الجديدين فوق توكنات --vf-*
      * وحدها ونظيفان كذلك: صفر تحذيرات — الأساس حُدّث بإدخالهما في
      * موضعهما الأبجدي بنفس-الـPR بنمط market.css نفسه. */
-    assert.equal(actualGlob.report.length, 14, "the Micro CSS file set must be exactly 14 files");
+    /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 2،
+     * نفس-الـPR 16/12/2026): 14→16 — أُضيف styles/market-detail.css
+     * (المعرض وبطاقة السعر وقائمة المعلومات وسطر المورد) و
+     * styles/market-contact.css (شريط التواصل والأوراق الست) — كلاهما
+     * فوق توكنات --vf-* وحدها ونظيفان: صفر تحذيرات — الأساس حُدّث
+     * بإدخالهما في موضعهما الأبجدي بنفس-الـPR بنمط الموجة 2 نفسه. */
+    assert.equal(actualGlob.report.length, 16, "the Micro CSS file set must be exactly 16 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

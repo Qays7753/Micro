@@ -232,7 +232,7 @@ describe("شريط التواصل (2.1.7)", () => {
   }
 
   it("القناة المفضلة أولاً وممتلئاً، و«اتصل» وحده بعرض كامل دون واتساب", () => {
-    const { container } = pressSetup();
+    pressSetup();
     const buttons = [
       screen.getByTestId("market-contact-call"),
       screen.getByTestId("market-contact-whatsapp"),
