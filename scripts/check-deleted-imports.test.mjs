@@ -176,11 +176,15 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
      * إصلاح الإنتاج 2026-12-01 (زر الدخول/إزالة شاشة /setup): +3 — شاشة
      * الإعداد القديمة حُذفت مع اختباريها (Setup.tsx وSetup.ui.test.tsx
      * وSetup.v3Gates.test.tsx) بقرار المالك («ما لازم تطلع للمستخدم أبدًا»)
-     * — 25 ← 28. */
+     * — 25 ← 28.
+     * الموجة 3 (سوق Micro — أمر wave-3.md الخطوة 3، نفس-الـPR 16/12/2026):
+     * +2 — صفحة التفاصيل القديمة MarketListingDetail.tsx حُذفت مع اختبار
+     * رحلاتها Market.journeys.dom.test.tsx (استُبدلت بصفحة M-09 تحت
+     * pages/market/ بنمط موجات السوق) — 28 ← 30. */
     const result = checkDeletedImports(REPO_ROOT);
     expect(result.ok).toBe(true);
     expect(result.violations).toEqual([]);
-    expect(result.stats.deleted).toBe(28);
+    expect(result.stats.deleted).toBe(30);
     expect(result.stats.planned).toBe(1);
   });
 });

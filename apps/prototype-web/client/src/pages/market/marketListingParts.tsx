@@ -21,12 +21,16 @@ export function TagsRow({ detail }: { detail: ListingDetailDto }) {
     <div className="market-tags">
       {detail.subcategoryName !== null ? (
         <span className="market-tag">
-          {detail.mainCategoryIcon !== null ? <MainIcon size={14} strokeWidth={1.5} aria-hidden="true" /> : null}
+          {detail.mainCategoryIcon !== null ? (
+            <MainIcon size={14} strokeWidth={1.5} aria-hidden="true" />
+          ) : null}
           {detail.subcategoryName}
         </span>
       ) : null}
       {detail.condition !== null ? (
-        <span className="market-tag">{detail.condition === "new" ? t("mk.card.tag_new") : t("mk.card.tag_used")}</span>
+        <span className="market-tag">
+          {detail.condition === "new" ? t("mk.card.tag_new") : t("mk.card.tag_used")}
+        </span>
       ) : null}
       {detail.madeInJordan ? <span className="market-tag">{t("mk.card.tag_made_in_jordan")}</span> : null}
     </div>
@@ -101,7 +105,13 @@ export function DescriptionSection({ detail }: { detail: ListingDetailDto }) {
   return (
     <section className="market-detail__section">
       <h3>{t("mk.d.description_title")}</h3>
-      <p className={all ? "market-detail__description" : "market-detail__description market-detail__description--clamped"}>
+      <p
+        className={
+          all
+            ? "market-detail__description"
+            : "market-detail__description market-detail__description--clamped"
+        }
+      >
         {detail.description}
       </p>
       <button type="button" className="market-detail__text-btn" onClick={() => setAll(!all)}>
@@ -158,7 +168,12 @@ export function SimilarStrip({
       <h3>{t("mk.d.similar_title")}</h3>
       <div className="market-detail__similar">
         {items.map(listing => (
-          <button type="button" key={listing.id} className="market-mini__press" onClick={() => onOpen(listing)}>
+          <button
+            type="button"
+            key={listing.id}
+            className="market-mini__press"
+            onClick={() => onOpen(listing)}
+          >
             <MiniCard listing={listing} />
           </button>
         ))}
@@ -179,7 +194,8 @@ export function OwnerStats({ stats }: { stats: OwnerListingDetailDto["stats"] })
         {tf("mk.d.stats_saves", { N: stats.days30.saves })}
       </p>
       <p className="market-owner-stats__split">
-        {tf("mk.d.stats_calls", { N: stats.days30.calls })} · {tf("mk.d.stats_whatsapp", { N: stats.days30.whatsapp })}
+        {tf("mk.d.stats_calls", { N: stats.days30.calls })} ·{" "}
+        {tf("mk.d.stats_whatsapp", { N: stats.days30.whatsapp })}
       </p>
     </div>
   );

@@ -1,4 +1,3 @@
-OK  MarketListingDetail        23 distinct at-rest strings (cap 23)
 OK  MarketListingEditor        47 distinct at-rest strings (cap 47)
 OK  MarketReview               51 distinct at-rest strings (cap 51)
 OK  MarketVendorWorkspace      66 distinct at-rest strings (cap 66)

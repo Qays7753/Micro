@@ -19,7 +19,14 @@ import { MARKET_ICONS } from "@/components/market/marketIcons";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, EmptyState } from "@/components/primitives";
-import { Gallery, GalleryViewer, PriceCard, KeyValueList, SupplierHeader, ContactBar } from "@/components/market";
+import {
+  Gallery,
+  GalleryViewer,
+  PriceCard,
+  KeyValueList,
+  SupplierHeader,
+  ContactBar,
+} from "@/components/market";
 import { MoreSheet, ShareSheet } from "@/components/market/MoreShareSheets";
 import { ReportSheet } from "@/components/market/ActionSheets";
 import { LoginSheet, type LoginSheetAction } from "@/components/market/SafetyLoginSheets";
@@ -81,9 +88,14 @@ export default function MarketListing() {
     const loadDetail =
       session === null
         ? fetchListingDetail(id).then(detail => ({ detail, owner: null as OwnerListingDetailDto | null }))
-        : fetchOwnerListingDetail(id).then(owner => ({ detail: owner.listing, owner })).catch(() =>
-            fetchListingDetail(id).then(detail => ({ detail, owner: null as OwnerListingDetailDto | null })),
-          );
+        : fetchOwnerListingDetail(id)
+            .then(owner => ({ detail: owner.listing, owner }))
+            .catch(() =>
+              fetchListingDetail(id).then(detail => ({
+                detail,
+                owner: null as OwnerListingDetailDto | null,
+              })),
+            );
     loadDetail
       .then(result => {
         if (alive) setState({ kind: "ready", ...result });
@@ -136,10 +148,7 @@ export default function MarketListing() {
           title={t("mk.d.gone_title")}
           action={<Button onClick={() => navigate("/market")}>{t("mk.d.gone_back")}</Button>}
         />
-        <SimilarStrip
-          items={similar}
-          onOpen={listing => navigate(`/market/listing/${listing.id}`)}
-        />
+        <SimilarStrip items={similar} onOpen={listing => navigate(`/market/listing/${listing.id}`)} />
       </section>
     );
   }
@@ -169,15 +178,15 @@ export default function MarketListing() {
   return (
     <section className="market-listing" data-testid="market-listing">
       <div className="market-detail-head">
-        <Button
-          onClick={() => history.back()}
-          aria-label={t("mk.nav.back")}
-          data-testid="market-detail-back"
-        >
+        <Button onClick={() => history.back()} aria-label={t("mk.nav.back")} data-testid="market-detail-back">
           <MARKET_ICONS.chevron size={20} strokeWidth={1.5} aria-hidden="true" />
         </Button>
         <h1 className="market-detail-head__title">{t("mk.d.ctx_title")}</h1>
-        <Button onClick={() => setMoreOpen(true)} aria-label={t("mk.d.more")} data-testid="market-detail-more">
+        <Button
+          onClick={() => setMoreOpen(true)}
+          aria-label={t("mk.d.more")}
+          data-testid="market-detail-more"
+        >
           <MARKET_ICONS.share size={20} strokeWidth={1.5} aria-hidden="true" />
         </Button>
       </div>

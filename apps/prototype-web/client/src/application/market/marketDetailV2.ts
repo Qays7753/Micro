@@ -59,7 +59,13 @@ export interface ListingDetailDto {
     otherPublishedCount: number;
   };
   gallery: { mediaId: string; url: string }[];
-  options: { id: string; name: string; price: string | null; minQty: string | null; availability: string | null }[];
+  options: {
+    id: string;
+    name: string;
+    price: string | null;
+    minQty: string | null;
+    availability: string | null;
+  }[];
   description: string | null;
   properties: { name: string; value: string }[];
 }
@@ -90,7 +96,9 @@ export async function fetchListingDetail(id: string): Promise<ListingDetailDto> 
 }
 
 export async function fetchSimilarListings(id: string): Promise<{ items: BrowseListingCardDto[] }> {
-  return apiFetch<{ items: BrowseListingCardDto[] }>(`/api/market/v2/listing/${encodeURIComponent(id)}/similar`);
+  return apiFetch<{ items: BrowseListingCardDto[] }>(
+    `/api/market/v2/listing/${encodeURIComponent(id)}/similar`,
+  );
 }
 
 export async function fetchOwnerListingDetail(id: string): Promise<OwnerListingDetailDto> {
@@ -98,7 +106,9 @@ export async function fetchOwnerListingDetail(id: string): Promise<OwnerListingD
 }
 
 export async function fetchSavedState(id: string): Promise<{ saved: boolean; count: number }> {
-  return apiFetch<{ saved: boolean; count: number }>(`/api/market/v2/listing/${encodeURIComponent(id)}/saved`);
+  return apiFetch<{ saved: boolean; count: number }>(
+    `/api/market/v2/listing/${encodeURIComponent(id)}/saved`,
+  );
 }
 
 export async function toggleListingSaved(id: string): Promise<{ saved: boolean; count: number }> {
