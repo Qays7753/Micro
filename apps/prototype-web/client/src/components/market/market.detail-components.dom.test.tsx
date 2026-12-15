@@ -215,7 +215,7 @@ describe("قائمة المعلومات (2.1.5) وسطر المورد (2.1.6)", 
 
 describe("شريط التواصل (2.1.7)", () => {
   function pressSetup(overrides: Partial<Parameters<typeof ContactBar>[0]> = {}) {
-    const onBeforeOpen = vi.fn().mockResolvedValue("0791234567");
+    const onBeforeOpen = vi.fn().mockResolvedValue({ phone: "0791234567" });
     render(
       <ContactBar
         placement="sticky"

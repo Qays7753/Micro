@@ -103,19 +103,6 @@ export interface ListingDraftInput {
  * القديم حُذف مع الشاشة القديمة Market.tsx — التصفح كله عبر v2 في
  * marketBrowseV2.ts. */
 
-export async function fetchListingDetail(id: string): Promise<{
-  listing: PublicListingDetail;
-  mediaIds: string[];
-  vendor: {
-    displayName: string;
-    governorate: string;
-    supplierType: string | null;
-    deliveryOption: string | null;
-  };
-}> {
-  return apiFetch(`/api/market/listings/${encodeURIComponent(id)}`);
-}
-
 export async function fetchMarketMeta(): Promise<MarketMeta> {
   return apiFetch<MarketMeta>("/api/market/meta");
 }

@@ -31,6 +31,7 @@
 @import "./styles/market-loc.css";
 @import "./styles/market-detail.css";
 @import "./styles/market-contact.css";
+@import "./styles/market-listing.css";
 
 @custom-variant dark (&:is(.dark *));
 

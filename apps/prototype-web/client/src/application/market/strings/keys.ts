@@ -39,7 +39,8 @@ export const MK_STRING_KEYS = [
   "mk.card.tag_unavailable_full", // «غير متوفر مؤقتاً»
   "mk.card.tag_busy", // «مشغول»
   "mk.card.tag_busy_full", // «مشغول حالياً»
-  "mk.card.tag_used", // «مستعمل»
+  "mk.card.tag_used",
+  "mk.card.tag_new", // «مستعمل»
   "mk.card.tag_made_in_jordan", // «صنع في الأردن»
   "mk.card.stale", // «قد لا يكون محدّثاً»
   "mk.card.min_order", // «أقل طلب: {الكمية}»
@@ -247,6 +248,16 @@ export const MK_STRING_KEYS = [
 
   // ─── الموجة 3: التفاصيل (M-09) — أمر docs/market/orders/wave-3.md ───
   "mk.d.gallery_label",
+  "mk.d.ad_no",
+  "mk.d.quick_update",
+  "mk.d.loc_label",
+  "mk.d.avail_label",
+  "mk.d.edit",
+  "mk.d.stats_views",
+  "mk.d.stats_contacts",
+  "mk.d.stats_saves",
+  "mk.d.stats_calls",
+  "mk.d.stats_whatsapp",
   "mk.d.image_aria",
   "mk.d.viewer_count",
   "mk.d.viewer_close",

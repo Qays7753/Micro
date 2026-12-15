@@ -222,6 +222,23 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "market/marketRecentSearches.ts",
   "market/marketText.ts",
   "market/marketUnits.ts",
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوتان 1 و3،
+   * نفس-الـPR 16/12/2026): ملفان قرائيان جديدان لبيت السوق — خدمة
+   * التفاصيل والتواصل v2 (marketDetailV2.ts: قراءات GET وأوامر POST عبر
+   * باب الشبكة حصراً بلا أي كتابة تخزين) وسجل الرقم المحفوظ على الجهاز
+   * (marketContactPhone.ts: قراءة وكتابة localStorage مباشرة بنمط سجل
+   * البحث نفسه — حد RV2 المسجل في حارس التشخيص R11-W1A-NF-001؛ لا فعل
+   * كتابة بمعجم المنع)؛ صنّفا بتصنيف مؤرخ نفس-الـPR وفق قاعدة
+   * D-04/R10A-F-019. */
+  "market/marketDetailV2.ts",
+  "market/marketContactPhone.ts",
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 3،
+   * نفس-الـPR 16/12/2026): الملف القرائي الثالث لخطوة الصفحة — علامة
+   * المشاهدات في الجلسة (marketListingViews.ts: قراءة وكتابة sessionStorage
+   * مباشرة بنمط الرقم المحفوظ نفسه — حد RV2 المسجل في حارس التشخيص
+   * R11-W1A-NF-001؛ لا فعل كتابة بمعجم المنع)؛ صنّف بتصنيف مؤرخ
+   * نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
+  "market/marketListingViews.ts",
   "market/strings/ar.ts",
   "market/strings/index.ts",
   "market/strings/keys.ts",

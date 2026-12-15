@@ -35,8 +35,10 @@ export interface ContactBarProps {
   message: string;
   /** الرقم إن كان معروفاً (محفوظاً على الجهاز) — يظهر سطر الرقم. */
   savedNumber?: string | null;
-  /** يطلب الرقم عند الضغط — الطلب نفسه يسجل التواصل (12.6). */
-  onBeforeOpen: (channel: ContactChannel) => Promise<string>;
+  /** يطلب الرقم عند الضغط — الطلب نفسه يسجل التواصل (12.6) ويعيد الرقم
+   * ومعه رسالة واتساب الجاهزة من الخادم (MK-17: الرسالة من استجابة
+   * نقطة التواصل لا محليةً). */
+  onBeforeOpen: (channel: ContactChannel) => Promise<{ phone: string; message?: string }>;
   /** سطر الحالة فوق الزرين (خارج الساعات / الحد اليومي / الفشل). */
   status?: { text: string; icon?: LucideIcon } | null;
   disabled?: boolean;
@@ -81,10 +83,11 @@ export function ContactBar({
     /* واتساب: نافذة فارغة فوراً — بعض المتصفحات تمنع الفتح بعد الانتظار. */
     const whatsappWindow = channel === "whatsapp" ? window.open("", "_blank") : null;
     try {
-      const phone = await onBeforeOpen(channel);
+      const { phone, message: readyMessage } = await onBeforeOpen(channel);
       setRevealedNumber(phone);
       if (channel === "whatsapp") {
-        const url = `https://wa.me/${toInternationalNumber(phone)}?text=${encodeURIComponent(message)}`;
+        const text = readyMessage ?? message;
+        const url = `https://wa.me/${toInternationalNumber(phone)}?text=${encodeURIComponent(text)}`;
         if (whatsappWindow !== null && !whatsappWindow.closed) {
           whatsappWindow.location.href = url;
         } else {

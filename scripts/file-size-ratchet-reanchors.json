@@ -18742,6 +18742,63 @@
         "trigger": "parity harness fixture update — market-detail.css and market-contact.css joined the frozen stylelint baseline measured 1307->1395 nbLOC",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "readwrite-wave3-2026-12-16-corpus-market-detail",
+      "date": "2026-12-16",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 431,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوتان 1 و3): تصنيف ثلاثة ملفات قرائية جديدة لبيت السوق في جسم القراءة (62 ملفاً) — خدمة التفاصيل والتواصل v2 وسجل الرقم المحفوظ على الجهاز (MK-17) وعلامة مشاهدات الجلسة للصفحة (الخطوة 3) — بتعليق مؤرخ بقرار نفس-الـPR بنمط موجات السوق السابقة.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 3 المكتوب في المستودع (docs/market/orders/wave-3.md) بترخيص المالك عبر DOC-034 — القيد جزء من فرق الموجة 3 في PR #454 نفسه",
+        "trigger": "قاعدة الحارس نفسه: الملف المطابق للمُسند يُرفض حتى يُصنف في نفس الـPR",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave3-2026-12-16-stylelint-fixture-listing-css",
+      "date": "2026-12-16",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1403,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 3 الخطوة 3 (سوق Micro — أمر docs/market/orders/wave-3.md): دخول styles/market-listing.css (صفحة التفاصيل M-09 وأنماط أقسامها) في أساس stylelint المجمد في موضعه الأبجدي (16→17 ملفاً؛ صفر تحذيرات — بنمط إدخالات الموجات نفسها)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 3 المكتوب في المستودع (docs/market/orders/wave-3.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرق الموجة 3 في PR #454 نفسه",
+        "trigger": "parity harness fixture update — market-listing.css joined the frozen stylelint baseline measured 1307->1403 nbLOC",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave3-2026-12-16-microrouter-listing-route",
+      "date": "2026-12-16",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 676,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 3): مسار التفاصيل يتبع صفحة M-09 الجديدة (const MarketListing = lazy(...) — القديمة حُذفت بملفها) — التعليق الموثق نفسه؛ النمو سطران صافيان فوق إرساء الموجة 1 (530→674).",
+      "authorization": {
+        "ownerReview": "أمر الموجة 3 المكتوب في المستودع (docs/market/orders/wave-3.md) بترخيص المالك عبر DOC-034 — جزء من فرق الموجة 3 في PR #454 نفسه",
+        "trigger": "wave-3 route swap: MarketListingDetail (deleted file) replaced by pages/market/MarketListing",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

@@ -90,6 +90,10 @@ export interface ListingDetailView {
   paymentMethods: string[];
   contactHours: ContactHoursView;
   availableNow: boolean;
+  /** واتساب متاح للإعلان (whatsapp_mode ≠ none) — علم قدرة بلا رقم إطلاقاً. */
+  hasWhatsapp: boolean;
+  /** القناة المفضلة كما اختارها المورد. */
+  preferredChannel: "call" | "whatsapp";
   vendor: {
     id: string;
     displayName: string;
@@ -127,6 +131,8 @@ interface ListingDetailRow {
   deliver_city_ids: number[] | null;
   serves_city_ids: number[] | null;
   payment_methods: string[] | null;
+  whatsapp_mode: string | null;
+  preferred_channel: string | null;
   contact_hours: unknown;
   description: string | null;
   admin_reason: string | null;
@@ -147,7 +153,7 @@ const DETAIL_SELECT =
   "l.min_qty::text AS min_qty, l.multiplier::text AS multiplier, l.availability, l.condition, l.made_in_jordan, " +
   "l.delivery_mode, l.deliver_city_ids, l.serves_city_ids, l.payment_methods, l.contact_hours, l.description, " +
   "l.admin_reason, l.rejection_reason, " +
-  "l.published_at, l.status, c.name_ar AS city_name, a.name_ar AS area_name, sub.name_full AS subcategory_name, " +
+  "l.whatsapp_mode, l.preferred_channel, l.published_at, l.status, c.name_ar AS city_name, a.name_ar AS area_name, sub.name_full AS subcategory_name, " +
   "main.icon AS main_category_icon, v.id AS vendor_id, v.display_name AS vendor_name, " +
   "(v.verified_status = 'verified') AS vendor_verified, v.vendor_type, v.created_at AS vendor_member_since, " +
   "v.identity_id AS vendor_identity_id, " +
@@ -294,6 +300,8 @@ export async function buildDetail(db: Db, row: ListingDetailRow, views: number):
     paymentMethods: row.payment_methods ?? [],
     contactHours,
     availableNow: true,
+    hasWhatsapp: row.whatsapp_mode !== "none",
+    preferredChannel: row.preferred_channel === "whatsapp" ? "whatsapp" : "call",
     vendor: {
       id: row.vendor_id,
       displayName: row.vendor_name,

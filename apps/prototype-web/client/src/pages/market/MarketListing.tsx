@@ -1,0 +1,328 @@
+/**
+ * M-09 — تفاصيل الإعلان (سوق Micro — الموجة 3، أمر docs/market/orders/
+ * wave-3.md الخطوة 3؛ المواصفة M-09 والكونسبت §11): على /market/listing/:id
+ * بترتيب M-09 حرفياً — الشريط الفرعي (رجوع والمربع «تفاصيل الإعلان» وmore)،
+ * فالمعرض تحته والحفظ وحده فوق الصورة، فالوسوم والعنوان وسطر التعريف
+ * وتنبيه الحداثة الوحيد وبطاقة السعر ومعلومات التعامل وسطر المورد
+ * والخيارات والوصف والخصائص والمشابهة والسطر الثابت، وشريط التواصل
+ * الثابت أسفل الشاشة بلا TabBar تحته (قرار 7). المالك يرى إعلانه بأي حالة
+ * بإحصاءاته وشريط «تحديث سريع»/«عدّل» بدل التواصل وmore بها «شارك»
+ * وحده. غير المتاح → «لم يعد متاحاً» (بلا سبب) مع المشابهة وزر العودة.
+ * المشاهدات مرة لكل جلسة عميل لكل إعلان (مفتاح جلسة)؛ والرقم يُحفظ على
+ * الجهاز بعد أول ضغطة (MK-17) وتضغطاته التالية فورية. الأقسام الفرعية
+ * في marketListingParts.tsx (فصل DOC-034). النصوص من كتالوج mk.*.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useParams } from "wouter";
+import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { t, tf } from "@/application/market/strings";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { Button, EmptyState } from "@/components/primitives";
+import { Gallery, GalleryViewer, PriceCard, KeyValueList, SupplierHeader, ContactBar } from "@/components/market";
+import { MoreSheet, ShareSheet } from "@/components/market/MoreShareSheets";
+import { ReportSheet } from "@/components/market/ActionSheets";
+import { LoginSheet, type LoginSheetAction } from "@/components/market/SafetyLoginSheets";
+import {
+  contactListingVendor,
+  fetchListingDetail,
+  fetchOwnerListingDetail,
+  fetchSavedState,
+  fetchSimilarListings,
+  hasViewedThisSession,
+  markViewedThisSession,
+  readListingPhone,
+  registerListingView,
+  reportListingV2,
+  toggleListingSaved,
+  writeListingPhone,
+  type BrowseListingCardDto,
+  type ListingDetailDto,
+  type OwnerListingDetailDto,
+} from "@/application/market";
+import {
+  FreshnessAlert,
+  IdentityLine,
+  OptionsSection,
+  DescriptionSection,
+  PropertiesSection,
+  SimilarStrip,
+  TagsRow,
+  OwnerStats,
+} from "./marketListingParts";
+
+type DetailState =
+  | { kind: "loading" }
+  | { kind: "ready"; detail: ListingDetailDto; owner: OwnerListingDetailDto | null }
+  | { kind: "gone" };
+
+export default function MarketListing() {
+  const { id = "" } = useParams<{ id: string }>();
+  const [location, navigate] = useLocation();
+  const { session, signIn } = useNetworkSession();
+  const [state, setState] = useState<DetailState>({ kind: "loading" });
+  const [similar, setSimilar] = useState<BrowseListingCardDto[]>([]);
+  const [saved, setSaved] = useState(false);
+  const [reported, setReported] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [login, setLogin] = useState<LoginSheetAction | null>(null);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const viewRegistered = useRef(false);
+
+  /* التحميل: الزائر التفاصيل العامة؛ والمسجل نقطة المالك (403 لغيره
+   * فيعود إلى العامة) — والمشابهة دائماً من القسم نفسه. */
+  useEffect(() => {
+    setState({ kind: "loading" });
+    setSimilar([]);
+    viewRegistered.current = false;
+    let alive = true;
+    const loadDetail =
+      session === null
+        ? fetchListingDetail(id).then(detail => ({ detail, owner: null as OwnerListingDetailDto | null }))
+        : fetchOwnerListingDetail(id).then(owner => ({ detail: owner.listing, owner })).catch(() =>
+            fetchListingDetail(id).then(detail => ({ detail, owner: null as OwnerListingDetailDto | null })),
+          );
+    loadDetail
+      .then(result => {
+        if (alive) setState({ kind: "ready", ...result });
+      })
+      .catch(() => {
+        if (alive) setState({ kind: "gone" });
+      });
+    fetchSimilarListings(id)
+      .then(body => {
+        if (alive) setSimilar(body.items);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [id, session]);
+
+  /* المشاهدات: مرة لكل جلسة عميل لكل إعلان — مفتاح جلسة لكل إعلان. */
+  useEffect(() => {
+    if (state.kind !== "ready" || viewRegistered.current) return;
+    viewRegistered.current = true;
+    if (!hasViewedThisSession(id)) {
+      markViewedThisSession(id);
+      void registerListingView(id).catch(() => undefined);
+    }
+  }, [state, id]);
+
+  /* حالة الحفظ للمسجل عند الجاهزية. */
+  useEffect(() => {
+    if (session === null || state.kind !== "ready" || state.owner !== null) return;
+    fetchSavedState(id)
+      .then(body => setSaved(body.saved))
+      .catch(() => undefined);
+  }, [session, state, id]);
+
+  if (state.kind === "loading") {
+    return (
+      <section className="market-listing" data-testid="market-listing-loading">
+        <div className="market-detail__skeleton-gallery" aria-hidden="true" />
+        <div className="market-detail__skeleton-lines" aria-hidden="true" />
+      </section>
+    );
+  }
+
+  if (state.kind === "gone") {
+    return (
+      <section className="market-listing" data-testid="market-listing-gone">
+        <h1 className="market-screen-title">{t("mk.d.ctx_title")}</h1>
+        <EmptyState
+          title={t("mk.d.gone_title")}
+          action={<Button onClick={() => navigate("/market")}>{t("mk.d.gone_back")}</Button>}
+        />
+        <SimilarStrip
+          items={similar}
+          onOpen={listing => navigate(`/market/listing/${listing.id}`)}
+        />
+      </section>
+    );
+  }
+
+  const d = state.detail;
+  const owner = state.owner;
+  const isOwner = owner !== null;
+
+  /* أفعال الزائر: ورقة الدخول أولاً ثم الفعل نفسه (M-12 — المسار الكامل
+   * في الخطوة 4؛ هنا ورقة الدخول والفعل بعد العودة بالدخول). */
+  const onSave = () => {
+    if (session === null) {
+      setLogin("save");
+      return;
+    }
+    void toggleListingSaved(id)
+      .then(body => setSaved(body.saved))
+      .catch(() => undefined);
+  };
+  const shareText = `${d.title}، ${d.priceMode === "contact" ? t("mk.price.on_contact") : `${d.price ?? ""} ${t("mk.price.currency")}`}، على سوق Micro: ${location}`;
+  const onBeforeOpen = async (channel: "call" | "whatsapp") => {
+    const result = await contactListingVendor(id, { channel });
+    writeListingPhone(id, result.phone);
+    return { phone: result.phone, message: result.message };
+  };
+
+  return (
+    <section className="market-listing" data-testid="market-listing">
+      <div className="market-detail-head">
+        <Button
+          onClick={() => history.back()}
+          aria-label={t("mk.nav.back")}
+          data-testid="market-detail-back"
+        >
+          <MARKET_ICONS.chevron size={20} strokeWidth={1.5} aria-hidden="true" />
+        </Button>
+        <h1 className="market-detail-head__title">{t("mk.d.ctx_title")}</h1>
+        <Button onClick={() => setMoreOpen(true)} aria-label={t("mk.d.more")} data-testid="market-detail-more">
+          <MARKET_ICONS.share size={20} strokeWidth={1.5} aria-hidden="true" />
+        </Button>
+      </div>
+
+      <Gallery
+        images={d.gallery}
+        categoryIcon={d.mainCategoryIcon}
+        overlays={{
+          start: isOwner ? null : (
+            <button
+              type="button"
+              className="market-detail__save"
+              aria-pressed={saved}
+              aria-label={tf("mk.card.save_aria", { العنوان: d.title })}
+              onClick={onSave}
+              data-testid="market-detail-save"
+            >
+              <MARKET_ICONS.save size={20} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          ),
+        }}
+        onOpenViewer={setViewerIndex}
+      />
+
+      <div className="market-detail__body">
+        <TagsRow detail={d} />
+        <h2 className="market-detail__title">{d.title}</h2>
+        <IdentityLine detail={d} now={Date.now()} />
+        <FreshnessAlert detail={d} />
+        {isOwner ? <OwnerStats stats={owner.stats} /> : null}
+        <div className="market-detail__price">
+          <PriceCard
+            data={{
+              priceMode: d.priceMode,
+              price: d.price,
+              priceNote: d.priceNote,
+              tiers: d.tiers,
+              unitId: d.unitId,
+              unitOther: d.unitOther,
+              minQty: d.minQty,
+              multiplier: d.multiplier,
+              kind: "product",
+            }}
+          />
+        </div>
+        <KeyValueList
+          variant="icon"
+          items={[
+            {
+              ariaKey: t("mk.d.loc_label"),
+              icon: MARKET_ICONS.mapPin,
+              children: d.areaName === null ? d.cityName : `${d.areaName}، ${d.cityName}`,
+            },
+            {
+              ariaKey: t("mk.d.avail_label"),
+              icon: MARKET_ICONS.availability,
+              children:
+                d.availability === "on_order"
+                  ? t("mk.d.avail_on_order")
+                  : d.availability === "busy"
+                    ? t("mk.d.avail_busy")
+                    : d.availability === "out_of_stock"
+                      ? t("mk.d.avail_out")
+                      : t("mk.d.avail_available"),
+            },
+          ]}
+        />
+        <div className="market-detail__supplier">
+          <SupplierHeader
+            displayName={d.vendor.displayName}
+            verified={d.vendor.verified}
+            vendorType={d.vendor.vendorType}
+            memberSince={d.vendor.memberSince}
+            otherPublishedCount={isOwner ? 0 : d.vendor.otherPublishedCount}
+            onOpenOtherListings={isOwner ? undefined : () => navigate(`/market?vendor=${d.vendor.id}`)}
+          />
+        </div>
+        <OptionsSection detail={d} />
+        <DescriptionSection detail={d} />
+        <PropertiesSection detail={d} />
+        <SimilarStrip items={similar} onOpen={listing => navigate(`/market/listing/${listing.id}`)} />
+        <p className="market-fixed-line">{t("mk.d.broker_note")}</p>
+      </div>
+
+      {isOwner ? (
+        <div className="market-owner-bar">
+          <Button onClick={() => navigate("/market/vendor")}>{t("mk.d.quick_update")}</Button>
+          <Button onClick={() => navigate("/market/vendor")}>{t("mk.d.edit")}</Button>
+        </div>
+      ) : (
+        <ContactBar
+          placement="sticky"
+          channels={d.hasWhatsapp ? ["call", "whatsapp"] : ["call"]}
+          primaryChannel={d.preferredChannel}
+          canCall
+          label={d.vendor.displayName}
+          message=""
+          savedNumber={readListingPhone(id)}
+          onBeforeOpen={onBeforeOpen}
+          status={null}
+        />
+      )}
+
+      <GalleryViewer
+        open={viewerIndex !== null}
+        images={d.gallery}
+        initialIndex={viewerIndex ?? 0}
+        title={d.title}
+        onClose={() => setViewerIndex(null)}
+      />
+      <MoreSheet
+        open={moreOpen}
+        onDismiss={() => setMoreOpen(false)}
+        onShare={() => {
+          setMoreOpen(false);
+          setShareOpen(true);
+        }}
+        onReport={() => {
+          setMoreOpen(false);
+          setReportOpen(true);
+        }}
+        reported={reported}
+      />
+      <ShareSheet open={shareOpen} onDismiss={() => setShareOpen(false)} shareText={shareText} />
+      <ReportSheet
+        open={reportOpen}
+        onDismiss={() => setReportOpen(false)}
+        listingCaption={`${tf("mk.d.ad_no", { الرقم: d.listingNo })} · ${d.title}`}
+        onSubmit={async (reason, details) => {
+          await reportListingV2(id, { reason, ...(details !== null ? { details } : {}) });
+          setReported(true);
+          setReportOpen(false);
+        }}
+      />
+      {login !== null ? (
+        <LoginSheet
+          open
+          onDismiss={() => setLogin(null)}
+          action={login}
+          onSignIn={() => {
+            setLogin(null);
+            signIn(location);
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}

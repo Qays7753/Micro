@@ -244,7 +244,9 @@ const AskMicro = lazy(() => import("@/pages/AskMicro"));
 /* صفحة الخصوصية (الجزء 2): مسار عام بلا بوابة — رابطها في سطر الموافقة
  * تحت زر الدخول بحساب Google، ومرجع التواصل فيها بأمر المالك. */
 const Privacy = lazy(() => import("@/pages/Privacy"));
-const MarketListingDetail = lazy(() => import("@/pages/MarketListingDetail"));
+/* الموجة 3 (أمر docs/market/orders/wave-3.md الخطوة 3): صفحة التفاصيل
+ * الجديدة M-09 في بيت السوق — القديمة حُذفت بملفها (سجل الحذف موثق). */
+const MarketListing = lazy(() => import("@/pages/market/MarketListing"));
 const MarketVendorWorkspace = lazy(() => import("@/pages/MarketVendorWorkspace"));
 const MarketListingEditor = lazy(() => import("@/pages/MarketListingEditor"));
 const MarketReview = lazy(() => import("@/pages/MarketReview"));
@@ -380,7 +382,7 @@ export function MicroRouter() {
               <Route path="/market/vendor" component={MarketVendorWorkspace} />
               <Route path="/market/vendor/new" component={MarketListingEditor} />
               <Route path="/market/vendor/:id" component={MarketListingEditor} />
-              <Route path="/market/listing/:id" component={MarketListingDetail} />
+              <Route path="/market/listing/:id" component={MarketListing} />
               {/* لوحة الإدارة — الخطوة 4 (أ.13): المسار القديم يبقى يعمل
                 ويحوّل المدير إلى نظيره داخل الإطار (/admin/market/review). */}
               <Route

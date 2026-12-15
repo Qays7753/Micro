@@ -293,7 +293,9 @@ test(
      * styles/market-contact.css (شريط التواصل والأوراق الست) — كلاهما
      * فوق توكنات --vf-* وحدها ونظيفان: صفر تحذيرات — الأساس حُدّث
      * بإدخالهما في موضعهما الأبجدي بنفس-الـPR بنمط الموجة 2 نفسه. */
-    assert.equal(actualGlob.report.length, 16, "the Micro CSS file set must be exactly 16 files");
+    /* الموجة 3 الخطوة 3 (نفس-الـPR 16/12/2026): 16→17 — أُضيف
+     * styles/market-listing.css (صفحة التفاصيل M-09) بنمط نفسه. */
+    assert.equal(actualGlob.report.length, 17, "the Micro CSS file set must be exactly 17 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

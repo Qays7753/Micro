@@ -83,6 +83,26 @@ export const REGISTERED_ENTRIES = [
     file: path.join(CLIENT_SRC, "application", "market", "marketRecentSearches.ts"),
     reason: "سجل عمليات البحث الأخيرة على الجهاز — M-16 (الموجة 1 من سوق Micro، بترخيص DOC-034)",
   },
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوتان 2 و4،
+   * نفس-الـPR 16/12/2026): المدخل المسجل الرابع — الرقم المحفوظ على
+   * الجهاز لكل إعلان بعد أول ضغطة تواصل (MK-17: يظهر سطر الرقم كلما فُتح
+   * الإعلان وتظل الأزرار فعالة في الانقطاء بشرطه)؛ قراءة وكتابة
+   * localStorage مباشرة بنمط سجل البحث نفسه (R11-W1A-NF-001) ولا يُصدَّر
+   * أبداً — موضع مسجل بترخيص الموجة الموثق في أمرها. */
+  {
+    file: path.join(CLIENT_SRC, "application", "market", "marketContactPhone.ts"),
+    reason: "الرقم المحفوظ على الجهاز لكل إعلان — MK-17 (الموجة 3 من سوق Micro، بترخيص DOC-034)",
+  },
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 3،
+   * نفس-الـPR 16/12/2026): المدخل المسجل الخامس — علامة المشاهدات لكل
+   * جلسة عميل لكل إعلان (POST /view مرة لكل جلسة: العلامة تُكتب عند أول
+   * تسجيل وتُقرأ في كل فتح لاحق داخل الجلسة)؛ قراءة وكتابة sessionStorage
+   * مباشرة بنمط الرقم المحفوظ نفسه (R11-W1A-NF-001) — قيمة «1» وحيدة،
+   * بلا تصدير للبيان، وانتهاء الجلسة يمحوها — موضع مسجل بترخيص الموجة. */
+  {
+    file: path.join(CLIENT_SRC, "application", "market", "marketListingViews.ts"),
+    reason: "علامة مشاهدات الإعلان في الجلسة — الخطوة 3 من الموجة 3 (سوق Micro، بترخيص DOC-034)",
+  },
 ];
 
 function listClientSourceFiles(repoRoot) {

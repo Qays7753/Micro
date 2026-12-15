@@ -38,6 +38,9 @@
 | `apps/prototype-web/client/src/pages/Setup.ui.test.tsx` | اختبار شاشة الإعداد المحذوفة | سلوك ما بعد الإزالة مغطى بـ StartupGate.silentBootstrap.dom.test.tsx + MicroRouter.setupRedirect.dom.test.tsx | deleted | إصلاح الإنتاج 2026-12-01 (زر الدخول/إزالة /setup) |
 | `apps/prototype-web/client/src/pages/Setup.v3Gates.test.tsx` | اختبار بوابات شاشة الإعداد المحذوفة | سلوك ما بعد الإزالة مغطى بـ StartupGate.silentBootstrap.dom.test.tsx + MicroRouter.setupRedirect.dom.test.tsx | deleted | إصلاح الإنتاج 2026-12-01 (زر الدخول/إزالة /setup) |
 
+| `apps/prototype-web/client/src/pages/MarketListingDetail.tsx` | صفحة تفاصيل الإعلان القديمة (`/market/listing/:id` — عالم ما قبل السوق v2: عرض مانج ونموذج عالم القديم) | صفحة M-09 الجديدة `apps/prototype-web/client/src/pages/market/MarketListing.tsx` على المواصفة الجديدة كاملة (المعرض M-10 والشرائح والحاسبة وشريط التواصل الثابت والأوراق) — الموجة 3 من سوق Micro | deleted | الموجة 3 (سوق Micro) 16/12/2026 |
+| `apps/prototype-web/client/src/pages/Market.journeys.dom.test.tsx` | اختبارات DOM لصفحة التفاصيل القديمة | تغطية صفحة M-09 الجديدة في market.pages.dom.test.tsx وموجات اختبار الموجة 3 | deleted | الموجة 3 (سوق Micro) 16/12/2026 |
+
 ## ملاحظات الحارس
 
 - الصفوف `planned` تعريفية حتى تاريخ حذفها: عند الحذف الفعلي تُغيَّر حالتها إلى `deleted` **في نفس الـPR الذي يحذف المسار** — فيمنع الحارس عودة أي مستورد لها فورًا (بالمستعار `@micro-domain/…` و`@/…` وبالنسبي).

@@ -20,7 +20,6 @@ export {
   confirmListingAvailability,
   createListingDraft,
   directUpdateListing,
-  fetchListingDetail,
   fetchMarketMeta,
   fetchMarketOpsCounts,
   fetchVendorListingDraft,
@@ -116,3 +115,31 @@ export {
   rememberRecentSearch,
   RECENT_SEARCHES_MAX,
 } from "./marketRecentSearches";
+/* الموجة 3 (أمر docs/market/orders/wave-3.md الخطوتان 1 و3): خدمات
+ * التفاصيل والتواصل v2 — التفاصيل العامة والمشابهة وعرض المالك والحفظ
+ * والمشاهدات والتواصل والبلاغ والنصيحة والوصول، والرقم المحفوظ على
+ * الجهاز (MK-17). */
+export {
+  acknowledgeSafetyV2,
+  contactListingVendor,
+  fetchListingDetail,
+  fetchOwnerListingDetail,
+  fetchSafetyState,
+  fetchSavedState,
+  fetchSimilarListings,
+  registerListingView,
+  reportListingV2,
+  submitReachabilityV2,
+  toggleListingSaved,
+} from "./marketDetailV2";
+export type {
+  ContactHoursDto,
+  ContactResultDto,
+  ListingDetailDto,
+  OwnerListingDetailDto,
+  ReachabilityReasonDto,
+  ReportReasonDto,
+} from "./marketDetailV2";
+export { readListingPhone, writeListingPhone } from "./marketContactPhone";
+/* علامة المشاهدات لكل جلسة (الخطوة 3) — POST /view مرة لكل جلسة لكل إعلان. */
+export { hasViewedThisSession, markViewedThisSession } from "./marketListingViews";
