@@ -39,6 +39,11 @@ export interface ContactBarProps {
    * ومعه رسالة واتساب الجاهزة من الخادم (MK-17: الرسالة من استجابة
    * نقطة التواصل لا محليةً). */
   onBeforeOpen: (channel: ContactChannel) => Promise<{ phone: string; message?: string }>;
+  /** بوابة الضغطة (الموجة 3 الخطوة 4): تُقيَّم قبل فتح أي نافذة — الزائر
+   * يرى ورقة الدخول (M-12)، والمسجل غير المقروء نصيحته يراها (M-13) ثم
+   * تستكمل الضغطة نفسها من «فهمت، تابع» حيث الإيماءة. أعادت true فقد
+   * استُهلكت الضغطة بالكامل (ورقة دخول أو إغلاق نصيحة) ولا تواصل. */
+  gate?: (channel: ContactChannel) => Promise<boolean>;
   /** سطر الحالة فوق الزرين (خارج الساعات / الحد اليومي / الفشل). */
   status?: { text: string; icon?: LucideIcon } | null;
   disabled?: boolean;
@@ -62,6 +67,7 @@ export function ContactBar({
   message,
   savedNumber,
   onBeforeOpen,
+  gate,
   status,
   disabled = false,
   testId,
@@ -80,25 +86,32 @@ export function ContactBar({
     if (disabled || busyChannel !== null) return;
     setFailed(false);
     setBusyChannel(channel);
-    /* واتساب: نافذة فارغة فوراً — بعض المتصفحات تمنع الفتح بعد الانتظار. */
-    const whatsappWindow = channel === "whatsapp" ? window.open("", "_blank") : null;
     try {
-      const { phone, message: readyMessage } = await onBeforeOpen(channel);
-      setRevealedNumber(phone);
-      if (channel === "whatsapp") {
-        const text = readyMessage ?? message;
-        const url = `https://wa.me/${toInternationalNumber(phone)}?text=${encodeURIComponent(text)}`;
-        if (whatsappWindow !== null && !whatsappWindow.closed) {
-          whatsappWindow.location.href = url;
-        } else {
-          window.open(url, "_blank");
-        }
-      } else {
-        window.location.href = `tel:${phone}`;
+      /* البوابة أولاً (M-12/M-13): الضغطة للزائر أو قبل قراءة النصيحة
+       * ورقةً لا نافذة — ولا يفتح أي مسار قبل حسمها. */
+      if (gate !== undefined && (await gate(channel))) {
+        return;
       }
-    } catch {
-      setFailed(true);
-      whatsappWindow?.close();
+      /* واتساب: نافذة فارغة فوراً — بعض المتصفحات تمنع الفتح بعد الانتظار. */
+      const whatsappWindow = channel === "whatsapp" ? window.open("", "_blank") : null;
+      try {
+        const { phone, message: readyMessage } = await onBeforeOpen(channel);
+        setRevealedNumber(phone);
+        if (channel === "whatsapp") {
+          const text = readyMessage ?? message;
+          const url = `https://wa.me/${toInternationalNumber(phone)}?text=${encodeURIComponent(text)}`;
+          if (whatsappWindow !== null && !whatsappWindow.closed) {
+            whatsappWindow.location.href = url;
+          } else {
+            window.open(url, "_blank");
+          }
+        } else {
+          window.location.href = `tel:${phone}`;
+        }
+      } catch {
+        setFailed(true);
+        whatsappWindow?.close();
+      }
     } finally {
       setBusyChannel(null);
     }

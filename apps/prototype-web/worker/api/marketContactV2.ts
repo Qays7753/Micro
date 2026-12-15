@@ -80,7 +80,9 @@ export async function contactV2Listing(ctx: RouteContext, auth: AuthenticatedCon
     settings.contactDailyDistinctVendors,
     listingUrl,
   );
-  return jsonResponse(result);
+  /* مهلة «هل وصلت للمورد؟» (M-15 — §12.7): من الإعدادات وحدها لتعرف
+   * الواجهة متى تظهر الورقة بعد التواصل — لا ثابت في الكود (MK-16). */
+  return jsonResponse({ ...result, reachabilityAfterMs: settings.reachabilityAfterMs });
 }
 
 /** POST /api/market/v2/listing/:id/report — البلاغ مرة واحدة لكل حساب. */

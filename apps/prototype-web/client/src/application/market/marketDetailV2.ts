@@ -85,6 +85,8 @@ export interface ContactResultDto {
   whatsappPhone: string | null;
   preferredChannel: "call" | "whatsapp";
   message: string;
+  /** مهلة «هل وصلت للمورد؟» بالمللي من الإعدادات (M-15 — §12.7). */
+  reachabilityAfterMs: number;
 }
 
 export type ReportReasonDto = "misleading" | "out_of_scope" | "spam" | "phone_dead" | "fraud" | "other";

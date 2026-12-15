@@ -143,3 +143,12 @@ export type {
 export { readListingPhone, writeListingPhone } from "./marketContactPhone";
 /* علامة المشاهدات لكل جلسة (الخطوة 3) — POST /view مرة لكل جلسة لكل إعلان. */
 export { hasViewedThisSession, markViewedThisSession } from "./marketListingViews";
+/* الخطوة 4 — المسارات الأربعة: الفعل المعلّق بعد الدخول (M-12) وعلامة
+ * «هل وصلت للمورد؟» لليوم (M-15). */
+export {
+  dismissPendingAction,
+  readPendingAction,
+  writePendingAction,
+  type PendingMarketAction,
+} from "./marketPendingAction";
+export { hasAskedReachabilityToday, markAskedReachabilityToday } from "./marketReachability";

@@ -399,8 +399,10 @@ function ownerPayload() {
   };
 }
 
-/** مسارات الشبكة للصفحة: التفاصيل والمشابهة (والمالك إن كان مسجلاً). */
-function detailRoutes(opts: { owner?: unknown; detailStatus?: number } = {}) {
+/** مسارات الشبكة للصفحة: التفاصيل والمشابهة (والمالك إن كان مسجلاً)
+ * والنصيحة والبلاغ والوصول — حالة النصيحة قابلة للضبط. */
+function detailRoutes(opts: { owner?: unknown; detailStatus?: number; safetyAckedAt?: number | null } = {}) {
+  const safetyAckedAt = opts.safetyAckedAt === undefined ? 123456 : opts.safetyAckedAt;
   fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
     const method = init?.method ?? "GET";
@@ -426,7 +428,18 @@ function detailRoutes(opts: { owner?: unknown; detailStatus?: number } = {}) {
         whatsappPhone: "962791234567",
         preferredChannel: "call",
         message: "مرحباً، أطمحن للاستفسار عن: كراتين شحن مضلعة 40×30 سم.",
+        reachabilityAfterMs: 30000,
       });
+    }
+    if (path === "/api/market/v2/listing/lst_1/report" && method === "POST") {
+      return jsonResponse({ submitted: true }, 201);
+    }
+    if (path === "/api/market/v2/safety") return jsonResponse({ acknowledgedAt: safetyAckedAt });
+    if (path === "/api/market/v2/safety/ack" && method === "POST") {
+      return jsonResponse({ acknowledgedAt: 456789 });
+    }
+    if (path === "/api/market/v2/listing/lst_1/reachability" && method === "POST") {
+      return jsonResponse({ submitted: true }, 201);
     }
     return jsonResponse({}, 404);
   });
@@ -548,7 +561,8 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     expect(viewsCalls()).toHaveLength(1);
   });
 
-  it("التواصل بعد الضغطة: الرقم يظهر سطراً تحت الزرين ويُحفظ على الجهاز", async () => {
+  it("التواصل بعد الضغطة (المسجل المقروء نصيحته): الرقم يظهر سطراً تحت الزرين ويُحفظ على الجهاز", async () => {
+    sessionState.session.authenticated = true;
     detailRoutes();
     renderListing();
     await waitFor(() => {
@@ -559,6 +573,133 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     expect(screen.getByText("0791234567")).toBeTruthy();
     /* MK-17: الرقم يُحفظ على الجهاز بعد أول ضغطة. */
     expect(window.localStorage.getItem("micro.market.listing-phone.v1")).toContain("lst_1");
+  });
+});
+
+/* ─── الموجة 3 (أمر wave-3.md الخطوة 4): المسارات الأربعة حيّة ─── */
+
+describe("الخطوة 4 — المسارات الأربعة (M-12/M-13/M-14/M-15)", () => {
+  const contactCalls = () =>
+    fetchMock.mock.calls.filter(([p, init]) => String(p).endsWith("/contact") && init?.method === "POST");
+
+  it("M-12: ضغطة اتصال للزائر تفتح ورقة الدخول بعنوانها ولا توصل، والفعل المعلّق ينفّذ بعد الدخول", async () => {
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-contact-call")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-contact-call"));
+    expect(await screen.findByText("سجّل دخولك للتواصل مع المورد")).toBeTruthy();
+    /* لا تواصل قبل الدخول — والفعل معلّق في الجلسة. */
+    expect(contactCalls()).toHaveLength(0);
+    expect(window.sessionStorage.getItem("micro.market.pending-action.v1")).toContain('"channel":"call"');
+    /* بعد الدخول (تحويلة ثم عودة للشاشة نفسها — إعادة تحميل كاملة):
+     * الجلسة مسجلة والفعل نفسه ينفّذ — الرقم يظهر سطراً (بلا فتح نافذة بلا
+     * إيماءة) ويمحى المعلّق. */
+    cleanup();
+    sessionState.session.authenticated = true;
+    render(<MarketListing />);
+    await waitFor(() => {
+      expect(screen.getByTestId("market-contact-number")).toBeTruthy();
+    });
+    expect(contactCalls()).toHaveLength(1);
+    expect(window.sessionStorage.getItem("micro.market.pending-action.v1")).toBe(null);
+  });
+
+  it("M-13: أول ضغطة تواصل للمسجل غير المقروء نصيحته تفتحها؛ «فهمت، تابع» يسجّلها ثم يكمل التواصل", async () => {
+    sessionState.session.authenticated = true;
+    detailRoutes({ safetyAckedAt: null });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-contact-call")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-contact-call"));
+    expect(await screen.findByTestId("market-safety-sheet")).toBeTruthy();
+    /* الإغلاق بلا الزر: لا تواصل ولا تسجيل. */
+    fireEvent.click(screen.getByRole("button", { name: "إغلاق" }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-safety-sheet")).toBeNull();
+    });
+    expect(contactCalls()).toHaveLength(0);
+    const ackCalls = () =>
+      fetchMock.mock.calls.filter(
+        ([p, init]) => String(p).endsWith("/safety/ack") && init?.method === "POST",
+      );
+    expect(ackCalls()).toHaveLength(0);
+    /* الضغطة التالية تعيد النصيحة (لم تُقرأ). */
+    fireEvent.click(screen.getByTestId("market-contact-call"));
+    expect(await screen.findByTestId("market-safety-sheet")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("market-safety-confirm"));
+    await waitFor(() => {
+      expect(ackCalls()).toHaveLength(1);
+    });
+    /* «فهمت، تابع» تنفّذ التواصل الذي بدأه — الرقم يظهر سطراً. */
+    expect(await screen.findByTestId("market-contact-number")).toBeTruthy();
+    expect(contactCalls()).toHaveLength(1);
+  });
+
+  it("M-14: بلاغ الضيف يفتح ورقة الدخول بعنوانه، وبعد الإرسال يحل السطر محل البلاغ في ورقة more", async () => {
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    fireEvent.click(await screen.findByTestId("market-more-report"));
+    expect(await screen.findByText("سجّل دخولك للإبلاغ عن الإعلان")).toBeTruthy();
+    /* لا بلاغ قبل الدخول — والفعل معلّق. */
+    const reportCalls = () =>
+      fetchMock.mock.calls.filter(([p, init]) => String(p).endsWith("/report") && init?.method === "POST");
+    expect(reportCalls()).toHaveLength(0);
+    /* بعد الدخول (إعادة تحميل كاملة): ورقة البلاغ مفتوحة، وبعد الإرسال يحل
+     * السطر مكانه في more. */
+    cleanup();
+    sessionState.session.authenticated = true;
+    render(<MarketListing />);
+    expect(await screen.findByTestId("market-report-sheet")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("market-report-reason-spam"));
+    fireEvent.click(screen.getByTestId("market-report-submit"));
+    await waitFor(() => {
+      expect(reportCalls()).toHaveLength(1);
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    expect(await screen.findByTestId("market-more-reported")).toBeTruthy();
+    expect(screen.getByText("أبلغت عن هذا الإعلان.")).toBeTruthy();
+  });
+
+  it("M-15: بعد المهلة من الإعدادات وعودة الظهور تظهر الورقة مرة لكل إعلان في اليوم والإجابة تُرسل", async () => {
+    sessionState.session.authenticated = true;
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-contact-call")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-contact-call"));
+    expect(await screen.findByTestId("market-contact-number")).toBeTruthy();
+    /* قبل المهلة (۳۰ ثانية من الإعدادات): لا ورقة. */
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(screen.queryByTestId("market-reachability-sheet")).toBeNull();
+    /* بعد المهلة: الورقة تظهر مرة واحدة. */
+    const realNow = Date.now();
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(realNow + 31_000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(await screen.findByTestId("market-reachability-sheet")).toBeTruthy();
+    /* «نعم»: الإجابة تُرسل للخادم والورقة تُغلق. */
+    fireEvent.click(screen.getByTestId("market-reachability-yes"));
+    await waitFor(() => {
+      const reachCalls = fetchMock.mock.calls.filter(
+        ([p, init]) => String(p).endsWith("/reachability") && init?.method === "POST",
+      );
+      expect(reachCalls).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-reachability-sheet")).toBeNull();
+    });
+    /* عودة ظهور أخرى في اليوم نفسه: لا ورقة ثانية لكل إعلان. */
+    nowSpy.mockReturnValue(realNow + 120_000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(screen.queryByTestId("market-reachability-sheet")).toBeNull();
+    nowSpy.mockRestore();
   });
 });
 

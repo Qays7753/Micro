@@ -1,6 +1,6 @@
 /**
  * M-09 — تفاصيل الإعلان (سوق Micro — الموجة 3، أمر docs/market/orders/
- * wave-3.md الخطوة 3؛ المواصفة M-09 والكونسبت §11): على /market/listing/:id
+ * wave-3.md الخطوتان 3 و4؛ المواصفة M-09 والكونسبت §11): على /market/listing/:id
  * بترتيب M-09 حرفياً — الشريط الفرعي (رجوع والمربع «تفاصيل الإعلان» وmore)،
  * فالمعرض تحته والحفظ وحده فوق الصورة، فالوسوم والعنوان وسطر التعريف
  * وتنبيه الحداثة الوحيد وبطاقة السعر ومعلومات التعامل وسطر المورد
@@ -11,9 +11,17 @@
  * المشاهدات مرة لكل جلسة عميل لكل إعلان (مفتاح جلسة)؛ والرقم يُحفظ على
  * الجهاز بعد أول ضغطة (MK-17) وتضغطاته التالية فورية. الأقسام الفرعية
  * في marketListingParts.tsx (فصل DOC-034). النصوص من كتالوج mk.*.
+ *
+ * الخطوة 4 — المسارات الأربعة حيّة: M-12 (بوابة الضيف بورقة الدخول
+ * بعنوانها للفعل، والفعل المعلّق يُخزن في الجلسة فيُنفّذ بعد الدخول
+ * والعودة للشاشة نفسها) وM-13 (نصيحة الأمان قبل أول تواصل للحساب —
+ * «فهمت، تابع» يسجلها في الخادم ثم يستكمل الضغطة نفسها) وM-14 (البلاغ
+ * من الورقة وبعده يحل سطر «أبلغت عن هذا الإعلان.» مكانه في ورقة more)
+ * وM-15 (بعد عودة الظهور بعد مهلة الإعدادات تظهر ورقة الوصول مرة لكل
+ * إعلان في اليوم بعمان والإجابة تُرسل للخادم).
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
 import { t, tf } from "@/application/market/strings";
@@ -28,10 +36,9 @@ import {
   ContactBar,
 } from "@/components/market";
 import { MoreSheet, ShareSheet } from "@/components/market/MoreShareSheets";
-import { ReportSheet } from "@/components/market/ActionSheets";
-import { LoginSheet, type LoginSheetAction } from "@/components/market/SafetyLoginSheets";
+import { ReachabilitySheet, ReportSheet } from "@/components/market/ActionSheets";
+import { LoginSheet, SafetySheet, type LoginSheetAction } from "@/components/market/SafetyLoginSheets";
 import {
-  contactListingVendor,
   fetchListingDetail,
   fetchOwnerListingDetail,
   fetchSavedState,
@@ -41,8 +48,6 @@ import {
   readListingPhone,
   registerListingView,
   reportListingV2,
-  toggleListingSaved,
-  writeListingPhone,
   type BrowseListingCardDto,
   type ListingDetailDto,
   type OwnerListingDetailDto,
@@ -57,6 +62,7 @@ import {
   TagsRow,
   OwnerStats,
 } from "./marketListingParts";
+import { useListingContactFlow } from "./marketListingContact";
 
 type DetailState =
   | { kind: "loading" }
@@ -77,6 +83,14 @@ export default function MarketListing() {
   const [login, setLogin] = useState<LoginSheetAction | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const viewRegistered = useRef(false);
+  /* الخطوة 4 — ربط مسارات التواصل والنصيحة والوصول (M-12/M-13/M-14/M-15)
+   * في marketListingContact.ts (فصل DOC-034): نشط للجاهز غير المالك. */
+  const contactActive = state.kind === "ready" && state.owner === null;
+  const contact = useListingContactFlow(id, session.authenticated, contactActive, {
+    openLogin: setLogin,
+    savedToggled: next => setSaved(next),
+    openReportSheet: () => setReportOpen(true),
+  });
 
   /* التحميل: الزائر التفاصيل العامة؛ والمسجل نقطة المالك (403 لغيره
    * فيعود إلى العامة) — والمشابهة دائماً من القسم نفسه. الضيف هنا
@@ -156,25 +170,7 @@ export default function MarketListing() {
   const d = state.detail;
   const owner = state.owner;
   const isOwner = owner !== null;
-
-  /* أفعال الزائر: ورقة الدخول أولاً ثم الفعل نفسه (M-12 — المسار الكامل
-   * في الخطوة 4؛ هنا ورقة الدخول والفعل بعد العودة بالدخول). */
-  const onSave = () => {
-    if (!session.authenticated) {
-      setLogin("save");
-      return;
-    }
-    void toggleListingSaved(id)
-      .then(body => setSaved(body.saved))
-      .catch(() => undefined);
-  };
   const shareText = `${d.title}، ${d.priceMode === "contact" ? t("mk.price.on_contact") : `${d.price ?? ""} ${t("mk.price.currency")}`}، على سوق Micro: ${location}`;
-  const onBeforeOpen = async (channel: "call" | "whatsapp") => {
-    const result = await contactListingVendor(id, { channel });
-    writeListingPhone(id, result.phone);
-    return { phone: result.phone, message: result.message };
-  };
-
   return (
     <section className="market-listing" data-testid="market-listing">
       <div className="market-detail-head">
@@ -201,7 +197,7 @@ export default function MarketListing() {
               className="market-detail__save"
               aria-pressed={saved}
               aria-label={tf("mk.card.save_aria", { العنوان: d.title })}
-              onClick={onSave}
+              onClick={contact.saveGate}
               data-testid="market-detail-save"
             >
               <MARKET_ICONS.save size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -284,8 +280,12 @@ export default function MarketListing() {
           canCall
           label={d.vendor.displayName}
           message=""
-          savedNumber={readListingPhone(id)}
-          onBeforeOpen={onBeforeOpen}
+          /* الرقم المحفوظ أو المُعاد آخراً (المفتاح يُعيد تركيب الشريط عند
+           * رقم جديد فيظهر سطره فوراً — MK-17). */
+          savedNumber={contact.revealedPhone ?? readListingPhone(id)}
+          key={contact.revealedPhone ?? "known"}
+          onBeforeOpen={contact.onBeforeOpen}
+          gate={contact.contactGate}
           status={null}
         />
       )}
@@ -304,13 +304,14 @@ export default function MarketListing() {
           setMoreOpen(false);
           setShareOpen(true);
         }}
-        /* ورقة more للمالك فيها «شارك» وحده — بلا صفوف البلاغ (الخطوة 3). */
+        /* ورقة more للمالك فيها «شارك» وحده — بلا صفوف البلاغ (الخطوة 3)،
+         * وللمشتري بوابة البلاغ (M-14: ضيف → ورقة الدخول). */
         onReport={
           isOwner
             ? undefined
             : () => {
                 setMoreOpen(false);
-                setReportOpen(true);
+                contact.reportGate();
               }
         }
         reported={reported}
@@ -335,6 +336,17 @@ export default function MarketListing() {
             setLogin(null);
             signIn(location);
           }}
+        />
+      ) : null}
+      {contact.safetyChannel !== null ? (
+        <SafetySheet open onDismiss={contact.onSafetyDismiss} onConfirm={contact.onSafetyConfirm} />
+      ) : null}
+      {contact.reachOpen && contactActive ? (
+        <ReachabilitySheet
+          open
+          onDismiss={contact.onReachDismiss}
+          listingTitle={d.title}
+          onSubmit={contact.onReachSubmit}
         />
       ) : null}
     </section>

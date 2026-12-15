@@ -239,6 +239,15 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * R11-W1A-NF-001؛ لا فعل كتابة بمعجم المنع)؛ صنّف بتصنيف مؤرخ
    * نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
   "market/marketListingViews.ts",
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 4،
+   * نفس-الـPR 16/12/2026): ملفان قرائيان جديدان لخطوة المسارات الأربعة
+   * — الفعل المعلّق بعد الدخول (marketPendingAction.ts: قراءة وكتابة
+   * sessionStorage بنمط علامة المشاهدات نفسها — حد RV2 المسجل) وعلامة
+   * ورقة الوصول لليوم (marketReachability.ts: قراءة وكتابة localStorage
+   * بنمط الرقم المحفوظ نفسه)؛ صنّفا بتصنيف مؤرخ نفس-الـPR وفق قاعدة
+   * D-04/R10A-F-019. */
+  "market/marketPendingAction.ts",
+  "market/marketReachability.ts",
   "market/strings/ar.ts",
   "market/strings/index.ts",
   "market/strings/keys.ts",

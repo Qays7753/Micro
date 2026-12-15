@@ -103,6 +103,21 @@ export const REGISTERED_ENTRIES = [
     file: path.join(CLIENT_SRC, "application", "market", "marketListingViews.ts"),
     reason: "علامة مشاهدات الإعلان في الجلسة — الخطوة 3 من الموجة 3 (سوق Micro، بترخيص DOC-034)",
   },
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 4،
+   * نفس-الـPR 16/12/2026): المدخلان السادس والسابع — الفعل المعلّق بعد
+   * الدخول (M-12: يُخزّن في الجلسة قبل تحويلة الدخول ويُنفّذ بعد العودة
+   * للشاشة نفسها — sessionStorage قيمة وحيدة تمحى بانتهاء الجلسة) وعلامة
+   * ورقة «هل وصلت للمورد؟» لليوم (M-15: مرة لكل إعلان في اليوم بعمان —
+   * localStorage بنمط الرقم المحفوظ نفسه)؛ كلاهما بلا تصدير للبيان أبداً
+   * — نمط الرقم المحفوظ نفسه (R11-W1A-NF-001). */
+  {
+    file: path.join(CLIENT_SRC, "application", "market", "marketPendingAction.ts"),
+    reason: "الفعل المعلّق بعد الدخول — M-12 من الخطوة 4 للموجة 3 (سوق Micro، بترخيص DOC-034)",
+  },
+  {
+    file: path.join(CLIENT_SRC, "application", "market", "marketReachability.ts"),
+    reason: "علامة ورقة الوصول لليوم لكل إعلان — M-15 من الخطوة 4 للموجة 3 (سوق Micro، بترخيص DOC-034)",
+  },
 ];
 
 function listClientSourceFiles(repoRoot) {

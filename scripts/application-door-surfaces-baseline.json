@@ -33,7 +33,8 @@
     "لوحة الإدارة — الخطوة 4 (أ.4/أ.13، 12/12/2026): باب الإدارة أُعيد إرساؤه مع استبدال لوحة /admin القديمة بـ«بانتظارك» — سقطت دوال الطوابير السبعة القديمة والبحث وسجل القرارات والإيقاف والإلغاء الإداري (بحث المستخدمين وإيقافهم في البحث وصفحة الشخص — أ.6/الخطوة 5)، ودخلت قراءة القائمة الموحدة fetchAdminAwaiting مع مساعدي الفئات والفشل الجزئي وعمر العمر (البيت الكنوني للتنسيق)؛ توسيع وتقليص مقصودان موثقان في نفس-الـPR بأمر بناء المالك (ADMIN-001).",
     "ADMIN-001 (admin console step 5 — a.6, same-PR 2026-12-12): the admin door re-anchored with the step-5 search/person surface — the four reads (fetchAdminSearch, fetchAdminPerson, fetchAdminBookingView, fetchAdminListingView with their response/row types and the two client-side query helpers and the listing status labels) and the three person-page decision functions through the existing server endpoints (suspendAdminIdentity, liftAdminIdentitySuspension, suspendMarketVendor); documented widening, no member removed.",
     "ADMIN-001 (admin console step 5 gap fix — a.6/Q129, same-PR 2026-12-12): the admin door re-anchored with the returned booking-cancel action (cancelAdminBooking through the existing step-2 server endpoint); documented widening, no member removed.",
-    "الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوتان 1 و3، نفس-الـPR 16/12/2026): باب السوق توسع عمدًا بأسطح التفاصيل والتواصل — ١٤ قيمة و٦ أنواع من marketDetailV2 (التفاصيل العامة والمشابهة وعرض المالك والحفظ والمشاهدات والتواصل والبلاغ والنصيحة والوصولية) وسجل الرقم المحفوظ وعلامة مشاهدات الجلسة (MK-17)؛ PC-3 توسيع مقصود مؤرخ بنفس الـPR؛ مستهلكه صفحة M-09 واختبارها."
+    "الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوتان 1 و3، نفس-الـPR 16/12/2026): باب السوق توسع عمدًا بأسطح التفاصيل والتواصل — ١٤ قيمة و٦ أنواع من marketDetailV2 (التفاصيل العامة والمشابهة وعرض المالك والحفظ والمشاهدات والتواصل والبلاغ والنصيحة والوصولية) وسجل الرقم المحفوظ وعلامة مشاهدات الجلسة (MK-17)؛ PC-3 توسيع مقصود مؤرخ بنفس الـPR؛ مستهلكه صفحة M-09 واختبارها.",
+    "الموجة 3 (سوق Micro — أمر wave-3.md الخطوة 4، نفس-الـPR 16/12/2026): باب السوق توسع عمدًا بخمس قيم ونوع واحد لخطوة المسارات الأربعة — الفعل المعلّق بعد الدخول (M-12: read/write/dismissPendingAction والنوع PendingMarketAction) وعلامة ورقة الوصول لليوم (M-15: has/markAskedReachabilityToday)؛ PC-3 توسيع مقصود مؤرخ بنفس الـPR؛ مستهلكهما صفحة M-09 واختبارها."
   ],
   "doors": {
     "admin": {
@@ -74,8 +75,12 @@
       "wildcards": []
     },
     "ask": {
-      "value": ["AskHistoryService"],
-      "type": ["AskHistoryEntry"],
+      "value": [
+        "AskHistoryService"
+      ],
+      "type": [
+        "AskHistoryEntry"
+      ],
       "wildcards": []
     },
     "delivery": {
@@ -236,17 +241,30 @@
       "wildcards": []
     },
     "delivery/strings": {
-      "value": ["DL_STRING_KEYS", "DL_STRINGS_AR", "t", "tf"],
-      "type": ["DeliveryStringKey"]
+      "value": [
+        "DL_STRING_KEYS",
+        "DL_STRINGS_AR",
+        "t",
+        "tf"
+      ],
+      "type": [
+        "DeliveryStringKey"
+      ]
     },
     "diagnostics": {
-      "value": ["localDiagnostics", "routeTemplateFor"],
+      "value": [
+        "localDiagnostics",
+        "routeTemplateFor"
+      ],
       "type": [],
       "wildcards": []
     },
     "estimates": {
       "value": [],
-      "type": ["CostEstimateInput", "CostEstimateService"],
+      "type": [
+        "CostEstimateInput",
+        "CostEstimateService"
+      ],
       "wildcards": []
     },
     "input": {
@@ -262,7 +280,9 @@
         "parseEnglishQuantityText",
         "percentToBpsExact"
       ],
-      "type": ["EnglishNumericKind"],
+      "type": [
+        "EnglishNumericKind"
+      ],
       "wildcards": []
     },
     "manage/api": {
@@ -370,8 +390,14 @@
       "wildcards": []
     },
     "manage/strings": {
-      "value": ["MANAGE_STRINGS_AR", "MANAGE_STRING_KEYS", "t"],
-      "type": ["ManageStringKey"],
+      "value": [
+        "MANAGE_STRINGS_AR",
+        "MANAGE_STRING_KEYS",
+        "t"
+      ],
+      "type": [
+        "ManageStringKey"
+      ],
       "wildcards": []
     },
     "market": {
@@ -392,6 +418,7 @@
         "countAppliedFilters",
         "createListingDraft",
         "directUpdateListing",
+        "dismissPendingAction",
         "dismissRecentSearch",
         "estimateMaterialValue",
         "fetchListingDetail",
@@ -405,12 +432,14 @@
         "fetchVendorOverview",
         "formatMicroJodAsJod",
         "getMyLocation",
+        "hasAskedReachabilityToday",
         "hasViewedThisSession",
         "listRecentSearches",
         "listingLifecycleAction",
         "marketCategoryProperties",
         "marketCities",
         "marketUnitForms",
+        "markAskedReachabilityToday",
         "markViewedThisSession",
         "normalizeArabicText",
         "putMarketCategories",
@@ -418,6 +447,7 @@
         "quantityWithUnit",
         "readListingPhone",
         "readMarketFilters",
+        "readPendingAction",
         "registerListingView",
         "rememberRecentSearch",
         "removeFilterValue",
@@ -437,7 +467,8 @@
         "uploadListingImage",
         "upsertVendorProfile",
         "writeListingPhone",
-        "writeMarketFilters"
+        "writeMarketFilters",
+        "writePendingAction"
       ],
       "type": [
         "AppliedFilterEntry",
@@ -470,6 +501,7 @@
         "MkStringKey",
         "MyLocationDto",
         "OwnerListingDetailDto",
+        "PendingMarketAction",
         "PublicListingDetail",
         "ReachabilityReasonDto",
         "ReportReasonDto",
@@ -548,26 +580,45 @@
         "previewPlanningCalculation",
         "suggestPlanningPrice"
       ],
-      "type": ["PlanningToolsResult"],
+      "type": [
+        "PlanningToolsResult"
+      ],
       "wildcards": []
     },
     "preferences": {
-      "value": ["isOfferingPreference"],
-      "type": ["BrowserPersistenceReading", "OfferingPreference", "PreferenceService", "ThemePreference"],
+      "value": [
+        "isOfferingPreference"
+      ],
+      "type": [
+        "BrowserPersistenceReading",
+        "OfferingPreference",
+        "PreferenceService",
+        "ThemePreference"
+      ],
       "wildcards": []
     },
     "security": {
-      "value": ["retireLocalLockRecord"],
-      "type": ["LockRetirementOutcome"],
+      "value": [
+        "retireLocalLockRecord"
+      ],
+      "type": [
+        "LockRetirementOutcome"
+      ],
       "wildcards": []
     },
     "time": {
-      "value": ["todayInAmman"],
+      "value": [
+        "todayInAmman"
+      ],
       "type": [],
       "wildcards": []
     },
     "transfers": {
-      "value": ["IMPORT_FILE_BYTES_LIMIT_MESSAGE", "MAX_IMPORT_FILE_UNITS", "isWithinImportFileBytes"],
+      "value": [
+        "IMPORT_FILE_BYTES_LIMIT_MESSAGE",
+        "MAX_IMPORT_FILE_UNITS",
+        "isWithinImportFileBytes"
+      ],
       "type": [
         "BoundRestoreIntent",
         "LocalTransferService",
@@ -580,10 +631,19 @@
       "wildcards": []
     },
     "market/strings": {
-      "value": ["MK_STRINGS_AR", "MK_STRING_KEYS", "t", "tf"],
-      "type": ["MkStringKey"],
+      "value": [
+        "MK_STRINGS_AR",
+        "MK_STRING_KEYS",
+        "t",
+        "tf"
+      ],
+      "type": [
+        "MkStringKey"
+      ],
       "wildcards": []
     }
   },
-  "rootFiles": ["resultCodes.ts"]
+  "rootFiles": [
+    "resultCodes.ts"
+  ]
 }

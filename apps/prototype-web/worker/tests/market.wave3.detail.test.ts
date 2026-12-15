@@ -378,6 +378,8 @@ describe("الموجة 3 — التواصل (MK-15/MK-17)", () => {
     expect(body.preferredChannel).toBe("call");
     expect(String(body.message)).toContain("كراتين شحن مضلعة 40×30 سم");
     expect(String(body.message)).toContain("/market/listing/lst_a");
+    /* مهلة M-15 من الإعدادات لا من ثابت (MK-16) — في استجابة التواصل. */
+    expect(body.reachabilityAfterMs).toBe(30000);
     const qtyFew = await apiPost(worker, shopperCookie, "/api/market/v2/listing/lst_a/contact", {
       channel: "whatsapp",
       qty: 5,
