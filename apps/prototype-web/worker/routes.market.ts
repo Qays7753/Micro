@@ -5,6 +5,21 @@ import { refCategories, refCities, refMeta } from "./api/marketRef.ts";
 import { browseV2Categories, browseV2Home, browseV2Listings } from "./api/marketBrowseV2.ts";
 import { browseV2Facets, getMyLocationV2, putMyLocationV2 } from "./api/marketFiltersV2.ts";
 import {
+  detailV2Listing,
+  detailV2Owner,
+  detailV2SavedGet,
+  detailV2SavedToggle,
+  detailV2Similar,
+  detailV2View,
+} from "./api/marketDetailV2.ts";
+import {
+  contactV2Listing,
+  reachabilityV2Listing,
+  reportV2Listing,
+  safetyV2Ack,
+  safetyV2Get,
+} from "./api/marketContactV2.ts";
+import {
   browseListings,
   checkQuantity,
   listingDetail,
@@ -60,6 +75,61 @@ export function registerMarketRoutes(router: ApiRouter): void {
     command(
       "market-my-location-put",
       authedRoute((ctx, auth) => putMyLocationV2(ctx, auth)),
+    ),
+  );
+  // Market v2 detail endpoints (wave 3 — docs/market/orders/wave-3.md §1):
+  // the detail/contact scope — public reads (guest rate limit + short cache)
+  // and registered writes (authedRoute + command). The old /api/market/*
+  // routes stay untouched until wave 8 (governing rule), and the phone never
+  // appears in any public DTO — only from the contact endpoint after a press.
+  router.get("api/market/v2/listing/:id", ctx => detailV2Listing(ctx));
+  router.get("api/market/v2/listing/:id/similar", ctx => detailV2Similar(ctx));
+  router.get(
+    "api/market/v2/listing/:id/owner",
+    authedRoute((ctx, auth) => detailV2Owner(ctx, auth)),
+  );
+  router.get(
+    "api/market/v2/listing/:id/saved",
+    authedRoute((ctx, auth) => detailV2SavedGet(ctx, auth)),
+  );
+  router.post(
+    "api/market/v2/listing/:id/saved",
+    command(
+      "market-saved-toggle",
+      authedRoute((ctx, auth) => detailV2SavedToggle(ctx, auth)),
+    ),
+  );
+  router.post("api/market/v2/listing/:id/view", ctx => detailV2View(ctx));
+  router.post(
+    "api/market/v2/listing/:id/contact",
+    command(
+      "market-contact",
+      authedRoute((ctx, auth) => contactV2Listing(ctx, auth)),
+    ),
+  );
+  router.post(
+    "api/market/v2/listing/:id/report",
+    command(
+      "market-report-submit",
+      authedRoute((ctx, auth) => reportV2Listing(ctx, auth)),
+    ),
+  );
+  router.get(
+    "api/market/v2/safety",
+    authedRoute((ctx, auth) => safetyV2Get(ctx, auth)),
+  );
+  router.post(
+    "api/market/v2/safety/ack",
+    command(
+      "market-safety-ack",
+      authedRoute((ctx, auth) => safetyV2Ack(ctx, auth)),
+    ),
+  );
+  router.post(
+    "api/market/v2/listing/:id/reachability",
+    command(
+      "market-reachability",
+      authedRoute((ctx, auth) => reachabilityV2Listing(ctx, auth)),
     ),
   );
   router.get("api/market/listings", ctx => browseListings(ctx));

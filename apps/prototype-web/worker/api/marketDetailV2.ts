@@ -1,0 +1,102 @@
+/**
+ * Market v2 detail endpoints (سوق Micro — الموجة 3، أمر
+ * docs/market/orders/wave-3.md الخطوة 1): نقاط قراءة التفاصيل العامة
+ * والكتابات الملحقة بها.
+ *
+ * - GET /api/market/v2/listing/:id: التفاصيل العامة لـM-09 كاملة (بلا
+ *   رقم اتصال في أي حقل — §18.3)؛ غير المنشور 410، والمفقود 404؛ بحد
+ *   الضيف وكاش دقيقة واحدة.
+ * - GET /api/market/v2/listing/:id/similar: الإعلانات المشابهة ببطاقات
+ *   الشبكة نفسها حتى market.similar_limit (MK-16).
+ * - GET /api/market/v2/listing/:id/owner: عرض المالك (مسجل + مالك فقط
+ *   403) بأي حالة مع الإحصاءات 7/30.
+ * - GET/POST /api/market/v2/listing/:id/saved: حالة الحفظ (مسجل) وتغييره
+ *   (كتابة قياسية) مع price_at_save.
+ * - POST /api/market/v2/listing/:id/view: عدّاد اليوم (حد الضيف؛ «مرة لكل
+ *   جلسة عميل» سلوك الواجهة) ويعيد المجموع في نافذة الإعداد.
+ *
+ * كل قيمة تُتحقق هنا قبل المجال: معرّف الإعلان نص غير فارغ، والجسم
+ * محدد الشكل — والقواعد الملزمة في worker/domain/marketDetail.ts
+ * وmarketViewSaved.ts — هذا الملف تحقق المعاملات والاستدعاء
+ * والاستجابة فقط.
+ */
+
+import { nowMs } from "../clock.ts";
+import { enforceGuestReadLimit } from "../ratelimit.ts";
+import { HttpError, jsonResponse } from "../http.ts";
+import { readJsonBody, type RouteContext } from "../router.ts";
+import type { AuthenticatedContext } from "../auth/session.ts";
+import { readMarketSettings } from "../domain/marketSettings.ts";
+import { getListingDetail, getOwnerListingDetail, getSimilarListings } from "../domain/marketDetail.ts";
+import { getSavedState, registerListingView, toggleSavedListing } from "../domain/marketViewSaved.ts";
+
+const DETAIL_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
+const SIMILAR_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
+
+function db(ctx: RouteContext) {
+  return ctx.env.DB;
+}
+
+/** معرّف الإعلان من المسار — نص غير فارغ وإلا 404 بنمط الرابط الرديء. */
+function listingIdParam(ctx: RouteContext): string {
+  const id = ctx.params.id;
+  if (typeof id !== "string" || id.trim() === "") {
+    throw new HttpError(404, "not_found", { reason: "listing_not_found" });
+  }
+  return id;
+}
+
+/** GET /api/market/v2/listing/:id — التفاصيل العامة (M-09) بلا أي رقم. */
+export async function detailV2Listing(ctx: RouteContext): Promise<Response> {
+  await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
+  const id = listingIdParam(ctx);
+  const settings = await readMarketSettings(db(ctx));
+  const detail = await getListingDetail(db(ctx), id, nowMs(), settings.viewCountWindowDays);
+  return jsonResponse(detail, 200, DETAIL_CACHE_HEADERS);
+}
+
+/** GET /api/market/v2/listing/:id/similar — المشابهة من القسم نفسه. */
+export async function detailV2Similar(ctx: RouteContext): Promise<Response> {
+  await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
+  const id = listingIdParam(ctx);
+  const settings = await readMarketSettings(db(ctx));
+  const items = await getSimilarListings(db(ctx), id, nowMs(), settings.similarLimit);
+  return jsonResponse({ items }, 200, SIMILAR_CACHE_HEADERS);
+}
+
+/** GET /api/market/v2/listing/:id/owner — عرض المالك بإحصاءاته (403 لغيره). */
+export async function detailV2Owner(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const id = listingIdParam(ctx);
+  const settings = await readMarketSettings(db(ctx));
+  const detail = await getOwnerListingDetail(
+    db(ctx),
+    id,
+    auth.identityId,
+    nowMs(),
+    settings.viewCountWindowDays,
+  );
+  return jsonResponse(detail);
+}
+
+/** GET /api/market/v2/listing/:id/saved — حالة الحفظ لمحفوظات الحساب. */
+export async function detailV2SavedGet(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const id = listingIdParam(ctx);
+  const state = await getSavedState(db(ctx), auth.identityId, id);
+  return jsonResponse(state);
+}
+
+/** POST /api/market/v2/listing/:id/saved — تبديل الحفظ مع price_at_save. */
+export async function detailV2SavedToggle(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  const id = listingIdParam(ctx);
+  const state = await toggleSavedListing(db(ctx), auth.identityId, id, nowMs());
+  return jsonResponse(state);
+}
+
+/** POST /api/market/v2/listing/:id/view — عدّاد اليوم ومجموع النافذة. */
+export async function detailV2View(ctx: RouteContext): Promise<Response> {
+  await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
+  const id = listingIdParam(ctx);
+  const settings = await readMarketSettings(db(ctx));
+  const views = await registerListingView(db(ctx), id, nowMs(), settings.viewCountWindowDays);
+  return jsonResponse({ views });
+}
