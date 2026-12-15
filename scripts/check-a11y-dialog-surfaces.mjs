@@ -38,6 +38,20 @@ export /* EX-D21 (Phase B — 2026-11-14): أُزيل بند AppHeader.tsx من 
  * «قريبًا» أُزيلت مع تحول «اسأل Micro» إلى مدخل حقيقي إلى /ask؛ لا حوار
  * في AppHeader بعد الآن (السجل للأسطح المعلنة فقط — قاعدة الحارس نفسها). */
 const CLASSIFIED_DIALOG_SURFACES = [
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 2،
+   * نفس-الـPR): معرض ملء الشاشة M-10 (GalleryViewer) — سطح حوار تطبيقي-
+   * المودال مصنف في الـPR نفسه الذي أدخله (قاعدة الحارس): role="dialog"
+   * وaria-modal مصرحان في المصدر، الإغلاق بزر «✕» ورجوع النظام (يستهلك
+   * أثر تاريخ واحداً — نمط MarketSheet)، والتركيز على زر الإغلاق أول عنصر
+   * قابل للتركيز في DOM، والسحب الأفقي مغناطيسي بين الصور. */
+  {
+    file: "components/market/GalleryViewer.tsx",
+    role: "dialog",
+    ariaModal: true,
+    model: "TRUE_MODAL",
+    focusContract:
+      "close button first focusable + system-back consumes one history entry (MarketSheet pattern) + horizontal snap swipe; no programmatic trap (OD-A11Y scope: focus-in on open is the browser default for the first element)",
+  },
   /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): حُذفت خمسة أسطح من الشجرة مع
    * ملفاتها في موجة حذف الإدارة القديمة (لوحة «وظائف المالية» FinanceFunctionsBoard،
    * ولوحات الرئيسية Home، وورقة الإجراءات السريعة QuickActionSheet، وأقسام

@@ -29,6 +29,8 @@
 /* سوق Micro v2 — الموجة 2: ورقة المدينة والمنطقة M-08 (البحث المسطح
  * والنافذة المقصوصة وعناوين الحروف). */
 @import "./styles/market-loc.css";
+@import "./styles/market-detail.css";
+@import "./styles/market-contact.css";
 
 @custom-variant dark (&:is(.dark *));
 

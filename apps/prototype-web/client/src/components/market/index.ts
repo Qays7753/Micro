@@ -69,3 +69,31 @@ export type { MyLocationState, UseMyLocationResult } from "./useMyLocation";
 export type { CategoryPropertyRef } from "./filterValues";
 export { formatListingCount, formatRelativeTime, formatViewListingCount, priceToWords } from "./marketFormat";
 export { categoryIconByName, ALL_CATEGORIES_TILE_ICON, MARKET_ICONS } from "./marketIcons";
+/* الموجة 3 (أمر wave-3.md الخطوة 2): مكوّنات التفاصيل والتواصل — المعرض
+ * ومعرض ملء الشاشة M-10 (2.1.3)، بطاقة السعر والشرائح
+ * والحاسبة (القرار 8)، قائمة المعلومات (2.1.5)، سطر المورد (2.1.6)، شريط
+ * التواصل الثابت (2.1.7)، وأوراق more/المشاركة/الأمان/البلاغ/الوصول/الدخول
+ * (M-12 إلى M-15). */
+export { Gallery } from "./Gallery";
+export type { GalleryImage, GalleryProps } from "./Gallery";
+export { GalleryViewer } from "./GalleryViewer";
+export type { GalleryViewerProps } from "./GalleryViewer";
+export { PriceCard } from "./PriceCard";
+export type { PriceCardData, PriceTier } from "./PriceCard";
+export { KeyValueList } from "./KeyValueList";
+export type { KeyValueItem, KeyValueListProps } from "./KeyValueList";
+export { SupplierHeader, vendorTypeLabel } from "./SupplierHeader";
+export type { SupplierHeaderProps } from "./SupplierHeader";
+export { ContactBar, toInternationalNumber } from "./ContactBar";
+export type { ContactBarProps, ContactChannel } from "./ContactBar";
+export { MoreSheet, ShareSheet } from "./MoreShareSheets";
+export type { MoreSheetProps, ShareSheetProps } from "./MoreShareSheets";
+export { SafetySheet, LoginSheet } from "./SafetyLoginSheets";
+export type { SafetySheetProps, LoginSheetProps, LoginSheetAction } from "./SafetyLoginSheets";
+export { ReportSheet, ReachabilitySheet } from "./ActionSheets";
+export type {
+  ReportSheetProps,
+  ReachabilitySheetProps,
+  ReportReasonId,
+  ReachabilityReasonId,
+} from "./ActionSheets";
