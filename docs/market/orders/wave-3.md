@@ -21,7 +21,7 @@
 - **احذف `mk_listing_contact_event`** (فارغ تماماً، بلا كاتب)، وأعِد ترتيب «الأكثر تواصلاً» في `marketQuery.ts` ليقرأ `mk_contact_event` مع نافذة الثلاثين يوماً، وحدّث اختبارات الموجة 2 التي تخصه. `mk_contact_event` هو **الجدول الوحيد** لأحداث التواصل.
 - جدول جديد `mk_user_market_state (identity_id TEXT PRIMARY KEY REFERENCES network_identity(id), safety_ack_at BIGINT)` لنصيحة الأمان M-13 (تُحفظ للحساب في الخادم، لا على الجهاز).
 - أضف في `mk_settings` مفاتيح السوق القابلة للضبط: `market.contact_daily_distinct_vendors = 50` (§12.5)، و`market.reachability_after_ms = 30000` (§12.7)، و`market.view_count_window_days = 30`، و`market.similar_limit = 10`. لا ثابت مكتوب في الكود لقيمة من هذه.
-- أعِد توليد الحالة المتوقعة لأداة `db:migrate` وأعِد إرساء مراسي عدد الترحيلات (33 → 34 ملفاً بعد إضافة هذا الترحيل، بحسب الحساب الفعلي من الأداة).
+- أعِد توليد الحالة المتوقعة لأداة `db:migrate` وأعِد إرساء مراسي عدد الترحيلات (32 → 33 ملفاً بعد إضافة 0033، والأرقام النهائية من مخرَج الأداة لا من هذا السطر).
 
 > ادفع. التراكر مع SHA.
 
