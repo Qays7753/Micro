@@ -469,6 +469,8 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     /* الحفظ فوق الصورة وحده وشريط التواصل الثابت حاضر بلا TabBar تحته. */
     expect(screen.getByTestId("market-detail-save")).toBeTruthy();
     expect(screen.getByTestId("market-contact-bar")).toBeTruthy();
+    /* المنطقة باسم المورد لقارئ الشاشة (الخطوة 5: h1/h2/h3 والمنطقة). */
+    expect(screen.getByRole("region", { name: "التواصل مع شركة النور للتغليف" })).toBeTruthy();
     expect(screen.getByTestId("market-contact-call")).toBeTruthy();
     expect(screen.getByTestId("market-contact-whatsapp")).toBeTruthy();
     /* الوسوم: القسم الفرعي و«جديد» و«صنع في الأردن». */
@@ -636,6 +638,13 @@ describe("الخطوة 4 — المسارات الأربعة (M-12/M-13/M-14/M-1
     /* «فهمت، تابع» تنفّذ التواصل الذي بدأه — الرقم يظهر سطراً. */
     expect(await screen.findByTestId("market-contact-number")).toBeTruthy();
     expect(contactCalls()).toHaveLength(1);
+    /* مرة واحدة: بعد القراءة المسجلة لا تعود الورقة في الضغطة التالية —
+     * التواصل يمضي مباشرة. */
+    fireEvent.click(screen.getByTestId("market-contact-call"));
+    await waitFor(() => {
+      expect(contactCalls()).toHaveLength(2);
+    });
+    expect(screen.queryByTestId("market-safety-sheet")).toBeNull();
   });
 
   it("M-14: بلاغ الضيف يفتح ورقة الدخول بعنوانه، وبعد الإرسال يحل السطر محل البلاغ في ورقة more", async () => {
