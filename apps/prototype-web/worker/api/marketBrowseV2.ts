@@ -11,7 +11,7 @@
  *   availabilities بقيمها الكانونية المغلقة، وpostedWithin، وpropertyValueIds،
  *   وverifiedOnly/madeInJordan، وq، وsort بثلاثته: newest الافتراضي، و
  *   nearest بموقع الزائر myCity/myArea أو بموقع الحساب من الخادم، و
- *   most_contacted بجدول 0032 — MK-14)، والمؤشر v:2 (رتبة التوفر، مفتاح
+ *   most_contacted من mk_contact_event الجدول الموحد — MK-15)، والمؤشر v:2 (رتبة التوفر، مفتاح
  *   الترتيب، تاريخ النشر، المعرّف) — مؤشر v:1 قديم يُرفض بـ400.
  * - GET /api/market/v2/categories: الشجرة بالأسماء والأيقونة والنوع وعدد
  *   المنشور لكل قسم وفرع.
