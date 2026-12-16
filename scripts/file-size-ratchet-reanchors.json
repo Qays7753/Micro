@@ -18914,6 +18914,25 @@
         "trigger": "ci-audit-check BLOCKED GHSA-p4f5-76q4-ffq7 على رأس الموجة 0ca58f9e (تشغيل 49880904618)",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave5-readwrite-corpus-entries",
+      "date": "2026-12-16",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 468,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 3): إدخالات جسم القراءة الثلاثة الجديدة (strings/myListingsKeys.ts وstrings/myListingsAr.ts وmarketMyListingsView.ts) بتصنيفها المؤرخ في أساس READ_LIKE_CORPUS_BASELINE نفسه — النص المتسلسل تاريخياً في الملف وهو الإثبات نفسه (نمط الموجات 1-4 نفسه).",
+      "authorization": {
+        "ownerReview": "بوابة CI الإلزامية للموجة (CI أخضر قبل كل خطوة — أمر الموجة بحرفه)؛ نمط D-04/R10A-F-019 بتصنيف مؤرخ نفس-الـPR",
+        "trigger": "موجة السوق الخامسة — الخطوة 3: مشتقات عرض إعلاناتي وكتالوجها المفصول",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

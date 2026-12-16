@@ -266,6 +266,16 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
   "market/strings/editorAr.ts",
   "market/strings/editorKeys.ts",
+  /* الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 3،
+   * نفس-الـPR 16/12/2026): مشتقات عرض إعلاناتي النقية (marketMyListingsView.ts:
+   * تبويب الحالة والمجموعة والافتراضي وجدول أزرار الصف 3.1 والـmeta — نقية بلا
+   * أي وصول) وكتالوج نصوص إعلاناتي المفصول (strings/myListingsKeys.ts و
+   * strings/myListingsAr.ts — DOC-034: قراءة صرفة)؛ خدمة القائمة نفسها
+   * (marketMyListings.ts) خارج الجسم عمداً بأسماء أفعالها (confirm/delete/pause)
+   * — صنّفت بتصنيف مؤرخ نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
+  "market/marketMyListingsView.ts",
+  "market/strings/myListingsAr.ts",
+  "market/strings/myListingsKeys.ts",
   "market/strings/ar.ts",
   "market/strings/index.ts",
   "market/strings/keys.ts",

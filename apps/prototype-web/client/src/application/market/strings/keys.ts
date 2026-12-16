@@ -11,6 +11,7 @@
  */
 
 import { MK_EDITOR_STRING_KEYS } from "./editorKeys";
+import { MK_MY_LISTINGS_STRING_KEYS } from "./myListingsKeys";
 
 const MK_STRING_KEYS_BASE = [
   // ─── الشاشات والعناوين (الجزء 6) ───
@@ -374,7 +375,11 @@ const MK_STRING_KEYS_BASE = [
   "mk.cb.no_call_device",
 ] as const;
 
-export const MK_STRING_KEYS = [...MK_STRING_KEYS_BASE, ...MK_EDITOR_STRING_KEYS] as const;
+export const MK_STRING_KEYS = [
+  ...MK_STRING_KEYS_BASE,
+  ...MK_EDITOR_STRING_KEYS,
+  ...MK_MY_LISTINGS_STRING_KEYS,
+] as const;
 
 export type MkStringKey = (typeof MK_STRING_KEYS)[number];
 export type MkBaseStringKey = (typeof MK_STRING_KEYS_BASE)[number];

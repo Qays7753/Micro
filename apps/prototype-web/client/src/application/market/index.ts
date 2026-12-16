@@ -191,3 +191,37 @@ export { resizeImageForUpload } from "./marketImageResize";
 export type { ResizedImage } from "./marketImageResize";
 export { eraseLocalEditorDraft, readLocalEditorDraft, writeLocalEditorDraft } from "./marketEditorDraftLocal";
 export type { LocalEditorDraft } from "./marketEditorDraftLocal";
+/* الموجة 5 — إعلاناتي (أمر wave-5.md الخطوة 3): خدمة القائمة والتحويلات
+ * والتحديث السريع S-02، ومشتقات العرض النقية (التبويب والمجموعة والـmeta
+ * وجدول أزرار الصف 3.1). */
+export {
+  MyListingsApiError,
+  confirmListing,
+  deleteListing,
+  fetchMyListings,
+  pauseListing,
+  quickUpdateListing,
+  republishListing,
+  restoreListing,
+} from "./marketMyListings";
+export type {
+  LifecycleResultDto,
+  MyListingRowDto,
+  MyListingsTabId,
+  MyListingsViewDto,
+  QuickUpdateBody,
+} from "./marketMyListings";
+export {
+  ACTION_KEYS,
+  TAB_EMPTY_KEYS,
+  TAB_KEYS,
+  defaultTab,
+  metaLinesOf,
+  moreActionsOf,
+  quickActionOf,
+  rowOpensEditor,
+  statusKeyOf,
+  statusToneOf,
+  tabOfStatus,
+} from "./marketMyListingsView";
+export type { MetaLine, MyListingsAction } from "./marketMyListingsView";
