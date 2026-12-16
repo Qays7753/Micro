@@ -20,6 +20,16 @@ import {
   safetyV2Get,
 } from "./api/marketContactV2.ts";
 import {
+  vendorListingCreateV2,
+  vendorListingDraftGetV2,
+  vendorListingDraftPostV2,
+  vendorListingMediaV2,
+  vendorListingSubmitV2,
+  vendorListingWithdrawV2,
+  vendorProfileGetV2,
+  vendorProfilePostV2,
+} from "./api/marketVendorV2.ts";
+import {
   browseListings,
   checkQuantity,
   listingDetail,
@@ -130,6 +140,61 @@ export function registerMarketRoutes(router: ApiRouter): void {
     command(
       "market-reachability",
       authedRoute((ctx, auth) => reachabilityV2Listing(ctx, auth)),
+    ),
+  );
+  // Market v2 vendor/editor endpoints (wave 4 — docs/market/orders/wave-4.md
+  // §1): the publish scope — all under /api/market/v2/vendor/ (registered +
+  // the market module gate + command for the writes + the admin business
+  // guard inside each handler). The old /api/market/vendor/* routes stay
+  // untouched until wave 8 (governing rule); these write mk_* only.
+  router.get(
+    "api/market/v2/vendor/profile",
+    moduleGated("market", (ctx, auth) => vendorProfileGetV2(ctx, auth)),
+  );
+  router.post(
+    "api/market/v2/vendor/profile",
+    command(
+      "market-vendor-profile-save",
+      moduleGated("market", (ctx, auth) => vendorProfilePostV2(ctx, auth)),
+    ),
+  );
+  router.post(
+    "api/market/v2/vendor/listings",
+    command(
+      "market-listing-create",
+      moduleGated("market", (ctx, auth) => vendorListingCreateV2(ctx, auth)),
+    ),
+  );
+  router.get(
+    "api/market/v2/vendor/listings/:id",
+    moduleGated("market", (ctx, auth) => vendorListingDraftGetV2(ctx, auth)),
+  );
+  router.post(
+    "api/market/v2/vendor/listings/:id",
+    command(
+      "market-listing-draft-save",
+      moduleGated("market", (ctx, auth) => vendorListingDraftPostV2(ctx, auth)),
+    ),
+  );
+  router.post(
+    "api/market/v2/vendor/listings/:id/media",
+    command(
+      "market-listing-media",
+      moduleGated("market", (ctx, auth) => vendorListingMediaV2(ctx, auth)),
+    ),
+  );
+  router.post(
+    "api/market/v2/vendor/listings/:id/submit",
+    command(
+      "market-listing-submit",
+      moduleGated("market", (ctx, auth) => vendorListingSubmitV2(ctx, auth)),
+    ),
+  );
+  router.post(
+    "api/market/v2/vendor/listings/:id/withdraw",
+    command(
+      "market-listing-withdraw",
+      moduleGated("market", (ctx, auth) => vendorListingWithdrawV2(ctx, auth)),
     ),
   );
   router.get("api/market/listings", ctx => browseListings(ctx));

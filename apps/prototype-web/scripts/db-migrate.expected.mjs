@@ -99,7 +99,7 @@ export const B_COLUMNS = {
   mk_category: "icon id is_active kind name_full name_short parent_id sort",
   mk_city: "id name_ar name_latin sort",
   mk_contact_event: "channel created_at id identity_id listing_id",
-  mk_listing: "admin_reason area_id availability category_id city_id condition contact_hours contact_phone created_at deleted_at deliver_city_ids delivery_mode description description_norm id kind last_confirmed_at listing_no made_in_jordan min_qty multiplier payment_methods preferred_channel price price_mode price_note published_at rejection_reason revision_status serves_city_ids status subcategory_id title title_norm unit unit_other updated_at vendor_id views_count whatsapp_mode whatsapp_phone",
+  mk_listing: "admin_reason area_id availability category_id city_id condition contact_hours contact_phone created_at deleted_at deliver_city_ids delivery_mode description description_norm id kind last_confirmed_at listing_no made_in_jordan min_qty multiplier payment_methods preferred_channel price price_mode price_note published_at rejection_reason revision_copy revision_status serves_city_ids status subcategory_id title title_norm unit unit_other updated_at vendor_id views_count whatsapp_mode whatsapp_phone",
   /* الموجة 3 (سوق Micro): حالة سوق الحساب (نصيحة الأمان — MK-15/0033)،
    * وجدول أحداث التواصل 0032 موحداً على mk_contact_event وحذفاً.
    * الموجة 4 (سوق Micro — محرر 0034): عمود بصمة محتوى الرفع

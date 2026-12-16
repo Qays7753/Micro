@@ -23,6 +23,8 @@ export interface MediaObjectRow {
   size_bytes: number;
   status: "pending" | "approved" | "rejected";
   created_at: number;
+  /** بصمة المحتوى SHA-256 (الموجة 4/0034) — null للصفوف الأقدم. */
+  content_hash?: string | null;
 }
 
 function bucket(env: RuntimeEnv<Env>): R2Bucket {
@@ -53,6 +55,10 @@ export async function storeMedia(
   }
   const key = `media/${owner.purpose}/${randomObjectKeySegment()}`;
   await bucket(env).put(key, file.bytes, { httpMetadata: { contentType: file.contentType } });
+  /* بصمة المحتوى SHA-256 (سوق Micro — الموجة 4/ترحيل 0034): منع تكرار
+   * الإعلان يقارن غلاف الإعلان المرسَل بأغلفة إعلانات المورّد الفعّالة —
+   * تُحسب هنا لكل رفع (كل الأغراض؛ العمود قابل للفراغ للصفوف الأقدم). */
+  const contentHash = await sha256Hex(file.bytes);
   const row: MediaObjectRow = {
     id: newId("med", randomToken),
     r2_key: key,
@@ -62,11 +68,12 @@ export async function storeMedia(
     size_bytes: file.bytes.byteLength,
     status: "pending",
     created_at: now,
+    content_hash: contentHash,
   };
   await db
     .prepare(
-      "INSERT INTO media_object (id, r2_key, owner_identity_id, purpose, content_type, size_bytes, status, created_at) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO media_object (id, r2_key, owner_identity_id, purpose, content_type, size_bytes, status, created_at, content_hash) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(
       row.id,
@@ -77,9 +84,21 @@ export async function storeMedia(
       row.size_bytes,
       row.status,
       now,
+      contentHash,
     )
     .run();
   return row;
+}
+
+/** SHA-256 للبايتات (WebCrypto — workerd والاختبار المحلي معاً). */
+async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const view = new Uint8Array(digest);
+  let hex = "";
+  for (const byte of view) {
+    hex += byte.toString(16).padStart(2, "0");
+  }
+  return hex;
 }
 
 export async function findMedia(db: Db, mediaId: string): Promise<MediaObjectRow | null> {
