@@ -1,6 +1,6 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ34 الحالية 0001–0034) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ35 الحالية 0001–0035) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
@@ -110,7 +110,7 @@ export const B_COLUMNS = {
   mk_listing_property_value: "listing_id property_value_id",
   mk_listing_tier: "from_qty id listing_id sort unit_price",
   mk_listing_view: "count day listing_id",
-  mk_notification: "created_at id identity_id kind listing_id params read_at",
+  mk_notification: "created_at dedupe_key id identity_id kind listing_id params read_at",
   mk_property: "category_id id name sort",
   mk_property_value: "id property_id sort value",
   mk_reachability: "answer day identity_id listing_id reason",
@@ -198,7 +198,7 @@ export const B_INDEXES = `
   reconciliation_box_pkey reconciliation_pkey sale_line_pkey sale_pkey supplier_listing_pkey
   supplier_profile_pkey uq_delivery_booking_draft_key uq_delivery_favorite_pair uq_delivery_proposal_open
   uq_driver_profile_driver_no uq_driver_route_price_route uq_manage_migration_applied uq_mk_listing_no
-  uq_mk_report_reporter_listing uq_network_project_owner_ordinal uq_push_identity_endpoint
+  uq_mk_notification_dedupe uq_mk_report_reporter_listing uq_network_project_owner_ordinal uq_push_identity_endpoint
   web_push_subscription_pkey workspace_member_pkey workspace_pkey`
   .trim()
   .split(/\s+/);

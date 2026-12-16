@@ -135,8 +135,8 @@ describe("4ج: 0028 — بيانات الحالة المتوقعة لشواهد 
       .filter(n => n.endsWith(".sql"))
       .sort();
     expect(names[names.length - 1]).toBe(
-      "0034_market_editor.sql",
-    ); /* الموجة 4 (سوق Micro): أضيف 0034_market_editor.sql بعده (محرر السوق — بصمة المحتوى وحد الإعلانات)، فآخر ملف صار 0034. */ /* الموجة 3 (سوق Micro): أضيف 0033_market_detail.sql بعده (تفاصيل السوق — MK-15/16/17)، فآخر ملف صار 0033. */ /* الموجة 2 (سوق Micro): أضيف 0032_market_contact_events.sql بعده (أحداث التواصل — MK-14)، فآخر ملف صار 0032. */ /* الموجة 1 (سوق Micro): أضيف 0031_market_listing_no_start.sql بعده (بداية الترقيم — بلا أي تغيير مخطط)، فآخر ملف صار 0031. */ /* الموجة 0 (سوق Micro): أضيف 0029_market_v2_foundation.sql و0030_market_v2_seed.sql بعده، فآخر ملف صار 0030. */
+      "0035_market_my_listings.sql",
+    ); /* الموجة 5 (سوق Micro): أضيف 0035_market_my_listings.sql بعده (إعلاناتي — مفتاح منع تكرار تنبيهات الحداثة)، فآخر ملف صار 0035. */ /* الموجة 4 (سوق Micro): أضيف 0034_market_editor.sql بعده (محرر السوق — بصمة المحتوى وحد الإعلانات)، فآخر ملف صار 0034. */ /* الموجة 3 (سوق Micro): أضيف 0033_market_detail.sql بعده (تفاصيل السوق — MK-15/16/17)، فآخر ملف صار 0033. */ /* الموجة 2 (سوق Micro): أضيف 0032_market_contact_events.sql بعده (أحداث التواصل — MK-14)، فآخر ملف صار 0032. */ /* الموجة 1 (سوق Micro): أضيف 0031_market_listing_no_start.sql بعده (بداية الترقيم — بلا أي تغيير مخطط)، فآخر ملف صار 0031. */ /* الموجة 0 (سوق Micro): أضيف 0029_market_v2_foundation.sql و0030_market_v2_seed.sql بعده، فآخر ملف صار 0030. */
     for (const file of names) {
       for (const statement of runnerStatements(migrationSql(file))) {
         await client.unsafe(statement);
