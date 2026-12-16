@@ -33,9 +33,11 @@
 @import "./styles/market-contact.css";
 @import "./styles/market-listing.css";
 /* سوق Micro v2 — الموجة 4 (أمر docs/market/orders/wave-4.md الخطوتان 3
- * و4): أنماط محرر النشر S-05/S-06 (الرأس والحقول والرافع والشرائح
- * والمعاينة وشريط الأفعال). */
+ * و4): أنماط محرر النشر S-05/S-06 (الرأس والخطوات والمعاينة وشريط
+ * الأفعال والأوراق) وحقوله (الرافع والشرائح وحقل الاختيار) — قسمة
+ * DOC-034 بعد دخول الملف الموحد شريط WATCH. */
 @import "./styles/market-editor.css";
+@import "./styles/market-editor-fields.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -299,7 +299,9 @@ test(
      * 16/12/2026): 17→18 — أُضيف styles/market-editor.css (محرر النشر
      * S-05/S-06: الرأس والحقول والرافع والشرائح والمعاينة) بنمط نفسه
      * فوق توكنات --vf-* وحدها ونظيف: صفر تحذيرات. */
-    assert.equal(actualGlob.report.length, 18, "the Micro CSS file set must be exactly 18 files");
+    /* الموجة 4 (فصل DOC-034 بعد دخول market-editor.css شريط WATCH): 18→19 —
+     * أنماط الحقول (الرافع والشرائح وحقل الاختيار) في ملفها المفصول. */
+    assert.equal(actualGlob.report.length, 19, "the Micro CSS file set must be exactly 19 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

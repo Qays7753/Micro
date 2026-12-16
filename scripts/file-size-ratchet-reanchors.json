@@ -18866,15 +18866,16 @@
         "band": "SPLIT_NOW"
       },
       "to": {
-        "nbLoc": 1411,
+        "nbLoc": 1419,
         "band": "SPLIT_NOW"
       },
-      "reason": "الموجة 4 (سوق Micro — أمر wave-4.md الخطوتان 3 و4): أُضيف styles/market-editor.css (محرر النشر S-05/S-06) لمجموعة CSS الإنتاجية في أساس تكافؤ stylelint بنمط الموجات نفسه — بيانات حارس موثقة لا منطق تغير.",
+      "reason": "الموجة 4 (سوق Micro — أمر wave-4.md الخطوتان 3 و4): أُضيف styles/market-editor.css ثم قسمة DOC-034 أضافت styles/market-editor-fields.css (حقول المحرر: الرافع والشرائح وحقل الاختيار) لمجموعة CSS الإنتاجية في أساس تكافؤ stylelint بنمط الموجات نفسه — بيانات حارس موثقة لا منطق تغير.",
       "authorization": {
         "ownerReview": "أمر الموجة 4 المكتوب في المستودع (docs/market/orders/wave-4.md) بترخيص المالك عبر DOC-034 — جزء من فرق الموجة 4 في PR #454 نفسه",
         "trigger": "wave-4 editor css joins the frozen stylelint parity fixture set",
         "ocRef": "DOC-034"
-      }
+      },
+      "trigger": "wave-4 editor css + its DOC-034 fields split join the frozen stylelint parity fixture set"
     }
   ]
 }
