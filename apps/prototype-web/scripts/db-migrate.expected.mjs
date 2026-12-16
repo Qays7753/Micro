@@ -1,6 +1,6 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ33 الحالية 0001–0033) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ34 الحالية 0001–0034) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
@@ -94,14 +94,17 @@ export const B_COLUMNS = {
   market_report:
     "created_at details id object_id object_type reason reporter_identity_id resolution_note resolved_at resolved_by status",
   market_saved_item: "created_at identity_id listing_id",
-  media_object: "content_type created_at id owner_identity_id purpose r2_key size_bytes status",
+  media_object: "content_hash content_type created_at id owner_identity_id purpose r2_key size_bytes status",
   mk_area: "city_id id name_ar name_latin sort",
   mk_category: "icon id is_active kind name_full name_short parent_id sort",
   mk_city: "id name_ar name_latin sort",
   mk_contact_event: "channel created_at id identity_id listing_id",
   mk_listing: "admin_reason area_id availability category_id city_id condition contact_hours contact_phone created_at deleted_at deliver_city_ids delivery_mode description description_norm id kind last_confirmed_at listing_no made_in_jordan min_qty multiplier payment_methods preferred_channel price price_mode price_note published_at rejection_reason revision_status serves_city_ids status subcategory_id title title_norm unit unit_other updated_at vendor_id views_count whatsapp_mode whatsapp_phone",
   /* الموجة 3 (سوق Micro): حالة سوق الحساب (نصيحة الأمان — MK-15/0033)،
-   * وجدول أحداث التواصل 0032 موحداً على mk_contact_event وحذفاً. */
+   * وجدول أحداث التواصل 0032 موحداً على mk_contact_event وحذفاً.
+   * الموجة 4 (سوق Micro — محرر 0034): عمود بصمة محتوى الرفع
+   * content_hash على media_object لمنع تكرار الإعلان (الكونسبت §8.7)
+   * — عمود إضافي قابل للفراغ وحده؛ لا جدول ولا فهرس جديد. */
   mk_listing_media: "kind listing_id media_id sort",
   mk_listing_option: "availability id listing_id min_qty name price sort",
   mk_listing_property_value: "listing_id property_value_id",
