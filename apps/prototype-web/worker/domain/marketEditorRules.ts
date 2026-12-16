@@ -25,6 +25,15 @@ export interface FieldError {
 /** وحدة قياس رقمية (سعر/كمية): حتى 3 منازل عشرية، أكبر من الصفر. */
 const NUMERIC_3DP = /^\d{1,11}(\.\d{1,3})?$/;
 
+/** «12.5» → 12500 — وحدات المِلّي الصحيحة (حتى 3 منازل) أو null. */
+function decimalToMilliUnits(value: string): number | null {
+  const match = NUMERIC_3DP.exec(value);
+  if (match === null) return null;
+  const fractionDigits = match[1] === undefined ? "" : match[1].replace(".", "");
+  const whole = Number(value.split(".")[0]);
+  return whole * 1000 + Number(fractionDigits);
+}
+
 /** رقم أردني: خلوي 10 أرقام يبدأ 077/078/079، أو أرضي 9 أرقام يبدأ 02-06 (S-05.3). */
 export function isJordanianPhoneNumber(value: string): boolean {
   return /^(077|078|079)\d{7}$/.test(value) || /^0[2-6]\d{7}$/.test(value);
@@ -255,10 +264,10 @@ export function validateListingForSubmit(
     if (minQty === null || !NUMERIC_3DP.test(minQty) || Number(minQty) <= 0) {
       errors.push(error("minQty", "required"));
     } else if (multiplier !== null && Number(multiplier) > 0) {
-      const min = Number(minQty);
-      const step = Number(multiplier);
-      const ratio = Math.round(min / step);
-      if (ratio * step !== min && Math.abs(ratio * step - min) > 1e-9) {
+      /* قسمة صحيحة بوحدات المِلّي (3 منازل) — بلا تقريب كسري إطلاقاً. */
+      const minMilli = decimalToMilliUnits(minQty);
+      const stepMilli = decimalToMilliUnits(multiplier);
+      if (minMilli !== null && stepMilli !== null && stepMilli > 0 && minMilli % stepMilli !== 0) {
         errors.push(error("minQty", "not_multiple"));
       }
     }
@@ -390,7 +399,7 @@ export function validateListingForSubmit(
     whatsappMode === "same" || (whatsappMode === "other" && textOrNull(input.whatsappPhone) !== null);
   if (hasWhatsapp && input.preferredChannel == null) {
     errors.push(error("preferredChannel", "required")); // إلزامي حين توجد القناتان
-  } else if (!hasWhatsapp && input.preferredChannel !== null && input.preferredChannel !== "call") {
+  } else if (!hasWhatsapp && input.preferredChannel != null && input.preferredChannel !== "call") {
     errors.push(error("preferredChannel", "invalid"));
   }
 

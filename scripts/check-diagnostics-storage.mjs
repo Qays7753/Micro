@@ -118,6 +118,16 @@ export const REGISTERED_ENTRIES = [
     file: path.join(CLIENT_SRC, "application", "market", "marketReachability.ts"),
     reason: "علامة ورقة الوصول لليوم لكل إعلان — M-15 من الخطوة 4 للموجة 3 (سوق Micro، بترخيص DOC-034)",
   },
+  /* الموجة 4 (سوق Micro — أمر docs/market/orders/wave-4.md الخطوة 2،
+   * نفس-الـPR 16/12/2026): المدخل الثامن — مسودة المحرر عند الانقطاع
+   * (S-06/§20: حالة الخطوات والحقول والصور غير المرفوعة تُحفظ على هذا
+   * الجهاز وترتفع عند عودة الاتصال)؛ sessionStorage مسودة واحدة لكل جلسة
+   * تحرير تمحى بالنشر أو الإغلاق — بلا تصدير للبيان أبداً (نمط علامة
+   * مشاهدات الجلسة نفسه). */
+  {
+    file: path.join(CLIENT_SRC, "application", "market", "marketEditorDraftLocal.ts"),
+    reason: "مسودة المحرر على الجهاز عند الانقطاع — S-06 من الخطوة 2 للموجة 4 (سوق Micro، بترخيص DOC-034)",
+  },
 ];
 
 function listClientSourceFiles(repoRoot) {

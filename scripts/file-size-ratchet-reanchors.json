@@ -18799,6 +18799,25 @@
         "trigger": "wave-3 route swap: MarketListingDetail (deleted file) replaced by pages/market/MarketListing",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave4-2026-12-16-readwrite-corpus-editor",
+      "date": "2026-12-16",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 452,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 4 الخطوة 2 (سوق Micro — أمر docs/market/orders/wave-4.md): إدخال أربعة ملفات قراءة جديدة لجسم القراءة (خدمة المحرر وقواعد التحقق والتصغير ومسودة الانقطاع) بتصنيف مؤرخ بنفس-الـPR — نمو بيانات حارس موثق (قائمة الجسم المجمّدة) لا منطق تغير؛ بنمط إدخالات الموجة 3 نفسها.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 4 المكتوب في المستودع (docs/market/orders/wave-4.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرق الموجة 4 في PR #454 نفسه",
+        "trigger": "read-like corpus update — the four wave-4 market client modules joined the frozen readwrite corpus measured 414->452 nbLOC",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

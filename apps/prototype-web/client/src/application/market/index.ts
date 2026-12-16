@@ -152,3 +152,42 @@ export {
   type PendingMarketAction,
 } from "./marketPendingAction";
 export { hasAskedReachabilityToday, markAskedReachabilityToday } from "./marketReachability";
+/* الموجة 4 — النشر (أمر wave-4.md الخطوة 2): خدمة المحرر وقواعد التحقق
+ * والتصغير على الجهاز ومسودة الانقطاع (S-06). */
+export {
+  MarketEditorApiError,
+  attachListingPhoto,
+  createEditorDraft,
+  fetchListingDraft,
+  fetchVendorProfile,
+  putVendorProfile,
+  putListingDraft,
+  removeListingPhoto,
+  reorderListingPhotos,
+  submitListingEditor,
+  uploadEditorImage,
+  withdrawListingEditor,
+} from "./marketEditor";
+export type {
+  EditorContactHours,
+  EditorDraftResponse,
+  EditorGalleryItem,
+  EditorListingDraft,
+  FieldErrorDto,
+  ListingEditorInput,
+  VendorProfileDto,
+  VendorProfileViewDto,
+} from "./marketEditor";
+export {
+  buildEditorCategoryRefs,
+  isJordanianMobileNumber,
+  isJordanianPhoneNumber,
+  validateListingEditorStep,
+  validateListingForSubmitClient,
+  validateVendorProfileInputClient,
+} from "./marketValidation";
+export type { EditorCategoryRefClient, EditorFieldError } from "./marketValidation";
+export { resizeImageForUpload } from "./marketImageResize";
+export type { ResizedImage } from "./marketImageResize";
+export { eraseLocalEditorDraft, readLocalEditorDraft, writeLocalEditorDraft } from "./marketEditorDraftLocal";
+export type { LocalEditorDraft } from "./marketEditorDraftLocal";

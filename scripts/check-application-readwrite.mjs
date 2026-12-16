@@ -248,6 +248,18 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * D-04/R10A-F-019. */
   "market/marketPendingAction.ts",
   "market/marketReachability.ts",
+  /* الموجة 4 (سوق Micro — أمر docs/market/orders/wave-4.md الخطوة 2،
+   * نفس-الـPR 16/12/2026): ثلاثة ملفات جديدة — خدمة المحرر
+   * (marketEditor.ts: قراءات GET وأوامر POST عبر باب الشبكة حصراً) وقواعد
+   * التحقق النقية (marketValidation.ts: نقية بلا أي وصول) والتصغير على
+   * الجهاز (marketImageResize.ts: canvas DOM لا تخزين)؛ وحدتا القراءة
+   * والكتابة المسجلتان (مسودة الانقطاع sessionStorage — حد RV2 المسجل
+   * في حارس التشخيص، الموضع الثامن). صنّفت بتصنيف مؤرخ نفس-الـPR وفق
+   * قاعدة D-04/R10A-F-019. */
+  "market/marketEditor.ts",
+  "market/marketValidation.ts",
+  "market/marketImageResize.ts",
+  "market/marketEditorDraftLocal.ts",
   "market/strings/ar.ts",
   "market/strings/index.ts",
   "market/strings/keys.ts",
