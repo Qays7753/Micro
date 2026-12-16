@@ -28,7 +28,7 @@
         "precacheBytesTotal": 2227078,
         "swRuntimeRawTotal": 29747,
         "entryRawBytes": 134282,
-        "entryGzipNormBytes": 40166
+        "entryGzipNormBytes": 40171
       },
       "counts": {
         "lazyJsCount": 161,
@@ -58,7 +58,7 @@
         "precacheBytesTotal": 2227168,
         "swRuntimeRawTotal": 29747,
         "entryRawBytes": 134282,
-        "entryGzipNormBytes": 40166
+        "entryGzipNormBytes": 40171
       },
       "counts": {
         "lazyJsCount": 161,
@@ -88,7 +88,7 @@
         "precacheBytesTotal": 2227168,
         "swRuntimeRawTotal": 29747,
         "entryRawBytes": 134282,
-        "entryGzipNormBytes": 40166
+        "entryGzipNormBytes": 40171
       },
       "counts": {
         "lazyJsCount": 161,
