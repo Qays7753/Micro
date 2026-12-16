@@ -83,7 +83,9 @@ export function EditorStepOne({
   const mainSelected =
     categoryId !== null ? categories.find(category => category.id === categoryId) : undefined;
   const kind = effectiveKind(categories, input.categoryId, input.kind ?? null);
-  const showKindQuestion = mainSelected !== undefined && mainSelected.kind === "both";
+  /* «أخرى» (وكل قسم غير منتج/خدمة): سؤال النوع (قرار 20). */
+  const showKindQuestion =
+    mainSelected !== undefined && mainSelected.kind !== "product" && mainSelected.kind !== "service";
   const mainId = categoryId;
 
   /* خصائص القسم الرئيسي (§6.3) — تُحمَّل مرة لكل قسم وتُحفظ في الذاكرة. */

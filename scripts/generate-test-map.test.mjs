@@ -28,7 +28,6 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
        * يستورد الصفحة) فتُرفع MarketEditor من هذه القائمة عندها
        * (نمط إعلان MarketSearchResults في الموجة 1 نفسه)؛ الأجزاء
        * كأجزاء M-09 المقسولة تُغطى عبر اختبار الصفحة نفسها. */
-      "pages/market/MarketEditor.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",

@@ -342,10 +342,18 @@ export function useMarketEditorState(listingId: string | null) {
       };
     } catch (error) {
       if (!(error instanceof MarketEditorApiError)) return { kind: "offline" };
-      if (error.status === 409 && error.code === "duplicate" && error.duplicateOf !== null) {
+      /* رموز الخادم الكانونية (marketVendorV2): listing_duplicate و
+       * listing_limit_reached — والتطابق على البنية لا على اللفظ. */
+      if (
+        error.status === 409 &&
+        (error.code === "duplicate" || error.code === "listing_duplicate") &&
+        error.duplicateOf !== null
+      ) {
         return { kind: "duplicate", title: error.duplicateOf.title, id: error.duplicateOf.id };
       }
-      if (error.status === 409 && error.code === "limit") return { kind: "limit", activeListings: 0 };
+      if (error.status === 409 && (error.code === "limit" || error.code === "listing_limit_reached")) {
+        return { kind: "limit", activeListings: 0 };
+      }
       if (error.status === 410) return { kind: "unavailable" };
       return { kind: "offline" };
     }
