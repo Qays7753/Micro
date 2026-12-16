@@ -16,6 +16,7 @@ import {
   Briefcase,
   BrickWall,
   Brush,
+  Camera,
   Check,
   ChevronDown,
   CircleCheck,
@@ -28,6 +29,7 @@ import {
   Droplet,
   Factory,
   Flag,
+  GripVertical,
   HardHat,
   History,
   Info,
@@ -54,6 +56,9 @@ import {
   Wrench,
   X,
   type LucideIcon,
+  Image,
+  Minus,
+  Trash2,
 } from "lucide-react";
 
 /** جدول 3.7 — اسم الأيقونة في قاعدة البيانات (Phosphor) → مكافئ lucide. */
@@ -128,4 +133,12 @@ export const MARKET_ICONS = {
   forward: ArrowLeft,
   info: Info,
   prohibit: Ban,
+  /* الموجة 4 (سوق Micro — أمر wave-4.md الخطوة 3؛ مظلة MK-11 نفسها):
+   * أقرب مكافئ lucide لعناصر المحرر — الكاميرا والصورة والإمساك والحذف
+   * والناقص والسهمان لتقديم الصورة وتأخيرها. */
+  camera: Camera,
+  image: Image,
+  grip: GripVertical,
+  trash: Trash2,
+  minus: Minus,
 } as const;

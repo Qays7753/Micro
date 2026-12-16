@@ -10,7 +10,9 @@
  * بـ tf() — أي متغير ناقص يرمي فشلاً مغلقاً (لا نص افتراضي ولا سقوط صامت).
  */
 
-export const MK_STRING_KEYS = [
+import { MK_EDITOR_STRING_KEYS } from "./editorKeys";
+
+const MK_STRING_KEYS_BASE = [
   // ─── الشاشات والعناوين (الجزء 6) ───
   "mk.s.market", // «السوق» — مربع M-01 وهو h1
   "mk.s.all_categories", // «كل الأقسام» — M-02 وبلاطة M-01 الأخيرة
@@ -372,4 +374,7 @@ export const MK_STRING_KEYS = [
   "mk.cb.no_call_device",
 ] as const;
 
+export const MK_STRING_KEYS = [...MK_STRING_KEYS_BASE, ...MK_EDITOR_STRING_KEYS] as const;
+
 export type MkStringKey = (typeof MK_STRING_KEYS)[number];
+export type MkBaseStringKey = (typeof MK_STRING_KEYS_BASE)[number];

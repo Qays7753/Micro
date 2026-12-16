@@ -260,6 +260,12 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "market/marketValidation.ts",
   "market/marketImageResize.ts",
   "market/marketEditorDraftLocal.ts",
+  /* الموجة 4 (الخطوة 3، نفس-الـPR 16/12/2026): فصل DOC-034 لكتالوج نصوص
+   * المحرر والنشر بعد أن دخل الكتالوج الموحد شريط WATCH — القاعدة نفسها:
+   * مفاتيح ونصوص قراءة صرفة بلا أي وصول كتابة، صنّفا بتصنيف مؤرخ
+   * نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
+  "market/strings/editorAr.ts",
+  "market/strings/editorKeys.ts",
   "market/strings/ar.ts",
   "market/strings/index.ts",
   "market/strings/keys.ts",

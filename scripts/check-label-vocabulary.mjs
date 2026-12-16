@@ -32,7 +32,8 @@ import { ROOT } from "./check-runtime-cycles.mjs";
 
 const DOMAIN_NUMERIC = path.join("src", "domain", "shared", "numeric.ts");
 const CLIENT_SRC = path.join("apps", "prototype-web", "client", "src");
-const TEST_PAT = /\.(test|spec|dom\.test|ui\.test|contract\.test|characterization\.test|mutation\.test)\.[cm]?[jt]sx?$/;
+const TEST_PAT =
+  /\.(test|spec|dom\.test|ui\.test|contract\.test|characterization\.test|mutation\.test)\.[cm]?[jt]sx?$/;
 const SOURCE_EXT = new Set([".ts", ".tsx"]);
 
 /** استخراج خريطة FIELD_LABELS_ar من ملف الدومين (AST — أزواج مفاتيح/قيم). */
@@ -43,10 +44,19 @@ export function extractDomainLabels(repoRoot) {
   const visit = node => {
     if (ts.isVariableStatement(node)) {
       for (const decl of node.declarationList.declarations) {
-        if (ts.isIdentifier(decl.name) && decl.name.text === "FIELD_LABELS_AR" && decl.initializer && ts.isObjectLiteralExpression(decl.initializer)) {
+        if (
+          ts.isIdentifier(decl.name) &&
+          decl.name.text === "FIELD_LABELS_AR" &&
+          decl.initializer &&
+          ts.isObjectLiteralExpression(decl.initializer)
+        ) {
           const labels = {};
           for (const prop of decl.initializer.properties) {
-            if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name) && ts.isStringLiteral(prop.initializer)) {
+            if (
+              ts.isPropertyAssignment(prop) &&
+              ts.isIdentifier(prop.name) &&
+              ts.isStringLiteral(prop.initializer)
+            ) {
               labels[prop.name.text] = prop.initializer.text;
             }
           }
@@ -126,11 +136,16 @@ export const PINNED_LABEL_LITERALS = {
    * ولا يوحَّد): الكتالوج نبع نصوص مانج المستقل عن معجم المجال. تصحيح
    * M1.9a المعتمد من المالك. */
   "application/manage/strings/ar.ts": {
-    "الكمية": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.quantity)؛ تطابق بايت عرضي مع تسمية المجال quantity؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
-    "اسم العميل": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.customer)؛ تطابق بايت عرضي مع تسمية المجال customerName؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
-    "المبلغ": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.amount)؛ تطابق بايت عرضي مع تسمية المجال amountMinor؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
-    "اسم المورد": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.supplier)؛ تطابق بايت عرضي مع تسمية المجال supplierName؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
-    "الاسم": "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.name)؛ تطابق بايت عرضي مع تسمية المجال name؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+    الكمية:
+      "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.quantity)؛ تطابق بايت عرضي مع تسمية المجال quantity؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+    "اسم العميل":
+      "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.customer)؛ تطابق بايت عرضي مع تسمية المجال customerName؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+    المبلغ:
+      "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.amount)؛ تطابق بايت عرضي مع تسمية المجال amountMinor؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+    "اسم المورد":
+      "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.supplier)؛ تطابق بايت عرضي مع تسمية المجال supplierName؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
+    الاسم:
+      "variant — قيمة مواصفة §10 حرفية في كتالوج مانج (f.name)؛ تطابق بايت عرضي مع تسمية المجال name؛ يسجل ولا يوحَّد (M1.8/M1.9a)",
   },
   /* ديليفري v2 — الجزء 3أ من خطة التسليم (نفس-الـPR 06/12/2026): قيمتا
    * «الاسم» و«السبب» في كتالوج نصوص ديليفري v2 (d13.name وa07.reason) —
@@ -144,10 +159,14 @@ export const PINNED_LABEL_LITERALS = {
    * مع تسميتي المجال note وamountMinor؛ تصنيف variant (يسجل ولا يوحَّد) بنمط
    * 3أ/M1.8/M1.9a نفسه. */
   "application/delivery/strings/ar.ts": {
-    "الاسم": "variant — قيمة المواصفة §9/D-13 حرفية في كتالوج ديليفري v2 (d13.name)؛ تطابق بايت عرضي مع تسمية المجال name؛ يسجل ولا يوحَّد (ديليفري v2 3أ)",
-    "السبب": "variant — قيمة المواصفة §10/A-07 حرفية في كتالوج ديليفري v2 (a07.reason)؛ تطابق بايت عرضي مع تسمية المجال reason؛ يسجل ولا يوحَّد (ديليفري v2 3أ)",
-    "الوصف": "variant — قيمة المواصفة §9/O-05 حرفية في كتالوج ديليفري v2 (o05.load_description — وصف الحمولة، القسم الرابع من أقسام النموذج الستة)؛ تطابق بايت عرضي مع تسمية المجال note؛ يسجل ولا يوحَّد (ديليفري v2 3ب)",
-    "المبلغ": "variant — قيمة المواصفة §9/O-05 حرفية في كتالوج ديليفري v2 (o05.cod_amount — مبلغ الاستلام عند التسليم، القسم الخامس)؛ تطابق بايت عرضي مع تسمية المجال amountMinor؛ يسجل ولا يوحَّد (ديليفري v2 3ب)",
+    الاسم:
+      "variant — قيمة المواصفة §9/D-13 حرفية في كتالوج ديليفري v2 (d13.name)؛ تطابق بايت عرضي مع تسمية المجال name؛ يسجل ولا يوحَّد (ديليفري v2 3أ)",
+    السبب:
+      "variant — قيمة المواصفة §10/A-07 حرفية في كتالوج ديليفري v2 (a07.reason)؛ تطابق بايت عرضي مع تسمية المجال reason؛ يسجل ولا يوحَّد (ديليفري v2 3أ)",
+    الوصف:
+      "variant — قيمة المواصفة §9/O-05 حرفية في كتالوج ديليفري v2 (o05.load_description — وصف الحمولة، القسم الرابع من أقسام النموذج الستة)؛ تطابق بايت عرضي مع تسمية المجال note؛ يسجل ولا يوحَّد (ديليفري v2 3ب)",
+    المبلغ:
+      "variant — قيمة المواصفة §9/O-05 حرفية في كتالوج ديليفري v2 (o05.cod_amount — مبلغ الاستلام عند التسليم، القسم الخامس)؛ تطابق بايت عرضي مع تسمية المجال amountMinor؛ يسجل ولا يوحَّد (ديليفري v2 3ب)",
   },
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): محرر حجز v1
    * (pages/DeliveryBookingEditor.tsx) غادر الشجرة بملفه مع صفحات v1
@@ -159,7 +178,7 @@ export const PINNED_LABEL_LITERALS = {
    * حقل كمية البند (jsx-text) وaria-label أجر الساعة (string-literal)، بنمط
    * MaterialSheet/CatalogTemplatesSection نفسه؛ تصنيف موثق في نفس الـPR. */
   "components/planning/LegacyEstimateEditor.tsx": {
-    "الكمية": "owner-gated display — تسمية حقل الكمية؛ R2/STR-106",
+    الكمية: "owner-gated display — تسمية حقل الكمية؛ R2/STR-106",
     "أجر الساعة": "owner-gated display — aria-label لحقل أجر الساعة؛ R2/STR-106",
   },
   "pages/CostCalculator.tsx": {
@@ -174,17 +193,20 @@ export const PINNED_LABEL_LITERALS = {
    * نص المواصفة أ.7/أ.8 حرفي؛ تطابق بايت عرضي مع تسمية المجال reason؛
    * تصنيف variant بنمط كتالوجي ديليفري v2/مانج أعلاه (يسجل ولا يوحَّد). */
   "pages/admin/AdminAuditPage.tsx": {
-    "السبب": "variant — عمود السبب المختصر في جدول السجل (أ.7: «والسبب مختصراً»)؛ تطابق بايت عرضي مع تسمية المجال reason؛ يسجل ولا يوحَّد (لوحة الإدارة الخطوة 3)",
+    السبب:
+      "variant — عمود السبب المختصر في جدول السجل (أ.7: «والسبب مختصراً»)؛ تطابق بايت عرضي مع تسمية المجال reason؛ يسجل ولا يوحَّد (لوحة الإدارة الخطوة 3)",
   },
   /* لوحة الإدارة — الخطوة 5 (أ.6، 12/12/2026): تسمية «الاسم» في صفحة
    * الشخص — بند البيانات حرفياً من نص المواصفة أ.6 («الاسم، وإيميل
    * Google…»)؛ تطابق بايت عرضي مع تسمية المجال name؛ تصنيف variant بنمط
    * كتالوجي ديليفري v2/مانج أعلاه (يسجل ولا يوحَّد). */
   "pages/admin/AdminPersonPage.tsx": {
-    "الاسم": "variant — بند «الاسم» في بيانات صفحة الشخص (أ.6: «الاسم، وإيميل Google، والهاتف…»)؛ تطابق بايت عرضي مع تسمية المجال name؛ يسجل ولا يوحَّد (لوحة الإدارة الخطوة 5)",
+    الاسم:
+      "variant — بند «الاسم» في بيانات صفحة الشخص (أ.6: «الاسم، وإيميل Google، والهاتف…»)؛ تطابق بايت عرضي مع تسمية المجال name؛ يسجل ولا يوحَّد (لوحة الإدارة الخطوة 5)",
   },
   "pages/admin/AdminSettingsPage.tsx": {
-    "السبب": "variant — حقل السبب الإلزامي في ورقة «غيّر {الاسم}؟» (أ.8/أ.14.4)؛ تطابق بايت عرضي مع تسمية المجال reason؛ يسجل ولا يوحَّد (لوحة الإدارة الخطوة 3)",
+    السبب:
+      "variant — حقل السبب الإلزامي في ورقة «غيّر {الاسم}؟» (أ.8/أ.14.4)؛ تطابق بايت عرضي مع تسمية المجال reason؛ يسجل ولا يوحَّد (لوحة الإدارة الخطوة 3)",
   },
   /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 2،
    * نفس-الـPR 16/12/2026): تسميات كتالوج السوق الحرفية من نص المواصفة
@@ -193,9 +215,21 @@ export const PINNED_LABEL_LITERALS = {
    * quantity/unitPriceMinor/note؛ تصنيف variant بنمط الكتالوج (يسجل ولا
    * يوحَّد — نص المواصفة حرفي لا تسمية دومين). */
   "application/market/strings/ar.ts": {
-    "الكمية": "variant — تسمية حقل الحاسقة (المواصفة M-09 البند 6: «حقل «الكمية» بالوحدة»)؛ تطابق بايت عرضي مع تسمية المجال quantity؛ يسجل ولا يوحَّد (سوق Micro الموجة 3)",
-    "سعر الوحدة": "variant — عمود جدول الشرائح (المواصفة 2.1.4: عمودا «الكمية» و«سعر الوحدة»)؛ تطابق بايت عرضي مع تسمية المجال unitPriceMinor؛ يسجل ولا يوحَّد (سوق Micro الموجة 3)",
-    "الوصف": "variant — عنوان قسم الوصف (المواصفة M-09 البند 10)؛ تطابق بايت عرضي مع تسمية المجال note؛ يسجل ولا يوحَّد (سوق Micro الموجة 3)",
+    الكمية:
+      "variant — تسمية حقل الحاسقة (المواصفة M-09 البند 6: «حقل «الكمية» بالوحدة»)؛ تطابق بايت عرضي مع تسمية المجال quantity؛ يسجل ولا يوحَّد (سوق Micro الموجة 3)",
+    "سعر الوحدة":
+      "variant — عمود جدول الشرائح (المواصفة 2.1.4: عمودا «الكمية» و«سعر الوحدة»)؛ تطابق بايت عرضي مع تسمية المجال unitPriceMinor؛ يسجل ولا يوحَّد (سوق Micro الموجة 3)",
+    الوصف:
+      "variant — عنوان قسم الوصف (المواصفة M-09 البند 10)؛ تطابق بايت عرضي مع تسمية المجال note؛ يسجل ولا يوحَّد (سوق Micro الموجة 3)",
+  },
+  /* الموجة 4 (سوق Micro — أمر docs/market/orders/wave-4.md الخطوة 3،
+   * نفس-الـPR 16/12/2026): فصل DOC-034 لكتالوج نصوص المحرر والنشر —
+   * تسمية حقل «الوصف» في جدول S-05.1 حرفية من نص المواصفة نفسه؛ تطابق
+   * بايت عرضي مع تسمية المجال note؛ تصنيف variant بنمط الكتالوج الأساس
+   * (يسجل ولا يوحَّد — نص المواصفة حرفي لا تسمية دومين). */
+  "application/market/strings/editorAr.ts": {
+    الوصف:
+      "variant — تسمية حقل الوصف في جدول S-05.1 (المحور 1 «الإعلان»)؛ تطابق بايت عرضي مع تسمية المجال note؛ يسجل ولا يوحَّد (سوق Micro الموجة 4)",
   },
 };
 
@@ -239,7 +273,10 @@ export function checkLabelVocabulary(repoRoot) {
       }
     }
   }
-  const pinnedEntries = Object.values(PINNED_LABEL_LITERALS).reduce((sum, m) => sum + Object.keys(m).length, 0);
+  const pinnedEntries = Object.values(PINNED_LABEL_LITERALS).reduce(
+    (sum, m) => sum + Object.keys(m).length,
+    0,
+  );
   return {
     ok: violations.length === 0,
     violations,
@@ -265,7 +302,8 @@ function main() {
     process.exit(1);
   }
   console.log(
-    `label-vocabulary: PASS — ${stats.domainLabels} تسمية دومين كنونية؛ ${stats.scanned} ملف إنتاج زُرع؛ ${stats.pinnedEntries} مدخلًا مثبتًا مصنفًا يغطي ${stats.pinnedLive} موضعًا حيًّا (owner-gated/variant — راتشة OD-LABEL: التكرار الجديد يُرفض حتى يصنف)` + `؛ مستهلك طبقة التطبيق الوحيد المحايد (agreementPresentation) حُذف بملفه في جرد الحذف M6.1 (2026-11-28) فلا مستهلك تطبيقي حيًّا لمعجم المجال اليوم — القاموس الدوميني باقٍ مصدرًا كنونيًّا كما هو`
+    `label-vocabulary: PASS — ${stats.domainLabels} تسمية دومين كنونية؛ ${stats.scanned} ملف إنتاج زُرع؛ ${stats.pinnedEntries} مدخلًا مثبتًا مصنفًا يغطي ${stats.pinnedLive} موضعًا حيًّا (owner-gated/variant — راتشة OD-LABEL: التكرار الجديد يُرفض حتى يصنف)` +
+      `؛ مستهلك طبقة التطبيق الوحيد المحايد (agreementPresentation) حُذف بملفه في جرد الحذف M6.1 (2026-11-28) فلا مستهلك تطبيقي حيًّا لمعجم المجال اليوم — القاموس الدوميني باقٍ مصدرًا كنونيًّا كما هو`,
   );
 }
 

@@ -18818,6 +18818,25 @@
         "trigger": "read-like corpus update — the four wave-4 market client modules joined the frozen readwrite corpus measured 414->452 nbLOC",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave4-2026-12-16-readwrite-corpus-editor-strings-split",
+      "date": "2026-12-16",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 458,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 4 الخطوة 3 (سوق Micro — أمر docs/market/orders/wave-4.md): فصل DOC-034 لكتالوج نصوص المحرر والنشر (editorAr.ts وeditorKeys.ts بعد أن دخل الكتالوج الموحد شريط WATCH عند 574 nbLOC) — الملفان قراءة صرفة دخلا جسم القراءة بتصنيف مؤرخ بنفس-الـPR؛ نمو بيانات حارس موثق لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 4 المكتوب في المستودع (docs/market/orders/wave-4.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرق الموجة 4 في PR #454 نفسه",
+        "trigger": "read-like corpus update — the wave-4 step-3 strings-catalog split joined the frozen readwrite corpus measured 452->458 nbLOC",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

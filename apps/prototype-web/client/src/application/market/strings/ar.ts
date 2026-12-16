@@ -6,9 +6,10 @@
  * السوق العربية في الواجهة — لا نص عربي حرفي خارج الكتالوج في نطاق السوق.
  * المتغيرات {هكذا} كما سمّتها المواصفة نفسها وتُعوّض بـ tf().
  */
-import type { MkStringKey } from "./keys";
+import type { MkBaseStringKey, MkStringKey } from "./keys";
+import { MK_STRINGS_AR_EDITOR } from "./editorAr";
 
-export const MK_STRINGS_AR: Record<MkStringKey, string> = {
+const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   // ─── الشاشات والعناوين (الجزء 6) ───
   "mk.s.market": "السوق",
   "mk.s.all_categories": "كل الأقسام",
@@ -368,4 +369,9 @@ export const MK_STRINGS_AR: Record<MkStringKey, string> = {
   "mk.cb.sheet_title": "التواصل على {القناة}",
   "mk.cb.region": "التواصل مع {الاسم}",
   "mk.cb.no_call_device": "هذا الجهاز لا يتصل — انسخ الرقم واتصل من هاتفك.",
+};
+
+export const MK_STRINGS_AR: Record<MkStringKey, string> = {
+  ...MK_STRINGS_AR_BASE,
+  ...MK_STRINGS_AR_EDITOR,
 };
