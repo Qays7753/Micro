@@ -18876,6 +18876,44 @@
         "ocRef": "DOC-034"
       },
       "trigger": "wave-4 editor css + its DOC-034 fields split join the frozen stylelint parity fixture set"
+    },
+    {
+      "id": "market-wave5-vite738-surfaces-reanchor",
+      "date": "2026-12-16",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 121,
+        "band": "NORMAL"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md): إرساء أمني للترقية vite 7.3.7→7.3.8 (GHSA-p4f5-76q4-ffq7 — خادم التطوير المكشوف للشبكة يسمح تنفيذ كود بعيد؛ حاسم في pnpm audit وبلا سجل استثناء بنمط MK-22) بالقياس المباشر للبيئات الثلاث في نفس-الـPR عند رأس الموجة 0ca58f9e: النمو كله من رقعة vite وحدها (lazy +12 خاماً و+4 gzipNorm وprecache +18 محلياً/+18 سحابياً وsw +6 ومدخل +6 خاماً) — ونص البروفنسنس في الملف هو الإثبات نفسه (طوله هو النمو).",
+      "authorization": {
+        "ownerReview": "بوابة CI الإلزامية للموجة (CI أخضر قبل كل خطوة — أمر الموجة بحرفه)؛ نمط MK-22: إعلان الأمان يعالج بالترقية لا بسجل استثناء",
+        "trigger": "ci-audit-check BLOCKED GHSA-p4f5-76q4-ffq7 على رأس الموجة 0ca58f9e (تشغيل 49880904618 بعد ثلاث محاولات)",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave5-vite738-vendored-braces-baseline",
+      "date": "2026-12-16",
+      "path": "scripts/vendored-braces-baseline.json",
+      "from": {
+        "nbLoc": 51,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 55,
+        "band": "NORMAL"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md): إعادة إرساء جرد النسخ المدمجة لbraces مع الترقية الأمنية vite 7.3.7→7.3.8 (GHSA-p4f5-76q4-ffq7) التي نقلت الرسم إلى vite 7.3.8 مع rollup 4.71.1 — النسخ المدمجة الأربع نفسها في الملفات نفسها (أعمدة الإصدار وحدها تحدثت) والملاحظة المؤرخة للتغيير أضيفت؛ النمو نص توثيق لا سطر حراسة.",
+      "authorization": {
+        "ownerReview": "بوابة CI الإلزامية للموجة (CI أخضر قبل كل خطوة — أمر الموجة بحرفه)؛ نمط MK-22: الإصلاح بالترقية لا الاستثناء",
+        "trigger": "ci-audit-check BLOCKED GHSA-p4f5-76q4-ffq7 على رأس الموجة 0ca58f9e (تشغيل 49880904618)",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }
