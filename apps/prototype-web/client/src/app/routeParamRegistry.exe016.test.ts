@@ -125,6 +125,13 @@ const DOCUMENTED_PARAMS: Readonly<Record<string, string>> = {
   jordan: "الموجة 2 (سوق Micro): مفتاح «صنع في الأردن» مفعّل في M-03/M-04 (jordan=1)",
   sort: "الموجة 2 (سوق Micro): الترتيب المطبق في M-03/M-04 (newest/nearest/most_contacted — §10.4)",
   my: "الموجة 2 (سوق Micro): «منطقتي» للزائر في رابط الصفحة (my=cityId[,areaId] — MK-13؛ للمسجل في الخادم)",
+  /* الموجة 4 (سوق Micro — أمر docs/market/orders/wave-4.md الخطوة 4،
+   * نفس-الـPR 16/12/2026): وضع المعاينة S-06 — «اعرض الإعلان كما سيظهر»
+   * من المحرر يفتح M-09 بمسودة مالكه (?preview=1): يُكرَّم للمالك حصراً
+   * (الشريط معطل بسطر «للمعاينة فقط.») وقيمة عرض تُقرأ عند الفتح فقط
+   * ولا تدخل أي حالة محفوظة. */
+  preview:
+    "الموجة 4 (سوق Micro): وضع المعاينة S-06 في M-09 (?preview=1 — من «اعرض الإعلان كما سيظهر» في المحرر؛ للمالك حصراً)",
 };
 
 const PRODUCTION_DIRS = ["../pages", "../app", "../components", "../application"];
