@@ -22,7 +22,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useParams } from "wouter";
+import { useLocation, useParams, useSearch } from "wouter";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -64,6 +64,17 @@ import {
 } from "./marketListingParts";
 import { useListingContactFlow } from "./marketListingContact";
 
+/** وضع المعاينة من رابط المحرر (?preview=1) — يكرَّم للمالك وحده. */
+function isOwnerPreview(search: string): boolean {
+  /* يتقبل الجزء أو الكل — وسيط الاختبار يمرر المسار كاملاً. */
+  const query = search.includes("?") ? search.slice(search.indexOf("?") + 1) : search;
+  try {
+    return new URLSearchParams(query).get("preview") === "1";
+  } catch {
+    return false;
+  }
+}
+
 type DetailState =
   | { kind: "loading" }
   | { kind: "ready"; detail: ListingDetailDto; owner: OwnerListingDetailDto | null }
@@ -72,6 +83,11 @@ type DetailState =
 export default function MarketListing() {
   const { id = "" } = useParams<{ id: string }>();
   const [location, navigate] = useLocation();
+  /* الموجة 4 (أمر wave-4.md الخطوة 4 — S-06): وضع المعاينة — يفتحه المحرر
+   * على «اعرض الإعلان كما سيظهر»؛ للمالك حصراً (مسودته): الشريط معطل
+   * بسطر «للمعاينة فقط.» بدل شريط المالك. */
+  const searchParams = useSearch();
+  const preview = isOwnerPreview(searchParams);
   const { session, signIn } = useNetworkSession();
   const [state, setState] = useState<DetailState>({ kind: "loading" });
   const [similar, setSimilar] = useState<BrowseListingCardDto[]>([]);
@@ -267,7 +283,7 @@ export default function MarketListing() {
         <p className="market-fixed-line">{t("mk.d.broker_note")}</p>
       </div>
 
-      {isOwner ? (
+      {isOwner && !preview ? (
         <div className="market-owner-bar">
           {/* الموجة 4 (أمر wave-4.md الخطوة 4): «تحديث سريع» يفتح ورقة S-02
            * المؤجلة إلى الموجة 5 — يظهر معطلاً حتى موجتها (تعليق wave 5). */}
@@ -294,7 +310,9 @@ export default function MarketListing() {
           key={contact.revealedPhone ?? "known"}
           onBeforeOpen={contact.onBeforeOpen}
           gate={contact.contactGate}
-          status={null}
+          /* وضع المعاينة (S-06): الزران معطلان والسطر «للمعاينة فقط.». */
+          disabled={preview}
+          status={preview ? { text: t("mk.ed.preview_only") } : null}
         />
       )}
 

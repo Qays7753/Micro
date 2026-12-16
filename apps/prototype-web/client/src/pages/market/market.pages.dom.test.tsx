@@ -526,6 +526,22 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     expect(wouterState.path).toBe("/market/vendor/listing/lst_1/edit");
   });
 
+  it("وضع المعاينة (الموجة 4 — S-06): ?preview=1 للمالك — الشريط معطل بسطر «للمعاينة فقط.»", async () => {
+    sessionState.session.authenticated = true;
+    detailRoutes({ owner: ownerPayload() });
+    wouterState.path = "/market/listing/lst_1?preview=1";
+    wouterState.params = { id: "lst_1" };
+    render(<MarketListing />);
+    await waitFor(() => {
+      expect(screen.getByTestId("market-contact-bar")).toBeTruthy();
+    });
+    /* الزران معطلان والسطر تحتهما «للمعاينة فقط.» (S-06) — بلا شريط المالك. */
+    expect((screen.getByTestId("market-contact-call") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("market-contact-status").textContent).toContain("للمعاينة فقط.");
+    expect(screen.queryByTestId("market-owner-edit")).toBeNull();
+    expect(screen.queryByTestId("market-detail-save")).toBeNull();
+  });
+
   it("ورقة more للمالك فيها «شارك» وحدها (بلا بلاغ)", async () => {
     sessionState.session.authenticated = true;
     detailRoutes({ owner: ownerPayload() });
