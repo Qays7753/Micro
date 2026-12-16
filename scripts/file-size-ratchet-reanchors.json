@@ -18837,6 +18837,44 @@
         "trigger": "read-like corpus update — the wave-4 step-3 strings-catalog split joined the frozen readwrite corpus measured 452->458 nbLOC",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave4-2026-12-16-microrouter-editor-routes",
+      "date": "2026-12-16",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 4 الخطوة 4 (سوق Micro — أمر docs/market/orders/wave-4.md): محرر النشر S-05 الجديد يأخذ /market/vendor/new (تعليق توثيقي موجه بخمسة أسطر) ومسار التعديل الجديد /market/vendor/listing/:id/edit — سطران للتعريف وسطر للمسار الجديد؛ القديم يبقى على /market/vendor/:id حتى الموجة 8. النمو الصافي 6 أسطر فوق إرساء الموجة 3 (530→676).",
+      "authorization": {
+        "ownerReview": "أمر الموجة 4 المكتوب في المستودع (docs/market/orders/wave-4.md) بترخيص المالك عبر DOC-034 — جزء من فرق الموجة 4 في PR #454 نفسه",
+        "trigger": "wave-4 step-4 routes: the new editor takes /market/vendor/new and adds /market/vendor/listing/:id/edit",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave4-2026-12-16-stylelint-fixture-editor-css",
+      "date": "2026-12-16",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1411,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 4 (سوق Micro — أمر wave-4.md الخطوتان 3 و4): أُضيف styles/market-editor.css (محرر النشر S-05/S-06) لمجموعة CSS الإنتاجية في أساس تكافؤ stylelint بنمط الموجات نفسه — بيانات حارس موثقة لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 4 المكتوب في المستودع (docs/market/orders/wave-4.md) بترخيص المالك عبر DOC-034 — جزء من فرق الموجة 4 في PR #454 نفسه",
+        "trigger": "wave-4 editor css joins the frozen stylelint parity fixture set",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

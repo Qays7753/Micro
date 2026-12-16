@@ -1,14 +1,61 @@
 /**
  * عناصر تحكم المحرر المشتركة (سوق Micro — الموجة 4، أمر
- * docs/market/orders/wave-4.md الخطوة 3): StepProgress (شريط التقدم الرفيع
- * بأربعة أجزاء — S-05)، وTimePicker (حقل وقت «من/إلى» بصيغة HH:MM)،
- * وObjectRow (صف الكائن: بادئ/عنوان/سطر/نهاية — 2.1.9/الاختيارات)،
- * وQuantityStepper (مقياس الكمية بخطوة المضاعف — نمط حاسبة الموجة 3 نفسه
- * مُفصلاً ليستعمله باني الشرائح). النصوص من كتالوج mk.* حصراً.
+ * docs/market/orders/wave-4.md الخطوة 3، والخطوة 4): StepProgress (شريط
+ * التقدم الرفيع بأربعة أجزاء — S-05)، وTimePicker (حقل وقت «من/إلى»
+ * بصيغة HH:MM)، وObjectRow (صف الكائن: بادئ/عنوان/سطر/نهاية —
+ * 2.1.9/الاختيارات)، وQuantityStepper (مقياس الكمية بخطوة المضاعف — نمط
+ * حاسبة الموجة 3 نفسه)، وChoiceField (حقل الاختيار الذي يفتح ورقة —
+ * 2.2.4: نص بوضع القراءة وسهم نهاية، والضغط في أي مكان يفتح الورقة).
+ * النصوص من كتالوج mk.* حصراً.
  */
 
 import { MARKET_ICONS } from "./marketIcons";
 import { t } from "@/application/market/strings";
+
+/* ─── ChoiceField: حقل الاختيار الذي يفتح ورقة (2.2.4) ─── */
+
+export interface ChoiceFieldProps {
+  label: string;
+  /** نص الاختيار («التغليف والتعبئة · علب وصناديق كرتون») — null = فارغ. */
+  value: string | null;
+  placeholder?: string;
+  error?: string | null;
+  onClick: () => void;
+  testId?: string;
+}
+
+export function ChoiceField({ label, value, placeholder, error, onClick, testId }: ChoiceFieldProps) {
+  const CaretIcon = MARKET_ICONS.chevron;
+  return (
+    <div className="market-field">
+      <span className="market-field__label">{label}</span>
+      <button
+        type="button"
+        className="market-choice-field"
+        aria-haspopup="dialog"
+        aria-label={value === null ? label : `${label}، ${value}`}
+        onClick={onClick}
+        data-testid={testId}
+      >
+        <span
+          className={
+            value === null
+              ? "market-choice-field__value market-choice-field__value--empty"
+              : "market-choice-field__value"
+          }
+        >
+          {value ?? placeholder ?? ""}
+        </span>
+        <CaretIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+      </button>
+      {error != null ? (
+        <span className="market-field__error" data-testid="market-field-error">
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 /* ─── StepProgress: شريط التقدم الرفيع (S-05 — أربعة أجزاء آخرها المعاينة) ─── */
 

@@ -295,7 +295,11 @@ test(
      * بإدخالهما في موضعهما الأبجدي بنفس-الـPR بنمط الموجة 2 نفسه. */
     /* الموجة 3 الخطوة 3 (نفس-الـPR 16/12/2026): 16→17 — أُضيف
      * styles/market-listing.css (صفحة التفاصيل M-09) بنمط نفسه. */
-    assert.equal(actualGlob.report.length, 17, "the Micro CSS file set must be exactly 17 files");
+    /* الموجة 4 (سوق Micro — أمر wave-4.md الخطوتان 3 و4، نفس-الـPR
+     * 16/12/2026): 17→18 — أُضيف styles/market-editor.css (محرر النشر
+     * S-05/S-06: الرأس والحقول والرافع والشرائح والمعاينة) بنمط نفسه
+     * فوق توكنات --vf-* وحدها ونظيف: صفر تحذيرات. */
+    assert.equal(actualGlob.report.length, 18, "the Micro CSS file set must be exactly 18 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

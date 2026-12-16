@@ -24,12 +24,15 @@ import {
   browseV2Home,
   browseV2Listings,
   marketCities,
+  fetchVendorProfile,
   type BrowseFacetsResponse,
   type BrowseListingCardDto,
   type MarketCityDto,
 } from "@/application/market";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { MARKET_ICONS } from "@/components/market";
+import { LimitDuplicateSheet } from "@/components/market/EditorSheets";
+
 import {
   ListingGrid,
   LocationSheet,
@@ -149,6 +152,27 @@ export default function MarketHome() {
     [isGuest, signIn, location],
   );
 
+  /* الموجة 4 (أمر wave-4.md الخطوة 4): «أضف إعلاناً» بعد الدخول يفحص
+   * الحد (§8.7/S-08): عند الحد ورقة الحد تدخل مكان التنقل؛ بلا مورد
+   * يفتح المحرر ورقة S-03 بنفسه؛ وفشل الفحص يفتح المحرر (البوابة هناك). */
+  const [limitSheet, setLimitSheet] = useState<{ open: boolean; active: number }>({
+    open: false,
+    active: 0,
+  });
+  const startAddListing = useCallback(() => {
+    requireAuth(() => {
+      fetchVendorProfile()
+        .then(profile => {
+          if (profile.activeListings >= profile.activeListingsLimit) {
+            setLimitSheet({ open: true, active: profile.activeListings });
+            return;
+          }
+          navigate("/market/vendor/new");
+        })
+        .catch(() => navigate("/market/vendor/new"));
+    });
+  }, [requireAuth, navigate]);
+
   const myCityName =
     myLoc.myLocation === null || myLoc.myLocation.cityId === null
       ? null
@@ -204,7 +228,7 @@ export default function MarketHome() {
       </div>
 
       <QuickActions
-        onAddListing={() => requireAuth(() => navigate("/market/vendor/new"))}
+        onAddListing={startAddListing}
         onMyListings={() => requireAuth(() => navigate("/market/vendor"))}
       />
 
@@ -258,7 +282,7 @@ export default function MarketHome() {
           title={t("mk.home.empty_title")}
           description={t("mk.home.empty_body")}
           action={
-            <Button action="create" onClick={() => requireAuth(() => navigate("/market/vendor/new"))}>
+            <Button action="create" onClick={startAddListing}>
               {t("mk.qa.add")}
             </Button>
           }
@@ -327,6 +351,21 @@ export default function MarketHome() {
               navigate(`/market/search?scope=latest&deliver=${pick.cityId}`);
             });
         }}
+      />
+      {/* الموجة 4 (أمر wave-4.md الخطوة 4): S-08 عند بلوغ الحد — من
+       * «أضف إعلاناً» نفسه (§8.7)؛ «افتح إعلاناتي» إلى مساحة المورد
+       * (القائمة الحية — S-01 موجة 5). */}
+      <LimitDuplicateSheet
+        open={limitSheet.open}
+        kind="limit"
+        activeListings={limitSheet.active}
+        duplicateTitle={null}
+        onDismiss={() => setLimitSheet({ open: false, active: 0 })}
+        onOpenMine={() => {
+          setLimitSheet({ open: false, active: 0 });
+          navigate("/market/vendor");
+        }}
+        onOpenDuplicate={() => setLimitSheet({ open: false, active: 0 })}
       />
     </section>
   );

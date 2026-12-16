@@ -269,8 +269,16 @@ export default function MarketListing() {
 
       {isOwner ? (
         <div className="market-owner-bar">
-          <Button onClick={() => navigate("/market/vendor")}>{t("mk.d.quick_update")}</Button>
-          <Button onClick={() => navigate("/market/vendor")}>{t("mk.d.edit")}</Button>
+          {/* الموجة 4 (أمر wave-4.md الخطوة 4): «تحديث سريع» يفتح ورقة S-02
+           * المؤجلة إلى الموجة 5 — يظهر معطلاً حتى موجتها (تعليق wave 5). */}
+          <Button disabled /* wave 5 — S-02 التحديث السريع */>{t("mk.d.quick_update")}</Button>
+          {/* «عدّل» ينقل إلى محرر النشر الجديد S-05 بوضع التعديل. */}
+          <Button
+            onClick={() => navigate(`/market/vendor/listing/${id}/edit`)}
+            data-testid="market-owner-edit"
+          >
+            {t("mk.d.edit")}
+          </Button>
         </div>
       ) : (
         <ContactBar

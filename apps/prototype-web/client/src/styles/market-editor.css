@@ -1,0 +1,652 @@
+/*
+ * سوق Micro v2 — الموجة 4 (أمر docs/market/orders/wave-4.md الخطوتان 3
+ * و4): أنماط محرر النشر S-05/S-06 — الرأس وشريط التقدم والحقول والراديو
+ * والمربعات وحقل الاختيار (2.2.4) وشبكة الصور وباني الشرائح وأقسام
+ * الخطوة الثالثة وقابل الطي والمعاينة وشريط الأفعال؛ فوق توكنات المشروع
+ * وحده (vf-tokens.css) — RTL دائماً، وكل شيء يُفحص عند 320.
+ */
+
+/* -- الرأس وشريط التقدم ---------------------------------------------------- */
+.market-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: var(--space-3) var(--space-4) var(--space-6);
+}
+.market-editor__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--vf-canvas);
+  padding-block: var(--space-2);
+}
+.market-editor__back,
+.market-editor__close {
+  background: none;
+  border: none;
+  color: var(--vf-ink-secondary);
+  font: inherit;
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+}
+.market-editor__title {
+  flex: 1;
+  font-size: var(--vf-text-title-sm-size);
+  font-weight: 600;
+  margin: 0;
+  text-align: center;
+}
+.market-step-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--space-2) * -1);
+  display: flex;
+  gap: var(--space-1);
+}
+.market-step-progress__part {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--vf-tint);
+}
+.market-step-progress__part--done {
+  background: var(--vf-accent, var(--vf-ink));
+}
+.market-editor__offline,
+.market-editor__admin-note,
+.market-editor__revision-note {
+  margin-block: var(--space-2);
+}
+.market-editor__saved {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+  margin: var(--space-1) 0 0;
+}
+.market-editor__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+.market-editor__unavailable {
+  color: var(--vf-ink-secondary);
+  margin-block: var(--space-3);
+}
+
+/* -- حقول المحرر ----------------------------------------------------------- */
+.market-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.market-field__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-ink-secondary);
+}
+.market-field__counter {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-field__input,
+.market-field__textarea {
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+}
+.market-field__textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.market-field__input:focus-visible,
+.market-field__textarea:focus-visible {
+  outline: 2px solid var(--vf-focus);
+  outline-offset: 1px;
+}
+.market-field__hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-field__error {
+  color: var(--vf-error);
+  font-size: var(--vf-text-caption-size);
+}
+.market-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.market-radio input {
+  margin-block: var(--space-1);
+  accent-color: var(--vf-accent, var(--vf-ink));
+}
+.market-radio--wide {
+  align-items: flex-start;
+}
+.market-radio__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.market-radio:has(input:disabled) {
+  color: var(--vf-ink-secondary);
+}
+.market-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+.market-check input {
+  accent-color: var(--vf-accent, var(--vf-ink));
+}
+
+/* -- حقل الاختيار (2.2.4) --------------------------------------------------- */
+.market-choice-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  cursor: pointer;
+}
+.market-choice-field__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-choice-field__value--empty {
+  color: var(--vf-ink-secondary);
+}
+
+/* -- رافع الصور ------------------------------------------------------------- */
+.market-photo-uploader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.market-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.market-photo-tile {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--vf-radius-control, 10px);
+  border: 1px solid var(--vf-tint);
+  background: var(--vf-recessed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.market-photo-tile__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.market-photo-tile__fallback {
+  color: var(--vf-ink-secondary);
+}
+.market-photo-tile__cover {
+  position: absolute;
+  inset-inline-start: var(--space-1);
+  top: var(--space-1);
+  background: var(--vf-accent, var(--vf-ink));
+  color: var(--vf-ink-on-dark);
+  font-size: var(--vf-text-caption-size);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.market-photo-tile__progress {
+  position: absolute;
+  inset-inline: 8px;
+  bottom: 6px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--vf-tint);
+  overflow: hidden;
+}
+.market-photo-tile__bar {
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: var(--vf-accent, var(--vf-ink));
+  animation: market-photo-progress 1.2s ease-in-out infinite alternate;
+}
+@keyframes market-photo-progress {
+  from {
+    transform: translateX(-40%);
+  }
+  to {
+    transform: translateX(60%);
+  }
+}
+.market-photo-tile--failed {
+  border-color: var(--vf-error);
+}
+.market-photo-tile__error {
+  position: absolute;
+  inset-inline: 4px;
+  bottom: 4px;
+  background: var(--vf-surface);
+  color: var(--vf-error);
+  font-size: var(--vf-text-caption-size);
+  border-radius: 999px;
+  padding: 2px 4px;
+}
+.market-photo-tile__actions {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+}
+.market-photo-tile__action {
+  background: var(--vf-surface);
+  border: none;
+  color: var(--vf-ink-secondary);
+  font: inherit;
+  font-size: var(--vf-text-caption-size);
+  cursor: pointer;
+  padding: 2px 8px;
+}
+.market-photo-tile__action--remove {
+  color: var(--vf-error);
+}
+.market-photo-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  aspect-ratio: 4 / 3;
+  border: 1px dashed var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  color: var(--vf-ink-secondary);
+  cursor: pointer;
+  text-align: center;
+}
+.market-photo-add__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.market-photo-limit {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+
+/* -- باني الشرائح ----------------------------------------------------------- */
+.market-tier-builder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.market-tier-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.market-tier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.market-tier-add {
+  border: 1px dashed var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: none;
+  color: var(--vf-ink-secondary);
+  font: inherit;
+  padding: var(--space-2);
+  cursor: pointer;
+}
+.market-tier-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.market-tier-sheet__delete {
+  align-self: flex-end;
+  background: none;
+  border: none;
+  color: var(--vf-error);
+  cursor: pointer;
+  padding: var(--space-1);
+}
+
+/* -- الخطوات والمجموعات ----------------------------------------------------- */
+.market-editor-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.market-editor-step__title {
+  font-size: var(--vf-text-title-sm-size);
+  font-weight: 600;
+  margin: 0;
+}
+.market-editor-prefilled {
+  color: var(--vf-ink-secondary);
+  margin: 0;
+}
+.market-editor-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-card, 12px);
+  background: var(--vf-surface);
+  padding: var(--space-3);
+}
+.market-editor-group__title {
+  font-size: var(--vf-text-body-size);
+  font-weight: 600;
+  margin: 0;
+}
+.market-editor-group__value {
+  color: var(--vf-ink-secondary);
+  margin: 0;
+}
+.market-editor-group__edit {
+  align-self: flex-end;
+  background: none;
+  border: none;
+  color: var(--vf-accent, var(--vf-ink));
+  font: inherit;
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+}
+.market-segmented {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.market-segmented__option {
+  flex: 1;
+}
+.market-segmented__option input {
+  accent-color: var(--vf-accent, var(--vf-ink));
+}
+.market-editor-hours {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.market-editor-hours__days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.market-editor-hours__times {
+  display: flex;
+  gap: var(--space-3);
+}
+.market-time-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.market-time-picker__label {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-time-picker__input {
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+}
+
+/* -- قابل الطي (الخيارات) --------------------------------------------------- */
+.market-editor-disclosure {
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  overflow: hidden;
+}
+.market-editor-disclosure__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: var(--space-3);
+  cursor: pointer;
+}
+.market-editor-disclosure__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+}
+.market-object-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2) 0;
+  text-align: start;
+  cursor: pointer;
+}
+.market-object-row--selected {
+  color: var(--vf-accent, var(--vf-ink));
+}
+.market-object-row__leading {
+  display: flex;
+  color: var(--vf-ink-secondary);
+}
+.market-object-row__label {
+  flex: 1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-object-row__caption {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-object-row__trailing {
+  color: var(--vf-ink-secondary);
+}
+.market-object-row__money {
+  font-weight: 600;
+}
+
+/* -- المعاينة (S-06) -------------------------------------------------------- */
+.market-editor-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.market-editor-preview__body {
+  color: var(--vf-ink-secondary);
+  margin: 0;
+}
+.market-editor-preview__label {
+  font-weight: 600;
+  margin: 0;
+}
+.market-editor-preview__card {
+  width: 158px;
+}
+.market-editor-preview__open {
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: inherit;
+  font: inherit;
+  padding: var(--space-3);
+  cursor: pointer;
+}
+
+/* -- شريط الأفعال ------------------------------------------------------------ */
+.market-editor__actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--vf-canvas);
+  padding-block: var(--space-2);
+}
+.market-editor__save-draft {
+  background: none;
+  border: none;
+  color: var(--vf-ink-secondary);
+  font: inherit;
+  cursor: pointer;
+  padding: var(--space-1);
+}
+.market-editor__save-draft:disabled {
+  color: var(--vf-ink-secondary);
+}
+.market-editor__next,
+.market-editor__publish-button {
+  border: none;
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-accent, var(--vf-ink));
+  color: var(--vf-ink-on-dark);
+  font: inherit;
+  font-weight: 600;
+  padding: var(--space-3);
+  cursor: pointer;
+}
+.market-editor__next:disabled,
+.market-editor__publish-button:disabled {
+  background: var(--vf-tint);
+  color: var(--vf-ink-secondary);
+  cursor: not-allowed;
+}
+.market-editor__publish {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.market-editor__publish-line {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+  margin: 0;
+}
+
+/* -- أوراق المحرر ------------------------------------------------------------ */
+.market-picker-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.market-picker-sheet__back {
+  align-self: flex-start;
+  margin-block: var(--space-2);
+}
+.market-vendor-profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.market-vendor-profile__body {
+  color: var(--vf-ink-secondary);
+  margin: 0;
+}
+.market-vendor-profile__reset {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-vendor-profile__terms-link {
+  background: none;
+  border: none;
+  color: var(--vf-accent, var(--vf-ink));
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  margin-inline-start: var(--space-1);
+}
+.market-terms-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.market-terms-sheet__version {
+  color: var(--vf-ink-secondary);
+  margin: 0;
+}
+.market-terms-sheet__section h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--vf-text-body-size);
+  font-weight: 600;
+}
+.market-terms-sheet__section p {
+  margin: 0;
+  color: var(--vf-ink-secondary);
+}
+.market-exit-sheet,
+.market-limit-duplicate,
+.market-confirm-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.market-exit-sheet button,
+.market-limit-duplicate button,
+.market-confirm-sheet button {
+  width: 100%;
+}
+.market-limit-duplicate p {
+  margin: 0;
+}
+
+/* -- 320 ----------------------------------------------------------------------
+ * (قاعدة السوق: بلا تمرير أفقي — شبكة الصور عمودان عند 320). */
+@media (max-width: 359px) {
+  .market-photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .market-editor-preview__card {
+    width: 132px;
+  }
+}

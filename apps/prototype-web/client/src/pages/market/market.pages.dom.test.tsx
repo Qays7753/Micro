@@ -202,7 +202,11 @@ describe("M-01 — الرئيسية (الزائر)", () => {
     });
     fireEvent.click(screen.getByText("أضف إعلاناً"));
     expect(assignMock).not.toHaveBeenCalled();
-    expect(wouterState.path).toBe("/market/vendor/new");
+    /* الموجة 4 (أمر wave-4.md الخطوة 4): بعد الدخول يفحص الحد وبيانات
+     * المورد قبل الدخول — الاستجابة 404 هنا تعني فشل الفحص فيدخل المحرر. */
+    await waitFor(() => {
+      expect(wouterState.path).toBe("/market/vendor/new");
+    });
   });
 
   it("السوق الفارغ: «السوق في بدايته.» لا رسالة فلاتر (§20)", async () => {
@@ -500,7 +504,7 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     expect(wouterState.path).toBe("/market");
   });
 
-  it("عرض المالك: «تحديث سريع» و«عدّل» تنقل والإحصاءات 7/30 وبلا حفظ ولا تواصل", async () => {
+  it("عرض المالك: «تحديث سريع» معطل (S-02 الموجة 5) و«عدّل» ينقل للمحرر الجديد والإحصاءات 7/30 وبلا حفظ ولا تواصل", async () => {
     sessionState.session.authenticated = true;
     detailRoutes({ owner: ownerPayload() });
     renderListing();
@@ -508,6 +512,9 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
       expect(screen.getByText("تحديث سريع")).toBeTruthy();
     });
     expect(screen.getByText("عدّل")).toBeTruthy();
+    /* الموجة 4 (أمر wave-4.md الخطوة 4): «تحديث سريع» معطل حتى ورقة
+     * S-02 في الموجة 5، و«عدّل» ينقل لمحرر النشر الجديد بوضع التعديل. */
+    expect((screen.getByText("تحديث سريع").closest("button") as HTMLButtonElement).disabled).toBe(true);
     /* الإحصاءات 7/30 تحت سطر التعريف — أرقام 30 يوماً. */
     expect(screen.getByText(/مشاهدات 320 · تواصل 27 · حفظ 11/)).toBeTruthy();
     expect(screen.getByText(/اتصال 18 · واتساب 9/)).toBeTruthy();
@@ -515,8 +522,8 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     expect(screen.queryByTestId("market-detail-save")).toBeNull();
     expect(screen.queryByTestId("market-contact-bar")).toBeNull();
     expect(screen.queryByText(/إعلانات أخرى من/)).toBeNull();
-    fireEvent.click(screen.getByText("عدّل"));
-    expect(wouterState.path).toBe("/market/vendor");
+    fireEvent.click(screen.getByTestId("market-owner-edit"));
+    expect(wouterState.path).toBe("/market/vendor/listing/lst_1/edit");
   });
 
   it("ورقة more للمالك فيها «شارك» وحدها (بلا بلاغ)", async () => {

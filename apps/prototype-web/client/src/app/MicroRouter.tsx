@@ -247,6 +247,11 @@ const Privacy = lazy(() => import("@/pages/Privacy"));
 /* الموجة 3 (أمر docs/market/orders/wave-3.md الخطوة 3): صفحة التفاصيل
  * الجديدة M-09 في بيت السوق — القديمة حُذفت بملفها (سجل الحذف موثق). */
 const MarketListing = lazy(() => import("@/pages/market/MarketListing"));
+/* الموجة 4 (أمر docs/market/orders/wave-4.md الخطوة 4): محرر النشر S-05
+ * الجديد بثلاث خطوات ومعاينة — يأخذ /market/vendor/new (المسار نفسه الذي
+ * كان للمحرر القديم — القديم يبقى على /market/vendor/:id لتحرير إعلانات
+ * العالم القديم حتى الموجة 8) والمسار الجديد /market/vendor/listing/:id/edit. */
+const MarketEditor = lazy(() => import("@/pages/market/MarketEditor"));
 const MarketVendorWorkspace = lazy(() => import("@/pages/MarketVendorWorkspace"));
 const MarketListingEditor = lazy(() => import("@/pages/MarketListingEditor"));
 const MarketReview = lazy(() => import("@/pages/MarketReview"));
@@ -380,7 +385,8 @@ export function MicroRouter() {
               <Route path="/market/search" component={MarketSearchResults} />
               <Route path="/market/search/panel" component={MarketSearchPanel} />
               <Route path="/market/vendor" component={MarketVendorWorkspace} />
-              <Route path="/market/vendor/new" component={MarketListingEditor} />
+              <Route path="/market/vendor/new" component={MarketEditor} />
+              <Route path="/market/vendor/listing/:id/edit" component={MarketEditor} />
               <Route path="/market/vendor/:id" component={MarketListingEditor} />
               <Route path="/market/listing/:id" component={MarketListing} />
               {/* لوحة الإدارة — الخطوة 4 (أ.13): المسار القديم يبقى يعمل

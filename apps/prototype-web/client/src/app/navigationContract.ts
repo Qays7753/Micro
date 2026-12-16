@@ -175,6 +175,9 @@ export const canonicalReturnFallbacks: Readonly<Record<string, string>> = {
   "/market/listing/:id": "/market",
   "/market/vendor/new": "/market/vendor",
   "/market/vendor/:id": "/market/vendor",
+  /* الموجة 4 (سوق Micro — أمر wave-4.md الخطوة 4): محرر النشر بوضعيه —
+   * البداية والتعديل — يعودان لمساحة المورد (بيتهما). */
+  "/market/vendor/listing/:id/edit": "/market/vendor",
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): بدائل رجوع v1
    * (/delivery/booking/new و/delivery/booking/:id و/delivery/drivers
    * و/delivery/review و/driver و/driver/booking/:id) سقطت مع صفحاتها

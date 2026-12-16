@@ -1,0 +1,83 @@
+/**
+ * بيانات المورد S-03 في المحرر (سوق Micro — الموجة 4، أمر
+ * docs/market/orders/wave-4.md الخطوة 4؛ المواصفة S-03 والكونسبت §14):
+ * ورقة البداية — تفتح عند أول «أضف إعلاناً» بلا مورد؛ الحفظ عبر
+ * putVendorProfile ويحدّث الملف المحلي للصفحة (نجاح)، والفشل يعيد فتح
+ * الورقة (لا صمت). فصل DOC-034 عن الصفحة.
+ */
+
+import { useState } from "react";
+import { t } from "@/application/market/strings";
+import { putVendorProfile, type VendorProfileViewDto } from "@/application/market";
+import { VendorProfileSheet } from "@/components/market/EditorSheets";
+import { Button, Notice } from "@/components/primitives";
+
+export interface EditorGuestGateProps {
+  onSignIn: () => void;
+}
+
+/** بوابة الضيف للمحرر: الدخول ثم البقاء في المكان نفسه (M-12 في موجته). */
+export function EditorGuestGate({ onSignIn }: EditorGuestGateProps) {
+  return (
+    <section className="market-editor market-editor--gate" data-testid="market-editor-gate">
+      <h1 className="market-editor__title">{t("mk.ed.step_title")}</h1>
+      <Notice tone="neutral" className="market-guest-bar">
+        <Button action="quiet" onClick={onSignIn}>
+          {t("mk.guest.signin")}
+        </Button>
+      </Notice>
+    </section>
+  );
+}
+
+export interface EditorProfileSheetProps {
+  profile: VendorProfileViewDto;
+  open: boolean;
+  onDismiss: () => void;
+  onSaved: (profile: VendorProfileViewDto) => void;
+}
+
+export function EditorProfileSheet({ profile, open, onDismiss, onSaved }: EditorProfileSheetProps) {
+  const [saving, setSaving] = useState(false);
+  const save = (value: { displayName: string; vendorType: string; termsAccepted: boolean }) => {
+    if (saving) return;
+    setSaving(true);
+    putVendorProfile(value)
+      .then(() => {
+        setSaving(false);
+        onSaved({
+          ...profile,
+          vendor: {
+            displayName: value.displayName,
+            vendorType: value.vendorType,
+            termsVersion: profile.terms.version,
+            verifiedStatus: "none",
+            verifiedReason: null,
+            trustLevel: "new",
+            memberSince: profile.vendor?.memberSince ?? Date.now(),
+          },
+        });
+      })
+      .catch(() => {
+        /* فشل الحفظ: الورقة تبقى مفتوحة كي يرى المستخدم ويقرر — لا صمت. */
+        setSaving(false);
+      });
+  };
+  return (
+    <VendorProfileSheet
+      open={open}
+      onDismiss={onDismiss}
+      mode="start"
+      initial={{
+        displayName: profile.vendor?.displayName ?? "",
+        vendorType: profile.vendor?.vendorType ?? null,
+        termsAccepted: false,
+        suggestedDisplayName: profile.suggestedDisplayName,
+      }}
+      verifiedVendor={profile.vendor?.verifiedStatus === "verified"}
+      termsVersion={profile.terms.version}
+      termsSections={profile.terms.sections}
+      onSave={save}
+    />
+  );
+}

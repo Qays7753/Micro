@@ -22,7 +22,21 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
     expect(data.pages.withoutDirectEvidence).toEqual([
       "pages/G5DeclarationEditor.tsx",
       "pages/delivery/DriverLogPage.tsx",
+      /* الموجة 4 (سوق Micro — أمر wave-4.md الخطوة 4، نفس-الـPR
+       * 16/12/2026): صفحة المحرر S-05 وأجزاؤها الستة — اختبارات
+       * الواجهة كاملة في الخطوة 5 (market.editor.dom.test.tsx
+       * يستورد الصفحة) فتُرفع MarketEditor من هذه القائمة عندها
+       * (نمط إعلان MarketSearchResults في الموجة 1 نفسه)؛ الأجزاء
+       * كأجزاء M-09 المقسولة تُغطى عبر اختبار الصفحة نفسها. */
+      "pages/market/MarketEditor.tsx",
       "pages/market/MarketSearchResults.tsx",
+      "pages/market/marketEditorContact.tsx",
+      "pages/market/marketEditorFields.tsx",
+      "pages/market/marketEditorHours.tsx",
+      "pages/market/marketEditorPreview.tsx",
+      "pages/market/marketEditorPricing.tsx",
+      "pages/market/marketEditorProfile.tsx",
+      "pages/market/marketEditorSheets.tsx",
       "pages/market/marketListingParts.tsx",
     ]);
     /* الموجة 1 (سوق Micro — نفس-الـPR 14/12/2026): +MarketSearchResults
@@ -41,7 +55,15 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             k !== "pages/G5DeclarationEditor.tsx" &&
             k !== "pages/delivery/DriverLogPage.tsx" &&
             k !== "pages/market/MarketSearchResults.tsx" &&
-            k !== "pages/market/marketListingParts.tsx",
+            k !== "pages/market/marketListingParts.tsx" &&
+            k !== "pages/market/MarketEditor.tsx" &&
+            k !== "pages/market/marketEditorContact.tsx" &&
+            k !== "pages/market/marketEditorFields.tsx" &&
+            k !== "pages/market/marketEditorHours.tsx" &&
+            k !== "pages/market/marketEditorPreview.tsx" &&
+            k !== "pages/market/marketEditorPricing.tsx" &&
+            k !== "pages/market/marketEditorProfile.tsx" &&
+            k !== "pages/market/marketEditorSheets.tsx",
         )
         .every(([, v]) => v.evidence.length > 0),
     ).toBe(true);

@@ -53,7 +53,7 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (120 — الموجة 1 سوق Micro 14/12/2026: +4
+/* كل مسارات الموجّه المسجّلة (121 — الموجة 4 سوق Micro 16/12/2026: +1 تعديل الإعلان على /market/vendor/listing/:id/edit؛ الموجة 1 سوق Micro 14/12/2026: +4
  * مسارات التصفح /market/categories و/market/category/:id و/market/search
  * و/market/search/panel — M-02/M-03/M-04/M-16؛ كانت 116 عند الخطوة 5
  * للوحة الإدارة أ.6/D-010، الخطوة 3:
@@ -126,6 +126,7 @@ const ROUTES: readonly string[] = [
   "/market/search/panel",
   "/market/vendor",
   "/market/vendor/new",
+  "/market/vendor/listing/lst_smoke_sample/edit",
   "/market/listing/lst_smoke_sample",
   "/market/review",
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): المسارات السبعة
