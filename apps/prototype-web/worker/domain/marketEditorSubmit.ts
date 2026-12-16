@@ -51,7 +51,7 @@ export interface SubmitOutcomeBlocked {
 
 export type SubmitOutcome = SubmitOutcomeOk | SubmitOutcomeBlocked;
 
-interface ListingContentRow {
+export interface ListingContentRow {
   id: string;
   listing_no: number;
   vendor_id: string;
@@ -90,7 +90,7 @@ interface ListingContentRow {
   revision_copy: unknown;
 }
 
-const CONTENT_COLUMNS =
+export const CONTENT_COLUMNS =
   "id, listing_no, vendor_id, status, revision_status, rejection_reason, published_at, title, title_norm, " +
   "description, description_norm, kind, category_id, subcategory_id, condition, made_in_jordan, price_mode, price, " +
   "price_note, unit, unit_other, min_qty, multiplier, availability, city_id, area_id, delivery_mode, " +
@@ -144,13 +144,13 @@ export async function readEditorCategoryRefs(db: Db): Promise<Map<number, Editor
 }
 
 /** المحتوى المدمج: أعمدة الأصل مع لقطة المراجعة فوقها (للمنشور المعدل). */
-function mergedContent(row: ListingContentRow): Record<string, unknown> {
+export function mergedContent(row: ListingContentRow): Record<string, unknown> {
   const base: Record<string, unknown> = { ...row };
   const revision = parseJsonbValue(row.revision_copy);
   return revision === null ? base : { ...base, ...revision };
 }
 
-function contentInputOf(
+export function contentInputOf(
   content: Record<string, unknown>,
   children: {
     tiers: { fromQty: string; unitPrice: string }[];

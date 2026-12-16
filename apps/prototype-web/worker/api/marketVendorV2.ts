@@ -54,7 +54,7 @@ function db(ctx: RouteContext): Db {
 }
 
 /** قراءة صف المورد للحساب — 409 صريح حين لم يُكمل الملف (البوابة على العميل). */
-async function requireVendorRow(
+export async function requireVendorRow(
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<{ id: string; row: VendorProfileRow }> {
@@ -100,7 +100,7 @@ function listingIdParam(ctx: RouteContext): string {
   return id;
 }
 
-function translateDomainError(error: unknown): never {
+export function translateDomainError(error: unknown): never {
   if (error instanceof EditorDomainError) {
     const status = error.httpStatus;
     const code =

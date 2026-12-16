@@ -13,6 +13,7 @@ import type { Env } from "./env.ts";
 import { errorResponse, jsonResponse } from "./http.ts";
 import { processDueReminders } from "./api/reminders.ts";
 import { runDeliveryScheduledTick } from "./application/delivery/scheduledTask.ts";
+import { processMarketFreshness } from "./application/market/freshness.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -104,6 +105,10 @@ export default {
     try {
       await processDueReminders(db, Date.now());
       await runDeliveryScheduledTick(db, Date.now());
+      /* الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 2): حداثة السوق بعد
+       * نبضة التوصيل — نفس الباب المقفل في scheduledRun (لا سر جديد).
+       * Idempotent: تشغيلان لا يكرران (dedupe_key) ولا يعيدان إظهاراً. */
+      await processMarketFreshness(db, Date.now());
     } finally {
       await endDb(db);
     }
