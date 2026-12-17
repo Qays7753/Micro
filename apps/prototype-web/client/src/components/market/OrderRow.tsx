@@ -40,15 +40,7 @@ export interface OrderRowProps {
   testId?: string;
 }
 
-export function OrderRow({
-  row,
-  priceText,
-  action,
-  more,
-  onOpenRow,
-  now,
-  testId,
-}: OrderRowProps) {
+export function OrderRow({ row, priceText, action, more, onOpenRow, now, testId }: OrderRowProps) {
   const unit = unitFormsFor(row.unitId ?? "", row.unitOther ?? null);
   const meta: string[] = metaLinesOf(row).map(line => {
     if (line.kind === "stats") {
@@ -70,8 +62,7 @@ export function OrderRow({
     }
     return tf("mk.ml.meta_edited", { الوقت: formatRelativeTime(row.updatedAt, now) });
   });
-  const caption =
-    row.priceMode === "fixed" && unit ? `${priceText} / ${unit.singular}` : priceText;
+  const caption = row.priceMode === "fixed" && unit ? `${priceText} / ${unit.singular}` : priceText;
   const aria = tf("mk.ml.a11y_row", {
     العنوان: row.title,
     الحالة: t(statusKeyOf(row.status) ?? "mk.ml.status_admin"),
@@ -81,12 +72,7 @@ export function OrderRow({
   });
   return (
     <div className="market-order-row" data-testid={testId ?? `market-order-row-${row.id}`}>
-      <button
-        type="button"
-        className="market-order-row__main"
-        onClick={onOpenRow}
-        aria-label={aria}
-      >
+      <button type="button" className="market-order-row__main" onClick={onOpenRow} aria-label={aria}>
         {row.coverUrl ? (
           <img
             src={row.coverUrl}

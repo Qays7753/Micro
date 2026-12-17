@@ -49,13 +49,15 @@ interface Row {
 
 async function listingRow(id: string): Promise<Row> {
   const db = await rawDb(worker);
-  return db
+  const row = await db
     .prepare(
       "SELECT id, status, title, rejection_reason, admin_reason, published_at, last_confirmed_at, updated_at " +
         "FROM mk_listing WHERE id = ?",
     )
     .bind(id)
     .first<Row>();
+  if (row === null) throw new Error(`listing ${id} not found`);
+  return row;
 }
 
 async function notifications(): Promise<Record<string, unknown>[]> {
@@ -189,7 +191,7 @@ beforeAll(async () => {
     content: Record<string, unknown>,
     state: Record<string, unknown>,
   ) => {
-    const row = { id, vendor_id: vendorId, ...content, ...state };
+    const row: Record<string, unknown> = { id, vendor_id: vendorId, ...content, ...state };
     const names = Object.keys(row);
     await db
       .prepare(`INSERT INTO mk_listing (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`)
