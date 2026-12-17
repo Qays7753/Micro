@@ -7,6 +7,7 @@
  */
 
 import type { MyListingRowDto, MyListingsTabId } from "./marketMyListings.ts";
+import type { MkStringKey } from "./strings";
 
 /** معرّف فعل الصف/القائمة — الأزرار نفسها التي تختارها الصفحة. */
 export type MyListingsAction =
@@ -40,7 +41,7 @@ export function defaultTab(tabs: { needsAction: number }): MyListingsTabId {
 }
 
 /** مفتاح تسمية الحالة (3.1). */
-export function statusKeyOf(status: string): string {
+export function statusKeyOf(status: string): MkStringKey {
   return (
     {
       draft: "mk.ml.status_draft",
@@ -52,7 +53,7 @@ export function statusKeyOf(status: string): string {
       hidden: "mk.ml.status_hidden",
       paused: "mk.ml.status_paused",
       admin_suspended: "mk.ml.status_admin",
-    } as Record<string, string>
+    } as Record<string, MkStringKey>
   )[status];
 }
 
@@ -120,7 +121,7 @@ export function metaLinesOf(row: MyListingRowDto): MetaLine[] {
 }
 
 /** المفتاح القانوني لكل تبويب (تسميته وأعداد الفارغ). */
-export const TAB_KEYS: Record<MyListingsTabId, string> = {
+export const TAB_KEYS: Record<MyListingsTabId, MkStringKey> = {
   published: "mk.ml.tab_published",
   action: "mk.ml.tab_action",
   review: "mk.ml.tab_review",
@@ -129,7 +130,7 @@ export const TAB_KEYS: Record<MyListingsTabId, string> = {
 };
 
 /** مفتاح جملة التبويب الفارغ (S-01 الحالات). */
-export const TAB_EMPTY_KEYS: Record<MyListingsTabId, string> = {
+export const TAB_EMPTY_KEYS: Record<MyListingsTabId, MkStringKey> = {
   published: "mk.ml.empty_published",
   action: "mk.ml.empty_action",
   review: "mk.ml.empty_review",
@@ -138,7 +139,7 @@ export const TAB_EMPTY_KEYS: Record<MyListingsTabId, string> = {
 };
 
 /** مفتاح كل فعل (تسمية الزر). */
-export const ACTION_KEYS: Record<MyListingsAction, string> = {
+export const ACTION_KEYS: Record<MyListingsAction, MkStringKey> = {
   confirm: "mk.ml.action_confirm",
   quick_update: "mk.ml.action_quick_update",
   republish: "mk.ml.action_republish",
