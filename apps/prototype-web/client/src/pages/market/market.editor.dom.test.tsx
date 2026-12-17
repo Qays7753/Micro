@@ -401,12 +401,14 @@ describe("S-05 المحرر — البنية والخطوات الثلاث", () 
     await advanceToPreview();
   });
 
-  it("«احفظ كمسودة» يحفظ بلا تحقق (المسودة تقبل النقص) ثم يغلق إلى مساحة المورد", async () => {
+  it("«احفظ كمسودة» يحفظ بلا تحقق (المسودة تقبل النقص) ثم يغلق إلى S-01 على تبويب مسودات", async () => {
     fetchMock.mockImplementation(editorRoutes());
     await renderEditor();
     fireEvent.click(screen.getByTestId("market-editor-save-draft"));
     await waitFor(() => {
-      expect(wouterState.path).toBe("/market/vendor");
+      /* الموجة 5 (أمر wave-5.md الخطوة 4): الإغلاق إلى S-01 على تبويب
+       * «مسودات» بدل مساحة المورد القديمة. */
+      expect(wouterState.path).toBe("/market/vendor?tab=drafts");
     });
     /* إنشاء ثم حفظ — والجسم الفارغ مقبول (المسودة تقبل النقص). */
     expect(postCalls("/api/market/v2/vendor/listings")).toBeGreaterThanOrEqual(1);

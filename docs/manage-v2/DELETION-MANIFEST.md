@@ -40,6 +40,7 @@
 
 | `apps/prototype-web/client/src/pages/MarketListingDetail.tsx` | صفحة تفاصيل الإعلان القديمة (`/market/listing/:id` — عالم ما قبل السوق v2: عرض مانج ونموذج عالم القديم) | صفحة M-09 الجديدة `apps/prototype-web/client/src/pages/market/MarketListing.tsx` على المواصفة الجديدة كاملة (المعرض M-10 والشرائح والحاسبة وشريط التواصل الثابت والأوراق) — الموجة 3 من سوق Micro | deleted | الموجة 3 (سوق Micro) 16/12/2026 |
 | `apps/prototype-web/client/src/pages/Market.journeys.dom.test.tsx` | اختبارات DOM لصفحة التفاصيل القديمة | تغطية صفحة M-09 الجديدة في market.pages.dom.test.tsx وموجات اختبار الموجة 3 | deleted | الموجة 3 (سوق Micro) 16/12/2026 |
+| `apps/prototype-web/client/src/pages/MarketVendorWorkspace.tsx` | مساحة المورد القديمة (`/market/vendor` — عالم ما قبل السوق v2: نموذج الملف والتحديث الرقمي المباشر OD-09 وحالات العرض القديمة) | شاشة S-01 الجديدة «إعلاناتي» `apps/prototype-web/client/src/pages/market/MarketMyListings.tsx` على المواصفة الجديدة كاملة (التبويبات الخمسة والبحث وأزرار الصف 3.1 والتحديث السريع S-02) — الموجة 5 من سوق Micro؛ فحوص OD-09 للصفحة القديمة حُذفت معها (سلوكها الخادمي محروس بفحوص العامل) | deleted | الموجة 5 (سوق Micro) 18/12/2026 |
 
 ## ملاحظات الحارس
 

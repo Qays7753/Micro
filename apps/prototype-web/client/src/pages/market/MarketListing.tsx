@@ -55,6 +55,7 @@ import {
 import {
   FreshnessAlert,
   IdentityLine,
+  OwnerQuickUpdateSheet,
   OptionsSection,
   DescriptionSection,
   PropertiesSection,
@@ -98,6 +99,10 @@ export default function MarketListing() {
   const [reportOpen, setReportOpen] = useState(false);
   const [login, setLogin] = useState<LoginSheetAction | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [quickOpen, setQuickOpen] = useState(false);
+  /* الموجة 5 (أمر wave-5.md الخطوة 4): بعد التحديث السريع يُعاد قراءة
+   * التفاصيل بالنسخة الجديدة (tick يعيد تأثير التحميل نفسه). */
+  const [detailTick, setDetailTick] = useState(0);
   const viewRegistered = useRef(false);
   /* الخطوة 4 — ربط مسارات التواصل والنصيحة والوصول (M-12/M-13/M-14/M-15)
    * في marketListingContact.ts (فصل DOC-034): نشط للجاهز غير المالك. */
@@ -141,7 +146,7 @@ export default function MarketListing() {
     return () => {
       alive = false;
     };
-  }, [id, session]);
+  }, [id, session, detailTick]);
 
   /* المشاهدات: مرة لكل جلسة عميل لكل إعلان — مفتاح جلسة لكل إعلان. */
   useEffect(() => {
@@ -285,9 +290,11 @@ export default function MarketListing() {
 
       {isOwner && !preview ? (
         <div className="market-owner-bar">
-          {/* الموجة 4 (أمر wave-4.md الخطوة 4): «تحديث سريع» يفتح ورقة S-02
-           * المؤجلة إلى الموجة 5 — يظهر معطلاً حتى موجتها (تعليق wave 5). */}
-          <Button disabled /* wave 5 — S-02 التحديث السريع */>{t("mk.d.quick_update")}</Button>
+          {/* الموجة 5 (أمر wave-5.md الخطوة 4): «تحديث سريع» يفتح ورقة S-02 —
+           * يسري فوراً ويُحتسب تأكيداً للتوفر ثم تُعاد قراءة التفاصيل. */}
+          <Button onClick={() => setQuickOpen(true)} data-testid="market-owner-quick-update">
+            {t("mk.d.quick_update")}
+          </Button>
           {/* «عدّل» ينقل إلى محرر النشر الجديد S-05 بوضع التعديل. */}
           <Button
             onClick={() => navigate(`/market/vendor/listing/${id}/edit`)}
@@ -343,6 +350,19 @@ export default function MarketListing() {
         reported={reported}
       />
       <ShareSheet open={shareOpen} onDismiss={() => setShareOpen(false)} shareText={shareText} />
+      {/* الموجة 5: ورقة S-02 من شريط المورد في M-09 (أمر wave-5.md الخطوة 4). */}
+      {isOwner ? (
+        <OwnerQuickUpdateSheet
+          detail={d}
+          owner={owner}
+          open={quickOpen}
+          onDismiss={() => setQuickOpen(false)}
+          onSaved={() => {
+            setQuickOpen(false);
+            setDetailTick(tick => tick + 1);
+          }}
+        />
+      ) : null}
       <ReportSheet
         open={reportOpen}
         onDismiss={() => setReportOpen(false)}

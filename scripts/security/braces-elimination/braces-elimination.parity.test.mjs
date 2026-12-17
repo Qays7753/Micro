@@ -301,7 +301,12 @@ test(
      * فوق توكنات --vf-* وحدها ونظيف: صفر تحذيرات. */
     /* الموجة 4 (فصل DOC-034 بعد دخول market-editor.css شريط WATCH): 18→19 —
      * أنماط الحقول (الرافع والشرائح وحقل الاختيار) في ملفها المفصول. */
-    assert.equal(actualGlob.report.length, 19, "the Micro CSS file set must be exactly 19 files");
+    /* الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4،
+     * نفس-الـPR 18/12/2026): 19→20 — أُضيف styles/market-my-listings.css
+     * (شاشة إعلاناتي S-01: الصفوف والمقاييس والتبويبات وشريط الإضافة
+     * وشارات الحالة وورقة التحديث السريع S-02) فوق توكنات --vf-* وحدها
+     * ونظيف: صفر تحذيرات — الأساس حُدّث بإدخاله في موضعه الأبجدي. */
+    assert.equal(actualGlob.report.length, 20, "the Micro CSS file set must be exactly 20 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

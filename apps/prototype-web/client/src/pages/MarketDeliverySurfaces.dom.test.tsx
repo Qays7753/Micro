@@ -1,7 +1,11 @@
 /** @vitest-environment jsdom */
 /*
- * EX-D18 (2026-11-12) — فحوص مباشرة لأسطح السوق: محرر إعلان السوق،
- * طابور مراجعة السوق، والتحديث الرقمي المباشر للسعر (OD-09 §17-2).
+ * EX-D18 (2026-11-12) — فحوص مباشرة لأسطح السوق: محرر إعلان السوق
+ * وطابور مراجعة السوق. الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 4،
+ * 18/12/2026): فحوص «التحديث الرقمي المباشر» لمساحة المورد القديمة
+ * حُذفت مع صفحتها المحذوفة (MarketVendorWorkspace — سجل الحذف M1.9/D-10)؛
+ * سلوكها الخادمي محروس بفحوص العامل الحية، والتحديث السريع الجديد S-02
+ * مفحوص في فحوص إعلاناتي (wave-5 step 5).
  * الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): فحوص أسطح v1
  * الخمسة (تفاصيل الحجز، دليل السائقين، طابور مراجعة التوصيل، إجابة
  * محاولة الاتصال OD15، والموافقة/التعليمات/التعديل OD10/OD11) حُذفت
@@ -14,7 +18,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UnsavedChangesProvider } from "@/components/forms/UnsavedChangesGuard";
 import MarketListingEditor from "@/pages/MarketListingEditor";
 import MarketReview from "@/pages/MarketReview";
-import MarketVendorWorkspace from "@/pages/MarketVendorWorkspace";
 
 const wouterMocks = vi.hoisted(() => ({ location: "/delivery", search: "" }));
 vi.mock("wouter", () => ({
@@ -129,157 +132,5 @@ describe("market review queue (direct)", () => {
     // the raw JSON blob must never reach the reviewer
     expect(screen.queryByText(/work_copy_json/)).toBeNull();
     expect(screen.queryByText(/\{/)).toBeNull();
-  });
-});
-
-describe("vendor direct updates (direct — OD-09 §17-2 closure, contract 20 §3.3)", () => {
-  it("prefills the fixed price AND the quantity figures, then posts exact micro/milli values", async () => {
-    wouterMocks.location = "/market/vendor";
-    const posted: { url: string; body: string }[] = [];
-    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://local").pathname;
-      if (init?.method === "POST" && path.includes("/direct-update")) {
-        posted.push({ url: path, body: String(init.body) });
-        return jsonResponse({ ok: true });
-      }
-      if (path.startsWith("/api/market/vendor/listings/lst_pub") && !path.includes("/direct-update")) {
-        return jsonResponse({
-          listing: {
-            id: "lst_pub",
-            status: "approved_for_publish",
-            revisionStatus: "none",
-            title: "أكواب منشورة",
-            category: "packaging",
-            governorate: "عمان",
-            description: "أكواب",
-            contact: { type: "phone", value: "+962790000000" },
-            pricing: { mode: "fixed", priceMicroJod: "1500000", basis: { units: "1", unit: "كأس" } },
-            quantity: { unit: "كأس", minQuantityMilli: "2000", stepMilli: "500", unpacked: true },
-            mediaIds: [],
-          },
-        });
-      }
-      if (path.startsWith("/api/market/vendor/overview")) {
-        return jsonResponse({
-          vendor: { status: "approved", supplierProfileId: "sp_1" },
-          vendorReviewReason: null,
-          profileFields: { displayName: "مورد", contactPhone: "+962790000000", governorate: "عمان" },
-          listings: [
-            {
-              id: "lst_pub",
-              title: "أكواب منشورة",
-              status: "approved_for_publish",
-              revisionStatus: "none",
-              freshness: "fresh",
-              availabilityStatus: "available",
-              priceMode: "fixed",
-              priceMicroJod: "1500000",
-              updatedAt: 1,
-            },
-          ],
-        });
-      }
-      if (path.startsWith("/api/auth/session")) return jsonResponse({ authenticated: true });
-      return jsonResponse({}, 404);
-    });
-    render(
-      <UnsavedChangesProvider navigate={() => {}}>
-        <MarketVendorWorkspace />
-      </UnsavedChangesProvider>,
-    );
-    fireEvent.click(await screen.findByText("تحديث مباشر"));
-    // prefill = the current reviewed price (1.5 JOD) and quantity (min 2 / step 0.5)
-    expect(await screen.findByDisplayValue("1.5")).toBeTruthy();
-    expect(await screen.findByDisplayValue("2")).toBeTruthy();
-    expect(await screen.findByDisplayValue("0.5")).toBeTruthy();
-    fireEvent.change(screen.getByDisplayValue("1.5"), { target: { value: "2.25" } });
-    fireEvent.change(screen.getByDisplayValue("2"), { target: { value: "3" } });
-    fireEvent.click(await screen.findByText("حفظ التحديث"));
-    await waitFor(() => {
-      expect(posted).toHaveLength(1);
-      expect(posted[0]?.url).toContain("/api/market/vendor/listings/lst_pub/direct-update");
-      expect(posted[0]?.body).toContain("2250000");
-      expect(posted[0]?.body).toContain("3000");
-      expect(posted[0]?.body).toContain("500");
-    });
-    // the moderation-event honesty note is visible
-    expect(await screen.findByText(/حدث إشرافي/)).toBeTruthy();
-  });
-
-  it("edits the tiered price list directly (same pricing mode — no mode change)", async () => {
-    wouterMocks.location = "/market/vendor";
-    const posted: { body: string }[] = [];
-    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input), "http://local").pathname;
-      if (init?.method === "POST" && path.includes("/direct-update")) {
-        posted.push({ body: String(init.body) });
-        return jsonResponse({ ok: true });
-      }
-      if (path.startsWith("/api/market/vendor/listings/lst_tier") && !path.includes("/direct-update")) {
-        return jsonResponse({
-          listing: {
-            id: "lst_tier",
-            status: "approved_for_publish",
-            revisionStatus: "none",
-            title: "ألواح متدرجة",
-            category: "panels",
-            governorate: "إربد",
-            description: "ألواح",
-            contact: { type: "phone", value: "+962790000000" },
-            pricing: {
-              mode: "tiered",
-              tiers: [
-                { minQuantityMilli: "1000", priceMicroJod: "900000" },
-                { minQuantityMilli: "5000", priceMicroJod: "800000" },
-              ],
-            },
-            quantity: { unit: "لوح", minQuantityMilli: "1000", stepMilli: "500", unpacked: true },
-            mediaIds: [],
-          },
-        });
-      }
-      if (path.startsWith("/api/market/vendor/overview")) {
-        return jsonResponse({
-          vendor: { status: "approved", supplierProfileId: "sp_1" },
-          vendorReviewReason: null,
-          profileFields: { displayName: "مورد", contactPhone: "+962790000000", governorate: "إربد" },
-          listings: [
-            {
-              id: "lst_tier",
-              title: "ألواح متدرجة",
-              status: "approved_for_publish",
-              revisionStatus: "none",
-              freshness: "fresh",
-              availabilityStatus: "available",
-              priceMode: "tiered",
-              priceMicroJod: null,
-              updatedAt: 1,
-            },
-          ],
-        });
-      }
-      if (path.startsWith("/api/auth/session")) return jsonResponse({ authenticated: true });
-      return jsonResponse({}, 404);
-    });
-    render(
-      <UnsavedChangesProvider navigate={() => {}}>
-        <MarketVendorWorkspace />
-      </UnsavedChangesProvider>,
-    );
-    fireEvent.click(await screen.findByText("تحديث مباشر"));
-    // Both tier rows prefilled from the work copy (1 → 0.9 د.أ، 5 → 0.8 د.أ).
-    // The value "1" appears twice by design: the first tier bound AND the
-    // declared quantity minimum (1 متر) — assert both, not an ambiguous one.
-    expect((await screen.findAllByDisplayValue("1")).length).toBeGreaterThanOrEqual(2);
-    expect(await screen.findByDisplayValue("0.9")).toBeTruthy();
-    expect(await screen.findByDisplayValue("5")).toBeTruthy();
-    expect(await screen.findByDisplayValue("0.8")).toBeTruthy();
-    fireEvent.change(screen.getByDisplayValue("0.8"), { target: { value: "0.75" } });
-    fireEvent.click(await screen.findByText("حفظ التحديث"));
-    await waitFor(() => {
-      expect(posted).toHaveLength(1);
-      expect(posted[0]?.body).toContain("750000");
-      expect(posted[0]?.body).toContain("5000");
-    });
   });
 });

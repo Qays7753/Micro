@@ -504,7 +504,7 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     expect(wouterState.path).toBe("/market");
   });
 
-  it("عرض المالك: «تحديث سريع» معطل (S-02 الموجة 5) و«عدّل» ينقل للمحرر الجديد والإحصاءات 7/30 وبلا حفظ ولا تواصل", async () => {
+  it("عرض المالك: «تحديث سريع» فعال (S-02 الموجة 5) و«عدّل» ينقل للمحرر الجديد والإحصاءات 7/30 وبلا حفظ ولا تواصل", async () => {
     sessionState.session.authenticated = true;
     detailRoutes({ owner: ownerPayload() });
     renderListing();
@@ -512,9 +512,10 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
       expect(screen.getByText("تحديث سريع")).toBeTruthy();
     });
     expect(screen.getByText("عدّل")).toBeTruthy();
-    /* الموجة 4 (أمر wave-4.md الخطوة 4): «تحديث سريع» معطل حتى ورقة
-     * S-02 في الموجة 5، و«عدّل» ينقل لمحرر النشر الجديد بوضع التعديل. */
-    expect((screen.getByText("تحديث سريع").closest("button") as HTMLButtonElement).disabled).toBe(true);
+    /* الموجة 5 (أمر wave-5.md الخطوة 4): «تحديث سريع» صار فعلاً — يفتح ورقة
+     * S-02 (اختبار الورقة نفسها في فحوص إعلاناتي بالموجة 5)، و«عدّل»
+     * ينقل لمحرر النشر الجديد بوضع التعديل. */
+    expect((screen.getByText("تحديث سريع").closest("button") as HTMLButtonElement).disabled).toBe(false);
     /* الإحصاءات 7/30 تحت سطر التعريف — أرقام 30 يوماً. */
     expect(screen.getByText(/مشاهدات 320 · تواصل 27 · حفظ 11/)).toBeTruthy();
     expect(screen.getByText(/اتصال 18 · واتساب 9/)).toBeTruthy();

@@ -1,0 +1,398 @@
+/**
+ * S-01 «إعلاناتي» (سوق Micro — الموجة 5، أمر docs/market/orders/wave-5.md
+ * الخطوة 4؛ مواصفة الجزء 7 S-01 وجدول 3.1 والكونسبت §15): على /market/vendor
+ * (فرعية بشريط أفعال سفلي بلا TabBar) — رأس برجوع، والبحث بعد 6 إعلانات
+ * («ابحث في إعلاناتك» — يبحث في كل الإعلانات وتصير أعداد التبويبات أعداد
+ * المطابق)، وصفّا بيانات المورد (S-03 القائمة) والتوثيق (الحالات الأربع —
+ * S-04 مؤجل // wave 6)، و«آخر 30 يوماً» بثلاثة مقاييس، والتبويبات الخمسة
+ * بالاختيار الافتراضي «تحتاج إجراء» وإلا «منشورة»، والقائمة OrderRow بسردها
+ * وزرها السريع و«⋯»، والحالات الفارغة الخمس والبحث بلا مطابق، وشريط
+ * «أضف إعلاناً». الإجراءات: ✓ في الزر ثم الصف ينتقل (ح15) — التحويلات عبر
+ * خدمة الخطوة 3 والتحديث السريع S-02 وتأكيدا S-09.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { t, tf } from "@/application/market/strings";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { Button, Notice } from "@/components/primitives";
+import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { KeyValueList } from "@/components/market/KeyValueList";
+import { OrderRow } from "@/components/market/OrderRow";
+import { ShareSheet } from "@/components/market/MoreShareSheets";
+import {
+  confirmListing,
+  defaultTab,
+  fetchMyListings,
+  fetchVendorProfile,
+  pauseListing,
+  deleteListing,
+  quickActionOf,
+  republishListing,
+  restoreListing,
+  statusKeyOf,
+  TAB_EMPTY_KEYS,
+  TAB_KEYS,
+  unitFormsFor,
+  withdrawListingEditor,
+  MyListingsApiError,
+  type MyListingRowDto,
+  type MyListingsTabId,
+  type MyListingsViewDto,
+  type VendorProfileViewDto,
+} from "@/application/market";
+import { ACTION_KEYS, type MyListingsAction } from "@/application/market";
+import { EditorProfileSheet } from "./marketEditorProfile";
+import { DeleteConfirmSheet, PauseConfirmSheet, RowActionsSheet } from "./marketMyListingsSheets";
+import { QuickUpdateSheet } from "./marketMyListingsQuick";
+import { Metrics30, TAB_ORDER, TabsRow, VendorRows, orderPriceText } from "./marketMyListingsParts";
+import "@/styles/market-my-listings.css";
+
+type Phase = "loading" | "ready" | "start" | "error";
+
+export default function MarketMyListings() {
+  const search = useSearch();
+  const [, navigate] = useLocation();
+  const { session, signIn } = useNetworkSession();
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [view, setView] = useState<MyListingsViewDto | null>(null);
+  const [tab, setTab] = useState<MyListingsTabId | null>(null);
+  const [queryInput, setQueryInput] = useState("");
+  const [committedQuery, setCommittedQuery] = useState<string | null>(null);
+  const [busyRow, setBusyRow] = useState<string | null>(null);
+  const [doneRow, setDoneRow] = useState<string | null>(null);
+  const [moreRow, setMoreRow] = useState<MyListingRowDto | null>(null);
+  const [quickRow, setQuickRow] = useState<MyListingRowDto | null>(null);
+  const [confirmRow, setConfirmRow] = useState<{ row: MyListingRowDto; kind: "pause" | "delete" } | null>(
+    null,
+  );
+  const [profile, setProfile] = useState<VendorProfileViewDto | null>(null);
+  const [profileSheet, setProfileSheet] = useState(false);
+  const [shareRow, setShareRow] = useState<MyListingRowDto | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  /* التبويب من الرابط (?tab= — معجم EXE-016) إن كان قانونياً. */
+  useEffect(() => {
+    const param = new URLSearchParams(search).get("tab");
+    setTab(
+      param !== null && TAB_ORDER.includes(param as MyListingsTabId) ? (param as MyListingsTabId) : null,
+    );
+  }, [search]);
+
+  /* ملف المورد (S-03) للصف والورقة — لا يعطل القائمة إن فشل. */
+  useEffect(() => {
+    if (!session.authenticated) return;
+    fetchVendorProfile()
+      .then(setProfile)
+      .catch(() => setProfile(null));
+  }, [session.authenticated]);
+
+  const load = useCallback(async (tabId: MyListingsTabId, query: string | null) => {
+    setPhase("loading");
+    try {
+      const next = await fetchMyListings(tabId, query);
+      setView(next);
+      setPhase("ready");
+      setNow(Date.now());
+    } catch (error) {
+      if (error instanceof MyListingsApiError && error.code === "vendor_profile_required") {
+        setPhase("start");
+        return;
+      }
+      setPhase("error");
+    }
+  }, []);
+
+  /* القراءة عند الجلسة/التبويب/البحث — والافتراضي عند أول قراءة بلا ?tab. */
+  useEffect(() => {
+    if (!session.authenticated || tab === null) return;
+    void load(tab, committedQuery);
+  }, [session.authenticated, tab, committedQuery, load]);
+
+  useEffect(() => {
+    if (view !== null && tab === null) setTab(defaultTab(view.tabs));
+  }, [view, tab]);
+
+  const rows = view?.rows ?? [];
+  const total = useMemo(
+    () => (view === null ? 0 : Object.values(view.tabs).reduce((sum, count) => sum + count, 0)),
+    [view],
+  );
+  const searchVisible = total >= 6;
+
+  /* فعل سريع واحد لكل صف: ✓ في الزر ثم إعادة القراءة (الصف ينتقل ح15). */
+  const runRowAction = async (row: MyListingRowDto, action: MyListingsAction) => {
+    if (busyRow !== null) return;
+    setBusyRow(row.id);
+    try {
+      if (action === "confirm") await confirmListing(row.id);
+      else if (action === "republish") await republishListing(row.id);
+      else if (action === "restore") await restoreListing(row.id);
+      else if (action === "withdraw") await withdrawListingEditor(row.id);
+      else if (action === "pause") await pauseListing(row.id);
+      else if (action === "delete") await deleteListing(row.id);
+      else return;
+      setDoneRow(row.id);
+      window.setTimeout(() => {
+        setDoneRow(null);
+        setBusyRow(null);
+      }, 700);
+      await load(tab ?? "published", committedQuery);
+    } finally {
+      setBusyRow(null);
+    }
+  };
+
+  /* أفعال ورقة «⋯» — التنقل إلى المحرر/المشاركة أو التحويلات أعلاه. */
+  const onMoreAction = (action: MyListingsAction) => {
+    if (moreRow === null) return;
+    const row = moreRow;
+    setMoreRow(null);
+    if (action === "edit" || action === "edit_resend" || action === "complete") {
+      navigate(`/market/vendor/listing/${row.id}/edit`);
+      return;
+    }
+    if (action === "share") {
+      setShareRow(row);
+      return;
+    }
+    if (action === "pause") {
+      setConfirmRow({ row, kind: "pause" });
+      return;
+    }
+    if (action === "delete") {
+      setConfirmRow({ row, kind: "delete" });
+      return;
+    }
+    if (action === "quick_update" || action === "confirm") {
+      setQuickRow(row);
+      return;
+    }
+    void runRowAction(row, action);
+  };
+
+  if (!session.authenticated) {
+    return (
+      <section className="market-ml micro-page market-editor--gate" data-testid="market-ml-gate">
+        <h1 className="market-editor__title">{t("mk.ml.title")}</h1>
+        <Notice tone="neutral" className="market-guest-bar">
+          <Button action="quiet" onClick={() => signIn("/market/vendor")}>
+            {t("mk.guest.signin")}
+          </Button>
+        </Notice>
+      </section>
+    );
+  }
+
+  const quickOf = (row: MyListingRowDto): MyListingsAction | null => quickActionOf(row.status);
+  const shareTextOf = (row: MyListingRowDto) =>
+    `${row.title}، ${orderPriceText(row)}، على سوق Micro: ${window.location.origin}/market/listing/${row.id}`;
+
+  return (
+    <section className="market-ml micro-page" data-testid="market-my-listings">
+      <div className="market-screen-head">
+        <button
+          type="button"
+          className="market-screen-head__back"
+          onClick={() => navigate("/market")}
+          aria-label={t("mk.nav.back")}
+        >
+          <MARKET_ICONS.forward size={20} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+        <h1 className="market-screen-title">{t("mk.ml.title")}</h1>
+      </div>
+
+      {phase === "error" ? (
+        <div className="market-ml__error" role="alert">
+          <p>{t("mk.load.error_title")}</p>
+          <button type="button" onClick={() => void load(tab ?? "published", committedQuery)}>
+            {t("mk.load.retry")}
+          </button>
+        </div>
+      ) : null}
+
+      {phase === "start" ? (
+        <div className="market-ml__start">
+          <h2 className="market-ml__start-title">{t("mk.ml.start_selling")}</h2>
+          <KeyValueList
+            variant="icon"
+            items={[
+              {
+                ariaKey: t("mk.ml.start_listings"),
+                icon: MARKET_ICONS.image,
+                children: t("mk.ml.start_listings"),
+              },
+              { ariaKey: t("mk.ml.start_phone"), icon: MARKET_ICONS.phone, children: t("mk.ml.start_phone") },
+              { ariaKey: t("mk.ml.start_eye"), icon: MARKET_ICONS.history, children: t("mk.ml.start_eye") },
+            ]}
+            testId="market-ml-start-kv"
+          />
+        </div>
+      ) : null}
+
+      {phase === "ready" && view !== null ? (
+        <>
+          {searchVisible ? (
+            <form
+              className="market-ml-search"
+              onSubmit={event => {
+                event.preventDefault();
+                setCommittedQuery(queryInput.trim() === "" ? null : queryInput.trim());
+              }}
+              role="search"
+            >
+              <input
+                type="search"
+                className="market-ml-search__input"
+                placeholder={t("mk.ml.search_placeholder")}
+                value={queryInput}
+                onChange={event => setQueryInput(event.target.value)}
+                data-testid="market-ml-search"
+              />
+            </form>
+          ) : null}
+          {committedQuery !== null ? (
+            <p className="market-ml-search__line">
+              {tf("mk.ml.search_line", { النص: committedQuery })}{" "}
+              <button
+                type="button"
+                className="market-ml-search__clear"
+                onClick={() => {
+                  setCommittedQuery(null);
+                  setQueryInput("");
+                }}
+                data-testid="market-ml-search-clear"
+              >
+                {t("mk.ml.search_clear")}
+              </button>
+            </p>
+          ) : null}
+
+          <VendorRows vendor={view.vendor} onOpenProfile={() => setProfileSheet(true)} />
+
+          <Metrics30 stats={view.stats30} />
+
+          {total > 0 ? <TabsRow tabs={view.tabs} selected={tab ?? "published"} onSelect={setTab} /> : null}
+
+          {committedQuery !== null && rows.length === 0 ? (
+            <p className="market-ml-empty">{tf("mk.ml.search_no_match", { النص: committedQuery })}</p>
+          ) : rows.length === 0 ? (
+            <p className="market-ml-empty" data-testid="market-ml-empty">
+              {t(TAB_EMPTY_KEYS[tab ?? "published"])}
+            </p>
+          ) : (
+            <ul className="market-ml-list" data-testid="market-ml-list">
+              {rows.map(row => {
+                const action = quickOf(row);
+                return (
+                  <li key={row.id} className="market-ml-list__row">
+                    <OrderRow
+                      row={row}
+                      priceText={orderPriceText(row)}
+                      action={
+                        action === null
+                          ? null
+                          : action === "quick_update"
+                            ? {
+                                label: t(ACTION_KEYS[action]),
+                                onAction: () => setQuickRow(row),
+                                done: doneRow === row.id,
+                              }
+                            : action === "edit_resend" || action === "complete"
+                              ? {
+                                  label: t(ACTION_KEYS[action]),
+                                  onAction: () => navigate(`/market/vendor/listing/${row.id}/edit`),
+                                  done: false,
+                                }
+                              : {
+                                  label: t(ACTION_KEYS[action]),
+                                  onAction: () => void runRowAction(row, action),
+                                  done: doneRow === row.id,
+                                }
+                      }
+                      more={{ open: moreRow?.id === row.id, onOpen: () => setMoreRow(row) }}
+                      onOpenRow={() => {
+                        if (row.status === "draft") navigate(`/market/vendor/listing/${row.id}/edit`);
+                        else navigate(`/market/listing/${row.id}`);
+                      }}
+                      now={now}
+                      testId={`market-ml-row-${row.id}`}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      ) : null}
+
+      <footer className="market-ml-actionbar">
+        <button
+          type="button"
+          className="market-ml-actionbar__add"
+          onClick={() => navigate("/market/vendor/new")}
+          data-testid="market-ml-add"
+        >
+          {t("mk.ml.action_add")}
+        </button>
+      </footer>
+
+      <RowActionsSheet
+        open={moreRow !== null}
+        row={moreRow}
+        onDismiss={() => setMoreRow(null)}
+        onAction={onMoreAction}
+        busy={busyRow !== null}
+      />
+      <QuickUpdateSheet
+        open={quickRow !== null}
+        row={quickRow}
+        onDismiss={() => setQuickRow(null)}
+        onSaved={() => {
+          setQuickRow(null);
+          void load(tab ?? "published", committedQuery);
+        }}
+      />
+      {confirmRow !== null ? (
+        confirmRow.kind === "pause" ? (
+          <PauseConfirmSheet
+            open
+            onDismiss={() => setConfirmRow(null)}
+            onConfirm={() => {
+              const row = confirmRow.row;
+              setConfirmRow(null);
+              void runRowAction(row, "pause");
+            }}
+          />
+        ) : (
+          <DeleteConfirmSheet
+            open
+            onDismiss={() => setConfirmRow(null)}
+            onConfirm={() => {
+              const row = confirmRow.row;
+              setConfirmRow(null);
+              void runRowAction(row, "delete");
+            }}
+          />
+        )
+      ) : null}
+      <ShareSheet
+        open={shareRow !== null}
+        onDismiss={() => setShareRow(null)}
+        shareText={shareRow === null ? "" : shareTextOf(shareRow)}
+      />
+      {profile !== null ? (
+        <EditorProfileSheet
+          profile={profile}
+          open={profileSheet}
+          onDismiss={() => setProfileSheet(false)}
+          onSaved={next => {
+            setProfileSheet(false);
+            setProfile(next);
+            void load(tab ?? "published", committedQuery);
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}

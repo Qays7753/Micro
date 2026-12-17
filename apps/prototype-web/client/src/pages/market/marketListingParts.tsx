@@ -9,6 +9,7 @@
  */
 
 import { useState } from "react";
+import { QuickUpdateSheet } from "./marketMyListingsQuick";
 import { categoryIconByName } from "@/components/market/marketIcons";
 import { t, tf } from "@/application/market/strings";
 import { formatRelativeTime } from "@/components/market/marketFormat";
@@ -198,5 +199,51 @@ export function OwnerStats({ stats }: { stats: OwnerListingDetailDto["stats"] })
         {tf("mk.d.stats_whatsapp", { N: stats.days30.whatsapp })}
       </p>
     </div>
+  );
+}
+
+/* الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 4): ورقة التحديث السريع S-02
+ * من شريط المورد في M-09 — تجميع سطر الإعلان الذي تحتاجه الورقة عن
+ * تفاصيل المالك (فصل DOC-034 عن الصفحة). */
+export function OwnerQuickUpdateSheet({
+  detail,
+  owner,
+  open,
+  onDismiss,
+  onSaved,
+}: {
+  detail: ListingDetailDto;
+  owner: OwnerListingDetailDto | null;
+  open: boolean;
+  onDismiss: () => void;
+  onSaved: () => void;
+}) {
+  return (
+    <QuickUpdateSheet
+      open={open}
+      row={{
+        id: detail.id,
+        listingNo: detail.listingNo,
+        title: detail.title,
+        status: owner?.status ?? "published",
+        revisionStatus: "none",
+        priceMode: detail.priceMode,
+        price: detail.price,
+        showFrom: false,
+        unitId: detail.unitId,
+        unitOther: detail.unitOther,
+        coverUrl: null,
+        reason: null,
+        hiddenAt: null,
+        hideInDays: null,
+        updatedAt: detail.publishedAt,
+        stats30: {
+          views: owner?.stats.days30.views ?? 0,
+          contacts: (owner?.stats.days30.calls ?? 0) + (owner?.stats.days30.whatsapp ?? 0),
+        },
+      }}
+      onDismiss={onDismiss}
+      onSaved={onSaved}
+    />
   );
 }

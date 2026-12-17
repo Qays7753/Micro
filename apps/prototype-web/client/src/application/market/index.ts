@@ -186,7 +186,9 @@ export {
   validateListingForSubmitClient,
   validateVendorProfileInputClient,
 } from "./marketValidation";
+export { validateQuickUpdateClient } from "./marketValidationQuick";
 export type { EditorCategoryRefClient, EditorFieldError } from "./marketValidation";
+export type { QuickUpdateInput } from "./marketValidationQuick";
 export { resizeImageForUpload } from "./marketImageResize";
 export type { ResizedImage } from "./marketImageResize";
 export { eraseLocalEditorDraft, readLocalEditorDraft, writeLocalEditorDraft } from "./marketEditorDraftLocal";

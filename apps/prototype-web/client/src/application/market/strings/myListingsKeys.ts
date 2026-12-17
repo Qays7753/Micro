@@ -90,6 +90,9 @@ export const MK_MY_LISTINGS_STRING_KEYS = [
   "mk.ml.q.availability", // «التوفر»
   "mk.ml.q.options", // «الخيارات»
   "mk.ml.q.save", // «احفظ»
+  "mk.ml.q.save_option", // «احفظ الخيار» — ActionBar ورقة الخيار الثانية (S-02)
+  "mk.ml.q.load_failed", // «تعذّر تحميل الإعلان.» — فشل قراءة عرض المالك عند فتح S-02
+  "mk.ml.q.retry", // «أعد المحاولة»
   "mk.ml.q.other_note", // «لتغيير غير ذلك، استعمل "عدّل".»
   "mk.ml.q.changes", // «لديك تغييرات لم تُحفظ.» — الخروج بتغييرات (القرار 12)
   "mk.ml.q.keep_editing", // «تابع التعديل»

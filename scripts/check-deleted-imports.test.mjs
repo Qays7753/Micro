@@ -180,11 +180,16 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
      * الموجة 3 (سوق Micro — أمر wave-3.md الخطوة 3، نفس-الـPR 16/12/2026):
      * +2 — صفحة التفاصيل القديمة MarketListingDetail.tsx حُذفت مع اختبار
      * رحلاتها Market.journeys.dom.test.tsx (استُبدلت بصفحة M-09 تحت
-     * pages/market/ بنمط موجات السوق) — 28 ← 30. */
+     * pages/market/ بنمط موجات السوق) — 28 ← 30.
+     * الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 4، نفس-الـPR 18/12/2026):
+     * +1 — مساحة المورد القديمة MarketVendorWorkspace.tsx حُذفت (استُبدلت
+     * بشاشة إعلاناتي S-01 تحت pages/market/ بنمط الموجة 3 نفسه؛ فحوص
+     * OD-09 لصفحتها حُذفت معها وسلوكها الخادمي محروس بفحوص العامل) —
+     * 30 ← 31. */
     const result = checkDeletedImports(REPO_ROOT);
     expect(result.ok).toBe(true);
     expect(result.violations).toEqual([]);
-    expect(result.stats.deleted).toBe(30);
+    expect(result.stats.deleted).toBe(31);
     expect(result.stats.planned).toBe(1);
   });
 });

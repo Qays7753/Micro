@@ -222,6 +222,11 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "market/marketRecentSearches.ts",
   "market/marketText.ts",
   "market/marketUnits.ts",
+  /* الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4،
+   * نفس-الـPR 18/12/2026): مدقق التحديث السريع الفاصل (فصل DOC-034 عن
+   * ملف التحقق) — مدخل نقي بلا أي كتابة تخزين؛ صنّف بتصنيف مؤرخ
+   * نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
+  "market/marketValidationQuick.ts",
   /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوتان 1 و3،
    * نفس-الـPR 16/12/2026): ملفان قرائيان جديدان لبيت السوق — خدمة
    * التفاصيل والتواصل v2 (marketDetailV2.ts: قراءات GET وأوامر POST عبر

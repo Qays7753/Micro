@@ -66,10 +66,10 @@ export function isJordanianMobileNumber(value: string): boolean {
   return /^(077|078|079)\d{7}$/.test(value);
 }
 
-const NUMERIC_3DP = /^\d{1,11}(\.\d{1,3})?$/;
+export const NUMERIC_3DP = /^\d{1,11}(\.\d{1,3})?$/;
 
 /** «12.5» → 12500 — وحدات المِلّي الصحيحة (حتى 3 منازل) أو null. */
-function decimalToMilliUnits(value: string): number | null {
+export function decimalToMilliUnits(value: string): number | null {
   const match = NUMERIC_3DP.exec(value);
   if (match === null) return null;
   const fractionDigits = match[1] === undefined ? "" : match[1].replace(".", "");
@@ -78,7 +78,7 @@ function decimalToMilliUnits(value: string): number | null {
 }
 const TIME_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function textOrNull(value: unknown): string | null {
+export function textOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 

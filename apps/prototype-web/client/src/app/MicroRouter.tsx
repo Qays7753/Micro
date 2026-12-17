@@ -252,7 +252,7 @@ const MarketListing = lazy(() => import("@/pages/market/MarketListing"));
  * كان للمحرر القديم — القديم يبقى على /market/vendor/:id لتحرير إعلانات
  * العالم القديم حتى الموجة 8) والمسار الجديد /market/vendor/listing/:id/edit. */
 const MarketEditor = lazy(() => import("@/pages/market/MarketEditor"));
-const MarketVendorWorkspace = lazy(() => import("@/pages/MarketVendorWorkspace"));
+const MarketMyListings = lazy(() => import("@/pages/market/MarketMyListings"));
 const MarketListingEditor = lazy(() => import("@/pages/MarketListingEditor"));
 const MarketReview = lazy(() => import("@/pages/MarketReview"));
 /* S10 (UNIT-031/032): حاسبة التخطيط T01 — أداة تفكير بلا أثر مالي ومحفوظاتها داخلها. */
@@ -384,7 +384,7 @@ export function MicroRouter() {
               <Route path="/market/category/:slug" component={MarketCategory} />
               <Route path="/market/search" component={MarketSearchResults} />
               <Route path="/market/search/panel" component={MarketSearchPanel} />
-              <Route path="/market/vendor" component={MarketVendorWorkspace} />
+              <Route path="/market/vendor" component={MarketMyListings} />
               <Route path="/market/vendor/new" component={MarketEditor} />
               <Route path="/market/vendor/listing/:id/edit" component={MarketEditor} />
               <Route path="/market/vendor/:id" component={MarketListingEditor} />

@@ -174,7 +174,7 @@ export default function MarketEditor() {
       setSaving(false);
     }
     editor.closeEditor();
-    navigate("/market/vendor");
+    navigate("/market/vendor?tab=drafts");
   };
 
   /* رجوع رأس الصفحة: خطوة سابقة أو خروج (بتغييرات → S-07). */
@@ -207,7 +207,9 @@ export default function MarketEditor() {
     setSaving(false);
     if (outcome.kind === "ok") {
       setPublishDone(true);
-      window.setTimeout(() => navigate("/market/vendor"), 600);
+      /* الموجة 5 (أمر wave-5.md الخطوة 4): الإغلاق إلى S-01 على تبويب الحالة
+       * الجديدة — الموثوق «منشورة» وغيره «قيد المراجعة». */
+      window.setTimeout(() => navigate(`/market/vendor?tab=${trusted ? "published" : "review"}`), 600);
     } else if (outcome.kind === "duplicate") {
       setS8(s8Duplicate(outcome.title, outcome.id));
     } else if (outcome.kind === "limit") {
