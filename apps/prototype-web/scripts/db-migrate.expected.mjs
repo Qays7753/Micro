@@ -1,6 +1,6 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ35 الحالية 0001–0035) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ36 الحالية 0001–0036) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
@@ -13,7 +13,7 @@
  * admin_case_id الوحيد من delivery_booking — و0028_delivery_v2_part4c.sql
  * شواهد قبر المشروع الموحد للجزء 4ج (عمودا deleted_at/deleted_by على
  * network_project — إضافة محضة بلا مساس بيانات D-003 — وفهرس التفرد
- * (المالك، الترتيب) يُعاد جزئيًا على النشطة حيث deleted_at IS NULL) وعلى
+ * (المالك، الترتيب) يُعاد جزئيًا على النشطة حيث deleted_at IS NULL) — و0036_market_notifications.sql الموجة 6 للسوق (علم «مرة واحدة» لـ S-10 في mk_user_market_state ونوع وثيقة التوثيق في mk_vendor — العمودان الإضافيان اللذان يجيزهما أمر الخطوة 0) — وعلى
  * طباعة الفرق عند أي حالة أخرى بلا سجل. البيانات مولّدة آليًا فوق
  * PostgreSQL 18 من ملفات الهجرات نفسها، واختبار scripts/db-migrate.test.mjs
  * يعيد اشتقاقها من الملفات الحية في كل تشغيل ويثبت التطابق حرفيًا
@@ -118,8 +118,8 @@ export const B_COLUMNS = {
   mk_saved: "created_at identity_id listing_id price_at_save",
   mk_settings: "key value",
   mk_user_location: "area_id city_id identity_id updated_at",
-  mk_user_market_state: "identity_id safety_ack_at",
-  mk_vendor: "area_id city_id created_at display_name id identity_id terms_version trust_level updated_at vendor_type verified_media_id verified_reason verified_status",
+  mk_user_market_state: "identity_id install_invite_state safety_ack_at",
+  mk_vendor: "area_id city_id created_at display_name id identity_id terms_version trust_level updated_at vendor_type verified_doc_type verified_media_id verified_reason verified_status",
   network_audit_event: "action actor_identity_id created_at id meta_json object_id object_type result",
   network_identity: "created_at display_name email email_verified google_sub id last_seen_at picture_url",
   network_membership: "granted_at granted_by identity_id role status",
@@ -304,7 +304,8 @@ export const B_CONSTRAINT_NAMES = `
   mk_reachability_reason_check mk_reachability_no_requires_reason mk_reachability_pkey
   mk_reachability_identity_id_fkey mk_reachability_listing_id_fkey mk_notification_pkey
   mk_notification_identity_id_fkey mk_notification_listing_id_fkey mk_settings_pkey
-  mk_user_market_state_pkey mk_user_market_state_identity_id_fkey`
+  mk_user_market_state_pkey mk_user_market_state_identity_id_fkey
+  mk_user_market_state_install_invite_state_check mk_vendor_verified_doc_type_check`
   .trim()
   .split(/\s+/);
 
