@@ -16,19 +16,19 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "f348bd07c8e1de746c5f03e67524d5b4517fe60f",
+        "head": "44781e6f5e5d7965574a5f5464d568547a2c0a2e",
         "date": "2026-12-19",
-        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 3، نفس-الـPR 19/12/2026): إرساء نمو أوراق الأنماط الأربع (فصل DOC-034 — market-saved.css ومركز التنبيهات market-notifications.css وورقة S-04 market-verification.css وورقة S-10 market-install-invite.css) تدخل الحزمة عبر تسجيلها في src/index.css فتدخل الورقة الرئيسية والمخزن المسبق: precache 2,260,832→2,266,930 محلياً و2,260,922→2,266,720 في البيئتين السحابيتين (+6,098 في الثلاث وفرع دالة الهوية +90 نفسه)؛ lazy gzipNorm 367,712→367,715 فقط؛ والرفاق وlazy خاماً وزمن تشغيل العامل والمدخل والعدادات كلها ثابتة (164 شظية و220 مسبقاً و109 جذور و2 ابتدائي). لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
+        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 4، نفس-الـPR 19/12/2026): إرساء نمو الجزء 4 — خيار removeDone في بطاقة ListingCard الموصولة («تم» في زر «أزل» — ح15) وأنماط كتلي خطأ القراءة للشاشتين الجديدتين (market-saved.css وmarket-notifications.css)؛ الصفحتان الجديدتان (M-11 ومركز التنبيهات) غير مربوطتين بالمسارات بعد ببروتوكول «الملف الجديد يُرفع قبل ربطه» فلا تدخلان الحزمة (164 شظية كسولة كما هي): lazy 1,202,218→1,202,270 خاماً و367,715→367,734 gzipNorm؛ precache 2,266,930→2,267,821 محلياً و2,267,020→2,267,921 في البيئتين السحابيتين (+901 في الثلاث وفرع دالة الهوية +90 نفسه)؛ والمدخل gzipNorm 40,233→40,206 (خام كما هو)؛ والرفاق وزمن تشغيل العامل والعدادات كلها ثابتة (164 و220 و109 و2). لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
       },
       "measurements": {
         "initialRawTotal": 223385,
         "initialGzipNormTotal": 70958,
-        "lazyRawTotal": 1202218,
-        "lazyGzipNormTotal": 367715,
-        "precacheBytesTotal": 2266930,
+        "lazyRawTotal": 1202270,
+        "lazyGzipNormTotal": 367734,
+        "precacheBytesTotal": 2267831,
         "swRuntimeRawTotal": 29934,
         "entryRawBytes": 134442,
-        "entryGzipNormBytes": 40233
+        "entryGzipNormBytes": 40206
       },
       "counts": {
         "lazyJsCount": 164,
@@ -46,19 +46,19 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "f348bd07c8e1de746c5f03e67524d5b4517fe60f",
+        "head": "44781e6f5e5d7965574a5f5464d568547a2c0a2e",
         "date": "2026-12-19",
-        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 3، نفس-الـPR 19/12/2026): إرساء نمو أوراق الأنماط الأربع (فصل DOC-034 — market-saved.css ومركز التنبيهات market-notifications.css وورقة S-04 market-verification.css وورقة S-10 market-install-invite.css) تدخل الحزمة عبر تسجيلها في src/index.css فتدخل الورقة الرئيسية والمخزن المسبق: precache 2,260,832→2,266,930 محلياً و2,260,922→2,266,720 في البيئتين السحابيتين (+6,098 في الثلاث وفرع دالة الهوية +90 نفسه)؛ lazy gzipNorm 367,712→367,715 فقط؛ والرفاق وlazy خاماً وزمن تشغيل العامل والمدخل والعدادات كلها ثابتة (164 شظية و220 مسبقاً و109 جذور و2 ابتدائي). لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
+        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 4، نفس-الـPR 19/12/2026): إرساء نمو الجزء 4 — خيار removeDone في بطاقة ListingCard الموصولة («تم» في زر «أزل» — ح15) وأنماط كتلي خطأ القراءة للشاشتين الجديدتين (market-saved.css وmarket-notifications.css)؛ الصفحتان الجديدتان (M-11 ومركز التنبيهات) غير مربوطتين بالمسارات بعد ببروتوكول «الملف الجديد يُرفع قبل ربطه» فلا تدخلان الحزمة (164 شظية كسولة كما هي): lazy 1,202,218→1,202,270 خاماً و367,715→367,734 gzipNorm؛ precache 2,266,930→2,267,821 محلياً و2,267,020→2,267,921 في البيئتين السحابيتين (+901 في الثلاث وفرع دالة الهوية +90 نفسه)؛ والمدخل gzipNorm 40,233→40,206 (خام كما هو)؛ والرفاق وزمن تشغيل العامل والعدادات كلها ثابتة (164 و220 و109 و2). لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
       },
       "measurements": {
         "initialRawTotal": 223385,
         "initialGzipNormTotal": 70958,
-        "lazyRawTotal": 1202218,
-        "lazyGzipNormTotal": 367715,
-        "precacheBytesTotal": 2267020,
+        "lazyRawTotal": 1202270,
+        "lazyGzipNormTotal": 367734,
+        "precacheBytesTotal": 2267921,
         "swRuntimeRawTotal": 29934,
         "entryRawBytes": 134442,
-        "entryGzipNormBytes": 40233
+        "entryGzipNormBytes": 40206
       },
       "counts": {
         "lazyJsCount": 164,
@@ -76,19 +76,19 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "f348bd07c8e1de746c5f03e67524d5b4517fe60f",
+        "head": "44781e6f5e5d7965574a5f5464d568547a2c0a2e",
         "date": "2026-12-19",
-        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 3، نفس-الـPR 19/12/2026): إرساء نمو أوراق الأنماط الأربع (فصل DOC-034 — market-saved.css ومركز التنبيهات market-notifications.css وورقة S-04 market-verification.css وورقة S-10 market-install-invite.css) تدخل الحزمة عبر تسجيلها في src/index.css فتدخل الورقة الرئيسية والمخزن المسبق: precache 2,260,832→2,266,930 محلياً و2,260,922→2,266,720 في البيئتين السحابيتين (+6,098 في الثلاث وفرع دالة الهوية +90 نفسه)؛ lazy gzipNorm 367,712→367,715 فقط؛ والرفاق وlazy خاماً وزمن تشغيل العامل والمدخل والعدادات كلها ثابتة (164 شظية و220 مسبقاً و109 جذور و2 ابتدائي). لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
+        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 4، نفس-الـPR 19/12/2026): إرساء نمو الجزء 4 — خيار removeDone في بطاقة ListingCard الموصولة («تم» في زر «أزل» — ح15) وأنماط كتلي خطأ القراءة للشاشتين الجديدتين (market-saved.css وmarket-notifications.css)؛ الصفحتان الجديدتان (M-11 ومركز التنبيهات) غير مربوطتين بالمسارات بعد ببروتوكول «الملف الجديد يُرفع قبل ربطه» فلا تدخلان الحزمة (164 شظية كسولة كما هي): lazy 1,202,218→1,202,270 خاماً و367,715→367,734 gzipNorm؛ precache 2,266,930→2,267,821 محلياً و2,267,020→2,267,921 في البيئتين السحابيتين (+901 في الثلاث وفرع دالة الهوية +90 نفسه)؛ والمدخل gzipNorm 40,233→40,206 (خام كما هو)؛ والرفاق وزمن تشغيل العامل والعدادات كلها ثابتة (164 و220 و109 و2). لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
       },
       "measurements": {
         "initialRawTotal": 223385,
         "initialGzipNormTotal": 70958,
-        "lazyRawTotal": 1202218,
-        "lazyGzipNormTotal": 367715,
-        "precacheBytesTotal": 2267020,
+        "lazyRawTotal": 1202270,
+        "lazyGzipNormTotal": 367734,
+        "precacheBytesTotal": 2267921,
         "swRuntimeRawTotal": 29934,
         "entryRawBytes": 134442,
-        "entryGzipNormBytes": 40233
+        "entryGzipNormBytes": 40206
       },
       "counts": {
         "lazyJsCount": 164,
