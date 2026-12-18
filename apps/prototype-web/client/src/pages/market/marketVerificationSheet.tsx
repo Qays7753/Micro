@@ -180,7 +180,9 @@ export function VerificationSheet({
               }}
               onMoveEarlier={() => undefined}
               onMoveLater={() => undefined}
-              error={null}
+              /* خطأ الصورة يُعرض عند رافع الصور نفسه (خطوة 4 — كان يُضبط
+               * ولا يُرى: الشرط القديم حصره بحالة بلا نوع وثيقة). */
+              error={fieldError !== null && docType !== null ? fieldError : null}
             />
             <div className="market-vf__actions">
               <button

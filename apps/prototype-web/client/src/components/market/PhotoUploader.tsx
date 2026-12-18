@@ -171,7 +171,7 @@ export function PhotoUploader({
           <span className="market-photo-limit">{t("mk.ed.photos_limit")}</span>
         )}
       </div>
-      <span className="market-field__hint">{t(hintKey)}</span>
+      <span className="market-field__hint">{hintOverride ?? t(hintKey)}</span>
       {error !== null ? (
         <span className="market-field__error" data-testid="market-field-error-photos">
           {error}
