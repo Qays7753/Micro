@@ -552,7 +552,7 @@ describe("S-06 المعاينة والنشر", () => {
     });
   });
 
-  it("مورد جديد: زر «إرسال للمراجعة» وخطه؛ والنجاح ✓", async () => {
+  it("مورد جديد: زر «إرسال للمراجعة» وخطه؛ والنجاح ✓ ثم الإغلاق إلى S-01 على تبويب قيد المراجعة", async () => {
     await reachPreview();
     expect(screen.getByTestId("market-editor-publish").textContent).toContain("إرسال للمراجعة");
     expect(screen.getByText("نراجع الإعلانات عادةً خلال ساعات، وسنبلغك فور النشر.")).toBeTruthy();
@@ -561,6 +561,15 @@ describe("S-06 المعاينة والنشر", () => {
       expect((screen.getByTestId("market-editor-publish") as HTMLButtonElement).textContent).toContain("✓");
     });
     expect(postCalls("/api/market/v2/vendor/listings/lst_9/submit")).toBe(1);
+    /* الموجة 5 (أمر wave-5.md الخطوة 4): الإغلاق بعد النجاح إلى S-01 على تبويب
+     * الحالة الجديدة — غير الموثوق يرسل للمراجعة ف?tab=review (الخطوة 5
+     * أضافت قياسه؛ الموثوق يُقاس في حالته أدناه). */
+    await waitFor(
+      () => {
+        expect(wouterState.path).toBe("/market/vendor?tab=review");
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("مورد موثوق: زر «انشر» وخطه «سيظهر إعلانك في السوق فوراً»", async () => {
@@ -580,6 +589,14 @@ describe("S-06 المعاينة والنشر", () => {
     await reachPreview(trustedRoutes);
     expect(screen.getByTestId("market-editor-publish").textContent).toContain("انشر");
     expect(screen.getByText("سيظهر إعلانك في السوق فوراً.")).toBeTruthy();
+    /* الموجة 5 (الخطوة 5): الموثوق ينشر فوراً فالإغلاق إلى ?tab=published. */
+    fireEvent.click(screen.getByTestId("market-editor-publish"));
+    await waitFor(
+      () => {
+        expect(wouterState.path).toBe("/market/vendor?tab=published");
+      },
+      { timeout: 3000 },
+    );
   });
 
   it("التكرار (S-08): 409 بمعرّفه → «لديك إعلان مطابق.» و«افتح الإعلان»", async () => {

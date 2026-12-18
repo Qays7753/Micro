@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "29884908f254a480d5b44d83f10ecdc21b6ebb67",
+  "head": "46971a6358fb361ab927dfdf65579eace4d3c267",
   "pages": {
     "total": 115,
     "map": {
@@ -616,7 +616,9 @@
       },
       "pages/market/MarketMyListings.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/market.wave5.dom.test.tsx"
+        ]
       },
       "pages/market/MarketSearchPanel.tsx": {
         "kind": "direct",
@@ -680,7 +682,6 @@
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
       "pages/delivery/DriverLogPage.tsx",
-      "pages/market/MarketMyListings.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",

@@ -12,7 +12,6 @@
 import { t, tf } from "@/application/market/strings";
 import { MARKET_ICONS } from "./marketIcons";
 import { ListingStatusBadge } from "./ListingStatusBadge";
-import { unitFormsFor } from "@/application/market";
 import { formatRelativeTime } from "./marketFormat";
 import type { MyListingRowDto } from "@/application/market";
 import { metaLinesOf, statusKeyOf } from "@/application/market";
@@ -41,7 +40,6 @@ export interface OrderRowProps {
 }
 
 export function OrderRow({ row, priceText, action, more, onOpenRow, now, testId }: OrderRowProps) {
-  const unit = unitFormsFor(row.unitId ?? "", row.unitOther ?? null);
   const meta: string[] = metaLinesOf(row).map(line => {
     if (line.kind === "stats") {
       return tf("mk.ml.meta_stats", {
@@ -62,7 +60,10 @@ export function OrderRow({ row, priceText, action, more, onOpenRow, now, testId 
     }
     return tf("mk.ml.meta_edited", { الوقت: formatRelativeTime(row.updatedAt, now) });
   });
-  const caption = row.priceMode === "fixed" && unit ? `${priceText} / ${unit.singular}` : priceText;
+  /* caption = نص السعر الجاهز بصيغة البطاقة (3.4) — orderPriceText يشمل
+   * الوحدة للمنتجات أصلاً «12.500 د / كرتونة» فلا تُكرر هنا (خطوة 5:
+   * فحوص الواجهة كشفت تكرار الوحدة مرتين عند الثابت بمنتج ذي وحدة). */
+  const caption = priceText;
   const aria = tf("mk.ml.a11y_row", {
     العنوان: row.title,
     الحالة: t(statusKeyOf(row.status) ?? "mk.ml.status_admin"),

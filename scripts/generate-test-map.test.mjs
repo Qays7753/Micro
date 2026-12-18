@@ -22,19 +22,18 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
     expect(data.pages.withoutDirectEvidence).toEqual([
       "pages/G5DeclarationEditor.tsx",
       "pages/delivery/DriverLogPage.tsx",
-      /* الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 4، نفس-الـPR 18/12/2026):
-       * صفحة إعلاناتي S-01 وأجزاؤها الأربعة المقسولة (الأوراق والتحديث
-       * السريع وورقة الخيار وأجزاء العرض) — منطقها النقي (المشتقات والمدقق)
-       * مغطى بفحوص الخطوة 3 والخادم، وشواهدها الدوم كاملة في الخطوة 5
-       * (فحوص إعلاناتي تستورد الصفحة) فتُرفع من هذه القائمة عندها (نمط
-       * إعلان أجزاء المحرر في الموجة 4 نفسه). */
-      "pages/market/MarketMyListings.tsx",
       /* الموجة 4 (سوق Micro — أمر wave-4.md الخطوة 4، نفس-الـPR
        * 16/12/2026): صفحة المحرر S-05 وأجزاؤها الستة — اختبارات
        * الواجهة كاملة في الخطوة 5 (market.editor.dom.test.tsx
        * يستورد الصفحة) فتُرفع MarketEditor من هذه القائمة عندها
        * (نمط إعلان MarketSearchResults في الموجة 1 نفسه)؛ الأجزاء
        * كأجزاء M-09 المقسولة تُغطى عبر اختبار الصفحة نفسها. */
+      /* الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 5، نفس-الـPR 18/12/2026):
+       * صفحة إعلاناتي S-01 غطيت بدليلها المباشر (market.wave5.dom.test.tsx
+       * يستوردها — 28 فحصاً) فتُرفع من هذه القائمة كما وعد إدخال الخطوة 4
+       * (نمط MarketEditor في الموجة 4 نفسه)؛ أجزاؤها الأربعة المقسولة تبقى
+       * معلنة — منطقها النقي مغطى بفحوص الخطوة 3 والخادم وسطحها عبر
+       * اختبار الصفحة نفسها. */
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",
@@ -74,7 +73,6 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             k !== "pages/market/marketEditorPricing.tsx" &&
             k !== "pages/market/marketEditorProfile.tsx" &&
             k !== "pages/market/marketEditorSheets.tsx" &&
-            k !== "pages/market/MarketMyListings.tsx" &&
             k !== "pages/market/marketMyListingsOption.tsx" &&
             k !== "pages/market/marketMyListingsParts.tsx" &&
             k !== "pages/market/marketMyListingsQuick.tsx" &&

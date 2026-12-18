@@ -11,7 +11,7 @@
  * خدمة الخطوة 3 والتحديث السريع S-02 وتأكيدا S-09.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -52,13 +52,19 @@ import { Metrics30, TAB_ORDER, TabsRow, VendorRows, orderPriceText } from "./mar
 
 type Phase = "loading" | "ready" | "start" | "error";
 
+/** ?tab= القانوني من جملة الرابط — أو null (المشتق النقي فوق TAB_ORDER). */
+function tabFromSearch(search: string): MyListingsTabId | null {
+  const param = new URLSearchParams(search).get("tab");
+  return param !== null && TAB_ORDER.includes(param as MyListingsTabId) ? (param as MyListingsTabId) : null;
+}
+
 export default function MarketMyListings() {
   const search = useSearch();
   const [, navigate] = useLocation();
   const { session, signIn } = useNetworkSession();
   const [phase, setPhase] = useState<Phase>("loading");
   const [view, setView] = useState<MyListingsViewDto | null>(null);
-  const [tab, setTab] = useState<MyListingsTabId | null>(null);
+  const [tab, setTab] = useState<MyListingsTabId | null>(() => tabFromSearch(search));
   const [queryInput, setQueryInput] = useState("");
   const [committedQuery, setCommittedQuery] = useState<string | null>(null);
   const [busyRow, setBusyRow] = useState<string | null>(null);
@@ -73,12 +79,11 @@ export default function MarketMyListings() {
   const [shareRow, setShareRow] = useState<MyListingRowDto | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  /* التبويب من الرابط (?tab= — معجم EXE-016) إن كان قانونياً. */
+  /* التبويب من الرابط (?tab= — معجم EXE-016) إن كان قانونياً — حالة أولية
+   * تُقرأ من الرابط نفسه (خطوة 5: القراءة الأولى كانت تُبعث قبل تحديث
+   * الأثر بـ?tab فتضيع — تهيئة الحالة من الجملة نفسها تحلها بقراءة واحدة) */
   useEffect(() => {
-    const param = new URLSearchParams(search).get("tab");
-    setTab(
-      param !== null && TAB_ORDER.includes(param as MyListingsTabId) ? (param as MyListingsTabId) : null,
-    );
+    setTab(tabFromSearch(search));
   }, [search]);
 
   /* ملف المورد (S-03) للصف والورقة — لا يعطل القائمة إن فشل. */
@@ -105,10 +110,21 @@ export default function MarketMyListings() {
     }
   }, []);
 
-  /* القراءة عند الجلسة/التبويب/البحث — والافتراضي عند أول قراءة بلا ?tab. */
+  /* القراءة عند الجلسة/التبويب/البحث — والافتراضي عند أول قراءة بلا ?tab
+   * (خطوة 5: فحوص الواجهة كشفت أن القراءة الأولى كانت لا تُبعث أبداً بلا
+   * ?tab — القراءة كانت محجوزة خلف tab !== null والافتراضي خلف view !==
+   * null): بلا ?tab تُقرأ أول قراءة بتبويب «منشورة» القانوني (الخادم
+   * يقبلها دائماً ويعيد أعداد الخمسة كلها) ثم يطبّق الافتراضي — «تحتاج
+   * إجراء» إن لم يكن صفراً (إعادة قراءة) وإلا «منشورة» بلا إعادة قراءة
+   * (البذرة نفسها — قفل المفتاح يمنع التكرار). */
+  const loadedKey = useRef<string | null>(null);
   useEffect(() => {
-    if (!session.authenticated || tab === null) return;
-    void load(tab, committedQuery);
+    if (!session.authenticated) return;
+    const effective = tab ?? "published";
+    const key = `${effective}|${committedQuery ?? ""}`;
+    if (loadedKey.current === key) return;
+    loadedKey.current = key;
+    void load(effective, committedQuery);
   }, [session.authenticated, tab, committedQuery, load]);
 
   useEffect(() => {
@@ -232,7 +248,11 @@ export default function MarketMyListings() {
         </div>
       ) : null}
 
-      {phase === "ready" && view !== null ? (
+      {/* عرض القائمة ما دام العرض موجوداً (خطوة 5: إعادة القراءة بعد فعل أو
+       * تبويب أو بحث كانت تفرّغ القائمة كلها فوراً فلا يُرى ✓ في الزر قبل
+       * انتقال الصف — ح15 تطلب «✓ في الزر ثم ينتقل الصف» فالعرض القائم
+       * يبقى ظاهراً حتى تصل القراءة الجديدة؛ الخطأ يخفيه والبداية بلا عرض). */}
+      {view !== null && phase !== "error" && phase !== "start" ? (
         <>
           {searchVisible ? (
             <form

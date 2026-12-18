@@ -7,7 +7,7 @@
  * marketMyListingsView.ts.
  */
 
-import { apiFetch, newIdempotencyKey } from "@/application/network";
+import { newIdempotencyKey } from "@/application/network";
 
 /** صف إعلاناتي كما يعيده الخادم (الحقول الخام — الاشتقاق في ملف العرض). */
 export interface MyListingRowDto {
@@ -88,11 +88,15 @@ async function myListingsFetch<T>(path: string, init: RequestInit, idempotency: 
 /** معرّف التبويب القانوني (المشتق النقي يختار الافتراضي بحسب الأعداد). */
 export type MyListingsTabId = "published" | "action" | "review" | "drafts" | "paused";
 
-/** GET /api/market/v2/vendor/listings — قائمة S-01 (التبويب والبحث). */
+/** GET /api/market/v2/vendor/listings — قائمة S-01 (التبويب والبحث). يمر عبر
+ * myListingsFetch حصراً (لا apiFetch العام) فأخطاؤه MyListingsApiError
+ * نفسها — بما فيها 409 vendor_profile_required التي تقف عندها الصفحة
+ * على حالة «ابدأ البيع» (خطوة 5: فحوص الواجهة كشفت أن مسار apiFetch
+ * العام كان يرمي ApiError فلا يطابق فحص instanceof في الصفحة). */
 export function fetchMyListings(tab: MyListingsTabId, query: string | null): Promise<MyListingsViewDto> {
   const params = new URLSearchParams({ tab });
   if (query !== null && query.trim() !== "") params.set("q", query.trim());
-  return apiFetch<MyListingsViewDto>(`/api/market/v2/vendor/listings?${params.toString()}`);
+  return myListingsFetch(`/api/market/v2/vendor/listings?${params.toString()}`, {}, false);
 }
 
 /** نتيجة تحويل واحد كما يعيده الخادم. */
