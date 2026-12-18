@@ -14,11 +14,17 @@
  */
 
 import type { Db } from "../db/db.ts";
+import type { MARKET_NOTIFICATION_TYPES } from "../audit.ts";
 
-/** تنبيه مورد واحد — 9.1. */
+/** تنبيه مورد واحد — 9.1/9.2 (المجموعة المغلقة في audit.ts).
+ * الموجة 6 (أمر wave-6.md الخطوة 1): النوع صار المجموعة المغلقة كلها —
+ * market_report_result (9.2) وvendor_file_decision دخلا مع موجتهما. */
+export type MarketNotificationKind = (typeof MARKET_NOTIFICATION_TYPES)[number];
+
+/** تنبيه مورد واحد — 9.1/9.2. */
 export interface MarketNotificationEntry {
   identityId: string;
-  kind: "listing_freshness_reminder" | "listing_expired" | "attention_promotion";
+  kind: MarketNotificationKind;
   params: Record<string, unknown>;
   listingId: string | null;
   /** مفتاح منع التكرار الحتمي — NULL لتنبيه بلا دورة. */

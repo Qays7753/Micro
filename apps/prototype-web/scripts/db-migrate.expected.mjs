@@ -321,7 +321,7 @@ export const CONSTRAINT_MARKS = [
   ["supplier_profile_status_check", "active"],
   ["supplier_profile_status_check", "removed"],
   ["driver_profile_status_check", "removed"],
-  ["media_object_purpose_check", "driver_photo"],
+  ["media_object_purpose_check", "market_vendor_document"], /* الموجة 6 (سوق Micro): القيد توسّع بغرض وثيقة المورد — العلامة المرصودة آخر قيمة في القيد كما كانت driver_photo قبلها. */
   ["delivery_booking_need_type_check", "full_day"],
   ["delivery_admin_case_kind_check", "rating_objection"],
 ];

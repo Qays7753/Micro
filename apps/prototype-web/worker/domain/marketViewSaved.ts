@@ -116,3 +116,43 @@ export async function toggleSavedListing(
   }
   return getSavedState(db, identityId, listingId);
 }
+
+/**
+ * تعيين حالة الحفظ صريحاً (الموجة 6 — أمر wave-6.md الخطوة 1): الحفظ
+ * والإزالة idempotent — الحفظ المحفوظ يبقى محفوظاً (ON CONFLICT DO NOTHING
+ * — price_at_save لا يُستبدل)، والإزالة غير المحفوظ لا تغيّر شيئاً.
+ * «أزل» في M-11 وإلغاء الحفظ من البطاقة يمران بها؛ التبديل القائم
+ * (toggleSavedListing) فوقها كما هو لسلوك M-09.
+ */
+export async function setSavedListingState(
+  db: Db,
+  identityId: string,
+  listingId: string,
+  saved: boolean,
+  now: number,
+): Promise<{ saved: boolean; count: number }> {
+  if (!saved) {
+    await db
+      .prepare("DELETE FROM mk_saved WHERE identity_id = ? AND listing_id = ?")
+      .bind(identityId, listingId)
+      .run();
+    return getSavedState(db, identityId, listingId);
+  }
+  const listing = await db
+    .prepare("SELECT l.status, l.price_mode, l.price::text AS price FROM mk_listing l WHERE l.id = ?")
+    .bind(listingId)
+    .first<{ status: string; price_mode: string; price: string | null }>();
+  if (listing === null) throw new HttpError(404, "not_found", { reason: "listing_not_found" });
+  if (listing.status !== "published" && listing.status !== "needs_confirm") {
+    throw new HttpError(410, "gone", { reason: "listing_unavailable" });
+  }
+  const priceAtSave = listing.price_mode === "fixed" ? listing.price : null;
+  await db
+    .prepare(
+      "INSERT INTO mk_saved (identity_id, listing_id, created_at, price_at_save) VALUES (?, ?, ?, ?) " +
+        "ON CONFLICT (identity_id, listing_id) DO NOTHING",
+    )
+    .bind(identityId, listingId, now, priceAtSave)
+    .run();
+  return getSavedState(db, identityId, listingId);
+}

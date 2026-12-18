@@ -27,3 +27,11 @@ ALTER TABLE mk_user_market_state ADD COLUMN IF NOT EXISTS install_invite_state T
 
 ALTER TABLE mk_vendor ADD COLUMN IF NOT EXISTS verified_doc_type TEXT
   CHECK (verified_doc_type IN ('commercial_registry', 'trade_license'));
+
+-- 3) توسيع غرض media_object (نمط 0022 نفسه — اسم القيد كما هو والقيم
+--    القائمة كما هي): غرض وثيقة توثيق المورد (S-04 / §14.4) لرفعها بقواعد
+--    الرفع نفسها — القراءة للإدارة وحدها ولا يُعاد رابطها بعد الإرسال
+--    (§23.14).
+ALTER TABLE media_object DROP CONSTRAINT IF EXISTS media_object_purpose_check;
+ALTER TABLE media_object ADD CONSTRAINT media_object_purpose_check
+  CHECK (purpose IN ('market_listing_media', 'driver_evidence', 'driver_vehicle_proof', 'driver_photo', 'market_vendor_document'));

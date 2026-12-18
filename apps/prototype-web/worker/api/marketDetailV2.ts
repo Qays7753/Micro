@@ -29,7 +29,12 @@ import type { AuthenticatedContext } from "../auth/session.ts";
 import { readMarketSettings } from "../domain/marketSettings.ts";
 import { getListingDetail } from "../domain/marketDetail.ts";
 import { getOwnerListingDetail, getSimilarListings } from "../domain/marketDetailOwner.ts";
-import { getSavedState, registerListingView, toggleSavedListing } from "../domain/marketViewSaved.ts";
+import {
+  getSavedState,
+  registerListingView,
+  setSavedListingState,
+  toggleSavedListing,
+} from "../domain/marketViewSaved.ts";
 
 const DETAIL_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
 const SIMILAR_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
@@ -86,9 +91,25 @@ export async function detailV2SavedGet(ctx: RouteContext, auth: AuthenticatedCon
   return jsonResponse(state);
 }
 
-/** POST /api/market/v2/listing/:id/saved — تبديل الحفظ مع price_at_save. */
+/** POST /api/market/v2/listing/:id/saved — تبديل الحفظ مع price_at_save.
+ * الموجة 6 (أمر wave-6.md الخطوة 1): الجسم الصريح {saved: true/false} صار
+ * تعييناً idempotent (M-11 — «الحفظ والإزالة idempotent»)؛ الجسم الفارغ/غير
+ * الصريح يبقى التبديل القائم (M-09 — توافق خلفي كامل). */
 export async function detailV2SavedToggle(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const id = listingIdParam(ctx);
+  let saved: boolean | null = null;
+  try {
+    const body = (await readJsonBody(ctx.request)) as { saved?: unknown };
+    if (body !== null && typeof body === "object" && typeof body.saved === "boolean") {
+      saved = body.saved;
+    }
+  } catch {
+    saved = null;
+  }
+  if (saved !== null) {
+    const state = await setSavedListingState(db(ctx), auth.identityId, id, saved, nowMs());
+    return jsonResponse(state);
+  }
   const state = await toggleSavedListing(db(ctx), auth.identityId, id, nowMs());
   return jsonResponse(state);
 }

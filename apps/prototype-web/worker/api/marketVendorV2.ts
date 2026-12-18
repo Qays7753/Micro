@@ -60,7 +60,7 @@ export async function requireVendorRow(
 ): Promise<{ id: string; row: VendorProfileRow }> {
   const row = await db(ctx)
     .prepare(
-      "SELECT id, display_name, vendor_type, terms_version, verified_status, verified_reason, trust_level, created_at " +
+      "SELECT id, display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at " +
         "FROM mk_vendor WHERE identity_id = ?",
     )
     .bind(auth.identityId)
@@ -70,6 +70,7 @@ export async function requireVendorRow(
       vendor_type: string;
       terms_version: string | null;
       verified_status: "none" | "pending" | "verified" | "rejected";
+      verified_doc_type: "commercial_registry" | "trade_license" | null;
       verified_reason: string | null;
       trust_level: "new" | "trusted";
       created_at: number;
@@ -84,6 +85,7 @@ export async function requireVendorRow(
       vendorType: row.vendor_type,
       termsVersion: row.terms_version,
       verifiedStatus: row.verified_status,
+      verifiedDocType: row.verified_doc_type,
       verifiedReason: row.verified_reason,
       trustLevel: row.trust_level,
       memberSince: Number(row.created_at),

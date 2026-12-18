@@ -45,6 +45,10 @@ import {
   vendorListingRestoreV2,
   vendorListingsGetV2,
 } from "./api/marketMyListingsV2.ts";
+import { savedListGetV2, savedRemoveV2 } from "./api/marketSavedV2.ts";
+import { notificationsGetV2, notificationsReadV2 } from "./api/marketNotificationsV2.ts";
+import { vendorVerificationPostV2 } from "./api/marketVerificationV2.ts";
+import { installInviteGetV2, installInvitePostV2 } from "./api/marketInstallInviteV2.ts";
 import { command } from "./commands.ts";
 import { authedRoute, moduleGated } from "./routes.ts";
 import type { ApiRouter } from "./router.ts";
@@ -238,6 +242,58 @@ export function registerMarketV2Routes(router: ApiRouter): void {
     command(
       "market-listing-quick-update",
       moduleGated("market", (ctx, auth) => vendorListingQuickUpdateV2(ctx, auth)),
+    ),
+  );
+  // Market v2 saved + notifications endpoints (wave 6 — docs/market/orders/
+  // wave-6.md §1): the M-11 saved read + the explicit idempotent removal
+  // (POST with the explicit {saved} body stays on the wave-3 toggle endpoint),
+  // and the market notification center pair — all authedRoute +
+  // moduleGated("market") per the order's own registration rule, the read
+  // states without command, and the writes command + the admin business guard
+  // inside their handlers. The old /api/market/vendor/* routes stay untouched
+  // until wave 8 (governing rule).
+  router.get(
+    "api/market/v2/saved",
+    moduleGated("market", (ctx, auth) => savedListGetV2(ctx, auth)),
+  );
+  router.delete(
+    "api/market/v2/listing/:id/saved",
+    command(
+      "market-saved-remove",
+      moduleGated("market", (ctx, auth) => savedRemoveV2(ctx, auth)),
+    ),
+  );
+  router.get(
+    "api/market/v2/notifications",
+    moduleGated("market", (ctx, auth) => notificationsGetV2(ctx, auth)),
+  );
+  router.post(
+    "api/market/v2/notifications/read",
+    command(
+      "market-notifications-read",
+      moduleGated("market", (ctx, auth) => notificationsReadV2(ctx, auth)),
+    ),
+  );
+  // Market v2 verification + install-invite endpoints (wave 6 — docs/market/
+  // orders/wave-6.md §1): the S-04 document submission (vendor only; the read
+  // travels inside GET .../vendor/profile) and the S-10 invite pair — vendor
+  // scope under /api/market/v2/vendor/ with the same registration as wave 4/5.
+  router.post(
+    "api/market/v2/vendor/verification",
+    command(
+      "market-vendor-verification",
+      moduleGated("market", (ctx, auth) => vendorVerificationPostV2(ctx, auth)),
+    ),
+  );
+  router.get(
+    "api/market/v2/vendor/install-invite",
+    moduleGated("market", (ctx, auth) => installInviteGetV2(ctx, auth)),
+  );
+  router.post(
+    "api/market/v2/vendor/install-invite",
+    command(
+      "market-vendor-install-invite",
+      moduleGated("market", (ctx, auth) => installInvitePostV2(ctx, auth)),
     ),
   );
 }

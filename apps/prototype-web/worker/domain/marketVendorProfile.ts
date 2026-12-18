@@ -23,6 +23,8 @@ export interface VendorProfileRow {
   vendorType: string;
   termsVersion: string | null;
   verifiedStatus: "none" | "pending" | "verified" | "rejected";
+  /** نوع وثيقة التوثيق المرسلة (S-04 — ترحيل 0036) — null قبل الإرسال. */
+  verifiedDocType: "commercial_registry" | "trade_license" | null;
   verifiedReason: string | null;
   trustLevel: "new" | "trusted";
   memberSince: number;
@@ -34,7 +36,7 @@ const ACTIVE_LISTING_STATUSES = ["published", "pending", "needs_confirm"] as con
 async function readVendor(db: Db, identityId: string): Promise<VendorProfileRow | null> {
   const row = await db
     .prepare(
-      "SELECT display_name, vendor_type, terms_version, verified_status, verified_reason, trust_level, created_at " +
+      "SELECT display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at " +
         "FROM mk_vendor WHERE identity_id = ?",
     )
     .bind(identityId)
@@ -43,6 +45,7 @@ async function readVendor(db: Db, identityId: string): Promise<VendorProfileRow 
       vendor_type: string;
       terms_version: string | null;
       verified_status: "none" | "pending" | "verified" | "rejected";
+      verified_doc_type: "commercial_registry" | "trade_license" | null;
       verified_reason: string | null;
       trust_level: "new" | "trusted";
       created_at: number;
@@ -53,6 +56,7 @@ async function readVendor(db: Db, identityId: string): Promise<VendorProfileRow 
     vendorType: row.vendor_type,
     termsVersion: row.terms_version,
     verifiedStatus: row.verified_status,
+    verifiedDocType: row.verified_doc_type,
     verifiedReason: row.verified_reason,
     trustLevel: row.trust_level,
     memberSince: Number(row.created_at),

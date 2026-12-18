@@ -12,7 +12,14 @@ import { HttpError } from "./http.ts";
 import { newId, type Db, type RuntimeEnv } from "./db/db.ts";
 
 export type MediaPurpose =
-  "market_listing_media" | "driver_evidence" | "driver_vehicle_proof" | "driver_photo";
+  | "market_listing_media"
+  | "driver_evidence"
+  | "driver_vehicle_proof"
+  | "driver_photo"
+  /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 1؛ S-04 / §14.4): وثيقة
+   * توثيق المورد — صورة السجل التجاري أو رخصة المهن، مرفوعة بقواعد
+   * الرفع نفسها ولا يُعاد رابطها بعد الإرسال (§23.14 — القراءة للإدارة). */
+  | "market_vendor_document";
 
 export interface MediaObjectRow {
   id: string;
