@@ -239,7 +239,12 @@ export type {
   MarketNotificationKindDto,
   MarketNotificationsDto,
 } from "./marketNotifications";
-export { groupLabelKeyOf, groupMarketNotifications, marketNotificationTarget, renderMarketNotification } from "./marketNotificationsView";
+export {
+  groupLabelKeyOf,
+  groupMarketNotifications,
+  marketNotificationTarget,
+  renderMarketNotification,
+} from "./marketNotificationsView";
 export type { MarketNotificationGroups } from "./marketNotificationsView";
 export { submitVendorVerification, uploadVendorDocument } from "./marketVerification";
 export type { VerificationDocType } from "./marketVerification";
