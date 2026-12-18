@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "e6e7f78226327ad94db21e01cf0d2775ca4509fb",
+  "head": "6e108cae84fef2b840e1655d4bc7cfbd54f87664",
   "pages": {
-    "total": 117,
+    "total": 119,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -620,6 +620,14 @@
           "pages/market/market.wave5.dom.test.tsx"
         ]
       },
+      "pages/market/MarketNotifications.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/MarketSaved.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
       "pages/market/MarketSearchPanel.tsx": {
         "kind": "direct",
         "evidence": [
@@ -690,6 +698,8 @@
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
       "pages/delivery/DriverLogPage.tsx",
+      "pages/market/MarketNotifications.tsx",
+      "pages/market/MarketSaved.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",

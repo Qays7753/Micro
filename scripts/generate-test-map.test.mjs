@@ -34,6 +34,13 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
        * (نمط MarketEditor في الموجة 4 نفسه)؛ أجزاؤها الأربعة المقسولة تبقى
        * معلنة — منطقها النقي مغطى بفحوص الخطوة 3 والخادم وسطحها عبر
        * اختبار الصفحة نفسها. */
+      /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3 جزء 4، نفس-الـPR
+       * 19/12/2026): الصفحتان الجديدتان M-11 (MarketSaved) ومركز
+       * التنبيهات (MarketNotifications) رُفعتا قبل ربطهما بالمسارات
+       * (نمط البروتوكول نفسه) فتُعلنان حتى دليلهما المباشر في
+       * الخطوة 4 (نمط إعلان MarketEditor في الموجة 4 نفسه). */
+      "pages/market/MarketNotifications.tsx",
+      "pages/market/MarketSaved.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",
@@ -87,7 +94,11 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             k !== "pages/market/marketMyListingsParts.tsx" &&
             k !== "pages/market/marketMyListingsQuick.tsx" &&
             k !== "pages/market/marketMyListingsSheets.tsx" &&
-            k !== "pages/market/marketVerificationSheet.tsx",
+            k !== "pages/market/marketVerificationSheet.tsx" &&
+            /* الموجة 6 (أمر wave-6.md الخطوة 3 جزء 4 — نفس-الـPR 19/12/2026):
+             * الصفحتان الجديدتان M-11 ومركز التنبيهات — مضمون الإدخال نفسه أعلاه. */
+            k !== "pages/market/MarketNotifications.tsx" &&
+            k !== "pages/market/MarketSaved.tsx",
         )
         .every(([, v]) => v.evidence.length > 0),
     ).toBe(true);

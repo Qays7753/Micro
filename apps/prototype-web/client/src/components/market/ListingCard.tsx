@@ -75,6 +75,8 @@ export interface ListingCardProps {
   notice?: ListingNotice | null;
   /** «أزل» للإعلان غير المتاح (يستدعى بدل الفتح). */
   onRemove?: (listing: ListingCardData) => void;
+  /* ✓ في زر «أزل» (ح15) — «تم» ثم يغادر الصف (الموجة 6، الخطوة 3). */
+  removeDone?: boolean;
 }
 
 /** شارة الوسم: التسمية القصيرة والتسمية الكاملة من الكتالوج. */
@@ -128,6 +130,7 @@ export function ListingCard({
   state,
   notice,
   onRemove,
+  removeDone,
 }: ListingCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const at = now ?? Date.now();
@@ -259,14 +262,16 @@ export function ListingCard({
         </button>
       )}
       {unavailable ? (
-        /* «أزل» يزيله فوراً (ح15) — زر نصي داخل البطاقة غير القابلة للفتح. */
+        /* «أزل» يزيله فوراً (ح15) — زر نصي داخل البطاقة غير القابلة للفتح؛
+         * «تم» في الزر (0.7) قبل مغادرة الصف. */
         <button
           type="button"
           className="market-card__remove"
+          disabled={removeDone === true}
           onClick={() => onRemove?.(listing)}
           data-testid="market-card-remove"
         >
-          {t("mk.m11.remove")}
+          {removeDone === true ? t("mk.ml.done") : t("mk.m11.remove")}
         </button>
       ) : (
         /* زر الحفظ — أخ للزر الرئيسي (لا أزرار متداخلة) ومثبت فوق الصورة.
