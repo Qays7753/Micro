@@ -18,6 +18,7 @@ import type { Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import { markMarketNotificationsRead, readMarketNotifications } from "../domain/marketNotifications.ts";
 
 function db(ctx: RouteContext): Db {
@@ -30,8 +31,20 @@ export async function notificationsGetV2(ctx: RouteContext, auth: AuthenticatedC
   return jsonResponse(view);
 }
 
-/** POST /api/market/v2/notifications/read — الكل أو المعرّفات المحددة. */
+/** POST /api/market/v2/notifications/read — الكل أو المعرّفات المحددة.
+ * كتابة: حارس الإدارة أولاً (أمر الخطوة 1 — أصلحه اختبار الخطوة 4).
+ */
 export async function notificationsReadV2(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    {
+      action: "notifications_read",
+      objectType: "mk_notification",
+      route: "/api/market/v2/notifications/read",
+    },
+    nowMs(),
+  );
   const body = (await readJsonBody(ctx.request)) as { ids?: unknown };
   let ids: number[] | null = null;
   if (Array.isArray(body?.ids)) {
