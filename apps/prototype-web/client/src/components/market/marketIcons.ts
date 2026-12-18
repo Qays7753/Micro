@@ -11,6 +11,8 @@ import {
   ArrowLeft,
   ArrowUpDown,
   BadgeCheck,
+  Bell,
+  Download,
   Ban,
   Bookmark,
   Briefcase,
@@ -162,4 +164,9 @@ export const MARKET_ICONS = {
   eyeSlash: EyeOff,
   pauseCircle: CirclePause,
   moreHorizontal: MoreHorizontal,
+  /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوتان 0 و3؛ مظلة MK-11 نفسها):
+   * جرس M-01 (Bell لمكافئ Phosphor Bell) وأيقونة الدعوة install (Download
+   * لمكافئ DownloadSimple) — يدخلان عبر المظلة الموصولة نفسها. */
+  bell: Bell,
+  install: Download,
 } as const;

@@ -33,6 +33,15 @@ export interface PhotoUploaderProps {
   onMoveEarlier: (fileName: string) => void;
   onMoveLater: (fileName: string) => void;
   error: string | null;
+  /* ─── الموجة 6 (S-04 — أمر wave-6.md الخطوة 3): تجاوز التسمية والسطر
+   * المساعد من كتالوج الموجة (وثيقة واحدة بلا وسم «الغلاف» ولا ترتيب) —
+   * كلها اختيارية وبلا قيم تبقى سلوك المحرر كما هو حرفياً. ─── */
+  /** بديل التسمية («صورة الوثيقة» بدل «الصور"). */
+  labelOverride?: string;
+  /** بديل السطر المساعد. */
+  hintOverride?: string;
+  /** بلا وسم «الغلاف» وأزرار التقديم/التأخير — وثيقة واحدة. */
+  documentMode?: boolean;
 }
 
 export function PhotoUploader({
@@ -46,6 +55,9 @@ export function PhotoUploader({
   onMoveEarlier,
   onMoveLater,
   error,
+  labelOverride,
+  hintOverride,
+  documentMode = false,
 }: PhotoUploaderProps) {
   const inputId = useId();
   const hintKey = kind === "service" ? "mk.ed.photos_hint_service" : "mk.ed.photos_hint_product";
@@ -53,7 +65,7 @@ export function PhotoUploader({
   const TrashIcon = MARKET_ICONS.trash;
   return (
     <div className="market-photo-uploader" data-testid="market-photo-uploader">
-      <span className="market-field__label">{t("mk.ed.photos")}</span>
+      <span className="market-field__label">{labelOverride ?? t("mk.ed.photos")}</span>
       <div className="market-photo-grid" role="list">
         {photos.map((photo, index) => (
           <div
@@ -72,7 +84,9 @@ export function PhotoUploader({
                 {categoryIcon}
               </span>
             )}
-            {index === 0 ? <span className="market-photo-tile__cover">{t("mk.ed.photos_cover")}</span> : null}
+            {index === 0 && !documentMode ? (
+              <span className="market-photo-tile__cover">{t("mk.ed.photos_cover")}</span>
+            ) : null}
             {photo.status === "uploading" ? (
               <span
                 className="market-photo-tile__progress"
@@ -144,7 +158,7 @@ export function PhotoUploader({
               id={inputId}
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              multiple
+              multiple={documentMode ? undefined : true}
               className="market-photo-add__input"
               onChange={event => {
                 const files = Array.from(event.target.files ?? []);

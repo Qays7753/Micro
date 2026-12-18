@@ -10,6 +10,7 @@ export const MK_WAVE6_STRINGS_AR = {
   // ─── M-11: المحفوظة ───
   "mk.m11.title": "المحفوظة",
   "mk.m11.remove": "أزل",
+  "mk.m11.unavailable": "لم يعد متاحاً",
   "mk.m11.price_changed": "تغيّر السعر",
   "mk.m11.empty_title": "لا إعلانات محفوظة بعد.",
   "mk.m11.empty_body": "احفظ الإعلانات لترجع إليها بسرعة.",

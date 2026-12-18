@@ -7,6 +7,11 @@
  * لإعلان «يحتاج تأكيد التوفر». بلا أزرار تواصل إطلاقاً [قرار 8].
  * كل النصوص من كتالوج mk.*؛ الأيقونات من خريطة السوق (lucide بمكافئاتها).
  * زر الحفظ أخ للزر الرئيسي (لا تداخل أزرار في DOM) ومثبت فوق الصورة.
+ *
+ * الموجة 6 (أمر docs/market/orders/wave-6.md الخطوة 3؛ M-11/§13.1): خيارات
+ * المحفوظة فوق البطاقة نفسها — saved/onSave (بلا onSave يبقى الزر معطلاً
+ * كما في التصفح)، وstate="unavailable" (صورة رمادية ووسم «لم يعد متاحاً»
+ * وزر «أزل» — البطاقة لا تُفتح)، وnotice «تغيّر السعر» تحت السعر.
  */
 
 import { useState } from "react";
@@ -16,6 +21,11 @@ import { MARKET_ICONS, categoryIconByName } from "./marketIcons";
 
 /** وسم الحالة الواحد فوق الصورة — أولوية §9: التوفر ثم «مستعمل» ثم الأردن. */
 export type ListingBadge = "unavailable" | "busy" | "used" | "made_in_jordan";
+
+/** وسم «تغيّر السعر» تحت السعر (2.1.1 notice) — نغمة معروضة. */
+export interface ListingNotice {
+  label: string;
+}
 
 export interface ListingCardData {
   id: string;
@@ -53,6 +63,18 @@ export interface ListingCardProps {
   onOpen: (listing: ListingCardData) => void;
   /** «الآن» للاختبار — افتراضاً ساعة الجهاز (طبقة عرض). */
   now?: number;
+  /* ─── الموجة 6 (M-11): خيارات المحفوظة — كلها اختيارية، وبلا onSave
+   * يبقى زر الحفظ معطلاً كما هو في أسطح التصفح (نطاق الموجة نفسها). ─── */
+  /** محفوظ؟ — يعرض زر الحفظ ممتلئاً (Fill) عند true. */
+  saved?: boolean;
+  /** تبديل الحفظ من البطاقة (المحفوظة وحدها — M-11/§13.1). */
+  onSave?: (listing: ListingCardData) => void;
+  /** «لم يعد متاحاً» (M-11): رمادية ووسم و«أزل» — البطاقة لا تُفتح. */
+  state?: "default" | "unavailable";
+  /** وسم تحت السعر («تغيّر السعر»). */
+  notice?: ListingNotice | null;
+  /** «أزل» للإعلان غير المتاح (يستدعى بدل الفتح). */
+  onRemove?: (listing: ListingCardData) => void;
 }
 
 /** شارة الوسم: التسمية القصيرة والتسمية الكاملة من الكتالوج. */
@@ -97,14 +119,20 @@ function PriceLine({ listing }: { listing: ListingCardData }) {
   );
 }
 
-export function ListingCard({ listing, onOpen, now }: ListingCardProps) {
+export function ListingCard({ listing, onOpen, now, saved, onSave, state, notice, onRemove }: ListingCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const at = now ?? Date.now();
   const FallbackIcon = categoryIconByName(listing.categoryIcon);
   const SaveIcon = MARKET_ICONS.save;
   const VerifiedIcon = MARKET_ICONS.verified;
   const DeliveryIcon = MARKET_ICONS.delivery;
-  const badge = listing.badge === null ? null : badgeTexts(listing.badge);
+  const NoticeIcon = MARKET_ICONS.sort;
+  const unavailable = state === "unavailable";
+  const badge = unavailable
+    ? { label: t("mk.m11.unavailable"), fullLabel: t("mk.m11.unavailable") }
+    : listing.badge === null
+      ? null
+      : badgeTexts(listing.badge);
   const unitForms = listing.unitId === null ? null : unitFormsFor(listing.unitId, listing.unitOther);
   const minOrderText =
     listing.minQty !== null && unitForms !== null
@@ -116,7 +144,7 @@ export function ListingCard({ listing, onOpen, now }: ListingCardProps) {
       ? t("mk.price.on_contact")
       : priceToWords(listing.price);
   const ariaParts = [
-    listing.title,
+    unavailable ? t("mk.m11.unavailable") : listing.title,
     priceWords,
     minOrderText,
     listing.areaName === null ? listing.cityName : `${listing.areaName} ${listing.cityName}`,
@@ -126,74 +154,122 @@ export function ListingCard({ listing, onOpen, now }: ListingCardProps) {
     listing.delivers ? t("mk.card.delivery_aria") : null,
   ].filter(part => part !== null && part !== "");
   return (
-    <article className="market-card">
-      <button
-        type="button"
-        className="market-card__press"
-        onClick={() => onOpen(listing)}
-        aria-label={ariaParts.join("، ")}
-        data-testid="market-card"
-      >
-        <span className="market-card__media">
-          {listing.coverUrl !== null && !imageFailed ? (
-            <img
-              src={listing.coverUrl}
-              alt=""
-              className="market-card__image"
-              loading="lazy"
-              onError={() => setImageFailed(true)}
-            />
-          ) : (
-            <span className="market-card__image-fallback" aria-hidden="true">
-              <FallbackIcon size={32} strokeWidth={1.5} />
+    <article className={unavailable ? "market-card market-card--unavailable" : "market-card"}>
+      {unavailable ? (
+        /* غير المتاح: البطاقة لا تُفتح — وسم «لم يعد متاحاً» وزر «أزل» وحده
+         * (تختفي أسطر السعر والوقت — §13.1/2.1.1). */
+        <div className="market-card__press" data-testid="market-card-unavailable">
+          <span className="market-card__media">
+            <span className="market-card__image-fallback market-card__image-fallback--faded" aria-hidden="true">
+              {listing.coverUrl !== null && !imageFailed ? (
+                <img
+                  src={listing.coverUrl}
+                  alt=""
+                  className="market-card__image market-card__image--faded"
+                  loading="lazy"
+                  onError={() => setImageFailed(true)}
+                />
+              ) : (
+                <FallbackIcon size={32} strokeWidth={1.5} />
+              )}
             </span>
-          )}
-          {listing.verified ? (
-            <span className="market-card__verified" title={t("mk.card.verified")}>
-              <VerifiedIcon size={16} strokeWidth={1.5} aria-hidden="true" />
-              <span className="market-sr-only">{t("mk.card.verified")}</span>
-            </span>
-          ) : null}
-          {badge !== null ? (
             <span className="market-card__tag" data-testid="market-card-tag">
-              {badge.label}
+              {t("mk.m11.unavailable")}
             </span>
-          ) : null}
-        </span>
-        <span className="market-card__body">
-          <span className="market-card__title">{listing.title}</span>
-          <PriceLine listing={listing} />
-          {minOrderText !== null ? <span className="market-card__line">{minOrderText}</span> : null}
-          <span className="market-card__line market-card__place">
-            {listing.areaName !== null ? <span className="market-card__area">{listing.areaName}</span> : null}
-            <span className="market-card__city">{listing.cityName}</span>
           </span>
-          <span className="market-card__line market-card__time">
-            <span>{relative}</span>
-            {listing.delivers ? (
-              <>
-                <DeliveryIcon size={16} strokeWidth={1.5} aria-hidden="true" />
-                <span className="market-sr-only">{t("mk.card.delivery_aria")}</span>
-              </>
+          <span className="market-card__body">
+            <span className="market-card__title">{listing.title}</span>
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="market-card__press"
+          onClick={() => onOpen(listing)}
+          aria-label={ariaParts.join("، ")}
+          data-testid="market-card"
+        >
+          <span className="market-card__media">
+            {listing.coverUrl !== null && !imageFailed ? (
+              <img
+                src={listing.coverUrl}
+                alt=""
+                className="market-card__image"
+                loading="lazy"
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <span className="market-card__image-fallback" aria-hidden="true">
+                <FallbackIcon size={32} strokeWidth={1.5} />
+              </span>
+            )}
+            {listing.verified ? (
+              <span className="market-card__verified" title={t("mk.card.verified")}>
+                <VerifiedIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+                <span className="market-sr-only">{t("mk.card.verified")}</span>
+              </span>
+            ) : null}
+            {badge !== null ? (
+              <span className="market-card__tag" data-testid="market-card-tag">
+                {badge.label}
+              </span>
             ) : null}
           </span>
-          {listing.stale ? (
-            <span className="market-card__line market-card__stale">{t("mk.card.stale")}</span>
-          ) : null}
-        </span>
-      </button>
-      {/* زر الحفظ — أخ للزر الرئيسي (لا أزرار متداخلة) ومثبت فوق الصورة.
-          معطل حتى M-11 (أمر الموجة 1): بلا إجراء ولا حفظ. */}
-      <button
-        type="button"
-        className="market-card__save"
-        disabled
-        aria-pressed="false"
-        aria-label={tf("mk.card.save_aria", { العنوان: listing.title })}
-        data-testid="market-card-save"
-      >
-        <SaveIcon size={20} strokeWidth={1.5} aria-hidden="true" />
-      </button>
+          <span className="market-card__body">
+            <span className="market-card__title">{listing.title}</span>
+            <PriceLine listing={listing} />
+            {notice !== null && notice !== undefined ? (
+              <span className="market-card__notice" data-testid="market-card-notice">
+                <NoticeIcon size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>{notice.label}</span>
+              </span>
+            ) : null}
+            {minOrderText !== null ? <span className="market-card__line">{minOrderText}</span> : null}
+            <span className="market-card__line market-card__place">
+              {listing.areaName !== null ? <span className="market-card__area">{listing.areaName}</span> : null}
+              <span className="market-card__city">{listing.cityName}</span>
+            </span>
+            <span className="market-card__line market-card__time">
+              <span>{relative}</span>
+              {listing.delivers ? (
+                <>
+                  <DeliveryIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <span className="market-sr-only">{t("mk.card.delivery_aria")}</span>
+                </>
+              ) : null}
+            </span>
+            {listing.stale ? (
+              <span className="market-card__line market-card__stale">{t("mk.card.stale")}</span>
+            ) : null}
+          </span>
+        </button>
+      )}
+      {unavailable ? (
+        /* «أزل» يزيله فوراً (ح15) — زر نصي داخل البطاقة غير القابلة للفتح. */
+        <button
+          type="button"
+          className="market-card__remove"
+          onClick={() => onRemove?.(listing)}
+          data-testid="market-card-remove"
+        >
+          {t("mk.m11.remove")}
+        </button>
+      ) : (
+        /* زر الحفظ — أخ للزر الرئيسي (لا أزرار متداخلة) ومثبت فوق الصورة.
+         * بلا onSave معطل (أسطح التصفح — أمر الموجة 1)؛ وفي المحفوظة (M-11)
+         * ممتلئ للمحفوظ وعادي لغيره (BookmarkSimple Fill/Regular). */
+        <button
+          type="button"
+          className={saved === true ? "market-card__save market-card__save--filled" : "market-card__save"}
+          disabled={onSave === undefined}
+          aria-pressed={saved === true}
+          aria-label={tf("mk.card.save_aria", { العنوان: listing.title })}
+          onClick={onSave === undefined ? undefined : () => onSave(listing)}
+          data-testid="market-card-save"
+        >
+          <SaveIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+      )}
     </article>
   );
 }

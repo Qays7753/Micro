@@ -1,0 +1,190 @@
+/**
+ * ورقة توثيق النشاط S-04 (سوق Micro — الموجة 6، أمر docs/market/orders/wave-6.md
+ * الخطوتان 0 و3؛ المواصفة S-04 والكونسبت §14.4 و§23.14): الرأس «وثّق نشاطك»،
+ * والنص التعريفي، وبحسب الحالة — غير موثّق/مرفوض: النموذج (نوع الوثيقة راديو
+ * + «صورة الوثيقة» برافع الصور بmax=1 بقواعد الرفع والتصغير على الجهاز)،
+ * والمرفوض يعرض أولاً شريط «لم تُقبل الوثيقة: {السبب}.» وزر «أعد الرفع»؛
+ * قيد المراجعة: الشارة والنص بلا أزرار؛ موثّق: الشارة والنص بلا أزرار.
+ * الوثيقة لا تُعرض بعد الإرسال ولا للمورد نفسه (§23.14) ولا رابط يعود من
+ * أي استجابة. ✓ في الزر (0.7) ثم تُغلق. تُفتح من صف «التوثيق» في S-01 ومن
+ * S-03. القبول/الرفض لمسار الإدارة (الموجة 7). فصل DOC-034 عن الصفحة.
+ */
+
+import { useCallback, useState } from "react";
+import { MarketSheet } from "@/components/market/MarketSheet";
+import { PhotoUploader, type PhotoTile } from "@/components/market/PhotoUploader";
+import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { resizeImageForUpload, submitVendorVerification, uploadVendorDocument } from "@/application/market";
+import type { VerificationDocType } from "@/application/market";
+import { t, tf } from "@/application/market/strings";
+
+export interface VerificationSheetProps {
+  open: boolean;
+  onDismiss: () => void;
+  /** الحالة الحالية (none/pending/verified/rejected) وسبب الرفض إن وجد. */
+  status: "none" | "pending" | "verified" | "rejected";
+  rejectedReason: string | null;
+  /** بعد الإرسال الناجح — الصف الأم يحدّث الصف إلى «قيد المراجعة». */
+  onSubmitted: (status: "pending") => void;
+}
+
+const DOC_TYPES: { id: VerificationDocType; key: "mk.vf.doc_commercial" | "mk.vf.doc_license" }[] = [
+  { id: "commercial_registry", key: "mk.vf.doc_commercial" },
+  { id: "trade_license", key: "mk.vf.doc_license" },
+];
+
+export function VerificationSheet({ open, onDismiss, status, rejectedReason, onSubmitted }: VerificationSheetProps) {
+  const [docType, setDocType] = useState<VerificationDocType | null>(null);
+  const [photos, setPhotos] = useState<PhotoTile[]>([]);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+  /* الملف المختار نفسه — لإعادة المحاولة (الفاشل يبقى بالاسم). */
+  const [pickedFile, setPickedFile] = useState<File | null>(null);
+
+  const pick = useCallback(async (files: File[]) => {
+    const file = files[0];
+    if (file === undefined) return;
+    setPickedFile(file);
+    setPhotos([{ mediaId: null, fileName: file.name, url: null, status: "uploading" }]);
+    try {
+      if (!navigator.onLine) throw new Error("offline");
+      /* تصغير على الجهاز (الملحق 2.3) ثم الرفع بقواعد الرفع نفسها — بغرض
+       * وثيقة المورد؛ لا رابط يُعرض من الخادم (المعايرة المحلية وحدها). */
+      const resized = await resizeImageForUpload(file);
+      const uploaded = await uploadVendorDocument(resized.blob, resized.contentType);
+      setPhotos([
+        {
+          mediaId: uploaded.mediaId,
+          fileName: file.name,
+          url: URL.createObjectURL(file),
+          status: "done",
+        },
+      ]);
+      setFieldError(null);
+    } catch {
+      setPhotos(current => current.map(entry => ({ ...entry, status: "failed" })));
+    }
+  }, []);
+
+  const submit = useCallback(() => {
+    const mediaId = photos[0]?.mediaId ?? null;
+    if (docType === null) {
+      setFieldError(t("mk.vf.doc_type_required"));
+      return;
+    }
+    if (mediaId === null) {
+      setFieldError(t("mk.vf.photo_required"));
+      return;
+    }
+    if (submitting) return;
+    setSubmitting(true);
+    submitVendorVerification({ docType, mediaId })
+      .then(() => {
+        /* ✓ في الزر (0.7) ثم تُغلق — الحالة قيد المراجعة تظهر في الصف. */
+        setDone(true);
+        window.setTimeout(() => {
+          onDismiss();
+          onSubmitted("pending");
+        }, 700);
+      })
+      .catch(() => {
+        setSubmitting(false);
+        setFieldError(null);
+      });
+  }, [docType, photos, submitting, onDismiss, onSubmitted]);
+
+  const resetOnClose = () => {
+    onDismiss();
+    setDocType(null);
+    setPhotos([]);
+    setPickedFile(null);
+    setFieldError(null);
+    setSubmitting(false);
+    setDone(false);
+  };
+
+  return (
+    <MarketSheet title={t("mk.vf.title")} open={open} onDismiss={resetOnClose} testId="market-verification-sheet">
+      <div className="market-vf">
+        <p className="market-vf__body">{t("mk.vf.body")}</p>
+
+        {status === "pending" ? (
+          <div className="market-vf__state" data-testid="market-vf-pending">
+            <span className="market-vf__badge market-vf__badge--info">{t("mk.ml.verify_pending")}</span>
+            <p className="market-vf__state-body">{t("mk.vf.pending_body")}</p>
+          </div>
+        ) : null}
+
+        {status === "verified" ? (
+          <div className="market-vf__state" data-testid="market-vf-verified">
+            <span className="market-vf__badge market-vf__badge--done">{t("mk.ml.verify_done")}</span>
+            <p className="market-vf__state-body">{t("mk.vf.done_body")}</p>
+          </div>
+        ) : null}
+
+        {status === "none" || status === "rejected" ? (
+          <div className="market-vf__form" data-testid="market-vf-form">
+            {status === "rejected" && rejectedReason !== null ? (
+              <p className="market-vf__rejected" data-testid="market-vf-rejected" role="alert">
+                {tf("mk.vf.rejected_banner", { السبب: rejectedReason })}
+              </p>
+            ) : null}
+            <fieldset className="market-fieldset">
+              <legend className="market-field__label">{t("mk.vf.doc_type")}</legend>
+              {DOC_TYPES.map(entry => (
+                <label key={entry.id} className="market-radio">
+                  <input
+                    type="radio"
+                    name="market-vf-doc-type"
+                    value={entry.id}
+                    checked={docType === entry.id}
+                    onChange={() => setDocType(entry.id)}
+                    data-testid={`market-vf-doc-${entry.id}`}
+                  />
+                  <span>{t(entry.key)}</span>
+                </label>
+              ))}
+              {fieldError !== null && docType === null ? (
+                <span className="market-field__error" data-testid="market-vf-error-doc-type">
+                  {fieldError}
+                </span>
+              ) : null}
+            </fieldset>
+            <PhotoUploader
+              photos={photos}
+              kind={null}
+              categoryIcon={<MARKET_ICONS.image size={32} strokeWidth={1.5} aria-hidden="true" />}
+              max={1}
+              labelOverride={t("mk.vf.photo")}
+              hintOverride={t("mk.vf.photo_hint")}
+              documentMode
+              onPick={files => void pick(files)}
+              onRetry={() => {
+                if (pickedFile !== null) void pick([pickedFile]);
+              }}
+              onRemove={() => {
+                setPhotos([]);
+                setPickedFile(null);
+              }}
+              onMoveEarlier={() => undefined}
+              onMoveLater={() => undefined}
+              error={null}
+            />
+            <div className="market-vf__actions">
+              <button
+                type="button"
+                className="market-sheet-action--primary"
+                disabled={submitting}
+                onClick={submit}
+                data-testid="market-vf-submit"
+              >
+                {done === true ? t("mk.ml.done") : status === "rejected" ? t("mk.vf.resubmit") : t("mk.vf.submit")}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </MarketSheet>
+  );
+}
