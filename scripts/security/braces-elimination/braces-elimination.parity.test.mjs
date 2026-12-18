@@ -312,7 +312,15 @@ test(
      * market-editor-fields.css نفسه؛ نظيف كذلك: صفر تحذيرات — الأساس حُدّث
      * بإدخاله في موضعه الأبجدي (بين market-loc.css وmarket-my-listings.css)
      * بلا إعادة توليد. */
-    assert.equal(actualGlob.report.length, 21, "the Micro CSS file set must be exactly 21 files");
+    /* الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3،
+     * نفس-الـPR 19/12/2026): 21→25 — أُضيف أربعة ملفات أنماط بفصل DOC-034:
+     * market-saved.css (المحفوظة M-11: سطر العدد وخيارات البطاقة غير
+     * المتاحة) وmarket-notifications.css (مركز تنبيهات السوق والجرس
+     * والشارات) وmarket-verification.css (ورقة S-04) وmarket-install-invite.css
+     * (ورقة S-10) — كلها فوق توكنات --vf-* وحدها ونظيفة: صفر تحذيرات؛
+     * أُدخلت الأربعة في مواضعها الأبجدية في الأساس (التقرير المنظم
+     * والسلسلة الخام معاً) بلا إعادة توليد بنمط الموجة 5 نفسه. */
+    assert.equal(actualGlob.report.length, 25, "the Micro CSS file set must be exactly 25 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

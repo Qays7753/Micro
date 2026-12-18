@@ -44,6 +44,14 @@
  * الثانية بعد دخول الملف الموحد شريط WATCH. */
 @import "./styles/market-my-listings.css";
 @import "./styles/market-my-listings-quick.css";
+/* سوق Micro v2 — الموجة 6 (أمر docs/market/orders/wave-6.md الخطوة 3):
+ * المحفوظة M-11 (سطر العدد وخيارات البطاقة غير المتاحة)، ومركز تنبيهات
+ * السوق (الصفوف والتجميع والجرس والشارات)، وورقة توثيق النشاط S-04،
+ * وورقة دعوة الشاشة الرئيسية S-10 — فصل DOC-034 لكل سطح. */
+@import "./styles/market-saved.css";
+@import "./styles/market-notifications.css";
+@import "./styles/market-verification.css";
+@import "./styles/market-install-invite.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -19050,6 +19050,25 @@
         "trigger": "market wave-6 step 3 — the notification center page consumes the door's new derivation exports",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave6-2026-12-19-stylelint-fixture-wave6-css",
+      "date": "2026-12-19",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1467,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-3 CSS splits: four DOC-034 stylesheets (market-saved.css / market-notifications.css / market-verification.css / market-install-invite.css) enter the linted production CSS set — hand-inserted in their alphabetical slots in both the structured report and the raw string without regeneration (21->25 files, pin updated) per the wave-5 fixture protocol",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the four new market stylesheets must be classified in the same PR (DOC-034 splits)",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }
