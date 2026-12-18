@@ -119,7 +119,16 @@ function PriceLine({ listing }: { listing: ListingCardData }) {
   );
 }
 
-export function ListingCard({ listing, onOpen, now, saved, onSave, state, notice, onRemove }: ListingCardProps) {
+export function ListingCard({
+  listing,
+  onOpen,
+  now,
+  saved,
+  onSave,
+  state,
+  notice,
+  onRemove,
+}: ListingCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const at = now ?? Date.now();
   const FallbackIcon = categoryIconByName(listing.categoryIcon);
@@ -160,7 +169,10 @@ export function ListingCard({ listing, onOpen, now, saved, onSave, state, notice
          * (تختفي أسطر السعر والوقت — §13.1/2.1.1). */
         <div className="market-card__press" data-testid="market-card-unavailable">
           <span className="market-card__media">
-            <span className="market-card__image-fallback market-card__image-fallback--faded" aria-hidden="true">
+            <span
+              className="market-card__image-fallback market-card__image-fallback--faded"
+              aria-hidden="true"
+            >
               {listing.coverUrl !== null && !imageFailed ? (
                 <img
                   src={listing.coverUrl}
@@ -226,7 +238,9 @@ export function ListingCard({ listing, onOpen, now, saved, onSave, state, notice
             ) : null}
             {minOrderText !== null ? <span className="market-card__line">{minOrderText}</span> : null}
             <span className="market-card__line market-card__place">
-              {listing.areaName !== null ? <span className="market-card__area">{listing.areaName}</span> : null}
+              {listing.areaName !== null ? (
+                <span className="market-card__area">{listing.areaName}</span>
+              ) : null}
               <span className="market-card__city">{listing.cityName}</span>
             </span>
             <span className="market-card__line market-card__time">

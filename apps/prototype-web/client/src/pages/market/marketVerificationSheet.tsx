@@ -33,7 +33,13 @@ const DOC_TYPES: { id: VerificationDocType; key: "mk.vf.doc_commercial" | "mk.vf
   { id: "trade_license", key: "mk.vf.doc_license" },
 ];
 
-export function VerificationSheet({ open, onDismiss, status, rejectedReason, onSubmitted }: VerificationSheetProps) {
+export function VerificationSheet({
+  open,
+  onDismiss,
+  status,
+  rejectedReason,
+  onSubmitted,
+}: VerificationSheetProps) {
   const [docType, setDocType] = useState<VerificationDocType | null>(null);
   const [photos, setPhotos] = useState<PhotoTile[]>([]);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -105,7 +111,12 @@ export function VerificationSheet({ open, onDismiss, status, rejectedReason, onS
   };
 
   return (
-    <MarketSheet title={t("mk.vf.title")} open={open} onDismiss={resetOnClose} testId="market-verification-sheet">
+    <MarketSheet
+      title={t("mk.vf.title")}
+      open={open}
+      onDismiss={resetOnClose}
+      testId="market-verification-sheet"
+    >
       <div className="market-vf">
         <p className="market-vf__body">{t("mk.vf.body")}</p>
 
@@ -179,7 +190,11 @@ export function VerificationSheet({ open, onDismiss, status, rejectedReason, onS
                 onClick={submit}
                 data-testid="market-vf-submit"
               >
-                {done === true ? t("mk.ml.done") : status === "rejected" ? t("mk.vf.resubmit") : t("mk.vf.submit")}
+                {done === true
+                  ? t("mk.ml.done")
+                  : status === "rejected"
+                    ? t("mk.vf.resubmit")
+                    : t("mk.vf.submit")}
               </button>
             </div>
           </div>

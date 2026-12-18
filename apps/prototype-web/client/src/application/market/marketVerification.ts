@@ -29,10 +29,7 @@ export async function uploadVendorDocument(bytes: Blob, contentType: string): Pr
 }
 
 /** POST /api/market/v2/vendor/verification — الإرسال (S-04). */
-export function submitVendorVerification(input: {
-  docType: VerificationDocType;
-  mediaId: string;
-}): Promise<{
+export function submitVendorVerification(input: { docType: VerificationDocType; mediaId: string }): Promise<{
   verification: { docType: VerificationDocType | null; status: string; reason: string | null };
 }> {
   return apiFetch(

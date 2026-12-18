@@ -42,11 +42,18 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "pages/market/marketEditorPricing.tsx",
       "pages/market/marketEditorProfile.tsx",
       "pages/market/marketEditorSheets.tsx",
+      /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3 جزء 1، نفس-الـPR
+       * 19/12/2026): الورقتان الجديدتان S-04 وS-10 رُفعتا قبل ربطهما
+       * (نمط البروتوكول الموثق) فتُعلنان هنا حتى يفتحهما اختبار
+       * الواجهة في الخطوة 4 (نمط إعلان أجزاء الموجة 4/5 نفسه)؛
+       * صفتهما كأجزاء صفحة تغطى عبر اختبار الصفحة الأم عند وصلها. */
+      "pages/market/marketInstallInviteSheet.tsx",
       "pages/market/marketListingParts.tsx",
       "pages/market/marketMyListingsOption.tsx",
       "pages/market/marketMyListingsParts.tsx",
       "pages/market/marketMyListingsQuick.tsx",
       "pages/market/marketMyListingsSheets.tsx",
+      "pages/market/marketVerificationSheet.tsx",
     ]);
     /* الموجة 1 (سوق Micro — نفس-الـPR 14/12/2026): +MarketSearchResults
      * (M-04) — منطق نطاقها مغطى بقبول الخادم 11/11 (نص الاستعلام وسطر
@@ -73,10 +80,14 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             k !== "pages/market/marketEditorPricing.tsx" &&
             k !== "pages/market/marketEditorProfile.tsx" &&
             k !== "pages/market/marketEditorSheets.tsx" &&
+            /* الموجة 6 (أمر wave-6.md الخطوة 3 جزء 1 — نفس-الـPR 19/12/2026):
+             * الورقتان الجديدتان S-04 وS-10 — مضمون الإدخال نفسه أعلاه. */
+            k !== "pages/market/marketInstallInviteSheet.tsx" &&
             k !== "pages/market/marketMyListingsOption.tsx" &&
             k !== "pages/market/marketMyListingsParts.tsx" &&
             k !== "pages/market/marketMyListingsQuick.tsx" &&
-            k !== "pages/market/marketMyListingsSheets.tsx",
+            k !== "pages/market/marketMyListingsSheets.tsx" &&
+            k !== "pages/market/marketVerificationSheet.tsx",
         )
         .every(([, v]) => v.evidence.length > 0),
     ).toBe(true);
