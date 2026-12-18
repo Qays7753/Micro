@@ -53,7 +53,8 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (121 — الموجة 4 سوق Micro 16/12/2026: +1 تعديل الإعلان على /market/vendor/listing/:id/edit؛ الموجة 1 سوق Micro 14/12/2026: +4
+/* كل مسارات الموجّه المسجّلة (123 — الموجة 6 سوق Micro 19/12/2026: +2 مسارا
+ * المحفوظة /market/saved ومركز تنبيهات السوق /market/notifications؛ الموجة 4 سوق Micro 16/12/2026: +1 تعديل الإعلان على /market/vendor/listing/:id/edit؛ الموجة 1 سوق Micro 14/12/2026: +4
  * مسارات التصفح /market/categories و/market/category/:id و/market/search
  * و/market/search/panel — M-02/M-03/M-04/M-16؛ كانت 116 عند الخطوة 5
  * للوحة الإدارة أ.6/D-010، الخطوة 3:
@@ -128,6 +129,10 @@ const ROUTES: readonly string[] = [
   "/market/vendor/new",
   "/market/vendor/listing/lst_smoke_sample/edit",
   "/market/listing/lst_smoke_sample",
+  /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3): المحفوظة ومركز
+   * تنبيهات السوق — فرعيتان بشريط سفلي. */
+  "/market/saved",
+  "/market/notifications",
   "/market/review",
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): المسارات السبعة
    * القديمة صارت إحالات لحظية إلى نظائرها v2 الحية في الموجّه — تبقى في

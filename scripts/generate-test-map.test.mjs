@@ -49,6 +49,7 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "pages/market/marketEditorPricing.tsx",
       "pages/market/marketEditorProfile.tsx",
       "pages/market/marketEditorSheets.tsx",
+      "pages/market/marketHomeWave6.tsx",
       /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3 جزء 1، نفس-الـPR
        * 19/12/2026): الورقتان الجديدتان S-04 وS-10 رُفعتا قبل ربطهما
        * (نمط البروتوكول الموثق) فتُعلنان هنا حتى يفتحهما اختبار
@@ -60,6 +61,10 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "pages/market/marketMyListingsParts.tsx",
       "pages/market/marketMyListingsQuick.tsx",
       "pages/market/marketMyListingsSheets.tsx",
+      /* الموجة 6 (قسم راتشة الحجم للجزء 5 — نفس-الـPR 19/12/2026): ملفا
+       * الأجزاء المفصولان (أجزاء رأس M-01 وورقتا S-4/S-10) — تغطيهما
+       * اختبارات الصفحات الأم في الخطوة 4. */
+      "pages/market/marketMyListingsWave6.tsx",
       "pages/market/marketVerificationSheet.tsx",
     ]);
     /* الموجة 1 (سوق Micro — نفس-الـPR 14/12/2026): +MarketSearchResults
@@ -98,7 +103,9 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             /* الموجة 6 (أمر wave-6.md الخطوة 3 جزء 4 — نفس-الـPR 19/12/2026):
              * الصفحتان الجديدتان M-11 ومركز التنبيهات — مضمون الإدخال نفسه أعلاه. */
             k !== "pages/market/MarketNotifications.tsx" &&
-            k !== "pages/market/MarketSaved.tsx",
+            k !== "pages/market/MarketSaved.tsx" &&
+            k !== "pages/market/marketHomeWave6.tsx" &&
+            k !== "pages/market/marketMyListingsWave6.tsx",
         )
         .every(([, v]) => v.evidence.length > 0),
     ).toBe(true);

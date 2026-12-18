@@ -444,22 +444,49 @@ describe("لوحة البحث M-16 (§10.1)", () => {
 });
 
 describe("صف الأفعال (M-01 / القرار 2 / MK-10)", () => {
-  it("بلاطتان: «أضف إعلاناً» المميزة أولاً ثم «إعلاناتي» — و«المحفوظة» محذوفة مؤقتاً (MK-10 إلى الموجة 6)", () => {
+  it("ثلاث بلاطات: «أضف إعلاناً» المميزة أولاً ثم «إعلاناتي» (وشارتها عند العدد) ثم «المحفوظة» — عادت بلاطتها في الموجة 6 (M-11)", () => {
     const onAddListing = vi.fn();
     const onMyListings = vi.fn();
-    render(<QuickActions onAddListing={onAddListing} onMyListings={onMyListings} />);
+    const onSaved = vi.fn();
+    render(<QuickActions onAddListing={onAddListing} onMyListings={onMyListings} onSaved={onSaved} />);
     const nav = screen.getByTestId("market-quick-actions");
     const buttons = nav.querySelectorAll("button");
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(3);
     expect(buttons[0]?.textContent).toContain("أضف إعلاناً");
     expect(buttons[0]?.className).toContain("market-action-tile--featured");
     expect(buttons[1]?.textContent).toContain("إعلاناتي");
-    // «المحفوظة» ليست في الصف (MK-10) — نصها باقٍ في الكتالوج غير مستعمل.
-    expect(nav.textContent).not.toContain("المحفوظة");
+    /* الموجة 6 (أمر wave-6.md الخطوة 3): «المحفوظة» عادت كما في المواصفة
+     * (MK-10: «تُحذف إلى الموجة 6 وتعود»). */
+    expect(buttons[2]?.textContent).toContain("المحفوظة");
+    /* الشارة تخفى عند الصفر/null (§19.1). */
+    expect(screen.queryByTestId("market-action-mine-badge")).toBeNull();
     fireEvent.click(buttons[0] as HTMLButtonElement);
     expect(onAddListing).toHaveBeenCalledTimes(1);
     fireEvent.click(buttons[1] as HTMLButtonElement);
     expect(onMyListings).toHaveBeenCalledTimes(1);
+    fireEvent.click(buttons[2] as HTMLButtonElement);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("شارة «إعلاناتي» بعدد «تحتاج إجراء» (الموجة 6/§19.1 — تخفى عند الصفر)", () => {
+    const { rerender } = render(
+      <QuickActions
+        onAddListing={() => undefined}
+        onMyListings={() => undefined}
+        onSaved={() => undefined}
+        mineCount={3}
+      />,
+    );
+    expect(screen.getByTestId("market-action-mine-badge").textContent).toBe("3");
+    rerender(
+      <QuickActions
+        onAddListing={() => undefined}
+        onMyListings={() => undefined}
+        onSaved={() => undefined}
+        mineCount={0}
+      />,
+    );
+    expect(screen.queryByTestId("market-action-mine-badge")).toBeNull();
   });
 });
 

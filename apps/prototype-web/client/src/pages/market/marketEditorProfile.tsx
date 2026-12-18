@@ -35,9 +35,17 @@ export interface EditorProfileSheetProps {
   open: boolean;
   onDismiss: () => void;
   onSaved: (profile: VendorProfileViewDto) => void;
+  /* الموجة 6 (أمر wave-6.md الخطوة 3): من S-3 — يفتح ورقة S-4. */
+  onOpenVerification?: () => void;
 }
 
-export function EditorProfileSheet({ profile, open, onDismiss, onSaved }: EditorProfileSheetProps) {
+export function EditorProfileSheet({
+  profile,
+  open,
+  onDismiss,
+  onSaved,
+  onOpenVerification,
+}: EditorProfileSheetProps) {
   const [saving, setSaving] = useState(false);
   const save = (value: { displayName: string; vendorType: string; termsAccepted: boolean }) => {
     if (saving) return;
@@ -77,6 +85,11 @@ export function EditorProfileSheet({ profile, open, onDismiss, onSaved }: Editor
         suggestedDisplayName: profile.suggestedDisplayName,
       }}
       verifiedVendor={profile.vendor?.verifiedStatus === "verified"}
+      verification={
+        onOpenVerification !== undefined && profile.vendor !== null
+          ? { status: profile.vendor.verifiedStatus, onOpen: onOpenVerification }
+          : null
+      }
       termsVersion={profile.terms.version}
       termsSections={profile.terms.sections}
       onSave={save}

@@ -15,9 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
-import { Button, Notice } from "@/components/primitives";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
-import { KeyValueList } from "@/components/market/KeyValueList";
 import { OrderRow } from "@/components/market/OrderRow";
 import { ShareSheet } from "@/components/market/MoreShareSheets";
 import {
@@ -42,6 +40,8 @@ import {
   type VendorProfileViewDto,
 } from "@/application/market";
 import { ACTION_KEYS, type MyListingsAction } from "@/application/market";
+import { MyListingsError, MyListingsGuestGate, MyListingsStart } from "./marketMyListingsParts";
+import { useWave6VendorSheets } from "./marketMyListingsWave6";
 import { EditorProfileSheet } from "./marketEditorProfile";
 import { DeleteConfirmSheet, PauseConfirmSheet, RowActionsSheet } from "./marketMyListingsSheets";
 import { QuickUpdateSheet } from "./marketMyListingsQuick";
@@ -78,6 +78,19 @@ export default function MarketMyListings() {
   const [profileSheet, setProfileSheet] = useState(false);
   const [shareRow, setShareRow] = useState<MyListingRowDto | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  /* الموجة 6 (أمر wave-6.md الخطوة 3): ورقتا S-4 وS-10 وفتح ?verify=1
+   * — في marketMyListingsWave6.tsx (فصل راتشة الحجم). */
+  const markVerificationPending = useCallback(() => {
+    setView(current =>
+      current === null ? current : { ...current, vendor: { ...current.vendor, verifiedStatus: "pending" } },
+    );
+  }, []);
+  const wave6 = useWave6VendorSheets(
+    search,
+    session.authenticated === true,
+    view === null ? null : view.vendor,
+    markVerificationPending,
+  );
 
   /* التبويب من الرابط (?tab= — معجم EXE-016) إن كان قانونياً — حالة أولية
    * تُقرأ من الرابط نفسه (خطوة 5: القراءة الأولى كانت تُبعث قبل تحديث
@@ -190,16 +203,7 @@ export default function MarketMyListings() {
   };
 
   if (!session.authenticated) {
-    return (
-      <section className="market-ml micro-page market-editor--gate" data-testid="market-ml-gate">
-        <h1 className="market-editor__title">{t("mk.ml.title")}</h1>
-        <Notice tone="neutral" className="market-guest-bar">
-          <Button action="quiet" onClick={() => signIn("/market/vendor")}>
-            {t("mk.guest.signin")}
-          </Button>
-        </Notice>
-      </section>
-    );
+    return <MyListingsGuestGate onSignIn={() => signIn("/market/vendor")} />;
   }
 
   const quickOf = (row: MyListingRowDto): MyListingsAction | null => quickActionOf(row.status);
@@ -221,32 +225,10 @@ export default function MarketMyListings() {
       </div>
 
       {phase === "error" ? (
-        <div className="market-ml__error" role="alert">
-          <p>{t("mk.load.error_title")}</p>
-          <button type="button" onClick={() => void load(tab ?? "published", committedQuery)}>
-            {t("mk.load.retry")}
-          </button>
-        </div>
+        <MyListingsError onRetry={() => void load(tab ?? "published", committedQuery)} />
       ) : null}
 
-      {phase === "start" ? (
-        <div className="market-ml__start">
-          <h2 className="market-ml__start-title">{t("mk.ml.start_selling")}</h2>
-          <KeyValueList
-            variant="icon"
-            items={[
-              {
-                ariaKey: t("mk.ml.start_listings"),
-                icon: MARKET_ICONS.image,
-                children: t("mk.ml.start_listings"),
-              },
-              { ariaKey: t("mk.ml.start_phone"), icon: MARKET_ICONS.phone, children: t("mk.ml.start_phone") },
-              { ariaKey: t("mk.ml.start_eye"), icon: MARKET_ICONS.history, children: t("mk.ml.start_eye") },
-            ]}
-            testId="market-ml-start-kv"
-          />
-        </div>
-      ) : null}
+      {phase === "start" ? <MyListingsStart /> : null}
 
       {/* عرض القائمة ما دام العرض موجوداً (خطوة 5: إعادة القراءة بعد فعل أو
        * تبويب أو بحث كانت تفرّغ القائمة كلها فوراً فلا يُرى ✓ في الزر قبل
@@ -290,7 +272,11 @@ export default function MarketMyListings() {
             </p>
           ) : null}
 
-          <VendorRows vendor={view.vendor} onOpenProfile={() => setProfileSheet(true)} />
+          <VendorRows
+            vendor={view.vendor}
+            onOpenProfile={() => setProfileSheet(true)}
+            onOpenVerification={wave6.openVerification}
+          />
 
           <Metrics30 stats={view.stats30} />
 
@@ -413,8 +399,15 @@ export default function MarketMyListings() {
             setProfile(next);
             void load(tab ?? "published", committedQuery);
           }}
+          onOpenVerification={() => {
+            /* الموجة 6: من S-3 — تُغلق ورقة الملف وتفتح ورقة S-4. */
+            setProfileSheet(false);
+            wave6.openVerification();
+          }}
         />
       ) : null}
+      {/* الموجة 6: ورقتا S-4 وS-10 (فصل marketMyListingsWave6). */}
+      {wave6.sheets}
     </section>
   );
 }

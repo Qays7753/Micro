@@ -242,6 +242,24 @@ function follows(a: Element, b: Element): boolean {
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
+  /* الموجة 6 (أمر wave-6.md الخطوة 3): jsdom يفتقر إلى matchMedia —
+   * يستخدمه فحص standalone لورقة S-10 (نمط MicroRouter.setupRedirect
+   * نفسه). */
+  if (!window.matchMedia) {
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+  }
   Object.defineProperty(window, "location", {
     value: { ...window.location, origin: "https://micro.test", assign: assignMock },
     configurable: true,
@@ -295,7 +313,7 @@ describe("S-01 — البنية والترتيب والحالات", () => {
     expect(screen.queryByTestId("market-ml-list")).toBeNull();
   });
 
-  it("الجاهز: الترتيب — الرأس فصفّا البيانات (S-03 والتوثيق بلا زر — wave 6) ف«آخر 30 يوماً» بمقاييسها فالتبويبات الخمسة بأعدادها فالقائمة فشريط الإضافة", async () => {
+  it("الجاهز: الترتيب — الرأس فصفّا البيانات (S-03 والتوثيق زر يفتح S-04 — الموجة 6) ف«آخر 30 يوماً» بمقاييسها فالتبويبات الخمسة بأعدادها فالقائمة فشريط الإضافة", async () => {
     myListingsRoutes();
     renderMyListings();
     expect(await screen.findByTestId("market-ml-list")).toBeTruthy();
@@ -306,7 +324,12 @@ describe("S-01 — البنية والترتيب والحالات", () => {
     const verification = screen.getByTestId("market-ml-verification");
     expect(verification.textContent).toContain("التوثيق");
     expect(verification.textContent).toContain("موثّق");
-    expect(verification.querySelector("button")).toBeNull();
+    /* الموجة 6 (أمر wave-6.md الخطوة 3): صف التوثيق صار زراً — يفتح ورقة
+     * S-4 (الحالات الأربع تُقرأ من الملف). */
+    expect(verification.tagName).toBe("BUTTON");
+    fireEvent.click(verification);
+    expect(screen.getByTestId("market-verification-sheet")).toBeTruthy();
+    expect(screen.getByTestId("market-vf-verified")).toBeTruthy();
     const metrics = screen.getByText("آخر 30 يوماً");
     expect(screen.getByText("345")).toBeTruthy();
     expect(screen.getByText("21")).toBeTruthy();

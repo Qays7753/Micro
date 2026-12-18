@@ -8,6 +8,8 @@
  */
 
 import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { KeyValueList } from "@/components/market/KeyValueList";
+import { Button, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/market/strings";
 import {
   TAB_KEYS,
@@ -36,13 +38,17 @@ export function orderPriceText(row: MyListingRowDto): string {
   }`;
 }
 
-/** صفّا بيانات المورد (يفتح ورقة S-03) والتوثيق (الحالات الأربع — S-04 مؤجل). */
+/** صفّا بيانات المورد (يفتح ورقة S-03) والتوثيق (الحالات الأربع —
+ * الموجة 6: الصف يفتح ورقة S-04 فعلاً). */
 export function VendorRows({
   vendor,
   onOpenProfile,
+  onOpenVerification,
 }: {
   vendor: MyListingsViewDto["vendor"];
   onOpenProfile: () => void;
+  /** صف التوثيق يفتح ورقة S-04 (الموجة 6 — الخطوة 3). */
+  onOpenVerification: () => void;
 }) {
   const verifyKey =
     vendor.verifiedStatus === "verified"
@@ -64,12 +70,17 @@ export function VendorRows({
         <span className="market-ml-vendor-row__caption">{vendor.displayName}</span>
         <MARKET_ICONS.forward size={16} strokeWidth={1.5} aria-hidden="true" />
       </button>
-      {/* التوثيق يعرض الحالات الأربع ويفتح S-04 المؤجل (الموجة 6). */}
-      <div className="market-ml-vendor-row" data-testid="market-ml-verification">
+      {/* التوثيق يعرض الحالات الأربع ويفتح ورقة S-04 (الموجة 6). */}
+      <button
+        type="button"
+        className="market-ml-vendor-row"
+        onClick={onOpenVerification}
+        data-testid="market-ml-verification"
+      >
         <span className="market-ml-vendor-row__label">{t("mk.ml.verification")}</span>
         <span className="market-ml-vendor-row__caption">{t(verifyKey)}</span>
-        {/* wave 6 — S-04 توثيق النشاط */}
-      </div>
+        <MARKET_ICONS.forward size={16} strokeWidth={1.5} aria-hidden="true" />
+      </button>
     </div>
   );
 }
@@ -125,6 +136,54 @@ export function TabsRow({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** بوابة ضيف S-01 — الدخول ثم البقاء في مساحة المورد (فصل الموجة 6). */
+export function MyListingsGuestGate({ onSignIn }: { onSignIn: () => void }) {
+  return (
+    <section className="market-ml micro-page market-editor--gate" data-testid="market-ml-gate">
+      <h1 className="market-editor__title">{t("mk.ml.title")}</h1>
+      <Notice tone="neutral" className="market-guest-bar">
+        <Button action="quiet" onClick={onSignIn}>
+          {t("mk.guest.signin")}
+        </Button>
+      </Notice>
+    </section>
+  );
+}
+
+/** خطأ قراءة القائمة — إعادة المحاولة (فصل الموجة 6 لراتشة الحجم). */
+export function MyListingsError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="market-ml__error" role="alert">
+      <p>{t("mk.load.error_title")}</p>
+      <button type="button" onClick={onRetry}>
+        {t("mk.load.retry")}
+      </button>
+    </div>
+  );
+}
+
+/** حالة البداية «ابدأ البيع في السوق.» بأسطرها الثلاثة (فصل الموجة 6). */
+export function MyListingsStart() {
+  return (
+    <div className="market-ml__start">
+      <h2 className="market-ml__start-title">{t("mk.ml.start_selling")}</h2>
+      <KeyValueList
+        variant="icon"
+        items={[
+          {
+            ariaKey: t("mk.ml.start_listings"),
+            icon: MARKET_ICONS.image,
+            children: t("mk.ml.start_listings"),
+          },
+          { ariaKey: t("mk.ml.start_phone"), icon: MARKET_ICONS.phone, children: t("mk.ml.start_phone") },
+          { ariaKey: t("mk.ml.start_eye"), icon: MARKET_ICONS.history, children: t("mk.ml.start_eye") },
+        ]}
+        testId="market-ml-start-kv"
+      />
     </div>
   );
 }

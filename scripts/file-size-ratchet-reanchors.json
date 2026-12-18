@@ -19069,6 +19069,63 @@
         "trigger": "market wave-6 step 3 — the four new market stylesheets must be classified in the same PR (DOC-034 splits)",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave6-2026-12-19-router-saved-notifications-routes",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 691,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-3 wiring: the two new market routes (/market/saved for M-11 and /market/notifications for the center) with their lazy imports and the dated wave-6 comments",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the two new market routes and their knowledge entries",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave6-2026-12-19-navigation-saved-notifications-labels",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 110,
+        "band": "NORMAL"
+      },
+      "reason": "the wave-6 step-3 wiring: the two contextual seat labels for the saved and the notifications screens above the generic /market fallthrough",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the two new market routes and their knowledge entries",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave6-2026-12-19-routetemplate-saved-notifications",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 98,
+        "band": "NORMAL"
+      },
+      "reason": "the wave-6 step-3 wiring: the saved and notifications templates in the market section with the dated note",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the two new market routes and their knowledge entries",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

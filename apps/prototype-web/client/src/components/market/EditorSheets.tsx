@@ -27,6 +27,9 @@ export interface VendorProfileSheetProps {
     suggestedDisplayName: string | null;
   };
   verifiedVendor: boolean;
+  /* الموجة 6 (أمر wave-6.md الخطوة 3): صف التوثيق في S-3 يفتح ورقة S-4 —
+   * null/undefined يخفيه (لا مدخل من بداية المحرر الأولى). */
+  verification?: { status: "none" | "pending" | "verified" | "rejected"; onOpen: () => void } | null;
   termsVersion: string;
   termsSections: { title: string; body: string }[];
   onSave: (input: { displayName: string; vendorType: string; termsAccepted: boolean }) => void;
@@ -38,6 +41,7 @@ export function VendorProfileSheet({
   mode,
   initial,
   verifiedVendor,
+  verification,
   termsVersion,
   termsSections,
   onSave,
@@ -95,6 +99,32 @@ export function VendorProfileSheet({
       >
         <div className="market-vendor-profile">
           <p className="market-vendor-profile__body">{t("mk.ed.s3.body")}</p>
+          {/* الموجة 6 (أمر wave-6.md الخطوة 3): صف التوثيق داخل S-3 — يفتح
+           * ورقة S-4 (الحالات الأربع من كتالوج mk.ml.verify_*). */}
+          {verification !== null && verification !== undefined ? (
+            <button
+              type="button"
+              className="market-vendor-profile__verification"
+              onClick={verification.onOpen}
+              data-testid="market-vendor-profile-verification"
+            >
+              <span className="market-vendor-profile__verification-label">{t("mk.ml.verification")}</span>
+              <span className="market-vendor-profile__verification-caption">
+                {t(
+                  verification.status === "verified"
+                    ? "mk.ml.verify_done"
+                    : verification.status === "pending"
+                      ? "mk.ml.verify_pending"
+                      : verification.status === "rejected"
+                        ? "mk.ml.verify_rejected"
+                        : "mk.ml.verify_none",
+                )}
+              </span>
+              <span className="market-vendor-profile__verification-arrow" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ) : null}
           <label className="market-field">
             <span className="market-field__label">{t("mk.ed.s3.display_name")}</span>
             <input

@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "6e108cae84fef2b840e1655d4bc7cfbd54f87664",
+  "head": "7decee6bfb88a2e3e5cf7ebbb9cd32ea4717a939",
   "pages": {
-    "total": 119,
+    "total": 121,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -666,6 +666,10 @@
         "kind": "direct",
         "evidence": []
       },
+      "pages/market/marketHomeWave6.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
       "pages/market/marketInstallInviteSheet.tsx": {
         "kind": "direct",
         "evidence": []
@@ -690,6 +694,10 @@
         "kind": "direct",
         "evidence": []
       },
+      "pages/market/marketMyListingsWave6.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
       "pages/market/marketVerificationSheet.tsx": {
         "kind": "direct",
         "evidence": []
@@ -708,12 +716,14 @@
       "pages/market/marketEditorPricing.tsx",
       "pages/market/marketEditorProfile.tsx",
       "pages/market/marketEditorSheets.tsx",
+      "pages/market/marketHomeWave6.tsx",
       "pages/market/marketInstallInviteSheet.tsx",
       "pages/market/marketListingParts.tsx",
       "pages/market/marketMyListingsOption.tsx",
       "pages/market/marketMyListingsParts.tsx",
       "pages/market/marketMyListingsQuick.tsx",
       "pages/market/marketMyListingsSheets.tsx",
+      "pages/market/marketMyListingsWave6.tsx",
       "pages/market/marketVerificationSheet.tsx"
     ],
     "withoutDirectRendering": []

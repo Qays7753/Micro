@@ -32,6 +32,7 @@ import {
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { MARKET_ICONS } from "@/components/market";
 import { LimitDuplicateSheet } from "@/components/market/EditorSheets";
+import { MarketBell, SavedTileGate } from "./marketHomeWave6";
 
 import {
   ListingGrid,
@@ -159,6 +160,18 @@ export default function MarketHome() {
     open: false,
     active: 0,
   });
+  /* الموجة 6 (أمر wave-6.md الخطوة 3): شارة «إعلاناتي» بعدد «تحتاج
+   * إجراء» — من قراءة الجرس الواحدة (§19.1)؛ والبلاطة/الجرس/الدخول
+   * في marketHomeWave6.tsx (فصل راتشة الحجم). */
+  const [mineCount, setMineCount] = useState<number | null>(null);
+  const [savedRequest, setSavedRequest] = useState(0);
+  const onSavedTile = useCallback(() => {
+    if (isGuest) {
+      setSavedRequest(request => request + 1);
+      return;
+    }
+    navigate("/market/saved");
+  }, [isGuest, navigate]);
   const startAddListing = useCallback(() => {
     requireAuth(() => {
       fetchVendorProfile()
@@ -213,7 +226,17 @@ export default function MarketHome() {
 
   return (
     <section className="micro-page market-home" data-testid="market-home">
-      <h1 className="market-screen-title">{t("mk.s.market")}</h1>
+      {/* الموجة 6 (K1.1): الجرس بجانب المربع — المسجل وحده (المصدر
+       * mk_notification — الزائر بلا تنبيهات) وبشارة غير المقروء. */}
+      <div className="market-home-head">
+        <h1 className="market-screen-title">{t("mk.s.market")}</h1>
+        {session.authenticated === true ? (
+          <MarketBell
+            onOpen={() => navigate("/market/notifications")}
+            onCounts={counts => setMineCount(counts.needsAction)}
+          />
+        ) : null}
+      </div>
 
       {isGuest ? (
         <Notice tone="neutral" className="market-guest-bar">
@@ -230,6 +253,8 @@ export default function MarketHome() {
       <QuickActions
         onAddListing={startAddListing}
         onMyListings={() => requireAuth(() => navigate("/market/vendor"))}
+        onSaved={onSavedTile}
+        mineCount={mineCount}
       />
 
       {/* الفلاتر السريعة (§M-01-4): ليست مفاتيح هنا — كلها تنقل إلى M-04. */}
@@ -366,6 +391,15 @@ export default function MarketHome() {
           navigate("/market/vendor");
         }}
         onOpenDuplicate={() => setLimitSheet({ open: false, active: 0 })}
+      />
+      {/* الموجة 6 (M-12/المحفوظة): الزائر يفتح ورقة الدخول بعنوان «سجّل
+       * دخولك لترى المحفوظة» وبعد الدخول يذهب إلى M-11. */}
+      <SavedTileGate
+        openRequest={savedRequest}
+        authenticated={session.authenticated === true}
+        location={location}
+        signIn={signIn}
+        navigate={navigate}
       />
     </section>
   );

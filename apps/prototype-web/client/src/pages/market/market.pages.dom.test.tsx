@@ -185,8 +185,17 @@ describe("M-01 — الرئيسية (الزائر)", () => {
     assignMock.mockClear();
     fireEvent.click(screen.getByText("إعلاناتي"));
     expect(assignMock).toHaveBeenCalledTimes(1);
-    // «المحفوظة» ليست في الصف (MK-10 — محذوفة إلى الموجة 6/M-11).
-    expect(screen.queryByText("المحفوظة")).toBeNull();
+    assignMock.mockClear();
+    /* الموجة 6 (أمر wave-6.md الخطوة 3): «المحفوظة» عادت (MK-10) —
+     * الزائر تفتح له ورقة M-12 بعنوان «سجّل دخولك لترى المحفوظة»
+     * (بلا إحالة الدخول القائمة قبل قرار الزر). */
+    const savedTile = screen.getByTestId("market-action-saved");
+    expect(savedTile.textContent).toContain("المحفوظة");
+    fireEvent.click(savedTile);
+    expect(assignMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId("market-login-sheet")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "سجّل دخولك لترى المحفوظة" })).toBeTruthy();
+    expect(screen.getByTestId("market-login-body").textContent).toContain("تدخل بحساب Google");
   });
 
   it("المسجل يضيف إعلاناً إلى مساحة المورد القائمة (لا طلب دخول)", async () => {

@@ -253,6 +253,11 @@ const MarketListing = lazy(() => import("@/pages/market/MarketListing"));
  * العالم القديم حتى الموجة 8) والمسار الجديد /market/vendor/listing/:id/edit. */
 const MarketEditor = lazy(() => import("@/pages/market/MarketEditor"));
 const MarketMyListings = lazy(() => import("@/pages/market/MarketMyListings"));
+/* الموجة 6 (أمر docs/market/orders/wave-6.md الخطوة 3): المحفوظة M-11
+ * على /market/saved ومركز تنبيهات السوق على /market/notifications —
+ * فرعيتان بشريط سفلي (سطحان) من بلاطة «المحفوظة» في M-01 والجرس (K1.1). */
+const MarketSaved = lazy(() => import("@/pages/market/MarketSaved"));
+const MarketNotifications = lazy(() => import("@/pages/market/MarketNotifications"));
 const MarketListingEditor = lazy(() => import("@/pages/MarketListingEditor"));
 const MarketReview = lazy(() => import("@/pages/MarketReview"));
 /* S10 (UNIT-031/032): حاسبة التخطيط T01 — أداة تفكير بلا أثر مالي ومحفوظاتها داخلها. */
@@ -389,6 +394,10 @@ export function MicroRouter() {
               <Route path="/market/vendor/listing/:id/edit" component={MarketEditor} />
               <Route path="/market/vendor/:id" component={MarketListingEditor} />
               <Route path="/market/listing/:id" component={MarketListing} />
+              {/* الموجة 6 (أمر wave-6.md الخطوة 3): المحفوظة M-11 ومركز
+                تنبيهات السوق — فرعيتان بشريط سفلي من M-01. */}
+              <Route path="/market/saved" component={MarketSaved} />
+              <Route path="/market/notifications" component={MarketNotifications} />
               {/* لوحة الإدارة — الخطوة 4 (أ.13): المسار القديم يبقى يعمل
                 ويحوّل المدير إلى نظيره داخل الإطار (/admin/market/review). */}
               <Route

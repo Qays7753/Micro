@@ -74,3 +74,38 @@
   display: flex;
   flex-direction: column;
 }
+
+/* صف التوثيق داخل ورقة S-3 (الموجة 6 — الخطوة 3): يفتح ورقة S-4. */
+.market-vendor-profile__verification {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+  cursor: pointer;
+}
+.market-vendor-profile__verification-label {
+  flex: none;
+  font-size: var(--vf-text-label-size);
+  font-weight: 500;
+}
+.market-vendor-profile__verification-caption {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-vendor-profile__verification-arrow {
+  flex: none;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-body-size);
+}

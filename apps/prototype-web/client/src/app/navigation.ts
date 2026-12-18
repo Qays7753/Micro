@@ -49,6 +49,10 @@ export function getNavigationLabel(pathname: string) {
   if (pathname === "/market/vendor" || pathname.startsWith("/market/vendor/")) return "مساحة المورد";
   if (pathname.startsWith("/market/listing/")) return "تفاصيل الإعلان";
   if (pathname.startsWith("/market/review")) return "مراجعة السوق";
+  /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3): تسمية سياقية لمساري
+   * المحفوظة ومركز التنبيهات فوق مقعد السوق نفسه. */
+  if (pathname === "/market/saved") return "المحفوظة";
+  if (pathname === "/market/notifications") return "تنبيهات السوق";
   if (pathname === "/market" || pathname.startsWith("/market")) return "السوق";
   /* الجزء 4ب (08/12/2026): مسارات v1 (/delivery و/delivery/drivers
    * و/delivery/review و/driver) صارت إحالات لحظية إلى v2 — تسمياتها

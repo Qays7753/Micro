@@ -16,25 +16,25 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "44781e6f5e5d7965574a5f5464d568547a2c0a2e",
+        "head": "7decee6b6e2a63e9db75b4f7efba27c30e1d5e0f",
         "date": "2026-12-19",
-        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 4، نفس-الـPR 19/12/2026): إرساء نمو الجزء 4 — خيار removeDone في بطاقة ListingCard الموصولة («تم» في زر «أزل» — ح15) وأنماط كتلي خطأ القراءة للشاشتين الجديدتين (market-saved.css وmarket-notifications.css)؛ الصفحتان الجديدتان (M-11 ومركز التنبيهات) غير مربوطتين بالمسارات بعد ببروتوكول «الملف الجديد يُرفع قبل ربطه» فلا تدخلان الحزمة (164 شظية كسولة كما هي): lazy 1,202,218→1,202,270 خاماً و367,715→367,734 gzipNorm؛ precache 2,266,930→2,267,821 محلياً و2,267,020→2,267,921 في البيئتين السحابيتين (+901 في الثلاث وفرع دالة الهوية +90 نفسه)؛ والمدخل gzipNorm 40,233→40,206 (خام كما هو)؛ والرفاق وزمن تشغيل العامل والعدادات كلها ثابتة (164 و220 و109 و2). لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
+        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 5 — الربط، نفس-الـPR 19/12/2026): إرساء دخول الشاشتين الحزمَ عبر ربط المسارين في الموجّه — المحفوظة M-11 (/market/saved) ومركز تنبيهات السوق (/market/notifications) بشظايا كسولة جديدة وجذرهما الديناميكيان، وقسما راتشة الحجم (marketHomeWave6.tsx وmarketMyListingsWave6.tsx) يرسمان من الشظايا نفسها: lazy 1,202,270→1,222,511 خاماً و367,734→374,898 gzipNorm و164→169 شظية و109→111 جذراً؛ precache 2,267,831→2,289,526 محلياً و2,267,921→2,289,616 في البيئتين السحابيتين (+21,695 في الثلاث وفرق دالة الهوية +90 نفسه) و220→225 مسبقاً؛ الرفاق 223,385→223,403 خاماً و70,958→70,959 gzipNorm؛ وزمن تشغيل العامل 29,934→30,221؛ والمدخل 134,442→135,157 خاماً و40,206→40,463 gzipNorm. لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
       },
       "measurements": {
-        "initialRawTotal": 223385,
-        "initialGzipNormTotal": 70958,
-        "lazyRawTotal": 1202270,
-        "lazyGzipNormTotal": 367734,
-        "precacheBytesTotal": 2267831,
-        "swRuntimeRawTotal": 29934,
-        "entryRawBytes": 134442,
-        "entryGzipNormBytes": 40206
+        "initialRawTotal": 223403,
+        "initialGzipNormTotal": 70959,
+        "lazyRawTotal": 1222511,
+        "lazyGzipNormTotal": 374898,
+        "precacheBytesTotal": 2289526,
+        "swRuntimeRawTotal": 30221,
+        "entryRawBytes": 135157,
+        "entryGzipNormBytes": 40463
       },
       "counts": {
-        "lazyJsCount": 164,
+        "lazyJsCount": 169,
         "initialJsCount": 2,
-        "dynamicRootsCount": 109,
-        "precacheEntryCount": 220,
+        "dynamicRootsCount": 111,
+        "precacheEntryCount": 225,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -46,25 +46,25 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "44781e6f5e5d7965574a5f5464d568547a2c0a2e",
+        "head": "7decee6b6e2a63e9db75b4f7efba27c30e1d5e0f",
         "date": "2026-12-19",
-        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 4، نفس-الـPR 19/12/2026): إرساء نمو الجزء 4 — خيار removeDone في بطاقة ListingCard الموصولة («تم» في زر «أزل» — ح15) وأنماط كتلي خطأ القراءة للشاشتين الجديدتين (market-saved.css وmarket-notifications.css)؛ الصفحتان الجديدتان (M-11 ومركز التنبيهات) غير مربوطتين بالمسارات بعد ببروتوكول «الملف الجديد يُرفع قبل ربطه» فلا تدخلان الحزمة (164 شظية كسولة كما هي): lazy 1,202,218→1,202,270 خاماً و367,715→367,734 gzipNorm؛ precache 2,266,930→2,267,821 محلياً و2,267,020→2,267,921 في البيئتين السحابيتين (+901 في الثلاث وفرع دالة الهوية +90 نفسه)؛ والمدخل gzipNorm 40,233→40,206 (خام كما هو)؛ والرفاق وزمن تشغيل العامل والعدادات كلها ثابتة (164 و220 و109 و2). لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
+        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 5 — الربط، نفس-الـPR 19/12/2026): إرساء دخول الشاشتين الحزمَ عبر ربط المسارين في الموجّه — المحفوظة M-11 (/market/saved) ومركز تنبيهات السوق (/market/notifications) بشظايا كسولة جديدة وجذرهما الديناميكيان، وقسما راتشة الحجم (marketHomeWave6.tsx وmarketMyListingsWave6.tsx) يرسمان من الشظايا نفسها: lazy 1,202,270→1,222,511 خاماً و367,734→374,898 gzipNorm و164→169 شظية و109→111 جذراً؛ precache 2,267,831→2,289,526 محلياً و2,267,921→2,289,616 في البيئتين السحابيتين (+21,695 في الثلاث وفرق دالة الهوية +90 نفسه) و220→225 مسبقاً؛ الرفاق 223,385→223,403 خاماً و70,958→70,959 gzipNorm؛ وزمن تشغيل العامل 29,934→30,221؛ والمدخل 134,442→135,157 خاماً و40,206→40,463 gzipNorm. لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
       },
       "measurements": {
-        "initialRawTotal": 223385,
-        "initialGzipNormTotal": 70958,
-        "lazyRawTotal": 1202270,
-        "lazyGzipNormTotal": 367734,
-        "precacheBytesTotal": 2267921,
-        "swRuntimeRawTotal": 29934,
-        "entryRawBytes": 134442,
-        "entryGzipNormBytes": 40206
+        "initialRawTotal": 223403,
+        "initialGzipNormTotal": 70959,
+        "lazyRawTotal": 1222511,
+        "lazyGzipNormTotal": 374898,
+        "precacheBytesTotal": 2289616,
+        "swRuntimeRawTotal": 30221,
+        "entryRawBytes": 135157,
+        "entryGzipNormBytes": 40463
       },
       "counts": {
-        "lazyJsCount": 164,
+        "lazyJsCount": 169,
         "initialJsCount": 2,
-        "dynamicRootsCount": 109,
-        "precacheEntryCount": 220,
+        "dynamicRootsCount": 111,
+        "precacheEntryCount": 225,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -76,25 +76,25 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "44781e6f5e5d7965574a5f5464d568547a2c0a2e",
+        "head": "7decee6b6e2a63e9db75b4f7efba27c30e1d5e0f",
         "date": "2026-12-19",
-        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 4، نفس-الـPR 19/12/2026): إرساء نمو الجزء 4 — خيار removeDone في بطاقة ListingCard الموصولة («تم» في زر «أزل» — ح15) وأنماط كتلي خطأ القراءة للشاشتين الجديدتين (market-saved.css وmarket-notifications.css)؛ الصفحتان الجديدتان (M-11 ومركز التنبيهات) غير مربوطتين بالمسارات بعد ببروتوكول «الملف الجديد يُرفع قبل ربطه» فلا تدخلان الحزمة (164 شظية كسولة كما هي): lazy 1,202,218→1,202,270 خاماً و367,715→367,734 gzipNorm؛ precache 2,266,930→2,267,821 محلياً و2,267,020→2,267,921 في البيئتين السحابيتين (+901 في الثلاث وفرع دالة الهوية +90 نفسه)؛ والمدخل gzipNorm 40,233→40,206 (خام كما هو)؛ والرفاق وزمن تشغيل العامل والعدادات كلها ثابتة (164 و220 و109 و2). لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
+        "method": "الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3 جزء 5 — الربط، نفس-الـPR 19/12/2026): إرساء دخول الشاشتين الحزمَ عبر ربط المسارين في الموجّه — المحفوظة M-11 (/market/saved) ومركز تنبيهات السوق (/market/notifications) بشظايا كسولة جديدة وجذرهما الديناميكيان، وقسما راتشة الحجم (marketHomeWave6.tsx وmarketMyListingsWave6.tsx) يرسمان من الشظايا نفسها: lazy 1,202,270→1,222,511 خاماً و367,734→374,898 gzipNorm و164→169 شظية و109→111 جذراً؛ precache 2,267,831→2,289,526 محلياً و2,267,921→2,289,616 في البيئتين السحابيتين (+21,695 في الثلاث وفرق دالة الهوية +90 نفسه) و220→225 مسبقاً؛ الرفاق 223,385→223,403 خاماً و70,958→70,959 gzipNorm؛ وزمن تشغيل العامل 29,934→30,221؛ والمدخل 134,442→135,157 خاماً و40,206→40,463 gzipNorm. لا سقف ولا تسامح بُرح مطلقاً (خام +8 وgzip +16 كما هي)."
       },
       "measurements": {
-        "initialRawTotal": 223385,
-        "initialGzipNormTotal": 70958,
-        "lazyRawTotal": 1202270,
-        "lazyGzipNormTotal": 367734,
-        "precacheBytesTotal": 2267921,
-        "swRuntimeRawTotal": 29934,
-        "entryRawBytes": 134442,
-        "entryGzipNormBytes": 40206
+        "initialRawTotal": 223403,
+        "initialGzipNormTotal": 70959,
+        "lazyRawTotal": 1222511,
+        "lazyGzipNormTotal": 374898,
+        "precacheBytesTotal": 2289616,
+        "swRuntimeRawTotal": 30221,
+        "entryRawBytes": 135157,
+        "entryGzipNormBytes": 40463
       },
       "counts": {
-        "lazyJsCount": 164,
+        "lazyJsCount": 169,
         "initialJsCount": 2,
-        "dynamicRootsCount": 109,
-        "precacheEntryCount": 220,
+        "dynamicRootsCount": 111,
+        "precacheEntryCount": 225,
         "swRuntimeFileCount": 2
       },
       "toolchain": {

@@ -132,6 +132,13 @@ const DOCUMENTED_PARAMS: Readonly<Record<string, string>> = {
    * ولا تدخل أي حالة محفوظة. */
   preview:
     "الموجة 4 (سوق Micro): وضع المعاينة S-06 في M-09 (?preview=1 — من «اعرض الإعلان كما سيظهر» في المحرر؛ للمالك حصراً)",
+  /* الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3،
+   * نفس-الـPR 19/12/2026): فتح ورقة S-4 فوق S-1 — وجهة صف قرار التوثيق
+   * المرفوض في مركز التنبيهات (مشتق العرض النقي marketNotificationTarget
+   * يرسل /market/vendor?verify=1)؛ قيمة عرض تُقرأ عند الفتح مرة واحدة
+   * من MarketMyListings ولا تدخل أي حالة محفوظة. */
+  verify:
+    "الموجة 6 (سوق Micro): فتح ورقة S-4 فوق S-1 (?verify=1 — من مركز التنبيهات عند قرار التوثيق المرفوض)",
 };
 
 const PRODUCTION_DIRS = ["../pages", "../app", "../components", "../application"];
