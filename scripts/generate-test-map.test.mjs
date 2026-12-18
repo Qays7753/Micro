@@ -34,13 +34,14 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
        * (نمط MarketEditor في الموجة 4 نفسه)؛ أجزاؤها الأربعة المقسولة تبقى
        * معلنة — منطقها النقي مغطى بفحوص الخطوة 3 والخادم وسطحها عبر
        * اختبار الصفحة نفسها. */
-      /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3 جزء 4، نفس-الـPR
-       * 19/12/2026): الصفحتان الجديدتان M-11 (MarketSaved) ومركز
-       * التنبيهات (MarketNotifications) رُفعتا قبل ربطهما بالمسارات
-       * (نمط البروتوكول نفسه) فتُعلنان حتى دليلهما المباشر في
-       * الخطوة 4 (نمط إعلان MarketEditor في الموجة 4 نفسه). */
-      "pages/market/MarketNotifications.tsx",
-      "pages/market/MarketSaved.tsx",
+      /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 4، نفس-الـPR 19/12/2026):
+       * الصفحتان M-11 (MarketSaved) ومركز التنبيهات (MarketNotifications)
+       * والورقتان S-04 وS-10 غُطين بدليلهن المباشر (market.wave6.dom.test.tsx
+       * يستورد الصفحتين ويفتح الورقتين — 15 فحصاً) فتُرفعن من هذه القائمة
+       * كما وعد إدخال الخطوة 3 (نمط رفع MarketEditor في الموجة 4 نفسه)؛
+       * أجزاء الصفحات المفصولة (marketHomeWave6 وmarketMyListingsWave6
+       * وأجزاء المحرر والمحرر السريع) تبقى معلنة — منطقها النقي مغطى
+       * بفحوص الخطوة 2 والخادم وسطحها عبر اختبار الصفحة الأم نفسها. */
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",
@@ -50,12 +51,6 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "pages/market/marketEditorProfile.tsx",
       "pages/market/marketEditorSheets.tsx",
       "pages/market/marketHomeWave6.tsx",
-      /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3 جزء 1، نفس-الـPR
-       * 19/12/2026): الورقتان الجديدتان S-04 وS-10 رُفعتا قبل ربطهما
-       * (نمط البروتوكول الموثق) فتُعلنان هنا حتى يفتحهما اختبار
-       * الواجهة في الخطوة 4 (نمط إعلان أجزاء الموجة 4/5 نفسه)؛
-       * صفتهما كأجزاء صفحة تغطى عبر اختبار الصفحة الأم عند وصلها. */
-      "pages/market/marketInstallInviteSheet.tsx",
       "pages/market/marketListingParts.tsx",
       "pages/market/marketMyListingsOption.tsx",
       "pages/market/marketMyListingsParts.tsx",
@@ -65,7 +60,6 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
        * الأجزاء المفصولان (أجزاء رأس M-01 وورقتا S-4/S-10) — تغطيهما
        * اختبارات الصفحات الأم في الخطوة 4. */
       "pages/market/marketMyListingsWave6.tsx",
-      "pages/market/marketVerificationSheet.tsx",
     ]);
     /* الموجة 1 (سوق Micro — نفس-الـPR 14/12/2026): +MarketSearchResults
      * (M-04) — منطق نطاقها مغطى بقبول الخادم 11/11 (نص الاستعلام وسطر
