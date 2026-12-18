@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "7decee6bfb88a2e3e5cf7ebbb9cd32ea4717a939",
+  "head": "c793ba30c676d5c0ed4e1cdbd4911d099ff5a280",
   "pages": {
     "total": 121,
     "map": {
@@ -605,7 +605,8 @@
         "kind": "direct",
         "evidence": [
           "pages/market/market.pages.dom.test.tsx",
-          "pages/market/market.wave2.dom.test.tsx"
+          "pages/market/market.wave2.dom.test.tsx",
+          "pages/market/market.wave6.dom.test.tsx"
         ]
       },
       "pages/market/MarketListing.tsx": {
@@ -622,11 +623,15 @@
       },
       "pages/market/MarketNotifications.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/market.wave6.dom.test.tsx"
+        ]
       },
       "pages/market/MarketSaved.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/market.wave6.dom.test.tsx"
+        ]
       },
       "pages/market/MarketSearchPanel.tsx": {
         "kind": "direct",
@@ -672,7 +677,9 @@
       },
       "pages/market/marketInstallInviteSheet.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/market.wave6.dom.test.tsx"
+        ]
       },
       "pages/market/marketListingParts.tsx": {
         "kind": "direct",
@@ -700,14 +707,14 @@
       },
       "pages/market/marketVerificationSheet.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/market.wave6.dom.test.tsx"
+        ]
       }
     },
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
       "pages/delivery/DriverLogPage.tsx",
-      "pages/market/MarketNotifications.tsx",
-      "pages/market/MarketSaved.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",
@@ -717,14 +724,12 @@
       "pages/market/marketEditorProfile.tsx",
       "pages/market/marketEditorSheets.tsx",
       "pages/market/marketHomeWave6.tsx",
-      "pages/market/marketInstallInviteSheet.tsx",
       "pages/market/marketListingParts.tsx",
       "pages/market/marketMyListingsOption.tsx",
       "pages/market/marketMyListingsParts.tsx",
       "pages/market/marketMyListingsQuick.tsx",
       "pages/market/marketMyListingsSheets.tsx",
-      "pages/market/marketMyListingsWave6.tsx",
-      "pages/market/marketVerificationSheet.tsx"
+      "pages/market/marketMyListingsWave6.tsx"
     ],
     "withoutDirectRendering": []
   },
