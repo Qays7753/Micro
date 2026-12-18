@@ -227,3 +227,21 @@ export {
   tabOfStatus,
 } from "./marketMyListingsView";
 export type { MetaLine, MyListingsAction } from "./marketMyListingsView";
+
+/* الموجة 6 — المحفوظة والتنبيهات والتوثيق والدعوة (أمر wave-6.md الخطوة
+ * 2): خدمات الخطوة 1 (المحفوظة والتنبيهات والتوثيق والدعوة) ومشتقات عرض
+ * التنبيهات النقية (التجميع والنصوص الحرفية من الجزء 9). */
+export { fetchSavedListings, removeSavedListing, setSavedListingState } from "./marketSaved";
+export type { SavedListingDto, SavedListDto } from "./marketSaved";
+export { fetchMarketNotifications, markMarketNotificationsRead } from "./marketNotifications";
+export type {
+  MarketNotificationDto,
+  MarketNotificationKindDto,
+  MarketNotificationsDto,
+} from "./marketNotifications";
+export { groupMarketNotifications, renderMarketNotification } from "./marketNotificationsView";
+export type { MarketNotificationGroups } from "./marketNotificationsView";
+export { submitVendorVerification, uploadVendorDocument } from "./marketVerification";
+export type { VerificationDocType } from "./marketVerification";
+export { fetchInstallInvite, recordInstallInviteOutcome } from "./marketInstallInvite";
+export type { InstallInviteOutcome } from "./marketInstallInvite";

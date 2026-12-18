@@ -108,6 +108,8 @@ export interface VendorProfileDto {
   vendorType: string;
   termsVersion: string | null;
   verifiedStatus: "none" | "pending" | "verified" | "rejected";
+  /** الموجة 6 (S-04): نوع وثيقة التوثيق المرسلة — null قبل الإرسال. */
+  verifiedDocType: "commercial_registry" | "trade_license" | null;
   verifiedReason: string | null;
   trustLevel: "new" | "trusted";
   memberSince: number;

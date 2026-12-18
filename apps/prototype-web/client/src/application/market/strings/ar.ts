@@ -9,6 +9,7 @@
 import type { MkBaseStringKey, MkStringKey } from "./keys";
 import { MK_STRINGS_AR_EDITOR } from "./editorAr";
 import { MK_MY_LISTINGS_STRINGS_AR } from "./myListingsAr";
+import { MK_WAVE6_STRINGS_AR } from "./wave6Ar";
 
 const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   // ─── الشاشات والعناوين (الجزء 6) ───
@@ -376,4 +377,6 @@ export const MK_STRINGS_AR: Record<MkStringKey, string> = {
   ...MK_STRINGS_AR_BASE,
   ...MK_STRINGS_AR_EDITOR,
   ...MK_MY_LISTINGS_STRINGS_AR,
+  /* الموجة 6 (أمر wave-6.md الخطوة 2): المحفوظة والتنبيهات وS-04 وS-10. */
+  ...MK_WAVE6_STRINGS_AR,
 };

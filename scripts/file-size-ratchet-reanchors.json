@@ -18993,6 +18993,44 @@
         "ocRef": "DOC-034"
       },
       "trigger": "wave-5 DOC-034 quick-sheet css split joins the frozen stylelint parity fixture set (chained from the wave-5 my-listings entry at 1427)"
+    },
+    {
+      "id": "market-wave6-2026-12-18-door-surfaces-saved-notifications-verification-invite",
+      "date": "2026-12-18",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 733,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-2 client scope (order docs/market/orders/wave-6.md §2): the market door's registered surface grows by the four new services' exports (saved list + idempotent set/remove, notifications list + mark-read, verification upload + submit, install-invite read + record) and their types, plus the pure notification view derivations (grouping + the verbatim part-9 renderers) — the door-baseline JSON grows with the same-PR documented protocol",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-18)",
+        "trigger": "market wave-6 step 2 — the client services per the order's own step-2 list",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave6-2026-12-18-readwrite-corpus-entries",
+      "date": "2026-12-18",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-2 read-like corpus rows: the seven new market application files (marketSaved/marketNotifications/marketNotificationsView/marketVerification/marketInstallInvite + strings/wave6Keys + strings/wave6Ar) enter the guarded corpus with a dated classified comment — none touches browser storage",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-18)",
+        "trigger": "market wave-6 step 2 — the new read-like files must be classified in the same PR (D-04/R10A-F-019)",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

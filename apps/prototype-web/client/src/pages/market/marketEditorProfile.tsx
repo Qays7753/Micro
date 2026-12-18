@@ -52,6 +52,8 @@ export function EditorProfileSheet({ profile, open, onDismiss, onSaved }: Editor
             vendorType: value.vendorType,
             termsVersion: profile.terms.version,
             verifiedStatus: "none",
+            /* الموجة 6 (S-04): نوع الوثيقة يُعاد من الخادم — قبل الإرسال لا وثيقة. */
+            verifiedDocType: null,
             verifiedReason: null,
             trustLevel: "new",
             memberSince: profile.vendor?.memberSince ?? Date.now(),

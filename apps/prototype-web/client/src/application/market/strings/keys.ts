@@ -12,6 +12,7 @@
 
 import { MK_EDITOR_STRING_KEYS } from "./editorKeys";
 import { MK_MY_LISTINGS_STRING_KEYS } from "./myListingsKeys";
+import { MK_WAVE6_STRING_KEYS } from "./wave6Keys";
 
 const MK_STRING_KEYS_BASE = [
   // ─── الشاشات والعناوين (الجزء 6) ───
@@ -379,6 +380,8 @@ export const MK_STRING_KEYS = [
   ...MK_STRING_KEYS_BASE,
   ...MK_EDITOR_STRING_KEYS,
   ...MK_MY_LISTINGS_STRING_KEYS,
+  /* الموجة 6 (أمر wave-6.md الخطوة 2): المحفوظة والتنبيهات وS-04 وS-10. */
+  ...MK_WAVE6_STRING_KEYS,
 ] as const;
 
 export type MkStringKey = (typeof MK_STRING_KEYS)[number];

@@ -284,6 +284,20 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "market/strings/ar.ts",
   "market/strings/index.ts",
   "market/strings/keys.ts",
+  /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 2، نفس-الـPR 18/12/2026):
+   * الملفات السبعة الجديدة لبيت السوق كلها بلا أي كتابة تخزين محلي — خدمتا
+   * المحفوظة والتنبيهات (HTTP عبر باب الشبكة حصراً: التعيين والإزالة
+   * idempotent بجسم صريح، والتعليم idempotent)، والتوثيق والدعوة (رفع
+   * الوثيقة والإرسال والتسجيل عبر الشبكة)، ومشتقات عرض التنبيهات النقية
+   * (التجميع ونصوص الجزء 9)، وكتالوج الموجة المفصول (strings/wave6Keys.ts
+   * وstrings/wave6Ar.ts — DOC-034: قراءة صرفة). */
+  "market/marketInstallInvite.ts",
+  "market/marketNotifications.ts",
+  "market/marketNotificationsView.ts",
+  "market/marketSaved.ts",
+  "market/marketVerification.ts",
+  "market/strings/wave6Ar.ts",
+  "market/strings/wave6Keys.ts",
   /* EX-D18 (2026-11-12): بيت الشبكة — عميل BFF نفس الأصل بلا أي كتابة تخزين محلي.
    * EX-D21 (DOC-037، Phase B — 2026-11-14): خدمة Ask Micro — قراءة حالة/سياق
    * وإرسال سؤال عبر الباب نفسه؛ لا كتابة محلية إطلاقًا.
