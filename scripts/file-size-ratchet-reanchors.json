@@ -18973,6 +18973,26 @@
         "ocRef": "DOC-034"
       },
       "trigger": "wave-5 quick-validator corpus row joins READ_LIKE_CORPUS_BASELINE (chained from the wave-5 step-3 entry at 468)"
+    },
+    {
+      "id": "market-wave5-2026-12-18-stylelint-fixture-my-listings-quick-css",
+      "date": "2026-12-18",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1435,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4): قسمة DOC-034 الثانية بعد دخول styles/market-my-listings.css (427 nbLOC) شريط WATCH — أنماط ورقة التحديث السريع S-02 انتقلت إلى styles/market-my-listings-quick.css المفصول (نمط market-editor-fields.css نفسه) فدخل أساس stylelint المجمد في موضعه الأبجبي بين market-loc.css وmarket-my-listings.css (20→21 ملفاً؛ صفر تحذيرات — بلا إعادة توليد)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر في الدردشة (18/12/2026): افصل الملف كما في الموجة 4 (DOC-034، market-editor.css) وحدّث fixture تكافؤ stylelint بإدراج السطر في موضعه الأبجبي بلا إعادة توليدها — جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "wave-5 DOC-034 quick-sheet css split joins the frozen stylelint parity fixture set (chained from the wave-5 my-listings entry at 1427)",
+        "ocRef": "DOC-034"
+      },
+      "trigger": "wave-5 DOC-034 quick-sheet css split joins the frozen stylelint parity fixture set (chained from the wave-5 my-listings entry at 1427)"
     }
   ]
 }

@@ -46,7 +46,9 @@ import { EditorProfileSheet } from "./marketEditorProfile";
 import { DeleteConfirmSheet, PauseConfirmSheet, RowActionsSheet } from "./marketMyListingsSheets";
 import { QuickUpdateSheet } from "./marketMyListingsQuick";
 import { Metrics30, TAB_ORDER, TabsRow, VendorRows, orderPriceText } from "./marketMyListingsParts";
-import "@/styles/market-my-listings.css";
+/* أنماط إعلاناتي (market-my-listings.css وmarket-my-listings-quick.css بعد
+ * قسمة DOC-034) تسجّل في src/index.css مع بقية أنماط السوق — لا استيراد
+ * صفحة (نمط المحرر نفسه). */
 
 type Phase = "loading" | "ready" | "start" | "error";
 

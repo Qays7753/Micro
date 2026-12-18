@@ -306,7 +306,13 @@ test(
      * (شاشة إعلاناتي S-01: الصفوف والمقاييس والتبويبات وشريط الإضافة
      * وشارات الحالة وورقة التحديث السريع S-02) فوق توكنات --vf-* وحدها
      * ونظيف: صفر تحذيرات — الأساس حُدّث بإدخاله في موضعه الأبجدي. */
-    assert.equal(actualGlob.report.length, 20, "the Micro CSS file set must be exactly 20 files");
+    /* الموجة 5 (قسمة DOC-034 الثانية بعد دخول market-my-listings.css شريط
+     * WATCH، نفس-الـPR 18/12/2026): 20→21 — أنماط ورقة التحديث السريع S-02
+     * في ملفها المفصول styles/market-my-listings-quick.css بنمط قسمة
+     * market-editor-fields.css نفسه؛ نظيف كذلك: صفر تحذيرات — الأساس حُدّث
+     * بإدخاله في موضعه الأبجدي (بين market-loc.css وmarket-my-listings.css)
+     * بلا إعادة توليد. */
+    assert.equal(actualGlob.report.length, 21, "the Micro CSS file set must be exactly 21 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",

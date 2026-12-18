@@ -38,6 +38,12 @@
  * DOC-034 بعد دخول الملف الموحد شريط WATCH. */
 @import "./styles/market-editor.css";
 @import "./styles/market-editor-fields.css";
+/* سوق Micro v2 — الموجة 5 (أمر docs/market/orders/wave-5.md الخطوة 4):
+ * شاشة إعلاناتي S-01 (الصفوف والمقاييس والتبويبات وشريط الإضافة وشارات
+ * الحالة) وورقة التحديث السريع S-02 في ملفها المفصول — قسمة DOC-034
+ * الثانية بعد دخول الملف الموحد شريط WATCH. */
+@import "./styles/market-my-listings.css";
+@import "./styles/market-my-listings-quick.css";
 
 @custom-variant dark (&:is(.dark *));
 
