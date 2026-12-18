@@ -354,3 +354,67 @@ describe("الموجة 6 — الخطوة 4: دعوة الشاشة الرئيس�
     expect(adminRecord.status).toBe(403);
   });
 });
+
+describe("الموجة 6 — الخطوة 4: حارس notificationsReadV2 بعينه (MK-27)", () => {
+  it("حساب الإدارة: 403 admin_account_no_business مع سطر التدقيق — وread_at لا يتغير", async () => {
+    const db = await rawDb(worker);
+    /* تنبيهان غير مقروءين للمستخدم — لا بد أن يبقيا كما هما بعد محاولة الإدارة. */
+    await db
+      .prepare(
+        "INSERT INTO mk_notification (identity_id, kind, params, listing_id, read_at, created_at, dedupe_key) VALUES " +
+          "(?, 'moderation_decision', '{\"decision\":\"published\",\"title\":\"كراتين شحن\"}', 'lst_w6p_a', NULL, ?, 'g1'), " +
+          "(?, 'listing_expired', '{\"title\":\"ألواح فوم\"}', 'lst_w6p_old', NULL, ?, 'g2')",
+      )
+      .bind(userIdentityId, NOW - 1_800_000, userIdentityId, NOW - 2_700_000)
+      .run();
+    const before = await db
+      .prepare("SELECT read_at FROM mk_notification WHERE identity_id = ? AND read_at IS NULL")
+      .bind(userIdentityId)
+      .first<{ read_at: number | null }>();
+    expect(before).not.toBeNull();
+    /* الإدارة تحاول تعليم الكل — الحارس يرفض قبل أي منطق. */
+    const refused = await apiPost(worker, adminCookie, "/api/market/v2/notifications/read", {});
+    expect(refused.status).toBe(403);
+    const body = (await refused.json()) as { error?: { code?: string } };
+    expect(body.error?.code).toBe("admin_account_no_business");
+    /* سطر التدقيق: الفعل والمسار مع النتيجة denied. */
+    const denials = await db
+      .prepare(
+        "SELECT actor_identity_id, object_type, result, meta_json FROM network_audit_event " +
+          "WHERE action = 'admin_business_action_denied' AND meta_json LIKE '%notifications_read%' " +
+          "ORDER BY id DESC",
+      )
+      .first<{
+        actor_identity_id: string;
+        object_type: string;
+        result: string;
+        meta_json: string;
+      }>();
+    expect(denials?.actor_identity_id).toBe(adminIdentityId);
+    expect(denials?.object_type).toBe("mk_notification");
+    expect(denials?.result).toBe("denied");
+    const meta = JSON.parse((denials?.meta_json ?? "{}") as string) as {
+      action: string;
+      route: string;
+    };
+    expect(meta.action).toBe("notifications_read");
+    expect(meta.route).toBe("/api/market/v2/notifications/read");
+    /* read_at لم يمسّه رفض الإدارة — التنبيهان كما هما. */
+    const stillUnread = await db
+      .prepare("SELECT COUNT(*) AS n FROM mk_notification WHERE identity_id = ? AND read_at IS NULL")
+      .bind(userIdentityId)
+      .first<{ n: number }>();
+    expect(stillUnread?.n).toBe(2);
+  });
+
+  it("المستخدم العادي: كما كان — التعليم يعمل وread_at يتغير", async () => {
+    const mark = await apiPost(worker, userCookie, "/api/market/v2/notifications/read", {});
+    expect(mark.status).toBe(200);
+    const db = await rawDb(worker);
+    const unread = await db
+      .prepare("SELECT COUNT(*) AS n FROM mk_notification WHERE identity_id = ? AND read_at IS NULL")
+      .bind(userIdentityId)
+      .first<{ n: number }>();
+    expect(unread?.n).toBe(0);
+  });
+});
