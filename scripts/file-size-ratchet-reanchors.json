@@ -19031,6 +19031,25 @@
         "trigger": "market wave-6 step 2 — the new read-like files must be classified in the same PR (D-04/R10A-F-019)",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave6-2026-12-19-door-surfaces-step3-derivations",
+      "date": "2026-12-19",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 735,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-3 pure derivations consumed by the notification center page: the market door gains +2 values over the step-2 authorization (groupLabelKeyOf for the G-03 group labels and marketNotificationTarget for the part-9 row destinations) with the dated same-PR note appended to the door description — cumulative over the step-2 entry (617->733), this entry authorizes 735",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the notification center page consumes the door's new derivation exports",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

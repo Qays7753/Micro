@@ -85,3 +85,42 @@ export function renderMarketNotification(
 export function groupLabelKeyOf(group: keyof MarketNotificationGroups): MkStringKey {
   return group === "today" ? "mk.nc.today" : group === "yesterday" ? "mk.nc.yesterday" : "mk.nc.earlier";
 }
+
+/** وجهة الصف (G-03) — عمود «يفتح» في جدولي الجزء 9 حرفياً: مسار جاهز
+ * للتنقل، أو null إن لا وجهة (بلاغ بلا إعلان). نقية: القرار من
+ * (النوع، المعاملات، معرف الإعلان) وحده — قرارات التوثيق المرفوض تفتح
+ * S-04 فوق S-01 بمعامل ?verify=1 (مستهلك الموجة 6 في MarketMyListings)،
+ * ومسارات إعلاناتي بتبويبها القانوني من معجم ?tab= نفسه. */
+export function marketNotificationTarget(
+  kind: MarketNotificationKindDto,
+  params: Record<string, unknown> | null,
+  listingId: string | null,
+): string | null {
+  const vars = params ?? {};
+  switch (kind) {
+    case "moderation_decision": {
+      const decision = typeof vars.decision === "string" ? vars.decision : "";
+      if (decision === "published") return listingPath(listingId);
+      if (decision === "suspended") return "/market/vendor?tab=paused";
+      return "/market/vendor?tab=action";
+    }
+    case "listing_freshness_reminder": {
+      const stage = typeof vars.stage === "string" ? vars.stage : "";
+      return stage === "day25" ? "/market/vendor?tab=published" : "/market/vendor?tab=action";
+    }
+    case "listing_expired":
+      return "/market/vendor?tab=action";
+    case "vendor_file_decision": {
+      const decision = typeof vars.decision === "string" ? vars.decision : "";
+      return decision === "verified" ? "/market/vendor" : "/market/vendor?verify=1";
+    }
+    case "attention_promotion":
+      return "/market/vendor";
+    case "market_report_result":
+      return listingPath(listingId);
+  }
+}
+
+function listingPath(listingId: string | null): string | null {
+  return listingId === null ? null : `/market/listing/${encodeURIComponent(listingId)}`;
+}

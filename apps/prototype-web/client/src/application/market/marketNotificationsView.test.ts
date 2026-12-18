@@ -6,7 +6,12 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { groupMarketNotifications, renderMarketNotification } from "./marketNotificationsView";
+import {
+  groupLabelKeyOf,
+  groupMarketNotifications,
+  marketNotificationTarget,
+  renderMarketNotification,
+} from "./marketNotificationsView";
 import type { MarketNotificationDto } from "./marketNotifications";
 
 const NOW = new Date("2026-12-18T15:00:00").getTime();
@@ -74,5 +79,52 @@ describe("الموجة 6 — الخطوة 2: مشتقات عرض تنبيهات 
     expect(groups.earlier.map(row => row.id)).toEqual([1]);
     /* الفارغ: المجموعات الثلاث فارغة. */
     expect(groupMarketNotifications([], NOW)).toEqual({ today: [], yesterday: [], earlier: [] });
+  });
+
+  it("الموجة 6 — الخطوة 3 جزء 1: وجهة الصف (عمود «يفتح» في 9.1/9.2)", () => {
+    /* الجدول 9.1: النشر → M-09، والتعديل/الرفض → «تحتاج إجراء»، والإيقاف
+     * → «موقوفة»، والانعطاف اليوم 25 → «منشورة»، و55 → «تحتاج إجراء». */
+    expect(marketNotificationTarget("moderation_decision", { decision: "published" }, "lst_1")).toBe(
+      "/market/listing/lst_1",
+    );
+    expect(marketNotificationTarget("moderation_decision", { decision: "needs_edit" }, "lst_1")).toBe(
+      "/market/vendor?tab=action",
+    );
+    expect(marketNotificationTarget("moderation_decision", { decision: "rejected" }, "lst_1")).toBe(
+      "/market/vendor?tab=action",
+    );
+    expect(marketNotificationTarget("moderation_decision", { decision: "suspended" }, "lst_1")).toBe(
+      "/market/vendor?tab=paused",
+    );
+    expect(marketNotificationTarget("listing_freshness_reminder", { stage: "day25" }, "lst_1")).toBe(
+      "/market/vendor?tab=published",
+    );
+    expect(marketNotificationTarget("listing_freshness_reminder", { stage: "day55" }, "lst_1")).toBe(
+      "/market/vendor?tab=action",
+    );
+    expect(marketNotificationTarget("listing_expired", { title: "أكياس" }, "lst_1")).toBe(
+      "/market/vendor?tab=action",
+    );
+    /* التوثيق: القبول → S-01، والرفض → S-04 فوقها (?verify=1)؛ والترقية → S-01. */
+    expect(marketNotificationTarget("vendor_file_decision", { decision: "verified" }, null)).toBe(
+      "/market/vendor",
+    );
+    expect(marketNotificationTarget("vendor_file_decision", { decision: "rejected" }, null)).toBe(
+      "/market/vendor?verify=1",
+    );
+    expect(marketNotificationTarget("attention_promotion", null, null)).toBe("/market/vendor");
+    /* الجدول 9.2: قرار البلاغ → إعلان البلاغ (M-09)، وبلا معرف إعلان لا وجهة. */
+    expect(marketNotificationTarget("market_report_result", { outcome: "action_taken" }, "lst_9")).toBe(
+      "/market/listing/lst_9",
+    );
+    expect(marketNotificationTarget("market_report_result", { outcome: "no_violation" }, null)).toBe(null);
+    /* النشر بلا معرف إعلان: لا وجهة (الصف يُعلَّم فقط). */
+    expect(marketNotificationTarget("moderation_decision", { decision: "published" }, null)).toBe(null);
+  });
+
+  it("الموجة 6 — الخطوة 3 جزء 1: مفتاح عنوان المجموعة (اليوم/أمس/سابقاً)", () => {
+    expect(groupLabelKeyOf("today")).toBe("mk.nc.today");
+    expect(groupLabelKeyOf("yesterday")).toBe("mk.nc.yesterday");
+    expect(groupLabelKeyOf("earlier")).toBe("mk.nc.earlier");
   });
 });
