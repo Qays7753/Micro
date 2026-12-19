@@ -129,6 +129,9 @@ export async function decideListing(
   const title = row.title ?? "";
   const inReview = row.status === "pending" && row.revision_status === "none";
   const inRevision = row.revision_status === "pending";
+  /* عنوان التنبيه 9.1: عنوان الإعلان كما سيصبح (عند قبول نسخة معدلة
+   * يُعنون المحتوى المدمج §17.4 — المورد يُخبَر بإعلانه كما ظهر للتو). */
+  let notifyTitle = title;
 
   if (input.decision === "accept") {
     if (!inReview && !inRevision) {
@@ -167,6 +170,8 @@ export async function decideListing(
         )
         .bind(now, now, listingId)
         .run();
+      const mergedTitle = content.title;
+      if (typeof mergedTitle === "string" && mergedTitle.trim() !== "") notifyTitle = mergedTitle.trim();
     } else {
       await db
         .prepare(
@@ -180,7 +185,7 @@ export async function decideListing(
       db,
       String(vendor.identity_id),
       "published",
-      title,
+      notifyTitle,
       listingId,
       now,
     );
