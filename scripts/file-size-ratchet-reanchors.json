@@ -19221,6 +19221,25 @@
         "trigger": "market wave-7 step 2 — the admin market screens' two stylesheets entering the linted set",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave7-2026-12-19-wiring-navigation-label",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 113,
+        "band": "NORMAL"
+      },
+      "reason": "the wave-7 step-2 wiring: the navigation label for the new admin market screen (/admin/market — the exact path labeled «مراجعة السوق» before the legacy /admin/market/review prefix rule, with the dated wave-7 comment) — cumulative over the wave-6 step-3 entry (64→110)",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 2 — the new admin market route's navigation label",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

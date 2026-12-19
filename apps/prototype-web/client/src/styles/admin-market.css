@@ -413,3 +413,45 @@
     height: 56px;
   }
 }
+
+/* ─── «بانتظارك»: عدّادات السوق الثلاثة (GET /queue — الخطوة 2) ────────── */
+
+.admin-awaiting-market {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+}
+
+.admin-awaiting-market__counters {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.admin-awaiting-market__counter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 136px;
+  padding: var(--space-2);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-primary);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-awaiting-market__count {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.admin-awaiting-market__label {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}

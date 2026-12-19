@@ -21,9 +21,12 @@
  *    ينتظر قراراً.» ويحدّث القائمة (أ.5).
  */
 import { useCallback, useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import { AlertTriangle } from "lucide-react";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ApiError } from "@/application/network";
+import { t } from "@/application/market/strings";
+import { fetchMarketAdminQueue, type MarketAdminQueueCounts } from "@/application/admin";
 import {
   awaitingAgeLabel,
   AWAITING_CATEGORY_TITLES,
@@ -161,11 +164,20 @@ function AwaitingRowButton({
 }
 
 export default function AdminAwaitingPage() {
+  const [, navigate] = useLocation();
   const { session, loading: sessionLoading, failed: sessionFailed, refresh } = useNetworkSession();
   const { refreshCount } = useAdminAwaitingCount();
   const [state, setState] = useState<AwaitingState>({ phase: "loading", rows: [], failed: [] });
   const [filter, setFilter] = useState<AdminAwaitingSectionFilter>("all");
   const [staleNotice, setStaleNotice] = useState(false);
+  /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 2): قسم «السوق» بالعدّادات
+   * الثلاثة من GET /queue (شاشة المراجعة الجديدة) — يفتح تبويبه المعني. */
+  const [marketQueue, setMarketQueue] = useState<MarketAdminQueueCounts | null>(null);
+  const loadMarketQueue = useCallback(() => {
+    fetchMarketAdminQueue()
+      .then(counts => setMarketQueue(counts))
+      .catch(() => setMarketQueue(null));
+  }, []);
 
   const load = useCallback(async () => {
     setState(current => ({ ...current, phase: "loading" }));
@@ -184,7 +196,8 @@ export default function AdminAwaitingPage() {
   useEffect(() => {
     if (sessionLoading || !session.authenticated || session.isAdmin !== true) return;
     void load();
-  }, [sessionLoading, session.authenticated, session.isAdmin, load]);
+    void loadMarketQueue();
+  }, [sessionLoading, session.authenticated, session.isAdmin, load, loadMarketQueue]);
 
   /* F-15/S12: تعذّر التحقق من الجلسة لا يُعرض أبدًا كأنه «غير مصرح». */
   if (!sessionLoading && sessionFailed) {
@@ -242,10 +255,48 @@ export default function AdminAwaitingPage() {
         </Notice>
       ) : null}
       {state.phase === "error" ? <Notice tone="error">تعذر تحميل القائمة الآن — أعد المحاولة.</Notice> : null}
+      {marketQueue !== null ? (
+        <div className="admin-awaiting-market" data-testid="admin-awaiting-market">
+          <p className="admin-awaiting-group__title">{AWAITING_SECTION_LABELS.market}</p>
+          <div className="admin-awaiting-market__counters">
+            <button
+              type="button"
+              className="admin-awaiting-market__counter"
+              data-testid="admin-awaiting-market-listings"
+              onClick={() => navigate("/admin/market?tab=listings")}
+              aria-label={t("mk.adm.awaiting_open")}
+            >
+              <span className="admin-awaiting-market__count">{marketQueue.listings}</span>
+              <span className="admin-awaiting-market__label">{t("mk.adm.awaiting_listings")}</span>
+            </button>
+            <button
+              type="button"
+              className="admin-awaiting-market__counter"
+              data-testid="admin-awaiting-market-reports"
+              onClick={() => navigate("/admin/market?tab=reports")}
+              aria-label={t("mk.adm.awaiting_open")}
+            >
+              <span className="admin-awaiting-market__count">{marketQueue.reports}</span>
+              <span className="admin-awaiting-market__label">{t("mk.adm.awaiting_reports")}</span>
+            </button>
+            <button
+              type="button"
+              className="admin-awaiting-market__counter"
+              data-testid="admin-awaiting-market-verification"
+              onClick={() => navigate("/admin/market?tab=verification")}
+              aria-label={t("mk.adm.awaiting_open")}
+            >
+              <span className="admin-awaiting-market__count">{marketQueue.verification}</span>
+              <span className="admin-awaiting-market__label">{t("mk.adm.awaiting_verification")}</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
       <AdminQueueLayout
         testIdPrefix="admin-awaiting"
         onDecisionMade={() => {
           void load();
+          void loadMarketQueue();
           void refreshCount();
         }}
         details={(rowId, onDecided) => {

@@ -52,6 +52,12 @@
 @import "./styles/market-notifications.css";
 @import "./styles/market-verification.css";
 @import "./styles/market-install-invite.css";
+/* سوق Micro v2 — الموجة 7 (أمر docs/market/orders/wave-7.md الخطوتان 2
+ * و3): شاشة مراجعة السوق الجديدة للإدارة /admin/market (الإطار والتبويبات
+ * والبطاقة المصغرة وشاشة القرار) في ملفها المفصول الأول، وتبويبات
+ * البلاغات والتوثيق والأقسام في ملفها الثاني (فصل DOC-034 الثاني). */
+@import "./styles/admin-market.css";
+@import "./styles/admin-market-tabs.css";
 
 @custom-variant dark (&:is(.dark *));
 

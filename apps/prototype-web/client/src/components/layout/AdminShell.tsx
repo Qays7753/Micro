@@ -60,7 +60,10 @@ const SIDEBAR_SECTIONS: readonly {
   {
     id: "market",
     label: "السوق",
-    items: [{ href: "/admin/market/review", label: "مراجعة السوق", testid: "admin-nav-market-review" }],
+    /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 2، نفس-الـPR 19/12/2026):
+     * الشاشة الجديدة /admin/market تأخذ مكان المسار القديم في تنقل الإدارة
+     * (القاعدة الحاكمة: القديم يبقى حياً بالرابط حتى الموجة 8). */
+    items: [{ href: "/admin/market", label: "مراجعة السوق", testid: "admin-nav-market-review" }],
   },
   {
     id: "delivery",

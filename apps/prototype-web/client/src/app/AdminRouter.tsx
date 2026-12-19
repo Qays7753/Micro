@@ -27,6 +27,9 @@ const AdminAuditPage = lazy(() => import("@/pages/admin/AdminAuditPage"));
 /* الخطوة 5 (أ.6): صفحة الشخص وعرض الحجز للقراءة. */
 const AdminPersonPage = lazy(() => import("@/pages/admin/AdminPersonPage"));
 const AdminBookingViewPage = lazy(() => import("@/pages/admin/AdminBookingViewPage"));
+/* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 2): شاشة مراجعة السوق
+ * الجديدة /admin/market بالتصميم MK-28 (أربع تبويبات — التبويب من ?tab=). */
+const AdminMarketPage = lazy(() => import("@/pages/admin/AdminMarketPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 /* أ.13 (الخطوة 4): الشاشات القائمة نفسها تدخل الإطار — بلا نسخ. مراجعة
  * السوق بوضع التضمين (زر «رجوع» يختفي لأن الإطار يوفر التنقل). */
@@ -104,7 +107,11 @@ export function AdminRouter() {
             path="/admin/delivery/bookings/:bookingNo"
             component={requireSession(AdminBookingViewPage)}
           />
-          {/* أ.13: السوق والتوصيل داخل الإطار — الشاشات القائمة نفسها. */}
+          {/* الموجة 7 (الخطوة 2): الشاشة الجديدة للمراجعة بالنموذج الجديد —
+           * بوابة الجلسة الإدارية داخلها (نمط «بانتظارك» نفسه). */}
+          <Route path="/admin/market" component={AdminMarketPage} />
+          {/* أ.13: السوق والتوصيل داخل الإطار — الشاشات القائمة نفسها.
+           * القاعدة الحاكمة (wave-7): القديم يبقى حياً بالرابط حتى الموجة 8. */}
           <Route path="/admin/market/review" component={() => <MarketReview embedded />} />
           {/* الخطوة 5 (أ.6): عرض الإعلان المركز — من البحث وصفوف إعلانات الشخص. */}
           <Route path="/admin/market/review/listing/:listingId">
