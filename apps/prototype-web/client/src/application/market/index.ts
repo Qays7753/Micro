@@ -58,7 +58,7 @@ export { MK_STRING_KEYS, MK_STRINGS_AR, t, tf } from "./strings";
 export type { MkStringKey } from "./strings";
 export { marketUnitForms, quantityWithUnit, unitFormsFor } from "./marketUnits";
 export type { MarketUnitForms } from "./marketUnits";
-export { normalizeArabicText } from "./marketText";
+export { areaNameMatches, normalizeArabicText, normalizeLatinText } from "./marketText";
 
 /* الموجة 1 (أمر wave-1.md الخطوتان 3-4): باب السوق يصدّر أيضاً خدمات
  * التصفح v2 والعمليات الأخيرة على الجهاز — الشاشات تستورد من الباب وحده

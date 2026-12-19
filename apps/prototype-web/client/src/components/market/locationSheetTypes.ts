@@ -10,7 +10,7 @@
 
 import type { BrowseListingsParams, MarketCityDto } from "@/application/market";
 import type { MkStringKey } from "@/application/market/strings";
-import { normalizeArabicText } from "@/application/market";
+import { areaNameMatches, normalizeArabicText } from "@/application/market";
 
 export type LocationSheetMode = "filter" | "picker" | "cities";
 
@@ -79,13 +79,9 @@ export function virtualFirstRow(scrollTop: number): number {
   return Math.max(0, Math.floor(scrollTop / VIRTUAL_ROW_HEIGHT) - VIRTUAL_OVERSCAN);
 }
 
-/** تطابق الاسم — العربي دائماً واللاتيني إن روجعت البيانات (MK-06). */
-export function nameMatches(query: string, nameAr: string, nameLatin: string | null): boolean {
-  const normalized = normalizeArabicText(query);
-  if (normalized === "") return true;
-  if (normalizeArabicText(nameAr).includes(normalized)) return true;
-  return nameLatin !== null && nameLatin.trim() !== "" && normalizeArabicText(nameLatin).includes(normalized);
-}
+/** تطابق الاسم — العربية دائماً واللاتينية بعد التطبيق (الموجة 8 — MK-06
+ * منفّذ): مطابقة التوأم areaNameMatches من marketText (المساران بتطبيعيهما). */
+export const nameMatches = areaNameMatches;
 
 /** مواضع الاسم الأصلي المقابلة لأول تطابق مطبّع (الإبراز body-strong). */
 export function highlightRange(name: string, query: string): [number, number] | null {

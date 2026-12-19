@@ -28,7 +28,7 @@
  */
 
 import type { Db } from "../db/db.ts";
-import { normalizeArabicText } from "./marketText.ts";
+import { areaNameMatches, normalizeArabicText } from "./marketText.ts";
 
 /** القيم الظاهرة للعمامة (المنشور + يحتاج تأكيد التوفر وحدهما). */
 const PUBLIC_STATUSES = "published', 'needs_confirm" as const;
@@ -319,20 +319,15 @@ async function matchedReferenceIds(
     .filter(row => normalizeArabicText(row.display_name).includes(normalized))
     .map(row => row.id)
     .join(",");
-  // المنطقة بالعربية (الاسم اللاتيني فارغ حتى مراجعة البيانات — MK-06).
+  // المنطقة بالعربية واللاتينية (الموجة 8 — MK-06 منفّذ: الاسم اللاتيني
+  // يطابق بعد تطبيعه بلا مسافات ولا شرطات §7.2؛ العرض بالعربية وحدها).
   const areas = await db.prepare("SELECT id, name_ar, name_latin FROM mk_area").all<{
     id: number;
     name_ar: string;
     name_latin: string | null;
   }>();
   const areaIds = areas.results
-    .filter(
-      row =>
-        normalizeArabicText(row.name_ar).includes(normalized) ||
-        (row.name_latin !== null &&
-          row.name_latin.trim() !== "" &&
-          normalizeArabicText(row.name_latin).includes(normalized)),
-    )
+    .filter(row => areaNameMatches(normalized, row.name_ar, row.name_latin))
     .map(row => String(row.id))
     .join(",");
   return { categoryIds, vendorIds, areaIds };
