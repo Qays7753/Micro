@@ -37,7 +37,8 @@
   "الموجة 3 (سوق Micro — أمر wave-3.md الخطوة 4، نفس-الـPR 16/12/2026): باب السوق توسع عمدًا بخمس قيم ونوع واحد لخطوة المسارات الأربعة — الفعل المعلّق بعد الدخول (M-12: read/write/dismissPendingAction والنوع PendingMarketAction) وعلامة ورقة الوصول لليوم (M-15: has/markAskedReachabilityToday)؛ PC-3 توسيع مقصود مؤرخ بنفس الـPR؛ مستهلكهما صفحة M-09 واختبارها.",
   "الموجة 4 (سوق Micro — أمر docs/market/orders/wave-4.md الخطوة 2، نفس-الـPR 16/12/2026): باب السوق توسع عمداً بواجهة النشر — خدمة المحرر كاملة (الملف والمسودة والقراءة للتعديل والصور والإرسال والسحب والرفع البايتي) وقواعد التحقق النقية بمراجع الأقسام وقواعد الرقم الأردني والتصغير على الجهاز ومسودة الانقطاع؛ 22 قيمة و12 نوعاً — PC-3 توسيع مقصود مؤرخ بنفس-الـPR؛ مستهلكه محرر الموجة 4 وصفحات النشر.",
   "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 3، نفس-الـPR 16/12/2026): باب السوق توسع عمداً بواجهة إعلاناتي (الخدمة والتحويلات والتحديث السريع ومشتقات العرض النقية) — PC-3 توسيع مقصود مؤرخ؛ مستهلكه صفحة S-01 وورقة S-02 واختباراتهما.",
-  "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4، نفس-الـPR 18/12/2026): باب السوق يضيف قيمة واحدة ونوعاً واحداً — مدقق التحديث السريع validateQuickUpdateClient وQuickUpdateInput (marketValidationQuick.ts — فصل DOC-034 عن ملف التحقق بعد شريط WATCH)."
+  "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4، نفس-الـPR 18/12/2026): باب السوق يضيف قيمة واحدة ونوعاً واحداً — مدقق التحديث السريع validateQuickUpdateClient وQuickUpdateInput (marketValidationQuick.ts — فصل DOC-034 عن ملف التحقق بعد شريط WATCH).",
+  "الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 0، نفس-الـPR 20/12/2026): باب السوق يضيف قيمتين — التوأمان الجديدان للتطبيع اللاتيني ومطابقة اسم المنطقة/المدينة normalizeLatinText وareaNameMatches (الموجة 8 الخطوة 0 — MK-06 منفّذ: البحث اللاتيني §7.2)؛ توسيع مقصود موثق بنفس-الـPR، والقيمة القائمة normalizeArabicText كما هي."
  ],
  "doors": {
   "admin": {
@@ -445,6 +446,7 @@
     "TAB_KEYS",
     "acknowledgeSafetyV2",
     "appliedFilterEntries",
+    "areaNameMatches",
     "attachListingMedia",
     "attachListingPhoto",
     "browseV2Categories",
@@ -500,6 +502,7 @@
     "metaLinesOf",
     "moreActionsOf",
     "normalizeArabicText",
+    "normalizeLatinText",
     "pauseListing",
     "putListingDraft",
     "putMarketCategories",
