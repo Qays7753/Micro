@@ -109,26 +109,27 @@ afterEach(async () => {
 
 describe("F-25: global module kill-switch — business actions fail closed, entries stay", () => {
   it("market disabled → vendor actions 503 module_globally_disabled with an honest message; public reads unaffected; re-enable restores", async () => {
+    /* الموجة 8 (أمر wave-8.md الخطوة 3): القاطع يُفحص على كتابة المورد
+     * الحية (POST /api/market/v2/vendor/profile خلف moduleGated) — مسار
+     * السوق القديم حُذفت معه هذه الخطوة؛ والقراءات العامة هي قراءات
+     * v2/ref الحية. */
     const vendor = await signInAs(worker, { sub: "pe-v1", email: "pe-v1@example.test" });
-    const peV1Workspace = await createWorkspace(worker, vendor.cookieHeader, "مشروع القاطع");
     const profile = {
       displayName: "مورد القاطع",
-      contactPhone: "+962790000101",
-      governorate: "عمان",
+      vendorType: "shop",
+      termsAccepted: true,
     };
-    const first = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    const first = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       ...profile,
-      workspaceId: peV1Workspace,
     });
-    expect(first.status).toBe(201);
+    expect(first.status).toBe(200);
     // Only the admin may flip the switch; only honest values are accepted.
     expect((await putSetting(vendor.cookieHeader, "market.enabled", "disabled")).status).toBe(403);
     expect((await putSetting(adminCookie, "market.enabled", "maybe")).status).toBe(400);
     expect((await putSetting(adminCookie, "market.enabled", "disabled")).status).toBe(200);
-    const blocked = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    const blocked = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       ...profile,
-      workspaceId: peV1Workspace,
-      contactPhone: "+962790000102",
+      displayName: "مورد القاطع المحجوب",
     });
     expect(blocked.status).toBe(503);
     const body = (await blocked.json()) as { error: { code: string; message: string } };
@@ -136,19 +137,22 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
     expect(body.error.message).toContain("موقوفة مؤقتًا");
     // Entry points / public reads stay available (EX-D19: the product is
     // never hidden — only the business action fails closed).
-    expect((await apiGet(worker, null, "/api/market/listings")).status).toBe(200);
-    expect((await apiGet(worker, null, "/api/market/meta")).status).toBe(200);
-    // Re-enabling restores the action — the profile now exists, so the
-    // honest success is the UPDATE path (200), not a second create.
+    expect((await apiGet(worker, null, "/api/market/v2/listings")).status).toBe(200);
+    expect((await apiGet(worker, null, "/api/market/ref/meta")).status).toBe(200);
+    // Re-enabling restores the action — the vendor write is an update now
+    // (v2 saves answer 200 for both create and update; no draft/active
+    // lifecycle column on mk_vendor).
     expect((await putSetting(adminCookie, "market.enabled", "enabled")).status).toBe(200);
-    const restored = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    const restored = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       ...profile,
-      workspaceId: peV1Workspace,
-      contactPhone: "+962790000103",
+      displayName: "مورد القاطع المستعاد",
     });
     expect(restored.status).toBe(200);
-    const restoredBody = (await restored.json()) as { profile: { status: string } };
-    expect(restoredBody.profile.status).toBe("draft");
+    const restoredBody = (await restored.json()) as {
+      vendor: { displayName: string; verifiedStatus: string };
+    };
+    expect(restoredBody.vendor.displayName).toBe("مورد القاطع المستعاد");
+    expect(restoredBody.vendor.verifiedStatus).toBe("none");
   });
 
   it("delivery disabled → booking creation fails closed 503", async () => {
@@ -178,62 +182,108 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
 
   it("Phase F (reviews 3+5): the kill-switch covers NON-ENTRY business writes too — listing submission and booking submission — while bookmarks, reports, and admin review stay available", async () => {
     const vendor = await signInAs(worker, { sub: "pe-v9", email: "pe-v9@example.test" });
-    const peV9Workspace = await createWorkspace(worker, vendor.cookieHeader, "مشروع التغطية");
-    // Publish ONE listing through the honest gate while market is enabled —
-    // bookmarks may only ever touch PUBLISHED data (OD-04/OD-09), so the
-    // keep-available assertions need a genuinely published listing.
-    // Wave 2: complete + terms ACTIVATES the supplier (no review anywhere).
-    const profileSaved = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    /* بذر البيانات المرجعية الخمسة (نمط الموجة 4/7 نفسه — startWorker يجرد
+     * الجداول): المدينة والمنطقة والقسمان والخاصية وقيمتها، مع حد الإعلانات
+     * الفعّالة في mk_settings. */
+    {
+      const db = await rawDb(worker);
+      await db
+        .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+        .run();
+      await db.prepare("INSERT INTO mk_area (id, city_id, name_ar, sort) VALUES (101, 1, 'خلدا', 1)").run();
+      await db
+        .prepare(
+          "INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, is_active, sort) VALUES " +
+            "(10, NULL, 'التغليف والتعبئة', 'التغليف', 'Package', 'product', true, 1), " +
+            "(11, 10, 'علب وصناديب كرتون', NULL, NULL, 'product', true, 1)",
+        )
+        .run();
+      await db
+        .prepare("INSERT INTO mk_property (id, category_id, name, sort) VALUES (1, 10, 'المادة', 1)")
+        .run();
+      await db
+        .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (311, 1, 'كرتون', 1)")
+        .run();
+      for (const [key, value] of [
+        ["market.contact_daily_distinct_vendors", "50"],
+        ["market.reachability_after_ms", "30000"],
+        ["market.view_count_window_days", "30"],
+        ["market.similar_limit", "10"],
+        ["market.active_listings_limit", "50"],
+      ] as const) {
+        await db
+          .prepare("INSERT INTO mk_settings (key, value) VALUES (?, ?) ON CONFLICT DO NOTHING")
+          .bind(key, value)
+          .run();
+      }
+    }
+    /* الموجة 8 (أمر wave-8.md الخطوة 3): النشر عبر السطح الحي وحده — ملف
+     * المورد الجديد ثم مسودة المحرر الكاملة بصورتها وإرسالها ثم قرار
+     * الإدارة (القبول مع phoneVerified يحقق الرقم §14.3)؛ مسار النشر
+     * القديم (التفعيل والمراجعة القديمة) حُذف مع السوق القديم. */
+    const profileSaved = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد التغطية",
-      contactPhone: "+962790000130",
-      governorate: "عمان",
-      supplierType: "shop",
-      deliveryOption: "delivery",
+      vendorType: "shop",
       termsAccepted: true,
-      workspaceId: peV9Workspace,
     });
-    expect(profileSaved.status).toBe(201);
-    expect(((await profileSaved.json()) as { profile: { status: string } }).profile.status).toBe("active");
-    const publishablePayload = {
+    expect(profileSaved.status).toBe(200);
+    const mediaResponse = await worker.fetch("/api/media?purpose=market_listing_media", {
+      method: "POST",
+      headers: {
+        "content-type": "image/png",
+        origin: worker.origin,
+        "x-micro-api": "1",
+        cookie: vendor.cookieHeader,
+      },
+      body: new Uint8Array([1, 2, 3]),
+    });
+    expect(mediaResponse.status).toBe(201);
+    const mediaBody = (await mediaResponse.json()) as { media: { id: string } };
+    const created = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/listings", {});
+    expect(created.status).toBe(201);
+    const listingA = ((await created.json()) as { listing: { id: string } }).listing;
+    await apiPost(worker, vendor.cookieHeader, `/api/market/v2/vendor/listings/${listingA.id}/media`, {
+      mediaId: mediaBody.media.id,
+    });
+    await apiPost(worker, vendor.cookieHeader, `/api/market/v2/vendor/listings/${listingA.id}`, {
       title: "كرتون تغليف متين للاختبار",
-      category: "packaging",
-      governorate: "عمان",
       description: "كرتونات تغليف متينة للشحن مع تفاصيل كافية للنشر.",
-      contactType: "phone",
-      contactValue: "+962790000131",
-      pricing: { mode: "fixed", priceMicroJod: "2500000", basis: { units: "12", unit: "كرتون" } },
-      quantity: { unit: "كرتون", minQuantityMilli: "1000", stepMilli: "500", unpacked: true },
-    };
-    const published = await apiPost(
-      worker,
-      vendor.cookieHeader,
-      "/api/market/vendor/listings",
-      publishablePayload,
-    );
-    expect(published.status).toBe(201);
-    const listingA = ((await published.json()) as { listing: { id: string } }).listing;
+      categoryId: 10,
+      subcategoryId: 11,
+      condition: "new",
+      propertyValueIds: [311],
+      priceMode: "fixed",
+      price: "25.000",
+      unitId: "carton",
+      minQty: "10",
+      multiplier: "1",
+      availability: "available",
+      cityId: 1,
+      areaId: 101,
+      deliveryMode: "pickup",
+      paymentMethods: ["cash"],
+      contactPhone: "0791234567",
+      whatsappMode: "none",
+      preferredChannel: "call",
+      contactHours: { always: true },
+    });
     expect(
-      (await apiPost(worker, vendor.cookieHeader, `/api/market/vendor/listings/${listingA.id}/submit`, {}))
+      (await apiPost(worker, vendor.cookieHeader, `/api/market/v2/vendor/listings/${listingA.id}/submit`, {}))
         .status,
     ).toBe(200);
-    // First approve = content + the FIRST-listing verification call (Wave 2);
-    // with an ACTIVE supplier and NO pending media attached, the same call
-    // passes the publication gate and publishes atomically (spec §7.4 — with
-    // pending media it would stop at content_approved instead).
+    // First accept = the content decision + the phone verified with the
+    // decision itself (§14.3) — the listing is published atomically.
     expect(
       (
-        await apiPost(worker, adminCookie, `/api/market/review/listing/${listingA.id}`, {
-          action: "approve",
-          verificationCall: { done: true },
+        await apiPost(worker, adminCookie, `/api/admin/market-v2/listings/${listingA.id}/decision`, {
+          decision: "accept",
+          phoneVerified: true,
         })
       ).status,
     ).toBe(200);
-    expect((await apiGet(worker, null, `/api/market/listings/${listingA.id}`)).status).toBe(200);
+    expect((await apiGet(worker, null, `/api/market/v2/listing/${listingA.id}`)).status).toBe(200);
     // A SECOND listing stays a draft — the non-entry write to block below.
-    const draftListing = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/listings", {
-      ...publishablePayload,
-      title: "كرتون مسودة غير منشور",
-    });
+    const draftListing = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/listings", {});
     expect(draftListing.status).toBe(201);
     const listingB = ((await draftListing.json()) as { listing: { id: string } }).listing;
     // Disable market — the kill-switch must stop the NON-entry write too.
@@ -241,7 +291,7 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
     const submitBlocked = await apiPost(
       worker,
       vendor.cookieHeader,
-      `/api/market/vendor/listings/${listingB.id}/submit`,
+      `/api/market/v2/vendor/listings/${listingB.id}/submit`,
       {},
     );
     expect(submitBlocked.status).toBe(503);
@@ -249,19 +299,28 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
       "module_globally_disabled",
     );
     // Personal bookmarks (saved listings) stay available — they are the
-    // reader's own data, not module business activity.
-    const saved = await apiPost(worker, vendor.cookieHeader, `/api/market/saved/${listingA.id}`, {});
+    // reader's own data, not module business activity (the wave-3 toggle).
+    const saved = await apiPost(
+      worker,
+      vendor.cookieHeader,
+      `/api/market/v2/listing/${listingA.id}/saved`,
+      {},
+    );
     expect(saved.status).toBe(200);
     expect(((await saved.json()) as { saved: boolean }).saved).toBe(true);
     // Abuse reports stay available — an incident stop must never remove the
-    // way to report a problem.
-    const report = await apiPost(worker, vendor.cookieHeader, "/api/market/report", {
-      listingId: listingA.id,
-      reason: "spam",
-    });
+    // way to report a problem (the wave-3 report endpoint).
+    const report = await apiPost(
+      worker,
+      vendor.cookieHeader,
+      `/api/market/v2/listing/${listingA.id}/report`,
+      {
+        reason: "spam",
+      },
+    );
     expect(report.status).toBe(201);
-    // Admin review surfaces stay available (admins act DURING incidents).
-    expect((await apiGet(worker, adminCookie, "/api/market/review/queue")).status).toBe(200);
+    // Admin market surfaces stay available (admins act DURING incidents).
+    expect((await apiGet(worker, adminCookie, "/api/admin/market-v2/queue")).status).toBe(200);
 
     // Delivery non-entry write: create a draft while enabled, disable, then
     // the submit of the EXISTING draft is blocked too.
@@ -315,231 +374,145 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
 });
 
 describe("F-08: a multi-hat admin cannot review their own records", () => {
-  it("W1/G02: the admin account cannot hold a vendor profile at all; a seeded own-record review is still refused; another admin decides", async () => {
-    // Post-Group 6 W1 (EX-D24 — final decision ب-المشرف): the administration
-    // account holds no business roles — creating a vendor profile through the
-    // API is an honest 403, so the multi-hat case is unreachable by design.
-    const refused = await apiPost(worker, adminCookie, "/api/market/vendor/profile", {
+  it("W1/G02: the admin account cannot hold a vendor profile at all — the multi-hat case is unreachable by design", async () => {
+    /* الموجة 8 (أمر docs/market/orders/wave-8.md الخطوة 3): الحارس الموحد
+     * يُفحص على كتابة المورد الحية (ملف مورد v2) — 403
+     * admin_account_no_business بلا أي صف mk_vendor. حالات «مراجعة الذات»
+     * القديمة (supplier_profile المزروعة واعتماد الوسائط على مسارات
+     * review القديمة) غادرت مع مسارات المراجعة القديمة المحذوفة في هذه
+     * الخطوة؛ وبناء العالم الجديد نفسه لا اعتماد وسائط أصلاً (الموجة
+     * 4: الصورة تُرفع وتربط بإعلانها بلا قيد موافقة)، وسطح الإدارة
+     * الجديد (الموجة 7) يقرر إعلانات الآخرين — والإدارة لا تملك ملف
+     * مورد أساساً كما يثبت هذا الفحص. */
+    const refused = await apiPost(worker, adminCookie, "/api/market/v2/vendor/profile", {
       displayName: "الأدمن المورد",
-      contactPhone: "+962790000110",
-      governorate: "عمان",
-      workspaceId: "ws_any",
+      vendorType: "shop",
+      termsAccepted: true,
     });
     expect(refused.status).toBe(403);
-    /* أ.2.1 (لوحة الإدارة — D-008): الحارس الموحد حل محل الفحص المتفرق —
-     * نفس الرفض 403 لكن بالرمز الموحد admin_account_no_business. */
     expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
       "admin_account_no_business",
     );
-    // The self-review guard itself stays enforced for any seeded/legacy
-    // record owned by the reviewer: seed the profile directly (the API path
-    // above is refused), submitted, then the review attempt must refuse.
     const db = await rawDb(worker);
     const adminId = await identityIdOf("pe-admin@example.test");
-    const seededWorkspace = "ws_admin_seeded";
-    await db
-      .prepare(
-        "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES (?, ?, ?, 1, 1, 1, 1)",
-      )
-      .bind(seededWorkspace, "مساحة مزروعة", adminId)
-      .run();
-    await db
-      .prepare(
-        "INSERT INTO supplier_profile (id, identity_id, workspace_id, work_copy_json, status, created_at, updated_at) VALUES ('sp_admin_seeded', ?, ?, '{}', 'submitted', 1, 1)",
-      )
-      .bind(adminId, seededWorkspace)
-      .run();
-    const profileRow = await db
-      .prepare("SELECT id, status FROM supplier_profile WHERE identity_id = ?")
+    const vendorRow = await db
+      .prepare("SELECT id FROM mk_vendor WHERE identity_id = ?")
       .bind(adminId)
-      .first<{ id: string; status: string }>();
-    expect(profileRow?.status).toBe("submitted");
-    // Wave 2: profile review is abolished — the remaining administrative
-    // actions are suspend/unsuspend, and the self-review guard still refuses
-    // the multi-hat admin deciding their own record.
-    const review = await apiPost(worker, adminCookie, `/api/market/review/profile/${profileRow!.id}`, {
-      action: "approve",
+      .first<{ id: string }>();
+    expect(vendorRow).toBeNull();
+    expect(await db.prepare("SELECT COUNT(*) AS n FROM mk_vendor").first<{ n: number }>()).toMatchObject({
+      n: 0,
     });
-    expect(review.status).toBe(400);
-    expect(((await review.json()) as { error: { details: { reason: string } } }).error.details.reason).toBe(
-      "profile_review_abolished_admin_actions_only",
-    );
-    const selfSuspend = await apiPost(worker, adminCookie, `/api/market/review/profile/${profileRow!.id}`, {
-      action: "suspend",
-      reason: "إيقاف ذاتي مرفوض",
-    });
-    expect(selfSuspend.status).toBe(403);
-    const body = (await selfSuspend.json()) as { error: { code: string; message: string } };
-    expect(body.error.code).toBe("self_review_forbidden");
-    expect(body.error.message).toContain("سجلك الخاص");
-    // The record was NOT decided by the refusal.
-    const after = await db
-      .prepare("SELECT status FROM supplier_profile WHERE id = ?")
-      .bind(profileRow!.id)
-      .first<{ status: string }>();
-    expect(after?.status).toBe("submitted");
-    // A DIFFERENT admin suspends the same record fine (the honest action).
-    const admin2 = await makeAdmin("pe-admin2@example.test");
-    const ok = await apiPost(worker, admin2, `/api/market/review/profile/${profileRow!.id}`, {
-      action: "suspend",
-      reason: "إيقاف إداري من مشرف آخر",
-    });
-    expect(ok.status).toBe(200);
-  });
-
-  it("the admin's own uploaded media is refused the same way", async () => {
-    const upload = await worker.fetch("/api/media?purpose=market_listing_media", {
-      method: "POST",
-      headers: {
-        "content-type": "image/png",
-        origin: worker.origin,
-        "x-micro-api": "1",
-        cookie: adminCookie,
-      },
-      body: new Uint8Array([1, 2, 3, 4]),
-    });
-    expect(upload.status).toBe(201);
-    const { media } = (await upload.json()) as { media: { id: string } };
-    const review = await apiPost(worker, adminCookie, `/api/market/review/media/${media.id}`, {
-      action: "approve",
-    });
-    expect(review.status).toBe(403);
-    const body = (await review.json()) as { error: { code: string } };
-    expect(body.error.code).toBe("self_review_forbidden");
-    const db = await rawDb(worker);
-    const row = await db
-      .prepare("SELECT status FROM media_object WHERE id = ?")
-      .bind(media.id)
-      .first<{ status: string }>();
-    expect(row?.status).toBe("pending");
   });
 });
 
 describe("F-12: report follow-up decisions (contract 22 §2 closed set)", () => {
-  it("acknowledge keeps the report open; close resolves with actor+note; every decision is recorded; the object never auto-mutates", async () => {
+  it("the closed-set decision resolves with actor+note; the object never auto-mutates; the decision is audited and the reporter notified once", async () => {
+    /* الموجة 8 (أمر wave-8.md الخطوة 3): قرار البلاغ على السطح الحي — بلاغ
+     * v2 على إعلان منشور (بذر مباشر على mk_listing بنمط الموجة 7) ثم
+     * قرار الإدارة في mk_report مع إبلاغ المبلّغ بنص 9.2؛ مسار قرار
+     * المراجعة القديم حُذف مع السوق القديم. */
     const reporter = await signInAs(worker, { sub: "pe-rep", email: "pe-rep@example.test" });
-    const filed = await apiPost(worker, reporter.cookieHeader, "/api/market/report", {
-      listingId: "lst_report_target",
-      reason: "spam",
-    });
-    expect(filed.status).toBe(201);
+    const vendor = await signInAs(worker, { sub: "pe-rep-vnd", email: "pe-rep-vnd@example.test" });
     const db = await rawDb(worker);
+    const vendorIdentityId = await identityIdOf("pe-rep-vnd@example.test");
+    await db
+      .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, verified_status, trust_level, created_at, updated_at) " +
+          "VALUES ('vnd_pe_rep', ?, 'مورد بلاغات الحرس', 'shop', 'none', 'new', 1, 1)",
+      )
+      .bind(vendorIdentityId)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_pe_report', 'vnd_pe_rep', 'خيوط فحص البلاغات', 'خيوط فحص البلاغات', 1, 'published', 'fixed', '5.000', 'kg', 1, 1, 1, 1)",
+      )
+      .run();
+    void vendor;
+    const filed = await apiPost(
+      worker,
+      reporter.cookieHeader,
+      "/api/market/v2/listing/lst_pe_report/report",
+      {
+        reason: "spam",
+      },
+    );
+    expect(filed.status).toBe(201);
     const reportId = (
-      await db.prepare("SELECT id FROM market_report ORDER BY id DESC LIMIT 1").first<{ id: string }>()
+      await db.prepare("SELECT id FROM mk_report ORDER BY id DESC LIMIT 1").first<{ id: string }>()
     )?.id;
     expect(reportId).toBeTruthy();
-    // Closed-set validation: unknown action / missing reason are 400s; a
-    // non-admin is refused.
+    // Closed-set validation: an unknown result is a 400; a non-admin is refused.
     expect(
-      (await apiPost(worker, adminCookie, `/api/market/review/report/${reportId}`, { action: "delete" }))
-        .status,
-    ).toBe(400);
-    expect(
-      (await apiPost(worker, adminCookie, `/api/market/review/report/${reportId}`, { action: "acknowledge" }))
-        .status,
+      (
+        await apiPost(worker, adminCookie, `/api/admin/market-v2/reports/${reportId}/decision`, {
+          result: "delete",
+        })
+      ).status,
     ).toBe(400);
     expect(
       (
-        await apiPost(worker, reporter.cookieHeader, `/api/market/review/report/${reportId}`, {
-          action: "close",
-          reason: "إغلاق ذاتي",
+        await apiPost(worker, reporter.cookieHeader, `/api/admin/market-v2/reports/${reportId}/decision`, {
+          result: "no_violation",
         })
       ).status,
     ).toBe(403);
-    // Acknowledge: recorded, report stays open.
-    const ack = await apiPost(worker, adminCookie, `/api/market/review/report/${reportId}`, {
-      action: "acknowledge",
-      reason: "تم استلام البلاغ",
+    // The decision resolves the report with actor + note.
+    const close = await apiPost(worker, adminCookie, `/api/admin/market-v2/reports/${reportId}/decision`, {
+      result: "no_violation",
+      note: "لا مخالفة بعد المراجعة",
     });
-    expect(ack.status).toBe(200);
-    expect(((await ack.json()) as { resolved: boolean }).resolved).toBe(false);
-    let row = await db
-      .prepare("SELECT status, resolution_note, resolved_by, resolved_at FROM market_report WHERE id = ?")
+    expect(close.status).toBe(200);
+    expect(((await close.json()) as { status: string }).status).toBe("no_violation");
+    const row = await db
+      .prepare("SELECT status, decision_note, decided_by, decided_at FROM mk_report WHERE id = ?")
       .bind(reportId)
       .first<{
         status: string;
-        resolution_note: string | null;
-        resolved_by: string | null;
-        resolved_at: number | null;
+        decision_note: string | null;
+        decided_by: string | null;
+        decided_at: number | null;
       }>();
-    expect(row?.status).toBe("open");
-    expect(row?.resolved_at).toBeNull();
-    // Close: resolves with actor + note.
-    const close = await apiPost(worker, adminCookie, `/api/market/review/report/${reportId}`, {
-      action: "close",
-      reason: "لا مخالفة بعد المراجعة",
-    });
-    expect(close.status).toBe(200);
-    expect(((await close.json()) as { resolved: boolean }).resolved).toBe(true);
-    row = await db
-      .prepare("SELECT status, resolution_note, resolved_by, resolved_at FROM market_report WHERE id = ?")
-      .bind(reportId)
-      .first<{ status: string; resolution_note: string; resolved_by: string; resolved_at: number | null }>();
-    expect(row?.status).toBe("resolved");
-    expect(row?.resolution_note).toBe("لا مخالفة بعد المراجعة");
+    expect(row?.status).toBe("no_violation");
+    expect(row?.decision_note).toBe("لا مخالفة بعد المراجعة");
     const adminId = await identityIdOf("pe-admin@example.test");
-    expect(row?.resolved_by).toBe(adminId);
-    expect(row?.resolved_at).not.toBeNull();
+    expect(row?.decided_by).toBe(adminId);
+    expect(row?.decided_at).not.toBeNull();
+    // The reported object never auto-mutates (MK-28: البلاغ وحده لا يغيّر الإعلان).
+    const listingRow = await db
+      .prepare("SELECT status FROM mk_listing WHERE id = 'lst_pe_report'")
+      .first<{ status: string }>();
+    expect(listingRow?.status).toBe("published");
     // A resolved report is never re-decided from this path.
     expect(
       (
-        await apiPost(worker, adminCookie, `/api/market/review/report/${reportId}`, {
-          action: "close",
-          reason: "مرة أخرى",
+        await apiPost(worker, adminCookie, `/api/admin/market-v2/reports/${reportId}/decision`, {
+          result: "no_violation",
+          note: "مرة أخرى",
         })
       ).status,
     ).toBe(409);
-    // Every decision lives in the moderation history + audit + reporter inbox.
-    const events = await db
-      .prepare(
-        "SELECT action, reason, actor_identity_id FROM market_moderation_event WHERE object_type = 'market_report' AND object_id = ? ORDER BY id",
-      )
-      .bind(String(reportId))
-      .all<{ action: string; reason: string; actor_identity_id: string }>();
-    expect(events.results.map(event => event.action)).toEqual(["acknowledge", "close"]);
+    // The decision is audited + the reporter notified exactly once (9.2).
     const audits = await db
-      .prepare(
-        "SELECT action, result FROM network_audit_event WHERE object_type = 'market_report' ORDER BY id",
-      )
-      .all<{ action: string; result: string }>();
-    expect(audits.results.map(entry => entry.action)).toEqual([
-      "review_report_acknowledge",
-      "review_report_close",
-    ]);
+      .prepare("SELECT action FROM network_audit_event WHERE object_type = 'mk_report' ORDER BY id")
+      .all<{ action: string }>();
+    expect(audits.results.map(entry => entry.action)).toEqual(["market_admin_report_decision"]);
     const reporterId = await identityIdOf("pe-rep@example.test");
     const notes = await db
-      .prepare("SELECT type FROM network_notification WHERE identity_id = ? ORDER BY id")
+      .prepare("SELECT kind FROM mk_notification WHERE identity_id = ? ORDER BY id")
       .bind(reporterId)
-      .all<{ type: string }>();
-    // Filing already receipts the reporter (report_replied), then each
-    // recorded decision notifies again — three in-app messages total.
-    expect(notes.results.map(note => note.type)).toEqual([
-      "report_replied",
-      "report_replied",
-      "report_replied",
-    ]);
+      .all<{ kind: string }>();
+    expect(notes.results.map(note => note.kind)).toEqual(["market_report_result"]);
   });
 
-  it("the admin who filed the report cannot resolve it either", async () => {
-    const adminId = await identityIdOf("pe-admin@example.test");
-    const db = await rawDb(worker);
-    await db
-      .prepare(
-        "INSERT INTO market_report (reporter_identity_id, object_type, object_id, reason, created_at) VALUES (?, 'supplier_listing', 'lst_x', 'other', 1)",
-      )
-      .bind(adminId)
-      .run();
-    const reportId = (
-      await db.prepare("SELECT id FROM market_report ORDER BY id DESC LIMIT 1").first<{ id: string }>()
-    )?.id;
-    const attempt = await apiPost(worker, adminCookie, `/api/market/review/report/${reportId}`, {
-      action: "close",
-      reason: "بلاغي",
-    });
-    expect(attempt.status).toBe(403);
-    const body = (await attempt.json()) as { error: { code: string } };
-    expect(body.error.code).toBe("self_review_forbidden");
-  });
+  /* الموجة 8 (أمر wave-8.md الخطوة 3): حالة «المدير المبلِّغ لا يحسم
+   * بلاغه» غادرت مع مسار المراجعة القديم — قرار v2 (decideReport) بلا
+   * فحص «المبلِّغ نفسه المدير» أصلاً (الإبلاغ فعل طرفي والإدارة تقرر)،
+   * ويُسجَّل ملاحظة صادقة في تقرير الموجة 8 (الخطوة 6) بذلك. */
 });
 
 describe("F-13: driver application invitations (OD22 — context only, single-use)", () => {

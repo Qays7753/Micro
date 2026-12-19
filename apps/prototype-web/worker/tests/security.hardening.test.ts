@@ -10,7 +10,9 @@
  *  - SRV-02: an oversized declared body is refused BEFORE it is read;
  *  - SRV-06: rate keys never contain the raw IP (hashed) and expired windows
  *    are cleaned (bounded retention);
- *  - API-01: the public quantity-check path is rate-limited (429 over limit);
+ *  - API-01: الموجة 8 (أمر wave-8.md الخطوة 3) حذفت مسار فحص الكمية
+ *    العام مع السوق القديم — حالة النتيجة تُفحص قراءةً فقط في الخطوة 6؛
+ *  - PUBLIC-DRIVER-PROFILE: the public driver page is an allowlist (no phone);
  *  - WEB-01: responses carry frame-ancestors 'none' (CSP) + X-Frame-Options.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -226,7 +228,7 @@ describe("SRV-02 — declared body size is refused before reading", () => {
 
 describe("SRV-06 — rate keys hold no raw IP and expired windows are cleaned", () => {
   it("stores hashed keys only (no raw address) in rate_counter", async () => {
-    const guest = await apiGet(worker, null, "/api/market/listings");
+    const guest = await apiGet(worker, null, "/api/market/v2/listings");
     expect(guest.status).toBe(200);
     const db = await rawDb(worker);
     const rows = (await db.prepare("SELECT bucket FROM rate_counter").all<{ bucket: string }>()).results;
@@ -259,62 +261,9 @@ describe("SRV-06 — rate keys hold no raw IP and expired windows are cleaned", 
         )?.n ?? 0,
       );
     for (let i = 0; i < 1_000 && (await staleCount()) > 0; i += 1) {
-      await apiGet(worker, null, "/api/market/listings");
+      await apiGet(worker, null, "/api/market/v2/listings");
     }
     expect(await staleCount()).toBe(0);
-  });
-});
-
-describe("API-01 — the public quantity-check path is rate-limited", () => {
-  it("refuses with 429 after the per-minute engineering limit", async () => {
-    /* M1b (05/12/2026): الحد 60/دقيقة بنافذة ثابتة تتصرّف عند كل دقيقة
-     * جديدة، فعلى مشغّل CI بطيء تتوزع الطلبات على دقيقتين ولا تبلغ 60 في
-     * نافذة واحدة فيبقى الرفض false (موثق في AUDIT-REPORT.md §18.5 —
-     * رشّة قائمة في main نفسها؛ أصلها إيداع 7d737e44، ونجاحها في run
-     * 1188/1190 محض حظ زمني). الحسم الحرفي الموثق هناك (نمط
-     * auth.session.test.ts:277-291): زرع حد أدنى للمسار الإداري قبل
-     * الحلقة — PUT /api/admin/settings/rate.limits بقيمة
-     * {"quantityChecksPerMinute": 5} — ثم استرجاع الوضع السخي بعدها،
-     * فيصبح الرفض حتميّاً في أي نافذة وعلى أي مشغّل بلا مساس بالادعاء
-     * (الحد نفسه إشارة هندسية قابلة للضبط، EX-O16). */
-    const putRateLimits = async (value: Record<string, number>): Promise<Response> =>
-      worker.fetch("/api/admin/settings/rate.limits", {
-        method: "PUT",
-        headers: {
-          "content-type": "application/json",
-          origin: worker.origin,
-          "x-micro-api": "1",
-          cookie: adminCookie,
-        },
-        body: JSON.stringify({ value, reason: "سبب فحص حدود الخطوة 3" }),
-      });
-    const planted = await putRateLimits({ quantityChecksPerMinute: 5 });
-    expect(planted.status).toBe(200);
-    let refused = false;
-    for (let i = 0; i < 70 && !refused; i += 1) {
-      const response = await apiPost(worker, null, "/api/market/quantity-check", {
-        minQuantityMilli: "1000",
-        stepMilli: "500",
-        requestedMilli: "2000",
-      });
-      if (response.status === 429) {
-        refused = true;
-        expect(((await response.json()) as { error: { code: string } }).error.code).toBe("too_many_requests");
-      } else {
-        expect(response.status).toBe(200);
-      }
-    }
-    expect(refused).toBe(true);
-    // Restore the generous harness posture for the rest of the suite.
-    const restored = await putRateLimits({
-      submissionsPerDay: 1000,
-      imagesPerDay: 1000,
-      reportsPerDay: 1000,
-      guestReadsPerMinute: 100_000,
-      authStartsPerMinute: 100_000,
-      quantityChecksPerMinute: 100_000,
-    });
-    expect(restored.status).toBe(200);
   });
 });
 

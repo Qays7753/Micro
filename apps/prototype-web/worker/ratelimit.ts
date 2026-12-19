@@ -18,10 +18,9 @@ export interface RateLimits {
   guestReadsPerMinute: number;
   /** Sign-in flow starts per minute per IP (engineering reference). */
   authStartsPerMinute?: number;
-  /** API-01 (Post-Group 6 — order bd242b3e): public quantity-check requests
-   * per minute per IP (engineering reference; the pilot value stays an owner
-   * action, EX-O16). */
-  quantityChecksPerMinute?: number;
+  /* الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 3): حد
+   * quantityChecksPerMinute غادر مع مسار فحص الكمية العام المحذوف
+   * (enforceQuantityCheckLimit أدناه حُذفت كذلك — لا مستهلك حياً). */
 }
 
 export const DEFAULT_RATE_LIMITS: RateLimits = {
@@ -130,19 +129,4 @@ export async function enforceGuestReadLimit(db: Db, request: Request, now: numbe
   const ipKey = await ipBucketKey(request);
   const limits = await rateLimits(db);
   await enforceRate(db, minuteBucket("guest-read", ipKey, now), limits.guestReadsPerMinute, MINUTE_MS, now);
-}
-
-/** API-01 (Post-Group 6 — order bd242b3e): the public quantity-check path is
- * rate-limited per connecting IP (hashed key — SRV-06) like every public
- * read; the limit is an engineering reference (default 60/minute). */
-export async function enforceQuantityCheckLimit(db: Db, request: Request, now: number): Promise<void> {
-  const ipKey = await ipBucketKey(request);
-  const limits = await rateLimits(db);
-  await enforceRate(
-    db,
-    minuteBucket("quantity-check", ipKey, now),
-    limits.quantityChecksPerMinute ?? 60,
-    MINUTE_MS,
-    now,
-  );
 }

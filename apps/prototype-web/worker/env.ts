@@ -139,17 +139,11 @@ export const CONFIRMATION_REMINDER_MS = 24 * 60 * 60 * 1000;
 /** Evidence expiry reminder suggestion (OD31): 7 days — operational only. */
 export const EVIDENCE_REMINDER_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Listing freshness (OD-11): reminder after 30 days, hide after 60 days. */
-export const LISTING_FRESHNESS_REMINDER_MS = 30 * 24 * 60 * 60 * 1000;
-export const LISTING_FRESHNESS_HIDE_MS = 60 * 24 * 60 * 60 * 1000;
-
-/* الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 0): عتبات
- * الحداثة الأربع للموجة الجديدة (الكونسبت §17.2 / المواصفة 3.2) بأسلوب
- * LISTING_FRESHNESS_* القائم نفسه — ثوابت موثقة لا قيم mk_settings (قرار
- * أمر الموجة)؛ والعالمان القديمان أعلاه
- * منآ السوق القديم: مستهلكهما الوحيد (api/reminders.ts)
- * يُحذف مع السوق القديم في الخطوة 3 من هذه الموجة
- * (أمر wave-8.md) فيسقطان معه. */
+/* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 3): عتبات الحداثة الأربع
+ * للموجة الجديدة (الكونسبت §17.2 / المواصفة 3.2) ثوابت موثقة لا قيم
+ * mk_settings (قرار أمر الموجة 5)؛ الحالان القديمان
+ * LISTING_FRESHNESS_* ومستهلكهما (api/reminders.ts المحذوف)
+ * حُذفا مع السوق القديم في هذه الخطوة. */
 /** اليوم 25: تنبيه «أكّد توفر {العنوان} ليبقى ظاهراً.» (§17.2). */
 export const MARKET_FRESHNESS_NOTIFY_MS = 25 * 24 * 60 * 60 * 1000;
 /** اليوم 30: الحالة «يحتاج تأكيد التوفر» (يبقى ظاهراً للعامة بتنبيه). */
@@ -157,7 +151,7 @@ export const MARKET_FRESHNESS_NEEDS_CONFIRM_MS = 30 * 24 * 60 * 60 * 1000;
 /** اليوم 55: التنبيه الأخير «سيُخفى بعد 5 أيام إن لم تؤكد توفره.». */
 export const MARKET_FRESHNESS_FINAL_NOTIFY_MS = 55 * 24 * 60 * 60 * 1000;
 /** اليوم 60: «مخفي لعدم التأكيد» (نفس قيمة OD-11 القائمة). */
-export const MARKET_FRESHNESS_HIDE_MS = LISTING_FRESHNESS_HIDE_MS;
+export const MARKET_FRESHNESS_HIDE_MS = 60 * 24 * 60 * 60 * 1000;
 
 /** Allowed media content types for upload (market images + driver evidence). */
 export const ALLOWED_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;

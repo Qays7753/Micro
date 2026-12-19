@@ -11,7 +11,6 @@
 import { assertSameOrigin } from "./auth/csrf.ts";
 import type { Env } from "./env.ts";
 import { errorResponse, jsonResponse } from "./http.ts";
-import { processDueReminders } from "./api/reminders.ts";
 import { runDeliveryScheduledTick } from "./application/delivery/scheduledTask.ts";
 import { processMarketFreshness } from "./application/market/freshness.ts";
 import type { RouteContext } from "./router.ts";
@@ -86,11 +85,11 @@ export default {
     return serveStatic(request, url, env);
   },
 
-  /** In-app reminders due-processing (contract 19 §9). Enabled repository-side;
-   * the trigger itself is an owner/Manus Cloudflare setup step (Cron Trigger
-   * on the Pages project — see worker/README.md), with the admin endpoint
-   * POST /api/admin/reminders/due as the manual fallback. Idempotent; never
-   * transitions product state (no auto-close ever).
+  /** Scheduled handler (worker scheduled event). Enabled repository-side; the
+   * trigger itself is an owner/Manus Cloudflare setup step (Cron Trigger on
+   * the Pages project — see worker/README.md).
+   * الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 3): معالج تذكيرات
+   * العقد 19 (api/reminders.ts) حُذف مع السوق القديم.
    *
    * Delivery v2 scheduled structure (delivery plan part 2أ, plan §3.3 —
    * COMPLETELY ISOLATED from the contract-19 processor above: separate
@@ -103,7 +102,6 @@ export default {
     if (!env.DB) return;
     const db = withDbEnv(env).DB;
     try {
-      await processDueReminders(db, Date.now());
       await runDeliveryScheduledTick(db, Date.now());
       /* الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 2): حداثة السوق بعد
        * نبضة التوصيل — نفس الباب المقفل في scheduledRun (لا سر جديد).

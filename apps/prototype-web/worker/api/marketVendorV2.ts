@@ -1,8 +1,9 @@
 /**
  * Market v2 vendor/editor endpoints (سوق Micro — الموجة 4، أمر
  * docs/market/orders/wave-4.md الخطوة 1): نقاط كتابة المورد كلها تحت
- * /api/market/v2/vendor/ — إضافية فقط ولا تلمس /api/market/vendor/* القديمة
- * (تكتب جداول supplier_* وتبقى حتى الموجة 8 بأمرها).
+ * /api/market/v2/vendor/ — الموجة 8 (أمر wave-8.md الخطوة 3) حذفت
+ * /api/market/vendor/* القديمة وجداول supplier_* مع السوق القديم؛ هذه
+ * النقاط تكتب mk_* وحدها.
  *
  * - GET/POST /api/market/v2/vendor/profile: قراءة وحفظ ملف المورد في
  *   mk_vendor (S-03: الاسم 2-60 والنوع من السبعة والموافقة على الشروط

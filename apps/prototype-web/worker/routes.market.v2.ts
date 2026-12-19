@@ -5,8 +5,8 @@
  * والتصفح (الموجة 1)، والفلاتر (الموجة 2)، والتفاصيل والتواصل (الموجة
  * 3)، والنشر (الموجة 4)، وإعلاناتي (الموجة 5) — في ملفها المنفصل؛
  * القارئات مسجلة وبوابة الوحدة، والكتابات command + حارس العمل الإداري
- * داخل معالجاتها. عالم ما قبل v2 يبقى في routes.market.ts كما هو حتى
- * الموجة 8 (القاعدة الحاكمة).
+ * داخل معالجاتها. الموجة 8 (أمر wave-8.md الخطوة 3): routes.market.ts
+ * القديم حُذف مع السوق القديم — هذا الملف صار مسجل السوق الوحيد.
  */
 import { refCategories, refCities, refMeta } from "./api/marketRef.ts";
 import { browseV2Categories, browseV2Home, browseV2Listings } from "./api/marketBrowseV2.ts";
@@ -87,7 +87,7 @@ export function registerMarketV2Routes(router: ApiRouter): void {
   // Market v2 detail endpoints (wave 3 — docs/market/orders/wave-3.md §1):
   // the detail/contact scope — public reads (guest rate limit + short cache)
   // and registered writes (authedRoute + command). The old /api/market/*
-  // routes stay untouched until wave 8 (governing rule), and the phone never
+  // routes were deleted in wave-8 step 3, and the phone never
   // appears in any public DTO — only from the contact endpoint after a press.
   router.get("api/market/v2/listing/:id", ctx => detailV2Listing(ctx));
   router.get("api/market/v2/listing/:id/similar", ctx => detailV2Similar(ctx));
@@ -142,8 +142,8 @@ export function registerMarketV2Routes(router: ApiRouter): void {
   // Market v2 vendor/editor endpoints (wave 4 — docs/market/orders/wave-4.md
   // §1): the publish scope — all under /api/market/v2/vendor/ (registered +
   // the market module gate + command for the writes + the admin business
-  // guard inside each handler). The old /api/market/vendor/* routes stay
-  // untouched until wave 8 (governing rule); these write mk_* only.
+  // guard inside each handler). Wave-8 step 3 deleted the old
+  // /api/market/vendor/* routes; these write mk_* only.
   router.get(
     "api/market/v2/vendor/profile",
     moduleGated("market", (ctx, auth) => vendorProfileGetV2(ctx, auth)),
@@ -198,7 +198,7 @@ export function registerMarketV2Routes(router: ApiRouter): void {
   // the S-01 read (tabs/rows/stats/search) plus the lifecycle writes
   // (confirm/republish/pause/restore/delete) and the S-02 quick-update — same
   // registration + module gate + command + admin-business guard as wave 4.
-  // The old /api/market/vendor/* routes stay untouched until wave 8.
+  // Wave-8 step 3 deleted the old /api/market/vendor/* routes.
   router.get(
     "api/market/v2/vendor/listings",
     moduleGated("market", (ctx, auth) => vendorListingsGetV2(ctx, auth)),
@@ -251,8 +251,8 @@ export function registerMarketV2Routes(router: ApiRouter): void {
   // and the market notification center pair — all authedRoute +
   // moduleGated("market") per the order's own registration rule, the read
   // states without command, and the writes command + the admin business guard
-  // inside their handlers. The old /api/market/vendor/* routes stay untouched
-  // until wave 8 (governing rule).
+  // inside their handlers. Wave-8 step 3 deleted the old
+  // /api/market/vendor/* routes.
   router.get(
     "api/market/v2/saved",
     moduleGated("market", (ctx, auth) => savedListGetV2(ctx, auth)),
@@ -301,7 +301,7 @@ export function registerMarketV2Routes(router: ApiRouter): void {
   // the admin review screen's own endpoints under /api/admin/market-v2/* —
   // registered in their own file in the adminDeliveryGated pattern (requireAdmin
   // alone; no module gate and no admin-business guard — the administration is
-  // the actor). The old /api/admin/market/* review routes stay untouched until
-  // wave 8 (governing rule).
+  // the actor). Wave-8 step 3 deleted the old /api/admin/market/* review
+  // routes with the old market.
   registerMarketAdminV2Routes(router);
 }

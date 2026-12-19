@@ -278,7 +278,10 @@ describe("foundation: admin settings and guest abuse limits", () => {
     const set = await put(admin.cookieHeader, "rate.limits", { guestReadsPerMinute: 2 });
     expect(set.status).toBe(200);
     // …and the guest limiter enforces it (fixed window, per connecting IP).
-    const guestGet = () => worker.fetch("/api/market/listings");
+    /* الموجة 8 (أمر wave-8.md الخطوة 3): مسار السوق العام للضيف صار
+     * تصفح السوق الجديد /api/market/v2/listings (القديم حُذف مع السوق
+     * القديم) — نفس المعنى: قراءة عامة خلف حد guestReadsPerMinute. */
+    const guestGet = () => worker.fetch("/api/market/v2/listings");
     expect((await guestGet()).status).toBe(200);
     expect((await guestGet()).status).toBe(200);
     const throttled = await guestGet();

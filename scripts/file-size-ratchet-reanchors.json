@@ -19373,6 +19373,25 @@
         "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave8-2026-12-20-readwrite-corpus-legacy-rows-drop",
+      "date": "2026-12-20",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 502,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-3 corpus drop: the two read-like corpus rows of the OLD client market service (market/marketService.ts and market/marketEstimate.ts) leave the guard's baseline with the old market's deletion (order docs/market/orders/wave-8.md step 3) — the dated in-file note replaces the rows; the covering growth chain 414→502 includes this batch's comment note (the wave-7 chain entries 414→500 below it stay as history)",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 3 — the old client market service rows leaving the read corpus",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

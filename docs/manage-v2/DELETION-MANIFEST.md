@@ -8,6 +8,19 @@
 
 | المسار | السبب | البديل | الحالة | المرحلة |
 |---|---|---|---|---|
+| `apps/prototype-web/worker/api/market.ts` | السوق القديم للخادم — الإعلانات العامة والتصفح القديم (أمر docs/market/orders/wave-8.md الخطوة 3) | السوق الجديد v2 كاملاً: /api/market/v2/* و/api/market/ref/* وقراءات البطاقات (الموجات 0–7) | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/api/marketListings.ts` | مساحة المورد القديمة — المسودات والنشر القديم (wave-8.md الخطوة 3) | المحرر الجديد S-03/S-05: /api/market/v2/vendor/* (الموجة 4) | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/api/marketReview.ts` | المراجعة القديمة — طوابير القرار والإيقاف القديمة (wave-8.md الخطوة 3) | شاشة إدارة السوق الجديدة /api/admin/market-v2/* (الموجة 7، MK-28) | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/api/reminders.ts` | تذكيرات السوق القديم — معالج تذكيرات العقد 19 على supplier_listing (wave-8.md الخطوة 3) | حداثة السوق الجديدة processMarketFreshness (الموجة 5) في scheduledRun وحدها | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/domain/market.ts` | المجال القديم للسوق — التحقق القديم والمحافظات وقاعدة الشروط (wave-8.md الخطوة 3) | مجالات mk_* الجديدة (domain/market*.ts الجديدة)؛ المحافظات نُقلت إلى توصيل السائقين driverValidation.ts | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/routes.market.ts` | مسجّل مسارات السوق القديمة كله (wave-8.md الخطوة 3) | routes.market.v2.ts — مسجّل السوق الوحيد | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/client/src/application/market/marketService.ts` | خدمة السوق القديم للعميل — نداءات /api/market/* القديمة كلها (wave-8.md الخطوة 3) | خدمات v2: التصفح والفلاتر والتفاصيل والنشر وإعلاناتي والمحفوظة والتنبيهات (الموجات 1–6) | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/client/src/application/market/marketEstimate.ts` | التقدير الصافي القديم للعميل (تقدير قيمة المادة — الموجة الأصلية) | لا مكافئ في المواصفة الجديدة — السوق الجديد بلا تقدير قيمة (الباب يصدّر صيغ الوحدات من marketUnits.ts) | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/tests/market.directupdates.test.ts` | اختبارات السوق القديم — التعديل المباشر القديم (wave-8.md الخطوة 3) | التحديث السريع S-02 يُفحص في market.wave5.mylistings.test.ts | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/tests/market.lifecycle.test.ts` | اختبارات السوق القديم — دورة الحياة القديمة 30/60 (wave-8.md الخطوة 3) | حداثة السوق الجديدة تُفحص في market.wave5.mylistings.test.ts (الموجة 5) | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/tests/market.pagination.test.ts` | اختبارات السوق القديم — تصفح القديم (wave-8.md الخطوة 3) | تصفح v2 يُفحص في market.browseV2.test.ts | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/tests/reminders.test.ts` | اختبارات تذكيرات السوق القديم (wave-8.md الخطوة 3) | حداثة السوق الجديدة في market.wave5 (الموجة 5) | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
+| `apps/prototype-web/worker/tests/market.wave2.test.ts` | اختبار الموجة الأصلية 2 للسوق القديم (Post-Group 6 — كشف الرقم/المتغيرات/التصنيف الهرمي/الأعداد التشغيلية) بالمحتوى لا بالاسم (wave-8.md الخطوة 3: «بحسب الملف لا بحسب الاسم») | مكافئاتها في العالم الجديد: كشف الرقم في التواصل M-09 وwave3، المتغيرات في wave4، الأعداد في mk_*، القرار في wave7 | deleted | الموجة 8 (سوق Micro) 20/12/2026 |
 | `src/domain/craft-order/policies.ts` | منطق الطلبات القديم (IMPACT §1.1) | كيان «بيع أو طلب» الجديد (§5) | deleted | المرحلة ٦ |
 | `src/domain/craft-order/types.ts` | أنواع الطلبات القديمة (IMPACT §1.1) | أنواع البيع/الطلب الجديدة (§3) | deleted | المرحلة ٦ |
 | `src/domain/craft-order/deliveryContribution.ts` | مساهمة التسليم في الطلب القديم (IMPACT §1.1) | قيود التسليم في Q1–Q20 (§4) | deleted | المرحلة ٦ |

@@ -185,11 +185,18 @@ describe("M1.9 (D-10) — checkDeletedImports", () => {
      * +1 — مساحة المورد القديمة MarketVendorWorkspace.tsx حُذفت (استُبدلت
      * بشاشة إعلاناتي S-01 تحت pages/market/ بنمط الموجة 3 نفسه؛ فحوص
      * OD-09 لصفحتها حُذفت معها وسلوكها الخادمي محروس بفحوص العامل) —
-     * 30 ← 31. */
+     * 30 ← 31.
+     * الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 3، نفس-الـPR 20/12/2026):
+     * +13 — موجة حذف السوق القديم من الخادم: ملفات الإنتاج الثمانية
+     * (api/market.ts وapi/marketListings.ts وapi/marketReview.ts و
+     * api/reminders.ts وdomain/market.ts وroutes.market.ts على العامل،
+     * وmarketService.ts وmarketEstimate.ts على العميل) واختباراته القديمة
+     * الخمسة (market.directupdates وmarket.lifecycle وmarket.pagination
+     * وreminders وmarket.wave2 القديم بالمحتوى لا بالاسم) — 31 ← 44. */
     const result = checkDeletedImports(REPO_ROOT);
     expect(result.ok).toBe(true);
     expect(result.violations).toEqual([]);
-    expect(result.stats.deleted).toBe(31);
+    expect(result.stats.deleted).toBe(44);
     expect(result.stats.planned).toBe(1);
   });
 });

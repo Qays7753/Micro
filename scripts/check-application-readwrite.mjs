@@ -208,8 +208,10 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "manage/presentation/index.ts",
   "manage/presentation/moneyInput.ts",
   "market/index.ts",
-  "market/marketEstimate.ts",
-  "market/marketService.ts",
+  /* الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 3،
+   * نفس-الـPR 20/12/2026): سطرا جسم القراءة للخدمة القديمة للمقيّم
+   * (marketEstimate.ts) وخدمة السوق القديم (marketService.ts) زالا مع
+   * حذف السوق القديم — بقية جسم السوق الحي كما هو. */
   /* الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوتان 2-4،
    * نفس-الـPR 14/12/2026): سبعة ملفات قرائية جديدة لبيت السوق — خدمة
    * التصفح v2 (marketBrowseV2.ts: قراءات GET عبر باب الشبكة حصرًا)،

@@ -216,18 +216,20 @@ the next step. Live answers require a later owner/Manus action only: choose an
 secure secret storage, and wire it behind the same boundary — never a paid
 plan or fabricated responses.
 
-## In-app reminders scheduling (owner/Manus setup)
+## Scheduled handler (owner/Manus setup)
 
-The worker exports a `scheduled` handler (contract 19 §9) that runs the same
-idempotent due-processor as the admin endpoint `POST /api/admin/reminders/due`.
-Repository-side it is fully enabled and locally tested (Miniflare's
-`/cdn-cgi/handler/scheduled` route). **Cron Triggers are a Workers feature,
-not Pages** (per Cloudflare's current compatibility matrix): for UAT use the
-documented manual fallback `POST /api/admin/reminders/due`; for periodic
-operation the owner/Manus either runs a small separate scheduled Worker that
-calls the endpoint or revisits the platform decision at the production gate.
-No reminder ever transitions product state (no auto-close ever — OD16); all
-timing values are documented operational engineering choices
+The worker exports a `scheduled` handler that runs the delivery v2 scheduled
+tick and the market freshness pass (wave 5 — `processMarketFreshness`) with no
+secrets of its own. Repository-side it is fully enabled and locally tested
+(Miniflare's `/cdn-cgi/handler/scheduled` route). **Cron Triggers are a
+Workers feature, not Pages** (per Cloudflare's current compatibility matrix):
+for periodic operation the owner/Manus either runs a small separate scheduled
+Worker that pokes the endpoint or revisits the platform decision at the
+production gate. Wave 8 (market — order `docs/market/orders/wave-8.md`
+step 3): the contract-19 in-app reminders due-processor
+(`api/reminders.ts` and its admin endpoint) was deleted with the old
+market; no reminder ever transitions product state (no auto-close ever —
+OD16), and all timing values are documented operational engineering choices
 (`worker/env.ts`), not owner product decisions.
 
 ## Web Push / VAPID (المهمة 4 — 10/12/2026)
