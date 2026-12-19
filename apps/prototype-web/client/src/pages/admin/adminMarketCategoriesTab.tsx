@@ -139,12 +139,18 @@ function CategoryNodeBlock({
   );
 }
 
-/** تبويب الأقسام — الشجرة والإنشاء والتحرير وخصائصها (عمود واحد). */
+/** تبويب الأقسام — الشجرة والإنشاء (رئيسي وفرعي) والتحرير وخصائصها (عمود واحد). */
 export function AdminMarketCategoriesTab() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [tree, setTree] = useState<AdminCategoryNode[]>([]);
   const [failed, setFailed] = useState<string | null>(null);
-  const [subParent, setSubParent] = useState<AdminCategoryNode | null>(null);
+  /* هدف الإنشاء المفتوح: رئيسي (parentId فارغ) أو فرعي تحت رئيسي —
+   * إصلاح كشفته فحوص الخطوة 4: زر «أضف قسماً» الرئيسي كان يغلق النموذج
+   * بدل فتحه، فلم يكن إنشاء الرئيسي ممكناً؛ الاسم هنا للسطر التلميحي. */
+  const [createTarget, setCreateTarget] = useState<{
+    parentId: number | null;
+    parentName: string | null;
+  } | null>(null);
   const [propParent, setPropParent] = useState<AdminCategoryNode | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -170,14 +176,14 @@ export function AdminMarketCategoriesTab() {
     setBusy(true);
     try {
       await postAdminCategory({
-        parentId: subParent?.id,
+        parentId: createTarget?.parentId ?? undefined,
         nameFull: state.nameFull,
         nameShort: state.nameShort === "" ? undefined : state.nameShort,
         icon: state.icon === "" ? undefined : state.icon,
         kind: state.kind === "" ? undefined : state.kind,
         sort: Number.isInteger(Number(state.sort)) ? Number(state.sort) : undefined,
       });
-      setSubParent(null);
+      setCreateTarget(null);
       load();
     } catch {
       setFailed(t("mk.adm.error"));
@@ -210,17 +216,19 @@ export function AdminMarketCategoriesTab() {
         <Button
           action="commit"
           disabled={mainsLimitHit || busy}
-          onClick={() => setSubParent(null)}
+          onClick={() => setCreateTarget({ parentId: null, parentName: null })}
           data-testid="admin-market-cat-add-main"
         >
           {t("mk.adm.cat_new")}
         </Button>
         {mainsLimitHit ? <p className="admin-market-hint">{t("mk.adm.cat_limit_mains")}</p> : null}
       </div>
-      {subParent !== null ? (
+      {createTarget !== null ? (
         <div data-testid="admin-market-cat-create">
           <p className="admin-market-hint">
-            {subParent.nameFull} — {t("mk.adm.cat_limit_subs")}
+            {createTarget.parentId !== null
+              ? `${createTarget.parentName} — ${t("mk.adm.cat_limit_subs")}`
+              : t("mk.adm.cat_limit_mains")}
           </p>
           <CategoryForm
             initial={EMPTY_FORM}
@@ -256,7 +264,9 @@ export function AdminMarketCategoriesTab() {
                 isMain
                 onSaved={load}
                 onFailed={message => setFailed(message)}
-                onOpenSubForm={parent => setSubParent(parent)}
+                onOpenSubForm={parent =>
+                  setCreateTarget({ parentId: parent.id, parentName: parent.nameFull })
+                }
                 onOpenPropForm={parent => setPropParent(parent)}
               />
               {main.subcategories.length >= 8 ? (

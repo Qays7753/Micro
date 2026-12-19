@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "3e52e8ed8cb5b1ee2ad14be460f7e0ecc649a332",
+  "head": "0bd56b46ee7ff6cbaaabdd296eb818c30a282fbe",
   "pages": {
     "total": 129,
     "map": {
@@ -122,7 +122,9 @@
       },
       "pages/admin/AdminMarketPage.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/market.wave7.dom.test.tsx"
+        ]
       },
       "pages/admin/AdminPersonPage.tsx": {
         "kind": "direct",
@@ -656,7 +658,8 @@
       "pages/market/MarketNotifications.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/market/market.wave6.dom.test.tsx"
+          "pages/market/market.wave6.dom.test.tsx",
+          "pages/market/market.wave7.dom.test.tsx"
         ]
       },
       "pages/market/MarketSaved.tsx": {
@@ -746,7 +749,6 @@
     },
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
-      "pages/admin/AdminMarketPage.tsx",
       "pages/admin/adminMarketCategoriesForm.tsx",
       "pages/admin/adminMarketCategoriesTab.tsx",
       "pages/admin/adminMarketListingDecision.tsx",

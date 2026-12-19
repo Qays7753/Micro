@@ -23,11 +23,12 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "pages/G5DeclarationEditor.tsx",
       /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوتان 2 و3، نفس-الـPR
        * 19/12/2026): صفحة شاشة مراجعة السوق الجديدة وأجزاؤها السبعة —
-       * اختبارات الواجهة كاملة في الخطوة 4 (market.wave7.dom.test.tsx
-       * يستورد الصفحة ويغطي التبويبات الأربعة وأزرار القرار والإطار)
-       * فتُرفع من هذه القائمة عندها (نمط الموجتين 4 و5 نفسه)؛ الأجزاء
-       * المقسولة كأجزاء M-09 المقسولة تُغطى عبر اختبار الصفحة نفسها. */
-      "pages/admin/AdminMarketPage.tsx",
+       * الوعد تحقق في الخطوة 4 (نفس-الـPR 19/12/2026): الصفحة غُطيت
+       * بدليلها المباشر (market.wave7.dom.test.tsx يستوردها — 20 فحصاً
+       * تغطي التبويبات الأربعة وأزرار القرار والإطار و320) فتُرفع من
+       * هذه القائمة كما في الموجتين 4 و5 (MarketEditor وMarketSaved)؛
+       * الأجزاء السبعة المقسولة كأجزاء M-09 المقسولة تبقى معلنة —
+       * منطقها النقي مغطى بفحوص الخادم وسطحها عبر اختبار الصفحة نفسها. */
       "pages/admin/adminMarketCategoriesForm.tsx",
       "pages/admin/adminMarketCategoriesTab.tsx",
       "pages/admin/adminMarketListingDecision.tsx",
