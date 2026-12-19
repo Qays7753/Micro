@@ -1,5 +1,3 @@
-OK  MarketListingEditor        47 distinct at-rest strings (cap 47)
-OK  MarketReview               51 distinct at-rest strings (cap 51)
 OK  G5DeclarationEditor         7 distinct at-rest strings (cap 30)
 OK  Profile                    68 distinct at-rest strings (cap 70)
 OK  AskMicro                   17 distinct at-rest strings (cap 61)
