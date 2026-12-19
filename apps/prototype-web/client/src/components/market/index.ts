@@ -67,7 +67,13 @@ export type { MarketFilterBarProps, FilterBarContext } from "./MarketFilterBar";
 export { useMyLocation } from "./useMyLocation";
 export type { MyLocationState, UseMyLocationResult } from "./useMyLocation";
 export type { CategoryPropertyRef } from "./filterValues";
-export { formatListingCount, formatRelativeTime, formatViewListingCount, priceToWords } from "./marketFormat";
+export {
+  formatListingCount,
+  formatMarketDate,
+  formatRelativeTime,
+  formatViewListingCount,
+  priceToWords,
+} from "./marketFormat";
 export { categoryIconByName, ALL_CATEGORIES_TILE_ICON, MARKET_ICONS } from "./marketIcons";
 /* الموجة 3 (أمر wave-3.md الخطوة 2): مكوّنات التفاصيل والتواصل — المعرض
  * ومعرض ملء الشاشة M-10 (2.1.3)، بطاقة السعر والشرائح

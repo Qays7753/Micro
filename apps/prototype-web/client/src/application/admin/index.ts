@@ -49,3 +49,39 @@ export type {
   AdminSearchPersonRow,
   AdminSearchResponse,
 } from "./adminSearchService";
+
+/* الموجة 7 (سوق Micro — أمر wave-7.md الخطوتان 2 و3): خدمة شاشة مراجعة
+ * السوق العميلية — كل نقاط /api/admin/market-v2/* عبر باب الشبكة حصراً. */
+export {
+  fetchMarketAdminQueue,
+  fetchAdminListings,
+  fetchAdminListingDetail,
+  postAdminListingDecision,
+  postAdminListingSuspend,
+  postAdminListingUnsuspend,
+  fetchAdminReports,
+  fetchAdminReportDetail,
+  postAdminReportDecision,
+  fetchAdminVerification,
+  fetchAdminVerificationDetail,
+  postAdminVerificationDecision,
+  fetchAdminCategories,
+  postAdminCategory,
+  patchAdminCategory,
+  postAdminCategoryProperty,
+  patchAdminCategoryProperty,
+} from "./marketAdminService";
+export type {
+  MarketAdminQueueCounts,
+  AdminListingCard,
+  AdminVendorCard,
+  AdminListingPhone,
+  AdminListingPreview,
+  AdminListingDetail,
+  AdminDecisionResult,
+  AdminReportRow,
+  AdminReportDetail,
+  AdminVerificationRow,
+  AdminVerificationDetail,
+  AdminCategoryNode,
+} from "./marketAdminService";
