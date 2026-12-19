@@ -438,10 +438,11 @@ async function ownerFacts(db: Db, identityId: string, now: number): Promise<AskC
 }
 
 async function supplierFacts(db: Db, supplierProfileId: string): Promise<AskContextFact[]> {
+  /* الموجة 8 الخطوة 2 (أمر wave-8.md): إحصاء إعلانات
+   * المورد من mk_listing بالمعنى نفسه — المعرّف يأتي
+   * من vendorStatus (معرّف mk_vendor) حالياً. */
   const rows = await db
-    .prepare(
-      "SELECT status, COUNT(*) AS n FROM supplier_listing WHERE supplier_profile_id = ? GROUP BY status",
-    )
+    .prepare("SELECT status, COUNT(*) AS n FROM mk_listing WHERE vendor_id = ? GROUP BY status")
     .bind(supplierProfileId)
     .all<Record<string, unknown>>();
   const byStatus = new Map(rows.results.map(row => [String(row.status), Number(row.n)]));
@@ -456,19 +457,19 @@ async function supplierFacts(db: Db, supplierProfileId: string): Promise<AskCont
     {
       id: "vendor.published_listings",
       label: "إعلانات منشورة",
-      value: byStatus.get("approved_for_publish") ?? 0,
+      value: byStatus.get("published") ?? 0,
       source: "سجل إعلاناتك في السوق",
     },
     {
       id: "vendor.pending_review_listings",
       label: "إعلانات بانتظار المراجعة",
-      value: byStatus.get("submitted") ?? 0,
+      value: byStatus.get("pending") ?? 0,
       source: "سجل إعلاناتك وحالة مراجعتها",
     },
     {
       id: "vendor.archived_listings",
       label: "إعلانات مؤرشفة",
-      value: byStatus.get("archived") ?? 0,
+      value: byStatus.get("deleted") ?? 0,
       source: "سجل إعلاناتك في السوق",
     },
   ];
@@ -527,10 +528,12 @@ async function driverFacts(db: Db, driverProfileId: string, now: number): Promis
 }
 
 async function publicMarketFacts(db: Db): Promise<AskContextFact[]> {
+  /* الموجة 8 الخطوة 2: العدّ العام من mk_listing
+   * المنشورة حصراً (المعنى نفسه — لا وجود
+   * لحالة مورد في العالم الجديد، والمنشور هو
+   * المعاينة العامة). */
   const listings = await db
-    .prepare(
-      "SELECT COUNT(*) AS n FROM supplier_listing l JOIN supplier_profile p ON p.id = l.supplier_profile_id WHERE l.status = 'approved_for_publish' AND p.status = 'active'",
-    )
+    .prepare("SELECT COUNT(*) AS n FROM mk_listing WHERE status = 'published'")
     .first<Record<string, unknown>>();
   return [
     {
@@ -559,8 +562,9 @@ async function ownerPendingDecisionCount(db: Db, identityId: string): Promise<nu
 }
 
 async function vendorListingCount(db: Db, supplierProfileId: string): Promise<number> {
+  /* الموجة 8 الخطوة 2: من mk_listing (المعرّف من mk_vendor). */
   const row = await db
-    .prepare("SELECT COUNT(*) AS n FROM supplier_listing WHERE supplier_profile_id = ?")
+    .prepare("SELECT COUNT(*) AS n FROM mk_listing WHERE vendor_id = ?")
     .bind(supplierProfileId)
     .first<Record<string, unknown>>();
   return row === null ? 0 : Number(row.n);

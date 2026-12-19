@@ -20,7 +20,20 @@ const PAGE_SIZE = 50;
 
 /** أقسام الفلتر (أ.7): أنواع الموضوعات لكل قسم — قراءة لا كتابة. */
 const SECTION_OBJECT_TYPES: Record<string, readonly string[]> = {
-  market: ["supplier_profile", "supplier_listing", "media_object", "market_report"],
+  /* الموجة 8 الخطوة 2 (أمر wave-8.md): الأنواع الجديدة
+   * من mk_* تدخل قسم السوق مع القديمة (الأحداث
+   * القديمة تبقى مقروءة بالمعرّف كما هي —
+   * بلا ارتباط بجداولها المحذوفة). */
+  market: [
+    "mk_vendor",
+    "mk_listing",
+    "mk_report",
+    "mk_listing_media",
+    "supplier_profile",
+    "supplier_listing",
+    "media_object",
+    "market_report",
+  ],
   delivery: [
     "driver_profile",
     "driver_profile_change",
@@ -41,12 +54,23 @@ const SECTION_OBJECT_TYPES: Record<string, readonly string[]> = {
  * إعلاناته أو صوره، أو حجزاً طلبه هو. معامل واحد (person=identityId)
  * يجمع موضوعاته كلها — الأدنى الذي يجعل «سجله» صادقاً (موثق في تقرير
  * الخطوة 5). */
+/* الموجة 8 الخطوة 2 (أمر wave-8.md): موضوعات
+ * الشخص من العالم الجديد: ملف
+ * مورده (mk_vendor)، وإعلاناته
+ * (mk_listing محاليها)، وصورها
+ * (mk_listing_media)، وبلاغاته
+ * (mk_report.reporter_identity_id)، مع السائق
+ * (السوق القديمة محذوفة
+ * فلا ارتباط بها
+ * بعد الإسقاط). */
 const PERSON_PREDICATE =
   "(e.object_type = 'network_identity' AND e.object_id = ?) " +
   "OR (e.object_type = 'driver_profile' AND EXISTS (SELECT 1 FROM driver_profile d WHERE d.id = e.object_id AND d.identity_id = ?)) " +
   "OR (e.object_type = 'driver_profile_change' AND EXISTS (SELECT 1 FROM driver_profile_change c JOIN driver_profile d ON d.id = c.driver_profile_id WHERE c.id = e.object_id AND d.identity_id = ?)) " +
-  "OR (e.object_type = 'supplier_profile' AND EXISTS (SELECT 1 FROM supplier_profile p WHERE p.id = e.object_id AND p.identity_id = ?)) " +
-  "OR (e.object_type = 'supplier_listing' AND EXISTS (SELECT 1 FROM supplier_listing l WHERE l.id = e.object_id AND l.identity_id = ?)) " +
+  "OR (e.object_type = 'mk_vendor' AND EXISTS (SELECT 1 FROM mk_vendor v WHERE v.id = e.object_id AND v.identity_id = ?)) " +
+  "OR (e.object_type = 'mk_listing' AND EXISTS (SELECT 1 FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id WHERE l.id = e.object_id AND v.identity_id = ?)) " +
+  "OR (e.object_type = 'mk_listing_media' AND EXISTS (SELECT 1 FROM mk_listing_media lm JOIN mk_listing l ON l.id = lm.listing_id JOIN mk_vendor v ON v.id = l.vendor_id WHERE lm.media_id = e.object_id AND v.identity_id = ?)) " +
+  "OR (e.object_type = 'mk_report' AND EXISTS (SELECT 1 FROM mk_report r WHERE r.id::text = e.object_id AND r.reporter_identity_id = ?)) " +
   "OR (e.object_type = 'media_object' AND EXISTS (SELECT 1 FROM media_object m WHERE m.id = e.object_id AND m.owner_identity_id = ?)) " +
   "OR (e.object_type = 'delivery_booking' AND EXISTS (SELECT 1 FROM delivery_booking b WHERE b.id = e.object_id AND b.requester_identity_id = ?))";
 
@@ -97,7 +121,7 @@ export async function listAdminAudit(
   }
   if (person !== null && person.length > 0) {
     conditions.push(`(${PERSON_PREDICATE})`);
-    values.push(person, person, person, person, person, person, person);
+    values.push(person, person, person, person, person, person, person, person, person);
   }
   const where = conditions.length === 0 ? "" : `WHERE ${conditions.join(" AND ")}`;
   /* صفحة واحدة من 50 + سطر واحد إضافي يكشف وجود ما بعدها (hasMore صادقة). */

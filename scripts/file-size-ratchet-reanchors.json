@@ -19278,6 +19278,101 @@
         "trigger": "market wave-8 step 1 — the permanent redirects for the two deleted old screens",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave8-2026-12-20-adminawaiting-mk-queues",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/api/adminAwaiting.ts",
+      "from": {
+        "nbLoc": 411,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 419,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: the three market readers of «بانتظارك» re-aim at the new market (mk_listing pending/revision queries with the photos-inside-the-row count from mk_listing_media, the unattached-media-only queue, and mk_report grouped by listing with the fraud flag) with the new-screen tab links and the dated comments",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-adminpanel-mk-queues-and-search",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/api/adminPanel.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 561,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: the panel queues read mk_listing/mk_report with the honest active-supplier count from mk_vendor, the user-search vendor status derives from mk_vendor/mk_listing with the phone dimension over mk_vendor_phone and the listings' contact phones (both 07/962 forms), and the lift's roles query uses the same derivation — with the dated comments",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-adminsearch-mk-person-and-listings",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/api/adminSearch.ts",
+      "from": {
+        "nbLoc": 550,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 587,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: the search people/listings sections and the person point read mk_listing/mk_vendor with the derived vendor status and the phone EXISTS clauses over the vendor's numbers and his listings' contact phones; the dead listing-view route reads mk_listing/mk_vendor with workCopyJson retired to null — with the dated comments",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-ask-mk-facts",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/api/ask.ts",
+      "from": {
+        "nbLoc": 541,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 560,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: the supplier facts count mk_listing by vendor (published/pending/deleted statuses carry the same labels), the public market count reads the published mk_listing, and the vendor listing count reads mk_listing — with the dated comments",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-authorization-vendor-status-derivation",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/authorization.ts",
+      "from": {
+        "nbLoc": 391,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 417,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: vendorStatus derives the role state from mk_vendor/mk_listing (no lifecycle column on the vendor row — the listing states carry it: draft-only = draft, anything ever submitted = active) with the documented derivation comment, and identityHoldsBusinessRole reads mk_vendor — the seam file crosses the WATCH threshold with the documented wave-8 growth",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

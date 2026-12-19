@@ -136,16 +136,26 @@ async function searchPeople(database: Db, parsed: ParsedAdminSearchQuery): Promi
           "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = i.id AND m.role = 'admin' AND m.status = 'active') AS is_admin, " +
           "(SELECT d.driver_no FROM driver_profile d WHERE d.identity_id = i.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS driver_no, " +
           "(SELECT d.status FROM driver_profile d WHERE d.identity_id = i.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS driver_status, " +
-          "(SELECT p.status FROM supplier_profile p WHERE p.identity_id = i.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS vendor_status, " +
+          /* الموجة 8 الخطوة 2 (أمر wave-8.md): حالة
+           * المورد من mk_vendor/mk_listing
+           * (نفس اشتقاق vendorStatus
+           * في الجلسة)؛ وهاتف المورد
+           * من أرقامه (mk_vendor_phone)
+           * وأرقام اتصال
+           * إعلاناته. */
+          "(SELECT CASE WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') THEN 'active' ELSE 'draft' END " +
+          "FROM mk_vendor v WHERE v.identity_id = i.id LIMIT 1) AS vendor_status, " +
           "(SELECT s.reason FROM identity_suspension s WHERE s.identity_id = i.id AND s.lifted_at IS NULL LIMIT 1) AS suspension_reason " +
           "FROM network_identity i " +
           "WHERE EXISTS (SELECT 1 FROM driver_profile d WHERE d.identity_id = i.id AND " +
           "(LOWER(d.v2_last_submitted_json) LIKE ? OR LOWER(d.v2_last_submitted_json) LIKE ?)) " +
-          "OR EXISTS (SELECT 1 FROM supplier_profile p WHERE p.identity_id = i.id AND " +
-          "(LOWER(p.work_copy_json) LIKE ? OR LOWER(p.work_copy_json) LIKE ?)) " +
+          "OR EXISTS (SELECT 1 FROM mk_vendor v JOIN mk_vendor_phone vp ON vp.vendor_id = v.id WHERE v.identity_id = i.id " +
+          "AND (vp.phone LIKE ? OR vp.phone LIKE ?)) " +
+          "OR EXISTS (SELECT 1 FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id WHERE v.identity_id = i.id " +
+          "AND ((l.contact_phone IS NOT NULL AND l.contact_phone LIKE ?) OR (l.whatsapp_phone IS NOT NULL AND l.whatsapp_phone LIKE ?))) " +
           "ORDER BY i.created_at DESC LIMIT ?",
       )
-      .bind(like, altLike, like, altLike, SECTION_LIMIT + 10)
+      .bind(like, altLike, like, altLike, like, altLike, SECTION_LIMIT + 10)
       .all<Record<string, unknown>>();
     rows = phoneRows.results;
   } else {
@@ -156,7 +166,10 @@ async function searchPeople(database: Db, parsed: ParsedAdminSearchQuery): Promi
           "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = i.id AND m.role = 'admin' AND m.status = 'active') AS is_admin, " +
           "(SELECT d.driver_no FROM driver_profile d WHERE d.identity_id = i.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS driver_no, " +
           "(SELECT d.status FROM driver_profile d WHERE d.identity_id = i.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS driver_status, " +
-          "(SELECT p.status FROM supplier_profile p WHERE p.identity_id = i.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS vendor_status, " +
+          /* الموجة 8 الخطوة 2: الحالة المشتقة من
+           * mk_vendor/mk_listing (نفس اشتقاق vendorStatus في الجلسة). */
+          "(SELECT CASE WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') THEN 'active' ELSE 'draft' END " +
+          "FROM mk_vendor v WHERE v.identity_id = i.id LIMIT 1) AS vendor_status, " +
           "(SELECT s.reason FROM identity_suspension s WHERE s.identity_id = i.id AND s.lifted_at IS NULL LIMIT 1) AS suspension_reason " +
           "FROM network_identity i WHERE " +
           column +
@@ -251,8 +264,9 @@ async function searchBookings(database: Db, parsed: ParsedAdminSearchQuery): Pro
 async function searchListings(database: Db, parsed: ParsedAdminSearchQuery): Promise<AdminSearchListing[]> {
   if (parsed.kind !== "number" && parsed.kind !== "listing_id") return [];
   if (parsed.kind === "number") {
+    /* الموجة 8 الخطوة 2: الإعلان من mk_listing. */
     const exactRow = await database
-      .prepare("SELECT id, title, status FROM supplier_listing WHERE id = ? LIMIT 1")
+      .prepare("SELECT id, title, status FROM mk_listing WHERE id = ? LIMIT 1")
       .bind(parsed.value)
       .first<Record<string, unknown>>();
     return exactRow === null
@@ -261,7 +275,7 @@ async function searchListings(database: Db, parsed: ParsedAdminSearchQuery): Pro
   }
   const rows = await database
     .prepare(
-      "SELECT id, title, status FROM supplier_listing WHERE id = ? OR id LIKE ? ORDER BY (id = ?) DESC, created_at DESC LIMIT ?",
+      "SELECT id, title, status FROM mk_listing WHERE id = ? OR id LIKE ? ORDER BY (id = ?) DESC, created_at DESC LIMIT ?",
     )
     .bind(parsed.value, `${parsed.value}%`, parsed.value, SECTION_LIMIT)
     .all<Record<string, unknown>>();
@@ -326,10 +340,14 @@ export async function adminPerson(ctx: RouteContext, auth: AuthenticatedContext)
     )
     .bind(identityId)
     .first<Record<string, unknown>>();
+  /* الموجة 8 الخطوة 2: الملف من mk_vendor بالحالة
+   * المشتقة من إعلاناته (مفرداته في
+   * الجلسة واللوحة). */
   const supplier = await database
     .prepare(
-      "SELECT id, status FROM supplier_profile WHERE identity_id = ? " +
-        "ORDER BY created_at DESC, id DESC LIMIT 1",
+      "SELECT v.id, CASE WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') " +
+        "THEN 'active' ELSE 'draft' END AS status " +
+        "FROM mk_vendor v WHERE v.identity_id = ? LIMIT 1",
     )
     .bind(identityId)
     .first<Record<string, unknown>>();
@@ -348,7 +366,7 @@ export async function adminPerson(ctx: RouteContext, auth: AuthenticatedContext)
       : (
           await database
             .prepare(
-              "SELECT id, title, status FROM supplier_listing WHERE supplier_profile_id = ? " +
+              "SELECT id, title, status FROM mk_listing WHERE vendor_id = ? " +
                 "ORDER BY created_at DESC, id DESC LIMIT 50",
             )
             .bind(String(supplier.id))
@@ -368,17 +386,33 @@ export async function adminPerson(ctx: RouteContext, auth: AuthenticatedContext)
     }
   }
   if (phone === null && supplier !== null) {
-    const profileWork = await database
-      .prepare("SELECT work_copy_json FROM supplier_profile WHERE id = ?")
+    /* الموجة 8 الخطوة 2: هاتف المورد من
+     * أرقامه المسجلة (mk_vendor_phone
+     * — أحدثها)، وإلا فرقم
+     * اتصال أحدث
+     * إعلاناته —
+     * مكانا هاتف
+     * المورد في
+     * العالم
+     * الجديد. */
+    const vendorPhone = await database
+      .prepare(
+        "SELECT vp.phone FROM mk_vendor_phone vp WHERE vp.vendor_id = ? " +
+          "ORDER BY vp.created_at DESC LIMIT 1",
+      )
       .bind(String(supplier.id))
       .first<Record<string, unknown>>();
-    try {
-      const work = JSON.parse(String(profileWork?.work_copy_json ?? "{}")) as {
-        contactPhone?: string | null;
-      };
-      phone = work.contactPhone ?? null;
-    } catch {
-      phone = null;
+    if (vendorPhone !== null) {
+      phone = String(vendorPhone.phone);
+    } else {
+      const listingPhone = await database
+        .prepare(
+          "SELECT contact_phone FROM mk_listing WHERE vendor_id = ? AND contact_phone IS NOT NULL " +
+            "ORDER BY created_at DESC, id DESC LIMIT 1",
+        )
+        .bind(String(supplier.id))
+        .first<Record<string, unknown>>();
+      phone = listingPhone === null ? null : String(listingPhone.contact_phone);
     }
   }
   return jsonResponse({
@@ -538,11 +572,14 @@ function ownerRowPhone(ownerProfile: Record<string, unknown> | null): string | n
 export async function adminListingView(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   requireAdmin(auth);
   const database = db(ctx);
+  /* الموجة 8 الخطوة 2: القراءة من mk_listing/mk_vendor — نسخة العمل
+   * القديمة ماتت مع النموذج القديم (محتوى الإعلان في أعمدته مباشرة)
+   * فيُعاد null مكانها، والمسار بلا مستهلك قديم (حُذف من الخطوة 1). */
   const listing = await database
     .prepare(
-      "SELECT l.id, l.title, l.status, l.revision_status, l.published_at, l.work_copy_json, " +
-        "l.supplier_profile_id, p.status AS supplier_status " +
-        "FROM supplier_listing l LEFT JOIN supplier_profile p ON p.id = l.supplier_profile_id WHERE l.id = ?",
+      "SELECT l.id, l.title, l.status, l.revision_status, l.published_at, " +
+        "l.vendor_id AS supplier_profile_id, v.verified_status AS supplier_status " +
+        "FROM mk_listing l LEFT JOIN mk_vendor v ON v.id = l.vendor_id WHERE l.id = ?",
     )
     .bind(ctx.params.id!)
     .first<Record<string, unknown>>();
@@ -557,7 +594,7 @@ export async function adminListingView(ctx: RouteContext, auth: AuthenticatedCon
         listing.published_at === null || listing.published_at === undefined
           ? null
           : Number(listing.published_at),
-      workCopyJson: String(listing.work_copy_json),
+      workCopyJson: null,
       supplierProfileId: String(listing.supplier_profile_id),
       supplierStatus:
         listing.supplier_status === null || listing.supplier_status === undefined

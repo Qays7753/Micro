@@ -136,14 +136,11 @@ describe("§5.1 + أ-2: availability and the bounded authorized scope", () => {
     const vendor = await signInAs(worker, { sub: "askp-sup", email: "askp-sup@example.test" });
     await grantAskConsent(worker, vendor.cookieHeader);
     const workspaceId = await createWorkspace(worker, vendor.cookieHeader, "مشروع مورد السؤال");
-    await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    /* الموجة 8 الخطوة 2: المورد من mk_vendor عبر S-03. */
+    await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد السؤال",
-      contactPhone: "+962790600001",
-      governorate: "عمان",
-      supplierType: "manufacturer",
-      deliveryOption: "delivery",
+      vendorType: "manufacturer",
       termsAccepted: true,
-      workspaceId,
     });
     askMock.nextResult = { answerText: "لا إعلانات بعد.", citedFactIds: ["vendor.total_listings"] };
     const response = await apiPost(worker, vendor.cookieHeader, "/api/ask", { question: "كم إعلانًا عندي؟" });

@@ -196,26 +196,28 @@ interface ListingQueueRow {
 }
 
 async function readMarketListings(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
-  /* جدول مراجعة السوق نفسه (supplier_listing قيد المراجعة) مع عدد صوره
-   * المعلقة داخل الصف (أ.5) وعَلَم أول إعلان للمورد — الاستعلامات نفسها
-   * التي تقرأ منها نقطة مراجعة السوق (adminPanel/reviewQueue). */
+  /* السوق الجديد (سوق Micro — الموجة 8 الخطوة 2): طابور المراجعة من
+   * mk_listing (ما تقرأه شاشة الإدارة الجديدة نفسها: pending و
+   * revision_status='pending' بأمر wave-8.md) مع عدد صوره الملحقة
+   * داخل الصف (أ.5 — الصور ترتدي مع مراجعة الإعلان في العالم الجديد،
+   * وحالة media_object المعلقة القديمة ماتت مع تدفق موافقة الصور
+   * القديم) وعَلَم أول إعلان للمورد من إعلاناته المنشورة. العمر:
+   * updated_at (تتحرك بالإرسال — نفس عمر طابور الشاشة الجديدة). */
   const listings = await db
     .prepare(
-      "SELECT l.id, l.title, l.status, l.revision_status, l.submitted_at, " +
-        "(SELECT COUNT(*) FROM listing_media lm JOIN media_object m ON m.id = lm.media_id " +
-        "WHERE lm.listing_id = l.id AND m.status = 'pending' AND m.purpose = 'market_listing_media') AS pending_photos, " +
-        "(SELECT COUNT(*) FROM supplier_listing o WHERE o.supplier_profile_id = l.supplier_profile_id " +
-        "AND o.id != l.id AND o.status = 'approved_for_publish' AND o.published_at IS NOT NULL) AS has_published " +
-        "FROM supplier_listing l WHERE l.status = 'submitted' OR l.revision_status IN ('submitted','renewal_requested') " +
-        "ORDER BY l.submitted_at LIMIT " +
+      "SELECT l.id, l.title, l.status, l.revision_status, l.updated_at AS submitted_at, " +
+        "(SELECT COUNT(*) FROM mk_listing_media lm WHERE lm.listing_id = l.id) AS pending_photos, " +
+        "(SELECT COUNT(*) FROM mk_listing o WHERE o.vendor_id = l.vendor_id " +
+        "AND o.id != l.id AND o.status = 'published' AND o.published_at IS NOT NULL) AS has_published " +
+        "FROM mk_listing l WHERE l.status = 'pending' OR l.revision_status = 'pending' " +
+        "ORDER BY l.updated_at LIMIT " +
         SOURCE_LIMIT,
     )
     .all<ListingQueueRow>();
   for (const listing of listings.results.slice(0, SOURCE_LIMIT)) {
     /* سطر القائمة (6.1 أ): «مورد جديد» أو «تعديل لإعلان منشور»، وعدد
      * الصور؛ والإعلان الجديد من مورد منشور له من قبل سطره الصادق. */
-    const isRevision =
-      listing.revision_status === "submitted" || listing.revision_status === "renewal_requested";
+    const isRevision = listing.revision_status === "pending";
     const lineKind = isRevision
       ? "تعديل لإعلان منشور"
       : Number(listing.has_published) > 0
@@ -233,7 +235,7 @@ async function readMarketListings(db: Db, rows: AdminAwaitingRow[]): Promise<voi
       subject: `الإعلان · ${listing.title}`,
       line: photos > 0 ? `${lineKind} · ${photos} صور` : lineKind,
       count: photos > 0 ? photos : null,
-      href: "/admin/market/review",
+      href: "/admin/market?tab=listings",
       targetId: listing.id,
     });
   }
@@ -248,21 +250,25 @@ interface MediaQueueRow {
 }
 
 async function readMarketMedia(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
-  /* طابور الصور المنفصل يبقى للصور المضافة إلى إعلان منشور فقط (أ.5/أ.4):
-   * صور الإعلان قيد المراجعة داخل صفه، والمعلّقة بلا إعلان صفوفها
-   * الخاصة — مجموعة واحدة لكل إعلان بعدد صورها. */
+  /* السوق الجديد (الموجة 8 الخطوة 2): الصور ترتدي مع مراجعة الإعلان
+   * (مسودة أو نسخة معدلة) داخل صفه — والتدفق القديم لا يضيف صوراً
+   * لمنشور بلا نسخة؛ فالطابور المنفصل (أ.5/أ.4) يبقى للمعلقة بلا
+   * إعلان وحدها — رفع مهجور ينتظر التنظيف، والصور على منشور محافظة
+   * الحالة إن وجدت (لم يعد له تدفق إضافة مباشرة). الغرض
+   * market_listing_media القائم والتجميع دفعة واحدة لكل إعلان (حالة
+   * الصف ماتت مع موافقة الصور القديمة). */
   const media = await db
     .prepare(
       "SELECT lm.listing_id, l.title, l.status, COUNT(*) AS n, MIN(m.created_at) AS first_at " +
-        "FROM media_object m JOIN listing_media lm ON lm.media_id = m.id " +
-        "LEFT JOIN supplier_listing l ON l.id = lm.listing_id " +
-        "WHERE m.status = 'pending' AND m.purpose = 'market_listing_media' " +
+        "FROM media_object m JOIN mk_listing_media lm ON lm.media_id = m.id " +
+        "LEFT JOIN mk_listing l ON l.id = lm.listing_id " +
+        "WHERE m.purpose = 'market_listing_media' " +
         "GROUP BY lm.listing_id, l.title, l.status",
     )
     .all<MediaQueueRow>();
   for (const mediaRow of media.results.slice(0, SOURCE_LIMIT)) {
-    /* صور الإعلان قيد المراجعة (غير المنشور) داخل صف الإعلان نفسه لا هنا. */
-    if (mediaRow.listing_id !== null && mediaRow.status !== "approved_for_publish") continue;
+    /* صور الإعلان قيد المراجعة داخل صفه — لا صف منفصل له. */
+    if (mediaRow.listing_id !== null && mediaRow.status !== "published") continue;
     const photos = Number(mediaRow.n);
     rows.push({
       id: `market.listing.photos:${mediaRow.listing_id ?? "unattached"}`,
@@ -275,7 +281,7 @@ async function readMarketMedia(db: Db, rows: AdminAwaitingRow[]): Promise<void> 
       subject: mediaRow.listing_id === null ? "صور بلا إعلان" : `الإعلان · ${mediaRow.title ?? "—"}`,
       line: `${photos} صور جديدة`,
       count: photos,
-      href: "/admin/market/review",
+      href: "/admin/market?tab=listings",
       targetId: mediaRow.listing_id ?? "",
     });
   }
@@ -290,14 +296,16 @@ interface ReportQueueRow {
 }
 
 async function readMarketReports(db: Db, rows: AdminAwaitingRow[]): Promise<void> {
-  /* بلاغات مراجعة السوق المفتوحة — عنصر واحد لكل إعلان بعدد بلاغاته،
-   * وفئته 1 إن كان أحد بلاغاته «احتيال» وإلا 3 (6.1 د وأ.4). */
+  /* السوق الجديد (الموجة 8 الخطوة 2): البلاغات المفتوحة من mk_report
+   * بالتجميع بالإعلان نفسه (عنصر واحد لكل إعلان بعدد بلاغاته — فهرس
+   * uq_mk_report_reporter_listing يجعل بلاغاً واحداً لكل حساب لإعلان)
+   * وفئته 1 إن كان أحد بلاغاته «احتيالاً» وإلا 3 (6.1 د وأ.4). */
   const reports = await db
     .prepare(
-      "SELECT r.object_id, l.title, COUNT(*) AS n, MIN(r.created_at) AS first_at, " +
+      "SELECT r.listing_id AS object_id, l.title, COUNT(*) AS n, MIN(r.created_at) AS first_at, " +
         `MAX(CASE WHEN r.reason IN (${FRAUD_REPORT_REASONS.map(() => "?").join(",")}) THEN 1 ELSE 0 END) AS has_fraud ` +
-        "FROM market_report r LEFT JOIN supplier_listing l ON l.id = r.object_id " +
-        "WHERE r.status = 'open' GROUP BY r.object_id, l.title ORDER BY first_at LIMIT " +
+        "FROM mk_report r LEFT JOIN mk_listing l ON l.id = r.listing_id " +
+        "WHERE r.status = 'open' GROUP BY r.listing_id, l.title ORDER BY first_at LIMIT " +
         SOURCE_LIMIT,
     )
     .bind(...FRAUD_REPORT_REASONS)
@@ -316,7 +324,7 @@ async function readMarketReports(db: Db, rows: AdminAwaitingRow[]): Promise<void
       subject: `الإعلان · ${report.title ?? report.object_id}`,
       line: `${count} بلاغات` + (hasFraud ? " · فيه احتيال" : ""),
       count,
-      href: "/admin/market/review",
+      href: "/admin/market?tab=reports",
       targetId: report.object_id,
     });
   }

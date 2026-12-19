@@ -73,8 +73,12 @@ interface DeleteCounts {
   favoritesDeleted: number;
   projectProfilesDeleted: number;
   routeRequestsDeleted: number;
-  supplierListingsArchived: number;
-  supplierProfilesTombstoned: number;
+  /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 2: التبديل): سلوك الحذف
+   * نفسه على mk_* — إعلاناته ← deleted، وحفظه (mk_saved)، وتنبيهاته
+   * (mk_user_market_state)، ورقم المورد (mk_vendor_phone). */
+  marketListingsDeleted: number;
+  vendorPhonesDeleted: number;
+  marketStateDeleted: number;
   driverProfilesTombstoned: number;
 }
 
@@ -169,8 +173,9 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
     favoritesDeleted: 0,
     projectProfilesDeleted: 0,
     routeRequestsDeleted: 0,
-    supplierListingsArchived: 0,
-    supplierProfilesTombstoned: 0,
+    marketListingsDeleted: 0,
+    vendorPhonesDeleted: 0,
+    marketStateDeleted: 0,
     driverProfilesTombstoned: 0,
   };
 
@@ -216,22 +221,32 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       .bind(now, now, identityId)
       .run(),
   );
-  counts.supplierListingsArchived = await countChanged(
+  /* السوق الجديد (سوق Micro — الموجة 8 الخطوة 2): سلوك الحذف
+   * نفسه على mk_* (أمر wave-8.md): إعلاناته كلها ← 'deleted' (الحالة
+   * النهائية الحافظة للصفوف — بديل الأرشفة القديمة؛ التصفح لا يعرض
+   * deleted أبداً)، وحفظه (mk_saved) وتنبيهاته (mk_user_market_state) ورقم
+   * المورد (mk_vendor_phone) تُمسح — الخاص به وحده. صف mk_vendor نفسه يبقى
+   * شاهد قبر: مفاتيح إعلاناته المحذوفة تشير إليه (نفس دور صف
+   * supplier_profile المُعلم removed القديم). */
+  counts.marketListingsDeleted = await countChanged(
     await database
       .prepare(
-        "UPDATE supplier_listing SET status = 'archived', hidden_at = COALESCE(hidden_at, ?), updated_at = ? " +
-          "WHERE supplier_profile_id IN (SELECT id FROM supplier_profile WHERE identity_id = ?) AND status != 'archived'",
+        "UPDATE mk_listing SET status = 'deleted', deleted_at = COALESCE(deleted_at, ?), updated_at = ? " +
+          "WHERE vendor_id IN (SELECT id FROM mk_vendor WHERE identity_id = ?) AND status != 'deleted'",
       )
       .bind(now, now, identityId)
       .run(),
   );
-  counts.supplierProfilesTombstoned = await countChanged(
+  counts.vendorPhonesDeleted = await countChanged(
     await database
       .prepare(
-        "UPDATE supplier_profile SET status = 'removed', removed_at = ?, updated_at = ? WHERE identity_id = ? AND status != 'removed'",
+        "DELETE FROM mk_vendor_phone WHERE vendor_id IN (SELECT id FROM mk_vendor WHERE identity_id = ?)",
       )
-      .bind(now, now, identityId)
+      .bind(identityId)
       .run(),
+  );
+  counts.marketStateDeleted = await countChanged(
+    await database.prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(identityId).run(),
   );
 
   /* الخاص بالمحسوب وحده — يُحذف. */
@@ -253,8 +268,10 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
   counts.askUsageDeleted = await countChanged(
     await database.prepare("DELETE FROM ask_daily_usage WHERE identity_id = ?").bind(identityId).run(),
   );
+  /* الموجة 8 الخطوة 2: المحفوظات من mk_saved (الجديد) بدل
+   * market_saved_item القديم — المعنى نفسه (خاص بالمحسوب وحده). */
   counts.savedItemsDeleted = await countChanged(
-    await database.prepare("DELETE FROM market_saved_item WHERE identity_id = ?").bind(identityId).run(),
+    await database.prepare("DELETE FROM mk_saved WHERE identity_id = ?").bind(identityId).run(),
   );
   counts.adminMembershipDeleted = await countChanged(
     await database.prepare("DELETE FROM network_membership WHERE identity_id = ?").bind(identityId).run(),

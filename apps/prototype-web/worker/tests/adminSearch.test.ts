@@ -74,7 +74,8 @@ async function searchFor(q: string, cookie = adminCookie): Promise<Response> {
   return apiGet(worker, cookie, `/api/admin/search?q=${encodeURIComponent(q)}`);
 }
 
-/** مورد كامل بإعلان منشور — نفس إنشاء طابور المراجعة القائم. */
+/** مورد كامل بإعلان منشور — الموجة 8 الخطوة 2:
+ * بذر مباشر على mk_* (نمط مواجهات الموجة 7). */
 async function seedPublishedVendor(): Promise<{
   cookie: string;
   identityId: string;
@@ -84,42 +85,30 @@ async function seedPublishedVendor(): Promise<{
   const vendor = await signInAs(worker, { sub: "search-vendor", email: "search-vendor@example.test" });
   const cookie = vendor.cookieHeader;
   const workspaceId = await createWorkspace(worker, cookie, "مشروع مورد البحث");
-  const profile = await apiPost(worker, cookie, "/api/market/vendor/profile", {
-    displayName: "مورد البحث",
-    contactPhone: "+962790555099",
-    governorate: "عمان",
-    supplierType: "manufacturer",
-    deliveryOption: "pickup_only",
-    termsAccepted: true,
-    workspaceId,
-  });
-  expect(profile.status).toBe(201);
-  const created = await apiPost(worker, cookie, "/api/market/vendor/listings", {
-    title: "إعلان البحث المنشور",
-    category: "packaging",
-    governorate: "عمان",
-    description: "وصف مادة كافٍ للطول المطلوب في اختبار الخطوة الخامسة.",
-    contactType: "phone",
-    contactValue: "+962790555099",
-    pricing: { mode: "fixed", priceMicroJod: "1500000", basis: { units: "1", unit: "حبة" } },
-    quantity: { unit: "حبة", minQuantityMilli: "1000", stepMilli: "500", unpacked: true },
-  });
-  expect(created.status).toBe(201);
-  const listingId = ((await created.json()) as { listing: { id: string } }).listing.id;
-  const submit = await apiPost(worker, cookie, `/api/market/vendor/listings/${listingId}/submit`, {});
-  expect(submit.status).toBe(200);
-  const approve = await apiPost(worker, adminCookie, `/api/market/review/listing/${listingId}`, {
-    action: "approve",
-    verificationCall: { done: true, note: "اتصال تحقق" },
-  });
-  expect(approve.status).toBe(200);
   const db = await rawDb(worker);
-  const status = await db
-    .prepare("SELECT status FROM supplier_listing WHERE id = ?")
-    .bind(listingId)
-    .first<{ status: string }>();
-  expect(status?.status).toBe("approved_for_publish");
-  return { cookie, identityId: await identityIdOf("search-vendor@example.test"), listingId, workspaceId };
+  await db
+    .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+    .run();
+  const identityId = (await db
+    .prepare("SELECT id FROM network_identity WHERE email = ?")
+    .bind("search-vendor@example.test")
+    .first<{ id: string }>())!.id;
+  await db
+    .prepare(
+      "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) " +
+        "VALUES ('vnd_search', ?, 'مورد البحث', 'manufacturer', 't1', 'none', 'new', 1, 1)",
+    )
+    .bind(identityId)
+    .run();
+  const listingId = "lst_search_pub";
+  await db
+    .prepare(
+      "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) " +
+        "VALUES ('lst_search_pub', 'vnd_search', 'إعلان البحث المنشور', 'إعلان البحث المنشور', 1, 'published', 'fixed', '1.500', 'حبة', '0790555099', 'same', ?, ?, ?, ?)",
+    )
+    .bind(Date.now(), Date.now(), Date.now(), Date.now())
+    .run();
+  return { cookie, identityId, listingId, workspaceId };
 }
 
 describe("نقطة البحث الخادمية — المدير وحده وتفسير المدخل وحدوده", () => {
@@ -253,15 +242,16 @@ describe("نقطة البحث الخادمية — المدير وحده وتف�
     expect(peopleBody.people).toHaveLength(5);
     expect(peopleBody.people[0]!.displayName).toBe("مطابق تام");
     expect(peopleBody.people[0]!.exact).toBe(true);
-    /* ستة إعلانات ببادئة معرّف واحدة — خمسة تعود والتامة أولاً. */
+    /* ستة إعلانات ببادئة معرّف واحدة — خمسة تعود والتامة أولاً —
+     * بذر مباشر على mk_listing (الموجة 8 الخطوة 2). */
     const prefix = listingId.slice(0, -4);
     for (let index = 0; index < 6; index += 1) {
       await db
         .prepare(
-          "INSERT INTO supplier_listing (id, supplier_profile_id, identity_id, title, category, governorate, description, work_copy_json, status, revision_status, price_mode, price_micro_jod, price_basis_json, quantity_unit, min_quantity_milli, quantity_step_milli, availability_status, availability_confirmed_at, freshness_state, contact_channel_json, created_at, updated_at) " +
-            "VALUES (?, (SELECT id FROM supplier_profile WHERE identity_id = ? LIMIT 1), ?, ?, 'packaging', 'عمان', 'وصف', '{}', 'draft', 'none', 'fixed', '1000000', NULL, 'حبة', '1000', '500', 'available', 1000, 'fresh', '{}', 1000, 1000)",
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, created_at, updated_at) " +
+            "VALUES (?, 'vnd_search', ?, ?, 1, 'draft', 'fixed', '1.000', 'حبة', 1000, 1000)",
         )
-        .bind(`${prefix}${index.toString(16).padStart(4, "0")}`, vendorId, vendorId, `إعلان حد ${index}`)
+        .bind(`${prefix}${index.toString(16).padStart(4, "0")}`, `إعلان حد ${index}`, `إعلان حد ${index}`)
         .run();
     }
     const listingSearch = await searchFor(prefix);
@@ -481,91 +471,84 @@ describe("عرض الحجز للقراءة ونقطة الشخص", () => {
   );
 });
 
-describe("«أوقف الإعلان» و«أعد الإعلان» — السبب إلزامي والإعادة CAS على ما نُشر", () => {
+describe("إيقاف الإعلان وإعادته من الشاشة الجديدة — السبب إلزامي والإعادة CAS على ما نُشر", () => {
+  /* الموجة 8 الخطوة 2: قرارا الإيقاف/الإعادة صارا
+   * من شاشة الإدارة الجديدة
+   * (/api/admin/market-v2/listings/:id/suspend
+   * و/unsuspend على
+   * mk_listing) — نفس
+   * العقد: السبب
+   * إلزامي
+   * (400)؛ والإيقاف
+   * يعمل على
+   * المنشور
+   * حصراً
+   * (409
+   * على
+   * غيره)؛
+   * والإعادة
+   * CAS
+   * على
+   * الموقوف. */
   it(
-    "بلا سبب 400، وبسبب ADMIN_REASON_MIN مقبول، والإعادة لا تقفز فوق بوابة النشر",
+    "بلا سبب 400، وبسبب ADMIN_REASON_MIN مقبول، والإعادة CAS ولا تقفز فوق بوابة النشر",
     { timeout: 60_000 },
     async () => {
-      const { listingId } = await seedPublishedVendor();
-      const decide = (action: string, reason?: string) =>
-        apiPost(worker, adminCookie, `/api/market/review/listing/${listingId}`, {
-          action,
-          ...(reason === undefined ? {} : { reason }),
-        });
-      /* بلا سبب: رفض صادق للإيقاف وللإعادة معاً (أ.14 قرار 3). */
-      expect((await decide("admin_suspend")).status).toBe(400);
-      expect((await decide("unsuspend")).status).toBe(400);
-      /* الإيقاف بسب ADMIN_REASON_MIN (3 أحرف) مقبول. */
-      const suspended = await decide("admin_suspend", "سبب");
+      await seedPublishedVendor();
+      const listingId = "lst_search_pub";
+      const decide = (path: string, body?: Record<string, unknown>) =>
+        apiPost(worker, adminCookie, `/api/admin/market-v2/listings/${listingId}/${path}`, body ?? {});
+      /* بلا سبب: رفض صادق للإيقاف. */
+      expect((await decide("suspend")).status).toBe(400);
+      /* الإيقاف بسبب قصير مقبول (سبب = 3 أحرف). */
+      const suspended = await decide("suspend", { reason: "سبب" });
       expect(suspended.status).toBe(200);
       const db = await rawDb(worker);
       const row = await db
-        .prepare("SELECT status, review_reason FROM supplier_listing WHERE id = ?")
+        .prepare("SELECT status, admin_reason FROM mk_listing WHERE id = ?")
         .bind(listingId)
-        .first<{ status: string; review_reason: string }>();
+        .first<{ status: string; admin_reason: string | null }>();
       expect(row?.status).toBe("admin_suspended");
-      expect(row?.review_reason).toBe("سبب");
-      /* الإعادة على غير الموقوف 409 (حارس CAS). */
-      expect((await decide("unsuspend", "سبب الإعادة")).status).toBe(200);
-      expect((await decide("unsuspend", "سبب الإعادة")).status).toBe(409);
+      expect(row?.admin_reason).toBe("سبب");
+      /* الإعادة مرة تعمل، ومرة ثانية 409 (حارس CAS). */
+      expect((await decide("unsuspend")).status).toBe(200);
+      expect((await decide("unsuspend")).status).toBe(409);
       const restored = await db
-        .prepare("SELECT status FROM supplier_listing WHERE id = ?")
+        .prepare("SELECT status FROM mk_listing WHERE id = ?")
         .bind(listingId)
         .first<{ status: string }>();
-      expect(restored?.status).toBe("approved_for_publish");
-      /* السطران في السجل: الإيقاف والإعادة بسببَيهما. */
+      expect(restored?.status).toBe("published");
+      /* السطران في السجل: الإيقاف ثم الإعادة على mk_listing. */
       const auditRows = await db
         .prepare(
-          "SELECT action, meta_json FROM network_audit_event WHERE object_type = 'supplier_listing' AND object_id = ? " +
+          "SELECT action FROM network_audit_event WHERE object_type = 'mk_listing' AND object_id = ? " +
             "ORDER BY id DESC LIMIT 2",
         )
         .bind(listingId)
-        .all<{ action: string; meta_json: string | null }>();
+        .all<{ action: string }>();
       expect(auditRows.results.map(row => row.action)).toEqual([
-        "review_listing_unsuspend",
-        "review_listing_admin_suspend",
+        "market_admin_listing_unsuspend",
+        "market_admin_listing_suspend",
       ]);
-      expect(auditRows.results.every(row => row.meta_json?.includes("سبب"))).toBe(true);
-      /* إعلان لم يُنشر قط لا يعود بالإعادة فوق بوابة النشر. */
-      const vendor = await signInAs(worker, { sub: "search-uvendor", email: "search-uvendor@example.test" });
-      const uw = await createWorkspace(worker, vendor.cookieHeader, "مشروع مورد غير منشور");
-      await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
-        displayName: "مورد غير منشور",
-        contactPhone: "+962790555098",
-        governorate: "عمان",
-        supplierType: "manufacturer",
-        deliveryOption: "pickup_only",
-        termsAccepted: true,
-        workspaceId: uw,
-      });
-      const created = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/listings", {
-        title: "إعلان غير منشور",
-        category: "packaging",
-        governorate: "عمان",
-        description: "وصف مادة كافٍ للطول المطلوب في اختبار الخطوة الخامسة.",
-        contactType: "phone",
-        contactValue: "+962790555098",
-        pricing: { mode: "fixed", priceMicroJod: "1500000", basis: { units: "1", unit: "حبة" } },
-        quantity: { unit: "حبة", minQuantityMilli: "1000", stepMilli: "500", unpacked: true },
-      });
-      const unPublishedId = ((await created.json()) as { listing: { id: string } }).listing.id;
-      await apiPost(worker, adminCookie, `/api/market/review/listing/${unPublishedId}`, {
-        action: "admin_suspend",
-        reason: "سبب الإيقاف",
-      });
-      const neverPublished = await apiPost(
+      /* إعلان مسودة لم تنشر: الإيقاف/الإعادة 409 حارسان
+       * للبوابة — بذر مسودة مباشراً. */
+      const db2 = await rawDb(worker);
+      await db2
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, created_at, updated_at) " +
+            "VALUES ('lst_search_draft', 'vnd_search', 'إعلان مسودة', 'إعلان مسودة', 1, 'draft', 'fixed', '1.000', 'حبة', 1000, 1000)",
+        )
+        .run();
+      const draftSuspend = await apiPost(
         worker,
         adminCookie,
-        `/api/market/review/listing/${unPublishedId}`,
-        {
-          action: "unsuspend",
-          reason: "سبب الإعادة",
-        },
+        "/api/admin/market-v2/listings/lst_search_draft/suspend",
+        { reason: "سبب الإيقاف" },
       );
-      expect(neverPublished.status).toBe(409);
+      expect(draftSuspend.status).toBe(409);
       expect(
-        ((await neverPublished.json()) as { error: { details?: { reason?: string } } }).error.details?.reason,
-      ).toBe("listing_never_published");
+        ((await draftSuspend.json()) as { error: { details?: { reason?: string } } }).error.details?.reason,
+      ).toBe("listing_state_draft");
     },
   );
 });
@@ -575,32 +558,16 @@ describe("فلتر الشخص في السجل", () => {
     const { identityId: vendorId } = await seedPublishedVendor();
     const other = await signInAs(worker, { sub: "search-other", email: "search-other@example.test" });
     const otherId = await identityIdOf("search-other@example.test");
-    /* ثلاثة قرارات عن الشخص نفسه: هويته ومورده وإعلانه. */
+    /* ثلاثة قرارات عن الشخص نفسه: هويته (للشخص الآخر) وإعلانه —
+     * الموجة 8 الخطوة 2: قرار السوق من شاشة الإدارة الجديدة
+     * (market_admin_listing_suspend على mk_listing). */
     await apiPost(worker, adminCookie, `/api/admin/panel/identities/${otherId}/suspend`, {
       reason: "سبب اختبار الفلتر",
     });
     await apiPost(worker, adminCookie, `/api/admin/panel/identities/${otherId}/lift-suspension`, {
       reason: "سبب اختبار الفلتر",
     });
-    const db = await rawDb(worker);
-    const profileId = (
-      await db
-        .prepare("SELECT id FROM supplier_profile WHERE identity_id = ?")
-        .bind(vendorId)
-        .first<{ id: string }>()
-    )?.id;
-    await apiPost(worker, adminCookie, `/api/market/review/profile/${profileId}`, {
-      action: "suspend",
-      reason: "سبب إيقاف مورد الفلتر",
-    });
-    const listingId = (
-      await db
-        .prepare("SELECT id FROM supplier_listing WHERE supplier_profile_id = ?")
-        .bind(profileId!)
-        .first<{ id: string }>()
-    )?.id;
-    await apiPost(worker, adminCookie, `/api/market/review/listing/${listingId}`, {
-      action: "admin_suspend",
+    await apiPost(worker, adminCookie, `/api/admin/market-v2/listings/lst_search_pub/suspend`, {
       reason: "سبب إيقاف إعلان الفلتر",
     });
     /* فلتر الشخص: قرارات المورد الثلاثة كلها (هويته عبر الإيقاف لاحقاً
@@ -609,8 +576,7 @@ describe("فلتر الشخص في السجل", () => {
       await apiGet(worker, adminCookie, `/api/admin/audit?person=${vendorId}`)
     ).json()) as { events: { action: string; objectId: string }[] };
     const vendorActions = vendorLog.events.map(event => event.action);
-    expect(vendorActions).toContain("review_profile_suspend");
-    expect(vendorActions).toContain("review_listing_admin_suspend");
+    expect(vendorActions).toContain("market_admin_listing_suspend");
     expect(vendorLog.events.every(event => event.objectId !== null)).toBe(true);
     /* الشخص الآخر: قراراته وحده (إيقاف هويته ورفعه) ولا قرار للمورد. */
     const otherLog = (await (
@@ -619,7 +585,6 @@ describe("فلتر الشخص في السجل", () => {
     const otherActions = otherLog.events.map(event => event.action);
     expect(otherActions).toContain("identity_suspended");
     expect(otherActions).toContain("identity_suspension_lifted");
-    expect(otherActions).not.toContain("review_profile_suspend");
-    expect(otherActions).not.toContain("review_listing_admin_suspend");
+    expect(otherActions).not.toContain("market_admin_listing_suspend");
   });
 });
