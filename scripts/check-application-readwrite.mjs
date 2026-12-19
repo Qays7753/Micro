@@ -298,6 +298,11 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "market/marketVerification.ts",
   "market/strings/wave6Ar.ts",
   "market/strings/wave6Keys.ts",
+  /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 0، نفس-الـPR 19/12/2026):
+   * كتالوج نصوص شاشة الإدارة المفصل (strings/wave7Keys.ts و
+   * strings/wave7Ar.ts — DOC-034: قراءة صرفة بلا أي كتابة تخزين محلي). */
+  "market/strings/wave7Ar.ts",
+  "market/strings/wave7Keys.ts",
   /* EX-D18 (2026-11-12): بيت الشبكة — عميل BFF نفس الأصل بلا أي كتابة تخزين محلي.
    * EX-D21 (DOC-037، Phase B — 2026-11-14): خدمة Ask Micro — قراءة حالة/سياق
    * وإرسال سؤال عبر الباب نفسه؛ لا كتابة محلية إطلاقًا.
