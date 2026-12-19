@@ -42,7 +42,9 @@ export async function recomputeTrust(db: Db, vendorId: string, now: number): Pro
   const [acceptedRow, reportRow, vendorRow] = await Promise.all([
     db
       .prepare(
-        "SELECT COUNT(*)::int AS n FROM mk_listing WHERE vendor_id = ? AND status <> 'deleted' AND published_at IS NOT NULL",
+        /* الموجة 7 (أمر wave-7.md الخطوة 1): الإيقاف الإداري قرار إداري يخفض
+         * (§17.3) — الإعلان الموقوف من الإدارة لا يُعد «مقبولاً» قائماً. */
+        "SELECT COUNT(*)::int AS n FROM mk_listing WHERE vendor_id = ? AND status NOT IN ('deleted', 'admin_suspended') AND published_at IS NOT NULL",
       )
       .bind(vendorId)
       .first<{ n: number }>(),

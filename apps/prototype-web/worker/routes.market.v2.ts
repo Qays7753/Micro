@@ -47,6 +47,7 @@ import {
 } from "./api/marketMyListingsV2.ts";
 import { savedListGetV2, savedRemoveV2 } from "./api/marketSavedV2.ts";
 import { notificationsGetV2, notificationsReadV2 } from "./api/marketNotificationsV2.ts";
+import { registerMarketAdminV2Routes } from "./api/marketAdminV2.ts";
 import { vendorVerificationPostV2 } from "./api/marketVerificationV2.ts";
 import { installInviteGetV2, installInvitePostV2 } from "./api/marketInstallInviteV2.ts";
 import { command } from "./commands.ts";
@@ -296,4 +297,11 @@ export function registerMarketV2Routes(router: ApiRouter): void {
       moduleGated("market", (ctx, auth) => installInvitePostV2(ctx, auth)),
     ),
   );
+  // Market v2 ADMIN endpoints (wave 7 — docs/market/orders/wave-7.md §1):
+  // the admin review screen's own endpoints under /api/admin/market-v2/* —
+  // registered in their own file in the adminDeliveryGated pattern (requireAdmin
+  // alone; no module gate and no admin-business guard — the administration is
+  // the actor). The old /api/admin/market/* review routes stay untouched until
+  // wave 8 (governing rule).
+  registerMarketAdminV2Routes(router);
 }
