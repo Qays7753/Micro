@@ -150,7 +150,11 @@ export async function removeMedia(ctx: RouteContext, auth: AuthenticatedContext)
   // honestly with a 409 instead of a 500).
   const referenced = await db(ctx)
     .prepare(
-      "SELECT (SELECT COUNT(*) FROM listing_media WHERE media_id = ?) + " +
+      /* الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوتان 2 و4):
+       * المرفقات الحية من mk_listing_media (الجدول القديم listing_media
+       * أسقطه ترحيل 0038 مع مخطط السوق القديم) — إعادة توجيه الخطوة 2
+       * فاتت هذا المرجع فكشفه CI فوق السلسلة الكاملة بـ0038. */
+      "SELECT (SELECT COUNT(*) FROM mk_listing_media WHERE media_id = ?) + " +
         "(SELECT COUNT(*) FROM driver_evidence WHERE media_id = ?) + " +
         "(SELECT COUNT(*) FROM driver_vehicle WHERE ownership_proof_media_id = ?) + " +
         /* الموجة 6 (سوق Micro — S-04): وثيقة التوثيق القائمة محكومة بالمراجعة —
