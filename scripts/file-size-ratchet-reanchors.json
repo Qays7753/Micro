@@ -19164,6 +19164,25 @@
         "trigger": "market wave-7 step 0 — the admin strings catalog files entering the read corpus",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave7-2026-12-19-readwrite-corpus-service-row",
+      "date": "2026-12-19",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 500,
+        "band": "WATCH"
+      },
+      "reason": "the wave-7 step-2 read-like corpus registration: the new client admin market service (admin/marketAdminService.ts — reads and idempotent-keyed HTTP commands over /api/admin/market-v2/* with zero browser-storage writes) joins the guarded read corpus with its dated classification, same documented same-PR rule as every wave's service additions before it (covering the full baseline growth 414→500; the step-0 catalog entry before it covered 414→492)",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 2 — the client admin market service entering the read corpus",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }
