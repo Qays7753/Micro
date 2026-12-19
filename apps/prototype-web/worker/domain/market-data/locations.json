@@ -1,5 +1,5 @@
 {
-  "source": "docs/market/data/locations-index-opensooq.md (copied verbatim, 14 cities / 708 areas incl. «أخرى» each)؛ أُضيفت الأسماء اللاتينية من reviews قبل الموجة 8 (MK-06)، ورُوجعت الإملاءات (MK-08: «الدمينا» و«الدمينه» ← «الدمينة») في 19/12/2026.",
+  "source": "docs/market/data/locations-index-opensooq.md (copied verbatim, 14 cities / 707 areas (بعد دمج MK-08) incl. «أخرى» each)؛ أُضيفت الأسماء اللاتينية من reviews قبل الموجة 8 (MK-06)، ورُوجعت الإملاءات (MK-08: «الدمينا» و«الدمينه» ← «الدمينة») في 19/12/2026.",
   "cities": [
     {
       "nameAr": "عمان",

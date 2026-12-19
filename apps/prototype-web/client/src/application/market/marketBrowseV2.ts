@@ -216,7 +216,7 @@ interface MarketCitiesResponse {
   cities: MarketCityDto[];
 }
 
-/* القائمة الكاملة (14 مدينة و708 مناطق) تُحمَّل مرة وتُحفظ في الذاكرة
+/* القائمة الكاملة (14 مدينة و707 مناطق) تُحمَّل مرة وتُحفظ في الذاكرة
  * (M-08 «الأداء») — وعدٌ واحد مشترك لكل طلباتها فلا تكرار ولا سباق. */
 let citiesCache: MarketCityDto[] | null = null;
 let citiesPromise: Promise<MarketCityDto[]> | null = null;
