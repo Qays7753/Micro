@@ -114,6 +114,14 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * أي كتابة تخزين محلي؛ صنّفت في نفس-الـPR الذي أدخلها (قاعدة الحارس
    * — امتداد بيت المشرف القارئ نفسه). */
   "admin/adminSearchService.ts",
+  /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 2، نفس-الـPR 19/12/2026):
+   * خدمة شاشة مراجعة السوق العميلية — قراءاتها (العدّادات والقوائم الثلاث
+   * والتفاصيل والبلاغات والتوثيق والأقسام) وأوامر قراراتها (الإعلان
+   * والإيقاف وفكّه والبلاغ والتوثيق والقسم وخصائصه) كلها عبر باب الشبكة
+   * بمفاتيح تكرار فوق /api/admin/market-v2/* بلا أي كتابة تخزين محلي؛
+   * صنّفت في نفس-الـPR الذي أدخلها (قاعدة الحارس — امتداد بيت المشرف
+   * القارئ نفسه). */
+  "admin/marketAdminService.ts",
   /* الملحق §10.2 (DOC-041/WS-251 — أمر المالك 2026-11-22): بيت اسأل Micro —
    * القراءة عبر الباب ask/index.ts (إعادة تصنيف مؤرخة 2026-11-22: الخدمتان
    * المحذوفتان askFinancialDraftService وaskHistoryService غادرتا الجسم
@@ -202,6 +210,107 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "market/index.ts",
   "market/marketEstimate.ts",
   "market/marketService.ts",
+  /* الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوتان 2-4،
+   * نفس-الـPR 14/12/2026): سبعة ملفات قرائية جديدة لبيت السوق — خدمة
+   * التصفح v2 (marketBrowseV2.ts: قراءات GET عبر باب الشبكة حصرًا)،
+   * وعمليات البحث الأخيرة على الجهاز (marketRecentSearches.ts: سجل محلي
+   * ضيق بثمانية عناصر عبر localStorage مباشرة — حد RV2 نفسه المسجل
+   * لـdiagnostics المحلي، R11-W1A-NF-001؛ بلا أي فعل كتابة بمعجم المنع)،
+   * والتوأم النصي marketText.ts (تطبيع صرف بلا حالة)، وmarketUnits.ts
+   * (صيغ الوحدات من الكتالوج)، وثلاثية كتالوج النصوص strings/{keys,ar,
+   * index}.ts (مفاتيح وقيم عربية ثابتة وباب بحث فاشلًا مغلقًا — نمط بيت
+   * مانج M1.8/M1.9a وبيت ديليفري نفسه)؛ صنّفت بتصنيف مؤرخ نفس-الـPR
+   * وفق قاعدة D-04/R10A-F-019. */
+  /* الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 3،
+   * نفس-الـPR 14/12/2026): حالة الفلاتر المطبقة في رابط الصفحة — قراءة
+   * وكتابة URLSearchParams وتسمية القيم للرقائق، بلا أي كتابة تخزين
+   * (الرابط وحده الحالة — §10.2-7)؛ صنّفت في نفس الـPR الذي أدخلها. */
+  "market/marketFilters.ts",
+  "market/marketBrowseV2.ts",
+  "market/marketRecentSearches.ts",
+  "market/marketText.ts",
+  "market/marketUnits.ts",
+  /* الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4،
+   * نفس-الـPR 18/12/2026): مدقق التحديث السريع الفاصل (فصل DOC-034 عن
+   * ملف التحقق) — مدخل نقي بلا أي كتابة تخزين؛ صنّف بتصنيف مؤرخ
+   * نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
+  "market/marketValidationQuick.ts",
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوتان 1 و3،
+   * نفس-الـPR 16/12/2026): ملفان قرائيان جديدان لبيت السوق — خدمة
+   * التفاصيل والتواصل v2 (marketDetailV2.ts: قراءات GET وأوامر POST عبر
+   * باب الشبكة حصراً بلا أي كتابة تخزين) وسجل الرقم المحفوظ على الجهاز
+   * (marketContactPhone.ts: قراءة وكتابة localStorage مباشرة بنمط سجل
+   * البحث نفسه — حد RV2 المسجل في حارس التشخيص R11-W1A-NF-001؛ لا فعل
+   * كتابة بمعجم المنع)؛ صنّفا بتصنيف مؤرخ نفس-الـPR وفق قاعدة
+   * D-04/R10A-F-019. */
+  "market/marketDetailV2.ts",
+  "market/marketContactPhone.ts",
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 3،
+   * نفس-الـPR 16/12/2026): الملف القرائي الثالث لخطوة الصفحة — علامة
+   * المشاهدات في الجلسة (marketListingViews.ts: قراءة وكتابة sessionStorage
+   * مباشرة بنمط الرقم المحفوظ نفسه — حد RV2 المسجل في حارس التشخيص
+   * R11-W1A-NF-001؛ لا فعل كتابة بمعجم المنع)؛ صنّف بتصنيف مؤرخ
+   * نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
+  "market/marketListingViews.ts",
+  /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 4،
+   * نفس-الـPR 16/12/2026): ملفان قرائيان جديدان لخطوة المسارات الأربعة
+   * — الفعل المعلّق بعد الدخول (marketPendingAction.ts: قراءة وكتابة
+   * sessionStorage بنمط علامة المشاهدات نفسها — حد RV2 المسجل) وعلامة
+   * ورقة الوصول لليوم (marketReachability.ts: قراءة وكتابة localStorage
+   * بنمط الرقم المحفوظ نفسه)؛ صنّفا بتصنيف مؤرخ نفس-الـPR وفق قاعدة
+   * D-04/R10A-F-019. */
+  "market/marketPendingAction.ts",
+  "market/marketReachability.ts",
+  /* الموجة 4 (سوق Micro — أمر docs/market/orders/wave-4.md الخطوة 2،
+   * نفس-الـPR 16/12/2026): ثلاثة ملفات جديدة — خدمة المحرر
+   * (marketEditor.ts: قراءات GET وأوامر POST عبر باب الشبكة حصراً) وقواعد
+   * التحقق النقية (marketValidation.ts: نقية بلا أي وصول) والتصغير على
+   * الجهاز (marketImageResize.ts: canvas DOM لا تخزين)؛ وحدتا القراءة
+   * والكتابة المسجلتان (مسودة الانقطاع sessionStorage — حد RV2 المسجل
+   * في حارس التشخيص، الموضع الثامن). صنّفت بتصنيف مؤرخ نفس-الـPR وفق
+   * قاعدة D-04/R10A-F-019. */
+  "market/marketEditor.ts",
+  "market/marketValidation.ts",
+  "market/marketImageResize.ts",
+  "market/marketEditorDraftLocal.ts",
+  /* الموجة 4 (الخطوة 3، نفس-الـPR 16/12/2026): فصل DOC-034 لكتالوج نصوص
+   * المحرر والنشر بعد أن دخل الكتالوج الموحد شريط WATCH — القاعدة نفسها:
+   * مفاتيح ونصوص قراءة صرفة بلا أي وصول كتابة، صنّفا بتصنيف مؤرخ
+   * نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
+  "market/strings/editorAr.ts",
+  "market/strings/editorKeys.ts",
+  /* الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 3،
+   * نفس-الـPR 16/12/2026): مشتقات عرض إعلاناتي النقية (marketMyListingsView.ts:
+   * تبويب الحالة والمجموعة والافتراضي وجدول أزرار الصف 3.1 والـmeta — نقية بلا
+   * أي وصول) وكتالوج نصوص إعلاناتي المفصول (strings/myListingsKeys.ts و
+   * strings/myListingsAr.ts — DOC-034: قراءة صرفة)؛ خدمة القائمة نفسها
+   * (marketMyListings.ts) خارج الجسم عمداً بأسماء أفعالها (confirm/delete/pause)
+   * — صنّفت بتصنيف مؤرخ نفس-الـPR وفق قاعدة D-04/R10A-F-019. */
+  "market/marketMyListingsView.ts",
+  "market/strings/myListingsAr.ts",
+  "market/strings/myListingsKeys.ts",
+  "market/strings/ar.ts",
+  "market/strings/index.ts",
+  "market/strings/keys.ts",
+  /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 2، نفس-الـPR 18/12/2026):
+   * الملفات السبعة الجديدة لبيت السوق كلها بلا أي كتابة تخزين محلي — خدمتا
+   * المحفوظة والتنبيهات (HTTP عبر باب الشبكة حصراً: التعيين والإزالة
+   * idempotent بجسم صريح، والتعليم idempotent)، والتوثيق والدعوة (رفع
+   * الوثيقة والإرسال والتسجيل عبر الشبكة)، ومشتقات عرض التنبيهات النقية
+   * (التجميع ونصوص الجزء 9)، وكتالوج الموجة المفصول (strings/wave6Keys.ts
+   * وstrings/wave6Ar.ts — DOC-034: قراءة صرفة). */
+  "market/marketInstallInvite.ts",
+  "market/marketNotifications.ts",
+  "market/marketNotificationsView.ts",
+  "market/marketSaved.ts",
+  "market/marketVerification.ts",
+  "market/strings/wave6Ar.ts",
+  "market/strings/wave6Keys.ts",
+  /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 0، نفس-الـPR 19/12/2026):
+   * كتالوج نصوص شاشة الإدارة المفصل (strings/wave7Keys.ts و
+   * strings/wave7Ar.ts — DOC-034: قراءة صرفة بلا أي كتابة تخزين محلي). */
+  "market/strings/wave7Ar.ts",
+  "market/strings/wave7Keys.ts",
   /* EX-D18 (2026-11-12): بيت الشبكة — عميل BFF نفس الأصل بلا أي كتابة تخزين محلي.
    * EX-D21 (DOC-037، Phase B — 2026-11-14): خدمة Ask Micro — قراءة حالة/سياق
    * وإرسال سؤال عبر الباب نفسه؛ لا كتابة محلية إطلاقًا.

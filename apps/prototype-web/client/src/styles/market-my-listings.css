@@ -1,0 +1,348 @@
+/* سوق Micro v2 — إعلاناتي S-01 (الموجة 5، أمر
+ * docs/market/orders/wave-5.md الخطوة 4): شاشة /market/vendor — صفوف بيانات
+ * المورد والتوثيق، مقاييس آخر 30 يوماً، التبويبات، صف الإعلان OrderRow
+ * (2.1.9) وشاراته (2.1.10)، وشريط «أضف إعلاناً» السفلي. القيم كلها من
+ * رموز vf القائمة (لا hex خام) و320 بلا تمرير أفقي. فصل DOC-034 عن
+ * market.css، ثم قسمة ثانية بعد دخول الملف شريط WATCH: أنماط ورقة
+ * التحديث السريع S-02 انتقلت إلى market-my-listings-quick.css. */
+
+/* ─── صفحة S-01 ─── */
+.market-ml {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 100%;
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+.market-ml__error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.market-ml__error p {
+  margin: 0;
+  color: var(--vf-ink);
+}
+.market-ml__error button {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  cursor: pointer;
+}
+.market-ml__start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-2) 0 var(--space-3);
+}
+.market-ml__start-title {
+  margin: 0;
+  font-size: var(--vf-text-label-size);
+  font-weight: 600;
+  color: var(--vf-ink);
+}
+
+/* ─── البحث (بعد 6 إعلانات) ─── */
+.market-ml-search {
+  display: flex;
+}
+.market-ml-search__input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+}
+.market-ml-search__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-ink-secondary);
+}
+.market-ml-search__clear {
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--vf-accent, var(--vf-link));
+  font-size: var(--vf-text-caption-size);
+  cursor: pointer;
+}
+
+/* ─── صفّا بيانات المورد والتوثيق ─── */
+.market-ml-vendor-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-card, 12px);
+  background: var(--vf-surface);
+}
+.market-ml-vendor-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: default;
+}
+button.market-ml-vendor-row {
+  cursor: pointer;
+}
+.market-ml-vendor-row__label {
+  font-size: var(--vf-text-body-size);
+  font-weight: 600;
+  color: var(--vf-ink);
+}
+.market-ml-vendor-row__caption {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-ink-secondary);
+}
+
+/* ─── «آخر 30 يوماً» — ثلاثة مقاييس ─── */
+.market-ml-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-card, 12px);
+  background: var(--vf-surface);
+}
+.market-ml-metrics__title {
+  margin: 0;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-ink-secondary);
+}
+.market-ml-metrics__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.market-ml-metric {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.market-ml-metric__value {
+  font-size: var(--vf-text-label-size);
+  font-weight: 600;
+  color: var(--vf-ink);
+}
+.market-ml-metric__label {
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-ink-secondary);
+}
+
+/* ─── التبويبات الخمسة (رقاقات أحادية الاختيار تتمرر) ─── */
+.market-ml-tabs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* ─── القائمة والحالة الفارغة ─── */
+.market-ml-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.market-ml-list__row {
+  display: flex;
+  flex-direction: column;
+}
+.market-ml-empty {
+  margin: 0;
+  padding: var(--space-4) var(--space-2);
+  font-size: var(--vf-text-body-size);
+  color: var(--vf-ink-secondary);
+}
+
+/* ─── OrderRow (2.1.9): العلامة 64 وعمود النص وسطر الإجراءات ─── */
+.market-order-row {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-card, 12px);
+  background: var(--vf-surface);
+}
+.market-order-row__main {
+  display: flex;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.market-order-row__mark {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--vf-radius-entity, 14px);
+  object-fit: cover;
+  background: var(--vf-tint);
+}
+.market-order-row__mark--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vf-ink-tertiary);
+}
+.market-order-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.market-order-row__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--vf-text-body-size);
+  font-weight: 600;
+  color: var(--vf-ink);
+}
+.market-order-row__caption {
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-ink-secondary);
+}
+.market-order-row__meta {
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-ink-secondary);
+}
+.market-order-row__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-inline-start: calc(64px + var(--space-3));
+}
+.market-order-row__action {
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--vf-clay-interactive);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-caption-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+.market-order-row__action:disabled {
+  border-color: var(--vf-success);
+  color: var(--vf-success);
+  cursor: default;
+}
+.market-order-row__more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--vf-radius-control, 10px);
+  background: none;
+  color: var(--vf-ink);
+  cursor: pointer;
+}
+
+/* ─── ListingStatusBadge (2.1.10) — النغمات الخمس على أسطحها ─── */
+.market-status-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.market-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: 999px;
+  font-size: var(--vf-text-caption-size);
+  font-weight: 600;
+}
+.market-status-badge--neutral {
+  background: var(--vf-tint);
+  color: var(--vf-ink-secondary);
+}
+.market-status-badge--info {
+  background: var(--vf-info-surface);
+  color: var(--vf-info);
+}
+.market-status-badge--waiting {
+  background: var(--vf-attention-surface);
+  color: var(--vf-attention);
+}
+.market-status-badge--problem {
+  background: var(--vf-danger-surface);
+  color: var(--vf-error);
+}
+.market-status-badge--done {
+  background: var(--vf-success-surface);
+  color: var(--vf-success);
+}
+
+/* ─── شريط «أضف إعلاناً» السفلي (بلا TabBar) ─── */
+.market-ml-actionbar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+  background: var(--vf-surface);
+  border-top: 1px solid var(--vf-tint);
+}
+.market-ml-actionbar__add {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-accent, var(--vf-ink));
+  color: var(--vf-ink-on-dark);
+  font-size: var(--vf-text-body-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ─── ورقة «⋯»: «احذف» آخرها بنغمة problem ─── */
+.market-ml-more__danger {
+  color: var(--vf-error);
+}
+
+/* ─── 320: بلا تمرير أفقي (قاعدة السوق) ─── */
+@media (max-width: 359px) {
+  .market-order-row__actions {
+    padding-inline-start: 0;
+  }
+  .market-ml-metrics__row {
+    gap: var(--space-1);
+  }
+}

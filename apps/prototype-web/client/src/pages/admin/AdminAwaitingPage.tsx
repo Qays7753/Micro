@@ -21,9 +21,12 @@
  *    ينتظر قراراً.» ويحدّث القائمة (أ.5).
  */
 import { useCallback, useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import { AlertTriangle } from "lucide-react";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ApiError } from "@/application/network";
+import { t } from "@/application/market/strings";
+import { fetchMarketAdminQueue, type MarketAdminQueueCounts } from "@/application/admin";
 import {
   awaitingAgeLabel,
   AWAITING_CATEGORY_TITLES,
@@ -46,7 +49,6 @@ import AdminProfileChangePage from "@/pages/delivery/AdminProfileChangePage";
 import AdminFlagsPage from "@/pages/delivery/AdminFlagsPage";
 import AdminDocumentsPage from "@/pages/delivery/AdminDocumentsPage";
 import AdminRouteRequestsPage from "@/pages/delivery/AdminRouteRequestsPage";
-import MarketReview from "@/pages/MarketReview";
 
 type LoadPhase = "loading" | "ready" | "error" | "refused";
 
@@ -62,7 +64,23 @@ const SECTION_FILTERS: readonly { key: AdminAwaitingSectionFilter; label: string
   { key: "delivery", label: AWAITING_SECTION_LABELS.delivery },
 ];
 
-/** فتح شاشة القرار الموجودة داخل الإطار — لكل نوع شاشته القائمة (أ.4). */
+/* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): التبديل — قرار السوق
+ * انتقل إلى شاشة الإدارة الجديدة /admin/market، فصفوف السوق في «بانتظارك»
+ * تفتح تبويبها المعني من الشاشة الجديدة (كعدّادات القسم نفسها — إعلانات
+ * المراجعة والنسخ إلى تبويب الإعلانات، والبلاغات إلى تبويب البلاغات)
+ * بدل شاشة القرار القديمة المضمّنة التي حُذفت. */
+const MARKET_ROW_TABS: Readonly<Record<string, string>> = {
+  "market.listing.review": "/admin/market?tab=listings",
+  "market.listing.photos": "/admin/market?tab=listings",
+  "market.listing.report": "/admin/market?tab=reports",
+};
+
+function marketRowDestination(type: string): string | null {
+  return MARKET_ROW_TABS[type] ?? null;
+}
+
+/** فتح شاشة القرار الموجودة داخل الإطار — لكل نوع شاشته القائمة (أ.4).
+ * صفوف السوق لا تمر هنا بعد الموجة 8 — تفتح تبويب الشاشة الجديدة. */
 function AwaitingDecisionScreen({
   row,
   onDecided,
@@ -81,33 +99,6 @@ function AwaitingDecisionScreen({
       return <AdminDriverReviewPage id={row.targetId} embedded onDecided={onDecided} onStale={onStale} />;
     case "delivery.driver.change":
       return <AdminProfileChangePage id={row.targetId} embedded onDecided={onDecided} onStale={onStale} />;
-    case "market.listing.review":
-      return (
-        <MarketReview
-          embedded
-          focus={{ kind: "listing", id: row.targetId }}
-          onDecided={onDecided}
-          onStale={onStale}
-        />
-      );
-    case "market.listing.photos":
-      return (
-        <MarketReview
-          embedded
-          focus={{ kind: "media", id: row.targetId }}
-          onDecided={onDecided}
-          onStale={onStale}
-        />
-      );
-    case "market.listing.report":
-      return (
-        <MarketReview
-          embedded
-          focus={{ kind: "report", id: row.targetId }}
-          onDecided={onDecided}
-          onStale={onStale}
-        />
-      );
     case "delivery.flag":
       return <AdminFlagsPage embedded onDecided={onDecided} />;
     /* الوثائق والطرق متابعة بلا قرار (A-12/A-13) — الشاشة نفسها كما هي. */
@@ -161,11 +152,20 @@ function AwaitingRowButton({
 }
 
 export default function AdminAwaitingPage() {
+  const [, navigate] = useLocation();
   const { session, loading: sessionLoading, failed: sessionFailed, refresh } = useNetworkSession();
   const { refreshCount } = useAdminAwaitingCount();
   const [state, setState] = useState<AwaitingState>({ phase: "loading", rows: [], failed: [] });
   const [filter, setFilter] = useState<AdminAwaitingSectionFilter>("all");
   const [staleNotice, setStaleNotice] = useState(false);
+  /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 2): قسم «السوق» بالعدّادات
+   * الثلاثة من GET /queue (شاشة المراجعة الجديدة) — يفتح تبويبه المعني. */
+  const [marketQueue, setMarketQueue] = useState<MarketAdminQueueCounts | null>(null);
+  const loadMarketQueue = useCallback(() => {
+    fetchMarketAdminQueue()
+      .then(counts => setMarketQueue(counts))
+      .catch(() => setMarketQueue(null));
+  }, []);
 
   const load = useCallback(async () => {
     setState(current => ({ ...current, phase: "loading" }));
@@ -184,7 +184,8 @@ export default function AdminAwaitingPage() {
   useEffect(() => {
     if (sessionLoading || !session.authenticated || session.isAdmin !== true) return;
     void load();
-  }, [sessionLoading, session.authenticated, session.isAdmin, load]);
+    void loadMarketQueue();
+  }, [sessionLoading, session.authenticated, session.isAdmin, load, loadMarketQueue]);
 
   /* F-15/S12: تعذّر التحقق من الجلسة لا يُعرض أبدًا كأنه «غير مصرح». */
   if (!sessionLoading && sessionFailed) {
@@ -242,10 +243,48 @@ export default function AdminAwaitingPage() {
         </Notice>
       ) : null}
       {state.phase === "error" ? <Notice tone="error">تعذر تحميل القائمة الآن — أعد المحاولة.</Notice> : null}
+      {marketQueue !== null ? (
+        <div className="admin-awaiting-market" data-testid="admin-awaiting-market">
+          <p className="admin-awaiting-group__title">{AWAITING_SECTION_LABELS.market}</p>
+          <div className="admin-awaiting-market__counters">
+            <button
+              type="button"
+              className="admin-awaiting-market__counter"
+              data-testid="admin-awaiting-market-listings"
+              onClick={() => navigate("/admin/market?tab=listings")}
+              aria-label={t("mk.adm.awaiting_open")}
+            >
+              <span className="admin-awaiting-market__count">{marketQueue.listings}</span>
+              <span className="admin-awaiting-market__label">{t("mk.adm.awaiting_listings")}</span>
+            </button>
+            <button
+              type="button"
+              className="admin-awaiting-market__counter"
+              data-testid="admin-awaiting-market-reports"
+              onClick={() => navigate("/admin/market?tab=reports")}
+              aria-label={t("mk.adm.awaiting_open")}
+            >
+              <span className="admin-awaiting-market__count">{marketQueue.reports}</span>
+              <span className="admin-awaiting-market__label">{t("mk.adm.awaiting_reports")}</span>
+            </button>
+            <button
+              type="button"
+              className="admin-awaiting-market__counter"
+              data-testid="admin-awaiting-market-verification"
+              onClick={() => navigate("/admin/market?tab=verification")}
+              aria-label={t("mk.adm.awaiting_open")}
+            >
+              <span className="admin-awaiting-market__count">{marketQueue.verification}</span>
+              <span className="admin-awaiting-market__label">{t("mk.adm.awaiting_verification")}</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
       <AdminQueueLayout
         testIdPrefix="admin-awaiting"
         onDecisionMade={() => {
           void load();
+          void loadMarketQueue();
           void refreshCount();
         }}
         details={(rowId, onDecided) => {
@@ -322,7 +361,14 @@ export default function AdminAwaitingPage() {
                       key={row.id}
                       row={row}
                       selected={selectedId === row.id}
-                      onOpen={() => open(row.id)}
+                      /* الموجة 8 (الخطوة 1): صفوف السوق تفتح تبويب الشاشة
+                       * الجديدة مباشرة — قرارها انتقل إلى /admin/market
+                       * (كعدّادات القسم نفسها). */
+                      onOpen={() => {
+                        const destination = marketRowDestination(row.type);
+                        if (destination !== null) navigate(destination);
+                        else open(row.id);
+                      }}
                     />
                   ))}
                 </div>

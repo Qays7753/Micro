@@ -442,15 +442,10 @@ describe("أ.2.2 — منح الإدارة يرفض حساباً له أي دو�
         .prepare("SELECT id FROM network_identity WHERE email = ?")
         .bind("step2-bootstrap@example.test")
         .first<{ id: string }>();
+      /* الموجة 8 الخطوة 2: دور المورد التجاري من mk_vendor. */
       await db
         .prepare(
-          "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES ('ws_step2_bootstrap', 'مشروع البذر', ?, 1, 1, 1, 1)",
-        )
-        .bind(identityRow!.id)
-        .run();
-      await db
-        .prepare(
-          "INSERT INTO supplier_profile (id, identity_id, workspace_id, work_copy_json, status, created_at, updated_at) VALUES ('sp_step2_bootstrap', ?, 'ws_step2_bootstrap', '{}', 'active', 1, 1)",
+          "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) VALUES ('vnd_step2_bootstrap', ?, 'مورد البذر', 'shop', 't1', 'none', 'new', 1, 1)",
         )
         .bind(identityRow!.id)
         .run();

@@ -90,7 +90,9 @@ function captureFn(fn) {
   try {
     return { ok: JSON.parse(JSON.stringify(fn())) };
   } catch (err) {
-    return { throw: `${err && err.constructor ? err.constructor.name : "Error"}: ${err && err.message ? err.message : String(err)}` };
+    return {
+      throw: `${err && err.constructor ? err.constructor.name : "Error"}: ${err && err.message ? err.message : String(err)}`,
+    };
   }
 }
 
@@ -113,7 +115,9 @@ test(
       assertMatches(`micromatch.braces(${JSON.stringify(record.pattern)})`, current, record.micromatchBraces);
     }
     // Wrapper semantics (mode-independent).
-    const specials = Object.fromEntries(fixture.filter((r) => r.pattern.startsWith("SPECIAL:")).map((r) => [r.pattern, r]));
+    const specials = Object.fromEntries(
+      fixture.filter(r => r.pattern.startsWith("SPECIAL:")).map(r => [r.pattern, r]),
+    );
     assertMatches(
       "micromatch.braces nobrace fast-path",
       captureFn(() => micromatch.braces("{a,b}", { ...FAST_GLOB_BRACES_OPTIONS, nobrace: true })),
@@ -163,10 +167,14 @@ test(
     }
     for (const c of fixture.misc) {
       if (c.results) {
-        const current = c.then.map((item) => captureFn(() => micromatch[c.api](...c.args)(item)));
+        const current = c.then.map(item => captureFn(() => micromatch[c.api](...c.args)(item)));
         assertMatches(`misc ${c.api} ${stableStringify(c.args)} (mapper)`, current, c.results);
       } else {
-        assertMatches(`misc ${c.api} ${stableStringify(c.args)}`, captureFn(() => micromatch[c.api](...c.args)), c.result);
+        assertMatches(
+          `misc ${c.api} ${stableStringify(c.args)}`,
+          captureFn(() => micromatch[c.api](...c.args)),
+          c.result,
+        );
       }
     }
     for (const c of fixture.makeRe) {
@@ -184,7 +192,11 @@ test(
       }
     }
     for (const c of fixture.scan) {
-      assertMatches(`scan parts ${JSON.stringify(c.pattern)}`, captureFn(() => micromatch.scan(c.pattern, { parts: true }).parts), c.parts);
+      assertMatches(
+        `scan parts ${JSON.stringify(c.pattern)}`,
+        captureFn(() => micromatch.scan(c.pattern, { parts: true }).parts),
+        c.parts,
+      );
     }
   },
 );
@@ -200,17 +212,28 @@ test(
      * per-case reports as SOURCE-SORTED sets: the exact file set, each
      * file's findings (rule/severity/text/line/column, compared verbatim
      * and in-file), and exit codes remain strictly compared. */
-    const canon = (report) =>
-      Array.isArray(report) ? [...report].sort((x, y) => String(x.source).localeCompare(String(y.source))) : report;
+    const canon = report =>
+      Array.isArray(report)
+        ? [...report].sort((x, y) => String(x.source).localeCompare(String(y.source)))
+        : report;
     const runBattery = () =>
-      STYLELINT_CASES.map((c) => {
+      STYLELINT_CASES.map(c => {
         const r = runStylelint(effectiveArgs(c), c.stdin || null);
-        return { label: c.label, exitCode: r.exitCode, report: canon(r.report), raw: c.json ? undefined : r.raw };
+        return {
+          label: c.label,
+          exitCode: r.exitCode,
+          report: canon(r.report),
+          raw: c.json ? undefined : r.raw,
+        };
       });
     const pass1 = runBattery();
     const pass2 = runBattery();
-    assert.equal(stableStringify(pass1), stableStringify(pass2), "stylelint battery must be deterministic across 2 runs");
-    const byLabel = Object.fromEntries(fixture.map((f) => [f.label, f]));
+    assert.equal(
+      stableStringify(pass1),
+      stableStringify(pass2),
+      "stylelint battery must be deterministic across 2 runs",
+    );
+    const byLabel = Object.fromEntries(fixture.map(f => [f.label, f]));
     for (const run of pass1) {
       const expected = byLabel[run.label];
       assert.ok(expected, `fixture missing for ${run.label}`);
@@ -230,7 +253,7 @@ test(
     }
     // The exact production invocation must stay clean and complete —
     // asserted from the CURRENT run, not from the fixture.
-    const actualGlob = pass1.find((r) => r.label === "micro-actual-glob-json");
+    const actualGlob = pass1.find(r => r.label === "micro-actual-glob-json");
     assert.equal(actualGlob.exitCode, 0, "the design-guards stylelint invocation must stay clean");
     /* M5.1 (مانج-في₂ المرحلة 5، نفس-الـPR 2026-11-28): مجموعة CSS
      * الإنتاج صارت 6 ملفات — أُضيف styles/manage.css (عقود أسطح مانج فوق
@@ -252,9 +275,63 @@ test(
      * والعلوي وورقة الإعدادات وصفوف السجل فوق توكنات --vf-* وحدها؛ نظيف
      * كذلك: صفر تحذيرات — الأساس في fixtures/stylelint-runs.json حُدّث
      * بإدخال الملف في موضعه الأبجدي بنفس-الـPR). */
-    assert.equal(actualGlob.report.length, 11, "the Micro CSS file set must be exactly 11 files");
+    /* الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 2،
+     * نفس-الـPR 14/12/2026): 11→12 — أُضيف styles/market.css (أنماط
+     * مكوّنات التصفح للسوق v2 كلها فوق توكنات --vf-* وحدها؛ نظيف كذلك:
+     * صفر تحذيرات — الأساس في fixtures/stylelint-runs.json حُدّث بإدخال
+     * الملف في موضعه الأبجدي بنفس-الـPR، بنمط admin.css نفسه). */
+    /* الموجة 2 (سوق Micro — أمر المالك 15/12/2026 «الفصل لا الإرساء»:
+     * حل فشل حارس حجم الملف بقسمة الأنماط): 12→14 — قُسم market.css إلى
+     * بيت التصفح (market.css نفسه) وstyles/market-filters.css (الورقة
+     * والرقائق والصفوف والطي وشريط الأفعال) وstyles/market-loc.css (ورقة
+     * المدينة والمنطقة M-08)؛ كلا الملفين الجديدين فوق توكنات --vf-*
+     * وحدها ونظيفان كذلك: صفر تحذيرات — الأساس حُدّث بإدخالهما في
+     * موضعهما الأبجدي بنفس-الـPR بنمط market.css نفسه. */
+    /* الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 2،
+     * نفس-الـPR 16/12/2026): 14→16 — أُضيف styles/market-detail.css
+     * (المعرض وبطاقة السعر وقائمة المعلومات وسطر المورد) و
+     * styles/market-contact.css (شريط التواصل والأوراق الست) — كلاهما
+     * فوق توكنات --vf-* وحدها ونظيفان: صفر تحذيرات — الأساس حُدّث
+     * بإدخالهما في موضعهما الأبجدي بنفس-الـPR بنمط الموجة 2 نفسه. */
+    /* الموجة 3 الخطوة 3 (نفس-الـPR 16/12/2026): 16→17 — أُضيف
+     * styles/market-listing.css (صفحة التفاصيل M-09) بنمط نفسه. */
+    /* الموجة 4 (سوق Micro — أمر wave-4.md الخطوتان 3 و4، نفس-الـPR
+     * 16/12/2026): 17→18 — أُضيف styles/market-editor.css (محرر النشر
+     * S-05/S-06: الرأس والحقول والرافع والشرائح والمعاينة) بنمط نفسه
+     * فوق توكنات --vf-* وحدها ونظيف: صفر تحذيرات. */
+    /* الموجة 4 (فصل DOC-034 بعد دخول market-editor.css شريط WATCH): 18→19 —
+     * أنماط الحقول (الرافع والشرائح وحقل الاختيار) في ملفها المفصول. */
+    /* الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4،
+     * نفس-الـPR 18/12/2026): 19→20 — أُضيف styles/market-my-listings.css
+     * (شاشة إعلاناتي S-01: الصفوف والمقاييس والتبويبات وشريط الإضافة
+     * وشارات الحالة وورقة التحديث السريع S-02) فوق توكنات --vf-* وحدها
+     * ونظيف: صفر تحذيرات — الأساس حُدّث بإدخاله في موضعه الأبجدي. */
+    /* الموجة 5 (قسمة DOC-034 الثانية بعد دخول market-my-listings.css شريط
+     * WATCH، نفس-الـPR 18/12/2026): 20→21 — أنماط ورقة التحديث السريع S-02
+     * في ملفها المفصول styles/market-my-listings-quick.css بنمط قسمة
+     * market-editor-fields.css نفسه؛ نظيف كذلك: صفر تحذيرات — الأساس حُدّث
+     * بإدخاله في موضعه الأبجدي (بين market-loc.css وmarket-my-listings.css)
+     * بلا إعادة توليد. */
+    /* الموجة 6 (سوق Micro — أمر docs/market/orders/wave-6.md الخطوة 3،
+     * نفس-الـPR 19/12/2026): 21→25 — أُضيف أربعة ملفات أنماط بفصل DOC-034:
+     * market-saved.css (المحفوظة M-11: سطر العدد وخيارات البطاقة غير
+     * المتاحة) وmarket-notifications.css (مركز تنبيهات السوق والجرس
+     * والشارات) وmarket-verification.css (ورقة S-04) وmarket-install-invite.css
+     * (ورقة S-10) — كلها فوق توكنات --vf-* وحدها ونظيفة: صفر تحذيرات؛
+     * أُدخلت الأربعة في مواضعها الأبجدية في الأساس (التقرير المنظم
+     * والسلسلة الخام معاً) بلا إعادة توليد بنمط الموجة 5 نفسه. */
+    /* الموجة 7 (سوق Micro — أمر docs/market/orders/wave-7.md الخطوتان 2
+     * و3، نفس-الـPR 19/12/2026): 25→27 — أُضيف ملفا أنماط شاشة مراجعة
+     * السوق الجديدة بفصل DOC-034: styles/admin-market.css (الإطار
+     * والتبويبات والبطاقة المصغرة وشاشة القرار بمعاينتها وبطاقة المورد
+     * والرقمان) وstyles/admin-market-tabs.css (تبويبات البلاغات والتوثيق
+     * والأقسام بعد دخول الملف الموحد شريط WATCH — القسمة الثانية) —
+     * كلاهما فوق توكنات --vf-* وحدها ونظيف: صفر تحذيرات؛ أُدخلا في
+     * موضعهما الأبجدي في الأساس (قبل admin.css) بلا إعادة توليد بنمط
+     * الموجات نفسه. */
+    assert.equal(actualGlob.report.length, 27, "the Micro CSS file set must be exactly 27 files");
     assert.ok(
-      actualGlob.report.every((r) => r.warnings.length === 0 && r.errored === false),
+      actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",
     );
   },
@@ -272,7 +349,11 @@ test(
         timeout: 120_000,
         env: cleanSpawnEnv(),
       });
-    const norm = (r) => ({ status: r.status, stdout: normalizeOutput(r.stdout), stderr: normalizeOutput(r.stderr) });
+    const norm = r => ({
+      status: r.status,
+      stdout: normalizeOutput(r.stdout),
+      stderr: normalizeOutput(r.stderr),
+    });
     const n1 = norm(run());
     const n2 = norm(run());
     assert.equal(stableStringify(n1), stableStringify(n2), "CJS probe must be deterministic across 2 runs");
@@ -313,7 +394,7 @@ test(
       const pkgRoot = path.join(pnpmDir, dir, "node_modules", dir.split("@")[0]);
       if (!fs.existsSync(pkgRoot)) continue;
       const files = [];
-      const walk = (d) => {
+      const walk = d => {
         for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
           if (entry.name.endsWith(".map")) continue;
           const full = path.join(d, entry.name);
@@ -336,12 +417,15 @@ test(
     const used = new Set(consumers);
     for (const site of used) {
       const member = site.split(": ")[1];
-      assert.ok(covered.has(member), `NEW micromatch API usage discovered: ${site} — the shim surface must be reviewed`);
+      assert.ok(
+        covered.has(member),
+        `NEW micromatch API usage discovered: ${site} — the shim surface must be reviewed`,
+      );
     }
     // The pinned surface (any shrink also fails: coverage was load-bearing).
     for (const must of ["default (list form)", "isMatch", "makeRe", "scan", "braces"]) {
       assert.ok(
-        [...used].some((s) => s.endsWith(`: ${must}`)),
+        [...used].some(s => s.endsWith(`: ${must}`)),
         `expected micromatch usage ${must} to be present in the installed consumers (surface changed)`,
       );
     }
@@ -363,7 +447,7 @@ test(
       "flipping an isMatch result must fail the comparator",
     );
     const bracesFixture = readFixture("braces-expand.json");
-    const altCase = bracesFixture.find((r) => r.pattern === "{a,b}");
+    const altCase = bracesFixture.find(r => r.pattern === "{a,b}");
     assert.ok(altCase, "fixture case {a,b} present");
     const mutatedExpansion = { ok: ["a", "b", "EXTRA"] };
     assert.throws(
@@ -376,11 +460,17 @@ test(
      * difference from the clean fixture (proves findings comparison is
      * live through the real binary, not vacuous). */
     const cleanRun = runStylelint(
-      effectiveArgs({ args: ["--stdin-filename", "scripts/security/braces-elimination/corpus/stdin.css"], json: true }),
+      effectiveArgs({
+        args: ["--stdin-filename", "scripts/security/braces-elimination/corpus/stdin.css"],
+        json: true,
+      }),
       ".stdin { z-index: 20; font-size: 1rem; }\n",
     );
     const mutatedRun = runStylelint(
-      effectiveArgs({ args: ["--stdin-filename", "scripts/security/braces-elimination/corpus/stdin.css"], json: true }),
+      effectiveArgs({
+        args: ["--stdin-filename", "scripts/security/braces-elimination/corpus/stdin.css"],
+        json: true,
+      }),
       ".stdin { z-index: 9999; font-size: 9px; }\n",
     );
     assert.equal(cleanRun.exitCode, 0, "clean stdin must pass");
@@ -404,8 +494,15 @@ if (IS_SHIM) {
     () => {
       const lock = fs.readFileSync(path.join(REPO_ROOT, "pnpm-lock.yaml"), "utf8");
       assert.ok(!/^\s*braces@/m.test(lock), "braces package entry must not exist in pnpm-lock.yaml");
-      assert.ok(!/\/braces@|braces:\s*\d/m.test(lock), "no braces snapshot/dependency reference may remain in pnpm-lock.yaml");
-      assert.equal(loaded.pkg.name, "micromatch-braces-free", "the active micromatch must be the braces-free shim");
+      assert.ok(
+        !/\/braces@|braces:\s*\d/m.test(lock),
+        "no braces snapshot/dependency reference may remain in pnpm-lock.yaml",
+      );
+      assert.equal(
+        loaded.pkg.name,
+        "micromatch-braces-free",
+        "the active micromatch must be the braces-free shim",
+      );
       // Clean-subprocess resolution proof (immune to the test runner's
       // module interop): both real consumers resolve micromatch to the
       // shim, and braces is not resolvable from it.
@@ -474,7 +571,7 @@ if (IS_SHIM) {
       const width64 = "x" + "{a,b}".repeat(64);
       assert.throws(
         () => micromatch.braces(width64, FAST_GLOB_BRACES_OPTIONS),
-        (err) => /braces-free|expansion|bound/i.test(err.message),
+        err => /braces-free|expansion|bound/i.test(err.message),
         "width-64 sequential groups must throw the bounded-expansion error",
       );
       // (b) Ultra-deep nesting must be refused by the length guard
@@ -482,7 +579,7 @@ if (IS_SHIM) {
       const depth6000 = "{a,".repeat(6000) + "b" + "}".repeat(6000);
       assert.throws(
         () => micromatch.braces(depth6000, FAST_GLOB_BRACES_OPTIONS),
-        (err) => err instanceof SyntaxError || /exceeds max characters/i.test(err.message),
+        err => err instanceof SyntaxError || /exceeds max characters/i.test(err.message),
         "ultra-deep nesting must be refused by the length guard",
       );
       // (c) Fail-closed THROUGH the real tool: a hostile glob argument must
@@ -493,7 +590,10 @@ if (IS_SHIM) {
       assert.notEqual(r.exitCode, null, "hostile glob must not die by signal (OOM)");
       // (d) Legitimate deep nesting stays functional (no over-blocking).
       const legit = micromatch.braces("{a,".repeat(50) + "b" + "}".repeat(50), FAST_GLOB_BRACES_OPTIONS);
-      assert.ok(Array.isArray(legit) && legit.length === 2, "legitimate depth-50 nesting must still expand (a, b)");
+      assert.ok(
+        Array.isArray(legit) && legit.length === 2,
+        "legitimate depth-50 nesting must still expand (a, b)",
+      );
     },
   );
 } else {
@@ -501,7 +601,9 @@ if (IS_SHIM) {
     "braces-elimination enforcement: SKIPPED (baseline stack active — enforcement begins when the shim lands)",
     { timeout: 10_000 },
     () => {
-      console.log("BASELINE MODE: original micromatch@4.0.8 + braces active; elimination assertions inactive until the shim lands.");
+      console.log(
+        "BASELINE MODE: original micromatch@4.0.8 + braces active; elimination assertions inactive until the shim lands.",
+      );
       assert.equal(loaded.pkg.version, "4.0.8");
     },
   );

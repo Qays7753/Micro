@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "240c09107c890512f7c99d512e2de7dd6ebdb528",
+  "head": "1f26b15311c13ff336306e458f5eec438ec82db4",
   "pages": {
-    "total": 98,
+    "total": 127,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -45,41 +45,6 @@
         "kind": "direct",
         "evidence": [
           "pages/PlanningTools.s10.dom.test.tsx"
-        ]
-      },
-      "pages/Market.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "Clean001.surfaceAudit.test.tsx",
-          "pages/Market.contextualLink.dom.test.tsx",
-          "pages/Market.journeys.dom.test.tsx"
-        ]
-      },
-      "pages/MarketListingDetail.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/Market.journeys.dom.test.tsx"
-        ]
-      },
-      "pages/MarketListingEditor.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/MarketDeliverySurfaces.dom.test.tsx"
-        ]
-      },
-      "pages/MarketReview.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/MarketDeliverySurfaces.dom.test.tsx",
-          "pages/MarketReview.mediaReason.dom.test.tsx",
-          "pages/admin/AdminAwaiting.step4.dom.test.tsx"
-        ]
-      },
-      "pages/MarketVendorWorkspace.tsx": {
-        "kind": "direct",
-        "evidence": [
-          "pages/Market.journeys.dom.test.tsx",
-          "pages/MarketDeliverySurfaces.dom.test.tsx"
         ]
       },
       "pages/NotFound.tsx": {
@@ -141,6 +106,12 @@
           "pages/admin/AdminSearch.step5.dom.test.tsx"
         ]
       },
+      "pages/admin/AdminMarketPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.wave7.dom.test.tsx"
+        ]
+      },
       "pages/admin/AdminPersonPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -152,6 +123,34 @@
         "evidence": [
           "pages/admin/AdminSettingsPage.dom.test.tsx"
         ]
+      },
+      "pages/admin/adminMarketCategoriesForm.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketCategoriesTab.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketListingDecision.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketListingPreview.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketListingsTab.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketReportsTab.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketVerificationTab.tsx": {
+        "kind": "direct",
+        "evidence": []
       },
       "pages/delivery/AdminCaseDetailPage.tsx": {
         "kind": "direct",
@@ -603,11 +602,162 @@
         "evidence": [
           "pages/manage/TrackerPage.dom.test.tsx"
         ]
+      },
+      "pages/market/MarketCategories.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketCategory.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketEditor.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.editor.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketHome.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx",
+          "pages/market/market.wave2.dom.test.tsx",
+          "pages/market/market.wave6.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketListing.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketMyListings.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.wave5.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketNotifications.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.wave6.dom.test.tsx",
+          "pages/market/market.wave7.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketSaved.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.wave6.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketSearchPanel.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.pages.dom.test.tsx"
+        ]
+      },
+      "pages/market/MarketSearchResults.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketEditorContact.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketEditorFields.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketEditorHours.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketEditorPreview.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketEditorPricing.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketEditorProfile.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketEditorSheets.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketHomeWave6.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketInstallInviteSheet.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.wave6.dom.test.tsx"
+        ]
+      },
+      "pages/market/marketListingParts.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketMyListingsOption.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketMyListingsParts.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketMyListingsQuick.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketMyListingsSheets.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketMyListingsWave6.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/market/marketVerificationSheet.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/market/market.wave6.dom.test.tsx"
+        ]
       }
     },
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
-      "pages/delivery/DriverLogPage.tsx"
+      "pages/admin/adminMarketCategoriesForm.tsx",
+      "pages/admin/adminMarketCategoriesTab.tsx",
+      "pages/admin/adminMarketListingDecision.tsx",
+      "pages/admin/adminMarketListingPreview.tsx",
+      "pages/admin/adminMarketListingsTab.tsx",
+      "pages/admin/adminMarketReportsTab.tsx",
+      "pages/admin/adminMarketVerificationTab.tsx",
+      "pages/delivery/DriverLogPage.tsx",
+      "pages/market/MarketSearchResults.tsx",
+      "pages/market/marketEditorContact.tsx",
+      "pages/market/marketEditorFields.tsx",
+      "pages/market/marketEditorHours.tsx",
+      "pages/market/marketEditorPreview.tsx",
+      "pages/market/marketEditorPricing.tsx",
+      "pages/market/marketEditorProfile.tsx",
+      "pages/market/marketEditorSheets.tsx",
+      "pages/market/marketHomeWave6.tsx",
+      "pages/market/marketListingParts.tsx",
+      "pages/market/marketMyListingsOption.tsx",
+      "pages/market/marketMyListingsParts.tsx",
+      "pages/market/marketMyListingsQuick.tsx",
+      "pages/market/marketMyListingsSheets.tsx",
+      "pages/market/marketMyListingsWave6.tsx"
     ],
     "withoutDirectRendering": []
   },

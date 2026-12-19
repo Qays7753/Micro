@@ -58,7 +58,10 @@ function rowsOf(response: AdminSearchResponse): SearchRow[] {
     section: "listings",
     label: listing.title,
     hint: listing.listingId,
-    href: `/admin/market/review/listing/${listing.listingId}`,
+    /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): عرض الإعلان المركز
+     * القديم زال مع شاشة المراجعة القديمة — الصف يفتح تبويب الإعلانات من
+     * شاشة الإدارة الجديدة (القرار هناك). */
+    href: "/admin/market?tab=listings",
   }));
   return [...people, ...bookings, ...listings];
 }

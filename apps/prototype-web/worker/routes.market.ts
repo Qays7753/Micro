@@ -1,6 +1,11 @@
 /**
- * Market route registration (EX-D18 — contract 20).
+ * Market route registration (EX-D18 — contract 20): عالم السوق ما قبل v2
+ * (التصفح القديم ومساحة المورد القديمة والمراجعة والبلاغات والتنبيهات
+ * القديمة) — يبقى كما هو حتى الموجة 8 (القاعدة الحاكمة لسوق Micro).
+ * الموجة 5 (فصل DOC-034): كل نقاط السوق v2 انتقلت إلى routes.market.v2.ts
+ * حل راتشة الحجم بقاعدة «الفصل لا الإرساء».
  */
+
 import {
   browseListings,
   checkQuantity,
@@ -28,8 +33,15 @@ import { runDueRemindersNow } from "./api/reminders.ts";
 import { command } from "./commands.ts";
 import { authedRoute, moduleGated } from "./routes.ts";
 import type { ApiRouter } from "./router.ts";
+import { registerMarketV2Routes } from "./routes.market.v2.ts";
 
 export function registerMarketRoutes(router: ApiRouter): void {
+  /* الموجة 5 (فصل DOC-034): كل نقاط السوق v2 — المرجع والتصفح والفلاتر
+   * والتفاصيل والنشر وإعلاناتي — في ملفها المنفصل routes.market.v2.ts
+   * (فصل راتشة الحجم بقاعدة «الفصل لا الإرساء»)؛ عالم ما قبل v2 يبقى
+   * هنا كما هو حتى الموجة 8 (القاعدة الحاكمة). */
+  registerMarketV2Routes(router);
+
   router.get("api/market/listings", ctx => browseListings(ctx));
   router.get("api/market/listings/:id", ctx => listingDetail(ctx));
   router.get("api/market/meta", ctx => marketMeta(ctx));

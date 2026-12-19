@@ -6,7 +6,15 @@
 
 import { apiFetch, apiUpload, newIdempotencyKey } from "@/application/network";
 
-export interface PublicListingSummary {
+export interface ListingVariant {
+  id: string;
+  label: string;
+  priceMicroJod: string;
+  minQuantityMilli: string;
+  availability: "available" | "made_to_order" | "temporarily_unavailable";
+}
+
+export interface PublicListingDetail {
   id: string;
   title: string;
   category: string;
@@ -17,17 +25,6 @@ export interface PublicListingSummary {
   quantityUnit: string;
   availabilityStatus: string;
   freshness: "fresh" | "needs_confirmation" | "hidden_stale";
-}
-
-export interface ListingVariant {
-  id: string;
-  label: string;
-  priceMicroJod: string;
-  minQuantityMilli: string;
-  availability: "available" | "made_to_order" | "temporarily_unavailable";
-}
-
-export interface PublicListingDetail extends PublicListingSummary {
   description: string;
   stepMilli: string;
   availabilityConfirmedAt: number;
@@ -102,53 +99,9 @@ export interface ListingDraftInput {
 
 /** Keyset cursor pagination (continuation 2026-11-12): filters stay
  * independent params; the cursor is opaque and only encodes the position. */
-export async function browseMarketListings(filters: {
-  search?: string;
-  category?: string;
-  governorate?: string;
-  supplierType?: string;
-  deliveryOption?: string;
-  maxMinQuantityMilli?: string;
-  availableOnly?: boolean;
-  cursor?: string | null;
-  limit?: number;
-}): Promise<{
-  listings: PublicListingSummary[];
-  count: number;
-  nextCursor: string | null;
-  hasMore: boolean;
-}> {
-  const params = new URLSearchParams();
-  if (filters.search) params.set("search", filters.search);
-  if (filters.category) params.set("category", filters.category);
-  if (filters.governorate) params.set("governorate", filters.governorate);
-  if (filters.supplierType) params.set("supplierType", filters.supplierType);
-  if (filters.deliveryOption) params.set("delivery", filters.deliveryOption);
-  if (filters.maxMinQuantityMilli) params.set("maxMinQuantityMilli", filters.maxMinQuantityMilli);
-  if (filters.availableOnly) params.set("available", "1");
-  if (filters.cursor) params.set("cursor", filters.cursor);
-  if (typeof filters.limit === "number") params.set("limit", String(filters.limit));
-  const query = params.size > 0 ? `?${params.toString()}` : "";
-  return apiFetch<{
-    listings: PublicListingSummary[];
-    count: number;
-    nextCursor: string | null;
-    hasMore: boolean;
-  }>(`/api/market/listings${query}`);
-}
-
-export async function fetchListingDetail(id: string): Promise<{
-  listing: PublicListingDetail;
-  mediaIds: string[];
-  vendor: {
-    displayName: string;
-    governorate: string;
-    supplierType: string | null;
-    deliveryOption: string | null;
-  };
-}> {
-  return apiFetch(`/api/market/listings/${encodeURIComponent(id)}`);
-}
+/* الموجة 1 (سوق Micro — أمر wave-1.md الخطوة 4): browseMarketListings
+ * القديم حُذف مع الشاشة القديمة Market.tsx — التصفح كله عبر v2 في
+ * marketBrowseV2.ts. */
 
 export async function fetchMarketMeta(): Promise<MarketMeta> {
   return apiFetch<MarketMeta>("/api/market/meta");

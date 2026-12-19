@@ -240,132 +240,99 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
         )
         .bind(projectId, now - 6 * HOUR)
         .run();
-      /* — السوق: مورد بإعلان قيد المراجعة وصورته داخله — */
+      /* — السوق الجديد (الموجة 8 الخطوة 2): مورد بإعلان
+       * قيد المراجعة وصورته داخله — بذر مباشر على mk_*
+       * (نفس نمط مواجهات الموجة 7 — الأنظمة لميديا حقيقية). */
       const vendor = await signInAs(worker, { sub: "await-vendor", email: "await-vendor@example.test" });
-      const vendorWorkspaceId = await createWorkspace(worker, vendor.cookieHeader, "مشروع مورد بانتظارك");
-      const profileResponse = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
-        displayName: "مورد بانتظار القرار",
-        contactPhone: "+962790555070",
-        governorate: "عمان",
-        supplierType: "manufacturer",
-        deliveryOption: "pickup_only",
-        termsAccepted: true,
-        workspaceId: vendorWorkspaceId,
-      });
-      expect(profileResponse.status).toBe(201);
-      const created = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/listings", {
-        title: "كراتين شحن",
-        category: "packaging",
-        governorate: "عمان",
-        description: "وصف مادة كافٍ للطول المطلوب في اختبار الخطوة الرابعة.",
-        contactType: "phone",
-        contactValue: "+962790555070",
-        pricing: { mode: "fixed", priceMicroJod: "1500000", basis: { units: "1", unit: "حبة" } },
-        quantity: { unit: "حبة", minQuantityMilli: "1000", stepMilli: "500", unpacked: true },
-      });
-      expect(created.status).toBe(201);
-      const waitingListingId = ((await created.json()) as { listing: { id: string } }).listing.id;
+      await db
+        .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+        .run();
+      const vendorIdentityRow = await db
+        .prepare("SELECT id FROM network_identity WHERE email = ?")
+        .bind("await-vendor@example.test")
+        .first<{ id: string }>();
+      await db
+        .prepare(
+          "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) " +
+            "VALUES ('vnd_await', ?, 'مورد بانتظار القرار', 'shop', 't1', 'none', 'new', 1, 1)",
+        )
+        .bind(vendorIdentityRow!.id)
+        .run();
+      const waitingListingId = "lst_await_wait";
       const waitingPhoto = await uploadMedia(vendor.cookieHeader, "market_listing_media");
-      const attach = await apiPost(
-        worker,
-        vendor.cookieHeader,
-        `/api/market/vendor/listings/${waitingListingId}/media`,
-        { mediaId: waitingPhoto },
-      );
-      expect(attach.status).toBe(200);
-      const submitListing = await apiPost(
-        worker,
-        vendor.cookieHeader,
-        `/api/market/vendor/listings/${waitingListingId}/submit`,
-        {},
-      );
-      expect(submitListing.status).toBe(200);
-      /* — السوق: مورد بمنشور، وصور جديدة أُضيفت إلى إعلانه المنشور — */
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, updated_at, created_at) " +
+            "VALUES ('lst_await_wait', 'vnd_await', 'كراتين شحن', 'كراتين شحن', 1, 'pending', 'fixed', '1.500', 'حبة', ?, ?)",
+        )
+        .bind(now - HOUR, now - 2 * HOUR)
+        .run();
+      await db
+        .prepare("INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES (?, ?, 0, 'cover')")
+        .bind(waitingListingId, waitingPhoto)
+        .run();
+      /* — السوق الجديد (الموجة 8 الخطوة 2): مورد بمنشور
+       * وصوره الملحقة به — بذر مباشر على mk_*. */
       const publishedVendor = await signInAs(worker, {
         sub: "await-pvendor",
         email: "await-pvendor@example.test",
       });
-      const publishedWorkspaceId = await createWorkspace(
-        worker,
-        publishedVendor.cookieHeader,
-        "مشروع مورد منشور",
-      );
-      const publishedProfile = await apiPost(
-        worker,
-        publishedVendor.cookieHeader,
-        "/api/market/vendor/profile",
-        {
-          displayName: "مورد منشور",
-          contactPhone: "+962790555071",
-          governorate: "عمان",
-          supplierType: "manufacturer",
-          deliveryOption: "pickup_only",
-          termsAccepted: true,
-          workspaceId: publishedWorkspaceId,
-        },
-      );
-      expect(publishedProfile.status).toBe(201);
-      const publishedCreated = await apiPost(
-        worker,
-        publishedVendor.cookieHeader,
-        "/api/market/vendor/listings",
-        {
-          title: "أكواب كرتون",
-          category: "packaging",
-          governorate: "عمان",
-          description: "وصف مادة كافٍ للطول المطلوب في اختبار الخطوة الرابعة.",
-          contactType: "phone",
-          contactValue: "+962790555071",
-          pricing: { mode: "fixed", priceMicroJod: "1200000", basis: { units: "1", unit: "حبة" } },
-          quantity: { unit: "حبة", minQuantityMilli: "1000", stepMilli: "500", unpacked: true },
-        },
-      );
-      const publishedListingId = ((await publishedCreated.json()) as { listing: { id: string } }).listing.id;
-      await apiPost(
-        worker,
-        publishedVendor.cookieHeader,
-        `/api/market/vendor/listings/${publishedListingId}/submit`,
-        {},
-      );
-      const approve = await apiPost(worker, adminCookie, `/api/market/review/listing/${publishedListingId}`, {
-        action: "approve",
-        verificationCall: { done: true, note: "اتصال تحقق موثق" },
-      });
-      expect(approve.status).toBe(200);
-      const newPhotoOne = await uploadMedia(publishedVendor.cookieHeader, "market_listing_media");
-      const newPhotoTwo = await uploadMedia(publishedVendor.cookieHeader, "market_listing_media");
-      for (const mediaId of [newPhotoOne, newPhotoTwo]) {
-        const attachNew = await apiPost(
-          worker,
-          publishedVendor.cookieHeader,
-          `/api/market/vendor/listings/${publishedListingId}/media`,
-          { mediaId },
-        );
-        expect(attachNew.status).toBe(200);
-      }
-      /* — بلاغات على الإعلان المنشور: بلاغان حقيقيان (فئة 3) — */
-      for (const reporter of [
-        { sub: "await-r1", email: "await-r1@example.test" },
-        { sub: "await-r2", email: "await-r2@example.test" },
-      ]) {
-        const session = await signInAs(worker, reporter);
-        const report = await apiPost(worker, session.cookieHeader, "/api/market/report", {
-          listingId: publishedListingId,
-          reason: "misleading",
-          details: "السعر غير مطابق",
-        });
-        expect(report.status).toBe(201);
-      }
-      /* — وبلاغ فيه «احتيال» على إعلان آخر (فئة 1) — مفتاح الاحتيال ليس
-       * في مجموعة البلاغات المغلقة اليوم فبُذر مباشراً ليثبت المسار — */
+      const publishedIdentityRow = await db
+        .prepare("SELECT id FROM network_identity WHERE email = ?")
+        .bind("await-pvendor@example.test")
+        .first<{ id: string }>();
       await db
         .prepare(
-          "INSERT INTO market_report (reporter_identity_id, object_type, object_id, reason, details, status, created_at) " +
-            "VALUES (?, 'supplier_listing', ?, 'fraud', 'احتيال مباشر', 'open', ?)",
+          "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) " +
+            "VALUES ('vnd_await_pub', ?, 'مورد منشور', 'shop', 't1', 'none', 'new', 1, 1)",
+        )
+        .bind(publishedIdentityRow!.id)
+        .run();
+      const publishedListingId = "lst_await_pub";
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, last_confirmed_at, updated_at, created_at) " +
+            "VALUES ('lst_await_pub', 'vnd_await_pub', 'أكواب كرتون', 'أكواب كرتون', 1, 'published', 'fixed', '1.200', 'حبة', ?, ?, ?, ?)",
+        )
+        .bind(now - 3 * DAY, now - 3 * DAY, now - 3 * DAY, now - 4 * DAY)
+        .run();
+      const newPhotoOne = await uploadMedia(publishedVendor.cookieHeader, "market_listing_media");
+      const newPhotoTwo = await uploadMedia(publishedVendor.cookieHeader, "market_listing_media");
+      for (const [sort, mediaId] of [0, 1].map(
+        (i, index) => [index + 1, [newPhotoOne, newPhotoTwo][i]] as const,
+      )) {
+        await db
+          .prepare(
+            "INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES (?, ?, ?, 'gallery')",
+          )
+          .bind(publishedListingId, mediaId, sort)
+          .run();
+      }
+      /* — بلاغات على الإعلان المنشور: بلاغان حقيقيان (فئة 3) — بذر
+       * مباشر على mk_report (الموجة 8 الخطوة 2)؛ وبلاغ فيه «احتيال» على
+       * إعلان آخر (فئة 1) — الاحتيال مفتاح قائم في العالم
+       * الجديد فيُبذر مباشراً ليثبت المسار — */
+      for (const reporterEmail of ["await-r1@example.test", "await-r2@example.test"]) {
+        await signInAs(worker, { sub: reporterEmail.split("@")[0]!, email: reporterEmail });
+        const reporterRow = await db
+          .prepare("SELECT id FROM network_identity WHERE email = ?")
+          .bind(reporterEmail)
+          .first<{ id: string }>();
+        await db
+          .prepare(
+            "INSERT INTO mk_report (reporter_identity_id, listing_id, reason, details, status, created_at) " +
+              "VALUES (?, ?, 'misleading', 'السعر غير مطابق', 'open', ?)",
+          )
+          .bind(reporterRow!.id, publishedListingId, now - 2 * HOUR)
+          .run();
+      }
+      await db
+        .prepare(
+          "INSERT INTO mk_report (reporter_identity_id, listing_id, reason, details, status, created_at) " +
+            "VALUES (?, ?, 'fraud', 'احتيال مباشر', 'open', ?)",
         )
         .bind(ownerId, waitingListingId, now - 2 * HOUR)
         .run();
-
       /* ——— القراءة الموحدة ——— */
       const body = await fetchAwaiting();
       expect(body.failed).toEqual([]);
@@ -469,7 +436,8 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
       )
       .bind(driver.driverProfileId, now - HOUR)
       .run();
-    await db.prepare("ALTER TABLE market_report RENAME TO market_report_hidden_step4").run();
+    /* الموجة 8 الخطوة 2: مصدر البلاغات قرأ من mk_report. */
+    await db.prepare("ALTER TABLE mk_report RENAME TO mk_report_hidden_step4").run();
     try {
       const body = await fetchAwaiting();
       expect(body.failed).toContain("market_reports");
@@ -478,7 +446,7 @@ describe("أ.4 — الصفوف الموحدة: العدّ بلا تكرار، �
       /* مصادر السوق الأخرى نجحت (لا بلاغات أصلاً) وفشل وحدها القراءة. */
       expect(body.rows.filter(row => row.section === "market")).toEqual([]);
     } finally {
-      await db.prepare("ALTER TABLE market_report_hidden_step4 RENAME TO market_report").run();
+      await db.prepare("ALTER TABLE mk_report_hidden_step4 RENAME TO mk_report").run();
     }
   });
 });

@@ -158,12 +158,15 @@ describe("check-vendored-braces — live tree (reproducibility pin)", () => {
       console.error("new:", verdict.newCopies.map(c => c.key), "missing:", verdict.missingEntries.map(c => c.key));
     }
     expect(verdict.exitCode).toBe(0);
-    /* the documented four copies (tsx removed from the graph in this PR), pinned by name */
+    /* the documented four copies (tsx removed from the graph in this PR), pinned by name.
+     * Wave 5 (سوق Micro 16/12/2026 — vite 7.3.7→7.3.8 security bump, GHSA-p4f5-76q4-ffq7):
+     * the bump moved the graph to vite 7.3.8 with rollup 4.71.1 — the same four vendored
+     * copies in the same files, so the version pins below track the upgraded toolchain. */
     const keys = scan.hits.map(h => h.key).sort();
     expect(keys).toContain("prettier@3.9.6:index.mjs");
-    expect(keys).toContain("rollup@4.62.4:dist/es/shared/watch.js");
-    expect(keys).toContain("rollup@4.62.4:dist/shared/index.js");
-    expect(keys).toContain("vite@7.3.7:dist/node/chunks/config.js");
+    expect(keys).toContain("rollup@4.71.1:dist/es/shared/watch.js");
+    expect(keys).toContain("rollup@4.71.1:dist/shared/index.js");
+    expect(keys).toContain("vite@7.3.8:dist/node/chunks/config.js");
     expect(keys).toHaveLength(4);
     /* the removed tsx copies must stay gone: their return would be new-copy drift */
     expect(keys.some(k => k.startsWith("tsx@"))).toBe(false);

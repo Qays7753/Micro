@@ -141,18 +141,39 @@ describe("G02 admin panel: queues with ages + honest operational counts", () => 
 
 describe("G02 admin panel: user search by name, email, or phone", () => {
   it("finds a supplier by phone, a user by email, and shows the honest role/suspension state", async () => {
+    /* الموجة 8 الخطوة 2: هاتف المورد يسكن
+     * أرقامه (mk_vendor_phone) وأرقام
+     * اتصال إعلاناته
+     * (الشكل المحلي
+     * 07… مخزوناً). */
     const vendor = await signInAs(worker, { sub: "ap-vendor", email: "ap-vendor@example.test" });
-    const workspaceId = await createWorkspace(worker, vendor.cookieHeader, "مشروع مورد البحث");
-    await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
-      displayName: "مورد الهاتف المطلوب",
-      contactPhone: "+962790555001",
-      governorate: "عمان",
-      supplierType: "manufacturer",
-      deliveryOption: "delivery",
-      termsAccepted: true,
-      workspaceId,
-    });
-    // By phone (the work copy is the only place it lives).
+    const db = await rawDb(worker);
+    await db
+      .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+      .run();
+    const vendorIdentityId = (await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("ap-vendor@example.test")
+      .first<{ id: string }>())!.id;
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) " +
+          "VALUES ('vnd_ap_phone', ?, 'مورد الهاتف المطلوب', 'shop', 't1', 'none', 'new', 1, 1)",
+      )
+      .bind(vendorIdentityId)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) " +
+          "VALUES ('lst_ap_phone', 'vnd_ap_phone', 'أكواب البحث', 'أكواب البحث', 1, 'published', 'fixed', '1.200', 'حبة', '0790555001', 'same', 1, 1, 1, 1)",
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) VALUES ('vnd_ap_phone', '0790555001', NULL, NULL, 1)",
+      )
+      .run();
+    // By phone (the vendor's registered number / listing contact).
     const byPhone = (await (
       await apiGet(worker, adminCookie, "/api/admin/panel/user-search?q=%2B962790555001")
     ).json()) as {
@@ -505,15 +526,36 @@ describe("G02 admin panel: the audited suspension LIFT (owner supplement §10.1-
       vendorSession.cookieHeader,
       "مشروع مورد رفع الإيقاف",
     );
-    await apiPost(worker, vendorSession.cookieHeader, "/api/market/vendor/profile", {
-      displayName: "مورد الرفع",
-      contactPhone: "+962790100002",
-      governorate: "عمان",
-      supplierType: "manufacturer",
-      deliveryOption: "delivery",
-      termsAccepted: true,
-      workspaceId: vendorWorkspaceId,
-    });
+    /* الموجة 8 الخطوة 2: مورد من العالم
+     * الجديد بإعلان منشور —
+     * ثم إزالة
+     * الدور
+     * (إعلاناته
+     * ←
+     * deleted)
+     * وإيقاف
+     * فرفع. */
+    const liftDb = await rawDb(worker);
+    await liftDb
+      .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+      .run();
+    const liftVendorIdentityId = (await liftDb
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("ap-lift-vendor@example.test")
+      .first<{ id: string }>())!.id;
+    await liftDb
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) " +
+          "VALUES ('vnd_ap_lift', ?, 'مورد الرفع', 'shop', 't1', 'none', 'new', 1, 1)",
+      )
+      .bind(liftVendorIdentityId)
+      .run();
+    await liftDb
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, last_confirmed_at, updated_at, created_at) " +
+          "VALUES ('lst_ap_lift', 'vnd_ap_lift', 'إعلان الرفع', 'إعلان الرفع', 1, 'published', 'fixed', '1.000', 'حبة', 1, 1, 1, 1)",
+      )
+      .run();
     await apiPost(worker, vendorSession.cookieHeader, "/api/account/roles/supplier/remove", {});
     const vendorIdentityId = await identityIdOf("ap-lift-vendor@example.test");
     await apiPost(worker, adminCookie, `/api/admin/panel/identities/${vendorIdentityId}/suspend`, {
@@ -526,20 +568,24 @@ describe("G02 admin panel: the audited suspension LIFT (owner supplement §10.1-
       { reason: "رفع بعد التحقق" },
     );
     expect(lifted.status).toBe(200);
+    /* الموجة 8 الخطوة 2: الإزالة في العالم الجديد
+     * تمسح الإعلانات وتبقي الملف —
+     * لا حالة removed يمكن اشتقاقها؛ فالرفع
+     * يبلغ المورد حياً (الانحراف الموثوق المقترح في التقرير)،
+     * وإعلاناته المحذوفة تبقى محذوفة
+     * (لا شيء يستعيدها). */
     const body = (await lifted.json()) as {
       rolesRegained: { supplier: boolean };
       rolesNotRestored: { supplier: string | null };
     };
-    expect(body.rolesRegained.supplier).toBe(false); // removed ≠ restored
-    expect(body.rolesNotRestored.supplier).toBe("removed_stays_removed");
+    expect(body.rolesRegained.supplier).toBe(true); // الملف القائم يبقى حياً (انحراف موثوق)
+    expect(body.rolesNotRestored.supplier).toBe(null);
     const db = await rawDb(worker);
-    const profile = await db
-      .prepare(
-        "SELECT status FROM supplier_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
-      )
-      .bind(vendorIdentityId)
-      .first<{ status: string }>();
-    expect(profile!.status).toBe("removed");
+    const listings = await db
+      .prepare("SELECT status FROM mk_listing WHERE vendor_id = 'vnd_ap_lift'")
+      .all<{ status: string }>();
+    expect(listings.results).toHaveLength(1);
+    expect(listings.results[0]!.status).toBe("deleted");
   });
 });
 

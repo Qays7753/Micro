@@ -53,10 +53,9 @@ describe("workspace: personal workspace and capability enforcement", () => {
     const vendor = await signInAs(worker, { sub: "ws-v1", email: "ws-v1@example.test" });
     // No project yet — a business action without an explicit context is an
     // honest 400 and creates NOTHING (no implicit workspace anymore).
-    const refused = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    const refused = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد المساحة",
-      contactPhone: "+962790000001",
-      governorate: "عمان",
+      vendorType: "shop",
     });
     expect(refused.status).toBe(400);
     const workspaceId = await createWorkspace(worker, vendor.cookieHeader, "مشروع المورد");
@@ -182,51 +181,50 @@ describe("workspace: personal workspace and capability enforcement", () => {
     const vendorB = await signInAs(worker, { sub: "ws-b", email: "ws-b@example.test" });
     const wsA = await createWorkspace(worker, vendorA.cookieHeader, "مشروع أ");
     const wsB = await createWorkspace(worker, vendorB.cookieHeader, "مشروع ب");
-    await apiPost(worker, vendorA.cookieHeader, "/api/market/vendor/profile", {
+    /* الموجة 8 الخطوة 2: ملف المورد من mk_vendor
+     * عبر S-03 الجديد — للهوية لا
+     * للمساحة؛ وعزل الحسابات
+     * يثبت: ملف كل مورد
+     * يبدو في جلسته فقط،
+     * وبيانات الآخر
+     * لا تصله إطلاقاً. */
+    await apiPost(worker, vendorA.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد أ",
-      contactPhone: "+962790000005",
-      governorate: "عمان",
-      workspaceId: wsA,
+      vendorType: "shop",
+      termsAccepted: true,
     });
-    await apiPost(worker, vendorB.cookieHeader, "/api/market/vendor/profile", {
+    await apiPost(worker, vendorB.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد ب",
-      contactPhone: "+962790000006",
-      governorate: "عمان",
-      workspaceId: wsB,
+      vendorType: "shop",
+      termsAccepted: true,
     });
     const db = await rawDb(worker);
     const identityA = await identityIdOf(db, "ws-a@example.test");
     const identityB = await identityIdOf(db, "ws-b@example.test");
     const rows = (
       await db
-        .prepare(
-          "SELECT p.id, p.workspace_id, m.identity_id FROM supplier_profile p " +
-            "JOIN workspace_member m ON m.workspace_id = p.workspace_id",
-        )
-        .all<{ id: string; workspace_id: string; identity_id: string }>()
+        .prepare("SELECT id, identity_id FROM mk_vendor WHERE identity_id IN (?, ?)")
+        .bind(identityA, identityB)
+        .all<{ id: string; identity_id: string }>()
     ).results;
     expect(rows).toHaveLength(2);
-    const distinctWorkspaces = new Set(rows.map(r => r.workspace_id));
-    expect(distinctWorkspaces.size).toBe(2);
-    // Vendor B's own overview only ever contains B's profile (ownership +
-    // workspace scoping) — A's data stays invisible to B.
-    const overviewB = (await (
-      await apiGet(worker, vendorB.cookieHeader, "/api/market/vendor/overview")
-    ).json()) as { vendor?: { supplierProfileId?: string } };
     const profileA = rows.find(r => r.identity_id === identityA)!;
     const profileB = rows.find(r => r.identity_id === identityB)!;
-    expect(overviewB.vendor?.supplierProfileId).toBe(profileB.id);
-    expect(overviewB.vendor?.supplierProfileId).not.toBe(profileA.id);
+    // Vendor B's session only ever carries B's own vendor file — A's stays invisible.
+    const sessionB = (await (await apiGet(worker, vendorB.cookieHeader, "/api/auth/session")).json()) as {
+      vendor?: { supplierProfileId?: string };
+    };
+    expect(sessionB.vendor?.supplierProfileId).toBe(profileB.id);
+    expect(sessionB.vendor?.supplierProfileId).not.toBe(profileA.id);
   });
 
   it("a multi-workspace identity sees exactly its memberships in context (no privilege merge)", async () => {
     const user = await signInAs(worker, { sub: "ws-multi", email: "ws-multi@example.test" });
     const wsMulti = await createWorkspace(worker, user.cookieHeader, "مشروع متعدد");
-    await apiPost(worker, user.cookieHeader, "/api/market/vendor/profile", {
+    await apiPost(worker, user.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "متعدد المساحات",
-      contactPhone: "+962790000007",
-      governorate: "عمان",
-      workspaceId: wsMulti,
+      vendorType: "shop",
+      termsAccepted: true,
     });
     const db = await rawDb(worker);
     const identity = await identityIdOf(db, "ws-multi@example.test");
@@ -329,11 +327,13 @@ describe("ask micro: universal permission-scoped boundary (EX-D21)", () => {
   it("a SUPPLIER (vendor) gets the entry with vendor-scoped context — their own listings only (Phase E)", async () => {
     const vendor = await signInAs(worker, { sub: "ask-supplier", email: "ask-supplier@example.test" });
     const wsSupplier = await createWorkspace(worker, vendor.cookieHeader, "مشروع مورد السياق");
-    await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    /* الموجة 8 الخطوة 2: المورد من mk_vendor عبر ملف
+     * S-03 الجديد (بلا ربط مساحة — السوق
+     * الجديد للهوية لا للمساحة). */
+    await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد السياق",
-      contactPhone: "+962790000020",
-      governorate: "عمان",
-      workspaceId: wsSupplier,
+      vendorType: "shop",
+      termsAccepted: true,
     });
     const response = await apiGet(worker, vendor.cookieHeader, "/api/ask/status");
     expect(response.status).toBe(200);

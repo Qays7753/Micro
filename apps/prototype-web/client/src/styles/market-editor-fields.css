@@ -1,0 +1,287 @@
+/*
+ * سوق Micro v2 — الموجة 4 (أمر docs/market/orders/wave-4.md الخطوتان 3
+ * و4): أنماط حقول المحرر — الحقول والعدادات والراديو والمربعات وحقل
+ * الاختيار (2.2.4) وشبكة رافع الصور وبلاطاته وباني الشرائح؛ فوق توكنات
+ * المشروع وحدها (vf-tokens.css) — RTL دائماً، وكل شيء يُفحص عند 320.
+ * (فصل DOC-034 من market-editor.css بعد دخوله شريط WATCH.)
+ */
+
+/* -- حقول المحرر ----------------------------------------------------------- */
+.market-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.market-field__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-ink-secondary);
+}
+.market-field__counter {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-field__input,
+.market-field__textarea {
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+}
+.market-field__textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.market-field__input:focus-visible,
+.market-field__textarea:focus-visible {
+  outline: 2px solid var(--vf-focus);
+  outline-offset: 1px;
+}
+.market-field__hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-field__error {
+  color: var(--vf-error);
+  font-size: var(--vf-text-caption-size);
+}
+.market-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.market-radio input {
+  margin-block: var(--space-1);
+  accent-color: var(--vf-accent, var(--vf-ink));
+}
+.market-radio--wide {
+  align-items: flex-start;
+}
+.market-radio__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.market-radio:has(input:disabled) {
+  color: var(--vf-ink-secondary);
+}
+.market-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+.market-check input {
+  accent-color: var(--vf-accent, var(--vf-ink));
+}
+
+/* -- حقل الاختيار (2.2.4) --------------------------------------------------- */
+.market-choice-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  cursor: pointer;
+}
+.market-choice-field__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-choice-field__value--empty {
+  color: var(--vf-ink-secondary);
+}
+
+/* -- رافع الصور ------------------------------------------------------------- */
+.market-photo-uploader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.market-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.market-photo-tile {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--vf-radius-control, 10px);
+  border: 1px solid var(--vf-tint);
+  background: var(--vf-recessed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.market-photo-tile__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.market-photo-tile__fallback {
+  color: var(--vf-ink-secondary);
+}
+.market-photo-tile__cover {
+  position: absolute;
+  inset-inline-start: var(--space-1);
+  top: var(--space-1);
+  background: var(--vf-accent, var(--vf-ink));
+  color: var(--vf-ink-on-dark);
+  font-size: var(--vf-text-caption-size);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.market-photo-tile__progress {
+  position: absolute;
+  inset-inline: 8px;
+  bottom: 6px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--vf-tint);
+  overflow: hidden;
+}
+.market-photo-tile__bar {
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: var(--vf-accent, var(--vf-ink));
+  animation: market-photo-progress 1.2s ease-in-out infinite alternate;
+}
+@keyframes market-photo-progress {
+  from {
+    transform: translateX(-40%);
+  }
+  to {
+    transform: translateX(60%);
+  }
+}
+.market-photo-tile--failed {
+  border-color: var(--vf-error);
+}
+.market-photo-tile__error {
+  position: absolute;
+  inset-inline: 4px;
+  bottom: 4px;
+  background: var(--vf-surface);
+  color: var(--vf-error);
+  font-size: var(--vf-text-caption-size);
+  border-radius: 999px;
+  padding: 2px 4px;
+}
+.market-photo-tile__actions {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+}
+.market-photo-tile__action {
+  background: var(--vf-surface);
+  border: none;
+  color: var(--vf-ink-secondary);
+  font: inherit;
+  font-size: var(--vf-text-caption-size);
+  cursor: pointer;
+  padding: 2px 8px;
+}
+.market-photo-tile__action--remove {
+  color: var(--vf-error);
+}
+.market-photo-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  aspect-ratio: 4 / 3;
+  border: 1px dashed var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  color: var(--vf-ink-secondary);
+  cursor: pointer;
+  text-align: center;
+}
+.market-photo-add__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.market-photo-limit {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+
+/* -- باني الشرائح ----------------------------------------------------------- */
+.market-tier-builder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.market-tier-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.market-tier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.market-tier-add {
+  border: 1px dashed var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: none;
+  color: var(--vf-ink-secondary);
+  font: inherit;
+  padding: var(--space-2);
+  cursor: pointer;
+}
+.market-tier-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.market-tier-sheet__delete {
+  align-self: flex-end;
+  background: none;
+  border: none;
+  color: var(--vf-error);
+  cursor: pointer;
+  padding: var(--space-1);
+}
+
+/* -- 320 ----------------------------------------------------------------
+ * (قاعدة السوق: بلا تمرير أفقي — شبكة الصور عمودان عند 320). */
+@media (max-width: 359px) {
+  .market-photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

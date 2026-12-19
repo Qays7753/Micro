@@ -1,0 +1,285 @@
+/* سوق Micro v2 — الموجة 3: التفاصيل (أمر docs/market/orders/wave-3.md
+   الخطوتان 2 و3 — فصل جديد لا نموّ market.css): المعرض (2.1.3 bleed 4:3
+   والنقاط والسحب المغناطيسي)، المعرض بملء الشاشة (M-10)، بطاقة السعر
+   والشرائح والحاسبة (M-09 البند 6 والقرار 8)، قائمة المعلومات (2.1.5)،
+   سطر المورد (2.1.6) — كلها فوق الرموز القائمة وحدها (vf-tokens.css).
+   شريط التواصل والأوراق في styles/market-contact.css (فصل DOC-034). */
+
+/* -- المعرض (2.1.3) ------------------------------------------------------ */
+.market-gallery {
+  position: relative;
+  background: var(--vf-canvas-muted, var(--vf-canvas));
+}
+.market-gallery__track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.market-gallery__track::-webkit-scrollbar {
+  display: none;
+}
+.market-gallery__item {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+}
+.market-gallery__slide {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.market-gallery__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.market-gallery__track--single .market-gallery__slide {
+  cursor: default;
+}
+.market-gallery__fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  color: var(--vf-text-muted, var(--vf-text-secondary));
+}
+.market-gallery__dots {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: center;
+  padding: var(--space-2) 0;
+}
+.market-gallery__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--vf-tint-strong, var(--vf-tint));
+}
+.market-gallery__dot--active {
+  background: var(--vf-accent, var(--vf-ink));
+}
+
+/* -- المعرض بملء الشاشة (M-10) ------------------------------------------- */
+.market-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--vf-ink);
+}
+.market-viewer__close {
+  position: absolute;
+  top: var(--space-3);
+  inset-inline-start: var(--space-3);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vf-ink);
+  color: var(--vf-ink-on-dark);
+  cursor: pointer;
+}
+.market-viewer__track {
+  display: flex;
+  flex: 1;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  align-items: center;
+}
+.market-viewer__track::-webkit-scrollbar {
+  display: none;
+}
+.market-viewer__image {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  width: 100%;
+  height: auto;
+  max-height: 100vh;
+  object-fit: contain;
+}
+
+/* -- بطاقة السعر والشرائح والحاسبة (M-09 البند 6) ------------------------ */
+.market-price {
+  padding: var(--vf-surface-padding, var(--space-4));
+  background: var(--vf-surface);
+  border-radius: var(--vf-radius-surface, 12px);
+}
+.market-price__main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--vf-text-number-lg-size, 24px);
+  font-weight: var(--vf-text-number-weight, 600);
+}
+.market-price__amount-lg {
+  font-variant-numeric: tabular-nums;
+}
+.market-price__per-unit {
+  font-size: var(--vf-text-body-size);
+  color: var(--vf-text-secondary);
+}
+.market-price__prefix {
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-text-secondary);
+}
+.market-price__tiered-title {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+.market-price__tiers {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--vf-text-body-size);
+}
+.market-price__tiers th {
+  text-align: start;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-text-secondary);
+  font-weight: 500;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--vf-tint);
+}
+.market-price__tier td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--vf-tint);
+}
+.market-price__tier--matched {
+  background: var(--vf-brand-soft);
+  transition: opacity 120ms ease;
+}
+.market-price__calculator {
+  margin-top: var(--space-4);
+}
+.market-price__qty-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.market-price__step {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--vf-tint-strong, var(--vf-tint));
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  font-size: var(--vf-text-title-sm-size);
+  cursor: pointer;
+}
+.market-price__qty-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.market-price__qty-label {
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-text-secondary);
+}
+.market-price__qty-input {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--vf-tint-strong, var(--vf-tint));
+  border-radius: var(--vf-radius-control, 10px);
+  font-size: var(--vf-text-body-size);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.market-price__note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-text-secondary);
+}
+.market-price__estimate {
+  margin: var(--space-2) 0 0;
+  font-weight: 600;
+}
+.market-fixed-line {
+  display: flex;
+  gap: var(--space-1);
+  align-items: flex-start;
+  margin: var(--space-2) 0 0;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-text-secondary);
+}
+
+/* -- قائمة المعلومات (2.1.5) --------------------------------------------- */
+.market-kv {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.market-kv__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) 0;
+}
+.market-kv__row + .market-kv__row {
+  margin-top: calc(-1 * var(--space-3));
+}
+.market-kv--icon .market-kv__icon {
+  color: var(--vf-text-secondary);
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.market-kv__key {
+  color: var(--vf-text-secondary);
+  flex: 0 0 auto;
+}
+.market-kv__value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.market-kv__trailing {
+  margin-inline-start: var(--space-2);
+}
+
+/* -- سطر المورد (2.1.6) --------------------------------------------------- */
+.market-supplier__name-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.market-supplier__name {
+  font-weight: 600;
+}
+.market-supplier__verified {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-success, var(--vf-accent));
+}
+.market-supplier__meta {
+  margin: var(--space-1) 0 0;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-text-secondary);
+}
+.market-supplier__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--vf-accent, var(--vf-link));
+  font-size: var(--vf-text-caption-size);
+  cursor: pointer;
+}

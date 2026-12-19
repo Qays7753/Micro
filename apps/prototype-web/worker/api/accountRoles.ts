@@ -32,6 +32,25 @@ function db(ctx: RouteContext): Db {
   return ctx.env.DB;
 }
 
+/* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 2: التبديل): دور المورد صار
+ * من mk_*. mk_vendor بلا عمود دورة حياة — المسودة تُشتق من الإعلانات
+ * (vendorStatus في authorization.ts): الصف وحده بلا إعلان غير مسودة =
+ * مسودة «لم تكتمل بعد» (رحلة S-03/S-05 في الطريق)، وأول إعلان يُرسَل
+ * (pending فما فوق) يفعّل الدور. */
+
+/** ملف مورد الهوية في السوق الجديد — 404 حين لا صف. */
+async function requireVendorRow(db: Db, identityId: string): Promise<{ id: string; went_live: boolean }> {
+  const row = await db
+    .prepare(
+      "SELECT v.id, EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') AS went_live " +
+        "FROM mk_vendor v WHERE v.identity_id = ? LIMIT 1",
+    )
+    .bind(identityId)
+    .first<{ id: string; went_live: number }>();
+  if (row === null) throw new HttpError(404, "not_found", { reason: "no_supplier_profile" });
+  return { id: String(row.id), went_live: Number(row.went_live) === 1 };
+}
+
 /* The requester-visible states that make a driver booking «جارٍ» — the exact
  * set the final decision protects: awaiting the driver's answer, awaiting the
  * requester's decision on a quote, or confirmed. ديليفري v2 — الجزء 4ب
@@ -41,41 +60,54 @@ const ONGOING_BOOKING_STATUSES = "('awaiting_driver','awaiting_price_approval','
 
 /** POST /api/account/roles/supplier/cancel-draft — «إلغاء المسودة فوري». */
 export async function cancelSupplierDraft(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const profile = await db(ctx)
-    .prepare(
-      "SELECT id, status FROM supplier_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
-    )
-    .bind(auth.identityId)
-    .first<Record<string, unknown>>();
-  if (!profile) throw new HttpError(404, "not_found", { reason: "no_supplier_profile" });
-  const status = String(profile.status);
-  if (status !== "draft") {
-    // An activated/submitted/suspended profile is not a draft — the honest
-    // path for it is removal (or admin unsuspension), never a silent delete.
-    throw new HttpError(409, "conflict", { reason: `supplier_draft_required_status_${status}` });
+  const vendor = await requireVendorRow(db(ctx), auth.identityId);
+  if (vendor.went_live) {
+    // مكتمل وذهب للسوق يوماً — ليس مسودة؛ المسار الصادق هو إزالة الدور، لا
+    // مسح صامت (نفس 409 القديم بالحالة المشتقة 'active').
+    throw new HttpError(409, "conflict", { reason: "supplier_draft_required_status_active" });
   }
   const now = nowMs();
-  const profileId = String(profile.id);
-  // Draft-only rows: they were never public and no counterparty record
-  // references them (public listings are 'approved_for_publish' at minimum).
+  /* صفوف مسودة وحدها: لم تترك الحساب قط (لا إعلان عام ولا سجل طرف آخر —
+   * بلاغات السوق تستهدف إعلانات منشورة). يُمسح المحتوى بأبنائه ثم صفوف
+   * المورد: أرقامه (إن كتبت يوماً) فصف mk_vendor نفسه. */
+  const vendorId = vendor.id;
   await db(ctx)
     .prepare(
-      "DELETE FROM listing_media WHERE listing_id IN (SELECT id FROM supplier_listing WHERE supplier_profile_id = ? AND status = 'draft')",
+      "DELETE FROM mk_listing_media WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
     )
-    .bind(profileId)
+    .bind(vendorId)
     .run();
   await db(ctx)
-    .prepare("DELETE FROM supplier_listing WHERE supplier_profile_id = ? AND status = 'draft'")
-    .bind(profileId)
+    .prepare(
+      "DELETE FROM mk_listing_option WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
+    )
+    .bind(vendorId)
     .run();
-  await db(ctx).prepare("DELETE FROM supplier_profile WHERE id = ?").bind(profileId).run();
+  await db(ctx)
+    .prepare(
+      "DELETE FROM mk_listing_tier WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
+    )
+    .bind(vendorId)
+    .run();
+  await db(ctx)
+    .prepare(
+      "DELETE FROM mk_listing_property_value WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
+    )
+    .bind(vendorId)
+    .run();
+  await db(ctx)
+    .prepare("DELETE FROM mk_listing WHERE vendor_id = ? AND status = 'draft'")
+    .bind(vendorId)
+    .run();
+  await db(ctx).prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = ?").bind(vendorId).run();
+  await db(ctx).prepare("DELETE FROM mk_vendor WHERE id = ?").bind(vendorId).run();
   await audit(
     db(ctx),
     {
       actorIdentityId: auth.identityId,
       action: "supplier_draft_cancelled",
-      objectType: "supplier_profile",
-      objectId: profileId,
+      objectType: "mk_vendor",
+      objectId: vendorId,
       result: "success",
     },
     now,
@@ -117,48 +149,44 @@ export async function cancelDriverDraft(ctx: RouteContext, auth: AuthenticatedCo
   return jsonResponse({ ok: true, cancelled: "driver_draft" });
 }
 
-/** POST /api/account/roles/supplier/remove — «المورد تُخفى إعلاناته فورًا وتُؤرشف». */
+/** POST /api/account/roles/supplier/remove — «المورد تُخفى إعلاناته فورًا وتُؤرشف».
+ *
+ * سلوك الحذف نفسه على mk_* (أمر الخطوة 2 بنمط سطر accountDelete):
+ * إعلاناته ← 'deleted' (الحالة النهائية الحافظة للصفوف — بديل 'archived'
+ * القديم)، وحفظه (mk_saved)، وتنبيهاته (mk_user_market_state)، ورقم
+ * المورد (mk_vendor_phone) تُمسح. صف mk_vendor نفسه يبقى: مفاتيح
+ * الإعلانات المحذوفة تشير إليه (نفس دور شاهد القبر الذي كان لصف
+ * supplier_profile المُعلّم removed) — والأثر الظاهر الموثّق انحرافًا
+ * مقترحًا (MK-32): المواصفة الجديدة بلا إزالة دور مورد ولا حالة removed
+ * تُشتق، فبطاقة «أدوارك» تُظهر المورد بعد الإزالة كما كانت. */
 export async function removeSupplierRole(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const profile = await db(ctx)
-    .prepare(
-      "SELECT id, status FROM supplier_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
-    )
-    .bind(auth.identityId)
-    .first<Record<string, unknown>>();
-  if (!profile) throw new HttpError(404, "not_found", { reason: "no_supplier_profile" });
-  const status = String(profile.status);
-  if (status === "draft") {
+  const vendor = await requireVendorRow(db(ctx), auth.identityId);
+  if (!vendor.went_live) {
+    // المسودة (لا إعلان غير مسودة) — المسار الصادق لها إلغاء المسودة نفسه.
     throw new HttpError(409, "conflict", { reason: "draft_use_cancel_draft" });
   }
-  if (status === "removed") throw new HttpError(409, "conflict", { reason: "already_removed" });
-  if (status !== "active") {
-    // submitted/under review/suspended/… — the activated-role removal the
-    // decision defines applies to the ACTIVE role; other states stay honest.
-    throw new HttpError(409, "conflict", { reason: `supplier_active_required_status_${status}` });
-  }
   const now = nowMs();
-  const profileId = String(profile.id);
-  // Hide + archive EVERY listing of this supplier in one move: 'archived' is
-  // the pre-existing terminal status (public browse only ever shows
-  // 'approved_for_publish' of an ACTIVE profile) and the rows are preserved.
+  const vendorId = vendor.id;
+  // إعلاناته كلها ← deleted دفعة واحدة: الحالة النهائية الحافظة للصفوف
+  // (التصفح لا يعرض deleted أبداً) والصفوف وأبناؤها تبقى سجلاً.
   await db(ctx)
     .prepare(
-      "UPDATE supplier_listing SET status = 'archived', hidden_at = COALESCE(hidden_at, ?), updated_at = ? " +
-        "WHERE supplier_profile_id = ? AND status != 'archived'",
+      "UPDATE mk_listing SET status = 'deleted', deleted_at = COALESCE(deleted_at, ?), updated_at = ? " +
+        "WHERE vendor_id = ? AND status != 'deleted'",
     )
-    .bind(now, now, profileId)
+    .bind(now, now, vendorId)
     .run();
-  await db(ctx)
-    .prepare("UPDATE supplier_profile SET status = 'removed', removed_at = ?, updated_at = ? WHERE id = ?")
-    .bind(now, now, profileId)
-    .run();
+  // حفظه وتنبيهاته ورقمه — الخاص به وحده.
+  await db(ctx).prepare("DELETE FROM mk_saved WHERE identity_id = ?").bind(auth.identityId).run();
+  await db(ctx).prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(auth.identityId).run();
+  await db(ctx).prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = ?").bind(vendorId).run();
   await audit(
     db(ctx),
     {
       actorIdentityId: auth.identityId,
       action: "supplier_role_removed",
-      objectType: "supplier_profile",
-      objectId: profileId,
+      objectType: "mk_vendor",
+      objectId: vendorId,
       result: "success",
     },
     now,

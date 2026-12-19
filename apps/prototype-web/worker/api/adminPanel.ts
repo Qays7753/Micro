@@ -55,18 +55,24 @@ export async function adminPanelQueues(ctx: RouteContext, auth: AuthenticatedCon
   const now = nowMs();
   const marketListings = await db(ctx)
     .prepare(
-      "SELECT id, title, submitted_at FROM supplier_listing " +
-        "WHERE status = 'submitted' OR revision_status IN ('submitted','renewal_requested') ORDER BY submitted_at LIMIT 100",
+      /* السوق الجديد (الموجة 8 الخطوة 2): طابور مراجعة
+       * الإعلانات من mk_listing (نفس قراءة الشاشة الجديدة) —
+       * العمر updated_at (يتحرك بالإرسال). */
+      "SELECT id, title, updated_at AS submitted_at FROM mk_listing " +
+        "WHERE status = 'pending' OR revision_status = 'pending' ORDER BY updated_at LIMIT 100",
     )
     .all<Record<string, unknown>>();
   const marketMedia = await db(ctx)
     .prepare(
-      "SELECT id, created_at FROM media_object WHERE status = 'pending' AND purpose = 'market_listing_media' ORDER BY created_at LIMIT 100",
+      /* السوق الجديد: كل وسائط السوق (حالة media_object
+       * الموافقة ماتت مع تدفق موافقة الصور القديم). */
+      "SELECT id, created_at FROM media_object WHERE purpose = 'market_listing_media' ORDER BY created_at LIMIT 100",
     )
     .all<Record<string, unknown>>();
   const marketReports = await db(ctx)
     .prepare(
-      "SELECT id, object_id, reason, created_at FROM market_report WHERE status = 'open' ORDER BY created_at LIMIT 100",
+      /* السوق الجديد: البلاغات المفتوحة من mk_report. */
+      "SELECT id, listing_id AS object_id, reason, created_at FROM mk_report WHERE status = 'open' ORDER BY created_at LIMIT 100",
     )
     .all<Record<string, unknown>>();
   const driverApplications = await db(ctx)
@@ -95,10 +101,13 @@ export async function adminPanelQueues(ctx: RouteContext, auth: AuthenticatedCon
    * عتبة الإطلاق قرار مالك على حسابات حقيقية لا ادعاء هنا أبدًا). */
   const countedSuppliers = await db(ctx)
     .prepare(
-      "SELECT COUNT(DISTINCT p.id) AS n FROM supplier_profile p WHERE p.status = 'active' " +
-        "AND p.terms_accepted_at IS NOT NULL " +
-        "AND EXISTS (SELECT 1 FROM supplier_listing l WHERE l.supplier_profile_id = p.id " +
-        "AND l.status = 'approved_for_publish' AND l.published_at IS NOT NULL AND l.verification_call_at IS NOT NULL)",
+      /* السوق الجديد (الموجة 8 الخطوة 2): مورد فعال =
+       * مورد له إعلان منشور على الأقل (المعنى نفسه؛ الموافقة
+       * على الشروط جزء من إنشاء ملف S-03 واتصال
+       * التحقيق مات مع السوق القديم). */
+      "SELECT COUNT(DISTINCT v.id) AS n FROM mk_vendor v " +
+        "WHERE EXISTS (SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id " +
+        "AND l.status = 'published' AND l.published_at IS NOT NULL)",
     )
     .first<Record<string, unknown>>();
   const activeDrivers = await db(ctx)
@@ -174,14 +183,33 @@ export async function adminUserSearch(ctx: RouteContext, auth: AuthenticatedCont
   const q = (ctx.url.searchParams.get("q") ?? "").trim();
   if (q.length < 2) throw new HttpError(400, "bad_request", { field: "q" });
   const like = `%${q.toLowerCase()}%`;
+  /* الموجة 8 الخطوة 2: الصيغتان لهاتف المورد (التوحيد نفسه
+   * الموثوق في أ.6: 07… و962… تطابقان مهما
+   * صيغة التخزين). */
+  const digits = q.replace(/\D/g, "");
+  /* الصيغتان معاً (توحيد أ.6 نفسه): 07… و9627… — أيّ صيغة كُتبت
+   * تطابق المخزنة بأيّ الصيغتين. */
+  const phoneLike = /^07\d+$/.test(digits)
+    ? `%${digits}%`
+    : /^9627\d+$/.test(digits)
+      ? `%0${digits.slice(3)}%`
+      : like;
+  const phoneAltLike = /^07\d+$/.test(digits)
+    ? `%962${digits.slice(1)}%`
+    : /^9627\d+$/.test(digits)
+      ? `%${digits}%`
+      : like;
   const rows = await db(ctx)
     .prepare(
       "SELECT i.id, i.display_name, i.email, i.created_at, " +
         "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = i.id AND m.role = 'admin' AND m.status = 'active') AS is_admin, " +
-        "(SELECT p.status FROM supplier_profile p WHERE p.identity_id = i.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS vendor_status, " +
+        /* الموجة 8 الخطوة 2: حالة المورد المشتقة من mk_vendor/mk_listing
+         * (نفس اشتقاق vendorStatus في الجلسة) — وعمودا vendor_work الميتان
+         * أسقطا. */
+        "(SELECT CASE WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') THEN 'active' ELSE 'draft' END " +
+        "FROM mk_vendor v WHERE v.identity_id = i.id LIMIT 1) AS vendor_status, " +
         "(SELECT d.status FROM driver_profile d WHERE d.identity_id = i.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS driver_status, " +
         "(SELECT s.reason FROM identity_suspension s WHERE s.identity_id = i.id AND s.lifted_at IS NULL LIMIT 1) AS suspension_reason, " +
-        "(SELECT p.work_copy_json FROM supplier_profile p WHERE p.identity_id = i.id ORDER BY p.created_at LIMIT 1) AS vendor_work, " +
         "(SELECT d.work_copy_json FROM driver_profile d WHERE d.identity_id = i.id LIMIT 1) AS driver_work " +
         "FROM network_identity i " +
         "WHERE LOWER(i.display_name) LIKE ? OR LOWER(i.email) LIKE ? OR LOWER(COALESCE(i.email,'')) LIKE ? " +
@@ -189,22 +217,30 @@ export async function adminUserSearch(ctx: RouteContext, auth: AuthenticatedCont
     )
     .bind(like, like, like)
     .all<Record<string, unknown>>();
-  /* The phone dimension: matched over the profile work copies (the only
-   * places a phone lives — Q129's search surface), appended to the identity
-   * matches so one query covers name/email OR phone. */
+  /* The phone dimension: matched over the vendor's phones and his listings'
+   * contact phones (the new market’s places — الموجة 8 الخطوة 2) and the driver
+   * work copy, appended to the identity matches so one query covers
+   * name/email OR phone. */
   const phoneRows = await db(ctx)
     .prepare(
       "SELECT i.id, i.display_name, i.email, i.created_at, 'phone' AS matched_by, " +
         "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = i.id AND m.role = 'admin' AND m.status = 'active') AS is_admin, " +
-        "(SELECT p.status FROM supplier_profile p WHERE p.identity_id = i.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS vendor_status, " +
+        /* الموجة 8 الخطوة 2: الهاتف بعدنا السوق يسكن أرقام
+         * المورد (mk_vendor_phone) وأرقام اتصال إعلاناته
+         * (mk_listing) بدل نسخة العمل القديمة. */
+        "(SELECT CASE WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') THEN 'active' ELSE 'draft' END " +
+        "FROM mk_vendor v WHERE v.identity_id = i.id LIMIT 1) AS vendor_status, " +
         "(SELECT d.status FROM driver_profile d WHERE d.identity_id = i.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS driver_status, " +
         "(SELECT s.reason FROM identity_suspension s WHERE s.identity_id = i.id AND s.lifted_at IS NULL LIMIT 1) AS suspension_reason " +
         "FROM network_identity i " +
-        "WHERE EXISTS (SELECT 1 FROM supplier_profile p WHERE p.identity_id = i.id AND LOWER(p.work_copy_json) LIKE ?) " +
+        "WHERE EXISTS (SELECT 1 FROM mk_vendor v JOIN mk_vendor_phone vp ON vp.vendor_id = v.id WHERE v.identity_id = i.id " +
+        "AND (vp.phone LIKE ? OR vp.phone LIKE ?)) " +
+        "OR EXISTS (SELECT 1 FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id WHERE v.identity_id = i.id " +
+        "AND ((l.contact_phone IS NOT NULL AND l.contact_phone LIKE ?) OR (l.whatsapp_phone IS NOT NULL AND l.whatsapp_phone LIKE ?))) " +
         "OR EXISTS (SELECT 1 FROM driver_profile d WHERE d.identity_id = i.id AND LOWER(d.work_copy_json) LIKE ?) " +
         "ORDER BY i.created_at DESC LIMIT 20",
     )
-    .bind(like, like)
+    .bind(phoneLike, phoneAltLike, phoneLike, phoneAltLike, like)
     .all<Record<string, unknown>>();
   const byId = new Map<string, Record<string, unknown>>();
   for (const row of [...rows.results, ...phoneRows.results]) {
@@ -405,7 +441,9 @@ export async function liftIdentitySuspension(
   const roles = await db(ctx)
     .prepare(
       "SELECT " +
-        "(SELECT p.status FROM supplier_profile p WHERE p.identity_id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS vendor_status, " +
+        /* الموجة 8 الخطوة 2: الحالة المشتقة من mk_vendor/mk_listing. */
+        "(SELECT CASE WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') THEN 'active' ELSE 'draft' END " +
+        "FROM mk_vendor v WHERE v.identity_id = ? LIMIT 1) AS vendor_status, " +
         "(SELECT d.status FROM driver_profile d WHERE d.identity_id = ? ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS driver_status, " +
         "(SELECT COUNT(*) FROM workspace_member m WHERE m.identity_id = ? AND m.role = 'owner' AND m.status = 'active') AS owner_active",
     )

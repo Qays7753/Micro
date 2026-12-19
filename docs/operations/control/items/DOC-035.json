@@ -74,7 +74,6 @@
   "apps/prototype-web/worker/tests/delivery.v2.execution.test.ts",
   "apps/prototype-web/client/src/pages/delivery/BookingFormPage.dom.test.tsx",
   "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.dom.test.tsx",
-  "apps/prototype-web/client/src/pages/MarketDeliverySurfaces.dom.test.tsx",
   "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
   "docs/delivery/micro-delivery-ux-spec.md",
   "docs/delivery/TRACKER.md"

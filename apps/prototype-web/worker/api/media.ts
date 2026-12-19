@@ -26,6 +26,8 @@ const PURPOSES: readonly MediaPurpose[] = [
   "driver_evidence",
   "driver_vehicle_proof",
   "driver_photo",
+  /* الموجة 6 (سوق Micro — S-04): وثيقة توثيق المورد (§14.4). */
+  "market_vendor_document",
 ];
 
 /** POST /api/media?purpose=... — raw-bytes upload with content-type. */
@@ -150,9 +152,13 @@ export async function removeMedia(ctx: RouteContext, auth: AuthenticatedContext)
     .prepare(
       "SELECT (SELECT COUNT(*) FROM listing_media WHERE media_id = ?) + " +
         "(SELECT COUNT(*) FROM driver_evidence WHERE media_id = ?) + " +
-        "(SELECT COUNT(*) FROM driver_vehicle WHERE ownership_proof_media_id = ?) AS n",
+        "(SELECT COUNT(*) FROM driver_vehicle WHERE ownership_proof_media_id = ?) + " +
+        /* الموجة 6 (سوق Micro — S-04): وثيقة التوثيق القائمة محكومة بالمراجعة —
+         * حذفها من تحت mk_vendor.verified_media_id يفسد القرار (وFK كان سيرفض
+         * الحذف خاماً ب500)؛ الجواب الصادق 409 كالمراجع الأخرى. */
+        "(SELECT COUNT(*) FROM mk_vendor WHERE verified_media_id = ?) AS n",
     )
-    .bind(media.id, media.id, media.id)
+    .bind(media.id, media.id, media.id, media.id)
     .first<Record<string, unknown>>();
   if (Number(referenced?.n ?? 0) > 0) {
     throw new HttpError(409, "conflict", { reason: "media_in_use" });

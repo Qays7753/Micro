@@ -91,7 +91,12 @@ describe("application door surfaces (R5/S2 — PC-3 exact value+type pin)", () =
      * الحارس نفسه. */
     const result = checkApplicationDoorSurfaces(REPO_ROOT);
     expect(result.ok).toBe(true);
-    expect(result.stats.doors).toBe(17);
+    /* الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 2،
+     * نفس-الـPR 14/12/2026): باب كتالوج نصوص السوق الجديد
+     * application/market/strings/index.ts سُجل بسطحه الحي (سِت قيم ونوع
+     * واحد) في الأساس، وباب السوق نفسه اتسع بخدمات التصفح v2 وعمليات
+     * البحث الأخيرة — 17 ← 18؛ بلا أي تغيير في الحارس نفسه. */
+    expect(result.stats.doors).toBe(18);
     expect(result.stats.rootFiles).toBe(1);
     expect(result.violations).toEqual([]);
   });

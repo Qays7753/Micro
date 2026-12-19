@@ -1,0 +1,392 @@
+/**
+ * حالة محرر النشر (سوق Micro — الموجة 4، أمر docs/market/orders/wave-4.md
+ * الخطوة 4؛ مواصفة S-05/S-06 والكونسبت §16 و§20): عقد الخطوات الثلاث
+ * والمعاينة — إنشاء المسودة عند أول حاجة (الصور تحتاج معرّفاً قبل الرفع)،
+ * «التالي» يتحقق من حقول خطوته ثم يحفظ ثم ينتقل (ح08)، «احفظ كمسودة» بلا
+ * تحقق، الصور تُصغَّر على الجهاز ثم تُرفع وتُلحق بترتيبها المحلي (ترتيب
+ * المستخدم يسري على الخادم بعد اكتمال الرفع)، والانقطاع يحفظ الحالة على
+ * الجهاز (marketEditorDraftLocal) ويعيدها عند العودة (ح30)، والإرسال يحفظ
+ * ثم يرسل ويعالج التكرار والحد والفقدان أثناء التعديل. فصل DOC-034 عن
+ * الصفحة (الرأس والأزرار والأوراق فيها).
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  MarketEditorApiError,
+  attachListingPhoto,
+  createEditorDraft,
+  fetchListingDraft,
+  putListingDraft,
+  removeListingPhoto,
+  reorderListingPhotos,
+  submitListingEditor,
+  uploadEditorImage,
+  resizeImageForUpload,
+  type EditorDraftResponse,
+  type EditorGalleryItem,
+  type ListingEditorInput,
+  type VendorProfileViewDto,
+} from "@/application/market";
+import { eraseLocalEditorDraft, readLocalEditorDraft, writeLocalEditorDraft } from "@/application/market";
+import type { PhotoTile } from "@/components/market/PhotoUploader";
+import type { EditorFieldError } from "@/application/market";
+
+export type EditorStep = 1 | 2 | 3 | 4;
+
+/** نتيجة الإرسال كما تفهمها الصفحة (الأوراق والانتقالات). */
+export type SubmitOutcome =
+  | { kind: "ok"; status: string; revisionStatus: "none" | "pending" }
+  | { kind: "duplicate"; title: string; id: string }
+  | { kind: "limit"; activeListings: number }
+  | { kind: "unavailable" }
+  | { kind: "offline" };
+
+export interface EditorDraftInfo {
+  listingId: string;
+  status: string;
+  revisionStatus: "none" | "pending";
+  rejectionReason: string | null;
+  hasPendingRevision: boolean;
+}
+
+const EMPTY_INPUT: ListingEditorInput = {};
+
+/** صورة بلاط من معرض الخادم — اسم الملف من عنوان الوسيط. */
+function tileFromGalleryItem(item: EditorGalleryItem): PhotoTile {
+  return {
+    mediaId: item.mediaId,
+    fileName: item.url.split("/").pop() ?? item.mediaId,
+    url: item.url,
+    status: "done",
+  };
+}
+
+function tilesFromGallery(gallery: EditorGalleryItem[]): PhotoTile[] {
+  return [...gallery].sort((a, b) => a.sort - b.sort).map(tileFromGalleryItem);
+}
+
+export interface EditorLoad {
+  profile: VendorProfileViewDto;
+  draft: EditorDraftResponse | null;
+}
+
+export function useMarketEditorState(listingId: string | null) {
+  const [info, setInfo] = useState<EditorDraftInfo | null>(null);
+  const [input, setInput] = useState<ListingEditorInput>(EMPTY_INPUT);
+  const [photos, setPhotos] = useState<PhotoTile[]>([]);
+  const [step, setStep] = useState<EditorStep>(1);
+  const [saved, setSaved] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [offline, setOffline] = useState(typeof navigator !== "undefined" ? !navigator.onLine : false);
+  const filesByName = useRef(new Map<string, File>());
+  const alive = useRef(true);
+
+  /* الانقطاع (§20): عودة الاتصال تعيد حالة المحرر المحفوظة على الجهاز
+   * (ح30) وتُلغى مسودة الجهاز — الحفظ يعود للخادم عند «التالي»/«احفظ». */
+  useEffect(() => {
+    const goOnline = () => {
+      setOffline(false);
+      const local = readLocalEditorDraft();
+      if (local === null) return;
+      setStep(local.step);
+      setInput(local.fields as ListingEditorInput);
+      eraseLocalEditorDraft();
+      setDirty(true);
+    };
+    const goOffline = () => setOffline(true);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
+
+  /* حفظ الحالة على الجهاز عند الانقطاع مع كل تغيير (بلا رفع). */
+  useEffect(() => {
+    if (!offline) return;
+    writeLocalEditorDraft({
+      listingId: info?.listingId ?? null,
+      step,
+      fields: input as Record<string, unknown>,
+      pendingPhotoIds: photos.map(photo => photo.fileName),
+      savedAt: Date.now(),
+    });
+  }, [offline, input, step, info?.listingId, photos]);
+
+  /* التحميل: تعديل يقرأ المسودة (فقدانها = غير متاح للتعديل). */
+  useEffect(() => {
+    alive.current = true;
+    if (listingId !== null) {
+      fetchListingDraft(listingId)
+        .then((draft: EditorDraftResponse) => {
+          if (!alive.current) return;
+          setInfo({
+            listingId: draft.listing.id,
+            status: draft.listing.status,
+            revisionStatus: draft.listing.revisionStatus,
+            rejectionReason: draft.listing.rejectionReason,
+            hasPendingRevision: draft.listing.hasPendingRevision,
+          });
+          const { listing, gallery } = draft;
+          setInput({
+            title: listing.title,
+            description: listing.description,
+            categoryId: listing.categoryId,
+            subcategoryId: listing.subcategoryId,
+            kind: listing.kind,
+            condition: listing.condition,
+            madeInJordan: listing.madeInJordan,
+            propertyValueIds: listing.propertyValueIds,
+            priceMode: listing.priceMode,
+            price: listing.price,
+            priceNote: listing.priceNote,
+            unitId: listing.unitId,
+            unitOther: listing.unitOther,
+            minQty: listing.minQty,
+            multiplier: listing.multiplier,
+            tiers: listing.tiers,
+            availability: listing.availability,
+            options: listing.options,
+            cityId: listing.cityId,
+            areaId: listing.areaId,
+            deliveryMode: listing.deliveryMode,
+            deliverCityIds: listing.deliverCityIds,
+            servesCityIds: listing.servesCityIds,
+            paymentMethods: listing.paymentMethods,
+            contactPhone: listing.contactPhone,
+            whatsappMode: listing.whatsappMode,
+            whatsappPhone: listing.whatsappPhone,
+            preferredChannel: listing.preferredChannel,
+            contactHours: listing.contactHours,
+          });
+          setPhotos(tilesFromGallery(gallery));
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      alive.current = false;
+    };
+  }, [listingId]);
+
+  /** تعديل الحقول — كائن واحد يُدمج (بلا خطوات وسيطة). */
+  const patch = useCallback((part: Partial<ListingEditorInput>) => {
+    setInput(current => ({ ...current, ...part }));
+    setDirty(true);
+    setSaved(false);
+  }, []);
+
+  /** قالب آخر إعلان (قرار 10/§8.5): يُعبأ مرة واحدة عند أول تحميل. */
+  const seeded = useRef(false);
+  const seedFromTemplate = useCallback((template: VendorProfileViewDto["lastListingTemplate"]) => {
+    if (seeded.current || template === null) return;
+    seeded.current = true;
+    setInput(current => ({
+      ...current,
+      ...(template.cityId !== null ? { cityId: template.cityId } : {}),
+      ...(template.areaId !== null ? { areaId: template.areaId } : {}),
+      ...(template.deliveryMode !== null ? { deliveryMode: template.deliveryMode } : {}),
+      deliverCityIds: template.deliverCityIds,
+      servesCityIds: template.servesCityIds,
+      paymentMethods: template.paymentMethods,
+      ...(template.contactPhone !== null ? { contactPhone: template.contactPhone } : {}),
+      ...(template.whatsappMode !== null ? { whatsappMode: template.whatsappMode } : {}),
+      ...(template.whatsappPhone !== null ? { whatsappPhone: template.whatsappPhone } : {}),
+      ...(template.preferredChannel !== null ? { preferredChannel: template.preferredChannel } : {}),
+      ...(template.contactHours !== null ? { contactHours: template.contactHours } : {}),
+    }));
+  }, []);
+
+  /** إنشاء المسودة عند أول حاجة (تقبل النقص) — مرة واحدة. */
+  const ensureDraft = useCallback(async (): Promise<string> => {
+    if (info !== null) return info.listingId;
+    const created = await createEditorDraft(input);
+    const next: EditorDraftInfo = {
+      listingId: created.listing.id,
+      status: created.listing.status,
+      revisionStatus: created.listing.revisionStatus,
+      rejectionReason: created.listing.rejectionReason,
+      hasPendingRevision: created.listing.hasPendingRevision,
+    };
+    setInfo(next);
+    return next.listingId;
+  }, [info, input]);
+
+  /** حفظ المسودة (بلا تحقق) — يحدّث المعرض من استجابة الخادم. */
+  const saveDraft = useCallback(async (): Promise<void> => {
+    const id = await ensureDraft();
+    const response = await putListingDraft(id, input);
+    if (alive.current) {
+      setSaved(true);
+      setDirty(false);
+      setPhotos(current => {
+        const pending = current.filter(photo => photo.status !== "done");
+        return [...tilesFromGallery(response.gallery), ...pending];
+      });
+    }
+  }, [ensureDraft, input]);
+
+  /* ─── الصور: التقاط → تصغير على الجهاز → رفع → إلحاق بالترتيب ─── */
+
+  /** يرفع ملفاً ويلحقه ثم يطبّق ترتيب المستخدم المحلي على الخادم كاملاً. */
+  const uploadAndAttach = useCallback(
+    async (file: File) => {
+      const id = await ensureDraft();
+      const resized = await resizeImageForUpload(file);
+      const uploaded = await uploadEditorImage(resized.blob, resized.contentType);
+      const attached = await attachListingPhoto(id, uploaded.mediaId);
+      /* ترتيب المستخدم يسري: بعد أول إلحاق يكتمل فيه الجميع نعيد الترتيب
+       * الكامل بأسماء البلاطات المحلية (المعلّقة تُرتب عند نهايتها). */
+      setPhotos(current => {
+        const pending = current.filter(photo => photo.status !== "done" && photo.fileName !== file.name);
+        const next = [...tilesFromGallery(attached.gallery), ...pending];
+        if (pending.length === 0 && next.length > 1) {
+          const order = current.map(photo => photo.mediaId).filter(mediaId => mediaId !== null) as string[];
+          const uploadedId = uploaded.mediaId;
+          if (!order.includes(uploadedId)) order.push(uploadedId);
+          void reorderListingPhotos(id, order).catch(() => undefined);
+        }
+        return next;
+      });
+      setDirty(true);
+    },
+    [ensureDraft],
+  );
+
+  const pickFiles = useCallback(
+    async (files: File[]) => {
+      const room = 6 - photos.length;
+      for (const file of files.slice(0, Math.max(room, 0))) {
+        filesByName.current.set(file.name, file);
+        setPhotos(current => [
+          ...current,
+          { mediaId: null, fileName: file.name, url: null, status: "uploading" },
+        ]);
+        try {
+          if (!navigator.onLine) throw new Error("offline");
+          await uploadAndAttach(file);
+        } catch {
+          setPhotos(current =>
+            current.map(entry => (entry.fileName === file.name ? { ...entry, status: "failed" } : entry)),
+          );
+        }
+      }
+    },
+    [photos.length, uploadAndAttach],
+  );
+
+  const retryPhoto = useCallback(
+    async (fileName: string) => {
+      const file = filesByName.current.get(fileName);
+      if (file === undefined) return;
+      setPhotos(current =>
+        current.map(entry => (entry.fileName === fileName ? { ...entry, status: "uploading" } : entry)),
+      );
+      try {
+        await uploadAndAttach(file);
+      } catch {
+        setPhotos(current =>
+          current.map(entry => (entry.fileName === fileName ? { ...entry, status: "failed" } : entry)),
+        );
+      }
+    },
+    [uploadAndAttach],
+  );
+
+  const removePhoto = useCallback(
+    async (fileName: string) => {
+      const tile = photos.find(photo => photo.fileName === fileName);
+      filesByName.current.delete(fileName);
+      setPhotos(current => current.filter(photo => photo.fileName !== fileName));
+      if (tile !== undefined && tile.mediaId !== null && info !== null) {
+        await removeListingPhoto(info.listingId, tile.mediaId).catch(() => undefined);
+      }
+      setDirty(true);
+    },
+    [photos, info],
+  );
+
+  /** تقديم/تأخير: محلياً فوراً، وعلى الخادم حين الجميع مرفوع. */
+  const movePhoto = useCallback(
+    async (fileName: string, direction: -1 | 1) => {
+      const index = photos.findIndex(photo => photo.fileName === fileName);
+      const target = index + direction;
+      if (index === -1 || target < 0 || target >= photos.length) return;
+      const next = [...photos];
+      [next[index], next[target]] = [next[target], next[index]];
+      setPhotos(next);
+      setDirty(true);
+      if (info !== null && next.every(photo => photo.mediaId !== null)) {
+        await reorderListingPhotos(
+          info.listingId,
+          next.map(photo => photo.mediaId as string),
+        ).catch(() => undefined);
+      }
+    },
+    [photos, info],
+  );
+
+  /* ─── الإرسال: حفظ ثم تحقق الخادم الكامل ثم الحالات ─── */
+
+  const publish = useCallback(async (): Promise<SubmitOutcome> => {
+    if (!navigator.onLine) return { kind: "offline" };
+    try {
+      const id = await ensureDraft();
+      await putListingDraft(id, input);
+      const submitted = await submitListingEditor(id);
+      eraseLocalEditorDraft();
+      return {
+        kind: "ok",
+        status: submitted.listing.status,
+        revisionStatus: submitted.listing.revisionStatus,
+      };
+    } catch (error) {
+      if (!(error instanceof MarketEditorApiError)) return { kind: "offline" };
+      /* رموز الخادم الكانونية (marketVendorV2): listing_duplicate و
+       * listing_limit_reached — والتطابق على البنية لا على اللفظ. */
+      if (
+        error.status === 409 &&
+        (error.code === "duplicate" || error.code === "listing_duplicate") &&
+        error.duplicateOf !== null
+      ) {
+        return { kind: "duplicate", title: error.duplicateOf.title, id: error.duplicateOf.id };
+      }
+      if (error.status === 409 && (error.code === "limit" || error.code === "listing_limit_reached")) {
+        return { kind: "limit", activeListings: 0 };
+      }
+      if (error.status === 410) return { kind: "unavailable" };
+      return { kind: "offline" };
+    }
+  }, [ensureDraft, input]);
+
+  /** أخطاء حقول الخادم عند الإرسال (تحقق كامل) — تعرض تحت الحقول. */
+  const serverFieldErrors = useCallback((error: unknown): EditorFieldError[] => {
+    if (error instanceof MarketEditorApiError && error.status === 400) return error.errors;
+    return [];
+  }, []);
+
+  const closeEditor = useCallback(() => {
+    eraseLocalEditorDraft();
+  }, []);
+
+  return {
+    info,
+    input,
+    patch,
+    seedFromTemplate,
+    photos,
+    step,
+    setStep,
+    saved,
+    dirty,
+    offline,
+    saveDraft,
+    pickFiles,
+    retryPhoto,
+    removePhoto,
+    movePhoto,
+    publish,
+    serverFieldErrors,
+    closeEditor,
+  };
+}

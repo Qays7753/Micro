@@ -1,0 +1,182 @@
+/**
+ * PhotoUploader — رافع صور المحرر (سوق Micro — الموجة 4، أمر
+ * docs/market/orders/wave-4.md الخطوة 3؛ مواصفة S-05.1 والكونسبت §8.6
+ * والملحق 2.3): حتى 6 صور، الأولى «الغلاف»، وترتيبها بالتقديم والتأخير
+ * («قدّمها/أخّرها» — بدل السحب المسموح في المواصفة)، وتقدم الرفع لكل
+ * صورة في بلاطتها، والفشل بالاسم مع «أعد المحاولة» و«أزل» (§20)،
+ * والاختيار من الكاميرا أو المعرض، وبديل القسم عند تعذر التحميل
+ * (لا مساحة فارغة). النصوص من كتالوج mk.* حصراً.
+ */
+
+import { useId } from "react";
+import { MARKET_ICONS } from "./marketIcons";
+import { t, tf } from "@/application/market/strings";
+
+export interface PhotoTile {
+  /** معرّف الوسيط بعد رفعه (فاشل الرفع → null مع الاسم). */
+  mediaId: string | null;
+  fileName: string;
+  /** عنوان URL للعرض بعد الرفع. */
+  url: string | null;
+  status: "pending" | "uploading" | "failed" | "done";
+}
+
+export interface PhotoUploaderProps {
+  photos: PhotoTile[];
+  /** نوع القسم لسطر النص المساعد (منتجات/خدمات) وبديل الأيقونة. */
+  kind: "product" | "service" | null;
+  categoryIcon: React.ReactNode;
+  max: number;
+  onPick: (files: File[]) => void;
+  onRetry: (fileName: string) => void;
+  onRemove: (fileName: string) => void;
+  onMoveEarlier: (fileName: string) => void;
+  onMoveLater: (fileName: string) => void;
+  error: string | null;
+  /* ─── الموجة 6 (S-04 — أمر wave-6.md الخطوة 3): تجاوز التسمية والسطر
+   * المساعد من كتالوج الموجة (وثيقة واحدة بلا وسم «الغلاف» ولا ترتيب) —
+   * كلها اختيارية وبلا قيم تبقى سلوك المحرر كما هو حرفياً. ─── */
+  /** بديل التسمية («صورة الوثيقة» بدل «الصور"). */
+  labelOverride?: string;
+  /** بديل السطر المساعد. */
+  hintOverride?: string;
+  /** بلا وسم «الغلاف» وأزرار التقديم/التأخير — وثيقة واحدة. */
+  documentMode?: boolean;
+}
+
+export function PhotoUploader({
+  photos,
+  kind,
+  categoryIcon,
+  max,
+  onPick,
+  onRetry,
+  onRemove,
+  onMoveEarlier,
+  onMoveLater,
+  error,
+  labelOverride,
+  hintOverride,
+  documentMode = false,
+}: PhotoUploaderProps) {
+  const inputId = useId();
+  const hintKey = kind === "service" ? "mk.ed.photos_hint_service" : "mk.ed.photos_hint_product";
+  const CameraIcon = MARKET_ICONS.camera;
+  const TrashIcon = MARKET_ICONS.trash;
+  return (
+    <div className="market-photo-uploader" data-testid="market-photo-uploader">
+      <span className="market-field__label">{labelOverride ?? t("mk.ed.photos")}</span>
+      <div className="market-photo-grid" role="list">
+        {photos.map((photo, index) => (
+          <div
+            key={photo.fileName}
+            className={
+              photo.status === "failed" ? "market-photo-tile market-photo-tile--failed" : "market-photo-tile"
+            }
+            role="listitem"
+            data-testid="market-photo-tile"
+            data-name={photo.fileName}
+          >
+            {photo.url !== null ? (
+              <img src={photo.url} alt={photo.fileName} className="market-photo-tile__image" />
+            ) : (
+              <span className="market-photo-tile__fallback" aria-hidden="true">
+                {categoryIcon}
+              </span>
+            )}
+            {index === 0 && !documentMode ? (
+              <span className="market-photo-tile__cover">{t("mk.ed.photos_cover")}</span>
+            ) : null}
+            {photo.status === "uploading" ? (
+              <span
+                className="market-photo-tile__progress"
+                data-testid="market-photo-progress"
+                aria-hidden="true"
+              >
+                <span className="market-photo-tile__bar" />
+              </span>
+            ) : null}
+            {photo.status === "failed" ? (
+              <span className="market-photo-tile__error" data-testid="market-photo-error">
+                {tf("mk.ed.photos_upload_failed", { "اسم الصورة": photo.fileName })}
+              </span>
+            ) : null}
+            {photo.status === "failed" ? (
+              <div className="market-photo-tile__actions">
+                <button
+                  type="button"
+                  className="market-photo-tile__action"
+                  onClick={() => onRetry(photo.fileName)}
+                >
+                  {t("mk.ed.photos_retry")}
+                </button>
+                <button
+                  type="button"
+                  className="market-photo-tile__action"
+                  onClick={() => onRemove(photo.fileName)}
+                >
+                  {t("mk.ed.photos_remove")}
+                </button>
+              </div>
+            ) : (
+              <div className="market-photo-tile__actions">
+                <button
+                  type="button"
+                  className="market-photo-tile__action"
+                  onClick={() => onMoveEarlier(photo.fileName)}
+                  disabled={index === 0}
+                  aria-label={`${t("mk.ed.photos_move_earlier")} ${photo.fileName}`}
+                >
+                  <MARKET_ICONS.grip size={14} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="market-photo-tile__action"
+                  onClick={() => onMoveLater(photo.fileName)}
+                  disabled={index === photos.length - 1}
+                  aria-label={`${t("mk.ed.photos_move_later")} ${photo.fileName}`}
+                >
+                  <MARKET_ICONS.forward size={14} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="market-photo-tile__action market-photo-tile__action--remove"
+                  onClick={() => onRemove(photo.fileName)}
+                  aria-label={`${t("mk.ed.photos_remove")} ${photo.fileName}`}
+                >
+                  <TrashIcon size={14} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+        {photos.length < max ? (
+          <label className="market-photo-add" htmlFor={inputId} data-testid="market-photo-add">
+            <CameraIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+            <span>{t("mk.ed.photos_add")}</span>
+            <input
+              id={inputId}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple={documentMode ? undefined : true}
+              className="market-photo-add__input"
+              onChange={event => {
+                const files = Array.from(event.target.files ?? []);
+                if (files.length > 0) onPick(files);
+                event.target.value = "";
+              }}
+            />
+          </label>
+        ) : (
+          <span className="market-photo-limit">{t("mk.ed.photos_limit")}</span>
+        )}
+      </div>
+      <span className="market-field__hint">{hintOverride ?? t(hintKey)}</span>
+      {error !== null ? (
+        <span className="market-field__error" data-testid="market-field-error-photos">
+          {error}
+        </span>
+      ) : null}
+    </div>
+  );
+}

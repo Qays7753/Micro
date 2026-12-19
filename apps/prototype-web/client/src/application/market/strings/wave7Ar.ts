@@ -1,0 +1,100 @@
+/**
+ * نصوص الموجة 7 العربية (سوق Micro — أمر docs/market/orders/wave-7.md):
+ * نصوص شاشة مراجعة الإدارة بالنموذج الجديد (MK-28) — التبويبات الأربعة
+ * (الإعلانات والبلاغات والتوثيق والأقسام)، وأزرار القرار، والتسميات.
+ * أفعال القرار ومصطلحات الحالات من الكونسبت حرفياً (§14.3 «رقم جديد لم
+ * يُتحقق»، §14.4 الحالات، §17.3 «مورد جديد/موثوق»، §18.1 «اتُّخذ إجراء /
+ * لم نجد مخالفة»، §6.1 «منتجات/خدمات/أخرى» والحدود)؛ نصوص المورد والمبلّغ
+ * التي يكتبها الخادم حرفية من مفاتيح الموجة 6 (mk.notif.*) ولا تُكرر هنا.
+ */
+
+export const MK_WAVE7_STRINGS_AR = {
+  // ─── الإطار والتبويبات (MK-28) ───
+  "mk.adm.title": "مراجعة السوق",
+  "mk.adm.doc_title": "مراجعة السوق · Micro",
+  "mk.adm.tab_listings": "الإعلانات",
+  "mk.adm.tab_reports": "البلاغات",
+  "mk.adm.tab_verification": "التوثيق",
+  "mk.adm.tab_categories": "الأقسام",
+  "mk.adm.loading": "جارٍ التحميل…",
+  "mk.adm.error": "تعذر التحميل الآن — أعد المحاولة.",
+  "mk.adm.retry": "حاول مرة أخرى",
+  "mk.adm.empty": "لا شيء هنا بعد.",
+  "mk.adm.done": "تم",
+  "mk.adm.stale": "هذا العنصر لم يعد ينتظر قراراً.",
+  // ─── «بانتظارك»: عدّادات السوق الثلاثة (GET /queue) ───
+  "mk.adm.awaiting_listings": "إعلانات بانتظار المراجعة",
+  "mk.adm.awaiting_reports": "بلاغات مفتوحة",
+  "mk.adm.awaiting_verification": "توثيقات بانتظار المراجعة",
+  "mk.adm.awaiting_open": "افتح التبويب",
+  // ─── تبويب الإعلانات ───
+  "mk.adm.sub_pending": "للمراجعة",
+  "mk.adm.sub_revisions": "نسخ معدلة",
+  "mk.adm.sub_published": "منشورة",
+  "mk.adm.search_placeholder": "ابحث في المنشورة…",
+  "mk.adm.count_listings": "{N} إعلاناً",
+  "mk.adm.revision_tag": "نسخة معدلة",
+  // ─── شاشة القرار ───
+  "mk.adm.vendor_card": "المورد",
+  "mk.adm.vendor_name": "الاسم المعروض",
+  "mk.adm.vendor_type": "النوع",
+  "mk.adm.vendor_trust": "الثقة",
+  "mk.adm.vendor_verification": "التوثيق",
+  "mk.adm.vendor_accepted_count": "إعلانات مقبولة",
+  "mk.adm.trust_new": "مورد جديد",
+  "mk.adm.trust_trusted": "مورد موثوق",
+  "mk.adm.phone_contact": "رقم التواصل",
+  "mk.adm.phone_whatsapp": "رقم واتساب",
+  "mk.adm.phone_new": "رقم جديد لم يُتحقق",
+  "mk.adm.phone_confirm": "تم التحقق بالاتصال",
+  "mk.adm.accept": "اقبل",
+  "mk.adm.accept_hint": "تحقق من الرقم الجديد بالاتصال أولاً.",
+  "mk.adm.needs_edit": "يحتاج تعديلاً",
+  "mk.adm.reject": "رفض",
+  "mk.adm.reason_label": "السبب",
+  "mk.adm.reason_required": "اكتب السبب.",
+  "mk.adm.suspend": "أوقف",
+  "mk.adm.republish": "أعد النشر",
+  // ─── تبويب البلاغات ───
+  "mk.adm.report_subject": "البلاغ",
+  "mk.adm.report_details": "تفاصيل المبلّغ المكتوبة",
+  "mk.adm.reporter": "المبلّغ",
+  "mk.adm.report_open": "مفتوح",
+  "mk.adm.report_decided_action": "اتُّخذ إجراء",
+  "mk.adm.report_decided_none": "لم نجد مخالفة",
+  "mk.adm.report_note": "ملاحظة (اختيارية)",
+  "mk.adm.report_action": "اتُّخذ إجراء",
+  "mk.adm.report_no_violation": "لم نجد مخالفة",
+  "mk.adm.report_suspend_hint": "إيقاف الإعلان فعل مستقل — سبب إلزامي.",
+  // ─── تبويب التوثيق ───
+  "mk.adm.vf_subject": "توثيق النشاط",
+  "mk.adm.vf_doc": "الوثيقة",
+  "mk.adm.vf_doc_loading": "جارٍ فتح الوثيقة…",
+  "mk.adm.vf_doc_failed": "تعذر فتح الوثيقة — أعد فتح التفاصيل.",
+  "mk.adm.vf_state_none": "غير موثّق",
+  "mk.adm.vf_state_pending": "قيد المراجعة",
+  "mk.adm.vf_state_verified": "موثّق",
+  "mk.adm.vf_state_rejected": "لم يُقبل",
+  "mk.adm.vf_verify": "وثّق",
+  "mk.adm.vf_reject": "لم يُقبل",
+  // ─── تبويب الأقسام (§6.1) ───
+  "mk.adm.cat_new": "أضف قسماً",
+  "mk.adm.cat_name_full": "الاسم الكامل",
+  "mk.adm.cat_name_short": "الاسم المختصر",
+  "mk.adm.cat_icon": "الأيقونة",
+  "mk.adm.cat_kind": "النوع",
+  "mk.adm.cat_kind_product": "منتجات",
+  "mk.adm.cat_kind_service": "خدمات",
+  "mk.adm.cat_kind_both": "أخرى",
+  "mk.adm.cat_sort": "الترتيب",
+  "mk.adm.cat_active": "مفعّل",
+  "mk.adm.cat_save": "احفظ",
+  "mk.adm.cat_props": "الخصائص",
+  "mk.adm.cat_prop_name": "اسم الخاصية",
+  "mk.adm.cat_prop_values": "القيم",
+  "mk.adm.cat_prop_add": "أضف خاصية",
+  "mk.adm.cat_limit_mains": "الحد 20 قسماً رئيسياً.",
+  "mk.adm.cat_limit_subs": "الحد 8 أقسام فرعية لكل رئيسي.",
+  "mk.adm.cat_limit_props": "الحد 3 خصائص لكل قسم رئيسي.",
+  "mk.adm.cat_limit_short": "الاسم المختصر حتى 12 حرفاً.",
+} as const;

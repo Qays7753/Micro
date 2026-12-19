@@ -1,0 +1,398 @@
+/**
+ * S-05 — محرر الإعلان بثلاث خطوات ومعاينة (سوق Micro — الموجة 4، أمر
+ * wave-4.md الخطوة 4؛ S-05/S-06/S-03/S-07/S-08 و§16/§17/§20): على
+ * /market/vendor/new و/market/vendor/listing/:id/edit (عمق يخفي الشريط).
+ * الرأس والتقدم والأفعال والتحقق ثم الحفظ ثم الانتقال والانقطاء
+ * والملاحظة الإدارية هنا؛ الحالة في marketEditorState.ts والخطوات في
+ * ملفاتها (فصل DOC-034 بعد شريط WATCH).
+ */
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useParams, useSearch } from "wouter";
+import { t, tf } from "@/application/market/strings";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { Notice } from "@/components/primitives";
+import { StepProgress } from "@/components/market/EditorControls";
+import {
+  browseV2Categories,
+  marketCategoryProperties,
+  marketCities,
+  fetchVendorProfile,
+  buildEditorCategoryRefs,
+  validateListingEditorStep,
+  validateListingForSubmitClient,
+  type BrowseCategoryNodeDto,
+  type MarketCityDto,
+  type MarketPropertyRefDto,
+  type VendorProfileViewDto,
+  type EditorCategoryRefClient,
+  type EditorFieldError,
+} from "@/application/market";
+import {
+  buildPreviewCard,
+  EditorPreview,
+  EditorPublishBar,
+  EditorUnavailableView,
+} from "./marketEditorPreview";
+import { stepOfField } from "./marketEditorMessages";
+import { EditorGuestGate, EditorProfileSheet } from "./marketEditorProfile";
+import { EditorExitSheets, s8Duplicate, s8Limit, type S8SheetState } from "./marketEditorSheets";
+import { useMarketEditorState, type SubmitOutcome } from "./marketEditorState";
+import { EditorStepOne, effectiveKind } from "./marketEditorFields";
+import { EditorStepTwo } from "./marketEditorPricing";
+import { EditorStepThree } from "./marketEditorContact";
+import { resolveReturnPath } from "@/app/navigationContract";
+import { categoryIconByName } from "@/components/market/marketIcons";
+
+export default function MarketEditor() {
+  const params = useParams<{ id?: string }>();
+  const listingId = params.id ?? null;
+  const editMode = listingId !== null;
+  const search = useSearch();
+  const [, navigate] = useLocation();
+  const { session, signIn } = useNetworkSession();
+  const editor = useMarketEditorState(listingId);
+  const [categories, setCategories] = useState<BrowseCategoryNodeDto[]>([]);
+  const [cities, setCities] = useState<MarketCityDto[]>([]);
+  const [propertiesByMain, setPropertiesByMain] = useState<Map<number, MarketPropertyRefDto[]>>(new Map());
+  const [profile, setProfile] = useState<VendorProfileViewDto | null>(null);
+  const [profileSheet, setProfileSheet] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
+  const [s8, setS8] = useState<S8SheetState | null>(null);
+  const [errors, setErrors] = useState<EditorFieldError[]>([]);
+  const [publishDone, setPublishDone] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const guardArmed = useRef(false);
+  const dirtyRef = useRef(false);
+  dirtyRef.current = editor.dirty;
+  const backTarget = resolveReturnPath(search, "/market/vendor");
+
+  /* التحميل: الملف والأقسام والمدن وخصائص كل رئيسي — مرة واحدة للجلسة. */
+  useEffect(() => {
+    if (!session.authenticated) return;
+    fetchVendorProfile()
+      .then(setProfile)
+      .catch(() => setProfile(null));
+    browseV2Categories()
+      .then(response => {
+        setCategories(response.categories);
+        const mains = response.categories.filter(category => category.parentId === null);
+        return Promise.all(
+          mains.map(main => marketCategoryProperties(main.id).then(list => ({ main, list }))),
+        ).then(pairs => {
+          const map = new Map<number, MarketPropertyRefDto[]>();
+          for (const pair of pairs) map.set(pair.main.id, pair.list);
+          setPropertiesByMain(map);
+          return null;
+        });
+      })
+      .catch(() => undefined);
+    marketCities()
+      .then(setCities)
+      .catch(() => undefined);
+  }, [session.authenticated]);
+
+  /* عند البدء: بلا مورد → ورقة S-03 (وضع البداية)؛ وعند الحد → S-08 حد. */
+  useEffect(() => {
+    if (profile === null) return;
+    if (profile.vendor === null && !editMode) setProfileSheet(true);
+    else if (profile.activeListings >= profile.activeListingsLimit) {
+      setS8({
+        open: true,
+        kind: "limit",
+        activeListings: profile.activeListings,
+        duplicateTitle: null,
+        duplicateId: null,
+      });
+    }
+  }, [profile, editMode]);
+
+  /* قالب آخر إعلان (قرار 10/§8.5): يُعبأ مرة في حالة المحرر عند أول ملف. */
+  useEffect(() => {
+    if (profile === null || editMode || editor.info !== null) return;
+    editor.seedFromTemplate(profile.lastListingTemplate);
+  }, [profile, editMode, editor.info, editor.seedFromTemplate]);
+
+  const refs = useMemo<Map<number, EditorCategoryRefClient>>(
+    () => buildEditorCategoryRefs(categories, propertiesByMain),
+    [categories, propertiesByMain],
+  );
+  const kind = effectiveKind(categories, editor.input.categoryId ?? null, editor.input.kind ?? null);
+  const donePhotos = editor.photos.filter(photo => photo.status === "done").length;
+
+  /* حارس رجوع النظام بتغييرات غير محفوظة → S-07 (شعاع تاريخ واحد). */
+  useEffect(() => {
+    if (!editor.dirty || guardArmed.current) return;
+    guardArmed.current = true;
+    window.history.pushState({ marketEditorGuard: true }, "");
+    const onPop = () => {
+      if (dirtyRef.current && !exitOpen) {
+        window.history.pushState({ marketEditorGuard: true }, "");
+        setExitOpen(true);
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [editor.dirty, exitOpen]);
+
+  /* «التالي»: تحقق الخطوة الحالية ← حفظ ← انتقال (الأخطاء تحت الحقول). */
+  const next = async () => {
+    if (editor.step === 4) return;
+    const stepErrors = validateListingEditorStep(editor.input, refs, donePhotos, editor.step);
+    if (stepErrors.length > 0) {
+      setErrors(stepErrors);
+      requestScrollToFirstError();
+      return;
+    }
+    setErrors([]);
+    setSaving(true);
+    try {
+      await editor.saveDraft();
+      editor.setStep(current => (current === 4 ? 4 : ((current + 1) as 1 | 2 | 3 | 4)));
+    } catch {
+      /* فشل الحفظ: يبقى في الخطوة نفسها — الاتصال أو الخادم؛ يعيد المحاولة. */
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const requestScrollToFirstError = () => {
+    window.setTimeout(() => {
+      const first = document.querySelector<HTMLElement>('[data-testid^="market-field-error"]');
+      first?.scrollIntoView({ block: "center" });
+      first?.focus?.();
+    }, 0);
+  };
+
+  /* «احفظ كمسودة»: بلا تحقق (✓ ثم الإغلاق إلى مساحة المورد). */
+  const saveDraftAndClose = async () => {
+    setSaving(true);
+    try {
+      await editor.saveDraft();
+    } finally {
+      setSaving(false);
+    }
+    editor.closeEditor();
+    navigate("/market/vendor?tab=drafts");
+  };
+
+  /* رجوع رأس الصفحة: خطوة سابقة أو خروج (بتغييرات → S-07). */
+  const back = () => {
+    if (editor.step > 1) {
+      editor.setStep(current => (current - 1) as 1 | 2 | 3 | 4);
+      setErrors([]);
+      return;
+    }
+    if (editor.dirty) {
+      setExitOpen(true);
+      return;
+    }
+    editor.closeEditor();
+    navigate(backTarget);
+  };
+
+  /* الإرسال (S-06): تحقق كامل (نقص خطوة سابقة ينتقل إليها) ثم الحالات. */
+  const publish = async () => {
+    const allErrors = validateListingForSubmitClient(editor.input, refs, donePhotos);
+    if (allErrors.length > 0) {
+      setErrors(allErrors);
+      /* نقص خطوة سابقة: ينتقل إليها والأخطاء ظاهرة (S-06). */
+      editor.setStep(stepOfField(allErrors[0].field));
+      requestScrollToFirstError();
+      return;
+    }
+    setSaving(true);
+    const outcome: SubmitOutcome = await editor.publish();
+    setSaving(false);
+    if (outcome.kind === "ok") {
+      setPublishDone(true);
+      /* الموجة 5 (أمر wave-5.md الخطوة 4): الإغلاق إلى S-01 على تبويب الحالة
+       * الجديدة — الموثوق «منشورة» وغيره «قيد المراجعة». */
+      window.setTimeout(() => navigate(`/market/vendor?tab=${trusted ? "published" : "review"}`), 600);
+    } else if (outcome.kind === "duplicate") {
+      setS8(s8Duplicate(outcome.title, outcome.id));
+    } else if (outcome.kind === "limit") {
+      setS8(s8Limit(profile?.activeListings ?? 0));
+    } else if (outcome.kind === "unavailable") {
+      setUnavailable(true);
+    }
+  };
+
+  /* الضيف: بوابة الدخول (في marketEditorProfile.tsx) ثم العودة للمكان. */
+  if (!session.authenticated) {
+    return <EditorGuestGate onSignIn={() => signIn(`/market/vendor/new`)} />;
+  }
+
+  /* «لم يعد متاحاً للتعديل» (S-06) — العرض في marketEditorPreview.tsx. */
+  if (unavailable) {
+    return <EditorUnavailableView onBack={() => navigate("/market/vendor")} />;
+  }
+
+  const stepTitleKey =
+    editor.step === 4 ? "mk.ed.preview" : editMode ? "mk.ed.step_title_edit" : "mk.ed.step_title";
+  const stepNumber = editor.step === 4 ? "3" : String(editor.step);
+  const trusted = profile?.vendor?.trustLevel === "trusted";
+  const rejectionReason = editor.info?.rejectionReason ?? null;
+  const pendingRevision = editMode && (editor.info?.hasPendingRevision ?? false);
+
+  /* بطاقة المعاينة (S-06) — تُبنى من حالة المحرر نفسها (marketEditorPreview). */
+  const previewCard =
+    editor.step === 4
+      ? buildPreviewCard({
+          input: editor.input,
+          photos: editor.photos,
+          categories,
+          cities,
+          kind,
+          verified: profile?.vendor?.verifiedStatus === "verified",
+          listingId: editor.info?.listingId ?? null,
+        })
+      : null;
+
+  const openPreviewFull = async () => {
+    if (editor.info === null) {
+      await editor.saveDraft();
+    }
+    const id = editor.info?.listingId;
+    if (id !== undefined && id !== null) {
+      navigate(`/market/listing/${id}?preview=1`);
+    }
+  };
+
+  return (
+    <section className="market-editor" data-testid="market-editor">
+      <header className="market-editor__head">
+        <button type="button" className="market-editor__back" onClick={back} aria-label={t("mk.ed.back")}>
+          {t("mk.ed.back")}
+        </button>
+        <h1 className="market-editor__title">{tf(stepTitleKey, { العدد: stepNumber })}</h1>
+        <button
+          type="button"
+          className="market-editor__close"
+          onClick={() => (editor.dirty ? setExitOpen(true) : (editor.closeEditor(), navigate(backTarget)))}
+          aria-label={t("mk.ed.close")}
+        >
+          {t("mk.ed.close")}
+        </button>
+        <StepProgress current={editor.step} />
+      </header>
+
+      {editor.offline ? (
+        <Notice tone="info" className="market-editor__offline">
+          {t("mk.ed.offline_banner")}
+        </Notice>
+      ) : null}
+      {rejectionReason !== null && editor.step === 1 ? (
+        <Notice tone="info" className="market-editor__admin-note">
+          {tf("mk.ed.admin_note", { السبب: rejectionReason })}
+        </Notice>
+      ) : null}
+      {pendingRevision && editor.step === 1 ? (
+        <Notice tone="info" className="market-editor__revision-note">
+          {t("mk.ed.published_stays")}
+        </Notice>
+      ) : null}
+      {editor.saved ? <p className="market-editor__saved">{t("mk.ed.saved")}</p> : null}
+
+      <div className="market-editor__body">
+        {editor.step === 1 ? (
+          <EditorStepOne
+            input={editor.input}
+            patch={editor.patch}
+            errors={errors}
+            photos={editor.photos}
+            onPickFiles={files => void editor.pickFiles(files)}
+            onRetryPhoto={fileName => void editor.retryPhoto(fileName)}
+            onRemovePhoto={fileName => void editor.removePhoto(fileName)}
+            onMovePhoto={(fileName, direction) => void editor.movePhoto(fileName, direction)}
+            categories={categories}
+          />
+        ) : null}
+        {editor.step === 2 ? (
+          <EditorStepTwo input={editor.input} patch={editor.patch} errors={errors} kind={kind} />
+        ) : null}
+        {editor.step === 3 ? (
+          <EditorStepThree
+            input={editor.input}
+            patch={editor.patch}
+            errors={errors}
+            kind={kind}
+            cities={cities}
+            summaryMode={(profile?.lastListingTemplate ?? null) !== null && !editMode}
+          />
+        ) : null}
+        {editor.step === 4 && previewCard !== null ? (
+          <EditorPreview card={previewCard} onOpenFull={() => void openPreviewFull()} />
+        ) : null}
+      </div>
+
+      <footer className="market-editor__actions">
+        <button
+          type="button"
+          className="market-editor__save-draft"
+          onClick={() => void saveDraftAndClose()}
+          disabled={saving}
+          data-testid="market-editor-save-draft"
+        >
+          {t("mk.ed.save_draft")}
+        </button>
+        {editor.step === 4 ? (
+          <EditorPublishBar
+            onPublish={() => void publish()}
+            trusted={trusted}
+            offline={editor.offline}
+            saving={saving}
+            publishDone={publishDone}
+          />
+        ) : (
+          <button
+            type="button"
+            className="market-editor__next"
+            onClick={() => void next()}
+            disabled={saving}
+            data-testid="market-editor-next"
+          >
+            {t("mk.ed.next")}
+          </button>
+        )}
+      </footer>
+
+      {profile !== null ? (
+        <EditorProfileSheet
+          profile={profile}
+          open={profileSheet}
+          onDismiss={() => setProfileSheet(false)}
+          onSaved={next => {
+            setProfileSheet(false);
+            setProfile(next);
+          }}
+        />
+      ) : null}
+      <EditorExitSheets
+        exitOpen={exitOpen}
+        onExitDismiss={() => setExitOpen(false)}
+        onExitSaveDraft={() => {
+          setExitOpen(false);
+          void saveDraftAndClose();
+        }}
+        onExitDiscard={() => {
+          setExitOpen(false);
+          editor.closeEditor();
+          navigate(backTarget);
+        }}
+        s8={s8}
+        onS8Dismiss={() => setS8(null)}
+        onOpenMine={() => {
+          setS8(null);
+          editor.closeEditor();
+          navigate("/market/vendor");
+        }}
+        onOpenDuplicate={duplicate => {
+          setS8(null);
+          navigate(`/market/listing/${duplicate}`);
+        }}
+      />
+    </section>
+  );
+}

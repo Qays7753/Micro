@@ -1,0 +1,405 @@
+/**
+ * M-03 — القسم (الموجة 1 + الموجة 2 أمر wave-2.md الخطوة 6؛ مواصفة
+ * الشاشات M-03 والكونسبت §4/§10.3): الشريط باسم القسم الكامل (h1)، وصف
+ * الوسوم الفرعية (أوله «الكل» — اختيار الفرع في الرابط sub)، وصف الفلاتر
+ * (2.2.3) والسطر المطبق وسطر النتائج بعدد aria-live وزر الترتيب (M-07) —
+ * كلها في MarketFilterBar؛ فلاتر القسم بحسب نوعه (3.9: خدمات «يخدم في»
+ * وبلا الحالة؛ خصائص القسم)، والفلاتر في الرابط (§10.2-7) والشبكة تُستبدل
+ * بهياكل عند كل تطبيق ويعود التمرير لأولها. حالات الفراغ: «لا إعلانات في
+ * {القسم} بعد.» بلا رسالة فلاتر (§20) مع زر «أضف إعلاناً» ورابط «تصفح
+ * أقساماً أخرى» (M-02)؛ والفرع الفارغ وزر «اعرض كل {القسم}»؛ و«لا نتائج
+ * بهذه الفلاتر.» مع «امسح الكل». المربع يبحث في القسم (M-16). TabBar
+ * ظاهر (قرار 21).
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useParams, useSearch } from "wouter";
+import { ChevronLeft } from "lucide-react";
+import { tf, t } from "@/application/market/strings";
+import {
+  browseV2Categories,
+  browseV2Listings,
+  marketCategoryProperties,
+  readMarketFilters,
+  writeMarketFilters,
+  type AppliedMarketFilters,
+  type BrowseListingCardDto,
+  type MarketPropertyRefDto,
+} from "@/application/market";
+import { Button, EmptyState } from "@/components/primitives";
+import {
+  CategoryChipRow,
+  ListingGrid,
+  MarketFilterBar,
+  SearchField,
+  type FilterBarContext,
+  type ListingCardData,
+} from "@/components/market";
+import { useNetworkSession } from "@/app/useNetworkSession";
+
+function toCardData(listing: BrowseListingCardDto): ListingCardData {
+  return { ...listing, categoryIcon: null };
+}
+
+const PAGE_SIZE = 20;
+
+interface CategoryView {
+  id: number;
+  nameFull: string;
+  kind: string | null;
+  subs: { id: number; name: string }[];
+}
+
+export default function MarketCategory() {
+  const { slug } = useParams<{ slug: string }>();
+  const searchParams = useSearch();
+  const [location, navigate] = useLocation();
+  const { session, loading: sessionLoading, signIn } = useNetworkSession();
+  const categoryId = Number(slug);
+  const isValidId = Number.isSafeInteger(categoryId) && categoryId > 0;
+  const params = new URLSearchParams(searchParams);
+  const filters = useMemo(() => readMarketFilters(params), [searchParams]);
+
+  const [category, setCategory] = useState<CategoryView | null>(null);
+  const [categoryIds, setCategoryIds] = useState<number[]>([]);
+  const [properties, setProperties] = useState<MarketPropertyRefDto[]>([]);
+  const [listings, setListings] = useState<ListingCardData[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error" | "missing">("loading");
+  const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
+
+  useEffect(() => {
+    setState("loading");
+    setListings([]);
+    setCategory(null);
+    if (!isValidId) {
+      setState("missing");
+      return;
+    }
+    browseV2Categories()
+      .then(result => {
+        setCategoryIds(result.categories.filter(node => node.parentId === null).map(node => node.id));
+        const node = result.categories.find(entry => entry.id === categoryId && entry.parentId === null);
+        if (node === undefined) {
+          setState("missing");
+          return;
+        }
+        setCategory({
+          id: node.id,
+          nameFull: node.nameFull,
+          kind: node.kind,
+          subs: result.categories
+            .filter(entry => entry.parentId === categoryId)
+            .map(entry => ({ id: entry.id, name: entry.nameFull })),
+        });
+      })
+      .catch(() => {
+        setState("error");
+      });
+  }, [categoryId, isValidId]);
+
+  /* خصائص القسم المعني (§3.9 — القسم وحده). */
+  useEffect(() => {
+    if (category === null) {
+      setProperties([]);
+      return;
+    }
+    let cancelled = false;
+    marketCategoryProperties(category.id)
+      .then(result => {
+        if (!cancelled) setProperties(result);
+      })
+      .catch(() => {
+        if (!cancelled) setProperties([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [category]);
+
+  const listingParams = useMemo(
+    () => ({
+      categoryId,
+      subcategoryId: filters.subcategoryId,
+      cityIds: filters.cityIds.length > 0 ? filters.cityIds : null,
+      areaIds: filters.areaIds.length > 0 ? filters.areaIds : null,
+      deliverCityIds: filters.deliverCityIds.length > 0 ? filters.deliverCityIds : null,
+      paymentMethods: filters.paymentMethods.length > 0 ? filters.paymentMethods : null,
+      priceModes: filters.priceModes.length > 0 ? filters.priceModes : null,
+      conditions: filters.conditions.length > 0 ? filters.conditions : null,
+      availabilities: filters.availabilities.length > 0 ? filters.availabilities : null,
+      postedWithin: filters.postedWithin,
+      propertyValueIds: filters.propertyValueIds.length > 0 ? filters.propertyValueIds : null,
+      verifiedOnly: filters.verifiedOnly,
+      madeInJordan: filters.madeInJordan,
+      sort: filters.sort,
+      myCity: filters.myCityId,
+      myArea: filters.myAreaId,
+      limit: PAGE_SIZE,
+    }),
+    [categoryId, filters],
+  );
+
+  const reload = useCallback(() => {
+    setMore("idle");
+    browseV2Listings(listingParams)
+      .then(result => {
+        setListings(result.items.map(toCardData));
+        setTotal(result.total);
+        setNextCursor(result.nextCursor);
+        setState("ready");
+      })
+      .catch(() => {
+        setState("error");
+      });
+  }, [listingParams]);
+
+  useEffect(() => {
+    if (category === null) return;
+    /* تحديث الشبكة بهياكل عند كل تطبيق ويعود التمرير لأولها (2.2.3). */
+    setListings([]);
+    setMore("idle");
+    setState("loading");
+    window.scrollTo(0, 0);
+    reload();
+  }, [category, reload]);
+
+  const onLoadMore = useCallback(() => {
+    if (nextCursor === null || more === "loading") return;
+    setMore("loading");
+    browseV2Listings({ ...listingParams, cursor: nextCursor })
+      .then(result => {
+        setListings(current => [...current, ...result.items.map(toCardData)]);
+        setNextCursor(result.nextCursor);
+        setMore("idle");
+      })
+      .catch(() => {
+        setMore("error");
+      });
+  }, [listingParams, nextCursor, more]);
+
+  const onOpenListing = useCallback(
+    (listing: ListingCardData) => {
+      navigate(`/market/listing/${listing.id}`);
+    },
+    [navigate],
+  );
+
+  /* كتابة الفلاتر في رابط القسم (§10.2-7) — الفلاتر والفرع معاً. */
+  const onFiltersChange = useCallback(
+    (next: AppliedMarketFilters) => {
+      const target = new URLSearchParams();
+      writeMarketFilters(target, next);
+      const search = target.toString();
+      navigate(`/market/category/${categoryId}${search === "" ? "" : `?${search}`}`);
+    },
+    [navigate, categoryId],
+  );
+
+  const isGuest = !sessionLoading && session.authenticated !== true;
+  const services = category?.kind === "services";
+  const filterContext: FilterBarContext = useMemo(
+    () => ({
+      showCategory: false,
+      showCondition: !services,
+      showJordan: !services,
+      services,
+      properties,
+      categoryIds,
+      categoryName: () => null,
+    }),
+    [services, properties, categoryIds],
+  );
+  /* صف الفلاتر يظهر مع نتائج أو فلاتر مطبقة — لا مع الفراغ الكامل (§20). */
+  const filterChipsVisible =
+    category !== null &&
+    state === "ready" &&
+    (listings.length > 0 || hasAppliedFilters(filters) || filters.subcategoryId !== null);
+
+  return (
+    <section className="micro-page market-category" data-testid="market-category">
+      <div className="market-screen-head">
+        <button
+          type="button"
+          className="market-screen-head__back"
+          onClick={() => navigate("/market")}
+          aria-label={t("mk.nav.back")}
+        >
+          <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+        <h1 className="market-screen-title">{category?.nameFull ?? t("mk.s.market")}</h1>
+      </div>
+
+      {category !== null ? (
+        <div className="market-search-slot">
+          <SearchField
+            onOpenSearch={() =>
+              navigate(
+                `/market/search/panel?category=${category.id}${filters.subcategoryId !== null ? `&sub=${filters.subcategoryId}` : ""}`,
+              )
+            }
+            categoryName={category.nameFull}
+          />
+        </div>
+      ) : null}
+
+      {category !== null && category.subs.length > 0 ? (
+        <CategoryChipRow
+          subs={category.subs.map(sub => ({ id: String(sub.id), name: sub.name }))}
+          selectedId={filters.subcategoryId === null ? null : String(filters.subcategoryId)}
+          onSelect={subId =>
+            onFiltersChange({ ...filters, subcategoryId: subId === null ? null : Number(subId) })
+          }
+        />
+      ) : null}
+
+      {/* صف الفلاتر (2.2.3) بحسب نوع القسم (3.9) والسطر المطبق وسطر
+       * النتائج وزر الترتيب — بعد جاهزية القسم (لا مع الفراغ الكامل §20). */}
+      {filterChipsVisible ? (
+        <MarketFilterBar
+          filters={filters}
+          onFiltersChange={onFiltersChange}
+          context={filterContext}
+          total={total}
+          testId="market-category-filters"
+        />
+      ) : null}
+
+      {state === "loading" ? (
+        <ListingGrid
+          listings={[]}
+          initialLoading={true}
+          hasMore={false}
+          moreLoading={false}
+          moreError={false}
+          onOpenListing={onOpenListing}
+          onLoadMore={() => undefined}
+        />
+      ) : null}
+
+      {state === "error" ? (
+        <EmptyState
+          title={t("mk.load.error_title")}
+          description={t("mk.load.error_hint")}
+          action={
+            <Button action="secondary" onClick={() => void reload()}>
+              {t("mk.load.retry")}
+            </Button>
+          }
+        />
+      ) : null}
+
+      {state === "missing" ? (
+        <EmptyState
+          title={tf("mk.empty.category", { القسم: t("mk.s.market") })}
+          action={
+            <Button action="secondary" onClick={() => navigate("/market/categories")}>
+              {t("mk.s.all_categories")}
+            </Button>
+          }
+        />
+      ) : null}
+
+      {state === "ready" && category !== null ? (
+        <>
+          {listings.length === 0 ? (
+            /* بلا فلاتر: فراغ القسم بلا رسالة فلاتر (§20)؛ والفرع الفارغ
+             * زر «اعرض كل {القسم}»؛ وبفلاتر: «لا نتائج بهذه الفلاتر.» مع
+             * «امسح الكل». */
+            hasAppliedFilters(filters) ? (
+              <EmptyState
+                title={t("mk.empty.no_filters")}
+                action={
+                  <Button
+                    action="secondary"
+                    onClick={() =>
+                      onFiltersChange({
+                        ...filters,
+                        subcategoryId: null,
+                        cityIds: [],
+                        areaIds: [],
+                        deliverCityIds: [],
+                        paymentMethods: [],
+                        priceModes: [],
+                        conditions: [],
+                        availabilities: [],
+                        postedWithin: null,
+                        propertyValueIds: [],
+                        verifiedOnly: false,
+                        madeInJordan: false,
+                      })
+                    }
+                  >
+                    {t("mk.f.clear_all")}
+                  </Button>
+                }
+              />
+            ) : filters.subcategoryId !== null ? (
+              <EmptyState
+                title={tf("mk.empty.subcategory", {
+                  الفرع: category.subs.find(sub => sub.id === filters.subcategoryId)?.name ?? "",
+                })}
+                action={
+                  <Button action="quiet" onClick={() => onFiltersChange({ ...filters, subcategoryId: null })}>
+                    {tf("mk.empty.show_all_category", { القسم: category.nameFull })}
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                title={tf("mk.empty.category", { القسم: category.nameFull })}
+                description={
+                  <button
+                    type="button"
+                    className="market-link-button"
+                    onClick={() => navigate("/market/categories")}
+                  >
+                    {t("mk.empty.browse_other")}
+                  </button>
+                }
+                action={
+                  <Button
+                    action="create"
+                    onClick={() => (isGuest ? signIn(location) : navigate("/market/vendor/new"))}
+                  >
+                    {t("mk.qa.add")}
+                  </Button>
+                }
+              />
+            )
+          ) : (
+            <ListingGrid
+              listings={listings}
+              initialLoading={false}
+              hasMore={nextCursor !== null && more !== "error"}
+              moreLoading={more === "loading"}
+              moreError={more === "error"}
+              onOpenListing={onOpenListing}
+              onLoadMore={() => void onLoadMore()}
+            />
+          )}
+          {/* مساحة أسفل الشريط (قرار 21). */}
+          <div className="market-tab-space" aria-hidden="true" />
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+/** هل في الفلاتر المطبقة شيء (غير الفرع — الفرع له حالته الخاصة). */
+function hasAppliedFilters(filters: AppliedMarketFilters): boolean {
+  return (
+    filters.cityIds.length > 0 ||
+    filters.areaIds.length > 0 ||
+    filters.deliverCityIds.length > 0 ||
+    filters.paymentMethods.length > 0 ||
+    filters.priceModes.length > 0 ||
+    filters.conditions.length > 0 ||
+    filters.availabilities.length > 0 ||
+    filters.postedWithin !== null ||
+    filters.propertyValueIds.length > 0 ||
+    filters.verifiedOnly ||
+    filters.madeInJordan
+  );
+}

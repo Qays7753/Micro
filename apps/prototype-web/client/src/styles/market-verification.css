@@ -1,0 +1,111 @@
+/* سوق Micro v2 — ورقة توثيق النشاط S-04 (الموجة 6، أمر
+ * docs/market/orders/wave-6.md الخطوة 3؛ المواصفة S-04 والكونسبت §14.4
+ * و§23.14): أنماط ورقة marketVerificationSheet.tsx — النص التعريفي، وشريط
+ * الرفض «لم تُقبل الوثيقة: {السبب}.»، وحالات الشارة الأربع (قيد المراجعة
+ * والموثّق)، والنموذج (الراديو ورفع صورة الوثيقة). القيم كلها من رموز vf
+ * القائمة (لا hex خام) و320 بلا تمرير أفقي. فصل DOC-034. */
+
+.market-vf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block-end: var(--space-3);
+}
+.market-vf__body {
+  margin: 0;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  line-height: var(--vf-text-body-line);
+}
+
+/* شريط الرفض — يعرض السبب كما هو (§23.14) بنغمة مشكلة. */
+.market-vf__rejected {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-danger-surface);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-label-size);
+  line-height: var(--vf-text-label-line);
+}
+
+/* حالتا الشارة والنص (pending/verified) — بلا أزرار. */
+.market-vf__state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--radius-card);
+}
+.market-vf__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: 999px;
+  font-size: var(--vf-text-caption-size);
+  font-weight: 500;
+}
+.market-vf__badge--info {
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+}
+.market-vf__badge--done {
+  background: var(--vf-success-surface);
+  color: var(--vf-success);
+}
+.market-vf__state-body {
+  margin: 0;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-body-size);
+  line-height: var(--vf-text-body-line);
+}
+
+/* النموذج (none/rejected) — الراديو والرافع وزر الإرسال. */
+.market-vf__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.market-vf__actions {
+  display: flex;
+  flex-direction: column;
+}
+
+/* صف التوثيق داخل ورقة S-3 (الموجة 6 — الخطوة 3): يفتح ورقة S-4. */
+.market-vendor-profile__verification {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+  cursor: pointer;
+}
+.market-vendor-profile__verification-label {
+  flex: none;
+  font-size: var(--vf-text-label-size);
+  font-weight: 500;
+}
+.market-vendor-profile__verification-caption {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-vendor-profile__verification-arrow {
+  flex: none;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-body-size);
+}

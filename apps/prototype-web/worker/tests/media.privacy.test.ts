@@ -107,7 +107,12 @@ describe("foundation: private media authorization", () => {
   it("media attached to a PUBLISHED listing is publicly readable; drafts are not", async () => {
     const vendor = await signInAs(worker, { sub: "sub-media-4", email: "media4@example.test" });
     const mediaId = await uploadPng(vendor.cookieHeader, "market_listing_media");
-    // Draft listing → not public.
+    /* الموجة 8 الخطوة 2: الإعلان من mk_listing والصورة
+     * من mk_listing_media — الملحق بمنشور يقرأ
+     * علنيً (حالة media_object القديمة
+     * ماتت مع تدفق موافقة
+     * الصور
+     * القديم). */
     const db = await rawDb(worker);
     const identityRow = await db
       .prepare("SELECT id FROM network_identity WHERE email = ?")
@@ -115,43 +120,32 @@ describe("foundation: private media authorization", () => {
       .first<{ id: string }>();
     const now = Date.now();
     await db
+      .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+      .run();
+    await db
       .prepare(
-        "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES ('ws_test1', 'test', ?, 1, 1, ?, ?)",
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) VALUES ('vnd_media4', ?, 'مورد الصورة', 'shop', 't1', 'none', 'new', ?, ?)",
       )
       .bind(identityRow!.id, now, now)
       .run();
     await db
       .prepare(
-        "INSERT INTO workspace_member (workspace_id, identity_id, role, status, granted_at) VALUES ('ws_test1', ?, 'owner', 'active', ?)",
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, created_at, updated_at) " +
+          "VALUES ('lst_test1', 'vnd_media4', 'إعلان الصورة', 'إعلان الصورة', 1, 'draft', 'fixed', '1.000', 'حبة', ?, ?)",
       )
-      .bind(identityRow!.id, now)
+      .bind(now, now)
       .run();
     await db
       .prepare(
-        "INSERT INTO supplier_profile (id, identity_id, workspace_id, work_copy_json, status, created_at, updated_at) VALUES ('sp_test1', ?, 'ws_test1', '{}', 'approved', ?, ?)",
+        "INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES ('lst_test1', ?, 0, 'cover')",
       )
-      .bind(identityRow!.id, now, now)
-      .run();
-    await db
-      .prepare(
-        "INSERT INTO supplier_listing (id, supplier_profile_id, identity_id, title, category, governorate, description, work_copy_json, status, price_mode, quantity_unit, min_quantity_milli, quantity_step_milli, availability_status, availability_confirmed_at, contact_channel_json, created_at, updated_at) " +
-          "VALUES ('lst_test1', 'sp_test1', ?, 't', 'cat', 'gov', 'd', '{}', 'draft', 'fixed', 'piece', '1', '1', 'available', ?, '{}', ?, ?)",
-      )
-      .bind(identityRow!.id, now, now, now)
-      .run();
-    await db
-      .prepare("INSERT INTO listing_media (listing_id, media_id) VALUES ('lst_test1', ?)")
       .bind(mediaId)
       .run();
     const asGuestWhileDraft = await apiGet(worker, null, `/api/media/${mediaId}`);
     expect(asGuestWhileDraft.status).toBe(404);
-    // Publish the listing → its media becomes public_after_approval. The
-    // publication gate guarantees attached media are approved; mirror that
-    // here (the direct-DB shortcut bypasses tryPublish).
-    await db
-      .prepare("UPDATE supplier_listing SET status = 'approved_for_publish' WHERE id = 'lst_test1'")
-      .run();
-    await db.prepare("UPDATE media_object SET status = 'approved' WHERE id = ?").bind(mediaId).run();
+    // Publish the listing → its media becomes public (the mk gate:
+    // attached to a published listing).
+    await db.prepare("UPDATE mk_listing SET status = 'published' WHERE id = 'lst_test1'").run();
     const asGuestPublished = await apiGet(worker, null, `/api/media/${mediaId}`);
     expect(asGuestPublished.status).toBe(200);
     expect(asGuestPublished.headers.get("cache-control")).toContain("public");
