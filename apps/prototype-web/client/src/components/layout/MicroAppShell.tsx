@@ -37,7 +37,8 @@ const CONTEXT_REPEATS_H1 = new Set([
   "/market/search",
   "/market/search/panel",
   "/market/vendor",
-  "/market/review",
+  /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): /market/review صار
+   * إحالة لحظية إلى /admin/market فسقط من هنا بنمط v1 نفسه (لا ترويسة). */
   /* الجزء 4ب (08/12/2026 — ملحق م.2): مدخلات عدم تكرار v1 الثلاثة
    * (/delivery و/delivery/drivers و/delivery/review) سقطت مع صفحاتها —
    * مساراتها صارت إحالات لحظية إلى v2 فلا تُعرض ترويسة لها أبدًا. */

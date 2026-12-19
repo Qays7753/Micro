@@ -28,7 +28,6 @@ import {
   fetchAdminPerson,
   liftAdminIdentitySuspension,
   suspendAdminIdentity,
-  suspendMarketVendor,
   type AdminPersonResponse,
 } from "@/application/admin";
 import { reactivateDeliveryDriver } from "@/application/delivery";
@@ -36,7 +35,7 @@ import { reactivateDeliveryDriver } from "@/application/delivery";
 /** حد السبب الإداري الموحد (أ.14.4) — الخادم يتحقق منه. */
 const REASON_MIN = 3;
 
-type DecisionTarget = "identity" | "identity_lift" | "market" | "market_lift" | "driver_reactivate" | null;
+type DecisionTarget = "identity" | "identity_lift" | "driver_reactivate" | null;
 
 function statusLabelOfDriver(status: string): string {
   if (status === "approved") return "نشط";
@@ -179,7 +178,11 @@ export default function AdminPersonPage() {
     setError(null);
   };
 
-  /* كل قرار: التدفق القائم نفسه بسبب إلزامي، ثم تحديث الصفحة (أ.6). */
+  /* كل قرار: التدفق القائم نفسه بسبب إلزامي، ثم تحديث الصفحة (أ.6).
+   * الموجة 8 (الخطوة 1 — التبديل): قرارا إيقاف/إعادة المورد في السوق
+   * القديمان زالا مع نقطة المراجعة القديمة — سلطات الإدارة على المورد
+   * في النموذج الجديد من شاشة /admin/market (الإعلان يوقف بسببه من
+   * المنشورة، والتوثيق من تبويبه)؛ انحراف مقترح على المالك. */
   const runDecision = async (target: DecisionTarget) => {
     if (target === null) return;
     setBusy(true);
@@ -187,9 +190,6 @@ export default function AdminPersonPage() {
     try {
       if (target === "identity") await suspendAdminIdentity(identity.identityId, reason.trim());
       if (target === "identity_lift") await liftAdminIdentitySuspension(identity.identityId, reason.trim());
-      if (target === "market") await suspendMarketVendor(supplier!.profileId, "suspend", reason.trim());
-      if (target === "market_lift")
-        await suspendMarketVendor(supplier!.profileId, "unsuspend", reason.trim());
       if (target === "driver_reactivate") await reactivateDeliveryDriver(driver!.profileId, reason.trim());
       setDone("سُجل القرار بسببه في السجل.");
       closeSheet();
@@ -204,8 +204,6 @@ export default function AdminPersonPage() {
   const sheetTitle: Record<Exclude<DecisionTarget, null>, string> = {
     identity: "أوقف الحساب",
     identity_lift: "أعد الحساب",
-    market: "أوقفه في السوق",
-    market_lift: "أعده إلى السوق",
     driver_reactivate: "أعد السائق",
   };
 
@@ -345,30 +343,13 @@ export default function AdminPersonPage() {
         </section>
       ) : null}
 
-      {/* مورد: حالته في السوق وقائمة إعلاناته (كل صف يفتح عرض الإعلان). */}
+      {/* مورد: حالته في السوق وقائمة إعلاناته (الموجة 8 — التبديل: كل صف
+       * يفتح تبويب الإعلانات من شاشة الإدارة الجديدة — قرار الإعلان هناك،
+       * وزرا إيقاف/إعادة المورد القديمان زالا مع نقطة المراجعة القديمة). */}
       {supplier !== null ? (
         <section className="admin-person-supplier" data-testid="admin-person-supplier">
           <h2>السوق</h2>
           <p data-testid="admin-person-supplier-status">المورد · {statusLabelOfSupplier(supplier.status)}</p>
-          <div className="admin-person-actions">
-            {supplier.status === "suspended" ? (
-              <Button
-                action="save"
-                data-testid="admin-person-market-lift-open"
-                onClick={() => setSheet("market_lift")}
-              >
-                أعده إلى السوق
-              </Button>
-            ) : (
-              <Button
-                action="destructive"
-                data-testid="admin-person-market-suspend-open"
-                onClick={() => setSheet("market")}
-              >
-                أوقفه في السوق
-              </Button>
-            )}
-          </div>
           {listings.length > 0 ? (
             <ul className="admin-person-listings" data-testid="admin-person-listings">
               {listings.map(listing => (
@@ -376,7 +357,10 @@ export default function AdminPersonPage() {
                   <button
                     type="button"
                     data-testid="admin-person-listing-row"
-                    onClick={() => navigate(`/admin/market/review/listing/${listing.id}`)}
+                    /* الموجة 8 (الخطوة 1): عرض الإعلان المركز القديم زال مع
+                     * شاشة المراجعة القديمة — الصف يفتح تبويب الإعلانات من
+                     * الشاشة الجديدة (الإحالة الدائمة نفسها). */
+                    onClick={() => navigate("/admin/market?tab=listings")}
                   >
                     <span className="admin-person-listing-title">{listing.title}</span>
                     <span className="admin-person-listing-id">

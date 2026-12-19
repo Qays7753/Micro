@@ -23,18 +23,18 @@
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1264388,
-        "lazyGzipNormTotal": 384241,
-        "precacheBytesTotal": 2342098,
-        "swRuntimeRawTotal": 30392,
-        "entryRawBytes": 135218,
-        "entryGzipNormBytes": 40517
+        "lazyRawTotal": 1228948,
+        "lazyGzipNormTotal": 373013,
+        "precacheBytesTotal": 2306069,
+        "swRuntimeRawTotal": 30052,
+        "entryRawBytes": 134629,
+        "entryGzipNormBytes": 40286
       },
       "counts": {
-        "lazyJsCount": 172,
+        "lazyJsCount": 166,
         "initialJsCount": 2,
         "dynamicRootsCount": 112,
-        "precacheEntryCount": 228,
+        "precacheEntryCount": 222,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -53,18 +53,18 @@
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1264388,
-        "lazyGzipNormTotal": 384241,
-        "precacheBytesTotal": 2342188,
-        "swRuntimeRawTotal": 30392,
-        "entryRawBytes": 135218,
-        "entryGzipNormBytes": 40517
+        "lazyRawTotal": 1228948,
+        "lazyGzipNormTotal": 373013,
+        "precacheBytesTotal": 2306159,
+        "swRuntimeRawTotal": 30052,
+        "entryRawBytes": 134629,
+        "entryGzipNormBytes": 40286
       },
       "counts": {
-        "lazyJsCount": 172,
+        "lazyJsCount": 166,
         "initialJsCount": 2,
         "dynamicRootsCount": 112,
-        "precacheEntryCount": 228,
+        "precacheEntryCount": 222,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -83,18 +83,18 @@
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1264388,
-        "lazyGzipNormTotal": 384241,
-        "precacheBytesTotal": 2342188,
-        "swRuntimeRawTotal": 30392,
-        "entryRawBytes": 135218,
-        "entryGzipNormBytes": 40517
+        "lazyRawTotal": 1228948,
+        "lazyGzipNormTotal": 373013,
+        "precacheBytesTotal": 2306159,
+        "swRuntimeRawTotal": 30052,
+        "entryRawBytes": 134629,
+        "entryGzipNormBytes": 40286
       },
       "counts": {
-        "lazyJsCount": 172,
+        "lazyJsCount": 166,
         "initialJsCount": 2,
         "dynamicRootsCount": 112,
-        "precacheEntryCount": 228,
+        "precacheEntryCount": 222,
         "swRuntimeFileCount": 2
       },
       "toolchain": {
@@ -120,6 +120,7 @@
     "MARKET-WAVE7 (micro market wave 7 — same-PR 2026-12-19, DOC-034): الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 0): كتالوج نصوص شاشة الإدارة mk.adm.* (wave7Keys/wave7Ar في كتالوج السوق الموحد) — التبويبات الأربعة وأزرار القرار والتسميات (MK-28) — re-anchored on directly measured builds (fresh local no-identity + simulated 40-hex identity builds for github-actions and cloudflare-pages); lazy 1226442 raw / 375774 gzipNorm with 169 lazy chunks and 111 roots; precache 2293457 local and 2293547/2293547 in the two cloud environments (225 entries); entry 135157 raw / 40451 gzipNorm measured directly on the same builds; companions and sw runtime unchanged in kind; no ceiling or tolerance raised.",
     "ADMIN-MARKET-WAVE7-STEP2-WIRING (سوق Micro — أمر wave-7.md الخطوة 2، same-PR 19/12/2026): re-anchored on measured builds per the documented protocol — a fresh local build (no identity) and simulated-identity builds for github-actions and cloudflare-pages (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) measured directly, so no first-CI fingerprint failure (+90 raw precache identity delta: local 2,341,852 vs cloud 2,341,942): the new admin market screen route grows the lazy closure 1,226,442→1,264,142 raw / 375,774→384,159 gzipNorm with 169→172 chunks and 111→112 roots, precache 225→228 entries (the two DOC-034 stylesheets plus the new route chunk) 2,293,457→2,341,852 local and 2,293,547→2,341,942 in the two cloud environments, sw runtime 30,221→30,392, entry 135,157/40,451 local and 135,218/40,490 identity; no ceiling or tolerance raised",
     "MARKET-WAVE7 (micro market wave 7 — same-PR 2026-12-19, DOC-034): الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 4): إصلاح تبويب الأقسام الذي كشفته فحص الخطوة 4 — زر «أضف قسماً» الرئيسي كان يغلق نموذج الإنشاء بدل فتحه؛ النمو المقيس +126 خاماً/+27 gzipNorm في الشظايا الكسولة عند 172 شظية و228 مدخلاً بلا تغيير في العدّادات؛ precache 2,341,852→2,341,978 محلياً و2,341,942→2,342,068 في البيئتين السحابيتين (فرق +90 الهوية كالمعتاد)؛ المدخل 135,218/40,484؛ لا سقف ولا تسامح رفع.",
-    "MARKET-WAVE8-STEP0 (micro market wave 8 — same-PR 2026-12-20, order wave-8.md step 0 / MK-06 executed): البحث اللاتيني للمناطق — التوأمان normalizeLatinText وareaNameMatches في marketText (العميل والخادم حرفياً) وربط ورقة الموقع والبحث الخادم عبرهما؛ النمو المقيس مباشرة على بناءات نظيفة محلية وبمحاكاة هوية 40-hex لـgithub-actions وcloudflare-pages: +120 خاماً و+55 gzipNorm كسولاً و+120 precache في الأوساط الثلاثة (1,264,268→1,264,388 خاماً و384,186→384,241 gzipNorm و2,341,978→2,342,098 محلياً و2,342,068→2,342,188 سحابياً بفرق الهوية +90)؛ entry 135,218/40,517؛ الأعداد كما هي (172 كسولة و228 مدخلاً)؛ لا سقف ولا سماحية رُفعت."
+    "MARKET-WAVE8-STEP0 (micro market wave 8 — same-PR 2026-12-20, order wave-8.md step 0 / MK-06 executed): البحث اللاتيني للمناطق — التوأمان normalizeLatinText وareaNameMatches في marketText (العميل والخادم حرفياً) وربط ورقة الموقع والبحث الخادم عبرهما؛ النمو المقيس مباشرة على بناءات نظيفة محلية وبمحاكاة هوية 40-hex لـgithub-actions وcloudflare-pages: +120 خاماً و+55 gzipNorm كسولاً و+120 precache في الأوساط الثلاثة (1,264,268→1,264,388 خاماً و384,186→384,241 gzipNorm و2,341,978→2,342,098 محلياً و2,342,068→2,342,188 سحابياً بفرق الهوية +90)؛ entry 135,218/40,517؛ الأعداد كما هي (172 كسولة و228 مدخلاً)؛ لا سقف ولا سماحية رُفعت.",
+    "MARKET-WAVE8-STEP1 (micro market wave 8 — same-PR 2026-12-20, order wave-8.md step 1 / التبديل): حذف شاشتي السوق القديمتين (MarketReview وMarketListingEditor وعرض الإعلان المركز واختباراتهما) وتبديل مساريهما إلى إحالتين دائمتين — انكماش مقيس مباشرة على بناءات نظيفة محلية وبمحاكاة هوية 40-hex لgithub-actions وcloudflare-pages ومقفول بنفس-الـPR كما يوصي الحارس: كسولة 1,264,388→1,228,948 خاماً و384,241→373,013 gzipNorm و172→166 شظية؛ precache 2,342,098→2,306,069 محلياً و2,342,188→2,306,159 سحابياً بفرق الهوية +90 و228→222 مدخلاً؛ sw runtime 30,392→30,052؛ entry 134,629/40,286؛ لا سقف ولا سماحية تغيرا."
   ]
 }

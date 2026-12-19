@@ -249,8 +249,9 @@ const Privacy = lazy(() => import("@/pages/Privacy"));
 const MarketListing = lazy(() => import("@/pages/market/MarketListing"));
 /* الموجة 4 (أمر docs/market/orders/wave-4.md الخطوة 4): محرر النشر S-05
  * الجديد بثلاث خطوات ومعاينة — يأخذ /market/vendor/new (المسار نفسه الذي
- * كان للمحرر القديم — القديم يبقى على /market/vendor/:id لتحرير إعلانات
- * العالم القديم حتى الموجة 8) والمسار الجديد /market/vendor/listing/:id/edit. */
+ * كان للمحرر القديم) والمسار الجديد /market/vendor/listing/:id/edit
+ * (الموجة 8 — الخطوة 1: محرر العالم القديم /market/vendor/:id حُذفت
+ * وصارت إحالة دائمة إلى مساحة المورد). */
 const MarketEditor = lazy(() => import("@/pages/market/MarketEditor"));
 const MarketMyListings = lazy(() => import("@/pages/market/MarketMyListings"));
 /* الموجة 6 (أمر docs/market/orders/wave-6.md الخطوة 3): المحفوظة M-11
@@ -258,8 +259,6 @@ const MarketMyListings = lazy(() => import("@/pages/market/MarketMyListings"));
  * فرعيتان بشريط سفلي (سطحان) من بلاطة «المحفوظة» في M-01 والجرس (K1.1). */
 const MarketSaved = lazy(() => import("@/pages/market/MarketSaved"));
 const MarketNotifications = lazy(() => import("@/pages/market/MarketNotifications"));
-const MarketListingEditor = lazy(() => import("@/pages/MarketListingEditor"));
-const MarketReview = lazy(() => import("@/pages/MarketReview"));
 /* S10 (UNIT-031/032): حاسبة التخطيط T01 — أداة تفكير بلا أثر مالي ومحفوظاتها داخلها. */
 const CostCalculator = lazy(() => import("@/pages/CostCalculator"));
 /* S10 (UNIT-032): الرابط القديم للتفصيل صار إحالة إلى الحاسبة — لا صفحة مستقلة. */
@@ -392,18 +391,25 @@ export function MicroRouter() {
               <Route path="/market/vendor" component={MarketMyListings} />
               <Route path="/market/vendor/new" component={MarketEditor} />
               <Route path="/market/vendor/listing/:id/edit" component={MarketEditor} />
-              <Route path="/market/vendor/:id" component={MarketListingEditor} />
+              {/* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): التبديل —
+                محرر العالم القديم حُذفت (pages/MarketListingEditor.tsx) فمساره
+                صار إحالة دائمة إلى مساحة المورد الجديدة (أي رابط قديم يعمل). */}
+              <Route path="/market/vendor/:id">
+                <Redirect to="/market/vendor" />
+              </Route>
               <Route path="/market/listing/:id" component={MarketListing} />
               {/* الموجة 6 (أمر wave-6.md الخطوة 3): المحفوظة M-11 ومركز
                 تنبيهات السوق — فرعيتان بشريط سفلي من M-01. */}
               <Route path="/market/saved" component={MarketSaved} />
               <Route path="/market/notifications" component={MarketNotifications} />
-              {/* لوحة الإدارة — الخطوة 4 (أ.13): المسار القديم يبقى يعمل
-                ويحوّل المدير إلى نظيره داخل الإطار (/admin/market/review). */}
-              <Route
-                path="/market/review"
-                component={adminLegacyRoute("/admin/market/review", MarketReview)}
-              />
+              {/* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): التبديل — طابور
+                المراجعة القديمة حُذفت (pages/MarketReview.tsx) فالمسار القديم
+                صار إحالة دائمة إلى تبويب الإعلانات من شاشة الإدارة الجديدة
+                /admin/market — المدير والزائر معاً (بوابة الجلسة الصادقة
+                داخلها كما في «بانتظارك»)؛ أمر الخطوة 1 نفسه. */}
+              <Route path="/market/review">
+                <Redirect to="/admin/market?tab=listings" />
+              </Route>
               {/* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): كل مسار v1
                 قديم يُحوَّل إلى بديله v2 الحي — لا رابط قديم يعطي صفحة
                 مكسورة أبدًا (نمط إحالات /setup و/finance/more الموثّق):

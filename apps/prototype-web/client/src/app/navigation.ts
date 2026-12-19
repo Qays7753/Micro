@@ -48,7 +48,6 @@ export function getNavigationLabel(pathname: string) {
   /* EX-D18 (عقد 26 §8): تسميات سياقية لمسارات السوق فوق مقعد الشريط نفسه. */
   if (pathname === "/market/vendor" || pathname.startsWith("/market/vendor/")) return "مساحة المورد";
   if (pathname.startsWith("/market/listing/")) return "تفاصيل الإعلان";
-  if (pathname.startsWith("/market/review")) return "مراجعة السوق";
   /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3): تسمية سياقية لمساري
    * المحفوظة ومركز التنبيهات فوق مقعد السوق نفسه. */
   if (pathname === "/market/saved") return "المحفوظة";
@@ -91,10 +90,10 @@ export function getNavigationLabel(pathname: string) {
    * تحل محل اللوحة القديمة، وأقسام السوق والتوصيل داخل الإطار. */
   if (pathname === "/admin/audit" || pathname.startsWith("/admin/audit/")) return "السجل";
   if (pathname === "/admin/settings" || pathname.startsWith("/admin/settings/")) return "إعدادات الإدارة";
-  /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 2، نفس-الـPR 19/12/2026):
-   * الشاشة الجديدة /admin/market — الأخص قبل القديم الذي يبقى حياً. */
-  if (pathname === "/admin/market") return "مراجعة السوق";
-  if (pathname.startsWith("/admin/market/review")) return "مراجعة السوق";
+  /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 2): الشاشة الجديدة
+   * /admin/market — والموجة 8 (الخطوة 1): مسار المراجعة القديمة صار
+   * إحالة دائمة فسقطت تسميته الميتة (نمط v1: التسمية تسقط مع صفحتها). */
+  if (pathname === "/admin/market" || pathname.startsWith("/admin/market/")) return "مراجعة السوق";
   if (pathname.startsWith("/admin/delivery/changes/")) return "تعديل ملف سائق";
   if (pathname.startsWith("/admin/delivery/requests/")) return "مراجعة تقديم سائق";
   if (pathname.startsWith("/admin/delivery/drivers/")) return "سجل السائق";

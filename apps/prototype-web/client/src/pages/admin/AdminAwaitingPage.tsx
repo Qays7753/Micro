@@ -49,7 +49,6 @@ import AdminProfileChangePage from "@/pages/delivery/AdminProfileChangePage";
 import AdminFlagsPage from "@/pages/delivery/AdminFlagsPage";
 import AdminDocumentsPage from "@/pages/delivery/AdminDocumentsPage";
 import AdminRouteRequestsPage from "@/pages/delivery/AdminRouteRequestsPage";
-import MarketReview from "@/pages/MarketReview";
 
 type LoadPhase = "loading" | "ready" | "error" | "refused";
 
@@ -65,7 +64,23 @@ const SECTION_FILTERS: readonly { key: AdminAwaitingSectionFilter; label: string
   { key: "delivery", label: AWAITING_SECTION_LABELS.delivery },
 ];
 
-/** فتح شاشة القرار الموجودة داخل الإطار — لكل نوع شاشته القائمة (أ.4). */
+/* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): التبديل — قرار السوق
+ * انتقل إلى شاشة الإدارة الجديدة /admin/market، فصفوف السوق في «بانتظارك»
+ * تفتح تبويبها المعني من الشاشة الجديدة (كعدّادات القسم نفسها — إعلانات
+ * المراجعة والنسخ إلى تبويب الإعلانات، والبلاغات إلى تبويب البلاغات)
+ * بدل شاشة القرار القديمة المضمّنة التي حُذفت. */
+const MARKET_ROW_TABS: Readonly<Record<string, string>> = {
+  "market.listing.review": "/admin/market?tab=listings",
+  "market.listing.photos": "/admin/market?tab=listings",
+  "market.listing.report": "/admin/market?tab=reports",
+};
+
+function marketRowDestination(type: string): string | null {
+  return MARKET_ROW_TABS[type] ?? null;
+}
+
+/** فتح شاشة القرار الموجودة داخل الإطار — لكل نوع شاشته القائمة (أ.4).
+ * صفوف السوق لا تمر هنا بعد الموجة 8 — تفتح تبويب الشاشة الجديدة. */
 function AwaitingDecisionScreen({
   row,
   onDecided,
@@ -84,33 +99,6 @@ function AwaitingDecisionScreen({
       return <AdminDriverReviewPage id={row.targetId} embedded onDecided={onDecided} onStale={onStale} />;
     case "delivery.driver.change":
       return <AdminProfileChangePage id={row.targetId} embedded onDecided={onDecided} onStale={onStale} />;
-    case "market.listing.review":
-      return (
-        <MarketReview
-          embedded
-          focus={{ kind: "listing", id: row.targetId }}
-          onDecided={onDecided}
-          onStale={onStale}
-        />
-      );
-    case "market.listing.photos":
-      return (
-        <MarketReview
-          embedded
-          focus={{ kind: "media", id: row.targetId }}
-          onDecided={onDecided}
-          onStale={onStale}
-        />
-      );
-    case "market.listing.report":
-      return (
-        <MarketReview
-          embedded
-          focus={{ kind: "report", id: row.targetId }}
-          onDecided={onDecided}
-          onStale={onStale}
-        />
-      );
     case "delivery.flag":
       return <AdminFlagsPage embedded onDecided={onDecided} />;
     /* الوثائق والطرق متابعة بلا قرار (A-12/A-13) — الشاشة نفسها كما هي. */
@@ -373,7 +361,14 @@ export default function AdminAwaitingPage() {
                       key={row.id}
                       row={row}
                       selected={selectedId === row.id}
-                      onOpen={() => open(row.id)}
+                      /* الموجة 8 (الخطوة 1): صفوف السوق تفتح تبويب الشاشة
+                       * الجديدة مباشرة — قرارها انتقل إلى /admin/market
+                       * (كعدّادات القسم نفسها). */
+                      onOpen={() => {
+                        const destination = marketRowDestination(row.type);
+                        if (destination !== null) navigate(destination);
+                        else open(row.id);
+                      }}
                     />
                   ))}
                 </div>

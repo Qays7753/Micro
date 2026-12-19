@@ -60,7 +60,11 @@ export const SUBJECT_ROUTES: Partial<Record<string, (objectId: string) => string
   network_project: objectId => `/admin/delivery/projects/${objectId}`,
   network_settings: () => "/admin/settings",
   network_identity: objectId => `/admin/people/${objectId}`,
-  supplier_listing: objectId => `/admin/market/review/listing/${objectId}`,
+  /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): عرض الإعلان القديم زال
+   * مع شاشة المراجعة القديمة — سطر سجل الإعلان القديم يفتح تبويب الإعلانات
+   * من الشاشة الجديدة (الإحالة الدائمة نفسها؛ معرف الجدول القديم مات
+   * مع جدوله في الخطوة 4 فلا عرض فردي له). */
+  supplier_listing: () => `/admin/market?tab=listings`,
   delivery_booking: objectId => `/admin/delivery/bookings/${objectId}`,
 };
 
