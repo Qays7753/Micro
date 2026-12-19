@@ -25,7 +25,13 @@ import {
 } from "@/components/market";
 import { browseV2Listings } from "@/application/market";
 
-vi.mock("@/application/market", () => ({ browseV2Listings: vi.fn() }));
+/* الموجة 8 (الخطوة 0): المطابقة اللاتينية تعمّ باب السوق بالتوأمين
+ * areaNameMatches/normalizeLatinText — الوحدة المستهلكة هنا (useDeferredListingCount
+ * فوق browseV2Listings وحده) فالوعد الجزئي الحيّ يبقي الواجهة صادقة. */
+vi.mock("@/application/market", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/market")>();
+  return { ...actual, browseV2Listings: vi.fn() };
+});
 
 afterEach(() => {
   cleanup();
