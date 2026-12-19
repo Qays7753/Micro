@@ -8,7 +8,9 @@
  * {N} إعلاناً» بالإغلاق بلا تطبيق؛ picker: الاختيار الواحد يغلق فوراً بلا
  * شريط و«كل {المدينة}» بلا منطقة؛ cities: «كل المدن» يلغي غيره و«اعتمد»)،
  * والبحث المسطح «خلدا · عمان» بالإبراز والتطبيع (خلدا تجد خلدة — ة→ه)
- * و«khalda» لا تجد بعد (MK-06) و«لا مكان بهذا الاسم.»، والنافذة المقصوصة
+ * و«khalda» و«abdoun» تجدان (الموجة 8 — MK-06 منفّذ: المطابقة
+ * اللاتينية بلا مسافات ولا شرطات §7.2 والعرض بالعربية وحدها)
+ * و«لا مكان بهذا الاسم.»، والنافذة المقصوصة
  * (الصفوف المعروضة ضمن النافذة لا كل الـ223).
  */
 import React from "react";
@@ -28,10 +30,10 @@ const cities: MarketCityDto[] = [
     nameAr: "عمان",
     nameLatin: "Amman",
     areas: [
-      { id: 101, nameAr: "خلدة", nameLatin: null },
-      { id: 102, nameAr: "الدبوسية", nameLatin: null },
-      { id: 103, nameAr: "النهضة", nameLatin: null },
-      { id: 104, nameAr: "أخرى", nameLatin: null },
+      { id: 101, nameAr: "خلدة", nameLatin: "Khalda" },
+      { id: 102, nameAr: "الدبوسية", nameLatin: "Al-Dabousiyeh" },
+      { id: 103, nameAr: "عبدون", nameLatin: "Abdoun" },
+      { id: 104, nameAr: "أخرى", nameLatin: "Other" },
     ],
   },
   {
@@ -252,9 +254,32 @@ describe("M-08 — البحث (جميع الأوضاع)", () => {
     expect(flat.querySelector(".market-loc-match")).toBeTruthy(); /* الإبراز */
   });
 
-  it("«khalda» لا تجد بعد (MK-06 — الأسماء اللاتينية فارغة حتى المراجعة)", () => {
+  it("«khalda» تجد «خلدة» (الموجة 8 — MK-06 منفّذ) والعرض بالعربية وحدها", () => {
+    /* المطابقة اللاتينية بلا مسافات ولا شرطات (§7.2) — الاسم المعروض
+     * عربي واللاتيني للمطابقة لا للعرض. */
     openSheet();
     fireEvent.change(screen.getByPlaceholderText("ابحث عن مدينة أو منطقة"), { target: { value: "khalda" } });
+    const flat = screen.getByTestId("market-loc-flat-area-101");
+    expect(flat.textContent).toContain("خلدة"); /* العرض بالعربية */
+    expect(flat.textContent).not.toContain("Khalda");
+    expect(flat.textContent).toContain("عمان");
+  });
+
+  it("«abdoun» تجد «عبدون» و«dabousiyeh» تجد «الدبوسية» بلا شرطة", () => {
+    openSheet();
+    fireEvent.change(screen.getByPlaceholderText("ابحث عن مدينة أو منطقة"), { target: { value: "abdoun" } });
+    expect(screen.getByTestId("market-loc-flat-area-103").textContent).toContain("عبدون");
+    fireEvent.change(screen.getByPlaceholderText("ابحث عن مدينة أو منطقة"), {
+      target: { value: "dabousiyeh" },
+    });
+    const flat = screen.getByTestId("market-loc-flat-area-102");
+    expect(flat.textContent).toContain("الدبوسية");
+    expect(flat.textContent).not.toContain("Al-Dabousiyeh");
+  });
+
+  it("«لا مكان بهذا الاسم.» عند الاستعلام بلا تطابق عربي ولا لاتيني", () => {
+    openSheet();
+    fireEvent.change(screen.getByPlaceholderText("ابحث عن مدينة أو منطقة"), { target: { value: "لا" } });
     expect(screen.getByText("لا مكان بهذا الاسم.")).toBeTruthy();
   });
 

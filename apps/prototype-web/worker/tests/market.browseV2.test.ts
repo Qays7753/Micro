@@ -9,8 +9,9 @@
  * - ترقيم الصفحات بالمفتاح بلا تكرار ولا فقدان (كل الأصناف مجتمعة).
  * - عدد كل قسم يطابق إعلاناته المنشورة (رئيسي وفرعي) وفي شجرة الأقسام.
  * - تطبيع البحث: «خلدا» تجد «خلدة» (ة→ه) في العنوان والمنطقة واسم
- *   المورد والقسم؛ «khalda» لا تعمل بعد (MK-06 — الأسماء اللاتينية
- *   فارغة حتى مراجعة البيانات).
+ *   المورد والقسم؛ والموجة 8 (الخطوة 0 — MK-06 منفّذ): «khalda» تجد
+ *   «خلدا» و«dabousiyeh» تجد «الدبوسية» بالتطبيع اللاتيني (§7.2)
+ *   والعرض بالعربية وحدها.
  * - البطاقة: المبلغ بثلاث منازل نصاً («12.500»)، والوسم الواحد بالأولوية
  *   (توفر ثم مستعمل ثم الأردن)، و«قد لا يكون محدّثاً» لمن يحتاج التأكيد،
  *   وحسب الكمية سعر أكبر شريحة بـ«من».
@@ -59,7 +60,7 @@ beforeAll(async () => {
   await db
     .prepare(
       "INSERT INTO mk_area (id, city_id, name_ar, name_latin, sort) VALUES " +
-        "(101, 1, 'خلدا', NULL, 1), (102, 1, 'الدبوسية', NULL, 2), (103, 2, 'الشط', NULL, 1)",
+        "(101, 1, 'خلدا', 'Khalda', 1), (102, 1, 'الدبوسية', 'Al-Dabousiyeh', 2), (103, 2, 'الشط', 'Al-Shatt', 1)",
     )
     .run();
   await db
@@ -295,7 +296,7 @@ describe("الموجة 1 — الشبكة والعدد والترتيب", () => 
   });
 });
 
-describe("الموجة 1 — تطبيع البحث (خلدا/خلدة، khalda لا تعمل بعد — MK-06)", () => {
+describe("الموجة 1 — تطبيع البحث (خلدا/خلدة) والموجة 8 — البحث اللاتيني (§7.2)", () => {
   it("«خلدا» تجد «خلدة» في العنوان (ة→ه) وفي اسم المنطقة وفي اسم المورد", async () => {
     const byTitle = await listings("?q=خلدة");
     const ids = byTitle.items.map(item => item.id).sort();
@@ -319,10 +320,20 @@ describe("الموجة 1 — تطبيع البحث (خلدا/خلدة، khalda �
     expect(byVendor.items.map(item => item.id).sort()).toEqual(["lst_1", "lst_3", "lst_5", "lst_7"]);
   });
 
-  it("«khalda» لا تعمل بعد — الأسماء اللاتينية للمناطق فارغة حتى مراجعة البيانات (MK-06)", async () => {
+  it("الموجة 8 (الخطوة 0): «khalda» تجد منطقة «خلدا» — والعرض بالعربية وحدها", async () => {
     const byLatin = await listings("?q=khalda");
-    expect(byLatin.total).toBe(0);
-    expect(byLatin.items).toHaveLength(0);
+    expect(byLatin.total).toBe(5); /* كل إعلانات خلدا (101) الظاهرة فقط */
+    expect(byLatin.items.map(item => item.id)).toEqual(["lst_5", "lst_1", "lst_2", "lst_3", "lst_7"]);
+    for (const item of byLatin.items) {
+      expect(item.areaName).toBe("خلدا"); /* الاسم المعروض عربي — اللاتيني للمطابقة وحدها */
+    }
+  });
+
+  it("الموجة 8 (الخطوة 0): «dabousiyeh» تجد «الدبوسية» — الاستعلام الملتحم يجد الاسم المفصول بشرطة", async () => {
+    /* Al-Dabousiyeh ← aldabousiyeh: المطابقة اللاتينية بلا مسافات ولا شرطات (§7.2). */
+    const byFused = await listings("?q=dabousiyeh");
+    expect(byFused.items.map(item => item.id)).toEqual(["lst_6", "lst_4"]);
+    for (const item of byFused.items) expect(item.areaName).toBe("الدبوسية");
   });
 
   it("البحث بالقسم باسمه يطابق إعلاناته، والبحث الفارغ بلا فلاتر", async () => {

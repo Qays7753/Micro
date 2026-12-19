@@ -5,10 +5,13 @@
  *   أرقام عربية-لاتينية، توحيد المسافات — 10 حالات على الأقل، مع الخمول
  *   (idempotency).
  * - بذرة 0030 تُطبَّق مرتين متتاليتين فتثبت أنها متكررة الآمن
- *   (ON CONFLICT DO NOTHING) — 14 مدينة و708 منطقة (شاملة «أخرى» لكل
- *   مدينة بأعداد الملف)، 20 قسماً رئيسياً بـ96 فرعاً (كل قسم ≤ 8 فروع)،
- *   وخصائص الأقسام الأربعة كما في الكونسبت §6.3.
+ *   (ON CONFLICT DO NOTHING) — 14 مدينة و707 منطقة (شاملة «أخرى» لكل
+ *   مدينة بأعداد الملف — بعد دمج MK-08)، 20 قسماً رئيسياً بـ96 فرعاً
+ *   (كل قسم ≤ 8 فروع)، وخصائص الأقسام الأربعة كما في الكونسبت §6.3.
  * - كل مفاتيح mk_settings من جدول 3.2 في مواصفة الشاشات موجودة بقيمها.
+ * - الموجة 8 (الخطوة 0 — MK-06 منفّذ): التطبيع اللاتيني بلا مسافات ولا
+ *   شرطات ومطابقة اسم المنطقة عبره، والبذرة تحمل الاسم اللاتيني لكل
+ *   منطقة (name_latin بلا NULL — والعرض بالعربية وحدها).
  * - النقاط الثلاث /api/market/ref/* : 200 للزائر بلا دخول (مع حد الضيف
  *   نفسه وكاش قصير)، و405 لـPOST.
  */
@@ -16,7 +19,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { apiGet, apiPost, rawDb, startWorker, type WorkerInstance } from "./harness.ts";
-import { normalizeArabicText } from "../domain/marketText.ts";
+import { areaNameMatches, normalizeArabicText, normalizeLatinText } from "../domain/marketText.ts";
 
 const migrationsDir = path.join(import.meta.dirname, "..", "db", "migrations-pg");
 
@@ -89,6 +92,38 @@ describe("marketText — Arabic normalization (wave-0 step 4)", () => {
   });
 });
 
+describe("marketText — Latin matching normalization (wave-8 step 0, MK-06 executed)", () => {
+  it("lowercases and strips spaces and hyphens for the Latin path (§7.2)", () => {
+    expect(normalizeLatinText("Khalda")).toBe("khalda");
+    expect(normalizeLatinText("Abdallah Ghosheh Street")).toBe("abdallahghoshehstreet");
+    expect(normalizeLatinText("Al-Dabousiyeh")).toBe("aldabousiyeh");
+    expect(normalizeLatinText("  Khal- da ")).toBe("khalda");
+    expect(normalizeLatinText("عبدون")).toBe("عبدون"); /* العربية كما هي بلا مسافات */
+  });
+
+  it("is idempotent and does not touch the Arabic normalization (wave-2 source intact)", () => {
+    const once = normalizeLatinText("Abdallah Ghosheh Street");
+    expect(normalizeLatinText(once)).toBe(once);
+    expect(normalizeLatinText("")).toBe("");
+    /* تطبيع العربية نفسه لم يتغير — المصدر كما في الموجة 2. */
+    expect(normalizeArabicText("  كرتونة   شحن\t")).toBe("كرتونه شحن");
+  });
+
+  it("areaNameMatches: «khalda» finds «خلدا» and «abdoun» finds «عبدون» (§7.2)", () => {
+    expect(areaNameMatches("khalda", "خلدا", "Khalda")).toBe(true);
+    expect(areaNameMatches("abdoun", "عبدون", "Abdoun")).toBe(true);
+    expect(areaNameMatches("عبدون", "عبدون", "Abdoun")).toBe(true); /* العربية كما هي */
+    expect(areaNameMatches("dabousiyeh", "الدبوسية", "Al-Dabousiyeh")).toBe(true);
+    /* بلا مسافات ولا شرطات على الطرفين: الاستعلام الملتحم يجد الاسم المفصول. */
+    expect(areaNameMatches("abdallahghosheh", "شارع عبدالله غوشة", "Abdallah Ghosheh Street")).toBe(true);
+    expect(areaNameMatches("عمان", "خلدا", "Khalda")).toBe(false); /* العربية لا تطابق اللاتيني */
+    expect(areaNameMatches("khalda", "خلدا", null)).toBe(false); /* بلا اسم لاتيني */
+    expect(areaNameMatches("", "خلدا", null)).toBe(true); /* الاستعلام الفارغ يطابق الكل */
+    /* العربية المعرضة لا تتغير — المطابقة وحدها تستعمل اللاتيني. */
+    expect(areaNameMatches("خلده", "خلدة", "Khalda")).toBe(true); /* ة→ه كالمصدر */
+  });
+});
+
 interface CityApiShape {
   id: number;
   nameAr: string;
@@ -96,7 +131,7 @@ interface CityApiShape {
   areas: { id: number; nameAr: string; nameLatin: string | null }[];
 }
 
-describe("GET /api/market/ref/cities — 14 cities, 708 areas (wave-0 step 5)", () => {
+describe("GET /api/market/ref/cities — 14 cities, 707 areas (wave-0 step 5; wave-8 step 0)", () => {
   it("returns 200 for a visitor with a short cache header", async () => {
     const response = await apiGet(worker, null, "/api/market/ref/cities");
     expect(response.status).toBe(200);
@@ -104,7 +139,7 @@ describe("GET /api/market/ref/cities — 14 cities, 708 areas (wave-0 step 5)", 
     const body = (await response.json()) as { cities: CityApiShape[] };
     expect(body.cities).toHaveLength(14);
     const totalAreas = body.cities.reduce((sum, city) => sum + city.areas.length, 0);
-    expect(totalAreas).toBe(708);
+    expect(totalAreas).toBe(707);
   });
 
   it("matches the source file per-city counts, each ending with «أخرى»", async () => {
@@ -112,7 +147,7 @@ describe("GET /api/market/ref/cities — 14 cities, 708 areas (wave-0 step 5)", 
     const body = (await response.json()) as { cities: CityApiShape[] };
     // The declared counts of docs/market/data/locations-index-opensooq.md.
     const expected: ReadonlyArray<[string, number]> = [
-      ["عمان", 223],
+      ["عمان", 222],
       ["إربد", 167],
       ["الزرقاء", 73],
       ["السلط", 37],
@@ -141,6 +176,38 @@ describe("GET /api/market/ref/cities — 14 cities, 708 areas (wave-0 step 5)", 
     const body = (await response.json()) as { cities: CityApiShape[] };
     expect(body.cities[0]?.nameAr).toBe("عمان");
     expect(body.cities[0]?.nameLatin).toBe("Amman");
+  });
+
+  it("wave-8 step 0 (MK-06 executed): every seeded area carries its latin name, and the display stays Arabic", async () => {
+    /* البذرة الحقيقية: الاسم اللاتيني لكل المناطق الـ707 بلا NULL — والاسم
+     * العربي للعرض كما هو؛ أمثلة أمر الموجة 8 حرفياً: «khalda» تجد «خلدا»
+     * و«abdoun» تجد «عبدون» عبر name_latin لا غير. */
+    const db = await rawDb(worker);
+    const nulls = await db
+      .prepare("SELECT count(*)::int AS n FROM mk_area WHERE name_latin IS NULL OR trim(name_latin) = ''")
+      .all<{ n: number }>();
+    expect(nulls.results[0]?.n).toBe(0);
+    const amman = await db
+      .prepare("SELECT name_latin FROM mk_area WHERE name_ar = 'خلدا' AND city_id = 1")
+      .all<{ name_latin: string }>();
+    expect(amman.results[0]?.name_latin).toBe("Khalda");
+    const abdoun = await db
+      .prepare("SELECT name_latin FROM mk_area WHERE name_ar = 'عبدون' AND city_id = 1")
+      .all<{ name_latin: string }>();
+    expect(abdoun.results[0]?.name_latin).toBe("Abdoun");
+    const merged = await db
+      .prepare("SELECT count(*)::int AS n FROM mk_area WHERE name_ar IN ('الدمينا', 'الدمينه')")
+      .all<{ n: number }>();
+    expect(merged.results[0]?.n).toBe(0); /* دمج MK-08: الصيغتان ذهبتا */
+    const response = await apiGet(worker, null, "/api/market/ref/cities");
+    const body = (await response.json()) as { cities: CityApiShape[] };
+    const ammanApi = body.cities.find(city => city.nameAr === "عمان");
+    const khalda = ammanApi?.areas.find(area => area.nameAr === "خلدا");
+    expect(khalda?.nameLatin).toBe("Khalda");
+    /* العرض بالعربية وحدها: الاسم العربي كما هو واللاتيني للمطابقة لا للعرض. */
+    expect(khalda?.nameAr).toBe("خلدا");
+    expect(areaNameMatches("khalda", khalda?.nameAr ?? "", khalda?.nameLatin ?? null)).toBe(true);
+    expect(areaNameMatches("abdoun", "عبدون", "Abdoun")).toBe(true);
   });
 
   it("rejects POST with 405 (registered as GET only)", async () => {
