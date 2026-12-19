@@ -1,6 +1,6 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ36 الحالية 0001–0036) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ37 الحالية 0001–0037) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
@@ -13,7 +13,7 @@
  * admin_case_id الوحيد من delivery_booking — و0028_delivery_v2_part4c.sql
  * شواهد قبر المشروع الموحد للجزء 4ج (عمودا deleted_at/deleted_by على
  * network_project — إضافة محضة بلا مساس بيانات D-003 — وفهرس التفرد
- * (المالك، الترتيب) يُعاد جزئيًا على النشطة حيث deleted_at IS NULL) — و0036_market_notifications.sql الموجة 6 للسوق (علم «مرة واحدة» لـ S-10 في mk_user_market_state ونوع وثيقة التوثيق في mk_vendor — العمودان الإضافيان اللذان يجيزهما أمر الخطوة 0) — وعلى
+ * (المالك، الترتيب) يُعاد جزئيًا على النشطة حيث deleted_at IS NULL) — و0036_market_notifications.sql الموجة 6 للسوق (علم «مرة واحدة» لـ S-10 في mk_user_market_state ونوع وثيقة التوثيق في mk_vendor — العمودان الإضافيان اللذان يجيزهما أمر الخطوة 0) — و0037_market_vendor_phone.sql الموجة 7 للسوق (جدول أرقام المورد mk_vendor_phone — الجدول الوحيد الذي يجيزه أمر الخطوة 0 بتصميم MK-28: الرقم بعد التطبيع مع verified_at/verified_by ومفتاح (vendor_id, phone) الفريد) — وعلى
  * طباعة الفرق عند أي حالة أخرى بلا سجل. البيانات مولّدة آليًا فوق
  * PostgreSQL 18 من ملفات الهجرات نفسها، واختبار scripts/db-migrate.test.mjs
  * يعيد اشتقاقها من الملفات الحية في كل تشغيل ويثبت التطابق حرفيًا
@@ -37,7 +37,7 @@ export const B_TABLES = `
   market_saved_item media_object mk_area mk_category mk_city mk_contact_event mk_listing mk_listing_media
   mk_listing_option mk_listing_property_value mk_listing_tier mk_listing_view mk_notification mk_property
   mk_property_value mk_reachability mk_report mk_saved mk_settings mk_user_location mk_user_market_state
-  mk_vendor network_audit_event network_identity network_membership network_notification network_project
+  mk_vendor mk_vendor_phone network_audit_event network_identity network_membership network_notification network_project
   network_session network_settings oauth_flow operation product product_component project project_export
   rate_counter reconciliation reconciliation_box sale sale_line supplier_listing supplier_profile
   web_push_subscription workspace workspace_member`
@@ -120,6 +120,7 @@ export const B_COLUMNS = {
   mk_user_location: "area_id city_id identity_id updated_at",
   mk_user_market_state: "identity_id install_invite_state safety_ack_at",
   mk_vendor: "area_id city_id created_at display_name id identity_id terms_version trust_level updated_at vendor_type verified_doc_type verified_media_id verified_reason verified_status",
+  mk_vendor_phone: "created_at phone vendor_id verified_at verified_by",
   network_audit_event: "action actor_identity_id created_at id meta_json object_id object_type result",
   network_identity: "created_at display_name email email_verified google_sub id last_seen_at picture_url",
   network_membership: "granted_at granted_by identity_id role status",
@@ -151,7 +152,7 @@ export const B_COLUMNS = {
   workspace_member: "granted_at granted_by_identity_id identity_id role status workspace_id",
 };
 
-/** فهارس الحالة B (174 — الموجة 3: ‎−2 لمحذوف 0032 (فهرس المفتاح وفهرس الوقت) و+1 لمفتاح mk_user_market_state؛ كانت 175) — A = B − الجديدة + المسقطة. */
+/** فهارس الحالة B (175 — الموجة 7: +1 لمفتاح mk_vendor_phone؛ الموجة 3: ‎−2 لمحذوف 0032 (فهرس المفتاح وفهرس الوقت) و+1 لمفتاح mk_user_market_state؛ كانت 175) — A = B − الجديدة + المسقطة. */
 export const B_INDEXES = `
   absence_event_pkey ask_consent_pkey ask_daily_usage_pkey balance_line_pkey box_pkey
   delivery_admin_case_pkey delivery_booking_booking_no_key delivery_booking_event_pkey delivery_booking_pkey
@@ -190,7 +191,7 @@ export const B_INDEXES = `
   mk_listing_media_pkey mk_listing_option_pkey mk_listing_pkey mk_listing_property_value_pkey
   mk_listing_tier_pkey mk_listing_view_pkey mk_notification_pkey mk_property_pkey mk_property_value_pkey
   mk_reachability_pkey mk_report_pkey mk_saved_pkey mk_settings_pkey mk_user_location_pkey
-  mk_user_market_state_pkey mk_vendor_identity_id_key mk_vendor_pkey network_audit_event_pkey
+  mk_user_market_state_pkey mk_vendor_identity_id_key mk_vendor_phone_pkey mk_vendor_pkey network_audit_event_pkey
   network_identity_google_sub_key network_identity_pkey network_membership_pkey
   network_notification_idempotency_key_key network_notification_pkey network_project_pkey
   network_session_pkey network_session_token_hash_key network_settings_pkey oauth_flow_pkey operation_pkey
@@ -286,7 +287,7 @@ export const B_CONSTRAINT_NAMES = `
   mk_category_parent_id_fkey mk_property_pkey mk_property_category_id_fkey mk_property_value_pkey
   mk_property_value_property_id_fkey mk_vendor_vendor_type_check mk_vendor_verified_status_check
   mk_vendor_trust_level_check mk_vendor_pkey mk_vendor_identity_id_key mk_vendor_identity_id_fkey
-  mk_vendor_verified_media_id_fkey mk_vendor_city_id_fkey mk_vendor_area_id_fkey mk_user_location_pkey
+  mk_vendor_phone_pkey mk_vendor_phone_vendor_id_fkey mk_vendor_verified_media_id_fkey mk_vendor_city_id_fkey mk_vendor_area_id_fkey mk_user_location_pkey
   mk_user_location_identity_id_fkey mk_user_location_city_id_fkey mk_user_location_area_id_fkey
   mk_listing_kind_check mk_listing_price_mode_check mk_listing_condition_check mk_listing_availability_check
   mk_listing_delivery_mode_check mk_listing_whatsapp_mode_check mk_listing_preferred_channel_check

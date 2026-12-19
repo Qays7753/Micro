@@ -10,6 +10,7 @@ import type { MkBaseStringKey, MkStringKey } from "./keys";
 import { MK_STRINGS_AR_EDITOR } from "./editorAr";
 import { MK_MY_LISTINGS_STRINGS_AR } from "./myListingsAr";
 import { MK_WAVE6_STRINGS_AR } from "./wave6Ar";
+import { MK_WAVE7_STRINGS_AR } from "./wave7Ar";
 
 const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   // ─── الشاشات والعناوين (الجزء 6) ───
@@ -379,4 +380,7 @@ export const MK_STRINGS_AR: Record<MkStringKey, string> = {
   ...MK_MY_LISTINGS_STRINGS_AR,
   /* الموجة 6 (أمر wave-6.md الخطوة 2): المحفوظة والتنبيهات وS-04 وS-10. */
   ...MK_WAVE6_STRINGS_AR,
+  /* الموجة 7 (أمر wave-7.md الخطوة 0): شاشة مراجعة الإدارة (mk.adm.*) —
+   * التبويبات الأربعة وأزرار القرار والتسميات (MK-28). */
+  ...MK_WAVE7_STRINGS_AR,
 };

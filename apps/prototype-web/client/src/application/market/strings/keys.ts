@@ -13,6 +13,7 @@
 import { MK_EDITOR_STRING_KEYS } from "./editorKeys";
 import { MK_MY_LISTINGS_STRING_KEYS } from "./myListingsKeys";
 import { MK_WAVE6_STRING_KEYS } from "./wave6Keys";
+import { MK_WAVE7_STRING_KEYS } from "./wave7Keys";
 
 const MK_STRING_KEYS_BASE = [
   // ─── الشاشات والعناوين (الجزء 6) ───
@@ -382,6 +383,9 @@ export const MK_STRING_KEYS = [
   ...MK_MY_LISTINGS_STRING_KEYS,
   /* الموجة 6 (أمر wave-6.md الخطوة 2): المحفوظة والتنبيهات وS-04 وS-10. */
   ...MK_WAVE6_STRING_KEYS,
+  /* الموجة 7 (أمر wave-7.md الخطوة 0): شاشة مراجعة الإدارة (mk.adm.*) —
+   * التبويبات الأربعة وأزرار القرار والتسميات (MK-28). */
+  ...MK_WAVE7_STRING_KEYS,
 ] as const;
 
 export type MkStringKey = (typeof MK_STRING_KEYS)[number];

@@ -30,6 +30,7 @@ import {
   type ChildId,
 } from "./marketEditorDraft.ts";
 import { applyContent } from "./marketEditorApply.ts";
+import { listingPhones, registerVendorPhones } from "./marketVendorPhone.ts";
 
 export interface SubmitOutcomeOk {
   ok: true;
@@ -227,6 +228,16 @@ export function contentInputOf(
   };
 }
 
+/** أرقام الإعلان المرسَلة بعد التطبيع — لسجل أرقام المورد (الموجة 7). */
+function listingPhonesOfContent(content: Record<string, unknown>): string[] {
+  const text = (value: unknown): string | null => (typeof value === "string" ? value : null);
+  return listingPhones(
+    text(content.contact_phone),
+    text(content.whatsapp_mode),
+    text(content.whatsapp_phone),
+  );
+}
+
 /** إرسال الإعلان — التحقق الكامل ثم التكرار ثم الحد ثم الحالة. */
 export async function submitListingEditor(
   db: Db,
@@ -377,6 +388,10 @@ export async function submitListingEditor(
       .bind(now, listingId)
       .run();
   }
+
+  /* الموجة 7 (أمر wave-7.md الخطوة 0): تسجيل أرقام الإعلان في mk_vendor_phone
+   * عند الإرسال إن لم تكن مسجلة — سطر واحد بلا تغيير سلوك (idempotent). */
+  await registerVendorPhones(db, vendor.id, listingPhonesOfContent(content), now);
 
   const finalRow = await db
     .prepare("SELECT status, revision_status, published_at FROM mk_listing WHERE id = ?")

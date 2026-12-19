@@ -19126,6 +19126,25 @@
         "trigger": "market wave-6 step 3 — the two new market routes and their knowledge entries",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave7-2026-12-19-step0-surfaces-baseline",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 122,
+        "band": "NORMAL"
+      },
+      "reason": "the wave-7 step-0 client scope: the admin screen strings catalog (mk.adm.* — wave7Keys/wave7Ar merged into the unified market catalog) grows the lazy market chunk — surfaces re-anchored on directly measured builds per the documented protocol (fresh local + simulated 40-hex identity builds), the growth documented in the baseline's own notes entry for the same batch",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 0 — the admin strings catalog entering the unified market bundle",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }
