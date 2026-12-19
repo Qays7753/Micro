@@ -21,6 +21,20 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
      * صفحة MarketListing نفسها صارت مغطاة بدليل مباشر في الالتزام نفسه. */
     expect(data.pages.withoutDirectEvidence).toEqual([
       "pages/G5DeclarationEditor.tsx",
+      /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوتان 2 و3، نفس-الـPR
+       * 19/12/2026): صفحة شاشة مراجعة السوق الجديدة وأجزاؤها السبعة —
+       * اختبارات الواجهة كاملة في الخطوة 4 (market.wave7.dom.test.tsx
+       * يستورد الصفحة ويغطي التبويبات الأربعة وأزرار القرار والإطار)
+       * فتُرفع من هذه القائمة عندها (نمط الموجتين 4 و5 نفسه)؛ الأجزاء
+       * المقسولة كأجزاء M-09 المقسولة تُغطى عبر اختبار الصفحة نفسها. */
+      "pages/admin/AdminMarketPage.tsx",
+      "pages/admin/adminMarketCategoriesForm.tsx",
+      "pages/admin/adminMarketCategoriesTab.tsx",
+      "pages/admin/adminMarketListingDecision.tsx",
+      "pages/admin/adminMarketListingPreview.tsx",
+      "pages/admin/adminMarketListingsTab.tsx",
+      "pages/admin/adminMarketReportsTab.tsx",
+      "pages/admin/adminMarketVerificationTab.tsx",
       "pages/delivery/DriverLogPage.tsx",
       /* الموجة 4 (سوق Micro — أمر wave-4.md الخطوة 4، نفس-الـPR
        * 16/12/2026): صفحة المحرر S-05 وأجزاؤها الستة — اختبارات
@@ -99,7 +113,17 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             k !== "pages/market/MarketNotifications.tsx" &&
             k !== "pages/market/MarketSaved.tsx" &&
             k !== "pages/market/marketHomeWave6.tsx" &&
-            k !== "pages/market/marketMyListingsWave6.tsx",
+            k !== "pages/market/marketMyListingsWave6.tsx" &&
+            /* الموجة 7 (أمر wave-7.md الخطوتان 2 و3 — نفس-الـPR 19/12/2026):
+             * شاشة مراجعة السوق الجديدة وأجزاؤها — مضمون الإدخال نفسه أعلاه. */
+            k !== "pages/admin/AdminMarketPage.tsx" &&
+            k !== "pages/admin/adminMarketCategoriesForm.tsx" &&
+            k !== "pages/admin/adminMarketCategoriesTab.tsx" &&
+            k !== "pages/admin/adminMarketListingDecision.tsx" &&
+            k !== "pages/admin/adminMarketListingPreview.tsx" &&
+            k !== "pages/admin/adminMarketListingsTab.tsx" &&
+            k !== "pages/admin/adminMarketReportsTab.tsx" &&
+            k !== "pages/admin/adminMarketVerificationTab.tsx",
         )
         .every(([, v]) => v.evidence.length > 0),
     ).toBe(true);

@@ -19183,6 +19183,44 @@
         "trigger": "market wave-7 step 2 — the client admin market service entering the read corpus",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave7-2026-12-19-door-surfaces-admin-service-door",
+      "date": "2026-12-19",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 764,
+        "band": "WATCH"
+      },
+      "reason": "the wave-7 step-2 admin door widening: the admin house door gains the market review client service's 17 value exports (queue counts, the three listing queues, decision/suspend/unsuspend, reports list/detail/decision, verification list/detail/decision, categories tree/create/update/properties) and their 12 types, consumed by the new admin market screens through the door alone (covering the full baseline growth 617→764 over the wave-6 entries)",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 2 — the admin market screens consuming the service through the door",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave7-2026-12-19-stylelint-fixture-admin-market-css",
+      "date": "2026-12-19",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1483,
+        "band": "WATCH"
+      },
+      "reason": "the wave-7 step-2/3 CSS splits: two DOC-034 stylesheets (admin-market.css for the frame/listings/decision screen and admin-market-tabs.css for the reports/verification/categories tabs after the unified file hit the WATCH band) enter the linted production CSS set — hand-inserted in their alphabetical slots in both the structured report and the raw string without regeneration (25->27 files, pin updated in the parity test with the dated comment), covering the full baseline growth 1307→1483 over the wave-6 entry",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 2 — the admin market screens' two stylesheets entering the linted set",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "c793ba30c676d5c0ed4e1cdbd4911d099ff5a280",
+  "head": "3e52e8ed8cb5b1ee2ad14be460f7e0ecc649a332",
   "pages": {
-    "total": 121,
+    "total": 129,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -120,6 +120,10 @@
           "pages/admin/AdminSearch.step5.dom.test.tsx"
         ]
       },
+      "pages/admin/AdminMarketPage.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
       "pages/admin/AdminPersonPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -131,6 +135,34 @@
         "evidence": [
           "pages/admin/AdminSettingsPage.dom.test.tsx"
         ]
+      },
+      "pages/admin/adminMarketCategoriesForm.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketCategoriesTab.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketListingDecision.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketListingPreview.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketListingsTab.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketReportsTab.tsx": {
+        "kind": "direct",
+        "evidence": []
+      },
+      "pages/admin/adminMarketVerificationTab.tsx": {
+        "kind": "direct",
+        "evidence": []
       },
       "pages/delivery/AdminCaseDetailPage.tsx": {
         "kind": "direct",
@@ -714,6 +746,14 @@
     },
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
+      "pages/admin/AdminMarketPage.tsx",
+      "pages/admin/adminMarketCategoriesForm.tsx",
+      "pages/admin/adminMarketCategoriesTab.tsx",
+      "pages/admin/adminMarketListingDecision.tsx",
+      "pages/admin/adminMarketListingPreview.tsx",
+      "pages/admin/adminMarketListingsTab.tsx",
+      "pages/admin/adminMarketReportsTab.tsx",
+      "pages/admin/adminMarketVerificationTab.tsx",
       "pages/delivery/DriverLogPage.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",

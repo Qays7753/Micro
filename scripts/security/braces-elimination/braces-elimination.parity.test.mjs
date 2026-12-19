@@ -320,7 +320,16 @@ test(
      * (ورقة S-10) — كلها فوق توكنات --vf-* وحدها ونظيفة: صفر تحذيرات؛
      * أُدخلت الأربعة في مواضعها الأبجدية في الأساس (التقرير المنظم
      * والسلسلة الخام معاً) بلا إعادة توليد بنمط الموجة 5 نفسه. */
-    assert.equal(actualGlob.report.length, 25, "the Micro CSS file set must be exactly 25 files");
+    /* الموجة 7 (سوق Micro — أمر docs/market/orders/wave-7.md الخطوتان 2
+     * و3، نفس-الـPR 19/12/2026): 25→27 — أُضيف ملفا أنماط شاشة مراجعة
+     * السوق الجديدة بفصل DOC-034: styles/admin-market.css (الإطار
+     * والتبويبات والبطاقة المصغرة وشاشة القرار بمعاينتها وبطاقة المورد
+     * والرقمان) وstyles/admin-market-tabs.css (تبويبات البلاغات والتوثيق
+     * والأقسام بعد دخول الملف الموحد شريط WATCH — القسمة الثانية) —
+     * كلاهما فوق توكنات --vf-* وحدها ونظيف: صفر تحذيرات؛ أُدخلا في
+     * موضعهما الأبجدي في الأساس (قبل admin.css) بلا إعادة توليد بنمط
+     * الموجات نفسه. */
+    assert.equal(actualGlob.report.length, 27, "the Micro CSS file set must be exactly 27 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",
