@@ -18,6 +18,7 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
+import { enforceMarketWriteLimit } from "../ratelimit.ts";
 import { requireVendorRow, translateDomainError } from "./marketVendorV2.ts";
 import { requireOwnListing, type FullListingRow } from "../domain/marketEditorDraft.ts";
 import { readMyListings, type MyListingsTabId } from "../domain/marketMyListings.ts";
@@ -77,7 +78,11 @@ function lifecycleResponse(outcome: LifecycleOutcome): Response {
   throw new HttpError(400, "listing_state_invalid", { field: "status", code: "invalid_state" });
 }
 
-/** حارس الكتابة المشترك — الإدارة لا تعمل تجارياً والملك حصراً (404 للمجهول و403 لغيره). */
+/** حارس الكتابة المشترك — الإدارة لا تعمل تجارياً والملك حصراً (404 للمجهول و403 لغيره).
+ * الإصلاح الأمني MK-36 (أمر security-fix.md الخطوة 2): حد كتابات
+ * المستخدم المسجل بعد الحارس مباشرة — الحارس قبل الحد؛ يغطي كتابات
+ * دورة الحياة السبع في هذا الملف كلها (confirm/republish/pause/restore/
+ * delete/quick-update عبر ownListingOrFail نفسه). */
 async function ownListingOrFail(
   ctx: RouteContext,
   auth: AuthenticatedContext,
@@ -92,6 +97,7 @@ async function ownListingOrFail(
     { action: "listing", objectType: "mk_listing", route },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
   const listingId = listingIdParam(ctx);
   try {
