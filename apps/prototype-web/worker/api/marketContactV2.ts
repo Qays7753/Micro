@@ -22,9 +22,11 @@
  */
 
 import { nowMs } from "../clock.ts";
+import { enforceMarketWriteLimit } from "../ratelimit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import { readMarketSettings } from "../domain/marketSettings.ts";
 import { contactVendor } from "../domain/marketContact.ts";
 import { parseReportSubmission, submitListingReport } from "../domain/marketReport.ts";
@@ -60,8 +62,18 @@ function parseOptionalQty(raw: unknown): number | null {
   return raw;
 }
 
-/** POST /api/market/v2/listing/:id/contact — الحدث والحد والرقم والرسالة. */
+/** POST /api/market/v2/listing/:id/contact — الحدث والحد والرقم والرسالة.
+ * الإصلاح الأمني MK-36 (أمر security-fix.md الخطوتان 1 و2): حارس العمل
+ * التجاري أ.2.1 قبل أي قراءة للجسم أو كتابة (نقطة أ.2.1 الثالثة من فحص
+ * الموجة 8 الخطوة 6) ثم حد كتابات المستخدم المسجل — الحارس قبل الحد. */
 export async function contactV2Listing(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "contact_vendor", objectType: "mk_contact_event", route: "/api/market/v2/listing/:id/contact" },
+    nowMs(),
+  );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const id = listingIdParam(ctx);
   const body = (await readJsonBody(ctx.request)) as { channel?: unknown; qty?: unknown };
   if (body.channel !== "call" && body.channel !== "whatsapp") {
@@ -85,8 +97,17 @@ export async function contactV2Listing(ctx: RouteContext, auth: AuthenticatedCon
   return jsonResponse({ ...result, reachabilityAfterMs: settings.reachabilityAfterMs });
 }
 
-/** POST /api/market/v2/listing/:id/report — البلاغ مرة واحدة لكل حساب. */
+/** POST /api/market/v2/listing/:id/report — البلاغ مرة واحدة لكل حساب.
+ * الإصلاح الأمني MK-36 (الخطوتان 1 و2): الحارس قبل أي قراءة للجسم أو
+ * كتابة (نقطة أ.2.1 الرابعة) ثم الحد المعدل — الحارس قبل الحد. */
 export async function reportV2Listing(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "listing_report", objectType: "mk_report", route: "/api/market/v2/listing/:id/report" },
+    nowMs(),
+  );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const id = listingIdParam(ctx);
   const body = (await readJsonBody(ctx.request)) as { reason?: unknown; details?: unknown };
   const submission = parseReportSubmission(body);
@@ -100,17 +121,35 @@ export async function safetyV2Get(_ctx: RouteContext, auth: AuthenticatedContext
   return jsonResponse({ acknowledgedAt });
 }
 
-/** POST /api/market/v2/safety/ack — تسجيل القراءة (أولها يبقى). */
+/** POST /api/market/v2/safety/ack — تسجيل القراءة (أولها يبقى).
+ * الإصلاح الأمني MK-36 (الخطوتان 1 و2): الحارس قبل أي كتابة (نقطة
+ * أ.2.1 الخامسة) ثم الحد المعدل — الحارس قبل الحد. */
 export async function safetyV2Ack(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "safety_ack", objectType: "mk_user_market_state", route: "/api/market/v2/safety/ack" },
+    nowMs(),
+  );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const acknowledgedAt = await acknowledgeSafety(db(ctx), auth.identityId, nowMs());
   return jsonResponse({ acknowledgedAt });
 }
 
-/** POST /api/market/v2/listing/:id/reachability — «هل وصلت للمورد؟» (M-15). */
+/** POST /api/market/v2/listing/:id/reachability — «هل وصلت للمورد؟» (M-15).
+ * الإصلاح الأمني MK-36 (الخطوتان 1 و2): الحارس قبل أي قراءة للجسم أو
+ * كتابة (نقطة أ.2.1 السادسة) ثم الحد المعدل — الحارس قبل الحد. */
 export async function reachabilityV2Listing(
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "reachability", objectType: "mk_reachability", route: "/api/market/v2/listing/:id/reachability" },
+    nowMs(),
+  );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const id = listingIdParam(ctx);
   const body = (await readJsonBody(ctx.request)) as { answer?: unknown; reason?: unknown };
   const submission = parseReachabilitySubmission(body);
