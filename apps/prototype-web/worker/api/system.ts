@@ -70,12 +70,16 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
     const out: Record<string, number> = {};
     /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 3): المفتاح
      * quantityChecksPerMinute غادر مع مسار فحص الكمية العام المحذوف
-     * (API-01 — لا مستهلك حياً له)؛ البقية كما هي. */
+     * (API-01 — لا مستهلك حياً له)؛ البقية كما هي.
+     * الإصلاح الأمني MK-36 (أمر security-fix.md الخطوة 2): المفتاح
+     * marketWritesPerMinute (حد كتابات المستخدم المسجل في سوق v2)
+     * قابل للضبط كضيفه guestReadsPerMinute نفسه. */
     for (const key of [
       "submissionsPerDay",
       "imagesPerDay",
       "reportsPerDay",
       "guestReadsPerMinute",
+      "marketWritesPerMinute",
       "authStartsPerMinute",
     ]) {
       const raw = parsed[key];
