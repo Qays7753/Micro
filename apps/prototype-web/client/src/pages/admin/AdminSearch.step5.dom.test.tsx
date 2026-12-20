@@ -6,13 +6,15 @@
  *    المنسدلة بأقسامها الثلاثة، والتنقل بالأسهم، وEnter يفتح الأولى.
  *  - الحالات الصادقة: «اكتب 3 أحرف على الأقل.» و«لا نتائج لـ"{المدخل}".».
  *  - صفحة الشخص: البيانات (الاسم والإيميل والهاتف وتاريخ التسجيل وحالة
- *    الحساب) والصفات الثلاث وروابطها (المشروع، وسجل السائق، وإعلانات
- *    المورد كل صف يفتح عرض الإعلان)، ورابط «سجله»، وأزرار الإيقاف
- *    الثلاثة وورقة السبب (بلا سبب لا زر)، وحساب الإدارة موجز.
- *  - عرض الحجز للقراءة بلا شريط قرار (أ.11 البند 5) وعرض الإعلان
- *    المركز من مراجعة السوق مع «أوقف الإعلان»/«أعد الإعلان».
+ *    الحساب) والصفات الثلاث وروابطها (المشروع وسجل السائق وإعلانات
+ *    المورد)، ورابط «سجله»، وأزرار إيقاف الحساب/السائق وورقة السبب،
+ *    وحساب الإدارة موجز.
+ *  - الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1 — التبديل): عرض
+ *    الإعلان المركز وإيقاف المورد القديمان زالا مع شاشة المراجعة
+ *    القديمة — صفوف إعلانات البحث وإعلانات المورد تفتح تبويب الإعلانات
+ *    من الشاشة الجديدة /admin/market (القرار هناك).
  *  - الروابط المباشرة داخل الإطار (أ.13): /admin/people/:id و
- *    /admin/delivery/bookings/:bookingNo و/admin/market/review/listing/:id.
+ *    /admin/delivery/bookings/:bookingNo.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -160,40 +162,12 @@ const BOOKING_VIEW = {
   openCase: null,
 };
 
-const LISTING_VIEW = {
-  listing: {
-    id: "lst_read_1",
-    title: "إعلان الشخص",
-    status: "approved_for_publish",
-    revisionStatus: "none",
-    publishedAt: 1_759_000_000_000,
-    workCopyJson: JSON.stringify({
-      title: "إعلان الشخص",
-      category: "packaging",
-      governorate: "عمان",
-      description: "وصف الإعلان للقراءة.",
-      contactType: "phone",
-      pricing: { mode: "fixed", priceMicroJod: "1500000" },
-      quantity: { unit: "حبة", minQuantityMilli: "1000" },
-    }),
-    supplierProfileId: "sup-1",
-    supplierStatus: "active",
-  },
-};
-
 function mockApi() {
   apiMocks.apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
     if (path.startsWith("/api/admin/search?")) return SEARCH_RESPONSE;
     if (path.startsWith("/api/admin/people/")) return FULL_PERSON;
     if (path.startsWith("/api/admin/booking-view/")) return BOOKING_VIEW;
-    if (path.startsWith("/api/admin/listing-view/")) return LISTING_VIEW;
     if (path.startsWith("/api/admin/awaiting")) return { rows: [], failed: [] };
-    if (path.startsWith("/api/market/review/queue")) {
-      return { profiles: [], listings: [], media: [], reports: [] };
-    }
-    if (path.startsWith("/api/market/review/listing/") && init?.method === "POST") {
-      return { ok: true };
-    }
     if (path.startsWith("/api/market/")) return { categories: [], opsCounts: null };
     if (path.startsWith("/api/admin/panel/") && init?.method === "POST") {
       return { ok: true };
@@ -287,15 +261,15 @@ describe("حقل البحث في الشريط العلوي (أ.6)", () => {
       expect(window.location.pathname).toBe("/admin/delivery/bookings/20931");
     });
     expect(await screen.findByTestId("admin-booking-view")).toBeTruthy();
-    /* الإعلان: العرض المركز من مراجعة السوق. */
+    /* الموجة 8 (الخطوة 1): الإعلان يفتح تبويب الإعلانات من الشاشة الجديدة —
+     * عرض الإعلان المركز القديم زال مع شاشة المراجعة القديمة. */
     const searchAfter = screen.getByTestId("admin-search-input");
     fireEvent.change(searchAfter, { target: { value: "إعلان" } });
     const listingOptions = await screen.findAllByTestId("admin-search-option", {}, { timeout: 3000 });
     fireEvent.click(listingOptions[listingOptions.length - 1]);
     await waitFor(() => {
-      expect(window.location.pathname).toBe("/admin/market/review/listing/lst_read_1");
+      expect(window.location.pathname + window.location.search).toBe("/admin/market?tab=listings");
     });
-    expect(await screen.findByTestId("admin-listing-read")).toBeTruthy();
   });
 
   it("الحالات الصادقة: المدخل القصير ولا نتائج", async () => {
@@ -310,9 +284,6 @@ describe("حقل البحث في الشريط العلوي (أ.6)", () => {
         return { ...SEARCH_RESPONSE, people: [], bookings: [], listings: [] };
       }
       if (path.startsWith("/api/admin/awaiting")) return { rows: [], failed: [] };
-      if (path.startsWith("/api/market/review/queue")) {
-        return { profiles: [], listings: [], media: [], reports: [] };
-      }
       if (path.startsWith("/api/market/")) return { categories: [], opsCounts: null };
       throw new Error(`unexpected api path in test: ${path}`);
     });
@@ -336,12 +307,13 @@ describe("صفحة الشخص (أ.6)", () => {
     /* سائق: «السائق 1042 · {الحالة}» ورابط «سجل السائق». */
     expect(screen.getByText("السائق 1042 · نشط")).toBeTruthy();
     expect(screen.getByTestId("admin-person-driver-log")).toBeTruthy();
-    /* مورد: حالته وإعلاناته — كل صف يفتح عرض الإعلان. */
+    /* مورد: حالته وإعلاناته — الصف يفتح تبويب الإعلانات من الشاشة
+     * الجديدة (الموجة 8 — الخطوة 1: العرض المركز القديم زال). */
     expect(screen.getByText("المورد · فعّال")).toBeTruthy();
     const listingRow = screen.getByTestId("admin-person-listing-row");
     fireEvent.click(listingRow);
     await waitFor(() => {
-      expect(window.location.pathname).toBe("/admin/market/review/listing/lst_read_1");
+      expect(window.location.pathname + window.location.search).toBe("/admin/market?tab=listings");
     });
   });
 
@@ -381,8 +353,9 @@ describe("صفحة الشخص (أ.6)", () => {
     navigateTo("/admin/people/idt-person-1");
     render(<AdminPersonPage />);
     await screen.findByTestId("admin-person-suspend-open");
-    /* «أوقفه في السوق» و«أوقف الحساب» ورقة سبب إلزامية. */
-    fireEvent.click(screen.getByTestId("admin-person-market-suspend-open"));
+    /* «أوقف الحساب» ورقة سبب إلزامية (الموجة 8 — الخطوة 1: زرا إيقاف
+     * المورد في السوق القديمان زالا مع نقطة المراجعة القديمة). */
+    fireEvent.click(screen.getByTestId("admin-person-suspend-open"));
     const sheet = await screen.findByTestId("admin-person-sheet");
     expect(sheet).toBeTruthy();
     const confirm = screen.getByTestId("admin-person-confirm") as HTMLButtonElement;
@@ -397,7 +370,8 @@ describe("صفحة الشخص (أ.6)", () => {
     await waitFor(() => {
       const call = apiMocks.apiFetch.mock.calls.find(
         args =>
-          typeof args[0] === "string" && (args[0] as string).startsWith("/api/market/review/profile/sup-1"),
+          typeof args[0] === "string" &&
+          (args[0] as string).startsWith("/api/admin/panel/identities/idt-person-1/suspend"),
       );
       expect(call).toBeDefined();
     });
@@ -419,7 +393,7 @@ describe("صفحة الشخص (أ.6)", () => {
   });
 });
 
-describe("عرض الحجز للقراءة وعرض الإعلان المركز (أ.6/أ.11 البند 5)", () => {
+describe("عرض الحجز للقراءة (أ.6/أ.11 البند 5) وإحالة الإعلان القديمة (الموجة 8 — الخطوة 1)", () => {
   it("الحجز الذي ليس لدى الإدارة: الشاشة نفسها بلا شريط قرار، وللحجز حالة تعود برابطها", async () => {
     navigateTo("/admin/delivery/bookings/20931");
     render(<AdminBookingViewPage />);
@@ -491,29 +465,5 @@ describe("عرض الحجز للقراءة وعرض الإعلان المركز 
     /* بعد القرار: إشعار النجاح والورقة مغلقة. */
     expect(await screen.findByTestId("admin-booking-view-decided")).toBeTruthy();
     expect(screen.queryByTestId("admin-booking-cancel-sheet")).toBeNull();
-  });
-
-  it("عرض الإعلان المركز: للقراءة مع حالته وإجراء «أوقف الإعلان» بسبب إلزامي", async () => {
-    await mountRouter("/admin/market/review/listing/lst_read_1");
-    /* الإعلان ليس في الطابور — فيُعرض للقراءة مع إجراء الإيقاف. */
-    expect(await screen.findByTestId("admin-listing-read")).toBeTruthy();
-    expect(screen.getByText("إعلان الشخص")).toBeTruthy();
-    expect(screen.getByTestId("admin-listing-read-status").textContent).toContain("منشور");
-    const suspend = screen.getByTestId("admin-listing-suspend") as HTMLButtonElement;
-    expect(suspend.disabled).toBe(true);
-    fireEvent.change(screen.getByTestId("admin-listing-read-reason"), { target: { value: "سبب الإيقاف" } });
-    await waitFor(() => {
-      expect((screen.getByTestId("admin-listing-suspend") as HTMLButtonElement).disabled).toBe(false);
-    });
-    fireEvent.click(screen.getByTestId("admin-listing-suspend"));
-    await waitFor(() => {
-      const call = apiMocks.apiFetch.mock.calls.find(
-        args =>
-          typeof args[0] === "string" &&
-          (args[0] as string).startsWith("/api/market/review/listing/lst_read_1") &&
-          (args[1] as RequestInit | undefined)?.method === "POST",
-      );
-      expect(call).toBeDefined();
-    });
   });
 });

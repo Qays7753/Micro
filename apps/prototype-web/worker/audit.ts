@@ -59,6 +59,10 @@ export const MARKET_NOTIFICATION_TYPES = [
   "attention_promotion",
   "listing_freshness_reminder",
   "listing_expired",
+  /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 1؛ مواصفة 9.2 للبلاغ):
+   * نتيجة قرار البلاغ للمبلّغ «راجعنا بلاغك…» — تكتبها notifyReportResult
+   * عند القرار (مسار الإدارة في الموجة 7 يستدعيها). إضافة مؤرخة. */
+  "market_report_result",
 ] as const;
 
 /** Delivery v2 notification types (delivery plan part 2أ — spec §12.2

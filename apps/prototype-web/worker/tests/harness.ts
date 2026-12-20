@@ -161,6 +161,10 @@ async function resetFileDatabase(): Promise<void> {
         imagesPerDay: 1000,
         reportsPerDay: 1000,
         guestReadsPerMinute: 100000,
+        /* MK-36 (security-fix order step 2): market-write limiter posture —
+         * same free-browsing seed as the rest; the focused mechanics test
+         * seeds its own low limit. */
+        marketWritesPerMinute: 100000,
         authStartsPerMinute: 100000,
       }),
     )

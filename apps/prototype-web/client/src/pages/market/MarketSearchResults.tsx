@@ -1,0 +1,338 @@
+/**
+ * M-04 — النتائج (الموجة 1 + الموجة 2 أمر wave-2.md الخطوة 6؛ مواصفة
+ * الشاشات M-04 والكونسبت §4/§10.3): نتائج البحث من كل السوق أو داخل قسم،
+ * بسطر البحث المعتمد «بحث: {النص}» مع مسح (K1.3)، وصف الفلاتر (2.2.3)
+ * والسطر المطبق وسطر النتائج بعدد aria-live وزر الترتيب (M-07) — كلها في
+ * MarketFilterBar؛ الفلاتر في الرابط (§10.2-7) تُقرأ وتُكتب فيه، والشبكة
+ * تُستبدل بهياكل عند كل تطبيق ويعود التمرير لأولها. والبحث داخل قسم بسطر
+ * «النتائج في {القسم} فقط.» وزر «ابحث في كل السوق». حالات الفراغ: «لا
+ * نتائج لـ"{النص}".» مع «تصفح الأقسام»، و«لا نتائج بهذه الفلاتر.» مع
+ * «امسح الكل» عند فلاتر مطبقة. TabBar ظاهر (قرار 21).
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { ChevronLeft, X } from "lucide-react";
+import { t, tf } from "@/application/market/strings";
+import {
+  browseV2Categories,
+  browseV2Listings,
+  marketCategoryProperties,
+  readMarketFilters,
+  writeMarketFilters,
+  type AppliedMarketFilters,
+  type BrowseListingCardDto,
+  type MarketPropertyRefDto,
+} from "@/application/market";
+import { Button, EmptyState } from "@/components/primitives";
+import {
+  ListingGrid,
+  MarketFilterBar,
+  type FilterBarContext,
+  type ListingCardData,
+} from "@/components/market";
+
+function toCardData(listing: BrowseListingCardDto): ListingCardData {
+  return { ...listing, categoryIcon: null };
+}
+
+const PAGE_SIZE = 20;
+
+export default function MarketSearchResults() {
+  const searchParams = useSearch();
+  const [, navigate] = useLocation();
+  const params = new URLSearchParams(searchParams);
+  const query = (params.get("q") ?? "").trim();
+  const scope = params.get("scope") === "latest" ? "latest" : "search";
+  const filters = useMemo(() => readMarketFilters(params), [searchParams]);
+
+  const [categoryName, setCategoryName] = useState<string | null>(null);
+  const [properties, setProperties] = useState<MarketPropertyRefDto[]>([]);
+  const [categoryIds, setCategoryIds] = useState<number[]>([]);
+  const [listings, setListings] = useState<ListingCardData[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
+
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
+   * شاشة»): عنوان M-04/M-06 الثابت من الكتالوج (نتائج التصفح والبحث). */
+  useEffect(() => {
+    document.title = t("mk.doc.results");
+  }, []);
+
+  useEffect(() => {
+    browseV2Categories()
+      .then(result => {
+        setCategoryIds(result.categories.filter(node => node.parentId === null).map(node => node.id));
+        setCategoryName(result.categories.find(node => node.id === filters.categoryIds[0])?.nameFull ?? null);
+      })
+      .catch(() => setCategoryName(null));
+  }, [filters.categoryIds]);
+
+  useEffect(() => {
+    if (filters.categoryIds.length !== 1) {
+      setProperties([]);
+      return;
+    }
+    let cancelled = false;
+    marketCategoryProperties(filters.categoryIds[0]!)
+      .then(result => {
+        if (!cancelled) setProperties(result);
+      })
+      .catch(() => {
+        if (!cancelled) setProperties([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [filters.categoryIds]);
+
+  /* معاملات الشبكة الكاملة من الفلاتر المطبقة (§10.3). */
+  const listingParams = useMemo(
+    () => ({
+      q: query === "" ? null : query,
+      categoryIds: filters.categoryIds.length > 0 ? filters.categoryIds : null,
+      cityIds: filters.cityIds.length > 0 ? filters.cityIds : null,
+      areaIds: filters.areaIds.length > 0 ? filters.areaIds : null,
+      deliverCityIds: filters.deliverCityIds.length > 0 ? filters.deliverCityIds : null,
+      paymentMethods: filters.paymentMethods.length > 0 ? filters.paymentMethods : null,
+      priceModes: filters.priceModes.length > 0 ? filters.priceModes : null,
+      conditions: filters.conditions.length > 0 ? filters.conditions : null,
+      availabilities: filters.availabilities.length > 0 ? filters.availabilities : null,
+      postedWithin: filters.postedWithin,
+      propertyValueIds: filters.propertyValueIds.length > 0 ? filters.propertyValueIds : null,
+      verifiedOnly: filters.verifiedOnly,
+      madeInJordan: filters.madeInJordan,
+      sort: filters.sort,
+      myCity: filters.myCityId,
+      myArea: filters.myAreaId,
+      limit: PAGE_SIZE,
+    }),
+    [query, filters],
+  );
+
+  const load = useCallback(() => {
+    setMore("idle");
+    setState("loading");
+    /* تحديث الشبكة بهياكل عند كل تطبيق وموضع التمرير يعود لأولها (2.2.3). */
+    setListings([]);
+    window.scrollTo(0, 0);
+    browseV2Listings(listingParams)
+      .then(result => {
+        setListings(result.items.map(toCardData));
+        setTotal(result.total);
+        setNextCursor(result.nextCursor);
+        setState("ready");
+      })
+      .catch(() => {
+        setState("error");
+      });
+  }, [listingParams]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const onLoadMore = useCallback(() => {
+    if (nextCursor === null || more === "loading") return;
+    setMore("loading");
+    browseV2Listings({ ...listingParams, cursor: nextCursor })
+      .then(result => {
+        setListings(current => [...current, ...result.items.map(toCardData)]);
+        setNextCursor(result.nextCursor);
+        setMore("idle");
+      })
+      .catch(() => {
+        setMore("error");
+      });
+  }, [listingParams, nextCursor, more]);
+
+  const onOpenListing = useCallback(
+    (listing: ListingCardData) => {
+      navigate(`/market/listing/${listing.id}`);
+    },
+    [navigate],
+  );
+
+  /* كتابة الفلاتر في الرابط (§10.2-7): q وscope يبقيان معها. */
+  const onFiltersChange = useCallback(
+    (next: AppliedMarketFilters) => {
+      const target = new URLSearchParams();
+      if (query !== "") target.set("q", query);
+      if (scope === "latest" && query === "") target.set("scope", "latest");
+      writeMarketFilters(target, next);
+      const search = target.toString();
+      navigate(`/market/search${search === "" ? "" : `?${search}`}`);
+    },
+    [navigate, query, scope],
+  );
+
+  const filterContext: FilterBarContext = useMemo(
+    () => ({
+      showCategory: true,
+      showCondition: true,
+      showJordan: true,
+      services: false,
+      properties,
+      categoryIds,
+      categoryName: id => (id === filters.categoryIds[0] ? categoryName : null),
+    }),
+    [properties, categoryIds, categoryName, filters.categoryIds],
+  );
+
+  const hasFilters =
+    filters.categoryIds.length > 0 ||
+    filters.cityIds.length > 0 ||
+    filters.areaIds.length > 0 ||
+    filters.deliverCityIds.length > 0 ||
+    filters.paymentMethods.length > 0 ||
+    filters.priceModes.length > 0 ||
+    filters.conditions.length > 0 ||
+    filters.availabilities.length > 0 ||
+    filters.postedWithin !== null ||
+    filters.propertyValueIds.length > 0 ||
+    filters.verifiedOnly ||
+    filters.madeInJordan;
+  const title = scope === "latest" && query === "" ? t("mk.s.latest") : t("mk.s.results");
+
+  return (
+    <section className="micro-page market-search-results" data-testid="market-search-results">
+      <div className="market-screen-head">
+        <button
+          type="button"
+          className="market-screen-head__back"
+          onClick={() => navigate(scope === "latest" ? "/market" : "/market/search/panel")}
+          aria-label={t("mk.nav.back")}
+        >
+          <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+        <h1 className="market-screen-title">{title}</h1>
+      </div>
+
+      {query !== "" ? (
+        <div className="market-search-line">
+          <span>{tf("mk.results.search_line", { النص: query })}</span>
+          <button
+            type="button"
+            className="market-search-line__clear"
+            onClick={() => navigate("/market/search?scope=latest")}
+            aria-label={t("mk.search.clear")}
+          >
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
+      {categoryName !== null ? (
+        <div className="market-search-scope">
+          <span>{tf("mk.results.in_category_only", { القسم: categoryName })}</span>
+          <Button
+            action="quiet"
+            onClick={() =>
+              navigate(
+                query === ""
+                  ? "/market/search?scope=latest"
+                  : `/market/search?q=${encodeURIComponent(query)}`,
+              )
+            }
+          >
+            {t("mk.results.search_all_market")}
+          </Button>
+        </div>
+      ) : null}
+
+      {/* صف الفلاتر (2.2.3) والسطر المطبق وسطر النتائج وزر الترتيب (M-07). */}
+      <MarketFilterBar
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        context={filterContext}
+        total={total}
+        testId="market-search-filters"
+      />
+
+      {state === "loading" ? (
+        <ListingGrid
+          listings={[]}
+          initialLoading={true}
+          hasMore={false}
+          moreLoading={false}
+          moreError={false}
+          onOpenListing={onOpenListing}
+          onLoadMore={() => undefined}
+        />
+      ) : null}
+
+      {state === "error" ? (
+        <EmptyState
+          title={t("mk.load.error_title")}
+          description={t("mk.load.error_hint")}
+          action={
+            <Button action="secondary" onClick={() => void load()}>
+              {t("mk.load.retry")}
+            </Button>
+          }
+        />
+      ) : null}
+
+      {state === "ready" && listings.length === 0 ? (
+        query !== "" && !hasFilters ? (
+          <EmptyState
+            title={tf("mk.empty.no_results", { النص: query })}
+            description={t("mk.empty.no_results_hint")}
+            action={
+              <Button action="secondary" onClick={() => navigate("/market/categories")}>
+                {t("mk.s.all_categories")}
+              </Button>
+            }
+          />
+        ) : (
+          /* «لا نتائج بهذه الفلاتر.» مع «امسح الكل» (M-03/M-04). */
+          <EmptyState
+            title={t("mk.empty.no_filters")}
+            action={
+              <Button
+                action="secondary"
+                onClick={() =>
+                  onFiltersChange({
+                    ...filters,
+                    categoryIds: [],
+                    cityIds: [],
+                    areaIds: [],
+                    deliverCityIds: [],
+                    paymentMethods: [],
+                    priceModes: [],
+                    conditions: [],
+                    availabilities: [],
+                    postedWithin: null,
+                    propertyValueIds: [],
+                    verifiedOnly: false,
+                    madeInJordan: false,
+                  })
+                }
+              >
+                {t("mk.f.clear_all")}
+              </Button>
+            }
+          />
+        )
+      ) : null}
+
+      {state === "ready" && listings.length > 0 ? (
+        <>
+          <ListingGrid
+            listings={listings}
+            initialLoading={false}
+            hasMore={nextCursor !== null && more !== "error"}
+            moreLoading={more === "loading"}
+            moreError={more === "error"}
+            onOpenListing={onOpenListing}
+            onLoadMore={() => void onLoadMore()}
+          />
+          {/* مساحة أسفل الشريط (قرار 21). */}
+          <div className="market-tab-space" aria-hidden="true" />
+        </>
+      ) : null}
+    </section>
+  );
+}

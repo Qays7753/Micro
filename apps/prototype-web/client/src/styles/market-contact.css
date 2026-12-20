@@ -1,0 +1,195 @@
+/* سوق Micro v2 — الموجة 3: شريط التواصل والأوراق (أمر
+   docs/market/orders/wave-3.md الخطوة 2 — فصل ثانٍ ليبقى الملفان في الشريط
+   الطبيعي DOC-034): شريط التواصل الثابت (2.1.7 والقشرة نفسها مع
+   env(safe-area-inset-bottom))، وأوراق more/المشاركة/الأمان/البلاغ/
+   الوصول/الدخول — فوق الرموز القائمة وحدها (vf-tokens.css و
+   market-filters.css الأساس). */
+
+/* -- شريط التواصل (2.1.7) -------------------------------------------------- */
+.market-contact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--vf-action-bar-padding-block, var(--space-3))
+    var(--vf-action-bar-padding-inline, var(--space-4));
+  background: var(--vf-surface);
+  border-top: 1px solid var(--vf-tint);
+}
+.market-contact--sticky {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 30;
+  padding-bottom: calc(var(--vf-action-bar-padding-block, var(--space-3)) + env(safe-area-inset-bottom));
+}
+.market-contact__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-text-secondary);
+}
+.market-contact__buttons {
+  display: flex;
+  gap: var(--vf-chip-gap, var(--space-2));
+}
+.market-contact__btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  border-radius: var(--vf-radius-control, 10px);
+  border: 1px solid var(--vf-tint-strong, var(--vf-tint));
+  background: var(--vf-surface);
+  font-size: var(--vf-text-body-size);
+  cursor: pointer;
+}
+.market-contact__btn--primary {
+  border: 0;
+  background: var(--vf-accent, var(--vf-ink));
+  color: var(--vf-ink-on-dark);
+}
+.market-contact__btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.market-contact__number-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — 360/320 بخط 200%): سطر الرقم
+   * وزر النسخ ينكسر تحت 320 وبخط 200% (الرقم tabular-nums سلسلة غير
+   * قابلة للكسر) — الزر يهبط سطراً ثانياً فلا تمرير أفقي أبداً. */
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.market-contact__number {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.market-contact__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+  padding: 12px 0;
+  background: none;
+  color: var(--vf-accent, var(--vf-link));
+  font-size: var(--vf-text-caption-size);
+  cursor: pointer;
+}
+
+/* -- أوراق التفاصيل (more/المشاركة/الأمان/البلاغ/الوصول/الدخول) ----------- */
+.market-sheet-actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.market-sheet-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  background: none;
+  text-align: start;
+  font-size: var(--vf-text-body-size);
+  cursor: pointer;
+}
+.market-sheet-action--selected {
+  font-weight: 600;
+}
+.market-sheet-action--primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 52px;
+  margin-top: var(--space-3);
+  border: 0;
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-accent, var(--vf-ink));
+  color: var(--vf-ink-on-dark);
+  font-size: var(--vf-text-body-size);
+  cursor: pointer;
+}
+.market-sheet-action--primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.market-sheet-action--done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-text-secondary);
+}
+.market-sheet-action__caption {
+  margin-inline-start: var(--space-2);
+}
+.market-sheet__caption {
+  margin: 0 0 var(--space-3);
+  font-size: var(--vf-text-caption-size);
+  color: var(--vf-text-secondary);
+}
+.market-share__text {
+  margin: 0 0 var(--space-3);
+  overflow-wrap: anywhere;
+}
+.market-safety__icon {
+  color: var(--vf-text-primary, var(--vf-ink));
+}
+.market-safety__text {
+  margin: var(--space-3) 0;
+}
+.market-report__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  font-size: var(--vf-text-caption-size);
+}
+.market-report__optional {
+  color: var(--vf-text-secondary);
+}
+.market-report__textarea {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--vf-tint-strong, var(--vf-tint));
+  border-radius: var(--vf-radius-control, 10px);
+  font: inherit;
+  resize: vertical;
+}
+.market-report__error {
+  color: var(--vf-error);
+}
+.market-reachability__pair {
+  display: flex;
+  gap: var(--vf-chip-gap, var(--space-2));
+}
+.market-reachability__pair .market-sheet-action {
+  flex: 1;
+  border: 1px solid var(--vf-tint-strong, var(--vf-tint));
+  border-radius: var(--vf-radius-control, 10px);
+  justify-content: center;
+}
+.market-reachability__question {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+.market-login__icon {
+  color: var(--vf-text-secondary);
+}
+.market-login__body {
+  margin: var(--space-3) 0;
+  color: var(--vf-text-secondary);
+}

@@ -18514,6 +18514,903 @@
         "trigger": "docs/admin/reports/claude-review-package.md السؤال 2؛ المواصفة docs/admin/admin-console-spec-v1.1.md أ.2.1؛ docs/admin/TRACKER.md",
         "ocRef": "ADMIN-001"
       }
+    },
+    {
+      "id": "market-wave1-2026-12-14-styles",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/styles/market.css",
+      "from": {
+        "nbLoc": 0,
+        "band": "NONE"
+      },
+      "to": {
+        "nbLoc": 684,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 2): ملف أنماط مكوّنات التصفح الجديد كاملاً (بطاقة وشبكة وبلاطات وبحث وصفحات M-01..M-16) فوق توكنات المشروع وحدها؛ بناء جديد مشروع بموجة، لا نمو صامت.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "docs/market/orders/wave-1.md الخطوة 2؛ المواصفة docs/market/spec/micro-market-ux-spec-v1.md (الجزء 2 الأنماط والجزء 6 الشاشات)؛ docs/market/TRACKER.md",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave1-2026-12-14-router",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 674,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 4): طرق الشاشات الخمس الجديدة (M-01/M-02/M-03/M-04/M-16) مع تصنيف العمق للوحة البحث وإخفاء تسمية الترويسة — نمو مشروع موثق بموجة، لا نمو صامت.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "docs/market/orders/wave-1.md الخطوة 4؛ المواصفة docs/market/spec/micro-market-ux-spec-v1.md (الجزء 6 الشاشات وقرار 21)؛ docs/market/TRACKER.md",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave1-2026-12-14-readwrite-corpus",
+      "date": "2026-12-14",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 370,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 409,
+        "band": "NORMAL"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوتان 2-4): تصنيف الملفات السبعة القرائية الجديدة لبيت السوق (خدمة التصفح v2 وعمليات البحث الأخيرة على الجهاز والتوأم النصي marketText وصيغ الوحدات وثلاثية كتالوج النصوص strings) في جسم القراءة المحروس بالتصنيف المؤرخ الذي تفرضه القاعدة نفسها (D-04/R10A-F-019 — نمط تسجيل بيوت مانج وديليفري نفسه؛ 51→58).",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "read-like-corpus-growth rule — classifying the seven new market files measured 370->409 nbLOC (chain over the 370 baseline per the ledgerCovers contract)",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave1-2026-12-14-stylelint-fixture-market-css",
+      "date": "2026-12-14",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1363,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 2): إدخال styles/market.css في أساس stylelint المجمد في موضعه الأبجدي (صفر تحذيرات — بنمط إدخالات manage/admin نفسها؛ 11→12 ملفاً) — نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "parity harness fixture update — market.css joined the frozen stylelint baseline measured 1307->1363 nbLOC",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave1-2026-12-14-route-templates",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 95,
+        "band": "NORMAL"
+      },
+      "reason": "الموجة 1 (سوق Micro — أمر docs/market/orders/wave-1.md الخطوة 4): أربعة مسارات تصفح للسوق v2 (categories وcategory/:slug وsearch وsearch/panel) تدخل جدول قوالب التشخيص المعروف بقالبها لا /unknown — نمو بيانات موثق بموجة.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 1 المكتوب في المستودع (docs/market/orders/wave-1.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "route template table gains the four wave-1 market browse routes measured 85->95 nbLOC",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave2-2026-12-14-query-filters",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/worker/domain/marketQuery.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NONE"
+      },
+      "to": {
+        "nbLoc": 639,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 2): توسيع طبقة مجال التصفح بالفلاتر الكاملة (§10.3 — الأقسام المتعددة والموقع ويوصّل إلى وطرق الدفع والتسعير والحالة والتوفر ووقت النشر وخصائص القسم والمفتاحان، مع بناء الشروط المصدَّر للأعداد) وبالترتيب الثلاثي (§10.4 — الأحدث والأقرب بموقع «منطقتي» والأكثر تواصلاً بجدول 0032/MK-14) وبمؤشر الترقيم v:2 الذي يحمل مفتاح الترتيب. الملف أُنشئ في الموجة 1 بلا إرساء (NORMAL) وعبر إلى WATCH بنمو الموجة هذا.",
+      "authorization": {
+        "ownerReview": "مراجعة الموجة 2 للسوق على PR #454 — هذه القيود جزء من فرق الموجة 2 في نفس الـPR",
+        "trigger": "أمر تنفيذ docs/market/orders/wave-2.md (الملف المعتمد) الخطوة 2 — نمو مقصود موثق",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave2-2026-12-14-styles-sheets",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/styles/market.css",
+      "from": {
+        "nbLoc": 684,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 936,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 4): أنماط المكوّنات المشتركة للموجة — الورقة على vaul (رأس بعنوان و«✕»، ارتفاع حتى 92% و92% ثابتاً مع الصفحات، انتقال الصفحات وتلاشي «تقليل الحركة»)، صف الفلاتر والسطر المطبق (2.2.3)، صفوف القيم (Checkbox/Radio/Toggle/عدد بcaption وصفرية معطلة)، والقسم القابل للطي (M-06) — كلها فوق الرموز القائمة وحدها (أمر الموجة: market.css حرفياً).",
+      "authorization": {
+        "ownerReview": "مراجعة الموجة 2 للسوق على PR #454 — هذه القيود جزء من فرق الموجة 2 في نفس الـPR",
+        "trigger": "أمر تنفيذ docs/market/orders/wave-2.md الخطوة 4 — نمو مقصود موثق",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "readwrite-wave2-2026-12-14-corpus-market-filters",
+      "date": "2026-12-14",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 370,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 2 (سوق Micro): تصنيف market/marketFilters.ts في جسم القراءة (59 ملفاً) بتعليق مؤرخ بقرار نفس-الـPR — توسيع السجل الحارس نفسه بنمط موجات السوق السابقة.",
+      "authorization": {
+        "ownerReview": "مراجعة الموجة 2 للسوق على PR #454 — القيد جزء من فرق الموجة 2 في نفس الـPR",
+        "trigger": "قاعدة الحارس نفسه: الملف المطابق للمُسند يُرفض حتى يُصنف في نفس الـPR",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave2-2026-12-14-filters-state",
+      "date": "2026-12-14",
+      "path": "apps/prototype-web/client/src/application/market/marketFilters.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NONE"
+      },
+      "to": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 3): وحدة حالة الفلاتر كاملة — النوع والقراءة/الكتابة بمفاتيح الربط الخمسة عشر، والعدد، والمسح فرادى وكلاً، والتسمية للرقائق (تعليقات عربية موثقة فوق كل دالة).",
+      "authorization": {
+        "ownerReview": "مراجعة الموجة 2 للسوق على PR #454 — القيد جزء من فرق الموجة 2 في نفس الـPR",
+        "trigger": "أمر تنفيذ docs/market/orders/wave-2.md الخطوة 3 — ملف جديد مقصود موثق",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave2-2026-12-15-stylelint-fixture-split-css",
+      "date": "2026-12-15",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1379,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر المالك «الفصل لا الإرساء» لحل فشل حارس حجم الملف): قُسم styles/market.css إلى ثلاثة بيوت — بيت التصفح (market.css نفسه 684 nbLOC دون أساسه) وstyles/market-filters.css (الورقة والرقائق والصفوف والطي وشريط الأفعال) وstyles/market-loc.css (ورقة المدينة والمنطقة M-08) — فدخلا أساس stylelint المجمد في موضعهما الأبجدي (12→14 ملفاً؛ صفر تحذيرات — بنمط إدخالات market.css نفسها)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر المالك في المحادثة 15/12/2026: «احلّ فشل file-size-ratchet بالفصل لا بالإرساء — قسّم market.css إلى ملف الفلاتر والأوراق وملف البطاقات والتصفح» — هذا المدخل جزء من فرق الموجة 2 في PR #454 نفسه",
+        "trigger": "أمر المالك المباشر (المحادثة) — فشل الحارس حُلّ بالقسمة كما أمر المالك لا بالإرساء",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave2-2026-12-15-door-surfaces-properties",
+      "date": "2026-12-15",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 619,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 621,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 2 (سوق Micro — أمر docs/market/orders/wave-2.md الخطوة 6): باب السوق يتوسع برمزين — marketCategoryProperties (قراءة خصائص القسم المعني من نقطة المراجع القائمة — قراءة صرفة) ونوع MarketPropertyRefDto — لأن M-03/M-04 يحتاجان خصائص القسم لفلاتر §3.9؛ نمو بيانات حارس موثق بنفس-الـPR (نمط توسيع الموجة 1/2 نفسه).",
+      "authorization": {
+        "ownerReview": "أمر الموجة 2 للسوق على PR #454 — الخطوة 6 (أمر تنفيذ docs/market/orders/wave-2.md المعتمد)؛ هذا المدخل جزء من فرق الخطوة 6 في نفس الـPR",
+        "trigger": "docs/market/orders/wave-2.md الخطوة 6 — فلاتر خصائص القسم تحتاج مراجعها",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave3-2026-12-16-stylelint-fixture-detail-css",
+      "date": "2026-12-16",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1395,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 2): دخول styles/market-detail.css (المعرض وبطاقة السعر والشرائح والحاسبة وقائمة المعلومات وسطر المورد) وstyles/market-contact.css (شريط التواصل الثابت والأوراق الست) في أساس stylelint المجمد في موضعهما الأبجدي (14→16 ملفاً؛ صفر تحذيرات — بنمط إدخالات الموجتين 1 و2 نفسها)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 3 المكتوب في المستودع (docs/market/orders/wave-3.md) بترخيص المالك عبر DOC-034 وقاعدة الفصل لا الإرساء القائمة — هذا المدخل جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "parity harness fixture update — market-detail.css and market-contact.css joined the frozen stylelint baseline measured 1307->1395 nbLOC",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "readwrite-wave3-2026-12-16-corpus-market-detail",
+      "date": "2026-12-16",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 440,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوتان 1 و3 والخطوة 4): تصنيف أربعة ملفات قرائية جديدة لبيت السوق في جسم القراءة (64 ملفاً) — خدمة التفاصيل والتواصل v2 وسجل الرقم المحفوظ على الجهاز (MK-17) وعلامة مشاهدات الجلسة (الخطوة 3) والفعل المعلّق بعد الدخول وعلامة ورقة الوصول لليوم (الخطوة 4) — بتعليق مؤرخ بقرار نفس-الـPR بنمط موجات السوق السابقة.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 3 المكتوب في المستودع (docs/market/orders/wave-3.md) بترخيص المالك عبر DOC-034 — القيد جزء من فرق الموجة 3 في PR #454 نفسه",
+        "trigger": "قاعدة الحارس نفسه: الملف المطابق للمُسند يُرفض حتى يُصنف في نفس الـPR",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave3-2026-12-16-stylelint-fixture-listing-css",
+      "date": "2026-12-16",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1403,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 3 الخطوة 3 (سوق Micro — أمر docs/market/orders/wave-3.md): دخول styles/market-listing.css (صفحة التفاصيل M-09 وأنماط أقسامها) في أساس stylelint المجمد في موضعه الأبجدي (16→17 ملفاً؛ صفر تحذيرات — بنمط إدخالات الموجات نفسها)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 3 المكتوب في المستودع (docs/market/orders/wave-3.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرق الموجة 3 في PR #454 نفسه",
+        "trigger": "parity harness fixture update — market-listing.css joined the frozen stylelint baseline measured 1307->1403 nbLOC",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave3-2026-12-16-microrouter-listing-route",
+      "date": "2026-12-16",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 676,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 3 (سوق Micro — أمر docs/market/orders/wave-3.md الخطوة 3): مسار التفاصيل يتبع صفحة M-09 الجديدة (const MarketListing = lazy(...) — القديمة حُذفت بملفها) — التعليق الموثق نفسه؛ النمو سطران صافيان فوق إرساء الموجة 1 (530→674).",
+      "authorization": {
+        "ownerReview": "أمر الموجة 3 المكتوب في المستودع (docs/market/orders/wave-3.md) بترخيص المالك عبر DOC-034 — جزء من فرق الموجة 3 في PR #454 نفسه",
+        "trigger": "wave-3 route swap: MarketListingDetail (deleted file) replaced by pages/market/MarketListing",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave4-2026-12-16-readwrite-corpus-editor",
+      "date": "2026-12-16",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 452,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 4 الخطوة 2 (سوق Micro — أمر docs/market/orders/wave-4.md): إدخال أربعة ملفات قراءة جديدة لجسم القراءة (خدمة المحرر وقواعد التحقق والتصغير ومسودة الانقطاع) بتصنيف مؤرخ بنفس-الـPR — نمو بيانات حارس موثق (قائمة الجسم المجمّدة) لا منطق تغير؛ بنمط إدخالات الموجة 3 نفسها.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 4 المكتوب في المستودع (docs/market/orders/wave-4.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرق الموجة 4 في PR #454 نفسه",
+        "trigger": "read-like corpus update — the four wave-4 market client modules joined the frozen readwrite corpus measured 414->452 nbLOC",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave4-2026-12-16-readwrite-corpus-editor-strings-split",
+      "date": "2026-12-16",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 458,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 4 الخطوة 3 (سوق Micro — أمر docs/market/orders/wave-4.md): فصل DOC-034 لكتالوج نصوص المحرر والنشر (editorAr.ts وeditorKeys.ts بعد أن دخل الكتالوج الموحد شريط WATCH عند 574 nbLOC) — الملفان قراءة صرفة دخلا جسم القراءة بتصنيف مؤرخ بنفس-الـPR؛ نمو بيانات حارس موثق لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 4 المكتوب في المستودع (docs/market/orders/wave-4.md) بترخيص المالك عبر DOC-034 — هذا المدخل جزء من فرق الموجة 4 في PR #454 نفسه",
+        "trigger": "read-like corpus update — the wave-4 step-3 strings-catalog split joined the frozen readwrite corpus measured 452->458 nbLOC",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave4-2026-12-16-microrouter-editor-routes",
+      "date": "2026-12-16",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 4 الخطوة 4 (سوق Micro — أمر docs/market/orders/wave-4.md): محرر النشر S-05 الجديد يأخذ /market/vendor/new (تعليق توثيقي موجه بخمسة أسطر) ومسار التعديل الجديد /market/vendor/listing/:id/edit — سطران للتعريف وسطر للمسار الجديد؛ القديم يبقى على /market/vendor/:id حتى الموجة 8. النمو الصافي 6 أسطر فوق إرساء الموجة 3 (530→676).",
+      "authorization": {
+        "ownerReview": "أمر الموجة 4 المكتوب في المستودع (docs/market/orders/wave-4.md) بترخيص المالك عبر DOC-034 — جزء من فرق الموجة 4 في PR #454 نفسه",
+        "trigger": "wave-4 step-4 routes: the new editor takes /market/vendor/new and adds /market/vendor/listing/:id/edit",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave4-2026-12-16-stylelint-fixture-editor-css",
+      "date": "2026-12-16",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1419,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 4 (سوق Micro — أمر wave-4.md الخطوتان 3 و4): أُضيف styles/market-editor.css ثم قسمة DOC-034 أضافت styles/market-editor-fields.css (حقول المحرر: الرافع والشرائح وحقل الاختيار) لمجموعة CSS الإنتاجية في أساس تكافؤ stylelint بنمط الموجات نفسه — بيانات حارس موثقة لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 4 المكتوب في المستودع (docs/market/orders/wave-4.md) بترخيص المالك عبر DOC-034 — جزء من فرق الموجة 4 في PR #454 نفسه",
+        "trigger": "wave-4 editor css joins the frozen stylelint parity fixture set",
+        "ocRef": "DOC-034"
+      },
+      "trigger": "wave-4 editor css + its DOC-034 fields split join the frozen stylelint parity fixture set"
+    },
+    {
+      "id": "market-wave5-vite738-surfaces-reanchor",
+      "date": "2026-12-16",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 121,
+        "band": "NORMAL"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md): إرساء أمني للترقية vite 7.3.7→7.3.8 (GHSA-p4f5-76q4-ffq7 — خادم التطوير المكشوف للشبكة يسمح تنفيذ كود بعيد؛ حاسم في pnpm audit وبلا سجل استثناء بنمط MK-22) بالقياس المباشر للبيئات الثلاث في نفس-الـPR عند رأس الموجة 0ca58f9e: النمو كله من رقعة vite وحدها (lazy +12 خاماً و+4 gzipNorm وprecache +18 محلياً/+18 سحابياً وsw +6 ومدخل +6 خاماً) — ونص البروفنسنس في الملف هو الإثبات نفسه (طوله هو النمو).",
+      "authorization": {
+        "ownerReview": "بوابة CI الإلزامية للموجة (CI أخضر قبل كل خطوة — أمر الموجة بحرفه)؛ نمط MK-22: إعلان الأمان يعالج بالترقية لا بسجل استثناء",
+        "trigger": "ci-audit-check BLOCKED GHSA-p4f5-76q4-ffq7 على رأس الموجة 0ca58f9e (تشغيل 49880904618 بعد ثلاث محاولات)",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave5-vite738-vendored-braces-baseline",
+      "date": "2026-12-16",
+      "path": "scripts/vendored-braces-baseline.json",
+      "from": {
+        "nbLoc": 51,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 55,
+        "band": "NORMAL"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md): إعادة إرساء جرد النسخ المدمجة لbraces مع الترقية الأمنية vite 7.3.7→7.3.8 (GHSA-p4f5-76q4-ffq7) التي نقلت الرسم إلى vite 7.3.8 مع rollup 4.71.1 — النسخ المدمجة الأربع نفسها في الملفات نفسها (أعمدة الإصدار وحدها تحدثت) والملاحظة المؤرخة للتغيير أضيفت؛ النمو نص توثيق لا سطر حراسة.",
+      "authorization": {
+        "ownerReview": "بوابة CI الإلزامية للموجة (CI أخضر قبل كل خطوة — أمر الموجة بحرفه)؛ نمط MK-22: الإصلاح بالترقية لا الاستثناء",
+        "trigger": "ci-audit-check BLOCKED GHSA-p4f5-76q4-ffq7 على رأس الموجة 0ca58f9e (تشغيل 49880904618)",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave5-readwrite-corpus-entries",
+      "date": "2026-12-16",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 468,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 3): إدخالات جسم القراءة الثلاثة الجديدة (strings/myListingsKeys.ts وstrings/myListingsAr.ts وmarketMyListingsView.ts) بتصنيفها المؤرخ في أساس READ_LIKE_CORPUS_BASELINE نفسه — النص المتسلسل تاريخياً في الملف وهو الإثبات نفسه (نمط الموجات 1-4 نفسه).",
+      "authorization": {
+        "ownerReview": "بوابة CI الإلزامية للموجة (CI أخضر قبل كل خطوة — أمر الموجة بحرفه)؛ نمط D-04/R10A-F-019 بتصنيف مؤرخ نفس-الـPR",
+        "trigger": "موجة السوق الخامسة — الخطوة 3: مشتقات عرض إعلاناتي وكتالوجها المفصول",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave5-2026-12-18-stylelint-fixture-my-listings-css",
+      "date": "2026-12-18",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1427,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4): دخول styles/market-my-listings.css (شاشة إعلاناتي S-01: الصفوف والمقاييس والتبويبات وشريط الإضافة وشارات الحالة وورقة التحديث السريع S-02) في أساس stylelint المجمد في موضعه الأبجدي (19→20 ملفاً؛ صفر تحذيرات — بنمط إدخالات الموجات نفسها)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 5 المكتوب في المستودع (docs/market/orders/wave-5.md) بترخيص المالك عبر DOC-034 — جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "wave-5 my-listings css joins the frozen stylelint parity fixture set (chained from the wave-4 entry at 1419)",
+        "ocRef": "DOC-034"
+      },
+      "trigger": "wave-5 my-listings css joins the frozen stylelint parity fixture set (chained from the wave-4 entry at 1419)"
+    },
+    {
+      "id": "market-wave5-2026-12-18-readwrite-corpus-quick-validator",
+      "date": "2026-12-18",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 473,
+        "band": "WATCH"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4): صف مدقق التحديث السريع الفاصل (marketValidationQuick.ts — فصل DOC-034) في أساس READ_LIKE_CORPUS_BASELINE بتصنيفه المؤرخ في الحارس نفسه (قاعدة D-04/R10A-F-019) — سلسلة على مدخل الخطوة 3 (414→468)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر الموجة 5 المكتوب في المستودع (docs/market/orders/wave-5.md) بترخيص المالك عبر DOC-034 — جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "wave-5 quick-validator corpus row joins READ_LIKE_CORPUS_BASELINE (chained from the wave-5 step-3 entry at 468)",
+        "ocRef": "DOC-034"
+      },
+      "trigger": "wave-5 quick-validator corpus row joins READ_LIKE_CORPUS_BASELINE (chained from the wave-5 step-3 entry at 468)"
+    },
+    {
+      "id": "market-wave5-2026-12-18-stylelint-fixture-my-listings-quick-css",
+      "date": "2026-12-18",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1435,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4): قسمة DOC-034 الثانية بعد دخول styles/market-my-listings.css (427 nbLOC) شريط WATCH — أنماط ورقة التحديث السريع S-02 انتقلت إلى styles/market-my-listings-quick.css المفصول (نمط market-editor-fields.css نفسه) فدخل أساس stylelint المجمد في موضعه الأبجبي بين market-loc.css وmarket-my-listings.css (20→21 ملفاً؛ صفر تحذيرات — بلا إعادة توليد)؛ نمو بيانات حارس موثق، لا منطق تغير.",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر في الدردشة (18/12/2026): افصل الملف كما في الموجة 4 (DOC-034، market-editor.css) وحدّث fixture تكافؤ stylelint بإدراج السطر في موضعه الأبجبي بلا إعادة توليدها — جزء من فرع market/rebuild والـPR #454 نفسه",
+        "trigger": "wave-5 DOC-034 quick-sheet css split joins the frozen stylelint parity fixture set (chained from the wave-5 my-listings entry at 1427)",
+        "ocRef": "DOC-034"
+      },
+      "trigger": "wave-5 DOC-034 quick-sheet css split joins the frozen stylelint parity fixture set (chained from the wave-5 my-listings entry at 1427)"
+    },
+    {
+      "id": "market-wave6-2026-12-18-door-surfaces-saved-notifications-verification-invite",
+      "date": "2026-12-18",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 733,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-2 client scope (order docs/market/orders/wave-6.md §2): the market door's registered surface grows by the four new services' exports (saved list + idempotent set/remove, notifications list + mark-read, verification upload + submit, install-invite read + record) and their types, plus the pure notification view derivations (grouping + the verbatim part-9 renderers) — the door-baseline JSON grows with the same-PR documented protocol",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-18)",
+        "trigger": "market wave-6 step 2 — the client services per the order's own step-2 list",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave6-2026-12-18-readwrite-corpus-entries",
+      "date": "2026-12-18",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-2 read-like corpus rows: the seven new market application files (marketSaved/marketNotifications/marketNotificationsView/marketVerification/marketInstallInvite + strings/wave6Keys + strings/wave6Ar) enter the guarded corpus with a dated classified comment — none touches browser storage",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-18)",
+        "trigger": "market wave-6 step 2 — the new read-like files must be classified in the same PR (D-04/R10A-F-019)",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave6-2026-12-19-door-surfaces-step3-derivations",
+      "date": "2026-12-19",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 735,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-3 pure derivations consumed by the notification center page: the market door gains +2 values over the step-2 authorization (groupLabelKeyOf for the G-03 group labels and marketNotificationTarget for the part-9 row destinations) with the dated same-PR note appended to the door description — cumulative over the step-2 entry (617->733), this entry authorizes 735",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the notification center page consumes the door's new derivation exports",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave6-2026-12-19-stylelint-fixture-wave6-css",
+      "date": "2026-12-19",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1467,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-3 CSS splits: four DOC-034 stylesheets (market-saved.css / market-notifications.css / market-verification.css / market-install-invite.css) enter the linted production CSS set — hand-inserted in their alphabetical slots in both the structured report and the raw string without regeneration (21->25 files, pin updated) per the wave-5 fixture protocol",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the four new market stylesheets must be classified in the same PR (DOC-034 splits)",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave6-2026-12-19-router-saved-notifications-routes",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 691,
+        "band": "WATCH"
+      },
+      "reason": "the wave-6 step-3 wiring: the two new market routes (/market/saved for M-11 and /market/notifications for the center) with their lazy imports and the dated wave-6 comments",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the two new market routes and their knowledge entries",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave6-2026-12-19-navigation-saved-notifications-labels",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 110,
+        "band": "NORMAL"
+      },
+      "reason": "the wave-6 step-3 wiring: the two contextual seat labels for the saved and the notifications screens above the generic /market fallthrough",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the two new market routes and their knowledge entries",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave6-2026-12-19-routetemplate-saved-notifications",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 98,
+        "band": "NORMAL"
+      },
+      "reason": "the wave-6 step-3 wiring: the saved and notifications templates in the market section with the dated note",
+      "authorization": {
+        "ownerReview": "market wave-6 execution (order docs/market/orders/wave-6.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-6 step 3 — the two new market routes and their knowledge entries",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave7-2026-12-19-step0-surfaces-baseline",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 122,
+        "band": "NORMAL"
+      },
+      "reason": "the wave-7 step-0 client scope: the admin screen strings catalog (mk.adm.* — wave7Keys/wave7Ar merged into the unified market catalog) grows the lazy market chunk — surfaces re-anchored on directly measured builds per the documented protocol (fresh local + simulated 40-hex identity builds), the growth documented in the baseline's own notes entry for the same batch",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 0 — the admin strings catalog entering the unified market bundle",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave7-2026-12-19-readwrite-corpus-entries",
+      "date": "2026-12-19",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 492,
+        "band": "WATCH"
+      },
+      "reason": "the wave-7 step-0 read-like corpus registration: the two new admin strings catalog files (market/strings/wave7Keys.ts and wave7Ar.ts — DOC-034 pure reads) join the guarded read corpus with their dated classification, same documented same-PR rule as every wave's catalog split before them (baseline 414 — the drift-audit covered it from 370 through the wave-6 entry)",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 0 — the admin strings catalog files entering the read corpus",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave7-2026-12-19-readwrite-corpus-service-row",
+      "date": "2026-12-19",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 500,
+        "band": "WATCH"
+      },
+      "reason": "the wave-7 step-2 read-like corpus registration: the new client admin market service (admin/marketAdminService.ts — reads and idempotent-keyed HTTP commands over /api/admin/market-v2/* with zero browser-storage writes) joins the guarded read corpus with its dated classification, same documented same-PR rule as every wave's service additions before it (covering the full baseline growth 414→500; the step-0 catalog entry before it covered 414→492)",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 2 — the client admin market service entering the read corpus",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave7-2026-12-19-door-surfaces-admin-service-door",
+      "date": "2026-12-19",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 764,
+        "band": "WATCH"
+      },
+      "reason": "the wave-7 step-2 admin door widening: the admin house door gains the market review client service's 17 value exports (queue counts, the three listing queues, decision/suspend/unsuspend, reports list/detail/decision, verification list/detail/decision, categories tree/create/update/properties) and their 12 types, consumed by the new admin market screens through the door alone (covering the full baseline growth 617→764 over the wave-6 entries)",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 2 — the admin market screens consuming the service through the door",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave7-2026-12-19-stylelint-fixture-admin-market-css",
+      "date": "2026-12-19",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1483,
+        "band": "WATCH"
+      },
+      "reason": "the wave-7 step-2/3 CSS splits: two DOC-034 stylesheets (admin-market.css for the frame/listings/decision screen and admin-market-tabs.css for the reports/verification/categories tabs after the unified file hit the WATCH band) enter the linted production CSS set — hand-inserted in their alphabetical slots in both the structured report and the raw string without regeneration (25->27 files, pin updated in the parity test with the dated comment), covering the full baseline growth 1307→1483 over the wave-6 entry",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 2 — the admin market screens' two stylesheets entering the linted set",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave7-2026-12-19-wiring-navigation-label",
+      "date": "2026-12-19",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 113,
+        "band": "NORMAL"
+      },
+      "reason": "the wave-7 step-2 wiring: the navigation label for the new admin market screen (/admin/market — the exact path labeled «مراجعة السوق» before the legacy /admin/market/review prefix rule, with the dated wave-7 comment) — cumulative over the wave-6 step-3 entry (64→110)",
+      "authorization": {
+        "ownerReview": "market wave-7 execution (order docs/market/orders/wave-7.md — owner's direct order, same-PR 2026-12-19)",
+        "trigger": "market wave-7 step 2 — the new admin market route's navigation label",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-door-surfaces-latin-twins",
+      "date": "2026-12-20",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 767,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-0 market door widening: the market door gains the two new Latin-matching twins (normalizeLatinText — lowercase, no spaces, no hyphens per concept §7.2 — and areaNameMatches — Arabic always, Latin additionally for matching only, display stays Arabic; MK-06 executed) consumed by the location sheet and exported through the door, with the dated same-PR note appended to the door description — covering the full baseline growth 617→767 over the wave-6 and wave-7 entries",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 0 — the Latin area search through the door twins",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-microrouter-old-routes-redirects",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 697,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-1 switch: the old market review queue route and the old-world listing editor route became the two documented permanent redirects (to /admin/market?tab=listings and /market/vendor) with the old lazy imports dropped and the dated comments — covering the full baseline growth 530→697 over the delivery/admin/market wave entries",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 1 — the permanent redirects for the two deleted old screens",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-adminawaiting-mk-queues",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/api/adminAwaiting.ts",
+      "from": {
+        "nbLoc": 411,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 419,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: the three market readers of «بانتظارك» re-aim at the new market (mk_listing pending/revision queries with the photos-inside-the-row count from mk_listing_media, the unattached-media-only queue, and mk_report grouped by listing with the fraud flag) with the new-screen tab links and the dated comments",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-adminpanel-mk-queues-and-search",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/api/adminPanel.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 561,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: the panel queues read mk_listing/mk_report with the honest active-supplier count from mk_vendor, the user-search vendor status derives from mk_vendor/mk_listing with the phone dimension over mk_vendor_phone and the listings' contact phones (both 07/962 forms), and the lift's roles query uses the same derivation — with the dated comments",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-adminsearch-mk-person-and-listings",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/api/adminSearch.ts",
+      "from": {
+        "nbLoc": 550,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 587,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: the search people/listings sections and the person point read mk_listing/mk_vendor with the derived vendor status and the phone EXISTS clauses over the vendor's numbers and his listings' contact phones; the dead listing-view route reads mk_listing/mk_vendor with workCopyJson retired to null — with the dated comments",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-ask-mk-facts",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/api/ask.ts",
+      "from": {
+        "nbLoc": 541,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 560,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: the supplier facts count mk_listing by vendor (published/pending/deleted statuses carry the same labels), the public market count reads the published mk_listing, and the vendor listing count reads mk_listing — with the dated comments",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-authorization-vendor-status-derivation",
+      "date": "2026-12-20",
+      "path": "apps/prototype-web/worker/authorization.ts",
+      "from": {
+        "nbLoc": 391,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 417,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-2 switch: vendorStatus derives the role state from mk_vendor/mk_listing (no lifecycle column on the vendor row — the listing states carry it: draft-only = draft, anything ever submitted = active) with the documented derivation comment, and identityHoldsBusinessRole reads mk_vendor — the seam file crosses the WATCH threshold with the documented wave-8 growth",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 2 — the old-table consumers switch to mk_*",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-readwrite-corpus-legacy-rows-drop",
+      "date": "2026-12-20",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 502,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-3 corpus drop: the two read-like corpus rows of the OLD client market service (market/marketService.ts and market/marketEstimate.ts) leave the guard's baseline with the old market's deletion (order docs/market/orders/wave-8.md step 3) — the dated in-file note replaces the rows; the covering growth chain 414→502 includes this batch's comment note (the wave-7 chain entries 414→500 below it stay as history)",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 3 — the old client market service rows leaving the read corpus",
+        "ocRef": "DOC-034"
+      }
+    },
+    {
+      "id": "market-wave8-2026-12-20-readwrite-corpus-notifications-unit-row",
+      "date": "2026-12-20",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 505,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-5 corpus row: the notification-permission-after-addition unit (market/marketInstallNotifications.ts — order wave-8.md step 5, §19.1/G-05) joins the read-like corpus with its dated in-file note (pure reads over the existing network door, no storage writes) — the chain extends the wave-7 414→500 and step-3 414→502 entries in the same PR to the step-5 ceiling 505",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 5 — the deferred items: notification permission after install (§19.1/G-05)",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

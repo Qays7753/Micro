@@ -402,25 +402,24 @@ CAPS: dict[str, int] = {
     # Market first measurement (2026-09-16, product-journey package NAV-001): the
     # fifth bottom-nav seat — honest قريبًا badge + future supplier-marketplace
     # description; no suppliers, no purchase action, no records or effects.
-    # Market 13 -> 20 (2026-11-21, Post-Group 6 Wave 2/DOC-041, owner order
-    # ab08ec74): فلاتر القرار النهائي الإلزامية — نوع المورد وطريقة التسليم
-    # وأقصى حد أدنى والتصنيف الهرمي رئيسي/فرعي (Q49/Q146)؛ لا نص محذوف.
-    "Market": 20,
+    # Market 13 -> 20 (2026-11-21) — غادر السطح بملفه في الموجة 1 (سوق
+    # Micro): سقفه تاريخ مجمّد لسطح غادر (لا يُقرأ ولن يُرفع).
     # MarketListingDetail 20 -> 23 (2026-11-21, Post-Group 6 Wave 2/DOC-041,
     # owner order ab08ec74): تسميات إلزامية بالقرار النهائي — زر «إظهار الرقم»
     # وحالته الصادقة (د-1) وجدول خيارات المنتج (Q38) وزر البلاغ الموصول (د-8)؛
     # لا نص محذوف.
+    # الموجة 3 (سوق Micro — أمر wave-3.md الخطوة 3، نفس-الـPR 16/12/2026):
+    # غادر السطح بملفه المحذوف مع حذف صفحة التفاصيل القديمة — سقفه تاريخ
+    # مجمّد لسطح غادر (لا يُقرأ ولن يُرفع)؛ البديل الحي صفحة M-09 تحت
+    # pages/market/ ونصوصها كلها من كتالوج mk.* (نمط موجات السوق نفسه).
     "MarketListingDetail": 23,
-    # MarketListingEditor 45 -> 47 (2026-11-21, Post-Group 6 Wave 2/DOC-041):
-    # منتقي التصنيف الهرمي رئيسي/فرعي (Q146) وعنوان قسم خيارات المنتج (Q38).
-    "MarketListingEditor": 47,
-    # MarketReview 40 -> 51 (2026-12-12, لوحة الإدارة الخطوة 5/أ.6): معرض الإعلان
-    # للقراءة من مراجعة السوق (AdminListingReadView) يُركّب داخل السطح كمكوّن مستورد
-    # فيضاف إلى كثافته نصوصه الحرفية من أ.6: بطاقة القراءة
-    # (التصنيف والمحافة والسعر والحد الأدنى والاتصال وحالته) وإجراءا
-    # «أوقف الإعلان»/«أعد الإعلان» بسبب إلزامي وحالاته الصادقة؛
-    # لا نص محذوف.
-    "MarketReview": 51,
+    # MarketListingEditor 45 -> 47 and MarketReview 40 -> 51 (their dated
+    # provenance: DOC-041 hierarchical picker Q146 / product options Q38; the
+    # admin panel step 5/أ.6 read view mounted inside the review screen).
+    # Wave 8 (الموجة 8 — owner fix order 2026-12-20): both surfaces left the
+    # tree with their deleted files, and their ceilings (47 and 51) are dropped
+    # from the registry by the owner's explicit order — unlike the frozen-cap
+    # precedent, a departed surface keeps no readable cap.
     # MarketVendorWorkspace 58 -> 66 (2026-11-21, Post-Group 6 Wave 2/DOC-041):
     # حقول نوع النشاط وطريقة التسليم والموافقة على الشارات بإصدارها وحالة
     # التفعيل الصادقة بلا مراجعة ملف (ب-قواعد/Q4/Q28/Q49/د-10)؛ لا نص محذوف.
@@ -933,12 +932,27 @@ PAGES = [
     # كلها v2 تحت pages/delivery/ ولها سقوف CAPS الخاصة بها منذ 2أ/3ب
     # (نفس-الـPR). الباقي الحي 17 سطحًا؛ الذهبي أعيد تجميده بنفس الـPR
     # (بروتوكول الراتشة نفسه — نمط M6.1 وقرار إزالة Setup 2026-12-01).
-    "MarketListingDetail",
-    "MarketListingEditor",
-    "MarketReview",
-    "MarketVendorWorkspace",
-    # المجموعة ٢ (عقد ٢٨): محررات المخزون تدخل القياس أول مرة (يوم القياس الأول).
-    "Market",
+    # الموجة 3 (سوق Micro — أمر wave-3.md الخطوة 3، نفس-الـPR 16/12/2026):
+    # MarketListingDetail غادرت الشجرة بملفها المحذوف (صفحة التفاصيل القديمة
+    # استُبدلت بصفحة M-09 تحت pages/market/ بنمط موجات السوق) — أُسقطت من
+    # السجل وسقفها أعلاه تاريخ مجمّد؛ الباقي الحي 17 سطحًا والذهبي يُجمَّد
+    # بنفس-الـPR.
+    # الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1، أمر إصلاح المالك
+    # 20/12/2026): MarketListingEditor وMarketReview غادرتا الشجرة
+    # بملفيهما المحذوفين (محرر العالم القديم وشاشة المراجعة القديمة —
+    # التبديل إلى المحرر الجديد تحت pages/market/ وشاشة /admin/market)
+    # — أُسقطتا من السجل وأُسقط سقفاهما من CAPS أيضاً بأمر المالك
+    # الصريح (خلافاً لسابقة السقف المجمّد)؛ الباقي الحي 13 سطحًا
+    # والذهبي يُجمَّد بنفس-الـPR.
+    # الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 4، نفس-الـPR 18/12/2026):
+    # MarketVendorWorkspace غادرت الشجرة بملفها المحذوف (مساحة المورد
+    # القديمة استُبدلت بشاشة إعلاناتي S-01 تحت pages/market/ بنمط موجات
+    # السوق — نصوصها كلها من كتالوج mk.* فكثافتها صفر نص حرفي كبقية
+    # أسطح السوق v2) — أُسقطت من السجل وسقفها أعلاه تاريخ مجمّد؛ الباقي
+    # الحي 15 سطحًا والذهبي يُجمَّد بنفس-الـPR.
+    # الموجة 1 (سوق Micro — أمر wave-1.md الخطوة 4): صفحة Market.tsx القديمة
+    # حُذفت مع شاشاتها، وشاشات التصفح الجديدة تحت pages/market/ مثل أسطح
+    # ديليفري v2: نصوصها كلها من كتالوج mk.* فكثافتها صفر نص حرفي.
     # G5DeclarationEditor 23 -> 24 (2026-10-10, R7/R7-5 — the g5Service module-path
     # string swapped for the canonical financialAnalysisService specifier; no copy
     # change; cap unchanged 30).

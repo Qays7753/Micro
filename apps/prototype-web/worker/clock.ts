@@ -45,6 +45,20 @@ export function parseDateOnly(date: string): number | null {
   return probe.getTime();
 }
 
+const ammanWeekdayFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Amman",
+  weekday: "short",
+});
+
+/**
+ * Amman local weekday (`sun`..`sat`) for an epoch-ms instant — the market
+ * contact-hours day set (سوق Micro wave 3, مواصفة S-05 «أوقات محددة»)
+ * compares today's Amman weekday against the listing's chosen days.
+ */
+export function ammanWeekday(ms: number): string {
+  return ammanWeekdayFormatter.format(new Date(ms)).toLowerCase();
+}
+
 const ammanWallClockFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Amman",
   hour: "2-digit",

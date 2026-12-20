@@ -169,12 +169,16 @@ export const canonicalReturnFallbacks: Readonly<Record<string, string>> = {
   /* F01: سطح «المزيد من المالية» — بديله الكنوني المستوى الأول للمالية. */
   "/finance/more": "/finance",
   /* EX-D18 (عقد 26 §8 — بوابة الكود 2026-11-12): بدائل رجوع السوق —
-   * المحررات تعود لمساحة المورد، والتفاصيل للسوق؛ عقد 26 §2.2. */
+   * المحررات تعود لمساحة المورد، والتفاصيل للسوق؛ عقد 26 §2.2.
+   * الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): مسارا المراجعة
+   * القديمة والمحرر القديم صارا إحالتين لحظية فلا يُطلب لهما بديل رجوع
+   * أبداً (نمط سقوط بدائل v1 في الجزء 4ب نفسه — الإحالة تحل قبل أي رجوع). */
   "/market/vendor": "/market",
-  "/market/review": "/market",
   "/market/listing/:id": "/market",
   "/market/vendor/new": "/market/vendor",
-  "/market/vendor/:id": "/market/vendor",
+  /* الموجة 4 (سوق Micro — أمر wave-4.md الخطوة 4): محرر النشر بوضعيه —
+   * البداية والتعديل — يعودان لمساحة المورد (بيتهما). */
+  "/market/vendor/listing/:id/edit": "/market/vendor",
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): بدائل رجوع v1
    * (/delivery/booking/new و/delivery/booking/:id و/delivery/drivers
    * و/delivery/review و/driver و/driver/booking/:id) سقطت مع صفحاتها

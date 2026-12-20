@@ -112,116 +112,167 @@ afterEach(async () => {
 async function activeVendorWithListings(tag: string): Promise<{
   cookie: string;
   workspaceId: string;
-  profileId: string;
+  vendorId: string;
   draftListingId: string;
   publishedListingId: string;
   mediaId: string;
 }> {
+  /* الموجة 8 الخطوة 2 (أمر wave-8.md): المورد من السوق
+   * الجديد — بذر مباشر على mk_* (نمط
+   * مواجهات الموجة 7): مورد له إعلان منشور
+   * وإعلان مسودة — دور الجلسة 'active'
+   * ويحفظ الحد المعرفات القديمة. */
   const session = await signInAs(worker, { sub: `rv-${tag}`, email: `rv-${tag}@example.test` });
   const cookie = session.cookieHeader;
   const workspaceId = await createWorkspace(worker, cookie, `مشروع ${tag}`);
-  const profileResponse = await apiPost(worker, cookie, "/api/market/vendor/profile", {
-    displayName: `مورد ${tag}`,
-    contactPhone: "+962790100001",
-    governorate: "عمان",
-    supplierType: "manufacturer",
-    deliveryOption: "delivery",
-    termsAccepted: true,
-    workspaceId,
-  });
-  const profile = (await profileResponse.json()) as { profile: { id: string; status: string } };
-  expect(profile.profile.status).toBe("active");
-  // A published listing (content + media approved — the full publication gate).
+  const db = await rawDb(worker);
+  await db
+    .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+    .run();
+  /* الترحيل يبذر mk_settings لكن منشئ التفاصيل يقرأها — تُبذر هنا (نمط الموجة 7). */
+  for (const [key, value] of [
+    ["market.contact_daily_distinct_vendors", "50"],
+    ["market.reachability_after_ms", "30000"],
+    ["market.view_count_window_days", "30"],
+    ["market.similar_limit", "10"],
+  ] as const) {
+    await db
+      .prepare("INSERT INTO mk_settings (key, value) VALUES (?, ?) ON CONFLICT DO NOTHING")
+      .bind(key, value)
+      .run();
+  }
+  const identityId = (await db
+    .prepare("SELECT id FROM network_identity WHERE email = ?")
+    .bind(`rv-${tag}@example.test`)
+    .first<{ id: string }>())!.id;
+  const vendorId = `vnd_${tag}`;
+  await db
+    .prepare(
+      "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) " +
+        `VALUES ('${vendorId}', ?, 'مورد ${tag}', 'shop', 't1', 'none', 'new', 1, 1)`,
+    )
+    .bind(identityId)
+    .run();
   const mediaResponse = await worker.fetch("/api/media?purpose=market_listing_media", {
     method: "POST",
     headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie },
     body: new Uint8Array([1, 2, 3, 4, 5]),
   });
   const media = (await mediaResponse.json()) as { media: { id: string } };
-  const listingResponse = await apiPost(worker, cookie, "/api/market/vendor/listings", {
-    title: `أكواب تغليف ${tag} للنشر 12 حبة`,
-    category: "packaging",
-    governorate: "عمان",
-    description: "وصف مادة تغليف للاختبار مع تفاصيل كافية للنشر.",
-    contactType: "phone",
-    contactValue: "+962790100001",
-    pricing: { mode: "fixed", priceMicroJod: "1500000", basis: { units: "12", unit: "حبة" } },
-    quantity: { unit: "حبة", minQuantityMilli: "24000", stepMilli: "12000", unpacked: true },
-  });
-  const published = (await listingResponse.json()) as { listing: { id: string } };
-  await apiPost(worker, cookie, `/api/market/vendor/listings/${published.listing.id}/media`, {
-    mediaId: media.media.id,
-    kind: "cover",
-  });
-  await apiPost(worker, cookie, `/api/market/vendor/listings/${published.listing.id}/submit`, {});
-  await apiPost(worker, adminCookie, `/api/market/review/listing/${published.listing.id}`, {
-    action: "approve",
-    verificationCall: { done: true, note: "اتصال تحقق أول إعلان — تم" },
-  });
-  await apiPost(worker, adminCookie, `/api/market/review/media/${media.media.id}`, { action: "approve" });
-  const browse = (await (await apiGet(worker, null, "/api/market/listings")).json()) as { count: number };
-  expect(browse.count).toBe(1);
-  // A second listing left in draft.
-  const draftResponse = await apiPost(worker, cookie, "/api/market/vendor/listings", {
-    title: `مسودة إعلان ${tag} لم تُنشر بعد`,
-    category: "packaging",
-    governorate: "عمان",
-    description: "وصف مسودة إعلان كافٍ للطول المطلوب في التحقق الخادمي.",
-    contactType: "phone",
-    contactValue: "+962790100001",
-    pricing: { mode: "fixed", priceMicroJod: "900000", basis: { units: "6", unit: "حبة" } },
-    quantity: { unit: "حبة", minQuantityMilli: "6000", stepMilli: "6000", unpacked: true },
-  });
-  const draft = (await draftResponse.json()) as { listing: { id: string } };
+  const publishedListingId = `lst_${tag}_pub`;
+  const draftListingId = `lst_${tag}_dft`;
+  const now = Date.now();
+  await db
+    .prepare(
+      "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, last_confirmed_at, updated_at, created_at) " +
+        `VALUES (?, ?, 'إعلان منشور ${tag}', 'إعلان منشور ${tag}', 1, 'published', 'fixed', '1.500', 'حبة', ?, ?, ?, ?)`,
+    )
+    .bind(publishedListingId, vendorId, now, now, now, now)
+    .run();
+  await db
+    .prepare("INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES (?, ?, 0, 'cover')")
+    .bind(publishedListingId, media.media.id)
+    .run();
+  await db
+    .prepare(
+      "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, updated_at, created_at) " +
+        `VALUES (?, ?, 'مسودة إعلان ${tag}', 'مسودة إعلان ${tag}', 1, 'draft', 'fixed', '0.900', 'حبة', ?, ?)`,
+    )
+    .bind(draftListingId, vendorId, now, now)
+    .run();
   return {
     cookie,
     workspaceId,
-    profileId: profile.profile.id,
-    draftListingId: draft.listing.id,
-    publishedListingId: published.listing.id,
+    vendorId,
+    draftListingId,
+    publishedListingId,
     mediaId: media.media.id,
   };
 }
 
 describe("G01 role lifecycle: supplier draft cancellation (immediate)", () => {
   it("an INCOMPLETE profile stays draft and cancels immediately — rows gone, nothing public ever existed", async () => {
+    /* الموجة 8 الخطوة 2 (أمر wave-8.md): مسودة المورد في
+     * العالم الجديد = ملف S-03 محفوظ وإعلاناته كلها
+     * مسودات (رحلة S-03/S-05 في
+     * الطريق) — الجلسة تقول 'draft'
+     * بالاشتقاق الجديد
+     * (vendorStatus من mk_vendor/mk_listing)،
+     * والإلغاء يمسح
+     * المسودات
+     * وصورها والملف
+     * دفعة واحدة. */
     const session = await signInAs(worker, { sub: "rv-draft1", email: "rv-draft1@example.test" });
     const cookie = session.cookieHeader;
     const workspaceId = await createWorkspace(worker, cookie, "مشروع مسودة المورد");
-    const draft = await apiPost(worker, cookie, "/api/market/vendor/profile", {
-      displayName: "مورد مسودة",
-      contactPhone: "+962790200001",
-      governorate: "عمان",
-      workspaceId,
-    });
-    const body = (await draft.json()) as { profile: { status: string } };
-    expect(body.profile.status).toBe("draft");
+    const db = await rawDb(worker);
+    await db
+      .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+      .run();
+    /* الترحيل يبذر mk_settings لكن منشئ التفاصيل يقرأها — تُبذر هنا (نمط الموجة 7). */
+    for (const [key, value] of [
+      ["market.contact_daily_distinct_vendors", "50"],
+      ["market.reachability_after_ms", "30000"],
+      ["market.view_count_window_days", "30"],
+      ["market.similar_limit", "10"],
+    ] as const) {
+      await db
+        .prepare("INSERT INTO mk_settings (key, value) VALUES (?, ?) ON CONFLICT DO NOTHING")
+        .bind(key, value)
+        .run();
+    }
+    const identityId = (await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("rv-draft1@example.test")
+      .first<{ id: string }>())!.id;
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) " +
+          "VALUES ('vnd_draft1', ?, 'مورد مسودة', 'shop', 't1', 'none', 'new', 1, 1)",
+      )
+      .bind(identityId)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, updated_at, created_at) " +
+          "VALUES ('lst_draft1', 'vnd_draft1', 'مسودة إعلان', 'مسودة إعلان', 1, 'draft', 'fixed', '0.900', 'حبة', 1, 1)",
+      )
+      .run();
+    const sessionBody = (await (await apiGet(worker, cookie, "/api/auth/session")).json()) as {
+      vendor: { status: string } | null;
+    };
+    expect(sessionBody.vendor?.status).toBe("draft");
     const cancel = await apiPost(worker, cookie, "/api/account/roles/supplier/cancel-draft", {});
     expect(cancel.status).toBe(200);
-    const db = await rawDb(worker);
-    const count = await db
+    const vendorCount = await db
       .prepare(
-        "SELECT COUNT(*) AS n FROM supplier_profile WHERE identity_id = (SELECT id FROM network_identity WHERE email = ?)",
+        "SELECT COUNT(*) AS n FROM mk_vendor WHERE identity_id = (SELECT id FROM network_identity WHERE email = ?)",
       )
       .bind("rv-draft1@example.test")
       .first<{ n: number }>();
-    expect(Number(count!.n)).toBe(0);
-    // The audit trail keeps the actorless-but-attributed record of the cancel.
+    expect(Number(vendorCount!.n)).toBe(0);
+    const listingCount = await db
+      .prepare("SELECT COUNT(*) AS n FROM mk_listing WHERE id = 'lst_draft1'")
+      .first<{ n: number }>();
+    expect(Number(listingCount!.n)).toBe(0);
+    // The audit trail keeps the attributed record of the cancel.
     const auditRow = await db
       .prepare(
         "SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'supplier_draft_cancelled' AND result = 'success'",
       )
       .first<{ n: number }>();
     expect(Number(auditRow!.n)).toBe(1);
-    // A fresh start stays possible — a NEW draft is not blocked by the cancel.
-    const again = await apiPost(worker, cookie, "/api/market/vendor/profile", {
+    // A fresh start stays possible — a NEW profile is not blocked by the cancel.
+    const again = await apiPost(worker, cookie, "/api/market/v2/vendor/profile", {
       displayName: "مورد مسودة جديدة",
-      contactPhone: "+962790200002",
-      governorate: "عمان",
-      workspaceId,
+      vendorType: "shop",
+      termsAccepted: true,
     });
-    const againBody = (await again.json()) as { profile: { status: string } };
-    expect(againBody.profile.status).toBe("draft");
+    expect(again.status).toBe(200);
+    const againSession = (await (await apiGet(worker, cookie, "/api/auth/session")).json()) as {
+      vendor: { status: string } | null;
+    };
+    expect(againSession.vendor?.status).toBe("draft");
   });
 
   it("cancel-draft refuses an ACTIVATED profile honestly (removal is the path, never a silent delete)", async () => {
@@ -276,31 +327,69 @@ describe("G01 role lifecycle: supplier draft cancellation (immediate)", () => {
 });
 
 describe("G01 role lifecycle: supplier removal — «تُخفى إعلاناته فورًا وتُؤرشف»", () => {
-  it("removal archives EVERY listing, hides them publicly, and preserves every row", async () => {
+  it("removal deletes-mark EVERY listing, hides them publicly, and preserves every row", async () => {
+    /* الموجة 8 الخطوة 2 (أمر wave-8.md): سلوك
+     * الحذف نفسه على mk_* — إعلاناته
+     * ← 'deleted' (حالة نهائية
+     * حافطة للصفوف،
+     * بديل الأرشيف
+     * القديم)؛ وحفظه
+     * وتنبيهاته ورقمه
+     * المورد تُمسح. صف
+     * mk_vendor نفسه يبقى
+     * شاهد قبر لمفاتيح
+     * إعلاناته
+     * المحذوفة —
+     * الانحراف
+     * الموثق
+     * المقترح
+     * أندر
+     * الموجة
+     * (المواصفة
+     * الجديدة بلا
+     * إزالة دور
+     * مورد)؛
+     * الفرق
+     * الواحد:
+     * لا
+     * حالة
+     * 'removed'
+     * تُشتق
+     * للجلسة
+     * (الملف
+     * يبقى
+     * حياً
+     * للجلسة
+     * ؛التوثيق
+     * في
+     * التقرير). */
     const vendor = await activeVendorWithListings("remove1");
     const remove = await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
     expect(remove.status).toBe(200);
     const db = await rawDb(worker);
-    const profile = await db
-      .prepare("SELECT status, removed_at FROM supplier_profile WHERE id = ?")
-      .bind(vendor.profileId)
-      .first<{ status: string; removed_at: number | null }>();
-    expect(profile!.status).toBe("removed");
-    expect(profile!.removed_at).not.toBeNull();
-    // Every listing is archived and PRESERVED (never deleted).
+    // Every listing is delete-marked and PRESERVED (never row-deleted).
     const listings = await db
-      .prepare("SELECT id, status FROM supplier_listing WHERE supplier_profile_id = ? ORDER BY id")
-      .bind(vendor.profileId)
-      .all<{ id: string; status: string }>();
+      .prepare("SELECT id, status, deleted_at FROM mk_listing WHERE vendor_id = ? ORDER BY id")
+      .bind(vendor.vendorId)
+      .all<{ id: string; status: string; deleted_at: number | null }>();
     expect(listings.results).toHaveLength(2);
     for (const row of listings.results) {
-      expect(row.status).toBe("archived");
+      expect(row.status).toBe("deleted");
+      expect(row.deleted_at).not.toBeNull();
     }
+    // The vendor row itself stays as the FK tombstone.
+    const vendorRow = await db
+      .prepare("SELECT id FROM mk_vendor WHERE id = ?")
+      .bind(vendor.vendorId)
+      .first<{ id: string }>();
+    expect(vendorRow).not.toBeNull();
     // Public surfaces: the published listing is gone from browse and detail.
-    const browse = (await (await apiGet(worker, null, "/api/market/listings")).json()) as { count: number };
-    expect(browse.count).toBe(0);
-    const detail = await apiGet(worker, null, `/api/market/listings/${vendor.publishedListingId}`);
-    expect(detail.status).toBe(404);
+    const browse = (await (await apiGet(worker, null, "/api/market/v2/listings")).json()) as {
+      items: unknown[];
+    };
+    expect(browse.items).toHaveLength(0);
+    const detail = await apiGet(worker, null, `/api/market/v2/listing/${vendor.publishedListingId}`);
+    expect(detail.status).toBe(410); /* المواصفة: المحذوف «لم يعد متاحاً» 410. */
     // Audited.
     const auditRow = await db
       .prepare(
@@ -310,101 +399,101 @@ describe("G01 role lifecycle: supplier removal — «تُخفى إعلاناته
     expect(Number(auditRow!.n)).toBe(1);
   });
 
-  it("a removed supplier's OLD application stays frozen — archived listings are not revived or mutated", async () => {
+  it("a removed supplier's OLD application stays frozen — deleted listings are not revived or mutated", async () => {
     const vendor = await activeVendorWithListings("remove2");
     await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
-    /* Owner supplement §10.1-1 (2026-11-22): re-adding is a NEW application
-     * — the save below now creates a fresh profile (asserted in the re-add
-     * suite); this test pins that the OLD application itself stays frozen:
-     * its listings are never un-archived or mutated through their own paths. */
+    /* العالم الجديد: المسودة نفسها الإعلان
+     * مسح مع الإزالة فلا
+     * مسار تحرير له
+     * (requireOwnListing يرفض 404 للمحذوف)،
+     * والإزالة الثانية
+     * إمثالية
+     * صادقة
+     * (لا
+     * مؤشر
+     * removed
+     * يُفحصه —
+     * الانحراف الموثوق). */
     const update = await apiPost(
       worker,
       vendor.cookie,
-      `/api/market/vendor/listings/${vendor.draftListingId}`,
+      `/api/market/v2/vendor/listings/${vendor.draftListingId}`,
       { title: "تعديل بعد الإزالة مرفوض" },
     );
-    expect(update.status).toBe(409);
+    expect(update.status).toBe(404);
     const secondRemove = await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
-    expect(secondRemove.status).toBe(409);
+    expect(secondRemove.status).toBe(200);
     const db = await rawDb(worker);
     const oldListings = await db
-      .prepare("SELECT status FROM supplier_listing WHERE supplier_profile_id = ?")
-      .bind(vendor.profileId)
+      .prepare("SELECT status FROM mk_listing WHERE vendor_id = ?")
+      .bind(vendor.vendorId)
       .all<{ status: string }>();
     expect(oldListings.results).toHaveLength(2);
     for (const row of oldListings.results) {
-      expect(row.status).toBe("archived");
+      expect(row.status).toBe("deleted");
     }
   });
 });
 
 describe("G01 role re-add (owner supplement §10.1-1): a removed role is re-added as a NEW application", () => {
-  it("supplier re-add: a fresh application row, the archived history untouched, nothing restored", async () => {
+  it("supplier re-add: the profile row is completed again, the deleted history untouched, nothing restored", async () => {
+    /* الموجة 8 الخطوة 2: فرادة identity_id
+     * الوحيدة على mk_vendor تمنع ملفاً
+     * جديداً — الإعادة تكمل الملف القائم
+     * (تحديثاً) وتبدأ المورد من
+     * مكانه؛ والمحذوف يبقى محذوفاً
+     * (لا شيء يستعيده). الانحراف
+     * الموثوق المقترح: الجلسة ترى
+     * المورد حياً بعد الإزالة
+     * (لا حالة removed في
+     * العالم الجديد). */
     const vendor = await activeVendorWithListings("readd1");
     await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
-    // Re-add = a new application through the normal save path (201, new id).
-    const save = await apiPost(worker, vendor.cookie, "/api/market/vendor/profile", {
-      displayName: "مورد عاد بطلب جديد",
-      contactPhone: "+962790100001",
-      governorate: "عمان",
-      supplierType: "manufacturer",
-      deliveryOption: "delivery",
+    // Re-add = completing the vendor profile again through the normal save path.
+    const save = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/profile", {
+      displayName: "مورد عاد وثن جديد",
+      vendorType: "shop",
       termsAccepted: true,
-      workspaceId: vendor.workspaceId,
     });
-    expect(save.status).toBe(201);
-    const saved = (await save.json()) as {
-      profile: { id: string; status: string };
-      reapplied?: boolean;
-    };
-    expect(saved.profile.id).not.toBe(vendor.profileId);
-    expect(saved.profile.status).toBe("active"); // the NORMAL new-application flow (complete + terms)
-    expect(saved.reapplied).toBe(true);
+    expect(save.status).toBe(200);
     const db = await rawDb(worker);
-    // The OLD row stays archived history — exactly as it was.
-    const oldProfile = await db
-      .prepare("SELECT status, removed_at FROM supplier_profile WHERE id = ?")
-      .bind(vendor.profileId)
-      .first<{ status: string; removed_at: number | null }>();
-    expect(oldProfile!.status).toBe("removed");
-    expect(oldProfile!.removed_at).not.toBeNull();
+    // One row, completed again — no second vendor row is possible.
+    const vendorRows = await db
+      .prepare(
+        "SELECT id, display_name FROM mk_vendor WHERE identity_id = (SELECT id FROM network_identity WHERE email = ?)",
+      )
+      .bind("rv-readd1@example.test")
+      .all<{ id: string; display_name: string }>();
+    expect(vendorRows.results).toHaveLength(1);
+    expect(vendorRows.results[0]!.display_name).toBe("مورد عاد وثن جديد");
+    // The deleted history stays deleted — nothing is restored.
     const oldListings = await db
-      .prepare("SELECT status FROM supplier_listing WHERE supplier_profile_id = ?")
-      .bind(vendor.profileId)
+      .prepare("SELECT status FROM mk_listing WHERE vendor_id = ?")
+      .bind(vendor.vendorId)
       .all<{ status: string }>();
     expect(oldListings.results).toHaveLength(2);
     for (const row of oldListings.results) {
-      expect(row.status).toBe("archived"); // NOT restored — no permission revives
+      expect(row.status).toBe("deleted");
     }
-    // The old archived listing is NOT publicly revived by the re-add.
-    const detail = await apiGet(worker, null, `/api/market/listings/${vendor.publishedListingId}`);
-    expect(detail.status).toBe(404);
-    // The archived listing of the OLD application is still frozen for edits.
+    // The old deleted listing is NOT publicly revived by the re-add, nor editable.
+    const detail = await apiGet(worker, null, `/api/market/v2/listing/${vendor.publishedListingId}`);
+    expect(detail.status).toBe(410); /* المحذوف 410 لا 404 — مواصفة «لم يعد متاحاً». */
     const updateOld = await apiPost(
       worker,
       vendor.cookie,
-      `/api/market/vendor/listings/${vendor.draftListingId}`,
-      { title: "تحرير إعلان الأرشيف مرفوض" },
+      `/api/market/v2/vendor/listings/${vendor.draftListingId}`,
+      { title: "تحرير إعلان المحذوف مرفوض" },
     );
-    expect(updateOld.status).toBe(409);
-    // The NEW application starts from the beginning: a new listing is possible.
-    const createNew = await apiPost(worker, vendor.cookie, "/api/market/vendor/listings", {
+    expect(updateOld.status).toBe(404);
+    // The completed vendor starts from the beginning: a new draft listing is possible.
+    const createNew = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/listings", {
       title: "إعلان الطلب الجديد بعد الإعادة",
-      category: "packaging",
-      governorate: "عمان",
-      description: "وصف كافٍ للطول المطلوب في التحقق الخادمي للاختبار.",
-      contactType: "phone",
-      contactValue: "+962790100001",
-      pricing: { mode: "fixed", priceMicroJod: "700000", basis: { units: "4", unit: "حبة" } },
-      quantity: { unit: "حبة", minQuantityMilli: "4000", stepMilli: "4000", unpacked: true },
     });
     expect(createNew.status).toBe(201);
-    const auditRow = await db
-      .prepare(
-        "SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'supplier_role_reapplied' AND result = 'success'",
-      )
-      .first<{ n: number }>();
-    expect(Number(auditRow!.n)).toBe(1);
+    const newSession = (await (await apiGet(worker, vendor.cookie, "/api/auth/session")).json()) as {
+      vendor: { status: string } | null;
+    };
+    expect(newSession.vendor?.status).toBe("active");
   });
 
   it("driver re-add: a fresh draft application; the old bookings keep «مستخدم سابق»; approval is the normal admin flow", async () => {

@@ -26,6 +26,22 @@
         "warnings": []
       },
       {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/admin-market-tabs.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/admin-market.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
         "source": "<ROOT>/apps/prototype-web/client/src/styles/admin.css",
         "deprecations": [],
         "invalidOptionWarnings": [],
@@ -74,6 +90,118 @@
         "warnings": []
       },
       {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-contact.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-detail.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-editor-fields.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-editor.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-filters.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-install-invite.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-listing.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-loc.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-my-listings-quick.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-my-listings.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-notifications.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-saved.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market-verification.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
+        "source": "<ROOT>/apps/prototype-web/client/src/styles/market.css",
+        "deprecations": [],
+        "invalidOptionWarnings": [],
+        "parseErrors": [],
+        "errored": false,
+        "warnings": []
+      },
+      {
         "source": "<ROOT>/apps/prototype-web/client/src/styles/primitives.css",
         "deprecations": [],
         "invalidOptionWarnings": [],
@@ -106,7 +234,7 @@
         "warnings": []
       }
     ],
-    "raw": "[{\"source\":\"<ROOT>/apps/prototype-web/client/src/index.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/admin.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/brand-launch-splash.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/manage-finance.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/manage-op.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/manage-tracker.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/manage.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/primitives.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/privacy.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/theme-dark.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/vf-tokens.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]}]"
+    "raw": "[{\"source\":\"<ROOT>/apps/prototype-web/client/src/index.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/admin-market-tabs.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/admin-market.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/admin.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/brand-launch-splash.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/manage-finance.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/manage-op.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/manage-tracker.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/manage.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-contact.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-detail.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-editor-fields.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-editor.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-filters.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-install-invite.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-listing.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-loc.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-my-listings-quick.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-my-listings.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-notifications.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-saved.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market-verification.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/market.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":false,\"warnings\":[]},{\"source\":\"<ROOT>/apps/prototype-web/client/src/styles/primitives.css\",\"deprecations\":[],\"invalidOptionWarnings\":[],\"parseErrors\":[],\"errored\":fa"
   },
   {
     "label": "corpus-all",

@@ -1,0 +1,407 @@
+/**
+ * M-09 — تفاصيل الإعلان (سوق Micro — الموجة 3، أمر docs/market/orders/
+ * wave-3.md الخطوتان 3 و4؛ المواصفة M-09 والكونسبت §11): على /market/listing/:id
+ * بترتيب M-09 حرفياً — الشريط الفرعي (رجوع والمربع «تفاصيل الإعلان» وmore)،
+ * فالمعرض تحته والحفظ وحده فوق الصورة، فالوسوم والعنوان وسطر التعريف
+ * وتنبيه الحداثة الوحيد وبطاقة السعر ومعلومات التعامل وسطر المورد
+ * والخيارات والوصف والخصائص والمشابهة والسطر الثابت، وشريط التواصل
+ * الثابت أسفل الشاشة بلا TabBar تحته (قرار 7). المالك يرى إعلانه بأي حالة
+ * بإحصاءاته وشريط «تحديث سريع»/«عدّل» بدل التواصل وmore بها «شارك»
+ * وحده. غير المتاح → «لم يعد متاحاً» (بلا سبب) مع المشابهة وزر العودة.
+ * المشاهدات مرة لكل جلسة عميل لكل إعلان (مفتاح جلسة)؛ والرقم يُحفظ على
+ * الجهاز بعد أول ضغطة (MK-17) وتضغطاته التالية فورية. الأقسام الفرعية
+ * في marketListingParts.tsx (فصل DOC-034). النصوص من كتالوج mk.*.
+ *
+ * الخطوة 4 — المسارات الأربعة حيّة: M-12 (بوابة الضيف بورقة الدخول
+ * بعنوانها للفعل، والفعل المعلّق يُخزن في الجلسة فيُنفّذ بعد الدخول
+ * والعودة للشاشة نفسها) وM-13 (نصيحة الأمان قبل أول تواصل للحساب —
+ * «فهمت، تابع» يسجلها في الخادم ثم يستكمل الضغطة نفسها) وM-14 (البلاغ
+ * من الورقة وبعده يحل سطر «أبلغت عن هذا الإعلان.» مكانه في ورقة more)
+ * وM-15 (بعد عودة الظهور بعد مهلة الإعدادات تظهر ورقة الوصول مرة لكل
+ * إعلان في اليوم بعمان والإجابة تُرسل للخادم).
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useParams, useSearch } from "wouter";
+import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { t, tf } from "@/application/market/strings";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { Button, EmptyState } from "@/components/primitives";
+import {
+  Gallery,
+  GalleryViewer,
+  PriceCard,
+  KeyValueList,
+  SupplierHeader,
+  ContactBar,
+} from "@/components/market";
+import { MoreSheet, ShareSheet } from "@/components/market/MoreShareSheets";
+import { ReachabilitySheet, ReportSheet } from "@/components/market/ActionSheets";
+import { LoginSheet, SafetySheet, type LoginSheetAction } from "@/components/market/SafetyLoginSheets";
+import {
+  fetchListingDetail,
+  fetchOwnerListingDetail,
+  fetchSavedState,
+  fetchSimilarListings,
+  hasViewedThisSession,
+  markViewedThisSession,
+  readListingPhone,
+  registerListingView,
+  reportListingV2,
+  type BrowseListingCardDto,
+  type ListingDetailDto,
+  type OwnerListingDetailDto,
+} from "@/application/market";
+import {
+  FreshnessAlert,
+  IdentityLine,
+  OwnerQuickUpdateSheet,
+  OptionsSection,
+  DescriptionSection,
+  PropertiesSection,
+  SimilarStrip,
+  TagsRow,
+  OwnerStats,
+} from "./marketListingParts";
+import { useListingContactFlow } from "./marketListingContact";
+
+/** وضع المعاينة من رابط المحرر (?preview=1) — يكرَّم للمالك وحده. */
+function isOwnerPreview(search: string): boolean {
+  /* يتقبل الجزء أو الكل — وسيط الاختبار يمرر المسار كاملاً. */
+  const query = search.includes("?") ? search.slice(search.indexOf("?") + 1) : search;
+  try {
+    return new URLSearchParams(query).get("preview") === "1";
+  } catch {
+    return false;
+  }
+}
+
+type DetailState =
+  | { kind: "loading" }
+  | { kind: "ready"; detail: ListingDetailDto; owner: OwnerListingDetailDto | null }
+  | { kind: "gone" };
+
+export default function MarketListing() {
+  const { id = "" } = useParams<{ id: string }>();
+  const [location, navigate] = useLocation();
+  /* الموجة 4 (أمر wave-4.md الخطوة 4 — S-06): وضع المعاينة — يفتحه المحرر
+   * على «اعرض الإعلان كما سيظهر»؛ للمالك حصراً (مسودته): الشريط معطل
+   * بسطر «للمعاينة فقط.» بدل شريط المالك. */
+  const searchParams = useSearch();
+  const preview = isOwnerPreview(searchParams);
+  const { session, signIn } = useNetworkSession();
+  const [state, setState] = useState<DetailState>({ kind: "loading" });
+  const [similar, setSimilar] = useState<BrowseListingCardDto[]>([]);
+  const [saved, setSaved] = useState(false);
+  const [reported, setReported] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [login, setLogin] = useState<LoginSheetAction | null>(null);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [quickOpen, setQuickOpen] = useState(false);
+  /* الموجة 5 (أمر wave-5.md الخطوة 4): بعد التحديث السريع يُعاد قراءة
+   * التفاصيل بالنسخة الجديدة (tick يعيد تأثير التحميل نفسه). */
+  const [detailTick, setDetailTick] = useState(0);
+  const viewRegistered = useRef(false);
+  /* الخطوة 4 — ربط مسارات التواصل والنصيحة والوصول (M-12/M-13/M-14/M-15)
+   * في marketListingContact.ts (فصل DOC-034): نشط للجاهز غير المالك. */
+  const contactActive = state.kind === "ready" && state.owner === null;
+  const contact = useListingContactFlow(id, session.authenticated, contactActive, {
+    openLogin: setLogin,
+    savedToggled: next => setSaved(next),
+    openReportSheet: () => setReportOpen(true),
+  });
+
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
+   * شاشة»): عنوان M-09 الثابت من الكتالوج — عنوان الإعلان الحقيقي في
+   * h1 («تفاصيل الإعلان» هو سياق الشاشة نفسه mk.d.ctx_title). */
+  useEffect(() => {
+    document.title = t("mk.doc.listing");
+  }, []);
+
+  /* التحميل: الزائر التفاصيل العامة؛ والمسجل نقطة المالك (403 لغيره
+   * فيعود إلى العامة) — والمشابهة دائماً من القسم نفسه. الضيف هنا
+   * !authenticated — الجلسة كائن دوماً لذا لا تُقارن بnull. */
+  useEffect(() => {
+    setState({ kind: "loading" });
+    setSimilar([]);
+    viewRegistered.current = false;
+    let alive = true;
+    const loadDetail = !session.authenticated
+      ? fetchListingDetail(id).then(detail => ({ detail, owner: null as OwnerListingDetailDto | null }))
+      : fetchOwnerListingDetail(id)
+          .then(owner => ({ detail: owner.listing, owner }))
+          .catch(() =>
+            fetchListingDetail(id).then(detail => ({
+              detail,
+              owner: null as OwnerListingDetailDto | null,
+            })),
+          );
+    loadDetail
+      .then(result => {
+        if (alive) setState({ kind: "ready", ...result });
+      })
+      .catch(() => {
+        if (alive) setState({ kind: "gone" });
+      });
+    fetchSimilarListings(id)
+      .then(body => {
+        if (alive) setSimilar(body.items);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [id, session, detailTick]);
+
+  /* المشاهدات: مرة لكل جلسة عميل لكل إعلان — مفتاح جلسة لكل إعلان. */
+  useEffect(() => {
+    if (state.kind !== "ready" || viewRegistered.current) return;
+    viewRegistered.current = true;
+    if (!hasViewedThisSession(id)) {
+      markViewedThisSession(id);
+      void registerListingView(id).catch(() => undefined);
+    }
+  }, [state, id]);
+
+  /* حالة الحفظ للمسجل عند الجاهزية (الضيف لا يسألها). */
+  useEffect(() => {
+    if (!session.authenticated || state.kind !== "ready" || state.owner !== null) return;
+    fetchSavedState(id)
+      .then(body => setSaved(body.saved))
+      .catch(() => undefined);
+  }, [session, state, id]);
+
+  if (state.kind === "loading") {
+    return (
+      <section className="market-listing" data-testid="market-listing-loading">
+        <div className="market-detail__skeleton-gallery" aria-hidden="true" />
+        <div className="market-detail__skeleton-lines" aria-hidden="true" />
+      </section>
+    );
+  }
+
+  if (state.kind === "gone") {
+    return (
+      <section className="market-listing" data-testid="market-listing-gone">
+        <h1 className="market-screen-title">{t("mk.d.ctx_title")}</h1>
+        <EmptyState
+          title={t("mk.d.gone_title")}
+          action={<Button onClick={() => navigate("/market")}>{t("mk.d.gone_back")}</Button>}
+        />
+        <SimilarStrip items={similar} onOpen={listing => navigate(`/market/listing/${listing.id}`)} />
+      </section>
+    );
+  }
+
+  const d = state.detail;
+  const owner = state.owner;
+  const isOwner = owner !== null;
+  const shareText = `${d.title}، ${d.priceMode === "contact" ? t("mk.price.on_contact") : `${d.price ?? ""} ${t("mk.price.currency")}`}، على سوق Micro: ${location}`;
+  return (
+    <section className="market-listing" data-testid="market-listing">
+      <div className="market-detail-head">
+        <Button onClick={() => history.back()} aria-label={t("mk.nav.back")} data-testid="market-detail-back">
+          <MARKET_ICONS.chevron size={20} strokeWidth={1.5} aria-hidden="true" />
+        </Button>
+        <h1 className="market-detail-head__title">{t("mk.d.ctx_title")}</h1>
+        <Button
+          onClick={() => setMoreOpen(true)}
+          aria-label={t("mk.d.more")}
+          data-testid="market-detail-more"
+        >
+          <MARKET_ICONS.share size={20} strokeWidth={1.5} aria-hidden="true" />
+        </Button>
+      </div>
+
+      <Gallery
+        images={d.gallery}
+        categoryIcon={d.mainCategoryIcon}
+        overlays={{
+          start: isOwner ? null : (
+            <button
+              type="button"
+              className="market-detail__save"
+              aria-pressed={saved}
+              aria-label={tf("mk.card.save_aria", { العنوان: d.title })}
+              onClick={contact.saveGate}
+              data-testid="market-detail-save"
+            >
+              <MARKET_ICONS.save size={20} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          ),
+        }}
+        onOpenViewer={setViewerIndex}
+      />
+
+      <div className="market-detail__body">
+        <TagsRow detail={d} />
+        <h2 className="market-detail__title">{d.title}</h2>
+        <IdentityLine detail={d} now={Date.now()} />
+        <FreshnessAlert detail={d} />
+        {isOwner ? <OwnerStats stats={owner.stats} /> : null}
+        <div className="market-detail__price">
+          <PriceCard
+            data={{
+              priceMode: d.priceMode,
+              price: d.price,
+              priceNote: d.priceNote,
+              tiers: d.tiers,
+              unitId: d.unitId,
+              unitOther: d.unitOther,
+              minQty: d.minQty,
+              multiplier: d.multiplier,
+              kind: "product",
+            }}
+          />
+        </div>
+        <KeyValueList
+          variant="icon"
+          items={[
+            {
+              ariaKey: t("mk.d.loc_label"),
+              icon: MARKET_ICONS.mapPin,
+              children: d.areaName === null ? d.cityName : `${d.areaName}، ${d.cityName}`,
+            },
+            {
+              ariaKey: t("mk.d.avail_label"),
+              icon: MARKET_ICONS.availability,
+              children:
+                d.availability === "on_order"
+                  ? t("mk.d.avail_on_order")
+                  : d.availability === "busy"
+                    ? t("mk.d.avail_busy")
+                    : d.availability === "out_of_stock"
+                      ? t("mk.d.avail_out")
+                      : t("mk.d.avail_available"),
+            },
+          ]}
+        />
+        <div className="market-detail__supplier">
+          <SupplierHeader
+            displayName={d.vendor.displayName}
+            verified={d.vendor.verified}
+            vendorType={d.vendor.vendorType}
+            memberSince={d.vendor.memberSince}
+            otherPublishedCount={isOwner ? 0 : d.vendor.otherPublishedCount}
+            onOpenOtherListings={isOwner ? undefined : () => navigate(`/market?vendor=${d.vendor.id}`)}
+          />
+        </div>
+        <OptionsSection detail={d} />
+        <DescriptionSection detail={d} />
+        <PropertiesSection detail={d} />
+        <SimilarStrip items={similar} onOpen={listing => navigate(`/market/listing/${listing.id}`)} />
+        <p className="market-fixed-line">{t("mk.d.broker_note")}</p>
+      </div>
+
+      {isOwner && !preview ? (
+        <div className="market-owner-bar">
+          {/* الموجة 5 (أمر wave-5.md الخطوة 4): «تحديث سريع» يفتح ورقة S-02 —
+           * يسري فوراً ويُحتسب تأكيداً للتوفر ثم تُعاد قراءة التفاصيل. */}
+          <Button onClick={() => setQuickOpen(true)} data-testid="market-owner-quick-update">
+            {t("mk.d.quick_update")}
+          </Button>
+          {/* «عدّل» ينقل إلى محرر النشر الجديد S-05 بوضع التعديل. */}
+          <Button
+            onClick={() => navigate(`/market/vendor/listing/${id}/edit`)}
+            data-testid="market-owner-edit"
+          >
+            {t("mk.d.edit")}
+          </Button>
+        </div>
+      ) : (
+        <ContactBar
+          placement="sticky"
+          channels={d.hasWhatsapp ? ["call", "whatsapp"] : ["call"]}
+          primaryChannel={d.preferredChannel}
+          canCall
+          label={d.vendor.displayName}
+          message=""
+          /* الرقم المحفوظ أو المُعاد آخراً (المفتاح يُعيد تركيب الشريط عند
+           * رقم جديد فيظهر سطره فوراً — MK-17). */
+          savedNumber={contact.revealedPhone ?? readListingPhone(id)}
+          key={contact.revealedPhone ?? "known"}
+          onBeforeOpen={contact.onBeforeOpen}
+          gate={contact.contactGate}
+          /* وضع المعاينة (S-06): الزران معطلان والسطر «للمعاينة فقط.». */
+          disabled={preview}
+          status={preview ? { text: t("mk.ed.preview_only") } : null}
+        />
+      )}
+
+      <GalleryViewer
+        open={viewerIndex !== null}
+        images={d.gallery}
+        initialIndex={viewerIndex ?? 0}
+        title={d.title}
+        onClose={() => setViewerIndex(null)}
+      />
+      <MoreSheet
+        open={moreOpen}
+        onDismiss={() => setMoreOpen(false)}
+        onShare={() => {
+          setMoreOpen(false);
+          setShareOpen(true);
+        }}
+        /* ورقة more للمالك فيها «شارك» وحده — بلا صفوف البلاغ (الخطوة 3)،
+         * وللمشتري بوابة البلاغ (M-14: ضيف → ورقة الدخول). */
+        onReport={
+          isOwner
+            ? undefined
+            : () => {
+                setMoreOpen(false);
+                contact.reportGate();
+              }
+        }
+        reported={reported}
+      />
+      <ShareSheet open={shareOpen} onDismiss={() => setShareOpen(false)} shareText={shareText} />
+      {/* الموجة 5: ورقة S-02 من شريط المورد في M-09 (أمر wave-5.md الخطوة 4). */}
+      {isOwner ? (
+        <OwnerQuickUpdateSheet
+          detail={d}
+          owner={owner}
+          open={quickOpen}
+          onDismiss={() => setQuickOpen(false)}
+          onSaved={() => {
+            setQuickOpen(false);
+            setDetailTick(tick => tick + 1);
+          }}
+        />
+      ) : null}
+      <ReportSheet
+        open={reportOpen}
+        onDismiss={() => setReportOpen(false)}
+        listingCaption={`${tf("mk.d.ad_no", { الرقم: d.listingNo })} · ${d.title}`}
+        onSubmit={async (reason, details) => {
+          await reportListingV2(id, { reason, ...(details !== null ? { details } : {}) });
+          setReported(true);
+          setReportOpen(false);
+        }}
+      />
+      {login !== null ? (
+        <LoginSheet
+          open
+          onDismiss={() => setLogin(null)}
+          action={login}
+          onSignIn={() => {
+            setLogin(null);
+            signIn(location);
+          }}
+        />
+      ) : null}
+      {contact.safetyChannel !== null ? (
+        <SafetySheet open onDismiss={contact.onSafetyDismiss} onConfirm={contact.onSafetyConfirm} />
+      ) : null}
+      {contact.reachOpen && contactActive ? (
+        <ReachabilitySheet
+          open
+          onDismiss={contact.onReachDismiss}
+          listingTitle={d.title}
+          onSubmit={contact.onReachSubmit}
+        />
+      ) : null}
+    </section>
+  );
+}

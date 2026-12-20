@@ -1,0 +1,76 @@
+/* سوق Micro v2 — ورقة دعوة الشاشة الرئيسية S-10 (الموجة 6، أمر
+ * docs/market/orders/wave-6.md الخطوة 3؛ المواصفة S-10 والكونسبت §19.1):
+ * أنماط ورقة marketInstallInviteSheet.tsx — الأيقونة والعنوان والنص،
+ * وخطوات iPhone الثلاث، وزر «أضف الآن» (أندرويد مع نافذة التثبيت)،
+ * وخطوة قائمة المتصفح ⋮، وزر «ليس الآن» النصي. القيم كلها من رموز vf
+ * القائمة (لا hex خام) و320 بلا تمرير أفقي. فصل DOC-034. */
+
+.market-inv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block-end: var(--space-3);
+}
+.market-inv__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-card);
+  background: var(--vf-surface);
+  color: var(--vf-clay-interactive);
+}
+.market-inv__title {
+  margin: 0;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-section-size);
+  font-weight: var(--vf-text-section-weight);
+  line-height: var(--vf-text-section-line);
+}
+.market-inv__body {
+  margin: 0;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  line-height: var(--vf-text-body-line);
+}
+
+/* خطوات iPhone الثلاث (زر المشاركة ثم «إضافة إلى الشاشة الرئيسية» ثم الفتح). */
+.market-inv__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  line-height: var(--vf-text-body-line);
+}
+
+/* زر «أضف الآن» (أندرويد مع النافذة) — primary في market-contact.css. */
+.market-inv__actions {
+  display: flex;
+  flex-direction: column;
+}
+
+/* خطوة قائمة المتصفح ⋮ (أندرويد بلا النافذة). */
+.market-inv__menu-step {
+  margin: 0;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  line-height: var(--vf-text-body-line);
+}
+
+/* «ليس الآن» — زر نصي (variant=text). */
+.market-inv__not-now {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--vf-radius-control, 10px);
+  background: transparent;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
+  font-weight: 500;
+  cursor: pointer;
+}

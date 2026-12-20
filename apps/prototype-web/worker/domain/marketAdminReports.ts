@@ -1,0 +1,133 @@
+/**
+ * بلاغات السوق للإدارة (سوق Micro — الموجة 7، أمر docs/market/orders/wave-7.md
+ * الخطوة 1؛ الكونسبت §18.1 والمواصفة 8.1 و9.2): قائمة البلاغات المفتوحة
+ * (السبب والإعلان والتاريخ)، وتفاصيل البلاغ (الإعلان والتفاصيل المكتوبة
+ * والمبلّغ معرّفاً بحسابه — رابط صفحة الشخص في الإدارة لا بالاسم المعروض
+ * للمستخدم)، وقراره ({result: action_taken | no_violation, note?}) يكتب
+ * mk_report.status/decision_note/decided_by/decided_at ثم notifyReportResult
+ * بنص 9.2 الحرفي — idempotent (قرار البلاغ المحسوم 409 بلا تغيير).
+ *
+ * البلاغ وحده لا يغيّر الإعلان (MK-28) — الإيقاف فعل مستقل تستدعيه الواجهة
+ * من نقطة الخطوة 1 نفسها. مدخل نقي بلا HTTP — الاستدعاء من
+ * api/marketAdminV2.ts (المدير وحده) والاختبارات.
+ */
+
+import type { Db } from "../db/db.ts";
+import { HttpError } from "../http.ts";
+import { notifyReportResult, type ReportDecision } from "./marketReportResult.ts";
+
+/** صف قائمة البلاغ — السبب والإعلان والتاريخ (أمر الخطوة 1). */
+export interface AdminReportRow {
+  id: number;
+  reason: string;
+  listingId: string;
+  listingTitle: string;
+  listingNo: number;
+  listingStatus: string;
+  reporterIdentityId: string;
+  /** حساب المبلّغ (رابط صفحة الشخص في الإدارة) — لا الاسم المعروض للمستخدم. */
+  reporterEmail: string;
+  createdAt: number;
+  status: string;
+}
+
+/** تفاصيل البلاغ — مع تفاصيل المبلّغ المكتوبة (الاختيارية الإلزامية لـ«سبب آخر»). */
+export interface AdminReportDetail extends AdminReportRow {
+  details: string | null;
+  decidedAt: number | null;
+  decisionNote: string | null;
+}
+
+interface ReportQueryRow {
+  id: number;
+  reason: string;
+  listing_id: string;
+  listing_title: string | null;
+  listing_no: number;
+  listing_status: string;
+  reporter_identity_id: string;
+  reporter_email: string;
+  created_at: number;
+  status: string;
+  details: string | null;
+  decided_at: number | null;
+  decision_note: string | null;
+}
+
+const REPORT_SELECT =
+  "SELECT r.id, r.reason, r.listing_id, r.details, r.status, r.created_at, r.decided_at, r.decision_note, " +
+  "l.title AS listing_title, l.listing_no, l.status AS listing_status, " +
+  "i.id AS reporter_identity_id, i.email AS reporter_email " +
+  "FROM mk_report r JOIN mk_listing l ON l.id = r.listing_id " +
+  "JOIN network_identity i ON i.id = r.reporter_identity_id ";
+
+function toRow(row: ReportQueryRow): AdminReportRow {
+  return {
+    id: Number(row.id),
+    reason: row.reason,
+    listingId: String(row.listing_id),
+    listingTitle: row.listing_title ?? "",
+    listingNo: Number(row.listing_no),
+    listingStatus: row.listing_status,
+    reporterIdentityId: String(row.reporter_identity_id),
+    reporterEmail: row.reporter_email,
+    createdAt: Number(row.created_at),
+    status: row.status,
+  };
+}
+
+/** GET /reports — البلاغات (المفتوحة أولاً ثم الأحدث؛ المحسومة بعدها). */
+export async function adminReportsList(db: Db, onlyOpen: boolean): Promise<AdminReportRow[]> {
+  const rows = await db
+    .prepare(
+      `${REPORT_SELECT} ${onlyOpen ? "WHERE r.status = 'open'" : ""} ` +
+        "ORDER BY (r.status = 'open') DESC, r.created_at DESC LIMIT 100",
+    )
+    .all<ReportQueryRow>();
+  return rows.results.map(toRow);
+}
+
+/** GET /reports/:id — تفاصيل البلاغ الواحد. */
+export async function adminReportDetail(db: Db, reportId: number): Promise<AdminReportDetail> {
+  const row = await db.prepare(`${REPORT_SELECT} WHERE r.id = ?`).bind(reportId).first<ReportQueryRow>();
+  if (row === null) throw new HttpError(404, "not_found", { reason: "report_not_found" });
+  return {
+    ...toRow(row),
+    details: row.details === null ? null : String(row.details),
+    decidedAt: row.decided_at === null ? null : Number(row.decided_at),
+    decisionNote: row.decision_note === null ? null : String(row.decision_note),
+  };
+}
+
+/** قرار البلاغ — {result, note?} (أمر الخطوة 1) ثم notifyReportResult (9.2 حرفياً). */
+export async function decideReport(
+  db: Db,
+  reportId: number,
+  result: ReportDecision,
+  note: string | null,
+  adminIdentityId: string,
+  now: number,
+): Promise<{ status: string; notified: boolean }> {
+  const row = await db
+    .prepare("SELECT id, status FROM mk_report WHERE id = ?")
+    .bind(reportId)
+    .first<{ id: number; status: string }>();
+  if (row === null) throw new HttpError(404, "not_found", { reason: "report_not_found" });
+  if (row.status !== "open") {
+    /* idempotent: البلاغ المحسوم لا يُحسم مرتين ← 409 ولا تغيير. */
+    throw new HttpError(409, "conflict", { reason: `report_status_${row.status}` });
+  }
+  const updated = await db
+    .prepare(
+      "UPDATE mk_report SET status = ?, decision_note = ?, decided_by = ?, decided_at = ? " +
+        "WHERE id = ? AND status = 'open'",
+    )
+    .bind(result, note, adminIdentityId, now, reportId)
+    .run();
+  if (Number(updated.meta?.changes ?? 0) !== 1) {
+    throw new HttpError(409, "conflict", { reason: "report_status_changed" });
+  }
+  /* تنبيه المبلّغ بنص 9.2 الحرفي (idempotent بـ notified_at وdedupe_key). */
+  const outcome = await notifyReportResult(db, { reportId, decision: result }, now);
+  return { status: result, notified: outcome.notified };
+}

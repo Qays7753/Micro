@@ -1,0 +1,138 @@
+/* سوق Micro v2 — الموجة 2: ورقة المدينة والمنطقة M-08 (قسمة market.css
+ * بأمر المالك 15/12/2026 — الفصل لا الإرساء): البحث المثبت في الأعلى،
+ * والنتائج المسطحة «خلدا · عمان» بإبراز body-strong (market-loc-match)،
+ * وعناوين الحروف مثبتة عند التمرير، والنافذة المقصوصة فوق ارتفاع الصف
+ * الثابت 48px — فوق الرموز القائمة وحدها.
+ */
+
+/* -- الموجة 2: ورقة المدينة والمنطقة M-08 -----------------------------------
+ * البحث مثبت في الأعلى، والنتائج المسطحة «خلدا · عمان» بإبراز body-strong
+ * (market-loc-match)، وعناوين الحروف مثبتة عند التمرير، والنافذة المقصوصة
+ * فوق ارتفاع الصف الثابت 48px. */
+.market-loc-search {
+  padding: 0 var(--space-4) var(--space-2);
+}
+.market-loc-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--radius-control);
+  background: var(--vf-canvas);
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+}
+.market-loc-scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+.market-loc-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-4) var(--space-4);
+}
+.market-loc-city {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: none;
+  background: none;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  text-align: start;
+  cursor: pointer;
+}
+.market-loc-city:disabled {
+  color: var(--vf-ink-tertiary);
+  cursor: default;
+}
+.market-loc-city__name {
+  color: var(--vf-ink);
+  font-weight: 600;
+}
+.market-loc-city__caption {
+  flex: 1;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-loc-city__count {
+  flex: none;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-loc-city__forward {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-body-size);
+}
+.market-loc-page-head {
+  display: flex;
+}
+.market-loc-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: calc(var(--space-2) * -1);
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--vf-ink-secondary);
+  cursor: pointer;
+}
+.market-loc-group-title {
+  margin: var(--space-3) 0 0;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-label-size);
+  font-weight: 600;
+}
+.market-loc-letter {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-1) 0;
+  background: var(--vf-surface);
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-loc-flat {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-height: 48px;
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: none;
+  background: none;
+  color: var(--vf-ink);
+  font-size: var(--vf-text-body-size);
+  text-align: start;
+  cursor: pointer;
+}
+.market-loc-flat__city {
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-caption-size);
+}
+.market-loc-match {
+  color: var(--vf-ink);
+  font-weight: 700;
+}
+.market-loc-empty {
+  margin: var(--space-4) 0;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-body-size);
+}
+.market-loc-selected {
+  padding: var(--space-2) var(--space-4);
+  background: none;
+}
+.market-loc-show-empty {
+  margin: var(--space-3) 0 var(--space-4);
+}
+.market-loc-virtual {
+  position: relative;
+}

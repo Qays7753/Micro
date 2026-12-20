@@ -27,6 +27,7 @@ import { nowMs } from "../clock.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
+import { processMarketFreshness } from "../application/market/freshness.ts";
 
 /** The exact header name (lowercase on the wire). */
 export const SCHEDULED_TOKEN_HEADER = "x-scheduled-token";
@@ -79,6 +80,13 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   }
   // The SAME tick the admin manual fallback and the in-process `scheduled`
   // handler run — no second implementation, no drift.
-  const summary = await runDeliveryScheduledTick(ctx.env.DB, nowMs());
-  return jsonResponse({ ok: true, summary });
+  // الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 2): نبضة حداثة السوق تُشغّل
+  // بعد نبضة التوصيل مباشرة — نفس التوكن والباب بلا بنية أو سر جديد،
+  // وبلا مساس بمنطق التوصيل (عزل النبضتين مسألة ترتيب لا اعتماد).
+  const now = nowMs();
+  const summary = await runDeliveryScheduledTick(ctx.env.DB, now);
+  /* الموجة 5: نبضة حداثة السوق بعد نبضة التوصيل — العقد القديم (summary
+   * = ملخص التوصيل) محفوظ حرفياً، وملخص السوق أخٌ جديد بجواره. */
+  const marketFreshness = await processMarketFreshness(ctx.env.DB, now);
+  return jsonResponse({ ok: true, summary, marketFreshness });
 }

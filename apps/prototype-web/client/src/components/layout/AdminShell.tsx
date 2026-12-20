@@ -60,7 +60,11 @@ const SIDEBAR_SECTIONS: readonly {
   {
     id: "market",
     label: "السوق",
-    items: [{ href: "/admin/market/review", label: "مراجعة السوق", testid: "admin-nav-market-review" }],
+    /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 2، نفس-الـPR 19/12/2026):
+     * الشاشة الجديدة /admin/market تأخذ مكان المسار القديم في تنقل
+     * الإدارة. الموجة 8 (أمر wave-8.md): القديم حُذف نهائياً — الخطوة 1
+     * حوّلت مساراته القديمة تحويلاً دائماً وهذه هي شاشة السوق الوحيدة. */
+    items: [{ href: "/admin/market", label: "مراجعة السوق", testid: "admin-nav-market-review" }],
   },
   {
     id: "delivery",

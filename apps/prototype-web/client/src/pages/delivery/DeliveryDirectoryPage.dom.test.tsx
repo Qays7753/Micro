@@ -150,10 +150,16 @@ describe("O-01/V-01 دليل السائقين", () => {
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.directory.mockResolvedValue(result());
     render(<DeliveryDirectoryPage />);
-    await waitFor(() => expect(screen.getByTestId("o01-count").textContent).toBe("2 سائقاً"));
+    /* مهلة مرفوعة إلى 5 ثوانٍ (كان فشل CI 50482184876 طفيفاً هنا: مهلة
+     * waitFor الافتراضية ثانية واحدة لا تكفي تحت حمل الـCI — لا تغيير سلوك). */
+    await waitFor(() => expect(screen.getByTestId("o01-count").textContent).toBe("2 سائقاً"), {
+      timeout: 5000,
+    });
     serviceMocks.directory.mockResolvedValueOnce(result({ total: 0, levels: [] }));
     fireEvent.change(screen.getByTestId("o01-filter-from"), { target: { value: "عمان" } });
-    await waitFor(() => expect(screen.getByText("لا يوجد سائقون بهذه الفلاتر.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("لا يوجد سائقون بهذه الفلاتر.")).toBeTruthy(), {
+      timeout: 5000,
+    });
     expect(serviceMocks.directory).toHaveBeenLastCalledWith(expect.objectContaining({ from: "عمان" }));
   });
 });

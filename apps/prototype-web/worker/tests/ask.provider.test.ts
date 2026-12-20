@@ -136,14 +136,11 @@ describe("§5.1 + أ-2: availability and the bounded authorized scope", () => {
     const vendor = await signInAs(worker, { sub: "askp-sup", email: "askp-sup@example.test" });
     await grantAskConsent(worker, vendor.cookieHeader);
     const workspaceId = await createWorkspace(worker, vendor.cookieHeader, "مشروع مورد السؤال");
-    await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    /* الموجة 8 الخطوة 2: المورد من mk_vendor عبر S-03. */
+    await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد السؤال",
-      contactPhone: "+962790600001",
-      governorate: "عمان",
-      supplierType: "manufacturer",
-      deliveryOption: "delivery",
+      vendorType: "manufacturer",
       termsAccepted: true,
-      workspaceId,
     });
     askMock.nextResult = { answerText: "لا إعلانات بعد.", citedFactIds: ["vendor.total_listings"] };
     const response = await apiPost(worker, vendor.cookieHeader, "/api/ask", { question: "كم إعلانًا عندي؟" });
@@ -307,11 +304,13 @@ describe("§5.4/§5.5: no write before confirmation, none on failure — the ask
     askMock.nextResult = { answerText: "لا حجوزات هذا الأسبوع.", citedFactIds: ["owner.weekly_bookings"] };
     const db = await rawDb(worker);
     /* 4ب (08/12/2026): سطح الكتابة المراقب على دفتر v2 الحي — كان يقرأ
-     * جدولي v1 المسقطين فيهبط الاختبار بخطأ «جدول غير موجود». */
+     * جدولي v1 المسقطين فيهبط الاختبار بخطأ «جدول غير موجود».
+     * الموجة 8 (أمر wave-8.md الخطوة 4): supplier_listing غادر مع مخطط
+     * السوق القديم في ترحيل 0038 — المراقب الحي على الجداول الحية وحدها. */
     const tables = [
       "delivery_booking",
       "delivery_booking_event",
-      "supplier_listing",
+      "mk_listing",
       "operation",
       "ledger_entry",
       "network_audit_event",

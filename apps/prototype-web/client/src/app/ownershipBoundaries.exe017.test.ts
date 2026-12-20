@@ -13,8 +13,20 @@
  * الموثقة هنا هي عقد، لا تساهل: كل استثناء يسجل ملفه وسببه.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+
+function readdirSyncMarketPages(): string[] {
+  const dir = fileURLToPath(new URL("../pages/market/", import.meta.url));
+  try {
+    return readdirSync(dir)
+      .filter(name => name.endsWith(".tsx") && !name.includes(".test."))
+      .map(name => readFileSync(join(dir, name), "utf8"));
+  } catch {
+    return [readRepoFile("../pages/Market.tsx")];
+  }
+}
 
 function readRepoFile(relative: string): string {
   return readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8");
@@ -126,21 +138,27 @@ describe("EXE-017 — حدود الملكية التقنية (خريطة الم�
   });
 
   it("السوق: خدمات شبكة فقط — بلا أي لمس لخدمات Manage أو تخزينه المحلي (EX-D18)", () => {
-    const market = readRepoFile("../pages/Market.tsx");
-    expect(market.includes("usePrototypeServices")).toBe(false);
-    expect(market.includes("@/storage/local/")).toBe(false);
-    /* Post-Group 6 Wave 2 (DOC-041، 2026-11-21): أُضيف @/application/input —
-     * منقّط الأرقام ASCII الصرف (بلا تخزين ولا خدمة Manage) لفلتر «أقصى حد
-     * أدنى للطلب» (Q49/Q146)؛ حد الملكية نفسه بلا مساس. */
-    const allowedNetworkHomes = [
-      "@/application/market",
-      "@/application/network",
-      "@/application/delivery",
-      "@/application/input",
-    ];
-    const applicationImports = [...market.matchAll(/from "(@\/application\/[^"]+)"/g)].map(match => match[1]);
-    for (const imported of applicationImports) {
-      expect(allowedNetworkHomes.some(home => imported.startsWith(home))).toBe(true);
+    /* الموجة 1 (سوق Micro — أمر wave-1.md الخطوة 4): الشاشة القديمة
+     * Market.tsx حُذفت، وحد الملكية يسري على شاشات التصفح الجديدة كلها
+     * تحت pages/market/ (وحد المخزن المستثنى الموثق: عمليات البحث الأخيرة
+     * على الجهاز في application/market/marketRecentSearches.ts — نطاق
+     * M-16 الموثق، لا خدمة ولا تخزين Micro المالي). */
+    const marketFiles = readdirSyncMarketPages();
+    for (const market of marketFiles) {
+      expect(market.includes("usePrototypeServices")).toBe(false);
+      expect(market.includes("@/storage/local/")).toBe(false);
+      const allowedNetworkHomes = [
+        "@/application/market",
+        "@/application/network",
+        "@/application/delivery",
+        "@/application/input",
+      ];
+      const applicationImports = [...market.matchAll(/from "(@\/application\/[^"]+)"/g)].map(
+        match => match[1],
+      );
+      for (const imported of applicationImports) {
+        expect(allowedNetworkHomes.some(home => imported.startsWith(home))).toBe(true);
+      }
     }
     /* مدخل النقل والتوصيل الحالي: حوار الترويسة — بلا خدمات أو كتابة. */
     const header = readRepoFile("../components/layout/AppHeader.tsx");

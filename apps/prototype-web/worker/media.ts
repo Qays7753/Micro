@@ -12,7 +12,14 @@ import { HttpError } from "./http.ts";
 import { newId, type Db, type RuntimeEnv } from "./db/db.ts";
 
 export type MediaPurpose =
-  "market_listing_media" | "driver_evidence" | "driver_vehicle_proof" | "driver_photo";
+  | "market_listing_media"
+  | "driver_evidence"
+  | "driver_vehicle_proof"
+  | "driver_photo"
+  /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 1؛ S-04 / §14.4): وثيقة
+   * توثيق المورد — صورة السجل التجاري أو رخصة المهن، مرفوعة بقواعد
+   * الرفع نفسها ولا يُعاد رابطها بعد الإرسال (§23.14 — القراءة للإدارة). */
+  | "market_vendor_document";
 
 export interface MediaObjectRow {
   id: string;
@@ -23,6 +30,8 @@ export interface MediaObjectRow {
   size_bytes: number;
   status: "pending" | "approved" | "rejected";
   created_at: number;
+  /** بصمة المحتوى SHA-256 (الموجة 4/0034) — null للصفوف الأقدم. */
+  content_hash?: string | null;
 }
 
 function bucket(env: RuntimeEnv<Env>): R2Bucket {
@@ -53,6 +62,10 @@ export async function storeMedia(
   }
   const key = `media/${owner.purpose}/${randomObjectKeySegment()}`;
   await bucket(env).put(key, file.bytes, { httpMetadata: { contentType: file.contentType } });
+  /* بصمة المحتوى SHA-256 (سوق Micro — الموجة 4/ترحيل 0034): منع تكرار
+   * الإعلان يقارن غلاف الإعلان المرسَل بأغلفة إعلانات المورّد الفعّالة —
+   * تُحسب هنا لكل رفع (كل الأغراض؛ العمود قابل للفراغ للصفوف الأقدم). */
+  const contentHash = await sha256Hex(file.bytes);
   const row: MediaObjectRow = {
     id: newId("med", randomToken),
     r2_key: key,
@@ -62,11 +75,12 @@ export async function storeMedia(
     size_bytes: file.bytes.byteLength,
     status: "pending",
     created_at: now,
+    content_hash: contentHash,
   };
   await db
     .prepare(
-      "INSERT INTO media_object (id, r2_key, owner_identity_id, purpose, content_type, size_bytes, status, created_at) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO media_object (id, r2_key, owner_identity_id, purpose, content_type, size_bytes, status, created_at, content_hash) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(
       row.id,
@@ -77,9 +91,21 @@ export async function storeMedia(
       row.size_bytes,
       row.status,
       now,
+      contentHash,
     )
     .run();
   return row;
+}
+
+/** SHA-256 للبايتات (WebCrypto — workerd والاختبار المحلي معاً). */
+async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const view = new Uint8Array(digest);
+  let hex = "";
+  for (const byte of view) {
+    hex += byte.toString(16).padStart(2, "0");
+  }
+  return hex;
 }
 
 export async function findMedia(db: Db, mediaId: string): Promise<MediaObjectRow | null> {
@@ -123,27 +149,23 @@ export async function deleteMedia(env: RuntimeEnv<Env>, db: Db, media: MediaObje
 }
 
 /**
- * Is this media object publicly readable? Only when it is gallery/cover media
- * attached to a listing whose CURRENT public copy is published (OD-04/OD-09)
- * AND the owning supplier profile is currently approved — the SAME composite
- * gate the listing browse/detail paths enforce (api/market.ts). Phase F
- * (reviewer 3): a suspended vendor's listing detail 404s, so their imagery
- * must not stay publicly readable by media id.
- */
+ * الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 2: التبديل):
+ * وسائط إعلانات السوق المنشورة قابلة للقراءة العامة
+ * عندي مديا أي وصلت إلى إعلان منشور في السوق الجديد
+ * (mk_listing_media ← mk_listing) — والحالة published هي البوابة
+ * المركبة نفسها التي يفرضها التصفحُ/التفاصيل الجديدة.
+ * بوابة حالة media_object القديمة ماتت مع تدفق
+ * موافقة الصور القديم (لا حالة مورد
+ * في العالم الجديد، وقاعدة فارغة لا
+ * صفوف قديمة تحملها). */
 export async function isPubliclyAttachedListingMedia(db: Db, mediaId: string): Promise<boolean> {
   const row = await db
     .prepare(
-      "SELECT l.status AS listing_status, m.status AS media_status, p.status AS profile_status " +
-        "FROM listing_media lm JOIN supplier_listing l ON l.id = lm.listing_id " +
-        "JOIN media_object m ON m.id = lm.media_id JOIN supplier_profile p ON p.id = l.supplier_profile_id " +
+      "SELECT l.status AS listing_status " +
+        "FROM mk_listing_media lm JOIN mk_listing l ON l.id = lm.listing_id " +
         "WHERE lm.media_id = ? LIMIT 1",
     )
     .bind(mediaId)
     .first<Record<string, unknown>>();
-  return (
-    row !== null &&
-    String(row.listing_status) === "approved_for_publish" &&
-    String(row.media_status) === "approved" &&
-    String(row.profile_status) === "approved"
-  );
+  return row !== null && String(row.listing_status) === "published";
 }

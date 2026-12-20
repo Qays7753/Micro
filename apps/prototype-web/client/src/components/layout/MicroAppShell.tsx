@@ -18,7 +18,10 @@ import { BottomNav } from "@/components/layout/BottomNav";
 import { PwaInstallControl } from "@/pwa/PwaInstallControl";
 import { PwaRuntimeNotice } from "@/pwa/PwaRuntimeNotice";
 
-/* §4 بند ٥: مسارات عنوانها h1 هو نفسه تسمية التنقل — الترويسة تعرض الاسم وحده */
+/* §4 بند ٥: مسارات عنوانها h1 هو نفسه تسمية التنقل — الترويسة تعرض الاسم وحده.
+ * الموجة 1 (سوق Micro): شاشات التصفح M-01 إلى M-04 وM-16 تحمل مربعها h1
+ * داخل الصفحة فتُخفى تسمية الترويسة عنها (بادئة القسم الديناميكي معها). */
+const CONTEXT_REPEATS_H1_PREFIXES = ["/market/category/", "/market/search"];
 const CONTEXT_REPEATS_H1 = new Set([
   "/finance",
   /* M5.4: صفحة المالية القديمة تقاعدت من المقعد — صفحة مانج P-30 تحمل
@@ -30,8 +33,12 @@ const CONTEXT_REPEATS_H1 = new Set([
   "/suppliers",
   "/cash",
   "/market",
+  "/market/categories",
+  "/market/search",
+  "/market/search/panel",
   "/market/vendor",
-  "/market/review",
+  /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1): /market/review صار
+   * إحالة لحظية إلى /admin/market فسقط من هنا بنمط v1 نفسه (لا ترويسة). */
   /* الجزء 4ب (08/12/2026 — ملحق م.2): مدخلات عدم تكرار v1 الثلاثة
    * (/delivery و/delivery/drivers و/delivery/review) سقطت مع صفحاتها —
    * مساراتها صارت إحالات لحظية إلى v2 فلا تُعرض ترويسة لها أبدًا. */
@@ -156,7 +163,12 @@ function ShellContent({ location, children }: { location: string; children: Reac
     <div className="micro-app" data-route-kind={routeKind} data-keyboard-open={isKeyboardOpen} dir="rtl">
       <AppHeader
         contextLabel={
-          isSetup ? "تأسيس محلي" : CONTEXT_REPEATS_H1.has(pathname) ? null : getNavigationLabel(location)
+          isSetup
+            ? "تأسيس محلي"
+            : CONTEXT_REPEATS_H1.has(pathname) ||
+                CONTEXT_REPEATS_H1_PREFIXES.some(prefix => pathname.startsWith(prefix))
+              ? null
+              : getNavigationLabel(location)
         }
         accountComplete={accountComplete}
         hasDriverRole={hasDriverRole}

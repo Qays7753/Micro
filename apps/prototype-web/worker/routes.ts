@@ -34,7 +34,7 @@ import {
   type RouteContext,
   type RouteHandler,
 } from "./router.ts";
-import { registerMarketRoutes } from "./routes.market.ts";
+import { registerMarketV2Routes } from "./routes.market.v2.ts";
 import {
   cancelDriverDraft,
   cancelSupplierDraft,
@@ -401,7 +401,7 @@ export function buildRouter(): ApiRouter {
     "api/admin/listing-view/:id",
     authedRoute((ctx, auth) => adminListingView(ctx, auth)),
   );
-  registerMarketRoutes(router);
+  registerMarketV2Routes(router);
   registerDeliveryRoutes(router);
   // Delivery v2 foundation (plan part 2أ) — every party-facing route is
   // fail-closed behind the delivery_v2 flag (closed until 4ج) inside the

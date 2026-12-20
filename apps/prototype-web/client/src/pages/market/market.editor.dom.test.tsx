@@ -1,0 +1,753 @@
+/** @vitest-environment jsdom */
+/**
+ * سوق Micro v2 — الموجة 4 (أمر docs/market/orders/wave-4.md الخطوة 5):
+ * فحوص محرر النشر S-05/S-06 (jsdom) — الخطوات الثلاث («التالي» يتحقق ثم
+ * يحفظ ثم ينتقل و«احفظ كمسودة» بلا تحقق والأخطاء تحت الحقول والتمرير
+ * إلى أولها)، المعاينة (البطاقة وزر العرض الكامل وزر النشر بحسب الثقة
+ * وخطه)، S-07 بأزراره الثلاثة، S-08 بالحالتين (الحد والتكرار)، S-03
+ * (الاسم المقترح والأنواع السبعة والشروط وورقة «اقرأ الشروط» بإصدارها)،
+ * حقول النوع تظهر وتختفي بحسب القسم، الانقطاع (الشعاع والتعطيل والمسودة
+ * على الجهاز)، وحذف/إيقاف أثناء التعديل؛ و«320 بلا تمرير أفقي» محروس
+ * بفحص CSS. الـAPI محاكى عند حد النقل.
+ */
+import React from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import MarketEditor from "@/pages/market/MarketEditor";
+
+const wouterState = vi.hoisted(() => ({ path: "/market/vendor/new", params: {} as Record<string, string> }));
+vi.mock("wouter", () => ({
+  useLocation: () => [wouterState.path, (to: string) => (wouterState.path = to)],
+  useParams: () => wouterState.params,
+  useSearch: () => "",
+}));
+vi.mock("@/app/useNetworkSession", () => ({
+  useNetworkSession: () => sessionState,
+}));
+const sessionState = vi.hoisted(() => ({
+  session: { authenticated: true },
+  loading: false,
+  failed: false,
+  refresh: async () => undefined,
+  signIn: (returnTo: string) => {
+    window.location.assign(`/api/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`);
+  },
+  signOutAndRefresh: async () => undefined,
+}));
+
+const fetchMock = vi.fn();
+
+function jsonResponse(data: unknown, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: new Headers({ "content-type": "application/json" }),
+    json: async () => data,
+    text: async () => JSON.stringify(data),
+    clone() {
+      return this;
+    },
+  } as unknown as Response;
+}
+
+/* ─── بيانات ثابتة متسقة عبر الاختبارات (ذاكرة المراجع وحدة مشتركة) ─── */
+
+const CATEGORIES = [
+  {
+    id: 1,
+    parentId: null,
+    nameFull: "التغليف والتعبئة",
+    nameShort: "التغليف",
+    icon: "Package",
+    kind: "product",
+    sort: 1,
+    listingCount: 5,
+  },
+  {
+    id: 10,
+    parentId: 1,
+    nameFull: "علب وصناديق كرتون",
+    nameShort: "علب كرتون",
+    icon: "Package",
+    kind: "product",
+    sort: 1,
+    listingCount: 3,
+  },
+  {
+    id: 3,
+    parentId: null,
+    nameFull: "الصيانة والتركيب",
+    nameShort: "الصيانة",
+    icon: "Wrench",
+    kind: "service",
+    sort: 3,
+    listingCount: 4,
+  },
+  {
+    id: 30,
+    parentId: 3,
+    nameFull: "صيانة أفران",
+    nameShort: "أفران",
+    icon: "Wrench",
+    kind: "service",
+    sort: 1,
+    listingCount: 2,
+  },
+  {
+    id: 5,
+    parentId: null,
+    nameFull: "أخرى",
+    nameShort: "أخرى",
+    icon: "Package",
+    kind: null,
+    sort: 5,
+    listingCount: 1,
+  },
+];
+
+const REF_CATEGORIES = {
+  categories: [
+    {
+      id: 1,
+      properties: [
+        {
+          id: 101,
+          name: "المادة",
+          values: [
+            { id: 1011, value: "كرتون مقوى" },
+            { id: 1012, value: "كرتون عادي" },
+          ],
+        },
+      ],
+    },
+    { id: 3, properties: [] },
+    { id: 5, properties: [] },
+  ],
+};
+
+const CITIES = {
+  cities: [
+    {
+      id: 1,
+      nameAr: "عمان",
+      nameLatin: "Amman",
+      areas: [
+        { id: 11, nameAr: "خلدا", nameLatin: "Khalda" },
+        { id: 12, nameAr: "صويلح", nameLatin: "Sweileh" },
+      ],
+    },
+    { id: 2, nameAr: "الزرقاء", nameLatin: "Zarqa", areas: [{ id: 21, nameAr: "الوسط", nameLatin: null }] },
+  ],
+};
+
+function profilePayload(overrides: Record<string, unknown> = {}) {
+  return {
+    vendor: {
+      displayName: "شركة النور للتغليف",
+      vendorType: "manufacturer",
+      termsVersion: "2026-12-16",
+      verifiedStatus: "none",
+      verifiedReason: null,
+      trustLevel: "new",
+      memberSince: 1_735_000_000_000,
+    },
+    suggestedDisplayName: "مشروعي الأول",
+    terms: {
+      version: "2026-12-16",
+      sections: [{ title: "ما هذا السوق", body: "سوق Micro يعرض إعلانات الموردين." }],
+    },
+    activeListings: 0,
+    activeListingsLimit: 50,
+    lastListingTemplate: null,
+    ...overrides,
+  };
+}
+
+const GALLERY = [{ mediaId: "md_1", sort: 0, kind: "cover", url: "/media/cover.jpg" }];
+
+function draftListing(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "lst_9",
+    listingNo: 20931,
+    status: "draft",
+    revisionStatus: "none",
+    rejectionReason: null,
+    publishedAt: null,
+    hasPendingRevision: false,
+    title: "كراتين شحن مضلعة 40×30 سم",
+    description: "كراتين شحن قوية بمقاسات متعددة تناسب التغليف الصناعي.",
+    categoryId: 1,
+    subcategoryId: 10,
+    kind: null,
+    condition: "new",
+    madeInJordan: true,
+    propertyValueIds: [1011],
+    priceMode: "fixed",
+    price: "12.500",
+    priceNote: null,
+    unitId: "carton",
+    unitOther: null,
+    minQty: "10",
+    multiplier: "1",
+    tiers: [],
+    availability: "available",
+    options: [],
+    cityId: 1,
+    areaId: 11,
+    deliveryMode: "deliver",
+    deliverCityIds: [1, 2],
+    servesCityIds: [],
+    paymentMethods: ["cash"],
+    contactPhone: "0791234567",
+    whatsappMode: "none",
+    whatsappPhone: null,
+    preferredChannel: "call",
+    contactHours: { always: true, days: null, from: null, to: null },
+    ...overrides,
+  };
+}
+
+/** موجّه المحاكاة: الردود الافتراضية مع نقاط فشل تمر حسب الاختبار. */
+function editorRoutes(
+  overrides: { profile?: unknown; draftStatus?: number; submitStatus?: number; submitBody?: unknown } = {},
+) {
+  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    if (url === "/api/market/v2/vendor/profile" && method === "GET") {
+      return jsonResponse(overrides.profile ?? profilePayload());
+    }
+    if (url === "/api/market/v2/categories") return jsonResponse({ categories: CATEGORIES });
+    if (url === "/api/market/ref/categories") return jsonResponse(REF_CATEGORIES);
+    if (url === "/api/market/ref/cities") return jsonResponse(CITIES);
+    if (url === "/api/market/v2/vendor/listings" && method === "POST") {
+      return jsonResponse({ listing: draftListing(), gallery: GALLERY }, 201);
+    }
+    if (url === "/api/market/v2/vendor/listings/lst_9" && method === "GET") {
+      if (overrides.draftStatus !== undefined)
+        return jsonResponse({ error: { code: "gone" } }, overrides.draftStatus);
+      return jsonResponse({ listing: draftListing(), gallery: GALLERY });
+    }
+    if (url === "/api/market/v2/vendor/listings/lst_9" && method === "POST") {
+      return jsonResponse({ listing: draftListing(), gallery: GALLERY });
+    }
+    if (url === "/api/market/v2/vendor/listings/lst_9/submit" && method === "POST") {
+      if (overrides.submitStatus !== undefined) {
+        return jsonResponse(
+          overrides.submitBody ?? { error: { code: "gone", details: {} } },
+          overrides.submitStatus,
+        );
+      }
+      return jsonResponse({
+        listing: {
+          id: "lst_9",
+          listingNo: 20931,
+          status: "pending",
+          revisionStatus: "none",
+          publishedAt: null,
+        },
+      });
+    }
+    if (url.startsWith("/api/market/v2/vendor/listings/") && url.endsWith("/media") && method === "POST") {
+      return jsonResponse({ gallery: GALLERY });
+    }
+    if (url === "/api/media?purpose=market_listing_media" && method === "POST") {
+      return jsonResponse({ media: { id: "md_new" } });
+    }
+    return jsonResponse({ error: { code: "not_implemented" } }, 404);
+  };
+}
+
+function postCalls(pathPart: string): number {
+  return fetchMock.mock.calls.filter(([input, init]) => {
+    const url = String(input);
+    return url.includes(pathPart) && (init?.method ?? "GET") === "POST";
+  }).length;
+}
+
+async function renderEditor(at: { path?: string; params?: Record<string, string> } = {}) {
+  wouterState.path = at.path ?? "/market/vendor/new";
+  wouterState.params = at.params ?? {};
+  render(<MarketEditor />);
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+  });
+}
+
+/** التقاط صورة واحدة عبر السلسلة الحقيقية (تصغير→رفع→إلحاق). */
+async function pickOnePhoto() {
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  expect(input).toBeTruthy();
+  fireEvent.change(input, {
+    target: { files: [new File([new Uint8Array([137, 80, 78, 71])], "cover.jpg", { type: "image/jpeg" })] },
+  });
+  await waitFor(
+    () => {
+      expect(screen.getByTestId("market-photo-tile")).toBeTruthy();
+    },
+    { timeout: 3000 },
+  );
+}
+
+/** القسم حاضر كقيمة — الأقسام والمراجع حُمّلت كلها. */
+async function categoryReady(fragment: string) {
+  await waitFor(
+    () => {
+      expect(screen.getByTestId("market-editor-category").textContent).toContain(fragment);
+    },
+    { timeout: 3000 },
+  );
+}
+
+/** الذهاب من خطوة كاملة إلى التيالية عبر «التالي». */
+async function advanceFrom(step: 1 | 2 | 3) {
+  fireEvent.click(screen.getByTestId("market-editor-next"));
+  await waitFor(
+    () => {
+      expect(screen.getByTestId(`market-editor-step-${step}`)).toBeTruthy();
+    },
+    { timeout: 3000 },
+  );
+}
+
+/** الانتقال إلى المعاينة — العنوان h1 «المعاينة» وجسمها جاهز. */
+async function advanceToPreview() {
+  fireEvent.click(screen.getByTestId("market-editor-next"));
+  await waitFor(
+    () => {
+      expect(screen.getByTestId("market-editor-preview")).toBeTruthy();
+    },
+    { timeout: 3000 },
+  );
+}
+
+async function reachPreview(routes = editorRoutes()) {
+  fetchMock.mockImplementation(routes);
+  await renderEditor({ path: "/market/vendor/listing/lst_9/edit", params: { id: "lst_9" } });
+  await waitFor(() => {
+    expect((screen.getByTestId("market-editor-title") as HTMLInputElement).value).toContain("كراتين");
+  });
+  await categoryReady("علب وصناديق كرتون");
+  await advanceFrom(2);
+  await advanceFrom(3);
+  await advanceToPreview();
+}
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+  window.HTMLElement.prototype.scrollIntoView = vi.fn();
+  sessionStorage.clear();
+  Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("S-05 المحرر — البنية والخطوات الثلاث", () => {
+  it("الضيف: بوابة الدخول (M-12 في موجته)", async () => {
+    sessionState.session.authenticated = false;
+    await renderEditor();
+    expect(screen.getByTestId("market-editor-gate")).toBeTruthy();
+    sessionState.session.authenticated = true;
+  });
+
+  it("الرأس: «الخطوة 1 من 3» وشريط التقدم بأربعة أجزاء و«التالي» و«احفظ كمسودة»", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    expect(screen.getByTestId("market-editor-step-1")).toBeTruthy();
+    expect(screen.getByTestId("market-step-progress")).toBeTruthy();
+    expect(screen.getByTestId("market-editor-next")).toBeTruthy();
+    expect(screen.getByTestId("market-editor-save-draft")).toBeTruthy();
+    expect(screen.getByText("احفظ كمسودة")).toBeTruthy();
+    expect(screen.getByText("التالي")).toBeTruthy();
+  });
+
+  it("«التالي» يتحقق من الخطوة الحالية وحدها: الأخطاء تحت الحقول والتمرير إلى أولها وبلا حفظ", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    fireEvent.click(screen.getByTestId("market-editor-next"));
+    /* الأخطاء الحرفية من الكتالوج — تحت الحقول. */
+    expect((await screen.findByTestId("market-field-error-photos")).textContent).toBe(
+      "أضف صورة واحدة على الأقل.",
+    );
+    expect(screen.getByTestId("market-field-error-title").textContent).toBe(
+      "اكتب عنواناً من 8 أحرف على الأقل.",
+    );
+    expect(screen.getByTestId("market-field-error-description").textContent).toBe(
+      "اكتب وصفاً من 20 حرفاً على الأقل.",
+    );
+    expect(screen.getAllByText("اختر القسم.").length).toBeGreaterThanOrEqual(1);
+    /* التمرير إلى أول خطأ (23.17). */
+    expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+    /* بلا حفظ: لا إنشاء مسودة إطلاقاً. */
+    expect(postCalls("/api/market/v2/vendor/listings")).toBe(0);
+    expect(screen.getByTestId("market-editor-step-1")).toBeTruthy();
+  });
+
+  it("«التالي» يحفظ المسودة ثم ينتقل (ح08) — والثالثة تنقل إلى المعاينة", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor({ path: "/market/vendor/listing/lst_9/edit", params: { id: "lst_9" } });
+    await waitFor(() => {
+      expect((screen.getByTestId("market-editor-title") as HTMLInputElement).value).toContain("كراتين");
+    });
+    await categoryReady("علب وصناديق كرتون");
+    await advanceFrom(2);
+    expect(postCalls("/api/market/v2/vendor/listings/lst_9")).toBeGreaterThanOrEqual(1);
+    await advanceFrom(3);
+    await advanceToPreview();
+  });
+
+  it("«احفظ كمسودة» يحفظ بلا تحقق (المسودة تقبل النقص) ثم يغلق إلى S-01 على تبويب مسودات", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    fireEvent.click(screen.getByTestId("market-editor-save-draft"));
+    await waitFor(() => {
+      /* الموجة 5 (أمر wave-5.md الخطوة 4): الإغلاق إلى S-01 على تبويب
+       * «مسودات» بدل مساحة المورد القديمة. */
+      expect(wouterState.path).toBe("/market/vendor?tab=drafts");
+    });
+    /* إنشاء ثم حفظ — والجسم الفارغ مقبول (المسودة تقبل النقص). */
+    expect(postCalls("/api/market/v2/vendor/listings")).toBeGreaterThanOrEqual(1);
+  });
+
+  it("التعديل يفتح المحرر معبأً: العنوان والوصف والرقم والقيم، والعنوان «عدّل الإعلان · الخطوة 1 من 3»", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor({ path: "/market/vendor/listing/lst_9/edit", params: { id: "lst_9" } });
+    await waitFor(() => {
+      expect(screen.getByTestId("market-editor-step-1")).toBeTruthy();
+      expect((screen.getByTestId("market-editor-title") as HTMLInputElement).value).toContain("كراتين");
+    });
+    expect((screen.getByTestId("market-editor-title") as HTMLInputElement).value).toBe(
+      "كراتين شحن مضلعة 40×30 سم",
+    );
+    expect((screen.getByTestId("market-editor-description") as HTMLTextAreaElement).value).toContain(
+      "كراتين شحن قوية",
+    );
+    await categoryReady("علب وصناديق كرتون");
+  });
+});
+
+describe("S-05 — حقول النوع تظهر وتختفي بحسب القسم", () => {
+  it("قسم منتجات: الحالة و«صنع في الأردن» في الخطوة 1 والوحدة وأقل طلب في الثانية و«يوصّل إلى» في الثالثة", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    /* اختيار القسم عبر ورقة الأقسام: رئيسي له فرعية → صفحة الفروع. */
+    fireEvent.click(screen.getByTestId("market-editor-category"));
+    await screen.findByTestId("market-categories-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-category-main-1"));
+    await screen.findByTestId("market-category-sub-10", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-category-sub-10"));
+    await categoryReady("علب وصناديق كرتون");
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-categories-sheet")).toBeNull();
+    });
+    /* منتج: الحالة وصنع في الأردن ظاهران، وسؤال النوع غائب. */
+    expect(screen.getByTestId("market-editor-condition-new")).toBeTruthy();
+    expect(screen.getByTestId("market-editor-made-in-jordan")).toBeTruthy();
+    expect(screen.queryByTestId("market-editor-kind-product")).toBeNull();
+    fireEvent.click(screen.getByTestId("market-editor-condition-new"));
+    /* بلا الحالة: الخطوة 2 لا الوحدة ولا أقل طلب. */
+    expect(screen.queryByTestId("market-editor-unit")).toBeNull();
+    /* خصائص القسم (حتى 3): خاصية «المادة» عبر ورقة الاختيار الواحد. */
+    fireEvent.click(screen.getByTestId("market-editor-property-101"));
+    await screen.findByTestId("market-property-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-choice-1011"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-property-sheet")).toBeNull();
+    });
+    await pickOnePhoto();
+    fireEvent.change(screen.getByTestId("market-editor-title"), {
+      target: { value: "كراتين شحن مضلعة 40×30 سم" },
+    });
+    fireEvent.change(screen.getByTestId("market-editor-description"), {
+      target: { value: "كراتين شحن قوية بمقاسات متعددة تناسب التغليف الصناعي." },
+    });
+    await advanceFrom(2);
+    expect(screen.getByTestId("market-editor-unit")).toBeTruthy();
+    expect(screen.getByTestId("market-editor-min-qty")).toBeTruthy();
+    expect(screen.getByTestId("market-editor-multiplier")).toBeTruthy();
+    /* الخطوة 2 تُملأ لتنقلك للثالثة: تسعير ثابت + وحدة + سعر + أقل طلب. */
+    fireEvent.click(screen.getByTestId("market-editor-price-mode-fixed"));
+    fireEvent.click(screen.getByTestId("market-editor-unit"));
+    await screen.findByTestId("market-unit-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-choice-carton"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-unit-sheet")).toBeNull();
+    });
+    fireEvent.change(screen.getByTestId("market-editor-min-qty"), { target: { value: "10" } });
+    fireEvent.change(screen.getByTestId("market-editor-price"), { target: { value: "12.5" } });
+    fireEvent.click(screen.getByTestId("market-editor-availability-available"));
+    await advanceFrom(3);
+    /* الخطوة 3 لمنتج: التوصيل «يوصّل» و«يوصّل إلى» — لا «يخدم في». */
+    fireEvent.click(screen.getByTestId("market-editor-delivery-deliver"));
+    expect(screen.getByTestId("market-editor-deliver-to")).toBeTruthy();
+    expect(screen.queryByTestId("market-editor-serves-in")).toBeNull();
+  });
+
+  it("قسم خدمات: بلا حالة ولا وحدة — و«يخدم في» في الثالثة و«متاح/مشغول» في الثانية", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    fireEvent.click(screen.getByTestId("market-editor-category"));
+    await screen.findByTestId("market-categories-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-category-main-3"));
+    await screen.findByTestId("market-category-sub-30", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-category-sub-30"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-categories-sheet")).toBeNull();
+    });
+    /* خدمة: لا الحالة ولا صنع في الأردن. */
+    expect(screen.queryByTestId("market-editor-condition-new")).toBeNull();
+    expect(screen.queryByTestId("market-editor-made-in-jordan")).toBeNull();
+    await pickOnePhoto();
+    fireEvent.change(screen.getByTestId("market-editor-title"), {
+      target: { value: "صيانة أفران غاز داخل عمان" },
+    });
+    fireEvent.change(screen.getByTestId("market-editor-description"), {
+      target: { value: "صيانة أفران الغاز والكهرباء في المنزل خلال يوم عمل واحد." },
+    });
+    await advanceFrom(2);
+    /* الخطوة 2 لخدمة: بلا وحدة ولا أقل طلب؛ والتوفر «متاح/مشغول». */
+    expect(screen.queryByTestId("market-editor-unit")).toBeNull();
+    expect(screen.queryByTestId("market-editor-min-qty")).toBeNull();
+    expect(screen.getByTestId("market-editor-availability-available")).toBeTruthy();
+    expect(screen.getByTestId("market-editor-availability-busy")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("market-editor-price-mode-fixed"));
+    fireEvent.change(screen.getByTestId("market-editor-price"), { target: { value: "15" } });
+    fireEvent.click(screen.getByTestId("market-editor-availability-available"));
+    await advanceFrom(3);
+    /* الخطوة 3 لخدمة: «يخدم في» — بلا توصيل ولا «يوصّل إلى». */
+    expect(screen.getByTestId("market-editor-serves-in")).toBeTruthy();
+    expect(screen.queryByTestId("market-editor-deliver-to")).toBeNull();
+    expect(screen.queryByTestId("market-editor-delivery-deliver")).toBeNull();
+  });
+
+  it("«أخرى» وحدها تسأل «منتج أم خدمة؟» (قرار 20) — والملء يحدد الحقول", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    fireEvent.click(screen.getByTestId("market-editor-category"));
+    await screen.findByTestId("market-categories-sheet", {}, { timeout: 3000 });
+    /* «أخرى» بلا فروع: الاختيار يغلق فوراً (2.2.5). */
+    fireEvent.click(screen.getByTestId("market-category-main-5"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-categories-sheet")).toBeNull();
+    });
+    expect(screen.getByTestId("market-editor-kind-product")).toBeTruthy();
+    expect(screen.getByTestId("market-editor-kind-service")).toBeTruthy();
+  });
+});
+
+describe("S-06 المعاينة والنشر", () => {
+  it("البطاقة كما ستظهر وزر «اعرض الإعلان كما سيظهر» يفتح M-09 بوضع المعاينة", async () => {
+    await reachPreview();
+    expect(screen.getByText("هكذا يظهر إعلانك.")).toBeTruthy();
+    expect(screen.getByText("في السوق")).toBeTruthy();
+    expect(screen.getByTestId("market-card")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("market-editor-open-full"));
+    await waitFor(() => {
+      expect(wouterState.path).toBe("/market/listing/lst_9?preview=1");
+    });
+  });
+
+  it("مورد جديد: زر «إرسال للمراجعة» وخطه؛ والنجاح ✓ ثم الإغلاق إلى S-01 على تبويب قيد المراجعة", async () => {
+    await reachPreview();
+    expect(screen.getByTestId("market-editor-publish").textContent).toContain("إرسال للمراجعة");
+    expect(screen.getByText("نراجع الإعلانات عادةً خلال ساعات، وسنبلغك فور النشر.")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("market-editor-publish"));
+    await waitFor(() => {
+      expect((screen.getByTestId("market-editor-publish") as HTMLButtonElement).textContent).toContain("✓");
+    });
+    expect(postCalls("/api/market/v2/vendor/listings/lst_9/submit")).toBe(1);
+    /* الموجة 5 (أمر wave-5.md الخطوة 4): الإغلاق بعد النجاح إلى S-01 على تبويب
+     * الحالة الجديدة — غير الموثوق يرسل للمراجعة ف?tab=review (الخطوة 5
+     * أضافت قياسه؛ الموثوق يُقاس في حالته أدناه). */
+    await waitFor(
+      () => {
+        expect(wouterState.path).toBe("/market/vendor?tab=review");
+      },
+      { timeout: 3000 },
+    );
+  });
+
+  it("مورد موثوق: زر «انشر» وخطه «سيظهر إعلانك في السوق فوراً»", async () => {
+    const trustedRoutes = editorRoutes({
+      profile: profilePayload({
+        vendor: {
+          displayName: "شركة النور للتغليف",
+          vendorType: "manufacturer",
+          termsVersion: "2026-12-16",
+          verifiedStatus: "verified",
+          verifiedReason: null,
+          trustLevel: "trusted",
+          memberSince: 1_735_000_000_000,
+        },
+      }),
+    });
+    await reachPreview(trustedRoutes);
+    expect(screen.getByTestId("market-editor-publish").textContent).toContain("انشر");
+    expect(screen.getByText("سيظهر إعلانك في السوق فوراً.")).toBeTruthy();
+    /* الموجة 5 (الخطوة 5): الموثوق ينشر فوراً فالإغلاق إلى ?tab=published. */
+    fireEvent.click(screen.getByTestId("market-editor-publish"));
+    await waitFor(
+      () => {
+        expect(wouterState.path).toBe("/market/vendor?tab=published");
+      },
+      { timeout: 3000 },
+    );
+  });
+
+  it("التكرار (S-08): 409 بمعرّفه → «لديك إعلان مطابق.» و«افتح الإعلان»", async () => {
+    await reachPreview(
+      editorRoutes({
+        submitStatus: 409,
+        submitBody: {
+          error: {
+            code: "listing_duplicate",
+            details: { listing: { id: "lst_dup", listingNo: 20900, title: "كراتين شحن مضلعة 40×30 سم" } },
+          },
+        },
+      }),
+    );
+    fireEvent.click(screen.getByTestId("market-editor-publish"));
+    expect(await screen.findByTestId("market-duplicate-sheet", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("لديك إعلان مطابق.")).toBeTruthy();
+    /* العنوان المطابق يظهر في الورقة (وقد يظهر أيضاً في بطاقة المعاينة). */
+    expect(screen.getAllByText("كراتين شحن مضلعة 40×30 سم").length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getByTestId("market-duplicate-open"));
+    await waitFor(() => {
+      expect(wouterState.path).toBe("/market/listing/lst_dup");
+    });
+  });
+
+  it("الحد (S-08): عند بلوغ حد الإعلانات من الملف → «وصلت إلى حد الإعلانات.» و«افتح إعلاناتي»", async () => {
+    fetchMock.mockImplementation(editorRoutes({ profile: profilePayload({ activeListings: 50 }) }));
+    await renderEditor();
+    expect(await screen.findByTestId("market-limit-sheet", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("وصلت إلى حد الإعلانات.")).toBeTruthy();
+    expect(screen.getByText(/لديك 50 إعلاناً فعالاً، وهو الحد/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("market-limit-open-mine"));
+    await waitFor(() => {
+      expect(wouterState.path).toBe("/market/vendor");
+    });
+  });
+
+  it("حذف/إيقاف أثناء التعديل: «لم يعد هذا الإعلان متاحاً للتعديل.» وزر «ارجع إلى إعلاناتي»", async () => {
+    await reachPreview(editorRoutes({ submitStatus: 410 }));
+    fireEvent.click(screen.getByTestId("market-editor-publish"));
+    await waitFor(() => {
+      expect(screen.getByTestId("market-editor-unavailable")).toBeTruthy();
+    });
+    expect(screen.getByText("لم يعد هذا الإعلان متاحاً للتعديل.")).toBeTruthy();
+    fireEvent.click(screen.getByText("ارجع إلى إعلاناتي"));
+    await waitFor(() => {
+      expect(wouterState.path).toBe("/market/vendor");
+    });
+  });
+
+  it("الانقطاع: الشعاع «أنت غير متصل» وتعطيل الإرسال والمسودة تُحفظ على الجهاز", async () => {
+    await reachPreview();
+    Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true });
+    fireEvent(window, new Event("offline"));
+    expect(
+      await screen.findByText(/أنت غير متصل\. نحفظ إعلانك على هذا الجهاز/, {}, { timeout: 3000 }),
+    ).toBeTruthy();
+    expect(screen.getByText("يحتاج اتصالاً بالإنترنت.")).toBeTruthy();
+    expect((screen.getByTestId("market-editor-publish") as HTMLButtonElement).disabled).toBe(true);
+    /* المسودة على الجهاز (sessionStorage) — يكتبها انتقال الانقطاع نفسه
+     * (ح30)، وتُمسح عند عودة الاتصال. */
+    await waitFor(() => {
+      expect(sessionStorage.getItem("micro.market.editor-draft.v1")).not.toBeNull();
+    });
+    Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
+    fireEvent(window, new Event("online"));
+    await waitFor(() => {
+      expect(sessionStorage.getItem("micro.market.editor-draft.v1")).toBeNull();
+    });
+  });
+});
+
+describe("S-07 الخروج وS-03 بيانات المورد", () => {
+  it("S-07: «✕» بتغييرات غير محفوظة → الأزرار الثلاثة، و«تابع التعديل» يبقي و«تجاهل التغييرات» يغلق", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    /* تغيير واحد يجعل المحرر قذراً. */
+    fireEvent.change(screen.getByTestId("market-editor-title"), { target: { value: "كراتين شحن" } });
+    fireEvent.click(screen.getByText("إغلاق"));
+    expect(await screen.findByTestId("market-exit-sheet", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("لديك تغييرات لم تُحفظ.")).toBeTruthy();
+    expect(screen.getByTestId("market-exit-save")).toBeTruthy();
+    expect(screen.getByTestId("market-exit-continue")).toBeTruthy();
+    expect(screen.getByTestId("market-exit-discard")).toBeTruthy();
+    /* «تابع التعديل»: تُغلق الورقة ويبقى المحرر. */
+    fireEvent.click(screen.getByTestId("market-exit-continue"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-exit-sheet")).toBeNull();
+    });
+    expect(screen.getByTestId("market-editor-step-1")).toBeTruthy();
+    /* «تجاهل التغييرات»: يُغلق بلا حفظ. */
+    fireEvent.click(screen.getByText("إغلاق"));
+    await screen.findByTestId("market-exit-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-exit-discard"));
+    await waitFor(() => {
+      expect(wouterState.path).toBe("/market/vendor");
+    });
+    expect(postCalls("/api/market/v2/vendor/listings")).toBe(0);
+  });
+
+  it("S-03: بلا مورد تفتح ورقة البداية — الاسم المقترح والأنواع السبعة والشروط وورقة الشروط بإصدارها", async () => {
+    fetchMock.mockImplementation(editorRoutes({ profile: profilePayload({ vendor: null }) }));
+    await renderEditor();
+    expect(await screen.findByTestId("market-vendor-profile-sheet", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("بيانات المورد")).toBeTruthy();
+    expect(screen.getByText("تظهر على كل إعلاناتك.")).toBeTruthy();
+    /* الاسم معبأ من المشروع (§14.2). */
+    expect((screen.getByTestId("market-vendor-name-input") as HTMLInputElement).value).toBe("مشروعي الأول");
+    /* الأنواع السبعة كلها. */
+    for (const id of [
+      "manufacturer",
+      "importer",
+      "distributor",
+      "wholesaler",
+      "shop",
+      "local_maker",
+      "service_provider",
+    ]) {
+      expect(screen.getByTestId(`market-vendor-type-${id}`)).toBeTruthy();
+    }
+    /* «اقرأ الشروط» → الورقة الثانية بالإصدار. */
+    fireEvent.click(screen.getByTestId("market-terms-open"));
+    expect(await screen.findByTestId("market-terms-sheet", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByText("شروط السوق")).toBeTruthy();
+    expect(screen.getByTestId("market-terms-body").textContent).toContain("الإصدار 2026-12-16");
+    /* بلا شروط: «وافق على الشروط لتنشر.» */
+    fireEvent.click(screen.getByTestId("market-vendor-profile-save"));
+    expect(await screen.findByText("وافق على الشروط لتنشر.", {}, { timeout: 3000 })).toBeTruthy();
+    /* مع النوع والشروط: «تابع» → حفظ الملف ثم تغلق. */
+    fireEvent.click(screen.getByTestId("market-vendor-type-manufacturer"));
+    fireEvent.click(screen.getByTestId("market-vendor-terms-check"));
+    fireEvent.click(screen.getByTestId("market-vendor-profile-save"));
+    await waitFor(() => {
+      expect(postCalls("/api/market/v2/vendor/profile")).toBe(1);
+    });
+  });
+});
+
+describe("320 بلا تمرير أفقي (فحص CSS)", () => {
+  const fieldsCss = readFileSync("client/src/styles/market-editor-fields.css", "utf8");
+  const editorCss = readFileSync("client/src/styles/market-editor.css", "utf8");
+
+  it("شبكة الصور بأعمدة minmax(0,1fr) — وعمودان تحت 360", () => {
+    expect(fieldsCss).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(fieldsCss).toContain("@media (max-width: 359px)");
+    expect(fieldsCss).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+  });
+
+  it("أوقات «من/إلى» تتجاور بلا عرض ثابت يفيض، والمعاينة بعرض عمود الشبكة", () => {
+    expect(editorCss).toContain(".market-editor-hours__times");
+    expect(editorCss).not.toContain("min-width: 999");
+    expect(editorCss).toContain(".market-editor-preview__card");
+  });
+});

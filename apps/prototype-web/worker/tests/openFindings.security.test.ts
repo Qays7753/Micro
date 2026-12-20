@@ -186,19 +186,11 @@ describe("AUTHZ-04 — delivery request creation requires the ACTIVE OWNER role"
   });
 });
 
-describe("AUTHZ-05 — the market supplier-profile save enforces the membership ROLE server-side", () => {
-  it("refuses an active NON-owner member binding a supplier profile to the workspace", async () => {
-    const response = await apiPost(worker, memberCookie, "/api/market/vendor/profile", {
-      displayName: "مورد عضو",
-      contactPhone: "+962790000002",
-      governorate: "عمان",
-      workspaceId: ownerWorkspaceId,
-    });
-    expect(response.status).toBe(403);
-    const body = (await response.json()) as { error: { code: string } };
-    expect(body.error.code).toBe("workspace_role_forbidden");
-  });
-});
+/* الموجة 8 (أمر docs/market/orders/wave-8.md الخطوة 3): حالة «ملف المورد
+ * يفرض دور العضوية خادمياً» غادرت مع السوق القديم — ملف مورد السوق الجديد
+ * (S-03) للهوية لا للمساحة بقرار أمر الموجة 4 فلا بعد دور عضوية أصلاً؛
+ * حارس الدور نفسه (requireWorkspaceContext) حُذف في الدفعة نفسها لغياب
+ * مستهلك. */
 
 describe("SRV-02 — the Manage command surfaces read bodies through the bounded readers", () => {
   it("readBodyTextWithin refuses an oversized DECLARED length before the body is ever read (unit)", async () => {

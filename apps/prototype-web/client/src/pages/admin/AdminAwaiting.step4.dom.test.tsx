@@ -9,10 +9,11 @@
  *    قراره في جانب التفاصيل بلا مغادرة القائمة، وبعد القرار تتحدث
  *    القائمة؛ وعلى الهاتف عمود واحد و«رجوع» يعيد إلى القائمة.
  *  - العدد بجانب «بانتظارك» في الشريط الجانبي (أ.4).
- *  - دمج مراجعة الصور في مراجعة الإعلان (أ.5): الصور المعلقة داخل
- *    بطاقة الإعلان، وعلامة «مقبولة»/«مرفوضة» لكل صورة (الكل مقبولة
- *    افتراضياً)، ورفض صورة يحوّل «اقبل الإعلان» إلى «اطلب تعديلاً»
- *    والسبب يذكر أرقام الصور.
+ *  - الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 1 — التبديل): صفوف
+ *    السوق في القائمة تفتح تبويبها المعني من شاشة الإدارة الجديدة
+ *    /admin/market مباشرة (إعلانات المراجعة والصور إلى تبويب الإعلانات،
+ *    والبلاغ إلى تبويب البلاغات) — قرارها انتقل إليها مع حذف شاشة
+ *    المراجعة القديمة؛ صفوف التوصيل كما هي (شاشة القرار المضمّنة D-010).
  *  - إحالات المسارات القديمة — في AdminFrameAccess.step3.dom.test.tsx.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -20,7 +21,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import AdminAwaitingPage from "@/pages/admin/AdminAwaitingPage";
 import { AdminQueueLayout } from "@/components/layout/AdminQueueLayout";
 import { AdminShell } from "@/components/layout/AdminShell";
-import MarketReview from "@/pages/MarketReview";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import type { AdminAwaitingRow } from "@/application/admin";
 
@@ -126,7 +126,7 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
         category: 2,
         subject: "الإعلان · كراتين شحن",
         line: "مورد جديد · 6 صور",
-        href: "/admin/market/review",
+        href: "/admin/market",
         targetId: "sl-1",
       }),
     ];
@@ -159,7 +159,7 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
         category: 3,
         subject: "الإعلان · أكواب",
         line: "2 صور جديدة",
-        href: "/admin/market/review",
+        href: "/admin/market",
         targetId: "sl-2",
       }),
     ];
@@ -215,7 +215,7 @@ describe("الخطوة 4 — «بانتظارك» (أ.4): القائمة الم�
         createdAt: now - 48 * 60 * 60 * 1000,
         subject: "الإعلان · قديم",
         line: null,
-        href: "/admin/market/review",
+        href: "/admin/market",
         targetId: "sl-old",
       }),
     ];
@@ -311,7 +311,7 @@ describe("الخطوة 4 — العدد بجانب «بانتظارك» (أ.4)",
         category: 2,
         subject: "الإعلان · بجانب",
         line: null,
-        href: "/admin/market/review",
+        href: "/admin/market",
         targetId: "sl-badge",
       }),
     ]);
@@ -338,71 +338,63 @@ describe("الخطوة 4 — العدد بجانب «بانتظارك» (أ.4)",
   });
 });
 
-/* ─── أ.5: دمج مراجعة الصور في مراجعة الإعلان ───────────────────────── */
+/* ─── الموجة 8 (الخطوة 1): التبديل — قرار السوق من الشاشة الجديدة ────── */
 
-describe("الخطوة 4 — دمج مراجعة الصور (أ.5)", () => {
-  it("الصور المعلقة داخل بطاقة الإعلان؛ ورفض صورة يحوّل الزر إلى «طلب تعديل» والسبب يذكر أرقام الصور", async () => {
-    apiMocks.apiFetch.mockImplementation(async (path: string) => {
-      if (path === "/api/market/review/queue") {
-        return {
-          profiles: [],
-          listings: [
-            {
-              id: "sl-merge",
-              title: "إعلان الدمج",
-              status: "submitted",
-              revision_status: "none",
-              work_copy_json: JSON.stringify({ title: "إعلان الدمج" }),
-            },
-          ],
-          media: [
-            { id: "md-merge-1", listing_id: "sl-merge" },
-            { id: "md-merge-2", listing_id: "sl-merge" },
-          ],
-          reports: [],
-        };
-      }
-      return { ok: true };
-    });
-    render(<MarketReview embedded focus={{ kind: "listing", id: "sl-merge" }} />);
-    /* الصور المعلقة داخل مراجعة الإعلان — والكل «مقبولة» افتراضياً. */
-    await waitFor(() => expect(screen.getByTestId("listing-photos-sl-merge")).toBeTruthy());
-    expect(screen.getByTestId("media-mark-approve-md-merge-1").getAttribute("data-active")).toBe("true");
-    expect(screen.getByTestId("listing-approve-sl-merge")).toBeTruthy();
-    /* رفض الصورة الثانية: الزر يتحول إلى «اطلب تعديلاً» والسبب يذكر
-     * أرقام الصور (6.1 أ). */
-    fireEvent.click(screen.getByTestId("media-mark-reject-md-merge-2"));
-    expect(screen.getByTestId("media-mark-reject-md-merge-2").getAttribute("data-active")).toBe("true");
-    expect(screen.queryByTestId("listing-approve-sl-merge")).toBeNull();
-    expect(screen.getByTestId("listing-request-changes-sl-merge")).toBeTruthy();
-    const reasonInput = screen.getByTestId("listing-reason-sl-merge") as HTMLInputElement;
-    await waitFor(() => expect(reasonInput.value).toContain("صور لا تُقبل"));
-    expect(reasonInput.value).toContain("2");
-    /* طابور الصور المنفصل لا يعرض صور الإعلان قيد المراجعة (أ.5). */
-    expect(screen.queryByTestId("market-review-media")).toBeNull();
+describe("الموجة 8 (الخطوة 1) — صفوف السوق تفتح تبويب الشاشة الجديدة", () => {
+  it("صف إعلان قيد المراجعة يفتح تبويب الإعلانات من /admin/market مباشرة", async () => {
+    mockAwaiting([
+      awaitingRow({
+        id: "market.listing.review:sl-switch",
+        type: "market.listing.review",
+        typeName: "إعلان قيد المراجعة",
+        section: "market",
+        category: 2,
+        subject: "الإعلان · كراتين شحن",
+        line: null,
+        href: "/admin/market",
+        targetId: "sl-switch",
+      }),
+    ]);
+    window.history.pushState({}, "", "/admin");
+    render(<AdminAwaitingPage />);
+    await waitFor(() => expect(screen.getAllByTestId("admin-awaiting-row")).toHaveLength(1));
+    /* الضغط يفتح تبويب الإعلانات من الشاشة الجديدة — كعدّادات القسم نفسها. */
+    fireEvent.click(screen.getByTestId("admin-awaiting-row"));
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe("/admin/market?tab=listings"),
+    );
+    window.history.pushState({}, "", "/");
   });
 
-  it("المسار المستقل كما هو: بلا تضمين يظهر زر «رجوع» إلى السوق", async () => {
-    apiMocks.apiFetch.mockImplementation(async (path: string) => {
-      if (path === "/api/market/review/queue") {
-        return { profiles: [], listings: [], media: [], reports: [] };
-      }
-      if (path.startsWith("/api/market/admin/ops-counts")) {
-        return {
-          activeSuppliers: 0,
-          activeDrivers: 0,
-          weeklyBookings: 0,
-          launchThreshold: { suppliers: 10, drivers: 5, governorates: 12 },
-        };
-      }
-      if (path.startsWith("/api/market/meta")) {
-        return { categories: [] };
-      }
-      return { ok: true };
-    });
-    render(<MarketReview />);
-    await waitFor(() => expect(screen.getByTestId("market-review-page")).toBeTruthy());
-    /* زر «رجوع» ظاهر على المسار المستقل، مخفي في وضع التضمين (أ.3). */
-    expect(screen.getByText("السوق")).toBeTruthy();
+  it("صف بلاغ يفتح تبويب البلاغات؛ وصف التوصيل يبقى شاشة القرار المضمّنة كما هي", async () => {
+    mockAwaiting([
+      awaitingRow({
+        id: "market.listing.report:rp-switch",
+        type: "market.listing.report",
+        typeName: "بلاغ مفتوح",
+        section: "market",
+        category: 3,
+        subject: "البلاغ · إعلان مضلل",
+        line: null,
+        href: "/admin/market",
+        targetId: "rp-switch",
+      }),
+      awaitingRow({ id: "delivery.case:ac-keep", targetId: "ac-keep" }),
+    ]);
+    window.history.pushState({}, "", "/admin");
+    render(<AdminAwaitingPage />);
+    await waitFor(() => expect(screen.getAllByTestId("admin-awaiting-row")).toHaveLength(2));
+    /* القائمة مجمّعة بالفئات: التوصيل (الفئة 1) قبل السوق (الفئة 3) —
+     * صف البلاغ هو الثاني. البلاغ يفتح تبويب البلاغات من الشاشة الجديدة. */
+    fireEvent.click(screen.getAllByTestId("admin-awaiting-row")[1]!);
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe("/admin/market?tab=reports"),
+    );
+    /* صف التوصيل يبقى القرار المضمّن (D-010) — لا يمر على الشاشة الجديدة. */
+    window.history.pushState({}, "", "/admin");
+    fireEvent.click(screen.getAllByTestId("admin-awaiting-row")[0]!);
+    await waitFor(() => expect(screen.getByTestId("admin-awaiting-details").textContent).not.toBe(""));
+    expect(window.location.pathname).toBe("/admin");
+    window.history.pushState({}, "", "/");
   });
 });

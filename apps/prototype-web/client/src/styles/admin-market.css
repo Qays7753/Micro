@@ -1,0 +1,457 @@
+/* ============================================================================
+   لوحة الإدارة — الموجة 7 (سوق Micro — أمر docs/market/orders/wave-7.md
+   الخطوتان 2 و3؛ التصميم المعتمد MK-28): أنماط شاشة مراجعة السوق
+   الجديدة /admin/market في ملفها المفصول (قسمة DOC-034) — التبويبات
+   الأربعة، والبطاقة المصغرة، وشاشة القرار (المعاينة وبطاقة المورد
+   والرقمان والأزرار)، والبلاغات، والتوثيق، والأقسام. بلا تصميم بصري
+   جديد: توكنات Micro القائمة وحدها وإيقاع 4px — 320 بلا تمرير أفقي
+   (عرض السلاسل بلا قص — min-inline-size: 0 حيث يلزم).
+   ============================================================================ */
+
+/* ─── الإطار: التبويبات الأربعة ─────────────────────────────────────────── */
+
+.admin-market-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.admin-market-tabs {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.admin-market-tabs__option {
+  border: 1px solid var(--vf-border);
+  border-radius: 999px;
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-market-tabs__option[data-active="true"] {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+/* ─── القوائم: القوائم الفرعية والبحث والصفوف ───────────────────────────── */
+
+.admin-market-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.admin-market-subtabs {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.admin-market-subtabs__option {
+  border: 1px solid var(--vf-border);
+  border-radius: 999px;
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-market-subtabs__option[data-active="true"] {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+.admin-market-search {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.admin-market-search__input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.admin-market-count,
+.admin-market-empty {
+  color: var(--color-text-secondary);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* البطاقة المصغرة: الغلاف والعنوان والمورد والقسم والمنطقة والسعر والعمر. */
+.admin-market-card {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  width: 100%;
+  min-inline-size: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-market-card[data-selected="true"] {
+  border-color: var(--color-border-strong);
+}
+
+.admin-market-card__cover {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+  background: var(--color-bg-canvas);
+}
+
+.admin-market-card__cover--empty {
+  display: inline-block;
+}
+
+.admin-market-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.admin-market-card__title-row {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.admin-market-card__title {
+  font-weight: 600;
+}
+
+.admin-market-card__tag {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--vf-border);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+.admin-market-card__meta {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-market-card__age {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+/* ─── سطر السعر المصغر — نفس مفهوم بطاقة التصفح (المبلغ بلا قص). ─────── */
+
+.admin-market-price {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.admin-market-price--contact {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.admin-market-price__prefix {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+
+.admin-market-price__currency {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+
+/* ─── شاشة القرار: المعاينة وبطاقة المورد والأزرار ─────────────────────── */
+
+.admin-market-decision,
+.admin-market-report,
+.admin-market-vf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.admin-market-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.admin-market-preview__adno {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-market-preview__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.admin-market-preview__gallery {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.admin-market-preview__shot {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+}
+
+.admin-market-preview__price {
+  display: flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.admin-market-preview__price--contact,
+.admin-market-preview__price-prefix,
+.admin-market-preview__price-currency,
+.admin-market-preview__price-note {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+  font-size: 0.8125rem;
+}
+
+.admin-market-preview__tiers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-market-preview__tier {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+}
+
+.admin-market-preview__tier--head {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-market-preview__line {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.admin-market-preview__label {
+  color: var(--color-text-secondary);
+}
+
+.admin-market-preview__text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* بطاقة المورد — تظهر للإدارة وحدها (§17.3). */
+.admin-market-vendor {
+  padding: var(--space-3);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+}
+
+.admin-market-vendor__title,
+.admin-market-vf__title,
+.admin-market-report__title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.admin-market-vendor__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.admin-market-vendor__list div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.admin-market-vendor__list dt {
+  min-inline-size: 96px;
+  color: var(--color-text-secondary);
+}
+
+.admin-market-vendor__list dd {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* الرقمان مع وسم «رقم جديد لم يُتحقق» (§14.3). */
+.admin-market-phone {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.admin-market-phone__label {
+  color: var(--color-text-secondary);
+}
+
+.admin-market-phone__number {
+  font-weight: 600;
+}
+
+.admin-market-phone__tag {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
+}
+
+.admin-market-phone-confirm {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* الأزرار والتلميح والأسباب — أزرار القرار داخل الشاشة (D-010). */
+.admin-market-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.admin-market-actions--tight {
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.admin-market-hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-market-reason,
+.admin-market-note {
+  min-inline-size: 0;
+}
+
+.admin-market-reason__input,
+.admin-market-note__input {
+  width: 100%;
+  min-inline-size: 0;
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  resize: vertical;
+}
+
+/* 320: القوائم والسلاسل تنكسر بلا تمرير أفقي (MK-28 — بلا قص للمبالغ). */
+@media (max-width: 360px) {
+  .admin-market-tabs,
+  .admin-market-subtabs,
+  .admin-market-actions {
+    gap: var(--space-1);
+  }
+
+  .admin-market-preview__shot {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+/* ─── «بانتظارك»: عدّادات السوق الثلاثة (GET /queue — الخطوة 2) ────────── */
+
+.admin-awaiting-market {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+}
+
+.admin-awaiting-market__counters {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.admin-awaiting-market__counter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 136px;
+  padding: var(--space-2);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-text-primary);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-awaiting-market__count {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.admin-awaiting-market__label {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}

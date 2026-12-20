@@ -91,19 +91,49 @@ async function v2State(): Promise<string> {
   }
 }
 
+/* الموجة 8 (أمر docs/market/orders/wave-8.md الخطوة 3): النشر عبر السطح الحي
+ * وحده — ملف المورد الجديد (mk_vendor) ثم مسودة المحرر الكاملة وصورتها
+ * والإرسال ثم قرار الإدارة (القبول مع phoneVerified يحقق الرقم §14.3) —
+ * مسار السوق القديم (الملف القديم والمراجعة القديمة واعتماد وسائطها)
+ * حُذف في هذه الخطوة. */
 async function publishListing(tag: string): Promise<{ vendorCookie: string; listingId: string }> {
   const vendor = await signInAs(worker, { sub: `g13-v-${tag}`, email: `g13-v-${tag}@example.test` });
-  const workspaceId = await createWorkspace(worker, vendor.cookieHeader, `مشروع مورد ${tag}`);
-  const profileResponse = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+  await createWorkspace(worker, vendor.cookieHeader, `مشروع مورد ${tag}`);
+  /* بذر البيانات المرجعية الخمسة (نمط الموجة 4/7 نفسه — startWorker يجرد
+   * الجداول): المدينة والمنطقة والقسمان والخاصية وقيمتها، مع حد الإعلانات
+   * الفعّالة في mk_settings. */
+  {
+    const db = await rawDb(worker);
+    await db
+      .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+      .run();
+    await db.prepare("INSERT INTO mk_area (id, city_id, name_ar, sort) VALUES (101, 1, 'خلدا', 1)").run();
+    await db
+      .prepare(
+        "INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, is_active, sort) VALUES " +
+          "(10, NULL, 'التغليف والتعبئة', 'التغليف', 'Package', 'product', true, 1), " +
+          "(11, 10, 'علب وصناديب كرتون', NULL, NULL, 'product', true, 1)",
+      )
+      .run();
+    await db
+      .prepare("INSERT INTO mk_property (id, category_id, name, sort) VALUES (1, 10, 'المادة', 1)")
+      .run();
+    await db
+      .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (311, 1, 'كرتون', 1)")
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_settings (key, value) VALUES ('market.active_listings_limit', '50') ON CONFLICT DO NOTHING",
+      )
+      .run();
+  }
+
+  const profileResponse = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
     displayName: `مورد ${tag}`,
-    contactPhone: "+962790700001",
-    governorate: "عمان",
-    supplierType: "manufacturer",
-    deliveryOption: "delivery",
+    vendorType: "manufacturer",
     termsAccepted: true,
-    workspaceId,
   });
-  const profile = (await profileResponse.json()) as { profile: { id: string } };
+  if (profileResponse.status !== 200) throw new Error(`vendor profile failed: ${profileResponse.status}`);
   const mediaResponse = await worker.fetch("/api/media?purpose=market_listing_media", {
     method: "POST",
     headers: {
@@ -115,28 +145,46 @@ async function publishListing(tag: string): Promise<{ vendorCookie: string; list
     body: new Uint8Array([1, 2, 3]),
   });
   const media = (await mediaResponse.json()) as { media: { id: string } };
-  const listingResponse = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/listings", {
-    title: `أكياس تغليف ${tag} 50 حبة`,
-    category: "packaging",
-    governorate: "عمان",
-    description: "وصف مادة تغليف كافٍ للطول المطلوب في التحقق الخادمي.",
-    contactType: "phone",
-    contactValue: "+962790700001",
-    pricing: { mode: "fixed", priceMicroJod: "1200000", basis: { units: "50", unit: "حبة" } },
-    quantity: { unit: "حبة", minQuantityMilli: "50000", stepMilli: "10000", unpacked: true },
-  });
-  const listing = (await listingResponse.json()) as { listing: { id: string } };
-  await apiPost(worker, vendor.cookieHeader, `/api/market/vendor/listings/${listing.listing.id}/media`, {
+  const created = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/listings", {});
+  const listing = (await created.json()) as { listing: { id: string } };
+  await apiPost(worker, vendor.cookieHeader, `/api/market/v2/vendor/listings/${listing.listing.id}/media`, {
     mediaId: media.media.id,
-    kind: "cover",
   });
-  await apiPost(worker, vendor.cookieHeader, `/api/market/vendor/listings/${listing.listing.id}/submit`, {});
-  await apiPost(worker, adminCookie, `/api/market/review/listing/${listing.listing.id}`, {
-    action: "approve",
-    verificationCall: { done: true, note: "اتصال تحقق أول إعلان — تم" },
+  await apiPost(worker, vendor.cookieHeader, `/api/market/v2/vendor/listings/${listing.listing.id}`, {
+    title: `أكياس تغليف ${tag} 50 حبة`,
+    description: "وصف مادة تغليف كافٍ للطول المطلوب في التحقق الخادمي.",
+    categoryId: 10,
+    subcategoryId: 11,
+    condition: "new",
+    propertyValueIds: [311],
+    priceMode: "fixed",
+    price: "12.000",
+    unitId: "carton",
+    minQty: "10",
+    multiplier: "1",
+    availability: "available",
+    cityId: 1,
+    areaId: 101,
+    deliveryMode: "pickup",
+    paymentMethods: ["cash"],
+    contactPhone: "0791234567",
+    whatsappMode: "none",
+    preferredChannel: "call",
+    contactHours: { always: true },
   });
-  await apiPost(worker, adminCookie, `/api/market/review/media/${media.media.id}`, { action: "approve" });
-  void profile;
+  await apiPost(
+    worker,
+    vendor.cookieHeader,
+    `/api/market/v2/vendor/listings/${listing.listing.id}/submit`,
+    {},
+  );
+  const decision = await apiPost(
+    worker,
+    adminCookie,
+    `/api/admin/market-v2/listings/${listing.listing.id}/decision`,
+    { decision: "accept", phoneVerified: true },
+  );
+  if (decision.status !== 200) throw new Error(`admin decision failed: ${decision.status}`);
   return { vendorCookie: vendor.cookieHeader, listingId: listing.listing.id };
 }
 
@@ -164,36 +212,43 @@ describe("G13: no automatic financial effect from Market/Delivery/Ask Micro", ()
     const driver = await createApprovedDriver(refs, "g13-driver@example.test", "g13-driver");
     const { vendorCookie, listingId } = await publishListing("a");
 
+    /* بذر إعدادات الاتصال الأربعة (نمط wave-3/wave-7 نفسه — startWorker
+     * يجرد الجداول) كي يمر سطح التواصل الحي في الفحص أدناه. */
+    const seedDb = await rawDb(worker);
+    for (const [key, value] of [
+      ["market.contact_daily_distinct_vendors", "50"],
+      ["market.reachability_after_ms", "30000"],
+      ["market.view_count_window_days", "30"],
+      ["market.similar_limit", "10"],
+    ] as const) {
+      await seedDb
+        .prepare("INSERT INTO mk_settings (key, value) VALUES (?, ?) ON CONFLICT DO NOTHING")
+        .bind(key, value)
+        .run();
+    }
+
     const before = await v2State();
     expect(before).toContain("g13-manage-owner");
 
-    /* ── Market actions (the full public + party surface) ── */
-    await apiGet(worker, null, "/api/market/listings");
-    await apiGet(worker, null, `/api/market/listings/${listingId}`);
-    await apiGet(worker, null, "/api/market/meta");
-    await apiPost(worker, owner.cookieHeader, "/api/market/quantity-check", {
-      listingId,
-      requestedMilli: "60000",
+    /* ── Market actions (الموجة 8 الخطوة 3: السطح العام والطرفي الحي —
+     * مسارات السوق القديمة حُذفت؛ ومسار فحص الكمية العام API-01 زال معها
+     * بلا مكافئ في v2 — يُوثَّق في الخطوة 6). */
+    await apiGet(worker, null, "/api/market/v2/listings");
+    await apiGet(worker, null, `/api/market/v2/listing/${listingId}`);
+    await apiGet(worker, null, "/api/market/ref/meta");
+    await apiPost(worker, owner.cookieHeader, `/api/market/v2/listing/${listingId}/contact`, {
+      channel: "call",
     });
-    await apiPost(worker, owner.cookieHeader, `/api/market/listings/${listingId}/reveal-phone`, {});
-    await apiPost(worker, owner.cookieHeader, `/api/market/saved/${listingId}`, {});
-    await apiPost(worker, owner.cookieHeader, "/api/market/report", {
-      listingId,
+    await apiPost(worker, owner.cookieHeader, `/api/market/v2/listing/${listingId}/saved`, {});
+    await apiPost(worker, owner.cookieHeader, `/api/market/v2/listing/${listingId}/report`, {
       reason: "spam",
       details: "بلاغ اختبار",
     });
-    /* The vendor's own workspace actions (his listings — the Manage v2
-     * store must stay untouched by his MARKET activity). */
-    await apiGet(worker, vendorCookie, "/api/market/vendor/overview");
-    await apiPost(worker, vendorCookie, "/api/market/vendor/listings", {
+    /* The vendor's own actions (his listings — the Manage v2 store must
+     * stay untouched by his MARKET activity). */
+    await apiGet(worker, vendorCookie, "/api/market/v2/vendor/profile");
+    await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
       title: "إعلان ثانٍ بعد النشر لا يمس المال",
-      category: "packaging",
-      governorate: "عمان",
-      description: "وصف كافٍ للطول المطلوب في التحقق الخادمي للاختبار.",
-      contactType: "phone",
-      contactValue: "+962790700001",
-      pricing: { mode: "fixed", priceMicroJod: "700000", basis: { units: "30", unit: "حبة" } },
-      quantity: { unit: "حبة", minQuantityMilli: "30000", stepMilli: "5000", unpacked: true },
     });
 
     /* ── Delivery actions (booking lifecycle with money fields) ──

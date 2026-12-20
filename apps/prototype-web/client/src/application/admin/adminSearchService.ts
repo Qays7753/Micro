@@ -136,25 +136,10 @@ export async function fetchAdminBookingView(ref: string): Promise<AdminBookingVi
   return apiFetch<AdminBookingViewResponse>(`/api/admin/booking-view/${encodeURIComponent(ref)}`);
 }
 
-/** عرض الإعلان من مراجعة السوق للقراءة (أ.6). */
-export interface AdminListingViewResponse {
-  listing: {
-    id: string;
-    title: string;
-    status: string;
-    revisionStatus: string;
-    publishedAt: number | null;
-    workCopyJson: string;
-    supplierProfileId: string;
-    supplierStatus: string | null;
-  };
-}
-
-export async function fetchAdminListingView(listingId: string): Promise<AdminListingViewResponse> {
-  return apiFetch<AdminListingViewResponse>(`/api/admin/listing-view/${encodeURIComponent(listingId)}`);
-}
-
-/** تسميات حالات الإعلان كما في شاشة مراجعة السوق نفسها. */
+/** تسميات حالات الإعلان كما في شاشة مراجعة السوق نفسها — الموجة 8
+ * (سوق Micro — أمر wave-8.md الخطوة 1): عرض الإعلان القديم حُذفت مع
+ * شاشتها فالشاشة الجديدة /admin/market هي سطح القرار، ويُحدّث التابع في
+ * الخطوة 2 مع تحويل بيانات صفحة الشخص إلى mk_*. */
 export const ADMIN_LISTING_STATUS_LABELS: Record<string, string> = {
   draft: "مسودة",
   submitted: "قيد المراجعة",
@@ -169,8 +154,9 @@ export const ADMIN_LISTING_STATUS_LABELS: Record<string, string> = {
 
 /** الخطوة 5 (أ.6) — قرارات صفحة الشخص: كلها بالتدفقات الخادمية القائمة
  * نفسها (أ.12) وبسبب إلزامي يتحقق منه الخادم (ADMIN_REASON_MIN = 3):
- * إيقاف الهوية ورفعه عبر /api/admin/panel، وإيقاف المورد في السوق ورفعه
- * عبر نقطة مراجعة السوق القائمة. «أوقف السائق» تدفق A-07 نفسه بشاشته. */
+ * إيقاف الهوية ورفعه عبر /api/admin/panel. «أوقف السائق» تدفق A-07 نفسه
+ * بشاشته. الموجة 8 (الخطوة 1): إيقاف المورد في السوق القديم زال مع
+ * نقطة المراجعة القديمة — قرار الإعلان من الشاشة الجديدة /admin/market. */
 export async function suspendAdminIdentity(identityId: string, reason: string): Promise<void> {
   await apiFetch(`/api/admin/panel/identities/${encodeURIComponent(identityId)}/suspend`, {
     method: "POST",
@@ -182,17 +168,6 @@ export async function liftAdminIdentitySuspension(identityId: string, reason: st
   await apiFetch(`/api/admin/panel/identities/${encodeURIComponent(identityId)}/lift-suspension`, {
     method: "POST",
     body: JSON.stringify({ reason }),
-  });
-}
-
-export async function suspendMarketVendor(
-  supplierProfileId: string,
-  action: "suspend" | "unsuspend",
-  reason: string,
-): Promise<void> {
-  await apiFetch(`/api/market/review/profile/${encodeURIComponent(supplierProfileId)}`, {
-    method: "POST",
-    body: JSON.stringify({ action, reason }),
   });
 }
 

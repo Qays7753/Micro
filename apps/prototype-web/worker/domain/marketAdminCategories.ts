@@ -1,0 +1,356 @@
+/**
+ * أقسام السوق للإدارة (سوق Micro — الموجة 7، أمر docs/market/orders/wave-7.md
+ * الخطوة 1؛ الكونسبت §6 و§6.1 و§6.3): الشجرة الكاملة (رئيسية وفرعية مع
+ * خصائصها وقيمها)، وإنشاء قسم وتحريره (الاسم الكامل، والمختصر حتى 12
+ * حرفاً، والأيقونة، والنوع product|service|both، والترتيب، وis_active)،
+ * وخصائص القسم الرئيسي (حتى 3، اسم وقائمة قيم) — كلها بحدود §6.1
+ * المفروضة هنا: 20 رئيسياً، و8 فرعية لكل رئيسي، و3 خصائص لكل رئيسي.
+ *
+ * لا حذف لقسم في هذه الموجة (أمر الخطوة 1) — الإيقاف بـ is_active=false
+ * وحده. سطر التدقيق لكل تغيير يكتبه موضع API (يملك هوية المدير). مدخل
+ * نقي بلا HTTP — الاستدعاء من api/marketAdminV2.ts والاختبارات.
+ */
+
+import type { Db } from "../db/db.ts";
+import { HttpError } from "../http.ts";
+
+/** حدود §6.1 — كما في الكونسبت حرفياً. */
+export const CATEGORY_MAX_MAINS = 20;
+export const CATEGORY_MAX_SUBS_PER_MAIN = 8;
+export const CATEGORY_MAX_PROPERTIES_PER_MAIN = 3;
+export const CATEGORY_SHORT_NAME_MAX = 12;
+
+export type CategoryKind = "product" | "service" | "both";
+
+/** قيمة خاصية واحدة. */
+export interface AdminPropertyValue {
+  id: number;
+  value: string;
+  sort: number;
+}
+
+/** خاصية قسم رئيسي (§6.3). */
+export interface AdminCategoryProperty {
+  id: number;
+  name: string;
+  sort: number;
+  values: AdminPropertyValue[];
+}
+
+/** قسم في الشجرة (رئيسي أو فرعي). */
+export interface AdminCategoryNode {
+  id: number;
+  parentId: number | null;
+  nameFull: string;
+  nameShort: string | null;
+  icon: string | null;
+  kind: CategoryKind | null;
+  sort: number;
+  isActive: boolean;
+  subcategories: AdminCategoryNode[];
+  properties: AdminCategoryProperty[];
+}
+
+interface CategoryRow {
+  id: number;
+  parent_id: number | null;
+  name_full: string;
+  name_short: string | null;
+  icon: string | null;
+  kind: string | null;
+  sort: number;
+  is_active: boolean;
+}
+
+/** GET /categories — الشجرة الكاملة (الرئيسية بترتيبها وفرعها وخصائصها). */
+export async function adminCategoriesTree(db: Db): Promise<AdminCategoryNode[]> {
+  const [categoryRows, propertyRows, valueRows] = await Promise.all([
+    db
+      .prepare(
+        "SELECT id, parent_id, name_full, name_short, icon, kind, sort, is_active FROM mk_category ORDER BY sort, id",
+      )
+      .all<CategoryRow>(),
+    db.prepare("SELECT id, category_id, name, sort FROM mk_property ORDER BY sort, id").all<{
+      id: number;
+      category_id: number;
+      name: string;
+      sort: number;
+    }>(),
+    db
+      .prepare("SELECT id, property_id, value, sort FROM mk_property_value ORDER BY sort, id")
+      .all<{ id: number; property_id: number; value: string; sort: number }>(),
+  ]);
+  const propertiesByCategory = new Map<number, AdminCategoryProperty[]>();
+  for (const property of propertyRows.results) {
+    const list = propertiesByCategory.get(property.category_id) ?? [];
+    list.push({
+      id: Number(property.id),
+      name: property.name,
+      sort: Number(property.sort),
+      values: [],
+    });
+    propertiesByCategory.set(property.category_id, list);
+  }
+  for (const value of valueRows.results) {
+    for (const list of propertiesByCategory.values()) {
+      const property = list.find(entry => entry.id === Number(value.property_id));
+      if (property !== undefined) {
+        property.values.push({ id: Number(value.id), value: value.value, sort: Number(value.sort) });
+        break;
+      }
+    }
+  }
+  const nodes = new Map<number, AdminCategoryNode>();
+  for (const row of categoryRows.results) {
+    nodes.set(Number(row.id), {
+      id: Number(row.id),
+      parentId: row.parent_id === null ? null : Number(row.parent_id),
+      nameFull: row.name_full,
+      nameShort: row.name_short,
+      icon: row.icon,
+      kind: (row.kind ?? null) as CategoryKind | null,
+      sort: Number(row.sort),
+      isActive: row.is_active === true,
+      subcategories: [],
+      properties: propertiesByCategory.get(Number(row.id)) ?? [],
+    });
+  }
+  const mains: AdminCategoryNode[] = [];
+  for (const node of nodes.values()) {
+    if (node.parentId === null) mains.push(node);
+    else nodes.get(node.parentId)?.subcategories.push(node);
+  }
+  return mains;
+}
+
+/** التحقق من المدخلات المشتركة (الاسم والمختصر والأيقونة والنوع). */
+function validateCategoryInput(input: {
+  nameFull?: unknown;
+  nameShort?: unknown;
+  icon?: unknown;
+  kind?: unknown;
+  sort?: unknown;
+}): {
+  nameFull: string | null;
+  nameShort: string | null;
+  icon: string | null;
+  kind: CategoryKind | null;
+  sort: number | null;
+} {
+  const text = (value: unknown): string | null =>
+    typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+  const nameFull = text(input.nameFull);
+  const nameShort = text(input.nameShort);
+  const icon = text(input.icon);
+  const kind =
+    input.kind === "product" || input.kind === "service" || input.kind === "both"
+      ? (input.kind as CategoryKind)
+      : null;
+  const sort =
+    typeof input.sort === "number" && Number.isInteger(input.sort) && input.sort >= 0 ? input.sort : null;
+  if (nameShort !== null && nameShort.length > CATEGORY_SHORT_NAME_MAX) {
+    throw new HttpError(400, "bad_request", { field: "nameShort", code: "too_long" });
+  }
+  return { nameFull, nameShort, icon, kind, sort };
+}
+
+/** POST /categories — قسم جديد (رئيسي حتى 20، أو فرعي حتى 8 لكل رئيسي). */
+export async function createCategory(
+  db: Db,
+  input: {
+    parentId?: unknown;
+    nameFull?: unknown;
+    nameShort?: unknown;
+    icon?: unknown;
+    kind?: unknown;
+    sort?: unknown;
+  },
+  now: number,
+): Promise<AdminCategoryNode> {
+  void now;
+  const fields = validateCategoryInput(input);
+  if (fields.nameFull === null) {
+    throw new HttpError(400, "bad_request", { field: "nameFull", code: "required" });
+  }
+  const parentId =
+    typeof input.parentId === "number" && Number.isInteger(input.parentId) && input.parentId > 0
+      ? input.parentId
+      : null;
+  if (parentId === null) {
+    const countRow = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_category WHERE parent_id IS NULL")
+      .first<{ n: number }>();
+    if (Number(countRow?.n ?? 0) >= CATEGORY_MAX_MAINS) {
+      throw new HttpError(409, "conflict", { field: "parentId", code: "limit_mains" });
+    }
+  } else {
+    const parent = await db
+      .prepare("SELECT id, parent_id FROM mk_category WHERE id = ?")
+      .bind(parentId)
+      .first<{ id: number; parent_id: number | null }>();
+    if (parent === null) throw new HttpError(404, "not_found", { field: "parentId", code: "not_found" });
+    if (parent.parent_id !== null) {
+      throw new HttpError(400, "bad_request", { field: "parentId", code: "not_main" });
+    }
+    const countRow = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_category WHERE parent_id = ?")
+      .bind(parentId)
+      .first<{ n: number }>();
+    if (Number(countRow?.n ?? 0) >= CATEGORY_MAX_SUBS_PER_MAIN) {
+      throw new HttpError(409, "conflict", { field: "parentId", code: "limit_subs" });
+    }
+  }
+  const idRow = await db
+    .prepare("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM mk_category")
+    .first<{ id: number }>();
+  const id = Number(idRow?.id ?? 1);
+  const sort = fields.sort ?? 999;
+  await db
+    .prepare(
+      "INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, sort, is_active) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)",
+    )
+    .bind(id, parentId, fields.nameFull, fields.nameShort, fields.icon, fields.kind, sort)
+    .run();
+  return {
+    id,
+    parentId,
+    nameFull: fields.nameFull,
+    nameShort: fields.nameShort,
+    icon: fields.icon,
+    kind: fields.kind,
+    sort,
+    isActive: true,
+    subcategories: [],
+    properties: [],
+  };
+}
+
+/** PATCH /categories/:id — تحرير الحقول (لا حذف في هذه الموجة — الإيقاف بـ is_active). */
+export async function updateCategory(
+  db: Db,
+  categoryId: number,
+  input: {
+    nameFull?: unknown;
+    nameShort?: unknown;
+    icon?: unknown;
+    kind?: unknown;
+    sort?: unknown;
+    isActive?: unknown;
+  },
+  now: number,
+): Promise<void> {
+  void now;
+  const row = await db
+    .prepare("SELECT id, name_full, name_short, icon, kind, sort, is_active FROM mk_category WHERE id = ?")
+    .bind(categoryId)
+    .first<CategoryRow>();
+  if (row === null) throw new HttpError(404, "not_found", { reason: "category_not_found" });
+  const fields = validateCategoryInput(input);
+  const nameFull = fields.nameFull ?? row.name_full;
+  const nameShort =
+    fields.nameShort === undefined && input.nameShort === undefined ? row.name_short : fields.nameShort;
+  const icon = fields.icon === null && input.icon !== undefined ? null : (fields.icon ?? row.icon);
+  const kind = fields.kind ?? (row.kind as CategoryKind | null);
+  const sort = fields.sort ?? Number(row.sort);
+  const isActive = typeof input.isActive === "boolean" ? input.isActive : row.is_active === true;
+  await db
+    .prepare(
+      "UPDATE mk_category SET name_full = ?, name_short = ?, icon = ?, kind = ?, sort = ?, is_active = ? WHERE id = ?",
+    )
+    .bind(nameFull, nameShort, icon, kind, sort, isActive, categoryId)
+    .run();
+}
+
+/** مدخل خاصية — الاسم وقائمة القيم (كل قيمة نص غير فارغ). */
+export function validatePropertyInput(input: { name?: unknown; values?: unknown }): {
+  name: string;
+  values: string[];
+} {
+  const name = typeof input.name === "string" && input.name.trim() !== "" ? input.name.trim() : null;
+  if (name === null) throw new HttpError(400, "bad_request", { field: "name", code: "required" });
+  if (!Array.isArray(input.values) || input.values.length === 0) {
+    throw new HttpError(400, "bad_request", { field: "values", code: "required" });
+  }
+  const values = (input.values as unknown[])
+    .map(value => (typeof value === "string" ? value.trim() : ""))
+    .filter(value => value !== "");
+  if (values.length === 0) throw new HttpError(400, "bad_request", { field: "values", code: "required" });
+  return { name, values };
+}
+
+/** POST /categories/:id/properties — خاصية جديدة لقسم رئيسي (حتى 3، §6.3). */
+export async function addCategoryProperty(
+  db: Db,
+  categoryId: number,
+  input: { name?: unknown; values?: unknown },
+): Promise<{ propertyId: number }> {
+  const parsed = validatePropertyInput(input);
+  const category = await db
+    .prepare("SELECT id, parent_id FROM mk_category WHERE id = ?")
+    .bind(categoryId)
+    .first<{ id: number; parent_id: number | null }>();
+  if (category === null) throw new HttpError(404, "not_found", { reason: "category_not_found" });
+  if (category.parent_id !== null) {
+    throw new HttpError(400, "bad_request", { field: "categoryId", code: "not_main" });
+  }
+  const countRow = await db
+    .prepare("SELECT COUNT(*)::int AS n FROM mk_property WHERE category_id = ?")
+    .bind(categoryId)
+    .first<{ n: number }>();
+  if (Number(countRow?.n ?? 0) >= CATEGORY_MAX_PROPERTIES_PER_MAIN) {
+    throw new HttpError(409, "conflict", { field: "properties", code: "limit_properties" });
+  }
+  const idRow = await db
+    .prepare("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM mk_property")
+    .first<{ id: number }>();
+  const propertyId = Number(idRow?.id ?? 1);
+  const sortRow = await db
+    .prepare("SELECT COALESCE(MAX(sort), 0) + 1 AS sort FROM mk_property WHERE category_id = ?")
+    .bind(categoryId)
+    .first<{ sort: number }>();
+  await db
+    .prepare("INSERT INTO mk_property (id, category_id, name, sort) VALUES (?, ?, ?, ?)")
+    .bind(propertyId, categoryId, parsed.name, Number(sortRow?.sort ?? 1))
+    .run();
+  const valueIdRow = await db
+    .prepare("SELECT COALESCE(MAX(id), 0) AS id FROM mk_property_value")
+    .first<{ id: number }>();
+  let valueId = Number(valueIdRow?.id ?? 0);
+  for (const value of parsed.values) {
+    valueId += 1;
+    await db
+      .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (?, ?, ?, ?)")
+      .bind(valueId, propertyId, value, valueId)
+      .run();
+  }
+  return { propertyId };
+}
+
+/** PATCH /properties/:id — تحرير الاسم والقيم (تُستبدل قيمها كلها). */
+export async function updateCategoryProperty(
+  db: Db,
+  propertyId: number,
+  input: { name?: unknown; values?: unknown },
+): Promise<void> {
+  const row = await db
+    .prepare("SELECT id FROM mk_property WHERE id = ?")
+    .bind(propertyId)
+    .first<{ id: number }>();
+  if (row === null) throw new HttpError(404, "not_found", { reason: "property_not_found" });
+  const parsed = validatePropertyInput(input);
+  await db.prepare("UPDATE mk_property SET name = ? WHERE id = ?").bind(parsed.name, propertyId).run();
+  /* القيم تُستبدل بالكامل — معرّفات جديدة بترتيب القائمة الجديدة. */
+  await db.prepare("DELETE FROM mk_property_value WHERE property_id = ?").bind(propertyId).run();
+  const valueIdRow = await db
+    .prepare("SELECT COALESCE(MAX(id), 0) AS id FROM mk_property_value")
+    .first<{ id: number }>();
+  let valueId = Number(valueIdRow?.id ?? 0);
+  for (const value of parsed.values) {
+    valueId += 1;
+    await db
+      .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (?, ?, ?, ?)")
+      .bind(valueId, propertyId, value, valueId)
+      .run();
+  }
+}

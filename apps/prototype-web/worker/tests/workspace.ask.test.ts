@@ -51,22 +51,24 @@ afterEach(async () => {
 describe("workspace: personal workspace and capability enforcement", () => {
   it("W1: registration creates no project; the explicit request creates the ONE project (EX-D24)", async () => {
     const vendor = await signInAs(worker, { sub: "ws-v1", email: "ws-v1@example.test" });
-    // No project yet — a business action without an explicit context is an
-    // honest 400 and creates NOTHING (no implicit workspace anymore).
-    const refused = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    /* الموجة 8 (أمر wave-8.md الخطوة 3): الرفض الصادق هنا صار سببه
+     * الجديد الصريح — أول حفظ لملف المورد بلا موافقة على الشروط يُرفض 400
+     * vendor_profile_invalid ولا يُنشئ شيئاً (مسار السوق القديم الذي كان
+     * يرفض لغياب سياق المساحة حُذف مع السوق القديم). */
+    const refused = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد المساحة",
-      contactPhone: "+962790000001",
-      governorate: "عمان",
+      vendorType: "shop",
     });
     expect(refused.status).toBe(400);
     const workspaceId = await createWorkspace(worker, vendor.cookieHeader, "مشروع المورد");
-    const save = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    /* ملف المورد في العالم الجديد للهوية لا للمساحة (أمر الموجة 4) —
+     * النتيجة 200 دائماً إنشاءً كان أم تعديلاً. */
+    const save = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد المساحة",
-      contactPhone: "+962790000001",
-      governorate: "عمان",
-      workspaceId,
+      vendorType: "shop",
+      termsAccepted: true,
     });
-    expect(save.status).toBe(201);
+    expect(save.status).toBe(200);
     const db = await rawDb(worker);
     const workspaces = (
       await db
@@ -85,22 +87,27 @@ describe("workspace: personal workspace and capability enforcement", () => {
     expect(members).toHaveLength(1);
     expect(members[0].role).toBe("owner");
     expect(members[0].status).toBe("active");
-    const profile = (
-      await db.prepare("SELECT workspace_id FROM supplier_profile").all<{ workspace_id: string }>()
-    ).results;
-    expect(profile).toHaveLength(1);
-    expect(profile[0].workspace_id).toBe(workspaces[0].id);
+    const vendorRow = await db
+      .prepare(
+        "SELECT v.id FROM mk_vendor v JOIN network_identity i ON i.id = v.identity_id WHERE i.email = ?",
+      )
+      .bind("ws-v1@example.test")
+      .first<{ id: string }>();
+    expect(vendorRow?.id).toBeTruthy();
+    void workspaceId;
   });
 
   it("the session payload lists the active workspace memberships (server-derived)", async () => {
     const vendor = await signInAs(worker, { sub: "ws-v2", email: "ws-v2@example.test" });
     const wsV2 = await createWorkspace(worker, vendor.cookieHeader, "مشروع الجلسة");
-    await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    /* الموجة 8 الخطوة 3: بذر دور المورد عبر ملف المورد الجديد (mk_vendor)
+     * — كتابة حية خلف بوابة الوحدة، لا مسار السوق القديم المحذوف. */
+    await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد الجلسة",
-      contactPhone: "+962790000002",
-      governorate: "عمان",
-      workspaceId: wsV2,
+      vendorType: "shop",
+      termsAccepted: true,
     });
+    void wsV2;
     const session = (await (await apiGet(worker, vendor.cookieHeader, "/api/auth/session")).json()) as {
       authenticated: boolean;
       workspaces: Array<{ id: string; role: string; capabilities: { market: boolean; delivery: boolean } }>;
@@ -112,27 +119,12 @@ describe("workspace: personal workspace and capability enforcement", () => {
     expect(session.workspaces[0].capabilities.delivery).toBe(true);
   });
 
-  it("a disabled market capability fails closed for vendor actions (EX-D19: business actions only — entry points stay)", async () => {
-    const vendor = await signInAs(worker, { sub: "ws-v3", email: "ws-v3@example.test" });
-    const wsV3 = await createWorkspace(worker, vendor.cookieHeader, "مشروع معطل");
-    await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
-      displayName: "مورد معطل",
-      contactPhone: "+962790000003",
-      governorate: "عمان",
-      workspaceId: wsV3,
-    });
-    const db = await rawDb(worker);
-    await db.prepare("UPDATE workspace SET market_enabled = 0").run();
-    const second = await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
-      displayName: "مورد معطل",
-      contactPhone: "+962790000004",
-      governorate: "عمان",
-      workspaceId: wsV3,
-    });
-    expect(second.status).toBe(403);
-    const body = (await second.json()) as { error: { code: string } };
-    expect(body.error.code).toBe("workspace_capability_disabled");
-  });
+  /* الموجة 8 (أمر wave-8.md الخطوة 3): حالة «قدرة السوق المعطلة» غادرت مع
+   * السوق القديم — كتابات مورد السوق الجديد شخصية خلف بوابة الوحدة
+   * moduleGated (المفتاح العام market.enabled لا قيمة عمود
+   * workspace.market_enabled) بقرار أمر الموجة 4؛ فشل الإغلاق المغلق على
+   * مسار التوصيل الأخ صبره يُفحص في الحالة التالية، والمفتاح العام نفسه
+   * يُفحص في phaseE.guards (F-25) على كتابة مورد السوق الجديد. */
 
   it("a disabled delivery capability fails closed for booking creation", async () => {
     /* 4ب (08/12/2026): مفتاح القتل الحي في v2 هو علم delivery_v2 نفسه
@@ -182,51 +174,50 @@ describe("workspace: personal workspace and capability enforcement", () => {
     const vendorB = await signInAs(worker, { sub: "ws-b", email: "ws-b@example.test" });
     const wsA = await createWorkspace(worker, vendorA.cookieHeader, "مشروع أ");
     const wsB = await createWorkspace(worker, vendorB.cookieHeader, "مشروع ب");
-    await apiPost(worker, vendorA.cookieHeader, "/api/market/vendor/profile", {
+    /* الموجة 8 الخطوة 2: ملف المورد من mk_vendor
+     * عبر S-03 الجديد — للهوية لا
+     * للمساحة؛ وعزل الحسابات
+     * يثبت: ملف كل مورد
+     * يبدو في جلسته فقط،
+     * وبيانات الآخر
+     * لا تصله إطلاقاً. */
+    await apiPost(worker, vendorA.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد أ",
-      contactPhone: "+962790000005",
-      governorate: "عمان",
-      workspaceId: wsA,
+      vendorType: "shop",
+      termsAccepted: true,
     });
-    await apiPost(worker, vendorB.cookieHeader, "/api/market/vendor/profile", {
+    await apiPost(worker, vendorB.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد ب",
-      contactPhone: "+962790000006",
-      governorate: "عمان",
-      workspaceId: wsB,
+      vendorType: "shop",
+      termsAccepted: true,
     });
     const db = await rawDb(worker);
     const identityA = await identityIdOf(db, "ws-a@example.test");
     const identityB = await identityIdOf(db, "ws-b@example.test");
     const rows = (
       await db
-        .prepare(
-          "SELECT p.id, p.workspace_id, m.identity_id FROM supplier_profile p " +
-            "JOIN workspace_member m ON m.workspace_id = p.workspace_id",
-        )
-        .all<{ id: string; workspace_id: string; identity_id: string }>()
+        .prepare("SELECT id, identity_id FROM mk_vendor WHERE identity_id IN (?, ?)")
+        .bind(identityA, identityB)
+        .all<{ id: string; identity_id: string }>()
     ).results;
     expect(rows).toHaveLength(2);
-    const distinctWorkspaces = new Set(rows.map(r => r.workspace_id));
-    expect(distinctWorkspaces.size).toBe(2);
-    // Vendor B's own overview only ever contains B's profile (ownership +
-    // workspace scoping) — A's data stays invisible to B.
-    const overviewB = (await (
-      await apiGet(worker, vendorB.cookieHeader, "/api/market/vendor/overview")
-    ).json()) as { vendor?: { supplierProfileId?: string } };
     const profileA = rows.find(r => r.identity_id === identityA)!;
     const profileB = rows.find(r => r.identity_id === identityB)!;
-    expect(overviewB.vendor?.supplierProfileId).toBe(profileB.id);
-    expect(overviewB.vendor?.supplierProfileId).not.toBe(profileA.id);
+    // Vendor B's session only ever carries B's own vendor file — A's stays invisible.
+    const sessionB = (await (await apiGet(worker, vendorB.cookieHeader, "/api/auth/session")).json()) as {
+      vendor?: { supplierProfileId?: string };
+    };
+    expect(sessionB.vendor?.supplierProfileId).toBe(profileB.id);
+    expect(sessionB.vendor?.supplierProfileId).not.toBe(profileA.id);
   });
 
   it("a multi-workspace identity sees exactly its memberships in context (no privilege merge)", async () => {
     const user = await signInAs(worker, { sub: "ws-multi", email: "ws-multi@example.test" });
     const wsMulti = await createWorkspace(worker, user.cookieHeader, "مشروع متعدد");
-    await apiPost(worker, user.cookieHeader, "/api/market/vendor/profile", {
+    await apiPost(worker, user.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "متعدد المساحات",
-      contactPhone: "+962790000007",
-      governorate: "عمان",
-      workspaceId: wsMulti,
+      vendorType: "shop",
+      termsAccepted: true,
     });
     const db = await rawDb(worker);
     const identity = await identityIdOf(db, "ws-multi@example.test");
@@ -329,11 +320,13 @@ describe("ask micro: universal permission-scoped boundary (EX-D21)", () => {
   it("a SUPPLIER (vendor) gets the entry with vendor-scoped context — their own listings only (Phase E)", async () => {
     const vendor = await signInAs(worker, { sub: "ask-supplier", email: "ask-supplier@example.test" });
     const wsSupplier = await createWorkspace(worker, vendor.cookieHeader, "مشروع مورد السياق");
-    await apiPost(worker, vendor.cookieHeader, "/api/market/vendor/profile", {
+    /* الموجة 8 الخطوة 2: المورد من mk_vendor عبر ملف
+     * S-03 الجديد (بلا ربط مساحة — السوق
+     * الجديد للهوية لا للمساحة). */
+    await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
       displayName: "مورد السياق",
-      contactPhone: "+962790000020",
-      governorate: "عمان",
-      workspaceId: wsSupplier,
+      vendorType: "shop",
+      termsAccepted: true,
     });
     const response = await apiGet(worker, vendor.cookieHeader, "/api/ask/status");
     expect(response.status).toBe(200);

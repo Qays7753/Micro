@@ -89,7 +89,7 @@ describe("الخطوة 3 — الوصول (أ.2.3/أ.2.4) على التطبيق 
     expect(screen.queryByTestId("micro-logo-menu-button")).toBeNull();
   });
 
-  it("حساب الإدارة يفتح /market/review فيُحوَّل إلى نظيره داخل الإطار (أ.13 — الخطوة 4)", async () => {
+  it("الموجة 8 (الخطوة 1): /market/review إحالة دائمة إلى تبويب الإعلانات من الشاشة الجديدة", async () => {
     appNetworkMocks.fetchSession.mockResolvedValue({
       authenticated: true,
       isAdmin: true,
@@ -97,11 +97,13 @@ describe("الخطوة 3 — الوصول (أ.2.3/أ.2.4) على التطبيق 
     });
     navigateTo("/market/review");
     await mountApp();
-    /* المسار القديم يعمل ويحوّل المدير إلى /admin/market/review داخل
-     * الإطار — فتح الرابط مباشرة وتحديث الصفحة يعطيان الصفحة الصحيحة. */
+    /* المسار القديم يعمل: الشاشة القديمة حُذفت (الموجة 8) فالإحالة الدائمة
+     * تفتح الشاشة الجديدة /admin/market بتبويب الإعلانات داخل الإطار —
+     * فتح الرابط مباشرة وتحديث الصفحة يعطيان الصفحة الصحيحة. */
     expect(await screen.findByText("Micro · الإدارة", {}, { timeout: 4000 })).toBeTruthy();
-    expect(await screen.findByTestId("market-review-page", {}, { timeout: 4000 })).toBeTruthy();
-    expect(window.location.pathname).toBe("/admin/market/review");
+    await waitFor(() =>
+      expect(window.location.pathname + window.location.search).toBe("/admin/market?tab=listings"),
+    );
   });
 
   it("حساب الإدارة يفتح /v2/admin/delivery فيُحوَّل إلى نظيره داخل الإطار (أ.13 — الخطوة 4)", async () => {

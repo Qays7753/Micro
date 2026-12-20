@@ -74,7 +74,6 @@
   "apps/prototype-web/worker/tests/auth.session.test.ts",
   "apps/prototype-web/worker/tests/media.privacy.test.ts",
   "apps/prototype-web/worker/tests/foundation.isolation.test.ts",
-  "apps/prototype-web/client/src/pages/MarketDeliverySurfaces.dom.test.tsx",
   "apps/prototype-web/client/src/application/delivery/strings/ar.ts"
  ],
  "dependencies": [

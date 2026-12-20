@@ -25,7 +25,6 @@
 import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
 import { randomToken } from "../../crypto.ts";
 import { HttpError } from "../../http.ts";
-import { JORDAN_GOVERNORATES } from "../../domain/market.ts";
 import { allocateDriverNo } from "./identifiers.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import {
@@ -70,6 +69,24 @@ export const DRIVER_PROFILE_STATUSES = [
 export type DriverProfileStatus = (typeof DRIVER_PROFILE_STATUSES)[number];
 
 /** قائمة المحافظات الاثنتا عشرة (م.5/دومين market) — تصدير مشترك. */
+/* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 3): قائمة
+ * المحافظات الأردنية الاثنتا عشرة انتقلت من domain/market.ts
+ * المحذوف (السوق القديم حُذف معه) — التوصيل مستهلكها
+ * الحي الوحيد الآن. */
+const JORDAN_GOVERNORATES = [
+  "عمان",
+  "إربد",
+  "الزرقاء",
+  "البلقاء",
+  "المفرق",
+  "العقبة",
+  "جرش",
+  "عجلون",
+  "مادبا",
+  "الكرك",
+  "الطفيلة",
+  "معان",
+] as const;
 export const JORDAN_GOVERNORATES_LIST: readonly string[] = JORDAN_GOVERNORATES;
 
 /* ─── Draft shape (driver_profile.v2_draft_json) ────────────────────────── */

@@ -160,23 +160,9 @@ async function submitDriverApplication(
 }
 
 /** بذر مورد موقوف مباشرة (مراجعة الملفات ملغاة — الإيقاف/الرفع الإداريان فقط). */
-async function seedSuspendedSupplier(profileId: string, email: string): Promise<string> {
-  const identityId = await identityIdOf(email);
-  const db = await rawDb(worker);
-  await db
-    .prepare(
-      "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES ('ws_step2_seed', 'مشروع البذر', ?, 1, 1, 1, 1)",
-    )
-    .bind(identityId)
-    .run();
-  await db
-    .prepare(
-      "INSERT INTO supplier_profile (id, identity_id, workspace_id, work_copy_json, status, created_at, updated_at) VALUES (?, ?, 'ws_step2_seed', '{}', 'suspended', 1, 1)",
-    )
-    .bind(profileId, identityId)
-    .run();
-  return identityId;
-}
+/* الموجة 8 (أمر wave-8.md الخطوة 3): بذرة المورد الموقوف القديم
+ * (supplier_profile بمسار المراجعة القديم) حُذفت مع السوق القديم —
+ * الإيقاف الناجي على إعلان السوق الجديد يُبذر مباشرةً في حالة الاختبار. */
 
 async function errorCodeOf(response: Response): Promise<string> {
   const body = (await response.json()) as { error?: { code?: string } };
@@ -214,8 +200,10 @@ describe("أ.1 — نقطة فحص المدير الواحدة: كل مسار إ
       "/api/admin/panel/queues",
       "/api/admin/panel/decisions",
       "/api/admin/settings/delivery_v2",
-      "/api/market/review/queue",
-      "/api/market/admin/ops-counts",
+      /* الموجة 8 (أمر wave-8.md الخطوة 3): قراءات إدارة السوق الجديد بديلاً
+       * عن مسارا المراجعة القديمة المحذوفين. */
+      "/api/admin/market-v2/queue",
+      "/api/admin/market-v2/listings",
       "/api/admin/audit",
       "/api/admin/delivery-v2/queue",
       "/api/admin/delivery-v2/cases",
@@ -232,7 +220,14 @@ describe("أ.1 — نقطة فحص المدير الواحدة: كل مسار إ
       expect(guest.status, route).toBe(401);
     }
     const postRoutes: Array<[string, string, unknown]> = [
-      ["/api/admin/reminders/due", "POST", {}],
+      /* الموجة 8 (أمر wave-8.md الخطوة 3): نقطة قرار إدارة السوق الجديد
+       * بديلاً عن POST /api/admin/reminders/due القديم الذي حُذف مع
+       * تذكيرات السوق القديم (api/reminders.ts). */
+      [
+        "/api/admin/market-v2/listings/lst_none/decision",
+        "POST",
+        { decision: "reject", reason: "سبب إداري معتبر للفحص" },
+      ],
       ["/api/admin/driver-invitations", "POST", {}],
       ["/api/admin/delivery-v2/projects/p-1/suspend", "POST", { reason: "سبب معتبر للفحص" }],
       ["/api/admin/delivery-v2/cases/cs-1/close", "POST", { note: "ملاحظة إغلاق للفحص" }],
@@ -373,36 +368,58 @@ describe("أ.2.1 — حارس العمل التجاري الموحد: سبعة �
     expect(submitted.driverProfileId).toBeTruthy();
   });
 
-  it("الإعلان (رفع ملف مورد + إرسال إعلان): المدير مرفوض بالحارس؛ والمستخدم كما كان", async () => {
-    /* ملف المورد: كان الرفض القديم admin_identity_forbidden — صار الحارس الموحد. */
-    const vendorRefused = await apiPost(worker, adminCookie, "/api/market/vendor/profile", {
+  it("الإعلان (ملف مورد + إرسال إعلان): المدير مرفوض بالحارس؛ والمستخدم كما كان", async () => {
+    /* الموجة 8 (أمر wave-8.md الخطوة 3): كتابات السوق الحية — ملف مورد v2
+     * وإرسال v2؛ المسارات القديمة حُذفت مع السوق القديم. */
+    const vendorRefused = await apiPost(worker, adminCookie, "/api/market/v2/vendor/profile", {
       displayName: "الأدمن المورد",
-      contactPhone: "+962790000110",
-      governorate: "عمان",
-      workspaceId: "ws_any",
+      vendorType: "shop",
+      termsAccepted: true,
     });
     expect(vendorRefused.status).toBe(403);
     expect(await errorCodeOf(vendorRefused)).toBe("admin_account_no_business");
     expect((await auditEvents("admin_business_action_denied"))[0].meta?.action).toBe("vendor_profile");
     /* إرسال الإعلان. */
-    const submitRefused = await apiPost(worker, adminCookie, "/api/market/vendor/listings/l-1/submit", {});
+    const submitRefused = await apiPost(worker, adminCookie, "/api/market/v2/vendor/listings/l-1/submit", {});
     expect(submitRefused.status).toBe(403);
     expect(await errorCodeOf(submitRefused)).toBe("admin_account_no_business");
     expect((await auditEvents("admin_business_action_denied"))[0].meta?.action).toBe("listing");
-    /* المستخدم العادي: نفس سلوك ما قبل الحارس (404 للإعلان المجهول). */
+    /* المستخدم العادي بلا ملف مورد: الجواب الصادق للعالم الجديد 409
+     * vendor_profile_required قبل البحث عن الإعلان المجهول. */
     const user = await signInAs(worker, { sub: "step2-vendor", email: "step2-vendor@example.test" });
-    const unchanged = await apiPost(worker, user.cookieHeader, "/api/market/vendor/listings/l-1/submit", {});
-    expect(unchanged.status).toBe(404);
+    const unchanged = await apiPost(
+      worker,
+      user.cookieHeader,
+      "/api/market/v2/vendor/listings/l-1/submit",
+      {},
+    );
+    expect(unchanged.status).toBe(409);
+    expect(await errorCodeOf(unchanged)).toBe("vendor_profile_required");
   });
 
-  it("البلاغ (السوق): المدير مرفوض بالحارس؛ والمستخدم كما كان (400 بلا مدخلات)", async () => {
-    const refused = await apiPost(worker, adminCookie, "/api/market/report", { reason: "spam" });
+  it("البلاغ (السوق): الحارس صار عليه بأمر الإصلاح الأمني MK-36 — المدير 403 قبل البحث، والمستخدم كما كان", async () => {
+    /* الإصلاح الأمني قبل الدمج (أمر security-fix.md الخطوة 1 — MK-36): بلاغ
+     * v2 (M-14) صار محروساً بحارس refuseAdminBusinessAction كسائر كتابات
+     * السوق — ملاحظة الموجة 8 الخطوة 6 (أ.2.1 قائمة جزئياً: ست نقاط مستخدم
+     * بلا حارس) أُغلقت بهذا الأمر؛ الحارس يسبق أي قراءة للجسم أو البحث عن
+     * الإعلان فالمدير يرى 403 admin_account_no_business حتى على إعلان
+     * مجهول، والمستخدم العادي كما كان تماماً (404 للمجهول و400 للسبب
+     * الرديء). */
+    const refused = await apiPost(worker, adminCookie, "/api/market/v2/listing/l-1/report", {
+      reason: "spam",
+    });
     expect(refused.status).toBe(403);
     expect(await errorCodeOf(refused)).toBe("admin_account_no_business");
-    expect((await auditEvents("admin_business_action_denied"))[0].meta?.action).toBe("market_report");
+    expect((await auditEvents("admin_business_action_denied"))[0].meta?.action).toBe("listing_report");
     const user = await signInAs(worker, { sub: "step2-reporter", email: "step2-reporter@example.test" });
-    const unchanged = await apiPost(worker, user.cookieHeader, "/api/market/report", { reason: "spam" });
-    expect(unchanged.status).toBe(400);
+    const unchanged = await apiPost(worker, user.cookieHeader, "/api/market/v2/listing/l-1/report", {
+      reason: "spam",
+    });
+    expect(unchanged.status).toBe(404);
+    const invalid = await apiPost(worker, user.cookieHeader, "/api/market/v2/listing/l-1/report", {
+      reason: "ليس-سبباً-مقبولاً",
+    });
+    expect(invalid.status).toBe(400);
   });
 
   it("التقييم: المدير مرفوض بالحارس؛ والمستخدم كما كان (400 بلا نجوم)", async () => {
@@ -442,15 +459,10 @@ describe("أ.2.2 — منح الإدارة يرفض حساباً له أي دو�
         .prepare("SELECT id FROM network_identity WHERE email = ?")
         .bind("step2-bootstrap@example.test")
         .first<{ id: string }>();
+      /* الموجة 8 الخطوة 2: دور المورد التجاري من mk_vendor. */
       await db
         .prepare(
-          "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES ('ws_step2_bootstrap', 'مشروع البذر', ?, 1, 1, 1, 1)",
-        )
-        .bind(identityRow!.id)
-        .run();
-      await db
-        .prepare(
-          "INSERT INTO supplier_profile (id, identity_id, workspace_id, work_copy_json, status, created_at, updated_at) VALUES ('sp_step2_bootstrap', ?, 'ws_step2_bootstrap', '{}', 'active', 1, 1)",
+          "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) VALUES ('vnd_step2_bootstrap', ?, 'مورد البذر', 'shop', 't1', 'none', 'new', 1, 1)",
         )
         .bind(identityRow!.id)
         .run();
@@ -666,62 +678,78 @@ describe("أ.7 — قرارات التوصيل v2 السبعة تكتب السب
 /* ─── أ.7/أ.14: المواضع الثلاثة الجديدة (سبب إلزامي + السجل) ──────────── */
 
 describe("أ.14 — رفض صورة السوق ورفع الإيقاف وإعادة الحجز: سبب إلزامي في السجل", () => {
-  it("رفض صورة بلا سبب 400؛ وبه يُكتب في السجل (والقبول كما كان بلا سبب)", async () => {
-    const vendor = await signInAs(worker, { sub: "step2-mvendor", email: "step2-mvendor@example.test" });
-    const mediaId = await uploadMedia(vendor.cookieHeader, "market_listing_media");
-    const noReason = await apiPost(worker, adminCookie, `/api/market/review/media/${mediaId}`, {
-      action: "reject",
-    });
-    expect(noReason.status).toBe(400);
-    const shortReason = await apiPost(worker, adminCookie, `/api/market/review/media/${mediaId}`, {
-      action: "reject",
-      reason: "قص",
-    });
-    expect(shortReason.status).toBe(400);
-    const rejected = await apiPost(worker, adminCookie, `/api/market/review/media/${mediaId}`, {
-      action: "reject",
-      reason: "الصورة غير واضحة المعالم",
-    });
-    expect(rejected.status).toBe(200);
-    const rows = await auditEvents("review_media_reject");
-    expect(rows[0].objectId).toBe(mediaId);
-    expect(rows[0].meta?.reason).toBe("الصورة غير واضحة المعالم");
-    /* القبول يبقى بلا سبب كما كان. */
-    const media2 = await uploadMedia(vendor.cookieHeader, "market_listing_media");
-    const approved = await apiPost(worker, adminCookie, `/api/market/review/media/${media2}`, {
-      action: "approve",
-    });
-    expect(approved.status).toBe(200);
-    const approveRows = await auditEvents("review_media_approve");
-    expect(approveRows[0].meta?.reason ?? null).toBeNull();
-  });
+  /* الموجة 8 (أمر docs/market/orders/wave-8.md الخطوة 3): اعتماد وسائط
+   * السوق القديم (مسار /api/market/review/media/:id) حُذف مع السوق القديم —
+   * العالم الجديد بلا قيد اعتماد وسائط أصلاً (الموجة 4: الصورة تُرفع وتربط
+   * بإعلانها)، فقاعدة «السبب الإلزامي عند الرفض» تعيش على أسطح الأسباب
+   * الناجية: قرار إدارة السوق (needs_edit/reject بسبب 8.3) وإيقاف إعلان
+   * السوق (أدناه) وإجراءات التوصيل/الهوية في هذا الملف نفسه. */
 
-  it("رفع إيقاف مورد بلا سبب 400؛ وبه يُكتب في السجل (والإيقاف كما كان)", async () => {
+  it("إيقاف إعلان السوق بلا سبب 400؛ وبه يُكتب في السجل (وفكّه كما كان بلا سبب)", async () => {
+    /* الموجة 8 (أمر wave-8.md الخطوة 3): قاعدة السبب على السطح الحي —
+     * إيقاف إعلان v2 بسبب إلزامي وفكّه بلا سبب (الموجة 7 §17.3)؛ إيقاف
+     * مورد السوق القديم (مسار review/profile) حُذف مع السوق القديم. */
+    const db = await rawDb(worker);
+    await db
+      .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+      .run();
     const vendorEmail = "step2-suspended@example.test";
     await signInAs(worker, { sub: "step2-suspended", email: vendorEmail });
-    await seedSuspendedSupplier("sp_step2_suspended", vendorEmail);
-    const noReason = await apiPost(worker, adminCookie, "/api/market/review/profile/sp_step2_suspended", {
-      action: "unsuspend",
-    });
-    expect(noReason.status).toBe(400);
-    const lifted = await apiPost(worker, adminCookie, "/api/market/review/profile/sp_step2_suspended", {
-      action: "unsuspend",
-      reason: "استوفى المورد الالتزام وأزيل سبب الإيقاف",
-    });
-    expect(lifted.status).toBe(200);
-    const rows = await auditEvents("review_profile_unsuspend");
-    expect(rows[0].objectId).toBe("sp_step2_suspended");
-    expect(rows[0].meta?.reason).toBe("استوفى المورد الالتزام وأزيل سبب الإيقاف");
-    /* الإيقاف كما كان: سبب إلزامي. */
-    const noReasonSuspend = await apiPost(
+    const vendorIdentityId = (await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind(vendorEmail)
+      .first<{ id: string }>())!.id;
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, verified_status, trust_level, created_at, updated_at) " +
+          "VALUES ('vnd_step2_susp', ?, 'مورد إيقاف السوق', 'shop', 'none', 'new', 1, 1)",
+      )
+      .bind(vendorIdentityId)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_step2_susp', 'vnd_step2_susp', 'مادة إيقاف السوق', 'مادة إيقاف السوق', 1, 'published', 'fixed', '5.000', 'kg', 1, 1, 1, 1)",
+      )
+      .run();
+    const noReason = await apiPost(
       worker,
       adminCookie,
-      "/api/market/review/profile/sp_step2_suspended",
-      {
-        action: "suspend",
-      },
+      "/api/admin/market-v2/listings/lst_step2_susp/suspend",
+      {},
     );
-    expect(noReasonSuspend.status).toBe(400);
+    expect(noReason.status).toBe(400);
+    const shortReason = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_step2_susp/suspend",
+      { reason: "قص" },
+    );
+    expect(shortReason.status).toBe(400);
+    const suspended = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_step2_susp/suspend",
+      { reason: "سبب إداري معتبر للفحص" },
+    );
+    expect(suspended.status).toBe(200);
+    const rows = await auditEvents("market_admin_listing_suspend");
+    expect(rows[0].objectId).toBe("lst_step2_susp");
+    /* السبب يُكتب في صف الإعلان نفسه (admin_reason — الموجة 7) والسطر
+     * التدقيقي يسجل الفعل على mk_listing. */
+    const suspendedRow = await db
+      .prepare("SELECT status, admin_reason FROM mk_listing WHERE id = 'lst_step2_susp'")
+      .first<{ status: string; admin_reason: string | null }>();
+    expect(suspendedRow?.status).toBe("admin_suspended");
+    expect(suspendedRow?.admin_reason).toBe("سبب إداري معتبر للفحص");
+    /* فكّ الإيقاف كما كان: بلا سبب (الموجة 7). */
+    const lifted = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_step2_susp/unsuspend",
+      {},
+    );
+    expect(lifted.status).toBe(200);
   });
 
   it("إعادة حجز مشروع بلا سبب 400؛ وبه يُكتب في السجل (والإيقاف كما كان بسبب)", async () => {

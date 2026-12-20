@@ -16,12 +16,14 @@ export interface RateLimits {
   reportsPerDay: number;
   /** Guest browse requests per minute per identity/IP bucket. */
   guestReadsPerMinute: number;
+  /** Market v2 registered-user writes per minute per identity bucket
+   * (security-fix order MK-36 — docs/market/orders/security-fix.md step 2). */
+  marketWritesPerMinute: number;
   /** Sign-in flow starts per minute per IP (engineering reference). */
   authStartsPerMinute?: number;
-  /** API-01 (Post-Group 6 — order bd242b3e): public quantity-check requests
-   * per minute per IP (engineering reference; the pilot value stays an owner
-   * action, EX-O16). */
-  quantityChecksPerMinute?: number;
+  /* الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 3): حد
+   * quantityChecksPerMinute غادر مع مسار فحص الكمية العام المحذوف
+   * (enforceQuantityCheckLimit أدناه حُذفت كذلك — لا مستهلك حياً). */
 }
 
 export const DEFAULT_RATE_LIMITS: RateLimits = {
@@ -29,6 +31,7 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   imagesPerDay: 60,
   reportsPerDay: 5,
   guestReadsPerMinute: 120,
+  marketWritesPerMinute: 60,
 };
 
 export async function rateLimits(db: Db): Promise<RateLimits> {
@@ -122,6 +125,17 @@ async function cleanupExpiredWindows(db: Db, now: number): Promise<void> {
 }
 
 /**
+ * MK-36 (security-fix order step 2 — SRV-06 applied to identity data): the
+ * market-write rate keys never store the raw identity id — the id is salted
+ * only by its SHA-256 prefix before it becomes part of a bucket key (the
+ * same data-minimization shape as ipBucketKey above: the raw id is not
+ * needed for counting and the hash keeps distinct ids distinct).
+ */
+export async function identityBucketKey(identityId: string): Promise<string> {
+  return (await sha256Hex(identityId)).slice(0, 24);
+}
+
+/**
  * Guest (unauthenticated) read limiter: fixed window per connecting IP.
  * Cloudflare always sets `CF-Connecting-IP` in production; without it (local
  * emulation) all callers share one bucket — still bounded, never bypassed.
@@ -132,17 +146,16 @@ export async function enforceGuestReadLimit(db: Db, request: Request, now: numbe
   await enforceRate(db, minuteBucket("guest-read", ipKey, now), limits.guestReadsPerMinute, MINUTE_MS, now);
 }
 
-/** API-01 (Post-Group 6 — order bd242b3e): the public quantity-check path is
- * rate-limited per connecting IP (hashed key — SRV-06) like every public
- * read; the limit is an engineering reference (default 60/minute). */
-export async function enforceQuantityCheckLimit(db: Db, request: Request, now: number): Promise<void> {
-  const ipKey = await ipBucketKey(request);
+/**
+ * MK-36 (security-fix order step 2): the registered-user market v2 write
+ * limiter — fixed window per sharded identity key (60/min default). The
+ * business guard (refuseAdminBusinessAction) runs BEFORE this limiter in
+ * every guarded handler; a stored legacy rate.limits row that predates the
+ * field falls back to the default instead of hanging the market at 429.
+ */
+export async function enforceMarketWriteLimit(db: Db, identityId: string, now: number): Promise<void> {
+  const key = await identityBucketKey(identityId);
   const limits = await rateLimits(db);
-  await enforceRate(
-    db,
-    minuteBucket("quantity-check", ipKey, now),
-    limits.quantityChecksPerMinute ?? 60,
-    MINUTE_MS,
-    now,
-  );
+  const limit = limits.marketWritesPerMinute ?? DEFAULT_RATE_LIMITS.marketWritesPerMinute;
+  await enforceRate(db, minuteBucket("market-write", key, now), limit, MINUTE_MS, now);
 }

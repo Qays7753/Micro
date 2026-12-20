@@ -40,19 +40,33 @@ export interface VendorStatus {
   supplierProfileId: string;
 }
 
-/** The identity's supplier profile row (vendors are per-profile, OD-12). */
+/** ملف مورد الهوية في السوق الجديد (سوق Micro — الموجة 8 الخطوة 2:
+ * التبديل — أمر wave-8.md: «المورد» صار من mk_vendor).
+ *
+ * mk_vendor بلا عمود دورة حياة: الصف نفسه هو ملف S-03 المكتمل (بالموافقة
+ * على الشروط)، ولا يوجد مفهوم موافقة مورد في المواصفة الجديدة — الثقة
+ * تبدأ «جديد» وتنمو بالإعلانات (§17.3). حالة الدور تُشتق من إعلاناته:
+ *  - لا صف ← null (لا دور مورد)؛
+ *  - صف وكل إعلاناته مسودات (أو لا إعلانات) ← 'draft' — رحلة S-03/S-05
+ *    في الطريق، لم يترك السوقَ شيءٌ بعد (سلوك مسودة المورد القديم نفسه:
+ *    «إلغاء المسودة» يمسحه)؛
+ *  - صف وله إعلان تجاوز المسودة يوماً (pending أو published أو deleted…) ←
+ *    'active' — الدور مفعّل.
+ * supplierProfileId يحتفظ باسمه في الاتفاق (العميل يقرأ vendor.status
+ * من الجلسة) ويحمل معرّف mk_vendor. */
 export async function vendorStatus(db: Db, identityId: string): Promise<VendorStatus | null> {
-  /* Owner supplement §10.1-1: the CURRENT application is the NEWEST row — a
-   * re-application after removal inserts a newer row; older removed rows are
-   * archived history, never the current role state. */
   const row = await db
     .prepare(
-      "SELECT id, status FROM supplier_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
+      "SELECT v.id, EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') AS went_live " +
+        "FROM mk_vendor v WHERE v.identity_id = ? LIMIT 1",
     )
     .bind(identityId)
     .first<Record<string, unknown>>();
   if (!row) return null;
-  return { status: String(row.status), supplierProfileId: String(row.id) };
+  return {
+    status: Number(row.went_live) === 1 ? "active" : "draft",
+    supplierProfileId: String(row.id),
+  };
 }
 
 export interface DriverStatus {
@@ -195,11 +209,11 @@ export async function identityHoldsBusinessRole(db: Db, identityId: string): Pro
     .bind(identityId)
     .first<Record<string, unknown>>();
   if (row !== null) return true;
-  const supplier = await db
-    .prepare("SELECT 1 AS ok FROM supplier_profile WHERE identity_id = ? LIMIT 1")
+  const vendor = await db
+    .prepare("SELECT 1 AS ok FROM mk_vendor WHERE identity_id = ? LIMIT 1")
     .bind(identityId)
     .first<Record<string, unknown>>();
-  if (supplier !== null) return true;
+  if (vendor !== null) return true;
   const driver = await db
     .prepare("SELECT 1 AS ok FROM driver_profile WHERE identity_id = ? LIMIT 1")
     .bind(identityId)
@@ -272,69 +286,12 @@ export async function createPersonalWorkspace(
   };
 }
 
-/**
- * EXPLICIT workspace context (final decision ب-قواعد / EX-D24 — AUTHZ-05):
- * every business request names its active workspace and the server verifies
- * the caller's active membership, role and module capability for THAT
- * workspace. No implicit "first enabled membership" selection remains
- * anywhere (the pre-W1 requireModuleWorkspace auto-selection was removed
- * with the auto-creation it served).
- * Fails closed with honest codes:
- *  - 403 workspace_missing — the identity has no active membership at all;
- *  - 403 workspace_forbidden — the caller is not an active member of the
- *    NAMED workspace (cross-account/cross-context use is refused, not
- *    silently redirected to the caller's own workspace);
- *  - 403 workspace_capability_disabled — membership is fine but the module
- *    capability is off for that workspace;
- *  - 403 workspace_role_forbidden (AUTHZ-04/05, 2026-11-23) — the caller IS
- *    an active member but the membership ROLE is not the one the action
- *    requires (e.g. a non-owner member cannot create delivery requests or
- *    bind a supplier profile: contract 21 makes the delivery_request creator
- *    the project owner, and the owner's final decisions allow exactly one
- *    owner per project with no team roles — enforced on the ROLE dimension
- *    here, not just in the UI or by today's structural data).
- */
-export type RequiredWorkspaceRole = "owner";
-
-export async function requireWorkspaceContext(
-  db: Db,
-  identityId: string,
-  workspaceId: string,
-  module: "market" | "delivery",
-  requiredRole?: RequiredWorkspaceRole,
-): Promise<WorkspaceContext> {
-  const row = await db
-    .prepare(
-      "SELECT m.workspace_id, m.role, w.display_name, w.market_enabled, w.delivery_enabled, m.status " +
-        "FROM workspace_member m JOIN workspace w ON w.id = m.workspace_id " +
-        "WHERE m.identity_id = ? AND m.workspace_id = ? LIMIT 1",
-    )
-    .bind(identityId, workspaceId)
-    .first<Record<string, unknown>>();
-  if (row === null || String(row.status) !== "active") {
-    const anyMembership = await db
-      .prepare("SELECT 1 AS ok FROM workspace_member WHERE identity_id = ? AND status = 'active' LIMIT 1")
-      .bind(identityId)
-      .first<Record<string, unknown>>();
-    if (anyMembership === null) {
-      throw new HttpError(403, "workspace_missing", { reason: "no_active_workspace" });
-    }
-    throw new HttpError(403, "workspace_forbidden", { reason: "not_a_member_of_workspace" });
-  }
-  const context = toWorkspaceContext(row);
-  if (requiredRole !== undefined && context.role !== requiredRole) {
-    throw new HttpError(403, "workspace_role_forbidden", {
-      reason: "membership_role_insufficient",
-      requiredRole,
-    });
-  }
-  const enabled = module === "market" ? context.marketEnabled : context.deliveryEnabled;
-  if (!enabled) {
-    throw new HttpError(403, "workspace_capability_disabled", { reason: `module_${module}_disabled` });
-  }
-  return context;
-}
-
+/* الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 3): حارس
+ * سياق مساحة العمل الصريح (EX-D24/AUTHZ-05) حُذف مع السوق القديم —
+ * مستهلكه الوحيد كان مسارات /api/market/vendor/* القديمة التي حُذفت في
+ * هذه الخطوة؛ كتابات مورد السوق الجديد شخصية خلف بوابة الوحدة
+ * moduleGated (أمر الموجة 4)، والسياق الصريح الناجي على أسطح Manage
+ * (requireManageOwner أدناه) يثبته اختبار auth.workspace كما كان. */
 /* ───────────── Manage Online (EX-D23, contract 18 §10) ───────────── */
 
 export interface ManageOwnerContext {

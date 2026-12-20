@@ -1,0 +1,238 @@
+/* ============================================================================
+   لوحة الإدارة — الموجة 7 (سوق Micro — أمر docs/market/orders/wave-7.md
+   الخطوة 3): أنماط تبويبات مراجعة السوق الثلاثة الباقية (البلاغات
+   والتوثيق والأقسام) في ملفها المفصول (قسمة DOC-034 الثانية بعد دخول
+   ملف الموجة نفسه شريط WATCH) — توكنات Micro القائمة وحدها وإيقاع 4px —
+   320 بلا تمرير أفقي.
+   ============================================================================ */
+
+/* ─── تبويب البلاغات: الصف والتفاصيل ───────────────────────────────────── */
+
+.admin-market-report-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-market-report-row[data-selected="true"] {
+  border-color: var(--color-border-strong);
+}
+
+.admin-market-report-row__reason {
+  font-weight: 600;
+}
+
+.admin-market-report-row__listing,
+.admin-market-report-row__date,
+.admin-market-report-row__state {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-market-report__listing,
+.admin-market-report__reason {
+  margin: 0;
+}
+
+.admin-market-report__label {
+  color: var(--color-text-secondary);
+}
+
+.admin-market-report__text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.admin-market-suspend-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--vf-border);
+  border-radius: var(--radius-control);
+}
+
+/* ─── تبويب التوثيق: الصف والوثيقة الموقّعة ────────────────────────────── */
+
+.admin-market-vf-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-market-vf-row[data-selected="true"] {
+  border-color: var(--color-border-strong);
+}
+
+.admin-market-vf-row__name {
+  font-weight: 600;
+}
+
+.admin-market-vf-row__meta,
+.admin-market-vf-row__date {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-market-vf__doc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-market-vf__doc-label {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.admin-market-vf__doc-image {
+  max-width: 100%;
+  min-inline-size: 0;
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  object-fit: contain;
+}
+
+/* ─── تبويب الأقسام: الشجرة والنماذج ────────────────────────────────────── */
+
+.admin-market-cats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.admin-market-cat-branch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-market-cat-node {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+}
+
+.admin-market-cat-node[data-main="false"] {
+  margin-inline-start: var(--space-3);
+  background: var(--color-surface);
+}
+
+.admin-market-cat-node__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-market-cat-node__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-market-cat-node__meta {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-market-cat-node__props {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-market-cat-node__props-title {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.admin-market-cat-form,
+.admin-market-prop,
+.admin-market-prop--new {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.admin-market-cat-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-market-cat-field__label {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.admin-market-cat-field__input {
+  min-inline-size: 0;
+  border: 1px solid var(--vf-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.admin-market-cat-kind {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.admin-market-cat-kind__option {
+  border: 1px solid var(--vf-border);
+  border-radius: 999px;
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-market-cat-kind__option[data-active="true"] {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+/* ─── حالة الخطأ الموحدة داخل التبويبات ──────────────────────────────── */
+
+.admin-market-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+/* 320: سلاسل البلاغ والتوثيق والأقسام تنكسر بلا تمرير أفقي (MK-28). */
+@media (max-width: 360px) {
+  .admin-market-actions {
+    gap: var(--space-1);
+  }
+}

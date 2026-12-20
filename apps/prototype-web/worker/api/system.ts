@@ -7,7 +7,6 @@ import { audit, listNotifications, notify, isNotificationType } from "../audit.t
 import { nowMs } from "../clock.ts";
 import { getSetting, putSetting, type Db } from "../db/db.ts";
 import { validateDeliveryV2SettingValue } from "../application/delivery/settings.ts";
-import { validateCategoryTree } from "../domain/market.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
@@ -69,20 +68,19 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
     }
     const parsed = value as Record<string, unknown>;
     const out: Record<string, number> = {};
-    /* M1b (05/12/2026): quantityChecksPerMinute يقبل هنا الآن — الحد
-     * موجود في RateLimits ويقرأه فرض API-01 (worker/ratelimit.ts) لكن
-     * لم يكن مقبولاً في سطح الإعداد الإداري أبدًا؛ إضافته تكمل التصميم
-     * القائم (إشارة هندسية قابلة لضبط المشرف كالحدود الأخرى، EX-O16)
-     * وتحسم رشّة API-01 الموثقة (AUDIT-REPORT.md §18.5: نافذة الدقيقة
-     * الثابتة 60/دقيقة تتصرّف عند كل دقيقة جديدة فتوزّع الطلبات على
-     * دقيقتين على مشغّل بطيء ولا يرفض أحدها). */
+    /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 3): المفتاح
+     * quantityChecksPerMinute غادر مع مسار فحص الكمية العام المحذوف
+     * (API-01 — لا مستهلك حياً له)؛ البقية كما هي.
+     * الإصلاح الأمني MK-36 (أمر security-fix.md الخطوة 2): المفتاح
+     * marketWritesPerMinute (حد كتابات المستخدم المسجل في سوق v2)
+     * قابل للضبط كضيفه guestReadsPerMinute نفسه. */
     for (const key of [
       "submissionsPerDay",
       "imagesPerDay",
       "reportsPerDay",
       "guestReadsPerMinute",
+      "marketWritesPerMinute",
       "authStartsPerMinute",
-      "quantityChecksPerMinute",
     ]) {
       const raw = parsed[key];
       if (raw === undefined) continue;
@@ -112,13 +110,13 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
     }
     return { delivery_enabled: value === "enabled" };
   },
-  /* Wave 2 (final decision Q49/Q146 — شاشة إدارة التصنيفات للمشرف): the
-   * admin-managed two-level category tree. The validated canonical shape is
-   * stored under 'market.categories' and read by /api/market/meta and every
-   * category validation path. */
-  "market.categories": value => {
-    return validateCategoryTree(value);
-  },
+  /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 3): إعداد
+   * market.categories القديم غادر مع
+   * السوق القديم —
+   * التصنيفات الآن من
+   * mk_category (الموجة 0)
+   * وإدارتها شاشة الإدارة
+   * الجديدة. */
   /* Delivery v2 (plan part 2أ — خطة التنفيذ §المرحلة 2): the feature flag
    * plus the [اقتراح] settings of data-model.md §4. The flag stays CLOSED
    * until the owner opens it in part 4ج (plan §3.2); validation is the one
