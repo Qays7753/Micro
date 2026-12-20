@@ -397,16 +397,20 @@ describe("أ.2.1 — حارس العمل التجاري الموحد: سبعة �
     expect(await errorCodeOf(unchanged)).toBe("vendor_profile_required");
   });
 
-  it("البلاغ (السوق): فعلٌ طرفي في v2 بلا حارس إدارة — المدير والمستخدم جواب واحد صادق", async () => {
-    /* الموجة 8 (أمر wave-8.md الخطوة 3): بلاغ v2 (M-14) فعل طرفي لا يحمل
-     * حارس refuseAdminBusinessAction — لا 403 للإدارة هنا أصلاً (يُسجَّل
-     * ملاحظةً صادقة في تقرير الموجة 8 الخطوة 6)؛ والمدخلات الناقصة 400
-     * للجميع على السطح الحي، والإعلان المجهول 404 للجميع. */
+  it("البلاغ (السوق): الحارس صار عليه بأمر الإصلاح الأمني MK-36 — المدير 403 قبل البحث، والمستخدم كما كان", async () => {
+    /* الإصلاح الأمني قبل الدمج (أمر security-fix.md الخطوة 1 — MK-36): بلاغ
+     * v2 (M-14) صار محروساً بحارس refuseAdminBusinessAction كسائر كتابات
+     * السوق — ملاحظة الموجة 8 الخطوة 6 (أ.2.1 قائمة جزئياً: ست نقاط مستخدم
+     * بلا حارس) أُغلقت بهذا الأمر؛ الحارس يسبق أي قراءة للجسم أو البحث عن
+     * الإعلان فالمدير يرى 403 admin_account_no_business حتى على إعلان
+     * مجهول، والمستخدم العادي كما كان تماماً (404 للمجهول و400 للسبب
+     * الرديء). */
     const refused = await apiPost(worker, adminCookie, "/api/market/v2/listing/l-1/report", {
       reason: "spam",
     });
-    expect(refused.status).toBe(404);
-    expect(await errorCodeOf(refused)).toBe("not_found");
+    expect(refused.status).toBe(403);
+    expect(await errorCodeOf(refused)).toBe("admin_account_no_business");
+    expect((await auditEvents("admin_business_action_denied"))[0].meta?.action).toBe("listing_report");
     const user = await signInAs(worker, { sub: "step2-reporter", email: "step2-reporter@example.test" });
     const unchanged = await apiPost(worker, user.cookieHeader, "/api/market/v2/listing/l-1/report", {
       reason: "spam",
