@@ -16,6 +16,7 @@ import { jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
+import { enforceMarketWriteLimit } from "../ratelimit.ts";
 import { requireVendorRow } from "./marketVendorV2.ts";
 import { submitVendorVerification, type VendorVerificationInput } from "../domain/marketVerification.ts";
 
@@ -23,7 +24,9 @@ function db(ctx: RouteContext): Db {
   return ctx.env.DB;
 }
 
-/** POST /api/market/v2/vendor/verification — إرسال وثيقة التوثيق (S-04). */
+/** POST /api/market/v2/vendor/verification — إرسال وثيقة التوثيق (S-04).
+ * الإصلاح الأمني MK-36 (أمر security-fix.md الخطوة 2): حد كتابات
+ * المستخدم المسجل بعد الحارس القائم — الحارس قبل الحد. */
 export async function vendorVerificationPostV2(
   ctx: RouteContext,
   auth: AuthenticatedContext,
@@ -38,6 +41,7 @@ export async function vendorVerificationPostV2(
     },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
   const body = (await readJsonBody(ctx.request)) as VendorVerificationInput;
   const verification = await submitVendorVerification(db(ctx), vendor.id, body ?? {}, nowMs());

@@ -17,6 +17,7 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
+import { enforceMarketWriteLimit } from "../ratelimit.ts";
 import { requireVendorRow } from "./marketVendorV2.ts";
 import { readInstallInvite, recordInstallInviteOutcome } from "../domain/marketInstallInvite.ts";
 
@@ -33,7 +34,9 @@ export async function installInviteGetV2(ctx: RouteContext, auth: AuthenticatedC
 
 const OUTCOMES = ["shown", "not_now", "added"] as const;
 
-/** POST /api/market/v2/vendor/install-invite — تسجيل نتيجة الدعوة. */
+/** POST /api/market/v2/vendor/install-invite — تسجيل نتيجة الدعوة.
+ * الإصلاح الأمني MK-36 (أمر security-fix.md الخطوة 2): حد كتابات
+ * المستخدم المسجل بعد الحارس القائم — الحارس قبل الحد. */
 export async function installInvitePostV2(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   await refuseAdminBusinessAction(
     db(ctx),
@@ -45,6 +48,7 @@ export async function installInvitePostV2(ctx: RouteContext, auth: Authenticated
     },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
   const body = (await readJsonBody(ctx.request)) as { outcome?: unknown };
   if (typeof body?.outcome !== "string" || !(OUTCOMES as readonly string[]).includes(body.outcome)) {
