@@ -33,6 +33,7 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
+import { enforceMarketWriteLimit } from "../ratelimit.ts";
 import {
   getVendorProfileView,
   saveVendorProfile,
@@ -130,7 +131,9 @@ export async function vendorProfileGetV2(ctx: RouteContext, auth: AuthenticatedC
   return jsonResponse(view);
 }
 
-/** POST /api/market/v2/vendor/profile — حفظ ملف المورد (S-03). */
+/** POST /api/market/v2/vendor/profile — حفظ ملف المورد (S-03).
+ * الإصلاح الأمني MK-36 (أمر security-fix.md الخطوة 2): حد كتابات
+ * المستخدم المسجل بعد الحارس — الحارس قبل الحد. */
 export async function vendorProfilePostV2(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   await refuseAdminBusinessAction(
     db(ctx),
@@ -142,6 +145,7 @@ export async function vendorProfilePostV2(ctx: RouteContext, auth: Authenticated
     },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const body = (await readJsonBody(ctx.request)) as {
     displayName?: unknown;
     vendorType?: unknown;
@@ -171,6 +175,7 @@ export async function vendorListingCreateV2(
     },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
   const input = (await readJsonBody(ctx.request)) as ListingEditorInput;
   const listingId = await createListingDraft(
@@ -216,6 +221,7 @@ export async function vendorListingDraftPostV2(
     },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
   const listingId = listingIdParam(ctx);
   const input = (await readJsonBody(ctx.request)) as ListingEditorInput;
@@ -241,6 +247,7 @@ export async function vendorListingMediaV2(ctx: RouteContext, auth: Authenticate
     },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
   const listingId = listingIdParam(ctx);
   const body = (await readJsonBody(ctx.request)) as {
@@ -281,6 +288,7 @@ export async function vendorListingSubmitV2(
     },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
   const listingId = listingIdParam(ctx);
   try {
@@ -319,6 +327,7 @@ export async function vendorListingWithdrawV2(
     },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
   const listingId = listingIdParam(ctx);
   try {
