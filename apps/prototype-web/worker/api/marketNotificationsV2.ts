@@ -19,6 +19,7 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
+import { enforceMarketWriteLimit } from "../ratelimit.ts";
 import { markMarketNotificationsRead, readMarketNotifications } from "../domain/marketNotifications.ts";
 
 function db(ctx: RouteContext): Db {
@@ -32,7 +33,9 @@ export async function notificationsGetV2(ctx: RouteContext, auth: AuthenticatedC
 }
 
 /** POST /api/market/v2/notifications/read — الكل أو المعرّفات المحددة.
- * كتابة: حارس الإدارة أولاً (أمر الخطوة 1 — أصلحه اختبار الخطوة 4).
+ * كتابة: حارس الإدارة أولاً (أمر الخطوة 1 — أصلحه اختبار الخطوة 4)، ثم حد
+ * كتابات المستخدم المسجل (الإصلاح الأمني MK-36 — أمر security-fix.md
+ * الخطوة 2: الحارس قبل الحد).
  */
 export async function notificationsReadV2(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   await refuseAdminBusinessAction(
@@ -45,6 +48,7 @@ export async function notificationsReadV2(ctx: RouteContext, auth: Authenticated
     },
     nowMs(),
   );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const body = (await readJsonBody(ctx.request)) as { ids?: unknown };
   let ids: number[] | null = null;
   if (Array.isArray(body?.ids)) {
