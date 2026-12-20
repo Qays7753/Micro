@@ -16,10 +16,11 @@
  */
 
 import { nowMs } from "../clock.ts";
-import { enforceGuestReadLimit } from "../ratelimit.ts";
+import { enforceGuestReadLimit, enforceMarketWriteLimit } from "../ratelimit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import { parseBrowseFilters } from "./marketBrowseV2.ts";
 import { browseFacets } from "../domain/marketFacets.ts";
 import { MarketLocationValidationError, getMyLocation, putMyLocation } from "../domain/marketLocation.ts";
@@ -47,8 +48,18 @@ export async function getMyLocationV2(ctx: RouteContext, auth: AuthenticatedCont
   });
 }
 
-/** PUT /api/market/v2/my-location — كتابة الموقع (الجسم {cityId, areaId?}). */
+/** PUT /api/market/v2/my-location — كتابة الموقع (الجسم {cityId, areaId?}).
+ * الإصلاح الأمني MK-36 (أمر security-fix.md الخطوتان 1 و2): حارس العمل
+ * التجاري أ.2.1 قبل أي قراءة للجسم أو كتابة (نقطة أ.2.1 الثانية من فحص
+ * الموجة 8 الخطوة 6)، ثم حد كتابات المستخدم المسجل — الحارس قبل الحد. */
 export async function putMyLocationV2(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "my_location", objectType: "mk_user_location", route: "/api/market/v2/my-location" },
+    nowMs(),
+  );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const body = (await readJsonBody(ctx.request)) as { cityId?: unknown; areaId?: unknown };
   const cityId = positiveIntField(body.cityId, "cityId");
   const areaId = positiveIntField(body.areaId, "areaId");

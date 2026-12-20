@@ -22,10 +22,11 @@
  */
 
 import { nowMs } from "../clock.ts";
-import { enforceGuestReadLimit } from "../ratelimit.ts";
+import { enforceGuestReadLimit, enforceMarketWriteLimit } from "../ratelimit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import { readMarketSettings } from "../domain/marketSettings.ts";
 import { getListingDetail } from "../domain/marketDetail.ts";
 import { getOwnerListingDetail, getSimilarListings } from "../domain/marketDetailOwner.ts";
@@ -94,8 +95,19 @@ export async function detailV2SavedGet(ctx: RouteContext, auth: AuthenticatedCon
 /** POST /api/market/v2/listing/:id/saved — تبديل الحفظ مع price_at_save.
  * الموجة 6 (أمر wave-6.md الخطوة 1): الجسم الصريح {saved: true/false} صار
  * تعييناً idempotent (M-11 — «الحفظ والإزالة idempotent»)؛ الجسم الفارغ/غير
- * الصريح يبقى التبديل القائم (M-09 — توافق خلفي كامل). */
+ * الصريح يبقى التبديل القائم (M-09 — توافق خلفي كامل).
+ * الإصلاح الأمني MK-36 (أمر security-fix.md الخطوتان 1 و2): حارس العمل
+ * التجاري أ.2.1 (نفس توأمها DELETE في marketSavedV2.ts) قبل أي قراءة
+ * للجسم أو كتابة، ثم حد كتابات المستخدم المسجل (الحارس قبل الحد بأمر
+ * الخطوة 2) — من فحص الموجة 8 الخطوة 6 (نقطة أ.2.1 الأولى). */
 export async function detailV2SavedToggle(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+  await refuseAdminBusinessAction(
+    db(ctx),
+    auth,
+    { action: "saved_listing", objectType: "mk_saved", route: "/api/market/v2/listing/:id/saved" },
+    nowMs(),
+  );
+  await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const id = listingIdParam(ctx);
   let saved: boolean | null = null;
   try {
