@@ -146,7 +146,11 @@ export async function reachabilityV2Listing(
   await refuseAdminBusinessAction(
     db(ctx),
     auth,
-    { action: "reachability", objectType: "mk_reachability", route: "/api/market/v2/listing/:id/reachability" },
+    {
+      action: "reachability",
+      objectType: "mk_reachability",
+      route: "/api/market/v2/listing/:id/reachability",
+    },
     nowMs(),
   );
   await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());

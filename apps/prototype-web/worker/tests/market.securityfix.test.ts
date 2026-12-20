@@ -26,7 +26,12 @@ let adminCookie: string;
 let adminIdentityId: string;
 
 /** PUT مسجل بنمط apiPost نفسه (مفتاح تكرار جديد لكل طلب). */
-async function apiPut(workerInstance: WorkerInstance, cookie: string, path: string, body: unknown): Promise<Response> {
+async function apiPut(
+  workerInstance: WorkerInstance,
+  cookie: string,
+  path: string,
+  body: unknown,
+): Promise<Response> {
   return workerInstance.fetch(path, {
     method: "PUT",
     headers: {
@@ -93,7 +98,10 @@ beforeAll(async () => {
   adminCookie = (await signInAs(worker, { sub: "sfx-admin", email: "sfx-admin@example.test" })).cookieHeader;
   const db = await rawDb(worker);
   const identityOf = async (email: string): Promise<string> => {
-    const row = await db.prepare("SELECT id FROM network_identity WHERE email = ?").bind(email).first<{ id: string }>();
+    const row = await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind(email)
+      .first<{ id: string }>();
     return row!.id;
   };
   userIdentityId = await identityOf("sfx-user@example.test");
@@ -119,7 +127,9 @@ beforeAll(async () => {
       .run();
   }
   /* المدينة والمنطقة والقسم للفلاتر والموقع، ومورد غريب بإعلان منشور برقم. */
-  await db.prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)").run();
+  await db
+    .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+    .run();
   await db.prepare("INSERT INTO mk_area (id, city_id, name_ar, sort) VALUES (101, 1, 'خلدا', 1)").run();
   await db
     .prepare(
@@ -129,7 +139,9 @@ beforeAll(async () => {
     )
     .run();
   await db
-    .prepare("INSERT INTO network_identity (id, google_sub, email, display_name, created_at, last_seen_at) VALUES ('idt_sf', 'gs_sf', 'sf-vendor@example.test', 'مورد الفحص', 1, 1)")
+    .prepare(
+      "INSERT INTO network_identity (id, google_sub, email, display_name, created_at, last_seen_at) VALUES ('idt_sf', 'gs_sf', 'sf-vendor@example.test', 'مورد الفحص', 1, 1)",
+    )
     .run();
   await db
     .prepare(
@@ -165,12 +177,22 @@ afterAll(async () => {
 
 describe("MK-36 الخطوة 1 — الحارس على النقاط الست (أ.2.1)", () => {
   it("POST saved: الإدارة 403 بلا صف mk_saved وبتدقيق denied؛ والمستخدم كما كان (التعيين والتبديل)", async () => {
-    await assertAdminRefused("post", "/api/market/v2/listing/lst_sf/saved", {}, "mk_saved", "identity_id", "saved_listing", "/api/market/v2/listing/:id/saved");
+    await assertAdminRefused(
+      "post",
+      "/api/market/v2/listing/lst_sf/saved",
+      {},
+      "mk_saved",
+      "identity_id",
+      "saved_listing",
+      "/api/market/v2/listing/:id/saved",
+    );
     /* المستخدم: التعيين الصريح idempotent ثم التبديل الفارغ — نفس الأكواد. */
     const setTrue = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/saved", { saved: true });
     expect(setTrue.status).toBe(200);
     expect(await setTrue.json()).toMatchObject({ saved: true });
-    const againTrue = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/saved", { saved: true });
+    const againTrue = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/saved", {
+      saved: true,
+    });
     expect(await againTrue.json()).toMatchObject({ saved: true });
     /* صف واحد للمستخدم في mk_saved في حالة الحفظ (idempotent — لا تكرار). */
     const db = await rawDb(worker);
@@ -183,11 +205,22 @@ describe("MK-36 الخطوة 1 — الحارس على النقاط الست (أ
   });
 
   it("PUT my-location: الإدارة 403 بلا صف mk_user_location وبتدقيق denied؛ والمستخدم كما كان", async () => {
-    await assertAdminRefused("put", "/api/market/v2/my-location", { cityId: 1 }, "mk_user_location", "identity_id", "my_location", "/api/market/v2/my-location");
+    await assertAdminRefused(
+      "put",
+      "/api/market/v2/my-location",
+      { cityId: 1 },
+      "mk_user_location",
+      "identity_id",
+      "my_location",
+      "/api/market/v2/my-location",
+    );
     const set = await apiPut(worker, userCookie, "/api/market/v2/my-location", { cityId: 1 });
     expect(set.status).toBe(200);
     expect(await set.json()).toMatchObject({ cityId: 1, areaId: null });
-    const withArea = await apiPut(worker, userCookie, "/api/market/v2/my-location", { cityId: 1, areaId: 101 });
+    const withArea = await apiPut(worker, userCookie, "/api/market/v2/my-location", {
+      cityId: 1,
+      areaId: 101,
+    });
     expect(await withArea.json()).toMatchObject({ cityId: 1, areaId: 101 });
     /* الخطأ نفسه: المدينة الرديئة 400 بحقلها. */
     const badCity = await apiPut(worker, userCookie, "/api/market/v2/my-location", { cityId: 0 });
@@ -196,32 +229,66 @@ describe("MK-36 الخطوة 1 — الحارس على النقاط الست (أ
   });
 
   it("POST contact: الإدارة 403 بلا حدث mk_contact_event وبتدقيق denied؛ والمستخدم كما كان", async () => {
-    await assertAdminRefused("post", "/api/market/v2/listing/lst_sf/contact", { channel: "call" }, "mk_contact_event", "identity_id", "contact_vendor", "/api/market/v2/listing/:id/contact");
-    const call = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/contact", { channel: "call" });
+    await assertAdminRefused(
+      "post",
+      "/api/market/v2/listing/lst_sf/contact",
+      { channel: "call" },
+      "mk_contact_event",
+      "identity_id",
+      "contact_vendor",
+      "/api/market/v2/listing/:id/contact",
+    );
+    const call = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/contact", {
+      channel: "call",
+    });
     expect(call.status).toBe(200);
     const body = (await call.json()) as Record<string, unknown>;
     expect(body.phone).toBe("0791234567");
     expect(body.preferredChannel).toBe("call");
     expect(body.reachabilityAfterMs).toBe(30000);
     /* القناة الرديئة 400 بحقلها — لم يتغير شيء. */
-    const badChannel = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/contact", { channel: "sms" });
+    const badChannel = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/contact", {
+      channel: "sms",
+    });
     expect(badChannel.status).toBe(400);
     expect(await badChannel.json()).toMatchObject({ error: { details: { field: "channel" } } });
   });
 
   it("POST report: الإدارة 403 بلا صف mk_report وبتدقيق denied؛ والمستخدم كما كان (مرة واحدة ثم 409)", async () => {
-    await assertAdminRefused("post", "/api/market/v2/listing/lst_sf/report", { reason: "spam" }, "mk_report", "reporter_identity_id", "listing_report", "/api/market/v2/listing/:id/report");
-    const submit = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/report", { reason: "spam" });
+    await assertAdminRefused(
+      "post",
+      "/api/market/v2/listing/lst_sf/report",
+      { reason: "spam" },
+      "mk_report",
+      "reporter_identity_id",
+      "listing_report",
+      "/api/market/v2/listing/:id/report",
+    );
+    const submit = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/report", {
+      reason: "spam",
+    });
     expect(submit.status).toBe(201);
     expect(await submit.json()).toMatchObject({ submitted: true });
-    const duplicate = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/report", { reason: "spam" });
+    const duplicate = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/report", {
+      reason: "spam",
+    });
     expect(duplicate.status).toBe(409);
-    const badReason = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/report", { reason: "nope" });
+    const badReason = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/report", {
+      reason: "nope",
+    });
     expect(badReason.status).toBe(400);
   });
 
   it("POST safety/ack: الإدارة 403 بلا صف mk_user_market_state وبتدقيق denied؛ والمستخدم كما كان (أول قراءة تبقى)", async () => {
-    await assertAdminRefused("post", "/api/market/v2/safety/ack", {}, "mk_user_market_state", "identity_id", "safety_ack", "/api/market/v2/safety/ack");
+    await assertAdminRefused(
+      "post",
+      "/api/market/v2/safety/ack",
+      {},
+      "mk_user_market_state",
+      "identity_id",
+      "safety_ack",
+      "/api/market/v2/safety/ack",
+    );
     const first = await apiPost(worker, userCookie, "/api/market/v2/safety/ack", {});
     expect(first.status).toBe(200);
     const firstAt = ((await first.json()) as { acknowledgedAt: number }).acknowledgedAt;
@@ -231,12 +298,26 @@ describe("MK-36 الخطوة 1 — الحارس على النقاط الست (أ
   });
 
   it("POST reachability: الإدارة 403 بلا صف mk_reachability وبتدقيق denied؛ والمستخدم كما كان (صف واحد في اليوم)", async () => {
-    await assertAdminRefused("post", "/api/market/v2/listing/lst_sf/reachability", { answer: "yes" }, "mk_reachability", "identity_id", "reachability", "/api/market/v2/listing/:id/reachability");
-    const badNoReason = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/reachability", { answer: "no" });
+    await assertAdminRefused(
+      "post",
+      "/api/market/v2/listing/lst_sf/reachability",
+      { answer: "yes" },
+      "mk_reachability",
+      "identity_id",
+      "reachability",
+      "/api/market/v2/listing/:id/reachability",
+    );
+    const badNoReason = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/reachability", {
+      answer: "no",
+    });
     expect(badNoReason.status).toBe(400);
-    const yes = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/reachability", { answer: "yes" });
+    const yes = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/reachability", {
+      answer: "yes",
+    });
     expect(yes.status).toBe(201);
-    const duplicate = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/reachability", { answer: "yes" });
+    const duplicate = await apiPost(worker, userCookie, "/api/market/v2/listing/lst_sf/reachability", {
+      answer: "yes",
+    });
     expect(duplicate.status).toBe(409);
   });
 });
@@ -260,7 +341,9 @@ describe("MK-36 الخطوة 2 — حد كتابات المستخدم المسج
       }
       const sixtyFirst = await apiPost(worker, rateCookie, "/api/market/v2/safety/ack", {});
       expect(sixtyFirst.status).toBe(429);
-      const throttled = (await sixtyFirst.json()) as { error: { code: string; details?: { retryAfterMs?: number } } };
+      const throttled = (await sixtyFirst.json()) as {
+        error: { code: string; details?: { retryAfterMs?: number } };
+      };
       expect(throttled.error.code).toBe("too_many_requests");
       expect(typeof throttled.error.details?.retryAfterMs).toBe("number");
       /* الدقيقة التالية: نافذة الدقيقة التالية تفتح دلوها الجديد — نحاكي
@@ -268,7 +351,9 @@ describe("MK-36 الخطوة 2 — حد كتابات المستخدم المسج
        * العداد من جديد (نفس ما يفعله مرور الوقت الحقيقي بالمفتاح المجزأ). */
       const db = await rawDb(worker);
       await db
-        .prepare("UPDATE rate_counter SET window_start = window_start - 60001 WHERE bucket LIKE 'market-write:%'")
+        .prepare(
+          "UPDATE rate_counter SET window_start = window_start - 60001 WHERE bucket LIKE 'market-write:%'",
+        )
         .run();
       const nextMinute = await apiPost(worker, rateCookie, "/api/market/v2/safety/ack", {});
       expect(nextMinute.status).toBe(200);
@@ -277,7 +362,11 @@ describe("MK-36 الخطوة 2 — حد كتابات المستخدم المسج
 
   it("المفتاح المخزن مجزأ بلا معرف خام — بادئة SHA-256 المقطوعة 24 محرفاً (SRV-06)", async () => {
     const db = await rawDb(worker);
-    const buckets = (await db.prepare("SELECT bucket FROM rate_counter WHERE bucket LIKE 'market-write:%'").all<{ bucket: string }>()).results;
+    const buckets = (
+      await db
+        .prepare("SELECT bucket FROM rate_counter WHERE bucket LIKE 'market-write:%'")
+        .all<{ bucket: string }>()
+    ).results;
     expect(buckets.length).toBeGreaterThan(0);
     for (const { bucket } of buckets) {
       /* لا معرف خام لأي هوية في أي مفتاح كتابة سوق. */
@@ -291,6 +380,12 @@ describe("MK-36 الخطوة 2 — حد كتابات المستخدم المسج
     expect(buckets.some(({ bucket }) => bucket.startsWith(`market-write:${expectedKey}:`))).toBe(true);
     /* الحارس قبل الحد: محاولات الإدارة المرفوضة لم تنشئ أي مفتاح لها
      * (الرفض يسبق consumeRate في كل معالج محروس). */
-    expect(buckets.some(({ bucket }) => bucket.startsWith(`market-write:${createHash("sha256").update(adminIdentityId).digest("hex").slice(0, 24)}:`))).toBe(false);
+    expect(
+      buckets.some(({ bucket }) =>
+        bucket.startsWith(
+          `market-write:${createHash("sha256").update(adminIdentityId).digest("hex").slice(0, 24)}:`,
+        ),
+      ),
+    ).toBe(false);
   });
 });
