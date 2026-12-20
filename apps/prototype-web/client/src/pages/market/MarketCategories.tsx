@@ -31,6 +31,12 @@ export default function MarketCategories() {
       });
   }, []);
 
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
+   * شاشة»): عنوان M-02 الثابت من الكتالوج. */
+  useEffect(() => {
+    document.title = t("mk.doc.categories");
+  }, []);
+
   useEffect(() => {
     void load();
   }, [load]);

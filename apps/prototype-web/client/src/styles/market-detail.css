@@ -121,10 +121,14 @@
 .market-price__main {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: var(--space-1);
   margin: 0;
   font-size: var(--vf-text-number-lg-size, 24px);
   font-weight: var(--vf-text-number-weight, 600);
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — 360/320 بخط 200%): سطر السعر الكبير
+   * (البادئة + المبلغ + وحدة القياس) ينكسر على 320 وبخط 200% — وحدة
+   * القياس تهبط سطراً ثانياً فلا تمرير أفقي (المبلغ رقم واحد متصل). */
 }
 .market-price__amount-lg {
   font-variant-numeric: tabular-nums;
@@ -253,8 +257,12 @@
 .market-supplier__name-line {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — 360/320 بخط 200%): اسم المورد
+   * ووسم التوثيق ينكسر سطرين على 320 وبخط 200% فلا فيض أفقي (الاسم طويل
+   * بلا قصّ — سطر المورد ليس بطاقة عنوان). */
 }
 .market-supplier__name {
   font-weight: 600;

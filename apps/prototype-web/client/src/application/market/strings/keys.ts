@@ -22,6 +22,16 @@ const MK_STRING_KEYS_BASE = [
   "mk.s.results", // «النتائج» — مربع M-04
   "mk.s.latest", // «أحدث الإعلانات»
   "mk.doc.market", // document.title: «السوق · Micro» [قرار 3]
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «وإن أمكن عنوان صفحة واحد
+   * لكل شاشة»): عناوين الصفحات السبع التي بقيت بلا document.title — بنمط
+   * mk.doc نفسه (اللاحقة « · Micro» داخل النص). */
+  "mk.doc.categories", // document.title: «كل الأقسام · Micro» — M-02
+  "mk.doc.category", // document.title: «قسم · Micro» — M-03 (العنوان ثابت والاسم في h1)
+  "mk.doc.search", // document.title: «البحث في السوق · Micro» — M-16
+  "mk.doc.results", // document.title: «النتائج · Micro» — M-04/M-06
+  "mk.doc.listing", // document.title: «تفاصيل الإعلان · Micro» — M-09
+  "mk.doc.my_listings", // document.title: «إعلاناتي · Micro» — S-01
+  "mk.doc.editor", // document.title: «محرر الإعلان · Micro» — S-05
   // ─── صف الأفعال (M-01، القرار 2) ───
   "mk.qa.add", // «أضف إعلاناً» — الفعل الأبرز أولاً
   "mk.qa.mine", // «إعلاناتي»

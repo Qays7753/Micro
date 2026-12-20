@@ -61,6 +61,11 @@
   align-items: center;
   justify-content: space-between;
   min-height: 24px;
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — 360/320 بخط 200%): سطر الرقم
+   * وزر النسخ ينكسر تحت 320 وبخط 200% (الرقم tabular-nums سلسلة غير
+   * قابلة للكسر) — الزر يهبط سطراً ثانياً فلا تمرير أفقي أبداً. */
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
 }
 .market-contact__number {
   font-weight: 600;

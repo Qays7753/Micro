@@ -8,10 +8,15 @@
  * المتصفح الدائم يسدّ إعادة السؤال، ورفض الجلسة لا يكرر النداء في
  * التحميل نفسه (علم الجلسة). الـAPI محاكى عند حد النقل وكشف standalone
  * من وحدة pwa/install بمحاكاة مضبوطة.
+ *
+ * وجزء الخطوة 5 الثاني (360/320 بخط 200% والوصولية): فحوص مصدر على
+ * الأسطر التي تنكسر (flex-wrap) وحقل البحث بلا تسمية، وعنوان صفحة واحد
+ * لكل شاشات السوق (الموجة 8 عيّنت السبع الباقية — اكتمال أحد عشر عنواناً).
  */
 import React from "react";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import MarketMyListings from "@/pages/market/MarketMyListings";
 /* علم «مرة واحدة في الجلسة» على مستوى الوحدة — يُصفَّر بين الاختبارات
  * وإلا تسرب بينها (لا تخزين متصفح هنا أصلاً — حراس التشخيص). */
@@ -224,3 +229,84 @@ describe("الموجة 8 الخطوة 5 — إذن الإشعارات بعد ا�
 function screenVendorPresent(): boolean {
   return document.body.textContent !== null && document.body.textContent.includes("شركة النور");
 }
+
+/* ─── الخطوة 5 (360/320 بخط 200% والوصولية) — فحوص مصدر بنمط فحوص CSS للموجات ─── */
+
+function ruleBlockOf(css: string, selector: string): string {
+  const start = css.indexOf(selector);
+  if (start === -1) return "";
+  const open = css.indexOf("{", start);
+  let depth = 0;
+  for (let i = open; i < css.length; i += 1) {
+    if (css[i] === "{") depth += 1;
+    else if (css[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return css.slice(open + 1, i);
+    }
+  }
+  return "";
+}
+
+describe("الموجة 8 الخطوة 5 — 320 وبخط 200% بلا تمرير أفقي (فحص CSS)", () => {
+  const contactCss = readFileSync("client/src/styles/market-contact.css", "utf8");
+  const detailCss = readFileSync("client/src/styles/market-detail.css", "utf8");
+
+  it("سطر رقم التواصل وزر النسخ ينكسر (flex-wrap) — الرقم سلسلة غير قابلة للكسر بخط 200%", () => {
+    const lineBlock = ruleBlockOf(contactCss, ".market-contact__number-line");
+    expect(lineBlock).toContain("flex-wrap: wrap");
+    /* لا قصّ ولا مسح للرقم — الزر يهبط سطراً ثانياً وحده. */
+    expect(lineBlock).not.toMatch(/overflow-x/);
+  });
+
+  it("سطر السعر الكبير وسطر المورد ينكسران — وحدة القياس ووسم التوثيق يهبطان سطراً ثانياً", () => {
+    const priceBlock = ruleBlockOf(detailCss, ".market-price__main");
+    expect(priceBlock).toContain("flex-wrap: wrap");
+    const supplierBlock = ruleBlockOf(detailCss, ".market-supplier__name-line");
+    expect(supplierBlock).toContain("flex-wrap: wrap");
+  });
+});
+
+describe("الموجة 8 الخطوة 5 — الوصولية: حقل البحث بتسمية وعنوان صفحة واحد لكل شاشة", () => {
+  it("حقل البحث في إعلاناتي له aria-label من الكتالوج (العنصر النائب وحده ليس تسمية دائمة)", () => {
+    const page = readFileSync("client/src/pages/market/MarketMyListings.tsx", "utf8");
+    expect(page).toContain('aria-label={t("mk.ml.search_placeholder")}');
+  });
+
+  it("كل شاشات السوق الإحدى عشرة تعيّن document.title من الكتالوج — لا شاشة بلا عنوان", () => {
+    const titled: Array<[string, string]> = [
+      ["client/src/pages/market/MarketHome.tsx", 'document.title = t("mk.doc.market")'],
+      ["client/src/pages/market/MarketCategories.tsx", 'document.title = t("mk.doc.categories")'],
+      ["client/src/pages/market/MarketCategory.tsx", 'document.title = t("mk.doc.category")'],
+      ["client/src/pages/market/MarketSearchPanel.tsx", 'document.title = t("mk.doc.search")'],
+      ["client/src/pages/market/MarketSearchResults.tsx", 'document.title = t("mk.doc.results")'],
+      ["client/src/pages/market/MarketListing.tsx", 'document.title = t("mk.doc.listing")'],
+      ["client/src/pages/market/MarketSaved.tsx", 'document.title = t("mk.m11.title")'],
+      ["client/src/pages/market/MarketNotifications.tsx", 'document.title = t("mk.doc.notifications")'],
+      ["client/src/pages/market/MarketMyListings.tsx", 'document.title = t("mk.doc.my_listings")'],
+      ["client/src/pages/market/MarketEditor.tsx", 'document.title = t("mk.doc.editor")'],
+      ["client/src/pages/admin/AdminMarketPage.tsx", 'document.title = t("mk.adm.doc_title")'],
+    ];
+    for (const [file, needle] of titled) {
+      const page = readFileSync(file, "utf8");
+      expect(page.includes(needle), `${file} misses ${needle}`).toBe(true);
+    }
+  });
+
+  it("مفاتيح العناوين السبعة الجديدة في الكتالوج بنصها العربي — اللاحقة « · Micro» داخل النص", () => {
+    const ar = readFileSync("client/src/application/market/strings/ar.ts", "utf8");
+    const keys = readFileSync("client/src/application/market/strings/keys.ts", "utf8");
+    const titles: Array<[string, string]> = [
+      ["mk.doc.categories", "كل الأقسام · Micro"],
+      ["mk.doc.category", "قسم · Micro"],
+      ["mk.doc.search", "البحث في السوق · Micro"],
+      ["mk.doc.results", "النتائج · Micro"],
+      ["mk.doc.listing", "تفاصيل الإعلان · Micro"],
+      ["mk.doc.my_listings", "إعلاناتي · Micro"],
+      ["mk.doc.editor", "محرر الإعلان · Micro"],
+    ];
+    for (const [key, value] of titles) {
+      expect(ar.includes(`"${key}": "${value}"`), `${key} -> ${value}`).toBe(true);
+      expect(keys.includes(`"${key}"`), `keys.ts ${key}`).toBe(true);
+    }
+  });
+});

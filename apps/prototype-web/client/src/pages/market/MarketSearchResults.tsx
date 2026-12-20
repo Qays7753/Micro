@@ -55,6 +55,12 @@ export default function MarketSearchResults() {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
 
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
+   * شاشة»): عنوان M-04/M-06 الثابت من الكتالوج (نتائج التصفح والبحث). */
+  useEffect(() => {
+    document.title = t("mk.doc.results");
+  }, []);
+
   useEffect(() => {
     browseV2Categories()
       .then(result => {

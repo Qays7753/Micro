@@ -69,6 +69,12 @@ export default function MarketCategory() {
   const [state, setState] = useState<"loading" | "ready" | "error" | "missing">("loading");
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
 
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
+   * شاشة»): عنوان M-03 الثابت — اسم القسم الحقيقي في h1 نفسه. */
+  useEffect(() => {
+    document.title = t("mk.doc.category");
+  }, []);
+
   useEffect(() => {
     setState("loading");
     setListings([]);

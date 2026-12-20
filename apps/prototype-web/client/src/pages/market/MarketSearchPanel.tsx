@@ -33,6 +33,12 @@ export default function MarketSearchPanel() {
   const [categories, setCategories] = useState<BrowseCategoryNodeDto[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
 
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
+   * شاشة»): عنوان M-16 الثابت من الكتالوج. */
+  useEffect(() => {
+    document.title = t("mk.doc.search");
+  }, []);
+
   useEffect(() => {
     setRecent(listRecentSearches());
     browseV2Categories()

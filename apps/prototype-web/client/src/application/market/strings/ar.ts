@@ -19,6 +19,15 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.s.results": "النتائج",
   "mk.s.latest": "أحدث الإعلانات",
   "mk.doc.market": "السوق · Micro",
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية): عناوين الصفحات السبع
+   * الباقية — بنمط mk.doc نفسه (اللاحقة « · Micro» داخل النص). */
+  "mk.doc.categories": "كل الأقسام · Micro",
+  "mk.doc.category": "قسم · Micro",
+  "mk.doc.search": "البحث في السوق · Micro",
+  "mk.doc.results": "النتائج · Micro",
+  "mk.doc.listing": "تفاصيل الإعلان · Micro",
+  "mk.doc.my_listings": "إعلاناتي · Micro",
+  "mk.doc.editor": "محرر الإعلان · Micro",
   // ─── صف الأفعال (M-01، القرار 2) ───
   "mk.qa.add": "أضف إعلاناً",
   "mk.qa.mine": "إعلاناتي",

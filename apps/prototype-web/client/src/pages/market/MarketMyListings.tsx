@@ -92,6 +92,12 @@ export default function MarketMyListings() {
     markVerificationPending,
   );
 
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
+   * شاشة»): عنوان S-01 الثابت من الكتالوج. */
+  useEffect(() => {
+    document.title = t("mk.doc.my_listings");
+  }, []);
+
   /* التبويب من الرابط (?tab= — معجم EXE-016) إن كان قانونياً — حالة أولية
    * تُقرأ من الرابط نفسه (خطوة 5: القراءة الأولى كانت تُبعث قبل تحديث
    * الأثر بـ?tab فتضيع — تهيئة الحالة من الجملة نفسها تحلها بقراءة واحدة) */
@@ -245,10 +251,15 @@ export default function MarketMyListings() {
               }}
               role="search"
             >
+              {/* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية): حقل البحث
+               * بلا تسمية — aria-label بمفتاح العنصر النائب نفسه (نمط
+               * market-loc-search نفسه؛ العنصر النائب وحده ليس تسمية
+               * دائمة للقارئ). */}
               <input
                 type="search"
                 className="market-ml-search__input"
                 placeholder={t("mk.ml.search_placeholder")}
+                aria-label={t("mk.ml.search_placeholder")}
                 value={queryInput}
                 onChange={event => setQueryInput(event.target.value)}
                 data-testid="market-ml-search"

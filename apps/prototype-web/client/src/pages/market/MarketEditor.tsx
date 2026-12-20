@@ -68,6 +68,12 @@ export default function MarketEditor() {
   dirtyRef.current = editor.dirty;
   const backTarget = resolveReturnPath(search, "/market/vendor");
 
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
+   * شاشة»): عنوان S-05 الثابت — عناوين الخطوات المتغيرة في h1 نفسها. */
+  useEffect(() => {
+    document.title = t("mk.doc.editor");
+  }, []);
+
   /* التحميل: الملف والأقسام والمدن وخصائص كل رئيسي — مرة واحدة للجلسة. */
   useEffect(() => {
     if (!session.authenticated) return;
