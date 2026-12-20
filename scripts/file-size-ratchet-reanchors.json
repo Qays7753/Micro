@@ -19392,6 +19392,25 @@
         "trigger": "market wave-8 step 3 — the old client market service rows leaving the read corpus",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "market-wave8-2026-12-20-readwrite-corpus-notifications-unit-row",
+      "date": "2026-12-20",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 505,
+        "band": "WATCH"
+      },
+      "reason": "the wave-8 step-5 corpus row: the notification-permission-after-addition unit (market/marketInstallNotifications.ts — order wave-8.md step 5, §19.1/G-05) joins the read-like corpus with its dated in-file note (pure reads over the existing network door, no storage writes) — the chain extends the wave-7 414→500 and step-3 414→502 entries in the same PR to the step-5 ceiling 505",
+      "authorization": {
+        "ownerReview": "market wave-8 execution (order docs/market/orders/wave-8.md — owner's direct order, same-PR 2026-12-20)",
+        "trigger": "market wave-8 step 5 — the deferred items: notification permission after install (§19.1/G-05)",
+        "ocRef": "DOC-034"
+      }
     }
   ]
 }

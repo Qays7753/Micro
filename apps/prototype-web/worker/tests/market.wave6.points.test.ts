@@ -328,21 +328,24 @@ describe("الموجة 6 — الخطوة 4: دعوة الشاشة الرئيس�
      * والولاية null (لم تُعرض) فتُعرض. */
     const show = await apiGet(worker, vendorCookie, "/api/market/v2/vendor/install-invite");
     expect(show.status).toBe(200);
-    expect(await show.json()).toMatchObject({ show: true });
+    expect(await show.json()).toMatchObject({ show: true, state: null });
     const notNow = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/install-invite", {
       outcome: "not_now",
     });
     expect(notNow.status).toBe(200);
     expect(await notNow.json()).toMatchObject({ recorded: true });
     const after = await apiGet(worker, vendorCookie, "/api/market/v2/vendor/install-invite");
-    expect(await after.json()).toMatchObject({ show: false });
+    expect(await after.json()).toMatchObject({ show: false, state: "not_now" });
     /* المضاف سابقاً لا يظهر (added تسدّ كذلك). */
     const added = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/install-invite", {
       outcome: "added",
     });
     expect(added.status).toBe(200);
     const afterAdded = await apiGet(worker, vendorCookie, "/api/market/v2/vendor/install-invite");
-    expect(await afterAdded.json()).toMatchObject({ show: false });
+    expect(await afterAdded.json()).toMatchObject({ show: false, state: "added" });
+    /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 5 §19.1/G-05): GET يعيد
+     * الحالة المسجلة نفسها معه (state) — أول فتح standalone بعد «أُضيف»
+     * يقرأها العميل لطلب إذن إشعارات المتصفح مرة واحدة؛ المثبَت هنا حرفياً. */
   });
 
   it("غير المورد: 409 (بلا ملف مورد) — والحارس 403 للإدارة على التسجيل", async () => {

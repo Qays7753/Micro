@@ -40,7 +40,8 @@
   "الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4، نفس-الـPR 18/12/2026): باب السوق يضيف قيمة واحدة ونوعاً واحداً — مدقق التحديث السريع validateQuickUpdateClient وQuickUpdateInput (marketValidationQuick.ts — فصل DOC-034 عن ملف التحقق بعد شريط WATCH).",
   "الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 0، نفس-الـPR 20/12/2026): باب السوق يضيف قيمتين — التوأمان الجديدان للتطبيع اللاتيني ومطابقة اسم المنطقة/المدينة normalizeLatinText وareaNameMatches (الموجة 8 الخطوة 0 — MK-06 منفّذ: البحث اللاتيني §7.2)؛ توسيع مقصود موثق بنفس-الـPR، والقيمة القائمة normalizeArabicText كما هي.",
   "الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 1، نفس-الـPR 20/12/2026): باب الإدارة يفقد ثلاثة رموز مع التبديل — عرض الإعلان المركز القديم (fetchAdminListingView وAdminListingViewResponse) وإيقاف المورد القديم (suspendMarketVendor) زالا مع شاشة المراجعة القديمة المحذوفة وصفحتها؛ قرار الإعلان انتقل إلى الشاشة الجديدة /admin/market (نمط سقوط أسطح v1 مع صفحاتها في الجزء 4ب نفسه — تقليص مقصود موثق بنفس-الـPR).",
-  "الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 3، نفس-الـPR 20/12/2026): باب السوق أسقط أسطح خدمة السوق القديم للعميل كاملة مع حذف ملفيها (application/market/{marketService,marketEstimate}.ts) — 19 قيمة (مِن attachListingMedia/upsertVendorProfile وfetchVendorOverview/fetchMarketMeta/fetchMarketOpsCounts وcreateListingDraft/updateListingDraft/submitListing/directUpdateListing/confirmListingAvailability/listingLifecycleAction/toggleSavedListing/reportListing/revealSupplierPhone/uploadListingImage/attachListingMedia/putMarketCategories وestimateMaterialValue/formatMicroJodAsJod) و9 أنواع (MarketMeta/MarketCategoryNode/ListingVariant/ListingDraftInput/VendorListingDraft/VendorOverview/PublicListingDetail/EstimateInput/EstimateResult) — السطح الحي بعدها هو خدمات v2 والنصوص والوحدات والتطبيع وحدها؛ تقليل مقصود مؤرخ بنفس-الـPR (نمط إسقاط أسطح v1 في الجزء 4ب نفسه)."
+  "الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 3، نفس-الـPR 20/12/2026): باب السوق أسقط أسطح خدمة السوق القديم للعميل كاملة مع حذف ملفيها (application/market/{marketService,marketEstimate}.ts) — 19 قيمة (مِن attachListingMedia/upsertVendorProfile وfetchVendorOverview/fetchMarketMeta/fetchMarketOpsCounts وcreateListingDraft/updateListingDraft/submitListing/directUpdateListing/confirmListingAvailability/listingLifecycleAction/toggleSavedListing/reportListing/revealSupplierPhone/uploadListingImage/attachListingMedia/putMarketCategories وestimateMaterialValue/formatMicroJodAsJod) و9 أنواع (MarketMeta/MarketCategoryNode/ListingVariant/ListingDraftInput/VendorListingDraft/VendorOverview/PublicListingDetail/EstimateInput/EstimateResult) — السطح الحي بعدها هو خدمات v2 والنصوص والوحدات والتطبيع وحدها؛ تقليل مقصود مؤرخ بنفس-الـPR (نمط إسقاط أسطح v1 في الجزء 4ب نفسه).",
+  "الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 5 «ما أُجّل»، نفس-الـPR 20/12/2026): باب السوق يضيف أربع قيم ونوعاً — إذن الإشعارات بعد الإضافة (§19.1/G-05): القرار النقي shouldAskInstallNotificationPermission ومرة واحدة في الجلسة askInstallNotificationPermissionOnce (بنمط G-05 في التوصيل نفسه فوق دوال باب الشبكة القائمة — لا بنية جديدة) مع currentNotificationPermission وresetInstallNotificationAskForTest للاختبار والنوع InstallNotificationDecision؛ توسيع مقصود موثق بنفس-الـPR."
  ],
  "doors": {
   "admin": {
@@ -446,6 +447,7 @@
     "acknowledgeSafetyV2",
     "appliedFilterEntries",
     "areaNameMatches",
+    "askInstallNotificationPermissionOnce",
     "attachListingPhoto",
     "browseV2Categories",
     "browseV2Facets",
@@ -456,6 +458,7 @@
     "contactListingVendor",
     "countAppliedFilters",
     "createEditorDraft",
+    "currentNotificationPermission",
     "defaultTab",
     "deleteListing",
     "dismissPendingAction",
@@ -514,10 +517,12 @@
     "republishListing",
     "resetAllFilters",
     "resetFilterDimension",
+    "resetInstallNotificationAskForTest",
     "resizeImageForUpload",
     "restoreListing",
     "rowOpensEditor",
     "setSavedListingState",
+    "shouldAskInstallNotificationPermission",
     "statusKeyOf",
     "statusToneOf",
     "submitListingEditor",
@@ -560,6 +565,7 @@
     "EditorListingDraft",
     "FieldErrorDto",
     "InstallInviteOutcome",
+    "InstallNotificationDecision",
     "LifecycleResultDto",
     "ListingDetailDto",
     "ListingEditorInput",

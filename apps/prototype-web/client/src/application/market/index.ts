@@ -213,3 +213,12 @@ export { submitVendorVerification, uploadVendorDocument } from "./marketVerifica
 export type { VerificationDocType } from "./marketVerification";
 export { fetchInstallInvite, recordInstallInviteOutcome } from "./marketInstallInvite";
 export type { InstallInviteOutcome } from "./marketInstallInvite";
+/* الموجة 8 (أمر wave-8.md الخطوة 5 — §19.1/G-05): إذن الإشعارات بعد
+ * الإضافة — وحدة نقية فوق دوال باب الشبكة القائمة (لا بنية جديدة). */
+export {
+  askInstallNotificationPermissionOnce,
+  currentNotificationPermission,
+  resetInstallNotificationAskForTest,
+  shouldAskInstallNotificationPermission,
+} from "./marketInstallNotifications";
+export type { InstallNotificationDecision } from "./marketInstallNotifications";

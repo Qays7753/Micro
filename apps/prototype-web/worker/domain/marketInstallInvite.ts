@@ -15,6 +15,10 @@ export type InstallInviteOutcome = "shown" | "not_now" | "added";
 export interface InstallInviteState {
   /** عرض الدعوة: أول إعلان منشور + لم تُعرض/يُرفض قط. */
   show: boolean;
+  /* الموجة 8 (أمر wave-8.md الخطوة 5 — §19.1/G-05): الحالة المسجلة نفسها
+   * تُعاد للعميل — إذن الإشعارات بعد الإضافة يقرأها في أول فتح
+   * standalone (زر «أُضيف» في S-10 = الحالة added). */
+  state: InstallInviteOutcome | null;
 }
 
 /** هل يجب عرض S-10؟ — موجة واحدة لكل مورد (القيمة غير الصفرية تسدّ). */
@@ -28,9 +32,9 @@ export async function readInstallInvite(db: Db, vendorId: string): Promise<Insta
     .bind(vendorId, vendorId)
     .first<{ published_n: number; invite_state: InstallInviteOutcome | null }>();
   if (row === null) {
-    return { show: false };
+    return { show: false, state: null };
   }
-  return { show: Number(row.published_n) > 0 && row.invite_state === null };
+  return { show: Number(row.published_n) > 0 && row.invite_state === null, state: row.invite_state ?? null };
 }
 
 /** تسجيل نتيجة الدعوة — مرة واحدة: الصف (أو قيمته) لا يعود NULL أبداً

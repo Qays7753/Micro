@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
+import { askInstallNotificationPermissionOnce } from "@/application/market";
 import { fetchInstallInvite, recordInstallInviteOutcome } from "@/application/market";
 import { isStandaloneMode } from "@/pwa/install";
 import { VerificationSheet } from "./marketVerificationSheet";
@@ -40,11 +41,22 @@ export function useWave6VendorSheets(
 
   /* S-10: أول فتح لـ S-01 بعد أول إعلان منشور — الخادم يحسم (GET
    * install-invite)؛ التطبيق المضاف (standalone) لا تُعرض له؛ والعرض
-   * يُسجَّل فور فتحها (والقرارات الثلاث تسدّ إعادة العرض). */
+   * يُسجَّل فور فتحها (والقرارات الثلاث تسدّ إعادة العرض).
+   * الموجة 8 (الخطوة 5 — §19.1/G-05، أمر wave-8.md): في أول فتح
+   * standalone بعد «أُضيف» (الحالة added المسجلة) يُطلب إذن إشعارات
+   * المتصفح مرة واحدة بنمط G-05 في التوصيل نفسه (لا ورقة ولا نص —
+   * حوار المتصفح ذاته؛ «رفض» المتصفح الدائم يسدّ إعادة السؤال). */
   useEffect(() => {
     if (!authenticated || installChecked) return;
     setInstallChecked(true);
-    if (isStandaloneMode()) return;
+    if (isStandaloneMode()) {
+      fetchInstallInvite()
+        .then(result => {
+          if (result.state === "added") void askInstallNotificationPermissionOnce();
+        })
+        .catch(() => undefined);
+      return;
+    }
     fetchInstallInvite()
       .then(result => {
         if (result.show) {
