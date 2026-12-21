@@ -108,6 +108,15 @@ async function seedPublishedVendor(): Promise<{
     )
     .bind(Date.now(), Date.now(), Date.now(), Date.now())
     .run();
+  /* أمر ما قبل الإطلاق 1.3 (§14.3): فك الإيقاف يحوّل الإعلان ذا الرقم غير
+   * المتحقق إلى مراجعة (pending) لا نشرًا — للإبقاء على نية هذا الاختبار
+   * (بوابة CAS على الإعادة) يُسجَّل رقم الإعلان متحققًا (قرار مدير سابق). */
+  await db
+    .prepare(
+      "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) " +
+        "VALUES ('vnd_search', '0790555099', 1, 'test-admin', 1) ON CONFLICT (vendor_id, phone) DO NOTHING",
+    )
+    .run();
   return { cookie, identityId, listingId, workspaceId };
 }
 

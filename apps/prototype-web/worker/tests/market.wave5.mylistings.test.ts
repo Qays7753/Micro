@@ -490,14 +490,19 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     expect(deletedRow!.status).toBe("deleted");
     expect(Number(deletedRow!.deleted_at)).toBeGreaterThan(NOW - 60_000);
     expect((await listingRow("lst_w5_pub")).status).toBe("published");
-    /* لا حذف للموقوف إدارياً (لا أزرار له في 3.1 — السبب ظاهر في الصف). */
+    /* لا حذف للموقوف إدارياً (لا أزرار له في 3.1 — السبب ظاهر في الصف).
+     * تحديث أمر ما قبل الإطلاق 1.2 (SYS-61/68): كان الرفض 400
+     * listing_state_invalid وصار 409 listing_admin_suspended — رسالة خاصة
+     * لكل مسار كتابة مورد على الإعلان الموقوف إداريًا (الحماية الخادمية
+     * الموحدة) بدل الخطأ العام. */
     const suspendedDelete = await apiPost(
       worker,
       vendorCookie,
       "/api/market/v2/vendor/listings/lst_w5_admin/delete",
       {},
     );
-    expect(suspendedDelete.status).toBe(400);
+    expect(suspendedDelete.status).toBe(409);
+    expect(await (await suspendedDelete.json()).error?.code).toBe("listing_admin_suspended");
   });
 
   it("الملكية وحارس الإدارة: 403 لغير المالك و404 للمجهول و403 للإدارة", async () => {

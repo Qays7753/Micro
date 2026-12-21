@@ -13,7 +13,8 @@
  */
 
 import { nowMs } from "../clock.ts";
-import { type Db } from "../db/db.ts";
+import { randomToken } from "../crypto.ts";
+import { newId, type Db } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
@@ -29,6 +30,7 @@ import {
   republishListing,
   restoreListing,
   type LifecycleOutcome,
+  type RestoreOutcome,
 } from "../domain/marketListingLifecycle.ts";
 import {
   applyQuickUpdate,
@@ -71,10 +73,44 @@ export async function vendorListingsGetV2(ctx: RouteContext, auth: Authenticated
   return jsonResponse(view);
 }
 
-/** يترجم نتيجة تحويل دورة الحياة إلى HTTP (الحد 409 والحالة 400). */
+/** يترجم نتيجة تحويل دورة الحياة إلى HTTP (الحد 409 والسباق 409 والحالة 400). */
 function lifecycleResponse(outcome: LifecycleOutcome): Response {
   if (outcome.ok) return jsonResponse({ status: outcome.status, revisionStatus: outcome.revisionStatus });
   if (outcome.reason === "limit") throw new HttpError(409, "listing_limit_reached", { limit: "active" });
+  if (outcome.reason === "admin_suspended") {
+    throw new HttpError(409, "listing_admin_suspended", { reason: "listing_admin_suspended" });
+  }
+  if (outcome.reason === "conflict") {
+    throw new HttpError(409, "listing_state_conflict", { reason: "listing_status_changed" });
+  }
+  throw new HttpError(400, "listing_state_invalid", { field: "status", code: "invalid_state" });
+}
+
+/** يترجم نتيجة «أعد الإظهار» — عودة كما كانت أو تمرير بمسار المراجعة (أمر 1.1). */
+function restoreResponse(outcome: RestoreOutcome): Response {
+  if (outcome.ok) {
+    if (outcome.kind === "restored") {
+      return jsonResponse({ status: outcome.status, revisionStatus: outcome.revisionStatus });
+    }
+    return jsonResponse({
+      status: outcome.listing.status,
+      revisionStatus: outcome.listing.revisionStatus,
+      routedToReview: true,
+    });
+  }
+  if (outcome.reason === "limit") throw new HttpError(409, "listing_limit_reached", { limit: "active" });
+  if (outcome.reason === "admin_suspended") {
+    throw new HttpError(409, "listing_admin_suspended", { reason: "listing_admin_suspended" });
+  }
+  if (outcome.reason === "conflict") {
+    throw new HttpError(409, "listing_state_conflict", { reason: "listing_status_changed" });
+  }
+  if (outcome.reason === "validation") {
+    throw new HttpError(400, "listing_submission_invalid", { errors: outcome.errors ?? [] });
+  }
+  if (outcome.reason === "duplicate") {
+    throw new HttpError(409, "listing_duplicate", { listing: outcome.duplicateOf ?? null });
+  }
   throw new HttpError(400, "listing_state_invalid", { field: "status", code: "invalid_state" });
 }
 
@@ -134,13 +170,22 @@ export async function vendorListingPauseV2(ctx: RouteContext, auth: Authenticate
   return lifecycleResponse(await pauseListing(db(ctx), row, nowMs()));
 }
 
-/** POST .../listings/:id/restore — «أعد الإظهار» (موقوف المورد → منشور). */
+/** POST .../listings/:id/restore — «أعد الإظهار» (موقوف المورد → منشور؛
+ * ومع تعديل محفوظ أثناء الإيقاف تُرسَل النسخة لمسار المراجعة — أمر 1.1/SYS-60). */
 export async function vendorListingRestoreV2(
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<Response> {
-  const { row } = await ownListingOrFail(ctx, auth, "/api/market/v2/vendor/listings/:id/restore");
-  return lifecycleResponse(await restoreListing(db(ctx), row, nowMs()));
+  const { vendor, row } = await ownListingOrFail(ctx, auth, "/api/market/v2/vendor/listings/:id/restore");
+  try {
+    return restoreResponse(
+      await restoreListing(db(ctx), row, { ...vendor.row, id: vendor.id }, nowMs(), () =>
+        newId("lsc", randomToken),
+      ),
+    );
+  } catch (error) {
+    translateDomainError(error);
+  }
 }
 
 /** POST .../listings/:id/delete — «احذف» نهائي بلا تراجع (S-09). */
@@ -189,7 +234,12 @@ export async function vendorListingQuickUpdateV2(
     tiers,
     options,
   };
-  const outcome = await applyQuickUpdate(db(ctx), row, input, nowMs());
+  let outcome: Awaited<ReturnType<typeof applyQuickUpdate>>;
+  try {
+    outcome = await applyQuickUpdate(db(ctx), row, input, nowMs());
+  } catch (error) {
+    translateDomainError(error);
+  }
   if (outcome.ok) return jsonResponse({ status: outcome.status, revisionStatus: outcome.revisionStatus });
   if (outcome.reason === "validation") {
     throw new HttpError(400, "listing_quick_update_invalid", { errors: outcome.errors });

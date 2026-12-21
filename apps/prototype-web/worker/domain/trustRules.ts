@@ -18,7 +18,6 @@
  */
 
 import type { Db } from "../db/db.ts";
-import { insertMarketNotification } from "./marketNotification.ts";
 
 /** الحد الأدنى من الإعلانات المقبولة للترقية (§17.3). */
 export const TRUST_REQUIRED_ACCEPTED = 3;
@@ -37,8 +36,29 @@ export interface TrustRecomputeResult {
   promoted: boolean;
 }
 
-/** إعادة حساب الثقة — الترقية تُبلغ، والرجوع يخفض بلا تنبيه (9.1). */
-export async function recomputeTrust(db: Db, vendorId: string, now: number): Promise<TrustRecomputeResult> {
+/** الحالة المقروءة لإعادة الحساب — تُقرأ قبل المعاملة ثم تُبنى جملها
+ * (أمر ما قبل الإطلاق 1.6: قرار البلاغ/الرفض يحدّث والثقة في معاملة واحدة). */
+export interface TrustPrecompute {
+  vendorId: string;
+  identityId: string;
+  current: "new" | "trusted";
+  /** الهدف بعد تطبيق القرار الجاري (بما فيه forceDowngrade أو بلاغ جديد). */
+  target: "new" | "trusted";
+  changed: boolean;
+  promoted: boolean;
+  acceptedCount: number;
+  provenCount: number;
+}
+
+/** قراءة عناصر القاعدة — المقبولات والبلاغات المثبتة والمستوى الحالي.
+ * `extraProven`: بلاغات ستُثبت بالقرار الجاري (تُحتسب قبل كتابته)؛
+ * `forceDowngrade`: قرار مخفّض صريح (رفض المراجعة اللاحقة — §17.3). */
+export async function trustPrecomputeOf(
+  db: Db,
+  vendorId: string,
+  now: number,
+  options: { extraProven?: number; forceDowngrade?: boolean } = {},
+): Promise<TrustPrecompute> {
   const [acceptedRow, reportRow, vendorRow] = await Promise.all([
     db
       .prepare(
@@ -61,38 +81,62 @@ export async function recomputeTrust(db: Db, vendorId: string, now: number): Pro
       .first<{ identity_id: string; trust_level: "new" | "trusted" }>(),
   ]);
   if (vendorRow === null) throw new Error("vendor_row_missing");
-
   const accepted = Number(acceptedRow?.n ?? 0);
-  const proven = Number(reportRow?.n ?? 0);
-  const target: "new" | "trusted" = isTrustedVendor(accepted, proven) ? "trusted" : "new";
+  const proven = Number(reportRow?.n ?? 0) + (options.extraProven ?? 0);
+  const target: "new" | "trusted" =
+    options.forceDowngrade === true ? "new" : isTrustedVendor(accepted, proven) ? "trusted" : "new";
   const current = vendorRow.trust_level === "trusted" ? "trusted" : "new";
-  if (target === current) {
-    return { trustLevel: current, changed: false, promoted: false };
-  }
+  return {
+    vendorId,
+    identityId: String(vendorRow.identity_id),
+    current,
+    target,
+    changed: target !== current,
+    promoted: target === "trusted" && current === "new",
+    acceptedCount: accepted,
+    provenCount: proven,
+  };
+}
 
-  if (target === "trusted") {
-    await db
-      .prepare("UPDATE mk_vendor SET trust_level = 'trusted', updated_at = ? WHERE id = ?")
-      .bind(now, vendorId)
-      .run();
-    /* تنبيه الترقية (9.1) — مفتاح التكرار بعدد المقبولات المُحفِّز. */
-    await insertMarketNotification(
-      db,
-      {
-        identityId: String(vendorRow.identity_id),
-        kind: "attention_promotion",
-        params: {},
-        listingId: null,
-        dedupeKey: `mk-trust-promotion:${vendorId}:${accepted}`,
-      },
-      now,
-    );
-    return { trustLevel: "trusted", changed: true, promoted: true };
+/** جمل تطبيق الحساب — تحديث المستوى إن تغيّر وتنبيه الترقية (9.1) إن ترقّى.
+ * تُدمج في معاملة القرار نفسها (أمر 1.6). */
+export function trustStatementsOf(db: Db, pre: TrustPrecompute, now: number): ReturnType<Db["prepare"]>[] {
+  if (!pre.changed) return [];
+  if (pre.target === "trusted") {
+    return [
+      db
+        .prepare("UPDATE mk_vendor SET trust_level = 'trusted', updated_at = ? WHERE id = ?")
+        .bind(now, pre.vendorId),
+      db
+        .prepare(
+          "INSERT INTO mk_notification (identity_id, kind, params, listing_id, dedupe_key, created_at) " +
+            "VALUES (?, 'attention_promotion', '{}', NULL, ?, ?) ON CONFLICT (dedupe_key) DO NOTHING",
+        )
+        .bind(pre.identityId, `mk-trust-promotion:${pre.vendorId}:${pre.acceptedCount}`, now),
+    ];
   }
+  return [
+    db
+      .prepare("UPDATE mk_vendor SET trust_level = 'new', updated_at = ? WHERE id = ?")
+      .bind(now, pre.vendorId),
+  ];
+}
 
-  await db
-    .prepare("UPDATE mk_vendor SET trust_level = 'new', updated_at = ? WHERE id = ?")
-    .bind(now, vendorId)
-    .run();
-  return { trustLevel: "new", changed: true, promoted: false };
+/** إعادة حساب الثقة — الترقية تُبلغ، والرجوع يخفض بلا تنبيه (9.1).
+ * `forceDowngrade` (أمر 1.6/SYS-62): قرار مخفّض صريح (رفض المراجعة اللاحقة). */
+export async function recomputeTrust(
+  db: Db,
+  vendorId: string,
+  now: number,
+  options: { forceDowngrade?: boolean } = {},
+): Promise<TrustRecomputeResult> {
+  const pre = await trustPrecomputeOf(db, vendorId, now, options);
+  if (!pre.changed) {
+    return { trustLevel: pre.current, changed: false, promoted: false };
+  }
+  const statements = trustStatementsOf(db, pre, now);
+  for (const statement of statements) {
+    await statement.run();
+  }
+  return { trustLevel: pre.target, changed: true, promoted: pre.promoted };
 }

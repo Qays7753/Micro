@@ -116,7 +116,9 @@ export function translateDomainError(error: unknown): never {
             ? "media_limit"
             : error.code === "media_order_mismatch"
               ? "media_order_mismatch"
-              : "bad_request";
+              : error.code === "listing_admin_suspended"
+                ? "listing_admin_suspended"
+                : "bad_request";
     throw new HttpError(status, code === "not_found" ? "not_found" : code, { reason: error.code });
   }
   if (error instanceof Error && error.message.startsWith("draft_field_invalid:")) {

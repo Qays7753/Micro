@@ -11,10 +11,11 @@
 
 import type { Db } from "../db/db.ts";
 import {
+  assertNotAdminSuspended,
   EditorDomainError,
   MAX_LISTING_PHOTOS,
-  PUBLIC_LISTING_STATUSES,
   readRevision,
+  SNAPSHOT_SAVE_STATUSES,
   type FullListingRow,
 } from "./marketEditorDraft.ts";
 
@@ -39,13 +40,16 @@ export async function readGallery(db: Db, listingId: string): Promise<EditorGall
   }));
 }
 
-/** إلحاق صورة مرفوعة مسبقاً — حتى 6 والأولى الغلاف. */
+/** إلحاق صورة مرفوعة مسبقاً — حتى 6 والأولى الغلاف.
+ * حالات النسخة الخاصة (منشور/يحتاج تأكيدًا/موقوف المورد): الإلحاق يسجل في
+ * اللقطة لا جداول الوسائط (§17.4 + SYS-60). */
 export async function attachListingMedia(
   db: Db,
   row: FullListingRow,
   mediaId: string,
   now: number,
 ): Promise<{ gallery: EditorGalleryItem[] }> {
+  assertNotAdminSuspended(row);
   const media = await db
     .prepare("SELECT id, owner_identity_id, purpose FROM media_object WHERE id = ?")
     .bind(mediaId)
@@ -69,8 +73,8 @@ export async function attachListingMedia(
     .first<{ n: number }>();
   const count = Number(countRow?.n ?? 0);
   if (count >= MAX_LISTING_PHOTOS) throw new EditorDomainError("media_limit", 409);
-  const isPublicStatus = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(row.status);
-  if (isPublicStatus) {
+  const isSnapshotSave = (SNAPSHOT_SAVE_STATUSES as readonly string[]).includes(row.status);
+  if (isSnapshotSave) {
     /* صور المنشور لا تتغير قبل القبول — الإلحاق يسجل في اللقطة (يعرضه المحرر). */
     const revision = readRevision(row);
     const pending = Array.isArray(revision.pending_media_ids) ? (revision.pending_media_ids as string[]) : [];
@@ -93,15 +97,16 @@ export async function attachListingMedia(
   return { gallery };
 }
 
-/** حذف صورة من المسودة — من جداول الوسائط للإعلان غير العام. */
+/** حذف صورة من المسودة — من جداول الوسائط للإعلان غير ذي النسخة الخاصة. */
 export async function removeListingMedia(
   db: Db,
   row: FullListingRow,
   mediaId: string,
   now: number,
 ): Promise<{ gallery: EditorGalleryItem[] }> {
-  const isPublicStatus = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(row.status);
-  if (isPublicStatus) {
+  assertNotAdminSuspended(row);
+  const isSnapshotSave = (SNAPSHOT_SAVE_STATUSES as readonly string[]).includes(row.status);
+  if (isSnapshotSave) {
     const revision = readRevision(row);
     const pending = Array.isArray(revision.pending_media_ids) ? (revision.pending_media_ids as string[]) : [];
     revision.pending_media_ids = pending.filter(id => id !== mediaId);
@@ -127,14 +132,15 @@ export async function reorderListingMedia(
   orderedMediaIds: string[],
   now: number,
 ): Promise<{ gallery: EditorGalleryItem[] }> {
+  assertNotAdminSuspended(row);
   if (orderedMediaIds.length > MAX_LISTING_PHOTOS) throw new EditorDomainError("media_limit", 409);
   const existing = await readGallery(db, row.id);
   const existingIds = new Set(existing.map(media => media.mediaId));
   if (orderedMediaIds.some(id => !existingIds.has(id)) || orderedMediaIds.length !== existingIds.size) {
     throw new EditorDomainError("media_order_mismatch", 400);
   }
-  const isPublicStatus = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(row.status);
-  if (isPublicStatus) {
+  const isSnapshotSave = (SNAPSHOT_SAVE_STATUSES as readonly string[]).includes(row.status);
+  if (isSnapshotSave) {
     const revision = readRevision(row);
     revision.media_order = orderedMediaIds;
     await db

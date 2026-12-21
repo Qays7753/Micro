@@ -22,10 +22,15 @@ import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import { ADMIN_REASON_MIN } from "../auth/admin.ts";
 import { applyContent } from "./marketEditorApply.ts";
-import { CONTENT_COLUMNS, mergedContent, type ListingContentRow } from "./marketEditorSubmit.ts";
+import { CONTENT_COLUMNS, mergedContent, type ListingContentRow } from "./marketEditorContent.ts";
 import { insertMarketNotification } from "./marketNotification.ts";
-import { recomputeTrust } from "./trustRules.ts";
-import { listingPhones, unverifiedPhonesOf, verifyVendorPhones } from "./marketVendorPhone.ts";
+import { recomputeTrust, trustPrecomputeOf, trustStatementsOf } from "./trustRules.ts";
+import {
+  listingPhones,
+  registerVendorPhones,
+  unverifiedPhonesOf,
+  verifyVendorPhones,
+} from "./marketVendorPhone.ts";
 import type { ChildId } from "./marketEditorDraft.ts";
 
 /** قرار الإعلان الثلاثة (أمر الخطوة 1). */
@@ -209,14 +214,29 @@ export async function decideListing(
     throw new HttpError(409, "conflict", { reason: `listing_state_${row.status}` });
   }
   const targetStatus = input.decision === "needs_edit" ? "needs_edit" : "rejected";
+  /* أمر ما قبل الإطلاق 1.6 (SYS-62): رفض المراجعة اللاحقة (نسخة معدّلة فوق
+   * منشور) يخفض الثقة إلى «جديد» (§17.3: «رفض في المراجعة اللاحقة… يخفض
+   * إلى جديد») — التحديث والخفض في معاملة واحدة؛ المراجعة الأولى
+   * (pending بلا نشر سابق) ليست «لاحقة» فلا تخفض. */
+  const downgradeOnRevisionRejection = inRevision;
+  const preTrust = downgradeOnRevisionRejection
+    ? await trustPrecomputeOf(db, row.vendor_id, now, { forceDowngrade: true })
+    : null;
   if (inRevision) {
     /* رفض النسخة: المنشور يبقى والسبب يظهر للمورد (§17.4) — النسخة تُمسى. */
-    await db
-      .prepare(
-        "UPDATE mk_listing SET revision_status = 'none', revision_copy = NULL, rejection_reason = ?, updated_at = ? WHERE id = ?",
-      )
-      .bind(reason, now, listingId)
-      .run();
+    const results = await db.batch([
+      db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId),
+      db
+        .prepare(
+          "UPDATE mk_listing SET revision_status = 'none', revision_copy = NULL, rejection_reason = ?, updated_at = ? " +
+            "WHERE id = ? AND revision_status = 'pending'",
+        )
+        .bind(reason, now, listingId),
+      ...(preTrust !== null ? trustStatementsOf(db, preTrust, now) : []),
+    ]);
+    if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
+      throw new HttpError(409, "conflict", { reason: `listing_state_${row.status}` });
+    }
   } else {
     await db
       .prepare(
@@ -233,12 +253,14 @@ export async function decideListing(
     listingId,
     now,
   );
+  const trustAfter =
+    preTrust !== null ? preTrust.target : vendor.trust_level === "trusted" ? "trusted" : "new";
   return {
     status: inRevision ? row.status : targetStatus,
     revisionStatus: "none",
     notified,
-    /* الثقة لا تُعاد هنا (أمر الخطوة 1: القبول والإيقاف وحدهما) — تُقرأ كما هي. */
-    trust: vendor.trust_level === "trusted" ? "trusted" : "new",
+    /* أمر 1.6: رفض النسخة يخفض (§17.3) — يُعاد فوق الثقة الحالية لا «تُقرأ كما هي». */
+    trust: trustAfter,
     phonesVerified: 0,
   };
 }
@@ -292,19 +314,45 @@ export async function suspendListing(
   return { status: "admin_suspended", notified, trust: trust.trustLevel };
 }
 
-/** POST /listings/:id/unsuspend — يعيد published بلا تنبيه نصي جديد (أمر الخطوة 1). */
+/** POST /listings/:id/unsuspend — يعيد الإعلان كما كان (لا نشرًا لمحتوى
+ * متغيّر): تعديلات المورد أثناء الإيقاف الإداري ممنوعة خادميًا (أمر 1.2)،
+ * وأي رقم في الأعمدة غير محقّق (§14.3) يحوّل العودة إلى مراجعة (pending)
+ * لا نشرًا — لا يظهر رقم جديد بعد فك الإيقاف قبل تحققه (أمر 1.3). */
 export async function unsuspendListing(db: Db, listingId: string, now: number): Promise<{ status: string }> {
   const row = await db
-    .prepare("SELECT status FROM mk_listing WHERE id = ?")
+    .prepare(
+      "SELECT vendor_id, status, contact_phone, whatsapp_mode, whatsapp_phone FROM mk_listing WHERE id = ?",
+    )
     .bind(listingId)
-    .first<{ status: string }>();
+    .first<{
+      vendor_id: string;
+      status: string;
+      contact_phone: string | null;
+      whatsapp_mode: string | null;
+      whatsapp_phone: string | null;
+    }>();
   if (row === null) throw new HttpError(404, "not_found", { reason: "listing_not_found" });
   if (row.status !== "admin_suspended") {
     throw new HttpError(409, "conflict", { reason: `listing_state_${row.status}` });
   }
-  await db
-    .prepare("UPDATE mk_listing SET status = 'published', admin_reason = NULL, updated_at = ? WHERE id = ?")
-    .bind(now, listingId)
-    .run();
-  return { status: "published" };
+  /* سجّل أرقام الأعمدة (idempotent) ثم افحص التحقيق — الرقم غير المسجل
+   * أصلًا يُعامل غير محقّق لا العكس. */
+  const livePhones = listingPhones(row.contact_phone, row.whatsapp_mode, row.whatsapp_phone);
+  if (livePhones.length > 0) {
+    await registerVendorPhones(db, row.vendor_id, livePhones, now);
+  }
+  const unverified = await unverifiedPhonesOf(db, row.vendor_id, livePhones);
+  const targetStatus = unverified.length > 0 ? "pending" : "published";
+  const results = await db.batch([
+    db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId),
+    db
+      .prepare(
+        "UPDATE mk_listing SET status = ?, admin_reason = NULL, updated_at = ? WHERE id = ? AND status = 'admin_suspended'",
+      )
+      .bind(targetStatus, now, listingId),
+  ]);
+  if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
+    throw new HttpError(409, "conflict", { reason: "listing_status_changed" });
+  }
+  return { status: targetStatus };
 }

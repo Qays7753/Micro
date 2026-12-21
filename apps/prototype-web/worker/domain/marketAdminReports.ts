@@ -15,6 +15,7 @@
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import { notifyReportResult, type ReportDecision } from "./marketReportResult.ts";
+import { trustPrecomputeOf, trustStatementsOf } from "./trustRules.ts";
 
 /** صف قائمة البلاغ — السبب والإعلان والتاريخ (أمر الخطوة 1). */
 export interface AdminReportRow {
@@ -99,7 +100,11 @@ export async function adminReportDetail(db: Db, reportId: number): Promise<Admin
   };
 }
 
-/** قرار البلاغ — {result, note?} (أمر الخطوة 1) ثم notifyReportResult (9.2 حرفياً). */
+/** قرار البلاغ — {result, note?} (أمر الخطوة 1) ثم notifyReportResult (9.2 حرفياً).
+ * أمر ما قبل الإطلاق 1.6 (SYS-01): القرار يحدّث البلاغ **ويعيد حساب ثقة
+ * المورد** في المعاملة نفسها (بلاغ مُثبت = proven إضافي قبل كتابته —
+ * §17.3: «بلاغ مثبت… يخفض إلى جديد»)؛ فشل التنبيه لا يترك البلاغ محسوماً
+ * وثقة المورد غير محدّثة. */
 export async function decideReport(
   db: Db,
   reportId: number,
@@ -107,27 +112,42 @@ export async function decideReport(
   note: string | null,
   adminIdentityId: string,
   now: number,
-): Promise<{ status: string; notified: boolean }> {
+): Promise<{ status: string; notified: boolean; trust: "new" | "trusted" }> {
   const row = await db
-    .prepare("SELECT id, status FROM mk_report WHERE id = ?")
+    .prepare("SELECT id, status, listing_id FROM mk_report WHERE id = ?")
     .bind(reportId)
-    .first<{ id: number; status: string }>();
+    .first<{ id: number; status: string; listing_id: string }>();
   if (row === null) throw new HttpError(404, "not_found", { reason: "report_not_found" });
   if (row.status !== "open") {
     /* idempotent: البلاغ المحسوم لا يُحسم مرتين ← 409 ولا تغيير. */
     throw new HttpError(409, "conflict", { reason: `report_status_${row.status}` });
   }
-  const updated = await db
-    .prepare(
-      "UPDATE mk_report SET status = ?, decision_note = ?, decided_by = ?, decided_at = ? " +
-        "WHERE id = ? AND status = 'open'",
-    )
-    .bind(result, note, adminIdentityId, now, reportId)
-    .run();
-  if (Number(updated.meta?.changes ?? 0) !== 1) {
+  const listing = await db
+    .prepare("SELECT vendor_id FROM mk_listing WHERE id = ?")
+    .bind(row.listing_id)
+    .first<{ vendor_id: string }>();
+  /* الثقة تُقرأ قبل المعاملة — البلاغ الجاري يُحتسب proven إضافيًا لأنه
+   * سيُكتب action_taken في المعاملة نفسها. */
+  const pre =
+    listing === null
+      ? null
+      : await trustPrecomputeOf(db, listing.vendor_id, now, {
+          extraProven: result === "action_taken" ? 1 : 0,
+        });
+  const results = await db.batch([
+    db.prepare("SELECT id FROM mk_report WHERE id = ? FOR UPDATE").bind(reportId),
+    db
+      .prepare(
+        "UPDATE mk_report SET status = ?, decision_note = ?, decided_by = ?, decided_at = ? " +
+          "WHERE id = ? AND status = 'open'",
+      )
+      .bind(result, note, adminIdentityId, now, reportId),
+    ...(pre !== null ? trustStatementsOf(db, pre, now) : []),
+  ]);
+  if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
     throw new HttpError(409, "conflict", { reason: "report_status_changed" });
   }
   /* تنبيه المبلّغ بنص 9.2 الحرفي (idempotent بـ notified_at وdedupe_key). */
   const outcome = await notifyReportResult(db, { reportId, decision: result }, now);
-  return { status: result, notified: outcome.notified };
+  return { status: result, notified: outcome.notified, trust: pre === null ? "new" : pre.target };
 }
