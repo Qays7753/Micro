@@ -31,6 +31,7 @@ import { createProject, listProjects, validateProjectName } from "../application
 import { buildTestNotification, notifyDeliveryV2 } from "../application/delivery/notifications.ts";
 import { deliveryV2Access, readDeliveryV2Settings } from "../application/delivery/settings.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
+import { processMarketFreshness } from "../application/market/freshness.ts";
 
 /**
  * Fail-closed wrapper for delivery v2 party-facing routes: 503 while the
@@ -137,13 +138,18 @@ export async function sendDeliveryV2TestNotification(
   return jsonResponse({ ok: true, notification: { type: notification.type }, push });
 }
 
-/** POST /api/admin/delivery-v2/scheduled/run — manual scheduled tick. */
+/** POST /api/admin/delivery-v2/scheduled/run — manual scheduled tick.
+ * أمر ما قبل الإطلاق 2.3 (SYS-03): الباب اليدوي صار يطابق الباب الداخلي
+ * والمعالج المجدول — نبضة السوق (processMarketFreshness) بعد نبضة التوصيل
+ * ويعيد الملخصين معًا. */
 export async function runDeliveryScheduledNow(
   db: Parameters<typeof runDeliveryScheduledTick>[0],
   _auth: AuthenticatedContext,
 ): Promise<Response> {
-  const summary = await runDeliveryScheduledTick(db, nowMs());
-  return jsonResponse({ ok: true, summary });
+  const now = nowMs();
+  const summary = await runDeliveryScheduledTick(db, now);
+  const marketFreshness = await processMarketFreshness(db, now);
+  return jsonResponse({ ok: true, summary, marketFreshness });
 }
 
 export function registerDeliveryV2Routes(router: ApiRouter): void {

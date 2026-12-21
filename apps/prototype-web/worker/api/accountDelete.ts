@@ -18,18 +18,26 @@
  *    مساحات عمله تُكتب عليها شواهد القبر (deleted_at — نفس نمط دورة حياة
  *    المشروع) وعضوياته، روابط Manage المرتبطة به، إشعاراته، اشتراكات
  *    Web Push، جلساته كلها (خروج فوري من كل جهاز)، موافقته وقيده اليومي
- *    على «اسأل Micro»، محفوظاته في السوق، عضوية الإدارة إن كان مشرفاً.
+ *    على «اسأل Micro»، محفوظاته في السوق، عضوية الإدارة إن كان مشرفاً؛
+ *    وسوقه الخاص به كذلك (أمر ما قبل الإطلاق 2.1/SYS-04): تنبيهات
+ *    إعلاناته (mk_notification) وموقعه (mk_user_location).
  *  - تُقنَّع حذفُه (سجلات مشتركة تبقى للطرف الآخر): ملفات السائق كلها
  *    صار removed (قناع «مستخدم سابق» على وجه صاحب المشروع)، وإعلانات
  *    المورد تُخفى وتُؤرشف (لا تُحذف أبدًا)، وشواهد قبر مساحات العمل
- *    تُقنّع اسم المالك على وجه السائق (bookingViews).
+ *    تُقنّع اسم المالك على وجه السائق (bookingViews)؛ وسجل وصول المورد
+ *    (mk_reachability — أمر 2.1/MK-39) يبقى للطرفين إشارة جودة بلا مسح،
+ *    وهوية محدثه تُقنّع «مستخدم محذوف» عند أي عرض إداري (الهوية شاهد قبر
+ *    — لا اسم ولا بريد بعده).
  *  - يبقى (سجلات مشتركة/تدقيق لا تُمس): الحجوزات وأحداثها وحالات
  *    الإدارة وتقييماتها بكل ما يستشيرها، الوسائط (تستعملها السجلات
- *    المشتركة)، سجل التدقيق الملحقي، بلاغات السوق (دليل إساءة)، كشوف
+ *    المشتركة — تنظيف وسائط الإعلانات المحذوفة مهمة مجدولة بعد 30 يومًا
+ *    بلا مرجع آخر، أمر 2.2)، سجل التدقيق الملحقي، بلاغات السوق (دليل
+ *    إساءة)، كشوف كشف الأرقام (سجل خصوصية للطرفين)، سجل الوصولية
+ *    (مشترك — أعلاه)، إيقافات الهوية، صف network_identity
  *    كشف الأرقام (سجل خصوصية للطرفين)، إيقافات الهوية، صف network_identity
  *    نفسه (شاهد القبر: مفتاح المفاتيح الأجنبية للسجلات المشتركة،
  *    وفرادة google_sub تمنع حساباً مكرراً — العائد بجوجل نفسها يعود إلى
- *    قوقعة فارغة: بلا بيانات ولا أدوار ولا جلسات).
+ *    قوقعة فارغة: بلا بيانات ولا أدوار ولا جلسات ولا تنبيهات سوق ولا موقع).
  *  - بيانات الجهاز المحلية لا يمسها هذا المسار إطلاقاً — لها «ابدأ من
  *    جديد» في الإعدادات.
  */
@@ -79,6 +87,10 @@ interface DeleteCounts {
   marketListingsDeleted: number;
   vendorPhonesDeleted: number;
   marketStateDeleted: number;
+  /* أمر ما قبل الإطلاق 2.1 (SYS-04): تنبيهات إعلانات السوق (mk_notification)
+   * وموقع الحساب في السوق (mk_user_location) — خاص بالمحسوب وحده. */
+  marketNotificationsDeleted: number;
+  marketLocationDeleted: number;
   driverProfilesTombstoned: number;
 }
 
@@ -176,6 +188,8 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
     marketListingsDeleted: 0,
     vendorPhonesDeleted: 0,
     marketStateDeleted: 0,
+    marketNotificationsDeleted: 0,
+    marketLocationDeleted: 0,
     driverProfilesTombstoned: 0,
   };
 
@@ -248,6 +262,18 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
   counts.marketStateDeleted = await countChanged(
     await database.prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(identityId).run(),
   );
+  /* أمر ما قبل الإطلاق 2.1 (SYS-04): تنبيهات إعلانات السوق وموقع الحساب
+   * خاص بالمحسوب وحده — يُحذفان فلا يعودان بالعودة بGoogle نفسها. */
+  counts.marketNotificationsDeleted = await countChanged(
+    await database.prepare("DELETE FROM mk_notification WHERE identity_id = ?").bind(identityId).run(),
+  );
+  counts.marketLocationDeleted = await countChanged(
+    await database.prepare("DELETE FROM mk_user_location WHERE identity_id = ?").bind(identityId).run(),
+  );
+  /* سجل الوصولية (mk_reachability) لا يُمسح: سجل مشترك مع المورد وإشارة
+   * جودة للإدارة (M-15) — قرار المالك MK-39. هوية محدثه شاهد قبر، وأي عرض
+   * إداري له يُظهر «مستخدم محذوف» بلا اسم ولا بريد (قناع SYS-28 في لوحة
+   * الإدارة)؛ حذفه كان يكسر إشارة الجودة التاريخية للطرف الآخر. */
 
   /* الخاص بالمحسوب وحده — يُحذف. */
   counts.manageLinksRemoved = await countChanged(

@@ -13,6 +13,7 @@ import type { Env } from "./env.ts";
 import { errorResponse, jsonResponse } from "./http.ts";
 import { runDeliveryScheduledTick } from "./application/delivery/scheduledTask.ts";
 import { processMarketFreshness } from "./application/market/freshness.ts";
+import { sweepDeletedListingMedia } from "./application/market/mediaSweep.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -100,13 +101,17 @@ export default {
    * POST /api/admin/delivery-v2/scheduled/run. */
   async scheduled(_controller: unknown, env: Env, _ctx: unknown): Promise<void> {
     if (!env.DB) return;
-    const db = withDbEnv(env).DB;
+    const runtimeEnv = withDbEnv(env);
+    const db = runtimeEnv.DB;
     try {
       await runDeliveryScheduledTick(db, Date.now());
       /* الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 2): حداثة السوق بعد
        * نبضة التوصيل — نفس الباب المقفل في scheduledRun (لا سر جديد).
        * Idempotent: تشغيلان لا يكرران (dedupe_key) ولا يعيدان إظهاراً. */
       await processMarketFreshness(db, Date.now());
+      /* أمر ما قبل الإطلاق 2.2 (SYS-66): تنظيف وسائط الإعلانات المحذوفة
+       * بعد 30 يومًا بلا أي مرجع آخر — دفعة محدودة كل نبضة. */
+      await sweepDeletedListingMedia(runtimeEnv, db, Date.now());
     } finally {
       await endDb(db);
     }
