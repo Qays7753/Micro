@@ -308,6 +308,10 @@ export async function vendorListingSubmitV2(
     if (outcome.reason === "duplicate") {
       throw new HttpError(409, "listing_duplicate", { listing: outcome.duplicateOf });
     }
+    if (outcome.reason === "invalid_state") {
+      /* سباق حالة أثناء الإرسال (أمر 1.4) — لا حدّ ولا تكرار: أعد من الحالة الحالية. */
+      throw new HttpError(409, "listing_state_conflict", { reason: "listing_status_changed" });
+    }
     throw new HttpError(409, "listing_limit_reached", { limit: "active" });
   } catch (error) {
     translateDomainError(error);

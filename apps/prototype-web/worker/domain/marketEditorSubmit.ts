@@ -47,7 +47,9 @@ export interface SubmitOutcomeOk {
 
 export interface SubmitOutcomeBlocked {
   ok: false;
-  reason: "validation" | "duplicate" | "limit";
+  /* invalid_state (أمر ما قبل الإطلاق 1.4): سباق حالة أثناء الإرسال —
+   * تغيّرت حالة الإعلان تحت الطلب بعد قراءتها فلم ينفّذ التحويل. */
+  reason: "validation" | "duplicate" | "limit" | "invalid_state";
   errors?: FieldError[];
   duplicateOf?: { id: string; listingNo: number; title: string };
 }
