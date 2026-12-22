@@ -15,6 +15,7 @@
  */
 
 import { nowMs } from "../clock.ts";
+import { enforceDeliveryWriteLimit } from "../ratelimit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import type { ApiRouter } from "../router.ts";
@@ -58,6 +59,16 @@ function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => 
   });
 }
 
+/** أمر ما قبل الإطلاق 3.4 (SYS-13): كتابة توصيل — البوابة نفسها ثم حد
+ * كتابات التوصيل لكل هوية (30/10 دقائق افتراضيًا عبر rate.limits)؛
+ * القراءات والإدارة بلا حد جديد. */
+function ownerWrite(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
+  return ownerGated(async (ctx, auth) => {
+    await enforceDeliveryWriteLimit(ctx.env.DB, auth, nowMs());
+    return handler(ctx, auth);
+  });
+}
+
 /** Session + flag + approved driver profile (the 3أ driver posture). */
 function driverGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
@@ -65,6 +76,16 @@ function driverGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) =>
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
     await requireDriverProfileId(ctx.env.DB, auth.identityId);
+    return handler(ctx, auth);
+  });
+}
+
+/** أمر ما قبل الإطلاق 3.4 (SYS-13): كتابة توصيل السائق — البوابة نفسها ثم
+ * حد كتابات التوصيل لكل هوية (30/10 دقائق افتراضيًا عبر rate.limits)؛
+ * القراءات والإدارة بلا حد جديد. */
+function driverWrite(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
+  return driverGated(async (ctx, auth) => {
+    await enforceDeliveryWriteLimit(ctx.env.DB, auth, nowMs());
     return handler(ctx, auth);
   });
 }
@@ -303,12 +324,12 @@ async function getRouteRequests(ctx: RouteContext, _auth: AuthenticatedContext):
 
 export function registerDeliveryV2Part4aRoutes(router: ApiRouter): void {
   // G-08 (الطرفان) — الملكية داخل الخدمة (findOwnProject / هوية السائق).
-  router.post("api/delivery-v2/bookings/:id/proposal", ownerGated(postProposal));
-  router.post("api/delivery-v2/bookings/:id/proposal-answer", ownerGated(postProposalAnswer));
+  router.post("api/delivery-v2/bookings/:id/proposal", ownerWrite(postProposal));
+  router.post("api/delivery-v2/bookings/:id/proposal-answer", ownerWrite(postProposalAnswer));
   // D-07 — خلف ملف السائق.
-  router.post("api/delivery-v2/driver/requests/approve-all", driverGated(postApproveAll));
+  router.post("api/delivery-v2/driver/requests/approve-all", driverWrite(postApproveAll));
   // O-03/O-14 — صاحب المشروع.
-  router.post("api/delivery-v2/route-request", ownerGated(postRouteRequest));
+  router.post("api/delivery-v2/route-request", ownerWrite(postRouteRequest));
   router.get("api/delivery-v2/driver-picker", ownerGated(getDriverPicker));
   // الإدارة — خلف admin أيضًا.
   router.post("api/admin/delivery-v2/cases/:caseId/rating-decision", adminDeliveryGated(postRatingDecision));

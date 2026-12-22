@@ -19563,6 +19563,63 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.3; SYS-71, SYS-72",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-3-4-2026-12-22-deliveryV2Booking",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.4 (SYS-13): غلاف ownerWrite (البوابة ثم حد الكتابات) وتحويل كتابات الملف العشر إليه؛ القيمة الحية للملف عند رأس 3.4 (امتداد سلسلة النمو الموثقة سابقًا)",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 669,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.4 (SYS-13, 22/12/2026) — the per-identity delivery-writes limiter wrapper on every non-admin write route; this entry is part of the 3.4 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.4; SYS-13",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-4-2026-12-22-deliveryV2Driver",
+      "path": "apps/prototype-web/worker/api/deliveryV2Driver.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.4 (SYS-13): غلاف driverWrite وتحويل كتابات السائق العشر إليه (الخطوات والإرسال والقبول والأسعار والخطوط والمحافظات واليوم الكامل والتعديل)",
+      "from": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 437,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.4 (SYS-13, 22/12/2026) — the per-identity delivery-writes limiter wrapper on every non-admin write route; this entry is part of the 3.4 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.4; SYS-13",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-4-2026-12-22-deliveryV2Execution",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.4 (SYS-13): غلاف ownerWrite وتحويل كتابات التنفيذ الأربع عشرة إليه (أوراق السائق وقرارات صاحب المشروع والبلاغ والمبالغ)",
+      "from": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 527,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.4 (SYS-13, 22/12/2026) — the per-identity delivery-writes limiter wrapper on every non-admin write route; this entry is part of the 3.4 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.4; SYS-13",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

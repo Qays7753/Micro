@@ -32,7 +32,7 @@ import { deliveryV2Access } from "../application/delivery/settings.ts";
 import { requireAdmin, refuseAdminBusinessAction } from "../auth/admin.ts";
 /* 4ب (08/12/2026): حد قراءة الضيف نفسه الذي كان على مسارات v1 العامة
  * (F-09 — تحكم إساءة الاستخدام) ينزل على قراءات الدليل العام v2. */
-import { enforceGuestReadLimit } from "../ratelimit.ts";
+import { enforceDeliveryWriteLimit, enforceGuestReadLimit } from "../ratelimit.ts";
 import {
   listDirectory,
   getDriverPublicProfile,
@@ -104,6 +104,16 @@ function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => 
     if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
+    return handler(ctx, auth);
+  });
+}
+
+/** أمر ما قبل الإطلاق 3.4 (SYS-13): كتابة توصيل صاحب المشروع — البوابة
+ * نفسها ثم حد كتابات التوصيل لكل هوية (30/10 دقائق افتراضيًا عبر
+ * rate.limits)؛ القراءات والإدارة بلا حد جديد. */
+function ownerWrite(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
+  return ownerGated(async (ctx, auth) => {
+    await enforceDeliveryWriteLimit(ctx.env.DB, auth, nowMs());
     return handler(ctx, auth);
   });
 }
@@ -672,26 +682,27 @@ export function registerDeliveryV2BookingRoutes(router: ApiRouter): void {
   router.get("api/delivery-v2/directory", guestGated(getDirectory));
   router.get("api/delivery-v2/directory/entry/:driverNo", guestGated(getDriverEntry));
   router.get("api/delivery-v2/directory/profile/:driverProfileId", ownerGated(getDriverProfile));
-  router.post("api/delivery-v2/directory/favorite", ownerGated(postFavorite));
+  router.post("api/delivery-v2/directory/favorite", ownerWrite(postFavorite));
   // O-03 route-request: مسار 4أ في deliveryV2Part4a.ts (كان هنا القديم يحجبه — أزيل 4أ).
-  // المسودة والإرسال (O-05/O-06/O-07/G-02/G-07).
+  // المسودة والإرسال (O-05/O-06/O-07/G-02/G-07) — التحليل حساب خالص لا
+  // يُنشئ مفاعيل فهو خارج حد الكتابات (3.4)، والإرسال والتعديل داخله.
   router.get("api/delivery-v2/booking/context", ownerGated(getBookingContext));
-  router.post("api/delivery-v2/booking/profile", ownerGated(postProfile));
-  router.post("api/delivery-v2/booking/consent", ownerGated(postConsent));
+  router.post("api/delivery-v2/booking/profile", ownerWrite(postProfile));
+  router.post("api/delivery-v2/booking/consent", ownerWrite(postConsent));
   router.post("api/delivery-v2/booking/analyze", ownerGated(postAnalyze));
-  router.post("api/delivery-v2/booking/send", ownerGated(postSend));
-  router.post("api/delivery-v2/booking/modify", ownerGated(postModify));
+  router.post("api/delivery-v2/booking/send", ownerWrite(postSend));
+  router.post("api/delivery-v2/booking/modify", ownerWrite(postModify));
   // حجوزاتي والقرارات (O-09/O-10/O-11.1/G-09).
   router.get("api/delivery-v2/bookings", ownerGated(getBookings));
   router.get("api/delivery-v2/bookings/:id", ownerGated(getBooking));
-  router.post("api/delivery-v2/bookings/:id/price-approve", ownerGated(postPriceApprove));
-  router.post("api/delivery-v2/bookings/:id/price-reject", ownerGated(postPriceReject));
-  router.post("api/delivery-v2/bookings/:id/cancel", ownerGated(postCancel));
+  router.post("api/delivery-v2/bookings/:id/price-approve", ownerWrite(postPriceApprove));
+  router.post("api/delivery-v2/bookings/:id/price-reject", ownerWrite(postPriceReject));
+  router.post("api/delivery-v2/bookings/:id/cancel", ownerWrite(postCancel));
   // طلبات السائق وردّه (D-05/D-06/D-08).
   router.get("api/delivery-v2/driver/requests", ownerGated(getDriverRequests));
   router.get("api/delivery-v2/driver/requests/:bookingId", ownerGated(getDriverRequestDetail));
-  router.post("api/delivery-v2/driver/requests/:bookingId/approve", ownerGated(postDriverApprove));
-  router.post("api/delivery-v2/driver/requests/:bookingId/apologize", ownerGated(postDriverApologize));
+  router.post("api/delivery-v2/driver/requests/:bookingId/approve", ownerWrite(postDriverApprove));
+  router.post("api/delivery-v2/driver/requests/:bookingId/apologize", ownerWrite(postDriverApologize));
   router.get("api/delivery-v2/driver/work", ownerGated(getDriverWork));
   // الإدارة: إيقاف/إعادة حجز التوصيل للمشروع (ر-أ7 → O-16).
   router.post("api/admin/delivery-v2/projects/:projectId/suspend", adminDeliveryGated(postSuspendProject));

@@ -80,6 +80,9 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
       "reportsPerDay",
       "guestReadsPerMinute",
       "marketWritesPerMinute",
+      /* أمر ما قبل الإطلاق 3.4 (SYS-13): حد كتابات التوصيل (نافذة العشر
+       * دقائق) قابل للضبط كضيفه guestReadsPerMinute نفسه. */
+      "deliveryWritesPer10Min",
       "authStartsPerMinute",
     ]) {
       const raw = parsed[key];

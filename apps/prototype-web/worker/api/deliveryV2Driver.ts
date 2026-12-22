@@ -15,6 +15,7 @@
  */
 
 import { nowMs } from "../clock.ts";
+import { enforceDeliveryWriteLimit } from "../ratelimit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
@@ -63,6 +64,16 @@ function driverGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) =>
     if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
+    return handler(ctx, auth);
+  });
+}
+
+/** أمر ما قبل الإطلاق 3.4 (SYS-13): كتابة توصيل السائق — البوابة نفسها ثم
+ * حد كتابات التوصيل لكل هوية (30/10 دقائق افتراضيًا عبر rate.limits)؛
+ * القراءات والإدارة بلا حد جديد. */
+function driverWrite(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
+  return driverGated(async (ctx, auth) => {
+    await enforceDeliveryWriteLimit(ctx.env.DB, auth, nowMs());
     return handler(ctx, auth);
   });
 }
@@ -432,16 +443,16 @@ async function getSearch(ctx: RouteContext, _auth: AuthenticatedContext): Promis
 export function registerDeliveryV2DriverRoutes(router: ApiRouter): void {
   // Driver surfaces (D-01…D-16) — session + flag fail-closed.
   router.get("api/delivery-v2/driver", driverGated(getMyDriverState));
-  router.post("api/delivery-v2/driver/step", driverGated(postDriverStep));
-  router.post("api/delivery-v2/driver/submit", driverGated(postDriverSubmit));
-  router.post("api/delivery-v2/driver/accepting", driverGated(postAccepting));
-  router.post("api/delivery-v2/driver/prices", driverGated(postPrices));
-  router.post("api/delivery-v2/driver/routes", driverGated(postRoute));
-  router.post("api/delivery-v2/driver/routes/delete", driverGated(postRouteDelete));
-  router.post("api/delivery-v2/driver/routes/week", driverGated(postRouteWeek));
-  router.post("api/delivery-v2/driver/area", driverGated(postArea));
-  router.post("api/delivery-v2/driver/full-day", driverGated(postFullDay));
-  router.post("api/delivery-v2/driver/edit", driverGated(postProfileEdit));
+  router.post("api/delivery-v2/driver/step", driverWrite(postDriverStep));
+  router.post("api/delivery-v2/driver/submit", driverWrite(postDriverSubmit));
+  router.post("api/delivery-v2/driver/accepting", driverWrite(postAccepting));
+  router.post("api/delivery-v2/driver/prices", driverWrite(postPrices));
+  router.post("api/delivery-v2/driver/routes", driverWrite(postRoute));
+  router.post("api/delivery-v2/driver/routes/delete", driverWrite(postRouteDelete));
+  router.post("api/delivery-v2/driver/routes/week", driverWrite(postRouteWeek));
+  router.post("api/delivery-v2/driver/area", driverWrite(postArea));
+  router.post("api/delivery-v2/driver/full-day", driverWrite(postFullDay));
+  router.post("api/delivery-v2/driver/edit", driverWrite(postProfileEdit));
 
   // Administration (A-01…A-07, A-14, A-16) — session + admin + flag.
   router.get("api/admin/delivery-v2/queue", adminDeliveryGated(getQueue));
