@@ -27,7 +27,12 @@ import { nowMs } from "../clock.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
-import { processMarketFreshness } from "../application/market/freshness.ts";
+import {
+  freshnessPushPayloadOf,
+  processMarketFreshness,
+  type FreshnessNotice,
+} from "../application/market/freshness.ts";
+import { attemptWebPush } from "../webPush.ts";
 import { sweepDeletedListingMedia } from "../application/market/mediaSweep.ts";
 import { sweepDeletedAccountMedia } from "../application/account/mediaSweep.ts";
 import { sweepDeadSessions } from "../application/account/sessionCleanup.ts";
@@ -89,8 +94,29 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   const now = nowMs();
   const summary = await runDeliveryScheduledTick(ctx.env.DB, now);
   /* الموجة 5: نبضة حداثة السوق بعد نبضة التوصيل — العقد القديم (summary
-   * = ملخص التوصيل) محفوظ حرفياً، وملخص السوق أخٌ جديد بجواره. */
-  const marketFreshness = await processMarketFreshness(ctx.env.DB, now);
+   * = ملخص التوصيل) محفوظ حرفياً، وملخص السوق أخٌ جديد بجواره.
+   * أمر ما قبل الإطلاق 5.2 (SYS-02 — جسر السوق): بعد كل إدراج إشعار حداثة
+   * فعلي، محاولة دفع أفضل-جهد للمستلم — فشلها لا يفشل النبضة أبدًا
+   * (allSettled والنتيجة تُهمل)؛ دفعة واحدة لكل هوية في النبضة (لا إزعاج
+   * بلا داعٍ) وحمولتها من نصوص الكتالوج الحالي بلا بيانات مستلم/مبالغ. */
+  const freshnessNotices: FreshnessNotice[] = [];
+  const marketFreshness = await processMarketFreshness(ctx.env.DB, now, notice => {
+    freshnessNotices.push(notice);
+  });
+  const pushedIdentities = new Set<string>();
+  await Promise.allSettled(
+    freshnessNotices
+      .filter(notice => {
+        if (pushedIdentities.has(notice.identityId)) return false;
+        pushedIdentities.add(notice.identityId);
+        return true;
+      })
+      .map(notice =>
+        attemptWebPush(ctx.env.DB, ctx.env, notice.identityId, freshnessPushPayloadOf(notice)).catch(
+          () => undefined,
+        ),
+      ),
+  );
   /* أمر ما قبل الإطلاق 2.2 (SYS-66): تنظيف وسائط الإعلانات المحذوفة بعد
    * 30 يومًا بلا أي مرجع آخر — دفعة محدودة كل نبضة، لا معاملات طويلة. */
   const mediaSweep = await sweepDeletedListingMedia(ctx.env, ctx.env.DB, now);
