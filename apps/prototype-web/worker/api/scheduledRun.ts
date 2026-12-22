@@ -29,6 +29,7 @@ import type { RouteContext } from "../router.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
 import { processMarketFreshness } from "../application/market/freshness.ts";
 import { sweepDeletedListingMedia } from "../application/market/mediaSweep.ts";
+import { sweepDeletedAccountMedia } from "../application/account/mediaSweep.ts";
 
 /** The exact header name (lowercase on the wire). */
 export const SCHEDULED_TOKEN_HEADER = "x-scheduled-token";
@@ -92,5 +93,8 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   /* أمر ما قبل الإطلاق 2.2 (SYS-66): تنظيف وسائط الإعلانات المحذوفة بعد
    * 30 يومًا بلا أي مرجع آخر — دفعة محدودة كل نبضة، لا معاملات طويلة. */
   const mediaSweep = await sweepDeletedListingMedia(ctx.env, ctx.env.DB, now);
-  return jsonResponse({ ok: true, summary, marketFreshness, mediaSweep });
+  /* أمر ما قبل الإطلاق 4.4 (SYS-78): تنظيف وسائط الحساب المحذوف غير
+   * المشتركة بعد 30 يومًا من deleted_at — دفعة محدودة كل نبضة. */
+  const accountMediaSweep = await sweepDeletedAccountMedia(ctx.env, ctx.env.DB, now);
+  return jsonResponse({ ok: true, summary, marketFreshness, mediaSweep, accountMediaSweep });
 }

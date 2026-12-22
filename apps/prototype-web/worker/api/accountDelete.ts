@@ -366,10 +366,20 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
   const retainedRows = await database
     .prepare(
       "SELECT " +
-        "(SELECT COUNT(*) FROM delivery_booking b WHERE b.requester_identity_id = ? OR b.driver_profile_id IN (SELECT id FROM driver_profile WHERE identity_id = ?) OR b.project_id IN (SELECT id FROM network_project WHERE owner_identity_id = ?)) AS shared_bookings",
+        "(SELECT COUNT(*) FROM delivery_booking b WHERE b.requester_identity_id = ? OR b.driver_profile_id IN (SELECT id FROM driver_profile WHERE identity_id = ?) OR b.project_id IN (SELECT id FROM network_project WHERE owner_identity_id = ?)) AS shared_bookings, " +
+        /* أمر ما قبل الإطلاق 4.4 (SYS-78): الوسائط المرجَعة من سجلات مشتركة
+         * باقية تُحصى فعليًا (لا ثابت true) — نفس مجموعة مراجع مهمة التنظيف
+         * (application/account/mediaSweep.ts) ومسار الحذف اليدوي. */
+        "(SELECT COUNT(*) FROM media_object m WHERE m.owner_identity_id = ? AND (" +
+        "EXISTS (SELECT 1 FROM mk_listing_media lm WHERE lm.media_id = m.id) OR " +
+        "EXISTS (SELECT 1 FROM driver_evidence de WHERE de.media_id = m.id) OR " +
+        "EXISTS (SELECT 1 FROM driver_vehicle dv WHERE dv.ownership_proof_media_id = m.id) OR " +
+        "EXISTS (SELECT 1 FROM mk_vendor v WHERE v.verified_media_id = m.id) OR " +
+        "EXISTS (SELECT 1 FROM driver_profile dp WHERE dp.photo_media_id = m.id)" +
+        ")) AS shared_media",
     )
-    .bind(identityId, identityId, identityId)
-    .first<{ shared_bookings: number }>();
+    .bind(identityId, identityId, identityId, identityId)
+    .first<{ shared_bookings: number; shared_media: number }>();
 
   return jsonResponse({
     ok: true,
@@ -378,7 +388,7 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       sharedBookingRecords: Number(retainedRows?.shared_bookings ?? 0),
       counterpartyMask: "مستخدم سابق",
       auditHistory: true,
-      mediaReferencedBySharedRecords: true,
+      mediaReferencedBySharedRecords: Number(retainedRows?.shared_media ?? 0) > 0,
       identityTombstone:
         "صف الحساب يبقى شاهد قبر (علامة deleted_at ومفاتيح السجلات المشتركة وفرادة google_sub)",
       deviceData: "بيانات جهازك المحلية لم تُمس — «ابدأ من جديد» في الإعدادات يمسحها",

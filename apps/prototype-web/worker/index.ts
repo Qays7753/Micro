@@ -14,6 +14,7 @@ import { errorResponse, jsonResponse } from "./http.ts";
 import { runDeliveryScheduledTick } from "./application/delivery/scheduledTask.ts";
 import { processMarketFreshness } from "./application/market/freshness.ts";
 import { sweepDeletedListingMedia } from "./application/market/mediaSweep.ts";
+import { sweepDeletedAccountMedia } from "./application/account/mediaSweep.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -112,6 +113,9 @@ export default {
       /* أمر ما قبل الإطلاق 2.2 (SYS-66): تنظيف وسائط الإعلانات المحذوفة
        * بعد 30 يومًا بلا أي مرجع آخر — دفعة محدودة كل نبضة. */
       await sweepDeletedListingMedia(runtimeEnv, db, Date.now());
+      /* أمر ما قبل الإطلاق 4.4 (SYS-78): وسائط الحساب المحذوف غير
+       * المشتركة بعد 30 يومًا من deleted_at — دفعة محدودة كل نبضة. */
+      await sweepDeletedAccountMedia(runtimeEnv, db, Date.now());
     } finally {
       await endDb(db);
     }
