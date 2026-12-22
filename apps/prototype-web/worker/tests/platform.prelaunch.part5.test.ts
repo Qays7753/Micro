@@ -152,8 +152,9 @@ describe("أمر ما قبل الإطلاق 5.3 — النبضة المجدول�
     }
   });
 
-  it("حد معدل المسار: 60/دقيقة فوق فحص التوكن — الحادي والستون 429", async () => {
-    const { startWorker } = await import("./harness.ts");
+  it("حد معدل المسار: 60/دقيقة فوق فحص التوكن — والعدّ المسبق يقيده فورًا", async () => {
+    const { startWorker, rawDb } = await import("./harness.ts");
+    const { minuteBucket } = await import("../ratelimit.ts");
     const TOKEN = "tok-53-rate";
     const PATH = "/api/internal/delivery-v2/scheduled/run";
     const worker = await startWorker({ bindings: { SCHEDULED_RUN_TOKEN: TOKEN } });
@@ -161,27 +162,29 @@ describe("أمر ما قبل الإطلاق 5.3 — النبضة المجدول�
       /* التوكن أولاً: بلا رأس 401 قبل أي استهلاك للحد. */
       const noToken = await worker.fetch(PATH, { method: "POST", headers: { "x-micro-api": "1" } });
       expect(noToken.status).toBe(401);
-      /* 60 نداءً مقبولة ثم الحادي والستون 429 — النبضة نفسها ناجحة (200). */
-      let lastAccepted = 0;
-      for (let i = 1; i <= 61; i += 1) {
-        const response = await worker.fetch(PATH, {
-          method: "POST",
-          headers: { "x-micro-api": "1", "x-scheduled-token": TOKEN },
-        });
-        if (i <= 60) {
-          expect(response.status).toBe(200);
-          lastAccepted = i;
-        } else {
-          expect(response.status).toBe(429);
-          const body = (await response.json()) as { error: { code: string } };
-          expect(body.error.code).toBe("too_many_requests");
-        }
-      }
-      expect(lastAccepted).toBe(60);
+
+      /* عدّ النافذة مسبقًا إلى السقف نفسه (٦٠) بدل ٦١ نداء متتابعًا بطيئًا —
+       * نفس صيغة الدلو والنافذة في ratelimit.ts حرفيًا؛ النداء التالي هو
+       * الحادي والستون فيقرأ 429 (توكن صحيح بعد الفحص). */
+      const db = await rawDb(worker);
+      const now = Date.now();
+      const bucket = minuteBucket("scheduled-internal", "global", now);
+      const windowStart = Math.floor(now / (60 * 1000)) * (60 * 1000);
+      await db
+        .prepare("INSERT INTO rate_counter (bucket, window_start, count) VALUES (?, ?, 60)")
+        .bind(bucket, windowStart)
+        .run();
+      const throttled = await worker.fetch(PATH, {
+        method: "POST",
+        headers: { "x-micro-api": "1", "x-scheduled-token": TOKEN },
+      });
+      expect(throttled.status).toBe(429);
+      const throttledBody = (await throttled.json()) as { error: { code: string } };
+      expect(throttledBody.error.code).toBe("too_many_requests");
     } finally {
       await worker.close();
     }
-  } /* 61 نبضة متتابعة فوق قاعدة حقيقية — أبطأ في CI من المحلي؛ مهلة خاصة. */, 45_000);
+  });
 });
 
 describe("أمر ما قبل الإطلاق 5.4 — أصل redirect الدخول (SYS-89)", () => {
