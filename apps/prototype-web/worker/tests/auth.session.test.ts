@@ -22,9 +22,13 @@ describe("foundation: sessions and CSRF", () => {
   it("health reports honest configuration state", async () => {
     const response = await apiGet(worker, null, "/api/health");
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { ready: boolean; googleSignIn: string };
+    const body = (await response.json()) as { ready: boolean; googleSignIn: string; bootstrap: string };
     expect(body.googleSignIn).toBe("configured");
     expect(body.ready).toBe(true);
+    /* أمر ما قبل الإطلاق 4.5 (SYS-77): هذا العامل مضبوط عليه بريد الإقلاع
+     * (BOOTSTRAP_OWNER_EMAIL أعلاه) فمؤشر إقلاع أول مدير «configured» —
+     * الحالة فقط، لا البريد أبدًا. */
+    expect(body.bootstrap).toBe("configured");
   });
 
   it("unauthenticated session is reported as such", async () => {

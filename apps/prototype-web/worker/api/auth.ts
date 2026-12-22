@@ -39,14 +39,20 @@ function cookieToken(request: Request): string | undefined {
   return parseCookies(request.headers.get("cookie")).get(SESSION_COOKIE);
 }
 
-/** GET /api/health — honest configuration state (no resource claims). */
+/** GET /api/health — honest configuration state (no resource claims).
+ * أمر ما قبل الإطلاق 4.5 (SYS-77): مؤشر إقلاع أول مدير — هل ضُبط بريد
+ * BOOTSTRAP_OWNER_EMAIL أصلًا (configured) أم غاب (missing: النظام بلا
+ * سبيل منح إدارة إطلاقًا). البريد نفسه لا يظهر أبدًا — الحالة فقط. */
 export function health(env: RuntimeEnv<Env>): Response {
   const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+  const bootstrapConfigured =
+    typeof env.BOOTSTRAP_OWNER_EMAIL === "string" && env.BOOTSTRAP_OWNER_EMAIL.length > 0;
   return jsonResponse({
     status: "ok",
     api: "micro-network/1",
     bindings: { db: Boolean(env.DB), media: Boolean(env.MEDIA) },
     googleSignIn: googleConfigured ? "configured" : "not_configured",
+    bootstrap: bootstrapConfigured ? "configured" : "missing",
     ready: apiBindingsConfigured(env) && googleConfigured,
   });
 }

@@ -190,6 +190,13 @@ export async function upsertIdentity(
  * remains an operator-side gate the worker cannot observe (documented in the
  * report — never claimed as verified here).
  */
+/* أمر ما قبل الإطلاق 4.5 (SYS-79): مفتاح القفل الاستشاري لمسار إقلاع أول
+ * مدير — قفل معاملة (pg_advisory_xact_lock) ثابت التعريف يحوّل فحص
+ * «لا مدير نشط» والإدراج إلى تسلسل ذري واحد عبر الجلسات المتوازية: أول
+ * معاملة تلتزم بالمنح وما بعدها يرى المدير موجودًا. رقم تعريفي ثابت لا
+ * يتقاطع مع غيره (اختيار موثق — لا جدول قفل جديد فلا ترحيل جديد). */
+const BOOTSTRAP_ADMIN_LOCK_KEY = 77000001;
+
 export async function bootstrapFirstAdmin(
   db: Db,
   identityId: string,
@@ -200,10 +207,6 @@ export async function bootstrapFirstAdmin(
   if (!configuredBootstrapEmail) return { granted: false, reason: "email_mismatch" };
   if (email !== configuredBootstrapEmail.trim().toLowerCase())
     return { granted: false, reason: "email_mismatch" };
-  const adminCount = await db
-    .prepare("SELECT COUNT(*) AS n FROM network_membership WHERE role = 'admin' AND status = 'active'")
-    .first<Record<string, unknown>>();
-  if (Number(adminCount?.n ?? 0) > 0) return { granted: false, reason: "admin_exists" };
   /* أ.2.2 (لوحة الإدارة — D-008): الشرط الموحد لكل منح إدارة — الحساب
    * الذي له أي دور تجاري (عضوية مشروع أو ملف مورد أو ملف سائق) لا يُمنح
    * الإدارة أبداً. نفس الشرط الذي يرفض الأعمال التجارية لحساب الإدارة
@@ -211,12 +214,23 @@ export async function bootstrapFirstAdmin(
   if (await identityHoldsBusinessRole(db, identityId)) {
     return { granted: false, reason: "business_role_present" };
   }
-  await db
-    .prepare(
-      "INSERT INTO network_membership (identity_id, role, status, granted_by, granted_at) VALUES (?, 'admin', 'active', 'bootstrap', ?) " +
-        "ON CONFLICT(identity_id, role) DO UPDATE SET status = 'active', granted_at = excluded.granted_at",
-    )
-    .bind(identityId, now)
-    .run();
-  return { granted: true };
+  /* أمر ما قبل الإطلاق 4.5 (SYS-79): فحص العدد والإدراج داخل معاملة واحدة
+   * بقفل استشاري — القفل يُتحصل عليه أولًا فتنتظر أي معاملة إقلاع متوازية
+   * حتى تلتزم صاحبتها؛ ثم الإدراج مشروط بلا وجود مدير نشط (INSERT…SELECT
+   * بشرط NOT EXISTS) فصفر تغييرات = مدير موجود = admin_exists. لا فهرس
+   * «مدير واحد» — سياسة الإدارة المتعددة لم تُحسم (قرار مؤجل موثق)، فالقيد
+   * تسلسلي هنا وحده. */
+  const results = await db.batch([
+    db.prepare("SELECT pg_advisory_xact_lock(?::bigint) AS locked").bind(BOOTSTRAP_ADMIN_LOCK_KEY),
+    db
+      .prepare(
+        "INSERT INTO network_membership (identity_id, role, status, granted_by, granted_at) " +
+          "SELECT ?, 'admin', 'active', 'bootstrap', ? " +
+          "WHERE NOT EXISTS (SELECT 1 FROM network_membership WHERE role = 'admin' AND status = 'active') " +
+          "ON CONFLICT(identity_id, role) DO UPDATE SET status = 'active', granted_at = excluded.granted_at",
+      )
+      .bind(identityId, now),
+  ]);
+  const granted = Number(results[1]?.meta?.changes ?? 0) > 0;
+  return granted ? { granted: true } : { granted: false, reason: "admin_exists" };
 }
