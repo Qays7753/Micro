@@ -94,7 +94,7 @@ export default function SalesQuantity() {
         </label>
         <div className="micro-field-grid">
           <label className="micro-field">
-            <span>سعر بيع الوحدة (د.أ)</span>
+            <span>سعر بيع الوحدة (د)</span>
             <EnglishNumberInput
               value={priceMinor}
               kind="money"
@@ -105,7 +105,7 @@ export default function SalesQuantity() {
             />
           </label>
           <label className="micro-field">
-            <span>تكلفة كل وحدة تُباع (د.أ)</span>
+            <span>تكلفة كل وحدة تُباع (د)</span>
             <EnglishNumberInput
               value={unitCostMinor}
               kind="money"
@@ -117,7 +117,7 @@ export default function SalesQuantity() {
           </label>
         </div>
         <label className="micro-field">
-          <span>مصاريف الفترة الثابتة (د.أ)</span>
+          <span>مصاريف الفترة الثابتة (د)</span>
           <EnglishNumberInput
             value={fixedMinor}
             kind="money"
@@ -140,7 +140,7 @@ export default function SalesQuantity() {
         </label>
         {targetEnabled ? (
           <label className="micro-field">
-            <span>الربح الإضافي المستهدف في الفترة (د.أ)</span>
+            <span>الربح الإضافي المستهدف في الفترة (د)</span>
             <EnglishNumberInput
               value={targetMinor}
               kind="money"

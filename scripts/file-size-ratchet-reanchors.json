@@ -19960,6 +19960,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.4",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-6-1-2026-12-23-formatters-d013-three-decimals",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/formatting/formatters.ts",
+      "from": {
+        "nbLoc": 227,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 251,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.1 (SYS-48 + قرار المالك D-013): توحيد عرض العملة — «د» وحدها بثلاث منازل في كل الواجهات عبر نواة التنسيق الواحدة (moneyFormatter min/max 3 بدل 2، وformatMoneyWithUnit بالوحدة «د» بدل «د.أ»)؛ التخزين والتحقق المالي (minor=1/100، fils=1/1000) بلا تغيير. النمو 24 سطرًا: كتلة تعليق D-013 الموثقة قبل moneyFormatter (5 أسطر) وتعليق S4-06/D-013 عند formatMoneyWithUnit — توثيق قرار المالك عند المصدر الوحيد للعرض المالي هو عقد المستودع (كل تغيير نص مرئي يتطلب قرارًا موثقًا).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.1): «العملة «د» فقط في كل الكتالوجات (لا «د.أ»)، وبعرض 3 منازل في كل الواجهات. التخزين والتحقق المالي (fils/minor) بلا تغيير» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.1 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

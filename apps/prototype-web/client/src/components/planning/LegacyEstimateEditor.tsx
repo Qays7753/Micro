@@ -227,7 +227,7 @@ export function LegacyEstimateEditor({
             />
           </label>
           <label className="micro-field">
-            <span>سعر الوحدة (د.أ)</span>
+            <span>سعر الوحدة (د)</span>
             <EnglishNumberInput
               value={material.unitPriceMinor}
               kind="money"
@@ -292,7 +292,7 @@ export function LegacyEstimateEditor({
             />
           </label>
           <label className="micro-field">
-            <span>أجر الساعة (د.أ)</span>
+            <span>أجر الساعة (د)</span>
             <EnglishNumberInput
               value={timeRateMinor}
               kind="money"
@@ -313,7 +313,7 @@ export function LegacyEstimateEditor({
           />
         </label>
         <label className="micro-field">
-          <span>تغليف (د.أ)</span>
+          <span>تغليف (د)</span>
           <EnglishNumberInput
             value={packagingMinor}
             kind="money"
@@ -322,7 +322,7 @@ export function LegacyEstimateEditor({
           />
         </label>
         <label className="micro-field">
-          <span>توصيل (د.أ)</span>
+          <span>توصيل (د)</span>
           <EnglishNumberInput
             value={deliveryMinor}
             kind="money"
@@ -331,7 +331,7 @@ export function LegacyEstimateEditor({
           />
         </label>
         <label className="micro-field">
-          <span>هدر متوقع (د.أ)</span>
+          <span>هدر متوقع (د)</span>
           <EnglishNumberInput
             value={wasteMinor}
             kind="money"
@@ -340,7 +340,7 @@ export function LegacyEstimateEditor({
           />
         </label>
         <label className="micro-field">
-          <span>هامش حماية السعر (د.أ)</span>
+          <span>هامش حماية السعر (د)</span>
           <EnglishNumberInput
             value={safetyBufferMinor}
             kind="money"

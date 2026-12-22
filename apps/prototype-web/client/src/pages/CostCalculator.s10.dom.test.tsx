@@ -94,11 +94,11 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     await typeInto("سعر بيع الوحدة للمجموعة 1", "10");
 
     const result = await screen.findByText(/ربح متوقع/);
-    expect(result.textContent).toContain("30.00");
+    expect(result.textContent).toContain("30.000");
     /* الهامش من سعر البيع — النسبة المئوية العربية معزولة bdi داخل النتيجة. */
     expect(result.textContent).toContain("30٪ من سعر البيع");
-    /* تكلفة التسعير 70 (7.00 للوحدة) عبر النواة الواحدة. */
-    expect(screen.getByText(/تكلفة التسعير:/).textContent).toContain("70.00");
+    /* تكلفة التسعير 70 (7.000 للوحدة) عبر النواة الواحدة. */
+    expect(screen.getByText(/تكلفة التسعير:/).textContent).toContain("70.000");
 
     /* الحكم الحاسم: المعاينة نقية. M6.1 (المرحلة ٦ — جرد الحذف): لا عائلات
      * أعمال في المخزن المحلي أصلًا — اللقطة الباقية (عدا الهوية) فارغة. */
@@ -161,7 +161,7 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     const list = await service.list();
     if (!list.ok) throw new Error(list.message);
     expect(list.value).toHaveLength(1);
-    /* سعر 12 د.أ للوحدة بتكرار 1 ⇒ قيمة البيع 1200 minor في السجل نفسه. */
+    /* سعر 12 د للوحدة بتكرار 1 ⇒ قيمة البيع 1200 minor في السجل نفسه. */
     expect(list.value[0]?.planning?.savedResult.sellingTotalMinor).toBe(1200);
 
     /* صفر أثر أعمال بعد الحفظ والتحديث. M6.1 (المرحلة ٦ — جرد الحذف): لا
@@ -266,14 +266,14 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     await typeInto("قيمة هدف التسعير", "25");
     await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
     const marginSuggestion = await screen.findByText(/سعر مقترح/);
-    expect(marginSuggestion.textContent).toContain("12.00");
+    expect(marginSuggestion.textContent).toContain("12.000");
     expect(marginSuggestion.textContent).toContain("هامش 25");
 
     await userEvent.selectOptions(basisSelect, "markup");
     await typeInto("قيمة هدف التسعير", "25");
     await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
     const markupSuggestion = await screen.findByText(/سعر مقترح/);
-    expect(markupSuggestion.textContent).toContain("11.25");
+    expect(markupSuggestion.textContent).toContain("11.250");
     expect(markupSuggestion.textContent).toContain("زيادة 25");
   });
 
@@ -291,17 +291,17 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     await typeInto("قيمة هدف التسعير", "3");
     await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
     const suggestion = await screen.findByText(/سعر مقترح/);
-    expect(suggestion.textContent).toContain("9.00");
-    expect(suggestion.textContent).toContain("3.00");
-    expect(suggestion.textContent).toContain("12.00");
+    expect(suggestion.textContent).toContain("9.000");
+    expect(suggestion.textContent).toContain("3.000");
+    expect(suggestion.textContent).toContain("12.000");
 
     /* تعديل سعر المكون بعد الاقتراح — الرسالة لقطة لحظة حسابها: تبقى
      * تكلفة 9 لا تتبع القراءة الحية 5 (وإلا لصارت 5+3=8≠12 تناقضًا). */
     await typeInto("سعر وحدة المكوّن 1 للمجموعة 1", "5");
     const frozenSuggestion = screen.getByText(/سعر مقترح/);
-    expect(frozenSuggestion.textContent).toContain("9.00");
-    expect(frozenSuggestion.textContent).toContain("12.00");
-    expect(frozenSuggestion.textContent).not.toContain("5.00");
+    expect(frozenSuggestion.textContent).toContain("9.000");
+    expect(frozenSuggestion.textContent).toContain("12.000");
+    expect(frozenSuggestion.textContent).not.toContain("5.000");
   });
 
   it("R5: الخدمة الكسولة بعد الإقلاع — حالة «جارٍ تجهيز الحاسبة» الصادقة والحفظ معطل", async () => {

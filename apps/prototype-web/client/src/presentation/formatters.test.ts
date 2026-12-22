@@ -12,10 +12,10 @@ import {
 } from "./formatters";
 
 describe("presentation formatters", () => {
-  it("formats positive, negative, and zero JOD minor units with ASCII digits", () => {
-    expect(formatMoneyMinor(123456)).toBe("1,234.56");
-    expect(formatMoneyMinor(-1250)).toBe("-12.50");
-    expect(formatMoneyMinor(0)).toBe("0.00");
+  it("formats positive, negative, and zero JOD minor units with ASCII digits (three decimals — D-013)", () => {
+    expect(formatMoneyMinor(123456)).toBe("1,234.560");
+    expect(formatMoneyMinor(-1250)).toBe("-12.500");
+    expect(formatMoneyMinor(0)).toBe("0.000");
     expect(/[٠-٩]/.test(formatMoneyMinor(123456))).toBe(false);
   });
 

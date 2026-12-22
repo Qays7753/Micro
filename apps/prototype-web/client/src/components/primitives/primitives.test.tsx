@@ -403,17 +403,17 @@ describe("W2 EmptyState: no-data is not failure", () => {
 });
 
 describe("W2 MoneyWithUnit: unit beside the isolated number, never inside it", () => {
-  it("keeps the number bidi-isolated LTR and the unit outside", () => {
-    const { container } = render(<MoneyWithUnit minor={125000} unit="د.أ" />);
+  it("keeps the number bidi-isolated LTR and the unit outside (unit «د» — D-013)", () => {
+    const { container } = render(<MoneyWithUnit minor={125000} unit="د" />);
     const number = container.querySelector("bdi");
     expect(number?.getAttribute("dir")).toBe("ltr");
-    expect(number?.textContent).toBe("1,250.00");
-    expect(container.querySelector(".micro-money-unit")?.textContent).toBe("د.أ");
-    expect(number?.textContent).not.toContain("د.أ");
+    expect(number?.textContent).toBe("1,250.000");
+    expect(container.querySelector(".micro-money-unit")?.textContent).toBe("د");
+    expect(number?.textContent).not.toContain("د");
   });
 
   it("renders the honest unavailable dash for a null amount — never an invented number", () => {
-    const { container } = render(<MoneyWithUnit minor={null} unit="د.أ" />);
+    const { container } = render(<MoneyWithUnit minor={null} unit="د" />);
     expect(container.querySelector("bdi")?.textContent).toBe("—");
   });
 });

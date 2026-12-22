@@ -12,7 +12,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { localDiagnostics } from "@/application/diagnostics/localDiagnosticsService";
 
 function Bomb(): React.ReactElement {
-  throw new Error("خطأ داخلي حساس: 42.00 د.أ من بيانات زبون");
+  throw new Error("خطأ داخلي حساس: 42.000 د من بيانات زبون");
 }
 
 const reloadSpy = vi.fn();
@@ -58,7 +58,7 @@ describe("ErrorBoundary fallback — safe, private, focused recovery", () => {
     const body = document.body.textContent ?? "";
     expect(body.includes("خطأ داخلي حساس")).toBe(false);
     expect(body.includes("Error")).toBe(false);
-    expect(body.includes("42.00")).toBe(false);
+    expect(body.includes("42.000")).toBe(false);
     /* التركيز ينتقل إلى العنوان القابل للتوجيه — تحديد الهوية لا الاحتواء:
      * احتواء نص body يمر حتى لو بقي التركيز على body (نصه يشمل البديل). */
     expect(document.activeElement).toBe(screen.getByText("لم يتم تغيير بياناتك"));
@@ -147,7 +147,7 @@ describe("ErrorBoundary fallback — safe, private, focused recovery", () => {
     /* الخصوصية: لا الرسالة الداخلية ولا المبلغ ولا كائن الاستثناء في السجل. */
     const stored = window.localStorage.getItem("micro.diagnostics.v1") ?? "";
     expect(stored.includes("خطأ داخلي حساس")).toBe(false);
-    expect(stored.includes("42.00")).toBe(false);
+    expect(stored.includes("42.000")).toBe(false);
     expect(stored.includes("Stack")).toBe(false);
     expect(stored.includes("at ")).toBe(false);
 
