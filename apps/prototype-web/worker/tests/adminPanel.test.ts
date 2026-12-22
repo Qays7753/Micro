@@ -823,3 +823,47 @@ describe("G02 admin panel: الحدّ الموحّد لطول السبب الإ�
     expect(JSON.parse(audit!.meta_json).reason).toBe("عطل");
   });
 });
+
+describe("أمر ما قبل الإطلاق 4.3 — تقنيع الهوية المحذوفة (SYS-28)", () => {
+  it("البحث الإداري يعرض «حساب محذوف» بلا اسم ولا بريد، وgoogle_sub باقٍ", async () => {
+    /* مستخدم يُحذف حسابه بالمسار الكنوني (لا حجوزات ولا مانج → حذف مباشر). */
+    const victim = await signInAs(worker, { sub: "ap-masked", email: "ap-masked@example.test" });
+    const victimId = await identityIdOf("ap-masked@example.test");
+    const db = await rawDb(worker);
+    /* قبل الحذف: الاسم والبريد ظاهران كما هما. */
+    const before = (await (
+      await apiGet(worker, adminCookie, "/api/admin/panel/user-search?q=ap-masked%40example.test")
+    ).json()) as {
+      users: { identityId: string; displayName: string; email: string | null; deleted: boolean }[];
+    };
+    expect(before.users).toHaveLength(1);
+    expect(before.users[0]!.displayName).toBe("ap-masked@example.test");
+    expect(before.users[0]!.email).toBe("ap-masked@example.test");
+    expect(before.users[0]!.deleted).toBe(false);
+
+    const deleted = await apiPost(worker, victim.cookieHeader, "/api/account/delete", {
+      confirm: "حذف حسابي",
+    });
+    expect(deleted.status).toBe(200);
+
+    /* بعد الحذف: القناع — لا اسم ولا بريد، والعلم صادق، والمعرّف نفسه. */
+    const after = (await (
+      await apiGet(worker, adminCookie, "/api/admin/panel/user-search?q=ap-masked%40example.test")
+    ).json()) as {
+      users: { identityId: string; displayName: string; email: string | null; deleted: boolean }[];
+    };
+    expect(after.users).toHaveLength(1);
+    expect(after.users[0]!.identityId).toBe(victimId);
+    expect(after.users[0]!.displayName).toBe("حساب محذوف");
+    expect(after.users[0]!.email).toBeNull();
+    expect(after.users[0]!.deleted).toBe(true);
+
+    /* لا حذف google_sub ولا مسّ للمفاتيح: الصف باقٍ بمفتاحه الأجنبي. */
+    const row = await db
+      .prepare("SELECT google_sub, deleted_at FROM network_identity WHERE id = ?")
+      .bind(victimId)
+      .first<{ google_sub: string; deleted_at: Date | null }>();
+    expect(row!.google_sub).toBe("ap-masked");
+    expect(row!.deleted_at).not.toBeNull();
+  });
+});

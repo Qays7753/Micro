@@ -19732,6 +19732,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.2",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-4-3-2026-12-22-adminPanel",
+      "path": "apps/prototype-web/worker/api/adminPanel.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 571,
+        "band": "WATCH"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.3 (SYS-28): تقنيع الهوية المحذوفة في البحث الإداري — عمود deleted_at في الاستعلامين (الاسم/البريد والهاتف) وقناع «حساب محذوف» بلا اسم ولا بريد مشتق من العلامة وقت العرض، مع علم deleted صادق في الصف",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.3 (SYS-28 masking, 22/12/2026) — admin search masks deleted identities' display fields; this entry is part of the 4.3 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.3",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }
