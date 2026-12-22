@@ -19903,6 +19903,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.2",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-5-2-2026-12-23-bundle-surfaces-swpush-runtime",
+      "path": "apps/prototype-web/scripts/check-bundle-surfaces.mjs",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 508,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.2 (SYS-31/02/39): سطح عامل الخدمة يتسع بمعالج دفعات Web Push — sw-push.js يُقاس متى وُجد في جذر المخرجات (يُحمل عبر workbox.importScripts ولا يُخزَّن مسبقًا ولا يحمل أي بيانات مالية)؛ الأمثلة القديمة بلا معالج تبقى على 2 كما هي",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.2 (update bundle-surfaces guards with the protocol, 23/12/2026)",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.2",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

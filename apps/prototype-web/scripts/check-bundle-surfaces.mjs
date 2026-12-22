@@ -115,13 +115,19 @@ export const CI_MARKER_KEYS = [
 export function detectEnvironment(env = process.env) {
   if (
     env.CF_PAGES === "1" ||
-    (typeof env.CF_PAGES_COMMIT_SHA === "string" && env.CF_PAGES_COMMIT_SHA !== "" && env.CF_PAGES_COMMIT_SHA !== "false")
+    (typeof env.CF_PAGES_COMMIT_SHA === "string" &&
+      env.CF_PAGES_COMMIT_SHA !== "" &&
+      env.CF_PAGES_COMMIT_SHA !== "false")
   )
     return "cloudflare-pages";
   if (env.GITHUB_ACTIONS === "true") return "github-actions";
   /* مؤشرات CI أخرى بلا هوية موثوقة = بيئة غير موثقة (GitLab/GitHub-مقلد) —
    * الرفض الصادق بدل تطبيق أساس محلي على بناء مجهول الأداة. */
-  if (CI_MARKER_KEYS.some(key => env[key] !== undefined && env[key] !== null && env[key] !== "" && env[key] !== "false"))
+  if (
+    CI_MARKER_KEYS.some(
+      key => env[key] !== undefined && env[key] !== null && env[key] !== "" && env[key] !== "false",
+    )
+  )
     return null;
   return "local";
 }
@@ -187,8 +193,7 @@ export function validateBaseline(baseline) {
   const envs = baseline.environments;
   if (envs === null || typeof envs !== "object" || Array.isArray(envs)) return "environments invalid";
   const known = new Set(["local", "github-actions", "cloudflare-pages"]);
-  for (const key of Object.keys(envs))
-    if (!known.has(key)) return `unknown environment record "${key}"`;
+  for (const key of Object.keys(envs)) if (!known.has(key)) return `unknown environment record "${key}"`;
   for (const [name, record] of Object.entries(envs)) {
     if (record === null || typeof record !== "object") return `environments.${name} invalid`;
     const anchored = record.anchored;
@@ -208,7 +213,8 @@ export function validateBaseline(baseline) {
       if (typeof toolchain[field] !== "string" || toolchain[field].length === 0)
         return `environments.${name}.toolchain.${field} missing`;
     const measurements = record.measurements;
-    if (measurements === null || typeof measurements !== "object") return `environments.${name}.measurements invalid`;
+    if (measurements === null || typeof measurements !== "object")
+      return `environments.${name}.measurements invalid`;
     for (const key of GUARDED_MEASUREMENTS) {
       const value = measurements[key];
       if (!Number.isInteger(value) || value < 0) return `environments.${name}.measurements.${key} invalid`;
@@ -290,7 +296,8 @@ export function measureSurfaces(distRoot = DEFAULT_DIST, options = {}) {
   if (initial === null) return { error: `UNRESOLVABLE_REFERENCE: ${FAILURE_CODES.UNRESOLVABLE_REFERENCE}` };
   const dynamicRoots = [...byFile.values()].filter(r => r.isDynamicEntry === true).map(r => r.file);
   const fullDynamic = closure(dynamicRoots, true);
-  if (fullDynamic === null) return { error: `UNRESOLVABLE_REFERENCE: ${FAILURE_CODES.UNRESOLVABLE_REFERENCE}` };
+  if (fullDynamic === null)
+    return { error: `UNRESOLVABLE_REFERENCE: ${FAILURE_CODES.UNRESOLVABLE_REFERENCE}` };
 
   const assetsDir = path.join(resolvedDist, "assets");
   if (!fs.existsSync(assetsDir)) return { error: `MISSING_MANIFEST: missing dist assets: ${assetsDir}` };
@@ -326,11 +333,20 @@ export function measureSurfaces(distRoot = DEFAULT_DIST, options = {}) {
   const lazyMeasure = measureFiles(lazyFiles);
   const entryBuffer = fs.readFileSync(path.join(resolvedDist, entryFile));
 
-  /* سطح عامل الخدمة: sw.js + workbox-*.js في جذر المخرجات (لا يُخزَّن مسبقًا). */
+  /* سطح عامل الخدمة: sw.js + workbox-*.js في جذر المخرجات (لا يُخزَّن مسبقًا).
+   * أمر ما قبل الإطلاق 5.2 (SYS-31/02/39): ومعالج دفعات Web Push
+   * sw-push.js كذلك — يُحمل عبر workbox.importScripts ولا يُخزَّن مسبقًا
+   * ولا يحمل أي بيانات مالية؛ يُقاس متى وُجد في الجذر (اختبارات الأمثلة
+   * القديمة بلا معالج تبقى على 2 كما هي). */
   const swPath = path.join(resolvedDist, "sw.js");
-  if (!fs.existsSync(swPath)) return { error: `MISSING_SERVICE_WORKER: ${FAILURE_CODES.MISSING_SERVICE_WORKER}` };
+  if (!fs.existsSync(swPath))
+    return { error: `MISSING_SERVICE_WORKER: ${FAILURE_CODES.MISSING_SERVICE_WORKER}` };
   const rootFiles = fs.readdirSync(resolvedDist);
-  const swRuntimeFiles = ["sw.js", ...rootFiles.filter(n => n.startsWith("workbox-") && n.endsWith(".js"))].sort();
+  const swRuntimeFiles = [
+    "sw.js",
+    ...rootFiles.filter(n => n.startsWith("workbox-") && n.endsWith(".js")),
+    ...(rootFiles.includes("sw-push.js") ? ["sw-push.js"] : []),
+  ].sort();
   let swRuntimeRawTotal = 0;
   for (const name of swRuntimeFiles) swRuntimeRawTotal += fs.statSync(path.join(resolvedDist, name)).size;
 
@@ -352,7 +368,8 @@ export function measureSurfaces(distRoot = DEFAULT_DIST, options = {}) {
     const file = path.resolve(resolvedDist, url);
     if (file !== resolvedDist && !file.startsWith(resolvedDist + path.sep))
       return { error: `PATH_ESCAPE: ${url} — ${FAILURE_CODES.PATH_ESCAPE}` };
-    if (!fs.existsSync(file)) return { error: `MISSING_PRECACHE_FILE: ${url} — ${FAILURE_CODES.MISSING_PRECACHE_FILE}` };
+    if (!fs.existsSync(file))
+      return { error: `MISSING_PRECACHE_FILE: ${url} — ${FAILURE_CODES.MISSING_PRECACHE_FILE}` };
     precacheBytesTotal += fs.statSync(file).size;
   }
   /* R8-N1 (إغلاق الجذر 2026-10-10): التكرار عيب يُرفض صادقًا لا حالة تُقاس
@@ -414,7 +431,9 @@ export function compareSurfaces(measured, environmentRecord, tolerances = DEFAUL
           `reduce the cost, or re-anchor with provenance in the same PR per the documented protocol`,
       );
     } else if (current < baselineValue) {
-      reports.push(`${key}: ${current} < baseline ${baselineValue} (${label} — improvement; lock it by updating the baseline in this PR)`);
+      reports.push(
+        `${key}: ${current} < baseline ${baselineValue} (${label} — improvement; lock it by updating the baseline in this PR)`,
+      );
     }
   }
   for (const key of REPORTED_COUNTS) {
@@ -439,7 +458,9 @@ function main() {
   const environment = detectEnvironment();
   const identity = buildIdentityFromEnv();
   if (environment === null) {
-    console.error(`check-bundle-surfaces: FAIL UNVERIFIED_ENVIRONMENT — ${FAILURE_CODES.UNVERIFIED_ENVIRONMENT}`);
+    console.error(
+      `check-bundle-surfaces: FAIL UNVERIFIED_ENVIRONMENT — ${FAILURE_CODES.UNVERIFIED_ENVIRONMENT}`,
+    );
     return 1;
   }
   const measured = measureSurfaces(distRoot, { environment, identity });
