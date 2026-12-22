@@ -16,19 +16,19 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "5c800a46",
+        "head": "b1c4d7a4",
         "date": "2026-12-22",
-        "method": "أمر ما قبل الإطلاق 3.2 (SYS-10 + SYS-17 — fix/pre-launch): نمو مقيس مباشرة على رأس الكود 5c800a46 ببناء محلي طازج وبنائي هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: المشروع عبر الرحلة (مبدل مشروع O-14 وتفضيل ?project= في الدليل وملف السائق) يضيف +857 بايت خام على الكسولة (+347 gzipNorm) و+857 على المسبق (local 2,307,338→2,308,195 وسحابياً 2,307,428→2,308,285 — فرق الهوية +90 كالمعتاد) بلا أي تغيير في العدادات (166 كسولة و222 مسبقاً و110 جذراً)؛ الدخول 134,629/40,283؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق 4.6 (SYS-22/23/82 — fix/pre-launch): نمو مقيس مباشرة على رأس الكود b1c4d7a4 ببناء محلي طازج وبنائي هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: الأمان الشخصي (زر سحب لكل جهاز ووصف الجهاز في قسم الجلسات وقسم السجل الأمني) يضيف +2,424 بايت خام على الكسولة (+651 gzipNorm) و+2,803 على المسبق (local 2,308,195→2,310,998 وسحابياً 2,308,285→2,311,088 — فرق الهوية +90 كالمعتاد) بلا أي تغيير في العدادات (166 كسولة و222 مسبقاً و110 جذراً)؛ الدخول 135,008/40,345؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1231025,
-        "lazyGzipNormTotal": 373732,
+        "lazyRawTotal": 1233449,
+        "lazyGzipNormTotal": 374383,
         "swRuntimeRawTotal": 30052,
-        "precacheBytesTotal": 2308195,
-        "entryRawBytes": 134629,
-        "entryGzipNormBytes": 40283
+        "entryRawBytes": 135008,
+        "entryGzipNormBytes": 38106,
+        "precacheBytesTotal": 2310998
       },
       "counts": {
         "lazyJsCount": 166,
@@ -46,19 +46,19 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "5c800a46",
+        "head": "b1c4d7a4",
         "date": "2026-12-22",
-        "method": "أمر ما قبل الإطلاق 3.2 (SYS-10 + SYS-17 — fix/pre-launch): نمو مقيس مباشرة على رأس الكود 5c800a46 ببناء محلي طازج وبنائي هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: المشروع عبر الرحلة (مبدل مشروع O-14 وتفضيل ?project= في الدليل وملف السائق) يضيف +857 بايت خام على الكسولة (+347 gzipNorm) و+857 على المسبق (local 2,307,338→2,308,195 وسحابياً 2,307,428→2,308,285 — فرق الهوية +90 كالمعتاد) بلا أي تغيير في العدادات (166 كسولة و222 مسبقاً و110 جذراً)؛ الدخول 134,629/40,283؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق 4.6 (SYS-22/23/82 — fix/pre-launch): نمو مقيس مباشرة على رأس الكود b1c4d7a4 ببناء محلي طازج وبنائي هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: الأمان الشخصي (زر سحب لكل جهاز ووصف الجهاز في قسم الجلسات وقسم السجل الأمني) يضيف +2,424 بايت خام على الكسولة (+651 gzipNorm) و+2,803 على المسبق (local 2,308,195→2,310,998 وسحابياً 2,308,285→2,311,088 — فرق الهوية +90 كالمعتاد) بلا أي تغيير في العدادات (166 كسولة و222 مسبقاً و110 جذراً)؛ الدخول 135,008/40,345؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1231025,
-        "lazyGzipNormTotal": 373732,
+        "lazyRawTotal": 1233449,
+        "lazyGzipNormTotal": 374383,
         "swRuntimeRawTotal": 30052,
-        "precacheBytesTotal": 2308285,
-        "entryRawBytes": 134629,
-        "entryGzipNormBytes": 40283
+        "entryRawBytes": 135008,
+        "entryGzipNormBytes": 38106,
+        "precacheBytesTotal": 2311088
       },
       "counts": {
         "lazyJsCount": 166,
@@ -76,19 +76,19 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "5c800a46",
+        "head": "b1c4d7a4",
         "date": "2026-12-22",
-        "method": "أمر ما قبل الإطلاق 3.2 (SYS-10 + SYS-17 — fix/pre-launch): نمو مقيس مباشرة على رأس الكود 5c800a46 ببناء محلي طازج وبنائي هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: المشروع عبر الرحلة (مبدل مشروع O-14 وتفضيل ?project= في الدليل وملف السائق) يضيف +857 بايت خام على الكسولة (+347 gzipNorm) و+857 على المسبق (local 2,307,338→2,308,195 وسحابياً 2,307,428→2,308,285 — فرق الهوية +90 كالمعتاد) بلا أي تغيير في العدادات (166 كسولة و222 مسبقاً و110 جذراً)؛ الدخول 134,629/40,283؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق 4.6 (SYS-22/23/82 — fix/pre-launch): نمو مقيس مباشرة على رأس الكود b1c4d7a4 ببناء محلي طازج وبنائي هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: الأمان الشخصي (زر سحب لكل جهاز ووصف الجهاز في قسم الجلسات وقسم السجل الأمني) يضيف +2,424 بايت خام على الكسولة (+651 gzipNorm) و+2,803 على المسبق (local 2,308,195→2,310,998 وسحابياً 2,308,285→2,311,088 — فرق الهوية +90 كالمعتاد) بلا أي تغيير في العدادات (166 كسولة و222 مسبقاً و110 جذراً)؛ الدخول 135,008/40,345؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1231025,
-        "lazyGzipNormTotal": 373732,
+        "lazyRawTotal": 1233449,
+        "lazyGzipNormTotal": 374383,
         "swRuntimeRawTotal": 30052,
-        "precacheBytesTotal": 2308285,
-        "entryRawBytes": 134629,
-        "entryGzipNormBytes": 40283
+        "entryRawBytes": 135008,
+        "entryGzipNormBytes": 38106,
+        "precacheBytesTotal": 2311088
       },
       "counts": {
         "lazyJsCount": 166,
@@ -125,6 +125,7 @@
     "MARKET-WAVE8-STEP5 (micro market wave 8 — same-PR 2026-12-20, order wave-8.md step 5 «ما أُجّل» §19.1/G-05): إذن الإشعارات بعد الإضافة — وحدة نقية فوق دوال باب الشبكة القائمة (نمط G-05 في التوصيل نفسه بلا بنية جديدة) تُستورد في صفحة إعلاناتي (S-01) فتسأل المتصفح مرة واحدة في أول فتح standalone بعد «أُضيف» في S-10؛ النمو المقيس مباشرة على بناء محلي طازج وبنائي هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس-الـPR كما يوصي الحارس: كسولة 1,228,948→1,229,371 خاماً (+423) و373,013→373,198 gzipNorm (+185) بـ166 شظية بلا تغيير؛ مسبق 2,306,069→2,306,462 محلياً و2,306,159→2,306,552 سحابياً (+393؛ فرق +90 الهوية كالمعتاد) بـ222 مدخلاً بلا تغيير؛ الدخول 134,629/40,290؛ جذور ديناميكية 112→110 (مسجلة لا محروسة — سقوط جذرَي التوجيه الديناميكي للخدمة القديمة مع حذف السوق القديم في الخطوة 3)؛ لا سقف ولا تسامح رُفع.",
     "MARKET-WAVE8-STEP5-A11Y (micro market wave 8 — same-PR 2026-12-20, order wave-8.md step 5 «ما أُجّل» — الوصولية و360/320 بخط 200%): عناوين الصفحات السبع الباقية (document.title من الكتالوج بنمط mk.doc — اكتمال أحد عشر عنواناً لكل شاشات السوق)، وaria-label لحقل البحث في إعلاناتي، وflex-wrap لأسطر رقم التواصل والسعر الكبير وسطر المورد (الانكسار على 320 وبخط 200% بلا تمرير أفقي)؛ النمو المقيس مباشرة على بناء محلي طازج وبنائي هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس-الـPR كما يوصي الحارس: كسولة 1,229,371→1,230,154 خاماً (+783) و373,198→373,382 gzipNorm (+184) بـ166 شظية بلا تغيير؛ مسبق 2,306,462→2,307,324 محلياً و2,306,552→2,307,414 سحابياً (+862؛ فرق +90 الهوية كالمعتاد) بـ222 مدخلاً بلا تغيير؛ الدخول 134,629/40,274؛ لا سقف ولا تسامح رُفع.",
     "PRE-LAUNCH-3.1 (أمر ما قبل الإطلاق — التوصيل SYS-09، same-PR 22/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds for github-actions and cloudflare-pages) on head 48a4c209; intentional growth: the directory-login session-check catch (+14 raw lazy, +14 precache, +3 gzipNorm); no ceiling or tolerance raised.",
-    "PRE-LAUNCH-3.2 (أمر ما قبل الإطلاق — التوصيل SYS-10/17، same-PR 22/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds) on head 5c800a46; intentional growth: the project riding the journey (O-14 switcher + ?project= preference in the directory and the driver file, +857 raw lazy/precache, +347 gzipNorm); no ceiling or tolerance raised."
+    "PRE-LAUNCH-3.2 (أمر ما قبل الإطلاق — التوصيل SYS-10/17، same-PR 22/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds) on head 5c800a46; intentional growth: the project riding the journey (O-14 switcher + ?project= preference in the directory and the driver file, +857 raw lazy/precache, +347 gzipNorm); no ceiling or tolerance raised.",
+    "PRE-LAUNCH-4.6 (أمر ما قبل الإطلاق — الهوية والحساب SYS-22/23/82, same-PR 22/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds) on head b1c4d7a4; intentional growth: personal security (per-device revoke buttons + device descriptions in the sessions section and the new security-log section; +2,424 raw lazy, +651 gzipNorm, +2,803 precache); no ceiling or tolerance raised."
   ]
 }
