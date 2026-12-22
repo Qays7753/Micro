@@ -534,7 +534,11 @@ export async function sendBookingRequest(
   return { bookingId, bookingNo, duplicate: false };
 }
 
-/** §12.1 التجميع: طلبات جديدة للسائق نفسه خلال 5 دقائق ⇒ صف واحد ينمو عدده. */
+/** §12.1 التجميع: طلبات جديدة للسائق نفسه خلال 5 دقائق ⇒ صف واحد ينمو عدده.
+ * أمر ما قبل الإطلاق 3.3 (سباق تجميع الإشعارات): الرفع أو الإدراج كله في
+ * معاملة واحدة — قفل صف هوية السائق (نقطة التسلسل الواحدة) يمنع أول
+ * إرسالين متوازيين من كتابة صفين (لا إشعارين متوازيين)، وقفل صف الإشعار
+ * المرشح (FOR UPDATE) يمنع العدّ الناقص عند رفعين متوازيين للصف نفسه. */
 async function notifyDriverOfNewRequest(
   db: Db,
   driverIdentityId: string,
@@ -544,41 +548,40 @@ async function notifyDriverOfNewRequest(
   now: number,
 ): Promise<void> {
   const windowStart = now - 5 * 60 * 1000;
-  const recent = await db
+  await db
     .prepare(
-      "SELECT id, payload_json FROM network_notification WHERE identity_id = ? AND " +
+      "WITH locked AS (" +
+        "SELECT id FROM network_identity WHERE id = ? FOR UPDATE" +
+        "), candidate AS (" +
+        "SELECT id FROM network_notification WHERE identity_id = ? AND " +
         "(type = 'dv2_d_new_request' OR type = 'dv2_d_new_requests_batch') AND created_at > ? " +
-        "ORDER BY created_at DESC LIMIT 1",
+        "ORDER BY created_at DESC LIMIT 1 FOR UPDATE" +
+        "), bumped AS (" +
+        "UPDATE network_notification SET type = 'dv2_d_new_requests_batch', " +
+        "payload_json = (payload_json::jsonb || jsonb_build_object('count', CASE " +
+        "WHEN jsonb_typeof(payload_json::jsonb -> 'count') = 'number' " +
+        "THEN (payload_json::jsonb ->> 'count')::int + 1 ELSE 2 END, 'project', ?::text))::text, " +
+        "created_at = ? WHERE id IN (SELECT id FROM candidate) RETURNING id" +
+        "), inserted AS (" +
+        "INSERT INTO network_notification (identity_id, type, target_path, payload_json, created_at, idempotency_key) " +
+        "SELECT ?, 'dv2_d_new_request', ?, jsonb_build_object('bookingNo', ?::int, 'project', ?::text)::text, ?, ? " +
+        "WHERE NOT EXISTS (SELECT 1 FROM bumped) ON CONFLICT DO NOTHING" +
+        ") SELECT 1 AS ok FROM locked",
     )
-    .bind(driverIdentityId, windowStart)
-    .first<Record<string, unknown>>();
-  if (recent !== null) {
-    let count = 1;
-    try {
-      const parsed = JSON.parse(String(recent.payload_json ?? "{}")) as Record<string, unknown>;
-      count = Number(parsed.count ?? 1);
-    } catch {
-      count = 1;
-    }
-    await db
-      .prepare(
-        "UPDATE network_notification SET type = 'dv2_d_new_requests_batch', payload_json = ?, created_at = ? WHERE id = ?",
-      )
-      .bind(JSON.stringify({ count: count + 1, project: projectName }), now, recent.id)
-      .run();
-    return;
-  }
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: driverIdentityId,
-      type: "dv2_d_new_request",
-      targetPath: driverBookingTarget(bookingId),
-      payload: { bookingNo, project: projectName },
-      idempotencyKey: `dv2_new_request:${bookingId}`,
-    },
-    now,
-  );
+    .bind(
+      driverIdentityId,
+      driverIdentityId,
+      windowStart,
+      projectName,
+      now,
+      driverIdentityId,
+      driverBookingTarget(bookingId),
+      bookingNo,
+      projectName,
+      now,
+      `dv2_new_request:${bookingId}`,
+    )
+    .first();
 }
 
 /* ─── «عدّل الطلب» قبل رد السائق (ر-ص2) ───────────────────────────────── */

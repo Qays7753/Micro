@@ -300,10 +300,16 @@ export async function answerProposal(
   }
 
   const accepted = decision === "accept";
-  await db
+  /* أمر ما قبل الإطلاق 3.3 (SYS-72): الرد محكوم بشرط الحالة المقروءة
+   * (status='open') مع فحص changes — ردّان متوازيان على الاقتراح نفسه:
+   * الأول يجيب والثاني 409 already_answered قبل أي أثر أو إعادة تطبيق. */
+  const answerUpdate = await db
     .prepare("UPDATE delivery_proposal SET status = ?, answered_at = ? WHERE id = ? AND status = 'open'")
     .bind(accepted ? "accepted" : "rejected", now, proposal.id)
     .run();
+  if (Number(answerUpdate.meta?.changes ?? 0) !== 1) {
+    throw new HttpError(409, "already_answered", { bookingId, proposalId: proposal.id });
+  }
 
   if (accepted) {
     // التطبيق الفوري: السعر (وأجرة الإرجاع قرار 19 — «تتحدث الأجرة المسجّلة»)،

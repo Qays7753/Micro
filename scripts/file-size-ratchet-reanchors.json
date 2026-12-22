@@ -19506,6 +19506,63 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-3-3-2026-12-22-bookingRespond",
+      "path": "apps/prototype-web/worker/application/delivery/bookingRespond.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.3 (SYS-71 + امتداده): مساعد transitionBooking الذري (WITH … RETURNING) والانتقالات الست عبره — الحالة والسجل والإشعار في عبارة واحدة مشروطة بالحالة المقروءة",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 649,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.3 (SYS-71 + extensions, SYS-72, 22/12/2026) — atomic booking transitions and the notification-batching race; this entry is part of the 3.3 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.3; SYS-71, SYS-72",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-3-2026-12-22-bookingDraft",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.3 (سباق تجميع الإشعارات): تجميع إشعارات السائق في معاملة واحدة بقفل هوية السائق وقفل الإشعار المرشح (CTE واحدة ترفع أو تدرج)",
+      "from": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 641,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.3 (SYS-71 + extensions, SYS-72, 22/12/2026) — atomic booking transitions and the notification-batching race; this entry is part of the 3.3 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.3; SYS-71, SYS-72",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-3-2026-12-22-proposals",
+      "path": "apps/prototype-web/worker/application/delivery/proposals.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.3 (SYS-72): فحص changes لرد الاقتراح — ردّان متوازيان: الثاني 409 already_answered قبل أي أثر",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.3 (SYS-71 + extensions, SYS-72, 22/12/2026) — atomic booking transitions and the notification-batching race; this entry is part of the 3.3 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.3; SYS-71, SYS-72",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }
