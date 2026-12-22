@@ -19713,6 +19713,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.7; SYS-11",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-4-2-2026-12-22-bookingDraft",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "from": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 696,
+        "band": "WATCH"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف): فحص deleted_at للمشروع قبل الإرسال (409 project_deleted)، وحارس ذري داخل INSERT نفسه (INSERT…SELECT بشرط المشروع حيًّا والهوية غير معلّمة) مع تفريق صادق عند صفر صفوف، وحارس مطابق داخل تحديث modifyBookingRequest",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.2 (booking during deletion, 22/12/2026) — deleted_at checks for the project and the requester identity inside the atomic booking insert; this entry is part of the 4.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.2",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }
