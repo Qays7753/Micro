@@ -19922,6 +19922,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.2",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-5-2c-2026-12-23-bundle-baseline-row",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 133,
+        "band": "NORMAL"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.2ج: إعادة إرساء أسطح الحزمة لسطح عامل الخدمة — 30,052 → 32,720 والعدد 2 → 3 (معالج دفعات sw-push.js عبر workbox.importScripts بلا كاش مسبق)؛ الكسولة والمسبق والدخول بلا تغيير؛ نمو سطر البيانات نفسها على إرساء 4.6 (108 → 132)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.2 (same-PR chore re-anchor, 23/12/2026)",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.2",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }
