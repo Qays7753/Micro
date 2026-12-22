@@ -158,13 +158,15 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
   const sql = rawSqlOf(ctx.env);
   const manageProjectRows = await sql`SELECT id FROM project WHERE owner_account_id = ${identityId}`;
   const manageProjectId = manageProjectRows[0] as { id: string } | undefined;
-  if (manageProjectId !== undefined) {
-    if (typeof body.mangeExportDigest !== "string" || body.mangeExportDigest.length === 0) {
-      throw new HttpError(409, "conflict", {
-        reason: "export_required",
-        message: "عندك بيانات مانج مالية على الخادم — صدّرها أولًا ثم أكّد حذف الحساب.",
-      });
-    }
+  const mangeExportDigest =
+    typeof body.mangeExportDigest === "string" && body.mangeExportDigest.length > 0
+      ? body.mangeExportDigest
+      : null;
+  if (manageProjectId !== undefined && mangeExportDigest === null) {
+    throw new HttpError(409, "conflict", {
+      reason: "export_required",
+      message: "عندك بيانات مانج مالية على الخادم — صدّرها أولًا ثم أكّد حذف الحساب.",
+    });
   }
 
   const now = nowMs();
@@ -192,7 +194,7 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
   if (manageProjectId !== undefined) {
     try {
       await deleteManageProject(sql, String(manageProjectId.id), {
-        expectedDigest: body.mangeExportDigest,
+        expectedDigest: mangeExportDigest ?? undefined,
       });
     } catch (error) {
       if (/project_already_deleted/.test(String(error))) {
