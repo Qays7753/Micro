@@ -64,6 +64,10 @@ export interface Env {
   ASSETS: AssetFetcher;
   /** Google OAuth client id (plain var; not secret). */
   GOOGLE_CLIENT_ID?: string;
+  /** أمر ما قبل الإطلاق 5.4 (SYS-89): أصل callback الدخول إن ضُبط (يُضبط
+   * في إعدادات Pages — خلف Hyperdrive/الوكيل يختلف الأصل الظاهر عن الحقيقي)؛
+   * غيابه يعني url.origin كما كان دائمًا. */
+  PUBLIC_ORIGIN?: string;
   /** Google OAuth client secret (Cloudflare secret storage only). */
   GOOGLE_CLIENT_SECRET?: string;
   /** One-time first owner/admin bootstrap email (Cloudflare var/secret). */

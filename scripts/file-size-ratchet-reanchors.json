@@ -19941,6 +19941,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.2",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-5-4-2026-12-23-authApi-public-origin",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 513,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.4 (SYS-89): أصل callback الدخول من إعداد PUBLIC_ORIGIN إن ضُبط (يُضبط في Pages) وإلا url.origin كما هو — في موقعي البداية والصرف معًا (اتسانهما شرط Google)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.4 (SYS-89, 23/12/2026)",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.4",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

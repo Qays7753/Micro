@@ -123,3 +123,98 @@ describe("أمر ما قبل الإطلاق 5.1 — تسجيل الفشل غير
     expect(logSpy).not.toHaveBeenCalled();
   });
 });
+
+/* ═══ أمر ما قبل الإطلاق 5.3 + 5.4 — النبضة المجدولة وأصل الدخول ═══ */
+
+describe("أمر ما قبل الإطلاق 5.3 — النبضة المجدولة (امتداد SYS-34)", () => {
+  it("runScheduledTask: المهمة الناجلة ترجع قيمتها، والفاشلة معرّفًا بلا رسالة خام", async () => {
+    const { runScheduledTask } = await import("../api/scheduledRun.ts");
+    const okTask = await runScheduledTask("probe-ok", async () => 42);
+    expect(okTask).toEqual({ ok: true, value: 42 });
+
+    const logSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const failed = await runScheduledTask("probe-boom", async () => {
+        throw new Error("secret-payload-here");
+      });
+      expect(failed.ok).toBe(false);
+      if (!failed.ok) {
+        expect(failed.error).toContain("probe-boom:");
+        expect(failed.error).not.toContain("secret-payload-here");
+      }
+      expect(logSpy).toHaveBeenCalledTimes(1);
+      const line = String(logSpy.mock.calls[0]![0]);
+      expect(line).toContain("scheduled task probe-boom failed id=");
+      expect(line).toContain("name=Error");
+      expect(line).not.toContain("secret-payload-here");
+    } finally {
+      logSpy.mockRestore();
+    }
+  });
+
+  it("حد معدل المسار: 60/دقيقة فوق فحص التوكن — الحادي والستون 429", async () => {
+    const { startWorker } = await import("./harness.ts");
+    const TOKEN = "tok-53-rate";
+    const PATH = "/api/internal/delivery-v2/scheduled/run";
+    const worker = await startWorker({ bindings: { SCHEDULED_RUN_TOKEN: TOKEN } });
+    try {
+      /* التوكن أولاً: بلا رأس 401 قبل أي استهلاك للحد. */
+      const noToken = await worker.fetch(PATH, { method: "POST", headers: { "x-micro-api": "1" } });
+      expect(noToken.status).toBe(401);
+      /* 60 نداءً مقبولة ثم الحادي والستون 429 — النبضة نفسها ناجحة (200). */
+      let lastAccepted = 0;
+      for (let i = 1; i <= 61; i += 1) {
+        const response = await worker.fetch(PATH, {
+          method: "POST",
+          headers: { "x-micro-api": "1", "x-scheduled-token": TOKEN },
+        });
+        if (i <= 60) {
+          expect(response.status).toBe(200);
+          lastAccepted = i;
+        } else {
+          expect(response.status).toBe(429);
+          const body = (await response.json()) as { error: { code: string } };
+          expect(body.error.code).toBe("too_many_requests");
+        }
+      }
+      expect(lastAccepted).toBe(60);
+    } finally {
+      await worker.close();
+    }
+  });
+});
+
+describe("أمر ما قبل الإطلاق 5.4 — أصل redirect الدخول (SYS-89)", () => {
+  it("PUBLIC_ORIGIN مضبوطًا: redirect_uri يحمله، وبدونه url.origin كما هو", async () => {
+    const { startWorker } = await import("./harness.ts");
+    const worker = await startWorker({
+      bindings: {
+        GOOGLE_CLIENT_ID: "test-client-id",
+        GOOGLE_CLIENT_SECRET: "test-secret",
+        PUBLIC_ORIGIN: "https://login.example.org",
+      },
+    });
+    try {
+      const start = await worker.fetch("/api/auth/google/start?returnTo=/");
+      expect(start.status).toBe(302);
+      const location = new URL(start.headers.get("location") ?? "");
+      const redirectUri = new URL(location.searchParams.get("redirect_uri") ?? "").origin;
+      expect(redirectUri).toBe("https://login.example.org");
+    } finally {
+      await worker.close();
+    }
+
+    const workerDefault = await startWorker({
+      bindings: { GOOGLE_CLIENT_ID: "test-client-id", GOOGLE_CLIENT_SECRET: "test-secret" },
+    });
+    try {
+      const start = await workerDefault.fetch("/api/auth/google/start?returnTo=/");
+      expect(start.status).toBe(302);
+      const location = new URL(start.headers.get("location") ?? "");
+      const redirectUri = new URL(location.searchParams.get("redirect_uri") ?? "").origin;
+      expect(redirectUri).toBe(new URL(workerDefault.origin).origin);
+    } finally {
+      await workerDefault.close();
+    }
+  });
+});

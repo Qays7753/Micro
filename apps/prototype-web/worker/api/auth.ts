@@ -146,7 +146,9 @@ export async function googleStart(
   const returnTo = isSafeInternalPath(requested) ? requested : "/";
   const now = nowMs();
   const { state, nonce, flowCookie } = await createOAuthFlow(db, returnTo, now);
-  const redirectUri = `${url.protocol}//${url.host}/api/auth/google/callback`;
+  /* أمر ما قبل الإطلاق 5.4 (SYS-89): أصل callback من إعداد PUBLIC_ORIGIN إن
+   * وُجد (يُضبط في Pages)، وإلا url.origin كما هو — لا تغيير عند الغياب. */
+  const redirectUri = `${env.PUBLIC_ORIGIN ?? url.origin}/api/auth/google/callback`;
   return new Response(null, {
     status: 302,
     headers: {
@@ -220,7 +222,9 @@ export async function googleCallback(
       "انتهت صلاحية محاولة الدخول أو تعذّر التحقق منها (حالة الدخول غير مطابقة) — أعد المحاولة.",
     );
   }
-  const redirectUri = `${url.protocol}//${url.host}/api/auth/google/callback`;
+  /* أمر ما قبل الإطلاق 5.4 (SYS-89): نفس أصل البداية — PUBLIC_ORIGIN إن
+   * وُجد وإلا url.origin؛ الاتساق بين البداية والصرف شرط Google. */
+  const redirectUri = `${env.PUBLIC_ORIGIN ?? url.origin}/api/auth/google/callback`;
   const outboundFetch: OutboundFetch =
     outbound ?? (env.GOOGLE ? (tokenUrl, init) => env.GOOGLE!.fetch(tokenUrl, init) : defaultOutboundFetch);
   let idTokenPayload: ReturnType<typeof validateIdTokenPayload>;
