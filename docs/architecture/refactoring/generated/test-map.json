@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "1f17e89867151d7bf8394f22edfa1848b2eb54ce",
+  "head": "98715381d2260b14b3723e2c699eccec78728d6b",
   "pages": {
     "total": 127,
     "map": {
@@ -246,7 +246,8 @@
       "pages/delivery/DeliveryDirectoryPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/delivery/DeliveryDirectoryPage.dom.test.tsx"
+          "pages/delivery/DeliveryDirectoryPage.dom.test.tsx",
+          "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx"
         ]
       },
       "pages/delivery/DeliveryNotificationsPage.tsx": {
@@ -264,7 +265,8 @@
       "pages/delivery/DeliveryV2Gate.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/delivery/DeliveryV2Gate.dom.test.tsx"
+          "pages/delivery/DeliveryV2Gate.dom.test.tsx",
+          "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx"
         ]
       },
       "pages/delivery/DriverApplicationPage.tsx": {
@@ -359,6 +361,7 @@
       "pages/delivery/QuickProjectPages.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx",
           "pages/delivery/QuickProjectPages.dom.test.tsx"
         ]
       },

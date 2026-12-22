@@ -118,9 +118,16 @@ export function AdminProjectSuspendPage() {
 export function DirectoryLoginPage() {
   const [, navigate] = useLocation();
   useEffect(() => {
-    void fetchDeliveryV2Projects().then(() => {
-      /* مجرد فحص الجلسة — الدخول نفسه بواجهة التطبيق القائمة */
-    });
+    void fetchDeliveryV2Projects()
+      .then(() => {
+        /* مجرد فحص الجلسة — الدخول نفسه بواجهة التطبيق القائمة */
+      })
+      /* أمر ما قبل الإطلاق 3.1 (SYS-09): الزائر بلا جلسة يُرفض هنا (401)
+       * وهذا متوقع لا خطأ — الصفحة تعمل له كما للمسجل، بلا وعد معلّق بلا
+       * معالج ولا حالة خطأ تُعرض. */
+      .catch(() => {
+        /* الزائر: لا جلسة — لا شيء يُعرض */
+      });
   }, []);
   return (
     <section className="micro-dl-page" data-testid="v03-login">

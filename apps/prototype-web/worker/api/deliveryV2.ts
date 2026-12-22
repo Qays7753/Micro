@@ -24,6 +24,7 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { requireAdmin, refuseAdminBusinessAction } from "../auth/admin.ts";
+import { authenticate } from "../api/auth.ts";
 import { attemptWebPush, type PushAttempt } from "../webPush.ts";
 import { authedRoute } from "../routes.ts";
 import type { ApiRouter } from "../router.ts";
@@ -47,24 +48,36 @@ function deliveryV2Gated(handler: (ctx: RouteContext, auth: AuthenticatedContext
   });
 }
 
-/** GET /api/delivery-v2/state — the flag and settings (ungated read). */
+/** GET /api/delivery-v2/state — the flag and settings (ungated read).
+ * أمر ما قبل الإطلاق 3.1 (SYS-09 + امتداده): القراءة بلا جلسة أيضًا — الزائر
+ * يأخذ الحالة العامة: `enabled` تبقى حالة الحساب المحلي (والزائر بلا حساب
+ * فمصدرها المفتاح العام وحده)، و`publicEnabled` المفتاح العام كما هو.
+ * 401 لم يعد ردّ هذه القراءة أصلًا، وعطل الشبكة عند العميل يبقى error لا
+ * «مغلق» (البوابة لا تحوّل أي فشل إلى مغلق). قائمة المختبِرين (إيميلات
+ * حسابات) تُحجب عن من لا جلسة له — لا سطح زائر يستهلكها. */
 export async function getDeliveryV2State(
   db: Parameters<typeof readDeliveryV2Settings>[0],
-  auth: AuthenticatedContext,
+  auth: AuthenticatedContext | null,
 ): Promise<Response> {
   const [settings, access] = await Promise.all([
     readDeliveryV2Settings(db),
-    deliveryV2Access(db, auth.email),
+    deliveryV2Access(db, auth?.email ?? null),
   ]);
   // `enabled` is THIS account's effective state (public flag OR allowlist);
   // `publicEnabled` stays the owner's switch, so the client can never infer
-  // a public launch from a tester's private access.
-  return jsonResponse({
+  // a public launch from a tester's private access. For the visitor (no
+  // account, no allowlist email) `enabled` is the public state alone.
+  const body = {
     enabled: access.enabled,
     publicEnabled: access.publicEnabled,
     accessSource: access.source,
     settings,
-  });
+  };
+  if (auth === null) {
+    const { testers: omitted, ...visitorSettings } = settings;
+    return jsonResponse({ ...body, settings: visitorSettings });
+  }
+  return jsonResponse(body);
 }
 
 /** GET /api/delivery-v2/projects — the caller's unified projects. */
@@ -157,7 +170,9 @@ export function registerDeliveryV2Routes(router: ApiRouter): void {
   // flag honestly to keep serving the current UI while delivery_v2 is off.
   router.get(
     "api/delivery-v2/state",
-    authedRoute(async (ctx, auth) => getDeliveryV2State(ctx.env.DB, auth)),
+    // أمر ما قبل الإطلاق 3.1 (SYS-09): الجلسة اختيارية هنا — الزائر يقرأ
+    // الحالة العامة بلا 401؛ كل مسار أعمال آخر يبقى خلف authedRoute.
+    async ctx => getDeliveryV2State(ctx.env.DB, await authenticate(ctx.env.DB, ctx.request)),
   );
   router.get(
     "api/delivery-v2/projects",
