@@ -19411,6 +19411,101 @@
         "trigger": "market wave-8 step 5 — the deferred items: notification permission after install (§19.1/G-05)",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-ar-catalog",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1488,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2: مفتاح كتالوج واحد o14.project («مشروع الحجز») لمبدل المشروع في ورقة O-14 عند الدخول المباشر — الكتالوج مغلق حرفي فالنمو إضافي بالمفاتيح بالتصميم",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-keys-catalog",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1444,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2: مفتاح o14.project نفسه في قائمة المفاتيح المضبوطة النمطية (متزامن حرفيًا مع ar.ts)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-DeliveryDirectoryPage",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.tsx",
+      "from": {
+        "nbLoc": 407,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 408,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2 (SYS-10): تفضيل مشروع الرحلة الواصل ?project= على الأول وحمله مع فتح بطاقة السائق",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-DriverPickerPage",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPickerPage.tsx",
+      "from": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 140,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2 (SYS-10 + SYS-17): المشروع الصريح عبر الرحلة — احترام ?project= الواصل، مبدل المشروع عند الدخول المباشر (حتى مشروعين)، والحمل في رابط الحجز و«كل السائقين» وفتح الدليل الفارغ",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-DriverPublicProfilePage",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 265,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2 (SYS-10): تفضيل مشروع الرحلة الواصل ?project= على الأول في قراءة الملف وزر الحجز",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

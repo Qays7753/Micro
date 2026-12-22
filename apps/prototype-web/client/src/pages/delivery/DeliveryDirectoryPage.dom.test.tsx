@@ -11,11 +11,12 @@ import { DeliveryDirectoryPage } from "@/pages/delivery/DeliveryDirectoryPage";
 const wouterMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   location: "/v2/directory",
+  search: "",
 }));
 
 vi.mock("wouter", () => ({
   useLocation: () => [wouterMocks.location, wouterMocks.navigate],
-  useSearch: () => "",
+  useSearch: () => wouterMocks.search,
   useParams: () => ({}),
 }));
 
@@ -82,6 +83,7 @@ const result = (overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  wouterMocks.search = "";
 });
 
 afterEach(() => cleanup());
@@ -143,6 +145,23 @@ describe("O-01/V-01 دليل السائقين", () => {
     render(<DeliveryDirectoryPage />);
     await waitFor(() => expect(screen.getByTestId("o16-banner").textContent).toContain("أُوقف حجز التوصيل"));
     expect(screen.getByTestId("o16-banner").textContent).toContain("سفر");
+  });
+
+  it("أمر ما قبل الإطلاق 3.2 (SYS-10): مشروع الرحلة الواصل يُحترم — الدليل له والبطاقة تفتح الملف به", async () => {
+    wouterMocks.search = "?project=p2";
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+      { id: "p2", name: "مشروع المتجر", ordinal: 2, manageEnabled: false, createdAt: 2 },
+    ]);
+    serviceMocks.directory.mockResolvedValue(result());
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() =>
+      expect(serviceMocks.directory).toHaveBeenCalledWith(expect.objectContaining({ projectId: "p2" })),
+    );
+    /* فتح البطاقة يحمل المشروع إلى ملف السائق — الرحلة لا تفقده. */
+    fireEvent.click(screen.getAllByTestId("o01-card")[0].querySelector("button")!);
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/directory/driver/d1?project=p2");
   });
 
   it("الفلتر يعيد التحميل ويعرض حالة الفراغ بالفلاتر", async () => {

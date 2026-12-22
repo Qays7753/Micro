@@ -12,11 +12,12 @@ import { DriverPublicProfilePage, SharedDriverEntryPage } from "@/pages/delivery
 const wouterMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   location: "/v2/directory/driver/d1",
+  search: "",
 }));
 
 vi.mock("wouter", () => ({
   useLocation: () => [wouterMocks.location, wouterMocks.navigate],
-  useSearch: () => "",
+  useSearch: () => wouterMocks.search,
   useParams: () => ({}),
 }));
 
@@ -91,6 +92,7 @@ const profile = (overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  wouterMocks.search = "";
 });
 
 afterEach(() => cleanup());
@@ -140,6 +142,22 @@ describe("O-04/V-02 ملف السائق", () => {
     expect(screen.getByTestId("o04-phone").innerHTML).toContain("wa.me/962790123456");
     fireEvent.click(screen.getByTestId("o04-book"));
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/booking/new?driver=d1&project=p1");
+  });
+
+  it("أمر ما قبل الإطلاق 3.2 (SYS-10): مشروع الرحلة الواصل من الدليل يُحترم — الحجز عليه لا على الأول", async () => {
+    wouterMocks.search = "?project=p2";
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+      { id: "p2", name: "مشروع المتجر", ordinal: 2, manageEnabled: false, createdAt: 2 },
+    ]);
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByTestId("o04-book")).toBeTruthy());
+    /* قراءة الملف (المفضلة) وزر الحجز كلاهما على مشروع الرحلة الواصل. */
+    expect(serviceMocks.profile).toHaveBeenCalledWith("d1", "p2");
+    fireEvent.click(screen.getByTestId("o04-book"));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/booking/new?driver=d1&project=p2");
   });
 
   it("السائق الموقف: شريط «لا يستقبل … طلبات الآن» وزر الحجز معطل بنصه", async () => {

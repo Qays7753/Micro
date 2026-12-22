@@ -6,7 +6,7 @@
  * الاستقبال، ورابط المشاركة /d/{رقم}. §0.1: المنطق الآن والشكل لاحقاً.
  */
 import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
@@ -50,6 +50,9 @@ export function SharedDriverEntryPage({ driverNo }: { driverNo?: string }) {
 
 export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?: string }) {
   const [, navigate] = useLocation();
+  /* أمر ما قبل الإطلاق 3.2 (SYS-10): مشروع الرحلة الصريح إن وصل من
+   * الدليل — يُفضل على الأول ويصاحب زر الحجز. */
+  const projectParam = new URLSearchParams(useSearch()).get("project") ?? "";
   const [phase, setPhase] = useState<"loading" | "error" | "ready" | "notfound">("loading");
   const [profile, setProfile] = useState<DriverPublicProfile | null>(null);
   const [authed, setAuthed] = useState(false);
@@ -61,9 +64,14 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
         setAuthed(session.authenticated);
         return fetchDeliveryV2Projects();
       })
-      .then(projects => setProjectId(projects.length > 0 ? projects[0].id : null))
+      .then(projects => {
+        /* أمر ما قبل الإطلاق 3.2: المشروع الواصل عبر الرحلة إن كان لمتصل
+         * التطبيق فعلًا، وإلا الأول كما كان. */
+        const fromUrl = projectParam.length > 0 ? projects.find(p => p.id === projectParam) : undefined;
+        setProjectId(fromUrl !== undefined ? fromUrl.id : projects.length > 0 ? projects[0].id : null);
+      })
       .catch(() => setAuthed(false));
-  }, []);
+  }, [projectParam]);
 
   useEffect(() => {
     setPhase("loading");
