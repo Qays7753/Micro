@@ -19620,6 +19620,44 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.4; SYS-13",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-3-5-2026-12-22-adminSearch",
+      "path": "apps/prototype-web/worker/api/adminSearch.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): سطر تدقيق delivery_admin_recipient_read قبل رد عرض الحجز الإداري — الفاعل والوقت والمعرف والسطح حصرًا",
+      "from": {
+        "nbLoc": 550,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 603,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.5 (SYS-70/D-012, 22/12/2026) — the recipient-read audit line before every admin recipient-data response; this entry is part of the 3.5 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.5; SYS-70, D-012",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-5-2026-12-22-deliveryV2Execution",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): سطر تدقيق القراءة نفسه قبل رد قضية A-09 (امتداد سلسلة نمو الملف من 3.4)",
+      "from": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 542,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.5 (SYS-70/D-012, 22/12/2026) — the recipient-read audit line before every admin recipient-data response; this entry is part of the 3.5 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.5; SYS-70, D-012",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

@@ -28,6 +28,12 @@ export async function audit(
     .run();
 }
 
+/** أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): فعل تدقيق قراءة بيانات المستلم
+ * الإدارية — يُسجَّل قبل الرد في كل سطح إداري يعرض بيانات مستلم الحجز
+ * (عرض الحجز من البحث وقضية A-09): الفاعل ووقت القراءة ومعرف الحجز
+ * والسطح حصرًا — لا محتوى أبدًا (لا حمولة ولا أسماء ولا هواتف). */
+export const DELIVERY_ADMIN_RECIPIENT_READ_ACTION = "delivery_admin_recipient_read";
+
 /** Contract 19 §9 notification types (closed set — delivery model). */
 export const DELIVERY_NOTIFICATION_TYPES = [
   "booking_request_received",

@@ -26,7 +26,7 @@ import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import type { ApiRouter } from "../router.ts";
 import { authedRoute } from "../routes.ts";
-import { audit } from "../audit.ts";
+import { audit, DELIVERY_ADMIN_RECIPIENT_READ_ACTION } from "../audit.ts";
 import type { Db } from "../db/db.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
 import { requireAdmin } from "../auth/admin.ts";
@@ -407,6 +407,21 @@ async function getCases(ctx: RouteContext, auth: AuthenticatedContext): Promise<
 
 async function getCaseDetail(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const detail = await getAdminCase(ctx.env.DB, pathId(ctx, "caseId"));
+  /* أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): عرض A-09 يقرأ بيانات المستلم
+   * — تُسجَّل القراءة قبل الرد: الفاعل والوقت ومعرف الحجز والسطح حصرًا،
+   * لا محتوى أبدًا. */
+  await audit(
+    ctx.env.DB,
+    {
+      actorIdentityId: auth.identityId,
+      action: DELIVERY_ADMIN_RECIPIENT_READ_ACTION,
+      objectType: "delivery_booking",
+      objectId: detail.booking.id,
+      result: "success",
+      meta: { surface: "admin_case" },
+    },
+    nowMs(),
+  );
   return jsonResponse({ ...detail });
 }
 

@@ -14,6 +14,7 @@
 
 import { nowMs } from "../clock.ts";
 import type { Db } from "../db/db.ts";
+import { audit, DELIVERY_ADMIN_RECIPIENT_READ_ACTION } from "../audit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
@@ -510,6 +511,21 @@ export async function adminBookingView(ctx: RouteContext, auth: AuthenticatedCon
     )
     .bind(booking.id)
     .first<Record<string, unknown>>();
+  /* أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): القراءة الإدارية لبيانات
+   * المستلم تُسجَّل قبل الرد — الفاعل والوقت ومعرف الحجز والسطح حصرًا،
+   * لا محتوى أبدًا (لا حمولة ولا أسماء ولا هواتف). */
+  await audit(
+    database,
+    {
+      actorIdentityId: auth.identityId,
+      action: DELIVERY_ADMIN_RECIPIENT_READ_ACTION,
+      objectType: "delivery_booking",
+      objectId: booking.id,
+      result: "success",
+      meta: { surface: "admin_booking_view" },
+    },
+    nowMs(),
+  );
   return jsonResponse({
     booking: {
       bookingId: booking.id,
