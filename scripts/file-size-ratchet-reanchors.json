@@ -19884,6 +19884,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.1",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-5-2-2026-12-23-webPush-payload-allowlist-cap",
+      "path": "apps/prototype-web/worker/webPush.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 452,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.2 (SYS-31/02/39 + الامتدادان): حمولة مشفرة aes128gcm (RFC 8291) عبر webPushPayload.ts، وقائمة مزودي Push المسموحين (وإلا 400 push_endpoint_not_allowed)، ومفاتيح p256dh بـ65 بايتًا وauth بـ16، وسقف 10 اشتراكات لكل هوية بحذف الأقدم بالتاريخ، ودفعات Promise.all بحد 10 بدل التسلسل — بذر أساس WATCH موثق كسابقة auth.ts في 4.6 نفسها",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.2 (real push, 23/12/2026)",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.2",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }
