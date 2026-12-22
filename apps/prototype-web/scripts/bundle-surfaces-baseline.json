@@ -16,16 +16,16 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "41e7bbaa",
+        "head": "ff2a7c99",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — إصلاح 4.6 (23/12/2026، أمر المالك — إصلاح فشل CI على ba8a2ded عند text-density): نمو مقيس مباشرة على رأس الكود 41e7bbaa ببناء محلي طازج وببني هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (fix ثم chore) كما يوصي الحارس: نقل نصوص الجلسات والأمان الشخصي إلى كتالوج pf.* (بنمط بيوت الكتالوجات نفسه) يضيف +551 بايت خام على الكسولة (+155 gzipNorm) و+551 على المسبق بلا أي تغيير في العدادات (166 كسولة و222 مسبقاً و110 جذراً)؛ الدخول 135,008/40,355؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 5.2ج (23/12/2026، أمر المالك — إصلاح الدفعات): نمو مقيس مباشرة على رأس الكود ff2a7c99 ببناء محلي طازج وببني هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: سطح عامل الخدمة يتسع بمعالج الدفعات sw-push.js (يُحمل عبر workbox.importScripts ولا يُخزَّن مسبقًا) — 30,052 → 32,720 خاماً (+2,668) والعدد 2 → 3؛ الكسولة والمسبق والدخول بلا أي تغيير (166 كسولة و222 مسبقاً و110 جذراً والدخول 135,008)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
         "lazyRawTotal": 1234000,
         "lazyGzipNormTotal": 374538,
-        "swRuntimeRawTotal": 30052,
+        "swRuntimeRawTotal": 32720,
         "entryRawBytes": 135008,
         "entryGzipNormBytes": 38106,
         "precacheBytesTotal": 2311549
@@ -35,7 +35,7 @@
         "initialJsCount": 2,
         "dynamicRootsCount": 110,
         "precacheEntryCount": 222,
-        "swRuntimeFileCount": 2
+        "swRuntimeFileCount": 3
       },
       "toolchain": {
         "node": "v24.23.0",
@@ -46,16 +46,16 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "41e7bbaa",
+        "head": "ff2a7c99",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — إصلاح 4.6 (23/12/2026، أمر المالك — إصلاح فشل CI على ba8a2ded عند text-density): نمو مقيس مباشرة على رأس الكود 41e7bbaa ببناء محلي طازج وببني هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (fix ثم chore) كما يوصي الحارس: نقل نصوص الجلسات والأمان الشخصي إلى كتالوج pf.* (بنمط بيوت الكتالوجات نفسه) يضيف +551 بايت خام على الكسولة (+155 gzipNorm) و+551 على المسبق بلا أي تغيير في العدادات (166 كسولة و222 مسبقاً و110 جذراً)؛ الدخول 135,008/40,355؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 5.2ج (23/12/2026، أمر المالك — إصلاح الدفعات): نمو مقيس مباشرة على رأس الكود ff2a7c99 ببناء محلي طازج وببني هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: سطح عامل الخدمة يتسع بمعالج الدفعات sw-push.js (يُحمل عبر workbox.importScripts ولا يُخزَّن مسبقًا) — 30,052 → 32,720 خاماً (+2,668) والعدد 2 → 3؛ الكسولة والمسبق والدخول بلا أي تغيير (166 كسولة و222 مسبقاً و110 جذراً والدخول 135,008)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
         "lazyRawTotal": 1234000,
         "lazyGzipNormTotal": 374538,
-        "swRuntimeRawTotal": 30052,
+        "swRuntimeRawTotal": 32720,
         "entryRawBytes": 135008,
         "entryGzipNormBytes": 38106,
         "precacheBytesTotal": 2311639
@@ -65,7 +65,7 @@
         "initialJsCount": 2,
         "dynamicRootsCount": 110,
         "precacheEntryCount": 222,
-        "swRuntimeFileCount": 2
+        "swRuntimeFileCount": 3
       },
       "toolchain": {
         "node": "v24.23.0",
@@ -76,16 +76,16 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "41e7bbaa",
+        "head": "ff2a7c99",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — إصلاح 4.6 (23/12/2026، أمر المالك — إصلاح فشل CI على ba8a2ded عند text-density): نمو مقيس مباشرة على رأس الكود 41e7bbaa ببناء محلي طازج وببني هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (fix ثم chore) كما يوصي الحارس: نقل نصوص الجلسات والأمان الشخصي إلى كتالوج pf.* (بنمط بيوت الكتالوجات نفسه) يضيف +551 بايت خام على الكسولة (+155 gzipNorm) و+551 على المسبق بلا أي تغيير في العدادات (166 كسولة و222 مسبقاً و110 جذراً)؛ الدخول 135,008/40,355؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 5.2ج (23/12/2026، أمر المالك — إصلاح الدفعات): نمو مقيس مباشرة على رأس الكود ff2a7c99 ببناء محلي طازج وببني هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: سطح عامل الخدمة يتسع بمعالج الدفعات sw-push.js (يُحمل عبر workbox.importScripts ولا يُخزَّن مسبقًا) — 30,052 → 32,720 خاماً (+2,668) والعدد 2 → 3؛ الكسولة والمسبق والدخول بلا أي تغيير (166 كسولة و222 مسبقاً و110 جذراً والدخول 135,008)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
         "lazyRawTotal": 1234000,
         "lazyGzipNormTotal": 374538,
-        "swRuntimeRawTotal": 30052,
+        "swRuntimeRawTotal": 32720,
         "entryRawBytes": 135008,
         "entryGzipNormBytes": 38106,
         "precacheBytesTotal": 2311639
@@ -95,7 +95,7 @@
         "initialJsCount": 2,
         "dynamicRootsCount": 110,
         "precacheEntryCount": 222,
-        "swRuntimeFileCount": 2
+        "swRuntimeFileCount": 3
       },
       "toolchain": {
         "node": "v24.23.0",
@@ -127,6 +127,7 @@
     "PRE-LAUNCH-3.1 (أمر ما قبل الإطلاق — التوصيل SYS-09، same-PR 22/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds for github-actions and cloudflare-pages) on head 48a4c209; intentional growth: the directory-login session-check catch (+14 raw lazy, +14 precache, +3 gzipNorm); no ceiling or tolerance raised.",
     "PRE-LAUNCH-3.2 (أمر ما قبل الإطلاق — التوصيل SYS-10/17، same-PR 22/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds) on head 5c800a46; intentional growth: the project riding the journey (O-14 switcher + ?project= preference in the directory and the driver file, +857 raw lazy/precache, +347 gzipNorm); no ceiling or tolerance raised.",
     "PRE-LAUNCH-4.6 (أمر ما قبل الإطلاق — الهوية والحساب SYS-22/23/82, same-PR 22/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds) on head b1c4d7a4; intentional growth: personal security (per-device revoke buttons + device descriptions in the sessions section and the new security-log section; +2,424 raw lazy, +651 gzipNorm, +2,803 precache); no ceiling or tolerance raised.",
-    "PRE-LAUNCH-4.6-FIX (أمر المالك 23/12/2026 — إصلاح فشل CI على ba8a2ded عند text-density, same-PR): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds) on head 41e7bbaa; intentional growth: moving the 4.6 session/security texts into the pf.* strings catalog per the catalog-houses pattern (+551 raw lazy, +155 gzipNorm, +551 precache); counts unchanged (166 lazy / 222 precache / 110 roots); entry 135,008/40,355; no ceiling or tolerance raised."
+    "PRE-LAUNCH-4.6-FIX (أمر المالك 23/12/2026 — إصلاح فشل CI على ba8a2ded عند text-density, same-PR): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds) on head 41e7bbaa; intentional growth: moving the 4.6 session/security texts into the pf.* strings catalog per the catalog-houses pattern (+551 raw lazy, +155 gzipNorm, +551 precache); counts unchanged (166 lazy / 222 precache / 110 roots); entry 135,008/40,355; no ceiling or tolerance raised.",
+    "PRE-LAUNCH-5-2C-SWPUSH (owner pre-launch order Part 5.2, same-PR 23/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: service-worker runtime surface gains the web-push handler sw-push.js (loaded via workbox.importScripts, never precached, no financial data) — 30,052 -> 32,720 raw (+2,668) and swRuntimeFileCount 2 -> 3; lazy/precache/entry unchanged (166 / 222 / 135,008); no ceiling or tolerance raised."
   ]
 }
