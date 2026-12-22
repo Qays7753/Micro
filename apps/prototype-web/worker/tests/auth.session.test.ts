@@ -273,7 +273,9 @@ describe("foundation: admin settings and guest abuse limits", () => {
     expect((await put(plain.cookieHeader, "rate.limits", { guestReadsPerMinute: 5 })).status).toBe(403);
     expect((await put(admin.cookieHeader, "not.a.key", 1)).status).toBe(404);
     expect((await put(admin.cookieHeader, "rate.limits", { guestReadsPerMinute: "many" })).status).toBe(400);
-    expect((await put(admin.cookieHeader, "disclosure.recipient", "sometimes")).status).toBe(400);
+    /* أمر ما قبل الإطلاق 3.7 (SYS-12): disclosure.recipient غادر قائمة السماح
+     * (لا مستهلك له في v2) — فمفتاحه الآن كأي مفتاح مجهول: 404 لا 400. */
+    expect((await put(admin.cookieHeader, "disclosure.recipient", "sometimes")).status).toBe(404);
     // The admin can set a low guest-read limit…
     const set = await put(admin.cookieHeader, "rate.limits", { guestReadsPerMinute: 2 });
     expect(set.status).toBe(200);

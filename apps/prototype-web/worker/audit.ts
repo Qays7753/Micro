@@ -34,29 +34,12 @@ export async function audit(
  * والسطح حصرًا — لا محتوى أبدًا (لا حمولة ولا أسماء ولا هواتف). */
 export const DELIVERY_ADMIN_RECIPIENT_READ_ACTION = "delivery_admin_recipient_read";
 
-/** Contract 19 §9 notification types (closed set — delivery model). */
-export const DELIVERY_NOTIFICATION_TYPES = [
-  "booking_request_received",
-  "quote_submitted",
-  "quote_expiring",
-  "quote_expired",
-  "booking_outcome",
-  "booking_modified",
-  "consent_proposed",
-  "declaration_recorded",
-  "confirmation_requested",
-  "daily_statement_submitted",
-  "driver_review_decision",
-  "evidence_expiry_reminder",
-  "objection_recorded",
-  "report_replied",
-  "status_changed",
-  /* Post-Group 6 Wave 3 (G09 د-6 / Q242): مهلة الرد المنتهية تُبلّغ صاحب
-   * الحجز (لا ضمان وصول Push — الإشعار داخل التطبيق هو الأساس)، وبلاغ
-   * «لم يحضر» المتكرر يرفع علم المراجعة اليدوية لحسابات الإدارة. */
-  "response_window_expired",
-  "manual_review_required",
-] as const;
+/* أمر ما قبل الإطلاق 3.7 (SYS-18): أنواع إشعارات v1 السبعة عشر الميتة
+ * (booking_request_received…manual_review_required — من DELIVERY_NOTIFICATION_TYPES
+ * القديم) حُذفت — لا كاتب حي لها منذ إزالة أسطح v1 (routes.delivery.ts
+ * و0027 أسقط جداولها)، ولا قراءة تتحقق منها (isNotificationType كان يخدم
+ * بذر الاختبارات وحده). أي صف قديم منها في الصندوق يبقى بيانات تاريخية
+ * لا تعرض نفسها. */
 
 /** Contract 19 §9 notification types (market model). */
 export const MARKET_NOTIFICATION_TYPES = [
@@ -74,10 +57,10 @@ export const MARKET_NOTIFICATION_TYPES = [
 /** Delivery v2 notification types (delivery plan part 2أ — spec §12.2
  * owner table, §12.3 driver table, §12.4 admin table, §12.5 additions, plus
  * G-05's trial). Names read dv2_<audience>_<event>: o = project owner,
- * d = driver, a = administration. The list lives here (with the other two
- * closed sets) so the closed-set union stays in ONE import direction; the
- * composer module re-exports it for delivery callers. Adding a type is an
- * explicit, dated action in this file. */
+ * d = driver, a = administration. The list lives here (with the market set —
+ * أمر ما قبل الإطلاق 3.7/SYS-18: مجموعة v1 الميتة حُذفت) so the closed-set
+ * union stays in ONE import direction; the composer module re-exports it for
+ * delivery callers. Adding a type is an explicit, dated action in this file. */
 export const DELIVERY_V2_NOTIFICATION_TYPES = [
   // §12.2 — project owner
   "dv2_o_driver_confirmed",
@@ -150,13 +133,10 @@ export const DELIVERY_V2_NOTIFICATION_TYPES = [
 ] as const;
 
 export type NotificationType =
-  | (typeof DELIVERY_NOTIFICATION_TYPES)[number]
-  | (typeof MARKET_NOTIFICATION_TYPES)[number]
-  | (typeof DELIVERY_V2_NOTIFICATION_TYPES)[number];
+  (typeof MARKET_NOTIFICATION_TYPES)[number] | (typeof DELIVERY_V2_NOTIFICATION_TYPES)[number];
 
 export function isNotificationType(value: string): value is NotificationType {
   return (
-    (DELIVERY_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
     (MARKET_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
     (DELIVERY_V2_NOTIFICATION_TYPES as readonly string[]).includes(value)
   );

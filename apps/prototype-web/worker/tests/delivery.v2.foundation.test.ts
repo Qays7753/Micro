@@ -347,16 +347,30 @@ describe("2أ item 5 — the scheduled structure (isolated, idempotent)", () => 
       )
       .bind(identity!.id, 1_000_000_000_000 - DAY)
       .run();
+    /* أمر ما قبل الإطلاق 3.7 (SYS-16): صف قديم من وحدة أخرى (سوق) في الصندوق
+     * نفسه — سياسة احتفاظ التوصيل لا ترثه: يبقى بعد الكنس. */
+    await db
+      .prepare(
+        "INSERT INTO network_notification (identity_id, type, target_path, payload_json, created_at, idempotency_key) VALUES (?, 'market_report_result', '/market/notifications', NULL, ?, 'stale-other-unit')",
+      )
+      .bind(identity!.id, 1_000_000_000_000 - 40 * DAY)
+      .run();
 
     const first = await runDeliveryScheduledTick(db, 1_000_000_000_000);
     expect(first.notificationsPurged).toBe(1);
     const remaining = await db
       .prepare(
-        "SELECT COUNT(*) AS c FROM network_notification WHERE idempotency_key IN ('stale-probe', 'fresh-probe')",
+        "SELECT COUNT(*) AS c FROM network_notification WHERE idempotency_key IN ('stale-probe', 'fresh-probe', 'stale-other-unit')",
       )
       .bind()
       .first<{ c: number }>();
-    expect(remaining!.c).toBe(1);
+    expect(remaining!.c).toBe(2);
+    /* صف الوحدة الأخرى القديم باقٍ — الحذف لأنواع dv2_* حصرًا. */
+    const otherUnitRow = await db
+      .prepare("SELECT COUNT(*) AS c FROM network_notification WHERE idempotency_key = 'stale-other-unit'")
+      .bind()
+      .first<{ c: number }>();
+    expect(Number(otherUnitRow!.c)).toBe(1);
 
     // Idempotent: the second run purges nothing new.
     const second = await runDeliveryScheduledTick(db, 1_000_000_000_000);

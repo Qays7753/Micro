@@ -153,38 +153,31 @@ export async function putSetting(
     .run();
 }
 
-/**
- * Recipient/customer disclosure gate (master prompt Phase 5 item 9):
- * detailed recipient phone/address are BLOCKED for drivers by default until
- * the owner/legal consent decision (EX-O14) is recorded. Admin can flip the
- * gate as a documented owner action; default is "blocked".
- */
-export interface DisclosureSettings {
-  recipient_details_to_driver: "blocked" | "allowed_after_acceptance";
-}
-
-export const DEFAULT_DISCLOSURE: DisclosureSettings = { recipient_details_to_driver: "blocked" };
-
-export async function getDisclosureSettings(db: Db): Promise<DisclosureSettings> {
-  return getSetting<DisclosureSettings>(db, "disclosure.recipient", DEFAULT_DISCLOSURE);
-}
+/* أمر ما قبل الإطلاق 3.7 (SYS-12): كتلة الإفصاح القديمة (DisclosureSettings
+ * وDEFAULT_DISCLOSURE وgetDisclosureSettings) حُذفت — لا مستهلك لها في v2
+ * (بيانات المستلم تصل مع الطلب بمواصفة 2.7 وحذف بوابة الموافقة قرار
+ * موثق في 0027؛ قراءة السائق المعيّن تُدقّق delivery_scoped_read).
+ * المفتاح نفسه أُزيل من قائمة سماح الإعدادات بسطر legacy هناك. */
 
 /**
  * Global module kill-switch (F-25, S12 scan — operational recovery during an
- * incident): the admin can disable market/delivery BUSINESS ACTIONS globally
- * through the allowlisted settings (`market.enabled` / `delivery.enabled`).
- * The flags never hide the shared shell entry points (EX-D19) — the action
- * fails closed server-side with an honest state, and the client renders that
- * state. Absence of a setting means ENABLED (the default posture); the
- * switch exists to be turned OFF deliberately during an incident.
+ * incident): the admin can disable market BUSINESS ACTIONS globally through
+ * the allowlisted `market.enabled` setting. The flag never hides the shared
+ * shell entry points (EX-D19) — the action fails closed server-side with an
+ * honest state, and the client renders that state. Absence of a setting
+ * means ENABLED (the default posture); the switch exists to be turned OFF
+ * deliberately during an incident.
+ * أمر ما قبل الإطلاق 3.7 (SYS-11): فرع التوصيل أُزيل — لا مستهلك له (لا
+ * moduleGated("delivery") في الشجرة)؛ مفتاح إيقاف التوصيل الحي هو
+ * delivery_v2 وحده. أي صف delivery_enabled مخزّن قبل الآن صار قيمة
+ * legacy لا تُقرأ أبدًا.
  */
 export interface GlobalModuleFlags {
   market_enabled?: boolean;
-  delivery_enabled?: boolean;
 }
 
-export async function isGlobalModuleEnabled(db: Db, module: "market" | "delivery"): Promise<boolean> {
-  const key = module === "market" ? "market.enabled" : "delivery.enabled";
-  const flags = await getSetting<GlobalModuleFlags>(db, key, {});
-  return module === "market" ? flags.market_enabled !== false : flags.delivery_enabled !== false;
+/** مفتاح الإيقاف العام للمسوق وحده (انظر الكتلة أعلاه — 3.7/SYS-11). */
+export async function isGlobalModuleEnabled(db: Db): Promise<boolean> {
+  const flags = await getSetting<GlobalModuleFlags>(db, "market.enabled", {});
+  return flags.market_enabled !== false;
 }

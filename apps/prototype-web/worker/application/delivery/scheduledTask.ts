@@ -226,8 +226,11 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
   // G-03 «مدة البقاء 30 يوماً [اقتراح]» — the notification BOX only. The
   // network_audit_event trail and the two permanent delivery event logs are
   // out of scope by contract (they are never deleted).
+  // أمر ما قبل الإطلاق 3.7 (SYS-16): صندوق الإشعارات جدول مشترك — الحذف
+  // يشمل أنواع وحدة التوصيل dv2_* حصرًا فلا يرث أي منتج آخر في الصندوق
+  // نفسه سياسة احتفاظ التوصيل.
   const purge = await db
-    .prepare("DELETE FROM network_notification WHERE created_at < ?")
+    .prepare("DELETE FROM network_notification WHERE created_at < ? AND type LIKE 'dv2_%'")
     .bind(retentionCutoff)
     .run();
   return {

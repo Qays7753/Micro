@@ -19694,6 +19694,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.6; SYS-73",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-3-7-2026-12-22-routes",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 429,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.7 (SYS-11): تضييق moduleGated إلى السوق وحده (فرع التوصيل الميت أُزيل بتعليقه المؤرخ) — القيمة الحية للملف عند رأس 3.7 (امتداد سلسلة النمو الموثقة سابقًا)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.7 (SYS-11, 22/12/2026) — the legacy dead switch cleanup; this entry is part of the 3.7 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.7; SYS-11",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

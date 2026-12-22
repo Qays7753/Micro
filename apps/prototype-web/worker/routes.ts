@@ -105,13 +105,15 @@ export function authedRoute(
  * (EX-D19) — an incident stop must never remove the way to report abuse or
  * for admins to act. Thrown errors bypass idempotency storage, so wrapping
  * inside command() is safe.
+ * أمر ما قبل الإطلاق 3.7 (SYS-11): السوق وحده — فرع التوصيل أُزيل (لا
+ * مستهلك له أبدًا؛ مفتاح التوصيل الحي هو delivery_v2).
  */
 export function moduleGated(
-  module: "market" | "delivery",
+  module: "market",
   handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>,
 ): RouteHandler {
   return authedRoute(async (ctx, auth) => {
-    const enabled = await isGlobalModuleEnabled(ctx.env.DB, module);
+    const enabled = await isGlobalModuleEnabled(ctx.env.DB);
     if (!enabled) {
       throw new HttpError(503, "module_globally_disabled", {
         reason: `module_${module}_disabled_globally`,

@@ -717,15 +717,14 @@ describe("F-07: delivery scoped-read and denied-read audit (contract 22 §4)", (
     expect(row?.meta_json).toBeNull();
   });
 
-  it("the assigned driver reading recipient-scoped details under the allowed disclosure is audited (scope only)", async () => {
+  it("the assigned driver reading recipient-scoped details is audited (scope only)", async () => {
     const refs: WorkerRefs = { worker, adminCookie };
     const driver = await createApprovedDriver(refs, "pe-d2@example.test", "pe-d2");
     const owner = await signInAs(worker, { sub: "pe-o3", email: "pe-o3@example.test" });
     const peO3Workspace = await createWorkspace(worker, owner.cookieHeader, "مشروع إفصاح مسموع");
-    // Owner/legal gate decision recorded through the allowlisted setting.
-    expect((await putSetting(adminCookie, "disclosure.recipient", "allowed_after_acceptance")).status).toBe(
-      200,
-    );
+    /* أمر ما قبل الإطلاق 3.7 (SYS-12): بوابة الإفصاح القديمة (disclosure.recipient)
+     * أُزيلت — بيانات المستلم تصل مع الطلب بمواصفة 2.7 والقراءة تُدقّق
+     * delivery_scoped_read بوسم النطاق حصرًا كما هي، بلا أي إعداد. */
     const requestId = await setupExecutionPair(
       worker,
       owner.cookieHeader,

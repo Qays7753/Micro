@@ -51,17 +51,16 @@ export async function seedNotificationForTests(
 }
 
 /** Settings the admin may flip in-product (documented owner actions).
- * EX-O14: recipient disclosure stays "blocked" until the owner/legal consent
- * decision; rate limits are engineering references (EX-O16) — final pilot
- * values remain an owner action. Anything outside this allowlist is not
- * settable through the API. */
+ * أمر ما قبل الإطلاق 3.7: مفتاحا disclosure.recipient وdelivery.enabled
+ * القديمان أُزيلا (SYS-12/SYS-11 — لا مستهلك لهما؛ السطران legacy داخل
+ * القائمة يمنعان عودتهما بصمت)؛ rate limits are engineering references
+ * (EX-O16) — final pilot values remain an owner action. Anything outside
+ * this allowlist is not settable through the API. */
 const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
-  "disclosure.recipient": value => {
-    if (value !== "blocked" && value !== "allowed_after_acceptance") {
-      throw new HttpError(400, "bad_request", { field: "value", reason: "invalid_disclosure_value" });
-    }
-    return { recipient_details_to_driver: value };
-  },
+  /* أمر ما قبل الإطلاق 3.7 (SYS-12): مفتاح disclosure.recipient القديم
+   * أُزيل من القائمة — لا مستهلك له في v2 (بيانات المستلم تصل مع الطلب
+   * وقراءتها للسائق المعيّن تُدقّق delivery_scoped_read كما هي)؛ السطر
+   * legacy هنا يمنع عودته بصمت. */
   "rate.limits": value => {
     if (value === null || typeof value !== "object" || Array.isArray(value)) {
       throw new HttpError(400, "bad_request", { field: "value", reason: "invalid_rate_limits" });
@@ -107,12 +106,10 @@ const ADMIN_SETTINGS_ALLOWLIST: Record<string, (value: unknown) => unknown> = {
     }
     return { market_enabled: value === "enabled" };
   },
-  "delivery.enabled": value => {
-    if (value !== "enabled" && value !== "disabled") {
-      throw new HttpError(400, "bad_request", { field: "value", reason: "invalid_module_flag" });
-    }
-    return { delivery_enabled: value === "enabled" };
-  },
+  /* أمر ما قبل الإطلاق 3.7 (SYS-11): مفتاح delivery.enabled القديم أُزيل من
+   * القائمة — لا مستهلك له (لا moduleGated("delivery") في الشجرة)؛ مفتاح
+   * إيقاف التوصيل الحي هو delivery_v2 وحده (503 delivery_v2_disabled على
+   * كل مسار أعمال). السطر legacy هنا يمنع عودته بصمت. */
   /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 3): إعداد
    * market.categories القديم غادر مع
    * السوق القديم —
