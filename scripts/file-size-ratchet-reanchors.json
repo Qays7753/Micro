@@ -19846,6 +19846,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-4-6-fix-2026-12-23-readwrite-guard-corpus-rows",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 514,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "إصلاح ما قبل الإطلاق 4.6 (أمر المالك 23/12/2026 — إصلاح فشل CI على ba8a2ded عند text-density: «OVER Profile: 74 distinct at-rest strings (cap 70)»): صفوف ثلاثية كتالوج نصوص ملف الحساب (application/profile/strings — قراءة صرفة كبيوت الكتالوجات) دخلت READ_LIKE_CORPUS_BASELINE بتصنيف مؤرخ نفس-الـPR (قاعدة D-04/R10A-F-019)؛ سقف Profile بلا أي رفع (70 كما هو) والقياس هبط 74 → 67",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (fix follow-up, 23/12/2026) — the CI run on ba8a2ded failed text-density only; owner instruction: move the 4.6 session/security texts into the strings catalog with t() and never raise the Profile cap",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6 (إصلاح text-density)",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

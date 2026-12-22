@@ -3,23 +3,27 @@
  * أحداث الهوية الشخصية فقط (دخول، خروج، جهاز جديد، حذف الحساب) بحقول
  * آمنة حصرًا من الخادم — الوقت والنوع المشتق ووصف الجهاز المختصر؛ لا IP
  * ولا بريد ولا حمولة. قراءة فقط.
+ *
+ * إصلاح 4.6 (أمر المالك 23/12/2026 — فشل CI على ba8a2ded عند
+ * text-density: «OVER Profile: 74 (cap 70)»): نصوص هذا القسم (العنوان
+ * وتسميات الأنواع) تُقرأ من كتالوج pf.* — بلا رفع سقف Profile.
  */
 import { ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, fetchSecurityLog, type SecurityLogEvent } from "@/application/network";
+import { t, type ProfileStringKey } from "@/application/profile/strings";
 import { Button } from "@/components/primitives";
 import { formatLocalDate, formatTimestampTime, localDateInAmman } from "@/presentation/formatters";
 
 type LogState = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; events: SecurityLogEvent[] };
 
-/** النص الكنوني لكل نوع — بلا أي نص عربي خارج الكتالوج هنا؟ هذه تسميات
- * قيم خادم مشتقة (kind) تُعرض للمستخدم، مصدرها الوحيد هذا القسم الشخصي
- * (ليست نصوص أسطح ديليفري/مانج فيحرسها حارسهما). */
-const KIND_LABELS: Record<SecurityLogEvent["kind"], string> = {
-  signin: "دخول",
-  signout: "خروج",
-  new_device: "جهاز جديد",
-  deleted: "حذف الحساب",
+/** مفتاح الكتالوج الكنوني لكل نوع — تسميات قيم خادم مشتقة (kind) تُعرض
+ * للمستخدم من كتالوج pf.* حصرًا (إصلاح 4.6 — بلا نص عربي هنا). */
+const KIND_KEYS: Record<SecurityLogEvent["kind"], ProfileStringKey> = {
+  signin: "pf.security.kind.signin",
+  signout: "pf.security.kind.signout",
+  new_device: "pf.security.kind.new_device",
+  deleted: "pf.security.kind.deleted",
 };
 
 function eventLine(event: SecurityLogEvent): string {
@@ -27,7 +31,7 @@ function eventLine(event: SecurityLogEvent): string {
     formatTimestampTime(new Date(event.at).toISOString()) ?? ""
   }`.trim();
   const device = event.device === null ? "" : ` — ${event.device}`;
-  return `${KIND_LABELS[event.kind]} · ${when}${device}`;
+  return `${t(KIND_KEYS[event.kind])} · ${when}${device}`;
 }
 
 export function SecurityLogSection() {
@@ -51,7 +55,7 @@ export function SecurityLogSection() {
       <div className="micro-section-title">
         <ShieldCheck aria-hidden="true" />
         <div>
-          <h2 id="security-log-title">سجل الأمان</h2>
+          <h2 id="security-log-title">{t("pf.security.log_title")}</h2>
         </div>
       </div>
       {state.phase === "loading" ? (

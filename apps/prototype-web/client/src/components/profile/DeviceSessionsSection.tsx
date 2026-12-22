@@ -9,6 +9,10 @@
  * بلا IP) يظهر بجانب كل جلسة، وزر «سحب» لكل جهاز على حدة — سحب الجلسة
  * الحالية يخرج هذا الجهاز (الخادم يخلي الكوكي) فيتحول القسم إلى حالة
  * الخروج كما في سحب الكل.
+ *
+ * إصلاح 4.6 (أمر المالك 23/12/2026 — فشل CI على ba8a2ded عند
+ * text-density: «OVER Profile: 74 (cap 70)»): نصوص هذا القسم الجديدة
+ * (العنوان وزرا السحب) تُقرأ من كتالوج pf.* — بلا رفع سقف Profile.
  */
 import { MonitorSmartphone } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -19,6 +23,7 @@ import {
   signOutAllDevices,
   type DeviceSession,
 } from "@/application/network";
+import { t } from "@/application/profile/strings";
 import { Button } from "@/components/primitives";
 import { formatLocalDate, localDateInAmman } from "@/presentation/formatters";
 
@@ -97,7 +102,7 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
       <div className="micro-section-title">
         <MonitorSmartphone aria-hidden="true" />
         <div>
-          <h2 id="device-sessions-title">جلسات الأجهزة</h2>
+          <h2 id="device-sessions-title">{t("pf.sessions.title")}</h2>
         </div>
       </div>
       {state.phase === "loading" ? (
@@ -129,8 +134,8 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
                   {busyId === session.id
                     ? "جارٍ السحب…"
                     : session.current
-                      ? "اخرج من هذا الجهاز"
-                      : "اسحب هذا الجهاز"}
+                      ? t("pf.sessions.revoke_current")
+                      : t("pf.sessions.revoke_other")}
                 </Button>
               </li>
             ))}

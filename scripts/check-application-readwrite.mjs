@@ -344,6 +344,15 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "planning/index.ts",
   "planning/planningToolsService.ts",
   "preferences/index.ts",
+  /* إصلاح ما قبل الإطلاق 4.6 (أمر المالك 23/12/2026 — إصلاح فشل CI على
+   * ba8a2ded عند text-density): بيت كتالوج نصوص ملف الحساب — ثلاثته قراءة
+   * صرفة كأخواتها في بيوت الكتالوجات (delivery/manage/market strings):
+   * مفاتيح ثابتة (keys.ts) وقيم عربية ثابتة (ar.ts) وباب بحث فاشلًا
+   * مغلقًا (index.ts)؛ أصول ثابتة بلا حالة ولا كتابة تخزين. صنّف في
+   * نفس الـPR وفق قاعدة D-04/R10A-F-019. */
+  "profile/strings/ar.ts",
+  "profile/strings/index.ts",
+  "profile/strings/keys.ts",
   "resultCodes.ts",
   "security/index.ts",
   "time/clock.ts",
