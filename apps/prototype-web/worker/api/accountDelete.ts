@@ -1,11 +1,21 @@
 /**
- * 4ج — شرط الإطلاق (خطة التنفيذ §الجزء 4ج): حذف الحساب. النمط الصادق
- * نفسه الذي يمشي عليه المستودع كله (دورة الدور + دورة حياة المشروع):
+ * 4ج — شرط الإطلاق (خطة التنفيذ §الجزء 4ج) + أمر ما قبل الإطلاق 4.1
+ * (امتداد SYS-19): حذف الحساب ذري الترتيب. النمط الصادق نفسه الذي يمشي
+ * عليه المستودع كله (دورة الدور + دورة حياة المشروع):
  *  - **حجز جارٍ يمنع الحذف** (حماية الطرف الآخر: لا إلغاء تلقائي أبدًا —
  *    أكمل الحجز أو صفِّه أولاً). الجاري هنا أوسع من إزالة الدور: كل حالة
  *    غير نهائية (awaiting_driver/awaiting_price_approval/confirmed/
  *    with_driver/delivery_failed/delivered/with_admin) — فالحساب أشد
  *    تدميراً من الدور فيستحق الحماية الأوسع.
+ *  - **الترتيب داخل العملية (4.1):** (1) منع الوصول فورًا — معاملة
+ *    واحدة تضع شاهد القبر deleted_at على الهوية وتبطل الجلسات كلها؛
+ *    (2) حذف بيانات مانج الخادمية في معاملتها هي (كما هي، مع
+ *    التصدير)؛ (3) حذف الشبكة والملفات في معاملة واحدة. أي فشل بعد
+ *    (1) يترك حسابًا غير قابل للاستخدام — لا نصف حذف قابلًا للاستخدام
+ *    أبدًا؛ والدخول التالي بGoogle نفسها يُحيي الهوية (مسح العلامة —
+ *    القوقعة الفارغة كما هي)، وبين الحذف والدخول التالي تبقى الهوية
+ *    موقوفة (resolveSession يرشّحها). إعادة المحاولة آمنة (idempotent):
+ *    كل خطوة مُحايدة عند التكرار.
  *  - **البيانات المالية لمانج الخادمية لا تُمسحت إلا بتصدير مُتحقق** —
  *    هضم تصدير حال (من GET /api/account/mange/export) يُقبل مع الطلب
  *    ويُتحقق داخل معاملة الحذف نفسها (SRV-07)؛ لا مشروع مانج → لا هضم
@@ -17,7 +27,9 @@
  *    (deleteManageProject — المسار الوحيد المسموح له مس صفوف الدفتر)،
  *    مساحات عمله تُكتب عليها شواهد القبر (deleted_at — نفس نمط دورة حياة
  *    المشروع) وعضوياته، روابط Manage المرتبطة به، إشعاراته، اشتراكات
- *    Web Push، جلساته كلها (خروج فوري من كل جهاز)، موافقته وقيده اليومي
+ *    Web Push، جلساته كلها تُبطَل فورًا بخطوة 1 (خروج فوري من كل جهاز؛
+ *    الصفوف المنتهية/الملغاة يمسحها التنظيف المجدول بعد 90 يومًا —
+ *    أمر 4.6)، موافقته وقيده اليومي
  *    على «اسأل Micro»، محفوظاته في السوق، عضوية الإدارة إن كان مشرفاً؛
  *    وسوقه الخاص به كذلك (أمر ما قبل الإطلاق 2.1/SYS-04): تنبيهات
  *    إعلاناته (mk_notification) وموقعه (mk_user_location).
@@ -34,7 +46,6 @@
  *    بلا مرجع آخر، أمر 2.2)، سجل التدقيق الملحقي، بلاغات السوق (دليل
  *    إساءة)، كشوف كشف الأرقام (سجل خصوصية للطرفين)، سجل الوصولية
  *    (مشترك — أعلاه)، إيقافات الهوية، صف network_identity
- *    كشف الأرقام (سجل خصوصية للطرفين)، إيقافات الهوية، صف network_identity
  *    نفسه (شاهد القبر: مفتاح المفاتيح الأجنبية للسجلات المشتركة،
  *    وفرادة google_sub تمنع حساباً مكرراً — العائد بجوجل نفسها يعود إلى
  *    قوقعة فارغة: بلا بيانات ولا أدوار ولا جلسات ولا تنبيهات سوق ولا موقع).
@@ -43,7 +54,7 @@
  */
 
 import { nowMs } from "../clock.ts";
-import type { Db } from "../db/db.ts";
+import type { Db, DbPreparedStatement } from "../db/db.ts";
 import { rawSqlOf } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
@@ -73,7 +84,7 @@ interface DeleteCounts {
   manageLinksRemoved: number;
   notificationsDeleted: number;
   pushSubscriptionsDeleted: number;
-  sessionsDeleted: number;
+  sessionsRevoked: number;
   askConsentDeleted: number;
   askUsageDeleted: number;
   savedItemsDeleted: number;
@@ -138,7 +149,12 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
   }
 
   /* بيانات مانج الخادمية: التصدير أولاً (هضم حال) — المسار الوحيد المسموح
-   * له مس صفوف الدفتر يتحقق من الهضم داخل معاملته. */
+   * له مس صفوف الدفتر يتحقق من الهضم داخل معاملته. الفحص المسبق للهضم
+   * قبل خطوة (1) عمدًا (4.1): المستخدم بلا هضم يحتاج جلسته حية ليصدّر —
+   * لا يُحجب وهو بلا سبيل إلى التصدير؛ أما هضم متقادم فيُكشف داخل معاملة
+   * الحذف نفسها (SRV-07) بعد خطوة (1) فيبقى الحساب محجوبًا حتى يعود
+   * بGoogle نفسها ويصدّر من جديد — الفشل بعد (1) يترك حسابًا غير قابل
+   * للاستخدام لا نصف حذف قابلًا للاستخدام. */
   const sql = rawSqlOf(ctx.env);
   const manageProjectRows = await sql`SELECT id FROM project WHERE owner_account_id = ${identityId}`;
   const manageProjectId = manageProjectRows[0] as { id: string } | undefined;
@@ -149,6 +165,31 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
         message: "عندك بيانات مانج مالية على الخادم — صدّرها أولًا ثم أكّد حذف الحساب.",
       });
     }
+  }
+
+  const now = nowMs();
+  const database = db(ctx);
+
+  /* (1) منع الوصول فورًا (4.1 — امتداد SYS-19): معاملة واحدة تضع شاهد
+   * القبر على الهوية وتبطل الجلسات كلها. من هنا فصاعدًا أي فشل يترك
+   * حسابًا غير قابل للاستخدام — resolveSession يرشّح الهوية المعلّمة
+   * (deleted_at)، والجلستها المتبقية ملغاة. الإبطال (لا المسح) عمدًا:
+   * التاريخ يبقى للتنظيف المجدول بعد 90 يومًا (أمر 4.6)، والمسح عند
+   * التكرار يبقى مُحايدًا (صفر تغييرات = لا شيء يُعاد). */
+  const accessBlocked = await database.batch([
+    database
+      .prepare("UPDATE network_identity SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL")
+      .bind(new Date(now), identityId),
+    database
+      .prepare("UPDATE network_session SET revoked_at = ? WHERE identity_id = ? AND revoked_at IS NULL")
+      .bind(now, identityId),
+  ]);
+  const sessionsRevoked = await countChanged(accessBlocked[1]);
+
+  /* (2) بيانات مانج الخادمية تُحذف في معاملتها هي (كما هي، مع التصدير):
+   * القفل وفحص الهضم داخل معاملة deleteManageProject نفسها (SRV-07) —
+   * فشلها يتراجع كاملًا فلا بيانات مالية ضائعة عند الإعادة. */
+  if (manageProjectId !== undefined) {
     try {
       await deleteManageProject(sql, String(manageProjectId.id), {
         expectedDigest: body.mangeExportDigest,
@@ -166,18 +207,15 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       }
     }
   }
-
-  const now = nowMs();
-  const database = db(ctx);
   const counts: DeleteCounts = {
     manageProjectTables: manageProjectId === undefined ? 0 : 14,
+    sessionsRevoked,
     workspacesTombstoned: 0,
     projectsTombstoned: 0,
     workspaceMembersRemoved: 0,
     manageLinksRemoved: 0,
     notificationsDeleted: 0,
     pushSubscriptionsDeleted: 0,
-    sessionsDeleted: 0,
     askConsentDeleted: 0,
     askUsageDeleted: 0,
     savedItemsDeleted: 0,
@@ -193,153 +231,134 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
     driverProfilesTombstoned: 0,
   };
 
-  /* شواهد القبر للمساحات (تقود قناع «مستخدم سابق» على وجه السائق) وإزالة
-   * العضويات (مساحاته ومساحات غيره إن كان عضواً). */
-  counts.workspacesTombstoned = await countChanged(
-    await database
+  /* (3) حذف الشبكة والملفات (4.1): معاملة واحدة (batch) بالترتيب الكنوني
+   * نفسه — شواهد القبر أولاً ثم الأدوار المقنّعة ثم السوق ثم الخاص
+   * بالمحسوب. فشل أي عبارة يتراجع بالكل فلا يبقى نصف حذف داخل الخطوة،
+   * وكل عبارة مُحايدة عند التكرار (شروط deleted_at IS NULL / status !=
+   * 'deleted' / حذف ما تبقى). */
+  const networkStatements: DbPreparedStatement[] = [
+    /* شواهد القبر للمساحات (تقود قناع «مستخدم سابق» على وجه السائق) وإزالة
+     * العضويات (مساحاته ومساحات غيره إن كان عضواً). */
+    database
       .prepare(
         "UPDATE workspace SET deleted_at = ?, deleted_by = ? WHERE created_by_identity_id = ? AND deleted_at IS NULL",
       )
-      .bind(now, identityId, identityId)
-      .run(),
-  );
-  /* شواهد قبر المشاريع الموحدة (الهجرة 0028) — مالك v2 قد لا يملك مساحة
-   * v1 أصلاً فمشروعه الموحد هو قبره الوحيد، وهو ما يفعّل القناع لسجلات
-   * السائق المشتركة (bookingViews يقرأ المساحات والمشاريع معاً). الصف
-   * يبقى (مفاتيح الحجوزات المشتركة) وعملياته النشيطة تبقى مكتملة. */
-  counts.projectsTombstoned = await countChanged(
-    await database
+      .bind(now, identityId, identityId),
+    /* شواهد قبر المشاريع الموحدة (الهجرة 0028) — مالك v2 قد لا يملك مساحة
+     * v1 أصلاً فمشروعه الموحد هو قبره الوحيد، وهو ما يفعّل القناع لسجلات
+     * السائق المشتركة (bookingViews يقرأ المساحات والمشاريع معاً). الصف
+     * يبقى (مفاتيح الحجوزات المشتركة) وعملياته النشيطة تبقى مكتملة. */
+    database
       .prepare(
         "UPDATE network_project SET deleted_at = ?, deleted_by = ?, updated_at = ? WHERE owner_identity_id = ? AND deleted_at IS NULL",
       )
-      .bind(now, identityId, now, identityId)
-      .run(),
-  );
-  counts.workspaceMembersRemoved = await countChanged(
-    await database
+      .bind(now, identityId, now, identityId),
+    database
       .prepare(
         "DELETE FROM workspace_member WHERE workspace_id IN (SELECT id FROM workspace WHERE created_by_identity_id = ?) OR identity_id = ?",
       )
-      .bind(identityId, identityId)
-      .run(),
-  );
-
-  /* الأدوار تُقنَّع لا تُحذف: السائق removed (قناع وجه صاحب المشروع، وخرائط
-   * الدليل تخفيه)، وإعلانات المورد تُخفى وتُؤرشف (سجلات الطرف الآخر
-   * محفوظة أبدًا). */
-  counts.driverProfilesTombstoned = await countChanged(
-    await database
+      .bind(identityId, identityId),
+    /* الأدوار تُقنَّع لا تُحذف: السائق removed (قناع وجه صاحب المشروع، وخرائط
+     * الدليل تخفيه)، وإعلانات المورد تُخفى وتُؤرشف (سجلات الطرف الآخر
+     * محفوظة أبدًا). */
+    database
       .prepare(
         "UPDATE driver_profile SET status = 'removed', removed_at = ?, accepting_new = 0, updated_at = ? WHERE identity_id = ? AND status != 'removed'",
       )
-      .bind(now, now, identityId)
-      .run(),
-  );
-  /* السوق الجديد (سوق Micro — الموجة 8 الخطوة 2): سلوك الحذف
-   * نفسه على mk_* (أمر wave-8.md): إعلاناته كلها ← 'deleted' (الحالة
-   * النهائية الحافظة للصفوف — بديل الأرشفة القديمة؛ التصفح لا يعرض
-   * deleted أبداً)، وحفظه (mk_saved) وتنبيهاته (mk_user_market_state) ورقم
-   * المورد (mk_vendor_phone) تُمسح — الخاص به وحده. صف mk_vendor نفسه يبقى
-   * شاهد قبر: مفاتيح إعلاناته المحذوفة تشير إليه (نفس دور صف
-   * supplier_profile المُعلم removed القديم). */
-  counts.marketListingsDeleted = await countChanged(
-    await database
+      .bind(now, now, identityId),
+    /* السوق الجديد (سوق Micro — الموجة 8 الخطوة 2): سلوك الحذف
+     * نفسه على mk_* (أمر wave-8.md): إعلاناته كلها ← 'deleted' (الحالة
+     * النهائية الحافظة للصفوف — بديل الأرشفة القديمة؛ التصفح لا يعرض
+     * deleted أبداً)، وحفظه (mk_saved) وتنبيهاته (mk_user_market_state) ورقم
+     * المورد (mk_vendor_phone) تُمسح — الخاص به وحده. صف mk_vendor نفسه يبقى
+     * شاهد قبر: مفاتيح إعلاناته المحذوفة تشير إليه (نفس دور صف
+     * supplier_profile المُعلم removed القديم). */
+    database
       .prepare(
         "UPDATE mk_listing SET status = 'deleted', deleted_at = COALESCE(deleted_at, ?), updated_at = ? " +
           "WHERE vendor_id IN (SELECT id FROM mk_vendor WHERE identity_id = ?) AND status != 'deleted'",
       )
-      .bind(now, now, identityId)
-      .run(),
-  );
-  counts.vendorPhonesDeleted = await countChanged(
-    await database
+      .bind(now, now, identityId),
+    database
       .prepare(
         "DELETE FROM mk_vendor_phone WHERE vendor_id IN (SELECT id FROM mk_vendor WHERE identity_id = ?)",
       )
-      .bind(identityId)
-      .run(),
-  );
-  counts.marketStateDeleted = await countChanged(
-    await database.prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(identityId).run(),
-  );
-  /* أمر ما قبل الإطلاق 2.1 (SYS-04): تنبيهات إعلانات السوق وموقع الحساب
-   * خاص بالمحسوب وحده — يُحذفان فلا يعودان بالعودة بGoogle نفسها. */
-  counts.marketNotificationsDeleted = await countChanged(
-    await database.prepare("DELETE FROM mk_notification WHERE identity_id = ?").bind(identityId).run(),
-  );
-  counts.marketLocationDeleted = await countChanged(
-    await database.prepare("DELETE FROM mk_user_location WHERE identity_id = ?").bind(identityId).run(),
-  );
-  /* سجل الوصولية (mk_reachability) لا يُمسح: سجل مشترك مع المورد وإشارة
-   * جودة للإدارة (M-15) — قرار المالك MK-39. هوية محدثه شاهد قبر، وأي عرض
-   * إداري له يُظهر «مستخدم محذوف» بلا اسم ولا بريد (قناع SYS-28 في لوحة
-   * الإدارة)؛ حذفه كان يكسر إشارة الجودة التاريخية للطرف الآخر. */
+      .bind(identityId),
+    database.prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(identityId),
+    /* أمر ما قبل الإطلاق 2.1 (SYS-04): تنبيهات إعلانات السوق وموقع الحساب
+     * خاص بالمحسوب وحده — يُحذفان فلا يعودان بالعودة بGoogle نفسها. */
+    database.prepare("DELETE FROM mk_notification WHERE identity_id = ?").bind(identityId),
+    database.prepare("DELETE FROM mk_user_location WHERE identity_id = ?").bind(identityId),
+    /* سجل الوصولية (mk_reachability) لا يُمسح: سجل مشترك مع المورد وإشارة
+     * جودة للإدارة (M-15) — قرار المالك MK-39. هوية محدثه شاهد قبر، وأي عرض
+     * إداري له يُظهر «مستخدم محذوف» بلا اسم ولا بريد (قناع SYS-28 في لوحة
+     * الإدارة)؛ حذفه كان يكسر إشارة الجودة التاريخية للطرف الآخر. */
 
-  /* الخاص بالمحسوب وحده — يُحذف. */
-  counts.manageLinksRemoved = await countChanged(
-    await database.prepare("DELETE FROM manage_owner_link WHERE identity_id = ?").bind(identityId).run(),
-  );
-  counts.notificationsDeleted = await countChanged(
-    await database.prepare("DELETE FROM network_notification WHERE identity_id = ?").bind(identityId).run(),
-  );
-  counts.pushSubscriptionsDeleted = await countChanged(
-    await database.prepare("DELETE FROM web_push_subscription WHERE identity_id = ?").bind(identityId).run(),
-  );
-  counts.sessionsDeleted = await countChanged(
-    await database.prepare("DELETE FROM network_session WHERE identity_id = ?").bind(identityId).run(),
-  );
-  counts.askConsentDeleted = await countChanged(
-    await database.prepare("DELETE FROM ask_consent WHERE identity_id = ?").bind(identityId).run(),
-  );
-  counts.askUsageDeleted = await countChanged(
-    await database.prepare("DELETE FROM ask_daily_usage WHERE identity_id = ?").bind(identityId).run(),
-  );
-  /* الموجة 8 الخطوة 2: المحفوظات من mk_saved (الجديد) بدل
-   * market_saved_item القديم — المعنى نفسه (خاص بالمحسوب وحده). */
-  counts.savedItemsDeleted = await countChanged(
-    await database.prepare("DELETE FROM mk_saved WHERE identity_id = ?").bind(identityId).run(),
-  );
-  counts.adminMembershipDeleted = await countChanged(
-    await database.prepare("DELETE FROM network_membership WHERE identity_id = ?").bind(identityId).run(),
-  );
-  counts.favoritesDeleted = await countChanged(
-    await database
+    /* الخاص بالمحسوب وحده — يُحذف. */
+    database.prepare("DELETE FROM manage_owner_link WHERE identity_id = ?").bind(identityId),
+    database.prepare("DELETE FROM network_notification WHERE identity_id = ?").bind(identityId),
+    database.prepare("DELETE FROM web_push_subscription WHERE identity_id = ?").bind(identityId),
+    database.prepare("DELETE FROM ask_consent WHERE identity_id = ?").bind(identityId),
+    database.prepare("DELETE FROM ask_daily_usage WHERE identity_id = ?").bind(identityId),
+    /* الموجة 8 الخطوة 2: المحفوظات من mk_saved (الجديد) بدل
+     * market_saved_item القديم — المعنى نفسه (خاص بالمحسوب وحده). */
+    database.prepare("DELETE FROM mk_saved WHERE identity_id = ?").bind(identityId),
+    database.prepare("DELETE FROM network_membership WHERE identity_id = ?").bind(identityId),
+    database
       .prepare(
         "DELETE FROM delivery_favorite_driver WHERE project_id IN (SELECT id FROM network_project WHERE owner_identity_id = ?)",
       )
-      .bind(identityId)
-      .run(),
-  );
-  counts.projectProfilesDeleted = await countChanged(
-    await database
+      .bind(identityId),
+    database
       .prepare(
         "DELETE FROM delivery_project_profile WHERE project_id IN (SELECT id FROM network_project WHERE owner_identity_id = ?)",
       )
-      .bind(identityId)
-      .run(),
-  );
-  counts.routeRequestsDeleted = await countChanged(
-    await database
+      .bind(identityId),
+    database
       .prepare(
         "DELETE FROM delivery_route_request WHERE project_id IN (SELECT id FROM network_project WHERE owner_identity_id = ?)",
       )
-      .bind(identityId)
-      .run(),
-  );
+      .bind(identityId),
+  ];
+  const networkResults = await database.batch(networkStatements);
+  counts.workspacesTombstoned = await countChanged(networkResults[0]);
+  counts.projectsTombstoned = await countChanged(networkResults[1]);
+  counts.workspaceMembersRemoved = await countChanged(networkResults[2]);
+  counts.driverProfilesTombstoned = await countChanged(networkResults[3]);
+  counts.marketListingsDeleted = await countChanged(networkResults[4]);
+  counts.vendorPhonesDeleted = await countChanged(networkResults[5]);
+  counts.marketStateDeleted = await countChanged(networkResults[6]);
+  counts.marketNotificationsDeleted = await countChanged(networkResults[7]);
+  counts.marketLocationDeleted = await countChanged(networkResults[8]);
+  counts.manageLinksRemoved = await countChanged(networkResults[9]);
+  counts.notificationsDeleted = await countChanged(networkResults[10]);
+  counts.pushSubscriptionsDeleted = await countChanged(networkResults[11]);
+  counts.askConsentDeleted = await countChanged(networkResults[12]);
+  counts.askUsageDeleted = await countChanged(networkResults[13]);
+  counts.savedItemsDeleted = await countChanged(networkResults[14]);
+  counts.adminMembershipDeleted = await countChanged(networkResults[15]);
+  counts.favoritesDeleted = await countChanged(networkResults[16]);
+  counts.projectProfilesDeleted = await countChanged(networkResults[17]);
+  counts.routeRequestsDeleted = await countChanged(networkResults[18]);
 
-  /* التدقيق الملحقي: سطر واحد يوثق الحذف بفاعله. */
-  await audit(
-    database,
-    {
-      actorIdentityId: identityId,
-      action: "account_deleted",
-      objectType: "network_identity",
-      objectId: identityId,
-      result: "success",
-      meta: { reason: "owner_confirmed" },
-    },
-    now,
-  );
+  /* التدقيق الملحقي: سطر واحد يوثق الحذف بفاعله — فقط إن كانت هذه النداءة
+   * هي التي وضعت شاهد القبر (خطوة 1 غيّرت صفًا): النداءة المتكررة بعد إحياء
+   * ودخول جديد توثَّق كل واحدة (كل محاولة حذف حدث حقيقي)، والنداءة الكاملة
+   * توثَّق مرة واحدة. */
+  if ((await countChanged(accessBlocked[0])) > 0) {
+    await audit(
+      database,
+      {
+        actorIdentityId: identityId,
+        action: "account_deleted",
+        objectType: "network_identity",
+        objectId: identityId,
+        result: "success",
+        meta: { reason: "owner_confirmed" },
+      },
+      now,
+    );
+  }
 
   /* السجلات المشتركة الباقية للطرف الآخر — العدّ الصادق للرد. */
   const retainedRows = await database
@@ -358,7 +377,8 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       counterpartyMask: "مستخدم سابق",
       auditHistory: true,
       mediaReferencedBySharedRecords: true,
-      identityTombstone: "صف الحساب يبقى شاهد قبر (مفاتيح السجلات المشتركة وفرادة google_sub)",
+      identityTombstone:
+        "صف الحساب يبقى شاهد قبر (علامة deleted_at ومفاتيح السجلات المشتركة وفرادة google_sub)",
       deviceData: "بيانات جهازك المحلية لم تُمس — «ابدأ من جديد» في الإعدادات يمسحها",
     },
     deletedAt: now,

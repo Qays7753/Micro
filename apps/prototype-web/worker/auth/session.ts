@@ -55,7 +55,7 @@ export async function resolveSession(
   const row = await db
     .prepare(
       "SELECT s.id AS session_id, s.expires_at, i.id AS identity_id, i.google_sub, i.email, " +
-        "i.display_name, i.picture_url, i.last_seen_at, " +
+        "i.display_name, i.picture_url, i.last_seen_at, i.deleted_at AS identity_deleted_at, " +
         "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = i.id AND m.role = 'admin' AND m.status = 'active') AS is_admin, " +
         /* Post-Group 6 continuous completion (G02 — Q129 «إيقاف هوية كاملة
          * بسبب»): هوية موقوفة تفشل مغلقة عند كل طلب — حتى لو بقيت جلسة
@@ -70,6 +70,12 @@ export async function resolveSession(
   if (!row) return null;
   if (Number(row.expires_at) <= now) return null;
   if (Number(row.suspended) > 0) return null;
+  /* أمر ما قبل الإطلاق 4.1 (امتداد SYS-19): هوية محذوفة (شاهد القبر
+   * deleted_at — وضعه حذف الحساب بخطوته 1 مع إبطال الجلسات كلها) تبقى
+   * موقوفة بين الحذف والدخول التالي بGoogle — هذا حاجز احتياط صارم لا
+   * مصدر الحقيقة (الإبطال نفسه قتل الجلسات)، والإحياء الوحيد دخول Google
+   * صريح (upsertIdentity يمسح العلامة). */
+  if (row.identity_deleted_at !== null && row.identity_deleted_at !== undefined) return null;
   return {
     identityId: String(row.identity_id),
     email: String(row.email),
@@ -148,9 +154,13 @@ export async function upsertIdentity(
     .bind(profile.sub)
     .first<Record<string, unknown>>();
   if (existing) {
+    /* أمر ما قبل الإطلاق 4.1 (امتداد SYS-19): دخول Google الصريح يُحيي
+     * الهوية المحذوفة — مسح شاهد القبر deleted_at كما كان سلوك «القوقعة
+     * الفارغة» قبل العمود (الصف يُعاد استخدامه بلا بيانات ولا أدوار)؛
+     * البقاء موقوفًا محصور بين الحذف وهذا الدخول. */
     await db
       .prepare(
-        "UPDATE network_identity SET email = ?, display_name = ?, picture_url = ?, last_seen_at = ? WHERE id = ?",
+        "UPDATE network_identity SET email = ?, display_name = ?, picture_url = ?, last_seen_at = ?, deleted_at = NULL WHERE id = ?",
       )
       .bind(profile.email, profile.name, profile.picture, now, String(existing.id))
       .run();
