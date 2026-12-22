@@ -52,7 +52,7 @@ function pathId(ctx: RouteContext, key: string): string {
 /** Session + flag (the 2أ party posture). */
 function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
+    if (!(await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
     return handler(ctx, auth);
@@ -72,7 +72,7 @@ function ownerWrite(handler: (ctx: RouteContext, auth: AuthenticatedContext) => 
 /** Session + flag + approved driver profile (the 3أ driver posture). */
 function driverGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
+    if (!(await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
     await requireDriverProfileId(ctx.env.DB, auth.identityId);

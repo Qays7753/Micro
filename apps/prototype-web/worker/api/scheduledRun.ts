@@ -30,6 +30,7 @@ import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.
 import { processMarketFreshness } from "../application/market/freshness.ts";
 import { sweepDeletedListingMedia } from "../application/market/mediaSweep.ts";
 import { sweepDeletedAccountMedia } from "../application/account/mediaSweep.ts";
+import { sweepDeadSessions } from "../application/account/sessionCleanup.ts";
 
 /** The exact header name (lowercase on the wire). */
 export const SCHEDULED_TOKEN_HEADER = "x-scheduled-token";
@@ -96,5 +97,8 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   /* أمر ما قبل الإطلاق 4.4 (SYS-78): تنظيف وسائط الحساب المحذوف غير
    * المشتركة بعد 30 يومًا من deleted_at — دفعة محدودة كل نبضة. */
   const accountMediaSweep = await sweepDeletedAccountMedia(ctx.env, ctx.env.DB, now);
-  return jsonResponse({ ok: true, summary, marketFreshness, mediaSweep, accountMediaSweep });
+  /* أمر ما قبل الإطلاق 4.6 (SYS-81): الجلسات المنتهية/الملغاة بعد 90
+   * يومًا تغادر — دفعة محدودة كل نبضة. */
+  const sessionSweep = await sweepDeadSessions(ctx.env.DB, now);
+  return jsonResponse({ ok: true, summary, marketFreshness, mediaSweep, accountMediaSweep, sessionSweep });
 }

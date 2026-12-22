@@ -4,10 +4,21 @@
  * والصفحة تعرض كل جلسة نشطة (تاريخها وعلامة «هذا الجهاز») مع زر
  * «تسجيل الخروج من كل الأجهزة» الذي يبطل الجلسات كلها على الخادم.
  * بيانات وصفية فقط من الخادم — لا رمز ولا تفاصيل جهاز حساسة.
+ *
+ * أمر ما قبل الإطلاق 4.6 (SYS-22/82): وصف الجهاز المختصر (متصفح · نظام —
+ * بلا IP) يظهر بجانب كل جلسة، وزر «سحب» لكل جهاز على حدة — سحب الجلسة
+ * الحالية يخرج هذا الجهاز (الخادم يخلي الكوكي) فيتحول القسم إلى حالة
+ * الخروج كما في سحب الكل.
  */
 import { MonitorSmartphone } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, fetchDeviceSessions, signOutAllDevices, type DeviceSession } from "@/application/network";
+import {
+  ApiError,
+  fetchDeviceSessions,
+  revokeDeviceSession,
+  signOutAllDevices,
+  type DeviceSession,
+} from "@/application/network";
 import { Button } from "@/components/primitives";
 import { formatLocalDate, localDateInAmman } from "@/presentation/formatters";
 
@@ -24,6 +35,7 @@ function sessionDate(timestamp: number): string {
 
 export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void }) {
   const [state, setState] = useState<SessionsState>({ phase: "loading" });
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,6 +69,25 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
     }
   }
 
+  async function revokeOne(session: DeviceSession): Promise<void> {
+    setBusyId(session.id);
+    setError(null);
+    try {
+      const result = await revokeDeviceSession(session.id);
+      setBusyId(null);
+      if (result.current) {
+        /* سحب جلسة هذا الجهاز نفسها — الخادم أخلى الكوكي فهذا خروج كامل. */
+        setState({ phase: "signed-out" });
+        onSignedOut();
+        return;
+      }
+      await load();
+    } catch (cause) {
+      setBusyId(null);
+      setError(cause instanceof ApiError ? cause.message : "تعذر سحب الجلسة الآن — أعد المحاولة.");
+    }
+  }
+
   return (
     <section
       className="micro-device-sessions"
@@ -86,7 +117,21 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
             {state.sessions.map(session => (
               <li key={session.id} className={session.current ? "micro-session-current" : undefined}>
                 <bdi dir="ltr">{sessionDate(session.createdAt)}</bdi>
+                {session.device != null ? <span> — </span> : null}
+                {session.device != null ? <bdi dir="auto">{session.device}</bdi> : null}
                 {session.current ? <span> — هذا الجهاز</span> : null}
+                <Button
+                  action="quiet"
+                  className="micro-session-revoke"
+                  disabled={busyId === session.id || busy}
+                  onClick={() => void revokeOne(session)}
+                >
+                  {busyId === session.id
+                    ? "جارٍ السحب…"
+                    : session.current
+                      ? "اخرج من هذا الجهاز"
+                      : "اسحب هذا الجهاز"}
+                </Button>
               </li>
             ))}
           </ul>

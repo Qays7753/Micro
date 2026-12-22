@@ -40,7 +40,7 @@ import { processMarketFreshness } from "../application/market/freshness.ts";
  */
 function deliveryV2Gated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    const access = await deliveryV2Access(ctx.env.DB, auth.email);
+    const access = await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId);
     if (!access.enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
@@ -61,7 +61,7 @@ export async function getDeliveryV2State(
 ): Promise<Response> {
   const [settings, access] = await Promise.all([
     readDeliveryV2Settings(db),
-    deliveryV2Access(db, auth?.email ?? null),
+    deliveryV2Access(db, auth?.email ?? null, auth?.identityId),
   ]);
   // `enabled` is THIS account's effective state (public flag OR allowlist);
   // `publicEnabled` stays the owner's switch, so the client can never infer

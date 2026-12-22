@@ -139,6 +139,10 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "notify.a.evidence_expiry_batch": "تنتهي وثائق {N} سائقين هذا الأسبوع.",
   // ─── إشعار التجربة (G-05) ───
   "notify.test.title": "إشعار تجربة",
+  /* أمر ما قبل الإطلاق 4.6 (SYS-23): إشعار الأمان الشخصي — داخل التطبيق
+   * فقط (بلا أي إرسال بريدي). */
+  "notify.security.new_device":
+    "دخول جديد إلى حسابك من {الجهاز}. إن لم تكن أنت، راجع جلسات الأجهزة في ملف حسابك.",
   "notify.test.body": "هذا إشعار تجربة من Micro. إن وصلك، فالإشعارات تعمل.",
   // ─── §13.1 مسؤولية Micro ───
   "responsibility.text":

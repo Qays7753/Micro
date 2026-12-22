@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "3e26f2ece6cee973952a6148e24c5a4c37ee25e0",
+  "head": "437c8e325d00e1544d32a6bd72e0ffa684811a00",
   "pages": {
     "total": 127,
     "map": {
@@ -953,6 +953,7 @@
         "citations": [],
         "curated": [
           "apps/prototype-web/client/src/application/security/retireLocalLockRecord.test.ts",
+          "apps/prototype-web/client/src/components/profile/DeviceSessions.security.dom.test.tsx",
           "scripts/security/braces-elimination/braces-elimination.parity.test.mjs",
           "scripts/security/braces-elimination/capture-baseline.mjs",
           "scripts/security/braces-elimination/harness-lib.mjs",

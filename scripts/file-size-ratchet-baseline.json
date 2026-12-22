@@ -707,6 +707,10 @@
       "nbLoc": 541,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/api/auth.ts": {
+      "nbLoc": 488,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/api/delivery.ts": {
       "nbLoc": 785,
       "band": "WATCH"

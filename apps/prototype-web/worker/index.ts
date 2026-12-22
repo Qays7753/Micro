@@ -15,6 +15,7 @@ import { runDeliveryScheduledTick } from "./application/delivery/scheduledTask.t
 import { processMarketFreshness } from "./application/market/freshness.ts";
 import { sweepDeletedListingMedia } from "./application/market/mediaSweep.ts";
 import { sweepDeletedAccountMedia } from "./application/account/mediaSweep.ts";
+import { sweepDeadSessions } from "./application/account/sessionCleanup.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -116,6 +117,9 @@ export default {
       /* أمر ما قبل الإطلاق 4.4 (SYS-78): وسائط الحساب المحذوف غير
        * المشتركة بعد 30 يومًا من deleted_at — دفعة محدودة كل نبضة. */
       await sweepDeletedAccountMedia(runtimeEnv, db, Date.now());
+      /* أمر ما قبل الإطلاق 4.6 (SYS-81): الجلسات الميتة بعد 90 يومًا
+       * تغادر — دفعة محدودة كل نبضة. */
+      await sweepDeadSessions(db, Date.now());
     } finally {
       await endDb(db);
     }

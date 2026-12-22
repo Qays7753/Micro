@@ -27,12 +27,14 @@ export interface AuthenticatedContext {
   isAdmin: boolean;
 }
 
-/** Create a session row; returns the opaque cookie token. */
+/** Create a session row; returns the opaque cookie token and the session id
+ * (أمر ما قبل الإطلاق 4.6 — SYS-22/82: المعرّف يربط حدث الدخول بجهازه في
+ * سجل التدقيق، فتعرف قائمة الأجهزة وصف كل جلسة). */
 export async function createSession(
   db: Db,
   identityId: string,
   now: number,
-): Promise<{ token: string; expiresAt: number }> {
+): Promise<{ token: string; expiresAt: number; sessionId: string }> {
   const token = randomToken(32);
   const sessionId = randomToken(12);
   const expiresAt = now + SESSION_TTL_MS;
@@ -42,7 +44,7 @@ export async function createSession(
     )
     .bind(sessionId, identityId, await sha256Hex(token), now, expiresAt)
     .run();
-  return { token, expiresAt };
+  return { token, expiresAt, sessionId };
 }
 
 /** Resolve the session cookie token to an identity + admin flag. */
@@ -93,12 +95,16 @@ export async function revokeSession(db: Db, token: string | undefined, now: numb
     .run();
 }
 
-/** A device session as shown to its owner (never the token, only metadata). */
+/** A device session as shown to its owner (never the token, only metadata).
+ * أمر ما قبل الإطلاق 4.6 (SYS-82): وصف الجهاز المختصر من حدث الدخول
+ * المقترن (متصفح · نظام — لا IP ولا UA خام)، أو null للجلسات الأقدم من
+ * هذه الدفعة (لا وصف مخزّن لها فلا يُخترع). */
 export interface DeviceSessionView {
   sessionId: string;
   createdAt: number;
   expiresAt: number;
   current: boolean;
+  device: string | null;
 }
 
 /**
@@ -121,12 +127,42 @@ export async function listActiveSessions(
     )
     .bind(identityId, now)
     .all<Record<string, unknown>>();
-  return rows.results.map(row => ({
-    sessionId: String(row.id),
-    createdAt: Number(row.created_at),
-    expiresAt: Number(row.expires_at),
-    current: currentHash !== null && String(row.token_hash) === currentHash,
-  }));
+  if (rows.results.length === 0) return [];
+  /* أمر ما قبل الإطلاق 4.6 (SYS-82): وصف كل جلسة من حدث الدخول المقترن
+   * به (meta.sessionId = معرّف الجلسة) — بلا عمود جديد ولا هجرة (أمر
+   * المالك: 0039 فقط)، فسجل التدقيق الملحقي هو حامل الوصف المختصر. */
+  const placeholders = rows.results.map(() => "?").join(", ");
+  const deviceRows = await db
+    .prepare(
+      "SELECT meta_json FROM network_audit_event e " +
+        "WHERE e.actor_identity_id = ? AND e.action IN ('signin', 'signin_bootstrap_admin') " +
+        `AND (e.meta_json::json)->>'sessionId' IN (${placeholders}) ` +
+        "ORDER BY e.created_at DESC",
+    )
+    .bind(identityId, ...rows.results.map(row => String(row.id)))
+    .all<Record<string, unknown>>();
+  const deviceBySession = new Map<string, string>();
+  for (const row of deviceRows.results) {
+    if (row.meta_json === null || row.meta_json === undefined) continue;
+    try {
+      const meta = JSON.parse(String(row.meta_json)) as { sessionId?: unknown; device?: unknown };
+      if (typeof meta.sessionId === "string" && typeof meta.device === "string") {
+        if (!deviceBySession.has(meta.sessionId)) deviceBySession.set(meta.sessionId, meta.device);
+      }
+    } catch {
+      /* meta غير قابل للتفكيك — سجل تاريخي؛ يبقى الوصف null. */
+    }
+  }
+  return rows.results.map(row => {
+    const sessionId = String(row.id);
+    return {
+      sessionId,
+      createdAt: Number(row.created_at),
+      expiresAt: Number(row.expires_at),
+      current: currentHash !== null && String(row.token_hash) === currentHash,
+      device: deviceBySession.get(sessionId) ?? null,
+    };
+  });
 }
 
 /**
@@ -140,6 +176,26 @@ export async function revokeAllSessions(db: Db, identityId: string, now: number)
     .bind(now, identityId)
     .run();
   return Number(result.meta.changes ?? 0);
+}
+
+/**
+ * أمر ما قبل الإطلاق 4.6 (SYS-22): سحب جلسة جهاز واحد — جلسات الهوية
+ * نفسها فقط (شرط identity_id في التحديث نفسه: معرّف جهاز غيرك لا يعنيك
+ * فلا يُبطَل أبدًا)، والملغاة سابقًا لا تتغير (صفر تغييرات = 404 صادقة
+ * كنمط findOwnProject — لا كشف وجود جلسات الغير). */
+export async function revokeSessionById(
+  db: Db,
+  identityId: string,
+  sessionId: string,
+  now: number,
+): Promise<boolean> {
+  const result = await db
+    .prepare(
+      "UPDATE network_session SET revoked_at = ? WHERE id = ? AND identity_id = ? AND revoked_at IS NULL",
+    )
+    .bind(now, sessionId, identityId)
+    .run();
+  return Number(result.meta.changes ?? 0) > 0;
 }
 
 /** Upsert the identity after a validated Google sign-in; returns its id. */

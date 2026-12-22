@@ -61,7 +61,7 @@ import { getDriverState } from "../application/delivery/driverStateViews.ts";
 /** Fail-closed flag + session wrapper (the 2أ posture). */
 function driverGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
+    if (!(await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
     return handler(ctx, auth);

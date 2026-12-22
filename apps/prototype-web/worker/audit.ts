@@ -132,13 +132,21 @@ export const DELIVERY_V2_NOTIFICATION_TYPES = [
   "dv2_test",
 ] as const;
 
+/* أمر ما قبل الإطلاق 4.6 (SYS-23): عائلة إشعارات الأمان الشخصي — «دخول
+ * من جهاز جديد» داخل التطبيق فقط (بلا أي إرسال بريدي). إضافة نوع حدث
+ * مؤرخة كما يشترط عقد 19 المغلق. */
+export const SECURITY_NOTIFICATION_TYPES = ["security_new_device_signin"] as const;
+
 export type NotificationType =
-  (typeof MARKET_NOTIFICATION_TYPES)[number] | (typeof DELIVERY_V2_NOTIFICATION_TYPES)[number];
+  | (typeof MARKET_NOTIFICATION_TYPES)[number]
+  | (typeof DELIVERY_V2_NOTIFICATION_TYPES)[number]
+  | (typeof SECURITY_NOTIFICATION_TYPES)[number];
 
 export function isNotificationType(value: string): value is NotificationType {
   return (
     (MARKET_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
-    (DELIVERY_V2_NOTIFICATION_TYPES as readonly string[]).includes(value)
+    (DELIVERY_V2_NOTIFICATION_TYPES as readonly string[]).includes(value) ||
+    (SECURITY_NOTIFICATION_TYPES as readonly string[]).includes(value)
   );
 }
 

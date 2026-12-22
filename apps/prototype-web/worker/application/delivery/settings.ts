@@ -157,11 +157,24 @@ export interface DeliveryV2Access {
 
 /**
  * THE ONE shared decision point for every delivery v2 route (المهمة 5):
- * the public flag OR the signed-in account's email in the tester allowlist
- * (case-insensitive). Guests have no email, so they never pass the allowlist.
- * All v2 gating wrappers call this function — there is no second decision.
+ * the public flag OR the signed-in account in the tester allowlist. Guests
+ * never pass the allowlist. All v2 gating wrappers call this function — there
+ * is no second decision.
+ *
+ * أمر ما قبل الإطلاق 4.6 (SYS-27): القائمة تُطابق بالهوية لا بسلسلة
+ * البريد وحدها — بريد المختبِر المُدرج يُحل إلى هوياته الحية (network_
+ * identity)، والمُختبِر هو الهوية نفسها لا أي حساب يحمل البريد لاحقًا.
+ * الحد الموثق (لا يُدَّعى غيره): الإدخال مفتاحه نص بريد يديره المالك؛
+ * بريد المختبِر نفسه لو تغيّر (دخول Google ببريد جديد) خرج من القائمة
+ * حتى يحدّثها المالك — لا تتبع لتاريخ البريد في هذه المرحلة التجريبية،
+ * وإعادة إسناد مزوّد البريد لحساب آخر لا يمنح الوصول ما دام الحل يجري
+ * على الصفوف الحية وقت الفحص.
  */
-export async function deliveryV2Access(db: Db, email: string | null): Promise<DeliveryV2Access> {
+export async function deliveryV2Access(
+  db: Db,
+  email: string | null,
+  identityId?: string,
+): Promise<DeliveryV2Access> {
   const [publicEnabled, rawTesters] = await Promise.all([
     getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
     getSetting<unknown>(db, "delivery_v2_testers", DEFAULTS.testers),
@@ -169,6 +182,17 @@ export async function deliveryV2Access(db: Db, email: string | null): Promise<De
   if (publicEnabled) return { enabled: true, publicEnabled: true, source: "flag" };
   const normalized = email === null ? null : email.trim().toLowerCase();
   if (normalized !== null && normalized.length > 0 && readTesterEmails(rawTesters).includes(normalized)) {
+    if (identityId !== undefined && identityId.length > 0) {
+      /* مطابقة الهوية: البريد المُدرج يجب أن يكون بريد هذه الهوية الحالي
+       * فعلاً — سلسلة البريد وحدها ليست جواز مرور. */
+      const identityRow = await db
+        .prepare("SELECT COUNT(*) AS n FROM network_identity WHERE id = ? AND LOWER(email) = ?")
+        .bind(identityId, normalized)
+        .first<{ n: number }>();
+      if (identityRow === null || Number(identityRow.n ?? 0) === 0) {
+        return { enabled: false, publicEnabled: false, source: "none" };
+      }
+    }
     return { enabled: true, publicEnabled: false, source: "allowlist" };
   }
   return { enabled: false, publicEnabled: false, source: "none" };

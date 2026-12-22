@@ -11,6 +11,8 @@ import {
   googleCallback,
   googleStart,
   health,
+  revokeOneDeviceSession,
+  securityLog,
   sessionInfo,
   signOut,
   signOutAll,
@@ -142,6 +144,16 @@ export function buildRouter(): ApiRouter {
   // sessions and the server-side "sign out all devices". The list is a
   // metadata-only read; signout-all is a consequential audited command.
   router.get("api/auth/sessions", async ctx => deviceSessions(ctx.env.DB, ctx.request));
+  // أمر ما قبل الإطلاق 4.6 (SYS-22/23/82): سحب جلسة جهاز واحد والسجل
+  // الأمني الشخصي — جلسات الهوية نفسها فقط وحقول آمنة حصرًا.
+  router.delete(
+    "api/auth/sessions/:id",
+    command(
+      "session-revoke",
+      authedRoute((ctx, auth) => revokeOneDeviceSession(ctx.env.DB, ctx, auth)),
+    ),
+  );
+  router.get("api/auth/security-log", async ctx => securityLog(ctx.env.DB, ctx.request));
   router.post(
     "api/auth/signout-all",
     command("signout-all", async ctx => signOutAll(ctx.env.DB, ctx)),

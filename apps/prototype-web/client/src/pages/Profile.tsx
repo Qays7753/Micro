@@ -19,6 +19,7 @@ import { useReturnPath } from "@/app/useReturnNavigation";
 import { ManageOnlineSection } from "@/components/profile/ManageOnlineSection";
 import { CreateProjectCard } from "@/components/profile/CreateProjectCard";
 import { DeviceSessionsSection } from "@/components/profile/DeviceSessionsSection";
+import { SecurityLogSection } from "@/components/profile/SecurityLogSection";
 import { PushNotificationsSection } from "@/components/profile/PushNotificationsSection";
 import { RolesSection } from "@/components/profile/RolesSection";
 /* 4ج — شرط الإطلاق: حذف الحساب (الأشد تدميراً أخيراً في قسم الحساب). */
@@ -272,6 +273,9 @@ export default function Profile() {
               <ManageOnlineSection />
               {/* W1 (EX-D24 — قرار أ-7/G06): جلسات الأجهزة وإبطالها الخادمي. */}
               <DeviceSessionsSection onSignedOut={() => void refresh()} />
+              {/* أمر ما قبل الإطلاق 4.6 (SYS-23/82): السجل الأمني الشخصي —
+                  أحداث الدخول والخروج والجهاز الجديد بحقول آمنة فقط. */}
+              <SecurityLogSection />
               {/* Wave 3 (قرار د-6/G09): تنبيهات Web Push أفضل جهد — تسجيل
                * الجهاز وشرح الآيفون وحالات الرفض، بلا ادعاء وصول أبدًا. */}
               <PushNotificationsSection />

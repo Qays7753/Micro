@@ -35,12 +35,15 @@ export async function fetchSession(signal?: AbortSignal): Promise<NetworkSession
   return apiFetch<NetworkSession>("/api/auth/session", { signal });
 }
 
-/** جلسة جهاز واحدة كما يحسبها الخادم — بيانات وصفية فقط، لا رمز أبدًا. */
+/** جلسة جهاز واحدة كما يحسبها الخادم — بيانات وصفية فقط، لا رمز أبدًا.
+ * أمر ما قبل الإطلاق 4.6 (SYS-82): وصف الجهاز المختصر «متصفح · نظام» من
+ * الخادم (بلا IP ولا UA خام) أو null للجلسات الأقدم من هذه الدفقة. */
 export interface DeviceSession {
   id: string;
   createdAt: number;
   expiresAt: number;
   current: boolean;
+  device: string | null;
 }
 
 /**
@@ -110,6 +113,37 @@ export async function subscribeDeviceForPush(publicKey: string): Promise<{
   })) as { endpoint: string; toJSON?: () => { endpoint?: string; keys?: Record<string, unknown> } };
   const json = subscription.toJSON?.();
   return { endpoint: subscription.endpoint, keys: json?.keys ?? {} };
+}
+
+/**
+ * أمر ما قبل الإطلاق 4.6 (SYS-22): سحب جلسة جهاز واحد — جلسات الحساب
+ * نفسه فقط خادميًا؛ سحب الجلسة الحالية يخلي الكوكي فيجب إعادة قراءة
+ * حالة الجلسة (غير مسجل).
+ */
+export async function revokeDeviceSession(sessionId: string): Promise<{ current: boolean }> {
+  return apiFetch<{ ok: boolean; current: boolean }>(`/api/auth/sessions/${encodeURIComponent(sessionId)}`, {
+    method: "DELETE",
+  });
+}
+
+/** حدث واحد من السجل الأمني الشخصي (أمر ما قبل الإطلاق 4.6 — SYS-23):
+ * نوع مشتق ووقت ووصف الجهاز المختصر إن وُجد — حقول آمنة فقط من الخادم. */
+export interface SecurityLogEvent {
+  kind: "signin" | "signout" | "new_device" | "deleted";
+  at: number;
+  device: string | null;
+}
+
+/** قراءة السجل الأمني الشخصي (أحدث 50 حدثًا). */
+export async function fetchSecurityLog(signal?: AbortSignal): Promise<SecurityLogEvent[]> {
+  const body = await apiFetch<{ events?: SecurityLogEvent[] }>("/api/auth/security-log", { signal });
+  if (!Array.isArray(body?.events)) {
+    throw new ApiError(502, {
+      code: "malformed_security_log_response",
+      message: "تعذر قراءة سجل الأمان الآن — أعد المحاولة.",
+    });
+  }
+  return body.events;
 }
 
 /**

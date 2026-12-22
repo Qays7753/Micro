@@ -130,6 +130,8 @@ export const DL_STRING_KEYS = [
   "notify.a.evidence_expiry_batch",
   // §12 — إشعار التجربة (G-05)
   "notify.test.title",
+  /* أمر ما قبل الإطلاق 4.6 (SYS-23): إشعار الأمان الشخصي — جهاز جديد. */
+  "notify.security.new_device",
   "notify.test.body",
   // §13.1 — مسؤولية Micro
   "responsibility.text",

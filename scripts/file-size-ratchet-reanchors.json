@@ -19751,6 +19751,101 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.3",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-authApi",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-22/23/82): وصف الجهاز عند الدخول وكشف الجهاز الجديد وإشعاره، ومسارا سحب جلسة جهاز واحد (DELETE /auth/sessions/:id) والسجل الأمني الشخصي (GET /auth/security-log) بحقول آمنة حصرًا",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (SYS-22, 23, 82, 22/12/2026) — per-device session revoke, device description, new-device notification, personal security log; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-routes",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 441,
+        "band": "WATCH"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-22/23): توصيل مسارَي سحب جلسة الجهاز الواحد والسجل الأمني الشخصي خلف فحص الجلسة",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (22/12/2026) — wiring the two new personal-security routes; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-notificationTexts",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 267,
+        "band": "NORMAL"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-23): عرض إشعار الأمان الشخصي «دخول من جهاز جديد» بمفتاح كتالوج موثق ومتغير الجهاز — داخل الشريط NORMAL",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (SYS-23, 22/12/2026) — in-app new-device notification rendering; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-ar-security-note",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1492,
+        "band": "SPLIT_NOW"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-23): نص كتالوج إشعار الأمن الشخصي «دخول من جهاز جديد» بمتغير الجهاز — مفتاح واحد موثق",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (SYS-23, 22/12/2026) — the new-device security notification catalog string; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-keys-security-note",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1446,
+        "band": "SPLIT_NOW"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-23): مفتاح notify.security.new_device في العد الكنوني — مفتاح واحد موثق",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (SYS-23, 22/12/2026) — the new-device security notification catalog key; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

@@ -20,8 +20,11 @@ import {
   resolveSession,
   revokeAllSessions,
   revokeSession,
+  revokeSessionById,
   upsertIdentity,
 } from "../auth/session.ts";
+import { describeDevice } from "../auth/device.ts";
+import { notify } from "../audit.ts";
 import { driverStatus, listWorkspaceMemberships, vendorStatus } from "../authorization.ts";
 import { audit } from "../audit.ts";
 import { nowMs } from "../clock.ts";
@@ -30,8 +33,16 @@ import { newId, type Db } from "../db/db.ts";
 import { enforceRate, ipBucketKey, minuteBucket, rateLimits } from "../ratelimit.ts";
 import { apiBindingsConfigured, type Env } from "../env.ts";
 import type { RuntimeEnv } from "../db/db.ts";
-import { clearedSessionCookie, errorResponse, jsonResponse, parseCookies, sessionCookie } from "../http.ts";
+import {
+  clearedSessionCookie,
+  errorResponse,
+  HttpError,
+  jsonResponse,
+  parseCookies,
+  sessionCookie,
+} from "../http.ts";
 import type { RouteContext } from "../router.ts";
+import type { AuthenticatedContext } from "../auth/session.ts";
 
 export const SESSION_COOKIE = "micro_session";
 
@@ -258,7 +269,26 @@ export async function googleCallback(
       now,
     );
   }
-  const { token, expiresAt } = await createSession(db, identityId, now);
+  /* أمر ما قبل الإطلاق 4.6 (SYS-82/23): وصف الجهاز المختصر من User-Agent
+   * (متصفح · نظام — لا IP ولا UA خام يُخزَّن أبدًا)، يرتبط بالجلسة في
+   * حدث الدخول (meta.sessionId) فتعرفه قائمة الأجهزة والسجل الأمني. */
+  const device = describeDevice(ctxRequest.headers.get("user-agent"));
+  const { token, expiresAt, sessionId } = await createSession(db, identityId, now);
+  /* (SYS-23) جهاز جديد = وصف لم يظهر قط في دخول سابق لهذه الهوية (سجل
+   * التدقيق هو تاريخ الأجهزة — لا جدول جديد ولا هجرة). أول دخول على
+   * الإطلاق جهاز جديد بطبيعته. الإشعار داخل التطبيق فقط — لا بريد. */
+  let newDevice = false;
+  if (device !== null) {
+    const seenDevice = await db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM network_audit_event e " +
+          "WHERE e.actor_identity_id = ? AND e.created_at < ? AND e.action IN ('signin', 'signin_bootstrap_admin') " +
+          "AND (e.meta_json::json)->>'device' = ?",
+      )
+      .bind(identityId, now, device)
+      .first<{ n: number }>();
+    newDevice = Number(seenDevice?.n ?? 0) === 0;
+  }
   await audit(
     db,
     {
@@ -267,9 +297,23 @@ export async function googleCallback(
       objectType: "network_identity",
       objectId: identityId,
       result: "success",
+      meta: { device, sessionId, newDevice },
     },
     now,
   );
+  if (newDevice) {
+    await notify(
+      db,
+      {
+        identityId,
+        type: "security_new_device_signin",
+        targetPath: "/profile",
+        payload: { device },
+        idempotencyKey: `new-device:${sessionId}`,
+      },
+      now,
+    );
+  }
   const maxAge = Math.max(1, Math.floor((expiresAt - now) / 1000));
   return new Response(null, {
     status: 302,
@@ -325,6 +369,9 @@ export async function deviceSessions(db: Db, request: Request): Promise<Response
       createdAt: session.createdAt,
       expiresAt: session.expiresAt,
       current: session.current,
+      /* أمر ما قبل الإطلاق 4.6 (SYS-82): الوصف المختصر أو null للجلسات
+       * الأقدم من هذه الدفقة — لا وصف مخترع. */
+      device: session.device,
     })),
   });
 }
@@ -356,6 +403,101 @@ export async function signOutAll(db: Db, ctx: RouteContext): Promise<Response> {
     status: 200,
     headers: { "content-type": "application/json; charset=utf-8", "set-cookie": clearedSessionCookie() },
   });
+}
+
+/**
+ * أمر ما قبل الإطلاق 4.6 (SYS-22): DELETE /api/auth/sessions/:id — سحب جلسة
+ * جهاز واحد. جلسات الهوية نفسها فقط (شرط identity_id داخل التحديث)؛
+ * معرّف جلسة غير موجود أو لغيرك أو ملغاة سابقًا → 404 واحدة صادقة (لا
+ * كشف). سحب الجلسة الحالية يُخلي كوكي هذه الجلسة أيضًا (خروج هذا الجهاز).
+ * فعل مُدقَّق كسحب كل الأجهزة.
+ */
+export async function revokeOneDeviceSession(
+  db: Db,
+  ctx: RouteContext,
+  auth: AuthenticatedContext,
+): Promise<Response> {
+  const sessionId = ctx.params.id ?? "";
+  if (sessionId.length === 0 || sessionId.length > 64) {
+    throw new HttpError(400, "bad_request", { field: "sessionId" });
+  }
+  const revoked = await revokeSessionById(db, auth.identityId, sessionId, nowMs());
+  if (!revoked) throw new HttpError(404, "not_found", { reason: "session_not_found" });
+  await audit(
+    db,
+    {
+      actorIdentityId: auth.identityId,
+      action: "session_revoked",
+      objectType: "network_session",
+      objectId: sessionId,
+      result: "success",
+    },
+    nowMs(),
+  );
+  /* هل المسحوب هو جلسة هذا الطلب نفسها؟ — أخلِ الكوكي (خروج هذا الجهاز). */
+  const token = cookieToken(ctx.request);
+  if (token !== undefined) {
+    const row = await db
+      .prepare("SELECT token_hash FROM network_session WHERE id = ?")
+      .bind(sessionId)
+      .first<{ token_hash: string }>();
+    if (row !== null && row.token_hash === (await sha256Hex(token))) {
+      return new Response(JSON.stringify({ ok: true, current: true }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "set-cookie": clearedSessionCookie(),
+        },
+      });
+    }
+  }
+  return jsonResponse({ ok: true, current: false });
+}
+
+/** أحداث السجل الأمني الشخصي كما تُعرض لصاحبها (أمر ما قبل الإطلاق 4.6 —
+ * SYS-23/82): دخول وخروج وجهاز جديد وحذف الحساب — حقول آمنة فقط (الفعل
+ * مشتقًّا إلى نوعه، الوقت، ووصف الجهاز المختصر إن وُجد). لا IP ولا UA خام
+ * ولا بريد ولا حمولة. أحدث 50 حدثًا. */
+const SECURITY_LOG_ACTIONS: Record<string, "signin" | "signout" | "deleted"> = {
+  signin: "signin",
+  signin_bootstrap_admin: "signin",
+  signout: "signout",
+  signout_all_devices: "signout",
+  session_revoked: "signout",
+  account_deleted: "deleted",
+};
+
+export async function securityLog(db: Db, request: Request): Promise<Response> {
+  const auth = await resolveSession(db, cookieToken(request), nowMs());
+  if (!auth) return errorResponse("unauthorized", 401);
+  const rows = await db
+    .prepare(
+      "SELECT action, created_at, meta_json FROM network_audit_event " +
+        "WHERE actor_identity_id = ? AND action IN ('signin', 'signin_bootstrap_admin', 'signout', 'signout_all_devices', 'session_revoked', 'account_deleted') " +
+        "ORDER BY created_at DESC, id DESC LIMIT 50",
+    )
+    .bind(auth.identityId)
+    .all<Record<string, unknown>>();
+  const events = rows.results.map(row => {
+    let device: string | null = null;
+    let newDevice = false;
+    if (row.meta_json !== null && row.meta_json !== undefined) {
+      try {
+        const meta = JSON.parse(String(row.meta_json)) as { device?: unknown; newDevice?: unknown };
+        if (typeof meta.device === "string" && meta.device.length > 0) device = meta.device;
+        newDevice = meta.newDevice === true;
+      } catch {
+        /* سجل تاريخي بلا meta قابلة للتفكيك — بلا وصف. */
+      }
+    }
+    const action = String(row.action);
+    const kind =
+      newDevice && SECURITY_LOG_ACTIONS[action] === "signin"
+        ? "new_device"
+        : (SECURITY_LOG_ACTIONS[action] ?? "signin");
+    return { kind, at: Number(row.created_at), device };
+  });
+  return jsonResponse({ events });
 }
 
 export async function sessionTokenHash(token: string): Promise<string> {

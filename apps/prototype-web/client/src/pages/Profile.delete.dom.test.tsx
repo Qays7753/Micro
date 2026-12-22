@@ -61,6 +61,10 @@ const serviceMocks = vi.hoisted(() => ({
   confirmManageLink: vi.fn(),
   unlinkManage: vi.fn(),
   fetchDeviceSessions: vi.fn(),
+  /* أمر ما قبل الإطلاق 4.6: السجل الأمني الشخصي — يُهذَّى في هذه الاختبارات
+   * حتى لا يضيف قسمٌ حقيقي فاشل (بلا خادم في jsdom) تنبيهًا/زرًا ثانيًا
+   * يكسر getByRole الأحادي لأسطح أخرى في نفس الصفحة. */
+  fetchSecurityLog: vi.fn(),
   signOutAllDevices: vi.fn(),
   registerPushSubscription: vi.fn(),
   removePushSubscription: vi.fn(),
@@ -82,6 +86,7 @@ vi.mock("@/application/network", async importOriginal => {
     confirmManageLink: serviceMocks.confirmManageLink,
     unlinkManage: serviceMocks.unlinkManage,
     fetchDeviceSessions: serviceMocks.fetchDeviceSessions,
+    fetchSecurityLog: serviceMocks.fetchSecurityLog,
     signOutAllDevices: serviceMocks.signOutAllDevices,
     registerPushSubscription: serviceMocks.registerPushSubscription,
     removePushSubscription: serviceMocks.removePushSubscription,
@@ -171,6 +176,7 @@ beforeEach(() => {
   serviceMocks.fetchDeviceSessions
     .mockReset()
     .mockResolvedValue([{ id: "s1", createdAt: Date.now(), expiresAt: Date.now() + 1000, current: true }]);
+  serviceMocks.fetchSecurityLog.mockReset().mockResolvedValue([]);
   serviceMocks.signOutAllDevices.mockReset();
   serviceMocks.cancelSupplierDraft.mockReset();
   serviceMocks.cancelDriverDraft.mockReset();
