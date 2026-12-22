@@ -19865,6 +19865,25 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6 (إصلاح text-density)",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-5-1-2026-12-23-authApi-health-probe",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 509,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.1 (SYS-34 وامتداده): فحص القاعدة الحقيقي في /api/health — SELECT 1 بحد زمني 1500ms (لا تعليق النبضة على قاعدة متعطلة)؛ الفشل أو التجاوز 503 db_unavailable بلا أي تفاصيل (لا كشف بنية الخطأ ولا نصه أبدًا)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.1 (SYS-34 extension, 23/12/2026) — the health endpoint gains a real DB probe with a bounded timeout",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.1",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

@@ -50,14 +50,36 @@ function cookieToken(request: Request): string | undefined {
   return parseCookies(request.headers.get("cookie")).get(SESSION_COOKIE);
 }
 
+/** حد فحص القاعدة في health — لا يعلّق النبضة على قاعدة متعطلة. */
+const HEALTH_DB_PROBE_TIMEOUT_MS = 1500;
+
 /** GET /api/health — honest configuration state (no resource claims).
  * أمر ما قبل الإطلاق 4.5 (SYS-77): مؤشر إقلاع أول مدير — هل ضُبط بريد
  * BOOTSTRAP_OWNER_EMAIL أصلًا (configured) أم غاب (missing: النظام بلا
- * سبيل منح إدارة إطلاقًا). البريد نفسه لا يظهر أبدًا — الحالة فقط. */
-export function health(env: RuntimeEnv<Env>): Response {
+ * سبيل منح إدارة إطلاقًا). البريد نفسه لا يظهر أبدًا — الحالة فقط.
+ * أمر ما قبل الإطلاق 5.1 (SYS-34): فحص القاعدة الحقيقي — SELECT 1 بحد
+ * زمني؛ الفشل أو التجاوز 503 db_unavailable بلا أي تفاصيل (لا كشف بنية
+ * الخطأ ولا نصه أبدًا). */
+export async function health(env: RuntimeEnv<Env>): Promise<Response> {
   const googleConfigured = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
   const bootstrapConfigured =
     typeof env.BOOTSTRAP_OWNER_EMAIL === "string" && env.BOOTSTRAP_OWNER_EMAIL.length > 0;
+  let dbAlive = false;
+  if (Boolean(env.DB)) {
+    try {
+      dbAlive = await Promise.race([
+        env.DB.prepare("SELECT 1 AS ok")
+          .first()
+          .then(() => true),
+        new Promise<boolean>(resolve => setTimeout(() => resolve(false), HEALTH_DB_PROBE_TIMEOUT_MS)),
+      ]);
+    } catch {
+      dbAlive = false;
+    }
+  }
+  if (!dbAlive) {
+    return errorResponse("db_unavailable", 503);
+  }
   return jsonResponse({
     status: "ok",
     api: "micro-network/1",
