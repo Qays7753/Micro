@@ -19658,6 +19658,42 @@
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.5; SYS-70, D-012",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-3-6-2026-12-22-driverDirectory",
+      "path": "apps/prototype-web/worker/application/delivery/driverDirectory.ts",
+      "from": {
+        "nbLoc": 513,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 537,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.6 (SYS-73): تحميل الملفات والخطوط والمركبات لكل المرشحين بدفعات IN محددة بدل استعلام لكل سائق، وسقف نتيجة بعد الفلترة (delivery.directory_result_cap)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.6 (SYS-73, 22/12/2026) — the directory batch loads and the result cap; this entry is part of the 3.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.6; SYS-73",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-6-2026-12-22-driverStateViews",
+      "path": "apps/prototype-web/worker/application/delivery/driverStateViews.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 424,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.6 (SYS-73): دخول ملف قراءات حالة السائق شريط المراجعة بجلب الدفعات المجمعة (loadProfileRows وloadRoutesForDrivers بترتيب IN محدود) — صف جرد مؤرخ بالقيمة الحية عند رأس 3.6",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.6 (SYS-73, 22/12/2026) — the directory batch loads and the result cap; this entry is part of the 3.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.6; SYS-73",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

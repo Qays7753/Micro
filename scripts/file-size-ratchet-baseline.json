@@ -167,6 +167,10 @@
       "nbLoc": 519,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/application/market/marketFilters.ts": {
+      "nbLoc": 421,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/application/owner/ownerProfileService.ts": {
       "nbLoc": 109,
       "band": "NORMAL"
@@ -451,6 +455,10 @@
       "nbLoc": 216,
       "band": "NORMAL"
     },
+    "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx": {
+      "nbLoc": 413,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx": {
       "nbLoc": 346,
       "band": "NORMAL"
@@ -691,6 +699,10 @@
       "nbLoc": 487,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/api/adminSearch.ts": {
+      "nbLoc": 550,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/api/ask.ts": {
       "nbLoc": 541,
       "band": "WATCH"
@@ -775,6 +787,10 @@
       "nbLoc": 513,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/application/delivery/driverStateViews.ts": {
+      "nbLoc": 424,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/application/delivery/executionRules.ts": {
       "nbLoc": 433,
       "band": "WATCH"
@@ -810,6 +826,10 @@
     "apps/prototype-web/worker/authorization.ts": {
       "nbLoc": 391,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/worker/domain/marketQuery.ts": {
+      "nbLoc": 639,
+      "band": "WATCH"
     },
     "apps/prototype-web/worker/routes.delivery.ts": {
       "nbLoc": 418,
@@ -1086,22 +1106,6 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
-    },
-    "apps/prototype-web/worker/api/adminSearch.ts": {
-      "nbLoc": 550,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx": {
-      "nbLoc": 413,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/domain/marketQuery.ts": {
-      "nbLoc": 639,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/market/marketFilters.ts": {
-      "nbLoc": 421,
-      "band": "WATCH"
     }
   }
 }

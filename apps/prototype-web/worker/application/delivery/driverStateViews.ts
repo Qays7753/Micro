@@ -82,7 +82,7 @@ export interface DriverStateView {
   rejectedChangeReason: string | null;
 }
 
-interface ProfileRow {
+export interface ProfileRow {
   id: string;
   identityId: string;
   status: string;
@@ -105,17 +105,13 @@ interface ProfileRow {
   acceptingNew: number;
 }
 
-export async function loadProfileRow(db: Db, driverProfileId: string): Promise<ProfileRow | null> {
-  const row = await db
-    .prepare(
-      "SELECT id, identity_id, status, driver_no, v2_draft_json, v2_submitted_at, v2_resubmitted_at, " +
-        "review_reason, v2_fix_steps_json, suspended_reason, national_id_no, home_governorate, home_area, " +
-        "serving_governorates_json, photo_media_id, full_day_enabled, full_day_price_minor, accepting_new, " +
-        "v2_last_submitted_json FROM driver_profile WHERE id = ?",
-    )
-    .bind(driverProfileId)
-    .first<Record<string, unknown>>();
-  if (row === null) return null;
+const PROFILE_COLUMNS =
+  "id, identity_id, status, driver_no, v2_draft_json, v2_submitted_at, v2_resubmitted_at, " +
+  "review_reason, v2_fix_steps_json, suspended_reason, national_id_no, home_governorate, home_area, " +
+  "serving_governorates_json, photo_media_id, full_day_enabled, full_day_price_minor, accepting_new, " +
+  "v2_last_submitted_json";
+
+function mapProfileRow(row: Record<string, unknown>): ProfileRow {
   const snapshot = parseSnapshot(
     row.v2_last_submitted_json === null || row.v2_last_submitted_json === undefined
       ? null
@@ -170,6 +166,75 @@ export async function loadProfileRow(db: Db, driverProfileId: string): Promise<P
       row.national_id_no === null || row.national_id_no === undefined ? null : String(row.national_id_no),
     acceptingNew: Number(row.accepting_new) === 1 ? 1 : 0,
   };
+}
+
+export async function loadProfileRow(db: Db, driverProfileId: string): Promise<ProfileRow | null> {
+  const row = await db
+    .prepare(`SELECT ${PROFILE_COLUMNS} FROM driver_profile WHERE id = ?`)
+    .bind(driverProfileId)
+    .first<Record<string, unknown>>();
+  if (row === null) return null;
+  return mapProfileRow(row);
+}
+
+/** أمر ما قبل الإطلاق 3.6 (SYS-73): حد الدفعة لكل استعلام IN — دفعات محددة
+ * لا قائمة معاملات بلا سقف. */
+const IN_CHUNK = 200;
+
+function* chunksOf(ids: string[]): Generator<string[]> {
+  for (let i = 0; i < ids.length; i += IN_CHUNK) yield ids.slice(i, i + IN_CHUNK);
+}
+
+/** أمر ما قبل الإطلاق 3.6 (SYS-73): ملفات كل المرشحين بدفعات IN محددة —
+ * بدل استعلام لكل سائق (N+1). نفس خريطة loadProfileRow حرفيًا. */
+export async function loadProfileRows(db: Db, driverProfileIds: string[]): Promise<Map<string, ProfileRow>> {
+  const out = new Map<string, ProfileRow>();
+  for (const chunk of chunksOf(driverProfileIds)) {
+    const placeholders = chunk.map(() => "?").join(", ");
+    const rows = await db
+      .prepare(`SELECT ${PROFILE_COLUMNS} FROM driver_profile WHERE id IN (${placeholders})`)
+      .bind(...chunk)
+      .all<Record<string, unknown>>();
+    for (const row of rows.results) out.set(rowString(row, "id"), mapProfileRow(row));
+  }
+  return out;
+}
+
+/** أمر ما قبل الإطلاق 3.6 (SYS-73): خطوط كل المرشحين بدفعات IN محددة — نفس
+ * ترتيب loadRoutes لكل سائق (created_at). */
+export async function loadRoutesForDrivers(
+  db: Db,
+  driverProfileIds: string[],
+): Promise<Map<string, DriverRouteView[]>> {
+  const out = new Map<string, DriverRouteView[]>();
+  for (const id of driverProfileIds) out.set(id, []);
+  for (const chunk of chunksOf(driverProfileIds)) {
+    const placeholders = chunk.map(() => "?").join(", ");
+    const rows = await db
+      .prepare(
+        "SELECT id, driver_profile_id, from_governorate, to_governorates_json, days_json, pickup_time, paused_week " +
+          `FROM driver_route WHERE driver_profile_id IN (${placeholders}) ORDER BY driver_profile_id, created_at`,
+      )
+      .bind(...chunk)
+      .all<Record<string, unknown>>();
+    for (const row of rows.results) {
+      const driverId = rowString(row, "driver_profile_id");
+      out.set(driverId, [
+        ...(out.get(driverId) ?? []),
+        {
+          id: rowString(row, "id"),
+          fromGovernorate: rowString(row, "from_governorate"),
+          toGovernorates: parseJsonArray(
+            row.to_governorates_json === null ? null : String(row.to_governorates_json),
+          ),
+          days: parseJsonArray(row.days_json === null ? null : String(row.days_json)) as RouteDay[],
+          pickupTime: rowString(row, "pickup_time"),
+          pausedWeek: Number(row.paused_week) === 1,
+        },
+      ]);
+    }
+  }
+  return out;
 }
 
 export function parseJsonArray(raw: string | null): string[] {
