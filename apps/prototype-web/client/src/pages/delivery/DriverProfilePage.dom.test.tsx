@@ -5,7 +5,7 @@
  * «أخرج هذا الأسبوع»، وأسعاره الثلاثة الأولى مع رابط الكل، وتعديل معلق
  * بشريط بانتظار المراجعة.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DriverProfilePage } from "@/pages/delivery/DriverProfilePage";
 
@@ -142,6 +142,61 @@ describe("D-13 ملفي", () => {
     render(<DriverProfilePage />);
     await waitFor(() =>
       expect(screen.getByTestId("d13-pending-change").textContent).toContain("لديك تعديل بانتظار المراجعة"),
+    );
+  });
+
+  /* 6.2 (SYS-43): زر «شارك ملفي» يشارك رابط الملف العام بمشاركة الجهاز —
+   * لا ينقل إلى الإشعارات (كان يفعل قبل 6.2 — سلوك خاطئ أثبته التدقيق). */
+  it("«شارك ملفي» يفتح مشاركة الجهاز برابط ‎/d/1042 ولا ينقل إلى الإشعارات", async () => {
+    const share = vi.fn<(data?: ShareData) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    serviceMocks.fetch.mockResolvedValue(approvedState());
+    render(<DriverProfilePage />);
+    await waitFor(() => expect(screen.getByTestId("d13-share")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("d13-share"));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share).toHaveBeenCalledWith({
+      title: "ملف السائق على Micro",
+      url: `${window.location.origin}/d/1042`,
+    });
+    expect(wouterMocks.navigate).not.toHaveBeenCalledWith("/v2/notifications");
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+  });
+
+  it("المشاركة غائبة ⇒ نسخ الرابط احتياطاً وتأكيد «تم نسخ رابط الملف.»", async () => {
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    serviceMocks.fetch.mockResolvedValue(approvedState());
+    render(<DriverProfilePage />);
+    await waitFor(() => expect(screen.getByTestId("d13-share")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("d13-share"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/d/1042`));
+    await waitFor(() => expect(screen.getByText("تم نسخ رابط الملف.")).toBeTruthy());
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  });
+
+  it("6.8 (SYS-57/59): ورقة «منطقتي» تعدّل محافظات الخدمة من القائمة المسموحة — بلا تغيير تلقائي", async () => {
+    serviceMocks.fetch.mockResolvedValue(approvedState());
+    render(<DriverProfilePage />);
+    fireEvent.click(await screen.findByTestId("d13-area-edit"));
+    const sheet = screen.getByTestId("d13-area-sheet");
+    expect(sheet.textContent).toContain("محافظات الخدمة");
+    /* اختيار صريح: تعطيل عمان وإضافة إربد ثم الحفظ يرسل الجملة كما اختيرت. */
+    fireEvent.click(screen.getByTestId("d13-serving-عمان"));
+    fireEvent.click(screen.getByTestId("d13-serving-إربد"));
+    fireEvent.click(
+      within(screen.getByTestId("d13-area-sheet")).getByRole("button", { name: "احفظ الأسعار" }),
+    );
+    await waitFor(() => {
+      expect(serviceMocks.workArea).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          servingGovernorates: expect.arrayContaining(["إربد"]),
+        }),
+      );
+    });
+    expect(serviceMocks.workArea).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ servingGovernorates: ["عمان"] }),
     );
   });
 });

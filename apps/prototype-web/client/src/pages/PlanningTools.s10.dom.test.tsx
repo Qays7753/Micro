@@ -61,14 +61,14 @@ describe("S10 Tools destination — five tools only (SDF-059)", () => {
 describe("S10 T02 — قيمة ساعة العمل", () => {
   afterEach(() => cleanup());
 
-  it("300 على (20 يومًا × 5 ساعات) ⇒ 3 د.أ للساعة (U030-AC03)", async () => {
+  it("300 على (20 يومًا × 5 ساعات) ⇒ 3 د للساعة (U030-AC03)", async () => {
     render(<HourValue />);
     await typeInto("مقابل عملك في الشهر", "300");
     await typeInto("أيام العمل في الشهر", "20");
     await typeInto("ساعات العمل المنتجة يوميًا", "5");
     fireEvent.click(screen.getByRole("button", { name: "احسب قيمة الساعة" }));
     await screen.findByText(/قيمة ساعة عملك التقديرية/);
-    expect(screen.getByText("3.00")).toBeTruthy();
+    expect(screen.getByText("3.000")).toBeTruthy();
     /* الملاحظة اللازمة: مقابل وقتك فقط — لا يشمل المواد والمصاريف. */
     expect(screen.getByText(/لا يشمل المواد والمصاريف الأخرى/)).toBeTruthy();
   });
@@ -103,7 +103,7 @@ describe("S10 T03 — كمية البيع المطلوبة", () => {
     const resultStrong = coverageLabel.closest("strong");
     expect(resultStrong?.textContent).toContain("50");
     expect(resultStrong?.textContent).toContain("75");
-    expect(screen.getByText(/مساهمة كل وحدة/).textContent).toContain("4.00");
+    expect(screen.getByText(/مساهمة كل وحدة/).textContent).toContain("4.000");
   });
 
   it("السعر ≤ التكلفة ⇒ رسالة صادقة لا عدد مضلل (U030-AC07)", async () => {
@@ -127,9 +127,9 @@ describe("S10 T04 — نصيب المشروع من فاتورة مشتركة", (
     await typeInto("نسبة المشروع من الفاتورة", "25");
     fireEvent.click(screen.getByRole("button", { name: "احسب نصيب المشروع" }));
     await screen.findAllByText(/نصيب المشروع التقديري/);
-    expect(screen.getByText("20.00")).toBeTruthy();
+    expect(screen.getByText("20.000")).toBeTruthy();
     expect(screen.getByText(/الأساس:/).textContent).toContain("25٪ من فاتورة");
-    expect(screen.getByText(/المتبقي/).textContent).toContain("60.00");
+    expect(screen.getByText(/المتبقي/).textContent).toContain("60.000");
     expect(screen.getByText(/لا يُسجل منه أي مصروف/)).toBeTruthy();
   });
 
@@ -140,7 +140,7 @@ describe("S10 T04 — نصيب المشروع من فاتورة مشتركة", (
     await typeInto("استخدام المشروع", "2");
     await typeInto("إجمالي الاستخدام", "8");
     fireEvent.click(screen.getByRole("button", { name: "احسب نصيب المشروع" }));
-    expect(await screen.findByText("20.00")).toBeTruthy();
+    expect(await screen.findByText("20.000")).toBeTruthy();
     expect(screen.getByText(/الأساس:/).textContent).toContain("2");
   });
 });

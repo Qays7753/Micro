@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
+import { claimPageTitle } from "@/app/navigation";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Notice } from "@/components/primitives";
@@ -49,7 +50,7 @@ export default function MarketEditor() {
   const listingId = params.id ?? null;
   const editMode = listingId !== null;
   const search = useSearch();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const { session, signIn } = useNetworkSession();
   const editor = useMarketEditorState(listingId);
   const [categories, setCategories] = useState<BrowseCategoryNodeDto[]>([]);
@@ -71,7 +72,7 @@ export default function MarketEditor() {
   /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
    * شاشة»): عنوان S-05 الثابت — عناوين الخطوات المتغيرة في h1 نفسها. */
   useEffect(() => {
-    document.title = t("mk.doc.editor");
+    claimPageTitle(location, t("mk.doc.editor"));
   }, []);
 
   /* التحميل: الملف والأقسام والمدن وخصائص كل رئيسي — مرة واحدة للجلسة. */

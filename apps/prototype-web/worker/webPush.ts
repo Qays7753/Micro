@@ -24,6 +24,7 @@ import { nowMs } from "./clock.ts";
 import { randomToken } from "./crypto.ts";
 import { newId, type Db } from "./db/db.ts";
 import { HttpError } from "./http.ts";
+import { encryptAes128gcm } from "./webPushPayload.ts";
 
 export type PushAttemptStatus = "skipped_not_configured" | "no_subscription" | "sent" | "failed";
 
@@ -218,7 +219,18 @@ export async function buildVapidAuthorization(
 export interface PushSendInput {
   endpoint: string;
   config: VapidConfig;
-  /** Payload-less push: the service worker's push event carries no data. */
+  /** اشتراك المستلم (مفاتيح p256dh/auth) — يلزم لحمولة مشفرة. */
+  subscription?: { keys: { p256dh: string; auth: string } };
+  /** حمولة صغيرة مشفرة — بلا بيانات مستلم/مبالغ حساسة؛ بدونها نبضة بلا جسم. */
+  payload?: PushPayload;
+}
+
+/** حمولة الإرسال المشفرة (أمر 5.2): JSON صغير من نصوص الكتالوج — لا بيانات مستلم ولا مبالغ. */
+export interface PushPayload {
+  title: string;
+  body: string;
+  url: string;
+  tag: string;
 }
 
 export type PushSendOutcome = { ok: true } | { ok: false; retryable: boolean; status: number | null };
@@ -233,7 +245,9 @@ export interface PushSendDependencies {
 const MAX_SEND_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 50;
 
-/** إرسال نبضة بلا حمولة إلى نقطة اشتراك واحدة (VAPID + POST). */
+/** إرسال إلى نقطة اشتراك واحدة (VAPID + POST): نبضة بلا جسم، أو حمولة
+ * مشفرة aes128gcm (RFC 8291) حين تتوفر مفاتيح الاشتراك وحمولة صريحة —
+ * ملح الإرسال عشوائي 16 بايتًا لكل رسالة، ومفاتيح المرسل زوج VAPID نفسه. */
 export async function sendWebPush(
   input: PushSendInput,
   deps: PushSendDependencies = {},
@@ -242,14 +256,47 @@ export async function sendWebPush(
   const now = deps.now ?? nowMs;
   const sign = deps.sign ?? buildVapidAuthorization;
   const authorization = await sign(input.config, input.endpoint, now());
+  let body: Uint8Array | undefined;
+  let extraHeaders: Record<string, string> = { "Content-Length": "0" };
+  if (input.payload !== undefined && input.subscription !== undefined) {
+    const keys = input.subscription.keys;
+    const receiverPublic = base64UrlToBytes(keys.p256dh);
+    const authSecret = base64UrlToBytes(keys.auth);
+    const senderPrivate = base64UrlToBytes(input.config.privateKey);
+    const senderPublic = base64UrlToBytes(input.config.publicKey);
+    if (receiverPublic !== null && authSecret !== null && senderPrivate !== null && senderPublic !== null) {
+      const salt = new Uint8Array(16);
+      globalThis.crypto.getRandomValues(salt);
+      body = await encryptAes128gcm({
+        plaintext: new TextEncoder().encode(
+          JSON.stringify({
+            title: input.payload.title,
+            body: input.payload.body,
+            url: input.payload.url,
+            tag: input.payload.tag,
+          }),
+        ),
+        receiverPublicKey: receiverPublic,
+        authSecret,
+        salt,
+        senderPrivateKey: senderPrivate,
+        senderPublicKey: senderPublic,
+      });
+      extraHeaders = {
+        "Content-Encoding": "aes128gcm",
+        "Content-Type": "application/octet-stream",
+      };
+    }
+  }
   try {
     const response = await fetchImpl(input.endpoint, {
       method: "POST",
       headers: {
         TTL: "60",
         Authorization: authorization,
-        "Content-Length": "0",
+        ...extraHeaders,
       },
+      body: body as BodyInit | undefined,
     });
     if (response.ok) return { ok: true };
     return {
@@ -269,6 +316,10 @@ async function defaultSleep(ms: number): Promise<void> {
 /**
  * Best-effort push attempt for an identity's registered subscriptions.
  * Returns an honest per-run summary; delivery is never claimed.
+ *
+ * أمر 5.2: الحمولة المشفرة اختيارية — حضرت مفاتيح الاشتراك أُرسلت معها
+ * (وإلا نبضة بلا جسم كالسابق)، والإرسال دفعات (Promise.all بحد 10) بدل
+ * التسلسل؛ إعادة المحاولة الفردية وحذف 404/410 كما هما.
  */
 export async function attemptWebPush(
   db: Db,
@@ -278,30 +329,46 @@ export async function attemptWebPush(
     PUSH_VAPID_SUBJECT?: string;
   },
   identityId: string,
+  payload?: PushPayload,
   deps: PushSendDependencies = {},
 ): Promise<PushAttempt> {
   const result = readVapidConfig(env);
   if (!result.ok) return { attempted: false, status: "skipped_not_configured" };
   const subscriptions = await db
-    .prepare("SELECT endpoint FROM web_push_subscription WHERE identity_id = ?")
+    .prepare("SELECT endpoint, keys_json FROM web_push_subscription WHERE identity_id = ?")
     .bind(identityId)
-    .all<{ endpoint: string }>();
+    .all<{ endpoint: string; keys_json: string | null }>();
   if (subscriptions.results.length === 0) return { attempted: false, status: "no_subscription" };
 
   const sleep = deps.sleep ?? defaultSleep;
   let sent = 0;
   let failed = 0;
-  for (const subscription of subscriptions.results) {
-    const endpoint = subscription.endpoint;
+  const sendOne = async (row: { endpoint: string; keys_json: string | null }): Promise<void> => {
+    const endpoint = row.endpoint;
+    let subscription: { keys: { p256dh: string; auth: string } } | undefined;
+    if (payload !== undefined && typeof row.keys_json === "string") {
+      try {
+        const keys = JSON.parse(row.keys_json) as { p256dh?: unknown; auth?: unknown };
+        if (typeof keys.p256dh === "string" && typeof keys.auth === "string") {
+          subscription = { keys: { p256dh: keys.p256dh, auth: keys.auth } };
+        }
+      } catch {
+        /* مفاتيح الاشتراك غير قابلة للقراءة — نبضة بلا جسم. */
+      }
+    }
+    const usePayload = subscription === undefined ? undefined : payload;
     let outcome: PushSendOutcome = { ok: false, retryable: false, status: null };
     for (let attempt = 1; attempt <= MAX_SEND_ATTEMPTS; attempt += 1) {
-      outcome = await sendWebPush({ endpoint, config: result.config }, deps);
+      outcome = await sendWebPush(
+        { endpoint, config: result.config, subscription, payload: usePayload },
+        deps,
+      );
       if (outcome.ok || !outcome.retryable) break;
       if (attempt < MAX_SEND_ATTEMPTS) await sleep(RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
     }
     if (outcome.ok) {
       sent += 1;
-      continue;
+      return;
     }
     failed += 1;
     // 404/410 = الاشتراك مات عند المزود؛ يُحذف ولا يُحاول ثانية.
@@ -311,6 +378,11 @@ export async function attemptWebPush(
         .bind(identityId, endpoint)
         .run();
     }
+  };
+  /* دفعات بحد 10 (أمر 5.2) — Promise.all داخل الدفعة، لا تسلسل. */
+  const PUSH_BATCH = 10;
+  for (let i = 0; i < subscriptions.results.length; i += PUSH_BATCH) {
+    await Promise.all(subscriptions.results.slice(i, i + PUSH_BATCH).map(row => sendOne(row)));
   }
   return {
     attempted: true,
@@ -320,9 +392,41 @@ export async function attemptWebPush(
   };
 }
 
+/* ── قائمة مزودي Push المسموحين (أمر 5.2) ─────────────────────────────── */
+
+const PUSH_ENDPOINT_EXACT_HOSTS = new Set([
+  "fcm.googleapis.com", // FCM
+  "updates.push.services.mozilla.com", // Mozilla
+  "web.push.apple.com", // Apple
+]);
+const PUSH_ENDPOINT_SUFFIX_HOSTS = [
+  ".googleapis.com", // FCM والأسرة
+  ".notify.windows.com", // Microsoft WNS
+];
+
+/** هل نقطة الاشتراك داخل قائمة المزودين المعروفين حصرًا؟ (أمر 5.2) */
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+  let host: string;
+  try {
+    host = new URL(endpoint).host;
+  } catch {
+    return false;
+  }
+  if (PUSH_ENDPOINT_EXACT_HOSTS.has(host)) return true;
+  return PUSH_ENDPOINT_SUFFIX_HOSTS.some(suffix => host.endsWith(suffix));
+}
+
+/** سقف الاشتراكات لكل هوية (أمر 5.2): عند التجاوز يُحذف الأقدم بالتاريخ. */
+const PUSH_SUBSCRIPTIONS_CAP = 10;
+
 /** POST /api/auth/push-subscriptions — register this device's subscription
  * (G09). The client registers AFTER the browser permission is granted; the
- * registration itself grants nothing — pushes stay best-effort. */
+ * registration itself grants nothing — pushes stay best-effort.
+ *
+ * أمر 5.2: المزود داخل القائمة المعروفة حصرًا وإلا 400
+ * push_endpoint_not_allowed؛ المفاتيح p256dh بـ65 بايتًا وauth بـ16 بايتًا
+ * بعد فك base64url وإلا 400 bad_request؛ والسقف 10 اشتراكات لكل هوية
+ * يُحذف عنده الأقدم بالتاريخ (created_at ثم id كفاصل). */
 export async function registerPushSubscription(
   db: Db,
   identityId: string,
@@ -335,7 +439,22 @@ export async function registerPushSubscription(
   ) {
     throw new HttpError(400, "bad_request", { field: "endpoint" });
   }
+  if (!isAllowedPushEndpoint(input.endpoint)) {
+    throw new HttpError(400, "push_endpoint_not_allowed", { field: "endpoint" });
+  }
   if (typeof input.keys !== "object" || input.keys === null || Array.isArray(input.keys)) {
+    throw new HttpError(400, "bad_request", { field: "keys" });
+  }
+  const keys = input.keys as { p256dh?: unknown; auth?: unknown };
+  if (typeof keys.p256dh !== "string" || typeof keys.auth !== "string") {
+    throw new HttpError(400, "bad_request", { field: "keys" });
+  }
+  const decodedP256dh = base64UrlToBytes(keys.p256dh);
+  const decodedAuth = base64UrlToBytes(keys.auth);
+  if (decodedP256dh === null || decodedP256dh.length !== 65) {
+    throw new HttpError(400, "bad_request", { field: "keys" });
+  }
+  if (decodedAuth === null || decodedAuth.length !== 16) {
     throw new HttpError(400, "bad_request", { field: "keys" });
   }
   const id = newId("wps", randomToken);
@@ -344,7 +463,15 @@ export async function registerPushSubscription(
       "INSERT INTO web_push_subscription (id, identity_id, endpoint, keys_json, created_at) VALUES (?, ?, ?, ?, ?) " +
         "ON CONFLICT (identity_id, endpoint) DO NOTHING",
     )
-    .bind(id, identityId, input.endpoint, JSON.stringify(input.keys), nowMs())
+    .bind(id, identityId, input.endpoint, JSON.stringify(keys), nowMs())
+    .run();
+  /* السقف: إبقاء الأحدث 10 وحذف ما فوقها (الأقدم بالتاريخ — أمر 5.2). */
+  await db
+    .prepare(
+      "DELETE FROM web_push_subscription WHERE identity_id = ? AND id NOT IN " +
+        "(SELECT id FROM web_push_subscription WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT ?)",
+    )
+    .bind(identityId, identityId, PUSH_SUBSCRIPTIONS_CAP)
     .run();
 }
 

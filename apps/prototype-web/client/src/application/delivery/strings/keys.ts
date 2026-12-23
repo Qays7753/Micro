@@ -16,6 +16,7 @@ export const DL_STRING_KEYS = [
   "v2.closed.title",
   "v2.closed.body",
   "v2.closed.back",
+  "v2.loading", // 6.6 (SYS-46): نص مكوّن التحميل الواحد
   "v2.error.title",
   "v2.error.action",
   // §6 — G-03 الإشعارات
@@ -130,6 +131,8 @@ export const DL_STRING_KEYS = [
   "notify.a.evidence_expiry_batch",
   // §12 — إشعار التجربة (G-05)
   "notify.test.title",
+  /* أمر ما قبل الإطلاق 4.6 (SYS-23): إشعار الأمان الشخصي — جهاز جديد. */
+  "notify.security.new_device",
   "notify.test.body",
   // §13.1 — مسؤولية Micro
   "responsibility.text",
@@ -139,6 +142,9 @@ export const DL_STRING_KEYS = [
   // §13.2/13.3 — أزرار ومشاركة الملف
   "contact.remind_via_whatsapp",
   "profile.share_file",
+  "profile.share_sheet_title",
+  "profile.share_copied",
+  "profile.share_failed",
   // §13.4 — رسائل واتساب الجاهزة
   "whatsapp.no_reply_reminder",
   "whatsapp.share_profile",
@@ -367,6 +373,7 @@ export const DL_STRING_KEYS = [
   "d13.prices_section",
   "d13.prices_more",
   "d13.areas_section",
+  "d13.serving_label", // 6.8 — محافظات الخدمة في ورقة «منطقتي»
   "d13.areas_edit",
   "d13.full_day_section",
   "d13.info_section",
@@ -675,6 +682,7 @@ export const DL_STRING_KEYS = [
   "o04.whatsapp",
   "o04.copy_number",
   "o04.phone_label",
+  "o04.share",
   "o05.title",
   "o05.title_edit",
   "o05.driver_row",
@@ -957,6 +965,7 @@ export const DL_STRING_KEYS = [
   "o14.favorites",
   "o14.recent",
   "o14.route_price",
+  "o14.project",
   "rr.late",
   "rr.no_answer",
   "rr.rude",

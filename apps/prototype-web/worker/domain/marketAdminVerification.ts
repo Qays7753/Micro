@@ -23,6 +23,7 @@ import { ADMIN_REASON_MIN } from "../auth/admin.ts";
 import { sha256Hex, safeEqual } from "../crypto.ts";
 import { findMedia } from "../media.ts";
 import { notifyVendorFileDecision, type VendorFileDecision } from "./marketReportResult.ts";
+import type { MarketPushNotice } from "../application/market/noticePush.ts";
 
 /** عمر الرابط الموقّع — 5 دقائق (أمر الخطوة 1 حرفياً). */
 export const VERIFICATION_DOC_LINK_MS = 5 * 60 * 1000;
@@ -148,6 +149,7 @@ export async function decideVendorVerification(
   decision: "verify" | "reject",
   reason: string | null,
   now: number,
+  onNotified?: (notice: MarketPushNotice) => void,
 ): Promise<{ status: "verified" | "rejected"; notified: boolean }> {
   const vendor = await db
     .prepare("SELECT id, verified_status FROM mk_vendor WHERE id = ?")
@@ -182,6 +184,7 @@ export async function decideVendorVerification(
     vendorId,
     decision === "verify" ? "verified" : "rejected",
     now,
+    onNotified,
   );
   return { status: decision === "verify" ? "verified" : "rejected", notified: outcome.notified };
 }

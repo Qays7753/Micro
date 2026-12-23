@@ -541,7 +541,7 @@ export default function CostCalculator() {
                 />
               </label>
               <label className="micro-field">
-                <span>أجر الساعة (د.أ)</span>
+                <span>أجر الساعة (د)</span>
                 <EnglishNumberInput
                   value={timeRateMinor}
                   kind="money"
@@ -576,7 +576,7 @@ export default function CostCalculator() {
               <strong>{showOptional ? "أخفِ التفاصيل" : "افتح التفاصيل"}</strong>
             </summary>
             <label className="micro-field">
-              <span>تكلفة توصيل على المشروع (د.أ)</span>
+              <span>تكلفة توصيل على المشروع (د)</span>
               <EnglishNumberInput
                 value={deliveryMinor}
                 kind="money"
@@ -587,7 +587,7 @@ export default function CostCalculator() {
             </label>
             <div className="micro-field-grid">
               <label className="micro-field">
-                <span>تغليف (د.أ)</span>
+                <span>تغليف (د)</span>
                 <EnglishNumberInput
                   value={packagingMinor}
                   kind="money"
@@ -596,7 +596,7 @@ export default function CostCalculator() {
                 />
               </label>
               <label className="micro-field">
-                <span>هدر متوقع (د.أ)</span>
+                <span>هدر متوقع (د)</span>
                 <EnglishNumberInput
                   value={wasteMinor}
                   kind="money"
@@ -609,7 +609,7 @@ export default function CostCalculator() {
             {otherRevenues.map(row => (
               <div className="micro-field-grid" key={row.uiId}>
                 <label className="micro-field">
-                  <span>المبلغ (د.أ)</span>
+                  <span>المبلغ (د)</span>
                   <EnglishNumberInput
                     value={row.amountMinor}
                     kind="money"
@@ -649,7 +649,7 @@ export default function CostCalculator() {
             {otherExpenses.map(row => (
               <div className="micro-field-grid" key={row.uiId}>
                 <label className="micro-field">
-                  <span>المبلغ (د.أ)</span>
+                  <span>المبلغ (د)</span>
                   <EnglishNumberInput
                     value={row.amountMinor}
                     kind="money"
@@ -725,7 +725,7 @@ export default function CostCalculator() {
                   </select>
                 </label>
                 <label className="micro-field">
-                  <span>{discount.mode === "amount" ? "مبلغ الخصم (د.أ)" : "نسبة الخصم (٪)"}</span>
+                  <span>{discount.mode === "amount" ? "مبلغ الخصم (د)" : "نسبة الخصم (٪)"}</span>
                   <EnglishNumberInput
                     value={discount.value}
                     kind={discount.mode === "amount" ? "money" : "percentage"}
@@ -766,7 +766,7 @@ export default function CostCalculator() {
                   </select>
                 </label>
                 <label className="micro-field">
-                  <span>{commission.mode === "amount" ? "مبلغ العمولة (د.أ)" : "نسبة العمولة (٪)"}</span>
+                  <span>{commission.mode === "amount" ? "مبلغ العمولة (د)" : "نسبة العمولة (٪)"}</span>
                   <EnglishNumberInput
                     value={commission.value}
                     kind={commission.mode === "amount" ? "money" : "percentage"}
@@ -821,7 +821,7 @@ export default function CostCalculator() {
             <label className="micro-field">
               <span>
                 {aimKind === "amount"
-                  ? "المبلغ فوق التكلفة (د.أ)"
+                  ? "المبلغ فوق التكلفة (د)"
                   : aimKind === "margin"
                     ? "الهامش من سعر البيع (٪)"
                     : "الزيادة على التكلفة (٪)"}
@@ -846,19 +846,19 @@ export default function CostCalculator() {
                       <>
                         تكلفة الوحدة <bdi dir="ltr">{formatMoneyMinor(suggestion.unitCostMinor) ?? "—"}</bdi>{" "}
                         + مبلغ <bdi dir="ltr">{formatMoneyMinor(suggestion.basis) ?? "—"}</bdi> ⇒ سعر مقترح{" "}
-                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د.أ
+                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د
                       </>
                     ) : suggestion.kind === "margin" ? (
                       <>
                         هامش <bdi dir="ltr">{suggestion.basis}</bdi>٪ من سعر البيع ⇒ سعر مقترح{" "}
-                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د.أ (التكلفة ÷
-                        (1 − الهامش))
+                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د (التكلفة ÷ (1
+                        − الهامش))
                       </>
                     ) : (
                       <>
                         زيادة <bdi dir="ltr">{suggestion.basis}</bdi>٪ على التكلفة ⇒ سعر مقترح{" "}
-                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د.أ (التكلفة ×
-                        (1 + الزيادة))
+                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د (التكلفة × (1
+                        + الزيادة))
                       </>
                     )}
                   </>

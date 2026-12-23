@@ -47,6 +47,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   invitation_expired: "انتهت صلاحية رابط الدعوة — التقديم الذاتي يبقى متاحًا دائمًا.",
   invitation_cancelled: "أُلغيت هذه الدعوة — التقديم الذاتي يبقى متاحًا دائمًا.",
   report_already_resolved: "هذا البلاغ محلول بالفعل — لا يُعاد فتحه من هذا المسار.",
+  /* أمر ما قبل الإطلاق (1.2/1.4 — SYS-61/68): حالات منتج مقصودة لا «خطأ
+   * غير متوقع» — إيقاف الإداري يغلق كتابة المورد، وسباق الحالة يُعاد
+   * من الوضع الحالي. */
+  listing_admin_suspended: "هذا الإعلان موقوف من الإدارة — لا يمكن تعديله أو التفاعل معه حتى يُفك الإيقاف.",
+  listing_state_conflict: "حالة الإعلان تغيّرت أثناء طلبك — أعد المحاولة من الحالة الحالية.",
   /* Manage Online (EX-D23, M2): deliberate unconfigured/disabled states are
    * honest product states, never "unexpected error" (the ask_not_configured
    * pattern). */

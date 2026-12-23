@@ -205,7 +205,9 @@ describe("الشبكة (§9 / 0.7)", () => {
       />,
     );
     expect(screen.getAllByTestId("market-skeleton")).toHaveLength(6);
-    expect(screen.queryByRole("status")).toBeNull();
+    /* 6.6 (SYS-46): مكوّن التحميل الواحد — role=status ونص ظاهر فوق الهيكل. */
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.getByTestId("market-grid").textContent).toContain("جارٍ تحميل الإعلانات…");
   });
 
   it("التحميل التلقائي عند الاقتراب من النهاية (حارسة التقاطع)", async () => {

@@ -23,6 +23,7 @@ import { ammanDateString } from "../clock.ts";
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import { unitFormsOf } from "./marketDetail.ts";
+import { readVendorPhones } from "./marketVendorPhone.ts";
 
 /** الرسالة الجاهزة (10.1) — حرفية بلهجة الكلام كما نصت المواصفة. */
 const WHATSAPP_READY_MESSAGE =
@@ -63,6 +64,15 @@ interface ContactListingRow {
   unit_other: string | null;
 }
 
+/** الرقم الذي يُكشف للعام — آخر رقم متحقق فقط (أمر ما قبل الإطلاق 1.3
+ * /§14.3): رقم الإعلان إن كان متحققاً، وإلا أحدث رقم متحقق للمورد؛ لا
+ * يظهر رقم غير متحقق أبدًا ولو دخل الأعمدة (نشر موثوق فوري أو بيانات
+ * قديمة). لا متحقق أصلًا ← رقم الإعلان كما كان (تدهير صادق لا كسر زر). */
+function revealedPhoneOf(listingPhone: string, verifiedDesc: string[]): string {
+  if (verifiedDesc.includes(listingPhone)) return listingPhone;
+  return verifiedDesc[0] ?? listingPhone;
+}
+
 /**
  * يسجّل ضغطة التواصل ويعيد الرقم والرسالة — أو 429 عند تجاوز الحد
  * اليومي بعدد الموردين المختلفين (الضغطة المرفوضة لا تُسجّل).
@@ -92,6 +102,11 @@ export async function contactVendor(
     // واتساب غير معروض لهذا الإعلان — القناة معامل رديء.
     throw new HttpError(400, "bad_request", { field: "channel", reason: "channel_not_offered" });
   }
+  /* أرقام المورد المتحققة (أحدثها أولاً) — الكشف منها حصراً (1.3/§14.3). */
+  const verifiedDesc = (await readVendorPhones(db, row.vendor_id))
+    .filter(entry => entry.verifiedAt !== null)
+    .sort((a, b) => (b.verifiedAt ?? 0) - (a.verifiedAt ?? 0))
+    .map(entry => entry.phone);
   // الحد اليومي (§12.5): موردين مختلفين اليوم — المورد الحالي منهم؟
   const today = ammanDateString(now);
   const [distinctRow, sameVendorRow] = await Promise.all([
@@ -127,9 +142,9 @@ export async function contactVendor(
     .run();
   const whatsappPhone =
     row.whatsapp_mode === "same"
-      ? row.contact_phone
+      ? revealedPhoneOf(row.contact_phone, verifiedDesc)
       : row.whatsapp_mode === "other"
-        ? row.whatsapp_phone
+        ? revealedPhoneOf(row.whatsapp_phone ?? "", verifiedDesc)
         : null;
   let message = WHATSAPP_READY_MESSAGE.replace("{title}", row.title ?? "")
     .replace("{listingNo}", String(Number(row.listing_no)))
@@ -139,7 +154,7 @@ export async function contactVendor(
     message += ` ${QUANTITY_SENTENCE.replace("{qty}", String(qty)).replace("{unit}", unitWithQuantity(qty, forms))}`;
   }
   return {
-    phone: row.contact_phone,
+    phone: revealedPhoneOf(row.contact_phone, verifiedDesc),
     whatsappPhone,
     preferredChannel: row.preferred_channel === "whatsapp" ? "whatsapp" : "call",
     message,

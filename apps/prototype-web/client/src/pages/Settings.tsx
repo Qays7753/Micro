@@ -1,4 +1,11 @@
-import { ArrowRight, ChevronLeft, CircleUserRound, SlidersHorizontal, WalletCards } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronLeft,
+  CircleUserRound,
+  SlidersHorizontal,
+  WalletCards,
+  Wrench,
+} from "lucide-react";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useReturnPath } from "@/app/useReturnNavigation";
@@ -739,6 +746,44 @@ export default function SettingsPage() {
               <ChevronLeft aria-hidden="true" />
             </button>
           ))}
+          {/* أمر ما قبل الإطلاق 6.4 (SYS-90): مدخل الأدوات من الإعدادات —
+           * وصول من شاشة الحساب/الإعدادات بلا مقعد سادس في الشريط؛
+           * الرجوع يعود إلى الإعدادات. */}
+          <button
+            type="button"
+            className="micro-settings-group-row"
+            data-testid="settings-tools-entry"
+            onClick={() => navigate(withReturnTo("/tools", "/settings"))}
+          >
+            <span className="micro-setting-icon">
+              <Wrench aria-hidden="true" />
+            </span>
+            <span>
+              <b>الأدوات</b>
+              <small>الحاسبة وثمن الساعة ومراجعة الأفكار — على جهازك.</small>
+            </span>
+            <ChevronLeft aria-hidden="true" />
+          </button>
+          {/* أمر ما قبل الإطلاق 6.4 (SYS-54/SYS-53): روابط الخصوصية والدعم —
+           * الدعم إلى صفحة الخصوصية الحالية (فيها قسم التواصل) كما قرر المالك. */}
+          <div className="micro-settings-links">
+            <button
+              type="button"
+              className="micro-text-action"
+              data-testid="settings-link-privacy"
+              onClick={() => navigate("/privacy")}
+            >
+              سياسة الخصوصية
+            </button>
+            <button
+              type="button"
+              className="micro-text-action"
+              data-testid="settings-link-support"
+              onClick={() => navigate("/privacy")}
+            >
+              الدعم
+            </button>
+          </div>
         </section>
       ) : (
         <>

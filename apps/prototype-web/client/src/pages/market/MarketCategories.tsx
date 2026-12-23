@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
+import { claimPageTitle } from "@/app/navigation";
 import { ChevronLeft } from "lucide-react";
 import { t } from "@/application/market/strings";
 import { browseV2Categories, type BrowseCategoryNodeDto } from "@/application/market";
@@ -15,7 +16,7 @@ import { Button, EmptyState } from "@/components/primitives";
 import { formatListingCount } from "@/components/market";
 
 export default function MarketCategories() {
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const [categories, setCategories] = useState<BrowseCategoryNodeDto[] | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
 
@@ -34,7 +35,7 @@ export default function MarketCategories() {
   /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
    * شاشة»): عنوان M-02 الثابت من الكتالوج. */
   useEffect(() => {
-    document.title = t("mk.doc.categories");
+    claimPageTitle(location, t("mk.doc.categories"));
   }, []);
 
   useEffect(() => {

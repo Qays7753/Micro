@@ -24,10 +24,20 @@
  */
 
 import { nowMs } from "../clock.ts";
+import { randomToken } from "../crypto.ts";
+import { enforceRate, minuteBucket } from "../ratelimit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
-import { processMarketFreshness } from "../application/market/freshness.ts";
+import {
+  freshnessPushPayloadOf,
+  processMarketFreshness,
+  type FreshnessNotice,
+} from "../application/market/freshness.ts";
+import { attemptWebPush } from "../webPush.ts";
+import { sweepDeletedListingMedia } from "../application/market/mediaSweep.ts";
+import { sweepDeletedAccountMedia } from "../application/account/mediaSweep.ts";
+import { sweepDeadSessions } from "../application/account/sessionCleanup.ts";
 
 /** The exact header name (lowercase on the wire). */
 export const SCHEDULED_TOKEN_HEADER = "x-scheduled-token";
@@ -67,6 +77,29 @@ export function checkScheduledToken(
 }
 
 /** POST /api/internal/delivery-v2/scheduled/run — the cron Worker's door. */
+
+/**
+ * أمر ما قبل الإطلاق 5.3 (امتداد SYS-34): كل مهمة في try/catch مستقل —
+ * فشل السوق لا يحوّل نجاح التوصيل إلى 500؛ سطر خطأ واحد بمعرّف عشوائي
+ * واسم الخطأ حصرًا (لا رسالة خام ولا حمولة)، والملخّص لكل مهمة ok/error.
+ */
+export type ScheduledTaskOutcome<T> = { ok: true; value: T } | { ok: false; error: string };
+
+export async function runScheduledTask<T>(
+  name: string,
+  task: () => Promise<T>,
+): Promise<ScheduledTaskOutcome<T>> {
+  try {
+    const value = await task();
+    return { ok: true, value };
+  } catch (error) {
+    const errorId = randomToken();
+    const errorName = error instanceof Error ? error.name : typeof error;
+    console.error(`scheduled task ${name} failed id=${errorId} name=${errorName}`);
+    return { ok: false, error: `scheduled_task_failed:${name}:${errorId}` };
+  }
+}
+
 export async function runScheduledInternal(ctx: RouteContext): Promise<Response> {
   const check = checkScheduledToken(ctx.env, ctx.request.headers.get(SCHEDULED_TOKEN_HEADER));
   if (check === "not_configured") {
@@ -80,13 +113,79 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
   }
   // The SAME tick the admin manual fallback and the in-process `scheduled`
   // handler run — no second implementation, no drift.
-  // الموجة 5 (سوق Micro — أمر wave-5.md الخطوة 2): نبضة حداثة السوق تُشغّل
-  // بعد نبضة التوصيل مباشرة — نفس التوكن والباب بلا بنية أو سر جديد،
-  // وبلا مساس بمنطق التوصيل (عزل النبضتين مسألة ترتيب لا اعتماد).
-  const now = nowMs();
-  const summary = await runDeliveryScheduledTick(ctx.env.DB, now);
+  /* أمر ما قبل الإطلاق 5.3 (امتداد SYS-34): حد معدل خفيف
+   * على المسار (مثلًا 60/دقيقة) فوق فحص التوكن حصرًا — 429 عند التجاوز. */
+  const rateNow = nowMs();
+  await enforceRate(
+    ctx.env.DB,
+    minuteBucket("scheduled-internal", "global", rateNow),
+    60,
+    60 * 1000,
+    rateNow,
+  );
+  /* أمر ما قبل الإطلاق 5.3: كل مهمة في try/catch مستقل والملخّص
+   * لكل مهمة ok/error عند الختم (الجسم الرئيسي حقل القيمة الحية
+   * بلا خرق العقد القديم) وtaskStatus إضافية تحمل الحالة.
+   * نبضة السوق بعد نبضة التوصيل (الموجة 5) وجسر الدفع (أمر 5.2) داخلها. */
+  const taskStatus: Record<string, "ok" | "error"> = {};
+  const delivery = await runScheduledTask("delivery", () => runDeliveryScheduledTick(ctx.env.DB, nowMs()));
+  taskStatus.delivery = delivery.ok ? "ok" : "error";
+  const summary = delivery.ok ? delivery.value : { error: delivery.error };
   /* الموجة 5: نبضة حداثة السوق بعد نبضة التوصيل — العقد القديم (summary
-   * = ملخص التوصيل) محفوظ حرفياً، وملخص السوق أخٌ جديد بجواره. */
-  const marketFreshness = await processMarketFreshness(ctx.env.DB, now);
-  return jsonResponse({ ok: true, summary, marketFreshness });
+   * = ملخص التوصيل) محفوظ حرفياً، وملخص السوق أخٌ جديد بجواره.
+   * أمر ما قبل الإطلاق 5.2 (SYS-02 — جسر السوق): بعد كل إدراج إشعار حداثة
+   * فعلي، محاولة دفع أفضل-جهد للمستلم — فشلها لا يفشل النبضة أبدًا
+   * (allSettled والنتيجة تُهمل)؛ دفعة واحدة لكل هوية في النبضة (لا إزعاج
+   * بلا داعٍ) وحمولتها من نصوص الكتالوج الحالي بلا بيانات مستلم/مبالغ. */
+  const freshnessNotices: FreshnessNotice[] = [];
+  const market = await runScheduledTask("market-freshness", async () => {
+    const fresh = await processMarketFreshness(ctx.env.DB, nowMs(), notice => {
+      freshnessNotices.push(notice);
+    });
+    const pushedIdentities = new Set<string>();
+    await Promise.allSettled(
+      freshnessNotices
+        .filter(notice => {
+          if (pushedIdentities.has(notice.identityId)) return false;
+          pushedIdentities.add(notice.identityId);
+          return true;
+        })
+        .map(notice =>
+          attemptWebPush(ctx.env.DB, ctx.env, notice.identityId, freshnessPushPayloadOf(notice)).catch(
+            () => undefined,
+          ),
+        ),
+    );
+    return fresh;
+  });
+  taskStatus["market-freshness"] = market.ok ? "ok" : "error";
+  const marketFreshness = market.ok ? market.value : { error: market.error };
+  /* أمر ما قبل الإطلاق 2.2 (SYS-66): تنظيف وسائط الإعلانات المحذوفة بعد
+   * 30 يومًا بلا أي مرجع آخر — دفعة محدودة كل نبضة، لا معاملات طويلة. */
+  const listingMedia = await runScheduledTask("listing-media-sweep", () =>
+    sweepDeletedListingMedia(ctx.env, ctx.env.DB, nowMs()),
+  );
+  taskStatus["listing-media-sweep"] = listingMedia.ok ? "ok" : "error";
+  const mediaSweep = listingMedia.ok ? listingMedia.value : { error: listingMedia.error };
+  /* أمر ما قبل الإطلاق 4.4 (SYS-78): تنظيف وسائط الحساب المحذوف غير
+   * المشتركة بعد 30 يومًا من deleted_at — دفعة محدودة كل نبضة. */
+  const accountMedia = await runScheduledTask("account-media-sweep", () =>
+    sweepDeletedAccountMedia(ctx.env, ctx.env.DB, nowMs()),
+  );
+  taskStatus["account-media-sweep"] = accountMedia.ok ? "ok" : "error";
+  const accountMediaSweep = accountMedia.ok ? accountMedia.value : { error: accountMedia.error };
+  /* أمر ما قبل الإطلاق 4.6 (SYS-81): الجلسات المنتهية/الملغاة بعد 90
+   * يومًا تغادر — دفعة محدودة كل نبضة. */
+  const sessionClean = await runScheduledTask("session-sweep", () => sweepDeadSessions(ctx.env.DB, nowMs()));
+  taskStatus["session-sweep"] = sessionClean.ok ? "ok" : "error";
+  const sessionSweep = sessionClean.ok ? sessionClean.value : { error: sessionClean.error };
+  return jsonResponse({
+    ok: true,
+    taskStatus,
+    summary,
+    marketFreshness,
+    mediaSweep,
+    accountMediaSweep,
+    sessionSweep,
+  });
 }

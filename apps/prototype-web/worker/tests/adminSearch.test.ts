@@ -108,6 +108,15 @@ async function seedPublishedVendor(): Promise<{
     )
     .bind(Date.now(), Date.now(), Date.now(), Date.now())
     .run();
+  /* أمر ما قبل الإطلاق 1.3 (§14.3): فك الإيقاف يحوّل الإعلان ذا الرقم غير
+   * المتحقق إلى مراجعة (pending) لا نشرًا — للإبقاء على نية هذا الاختبار
+   * (بوابة CAS على الإعادة) يُسجَّل رقم الإعلان متحققًا (قرار مدير سابق). */
+  await db
+    .prepare(
+      "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) " +
+        "VALUES ('vnd_search', '0790555099', 1, 'test-admin', 1) ON CONFLICT (vendor_id, phone) DO NOTHING",
+    )
+    .run();
   return { cookie, identityId, listingId, workspaceId };
 }
 
@@ -329,8 +338,11 @@ describe("عرض الحجز للقراءة ونقطة الشخص", () => {
       expect(after.booking.status).toBe("cancelled");
       const auditRow = await db
         .prepare(
+          /* أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): قراءة العرض بعد الإلغاء
+           * تكتب سطر تدقيق قراءة (delivery_admin_recipient_read) أحدث من سطر
+           * الإلغاء — فسطر الإلغاء نفسه يُفحص بفعله لا بكونه الأحدث. */
           "SELECT action, meta_json FROM network_audit_event WHERE object_type = 'delivery_booking' AND object_id = ? " +
-            "ORDER BY id DESC LIMIT 1",
+            "AND action = 'admin_booking_cancelled' ORDER BY id DESC LIMIT 1",
         )
         .bind(bookingId)
         .first<{ action: string; meta_json: string | null }>();

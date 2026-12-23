@@ -23,6 +23,7 @@
 import type { Db } from "../db/db.ts";
 import { normalizeArabicText } from "./marketText.ts";
 import type { ListingEditorInput } from "./marketEditorRules.ts";
+import { listingPhones, registerVendorPhones } from "./marketVendorPhone.ts";
 
 const NUMERIC_3DP = /^\d{1,11}(\.\d{1,3})?$/;
 export const MAX_LISTING_PHOTOS = 6;
@@ -30,13 +31,34 @@ export const MAX_LISTING_PHOTOS = 6;
 /** الحالات التي يراها الجمهور — حفظها يمر بلقطة المراجعة لا الأعمدة. */
 export const PUBLIC_LISTING_STATUSES = ["published", "needs_confirm"] as const;
 
+/** حالات الحفظ بالنسخة الخاصة (§17.4 + أمر ما قبل الإطلاق 1.1/SYS-60): المنشور
+ * ويحتاج التأكيد **وموقوف المورد** — تعديل الموقوف (paused) كتابة حيّة كانت
+ * ثغرة تجاوز المراجعة (أوقف ← عدّل ← أعد الإظهار بلا مراجعة)، فأي حفظ فيه
+ * يكتب لقطة خاصة لا الأعمدة الحيّة ولا الأبناء، ولا تُطبّق النسخة إلا عبر
+ * مسار المراجعة (الإرسال marketEditorSubmit أو استئناف بمحتوى متغيّر). */
+export const SNAPSHOT_SAVE_STATUSES = ["published", "needs_confirm", "paused"] as const;
+
 /** خطأ نطاق معروف — api/ يترجمه إلى HTTP الصحيح. */
 export class EditorDomainError extends Error {
   constructor(
-    readonly code: "not_found" | "not_owner" | "media_limit" | "media_order_mismatch" | "draft_field_invalid",
+    readonly code:
+      | "not_found"
+      | "not_owner"
+      | "media_limit"
+      | "media_order_mismatch"
+      | "draft_field_invalid"
+      | "listing_admin_suspended",
     readonly httpStatus: number,
   ) {
     super(code);
+  }
+}
+
+/** الموقوف إداريًا لا يقبل أي كتابة من المورد (أمر ما قبل الإطلاق 1.2/SYS-61،68):
+ * كل مسار كتابة يستدعي هذا قبل أي تغيير — الحماية خادمية لا واجهة فقط. */
+export function assertNotAdminSuspended(row: Pick<FullListingRow, "status">): void {
+  if (row.status === "admin_suspended") {
+    throw new EditorDomainError("listing_admin_suspended", 409);
   }
 }
 
@@ -224,13 +246,14 @@ export async function updateListingDraft(
   now: number,
   newChildId: ChildId,
 ): Promise<void> {
-  const isPublicStatus = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(row.status);
+  assertNotAdminSuspended(row);
+  const isSnapshotSave = (SNAPSHOT_SAVE_STATUSES as readonly string[]).includes(row.status);
   const columns = contentColumnsOf(input);
   if ("propertyValueIds" in input) columns.property_value_ids = input.propertyValueIds ?? [];
   if ("tiers" in input) columns.tiers = input.tiers ?? [];
   if ("options" in input) columns.options = input.options ?? [];
 
-  if (!isPublicStatus) {
+  if (!isSnapshotSave) {
     const names = Object.keys(columns).filter(
       name => !["property_value_ids", "tiers", "options"].includes(name),
     );
@@ -244,7 +267,8 @@ export async function updateListingDraft(
     }
     await writeChildren(db, row.id, input, newChildId);
   } else {
-    /* المنشور يبقى كما هو — الحفظ يكتب في لقطة المراجعة فقط (§17.4). */
+    /* الظاهر (وموقوف المورد) يبقى كما هو — الحفظ يكتب في لقطة المراجعة فقط
+     * (§17.4 + SYS-60: الإيقاف لا يفتح كتابة حيّة). */
     const revision = readRevision(row);
     for (const name of Object.keys(columns)) {
       revision[name] = columns[name];
@@ -253,6 +277,16 @@ export async function updateListingDraft(
       .prepare("UPDATE mk_listing SET revision_copy = ?, updated_at = ? WHERE id = ?")
       .bind(JSON.stringify(revision), now, row.id)
       .run();
+    /* §14.3 (أمر 1.3): أي رقم في نسخة الحفظ يُسجَّل طلب تعديل رقم في سجل
+     * أرقام المورد (بلا تحقق) — لا يظهر للعام قبل تحققه؛ التسجيل idempotent. */
+    const savedPhones = listingPhones(
+      typeof columns.contact_phone === "string" ? columns.contact_phone : null,
+      typeof columns.whatsapp_mode === "string" ? columns.whatsapp_mode : null,
+      typeof columns.whatsapp_phone === "string" ? columns.whatsapp_phone : null,
+    );
+    if (savedPhones.length > 0) {
+      await registerVendorPhones(db, row.vendor_id, savedPhones, now);
+    }
   }
 }
 
@@ -321,12 +355,15 @@ async function writeChildren(
   }
 }
 
-/** السحب إلى المسودات — قيد المراجعة يعود مسودة، ولقطة المنشور تُلغى. */
+/** السحب إلى المسودات — قيد المراجعة يعود مسودة، ولقطة المنشور تُلغى.
+ * موقوف المورد (paused) يعود مسودة وتُمسى لقطته (المسودة تملك الأعمدة
+ * مباشرة)؛ الموقوف إداريًا مرفوض خادميًا (أمر 1.2 — قرار الإدارة لا يُنقض). */
 export async function withdrawListing(
   db: Db,
   row: FullListingRow,
   now: number,
 ): Promise<{ status: string; revisionStatus: "none" | "pending" }> {
+  assertNotAdminSuspended(row);
   const isPublicStatus = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(row.status);
   if (isPublicStatus) {
     if (row.revision_copy === null || row.revision_copy === undefined) {
@@ -339,7 +376,7 @@ export async function withdrawListing(
     return { status: row.status, revisionStatus: row.revision_status };
   }
   await db
-    .prepare("UPDATE mk_listing SET status = 'draft', updated_at = ? WHERE id = ?")
+    .prepare("UPDATE mk_listing SET status = 'draft', revision_copy = NULL, updated_at = ? WHERE id = ?")
     .bind(now, row.id)
     .run();
   return { status: "draft", revisionStatus: row.revision_status };

@@ -159,7 +159,19 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * D-07 ومنتقي O-14 وقرارات الإدارة A-10…A-13)، بلا أي كتابة تخزين محلي
    * على منفذ المخزن. صنّف وفق قاعدة D-04/R10A-F-019. */
   "delivery/deliveryPart4aService.ts",
+  /* ديليفري v2 — الجزء 6.2 من أمر ما قبل الإطلاق (نفس-الـPR، 23/12/2026):
+   * مشاركة ملف السائق العام — قراءة صرفة لواجهات الجهاز (navigator.share
+   * وnavigator.clipboard وwindow.location) بلا أي كتابة تخزين محلي على
+   * منفذ المخزن (النسخ الاحتياطي إلى حافظة النظام لا إلى المخزن).
+   * صنّف وفق قاعدة D-04/R10A-F-019. */
+  "delivery/shareDriverProfile.ts",
   "delivery/strings/ar.ts",
+  /* أمر ما قبل الإطلاق 6.3 (نفس-الـPR، 23/12/2026): بيت المالك — عدّادات
+   * جرس الإشعارات الموحّد ونصفه البابي (owner/ownerNotifications.ts و
+   * owner/index.ts — دوال نقية بلا أي وصول تخزين؛ الشارتان تُحسبان من
+   * قراءتي السوق والتوصيل عبر بابيهما في الواجهة). صنّف وفق D-04. */
+  "owner/ownerNotifications.ts",
+  "owner/index.ts",
   "delivery/strings/index.ts",
   "delivery/strings/keys.ts",
   "delivery/index.ts",
@@ -344,6 +356,15 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "planning/index.ts",
   "planning/planningToolsService.ts",
   "preferences/index.ts",
+  /* إصلاح ما قبل الإطلاق 4.6 (أمر المالك 23/12/2026 — إصلاح فشل CI على
+   * ba8a2ded عند text-density): بيت كتالوج نصوص ملف الحساب — ثلاثته قراءة
+   * صرفة كأخواتها في بيوت الكتالوجات (delivery/manage/market strings):
+   * مفاتيح ثابتة (keys.ts) وقيم عربية ثابتة (ar.ts) وباب بحث فاشلًا
+   * مغلقًا (index.ts)؛ أصول ثابتة بلا حالة ولا كتابة تخزين. صنّف في
+   * نفس الـPR وفق قاعدة D-04/R10A-F-019. */
+  "profile/strings/ar.ts",
+  "profile/strings/index.ts",
+  "profile/strings/keys.ts",
   "resultCodes.ts",
   "security/index.ts",
   "time/clock.ts",

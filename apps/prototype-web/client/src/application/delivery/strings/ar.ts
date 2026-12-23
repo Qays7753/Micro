@@ -19,6 +19,7 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
    * إلى الرئيسية فقط. */
   "v2.closed.body": "هذه الشاشات تُفتح مع الإطلاق.",
   "v2.closed.back": "الرئيسية",
+  "v2.loading": "جارٍ التحميل…",
   "v2.error.title": "طال التحميل. تحقق من الاتصال.",
   "v2.error.action": "حاول مرة أخرى",
   // ─── §6 G-03 الإشعارات ───
@@ -139,6 +140,10 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "notify.a.evidence_expiry_batch": "تنتهي وثائق {N} سائقين هذا الأسبوع.",
   // ─── إشعار التجربة (G-05) ───
   "notify.test.title": "إشعار تجربة",
+  /* أمر ما قبل الإطلاق 4.6 (SYS-23): إشعار الأمان الشخصي — داخل التطبيق
+   * فقط (بلا أي إرسال بريدي). */
+  "notify.security.new_device":
+    "دخول جديد إلى حسابك من {الجهاز}. إن لم تكن أنت، راجع جلسات الأجهزة في ملف حسابك.",
   "notify.test.body": "هذا إشعار تجربة من Micro. إن وصلك، فالإشعارات تعمل.",
   // ─── §13.1 مسؤولية Micro ───
   "responsibility.text":
@@ -149,6 +154,10 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   // ─── §13.2/13.3 ───
   "contact.remind_via_whatsapp": "ذكّره عبر واتساب",
   "profile.share_file": "شارك ملفي",
+  /* 6.2 (أمر ما قبل الإطلاق — SYS-43/91/94): مشاركة الجهاز للرابط العام. */
+  "profile.share_sheet_title": "ملف السائق على Micro",
+  "profile.share_copied": "تم نسخ رابط الملف.",
+  "profile.share_failed": "لم نتمكن من مشاركة الرابط.",
   // ─── §13.4 رسائل واتساب الجاهزة (بلهجة الكلام — الاستثناء المعتمد) ───
   "whatsapp.no_reply_reminder":
     "مرحبا {اسم_السائق}، أنا {اسم_صاحب_المشروع} من {اسم_المشروع}. بعتلك طلب توصيل على Micro، رقمه {رقم_الحجز}، من {منطقة_الجلب} لـ{منطقة_التسليم} يوم {تاريخ_التوصيل}. بتقدر ترد عليه من التطبيق: {رابط_الطلب}",
@@ -388,6 +397,7 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "d13.prices_section": "أسعاري",
   "d13.prices_more": "اعرض كل الأسعار وعدّلها ({N})",
   "d13.areas_section": "أين أعمل",
+  "d13.serving_label": "محافظات الخدمة (تختارها بنفسك — لا تغيير تلقائي)",
   "d13.areas_edit": "عدّل",
   "d13.full_day_section": "يوم كامل",
   "d13.info_section": "معلوماتي",
@@ -697,6 +707,8 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "o04.whatsapp": "واتساب",
   "o04.copy_number": "انسخ الرقم",
   "o04.phone_label": "الهاتف",
+  /* 6.2 (SYS-94): زر مشاركة الملف بنص ظاهر بدل السهم المجرد. */
+  "o04.share": "شارك ملفك",
   "o05.title": "طلب توصيل",
   "o05.title_edit": "عدّل الطلب",
   "o05.driver_row": "السائق",
@@ -983,6 +995,9 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "o14.favorites": "المفضلون",
   "o14.recent": "استعملتهم مؤخراً",
   "o14.route_price": "{السعر} لهذا الطريق",
+  /* أمر ما قبل الإطلاق 3.2 (SYS-17): مبدل المشروع في ورقة O-14 عند
+   * الدخول المباشر — الحجز يُنشأ باسم المشروع المختار. */
+  "o14.project": "مشروع الحجز",
   // ─── الجزء 4أ (§8 O-13): للسائق نفسه أم لسائق آخر؟ ───
   // ─── الجزء 4أ (§8 O-14): اختيار سائق من طلبات مانج ───
   "rr.late": "تأخر",

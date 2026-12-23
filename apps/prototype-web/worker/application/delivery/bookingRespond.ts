@@ -27,6 +27,85 @@ import { driverBookingTarget, notifyDeliveryV2 } from "./notifications.ts";
 import { applyReasonCountedOn, OWNER_CANCEL_REASONS, requireReasonKey } from "./executionRules.ts";
 import { dropOpenProposal } from "./proposals.ts";
 
+/* ─── أمر ما قبل الإطلاق 3.3 (SYS-71): انتقال حالة الحجز الذري ─────── */
+
+interface BookingTransitionWrite {
+  /** أعمدة SET الإضافية بعد status (بأسهم ? لقيمها) — قد تكون سلسلة فارغة. */
+  extraSets: string;
+  /** قيم أعمدة SET الإضافية بالترتيب نفسه. */
+  extraBinds: unknown[];
+  /** الحالات المسموح الانتقال منها — شرط CAS على الحالة المقروءة. */
+  fromStatuses: readonly string[];
+  event: {
+    actorKind: "owner" | "driver" | "admin" | "system";
+    actorIdentityId: string | null;
+    eventType: string;
+    axis: "status" | "money" | "no_show" | "rating" | "admin" | "change";
+    detail: Record<string, unknown>;
+  };
+  notification: {
+    identityId: string;
+    type: string;
+    targetPath: string;
+    payload: Record<string, unknown>;
+    idempotencyKey: string;
+  };
+}
+
+/**
+ * انتقال حالة الحجز ذريًا (أمر ما قبل الإطلاق 3.3 — SYS-71): تحديث الحالة
+ * مشروط بالحالة المقروءة (AND status IN …)، والسجل الدائم والإشعار
+ * يُكتبان في العبارة نفسها (WITH … RETURNING) فلا يُكتب أي منهما إن خسر
+ * الانتقال السباق — التحديث صفر صفوف ⇒ لا سجل ولا إشعار، و409
+ * booking_state_conflict. لا نصف كتابة أبدًا: الانتقال وأثره كلاهما معًا
+ * أو لا شيء (طلب معاكس لطلب خسر السباق لا يعبر أبدًا بقراءة قديمة).
+ */
+async function transitionBooking(
+  db: Db,
+  bookingId: string,
+  toStatus: string,
+  write: BookingTransitionWrite,
+  now: number,
+): Promise<void> {
+  const fromPlaceholders = write.fromStatuses.map(() => "?").join(", ");
+  const row = await db
+    .prepare(
+      "WITH transitioned AS (" +
+        `UPDATE delivery_booking SET status = ?${write.extraSets.length > 0 ? `, ${write.extraSets}` : ""}, updated_at = ? ` +
+        `WHERE id = ? AND status IN (${fromPlaceholders}) RETURNING id` +
+        "), evt AS (" +
+        "INSERT INTO delivery_booking_event (booking_id, actor_identity_id, actor_kind, axis, event_type, detail_json, created_at) " +
+        "SELECT id, ?, ?, ?, ?, ?, ? FROM transitioned" +
+        "), ntf AS (" +
+        "INSERT INTO network_notification (identity_id, type, target_path, payload_json, created_at, idempotency_key) " +
+        "SELECT ?, ?, ?, ?, ?, ? FROM transitioned ON CONFLICT DO NOTHING" +
+        ") SELECT COUNT(*)::int AS n FROM transitioned",
+    )
+    .bind(
+      toStatus,
+      ...write.extraBinds,
+      now,
+      bookingId,
+      ...write.fromStatuses,
+      write.event.actorIdentityId,
+      write.event.actorKind,
+      write.event.axis,
+      write.event.eventType,
+      JSON.stringify(write.event.detail),
+      now,
+      write.notification.identityId,
+      write.notification.type,
+      write.notification.targetPath,
+      JSON.stringify(write.notification.payload),
+      now,
+      write.notification.idempotencyKey,
+    )
+    .first<{ n: number }>();
+  if (row === null || Number(row.n) !== 1) {
+    throw new HttpError(409, "booking_state_conflict", { bookingId });
+  }
+}
+
 interface BookingCoreRow {
   id: string;
   projectId: string;
@@ -131,31 +210,30 @@ export async function driverApprove(
   // سعره المجمد هو المكتوب نفسه (قرار 3)، فالمطابقة تغطيه كذلك.
   const confirmedDirectly = offered !== null && offered === price;
   const status = confirmedDirectly ? "confirmed" : "awaiting_price_approval";
-  await db
-    .prepare(
-      "UPDATE delivery_booking SET status = ?, agreed_fare_minor = ?, pickup_at = ?, driver_responded_at = ?, " +
-        "updated_at = ? WHERE id = ?",
-    )
-    .bind(status, input.priceMinor, pickupAt, now, now, bookingId)
-    .run();
-  await bookingEvent(
+  /* أمر ما قبل الإطلاق 3.3 (SYS-71): الانتقال والسجل والإشعار في عبارة
+   * واحدة مشروطة بالحالة المقروءة — سباق الإلغاء/الرد لا يعبر أبدًا. */
+  await transitionBooking(
     db,
     bookingId,
-    "driver",
-    booking.driverIdentityId,
-    "driver_approved",
-    "status",
-    { priceMinor: input.priceMinor, pickupAt, confirmedDirectly },
-    now,
-  );
-  await notifyDeliveryV2(
-    db,
+    status,
     {
-      identityId: booking.requesterIdentityId,
-      type: confirmedDirectly ? "dv2_o_driver_confirmed" : "dv2_o_driver_offered_other_price",
-      targetPath: `/v2/bookings/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo, priceMinor: input.priceMinor, pickupAt },
-      idempotencyKey: `dv2_driver_approved:${bookingId}`,
+      extraSets: "agreed_fare_minor = ?, pickup_at = ?, driver_responded_at = ?",
+      extraBinds: [input.priceMinor, pickupAt, now],
+      fromStatuses: ["awaiting_driver"],
+      event: {
+        actorKind: "driver",
+        actorIdentityId: booking.driverIdentityId,
+        eventType: "driver_approved",
+        axis: "status",
+        detail: { priceMinor: input.priceMinor, pickupAt, confirmedDirectly },
+      },
+      notification: {
+        identityId: booking.requesterIdentityId,
+        type: confirmedDirectly ? "dv2_o_driver_confirmed" : "dv2_o_driver_offered_other_price",
+        targetPath: `/v2/bookings/${bookingId}`,
+        payload: { bookingNo: booking.bookingNo, priceMinor: input.priceMinor, pickupAt },
+        idempotencyKey: `dv2_driver_approved:${bookingId}`,
+      },
     },
     now,
   );
@@ -247,31 +325,31 @@ export async function driverApologize(
   if (trimmed.length < 3 || trimmed.length > 300) {
     throw new HttpError(400, "bad_request", { field: "reason" });
   }
-  await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'driver_declined', apology_reason = ?, driver_responded_at = ?, " +
-        "updated_at = ? WHERE id = ?",
-    )
-    .bind(trimmed, now, now, bookingId)
-    .run();
-  await bookingEvent(
+  /* أمر ما قبل الإطلاق 3.3 (SYS-71 + امتداده): الانتقال والسجل والإشعار
+   * في عبارة واحدة مشروطة بالحالة — الاعتذار المتسابق مع الموافقة أو
+   * الإلغاء لا يعبر أبدًا بقراءة قديمة. */
+  await transitionBooking(
     db,
     bookingId,
-    "driver",
-    booking.driverIdentityId,
-    "driver_apologized",
-    "status",
-    { reason: trimmed },
-    now,
-  );
-  await notifyDeliveryV2(
-    db,
+    "driver_declined",
     {
-      identityId: booking.requesterIdentityId,
-      type: "dv2_o_driver_declined",
-      targetPath: `/v2/bookings/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo, reason: trimmed },
-      idempotencyKey: `dv2_driver_apologized:${bookingId}`,
+      extraSets: "apology_reason = ?, driver_responded_at = ?",
+      extraBinds: [trimmed, now],
+      fromStatuses: ["awaiting_driver"],
+      event: {
+        actorKind: "driver",
+        actorIdentityId: booking.driverIdentityId,
+        eventType: "driver_apologized",
+        axis: "status",
+        detail: { reason: trimmed },
+      },
+      notification: {
+        identityId: booking.requesterIdentityId,
+        type: "dv2_o_driver_declined",
+        targetPath: `/v2/bookings/${bookingId}`,
+        payload: { bookingNo: booking.bookingNo, reason: trimmed },
+        idempotencyKey: `dv2_driver_apologized:${bookingId}`,
+      },
     },
     now,
   );
@@ -290,25 +368,34 @@ export async function ownerApprovePrice(
     throw new HttpError(403, "forbidden", { reason: "not_your_booking" });
   }
   requireStatus(booking, ["awaiting_price_approval"]);
-  await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'confirmed', price_decided_at = ?, updated_at = ? WHERE id = ?",
-    )
-    .bind(now, now, bookingId)
-    .run();
-  await bookingEvent(db, bookingId, "owner", booking.requesterIdentityId, "price_approved", "money", {}, now);
-  await notifyDeliveryV2(
+  /* أمر ما قبل الإطلاق 3.3 (SYS-71): موافقة السعر مع السجل والإشعار في
+   * عبارة واحدة مشروطة بالحالة — الرفض المتسابق لا يعبر بعدها أبدًا. */
+  await transitionBooking(
     db,
+    bookingId,
+    "confirmed",
     {
-      identityId: booking.driverIdentityId,
-      type: "dv2_d_price_approved",
-      targetPath: driverBookingTarget(bookingId),
-      payload: {
-        bookingNo: booking.bookingNo,
-        priceMinor: booking.agreedFareMinor,
-        pickupAt: booking.pickupAt,
+      extraSets: "price_decided_at = ?",
+      extraBinds: [now],
+      fromStatuses: ["awaiting_price_approval"],
+      event: {
+        actorKind: "owner",
+        actorIdentityId: booking.requesterIdentityId,
+        eventType: "price_approved",
+        axis: "money",
+        detail: {},
       },
-      idempotencyKey: `dv2_price_approved:${bookingId}`,
+      notification: {
+        identityId: booking.driverIdentityId,
+        type: "dv2_d_price_approved",
+        targetPath: driverBookingTarget(bookingId),
+        payload: {
+          bookingNo: booking.bookingNo,
+          priceMinor: booking.agreedFareMinor,
+          pickupAt: booking.pickupAt,
+        },
+        idempotencyKey: `dv2_price_approved:${bookingId}`,
+      },
     },
     now,
   );
@@ -326,22 +413,30 @@ export async function ownerRejectPrice(
     throw new HttpError(403, "forbidden", { reason: "not_your_booking" });
   }
   requireStatus(booking, ["awaiting_price_approval"]);
-  await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'price_rejected', price_decided_at = ?, " +
-        "updated_at = ? WHERE id = ?",
-    )
-    .bind(now, now, bookingId)
-    .run();
-  await bookingEvent(db, bookingId, "owner", booking.requesterIdentityId, "price_rejected", "money", {}, now);
-  await notifyDeliveryV2(
+  /* أمر ما قبل الإطلاق 3.3 (SYS-71): رفض السعر مع السجل والإشعار في
+   * عبارة واحدة مشروطة بالحالة — الموافقة المتسابقة لا تعبر بعدها أبدًا. */
+  await transitionBooking(
     db,
+    bookingId,
+    "cancelled",
     {
-      identityId: booking.driverIdentityId,
-      type: "dv2_d_price_rejected",
-      targetPath: driverBookingTarget(bookingId),
-      payload: { bookingNo: booking.bookingNo },
-      idempotencyKey: `dv2_price_rejected:${bookingId}`,
+      extraSets: "status_reason = 'price_rejected', price_decided_at = ?",
+      extraBinds: [now],
+      fromStatuses: ["awaiting_price_approval"],
+      event: {
+        actorKind: "owner",
+        actorIdentityId: booking.requesterIdentityId,
+        eventType: "price_rejected",
+        axis: "money",
+        detail: {},
+      },
+      notification: {
+        identityId: booking.driverIdentityId,
+        type: "dv2_d_price_rejected",
+        targetPath: driverBookingTarget(bookingId),
+        payload: { bookingNo: booking.bookingNo },
+        idempotencyKey: `dv2_price_rejected:${bookingId}`,
+      },
     },
     now,
   );
@@ -361,31 +456,30 @@ export async function ownerCancelBeforeReply(
     throw new HttpError(403, "forbidden", { reason: "not_your_booking" });
   }
   requireStatus(booking, ["awaiting_driver"]);
-  await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'owner_cancelled_before_reply', " +
-        "updated_at = ? WHERE id = ?",
-    )
-    .bind(now, bookingId)
-    .run();
-  await bookingEvent(
+  /* أمر ما قبل الإطلاق 3.3 (SYS-71): الإلغاء قبل الرد مع السجل والإشعار
+   * في عبارة واحدة مشروطة بالحالة — رد السائق المتسابق لا يعبر بعدها. */
+  await transitionBooking(
     db,
     bookingId,
-    "owner",
-    booking.requesterIdentityId,
-    "request_cancelled",
-    "status",
-    {},
-    now,
-  );
-  await notifyDeliveryV2(
-    db,
+    "cancelled",
     {
-      identityId: booking.driverIdentityId,
-      type: "dv2_d_request_cancelled_before_reply",
-      targetPath: driverBookingTarget(bookingId),
-      payload: { bookingNo: booking.bookingNo },
-      idempotencyKey: `dv2_cancelled_before_reply:${bookingId}`,
+      extraSets: "status_reason = 'owner_cancelled_before_reply'",
+      extraBinds: [],
+      fromStatuses: ["awaiting_driver"],
+      event: {
+        actorKind: "owner",
+        actorIdentityId: booking.requesterIdentityId,
+        eventType: "request_cancelled",
+        axis: "status",
+        detail: {},
+      },
+      notification: {
+        identityId: booking.driverIdentityId,
+        type: "dv2_d_request_cancelled_before_reply",
+        targetPath: driverBookingTarget(bookingId),
+        payload: { bookingNo: booking.bookingNo },
+        idempotencyKey: `dv2_cancelled_before_reply:${bookingId}`,
+      },
     },
     now,
   );
@@ -406,36 +500,38 @@ export async function ownerCancelAfterConfirm(
   }
   requireStatus(booking, ["confirmed"]);
   const def = requireReasonKey(OWNER_CANCEL_REASONS, reasonKey, "reasonKey");
-  await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'owner_cancelled', updated_at = ? WHERE id = ?",
-    )
-    .bind(now, bookingId)
-    .run();
-  // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
-  await dropOpenProposal(db, bookingId, now);
-  await bookingEvent(
+  /* أمر ما قبل الإطلاق 3.3 (SYS-71): إلغاء ما بعد التأكيد مع السجل
+   * والإشعار في عبارة واحدة مشروطة بالحالة — إلغاءان متسابقان لا
+   * يعبران معًا ولا يكرر السجل ولا الإشعار. */
+  await transitionBooking(
     db,
     bookingId,
-    "owner",
-    booking.requesterIdentityId,
-    "booking_cancelled",
-    "status",
-    { by: "owner", reasonKey },
-    now,
-  );
-  await applyReasonCountedOn(db, booking, def, "cancellation", reasonKey, now);
-  await notifyDeliveryV2(
-    db,
+    "cancelled",
     {
-      identityId: booking.driverIdentityId,
-      type: "dv2_d_booking_cancelled_after_reply",
-      targetPath: driverBookingTarget(bookingId),
-      payload: { bookingNo: booking.bookingNo, reasonKey },
-      idempotencyKey: `dv2_cancelled_after_reply:${bookingId}`,
+      extraSets: "status_reason = 'owner_cancelled'",
+      extraBinds: [],
+      fromStatuses: ["confirmed"],
+      event: {
+        actorKind: "owner",
+        actorIdentityId: booking.requesterIdentityId,
+        eventType: "booking_cancelled",
+        axis: "status",
+        detail: { by: "owner", reasonKey },
+      },
+      notification: {
+        identityId: booking.driverIdentityId,
+        type: "dv2_d_booking_cancelled_after_reply",
+        targetPath: driverBookingTarget(bookingId),
+        payload: { bookingNo: booking.bookingNo, reasonKey },
+        idempotencyKey: `dv2_cancelled_after_reply:${bookingId}`,
+      },
     },
     now,
   );
+  // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار
+  // (idempotent بشرط status='open'؛ لا يصل هنا إلا إذا نجح الانتقال).
+  await dropOpenProposal(db, bookingId, now);
+  await applyReasonCountedOn(db, booking, def, "cancellation", reasonKey, now);
 }
 
 /* ─── ر-أ7/A-15: إيقاف حجز التوصيل للمشروع (O-16) ───────────────────── */

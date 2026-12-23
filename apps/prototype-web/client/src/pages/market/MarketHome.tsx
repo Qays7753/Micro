@@ -17,6 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
+import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { t, tf } from "@/application/market/strings";
 import {
@@ -85,7 +86,7 @@ export default function MarketHome() {
   }, []);
 
   useEffect(() => {
-    document.title = t("mk.doc.market");
+    claimPageTitle(location, t("mk.doc.market"));
   }, []);
 
   const load = useCallback(() => {

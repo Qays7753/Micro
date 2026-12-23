@@ -56,6 +56,17 @@ vi.mock("@/app/useNetworkSession", () => ({
 }));
 
 const fetchMock = vi.fn();
+/* إصلاح CI الأحمر على cec65bd4 (أمر ما قبل الإطلاق — تقلّب التجميع):
+ * التجميع «اليوم/أمس/سابقاً» يتبع بداية اليوم المحلي بتوقيت الجهاز
+ * (P-4.4-2)، وكانت الطوابع في هذا الملف نسبية إلى الساعة الحقيقية،
+ * فتشغيل CI الساعة 00:09 UTC وضع «قبل 10 دقائق» في «أمس». تُثبَّت
+ * الساعة هنا — قبل اشتقاق NOW وقبل أي عرض (الواردات لا تقرأ الساعة
+ * عند التقييم) — على لحظة واحدة حتمية، ويُزيَّف حقل Date وحده كي
+ * تبقى مؤقتات testing-library حقيقية. حافة اليوم نفسها تُختبر في فحص
+ * التجميع أدناه على الساعتين 00:05 و23:55 بثلاث مناطق. لا تغيير
+ * في كود المنتج. */
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2026-11-12T12:00:00Z"));
 const NOW = Date.now();
 
 function jsonResponse(data: unknown, status = 200): Response {
@@ -237,61 +248,100 @@ describe("الموجة 6 — الخطوة 4: M-11 المحفوظة", () => {
 /* ─────────────── مركز تنبيهات السوق (G-03 كما هو) ─────────────── */
 
 describe("الموجة 6 — الخطوة 4: مركز تنبيهات السوق", () => {
-  it("التجميع «اليوم/أمس/سابقاً» والنقطة والعنوان الأثقل لغير المقروء والسطر الثاني «السوق · منذ…»", async () => {
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      if (String(input).startsWith("/api/market/v2/notifications")) {
-        return jsonResponse({
-          items: [
-            notifDto({
-              id: 4,
-              kind: "moderation_decision",
-              params: { decision: "published", title: "كراتين شحن" },
-              listingId: "lst_s1",
-              createdAt: NOW - 600_000,
-            }),
-            notifDto({
-              id: 3,
-              kind: "listing_expired",
-              params: { title: "ألواح فوم" },
-              createdAt: NOW - 26 * 3_600_000,
-            }),
-            notifDto({
-              id: 2,
-              kind: "attention_promotion",
-              readAt: NOW - 60_000,
-              createdAt: NOW - 3 * 86_400_000,
-            }),
-            notifDto({
-              id: 1,
-              kind: "market_report_result",
-              params: { listingNo: 20931, outcome: "action_taken" },
-              listingId: "lst_s2",
-              readAt: NOW - 60_000,
-              createdAt: NOW - 5 * 86_400_000,
-            }),
-          ],
-          unreadCount: 2,
-          needsAction: 1,
+  it("التجميع «اليوم/أمس/سابقاً» مثبّت الساعة على حافتي اليوم بثلاث مناطق — والنقطة والعنوان الأثقل لغير المقروء والسطر الثاني «السوق · منذ…»", async () => {
+    /* قلب CI الأحمر على cec65bd4 (تشغيل 00:09 UTC): التجميع بتوقيت
+     * الجهاز (P-4.4-2) جعل «قبل 10 دقائق» تقع في «أمس» قرب منتصف
+     * الليل. الساعة مثبتة (أعلى الملف)، ويتحقق هذا الفحص على الساعتين
+     * 00:05 و23:55 في UTC وAmman وNew York على التاريخ المحلي
+     * 12/11/2026 (لا انتقال توقيتي قربه في المناطق الثلاث): عند
+     * 00:05 «قبل 10 دقائق» = 23:55 أمس → «أمس»؛ وعند 23:55 يبقى
+     * 23:45 اليوم → «اليوم». لا مجموعة «اليوم» عند 00:05 لأنها فارغة. */
+    const originalTz = process.env.TZ;
+    const zones = ["UTC", "Asia/Amman", "America/New_York"];
+    const edges = [
+      { hour: 0, minute: 5, freshInToday: false },
+      { hour: 23, minute: 55, freshInToday: true },
+    ];
+    for (const zone of zones) {
+      for (const edge of edges) {
+        /* توقيت الجهاز = المنطقة (Node يلتزم تعديل TZ وقت التشغيل)،
+         * والساعة على التوقيت المحلي للمنطقة نفسها. */
+        process.env.TZ = zone;
+        vi.setSystemTime(new Date(2026, 10, 12, edge.hour, edge.minute, 0, 0));
+        const scenarioNow = Date.now();
+        /* «قبل 10 دقائق» وظهر أمس المحلي — طوابع مشتقة من الساعة
+         * المثبتة وحدها، لا من الساعة الحقيقية. */
+        const freshAt = scenarioNow - 600_000;
+        const noonYesterday = new Date(scenarioNow).setHours(0, 0, 0, 0) - 12 * 3_600_000;
+        fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+          if (String(input).startsWith("/api/market/v2/notifications")) {
+            return jsonResponse({
+              items: [
+                notifDto({
+                  id: 4,
+                  kind: "moderation_decision",
+                  params: { decision: "published", title: "كراتين شحن" },
+                  listingId: "lst_s1",
+                  createdAt: freshAt,
+                }),
+                notifDto({
+                  id: 3,
+                  kind: "listing_expired",
+                  params: { title: "ألواح فوم" },
+                  createdAt: noonYesterday,
+                }),
+                notifDto({
+                  id: 2,
+                  kind: "attention_promotion",
+                  readAt: scenarioNow - 60_000,
+                  createdAt: scenarioNow - 3 * 86_400_000,
+                }),
+                notifDto({
+                  id: 1,
+                  kind: "market_report_result",
+                  params: { listingNo: 20931, outcome: "action_taken" },
+                  listingId: "lst_s2",
+                  readAt: scenarioNow - 60_000,
+                  createdAt: scenarioNow - 5 * 86_400_000,
+                }),
+              ],
+              unreadCount: 2,
+              needsAction: 1,
+            });
+          }
+          return jsonResponse({}, 404);
         });
+        wouterState.path = "/market/notifications";
+        render(<MarketNotifications />);
+        expect(await screen.findByTestId("market-nc-row-4")).toBeTruthy();
+        const today = screen.queryByTestId("market-nc-group-today");
+        const yesterday = screen.getByTestId("market-nc-group-yesterday");
+        const earlier = screen.getByTestId("market-nc-group-earlier");
+        if (edge.freshInToday) {
+          /* 23:55: «قبل 10 دقائق» = 23:45 اليوم → اليوم (4)، وأمس (3) ظهر أمس وحده. */
+          expect(today?.textContent ?? "").toContain("نُشر إعلانك كراتين شحن في السوق.");
+          expect(yesterday.textContent).toContain("أُخفي ألواح فوم");
+          expect(yesterday.textContent).not.toContain("نُشر إعلانك كراتين شحن");
+        } else {
+          /* 00:05: «قبل 10 دقائق» = 23:55 أمس → أمس (4 مع 3)، ولا مجموعة «اليوم». */
+          expect(today).toBeNull();
+          expect(yesterday.textContent).toContain("نُشر إعلانك كراتين شحن في السوق.");
+          expect(yesterday.textContent).toContain("أُخفي ألواح فوم");
+        }
+        expect(earlier.textContent).toContain("إعلاناتك الجديدة ستُنشر فوراً.");
+        expect(earlier.textContent).toContain("راجعنا بلاغك عن الإعلان 20931، واتخذنا إجراءً.");
+        /* السطر الثاني: «السوق · منذ 10 دقائق» — حتمي بالساعة المثبتة. */
+        expect(screen.getByTestId("market-nc-row-4").textContent).toContain("السوق · منذ 10 دقائق");
+        /* غير المقروء: نقطة وعنوان أثقل (الصفان 4,3 غير مقروءين). */
+        expect(screen.getByTestId("market-nc-row-4").className).toContain("market-nc-row--unread");
+        expect(screen.getByTestId("market-nc-row-2").className).not.toContain("market-nc-row--unread");
+        cleanup();
       }
-      return jsonResponse({}, 404);
-    });
-    wouterState.path = "/market/notifications";
-    render(<MarketNotifications />);
-    expect(await screen.findByTestId("market-nc-row-4")).toBeTruthy();
-    /* التجميع: اليوم (4,3) ثم أمس؟ لا — 3 أمس (26 ساعة) و1,2 سابقاً. */
-    const today = screen.getByTestId("market-nc-group-today");
-    const yesterday = screen.getByTestId("market-nc-group-yesterday");
-    const earlier = screen.getByTestId("market-nc-group-earlier");
-    expect(today.textContent).toContain("نُشر إعلانك كراتين شحن في السوق.");
-    expect(yesterday.textContent).toContain("أُخفي ألواح فوم");
-    expect(earlier.textContent).toContain("إعلاناتك الجديدة ستُنشر فوراً.");
-    expect(earlier.textContent).toContain("راجعنا بلاغك عن الإعلان 20931، واتخذنا إجراءً.");
-    /* السطر الثاني: «السوق · منذ …». */
-    expect(screen.getByTestId("market-nc-row-4").textContent).toContain("السوق ·");
-    /* غير المقروء: نقطة وعنوان أثقل (الصفان 4,3 غير مقروءين). */
-    expect(screen.getByTestId("market-nc-row-4").className).toContain("market-nc-row--unread");
-    expect(screen.getByTestId("market-nc-row-2").className).not.toContain("market-nc-row--unread");
+    }
+    /* إعادة الساعة والتوقيت إلى ما قبل الفحص لمن بعده من الفحوص. */
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+    vi.setSystemTime(new Date("2026-11-12T12:00:00Z"));
   });
 
   it("«علّم الكل مقروءاً» يختفي بعد التعليم؛ والصف يعلّمه مقروءاً ويفتح وجهته (النشر → التفاصيل، والبلاغ → التفاصيل)", async () => {

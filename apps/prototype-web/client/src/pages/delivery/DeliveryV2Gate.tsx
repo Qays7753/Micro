@@ -10,10 +10,10 @@
  * مهلة 8 ثوانٍ ثم حالة خطأ وزر إعادة؛ الجمل من الكتالوج حصراً (لا نص
  * عربي حرفي خارج strings/ar.ts في نطاق ديليفري).
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { fetchDeliveryV2State } from "@/application/delivery";
-import { Button, EmptyState } from "@/components/primitives";
+import { Button, EmptyState, LoadingState } from "@/components/primitives";
 import { t } from "@/application/delivery/strings";
 
 const LOAD_TIMEOUT_MS = 8_000;
@@ -22,31 +22,38 @@ export function DeliveryV2Gate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"loading" | "closed" | "open" | "error">("loading");
   const [, navigate] = useLocation();
 
-  useEffect(() => {
-    let cancelled = false;
+  /* 6.6 (SYS-47): إعادة القراءة المشتركة — بلا location.reload(): زر
+   * «أعد المحاولة» يعيد القراءة وحده فتبقى الحالة في الذاكرة كما هي. */
+  const read = useCallback(() => {
+    setState("loading");
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS);
     fetchDeliveryV2State(controller.signal)
       .then(body => {
-        if (!cancelled) setState(body.enabled ? "open" : "closed");
+        setState(body.enabled ? "open" : "closed");
       })
       .catch(() => {
-        if (!cancelled) setState("error");
+        setState("error");
       })
       .finally(() => clearTimeout(timer));
     return () => {
-      cancelled = true;
       controller.abort();
       clearTimeout(timer);
     };
   }, []);
 
-  if (state === "loading") return null;
+  useEffect(() => {
+    const cancel = read();
+    return cancel;
+  }, [read]);
+
+  /* 6.6 (SYS-46): مكوّن التحميل الواحد — role=status ونص ظاهر (كان null). */
+  if (state === "loading") return <LoadingState label={t("v2.loading")} data-testid="v2-gate-loading" />;
   if (state === "error") {
     return (
       <EmptyState
         title={t("v2.error.title")}
-        action={<Button onClick={() => location.reload()}>{t("v2.error.action")}</Button>}
+        action={<Button onClick={read}>{t("v2.error.action")}</Button>}
       />
     );
   }

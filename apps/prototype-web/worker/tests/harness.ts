@@ -165,6 +165,9 @@ async function resetFileDatabase(): Promise<void> {
          * same free-browsing seed as the rest; the focused mechanics test
          * seeds its own low limit. */
         marketWritesPerMinute: 100000,
+        /* أمر ما قبل الإطلاق 3.4 (SYS-13): حد كتابات التوصيل — نفس بذرة
+         * التصفح الحر؛ اختبار الميكانيكا المركز يبذر حده المنخفض بنفسه. */
+        deliveryWritesPer10Min: 100000,
         authStartsPerMinute: 100000,
       }),
     )

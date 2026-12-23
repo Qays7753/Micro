@@ -13,7 +13,7 @@
  * admin_case_id الوحيد من delivery_booking — و0028_delivery_v2_part4c.sql
  * شواهد قبر المشروع الموحد للجزء 4ج (عمودا deleted_at/deleted_by على
  * network_project — إضافة محضة بلا مساس بيانات D-003 — وفهرس التفرد
- * (المالك، الترتيب) يُعاد جزئيًا على النشطة حيث deleted_at IS NULL) — و0036_market_notifications.sql الموجة 6 للسوق (علم «مرة واحدة» لـ S-10 في mk_user_market_state ونوع وثيقة التوثيق في mk_vendor — العمودان الإضافيان اللذان يجيزهما أمر الخطوة 0) — و0037_market_vendor_phone.sql الموجة 7 للسوق (جدول أرقام المورد mk_vendor_phone — الجدول الوحيد الذي يجيزه أمر الخطوة 0 بتصميم MK-28: الرقم بعد التطبيع مع verified_at/verified_by ومفتاح (vendor_id, phone) الفريد) — و0038_market_legacy_drop.sql الموجة 8 للسوق (إسقاط مخطط السوق القديم كاملاً بترتيب المفاتيح الأجنبية الصريح بلا CASCADE: listing_media وmarket_saved_item وmarket_report وmarket_moderation_event وmarket_phone_reveal ثم supplier_listing ثم supplier_profile — أمر wave-8.md الخطوة 4) — وعلى
+ * (المالك، الترتيب) يُعاد جزئيًا على النشطة حيث deleted_at IS NULL) — و0036_market_notifications.sql الموجة 6 للسوق (علم «مرة واحدة» لـ S-10 في mk_user_market_state ونوع وثيقة التوثيق في mk_vendor — العمودان الإضافيان اللذان يجيزهما أمر الخطوة 0) — و0037_market_vendor_phone.sql الموجة 7 للسوق (جدول أرقام المورد mk_vendor_phone — الجدول الوحيد الذي يجيزه أمر الخطوة 0 بتصميم MK-28: الرقم بعد التطبيع مع verified_at/verified_by ومفتاح (vendor_id, phone) الفريد) — و0038_market_legacy_drop.sql الموجة 8 للسوق (إسقاط مخطط السوق القديم كاملاً بترتيب المفاتيح الأجنبية الصريح بلا CASCADE: listing_media وmarket_saved_item وmarket_report وmarket_moderation_event وmarket_phone_reveal ثم supplier_listing ثم supplier_profile — أمر wave-8.md الخطوة 4) — و0039_identity_deleted_at.sql أمر ما قبل الإطلاق 4.1 (عمود شاهد قبر الهوية deleted_at على network_identity — إضافة محضة) — وعلى
  * طباعة الفرق عند أي حالة أخرى بلا سجل. البيانات مولّدة آليًا فوق
  * PostgreSQL 18 من ملفات الهجرات نفسها، واختبار scripts/db-migrate.test.mjs
  * يعيد اشتقاقها من الملفات الحية في كل تشغيل ويثبت التطابق حرفيًا
@@ -104,7 +104,8 @@ export const B_COLUMNS = {
   mk_vendor: "area_id city_id created_at display_name id identity_id terms_version trust_level updated_at vendor_type verified_doc_type verified_media_id verified_reason verified_status",
   mk_vendor_phone: "created_at phone vendor_id verified_at verified_by",
   network_audit_event: "action actor_identity_id created_at id meta_json object_id object_type result",
-  network_identity: "created_at display_name email email_verified google_sub id last_seen_at picture_url",
+  network_identity:
+    "created_at deleted_at display_name email email_verified google_sub id last_seen_at picture_url",
   network_membership: "granted_at granted_by identity_id role status",
   network_notification: "created_at id idempotency_key identity_id payload_json read_at target_path type",
   network_project:

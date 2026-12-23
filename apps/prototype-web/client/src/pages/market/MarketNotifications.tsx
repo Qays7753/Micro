@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
+import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { t } from "@/application/market/strings";
 import {
@@ -30,7 +31,7 @@ import { Button, Notice } from "@/components/primitives";
 const GROUP_ORDER = ["today", "yesterday", "earlier"] as const;
 
 export default function MarketNotifications() {
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const { session, signIn } = useNetworkSession();
   const [items, setItems] = useState<MarketNotificationDto[] | null>(null);
   const [unread, setUnread] = useState(0);
@@ -38,7 +39,7 @@ export default function MarketNotifications() {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    document.title = t("mk.doc.notifications");
+    claimPageTitle(location, t("mk.doc.notifications"));
   }, []);
 
   const load = useCallback(() => {

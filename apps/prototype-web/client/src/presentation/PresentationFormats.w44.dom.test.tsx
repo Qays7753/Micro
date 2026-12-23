@@ -12,7 +12,7 @@
  *    الممرر صراحة في الاختبار.
  * ٤) تاريخ الأعمال من لحظة (businessDateFromTimestamp): بتوقيت عمّان
  *    الكنوني من عقد المجموعة ٩ — لا قصّ UTC الذي يزيح اليوم بعد 21:00Z.
- * ٥) المال: منزلتان دائمًا، مجهول ≠ صفر، لا تقريب مزدوج، الوحدة د.أ
+ * ٥) المال: ثلاث منازل دائمًا (D-013)، مجهول ≠ صفر، لا تقريب مزدوج، الوحدة «د»
  *    خارج العزل الاتجاهي للرقم، والإشارة السالبة لا تنفصل في RTL.
  */
 import React from "react";
@@ -145,47 +145,49 @@ describe("P-4.4-2 — الوقت المستقل: 12 ساعة بفترة عربي
 });
 
 describe("P-4.4-2 — عقد المبالغ", () => {
-  it("منزلتان دائمًا: صفر حقيقي وموجب وسالب وكبير وكسور", () => {
-    expect(formatMoneyMinor(0)).toBe("0.00");
-    expect(formatMoneyMinor(1)).toBe("0.01");
-    expect(formatMoneyMinor(2500)).toBe("25.00");
-    expect(formatMoneyMinor(-1525)).toBe("-15.25");
-    expect(formatMoneyMinor(123450)).toBe("1,234.50");
-    expect(formatMoneyMinor(99999999999)).toBe("999,999,999.99");
+  it("ثلاث منازل دائمًا (D-013): صفر حقيقي وموجب وسالب وكبير وكسور", () => {
+    expect(formatMoneyMinor(0)).toBe("0.000");
+    expect(formatMoneyMinor(1)).toBe("0.010");
+    expect(formatMoneyMinor(2500)).toBe("25.000");
+    expect(formatMoneyMinor(-1525)).toBe("-15.250");
+    expect(formatMoneyMinor(123450)).toBe("1,234.500");
+    expect(formatMoneyMinor(99999999999)).toBe("999,999,999.990");
   });
 
-  it("المجهول ليس صفرًا: الفارغ وغير المحدد وغير المنتهي تعلن «—» لا 0.00", () => {
+  it("المجهول ليس صفرًا: الفارغ وغير المحدد وغير المنتهي تعلن «—» لا 0.000", () => {
     expect(formatMoneyMinor(null)).toBe("—");
     expect(formatMoneyMinor(undefined)).toBe("—");
     expect(formatMoneyMinor(Number.NaN)).toBe("—");
     expect(formatMoneyMinor(Number.POSITIVE_INFINITY)).toBe("—");
-    expect(formatMoneyMinor(null)).not.toBe("0.00");
+    expect(formatMoneyMinor(null)).not.toBe("0.000");
     expect(formatMoneyWithUnit(null)).toBe("—");
   });
 
-  it("الوحدة د.أ تُضم بالعرض مع المسافة — للقيمة المعروفة فقط", () => {
-    expect(formatMoneyWithUnit(2500)).toBe("25.00 د.أ");
-    expect(formatMoneyWithUnit(-1525)).toBe("-15.25 د.أ");
-    expect(formatMoneyWithUnit(123450)).toBe("1,234.50 د.أ");
-    expect(formatMoneyWithUnit(0)).toBe("0.00 د.أ");
+  it("الوحدة «د» وحدها (D-013) تُضم بالعرض مع المسافة — للقيمة المعروفة فقط", () => {
+    expect(formatMoneyWithUnit(2500)).toBe("25.000 د");
+    expect(formatMoneyWithUnit(-1525)).toBe("-15.250 د");
+    expect(formatMoneyWithUnit(123450)).toBe("1,234.500 د");
+    expect(formatMoneyWithUnit(0)).toBe("0.000 د");
   });
 
   it("لا تقريب مزدوج: القيمة الصحيحة Minor تعود كاملة بعد إعادة التحليل", () => {
-    /* التنسيق تمثيل لا حساب: minor/100 ثم min/max 2 منزلتين — الدورة
+    /* التنسيق تمثيل لا حساب: minor/100 ثم min/max 3 منازل (D-013) — الدورة
      * الكاملة تسترجع نفس القيمة الصحيحة للفئة المالية الواقعية. */
     for (const minor of [0, 1, 5, 9, 10, 99, 100, 199, 1234, 99999, 123456789, -1525]) {
       const rendered = formatMoneyMinor(minor);
       const reparsed = Number.parseFloat(rendered.replace(/,/g, ""));
       expect(Math.round(reparsed * 100)).toBe(minor);
     }
-    /* الكسور الحساسة: 0.005 د.أ (نصف فلس) لا تظهر أبدًا كقيمة مخترعة */
-    expect(formatMoneyMinor(0.5)).toBe("0.01");
-    expect(formatMoneyMinor(1.5)).toBe("0.02");
+    /* الكسور الحساسة: minor غير الصحيح (0.5) يُعرض كما هو بثلاث منازل
+     * («0.005») بلا تقريب مخترع — القيم الحقيقية صحيحة دائمًا من المجال
+     * (التخزين minor=1/100 صحيح؛ هذه حالة خطأ مستدعٍ لا قيمة مال). */
+    expect(formatMoneyMinor(0.5)).toBe("0.005");
+    expect(formatMoneyMinor(1.5)).toBe("0.015");
   });
 
   it("العرض لا يغيّر المدخل المخزن — دالة صرفة على Minor", () => {
     const stored = 123456;
-    expect(formatMoneyMinor(stored)).toBe("1,234.56");
+    expect(formatMoneyMinor(stored)).toBe("1,234.560");
     expect(stored).toBe(123456);
   });
 });
@@ -215,7 +217,7 @@ describe("P-4.4-2 — مكوّنات العرض: العزل الاتجاهي ل�
     const { container, rerender } = render(<MoneyValue minor={-1525} />);
     const bdi = container.querySelector("bdi");
     expect(bdi?.getAttribute("dir")).toBe("ltr");
-    expect(bdi?.textContent).toBe("-15.25");
+    expect(bdi?.textContent).toBe("-15.250");
     /* إشارة غير لونية للسالب — data-negative */
     expect(bdi?.getAttribute("data-negative")).toBe("true");
 
@@ -229,10 +231,10 @@ describe("P-4.4-2 — مكوّنات العرض: العزل الاتجاهي ل�
 
   it("MoneyValue بالإشارة الموجبة الاختيارية: + للإيداع لا للفراغ ولا للصفر", () => {
     const { container, rerender } = render(<MoneyValue minor={500} showPlus />);
-    expect(container.querySelector("bdi")?.textContent).toBe("+5.00");
+    expect(container.querySelector("bdi")?.textContent).toBe("+5.000");
     rerender(<MoneyValue minor={0} showPlus />);
-    expect(container.querySelector("bdi")?.textContent).toBe("0.00");
+    expect(container.querySelector("bdi")?.textContent).toBe("0.000");
     rerender(<MoneyValue minor={-500} showPlus />);
-    expect(container.querySelector("bdi")?.textContent).toBe("-5.00");
+    expect(container.querySelector("bdi")?.textContent).toBe("-5.000");
   });
 });

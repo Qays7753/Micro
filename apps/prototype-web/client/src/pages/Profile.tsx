@@ -19,6 +19,7 @@ import { useReturnPath } from "@/app/useReturnNavigation";
 import { ManageOnlineSection } from "@/components/profile/ManageOnlineSection";
 import { CreateProjectCard } from "@/components/profile/CreateProjectCard";
 import { DeviceSessionsSection } from "@/components/profile/DeviceSessionsSection";
+import { SecurityLogSection } from "@/components/profile/SecurityLogSection";
 import { PushNotificationsSection } from "@/components/profile/PushNotificationsSection";
 import { RolesSection } from "@/components/profile/RolesSection";
 /* 4ج — شرط الإطلاق: حذف الحساب (الأشد تدميراً أخيراً في قسم الحساب). */
@@ -272,6 +273,9 @@ export default function Profile() {
               <ManageOnlineSection />
               {/* W1 (EX-D24 — قرار أ-7/G06): جلسات الأجهزة وإبطالها الخادمي. */}
               <DeviceSessionsSection onSignedOut={() => void refresh()} />
+              {/* أمر ما قبل الإطلاق 4.6 (SYS-23/82): السجل الأمني الشخصي —
+                  أحداث الدخول والخروج والجهاز الجديد بحقول آمنة فقط. */}
+              <SecurityLogSection />
               {/* Wave 3 (قرار د-6/G09): تنبيهات Web Push أفضل جهد — تسجيل
                * الجهاز وشرح الآيفون وحالات الرفض، بلا ادعاء وصول أبدًا. */}
               <PushNotificationsSection />
@@ -285,6 +289,21 @@ export default function Profile() {
                 hasProject={(session.workspaces?.length ?? 0) > 0}
                 onChanged={() => void refresh()}
               />
+              {/* أمر ما قبل الإطلاق 6.4 (SYS-51): مدخل لوحة الإدارة في الحساب —
+                  للمدير حصراً بعد تحميل الجلسة (داخل الفرع الموثّق أعلاه:
+                  التحميل والفشل والزائر لا يرونه إطلاقًا — لا وميض). */}
+              {session.isAdmin === true ? (
+                <p className="micro-profile-admin-entry">
+                  <button
+                    type="button"
+                    className="micro-text-action"
+                    data-testid="profile-admin-entry"
+                    onClick={() => navigate(withReturnTo("/admin", location))}
+                  >
+                    لوحة الإدارة
+                  </button>
+                </p>
+              ) : null}
               {/* 4ج — شرط الإطلاق (خطة §الجزء 4ج): حذف الحساب — كلمة مكتوبة
                   وتصدير مانج أولاً وحدود صادقة، أخر ما في قسم الحساب. */}
               <DeleteAccountSection onDeleted={() => void refresh()} />
@@ -379,7 +398,9 @@ export default function Profile() {
       <section className="micro-local-truth" aria-label="حقيقة التخزين">
         <ShieldCheck aria-hidden="true" />
         <p>
-          <b>سطر حقيقة:</b> بياناتك محفوظة على هذا الجهاز — لا حساب سحابي ولا نسخ تلقائي في هذا الإصدار.
+          {/* 6.5 (SYS-58/49/92): عبارة الحقيقة حسب السياق — مشروع مانج محلي
+              على الجهاز؛ والحساب والسوق والتوصيل سحابية (لا «لا حساب سحابي»). */}
+          <b>سطر حقيقة:</b> مشروعك المالي محلي على هذا الجهاز؛ وحسابك وإعلانات السوق وحجوزات التوصيل سحابية.
         </p>
       </section>
     </section>
