@@ -498,6 +498,8 @@
 - `docs/implementation/micro-component-execution/BASELINE-RECONCILIATION.md`
 - `docs/implementation/micro-component-execution/DEPENDENCIES-AND-TRACEABILITY.md`
 - `docs/implementation/micro-component-execution/MANIFEST.md`
+- `docs/manage-v2/spec-2026-12/` — مواصفات المالك لمانج 2026-12: `docs/manage-v2/spec-2026-12/MICRO-FINANCE-UI-1.1.md`، `docs/manage-v2/spec-2026-12/MICRO-ORDERS-CALENDAR-1.0.md`، `docs/manage-v2/spec-2026-12/MICRO-PAYMENTS-REVIEW-LOGIC-1.1.md` (مدخلات منطق المالية والطلبات؛ الشكل في مستودع المكونات).
+- `docs/manage-v2/tasks/finance-orders-logic-order-2026-12.md` — أمر ZAI لمنطق المالية والطلبات (PR #458، منطق فقط بلا UI، بوابة مقارنة قراءة فقط أولاً).
 
 ## مخازن الأدلة — غير سلطوية وخارج القراءة الافتراضية
 
