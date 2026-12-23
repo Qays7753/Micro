@@ -397,6 +397,7 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "d13.prices_section": "أسعاري",
   "d13.prices_more": "اعرض كل الأسعار وعدّلها ({N})",
   "d13.areas_section": "أين أعمل",
+  "d13.serving_label": "محافظات الخدمة (تختارها بنفسك — لا تغيير تلقائي)",
   "d13.areas_edit": "عدّل",
   "d13.full_day_section": "يوم كامل",
   "d13.info_section": "معلوماتي",

@@ -5,7 +5,7 @@
  * «أخرج هذا الأسبوع»، وأسعاره الثلاثة الأولى مع رابط الكل، وتعديل معلق
  * بشريط بانتظار المراجعة.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DriverProfilePage } from "@/pages/delivery/DriverProfilePage";
 
@@ -174,5 +174,29 @@ describe("D-13 ملفي", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/d/1042`));
     await waitFor(() => expect(screen.getByText("تم نسخ رابط الملف.")).toBeTruthy());
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  });
+
+  it("6.8 (SYS-57/59): ورقة «منطقتي» تعدّل محافظات الخدمة من القائمة المسموحة — بلا تغيير تلقائي", async () => {
+    serviceMocks.fetch.mockResolvedValue(approvedState());
+    render(<DriverProfilePage />);
+    fireEvent.click(await screen.findByTestId("d13-area-edit"));
+    const sheet = screen.getByTestId("d13-area-sheet");
+    expect(sheet.textContent).toContain("محافظات الخدمة");
+    /* اختيار صريح: تعطيل عمان وإضافة إربد ثم الحفظ يرسل الجملة كما اختيرت. */
+    fireEvent.click(screen.getByTestId("d13-serving-عمان"));
+    fireEvent.click(screen.getByTestId("d13-serving-إربد"));
+    fireEvent.click(
+      within(screen.getByTestId("d13-area-sheet")).getByRole("button", { name: "احفظ الأسعار" }),
+    );
+    await waitFor(() => {
+      expect(serviceMocks.workArea).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          servingGovernorates: expect.arrayContaining(["إربد"]),
+        }),
+      );
+    });
+    expect(serviceMocks.workArea).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ servingGovernorates: ["عمان"] }),
+    );
   });
 });

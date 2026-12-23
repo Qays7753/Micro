@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
-import { shareDriverProfile } from "@/application/delivery";
+import { DELIVERY_GOVERNORATES, shareDriverProfile } from "@/application/delivery";
 import { minorToDinars } from "./DriverApplicationPage";
 import {
   fetchDeliveryDriverState,
@@ -420,6 +420,35 @@ export function DriverProfilePage() {
               onChange={event => setAreaSheet({ ...areaSheet, homeArea: event.target.value })}
             />
           </label>
+          {/* 6.8 (SYS-57/59): «منطقتي» تسمح بتعديل محافظات الخدمة من القائمة
+           * المسموحة نفسها — اختيار صريح بلا أي تغيير تلقائي. */}
+          <fieldset className="micro-dl-fieldset">
+            <legend className="micro-dl-field">{t("d13.serving_label")}</legend>
+            {DELIVERY_GOVERNORATES.map(governorate => {
+              const checked = areaSheet.serving.includes(governorate);
+              return (
+                <label
+                  key={governorate}
+                  className="micro-dl-field"
+                  data-testid={`d13-serving-${governorate}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() =>
+                      setAreaSheet({
+                        ...areaSheet,
+                        serving: checked
+                          ? areaSheet.serving.filter(item => item !== governorate)
+                          : [...areaSheet.serving, governorate],
+                      })
+                    }
+                  />
+                  <span>{governorate}</span>
+                </label>
+              );
+            })}
+          </fieldset>
           <Button block loading={busy} onClick={() => void saveArea()}>
             {t("d14.save")}
           </Button>

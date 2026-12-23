@@ -373,6 +373,7 @@ export const DL_STRING_KEYS = [
   "d13.prices_section",
   "d13.prices_more",
   "d13.areas_section",
+  "d13.serving_label", // 6.8 — محافظات الخدمة في ورقة «منطقتي»
   "d13.areas_edit",
   "d13.full_day_section",
   "d13.info_section",
