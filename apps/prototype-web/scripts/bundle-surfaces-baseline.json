@@ -16,24 +16,24 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "794f60da",
+        "head": "ef1c3096",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 6.7 (23/12/2026، أمر المالك — SYS-50): نمو مقيس مباشرة على رأس الكود 794f60da ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): عقد حوار أوراق التوصيل (تصريح وخطاف التركيز وEsc) في شظيتي G-08 وG-06 — الكسولة 1,238,195 → 1,238,830 خاماً (+635) و376,219 → 376,519 gzipNorm؛ المسبق 2,319,546 → 2,320,181 محلياً و2,319,636 → 2,320,271 سحابياً (+90 هوية البناء كالسابق)؛ الدخول 138,810 خاماً و41,686 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع والعامل والعدادات بلا تغيير؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.8 (23/12/2026، أمر المالك — SYS-57/59): نمو مقيس مباشرة على رأس الكود ef1c3096 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages: محافظات الخدمة في ورقة «منطقتي» (d13.serving_label ومربعات DELIVERY_GOVERNORATES) وزر Google الموحّد «الدخول عبر Google» مع «لاحقًا» للزائر في بوابة الجلسة — الكسولة 1,238,830 → 1,239,374 خاماً (+544) و376,519 → 376,671 gzipNorm؛ المسبق 2,320,181 → 2,320,830 محلياً و2,320,271 → 2,320,920 سحابياً (+90 هوية البناء كالسابق)؛ الدخول 138,810 → 138,915 خاماً و41,686 → 41,719 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع والعامل والعدادات بلا تغيير؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1238830,
-        "lazyGzipNormTotal": 376519,
+        "lazyRawTotal": 1239374,
+        "lazyGzipNormTotal": 376671,
         "swRuntimeRawTotal": 32846,
-        "entryRawBytes": 138810,
-        "entryGzipNormBytes": 41686,
+        "entryRawBytes": 138915,
+        "entryGzipNormBytes": 41719,
         "lazyJsCount": 168,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
         "precacheEntryCount": 224,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2320181
+        "precacheBytesTotal": 2320830
       },
       "counts": {
         "lazyJsCount": 168,
@@ -51,24 +51,24 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "794f60da",
+        "head": "ef1c3096",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 6.7 (23/12/2026، أمر المالك — SYS-50): نمو مقيس مباشرة على رأس الكود 794f60da ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): عقد حوار أوراق التوصيل (تصريح وخطاف التركيز وEsc) في شظيتي G-08 وG-06 — الكسولة 1,238,195 → 1,238,830 خاماً (+635) و376,219 → 376,519 gzipNorm؛ المسبق 2,319,546 → 2,320,181 محلياً و2,319,636 → 2,320,271 سحابياً (+90 هوية البناء كالسابق)؛ الدخول 138,810 خاماً و41,686 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع والعامل والعدادات بلا تغيير؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.8 (23/12/2026، أمر المالك — SYS-57/59): نمو مقيس مباشرة على رأس الكود ef1c3096 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages: محافظات الخدمة في ورقة «منطقتي» (d13.serving_label ومربعات DELIVERY_GOVERNORATES) وزر Google الموحّد «الدخول عبر Google» مع «لاحقًا» للزائر في بوابة الجلسة — الكسولة 1,238,830 → 1,239,374 خاماً (+544) و376,519 → 376,671 gzipNorm؛ المسبق 2,320,181 → 2,320,830 محلياً و2,320,271 → 2,320,920 سحابياً (+90 هوية البناء كالسابق)؛ الدخول 138,810 → 138,915 خاماً و41,686 → 41,719 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع والعامل والعدادات بلا تغيير؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1238830,
-        "lazyGzipNormTotal": 376519,
+        "lazyRawTotal": 1239374,
+        "lazyGzipNormTotal": 376671,
         "swRuntimeRawTotal": 32846,
-        "entryRawBytes": 138810,
-        "entryGzipNormBytes": 41686,
+        "entryRawBytes": 138915,
+        "entryGzipNormBytes": 41719,
         "lazyJsCount": 168,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
         "precacheEntryCount": 224,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2320271
+        "precacheBytesTotal": 2320920
       },
       "counts": {
         "lazyJsCount": 168,
@@ -86,24 +86,24 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "794f60da",
+        "head": "ef1c3096",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 6.7 (23/12/2026، أمر المالك — SYS-50): نمو مقيس مباشرة على رأس الكود 794f60da ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): عقد حوار أوراق التوصيل (تصريح وخطاف التركيز وEsc) في شظيتي G-08 وG-06 — الكسولة 1,238,195 → 1,238,830 خاماً (+635) و376,219 → 376,519 gzipNorm؛ المسبق 2,319,546 → 2,320,181 محلياً و2,319,636 → 2,320,271 سحابياً (+90 هوية البناء كالسابق)؛ الدخول 138,810 خاماً و41,686 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع والعامل والعدادات بلا تغيير؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.8 (23/12/2026، أمر المالك — SYS-57/59): نمو مقيس مباشرة على رأس الكود ef1c3096 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages: محافظات الخدمة في ورقة «منطقتي» (d13.serving_label ومربعات DELIVERY_GOVERNORATES) وزر Google الموحّد «الدخول عبر Google» مع «لاحقًا» للزائر في بوابة الجلسة — الكسولة 1,238,830 → 1,239,374 خاماً (+544) و376,519 → 376,671 gzipNorm؛ المسبق 2,320,181 → 2,320,830 محلياً و2,320,271 → 2,320,920 سحابياً (+90 هوية البناء كالسابق)؛ الدخول 138,810 → 138,915 خاماً و41,686 → 41,719 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع والعامل والعدادات بلا تغيير؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1238830,
-        "lazyGzipNormTotal": 376519,
+        "lazyRawTotal": 1239374,
+        "lazyGzipNormTotal": 376671,
         "swRuntimeRawTotal": 32846,
-        "entryRawBytes": 138810,
-        "entryGzipNormBytes": 41686,
+        "entryRawBytes": 138915,
+        "entryGzipNormBytes": 41719,
         "lazyJsCount": 168,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
         "precacheEntryCount": 224,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2320271
+        "precacheBytesTotal": 2320920
       },
       "counts": {
         "lazyJsCount": 168,
