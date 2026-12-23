@@ -14240,6 +14240,25 @@
       "trigger": "within-band growth — F5 SaleRow contract fields measured 421->428 nbLOC"
     },
     {
+      "id": "doc046-2026-12-24-shapes-orders-calendar-types",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 450,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» 22/12 — الجزء 2 (D-17/DOC-046): نوع OrdersCalendarResponse لجواب نقطة قراءة تقويم الطلبات GET /api/manage-v2/orders-calendar (لكل يوم العدد والنقطة والقائمة وoverdueTotal) — عقد HTTP حرفي بلا منطق؛ تصديره عبر باب api مسجلًا بأساس الأبواب بنفس الـPR.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 2 من الأمر",
+        "trigger": "تنفيذ الجزء 2 على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
       "id": "arch007-2026-11-30-g1-opsalepage-part-autofocus",
       "date": "2026-11-30",
       "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
@@ -20149,6 +20168,25 @@
         "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.3): بروتوكول جسم القراءة D-04/R10A-F-019 يفرض التصنيف الموثق في نفس الـPR — هذا المدخل جزء من نفس الـPR",
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
         "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "doc046-2026-12-24-readwrite-corpus-orders-calendar-state",
+      "date": "2026-12-24",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 529,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» 22/12 — الجزء 2 (D-17/DOC-046): تسجيل ملف قراءة جديد في جسم القراءة المحروس — client/src/application/manage/ordersCalendarState.ts (وحدة حالة التقويم النقية؛ ملف قراءة خالص بلا أفعال كتابة) بمدخل مؤرخ بنفس الـPR؛ راتشة عضوية+خاصية D-04.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 2 من الأمر",
+        "trigger": "تنفيذ الجزء 2 على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
       }
     },
     {

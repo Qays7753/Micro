@@ -13,6 +13,7 @@ import type {
   ProjectStateResponse,
   ReconciliationLogResponse,
   SaleRow,
+  OrdersCalendarResponse,
   SaleDetailsResponse,
   ProductItem,
   ActivityRow,
@@ -38,6 +39,7 @@ export type {
   ProjectStateResponse,
   ReconciliationLogResponse,
   SaleRow,
+  OrdersCalendarResponse,
   SaleDetailsResponse,
   ProductItem,
   ActivityRow,
@@ -73,6 +75,15 @@ export function fetchReconciliationLog(): Promise<ReconciliationLogResponse> {
 /** M5.2 — صفوف الطلب (P-10/P-12/P-20). */
 export function fetchManageSaleRows(): Promise<{ sales: SaleRow[] }> {
   return apiFetch<{ sales: SaleRow[] }>("/api/manage-v2/sale-rows");
+}
+
+/** تقويم «الطلبات» (أمر المنطق 22/12 — الجزء 2، مواصفة التقويم ج2/ج4):
+ * مدى شامل الطرفين حتى 42 يومًا؛ لكل يوم العدد والنقطة وقائمته من
+ * البيانات نفسها، وoverdueTotal كل متأخرة في المشروع. */
+export function fetchOrdersCalendar(from: string, to: string): Promise<OrdersCalendarResponse> {
+  return apiFetch<OrdersCalendarResponse>(
+    `/api/manage-v2/orders-calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  );
 }
 
 /** M5.4 — آخر 5 حركات (P-30 §10): صفوف C-10 بنصوص الخادم. */

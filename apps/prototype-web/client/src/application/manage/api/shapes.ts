@@ -263,6 +263,29 @@ export interface SaleRow {
   fullAmountFils: number | null;
 }
 
+/** تقويم «الطلبات» (أمر المنطق 22/12 — الجزء 2، مواصفة التقويم ج2):
+ *  جواب GET /api/manage-v2/orders-calendar?from=…&to=… — لكل يوم في المدى
+ *  العدد والنقطة وقائمته من البيانات نفسها، وoverdueTotal كل متأخرة في
+ *  المشروع (لا اليوم ولا المدى). */
+export interface OrdersCalendarResponse {
+  from: string;
+  to: string;
+  overdueTotal: number;
+  days: Array<{
+    date: string;
+    count: number;
+    hasOverdue: boolean;
+    orders: Array<{
+      id: string;
+      customerName: string | null;
+      firstLineDescription: string;
+      status: string;
+      /** لا وقت للطلب في Micro اليوم — null دائمًا؛ الحقل جاهز إن أُضيف. */
+      time: string | null;
+    }>;
+  }>;
+}
+
 /** تفاصيل الطلب (M5.3 — P-21): الطلب وبنوده وتوصيله وسجله المالي. */
 export interface SaleDetailsResponse {
   sale: {

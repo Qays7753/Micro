@@ -19,6 +19,7 @@ import type { ApiRouter } from "../router.ts";
 import type { RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import type postgres from "postgres";
+import { ammanDateString } from "../clock.ts";
 import { planSaleCreate } from "../../../../src/domain/manage/operations/saleCreate.js";
 import { planPrepayment } from "../../../../src/domain/manage/operations/prepayment.js";
 import { planDeliver } from "../../../../src/domain/manage/operations/deliver.js";
@@ -33,7 +34,16 @@ import {
   hideSaleFromTracker,
   updateSaleFields,
 } from "../application/manage/saleEdits.js";
-import { jsonResponse, planOr400, projectWrite, runPlan, toHttpError } from "./manageV2Shared.ts";
+import { readOrdersCalendar } from "../application/manage/ordersCalendar.js";
+import { isValidLocalDate, localDateDayNumber } from "../../../../src/domain/shared/numeric.js";
+import {
+  jsonResponse,
+  planOr400,
+  projectRead,
+  projectWrite,
+  runPlan,
+  toHttpError,
+} from "./manageV2Shared.ts";
 
 export function registerManageV2SaleRoutes(router: ApiRouter): void {
   // M3.2 — OP-SALE-CREATE (§5): create a sale/order; no money moves. The
@@ -247,6 +257,34 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
     };
   router.post("api/manage-v2/tracker-hide", authedRoute(trackerAction(hideSaleFromTracker)));
   router.post("api/manage-v2/tracker-add", authedRoute(trackerAction(addSaleToTracker)));
+
+  // أمر منطق الطلبات 22/12/2026 — الجزء 2 (تقويم «الطلبات» الجزء ج2):
+  // GET /api/manage-v2/orders-calendar?from=YYYY-MM-DD&to=YYYY-MM-DD — مدى
+  // شامل الطرفين حتى 42 يومًا. قراءة فقط بنمط مسارات القراءة (لا جسم ولا
+  // حجز إدروة): المشروع مشروع المتصل وحده (R-24 عبر projectRead) والحالات
+  // واليوم الفعلي من موديول القراءة الواحد نفسه عبر readOrdersCalendar.
+  router.get(
+    "api/manage-v2/orders-calendar",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId } = await projectRead(ctx, auth);
+      const params = new URL(ctx.request.url).searchParams;
+      const from = params.get("from");
+      const to = params.get("to");
+      if (from === null || to === null || !isValidLocalDate(from) || !isValidLocalDate(to)) {
+        throw new HttpError(400, "bad_request", { field: from === null ? "from" : "to" });
+      }
+      const fromDay = localDateDayNumber(from);
+      const toDay = localDateDayNumber(to);
+      if (fromDay === null || toDay === null || fromDay > toDay) {
+        throw new HttpError(400, "bad_request", { field: "from" });
+      }
+      if (toDay - fromDay + 1 > 42) {
+        throw new HttpError(400, "bad_request", { field: "to" });
+      }
+      const calendar = await readOrdersCalendar(sql, projectId, ammanDateString(Date.now()), from, to);
+      return jsonResponse(calendar);
+    }),
+  );
 
   // M3.2 — the non-financial field edits (R-17/D-14, T44): customer name,
   // note, registered date, tracker flags — a direct update with no
