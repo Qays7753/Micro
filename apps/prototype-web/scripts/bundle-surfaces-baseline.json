@@ -16,24 +16,24 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "8a82e5fe",
+        "head": "da4f3825",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 6.4 (23/12/2026، أمر المالك — SYS-90/51/54/53): نمو مقيس مباشرة على رأس الكود 8a82e5fe (بناء محلي طازج identity=null وببناء هوية محاكاة 40-hex عبر GITHUB_SHA لgithub-actions وcloudflare-pages) ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: صف الأدوات وروابط الخصوصية والدعم في فهرس الإعدادات ومدخل لوحة الإدارة في شاشة الحساب — الكسولة 1,236,050 → 1,237,141 خاماً (+1,091) و375,584 → 375,791 gzipNorm (+207) لشظيتي الإعدادات والملف؛ المسبق 2,316,872 → 2,317,963 محلياً و2,316,962 → 2,318,053 سحابياً (+90 هوية البناء كالسابق)؛ الدخول 138,281 خاماً و41,406 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع والعامل بلا تغيير؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.5 (23/12/2026، أمر المالك — SYS-58/49/92): نمو مقيس مباشرة على رأس الكود da4f3825 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): ملكية عنوان الصفحة وجملة الحقيقة حسب السياق وتسمية «الإشعارات» — معظمها في شظية الدخول (navigation): الدخول 138,281 → 138,710 خاماً و41,406 → 41,625 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الكسولة 1,237,141 → 1,237,158 خاماً (+17) و375,791 → 375,825 gzipNorm؛ المسبق 2,317,963 → 2,318,409 محلياً و2,318,053 → 2,318,499 سحابياً (+90 هوية البناء كالسابق)؛ الإقلاع والعامل بلا تغيير؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1237141,
-        "lazyGzipNormTotal": 375791,
+        "lazyRawTotal": 1237158,
+        "lazyGzipNormTotal": 375825,
         "swRuntimeRawTotal": 32792,
-        "entryRawBytes": 138281,
-        "entryGzipNormBytes": 41406,
+        "entryRawBytes": 138710,
+        "entryGzipNormBytes": 41625,
         "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
         "precacheEntryCount": 223,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2317963
+        "precacheBytesTotal": 2318409
       },
       "counts": {
         "lazyJsCount": 167,
@@ -51,24 +51,24 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "8a82e5fe",
+        "head": "da4f3825",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 6.4 (23/12/2026، أمر المالك — SYS-90/51/54/53): نمو مقيس مباشرة على رأس الكود 8a82e5fe (بناء محلي طازج identity=null وببناء هوية محاكاة 40-hex عبر GITHUB_SHA لgithub-actions وcloudflare-pages) ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: صف الأدوات وروابط الخصوصية والدعم في فهرس الإعدادات ومدخل لوحة الإدارة في شاشة الحساب — الكسولة 1,236,050 → 1,237,141 خاماً (+1,091) و375,584 → 375,791 gzipNorm (+207) لشظيتي الإعدادات والملف؛ المسبق 2,316,872 → 2,317,963 محلياً و2,316,962 → 2,318,053 سحابياً (+90 هوية البناء كالسابق)؛ الدخول 138,281 خاماً و41,406 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع والعامل بلا تغيير؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.5 (23/12/2026، أمر المالك — SYS-58/49/92): نمو مقيس مباشرة على رأس الكود da4f3825 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): ملكية عنوان الصفحة وجملة الحقيقة حسب السياق وتسمية «الإشعارات» — معظمها في شظية الدخول (navigation): الدخول 138,281 → 138,710 خاماً و41,406 → 41,625 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الكسولة 1,237,141 → 1,237,158 خاماً (+17) و375,791 → 375,825 gzipNorm؛ المسبق 2,317,963 → 2,318,409 محلياً و2,318,053 → 2,318,499 سحابياً (+90 هوية البناء كالسابق)؛ الإقلاع والعامل بلا تغيير؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1237141,
-        "lazyGzipNormTotal": 375791,
+        "lazyRawTotal": 1237158,
+        "lazyGzipNormTotal": 375825,
         "swRuntimeRawTotal": 32792,
-        "entryRawBytes": 138281,
-        "entryGzipNormBytes": 41406,
+        "entryRawBytes": 138710,
+        "entryGzipNormBytes": 41625,
         "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
         "precacheEntryCount": 223,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2318053
+        "precacheBytesTotal": 2318499
       },
       "counts": {
         "lazyJsCount": 167,
@@ -86,24 +86,24 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "8a82e5fe",
+        "head": "da4f3825",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 6.4 (23/12/2026، أمر المالك — SYS-90/51/54/53): نمو مقيس مباشرة على رأس الكود 8a82e5fe (بناء محلي طازج identity=null وببناء هوية محاكاة 40-hex عبر GITHUB_SHA لgithub-actions وcloudflare-pages) ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: صف الأدوات وروابط الخصوصية والدعم في فهرس الإعدادات ومدخل لوحة الإدارة في شاشة الحساب — الكسولة 1,236,050 → 1,237,141 خاماً (+1,091) و375,584 → 375,791 gzipNorm (+207) لشظيتي الإعدادات والملف؛ المسبق 2,316,872 → 2,317,963 محلياً و2,316,962 → 2,318,053 سحابياً (+90 هوية البناء كالسابق)؛ الدخول 138,281 خاماً و41,406 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع والعامل بلا تغيير؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.5 (23/12/2026، أمر المالك — SYS-58/49/92): نمو مقيس مباشرة على رأس الكود da4f3825 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): ملكية عنوان الصفحة وجملة الحقيقة حسب السياق وتسمية «الإشعارات» — معظمها في شظية الدخول (navigation): الدخول 138,281 → 138,710 خاماً و41,406 → 41,625 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الكسولة 1,237,141 → 1,237,158 خاماً (+17) و375,791 → 375,825 gzipNorm؛ المسبق 2,317,963 → 2,318,409 محلياً و2,318,053 → 2,318,499 سحابياً (+90 هوية البناء كالسابق)؛ الإقلاع والعامل بلا تغيير؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1237141,
-        "lazyGzipNormTotal": 375791,
+        "lazyRawTotal": 1237158,
+        "lazyGzipNormTotal": 375825,
         "swRuntimeRawTotal": 32792,
-        "entryRawBytes": 138281,
-        "entryGzipNormBytes": 41406,
+        "entryRawBytes": 138710,
+        "entryGzipNormBytes": 41625,
         "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
         "precacheEntryCount": 223,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2318053
+        "precacheBytesTotal": 2318499
       },
       "counts": {
         "lazyJsCount": 167,
