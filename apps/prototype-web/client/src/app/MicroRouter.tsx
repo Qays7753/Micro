@@ -73,6 +73,8 @@ const ManageNowPage = lazy(() => import("@/pages/manage/NowPage"));
 const SettingsPage = lazy(() => import("@/pages/Settings"));
 /* المجموعة ١ (ملف المالك): /profile — سطح بلا مقعد سادس؛ الدخول من الترويسة/الإعدادات. */
 const Profile = lazy(() => import("@/pages/Profile"));
+/* 6.3 (SYS-42/45): مركز إشعارات المالك الموحّد — مدخل الجرس الشخصي. */
+const OwnerNotificationsPage = lazy(() => import("@/pages/OwnerNotifications"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 /* M5.1 (مانج-في₂ المرحلة 5 — UX §1 خريطة التطبيق): أسطح مانج الجديدة تحت
  * `pages/manage/` بمساراتها الخاصة؛ نموذج البداية P-01 عمق كامل (ورقة) —
@@ -681,6 +683,9 @@ export function MicroRouter() {
               </Route>
               {/* صفحة الخصوصية (الجزء 2): مسار عام — سطر الموافقة تحت زر Google يرتبط به. */}
               <Route path="/privacy" component={Privacy} />
+              {/* 6.3 (SYS-42/45): مركز إشعارات المالك الموحّد (السوق والتوصيل)
+               * — خلف الجلسة؛ الزائر يعبر بوابة الدخول ويعود. */}
+              <Route path="/notifications" component={requireSession(OwnerNotificationsPage)} />
               <Route path="/settings" component={SettingsPage} />
               <Route path="/profile" component={Profile} />
               {/* M5.2: P-10 «مشروعي الآن» يحل محل الرئيسية القديمة في مقعد

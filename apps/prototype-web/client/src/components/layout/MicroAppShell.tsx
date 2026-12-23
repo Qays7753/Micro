@@ -172,6 +172,8 @@ function ShellContent({ location, children }: { location: string; children: Reac
         }
         accountComplete={accountComplete}
         hasDriverRole={hasDriverRole}
+        /* 6.3 (SYS-42/45): الجرس الشخصي للمستخدم المسجّل حصراً. */
+        authenticated={session.authenticated === true}
         onNavigate={requestNavigation}
       />
       <main
