@@ -1,127 +1,104 @@
 {
   "id": "OPS-013",
-  "title": "إصلاحا الإنتاج المكتشفان بتجربة مستخدم جديد: زر الدخول يُبتلَع من عامل الخدمة (لا يصل /api/* للسيرفر) + شاشة /setup القديمة تظهر قبل بوابة الدخول",
+  "title": "أمر ما قبل الإطلاق — إصلاح نتائج تدقيق التكامل (الأجزاء 0–7) على فرع fix/pre-launch",
   "type": "DEFECT",
-  "status": "MERGED_UNVERIFIED",
+  "status": "IN_PROGRESS",
   "priority": "P0",
-  "stage": "production-fixes-2026-12-01",
-  "summary": "إصلاحا الإنتاج (اكتشفهما المالك بنافذة خاصة كمستخدم جديد): (1) زر «الدخول بحساب Google» يفتح /api/auth/google/start بتنقّل كامل لكن عامل الخدمة (workbox NavigateRoute عبر navigateFallback في vite.config.ts) كان يخدم index.html لكل طلبات التنقّل بما فيها /api/* فلا يصل الطلب للعامل الشبكي أبدًا وتظهر «هذه الصفحة ليست جزءًا من هذا الإصدار» — الخادم نفسه كان سليمًا (curl يرجع 302 إلى accounts.google.com)؛ الإصلاح: سياسة احتياطي تنقّل مستوردة من وحدة محروسة (navigationFallbackPolicy.ts) تستثني كل مسارات /api (بالدخول ورجوعه)، مع skipWaiting وclientsClaim في العامل الجديد ليستلم بنفسه فوق العامل القديم دون أي فعل من المستخدم، وإعادة تحميل واحدة محروسة (عقد ٣٨: لا إعادة تحميل فوق نموذج قذر) في register.ts عند الاستلام فوق صفحة مشغّلة. (2) شاشة /setup القديمة كانت تظهر للمستخدم الجديد قبل بوابة الدخول (StartupGate كان يعيد التوجيه إليها عند غياب المشروع المحلي) وتسأل اسم المشروع مرتين وتعرض «تأسيس محلي» و«استعادة نسخة احتياطية» ضد قرار التطبيق أونلاين (R-23)؛ الإصلاح بقرار المالك: الشاشة تُحذف نهائيًا بملفاتها الثلاثة (مع DELETION-MANIFEST) والمشروع المحلي يُنشأ صامتًا بالخلفية بقيم افتراضية من بوابة الإقلاع نفسها (الاسم من مشروع مانج إن وُجد وإلا «مشروعي»، مع مزامنة صامتة للاسم الافتراضي وحده إذا ظهر اسم مانج لاحقًا)، ومسار /setup يحوّل إلى /، وأي زر كان يفتحه يفتح البداية الآن.",
-  "root_cause": "زر الدخول: navigateFallbackAllowlist في vite.config.ts كان ‎/^\\/(?!__manus__)/‎ فيطابق كل التنقّلات بما فيها /api/auth/google/start و/api/auth/google/callback فيخدمها عامل الخدمة من الاحتياطي المحلي بدل تمريرها للسيرفر. شاشة الإعداد: StartupGate.tsx كان ينفّذ navigate(\"/setup\", { replace: true }) عند غياب المشروع المحلي على أي مسار غير متصل، ومسار /setup في الموجّه لم يكن خلف بوابة الجلسة فيظهر قبل الدخول.",
+  "stage": "pre-launch-fixes-2026-12-22",
+  "summary": "تنفيذ أمر المالك docs/system/orders/pre-launch-fixes.md (22/12/2026) على فرع fix/pre-launch من main@f63eae5d: إصلاح نتائج تدقيق التكامل (docs/system/reports/integration-audit-2026-12.md بعد مراجعة Manus العميقة — الأحكام في docs/system/reports/integration-audit-verdicts-2026-12.md). الأجزاء: (0) البيئة والأساس، (1) السوق: تجاوزات المراجعة (SYS-60/61/68/01/62/67/06 — الإيقاف من المورد نسخة خاصة لا كتابة حيّة، الموقوف إداريًا مغلق خادميًا في كل مسار كتابة، الرقم الجديد غير المتحقق، سباقات الاستئناف وحد الإعلانات، قرار البلاغ والثقة)، (2) السوق: خصوصية الحذف وسلوك الإدارة (SYS-04/19/28/66/03)، (3) التوصيل (SYS-09/10/17/71/72/13/70/D-012/73/11/12/16/18)، (4) الهوية والحساب (SYS-19/28/78/77/79/22/23/82/80/81/27 والترحيل 0039 بلا تطبيق)، (5) المنصة والإشعارات D-014 (SYS-34/31/02/39/89)، (6) الاتساق والواجهة D-013 (العملة والمشاركة والإشعارات والمداخل والنصوص والحالات والأخطاء والحوارات)، (7) الوثائق. لا migration غير 0039، ولا تطبيق ترحيلات، ولا أسرار، ولا تغيير خارج الكود المأمور. الحراس تُثبَّت في نفس الالتزام (راتشة الحجم بسجل الإرساء وبنود OC وtest-map وغيرها بحسب الملموس).",
+  "finding_classification": "DEEPENS_EXISTING",
+  "finding_state": "CONFIRMED",
+  "root_cause": "control-record:AUDIT-001 + تقرير التدقيق الموحد بعد مراجعة Manus (fd94ba8e)",
   "classification": "FIX_BEFORE_PILOT",
-  "gate_classification": "NOT_APPLICABLE",
-  "owner": "ZAI — sole writer under the owner's production-incident report of 2026-12-01 (new-user trial in a private window), branch fix/login-server-routing-and-setup-removal",
+  "gate_classification": "DEPENDENCY_GATE_REQUIRED_BEFORE_PILOT",
+  "owner": "ZAI — المنفّذ الوحيد بأمر المالك (docs/system/orders/pre-launch-fixes.md)؛ Manus المراجع والموقّع",
   "tests_required": [
-    "client/src/pwa/navigationFallbackPolicy.test.ts — حدود سياسة الاحتياطي بالمسارات الحقيقية: كل مسارات /api مستثناة (الدخول ورجوعه والخروج والجلسة)، ومسارات الواجهة كما كانت، و__manus__ كما كان",
-    "client/src/pwa/register.dom.test.ts — الاستلام فوق صفحة مشغّلة يعيد التحميل مرة واحدة محروسة (لا إعادة تحميل فوق نموذج قذر — عقد ٣٨، ولا إعادة تحميل لأول تسجيل)",
-    "client/src/app/StartupGate.silentBootstrap.dom.test.tsx — لا إعادة توجيه إلى /setup أبدًا؛ التأسيس الصامت بالاسم الافتراضي للضيف وباسم مانج إن وُجد؛ لا تأسيس قسري على الأسطح المتصلة؛ اسم المالك اليدوي لا يُداس؛ الفشل صامت لا يكسر الإقلاع",
-    "client/src/app/MicroRouter.setupRedirect.dom.test.tsx — على التطبيق الحقيقي: مستخدم جديد كاملًا يفتح / فيرى بوابة الدخول أولًا بلا أي أثر لشاشة الإعداد، وزر الدخول يمر عبر startGoogleSignIn بوجهة الرجوع، ورابط /setup القديم يُحوَّل إلى /",
-    "client/src/application/network/sessionService.startGoogleSignIn.dom.test.ts — عقد التنقّل الكامل: window.location.assign إلى /api/auth/google/start مع returnTo، والوجهات الخارجية تُقهر إلى /"
+    "apps/prototype-web/worker/tests/market.prelaunch.part1.test.ts — تجاوزات المراجعة: الحفظ في paused نسخة خاصة، الاستئناف بعد تعديل يمر بالمراجعة، فشل وسط الاستبدال لا يترك تغييرًا جزئيًا، رفض كل مسار كتابة للموقوف إداريًا (listing_admin_suspended)، سباق الاستئناف وحد الإعلانات، قرار البلاغ يعيد حساب الثقة في معاملة واحدة، رفض النسخة يخفض، كشف الرقم يعيد آخر رقم متحقق فقط",
+    "بقية اختبارات الأجزاء 2–6 تُدرج في الالتزامات الخاصة بها بحسب الأمر"
   ],
   "layers": [
-    "client",
-    "build-config",
-    "tests",
-    "docs",
-    "config"
+    "apps/prototype-web/worker/domain",
+    "apps/prototype-web/worker/api",
+    "apps/prototype-web/worker/application",
+    "apps/prototype-web/worker/auth",
+    "apps/prototype-web/worker/db/migrations-pg",
+    "apps/prototype-web/client/src",
+    "docs/system",
+    "docs/market",
+    "docs/delivery",
+    "docs/expansion"
   ],
   "source": {
-    "report": "تقرير المالك على الإنتاج 2026-12-01 (تجربة مستخدم جديد بنافذة خاصة): (1) الضغط على «الدخول بحساب Google» يفتح /api/auth/google/start?returnTo=%2F فتظهر صفحة الواجهة «هذه الصفحة ليست جزءًا من هذا الإصدار» بدل التحويل إلى Google — الطلب انمسك بالواجهة ولم يصل للـworker؛ طلب فحص الاحتمالات الثلاثة (الزر/عامل الخدمة/توجيه Cloudflare) مع ضمان حصول أصحاب النسخة القديمة من عامل الخدمة على الجديدة لحالهم. (2) متصفح جديد فتح / فظهرت شاشة /setup («إعداد مشروعك» و«تأسيس محلي» و«استعادة نسخة احتياطية») قبل بوابة الدخول؛ القرار: الشاشة لا تظهر أبدًا، والمشروع المحلي يُنشأ لحاله بالخلفية بقيم افتراضية (الاسم من مشروع مانج إن وُجد)، وأي رابط إلى /setup يحوّل إلى /، وسلوك أدواتي والسوق والتوصيل واسأل Micro لا يتغير إلا بالمقدار الضروري.",
-    "discovered_at_sha": "c278284a720abe586d961566d4e1b5fc687e9fc1",
+    "report": "أمر المالك docs/system/orders/pre-launch-fixes.md (22/12/2026) على أساس تقرير التدقيق docs/system/reports/integration-audit-2026-12.md وأحكام المراجعة العميقة docs/system/reports/integration-audit-verdicts-2026-12.md (رأس f63eae5d). قرار المالك بالمنع في main جولة التدقيق (PR #455) ثم هذا الأمر التنفيذي.",
+    "discovered_at_sha": "f63eae5d",
     "evidence": [
-      "apps/prototype-web/vite.config.ts",
-      "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.ts",
-      "apps/prototype-web/client/src/pwa/register.ts",
-      "apps/prototype-web/client/src/app/StartupGate.tsx",
-      "docs/manage-v2/DELETION-MANIFEST.md"
+      "docs/system/orders/pre-launch-fixes.md",
+      "docs/system/reports/integration-audit-verdicts-2026-12.md",
+      "docs/system/reports/integration-audit-2026-12.md",
+      "docs/system/TRACKER.md"
     ]
   },
   "acceptance": [
-    "زر الدخول (startGoogleSignIn) تنقّل كامل حرفيًا (window.location.assign) إلى /api/auth/google/start مع returnTo داخلية آمنة — مثبت باختبار؛ والزر نفسه لم يتغير (كان سليمًا).",
-    "عامل الخدمة لا يمس أي مسار يبدأ بـ /api (بالضبط أو بشرطة مائلة) — لا لطلب تنقّل ولا غيره — فيمر إلى الشبكة؛ السياسة في وحدة واحدة مستوردة في vite.config.ts ومحروسة باختبارها بالمسارات الحقيقية (الدخول ورجوعه).",
-    "العامل الجديد يستلم بنفسه فوق القديم (skipWaiting + clientsClaim): أصحاب النسخة القديمة يأخذون الإصلاح لحالهم بأول فحص تحديث (عند الفتح أو العودة للظهور) دون أي ضغطة زر — وبلا أي كود من الحزمة الجديدة.",
-    "الاستلام فوق صفحة مشغّلة يعيد تحميل الصفحة مرة واحدة فقط وبعد فحص النماذج القذرة (عقد ٣٨: لا إعادة تحميل فوق عمل غير محفوظ)؛ أول تسجيل (لا متحكم سابقًا) لا يعيد التحميل أبدًا — مثبت باختبار.",
-    "متصفح جديد كاملًا (بلا تخزين محلي وبلا جلسة) يفتح / ← أول شاشة هي بوابة الدخول؛ لا /setup في أي نقطة؛ واسم المشروع يُسأل مرة واحدة فقط بعدها (P-01) — مثبت باختبار على التطبيق الحقيقي.",
-    "شاشة /setup حُذفت بملفاتها الثلاثة (Setup.tsx واختباريها) مع صفوف DELETION-MANIFEST وسجل حارس الاستيراد المحذوف محدّث (25 ← 28).",
-    "المشروع المحلي يُنشأ صامتًا بالخلفية بقيم افتراضية (لا شاشة ولا سؤال): الاسم من مشروع مانج إن وُجد وقت التأسيم وإلا «مشروعي»، والاسم الافتراضي وحده يتزامن صامتًا مع اسم مانج إذا ظهر لاحقًا (تعديل المالك اليدوي من الإعدادات لا يُداس أبدًا) — مثبت باختبار.",
-    "التأسيس الصامت على حدود الإعادة القديمة نفسها: لا تأسيس قسريًا على الأسطح المتصلة (السوق والتوصيل والسائق واسأل) ولا على شاشة الاستعادة — مثبت باختبار.",
-    "أي رابط يصل إلى /setup (رابط قديم محفوظ أو زر داخل التطبيق) يحوّل إلى / — مثبت باختبار على التطبيق الحقيقي؛ وكل الأزرار التي كانت تفتح /setup (بيانات المشروع الغائبة في الإعدادات، أدوار المالك، بعد التصفير، بعد استيراد بلا ملف مشروع) تفتح البداية / الآن.",
-    "أدواتي والسوق والتوصيل واسأل Micro ومنطق مانج المالي: بلا أي تغيير سلوكي (اختباراتها كلها خضراء كما هي)؛ التعديل الوحيد خارج نطاق الإصلاحين كان تحديث الأزرار التي كانت توجّه إلى /setup لتوجّه إلى /.",
-    "حارس أسطح الحوار: صف pages/Setup.tsx أُزيل من السجل المصنف بجرد موثق (السطح حُذف مع ملفه) وحارسه أخضر؛ وكثافة النص: سطح Setup أُزيل من PAGES (سقفه في CAPS تاريخ مجمّد) والذهبي أُعيد توليده نفس-الـPR.",
-    "كل الإيداعات على فرع لا على main مباشرة، والدمج إلى main بدمج --no-ff موثق، والفحص المحلي الكامل (ومنه knip) أخضر قبل الدفع."
+    "كل بند SYS معالَج في الأمر له التزام (أو أكثر) يشرح في رسالته أي SYS يعالج، والالتزامات صغيرة وبأسماء الملفات لا git add -A",
+    "الحراس (راتشة الحجم بسجل إرساء موثق يشير لهذا البند، وبنود OC، وtest-map وغيرها) مثبتة في نفس الالتزام الذي ينمّي الملف",
+    "لا migration غير 0039، وpnpm db:migrate --dry-run يُظهر 0039 فقط ناقصًا، ولا تطبيق ترحيلات ولا أسرار",
+    "pnpm check أخضر وCI أخضر على الالتزام الأخير لكل جزء قبل الانتقال للجزء التالي",
+    "تقرير docs/system/reports/pre-launch-fixes.md لكل بند: الالتزام والملفات والاختبارات وحالة الحراس وما لم يُمس",
+    "PR واحد إلى main بلا دمج"
   ],
   "areas": [
-    "apps/prototype-web/vite.config.ts",
-    "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.ts",
-    "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.test.ts",
-    "apps/prototype-web/client/src/pwa/register.ts",
-    "apps/prototype-web/client/src/pwa/register.dom.test.ts",
-    "apps/prototype-web/client/src/app/StartupGate.tsx",
-    "apps/prototype-web/client/src/app/StartupGate.silentBootstrap.dom.test.tsx",
-    "apps/prototype-web/client/src/app/MicroRouter.tsx",
-    "apps/prototype-web/client/src/app/MicroRouter.setupRedirect.dom.test.tsx",
-    "apps/prototype-web/client/src/application/network/sessionService.startGoogleSignIn.dom.test.ts",
-    "apps/prototype-web/client/src/pages/Settings.tsx",
-    "apps/prototype-web/client/src/components/settings/SettingsProjectDataSection.tsx",
-    "apps/prototype-web/client/src/components/profile/RolesSection.tsx",
-    "scripts/check-a11y-dialog-surfaces.mjs",
-    "scripts/text_density_policy.py",
-    "docs/fixtures/text-density/w3-characterization.golden.txt",
-    "docs/manage-v2/DELETION-MANIFEST.md",
-    "scripts/file-size-ratchet-reanchors.json",
-    "docs/operations/control/items/OPS-013.json",
-    "docs/architecture/refactoring/generated/test-map.json"
+    "apps/prototype-web/worker/domain",
+    "apps/prototype-web/worker/api",
+    "apps/prototype-web/worker/tests",
+    "apps/prototype-web/worker/db/migrations-pg",
+    "apps/prototype-web/client/src",
+    "docs/system/reports/pre-launch-fixes.md",
+    "docs/market/decisions-log.md",
+    "docs/delivery/decisions-log.md",
+    "docs/expansion/security-findings-status.md",
+    "scripts/file-size-ratchet-reanchors.json"
   ],
   "contracts": [
     "AGENTS.md",
-    "docs/operations/control/README.md",
-    "docs/operations/control/schemas/item.schema.json"
+    "docs/system/orders/pre-launch-fixes.md",
+    "docs/market/spec/micro-market-concept-v1.md"
   ],
   "evidence": [
-    "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.test.ts",
-    "apps/prototype-web/client/src/pwa/register.dom.test.ts",
-    "apps/prototype-web/client/src/app/StartupGate.silentBootstrap.dom.test.tsx",
-    "apps/prototype-web/client/src/app/MicroRouter.setupRedirect.dom.test.tsx",
-    "docs/manage-v2/DELETION-MANIFEST.md"
+    "docs/system/orders/pre-launch-fixes.md",
+    "docs/system/reports/integration-audit-verdicts-2026-12.md"
   ],
   "dependencies": [],
   "related_items": [
-    "OPS-011",
+    "AUDIT-001",
     "OPS-012"
   ],
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-22",
   "status_history": [
     {
+      "status": "BACKLOG",
+      "changed_at": "2026-12-21",
+      "actor": "owner-order-pre-launch",
+      "reason": "أمر المالك بعد مراجعة Manus العميقة لتقرير التدقيق: كل إصلاح يصير أمرًا مستقلًا — هذا الأمر التنفيذي للأجزاء 0–7."
+    },
+    {
       "status": "READY",
-      "changed_at": "2026-12-01",
-      "actor": "owner-production-report-2026-12-01",
-      "reason": "تقرير المالك على الإنتاج بعد تجربة مستخدم جديد بنافذة خاصة: مشكلتا زر الدخول (لا يصل للسيرفر) وشاشة /setup (تظهر قبل الدخول) مع قراراته المفصلة."
+      "changed_at": "2026-12-22",
+      "actor": "owner-order-pre-launch",
+      "reason": "الأمر مكتمل المعطيات (الملفات والمسارات والاختبارات والقرارات D-012…D-015) وجاهز للتنفيذ على فرع fix/pre-launch من main@f63eae5d."
     },
     {
       "status": "CLAIMED",
-      "changed_at": "2026-12-01",
-      "actor": "zai-production-fixes",
-      "reason": "حجز العمل على الفرع fix/login-server-routing-and-setup-removal من main@c278284a — الإصلاحان واختباراتهما ووثائقهما وحدها في نطاق هذا البند."
+      "changed_at": "2026-12-22",
+      "actor": "zai-fix-pre-launch",
+      "reason": "حجز التنفيذ على الفرع fix/pre-launch — لا ملف خارج نطاق الأمر."
     },
     {
       "status": "IN_PROGRESS",
-      "changed_at": "2026-12-01",
-      "actor": "zai-production-fixes",
-      "reason": "التنفيذ: سياسة الاحتياطي + تخطي الانتظار والاستلام + إعادة التحميل المحروسة + إزالة شاشة /setup بملفاتها + التأسيس الصامت + تحويلات / وكل حراس المستودع."
-    },
-    {
-      "status": "IN_REVIEW",
-      "changed_at": "2026-12-01",
-      "actor": "zai-production-fixes",
-      "reason": "المرشح جاهز: البوابة المحلية الكاملة exit 0 (الجذر 55 ملفًا/739 اختبارًا والتطبيق 210 ملفات/1702 اختبارًا كلها ناجحة والبناء وحدوده PASS وknip أخضر داخل check نفسه) — عامل الخدمة المولّد يحمل الإصلاح الثلاثي مثبتًا (skipWaiting + clientsClaim + قائمة السماح المستثنية لـ/api في sw.js المولّد)."
-    },
-    {
-      "status": "MERGED_UNVERIFIED",
-      "changed_at": "2026-12-01",
-      "actor": "zai-production-fixes",
-      "reason": "الدمج إلى main بدمج --no-ff عند 320610802eada884a82e6d5c3801b674fba52cc9 (إيداعات الفرع: b09de1d0 و8ec9dcc2 وf7a2657f و04dcefa8). فحص GitHub أخضر من المحاولة الأولى: run 46608254321 على main (بلا أي رشّة). نشر Cloudflare Pages تلقائيًا: وسم micro-app-identity للإنتاج = 32061080 (رأس main الجديد) وsw.js المنشور يحمل الإصلاح الثلاثي مثبتًا (self.skipWaiting() + clientsClaim() + قائمة السماح المستثنية لـ/api). التحقق على الإنتاج بمتصفح حقيقي (Playwright/Chromium) بالحالتين: (1) متصفح جديد كاملًا: أول شاشة بوابة الدخول بلا أي أثر لشاشة الإعداد على /، والضغط على زر الدخول حوّل فعليًا إلى accounts.google.com (صفحة تسجيل الدخول بتطبيقنا client_id 621603178062...redirect_uri=/api/auth/google/callback) — بلا إكمال الدخول؛ (2) صفحة تحت سيطرة عامل الخدمة بعد زيارة وإعادة تحميل (المتصفح الثابت لاستلام العامل): الضغط نفسه حوّل إلى accounts.google.com مجددًا — أي أن العامل الجديد نفسه لا يبتلع /api. و/setup القديم حوّل إلى /. وسيناريو أصحاب النسخة القديمة أثبت بمحاكاة مخلصة (بناء c278284a القديم بخادم يحاكي العامل الحي ثم تبديل إلى البناء الجديد بنفس المتصفح): إعادة إنتاج المشكلتين بالحرف على القديم، ثم بعد «النشر» استلم العامل الجديد بنفسه فوق القديم دون أي فعل (skipWaiting+clientsClaim) فوصل زر الدخول للخادم وتحوّل 302. بانتظار تجربة المالك للإغلاق VERIFIED."
+      "changed_at": "2026-12-22",
+      "actor": "zai-fix-pre-launch",
+      "reason": "الجزء 0 مكتمل ومرفوع (أمر + أحكام + صف التراكر على f63eae5d)؛ بدء الجزء 1 (تجاوزات مراجعة السوق)."
     }
   ],
-  "next_action": "تحقق المالك على الإنتاج (https://micro-prototype.pages.dev) بمتصفحه الذي فيه النسخة القديمة من عامل الخدمة: خطوة واحدة — افتح الموقع واضغط الدخول (التحديث يتم تلقائيًا؛ إذا ظهرت شاشة «هذه الصفحة ليست جزءًا من هذا الإصدار» خلال أول ثوانٍ من أول زيارة بعد النشر: أعد المحاولة بضغطة زر واحدة بعد ثوانٍ قليلة — فترة تحميل التحديث نفسها). عند نجاح تجربته يُغلق البند VERIFIED بأمر المالك.",
-  "migration_baseline": false,
-  "merge_sha": "320610802eada884a82e6d5c3801b674fba52cc9"
+  "next_action": "تنفيذ الأجزاء 1–7 بالترتيب مع الرفع بعد كل جزء وCI أخضر، ثم البوابة النهائية والتقرير وPR واحد بلا دمج.",
+  "migration_baseline": false
 }

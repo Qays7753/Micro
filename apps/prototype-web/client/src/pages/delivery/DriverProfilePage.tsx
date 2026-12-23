@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
+import { DELIVERY_GOVERNORATES, shareDriverProfile } from "@/application/delivery";
 import { minorToDinars } from "./DriverApplicationPage";
 import {
   fetchDeliveryDriverState,
@@ -34,6 +35,9 @@ export function DriverProfilePage() {
   const [fullDayPrice, setFullDayPrice] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /* 6.2 (SYS-43): تأكيد النسخ الاحتياطي أو الفشل الصادق لمشاركة الملف —
+   * الإلغاء والنجاح في قائمة الجهاز بلا رسالة (النظام أعلنها بنفسه). */
+  const [shareNote, setShareNote] = useState<"copied" | "failed" | null>(null);
 
   const reload = () => {
     setPhase("loading");
@@ -155,6 +159,8 @@ export function DriverProfilePage() {
     return null;
   };
   const now = Date.now();
+  /* بعد حاجز الحالة: الرقم ثابت محلي — تضييق TS لا يعبر closures على الخاصائص. */
+  const driverNo = view.application.driverNo ?? 0;
 
   const prices = view.prices.slice(0, 3);
 
@@ -170,13 +176,30 @@ export function DriverProfilePage() {
         </span>
       </header>
       <div className="micro-dl-actions-row">
-        <Button action="secondary" onClick={() => navigate("/v2/notifications")} data-testid="d13-share">
+        {/* 6.2 (SYS-43): مشاركة الجهاز لرابط الملف العام ‎/d/{الرقم} مع نسخ
+         * احتياطي — لا تنقّل إلى الإشعارات؛ مركز الإشعارات لهدفه. */}
+        <Button
+          action="secondary"
+          onClick={() => {
+            setShareNote(null);
+            void shareDriverProfile({
+              driverNo,
+              title: t("profile.share_sheet_title"),
+            }).then(outcome => {
+              if (outcome === "copied") setShareNote("copied");
+              else if (outcome === "failed") setShareNote("failed");
+            });
+          }}
+          data-testid="d13-share"
+        >
           {t("d13.share")}
         </Button>
         <Button action="secondary" onClick={() => navigate("/v2/driver/prices")}>
           {t("d13.prices_section")}
         </Button>
       </div>
+      {shareNote === "copied" ? <Notice tone="success">{t("profile.share_copied")}</Notice> : null}
+      {shareNote === "failed" ? <Notice tone="error">{t("profile.share_failed")}</Notice> : null}
       <label className="micro-dl-toggle">
         <input
           type="checkbox"
@@ -397,6 +420,35 @@ export function DriverProfilePage() {
               onChange={event => setAreaSheet({ ...areaSheet, homeArea: event.target.value })}
             />
           </label>
+          {/* 6.8 (SYS-57/59): «منطقتي» تسمح بتعديل محافظات الخدمة من القائمة
+           * المسموحة نفسها — اختيار صريح بلا أي تغيير تلقائي. */}
+          <fieldset className="micro-dl-fieldset">
+            <legend className="micro-dl-field">{t("d13.serving_label")}</legend>
+            {DELIVERY_GOVERNORATES.map(governorate => {
+              const checked = areaSheet.serving.includes(governorate);
+              return (
+                <label
+                  key={governorate}
+                  className="micro-dl-field"
+                  data-testid={`d13-serving-${governorate}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() =>
+                      setAreaSheet({
+                        ...areaSheet,
+                        serving: checked
+                          ? areaSheet.serving.filter(item => item !== governorate)
+                          : [...areaSheet.serving, governorate],
+                      })
+                    }
+                  />
+                  <span>{governorate}</span>
+                </label>
+              );
+            })}
+          </fieldset>
           <Button block loading={busy} onClick={() => void saveArea()}>
             {t("d14.save")}
           </Button>

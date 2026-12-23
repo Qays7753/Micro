@@ -13,6 +13,7 @@
  */
 
 import { nowMs } from "../clock.ts";
+import { enforceDeliveryWriteLimit } from "../ratelimit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import type { ApiRouter } from "../router.ts";
@@ -40,9 +41,19 @@ function pathId(ctx: RouteContext, key: string): string {
 /** Session + flag (the 2أ party posture). */
 function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
+    if (!(await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
+    return handler(ctx, auth);
+  });
+}
+
+/** أمر ما قبل الإطلاق 3.4 (SYS-13): كتابة توصيل — البوابة نفسها ثم حد
+ * كتابات التوصيل لكل هوية (30/10 دقائق افتراضيًا عبر rate.limits)؛
+ * القراءات والإدارة بلا حد جديد. */
+function ownerWrite(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
+  return ownerGated(async (ctx, auth) => {
+    await enforceDeliveryWriteLimit(ctx.env.DB, auth, nowMs());
     return handler(ctx, auth);
   });
 }
@@ -114,7 +125,7 @@ async function postObjection(ctx: RouteContext, auth: AuthenticatedContext): Pro
 }
 
 export function registerDeliveryV2RatingRoutes(router: ApiRouter): void {
-  router.post("api/delivery-v2/bookings/:id/rating", ownerGated(postRating));
+  router.post("api/delivery-v2/bookings/:id/rating", ownerWrite(postRating));
   router.get("api/delivery-v2/driver/log", ownerGated(getLog));
-  router.post("api/delivery-v2/driver/bookings/:id/object-rating", ownerGated(postObjection));
+  router.post("api/delivery-v2/driver/bookings/:id/object-rating", ownerWrite(postObjection));
 }

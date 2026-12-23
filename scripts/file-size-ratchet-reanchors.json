@@ -19411,6 +19411,973 @@
         "trigger": "market wave-8 step 5 — the deferred items: notification permission after install (§19.1/G-05)",
         "ocRef": "DOC-034"
       }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-ar-catalog",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1488,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2: مفتاح كتالوج واحد o14.project («مشروع الحجز») لمبدل المشروع في ورقة O-14 عند الدخول المباشر — الكتالوج مغلق حرفي فالنمو إضافي بالمفاتيح بالتصميم",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-keys-catalog",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1444,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2: مفتاح o14.project نفسه في قائمة المفاتيح المضبوطة النمطية (متزامن حرفيًا مع ar.ts)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-DeliveryDirectoryPage",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.tsx",
+      "from": {
+        "nbLoc": 407,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 408,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2 (SYS-10): تفضيل مشروع الرحلة الواصل ?project= على الأول وحمله مع فتح بطاقة السائق",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-DriverPickerPage",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPickerPage.tsx",
+      "from": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 140,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2 (SYS-10 + SYS-17): المشروع الصريح عبر الرحلة — احترام ?project= الواصل، مبدل المشروع عند الدخول المباشر (حتى مشروعين)، والحمل في رابط الحجز و«كل السائقين» وفتح الدليل الفارغ",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-2-2026-12-22-DriverPublicProfilePage",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 265,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.2 (SYS-10): تفضيل مشروع الرحلة الواصل ?project= على الأول في قراءة الملف وزر الحجز",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.2 (SYS-10 + SYS-17, 22/12/2026) — the project rides the journey explicitly; this entry is part of the 3.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.2; SYS-10, SYS-17 + extension",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-3-2026-12-22-bookingRespond",
+      "path": "apps/prototype-web/worker/application/delivery/bookingRespond.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.3 (SYS-71 + امتداده): مساعد transitionBooking الذري (WITH … RETURNING) والانتقالات الست عبره — الحالة والسجل والإشعار في عبارة واحدة مشروطة بالحالة المقروءة",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 649,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.3 (SYS-71 + extensions, SYS-72, 22/12/2026) — atomic booking transitions and the notification-batching race; this entry is part of the 3.3 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.3; SYS-71, SYS-72",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-3-2026-12-22-bookingDraft",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.3 (سباق تجميع الإشعارات): تجميع إشعارات السائق في معاملة واحدة بقفل هوية السائق وقفل الإشعار المرشح (CTE واحدة ترفع أو تدرج)",
+      "from": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 641,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.3 (SYS-71 + extensions, SYS-72, 22/12/2026) — atomic booking transitions and the notification-batching race; this entry is part of the 3.3 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.3; SYS-71, SYS-72",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-3-2026-12-22-proposals",
+      "path": "apps/prototype-web/worker/application/delivery/proposals.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.3 (SYS-72): فحص changes لرد الاقتراح — ردّان متوازيان: الثاني 409 already_answered قبل أي أثر",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.3 (SYS-71 + extensions, SYS-72, 22/12/2026) — atomic booking transitions and the notification-batching race; this entry is part of the 3.3 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.3; SYS-71, SYS-72",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-4-2026-12-22-deliveryV2Booking",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.4 (SYS-13): غلاف ownerWrite (البوابة ثم حد الكتابات) وتحويل كتابات الملف العشر إليه؛ القيمة الحية للملف عند رأس 3.4 (امتداد سلسلة النمو الموثقة سابقًا)",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 669,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.4 (SYS-13, 22/12/2026) — the per-identity delivery-writes limiter wrapper on every non-admin write route; this entry is part of the 3.4 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.4; SYS-13",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-4-2026-12-22-deliveryV2Driver",
+      "path": "apps/prototype-web/worker/api/deliveryV2Driver.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.4 (SYS-13): غلاف driverWrite وتحويل كتابات السائق العشر إليه (الخطوات والإرسال والقبول والأسعار والخطوط والمحافظات واليوم الكامل والتعديل)",
+      "from": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 437,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.4 (SYS-13, 22/12/2026) — the per-identity delivery-writes limiter wrapper on every non-admin write route; this entry is part of the 3.4 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.4; SYS-13",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-4-2026-12-22-deliveryV2Execution",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.4 (SYS-13): غلاف ownerWrite وتحويل كتابات التنفيذ الأربع عشرة إليه (أوراق السائق وقرارات صاحب المشروع والبلاغ والمبالغ)",
+      "from": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 527,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.4 (SYS-13, 22/12/2026) — the per-identity delivery-writes limiter wrapper on every non-admin write route; this entry is part of the 3.4 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.4; SYS-13",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-5-2026-12-22-adminSearch",
+      "path": "apps/prototype-web/worker/api/adminSearch.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): سطر تدقيق delivery_admin_recipient_read قبل رد عرض الحجز الإداري — الفاعل والوقت والمعرف والسطح حصرًا",
+      "from": {
+        "nbLoc": 550,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 603,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.5 (SYS-70/D-012, 22/12/2026) — the recipient-read audit line before every admin recipient-data response; this entry is part of the 3.5 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.5; SYS-70, D-012",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-5-2026-12-22-deliveryV2Execution",
+      "path": "apps/prototype-web/worker/api/deliveryV2Execution.ts",
+      "band": "WATCH",
+      "reason": "أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): سطر تدقيق القراءة نفسه قبل رد قضية A-09 (امتداد سلسلة نمو الملف من 3.4)",
+      "from": {
+        "nbLoc": 499,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 542,
+        "band": "WATCH"
+      },
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.5 (SYS-70/D-012, 22/12/2026) — the recipient-read audit line before every admin recipient-data response; this entry is part of the 3.5 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.5; SYS-70, D-012",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-6-2026-12-22-driverDirectory",
+      "path": "apps/prototype-web/worker/application/delivery/driverDirectory.ts",
+      "from": {
+        "nbLoc": 513,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 537,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.6 (SYS-73): تحميل الملفات والخطوط والمركبات لكل المرشحين بدفعات IN محددة بدل استعلام لكل سائق، وسقف نتيجة بعد الفلترة (delivery.directory_result_cap)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.6 (SYS-73, 22/12/2026) — the directory batch loads and the result cap; this entry is part of the 3.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.6; SYS-73",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-6-2026-12-22-driverStateViews",
+      "path": "apps/prototype-web/worker/application/delivery/driverStateViews.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 424,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.6 (SYS-73): دخول ملف قراءات حالة السائق شريط المراجعة بجلب الدفعات المجمعة (loadProfileRows وloadRoutesForDrivers بترتيب IN محدود) — صف جرد مؤرخ بالقيمة الحية عند رأس 3.6",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.6 (SYS-73, 22/12/2026) — the directory batch loads and the result cap; this entry is part of the 3.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.6; SYS-73",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-3-7-2026-12-22-routes",
+      "date": "2026-12-22",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 429,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 3.7 (SYS-11): تضييق moduleGated إلى السوق وحده (فرع التوصيل الميت أُزيل بتعليقه المؤرخ) — القيمة الحية للملف عند رأس 3.7 (امتداد سلسلة النمو الموثقة سابقًا)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 3.7 (SYS-11, 22/12/2026) — the legacy dead switch cleanup; this entry is part of the 3.7 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 3.7; SYS-11",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-2-2026-12-22-bookingDraft",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "from": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 696,
+        "band": "WATCH"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف): فحص deleted_at للمشروع قبل الإرسال (409 project_deleted)، وحارس ذري داخل INSERT نفسه (INSERT…SELECT بشرط المشروع حيًّا والهوية غير معلّمة) مع تفريق صادق عند صفر صفوف، وحارس مطابق داخل تحديث modifyBookingRequest",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.2 (booking during deletion, 22/12/2026) — deleted_at checks for the project and the requester identity inside the atomic booking insert; this entry is part of the 4.2 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.2",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-3-2026-12-22-adminPanel",
+      "path": "apps/prototype-web/worker/api/adminPanel.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 571,
+        "band": "WATCH"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.3 (SYS-28): تقنيع الهوية المحذوفة في البحث الإداري — عمود deleted_at في الاستعلامين (الاسم/البريد والهاتف) وقناع «حساب محذوف» بلا اسم ولا بريد مشتق من العلامة وقت العرض، مع علم deleted صادق في الصف",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.3 (SYS-28 masking, 22/12/2026) — admin search masks deleted identities' display fields; this entry is part of the 4.3 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-authApi",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-22/23/82): وصف الجهاز عند الدخول وكشف الجهاز الجديد وإشعاره، ومسارا سحب جلسة جهاز واحد (DELETE /auth/sessions/:id) والسجل الأمني الشخصي (GET /auth/security-log) بحقول آمنة حصرًا",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (SYS-22, 23, 82, 22/12/2026) — per-device session revoke, device description, new-device notification, personal security log; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-routes",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 441,
+        "band": "WATCH"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-22/23): توصيل مسارَي سحب جلسة الجهاز الواحد والسجل الأمني الشخصي خلف فحص الجلسة",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (22/12/2026) — wiring the two new personal-security routes; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-notificationTexts",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 267,
+        "band": "NORMAL"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-23): عرض إشعار الأمان الشخصي «دخول من جهاز جديد» بمفتاح كتالوج موثق ومتغير الجهاز — داخل الشريط NORMAL",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (SYS-23, 22/12/2026) — in-app new-device notification rendering; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-ar-security-note",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1492,
+        "band": "SPLIT_NOW"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-23): نص كتالوج إشعار الأمن الشخصي «دخول من جهاز جديد» بمتغير الجهاز — مفتاح واحد موثق",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (SYS-23, 22/12/2026) — the new-device security notification catalog string; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-2026-12-22-keys-security-note",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1446,
+        "band": "SPLIT_NOW"
+      },
+      "date": "2026-12-22",
+      "reason": "أمر ما قبل الإطلاق 4.6 (SYS-23): مفتاح notify.security.new_device في العد الكنوني — مفتاح واحد موثق",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (SYS-23, 22/12/2026) — the new-device security notification catalog key; this entry is part of the 4.6 push",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-4-6-fix-2026-12-23-readwrite-guard-corpus-rows",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 514,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "إصلاح ما قبل الإطلاق 4.6 (أمر المالك 23/12/2026 — إصلاح فشل CI على ba8a2ded عند text-density: «OVER Profile: 74 distinct at-rest strings (cap 70)»): صفوف ثلاثية كتالوج نصوص ملف الحساب (application/profile/strings — قراءة صرفة كبيوت الكتالوجات) دخلت READ_LIKE_CORPUS_BASELINE بتصنيف مؤرخ نفس-الـPR (قاعدة D-04/R10A-F-019)؛ سقف Profile بلا أي رفع (70 كما هو) والقياس هبط 74 → 67",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (fix follow-up, 23/12/2026) — the CI run on ba8a2ded failed text-density only; owner instruction: move the 4.6 session/security texts into the strings catalog with t() and never raise the Profile cap",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6 (إصلاح text-density)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-5-1-2026-12-23-authApi-health-probe",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 509,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.1 (SYS-34 وامتداده): فحص القاعدة الحقيقي في /api/health — SELECT 1 بحد زمني 1500ms (لا تعليق النبضة على قاعدة متعطلة)؛ الفشل أو التجاوز 503 db_unavailable بلا أي تفاصيل (لا كشف بنية الخطأ ولا نصه أبدًا)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.1 (SYS-34 extension, 23/12/2026) — the health endpoint gains a real DB probe with a bounded timeout",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.1",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-5-2-2026-12-23-webPush-payload-allowlist-cap",
+      "path": "apps/prototype-web/worker/webPush.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 452,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.2 (SYS-31/02/39 + الامتدادان): حمولة مشفرة aes128gcm (RFC 8291) عبر webPushPayload.ts، وقائمة مزودي Push المسموحين (وإلا 400 push_endpoint_not_allowed)، ومفاتيح p256dh بـ65 بايتًا وauth بـ16، وسقف 10 اشتراكات لكل هوية بحذف الأقدم بالتاريخ، ودفعات Promise.all بحد 10 بدل التسلسل — بذر أساس WATCH موثق كسابقة auth.ts في 4.6 نفسها",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.2 (real push, 23/12/2026)",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.2",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-5-2-2026-12-23-bundle-surfaces-swpush-runtime",
+      "path": "apps/prototype-web/scripts/check-bundle-surfaces.mjs",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 508,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.2 (SYS-31/02/39): سطح عامل الخدمة يتسع بمعالج دفعات Web Push — sw-push.js يُقاس متى وُجد في جذر المخرجات (يُحمل عبر workbox.importScripts ولا يُخزَّن مسبقًا ولا يحمل أي بيانات مالية)؛ الأمثلة القديمة بلا معالج تبقى على 2 كما هي",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.2 (update bundle-surfaces guards with the protocol, 23/12/2026)",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.2",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-5-2c-2026-12-23-bundle-baseline-row",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 133,
+        "band": "NORMAL"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.2ج: إعادة إرساء أسطح الحزمة لسطح عامل الخدمة — 30,052 → 32,720 والعدد 2 → 3 (معالج دفعات sw-push.js عبر workbox.importScripts بلا كاش مسبق)؛ الكسولة والمسبق والدخول بلا تغيير؛ نمو سطر البيانات نفسها على إرساء 4.6 (108 → 132)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.2 (same-PR chore re-anchor, 23/12/2026)",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.2",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-5-4-2026-12-23-authApi-public-origin",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 513,
+        "band": "WATCH"
+      },
+      "date": "2026-12-23",
+      "reason": "أمر ما قبل الإطلاق 5.4 (SYS-89): أصل callback الدخول من إعداد PUBLIC_ORIGIN إن ضُبط (يُضبط في Pages) وإلا url.origin كما هو — في موقعي البداية والصرف معًا (اتسانهما شرط Google)",
+      "authorization": {
+        "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 5.4 (SYS-89, 23/12/2026)",
+        "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 5.4",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-1-2026-12-23-formatters-d013-three-decimals",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/formatting/formatters.ts",
+      "from": {
+        "nbLoc": 227,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 251,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.1 (SYS-48 + قرار المالك D-013): توحيد عرض العملة — «د» وحدها بثلاث منازل في كل الواجهات عبر نواة التنسيق الواحدة (moneyFormatter min/max 3 بدل 2، وformatMoneyWithUnit بالوحدة «د» بدل «د.أ»)؛ التخزين والتحقق المالي (minor=1/100، fils=1/1000) بلا تغيير. النمو 24 سطرًا: كتلة تعليق D-013 الموثقة قبل moneyFormatter (5 أسطر) وتعليق S4-06/D-013 عند formatMoneyWithUnit — توثيق قرار المالك عند المصدر الوحيد للعرض المالي هو عقد المستودع (كل تغيير نص مرئي يتطلب قرارًا موثقًا).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.1): «العملة «د» فقط في كل الكتالوجات (لا «د.أ»)، وبعرض 3 منازل في كل الواجهات. التخزين والتحقق المالي (fils/minor) بلا تغيير» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.1 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-ar-share-keys",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1498,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-43/91/94): نصوص مشاركة ملف السائق — profile.share_sheet_title (عنوان ورقة المشاركة) وprofile.share_copied وprofile.share_failed (تأكيد النسخ الاحتياطي وفشله الصادق) وo04.share (زر بنص ظاهر «شارك ملفك» بدل سهم ↗ المجرد). الكتالوج مصدر النص الواحد لأسطح ديليفري (حارس الحرفيات يمنع النص خارج ar.ts).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2): «DriverProfilePage: مشاركة الجهة navigator.share({url: /d/${driverNo}, title}) مع نسخ احتياطي… DriverPublicProfilePage: زر بنص ظاهر/aria-label «شارك ملفك»» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-keys-share-keys",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1450,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-43/91/94): الاتحاد النوعي لمفاتيح مشاركة ملف السائق الأربعة الجديدة (profile.share_sheet_title/copied/failed وo04.share) — توأم ar.ts في نفس الالتزام؛ اختبار تطابق الكتالوج يفرض المفتاح والنص معًا.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2) — نفس قرار المشاركة أعلاه؛ هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-d13-profile-share-watch",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverProfilePage.tsx",
+      "from": {
+        "nbLoc": 386,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-43): زر «شارك ملفي» في D-13 كان ينقل إلى /v2/notifications (سلوك خاطئ أثبته التدقيق) — أصبح يفتح مشاركة الجهاز لرابط الملف العام /d/{الرقم} عبر shareDriverProfile مع نسخ احتياطي وتأكيد صادق (Notice للنسخ/الفشل). النمو 21 سطرًا (386 → 409) (معالج onClick + حالة shareNote + رسالتا التأكيد) ودخل الملف شريط المراقبة WATCH (407 ≥ 400) — بلا تقسيم الآن: الزيادة أصغر من عتبة تقسيم معقولة والصفحة ملكية واحدة (D-13).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2): «DriverProfilePage.tsx: مشاركة الجهاز navigator.share({url: /d/${driverNo}, title}) مع نسخ احتياطي، لا تنقّل إلى الإشعارات» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-o04-public-share-button",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 287,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-94): سهم ↗ المجرد (رابط يفتح الملف نفسه لا يشاركه) حلّ محله زر بنص ظاهر «شارك ملفك» يفتح مشاركة الجهاز لرابط الملف مع نسخ احتياطي وتأكيد صادق من الكتالوج — النمو 30 سطرًا: الزر بمعالجه + حالة shareNote + رسالتا Notice.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2): «DriverPublicProfilePage.tsx: زر بنص ظاهر/aria-label «شارك ملفك»» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-readwrite-corpus-share-row",
+      "date": "2026-12-23",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 520,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-43/91/94): صف جسم القراءة الجديد delivery/shareDriverProfile.ts (مشاركة ملف السائق — قراءة واجهات الجهاز navigator.share/clipboard بلا أي كتابة تخزين) بتوثيق مؤرخ داخل READ_LIKE_CORPUS_BASELINE — النمو 6 أسطر فوق ترخيص 4.6 (514).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2): بروتوكول جسم القراءة D-04/R10A-F-019 يفرض التصنيف الموثق في نفس الـPR — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-bundle-baseline-share-surface",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-43/91/94): إعادة إرساء أسطح الحزمة على رأس الكود 00acbe33 — كسولة 1,234,000→1,235,659 خاماً و374,538→375,186 gzipNorm والعدد 166→167 (شظية مساعد المشاركة)، ومسبق 2,311,549→2,313,264 محلياً /2,313,354 سحابياً (+90 هوية) والعدد 222→223، وعامل 32,720→32,780، ودخول 135,008→135,064؛ النمو 15 سطرًا فوق ترخيص 5.2ج (133) — منهج الإرساء الموثق الثلاثي البيئات (بناء محلي + هوية محاكاة 40-hex).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2): بروتوكول أسطح الحزمة يفرض الإرساء الموثق بنفس PR التغيير المقيس — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام: bundle-surfaces إعادة الإرساء feat ثم chore)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-3-2026-12-23-router-notifications-route",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 702,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.3 (SYS-42/45): مسار مركز إشعارات المالك الموحّد /notifications خلف الجلسة (requireSession) مع استيراده الكسول — +5 أسطر فوق ترخيص 5.4 (697).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.3): «مدخل واحد شخصي في AppHeader للمستخدم المسجّل: جرس ← مركز يجمع أحداث المستخدم» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-3-2026-12-23-door-baseline-owner-door",
+      "date": "2026-12-23",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 774,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.3 (SYS-42/45): باب بيت المالك الجديد owner (3 رموز قيمة و2 أنواع — عدّادات جرس الإشعارات الموحّد) يسجل في أساس أسطح الأبواب بنفس الـPR (بروتوكول PC-3/R0-N20) — +11 سطرًا فوق ترخيص 6.2 (763).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.3) — بروتوكول أسطح الأبواب يفرض تسجيل الباب الجديد بنفس الـPR؛ هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-3-2026-12-23-readwrite-corpus-owner-rows",
+      "date": "2026-12-23",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 526,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.3 (SYS-42/45): صفّا جسم القراءة لبيت المالك (owner/ownerNotifications.ts وبابه owner/index.ts — دوال نقية بلا كتابة) بتوثيق مؤرخ داخل READ_LIKE_CORPUS_BASELINE — +6 أسطر فوق ترخيص 6.2 (520).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.3): بروتوكول جسم القراءة D-04/R10A-F-019 يفرض التصنيف الموثق في نفس الـPR — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-3-2026-12-23-routetemplate-notifications",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 101,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.3 (SYS-42/45): مسار مركز إشعارات المالك الموحّد /notifications يدخل جدول قوالب التشخيص مسطحًا (نمط privacy) — 3 أسطر توثيق مؤرخ ورمز قسم واحد؛ 98 → 101 فوق ترخيص الموجة 6 (98).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.3): إخفاء التشخيص (W4-E) يفرض جدولًا مطابقًا للموجّه الحي في نفس الـPR — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-5-2026-12-23-navigation-title-ownership",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 144,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.5 (SYS-58/49/92): ملكية عنوان الصفحة (claimPageTitle/shellDocumentTitleFor) وجملة حفظ البيانات حسب السياق (storageTruthNoteFor) وتسمية «الإشعارات» لمسار المركز — مصدر واحد في ملف الجذر نفسه؛ 112 → 144 فوق ترخيص NAV-001.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.5): القشرة لا تكتب فوق عنوان الصفحة المعرّف وعبارة الحقيقة حسب السياق — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.5 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-5-2026-12-23-shell-title-and-storage-note",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 198,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.5 (SYS-58/49/92): القشرة تشتق العنوان عبر shellDocumentTitleFor (لا تكتب فوق عنوان الصفحة المعرّف) وتمرر جملة حفظ البيانات حسب السياق إلى الترويسة؛ 192 → 198 فوق ترخيص 6.3.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.5) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.5 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-6-2026-12-23-delivery-ar-v2loading",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1499,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.6 (SYS-46): نص التحميل الواحد «v2.loading» في كتالوج ديليفري — 1498 → 1499 فوق ترخيص الجزء 6.5.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.6) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.6 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-6-2026-12-23-delivery-keys-v2loading",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1451,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.6 (SYS-46): مفتاح «v2.loading» في مفاتيح كتالوج ديليفري — 1450 → 1451 فوق ترخيص الجزء 6.5.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.6) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.6 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-6-2026-12-23-primitives-barrel-loadingstate",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/components/primitives/index.ts",
+      "from": {
+        "nbLoc": 24,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 25,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.6 (SYS-46): تصدير LoadingState من برميل المكوّنات الأولية — 24 → 25.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.6) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.6 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-6-2026-12-23-driver-public-profile-loading",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 290,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.6 (SYS-46): حالة التحميل بمكوّن التحميل الواحد بدل null الصامت — 286 → 290 فوق ترخيص الجزء 6.5.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.6) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.6 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-7-2026-12-23-proposal-sheet-dialog",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/components/delivery/ProposalSheet.tsx",
+      "from": {
+        "nbLoc": 357,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 387,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.7 (SYS-50): عقد حوار ورقتي G-08 (الإنشاء والقسم المفتوح) — role/aria-modal/تصريح تركيز وEsc؛ 364 → 387 فوق ترخيص 4ج.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.7) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.7 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-7-2026-12-23-report-sheet-dialog",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/components/delivery/ExecutionSheetsShared.tsx",
+      "from": {
+        "nbLoc": 247,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 260,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.7 (SYS-50): عقد حوار ورقة «بلّغ الإدارة» G-06 — role/aria-modal/تصريح تركيز وEsc؛ 247 → 260.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.7) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.7 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-8-2026-12-23-delivery-ar-serving-label",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1500,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.8 (SYS-57/59): مفتاح «d13.serving_label» لمحافظات الخدمة في ورقة «منطقتي»؛ 1499 → 1500 فوق ترخيص 6.6.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.8) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.8 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-8-2026-12-23-delivery-keys-serving-label",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1452,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.8 (SYS-57/59): مفتاح «d13.serving_label»؛ 1451 → 1452 فوق ترخيص 6.6.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.8) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.8 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-8-2026-12-23-driver-profile-serving-editor",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverProfilePage.tsx",
+      "from": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 438,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.8 (SYS-57/59): محرر محافظات الخدمة في ورقة «منطقتي» — اختيار صريح من القائمة المسموحة بلا تغيير تلقائي؛ 411 → 438 فوق ترخيص 6.6.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.8) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.8 و§0.3",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

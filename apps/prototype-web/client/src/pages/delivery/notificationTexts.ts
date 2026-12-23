@@ -245,6 +245,13 @@ export function renderDeliveryNotification(
   payload: DeliveryNotificationPayloadView | null,
 ): RenderedNotification | null {
   if (type === "dv2_test") return { title: t("notify.test.title") };
+  /* أمر ما قبل الإطلاق 4.6 (SYS-23): إشعار الأمان الشخصي «دخول من جهاز
+   * جديد» — نفس الصندوق المشترك؛ الجهاز ناقص = النوع الخام الصادق. */
+  if (type === "security_new_device_signin") {
+    const device = typeof payload?.device === "string" ? payload.device : "";
+    if (device === "") return null;
+    return { title: tf("notify.security.new_device", { الجهاز: device }) };
+  }
   const rule = RULES[type];
   if (rule === undefined) return null;
   const vars = rule.vars(payload ?? {});

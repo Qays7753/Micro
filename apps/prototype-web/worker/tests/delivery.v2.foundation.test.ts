@@ -59,9 +59,49 @@ describe("2أ item 8 — the feature flag is closed until 4ج", () => {
     expect(((await gated.json()) as { error: { code: string } }).error.code).toBe("delivery_v2_disabled");
   });
 
-  it("refuses guests on every v2 route", async () => {
+  it("refuses guests on every v2 route EXCEPT the state read (SYS-09)", async () => {
+    /* أمر ما قبل الإطلاق 3.1 (SYS-09 + امتداده): الاختبار القديم أثبت عمداً
+     * 401 على قراءة الحالة للزائر — وهو عين السلوك الذي كسر الدليل العام
+     * وصفحة دخول الدليل (البوابة تحوّل الرفض إلى error). الأمر الجديد يجعل
+     * قراءة الحالة بلا جلسة: الزائر يأخذ الحالة العامة الصادقة، وكل مسار
+     * v2 آخر يبقى خلف الجلسة كما كان. */
     const guestState = await apiGet(worker, null, "/api/delivery-v2/state");
-    expect(guestState.status).toBe(401);
+    expect(guestState.status).toBe(200);
+    const body = (await guestState.json()) as {
+      enabled: boolean;
+      publicEnabled: boolean;
+      accessSource: string;
+      settings: Record<string, unknown>;
+    };
+    expect(body.enabled).toBe(false);
+    expect(body.publicEnabled).toBe(false);
+    expect(body.accessSource).toBe("none");
+    /* الزائر لا يستلم قائمة المختبِرين (إيميلات حسابات) — لا سطح زائر يستهلكها. */
+    expect(body.settings).not.toHaveProperty("testers");
+
+    const projects = await apiGet(worker, null, "/api/delivery-v2/projects");
+    expect(projects.status).toBe(401);
+  });
+});
+
+describe("أمر ما قبل الإطلاق 3.1 — SYS-09: الزائر والحالة العامة", () => {
+  it("with the public flag open the guest reads the public state", async () => {
+    await enableDeliveryV2();
+    const guestState = await apiGet(worker, null, "/api/delivery-v2/state");
+    expect(guestState.status).toBe(200);
+    const body = (await guestState.json()) as {
+      enabled: boolean;
+      publicEnabled: boolean;
+      accessSource: string;
+      settings: Record<string, unknown>;
+    };
+    expect(body.enabled).toBe(true);
+    expect(body.publicEnabled).toBe(true);
+    expect(body.accessSource).toBe("flag");
+    expect(body.settings).not.toHaveProperty("testers");
+    /* مسارات الأعمال تبقى للجلسة وحدها — الزائر يتصفح أسطح الدليل العامة فقط. */
+    const projects = await apiGet(worker, null, "/api/delivery-v2/projects");
+    expect(projects.status).toBe(401);
   });
 });
 
@@ -307,16 +347,30 @@ describe("2أ item 5 — the scheduled structure (isolated, idempotent)", () => 
       )
       .bind(identity!.id, 1_000_000_000_000 - DAY)
       .run();
+    /* أمر ما قبل الإطلاق 3.7 (SYS-16): صف قديم من وحدة أخرى (سوق) في الصندوق
+     * نفسه — سياسة احتفاظ التوصيل لا ترثه: يبقى بعد الكنس. */
+    await db
+      .prepare(
+        "INSERT INTO network_notification (identity_id, type, target_path, payload_json, created_at, idempotency_key) VALUES (?, 'market_report_result', '/market/notifications', NULL, ?, 'stale-other-unit')",
+      )
+      .bind(identity!.id, 1_000_000_000_000 - 40 * DAY)
+      .run();
 
     const first = await runDeliveryScheduledTick(db, 1_000_000_000_000);
     expect(first.notificationsPurged).toBe(1);
     const remaining = await db
       .prepare(
-        "SELECT COUNT(*) AS c FROM network_notification WHERE idempotency_key IN ('stale-probe', 'fresh-probe')",
+        "SELECT COUNT(*) AS c FROM network_notification WHERE idempotency_key IN ('stale-probe', 'fresh-probe', 'stale-other-unit')",
       )
       .bind()
       .first<{ c: number }>();
-    expect(remaining!.c).toBe(1);
+    expect(remaining!.c).toBe(2);
+    /* صف الوحدة الأخرى القديم باقٍ — الحذف لأنواع dv2_* حصرًا. */
+    const otherUnitRow = await db
+      .prepare("SELECT COUNT(*) AS c FROM network_notification WHERE idempotency_key = 'stale-other-unit'")
+      .bind()
+      .first<{ c: number }>();
+    expect(Number(otherUnitRow!.c)).toBe(1);
 
     // Idempotent: the second run purges nothing new.
     const second = await runDeliveryScheduledTick(db, 1_000_000_000_000);

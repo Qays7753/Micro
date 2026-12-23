@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
+import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { t } from "@/application/market/strings";
 import {
@@ -64,7 +65,7 @@ function toCardData(row: SavedListingDto): ListingCardData {
 }
 
 export default function MarketSaved() {
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const { session, signIn } = useNetworkSession();
   const [items, setItems] = useState<SavedListingDto[] | null>(null);
   const [count, setCount] = useState(0);
@@ -76,7 +77,7 @@ export default function MarketSaved() {
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
-    document.title = t("mk.m11.title") + " · Micro";
+    claimPageTitle(location, t("mk.m11.title") + " · Micro");
   }, []);
 
   const load = useCallback(() => {

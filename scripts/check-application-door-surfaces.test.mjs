@@ -96,7 +96,14 @@ describe("application door surfaces (R5/S2 — PC-3 exact value+type pin)", () =
      * application/market/strings/index.ts سُجل بسطحه الحي (سِت قيم ونوع
      * واحد) في الأساس، وباب السوق نفسه اتسع بخدمات التصفح v2 وعمليات
      * البحث الأخيرة — 17 ← 18؛ بلا أي تغيير في الحارس نفسه. */
-    expect(result.stats.doors).toBe(18);
+    /* إصلاح ما قبل الإطلاق 4.6 (أمر المالك 23/12/2026 — إصلاح فشل CI على
+     * ba8a2ded عند text-density): باب كتالوج نصوص ملف الحساب الجديد
+     * application/profile/strings/index.ts سُجل بسطحه الحي (٣ قيم ونوع
+     * واحد — بنمط بيوت الكتالوجات) في الأساس — 18 ← 19؛ بلا أي تغيير في
+     * الحارس نفسه. */
+    expect(result.stats.doors).toBe(
+      20,
+    ); /* أمر ما قبل الإطلاق 6.3 (23/12/2026): +1 — باب بيت المالك application/owner/index.ts (عدّادات جرس الإشعارات الموحّد) سُجل بسطحه في الأساس بنفس الـPR (بروتوكول PC-3). */
     expect(result.stats.rootFiles).toBe(1);
     expect(result.violations).toEqual([]);
   });

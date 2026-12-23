@@ -22,9 +22,13 @@ describe("foundation: sessions and CSRF", () => {
   it("health reports honest configuration state", async () => {
     const response = await apiGet(worker, null, "/api/health");
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { ready: boolean; googleSignIn: string };
+    const body = (await response.json()) as { ready: boolean; googleSignIn: string; bootstrap: string };
     expect(body.googleSignIn).toBe("configured");
     expect(body.ready).toBe(true);
+    /* أمر ما قبل الإطلاق 4.5 (SYS-77): هذا العامل مضبوط عليه بريد الإقلاع
+     * (BOOTSTRAP_OWNER_EMAIL أعلاه) فمؤشر إقلاع أول مدير «configured» —
+     * الحالة فقط، لا البريد أبدًا. */
+    expect(body.bootstrap).toBe("configured");
   });
 
   it("unauthenticated session is reported as such", async () => {
@@ -273,7 +277,9 @@ describe("foundation: admin settings and guest abuse limits", () => {
     expect((await put(plain.cookieHeader, "rate.limits", { guestReadsPerMinute: 5 })).status).toBe(403);
     expect((await put(admin.cookieHeader, "not.a.key", 1)).status).toBe(404);
     expect((await put(admin.cookieHeader, "rate.limits", { guestReadsPerMinute: "many" })).status).toBe(400);
-    expect((await put(admin.cookieHeader, "disclosure.recipient", "sometimes")).status).toBe(400);
+    /* أمر ما قبل الإطلاق 3.7 (SYS-12): disclosure.recipient غادر قائمة السماح
+     * (لا مستهلك له في v2) — فمفتاحه الآن كأي مفتاح مجهول: 404 لا 400. */
+    expect((await put(admin.cookieHeader, "disclosure.recipient", "sometimes")).status).toBe(404);
     // The admin can set a low guest-read limit…
     const set = await put(admin.cookieHeader, "rate.limits", { guestReadsPerMinute: 2 });
     expect(set.status).toBe(200);

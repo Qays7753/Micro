@@ -72,7 +72,9 @@ export async function getAdminListingDetail(
     .prepare(
       "SELECT id, display_name, vendor_type, trust_level, verified_status, created_at, " +
         "(SELECT COUNT(*)::int FROM mk_listing ml WHERE ml.vendor_id = mk_vendor.id " +
-        "AND ml.status <> 'deleted' AND ml.published_at IS NOT NULL) AS accepted_listings " +
+        /* أمر 1.6 (SYS-67): عدّ المقبولات يستثني الموقوف إداريًا كما في قاعدة
+         * الثقة (trustRules) — «مقبولة قائمة» لا «قبول تاريخي» فقط. */
+        "AND ml.status NOT IN ('deleted', 'admin_suspended') AND ml.published_at IS NOT NULL) AS accepted_listings " +
         "FROM mk_vendor WHERE id = ?",
     )
     .bind(row.vendor_id)

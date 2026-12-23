@@ -272,18 +272,24 @@ describe("الموجة 8 الخطوة 5 — الوصولية: حقل البحث 
     expect(page).toContain('aria-label={t("mk.ml.search_placeholder")}');
   });
 
-  it("كل شاشات السوق الإحدى عشرة تعيّن document.title من الكتالوج — لا شاشة بلا عنوان", () => {
+  /* أمر ما قبل الإطلاق 6.5 (SYS-58): الصفحات العامة تسجّل ملكية عنوانها
+   * عبر claimPageTitle(location, …) كي لا تكتب القشرة فوقه —
+   * الإدارة (إطارها المستقل خارج القشرة العامة) تبقى على document.title. */
+  it("كل شاشات السوق الإحدى عشرة تعيّن عنوانها من الكتالوج بملكية الصفحة — لا شاشة بلا عنوان", () => {
     const titled: Array<[string, string]> = [
-      ["client/src/pages/market/MarketHome.tsx", 'document.title = t("mk.doc.market")'],
-      ["client/src/pages/market/MarketCategories.tsx", 'document.title = t("mk.doc.categories")'],
-      ["client/src/pages/market/MarketCategory.tsx", 'document.title = t("mk.doc.category")'],
-      ["client/src/pages/market/MarketSearchPanel.tsx", 'document.title = t("mk.doc.search")'],
-      ["client/src/pages/market/MarketSearchResults.tsx", 'document.title = t("mk.doc.results")'],
-      ["client/src/pages/market/MarketListing.tsx", 'document.title = t("mk.doc.listing")'],
-      ["client/src/pages/market/MarketSaved.tsx", 'document.title = t("mk.m11.title")'],
-      ["client/src/pages/market/MarketNotifications.tsx", 'document.title = t("mk.doc.notifications")'],
-      ["client/src/pages/market/MarketMyListings.tsx", 'document.title = t("mk.doc.my_listings")'],
-      ["client/src/pages/market/MarketEditor.tsx", 'document.title = t("mk.doc.editor")'],
+      ["client/src/pages/market/MarketHome.tsx", 'claimPageTitle(location, t("mk.doc.market"))'],
+      ["client/src/pages/market/MarketCategories.tsx", 'claimPageTitle(location, t("mk.doc.categories"))'],
+      ["client/src/pages/market/MarketCategory.tsx", 'claimPageTitle(location, t("mk.doc.category"))'],
+      ["client/src/pages/market/MarketSearchPanel.tsx", 'claimPageTitle(location, t("mk.doc.search"))'],
+      ["client/src/pages/market/MarketSearchResults.tsx", 'claimPageTitle(location, t("mk.doc.results"))'],
+      ["client/src/pages/market/MarketListing.tsx", 'claimPageTitle(location, t("mk.doc.listing"))'],
+      ["client/src/pages/market/MarketSaved.tsx", 'claimPageTitle(location, t("mk.m11.title") + " · Micro")'],
+      [
+        "client/src/pages/market/MarketNotifications.tsx",
+        'claimPageTitle(location, t("mk.doc.notifications"))',
+      ],
+      ["client/src/pages/market/MarketMyListings.tsx", 'claimPageTitle(location, t("mk.doc.my_listings"))'],
+      ["client/src/pages/market/MarketEditor.tsx", 'claimPageTitle(location, t("mk.doc.editor"))'],
       ["client/src/pages/admin/AdminMarketPage.tsx", 'document.title = t("mk.adm.doc_title")'],
     ];
     for (const [file, needle] of titled) {

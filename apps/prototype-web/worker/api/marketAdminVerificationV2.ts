@@ -22,6 +22,7 @@ import {
   decideVendorVerification,
   verifyDocumentLink,
 } from "../domain/marketAdminVerification.ts";
+import { pushMarketNoticeAfterInsert } from "../application/market/noticePush.ts";
 import { db, pathId, readBody } from "./marketAdminShared.ts";
 
 /** GET /verification — قائمة التوثيق (قيد المراجعة أولاً). */
@@ -83,12 +84,15 @@ export async function adminMarketVerificationDecision(
     throw new HttpError(400, "bad_request", { field: "decision", code: "invalid" });
   }
   const vendorId = pathId(ctx, "vendorId");
+  /* أمر ما قبل الإطلاق (امتداد SYS-02): بعد كل إدراج فعلي محاولة دفع
+   * أفضل-جهد — فشل الإرسال لا يفشل القرار الإداري أبدًا. */
   const result = await decideVendorVerification(
     db(ctx),
     vendorId,
     decision,
     typeof body.reason === "string" ? body.reason : null,
     nowMs(),
+    notice => pushMarketNoticeAfterInsert(db(ctx), ctx.env, notice),
   );
   await audit(
     db(ctx),

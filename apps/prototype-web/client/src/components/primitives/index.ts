@@ -22,3 +22,4 @@ export {
 export { Row, RowList, type RowProps, type RowStripeTone } from "./Row";
 export { Field, type FieldProps } from "./Field";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { LoadingState, type LoadingStateProps } from "./LoadingState";

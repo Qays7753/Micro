@@ -309,7 +309,13 @@ describe("app header driver context entry (EX-D19)", () => {
     const navigate = vi.fn();
     const { unmount } = render(
       <ThemeProvider>
-        <AppHeader contextLabel={null} accountComplete={null} hasDriverRole onNavigate={navigate} />
+        <AppHeader
+          contextLabel={null}
+          accountComplete={null}
+          hasDriverRole
+          storageNote="بيانات مشروعك المالي محفوظة محليًا على هذا الجهاز."
+          onNavigate={navigate}
+        />
       </ThemeProvider>,
     );
     fireEvent.click(screen.getByTestId("micro-logo-menu-button"));
@@ -318,7 +324,12 @@ describe("app header driver context entry (EX-D19)", () => {
 
     render(
       <ThemeProvider>
-        <AppHeader contextLabel={null} accountComplete={null} onNavigate={navigate} />
+        <AppHeader
+          contextLabel={null}
+          accountComplete={null}
+          storageNote="بيانات مشروعك المالي محفوظة محليًا على هذا الجهاز."
+          onNavigate={navigate}
+        />
       </ThemeProvider>,
     );
     fireEvent.click(screen.getByTestId("micro-logo-menu-button"));

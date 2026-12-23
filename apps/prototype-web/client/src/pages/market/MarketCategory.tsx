@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
+import { claimPageTitle } from "@/app/navigation";
 import { ChevronLeft } from "lucide-react";
 import { tf, t } from "@/application/market/strings";
 import {
@@ -72,7 +73,7 @@ export default function MarketCategory() {
   /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
    * شاشة»): عنوان M-03 الثابت — اسم القسم الحقيقي في h1 نفسه. */
   useEffect(() => {
-    document.title = t("mk.doc.category");
+    claimPageTitle(location, t("mk.doc.category"));
   }, []);
 
   useEffect(() => {

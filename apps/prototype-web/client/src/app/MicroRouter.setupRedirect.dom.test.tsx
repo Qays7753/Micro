@@ -74,7 +74,7 @@ describe("مستخدم جديد كاملًا — أول شاشة هي بوابة
     await mountApp();
     /* بوابة الدخول (الجزء 2) تظهر داخل الشل — أول شاشة حقيقية للمستخدم الجديد. */
     expect(await screen.findByTestId("network-session-gate")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "الدخول بحساب Google" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "الدخول عبر Google" })).toBeTruthy();
     /* لا أثر لشاشة الإعداد القديمة أبدًا — لا عنوانها ولا أزرارها. */
     expect(screen.queryByText("إعداد مشروعك")).toBeNull();
     expect(screen.queryByText("تأسيس محلي")).toBeNull();
@@ -87,7 +87,7 @@ describe("مستخدم جديد كاملًا — أول شاشة هي بوابة
   it("زر الدخول في المسار الجديد: التنقّل الكامل عبر startGoogleSignIn بوجهة الرجوع الحالية", async () => {
     navigateTo("/");
     await mountApp();
-    const signInButton = await screen.findByRole("button", { name: "الدخول بحساب Google" });
+    const signInButton = await screen.findByRole("button", { name: "الدخول عبر Google" });
     fireEvent.click(signInButton);
     expect(networkMock.startGoogleSignIn).toHaveBeenCalledTimes(1);
     expect(networkMock.startGoogleSignIn).toHaveBeenCalledWith("/");

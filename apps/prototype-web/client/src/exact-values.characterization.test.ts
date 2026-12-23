@@ -81,13 +81,13 @@ describe("exact-values freeze — canonical display formatters keep values exact
     expect(formatQuantityMilli(500)).toBe("0.5");
   });
 
-  it("formats money in canonical 2-decimal form without value mutation", () => {
-    expect(formatMoneyMinor(1001)).toBe("10.01");
-    expect(formatMoneyMinor(500)).toBe("5.00");
-    expect(formatMoneyMinor(271)).toBe("2.71");
-    expect(formatMoneyMinor(152040)).toBe("1,520.40");
-    expect(formatMoneyMinor(178390)).toBe("1,783.90");
-    expect(formatMoneyWithUnit(1001)).toBe("10.01 د.أ");
+  it("formats money in canonical 3-decimal form without value mutation (D-013)", () => {
+    expect(formatMoneyMinor(1001)).toBe("10.010");
+    expect(formatMoneyMinor(500)).toBe("5.000");
+    expect(formatMoneyMinor(271)).toBe("2.710");
+    expect(formatMoneyMinor(152040)).toBe("1,520.400");
+    expect(formatMoneyMinor(178390)).toBe("1,783.900");
+    expect(formatMoneyWithUnit(1001)).toBe("10.010 د");
   });
 
   it("quantity display text parses back to the identical milli (display never mutates value)", () => {

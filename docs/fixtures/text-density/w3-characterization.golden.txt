@@ -1,5 +1,5 @@
 OK  G5DeclarationEditor         7 distinct at-rest strings (cap 30)
-OK  Profile                    68 distinct at-rest strings (cap 70)
+OK  Profile                    67 distinct at-rest strings (cap 70)
 OK  AskMicro                   17 distinct at-rest strings (cap 61)
 OK  Privacy                    19 distinct at-rest strings (cap 19)
 OK  CostCalculator             64 distinct at-rest strings (cap 66)
@@ -10,6 +10,7 @@ OK  IdeaReview                 18 distinct at-rest strings (cap 18)
 OK  EstimateDetail              0 distinct at-rest strings (cap 37)
 OK  Tools                      18 distinct at-rest strings (cap 34)
 OK  Settings                   44 distinct at-rest strings (cap 75)
+OK  OwnerNotifications         11 distinct at-rest strings (cap 11)
 OK  NotFound                    3 distinct at-rest strings (cap 30)
 
 All surfaces within §10 caps.

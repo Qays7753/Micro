@@ -65,6 +65,29 @@ const CLASSIFIED_DIALOG_SURFACES = [
    * المصنف نتيجة موثقة للإلغاء المعتمد لا تخفيفًا للحارس (الأسطح الحية
    * كلها ما زالت مصنفة ومفحوصة كما هي). */
   {
+    /* أمر ما قبل الإطلاق 6.7 (SYS-50، نفس-الـPR 23/12/2026): أوراق التوصيل
+     * تصرح بحوارها في السطح نفسه (D-002: لا نقل للمكتبة) — ورقتا G-08
+     * في هذا الملف: الإنشاء (يغلق بـonClose) والقسم المفتوح (Esc يطرح
+     * تأكيد الرفض الداخلي وحده — لا إجابة ضمنية). التركيز الأولي على
+     * الورقة وعودة التركيز بعد الإغلاق؛ بلا فخ Tab (OD-A11Y). */
+    file: "components/delivery/ProposalSheet.tsx",
+    role: "dialog",
+    ariaModal: true,
+    model: "TRUE_MODAL",
+    focusContract:
+      "create sheet: initial focus on the sheet + Escape closes via onClose + focus return on unmount; open proposal section: Escape dismisses the inline reject confirmation only (no implicit answer); no Tab-cycle trap (OD-A11Y)",
+  },
+  {
+    /* أمر ما قبل الإطلاق 6.7 (SYS-50، نفس-الـPR 23/12/2026): ورقة «بلّغ
+     * الإدارة» G-06 المشتركة للطرفين — نفس عقد أوراق التوصيل. */
+    file: "components/delivery/ExecutionSheetsShared.tsx",
+    role: "dialog",
+    ariaModal: true,
+    model: "TRUE_MODAL",
+    focusContract:
+      "report sheet: initial focus on the sheet + Escape closes via onClose + focus return on unmount; no Tab-cycle trap (OD-A11Y)",
+  },
+  {
     file: "components/forms/UnsavedChangesGuard.tsx",
     role: "dialog",
     ariaModal: true,
@@ -179,9 +202,9 @@ const CLASSIFIED_DIALOG_SURFACES = [
     model: "NESTED_CONFIRM",
     focusContract:
       "none by design — ورقة تأكيد الإيقاف A-07 inline (نمط micro-confirm-box)؛ غير تطبيقية-المودال فلا aria-modal ولا فخ تركيز (OD-A11Y)",
-  },  /* لوحة الإدارة — الخطوة 5 (أ.6، 12/12/2026): ورقة سبب قرارات إيقاف صفحة الشخص
+  } /* لوحة الإدارة — الخطوة 5 (أ.6، 12/12/2026): ورقة سبب قرارات إيقاف صفحة الشخص
    * بنمط الورقات القائمة نفسه (تطابق بايت أوراق A-03/A-04/A-07)؛
-   * صنّفت في نفس-الـPR الذي أدخلها (قاعدة الحارس). */
+   * صنّفت في نفس-الـPR الذي أدخلها (قاعدة الحارس). */,
   /* لوحة الإدارة — ثغورة الخطوة 5 (أ.6 — Q129، 12/12/2026): ورقة إلغاء
    * الحجز الجاري في عرض الحجز — نمط الأوراق القائمة نفسه؛ صنّفت في نفس-الـPR (قاعدة الحارس). */
   {

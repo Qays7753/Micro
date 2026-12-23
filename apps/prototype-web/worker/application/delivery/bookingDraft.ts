@@ -420,10 +420,18 @@ export async function sendBookingRequest(
     throw new HttpError(409, "consent_required", { reason: "first_booking_g02" });
   }
   const projectRow = await db
-    .prepare("SELECT id, name, delivery_suspended_at FROM network_project WHERE id = ?")
+    .prepare("SELECT id, name, delivery_suspended_at, deleted_at FROM network_project WHERE id = ?")
     .bind(projectId)
     .first<Record<string, unknown>>();
   if (projectRow === null) throw new HttpError(404, "not_found", { reason: "project_not_found" });
+  /* أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف): مشروع مقبّر (شاهد قبر حذف
+   * الحساب) لا يُرسل عليه حجز — 409 صادقة قبل أي أثر. المسار العادي
+   * يصدّه findOwnProject بـ404 قبل الوصول إلى هنا؛ هذا الحارس (والحارس
+   * الذري داخل الإدراج أدناه) يغلقان نافذة السباق بين القراءة والإدراج
+   * مهما صار الحذف بينهما. */
+  if (projectRow.deleted_at !== null && projectRow.deleted_at !== undefined) {
+    throw new HttpError(409, "project_deleted", { reason: "project_tombstoned" });
+  }
   if (projectRow.delivery_suspended_at !== null && projectRow.delivery_suspended_at !== undefined) {
     throw new HttpError(409, "project_delivery_suspended", { reason: "o16_banner" });
   }
@@ -456,14 +464,23 @@ export async function sendBookingRequest(
   };
   const bookingId = newId("bkg", randomToken);
   const bookingNo = await allocateBookingNo(db);
+  let inserted: number;
   try {
-    await db
+    /* أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف): الحارس داخل الإدراج الذري
+     * نفسه — الإدراج لا يمر إلا والمشروع حيًّا (deleted_at IS NULL) وهوية
+     * الطالب لم تُعلَّم محذوفة في اللحظة نفسها؛ الصفر صفوف = الحارس صدّ
+     * الإدراج (لا استثناء) فيفرَّق صادقًا أدناه. سباق draft_key يبقى
+     * استثناء تفرد يلتقطه catch كما كان (G-07). */
+    const result = await db
       .prepare(
         "INSERT INTO delivery_booking (id, booking_no, project_id, driver_profile_id, requester_identity_id, " +
           "need_type, payload_json, load_class, weight_band, piece_count, full_day, full_day_price_minor, " +
           "ready_from, arrival_start, arrival_end, cod_amount_minor, cod_status, offered_fare_minor, " +
           "draft_key, status, status_reason, created_at, updated_at) " +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'awaiting_driver', NULL, ?, ?)",
+          "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'awaiting_driver', NULL, ?, ? " +
+          "FROM network_project p " +
+          "WHERE p.id = ? AND p.deleted_at IS NULL " +
+          "AND NOT EXISTS (SELECT 1 FROM network_identity i WHERE i.id = ? AND i.deleted_at IS NOT NULL)",
       )
       .bind(
         bookingId,
@@ -487,8 +504,11 @@ export async function sendBookingRequest(
         draftId,
         now,
         now,
+        projectId,
+        ownerIdentityId,
       )
       .run();
+    inserted = Number(result.meta.changes ?? 0);
   } catch {
     // سباق على draft_key: أعد الطلب الموجود نفسه (G-07 بلا تكرار)
     const raced = await db
@@ -503,6 +523,22 @@ export async function sendBookingRequest(
       };
     }
     throw new HttpError(409, "booking_conflict", { reason: "insert_failed" });
+  }
+  if (inserted === 0) {
+    /* الحارس الذري صدّ الإدراج: المشروع قُبّر أو الهوية حُذفت بين الفحص
+     * المسبق وهذه اللحظة — فرّق صادقًا (استثناء draft_key استُهلك في catch
+     * أعلاه، فما وصل هنا رفض حارس لا سباق مفاتيح). */
+    const guard = await db
+      .prepare(
+        "SELECT (SELECT deleted_at FROM network_project WHERE id = ?) AS project_deleted_at, " +
+          "(SELECT deleted_at FROM network_identity WHERE id = ?) AS identity_deleted_at",
+      )
+      .bind(projectId, ownerIdentityId)
+      .first<Record<string, unknown>>();
+    if (guard !== null && guard.project_deleted_at !== null && guard.project_deleted_at !== undefined) {
+      throw new HttpError(409, "project_deleted", { reason: "project_tombstoned" });
+    }
+    throw new HttpError(409, "booking_conflict", { reason: "identity_deleted" });
   }
   await bookingEvent(
     db,
@@ -534,7 +570,11 @@ export async function sendBookingRequest(
   return { bookingId, bookingNo, duplicate: false };
 }
 
-/** §12.1 التجميع: طلبات جديدة للسائق نفسه خلال 5 دقائق ⇒ صف واحد ينمو عدده. */
+/** §12.1 التجميع: طلبات جديدة للسائق نفسه خلال 5 دقائق ⇒ صف واحد ينمو عدده.
+ * أمر ما قبل الإطلاق 3.3 (سباق تجميع الإشعارات): الرفع أو الإدراج كله في
+ * معاملة واحدة — قفل صف هوية السائق (نقطة التسلسل الواحدة) يمنع أول
+ * إرسالين متوازيين من كتابة صفين (لا إشعارين متوازيين)، وقفل صف الإشعار
+ * المرشح (FOR UPDATE) يمنع العدّ الناقص عند رفعين متوازيين للصف نفسه. */
 async function notifyDriverOfNewRequest(
   db: Db,
   driverIdentityId: string,
@@ -544,41 +584,40 @@ async function notifyDriverOfNewRequest(
   now: number,
 ): Promise<void> {
   const windowStart = now - 5 * 60 * 1000;
-  const recent = await db
+  await db
     .prepare(
-      "SELECT id, payload_json FROM network_notification WHERE identity_id = ? AND " +
+      "WITH locked AS (" +
+        "SELECT id FROM network_identity WHERE id = ? FOR UPDATE" +
+        "), candidate AS (" +
+        "SELECT id FROM network_notification WHERE identity_id = ? AND " +
         "(type = 'dv2_d_new_request' OR type = 'dv2_d_new_requests_batch') AND created_at > ? " +
-        "ORDER BY created_at DESC LIMIT 1",
+        "ORDER BY created_at DESC LIMIT 1 FOR UPDATE" +
+        "), bumped AS (" +
+        "UPDATE network_notification SET type = 'dv2_d_new_requests_batch', " +
+        "payload_json = (payload_json::jsonb || jsonb_build_object('count', CASE " +
+        "WHEN jsonb_typeof(payload_json::jsonb -> 'count') = 'number' " +
+        "THEN (payload_json::jsonb ->> 'count')::int + 1 ELSE 2 END, 'project', ?::text))::text, " +
+        "created_at = ? WHERE id IN (SELECT id FROM candidate) RETURNING id" +
+        "), inserted AS (" +
+        "INSERT INTO network_notification (identity_id, type, target_path, payload_json, created_at, idempotency_key) " +
+        "SELECT ?, 'dv2_d_new_request', ?, jsonb_build_object('bookingNo', ?::int, 'project', ?::text)::text, ?, ? " +
+        "WHERE NOT EXISTS (SELECT 1 FROM bumped) ON CONFLICT DO NOTHING" +
+        ") SELECT 1 AS ok FROM locked",
     )
-    .bind(driverIdentityId, windowStart)
-    .first<Record<string, unknown>>();
-  if (recent !== null) {
-    let count = 1;
-    try {
-      const parsed = JSON.parse(String(recent.payload_json ?? "{}")) as Record<string, unknown>;
-      count = Number(parsed.count ?? 1);
-    } catch {
-      count = 1;
-    }
-    await db
-      .prepare(
-        "UPDATE network_notification SET type = 'dv2_d_new_requests_batch', payload_json = ?, created_at = ? WHERE id = ?",
-      )
-      .bind(JSON.stringify({ count: count + 1, project: projectName }), now, recent.id)
-      .run();
-    return;
-  }
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: driverIdentityId,
-      type: "dv2_d_new_request",
-      targetPath: driverBookingTarget(bookingId),
-      payload: { bookingNo, project: projectName },
-      idempotencyKey: `dv2_new_request:${bookingId}`,
-    },
-    now,
-  );
+    .bind(
+      driverIdentityId,
+      driverIdentityId,
+      windowStart,
+      projectName,
+      now,
+      driverIdentityId,
+      driverBookingTarget(bookingId),
+      bookingNo,
+      projectName,
+      now,
+      `dv2_new_request:${bookingId}`,
+    )
+    .first();
 }
 
 /* ─── «عدّل الطلب» قبل رد السائق (ر-ص2) ───────────────────────────────── */
@@ -618,10 +657,15 @@ export async function modifyBookingRequest(
     ownerContact: { name: profile.ownerDisplayName, phone: profile.ownerPhone },
     projectName: projectRow === null ? null : rowString(projectRow, "name"),
   };
-  await db
+  /* أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف — مسار التعديل): الحارس داخل
+   * التحديث الذري نفسه — التعديل لا يمر إلا والمشروع حيًّا وهوية الطالب
+   * لم تُعلَّم محذوفة؛ صفر تغييرات = 409 صادقة (لا تعديل على قبر). */
+  const modified = await db
     .prepare(
       "UPDATE delivery_booking SET payload_json = ?, offered_fare_minor = ?, ready_from = ?, arrival_start = ?, " +
-        "arrival_end = ?, cod_amount_minor = ?, modified_at = ?, updated_at = ? WHERE id = ?",
+        "arrival_end = ?, cod_amount_minor = ?, modified_at = ?, updated_at = ? WHERE id = ? " +
+        "AND project_id IN (SELECT id FROM network_project WHERE deleted_at IS NULL) " +
+        "AND NOT EXISTS (SELECT 1 FROM network_identity i WHERE i.id = ? AND i.deleted_at IS NOT NULL)",
     )
     .bind(
       JSON.stringify(payload),
@@ -633,8 +677,22 @@ export async function modifyBookingRequest(
       now,
       now,
       bookingId,
+      ownerIdentityId,
     )
     .run();
+  if (Number(modified.meta.changes ?? 0) === 0) {
+    const guard = await db
+      .prepare(
+        "SELECT (SELECT deleted_at FROM network_project WHERE id = ?) AS project_deleted_at, " +
+          "(SELECT deleted_at FROM network_identity WHERE id = ?) AS identity_deleted_at",
+      )
+      .bind(projectId, ownerIdentityId)
+      .first<Record<string, unknown>>();
+    if (guard !== null && guard.project_deleted_at !== null && guard.project_deleted_at !== undefined) {
+      throw new HttpError(409, "project_deleted", { reason: "project_tombstoned" });
+    }
+    throw new HttpError(409, "booking_conflict", { reason: "identity_deleted" });
+  }
   await bookingEvent(
     db,
     bookingId,

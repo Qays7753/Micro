@@ -5,7 +5,7 @@
  * («أرسل لسائق آخر»/«لسائق آخر»). §0.1: المنطق الآن — البطاقة تفتح الملف.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import {
@@ -53,6 +53,9 @@ function levelTitle(l: string, day: string | null): string {
 
 export function DeliveryDirectoryPage() {
   const [, navigate] = useLocation();
+  /* أمر ما قبل الإطلاق 3.2 (SYS-10): مشروع الرحلة الصريح إن وصل من
+   * المنتقي أو ملف السائق — يُفضل على الأول ويصاحب فتح الملف. */
+  const projectParam = new URLSearchParams(useSearch()).get("project") ?? "";
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [result, setResult] = useState<DirectoryResult | null>(null);
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -73,10 +76,13 @@ export function DeliveryDirectoryPage() {
         return fetchDeliveryV2Projects();
       })
       .then(projects => {
-        setProjectId(projects.length > 0 ? projects[0].id : null);
+        /* أمر ما قبل الإطلاق 3.2: المشروع الواصل عبر الرحلة إن كان لمتصل
+         * التطبيق فعلًا، وإلا الأول كما كان. */
+        const fromUrl = projectParam.length > 0 ? projects.find(p => p.id === projectParam) : undefined;
+        setProjectId(fromUrl !== undefined ? fromUrl.id : projects.length > 0 ? projects[0].id : null);
       })
       .catch(() => setAuthed(false));
-  }, []);
+  }, [projectParam]);
 
   const load = useCallback(() => {
     setPhase("loading");
@@ -146,7 +152,10 @@ export function DeliveryDirectoryPage() {
     );
   }
 
-  const openDriver = (card: DirectoryCard) => navigate(`/v2/directory/driver/${card.driverProfileId}`);
+  const openDriver = (card: DirectoryCard) =>
+    navigate(
+      `/v2/directory/driver/${card.driverProfileId}${projectId !== null ? `?project=${projectId}` : ""}`,
+    );
   const toggleFavorite = (card: DirectoryCard) => {
     if (projectId === null) return;
     void toggleDirectoryFavorite(projectId, card.driverProfileId, !card.favorite).then(load);

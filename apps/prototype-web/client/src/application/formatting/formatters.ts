@@ -20,9 +20,13 @@
  * + اختبارات العرض في `presentation/formatters.test.ts`.
  * ─────────────────────────────────────────────────────────────────────────────
  */
+/* D-013 (أمر ما قبل الإطلاق، الجزء 6.1 — SYS-48): عرض المال الموحّد —
+ * «د» وحدها بثلاث منازل في كل الواجهات. التخزين والتحقق المالي
+ * (`minor` = 1/100، `fils` = 1/1000) بلا تغيير: المنزلة الثالثة عرض
+ * صرف (صفر لاحقة لقيم 1/100) لا تقريب ولا تحويل قيمة. */
 const moneyFormatter = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
   useGrouping: true,
 });
 const integerFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0, useGrouping: true });
@@ -101,10 +105,11 @@ export function formatMoneyMinor(minor: number | null | undefined) {
 }
 
 /* S4-06: مصدر واحد لعرض المال بوحدته — الرقم بفواصل الآلاف والوحدة بعده بمسافة.
- * (S3-09): توحيد كل المساعدات المحلية المكررة على هذا المعيّن. */
+ * (S3-09): توحيد كل المساعدات المحلية المكررة على هذا المعيّن.
+ * D-013: الوحدة «د» وحدها في كل الكتالوجات والأسطح — لا «د.أ» بعد الآن. */
 export function formatMoneyWithUnit(minor: number | null | undefined) {
   if (minor === null || minor === undefined || !Number.isFinite(minor)) return "—";
-  return `${moneyFormatter.format(minor / 100)} د.أ`;
+  return `${moneyFormatter.format(minor / 100)} د`;
 }
 
 export function formatInteger(value: number | null | undefined) {

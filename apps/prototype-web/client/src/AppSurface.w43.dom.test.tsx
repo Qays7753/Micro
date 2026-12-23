@@ -35,7 +35,12 @@ function renderHeader(accountComplete: boolean | null, pathname = "/") {
   window.history.pushState({}, "", pathname);
   render(
     <ThemeProvider>
-      <AppHeader contextLabel={null} accountComplete={accountComplete} onNavigate={navigate} />
+      <AppHeader
+        contextLabel={null}
+        accountComplete={accountComplete}
+        storageNote="بيانات مشروعك المالي محفوظة محليًا على هذا الجهاز."
+        onNavigate={navigate}
+      />
     </ThemeProvider>,
   );
   return navigate;

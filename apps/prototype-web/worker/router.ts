@@ -4,6 +4,7 @@
  * except simple `{id}` tails handled by their owners).
  */
 
+import { randomToken } from "./crypto.ts";
 import { HttpError, errorResponse, type ApiResult } from "./http.ts";
 
 /** Route context: the `DB` binding already resolved into a `Db` (EX-D20). */
@@ -91,8 +92,14 @@ export class ApiRouter {
       if (error instanceof HttpError) {
         return errorResponse(error.code, error.status, error.details);
       }
-      // Never log or echo raw errors/PII — a code only.
-      return errorResponse("internal_error", 500, { reason: "unhandled" });
+      /* أمر ما قبل الإطلاق 5.1 (امتداد SYS-34): الفشل غير المعالج يُسجَّل
+       * بمعرّف عشوائي — سطر واحد بالمعرّف والمسار (بلا الاستعلام) واسم
+       * الخطأ حصرًا؛ لا رسالة خام ولا حمولة ولا بيانات شخصية أبدًا —
+       * ويُعاد المعرّف نفسه للعميل ليربطه الدعم بالسطر. */
+      const errorId = randomToken();
+      const errorName = error instanceof Error ? error.name : typeof error;
+      console.error(`unhandled error id=${errorId} path=${ctx.url.pathname} name=${errorName}`);
+      return errorResponse("internal_error", 500, { reason: "unhandled", errorId });
     }
   }
 }

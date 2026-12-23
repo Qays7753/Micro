@@ -203,7 +203,8 @@ describe("المهمة 4 — VAPID من البيئة", () => {
       .mockResolvedValueOnce(new Response(null, { status: 500 }))
       .mockResolvedValueOnce(new Response(null, { status: 201 }));
     const { db } = fakeDb(["https://push.example.test/a"]);
-    const result = await attemptWebPush(db, envOf(config), "identity-1", {
+    /* 5.2: الحمولة معمل رابع اختياري — القديمة نبضة بلا جسم (undefined هنا). */
+    const result = await attemptWebPush(db, envOf(config), "identity-1", undefined, {
       fetchImpl: fetchImpl as unknown as typeof fetch,
       sleep: async () => {},
       sign: async () => "vapid t=test, k=test",
@@ -216,7 +217,7 @@ describe("المهمة 4 — VAPID من البيئة", () => {
     const { config } = await ephemeralVapid();
     const fetchImpl = vi.fn(async () => new Response(null, { status: 404 }));
     const { db, deleted } = fakeDb(["https://push.example.test/dead"]);
-    const result = await attemptWebPush(db, envOf(config), "identity-1", {
+    const result = await attemptWebPush(db, envOf(config), "identity-1", undefined, {
       fetchImpl: fetchImpl as unknown as typeof fetch,
       sleep: async () => {},
       sign: async () => "vapid t=test, k=test",
@@ -248,13 +249,13 @@ describe("المهمة 4 — VAPID من البيئة", () => {
 
   it("attemptWebPush: بلا مفاتيح skipped_not_configured، وبلا اشتراكات no_subscription", async () => {
     const { db, deleted } = fakeDb([]);
-    const skipped = await attemptWebPush(db, {}, "identity-1", {
+    const skipped = await attemptWebPush(db, {}, "identity-1", undefined, {
       sign: async () => "vapid t=test, k=test",
     });
     expect(skipped).toEqual({ attempted: false, status: "skipped_not_configured" });
 
     const { config } = await ephemeralVapid();
-    const empty = await attemptWebPush(db, envOf(config), "identity-1", {
+    const empty = await attemptWebPush(db, envOf(config), "identity-1", undefined, {
       sign: async () => "vapid t=test, k=test",
     });
     expect(empty).toEqual({ attempted: false, status: "no_subscription" });

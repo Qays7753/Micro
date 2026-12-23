@@ -13,11 +13,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requireSession } from "@/app/RequireNetworkSession";
 
-const wouterMocks = vi.hoisted(() => ({ location: "/manage/tracker" }));
+const wouterMocks = vi.hoisted(() => ({ location: "/manage/tracker", navigate: vi.fn() }));
 vi.mock("wouter", async () => {
   const ReactModule = await import("react");
   return {
-    useLocation: () => [wouterMocks.location, vi.fn()],
+    useLocation: () => [wouterMocks.location, wouterMocks.navigate],
     Link: ({ href, className, children }: { href: string; className?: string; children: ReactNode }) =>
       ReactModule.createElement("a", { className, "data-testid": "privacy-link", href }, children),
   };
@@ -58,11 +58,19 @@ describe("NetworkSessionGate — الحالات الصادقة الأربع", ()
     expect(screen.queryByTestId("network-session-gate")).toBeNull();
   });
 
+  it("6.8 (SYS-57/59): «لاحقًا» للزائر — تنقل إلى السوق العام بلا إقفال", async () => {
+    render(<GatedProbe />);
+    expect(await screen.findByTestId("network-session-gate")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "لاحقًا" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "لاحقًا" }));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/market");
+  });
+
   it("الزائر: زر Google + سطر الموافقة برابط /privacy — لا checkbox ولا أي تخزين", async () => {
     render(<GatedProbe />);
     expect(await screen.findByTestId("network-session-gate")).toBeTruthy();
     expect(screen.getByText("هذا الجزء يحتاج تسجيل الدخول")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "الدخول بحساب Google" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "الدخول عبر Google" })).toBeTruthy();
     expect(screen.queryByTestId("protected-child")).toBeNull();
     /* سطر الموافقة: نص حرفي + رابط سياسة الخصوصية إلى /privacy تحته. */
     expect(screen.getByText("بدخولك بتوافق على", { exact: false })).toBeTruthy();
@@ -77,7 +85,7 @@ describe("NetworkSessionGate — الحالات الصادقة الأربع", ()
 
   it("الزائر: زر الدخول يمرر الموقع الحالي وجهةَ رجوع كما هي", async () => {
     render(<GatedProbe />);
-    const signInButton = await screen.findByRole("button", { name: "الدخول بحساب Google" });
+    const signInButton = await screen.findByRole("button", { name: "الدخول عبر Google" });
     fireEvent.click(signInButton);
     expect(networkMock.startGoogleSignIn).toHaveBeenCalledTimes(1);
     expect(networkMock.startGoogleSignIn).toHaveBeenCalledWith("/manage/tracker");
@@ -99,7 +107,7 @@ describe("NetworkSessionGate — الحالات الصادقة الأربع", ()
     expect(await screen.findByTestId("network-session-gate-failed")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("تعذّر الوصول إلى الخدمة الآن");
     expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "الدخول بحساب Google" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "الدخول عبر Google" })).toBeNull();
     expect(screen.queryByTestId("protected-child")).toBeNull();
     /* إعادة المحاولة بعد عودة الاتصال تحسم الجلسة وتفتح الطفل. */
     networkMock.sessionResponse = Promise.resolve({

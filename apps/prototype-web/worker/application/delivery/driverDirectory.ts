@@ -27,9 +27,17 @@ import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
 import { driverReputation } from "./rating.ts";
 import { randomToken } from "../../crypto.ts";
 import { HttpError } from "../../http.ts";
-import { loadPrices, loadProfileRow, loadRoutes, parseJsonArray } from "./driverStateViews.ts";
+import {
+  loadPrices,
+  loadProfileRow,
+  loadProfileRows,
+  loadRoutes,
+  loadRoutesForDrivers,
+  parseJsonArray,
+} from "./driverStateViews.ts";
 import { DELIVERY_V2_TARGETS } from "./notifications.ts";
 import { notifyAdmins } from "./driverValidation.ts";
+import { getSetting } from "../../db/db.ts";
 
 /* ─── Directory matching (§8/O-01 قواعد المطابقة والترتيب) ─────────────── */
 
@@ -142,6 +150,35 @@ async function listFavoriteDriverIds(db: Db, projectId: string): Promise<Set<str
   return new Set(rows.results.map(row => rowString(row, "driver_profile_id")));
 }
 
+/** أمر ما قبل الإطلاق 3.6 (SYS-73): نوع مركبة كل مرشح بدفعة واحدة (أول
+ * مركبة لكل سائق بترتيب ثابت) — بدل استعلام لكل سائق عند فلتر المركبة. */
+async function loadFirstVehicleTypes(
+  db: Db,
+  driverProfileIds: string[],
+): Promise<Map<string, string | null>> {
+  const out = new Map<string, string | null>();
+  for (const id of driverProfileIds) out.set(id, null);
+  if (driverProfileIds.length === 0) return out;
+  const placeholders = driverProfileIds.map(() => "?").join(", ");
+  const rows = await db
+    .prepare(
+      "SELECT id, driver_profile_id, vehicle_type FROM driver_vehicle " +
+        `WHERE driver_profile_id IN (${placeholders}) ORDER BY driver_profile_id, id`,
+    )
+    .bind(...driverProfileIds)
+    .all<Record<string, unknown>>();
+  for (const row of rows.results) {
+    const id = rowString(row, "driver_profile_id");
+    if (out.get(id) === null) {
+      out.set(
+        id,
+        row.vehicle_type === null || row.vehicle_type === undefined ? null : String(row.vehicle_type),
+      );
+    }
+  }
+  return out;
+}
+
 /** هل غطّى السائق أطراف الفلتر المحددة؟ (يوصّلها + محافظته؛ الفارغ يُتخطى) */
 function coversBothGovernorates(
   serving: string[],
@@ -199,7 +236,10 @@ export interface DirectoryResult {
   levels: DirectoryLevel[];
 }
 
-/** O-01/V-01 — the directory read. CallerIdentity: null = guest (V-01). */
+/** O-01/V-01 — the directory read. CallerIdentity: null = guest (V-01).
+ * أمر ما قبل الإطلاق 3.6 (SYS-73): الملفات والمركبات والخطوط لكل المرشحين
+ * بدفعات IN محددة (لا استعلام لكل سائق — كان N+1)، وسقف نتيجة بعد الفلترة
+ * (delivery.directory_result_cap، افتراضي 100) — لا ترقيم قبل الفلترة. */
 export async function listDirectory(
   db: Db,
   filter: DirectoryFilter,
@@ -212,28 +252,28 @@ export async function listDirectory(
   const drivers = await loadDirectoryDrivers(db);
   const visible = drivers.filter(driver => driver.id !== opts.excludeDriverProfileId);
   const ids = visible.map(driver => driver.id);
-  const [stats, favorites, globalAvg] = await Promise.all([
+  const [stats, favorites, globalAvg, profiles, routesByDriver, vehicleTypes, cap] = await Promise.all([
     driverStats(db, ids),
     opts.projectId === null ? Promise.resolve(new Set<string>()) : listFavoriteDriverIds(db, opts.projectId),
     allDriversAverageRating(db),
+    /* 3.6/SYS-73: دفعة واحدة لكل المرشحين — لا استعلام لكل سائق. */
+    loadProfileRows(db, ids),
+    loadRoutesForDrivers(db, ids),
+    filter.vehicleType === null
+      ? Promise.resolve(new Map<string, string | null>())
+      : loadFirstVehicleTypes(db, ids),
+    getSetting<number>(db, "delivery.directory_result_cap", 100),
   ]);
 
   const cards: DirectoryCard[] = [];
   for (const driver of visible) {
-    const profile = await loadProfileRow(db, driver.id);
+    const profile = profiles.get(driver.id) ?? null;
     if (profile === null) continue;
     if (filter.vehicleType !== null) {
-      const vehicleRow = await db
-        .prepare("SELECT vehicle_type FROM driver_vehicle WHERE driver_profile_id = ? LIMIT 1")
-        .bind(driver.id)
-        .first<Record<string, unknown>>();
-      const vehicleType =
-        vehicleRow === null || vehicleRow.vehicle_type === null || vehicleRow.vehicle_type === undefined
-          ? null
-          : String(vehicleRow.vehicle_type);
+      const vehicleType = vehicleTypes.get(driver.id) ?? null;
       if (vehicleType !== filter.vehicleType) continue;
     }
-    const routes = (await loadRoutes(db, driver.id)).map(route => ({
+    const routes = (routesByDriver.get(driver.id) ?? []).map(route => ({
       fromGovernorate: route.fromGovernorate,
       toGovernorates: route.toGovernorates,
       days: route.days,
@@ -305,6 +345,9 @@ export async function listDirectory(
     if (b.completedCount !== a.completedCount) return b.completedCount - a.completedCount;
     return (a.driverNo ?? 0) - (b.driverNo ?? 0);
   });
+  /* أمر ما قبل الإطلاق 3.6 (SYS-73): سقف النتيجة بعد الفلترة والترتيب —
+   * حد قابلية التوسع على ما يُعاد فقط، بلا ترقيم قبل الفلترة. */
+  const capped = cards.length > cap ? cards.slice(0, cap) : cards;
 
   const levels: DirectoryLevel[] = [];
   for (const level of [
@@ -315,10 +358,10 @@ export async function listDirectory(
     "other",
     "unfiltered",
   ] as const) {
-    const group = cards.filter(card => card.level === level);
+    const group = capped.filter(card => card.level === level);
     if (group.length > 0) levels.push({ level, drivers: group });
   }
-  return { total: cards.length, levels };
+  return { total: capped.length, levels };
 }
 
 /* ─── O-04/V-02 — the driver's public file ─────────────────────────────── */
