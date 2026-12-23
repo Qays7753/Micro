@@ -20283,6 +20283,44 @@
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.6 و§0.3",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-6-7-2026-12-23-proposal-sheet-dialog",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/components/delivery/ProposalSheet.tsx",
+      "from": {
+        "nbLoc": 357,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 387,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.7 (SYS-50): عقد حوار ورقتي G-08 (الإنشاء والقسم المفتوح) — role/aria-modal/تصريح تركيز وEsc؛ 364 → 387 فوق ترخيص 4ج.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.7) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.7 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-7-2026-12-23-report-sheet-dialog",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/components/delivery/ExecutionSheetsShared.tsx",
+      "from": {
+        "nbLoc": 247,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 260,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.7 (SYS-50): عقد حوار ورقة «بلّغ الإدارة» G-06 — role/aria-modal/تصريح تركيز وEsc؛ 247 → 260.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.7) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.7 و§0.3",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

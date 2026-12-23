@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "ccc8dbcffc64d4b38bf9cc41894340d21ef9cf8c",
+  "head": "1bd6efefdb467f286c0b9545859b2a93cd81f443",
   "pages": {
     "total": 128,
     "map": {
@@ -274,7 +274,8 @@
         "kind": "direct",
         "evidence": [
           "pages/delivery/DeliveryV2Gate.dom.test.tsx",
-          "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx"
+          "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx",
+          "pages/delivery/DeliveryV2SoftReread.dom.test.tsx"
         ]
       },
       "pages/delivery/DriverApplicationPage.tsx": {

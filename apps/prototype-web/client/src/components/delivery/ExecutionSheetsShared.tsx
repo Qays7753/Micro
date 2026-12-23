@@ -5,6 +5,7 @@
  * آخر»). النصوص كلها من الكتالوج dl.*.
  */
 import { useState } from "react";
+import { useSheetDialog } from "./sheetDialogA11y";
 import { Button, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { fileDeliveryReport } from "@/application/delivery";
@@ -220,8 +221,21 @@ export function ReportSheet({
     }
   };
 
+  /* 6.7 (SYS-50): عقد حوار الورقة — التصريح هنا والحارس يصنفه؛ الخطاف
+   * يملك التركيز الأولي وEsc (يغلق) وعودة التركيز. */
+  const dialog = useSheetDialog(() => onClose());
+
   return (
-    <section className="micro-dl-sheet" data-testid="g06-sheet" aria-label={t("g06.title")}>
+    <section
+      className="micro-dl-sheet"
+      role="dialog"
+      aria-modal="true"
+      tabIndex={-1}
+      ref={dialog.focusRef}
+      onKeyDown={dialog.onKeyDown}
+      data-testid="g06-sheet"
+      aria-label={t("g06.title")}
+    >
       <h2>{t("g06.title")}</h2>
       <p className="micro-dl-body">{tf("g06.booking", { رقم: String(bookingNo) })}</p>
       <ReasonList
