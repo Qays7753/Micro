@@ -20150,6 +20150,25 @@
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-6-3-2026-12-23-routetemplate-notifications",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 101,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.3 (SYS-42/45): مسار مركز إشعارات المالك الموحّد /notifications يدخل جدول قوالب التشخيص مسطحًا (نمط privacy) — 3 أسطر توثيق مؤرخ ورمز قسم واحد؛ 98 → 101 فوق ترخيص الموجة 6 (98).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.3): إخفاء التشخيص (W4-E) يفرض جدولًا مطابقًا للموجّه الحي في نفس الـPR — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }
