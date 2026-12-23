@@ -16,19 +16,24 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "ff2a7c99",
+        "head": "00acbe33",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 5.2ج (23/12/2026، أمر المالك — إصلاح الدفعات): نمو مقيس مباشرة على رأس الكود ff2a7c99 ببناء محلي طازج وببني هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: سطح عامل الخدمة يتسع بمعالج الدفعات sw-push.js (يُحمل عبر workbox.importScripts ولا يُخزَّن مسبقًا) — 30,052 → 32,720 خاماً (+2,668) والعدد 2 → 3؛ الكسولة والمسبق والدخول بلا أي تغيير (166 كسولة و222 مسبقاً و110 جذراً والدخول 135,008)؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.2 (23/12/2026، أمر المالك — SYS-43/91/94): نمو مقيس مباشرة على رأس الكود 00acbe33 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: مساعد مشاركة ملف السائق (shareDriverProfile.ts) وأزرار المشاركة في D-13 وD-04 وO-04 ومفاتيح الكتالوج الأربعة — الكسولة 1,234,000 → 1,235,659 خاماً (+1,659) و374,538 → 375,186 gzipNorm (+648) والعدد 166 → 167 (شظية المساعد)؛ المسبق 2,311,549 → 2,313,264 محلياً و2,313,354 سحابياً (+90 هوية البناء كالسابق) والعدد 222 → 223؛ زمن تشغيل العامل 32,720 → 32,780 (+60 ببيان المسبق الجديد)؛ الدخول 135,008 → 135,064 (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1234000,
-        "lazyGzipNormTotal": 374538,
-        "swRuntimeRawTotal": 32720,
-        "entryRawBytes": 135008,
-        "entryGzipNormBytes": 38106,
-        "precacheBytesTotal": 2311549
+        "lazyRawTotal": 1235659,
+        "lazyGzipNormTotal": 375186,
+        "swRuntimeRawTotal": 32780,
+        "entryRawBytes": 135064,
+        "entryGzipNormBytes": 40386,
+        "precacheBytesTotal": 2313264,
+        "lazyJsCount": 167,
+        "initialJsCount": 2,
+        "dynamicRootsCount": 110,
+        "precacheEntryCount": 223,
+        "swRuntimeFileCount": 3
       },
       "counts": {
         "lazyJsCount": 166,
@@ -46,19 +51,24 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "ff2a7c99",
+        "head": "00acbe33",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 5.2ج (23/12/2026، أمر المالك — إصلاح الدفعات): نمو مقيس مباشرة على رأس الكود ff2a7c99 ببناء محلي طازج وببني هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: سطح عامل الخدمة يتسع بمعالج الدفعات sw-push.js (يُحمل عبر workbox.importScripts ولا يُخزَّن مسبقًا) — 30,052 → 32,720 خاماً (+2,668) والعدد 2 → 3؛ الكسولة والمسبق والدخول بلا أي تغيير (166 كسولة و222 مسبقاً و110 جذراً والدخول 135,008)؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.2 (23/12/2026، أمر المالك — SYS-43/91/94): نمو مقيس مباشرة على رأس الكود 00acbe33 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: مساعد مشاركة ملف السائق (shareDriverProfile.ts) وأزرار المشاركة في D-13 وD-04 وO-04 ومفاتيح الكتالوج الأربعة — الكسولة 1,234,000 → 1,235,659 خاماً (+1,659) و374,538 → 375,186 gzipNorm (+648) والعدد 166 → 167 (شظية المساعد)؛ المسبق 2,311,549 → 2,313,264 محلياً و2,313,354 سحابياً (+90 هوية البناء كالسابق) والعدد 222 → 223؛ زمن تشغيل العامل 32,720 → 32,780 (+60 ببيان المسبق الجديد)؛ الدخول 135,008 → 135,064 (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1234000,
-        "lazyGzipNormTotal": 374538,
-        "swRuntimeRawTotal": 32720,
-        "entryRawBytes": 135008,
-        "entryGzipNormBytes": 38106,
-        "precacheBytesTotal": 2311639
+        "lazyRawTotal": 1235659,
+        "lazyGzipNormTotal": 375186,
+        "swRuntimeRawTotal": 32780,
+        "entryRawBytes": 135064,
+        "entryGzipNormBytes": 40386,
+        "precacheBytesTotal": 2313354,
+        "lazyJsCount": 167,
+        "initialJsCount": 2,
+        "dynamicRootsCount": 110,
+        "precacheEntryCount": 223,
+        "swRuntimeFileCount": 3
       },
       "counts": {
         "lazyJsCount": 166,
@@ -76,19 +86,24 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "ff2a7c99",
+        "head": "00acbe33",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 5.2ج (23/12/2026، أمر المالك — إصلاح الدفعات): نمو مقيس مباشرة على رأس الكود ff2a7c99 ببناء محلي طازج وببني هوية محاكيين (40-hex) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: سطح عامل الخدمة يتسع بمعالج الدفعات sw-push.js (يُحمل عبر workbox.importScripts ولا يُخزَّن مسبقًا) — 30,052 → 32,720 خاماً (+2,668) والعدد 2 → 3؛ الكسولة والمسبق والدخول بلا أي تغيير (166 كسولة و222 مسبقاً و110 جذراً والدخول 135,008)؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.2 (23/12/2026، أمر المالك — SYS-43/91/94): نمو مقيس مباشرة على رأس الكود 00acbe33 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore) كما يوصي الحارس: مساعد مشاركة ملف السائق (shareDriverProfile.ts) وأزرار المشاركة في D-13 وD-04 وO-04 ومفاتيح الكتالوج الأربعة — الكسولة 1,234,000 → 1,235,659 خاماً (+1,659) و374,538 → 375,186 gzipNorm (+648) والعدد 166 → 167 (شظية المساعد)؛ المسبق 2,311,549 → 2,313,264 محلياً و2,313,354 سحابياً (+90 هوية البناء كالسابق) والعدد 222 → 223؛ زمن تشغيل العامل 32,720 → 32,780 (+60 ببيان المسبق الجديد)؛ الدخول 135,008 → 135,064 (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1234000,
-        "lazyGzipNormTotal": 374538,
-        "swRuntimeRawTotal": 32720,
-        "entryRawBytes": 135008,
-        "entryGzipNormBytes": 38106,
-        "precacheBytesTotal": 2311639
+        "lazyRawTotal": 1235659,
+        "lazyGzipNormTotal": 375186,
+        "swRuntimeRawTotal": 32780,
+        "entryRawBytes": 135064,
+        "entryGzipNormBytes": 40386,
+        "precacheBytesTotal": 2313354,
+        "lazyJsCount": 167,
+        "initialJsCount": 2,
+        "dynamicRootsCount": 110,
+        "precacheEntryCount": 223,
+        "swRuntimeFileCount": 3
       },
       "counts": {
         "lazyJsCount": 166,
