@@ -159,6 +159,12 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * D-07 ومنتقي O-14 وقرارات الإدارة A-10…A-13)، بلا أي كتابة تخزين محلي
    * على منفذ المخزن. صنّف وفق قاعدة D-04/R10A-F-019. */
   "delivery/deliveryPart4aService.ts",
+  /* ديليفري v2 — الجزء 6.2 من أمر ما قبل الإطلاق (نفس-الـPR، 23/12/2026):
+   * مشاركة ملف السائق العام — قراءة صرفة لواجهات الجهاز (navigator.share
+   * وnavigator.clipboard وwindow.location) بلا أي كتابة تخزين محلي على
+   * منفذ المخزن (النسخ الاحتياطي إلى حافظة النظام لا إلى المخزن).
+   * صنّف وفق قاعدة D-04/R10A-F-019. */
+  "delivery/shareDriverProfile.ts",
   "delivery/strings/ar.ts",
   "delivery/strings/index.ts",
   "delivery/strings/keys.ts",

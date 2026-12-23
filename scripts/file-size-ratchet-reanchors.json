@@ -19979,6 +19979,101 @@
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.1 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-ar-share-keys",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1498,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-43/91/94): نصوص مشاركة ملف السائق — profile.share_sheet_title (عنوان ورقة المشاركة) وprofile.share_copied وprofile.share_failed (تأكيد النسخ الاحتياطي وفشله الصادق) وo04.share (زر بنص ظاهر «شارك ملفك» بدل سهم ↗ المجرد). الكتالوج مصدر النص الواحد لأسطح ديليفري (حارس الحرفيات يمنع النص خارج ar.ts).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2): «DriverProfilePage: مشاركة الجهة navigator.share({url: /d/${driverNo}, title}) مع نسخ احتياطي… DriverPublicProfilePage: زر بنص ظاهر/aria-label «شارك ملفك»» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-keys-share-keys",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1450,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-43/91/94): الاتحاد النوعي لمفاتيح مشاركة ملف السائق الأربعة الجديدة (profile.share_sheet_title/copied/failed وo04.share) — توأم ar.ts في نفس الالتزام؛ اختبار تطابق الكتالوج يفرض المفتاح والنص معًا.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2) — نفس قرار المشاركة أعلاه؛ هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-d13-profile-share-watch",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverProfilePage.tsx",
+      "from": {
+        "nbLoc": 386,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-43): زر «شارك ملفي» في D-13 كان ينقل إلى /v2/notifications (سلوك خاطئ أثبته التدقيق) — أصبح يفتح مشاركة الجهاز لرابط الملف العام /d/{الرقم} عبر shareDriverProfile مع نسخ احتياطي وتأكيد صادق (Notice للنسخ/الفشل). النمو 21 سطرًا (386 → 409) (معالج onClick + حالة shareNote + رسالتا التأكيد) ودخل الملف شريط المراقبة WATCH (407 ≥ 400) — بلا تقسيم الآن: الزيادة أصغر من عتبة تقسيم معقولة والصفحة ملكية واحدة (D-13).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2): «DriverProfilePage.tsx: مشاركة الجهاز navigator.share({url: /d/${driverNo}, title}) مع نسخ احتياطي، لا تنقّل إلى الإشعارات» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-o04-public-share-button",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 287,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-94): سهم ↗ المجرد (رابط يفتح الملف نفسه لا يشاركه) حلّ محله زر بنص ظاهر «شارك ملفك» يفتح مشاركة الجهاز لرابط الملف مع نسخ احتياطي وتأكيد صادق من الكتالوج — النمو 30 سطرًا: الزر بمعالجه + حالة shareNote + رسالتا Notice.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2): «DriverPublicProfilePage.tsx: زر بنص ظاهر/aria-label «شارك ملفك»» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-2-2026-12-23-readwrite-corpus-share-row",
+      "date": "2026-12-23",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 520,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.2 (SYS-43/91/94): صف جسم القراءة الجديد delivery/shareDriverProfile.ts (مشاركة ملف السائق — قراءة واجهات الجهاز navigator.share/clipboard بلا أي كتابة تخزين) بتوثيق مؤرخ داخل READ_LIKE_CORPUS_BASELINE — النمو 6 أسطر فوق ترخيص 4.6 (514).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.2): بروتوكول جسم القراءة D-04/R10A-F-019 يفرض التصنيف الموثق في نفس الـPR — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام)",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

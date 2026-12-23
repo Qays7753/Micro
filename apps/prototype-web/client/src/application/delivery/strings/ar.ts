@@ -153,6 +153,10 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   // ─── §13.2/13.3 ───
   "contact.remind_via_whatsapp": "ذكّره عبر واتساب",
   "profile.share_file": "شارك ملفي",
+  /* 6.2 (أمر ما قبل الإطلاق — SYS-43/91/94): مشاركة الجهاز للرابط العام. */
+  "profile.share_sheet_title": "ملف السائق على Micro",
+  "profile.share_copied": "تم نسخ رابط الملف.",
+  "profile.share_failed": "لم نتمكن من مشاركة الرابط.",
   // ─── §13.4 رسائل واتساب الجاهزة (بلهجة الكلام — الاستثناء المعتمد) ───
   "whatsapp.no_reply_reminder":
     "مرحبا {اسم_السائق}، أنا {اسم_صاحب_المشروع} من {اسم_المشروع}. بعتلك طلب توصيل على Micro، رقمه {رقم_الحجز}، من {منطقة_الجلب} لـ{منطقة_التسليم} يوم {تاريخ_التوصيل}. بتقدر ترد عليه من التطبيق: {رابط_الطلب}",
@@ -701,6 +705,8 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "o04.whatsapp": "واتساب",
   "o04.copy_number": "انسخ الرقم",
   "o04.phone_label": "الهاتف",
+  /* 6.2 (SYS-94): زر مشاركة الملف بنص ظاهر بدل السهم المجرد. */
+  "o04.share": "شارك ملفك",
   "o05.title": "طلب توصيل",
   "o05.title_edit": "عدّل الطلب",
   "o05.driver_row": "السائق",

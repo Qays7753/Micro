@@ -141,6 +141,9 @@ export const DL_STRING_KEYS = [
   // §13.2/13.3 — أزرار ومشاركة الملف
   "contact.remind_via_whatsapp",
   "profile.share_file",
+  "profile.share_sheet_title",
+  "profile.share_copied",
+  "profile.share_failed",
   // §13.4 — رسائل واتساب الجاهزة
   "whatsapp.no_reply_reminder",
   "whatsapp.share_profile",
@@ -677,6 +680,7 @@ export const DL_STRING_KEYS = [
   "o04.whatsapp",
   "o04.copy_number",
   "o04.phone_label",
+  "o04.share",
   "o05.title",
   "o05.title_edit",
   "o05.driver_row",
