@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { LoadingState } from "@/components/primitives";
 import { t } from "@/application/market/strings";
 import { ListingCard, type ListingCardData } from "./ListingCard";
 
@@ -59,22 +60,31 @@ export function ListingGrid({
     return () => observer.disconnect();
   }, [hasMore, moreLoading, moreError, initialLoading, onLoadMore]);
 
+  /* 6.6 (SYS-46): التحميل بمكوّن التحميل الواحد — role=status ونص ظاهر
+   * فوق العنقود الهيكلية؛ الحمل يعرض الشبكة بدورها الكنوني. */
+  if (initialLoading) {
+    return (
+      <div className="market-grid-wrap">
+        <LoadingState className="market-grid" data-testid="market-grid" label={t("mk.load.loading")}>
+          {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+            <div className="market-skeleton" key={index} aria-hidden="true" data-testid="market-skeleton">
+              <div className="market-skeleton__image" />
+              <div className="market-skeleton__line market-skeleton__line--title" />
+              <div className="market-skeleton__line market-skeleton__line--price" />
+              <div className="market-skeleton__line" />
+              <div className="market-skeleton__line market-skeleton__line--short" />
+            </div>
+          ))}
+        </LoadingState>
+      </div>
+    );
+  }
   return (
     <div className="market-grid-wrap">
       <div className="market-grid" data-testid="market-grid" role="group" aria-label={t("mk.a11y.grid")}>
-        {initialLoading
-          ? Array.from({ length: SKELETON_COUNT }, (_, index) => (
-              <div className="market-skeleton" key={index} aria-hidden="true" data-testid="market-skeleton">
-                <div className="market-skeleton__image" />
-                <div className="market-skeleton__line market-skeleton__line--title" />
-                <div className="market-skeleton__line market-skeleton__line--price" />
-                <div className="market-skeleton__line" />
-                <div className="market-skeleton__line market-skeleton__line--short" />
-              </div>
-            ))
-          : listings.map(listing => (
-              <ListingCard key={listing.id} listing={listing} onOpen={onOpenListing} now={now} />
-            ))}
+        {listings.map(listing => (
+          <ListingCard key={listing.id} listing={listing} onOpen={onOpenListing} now={now} />
+        ))}
         {!initialLoading && hasMore ? (
           <div className="market-grid__sentinel" ref={sentinelRef} aria-hidden="true" />
         ) : null}

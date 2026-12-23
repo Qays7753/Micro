@@ -9,7 +9,8 @@
  * لرابط الملف العام ‎/d/{الرقم} مع نسخ احتياطي (shareDriverProfile)؛ الإنجاز
  * فقط بعد نجاح مؤكد (shared/copied)، وAbortError إلغاء لا إنجاز.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { LoadingState } from "@/components/primitives";
 import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -35,30 +36,32 @@ export function DriverWelcomePage() {
     }
   }, [routePath]);
 
-  useEffect(() => {
-    let cancelled = false;
+  /* 6.6 (SYS-47): إعادة القراءة المشتركة — بلا location.reload(): زر
+   * «أعد المحاولة» يعيد القراءة وحده فتبقى الحالة في الذاكرة كما هي. */
+  const load = useCallback(() => {
+    setPhase("loading");
     fetchDeliveryDriverState()
       .then(result => {
-        if (!cancelled) {
-          setView(result);
-          setRouteDone(result.routes.length > 0);
-          setPhase("ready");
-        }
+        setView(result);
+        setRouteDone(result.routes.length > 0);
+        setPhase("ready");
       })
       .catch(() => {
-        if (!cancelled) setPhase("error");
+        setPhase("error");
       });
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const markNotificationsVisited = () => {
     notificationsVisited = true;
     navigate("/v2/notifications/setup");
   };
 
-  if (phase === "loading") return null;
+  /* 6.6 (SYS-46): مكوّن التحميل الواحد — role=status ونص ظاهر (كان null). */
+  if (phase === "loading") return <LoadingState label={t("v2.loading")} data-testid="v2-welcome-loading" />;
   if (
     phase === "error" ||
     view === null ||
@@ -68,7 +71,7 @@ export function DriverWelcomePage() {
     return (
       <EmptyState
         title={t("v2.error.title")}
-        action={<Button onClick={() => location.reload()}>{t("v2.error.action")}</Button>}
+        action={<Button onClick={load}>{t("v2.error.action")}</Button>}
       />
     );
   }

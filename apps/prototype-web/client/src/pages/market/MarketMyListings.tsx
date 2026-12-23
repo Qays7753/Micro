@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EmptyState } from "@/components/primitives";
 import { useLocation, useSearch } from "wouter";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -293,12 +294,11 @@ export default function MarketMyListings() {
 
           {total > 0 ? <TabsRow tabs={view.tabs} selected={tab ?? "published"} onSelect={setTab} /> : null}
 
+          {/* 6.6 (SYS-93): الفارغ بـEmptyState كالباقي — بلا فقرات خاصة. */}
           {committedQuery !== null && rows.length === 0 ? (
-            <p className="market-ml-empty">{tf("mk.ml.search_no_match", { النص: committedQuery })}</p>
+            <EmptyState title={tf("mk.ml.search_no_match", { النص: committedQuery })} />
           ) : rows.length === 0 ? (
-            <p className="market-ml-empty" data-testid="market-ml-empty">
-              {t(TAB_EMPTY_KEYS[tab ?? "published"])}
-            </p>
+            <EmptyState title={t(TAB_EMPTY_KEYS[tab ?? "published"])} data-testid="market-ml-empty" />
           ) : (
             <ul className="market-ml-list" data-testid="market-ml-list">
               {rows.map(row => {

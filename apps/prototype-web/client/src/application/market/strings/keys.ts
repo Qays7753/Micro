@@ -195,6 +195,7 @@ const MK_STRING_KEYS_BASE = [
   "mk.a11y.filter_row", // «الفلاتر» — aria لمجموعة صف الفلاتر
   "mk.a11y.applied_filters", // «الفلاتر المطبقة» — aria للسطر المطبق
   // ─── الحالات العامة (0.7) ───
+  "mk.load.loading", // 6.6 (SYS-46): نص مكوّن التحميل الواحد
   "mk.load.error_title", // «تعذّر تحميل السوق.»
   "mk.load.error_hint", // «تحقق من الاتصال ثم أعد المحاولة.»
   "mk.load.retry", // «أعد المحاولة»

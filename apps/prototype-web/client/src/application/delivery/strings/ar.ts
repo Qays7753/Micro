@@ -19,6 +19,7 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
    * إلى الرئيسية فقط. */
   "v2.closed.body": "هذه الشاشات تُفتح مع الإطلاق.",
   "v2.closed.back": "الرئيسية",
+  "v2.loading": "جارٍ التحميل…",
   "v2.error.title": "طال التحميل. تحقق من الاتصال.",
   "v2.error.action": "حاول مرة أخرى",
   // ─── §6 G-03 الإشعارات ───

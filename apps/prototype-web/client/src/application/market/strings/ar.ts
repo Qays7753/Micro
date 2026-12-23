@@ -191,6 +191,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.a11y.filter_row": "الفلاتر",
   "mk.a11y.applied_filters": "الفلاتر المطبقة",
   // ─── الحالات العامة (0.7) ───
+  "mk.load.loading": "جارٍ تحميل الإعلانات…",
   "mk.load.error_title": "تعذّر تحميل السوق.",
   "mk.load.error_hint": "تحقق من الاتصال ثم أعد المحاولة.",
   "mk.load.retry": "أعد المحاولة",

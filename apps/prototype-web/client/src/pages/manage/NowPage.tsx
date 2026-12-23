@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Settings } from "lucide-react";
-import { Button, Notice } from "@/components/primitives";
+import { Button, LoadingState, Notice } from "@/components/primitives";
 import { QuickActionBar } from "@/components/manage/QuickActionBar";
 import { OrderRow, paidOfText } from "@/components/manage/OrderRow";
 import { t } from "@/application/manage/strings";
@@ -87,11 +87,12 @@ export default function NowPage() {
     void load();
   }, [load]);
 
+  /* 6.6 (SYS-46): مكوّن التحميل الواحد — role=status ونص ظاهر. */
   if (state.phase === "loading") {
     return (
-      <div className="micro-manage-page" aria-busy="true">
+      <LoadingState className="micro-manage-page" label={t("l.loading")}>
         <span className="micro-manage-page__loading" />
-      </div>
+      </LoadingState>
     );
   }
   if (state.phase === "error") {

@@ -7,6 +7,7 @@
  * سهم ↗ المجرد). §0.1: المنطق الآن والشكل لاحقاً.
  */
 import { useEffect, useState } from "react";
+import { LoadingState } from "@/components/primitives";
 import { useLocation, useSearch } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -91,7 +92,9 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
       .catch(() => setPhase("notfound"));
   }, [driverProfileId, projectId]);
 
-  if (phase === "loading") return null;
+  /* 6.6 (SYS-46): مكوّن التحميل الواحد — role=status ونص ظاهر (كان null). */
+  if (phase === "loading")
+    return <LoadingState label={t("v2.loading")} data-testid="v2-public-profile-loading" />;
   if (phase === "notfound") {
     return (
       <section className="micro-dl-page" data-testid="v02-notfound">

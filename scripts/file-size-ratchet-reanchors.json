@@ -20207,6 +20207,82 @@
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.5 و§0.3",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-6-6-2026-12-23-delivery-ar-v2loading",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1499,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.6 (SYS-46): نص التحميل الواحد «v2.loading» في كتالوج ديليفري — 1498 → 1499 فوق ترخيص الجزء 6.5.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.6) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.6 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-6-2026-12-23-delivery-keys-v2loading",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1451,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.6 (SYS-46): مفتاح «v2.loading» في مفاتيح كتالوج ديليفري — 1450 → 1451 فوق ترخيص الجزء 6.5.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.6) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.6 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-6-2026-12-23-primitives-barrel-loadingstate",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/components/primitives/index.ts",
+      "from": {
+        "nbLoc": 24,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 25,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.6 (SYS-46): تصدير LoadingState من برميل المكوّنات الأولية — 24 → 25.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.6) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.6 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-6-2026-12-23-driver-public-profile-loading",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 290,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.6 (SYS-46): حالة التحميل بمكوّن التحميل الواحد بدل null الصامت — 286 → 290 فوق ترخيص الجزء 6.5.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.6) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.6 و§0.3",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

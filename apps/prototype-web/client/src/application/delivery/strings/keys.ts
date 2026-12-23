@@ -16,6 +16,7 @@ export const DL_STRING_KEYS = [
   "v2.closed.title",
   "v2.closed.body",
   "v2.closed.back",
+  "v2.loading", // 6.6 (SYS-46): نص مكوّن التحميل الواحد
   "v2.error.title",
   "v2.error.action",
   // §6 — G-03 الإشعارات
