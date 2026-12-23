@@ -3,12 +3,14 @@
  * الصورة والاسم والرقم والسمعة (صفر صادق حتى 3د) والاتصال (للمسجل فقط —
  * الهاتف لا يُرسل للهاتف أصلاً)، والخطوط الثابتة والمحافظات والأسعار
  * واليوم الكامل، وزر «احجز توصيلاً»، وحالات غير المتاح/الإيقاف
- * الاستقبال، ورابط المشاركة /d/{رقم}. §0.1: المنطق الآن والشكل لاحقاً.
+ * الاستقبال، وزر مشاركة الملف ‎/d/{رقم} (6.2 — SYS-94: نص ظاهر بدل
+ * سهم ↗ المجرد). §0.1: المنطق الآن والشكل لاحقاً.
  */
 import { useEffect, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
+import { shareDriverProfile } from "@/application/delivery";
 import { deliveryMoneyText } from "@/components/delivery/Money";
 import { fetchDriverEntry, fetchDriverProfile } from "@/application/delivery";
 import { fetchDeliveryV2Projects } from "@/application/delivery";
@@ -57,6 +59,8 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
   const [profile, setProfile] = useState<DriverPublicProfile | null>(null);
   const [authed, setAuthed] = useState(false);
   const [projectId, setProjectId] = useState<string | null>(null);
+  /* 6.2 (SYS-94): تأكيد النسخ الاحتياطي أو الفشل الصادق لمشاركة الملف. */
+  const [shareNote, setShareNote] = useState<"copied" | "failed" | null>(null);
 
   useEffect(() => {
     fetchSession()
@@ -264,9 +268,27 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
           {t("o04.book")}
         </Button>
       )}
-      <p className="micro-dl-body">
-        <a href={`/d/${profile.driverNo ?? ""}`}>↗</a>
-      </p>
+      {/* 6.2 (SYS-94): زر مشاركة بنص ظاهر «شارك ملفك» بدل رمز الاتجاه
+       * المجرد — مشاركة الجهاز لرابط الملف مع نسخ احتياطي وتأكيد صادق. */}
+      <Button
+        block
+        action="secondary"
+        data-testid="o04-share"
+        onClick={() => {
+          setShareNote(null);
+          void shareDriverProfile({
+            driverNo: profile.driverNo ?? 0,
+            title: t("profile.share_sheet_title"),
+          }).then(outcome => {
+            if (outcome === "copied") setShareNote("copied");
+            else if (outcome === "failed") setShareNote("failed");
+          });
+        }}
+      >
+        {t("o04.share")}
+      </Button>
+      {shareNote === "copied" ? <Notice tone="success">{t("profile.share_copied")}</Notice> : null}
+      {shareNote === "failed" ? <Notice tone="error">{t("profile.share_failed")}</Notice> : null}
     </section>
   );
 }

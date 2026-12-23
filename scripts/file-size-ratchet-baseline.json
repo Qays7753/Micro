@@ -515,6 +515,10 @@
       "nbLoc": 100,
       "band": "NORMAL"
     },
+    "apps/prototype-web/client/src/pages/delivery/DriverProfilePage.tsx": {
+      "nbLoc": 409,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx": {
       "nbLoc": 257,
       "band": "NORMAL"
@@ -843,6 +847,10 @@
       "nbLoc": 405,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/webPush.ts": {
+      "nbLoc": 452,
+      "band": "WATCH"
+    },
     "scripts/application-door-surfaces-baseline.json": {
       "nbLoc": 617,
       "band": "WATCH"
@@ -1110,10 +1118,6 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
-    },
-    "apps/prototype-web/worker/webPush.ts": {
-      "nbLoc": 452,
-      "band": "WATCH"
     }
   }
 }

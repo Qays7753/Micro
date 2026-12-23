@@ -5,14 +5,15 @@
  * (قائمة المشاركة في الهاتف)، و«أضف خطاً ثابتاً» (إن لم يكن لديه —
  * يفتح D-15). ثم «اذهب إلى الطلبات».
  *
- * المشاركة (13.3) بلهجة الكلام — الاستثناء المعتمد وحده (0.4-9): الرابط
- * يبنى من مسار ملف السائق العام القادم مع الدليل في 3ب؛ هنا النص الجاهز
- * يُنسخ للنسخ واللصق حتى يفتح الرابط العام (يُوثَّق في التقرير).
+ * المشاركة (13.3) — 6.2 من أمر ما قبل الإطلاق (SYS-91): مشاركة الجهاز
+ * لرابط الملف العام ‎/d/{الرقم} مع نسخ احتياطي (shareDriverProfile)؛ الإنجاز
+ * فقط بعد نجاح مؤكد (shared/copied)، وAbortError إلغاء لا إنجاز.
  */
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
+import { shareDriverProfile } from "@/application/delivery";
 import { fetchDeliveryDriverState, type DriverStateView } from "@/application/delivery";
 
 /** زيارة G-05 في هذه الجلسة (بالتفعيل أو بـ«لاحقاً») تُنجز المهمة. */
@@ -86,11 +87,12 @@ export function DriverWelcomePage() {
       key: "share",
       label: t("d04.task_share"),
       done: shareDone,
+      /* 6.2 (SYS-91): الإنجاز بعد نجاح مؤكد فقط — مشاركة الجهاز أو النسخ
+       * الاحتياطي للرابط العام؛ الإلغاء (AbortError) والفشل لا ينجزان. */
       action: () => {
-        if (navigator.share !== undefined) {
-          void navigator.share({ title: t("d13.share"), text: t("d13.share") }).catch(() => undefined);
-        }
-        setShareDone(true);
+        void shareDriverProfile({ driverNo, title: t("profile.share_sheet_title") }).then(outcome => {
+          if (outcome === "shared" || outcome === "copied") setShareDone(true);
+        });
       },
     },
     { key: "route", label: t("d04.task_route"), done: routeDone, action: () => navigate("/v2/driver/route") },
