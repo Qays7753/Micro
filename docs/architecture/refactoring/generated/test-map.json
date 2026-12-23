@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "cec65bd42bfcc6e942eba5b552d646f456d16eab",
+  "head": "ccc8dbcffc64d4b38bf9cc41894340d21ef9cf8c",
   "pages": {
     "total": 128,
     "map": {
@@ -68,6 +68,7 @@
       "pages/Profile.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/Profile.admin-entry.dom.test.tsx",
           "pages/Profile.delete.dom.test.tsx",
           "pages/Profile.manageOnline.dom.test.tsx",
           "pages/Profile.roles.dom.test.tsx",
@@ -84,6 +85,7 @@
         "kind": "direct",
         "evidence": [
           "Settings.4c.reset.dom.test.tsx",
+          "Settings.entries.dom.test.tsx",
           "Settings.s03.dom.test.tsx"
         ]
       },

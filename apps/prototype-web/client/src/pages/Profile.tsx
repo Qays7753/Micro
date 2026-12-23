@@ -289,6 +289,21 @@ export default function Profile() {
                 hasProject={(session.workspaces?.length ?? 0) > 0}
                 onChanged={() => void refresh()}
               />
+              {/* أمر ما قبل الإطلاق 6.4 (SYS-51): مدخل لوحة الإدارة في الحساب —
+                  للمدير حصراً بعد تحميل الجلسة (داخل الفرع الموثّق أعلاه:
+                  التحميل والفشل والزائر لا يرونه إطلاقًا — لا وميض). */}
+              {session.isAdmin === true ? (
+                <p className="micro-profile-admin-entry">
+                  <button
+                    type="button"
+                    className="micro-text-action"
+                    data-testid="profile-admin-entry"
+                    onClick={() => navigate(withReturnTo("/admin", location))}
+                  >
+                    لوحة الإدارة
+                  </button>
+                </p>
+              ) : null}
               {/* 4ج — شرط الإطلاق (خطة §الجزء 4ج): حذف الحساب — كلمة مكتوبة
                   وتصدير مانج أولاً وحدود صادقة، أخر ما في قسم الحساب. */}
               <DeleteAccountSection onDeleted={() => void refresh()} />
