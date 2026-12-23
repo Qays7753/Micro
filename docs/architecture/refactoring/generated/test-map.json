@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "965c3b97bc2f7f67061c8f8101e02a50990ec320",
+  "head": "cec65bd42bfcc6e942eba5b552d646f456d16eab",
   "pages": {
-    "total": 127,
+    "total": 128,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -51,6 +51,12 @@
         "kind": "direct",
         "evidence": [
           "pages/NotFound.uxr02.dom.test.tsx"
+        ]
+      },
+      "pages/OwnerNotifications.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/OwnerNotifications.dom.test.tsx"
         ]
       },
       "pages/Privacy.tsx": {

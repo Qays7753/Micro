@@ -20093,6 +20093,63 @@
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.2 و§0.3 (الحراس تحتاج تثبيتًا في نفس الالتزام: bundle-surfaces إعادة الإرساء feat ثم chore)",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-6-3-2026-12-23-router-notifications-route",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 702,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.3 (SYS-42/45): مسار مركز إشعارات المالك الموحّد /notifications خلف الجلسة (requireSession) مع استيراده الكسول — +5 أسطر فوق ترخيص 5.4 (697).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.3): «مدخل واحد شخصي في AppHeader للمستخدم المسجّل: جرس ← مركز يجمع أحداث المستخدم» — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-3-2026-12-23-door-baseline-owner-door",
+      "date": "2026-12-23",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 774,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.3 (SYS-42/45): باب بيت المالك الجديد owner (3 رموز قيمة و2 أنواع — عدّادات جرس الإشعارات الموحّد) يسجل في أساس أسطح الأبواب بنفس الـPR (بروتوكول PC-3/R0-N20) — +11 سطرًا فوق ترخيص 6.2 (763).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.3) — بروتوكول أسطح الأبواب يفرض تسجيل الباب الجديد بنفس الـPR؛ هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-3-2026-12-23-readwrite-corpus-owner-rows",
+      "date": "2026-12-23",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 526,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.3 (SYS-42/45): صفّا جسم القراءة لبيت المالك (owner/ownerNotifications.ts وبابه owner/index.ts — دوال نقية بلا كتابة) بتوثيق مؤرخ داخل READ_LIKE_CORPUS_BASELINE — +6 أسطر فوق ترخيص 6.2 (520).",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.3): بروتوكول جسم القراءة D-04/R10A-F-019 يفرض التصنيف الموثق في نفس الـPR — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

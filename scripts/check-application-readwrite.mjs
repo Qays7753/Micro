@@ -166,6 +166,12 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * صنّف وفق قاعدة D-04/R10A-F-019. */
   "delivery/shareDriverProfile.ts",
   "delivery/strings/ar.ts",
+  /* أمر ما قبل الإطلاق 6.3 (نفس-الـPR، 23/12/2026): بيت المالك — عدّادات
+   * جرس الإشعارات الموحّد ونصفه البابي (owner/ownerNotifications.ts و
+   * owner/index.ts — دوال نقية بلا أي وصول تخزين؛ الشارتان تُحسبان من
+   * قراءتي السوق والتوصيل عبر بابيهما في الواجهة). صنّف وفق D-04. */
+  "owner/ownerNotifications.ts",
+  "owner/index.ts",
   "delivery/strings/index.ts",
   "delivery/strings/keys.ts",
   "delivery/index.ts",

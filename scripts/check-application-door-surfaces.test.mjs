@@ -101,7 +101,9 @@ describe("application door surfaces (R5/S2 — PC-3 exact value+type pin)", () =
      * application/profile/strings/index.ts سُجل بسطحه الحي (٣ قيم ونوع
      * واحد — بنمط بيوت الكتالوجات) في الأساس — 18 ← 19؛ بلا أي تغيير في
      * الحارس نفسه. */
-    expect(result.stats.doors).toBe(19);
+    expect(result.stats.doors).toBe(
+      20,
+    ); /* أمر ما قبل الإطلاق 6.3 (23/12/2026): +1 — باب بيت المالك application/owner/index.ts (عدّادات جرس الإشعارات الموحّد) سُجل بسطحه في الأساس بنفس الـPR (بروتوكول PC-3). */
     expect(result.stats.rootFiles).toBe(1);
     expect(result.violations).toEqual([]);
   });
