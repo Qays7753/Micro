@@ -30,6 +30,9 @@ type AppHeaderProps = {
   /* 6.3 (SYS-42/45): جرس الإشعارات الشخصي للمستخدم المسجّل حصراً —
    * الجلسة المحلية بلا إشعارات منصة (السوق والتوصيل سحابيان). */
   authenticated?: boolean;
+  /* 6.5 (SYS-49/92): جملة حفظ البيانات حسب السياق — مشروع مانج محلي؛
+   * والحساب والسوق والتوصيل سحابية (من navigation حصراً). */
+  storageNote: string;
   /* تنقل قائمة الشعار عبر حارس التغييرات غير المحفوظة في القشرة، لا مباشرة. */
   onNavigate: (href: string) => void;
 };
@@ -49,6 +52,7 @@ export function AppHeader({
   accountComplete,
   hasDriverRole = false,
   authenticated = false,
+  storageNote,
   onNavigate,
 }: AppHeaderProps) {
   /* §4 بند ١٦: حد الترويسة يقوى بلون الفاصل عند التمرير فقط — المنطقة المفتوحة
@@ -222,7 +226,7 @@ export function AppHeader({
               })}
             </div>
           ))}
-          <p className="micro-logo-menu-note">بياناتك محفوظة على هذا الجهاز</p>
+          <p className="micro-logo-menu-note">{storageNote}</p>
         </div>
       ) : null}
     </header>

@@ -7,6 +7,7 @@ import { ClipboardList, House, Store, Truck, WalletCards } from "lucide-react";
 /* M5.1+ (مانج-في₂ المرحلة 5): كتالوج نصوص مانج (§10/§11) — مصدر تسميات
  * أسطح مانج حصرًا (لا حرفية عربية لسطح مانج في هذا الملف). */
 import { t as manageT } from "@/application/manage/strings";
+import { pathnameOnly } from "@/app/routeClassifier";
 
 export type NavigationItem = { href: string; label: string; icon: LucideIcon };
 
@@ -51,6 +52,9 @@ export function getNavigationLabel(pathname: string) {
   /* الموجة 6 (سوق Micro — أمر wave-6.md الخطوة 3): تسمية سياقية لمساري
    * المحفوظة ومركز التنبيهات فوق مقعد السوق نفسه. */
   if (pathname === "/market/saved") return "المحفوظة";
+  /* أمر ما قبل الإطلاق 6.5 (SYS-58 — معجم «الإشعارات»): مركز إشعارات المالك
+   * الموحّد — «الإشعارات» للمستخدم؛ «بانتظارك» للإدارة وحدها (أعلاه). */
+  if (pathname === "/notifications") return "الإشعارات";
   if (pathname === "/market/notifications") return "تنبيهات السوق";
   if (pathname === "/market" || pathname.startsWith("/market")) return "السوق";
   /* الجزء 4ب (08/12/2026): مسارات v1 (/delivery و/delivery/drivers
@@ -112,4 +116,34 @@ export function getNavigationLabel(pathname: string) {
       item => item.href === pathname || (item.href !== "/" && pathname.startsWith(item.href)),
     )?.label ?? "مايكرو"
   );
+}
+
+/* ─── أمر ما قبل الإطلاق 6.5 (SYS-58/49/92) ─────────────────────────── */
+
+/** ملكية عنوان الصفحة: المسار الذي سجّلته صفحته المعرّفة — القشرة لا تكتب
+ * فوق عنوان مسار مملوك لصفحته (تشتق عنوانها من محتواها، كعنوان الإعلان)،
+ * وتعود للتسمية الكنونية متى لا مالك للمسار الحالي. */
+let pageOwnedTitlePath: string | null = null;
+
+/** للصفحات: تسجيل ملكية عنوان مسارها — يُجرَّد الموقع داخلها (استعلام
+ * وقيمة معامل) ليطابق تجريد القشرة نفسه؛ الصفحة تمرر موقعها الحي. */
+export function claimPageTitle(location: string, title: string): void {
+  pageOwnedTitlePath = pathnameOnly(location);
+  document.title = title;
+}
+
+/** للقشرة: عنوان المسار الحالي — عنوان صفحته المعرّفة إن وجد، وإلا التسمية
+ * الكنونية. تُمرر النتيجة إلى document.title كما كانت القشرة تفعل. */
+export function shellDocumentTitleFor(pathname: string): string {
+  return pageOwnedTitlePath === pathname ? document.title : getNavigationLabel(pathname);
+}
+
+/** جملة حفظ البيانات حسب السياق (SYS-49/92): مشروع مانج محلي على الجهاز؛
+ * والحساب والسوق والتوصيل سحابية — في سطر واحد صادق على كل سياق. */
+export function storageTruthNoteFor(pathname: string): string {
+  const manageLocal =
+    pathname.startsWith("/manage") || pathname === "/finance" || pathname === "/orders" || pathname === "/";
+  return manageLocal
+    ? "بيانات مشروعك المالي محفوظة محليًا على هذا الجهاز."
+    : "حسابك والسوق والتوصيل سحابية — ومشروعك المالي محلي على جهازك.";
 }

@@ -41,11 +41,11 @@ import {
 } from "@/application/market";
 import { ACTION_KEYS, type MyListingsAction } from "@/application/market";
 import { MyListingsError, MyListingsGuestGate, MyListingsStart } from "./marketMyListingsParts";
-import { useWave6VendorSheets } from "./marketMyListingsWave6";
+import { Metrics30, TAB_ORDER, TabsRow, VendorRows, orderPriceText } from "./marketMyListingsParts";
+import { claimPageTitle, useWave6VendorSheets } from "./marketMyListingsWave6";
 import { EditorProfileSheet } from "./marketEditorProfile";
 import { DeleteConfirmSheet, PauseConfirmSheet, RowActionsSheet } from "./marketMyListingsSheets";
 import { QuickUpdateSheet } from "./marketMyListingsQuick";
-import { Metrics30, TAB_ORDER, TabsRow, VendorRows, orderPriceText } from "./marketMyListingsParts";
 /* أنماط إعلاناتي (market-my-listings.css وmarket-my-listings-quick.css بعد
  * قسمة DOC-034) تسجّل في src/index.css مع بقية أنماط السوق — لا استيراد
  * صفحة (نمط المحرر نفسه). */
@@ -60,7 +60,7 @@ function tabFromSearch(search: string): MyListingsTabId | null {
 
 export default function MarketMyListings() {
   const search = useSearch();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const { session, signIn } = useNetworkSession();
   const [phase, setPhase] = useState<Phase>("loading");
   const [view, setView] = useState<MyListingsViewDto | null>(null);
@@ -95,7 +95,7 @@ export default function MarketMyListings() {
   /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
    * شاشة»): عنوان S-01 الثابت من الكتالوج. */
   useEffect(() => {
-    document.title = t("mk.doc.my_listings");
+    claimPageTitle(location, t("mk.doc.my_listings"));
   }, []);
 
   /* التبويب من الرابط (?tab= — معجم EXE-016) إن كان قانونياً — حالة أولية

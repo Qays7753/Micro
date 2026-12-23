@@ -54,6 +54,7 @@ function renderHeader(authenticated: boolean) {
         contextLabel={null}
         accountComplete={true}
         authenticated={authenticated}
+        storageNote="حسابك والسوق والتوصيل سحابية — ومشروعك المالي محلي على جهازك."
         onNavigate={() => undefined}
       />
     </ThemeProvider>,
@@ -114,7 +115,13 @@ describe("6.3 — جرس إشعارات المالك في الترويسة", () 
     const onNavigate = vi.fn();
     render(
       <ThemeProvider>
-        <AppHeader contextLabel={null} accountComplete={true} authenticated={true} onNavigate={onNavigate} />
+        <AppHeader
+          contextLabel={null}
+          accountComplete={true}
+          authenticated={true}
+          storageNote="حسابك والسوق والتوصيل سحابية — ومشروعك المالي محلي على جهازك."
+          onNavigate={onNavigate}
+        />
       </ThemeProvider>,
     );
     const bell = await screen.findByTestId("owner-notifications-bell");

@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { claimPageTitle } from "@/app/navigation";
 import { ChevronLeft } from "lucide-react";
 import { t } from "@/application/market/strings";
 import { browseV2Categories, type BrowseCategoryNodeDto } from "@/application/market";
@@ -22,7 +23,7 @@ const SUGGESTED_LIMIT = 6;
 
 export default function MarketSearchPanel() {
   const searchParams = useSearch();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const params = new URLSearchParams(searchParams);
   const categoryParam = Number(params.get("category"));
   const contextCategoryId = Number.isSafeInteger(categoryParam) && categoryParam > 0 ? categoryParam : null;
@@ -36,7 +37,7 @@ export default function MarketSearchPanel() {
   /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
    * شاشة»): عنوان M-16 الثابت من الكتالوج. */
   useEffect(() => {
-    document.title = t("mk.doc.search");
+    claimPageTitle(location, t("mk.doc.search"));
   }, []);
 
   useEffect(() => {

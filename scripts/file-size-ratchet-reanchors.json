@@ -20169,6 +20169,44 @@
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.3 و§0.3",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-6-5-2026-12-23-navigation-title-ownership",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 144,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.5 (SYS-58/49/92): ملكية عنوان الصفحة (claimPageTitle/shellDocumentTitleFor) وجملة حفظ البيانات حسب السياق (storageTruthNoteFor) وتسمية «الإشعارات» لمسار المركز — مصدر واحد في ملف الجذر نفسه؛ 112 → 144 فوق ترخيص NAV-001.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.5): القشرة لا تكتب فوق عنوان الصفحة المعرّف وعبارة الحقيقة حسب السياق — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.5 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-5-2026-12-23-shell-title-and-storage-note",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 198,
+        "band": "NORMAL"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.5 (SYS-58/49/92): القشرة تشتق العنوان عبر shellDocumentTitleFor (لا تكتب فوق عنوان الصفحة المعرّف) وتمرر جملة حفظ البيانات حسب السياق إلى الترويسة؛ 192 → 198 فوق ترخيص 6.3.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.5) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.5 و§0.3",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }

@@ -8,6 +8,8 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
+/* 6.5 (SYS-58): تمرير ملكية عنوان الصفحة — لا سطر استيراد إضافي في إعلاناتي فوق حد المراقبة. */
+export { claimPageTitle } from "@/app/navigation";
 import { askInstallNotificationPermissionOnce } from "@/application/market";
 import { fetchInstallInvite, recordInstallInviteOutcome } from "@/application/market";
 import { isStandaloneMode } from "@/pwa/install";

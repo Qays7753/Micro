@@ -8,7 +8,12 @@
  * نموذج تنقل مزدوج في القشرة. */
 import { type ReactNode, useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { getNavigationLabel, primaryNavigation } from "@/app/navigation";
+import {
+  getNavigationLabel,
+  primaryNavigation,
+  shellDocumentTitleFor,
+  storageTruthNoteFor,
+} from "@/app/navigation";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { getMicroRouteKind, pathnameOnly, showsGlobalChrome } from "@/app/routeClassifier";
@@ -152,7 +157,7 @@ function ShellContent({ location, children }: { location: string; children: Reac
    * «التسمية — العلامة» قيست في الموجة ورُفضت: كلفتها gzip فوق السقف
    * المحمي ١٥٥٬٣٠٠). العنوان يشتق من المسار المجرد وحده — الاستعلام لا يمسه. */
   useEffect(() => {
-    document.title = getNavigationLabel(pathname);
+    document.title = shellDocumentTitleFor(pathname);
   }, [pathname]);
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): فرع بوابة السائق v1
    * المستقلة (/driver بترويستها micro-driver-shell-header) سقط كاملاً مع
@@ -174,6 +179,8 @@ function ShellContent({ location, children }: { location: string; children: Reac
         hasDriverRole={hasDriverRole}
         /* 6.3 (SYS-42/45): الجرس الشخصي للمستخدم المسجّل حصراً. */
         authenticated={session.authenticated === true}
+        /* 6.5 (SYS-49/92): جملة حفظ البيانات حسب السياق. */
+        storageNote={storageTruthNoteFor(pathname)}
         onNavigate={requestNavigation}
       />
       <main
