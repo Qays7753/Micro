@@ -76,6 +76,30 @@ describe("check-image-policy", () => {
     }
   });
 
+  it("spec reference images are allowed; an analysis snapshot outside the spec folders still fails", () => {
+    const dir = makeRepo([
+      "apps/prototype-web/client/public/brand/mark.svg",
+      "docs/ask/spec-2026-12/MICRO-ASK-1-chat.webp",
+      "docs/ask/spec-2026-12/ask-1-empty.png",
+      "docs/manage-v2/spec-2026-12/MICRO-ORDERS-CALENDAR.png",
+      "docs/ask/analysis-2026-12/shot.png",
+      "docs/manage-v2/reports/analysis-shot.png",
+      "docs/quality/screenshots/x.png",
+    ]);
+    try {
+      const findings = checkImagePolicy({ repoRoot: dir });
+      /* صور المرجع التطويري داخل مجلدي المواصفات مسموحة (قرار المالك 23/12/2026) */
+      expect(findings.some(f => f.path?.startsWith("docs/ask/spec-2026-12/"))).toBe(false);
+      expect(findings.some(f => f.path?.startsWith("docs/manage-v2/spec-2026-12/"))).toBe(false);
+      /* لقطة التحليل العابرة خارج مجلدات المواصفات ما زالت تفشل — الاستثناء محصور */
+      expect(findings.some(f => f.path === "docs/ask/analysis-2026-12/shot.png")).toBe(true);
+      expect(findings.some(f => f.path === "docs/manage-v2/reports/analysis-shot.png")).toBe(true);
+      expect(findings.some(f => f.path === "docs/quality/screenshots/x.png")).toBe(true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("live repo: all images within the approved baseline (WS-204 regression pin)", () => {
     expect(enumerationMode(ROOT)).toBe("git");
     const imgs = listImages(ROOT);
@@ -86,8 +110,11 @@ describe("check-image-policy", () => {
      * Workstream A (DOC-039/WS-249 — أمر المالك 2026-11-14
      * MANAGE-ONLINE-IMPLEMENTATION-PROMPT-EN.md §5.3): 44 -> 50 — ست لقطات
      * workstream-a-*.png للتدفقين المتغيرين (مقاعد الضيف وبطاقة القرار)
-     * في مجلد الأدلة نفسه. */
-    expect(imgs.length).toBe(50);
+     * في مجلد الأدلة نفسه.
+     * قرار المالك 23/12/2026 (docs/system/orders/image-policy-2026-12-23.md):
+     * 50 -> 58 — صور مرجع تطوير مستعادة داخل مجلدي المواصفات (7 لاسأل
+     * + صورة التقويم للمالية)؛ استثناء الصور المرجعية من قرار 01/10/2026. */
+    expect(imgs.length).toBe(58);
     expect(checkImagePolicy({ repoRoot: ROOT })).toEqual([]);
   });
 
