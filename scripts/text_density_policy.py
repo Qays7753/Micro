@@ -587,6 +587,13 @@ CAPS: dict[str, int] = {
     # المفردات مع قائمة الإعدادات القائمة (تسميات الأزرار والحالات تتكرر
     # ضمن السطح نفسه) — نقل سطح لا نثرًا جديدًا.
     "Settings": 75,
+    # 6.3 (أمر ما قبل الإطلاق — SYS-42/45، 23/12/2026): مركز إشعارات المالك
+    # الموحّد /notifications — 11 نصًا مستقرة مقيسة من يومها الأول (سابقة
+    # Privacy): العنوان «الإشعارات» ومصدرا الصف (السوق/التوصيل) والفارغ
+    # والخطأ وإعادة المحاولة وتسمية القائمة وaria غير المقروء، وثلاثة من
+    # نواة التنسيق الكنونية presentation/formatters (م/ص/«من المزيج المسجل»
+    # — قيم العرض المشتركة لا نص هذا السطح)؛ سقفها = القياس الأول نفسه.
+    "OwnerNotifications": 11,
     # Tools (2026-09-02, Group 3 Scope A/B, owner-approved execution prompt): first
     # measurement day-one — the calculator moved to its own deep route
     # (/tools/calculator) so this surface keeps the entry card, the saved-estimate
@@ -977,6 +984,9 @@ PAGES = [
     "EstimateDetail",
     "Tools",
     "Settings",
+    # 6.3 (أمر ما قبل الإطلاق — SYS-42/45): مركز إشعارات المالك الموحّد
+    # (السوق + التوصيل) — سطح جديد يقاس من يومه الأول بسابقة Privacy.
+    "OwnerNotifications",
     "NotFound",
     # المجموعة ١ (الإدخال المالي الموجّه): المحرر الموجّه + الكشف — تقاس من
     # يومها الأول. فحص السلامة (ToolsIntegrity) أزيل من القياس مع تقاعد

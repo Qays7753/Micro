@@ -5,14 +5,16 @@
  * (قائمة المشاركة في الهاتف)، و«أضف خطاً ثابتاً» (إن لم يكن لديه —
  * يفتح D-15). ثم «اذهب إلى الطلبات».
  *
- * المشاركة (13.3) بلهجة الكلام — الاستثناء المعتمد وحده (0.4-9): الرابط
- * يبنى من مسار ملف السائق العام القادم مع الدليل في 3ب؛ هنا النص الجاهز
- * يُنسخ للنسخ واللصق حتى يفتح الرابط العام (يُوثَّق في التقرير).
+ * المشاركة (13.3) — 6.2 من أمر ما قبل الإطلاق (SYS-91): مشاركة الجهاز
+ * لرابط الملف العام ‎/d/{الرقم} مع نسخ احتياطي (shareDriverProfile)؛ الإنجاز
+ * فقط بعد نجاح مؤكد (shared/copied)، وAbortError إلغاء لا إنجاز.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { LoadingState } from "@/components/primitives";
 import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
+import { shareDriverProfile } from "@/application/delivery";
 import { fetchDeliveryDriverState, type DriverStateView } from "@/application/delivery";
 
 /** زيارة G-05 في هذه الجلسة (بالتفعيل أو بـ«لاحقاً») تُنجز المهمة. */
@@ -34,30 +36,32 @@ export function DriverWelcomePage() {
     }
   }, [routePath]);
 
-  useEffect(() => {
-    let cancelled = false;
+  /* 6.6 (SYS-47): إعادة القراءة المشتركة — بلا location.reload(): زر
+   * «أعد المحاولة» يعيد القراءة وحده فتبقى الحالة في الذاكرة كما هي. */
+  const load = useCallback(() => {
+    setPhase("loading");
     fetchDeliveryDriverState()
       .then(result => {
-        if (!cancelled) {
-          setView(result);
-          setRouteDone(result.routes.length > 0);
-          setPhase("ready");
-        }
+        setView(result);
+        setRouteDone(result.routes.length > 0);
+        setPhase("ready");
       })
       .catch(() => {
-        if (!cancelled) setPhase("error");
+        setPhase("error");
       });
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const markNotificationsVisited = () => {
     notificationsVisited = true;
     navigate("/v2/notifications/setup");
   };
 
-  if (phase === "loading") return null;
+  /* 6.6 (SYS-46): مكوّن التحميل الواحد — role=status ونص ظاهر (كان null). */
+  if (phase === "loading") return <LoadingState label={t("v2.loading")} data-testid="v2-welcome-loading" />;
   if (
     phase === "error" ||
     view === null ||
@@ -67,7 +71,7 @@ export function DriverWelcomePage() {
     return (
       <EmptyState
         title={t("v2.error.title")}
-        action={<Button onClick={() => location.reload()}>{t("v2.error.action")}</Button>}
+        action={<Button onClick={load}>{t("v2.error.action")}</Button>}
       />
     );
   }
@@ -86,11 +90,12 @@ export function DriverWelcomePage() {
       key: "share",
       label: t("d04.task_share"),
       done: shareDone,
+      /* 6.2 (SYS-91): الإنجاز بعد نجاح مؤكد فقط — مشاركة الجهاز أو النسخ
+       * الاحتياطي للرابط العام؛ الإلغاء (AbortError) والفشل لا ينجزان. */
       action: () => {
-        if (navigator.share !== undefined) {
-          void navigator.share({ title: t("d13.share"), text: t("d13.share") }).catch(() => undefined);
-        }
-        setShareDone(true);
+        void shareDriverProfile({ driverNo, title: t("profile.share_sheet_title") }).then(outcome => {
+          if (outcome === "shared" || outcome === "copied") setShareDone(true);
+        });
       },
     },
     { key: "route", label: t("d04.task_route"), done: routeDone, action: () => navigate("/v2/driver/route") },

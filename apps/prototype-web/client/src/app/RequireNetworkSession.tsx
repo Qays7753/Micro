@@ -23,7 +23,7 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 
 /** شاشة الدخول: زر Google + سطر الموافقة تحته — لا checkbox ولا تخزين. */
 export function NetworkSessionGate({ children }: { children: ReactNode }) {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const { loading, failed, session, refresh, signIn } = useNetworkSession();
 
   if (loading) {
@@ -59,9 +59,16 @@ export function NetworkSessionGate({ children }: { children: ReactNode }) {
           title="هذا الجزء يحتاج تسجيل الدخول"
           description="بيانات هذا الجزء محفوظة على الخادم لحسابك وحده — سجّل الدخول بحسابك لاستخدامها."
           action={
-            <Button action="create" onClick={() => signIn(location)}>
-              الدخول بحساب Google
-            </Button>
+            <>
+              {/* 6.8 (SYS-57/59): نمط بصري واحد ونفس زر Google في كل البوابات؛
+               * و«لاحقًا» تبقى للزائر — تنقله إلى السوق العام بلا إقفال. */}
+              <Button action="create" onClick={() => signIn(location)}>
+                الدخول عبر Google
+              </Button>
+              <Button action="quiet" onClick={() => navigate("/market")}>
+                لاحقًا
+              </Button>
+            </>
           }
         />
         <p className="micro-prim-consent-line">

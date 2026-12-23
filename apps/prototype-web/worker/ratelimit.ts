@@ -19,6 +19,9 @@ export interface RateLimits {
   /** Market v2 registered-user writes per minute per identity bucket
    * (security-fix order MK-36 — docs/market/orders/security-fix.md step 2). */
   marketWritesPerMinute: number;
+  /** Delivery v2 effect-creating writes per identity per 10-minute window
+   * (pre-launch order 3.4 — SYS-13; reads and admin routes unlimited). */
+  deliveryWritesPer10Min: number;
   /** Sign-in flow starts per minute per IP (engineering reference). */
   authStartsPerMinute?: number;
   /* الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 3): حد
@@ -32,6 +35,7 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   reportsPerDay: 5,
   guestReadsPerMinute: 120,
   marketWritesPerMinute: 60,
+  deliveryWritesPer10Min: 30,
 };
 
 export async function rateLimits(db: Db): Promise<RateLimits> {
@@ -98,6 +102,12 @@ export function minuteBucket(kind: string, key: string, now: number): string {
   return `${kind}:${key}:${Math.floor(now / MINUTE_MS)}`;
 }
 
+/** نافذة عامة (أمر ما قبل الإطلاق 3.4/SYS-13): دلو نافذة الكتابات العشر —
+ * الدلو يضمّن رقم النافذة فلا يختلط بعدّاد نافذة أخرى. */
+export function windowBucket(kind: string, key: string, now: number, windowMs: number): string {
+  return `${kind}:${key}:${Math.floor(now / windowMs)}`;
+}
+
 /**
  * SRV-06 (Post-Group 6 — order bd242b3e): the rate keys never store the raw
  * IP — the connecting address is salted only by its SHA-256 prefix before it
@@ -158,4 +168,32 @@ export async function enforceMarketWriteLimit(db: Db, identityId: string, now: n
   const limits = await rateLimits(db);
   const limit = limits.marketWritesPerMinute ?? DEFAULT_RATE_LIMITS.marketWritesPerMinute;
   await enforceRate(db, minuteBucket("market-write", key, now), limit, MINUTE_MS, now);
+}
+
+/** نافذة كتابات التوصيل (أمر ما قبل الإطلاق 3.4 — SYS-13): 10 دقائق. */
+export const DELIVERY_WRITE_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * أمر ما قبل الإطلاق 3.4 (SYS-13): حد كتابات التوصيل المنشئة للمفاعيل —
+ * لكل هوية دلو SHA-24 بلا معرف خام (SRV-06 كنمط سوق-الكتابة)، 30 كتابة
+ * كل 10 دقائق افتراضيًا (rate.limits عبر الإدارة). القراءات والإدارة بلا
+ * حد جديد: المتصل الإداري لا يُحسب أصلًا (حارس الإدارة قبل العدّاد — درس
+ * MK-36 نفسه)، وكل مسارات الإدارة خارج هذا الحد.
+ */
+export async function enforceDeliveryWriteLimit(
+  db: Db,
+  auth: { identityId: string; isAdmin: boolean },
+  now: number,
+): Promise<void> {
+  if (auth.isAdmin) return;
+  const key = await identityBucketKey(auth.identityId);
+  const limits = await rateLimits(db);
+  const limit = limits.deliveryWritesPer10Min ?? DEFAULT_RATE_LIMITS.deliveryWritesPer10Min;
+  await enforceRate(
+    db,
+    windowBucket("dv2-write", key, now, DELIVERY_WRITE_WINDOW_MS),
+    limit,
+    DELIVERY_WRITE_WINDOW_MS,
+    now,
+  );
 }

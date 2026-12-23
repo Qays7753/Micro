@@ -22,7 +22,11 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
-import { processMarketFreshness } from "../application/market/freshness.ts";
+import {
+  freshnessPushPayloadOf,
+  processMarketFreshness,
+  type FreshnessNotice,
+} from "../application/market/freshness.ts";
 import { isTrustedVendor, recomputeTrust } from "../domain/trustRules.ts";
 
 let worker: WorkerInstance;
@@ -490,14 +494,19 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     expect(deletedRow!.status).toBe("deleted");
     expect(Number(deletedRow!.deleted_at)).toBeGreaterThan(NOW - 60_000);
     expect((await listingRow("lst_w5_pub")).status).toBe("published");
-    /* لا حذف للموقوف إدارياً (لا أزرار له في 3.1 — السبب ظاهر في الصف). */
+    /* لا حذف للموقوف إدارياً (لا أزرار له في 3.1 — السبب ظاهر في الصف).
+     * تحديث أمر ما قبل الإطلاق 1.2 (SYS-61/68): كان الرفض 400
+     * listing_state_invalid وصار 409 listing_admin_suspended — رسالة خاصة
+     * لكل مسار كتابة مورد على الإعلان الموقوف إداريًا (الحماية الخادمية
+     * الموحدة) بدل الخطأ العام. */
     const suspendedDelete = await apiPost(
       worker,
       vendorCookie,
       "/api/market/v2/vendor/listings/lst_w5_admin/delete",
       {},
     );
-    expect(suspendedDelete.status).toBe(400);
+    expect(suspendedDelete.status).toBe(409);
+    expect(await (await suspendedDelete.json()).error?.code).toBe("listing_admin_suspended");
   });
 
   it("الملكية وحارس الإدارة: 403 لغير المالك و404 للمجهول و403 للإدارة", async () => {
@@ -725,6 +734,56 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     expect(second.needsConfirm).toBe(0);
     expect(await notifications()).toHaveLength(before.length);
     expect((await listingRow("fr_w5_hidden")).status).toBe("hidden");
+  });
+
+  it("جسر الدفع 5.2 (SYS-02): إدراج حداثة فعلي يستدعي الجسر مرة، وحمولته من نصوص الكتالوج", async () => {
+    const db = await rawDb(worker);
+    /* إعلان جديد عمره 26 يومًا — لم تستهلكه الدورة السابقة فتُدرج إشعاره الآن
+     * (زرع مباشر بنمج beforeAll نفسه: القاعدة + قيمة الخاصية + الغلاف). */
+    const row: Record<string, unknown> = {
+      id: "fr_w5_bridge",
+      vendor_id: "vnd_w5_other",
+      ...VALID_FIXED,
+      title: "حداثة الجسر",
+      title_norm: "حداثة الجسر",
+      ...stateColumns("published", 26, 26),
+    };
+    const names = Object.keys(row);
+    await db
+      .prepare(`INSERT INTO mk_listing (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`)
+      .bind(...names.map(name => row[name]))
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing_property_value (listing_id, property_value_id) VALUES ('fr_w5_bridge', 311)",
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES ('fr_w5_bridge', 'med_w5_1', 0, 'cover')",
+      )
+      .run();
+    const vendor = await db
+      .prepare("SELECT identity_id FROM mk_vendor WHERE id = 'vnd_w5_other'")
+      .first<{ identity_id: string }>();
+    const notices: FreshnessNotice[] = [];
+    const summary = await processMarketFreshness(db, NOW, notice => notices.push(notice));
+    expect(summary.day25Reminders).toBe(1);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]!.identityId).toBe(vendor!.identity_id);
+    expect(notices[0]!.kind).toBe("listing_freshness_reminder");
+    expect(notices[0]!.stage).toBe("day25");
+    expect(notices[0]!.title).toBe("حداثة الجسر");
+    /* الحمولة من نصوص الكتالوج الحالي حرفيًا (mk.notif.fresh_day25) ووجهة الصف نفسها. */
+    const payload = freshnessPushPayloadOf(notices[0]!);
+    expect(payload.title).toBe("سوق Micro");
+    expect(payload.body).toBe("أكّد توفر حداثة الجسر ليبقى ظاهراً.");
+    expect(payload.url).toBe("/market/vendor?tab=published");
+    expect(payload.tag).toBe("micro-market");
+    /* لا جسر ثانية: التشغيل المكرر لا يدرج ولا يستدعي (idempotent). */
+    const again: FreshnessNotice[] = [];
+    await processMarketFreshness(db, NOW + 1000, notice => again.push(notice));
+    expect(again).toHaveLength(0);
   });
 
   it("الثقة §17.3: ترقية بعد ثلاث مقبولات بلا بلاغ، ورجوع عند البلاغ المُثبت", async () => {

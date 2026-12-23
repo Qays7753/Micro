@@ -12,11 +12,12 @@ import { DriverPublicProfilePage, SharedDriverEntryPage } from "@/pages/delivery
 const wouterMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   location: "/v2/directory/driver/d1",
+  search: "",
 }));
 
 vi.mock("wouter", () => ({
   useLocation: () => [wouterMocks.location, wouterMocks.navigate],
-  useSearch: () => "",
+  useSearch: () => wouterMocks.search,
   useParams: () => ({}),
 }));
 
@@ -91,6 +92,7 @@ const profile = (overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  wouterMocks.search = "";
 });
 
 afterEach(() => cleanup());
@@ -115,7 +117,9 @@ describe("O-04/V-02 ملف السائق", () => {
     expect(screen.getByTestId("o04-fullday").textContent).toContain("يقبل حجز يوم كامل");
     expect(screen.getByTestId("o04-fullday").textContent).toContain("25.000 د");
     expect(screen.getByTestId("v02-book-guest").textContent).toBe("احجز توصيلاً");
-    expect(screen.getByTestId("o04-profile").textContent).toContain("↗");
+    /* 6.2 (SYS-94): زر مشاركة بنص ظاهر «شارك ملفك» حلّ محل سهم ↗ المجرد
+     * (السهم كان يفتح الرابط نفسه لا يشاركه — سلوك وصفي حدّثناه بالأمر). */
+    expect(screen.getByTestId("o04-share").textContent).toBe("شارك ملفك");
   });
 
   it("الزائر يضغط «احجز توصيلاً» فيذهب لبوابة الدخول V-03", async () => {
@@ -140,6 +144,22 @@ describe("O-04/V-02 ملف السائق", () => {
     expect(screen.getByTestId("o04-phone").innerHTML).toContain("wa.me/962790123456");
     fireEvent.click(screen.getByTestId("o04-book"));
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/booking/new?driver=d1&project=p1");
+  });
+
+  it("أمر ما قبل الإطلاق 3.2 (SYS-10): مشروع الرحلة الواصل من الدليل يُحترم — الحجز عليه لا على الأول", async () => {
+    wouterMocks.search = "?project=p2";
+    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+      { id: "p2", name: "مشروع المتجر", ordinal: 2, manageEnabled: false, createdAt: 2 },
+    ]);
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByTestId("o04-book")).toBeTruthy());
+    /* قراءة الملف (المفضلة) وزر الحجز كلاهما على مشروع الرحلة الواصل. */
+    expect(serviceMocks.profile).toHaveBeenCalledWith("d1", "p2");
+    fireEvent.click(screen.getByTestId("o04-book"));
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/booking/new?driver=d1&project=p2");
   });
 
   it("السائق الموقف: شريط «لا يستقبل … طلبات الآن» وزر الحجز معطل بنصه", async () => {
@@ -181,5 +201,39 @@ describe("O-04/V-02 ملف السائق", () => {
     render(<SharedDriverEntryPage driverNo="9999" />);
     await waitFor(() => expect(screen.getByTestId("v02-notfound")).toBeTruthy());
     expect(screen.getByText("لم نجد هذا السائق.")).toBeTruthy();
+  });
+
+  /* 6.2 (SYS-94): الزر الظاهر «شارك ملفك» يفتح مشاركة الجهاز برابط الملف،
+   * والنسخ الاحتياطي يؤكد بنص صادق من الكتالوج. */
+  it("«شارك ملفك» يفتح مشاركة الجهاز برابط ‎/d/1042", async () => {
+    const share = vi.fn<(data?: ShareData) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByTestId("o04-share")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("o04-share"));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share).toHaveBeenCalledWith({
+      title: "ملف السائق على Micro",
+      url: `${window.location.origin}/d/1042`,
+    });
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+  });
+
+  it("المشاركة غائبة ⇒ نسخ احتياطي وتأكيد «تم نسخ رابط الملف.»", async () => {
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByTestId("o04-share")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("o04-share"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/d/1042`));
+    await waitFor(() => expect(screen.getByText("تم نسخ رابط الملف.")).toBeTruthy());
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
   });
 });

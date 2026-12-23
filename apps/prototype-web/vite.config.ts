@@ -308,8 +308,15 @@ const pwa = VitePWA({
     globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
     /* EX-D18 (2026-11-12): the network worker (_worker.js) is emitted AFTER the
      * client build by scripts/build-worker.mjs and must never be precached —
-     * belt-and-braces exclusion in addition to build order. */
-    globIgnores: ["**/__manus__/**", "**/_worker.js"],
+     * belt-and-braces exclusion in addition to build order. أمر ما قبل الإطلاق
+     * 5.2: ومثلها sw-push.js — معالج الدفعات يُحمل عبر importScripts أدناه
+     * ولا يُخزَّن مسبقًا (لا كاش ولا بيانات مالية في العامل). */
+    globIgnores: ["**/__manus__/**", "**/_worker.js", "**/sw-push.js"],
+    /* أمر ما قبل الإطلاق 5.2 (SYS-31/02/39): معالج دفعات Web Push — حدث
+     * push يعرض الإشعار بحمولة {title, body, url, tag} وبلا حمولة نص
+     * عام «لديك جديد في Micro» يفتح /v2/notifications؛ وnotificationclick
+     * يفتح/يركز النافذة على الرابط. */
+    importScripts: ["/sw-push.js"],
     maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
   },
   devOptions: { enabled: false },

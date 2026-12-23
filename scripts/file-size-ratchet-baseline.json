@@ -167,6 +167,10 @@
       "nbLoc": 519,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/application/market/marketFilters.ts": {
+      "nbLoc": 421,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/application/owner/ownerProfileService.ts": {
       "nbLoc": 109,
       "band": "NORMAL"
@@ -451,6 +455,10 @@
       "nbLoc": 216,
       "band": "NORMAL"
     },
+    "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx": {
+      "nbLoc": 413,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx": {
       "nbLoc": 346,
       "band": "NORMAL"
@@ -506,6 +514,10 @@
     "apps/prototype-web/client/src/pages/delivery/DriverPickerPage.tsx": {
       "nbLoc": 100,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/delivery/DriverProfilePage.tsx": {
+      "nbLoc": 409,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx": {
       "nbLoc": 257,
@@ -691,8 +703,16 @@
       "nbLoc": 487,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/api/adminSearch.ts": {
+      "nbLoc": 550,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/api/ask.ts": {
       "nbLoc": 541,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/auth.ts": {
+      "nbLoc": 488,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/api/delivery.ts": {
@@ -775,6 +795,10 @@
       "nbLoc": 513,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/application/delivery/driverStateViews.ts": {
+      "nbLoc": 424,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/application/delivery/executionRules.ts": {
       "nbLoc": 433,
       "band": "WATCH"
@@ -811,12 +835,20 @@
       "nbLoc": 391,
       "band": "NORMAL"
     },
+    "apps/prototype-web/worker/domain/marketQuery.ts": {
+      "nbLoc": 639,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/routes.delivery.ts": {
       "nbLoc": 418,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/routes.ts": {
       "nbLoc": 405,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/webPush.ts": {
+      "nbLoc": 452,
       "band": "WATCH"
     },
     "scripts/application-door-surfaces-baseline.json": {
@@ -1086,22 +1118,6 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
-    },
-    "apps/prototype-web/worker/api/adminSearch.ts": {
-      "nbLoc": 550,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/admin/AdminPersonPage.tsx": {
-      "nbLoc": 413,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/domain/marketQuery.ts": {
-      "nbLoc": 639,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/market/marketFilters.ts": {
-      "nbLoc": 421,
-      "band": "WATCH"
     }
   }
 }

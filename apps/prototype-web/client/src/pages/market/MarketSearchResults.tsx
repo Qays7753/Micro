@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { claimPageTitle } from "@/app/navigation";
 import { ChevronLeft, X } from "lucide-react";
 import { t, tf } from "@/application/market/strings";
 import {
@@ -40,7 +41,7 @@ const PAGE_SIZE = 20;
 
 export default function MarketSearchResults() {
   const searchParams = useSearch();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const params = new URLSearchParams(searchParams);
   const query = (params.get("q") ?? "").trim();
   const scope = params.get("scope") === "latest" ? "latest" : "search";
@@ -58,7 +59,7 @@ export default function MarketSearchResults() {
   /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
    * شاشة»): عنوان M-04/M-06 الثابت من الكتالوج (نتائج التصفح والبحث). */
   useEffect(() => {
-    document.title = t("mk.doc.results");
+    claimPageTitle(location, t("mk.doc.results"));
   }, []);
 
   useEffect(() => {

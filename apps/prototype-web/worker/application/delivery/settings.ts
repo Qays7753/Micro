@@ -48,6 +48,10 @@ export interface DeliveryV2Settings {
   /** delivery.route_request_duplicate_days — 4أ O-03 [اقتراح]: نافذة
    * «سبق أن طلبت هذا الطريق» بالنسبة للمشروع الواحد (7 أيام مثالاً). */
   routeRequestDuplicateDays: number;
+  /** أمر ما قبل الإطلاق 3.6 (SYS-73): سقف نتائج الدليل بعد الفلترة
+   * (delivery.directory_result_cap — افتراضي 100) — حد قابلية التوسع، لا
+   * ترقيم قبل الفلترة. */
+  directoryResultCap: number;
   /** delivery_v2_testers — المهمة 5 (10/12/2026): قائمة سماح بإيميلات
    * حسابات Google التي ترى ميزة ديليفري v2 قبل فتح المفتاح العام.
    * مقارنة غير حساسة لحالة الأحرف؛ القائمة فارغة افتراضيًا. */
@@ -66,6 +70,7 @@ const DEFAULTS: DeliveryV2Settings = {
   eveningReminderMinutes: 21 * 60,
   repeatFlagsThreshold: 3,
   routeRequestDuplicateDays: 7,
+  directoryResultCap: 100,
   testers: [],
 };
 
@@ -88,6 +93,7 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     eveningReminderMinutes,
     repeatFlagsThreshold,
     routeRequestDuplicateDays,
+    directoryResultCap,
     testers,
   ] = await Promise.all([
     getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
@@ -101,6 +107,7 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     getSetting<number>(db, "delivery.evening_reminder_minutes", DEFAULTS.eveningReminderMinutes),
     getSetting<number>(db, "delivery.repeat_flags_threshold", DEFAULTS.repeatFlagsThreshold),
     getSetting<number>(db, "delivery.route_request_duplicate_days", DEFAULTS.routeRequestDuplicateDays),
+    getSetting<number>(db, "delivery.directory_result_cap", DEFAULTS.directoryResultCap),
     getSetting<unknown>(db, "delivery_v2_testers", DEFAULTS.testers),
   ]);
   return {
@@ -115,6 +122,7 @@ export async function readDeliveryV2Settings(db: Db): Promise<DeliveryV2Settings
     eveningReminderMinutes,
     repeatFlagsThreshold,
     routeRequestDuplicateDays,
+    directoryResultCap,
     testers: readTesterEmails(testers),
   };
 }
@@ -149,11 +157,24 @@ export interface DeliveryV2Access {
 
 /**
  * THE ONE shared decision point for every delivery v2 route (المهمة 5):
- * the public flag OR the signed-in account's email in the tester allowlist
- * (case-insensitive). Guests have no email, so they never pass the allowlist.
- * All v2 gating wrappers call this function — there is no second decision.
+ * the public flag OR the signed-in account in the tester allowlist. Guests
+ * never pass the allowlist. All v2 gating wrappers call this function — there
+ * is no second decision.
+ *
+ * أمر ما قبل الإطلاق 4.6 (SYS-27): القائمة تُطابق بالهوية لا بسلسلة
+ * البريد وحدها — بريد المختبِر المُدرج يُحل إلى هوياته الحية (network_
+ * identity)، والمُختبِر هو الهوية نفسها لا أي حساب يحمل البريد لاحقًا.
+ * الحد الموثق (لا يُدَّعى غيره): الإدخال مفتاحه نص بريد يديره المالك؛
+ * بريد المختبِر نفسه لو تغيّر (دخول Google ببريد جديد) خرج من القائمة
+ * حتى يحدّثها المالك — لا تتبع لتاريخ البريد في هذه المرحلة التجريبية،
+ * وإعادة إسناد مزوّد البريد لحساب آخر لا يمنح الوصول ما دام الحل يجري
+ * على الصفوف الحية وقت الفحص.
  */
-export async function deliveryV2Access(db: Db, email: string | null): Promise<DeliveryV2Access> {
+export async function deliveryV2Access(
+  db: Db,
+  email: string | null,
+  identityId?: string,
+): Promise<DeliveryV2Access> {
   const [publicEnabled, rawTesters] = await Promise.all([
     getSetting<boolean>(db, "delivery_v2", DEFAULTS.enabled),
     getSetting<unknown>(db, "delivery_v2_testers", DEFAULTS.testers),
@@ -161,6 +182,17 @@ export async function deliveryV2Access(db: Db, email: string | null): Promise<De
   if (publicEnabled) return { enabled: true, publicEnabled: true, source: "flag" };
   const normalized = email === null ? null : email.trim().toLowerCase();
   if (normalized !== null && normalized.length > 0 && readTesterEmails(rawTesters).includes(normalized)) {
+    if (identityId !== undefined && identityId.length > 0) {
+      /* مطابقة الهوية: البريد المُدرج يجب أن يكون بريد هذه الهوية الحالي
+       * فعلاً — سلسلة البريد وحدها ليست جواز مرور. */
+      const identityRow = await db
+        .prepare("SELECT COUNT(*) AS n FROM network_identity WHERE id = ? AND LOWER(email) = ?")
+        .bind(identityId, normalized)
+        .first<{ n: number }>();
+      if (identityRow === null || Number(identityRow.n ?? 0) === 0) {
+        return { enabled: false, publicEnabled: false, source: "none" };
+      }
+    }
     return { enabled: true, publicEnabled: false, source: "allowlist" };
   }
   return { enabled: false, publicEnabled: false, source: "none" };
@@ -196,6 +228,11 @@ export function validateDeliveryV2SettingValue(key: string, value: unknown): unk
       return typeof value === "number" && Number.isInteger(value) && value >= 2 && value <= 20 ? value : null;
     case "delivery.route_request_duplicate_days":
       return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 30 ? value : null;
+    case "delivery.directory_result_cap":
+      /* أمر ما قبل الإطلاق 3.6 (SYS-73): سقف نتائج الدليل بعد الفلترة. */
+      return typeof value === "number" && Number.isInteger(value) && value >= 10 && value <= 500
+        ? value
+        : null;
     case "delivery_v2_testers": {
       // قائمة إيميلات فقط — أي عنصر غير صالح يرفض القيمة كاملة (لا تصحيح صامت).
       if (!Array.isArray(value) || value.length > 200) return null;

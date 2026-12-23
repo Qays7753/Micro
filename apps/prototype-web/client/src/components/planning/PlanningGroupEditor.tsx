@@ -115,7 +115,7 @@ export function PlanningGroupEditor({
           />
         </label>
         <label className="micro-field">
-          <span>سعر بيع الوحدة (د.أ)</span>
+          <span>سعر بيع الوحدة (د)</span>
           <EnglishNumberInput
             value={group.sellingPriceMinor ?? 0}
             kind="money"
@@ -141,7 +141,7 @@ export function PlanningGroupEditor({
       </label>
       {group.costMode === "total" ? (
         <label className="micro-field">
-          <span>تكلفة الكمية الكاملة (د.أ)</span>
+          <span>تكلفة الكمية الكاملة (د)</span>
           <EnglishNumberInput
             value={group.totalCostMinor ?? 0}
             kind="money"
@@ -204,7 +204,7 @@ export function PlanningGroupEditor({
                 />
               </label>
               <label className="micro-field">
-                <span>سعر الوحدة (د.أ)</span>
+                <span>سعر الوحدة (د)</span>
                 <EnglishNumberInput
                   value={component.unitPriceMinor}
                   kind="money"

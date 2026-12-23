@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "1f17e89867151d7bf8394f22edfa1848b2eb54ce",
+  "head": "1bd6efefdb467f286c0b9545859b2a93cd81f443",
   "pages": {
-    "total": 127,
+    "total": 128,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -53,6 +53,12 @@
           "pages/NotFound.uxr02.dom.test.tsx"
         ]
       },
+      "pages/OwnerNotifications.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/OwnerNotifications.dom.test.tsx"
+        ]
+      },
       "pages/Privacy.tsx": {
         "kind": "direct",
         "evidence": [
@@ -62,6 +68,7 @@
       "pages/Profile.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/Profile.admin-entry.dom.test.tsx",
           "pages/Profile.delete.dom.test.tsx",
           "pages/Profile.manageOnline.dom.test.tsx",
           "pages/Profile.roles.dom.test.tsx",
@@ -78,6 +85,7 @@
         "kind": "direct",
         "evidence": [
           "Settings.4c.reset.dom.test.tsx",
+          "Settings.entries.dom.test.tsx",
           "Settings.s03.dom.test.tsx"
         ]
       },
@@ -246,7 +254,8 @@
       "pages/delivery/DeliveryDirectoryPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/delivery/DeliveryDirectoryPage.dom.test.tsx"
+          "pages/delivery/DeliveryDirectoryPage.dom.test.tsx",
+          "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx"
         ]
       },
       "pages/delivery/DeliveryNotificationsPage.tsx": {
@@ -264,7 +273,9 @@
       "pages/delivery/DeliveryV2Gate.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/delivery/DeliveryV2Gate.dom.test.tsx"
+          "pages/delivery/DeliveryV2Gate.dom.test.tsx",
+          "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx",
+          "pages/delivery/DeliveryV2SoftReread.dom.test.tsx"
         ]
       },
       "pages/delivery/DriverApplicationPage.tsx": {
@@ -359,6 +370,7 @@
       "pages/delivery/QuickProjectPages.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/delivery/DeliveryV2Gate.visitor.dom.test.tsx",
           "pages/delivery/QuickProjectPages.dom.test.tsx"
         ]
       },
@@ -950,6 +962,7 @@
         "citations": [],
         "curated": [
           "apps/prototype-web/client/src/application/security/retireLocalLockRecord.test.ts",
+          "apps/prototype-web/client/src/components/profile/DeviceSessions.security.dom.test.tsx",
           "scripts/security/braces-elimination/braces-elimination.parity.test.mjs",
           "scripts/security/braces-elimination/capture-baseline.mjs",
           "scripts/security/braces-elimination/harness-lib.mjs",
@@ -967,7 +980,8 @@
           "apps/prototype-web/client/src/pwa/PwaRuntimeNotice.dom.test.tsx",
           "apps/prototype-web/client/src/pwa/install.test.ts",
           "apps/prototype-web/client/src/pwa/navigationFallbackPolicy.test.ts",
-          "apps/prototype-web/client/src/pwa/register.dom.test.ts"
+          "apps/prototype-web/client/src/pwa/register.dom.test.ts",
+          "apps/prototype-web/client/src/pwa/sw-push.dom.test.ts"
         ]
       },
       "39-export-envelope-integrity-contract.md": {

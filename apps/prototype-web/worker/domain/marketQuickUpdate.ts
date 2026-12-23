@@ -13,9 +13,9 @@
  */
 
 import type { Db } from "../db/db.ts";
-import type { FullListingRow } from "./marketEditorDraft.ts";
+import { assertNotAdminSuspended, type FullListingRow } from "./marketEditorDraft.ts";
 import { validateListingForSubmit, type FieldError } from "./marketEditorRules.ts";
-import { contentInputOf, readEditorCategoryRefs } from "./marketEditorSubmit.ts";
+import { contentInputOf, readEditorCategoryRefs } from "./marketEditorContent.ts";
 
 /** جسم التحديث السريع — الحقول المسموحة وحدها (S-02). */
 export interface QuickUpdateInput {
@@ -40,13 +40,16 @@ export function rejectOutOfScopeKeys(body: Record<string, unknown>): FieldError[
     .map(key => ({ field: key, code: "not_quick_updatable" }));
 }
 
-/** التحديث السريع — التحقق والكتابة الفورية. */
+/** التحديث السريع — التحقق والكتابة الفورية. الموقوف إداريًا مرفوض
+ * خادميًا برسالة خاصة (أمر ما قبل الإطلاق 1.2/SYS-61 — لا عمل مورد فوق
+ * قرار إدارة). */
 export async function applyQuickUpdate(
   db: Db,
   row: FullListingRow,
   input: QuickUpdateInput,
   now: number,
 ): Promise<QuickUpdateOutcome> {
+  assertNotAdminSuspended(row);
   if (row.status !== "published" && row.status !== "needs_confirm") {
     return { ok: false, reason: "invalid_state" };
   }

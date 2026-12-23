@@ -27,12 +27,14 @@ export interface AuthenticatedContext {
   isAdmin: boolean;
 }
 
-/** Create a session row; returns the opaque cookie token. */
+/** Create a session row; returns the opaque cookie token and the session id
+ * (أمر ما قبل الإطلاق 4.6 — SYS-22/82: المعرّف يربط حدث الدخول بجهازه في
+ * سجل التدقيق، فتعرف قائمة الأجهزة وصف كل جلسة). */
 export async function createSession(
   db: Db,
   identityId: string,
   now: number,
-): Promise<{ token: string; expiresAt: number }> {
+): Promise<{ token: string; expiresAt: number; sessionId: string }> {
   const token = randomToken(32);
   const sessionId = randomToken(12);
   const expiresAt = now + SESSION_TTL_MS;
@@ -42,7 +44,7 @@ export async function createSession(
     )
     .bind(sessionId, identityId, await sha256Hex(token), now, expiresAt)
     .run();
-  return { token, expiresAt };
+  return { token, expiresAt, sessionId };
 }
 
 /** Resolve the session cookie token to an identity + admin flag. */
@@ -55,7 +57,7 @@ export async function resolveSession(
   const row = await db
     .prepare(
       "SELECT s.id AS session_id, s.expires_at, i.id AS identity_id, i.google_sub, i.email, " +
-        "i.display_name, i.picture_url, i.last_seen_at, " +
+        "i.display_name, i.picture_url, i.last_seen_at, i.deleted_at AS identity_deleted_at, " +
         "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = i.id AND m.role = 'admin' AND m.status = 'active') AS is_admin, " +
         /* Post-Group 6 continuous completion (G02 — Q129 «إيقاف هوية كاملة
          * بسبب»): هوية موقوفة تفشل مغلقة عند كل طلب — حتى لو بقيت جلسة
@@ -70,6 +72,12 @@ export async function resolveSession(
   if (!row) return null;
   if (Number(row.expires_at) <= now) return null;
   if (Number(row.suspended) > 0) return null;
+  /* أمر ما قبل الإطلاق 4.1 (امتداد SYS-19): هوية محذوفة (شاهد القبر
+   * deleted_at — وضعه حذف الحساب بخطوته 1 مع إبطال الجلسات كلها) تبقى
+   * موقوفة بين الحذف والدخول التالي بGoogle — هذا حاجز احتياط صارم لا
+   * مصدر الحقيقة (الإبطال نفسه قتل الجلسات)، والإحياء الوحيد دخول Google
+   * صريح (upsertIdentity يمسح العلامة). */
+  if (row.identity_deleted_at !== null && row.identity_deleted_at !== undefined) return null;
   return {
     identityId: String(row.identity_id),
     email: String(row.email),
@@ -87,12 +95,16 @@ export async function revokeSession(db: Db, token: string | undefined, now: numb
     .run();
 }
 
-/** A device session as shown to its owner (never the token, only metadata). */
+/** A device session as shown to its owner (never the token, only metadata).
+ * أمر ما قبل الإطلاق 4.6 (SYS-82): وصف الجهاز المختصر من حدث الدخول
+ * المقترن (متصفح · نظام — لا IP ولا UA خام)، أو null للجلسات الأقدم من
+ * هذه الدفعة (لا وصف مخزّن لها فلا يُخترع). */
 export interface DeviceSessionView {
   sessionId: string;
   createdAt: number;
   expiresAt: number;
   current: boolean;
+  device: string | null;
 }
 
 /**
@@ -115,12 +127,42 @@ export async function listActiveSessions(
     )
     .bind(identityId, now)
     .all<Record<string, unknown>>();
-  return rows.results.map(row => ({
-    sessionId: String(row.id),
-    createdAt: Number(row.created_at),
-    expiresAt: Number(row.expires_at),
-    current: currentHash !== null && String(row.token_hash) === currentHash,
-  }));
+  if (rows.results.length === 0) return [];
+  /* أمر ما قبل الإطلاق 4.6 (SYS-82): وصف كل جلسة من حدث الدخول المقترن
+   * به (meta.sessionId = معرّف الجلسة) — بلا عمود جديد ولا هجرة (أمر
+   * المالك: 0039 فقط)، فسجل التدقيق الملحقي هو حامل الوصف المختصر. */
+  const placeholders = rows.results.map(() => "?").join(", ");
+  const deviceRows = await db
+    .prepare(
+      "SELECT meta_json FROM network_audit_event e " +
+        "WHERE e.actor_identity_id = ? AND e.action IN ('signin', 'signin_bootstrap_admin') " +
+        `AND (e.meta_json::json)->>'sessionId' IN (${placeholders}) ` +
+        "ORDER BY e.created_at DESC",
+    )
+    .bind(identityId, ...rows.results.map(row => String(row.id)))
+    .all<Record<string, unknown>>();
+  const deviceBySession = new Map<string, string>();
+  for (const row of deviceRows.results) {
+    if (row.meta_json === null || row.meta_json === undefined) continue;
+    try {
+      const meta = JSON.parse(String(row.meta_json)) as { sessionId?: unknown; device?: unknown };
+      if (typeof meta.sessionId === "string" && typeof meta.device === "string") {
+        if (!deviceBySession.has(meta.sessionId)) deviceBySession.set(meta.sessionId, meta.device);
+      }
+    } catch {
+      /* meta غير قابل للتفكيك — سجل تاريخي؛ يبقى الوصف null. */
+    }
+  }
+  return rows.results.map(row => {
+    const sessionId = String(row.id);
+    return {
+      sessionId,
+      createdAt: Number(row.created_at),
+      expiresAt: Number(row.expires_at),
+      current: currentHash !== null && String(row.token_hash) === currentHash,
+      device: deviceBySession.get(sessionId) ?? null,
+    };
+  });
 }
 
 /**
@@ -136,6 +178,26 @@ export async function revokeAllSessions(db: Db, identityId: string, now: number)
   return Number(result.meta.changes ?? 0);
 }
 
+/**
+ * أمر ما قبل الإطلاق 4.6 (SYS-22): سحب جلسة جهاز واحد — جلسات الهوية
+ * نفسها فقط (شرط identity_id في التحديث نفسه: معرّف جهاز غيرك لا يعنيك
+ * فلا يُبطَل أبدًا)، والملغاة سابقًا لا تتغير (صفر تغييرات = 404 صادقة
+ * كنمط findOwnProject — لا كشف وجود جلسات الغير). */
+export async function revokeSessionById(
+  db: Db,
+  identityId: string,
+  sessionId: string,
+  now: number,
+): Promise<boolean> {
+  const result = await db
+    .prepare(
+      "UPDATE network_session SET revoked_at = ? WHERE id = ? AND identity_id = ? AND revoked_at IS NULL",
+    )
+    .bind(now, sessionId, identityId)
+    .run();
+  return Number(result.meta.changes ?? 0) > 0;
+}
+
 /** Upsert the identity after a validated Google sign-in; returns its id. */
 export async function upsertIdentity(
   db: Db,
@@ -148,9 +210,13 @@ export async function upsertIdentity(
     .bind(profile.sub)
     .first<Record<string, unknown>>();
   if (existing) {
+    /* أمر ما قبل الإطلاق 4.1 (امتداد SYS-19): دخول Google الصريح يُحيي
+     * الهوية المحذوفة — مسح شاهد القبر deleted_at كما كان سلوك «القوقعة
+     * الفارغة» قبل العمود (الصف يُعاد استخدامه بلا بيانات ولا أدوار)؛
+     * البقاء موقوفًا محصور بين الحذف وهذا الدخول. */
     await db
       .prepare(
-        "UPDATE network_identity SET email = ?, display_name = ?, picture_url = ?, last_seen_at = ? WHERE id = ?",
+        "UPDATE network_identity SET email = ?, display_name = ?, picture_url = ?, last_seen_at = ?, deleted_at = NULL WHERE id = ?",
       )
       .bind(profile.email, profile.name, profile.picture, now, String(existing.id))
       .run();
@@ -180,6 +246,13 @@ export async function upsertIdentity(
  * remains an operator-side gate the worker cannot observe (documented in the
  * report — never claimed as verified here).
  */
+/* أمر ما قبل الإطلاق 4.5 (SYS-79): مفتاح القفل الاستشاري لمسار إقلاع أول
+ * مدير — قفل معاملة (pg_advisory_xact_lock) ثابت التعريف يحوّل فحص
+ * «لا مدير نشط» والإدراج إلى تسلسل ذري واحد عبر الجلسات المتوازية: أول
+ * معاملة تلتزم بالمنح وما بعدها يرى المدير موجودًا. رقم تعريفي ثابت لا
+ * يتقاطع مع غيره (اختيار موثق — لا جدول قفل جديد فلا ترحيل جديد). */
+const BOOTSTRAP_ADMIN_LOCK_KEY = 77000001;
+
 export async function bootstrapFirstAdmin(
   db: Db,
   identityId: string,
@@ -190,10 +263,6 @@ export async function bootstrapFirstAdmin(
   if (!configuredBootstrapEmail) return { granted: false, reason: "email_mismatch" };
   if (email !== configuredBootstrapEmail.trim().toLowerCase())
     return { granted: false, reason: "email_mismatch" };
-  const adminCount = await db
-    .prepare("SELECT COUNT(*) AS n FROM network_membership WHERE role = 'admin' AND status = 'active'")
-    .first<Record<string, unknown>>();
-  if (Number(adminCount?.n ?? 0) > 0) return { granted: false, reason: "admin_exists" };
   /* أ.2.2 (لوحة الإدارة — D-008): الشرط الموحد لكل منح إدارة — الحساب
    * الذي له أي دور تجاري (عضوية مشروع أو ملف مورد أو ملف سائق) لا يُمنح
    * الإدارة أبداً. نفس الشرط الذي يرفض الأعمال التجارية لحساب الإدارة
@@ -201,12 +270,23 @@ export async function bootstrapFirstAdmin(
   if (await identityHoldsBusinessRole(db, identityId)) {
     return { granted: false, reason: "business_role_present" };
   }
-  await db
-    .prepare(
-      "INSERT INTO network_membership (identity_id, role, status, granted_by, granted_at) VALUES (?, 'admin', 'active', 'bootstrap', ?) " +
-        "ON CONFLICT(identity_id, role) DO UPDATE SET status = 'active', granted_at = excluded.granted_at",
-    )
-    .bind(identityId, now)
-    .run();
-  return { granted: true };
+  /* أمر ما قبل الإطلاق 4.5 (SYS-79): فحص العدد والإدراج داخل معاملة واحدة
+   * بقفل استشاري — القفل يُتحصل عليه أولًا فتنتظر أي معاملة إقلاع متوازية
+   * حتى تلتزم صاحبتها؛ ثم الإدراج مشروط بلا وجود مدير نشط (INSERT…SELECT
+   * بشرط NOT EXISTS) فصفر تغييرات = مدير موجود = admin_exists. لا فهرس
+   * «مدير واحد» — سياسة الإدارة المتعددة لم تُحسم (قرار مؤجل موثق)، فالقيد
+   * تسلسلي هنا وحده. */
+  const results = await db.batch([
+    db.prepare("SELECT pg_advisory_xact_lock(?::bigint) AS locked").bind(BOOTSTRAP_ADMIN_LOCK_KEY),
+    db
+      .prepare(
+        "INSERT INTO network_membership (identity_id, role, status, granted_by, granted_at) " +
+          "SELECT ?, 'admin', 'active', 'bootstrap', ? " +
+          "WHERE NOT EXISTS (SELECT 1 FROM network_membership WHERE role = 'admin' AND status = 'active') " +
+          "ON CONFLICT(identity_id, role) DO UPDATE SET status = 'active', granted_at = excluded.granted_at",
+      )
+      .bind(identityId, now),
+  ]);
+  const granted = Number(results[1]?.meta?.changes ?? 0) > 0;
+  return granted ? { granted: true } : { granted: false, reason: "admin_exists" };
 }

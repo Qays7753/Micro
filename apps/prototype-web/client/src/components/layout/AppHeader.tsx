@@ -8,10 +8,16 @@
  * سطح /ask (بعد أن كانت إعلان «قريبًا» على الطلب) — تبقى بندًا عند الطلب
  * داخل القائمة لا زرًا دائمًا (DEC-SHELL-01 يبقى نافذًا في موضعه).
  * EX-D19: حاملو دور السائق يرون بند «بوابة السائق» الصريح داخل القائمة —
- * تبديل السياق صريح ومصرح به (لا يمنح صلاحيات إضافية). */
+ * تبديل السياق صريح ومصرح به (لا يمنح صلاحيات إضافية).
+ *
+ * أمر ما قبل الإطلاق 6.3 (SYS-42/45): جرس إشعارات المالك الشخصي بجانب
+ * الشعار للمستخدم المسجّل حصراً — شارة عدد غير المقروء الكلي وشارة
+ * «يتطلب إجراءك» منفصلة عنها؛ يفتح مركز /notifications الموحّد.
+ * «بانتظارك» الإداري طابور إداري بمقصده لا يُمس. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, CircleUserRound, MessageCircleQuestion, Settings, Truck } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { OwnerNotificationsBell } from "@/components/layout/OwnerNotificationsBell";
 import { withReturnTo } from "@/app/navigationContract";
 
 type AppHeaderProps = {
@@ -21,6 +27,12 @@ type AppHeaderProps = {
   accountComplete: boolean | null;
   /* EX-D19: إظهار بند «بوابة السائق» لحاملي دور السائق (تبديل سياق صريح). */
   hasDriverRole?: boolean;
+  /* 6.3 (SYS-42/45): جرس الإشعارات الشخصي للمستخدم المسجّل حصراً —
+   * الجلسة المحلية بلا إشعارات منصة (السوق والتوصيل سحابيان). */
+  authenticated?: boolean;
+  /* 6.5 (SYS-49/92): جملة حفظ البيانات حسب السياق — مشروع مانج محلي؛
+   * والحساب والسوق والتوصيل سحابية (من navigation حصراً). */
+  storageNote: string;
   /* تنقل قائمة الشعار عبر حارس التغييرات غير المحفوظة في القشرة، لا مباشرة. */
   onNavigate: (href: string) => void;
 };
@@ -39,6 +51,8 @@ export function AppHeader({
   contextLabel,
   accountComplete,
   hasDriverRole = false,
+  authenticated = false,
+  storageNote,
   onNavigate,
 }: AppHeaderProps) {
   /* §4 بند ١٦: حد الترويسة يقوى بلون الفاصل عند التمرير فقط — المنطقة المفتوحة
@@ -168,6 +182,16 @@ export function AppHeader({
           </button>
           {contextLabel ? <span className="micro-header-context">{contextLabel}</span> : null}
         </div>
+        {/* 6.3 (SYS-42/45): الجرس الشخصي للمسجّل — فتح المركز الموحّد من
+         * أي سطح عبر حارس التنقل نفسه (الرجوع يعود لأصله — EXE-016). */}
+        {authenticated ? (
+          <OwnerNotificationsBell
+            onOpen={() => {
+              closeMenu(false);
+              onNavigate(withReturnTo("/notifications", currentPathname));
+            }}
+          />
+        ) : null}
         {/* DEC-SHELL-01 (UXR-03 — أمر W02): زر «اسأل Micro» الدائم في
          * الترويسة أُزيل — مدخله عند الطلب داخل قائمة «مايكرو» (مجموعة
          * النظام)؛ لا مساحة دائمة لإعلان مستقبلي. */}
@@ -202,7 +226,7 @@ export function AppHeader({
               })}
             </div>
           ))}
-          <p className="micro-logo-menu-note">بياناتك محفوظة على هذا الجهاز</p>
+          <p className="micro-logo-menu-note">{storageNote}</p>
         </div>
       ) : null}
     </header>

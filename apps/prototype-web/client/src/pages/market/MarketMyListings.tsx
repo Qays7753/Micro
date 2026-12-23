@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EmptyState } from "@/components/primitives";
 import { useLocation, useSearch } from "wouter";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -41,11 +42,11 @@ import {
 } from "@/application/market";
 import { ACTION_KEYS, type MyListingsAction } from "@/application/market";
 import { MyListingsError, MyListingsGuestGate, MyListingsStart } from "./marketMyListingsParts";
-import { useWave6VendorSheets } from "./marketMyListingsWave6";
+import { Metrics30, TAB_ORDER, TabsRow, VendorRows, orderPriceText } from "./marketMyListingsParts";
+import { claimPageTitle, useWave6VendorSheets } from "./marketMyListingsWave6";
 import { EditorProfileSheet } from "./marketEditorProfile";
 import { DeleteConfirmSheet, PauseConfirmSheet, RowActionsSheet } from "./marketMyListingsSheets";
 import { QuickUpdateSheet } from "./marketMyListingsQuick";
-import { Metrics30, TAB_ORDER, TabsRow, VendorRows, orderPriceText } from "./marketMyListingsParts";
 /* أنماط إعلاناتي (market-my-listings.css وmarket-my-listings-quick.css بعد
  * قسمة DOC-034) تسجّل في src/index.css مع بقية أنماط السوق — لا استيراد
  * صفحة (نمط المحرر نفسه). */
@@ -60,7 +61,7 @@ function tabFromSearch(search: string): MyListingsTabId | null {
 
 export default function MarketMyListings() {
   const search = useSearch();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const { session, signIn } = useNetworkSession();
   const [phase, setPhase] = useState<Phase>("loading");
   const [view, setView] = useState<MyListingsViewDto | null>(null);
@@ -95,7 +96,7 @@ export default function MarketMyListings() {
   /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
    * شاشة»): عنوان S-01 الثابت من الكتالوج. */
   useEffect(() => {
-    document.title = t("mk.doc.my_listings");
+    claimPageTitle(location, t("mk.doc.my_listings"));
   }, []);
 
   /* التبويب من الرابط (?tab= — معجم EXE-016) إن كان قانونياً — حالة أولية
@@ -293,12 +294,11 @@ export default function MarketMyListings() {
 
           {total > 0 ? <TabsRow tabs={view.tabs} selected={tab ?? "published"} onSelect={setTab} /> : null}
 
+          {/* 6.6 (SYS-93): الفارغ بـEmptyState كالباقي — بلا فقرات خاصة. */}
           {committedQuery !== null && rows.length === 0 ? (
-            <p className="market-ml-empty">{tf("mk.ml.search_no_match", { النص: committedQuery })}</p>
+            <EmptyState title={tf("mk.ml.search_no_match", { النص: committedQuery })} />
           ) : rows.length === 0 ? (
-            <p className="market-ml-empty" data-testid="market-ml-empty">
-              {t(TAB_EMPTY_KEYS[tab ?? "published"])}
-            </p>
+            <EmptyState title={t(TAB_EMPTY_KEYS[tab ?? "published"])} data-testid="market-ml-empty" />
           ) : (
             <ul className="market-ml-list" data-testid="market-ml-list">
               {rows.map(row => {

@@ -16,6 +16,8 @@ export {
   signOut,
   startGoogleSignIn,
   fetchDeviceSessions,
+  revokeDeviceSession,
+  fetchSecurityLog,
   signOutAllDevices,
   createWorkspace,
   registerPushSubscription,
@@ -24,7 +26,16 @@ export {
   subscribeDeviceForPush,
   base64UrlToBytes,
 } from "./sessionService";
-export type { NetworkSession, NetworkWorkspace, DeviceSession, PushConfig } from "./sessionService";
+export type {
+  NetworkSession,
+  NetworkWorkspace,
+  DeviceSession,
+  PushConfig,
+  SecurityLogEvent,
+} from "./sessionService";
+/* توسيع مقصود مؤرخ (أمر ما قبل الإطلاق 4.6 — SYS-22/23/82، نفس-الـPR
+ * 22/12/2026): سحب جلسة جهاز واحد والسجل الأمني الشخصي — قراءة وأوامر
+ * خادمية موثقة فقط، بلا أي كتابة محلية (PC-3). */
 export { fetchAskStatus, askQuestion, grantAskConsent, revokeAskConsent } from "./askMicroService";
 export type {
   AskStatus,

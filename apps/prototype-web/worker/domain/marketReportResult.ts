@@ -14,6 +14,7 @@
 
 import type { Db } from "../db/db.ts";
 import { insertMarketNotification } from "./marketNotification.ts";
+import type { MarketPushNotice } from "../application/market/noticePush.ts";
 
 /** قرار البلاغ كما يُسجَّل في mk_report.status (الموجة 7 يكتبه). */
 export type ReportDecision = "action_taken" | "no_violation";
@@ -28,11 +29,14 @@ export interface NotifyOutcome {
   notified: boolean;
 }
 
-/** تنبيه المبلّغ بنتيجة بلاغه (9.2) ويضبط notified_at — idempotent. */
+/** تنبيه المبلّغ بنتيجة بلاغه (9.2) ويضبط notified_at — idempotent.
+ * أمر ما قبل الإطلاق (امتداد SYS-02): onNotified يُستدعى عند الإدراج
+ * الفعلي فقط — جسر الدفع أفضل-جهد وفشله لا يفشل القرار. */
 export async function notifyReportResult(
   db: Db,
   input: ReportResultInput,
   now: number,
+  onNotified?: (notice: MarketPushNotice) => void,
 ): Promise<NotifyOutcome> {
   const report = await db
     .prepare(
@@ -66,6 +70,14 @@ export async function notifyReportResult(
     },
     now,
   );
+  if (inserted && onNotified !== undefined) {
+    onNotified({
+      identityId: report.reporter_identity_id,
+      kind: "market_report_result",
+      params: { listingNo: Number(report.listing_no ?? 0), outcome: input.decision },
+      listingId: report.listing_id,
+    });
+  }
   await db.prepare("UPDATE mk_report SET notified_at = ? WHERE id = ?").bind(now, input.reportId).run();
   return { notified: inserted };
 }
@@ -73,12 +85,14 @@ export async function notifyReportResult(
 /** قرار التوثيق الذي يكتبه مسار الإدارة (الموجة 7). */
 export type VendorFileDecision = "verified" | "rejected";
 
-/** تنبيه المورد بقرار توثيقه (9.1) — idempotent لكل وثيقة (mediaId). */
+/** تنبيه المورد بقرار توثيقه (9.1) — idempotent لكل وثيقة (mediaId).
+ * أمر ما قبل الإطلاق (امتداد SYS-02): onNotified عند الإدراج الفعلي فقط. */
 export async function notifyVendorFileDecision(
   db: Db,
   vendorId: string,
   decision: VendorFileDecision,
   now: number,
+  onNotified?: (notice: MarketPushNotice) => void,
 ): Promise<NotifyOutcome> {
   const vendor = await db
     .prepare("SELECT identity_id, verified_media_id FROM mk_vendor WHERE id = ?")
@@ -99,5 +113,13 @@ export async function notifyVendorFileDecision(
     },
     now,
   );
+  if (inserted && onNotified !== undefined) {
+    onNotified({
+      identityId: vendor.identity_id,
+      kind: "vendor_file_decision",
+      params: { decision },
+      listingId: null,
+    });
+  }
   return { notified: inserted };
 }

@@ -30,6 +30,7 @@ import {
   unsuspendListing,
   type AdminDecisionInput,
 } from "../domain/marketAdminDecision.ts";
+import { pushMarketNoticeAfterInsert } from "../application/market/noticePush.ts";
 import { db, pathId, readBody } from "./marketAdminShared.ts";
 
 /** GET /queue — العدّادات الثلاثة لقسم «السوق» في «بانتظارك». */
@@ -75,8 +76,16 @@ export async function adminMarketListingDecision(
     phoneVerified: body.phoneVerified === true,
   };
   const listingId = pathId(ctx, "id");
-  const result = await decideListing(db(ctx), listingId, input, auth.identityId, nowMs(), () =>
-    newId("lsc", randomToken),
+  /* أمر ما قبل الإطلاق (امتداد SYS-02): بعد كل إدراج فعلي محاولة دفع
+   * أفضل-جهد — فشل الإرسال لا يفشل القرار الإداري أبدًا. */
+  const result = await decideListing(
+    db(ctx),
+    listingId,
+    input,
+    auth.identityId,
+    nowMs(),
+    () => newId("lsc", randomToken),
+    notice => pushMarketNoticeAfterInsert(db(ctx), ctx.env, notice),
   );
   await audit(
     db(ctx),
@@ -105,6 +114,7 @@ export async function adminMarketListingSuspend(
     listingId,
     typeof body.reason === "string" ? body.reason : null,
     nowMs(),
+    notice => pushMarketNoticeAfterInsert(db(ctx), ctx.env, notice),
   );
   await audit(
     db(ctx),

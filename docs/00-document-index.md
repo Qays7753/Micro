@@ -223,6 +223,24 @@
 
 هذه الملفات مفيدة عند الحاجة، لكن خلاصتها لا تتجاوز المرجع الأساسي. إذا تعارضت، سجّل التعارض ولا تختر الصياغة الأطول تلقائيًا.
 
+## سجلات أوامر النظام وتقاريره وتقارير ديليفري (تحديث 23/12/2026 — أمر ما قبل الإطلاق §7)
+
+| الملف | الحالة | الدور |
+|---|---|---|
+| `docs/system/orders/integration-audit.md` | أمر منجَز (21/12/2026) | أمر تدقيق التكامل من الألف إلى الياء — خمسة وكلاء والمكونات الأربعة والمنصة والهوية |
+| `docs/system/orders/pre-launch-fixes.md` | أمر تنفيذ (22/12/2026) | أمر المالك لإصلاح نتائج التدقيق (الأجزاء 0–7، الحراس والاختبارات، الترحيل 0039 بلا تطبيق) — يُنفَّذ على `fix/pre-launch` |
+| `docs/system/reports/integration-audit-2026-12.md` | CURRENT / تقرير تحليل | تقرير التدقيق: 97 نتيجة (SYS-01…97) مع الأدلة والتوصيات — مقروءًا كتحليل، وكل إصلاح صار أمرًا مستقلًا |
+| `docs/system/reports/integration-audit-verdicts-2026-12.md` | CURRENT / أحكام مراجعة | أحكام Manus على نتائج التدقيق (مؤكدة/جزئية/مبالغ فيها) — يُسلَّم كما هو من المراجع |
+| `docs/system/reports/parts/{coherence,delivery,identity,market,platform}.md` | تقارير مسودة الوكلاء الخمسة | مسودات جولات التدقيق الموازية — مدمجة بتوفيق موثق في التقرير الرئيسي |
+| `docs/system/reports/pre-launch-fixes.md` | CURRENT / تقرير تنفيذ | تقرير أمر ما قبل الإطلاق: لكل بند SYS معالَج الالتزام والملفات والاختبارات وحالة الحراس وما لم يُمس |
+| `docs/system/TRACKER.md` | CURRENT / COORDINATION | تراكر مراجعة النظام ككل — صف لكل أمر بحالته ورأس SHA |
+| `docs/system/agents/*.md` | CURRENT / وثائق مهام | وثائق مهام وكلاء التدقيق الخمسة (قراءة فقط) |
+| `docs/delivery/reports/ops-log.md` | CURRENT / تشغيلي | سجل العمليات التشغيلية لديليفري (OP-NN) |
+| `docs/delivery/reports/neon-password-rotation.md` | مؤجل بقرار D-007 | خطوات المالك لتدوير كلمة سر Neon — لا علاقة له بالتجربة ولا بالسائقين، ولا يُطرح حاجزًا |
+| `docs/delivery/reports/trial-guide.md` | CURRENT / دليل | دليل تجربة التوصيل v2 على الإنتاج (مؤجلة حتى انتهاء لوحة الإدارة — D-008) |
+| `docs/delivery/reports/admin-console-gap.md` | CURRENT / متطلب مؤجل | فجوة لوحة الإدارة: المتطلب والجرد القراءة-فقط (D-006) |
+| `docs/delivery/reports/final.md` و`part-2a…2b` و`part-3a…3d` و`part-4a…4c` و`phase-1-to-owner` و`phase-4-merge` و`m1b-flaky-tests` | تقارير مراحل منجزة | تقارير بناء ديليفري v2 (المراحل 1–4) — تاريخية بمراسيها، والسلطة الحية للمواصفة والقرارات |
+
 ## وثائق المعمارية (29 وثيقة — CURRENT/OPERATIONAL، مع فصل مساحة إعادة الهيكلة عن سلطة UI/AUX)
 
 السبعة في `docs/architecture/`: `SOURCE_OF_TRUTH.md` (سلّم السلطة والمصادر)، `CHANGE_PROTOCOL.md` (بروتوكول التغيير)، `COMPONENT_CONTRACTS.md` (عقود المكوّنات الأولية)، `EXTENSION_PLAYBOOK.md` (دليل التوسعة عبر كل الطبقات)، `MIGRATION_STATUS.md` (حالة الترحيل لكل سطح)، `SURFACE_TONE_SYNTAX.md` (تركيب نبرة الأسطح)، `UI_AUX_ARCHITECTURE.md` (معمار AUX وحدوده). والسبعة عشر (تحديث مؤرخ 2026-10-03 — أُضيف سبعة برنامج إكمال A-to-Z في Wave G؛ ثم ثامن عشر ببوابة سياسة الحزمة 2026-10-04، ثم تاسع عشر بتصحيح ما بعد المسح 2026-10-06) في `docs/architecture/ADRs/`: التسعة الأصلية — `ADR-001-fixed-strategy.md` (الاستراتيجية الثابتة)، `ADR-002-runtime-token-mapping.md` (ربط التوكنات وقت التشغيل)، `ADR-003-state-adapter.md` (محوّل الحالة)، `ADR-004-aux-boundaries.md` (حدود AUX)، `ADR-005-feature-pattern-ownership.md` (ملكية أنماط الميزات)، `ADR-006-legacy-retirement.md` (تقاعد الإرث)، `ADR-007-dark-mode-boundary.md` (حدود الوضع الداكن)، `ADR-008-per-action-classification.md` (تصنيف لكل فعل)، `ADR-009-permanent-dark-mode.md` (الوضع الداكن الدائم) — وسبعة برنامج إكمال A-to-Z (Wave G): `ADR-010-ratify-remediation-wave-cards.md` (تصديق بطاقات موجات المعالجة كسجلات قرارات — STR-610)، `ADR-011-dependency-direction-policies.md` (سياستا الاتجاه مع شرط ترحيل قابل للقياس — STR-609)، `ADR-012-bundle-budget-margin.md` (هامش الميزانية: تنميط وضغط قبل أي رفع — STR-608)، `ADR-013-contract40-cluster-decisions.md` (قرارات عناقيد عقد 40 الثلاثة — STR-611)، `ADR-014-inventory-material-split.md` (تقسيم inventoryMaterialService الداخلي — STR-612)، `ADR-015-capability-extraction-order.md` (ترتيب استخراج القدرات الست — STR-613)، `ADR-016-withdrawal-wallet-guard-lifecycle.md` (دورة حياة شيمة السحب — STR-614) — وواحد ببوابة سياسة الحزمة (تحديث مؤرخ 2026-10-04): `ADR-017-bundle-ceiling-derivation-and-finite-pool.md` (اشتقاق سقف gzip البرنامجي 155,300 بالصيغة والمعدلات المقاسة والمجمع الإنتاجي المتبقي المحدود + تصرّف PRESERVE لـtransferFamilyValidators — بوابة شريحة ٣ Wave F)، وتاسع عشر بتصحيح ما بعد المسح (تحديث مؤرخ 2026-10-06): `ADR-018-public-doors-terminal-architecture.md` (معمارية الأبواب النهائية لSTR-615: مستهلكات الميزة عبر الأبواب حصرًا وجذر التركيب استثناءً موثقًا مقيسًا بحدي الأقلاع والميزانية + راتشة R6 على الحدود). أي مهمة تلمس الواجهة أو التجربة أو التصميم تقرأها قبل أي تعديل (عقد المستودع).

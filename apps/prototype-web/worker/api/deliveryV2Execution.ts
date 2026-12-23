@@ -20,12 +20,13 @@
  */
 
 import { nowMs } from "../clock.ts";
+import { enforceDeliveryWriteLimit } from "../ratelimit.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import type { ApiRouter } from "../router.ts";
 import { authedRoute } from "../routes.ts";
-import { audit } from "../audit.ts";
+import { audit, DELIVERY_ADMIN_RECIPIENT_READ_ACTION } from "../audit.ts";
 import type { Db } from "../db/db.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
 import { requireAdmin } from "../auth/admin.ts";
@@ -82,9 +83,19 @@ function pathId(ctx: RouteContext, key: string): string {
 /** Session + flag (the 2أ party posture). */
 function ownerGated(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
   return authedRoute(async (ctx, auth) => {
-    if (!(await deliveryV2Access(ctx.env.DB, auth.email)).enabled) {
+    if (!(await deliveryV2Access(ctx.env.DB, auth.email, auth.identityId)).enabled) {
       throw new HttpError(503, "delivery_v2_disabled", { reason: "feature_flag_closed" });
     }
+    return handler(ctx, auth);
+  });
+}
+
+/** أمر ما قبل الإطلاق 3.4 (SYS-13): كتابة توصيل — البوابة نفسها ثم حد
+ * كتابات التوصيل لكل هوية (30/10 دقائق افتراضيًا عبر rate.limits)؛
+ * القراءات والإدارة بلا حد جديد. */
+function ownerWrite(handler: (ctx: RouteContext, auth: AuthenticatedContext) => Promise<Response>) {
+  return ownerGated(async (ctx, auth) => {
+    await enforceDeliveryWriteLimit(ctx.env.DB, auth, nowMs());
     return handler(ctx, auth);
   });
 }
@@ -396,6 +407,21 @@ async function getCases(ctx: RouteContext, auth: AuthenticatedContext): Promise<
 
 async function getCaseDetail(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const detail = await getAdminCase(ctx.env.DB, pathId(ctx, "caseId"));
+  /* أمر ما قبل الإطلاق 3.5 (SYS-70/D-012): عرض A-09 يقرأ بيانات المستلم
+   * — تُسجَّل القراءة قبل الرد: الفاعل والوقت ومعرف الحجز والسطح حصرًا،
+   * لا محتوى أبدًا. */
+  await audit(
+    ctx.env.DB,
+    {
+      actorIdentityId: auth.identityId,
+      action: DELIVERY_ADMIN_RECIPIENT_READ_ACTION,
+      objectType: "delivery_booking",
+      objectId: detail.booking.id,
+      result: "success",
+      meta: { surface: "admin_case" },
+    },
+    nowMs(),
+  );
   return jsonResponse({ ...detail });
 }
 
@@ -523,25 +549,25 @@ async function getAdminProjectView(ctx: RouteContext, auth: AuthenticatedContext
 
 export function registerDeliveryV2ExecutionRoutes(router: ApiRouter): void {
   // أوراق تنفيذ السائق (D-10/D-09) — خلف الجلسة والمفتاح وملف السائق.
-  router.post("api/delivery-v2/driver/bookings/:id/pickup", ownerGated(postPickup));
-  router.post("api/delivery-v2/driver/bookings/:id/deliver", ownerGated(postDeliver));
-  router.post("api/delivery-v2/driver/bookings/:id/fail", ownerGated(postFail));
-  router.post("api/delivery-v2/driver/bookings/:id/return", ownerGated(postReturn));
-  router.post("api/delivery-v2/driver/bookings/:id/object-no-show", ownerGated(postObjectNoShow));
-  router.post("api/delivery-v2/driver/bookings/:id/hand-over-money", ownerGated(postHandOverMoney));
-  router.post("api/delivery-v2/driver/bookings/:id/cancel", ownerGated(postDriverCancel));
+  router.post("api/delivery-v2/driver/bookings/:id/pickup", ownerWrite(postPickup));
+  router.post("api/delivery-v2/driver/bookings/:id/deliver", ownerWrite(postDeliver));
+  router.post("api/delivery-v2/driver/bookings/:id/fail", ownerWrite(postFail));
+  router.post("api/delivery-v2/driver/bookings/:id/return", ownerWrite(postReturn));
+  router.post("api/delivery-v2/driver/bookings/:id/object-no-show", ownerWrite(postObjectNoShow));
+  router.post("api/delivery-v2/driver/bookings/:id/hand-over-money", ownerWrite(postHandOverMoney));
+  router.post("api/delivery-v2/driver/bookings/:id/cancel", ownerWrite(postDriverCancel));
   // أوراق قرار صاحب المشروع (O-11/ص11) والبلاغ المشترك (G-06).
-  router.post("api/delivery-v2/bookings/:id/no-show", ownerGated(postNoShow));
-  router.post("api/delivery-v2/bookings/:id/arrived", ownerGated(postArrived));
-  router.post("api/delivery-v2/bookings/:id/not-arrived", ownerGated(postNotArrived));
-  router.post("api/delivery-v2/bookings/:id/problem", ownerGated(postProblem));
-  router.post("api/delivery-v2/bookings/:id/confirm", ownerGated(postConfirm));
-  router.post("api/delivery-v2/bookings/:id/report", ownerGated(postReport));
+  router.post("api/delivery-v2/bookings/:id/no-show", ownerWrite(postNoShow));
+  router.post("api/delivery-v2/bookings/:id/arrived", ownerWrite(postArrived));
+  router.post("api/delivery-v2/bookings/:id/not-arrived", ownerWrite(postNotArrived));
+  router.post("api/delivery-v2/bookings/:id/problem", ownerWrite(postProblem));
+  router.post("api/delivery-v2/bookings/:id/confirm", ownerWrite(postConfirm));
+  router.post("api/delivery-v2/bookings/:id/report", ownerWrite(postReport));
   router.get("api/delivery-v2/bookings/:id/money-preview", ownerGated(getMoneyPreview));
   // المبالغ لدى السائقين (O-15/O-11.6).
   router.get("api/delivery-v2/money/balances", ownerGated(getBalances));
   router.get("api/delivery-v2/money/balances/:driverProfileId", ownerGated(getDriverBalance));
-  router.post("api/delivery-v2/money/received", ownerGated(postMoneyReceived));
+  router.post("api/delivery-v2/money/received", ownerWrite(postMoneyReceived));
   // طابور الإدارة (A-08/A-09/A-10/A-16 وعدادات A-01) — خلف admin أيضًا.
   router.get("api/admin/delivery-v2/cases", adminDeliveryGated(getCases));
   router.get("api/admin/delivery-v2/cases/:caseId", adminDeliveryGated(getCaseDetail));

@@ -296,19 +296,27 @@ describe("4ج — حذف الحساب", () => {
       ((await noDigest.json()) as { error: { details?: { reason?: string } } }).error.details?.reason,
     ).toBe("export_required");
 
-    /* هضم متقادم (بيانات تغيّرت بعد التصدير) → 409 export_required. */
+    /* هضم متقادم (بيانات تغيّرت بعد التصدير) → 409 export_required. تحديث
+     * موثق (أمر ما قبل الإطلاق 4.1): الرفض يحدث الآن داخل معاملة حذف مانج
+     * نفسها بعد خطوة (1) (منع الوصول فورًا)، فتنتهي النداءة بجلسة ملغاة
+     * وهوية معلّمة deleted_at — الطريق الوحيد للتصدير من جديد هو الدخول
+     * بGoogle نفسها (يحيي الهوية ويمسح العلامة). الاختبار يتبع المسار
+     * نفسه بدل افتراض الجلسة حية — لا تغيير سلوك، تغيير ترتيب صادق. */
     const staleDigest = await apiPost(worker, session.cookieHeader, "/api/account/delete", {
       confirm: "حذف حسابي",
       mangeExportDigest: "0".repeat(64),
     });
     expect(staleDigest.status).toBe(409);
 
+    /* الدخول مجددًا بGoogle نفسها يُحيي الهوية (4.1) ويفتح جلسة جديدة. */
+    const revived = await signInAs(worker, { sub, email: `${sub}@example.test` });
+
     /* الهضم الحالي من مسار التصدير نفسه → الحذف يمس بيانات مانج. */
     const exportResponse = await worker.fetch("/api/account/mange/export", {
-      headers: { cookie: session.cookieHeader },
+      headers: { cookie: revived.cookieHeader },
     });
     const exported = (await exportResponse.json()) as { digest: string };
-    const deleted = await apiPost(worker, session.cookieHeader, "/api/account/delete", {
+    const deleted = await apiPost(worker, revived.cookieHeader, "/api/account/delete", {
       confirm: "حذف حسابي",
       mangeExportDigest: exported.digest,
     });

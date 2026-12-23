@@ -55,15 +55,16 @@ no separate preview environment and no `micro-preview-*` resources; the
 current production resource names are `micro-db` (the Hyperdrive over the
 Neon PostgreSQL target) and `micro-media` (the private R2 bucket).
 
-| Name                    | Kind                        | Purpose                                                                          |
-| ----------------------- | --------------------------- | -------------------------------------------------------------------------------- |
-| `DB`                    | **Hyperdrive binding**      | Pooled access to the single PostgreSQL target (Neon Free)                        |
-| `MEDIA`                 | R2 bucket binding (private) | Listing images + driver evidence                                                 |
-| `ASSETS`                | Pages-provided              | Static assets (automatic)                                                        |
-| `GOOGLE_CLIENT_ID`      | Var                         | Google OAuth client id                                                           |
-| `GOOGLE_CLIENT_SECRET`  | Secret                      | Google OAuth client secret                                                       |
-| `BOOTSTRAP_OWNER_EMAIL` | Var/Secret (one-time)       | First admin bootstrap; remove after use                                          |
-| `GOOGLE` (optional)     | Service binding             | Synthetic Google in tests; in production unset — plain `fetch` to Google is used |
+| Name                    | Kind                        | Purpose                                                                                                                                                                   |
+| ----------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DB`                    | **Hyperdrive binding**      | Pooled access to the single PostgreSQL target (Neon Free)                                                                                                                 |
+| `MEDIA`                 | R2 bucket binding (private) | Listing images + driver evidence                                                                                                                                          |
+| `ASSETS`                | Pages-provided              | Static assets (automatic)                                                                                                                                                 |
+| `GOOGLE_CLIENT_ID`      | Var                         | Google OAuth client id                                                                                                                                                    |
+| `GOOGLE_CLIENT_SECRET`  | Secret                      | Google OAuth client secret                                                                                                                                                |
+| `BOOTSTRAP_OWNER_EMAIL` | Var/Secret (one-time)       | First admin bootstrap; remove after use                                                                                                                                   |
+| `PUBLIC_ORIGIN`         | Var (optional)              | أمر ما قبل الإطلاق 5.4: OAuth callback origin — set this in Pages when the visible origin differs from the host (e.g. behind a proxy); unset means `url.origin` as before |
+| `GOOGLE` (optional)     | Service binding             | Synthetic Google in tests; in production unset — plain `fetch` to Google is used                                                                                          |
 
 **App-level surfaces (2026-12-01):** the login gate
 (`requireSession(Component)` in `client/src/app/RequireNetworkSession.tsx`,

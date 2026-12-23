@@ -57,10 +57,10 @@ describe("exact-values freeze — money division contracts stay integer-exact", 
   });
 
   it("roundHalfUp keeps the owner examples at their exact unit prices", () => {
-    /* 10.01 د.أ لكل 2.000 وحدة: 1001 minor على 2000 ملي = 500.5 بالضبط
+    /* 10.01 د لكل 2.000 وحدة: 1001 minor على 2000 ملي = 500.5 بالضبط
      * → نصف-أعلى بعيدًا عن الصفر يعطي 501 (لا 500 كالفاصلة العائمة). */
     expect(roundHalfUp(1001 * 1000, 2000)).toBe(501);
-    /* 1520.4 د.أ على 1.000 وحدة = 152040 minor بالضبط. */
+    /* 1520.4 د على 1.000 وحدة = 152040 minor بالضبط. */
     expect(roundHalfUp(152040 * 1000, 1000)).toBe(152040);
   });
 

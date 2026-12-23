@@ -201,7 +201,7 @@ export async function adminUserSearch(ctx: RouteContext, auth: AuthenticatedCont
       : like;
   const rows = await db(ctx)
     .prepare(
-      "SELECT i.id, i.display_name, i.email, i.created_at, " +
+      "SELECT i.id, i.display_name, i.email, i.created_at, i.deleted_at, " +
         "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = i.id AND m.role = 'admin' AND m.status = 'active') AS is_admin, " +
         /* الموجة 8 الخطوة 2: حالة المورد المشتقة من mk_vendor/mk_listing
          * (نفس اشتقاق vendorStatus في الجلسة) — وعمودا vendor_work الميتان
@@ -223,7 +223,7 @@ export async function adminUserSearch(ctx: RouteContext, auth: AuthenticatedCont
    * name/email OR phone. */
   const phoneRows = await db(ctx)
     .prepare(
-      "SELECT i.id, i.display_name, i.email, i.created_at, 'phone' AS matched_by, " +
+      "SELECT i.id, i.display_name, i.email, i.created_at, i.deleted_at, 'phone' AS matched_by, " +
         "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = i.id AND m.role = 'admin' AND m.status = 'active') AS is_admin, " +
         /* الموجة 8 الخطوة 2: الهاتف بعدنا السوق يسكن أرقام
          * المورد (mk_vendor_phone) وأرقام اتصال إعلاناته
@@ -250,23 +250,33 @@ export async function adminUserSearch(ctx: RouteContext, auth: AuthenticatedCont
   }
   return jsonResponse({
     query: q,
-    users: [...byId.values()].slice(0, 20).map(row => ({
-      identityId: String(row.id),
-      displayName: String(row.display_name),
-      email: String(row.email),
-      createdAt: Number(row.created_at),
-      isAdmin: Number(row.is_admin) > 0,
-      vendorStatus:
-        row.vendor_status === null || row.vendor_status === undefined ? null : String(row.vendor_status),
-      driverStatus:
-        row.driver_status === null || row.driver_status === undefined ? null : String(row.driver_status),
-      suspended: row.suspension_reason !== null && row.suspension_reason !== undefined,
-      suspensionReason:
-        row.suspension_reason === null || row.suspension_reason === undefined
-          ? null
-          : String(row.suspension_reason),
-      matchedBy: String(row.matched_by ?? "name-email"),
-    })),
+    users: [...byId.values()].slice(0, 20).map(row => {
+      /* أمر ما قبل الإطلاق 4.3 (SYS-28): الهوية ذات deleted_at (شاهد قبر
+       * حذف الحساب) تُقنَّع في العرض الإداري — «حساب محذوف» بلا اسم ولا
+       * بريد — والقناع مشتق من العلامة وقت العرض لا قيمة مخزّنة، فدخول
+       * Google لاحقًا (الإحياء) يزيل العلامة فيعود الاسم بشرعية. لا حذف
+       * google_sub ولا مسّ للمفاتيح الأجنبية (قرار الحكم: تقنيع حقول
+       * العرض وحدها). */
+      const deleted = row.deleted_at !== null && row.deleted_at !== undefined;
+      return {
+        identityId: String(row.id),
+        displayName: deleted ? "حساب محذوف" : String(row.display_name),
+        email: deleted ? null : String(row.email),
+        deleted,
+        createdAt: Number(row.created_at),
+        isAdmin: Number(row.is_admin) > 0,
+        vendorStatus:
+          row.vendor_status === null || row.vendor_status === undefined ? null : String(row.vendor_status),
+        driverStatus:
+          row.driver_status === null || row.driver_status === undefined ? null : String(row.driver_status),
+        suspended: row.suspension_reason !== null && row.suspension_reason !== undefined,
+        suspensionReason:
+          row.suspension_reason === null || row.suspension_reason === undefined
+            ? null
+            : String(row.suspension_reason),
+        matchedBy: String(row.matched_by ?? "name-email"),
+      };
+    }),
   });
 }
 

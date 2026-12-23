@@ -89,6 +89,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "l.cancelled_op": "ملغاة",
   "l.incomplete": "بيانات غير مكتملة",
   "l.unknown_balance": "غير معروف حتى المطابقة",
+  "l.loading": "جارٍ التحميل…",
   "r.prompt": "رصيدك المسجَّل {total} ({breakdown}). هل يطابق الموجود فعلاً؟",
   "r.match": "مطابق",
   "r.mismatch": "غير مطابق: الموجود ___",

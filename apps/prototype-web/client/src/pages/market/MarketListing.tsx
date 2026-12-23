@@ -23,6 +23,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
+import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -117,7 +118,7 @@ export default function MarketListing() {
    * شاشة»): عنوان M-09 الثابت من الكتالوج — عنوان الإعلان الحقيقي في
    * h1 («تفاصيل الإعلان» هو سياق الشاشة نفسه mk.d.ctx_title). */
   useEffect(() => {
-    document.title = t("mk.doc.listing");
+    claimPageTitle(location, t("mk.doc.listing"));
   }, []);
 
   /* التحميل: الزائر التفاصيل العامة؛ والمسجل نقطة المالك (403 لغيره

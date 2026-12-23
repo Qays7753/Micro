@@ -36,6 +36,52 @@ export interface MarketFreshnessSummary {
   processedAt: number;
 }
 
+/** إشعار حداثة أُدرج فعلًا — لجسر الدفع (أمر 5.2/SYS-02: بعد كل إدراج
+ * إشعار للمستلم محاولة دفع أفضل-جهد لا تفشل العملية أبدًا). */
+export interface FreshnessNotice {
+  identityId: string;
+  kind: "listing_freshness_reminder" | "listing_expired";
+  stage: "day25" | "day55" | "expired";
+  title: string;
+}
+
+/** حمولة دفع الحداثة — نصوص الكتالوج الحالي حرفيًا بمرجعها
+ * (mk.notif.fresh_day25/fresh_day55/expired — market/strings/wave6Ar.ts)
+ * ووجهات الصف من marketNotificationTarget نفسها؛ لا بيانات مستلم ولا مبالغ. */
+export function freshnessPushPayloadOf(notice: FreshnessNotice): {
+  title: string;
+  body: string;
+  url: string;
+  tag: string;
+} {
+  const listingTitle = notice.title === "" ? "إعلانك" : notice.title;
+  if (notice.kind === "listing_expired") {
+    /* mk.notif.expired */
+    return {
+      title: "سوق Micro",
+      body: `أُخفي ${listingTitle} لعدم تأكيد التوفر. أعد نشره بضغطة.`,
+      url: "/market/vendor?tab=action",
+      tag: "micro-market",
+    };
+  }
+  if (notice.stage === "day25") {
+    /* mk.notif.fresh_day25 */
+    return {
+      title: "سوق Micro",
+      body: `أكّد توفر ${listingTitle} ليبقى ظاهراً.`,
+      url: "/market/vendor?tab=published",
+      tag: "micro-market",
+    };
+  }
+  /* mk.notif.fresh_day55 */
+  return {
+    title: "سوق Micro",
+    body: `سيُخفى ${listingTitle} بعد 5 أيام إن لم تؤكد توفره.`,
+    url: "/market/vendor?tab=action",
+    tag: "micro-market",
+  };
+}
+
 interface FreshRow {
   id: string;
   title: string | null;
@@ -48,14 +94,16 @@ const FRESH_QUERY =
   "FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id WHERE l.status = ? " +
   "AND COALESCE(l.last_confirmed_at, l.published_at) IS NOT NULL AND (? - COALESCE(l.last_confirmed_at, l.published_at)) >= ?";
 
-/** تنبيه حداثة واحد بمرحلته — مفتاح التكرار يحمل المرساة فتتنفس الدورة. */
+/** تنبيه حداثة واحد بمرحلته — مفتاح التكرار يحمل المرساة فتتنفس الدورة.
+ * أمر 5.2: عند الإدراج الفعلي يُستدعى onNotified (إن وُجد) لجسر الدفع. */
 async function remind(
   db: Db,
   listing: FreshRow,
   stage: "day25" | "day55" | "expired",
   now: number,
+  onNotified?: (notice: FreshnessNotice) => void,
 ): Promise<boolean> {
-  return insertMarketNotification(
+  const inserted = await insertMarketNotification(
     db,
     {
       identityId: String(listing.identity_id),
@@ -66,10 +114,24 @@ async function remind(
     },
     now,
   );
+  if (inserted && onNotified !== undefined) {
+    onNotified({
+      identityId: String(listing.identity_id),
+      kind: stage === "expired" ? "listing_expired" : "listing_freshness_reminder",
+      stage,
+      title: listing.title ?? "",
+    });
+  }
+  return inserted;
 }
 
-/** التحويلات والتنبيهات — اليوم 25/30/55/60 بترتيب يمسك التداخل. */
-export async function processMarketFreshness(db: Db, now: number): Promise<MarketFreshnessSummary> {
+/** التحويلات والتنبيهات — اليوم 25/30/55/60 بترتيب يمسك التداخل.
+ * أمر 5.2 (SYS-02): onNotified اختياري — يُستدعى عن كل إدراج فعلي فقط. */
+export async function processMarketFreshness(
+  db: Db,
+  now: number,
+  onNotified?: (notice: FreshnessNotice) => void,
+): Promise<MarketFreshnessSummary> {
   const summary: MarketFreshnessSummary = {
     day25Reminders: 0,
     needsConfirm: 0,
@@ -89,7 +151,7 @@ export async function processMarketFreshness(db: Db, now: number): Promise<Marke
       .prepare("UPDATE mk_listing SET status = 'hidden', updated_at = ? WHERE id = ?")
       .bind(now, listing.id)
       .run();
-    if (await remind(db, listing, "expired", now)) summary.hidden += 1;
+    if (await remind(db, listing, "expired", now, onNotified)) summary.hidden += 1;
   }
 
   /* 2) اليوم 25: تنبيه «أكّد توفره ليبقى ظاهراً» للمنشور — قبل التحول كي
@@ -100,7 +162,7 @@ export async function processMarketFreshness(db: Db, now: number): Promise<Marke
     .bind("published", now, MARKET_FRESHNESS_NOTIFY_MS)
     .all<FreshRow>();
   for (const listing of notifyRows.results) {
-    if (await remind(db, listing, "day25", now)) summary.day25Reminders += 1;
+    if (await remind(db, listing, "day25", now, onNotified)) summary.day25Reminders += 1;
   }
 
   /* 3) اليوم 30: published → needs_confirm (يبقى ظاهراً بتنبيه §17.2). */
@@ -123,7 +185,7 @@ export async function processMarketFreshness(db: Db, now: number): Promise<Marke
     .bind("needs_confirm", now, MARKET_FRESHNESS_FINAL_NOTIFY_MS)
     .all<FreshRow>();
   for (const listing of finalRows.results) {
-    if (await remind(db, listing, "day55", now)) summary.day55Reminders += 1;
+    if (await remind(db, listing, "day55", now, onNotified)) summary.day55Reminders += 1;
   }
 
   return summary;

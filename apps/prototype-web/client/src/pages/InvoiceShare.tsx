@@ -101,7 +101,7 @@ export default function InvoiceShare() {
           </div>
         </div>
         <label className="micro-field">
-          <span>قيمة الفاتورة (د.أ)</span>
+          <span>قيمة الفاتورة (د)</span>
           <EnglishNumberInput
             value={billTotalMinor}
             kind="money"
@@ -198,7 +198,7 @@ export default function InvoiceShare() {
           <section className="micro-cost-result" aria-live="polite">
             <span className="micro-overline">نصيب المشروع التقديري</span>
             <strong>
-              <MoneyValue minor={result.shareMinor} /> <small>د.أ</small>
+              <MoneyValue minor={result.shareMinor} /> <small>د</small>
             </strong>
             <p>
               {result.basis.kind === "percent" ? (

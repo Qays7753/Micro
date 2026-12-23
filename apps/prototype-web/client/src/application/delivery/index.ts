@@ -180,3 +180,11 @@ export {
   fetchAdminDocuments,
   fetchAdminRouteRequests,
 } from "./deliveryPart4aService";
+
+/* 6.2 (أمر ما قبل الإطلاق — SYS-43/91/94): مشاركة ملف السائق العام
+ * (مشاركة الجهاز + نسخ احتياطي) — باب البيت للواجهة (R6/STR-615). */
+export {
+  type DriverProfileShareOutcome,
+  driverProfileShareUrl,
+  shareDriverProfile,
+} from "./shareDriverProfile";

@@ -14,6 +14,7 @@ import { Button, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText, formatDeliveryMinor } from "@/components/delivery/Money";
 import { majorInputToMinor } from "./ExecutionSheetsShared";
+import { useSheetDialog } from "./sheetDialogA11y";
 import { formatLocalDateTime, formatTimestampTime } from "@/presentation/formatters";
 import {
   answerProposal,
@@ -120,9 +121,18 @@ export function ProposalCreateSheet({
     }
   };
 
+  /* 6.7 (SYS-50): عقد حوار الورقة — role/aria-modal مصرحان هنا والحارس
+   * يصنفهما؛ الخطاف يملك التركيز الأولي وEsc (يغلق) وعودة التركيز. */
+  const dialog = useSheetDialog(() => onClose());
+
   return (
     <section
       className="micro-dl-sheet"
+      role="dialog"
+      aria-modal="true"
+      tabIndex={-1}
+      ref={dialog.focusRef}
+      onKeyDown={dialog.onKeyDown}
       data-testid={returnFare ? "g08-return-sheet" : "g08-sheet"}
       aria-label={returnFare ? t("g08.return_title") : t("g08.title")}
     >
@@ -276,8 +286,23 @@ export function OpenProposalSection({
     }
   };
 
+  /* 6.7 (SYS-50): عقد حوار القسم — Esc يطرح تأكيد الرفض الداخلي إن كان
+   * مفتوحًا (لا إجابة ضمنية أبدًا)؛ التركيز الأولي وعودة التركيز للخطاف. */
+  const dialog = useSheetDialog(() => {
+    if (confirmReject) setConfirmReject(false);
+  });
+
   return (
-    <section className="micro-dl-well" data-testid="prop-open" aria-label={t("g08.title")}>
+    <section
+      className="micro-dl-well"
+      role="dialog"
+      aria-modal="true"
+      tabIndex={-1}
+      ref={dialog.focusRef}
+      onKeyDown={dialog.onKeyDown}
+      data-testid="prop-open"
+      aria-label={t("g08.title")}
+    >
       <p className="micro-dl-body-strong" data-testid="prop-sentence">
         {tf("prop.sentence", { الطرف: counterpartName, التغيير: change })}
       </p>

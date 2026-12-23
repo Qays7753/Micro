@@ -70,7 +70,7 @@ export default function HourValue() {
           </div>
         </div>
         <label className="micro-field">
-          <span>كم تريد مقابل عملك في الشهر؟ (د.أ)</span>
+          <span>كم تريد مقابل عملك في الشهر؟ (د)</span>
           <EnglishNumberInput
             value={compensationMinor}
             kind="money"
@@ -130,7 +130,7 @@ export default function HourValue() {
           <section className="micro-cost-result" aria-live="polite">
             <span className="micro-overline">قيمة ساعة عملك التقديرية</span>
             <strong>
-              <MoneyValue minor={result.hourValueMinor} /> <small>د.أ للساعة</small>
+              <MoneyValue minor={result.hourValueMinor} /> <small>د للساعة</small>
             </strong>
             <p>
               مقابل وقتك فقط؛ لا يشمل المواد والمصاريف الأخرى · ساعاتك المنتجة في الشهر:{" "}

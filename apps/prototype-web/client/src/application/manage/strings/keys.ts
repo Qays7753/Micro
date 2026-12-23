@@ -80,6 +80,7 @@ export const MANAGE_STRING_KEYS = [
   "l.cancelled_op",
   "l.incomplete",
   "l.unknown_balance",
+  "l.loading", // 6.6 (SYS-46): نص مكوّن التحميل الواحد
   "r.prompt",
   "r.match",
   "r.mismatch",
