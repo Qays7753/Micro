@@ -25,6 +25,7 @@ import { applyContent } from "./marketEditorApply.ts";
 import { CONTENT_COLUMNS, mergedContent, type ListingContentRow } from "./marketEditorContent.ts";
 import { insertMarketNotification } from "./marketNotification.ts";
 import { recomputeTrust, trustPrecomputeOf, trustStatementsOf } from "./trustRules.ts";
+import type { MarketPushNotice } from "../application/market/noticePush.ts";
 import {
   listingPhones,
   registerVendorPhones,
@@ -47,7 +48,9 @@ export interface AdminDecisionResult {
   phonesVerified: number;
 }
 
-/** جسم POST /listings/:id/decision كما تفكّه طبقة API. */
+/** جسم POST /listings/:id/decision كما تفكّه طبقة API.
+ * أمر ما قبل الإطلاق (امتداد SYS-02): onNotified عند كل إدراج فعلي —
+ * تنبيه القرار، وترقية الثقة بعد القبول إن وقعت (عبر recomputeTrust). */
 export interface AdminDecisionInput {
   decision: AdminListingDecision;
   reason: string | null;
@@ -64,7 +67,8 @@ async function loadDecisionRow(db: Db, listingId: string): Promise<ListingConten
   return row;
 }
 
-/** التنبيه الحرفي 9.1 — moderation_decision بمتغيرات العرض القانونية. */
+/** التنبيه الحرفي 9.1 — moderation_decision بمتغيرات العرض القانونية.
+ * أمر ما قبل الإطلاق (امتداد SYS-02): onNotified عند الإدراج الفعلي فقط. */
 async function notifyModerationDecision(
   db: Db,
   vendorIdentityId: string,
@@ -72,8 +76,9 @@ async function notifyModerationDecision(
   title: string,
   listingId: string,
   now: number,
+  onNotified?: (notice: MarketPushNotice) => void,
 ): Promise<boolean> {
-  return insertMarketNotification(
+  const inserted = await insertMarketNotification(
     db,
     {
       identityId: vendorIdentityId,
@@ -84,6 +89,15 @@ async function notifyModerationDecision(
     },
     now,
   );
+  if (inserted && onNotified !== undefined) {
+    onNotified({
+      identityId: vendorIdentityId,
+      kind: "moderation_decision",
+      params: { decision, title },
+      listingId,
+    });
+  }
+  return inserted;
 }
 
 /** الصور الفعّالة للنسخة المرسَلة — الأصل مع المعلّقة بترتيب السحب (نمط الموجة 4 نفسه). */
@@ -124,6 +138,7 @@ export async function decideListing(
   adminIdentityId: string,
   now: number,
   newChildId: ChildId,
+  onNotified?: (notice: MarketPushNotice) => void,
 ): Promise<AdminDecisionResult> {
   const row = await loadDecisionRow(db, listingId);
   const vendor = await db
@@ -193,9 +208,10 @@ export async function decideListing(
       notifyTitle,
       listingId,
       now,
+      onNotified,
     );
-    /* recomputeTrust بعد القبول (أمر الخطوة 1). */
-    const trust = await recomputeTrust(db, row.vendor_id, now);
+    /* recomputeTrust بعد القبول (أمر الخطوة 1) — جسر ترقية الثقة إن وقعت. */
+    const trust = await recomputeTrust(db, row.vendor_id, now, {}, onNotified);
     return {
       status: "published",
       revisionStatus: "none",
@@ -252,6 +268,7 @@ export async function decideListing(
     title,
     listingId,
     now,
+    onNotified,
   );
   const trustAfter =
     preTrust !== null ? preTrust.target : vendor.trust_level === "trusted" ? "trusted" : "new";
@@ -265,12 +282,14 @@ export async function decideListing(
   };
 }
 
-/** POST /listings/:id/suspend — admin_suspended بسبب إلزامي + تنبيه + إعادة ثقة. */
+/** POST /listings/:id/suspend — admin_suspended بسبب إلزامي + تنبيه + إعادة ثقة.
+ * أمر ما قبل الإطلاق (امتداد SYS-02): onNotified عند كل إدراج فعلي فقط. */
 export async function suspendListing(
   db: Db,
   listingId: string,
   reason: string | null,
   now: number,
+  onNotified?: (notice: MarketPushNotice) => void,
 ): Promise<{ status: string; notified: boolean; trust: "new" | "trusted" }> {
   const trimmed = (reason ?? "").trim();
   if (trimmed.length < ADMIN_REASON_MIN) {
@@ -308,9 +327,10 @@ export async function suspendListing(
           row.title ?? "",
           listingId,
           now,
+          onNotified,
         );
   /* الرجوع إلى «جديد»: قرار إداري (§17.3) — تخفض الثقة عند الإيقاف. */
-  const trust = await recomputeTrust(db, row.vendor_id, now);
+  const trust = await recomputeTrust(db, row.vendor_id, now, {}, onNotified);
   return { status: "admin_suspended", notified, trust: trust.trustLevel };
 }
 

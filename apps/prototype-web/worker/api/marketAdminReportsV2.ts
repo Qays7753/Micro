@@ -15,6 +15,7 @@ import type { AuthenticatedContext } from "../auth/session.ts";
 import { requireAdmin } from "../auth/admin.ts";
 import { adminReportDetail, adminReportsList, decideReport } from "../domain/marketAdminReports.ts";
 import type { ReportDecision } from "../domain/marketReportResult.ts";
+import { pushMarketNoticeAfterInsert } from "../application/market/noticePush.ts";
 import { db, pathIdNumber, readBody } from "./marketAdminShared.ts";
 
 /** GET /reports — البلاغات (المفتوحة أولاً؛ ?all=1 للمحسومة أيضاً). */
@@ -46,7 +47,11 @@ export async function adminMarketReportDecision(
   }
   const reportId = pathIdNumber(ctx, "id");
   const note = typeof body.note === "string" && body.note.trim() !== "" ? body.note.trim() : null;
-  const outcome = await decideReport(db(ctx), reportId, result, note, auth.identityId, nowMs());
+  /* أمر ما قبل الإطلاق (امتداد SYS-02): بعد كل إدراج فعلي محاولة دفع
+   * أفضل-جهد — فشل الإرسال لا يفشل القرار الإداري أبدًا. */
+  const outcome = await decideReport(db(ctx), reportId, result, note, auth.identityId, nowMs(), notice =>
+    pushMarketNoticeAfterInsert(db(ctx), ctx.env, notice),
+  );
   await audit(
     db(ctx),
     {

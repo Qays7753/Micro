@@ -18,6 +18,7 @@
  */
 
 import type { Db } from "../db/db.ts";
+import type { MarketPushNotice } from "../application/market/noticePush.ts";
 
 /** الحد الأدنى من الإعلانات المقبولة للترقية (§17.3). */
 export const TRUST_REQUIRED_ACCEPTED = 3;
@@ -123,20 +124,37 @@ export function trustStatementsOf(db: Db, pre: TrustPrecompute, now: number): Re
 }
 
 /** إعادة حساب الثقة — الترقية تُبلغ، والرجوع يخفض بلا تنبيه (9.1).
- * `forceDowngrade` (أمر 1.6/SYS-62): قرار مخفّض صريح (رفض المراجعة اللاحقة). */
+ * `forceDowngrade` (أمر 1.6/SYS-62): قرار مخفّض صريح (رفض المراجعة اللاحقة).
+ * أمر ما قبل الإطلاق (امتداد SYS-02): onNotified يُستدعى عند إدراج تنبيه
+ * الترقية فعليًا فقط (بيان الإدراج الثاني — حسم ON CONFLICT بلا تكرار). */
 export async function recomputeTrust(
   db: Db,
   vendorId: string,
   now: number,
   options: { forceDowngrade?: boolean } = {},
+  onNotified?: (notice: MarketPushNotice) => void,
 ): Promise<TrustRecomputeResult> {
   const pre = await trustPrecomputeOf(db, vendorId, now, options);
   if (!pre.changed) {
     return { trustLevel: pre.current, changed: false, promoted: false };
   }
   const statements = trustStatementsOf(db, pre, now);
-  for (const statement of statements) {
-    await statement.run();
+  /* البيان الأول تحديث المستوى دائمًا؛ والثاني — عند الترقية وحدها —
+   * إدراج تنبيه 9.1 بـON CONFLICT DO NOTHING: لا جسر إلا إن أُدرج فعلًا. */
+  let promotionInserted = false;
+  for (const [index, statement] of statements.entries()) {
+    const result = await statement.run();
+    if (index === 1) {
+      promotionInserted = Number(result.meta?.changes ?? 0) > 0;
+    }
+  }
+  if (pre.promoted && promotionInserted && onNotified !== undefined) {
+    onNotified({
+      identityId: pre.identityId,
+      kind: "attention_promotion",
+      params: {},
+      listingId: null,
+    });
   }
   return { trustLevel: pre.target, changed: true, promoted: pre.promoted };
 }
