@@ -62,6 +62,12 @@
       "reason": "أمر المالك 23/12/2026 يطلب تنفيذ سياسة الصور على فرع fix/image-policy-2026-12 من origin/main المحدّث، فرع وPR منفصلان بلا دمج."
     },
     {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-24",
+      "actor": "zai-image-policy-executor",
+      "reason": "بدء التنفيذ: استعادة الصور الثماني من تاريخ main وتحديث الحارس واختباره."
+    },
+    {
       "status": "IN_REVIEW",
       "changed_at": "2026-12-24",
       "actor": "zai-image-policy-executor",
