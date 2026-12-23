@@ -107,6 +107,12 @@ export function planCancelOperation(input: CancelOperationInput): OperationPlan 
           AND status = ${"active"} AND reversed_by_operation_id IS NULL
         RETURNING id`) as unknown[];
       if (updated.length === 0) reject("E-AMOUNT");
+      /* أمر مواعيد الدفع (الجزء 3 — PS-7): عكس العملية أو حذفها يعيد
+       * الدفعة التي أغلقتها إلى open — إلغاء مصروف أغلق دفعة يجعلها
+       * مستحقة من جديد (لا يُمس المدفوع المرتبط بعمليات قائمة). */
+      await context.tx`
+        UPDATE payment_occurrence SET status = 'open', operation_id = NULL
+        WHERE project_id = ${ctx.projectId} AND operation_id = ${operationId} AND status = 'paid'`;
     },
     // The settled-figure validation on the FINAL state (INV-2) — a
     // cancellation that would break a settled figure rolls back entirely.

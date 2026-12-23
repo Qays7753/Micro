@@ -82,6 +82,9 @@ interface OriginalOperation {
   balanceLineId: string | null;
   counterpartyName: string | null;
   category: string | null;
+  /** الجزء 3 (PS-7): مرجع الدفعة الذي حملته نية الأصل إن أغلق دفعة —
+   * يُحقن في المدخلات المصحَّحة فتتبع الدفعة الإصدار الحالي. */
+  paymentOccurrence: { scheduleId: string; dueOn: string } | undefined;
 }
 
 /** §5's correctable kinds whose planners exist — the corrected operation
@@ -109,7 +112,7 @@ const CORRECTABLE_PLANNERS: Readonly<Record<string, (input: never) => OperationP
 async function loadOriginal(tx: TxQuery, projectId: string, operationId: string): Promise<OriginalOperation> {
   const rows = (await tx`
     SELECT id, kind, effective_on::text AS effective_on, box_id, sale_id, balance_line_id,
-           counterparty_name, category, status, reversed_by_operation_id
+           counterparty_name, category, status, reversed_by_operation_id, payload
     FROM operation WHERE project_id = ${projectId} AND id = ${operationId}`) as Array<{
     id: string;
     kind: string;
@@ -121,6 +124,7 @@ async function loadOriginal(tx: TxQuery, projectId: string, operationId: string)
     category: string | null;
     status: string;
     reversed_by_operation_id: string | null;
+    payload: unknown;
   }>;
   const row = rows[0];
   // An unknown id, an already-reversed version or an already-replaced
@@ -129,6 +133,25 @@ async function loadOriginal(tx: TxQuery, projectId: string, operationId: string)
   if (row === undefined || row.status !== "active" || row.reversed_by_operation_id !== null) {
     reject("E-AMOUNT");
   }
+  /* العمود json يعود سلسلة من مشغّل postgres — يُحلَّل هنا (فاشلًا مغلقًا
+   * إلى undefined: حمولة غريبة لا معنى لها لمرجع الدفعة). */
+  const rawPayload: unknown = row!.payload;
+  const payload =
+    typeof rawPayload === "string"
+      ? (() => {
+          try {
+            const parsed: unknown = JSON.parse(rawPayload);
+            return parsed !== null && typeof parsed === "object"
+              ? (parsed as { paymentOccurrence?: { scheduleId?: unknown; dueOn?: unknown } })
+              : undefined;
+          } catch {
+            return undefined;
+          }
+        })()
+      : rawPayload !== null && typeof rawPayload === "object"
+        ? (rawPayload as { paymentOccurrence?: { scheduleId?: unknown; dueOn?: unknown } })
+        : undefined;
+  const occurrence = payload?.paymentOccurrence;
   return {
     id: String(row!.id),
     kind: String(row!.kind),
@@ -138,6 +161,12 @@ async function loadOriginal(tx: TxQuery, projectId: string, operationId: string)
     balanceLineId: row!.balance_line_id,
     counterpartyName: row!.counterparty_name,
     category: row!.category,
+    paymentOccurrence:
+      occurrence !== undefined &&
+      typeof occurrence.scheduleId === "string" &&
+      typeof occurrence.dueOn === "string"
+        ? { scheduleId: occurrence.scheduleId, dueOn: occurrence.dueOn }
+        : undefined,
   };
 }
 
@@ -286,6 +315,11 @@ function subInputsOf(
     subInputs.balanceLineId = original.balanceLineId;
   }
   injectOriginalCounterparty(original, inputs, subInputs);
+  /* الجزء 3 (PS-7): مرجع الدفعة الذي أغلقه الأصل يرافق المدخلات المصحَّحة
+   * إن لم ترسلها — فتتبع الدفعة الإصدار الحالي بعد إعادة الفتح أعلاه. */
+  if (original.kind === "OP-EXPENSE" && original.paymentOccurrence !== undefined) {
+    subInputs.paymentOccurrence = original.paymentOccurrence;
+  }
   return subInputs;
 }
 
@@ -373,6 +407,28 @@ function requireCorrectionTarget(input: CorrectInput): {
   return { operationId: input.operationId, inputs: input.inputs as Record<string, unknown> };
 }
 
+/** أمر مواعيد الدفع (الجزء 3 — PS-7 مع التصحيح): عكس الأصل يعيد الدفعة
+ * التي أغلقها إلى open، ثم يعيد مصحَّح العمليات إغلاقها (إن كان لا يزال
+ * يدفع) بمعرّف التصحيح — الإصدار الحالي — فتتبع الدفعة آخر نسخة، والمبلغ
+ * يُحدَّث بالمبلغ المصحَّح. تصحيح إلى آجل لا يعيد الإغلاق فتبقى الدفعة
+ * مفتوحة (لم يُدفع شيء). */
+function reopenThenFollowOccurrences(
+  tx: TxQuery,
+  ctx: { projectId: string },
+  originalOperationId: string,
+  correctionId: string,
+  subPlan: OperationPlan | undefined,
+): Promise<void> {
+  return (async () => {
+    await tx`
+      UPDATE payment_occurrence SET status = 'open', operation_id = NULL
+      WHERE project_id = ${ctx.projectId} AND operation_id = ${originalOperationId} AND status = 'paid'`;
+    if (subPlan?.extraWrites !== undefined) {
+      await subPlan.extraWrites({ tx, operationId: correctionId, entryIds: [] });
+    }
+  })();
+}
+
 /** Plan OP-CORRECT (the generic edit): reversal-and-repost in ONE atomic
  * operation over the M2.4 handler. */
 export function planCorrect(input: CorrectInput): OperationPlan {
@@ -413,6 +469,8 @@ export function planCorrect(input: CorrectInput): OperationPlan {
           AND status = ${"active"} AND reversed_by_operation_id IS NULL
         RETURNING id`) as unknown[];
       if (updated.length === 0) reject("E-AMOUNT");
+      /* PS-7 (أعلاه): الدفعة تُفتح ثم تتبع الإصدار الحالي إن كان لا يزال يدفع. */
+      await reopenThenFollowOccurrences(tx, ctx, operationId, correctionId, subPlan);
     },
     // The correction's SECOND phase: the corrected operation's planner sees
     // the POST-REVERSAL state (T52); the handler writes what it returns.

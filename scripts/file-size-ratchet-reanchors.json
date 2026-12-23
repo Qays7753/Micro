@@ -13927,6 +13927,25 @@
       "trigger": "new-file-enters-band rule — M5.8/M5.9/M5.11 establishment measured 0->428 nbLOC"
     },
     {
+      "id": "doc046-2026-12-24-correct-payments",
+      "date": "2026-12-24",
+      "path": "src/domain/manage/operations/correct.ts",
+      "from": {
+        "nbLoc": 428,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 485,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046): PS-7 مع التصحيح: قراءة حمولة الأصل (مرجع الدفعة) وحقنه في المدخلات المصحَّحة، وإعادة الفتح ثم إتباع الإصدار الحالي — الدفعة تتبع آخر نسخة بمعرّفها ومبلغها المصحَّح.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 3 من الأمر (DOC-046)",
+        "trigger": "تنفيذ الجزء 3 (مواعيد الدفع) على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
       "id": "arch007-2026-11-28-m59-door-baseline",
       "date": "2026-11-28",
       "path": "scripts/application-door-surfaces-baseline.json",
@@ -14123,6 +14142,25 @@
       }
     },
     {
+      "id": "doc046-2026-12-24-writes-payments",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 600,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046): كتابات مواعيد الدفع الخمس (إنشاء وتعديل وإيقاف وتخطٍ وتأريخ خط) بنمط المنتجات R-17، ومعامل paymentOccurrence في recordExpense (PS-3/PS-4) — عامل رفيع بلا منطق.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 3 من الأمر (DOC-046)",
+        "trigger": "تنفيذ الجزء 3 (مواعيد الدفع) على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
       "id": "arch007-2026-11-29-postexec-opcollectpage",
       "date": "2026-11-29",
       "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
@@ -14255,6 +14293,25 @@
       "authorization": {
         "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 2 من الأمر",
         "trigger": "تنفيذ الجزء 2 على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
+      "id": "doc046-2026-12-24-shapes-payments",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 515,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046): أنواع مواعيد الدفع (PaymentSchedule وPaymentDatesResponse وصفوفها ورأسها واقتراح PS-11) — عقد HTTP حرفي فوق نقاط القراءة والكتابة الجديدة؛ مصدَّرة عبر باب api بأساس الأبواب بنفس الـPR.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 3 من الأمر (DOC-046)",
+        "trigger": "تنفيذ الجزء 3 (مواعيد الدفع) على feat/manage-finance-orders",
         "ocRef": "DOC-046"
       }
     },
@@ -19807,6 +19864,25 @@
         "ownerReview": "Owner pre-launch order docs/system/orders/pre-launch-fixes.md Part 4.6 (22/12/2026) — wiring the two new personal-security routes; this entry is part of the 4.6 push",
         "trigger": "docs/system/orders/pre-launch-fixes.md §الجزء 4.6",
         "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "doc046-2026-12-24-routes-payments",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 443,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046): تسجيل عائلة مسارات مواعيد الدفع الجديدة registerManageV2PaymentRoutes — سطرا استيراد واستدعاء.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 3 من الأمر (DOC-046)",
+        "trigger": "تنفيذ الجزء 3 (مواعيد الدفع) على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
       }
     },
     {

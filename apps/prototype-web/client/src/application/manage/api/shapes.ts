@@ -286,6 +286,76 @@ export interface OrdersCalendarResponse {
   }>;
 }
 
+/** موعد دفع (أمر المنطق 22/12 — الجزء 3، مواصفة المنطق §2.3): بيانات
+ *  عادية تُعدَّل (R-17) — لا عملية ولا قيد (PS-2). */
+export interface PaymentSchedule {
+  scheduleId: string;
+  name: string;
+  amountFils: number;
+  firstDueOn: string;
+  repeat: "none" | "monthly";
+  category: string;
+  stoppedOn: string | null;
+}
+
+/** سطر «مواعيد الدفع» (§2.2): موعد أو دين مؤرَّخ — المجموعة تُحسب من
+ *  التاريخ ولا تُخزَّن (§2.4). */
+export interface PaymentDatesRow {
+  source: "schedule" | "debt";
+  name: string;
+  dueOn: string;
+  amountFils: number;
+  amountText: string;
+  bucket: "overdue" | "this_week" | "later_this_month" | "next_month";
+  scheduleId?: string;
+  repeat?: "none" | "monthly";
+  category?: string;
+  lineId?: string;
+  kind?: string;
+}
+
+/** رأس صفحة المواعيد (§2.5): الرصيد و«عليك حتى» و«يبقى بعدها» — يُحسب
+ *  في وحدة القراءة لا في الواجهة؛ صندوق مجهول يخفي الرصيد والباقي (L10). */
+export interface PaymentDatesHeader {
+  today: string;
+  monthEnd: string;
+  monthEndText: string;
+  balanceFils: number | null;
+  balanceText: string | null;
+  dueUntilMonthEndFils: number;
+  dueUntilMonthEndText: string;
+  remainsAfterFils: number | null;
+  remainsAfterText: string | null;
+  negative: boolean;
+  unknownBalance: boolean;
+}
+
+/** جواب GET /api/manage-v2/payment-dates. */
+export interface PaymentDatesResponse {
+  header: PaymentDatesHeader;
+  rows: PaymentDatesRow[];
+  /** §2.6: الموعد الشهري الذي فاتت منه عدة دفعات — سؤال واحد مجمّع. */
+  overdueScheduleGroups: Array<{
+    scheduleId: string;
+    name: string;
+    category: string;
+    missedCount: number;
+    missed: Array<{ dueOn: string; amountFils: number; amountText: string }>;
+  }>;
+}
+
+/** PS-11: «موعداً مفتوحاً مقترحاً» — دفعة مفتوحة بالتصنيف نفسه خلال
+ *  10 أيام؛ خيار غير محدد في النموذج ولا إغلاق تلقائي. */
+export interface ExpenseOccurrenceSuggestion {
+  occurrence: {
+    scheduleId: string;
+    name: string;
+    dueOn: string;
+    amountFils: number;
+    amountText: string;
+  } | null;
+}
+
 /** تفاصيل الطلب (M5.3 — P-21): الطلب وبنوده وتوصيله وسجله المالي. */
 export interface SaleDetailsResponse {
   sale: {
