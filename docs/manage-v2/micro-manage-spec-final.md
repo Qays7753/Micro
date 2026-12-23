@@ -694,6 +694,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | l.cancelled_op | ملغاة |
 | l.incomplete | بيانات غير مكتملة |
 | l.unknown_balance | غير معروف حتى المطابقة |
+| l.loading | جارٍ التحميل… |
 
 ### 10.4 Reconciliation
 | Key | Arabic |
