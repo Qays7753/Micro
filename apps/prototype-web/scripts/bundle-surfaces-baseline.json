@@ -16,30 +16,30 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "da4f3825",
+        "head": "1378cc96",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 6.5 (23/12/2026، أمر المالك — SYS-58/49/92): نمو مقيس مباشرة على رأس الكود da4f3825 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): ملكية عنوان الصفحة وجملة الحقيقة حسب السياق وتسمية «الإشعارات» — معظمها في شظية الدخول (navigation): الدخول 138,281 → 138,710 خاماً و41,406 → 41,625 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الكسولة 1,237,141 → 1,237,158 خاماً (+17) و375,791 → 375,825 gzipNorm؛ المسبق 2,317,963 → 2,318,409 محلياً و2,318,053 → 2,318,499 سحابياً (+90 هوية البناء كالسابق)؛ الإقلاع والعامل بلا تغيير؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.6 (23/12/2026، أمر المالك — SYS-46/47/93): نمو مقيس مباشرة على رأس الكود 1378cc96 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): مكوّن التحميل الواحد LoadingState شظية كسولة مشتركة جديدة — الكسولة 1,237,158 → 1,238,195 خاماً (+1,037) و375,825 → 376,219 gzipNorm والعدد 167 → 168 (شظية LoadingState)؛ المسبق 2,318,409 → 2,319,546 محلياً و2,318,499 → 2,319,636 سحابياً (+90 هوية البناء كالسابق) والعدد 223 → 224؛ زمن تشغيل العامل 32,792 → 32,846 (+54 ببيان المسبق الجديد)؛ الدخول 138,710 → 138,810 خاماً و41,625 → 41,679 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع بلا تغيير؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1237158,
-        "lazyGzipNormTotal": 375825,
-        "swRuntimeRawTotal": 32792,
-        "entryRawBytes": 138710,
-        "entryGzipNormBytes": 41625,
-        "lazyJsCount": 167,
+        "lazyRawTotal": 1238195,
+        "lazyGzipNormTotal": 376219,
+        "swRuntimeRawTotal": 32846,
+        "entryRawBytes": 138810,
+        "entryGzipNormBytes": 41679,
+        "lazyJsCount": 168,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 223,
+        "precacheEntryCount": 224,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2318409
+        "precacheBytesTotal": 2319546
       },
       "counts": {
-        "lazyJsCount": 167,
+        "lazyJsCount": 168,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 223,
+        "precacheEntryCount": 224,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -51,30 +51,30 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "da4f3825",
+        "head": "1378cc96",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 6.5 (23/12/2026، أمر المالك — SYS-58/49/92): نمو مقيس مباشرة على رأس الكود da4f3825 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): ملكية عنوان الصفحة وجملة الحقيقة حسب السياق وتسمية «الإشعارات» — معظمها في شظية الدخول (navigation): الدخول 138,281 → 138,710 خاماً و41,406 → 41,625 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الكسولة 1,237,141 → 1,237,158 خاماً (+17) و375,791 → 375,825 gzipNorm؛ المسبق 2,317,963 → 2,318,409 محلياً و2,318,053 → 2,318,499 سحابياً (+90 هوية البناء كالسابق)؛ الإقلاع والعامل بلا تغيير؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.6 (23/12/2026، أمر المالك — SYS-46/47/93): نمو مقيس مباشرة على رأس الكود 1378cc96 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): مكوّن التحميل الواحد LoadingState شظية كسولة مشتركة جديدة — الكسولة 1,237,158 → 1,238,195 خاماً (+1,037) و375,825 → 376,219 gzipNorm والعدد 167 → 168 (شظية LoadingState)؛ المسبق 2,318,409 → 2,319,546 محلياً و2,318,499 → 2,319,636 سحابياً (+90 هوية البناء كالسابق) والعدد 223 → 224؛ زمن تشغيل العامل 32,792 → 32,846 (+54 ببيان المسبق الجديد)؛ الدخول 138,710 → 138,810 خاماً و41,625 → 41,679 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع بلا تغيير؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1237158,
-        "lazyGzipNormTotal": 375825,
-        "swRuntimeRawTotal": 32792,
-        "entryRawBytes": 138710,
-        "entryGzipNormBytes": 41625,
-        "lazyJsCount": 167,
+        "lazyRawTotal": 1238195,
+        "lazyGzipNormTotal": 376219,
+        "swRuntimeRawTotal": 32846,
+        "entryRawBytes": 138810,
+        "entryGzipNormBytes": 41679,
+        "lazyJsCount": 168,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 223,
+        "precacheEntryCount": 224,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2318499
+        "precacheBytesTotal": 2319636
       },
       "counts": {
-        "lazyJsCount": 167,
+        "lazyJsCount": 168,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 223,
+        "precacheEntryCount": 224,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -86,30 +86,30 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "da4f3825",
+        "head": "1378cc96",
         "date": "2026-12-23",
-        "method": "أمر ما قبل الإطلاق — الجزء 6.5 (23/12/2026، أمر المالك — SYS-58/49/92): نمو مقيس مباشرة على رأس الكود da4f3825 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): ملكية عنوان الصفحة وجملة الحقيقة حسب السياق وتسمية «الإشعارات» — معظمها في شظية الدخول (navigation): الدخول 138,281 → 138,710 خاماً و41,406 → 41,625 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الكسولة 1,237,141 → 1,237,158 خاماً (+17) و375,791 → 375,825 gzipNorm؛ المسبق 2,317,963 → 2,318,409 محلياً و2,318,053 → 2,318,499 سحابياً (+90 هوية البناء كالسابق)؛ الإقلاع والعامل بلا تغيير؛ لا سقف ولا تسامح رُفع."
+        "method": "أمر ما قبل الإطلاق — الجزء 6.6 (23/12/2026، أمر المالك — SYS-46/47/93): نمو مقيس مباشرة على رأس الكود 1378cc96 ببناء محلي طازج (identity=null) وببناء هوية محاكاة (40-hex عبر GITHUB_SHA) لgithub-actions وcloudflare-pages ومقفول بنفس الدفعة (feat ثم chore): مكوّن التحميل الواحد LoadingState شظية كسولة مشتركة جديدة — الكسولة 1,237,158 → 1,238,195 خاماً (+1,037) و375,825 → 376,219 gzipNorm والعدد 167 → 168 (شظية LoadingState)؛ المسبق 2,318,409 → 2,319,546 محلياً و2,318,499 → 2,319,636 سحابياً (+90 هوية البناء كالسابق) والعدد 223 → 224؛ زمن تشغيل العامل 32,792 → 32,846 (+54 ببيان المسبق الجديد)؛ الدخول 138,710 → 138,810 خاماً و41,625 → 41,679 gzip (مقيساً فقط — سقفه ملكية check-bundle-budget)؛ الإقلاع بلا تغيير؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1237158,
-        "lazyGzipNormTotal": 375825,
-        "swRuntimeRawTotal": 32792,
-        "entryRawBytes": 138710,
-        "entryGzipNormBytes": 41625,
-        "lazyJsCount": 167,
+        "lazyRawTotal": 1238195,
+        "lazyGzipNormTotal": 376219,
+        "swRuntimeRawTotal": 32846,
+        "entryRawBytes": 138810,
+        "entryGzipNormBytes": 41679,
+        "lazyJsCount": 168,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 223,
+        "precacheEntryCount": 224,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2318499
+        "precacheBytesTotal": 2319636
       },
       "counts": {
-        "lazyJsCount": 167,
+        "lazyJsCount": 168,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 223,
+        "precacheEntryCount": 224,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
