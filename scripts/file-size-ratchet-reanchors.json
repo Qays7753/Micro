@@ -20321,6 +20321,63 @@
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.7 و§0.3",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "prelaunch-6-8-2026-12-23-delivery-ar-serving-label",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1500,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.8 (SYS-57/59): مفتاح «d13.serving_label» لمحافظات الخدمة في ورقة «منطقتي»؛ 1499 → 1500 فوق ترخيص 6.6.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.8) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.8 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-8-2026-12-23-delivery-keys-serving-label",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1452,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.8 (SYS-57/59): مفتاح «d13.serving_label»؛ 1451 → 1452 فوق ترخيص 6.6.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.8) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.8 و§0.3",
+        "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "prelaunch-6-8-2026-12-23-driver-profile-serving-editor",
+      "date": "2026-12-23",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverProfilePage.tsx",
+      "from": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 438,
+        "band": "WATCH"
+      },
+      "reason": "أمر ما قبل الإطلاق 6.8 (SYS-57/59): محرر محافظات الخدمة في ورقة «منطقتي» — اختيار صريح من القائمة المسموحة بلا تغيير تلقائي؛ 411 → 438 فوق ترخيص 6.6.",
+      "authorization": {
+        "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.8) — هذا المدخل جزء من نفس الـPR",
+        "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.8 و§0.3",
+        "ocRef": "OPS-013"
+      }
     }
   ]
 }
