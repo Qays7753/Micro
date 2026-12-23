@@ -63,7 +63,7 @@ export type ExpenseSource = "cash" | "account" | "personal";
 /** أمر مواعيد الدفع (الجزء 3 — PS-3/PS-4/PS-11): الدفعة التي يغلقها هذا
  * المصروف إن اختارها المستخدم في النموذج — مرجعها (الموعد، تاريخ
  * الاستحقاق) وهو مفتاح التفرد في payment_occurrence. */
-export interface ExpensePaymentOccurrence {
+interface ExpensePaymentOccurrence {
   scheduleId: unknown;
   dueOn: unknown;
 }

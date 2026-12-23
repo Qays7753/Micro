@@ -32,9 +32,9 @@ import { reject, requireName, requirePositiveFils } from "./operations/support.j
 export type PaymentRepeat = "none" | "monthly";
 
 /** فئات الموعد (R-10 كما يقدمها نموذج المصروف — بلا sale_delivery). */
-export type PaymentCategory = Exclude<ExpenseCategory, "sale_delivery">;
+type PaymentCategory = Exclude<ExpenseCategory, "sale_delivery">;
 
-export const PAYMENT_CATEGORIES: readonly PaymentCategory[] = [
+const PAYMENT_CATEGORIES: readonly PaymentCategory[] = [
   "materials_packaging",
   "utilities",
   "gas",
@@ -46,7 +46,7 @@ export const PAYMENT_CATEGORIES: readonly PaymentCategory[] = [
   "other",
 ];
 
-export function isPaymentCategory(value: string): value is PaymentCategory {
+function isPaymentCategory(value: string): value is PaymentCategory {
   return (PAYMENT_CATEGORIES as readonly string[]).includes(value);
 }
 
