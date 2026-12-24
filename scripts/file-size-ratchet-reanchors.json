@@ -11043,6 +11043,25 @@
       }
     },
     {
+      "id": "image-policy-2026-12-23-spec-reference-images",
+      "date": "2026-12-23",
+      "path": "scripts/check-image-policy.mjs",
+      "from": {
+        "nbLoc": 164,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 206,
+        "band": "NORMAL"
+      },
+      "reason": "قرار المالك 23/12/2026 (docs/system/orders/image-policy-2026-12-23.md — D-042): استثناء صور المرجع التطويري من قرار 01/10/2026 — قاعدتان محصورتان بمجلدي المواصفات (docs/ask/spec-2026-12/ وdocs/manage-v2/spec-2026-12/) مع سبب مؤرخ لكل منهما وتعليق رأس مؤرخ بالقرار، والعدد 50 → 58 (استعادة 7 صور اسأل + صورة التقويم)؛ لقطة التحليل العابرة خارج مجلدات المواصفات تبقى ممنوعة.",
+      "authorization": {
+        "ownerReview": "قرار المالك 23/12/2026 (docs/system/orders/image-policy-2026-12-23.md): صور المرجع التطويري تبقى داخل مجلد المواصفة؛ الفرق مرجع مخطط له مقابل لقطة تحليل عابرة",
+        "trigger": "تنفيذ أمر سياسة الصور على fix/image-policy-2026-12 — حارس سياسة الصور يشترط قرار مالك موثق في نفس الـPR لتغيير خط الأساس",
+        "ocRef": "DOC-045"
+      }
+    },
+    {
       "id": "doc040-2026-11-14-m3-profile-manage-online",
       "date": "2026-11-14",
       "path": "apps/prototype-web/client/src/pages/Profile.tsx",
