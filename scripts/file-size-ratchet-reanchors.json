@@ -20492,6 +20492,44 @@
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.8 و§0.3",
         "ocRef": "OPS-013"
       }
+    },
+    {
+      "id": "doc46-b3-2026-12-24-bundle-surfaces-baseline-annotation",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 149,
+        "band": "NORMAL"
+      },
+      "reason": "أمر 24/12 (الجزء B3): سطر توثيق واحد أضافه f6ebd0a5 إلى مصفوفة annotations بملف أسطح الحزمة — مدخل DOC-046 (الجزء 3): إعادة إرساء ثلاثية البيئة (محلي وهويتا محاكاة) لنمو مقصود +21 بايت كسولة خاماً (طبقة عميل مواعيد الدفع: دوال القراءة والكتابة ومعامل paymentOccurrence) و+212 محلياً/+302 سحابياً مسبقة (نفس الطبقة مع نص E-OCCURRENCE-STATE ودومين payments)؛ لا سقف ولا تسامح رُفع والعدادات بلا تغيير (168 كسولة/224 مسبقة/3 عامل). النمو توثيقُ الإرساء المطلوبَ بروتوكول الأسطح نفسه لا كوداً — والقيمة المقيسة عند 2a5afaf4 مؤرَّشة في البيئات الثلاث.",
+      "authorization": {
+        "ownerReview": "أمر المالك 24/12/2026 (docs/system/orders/main-flake-and-finance-part2-3-2026-12-24.md §الجزء B/حارس الحجم) — هذا المدخل جزء من نفس الـPR (#463)",
+        "trigger": "فشل CI عند f6ebd0a5: file-size-ratchet FAIL — [within-band-growth] bundle-surfaces-baseline.json: 108 -> 149 nbLOC",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
+      "id": "doc46-b3-2026-12-24-shapes-needs-you",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 518,
+        "band": "WATCH"
+      },
+      "reason": "أمر 24/12 (الجزء B2/§2.7 «يحتاجك»): ثلاثة أسطر في نوع جواب payment-dates لجهة العميل — حقل needsYou من صفوف الموعد المفتوحة قبل موعدها بثلاثة أيام فأقل حتى الدفع أو التخطي، مع تعليقه؛ مرآة أنواع الخادم (paymentDatesRead.ts) وأنواع تُمحى في البناء فلا أثر لها على أسطح الحزمة؛ فوق تغطية doc46-2026-12-24-shapes-payments (421→515).",
+      "authorization": {
+        "ownerReview": "أمر المالك 24/12/2026 (docs/system/orders/main-flake-and-finance-part2-3-2026-12-24.md §B2 — «إن كان ناقصاً فكمّله الآن») — هذا المدخل جزء من نفس الـPR (#463)",
+        "trigger": "إكمال §2.7 «يحتاجك» في قراءة مواعيد الدفع",
+        "ocRef": "DOC-046"
+      }
     }
   ]
 }
