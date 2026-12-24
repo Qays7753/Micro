@@ -60,6 +60,14 @@ export type ExpensePayment = { type: "full" } | { type: "credit" } | { type: "pa
  * which passes through the cash box (R-18). */
 export type ExpenseSource = "cash" | "account" | "personal";
 
+/** أمر مواعيد الدفع (الجزء 3 — PS-3/PS-4/PS-11): الدفعة التي يغلقها هذا
+ * المصروف إن اختارها المستخدم في النموذج — مرجعها (الموعد، تاريخ
+ * الاستحقاق) وهو مفتاح التفرد في payment_occurrence. */
+interface ExpensePaymentOccurrence {
+  scheduleId: unknown;
+  dueOn: unknown;
+}
+
 export interface ExpenseInput extends OperationContextInput {
   amountFils: unknown;
   deliveryCostFils?: unknown;
@@ -69,6 +77,9 @@ export interface ExpenseInput extends OperationContextInput {
   supplierName?: unknown;
   effectiveOn?: unknown;
   note?: unknown;
+  /** الجزء 3 (PS-3): «دفعت» من صفحة المواعيد أو اختيار PS-11 — يُغلق
+   * الدفعة داخل معاملة العملية نفسها (PS-4). */
+  paymentOccurrence?: ExpensePaymentOccurrence;
 }
 
 /** The validated expense: every field confirmed, defaults applied. */
@@ -85,6 +96,21 @@ interface ExpenseForm {
   supplierName: string | undefined;
   effectiveOn: string;
   note: string | undefined;
+  /** الجزء 3 (PS-3): الدفعة التي يغلقها الحفظ — (موعد، استحقاق) مُتحقّقان،
+   * أو undefined حين لا يُغلق شيئاً. */
+  paymentOccurrence: { scheduleId: string; dueOn: string } | undefined;
+}
+
+/** PS-3: مرجع الدفعة — معرّف موعد نصي وتاريخ محلي صالح، أو undefined. */
+function requirePaymentOccurrence(
+  input: ExpensePaymentOccurrence | undefined,
+): { scheduleId: string; dueOn: string } | undefined {
+  if (input === undefined || input === null) return undefined;
+  if (input === null || typeof input !== "object") reject("E-AMOUNT");
+  const { scheduleId, dueOn } = input as { scheduleId?: unknown; dueOn?: unknown };
+  if (typeof scheduleId !== "string" || scheduleId.length === 0) reject("E-AMOUNT");
+  if (typeof dueOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dueOn)) reject("E-AMOUNT");
+  return { scheduleId, dueOn };
 }
 
 /** R-10 as the expense form offers it: every category but `sale_delivery`. */
@@ -165,6 +191,7 @@ function validateExpense(input: ExpenseInput, today: string): ExpenseForm {
     supplierName: requireSupplierName(input.supplierName, payment),
     effectiveOn: requireEffectiveOn(input.effectiveOn, today),
     note: requireNote(input.note),
+    paymentOccurrence: requirePaymentOccurrence(input.paymentOccurrence),
   };
 }
 
@@ -278,6 +305,7 @@ export function planExpense(input: ExpenseInput): OperationPlan {
     supplierName: form.supplierName,
     effectiveOn: form.effectiveOn,
     note: form.note,
+    ...(form.paymentOccurrence === undefined ? {} : { paymentOccurrence: form.paymentOccurrence }),
   };
   const write: OperationWritePlan = {
     projectId: ctx.projectId,
@@ -298,9 +326,21 @@ export function planExpense(input: ExpenseInput): OperationPlan {
   // Only a box the payment actually LEFT can end below zero: personal money
   // nets to zero on the cash box (Q10 then Q8/Q7 of the same amount).
   const paidFromBox = form.source === "cash" || form.source === "account";
+  /* الجزء 3 (PS-4/PS-5): حفظ العملية وإغلاق الدفعة في معاملة واحدة —
+   * extraWrites داخل معاملة المعالج نفسها بعد الكتابات القياسية. الدفعة
+   * تُغلق بالمبلغ المدفوع فعلاً (full: الإجمالي؛ partial: المدفوع)، ولا
+   * تُغلق شيئاً في الآجل (لم يُدفع بعد شيء فتبقى الدفعة مفتوحة). */
+  const closesOccurrence = form.paymentOccurrence !== undefined && form.payment.type !== "credit";
   return {
     write,
     loadState: expenseLoadState(ctx.projectId, form, write),
+    ...(closesOccurrence
+      ? {
+          extraWrites: expenseOccurrenceClose(ctx.projectId, form, () =>
+            form.payment.type === "partial" ? form.payment.paidFils : form.totalFils,
+          ),
+        }
+      : {}),
     ...(paidFromBox
       ? {
           resultData: async ({ tx }: { tx: TxQuery }) => {
@@ -309,5 +349,49 @@ export function planExpense(input: ExpenseInput): OperationPlan {
           },
         }
       : {}),
+  };
+}
+
+/** PS-4/PS-5: إغلاق الدفعة داخل معاملة العملية — تحقق أن الموعد من هذا
+ * المشروع ولم يُوقف قبل الاستحقاق وأن التاريخ ليس قبل أول استحقاق (إن لم
+ * تكن الدفعة مجسَّدة)، ثم upsert بالمفتاح (الموعد، الاستحقاق) إلى paid
+ * بمعرّف هذه العملية. دفعة غير مفتوحة (دُفعت من قبل) = E-OCCURRENCE-STATE
+ * فاشل مغلق — يتراجع كل شيء (R-12). */
+function expenseOccurrenceClose(
+  projectId: string,
+  form: ExpenseForm,
+  paidFilsOf: () => number,
+): (context: { tx: TxQuery; operationId: string; entryIds: string[] }) => Promise<void> {
+  const occurrence = form.paymentOccurrence!;
+  return async ({ tx, operationId }) => {
+    const schedules = (await tx`
+      SELECT first_due_on::text AS first_due_on, stopped_on::text AS stopped_on
+      FROM payment_schedule
+      WHERE id = ${occurrence.scheduleId} AND project_id = ${projectId}`) as Array<{
+      first_due_on: string;
+      stopped_on: string | null;
+    }>;
+    const schedule = schedules[0];
+    if (
+      schedule === undefined ||
+      occurrence.dueOn < schedule.first_due_on ||
+      (schedule.stopped_on !== null && occurrence.dueOn > schedule.stopped_on)
+    ) {
+      reject("E-OCCURRENCE-STATE");
+    }
+    const paidFils = paidFilsOf();
+    const closed = (await tx`
+      INSERT INTO payment_occurrence (id, schedule_id, project_id, due_on, amount_minor, status, operation_id)
+      VALUES (${crypto.randomUUID()}, ${occurrence.scheduleId}, ${projectId}, ${occurrence.dueOn},
+              ${paidFils}, 'paid', ${operationId})
+      ON CONFLICT (schedule_id, due_on) DO UPDATE SET
+        status = 'paid', amount_minor = ${paidFils}, operation_id = ${operationId}
+      WHERE payment_occurrence.status = 'open' AND payment_occurrence.project_id = ${projectId}
+      RETURNING id`) as unknown[];
+    if (closed.length === 0) {
+      /* الصف موجود وليس مفتوحاً (دُفعت من قبل)، أو الموعد ليس من هذا
+       * المشروع (شرط project_id في ذراع التحديث) — لا إغلاق صامت. */
+      reject("E-OCCURRENCE-STATE");
+    }
   };
 }

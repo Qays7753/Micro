@@ -168,6 +168,11 @@ export function registerManageV2Routes(router: ApiRouter): void {
           supplierName: body.supplierName,
           effectiveOn: body.effectiveOn,
           note: body.note,
+          /* الجزء 3 (PS-3/PS-4): مرجع الدفعة من «دفعت» أو اختيار PS-11 —
+           * يُغلق داخل معاملة العملية نفسها. */
+          ...(body.paymentOccurrence === undefined
+            ? {}
+            : { paymentOccurrence: body.paymentOccurrence as never }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));

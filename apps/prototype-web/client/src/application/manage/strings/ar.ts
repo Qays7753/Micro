@@ -295,6 +295,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "E-FUTURE-DATE": "لا يمكن تسجيل حركة مالية بتاريخ مستقبلي",
   "E-BOX-LIMIT": "الحد الأقصى صندوقان",
   "E-BOX-STATE": "هذا الصندوق غير متاح",
+  "E-OCCURRENCE-STATE": "هذه الدفعة لم تعد مفتوحة. حدّث الصفحة وحاول من جديد",
   "E-LINES-LOCKED": "لا يمكن تعديل البنود بعد التسليم. يمكنك تعديل السعر فقط",
   "E-UNDO-DELIVERY-BLOCKED": "ألغِ المرتجعات ومبالغ الرد على هذا الطلب أولاً",
   "E-CORRECTION-BREAKS-BALANCES": "لا يمكن تنفيذ هذا التعديل، لأنه يتعارض مع حركات أخرى. عدّلها أولاً",

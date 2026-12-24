@@ -62,6 +62,7 @@ import { registerManageV2SaleRoutes } from "./api/manageV2Sales.ts";
 import { registerManageV2BoxRoutes } from "./api/manageV2Boxes.ts";
 import { registerManageV2ProjectRoutes } from "./api/manageV2Project.ts";
 import { registerManageV2FormRoutes } from "./api/manageV2Forms.ts";
+import { registerManageV2PaymentRoutes } from "./api/manageV2Payments.ts";
 import {
   adminCancelBooking,
   adminDecisionsLog,
@@ -442,5 +443,6 @@ export function buildRouter(): ApiRouter {
   registerManageV2BoxRoutes(router);
   registerManageV2ProjectRoutes(router);
   registerManageV2FormRoutes(router);
+  registerManageV2PaymentRoutes(router);
   return router;
 }

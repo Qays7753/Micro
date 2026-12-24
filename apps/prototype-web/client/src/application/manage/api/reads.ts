@@ -13,6 +13,9 @@ import type {
   ProjectStateResponse,
   ReconciliationLogResponse,
   SaleRow,
+  OrdersCalendarResponse,
+  PaymentDatesResponse,
+  ExpenseOccurrenceSuggestion,
   SaleDetailsResponse,
   ProductItem,
   ActivityRow,
@@ -38,6 +41,12 @@ export type {
   ProjectStateResponse,
   ReconciliationLogResponse,
   SaleRow,
+  OrdersCalendarResponse,
+  PaymentDatesResponse,
+  PaymentDatesRow,
+  PaymentDatesHeader,
+  PaymentSchedule,
+  ExpenseOccurrenceSuggestion,
   SaleDetailsResponse,
   ProductItem,
   ActivityRow,
@@ -73,6 +82,30 @@ export function fetchReconciliationLog(): Promise<ReconciliationLogResponse> {
 /** M5.2 — صفوف الطلب (P-10/P-12/P-20). */
 export function fetchManageSaleRows(): Promise<{ sales: SaleRow[] }> {
   return apiFetch<{ sales: SaleRow[] }>("/api/manage-v2/sale-rows");
+}
+
+/** تقويم «الطلبات» (أمر المنطق 22/12 — الجزء 2، مواصفة التقويم ج2/ج4):
+ * مدى شامل الطرفين حتى 42 يومًا؛ لكل يوم العدد والنقطة وقائمته من
+ * البيانات نفسها، وoverdueTotal كل متأخرة في المشروع. */
+export function fetchOrdersCalendar(from: string, to: string): Promise<OrdersCalendarResponse> {
+  return apiFetch<OrdersCalendarResponse>(
+    `/api/manage-v2/orders-calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  );
+}
+
+/** «مواعيد الدفع» (أمر المنطق 22/12 — الجزء 3، §2.2/§2.4/§2.5): القائمة
+ * بمصدرَيها ومجموعاتها ورأس «يبقى بعدها» — كلها من وحدة القراءة. */
+export function fetchPaymentDates(): Promise<PaymentDatesResponse> {
+  return apiFetch<PaymentDatesResponse>("/api/manage-v2/payment-dates");
+}
+
+/** PS-11: «موعداً مفتوحاً مقترحاً» لنموذج المصروف من الأزرار السريعة —
+ * دفعة مفتوحة بالتصنيف نفسه خلال 10 أيام؛ قراءة بجسم (نمط product-draft). */
+export function fetchExpenseOccurrenceSuggestion(category: string): Promise<ExpenseOccurrenceSuggestion> {
+  return apiFetch<ExpenseOccurrenceSuggestion>("/api/manage-v2/expense-occurrence-suggestion", {
+    method: "POST",
+    body: JSON.stringify({ category }),
+  });
 }
 
 /** M5.4 — آخر 5 حركات (P-30 §10): صفوف C-10 بنصوص الخادم. */

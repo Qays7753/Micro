@@ -1,0 +1,86 @@
+{
+  "id": "DOC-046",
+  "title": "أمر المالك 22/12/2026: منطق «الطلبات» و«مواعيد الدفع» و«راجع فلوسك» على feat/manage-finance-orders — الجزء 0 و1 (المقارنة بوابًة) ثم الأجزاء 2–5 (تقويم الطلبات قراءةً وحالة، جدولا المواعيد والترحيل 0040 وقواعد PS، وحدة قراءة المراجعة، والوثائق) بموافقة المالك D-17",
+  "type": "FEATURE",
+  "status": "IN_PROGRESS",
+  "priority": "P1",
+  "stage": "finance-orders-logic-20261222",
+  "summary": "تنفيذ أمر المالك المؤرخ 22/12/2026 (docs/manage-v2/tasks/finance-orders-logic-order-2026-12.md) على الفرع feat/manage-finance-orders من origin/main@719e0a37 (بعد دمج fix/pre-launch): الجزء 0 (البيئة والأساس) منجز 23/12 بإيداع 1471e848، والجزء 1 (المقارنة قراءة فقط) منجز بإيداع 7744545e كبوابة إلزامية، ووافق المالك عليها وعلى قرارات المنطق المالي 1–6 بتوصيات الملف مع قبول الفرقين المسجّلين كما هما (D-17 في سجل قرارات مانج-في₂، 24/12/2026): لا تغيير على المتتبّع القائم، وإصلاح إخفاء تذكير R-8 عند بطاقة العودة سطر واحد في الجزء 4. الجزء 2 الجاري: نقطة القراءة الخادمية GET /api/manage-v2/orders-calendar (مدى حتى 42 يومًا) ووحدة الحالة النقية client/src/application/manage/ordersCalendarState.ts (ج1/ج3 كاملة مع ج4 تحميل ورمز طلب) واختبارات الخادم على PostgreSQL حقيقي للحالات الخمس والحدود واختبارات الوحدة م1–م9. ثم الجزء 3 (الترحيل 0040 وحده: payment_schedule وpayment_occurrence وbalance_line.due_on لـby_me، والقواعد PS-1…PS-11، و«يبقى بعدها»)، والجزء 4 (وحدة قراءة «راجع فلوسك» بخطواتها الخمس بلا محرك جديد وإصلاح سطر R-8)، والجزء 5 (الوثائق والقرارات والتقرير النهائي). منطق وبيانات فقط بلا UI؛ لا تغيير في الدلالات المالية القائمة خارج المواصفات؛ PR واحد إلى main بلا دمج.",
+  "root_cause": "مواصفات 22/12/2026 الثلاث (التقويم والدفعات والمراجعة) تضيف منطق مواعيد الدفع وتقويم الطلبات وراجع فلوسك فوق مانج-في₂؛ المقارنة (7744545e) أثبتت أن المحرك القائم يغطي المطابقة والعودة والعمليات، والجديد كله في نقاط القراءة والجداول الجديدة والتجميع.",
+  "source": {
+    "report": "docs/manage-v2/tasks/finance-orders-logic-order-2026-12.md",
+    "discovered_at_sha": "e7929fb9",
+    "evidence": [
+      "docs/manage-v2/tasks/finance-orders-logic-order-2026-12.md",
+      "docs/manage-v2/reports/finance-logic-comparison.md",
+      "docs/manage-v2/spec-2026-12/MICRO-ORDERS-CALENDAR-1.0.md",
+      "docs/manage-v2/spec-2026-12/MICRO-PAYMENTS-REVIEW-LOGIC-1.1.md"
+    ]
+  },
+  "acceptance": [
+    "الجزء 2: نقطة القراءة orders-calendar ترد لكل يوم في المدى (حتى 42 يومًا) العدد وhasOverdue وقائمة اليوم من البيانات نفسها مع overdueTotal لكل متأخرة المشروع، ويوم الطلب وفق ج2 (الملغى والمجدول والمتأخر بالمخطط والمسلَّم بالفعلي) وفلتر tracked ∧ ¬hidden.",
+    "وحدة الحالة النقية تنفّذ جدول ج3 كاملاً بلا ساعة جهاز (م9) وselectedDate وحده مصدراً (م1) مع D = (weeks−1)×rowHeight وتحميل ج4 برمز طلب يمنع النتيجة القديمة.",
+    "اختبارات الخادم على PostgreSQL حقيقي للحالات الخمس والحدود (42 مقبول و43 مرفوضًا)، واختبارات الوحدة م1–م9.",
+    "الجزء 3: الترحيل 0040 وحده (لا تطبيق على قاعدة حقيقية) بجدوليه المواعيد وdue_on على خطوط by_me وحدها بقيد CHECK، والقواعد PS-1…PS-11 و«يبقى بعدها» بوحدة القراءة القائمة.",
+    "الجزء 4: وحدة قراءة «راجع فلوسك» بخطواتها الخمس بحسب المفتوح بلا محرك جديد ولا نوع قيد جديد، وإصلاح سطر إخفاء تذكير R-8 عند بطاقة العودة.",
+    "الجزء 5: سجل القرارات والفهرس والمصدر الموثوق وصف التراكرين بالـSHA والتقرير النهائي reports/finance-orders-logic.md.",
+    "pnpm check أخضر من أول محاولة قبل كل انتقال، وPR واحد إلى main بلا دمج، ولا تتغير أي شاشة قائمة."
+  ],
+  "areas": [
+    "apps/prototype-web/worker/application/manage/ordersCalendar.ts",
+    "apps/prototype-web/worker/api/manageV2Sales.ts",
+    "apps/prototype-web/worker/db/migrations-pg/0040_*.sql",
+    "apps/prototype-web/client/src/application/manage/ordersCalendarState.ts",
+    "apps/prototype-web/client/src/application/manage/api/",
+    "apps/prototype-web/worker/tests/manage.v2.ordersCalendar.test.ts"
+  ],
+  "contracts": [
+    "docs/manage-v2/tasks/finance-orders-logic-order-2026-12.md",
+    "docs/manage-v2/spec-2026-12/MICRO-ORDERS-CALENDAR-1.0.md",
+    "docs/manage-v2/spec-2026-12/MICRO-PAYMENTS-REVIEW-LOGIC-1.1.md"
+  ],
+  "evidence": [
+    "docs/manage-v2/reports/finance-logic-comparison.md",
+    "docs/manage-v2/TRACKER.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "ARCH-007",
+    "OPS-013"
+  ],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-24",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-23",
+      "actor": "zai-finance-orders-executor",
+      "reason": "أمر المالك 22/12/2026: فرع feat/manage-finance-orders من origin/main بعد دمج fix/pre-launch؛ الجزء 0 ثم الجزء 1 (المقارنة قراءة فقط) بوابة إلزامية قبل أي كود."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-24",
+      "actor": "zai-finance-orders-executor",
+      "reason": "المالك وافق على المقارنة وقرارات المنطق المالي 1–6 بتوصيات الملف والفرقين كما هما (D-17) — بدأ الجزء 2 (تقويم الطلبات: نقطة القراءة ووحدة الحالة والاختبارات)."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "إكمال الجزء 2 ثم 3 ثم 4 ثم 5 جزءًا جزءًا مع pnpm check أخضر قبل كل انتقال وفتح PR واحد عند نهاية الجزء 2 ثم تحديثه؛ لا دمج.",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner decisions 22/12 + approval 24/12 D-17) / ZAI (sole implementer) / Manus (review and sign-off)",
+  "tests_required": [
+    "اختبارات الخادم manage.v2.ordersCalendar.test.ts على PostgreSQL حقيقي (الحالات الخمس والحدود والمصادقة)",
+    "اختبارات وحدة ordersCalendarState.test.ts (ج3 كاملاً وم1–م4 وم8 وم9 والمحمّل ج4)",
+    "اختبارات الأجزاء 3 و4 عند تنفيذها (L1–L16 كما في الأمر §4–§5)",
+    "pnpm check أخضر من أول محاولة على رأس كل جزء"
+  ],
+  "layers": [
+    "worker",
+    "client",
+    "testing",
+    "documentation",
+    "operations-control"
+  ]
+}

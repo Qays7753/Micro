@@ -219,6 +219,9 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "manage/presentation/errorText.ts",
   "manage/presentation/index.ts",
   "manage/presentation/moneyInput.ts",
+  /* أمر منطق «الطلبات» 22/12 — الجزء 2 (D-17، 24/12/2026): وحدة حالة
+   * تقويم الطلبات النقية (ج1/ج3/ج4) — ملف قراءة خالص بلا أفعال كتابة. */
+  "manage/ordersCalendarState.ts",
   "market/index.ts",
   "market/marketInstallNotifications.ts",
   /* الموجة 8 (سوق Micro — أمر docs/market/orders/wave-8.md الخطوة 3،

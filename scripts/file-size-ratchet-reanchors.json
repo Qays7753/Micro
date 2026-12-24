@@ -13946,6 +13946,25 @@
       "trigger": "new-file-enters-band rule — M5.8/M5.9/M5.11 establishment measured 0->428 nbLOC"
     },
     {
+      "id": "doc046-2026-12-24-correct-payments",
+      "date": "2026-12-24",
+      "path": "src/domain/manage/operations/correct.ts",
+      "from": {
+        "nbLoc": 428,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 485,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046): PS-7 مع التصحيح: قراءة حمولة الأصل (مرجع الدفعة) وحقنه في المدخلات المصحَّحة، وإعادة الفتح ثم إتباع الإصدار الحالي — الدفعة تتبع آخر نسخة بمعرّفها ومبلغها المصحَّح.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 3 من الأمر (DOC-046)",
+        "trigger": "تنفيذ الجزء 3 (مواعيد الدفع) على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
       "id": "arch007-2026-11-28-m59-door-baseline",
       "date": "2026-11-28",
       "path": "scripts/application-door-surfaces-baseline.json",
@@ -14142,6 +14161,25 @@
       }
     },
     {
+      "id": "doc046-2026-12-24-writes-payments",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 600,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046): كتابات مواعيد الدفع الخمس (إنشاء وتعديل وإيقاف وتخطٍ وتأريخ خط) بنمط المنتجات R-17، ومعامل paymentOccurrence في recordExpense (PS-3/PS-4) — عامل رفيع بلا منطق.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 3 من الأمر (DOC-046)",
+        "trigger": "تنفيذ الجزء 3 (مواعيد الدفع) على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
       "id": "arch007-2026-11-29-postexec-opcollectpage",
       "date": "2026-11-29",
       "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
@@ -14257,6 +14295,44 @@
         "ocRef": "ARCH-007"
       },
       "trigger": "within-band growth — F5 SaleRow contract fields measured 421->428 nbLOC"
+    },
+    {
+      "id": "doc046-2026-12-24-shapes-orders-calendar-types",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 450,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» 22/12 — الجزء 2 (D-17/DOC-046): نوع OrdersCalendarResponse لجواب نقطة قراءة تقويم الطلبات GET /api/manage-v2/orders-calendar (لكل يوم العدد والنقطة والقائمة وoverdueTotal) — عقد HTTP حرفي بلا منطق؛ تصديره عبر باب api مسجلًا بأساس الأبواب بنفس الـPR.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 2 من الأمر",
+        "trigger": "تنفيذ الجزء 2 على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
+      "id": "doc046-2026-12-24-shapes-payments",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 515,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046): أنواع مواعيد الدفع (PaymentSchedule وPaymentDatesResponse وصفوفها ورأسها واقتراح PS-11) — عقد HTTP حرفي فوق نقاط القراءة والكتابة الجديدة؛ مصدَّرة عبر باب api بأساس الأبواب بنفس الـPR.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 3 من الأمر (DOC-046)",
+        "trigger": "تنفيذ الجزء 3 (مواعيد الدفع) على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
     },
     {
       "id": "arch007-2026-11-30-g1-opsalepage-part-autofocus",
@@ -19810,6 +19886,25 @@
       }
     },
     {
+      "id": "doc046-2026-12-24-routes-payments",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 443,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046): تسجيل عائلة مسارات مواعيد الدفع الجديدة registerManageV2PaymentRoutes — سطرا استيراد واستدعاء.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 3 من الأمر (DOC-046)",
+        "trigger": "تنفيذ الجزء 3 (مواعيد الدفع) على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
       "id": "prelaunch-4-6-2026-12-22-notificationTexts",
       "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
       "from": {
@@ -20171,6 +20266,25 @@
       }
     },
     {
+      "id": "doc046-2026-12-24-readwrite-corpus-orders-calendar-state",
+      "date": "2026-12-24",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 529,
+        "band": "WATCH"
+      },
+      "reason": "أمر منطق «الطلبات» 22/12 — الجزء 2 (D-17/DOC-046): تسجيل ملف قراءة جديد في جسم القراءة المحروس — client/src/application/manage/ordersCalendarState.ts (وحدة حالة التقويم النقية؛ ملف قراءة خالص بلا أفعال كتابة) بمدخل مؤرخ بنفس الـPR؛ راتشة عضوية+خاصية D-04.",
+      "authorization": {
+        "ownerReview": "موافقة المالك على المقارنة وقرارات المنطق المالي 1–6 (D-17، 24/12/2026) — الجزء 2 من الأمر",
+        "trigger": "تنفيذ الجزء 2 على feat/manage-finance-orders",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
       "id": "prelaunch-6-3-2026-12-23-routetemplate-notifications",
       "date": "2026-12-23",
       "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
@@ -20396,6 +20510,44 @@
         "ownerReview": "أمر المالك 23/12/2026 (fix/pre-launch — الجزء 6.8) — هذا المدخل جزء من نفس الـPR",
         "trigger": "أمر ما قبل الإطلاق docs/system/orders/pre-launch-fixes.md §6.8 و§0.3",
         "ocRef": "OPS-013"
+      }
+    },
+    {
+      "id": "doc46-b3-2026-12-24-bundle-surfaces-baseline-annotation",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 149,
+        "band": "NORMAL"
+      },
+      "reason": "أمر 24/12 (الجزء B3): سطر توثيق واحد أضافه f6ebd0a5 إلى مصفوفة annotations بملف أسطح الحزمة — مدخل DOC-046 (الجزء 3): إعادة إرساء ثلاثية البيئة (محلي وهويتا محاكاة) لنمو مقصود +21 بايت كسولة خاماً (طبقة عميل مواعيد الدفع: دوال القراءة والكتابة ومعامل paymentOccurrence) و+212 محلياً/+302 سحابياً مسبقة (نفس الطبقة مع نص E-OCCURRENCE-STATE ودومين payments)؛ لا سقف ولا تسامح رُفع والعدادات بلا تغيير (168 كسولة/224 مسبقة/3 عامل). النمو توثيقُ الإرساء المطلوبَ بروتوكول الأسطح نفسه لا كوداً — والقيمة المقيسة عند 2a5afaf4 مؤرَّشة في البيئات الثلاث.",
+      "authorization": {
+        "ownerReview": "أمر المالك 24/12/2026 (docs/system/orders/main-flake-and-finance-part2-3-2026-12-24.md §الجزء B/حارس الحجم) — هذا المدخل جزء من نفس الـPR (#463)",
+        "trigger": "فشل CI عند f6ebd0a5: file-size-ratchet FAIL — [within-band-growth] bundle-surfaces-baseline.json: 108 -> 149 nbLOC",
+        "ocRef": "DOC-046"
+      }
+    },
+    {
+      "id": "doc46-b3-2026-12-24-shapes-needs-you",
+      "date": "2026-12-24",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 518,
+        "band": "WATCH"
+      },
+      "reason": "أمر 24/12 (الجزء B2/§2.7 «يحتاجك»): ثلاثة أسطر في نوع جواب payment-dates لجهة العميل — حقل needsYou من صفوف الموعد المفتوحة قبل موعدها بثلاثة أيام فأقل حتى الدفع أو التخطي، مع تعليقه؛ مرآة أنواع الخادم (paymentDatesRead.ts) وأنواع تُمحى في البناء فلا أثر لها على أسطح الحزمة؛ فوق تغطية doc46-2026-12-24-shapes-payments (421→515).",
+      "authorization": {
+        "ownerReview": "أمر المالك 24/12/2026 (docs/system/orders/main-flake-and-finance-part2-3-2026-12-24.md §B2 — «إن كان ناقصاً فكمّله الآن») — هذا المدخل جزء من نفس الـPR (#463)",
+        "trigger": "إكمال §2.7 «يحتاجك» في قراءة مواعيد الدفع",
+        "ocRef": "DOC-046"
       }
     }
   ]

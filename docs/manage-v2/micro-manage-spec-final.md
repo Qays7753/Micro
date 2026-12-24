@@ -907,6 +907,8 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 
 ## 11. Error messages (Arabic, use verbatim)
 
+> توسيع مؤرخ (24/12/2026 — أمر منطق «الطلبات» و«مواعيد الدفع» و«راجع فلوسك»، موافقة المالك D-17): رمز رفض واحد جديد لمواعيد الدفع — دفعة لا تزال مفتوحة تُغلق (دُفعت من قبل) أو مرجع دفعة غير صالح.
+
 | Code | Arabic |
 |---|---|
 | E-NO-LINES | أضف بنداً واحداً على الأقل |
@@ -932,6 +934,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | E-UNIT-PRICE-REQUIRED | أدخل سعر البيع للوحدة |
 | E-NO-OPEN-BALANCE | لا يوجد مستحق مفتوح بهذا الاسم. اختر «مستحق سابق» إذا كان من قبل |
 | E-OFFLINE | لا يوجد اتصال بالإنترنت. لم يُحفظ شيء، حاول مرة أخرى |
+| E-OCCURRENCE-STATE | هذه الدفعة لم تعد مفتوحة. حدّث الصفحة وحاول من جديد |
 
 
 

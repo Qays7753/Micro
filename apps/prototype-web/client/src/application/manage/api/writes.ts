@@ -14,6 +14,8 @@
  */
 import { apiFetch, newIdempotencyKey } from "@/application/network";
 
+import type { PaymentSchedule } from "./shapes.js";
+
 /** نتيجة العملية المحفوظة كما يرجعها معالج M2.4 (replay يرجعها حرفيًا). */
 export interface ManageOperationResult {
   operationId: string;
@@ -334,7 +336,9 @@ export function recordPrepayment(input: {
   );
 }
 
-/** M5.8 — OP-EXPENSE (§5، P-64): مصروف أو شراء بقيود الدفع الثلاثة. */
+/** M5.8 — OP-EXPENSE (§5، P-64): مصروف أو شراء بقيود الدفع الثلاثة.
+ * الجزء 3 (PS-3/PS-4): paymentOccurrence — مرجع الدفعة التي يغلقها الحفظ
+ * داخل معاملة العملية نفسها («دفعت» من المواعيد أو اختيار PS-11). */
 export function recordExpense(input: {
   requestId: string;
   amountFils: number;
@@ -345,6 +349,7 @@ export function recordExpense(input: {
   supplierName?: string;
   effectiveOn?: string;
   note?: string;
+  paymentOccurrence?: { scheduleId: string; dueOn: string };
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/expense",
@@ -358,9 +363,92 @@ export function recordExpense(input: {
       ...(input.supplierName === undefined ? {} : { supplierName: input.supplierName }),
       ...(input.effectiveOn === undefined ? {} : { effectiveOn: input.effectiveOn }),
       ...(input.note === undefined ? {} : { note: input.note }),
+      ...(input.paymentOccurrence === undefined ? {} : { paymentOccurrence: input.paymentOccurrence }),
     },
     input.requestId,
   );
+}
+
+/* ── أمر مواعيد الدفع (الجزء 3 — §2.2/§2.3): كتابات R-17 مباشرة بلا
+ * عملية ولا قيد (PS-2) — نمط المنتجات: المعرّف من العميل والمفتاح هو
+ * المعرّف نفسه (إعادة النداء تعيد كتابة القيم نفسها). ───────────── */
+
+/** §2.3 — «أضف موعداً»: إنشاء الموعد ودفعة الأولى. */
+export function createPaymentSchedule(input: {
+  name: string;
+  amountFils: number;
+  firstDueOn: string;
+  repeat?: "none" | "monthly";
+  category?: string;
+}): Promise<{ schedule: PaymentSchedule }> {
+  return manageWrite(
+    "/api/manage-v2/payment-schedule-create",
+    {
+      scheduleId: crypto.randomUUID(),
+      name: input.name,
+      amountFils: input.amountFils,
+      firstDueOn: input.firstDueOn,
+      ...(input.repeat === undefined ? {} : { repeat: input.repeat }),
+      ...(input.category === undefined ? {} : { category: input.category }),
+    },
+    freshRequestId("schedule"),
+  );
+}
+
+/** PS-9 — تعديل موعد: يسري على الدفعات المفتوحة القادمة وحدها. */
+export function updatePaymentSchedule(input: {
+  scheduleId: string;
+  name?: string;
+  amountFils?: number;
+  firstDueOn?: string;
+  repeat?: "none" | "monthly";
+  category?: string;
+}): Promise<{ schedule: PaymentSchedule }> {
+  return manageWrite(
+    "/api/manage-v2/payment-schedule-update",
+    {
+      scheduleId: input.scheduleId,
+      ...(input.name === undefined ? {} : { name: input.name }),
+      ...(input.amountFils === undefined ? {} : { amountFils: input.amountFils }),
+      ...(input.firstDueOn === undefined ? {} : { firstDueOn: input.firstDueOn }),
+      ...(input.repeat === undefined ? {} : { repeat: input.repeat }),
+      ...(input.category === undefined ? {} : { category: input.category }),
+    },
+    freshRequestId("schedule-update"),
+  );
+}
+
+/** PS-10 — «أوقف الموعد»: لا يحذف ما دُفع. */
+export function stopPaymentSchedule(
+  scheduleId: string,
+  stoppedOn: string,
+): Promise<{ schedule: PaymentSchedule }> {
+  return manageWrite(
+    "/api/manage-v2/payment-schedule-stop",
+    { scheduleId, stoppedOn },
+    freshRequestId("schedule-stop"),
+  );
+}
+
+/** PS-8 — «لن أدفعه هذه المرة»: skipped بلا أثر مالي؛ الشهر التالي يبقى. */
+export function skipPaymentOccurrence(
+  scheduleId: string,
+  dueOn: string,
+): Promise<{ occurrence: { occurrenceId: string; status: "skipped" } }> {
+  return manageWrite(
+    "/api/manage-v2/payment-occurrence-skip",
+    { scheduleId, dueOn },
+    freshRequestId("occurrence-skip"),
+  );
+}
+
+/** §2.2 — تاريخ استحقاق خط «عليك» (تعديل مباشر لا عملية — R-17).
+ * dueOn = null يمسح التاريخ (الدين يبقى في «لمين عليك» وحده). */
+export function setBalanceLineDueOn(
+  lineId: string,
+  dueOn: string | null,
+): Promise<{ line: { lineId: string; dueOn: string | null } }> {
+  return manageWrite("/api/manage-v2/balance-line-due", { lineId, dueOn }, freshRequestId("line-due"));
 }
 
 /** M5.8 — Q10 (§5، P-65 «إيداع»): من مالي الشخصي أو مبلغ مستدان باسم. */
