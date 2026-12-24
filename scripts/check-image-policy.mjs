@@ -13,6 +13,15 @@
  * - تعديل خط الأساس قرار مالك موثق (قرار المالك يظهر في الـdiff المزدوج)، لا إضافة
  *   صامتة؛ لتحديثه: أضف المسار مع سبب مؤرخ في هذا الملف داخل نفس PR القرار.
  *
+ * ─── قرار المالك 23/12/2026 (docs/system/orders/image-policy-2026-12-23.md) ───
+ *
+ * قرار 01/10/2026 يبقى: لا تُرفع لقطات شاشة تُلتقط للتحليل ثم تُترك في المستودع.
+ * يُستثنى منه: الصور التي تحتاجها التطويرات كمرجع للعمل عليها (مواصفات، خرائط
+ * شاشات، حالات بطاقات) — تبقى داخل مجلد المواصفة الخاص بها، لأن كل فريق يبني
+ * المنطق من هذه الصور. الفرق: مرجع تطوير مخطط له مقابل لقطة تحليل عابرة.
+ * الأثر هنا: قاعدتا docs/ask/spec-2026-12/ وdocs/manage-v2/spec-2026-12/ في
+ * خط الأساس أدناه، والعدد 50 → 58 (استعادة 7 صور اسأل + صورة التقويم).
+ *
  * ─── الخطوة ٥ (برنامج تصحيح ما بعد المسح لPR #316 — 2026-10-06): نطاق
  * المصدر السلطوي فُصل عن ناتج البناء المولَّد (بطاقة D3 من تدقيق W10) ───
  *
@@ -45,7 +54,7 @@ import { fileURLToPath } from "node:url";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"];
-export const EXPECTED_IMAGE_COUNT = 50;
+export const EXPECTED_IMAGE_COUNT = 58;
 
 /**
  * خط الأساس المعتمد 2026-10-01 بعد تصحيح المالك:
@@ -62,6 +71,13 @@ export const EXPECTED_IMAGE_COUNT = 50;
  * لقطات قبل/بعد للتدفقين المتغيرين فقط (مقاعد الضيف NAV-001/R1-15 وبطاقة قرار R1-17) عند
  * العروض المدعومة — 6 لقطات workstream-a-*.png في مجلد أدلة المهمة نفسه؛ العدد 44 → 50.
  * لا يمس سياسة «لا لقطات تقريرية تاريخية» خارج هذا المجلد.
+ *
+ * قرار المالك 23/12/2026 (docs/system/orders/image-policy-2026-12-23.md):
+ * صور مرجع تطوير — استثناء الصور المرجعية من قرار 01/10/2026: صور المواصفات التي
+ * يحتاجها كل فريق ليبنى المنطق منها تبقى داخل مجلد المواصفة الخاص بها (7 صور اسأل
+ * MICRO-ASK-1…5*.webp وask-1-empty.png وask-2-draft.png، وصورة التقويم
+ * MICRO-ORDERS-CALENDAR.png)؛ العدد 50 → 58. لقطة التحليل العابرة خارج مجلدات
+ * المواصفات تبقى ممنوعة كما هي.
  */
 export const BASELINE_RULES = [
   { prefix: "apps/", reason: "operational application/build assets" },
@@ -69,6 +85,16 @@ export const BASELINE_RULES = [
     prefix: "docs/expansion/handoffs/zai-micro-manage-readiness-2026-11-14/evidence/",
     reason:
       "Stage C rendered UX evidence — owner order 2026-11-14 (MANAGE-READINESS-CI-UX-PROMPT-EN.md section 6: capture before/after rendered evidence at 320/360/390/430 and attach the screenshots to the report); bounded to this task's evidence directory only. Workstream A (DOC-039, MANAGE-ONLINE-IMPLEMENTATION-PROMPT-EN.md §5.3) adds 6 workstream-a-*.png before/after captures for the two changed flows in the same directory",
+  },
+  {
+    prefix: "docs/ask/spec-2026-12/",
+    reason:
+      "صور مرجع تطوير — قرار المالك 23/12/2026 (docs/system/orders/image-policy-2026-12-23.md)؛ استثناء الصور المرجعية من قرار 01/10/2026: صور المواصفة (MICRO-ASK-1…5*.webp، ask-1-empty.png، ask-2-draft.png) تبقى داخل مجلد المواصفة لأن كل فريق يبني المنطق من هذه الصور؛ محصور بهذا المجلد فقط",
+  },
+  {
+    prefix: "docs/manage-v2/spec-2026-12/",
+    reason:
+      "صور مرجع تطوير — قرار المالك 23/12/2026 (docs/system/orders/image-policy-2026-12-23.md)؛ استثناء الصور المرجعية من قرار 01/10/2026: صورة مواصفة التقويم (MICRO-ORDERS-CALENDAR.png) تبقى داخل مجلد المواصفة لأن كل فريق يبني المنطق من هذه الصور؛ محصور بهذا المجلد فقط",
   },
 ];
 

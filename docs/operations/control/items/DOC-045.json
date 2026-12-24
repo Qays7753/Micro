@@ -1,0 +1,93 @@
+{
+  "id": "DOC-045",
+  "title": "أمر المالك 23/12/2026: سياسة الصور — استثناء صور المرجع التطويري داخل مجلدات المواصفات من قرار 01/10/2026 (D-042): استعادة الصور الثماني المحذوفة، تقييد الحارس واختباره، وتوثيق القرار",
+  "type": "GOVERNANCE",
+  "status": "IN_REVIEW",
+  "priority": "P2",
+  "stage": "image-policy-20261223",
+  "summary": "تنفيذ أمر المالك المؤرخ 23/12/2026 (docs/system/orders/image-policy-2026-12-23.md عند الرأس d04c3620 على فرع المالك docs/image-policy-order) على الفرع fix/image-policy-2026-12 من origin/main المحدّث، بلا دمج: (1) استعادة الصور الثماني المحذوفة من تاريخ main — سبع صور مواصفة اسأل (MICRO-ASK-1…5*.webp وask-1-empty.png وask-2-draft.png من e765182c^) وصورة تقويم الطلبات MICRO-ORDERS-CALENDAR.png (من 7bbdbfc9^)؛ (2) حارس سياسة الصور check-image-policy.mjs: العدد المعتمد 50 → 58 وقاعدتا خط أساس محصورتان بمجلدي المواصفات docs/ask/spec-2026-12/ وdocs/manage-v2/spec-2026-12/ بسببين مؤرخين بقرار المالك 23/12/2026، مع تحديث تعليق الرأس؛ (3) الاختبار check-image-policy.test.mjs: تحديث الدبوس الحي إلى 58 وإضافة حالة سلبية تثبت أن لقطة التحليل خارج مجلدات المواصفات ما زالت تفشل؛ (4) قيد القرار D-042 بالنص الحرفي في سجل القرارات؛ (5) إدراج أمر السياسة في فهرس الوثائق؛ (6) حذف إشعارات «حُذفت التزاماً بسياسة الصور» من وثيقتَي أمر اسأل وأمر المالية مع بقاء سطرَي المراجع الأصليين (المواصفة مع صورها ونموذج الرحلة). قرار 01/10/2026 باقٍ فيما عدا هذا الاستثناء المحصور.",
+  "root_cause": "قرار المالك 01/10/2026 حظر لقطات التحليل العابرة فحُذفت معه صور المواصفات المرجعية التي يحتاجها كل فريق ليبنى المنطق منها؛ قرار المالك 23/12/2026 ميّز مرجع التطوير المخطط له من لقطة التحليل العابرة واستثنى الأول داخل مجلد المواصفة الخاص به.",
+  "source": {
+    "report": "docs/system/orders/image-policy-2026-12-23.md",
+    "discovered_at_sha": "d04c36205d0d360901cd77f0157a0d763deca056",
+    "evidence": [
+      "docs/system/orders/image-policy-2026-12-23.md",
+      "docs/02-decision-log.md",
+      "scripts/check-image-policy.mjs",
+      "scripts/check-image-policy.test.mjs"
+    ]
+  },
+  "acceptance": [
+    "الصور الثماني مستعادة بمحتواها الأصلي من تاريخ main (7 من e765182c^ و1 من 7bbdbfc9^) داخل مجلدي المواصفات فقط، بلا أي ملف md/html يُستعاد أو يُكتب فوقه.",
+    "node scripts/check-image-policy.mjs أخضر عند العدد 58 مع بقاء فشل أي صورة خارج خط الأساس.",
+    "اختبار الحارس أخضر: دبوس العدد الحي 58، القاعدتان الجديدتان مسموحتان، ولقطة التحليل خارج مجلدات المواصفات تفشل.",
+    "قيد D-042 بالنص الحرفي للقرار في docs/02-decision-log.md، وأمر السياسة مذكور في docs/00-document-index.md.",
+    "إشعارا الحذف محذوفان من وثيقتَي الأمر (اسأل والمالية) وسطرا المراجع كما كانا.",
+    "pnpm check أخضر من أول محاولة على رأس الفرع، وPR واحد إلى main بلا دمج."
+  ],
+  "areas": [
+    "docs/ask/spec-2026-12/",
+    "docs/manage-v2/spec-2026-12/",
+    "scripts/check-image-policy.mjs",
+    "scripts/check-image-policy.test.mjs",
+    "scripts/file-size-ratchet-reanchors.json",
+    "docs/02-decision-log.md",
+    "docs/00-document-index.md",
+    "docs/system/orders/image-policy-2026-12-23.md",
+    "docs/ask/tasks/ask-micro-logic-order-2026-12.md",
+    "docs/manage-v2/tasks/finance-orders-logic-order-2026-12.md"
+  ],
+  "contracts": [
+    "docs/system/orders/image-policy-2026-12-23.md",
+    "docs/02-decision-log.md",
+    "docs/00-document-index.md"
+  ],
+  "evidence": [
+    "docs/system/orders/image-policy-2026-12-23.md",
+    "docs/02-decision-log.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-038",
+    "DOC-039"
+  ],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-24",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-24",
+      "actor": "zai-image-policy-executor",
+      "reason": "أمر المالك 23/12/2026 يطلب تنفيذ سياسة الصور على فرع fix/image-policy-2026-12 من origin/main المحدّث، فرع وPR منفصلان بلا دمج."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-24",
+      "actor": "zai-image-policy-executor",
+      "reason": "بدء التنفيذ: استعادة الصور الثماني من تاريخ main وتحديث الحارس واختباره."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-24",
+      "actor": "zai-image-policy-executor",
+      "reason": "اكتمل التنفيذ (الصور الثماني، الحارس والاختبار، D-042، الفهرس، إشعارا الوثيقتين) والحراس خضر؛ PR مفتوح لمراجعة Manus بلا دمج."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "مراجعة Manus للـPR (بلا دمج من المنفّذ)؛ بعد الدمج تُحدَّث الحالة إلى MERGED_UNVERIFIED ثم VERIFIED عند التحقق على main.",
+  "classification": "GOVERNANCE",
+  "gate_classification": "NOT_APPLICABLE",
+  "owner": "Qays7753 (owner decision 23/12/2026) / ZAI (sole implementer) / Manus (review and sign-off)",
+  "tests_required": [
+    "node scripts/check-image-policy.mjs أخضر عند العدد 58",
+    "اختبار scripts/check-image-policy.test.mjs أخضر بما فيه الحالة السلبية: لقطة تحليل خارج مجلدات المواصفات تفشل",
+    "python3 scripts/operations-control/generate_tracker.py --check وvalidate.py أخضران بعد إضافة DOC-045",
+    "pnpm check أخضر من أول محاولة على رأس الفرع"
+  ],
+  "layers": [
+    "documentation",
+    "testing",
+    "operations-control"
+  ]
+}
