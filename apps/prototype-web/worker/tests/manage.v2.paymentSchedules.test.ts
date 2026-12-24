@@ -704,9 +704,17 @@ describe("الجزء 3 — مواعيد الدفع (§2)", () => {
       /* أربعة مواعيد حول نافذة الثلاثة أيام (اليوم 24/12): بعد 4 أيام خارجها،
        * وبعد 3 أيام داخلها، وفي يوم الموعد، وفات موعده بالأمس وما زال مفتوحاً. */
       const far = await addSchedule(sql, ctx, { name: "بعيد", amountFils: 10_000, firstDueOn: "2026-12-28" });
-      const near = await addSchedule(sql, ctx, { name: "قريب", amountFils: 20_000, firstDueOn: "2026-12-27" });
+      const near = await addSchedule(sql, ctx, {
+        name: "قريب",
+        amountFils: 20_000,
+        firstDueOn: "2026-12-27",
+      });
       const dueToday = await addSchedule(sql, ctx, { name: "اليوم", amountFils: 30_000, firstDueOn: TODAY });
-      const pastDue = await addSchedule(sql, ctx, { name: "فات موعده", amountFils: 40_000, firstDueOn: "2026-12-23" });
+      const pastDue = await addSchedule(sql, ctx, {
+        name: "فات موعده",
+        amountFils: 40_000,
+        firstDueOn: "2026-12-23",
+      });
 
       let dates = await readPaymentDates(sql, ctx.projectId, TODAY);
       /* الحالة الأولى: قبل الموعد بأربعة أيام لا يظهر. والحالتان الثانية:
