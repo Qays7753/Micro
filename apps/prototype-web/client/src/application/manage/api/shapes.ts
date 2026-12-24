@@ -342,6 +342,9 @@ export interface PaymentDatesResponse {
     missedCount: number;
     missed: Array<{ dueOn: string; amountFils: number; amountText: string }>;
   }>;
+  /** §2.7 «يحتاجك»: دفعات الموعد المفتوحة قبل موعدها بثلاثة أيام فأقل —
+   *  والتي فات موعدها وبقيت مفتوحة تبقى؛ حتى تُدفع أو تُتخطى. */
+  needsYou: PaymentDatesRow[];
 }
 
 /** PS-11: «موعداً مفتوحاً مقترحاً» — دفعة مفتوحة بالتصنيف نفسه خلال

@@ -13,9 +13,11 @@
  *
  * «قادم» و«اليوم» و«فات موعده» تُحسب من التاريخ ولا تُخزَّن (§2.4) —
  * المجموعات: فات موعدها، وهذا الأسبوع، ولاحقاً هذا الشهر، والشهر القادم
- * (أفق القراءة نهاية الشهر التالي). «يحتاجك» (§2.7): قبل الموعد بثلاثة
- * أيام حتى تُدفع أو تُتخطى — bucket هذا الأسبوع يغطيها في القراءة، ولا
- * إشعار خارجي.
+ * (أفق القراءة نهاية الشهر التالي). «يحتاجك» (§2.7): الدفعة (موعد) تظهر
+ * قبل موعدها بثلاثة أيام وتبقى حتى تُدفع أو تُتخطى — فالتي فات موعدها
+ * وبقيت مفتوحة تبقى ظاهرة؛ قائمة مستقلة (needsYou) من صفوف المواعيد
+ * المفتوحة داخل النافذة، وبلا إشعار خارجي. الديون خارجها: لا «تخطي»
+ * لها فصياغة «حتى تُدفع أو تُتخطى» لا تشملها.
  *
  * «يبقى بعدها» (§2.5): رصيدك الآن − كل ما هو مفتوح ويستحق حتى آخر الشهر
  * الحالي ومعه ما فات موعده — لا مبيعات متوقعة ولا ديون لك. سالب =
@@ -94,6 +96,10 @@ export interface PaymentDatesResponse {
   header: PaymentDatesHeader;
   rows: PaymentDatesRow[];
   overdueScheduleGroups: OverdueScheduleGroup[];
+  /** §2.7 «يحتاجك»: دفعات الموعد المفتوحة التي اقترب موعدها (قبل
+   * الاستحقاق بثلاثة أيام فأقل) أو فاته وبقيت مفتوحة — تبقى حتى تُدفع
+   * أو تُتخطى؛ مصدرها «schedule» وحده (الديون بلا تخطٍّ فلا تدخل). */
+  needsYou: PaymentDatesRow[];
 }
 
 function bucketOf(dueOn: string, today: string, weekEnd: string, monthEnd: string): PaymentDatesBucket {
@@ -235,6 +241,12 @@ export async function readPaymentDates(
 
   rows.sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.name.localeCompare(b.name));
 
+  /* §2.7 «يحتاجك»: نافذة الثلاثة أيام قبل الاستحقاق — وما دخلها يبقى ما
+   * دام مفتوحاً حتى لو فات موعده (الصفوف لا تحوي إلا المفتوح أصلاً:
+   * المدفوعة والمتخطاة استُبعدت فوق)، بلا إشعار خارجي في هذا الإصدار. */
+  const needsYouThrough = localDatePlusDays(today, 3) ?? today;
+  const needsYou = rows.filter(row => row.source === "schedule" && row.dueOn <= needsYouThrough);
+
   /* 2.6: سؤال واحد مجمّع للموعد الذي فاتت منه عدة دفعات (missed ≥ 2). */
   const overdueScheduleGroups: OverdueScheduleGroup[] = [];
   for (const schedule of schedules) {
@@ -268,7 +280,7 @@ export async function readPaymentDates(
     unknownBalance,
   };
 
-  return { header, rows, overdueScheduleGroups };
+  return { header, rows, overdueScheduleGroups, needsYou };
 }
 
 function pushScheduleRow(

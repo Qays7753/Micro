@@ -46,6 +46,9 @@ import { planExpense } from "../../../../src/domain/manage/operations/expense.js
 import { planPay } from "../../../../src/domain/manage/operations/pay.js";
 import { planCancelOperation } from "../../../../src/domain/manage/operations/cancelOperation.js";
 import { planCorrect } from "../../../../src/domain/manage/operations/correct.js";
+import { planSaleCreate } from "../../../../src/domain/manage/operations/saleCreate.js";
+import { planDeliver } from "../../../../src/domain/manage/operations/deliver.js";
+import { planReturn } from "../../../../src/domain/manage/operations/saleReturn.js";
 import { monthlyDueOn } from "../../../../src/domain/manage/payments.js";
 import { computeManageFigures } from "../application/manage/readModel.js";
 import {
@@ -688,9 +691,120 @@ describe("الجزء 3 — مواعيد الدفع (§2)", () => {
     await withSql(async sql => {
       await addSchedule(sql, ctx, { name: "إيجار", amountFils: 250_000, firstDueOn: "2026-12-28" });
       const dates = await readPaymentDates(sql, ctx.projectId, TODAY);
-      /* لا حقول تقديرية إطلاقاً: الرأس والصفوف والمجموعات المجمّعة فقط. */
-      expect(Object.keys(dates).sort()).toEqual(["header", "overdueScheduleGroups", "rows"]);
+      /* لا حقول تقديرية إطلاقاً: الرأس والصفوف والمجموعات المجمّعة
+       * و«يحتاجك» (§2.7 — دفعات الموعد لا تقديرات) فقط. */
+      expect(Object.keys(dates).sort()).toEqual(["header", "needsYou", "overdueScheduleGroups", "rows"]);
       expect(dates.overdueScheduleGroups.every(g => typeof g.scheduleId === "string")).toBe(true);
+    });
+  });
+
+  it("§2.7 «يحتاجك»: قبل الموعد بـ4 أيام لا يظهر؛ بـ3 أيام وفي يومه يظهر؛ وبعده بيوم وهي مفتوحة يبقى ظاهراً؛ وبعد الدفع أو التخطي يختفي", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      /* أربعة مواعيد حول نافذة الثلاثة أيام (اليوم 24/12): بعد 4 أيام خارجها،
+       * وبعد 3 أيام داخلها، وفي يوم الموعد، وفات موعده بالأمس وما زال مفتوحاً. */
+      const far = await addSchedule(sql, ctx, { name: "بعيد", amountFils: 10_000, firstDueOn: "2026-12-28" });
+      const near = await addSchedule(sql, ctx, { name: "قريب", amountFils: 20_000, firstDueOn: "2026-12-27" });
+      const dueToday = await addSchedule(sql, ctx, { name: "اليوم", amountFils: 30_000, firstDueOn: TODAY });
+      const pastDue = await addSchedule(sql, ctx, { name: "فات موعده", amountFils: 40_000, firstDueOn: "2026-12-23" });
+
+      let dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      /* الحالة الأولى: قبل الموعد بأربعة أيام لا يظهر. والحالتان الثانية:
+       * قبل الموعد بثلاثة أيام وفي يومه يظهران — والفات موعده مفتوحاً يبقى. */
+      expect(dates.needsYou.map(r => r.name)).toEqual(["فات موعده", "اليوم", "قريب"]);
+      expect(dates.needsYou.every(r => r.source === "schedule")).toBe(true);
+      expect(dates.needsYou.some(r => r.scheduleId === far)).toBe(false);
+
+      /* الحالة الرابعة: الدفع يخرج صاحبته، والتخطي يخرج صاحبته. */
+      await payExpense(sql, ctx, {
+        amountFils: 30_000,
+        category: "rent",
+        payment: { type: "full" },
+        occurrence: { scheduleId: dueToday, dueOn: TODAY },
+      });
+      await skipPaymentOccurrence(sql, { projectId: ctx.projectId, scheduleId: near, dueOn: "2026-12-27" });
+
+      /* الحالة الثالثة: التي فات موعدها بيوم وبقيت مفتوحة تبقى ظاهرة وحدها. */
+      dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      expect(dates.needsYou.map(r => r.scheduleId)).toEqual([pastDue]);
+      /* وهي في الصفوف أيضاً بمجموعة «فات موعدها» — البقاء في «يحتاجك» غير
+       * إخفائها من القائمة. */
+      expect(dates.rows.find(r => r.scheduleId === pastDue)?.bucket).toBe("overdue");
+      const invariant = await ledgerState(sql, ctx.projectId);
+      assertLedgerCoreInvariants(invariant);
+    });
+  });
+
+  it("§2.2: رد مستحق لزبون (customer_refund) بتاريخ استحقاق لا يدخل «مواعيد الدفع»", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      /* بيع مُسلّم محصّل كاملاً ثم إرجاع كامل برد لاحق: يولّد خط
+       * customer_refund (by_me) — ثم نؤرّخه فيبقى خارج القائمة (§2.2). */
+      const saleOutcome = await runPlan(sql, () =>
+        planSaleCreate({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mps-${crypto.randomUUID()}`,
+          today: TODAY,
+          lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 100_000 }],
+          plannedDeliveryOn: TODAY,
+          finalPriceFils: 100_000,
+          customerName: "سامي",
+        }),
+      );
+      const saleId = String((resultOf(saleOutcome, "applied").data as { saleId: string }).saleId);
+      await runPlan(sql, () =>
+        planDeliver({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mps-${crypto.randomUUID()}`,
+          today: TODAY,
+          saleId,
+          collection: { amountFils: 100_000, box: "cash" },
+        }),
+      );
+      await runPlan(sql, () =>
+        planReturn({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mps-${crypto.randomUUID()}`,
+          today: TODAY,
+          saleId,
+          amountFils: 50_000,
+          refund: { mode: "later" },
+        }),
+      );
+      const refundLines = (await sql`
+        SELECT id FROM balance_line
+        WHERE project_id = ${ctx.projectId} AND kind = 'customer_refund'`) as Array<{ id: string }>;
+      expect(refundLines.length).toBe(1);
+      await setBalanceLineDueOn(sql, {
+        projectId: ctx.projectId,
+        lineId: String(refundLines[0]!.id),
+        dueOn: "2026-12-26",
+      });
+      /* دين مورد مؤرّخ في المقابل يدخل وحده — الاستثناء نوعي لا اتجاهي. */
+      await payExpense(sql, ctx, {
+        amountFils: 90_000,
+        category: "tools",
+        payment: { type: "credit" },
+        supplierName: "مورد الأدوات",
+        effectiveOn: "2026-12-20",
+      });
+      const supplierLines = (await sql`
+        SELECT id FROM balance_line
+        WHERE project_id = ${ctx.projectId} AND kind = 'supplier'`) as Array<{ id: string }>;
+      await setBalanceLineDueOn(sql, {
+        projectId: ctx.projectId,
+        lineId: String(supplierLines[0]!.id),
+        dueOn: "2026-12-26",
+      });
+
+      const dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      expect(dates.rows.filter(r => r.source === "debt").map(r => r.kind)).toEqual(["supplier"]);
+      expect(dates.rows.some(r => r.lineId === String(refundLines[0]!.id))).toBe(false);
+      const invariant = await ledgerState(sql, ctx.projectId);
+      assertLedgerCoreInvariants(invariant);
     });
   });
 });
