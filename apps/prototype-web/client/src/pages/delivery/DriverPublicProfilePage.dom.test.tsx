@@ -156,8 +156,11 @@ describe("O-04/V-02 ملف السائق", () => {
     serviceMocks.profile.mockResolvedValue({ profile: profile() });
     render(<DriverPublicProfilePage driverProfileId="d1" />);
     await waitFor(() => expect(screen.getByTestId("o04-book")).toBeTruthy());
-    /* قراءة الملف (المفضلة) وزر الحجز كلاهما على مشروع الرحلة الواصل. */
-    expect(serviceMocks.profile).toHaveBeenCalledWith("d1", "p2");
+    /* قراءة الملف (المفضلة) وزر الحجز كلاهما على مشروع الرحلة الواصل.
+     * الاستدعاء يقع في تأثير سلبي تالٍ لالتزام تحديث projectId — وظهور الزر
+     * في الـ DOM لا يضمن تنفيذه بعد (waitFor في RTL 16 يعمل بلا بيئة act
+     * وينهي عبر setTimeout(0))، فننتظر الاستدعاء نفسه لا وسيطه المرئي. */
+    await waitFor(() => expect(serviceMocks.profile).toHaveBeenCalledWith("d1", "p2"));
     fireEvent.click(screen.getByTestId("o04-book"));
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/booking/new?driver=d1&project=p2");
   });
