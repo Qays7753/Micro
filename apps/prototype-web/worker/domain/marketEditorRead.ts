@@ -12,6 +12,7 @@ import type { Db } from "../db/db.ts";
 import {
   EditorDomainError,
   FULL_COLUMNS,
+  normalizeHours,
   parseJsonbValue,
   type FullListingRow,
 } from "./marketEditorDraft.ts";
@@ -93,7 +94,10 @@ function readHours(raw: unknown): {
   from: string | null;
   to: string | null;
 } {
-  const value = parseJsonbValue(raw);
+  /* سوق-5 (أمر المرحلة 1-ب): القارئ الواحد بدل parseJsonbValue ذات الطبقة
+   * الواحدة — القيمة القادمة من الصف قد تكون نصاً مرمّلا مرتين فتفك
+   * طبقاتها الثلاث، وإلا عاد المحرر «في أي وقت» فوق ساعات المورد. */
+  const value = normalizeHours(raw);
   if (value === null) {
     return { always: true, days: null, from: null, to: null };
   }
@@ -141,4 +145,3 @@ function mergeRevision(row: FullListingRow): {
   const revision = parseJsonbValue(row.revision_copy);
   return { base, revision };
 }
-

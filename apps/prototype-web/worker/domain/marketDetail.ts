@@ -23,6 +23,7 @@
 import { ammanDateString, ammanMinutesOfDay, ammanWeekday, utcDatePlusDays } from "../clock.ts";
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
+import { normalizeHours } from "./marketEditorDraft.ts";
 import { MARKET_UNITS } from "./marketRef.ts";
 import { priceText, quantityText } from "./marketQuery.ts";
 
@@ -173,12 +174,15 @@ export async function loadListingRow(db: Db, id: string): Promise<ListingDetailR
   return row;
 }
 
-/** ساعات التواصل من JSONB — البنية القانونية أو «في أي وقت» عند الغياب. */
+/** ساعات التواصل من JSONB — البنية القانونية أو «في أي وقت» عند الغياب.
+ * سوق-5 (أمر المرحلة 1-ب): القارئ الواحد normalizeHours يفك النص المرمّل
+ * مرة أو مرتين (الكتابة القديمة كانت تخزن نص jsonb لا كائناً فتعود
+ * «في أي وقت» دائماً مهما حفظ المورد). */
 function readContactHours(raw: unknown): ContactHoursView {
-  if (raw === null || raw === undefined || typeof raw !== "object") {
+  const value = normalizeHours(raw);
+  if (value === null) {
     return { always: true, days: null, from: null, to: null };
   }
-  const value = raw as { always?: unknown; days?: unknown; from?: unknown; to?: unknown };
   if (value.always === true) return { always: true, days: null, from: null, to: null };
   if (Array.isArray(value.days) && typeof value.from === "string" && typeof value.to === "string") {
     const days = value.days.filter((day): day is string => typeof day === "string");

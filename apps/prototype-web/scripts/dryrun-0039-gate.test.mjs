@@ -3,8 +3,8 @@
  * يُظهر آخر ترحيل وحده ناقصًا — قاعدة PostgreSQL محلية تُرحَّل بالأداة
  * الحقيقية إلى ما قبل الأخير (مجلد مؤقت بلا الأخير)، ثم الأداة الحقيقية
  * بوضع التجربة بالمجلد الكامل تطبعه وحده (قراءة فقط). كانت البوابة على
- * 0039 (أمر ما قبل الإطلاق) وتتبع آخر ترحيل مع كل إضافة: 0040 الآن (أمر
- * مواعيد الدفع — DOC-046، 24/12/2026). التطبيق الحقيقي على Neon بيد
+ * 0039 (أمر ما قبل الإطلاق) وتتبع آخر ترحيل مع كل إضافة: 0041 الآن (سوق-5 أمر
+ * المرحلة 1-ب — 25/12/2026؛ وكانت 0040 لأمر مواعيد الدفع DOC-046). التطبيق الحقيقي على Neon بيد
  * المالك وحده (MICRO_DB_URL سرّ لا يُخزن في المستودع — §0.2).
  */
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -47,40 +47,40 @@ function runTool(args, url, dir) {
 }
 
 describe("بوابة dry-run: يُظهر آخر ترحيل وحده ناقصًا", () => {
-  it("قاعدة مُرحّلة بالأداة إلى 39/40 → --dry-run يطبع 0040 وحده ولا يغيّر شيئًا", async () => {
-    /* أمر مواعيد الدفع (DOC-046، 24/12/2026): آخر ترحيل صار 0040 —
+  it("قاعدة مُرحّلة بالأداة إلى 40/41 → --dry-run يطبع 0041 وحده ولا يغيّر شيئًا", async () => {
+    /* سوق-5 أمر المرحلة 1-ب (25/12/2026): آخر ترحيل صار 0041 —
      * البوابة تتبع الأخير دائماً. */
-    expect(ALL_FILES).toHaveLength(40);
-    expect(ALL_FILES[39]).toBe("0040_manage_v2_payment_schedules.sql");
-    /* مجلد مؤقت بلا الأخير — تُرحَّل به قاعدة محلية جديدة إلى 39 بالأداة الحقيقية */
+    expect(ALL_FILES).toHaveLength(41);
+    expect(ALL_FILES[40]).toBe("0041_market_contact_hours.sql");
+    /* مجلد مؤقت بلا الأخير — تُرحَّل به قاعدة محلية جديدة إلى 40 بالأداة الحقيقية */
     const dir = mkdtempSync(path.join(os.tmpdir(), "prelaunch-39-migs-"));
     cpSync(MIG_DIR, dir, { recursive: true });
-    rmSync(path.join(dir, "0040_manage_v2_payment_schedules.sql"));
+    rmSync(path.join(dir, "0041_market_contact_hours.sql"));
     const admin = postgres(adminUrl(), { max: 1 });
     await admin`drop database if exists ${admin(DB_NAME)}`;
     await admin`create database ${admin(DB_NAME)}`;
     await admin.end();
     const url = urlFor(DB_NAME);
     const migrate39 = runTool([], url, dir);
-    /* الملفات الـ39 تُطبّق وتُسجّل (كل ملف بمعاملته)؛ التحقق النهائي للأداة
- * يقارن بالحالة الكاملة المتوقعة (40) فيفشل عمدًا هنا — بتصميم الأداة؛
- * المطلوب لدليل البوابة: السجل = 39 والمخرج أثبت تطبيقها كلها. */
+    /* الملفات الـ40 تُطبّق وتُسجّل (كل ملف بمعاملته)؛ التحقق النهائي للأداة
+ * يقارن بالحالة الكاملة المتوقعة (41) فيفشل عمدًا هنا — بتصميم الأداة؛
+ * المطلوب لدليل البوابة: السجل = 40 والمخرج أثبت تطبيقها كلها. */
     console.log("=== MIGRATE-39 OUTPUT (tail) ===\n" + migrate39.out.split("\n").slice(-6).join("\n") + "\n=== END 39 ===");
-    expect(migrate39.out).toContain("0039_identity_deleted_at.sql ✅");
-    /* dry-run بالمجلد الكامل (40 ملفًا): 0040 وحده ناقصًا */
+    expect(migrate39.out).toContain("0040_manage_v2_payment_schedules.sql ✅");
+    /* dry-run بالمجلد الكامل (41 ملفًا): 0041 وحده ناقصًا */
     const dry = runTool(["--dry-run"], url, MIG_DIR);
     console.log("=== DRY-RUN GATE OUTPUT ===\n" + dry.out + "=== END ===");
     expect(dry.status).toBe(0);
     expect(dry.out).toContain("--dry-run");
     expect(dry.out).toContain("ستُطبَّق 1 ملفًا ناقصًا");
-    expect(dry.out).toContain("0040_manage_v2_payment_schedules.sql (سيُطبَّق)");
+    expect(dry.out).toContain("0041_market_contact_hours.sql (سيُطبَّق)");
     expect(dry.out).toContain("لم يتغير شيء");
-    expect(dry.out).not.toContain("0039_identity");
-    /* قراءة فقط: السجل ما زال 39 بعد التشغيل التجريبي */
+    expect(dry.out).not.toContain("0040_manage_v2");
+    /* قراءة فقط: السجل ما زال 40 بعد التشغيل التجريبي */
     const db = postgres(url, { max: 1 });
     const rows = await db`SELECT COUNT(*)::int AS n FROM schema_migrations`;
     await db.end();
-    expect(rows[0].n).toBe(39);
+    expect(rows[0].n).toBe(40);
     rmSync(dir, { recursive: true, force: true });
   });
 });

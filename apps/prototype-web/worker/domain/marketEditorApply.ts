@@ -18,7 +18,7 @@
 
 import type { Db, DbPreparedStatement } from "../db/db.ts";
 import { normalizeArabicText } from "./marketText.ts";
-import type { ChildId } from "./marketEditorDraft.ts";
+import { normalizeHours, type ChildId } from "./marketEditorDraft.ts";
 
 /** الأبناء الفعّالون للإعلان (سوق-4 — أمر المرحلة 1-ب): وسيط إلزامي منفصل
  * عن المحتوى — الشرائح والخيارات وقيم الخصائص تعيش في جداول منفصلة لا
@@ -109,8 +109,12 @@ export function applyContentStatements(
 
   const title = typeof content.title === "string" ? content.title : null;
   const description = typeof content.description === "string" ? content.description : null;
-  const hours = content.contact_hours;
-  const hoursJson = hours === null || hours === undefined ? null : JSON.stringify(hours);
+  /* سوق-5 (أمر المرحلة 1-ب): القيمة القادمة من الصف قد تكون نصاً مرمّلا
+   * (مرة أو مرتين) — القارئ الواحد normalizeHours يفكها قبل الترميل، ثم
+   * تُكتب بـ(?::text)::jsonb مع JSON.stringify مرة واحدة فلا يضيف المشغّل
+   * طبقة جديدة (كانت تتضاعف عند كل نشر فتفقد الساعات). */
+  const hours = normalizeHours(content.contact_hours);
+  const hoursJson = hours === null ? null : JSON.stringify(hours);
   statements.push(
     db
       .prepare(
@@ -118,7 +122,7 @@ export function applyContentStatements(
           "category_id = ?, subcategory_id = ?, condition = ?, made_in_jordan = ?, price_mode = ?, price = ?, " +
           "price_note = ?, unit = ?, unit_other = ?, min_qty = ?, multiplier = ?, availability = ?, city_id = ?, " +
           "area_id = ?, delivery_mode = ?, deliver_city_ids = ?, serves_city_ids = ?, payment_methods = ?, " +
-          "contact_phone = ?, whatsapp_mode = ?, whatsapp_phone = ?, preferred_channel = ?, contact_hours = ?, " +
+          "contact_phone = ?, whatsapp_mode = ?, whatsapp_phone = ?, preferred_channel = ?, contact_hours = (?::text)::jsonb, " +
           `updated_at = ? WHERE id = ? AND ${contentGuard}`,
       )
       .bind(

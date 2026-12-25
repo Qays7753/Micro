@@ -153,6 +153,25 @@ function stringArrayOrNull(value: unknown): string[] | null {
 }
 
 /** تنقية جسم الحفظ إلى أعمدة مسموحة فقط (كل غريب يُرفض 400 في api/). */
+function setClauseOf(name: string): string {
+  /* سوق-5 (أمر المرحلة 1-ب): عمود الساعات JSONB يُكتب بـ(?::text)::jsonb مع
+   * JSON.stringify مرة واحدة — الربط المباشر لنص جاهز يرمّله مشغّل
+   * PostgreSQL مرة ثانية فيُخزن نص jsonb لا كائناً (جذر سوق-5 المثبت
+   * بالتشغيل: الساعات تضيع وتظهر «في أي وقت» ويرفض التعديل الثاني
+   * بـcontactHours required). بقية الأعمدة كما كانت. */
+  return name === "contact_hours" ? "contact_hours = (?::text)::jsonb" : `${name} = ?`;
+}
+
+function columnBindOf(columns: Record<string, unknown>, name: string): unknown {
+  /* سوق-5: الساعات كائن في الأعمدة (ولقطة revision_copy كذلك — كائناً لا
+   * نصاً كما يشترط الأمر)، ويُرمّل نصاً مرة واحدة هنا وحدها عند الكتابة
+   * للعمود؛ null يبقى SQL NULL كما كان. */
+  if (name === "contact_hours" && columns[name] !== null && columns[name] !== undefined) {
+    return JSON.stringify(columns[name]);
+  }
+  return columns[name];
+}
+
 function contentColumnsOf(input: ListingEditorInput): Record<string, unknown> {
   const columns: Record<string, unknown> = {};
   if ("title" in input) {
@@ -191,16 +210,18 @@ function contentColumnsOf(input: ListingEditorInput): Record<string, unknown> {
   if ("whatsappPhone" in input) columns.whatsapp_phone = trimmedOrNull(input.whatsappPhone);
   if ("preferredChannel" in input) columns.preferred_channel = input.preferredChannel ?? null;
   if ("contactHours" in input) {
+    /* سوق-5: كائن لا نصاً — الترميل مرة واحدة في columnBindOf عند كتابة
+     * العمود، وداخل revision_copy يُخزن كائناً كما يشترط الأمر. */
     const hours = input.contactHours;
     columns.contact_hours =
       hours === null || hours === undefined
         ? null
-        : JSON.stringify({
+        : {
             always: hours.always === true,
             days: hours.days ?? null,
             from: hours.from ?? null,
             to: hours.to ?? null,
-          });
+          };
   }
   return columns;
 }
@@ -229,9 +250,9 @@ export async function createListingDraft(
   if (names.length > 0) {
     await db
       .prepare(
-        `UPDATE mk_listing SET ${names.map(name => `${name} = ?`).join(", ")}, updated_at = ? WHERE id = ?`,
+        `UPDATE mk_listing SET ${names.map(name => setClauseOf(name)).join(", ")}, updated_at = ? WHERE id = ?`,
       )
-      .bind(...names.map(name => columns[name]), now, listingId)
+      .bind(...names.map(name => columnBindOf(columns, name)), now, listingId)
       .run();
   }
   await writeChildren(db, listingId, input, newChildId);
@@ -260,9 +281,9 @@ export async function updateListingDraft(
     if (names.length > 0) {
       await db
         .prepare(
-          `UPDATE mk_listing SET ${names.map(name => `${name} = ?`).join(", ")}, updated_at = ? WHERE id = ?`,
+          `UPDATE mk_listing SET ${names.map(name => setClauseOf(name)).join(", ")}, updated_at = ? WHERE id = ?`,
         )
-        .bind(...names.map(name => columns[name]), now, row.id)
+        .bind(...names.map(name => columnBindOf(columns, name)), now, row.id)
         .run();
     }
     await writeChildren(db, row.id, input, newChildId);
@@ -303,6 +324,24 @@ export function parseJsonbValue(raw: unknown): Record<string, unknown> | null {
     }
   }
   return null;
+}
+
+/** سوق-5 (أمر المرحلة 1-ب): القارئ الواحد لساعات التواصل — القادم من الصف
+ * قد يكون نصاً مرمّلا مرة (الحفظ القديم) أو مرتين (دورة النشر القديمة فوق
+ * حفظ قديم)، فتفك طبقاته الثلاث قبل أي تحويل أو إعادة كتابة. الكود الحرفي
+ * من الأمر. */
+export function normalizeHours(raw: unknown): Record<string, unknown> | null {
+  let value = raw;
+  for (let i = 0; i < 3 && typeof value === "string"; i += 1) {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
 export function readRevision(row: FullListingRow): Record<string, unknown> {
