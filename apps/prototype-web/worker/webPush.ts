@@ -458,6 +458,13 @@ export async function registerPushSubscription(
     throw new HttpError(400, "bad_request", { field: "keys" });
   }
   const id = newId("wps", randomToken);
+  /* المرحلة 1 (خ1 — أمر المالك 25/12/2026): الهاتف المشترك لا يستلم
+   * إشعارات حسابين — تسجيل الـendpoint لحساب يحذفه من أي حساب آخر أولاً
+   * (الاشتراك مرتبط identity_id وendpoint، وآخر مسجّل هو صاحب الإشعار). */
+  await db
+    .prepare("DELETE FROM web_push_subscription WHERE endpoint = ? AND identity_id != ?")
+    .bind(input.endpoint, identityId)
+    .run();
   await db
     .prepare(
       "INSERT INTO web_push_subscription (id, identity_id, endpoint, keys_json, created_at) VALUES (?, ?, ?, ?, ?) " +
@@ -481,4 +488,11 @@ export async function removePushSubscription(db: Db, identityId: string, endpoin
     .prepare("DELETE FROM web_push_subscription WHERE identity_id = ? AND endpoint = ?")
     .bind(identityId, endpoint)
     .run();
+}
+
+/** المرحلة 1 (خ1 — أمر المالك 25/12/2026): حذف كل اشتراكات الحساب — مع
+ * «الخروج من كل الأجهزة» (signout-all) لا يبقى للهاتف المشترك أي إشعار
+ * من الحساب بعد إبطال كل جلساته. */
+export async function deleteAllPushSubscriptions(db: Db, identityId: string): Promise<void> {
+  await db.prepare("DELETE FROM web_push_subscription WHERE identity_id = ?").bind(identityId).run();
 }

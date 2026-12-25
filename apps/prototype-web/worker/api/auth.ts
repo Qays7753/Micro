@@ -26,6 +26,8 @@ import {
 import { describeDevice } from "../auth/device.ts";
 import { notify } from "../audit.ts";
 import { driverStatus, listWorkspaceMemberships, vendorStatus } from "../authorization.ts";
+import { deleteAllPushSubscriptions, removePushSubscription } from "../webPush.ts";
+import { JSON_BODY_MAX_BYTES, readBodyTextWithin } from "../router.ts";
 import { audit } from "../audit.ts";
 import { nowMs } from "../clock.ts";
 import { randomToken, sha256Hex } from "../crypto.ts";
@@ -394,11 +396,39 @@ export async function googleCallback(
   });
 }
 
-/** POST /api/auth/signout — revoke the session and clear the cookie. */
+/** POST /api/auth/signout — revoke the session and clear the cookie.
+ *
+ * المرحلة 1 (خ1 — أمر المالك 25/12/2026): إشعارات الحساب كانت تصل الهاتف
+ * بعد الخروج — الاشتراك مرتبط identity_id وendpoint فقط (لا بالجلسة)،
+ * وإلغاؤه بعد إبطال الجلسة يُرفض 401. الآن: الجسم الاختياري يحمل endpoint
+ * هذا الجهاز، فيُحذف اشتراك هذا الحساب وهذا الجهاز في العملية نفسها قبل
+ * إبطال الجلسة؛ فشل قراءة المتصفح لا يمنع الخروج (طلب بلا endpoint)،
+ * واشتراك حساب آخر بالجهاز نفسه لا يُمس (القيد identity_id). */
 export async function signOut(db: Db, ctx: RouteContext): Promise<Response> {
   // Resolve FIRST (capture the identity) — after revocation the session row
   // is filtered out and the signout audit would never fire.
   const auth = await resolveSession(db, cookieToken(ctx.request), nowMs());
+  /* خ1: قراءة endpoint الاختياري عبر الباب المقيد الوحيد (نمط SRV-02) —
+   * أي فشل تحليل يعني خروجاً بلا endpoint (أفضل الجهد لا منع). */
+  let endpoint: string | null = null;
+  try {
+    const text = await readBodyTextWithin(ctx.request, JSON_BODY_MAX_BYTES);
+    if (text.length > 0) {
+      const body = JSON.parse(text) as { endpoint?: unknown };
+      if (
+        typeof body.endpoint === "string" &&
+        /^https:\/\/.+/.test(body.endpoint) &&
+        body.endpoint.length <= 2048
+      ) {
+        endpoint = body.endpoint;
+      }
+    }
+  } catch {
+    endpoint = null;
+  }
+  if (auth !== null && endpoint !== null) {
+    await removePushSubscription(db, auth.identityId, endpoint);
+  }
   await revokeSession(db, cookieToken(ctx.request), nowMs());
   if (auth) {
     await audit(
@@ -456,6 +486,9 @@ export async function deviceSessions(db: Db, request: Request): Promise<Response
 export async function signOutAll(db: Db, ctx: RouteContext): Promise<Response> {
   const auth = await resolveSession(db, cookieToken(ctx.request), nowMs());
   if (!auth) return errorResponse("unauthorized", 401);
+  /* المرحلة 1 (خ1): «الخروج من كل الأجهزة» يحذف كل اشتراكات الحساب —
+   * لا يبقى للهاتف المشترك أي إشعار من الحساب بعد إبطال كل جلساته. */
+  await deleteAllPushSubscriptions(db, auth.identityId);
   const revoked = await revokeAllSessions(db, auth.identityId, nowMs());
   await audit(
     db,

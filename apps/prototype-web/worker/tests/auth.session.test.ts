@@ -351,3 +351,111 @@ describe("M-03: one broken role read must not drop the whole session check", () 
     expect(body.driver).toBe(null);
   });
 });
+
+/* ─── المرحلة 1 (خ1 — أمر المالك 25/12/2026): إشعارات الحساب بعد الخروج ── */
+
+describe("M-03 خ1: signout deletes this device's push subscription in the same operation", () => {
+  const p256dh = Buffer.from("p".repeat(65)).toString("base64url");
+  const auth = Buffer.from("a".repeat(16)).toString("base64url");
+
+  async function registerPush(cookieHeader: string, endpoint: string): Promise<Response> {
+    return apiPost(worker, cookieHeader, "/api/auth/push-subscriptions", {
+      endpoint,
+      keys: { p256dh, auth },
+    });
+  }
+
+  /* أسطر اشتراك نطاق الاختبار وحده — قاعدة الملف واحدة والأسطر تتراكم
+   * بين اختبارات المجموعة، فالنطاق بالـendpoints التي أنشأها كل اختبار. */
+  async function subscriptionRows(
+    ...endpoints: string[]
+  ): Promise<{ identity_id: string; endpoint: string }[]> {
+    const db = await rawDb(worker);
+    const rows = await db
+      .prepare("SELECT identity_id, endpoint FROM web_push_subscription ORDER BY endpoint")
+      .all<{ identity_id: string; endpoint: string }>();
+    return rows.results.filter(row => endpoints.includes(row.endpoint));
+  }
+
+  it("signout with endpoint: this account+device subscription is gone; the other account on the same device is untouched", async () => {
+    const owner = await signInAs(worker, { sub: "sub-p1a-kh1-a", email: "p1a-kh1-a@example.test" });
+    const other = await signInAs(worker, { sub: "sub-p1a-kh1-b", email: "p1a-kh1-b@example.test" });
+    /* الجهاز نفسه: اشتراكان مختلفان (لكل حساب اشتراكه على الخدمة). */
+    expect((await registerPush(owner.cookieHeader, "https://fcm.googleapis.com/fcm/send/dev-1")).status).toBe(
+      201,
+    );
+    expect((await registerPush(other.cookieHeader, "https://fcm.googleapis.com/fcm/send/dev-2")).status).toBe(
+      201,
+    );
+    /* الخروج بـendpoint هذا الجهاز — في العملية نفسها قبل إبطال الجلسة. */
+    const signout = await apiPost(worker, owner.cookieHeader, "/api/auth/signout", {
+      endpoint: "https://fcm.googleapis.com/fcm/send/dev-1",
+    });
+    expect(signout.status).toBe(200);
+    const rows = await subscriptionRows(
+      "https://fcm.googleapis.com/fcm/send/dev-1",
+      "https://fcm.googleapis.com/fcm/send/dev-2",
+    );
+    expect(rows).toEqual([
+      { identity_id: expect.any(String), endpoint: "https://fcm.googleapis.com/fcm/send/dev-2" },
+    ]);
+    /* اشتراك الحساب الآخر ما زال لحسابه (لم يُحذف بالخطأ). */
+    const db = await rawDb(worker);
+    const otherIdentity = await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("p1a-kh1-b@example.test")
+      .first<{ id: string }>();
+    expect(rows[0]!.identity_id).toBe(otherIdentity!.id);
+  });
+
+  it("signout WITHOUT endpoint (browser read failed): the signout still succeeds", async () => {
+    const user = await signInAs(worker, { sub: "sub-p1a-kh1-c", email: "p1a-kh1-c@example.test" });
+    const signout = await apiPost(worker, user.cookieHeader, "/api/auth/signout", {});
+    expect(signout.status).toBe(200);
+    expect(((await signout.json()) as { ok: boolean }).ok).toBe(true);
+  });
+
+  it("signout-all deletes EVERY subscription of the account", async () => {
+    const user = await signInAs(worker, { sub: "sub-p1a-kh1-d", email: "p1a-kh1-d@example.test" });
+    expect((await registerPush(user.cookieHeader, "https://fcm.googleapis.com/fcm/send/all-1")).status).toBe(
+      201,
+    );
+    expect((await registerPush(user.cookieHeader, "https://fcm.googleapis.com/fcm/send/all-2")).status).toBe(
+      201,
+    );
+    const other = await signInAs(worker, { sub: "sub-p1a-kh1-e", email: "p1a-kh1-e@example.test" });
+    expect((await registerPush(other.cookieHeader, "https://fcm.googleapis.com/fcm/send/all-3")).status).toBe(
+      201,
+    );
+    const response = await apiPost(worker, user.cookieHeader, "/api/auth/signout-all", {});
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { revoked: number }).revoked).toBeGreaterThanOrEqual(1);
+    const rows = await subscriptionRows(
+      "https://fcm.googleapis.com/fcm/send/all-1",
+      "https://fcm.googleapis.com/fcm/send/all-2",
+      "https://fcm.googleapis.com/fcm/send/all-3",
+    );
+    /* كل اشتراكات الحساب حذفت — وبقيت اشتراكات الحساب الآخر وحده. */
+    expect(rows.map(row => row.endpoint)).toEqual(["https://fcm.googleapis.com/fcm/send/all-3"]);
+  });
+
+  it("registering an endpoint for account B deletes it from account A (the shared phone gets ONE account's notifications)", async () => {
+    const first = await signInAs(worker, { sub: "sub-p1a-kh1-f", email: "p1a-kh1-f@example.test" });
+    expect(
+      (await registerPush(first.cookieHeader, "https://fcm.googleapis.com/fcm/send/shared-1")).status,
+    ).toBe(201);
+    const second = await signInAs(worker, { sub: "sub-p1a-kh1-g", email: "p1a-kh1-g@example.test" });
+    expect(
+      (await registerPush(second.cookieHeader, "https://fcm.googleapis.com/fcm/send/shared-1")).status,
+    ).toBe(201);
+    const db = await rawDb(worker);
+    const secondIdentity = await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("p1a-kh1-g@example.test")
+      .first<{ id: string }>();
+    const rows = await subscriptionRows("https://fcm.googleapis.com/fcm/send/shared-1");
+    expect(rows).toEqual([
+      { identity_id: secondIdentity!.id, endpoint: "https://fcm.googleapis.com/fcm/send/shared-1" },
+    ]);
+  });
+});
