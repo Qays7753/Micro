@@ -16,30 +16,30 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "2a5afaf4",
-        "date": "2026-12-24",
-        "method": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046، 24/12/2026): إعادة إرساء موثقة بقياس مباشر على رأس الكود 2a5afaf4 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر — طبقة عميل مواعيد الدفع (دوال القراءة والكتابة الخمس ومعامل paymentOccurrence في recordExpense ونص E-OCCURRENCE-STATE) ودومين payments.ts المستورد من العميل؛ لا مكوّنات ولا صفحات."
+        "head": "72d67b38",
+        "date": "2026-12-25",
+        "method": "المرحلة 1-أ (أمر المالك 25/12/2026، DOC-047): إعادة إرساء موثقة بقياس مباشر على رأس الكود 72d67b38 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر — طبقة عميل الجلسة من M-01 (networkSessionFetch موحد الجلب بإعادتي المحاولة وConnectionFailedState ومقاعد القشرة) وبيت الجلسة الجديد من خ2/خ3 (application/session: التحذير والمسح ومراقبة انتقال الحساب — يستورده مكان الجلب الموحد فيرجح داخل المخزن المسبق) وتوصيلها في مواقع الخروج الأربعة؛ انكماش مقصود في المقابل: كسول خام 1239395←1235892 وgzip 376671←375908 وswRuntime 32846←32778 وlazyJsCount 168←167 وprecacheEntryCount 224←223 (إقفال المكسب في نفس الـPR)؛ لا صفحات جديدة."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1239395,
-        "lazyGzipNormTotal": 376671,
-        "swRuntimeRawTotal": 32846,
-        "entryRawBytes": 138915,
-        "entryGzipNormBytes": 41719,
-        "lazyJsCount": 168,
+        "lazyRawTotal": 1235892,
+        "lazyGzipNormTotal": 375908,
+        "swRuntimeRawTotal": 32778,
+        "entryRawBytes": 146756,
+        "entryGzipNormBytes": 43840,
+        "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 224,
+        "precacheEntryCount": 223,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2321042
+        "precacheBytesTotal": 2325189
       },
       "counts": {
-        "lazyJsCount": 168,
+        "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 224,
+        "precacheEntryCount": 223,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -51,30 +51,30 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "2a5afaf4",
-        "date": "2026-12-24",
-        "method": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046، 24/12/2026): إعادة إرساء موثقة بقياس مباشر على رأس الكود 2a5afaf4 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر — طبقة عميل مواعيد الدفع (دوال القراءة والكتابة الخمس ومعامل paymentOccurrence في recordExpense ونص E-OCCURRENCE-STATE) ودومين payments.ts المستورد من العميل؛ لا مكوّنات ولا صفحات."
+        "head": "72d67b38",
+        "date": "2026-12-25",
+        "method": "المرحلة 1-أ (أمر المالك 25/12/2026، DOC-047): إعادة إرساء موثقة بقياس مباشر على رأس الكود 72d67b38 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر — طبقة عميل الجلسة من M-01 (networkSessionFetch موحد الجلب بإعادتي المحاولة وConnectionFailedState ومقاعد القشرة) وبيت الجلسة الجديد من خ2/خ3 (application/session: التحذير والمسح ومراقبة انتقال الحساب — يستورده مكان الجلب الموحد فيرجح داخل المخزن المسبق) وتوصيلها في مواقع الخروج الأربعة؛ انكماش مقصود في المقابل: كسول خام 1239395←1235892 وgzip 376671←375908 وswRuntime 32846←32778 وlazyJsCount 168←167 وprecacheEntryCount 224←223 (إقفال المكسب في نفس الـPR)؛ لا صفحات جديدة."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1239395,
-        "lazyGzipNormTotal": 376671,
-        "swRuntimeRawTotal": 32846,
-        "entryRawBytes": 138915,
-        "entryGzipNormBytes": 41719,
-        "lazyJsCount": 168,
+        "lazyRawTotal": 1235892,
+        "lazyGzipNormTotal": 375908,
+        "swRuntimeRawTotal": 32778,
+        "entryRawBytes": 146756,
+        "entryGzipNormBytes": 43840,
+        "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 224,
+        "precacheEntryCount": 223,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2321132
+        "precacheBytesTotal": 2325279
       },
       "counts": {
-        "lazyJsCount": 168,
+        "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 224,
+        "precacheEntryCount": 223,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -86,30 +86,30 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "2a5afaf4",
-        "date": "2026-12-24",
-        "method": "أمر منطق «الطلبات» — الجزء 3 (D-17/DOC-046، 24/12/2026): إعادة إرساء موثقة بقياس مباشر على رأس الكود 2a5afaf4 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر — طبقة عميل مواعيد الدفع (دوال القراءة والكتابة الخمس ومعامل paymentOccurrence في recordExpense ونص E-OCCURRENCE-STATE) ودومين payments.ts المستورد من العميل؛ لا مكوّنات ولا صفحات."
+        "head": "72d67b38",
+        "date": "2026-12-25",
+        "method": "المرحلة 1-أ (أمر المالك 25/12/2026، DOC-047): إعادة إرساء موثقة بقياس مباشر على رأس الكود 72d67b38 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر — طبقة عميل الجلسة من M-01 (networkSessionFetch موحد الجلب بإعادتي المحاولة وConnectionFailedState ومقاعد القشرة) وبيت الجلسة الجديد من خ2/خ3 (application/session: التحذير والمسح ومراقبة انتقال الحساب — يستورده مكان الجلب الموحد فيرجح داخل المخزن المسبق) وتوصيلها في مواقع الخروج الأربعة؛ انكماش مقصود في المقابل: كسول خام 1239395←1235892 وgzip 376671←375908 وswRuntime 32846←32778 وlazyJsCount 168←167 وprecacheEntryCount 224←223 (إقفال المكسب في نفس الـPR)؛ لا صفحات جديدة."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1239395,
-        "lazyGzipNormTotal": 376671,
-        "swRuntimeRawTotal": 32846,
-        "entryRawBytes": 138915,
-        "entryGzipNormBytes": 41719,
-        "lazyJsCount": 168,
+        "lazyRawTotal": 1235892,
+        "lazyGzipNormTotal": 375908,
+        "swRuntimeRawTotal": 32778,
+        "entryRawBytes": 146756,
+        "entryGzipNormBytes": 43840,
+        "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 224,
+        "precacheEntryCount": 223,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2321132
+        "precacheBytesTotal": 2325279
       },
       "counts": {
-        "lazyJsCount": 168,
+        "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
-        "precacheEntryCount": 224,
+        "precacheEntryCount": 223,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -144,6 +144,7 @@
     "PRE-LAUNCH-4.6 (أمر ما قبل الإطلاق — الهوية والحساب SYS-22/23/82, same-PR 22/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds) on head b1c4d7a4; intentional growth: personal security (per-device revoke buttons + device descriptions in the sessions section and the new security-log section; +2,424 raw lazy, +651 gzipNorm, +2,803 precache); no ceiling or tolerance raised.",
     "PRE-LAUNCH-4.6-FIX (أمر المالك 23/12/2026 — إصلاح فشل CI على ba8a2ded عند text-density, same-PR): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds) on head 41e7bbaa; intentional growth: moving the 4.6 session/security texts into the pf.* strings catalog per the catalog-houses pattern (+551 raw lazy, +155 gzipNorm, +551 precache); counts unchanged (166 lazy / 222 precache / 110 roots); entry 135,008/40,355; no ceiling or tolerance raised.",
     "PRE-LAUNCH-5-2C-SWPUSH (owner pre-launch order Part 5.2, same-PR 23/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: service-worker runtime surface gains the web-push handler sw-push.js (loaded via workbox.importScripts, never precached, no financial data) — 30,052 -> 32,720 raw (+2,668) and swRuntimeFileCount 2 -> 3; lazy/precache/entry unchanged (166 / 222 / 135,008); no ceiling or tolerance raised.",
-    "DOC-046 (أمر منطق «الطلبات» — الجزء 3، same-PR 24/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: +21 bytes lazy JS raw (the manage api payment-dates reads/writes and the recordExpense paymentOccurrence parameter) and +212/+302 bytes PWA precache raw (the same client layer plus the E-OCCURRENCE-STATE catalog string and the domain payments module imported by the client bundle) — logic-only task, no pages/components."
+    "DOC-046 (أمر منطق «الطلبات» — الجزء 3، same-PR 24/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: +21 bytes lazy JS raw (the manage api payment-dates reads/writes and the recordExpense paymentOccurrence parameter) and +212/+302 bytes PWA precache raw (the same client layer plus the E-OCCURRENCE-STATE catalog string and the domain payments module imported by the client bundle) — logic-only task, no pages/components.",
+    "DOC-047 (المرحلة 1-أ — أمر المالك 25/12/2026، same-PR 25/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: PWA precache raw +4,147 local (+4,237 with 40-hex identity) from the M-01 unified session-fetch client layer and the new خ2/خ3 application/session house (signout warning + server-backed account-data clearance + account-identity transition marker) wired at the four signout sites; intentional improvements locked in the same PR: lazy raw 1,239,395 -> 1,235,892, lazy gzip 376,671 -> 375,908, swRuntime 32,846 -> 32,778, lazyJsCount 168 -> 167, precacheEntryCount 224 -> 223."
   ]
 }

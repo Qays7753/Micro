@@ -12,11 +12,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  ERROR_MESSAGES_FOR_TEST,
-  errorResponse,
-  UNKNOWN_CODE_REJECTION_MESSAGE,
-} from "../http.ts";
+import { ERROR_MESSAGES_FOR_TEST, errorResponse, UNKNOWN_CODE_REJECTION_MESSAGE } from "../http.ts";
 
 /** جذر العامل فوق الملفات الإنتاجية (tests تُستثنى في المسح). */
 const WORKER_ROOT = new URL("..", import.meta.url).pathname;

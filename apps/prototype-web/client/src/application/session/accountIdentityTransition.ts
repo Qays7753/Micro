@@ -80,7 +80,9 @@ export async function observeSessionForAccountTransition(
   session: ObservableSessionIdentity,
 ): Promise<AccountIdentityTransition> {
   const currentAccount =
-    session.authenticated === true && typeof session.identity?.email === "string" && session.identity.email !== ""
+    session.authenticated === true &&
+    typeof session.identity?.email === "string" &&
+    session.identity.email !== ""
       ? session.identity.email
       : null;
   const previousAccount = readLastSignedInAccount();

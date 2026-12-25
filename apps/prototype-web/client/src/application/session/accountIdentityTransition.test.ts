@@ -111,7 +111,10 @@ async function seedToolHistory(): Promise<void> {
   } as never);
 }
 
-const signedIn = (email: string) => ({ authenticated: true, identity: { email, displayName: "صاحب الحساب" } });
+const signedIn = (email: string) => ({
+  authenticated: true,
+  identity: { email, displayName: "صاحب الحساب" },
+});
 const signedOut = { authenticated: false };
 
 beforeEach(async () => {
@@ -130,13 +133,21 @@ describe("خ3 — انتقال الحساب عند الدخول بعد انته�
   it("الدخول بحساب آخر: يُمسح ما قبله أولاً على قواعد خ2 — والانتهاء وحده قبله لا يمسح شيئاً (ما كُتب يبقى)", async () => {
     /* دخول أثناء الجلسة الأولى: لا سابق معروف فلا مسح، وتُكتب العلامة. */
     const firstEntry = await observeSessionForAccountTransition(signedIn(ACCOUNT_A));
-    expect(firstEntry).toMatchObject({ clearedPreviousAccount: false, previousAccount: null, currentAccount: ACCOUNT_A });
+    expect(firstEntry).toMatchObject({
+      clearedPreviousAccount: false,
+      previousAccount: null,
+      currentAccount: ACCOUNT_A,
+    });
     expect(window.localStorage.getItem(MARKER_KEY)).toBe(ACCOUNT_A);
     expect(await countStore(profileStore)).toBe(1);
 
     /* انتهاء الجلسة أثناء الكتابة: لا مسح إطلاقاً — البيانات تبقى كما كُتبت. */
     const ended = await observeSessionForAccountTransition(signedOut);
-    expect(ended).toMatchObject({ clearedPreviousAccount: false, previousAccount: ACCOUNT_A, currentAccount: null });
+    expect(ended).toMatchObject({
+      clearedPreviousAccount: false,
+      previousAccount: ACCOUNT_A,
+      currentAccount: null,
+    });
     expect(await countStore(profileStore)).toBe(1);
     expect(await countStore(ownerProfileStore)).toBe(1);
     expect(countUnsentDeliverySteps()).toBe(1);
@@ -144,7 +155,11 @@ describe("خ3 — انتقال الحساب عند الدخول بعد انته�
 
     /* دخول حساب آخر: يُمسح ما قبله أولاً — قبل عودة الجلسة إلى الواجهة. */
     const secondAccount = await observeSessionForAccountTransition(signedIn(ACCOUNT_B));
-    expect(secondAccount).toMatchObject({ clearedPreviousAccount: true, previousAccount: ACCOUNT_A, currentAccount: ACCOUNT_B });
+    expect(secondAccount).toMatchObject({
+      clearedPreviousAccount: true,
+      previousAccount: ACCOUNT_A,
+      currentAccount: ACCOUNT_B,
+    });
     /* الأسماء (نسخ بيانات الحساب المحفوظة على الخادم) مُسحت بأسمائها. */
     expect(await countStore(profileStore)).toBe(0);
     expect(await countStore(ownerProfileStore)).toBe(0);
@@ -163,7 +178,11 @@ describe("خ3 — انتقال الحساب عند الدخول بعد انته�
     /* انتهاء الجلسة ثم العودة بالحساب نفسه: لا مسح ولا كتابة جديدة. */
     await observeSessionForAccountTransition(signedOut);
     const back = await observeSessionForAccountTransition(signedIn(ACCOUNT_A));
-    expect(back).toMatchObject({ clearedPreviousAccount: false, previousAccount: ACCOUNT_A, currentAccount: ACCOUNT_A });
+    expect(back).toMatchObject({
+      clearedPreviousAccount: false,
+      previousAccount: ACCOUNT_A,
+      currentAccount: ACCOUNT_A,
+    });
     expect(await countStore(profileStore)).toBe(1);
     expect(await countStore(ownerProfileStore)).toBe(1);
     /* الطابور نفسه بذات الإدخال — لا يُحفظ شيء تلقائياً ولا يُفرغ. */
@@ -181,7 +200,11 @@ describe("خ3 — انتقال الحساب عند الدخول بعد انته�
     /* بعد الخروج الحقيقي يكون مسح خ2 قد أفرغ البيانات أصلاً؛ غياب العلامة
      * يعني «لا نعرف السابق» فلا قرار مسح على جهل (قاعدة خ2: غير الواضح لا يُمسح). */
     const next = await observeSessionForAccountTransition(signedIn(ACCOUNT_B));
-    expect(next).toMatchObject({ clearedPreviousAccount: false, previousAccount: null, currentAccount: ACCOUNT_B });
+    expect(next).toMatchObject({
+      clearedPreviousAccount: false,
+      previousAccount: null,
+      currentAccount: ACCOUNT_B,
+    });
     expect(window.localStorage.getItem(MARKER_KEY)).toBe(ACCOUNT_B);
   });
 

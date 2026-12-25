@@ -6,7 +6,12 @@
  */
 
 import { randomToken, sha256Hex } from "../crypto.ts";
-import { SESSION_ADMIN_TTL_MS, SESSION_MAX_AGE_MS, SESSION_RENEWAL_INTERVAL_MS, SESSION_USER_TTL_MS } from "../env.ts";
+import {
+  SESSION_ADMIN_TTL_MS,
+  SESSION_MAX_AGE_MS,
+  SESSION_RENEWAL_INTERVAL_MS,
+  SESSION_USER_TTL_MS,
+} from "../env.ts";
 import { identityHoldsBusinessRole } from "../authorization.ts";
 import type { Db } from "../db/db.ts";
 
@@ -88,7 +93,12 @@ export async function renewUserSession(
         "FROM network_session WHERE token_hash = ?",
     )
     .bind(tokenHash)
-    .first<{ created_at: number; expires_at: number; revoked_at: number | null; is_admin: number | string }>();
+    .first<{
+      created_at: number;
+      expires_at: number;
+      revoked_at: number | null;
+      is_admin: number | string;
+    }>();
   if (!row) return { renewed: false, expiresAt: null };
   /* حساب الإدارة لا يتجدد أبداً؛ والمنتهية/المسحوبة لا تُحيا — الأمر المشروط
    * يعيد شرطها تحوطاً، والمسار السريع هنا يوفر كتابة بلا جدوى. */

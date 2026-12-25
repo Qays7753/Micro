@@ -131,8 +131,7 @@ export function errorResponse(
   /* M-08 (المرحلة 1): الرمز غير المعروف تحت 500 رفض مقصود لا «خطأ غير
    * متوقع» — رسالة رفض عامة؛ و«خطأ غير متوقع» تبقى لأخطاء 5xx حصراً. */
   const known = ERROR_MESSAGES[code];
-  const message =
-    known ?? (status >= 500 ? ERROR_MESSAGES.internal_error : UNKNOWN_CODE_REJECTION_MESSAGE);
+  const message = known ?? (status >= 500 ? ERROR_MESSAGES.internal_error : UNKNOWN_CODE_REJECTION_MESSAGE);
   const body: ApiErrorBody = { error: { code, message, ...(details === undefined ? {} : { details }) } };
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS_BASE });
 }

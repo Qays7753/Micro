@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "1bd6efefdb467f286c0b9545859b2a93cd81f443",
+  "head": "72d67b38775d1b604dea12fbadf6a39e0de3441c",
   "pages": {
     "total": 128,
     "map": {
@@ -552,7 +552,8 @@
       "pages/manage/ProductEditorPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/ProductEditorPage.dom.test.tsx"
+          "pages/manage/ProductEditorPage.dom.test.tsx",
+          "pages/manage/ProductEditorPage.route.dom.test.tsx"
         ]
       },
       "pages/manage/ProductsPage.tsx": {

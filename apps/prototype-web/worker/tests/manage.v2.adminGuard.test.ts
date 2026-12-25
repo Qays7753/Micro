@@ -93,7 +93,9 @@ async function denialRowsFor(email: string): Promise<DenialRow[]> {
 async function projectRowsOf(email: string): Promise<number> {
   const db = await rawDb(worker);
   const row = await db
-    .prepare("SELECT count(*) AS n FROM project WHERE owner_account_id = (SELECT id FROM network_identity WHERE email = ?)")
+    .prepare(
+      "SELECT count(*) AS n FROM project WHERE owner_account_id = (SELECT id FROM network_identity WHERE email = ?)",
+    )
     .bind(email)
     .first<{ n: number | string }>();
   return Number(row?.n ?? 0);

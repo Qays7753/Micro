@@ -122,7 +122,7 @@ describe("M-02 — مدة الجلسة: 30 يوماً متجددة بحد 180، 
     expect(setCookie).toContain("micro_session=");
     const maxAge = /Max-Age=(\d+)/.exec(setCookie)?.[1];
     expect(maxAge).toBeDefined();
-    expect(Math.abs(Number(maxAge) - 30 * DAY / 1000)).toBeLessThan(TOLERANCE_MS / 1000);
+    expect(Math.abs(Number(maxAge) - (30 * DAY) / 1000)).toBeLessThan(TOLERANCE_MS / 1000);
   });
 
   it("جلسة بلا استخدام 30 يوماً تنتهي — والمنتهية لا تتجدد", async () => {
@@ -177,7 +177,9 @@ describe("M-02 — مدة الجلسة: 30 يوماً متجددة بحد 180، 
     /* الكوكي بالمدة المحسومة نفسها (نحو 10 أيام لا 30). */
     const maxAge = /Max-Age=(\d+)/.exec(first.headers.get("set-cookie") ?? "")?.[1];
     expect(maxAge).toBeDefined();
-    expect(Math.abs(Number(maxAge) - (afterFirst.expiresAt - Date.now()) / 1000)).toBeLessThan(TOLERANCE_MS / 1000);
+    expect(Math.abs(Number(maxAge) - (afterFirst.expiresAt - Date.now()) / 1000)).toBeLessThan(
+      TOLERANCE_MS / 1000,
+    );
 
     /* الفتح الثاني بعده مباشرة: لا كتابة ولا كوكي — القيمة المقصودة نفسها
      * لا تزيد يوماً عن القائمة (لا تتكرر الكتابة مع كل فتح). */

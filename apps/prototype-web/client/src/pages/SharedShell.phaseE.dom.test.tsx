@@ -169,7 +169,10 @@ describe("F-10 — Notice announcement role is derived from the tone (R10-B4 on 
         <AskMicro />
       </ThemeProvider>,
     );
-    const alert = await screen.findByRole("alert");
+    /* M-01 (تصليح محطة المرحلة 1): منطق الجلب الموحد يعيد المحاولة مرتين
+     * (500 ثم 1500مللي) قبل إعلان الفشل — مهلة الانتظار تسع الإعادتين
+     * (نمط اختبار البوابة نفسه)؛ التوكيد كما هو. */
+    const alert = await screen.findByRole("alert", {}, { timeout: 4000 });
     expect(alert.textContent).toContain("تعذر التحقق من جلستك الآن");
   });
 });
