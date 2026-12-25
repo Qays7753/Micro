@@ -1,0 +1,119 @@
+{
+  "id": "DOC-048",
+  "title": "أمر المالك 25/12/2026 (المرحلة 1-ب «السوق»): سوق-25 وسوق-1…سوق-11 على fix/phase1-market — PR واحد بلا دمج (سوق-5 فيه ترحيل 0041 موقوف على تأكيد المالك قبل الرفع)",
+  "type": "FEATURE",
+  "status": "IN_PROGRESS",
+  "priority": "P1",
+  "stage": "phase1-market-20261225",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 25/12/2026) / ZAI (sole implementer) / Manus (review — migration 0041 dry-run on production)",
+  "summary": "تنفيذ أمر المالك docs/system/orders/phase1-b-market-2026-12-25.md على الفرع fix/phase1-market من origin/main@4a867eb1 (بعد دمج 1-أ بـPR #469): سوق-25 طبقة GalleryViewer السوداء لا تفحص open قبل الرسم، سوق-1 كل كتابات المحرر و«إعلاناتي» بلا ترويسة x-micro-api فتعود 403 missing_api_header، سوق-2 حلقة طلبات لا تتوقف من useDeferredListingCount + دلو identityBucketKey للمسجل في enforceGuestReadLimit، سوق-3 الورقة المفتوحة من ورقة تغلق نفسها (orphanMarker في MarketSheet)، سوق-4 النشر الموثوق يحذف الشرائح والخيارات والخصائص (ContentChildren وسيط إلزامي + readEffectiveChildren مشتركة)، سوق-6 تعديل المنشور يعرض القيم القديمة (القراءة من النسخة)، سوق-5 ساعات التواصل تُخزن نصاً مرمّزاً مرتين (normalizeHours + (?::text)::jsonb + ترحيل 0041 يُبلَّغ المالك برقمه وملفه قبل الرفع)، سوق-7 صور المنشور: الإضافة لا تظهر والحذف لا يحذف والترتيب يفشل (effectiveGalleryIds + removed_media_ids + SELECT FOR UPDATE)، سوق-8 رفع عدة صور ينشئ مسودة لكل صورة (ensureDraft مفرد بمفتاح فريد للبلاطة)، سوق-9 التسعير حسب الكمية لا يمكن إكماله (ورقة مسودة محلية بلا صف فارغ + الشريحة الأولى من أقل طلب + رسائل رموز الخادم mk.*)، سوق-10 فشل الحفظ أو النشر صامت (SubmitOutcome validation/failed + Notice role=alert على كل فعل صامت)، سوق-11 قيم ناقصة أو خاطئة في المسودة تعطي 500 (400 draft_field_invalid بلا رفض الناقص). اختبار فاشل أولاً لكل بند، commit لكل بند، رفع بعد كل بند (typecheck ← manifest-build ← fetch/دمج ← رفع)، pnpm check كامل في الختام، PR واحد إلى main بلا دمج، ولا بند من المرحلة 2 (سوق-12 وما بعدها) يبدأ.",
+  "root_cause": "أمر المالك من MICRO-MASTER-PLAN.md (المرحلة 1: عاجل ← السوق) بعد قراءة Manus على 233039a9؛ البنود [تشغيل] as-reported من سلوك الإنتاج المتصل (القاعدة فارغة بقرار D-003 فلا بيانات حقيقية تُمس).",
+  "source": {
+    "report": "docs/system/orders/phase1-b-market-2026-12-25.md",
+    "discovered_at_sha": "4a867eb15f773326ef92b67ea0e8f860af769db3",
+    "evidence": [
+      "docs/system/orders/phase1-b-market-2026-12-25.md",
+      "docs/market/spec/micro-market-ux-spec-v1.md",
+      "docs/market/decisions-log.md"
+    ]
+  },
+  "acceptance": [
+    "سوق-25: open=false لا يرسم role=dialog؛ وفي المتصفح الضغط على صورة يفتح المعرض والرجوع يغلق ويبقى في الصفحة.",
+    "سوق-1: اختبار وحدة يؤكد الترويسة في كل دالة كتابة في السوق؛ وعلى العامل الحقيقي: بيانات مورد ثم مسودة ثم صورة ثم إرسال ثم أفعال «إعلاناتي» الستة كلها 2xx.",
+    "سوق-2: صفحة قسم ساكنة 10 ثوانٍ ترسل صفر طلبات limit=1؛ وورقة مفتوحة بلا لمس ترسل طلباً واحداً على الأكثر؛ وكل تغيير اختيار طلباً واحداً؛ وللمسجل دلو identityBucketKey بالحد نفسه وللزائر IP بحد 600/دقيقة من rate.limits.",
+    "سوق-3: كل مسار (إعلاناتي ← أوقف/احذف، الإعلان ← أبلغ، كل الفلاتر ← الموقع) يبقي الورقة الثانية بعد ثانية، وزر الرجوع يغلقها وحدها ويبقى في الصفحة.",
+    "سوق-4: نشر موثوق بشريحتين وخيار وخاصية ثم عدّها في الجداول؛ وقبول تعديل صور فقط على إعلان بشرائح دون أن تتغير.",
+    "سوق-6: عدّل شرائح منشور ثم اقرأ المسودة: تعود الشرائح الجديدة والجدول الحي لم يتغير.",
+    "سوق-5: على PostgreSQL حقيقية: احفظ ساعات محددة وانشر وعدّل وانشر ثانية — بعد كل خطوة jsonb_typeof='object' والتفاصيل تعيد الساعات نفسها؛ وترحيل 0041 يُرسل رقمه وملفه للمالك قبل الرفع (يطبّقه على الإنتاج بعد dry-run).",
+    "سوق-7: إعلان منشور بصورتين: أضف واحذف الأولى وأعد الترتيب — المحرر يعرض الناتج والعام لا يتغير حتى القبول وبعده يطابق.",
+    "سوق-8: 3 ملفات بالاسم نفسه: طلب إنشاء واحد وثلاث إلحاقات للإعلان نفسه وثلاث بلاطات.",
+    "سوق-9: أقل طلب 10 ثم شريحتان ثم التالي ثم تغيير أقل طلب إلى 20 فتتغير الشريحة الأولى — بلا أي خطأ في وحدة التحكم.",
+    "سوق-10: لكل فعل: رد 400 و500 يُظهر رسالة ولا تنتقل الشاشة.",
+    "سوق-11: الحالات الثلاث (سعر «12,5» وشريحة فارغة وقسم غير موجود) تعيد 400 باسم الحقل، ومسودة ناقصة تعيد 201.",
+    "pnpm check كامل أخضر في الختام، وPR واحد بلا دمج، ولا بند من المرحلة 2 يبدأ."
+  ],
+  "areas": [
+    "apps/prototype-web/client/src/components/market/GalleryViewer.tsx",
+    "apps/prototype-web/client/src/components/market/MarketSheet.tsx",
+    "apps/prototype-web/client/src/components/market/AllFiltersSheet.tsx",
+    "apps/prototype-web/client/src/components/market/FilterSheet.tsx",
+    "apps/prototype-web/client/src/components/market/LocationSheet.tsx",
+    "apps/prototype-web/client/src/components/market/useDeferredListingCount.ts",
+    "apps/prototype-web/client/src/components/market/PriceTierBuilder.tsx",
+    "apps/prototype-web/client/src/application/market/marketEditor.ts",
+    "apps/prototype-web/client/src/application/market/marketVerification.ts",
+    "apps/prototype-web/client/src/application/market/marketMyListings.ts",
+    "apps/prototype-web/client/src/pages/market/marketEditorState.ts",
+    "apps/prototype-web/client/src/pages/market/",
+    "apps/prototype-web/worker/auth/csrf.ts",
+    "apps/prototype-web/worker/ratelimit.ts",
+    "apps/prototype-web/worker/domain/marketEditorSubmit.ts",
+    "apps/prototype-web/worker/domain/marketEditorApply.ts",
+    "apps/prototype-web/worker/domain/marketEditorDraft.ts",
+    "apps/prototype-web/worker/domain/marketEditorRead.ts",
+    "apps/prototype-web/worker/domain/marketEditorMedia.ts",
+    "apps/prototype-web/worker/domain/marketEditorContent.ts",
+    "apps/prototype-web/worker/domain/marketAdminDecision.ts",
+    "apps/prototype-web/worker/domain/marketDetail.ts",
+    "apps/prototype-web/worker/db/migrations-pg/",
+    "apps/prototype-web/worker/tests/",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/current-state.md",
+    "docs/system/orders/phase1-b-market-2026-12-25.md",
+    "docs/market/spec/micro-market-ux-spec-v1.md",
+    "docs/market/spec/micro-market-concept-v1.md",
+    "docs/market/decisions-log.md"
+  ],
+  "evidence": [
+    "docs/system/orders/phase1-b-market-2026-12-25.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-047"
+  ],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-25",
+  "tests_required": [
+    "سوق-25: open=false لا يرسم role=dialog (اختبار مكوّن)",
+    "سوق-1: اختبار وحدة يؤكد ترويسة x-micro-api في كل دالة كتابة في السوق + سيناريو العامل الحقيقي الكامل",
+    "سوق-2: اختبار الخطاف (مفتاح JSON ثابت) + أوراق تمرر null عند الإغلاق + اختبار العامل للحد بعنوان الهوية للمسجل",
+    "سوق-3: اختبار وحدة يحاكي تسلسل pushState/popState المؤجل لكل مسار مؤكد (المتصفح إن توفر وإلا مذكور في التقرير)",
+    "سوق-4: نشر موثوق بشريحتين وخيار وخاصية وعدّها في الجداول + قبول تعديل صور فقط لا يحذف الأبناء",
+    "سوق-6: تعديل شرائح منشور ثم قراءة المسودة تعيد الجديدة والحي لا يتغير",
+    "سوق-5: على PostgreSQL حقيقية: حفظ ونشر وتعديل ونشر ثانية وjsonb_typeof=object بعد كل خطوة + ترحيل 0041 يعني مرتين",
+    "سوق-7: إضافة وحذف وترتيب على منشور بصورتين: المحرر يعرض الناتج والعام لا يتغير حتى القبول",
+    "سوق-8: 3 ملفات بالاسم نفسه: إنشاء واحد وثلاث إلحاقات وثلاث بلاطات",
+    "سوق-9: أقل طلب 10 ثم شريحتان ثم تغيير أقل طلب 20 فتتغير الأولى + saveSheet لا يحفظ مع أخطاء",
+    "سوق-10: لكل فعل صامت: رد 400 و500 يظهر رسالة ولا تنتقل الشاشة",
+    "سوق-11: الحالات الثلاث تعيد 400 باسم الحقل ومسودة ناقصة تعيد 201"
+  ],
+  "layers": [
+    "worker",
+    "client",
+    "testing",
+    "documentation",
+    "operations-control"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-25",
+      "actor": "zai-phase1-market-executor",
+      "reason": "أمر المالك 25/12/2026 (المرحلة 1-ب السوق): فرع fix/phase1-market من origin/main@4a867eb1 (بعد دمج 1-أ بـPR #469) بالنمط المتبع في أوامر المالك الأخيرة (OPS-013 وDOC-045 وDOC-046 وDOC-047: بند بلا مطالبة Workstream منفصلة). التقاطع الاسمي مع مساحات WS-254 (worker/tests) موثق ومقبول: فرعه مكتمل ومجمّد في IN_REVIEW بانتظار قرار المالك ولا يُدمج منه شيء، وهذا الأمر تعليم المالك الخلف الصريح من main الحالي. الترتيب: سوق-25 ثم سوق-1/2/3 ثم سوق-4 ثم سوق-6 ثم سوق-5 (ترحيله 0041 موقوف على إبلاغ المالك ورقمه وملفه قبل الرفع) ثم سوق-7/8/9 ثم سوق-10/11؛ commit لكل بند ورفع بعده مباشرة بلا انتظار CI، ولا بند من المرحلة 2 (سوق-12 وما بعدها)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-25",
+      "actor": "zai-phase1-market-executor",
+      "reason": "بدء التنفيذ بسوق-25 (طبقة GalleryViewer السوداء) ثم البنود بالترتيب المكتوب في الأمر."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "تنفيذ البنود بالترتيب المكتوب مع اختبار فاشل أولاً لكل بند؛ عند سوق-5: إيقاف قبل الرفع وإرسال رقم الترحيل وملفه للمالك في المحادثة بانتظار التأكيد."
+}
