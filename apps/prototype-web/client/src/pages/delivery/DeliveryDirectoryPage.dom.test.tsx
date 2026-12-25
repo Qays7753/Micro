@@ -164,6 +164,20 @@ describe("O-01/V-01 دليل السائقين", () => {
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/directory/driver/d1?project=p2");
   });
 
+  /* المرحلة 1 (البند 0 — أمر 25/12/2026): تثبيت هذا الاختبار المتذبذب.
+   * الجذر بدليل من الكود مزدوج:
+   * (1) سباق استقرار: عرض العدد يسبق اكتمال استدعاءَي الإقلاع — التركيب
+   * ثم انتقال authed من null إلى false يعيد إطلاق load (وprojectId يبقى
+   * null فلا استدعاء ثالثاً)، فيمكن رؤية «2 سائقاً» والاستدعاء الثاني
+   * معلّق، فيستهلك mockResolvedValueOnce قبل تغيير الفلتر ويُظهر الفراغ
+   * مبكراً، ثم يعيد الاستدعاء الثالث (بعد الفلتر) النتيجة الممتلئة فيفشل
+   * الانتظار الثاني بمهلة. الحل بنمط إصلاح #466: انتظار الاستدعاء نفسه
+   * (استقرار العدّاد عند 2) بدل الاكتفاء بوسيط الـDOM العابر.
+   * (2) حساب المهلة الكلية: انتظاران مشروعان متتاليان بمهلة 5 ثوانٍ لكل
+   * منهما لا يتسعان لمهلة الاختبار الكلية الافتراضية (5 ثوانٍ) تحت حمل
+   * الـCI — فشل PR #466 عند رأس 95db9eb3 والفشل الموثق سابقاً 50482184876
+   * من هذا النوع. تُرفع مهلة هذا الاختبار وحده (الوسيط الثالث 11000ms)
+   * لتسع الانتظارين مع هامش — لا تغيير سلوك ولا تخفيف توكيدات. */
   it("الفلتر يعيد التحميل ويعرض حالة الفراغ بالفلاتر", async () => {
     sessionMocks.session.mockResolvedValue({ authenticated: false });
     serviceMocks.projects.mockResolvedValue([]);
@@ -174,13 +188,17 @@ describe("O-01/V-01 دليل السائقين", () => {
     await waitFor(() => expect(screen.getByTestId("o01-count").textContent).toBe("2 سائقاً"), {
       timeout: 5000,
     });
+    /* استقرار الاستدعاءات: استدعاءا الإقلاع (التركيب ثم انتقال authed)
+     * يكتملان قبل زرع رد الفراغ — وإلا استهلكه الاستدعاء المعلّق
+     * وخان الانتظار الثاني (جذر التذبذب الموثق في التعليق الأعلى). */
+    await waitFor(() => expect(serviceMocks.directory).toHaveBeenCalledTimes(2), { timeout: 5000 });
     serviceMocks.directory.mockResolvedValueOnce(result({ total: 0, levels: [] }));
     fireEvent.change(screen.getByTestId("o01-filter-from"), { target: { value: "عمان" } });
     await waitFor(() => expect(screen.getByText("لا يوجد سائقون بهذه الفلاتر.")).toBeTruthy(), {
       timeout: 5000,
     });
     expect(serviceMocks.directory).toHaveBeenLastCalledWith(expect.objectContaining({ from: "عمان" }));
-  });
+  }, 11000);
 });
 
 /* ─── 4أ — O-03 «أريد سائقاً لهذا الطريق» ─────────────────────────── */
