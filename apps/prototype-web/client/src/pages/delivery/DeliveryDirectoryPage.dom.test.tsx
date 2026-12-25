@@ -27,8 +27,16 @@ const serviceMocks = vi.hoisted(() => ({
   routeRequest: vi.fn(),
 }));
 
+/* المرحلة 1 (M-01 — أمر 25/12/2026): الصفحة تستهلك الخطاف القشري بدل
+ * fetchSession المباشر — المحاكاة انتقلت إلى الخطاف نفسه كما يأمر الأمر
+ * (بمحاكاة الخطاف بلا إضعاف توكيدات). */
 const sessionMocks = vi.hoisted(() => ({
-  session: vi.fn(),
+  state: {
+    session: { authenticated: false } as { authenticated: boolean },
+    loading: false,
+    failed: false,
+    refresh: vi.fn(async () => {}),
+  },
 }));
 
 vi.mock("@/application/delivery", async importOriginal => {
@@ -42,13 +50,9 @@ vi.mock("@/application/delivery", async importOriginal => {
   };
 });
 
-vi.mock("@/application/network", async importOriginal => {
-  const actual = await importOriginal<typeof import("@/application/network")>();
-  return {
-    ...actual,
-    fetchSession: sessionMocks.session,
-  };
-});
+vi.mock("@/app/useNetworkSession", () => ({
+  useNetworkSession: () => sessionMocks.state,
+}));
 
 const card = (overrides: Record<string, unknown> = {}) => ({
   driverProfileId: "d1",
@@ -84,13 +88,16 @@ const result = (overrides: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   wouterMocks.search = "";
+  sessionMocks.state.session = { authenticated: false };
+  sessionMocks.state.loading = false;
+  sessionMocks.state.failed = false;
 });
 
 afterEach(() => cleanup());
 
 describe("O-01/V-01 دليل السائقين", () => {
   it("الزائر: شريط التوصيل ورابط الدخول وسطر النتيجة وبطاقتان بلا أزرار مفضلة", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.directory.mockResolvedValue(result());
     render(<DeliveryDirectoryPage />);
@@ -106,7 +113,7 @@ describe("O-01/V-01 دليل السائقين", () => {
   });
 
   it("المسجل: زر المفضلة يبدّلها عبر الخادم ثم يعيد التحميل، ورابط «حجوزاتي» ظاهر", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    sessionMocks.state.session = { authenticated: true };
     serviceMocks.projects.mockResolvedValue([
       { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
     ]);
@@ -124,7 +131,7 @@ describe("O-01/V-01 دليل السائقين", () => {
   });
 
   it("بطاقة السائق نفسه تحمل «أنت» وتستثنى من المفضلة", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    sessionMocks.state.session = { authenticated: true };
     serviceMocks.projects.mockResolvedValue([
       { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
     ]);
@@ -137,7 +144,7 @@ describe("O-01/V-01 دليل السائقين", () => {
   });
 
   it("شريط إيقاف المشروع O-16 يظهر بسببه", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.directory.mockResolvedValue(
       result({ suspension: { suspended: true, reason: "سفر", suspendedAt: 1 } }),
@@ -149,7 +156,7 @@ describe("O-01/V-01 دليل السائقين", () => {
 
   it("أمر ما قبل الإطلاق 3.2 (SYS-10): مشروع الرحلة الواصل يُحترم — الدليل له والبطاقة تفتح الملف به", async () => {
     wouterMocks.search = "?project=p2";
-    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    sessionMocks.state.session = { authenticated: true };
     serviceMocks.projects.mockResolvedValue([
       { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
       { id: "p2", name: "مشروع المتجر", ordinal: 2, manageEnabled: false, createdAt: 2 },
@@ -164,8 +171,22 @@ describe("O-01/V-01 دليل السائقين", () => {
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/directory/driver/d1?project=p2");
   });
 
+  /* المرحلة 1 (البند 0 — أمر 25/12/2026): تثبيت هذا الاختبار المتذبذب.
+   * الجذر بدليل من الكود مزدوج:
+   * (1) سباق استقرار: عرض العدد يسبق اكتمال استدعاءَي الإقلاع — التركيب
+   * ثم انتقال authed من null إلى false يعيد إطلاق load (وprojectId يبقى
+   * null فلا استدعاء ثالثاً)، فيمكن رؤية «2 سائقاً» والاستدعاء الثاني
+   * معلّق، فيستهلك mockResolvedValueOnce قبل تغيير الفلتر ويُظهر الفراغ
+   * مبكراً، ثم يعيد الاستدعاء الثالث (بعد الفلتر) النتيجة الممتلئة فيفشل
+   * الانتظار الثاني بمهلة. الحل بنمط إصلاح #466: انتظار الاستدعاء نفسه
+   * (استقرار العدّاد عند 2) بدل الاكتفاء بوسيط الـDOM العابر.
+   * (2) حساب المهلة الكلية: انتظاران مشروعان متتاليان بمهلة 5 ثوانٍ لكل
+   * منهما لا يتسعان لمهلة الاختبار الكلية الافتراضية (5 ثوانٍ) تحت حمل
+   * الـCI — فشل PR #466 عند رأس 95db9eb3 والفشل الموثق سابقاً 50482184876
+   * من هذا النوع. تُرفع مهلة هذا الاختبار وحده (الوسيط الثالث 11000ms)
+   * لتسع الانتظارين مع هامش — لا تغيير سلوك ولا تخفيف توكيدات. */
   it("الفلتر يعيد التحميل ويعرض حالة الفراغ بالفلاتر", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.directory.mockResolvedValue(result());
     render(<DeliveryDirectoryPage />);
@@ -174,20 +195,26 @@ describe("O-01/V-01 دليل السائقين", () => {
     await waitFor(() => expect(screen.getByTestId("o01-count").textContent).toBe("2 سائقاً"), {
       timeout: 5000,
     });
+    /* استقرار الاستدعاءات: استدعاء الإقلاع يكتمل قبل زرع رد الفراغ —
+     * وإلا استهلكه أي استدعاء معلق وخان الانتظار الثاني (جذر التذبذب
+     * الموثق في التعليق الأعلى). وبعد M-01: الجلسة من الخطاف المحاكى
+     * متزامنة (loading=false وauthenticated=false منذ أول عرض) فلا انتقال
+     * authed ولا استدعاء ثانياً — الاستدعاء الأول وحده. */
+    await waitFor(() => expect(serviceMocks.directory).toHaveBeenCalledTimes(1), { timeout: 5000 });
     serviceMocks.directory.mockResolvedValueOnce(result({ total: 0, levels: [] }));
     fireEvent.change(screen.getByTestId("o01-filter-from"), { target: { value: "عمان" } });
     await waitFor(() => expect(screen.getByText("لا يوجد سائقون بهذه الفلاتر.")).toBeTruthy(), {
       timeout: 5000,
     });
     expect(serviceMocks.directory).toHaveBeenLastCalledWith(expect.objectContaining({ from: "عمان" }));
-  });
+  }, 11000);
 });
 
 /* ─── 4أ — O-03 «أريد سائقاً لهذا الطريق» ─────────────────────────── */
 
 describe("4أ — O-03 أريد سائقاً لهذا الطريق", () => {
   it("المسجل والفراغ بالفلاتر: زر الدخول يفتح الورقة معبّأة من الفلاتر، و«أرسل الطلب» يوصل للخادم ثم سطر النتيجة", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    sessionMocks.state.session = { authenticated: true };
     serviceMocks.projects.mockResolvedValue([
       { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
     ]);
@@ -224,7 +251,7 @@ describe("4أ — O-03 أريد سائقاً لهذا الطريق", () => {
   });
 
   it("التكرار خلال النافذة: سطر caption «سبق أن طلبت هذا الطريق» بعد الإرسال", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    sessionMocks.state.session = { authenticated: true };
     serviceMocks.projects.mockResolvedValue([
       { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
     ]);
@@ -249,5 +276,63 @@ describe("4أ — O-03 أريد سائقاً لهذا الطريق", () => {
     );
     await waitFor(() => expect(screen.getByTestId("o03-sent")).toBeTruthy());
     expect(screen.getByTestId("o03-sent").textContent).toContain("سبق أن طلبت هذا الطريق، والإدارة على علم.");
+  });
+});
+
+/* ─── المرحلة 1 (M-01 — أمر 25/12/2026): فشل فحص الجلسة ─────────── */
+
+describe("M-01 — فشل فحص الجلسة في دليل السائقين", () => {
+  it("فشل الفحص بلا جلسة معروفة: «تعذّر الاتصال» مع زر إعادة المحاولة — لا شريط زائر ولا دليل", async () => {
+    sessionMocks.state.failed = true;
+    sessionMocks.state.session = { authenticated: false };
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.directory.mockResolvedValue(result());
+    render(<DeliveryDirectoryPage />);
+    expect(screen.getByTestId("network-connection-failed")).toBeTruthy();
+    expect(screen.getByText("تعذّر الاتصال")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeTruthy();
+    /* ليس «زائراً»: لا شريط الزائر ولا زر الدخول. */
+    expect(screen.queryByTestId("v01-banner")).toBeNull();
+    expect(screen.queryByText("سجّل الدخول")).toBeNull();
+    expect(screen.queryByTestId("o01-directory")).toBeNull();
+    /* زر إعادة المحاولة يستدعي refresh الخطاف. */
+    fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
+    expect(sessionMocks.state.refresh).toHaveBeenCalled();
+  });
+
+  it("فشل الفحص مع جلسة معروفة: الدليل يبقى والبيانات تعمل — لا شاشة اتصال ولا ضياع للحالة", async () => {
+    sessionMocks.state.failed = true;
+    sessionMocks.state.session = { authenticated: true };
+    serviceMocks.projects.mockResolvedValue([
+      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
+    ]);
+    serviceMocks.directory.mockResolvedValue(result());
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() => expect(screen.getByTestId("o01-count").textContent).toBe("2 سائقاً"));
+    expect(screen.queryByTestId("network-connection-failed")).toBeNull();
+    expect(screen.queryByTestId("v01-banner")).toBeNull();
+    expect(screen.getAllByTestId("o01-card").length).toBe(2);
+  });
+
+  it("أثناء تحميل الفحص: لا وميض شريط الزائر (الدلال الثلاثي كما كان)", async () => {
+    sessionMocks.state.loading = true;
+    sessionMocks.state.session = { authenticated: false };
+    serviceMocks.projects.mockResolvedValue([]);
+    serviceMocks.directory.mockResolvedValue(result());
+    render(<DeliveryDirectoryPage />);
+    await waitFor(() => expect(screen.getByTestId("o01-count").textContent).toBe("2 سائقاً"));
+    expect(screen.queryByTestId("v01-banner")).toBeNull();
+    expect(screen.queryByTestId("o01-filter-favorites")).toBeNull();
+  });
+
+  it("فشل قراءة المشاريع لا يحول الداخل إلى زائر (فصل خطأ المشاريع عن حالة الدخول)", async () => {
+    sessionMocks.state.session = { authenticated: true };
+    serviceMocks.projects.mockRejectedValue(new Error("projects down"));
+    serviceMocks.directory.mockResolvedValue(result());
+    render(<DeliveryDirectoryPage />);
+    /* الدليل يعمل بلا سياق مشروع، والمستخدم ليس زائراً: لا شريط الزائر. */
+    await waitFor(() => expect(screen.getByTestId("o01-count").textContent).toBe("2 سائقاً"));
+    expect(screen.queryByTestId("v01-banner")).toBeNull();
+    expect(serviceMocks.directory).toHaveBeenCalledWith(expect.objectContaining({ projectId: null }));
   });
 });

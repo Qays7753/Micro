@@ -52,8 +52,12 @@ const emptyDraft = (): ProductDraft => ({
 
 export default function ProductEditorPage() {
   const [, navigate] = useLocation();
-  const params = useParams<{ id: string }>();
-  const isNew = params.id === "new";
+  /* المرحلة 1 (ع2 — أمر 25/12/2026): الصفحة تُعرض من مسارين فقط — الحرفي
+   * /manage/products/new (MicroRouter بلا :id فيصل params.id غير معرّف) ومسار
+   * التعديل /manage/products/:id. كان الجديد يُعامَل كمنتج مفقود لأن الكشف
+   * يقبل "new" وحده؛ غياب id في هاتين الصفحتين يعني حرفياً مسار الإنشاء. */
+  const params = useParams<{ id?: string }>();
+  const isNew = params.id === "new" || params.id === undefined;
   const [draft, setDraft] = useState<ProductDraft | null>(isNew ? emptyDraft() : null);
   const [archived, setArchived] = useState(false);
   const [missing, setMissing] = useState(false);

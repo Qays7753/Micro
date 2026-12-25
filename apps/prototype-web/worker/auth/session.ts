@@ -6,7 +6,12 @@
  */
 
 import { randomToken, sha256Hex } from "../crypto.ts";
-import { SESSION_TTL_MS } from "../env.ts";
+import {
+  SESSION_ADMIN_TTL_MS,
+  SESSION_MAX_AGE_MS,
+  SESSION_RENEWAL_INTERVAL_MS,
+  SESSION_USER_TTL_MS,
+} from "../env.ts";
 import { identityHoldsBusinessRole } from "../authorization.ts";
 import type { Db } from "../db/db.ts";
 
@@ -29,7 +34,12 @@ export interface AuthenticatedContext {
 
 /** Create a session row; returns the opaque cookie token and the session id
  * (أمر ما قبل الإطلاق 4.6 — SYS-22/82: المعرّف يربط حدث الدخول بجهازه في
- * سجل التدقيق، فتعرف قائمة الأجهزة وصف كل جلسة). */
+ * سجل التدقيق، فتعرف قائمة الأجهزة وصف كل جلسة).
+ * M-02 (المرحلة 1 — أمر 25/12/2026، قرار 6): المدة تُطبّق عند الإنشاء حسب
+ * كون الحساب مديراً لحظة الدخول — من الدور كما يُشتق اليوم في resolveSession
+ * (membership نشطة)؛ حساب الإدارة 7 أيام، والمستخدم 30 يوماً؛ بلا ترحيل:
+ * لا عمود جديد ولا تخزين للطابع الإداري في الصف — يُقرأ من الدور وقت
+ * الإنشاء هنا ووقت التجديد في تحديث sessionInfo الشرطي. */
 export async function createSession(
   db: Db,
   identityId: string,
@@ -37,7 +47,14 @@ export async function createSession(
 ): Promise<{ token: string; expiresAt: number; sessionId: string }> {
   const token = randomToken(32);
   const sessionId = randomToken(12);
-  const expiresAt = now + SESSION_TTL_MS;
+  const admin = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM network_membership WHERE identity_id = ? AND role = 'admin' AND status = 'active'",
+    )
+    .bind(identityId)
+    .first<{ n: number | string }>();
+  const isAdmin = Number(admin?.n ?? 0) > 0;
+  const expiresAt = now + (isAdmin ? SESSION_ADMIN_TTL_MS : SESSION_USER_TTL_MS);
   await db
     .prepare(
       "INSERT INTO network_session (id, identity_id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
@@ -45,6 +62,71 @@ export async function createSession(
     .bind(sessionId, identityId, await sha256Hex(token), now, expiresAt)
     .run();
   return { token, expiresAt, sessionId };
+}
+
+/** نتيجة تجديد الجلسة — للتوثيق الصادق والاختبار. */
+export interface SessionRenewalOutcome {
+  /** جدد فعلاً: كُتب الصف وينبغي إرسال كوكي بالمدة الجديدة. */
+  renewed: boolean;
+  /** المدة الجديدة (ms epoch) عند التجديد، وإلا null — لا كوكي بلا كتابة. */
+  expiresAt: number | null;
+}
+
+/** M-02 (المرحلة 1): تجديد جلسة مستخدم بالاستخدام — المكان الواحد
+ * الذي يقرر التجديد (يستدعيه sessionInfo وحده). الأمر المشروط حرفياً كما
+ * في الأمر: لا إحياء لمنتهية (expires_at > now)، ولا لمسحوبة (revoked_at
+ * IS NULL)، ولا لإدارية (NOT EXISTS على الدور — من الدول وقت التجديد)،
+ * وشرط الحد created_at + 180 يوماً > now (لا «أكبر من المدة الجديدة» —
+ * وإلا توقف التجديد مبكراً)، والكتابة فقط إذا زادت expires_at بيوماً على
+ * الأقل؛ المدة الجديدة = min(now + 30 يوماً، created_at + 180 يوماً). */
+export async function renewUserSession(
+  db: Db,
+  token: string | undefined,
+  now: number,
+): Promise<SessionRenewalOutcome> {
+  if (!token) return { renewed: false, expiresAt: null };
+  const tokenHash = await sha256Hex(token);
+  const row = await db
+    .prepare(
+      "SELECT created_at, expires_at, revoked_at, " +
+        "(SELECT COUNT(*) FROM network_membership m WHERE m.identity_id = network_session.identity_id AND m.role = 'admin' AND m.status = 'active') AS is_admin " +
+        "FROM network_session WHERE token_hash = ?",
+    )
+    .bind(tokenHash)
+    .first<{
+      created_at: number;
+      expires_at: number;
+      revoked_at: number | null;
+      is_admin: number | string;
+    }>();
+  if (!row) return { renewed: false, expiresAt: null };
+  /* حساب الإدارة لا يتجدد أبداً؛ والمنتهية/المسحوبة لا تُحيا — الأمر المشروط
+   * يعيد شرطها تحوطاً، والمسار السريع هنا يوفر كتابة بلا جدوى. */
+  if (Number(row.is_admin) > 0) return { renewed: false, expiresAt: null };
+  if (row.revoked_at !== null) return { renewed: false, expiresAt: null };
+  if (Number(row.expires_at) <= now) return { renewed: false, expiresAt: null };
+  const createdAt = Number(row.created_at);
+  const newExpiresAt = Math.min(now + SESSION_USER_TTL_MS, createdAt + SESSION_MAX_AGE_MS);
+  /* الكتابة فقط بزيادة يوم على الأقل — دونها لا كتابة ولا كوكي. */
+  if (newExpiresAt < Number(row.expires_at) + SESSION_RENEWAL_INTERVAL_MS) {
+    return { renewed: false, expiresAt: null };
+  }
+  const written = await db
+    .prepare(
+      "UPDATE network_session SET expires_at = ? " +
+        "WHERE token_hash = ? " +
+        "AND revoked_at IS NULL " +
+        "AND expires_at > ? " +
+        "AND NOT EXISTS (SELECT 1 FROM network_membership m2 WHERE m2.identity_id = network_session.identity_id AND m2.role = 'admin' AND m2.status = 'active') " +
+        "AND created_at + ? > ? " +
+        "AND ? >= expires_at + ?",
+    )
+    .bind(newExpiresAt, tokenHash, now, SESSION_MAX_AGE_MS, now, newExpiresAt, SESSION_RENEWAL_INTERVAL_MS)
+    .run();
+  if (!written.success || written.meta.changes === 0) {
+    return { renewed: false, expiresAt: null };
+  }
+  return { renewed: true, expiresAt: newExpiresAt };
 }
 
 /** Resolve the session cookie token to an identity + admin flag. */

@@ -17,6 +17,7 @@ import {
   bootstrapFirstAdmin,
   createSession,
   listActiveSessions,
+  renewUserSession,
   resolveSession,
   revokeAllSessions,
   revokeSession,
@@ -26,6 +27,8 @@ import {
 import { describeDevice } from "../auth/device.ts";
 import { notify } from "../audit.ts";
 import { driverStatus, listWorkspaceMemberships, vendorStatus } from "../authorization.ts";
+import { deleteAllPushSubscriptions, removePushSubscription } from "../webPush.ts";
+import { JSON_BODY_MAX_BYTES, readBodyTextWithin } from "../router.ts";
 import { audit } from "../audit.ts";
 import { nowMs } from "../clock.ts";
 import { randomToken, sha256Hex } from "../crypto.ts";
@@ -90,25 +93,85 @@ export async function health(env: RuntimeEnv<Env>): Promise<Response> {
   });
 }
 
-/** GET /api/auth/session — current identity + server-derived capabilities. */
+/** GET /api/auth/session — current identity + server-derived capabilities.
+ *
+ * المرحلة 1 (M-03 — أمر المالك 25/12/2026): كل قراءة دور (vendor/driver/
+ * workspaces) بمعالجة خطأ مستقلة — عطل جدول واحد (مثل تعطيل جدول السائق)
+ * لم يعد يُسقط فحص الجلسة كله بخطأ 500 (كان يُظهر المستخدم خارجاً). فشل
+ * resolveSession نفسه يبقى فوقها خطأً حقيقياً 5xx. القراءة المعطلة يحذف
+ * حقلها من الرد (لا ترجع driver:null عند الفشل — فمعناها «ليس سائقاً»)
+ * وتُدرج في rolesUnavailable ويُسجَّل الخطأ في سجل الخادم بلا بيانات شخصية
+ * (اسم الخطأ فقط — نمط scheduledRun). */
 export async function sessionInfo(db: Db, request: Request): Promise<Response> {
-  const auth = await resolveSession(db, cookieToken(request), nowMs());
+  const now = nowMs();
+  const token = cookieToken(request);
+  const auth = await resolveSession(db, token, now);
   if (!auth) return jsonResponse({ authenticated: false });
-  const vendor = await vendorStatus(db, auth.identityId);
-  const driver = await driverStatus(db, auth.identityId, nowMs());
-  const workspaces = await listWorkspaceMemberships(db, auth.identityId);
-  return jsonResponse({
+
+  /* M-02 (المرحلة 1 — أمر 25/12/2026، قرار 6): التجديد بالاستخدام في
+   * المكان الواحد هذا فقط — جلسة المستخدم تُمدد إلى min(now + 30 يوماً،
+   * created_at + 180 يوماً) بفاصل يوم على الأقل، والإدارية لا تتجدد.
+   * إذا لم يتغير الصف لا كوكي: تمديد القاعدة وحده لا يكفي لأن المتصفح
+   * سيحذف الكوكي في موعده القديم، لذلك يرسل الكوكي بالمدة الجديدة نفسها
+   * المحسوبة في التحديث عند كل تجديد ناجح. */
+  const renewal = await renewUserSession(db, token, now);
+  const extraHeaders =
+    renewal.renewed && renewal.expiresAt !== null
+      ? {
+          "set-cookie": sessionCookie(
+            token!,
+            Math.max(1, Math.floor((renewal.expiresAt - now) / 1000)),
+            new URL(request.url).protocol === "https:",
+          ),
+        }
+      : undefined;
+
+  const rolesUnavailable: ("vendor" | "driver" | "workspaces")[] = [];
+  const logRoleFailure = (role: string, error: unknown) => {
+    rolesUnavailable.push(role as "vendor" | "driver" | "workspaces");
+    console.error(
+      `session role read failed role=${role} error=${error instanceof Error ? error.name : "unknown"}`,
+    );
+  };
+
+  /* القراءات الثلاث متسلسلة أصلاً؛ تُنفَّذ بالتوازي الآن داخل معالجاتها
+   * المستقلة — النجاح الكامل يبقي الرد كما كان حرفياً. */
+  const [vendor, driver, workspaces] = await Promise.all([
+    vendorStatus(db, auth.identityId).catch((error: unknown) => {
+      logRoleFailure("vendor", error);
+      return null;
+    }),
+    driverStatus(db, auth.identityId, nowMs()).catch((error: unknown) => {
+      logRoleFailure("driver", error);
+      return null;
+    }),
+    listWorkspaceMemberships(db, auth.identityId).catch((error: unknown) => {
+      logRoleFailure("workspaces", error);
+      return [];
+    }),
+  ]);
+
+  const body: Record<string, unknown> = {
     authenticated: true,
     identity: { email: auth.email, displayName: auth.displayName },
     isAdmin: auth.isAdmin,
-    workspaces: workspaces.map(w => ({
+  };
+  /* الحقل المحذوف عند تعذر قراءته ≠ القيمة null (التي تعني «لا دور»):
+   * العميل يميز بين «ليس سائقاً» (driver:null) و«تعذّر معرفة السائق»
+   * (الحقل غائب وrolesUnavailable يضمه). */
+  if (!rolesUnavailable.includes("workspaces")) {
+    body.workspaces = workspaces.map(w => ({
       id: w.workspaceId,
       displayName: w.displayName,
       role: w.role,
       capabilities: { market: w.marketEnabled, delivery: w.deliveryEnabled },
-    })),
-    vendor: vendor ? { status: vendor.status, supplierProfileId: vendor.supplierProfileId } : null,
-    driver: driver
+    }));
+  }
+  if (!rolesUnavailable.includes("vendor")) {
+    body.vendor = vendor ? { status: vendor.status, supplierProfileId: vendor.supplierProfileId } : null;
+  }
+  if (!rolesUnavailable.includes("driver")) {
+    body.driver = driver
       ? {
           status: driver.profileStatus,
           eligibleForNewWork: driver.eligibleForNewWork,
@@ -116,8 +179,14 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
           evidenceValid: driver.requiredEvidenceValid,
           vehicleApproved: driver.vehicleApproved,
         }
-      : null,
-  });
+      : null;
+  }
+  if (rolesUnavailable.length > 0) {
+    body.rolesUnavailable = rolesUnavailable;
+  }
+  /* M-02: الكوكي يرسل مع الرد عند التجديد الناجح فقط — لم يتغير الصف
+   * يعني لا كوكي (الأمر: إذا لم يتغير صف، لا ترسل كوكي). */
+  return jsonResponse(body, 200, extraHeaders);
 }
 
 /** GET /api/auth/google/start?returnTo=... — begin the OIDC flow. */
@@ -350,11 +419,39 @@ export async function googleCallback(
   });
 }
 
-/** POST /api/auth/signout — revoke the session and clear the cookie. */
+/** POST /api/auth/signout — revoke the session and clear the cookie.
+ *
+ * المرحلة 1 (خ1 — أمر المالك 25/12/2026): إشعارات الحساب كانت تصل الهاتف
+ * بعد الخروج — الاشتراك مرتبط identity_id وendpoint فقط (لا بالجلسة)،
+ * وإلغاؤه بعد إبطال الجلسة يُرفض 401. الآن: الجسم الاختياري يحمل endpoint
+ * هذا الجهاز، فيُحذف اشتراك هذا الحساب وهذا الجهاز في العملية نفسها قبل
+ * إبطال الجلسة؛ فشل قراءة المتصفح لا يمنع الخروج (طلب بلا endpoint)،
+ * واشتراك حساب آخر بالجهاز نفسه لا يُمس (القيد identity_id). */
 export async function signOut(db: Db, ctx: RouteContext): Promise<Response> {
   // Resolve FIRST (capture the identity) — after revocation the session row
   // is filtered out and the signout audit would never fire.
   const auth = await resolveSession(db, cookieToken(ctx.request), nowMs());
+  /* خ1: قراءة endpoint الاختياري عبر الباب المقيد الوحيد (نمط SRV-02) —
+   * أي فشل تحليل يعني خروجاً بلا endpoint (أفضل الجهد لا منع). */
+  let endpoint: string | null = null;
+  try {
+    const text = await readBodyTextWithin(ctx.request, JSON_BODY_MAX_BYTES);
+    if (text.length > 0) {
+      const body = JSON.parse(text) as { endpoint?: unknown };
+      if (
+        typeof body.endpoint === "string" &&
+        /^https:\/\/.+/.test(body.endpoint) &&
+        body.endpoint.length <= 2048
+      ) {
+        endpoint = body.endpoint;
+      }
+    }
+  } catch {
+    endpoint = null;
+  }
+  if (auth !== null && endpoint !== null) {
+    await removePushSubscription(db, auth.identityId, endpoint);
+  }
   await revokeSession(db, cookieToken(ctx.request), nowMs());
   if (auth) {
     await audit(
@@ -412,6 +509,9 @@ export async function deviceSessions(db: Db, request: Request): Promise<Response
 export async function signOutAll(db: Db, ctx: RouteContext): Promise<Response> {
   const auth = await resolveSession(db, cookieToken(ctx.request), nowMs());
   if (!auth) return errorResponse("unauthorized", 401);
+  /* المرحلة 1 (خ1): «الخروج من كل الأجهزة» يحذف كل اشتراكات الحساب —
+   * لا يبقى للهاتف المشترك أي إشعار من الحساب بعد إبطال كل جلساته. */
+  await deleteAllPushSubscriptions(db, auth.identityId);
   const revoked = await revokeAllSessions(db, auth.identityId, nowMs());
   await audit(
     db,

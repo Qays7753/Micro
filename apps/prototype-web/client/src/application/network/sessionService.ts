@@ -21,6 +21,10 @@ export interface NetworkSession {
   identity?: { email: string; displayName: string };
   isAdmin?: boolean;
   workspaces?: NetworkWorkspace[];
+  /** M-03 (المرحلة 1 — أمر 25/12/2026): قراءة الدور تعذّرت خادمياً — الحقل
+   * المقابل غائب من الرد (غيابه هنا يعني «غير معروف»، وnull في الحقل نفسه
+   * تعني «لا دور») — تُعرض «غير متاح الآن» بلا زر إضافة دور. */
+  rolesUnavailable?: ("vendor" | "driver" | "workspaces")[];
   vendor?: { status: string; supplierProfileId: string } | null;
   driver?: {
     status: string;
@@ -155,6 +159,12 @@ export async function signOutAllDevices(): Promise<number> {
     method: "POST",
     body: JSON.stringify({}),
   });
+  /* المرحلة 1 (خ1): الخادم حذف كل اشتراكات الحساب مع إبطال كل الجلسات —
+   * وهذا الجهاز يلغي اشتراك متصفحه محلياً أيضاً بلا فشل ظاهر. */
+  const subscription = await currentDevicePushSubscription();
+  if (subscription !== null) {
+    await subscription.unsubscribe().catch(() => undefined);
+  }
   return body.revoked;
 }
 
@@ -202,6 +212,45 @@ export function startGoogleSignIn(returnTo: string): void {
   window.location.assign(`/api/auth/google/start?returnTo=${encodeURIComponent(safeReturn)}`);
 }
 
+/**
+ * المرحلة 1 (خ1 — أمر المالك 25/12/2026): اشتراك هذا الجهاز كما يراه
+ * المتصفح — أو null عند غيابه أو فشل القراءة (فشل القراءة لا يمنع الخروج
+ * أبداً: الطلب يُرسل بلا endpoint والخادم يحذف ما يعرفه وحده).
+ */
+async function currentDevicePushSubscription(): Promise<{
+  endpoint: string;
+  unsubscribe: () => Promise<boolean>;
+} | null> {
+  const serviceWorker = (globalThis as { serviceWorker?: ServiceWorkerContainer }).serviceWorker;
+  try {
+    const registration = (await serviceWorker?.getRegistration?.()) ?? undefined;
+    const subscription = (await registration?.pushManager?.getSubscription?.()) as
+      { endpoint?: unknown; unsubscribe?: () => Promise<boolean> } | undefined;
+    if (
+      subscription === undefined ||
+      typeof subscription.endpoint !== "string" ||
+      typeof subscription.unsubscribe !== "function"
+    ) {
+      return null;
+    }
+    return subscription as { endpoint: string; unsubscribe: () => Promise<boolean> };
+  } catch {
+    return null;
+  }
+}
+
 export async function signOut(): Promise<void> {
-  await apiFetch<{ ok: boolean }>("/api/auth/signout", { method: "POST" });
+  /* المرحلة 1 (خ1): اشتراكات الحساب كانت تبقى على الهاتف بعد الخروج —
+   * الخادم يحذف اشتراك هذا الحساب وهذا الجهاز في عملية الخروج نفسها قبل
+   * إبطال الجلسة (بعدها يُرفض الطلب)، لذلك يُقرأ الاشتراك ويُرسل الـendpoint
+   * مع الطلب؛ وقراءة المتصفح الفاشلة لا تمنع الخروج (طلب بلا endpoint). */
+  const subscription = await currentDevicePushSubscription();
+  await apiFetch<{ ok: boolean }>("/api/auth/signout", {
+    method: "POST",
+    body: JSON.stringify(subscription === null ? {} : { endpoint: subscription.endpoint }),
+  });
+  /* بعد نجاح الخروج: إلغاء اشتراك المتصفح محلياً — بلا فشل ظاهر إن تعذر. */
+  if (subscription !== null) {
+    await subscription.unsubscribe().catch(() => undefined);
+  }
 }

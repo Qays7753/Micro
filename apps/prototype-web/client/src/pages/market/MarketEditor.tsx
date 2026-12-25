@@ -12,6 +12,7 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { ConnectionFailedState, SessionCheckLoading } from "@/components/network/ConnectionFailedState";
 import { Notice } from "@/components/primitives";
 import { StepProgress } from "@/components/market/EditorControls";
 import {
@@ -51,7 +52,7 @@ export default function MarketEditor() {
   const editMode = listingId !== null;
   const search = useSearch();
   const [location, navigate] = useLocation();
-  const { session, signIn } = useNetworkSession();
+  const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
   const editor = useMarketEditorState(listingId);
   const [categories, setCategories] = useState<BrowseCategoryNodeDto[]>([]);
   const [cities, setCities] = useState<MarketCityDto[]>([]);
@@ -226,7 +227,17 @@ export default function MarketEditor() {
     }
   };
 
-  /* الضيف: بوابة الدخول (في marketEditorProfile.tsx) ثم العودة للمكان. */
+  /* الضيف: بوابة الدخول (في marketEditorProfile.tsx) ثم العودة للمكان.
+   *
+   * المرحلة 1 (M-01 — أمر 25/12/2026): فحص الجلسة الفاشل ليس «غير مسجل» —
+   * شاشة الاتصال قبل بوابة الدخول وفقط بلا جلسة معروفة: انقطاع مؤقت أثناء
+   * التحرير لا يضيع النموذج المفتوح؛ وأثناء الفحص حالة تحميل لا بوابة. */
+  if (failed && !session.authenticated) {
+    return <ConnectionFailedState onRetry={() => void refresh()} />;
+  }
+  if (sessionLoading) {
+    return <SessionCheckLoading />;
+  }
   if (!session.authenticated) {
     return <EditorGuestGate onSignIn={() => signIn(`/market/vendor/new`)} />;
   }

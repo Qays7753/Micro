@@ -13,7 +13,7 @@
  * الواقع الحالي هو الأمانة، لا العكس).
  */
 import type { PrototypeLocalStore } from "@/storage/local/types";
-import { fetchManageMode } from "@/application/network";
+import { fetchManageMode, fetchSession } from "@/application/network";
 
 export type ManageOnlineModeState = "local" | "online_only";
 
@@ -43,9 +43,25 @@ export function setManageOnlineModeForTest(mode: ManageOnlineModeState): void {
  * اقرأ الوضع من الخادم مرة (عند الإقلاع). كل فشل — شبكة/غير موثق/غير مربوط/
  * غير مهيأ — يعني «محلي»: الكتابة المحلية هي الواقع الحالي والوضع لا يُفعَّل
  * إلا بقرار مشغل صريح موثق.
+ *
+ * المرحلة 1 (ع4 — أمر المالك 25/12/2026): وضع القطع يخص مالك Manage وحده.
+ * كانت القراءة تسأل /api/manage/mode مع كل إقلاع لكل حساب — بمن فيهم من لا
+ * مساحة له أصلاً — فتُرفض workspace_missing ويُكتب سطر manage.read.mode في
+ * سجل الإدارة بلا قيمة مع كل فتح (الصفحة الأولى من السجل كلها من هذا
+ * النوع). الآن: نعرف الجلسة أولاً؛ جلسة بلا عضوية مساحة → لا سؤال أصلاً
+ * (المحلي هو الواقع الحالي للوضع المجهول). فشل معرفة الجلسة فشلُ قراءةٍ
+ * كالسابق: المحلي. ولصاحب الوضع المعروف سابقاً (online_only) يبقى الوضع
+ * لزجاً كما في MNG-LOCAL-02 — لا رجوع صامت إلى المحلي.
  */
 export async function refreshManageOnlineMode(): Promise<ManageOnlineModeState> {
   try {
+    const session = await fetchSession();
+    if (!session.authenticated || (session.workspaces?.length ?? 0) === 0) {
+      if (!hasEverReadMode) {
+        cachedMode = "local";
+      }
+      return cachedMode;
+    }
     const mode = await fetchManageMode();
     cachedMode = mode.onlineOnly ? "online_only" : "local";
     hasEverReadMode = true;

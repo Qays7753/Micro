@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { ConnectionFailedState, SessionCheckLoading } from "@/components/network/ConnectionFailedState";
 import { t } from "@/application/market/strings";
 import {
   fetchSavedListings,
@@ -66,7 +67,7 @@ function toCardData(row: SavedListingDto): ListingCardData {
 
 export default function MarketSaved() {
   const [location, navigate] = useLocation();
-  const { session, signIn } = useNetworkSession();
+  const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
   const [items, setItems] = useState<SavedListingDto[] | null>(null);
   const [count, setCount] = useState(0);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
@@ -134,6 +135,15 @@ export default function MarketSaved() {
     navigate(`/market/listing/${card.id}`);
   };
 
+  /* المرحلة 1 (M-01 — أمر 25/12/2026): فشل الفحص ليس «غير مسجل» — شاشة
+   * الاتصال قبل بوابة الدخول (بلا جلسة معروفة فقط)، وتحميل صادق بدل
+   * وميض البوابة. */
+  if (failed && !session.authenticated) {
+    return <ConnectionFailedState onRetry={() => void refresh()} />;
+  }
+  if (sessionLoading) {
+    return <SessionCheckLoading />;
+  }
   if (!session.authenticated) {
     return (
       <section className="market-saved micro-page" data-testid="market-saved-gate">

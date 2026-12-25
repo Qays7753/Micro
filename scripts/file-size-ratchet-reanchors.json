@@ -20549,6 +20549,234 @@
         "trigger": "إكمال §2.7 «يحتاجك» في قراءة مواعيد الدفع",
         "ocRef": "DOC-046"
       }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-microappshell-failed-not-guest",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 200,
+        "band": "NORMAL"
+      },
+      "reason": "M-01 (المرحلة 1-أ): isGuest يقرأ failed من الخطاف القشري فلا تُخفى مقاعد المالية والطلبات عن مستخدم داخلاً أثناء فشل التحقق (+2 أسطر: قراءة failed من التفكيك وتقسيم شرط isGuest).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 (الصفحات التي لا تميّز الفشل: الإطار العام MicroAppShell.tsx)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-delivery-directory-hook",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.tsx",
+      "from": {
+        "nbLoc": 407,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 420,
+        "band": "WATCH"
+      },
+      "reason": "M-01 (المرحلة 1-أ): استبدال fetchSession المباشر بالخطاف القشري useNetworkSession مع فصل خطأ المشاريع عن حالة الدخول وبوابة «تعذّر الاتصال» قبل فحص authenticated (+12 سطراً بينها تعليقات التوثيق).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 خطوة 7 (DeliveryDirectoryPage)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-driver-public-profile-hook",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 300,
+        "band": "NORMAL"
+      },
+      "reason": "M-01 (المرحلة 1-أ): استبدال fetchSession المباشر بالخطاف القشري مع فصل خطأ المشاريع عن حالة الدخول وبوابة «تعذّر الاتصال» (+10 أسطر بينها تعليقات التوثيق).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 خطوة 7 (DriverPublicProfilePage)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-market-listing-connection-gate",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/pages/market/MarketListing.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "reason": "M-01 (المرحلة 1-أ): بوابة «تعذّر الاتصال» قبل أي استخدام لـauthenticated (failed بلا جلسة معروفة) — الصفحة تدخل شريط WATCH بفعل إصلاح الأمر (+7 أسطر).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 (صفحات السوق المذكورة: MarketListing)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — دخول الشريط موثق في نفس الـPR لا تصعيد صامت",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-market-my-listings-connection-gate",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "reason": "M-01 (المرحلة 1-أ): بوابة «تعذّر الاتصال» قبل فحص الدخول + فحص loading (كان لا يُقرأ) لمنع وميض بوابة الدخول — الصفحة تدخل شريط WATCH بفعل إصلاح الأمر (+10 أسطر).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 خطوة 6 (MarketMyListings وقراءة loading)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — دخول الشريط موثق في نفس الـPR لا تصعيد صامت",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m03-2026-12-25-auth-sessioninfo-role-isolation",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 554,
+        "band": "WATCH"
+      },
+      "reason": "M-03 (المرحلة 1-أ): عزل قراءات الأدوار الثلاث في sessionInfo بمعالجة خطأ مستقلة لكل قراءة مع حقل rolesUnavailable وإخفاء الحقل المتعذر (لا driver:null عند الفشل) — نمو موثق بتعليقات الأمر.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-03 (sessionInfo في worker/api/auth.ts:97-99)",
+        "trigger": "تنفيذ بند M-03 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-kh1-2026-12-25-auth-signout-push-endpoint",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 587,
+        "band": "WATCH"
+      },
+      "reason": "خ1 (المرحلة 1-أ): signOut يقرأ endpoint الاختياري عبر الباب المقيد ويحذف اشتراك الحساب والجهاز قبل إبطال الجلسة، وsignout-all يحذف كل اشتراكات الحساب — فوق إرساء M-03 في نفس الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند خ1 (الخادم /api/auth/signout وsignout-all)",
+        "trigger": "تنفيذ بند خ1 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-kh1-2026-12-25-webpush-endpoint-transfer",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/worker/webPush.ts",
+      "from": {
+        "nbLoc": 452,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 465,
+        "band": "WATCH"
+      },
+      "reason": "خ1 (المرحلة 1-أ): تسجيل endpoint لحساب يحذفه من أي حساب آخر أولاً (الهاتف المشترك لا يستلم إشعارات حسابين) + deleteAllPushSubscriptions لـsignout-all.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند خ1 (registerPushSubscription وdeleteAllPushSubscriptions)",
+        "trigger": "تنفيذ بند خ1 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-kh2-2026-12-25-delivery-clearoutbox",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 481,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 503,
+        "band": "WATCH"
+      },
+      "reason": "خ2 (المرحلة 1-أ): clearOutbox — تفريغ طابور خطوات السائق عند الخروج بعد التحذير (نسخ بيانات حساب محفوظة على الخادم تُمسح من الهاتف) — نمو موثق في نفس الـPR فوق إرساء delivery 4أ.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند خ2 (مسح نسخ بيانات الحساب عند الخروج)",
+        "trigger": "تنفيذ بند خ2 من الأمر نفسه",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m02-2026-12-25-auth-sessioninfo-renewal",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 609,
+        "band": "WATCH"
+      },
+      "reason": "M-02 (المرحلة 1-أ): تجديد الجلسة بالاستخدام في sessionInfo — المكان الواحد: renewUserSession بأمر مشروط وإرسال الكوكي بالمدة الجديدة عند التجديد الناجح فقط — فوق إرساء خ1 في نفس الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-02 (قرار 6: 30 يوماً متجددة بحد 180، و7 أيام للإدارة)",
+        "trigger": "تنفيذ بند M-02 من الأمر نفسه",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-kh2kh3-2026-12-25-readwrite-corpus-session-house",
+      "date": "2026-12-25",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 541,
+        "band": "WATCH"
+      },
+      "reason": "خ2+خ3 (المرحلة 1-أ): توثيق إخراج deliveryExecutionV2Service من جسم القراءة (أصبح يعرف clearOutbox — فعل كتابة صريح) وتصنيف باب session/index.ts في الجسم بنمط admin/index.ts — نمو موثق في نفس الـPR فوق إرساء DOC-046.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند خ2 وخ3 (بيت session وحدود القراءة/الكتابة)",
+        "trigger": "تنفيذ بندي خ2 وخ3 من الأمر نفسه",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-station-2026-12-25-bundle-surfaces-baseline-provenance",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 150,
+        "band": "NORMAL"
+      },
+      "reason": "المحطة الختامية (المرحلة 1-أ، DOC-047): إعادة إرساء أسطح الحزمة بقياس مباشر (بناء محلي + بناء هوية 40-hex محاكية — نمط DOC-046 نفسه) لطبقة عميل الجلسة (M-01) وبيت الجلسة الجديد (خ2/خ3) — النمو كله نص الإثبات الموثق (anchored.method للبيئات الثلاث + مدخل notes مؤرخ)، لا كود ولا منطق؛ القيم المقيسة صغيرة خام 1,239,395→1,235,892 وgzip 376,671→375,908 وswRuntime 32,846→32,778 وprecacheEntryCount 224→223 كلها مكاسب مقلوقة، والمخزن المسبق 2,321,042→2,325,189 محلي (+90 لبيئتي CI) نمو مقصود موثق.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — المحطة الختامية (pnpm check كامل قبل التسليم)",
+        "trigger": "إعادة إرساء أسطح الحزمة المطلوبة ببروتوكول الحارس نفسه (نمو مقصود بقياس مباشر)",
+        "ocRef": "DOC-047"
+      }
     }
   ]
 }

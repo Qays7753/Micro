@@ -27,6 +27,11 @@ export interface RolesSectionProps {
   driverStatus: string | null;
   hasProject: boolean;
   onChanged: () => void;
+  /** M-03 (المرحلة 1 — أمر 25/12/2026): قراءة الدور تعذّرت خادمياً — الدور
+   * يُعرض «غير متاح الآن» بلا زر إضافة (لا يُفهم غياب المعرفة كعدم دور). */
+  vendorUnavailable?: boolean;
+  driverUnavailable?: boolean;
+  projectUnavailable?: boolean;
 }
 
 const SUPPLIER_STATUS_LABELS: Record<string, string> = {
@@ -58,7 +63,15 @@ function driverStatusLabel(status: string): string {
   return DRIVER_STATUS_LABELS[status] ?? status;
 }
 
-export function RolesSection({ vendorStatus, driverStatus, hasProject, onChanged }: RolesSectionProps) {
+export function RolesSection({
+  vendorStatus,
+  driverStatus,
+  hasProject,
+  onChanged,
+  vendorUnavailable = false,
+  driverUnavailable = false,
+  projectUnavailable = false,
+}: RolesSectionProps) {
   const [, navigate] = useLocation();
   const [confirming, setConfirming] = useState<
     "supplier-draft" | "driver-draft" | "supplier-remove" | "driver-remove" | null
@@ -92,7 +105,14 @@ export function RolesSection({ vendorStatus, driverStatus, hasProject, onChanged
   const driverDraft = driverStatus === "draft";
   const driverApproved = driverStatus === "approved";
   const driverRemoved = driverStatus === "removed";
-  const noRoles = vendorStatus === null && driverStatus === null && !hasProject;
+  /* M-03: الدور المتعذر معرفته ليس «لا أدوار» ولا يستدعي زر إضافة. */
+  const noRoles =
+    vendorStatus === null &&
+    driverStatus === null &&
+    !hasProject &&
+    !vendorUnavailable &&
+    !driverUnavailable &&
+    !projectUnavailable;
 
   return (
     <section className="micro-profile-roles" aria-labelledby="roles-title" data-testid="account-roles">
@@ -110,19 +130,20 @@ export function RolesSection({ vendorStatus, driverStatus, hasProject, onChanged
       {/* Q5 + الملحق §10.1-1: مداخل الإضافة من «حسابي» — لكل حساب بلا الدور
        * مدخل واحد صريح، وللدور المُزال مدخل إعادة تقديم بنسخة صادقة. */}
       <div className="micro-roles-add" data-testid="roles-add-entry-points">
-        {!hasProject ? (
+        {/* M-03: تعذّرت المعرفة ≠ لا دور — لا زر إضافة على حالة غير معروفة. */}
+        {!hasProject && !projectUnavailable ? (
           /* قرار المالك (2026-12-01 — إزالة شاشة /setup): إنشاء المشروع
            * يفتح البداية (بوابة الدخول ثم P-01) — لا شاشة إعداد قديمة. */
           <Button action="create" onClick={() => navigate("/")}>
             أنشئ مشروعك (دور صاحب المشروع)
           </Button>
         ) : null}
-        {vendorStatus === null ? (
+        {vendorStatus === null && !vendorUnavailable ? (
           <Button action="create" onClick={() => navigate("/market/vendor")}>
             أضف دور المورد
           </Button>
         ) : null}
-        {driverStatus === null ? (
+        {driverStatus === null && !driverUnavailable ? (
           /* الجزء 4ب (08/12/2026 — ملحق م.2): بوابة السائق المستقلة /driver
            * أُزيلت مع صفحتها — التقديم عبر معالج v2 الحي (D-02) مباشرة. */
           <Button action="create" onClick={() => navigate("/v2/driver/apply")}>
@@ -132,6 +153,26 @@ export function RolesSection({ vendorStatus, driverStatus, hasProject, onChanged
       </div>
       {!noRoles ? (
         <dl className="micro-profile-facts">
+          {/* M-03: الدور المتعذر معرفته يُعرض «غير متاح الآن» — ليس زر إضافة
+           * ولا إنكاراً للدور. */}
+          {projectUnavailable ? (
+            <div>
+              <dt>صاحب المشروع</dt>
+              <dd>غير متاح الآن</dd>
+            </div>
+          ) : null}
+          {vendorUnavailable ? (
+            <div>
+              <dt>المورد</dt>
+              <dd>غير متاح الآن</dd>
+            </div>
+          ) : null}
+          {driverUnavailable ? (
+            <div>
+              <dt>السائق</dt>
+              <dd>غير متاح الآن</dd>
+            </div>
+          ) : null}
           {hasProject ? (
             <div>
               <dt>صاحب المشروع</dt>

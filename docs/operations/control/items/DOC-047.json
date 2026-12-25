@@ -1,0 +1,124 @@
+{
+  "id": "DOC-047",
+  "title": "أمر المالك 25/12/2026 (المرحلة 1-أ «عام»): تثبيت اختبار DeliveryDirectoryPage المتذبذب وإصلاحات ع2 وع4 وM-01 وM-03 وخ1 وخ2 وM-02 وخ3 وM-04 وM-05 وM-08 على fix/phase1-general — PR واحد بلا دمج",
+  "type": "FEATURE",
+  "status": "IN_REVIEW",
+  "priority": "P1",
+  "stage": "phase1-general-20261225",
+  "summary": "تنفيذ أمر المالك docs/system/orders/phase1-a-general-2026-12-25.md على الفرع fix/phase1-general من origin/main@fd7cbddf (بعد دمج #463 و#466 و#467 و#468): البند 0 تثبيت اختبار DeliveryDirectoryPage المتذبذب (الجذر: سباق استقرار الاستدعاء الثاني + انتظاران بمهلة 5 ثوانٍ داخل مهلة كلية 5 ثوانٍ)، ع2 مسار /manage/products/new بلا :id يُعامل كمنتج مفقود، ع4 ضجيج سجل الإدارة من رفض قراءة mode لمن لا مساحة له، M-01 فشل فحص الجلسة يظهر كخروج (توحيد الجلب + إعادة محاولة + failed + بوابة + صفحات السوق والتوصيل والإطار)، M-03 عزل قراءات الأدوار في sessionInfo مع rolesUnavailable، خ1 حذف اشتراك الدفع عند الخروج داخل عملية signout نفسها بلا ترحيل، خ2 مسح نسخ بيانات الحساب المحفوظة على الخادم فقط عند الخروج (محفوظات الأدوات تبقى بقرار المالك 25/12/2026)، M-02 مدة الجلسة 30 يوماً متجددة بحد 180 يوماً و7 أيام للإدارة بلا تجديد (قرار D-044)، خ3 انتهاء الجلسة أثناء الكتابة (لا يضيع المكتوب)، M-04 حارس refuseAdminBusinessAction على كل كتابة Manage-v2 بما فيها setup، M-05 identityHoldsBusinessRole بخمسة فحوص EXISTS (مشروع Manage + مشروع توصيل + الثلاثة الحالية)، M-08 رسائل عربية لرموز الرفض في ERROR_MESSAGES مع رد عام للرمز غير المعروف دون 500. اختبار فاشل أولاً لكل بند، commit لكل بند، رفع بعد كل بند (typecheck ← manifest-build ← fetch/دمج ← رفع)، pnpm check كامل في الختام، PR واحد إلى main بلا دمج.",
+  "root_cause": "أمر المالك من قائمة إصلاحات MICRO-MASTER-PLAN (المرحلة 1: عاجل ← عام) بعد قراءة Manus على 233039a9 وتجربة الملفات على 06e4d98e؛ البنود as-reported من سلوك الإنتاج المتصل (القاعدة فارغة بقرار D-003 فلا بيانات حقيقية تُمس).",
+  "source": {
+    "report": "docs/system/orders/phase1-a-general-2026-12-25.md",
+    "discovered_at_sha": "fd7cbddfee736e9c509e8af1c27287dbd9bca6a1",
+    "evidence": [
+      "docs/system/orders/phase1-a-general-2026-12-25.md",
+      "docs/02-decision-log.md"
+    ]
+  },
+  "acceptance": [
+    "البند 0: المجموعة الكاملة pnpm --filter @micro/prototype-web test تنجح 3 مرات متتالية من الشجرة نفسها بعد التثبيت، بلا حذف الاختبار ولا skip/only/todo.",
+    "ع2: من /manage/products/new يُعرض النموذج فارغاً والحفظ ينشئ منتجاً ويعود إلى «منتجاتي» — عبر المسار الحقيقي.",
+    "ع4: مستخدم بلا مساحة يفتح الشاشات فلا يُكتب سطر manage.read.mode جديد؛ ورفض الصلاحيات الحقيقي يبقى مسجلاً.",
+    "M-01: 503 ثم 200 يبقي المستخدم داخلاً؛ 503 دائم يعرض «تعذّر الاتصال» في كل صفحة مذكورة؛ authenticated:false يعرض الدخول؛ والخروج الناجح يخرج فعلاً.",
+    "M-03: تعطيل قراءة السائق يعطي 200 مع authenticated:true وrolesUnavailable:[\"driver\"] بلا زر إضافة الدور، ولا يعود driver:null عند الفشل.",
+    "خ1: signout مع endpoint يحذف اشتراك هذا الحساب وهذا الجهاز فقط؛ فشل قراءة الاشتراك لا يمنع الخروج؛ signout-all يحذف الكل؛ وتسجيل endpoint لحساب جديد يحذفه من الحساب السابق — بلا ترحيل.",
+    "خ2: بعد الخروج تُمسح نسخ بيانات الحساب المحفوظة على الخادم فقط (بأسماء المخازن) وتبقى محفوظات الأدوات؛ والمخزن غير الواضح لا يُمسح ويُذكر في التقرير؛ وتحذير الخطوات غير المرسلة يبقى.",
+    "M-02: استخدام في اليوم 20 يمدد القاعدة والكوكي معاً؛ بلا استخدام تنتهي بعد 30 يوماً؛ المسحوبة والمنتهية لا تتجددان؛ حد 180 يوماً من created_at لا يُتجاوز ولا كتابة بلا زيادة يوم؛ والإدارة 7 أيام بلا تجديد.",
+    "خ3: انتهاء الجلسة أثناء الكتابة يبقي المكتوب؛ الحساب نفسه يكمل بلا حفظ تلقائي؛ الحساب الآخر يمسح نسخ بيانات الحساب السابق أولاً على قواعد خ2.",
+    "M-04: المدير يحصل على 403 admin_account_no_business في setup وكل كتابة projectWrite مع سطر تدقيق، والقراءة والتصدير والحذف متاحة، والمستخدم العادي لا يتأثر.",
+    "M-05: حساب له مشروع Manage فقط أو مشروع توصيل فقط لا يُمنح الإدارة؛ وبلا أي عمل يُمنحها كما اليوم.",
+    "M-08: اختبار يجمع رموز HttpError ويفشل عند رمز بلا رسالة؛ ولا «خطأ غير متوقع» لأي 4xx؛ وأسماء الرموز لا تتغير.",
+    "pnpm check كامل أخضر في الختام مع إعادة اختبار DeliveryDirectoryPage، وPR واحد بلا دمج، ولا بند من أمر 1-ب (السوق) يبدأ."
+  ],
+  "areas": [
+    "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.tsx",
+    "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/pages/manage/ProductEditorPage.tsx",
+    "apps/prototype-web/client/src/application/network/manageOnlineService.ts",
+    "apps/prototype-web/worker/api/manageReads.ts",
+    "apps/prototype-web/client/src/app/NetworkSessionContext.tsx",
+    "apps/prototype-web/client/src/app/useNetworkSession.ts",
+    "apps/prototype-web/client/src/app/RequireNetworkSession.tsx",
+    "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+    "apps/prototype-web/client/src/pages/market/",
+    "apps/prototype-web/worker/api/auth.ts",
+    "apps/prototype-web/client/src/application/network/sessionService.ts",
+    "apps/prototype-web/worker/api/manageV2.ts",
+    "apps/prototype-web/worker/api/manageV2Shared.ts",
+    "apps/prototype-web/worker/api/manageV2Sales.ts",
+    "apps/prototype-web/worker/authorization.ts",
+    "apps/prototype-web/worker/env.ts",
+    "apps/prototype-web/worker/auth/session.ts",
+    "apps/prototype-web/worker/http.ts",
+    "apps/prototype-web/worker/tests/",
+    "apps/prototype-web/client/src/storage/local/"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/current-state.md",
+    "docs/system/orders/phase1-a-general-2026-12-25.md",
+    "docs/02-decision-log.md",
+    "docs/contracts/04-limited-sync-contract.md",
+    "docs/contracts/18-network-identity-workspace-access-contract.md"
+  ],
+  "evidence": [
+    "docs/system/orders/phase1-a-general-2026-12-25.md",
+    "docs/system/reports/phase1-a-general-2026-12-25.md",
+    "https://github.com/Qays7753/Micro/pull/469"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-046"
+  ],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-25",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-25",
+      "actor": "zai-phase1-general-executor",
+      "reason": "أمر المالك 25/12/2026 (المرحلة 1-أ عام): فرع fix/phase1-general من origin/main@fd7cbddf بالنمط المتبع في أوامر المالك الثلاثة الأخيرة (OPS-013 وDOC-045 وDOC-046: بند بلا مطالبة Workstream منفصلة). التقاطع الاسمي مع مساحات WS-254 (env.ts/authorization.ts/tests) موثق ومقبول: فرع WS-254 مكتمل ومجمّد في IN_REVIEW بانتظار قرار المالك ولا يُدمج منه شيء، وهذا الأمر تعليم المالك الخلف الصريح من main الحالي. الترتيب 0 ثم ع2/ع4 ثم M-01 ثم M-03/خ1 ثم خ2/M-02 ثم خ3 ثم M-04/M-05/M-08؛ commit لكل بند ورفع بعده مباشرة بلا انتظار CI."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-25",
+      "actor": "zai-phase1-general-executor",
+      "reason": "بدء التنفيذ بالبند 0 (تثبيت اختبار DeliveryDirectoryPage): ثلاث تشغيلات كاملة قبل الإصلاح أخضر (لم يتكرر الفشل محلياً — مسجل)، والتشخيص من الكود حدد جذرين (سباق استقرار الاستدعاء الثاني + مهلة كلية 5 ثوانٍ لانتظارين مشروعين)، والإصلاح مطبق وملف الاختبار أخضر 5 مرات متتالية."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-25",
+      "actor": "zai-phase1a-general-executor",
+      "reason": "تنفيذ كامل لأمر المالك 25/12/2026: البند 0 وع2/ع4 وM-01/M-03 وخ1 (جلسة سابقة مرفوعة) وخ2 وM-04 وخ3 وM-02 وM-05 وM-08 (هذه الجلسة، commit لكل بند) + محطة تصليحات pnpm check — pnpm check أخضر مكوناً مكوناً (الجذر 752/752 والتطبيق 2540/2540 وإعادة DeliveryDirectoryPage 12/12) وPR واحد #469 مفتوح بلا دمج بانتظار مراجعة Manus."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "مراجعة Manus للـPR #469 ثم الدمج بيد المالك — لا يُدمج من المنفّذ.",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 25/12/2026 + decisions D-044/D-045) / ZAI (sole implementer) / Manus (review)",
+  "tests_required": [
+    "ثلاث تشغيلات كاملة لـ pnpm --filter @micro/prototype-web test بعد تثبيت البند 0 (أسطر الملخص حرفياً)",
+    "اختبار ع2 عبر المسار الحقيقي /manage/products/new",
+    "اختبارات ع4 الخادمية والوحدوية (صفر سطر manage.read.mode لمن لا مساحة + بقاء رفض الصلاحية الحقيقي)",
+    "اختبارات M-01: 503 ثم 200، و503 دائم في كل صفحة مذكورة، وauthenticated:false، والخروج الناجح",
+    "اختبارات M-03 الخادمية: 200 مع rolesUnavailable بلا driver:null",
+    "اختبارات خ1 الأربعة: signout+endpoint، وفشل القراءة لا يمنع الخروج، وsignout-all، ونقل endpoint بين حسابين",
+    "اختبارات خ2 لكل حالة: مسح نسخ الخادم، وبقاء مخزن أداة، وبقاء مخزن غير واضح مع تسجيله، وسؤال الخطوات غير المرسلة",
+    "اختبارات M-02: التجديد المشروط بالكوكي، وحد 180 يوماً، وعدم تجديد المسحوبة/المنتهية/الإدارة",
+    "اختبارات خ3 للحالتين: الحساب نفسه والحساب الآخر",
+    "اختبارات M-04 لكل نقطة كتابة رئيسية + setup مع سطر تدقيق",
+    "اختبارات M-05: مشروع Manage فقط / توصيل فقط / لا عمل",
+    "اختبار M-08: جمع رموز HttpError وفشل عند رمز بلا رسالة + لا «خطأ غير متوقع» لـ4xx"
+  ],
+  "layers": [
+    "worker",
+    "client",
+    "testing",
+    "documentation",
+    "operations-control"
+  ]
+}

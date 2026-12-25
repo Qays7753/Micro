@@ -1118,6 +1118,14 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketListing.tsx": {
+      "nbLoc": 400,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx": {
+      "nbLoc": 409,
+      "band": "WATCH"
     }
   }
 }

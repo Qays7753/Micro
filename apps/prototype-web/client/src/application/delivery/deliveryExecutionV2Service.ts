@@ -434,6 +434,17 @@ export function readOutbox(): OutboxEntry[] {
   }
 }
 
+/** المرحلة 1 (خ2 — أمر المالك 25/12/2026): تفريغ طابور خطوات السائق —
+ * نسخ بيانات حساب محفوظة على الخادم (الخطوات تُرسل إليه) تُمسح عند الخروج
+ * بعد التحذير، وعند الدخول بحساب آخر (خ3) قبل بيانات الحساب الجديد. */
+export function clearOutbox(): void {
+  try {
+    outboxStorage.write([]);
+  } catch {
+    /* بلا طابور قابل للكتابة — لا شيء كان محفوظاً أصلاً. */
+  }
+}
+
 function appendOutbox(entry: OutboxEntry): void {
   try {
     outboxStorage.write([...outboxStorage.read(), entry]);

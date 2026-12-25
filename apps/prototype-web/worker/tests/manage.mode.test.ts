@@ -157,4 +157,74 @@ describe("manage mode (M6): guarded, default-off, operator-only", () => {
     expect(foreign.status).toBe(403);
     expect(((await foreign.json()) as { error: { code: string } }).error.code).toBe("workspace_forbidden");
   });
+
+  /* ─── المرحلة 1 (ع4 — أمر المالك 25/12/2026): سجل الإدارة ─────────── */
+
+  it("ع4: identity with NO workspace is refused honestly but quietly — zero manage.read.mode rows", async () => {
+    /* القبول: مستخدم بلا مساحة يفتح الشاشات ← صفر سطر manage.read.mode
+     * جديد. الرفض نفسه يبقى 403 صادقاً (والعميل لم يعد يسأل أصلاً —
+     * manageOnlineGuard)؛ المسؤولية هنا أن السجل لا يتلقى الضجيج. */
+    const loner = await signInAs(worker, { sub: "sub-p1a-quiet", email: "p1a-quiet@example.test" });
+    const db = await rawDb(worker);
+    const identity = await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("p1a-quiet@example.test")
+      .first<{ id: string }>();
+    const before = await db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'manage.read.mode' AND actor_identity_id = ?",
+      )
+      .bind(identity!.id)
+      .first<{ n: number }>();
+    const mode = await apiGet(worker, loner.cookieHeader, "/api/manage/mode");
+    expect(mode.status).toBe(403);
+    expect(((await mode.json()) as { error: { code: string } }).error.code).toBe("workspace_missing");
+    const after = await db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'manage.read.mode' AND actor_identity_id = ?",
+      )
+      .bind(identity!.id)
+      .first<{ n: number }>();
+    expect(after!.n).toBe(before!.n);
+    expect(after!.n).toBe(0);
+  });
+
+  it("ع4: a user removed from ownership (still a supplier member) keeps the REAL refusal audited", async () => {
+    /* القبول: رفض الصلاحيات الحقيقي يبقى مسجلاً كما هو — عضوية نشطة بلا
+     * ملكية (أُزيلت منه الملكية وبقي عضواً) رفضُها manage_not_linked
+     * إشارة صحيحة تدخل السجل بلا محتوى كما في F-07. */
+    const cookieHeader = (await signInAs(worker, { sub: "sub-p1a-member", email: "p1a-member@example.test" }))
+      .cookieHeader;
+    const db = await rawDb(worker);
+    const identity = await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("p1a-member@example.test")
+      .first<{ id: string }>();
+    await db
+      .prepare(
+        "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES ('ws_p1a_member', 'مساحة ع4', ?, 1, 1, 1, 1)",
+      )
+      .bind(identity!.id)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO workspace_member (workspace_id, identity_id, role, status, granted_by_identity_id, granted_at) VALUES ('ws_p1a_member', ?, 'supplier', 'active', ?, 1)",
+      )
+      .bind(identity!.id, identity!.id)
+      .run();
+    await db.prepare("UPDATE workspace SET manage_enabled = 1 WHERE id = 'ws_p1a_member'").run();
+    const mode = await apiGet(worker, cookieHeader, "/api/manage/mode");
+    expect(mode.status).toBe(403);
+    expect(((await mode.json()) as { error: { code: string } }).error.code).toBe("manage_not_linked");
+    const audits = await db
+      .prepare(
+        "SELECT action, result, object_id, meta_json FROM network_audit_event WHERE action = 'manage.read.mode' AND actor_identity_id = ?",
+      )
+      .bind(identity!.id)
+      .all<{ action: string; result: string; object_id: string | null; meta_json: string }>();
+    expect(audits.results.length).toBe(1);
+    expect(audits.results[0]!.result).toBe("denied");
+    expect(audits.results[0]!.object_id).toBeNull();
+    expect(audits.results[0]!.meta_json).toContain("manage_not_linked");
+  });
 });

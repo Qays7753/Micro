@@ -197,28 +197,32 @@ export async function isAdminIdentity(db: Db, identityId: string): Promise<boole
 }
 
 /**
- * Does the identity hold ANY business role (project membership, supplier
- * profile, driver profile)? The final decision (ب-المشرف) keeps the admin on
- * a SEPARATE Google account that carries none of these — both directions are
- * enforced (bootstrap refuses business identities; business paths refuse
- * admin identities).
+ * Does the identity hold ANY business role? The final decision (ب-المشرف)
+ * keeps the admin on a SEPARATE Google account that carries none of these —
+ * both directions are enforced (bootstrap refuses business identities;
+ * business paths refuse admin identities).
+ *
+ * M-05 (المرحلة 1 — أمر المالك 25/12/2026): الفحص القديم كان يقرأ مساحة
+ * العمل والمورد والسائق فقط ويتجاهل مشاريع Manage والتوصيل — فحساب له
+ * مشروع Manage حصل على الإدارة عند الدخول. الفحوص الخمسة اليوم في
+ * استعلام واحد بـEXISTS: عضوية مساحة عمل نشطة، وملف مورد، وملف سائق،
+ * ومشروع Manage (project عبر owner_account_id)، ومشروع توصيل
+ * (network_project عبر owner_identity_id بشرط deleted_at IS NULL).
  */
 export async function identityHoldsBusinessRole(db: Db, identityId: string): Promise<boolean> {
   const row = await db
-    .prepare("SELECT 1 AS ok FROM workspace_member WHERE identity_id = ? AND status = 'active' LIMIT 1")
-    .bind(identityId)
+    .prepare(
+      "SELECT 1 AS ok WHERE " +
+        "EXISTS (SELECT 1 FROM workspace_member WHERE identity_id = ? AND status = 'active') " +
+        "OR EXISTS (SELECT 1 FROM mk_vendor WHERE identity_id = ?) " +
+        "OR EXISTS (SELECT 1 FROM driver_profile WHERE identity_id = ?) " +
+        "OR EXISTS (SELECT 1 FROM project WHERE owner_account_id = ?) " +
+        "OR EXISTS (SELECT 1 FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NULL) " +
+        "LIMIT 1",
+    )
+    .bind(identityId, identityId, identityId, identityId, identityId)
     .first<Record<string, unknown>>();
-  if (row !== null) return true;
-  const vendor = await db
-    .prepare("SELECT 1 AS ok FROM mk_vendor WHERE identity_id = ? LIMIT 1")
-    .bind(identityId)
-    .first<Record<string, unknown>>();
-  if (vendor !== null) return true;
-  const driver = await db
-    .prepare("SELECT 1 AS ok FROM driver_profile WHERE identity_id = ? LIMIT 1")
-    .bind(identityId)
-    .first<Record<string, unknown>>();
-  return driver !== null;
+  return row !== null;
 }
 
 /**

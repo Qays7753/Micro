@@ -102,8 +102,8 @@ describe("application door surfaces (R5/S2 — PC-3 exact value+type pin)", () =
      * واحد — بنمط بيوت الكتالوجات) في الأساس — 18 ← 19؛ بلا أي تغيير في
      * الحارس نفسه. */
     expect(result.stats.doors).toBe(
-      20,
-    ); /* أمر ما قبل الإطلاق 6.3 (23/12/2026): +1 — باب بيت المالك application/owner/index.ts (عدّادات جرس الإشعارات الموحّد) سُجل بسطحه في الأساس بنفس الـPR (بروتوكول PC-3). */
+      21,
+    ); /* المرحلة 1 (خ2 — أمر المالك 25/12/2026، DOC-047): +1 — باب بيت الجلسة application/session/index.ts سُجل بسطحه في الأساس بنفس-الـPR، واتسع في خ3 (+2 قيمتين +نوعين — علامة آخر حساب داخل ومراقبة انتقال الحساب)؛ بلا أي تغيير في الحارس نفسه (بروتوكول PC-3). */
     expect(result.stats.rootFiles).toBe(1);
     expect(result.violations).toEqual([]);
   });

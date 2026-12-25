@@ -23,6 +23,11 @@ import {
   signOutAllDevices,
   type DeviceSession,
 } from "@/application/network";
+import {
+  clearServerBackedAccountDataAfterSignout,
+  confirmSignoutWithUnsentSteps,
+  forgetLastSignedInAccount,
+} from "@/application/session";
 import { t } from "@/application/profile/strings";
 import { Button } from "@/components/primitives";
 import { formatLocalDate, localDateInAmman } from "@/presentation/formatters";
@@ -59,10 +64,16 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
   }, [load]);
 
   async function revokeAll(): Promise<void> {
+    /* خ2 (المرحلة 1): تحذير الأمر عند خطوات سائق غير مرسلة قبل الخروج. */
+    if (!confirmSignoutWithUnsentSteps()) return;
     setBusy(true);
     setError(null);
     try {
       await signOutAllDevices();
+      /* خ2: بعد الخروج الناجح تُمسح نسخ بيانات الحساب من هذا الهاتف.
+       * خ3: ومعها تُنسى علامة آخر حساب داخل (انتهاء الجلسة وحده لا ينساها). */
+      await clearServerBackedAccountDataAfterSignout().catch(() => undefined);
+      forgetLastSignedInAccount();
       setBusy(false);
       setState({ phase: "signed-out" });
       onSignedOut();
@@ -81,7 +92,11 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
       const result = await revokeDeviceSession(session.id);
       setBusyId(null);
       if (result.current) {
-        /* سحب جلسة هذا الجهاز نفسها — الخادم أخلى الكوكي فهذا خروج كامل. */
+        /* سحب جلسة هذا الجهاز نفسها — الخادم أخلى الكوكي فهذا خروج كامل:
+         * تحذير خ2 قبلها ومسح نسخ بيانات الحساب بعدها، وخ3 تنسى علامة
+         * آخر حساب داخل معها. */
+        await clearServerBackedAccountDataAfterSignout().catch(() => undefined);
+        forgetLastSignedInAccount();
         setState({ phase: "signed-out" });
         onSignedOut();
         return;
@@ -129,7 +144,11 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
                   action="quiet"
                   className="micro-session-revoke"
                   disabled={busyId === session.id || busy}
-                  onClick={() => void revokeOne(session)}
+                  onClick={() => {
+                    /* خ2: السحب الكامل لجلسة هذا الجهاز خروج — تحذير الخطوات غير المرسلة قبله. */
+                    if (session.current && !confirmSignoutWithUnsentSteps()) return;
+                    void revokeOne(session);
+                  }}
                 >
                   {busyId === session.id
                     ? "جارٍ السحب…"

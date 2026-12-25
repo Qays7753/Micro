@@ -28,11 +28,19 @@ const networkMock = vi.hoisted(() => ({
   startGoogleSignIn: vi.fn(),
 }));
 
-vi.mock("@/application/network", () => ({
-  fetchSession: vi.fn(() => networkMock.sessionResponse),
-  startGoogleSignIn: networkMock.startGoogleSignIn,
-  signOut: vi.fn(async () => {}),
-}));
+vi.mock("@/application/network", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/network")>();
+  /* M-01 (تصليح خ3-كشف): ApiError الحقيقي ضروري — منطق المكان الواحد
+   * (networkSessionFetch) يفحص error instanceof ApiError عند فشل الجلب،
+   * وكانت المحاكاة بلا تصدير له فيرمي خطأ المحاكئ داخل معالج الإعادتين
+   * فيموت الاختبار بمهلة بدل إثبات إعادة المحاولة؛ التوكييدات كما هي. */
+  return {
+    ...actual,
+    fetchSession: vi.fn(() => networkMock.sessionResponse),
+    startGoogleSignIn: networkMock.startGoogleSignIn,
+    signOut: vi.fn(async () => {}),
+  };
+});
 
 function Probe() {
   return <section data-testid="protected-child">محتوى محمي</section>;
@@ -102,9 +110,11 @@ describe("NetworkSessionGate — الحالات الصادقة الأربع", ()
   });
 
   it("فشل التحقق ليس «غير مسجّل»: إعادة محاولة صادقة بلا زر دخول، ثم النجاح يرسم الطفل", async () => {
+    /* M-01: منطق المكان الواحد يعيد المحاولة مرتين (500+1500مللي) قبل
+     * إعلان الفشل — مهلة الانتظار هنا تسع الإعادتين (نحو ثانيتين). */
     networkMock.sessionResponse = Promise.reject(new TypeError("network down"));
     render(<GatedProbe />);
-    expect(await screen.findByTestId("network-session-gate-failed")).toBeTruthy();
+    expect(await screen.findByTestId("network-session-gate-failed", {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("تعذّر الوصول إلى الخدمة الآن");
     expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "الدخول عبر Google" })).toBeNull();

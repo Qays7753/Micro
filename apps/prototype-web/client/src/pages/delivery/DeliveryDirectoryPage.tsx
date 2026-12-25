@@ -17,7 +17,8 @@ import {
   type DeliveryV2DirectoryResult as DirectoryResult,
 } from "@/application/delivery";
 import { fetchDeliveryV2Projects } from "@/application/delivery";
-import { fetchSession } from "@/application/network";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 
 /* 4ج (الجزء 15 «النصوص»، 09/12/2026): قائمة المحافظات المغلقة لم تعد
  * تُكرر هنا — تُستورد من موضع إعلانها الوحيد DELIVERY_GOVERNORATES
@@ -56,9 +57,14 @@ export function DeliveryDirectoryPage() {
   /* أمر ما قبل الإطلاق 3.2 (SYS-10): مشروع الرحلة الصريح إن وصل من
    * المنتقي أو ملف السائق — يُفضل على الأول ويصاحب فتح الملف. */
   const projectParam = new URLSearchParams(useSearch()).get("project") ?? "";
+  /* المرحلة 1 (M-01 — أمر 25/12/2026): حالة الدخول من الخطاف القشري بدل
+   * fetchSession المباشر — فشل الفحص يُميّز عن الخروج ولا يُسقط فحص الجلسة
+   * مع فشل قراءة المشاريع؛ null أثناء الفحص كما كان الدلال الثلاثي القديم
+   * (لا وميض شريط الزائر). */
+  const { session, loading: sessionLoading, failed, refresh } = useNetworkSession();
+  const authed = sessionLoading ? null : session.authenticated === true;
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [result, setResult] = useState<DirectoryResult | null>(null);
-  const [authed, setAuthed] = useState<boolean | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
   const [from, setFrom] = useState<string | null>(null);
   const [to, setTo] = useState<string | null>(null);
@@ -70,18 +76,19 @@ export function DeliveryDirectoryPage() {
   const [routeSent, setRouteSent] = useState<null | { duplicate: boolean }>(null);
 
   useEffect(() => {
-    fetchSession()
-      .then(session => {
-        setAuthed(session.authenticated);
-        return fetchDeliveryV2Projects();
-      })
+    fetchDeliveryV2Projects()
       .then(projects => {
         /* أمر ما قبل الإطلاق 3.2: المشروع الواصل عبر الرحلة إن كان لمتصل
          * التطبيق فعلًا، وإلا الأول كما كان. */
         const fromUrl = projectParam.length > 0 ? projects.find(p => p.id === projectParam) : undefined;
         setProjectId(fromUrl !== undefined ? fromUrl.id : projects.length > 0 ? projects[0].id : null);
       })
-      .catch(() => setAuthed(false));
+      .catch(() => {
+        /* M-01: فشل المشاريع لا يمس حالة الدخول أبداً (كان يكتب
+         * authed=false فيُظهر الداخل كزائر) — الدليل العام يبقى بلا
+         * سياق مشروع كما كان مسار الزائر المرفوض (401). */
+        setProjectId(null);
+      });
   }, [projectParam]);
 
   const load = useCallback(() => {
@@ -140,6 +147,12 @@ export function DeliveryDirectoryPage() {
     [from, to, day, vehicle],
   );
   const activeFilters = [from, to, day, vehicle, favorites].filter(v => v !== null && v !== false).length;
+
+  /* المرحلة 1 (M-01): فشل فحص الجلسة ليس «زائراً» — شاشة الاتصال قبل أي
+   * استخدام لـauthenticated (بلا جلسة معروفة فقط). */
+  if (failed && !session.authenticated) {
+    return <ConnectionFailedState onRetry={() => void refresh()} />;
+  }
 
   if (phase === "error") {
     return (

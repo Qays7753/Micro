@@ -31,8 +31,15 @@ const serviceMocks = vi.hoisted(() => ({
   routeRequest: vi.fn(),
 }));
 
+/* المرحلة 1 (M-01 — أمر 25/12/2026): الدليل يستهلك الخطاف القشري —
+ * المحاكاة انتقلت إليه (بمحاكاة الخطاف بلا إضعاف توكيدات). */
 const sessionMocks = vi.hoisted(() => ({
-  session: vi.fn(),
+  state: {
+    session: { authenticated: false } as { authenticated: boolean },
+    loading: false,
+    failed: false,
+    refresh: vi.fn(async () => {}),
+  },
 }));
 
 vi.mock("@/application/delivery", async importOriginal => {
@@ -47,10 +54,9 @@ vi.mock("@/application/delivery", async importOriginal => {
   };
 });
 
-vi.mock("@/application/network", async importOriginal => {
-  const actual = await importOriginal<typeof import("@/application/network")>();
-  return { ...actual, fetchSession: sessionMocks.session };
-});
+vi.mock("@/app/useNetworkSession", () => ({
+  useNetworkSession: () => sessionMocks.state,
+}));
 
 const PUBLIC_STATE = {
   enabled: true,
@@ -91,6 +97,9 @@ const directoryResult = () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionMocks.state.session = { authenticated: false };
+  sessionMocks.state.loading = false;
+  sessionMocks.state.failed = false;
 });
 
 afterEach(() => cleanup());
@@ -98,7 +107,7 @@ afterEach(() => cleanup());
 describe("أمر ما قبل الإطلاق 3.1 (SYS-09) — الزائر عبر البوابة", () => {
   it("الزائر يفتح الدليل: الحالة العامة تفتح البوابة والبطاقات تظهر بلا error", async () => {
     serviceMocks.fetchState.mockResolvedValue(PUBLIC_STATE);
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     /* رفض مشروعات الزائر (401 بلا جلسة) متوقع ولا يمنع الدليل. */
     serviceMocks.projects.mockRejectedValue(new Error("unauthorized"));
     serviceMocks.directory.mockResolvedValue(directoryResult());

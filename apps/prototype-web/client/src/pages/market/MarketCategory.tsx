@@ -37,6 +37,7 @@ import {
   type ListingCardData,
 } from "@/components/market";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 
 function toCardData(listing: BrowseListingCardDto): ListingCardData {
   return { ...listing, categoryIcon: null };
@@ -55,7 +56,7 @@ export default function MarketCategory() {
   const { slug } = useParams<{ slug: string }>();
   const searchParams = useSearch();
   const [location, navigate] = useLocation();
-  const { session, loading: sessionLoading, signIn } = useNetworkSession();
+  const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
   const categoryId = Number(slug);
   const isValidId = Number.isSafeInteger(categoryId) && categoryId > 0;
   const params = new URLSearchParams(searchParams);
@@ -223,6 +224,13 @@ export default function MarketCategory() {
     category !== null &&
     state === "ready" &&
     (listings.length > 0 || hasAppliedFilters(filters) || filters.subcategoryId !== null);
+
+  /* المرحلة 1 (M-01 — أمر 25/12/2026): فشل فحص الجلسة ليس «وضع زائر» —
+   * شاشة الاتصال قبل أي استخدام لـauthenticated (بلا جلسة معروفة فقط).
+   * رد 503 دائم يعرضها هنا كما في كل صفحة مذكورة في الأمر. */
+  if (failed && !session.authenticated) {
+    return <ConnectionFailedState onRetry={() => void refresh()} />;
+  }
 
   return (
     <section className="micro-page market-category" data-testid="market-category">

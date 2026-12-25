@@ -10,8 +10,10 @@
  *    الخادم (لا في الواجهة): 403 برمز admin_account_no_business بلا أي
  *    تفصيل إضافي، ويكتب سطر تدقيق (result=denied) يحمل الفعل والمسار.
  *  - أ.2.2: منح الإدارة يرفض حساباً له دور تجاري — الشرط المشترك هو
- *    identityHoldsBusinessRole في authorization.ts (عضوية مشروع أو ملف
- *    مورد أو ملف سائق)، ويستدعيه bootstrapFirstAdmin وأي منح لاحق.
+ *    identityHoldsBusinessRole في authorization.ts (عضوية مساحة عمل نشطة
+ *    أو ملف مورد أو ملف سائق أو مشروع Manage أو مشروع توصيل غير محذوف —
+ *    M-05 المرحلة 1: الفحوص الخمسة باستعلام EXISTS واحد)، ويستدعيه
+ *    bootstrapFirstAdmin وأي منح لاحق.
  */
 
 import { audit } from "../audit.ts";
