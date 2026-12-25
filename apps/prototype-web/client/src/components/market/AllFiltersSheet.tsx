@@ -97,9 +97,11 @@ export function AllFiltersSheet({
     openedRef.current = open;
   }, [open]);
 
-  /* العد المتأخر فوق معاملات الأب مع نسخة العمل كلها (M-05 بسلوكه). */
+  /* العد المتأخر فوق معاملات الأب مع نسخة العمل كلها (M-05 بسلوكه).
+   * سوق-2 (المرحلة 1-ب): null حين الورقة مغلقة — لا طلبات عد خلف ورقة
+   * مغلق أصلاً، والحلقة القديمة كانت تعمل حتى والمغلقة. */
   const deferred = useDeferredListingCount(
-    countParams === null ? null : { ...countParams, ...filtersToParams(working) },
+    open && countParams !== null ? { ...countParams, ...filtersToParams(working) } : null,
     initialCount,
   );
   const applyLabel =

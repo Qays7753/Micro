@@ -22,7 +22,14 @@ export interface DeferredCountState {
   failed: boolean;
 }
 
-/** عدد النتائج المتأخر بمعاملات الشبكة كاملة (يستدعي بlimit=1 للعدد وحده). */
+/** عدد النتائج المتأخر بمعاملات الشبكة كاملة (يستدعي بlimit=1 للعدد وحده).
+ *
+ * سوق-2 (أمر المرحلة 1-ب): أثر التأثير كان `[params]` والمستدعون
+ * (AllFiltersSheet وFilterSheet وLocationSheet) يمرون كائناً جديداً في كل
+ * رسم، وكل رد يغيّر الحالة فيُعاد الرسم فيبدأ طلب جديد — حلقة لا تتوقف
+ * (نحو 6 طلبات/ثانية بلا لمس) حتى حد الـIP فيُحظر كل من خلفه. المفتاح
+ * صار JSON.stringify للمعاملات: نفس القيم = نفس المفتاح = لا طلب جديد،
+ * وparamsRef يحمل آخر قيمة لحظة التنفيذ. */
 export function useDeferredListingCount(
   params: BrowseListingsParams | null,
   initial: number | null,
@@ -32,15 +39,19 @@ export function useDeferredListingCount(
   const [failed, setFailed] = useState(false);
   /* تتبع آخر نداء مقبول: الرد المتأخر لطلب أُلغي لا يكتب فوق الجديد. */
   const requestId = useRef(0);
+  const key = params === null ? null : JSON.stringify(params);
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
 
   useEffect(() => {
-    if (params === null) return;
+    const active = paramsRef.current;
+    if (key === null || active === null) return;
     const current = requestId.current + 1;
     requestId.current = current;
     setFailed(false);
     setLoading(true);
     const timer = setTimeout(() => {
-      browseV2Listings({ ...params, limit: 1 })
+      browseV2Listings({ ...active, limit: 1 })
         .then(result => {
           if (requestId.current !== current) return;
           setCount(result.total);
@@ -58,7 +69,7 @@ export function useDeferredListingCount(
       /* إلغاء الطلب السابق: الطلب القادم (أو الإغلاق) يبطل أثر هذا الرد. */
       requestId.current = current + 1;
     };
-  }, [params]);
+  }, [key]);
 
   return { count, loading, failed };
 }

@@ -120,16 +120,18 @@ export function LocationSheet({
   }, [cities, counts]);
 
   /* العد المتأخر 300ms (سلوك M-05): فوق معاملات الأب بلا بعد الموقع ونسخة
-   * العمل الحالية (المختار في filter — مدن أو مناطق «أو»). */
+   * العمل الحالية (المختار في filter — مدن أو مناطق «أو»).
+   * سوق-2 (المرحلة 1-ب): null حين الورقة مغلقة — لا طلبات عد خلف ورقة
+   * مغلق أصلاً. */
   const countFilters = useMemo(() => {
-    if (mode !== "filter" || countParams === null) return null;
+    if (mode !== "filter" || countParams === null || !open) return null;
     return {
       ...countParams,
       cityId: null,
       cityIds: working.cityIds,
       areaIds: working.areaIds,
     } satisfies BrowseListingsParams;
-  }, [mode, countParams, working.cityIds, working.areaIds]);
+  }, [mode, open, countParams, working.cityIds, working.areaIds]);
   const deferred = useDeferredListingCount(countFilters, initialCount);
   /* بلا رقم بعد (لم يصل أول عدد أصلاً) أو عند الفشل: «عرض النتائج» بلا رقم —
    * لا يُدّعى الصفر إلا بعد عدد مؤكد (M-05 «السلوك» — رقم صادق). */
