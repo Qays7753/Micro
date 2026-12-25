@@ -34,6 +34,7 @@ import "@/styles/admin.css";
 import { getNavigationLabel } from "@/app/navigation";
 import { pathnameOnly } from "@/app/routeClassifier";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { confirmSignoutWithUnsentSteps } from "@/application/session";
 import { Button } from "@/components/primitives";
 /* الخطوة 4 (أ.4): عدد «بانتظارك» بجانب بنده في الشريط الجانبي. */
 import { AdminAwaitingCountProvider, useAdminAwaitingCount } from "./AdminAwaitingCount";
@@ -194,6 +195,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
   };
 
   const signOut = () => {
+    /* خ2 (المرحلة 1): تحذير الأمر عند خطوات سائق غير مرسلة — الرفض يوقف
+     * الخروج (الخطوات ستُمسح معه). */
+    if (!confirmSignoutWithUnsentSteps()) return;
     closeAccountMenu(true);
     void signOutAndRefresh();
   };

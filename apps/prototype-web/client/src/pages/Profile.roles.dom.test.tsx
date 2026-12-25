@@ -321,9 +321,11 @@ describe("M-03: تعذّرت قراءة الدور خادمياً — «غير �
       identity: { email: "roles@example.test", displayName: "سائق معطل جدوله" },
       workspaces: [],
       vendor: null,
-      /* driver غائب (تعذّرت قراءته) وrolesUnavailable يضمه — كما يرد الخادم. */
+      /* driver غائب (تعذّرت قراءته) وrolesUnavailable يضمه — كما يرد الخادم؛
+       * الحقل غائب عمداً لا null (أمر M-03: لا تفعل) فالتحويل النوعي عبر
+       * unknown — المقصود إبقاء الغياب حرفياً في المحاكاة. */
       rolesUnavailable: ["driver"],
-    } as typeof sessionMocks.session;
+    } as unknown as typeof sessionMocks.session;
     renderProfile();
     const section = await screen.findByTestId("account-roles");
     expect(section.textContent).toContain("غير متاح الآن");
@@ -339,7 +341,7 @@ describe("M-03: تعذّرت قراءة الدور خادمياً — «غير �
       workspaces: [],
       rolesUnavailable: ["vendor"],
       driver: null,
-    } as typeof sessionMocks.session;
+    } as unknown as typeof sessionMocks.session;
     renderProfile();
     const section = await screen.findByTestId("account-roles");
     expect(section.textContent).toContain("غير متاح الآن");
@@ -355,11 +357,13 @@ describe("M-03: تعذّرت قراءة الدور خادمياً — «غير �
       vendor: null,
       driver: null,
       rolesUnavailable: ["workspaces"],
-    } as typeof sessionMocks.session;
+    } as unknown as typeof sessionMocks.session;
     renderProfile();
     const section = await screen.findByTestId("account-roles");
     expect(section.textContent).toContain("غير متاح الآن");
-    expect(screen.textContent ?? "").not.toContain("لا أدوار بعد على حسابك");
+    /* التوكيد على الصفحة كاملة — كان معطلاً (screen.textContent ليس خاصية
+     * في testing-library فكان يمر فارغاً دائماً)؛ الصحيح document.body. */
+    expect(document.body.textContent ?? "").not.toContain("لا أدوار بعد على حسابك");
     expect(screen.queryByRole("button", { name: "أنشئ مشروعك (دور صاحب المشروع)" })).toBeNull();
   });
 });

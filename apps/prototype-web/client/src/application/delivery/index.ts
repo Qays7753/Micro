@@ -148,6 +148,7 @@ export {
   queueDriverSheet,
   flushOutbox,
   readOutbox,
+  clearOutbox,
   driverObjectNoShow,
   driverHandOverMoney,
   driverCancelAfterConfirm,

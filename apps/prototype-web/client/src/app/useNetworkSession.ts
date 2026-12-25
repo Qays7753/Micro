@@ -14,6 +14,7 @@
  */
 import { useCallback, useContext, useEffect, useState } from "react";
 import { signOut, startGoogleSignIn, type NetworkSession } from "@/application/network";
+import { clearServerBackedAccountDataAfterSignout } from "@/application/session";
 import { NetworkSessionProviderContext, type ShellNetworkSessionState } from "@/app/NetworkSessionContext";
 import { refreshNetworkSession, useSessionRecheckWhenFailed } from "@/app/networkSessionFetch";
 
@@ -53,9 +54,11 @@ export function useNetworkSession(): NetworkSessionState {
     try {
       await signOut();
       /* M-01: نجاح الخروج حقيقة قاطعة من الخادم — الدخول يسقط فوراً حتى
-       * لو فشل فحص الجلسة بعده (كما في المزوّد القشري). */
+       * لو فشل فحص الجلسة بعده (كما في المزوّد القشري).
+       * خ2: وبعده تُمسح نسخ بيانات الحساب المحفوظة على الخادم وحدها. */
       setSession({ authenticated: false });
       setFailed(false);
+      await clearServerBackedAccountDataAfterSignout().catch(() => undefined);
     } finally {
       if (shell !== null) await shell.refresh();
       else await refresh();
