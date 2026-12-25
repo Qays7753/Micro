@@ -95,7 +95,16 @@ describe("ع2 — إضافة منتج جديد عبر المسار الحقيق�
   });
 
   it("الحفظ من المسار الحقيقي ينشئ المنتج ويعود إلى «منتجاتي»", async () => {
-    saveApi.mockResolvedValue({});
+    saveApi.mockResolvedValue({
+      product: {
+        productId: "p-new",
+        name: "منتج الاختبار",
+        unitLabel: null,
+        unitPriceFils: 5_000,
+        unitCostFils: null,
+        archived: false,
+      },
+    });
     const memory = renderAtRoute("/manage/products/new");
     fireEvent.change(await screen.findByTestId("manage-product-name"), {
       target: { value: "منتج الاختبار" },
