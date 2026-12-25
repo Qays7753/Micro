@@ -31,7 +31,7 @@ import {
   readEditorCategoryRefs,
   type ListingContentRow,
 } from "./marketEditorContent.ts";
-import { applyContentStatements } from "./marketEditorApply.ts";
+import { applyContentStatements, readEffectiveChildren } from "./marketEditorApply.ts";
 import { listingPhones, registerVendorPhones } from "./marketVendorPhone.ts";
 
 export interface SubmitOutcomeOk {
@@ -108,47 +108,12 @@ export async function submitListingEditor(
     effectiveMediaIds = order;
   }
 
-  const [tiers, options, propertyValueIds] = await Promise.all([
-    db
-      .prepare("SELECT from_qty, unit_price FROM mk_listing_tier WHERE listing_id = ? ORDER BY sort ASC")
-      .bind(listingId)
-      .all<{ from_qty: string; unit_price: string }>(),
-    db
-      .prepare(
-        "SELECT name, price, min_qty, availability FROM mk_listing_option WHERE listing_id = ? ORDER BY sort ASC",
-      )
-      .bind(listingId)
-      .all<{ name: string; price: string | null; min_qty: string | null; availability: string | null }>(),
-    db
-      .prepare("SELECT property_value_id FROM mk_listing_property_value WHERE listing_id = ?")
-      .bind(listingId)
-      .all<{ property_value_id: number }>(),
-  ]);
-
   const content = mergedContent(row as unknown as ListingContentRow);
   /* أبناء النسخة إن عُدّلوا أثناء الإيقاف/المنشور — يُتحقق منها كما ستُطبّق
-   * (لا كما في الجداول الحيّة) وإلا مرّ تعديل باطل بالتحقق وطبّقته النسخة. */
-  const revisionChildren = {
-    tiers: Array.isArray(revisionRaw?.tiers)
-      ? (revisionRaw.tiers as { fromQty: string; unitPrice: string }[])
-      : tiers.results.map(tier => ({ fromQty: tier.from_qty, unitPrice: tier.unit_price })),
-    options: Array.isArray(revisionRaw?.options)
-      ? (revisionRaw.options as {
-          name: string;
-          price: string | null;
-          minQty: string | null;
-          availability: string | null;
-        }[])
-      : options.results.map(option => ({
-          name: option.name,
-          price: option.price,
-          minQty: option.min_qty,
-          availability: option.availability,
-        })),
-    propertyValueIds: Array.isArray(revisionRaw?.property_value_ids)
-      ? (revisionRaw.property_value_ids as number[]).map(Number)
-      : propertyValueIds.results.map(item => Number(item.property_value_id)),
-  };
+   * (لا كما في الجداول الحيّة) وإلا مرّ تعديل باطل بالتحقق وطبّقته النسخة.
+   * سوق-4 (المرحلة 1-ب): الحساب في readEffectiveChildren المشتركة — نفس
+   * المصدر للإرسال والقبول والقراءة (سوق-6). */
+  const revisionChildren = await readEffectiveChildren(db, listingId, revisionRaw);
   const input = contentInputOf(content, revisionChildren);
 
   /* 1. التحقق الكامل — كل الخطوات على الخادم بقواعد S-05 نفسها. */
@@ -211,7 +176,16 @@ export async function submitListingEditor(
       /* قفل المورد أولاً ثم الإعلان (ترتيب ثابت في كل مسارات الحد — 1.5). */
       db.prepare("SELECT id FROM mk_vendor WHERE id = ? FOR UPDATE").bind(vendor.id),
       db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId),
-      ...applyContentStatements(db, listingId, content, effectiveMediaIds, now, newChildId, [row.status]),
+      ...applyContentStatements(
+        db,
+        listingId,
+        content,
+        revisionChildren,
+        effectiveMediaIds,
+        now,
+        newChildId,
+        [row.status],
+      ),
       db
         .prepare(
           "UPDATE mk_listing SET status = 'published', published_at = COALESCE(published_at, ?), " +
@@ -245,7 +219,16 @@ export async function submitListingEditor(
       db.prepare("SELECT id FROM mk_vendor WHERE id = ? FOR UPDATE").bind(vendor.id),
       db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId),
       ...(hasRevisionCopy
-        ? applyContentStatements(db, listingId, content, effectiveMediaIds, now, newChildId, [row.status])
+        ? applyContentStatements(
+            db,
+            listingId,
+            content,
+            revisionChildren,
+            effectiveMediaIds,
+            now,
+            newChildId,
+            [row.status],
+          )
         : []),
       db
         .prepare(

@@ -21,7 +21,7 @@
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import { ADMIN_REASON_MIN } from "../auth/admin.ts";
-import { applyContent } from "./marketEditorApply.ts";
+import { applyContent, readEffectiveChildren } from "./marketEditorApply.ts";
 import { CONTENT_COLUMNS, mergedContent, type ListingContentRow } from "./marketEditorContent.ts";
 import { insertMarketNotification } from "./marketNotification.ts";
 import { recomputeTrust, trustPrecomputeOf, trustStatementsOf } from "./trustRules.ts";
@@ -32,7 +32,7 @@ import {
   unverifiedPhonesOf,
   verifyVendorPhones,
 } from "./marketVendorPhone.ts";
-import type { ChildId } from "./marketEditorDraft.ts";
+import { parseJsonbValue, type ChildId } from "./marketEditorDraft.ts";
 
 /** قرار الإعلان الثلاثة (أمر الخطوة 1). */
 export type AdminListingDecision = "accept" | "needs_edit" | "reject";
@@ -170,12 +170,17 @@ export async function decideListing(
     }
     if (inRevision) {
       /* تطبيق النسخة المعدلة (§17.4): المحتوى المدمج عبر applyContent ثم
-       * مسح اللقطة — القبول تأكيد للتوفر (§17.2) والمنشور يبقى منشوراً. */
+       * مسح اللقطة — القبول تأكيد للتوفر (§17.2) والمنشور يبقى منشوراً.
+       * سوق-4 (المرحلة 1-ب): الأبناء الفعّالون من النسخة إن حملتها وإلا
+       * الحية — تعديل صور فقط لا يحمل مفاتيح الأبناء فلا تُحذف بعد
+       * القبول كما كانت (كانت تُمسح كلها لأن التطبيق كان يقرأ الأبناء من
+       * المحتوى فيعامل الغائب كقائمة فارغة). */
       const content = mergedContent(row);
       await applyContent(
         db,
         listingId,
         content,
+        await readEffectiveChildren(db, listingId, parseJsonbValue(row.revision_copy)),
         await effectiveMediaIdsOf(db, listingId, row),
         now,
         newChildId,
