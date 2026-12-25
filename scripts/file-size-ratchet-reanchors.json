@@ -20701,6 +20701,63 @@
         "trigger": "تنفيذ بند خ1 من الأمر نفسه — النمو موثق في نفس الـPR",
         "ocRef": "DOC-047"
       }
+    },
+    {
+      "id": "phase1a-kh2-2026-12-25-delivery-clearoutbox",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryExecutionV2Service.ts",
+      "from": {
+        "nbLoc": 481,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 503,
+        "band": "WATCH"
+      },
+      "reason": "خ2 (المرحلة 1-أ): clearOutbox — تفريغ طابور خطوات السائق عند الخروج بعد التحذير (نسخ بيانات حساب محفوظة على الخادم تُمسح من الهاتف) — نمو موثق في نفس الـPR فوق إرساء delivery 4أ.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند خ2 (مسح نسخ بيانات الحساب عند الخروج)",
+        "trigger": "تنفيذ بند خ2 من الأمر نفسه",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m02-2026-12-25-auth-sessioninfo-renewal",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 609,
+        "band": "WATCH"
+      },
+      "reason": "M-02 (المرحلة 1-أ): تجديد الجلسة بالاستخدام في sessionInfo — المكان الواحد: renewUserSession بأمر مشروط وإرسال الكوكي بالمدة الجديدة عند التجديد الناجح فقط — فوق إرساء خ1 في نفس الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-02 (قرار 6: 30 يوماً متجددة بحد 180، و7 أيام للإدارة)",
+        "trigger": "تنفيذ بند M-02 من الأمر نفسه",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-kh2kh3-2026-12-25-readwrite-corpus-session-house",
+      "date": "2026-12-25",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 541,
+        "band": "WATCH"
+      },
+      "reason": "خ2+خ3 (المرحلة 1-أ): توثيق إخراج deliveryExecutionV2Service من جسم القراءة (أصبح يعرف clearOutbox — فعل كتابة صريح) وتصنيف باب session/index.ts في الجسم بنمط admin/index.ts — نمو موثق في نفس الـPR فوق إرساء DOC-046.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند خ2 وخ3 (بيت session وحدود القراءة/الكتابة)",
+        "trigger": "تنفيذ بندي خ2 وخ3 من الأمر نفسه",
+        "ocRef": "DOC-047"
+      }
     }
   ]
 }

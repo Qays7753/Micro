@@ -17,6 +17,7 @@ import {
   bootstrapFirstAdmin,
   createSession,
   listActiveSessions,
+  renewUserSession,
   resolveSession,
   revokeAllSessions,
   revokeSession,
@@ -102,8 +103,28 @@ export async function health(env: RuntimeEnv<Env>): Promise<Response> {
  * وتُدرج في rolesUnavailable ويُسجَّل الخطأ في سجل الخادم بلا بيانات شخصية
  * (اسم الخطأ فقط — نمط scheduledRun). */
 export async function sessionInfo(db: Db, request: Request): Promise<Response> {
-  const auth = await resolveSession(db, cookieToken(request), nowMs());
+  const now = nowMs();
+  const token = cookieToken(request);
+  const auth = await resolveSession(db, token, now);
   if (!auth) return jsonResponse({ authenticated: false });
+
+  /* M-02 (المرحلة 1 — أمر 25/12/2026، قرار 6): التجديد بالاستخدام في
+   * المكان الواحد هذا فقط — جلسة المستخدم تُمدد إلى min(now + 30 يوماً،
+   * created_at + 180 يوماً) بفاصل يوم على الأقل، والإدارية لا تتجدد.
+   * إذا لم يتغير الصف لا كوكي: تمديد القاعدة وحده لا يكفي لأن المتصفح
+   * سيحذف الكوكي في موعده القديم، لذلك يرسل الكوكي بالمدة الجديدة نفسها
+   * المحسوبة في التحديث عند كل تجديد ناجح. */
+  const renewal = await renewUserSession(db, token, now);
+  const extraHeaders =
+    renewal.renewed && renewal.expiresAt !== null
+      ? {
+          "set-cookie": sessionCookie(
+            token!,
+            Math.max(1, Math.floor((renewal.expiresAt - now) / 1000)),
+            new URL(request.url).protocol === "https:",
+          ),
+        }
+      : undefined;
 
   const rolesUnavailable: ("vendor" | "driver" | "workspaces")[] = [];
   const logRoleFailure = (role: string, error: unknown) => {
@@ -163,7 +184,9 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
   if (rolesUnavailable.length > 0) {
     body.rolesUnavailable = rolesUnavailable;
   }
-  return jsonResponse(body);
+  /* M-02: الكوكي يرسل مع الرد عند التجديد الناجح فقط — لم يتغير الصف
+   * يعني لا كوكي (الأمر: إذا لم يتغير صف، لا ترسل كوكي). */
+  return jsonResponse(body, 200, extraHeaders);
 }
 
 /** GET /api/auth/google/start?returnTo=... — begin the OIDC flow. */
