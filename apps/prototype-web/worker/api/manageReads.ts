@@ -22,17 +22,25 @@ import type { AuthenticatedContext } from "../auth/session.ts";
  * a silent fall-back); when absent the resolution relies on migration 0007's
  * structural guarantee of at most ONE active owner membership per identity
  * (the connected client always sends its explicit context).
+ *
+ * المرحلة 1 (ع4 — أمر المالك 25/12/2026): رفض القراءة لهوية بلا أي عضوية
+ * مساحة نشطة (workspace_missing) ليس إجراءً إدارياً ولا إشارة أمنية — كان
+ * يكتب سطر manage.read.mode بلا قيمة في سجل الإدارة مع كل فتح شاشة لكل
+ * مستخدم بلا مساحة (الصفحة الأولى من السجل كلها من هذا النوع). المنادون
+ * يمرون رموز الهدوء صراحةً؛ رفض الصلاحيات الحقيقي (ليس المالك، مساحة غيره،
+ * القدرة معطلة، الربط غائب) يبقى مسجلاً كما هو.
  */
 export async function requireManageOwnerAudited(
   db: Db,
   auth: AuthenticatedContext,
   action: string,
   workspaceId?: string,
+  quietCodes: readonly string[] = [],
 ): Promise<ManageOwnerContext> {
   try {
     return await requireManageOwner(db, auth.identityId, workspaceId);
   } catch (error) {
-    if (error instanceof HttpError) {
+    if (error instanceof HttpError && !quietCodes.includes(error.code)) {
       await audit(
         db,
         {
@@ -60,7 +68,12 @@ function contextParam(request: Request): string | undefined {
  * Read-only by design: the flag flips ONLY through the operator's direct
  * database action after the owner's cutover gate — never through any API. */
 export async function manageMode(db: Db, auth: AuthenticatedContext, request: Request): Promise<Response> {
-  const owner = await requireManageOwnerAudited(db, auth, "manage.read.mode", contextParam(request));
+  /* المرحلة 1 (ع4): رفض workspace_missing هنا ضجيج لا إشارة — هوية بلا
+   * مساحة لا تقرأ وضعاً أصلاً؛ يسكته هذا المسار وحده (رفض الصلاحيات
+   * الحقيقي فوقه يبقى مسجلاً كما وثّق البوابة أعلاه). */
+  const owner = await requireManageOwnerAudited(db, auth, "manage.read.mode", contextParam(request), [
+    "workspace_missing",
+  ]);
   const row = await db
     .prepare("SELECT manage_online_only FROM workspace WHERE id = ?")
     .bind(owner.workspaceId)
