@@ -321,9 +321,9 @@ export default function MarketEditor() {
             errors={errors}
             photos={editor.photos}
             onPickFiles={files => void editor.pickFiles(files)}
-            onRetryPhoto={fileName => void editor.retryPhoto(fileName)}
-            onRemovePhoto={fileName => void editor.removePhoto(fileName)}
-            onMovePhoto={(fileName, direction) => void editor.movePhoto(fileName, direction)}
+            onRetryPhoto={tileId => void editor.retryPhoto(tileId)}
+            onRemovePhoto={tileId => void editor.removePhoto(tileId)}
+            onMovePhoto={(tileId, direction) => void editor.movePhoto(tileId, direction)}
             categories={categories}
           />
         ) : null}

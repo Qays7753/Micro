@@ -51,9 +51,17 @@ export interface EditorDraftInfo {
 
 const EMPTY_INPUT: ListingEditorInput = {};
 
+/** مفتاح بلاطة فريد (سوق-8 — المرحلة 1-ب): هواتف كثيرة تسمي كل الصور
+ * image.jpg فالاسم لا يصلح — المفتاح فريد دائماً (نمط newIdempotencyKey
+ * نفسه للمحيطات بلا crypto.randomUUID). */
+function newTileId(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `tile-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 /** صورة بلاط من معرض الخادم — اسم الملف من عنوان الوسيط. */
 function tileFromGalleryItem(item: EditorGalleryItem): PhotoTile {
   return {
+    tileId: newTileId(),
     mediaId: item.mediaId,
     fileName: item.url.split("/").pop() ?? item.mediaId,
     url: item.url,
@@ -78,8 +86,14 @@ export function useMarketEditorState(listingId: string | null) {
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [offline, setOffline] = useState(typeof navigator !== "undefined" ? !navigator.onLine : false);
-  const filesByName = useRef(new Map<string, File>());
+  const filesByTile = useRef(new Map<string, File>());
   const alive = useRef(true);
+  /* سوق-8 (المرحلة 1-ب): المسودة بمرجع واحد — حلقة pickFiles كانت تقرأ
+   * info من إغلاق قديم فينشئ لكل صورة مسودة خاصة. */
+  const draftId = useRef<string | null>(null);
+  const creating = useRef<Promise<string> | null>(null);
+  const inputRef = useRef(input);
+  inputRef.current = input;
 
   /* الانقطاع (§20): عودة الاتصال تعيد حالة المحرر المحفوظة على الجهاز
    * (ح30) وتُلغى مسودة الجهاز — الحفظ يعود للخادم عند «التالي»/«احفظ». */
@@ -121,6 +135,9 @@ export function useMarketEditorState(listingId: string | null) {
       fetchListingDraft(listingId)
         .then((draft: EditorDraftResponse) => {
           if (!alive.current) return;
+          /* سوق-8: تعبئة مرجع المسودة عند التحميل للتعديل — الأفعال
+           * اللاحقة (إزالة/ترتيب) تستعمله لا حالة info. */
+          draftId.current = draft.listing.id;
           setInfo({
             listingId: draft.listing.id,
             status: draft.listing.status,
@@ -197,20 +214,27 @@ export function useMarketEditorState(listingId: string | null) {
     }));
   }, []);
 
-  /** إنشاء المسودة عند أول حاجة (تقبل النقص) — مرة واحدة. */
-  const ensureDraft = useCallback(async (): Promise<string> => {
-    if (info !== null) return info.listingId;
-    const created = await createEditorDraft(input);
-    const next: EditorDraftInfo = {
-      listingId: created.listing.id,
-      status: created.listing.status,
-      revisionStatus: created.listing.revisionStatus,
-      rejectionReason: created.listing.rejectionReason,
-      hasPendingRevision: created.listing.hasPendingRevision,
-    };
-    setInfo(next);
-    return next.listingId;
-  }, [info, input]);
+  /** إنشاء المسودة عند أول حاجة (تقبل النقص) — مرة واحدة (سوق-8: المرجع
+   * والوعد المشترك بدل إغلاق info/input القديم — الكود الحرفي من الأمر). */
+  const ensureDraft = useCallback((): Promise<string> => {
+    if (draftId.current !== null) return Promise.resolve(draftId.current);
+    creating.current ??= createEditorDraft(inputRef.current)
+      .then(created => {
+        draftId.current = created.listing.id;
+        setInfo({
+          listingId: created.listing.id,
+          status: created.listing.status,
+          revisionStatus: created.listing.revisionStatus,
+          rejectionReason: created.listing.rejectionReason,
+          hasPendingRevision: created.listing.hasPendingRevision,
+        });
+        return created.listing.id;
+      })
+      .finally(() => {
+        creating.current = null;
+      });
+    return creating.current;
+  }, []);
 
   /** حفظ المسودة (بلا تحقق) — يحدّث المعرض من استجابة الخادم. */
   const saveDraft = useCallback(async (): Promise<void> => {
@@ -230,15 +254,16 @@ export function useMarketEditorState(listingId: string | null) {
 
   /** يرفع ملفاً ويلحقه ثم يطبّق ترتيب المستخدم المحلي على الخادم كاملاً. */
   const uploadAndAttach = useCallback(
-    async (file: File) => {
+    async (file: File, tileId: string) => {
       const id = await ensureDraft();
       const resized = await resizeImageForUpload(file);
       const uploaded = await uploadEditorImage(resized.blob, resized.contentType);
       const attached = await attachListingPhoto(id, uploaded.mediaId);
       /* ترتيب المستخدم يسري: بعد أول إلحاق يكتمل فيه الجميع نعيد الترتيب
-       * الكامل بأسماء البلاطات المحلية (المعلّقة تُرتب عند نهايتها). */
+       * الكامل بمفاتيح البلاطات المحلية (المعلّقة تُرتب عند نهايتها) —
+       * سوق-8: التمييز بالمفتاح الفريد لا بالاسم (الأسماء تتكرر). */
       setPhotos(current => {
-        const pending = current.filter(photo => photo.status !== "done" && photo.fileName !== file.name);
+        const pending = current.filter(photo => photo.status !== "done" && photo.tileId !== tileId);
         const next = [...tilesFromGallery(attached.gallery), ...pending];
         if (pending.length === 0 && next.length > 1) {
           const order = current.map(photo => photo.mediaId).filter(mediaId => mediaId !== null) as string[];
@@ -257,17 +282,20 @@ export function useMarketEditorState(listingId: string | null) {
     async (files: File[]) => {
       const room = 6 - photos.length;
       for (const file of files.slice(0, Math.max(room, 0))) {
-        filesByName.current.set(file.name, file);
+        /* سوق-8: مفتاح فريد لكل بلاطة — الأسماء المتطابقة (image.jpg من
+         * الهاتف) كانت تتصادم فتفقد البلاطات والمعلّقة معاً. */
+        const tileId = newTileId();
+        filesByTile.current.set(tileId, file);
         setPhotos(current => [
           ...current,
-          { mediaId: null, fileName: file.name, url: null, status: "uploading" },
+          { tileId, mediaId: null, fileName: file.name, url: null, status: "uploading" },
         ]);
         try {
           if (!navigator.onLine) throw new Error("offline");
-          await uploadAndAttach(file);
+          await uploadAndAttach(file, tileId);
         } catch {
           setPhotos(current =>
-            current.map(entry => (entry.fileName === file.name ? { ...entry, status: "failed" } : entry)),
+            current.map(entry => (entry.tileId === tileId ? { ...entry, status: "failed" } : entry)),
           );
         }
       }
@@ -276,17 +304,17 @@ export function useMarketEditorState(listingId: string | null) {
   );
 
   const retryPhoto = useCallback(
-    async (fileName: string) => {
-      const file = filesByName.current.get(fileName);
+    async (tileId: string) => {
+      const file = filesByTile.current.get(tileId);
       if (file === undefined) return;
       setPhotos(current =>
-        current.map(entry => (entry.fileName === fileName ? { ...entry, status: "uploading" } : entry)),
+        current.map(entry => (entry.tileId === tileId ? { ...entry, status: "uploading" } : entry)),
       );
       try {
-        await uploadAndAttach(file);
+        await uploadAndAttach(file, tileId);
       } catch {
         setPhotos(current =>
-          current.map(entry => (entry.fileName === fileName ? { ...entry, status: "failed" } : entry)),
+          current.map(entry => (entry.tileId === tileId ? { ...entry, status: "failed" } : entry)),
         );
       }
     },
@@ -294,36 +322,37 @@ export function useMarketEditorState(listingId: string | null) {
   );
 
   const removePhoto = useCallback(
-    async (fileName: string) => {
-      const tile = photos.find(photo => photo.fileName === fileName);
-      filesByName.current.delete(fileName);
-      setPhotos(current => current.filter(photo => photo.fileName !== fileName));
-      if (tile !== undefined && tile.mediaId !== null && info !== null) {
-        await removeListingPhoto(info.listingId, tile.mediaId).catch(() => undefined);
+    async (tileId: string) => {
+      const tile = photos.find(photo => photo.tileId === tileId);
+      filesByTile.current.delete(tileId);
+      setPhotos(current => current.filter(photo => photo.tileId !== tileId));
+      /* سوق-8: مرجع المسودة الواحد لا حالة info (كانت تغلقاً قديماً). */
+      if (tile !== undefined && tile.mediaId !== null && draftId.current !== null) {
+        await removeListingPhoto(draftId.current, tile.mediaId).catch(() => undefined);
       }
       setDirty(true);
     },
-    [photos, info],
+    [photos],
   );
 
   /** تقديم/تأخير: محلياً فوراً، وعلى الخادم حين الجميع مرفوع. */
   const movePhoto = useCallback(
-    async (fileName: string, direction: -1 | 1) => {
-      const index = photos.findIndex(photo => photo.fileName === fileName);
+    async (tileId: string, direction: -1 | 1) => {
+      const index = photos.findIndex(photo => photo.tileId === tileId);
       const target = index + direction;
       if (index === -1 || target < 0 || target >= photos.length) return;
       const next = [...photos];
       [next[index], next[target]] = [next[target], next[index]];
       setPhotos(next);
       setDirty(true);
-      if (info !== null && next.every(photo => photo.mediaId !== null)) {
+      if (draftId.current !== null && next.every(photo => photo.mediaId !== null)) {
         await reorderListingPhotos(
-          info.listingId,
+          draftId.current,
           next.map(photo => photo.mediaId as string),
         ).catch(() => undefined);
       }
     },
-    [photos, info],
+    [photos],
   );
 
   /* ─── الإرسال: حفظ ثم تحقق الخادم الكامل ثم الحالات ─── */

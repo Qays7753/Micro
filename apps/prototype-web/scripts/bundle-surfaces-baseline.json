@@ -16,24 +16,24 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "9f0adf17",
+        "head": "f7e370e9",
         "date": "2026-12-26",
-        "method": "المرحلة 1-ب (أمر المالك 25/12/2026 — السوق): إعادة إرساء موثقة بقياس مباشر على رأس الكود 9f0adf17 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر من إصلاحات السوق المرتبة في هذه المرحلة — سوق-1 (ترويسة x-micro-api وcredentials في كل كتابة سوق من العميل) وسوق-2 (تثبيت مفتاح useDeferredListingCount بـJSON.stringify مع paramsRef وتمرير null من الأوراق الثلاث عند الإغلاق — إيقاف حلقة طلبات العميل) وسوق-3 (علامة اليتيم والرجوع المؤجل في MarketSheet — ورقة فوق ورقة)؛ كسول خام 1235892→1236374 وgzip 375908→376100 وprecache 2325189→2325671 محلي (2325279→2325761 لهويتي CI)؛ لا شظايا جديدة: lazyJsCount 167 وprecacheEntryCount 223 وswRuntimeRawTotal 32778 وinitial كما هي؛ entry 146756/43808 (مبلَّغ فقط)."
+        "method": "المرحلة 1-ب (أمر المالك 25/12/2026 — السوق): إعادة إرساء موثقة بقياس مباشر على رأس الكود f7e370e9 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر من إصلاحات السوق المرتبة — سوق-1 وسوق-2 وسوق-3 (كما في إرساء 9f0adf17 السابق) وسوق-8 (مرجع المسودة الواحد draftId/creating/inputRef في marketEditorState بدل إغلاق info القديم، ومفتاح tileId فريد لكل بلاطة في PhotoUploader بديل اسم الملف المتكرر من الهواتف، وأفعال الصور بالمرجع والمفتاح): كسول خام 1235892→1236790 وgzip 375908→376280 وprecache 2325189→2326087 محلي (2325279→2326177 لهويتي CI)؛ لا شظايا جديدة: lazyJsCount 167 وprecacheEntryCount 223 وswRuntimeRawTotal 32778 وinitial كما هي؛ entry 146756/43837 (مبلَّغ فقط)."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1236374,
-        "lazyGzipNormTotal": 376100,
+        "lazyRawTotal": 1236790,
+        "lazyGzipNormTotal": 376280,
         "swRuntimeRawTotal": 32778,
         "entryRawBytes": 146756,
-        "entryGzipNormBytes": 43808,
+        "entryGzipNormBytes": 43837,
         "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
         "precacheEntryCount": 223,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2325671
+        "precacheBytesTotal": 2326087
       },
       "counts": {
         "lazyJsCount": 167,
@@ -51,24 +51,24 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "9f0adf17",
+        "head": "f7e370e9",
         "date": "2026-12-26",
-        "method": "المرحلة 1-ب (أمر المالك 25/12/2026 — السوق): إعادة إرساء موثقة بقياس مباشر على رأس الكود 9f0adf17 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر من إصلاحات السوق المرتبة في هذه المرحلة — سوق-1 (ترويسة x-micro-api وcredentials في كل كتابة سوق من العميل) وسوق-2 (تثبيت مفتاح useDeferredListingCount بـJSON.stringify مع paramsRef وتمرير null من الأوراق الثلاث عند الإغلاق — إيقاف حلقة طلبات العميل) وسوق-3 (علامة اليتيم والرجوع المؤجل في MarketSheet — ورقة فوق ورقة)؛ كسول خام 1235892→1236374 وgzip 375908→376100 وprecache 2325189→2325671 محلي (2325279→2325761 لهويتي CI)؛ لا شظايا جديدة: lazyJsCount 167 وprecacheEntryCount 223 وswRuntimeRawTotal 32778 وinitial كما هي؛ entry 146756/43808 (مبلَّغ فقط)."
+        "method": "المرحلة 1-ب (أمر المالك 25/12/2026 — السوق): إعادة إرساء موثقة بقياس مباشر على رأس الكود f7e370e9 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر من إصلاحات السوق المرتبة — سوق-1 وسوق-2 وسوق-3 (كما في إرساء 9f0adf17 السابق) وسوق-8 (مرجع المسودة الواحد draftId/creating/inputRef في marketEditorState بدل إغلاق info القديم، ومفتاح tileId فريد لكل بلاطة في PhotoUploader بديل اسم الملف المتكرر من الهواتف، وأفعال الصور بالمرجع والمفتاح): كسول خام 1235892→1236790 وgzip 375908→376280 وprecache 2325189→2326087 محلي (2325279→2326177 لهويتي CI)؛ لا شظايا جديدة: lazyJsCount 167 وprecacheEntryCount 223 وswRuntimeRawTotal 32778 وinitial كما هي؛ entry 146756/43837 (مبلَّغ فقط)."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1236374,
-        "lazyGzipNormTotal": 376100,
+        "lazyRawTotal": 1236790,
+        "lazyGzipNormTotal": 376280,
         "swRuntimeRawTotal": 32778,
         "entryRawBytes": 146756,
-        "entryGzipNormBytes": 43808,
+        "entryGzipNormBytes": 43837,
         "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
         "precacheEntryCount": 223,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2325761
+        "precacheBytesTotal": 2326177
       },
       "counts": {
         "lazyJsCount": 167,
@@ -86,24 +86,24 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "9f0adf17",
+        "head": "f7e370e9",
         "date": "2026-12-26",
-        "method": "المرحلة 1-ب (أمر المالك 25/12/2026 — السوق): إعادة إرساء موثقة بقياس مباشر على رأس الكود 9f0adf17 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر من إصلاحات السوق المرتبة في هذه المرحلة — سوق-1 (ترويسة x-micro-api وcredentials في كل كتابة سوق من العميل) وسوق-2 (تثبيت مفتاح useDeferredListingCount بـJSON.stringify مع paramsRef وتمرير null من الأوراق الثلاث عند الإغلاق — إيقاف حلقة طلبات العميل) وسوق-3 (علامة اليتيم والرجوع المؤجل في MarketSheet — ورقة فوق ورقة)؛ كسول خام 1235892→1236374 وgzip 375908→376100 وprecache 2325189→2325671 محلي (2325279→2325761 لهويتي CI)؛ لا شظايا جديدة: lazyJsCount 167 وprecacheEntryCount 223 وswRuntimeRawTotal 32778 وinitial كما هي؛ entry 146756/43808 (مبلَّغ فقط)."
+        "method": "المرحلة 1-ب (أمر المالك 25/12/2026 — السوق): إعادة إرساء موثقة بقياس مباشر على رأس الكود f7e370e9 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر من إصلاحات السوق المرتبة — سوق-1 وسوق-2 وسوق-3 (كما في إرساء 9f0adf17 السابق) وسوق-8 (مرجع المسودة الواحد draftId/creating/inputRef في marketEditorState بدل إغلاق info القديم، ومفتاح tileId فريد لكل بلاطة في PhotoUploader بديل اسم الملف المتكرر من الهواتف، وأفعال الصور بالمرجع والمفتاح): كسول خام 1235892→1236790 وgzip 375908→376280 وprecache 2325189→2326087 محلي (2325279→2326177 لهويتي CI)؛ لا شظايا جديدة: lazyJsCount 167 وprecacheEntryCount 223 وswRuntimeRawTotal 32778 وinitial كما هي؛ entry 146756/43837 (مبلَّغ فقط)."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1236374,
-        "lazyGzipNormTotal": 376100,
+        "lazyRawTotal": 1236790,
+        "lazyGzipNormTotal": 376280,
         "swRuntimeRawTotal": 32778,
         "entryRawBytes": 146756,
-        "entryGzipNormBytes": 43808,
+        "entryGzipNormBytes": 43837,
         "lazyJsCount": 167,
         "initialJsCount": 2,
         "dynamicRootsCount": 111,
         "precacheEntryCount": 223,
         "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2325761
+        "precacheBytesTotal": 2326177
       },
       "counts": {
         "lazyJsCount": 167,
@@ -146,6 +146,7 @@
     "PRE-LAUNCH-5-2C-SWPUSH (owner pre-launch order Part 5.2, same-PR 23/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: service-worker runtime surface gains the web-push handler sw-push.js (loaded via workbox.importScripts, never precached, no financial data) — 30,052 -> 32,720 raw (+2,668) and swRuntimeFileCount 2 -> 3; lazy/precache/entry unchanged (166 / 222 / 135,008); no ceiling or tolerance raised.",
     "DOC-046 (أمر منطق «الطلبات» — الجزء 3، same-PR 24/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: +21 bytes lazy JS raw (the manage api payment-dates reads/writes and the recordExpense paymentOccurrence parameter) and +212/+302 bytes PWA precache raw (the same client layer plus the E-OCCURRENCE-STATE catalog string and the domain payments module imported by the client bundle) — logic-only task, no pages/components.",
     "DOC-047 (المرحلة 1-أ — أمر المالك 25/12/2026، same-PR 25/12/2026): re-anchored on directly measured builds (fresh local + simulated 40-hex identity builds); intentional growth: PWA precache raw +4,147 local (+4,237 with 40-hex identity) from the M-01 unified session-fetch client layer and the new خ2/خ3 application/session house (signout warning + server-backed account-data clearance + account-identity transition marker) wired at the four signout sites; intentional improvements locked in the same PR: lazy raw 1,239,395 -> 1,235,892, lazy gzip 376,671 -> 375,908, swRuntime 32,846 -> 32,778, lazyJsCount 168 -> 167, precacheEntryCount 224 -> 223.",
-    "سوق-7 (المرحلة 1-ب — السوق، same-PR 2026-12-26): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) on code head 9f0adf17; intended growth from the ordered market fixes (سوق-1 client write headers, سوق-2 useDeferredListingCount key stabilization + null params from closed sheets, سوق-3 MarketSheet orphan-marker): lazy raw 1235892→1236374, lazy gzip 375908→376100, precache 2325189→2325671 local (2325279→2325761 CI identities); no new chunks (lazyJsCount 167, precacheEntryCount 223, swRuntime 32778 unchanged)."
+    "سوق-7 (المرحلة 1-ب — السوق، same-PR 2026-12-26): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) on code head 9f0adf17; intended growth from the ordered market fixes (سوق-1 client write headers, سوق-2 useDeferredListingCount key stabilization + null params from closed sheets, سوق-3 MarketSheet orphan-marker): lazy raw 1235892→1236374, lazy gzip 375908→376100, precache 2325189→2325671 local (2325279→2325761 CI identities); no new chunks (lazyJsCount 167, precacheEntryCount 223, swRuntime 32778 unchanged).",
+    "سوق-8 (المرحلة 1-ب — السوق، same-PR 2026-12-26): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) on code head f7e370e9; intended growth from the ordered market fixes: سوق-1/2/3 (as in the 9f0adf17 anchor) plus سوق-8 (single draftId/creating/inputRef refs in marketEditorState replacing the stale info closure, unique tileId per photo tile in PhotoUploader replacing collision-prone file names, photo actions by ref+key): lazy raw 1235892→1236790, lazy gzip 375908→376280, precache 2325189→2326087 local (2325279→2326177 CI identities); no new chunks (lazyJsCount 167, precacheEntryCount 223, swRuntime 32778 unchanged)."
   ]
 }

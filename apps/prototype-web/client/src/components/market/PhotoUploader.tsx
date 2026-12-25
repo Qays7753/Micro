@@ -13,6 +13,10 @@ import { MARKET_ICONS } from "./marketIcons";
 import { t, tf } from "@/application/market/strings";
 
 export interface PhotoTile {
+  /** مفتاح البلاطة الفريد (سوق-8 — المرحلة 1-ب): هواتف كثيرة تسمي كل
+   * الصور image.jpg فالاسم لا يصلح مفتاحاً ولا معرّفاً — المفتاح فريد
+   * دائماً والاسم للعرض وحده. */
+  tileId: string;
   /** معرّف الوسيط بعد رفعه (فاشل الرفع → null مع الاسم). */
   mediaId: string | null;
   fileName: string;
@@ -28,10 +32,10 @@ export interface PhotoUploaderProps {
   categoryIcon: React.ReactNode;
   max: number;
   onPick: (files: File[]) => void;
-  onRetry: (fileName: string) => void;
-  onRemove: (fileName: string) => void;
-  onMoveEarlier: (fileName: string) => void;
-  onMoveLater: (fileName: string) => void;
+  onRetry: (tileId: string) => void;
+  onRemove: (tileId: string) => void;
+  onMoveEarlier: (tileId: string) => void;
+  onMoveLater: (tileId: string) => void;
   error: string | null;
   /* ─── الموجة 6 (S-04 — أمر wave-6.md الخطوة 3): تجاوز التسمية والسطر
    * المساعد من كتالوج الموجة (وثيقة واحدة بلا وسم «الغلاف» ولا ترتيب) —
@@ -69,7 +73,7 @@ export function PhotoUploader({
       <div className="market-photo-grid" role="list">
         {photos.map((photo, index) => (
           <div
-            key={photo.fileName}
+            key={photo.tileId}
             className={
               photo.status === "failed" ? "market-photo-tile market-photo-tile--failed" : "market-photo-tile"
             }
@@ -106,14 +110,14 @@ export function PhotoUploader({
                 <button
                   type="button"
                   className="market-photo-tile__action"
-                  onClick={() => onRetry(photo.fileName)}
+                  onClick={() => onRetry(photo.tileId)}
                 >
                   {t("mk.ed.photos_retry")}
                 </button>
                 <button
                   type="button"
                   className="market-photo-tile__action"
-                  onClick={() => onRemove(photo.fileName)}
+                  onClick={() => onRemove(photo.tileId)}
                 >
                   {t("mk.ed.photos_remove")}
                 </button>
@@ -123,7 +127,7 @@ export function PhotoUploader({
                 <button
                   type="button"
                   className="market-photo-tile__action"
-                  onClick={() => onMoveEarlier(photo.fileName)}
+                  onClick={() => onMoveEarlier(photo.tileId)}
                   disabled={index === 0}
                   aria-label={`${t("mk.ed.photos_move_earlier")} ${photo.fileName}`}
                 >
@@ -132,7 +136,7 @@ export function PhotoUploader({
                 <button
                   type="button"
                   className="market-photo-tile__action"
-                  onClick={() => onMoveLater(photo.fileName)}
+                  onClick={() => onMoveLater(photo.tileId)}
                   disabled={index === photos.length - 1}
                   aria-label={`${t("mk.ed.photos_move_later")} ${photo.fileName}`}
                 >
@@ -141,7 +145,7 @@ export function PhotoUploader({
                 <button
                   type="button"
                   className="market-photo-tile__action market-photo-tile__action--remove"
-                  onClick={() => onRemove(photo.fileName)}
+                  onClick={() => onRemove(photo.tileId)}
                   aria-label={`${t("mk.ed.photos_remove")} ${photo.fileName}`}
                 >
                   <TrashIcon size={14} strokeWidth={1.5} aria-hidden="true" />

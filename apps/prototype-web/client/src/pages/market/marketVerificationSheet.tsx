@@ -52,7 +52,10 @@ export function VerificationSheet({
     const file = files[0];
     if (file === undefined) return;
     setPickedFile(file);
-    setPhotos([{ mediaId: null, fileName: file.name, url: null, status: "uploading" }]);
+    /* سوق-8: مفتاح فريد للبلاطة (الاسم وحده لا يصلح — يتكرر من الهواتف). */
+    const tileId =
+      globalThis.crypto?.randomUUID?.() ?? `tile-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setPhotos([{ tileId, mediaId: null, fileName: file.name, url: null, status: "uploading" }]);
     try {
       if (!navigator.onLine) throw new Error("offline");
       /* تصغير على الجهاز (الملحق 2.3) ثم الرفع بقواعد الرفع نفسها — بغرض
@@ -61,6 +64,7 @@ export function VerificationSheet({
       const uploaded = await uploadVendorDocument(resized.blob, resized.contentType);
       setPhotos([
         {
+          tileId,
           mediaId: uploaded.mediaId,
           fileName: file.name,
           url: URL.createObjectURL(file),
