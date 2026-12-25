@@ -47,11 +47,28 @@ const MESSAGES: Record<string, FieldMessages> = {
   minQty: {
     required: { key: "mk.ed.min_qty_required" },
     not_multiple: { key: "mk.ed.min_qty_not_multiple" },
+    /* سوق-9 (المرحلة 1-ب): رمز الخادم invalid لأقل طلب — نص الحقل نفسه
+     * من S-05.2 («أكبر من صفر. الخطأ: «اكتب أقل كمية تقبلها.»»). */
+    invalid: { key: "mk.ed.min_qty_required" },
   },
   price: { required: { key: "mk.ed.price_required" } },
-  tiers: { min_items: { key: "mk.ed.tier_min" }, invalid: { key: "mk.ed.tier_min" } },
+  /* سوق-9 (المرحلة 1-ب): رموز الخادم الكاملة للشرائح (2.1.11 والكونسبت
+   * §8.3) والخيارات (S-05.2) — النصوص من المواصفة وفي كتالوج mk.*. */
+  tiers: {
+    min_items: { key: "mk.ed.tier_min" },
+    invalid: { key: "mk.ed.tier_min" },
+    first_not_min_qty: { key: "mk.ed.tier_from_first_hint" },
+    not_increasing: { key: "mk.ed.tier_not_increasing" },
+    not_decreasing: { key: "mk.ed.tier_not_decreasing" },
+    max_items: { key: "mk.ed.tier_max" },
+  },
   priceNote: { too_long: { key: "mk.ed.price_note_long" } },
-  options: { max_items: { key: "mk.ed.options_max" }, dup_name: { key: "mk.ed.option_name_dup" } },
+  options: {
+    max_items: { key: "mk.ed.options_max" },
+    dup_name: { key: "mk.ed.option_name_dup" },
+    required: { key: "mk.ed.option_required" },
+    invalid: { key: "mk.ed.option_invalid" },
+  },
   city: { required: { key: "mk.ed.city_pick" }, area_required: { key: "mk.ed.city_pick" } },
   deliveryMode: { required: { key: "mk.ed.delivery_pick" } },
   deliverCities: { min_items: { key: "mk.ed.deliver_to_min" } },
