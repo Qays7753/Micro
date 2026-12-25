@@ -20872,6 +20872,25 @@
         "trigger": "تنفيذ بند سوق-10 من الأمر نفسه",
         "ocRef": "DOC-048"
       }
+    },
+    {
+      "id": "phase1b-souq11-2026-12-26-editor-draft-watch-band",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/worker/domain/marketEditorDraft.ts",
+      "from": {
+        "nbLoc": 397,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 504,
+        "band": "WATCH"
+      },
+      "reason": "سوق-11 (المرحلة 1-ب — السوق): ملف مسودة المحرر يدخل شريط WATCH عند 504 nbLOC — التحقق قبل أي كتابة كما يشترط الأمر حرفياً: pruneChildrenInput (حذف الشرائح والخيارات الفارغة كلياً وتحويل الأرقام العربية-الهندية والتحقق منها باسم الحقل الأم) وassertDraftRefs (وجود القسم والفرعي والمدينة والمنطقة وقيم الخصائص وإلا 400 بالحقل نفسه) في المسارين إنشاءً وتحديثاً، وnumericOrNull/childNumericOrNull/intArrayOrNull تعيد الخطأ باسم حرفه، وEditorDomainError يحمل الحقل الاختياري في رسالته فتعيده ترجمة api/ ببنية errors — كلها من الأمر؛ منطق المجال نقي بلا HTTP كما هو (باب المجال عند Manus).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-b-market-2026-12-25.md — بند سوق-11 (قيم ناقصة أو خاطئة في المسودة تعطي خطأ 500)",
+        "trigger": "تنفيذ بند سوق-11 من الأمر نفسه",
+        "ocRef": "DOC-048"
+      }
     }
   ]
 }

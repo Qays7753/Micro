@@ -64,6 +64,18 @@ export function normalizeLatinText(input: string): string {
   return normalizeArabicText(input).replace(/[\s-]+/g, "");
 }
 
+/** سوق-11 (أمر المرحلة 1-ب): تحويل أرقام المدخل العربية-الهندية
+ * (٠-٩ والفارسية ۰-۹) إلى لاتينية والفاصلة العشرية العربية (٫) إلى
+ * نقطة — قبل أي تحقق رقمي في حفظ المسودة، فلا يُرفض «١٢.٥» وهو رقم
+ * صحيح. الفاصلة اللاتينية «,» لا تُحوَّل (تبقى رفضاً صريحاً: «12,5»). */
+export function normalizeDigitsInput(input: string): string {
+  let text = input;
+  for (const [digit, latin] of Object.entries(ARABIC_DIGITS)) {
+    text = text.split(digit).join(latin);
+  }
+  return text.replace(/\u066b/g, ".");
+}
+
 /**
  * مطابقة اسم المنطقة أو المدينة للبحث (§7.2 — الموجة 8): العربية دائماً
  * بتطبيعها، واللاتيني للمطابقة وحده بعد تطبيعه (MK-06 منفّذ — العرض

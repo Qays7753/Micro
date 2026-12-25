@@ -835,7 +835,11 @@
       "nbLoc": 391,
       "band": "NORMAL"
     },
-    "apps/prototype-web/worker/domain/marketQuery.ts": {
+    "apps/prototype-web/worker/domain/marketEditorDraft.ts": {
+      "nbLoc": 504,
+      "band": "WATCH"
+    },
+  "apps/prototype-web/worker/domain/marketQuery.ts": {
       "nbLoc": 639,
       "band": "WATCH"
     },

@@ -21,7 +21,7 @@
  */
 
 import type { Db } from "../db/db.ts";
-import { normalizeArabicText } from "./marketText.ts";
+import { normalizeArabicText, normalizeDigitsInput } from "./marketText.ts";
 import type { ListingEditorInput } from "./marketEditorRules.ts";
 import { listingPhones, registerVendorPhones } from "./marketVendorPhone.ts";
 
@@ -38,7 +38,11 @@ export const PUBLIC_LISTING_STATUSES = ["published", "needs_confirm"] as const;
  * مسار المراجعة (الإرسال marketEditorSubmit أو استئناف بمحتوى متغيّر). */
 export const SNAPSHOT_SAVE_STATUSES = ["published", "needs_confirm", "paused"] as const;
 
-/** خطأ نطاق معروف — api/ يترجمه إلى HTTP الصحيح. */
+/** خطأ نطاق معروف — api/ يترجمه إلى HTTP الصحيح.
+ * سوق-11 (أمر المرحلة 1-ب): الحقل الاختياري يصل الرسالة باسمه
+ * (draft_field_invalid:price) فتعيده الترجمة دائماً — كان numericOrNull
+ * يبتلع الاسم فيرجع الرفض بلا حقل، والقيم الفاسدة تصل القاعدة فتنفجر
+ * 500 (سعر «12,5» وشريحة فارغة وقسم غير موجود). */
 export class EditorDomainError extends Error {
   constructor(
     readonly code:
@@ -49,8 +53,9 @@ export class EditorDomainError extends Error {
       | "draft_field_invalid"
       | "listing_admin_suspended",
     readonly httpStatus: number,
+    readonly field?: string,
   ) {
-    super(code);
+    super(field === undefined ? code : `${code}:${field}`);
   }
 }
 
@@ -130,18 +135,29 @@ function trimmedOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
-/** تحقق صوري مسوّدة: القيم الرقمية بالصيغة القانونية حصراً. */
+/** تحقق رقمي مسوّدة (سوق-11): تحويل الأرقام العربية-الهندية أولاً، ثم
+ * كل رقم غير فارغ لا يطابق الصيغة القانونية يُرفض 400 باسم الحقل —
+ * والقيمة المحوّلة هي التي تُخزن (كانت تُرفض بلا اسم أو تنفجر لاحقاً). */
 function numericOrNull(value: unknown, field: string): string | null {
   const text = trimmedOrNull(value);
   if (text === null) return null;
-  if (!NUMERIC_3DP.test(text)) throw new EditorDomainError("draft_field_invalid", 400);
-  return text;
+  const normalized = normalizeDigitsInput(text);
+  if (!NUMERIC_3DP.test(normalized)) throw new EditorDomainError("draft_field_invalid", 400, field);
+  return normalized;
+}
+
+/** رقم مسوّدة للأبناء (سوق-11): الفارغ يُقبل كنقص (NULL في الأعمدة
+ * القابلة)، وغير الفارغ يُحوّل ويُتحقق منه باسم الحقل الأم. */
+function childNumericOrNull(value: unknown, field: string): string | null {
+  const text = typeof value === "string" && value.trim() !== "" ? value : null;
+  if (text === null) return null;
+  return numericOrNull(text, field);
 }
 
 function intArrayOrNull(value: unknown, field: string): number[] | null {
   if (value === null || value === undefined) return null;
   if (!Array.isArray(value) || value.some(item => !Number.isInteger(Number(item)) || Number(item) <= 0)) {
-    throw new EditorDomainError("draft_field_invalid", 400);
+    throw new EditorDomainError("draft_field_invalid", 400, field);
   }
   return value.map(item => Number(item));
 }
@@ -229,6 +245,86 @@ function contentColumnsOf(input: ListingEditorInput): Record<string, unknown> {
 /** مولّد معرفات الأبناء — يُمرر من api/ (newId + randomToken). */
 export type ChildId = () => string;
 
+const OPTION_AVAILABILITIES = new Set(["available", "on_order", "out_of_stock", "busy"]);
+
+/** سوق-11 (أمر المرحلة 1-ب): الأبناء قبل أي كتابة — الشريحة ذات قيمة
+ * رقمية فارغة (كلها أو بعضها — العمودان NOT NULL في mk_listing_tier فلا
+ * تُكتب أبداً بلا 500) تُحذف، والخيار بلا اسم يُحذف، وكل رقم غير فارغ
+ * يُحوّل (الأرقام العربية) ويُتحقق منه باسم الحقل الأم وإلا 400، والفارغ
+ * في الخيار نقص يُقبل (NULL في عموده القابل) — المسودة تقبل النقص ولا
+ * ترجع 500 أبداً. */
+function pruneChildrenInput(input: ListingEditorInput): ListingEditorInput {
+  const next: ListingEditorInput = { ...input };
+  /* قيم الخصائص أعداد صحيحة موجبة (intArrayOrNull في الأعمدة يرفض غيرها
+   * 400 بالحقل قبل أي كتابة) — هنا تُحوّل لأرقام حتى يكتبها رابط الأبناء
+   * كما يكتب الأعداد لا نصوصها. */
+  if (Array.isArray(next.propertyValueIds)) {
+    next.propertyValueIds = next.propertyValueIds.map(id => Number(id));
+  }
+  if (Array.isArray(next.tiers)) {
+    next.tiers = next.tiers
+      .filter(
+        tier => String(tier?.fromQty ?? "").trim() !== "" && String(tier?.unitPrice ?? "").trim() !== "",
+      )
+      .map(tier => ({
+        fromQty: numericOrNull(tier?.fromQty, "tiers") ?? "",
+        unitPrice: numericOrNull(tier?.unitPrice, "tiers") ?? "",
+      }));
+  }
+  if (Array.isArray(next.options)) {
+    next.options = next.options
+      .filter(option => String(option?.name ?? "").trim() !== "")
+      .map(option => ({
+        name: String(option?.name ?? "").trim(),
+        price: childNumericOrNull(option?.price, "options"),
+        minQty: childNumericOrNull(option?.minQty, "options"),
+        availability:
+          option?.availability !== null &&
+          option?.availability !== undefined &&
+          OPTION_AVAILABILITIES.has(String(option.availability))
+            ? String(option.availability)
+            : null,
+      }));
+  }
+  return next;
+}
+
+/** سوق-11: وجود المراجع قبل أي كتابة — القسم والفرعي والمدينة والمنطقة
+ * وقيم الخصائص، وإلا 400 بالحقل نفسه (كانت تصل قيود القاعدة فتنفجر 500). */
+async function assertDraftRefs(db: Db, columns: Record<string, unknown>): Promise<void> {
+  const checks: { field: string; sql: string; id: number }[] = [];
+  if (typeof columns.category_id === "number") {
+    checks.push({
+      field: "categoryId",
+      sql: "SELECT id FROM mk_category WHERE id = ?",
+      id: columns.category_id,
+    });
+  }
+  if (typeof columns.subcategory_id === "number") {
+    checks.push({
+      field: "subcategoryId",
+      sql: "SELECT id FROM mk_category WHERE id = ?",
+      id: columns.subcategory_id,
+    });
+  }
+  if (typeof columns.city_id === "number") {
+    checks.push({ field: "cityId", sql: "SELECT id FROM mk_city WHERE id = ?", id: columns.city_id });
+  }
+  if (typeof columns.area_id === "number") {
+    checks.push({ field: "areaId", sql: "SELECT id FROM mk_area WHERE id = ?", id: columns.area_id });
+  }
+  for (const check of checks) {
+    const row = await db.prepare(check.sql).bind(check.id).first();
+    if (row === null) throw new EditorDomainError("draft_field_invalid", 400, check.field);
+  }
+  if (Array.isArray(columns.property_value_ids)) {
+    for (const valueId of columns.property_value_ids as number[]) {
+      const row = await db.prepare("SELECT id FROM mk_property_value WHERE id = ?").bind(valueId).first();
+      if (row === null) throw new EditorDomainError("draft_field_invalid", 400, "propertyValueIds");
+    }
+  }
+}
+
 /** إنشاء المسودة — صف بحدود الدنيا ثم حفظ الحقول الموجودة. */
 export async function createListingDraft(
   db: Db,
@@ -238,6 +334,17 @@ export async function createListingDraft(
   newListingId: () => string,
   newChildId: ChildId,
 ): Promise<string> {
+  /* سوق-11: الأبناء منظفون ومتحققون والمراجع موجودة **قبل أي كتابة** كما
+   * يشترط الأمر — وإلا 400 بالحقل نفسه لا 500 من قيود القاعدة، ولا يُترك
+   * صف مسودة يتيماً خلف رفض. */
+  const children = pruneChildrenInput(input);
+  const columns = contentColumnsOf(input);
+  /* قيم الخصائص تُفحص هي أيضاً قبل أي كتابة — للأعمدة وحدها، فهي في
+   * جدول ربط لا عمود، والحد نفسه (intArrayOrNull) يرد الشكل الفاسد
+   * 400 بالحقل بدل انفجار القاعدة. */
+  if ("propertyValueIds" in input)
+    columns.property_value_ids = intArrayOrNull(input.propertyValueIds, "propertyValueIds") ?? [];
+  await assertDraftRefs(db, columns);
   const listingId = newListingId();
   await db
     .prepare(
@@ -245,8 +352,7 @@ export async function createListingDraft(
     )
     .bind(listingId, vendorId, now, now)
     .run();
-  const columns = contentColumnsOf(input);
-  const names = Object.keys(columns);
+  const names = Object.keys(columns).filter(name => name !== "property_value_ids");
   if (names.length > 0) {
     await db
       .prepare(
@@ -255,7 +361,7 @@ export async function createListingDraft(
       .bind(...names.map(name => columnBindOf(columns, name)), now, listingId)
       .run();
   }
-  await writeChildren(db, listingId, input, newChildId);
+  await writeChildren(db, listingId, children, newChildId);
   return listingId;
 }
 
@@ -269,10 +375,15 @@ export async function updateListingDraft(
 ): Promise<void> {
   assertNotAdminSuspended(row);
   const isSnapshotSave = (SNAPSHOT_SAVE_STATUSES as readonly string[]).includes(row.status);
+  /* سوق-11: الأبناء منظفون ومتحققون (الفارغة تُحذف والأرقام تُحوّل
+   * وتُتحقق) قبل أي كتابة حية أو لقطة، والمراجع موجودة وإلا 400 بالحقل. */
+  const children = pruneChildrenInput(input);
   const columns = contentColumnsOf(input);
-  if ("propertyValueIds" in input) columns.property_value_ids = input.propertyValueIds ?? [];
-  if ("tiers" in input) columns.tiers = input.tiers ?? [];
-  if ("options" in input) columns.options = input.options ?? [];
+  if ("propertyValueIds" in input)
+    columns.property_value_ids = intArrayOrNull(input.propertyValueIds, "propertyValueIds") ?? [];
+  if ("tiers" in input) columns.tiers = children.tiers ?? [];
+  if ("options" in input) columns.options = children.options ?? [];
+  await assertDraftRefs(db, columns);
 
   if (!isSnapshotSave) {
     const names = Object.keys(columns).filter(
@@ -286,7 +397,7 @@ export async function updateListingDraft(
         .bind(...names.map(name => columnBindOf(columns, name)), now, row.id)
         .run();
     }
-    await writeChildren(db, row.id, input, newChildId);
+    await writeChildren(db, row.id, children, newChildId);
   } else {
     /* الظاهر (وموقوف المورد) يبقى كما هو — الحفظ يكتب في لقطة المراجعة فقط
      * (§17.4 + SYS-60: الإيقاف لا يفتح كتابة حيّة). */

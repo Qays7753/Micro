@@ -106,6 +106,17 @@ function listingIdParam(ctx: RouteContext): string {
 
 export function translateDomainError(error: unknown): never {
   if (error instanceof EditorDomainError) {
+    /* سوق-11 (أمر المرحلة 1-ب): خطأ قيم المسودة يعاد دائماً باسم حرفه
+     * ومعه بنية errors نفسها التي يفهمها العميل (validation عند سوق-10)
+     * ورمز الحقل — لا يمر عبر المصاهرة العامة فتضيع التفاصيل. */
+    if (error.code === "draft_field_invalid") {
+      const field = error.field ?? "unknown";
+      throw new HttpError(400, "draft_field_invalid", {
+        field,
+        code: "invalid",
+        errors: [{ field, code: "invalid" }],
+      });
+    }
     const status = error.httpStatus;
     const code =
       error.code === "not_found"
@@ -122,7 +133,12 @@ export function translateDomainError(error: unknown): never {
     throw new HttpError(status, code === "not_found" ? "not_found" : code, { reason: error.code });
   }
   if (error instanceof Error && error.message.startsWith("draft_field_invalid:")) {
-    throw new HttpError(400, "bad_request", { field: error.message.split(":")[1] ?? "unknown" });
+    const field = error.message.split(":")[1] ?? "unknown";
+    throw new HttpError(400, "draft_field_invalid", {
+      field,
+      code: "invalid",
+      errors: [{ field, code: "invalid" }],
+    });
   }
   throw error;
 }
@@ -180,16 +196,23 @@ export async function vendorListingCreateV2(
   await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
   const input = (await readJsonBody(ctx.request)) as ListingEditorInput;
-  const listingId = await createListingDraft(
-    db(ctx),
-    vendor.id,
-    input ?? {},
-    nowMs(),
-    () => newId("lst", randomToken),
-    () => newId("lsc", randomToken),
-  );
-  const draft = await readListingDraft(db(ctx), listingId);
-  return jsonResponse(draft, 201);
+  /* سوق-11 (أمر المرحلة 1-ب): أخطاء النطاق هنا أيضاً — كان إنشاء المسودة
+   * بلا try/translateDomainError فخطأ القيم الخاطئة يصل العامل نفسه 500
+   * (التحديث له الترجمة منذ الموجة 4). */
+  try {
+    const listingId = await createListingDraft(
+      db(ctx),
+      vendor.id,
+      input ?? {},
+      nowMs(),
+      () => newId("lst", randomToken),
+      () => newId("lsc", randomToken),
+    );
+    const draft = await readListingDraft(db(ctx), listingId);
+    return jsonResponse(draft, 201);
+  } catch (error) {
+    translateDomainError(error);
+  }
 }
 
 /** GET /api/market/v2/vendor/listings/:id — المسودة للتعديل (المالك حصراً). */
