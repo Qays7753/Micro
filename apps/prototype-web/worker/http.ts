@@ -22,7 +22,11 @@ export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };
 }
 
-/** Stable machine-readable error codes + honest Arabic messages. */
+/** Stable machine-readable error codes + honest Arabic messages.
+ * M-08 (المرحلة 1 — أمر المالك 25/12/2026): رسالة عربية قصيرة لكل رمز
+ * يمكن أن يراه المستخدم (ماذا حدث وماذا يفعل) — 41 رسالة للرموز التي كانت
+ * ترد «حدث خطأ غير متوقع»؛ أسماء الرموز لم تتغير (الواجهة تعتمد عليها)
+ * وأخطاء 5xx تبقى على «خطأ غير متوقع» كما أمر المالك. */
 const ERROR_MESSAGES: Record<string, string> = {
   unauthorized: "هذا الفعل يحتاج تسجيل دخول عبر هوية Micro.",
   forbidden: "لا تملك صلاحية هذا الفعل.",
@@ -64,14 +68,71 @@ const ERROR_MESSAGES: Record<string, string> = {
   manage_owner_exists: "لهذه المساحة مالك Manage مربوط بالفعل — لا يمكن ربط مالك ثانٍ.",
   manage_link_expired: "انتهت مهلة طلب الربط — ابدأ الربط من جديد من داخل الإعدادات.",
   manage_already_linked: "هذا الحساب مربوط بملكية Manage لهذه المساحة بالفعل.",
+  /* M-08 (المرحلة 1 — أمر 25/12/2026): الرموز الأحد والأربعون التي كانت
+   * تقع في internal_error — كل رمز 4xx يراه المستخدم له رسالته الصادقة
+   * (ماذا حدث وماذا يفعل). أخطاء 5xx (internal وask_provider_failed
+   * وscheduled_run_not_configured وdb_unavailable) بلا رسائل عمداً:
+   * تبقى على «خطأ غير متوقع» بأمر المالك. */
+  admin_account_no_business: "حساب الإدارة منفصل عن أي عمل تجاري — استخدم حساب عملك في هذا الفعل.",
+  already_answered: "أُجيب على هذا السؤال من قبل — افتح إجابته بدل إرسالها مرة أخرى.",
+  already_objected: "اعتراضك على هذا التقييم مسجل بالفعل — لا يُكرر.",
+  already_rated: "قيّمت هذه الحالة من قبل — لا يُكرر التقييم.",
+  ask_consent_required: "الإجابة تحتاج موافقتك الصريحة على سياسة Ask Micro من إعدادات الحساب أولاً.",
+  ask_daily_question_cap: "بلغت سؤال اليوم — عُد غداً.",
+  ask_free_quota_ended: "انتهت حصتك المجانية من Ask Micro — التفعيل بيد المشغل.",
+  ask_no_active_role: "Ask Micro متاح لحساب له دور عمل نشط — ليس لهذا الحساب.",
+  ask_workspace_forbidden: "Ask Micro غير متاح لمساحة عملك الحالية.",
+  booking_conflict: "حجز آخر يتعارض مع هذا الطلب — عدّل التوقيت وأعد المحاولة.",
+  booking_state_conflict: "حالة الحجز تغيّرت أثناء طلبك — أعد المحاولة من الحالة الحالية.",
+  consent_required: "هذا الفعل يحتاج موافقة صريحة من الطرف الآخر أولاً.",
+  driver_not_accepting: "هذا السائق لا يستقبل طلبات جديدة الآن.",
+  install_invite_invalid: "دعوة التثبيت غير صالحة — افتح الرابط من جديد أو تابع بدونها.",
+  listing_duplicate: "يوجد إعلان مطابق منشور بالفعل — افتحه بدل إعادة نشره.",
+  listing_limit_reached: "بلغت حد الإعلانات المسموح لحسابك حالياً.",
+  listing_quick_update_invalid: "التحديث السريع غير صالح لهذا الإعلان في حالته الحالية.",
+  listing_state_invalid: "حالة الإعلان لا تسمح بهذا الفعل الآن.",
+  listing_submission_invalid: "بيانات الإرسال غير مكتملة أو غير صالحة — أكمل الحقول المطلوبة وأعد الإرسال.",
+  missing_info: "بيانات ناقصة في الطلب — أكمل الحقول المطلوبة وأعد الإرسال.",
+  no_money_recorded: "لا مبلغ مسجل على هذا الفعل — سجّل المبلغ أولاً.",
+  not_modifiable: "هذا العنصر لم يعد قابلاً للتعديل.",
+  notifications_read_invalid: "طلب تعليم المقروء غير صالح — حدد الإشارات أو اطلب الكل.",
+  objection_window_closed: "انتهت مهلة الاعتراض على هذا التقييم.",
+  one_project_per_account: "لحسابك مشروع مالي بالفعل — الحساب الواحد مشروع واحد.",
+  project_deleted: "هذا المشروع محذوف — لا يمكن إجراء أي فعل عليه.",
+  project_delivery_suspended: "التوصيل موقوف لهذا المشروع مؤقتاً.",
+  proposal_open: "هناك عرض سابق ما زال مفتوحاً — انتظر حسمه أولاً.",
+  push_endpoint_not_allowed: "عنوان الإشعار هذا غير مقبول — أعد تثبيت الإشعارات من الجهاز.",
+  report_window_closed: "انتهت مهلة التقييم على هذه الحالة.",
+  too_early: "لم يحن وقت هذا الفعل بعد — أعد المحاولة في موعده.",
+  two_projects_per_account: "بلغت حد مشروعي التوصيل لحسابك — لا يمكن إنشاء ثالث.",
+  vendor_profile_invalid: "بيانات ملف المورد غير مكتملة أو غير صالحة — أكملها وأعد الإرسال.",
+  vendor_profile_required: "هذا الفعل يحتاج ملف مورد مكتمل أولاً — أكمل ملفك ثم أعد المحاولة.",
+  verification_already_submitted: "وثائق التوثيق مرسلة بالفعل — بانتظار المراجعة.",
+  verification_invalid: "وثيقة التوثيق غير صالحة — أعد الإرسال بصيغة مقبولة.",
+  window_closed: "انتهت مهلة هذا الفعل.",
+  workspace_forbidden: "هذا الفعل غير متاح لمساحة عملك الحالية.",
+  wrong_kind: "نوع العنصر لا يطابق هذا الفعل.",
+  wrong_state: "حالة العنصر لا تسمح بهذا الفعل الآن — أعد المحاولة من الحالة الحالية.",
+  wrong_status: "حالة الطلب الحالية لا تسمح بهذا الفعل.",
 };
+
+/** للفحص الجامع في الاختبار (M-08): خريطة الرسائل كما هي. */
+export const ERROR_MESSAGES_FOR_TEST: Readonly<Record<string, string>> = ERROR_MESSAGES;
+
+/** M-08: رفض عام صادق للرمز غير المعروف دون 500 — ليس «خطأ غير متوقع»:
+ * «خطأ غير متوقع» تبقى حصرية لأخطاء 5xx بأمر المالك. */
+export const UNKNOWN_CODE_REJECTION_MESSAGE = "تعذّر تنفيذ الطلب في هذه الحالة.";
 
 export function errorResponse(
   code: keyof typeof ERROR_MESSAGES | string,
   status: number,
   details?: unknown,
 ): Response {
-  const message = ERROR_MESSAGES[code] ?? ERROR_MESSAGES.internal_error;
+  /* M-08 (المرحلة 1): الرمز غير المعروف تحت 500 رفض مقصود لا «خطأ غير
+   * متوقع» — رسالة رفض عامة؛ و«خطأ غير متوقع» تبقى لأخطاء 5xx حصراً. */
+  const known = ERROR_MESSAGES[code];
+  const message =
+    known ?? (status >= 500 ? ERROR_MESSAGES.internal_error : UNKNOWN_CODE_REJECTION_MESSAGE);
   const body: ApiErrorBody = { error: { code, message, ...(details === undefined ? {} : { details }) } };
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS_BASE });
 }
