@@ -58,6 +58,9 @@ function delayedWriteDb(db: Db, prefixes: string[], ms = RACE_DELAY_MS): Db {
       return prefixes.some(prefix => query.startsWith(prefix)) ? delayStmt(stmt) : stmt;
     },
     batch: statements => db.batch(statements),
+    /* سوق-7: تفويض المعاملة التفاعلية كما تُفوَّض batch — هذا الغلاف لتأخير
+     * عبارات محددة في اختبارات السباق، لا لتغيير سلوكها. */
+    begin: fn => db.begin(fn),
   };
 }
 

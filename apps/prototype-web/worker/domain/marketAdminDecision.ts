@@ -22,6 +22,7 @@ import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import { ADMIN_REASON_MIN } from "../auth/admin.ts";
 import { applyContent, readEffectiveChildren } from "./marketEditorApply.ts";
+import { effectiveGalleryIds } from "./marketEditorMedia.ts";
 import { CONTENT_COLUMNS, mergedContent, type ListingContentRow } from "./marketEditorContent.ts";
 import { insertMarketNotification } from "./marketNotification.ts";
 import { recomputeTrust, trustPrecomputeOf, trustStatementsOf } from "./trustRules.ts";
@@ -100,34 +101,19 @@ async function notifyModerationDecision(
   return inserted;
 }
 
-/** الصور الفعّالة للنسخة المرسَلة — الأصل مع المعلّقة بترتيب السحب (نمط الموجة 4 نفسه). */
+/** الصور الفعّالة للنسخة المرسَلة (سوق-7 — المرحلة 1-ب): الدالة المشتركة
+ * نفسها التي يراها المحرر ويحسبها الإرسال — المعلّقة تدخل والمحذوفة
+ * تسقط بترتيب السحب (كانت تُبنى يدوياً هنا بلا removed_media_ids فتضيع
+ * حذوفات المورد عند القبول). */
 async function effectiveMediaIdsOf(db: Db, listingId: string, row: ListingContentRow): Promise<string[]> {
   const galleryRows = await db
-    .prepare("SELECT media_id, sort FROM mk_listing_media WHERE listing_id = ? ORDER BY sort ASC")
+    .prepare("SELECT media_id FROM mk_listing_media WHERE listing_id = ? ORDER BY sort ASC")
     .bind(listingId)
-    .all<{ media_id: string; sort: number }>();
-  let revisionRaw: Record<string, unknown> | null = null;
-  try {
-    revisionRaw =
-      row.revision_copy === null ? null : (JSON.parse(String(row.revision_copy)) as Record<string, unknown>);
-  } catch {
-    revisionRaw = null;
-  }
-  const pendingMediaIds = Array.isArray(revisionRaw?.pending_media_ids)
-    ? (revisionRaw.pending_media_ids as string[])
-    : [];
-  let effective = galleryRows.results.map(media => media.media_id);
-  for (const mediaId of pendingMediaIds) {
-    if (!effective.includes(mediaId)) effective.push(mediaId);
-  }
-  if (Array.isArray(revisionRaw?.media_order)) {
-    const order = (revisionRaw.media_order as string[]).filter(id => effective.includes(id));
-    for (const mediaId of effective) {
-      if (!order.includes(mediaId)) order.push(mediaId);
-    }
-    effective = order;
-  }
-  return effective;
+    .all<{ media_id: string }>();
+  return effectiveGalleryIds(
+    galleryRows.results.map(media => media.media_id),
+    parseJsonbValue(row.revision_copy),
+  );
 }
 
 /** POST /listings/:id/decision — القرار (accept | needs_edit | reject). */

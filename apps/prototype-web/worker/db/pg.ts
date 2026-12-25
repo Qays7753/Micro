@@ -192,4 +192,14 @@ export class PgDb implements Db {
     });
     return out;
   }
+
+  /** سوق-7 (أمر المرحلة 1-ب): معاملة تفاعلية — نفس المقبس ونمط sql.begin
+   * نفسه الذي تشغّله batch؛ الجسم يستقبل Db فرعية على المعاملة (unsafe
+   * فقط — batch داخل begin يصير savepoint ولا حاجة إليه هنا) وفشله يرجع
+   * كل شيء. */
+  begin<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
+    return this.client.begin(async transaction =>
+      fn(new PgDb(transaction as unknown as postgres.Sql)),
+    ) as Promise<T>;
+  }
 }

@@ -32,6 +32,7 @@ import {
   type ListingContentRow,
 } from "./marketEditorContent.ts";
 import { applyContentStatements, readEffectiveChildren } from "./marketEditorApply.ts";
+import { effectiveGalleryIds } from "./marketEditorMedia.ts";
 import { listingPhones, registerVendorPhones } from "./marketVendorPhone.ts";
 
 export interface SubmitOutcomeOk {
@@ -91,22 +92,14 @@ export async function submitListingEditor(
     .all<{ media_id: string; sort: number }>();
   const isPublicStatus = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(row.status);
   const revisionRaw = parseJsonbValue(row.revision_copy);
-  const pendingMediaIds = Array.isArray(revisionRaw?.pending_media_ids)
-    ? (revisionRaw.pending_media_ids as string[])
-    : [];
-  const baseMediaIds = galleryRows.results.map(media => media.media_id);
-  /* الصور الفعّالة للنسخة المرسَلة: الأصل مع المعلّقة بترتيب السحب إن سُجل. */
-  let effectiveMediaIds = [...baseMediaIds];
-  for (const mediaId of pendingMediaIds) {
-    if (!effectiveMediaIds.includes(mediaId)) effectiveMediaIds.push(mediaId);
-  }
-  if (Array.isArray(revisionRaw?.media_order)) {
-    const order = (revisionRaw.media_order as string[]).filter(id => effectiveMediaIds.includes(id));
-    for (const mediaId of effectiveMediaIds) {
-      if (!order.includes(mediaId)) order.push(mediaId);
-    }
-    effectiveMediaIds = order;
-  }
+  /* سوق-7 (أمر المرحلة 1-ب): الصور الفعّالة للنسخة المرسَلة من الدالة
+   * المشتركة نفسها التي يراها المحرر ويطبّقها القبول — المعلّقة تدخل
+   * والمحذوفة تسقط بترتيب السحب (كان الإرسال يبنيها يدوياً بلا
+   * removed_media_ids فتفقد حذوفات المورد عند النشر). */
+  const effectiveMediaIds = effectiveGalleryIds(
+    galleryRows.results.map(media => media.media_id),
+    revisionRaw,
+  );
 
   const content = mergedContent(row as unknown as ListingContentRow);
   /* أبناء النسخة إن عُدّلوا أثناء الإيقاف/المنشور — يُتحقق منها كما ستُطبّق

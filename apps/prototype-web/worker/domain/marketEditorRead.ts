@@ -16,7 +16,7 @@ import {
   parseJsonbValue,
   type FullListingRow,
 } from "./marketEditorDraft.ts";
-import { readGallery } from "./marketEditorMedia.ts";
+import { readEffectiveGallery } from "./marketEditorMedia.ts";
 import { readEffectiveChildren } from "./marketEditorApply.ts";
 
 /** معاينة المحرر (القراءة للتعديل): الأصل مع لقطة المراجعة فوقه إن كانت. */
@@ -26,8 +26,11 @@ export async function readListingDraft(db: Db, listingId: string) {
     .bind(listingId)
     .first<FullListingRow>();
   if (row === null || row.status === "deleted") throw new EditorDomainError("not_found", 404);
-  const gallery = await readGallery(db, row.id);
   const { base, revision } = mergeRevision(row);
+  /* سوق-7 (أمر المرحلة 1-ب): المعرض الفعّال بروابطه — الحية مع نسخة
+   * المراجعة (المعلّقة تُضاف والمحذوفة تسقط بترتيب السحب) لا الحية
+   * وحدها، وإلا ما يراه المحرر غير ما يطبّقه الإرسال والقبول. */
+  const gallery = await readEffectiveGallery(db, row.id);
   const content = { ...base, ...revision };
   /* سوق-6 (أمر المرحلة 1-ب): الأبناء الفعّالون من readEffectiveChildren
    * (سوق-4) لا من الجداول الحية وحدها — المحرر كان يعرض الشرائح والخيارات

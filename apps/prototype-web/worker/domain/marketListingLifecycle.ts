@@ -39,6 +39,7 @@ import {
   type ChildId,
   type FullListingRow,
 } from "./marketEditorDraft.ts";
+import { effectiveGalleryIds } from "./marketEditorMedia.ts";
 import {
   submitListingEditor,
   type SubmitOutcomeBlocked,
@@ -169,8 +170,9 @@ export async function republishListing(
 }
 
 /** هل تغيّرت النسخة الخاصة عن الأعمدة الحيّة؟ (أمر 1.1 —SYS-60) يقارن كل مفتاح
- * محتوى في اللقطة بقيمته الحيّة (بما فيها الأبناء)، والوسائط المعلّقة
- * وترتيبها — أي فرق فعلي يعني أن «لقطة الاعتماد» لم تعد هي ما سيظهر. */
+ * محتوى في اللقطة بقيمته الحيّة (بما فيها الأبناء)، والوسائط بالمعرض
+ * الفعّال (سوق-7: المعلّقة والمحذوفة وترتيب السحب معاً) — أي فرق فعلي
+ * يعني أن «لقطة الاعتماد» لم تعد هي ما سيظهر. */
 export function revisionDiffersFromLive(
   row: FullListingRow,
   revision: Record<string, unknown>,
@@ -210,20 +212,20 @@ export function revisionDiffersFromLive(
     return String(value);
   };
   for (const key of Object.keys(revision)) {
-    if (key === "pending_media_ids" || key === "media_order") continue;
+    if (key === "pending_media_ids" || key === "removed_media_ids" || key === "media_order") continue;
     if (key === "contact_hours") {
       if (canon(parseJsonbValue(revision[key])) !== canon(parseJsonbValue(live[key]))) return true;
       continue;
     }
     if (canon(revision[key]) !== canon(live[key])) return true;
   }
-  const pending = Array.isArray(revision.pending_media_ids) ? (revision.pending_media_ids as string[]) : [];
-  if (pending.length > 0) return true;
-  if (Array.isArray(revision.media_order)) {
-    const order = revision.media_order as string[];
-    if (order.length !== galleryOrder.length || order.some((id, index) => id !== galleryOrder[index])) {
-      return true;
-    }
+  /* سوق-7 (أمر المرحلة 1-ب): الوسائط من الدالة المشتركة effectiveGalleryIds
+   * — أي فرق فعلي بين المعرض الفعّال والحي (إضافة معلّقة أو حذف محذوف أو
+   * ترتيب سحب) يعني أن «لقطة الاعتماد» لم تعد هي ما سيظهر؛ والتطابق يعني
+   * ألا مراجعة (كانت المعلّقة وحدها تُفحص بلا removed_media_ids). */
+  const effective = effectiveGalleryIds(galleryOrder, revision);
+  if (effective.length !== galleryOrder.length || effective.some((id, index) => id !== galleryOrder[index])) {
+    return true;
   }
   return false;
 }
