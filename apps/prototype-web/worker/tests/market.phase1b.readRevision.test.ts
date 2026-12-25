@@ -35,7 +35,9 @@ beforeAll(async () => {
   ] as const) {
     await db.prepare("INSERT INTO mk_settings (key, value) VALUES (?, ?)").bind(key, value).run();
   }
-  await db.prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)").run();
+  await db
+    .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+    .run();
   await db.prepare("INSERT INTO mk_area (id, city_id, name_ar, sort) VALUES (101, 1, 'خلدا', 1)").run();
   await db
     .prepare(
@@ -45,7 +47,9 @@ beforeAll(async () => {
     )
     .run();
   await db.prepare("INSERT INTO mk_property (id, category_id, name, sort) VALUES (1, 10, 'المادة', 1)").run();
-  await db.prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (311, 1, 'كرتون', 1)").run();
+  await db
+    .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (311, 1, 'كرتون', 1)")
+    .run();
   /* إعلان منشور بشرائح — بذر مباشر كنمط اختبارات الموجة 5 */
   const vendorRow = await db
     .prepare(
@@ -69,7 +73,14 @@ beforeAll(async () => {
         "10, 11, 'product', 'new', 'tiered', 'box', '10', '1', 'available', 1, 101, 'deliver', '{1}', " +
         "'{cash}', '0791111111', 'none', 'call', ?, 'published', ?, ?, ?, ?)",
     )
-    .bind(vendorRow!.id, JSON.stringify({ always: true, days: null, from: null, to: null }), NOW, NOW, NOW, NOW)
+    .bind(
+      vendorRow!.id,
+      JSON.stringify({ always: true, days: null, from: null, to: null }),
+      NOW,
+      NOW,
+      NOW,
+      NOW,
+    )
     .run();
   await db
     .prepare(
@@ -78,10 +89,14 @@ beforeAll(async () => {
     )
     .run();
   await db
-    .prepare("INSERT INTO mk_listing_property_value (listing_id, property_value_id) VALUES ('lst_p1b_r6', 311)")
+    .prepare(
+      "INSERT INTO mk_listing_property_value (listing_id, property_value_id) VALUES ('lst_p1b_r6', 311)",
+    )
     .run();
   await db
-    .prepare("INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES ('lst_p1b_r6', 'med_p1b_r6', 1, 'cover')")
+    .prepare(
+      "INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES ('lst_p1b_r6', 'med_p1b_r6', 1, 'cover')",
+    )
     .run();
 });
 
@@ -104,7 +119,9 @@ describe("سوق-6: قراءة المسودة تعرض نسخة التعديل �
 
     /* الجدول الحي لم يتغير: الشرائح القديمة كما هي */
     const liveRows = await db
-      .prepare("SELECT from_qty::text AS q, unit_price::text AS p FROM mk_listing_tier WHERE listing_id = 'lst_p1b_r6' ORDER BY sort ASC")
+      .prepare(
+        "SELECT from_qty::text AS q, unit_price::text AS p FROM mk_listing_tier WHERE listing_id = 'lst_p1b_r6' ORDER BY sort ASC",
+      )
       .all<{ q: string; p: string }>();
     expect(liveRows.results).toEqual([
       { q: "10.000", p: "15.000" },

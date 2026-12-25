@@ -1124,7 +1124,19 @@
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx": {
-      "nbLoc": 409,
+      "nbLoc": 422,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/marketEditorState.ts": {
+      "nbLoc": 402,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/market/strings/keys.ts": {
+      "nbLoc": 400,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketEditor.tsx": {
+      "nbLoc": 441,
       "band": "WATCH"
     }
   }

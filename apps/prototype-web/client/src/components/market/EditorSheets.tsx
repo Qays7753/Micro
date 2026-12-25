@@ -33,6 +33,9 @@ export interface VendorProfileSheetProps {
   termsVersion: string;
   termsSections: { title: string; body: string }[];
   onSave: (input: { displayName: string; vendorType: string; termsAccepted: boolean }) => void;
+  /* سوق-10 (المرحلة 1-ب): فشل حفظ الملف من الخادم — يُعرض داخل الورقة
+   * (role=alert) والورقة تبقى؛ null لا شيء. */
+  saveError?: string | null;
 }
 
 export function VendorProfileSheet({
@@ -45,6 +48,7 @@ export function VendorProfileSheet({
   termsVersion,
   termsSections,
   onSave,
+  saveError = null,
 }: VendorProfileSheetProps) {
   const [displayName, setDisplayName] = useState(
     initial.displayName !== "" ? initial.displayName : (initial.suggestedDisplayName ?? ""),
@@ -186,6 +190,13 @@ export function VendorProfileSheet({
             <span className="market-field__error" data-testid="market-field-error-termsAccepted">
               {errors.termsAccepted}
             </span>
+          ) : null}
+          {saveError !== null ? (
+            /* سوق-10 (المرحلة 1-ب): فشل حفظ الملف من الخادم — يُعلن داخل
+             * الورقة والورقة تبقى (كان يُمسك الصمت). */
+            <p className="market-field__error" role="alert" data-testid="market-vendor-profile-save-error">
+              {saveError}
+            </p>
           ) : null}
           <button
             type="button"

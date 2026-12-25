@@ -90,6 +90,8 @@ export const MK_MY_LISTINGS_STRINGS_AR = {
   "mk.ml.q.save": "احفظ",
   "mk.ml.q.save_option": "احفظ الخيار",
   "mk.ml.q.load_failed": "تعذّر تحميل الإعلان.",
+  "mk.ml.q.save_failed": "تعذّر الحفظ. حاول مرة أخرى.",
+  "mk.ml.action_failed": "تعذّر إتمام الفعل. حاول مرة أخرى.",
   "mk.ml.q.retry": "أعد المحاولة",
   "mk.ml.q.other_note": 'لتغيير غير ذلك، استعمل "عدّل".',
   "mk.ml.q.changes": "لديك تغييرات لم تُحفظ.",

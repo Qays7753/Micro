@@ -29,8 +29,14 @@ interface ChildCounts {
 
 async function childCounts(db: Awaited<ReturnType<typeof rawDb>>, listingId: string): Promise<ChildCounts> {
   const [tiers, options, values] = await Promise.all([
-    db.prepare("SELECT COUNT(*)::int AS n FROM mk_listing_tier WHERE listing_id = ?").bind(listingId).first<{ n: number }>(),
-    db.prepare("SELECT COUNT(*)::int AS n FROM mk_listing_option WHERE listing_id = ?").bind(listingId).first<{ n: number }>(),
+    db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_listing_tier WHERE listing_id = ?")
+      .bind(listingId)
+      .first<{ n: number }>(),
+    db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_listing_option WHERE listing_id = ?")
+      .bind(listingId)
+      .first<{ n: number }>(),
     db
       .prepare("SELECT COUNT(*)::int AS n FROM mk_listing_property_value WHERE listing_id = ?")
       .bind(listingId)
@@ -60,7 +66,9 @@ beforeAll(async () => {
   ] as const) {
     await db.prepare("INSERT INTO mk_settings (key, value) VALUES (?, ?)").bind(key, value).run();
   }
-  await db.prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)").run();
+  await db
+    .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+    .run();
   await db.prepare("INSERT INTO mk_area (id, city_id, name_ar, sort) VALUES (101, 1, 'خلدا', 1)").run();
   await db
     .prepare(
@@ -70,7 +78,9 @@ beforeAll(async () => {
     )
     .run();
   await db.prepare("INSERT INTO mk_property (id, category_id, name, sort) VALUES (1, 10, 'المادة', 1)").run();
-  await db.prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (311, 1, 'كرتون', 1)").run();
+  await db
+    .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (311, 1, 'كرتون', 1)")
+    .run();
 });
 
 afterAll(async () => {
@@ -109,7 +119,9 @@ describe("سوق-4: النشر لا يحذف الأبناء", () => {
     expect(created.status).toBe(201);
     const { listing } = (await created.json()) as { listing: { id: string } };
     const cover = await uploadImage(trustedCookie, [1, 2, 3, 4]);
-    await apiPost(worker, trustedCookie, `/api/market/v2/vendor/listings/${listing.id}/media`, { mediaId: cover });
+    await apiPost(worker, trustedCookie, `/api/market/v2/vendor/listings/${listing.id}/media`, {
+      mediaId: cover,
+    });
 
     /* المسودة بشريحتين وخيار وخاصية — تسعير حسب الكمية */
     const saved = await apiPost(worker, trustedCookie, `/api/market/v2/vendor/listings/${listing.id}`, {
@@ -147,7 +159,12 @@ describe("سوق-4: النشر لا يحذف الأبناء", () => {
     expect(beforeSubmit).toEqual({ tiers: 2, options: 1, propertyValues: 1 });
 
     /* الإرسال — الموثوق ينشر فوراً: الأبناء تبقى كما هي (كانت تُحذف كلها) */
-    const submitted = await apiPost(worker, trustedCookie, `/api/market/v2/vendor/listings/${listing.id}/submit`, {});
+    const submitted = await apiPost(
+      worker,
+      trustedCookie,
+      `/api/market/v2/vendor/listings/${listing.id}/submit`,
+      {},
+    );
     expect(submitted.status).toBe(200);
     const submitBody = (await submitted.json()) as { listing: { status: string } };
     expect(submitBody.listing.status).toBe("published");
@@ -187,7 +204,14 @@ describe("سوق-4: النشر لا يحذف الأبناء", () => {
           "10, 11, 'product', 'new', 'tiered', 'bag', '10', '1', 'available', 1, 101, 'deliver', '{1}', " +
           "'{cash}', '0791234567', 'none', 'call', ?, 'published', ?, ?, ?, ?)",
       )
-      .bind(vendorRow!.id, JSON.stringify({ always: true, days: null, from: null, to: null }), NOW, NOW, NOW, NOW)
+      .bind(
+        vendorRow!.id,
+        JSON.stringify({ always: true, days: null, from: null, to: null }),
+        NOW,
+        NOW,
+        NOW,
+        NOW,
+      )
       .run();
     await db
       .prepare(
@@ -196,19 +220,33 @@ describe("سوق-4: النشر لا يحذف الأبناء", () => {
       )
       .run();
     await db
-      .prepare("INSERT INTO mk_listing_property_value (listing_id, property_value_id) VALUES ('lst_p1b_photo', 311)")
+      .prepare(
+        "INSERT INTO mk_listing_property_value (listing_id, property_value_id) VALUES ('lst_p1b_photo', 311)",
+      )
       .run();
     await db
-      .prepare("INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES ('lst_p1b_photo', 'med_p1b_a', 1, 'cover')")
+      .prepare(
+        "INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES ('lst_p1b_photo', 'med_p1b_a', 1, 'cover')",
+      )
       .run();
 
     /* تعديل صورة فقط: إلحاق صورة جديدة على المنشور (تسجل في اللقطة) ثم إرسال */
     const newPhoto = await uploadImage(freshCookie, [9, 9, 9]);
-    const attached = await apiPost(worker, freshCookie, "/api/market/v2/vendor/listings/lst_p1b_photo/media", {
-      mediaId: newPhoto,
-    });
+    const attached = await apiPost(
+      worker,
+      freshCookie,
+      "/api/market/v2/vendor/listings/lst_p1b_photo/media",
+      {
+        mediaId: newPhoto,
+      },
+    );
     expect(attached.status).toBe(200);
-    const submitted = await apiPost(worker, freshCookie, "/api/market/v2/vendor/listings/lst_p1b_photo/submit", {});
+    const submitted = await apiPost(
+      worker,
+      freshCookie,
+      "/api/market/v2/vendor/listings/lst_p1b_photo/submit",
+      {},
+    );
     expect(submitted.status).toBe(200);
     const revisionRow = await db
       .prepare("SELECT status, revision_status FROM mk_listing WHERE id = 'lst_p1b_photo'")
@@ -219,10 +257,15 @@ describe("سوق-4: النشر لا يحذف الأبناء", () => {
     /* قبول الإدارة للتعديل (صور فقط — اللقطة بلا مفاتيح أبناء): الشرائح
      * الحية تبقى كما هي (كانت تُحذف كلها قبل سوق-4). */
     /* §14.3: القبول يحقق الرقم الجديد مع القرار (خيار المدير نفسه) */
-    const accepted = await apiPost(worker, adminCookie, "/api/admin/market-v2/listings/lst_p1b_photo/decision", {
-      decision: "accept",
-      phoneVerified: true,
-    });
+    const accepted = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_p1b_photo/decision",
+      {
+        decision: "accept",
+        phoneVerified: true,
+      },
+    );
     expect(accepted.status).toBe(200);
 
     const afterAccept = await childCounts(db, "lst_p1b_photo");

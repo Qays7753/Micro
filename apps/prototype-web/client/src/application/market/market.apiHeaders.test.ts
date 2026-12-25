@@ -45,9 +45,27 @@ let nextBody: unknown;
 
 function okBody(): Record<string, unknown> {
   return {
-    vendor: { id: "vnd_1", displayName: "مورد", vendorType: "shop", verifiedStatus: "none", verifiedReason: null, suggestedName: null, suggestedType: null, termsVersion: "1", activeListings: 0, activeListingsLimit: 50 },
+    vendor: {
+      id: "vnd_1",
+      displayName: "مورد",
+      vendorType: "shop",
+      verifiedStatus: "none",
+      verifiedReason: null,
+      suggestedName: null,
+      suggestedType: null,
+      termsVersion: "1",
+      activeListings: 0,
+      activeListingsLimit: 50,
+    },
     termsVersion: "1",
-    listing: { id: "lst_1", listingNo: 1, status: "draft", revisionStatus: "none" as const, contactHours: null, gallery: [] },
+    listing: {
+      id: "lst_1",
+      listingNo: 1,
+      status: "draft",
+      revisionStatus: "none" as const,
+      contactHours: null,
+      gallery: [],
+    },
     gallery: [],
     media: { id: "med_1" },
     verification: { docType: null, status: "none", reason: null },
@@ -128,7 +146,9 @@ describe("سوق-1: ترويسة x-micro-api في كل دالة كتابة في 
 
   it("بقاء تحويل الخطأ: MarketEditorApiError وMyListingsApiError كما تعتمد الشاشات", async () => {
     nextStatus = 400;
-    nextBody = { error: { code: "draft_field_invalid", details: { errors: [{ field: "title", code: "required" }] } } };
+    nextBody = {
+      error: { code: "draft_field_invalid", details: { errors: [{ field: "title", code: "required" }] } },
+    };
     await expect(putVendorProfile({ displayName: "مورد", vendorType: "shop" })).rejects.toBeInstanceOf(
       MarketEditorApiError,
     );

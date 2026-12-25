@@ -47,9 +47,13 @@ export function EditorProfileSheet({
   onOpenVerification,
 }: EditorProfileSheetProps) {
   const [saving, setSaving] = useState(false);
+  /* سوق-10 (المرحلة 1-ب): فشل الحفظ يُعرض داخل الورقة — كان catch يخفي
+   * الخطأ فلا يرى المستخدم شيئاً. */
+  const [saveError, setSaveError] = useState<string | null>(null);
   const save = (value: { displayName: string; vendorType: string; termsAccepted: boolean }) => {
     if (saving) return;
     setSaving(true);
+    setSaveError(null);
     putVendorProfile(value)
       .then(() => {
         setSaving(false);
@@ -69,8 +73,9 @@ export function EditorProfileSheet({
         });
       })
       .catch(() => {
-        /* فشل الحفظ: الورقة تبقى مفتوحة كي يرى المستخدم ويقرر — لا صمت. */
+        /* سوق-10: الفشل يُعلن والورقة تبقى — لا صمت. */
         setSaving(false);
+        setSaveError(t("mk.ed.profile_save_failed"));
       });
   };
   return (
@@ -85,6 +90,7 @@ export function EditorProfileSheet({
         suggestedDisplayName: profile.suggestedDisplayName,
       }}
       verifiedVendor={profile.vendor?.verifiedStatus === "verified"}
+      saveError={saveError}
       verification={
         onOpenVerification !== undefined && profile.vendor !== null
           ? { status: profile.vendor.verifiedStatus, onOpen: onOpenVerification }

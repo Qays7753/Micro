@@ -359,6 +359,7 @@ const MK_STRING_KEYS_BASE = [
   "mk.m14.details_optional",
   "mk.m14.details_error",
   "mk.m14.submit",
+  "mk.m14.submit_failed", // سوق-10: فشل إرسال البلاغ يُعلن والورقة تبقى
   // ─── الموجة 3: هل وصلت للمورد؟ (M-15 — 8.2) ───
   "mk.m15.title",
   "mk.m15.yes",
@@ -369,6 +370,7 @@ const MK_STRING_KEYS_BASE = [
   "mk.m15.reason_unavailable",
   "mk.m15.reason_other",
   "mk.m15.submit",
+  "mk.m15.submit_failed", // سوق-10: فشل إرسال إجابة الوصول يُعلن والورقة تبقى
   // ─── الموجة 3: المشاركة (10.2) والنسخ ───
   "mk.share.title",
   "mk.share.device_text",

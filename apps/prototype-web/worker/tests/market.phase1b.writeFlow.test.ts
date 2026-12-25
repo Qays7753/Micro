@@ -22,7 +22,8 @@ const NOW = Date.now();
 
 beforeAll(async () => {
   worker = await startWorker();
-  vendorCookie = (await signInAs(worker, { sub: "p1b-vendor", email: "p1b-vendor@example.test" })).cookieHeader;
+  vendorCookie = (await signInAs(worker, { sub: "p1b-vendor", email: "p1b-vendor@example.test" }))
+    .cookieHeader;
   const db = await rawDb(worker);
   for (const [key, value] of [
     ["market.contact_daily_distinct_vendors", "50"],
@@ -78,14 +79,24 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
     /* 3) الصورة: رفع بالترويسة نفسها ثم إلحاق — 2xx */
     const uploaded = await worker.fetch("/api/media?purpose=market_listing_media", {
       method: "POST",
-      headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie: vendorCookie },
+      headers: {
+        "content-type": "image/png",
+        origin: worker.origin,
+        "x-micro-api": "1",
+        cookie: vendorCookie,
+      },
       body: new Uint8Array([1, 2, 3, 4]),
     });
     expect(uploaded.status).toBe(201);
     const { media } = (await uploaded.json()) as { media: { id: string } };
-    const attached = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}/media`, {
-      mediaId: media.id,
-    });
+    const attached = await apiPost(
+      worker,
+      vendorCookie,
+      `/api/market/v2/vendor/listings/${listing.id}/media`,
+      {
+        mediaId: media.id,
+      },
+    );
     expect(attached.status).toBe(200);
 
     /* حفظ المسودة الكاملة ثم الإرسال — 2xx ومنشور فوراً (موثوق) */
@@ -112,28 +123,45 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
       contactHours: { always: true },
     });
     expect(saved.status).toBe(200);
-    const submitted = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}/submit`, {});
+    const submitted = await apiPost(
+      worker,
+      vendorCookie,
+      `/api/market/v2/vendor/listings/${listing.id}/submit`,
+      {},
+    );
     expect(submitted.status).toBe(200);
     const submittedBody = (await submitted.json()) as { listing: { status: string } };
     expect(submittedBody.listing.status).toBe("published");
 
     /* 4) أفعال «إعلاناتي» — كلها 2xx */
-    const confirm = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}/confirm`, {});
+    const confirm = await apiPost(
+      worker,
+      vendorCookie,
+      `/api/market/v2/vendor/listings/${listing.id}/confirm`,
+      {},
+    );
     expect(confirm.status).toBe(200);
 
-    const paused = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}/pause`, {});
+    const paused = await apiPost(
+      worker,
+      vendorCookie,
+      `/api/market/v2/vendor/listings/${listing.id}/pause`,
+      {},
+    );
     expect(paused.status).toBe(200);
 
-    const restored = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}/restore`, {});
+    const restored = await apiPost(
+      worker,
+      vendorCookie,
+      `/api/market/v2/vendor/listings/${listing.id}/restore`,
+      {},
+    );
     expect(restored.status).toBe(200);
 
     /* «أعد النشر» يخص غير الفعّال — الحداثة §17.2 تنقل المنشور إلى
      * needs_confirm بعد 25 يوماً؛ نبذرها كما يفعل معالج الحداثة ثم
      * «أعد النشر» للموثوق ينشر فوراً. */
-    await db
-      .prepare("UPDATE mk_listing SET status = 'needs_confirm' WHERE id = ?")
-      .bind(listing.id)
-      .run();
+    await db.prepare("UPDATE mk_listing SET status = 'needs_confirm' WHERE id = ?").bind(listing.id).run();
     const republished = await apiPost(
       worker,
       vendorCookie,
@@ -142,9 +170,17 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
     );
     expect(republished.status).toBe(200);
 
-    const deleted = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}/delete`, {});
+    const deleted = await apiPost(
+      worker,
+      vendorCookie,
+      `/api/market/v2/vendor/listings/${listing.id}/delete`,
+      {},
+    );
     expect(deleted.status).toBe(200);
-    const row = await db.prepare("SELECT status FROM mk_listing WHERE id = ?").bind(listing.id).first<{ status: string }>();
+    const row = await db
+      .prepare("SELECT status FROM mk_listing WHERE id = ?")
+      .bind(listing.id)
+      .first<{ status: string }>();
     expect(row!.status).toBe("deleted");
 
     /* «التحديث السريع» — على إعلان بذور سليمة (ساعات كائن) كصفوف الإنتاج
@@ -183,7 +219,9 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
       )
       .run();
     await db
-      .prepare("INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES ('lst_p1b_quick', 'med_p1b_q', 0, 'cover')")
+      .prepare(
+        "INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES ('lst_p1b_quick', 'med_p1b_q', 0, 'cover')",
+      )
       .run();
     const quick = await apiPost(
       worker,
