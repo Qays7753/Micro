@@ -2,7 +2,7 @@
   "id": "DOC-047",
   "title": "أمر المالك 25/12/2026 (المرحلة 1-أ «عام»): تثبيت اختبار DeliveryDirectoryPage المتذبذب وإصلاحات ع2 وع4 وM-01 وM-03 وخ1 وخ2 وM-02 وخ3 وM-04 وM-05 وM-08 على fix/phase1-general — PR واحد بلا دمج",
   "type": "FEATURE",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "priority": "P1",
   "stage": "phase1-general-20261225",
   "summary": "تنفيذ أمر المالك docs/system/orders/phase1-a-general-2026-12-25.md على الفرع fix/phase1-general من origin/main@fd7cbddf (بعد دمج #463 و#466 و#467 و#468): البند 0 تثبيت اختبار DeliveryDirectoryPage المتذبذب (الجذر: سباق استقرار الاستدعاء الثاني + انتظاران بمهلة 5 ثوانٍ داخل مهلة كلية 5 ثوانٍ)، ع2 مسار /manage/products/new بلا :id يُعامل كمنتج مفقود، ع4 ضجيج سجل الإدارة من رفض قراءة mode لمن لا مساحة له، M-01 فشل فحص الجلسة يظهر كخروج (توحيد الجلب + إعادة محاولة + failed + بوابة + صفحات السوق والتوصيل والإطار)، M-03 عزل قراءات الأدوار في sessionInfo مع rolesUnavailable، خ1 حذف اشتراك الدفع عند الخروج داخل عملية signout نفسها بلا ترحيل، خ2 مسح نسخ بيانات الحساب المحفوظة على الخادم فقط عند الخروج (محفوظات الأدوات تبقى بقرار المالك 25/12/2026)، M-02 مدة الجلسة 30 يوماً متجددة بحد 180 يوماً و7 أيام للإدارة بلا تجديد (قرار D-044)، خ3 انتهاء الجلسة أثناء الكتابة (لا يضيع المكتوب)، M-04 حارس refuseAdminBusinessAction على كل كتابة Manage-v2 بما فيها setup، M-05 identityHoldsBusinessRole بخمسة فحوص EXISTS (مشروع Manage + مشروع توصيل + الثلاثة الحالية)، M-08 رسائل عربية لرموز الرفض في ERROR_MESSAGES مع رد عام للرمز غير المعروف دون 500. اختبار فاشل أولاً لكل بند، commit لكل بند، رفع بعد كل بند (typecheck ← manifest-build ← fetch/دمج ← رفع)، pnpm check كامل في الختام، PR واحد إلى main بلا دمج.",
@@ -10,7 +10,10 @@
   "source": {
     "report": "docs/system/orders/phase1-a-general-2026-12-25.md",
     "discovered_at_sha": "fd7cbddfee736e9c509e8af1c27287dbd9bca6a1",
-    "evidence": ["docs/system/orders/phase1-a-general-2026-12-25.md", "docs/02-decision-log.md"]
+    "evidence": [
+      "docs/system/orders/phase1-a-general-2026-12-25.md",
+      "docs/02-decision-log.md"
+    ]
   },
   "acceptance": [
     "البند 0: المجموعة الكاملة pnpm --filter @micro/prototype-web test تنجح 3 مرات متتالية من الشجرة نفسها بعد التثبيت، بلا حذف الاختبار ولا skip/only/todo.",
@@ -60,9 +63,15 @@
     "docs/contracts/04-limited-sync-contract.md",
     "docs/contracts/18-network-identity-workspace-access-contract.md"
   ],
-  "evidence": ["docs/system/orders/phase1-a-general-2026-12-25.md"],
+  "evidence": [
+    "docs/system/orders/phase1-a-general-2026-12-25.md",
+    "docs/system/reports/phase1-a-general-2026-12-25.md",
+    "https://github.com/Qays7753/Micro/pull/469"
+  ],
   "dependencies": [],
-  "related_items": ["DOC-046"],
+  "related_items": [
+    "DOC-046"
+  ],
   "merge_sha": "",
   "verified_on_main_sha": "",
   "updated_at": "2026-12-25",
@@ -78,10 +87,16 @@
       "changed_at": "2026-12-25",
       "actor": "zai-phase1-general-executor",
       "reason": "بدء التنفيذ بالبند 0 (تثبيت اختبار DeliveryDirectoryPage): ثلاث تشغيلات كاملة قبل الإصلاح أخضر (لم يتكرر الفشل محلياً — مسجل)، والتشخيص من الكود حدد جذرين (سباق استقرار الاستدعاء الثاني + مهلة كلية 5 ثوانٍ لانتظارين مشروعين)، والإصلاح مطبق وملف الاختبار أخضر 5 مرات متتالية."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-25",
+      "actor": "zai-phase1a-general-executor",
+      "reason": "تنفيذ كامل لأمر المالك 25/12/2026: البند 0 وع2/ع4 وM-01/M-03 وخ1 (جلسة سابقة مرفوعة) وخ2 وM-04 وخ3 وM-02 وM-05 وM-08 (هذه الجلسة، commit لكل بند) + محطة تصليحات pnpm check — pnpm check أخضر مكوناً مكوناً (الجذر 752/752 والتطبيق 2540/2540 وإعادة DeliveryDirectoryPage 12/12) وPR واحد #469 مفتوح بلا دمج بانتظار مراجعة Manus."
     }
   ],
   "migration_baseline": false,
-  "next_action": "إكمال قبول البند 0 (ثلاث تشغيلات كاملة بعد الإصلاح) ثم الرفع، ثم ع2 وع4 فما بعدهما بالترتيب حتى pnpm check الكامل وPR واحد بلا دمج.",
+  "next_action": "مراجعة Manus للـPR #469 ثم الدمج بيد المالك — لا يُدمج من المنفّذ.",
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 25/12/2026 + decisions D-044/D-045) / ZAI (sole implementer) / Manus (review)",
@@ -99,5 +114,11 @@
     "اختبارات M-05: مشروع Manage فقط / توصيل فقط / لا عمل",
     "اختبار M-08: جمع رموز HttpError وفشل عند رمز بلا رسالة + لا «خطأ غير متوقع» لـ4xx"
   ],
-  "layers": ["worker", "client", "testing", "documentation", "operations-control"]
+  "layers": [
+    "worker",
+    "client",
+    "testing",
+    "documentation",
+    "operations-control"
+  ]
 }
