@@ -63,13 +63,16 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "pages/market/marketEditorHours.tsx",
       "pages/market/marketEditorPreview.tsx",
       "pages/market/marketEditorPricing.tsx",
-      "pages/market/marketEditorProfile.tsx",
+      /* المرحلة 1-ب (سوق Micro — أمر phase1-b-market، نفس-الـPR 25/12/2026):
+       * جزء المحرر وورقة التحديث السريع غُطيا بدليلهما المباشر
+       * (market.phase1b.silentFailures.dom.test.tsx يستوردهما — إعلان فشل
+       * الحفظ فيهما من سوق-10) فتُرفعان من هذه القائمة (نمط رفع
+       * MarketEditor في الموجة 4 نفسه). */
       "pages/market/marketEditorSheets.tsx",
       "pages/market/marketHomeWave6.tsx",
       "pages/market/marketListingParts.tsx",
       "pages/market/marketMyListingsOption.tsx",
       "pages/market/marketMyListingsParts.tsx",
-      "pages/market/marketMyListingsQuick.tsx",
       "pages/market/marketMyListingsSheets.tsx",
       /* الموجة 6 (قسم راتشة الحجم للجزء 5 — نفس-الـPR 19/12/2026): ملفا
        * الأجزاء المفصولان (أجزاء رأس M-01 وورقتا S-4/S-10) — تغطيهما
@@ -99,14 +102,12 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             k !== "pages/market/marketEditorHours.tsx" &&
             k !== "pages/market/marketEditorPreview.tsx" &&
             k !== "pages/market/marketEditorPricing.tsx" &&
-            k !== "pages/market/marketEditorProfile.tsx" &&
             k !== "pages/market/marketEditorSheets.tsx" &&
             /* الموجة 6 (أمر wave-6.md الخطوة 3 جزء 1 — نفس-الـPR 19/12/2026):
              * الورقتان الجديدتان S-04 وS-10 — مضمون الإدخال نفسه أعلاه. */
             k !== "pages/market/marketInstallInviteSheet.tsx" &&
             k !== "pages/market/marketMyListingsOption.tsx" &&
             k !== "pages/market/marketMyListingsParts.tsx" &&
-            k !== "pages/market/marketMyListingsQuick.tsx" &&
             k !== "pages/market/marketMyListingsSheets.tsx" &&
             k !== "pages/market/marketVerificationSheet.tsx" &&
             /* الموجة 6 (أمر wave-6.md الخطوة 3 جزء 4 — نفس-الـPR 19/12/2026):
