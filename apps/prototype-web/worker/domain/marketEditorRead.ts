@@ -16,6 +16,7 @@ import {
   type FullListingRow,
 } from "./marketEditorDraft.ts";
 import { readGallery } from "./marketEditorMedia.ts";
+import { readEffectiveChildren } from "./marketEditorApply.ts";
 
 /** معاينة المحرر (القراءة للتعديل): الأصل مع لقطة المراجعة فوقه إن كانت. */
 export async function readListingDraft(db: Db, listingId: string) {
@@ -27,9 +28,14 @@ export async function readListingDraft(db: Db, listingId: string) {
   const gallery = await readGallery(db, row.id);
   const { base, revision } = mergeRevision(row);
   const content = { ...base, ...revision };
-  const tiers = await readTiers(db, listingId);
-  const options = await readOptions(db, listingId);
-  const propertyValueIds = await readPropertyValueIds(db, listingId);
+  /* سوق-6 (أمر المرحلة 1-ب): الأبناء الفعّالون من readEffectiveChildren
+   * (سوق-4) لا من الجداول الحية وحدها — المحرر كان يعرض الشرائح والخيارات
+   * والخصائص القديمة ويتجاهل نسخته المعلّقة، فيعيد المورد الحفظ فوق
+   * تعديله فيضيع. */
+  const children = await readEffectiveChildren(db, listingId, revision);
+  const tiers = children.tiers;
+  const options = children.options;
+  const propertyValueIds = children.propertyValueIds;
   return {
     listing: {
       id: row.id,
@@ -136,33 +142,3 @@ function mergeRevision(row: FullListingRow): {
   return { base, revision };
 }
 
-async function readTiers(db: Db, listingId: string) {
-  const rows = await db
-    .prepare("SELECT from_qty, unit_price FROM mk_listing_tier WHERE listing_id = ? ORDER BY sort ASC")
-    .bind(listingId)
-    .all<{ from_qty: string; unit_price: string }>();
-  return rows.results.map(tier => ({ fromQty: tier.from_qty, unitPrice: tier.unit_price }));
-}
-
-async function readOptions(db: Db, listingId: string) {
-  const rows = await db
-    .prepare(
-      "SELECT name, price, min_qty, availability FROM mk_listing_option WHERE listing_id = ? ORDER BY sort ASC",
-    )
-    .bind(listingId)
-    .all<{ name: string; price: string | null; min_qty: string | null; availability: string | null }>();
-  return rows.results.map(option => ({
-    name: option.name,
-    price: option.price,
-    minQty: option.min_qty,
-    availability: option.availability,
-  }));
-}
-
-async function readPropertyValueIds(db: Db, listingId: string) {
-  const rows = await db
-    .prepare("SELECT property_value_id FROM mk_listing_property_value WHERE listing_id = ?")
-    .bind(listingId)
-    .all<{ property_value_id: number }>();
-  return rows.results.map(row => Number(row.property_value_id));
-}
