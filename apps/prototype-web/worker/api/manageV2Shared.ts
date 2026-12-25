@@ -21,11 +21,12 @@
  *  - Bodies go through the shared JSON reader (SRV-02 256 KiB cap).
  */
 import postgres from "postgres";
-import { ammanDateString } from "../clock.ts";
+import { ammanDateString, nowMs } from "../clock.ts";
 import { rawSqlOf } from "../db/db.ts";
 import { HttpError, jsonResponse, requireJsonBody } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import { applyManageOperation, type ManageOperationOutcome } from "../application/manage/operationHandler.ts";
 import { OperationRejected, type OperationPlan } from "../../../../src/domain/manage/operations/support.js";
 
@@ -107,6 +108,19 @@ export async function runPlan(sql: postgres.Sql, plan: OperationPlan): Promise<M
  * client, the JSON body, and the caller's OWN project (R-24 — the body may
  * only repeat it) with Amman today for the planner. */
 export async function projectWrite(ctx: RouteContext, auth: AuthenticatedContext) {
+  /* M-04 (المرحلة 1 — أمر المالك 25/12/2026): حارس الإدارة أول شيء قبل
+   * قراءة الجسم — تمر من هنا كل كتابات manage-v2 المفحوصة في ملفات
+   * manageV2*.ts ما عدا الإعداد (له حارسه في مساره): حساب الإدارة منفصل
+   * ولا يقوم بأي عمل تجاري، فيُرفض 403 admin_account_no_business بسطر
+   * تدقيق denied قبل أي قراءة للجسم أو للمشروع؛ القراءة والتصدير والحذف
+   * (وليس كتابة العمليات) تبقى متاحة كما كانت ليمتلك مدير قديم مشروعه
+   * القديم ويصدّره ويحذفه. */
+  await refuseAdminBusinessAction(
+    ctx.env.DB,
+    auth,
+    { action: "manage_write", objectType: "manage_project", route: "/api/manage-v2" },
+    nowMs(),
+  );
   const sql = rawSqlOf(ctx.env);
   const body = await readBody(ctx.request);
   return {

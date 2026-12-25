@@ -28,10 +28,11 @@
  *  - Bodies go through the shared JSON reader (SRV-02 256 KiB cap).
  */
 import postgres from "postgres";
-import { ammanDateString } from "../clock.ts";
+import { ammanDateString, nowMs } from "../clock.ts";
 import { rawSqlOf } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { authedRoute } from "../routes.ts";
+import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import type { ApiRouter } from "../router.ts";
 import { planOr400, projectWrite, readBody, requireProject, runPlan, toHttpError } from "./manageV2Shared.ts";
 import type { OperationPlan } from "../../../../src/domain/manage/operations/support.js";
@@ -60,6 +61,17 @@ export function registerManageV2Routes(router: ApiRouter): void {
   router.post(
     "api/manage-v2/setup",
     authedRoute(async (ctx, auth) => {
+      /* M-04 (المرحلة 1 — أمر المالك 25/12/2026): الإعداد لا يمر من
+       * projectWrite (يبني المشروع بنفسه) فحارسه هنا قبل قراءة الجسم —
+       * 403 admin_account_no_business بسطر تدقيق denied ولا يُنشأ صف
+       * project؛ المستخدم العادي لا يتأثر (اختبار لكل نقطة كتابة
+       * رئيسية في manage.v2.adminGuard.test.ts). */
+      await refuseAdminBusinessAction(
+        ctx.env.DB,
+        auth,
+        { action: "setup", objectType: "project", route: "/api/manage-v2/setup" },
+        nowMs(),
+      );
       const sql = rawSqlOf(ctx.env);
       const body = await readBody(ctx.request);
       const today = ammanDateString(Date.now());
