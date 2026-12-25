@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/primitives";
 import { useLocation, useSearch } from "wouter";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { ConnectionFailedState, SessionCheckLoading } from "@/components/network/ConnectionFailedState";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
 import { OrderRow } from "@/components/market/OrderRow";
 import { ShareSheet } from "@/components/market/MoreShareSheets";
@@ -62,7 +63,7 @@ function tabFromSearch(search: string): MyListingsTabId | null {
 export default function MarketMyListings() {
   const search = useSearch();
   const [location, navigate] = useLocation();
-  const { session, signIn } = useNetworkSession();
+  const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
   const [phase, setPhase] = useState<Phase>("loading");
   const [view, setView] = useState<MyListingsViewDto | null>(null);
   const [tab, setTab] = useState<MyListingsTabId | null>(() => tabFromSearch(search));
@@ -209,6 +210,15 @@ export default function MarketMyListings() {
     void runRowAction(row, action);
   };
 
+  /* المرحلة 1 (M-01 — أمر 25/12/2026): فحص الجلسة الفاشل ليس «غير مسجل» —
+   * شاشة الاتصال قبل فحص الدخول (فقط بلا جلسة معروفة حتى لا يضيع ما هو
+   * مفتوح)، وحالة تحميل صادقة بدل وميض بوابة الدخول أثناء الفحص. */
+  if (failed && !session.authenticated) {
+    return <ConnectionFailedState onRetry={() => void refresh()} />;
+  }
+  if (sessionLoading) {
+    return <SessionCheckLoading />;
+  }
   if (!session.authenticated) {
     return <MyListingsGuestGate onSignIn={() => signIn("/market/vendor")} />;
   }

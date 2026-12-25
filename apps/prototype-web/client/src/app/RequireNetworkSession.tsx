@@ -18,8 +18,9 @@
  */
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Button, EmptyState, Notice } from "@/components/primitives";
+import { Button, EmptyState } from "@/components/primitives";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 
 /** شاشة الدخول: زر Google + سطر الموافقة تحته — لا checkbox ولا تخزين. */
 export function NetworkSessionGate({ children }: { children: ReactNode }) {
@@ -34,18 +35,18 @@ export function NetworkSessionGate({ children }: { children: ReactNode }) {
     );
   }
 
-  /* فشل التحقق (انقطاع/خادم معطل) ليس «غير مسجّل» — إعادة محاولة صادقة. */
-  if (failed) {
+  /* فشل التحقق (انقطاع/خادم معطل) ليس «غير مسجّل» — إعادة محاولة صادقة.
+   *
+   * المرحلة 1 (M-01 خطوة 5 — أمر 25/12/2026): شاشة الفشل تظهر فقط إذا لم
+   * توجد جلسة معروفة — مستخدم دخل سابقاً يبقى داخل صفحته عند انقطاع مؤقت
+   * فلا يضيع نموذج مفتوح؛ الرد الفعلي authenticated:false وحده يعرض الدخول. */
+  if (failed && !session.authenticated) {
     return (
-      <section className="micro-page" data-testid="network-session-gate-failed">
-        <div className="micro-page-heading">
-          <h1>تعذّر التحقق من الجلسة</h1>
-        </div>
-        <Notice tone="error">تعذّر الوصول إلى الخدمة الآن — تحقق من اتصالك ثم أعد المحاولة.</Notice>
-        <Button action="secondary" onClick={() => void refresh()}>
-          إعادة المحاولة
-        </Button>
-      </section>
+      <ConnectionFailedState
+        title="تعذّر التحقق من الجلسة"
+        testId="network-session-gate-failed"
+        onRetry={() => void refresh()}
+      />
     );
   }
 

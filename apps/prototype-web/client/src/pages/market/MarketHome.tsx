@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 import { t, tf } from "@/application/market/strings";
 import {
   browseV2Facets,
@@ -55,7 +56,7 @@ const HOME_PAGE_SIZE = 20;
 
 export default function MarketHome() {
   const [location, navigate] = useLocation();
-  const { session, loading: sessionLoading, signIn } = useNetworkSession();
+  const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
   const [home, setHome] = useState<{
     categories: { id: number; nameFull: string; nameShort: string | null; icon: string | null }[];
     latest: ListingCardData[];
@@ -224,6 +225,13 @@ export default function MarketHome() {
     nameFull: node.nameFull,
     icon: node.icon,
   }));
+
+  /* المرحلة 1 (M-01 — أمر 25/12/2026): فشل فحص الجلسة ليس «وضع زائر» —
+   * شاشة الاتصال قبل أي استخدام لـauthenticated (بلا جلسة معروفة فقط).
+   * رد 503 دائم يعرضها هنا كما في كل صفحة مذكورة في الأمر. */
+  if (failed && !session.authenticated) {
+    return <ConnectionFailedState onRetry={() => void refresh()} />;
+  }
 
   return (
     <section className="micro-page market-home" data-testid="market-home">

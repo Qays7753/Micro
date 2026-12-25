@@ -5,10 +5,17 @@
  * EX-D19 (Phase B — 2026-11-14): داخل القشرة يستهلك الخطاف مزوّد الجلسة
  * القشري (جلب واحد مشترك)؛ بلا مزوّد (الاختبارات المباشرة) يحتفظ بجلب
  * المستقل كما كان. فشل التحقق يُميَّز صادقًا عن «غير مسجل» (S12/F-15).
+ *
+ * المرحلة 1 (M-01 — أمر المالك 25/12/2026): منطق الجلب صار في مكان واحد
+ * (networkSessionFetch) — لا تكرار بين هذا الخطاف والمزوّد القشري؛ إعادة
+ * محاولة عند خطأ الشبكة أو 5xx ولا إعادة عند 4xx، وعند الفشل الكامل تبقى
+ * آخر جلسة معروفة (لا كتابة authenticated:false إلا برد الخادم الفعلي أو
+ * بنجاح الخروج)، مع إعادة الفحص التلقائية في المسار المستقل أيضاً.
  */
 import { useCallback, useContext, useEffect, useState } from "react";
-import { fetchSession, signOut, startGoogleSignIn, type NetworkSession } from "@/application/network";
+import { signOut, startGoogleSignIn, type NetworkSession } from "@/application/network";
 import { NetworkSessionProviderContext, type ShellNetworkSessionState } from "@/app/NetworkSessionContext";
+import { refreshNetworkSession, useSessionRecheckWhenFailed } from "@/app/networkSessionFetch";
 
 export interface NetworkSessionState extends ShellNetworkSessionState {}
 
@@ -20,11 +27,14 @@ export function useNetworkSession(): NetworkSessionState {
 
   const refresh = useCallback(async () => {
     try {
-      setSession(await fetchSession());
-      setFailed(false);
-    } catch {
-      setSession({ authenticated: false });
-      setFailed(true);
+      const outcome = await refreshNetworkSession();
+      if (outcome.ok) {
+        setSession(outcome.session);
+        setFailed(false);
+      } else {
+        /* M-01: الفشل يُعلَّم وتبقى آخر جلسة معروفة — كما في المزوّد القشري. */
+        setFailed(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -35,10 +45,17 @@ export function useNetworkSession(): NetworkSessionState {
     void refresh();
   }, [shell, refresh]);
 
+  /* M-01 خطوة 4 في المسار المستقل فقط — داخل القشرة يملكها المزوّد. */
+  useSessionRecheckWhenFailed(shell === null ? failed : false, refresh);
+
   const signIn = useCallback((returnTo: string) => startGoogleSignIn(returnTo), []);
   const signOutAndRefresh = useCallback(async () => {
     try {
       await signOut();
+      /* M-01: نجاح الخروج حقيقة قاطعة من الخادم — الدخول يسقط فوراً حتى
+       * لو فشل فحص الجلسة بعده (كما في المزوّد القشري). */
+      setSession({ authenticated: false });
+      setFailed(false);
     } finally {
       if (shell !== null) await shell.refresh();
       else await refresh();

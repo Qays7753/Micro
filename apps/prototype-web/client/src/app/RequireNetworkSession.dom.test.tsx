@@ -102,9 +102,11 @@ describe("NetworkSessionGate — الحالات الصادقة الأربع", ()
   });
 
   it("فشل التحقق ليس «غير مسجّل»: إعادة محاولة صادقة بلا زر دخول، ثم النجاح يرسم الطفل", async () => {
+    /* M-01: منطق المكان الواحد يعيد المحاولة مرتين (500+1500مللي) قبل
+     * إعلان الفشل — مهلة الانتظار هنا تسع الإعادتين (نحو ثانيتين). */
     networkMock.sessionResponse = Promise.reject(new TypeError("network down"));
     render(<GatedProbe />);
-    expect(await screen.findByTestId("network-session-gate-failed")).toBeTruthy();
+    expect(await screen.findByTestId("network-session-gate-failed", {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("تعذّر الوصول إلى الخدمة الآن");
     expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "الدخول عبر Google" })).toBeNull();

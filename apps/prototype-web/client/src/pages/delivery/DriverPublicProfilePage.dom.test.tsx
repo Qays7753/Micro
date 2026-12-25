@@ -27,8 +27,16 @@ const serviceMocks = vi.hoisted(() => ({
   projects: vi.fn(),
 }));
 
+/* المرحلة 1 (M-01 — أمر 25/12/2026): الصفحة تستهلك الخطاف القشري بدل
+ * fetchSession المباشر — المحاكاة انتقلت إلى الخطاف نفسه كما يأمر الأمر
+ * (بمحاكاة الخطاف بلا إضعاف توكيدات). */
 const sessionMocks = vi.hoisted(() => ({
-  session: vi.fn(),
+  state: {
+    session: { authenticated: false } as { authenticated: boolean },
+    loading: false,
+    failed: false,
+    refresh: vi.fn(async () => {}),
+  },
 }));
 
 vi.mock("@/application/delivery", async importOriginal => {
@@ -41,13 +49,9 @@ vi.mock("@/application/delivery", async importOriginal => {
   };
 });
 
-vi.mock("@/application/network", async importOriginal => {
-  const actual = await importOriginal<typeof import("@/application/network")>();
-  return {
-    ...actual,
-    fetchSession: sessionMocks.session,
-  };
-});
+vi.mock("@/app/useNetworkSession", () => ({
+  useNetworkSession: () => sessionMocks.state,
+}));
 
 const profile = (overrides: Record<string, unknown> = {}) => ({
   driverProfileId: "d1",
@@ -93,13 +97,16 @@ const profile = (overrides: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   wouterMocks.search = "";
+  sessionMocks.state.session = { authenticated: false };
+  sessionMocks.state.loading = false;
+  sessionMocks.state.failed = false;
 });
 
 afterEach(() => cleanup());
 
 describe("O-04/V-02 ملف السائق", () => {
   it("الزائر: سمعة صفر صادقة وبوابة الهاتف ورابط المشاركة، والأسعار واليوم الكامل", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.profile.mockResolvedValue({ profile: profile() });
     render(<DriverPublicProfilePage driverProfileId="d1" />);
@@ -123,7 +130,7 @@ describe("O-04/V-02 ملف السائق", () => {
   });
 
   it("الزائر يضغط «احجز توصيلاً» فيذهب لبوابة الدخول V-03", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.profile.mockResolvedValue({ profile: profile() });
     render(<DriverPublicProfilePage driverProfileId="d1" />);
@@ -133,7 +140,7 @@ describe("O-04/V-02 ملف السائق", () => {
   });
 
   it("المسجل: هاتف الاتصال وواتساب وزر الحجز يفتح نموذج O-05 بالمشروع", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    sessionMocks.state.session = { authenticated: true };
     serviceMocks.projects.mockResolvedValue([
       { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
     ]);
@@ -148,7 +155,7 @@ describe("O-04/V-02 ملف السائق", () => {
 
   it("أمر ما قبل الإطلاق 3.2 (SYS-10): مشروع الرحلة الواصل من الدليل يُحترم — الحجز عليه لا على الأول", async () => {
     wouterMocks.search = "?project=p2";
-    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    sessionMocks.state.session = { authenticated: true };
     serviceMocks.projects.mockResolvedValue([
       { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
       { id: "p2", name: "مشروع المتجر", ordinal: 2, manageEnabled: false, createdAt: 2 },
@@ -166,7 +173,7 @@ describe("O-04/V-02 ملف السائق", () => {
   });
 
   it("السائق الموقف: شريط «لا يستقبل … طلبات الآن» وزر الحجز معطل بنصه", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: true });
+    sessionMocks.state.session = { authenticated: true };
     serviceMocks.projects.mockResolvedValue([
       { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
     ]);
@@ -179,7 +186,7 @@ describe("O-04/V-02 ملف السائق", () => {
   });
 
   it("غير المتاح: حالة «هذا السائق غير متاح الآن» وزر «اعرض سائقين آخرين» (قرار 14)", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.profile.mockResolvedValue({ profile: profile({ availability: "unavailable" }) });
     render(<DriverPublicProfilePage driverProfileId="d1" />);
@@ -189,7 +196,7 @@ describe("O-04/V-02 ملف السائق", () => {
   });
 
   it("الرابط المشارك /d/{رقم}: يحل الرقم عبر الخادم ثم يعرض الملف نفسه", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.entry.mockResolvedValue({ profile: profile() });
     serviceMocks.profile.mockResolvedValue({ profile: profile() });
@@ -199,7 +206,7 @@ describe("O-04/V-02 ملف السائق", () => {
   });
 
   it("الرابط المشارك برقم غير موجود: «لم نجد هذا السائق.» الصادقة", async () => {
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.entry.mockRejectedValue(new Error("not found"));
     render(<SharedDriverEntryPage driverNo="9999" />);
     await waitFor(() => expect(screen.getByTestId("v02-notfound")).toBeTruthy());
@@ -211,7 +218,7 @@ describe("O-04/V-02 ملف السائق", () => {
   it("«شارك ملفك» يفتح مشاركة الجهاز برابط ‎/d/1042", async () => {
     const share = vi.fn<(data?: ShareData) => Promise<void>>().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "share", { configurable: true, value: share });
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.profile.mockResolvedValue({ profile: profile() });
     render(<DriverPublicProfilePage driverProfileId="d1" />);
@@ -229,7 +236,7 @@ describe("O-04/V-02 ملف السائق", () => {
     Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
     const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
-    sessionMocks.session.mockResolvedValue({ authenticated: false });
+    sessionMocks.state.session = { authenticated: false };
     serviceMocks.projects.mockResolvedValue([]);
     serviceMocks.profile.mockResolvedValue({ profile: profile() });
     render(<DriverPublicProfilePage driverProfileId="d1" />);
@@ -238,5 +245,44 @@ describe("O-04/V-02 ملف السائق", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/d/1042`));
     await waitFor(() => expect(screen.getByText("تم نسخ رابط الملف.")).toBeTruthy());
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  });
+});
+
+/* ─── المرحلة 1 (M-01 — أمر 25/12/2026): فشل فحص الجلسة ─────────── */
+
+describe("M-01 — فشل فحص الجلسة في ملف السائق العام", () => {
+  it("فشل الفحص بلا جلسة معروفة: «تعذّر الاتصال» مع زر إعادة المحاولة — لا ملف ولا حالة notfound", async () => {
+    sessionMocks.state.failed = true;
+    sessionMocks.state.session = { authenticated: false };
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    serviceMocks.projects.mockResolvedValue([]);
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    expect(screen.getByTestId("network-connection-failed")).toBeTruthy();
+    expect(screen.getByText("تعذّر الاتصال")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeTruthy();
+    expect(screen.queryByTestId("v02-notfound")).toBeNull();
+    expect(screen.queryByTestId("v2-public-profile-loading")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
+    expect(sessionMocks.state.refresh).toHaveBeenCalled();
+  });
+
+  it("فشل الفحص مع جلسة معروفة: الملف يبقى كما هو — لا شاشة اتصال", async () => {
+    sessionMocks.state.failed = true;
+    sessionMocks.state.session = { authenticated: true };
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    serviceMocks.projects.mockResolvedValue([]);
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByText("أحمد الخطيب")).toBeTruthy());
+    expect(screen.queryByTestId("network-connection-failed")).toBeNull();
+  });
+
+  it("فشل قراءة المشاريع لا يحول الداخل إلى زائر (فصل خطأ المشاريع عن حالة الدخول)", async () => {
+    sessionMocks.state.session = { authenticated: true };
+    serviceMocks.profile.mockResolvedValue({ profile: profile() });
+    serviceMocks.projects.mockRejectedValue(new Error("projects down"));
+    render(<DriverPublicProfilePage driverProfileId="d1" />);
+    await waitFor(() => expect(screen.getByText("أحمد الخطيب")).toBeTruthy());
+    expect(screen.queryByTestId("network-connection-failed")).toBeNull();
+    expect(serviceMocks.profile).toHaveBeenCalledWith("d1", null);
   });
 });

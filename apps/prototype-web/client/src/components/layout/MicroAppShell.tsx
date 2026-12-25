@@ -74,7 +74,7 @@ function ShellContent({ location, children }: { location: string; children: Reac
   const requestNavigation = useUnsavedChangesNavigation();
   /* EX-D19/EX-D21 (Phase B): جلسة قشرية واحدة تخدم القشرة — بند بوابة
    * السائق لحاملي الدور، ومدخل Ask Micro داخل ترويسة السائق المستقلة. */
-  const { session, loading: sessionLoading } = useNetworkSession();
+  const { session, loading: sessionLoading, failed } = useNetworkSession();
   const hasDriverRole = Boolean(session.driver);
   /* NAV-001/R1-15 (أمر المالك 2026-11-14 — Workstream A): مقاعد المالية
    * والطلبات وجهات المالك وحده — تُخفى عن الضيف غير الموثق الذي لا مشروع
@@ -100,7 +100,9 @@ function ShellContent({ location, children }: { location: string; children: Reac
       active = false;
     };
   }, [profiles, dataVersion]);
-  const isGuest = hasLocalProject === false && !sessionLoading && session.authenticated === false;
+  /* المرحلة 1 (M-01 — أمر 25/12/2026): الفحص الفاشل ليس «ضيفاً» — أثناء
+   * فشل التحقق لا تُخفى مقاعد المالية والطلبات عن مستخدم قد يكون داخلاً. */
+  const isGuest = hasLocalProject === false && !sessionLoading && !failed && session.authenticated === false;
   const navItems = isGuest
     ? primaryNavigation.filter(item => item.href !== "/manage/finance" && item.href !== "/orders")
     : primaryNavigation;

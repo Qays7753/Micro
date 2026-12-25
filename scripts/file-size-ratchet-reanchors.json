@@ -20549,6 +20549,101 @@
         "trigger": "إكمال §2.7 «يحتاجك» في قراءة مواعيد الدفع",
         "ocRef": "DOC-046"
       }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-microappshell-failed-not-guest",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 200,
+        "band": "NORMAL"
+      },
+      "reason": "M-01 (المرحلة 1-أ): isGuest يقرأ failed من الخطاف القشري فلا تُخفى مقاعد المالية والطلبات عن مستخدم داخلاً أثناء فشل التحقق (+2 أسطر: قراءة failed من التفكيك وتقسيم شرط isGuest).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 (الصفحات التي لا تميّز الفشل: الإطار العام MicroAppShell.tsx)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-delivery-directory-hook",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/pages/delivery/DeliveryDirectoryPage.tsx",
+      "from": {
+        "nbLoc": 407,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 420,
+        "band": "WATCH"
+      },
+      "reason": "M-01 (المرحلة 1-أ): استبدال fetchSession المباشر بالخطاف القشري useNetworkSession مع فصل خطأ المشاريع عن حالة الدخول وبوابة «تعذّر الاتصال» قبل فحص authenticated (+12 سطراً بينها تعليقات التوثيق).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 خطوة 7 (DeliveryDirectoryPage)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-driver-public-profile-hook",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverPublicProfilePage.tsx",
+      "from": {
+        "nbLoc": 257,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 300,
+        "band": "NORMAL"
+      },
+      "reason": "M-01 (المرحلة 1-أ): استبدال fetchSession المباشر بالخطاف القشري مع فصل خطأ المشاريع عن حالة الدخول وبوابة «تعذّر الاتصال» (+10 أسطر بينها تعليقات التوثيق).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 خطوة 7 (DriverPublicProfilePage)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-market-listing-connection-gate",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/pages/market/MarketListing.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "reason": "M-01 (المرحلة 1-أ): بوابة «تعذّر الاتصال» قبل أي استخدام لـauthenticated (failed بلا جلسة معروفة) — الصفحة تدخل شريط WATCH بفعل إصلاح الأمر (+7 أسطر).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 (صفحات السوق المذكورة: MarketListing)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — دخول الشريط موثق في نفس الـPR لا تصعيد صامت",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-m01-2026-12-25-market-my-listings-connection-gate",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "reason": "M-01 (المرحلة 1-أ): بوابة «تعذّر الاتصال» قبل فحص الدخول + فحص loading (كان لا يُقرأ) لمنع وميض بوابة الدخول — الصفحة تدخل شريط WATCH بفعل إصلاح الأمر (+10 أسطر).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-01 خطوة 6 (MarketMyListings وقراءة loading)",
+        "trigger": "تنفيذ بند M-01 من الأمر نفسه — دخول الشريط موثق في نفس الـPR لا تصعيد صامت",
+        "ocRef": "DOC-047"
+      }
     }
   ]
 }

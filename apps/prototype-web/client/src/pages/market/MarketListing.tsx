@@ -27,6 +27,7 @@ import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 import { Button, EmptyState } from "@/components/primitives";
 import {
   Gallery,
@@ -90,7 +91,7 @@ export default function MarketListing() {
    * بسطر «للمعاينة فقط.» بدل شريط المالك. */
   const searchParams = useSearch();
   const preview = isOwnerPreview(searchParams);
-  const { session, signIn } = useNetworkSession();
+  const { session, failed, refresh, signIn } = useNetworkSession();
   const [state, setState] = useState<DetailState>({ kind: "loading" });
   const [similar, setSimilar] = useState<BrowseListingCardDto[]>([]);
   const [saved, setSaved] = useState(false);
@@ -173,6 +174,13 @@ export default function MarketListing() {
       .then(body => setSaved(body.saved))
       .catch(() => undefined);
   }, [session, state, id]);
+
+  /* المرحلة 1 (M-01 — أمر 25/12/2026): فشل فحص الجلسة ليس «وضع زائر» —
+   * شاشة الاتصال قبل أي استخدام لـauthenticated (بلا جلسة معروفة فقط)
+   * بدل تحميل التفاصيل العامة لمن قد يكون مسجلاً. */
+  if (failed && !session.authenticated) {
+    return <ConnectionFailedState onRetry={() => void refresh()} />;
+  }
 
   if (state.kind === "loading") {
     return (

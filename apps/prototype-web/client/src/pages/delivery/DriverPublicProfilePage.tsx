@@ -15,7 +15,8 @@ import { shareDriverProfile } from "@/application/delivery";
 import { deliveryMoneyText } from "@/components/delivery/Money";
 import { fetchDriverEntry, fetchDriverProfile } from "@/application/delivery";
 import { fetchDeliveryV2Projects } from "@/application/delivery";
-import { fetchSession } from "@/application/network";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 import type { DeliveryV2DriverPublicProfile as DriverPublicProfile } from "@/application/delivery";
 
 /**
@@ -58,24 +59,28 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
   const projectParam = new URLSearchParams(useSearch()).get("project") ?? "";
   const [phase, setPhase] = useState<"loading" | "error" | "ready" | "notfound">("loading");
   const [profile, setProfile] = useState<DriverPublicProfile | null>(null);
-  const [authed, setAuthed] = useState(false);
   const [projectId, setProjectId] = useState<string | null>(null);
   /* 6.2 (SYS-94): تأكيد النسخ الاحتياطي أو الفشل الصادق لمشاركة الملف. */
   const [shareNote, setShareNote] = useState<"copied" | "failed" | null>(null);
+  /* المرحلة 1 (M-01 — أمر 25/12/2026): حالة الدخول من الخطاف القشري بدل
+   * fetchSession المباشر — فشل الفحص يُميّز عن الخروج، وفشل قراءة المشاريع
+   * لم يعد يكتب authed=false (كان يُظهر الداخل زائراً). */
+  const { session, failed, refresh } = useNetworkSession();
+  const authed = session.authenticated === true;
 
   useEffect(() => {
-    fetchSession()
-      .then(session => {
-        setAuthed(session.authenticated);
-        return fetchDeliveryV2Projects();
-      })
+    fetchDeliveryV2Projects()
       .then(projects => {
         /* أمر ما قبل الإطلاق 3.2: المشروع الواصل عبر الرحلة إن كان لمتصل
          * التطبيق فعلًا، وإلا الأول كما كان. */
         const fromUrl = projectParam.length > 0 ? projects.find(p => p.id === projectParam) : undefined;
         setProjectId(fromUrl !== undefined ? fromUrl.id : projects.length > 0 ? projects[0].id : null);
       })
-      .catch(() => setAuthed(false));
+      .catch(() => {
+        /* M-01: فشل المشاريع لا يمس حالة الدخول — الملف العام يبقى بلا
+         * سياق مشروع كما كان مسار الزائر المرفوض. */
+        setProjectId(null);
+      });
   }, [projectParam]);
 
   useEffect(() => {
@@ -91,6 +96,12 @@ export function DriverPublicProfilePage({ driverProfileId }: { driverProfileId?:
       })
       .catch(() => setPhase("notfound"));
   }, [driverProfileId, projectId]);
+
+  /* المرحلة 1 (M-01 — أمر 25/12/2026): فشل فحص الجلسة ليس «زائراً» — شاشة
+   * الاتصال قبل أي استخدام لـauthenticated (بلا جلسة معروفة فقط). */
+  if (failed && !session.authenticated) {
+    return <ConnectionFailedState onRetry={() => void refresh()} />;
+  }
 
   /* 6.6 (SYS-46): مكوّن التحميل الواحد — role=status ونص ظاهر (كان null). */
   if (phase === "loading")

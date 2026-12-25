@@ -6,9 +6,17 @@
  *
  * فشل الجلب يُميَّز صادقًا (failed=true) عن «غير مسجل» — انقطاع الشبكة لا
  * يتحول إلى «تحتاج تسجيل الدخول» (S12/F-15). لا يُخزن أي شيء محليًا.
+ *
+ * المرحلة 1 (M-01 — أمر المالك 25/12/2026): منطق الجلب صار في مكان واحد
+ * (networkSessionFetch) — إعادة محاولة عند خطأ الشبكة أو 5xx (مرتين: بعد
+ * نصف ثانية ثم ثانية ونصف) ولا إعادة عند 4xx؛ وعند الفشل الكامل تبقى آخر
+ * جلسة معروفة كما هي (لا تُكتب authenticated:false إلا برد الخادم الفعلي
+ * أو بنجاح الخروج)، مع إعادة فحص تلقائية عند عودة الاتصال أو عودة
+ * المستخدم إلى التطبيق ما دام الفحص الأخير فاشلاً.
  */
 import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { fetchSession, signOut, startGoogleSignIn, type NetworkSession } from "@/application/network";
+import { signOut, startGoogleSignIn, type NetworkSession } from "@/application/network";
+import { refreshNetworkSession, useSessionRecheckWhenFailed } from "@/app/networkSessionFetch";
 
 export interface ShellNetworkSessionState {
   loading: boolean;
@@ -31,11 +39,15 @@ export function NetworkSessionProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      setSession(await fetchSession());
-      setFailed(false);
-    } catch {
-      setSession({ authenticated: false });
-      setFailed(true);
+      const outcome = await refreshNetworkSession();
+      if (outcome.ok) {
+        setSession(outcome.session);
+        setFailed(false);
+      } else {
+        /* M-01: الفشل يُعلَّم ولا يُمس آخر جلسة معروفة — الخروج من الدخول
+         * لا يكون إلا برد الخادم الفعلي (outcome.ok أعلاه) أو بنجاح الخروج. */
+        setFailed(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -45,11 +57,17 @@ export function NetworkSessionProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  useSessionRecheckWhenFailed(failed, refresh);
+
   const signIn = useCallback((returnTo: string) => startGoogleSignIn(returnTo), []);
 
   const signOutAndRefresh = useCallback(async () => {
     try {
       await signOut();
+      /* M-01: نجاح الخروج حقيقة قاطعة من الخادم — الدخول يسقط فوراً حتى
+       * لو فشل فحص الجلسة بعده (الأمر: تسجيل الخروج الناجح يُخرج فعلاً). */
+      setSession({ authenticated: false });
+      setFailed(false);
     } finally {
       await refresh();
     }
