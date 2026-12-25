@@ -15,11 +15,13 @@ export type VerificationDocType = "commercial_registry" | "trade_license";
 
 /** POST /api/media?purpose=market_vendor_document — رفع صورة الوثيقة. */
 export async function uploadVendorDocument(bytes: Blob, contentType: string): Promise<{ mediaId: string }> {
+  /* سوق-1 (أمر المرحلة 1-ب): ترويسة x-micro-api — الرفع كتابة تحويلية
+   * يرفضها حارس CSRF الخادمي بلاها (403 missing_api_header). */
   const response = await fetch("/api/media?purpose=market_vendor_document", {
     method: "POST",
-    headers: { "content-type": contentType },
-    body: bytes,
     credentials: "same-origin",
+    headers: { "content-type": contentType, "x-micro-api": "1" },
+    body: bytes,
   });
   if (!response.ok) {
     throw new Error(`vendor_document_upload_failed:${response.status}`);

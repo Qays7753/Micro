@@ -60,12 +60,18 @@ export class MyListingsApiError extends Error {
 }
 
 async function myListingsFetch<T>(path: string, init: RequestInit, idempotency: boolean): Promise<T> {
+  /* سوق-1 (أمر المرحلة 1-ب): ترويسة حارس CSRF الخادمي x-micro-api في كل
+   * فعل من «إعلاناتي» (أكّد التوفر، التحديث السريع، أوقف، أعد الإظهار،
+   * أعد النشر، احذف) — كانت غائبة فتعود 403 missing_api_header صامتة.
+   * التحويل إلى MyListingsApiError باقٍ كما يعتمد عليه محرر الصفحة. */
   const response = await fetch(path, {
     ...init,
+    credentials: "same-origin",
     headers: {
       ...(init.body === undefined ? {} : { "content-type": "application/json" }),
       ...(init.headers ?? {}),
       ...(idempotency ? { "idempotency-key": newIdempotencyKey() } : {}),
+      "x-micro-api": "1",
     },
   });
   if (!response.ok) {

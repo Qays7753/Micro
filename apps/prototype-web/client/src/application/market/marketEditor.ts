@@ -167,12 +167,17 @@ function throwEditorApiError(status: number, body: unknown): never {
 }
 
 async function editorFetch<T>(path: string, init: RequestInit, idempotency: boolean): Promise<T> {
+  /* سوق-1 (أمر المرحلة 1-ب): ترويسة حارس CSRF الخادمي x-micro-api في كل
+   * كتابة المحرر — كانت غائبة فيعود الخادم 403 missing_api_header بلا أي
+   * رسالة على الشاشة. الترويسة آخر المداخل كي لا يستطيع استدعاءٌ إلغاءها. */
   const response = await fetch(path, {
     ...init,
+    credentials: "same-origin",
     headers: {
       ...(init.body === undefined ? {} : { "content-type": "application/json" }),
       ...(init.headers ?? {}),
       ...(idempotency ? { "idempotency-key": newIdempotencyKey() } : {}),
+      "x-micro-api": "1",
     },
   });
   if (!response.ok) {
@@ -249,9 +254,11 @@ export function reorderListingPhotos(id: string, order: string[]): Promise<{ gal
 
 /** رفع بايتات الصورة عبر مسار الوسائط القائم (النوع والحجم في الخادم). */
 export async function uploadEditorImage(bytes: Blob, contentType: string): Promise<{ mediaId: string }> {
+  /* سوق-1: نفس ترويسة الكتابة وsame-origin — الرفع كتابة تحويلية أيضاً. */
   const response = await fetch("/api/media?purpose=market_listing_media", {
     method: "POST",
-    headers: { "content-type": contentType },
+    credentials: "same-origin",
+    headers: { "content-type": contentType, "x-micro-api": "1" },
     body: bytes,
   });
   if (!response.ok) {
