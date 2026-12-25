@@ -20758,6 +20758,25 @@
         "trigger": "تنفيذ بندي خ2 وخ3 من الأمر نفسه",
         "ocRef": "DOC-047"
       }
+    },
+    {
+      "id": "phase1a-station-2026-12-25-bundle-surfaces-baseline-provenance",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 150,
+        "band": "NORMAL"
+      },
+      "reason": "المحطة الختامية (المرحلة 1-أ، DOC-047): إعادة إرساء أسطح الحزمة بقياس مباشر (بناء محلي + بناء هوية 40-hex محاكية — نمط DOC-046 نفسه) لطبقة عميل الجلسة (M-01) وبيت الجلسة الجديد (خ2/خ3) — النمو كله نص الإثبات الموثق (anchored.method للبيئات الثلاث + مدخل notes مؤرخ)، لا كود ولا منطق؛ القيم المقيسة صغيرة خام 1,239,395→1,235,892 وgzip 376,671→375,908 وswRuntime 32,846→32,778 وprecacheEntryCount 224→223 كلها مكاسب مقلوقة، والمخزن المسبق 2,321,042→2,325,189 محلي (+90 لبيئتي CI) نمو مقصود موثق.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — المحطة الختامية (pnpm check كامل قبل التسليم)",
+        "trigger": "إعادة إرساء أسطح الحزمة المطلوبة ببروتوكول الحارس نفسه (نمو مقصود بقياس مباشر)",
+        "ocRef": "DOC-047"
+      }
     }
   ]
 }
