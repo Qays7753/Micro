@@ -20663,6 +20663,44 @@
         "trigger": "تنفيذ بند M-03 من الأمر نفسه — النمو موثق في نفس الـPR",
         "ocRef": "DOC-047"
       }
+    },
+    {
+      "id": "phase1a-kh1-2026-12-25-auth-signout-push-endpoint",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 587,
+        "band": "WATCH"
+      },
+      "reason": "خ1 (المرحلة 1-أ): signOut يقرأ endpoint الاختياري عبر الباب المقيد ويحذف اشتراك الحساب والجهاز قبل إبطال الجلسة، وsignout-all يحذف كل اشتراكات الحساب — فوق إرساء M-03 في نفس الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند خ1 (الخادم /api/auth/signout وsignout-all)",
+        "trigger": "تنفيذ بند خ1 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
+    },
+    {
+      "id": "phase1a-kh1-2026-12-25-webpush-endpoint-transfer",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/worker/webPush.ts",
+      "from": {
+        "nbLoc": 452,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 465,
+        "band": "WATCH"
+      },
+      "reason": "خ1 (المرحلة 1-أ): تسجيل endpoint لحساب يحذفه من أي حساب آخر أولاً (الهاتف المشترك لا يستلم إشعارات حسابين) + deleteAllPushSubscriptions لـsignout-all.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند خ1 (registerPushSubscription وdeleteAllPushSubscriptions)",
+        "trigger": "تنفيذ بند خ1 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
     }
   ]
 }
