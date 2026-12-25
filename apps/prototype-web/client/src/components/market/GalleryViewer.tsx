@@ -52,6 +52,11 @@ export function GalleryViewer({ open, images, initialIndex, title, onClose, test
   }, [open]);
 
   const start = Math.max(0, Math.min(initialIndex, images.length - 1));
+  /* سوق-25 (أمر المرحلة 1-ب): الحوار لا يُرسم إلا مفتوحاً — بعد كل
+   * الخطافات وقبل الرسم الأخير؛ قبله كانت الطبقة السوداء تغطي صفحة
+   * الإعلان دائماً للزائر والمسجّل، بصورة أو بدونها، وزر الإغلاق لا
+   * يغيّر open إلا بعد أن يكون الحوار قد غطى الصفحة أصلاً. */
+  if (!open) return null;
   return (
     <div className="market-viewer" role="dialog" aria-modal="true" data-testid={testId ?? "market-viewer"}>
       <button
