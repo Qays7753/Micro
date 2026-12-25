@@ -21,6 +21,10 @@ export interface NetworkSession {
   identity?: { email: string; displayName: string };
   isAdmin?: boolean;
   workspaces?: NetworkWorkspace[];
+  /** M-03 (المرحلة 1 — أمر 25/12/2026): قراءة الدور تعذّرت خادمياً — الحقل
+   * المقابل غائب من الرد (غيابه هنا يعني «غير معروف»، وnull في الحقل نفسه
+   * تعني «لا دور») — تُعرض «غير متاح الآن» بلا زر إضافة دور. */
+  rolesUnavailable?: ("vendor" | "driver" | "workspaces")[];
   vendor?: { status: string; supplierProfileId: string } | null;
   driver?: {
     status: string;

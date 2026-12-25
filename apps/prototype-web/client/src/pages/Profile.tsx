@@ -287,6 +287,11 @@ export default function Profile() {
                 vendorStatus={session.vendor?.status ?? null}
                 driverStatus={session.driver?.status ?? null}
                 hasProject={(session.workspaces?.length ?? 0) > 0}
+                /* M-03 (المرحلة 1): الأدوار المتعذر معرفتها خادمياً تُعرض
+                 * «غير متاح الآن» بلا زر إضافة — الغائب ≠ اللا شيء. */
+                vendorUnavailable={session.rolesUnavailable?.includes("vendor") ?? false}
+                driverUnavailable={session.rolesUnavailable?.includes("driver") ?? false}
+                projectUnavailable={session.rolesUnavailable?.includes("workspaces") ?? false}
                 onChanged={() => void refresh()}
               />
               {/* أمر ما قبل الإطلاق 6.4 (SYS-51): مدخل لوحة الإدارة في الحساب —

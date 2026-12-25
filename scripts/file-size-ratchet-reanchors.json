@@ -20644,6 +20644,25 @@
         "trigger": "تنفيذ بند M-01 من الأمر نفسه — دخول الشريط موثق في نفس الـPR لا تصعيد صامت",
         "ocRef": "DOC-047"
       }
+    },
+    {
+      "id": "phase1a-m03-2026-12-25-auth-sessioninfo-role-isolation",
+      "date": "2026-12-25",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 554,
+        "band": "WATCH"
+      },
+      "reason": "M-03 (المرحلة 1-أ): عزل قراءات الأدوار الثلاث في sessionInfo بمعالجة خطأ مستقلة لكل قراءة مع حقل rolesUnavailable وإخفاء الحقل المتعذر (لا driver:null عند الفشل) — نمو موثق بتعليقات الأمر.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-a-general-2026-12-25.md — بند M-03 (sessionInfo في worker/api/auth.ts:97-99)",
+        "trigger": "تنفيذ بند M-03 من الأمر نفسه — النمو موثق في نفس الـPR",
+        "ocRef": "DOC-047"
+      }
     }
   ]
 }

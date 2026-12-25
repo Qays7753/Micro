@@ -90,25 +90,65 @@ export async function health(env: RuntimeEnv<Env>): Promise<Response> {
   });
 }
 
-/** GET /api/auth/session — current identity + server-derived capabilities. */
+/** GET /api/auth/session — current identity + server-derived capabilities.
+ *
+ * المرحلة 1 (M-03 — أمر المالك 25/12/2026): كل قراءة دور (vendor/driver/
+ * workspaces) بمعالجة خطأ مستقلة — عطل جدول واحد (مثل تعطيل جدول السائق)
+ * لم يعد يُسقط فحص الجلسة كله بخطأ 500 (كان يُظهر المستخدم خارجاً). فشل
+ * resolveSession نفسه يبقى فوقها خطأً حقيقياً 5xx. القراءة المعطلة يحذف
+ * حقلها من الرد (لا ترجع driver:null عند الفشل — فمعناها «ليس سائقاً»)
+ * وتُدرج في rolesUnavailable ويُسجَّل الخطأ في سجل الخادم بلا بيانات شخصية
+ * (اسم الخطأ فقط — نمط scheduledRun). */
 export async function sessionInfo(db: Db, request: Request): Promise<Response> {
   const auth = await resolveSession(db, cookieToken(request), nowMs());
   if (!auth) return jsonResponse({ authenticated: false });
-  const vendor = await vendorStatus(db, auth.identityId);
-  const driver = await driverStatus(db, auth.identityId, nowMs());
-  const workspaces = await listWorkspaceMemberships(db, auth.identityId);
-  return jsonResponse({
+
+  const rolesUnavailable: ("vendor" | "driver" | "workspaces")[] = [];
+  const logRoleFailure = (role: string, error: unknown) => {
+    rolesUnavailable.push(role as "vendor" | "driver" | "workspaces");
+    console.error(
+      `session role read failed role=${role} error=${error instanceof Error ? error.name : "unknown"}`,
+    );
+  };
+
+  /* القراءات الثلاث متسلسلة أصلاً؛ تُنفَّذ بالتوازي الآن داخل معالجاتها
+   * المستقلة — النجاح الكامل يبقي الرد كما كان حرفياً. */
+  const [vendor, driver, workspaces] = await Promise.all([
+    vendorStatus(db, auth.identityId).catch((error: unknown) => {
+      logRoleFailure("vendor", error);
+      return null;
+    }),
+    driverStatus(db, auth.identityId, nowMs()).catch((error: unknown) => {
+      logRoleFailure("driver", error);
+      return null;
+    }),
+    listWorkspaceMemberships(db, auth.identityId).catch((error: unknown) => {
+      logRoleFailure("workspaces", error);
+      return [];
+    }),
+  ]);
+
+  const body: Record<string, unknown> = {
     authenticated: true,
     identity: { email: auth.email, displayName: auth.displayName },
     isAdmin: auth.isAdmin,
-    workspaces: workspaces.map(w => ({
+  };
+  /* الحقل المحذوف عند تعذر قراءته ≠ القيمة null (التي تعني «لا دور»):
+   * العميل يميز بين «ليس سائقاً» (driver:null) و«تعذّر معرفة السائق»
+   * (الحقل غائب وrolesUnavailable يضمه). */
+  if (!rolesUnavailable.includes("workspaces")) {
+    body.workspaces = workspaces.map(w => ({
       id: w.workspaceId,
       displayName: w.displayName,
       role: w.role,
       capabilities: { market: w.marketEnabled, delivery: w.deliveryEnabled },
-    })),
-    vendor: vendor ? { status: vendor.status, supplierProfileId: vendor.supplierProfileId } : null,
-    driver: driver
+    }));
+  }
+  if (!rolesUnavailable.includes("vendor")) {
+    body.vendor = vendor ? { status: vendor.status, supplierProfileId: vendor.supplierProfileId } : null;
+  }
+  if (!rolesUnavailable.includes("driver")) {
+    body.driver = driver
       ? {
           status: driver.profileStatus,
           eligibleForNewWork: driver.eligibleForNewWork,
@@ -116,8 +156,12 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
           evidenceValid: driver.requiredEvidenceValid,
           vehicleApproved: driver.vehicleApproved,
         }
-      : null,
-  });
+      : null;
+  }
+  if (rolesUnavailable.length > 0) {
+    body.rolesUnavailable = rolesUnavailable;
+  }
+  return jsonResponse(body);
 }
 
 /** GET /api/auth/google/start?returnTo=... — begin the OIDC flow. */

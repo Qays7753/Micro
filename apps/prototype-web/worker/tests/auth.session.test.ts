@@ -301,3 +301,53 @@ describe("foundation: admin settings and guest abuse limits", () => {
     expect((await guestGet()).status).toBe(200);
   });
 });
+
+/* ─── المرحلة 1 (M-03 — أمر المالك 25/12/2026): عزل قراءات الأدوار ── */
+
+describe("M-03: one broken role read must not drop the whole session check", () => {
+  it('disabling the driver table alone: 200 + authenticated + rolesUnavailable:["driver"] and NO driver field', async () => {
+    const user = await signInAs(worker, { sub: "sub-p1a-m03", email: "p1a-m03@example.test" });
+    const db = await rawDb(worker);
+    /* إعادة إنتاج عطل المالك: تعطيل قراءة السائق وحدها (إخفاء الجدول
+     * بإعادة تسميته في قاعدة الاختبار المعزولة لهذا الملف) — كان يرد 500
+     * فيسقط الفحص كله. إعادة التسمية بدل الإسقاط تعيد الجدول كما هو حرفياً. */
+    await db.prepare("ALTER TABLE driver_profile RENAME TO driver_profile_m03_broken").run();
+    try {
+      const response = await apiGet(worker, user.cookieHeader, "/api/auth/session");
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as {
+        authenticated: boolean;
+        identity?: { email: string };
+        rolesUnavailable?: string[];
+        driver?: unknown;
+        vendor?: unknown;
+        workspaces?: unknown;
+      };
+      expect(body.authenticated).toBe(true);
+      expect(body.identity?.email).toBe("p1a-m03@example.test");
+      expect(body.rolesUnavailable).toEqual(["driver"]);
+      /* لا ترجع driver:null عند الفشل — فمعناها «ليس سائقاً»؛ الحقل غائب. */
+      expect("driver" in body).toBe(false);
+      /* بقية القراءات سليمة كما كانت (null = لا دور، والقوائم كما هي). */
+      expect(body.vendor).toBe(null);
+      expect(Array.isArray(body.workspaces)).toBe(true);
+    } finally {
+      /* إرجاع الجدول كما كان حرفياً — عكس إعادة التسمية فقط. */
+      await db.prepare("ALTER TABLE driver_profile_m03_broken RENAME TO driver_profile").run();
+    }
+  });
+
+  it("with the table restored the session is whole again (no rolesUnavailable)", async () => {
+    const user = await signInAs(worker, { sub: "sub-p1a-m03b", email: "p1a-m03b@example.test" });
+    const response = await apiGet(worker, user.cookieHeader, "/api/auth/session");
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      authenticated: boolean;
+      rolesUnavailable?: string[];
+      driver: unknown;
+    };
+    expect(body.authenticated).toBe(true);
+    expect(body.rolesUnavailable).toBeUndefined();
+    expect(body.driver).toBe(null);
+  });
+});

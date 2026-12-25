@@ -311,3 +311,55 @@ describe("Profile roles section (G01 — دورة الدور)", () => {
     }
   });
 });
+
+/* ─── المرحلة 1 (M-03 — أمر المالك 25/12/2026): الأدوار غير المتاحة ── */
+
+describe("M-03: تعذّرت قراءة الدور خادمياً — «غير متاح الآن» بلا زر إضافة", () => {
+  it("driver unavailable: يظهر «السائق — غير متاح الآن» ولا يظهر زر «أضف دور السائق»", async () => {
+    sessionMocks.session = {
+      authenticated: true,
+      identity: { email: "roles@example.test", displayName: "سائق معطل جدوله" },
+      workspaces: [],
+      vendor: null,
+      /* driver غائب (تعذّرت قراءته) وrolesUnavailable يضمه — كما يرد الخادم. */
+      rolesUnavailable: ["driver"],
+    } as typeof sessionMocks.session;
+    renderProfile();
+    const section = await screen.findByTestId("account-roles");
+    expect(section.textContent).toContain("غير متاح الآن");
+    expect(screen.queryByRole("button", { name: "أضف دور السائق" })).toBeNull();
+    /* الحالات الأخرى غير منكرة: زر المورد يظهر (قراءته سليمة). */
+    expect(screen.getByRole("button", { name: "أضف دور المورد" })).toBeTruthy();
+  });
+
+  it("vendor unavailable: زر المورد يختفي وزر السائق يبقى", async () => {
+    sessionMocks.session = {
+      authenticated: true,
+      identity: { email: "roles@example.test", displayName: "مورد معطل جدوله" },
+      workspaces: [],
+      rolesUnavailable: ["vendor"],
+      driver: null,
+    } as typeof sessionMocks.session;
+    renderProfile();
+    const section = await screen.findByTestId("account-roles");
+    expect(section.textContent).toContain("غير متاح الآن");
+    expect(screen.queryByRole("button", { name: "أضف دور المورد" })).toBeNull();
+    expect(screen.getByRole("button", { name: "أضف دور السائق" })).toBeTruthy();
+  });
+
+  it("workspaces unavailable: لا «لا أدوار بعد» كاذبة ولا زر إنشاء مشروع على حالة مجهولة", async () => {
+    sessionMocks.session = {
+      authenticated: true,
+      identity: { email: "roles@example.test", displayName: "مساحات معطلة" },
+      /* workspaces غائب وvendor وdriver سليمان (null = لا دور). */
+      vendor: null,
+      driver: null,
+      rolesUnavailable: ["workspaces"],
+    } as typeof sessionMocks.session;
+    renderProfile();
+    const section = await screen.findByTestId("account-roles");
+    expect(section.textContent).toContain("غير متاح الآن");
+    expect(screen.textContent ?? "").not.toContain("لا أدوار بعد على حسابك");
+    expect(screen.queryByRole("button", { name: "أنشئ مشروعك (دور صاحب المشروع)" })).toBeNull();
+  });
+});
