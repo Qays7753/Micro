@@ -16,24 +16,17 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "ed4e2068",
+        "head": "7c075433",
         "date": "2026-12-26",
-        "method": "المرحلة 1-ب (أمر المالك 25/12/2026 — السوق): إعادة إرساء موثقة بقياس مباشر على رأس الكود ed4e2068 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر من إصلاحات السوق المرتبة — سوق-1/2/3 وسوق-8 وسوق-9 (كما في الإرساءات السابقة 9f0adf17 وf7e370e9 وa841c264) وسوق-10 (فشل الحفظ والنشر لم يعد صامتاً: SubmitOutcome بم(validation/failed) وoffline للانقطاع وحده، وNotice بrole=alert فوق شريط الأزرار في المحرر، والقاعدة نفسها في أفعال إعلاناتي والتحديث السريع وبيانات المورد والبلاغ وورقة الوصول، بنصوص الكتالوج الجديدة الثمانية): كسول خام 1235892→1240866 وgzip 375908→377251 وprecache 2325189→2330210 محلي (2325279→2330300 لهويتي CI)؛ شظية كسولة جديدة واحدة (lazyJsCount 167→168 وprecacheEntryCount 223→224 من نصوص الكتالوج الجديدة للورقات) وswRuntime 32778→32832؛ initial كما هي؛ entry 146803/43839 (مبلَّغ فقط)."
+        "method": "المحطة (المرحلة 1-ب — أمر المالك 25/12/2026 — تصليح CI على PR #471): إعادة إرساء موثقة بقياس مباشر على رأس الكود 7c075433 — بناء محلي طازج (identity=null) وبنا هوية محاكاة (40-hex عبر GITHUB_ACTIONS=true+GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومحدود من تصليح حارس رجوع النظام في المحرر (S-07 يتجاهل الرجوع الذي يسقط على أثر الحارس نفسه — استهلاك ورقة داخل المحرر أثرها برجوعها المؤجل لا رجوع المستخدم، فلا ينفتح حوار «لديك تغييرات لم تُحفظ.» بعد حفظ شريحة/خيار — السباق الذي كسر تشغيلة CI الأولى في اختبار سوق-9): كسول خام 1240866→1240912 (+46) وgzip 377251→377263 (+12) وprecache محلي 2330210→2330256 (+46) وللهويتي CI 2330300→2330346 — بلا أي شظية جديدة أو عدد جديد (168 كسولة و224 مسبقاً و2 دخول و111 جذراً و3 ملفات عامل، وswRuntime 32832 كما هي)."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1240866,
-        "lazyGzipNormTotal": 377251,
+        "lazyRawTotal": 1240912,
+        "lazyGzipNormTotal": 377263,
         "swRuntimeRawTotal": 32832,
-        "entryRawBytes": 146803,
-        "entryGzipNormBytes": 43839,
-        "lazyJsCount": 168,
-        "initialJsCount": 2,
-        "dynamicRootsCount": 111,
-        "precacheEntryCount": 224,
-        "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2330210
+        "precacheBytesTotal": 2330256
       },
       "counts": {
         "lazyJsCount": 168,
@@ -51,24 +44,17 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "ed4e2068",
+        "head": "7c075433",
         "date": "2026-12-26",
-        "method": "المرحلة 1-ب (أمر المالك 25/12/2026 — السوق): إعادة إرساء موثقة بقياس مباشر على رأس الكود ed4e2068 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر من إصلاحات السوق المرتبة — سوق-1/2/3 وسوق-8 وسوق-9 (كما في الإرساءات السابقة 9f0adf17 وf7e370e9 وa841c264) وسوق-10 (فشل الحفظ والنشر لم يعد صامتاً: SubmitOutcome بم(validation/failed) وoffline للانقطاع وحده، وNotice بrole=alert فوق شريط الأزرار في المحرر، والقاعدة نفسها في أفعال إعلاناتي والتحديث السريع وبيانات المورد والبلاغ وورقة الوصول، بنصوص الكتالوج الجديدة الثمانية): كسول خام 1235892→1240866 وgzip 375908→377251 وprecache 2325189→2330210 محلي (2325279→2330300 لهويتي CI)؛ شظية كسولة جديدة واحدة (lazyJsCount 167→168 وprecacheEntryCount 223→224 من نصوص الكتالوج الجديدة للورقات) وswRuntime 32778→32832؛ initial كما هي؛ entry 146803/43839 (مبلَّغ فقط)."
+        "method": "المحطة (المرحلة 1-ب — أمر المالك 25/12/2026 — تصليح CI على PR #471): إعادة إرساء موثقة بقياس مباشر على رأس الكود 7c075433 — بناء محلي طازج (identity=null) وبنا هوية محاكاة (40-hex عبر GITHUB_ACTIONS=true+GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومحدود من تصليح حارس رجوع النظام في المحرر (S-07 يتجاهل الرجوع الذي يسقط على أثر الحارس نفسه — استهلاك ورقة داخل المحرر أثرها برجوعها المؤجل لا رجوع المستخدم، فلا ينفتح حوار «لديك تغييرات لم تُحفظ.» بعد حفظ شريحة/خيار — السباق الذي كسر تشغيلة CI الأولى في اختبار سوق-9): كسول خام 1240866→1240912 (+46) وgzip 377251→377263 (+12) وprecache محلي 2330210→2330256 (+46) وللهويتي CI 2330300→2330346 — بلا أي شظية جديدة أو عدد جديد (168 كسولة و224 مسبقاً و2 دخول و111 جذراً و3 ملفات عامل، وswRuntime 32832 كما هي)."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1240866,
-        "lazyGzipNormTotal": 377251,
+        "lazyRawTotal": 1240912,
+        "lazyGzipNormTotal": 377263,
         "swRuntimeRawTotal": 32832,
-        "entryRawBytes": 146803,
-        "entryGzipNormBytes": 43839,
-        "lazyJsCount": 168,
-        "initialJsCount": 2,
-        "dynamicRootsCount": 111,
-        "precacheEntryCount": 224,
-        "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2330300
+        "precacheBytesTotal": 2330346
       },
       "counts": {
         "lazyJsCount": 168,
@@ -81,29 +67,22 @@
         "node": "v24.23.0",
         "zlib": "1.3.2.1-motley-9f9f52c",
         "platform": "linux/x64",
-        "identityMode": "github-sha"
+        "identityMode": "env"
       }
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "ed4e2068",
+        "head": "7c075433",
         "date": "2026-12-26",
-        "method": "المرحلة 1-ب (أمر المالك 25/12/2026 — السوق): إعادة إرساء موثقة بقياس مباشر على رأس الكود ed4e2068 — بناء محلي طازج (identity=null) وبناء هوية محاكاة (40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومبرر من إصلاحات السوق المرتبة — سوق-1/2/3 وسوق-8 وسوق-9 (كما في الإرساءات السابقة 9f0adf17 وf7e370e9 وa841c264) وسوق-10 (فشل الحفظ والنشر لم يعد صامتاً: SubmitOutcome بم(validation/failed) وoffline للانقطاع وحده، وNotice بrole=alert فوق شريط الأزرار في المحرر، والقاعدة نفسها في أفعال إعلاناتي والتحديث السريع وبيانات المورد والبلاغ وورقة الوصول، بنصوص الكتالوج الجديدة الثمانية): كسول خام 1235892→1240866 وgzip 375908→377251 وprecache 2325189→2330210 محلي (2325279→2330300 لهويتي CI)؛ شظية كسولة جديدة واحدة (lazyJsCount 167→168 وprecacheEntryCount 223→224 من نصوص الكتالوج الجديدة للورقات) وswRuntime 32778→32832؛ initial كما هي؛ entry 146803/43839 (مبلَّغ فقط)."
+        "method": "المحطة (المرحلة 1-ب — أمر المالك 25/12/2026 — تصليح CI على PR #471): إعادة إرساء موثقة بقياس مباشر على رأس الكود 7c075433 — بناء محلي طازج (identity=null) وبنا هوية محاكاة (40-hex عبر GITHUB_ACTIONS=true+GITHUB_SHA وCF_PAGES_COMMIT_SHA): نمو مقصود ومحدود من تصليح حارس رجوع النظام في المحرر (S-07 يتجاهل الرجوع الذي يسقط على أثر الحارس نفسه — استهلاك ورقة داخل المحرر أثرها برجوعها المؤجل لا رجوع المستخدم، فلا ينفتح حوار «لديك تغييرات لم تُحفظ.» بعد حفظ شريحة/خيار — السباق الذي كسر تشغيلة CI الأولى في اختبار سوق-9): كسول خام 1240866→1240912 (+46) وgzip 377251→377263 (+12) وprecache محلي 2330210→2330256 (+46) وللهويتي CI 2330300→2330346 — بلا أي شظية جديدة أو عدد جديد (168 كسولة و224 مسبقاً و2 دخول و111 جذراً و3 ملفات عامل، وswRuntime 32832 كما هي)."
       },
       "measurements": {
         "initialRawTotal": 223403,
         "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1240866,
-        "lazyGzipNormTotal": 377251,
+        "lazyRawTotal": 1240912,
+        "lazyGzipNormTotal": 377263,
         "swRuntimeRawTotal": 32832,
-        "entryRawBytes": 146803,
-        "entryGzipNormBytes": 43839,
-        "lazyJsCount": 168,
-        "initialJsCount": 2,
-        "dynamicRootsCount": 111,
-        "precacheEntryCount": 224,
-        "swRuntimeFileCount": 3,
-        "precacheBytesTotal": 2330300
+        "precacheBytesTotal": 2330346
       },
       "counts": {
         "lazyJsCount": 168,
@@ -116,7 +95,7 @@
         "node": "v24.23.0",
         "zlib": "1.3.2.1-motley-9f9f52c",
         "platform": "linux/x64",
-        "identityMode": "github-sha"
+        "identityMode": "env"
       }
     }
   },
@@ -149,6 +128,7 @@
     "سوق-7 (المرحلة 1-ب — السوق، same-PR 2026-12-26): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) on code head 9f0adf17; intended growth from the ordered market fixes (سوق-1 client write headers, سوق-2 useDeferredListingCount key stabilization + null params from closed sheets, سوق-3 MarketSheet orphan-marker): lazy raw 1235892→1236374, lazy gzip 375908→376100, precache 2325189→2325671 local (2325279→2325761 CI identities); no new chunks (lazyJsCount 167, precacheEntryCount 223, swRuntime 32778 unchanged).",
     "سوق-8 (المرحلة 1-ب — السوق، same-PR 2026-12-26): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) on code head f7e370e9; intended growth from the ordered market fixes: سوق-1/2/3 (as in the 9f0adf17 anchor) plus سوق-8 (single draftId/creating/inputRef refs in marketEditorState replacing the stale info closure, unique tileId per photo tile in PhotoUploader replacing collision-prone file names, photo actions by ref+key): lazy raw 1235892→1236790, lazy gzip 375908→376280, precache 2325189→2326087 local (2325279→2326177 CI identities); no new chunks (lazyJsCount 167, precacheEntryCount 223, swRuntime 32778 unchanged).",
     "سوق-9 (المرحلة 1-ب — السوق، same-PR 2026-12-26): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) on code head a841c264; intended growth from the ordered market fixes: سوق-1/2/3 (9f0adf17 anchor) + سوق-8 (f7e370e9 anchor) + سوق-9 (local-draft tier sheet with no empty row, save gated on errors, first tier bound to min-order with disabled add when empty, five new server-error catalog keys and message-map codes): lazy raw 1235892→1238111, lazy gzip 375908→376608, precache 2325189→2327408 local (2325279→2327498 CI identities); no new chunks (lazyJsCount 167, precacheEntryCount 223, swRuntime 32778 unchanged).",
-    "سوق-10 (المرحلة 1-ب — السوق، same-PR 2026-12-26): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) on code head ed4e2068; intended growth from the ordered market fixes: سوق-1/2/3 + سوق-8 + سوق-9 (prior anchors) + سوق-10 (silent save/publish failures no more: SubmitOutcome validation/failed kinds with offline reserved for the network, role=alert Notices above the editor action bar and inside every silent action surface — my-listings row actions, quick update, vendor profile, report, reachability — with eight new catalog texts): lazy raw 1235892→1240866, lazy gzip 375908→377251, precache 2325189→2330210 local (2325279→2330300 CI identities); one new lazy chunk (lazyJsCount 167→168, precacheEntryCount 223→224) and swRuntime 32778→32832."
+    "سوق-10 (المرحلة 1-ب — السوق، same-PR 2026-12-26): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex GITHUB_SHA/CF_PAGES_COMMIT_SHA) on code head ed4e2068; intended growth from the ordered market fixes: سوق-1/2/3 + سوق-8 + سوق-9 (prior anchors) + سوق-10 (silent save/publish failures no more: SubmitOutcome validation/failed kinds with offline reserved for the network, role=alert Notices above the editor action bar and inside every silent action surface — my-listings row actions, quick update, vendor profile, report, reachability — with eight new catalog texts): lazy raw 1235892→1240866, lazy gzip 375908→377251, precache 2325189→2330210 local (2325279→2330300 CI identities); one new lazy chunk (lazyJsCount 167→168, precacheEntryCount 223→224) and swRuntime 32778→32832.",
+    "PHASE1B-STATION-CI-GUARD (المرحلة 1-ب — same-PR 2026-12-26): re-anchored on directly measured builds — fresh local (no identity) + simulated github-actions and cloudflare-pages identity builds (40-hex) on code head 7c075433; intended minimal growth from the CI-station guard fix (S-07 editor back guard now ignores popstate landing on its own guard entry — a sheet inside the editor consuming its history entry via سوق-3's deferred back is not a user system-back, so saving a tier/option sheet no longer pops the unsaved-changes dialog; the race broke the first CI run of PR #471 in the سوق-9 test): lazy raw 1240866→1240912 (+46) and gzipNorm 377251→377263 (+12); precache 2330210→2330256 local (+46) and 2330300→2330346 for the two CI identities (+46); no new fragments or counts (lazyJsCount 168, precacheEntryCount 224, initialJsCount 2, dynamicRootsCount 111, swRuntime 3 files/32832 bytes unchanged)."
   ]
 }

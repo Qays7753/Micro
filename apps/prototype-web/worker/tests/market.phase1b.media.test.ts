@@ -256,9 +256,14 @@ describe("سوق-7: صور الإعلان المنشور", () => {
       .first<{ revision_copy: unknown }>();
     const revision = JSON.parse(String(row!.revision_copy)) as { pending_media_ids: string[] };
     expect([...revision.pending_media_ids].sort()).toEqual([first, second].sort());
-    /* والمحرر يعرض الاثنين فوق الحية */
+    /* والمحرر يعرض الاثنين فوق الحية — الغلاف الحي أولاً دائماً (أساس
+     * المعرض الفعّال)، والمعلّقان بعده بترتيب وصولهما: الرفعان متزامنان
+     * فلا يُشترط أيّهما خطف قفل الصف أولاً (السباق هنا حقيقي — القبول
+     * بقاء الاثنين، لا ترتيبهما؛ واختبار اللقطة أعلاه بـsort كذلك). */
     const draft = await apiGet(worker, vendorCookie, "/api/market/v2/vendor/listings/lst_p1b_media2");
     const draftBody = (await draft.json()) as { gallery: { mediaId: string }[] };
-    expect(draftBody.gallery.map(item => item.mediaId)).toEqual(["med_p1b_c1", first, second]);
+    const galleryIds = draftBody.gallery.map(item => item.mediaId);
+    expect(galleryIds[0]).toBe("med_p1b_c1");
+    expect(galleryIds.slice(1).sort()).toEqual([first, second].sort());
   });
 });

@@ -697,6 +697,28 @@ describe("S-07 الخروج وS-03 بيانات المورد", () => {
     expect(postCalls("/api/market/v2/vendor/listings")).toBe(0);
   });
 
+  it("S-07 + سوق-3: إغلاق ورقة داخل المحرر لا يفتح حوار الخروج — ورجوع المستخدم وحده يفتحه", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    /* تغيير واحد يجعل المحرر قذراً — الحارس يدفع أثره في التاريخ. */
+    fireEvent.change(screen.getByTestId("market-editor-title"), { target: { value: "كراتين شحن" } });
+    /* ورقة داخل المحرر أُغلقت برمجياً (حفظ شريحة أو خيار): إغلاقها يستهلك
+     * أثر تاريخها برجوع مؤجل (نمط MarketSheet من سوق-3) فيسقط الرجوع على
+     * أثر الحارس نفسه — هذا ليس رجوع المستخدم فلا حوار «لديك تغييرات
+     * لم تُحفظ.» (كان يفتحه السباق الذي كسر CI سوق-9). */
+    window.history.pushState({ mkSheet: "mk-sheet-station" }, "");
+    window.history.back();
+    await waitFor(() => {
+      expect((window.history.state as { marketEditorGuard?: boolean } | null)?.marketEditorGuard).toBe(true);
+    });
+    expect(screen.queryByTestId("market-exit-sheet")).toBeNull();
+    /* رجوع المستخدم الحقيقي يعبر أثر الحارس إلى ما تحته → الحوار يفتح
+     * والمحرر باقٍ (لم يخرج). */
+    window.history.back();
+    expect(await screen.findByTestId("market-exit-sheet", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByTestId("market-editor-step-1")).toBeTruthy();
+  });
+
   it("S-03: بلا مورد تفتح ورقة البداية — الاسم المقترح والأنواع السبعة والشروط وورقة الشروط بإصدارها", async () => {
     fetchMock.mockImplementation(editorRoutes({ profile: profilePayload({ vendor: null }) }));
     await renderEditor();

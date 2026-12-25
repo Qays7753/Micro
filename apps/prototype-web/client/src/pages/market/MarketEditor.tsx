@@ -140,6 +140,13 @@ export default function MarketEditor() {
     guardArmed.current = true;
     window.history.pushState({ marketEditorGuard: true }, "");
     const onPop = () => {
+      /* سوق-3/2.1.12 (تصليح محطة CI): رجوعٌ وصل لأثر الحارس نفسه ليس
+       * رجوع المستخدم — إنما ورقة داخل المحرر استهلكت أثر تاريخها عند
+       * إغلاقها البرمجي (الرجوع المؤجل في MarketSheet يسقط على أثرنا)،
+       * ففتح حوار «لديك تغييرات لم تُحفظ.» بعده يجعل حفظ أي ورقة (شريحة
+       * أو خيار) يفجّر الحوار فور إغلاقها. رجوع المستخدم الحقيقي يعبر
+       * أثر الحارس إلى ما تحته — وحده يفتح الحوار. */
+      if (window.history.state?.marketEditorGuard === true) return;
       if (dirtyRef.current && !exitOpen) {
         window.history.pushState({ marketEditorGuard: true }, "");
         setExitOpen(true);
