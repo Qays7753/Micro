@@ -16,7 +16,7 @@
  */
 import { createContext, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { signOut, startGoogleSignIn, type NetworkSession } from "@/application/network";
-import { clearServerBackedAccountDataAfterSignout } from "@/application/session";
+import { clearServerBackedAccountDataAfterSignout, forgetLastSignedInAccount } from "@/application/session";
 import { refreshNetworkSession, useSessionRecheckWhenFailed } from "@/app/networkSessionFetch";
 
 export interface ShellNetworkSessionState {
@@ -68,10 +68,13 @@ export function NetworkSessionProvider({ children }: { children: ReactNode }) {
       /* M-01: نجاح الخروج حقيقة قاطعة من الخادم — الدخول يسقط فوراً حتى
        * لو فشل فحص الجلسة بعده (الأمر: تسجيل الخروج الناجح يُخرج فعلاً).
        * خ2: وبعده تُمسح من الهاتف نسخ بيانات الحساب المحفوظة على الخادم
-       * وحدها (الطابور والأسماء) — محفوظات الأدوات تبقى بقرار المالك. */
+       * وحدها (الطابور والأسماء) — محفوظات الأدوات تبقى بقرار المالك.
+       * خ3: ومعها تُنسى علامة آخر حساب داخل فلا يبقى بريده على الهاتف
+       * بعد الخروج (انتهاء الجلسة وحده لا ينساها — للكشف عن انتقال الحساب). */
       setSession({ authenticated: false });
       setFailed(false);
       await clearServerBackedAccountDataAfterSignout().catch(() => undefined);
+      forgetLastSignedInAccount();
     } finally {
       await refresh();
     }

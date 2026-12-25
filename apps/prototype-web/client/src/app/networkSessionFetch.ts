@@ -16,6 +16,7 @@
 
 import { useEffect } from "react";
 import { ApiError, fetchSession, type NetworkSession } from "@/application/network";
+import { observeSessionForAccountTransition } from "@/application/session";
 
 /** مهلتا إعادة المحاولة بعد الفشل الأول (نصف ثانية ثم ثانية ونصف). */
 export const SESSION_RETRY_DELAYS_MS: readonly number[] = [500, 1500];
@@ -47,6 +48,12 @@ export async function refreshNetworkSession(): Promise<SessionRefreshOutcome> {
   for (let attempt = 0; ; attempt += 1) {
     try {
       const session = await fetchSession();
+      /* خ3 (المرحلة 1): مراقبة انتقال الحساب في مكان الجلب الموحد نفسه —
+       * الدخول بحساب آخر بعد انتهاء جلسة حساب سابق يمسح نسخ بياناته
+       * المحفوظة على الخادم من هذا الهاتف أولاً، قبل أن تُعاد الجلسة إلى
+       * الواجهة فتكتب صفحات الحساب الجديد بياناته؛ الدخول بالحساب نفسه
+       * لا يمسح شيئاً (يكمل)، والانتهاء وحده لا يمسح (ما كُتب يبقى). */
+      await observeSessionForAccountTransition(session);
       return { ok: true, session };
     } catch (error) {
       if (!isRetryableFailure(error)) {

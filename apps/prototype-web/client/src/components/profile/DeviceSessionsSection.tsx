@@ -26,6 +26,7 @@ import {
 import {
   clearServerBackedAccountDataAfterSignout,
   confirmSignoutWithUnsentSteps,
+  forgetLastSignedInAccount,
 } from "@/application/session";
 import { t } from "@/application/profile/strings";
 import { Button } from "@/components/primitives";
@@ -69,8 +70,10 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
     setError(null);
     try {
       await signOutAllDevices();
-      /* خ2: بعد الخروج الناجح تُمسح نسخ بيانات الحساب من هذا الهاتف. */
+      /* خ2: بعد الخروج الناجح تُمسح نسخ بيانات الحساب من هذا الهاتف.
+       * خ3: ومعها تُنسى علامة آخر حساب داخل (انتهاء الجلسة وحده لا ينساها). */
       await clearServerBackedAccountDataAfterSignout().catch(() => undefined);
+      forgetLastSignedInAccount();
       setBusy(false);
       setState({ phase: "signed-out" });
       onSignedOut();
@@ -90,8 +93,10 @@ export function DeviceSessionsSection({ onSignedOut }: { onSignedOut: () => void
       setBusyId(null);
       if (result.current) {
         /* سحب جلسة هذا الجهاز نفسها — الخادم أخلى الكوكي فهذا خروج كامل:
-         * تحذير خ2 قبلها ومسح نسخ بيانات الحساب بعدها. */
+         * تحذير خ2 قبلها ومسح نسخ بيانات الحساب بعدها، وخ3 تنسى علامة
+         * آخر حساب داخل معها. */
         await clearServerBackedAccountDataAfterSignout().catch(() => undefined);
+        forgetLastSignedInAccount();
         setState({ phase: "signed-out" });
         onSignedOut();
         return;

@@ -28,11 +28,19 @@ const networkMock = vi.hoisted(() => ({
   startGoogleSignIn: vi.fn(),
 }));
 
-vi.mock("@/application/network", () => ({
-  fetchSession: vi.fn(() => networkMock.sessionResponse),
-  startGoogleSignIn: networkMock.startGoogleSignIn,
-  signOut: vi.fn(async () => {}),
-}));
+vi.mock("@/application/network", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/network")>();
+  /* M-01 (تصليح خ3-كشف): ApiError الحقيقي ضروري — منطق المكان الواحد
+   * (networkSessionFetch) يفحص error instanceof ApiError عند فشل الجلب،
+   * وكانت المحاكاة بلا تصدير له فيرمي خطأ المحاكئ داخل معالج الإعادتين
+   * فيموت الاختبار بمهلة بدل إثبات إعادة المحاولة؛ التوكييدات كما هي. */
+  return {
+    ...actual,
+    fetchSession: vi.fn(() => networkMock.sessionResponse),
+    startGoogleSignIn: networkMock.startGoogleSignIn,
+    signOut: vi.fn(async () => {}),
+  };
+});
 
 function Probe() {
   return <section data-testid="protected-child">محتوى محمي</section>;
