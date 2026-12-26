@@ -264,6 +264,58 @@ export interface ManageDeleteOptions {
 }
 
 /**
+ * The deletion's body over an OPEN transaction — M-31: جسم deleteManageProject
+ * نفسه دون أن يفتح المعاملة، ليستدعيه حذف الحساب داخل معاملته الكلية
+ * (الخطوات الثلاث معاملة واحدة: أي فشل يتراجع بالكامل). الغلاف
+ * deleteManageProject تحت العالم الجديد.
+ */
+export async function deleteManageProjectInTransaction(
+  tx: postgres.TransactionSql,
+  projectId: string,
+  options: ManageDeleteOptions = {},
+): Promise<ManageDeleteResult> {
+  const locked = await tx`SELECT * FROM project WHERE id = ${projectId} FOR UPDATE`;
+  const project = locked[0] as Record<string, unknown> | undefined;
+  if (project === undefined) {
+    throw new Error("project_already_deleted: no such manage project");
+  }
+  // SRV-07: the export-first check runs UNDER the row lock, inside this
+  // transaction — the state the digest describes is the exact state the
+  // transaction deletes (no gap between check and delete).
+  if (options.expectedDigest !== undefined) {
+    const families = await readProjectSnapshot(tx, projectId);
+    const digest = await digestSnapshot(project, families);
+    if (digest !== options.expectedDigest) {
+      throw new Error(
+        "export_digest_mismatch: the project changed since the exported digest — export again, then delete",
+      );
+    }
+  }
+  // The one internal path allowed past the append-only guards (§14.6 +
+  // the M2.1-documented forward path) — disarmed inside this transaction
+  // only, re-armed before the commit.
+  for (const guard of APPEND_ONLY_TRIGGERS) {
+    await tx.unsafe(`ALTER TABLE ${guard.table} DISABLE TRIGGER ${guard.trigger}`);
+  }
+  const deleted: Record<string, number> = {};
+  // Children first (the FK-safe order above); the project row last.
+  for (const table of MANAGE_DELETE_ORDER) {
+    const result =
+      table === "project"
+        ? await tx`DELETE FROM project WHERE id = ${projectId}`
+        : await tx.unsafe(`DELETE FROM ${table} WHERE project_id = $1`, [projectId]);
+    deleted[table] = result.count;
+    if (options.injectFailureAfterFirstTable === true) {
+      throw new Error("M2.12 injected failure after the first table — the deletion must roll back");
+    }
+  }
+  for (const guard of APPEND_ONLY_TRIGGERS) {
+    await tx.unsafe(`ALTER TABLE ${guard.table} ENABLE TRIGGER ${guard.trigger}`);
+  }
+  return { deleted };
+}
+
+/**
  * Delete ALL data of one Manage project (§14.6) — the only path allowed to
  * delete ledger rows. ONE transaction: lock the project row FOR UPDATE
  * (a concurrent deletion loses and gets project_already_deleted), disable
@@ -277,45 +329,5 @@ export async function deleteManageProject(
   projectId: string,
   options: ManageDeleteOptions = {},
 ): Promise<ManageDeleteResult> {
-  return sql.begin(async tx => {
-    const locked = await tx`SELECT * FROM project WHERE id = ${projectId} FOR UPDATE`;
-    const project = locked[0] as Record<string, unknown> | undefined;
-    if (project === undefined) {
-      throw new Error("project_already_deleted: no such manage project");
-    }
-    // SRV-07: the export-first check runs UNDER the row lock, inside this
-    // transaction — the state the digest describes is the exact state the
-    // transaction deletes (no gap between check and delete).
-    if (options.expectedDigest !== undefined) {
-      const families = await readProjectSnapshot(tx, projectId);
-      const digest = await digestSnapshot(project, families);
-      if (digest !== options.expectedDigest) {
-        throw new Error(
-          "export_digest_mismatch: the project changed since the exported digest — export again, then delete",
-        );
-      }
-    }
-    // The one internal path allowed past the append-only guards (§14.6 +
-    // the M2.1-documented forward path) — disarmed inside this transaction
-    // only, re-armed before the commit.
-    for (const guard of APPEND_ONLY_TRIGGERS) {
-      await tx.unsafe(`ALTER TABLE ${guard.table} DISABLE TRIGGER ${guard.trigger}`);
-    }
-    const deleted: Record<string, number> = {};
-    // Children first (the FK-safe order above); the project row last.
-    for (const table of MANAGE_DELETE_ORDER) {
-      const result =
-        table === "project"
-          ? await tx`DELETE FROM project WHERE id = ${projectId}`
-          : await tx.unsafe(`DELETE FROM ${table} WHERE project_id = $1`, [projectId]);
-      deleted[table] = result.count;
-      if (options.injectFailureAfterFirstTable === true) {
-        throw new Error("M2.12 injected failure after the first table — the deletion must roll back");
-      }
-    }
-    for (const guard of APPEND_ONLY_TRIGGERS) {
-      await tx.unsafe(`ALTER TABLE ${guard.table} ENABLE TRIGGER ${guard.trigger}`);
-    }
-    return { deleted };
-  });
+  return sql.begin(tx => deleteManageProjectInTransaction(tx, projectId, options));
 }

@@ -296,27 +296,34 @@ describe("4ج — حذف الحساب", () => {
       ((await noDigest.json()) as { error: { details?: { reason?: string } } }).error.details?.reason,
     ).toBe("export_required");
 
-    /* هضم متقادم (بيانات تغيّرت بعد التصدير) → 409 export_required. تحديث
-     * موثق (أمر ما قبل الإطلاق 4.1): الرفض يحدث الآن داخل معاملة حذف مانج
-     * نفسها بعد خطوة (1) (منع الوصول فورًا)، فتنتهي النداءة بجلسة ملغاة
-     * وهوية معلّمة deleted_at — الطريق الوحيد للتصدير من جديد هو الدخول
-     * بGoogle نفسها (يحيي الهوية ويمسح العلامة). الاختبار يتبع المسار
-     * نفسه بدل افتراض الجلسة حية — لا تغيير سلوك، تغيير ترتيب صادق. */
+    /* هضم متقادم (بيانات تغيّرت بعد التصدير) → 409 export_required.
+     * تحديث موثّق (M-31 — أمر حماية البيانات 26/12/2026): الخطوات الثلاث
+     * الآن معاملة واحدة — فشل تحقق الهضم يتراجع بكل ما قبله: الجلسة
+     * باقية صالحة والهوية غير معلّمة، والمستخدم يصدّر ويعيد المحاولة
+     * بجلسته نفسها بلا إحياء بGoogle (تغيير ترتيب 4.1 الموثّق في
+     * التقرير؛ الغاية نفسها: لا نصف حذف). */
     const staleDigest = await apiPost(worker, session.cookieHeader, "/api/account/delete", {
       confirm: "حذف حسابي",
       mangeExportDigest: "0".repeat(64),
     });
     expect(staleDigest.status).toBe(409);
+    const stillAlive = await worker.fetch("/api/auth/session", {
+      headers: { cookie: session.cookieHeader },
+    });
+    expect(((await stillAlive.json()) as { authenticated: boolean }).authenticated).toBe(true);
+    const notTombstoned = await db
+      .prepare("SELECT deleted_at FROM network_identity WHERE id = ?")
+      .bind(identityId)
+      .first<{ deleted_at: Date | null }>();
+    expect(notTombstoned!.deleted_at).toBeNull();
 
-    /* الدخول مجددًا بGoogle نفسها يُحيي الهوية (4.1) ويفتح جلسة جديدة. */
-    const revived = await signInAs(worker, { sub, email: `${sub}@example.test` });
-
-    /* الهضم الحالي من مسار التصدير نفسه → الحذف يمس بيانات مانج. */
+    /* الهضم الحالي من مسار التصدير نفسه وبالجلسة نفسها → الحذف يمس
+     * بيانات مانج. */
     const exportResponse = await worker.fetch("/api/account/mange/export", {
-      headers: { cookie: revived.cookieHeader },
+      headers: { cookie: session.cookieHeader },
     });
     const exported = (await exportResponse.json()) as { digest: string };
-    const deleted = await apiPost(worker, revived.cookieHeader, "/api/account/delete", {
+    const deleted = await apiPost(worker, session.cookieHeader, "/api/account/delete", {
       confirm: "حذف حسابي",
       mangeExportDigest: exported.digest,
     });
