@@ -6,9 +6,10 @@
  * NAV-001 (2026-09-16): ورقة «سجّل» العامة انتقلت إلى «مشروعي الآن» — أزرار
  * التسجيل السريع وورقة البيع/المصروف يملكها سطح الرئيسية، فلا زر مركزي ولا
  * نموذج تنقل مزدوج في القشرة. */
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import {
+  driverNavigation,
   getNavigationLabel,
   primaryNavigation,
   shellDocumentTitleFor,
@@ -16,6 +17,7 @@ import {
 } from "@/app/navigation";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { resolveActiveSurface, saveActiveSurface, type ActiveSurface } from "@/application/session";
 import { getMicroRouteKind, pathnameOnly, showsGlobalChrome } from "@/app/routeClassifier";
 import { UnsavedChangesProvider, useUnsavedChangesNavigation } from "@/components/forms/UnsavedChangesGuard";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -75,7 +77,7 @@ function ShellContent({ location, children }: { location: string; children: Reac
   /* EX-D19/EX-D21 (Phase B): جلسة قشرية واحدة تخدم القشرة — بند بوابة
    * السائق لحاملي الدور، ومدخل Ask Micro داخل ترويسة السائق المستقلة. */
   const { session, loading: sessionLoading, failed } = useNetworkSession();
-  const hasDriverRole = Boolean(session.driver);
+  const pathname = pathnameOnly(location);
   /* NAV-001/R1-15 (أمر المالك 2026-11-14 — Workstream A): مقاعد المالية
    * والطلبات وجهات المالك وحده — تُخفى عن الضيف غير الموثق الذي لا مشروع
    * محليًا على هذا الجهاز. القرار فتحًا لا غلقًا: الحالة المجهولة (إقلاع/
@@ -87,6 +89,9 @@ function ShellContent({ location, children }: { location: string; children: Reac
    * (foundation.isolation) — الإخفاء هنا تنقّل لا تخويل. */
   const { ownerProfile, profiles, dataVersion } = usePrototypeServices();
   const [hasLocalProject, setHasLocalProject] = useState<boolean | null>(null);
+  /* M-11 (أمر 26/12/2026): اسم المشروع المحلي لزر التبديل (G-04) —
+   * القراءة نفسها التي تقرأ وجود المشروع؛ المجهول يعرض «مشروعي». */
+  const [localProjectName, setLocalProjectName] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     profiles
@@ -94,6 +99,7 @@ function ShellContent({ location, children }: { location: string; children: Reac
       .then(result => {
         if (!active || !result.ok) return;
         setHasLocalProject(result.value !== null);
+        setLocalProjectName(result.value !== null ? result.value.activityName : null);
       })
       .catch(() => undefined);
     return () => {
@@ -103,13 +109,39 @@ function ShellContent({ location, children }: { location: string; children: Reac
   /* المرحلة 1 (M-01 — أمر 25/12/2026): الفحص الفاشل ليس «ضيفاً» — أثناء
    * فشل التحقق لا تُخفى مقاعد المالية والطلبات عن مستخدم قد يكون داخلاً. */
   const isGuest = hasLocalProject === false && !sessionLoading && !failed && session.authenticated === false;
-  const navItems = isGuest
-    ? primaryNavigation.filter(item => item.href !== "/manage/finance" && item.href !== "/orders")
-    : primaryNavigation;
+  /* M-11 (أمر 26/12/2026): الواجهة النشطة بالمكان الواحد (المسار ثم
+   * المحفوظ المتحقق ضد الجلسة ثم الدور الوحيد وإلا المالك) — الشريط
+   * يُختار بها: واجهة السائق = شريط السائق الأربع تبويبات (المالية
+   * والطلبات ومشروعي والسوق مخفية — مقاعدها ليست له)، والمالك = الخمسة
+   * (مع إخفاء ضيف كما كان). التنقّل فقط — الصلاحيات على الخادم كما هي. */
+  const surface = resolveActiveSurface({ pathname, session, hasLocalProject });
+  const navItems =
+    surface === "driver"
+      ? driverNavigation
+      : isGuest
+        ? primaryNavigation.filter(item => item.href !== "/manage/finance" && item.href !== "/orders")
+        : primaryNavigation;
   const routeKind = getMicroRouteKind(location);
   const isSetup = routeKind === "setup";
   const showGlobalChrome = showsGlobalChrome(location);
-  const pathname = pathnameOnly(location);
+  /* M-11: التبديل الصريح (G-04) — يحفظ آخر اختيار (يتذكرها التطبيق) ويفتح
+   * الواجهة على رئيستها. يظهر لمن له أكثر من واجهة فقط (سجل سائق حي). */
+  const switchSurface = useCallback(
+    (target: ActiveSurface) => {
+      saveActiveSurface(target);
+      requestNavigation(target === "driver" ? "/v2/driver/requests" : "/");
+    },
+    [requestNavigation],
+  );
+  /* M-11: بوابة السائق بالحالة الصادقة — معتمد (وموقوف يكمل ما معه — M-38)
+   * يفتح الطلبات، والمسودة/قيد المراجعة/المرفوض صفحة الحالة، والمُزال
+   * لا يظهر له المدخل أصلاً (كان يظهر لأي سجل سائق). */
+  const driverPortalHref =
+    session.driver != null && session.driver.status !== "removed"
+      ? session.driver.status === "approved" || session.driver.status === "suspended_new"
+        ? "/v2/driver/requests"
+        : "/v2/driver/status"
+      : null;
   /* F-015 (UXR-02 — أمر UXR-W01): حاوية التمرير الفعلية هي المستند
    * (document.scrollingElement === documentElement) — تعويض التمرير
    * (scroll-padding) لا يصرف إلا على حاوية التمرير، فالإعلان عليه داخل
@@ -163,9 +195,10 @@ function ShellContent({ location, children }: { location: string; children: Reac
   }, [pathname]);
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): فرع بوابة السائق v1
    * المستقلة (/driver بترويستها micro-driver-shell-header) سقط كاملاً مع
-   * مساره المحذوف — /driver صار إحالة لحظية إلى /v2/driver/requests حيث
-   * تحمل أسطح السائق شريطها الخاص (9.0) داخل الصفحة نفسها، والترويسة
-   * المشتركة (AppHeader) هي الـ«كروم» الموحد لكل الأسطح الحية. */
+   * مساره المحذوف — /driver صار إحالة لحظية إلى /v2/driver/requests.
+   * M-11 (أمر 26/12/2026): شريط السائق (9.0 — أربعة تبويبات) صار يُختار
+   * هنا في القشرة نفسها حسب الواجهة النشطة، والترويسة المشتركة (AppHeader)
+   * هي الـ«كروم» الموحد لكل الأسطح الحية. */
   return (
     <div className="micro-app" data-route-kind={routeKind} data-keyboard-open={isKeyboardOpen} dir="rtl">
       <AppHeader
@@ -178,7 +211,23 @@ function ShellContent({ location, children }: { location: string; children: Reac
               : getNavigationLabel(location)
         }
         accountComplete={accountComplete}
-        hasDriverRole={hasDriverRole}
+        /* M-11 (أمر 26/12/2026): بوابة السائق بالحالة الصادقة بدل وجود أي
+         * سجل سائق — والوجهة محسوبة في القشرة من حالة السائق. */
+        driverPortalHref={driverPortalHref}
+        /* M-11: مدخل «إعلاناتي» في قائمة الشعار للمورد (قسم داخل السوق —
+         * ليس واجهة منفصلة). */
+        vendorPortal={session.vendor != null}
+        /* M-11: زر التبديل (G-04) — لمن له أكثر من واجهة فقط (سجل سائق
+         * حي): يعرض اسم المشروع و«كسائق» ويحفظ آخر اختيار. */
+        surfaceSwitch={
+          session.driver != null && session.driver.status !== "removed"
+            ? {
+                current: surface,
+                projectName: localProjectName,
+                onSwitch: switchSurface,
+              }
+            : null
+        }
         /* 6.3 (SYS-42/45): الجرس الشخصي للمستخدم المسجّل حصراً. */
         authenticated={session.authenticated === true}
         /* 6.5 (SYS-49/92): جملة حفظ البيانات حسب السياق. */

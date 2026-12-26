@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "ff0c87acb65b95db66761d93e03dcab89019496b",
+  "head": "6925ad1892814e9c46cd6bfba2994d84d027a46e",
   "pages": {
-    "total": 128,
+    "total": 129,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -89,6 +89,10 @@
           "Settings.m32.dom.test.tsx",
           "Settings.s03.dom.test.tsx"
         ]
+      },
+      "pages/SurfaceRootPage.tsx": {
+        "kind": "direct",
+        "evidence": []
       },
       "pages/Tools.tsx": {
         "kind": "direct",
@@ -779,6 +783,7 @@
     },
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
+      "pages/SurfaceRootPage.tsx",
       "pages/admin/adminMarketCategoriesForm.tsx",
       "pages/admin/adminMarketCategoriesTab.tsx",
       "pages/admin/adminMarketListingDecision.tsx",

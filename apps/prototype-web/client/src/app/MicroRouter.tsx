@@ -68,8 +68,11 @@ function adminLegacyRoute(to: string, Screen: ComponentType): ComponentType {
 /* M5.2 (مانج-في₂ المرحلة 5 — UX §1): «مشروعي الآن» P-10 — وجهة الفتح
  * دائمًا؛ التطبيق يفتح عليه، وبغياب مشروع مالي يحوّل إلى P-01 (الورقة
  * الكاملة). نهج التبويب: مسار “/” كما هو — التغيير الوحيد المسموح على
- * الشريط هو الاسم («الرئيسية» ← «مشروعي الآن» — قرار ١١/D-12). */
-const ManageNowPage = lazy(() => import("@/pages/manage/NowPage"));
+ * الشريط هو الاسم («الرئيسية» ← «مشروعي الآن» — قرار ١١/D-12).
+ * M-11 (أمر 26/12/2026): وجهة الفتح «/» حسب الواجهة النشطة — صفحة السائق
+ * إن كانت الواجهة driver، والسوق لمن هو مورد فقط، وإلا P-10 كما كانت
+ * (تُحمَّل كسولاً داخل SurfaceRootPage نفسها). */
+const SurfaceRootPage = lazy(() => import("@/pages/SurfaceRootPage"));
 const SettingsPage = lazy(() => import("@/pages/Settings"));
 /* المجموعة ١ (ملف المالك): /profile — سطح بلا مقعد سادس؛ الدخول من الترويسة/الإعدادات. */
 const Profile = lazy(() => import("@/pages/Profile"));
@@ -685,8 +688,10 @@ export function MicroRouter() {
               <Route path="/settings" component={SettingsPage} />
               <Route path="/profile" component={Profile} />
               {/* M5.2: P-10 «مشروعي الآن» يحل محل الرئيسية القديمة في مقعد
-               * الفتح «/» — الشريط السفلي نفسه ومساراته؛ التسمية من الكتالوج. */}
-              <Route path="/" component={requireSession(ManageNowPage)} />
+               * الفتح «/» — الشريط السفلي نفسه ومساراته؛ التسمية من الكتالوج.
+               * M-11 (أمر 26/12/2026): الفتح حسب الواجهة النشطة — السائق
+               * يفتح على صفحة السائق والمورد فقط على السوق. */}
+              <Route path="/" component={requireSession(SurfaceRootPage)} />
               <Route component={NotFound} />
             </Switch>
           </StartupGate>

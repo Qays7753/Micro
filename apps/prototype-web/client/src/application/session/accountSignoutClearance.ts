@@ -12,6 +12,9 @@
  * «لديك خطوات لم تُرسل. الخروج سيمسحها. هل تريد الخروج؟»
  */
 import { clearOutbox, readOutbox } from "@/application/delivery";
+/* M-11 (أمر 26/12/2026): مسح آخر اختيار الواجهة النشطة عند الخروج —
+ * من الوحدة نفسها داخل بيت الجلسة (لا استيراد عابر). */
+import { clearSavedActiveSurface } from "./activeSurface";
 import {
   clearServerBackedAccountStores,
   SERVER_BACKED_ACCOUNT_STORES,
@@ -80,6 +83,10 @@ export async function clearServerBackedAccountDataAfterSignout(): Promise<Signou
   if (stores.ok) {
     cleared.push(...stores.cleared);
   }
+  /* M-11 (أمر 26/12/2026): آخر اختيار «الواجهة النشطة» يُمسح عند الخروج —
+   * التحقق يصير ضد جلسة الدخول التالي عند أول فتح (داخل حل الواجهة). */
+  clearSavedActiveSurface();
+  cleared.push("micro.shell.activeSurface.v1");
   return {
     cleared,
     kept: SIGNOUT_KEPT_STORES,
