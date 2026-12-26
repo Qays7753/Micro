@@ -195,6 +195,9 @@ function version(overrides: Partial<OperationVersion> = {}): OperationVersion {
     cancelled: false,
     variant: null,
     createdAtText: "26/11/2026 14:30",
+    /* #37 (المرحلة 2-أ): مدخلات العملية الأصلية — تفاصيل العرض لا
+     * تستعملها هنا. */
+    inputs: null,
     ...overrides,
   };
 }

@@ -46,6 +46,38 @@ function variantOf(kind: string, payload: Record<string, unknown> | null): strin
   return null;
 }
 
+/** #37 (أمر المرحلة 2-أ «أساس المالية»): مدخلات العملية الأصلية كما
+ * حُفظت في payload — تصل الشاشات في «تفاصيل الحركة» فتتعبّى منها نماذج
+ * التعديل وحدها (المبلغ والتوصيل ونوع الدفع والمدفوع والمصدر والصندوق
+ * واتجاه التحويل والاسم والنوع وطريقة الرد والتاريخ والملاحظة) لا من
+ * أعمدة العرض المختزلة ولا من lastBoxKind.
+ *
+ * سطر تصحيح كُتب قبل إصلاح #4 حمولته {operationId, inputs} — تُؤخذ
+ * مدخلات العملية الفرعية من مستواها الثاني. والمستحق السابق حمولته
+ * {direction, originOn} بلا اسم ولا مبلغ — يُضمّان من العمودين. */
+function inputsOf(
+  kind: string,
+  payload: Record<string, unknown> | null,
+  row: Pick<RawRow, "counterparty_name" | "amount_minor">,
+): Record<string, unknown> | null {
+  if (payload === null) return null;
+  const nested = (payload as { inputs?: unknown }).inputs;
+  const base: Record<string, unknown> =
+    nested !== null && typeof nested === "object" && !Array.isArray(nested)
+      ? (nested as Record<string, unknown>)
+      : payload;
+  if (kind === "OP-ADD-PRIOR-BALANCE") {
+    return {
+      ...base,
+      ...(row.counterparty_name !== null && String(row.counterparty_name).length > 0
+        ? { counterpartyName: String(row.counterparty_name) }
+        : {}),
+      ...(row.amount_minor === null ? {} : { amountFils: Number(row.amount_minor) }),
+    };
+  }
+  return base;
+}
+
 /** تفاصيل الحركة (P-42) — نسخة واحدة بمحتواها وأزرارها. */
 export interface OperationVersion {
   operationId: string;
@@ -66,6 +98,9 @@ export interface OperationVersion {
   variant: string | null;
   /** P-43 «ووقت تسجيلها» (تدقيق M9): dd/mm/yyyy HH:MM بتوقيت عمّان. */
   createdAtText: string;
+  /** #37 (المرحلة 2-أ): مدخلات العملية الأصلية كما حُفظت — تعبئة نماذج
+   * التعديل منها وحدها (null حين لا حمولة أصلاً). */
+  inputs: Record<string, unknown> | null;
 }
 
 export interface OperationDetails extends OperationVersion {
@@ -144,6 +179,7 @@ function toVersion(o: RawRow, saleStatus: Map<string, string>): OperationVersion
     cancelled: String(o.status) === "reversed",
     variant: variantOf(String(o.kind), payload),
     createdAtText: registeredAtText(o.created_at),
+    inputs: inputsOf(String(o.kind), payload, o),
   };
 }
 
