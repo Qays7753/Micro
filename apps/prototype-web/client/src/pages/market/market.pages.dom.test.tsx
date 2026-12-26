@@ -609,6 +609,47 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     /* MK-17: الرقم يُحفظ على الجهاز بعد أول ضغطة. */
     expect(window.localStorage.getItem("micro.market.listing-phone.v1")).toContain("lst_1");
   });
+
+  it("سوق-27: زر واتساب يفتح رقم واتساب لا رقم الاتصال، والرقم يُحفظ لكل قناة", async () => {
+    sessionState.session.authenticated = true;
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-contact-whatsapp")).toBeTruthy();
+    });
+    let captured = "";
+    const openSpy = vi
+      .spyOn(window, "open")
+      .mockImplementation((url) => {
+        captured = String(url);
+        return {
+          closed: false,
+          location: {
+            set href(value: string) {
+              captured = String(value);
+            },
+            get href() {
+              return captured;
+            },
+          },
+          close: () => {},
+        } as unknown as Window;
+      });
+    try {
+      fireEvent.click(screen.getByTestId("market-contact-whatsapp"));
+      await waitFor(() => {
+        expect(captured).toContain("wa.me/962791234567");
+      });
+      /* رقم الاتصال المحلي لا يُفتح لواتساب. */
+      expect(captured).not.toContain("0791234567");
+      /* والرقم يُحفظ لكل قناة (listingId:whatsapp) مع آخر رقم للسطر. */
+      const saved = window.localStorage.getItem("micro.market.listing-phone.v1") ?? "";
+      expect(saved).toContain("lst_1:whatsapp");
+      expect(saved).toContain("962791234567");
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
 });
 
 /* ─── الموجة 3 (أمر wave-3.md الخطوة 4): المسارات الأربعة حيّة ─── */

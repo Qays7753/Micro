@@ -23,10 +23,17 @@ export function readListingPhone(listingId: string): string | null {
   }
 }
 
-export function writeListingPhone(listingId: string, phone: string): void {
+export function writeListingPhone(
+  listingId: string,
+  channel: "call" | "whatsapp",
+  phone: string,
+): void {
   try {
     const raw = globalThis.localStorage?.getItem(STORAGE_KEY) ?? "{}";
     const parsed = JSON.parse(raw) as Record<string, string>;
+    /* سوق-27 (أمر market-part1): الرقم لكل قناة — رقم واتساب غير رقم
+     * الاتصال — مع آخر رقم تحت مفتاح الإعلان لسطر العرض تحت الزرين. */
+    parsed[`${listingId}:${channel}`] = phone;
     parsed[listingId] = phone;
     globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(parsed));
   } catch {

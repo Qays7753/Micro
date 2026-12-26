@@ -88,11 +88,14 @@ export function useListingContactFlow(
       fromGesture: boolean,
     ): Promise<{ phone: string; message?: string } | null> => {
       const result = await contactListingVendor(listingId, { channel });
-      writeListingPhone(listingId, result.phone);
-      setRevealedPhone(result.phone);
+      /* سوق-27 (أمر market-part1): واتساب يفتح رقمه (whatsappPhone إن
+       * وجد) لا رقم الاتصال دائماً. */
+      const phone = channel === "whatsapp" ? (result.whatsappPhone ?? result.phone) : result.phone;
+      writeListingPhone(listingId, channel, phone);
+      setRevealedPhone(phone);
       contactWindow.current = { at: Date.now(), afterMs: result.reachabilityAfterMs };
       if (!fromGesture) return null;
-      return { phone: result.phone, message: result.message };
+      return { phone, message: result.message };
     },
     [listingId],
   );
