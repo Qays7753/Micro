@@ -879,3 +879,58 @@ describe("سوق-28 — صفوف معلومات التعامل (منتج وخد�
     expect(screen.getAllByText(/2 حبة/).length).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("سوق-29 — رابط المشاركة يعمل خارج التطبيق", () => {
+  it("النص برابط مطلق وسعر بصيغة البطاقة لطرق التسعير (حسب الكمية: من أقل شريحة)", async () => {
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    /* زر «شارك» في ورقة more ثم نص الورقة. */
+    const shareButton = await screen.findByRole("button", { name: "شارك" });
+    fireEvent.click(shareButton);
+    const text = (await screen.findByTestId("market-share-text")).textContent ?? "";
+    /* الرابط المطلق يفتح الإعلان من متصفح آخر بلا تسجيل. */
+    expect(text).toContain(`${window.location.origin}/market/listing/lst_1`);
+    expect(text).toMatch(/:\/\/.+\/market\/listing\/lst_1/);
+    /* السعر بصيغة البطاقة: حسب الكمية ← «من» أقل شريحة بالوحدة. */
+    expect(text).toContain("من 0.700 د / كرتونة");
+    expect(text).toContain("على سوق Micro:");
+    expect(text).toContain("كراتين شحن مضلعة 40×30 سم");
+  });
+
+  it("ثابت ويبدأ من وعند التواصل بصيغها", async () => {
+    detailRoutes({ detail: listingDetail({ priceMode: "fixed", price: "12.500", tiers: [] }) });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    fireEvent.click(await screen.findByRole("button", { name: "شارك" }));
+    expect((await screen.findByTestId("market-share-text")).textContent).toContain("12.500 د / كرتونة");
+
+    cleanup();
+    detailRoutes({ detail: listingDetail({ priceMode: "from", price: "20.000", tiers: [] }) });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    fireEvent.click(await screen.findByRole("button", { name: "شارك" }));
+    expect((await screen.findByTestId("market-share-text")).textContent).toContain(
+      "يبدأ من 20.000 د / كرتونة",
+    );
+
+    cleanup();
+    detailRoutes({ detail: listingDetail({ priceMode: "contact", price: null, tiers: [] }) });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    fireEvent.click(await screen.findByRole("button", { name: "شارك" }));
+    expect((await screen.findByTestId("market-share-text")).textContent).toContain("السعر عند التواصل");
+  });
+});

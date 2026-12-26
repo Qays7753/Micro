@@ -38,6 +38,49 @@ export function orderPriceText(row: MyListingRowDto): string {
   }`;
 }
 
+/** سوق-29 (أمر market-part1): نص المشاركة بصيغة المواصفة 10.2 — الرابط
+ * المطلق يفتح من خارج التطبيق، والسعر بصيغة البطاقة 3.4 بطرق التسعير
+ * الأربع — صفحة الإعلان وإعلاناتي نص واحد. */
+export function shareListingText(input: {
+  id: string;
+  title: string;
+  priceMode: "fixed" | "tiered" | "from" | "contact";
+  price: string | null;
+  tiers: { unitPrice: string }[];
+  unitId: string | null;
+  unitOther: string | null;
+  showFrom?: boolean;
+}): string {
+  let priceText: string;
+  if (input.priceMode === "contact") {
+    priceText = t("mk.price.on_contact");
+  } else {
+    const unit = unitFormsFor(input.unitId ?? "", input.unitOther);
+    const suffix = unit === null ? "" : ` / ${unit.singular}`;
+    if (input.priceMode === "tiered" && input.tiers.length > 0) {
+      const lowest = input.tiers.reduce(
+        (min, tier) => (Number(tier.unitPrice) < Number(min.unitPrice) ? tier : min),
+        input.tiers[0]!,
+      );
+      priceText = `${t("mk.price.from")} ${lowest.unitPrice} ${t("mk.price.currency")}${suffix}`;
+    } else {
+      const prefix =
+        input.priceMode === "from"
+          ? t("mk.price.starts_at")
+          : input.showFrom === true
+            ? t("mk.price.from")
+            : "";
+      priceText = `${prefix === "" ? "" : prefix + " "}${input.price ?? ""} ${t("mk.price.currency")}${suffix}`;
+    }
+  }
+  /* نص المواصفة 10.2 من الكتالوج — لا لفظ حرفي. */
+  return tf("mk.share.device_text", {
+    العنوان: input.title,
+    السعر: priceText,
+    الرابط: `${window.location.origin}/market/listing/${input.id}`,
+  });
+}
+
 /** صفّا بيانات المورد (يفتح ورقة S-03) والتوثيق (الحالات الأربع —
  * الموجة 6: الصف يفتح ورقة S-04 فعلاً). */
 export function VendorRows({

@@ -26,6 +26,7 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
 import { unitFormsFor } from "@/application/market/marketUnits";
+import { shareListingText } from "./marketMyListingsParts";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
@@ -240,7 +241,18 @@ export default function MarketListing() {
   const d = state.detail;
   const owner = state.owner;
   const isOwner = owner !== null;
-  const shareText = `${d.title}، ${d.priceMode === "contact" ? t("mk.price.on_contact") : `${d.price ?? ""} ${t("mk.price.currency")}`}، على سوق Micro: ${location}`;
+  /* سوق-29 (أمر market-part1): الرابط المطلق يفتح الإعلان من خارج التطبيق،
+   * والنص بصيغة المواصفة 10.2 والسعر بصيغة البطاقة 3.4 — الدالة نفسها في
+   * إعلاناتي (كان المسار نسبياً والسعر خاماً). */
+  const shareText = shareListingText({
+    id: d.id,
+    title: d.title,
+    priceMode: d.priceMode,
+    price: d.price,
+    tiers: d.tiers,
+    unitId: d.unitId,
+    unitOther: d.unitOther,
+  });
   return (
     <section className="market-listing" data-testid="market-listing">
       <div className="market-detail-head">

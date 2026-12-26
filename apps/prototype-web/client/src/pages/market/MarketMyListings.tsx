@@ -42,7 +42,7 @@ import {
   type VendorProfileViewDto,
 } from "@/application/market";
 import { ACTION_KEYS, type MyListingsAction } from "@/application/market";
-import { MyListingsError, MyListingsGuestGate, MyListingsStart } from "./marketMyListingsParts";
+import { MyListingsError, MyListingsGuestGate, MyListingsStart, shareListingText} from "./marketMyListingsParts";
 import { Metrics30, TAB_ORDER, TabsRow, VendorRows, orderPriceText } from "./marketMyListingsParts";
 import { claimPageTitle, useWave6VendorSheets } from "./marketMyListingsWave6";
 import { EditorProfileSheet } from "./marketEditorProfile";
@@ -231,8 +231,19 @@ export default function MarketMyListings() {
   }
 
   const quickOf = (row: MyListingRowDto): MyListingsAction | null => quickActionOf(row.status);
+  /* سوق-29 (أمر market-part1): الدالة المشتركة نفسها لصفحة الإعلان — نص
+   * واحد بصيغة المواصفة 10.2. */
   const shareTextOf = (row: MyListingRowDto) =>
-    `${row.title}، ${orderPriceText(row)}، على سوق Micro: ${window.location.origin}/market/listing/${row.id}`;
+    shareListingText({
+      id: row.id,
+      title: row.title,
+      priceMode: row.priceMode,
+      price: row.price,
+      tiers: [],
+      unitId: row.unitId,
+      unitOther: row.unitOther,
+      showFrom: row.showFrom,
+    });
 
   return (
     <section className="market-ml micro-page" data-testid="market-my-listings">
