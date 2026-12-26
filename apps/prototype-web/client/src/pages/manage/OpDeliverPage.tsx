@@ -332,6 +332,13 @@ export default function OpDeliverPage() {
         {/* 4. سؤال التحصيل الفوري — مخفي إذا الدفعات ≥ السعر. */}
         {questionVisible ? (
           <>
+            {/* #54 (المرحلة 2-ج): «بقي {amount}» فوق السؤال برقم الخادم —
+             * ما تبقّى للتحصيل الفوري الكامل (السعر − الدفعات المقدمة). */}
+            {context?.collectFullText != null ? (
+              <p className="micro-manage-card__line" data-testid="manage-deliver-remaining">
+                {t("d.short_remaining").replace("{amount}", context.collectFullText)}
+              </p>
+            ) : null}
             <ChoiceGroup<MoneyChoice>
               label={t("t.collected_now")}
               value={moneyChoice}

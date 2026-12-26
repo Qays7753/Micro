@@ -94,7 +94,7 @@ export default function StartPage() {
 
   return (
     <div className="micro-manage-sheet" dir="rtl">
-      <h1 className="micro-manage-sheet__title">{t("t.project_name")}</h1>
+      <h1 className="micro-manage-sheet__title">{t("t.start_project")}</h1>
       <div className="micro-manage-sheet__body">
         <div className="micro-manage-field">
           <label className="micro-manage-field__label" htmlFor="manage-start-name">

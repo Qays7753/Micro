@@ -364,7 +364,9 @@ export default function OpExpensePage() {
         {!reconMode ? (
           <>
             <ChoiceGroup<PaymentChoice>
-              label={t("f.pay_full")}
+              /* #54 (المرحلة 2-ج): عنوان المجموعة بالنص المعتمد —
+               * «كيف دفعت؟» (الخيارات كما هي). */
+              label={t("f.how_paid")}
               value={payment}
               onChange={setPayment}
               testId="manage-expense-payment"

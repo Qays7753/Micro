@@ -16,6 +16,7 @@
  */
 import { useId } from "react";
 import { t } from "@/application/manage/strings";
+import { formatDateR21 } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 
 /** نوع الصندوق (R-9: نوع واحد لكل مشروع). */
@@ -86,7 +87,10 @@ export function SourcePicker(props: {
   return (
     <div className="micro-manage-field" data-testid={props.testId}>
       <span className="micro-manage-field__label" id={groupId}>
-        {t("f.personal_money")}
+        {/* #54 (المرحلة 2-ج): عنوان المجموعة بالنص المعتمد — «من أين
+         * دفعت؟» (الخيارات كما هي؛ ومفتاح الصندوق الواحد خيار لا عنوان
+         * فيبقى «من مالي الشخصي»). */}
+        {t("f.where_from")}
       </span>
       <div className="micro-manage-choice" role="radiogroup" aria-labelledby={groupId}>
         {(["cash", "account", "personal"] as const).map(source => (
@@ -144,9 +148,10 @@ export function DateLine(props: {
   );
 }
 
-/** «التاريخ: {date}» — تركيب نص الكتالوج بقيمة التاريخ. */
+/** «التاريخ: {date}» — تركيب نص الكتالوج بقيمة التاريخ بصيغة R-21
+ *  (#54: كان يعرض 2026-12-25 الخام فيظهر 25/12/2026). */
 export function fillDate(date: string): string {
-  return t("t.date_value").replace("{date}", date);
+  return t("t.date_value").replace("{date}", formatDateR21(date));
 }
 
 /** مجموعة خيارات حصرية بعنوان (أسئلة الفلوس والدفع — P-60/P-64/P-68). */
