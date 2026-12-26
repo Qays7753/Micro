@@ -47,13 +47,37 @@ export async function readReconcileDiff(
   const active = figures.boxes
     .filter(box => box.status === "active")
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "cash" ? -1 : 1));
+  /* #34 (المرحلة 2-ب): مجموع قيود كل صندوق مجهول الافتتاح — مطلوب
+   * لحساب الافتتاحي المحسوب (§7.3: computed = counted − Σ قيود الصندوق)
+   * وموديول القراءة يعرض المجهول null فلا يفصح عنه. */
+  const unknownSums = new Map<string, number>();
+  for (const box of active.filter(b => b.openingStatus !== "known")) {
+    const rows = (await sql`
+      SELECT COALESCE(SUM(p.delta_minor), 0)::bigint AS total
+      FROM ledger_posting p
+      WHERE p.project_id = ${projectId} AND p.account = 'BOX' AND p.ref_id = ${box.id}`) as Array<{
+      total: string | number;
+    }>;
+    unknownSums.set(box.id, Number(rows[0]?.total ?? 0));
+  }
   const diffs: ReconcileBoxDiff[] = active.map(box => {
     const countedFils = counted.find(c => c.boxId === box.id)?.countedFils ?? 0;
     const known = box.openingStatus === "known";
     const recordedFils = known ? (box.balanceFils ?? 0) : null;
-    /* المجهول: الموجود يصير افتتاحه §7.3 عند الإنهاء — لا Q19 ولا أسئلة،
-     * ففرقه في التوجيه صفر (والسياق first_unknown_opening). */
-    const deltaFils = known ? countedFils - (recordedFils ?? 0) : 0;
+    /* المجهول: الموجود يصير افتتاحه §7.3 عند الإنهاء. موجب/صفر ← لا
+     * أسئلة ولا Q19 (Q1 بتاريخ الإنشاء) ففرق التوجيه صفر (والسياق
+     * first_unknown_opening).
+     * #34: سالب ← الافتتاحي المحسوب سالب فالفرق هو نفسه (الإشارة
+     * سالبة) وتُفتح أسئلة «أقل» (P-52/P-50 حالة أول مطابقة لرصيد غير
+     * معروف: إذا < 0 ← الفرق السالب يروح لأسئلة «أقل») — كان صفراً
+     * دائماً فتنهي الشاشة فوراً وينزل Q19 من غير أسئلة (خلافاً لـP-50
+     * و§7.3). وإعادة الحساب بعد كل إجابة صحيحة تلقائياً: الإجابة تنقص
+     * Σ فصاحب المجموع يكبر نحو الصفر. */
+    let deltaFils = known ? countedFils - (recordedFils ?? 0) : 0;
+    if (!known) {
+      const computedOpening = countedFils - (unknownSums.get(box.id) ?? 0);
+      if (computedOpening < 0) deltaFils = computedOpening;
+    }
     return {
       boxId: box.id,
       kind: box.kind === "cash" ? "cash" : "account",
