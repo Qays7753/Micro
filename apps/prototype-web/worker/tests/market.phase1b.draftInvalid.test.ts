@@ -14,6 +14,12 @@
  *
  * القبول كما في الأمر: القيم الخاطئة والمراجع المفقودة تعيد 400 باسم
  * الحقل، والمسودة الناقصة (والصفوف الفارغة كلياً) تعيد 201.
+ *
+ * تكملة (مراجعة Manus 26/12/2026): الأنواع الخاطئة — كائن بدل مصفوفة
+ * للأبناء الثلاثة كان يصل for..of في writeChildren فينفجر 500 (أو يُخزن
+ * نفاية في لقطة المنشور)، والمعرّف النصي للأربعة كان يصل عمود العدد في
+ * القاعدة فينفجر 500 — القبول: 400 draft_field_invalid بالحقل نفسه قبل
+ * أي كتابة في المسارين، وnull وغياب الحقل يبقيان مقبولين (201/200).
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
@@ -182,5 +188,174 @@ describe("سوق-11: القيم الخاطئة تعيد 400 باسم الحقل 
       .bind(listing.id)
       .first<{ price: string | null }>();
     expect(row?.price).toBe("9.000");
+  });
+});
+
+describe("سوق-11 تكملة: الأنواع الخاطئة تعيد 400 بالحقل قبل أي كتابة لا 500", () => {
+  it("كائن بدل مصفوفة لكل حقل من الثلاثة (tiers/options/propertyValueIds): 400 draft_field_invalid بالحقل نفسه في الإنشاء", async () => {
+    /* tiers كائناً: كان يصل for..of في writeChildren فينفجر 500 */
+    const badTiers = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
+      tiers: { fromQty: "10", unitPrice: "5.000" },
+    });
+    expect(badTiers.status).toBe(400);
+    const tiersBody = (await badTiers.json()) as DraftErrorBody;
+    expect(tiersBody.error?.code).toBe("draft_field_invalid");
+    expect(tiersBody.error?.details?.field).toBe("tiers");
+    expect(tiersBody.error?.details?.errors).toEqual([{ field: "tiers", code: "invalid" }]);
+
+    /* options كائناً — المصير نفسه */
+    const badOptions = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
+      options: { name: "طباعة الشعار", price: "3.000" },
+    });
+    expect(badOptions.status).toBe(400);
+    const optionsBody = (await badOptions.json()) as DraftErrorBody;
+    expect(optionsBody.error?.details?.field).toBe("options");
+    expect(optionsBody.error?.details?.errors).toEqual([{ field: "options", code: "invalid" }]);
+
+    /* propertyValueIds كائناً — intArrayOrNull يرفضه بالحقل */
+    const badValues = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
+      propertyValueIds: { "311": true },
+    });
+    expect(badValues.status).toBe(400);
+    const valuesBody = (await badValues.json()) as DraftErrorBody;
+    expect(valuesBody.error?.details?.field).toBe("propertyValueIds");
+    expect(valuesBody.error?.details?.errors).toEqual([{ field: "propertyValueIds", code: "invalid" }]);
+  });
+
+  it("معرّف نصي أو سالب أو كسري لكل واحد من الأربعة (categoryId/subcategoryId/cityId/areaId): 400 بالحقل نفسه — النصي كان 500 من القاعدة", async () => {
+    const fields = ["categoryId", "subcategoryId", "cityId", "areaId"] as const;
+    for (const field of fields) {
+      /* نصي: كان يصل عمود العدد في القاعدة فينفجر 500 */
+      const asText = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
+        [field]: "abc",
+      });
+      expect(asText.status).toBe(400);
+      expect(((await asText.json()) as DraftErrorBody).error?.details?.field).toBe(field);
+
+      /* سالب: ليس عدداً صحيحاً موجباً */
+      const negative = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
+        [field]: -5,
+      });
+      expect(negative.status).toBe(400);
+      expect(((await negative.json()) as DraftErrorBody).error?.details?.field).toBe(field);
+
+      /* كسري: كذلك */
+      const fractional = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
+        [field]: 1.5,
+      });
+      expect(fractional.status).toBe(400);
+      expect(((await fractional.json()) as DraftErrorBody).error?.details?.field).toBe(field);
+    }
+  });
+
+  it("null وغياب الحقل يبقيان 201 — المسودة تقبل النقص ولا تُرفض بسبب حقل ناقص", async () => {
+    const db = await rawDb(worker);
+    /* الحقول السبعة كلها null: مقبولة ولا يُكتب أي صف أبناء */
+    const withNulls = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
+      title: "مسودة بقيم null",
+      tiers: null,
+      options: null,
+      propertyValueIds: null,
+      categoryId: null,
+      subcategoryId: null,
+      cityId: null,
+      areaId: null,
+    });
+    expect(withNulls.status).toBe(201);
+    const nullsListing = (await withNulls.json()) as { listing: { id: string } };
+    const tierCount = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_listing_tier WHERE listing_id = ?")
+      .bind(nullsListing.listing.id)
+      .first<{ n: number }>();
+    expect(tierCount?.n).toBe(0);
+
+    /* وغياب الحقول كلياً: كذلك (جسم بلا السبعة) */
+    const missing = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
+      title: "مسودة بغياب الحقول",
+      price: "3.000",
+    });
+    expect(missing.status).toBe(201);
+  });
+
+  it("التحديث بالقاعدة نفسها: كائن بدل مصفوفة ومعرّف نصي وسالب 400 بالحقل ولا يفسد المحفوظ — وnull يقبل ولا يكتب أبناء", async () => {
+    const created = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {
+      title: "مسودة أنواع التحديث",
+      price: "7.000",
+      cityId: 1,
+      areaId: 101,
+      tiers: [{ fromQty: "10", unitPrice: "5.000" }],
+    });
+    expect(created.status).toBe(201);
+    const { listing } = (await created.json()) as { listing: { id: string } };
+    const db = await rawDb(worker);
+
+    /* كائن بدل مصفوفة في التحديث — الثلاثة */
+    const badTiers = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}`, {
+      tiers: { fromQty: "10" },
+    });
+    expect(badTiers.status).toBe(400);
+    expect(((await badTiers.json()) as DraftErrorBody).error?.details?.field).toBe("tiers");
+
+    const badOptions = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}`, {
+      options: { name: "x" },
+    });
+    expect(badOptions.status).toBe(400);
+    expect(((await badOptions.json()) as DraftErrorBody).error?.details?.field).toBe("options");
+
+    const badValues = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}`, {
+      propertyValueIds: { "311": true },
+    });
+    expect(badValues.status).toBe(400);
+    expect(((await badValues.json()) as DraftErrorBody).error?.details?.field).toBe("propertyValueIds");
+
+    /* معرّف نصي وسالب في التحديث — من الأربعة */
+    const badCity = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}`, {
+      cityId: "abc",
+    });
+    expect(badCity.status).toBe(400);
+    expect(((await badCity.json()) as DraftErrorBody).error?.details?.field).toBe("cityId");
+
+    const badArea = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}`, {
+      areaId: -3,
+    });
+    expect(badArea.status).toBe(400);
+    expect(((await badArea.json()) as DraftErrorBody).error?.details?.field).toBe("areaId");
+
+    /* والمحفوظ السابق لم يتغير: السعر والمدينة والشريحة كما كانتا */
+    const row = await db
+      .prepare("SELECT price, city_id FROM mk_listing WHERE id = ?")
+      .bind(listing.id)
+      .first<{ price: string | null; city_id: number | null }>();
+    expect(row?.price).toBe("7.000");
+    expect(row?.city_id).toBe(1);
+    const tiers = await db
+      .prepare("SELECT from_qty, unit_price FROM mk_listing_tier WHERE listing_id = ?")
+      .bind(listing.id)
+      .all<{ from_qty: string; unit_price: string }>();
+    expect(tiers.results.map(tier => `${tier.from_qty}/${tier.unit_price}`)).toEqual(["10.000/5.000"]);
+
+    /* وnull في التحديث مقبول (200) — الحقول المرسلة null تُكتب فراغها ولا
+     * يُكتب أي صف أبناء (tiers: null تفرغ الجدول — «كل حقل في الجسم يُكتب»). */
+    const nulls = await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}`, {
+      tiers: null,
+      options: null,
+      propertyValueIds: null,
+      categoryId: null,
+      subcategoryId: null,
+      cityId: null,
+      areaId: null,
+    });
+    expect(nulls.status).toBe(200);
+    const afterTiers = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_listing_tier WHERE listing_id = ?")
+      .bind(listing.id)
+      .first<{ n: number }>();
+    expect(afterTiers?.n).toBe(0);
+    const afterRow = await db
+      .prepare("SELECT price, city_id FROM mk_listing WHERE id = ?")
+      .bind(listing.id)
+      .first<{ price: string | null; city_id: number | null }>();
+    expect(afterRow?.price).toBe("7.000");
+    expect(afterRow?.city_id).toBe(null);
   });
 });

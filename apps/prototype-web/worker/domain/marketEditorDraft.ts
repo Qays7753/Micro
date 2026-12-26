@@ -162,6 +162,18 @@ function intArrayOrNull(value: unknown, field: string): number[] | null {
   return value.map(item => Number(item));
 }
 
+/** تكملة سوق-11 (مراجعة Manus): معرّف مرجعي مسوّدة — null (والغياب من
+ * «in») مقبول كنقص، وكل قيمة ليست عدداً صحيحاً موجباً (نص أو سالب أو كسري
+ * أو غيره) تُرفض 400 باسم الحقل قبل أي كتابة — كانت تصل عمود العدد في
+ * القاعدة فتنفجر 500 (النصي) أو تمر بفحص الوجود وحده (السالب والكسري). */
+function positiveIntOrNull(value: unknown, field: string): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
+    throw new EditorDomainError("draft_field_invalid", 400, field);
+  }
+  return value;
+}
+
 function stringArrayOrNull(value: unknown): string[] | null {
   if (value === null || value === undefined) return null;
   if (!Array.isArray(value) || value.some(item => typeof item !== "string")) return null;
@@ -200,8 +212,9 @@ function contentColumnsOf(input: ListingEditorInput): Record<string, unknown> {
     columns.description = description;
     columns.description_norm = description === null ? null : normalizeArabicText(description);
   }
-  if ("categoryId" in input) columns.category_id = input.categoryId ?? null;
-  if ("subcategoryId" in input) columns.subcategory_id = input.subcategoryId ?? null;
+  if ("categoryId" in input) columns.category_id = positiveIntOrNull(input.categoryId, "categoryId");
+  if ("subcategoryId" in input)
+    columns.subcategory_id = positiveIntOrNull(input.subcategoryId, "subcategoryId");
   if ("kind" in input) columns.kind = input.kind ?? null;
   if ("condition" in input) columns.condition = input.condition ?? null;
   if ("madeInJordan" in input) columns.made_in_jordan = input.madeInJordan === true;
@@ -213,8 +226,8 @@ function contentColumnsOf(input: ListingEditorInput): Record<string, unknown> {
   if ("minQty" in input) columns.min_qty = numericOrNull(input.minQty, "minQty");
   if ("multiplier" in input) columns.multiplier = numericOrNull(input.multiplier, "multiplier");
   if ("availability" in input) columns.availability = input.availability ?? null;
-  if ("cityId" in input) columns.city_id = input.cityId ?? null;
-  if ("areaId" in input) columns.area_id = input.areaId ?? null;
+  if ("cityId" in input) columns.city_id = positiveIntOrNull(input.cityId, "cityId");
+  if ("areaId" in input) columns.area_id = positiveIntOrNull(input.areaId, "areaId");
   if ("deliveryMode" in input) columns.delivery_mode = input.deliveryMode ?? null;
   if ("deliverCityIds" in input)
     columns.deliver_city_ids = intArrayOrNull(input.deliverCityIds, "deliverCityIds");
@@ -255,6 +268,23 @@ const OPTION_AVAILABILITIES = new Set(["available", "on_order", "out_of_stock", 
  * ترجع 500 أبداً. */
 function pruneChildrenInput(input: ListingEditorInput): ListingEditorInput {
   const next: ListingEditorInput = { ...input };
+  /* تكملة سوق-11 (مراجعة Manus): الأبناء مصفوفة أو غياب/null — أي قيمة
+   * أخرى (كائن بدل مصفوفة) تُرفض 400 بالحقل نفسه قبل أي كتابة: كانت تصل
+   * for..of في writeChildren فتنفجر 500 (أو تُخزن نفاية في لقطة المنشور).
+   * null وغياب الحقل يبقيان مقبولين — المسودة تقبل النقص. */
+  if (next.tiers !== null && next.tiers !== undefined && !Array.isArray(next.tiers)) {
+    throw new EditorDomainError("draft_field_invalid", 400, "tiers");
+  }
+  if (next.options !== null && next.options !== undefined && !Array.isArray(next.options)) {
+    throw new EditorDomainError("draft_field_invalid", 400, "options");
+  }
+  if (
+    next.propertyValueIds !== null &&
+    next.propertyValueIds !== undefined &&
+    !Array.isArray(next.propertyValueIds)
+  ) {
+    throw new EditorDomainError("draft_field_invalid", 400, "propertyValueIds");
+  }
   /* قيم الخصائص أعداد صحيحة موجبة (intArrayOrNull في الأعمدة يرفض غيرها
    * 400 بالحقل قبل أي كتابة) — هنا تُحوّل لأرقام حتى يكتبها رابط الأبناء
    * كما يكتب الأعداد لا نصوصها. */

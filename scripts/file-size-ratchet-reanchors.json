@@ -20910,6 +20910,25 @@
         "trigger": "فشل تشغيلة CI الأولى على PR #471 في اختبار سوق-9 (سباق الرجوع المؤجل للورقة مع الحارس)",
         "ocRef": "DOC-048"
       }
+    },
+    {
+      "id": "phase1b-souq11-cont-2026-12-26-editor-draft-types",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/worker/domain/marketEditorDraft.ts",
+      "from": {
+        "nbLoc": 504,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 533,
+        "band": "WATCH"
+      },
+      "reason": "تكملة سوق-11 (مراجعة Manus — المرحلة 1-ب): تحقق الأنواع قبل أي كتابة في المسارين كما في التكملة — positiveIntOrNull للمعرّفات الأربعة (categoryId/subcategoryId/cityId/areaId: نص أو سالب أو كسري يُرفض 400 draft_field_invalid بالحقل بدل 500 من قيود القاعدة، وnull يبقى مقبولاً) وفحص المصفوفة للأبناء الثلاثة في pruneChildrenInput (tiers/options/propertyValueIds كائناً بدل مصفوفة كان يصل for..of في writeChildren فينفجر 500 أو يُخزن نفاية في لقطة المنشور، وnull وغياب الحقل يبقيان مقبولين — المسودة تقبل النقص) — فوق إرساء سوق-11 في نفس سلسلة الـPR.",
+      "authorization": {
+        "ownerReview": "تكملة أمر المالك (مراجعة Manus على PR #471 — 26/12/2026): بند سوق-11 الأنواع الخاطئة في المسودة",
+        "trigger": "تنفيذ تكملة بند سوق-11 من مراجعة Manus على أمر المرحلة 1-ب",
+        "ocRef": "DOC-048"
+      }
     }
   ]
 }
