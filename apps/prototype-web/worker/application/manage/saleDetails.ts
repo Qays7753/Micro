@@ -277,9 +277,12 @@ export async function readSaleDetails(
     category: o.category === null ? null : String(o.category),
   }));
 
-  // متبقي خط «رد لعميل» مفتوح على هذا الطلب (S-REFUND-DUE) — §3.6: الخط
-  // مرتبط بالطلب عبر sale_id؛ المتبقي مجموع ترحيلاته (كما في موديول القراءة).
-  const openRefundRow = (await sql`
+  // متبقي خطوط «رد لعميل» المفتوحة على هذا الطلب (S-REFUND-DUE) — §3.6:
+  // الخط مرتبط بالطلب عبر sale_id؛ المتبقي مجموع ترحيلاته (كما في موديول
+  // القراءة). #16 (المرحلة 2-ب): المجموع على كل السطور لا أولها — كان
+  // LIMIT 1 يعرض متبقي أول سطر رد فقط فتبدو البطاقة أقل من حق الزبون
+  // (سطران 3 و4 كانت تعرض 3 لا 7).
+  const openRefundRows = (await sql`
     SELECT l.id,
            COALESCE((SELECT SUM(p.delta_minor) FROM ledger_posting p
                      JOIN ledger_entry e ON e.id = p.entry_id
@@ -287,9 +290,14 @@ export async function readSaleDetails(
     FROM balance_line l
     WHERE l.sale_id = ${saleId} AND l.project_id = ${projectId}
       AND l.direction = 'by_me' AND l.kind = 'customer_refund'
-    ORDER BY l.origin_on LIMIT 1`) as Array<{ id: string; outstanding: string | number }>;
+    ORDER BY l.origin_on`) as Array<{ id: string; outstanding: string | number }>;
   const openRefundFils =
-    openRefundRow.length === 0 ? null : Math.max(Number(openRefundRow[0]!.outstanding), 0);
+    openRefundRows.length === 0
+      ? null
+      : Math.max(
+          openRefundRows.reduce((sum, row) => sum + Number(row.outstanding), 0),
+          0,
+        );
   const openRefund =
     openRefundFils === null || openRefundFils === 0
       ? undefined
