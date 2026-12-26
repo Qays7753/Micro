@@ -360,6 +360,20 @@ export async function requireDriverProfileId(db: Db, identityId: string): Promis
   return row.id;
 }
 
+/** M-38 (أمر حماية البيانات والتوصيل 26/12/2026): «السائق الموقوف يكمل
+ * ما معه» (المواصفة 1147/1264) — حارس أوراق تنفيذ السائق وقراءات عمله
+ * وتفاصيل حجوزه حصراً: يقبل approved و suspended_new (عملٌ قائم فقط لا
+ * قبول جديد). كل ما عداها (القبول والاقتراح والدليل وتعديل الملف)
+ * يبقى على approved عبر requireDriverProfileId؛ ومن أُزيل دوره أو رُفض
+ * ممنوع من كل شيء (ليس في المجموعة). */
+export async function requireExecutionDriverProfileId(db: Db, identityId: string): Promise<string> {
+  const row = await loadDriverRow(db, identityId);
+  if (row === null || (row.status !== "approved" && row.status !== "suspended_new")) {
+    throw new HttpError(403, "forbidden", { reason: "driver_not_approved" });
+  }
+  return row.id;
+}
+
 /** GET the driver's own full state (D-01's resume line, D-02's draft,
  * D-03's status, D-13's profile sections). */
 export async function getDriverState(db: Db, identityId: string): Promise<DriverStateView> {
