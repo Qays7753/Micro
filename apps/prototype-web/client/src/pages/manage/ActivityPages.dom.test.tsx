@@ -32,6 +32,21 @@ vi.mock("wouter", () => ({
   },
 }));
 
+/* #26/#27 (المرحلة 2-أ): الصفحة تستدعي refresh عند 401 فتظهر بوابة الدخول
+ * الموجودة — محاكاة صامتة للخطاف بهوية مستقرة كما الخطاف الحقيقي
+ * (useCallback): هوية refresh ثابتة وإلا أُعيد إنشاء load كل رسم. */
+vi.mock("@/app/useNetworkSession", () => {
+  const sessionState = {
+    loading: false,
+    failed: false,
+    session: { authenticated: true },
+    refresh: vi.fn().mockResolvedValue(undefined),
+    signIn: vi.fn(),
+    signOutAndRefresh: vi.fn(),
+  };
+  return { useNetworkSession: () => sessionState };
+});
+
 vi.mock("@/application/manage/api", async importOriginal => {
   const actual = await importOriginal<typeof import("@/application/manage/api")>();
   return {
@@ -195,6 +210,9 @@ function version(overrides: Partial<OperationVersion> = {}): OperationVersion {
     cancelled: false,
     variant: null,
     createdAtText: "26/11/2026 14:30",
+    /* #37 (المرحلة 2-أ): مدخلات العملية الأصلية — تفاصيل العرض لا
+     * تستعملها هنا. */
+    inputs: null,
     ...overrides,
   };
 }
@@ -486,11 +504,16 @@ describe("M5.6 — P-46 إضافة مستحق سابق", () => {
     render(<AddPriorPage />);
     expect(screen.getByText(MANAGE_STRINGS_AR["a.add_prior"])).toBeTruthy();
     const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button")!;
-    expect(save.getAttribute("disabled")).not.toBeNull();
+    /* ن2 (المرحلة 2-أ): عدّل بسببه — كان الفارغ يعطّل الحفظ بلا أي رسالة
+     * (نمط أمر المالك في AddPriorPage.tsx)؛ صار الفحص داخل الحفظ
+     * برسالة تحت الحقل الناقص. */
+    expect(save.getAttribute("disabled")).toBeNull();
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED"])).toBeTruthy());
+    expect(priorApi).not.toHaveBeenCalled();
     /* الاسم الفارغ → E-NAME-REQUIRED تحت الحقل. */
     fireEvent.change(screen.getByTestId("manage-prior-name"), { target: { value: "أبو أحمد" } });
     fireEvent.change(screen.getByTestId("manage-prior-amount"), { target: { value: "5.000" } });
-    expect(save.getAttribute("disabled")).toBeNull();
     expect(screen.getByText(MANAGE_STRINGS_AR["l.prior_no_profit"])).toBeTruthy();
     fireEvent.click(save);
     await waitFor(() =>

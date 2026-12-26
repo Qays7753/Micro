@@ -11,13 +11,19 @@
  * (M5.8/M5.9) وروابطها القانونية.
  */
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useParams } from "wouter";
+import { useLocation, useParams, useSearch } from "wouter";
+import { useNetworkSession } from "@/app/useNetworkSession";
 import { Edit, MoreHorizontal, Plus } from "lucide-react";
-import { Button, EmptyState } from "@/components/primitives";
+import { Button, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, saleStatusText } from "@/components/manage/OrderRow";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { fill, formatDateR21, jodInputText } from "@/application/manage/presentation";
-import { addSaleToTracker, fetchSaleDetails, type SaleDetailsResponse } from "@/application/manage/api";
+import { fill, formatDateR21, jodInputText, manageErrorText } from "@/application/manage/presentation";
+import {
+  addSaleToTracker,
+  classifyManageLoadFailure,
+  fetchSaleDetails,
+  type SaleDetailsResponse,
+} from "@/application/manage/api";
 
 /** أسماء أنواع السجل المالي (جدول ج-1) — المفتاح حسب العملية. */
 const HISTORY_KIND_LABELS: Readonly<Record<string, ManageStringKey>> = {
@@ -40,21 +46,59 @@ function boxText(boxKind: string): string {
   return boxKind === "cash" ? t("f.cash") : t("f.account");
 }
 
+/** #46 (المرحلة 2-أ): أسماء الخطوات في النص المعتمد — «انحفظ الطلب،
+ * ولم يكتمل: {step}. أكمل من هنا.» */
+const INCOMPLETE_STEP_LABELS: Readonly<Record<string, ManageStringKey>> = {
+  deliver: "s.incomplete_deliver",
+  prepayment: "s.incomplete_prepayment",
+  "delivery-cost": "s.incomplete_delivery_cost",
+};
+
 export default function SaleDetailPage() {
   const [, navigate] = useLocation();
+  /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
+   * (NetworkSessionGate) — لا شاشة ولا تحويل جديد. */
+  const { refresh: refreshSession } = useNetworkSession();
   const params = useParams<{ id: string }>();
   const saleId = params.id ?? "";
+  /* #46: الطلب انحفظ وفشلت خطوة لاحقة (التسليم/الدفعة/تكلفة التوصيل) —
+   * النص المعتمد مع سبب الخطأ؛ والصفحة تعرض الحالة من الخادم فلا تتكرر
+   * خطوة نُفذت وانقطع ردها. */
+  const searchParams = new URLSearchParams(useSearch());
+  const incompleteStep = searchParams.get("incomplete");
+  const incompleteError = searchParams.get("error");
   const [details, setDetails] = useState<SaleDetailsResponse | null>(null);
   const [missing, setMissing] = useState(false);
+  /* #26/#27: فشل التحميل ليس «غير موجود» — رسالة الخطأ مع إعادة المحاولة. */
+  const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  /* #26/#27 (المرحلة 2-أ): الدالة المشتركة وحدها تقرر — انقطاع ← E-OFFLINE
+   * مع إعادة محاولة (لا فراغاً)، و401 ← تحديث الجلسة فبوابة الدخول الموجودة،
+   * و404 manage_v2_project ← البداية، و404 آخر (manage_v2_sale: طلب غير
+   * موجود فعلاً) ← الفراغ الصادق القائم، وكل ما عداهما ← رسالة خطأ. */
   const load = useCallback(async () => {
     try {
       setDetails(await fetchSaleDetails(saleId));
-    } catch {
-      setMissing(true);
+      setMissing(false);
+      setError(null);
+    } catch (cause: unknown) {
+      const failure = classifyManageLoadFailure(cause);
+      if (failure === "auth") {
+        void refreshSession();
+        return;
+      }
+      if (failure === "project-missing") {
+        navigate("/manage/start");
+        return;
+      }
+      if (failure === "not-found") {
+        setMissing(true);
+        return;
+      }
+      setError(manageErrorText(cause));
     }
-  }, [saleId]);
+  }, [navigate, refreshSession, saleId]);
   useEffect(() => {
     if (saleId.length > 0) void load();
     else setMissing(true);
@@ -70,6 +114,19 @@ export default function SaleDetailPage() {
       </div>
     );
   }
+  /* #26/#27: الفشل (انقطاع/خادم) يظهر برسالة وزر إعادة محاولة — لا «لا نتائج». */
+  if (error !== null) {
+    return (
+      <div className="micro-manage-page">
+        <Notice tone="error" role="alert">
+          {error}
+        </Notice>
+        <Button action="secondary" onClick={() => void load()}>
+          {t("a.retry")}
+        </Button>
+      </div>
+    );
+  }
   if (details === null) {
     return (
       <div className="micro-manage-page" aria-busy="true">
@@ -77,6 +134,19 @@ export default function SaleDetailPage() {
       </div>
     );
   }
+
+  /* #46: إشعار الخطوة الناقصة أعلى الصفحة (النص المعتمد + السبب). */
+  const incompleteNotice =
+    incompleteStep !== null && INCOMPLETE_STEP_LABELS[incompleteStep] !== undefined ? (
+      <Notice tone="error" data-testid="manage-sale-incomplete">
+        {fill("S-SALE-INCOMPLETE", { step: t(INCOMPLETE_STEP_LABELS[incompleteStep]!) })}
+        {incompleteError !== null && incompleteError.length > 0 ? (
+          <span className="micro-manage-card__line micro-manage-card__line--secondary">
+            {incompleteError}
+          </span>
+        ) : null}
+      </Notice>
+    ) : null;
 
   const { sale } = details;
   const status = sale.status;
@@ -117,6 +187,7 @@ export default function SaleDetailPage() {
 
   return (
     <div className="micro-manage-page">
+      {incompleteNotice}
       <header className="micro-manage-head">
         <h1 className="micro-manage-head__title">
           {sale.customerName ?? t("l.no_name")}{" "}

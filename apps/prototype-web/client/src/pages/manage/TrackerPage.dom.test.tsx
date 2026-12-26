@@ -12,6 +12,7 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TrackerPage from "@/pages/manage/TrackerPage";
+import { ApiError } from "@/application/network";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type { SaleRow } from "@/application/manage/api";
@@ -21,6 +22,20 @@ let search = "";
 vi.mock("wouter", () => ({
   useLocation: () => ["/manage/tracker", navigate],
   useSearch: () => search,
+}));
+
+/* #26/#27 (المرحلة 2-أ): الصفحة تستدعي refresh عند 401 فتظهر بوابة الدخول
+ * الموجودة — مقبوض هنا للتوكيد على الاستدعاء في اختبارات 401. */
+const refreshSession = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock("@/app/useNetworkSession", () => ({
+  useNetworkSession: () => ({
+    loading: false,
+    failed: false,
+    session: { authenticated: true },
+    refresh: refreshSession,
+    signIn: vi.fn(),
+    signOutAndRefresh: vi.fn(),
+  }),
 }));
 vi.mock("@/application/time", () => ({
   todayInAmman: () => "2026-11-29",
@@ -225,5 +240,56 @@ describe("M5.3 — P-20 المتتبّع: القائمة والوضع", () => {
     expect(navigate).toHaveBeenCalledWith("/manage/products");
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["t.new_order"]));
     expect(navigate).toHaveBeenCalledWith("/manage/op/sale");
+  });
+});
+
+describe("#26/#27 (المرحلة 2-أ) — أخطاء التحميل في المتتبّع", () => {
+  it("انقطاع النت: E-OFFLINE مع زر إعادة المحاولة — لا فراغاً", async () => {
+    rowsApi.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<TrackerPage />);
+    expect(await screen.findByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy();
+    expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.retry"] })).toBeTruthy();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["e.empty_orders_day"])).toBeNull();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["e.empty_tracker"])).toBeNull();
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+
+  it("إعادة المحاولة تعيد التحميل وتنجح فتُعرض الطلبات", async () => {
+    rowsApi.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    rowsApi.mockResolvedValueOnce({ sales: [saleRow()] });
+    render(<TrackerPage />);
+    const retry = await screen.findByRole("button", { name: MANAGE_STRINGS_AR["a.retry"] });
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+  });
+
+  it("خطأ 500: رسالة خطأ بلا انتقال", async () => {
+    rowsApi.mockRejectedValueOnce(
+      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة." }),
+    );
+    render(<TrackerPage />);
+    expect(await screen.findByText("حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.")).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+
+  it("401: استدعاء refresh (شاشة الدخول الموجودة) — لا انتقال إلى البداية", async () => {
+    rowsApi.mockRejectedValueOnce(
+      new ApiError(401, { code: "unauthorized", message: "هذا الجزء يحتاج تسجيل الدخول." }),
+    );
+    render(<TrackerPage />);
+    await waitFor(() => expect(refreshSession).toHaveBeenCalled());
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+
+  it("404 manage_v2_project: صفحة البداية", async () => {
+    rowsApi.mockRejectedValueOnce(
+      new ApiError(404, {
+        code: "not_found",
+        message: "العنصر غير موجود أو غير متاح لحسابك.",
+        details: { surface: "manage_v2_project" },
+      }),
+    );
+    render(<TrackerPage />);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/start"));
   });
 });

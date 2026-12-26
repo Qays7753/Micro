@@ -16,11 +16,16 @@ import OpOwnerPage from "@/pages/manage/OpOwnerPage";
 import OpTransferPage from "@/pages/manage/OpTransferPage";
 import OpSaleDeliveryPage from "@/pages/manage/OpSaleDeliveryPage";
 import OpPrepaymentPage from "@/pages/manage/OpPrepaymentPage";
+import OpReturnPage from "@/pages/manage/OpReturnPage";
+import OpWriteOffPage from "@/pages/manage/OpWriteOffPage";
+import AddPriorPage from "@/pages/manage/AddPriorPage";
+import BoxAddPage from "@/pages/manage/BoxAddPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type {
   CollectContextResponse,
   ManageFiguresResponse,
+  OperationVersion,
   SaleDetailsResponse,
 } from "@/application/manage/api";
 
@@ -51,6 +56,8 @@ vi.mock("@/application/manage/api", async importOriginal => {
     addSaleDeliveryCost: vi.fn(),
     recordPrepayment: vi.fn(),
     correctOperation: vi.fn(),
+    addPriorBalance: vi.fn(),
+    addManageBox: vi.fn(),
   };
 });
 
@@ -66,6 +73,39 @@ const withdrawApi = vi.mocked(api.ownerWithdrawal);
 const transferApi = vi.mocked(api.transferBetweenBoxes);
 const deliveryCostApi = vi.mocked(api.addSaleDeliveryCost);
 const prepayApi = vi.mocked(api.recordPrepayment);
+const operationDetailsApi = vi.mocked(api.fetchOperationDetails);
+const correctApi = vi.mocked(api.correctOperation);
+const priorApi = vi.mocked(api.addPriorBalance);
+const boxAddApi = vi.mocked(api.addManageBox);
+
+/** #37 (المرحلة 2-أ): تفاصيل حركة بوضع التعديل — inputs المحفوظة هي
+ * مصدر التعبئة، والأعمدة للعرض فقط. */
+function operationDetails(
+  overrides: Partial<OperationVersion> = {},
+  inputs: Record<string, unknown> | null = null,
+): OperationVersion & { previousVersions: OperationVersion[] } {
+  return {
+    operationId: "op-correct",
+    kind: "OP-EXPENSE",
+    effectiveOn: "2026-12-20",
+    amountText: "10.000 د",
+    deliveryCostText: null,
+    boxKind: null,
+    personalMoney: false,
+    name: null,
+    category: null,
+    note: null,
+    saleId: null,
+    saleStatus: null,
+    corrected: false,
+    cancelled: false,
+    variant: null,
+    createdAtText: "20/12/2026 10:00",
+    inputs,
+    ...overrides,
+    previousVersions: [],
+  };
+}
 
 function applied(kind: string) {
   return {
@@ -271,13 +311,27 @@ describe("M5.8 — P-63 تحصيل أو سداد", () => {
 });
 
 describe("M5.8 — P-64 مصروف أو شراء", () => {
-  it("الحفظ معطّل حتى يُختار تصنيف (G-08) والاسم إجباري مع الآجل", async () => {
+  it("ن2 (المرحلة 2-أ): التصنيف الناقص — رسالة عند الحقل وتركيز لا زر معطّل (G-08: بلا افتراض) والاسم إجباري مع الآجل", async () => {
     render(<OpExpensePage />);
     await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    /* ن2: الزر لم يعد يُعطَّل لنقص التصنيف — الضغطة تصل الحفظ فتظهر
+     * E-CATEGORY عند الحقل نفسه وينتقل التركيز إليه ولا يُرسل طلب. */
     const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button")!;
-    expect((save as HTMLButtonElement).disabled).toBe(true);
+    expect((save as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-CATEGORY"])).toBeTruthy());
+    /* الرسالة عند الحقل نفسه — داخل حقل التصنيف لا آخر الصفحة. */
+    expect(
+      screen
+        .getByTestId("manage-expense-category-error")
+        .closest(".micro-manage-field")
+        ?.querySelector('[data-testid="manage-expense-category"]'),
+    ).not.toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("manage-expense-category-materials_packaging"));
+    expect(expenseApi).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("manage-expense-category-materials_packaging"));
+    await waitFor(() => expect(screen.queryByTestId("manage-expense-category-error")).toBeNull());
     await waitFor(() =>
       expect(
         (screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button") as HTMLButtonElement).disabled,
@@ -316,6 +370,119 @@ describe("M5.8 — P-64 مصروف أو شراء", () => {
         expect.objectContaining({ amountFils: 25_000, payment: { type: "full" }, source: "account" }),
       ),
     );
+  });
+
+  it("#9/#36 (المرحلة 2-أ): تعديل مصروف جزئي بمال شخصي وتوصيل وتصنيف ومورد وملاحظة — كل الحقول من inputs والحفظ بلا تغيير يعيد ما قرأه", async () => {
+    searchValue = "?correct=op-exp";
+    /* آخر حركة من الحساب — المصدر في وضع التعديل من inputs لا من آخر صندوق (#10). */
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        {
+          amountText: "12.000 د",
+          deliveryCostText: "2.000 د",
+          personalMoney: true,
+          name: "أحمد",
+          category: "gas",
+          note: "ملاحظة المصروف",
+        },
+        {
+          amountFils: 10_000,
+          deliveryCostFils: 2_000,
+          category: "gas",
+          payment: { type: "partial", paidFils: 5_000 },
+          source: "personal",
+          supplierName: "أحمد",
+          effectiveOn: "2026-12-20",
+          note: "ملاحظة المصروف",
+        },
+      ),
+    );
+    render(<OpExpensePage />);
+    /* #36: المبلغ 10 لا الإجمالي 12، والتوصيل 2 وحده. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    expect((screen.getByTestId("manage-expense-delivery") as HTMLInputElement).value).toBe("2.000");
+    /* #9: التصنيف مفتاحاً لا نصاً معروضاً. */
+    expect((screen.getByTestId("manage-expense-category-gas") as HTMLInputElement).checked).toBe(true);
+    /* #9: نوع الدفع والمدفوع. */
+    expect((screen.getByTestId("manage-expense-payment-partial") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByTestId("manage-expense-paid") as HTMLInputElement).value).toBe("5.000");
+    /* #9/#10: المصدر من inputs (المال الشخصي) لا من آخر صندوق (الحساب). */
+    expect((screen.getByTestId("manage-expense-source-personal") as HTMLInputElement).checked).toBe(true);
+    /* #9: المورد من اسمه المحفوظ. */
+    expect((screen.getByTestId("manage-expense-supplier") as HTMLInputElement).value).toBe("أحمد");
+    /* الملاحظة والتاريخ كما حُفظا. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.show_more"]));
+    expect((screen.getByTestId("manage-expense-note") as HTMLInputElement).value).toBe("ملاحظة المصروف");
+    expect(screen.getByDisplayValue("2026-12-20")).toBeTruthy();
+    /* الحفظ بلا تغيير يعيد ما قرأه بالضبط. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-exp",
+        inputs: expect.objectContaining({
+          amountFils: 10_000,
+          deliveryCostFils: 2_000,
+          category: "gas",
+          payment: { type: "partial", paidFils: 5_000 },
+          source: "personal",
+          supplierName: "أحمد",
+          effectiveOn: "2026-12-20",
+          note: "ملاحظة المصروف",
+        }),
+      }),
+    );
+  });
+
+  it("#9 (المرحلة 2-أ): تعديل مصروف كامل وآجل (كل نوع دفع) — نوع الدفع من inputs", async () => {
+    for (const [payment, checked, supplier] of [
+      ["full", "manage-expense-payment-full", null],
+      ["credit", "manage-expense-payment-credit", "مؤسسة النقل"],
+    ] as const) {
+      searchValue = "?correct=op-exp";
+      figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+      operationDetailsApi.mockResolvedValue(
+        operationDetails(
+          { name: supplier, category: "transport" },
+          {
+            amountFils: 7_000,
+            category: "transport",
+            payment: payment === "full" ? { type: "full" } : { type: "credit" },
+            ...(payment === "credit" ? { supplierName: supplier } : { source: "cash" }),
+            effectiveOn: "2026-12-20",
+          },
+        ),
+      );
+      render(<OpExpensePage />);
+      await waitFor(() => expect((screen.getByTestId(checked) as HTMLInputElement).checked).toBe(true));
+      expect((screen.getByTestId("manage-expense-category-transport") as HTMLInputElement).checked).toBe(
+        true,
+      );
+      if (supplier !== null) {
+        expect((screen.getByTestId("manage-expense-supplier") as HTMLInputElement).value).toBe(supplier);
+      }
+      fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+      await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+      expect(correctApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operationId: "op-exp",
+          inputs: expect.objectContaining({
+            amountFils: 7_000,
+            category: "transport",
+            payment: payment === "full" ? { type: "full" } : { type: "credit" },
+            ...(payment === "credit" ? { supplierName: supplier } : { source: "cash" }),
+          }),
+        }),
+      );
+      cleanup();
+      vi.clearAllMocks();
+      figuresApi.mockResolvedValue(baseFigures());
+      contextApi.mockResolvedValue(context());
+      nameSuggestionsApi.mockResolvedValue({ names: [] });
+    }
   });
 });
 
@@ -447,6 +614,377 @@ describe("M5.8 — P-68 دفعة مقدمة", () => {
         expect.objectContaining({ saleId: "sale-8", amountFils: 20_000, box: "cash" }),
       ),
     );
+  });
+});
+
+describe("#38 (المرحلة 2-أ) — تعديل تحويل يفتح بالاتجاه المحفوظ من inputs", () => {
+  /* القبول: تحويل من الحساب إلى النقد — التعديل يفتح بالاتجاه نفسه،
+   * والحفظ بلا تغيير يبقي الاتجاه (رصيد الصندوقين يثبته اختبار العامل
+   * في manage.phase2a.correctInputs.test.ts للاتجاهين). */
+  for (const [from, to] of [
+    ["account", "cash"],
+    ["cash", "account"],
+  ] as const) {
+    it(`تحويل ${from === "account" ? "من الحساب إلى النقد" : "من النقد إلى الحساب"}: الاتجاه والحفظ بلا تغيير`, async () => {
+      searchValue = "?correct=op-transfer";
+      figuresApi.mockResolvedValue(baseFigures());
+      /* boxKind العمودي قد يعكس الاتجاه (LIMIT 1 على قيدين) — الاتجاه
+       * من inputs فقط. */
+      operationDetailsApi.mockResolvedValue(
+        operationDetails(
+          { kind: "OP-TRANSFER", boxKind: to },
+          { amountFils: 15_000, fromBox: from, toBox: to, effectiveOn: "2026-12-20" },
+        ),
+      );
+      render(<OpTransferPage />);
+      await waitFor(() =>
+        expect((screen.getByTestId("manage-transfer-amount") as HTMLInputElement).value).toBe("15.000"),
+      );
+      /* سطر الاتجاه يعرض «من <الصندوق المحفوظ> إلى <الآخر>». */
+      const direction = screen.getByTestId("manage-transfer-direction").textContent ?? "";
+      expect(direction).toContain(`من ${from === "account" ? "حساب" : "نقد"}`);
+      expect(direction).toContain(`إلى ${to === "account" ? "حساب" : "نقد"}`);
+      /* الحفظ بلا تغيير يعيد الاتجاه نفسه. */
+      fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+      await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+      expect(correctApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operationId: "op-transfer",
+          inputs: expect.objectContaining({ fromBox: from, toBox: to, amountFils: 15_000 }),
+        }),
+      );
+    });
+  }
+});
+
+describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inputs لا آخر صندوق", () => {
+  /* القبول الحرفي: حركة من صندوق النقد، وآخر حركة كانت من الحساب —
+   * التعديل يفتح على النقد. لكل شاشة من الشاشات الخمس. */
+  it("تحصيل (?correct=): الصندوق من inputs.box", async () => {
+    searchValue = "?correct=op-collect";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-COLLECT", name: "سامي" },
+        { amountFils: 40_000, box: "cash", counterpartyName: "سامي", effectiveOn: "2026-12-20" },
+      ),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-box-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-collect-box-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("40.000");
+    expect((screen.getByTestId("manage-collect-name") as HTMLInputElement).value).toBe("سامي");
+  });
+
+  it("إيداع (?correct=): الصندوق من inputs.box والنوع والاسم من inputs", async () => {
+    searchValue = "?correct=op-dep";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-OWNER-DEPOSIT", variant: "borrowed" },
+        {
+          amountFils: 30_000,
+          box: "cash",
+          source: { type: "borrowed", name: "خالد" },
+          effectiveOn: "2026-12-20",
+          note: "قرض من خالد",
+        },
+      ),
+    );
+    render(<OpOwnerPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-owner-box-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-owner-box-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-owner-amount") as HTMLInputElement).value).toBe("30.000");
+    expect((screen.getByTestId("manage-owner-name") as HTMLInputElement).value).toBe("خالد");
+  });
+
+  it("دفعة مقدمة (من رابطها المباشر مع رقم الطلب): الصندوق من inputs.box", async () => {
+    paramsValue = { saleId: "sale-8" };
+    searchValue = "?correct=op-prepay";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    detailsApi.mockResolvedValue({
+      sale: {
+        id: "sale-8",
+        status: "scheduled",
+        customerName: "سامي",
+        registeredOn: "2026-11-28",
+        plannedDeliveryOn: "2026-11-30",
+        deliveredOn: null,
+        finalPriceFils: 25_000,
+        finalPriceText: "25.000 د",
+        tracked: true,
+        hiddenFromTracker: false,
+        note: null,
+        prepaymentFils: 5_000,
+        expectedProfitFils: null,
+        netSaleRevenueFils: 0,
+        fullAmountFils: 25_000,
+        paidFils: 5_000,
+        paidOfFils: 25_000,
+        customerRefundDueFils: null,
+        customerRefundDueText: null,
+        lastEditOn: null,
+        prepaymentFullFils: 20_000,
+        prepaymentFullText: "20.000 د",
+      },
+      boxesCount: 2,
+      lines: [],
+      deliveryCosts: [],
+      history: [],
+    } as unknown as Awaited<ReturnType<typeof api.fetchSaleDetails>>);
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-PREPAYMENT", saleId: "sale-8" },
+        { saleId: "sale-8", amountFils: 20_000, box: "cash", effectiveOn: "2026-12-20" },
+      ),
+    );
+    render(<OpPrepaymentPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prepay-box-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-prepay-box-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-prepay-amount") as HTMLInputElement).value).toBe("20.000");
+  });
+
+  it("توصيل طلب (من رابطه المباشر مع رقم الطلب): المصدر من inputs.source", async () => {
+    paramsValue = { saleId: "sale-7" };
+    searchValue = "?correct=op-sdcost";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-SALE-DELIVERY-COST", saleId: "sale-7" },
+        { saleId: "sale-7", amountFils: 3_000, source: "cash", effectiveOn: "2026-12-20" },
+      ),
+    );
+    render(<OpSaleDeliveryPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sdelivery-source-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-sdelivery-source-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-sdelivery-amount") as HTMLInputElement).value).toBe("3.000");
+  });
+
+  it("مرتجع (من رابطه المباشر مع رقم الطلب): طريقة الرد وصندوقها من inputs.refund", async () => {
+    paramsValue = { saleId: "sale-1" };
+    searchValue = "?correct=op-return";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-RETURN", saleId: "sale-1" },
+        {
+          saleId: "sale-1",
+          amountFils: 40_000,
+          refund: { mode: "now", box: "cash" },
+          effectiveOn: "2026-12-20",
+        },
+      ),
+    );
+    render(<OpReturnPage />);
+    /* المبلغ 40 أكثر من متبقي sale-1 (30) — سؤال الرد ظاهر بصندوقه. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-return-box-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-return-box-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-return-amount") as HTMLInputElement).value).toBe("40.000");
+    expect(
+      (
+        screen
+          .getByText(MANAGE_STRINGS_AR["f.refund_now"])
+          .closest("label")!
+          .querySelector("input") as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+  });
+});
+
+describe("#28 (المرحلة 2-أ) — المصروف: توصيل غير صالح يوقف الحفظ", () => {
+  it("مصروف بتوصيل غير صالح ← E-AMOUNT ولا يُرسل طلب", async () => {
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    fireEvent.click(screen.getByTestId("manage-expense-category-gas"));
+    fireEvent.change(screen.getByTestId("manage-expense-delivery"), { target: { value: "1.2.3" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(expenseApi).not.toHaveBeenCalled();
+    expect(correctApi).not.toHaveBeenCalled();
+    /* القيم المكتوبة باقية (لا تُمسح). */
+    expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("12.500");
+  });
+});
+
+describe("ن2/#51 (المرحلة 2-أ) — رسالة الحقل الناقص ورسالة الفشل فوق زر الحفظ", () => {
+  it("#51: فشل حفظ المصروف — الرسالة داخل شريط الحفظ فوق الزر الأساسي (role=alert) والقيم باقية", async () => {
+    expenseApi.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    fireEvent.click(screen.getByTestId("manage-expense-category-gas"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    /* بنية #51: الإشارة داخل شريط الحفظ الثابت نفسه (فلا تختفي تحت الشريط
+     * عند 390×844 و320×640) وتسبق زر الحفظ الأساسي. */
+    const alert = screen.getByRole("alert");
+    const saveBar = alert.closest(".micro-manage-sheet__save");
+    expect(saveBar).not.toBeNull();
+    const commitButton = saveBar!.querySelector("button");
+    expect(commitButton).not.toBeNull();
+    expect(
+      (alert as HTMLElement).compareDocumentPosition(commitButton!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    /* القيم المكتوبة باقية والمسودة لم تُمسح. */
+    expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("12.500");
+    /* إعادة المحاولة تمسح الرسالة. */
+    expenseApi.mockResolvedValue(applied("OP-EXPENSE"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.queryByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeNull());
+  });
+
+  it("ن2: «مستحق سابق» بلا اسم ولا مبلغ — رسالة عند الحقل الأول الناقص وتركيز عليه ولا يُرسل طلب", async () => {
+    render(<AddPriorPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-prior-name")).toBeTruthy());
+    const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button") as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED"])).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByTestId("manage-prior-name"));
+    fireEvent.change(screen.getByTestId("manage-prior-name"), { target: { value: "سامي" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByTestId("manage-prior-amount"));
+    expect(priorApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("manage-prior-amount"), { target: { value: "10.000" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(priorApi).toHaveBeenCalledTimes(1));
+  });
+
+  it("ن2: «إضافة صندوق» بلا مبلغ — E-AMOUNT عند الحقل وتركيز عليه ولا يُرسل طلب", async () => {
+    render(<BoxAddPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-box-add-amount")).toBeTruthy());
+    const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button") as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByTestId("manage-box-add-amount"));
+    expect(boxAddApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("manage-box-add-amount"), { target: { value: "50.000" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(boxAddApi).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("#50 (المرحلة 2-أ) — بعد التعديل تظهر العملية الجديدة لا الأصل الملغى", () => {
+  /* القبول: لكل نموذج من الخمسة: بعد الحفظ تظهر القيمة الجديدة غير
+   * ملغاة (صفحة تفاصيل العملية الجديدة)، والرجوع لا يعيد نموذج التعديل
+   * (replace). قيمة الرصيد الصحيحة يثبتها اختبار العامل في
+   * manage.phase2a.correctionRow.test.ts. */
+  const appliedNew = {
+    outcome: "applied" as const,
+    result: {
+      operationId: "op-new-current",
+      kind: "OP-EXPENSE",
+      effectiveOn: "2026-12-26",
+      amountFils: 10_000,
+      entryIds: [],
+    },
+  };
+
+  it("مصروف: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة بلا رجوع للنموذج", async () => {
+    searchValue = "?correct=op-exp&from=/manage/activity";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { category: "gas" },
+        { amountFils: 10_000, category: "gas", payment: { type: "full" }, source: "cash" },
+      ),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpExpensePage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
+    /* لا رجوع إلى صفحة الأصل (from) ولا إلى نموذج التعديل. */
+    expect(navigate).not.toHaveBeenCalledWith("/manage/activity");
+  });
+
+  it("إيداع/سحب: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة", async () => {
+    searchValue = "?correct=op-owner";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-OWNER-DEPOSIT" },
+        { amountFils: 30_000, box: "cash", source: { type: "personal" }, effectiveOn: "2026-12-20" },
+      ),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpOwnerPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-owner-amount") as HTMLInputElement).value).toBe("30.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
+  });
+
+  it("تحصيل: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة", async () => {
+    searchValue = "?correct=op-collect";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-COLLECT", name: "سامي" },
+        { amountFils: 40_000, box: "cash", counterpartyName: "سامي", effectiveOn: "2026-12-20" },
+      ),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("40.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
+  });
+
+  it("تحويل: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة", async () => {
+    searchValue = "?correct=op-transfer";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-TRANSFER" },
+        { amountFils: 15_000, fromBox: "account", toBox: "cash", effectiveOn: "2026-12-20" },
+      ),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpTransferPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-transfer-amount") as HTMLInputElement).value).toBe("15.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
+  });
+
+  it("إعدام: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة", async () => {
+    searchValue = "?correct=op-wo";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails({ kind: "OP-WRITE-OFF" }, { amountFils: 5_000, effectiveOn: "2026-12-20" }),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpWriteOffPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("5.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
   });
 });
 

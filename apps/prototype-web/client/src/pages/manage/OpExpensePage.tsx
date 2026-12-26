@@ -16,7 +16,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { ChoiceGroup, DateLine, SourcePicker, resolveSource } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -74,6 +74,10 @@ export default function OpExpensePage() {
   const [note, setNote] = useState("");
   const [showMore, setShowMore] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  /* ن2 (المرحلة 2-أ): خطأ التصنيف الناقص يظهر عند الحقل نفسه وينتقل
+   * التركيز إليه — كان الزر معطلاً بلا أي رسالة. */
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const categoryRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `expense-${Math.random()}`);
 
@@ -85,28 +89,64 @@ export default function OpExpensePage() {
         .then(response => setNameSuggestions(response.names))
         .catch(() => undefined);
       setFigures(data);
-      if (!reconMode) {
+      if (!reconMode && correctId === null) {
+        /* #10 (المرحلة 2-أ): بلا أي قيمة من lastBoxKind في وضع التعديل —
+         * المصدر يأتي من inputs الحركة نفسها أدناه. */
         const activeBoxes = data.boxes.filter(box => box.status === "active");
         setSource(
           (data.lastBoxKind as "cash" | "account" | null) ??
             (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
         );
-      } else {
+      } else if (reconMode) {
         setSource(reconBox);
       }
       if (correctId !== null) {
         const details = await fetchOperationDetails(correctId);
         setCorrectOriginal(details);
-        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
-        if (details.category !== null) {
-          const key = CATEGORIES.find(item => t(item) === details.category);
+        /* #37/#9/#36 (المرحلة 2-أ): كل حقل من inputs المحفوظة وحدها —
+         * المبلغ وحده بلا توصيل (العمود amount_minor فيه الإجمالي فكان
+         * يُحسب مرتين)، والتوصيل وحده، ونوع الدفع والمدفوع، والمصدر
+         * (لا آخر صندوق)، والمورد من اسمه المحفوظ لا من عمود عرض له
+         * احتياطات، والتصنيف مفتاحاً لا نصاً معروضاً، والتاريخ والملاحظة. */
+        const inputs = details.inputs;
+        if (inputs !== null) {
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setAmountText(jodInputText(inputs.amountFils));
+          }
+          const key = CATEGORIES.find(item => item === inputs.category);
           if (key !== undefined) setCategory(key);
+          if (typeof inputs.deliveryCostFils === "number" && inputs.deliveryCostFils > 0) {
+            setDeliveryText(jodInputText(inputs.deliveryCostFils));
+          }
+          const savedPayment = inputs.payment as { type?: unknown; paidFils?: unknown } | undefined;
+          if (savedPayment !== null && typeof savedPayment === "object") {
+            if (savedPayment.type === "credit") {
+              setPayment("credit");
+            } else if (savedPayment.type === "partial") {
+              setPayment("partial");
+              if (typeof savedPayment.paidFils === "number" && savedPayment.paidFils > 0) {
+                setPaidText(jodInputText(savedPayment.paidFils));
+              }
+            } else {
+              setPayment("full");
+            }
+          }
+          if (inputs.source === "personal") {
+            setPersonal(true);
+            setSource("personal");
+          } else if (inputs.source === "cash" || inputs.source === "account") {
+            setSource(inputs.source);
+          }
+          if (typeof inputs.supplierName === "string" && inputs.supplierName.length > 0) {
+            setSupplier(inputs.supplierName);
+          }
+          if (typeof inputs.effectiveOn === "string" && inputs.effectiveOn.length > 0) {
+            setDateText(inputs.effectiveOn);
+          }
+          if (typeof inputs.note === "string" && inputs.note.length > 0) {
+            setNote(inputs.note);
+          }
         }
-        if (details.deliveryCostText !== null)
-          setDeliveryText(details.deliveryCostText.replace(` ${t("l.currency")}`, ""));
-        setDateText(details.effectiveOn);
-        if (details.name !== null) setSupplier(details.name);
-        if (details.note !== null) setNote(details.note);
       }
       setPhase("ready");
     } catch (error) {
@@ -162,8 +202,18 @@ export default function OpExpensePage() {
       setFormError(t("E-AMOUNT"));
       return;
     }
+    /* #28 (المرحلة 2-أ): مبلغ توصيل غير صالح = E-AMOUNT ووقف الحفظ —
+     * لا يُرسل طلب ولا تُرمى القيمة بصمت. */
+    if (deliveryText.length > 0 && parseJodInputToFils(deliveryText) === null) {
+      setFormError(t("E-AMOUNT"));
+      return;
+    }
     if (category === null) {
-      setFormError(t("f.category"));
+      /* ن2: الرسالة عند الحقل الناقص + التركيز عليه — لا كلمة «التصنيف»
+       * وحدها آخر الصفحة، ولا افتراض تصنيف (G-08). */
+      setCategoryError(t("E-CATEGORY"));
+      categoryRef.current?.scrollIntoView?.({ block: "center" });
+      categoryRef.current?.querySelector("input")?.focus();
       return;
     }
     if (payment === "partial" && (paidText.length === 0 || parseJodInputToFils(paidText) === null)) {
@@ -176,6 +226,7 @@ export default function OpExpensePage() {
     }
     setBusy(true);
     setFormError(null);
+    setCategoryError(null);
     try {
       const deliveryFils = deliveryText.length === 0 ? 0 : parseJodInputToFils(deliveryText);
       const body = {
@@ -198,7 +249,7 @@ export default function OpExpensePage() {
         ...(note.trim().length > 0 ? { note: note.trim() } : {}),
       };
       if (correctId !== null) {
-        await correctOperation({
+        const outcome = await correctOperation({
           requestId: requestId.current,
           operationId: correctId,
           inputs: {
@@ -212,9 +263,12 @@ export default function OpExpensePage() {
             ...(note.trim().length > 0 ? { note: note.trim() } : {}),
           },
         });
-      } else {
-        await recordExpense(body);
+        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
+         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
+        return;
       }
+      await recordExpense(body);
       navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
@@ -222,7 +276,9 @@ export default function OpExpensePage() {
     }
   }
 
-  const saveDisabled = busy || category === null || amountText.length === 0;
+  /* ن2: الزر لا يُعطّل لنقص تصنيف أو مبلغ — الفحص داخل الحفظ برسالة عند
+   * الحقل الناقص (كانت الضغطة لا تصل أصلاً فلا رسالة). */
+  const saveDisabled = busy;
 
   return (
     <div className="micro-manage-sheet" dir="rtl">
@@ -240,20 +296,33 @@ export default function OpExpensePage() {
         {/* 2. التصنيف (R-10 بلا «توصيل طلب») — بلا افتراضي (G-08). */}
         <div className="micro-manage-field">
           <span className="micro-manage-field__label">{t("f.category")}</span>
-          <div className="micro-manage-choice" role="radiogroup" data-testid="manage-expense-category">
+          <div
+            className="micro-manage-choice"
+            role="radiogroup"
+            data-testid="manage-expense-category"
+            ref={categoryRef}
+          >
             {CATEGORIES.map(key => (
               <label key={key} className="micro-manage-choice__option">
                 <input
                   type="radio"
                   name="expense-category"
                   checked={category === key}
-                  onChange={() => setCategory(key)}
+                  onChange={() => {
+                    setCategory(key);
+                    setCategoryError(null);
+                  }}
                   data-testid={`manage-expense-category-${key}`}
                 />
                 <span>{t(key)}</span>
               </label>
             ))}
           </div>
+          {categoryError !== null ? (
+            <p className="micro-manage-field__error" role="alert" data-testid="manage-expense-category-error">
+              {categoryError}
+            </p>
+          ) : null}
         </div>
 
         {/* 3. تكلفة التوصيل — ظاهرة دائمًا (قرار صاحب المنتج؛ تدقيق L1:
@@ -339,14 +408,13 @@ export default function OpExpensePage() {
             </div>
           ) : null}
         </div>
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block disabled={saveDisabled} loading={busy} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>

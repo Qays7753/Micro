@@ -381,17 +381,14 @@ async function buildCorrection(
   if (original.kind === "OP-WRITE-OFF" && inputs.amountFils === undefined) reject("E-AMOUNT");
   const subPlan = planner(subInputsOf(ctx, original, inputs) as never);
 
-  // The correction row: the operation's CURRENT VERSION — same kind, same
-  // context references (the entries are the financial truth), the corrected
-  // amount and date.
+  // The correction row: the operation's CURRENT VERSION — same kind, the
+  // corrected amount and date. #4 (المرحلة 2-أ): لا نسخ لقيم الأصل
+  // (الصندوق والسطر والاسم والتصنيف) — تُحدَّث من subPlan.write داخل
+  // المعاملة نفسها بعد اشتغال revisionEntries (أنظر planCorrect) حين
+  // يكون قد حسم كل حقوله على حالة ما بعد العكس.
   write.kind = subPlan.write.kind;
   write.effectiveOn = subPlan.write.effectiveOn;
   write.amountFils = subPlan.write.amountFils;
-  if (original.boxId !== null) write.boxId = original.boxId;
-  if (original.saleId !== null) write.saleId = original.saleId;
-  if (original.balanceLineId !== null) write.balanceLineId = original.balanceLineId;
-  if (original.counterpartyName !== null) write.counterpartyName = original.counterpartyName;
-  if (original.category !== null) write.category = original.category;
   return subPlan;
 }
 
@@ -474,14 +471,57 @@ export function planCorrect(input: CorrectInput): OperationPlan {
     },
     // The correction's SECOND phase: the corrected operation's planner sees
     // the POST-REVERSAL state (T52); the handler writes what it returns.
-    revisionEntries: async ({ tx }: { tx: TxQuery; operationId: string; entryIds: string[] }) => {
-      if (subPlan?.loadState === undefined) {
-        return { entries: subPlan?.write.entries ?? [] };
+    revisionEntries: async ({
+      tx,
+      operationId: correctionId,
+    }: {
+      tx: TxQuery;
+      operationId: string;
+      entryIds: string[];
+    }) => {
+      if (subPlan?.loadState !== undefined) {
+        await subPlan.loadState(tx);
       }
-      await subPlan.loadState(tx);
+      /* #4 (المرحلة 2-أ): بعد اشتغال revisionEntries — داخل المعاملة
+       * نفسها — يُحدَّث سطر التصحيح من subPlan.write: الصندوق والطلب
+       * والخط والطرف والتصنيف والملاحظة والمبلغ وتكلفة التوصيل والتاريخ
+       * والحمولة (= مدخلات العملية الفرعية؛ والربط بالأصل محفوظ بعمود
+       * corrects_operation_id). بصمة منع التكرار (intent) لا تتغير —
+       * الحجز قد تم بها. لا منع في القاعدة لتحديث هذا السطر: هو داخل
+       * معاملة الإدراج نفسها قبل الالتزام. */
+      if (subPlan !== undefined) {
+        const sub = subPlan.write;
+        /* التحصيل/السداد/الإعدام المقفولة على خط: مخططها يضبط
+         * balance_line_id ولا يضبط اسم الطرف (هدفها بالمعرّف) — يُقرأ من
+         * الخط الهدف نفسه (الحقيقة الحية، لا نسخ قيم الأصل) فيبقى السجل
+         * والتفاصيل معروضَي الاسم بعد التصحيح. */
+        let counterpartyName = sub.counterpartyName ?? null;
+        if (counterpartyName === null && sub.balanceLineId !== undefined) {
+          const lineNames = (await tx`
+            SELECT counterparty_name FROM balance_line
+            WHERE project_id = ${ctx.projectId} AND id = ${sub.balanceLineId}`) as Array<{
+            counterparty_name: string | null;
+          }>;
+          const lineName = lineNames[0]?.counterparty_name ?? null;
+          if (lineName !== null && lineName.length > 0) counterpartyName = lineName;
+        }
+        await tx`
+          UPDATE operation SET
+            box_id = ${sub.boxId ?? null},
+            sale_id = ${sub.saleId ?? null},
+            balance_line_id = ${sub.balanceLineId ?? null},
+            counterparty_name = ${counterpartyName},
+            category = ${sub.category ?? null},
+            note = ${sub.note ?? null},
+            amount_minor = ${sub.amountFils},
+            delivery_cost_minor = ${sub.deliveryCostFils ?? null},
+            effective_on = ${sub.effectiveOn},
+            payload = ${sub.payload === undefined ? null : JSON.stringify(sub.payload)}
+          WHERE project_id = ${ctx.projectId} AND id = ${correctionId}`;
+      }
       return {
-        entries: subPlan.write.entries,
-        ...(subPlan.write.balanceLines === undefined
+        entries: subPlan?.write.entries ?? [],
+        ...(subPlan?.write.balanceLines === undefined
           ? {}
           : { balanceLines: subPlan.write.balanceLines as PlanBalanceLine[] }),
       };

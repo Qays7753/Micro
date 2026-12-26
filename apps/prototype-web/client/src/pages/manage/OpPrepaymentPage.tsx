@@ -14,7 +14,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, ChoiceGroup, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
-import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -58,9 +58,11 @@ export default function OpPrepaymentPage() {
       const data = await fetchManageFigures("month");
       setFigures(data);
       const activeBoxes = data.boxes.filter(box => box.status === "active");
-      setBox(
-        (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
-      );
+      if (correctId === null) {
+        setBox(
+          (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
+        );
+      }
       const sale = await fetchSaleDetails(saleId);
       setDetails(sale);
       /* «المبلغ كاملاً» متاح فقط بسعر نهائي وقيمة موجبة (رقم الخادم). */
@@ -68,10 +70,31 @@ export default function OpPrepaymentPage() {
       if (correctId !== null) {
         const operation = await fetchOperationDetails(correctId);
         setCorrectOriginal(operation);
-        setChoice("part");
-        if (operation.amountText !== null)
-          setPartText(operation.amountText.replace(` ${t("l.currency")}`, ""));
-        setDateText(operation.effectiveOn);
+        /* #37/#10 (المرحلة 2-أ): المبلغ والصندوق والتاريخ من inputs
+         * المحفوظة وحدها — لا آخر صندوق ولا نص عرض. */
+        const inputs = operation.inputs;
+        if (inputs !== null) {
+          setChoice("part");
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setPartText(jodInputText(inputs.amountFils));
+          } else if (operation.amountText !== null) {
+            setPartText(operation.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          if (inputs.box === "cash" || inputs.box === "account") {
+            setBox(inputs.box);
+          }
+          if (typeof inputs.effectiveOn === "string" && inputs.effectiveOn.length > 0) {
+            setDateText(inputs.effectiveOn);
+          } else {
+            setDateText(operation.effectiveOn);
+          }
+        } else {
+          setChoice("part");
+          if (operation.amountText !== null) {
+            setPartText(operation.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          setDateText(operation.effectiveOn);
+        }
       }
       setPhase("ready");
     } catch (error) {
@@ -195,14 +218,13 @@ export default function OpPrepaymentPage() {
 
         {/* 4. C-04 التاريخ. */}
         <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-prepay-date" />
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block loading={busy} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>

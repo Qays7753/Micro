@@ -23,6 +23,21 @@ vi.mock("wouter", () => ({
   useLocation: () => ["/manage/boxes", navigate],
 }));
 
+/* #26/#27 (المرحلة 2-أ): الصفحة تستدعي refresh عند 401 فتظهر بوابة الدخول
+ * الموجودة — محاكاة صامتة للخطاف بهوية مستقرة كما الخطاف الحقيقي
+ * (useCallback): هوية refresh ثابتة وإلا أُعيد إنشاء load كل رسم. */
+vi.mock("@/app/useNetworkSession", () => {
+  const sessionState = {
+    loading: false,
+    failed: false,
+    session: { authenticated: true },
+    refresh: vi.fn().mockResolvedValue(undefined),
+    signIn: vi.fn(),
+    signOutAndRefresh: vi.fn(),
+  };
+  return { useNetworkSession: () => sessionState };
+});
+
 vi.mock("@/application/manage/api", async importOriginal => {
   const actual = await importOriginal<typeof import("@/application/manage/api")>();
   return {
@@ -252,7 +267,13 @@ describe("M5.5 — P-38 إضافة صندوق", () => {
     });
     render(<BoxAddPage />);
     const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button")!;
-    expect(save.getAttribute("disabled")).not.toBeNull();
+    /* ن2 (المرحلة 2-أ): عدّل بسببه — كان الفارغ يعطّل الحفظ بلا أي رسالة
+     * (نمط أمر المالك في BoxAddPage.tsx)؛ صار الفحص داخل الحفظ: E-AMOUNT
+     * عند الحقل بلا إرسال، و«لا أعرف الآن» يحفظ مباشرة. */
+    expect(save.getAttribute("disabled")).toBeNull();
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(addBoxApi).not.toHaveBeenCalled();
     /* «لا أعرف الآن» يفعّل الحفظ ويعطّل الحقل ويعرض التلميح. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["t.unknown_now"]));
     expect(screen.getByText(MANAGE_STRINGS_AR["t.unknown_hint"])).toBeTruthy();

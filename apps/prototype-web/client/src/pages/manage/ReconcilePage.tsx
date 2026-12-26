@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
@@ -24,6 +25,7 @@ import {
   fetchManageFigures,
   fetchReconcileDiff,
   finishReconcile,
+  classifyManageLoadFailure,
   isNetworkFailure,
   transferBetweenBoxes,
   type ManageFiguresResponse,
@@ -70,6 +72,10 @@ const MORE_LINKS: ReadonlyArray<{
 
 export default function ReconcilePage() {
   const [, navigate] = useLocation();
+  /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
+   * (NetworkSessionGate) — لا شاشة ولا تحويل جديد؛ داخل القشرة يستهلك
+   * الخطاف مزوّد الجلسة نفسه. */
+  const { refresh: refreshSession } = useNetworkSession();
   const search = useSearch();
   const params = new URLSearchParams(search);
   /* رجوع لإجابة أخرى (P-52): الموجود محفوظ بلا إعادة إدخال. */
@@ -95,6 +101,8 @@ export default function ReconcilePage() {
   const [unexplained, setUnexplained] = useState<Array<{ kind: string; text: string }>>([]);
 
   const load = useCallback(async () => {
+    /* #26/#27: تحميل جديد يمسح رسالة الفشل السابقة (إعادة المحاولة نظيفة). */
+    setFormError(null);
     try {
       const response = await fetchManageFigures("month");
       setFigures(response);
@@ -133,13 +141,22 @@ export default function ReconcilePage() {
       }
       setDrafts(initial);
     } catch (error) {
-      if (isNetworkFailure(error)) {
-        setFormError(t("E-OFFLINE"));
+      const failure = classifyManageLoadFailure(error);
+      if (failure === "auth") {
+        /* #26/#27: 401 ← تحديث الجلسة فتظهر بوابة الدخول الموجودة. */
+        void refreshSession();
         return;
       }
-      navigate("/manage/start");
+      if (failure === "project-missing") {
+        /* 404 الموحّد: لا مشروع مالي بعد ← P-01 (R-24). */
+        navigate("/manage/start");
+        return;
+      }
+      /* #26/#27: انقطاع ← E-OFFLINE، و500/503 وكل ما عداهما ← رسالة
+       * الخطأ مع إعادة المحاولة — بلا انتقال. */
+      setFormError(manageErrorText(error));
     }
-  }, [navigate, returnToQuestions, returnCountedParam.cash, returnCountedParam.account]);
+  }, [navigate, refreshSession, returnToQuestions, returnCountedParam.cash, returnCountedParam.account]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -281,6 +298,21 @@ export default function ReconcilePage() {
   }
 
   if (figures === null) {
+    /* #26/#27 (المرحلة 2-أ): فشل تحميل الأرصدة — رسالة الخطأ مع إعادة
+     * المحاولة ظاهرة، لا دورة تحميل لا تنتهي (كانت الرسالة تحت هذا الحارس
+     * فلا تُرى أبداً). */
+    if (formError !== null) {
+      return (
+        <div className="micro-manage-page">
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+          <Button action="secondary" onClick={() => void load()}>
+            {t("a.retry")}
+          </Button>
+        </div>
+      );
+    }
     return (
       <div className="micro-manage-sheet" dir="rtl" aria-busy="true">
         <span className="micro-manage-page__loading" />
@@ -372,11 +404,6 @@ export default function ReconcilePage() {
                 </div>
               );
             })}
-            {formError ? (
-              <Notice tone="error" role="alert">
-                {formError}
-              </Notice>
-            ) : null}
           </>
         ) : null}
 
@@ -390,11 +417,6 @@ export default function ReconcilePage() {
                 to: diff.transferProposal.toBox === "cash" ? t("f.cash") : t("f.account"),
               })}
             </p>
-            {formError ? (
-              <Notice tone="error" role="alert">
-                {formError}
-              </Notice>
-            ) : null}
             <div className="micro-manage-card__actions">
               <Button action="commit" loading={busy} onClick={() => void onConfirmTransfer()}>
                 {t("a.confirm")}
@@ -447,11 +469,6 @@ export default function ReconcilePage() {
               ))}
             {/* 3. سطر التذكير (ليس سؤالًا). */}
             <p className="micro-manage-card__line micro-manage-card__line--secondary">{t("r.all_places")}</p>
-            {formError ? (
-              <Notice tone="error" role="alert">
-                {formError}
-              </Notice>
-            ) : null}
           </>
         ) : null}
 
@@ -468,6 +485,13 @@ export default function ReconcilePage() {
         ) : null}
       </div>
       <div className="micro-manage-sheet__save">
+        {/* #51 (المرحلة 2-أ): رسالة فشل الحفظ داخل شريط الحفظ فوق الزر —
+         * لا آخر المحتوى تحت الشريط الثابت فتبقى مخفية عن الشاشة. */}
+        {formError ? (
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+        ) : null}
         {step === "balances" ? (
           <Button
             action="commit"
