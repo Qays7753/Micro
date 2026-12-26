@@ -13,12 +13,14 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/application/network";
-import { t } from "@/application/market/strings";
+import { t, tf } from "@/application/market/strings";
+import type { MkStringKey } from "@/application/market/strings";
 import {
   fetchAdminListingDetail,
   postAdminListingDecision,
   postAdminListingSuspend,
   postAdminListingUnsuspend,
+  type AdminListingChange,
   type AdminListingDetail,
   type AdminListingPhone,
 } from "@/application/admin";
@@ -31,6 +33,51 @@ type Phase = "loading" | "ready" | "error" | "missing";
 
 /** أفعال القرار الخمسة — «تم» داخل الزر بعد نجاح أحدها (0.7). */
 type DecisionKind = "accept" | "needs_edit" | "reject" | "suspend" | "republish";
+
+/** تسمية حقل تغيير من كتالوج الموجة 7 (سوق-12) — فشل مغلق على المجهول. */
+const CHANGE_FIELD_KEYS: Record<string, MkStringKey> = {
+  title: "mk.adm.change_title",
+  description: "mk.adm.change_description",
+  price: "mk.adm.change_price",
+  unit: "mk.adm.change_unit",
+  min_qty: "mk.adm.change_min_qty",
+  contact_phone: "mk.adm.change_contact_phone",
+  whatsapp_phone: "mk.adm.change_whatsapp_phone",
+  gallery: "mk.adm.change_gallery",
+  tiers: "mk.adm.change_tiers",
+  options: "mk.adm.change_options",
+  properties: "mk.adm.change_properties",
+};
+
+/** قائمة تغييرات النسخة المعلّقة (سوق-12) — فوق المعاينة: «{الحقل}: {القديم} ← {الجديد}». */
+function AdminListingChanges({ changes }: { changes: AdminListingChange[] }) {
+  return (
+    <div className="admin-market-changes" data-testid="admin-market-changes">
+      <p className="admin-market-changes__title">{t("mk.adm.changes_title")}</p>
+      <ul className="admin-market-changes__list">
+        {changes.map(change => {
+          const key = CHANGE_FIELD_KEYS[change.field];
+          if (key === undefined) {
+            throw new Error(`Unknown admin listing change field: ${change.field}`);
+          }
+          return (
+            <li
+              key={change.field}
+              className="admin-market-changes__row"
+              data-testid="admin-market-change-row"
+            >
+              {tf("mk.adm.change_row", {
+                الحقل: t(key),
+                القديم: change.before ?? t("mk.adm.change_empty"),
+                الجديد: change.after ?? t("mk.adm.change_empty"),
+              })}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 /** الرقم مع وسمه (§14.3) — الرقم الجديد غير المحقق يمنع القبول. */
 function PhoneRow({ phone, label }: { phone: AdminListingPhone; label: string }) {
@@ -187,6 +234,9 @@ export function AdminMarketListingDecision({
 
   return (
     <div className="admin-market-decision" data-testid="admin-market-listing-decision">
+      {detail.changes !== null && detail.changes.length > 0 ? (
+        <AdminListingChanges changes={detail.changes} />
+      ) : null}
       <AdminMarketListingPreview d={detail.listing} />
       <VendorCard detail={detail} />
       {detail.contactPhone !== null ? (

@@ -17,6 +17,12 @@ import { HttpError } from "../http.ts";
 import { buildDetail, loadListingRow } from "./marketDetail.ts";
 import { readMarketSettings } from "./marketSettings.ts";
 import { readVendorPhones } from "./marketVendorPhone.ts";
+import { CONTENT_COLUMNS, mergedContent, type ListingContentRow } from "./marketEditorContent.ts";
+import { readEffectiveChildren, type ContentChildren } from "./marketEditorApply.ts";
+import { effectiveGalleryIds } from "./marketEditorMedia.ts";
+import { parseJsonbValue } from "./marketEditorDraft.ts";
+import { MARKET_UNITS } from "./marketRef.ts";
+import { priceText, quantityText } from "./marketQuery.ts";
 
 /** بطاقة المورد في التفاصيل الإدارية (أمر الخطوة 1 حرفياً). */
 export interface AdminVendorCard {
@@ -38,19 +44,107 @@ export interface AdminListingPhone {
   newUnverified: boolean;
 }
 
+/** تغيير واحد في نسخة معدلة (سوق-12): حقل مختلف بين المنشور والنسخة. */
+export interface AdminListingChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+}
+
 /** التفاصيل الإدارية الكاملة — عرض المشتري + بطاقة المورد + الرقمان + الحالة. */
 export interface AdminListingDetail {
-  /** الإعلان كما يراه المشتري (منشئ الموجة 3 كما هو). */
+  /** الإعلان كما سيراه المشتري — عند نسخة معلّقة يُبنى من المحتوى
+   * المدمج (سوق-12): الإدارة تراجع التعديل المرسَل لا النص القديم. */
   listing: Awaited<ReturnType<typeof buildDetail>>;
   vendor: AdminVendorCard;
   contactPhone: AdminListingPhone | null;
   whatsappPhone: AdminListingPhone | null;
   status: string;
   revisionStatus: "none" | "pending";
+  /** تغييرات النسخة المعلّقة — null حين لا نسخة معلّقة (سوق-12). */
+  changes: AdminListingChange[] | null;
   /** سبب الرفض/الإيقاف الحالي إن وُجد — كما يظهر للمورد. */
   statusReason: string | null;
   publishedAt: number | null;
   submittedAt: number;
+}
+
+/** نص الحقل إن كان نصاً غير فارغ — وإلا null. */
+function textOf(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+/** الوحدة بصيغة المفرد للعرض («كرتون») — «أخرى» نصها الحر (3.6). */
+function unitDisplay(unit: unknown, unitOther: unknown): string | null {
+  if (typeof unit === "string" && unit !== "") {
+    const found = MARKET_UNITS.find(candidate => candidate.id === unit);
+    return found === undefined ? unit : found.singular;
+  }
+  return textOf(unitOther);
+}
+
+/** إدخال تغيير إن اختلف العرضان — قبل/بعد نصّيان للعرض. */
+function changeOf(
+  field: string,
+  before: string | null,
+  after: string | null,
+  changes: AdminListingChange[],
+): void {
+  if (before !== after) changes.push({ field, before, after });
+}
+
+/** فروق النسخة المعلّقة (سوق-12): الحقول النصية والرقمية والوسائط
+ * والأبناء — «{الحقل}: {القديم} ← {الجديد}» في الواجهة. العدّ نص لكي
+ * يبقى السطر واحداً مقروءاً للمدير. */
+function revisionChanges(
+  live: ListingContentRow,
+  content: Record<string, unknown>,
+  liveChildren: ContentChildren,
+  children: ContentChildren,
+  liveGallery: string[],
+  effectiveGallery: string[],
+): AdminListingChange[] {
+  const changes: AdminListingChange[] = [];
+  changeOf("title", textOf(live.title), textOf(content.title), changes);
+  changeOf("description", textOf(live.description), textOf(content.description), changes);
+  changeOf("price", priceText(live.price), priceText(textOf(content.price)), changes);
+  changeOf(
+    "unit",
+    unitDisplay(live.unit, live.unit_other),
+    unitDisplay(content.unit, content.unit_other),
+    changes,
+  );
+  changeOf(
+    "min_qty",
+    quantityText(live.min_qty),
+    quantityText(textOf(content.min_qty)),
+    changes,
+  );
+  changeOf("contact_phone", textOf(live.contact_phone), textOf(content.contact_phone), changes);
+  changeOf("whatsapp_phone", textOf(live.whatsapp_phone), textOf(content.whatsapp_phone), changes);
+  if (liveGallery.join("\n") !== effectiveGallery.join("\n")) {
+    changeOf("gallery", String(liveGallery.length), String(effectiveGallery.length), changes);
+  }
+  if (JSON.stringify(liveChildren.tiers) !== JSON.stringify(children.tiers)) {
+    changeOf("tiers", String(liveChildren.tiers.length), String(children.tiers.length), changes);
+  }
+  if (JSON.stringify(liveChildren.options) !== JSON.stringify(children.options)) {
+    changeOf(
+      "options",
+      String(liveChildren.options.length),
+      String(children.options.length),
+      changes,
+    );
+  }
+  if (JSON.stringify(liveChildren.propertyValueIds) !== JSON.stringify(children.propertyValueIds)) {
+    changeOf(
+      "properties",
+      String(liveChildren.propertyValueIds.length),
+      String(children.propertyValueIds.length),
+      changes,
+    );
+  }
+  return changes;
 }
 
 /** GET /listings/:id — التفاصيل الإدارية (المدير وحده في طبقة API). */
@@ -62,11 +156,7 @@ export async function getAdminListingDetail(
   const row = await loadListingRow(db, listingId);
   const settings = await readMarketSettings(db);
   /* عرض المشتري نفسه — عدّاد المشاهدات في نافذة الإعدادات ذاتها (M-09). */
-  const listing = await buildDetail(
-    db,
-    row,
-    await viewsForWindow(db, listingId, now, settings.viewCountWindowDays),
-  );
+  const views = await viewsForWindow(db, listingId, now, settings.viewCountWindowDays);
 
   const vendor = await db
     .prepare(
@@ -89,21 +179,51 @@ export async function getAdminListingDetail(
     }>();
   if (vendor === null) throw new HttpError(404, "not_found", { reason: "vendor_not_found" });
 
-  /* الرقمان والحالة من أعمدة الإعلان نفسه — خارج SELECT التفاصيل العامة
-   * (لا يخرج رقم منها أبداً؛ هنا للإدارة وحدها). */
-  const state = await db
-    .prepare(
-      "SELECT contact_phone, whatsapp_mode, whatsapp_phone, revision_status, updated_at FROM mk_listing WHERE id = ?",
-    )
+  /* صف المحتوى مع لقطة المراجعة — سوق-12: عند نسخة معلّقة تُبنى المعاينة
+   * من المحتوى المدمج والأبناء والمعرض الفعّالين (ما سيطبّقه القبول)،
+   * وأرقام التواصل من النسخة، مع فروق الحقول للعرض فوق المعاينة. */
+  const contentRow = await db
+    .prepare(`SELECT ${CONTENT_COLUMNS}, updated_at FROM mk_listing WHERE id = ?`)
     .bind(listingId)
-    .first<{
-      contact_phone: string | null;
-      whatsapp_mode: string | null;
-      whatsapp_phone: string | null;
-      revision_status: string;
-      updated_at: number;
-    }>();
-  if (state === null) throw new HttpError(404, "not_found", { reason: "listing_not_found" });
+    .first<ListingContentRow & { updated_at: number }>();
+  if (contentRow === null) throw new HttpError(404, "not_found", { reason: "listing_not_found" });
+  const revision = parseJsonbValue(contentRow.revision_copy);
+  const inRevision = contentRow.revision_status === "pending";
+
+  let listing: Awaited<ReturnType<typeof buildDetail>>;
+  let contactPhoneRaw: string | null;
+  let whatsappModeRaw: string | null;
+  let whatsappPhoneRaw: string | null;
+  let changes: AdminListingChange[] | null = null;
+  if (inRevision) {
+    const content = mergedContent(contentRow);
+    const children = await readEffectiveChildren(db, listingId, revision);
+    const liveChildren = await readEffectiveChildren(db, listingId, null);
+    const liveGalleryRows = await db
+      .prepare("SELECT media_id FROM mk_listing_media WHERE listing_id = ? ORDER BY sort ASC")
+      .bind(listingId)
+      .all<{ media_id: string }>();
+    const liveGallery = liveGalleryRows.results.map(media => media.media_id);
+    const effectiveMediaIds = effectiveGalleryIds(liveGallery, revision);
+    listing = await buildDetail(db, row, views, { content, children, mediaIds: effectiveMediaIds });
+    contactPhoneRaw = textOf(content.contact_phone);
+    whatsappModeRaw = textOf(content.whatsapp_mode);
+    whatsappPhoneRaw = textOf(content.whatsapp_phone);
+    changes = revisionChanges(contentRow, content, liveChildren, children, liveGallery, effectiveMediaIds);
+  } else {
+    listing = await buildDetail(db, row, views);
+    const state = await db
+      .prepare("SELECT contact_phone, whatsapp_mode, whatsapp_phone FROM mk_listing WHERE id = ?")
+      .bind(listingId)
+      .first<{
+        contact_phone: string | null;
+        whatsapp_mode: string | null;
+        whatsapp_phone: string | null;
+      }>();
+    contactPhoneRaw = state?.contact_phone ?? null;
+    whatsappModeRaw = state?.whatsapp_mode ?? null;
+    whatsappPhoneRaw = state?.whatsapp_phone ?? null;
+  }
 
   /* الوسم من mk_vendor_phone (§14.3): الرقم المسجل المحقق وحده بلا وسم. */
   const verifiedPhones = new Set(
@@ -113,12 +233,12 @@ export async function getAdminListingDetail(
   );
   const tagOf = (phone: string): boolean => !verifiedPhones.has(phone);
   const contactPhone =
-    state.contact_phone === null || state.contact_phone === ""
+    contactPhoneRaw === null || contactPhoneRaw === ""
       ? null
-      : { phone: state.contact_phone, newUnverified: tagOf(state.contact_phone) };
+      : { phone: contactPhoneRaw, newUnverified: tagOf(contactPhoneRaw) };
   const whatsappPhone =
-    state.whatsapp_mode === "other" && state.whatsapp_phone !== null && state.whatsapp_phone !== ""
-      ? { phone: state.whatsapp_phone, newUnverified: tagOf(state.whatsapp_phone) }
+    whatsappModeRaw === "other" && whatsappPhoneRaw !== null && whatsappPhoneRaw !== ""
+      ? { phone: whatsappPhoneRaw, newUnverified: tagOf(whatsappPhoneRaw) }
       : null;
 
   return {
@@ -135,7 +255,8 @@ export async function getAdminListingDetail(
     contactPhone,
     whatsappPhone,
     status: row.status,
-    revisionStatus: state.revision_status === "pending" ? "pending" : "none",
+    revisionStatus: inRevision ? "pending" : "none",
+    changes,
     statusReason:
       row.status === "rejected" || row.status === "needs_edit"
         ? (row.rejection_reason ?? row.admin_reason ?? null)
@@ -143,7 +264,7 @@ export async function getAdminListingDetail(
           ? (row.admin_reason ?? null)
           : null,
     publishedAt: row.published_at === null ? null : Number(row.published_at),
-    submittedAt: Number(state.updated_at),
+    submittedAt: Number(contentRow.updated_at),
   };
 }
 

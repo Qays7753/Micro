@@ -56,6 +56,21 @@ export const MK_WAVE7_STRING_KEYS = [
   "mk.adm.reject", // «رفض»
   "mk.adm.reason_label", // «السبب»
   "mk.adm.reason_required", // «اكتب السبب.»
+  // ─── شاشة القرار: تغييرات النسخة المعلّقة (سوق-12 — أمر market-part1) ───
+  "mk.adm.changes_title", // «تغييرات النسخة المعدلة» — فوق المعاينة
+  "mk.adm.change_row", // «{الحقل}: {القديم} ← {الجديد}» — سطر تغيير واحد
+  "mk.adm.change_empty", // «—» — قيمة فارغة في سطر التغيير
+  "mk.adm.change_title", // «العنوان»
+  "mk.adm.change_description", // «الوصف»
+  "mk.adm.change_price", // «السعر»
+  "mk.adm.change_unit", // «الوحدة»
+  "mk.adm.change_min_qty", // «أقل طلب»
+  "mk.adm.change_contact_phone", // «رقم التواصل»
+  "mk.adm.change_whatsapp_phone", // «رقم واتساب»
+  "mk.adm.change_gallery", // «عدد الصور»
+  "mk.adm.change_tiers", // «عدد الشرائح»
+  "mk.adm.change_options", // «عدد الخيارات»
+  "mk.adm.change_properties", // «عدد الخصائص»
   "mk.adm.suspend", // «أوقف» — في المنشورة وفي شاشة البلاغ
   "mk.adm.republish", // «أعد النشر» — فك الإيقاف في المنشورة
   // ─── تبويب البلاغات ───

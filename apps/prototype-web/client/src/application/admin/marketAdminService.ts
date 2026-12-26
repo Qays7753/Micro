@@ -60,15 +60,25 @@ export interface AdminListingPhone {
   newUnverified: boolean;
 }
 
+/** تغيير واحد في نسخة معدلة (سوق-12): حقل مختلف بين المنشور والنسخة. */
+export interface AdminListingChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+}
+
 /** التفاصيل الإدارية الكاملة (GET /listings/:id). */
 export interface AdminListingDetail {
-  /** الإعلان كما يراه المشتري — منشئ الموجة 3 (buildDetail) كما هو. */
+  /** الإعلان كما سيراه المشتري — عند نسخة معلّقة يُبنى من المحتوى
+   * المدمج (سوق-12) فتراجع الإدارة التعديل المرسَل لا النص القديم. */
   listing: AdminListingPreview;
   vendor: AdminVendorCard;
   contactPhone: AdminListingPhone | null;
   whatsappPhone: AdminListingPhone | null;
   status: string;
   revisionStatus: "none" | "pending";
+  /** فروق النسخة المعلّقة — null حين لا نسخة معلّقة (سوق-12). */
+  changes: AdminListingChange[] | null;
   statusReason: string | null;
   publishedAt: number | null;
   submittedAt: number;

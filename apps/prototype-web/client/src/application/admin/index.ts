@@ -75,6 +75,7 @@ export type {
   AdminListingCard,
   AdminVendorCard,
   AdminListingPhone,
+  AdminListingChange,
   AdminListingPreview,
   AdminListingDetail,
   AdminDecisionResult,
