@@ -416,6 +416,9 @@ export default function OpSalePage() {
     setFormError(null);
     /* #46: الخطوة الجارية بعد الإنشاء — تُضبط قبل كل طلب لاحق. */
     let stepAfterCreation: "deliver" | "prepayment" | "delivery-cost" | null = null;
+    /* ن4 (المرحلة 2-ج): نص الزيادة المحصَّلة يُحفظ محلياً — الشاشة تعرض
+     * بعد خطوة تكلفة التوصيل لا قبلها، فلا تسقط التكلفة برسالة الزيادة. */
+    let overpayKeptText: string | null = null;
     try {
       if (mode === "edit" && editSaleId !== null) {
         /* وضع التعديل: تحديث مباشر R-17 — الحقول المتاحة حسب الحالة. */
@@ -472,14 +475,14 @@ export default function OpSalePage() {
                 ...(shortfall === undefined ? {} : { shortfall }),
               },
             });
-            /* P-72: زيادة محصَّلة على متبقي الطلب — من نتيجة الرفيق. */
+            /* P-72: زيادة محصَّلة على متبقي الطلب — من نتيجة الرفيق.
+             * ن4 (المرحلة 2-ج): لا return هنا — احفظ النص وأكمل سلسلة
+             * الحفظ (تكلفة التوصيل Q8)، ثم اعرض شاشة الزيادة في النهاية.
+             * إن فشلت التوصيل بعدها فقاعدة #46 هي التي تسري. */
             const companion = (outcome.result.data as { companion?: ManageCompanionData } | undefined)
               ?.companion;
             if (companion?.messages?.includes("S-OVERPAY-KEPT") === true) {
-              setOverpayText(companion.overpayKeptText ?? "");
-              setStep("overpaid");
-              setBusy(false);
-              return;
+              overpayKeptText = companion.overpayKeptText ?? "";
             }
           } else {
             await deliverSale({ requestId: requestIds.current.deliver, saleId });
@@ -517,6 +520,14 @@ export default function OpSalePage() {
         }
       }
       stepAfterCreation = null;
+      /* ن4 (المرحلة 2-ج): الزيادة المحصَّلة تعرض بعد اكتمال السلسلة —
+       * التسليم والتحصيل وتكلفة التوصيل كلها مسجَّلة قبل الرسالة. */
+      if (overpayKeptText !== null) {
+        setOverpayText(overpayKeptText);
+        setStep("overpaid");
+        setBusy(false);
+        return;
+      }
       navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
       if (stepAfterCreation !== null && createdSaleId.current !== null) {

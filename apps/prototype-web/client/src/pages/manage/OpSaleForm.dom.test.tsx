@@ -329,6 +329,58 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "5.000 د"))).toBeTruthy();
   });
 
+  it("ن4 (المرحلة 2-ج): زيادة محصَّلة مع توصيل — التسليم والتحصيل والتوصيل كلها تسجَّل ثم رسالة الزيادة", async () => {
+    /* سعر 10 ودفعة 12 وتوصيل 2 (قبول البند): كان فرع الزيادة يعود بـreturn
+     * قبل خطوة addSaleDeliveryCost فتضيع التكلفة ولا رسالة عنها. */
+    deliverApi.mockResolvedValue({
+      outcome: "applied",
+      result: {
+        operationId: "op-deliver",
+        kind: "OP-DELIVER",
+        effectiveOn: "2026-12-27",
+        amountFils: null,
+        entryIds: [],
+        data: {
+          companion: {
+            operationId: "op-collect",
+            kind: "OP-COLLECT",
+            messages: ["S-OVERPAY-KEPT"],
+            overpayKeptFils: 2_000,
+            overpayKeptText: "2.000 د",
+          },
+        },
+      },
+    });
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.change(screen.getByTestId("manage-sale-final-price"), { target: { value: "10.000" } });
+    fireEvent.click(screen.getByTestId("manage-sale-show-more"));
+    fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "2.000" } });
+    /* الاسم يظهر بعد فتح «المزيد»، وهو إجباري مع «جزء» (E-NAME-REQUIRED-FOR-DEBT). */
+    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "أبو خالد" } });
+    fireEvent.click(screen.getByTestId("manage-sale-money-part"));
+    fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "12.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    /* التسليم بتحصيل 12 أولاً، ثم تكلفة التوصيل 2 — قبل رسالة الزيادة. */
+    await waitFor(() =>
+      expect(deliverApi).toHaveBeenCalledWith(
+        expect.objectContaining({ saleId: "sale-1", collection: { amountFils: 12_000, box: "cash" } }),
+      ),
+    );
+    await waitFor(() =>
+      expect(deliveryCostApi).toHaveBeenCalledWith(
+        expect.objectContaining({ saleId: "sale-1", amountFils: 2_000 }),
+      ),
+    );
+    /* ثم شاشة الزيادة — بعد اكتمال السلسلة لا قبلها. */
+    await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "2.000 د"))).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalledWith("/");
+  });
+
   it("طلب مستقبلي: الاسم إجباري (E-NAME-REQUIRED) و«جزء» = OP-PREPAYMENT بتاريخ الدفعة", async () => {
     render(<OpSalePage />);
     await pickFirstProduct();
