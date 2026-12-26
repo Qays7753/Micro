@@ -312,7 +312,10 @@ describe("app header driver context entry (EX-D19)", () => {
         <AppHeader
           contextLabel={null}
           accountComplete={null}
-          hasDriverRole
+          /* تحديث موثّق (M-11، أمر 26/12/2026): الدعامة صارت driverPortalHref
+           * (الوجهة بالحالة الصادقة من القشرة) بدل hasDriverRole العمياء —
+           * الحالة نفسها: حساب سائق يرى البوابة وغير السائق لا يراها. */
+          driverPortalHref="/v2/driver/requests"
           storageNote="بيانات مشروعك المالي محفوظة محليًا على هذا الجهاز."
           onNavigate={navigate}
         />

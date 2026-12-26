@@ -19,13 +19,14 @@
  *  - Money: TEXT minor units everywhere; the only ceiling is the setting.
  */
 
-import { rowNumber, rowString, type Db } from "../../db/db.ts";
+import { rowNumber, rowString, type Db, withDbTransaction } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import { bookingEvent } from "./bookingDraft.ts";
 import { driverBookingTarget, notifyDeliveryV2 } from "./notifications.ts";
 import { applyReasonCountedOn, OWNER_CANCEL_REASONS, requireReasonKey } from "./executionRules.ts";
 import { dropOpenProposal } from "./proposals.ts";
+import { withLockedBooking } from "./executionSheets.ts";
 
 /* ─── أمر ما قبل الإطلاق 3.3 (SYS-71): انتقال حالة الحجز الذري ─────── */
 
@@ -183,61 +184,73 @@ export async function driverApprove(
   input: { priceMinor: string; pickupAt: number },
   now: number,
 ): Promise<DriverApproveResult> {
-  const settings = await readDeliveryV2Settings(db);
-  const booking = await loadBooking(db, bookingId);
-  if (booking.driverProfileId !== driverProfileId) {
-    throw new HttpError(403, "forbidden", { reason: "not_your_request" });
-  }
-  requireStatus(booking, ["awaiting_driver"]);
-  const price = Number(input.priceMinor);
-  if (!Number.isInteger(price) || price <= 0 || price > settings.maxFareMinor) {
-    throw new HttpError(400, "bad_request", { field: "priceMinor" });
-  }
-  let pickupAt = input.pickupAt;
-  if (booking.fullDay) {
-    // قرار 3: الجلب = وقت البداية، ثابت لا يختاره السائق، بسعر اليوم المجمد.
-    pickupAt = booking.arrivalStart;
-    if (booking.fullDayPriceMinor === null || Number(booking.fullDayPriceMinor) !== price) {
-      throw new HttpError(400, "bad_request", { field: "priceMinor", reason: "full_day_price_fixed" });
+  /* M-14 (أمر 26/12/2026): القبول في معاملة واحدة تقفل صف السائق FOR
+   * SHARE وتتأكد أنه ما زال approved — إزالة الدور المتزامنة تنتظر هنا
+   * فلا يمر حجز لسائق مُزال (الجهة الثانية من إغلاق السباق). */
+  return withDbTransaction(db, async tx => {
+    const settings = await readDeliveryV2Settings(tx);
+    const driverLocked = await tx
+      .prepare("SELECT status FROM driver_profile WHERE id = ? FOR SHARE")
+      .bind(driverProfileId)
+      .first<Record<string, unknown>>();
+    if (driverLocked === null || rowString(driverLocked, "status") !== "approved") {
+      throw new HttpError(403, "forbidden", { reason: "driver_not_approved" });
     }
-  } else {
-    if (pickupAt < booking.readyFrom || pickupAt > booking.arrivalEnd) {
-      throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "outside_ready_to_arrival" });
+    const booking = await loadBooking(tx, bookingId);
+    if (booking.driverProfileId !== driverProfileId) {
+      throw new HttpError(403, "forbidden", { reason: "not_your_request" });
     }
-  }
-  const offered = booking.offeredFareMinor === null ? null : Number(booking.offeredFareMinor);
-  // «إن وافق بالسعر المكتوب في ملفه، يتأكد الحجز مباشرة» — واليوم الكامل
-  // سعره المجمد هو المكتوب نفسه (قرار 3)، فالمطابقة تغطيه كذلك.
-  const confirmedDirectly = offered !== null && offered === price;
-  const status = confirmedDirectly ? "confirmed" : "awaiting_price_approval";
-  /* أمر ما قبل الإطلاق 3.3 (SYS-71): الانتقال والسجل والإشعار في عبارة
-   * واحدة مشروطة بالحالة المقروءة — سباق الإلغاء/الرد لا يعبر أبدًا. */
-  await transitionBooking(
-    db,
-    bookingId,
-    status,
-    {
-      extraSets: "agreed_fare_minor = ?, pickup_at = ?, driver_responded_at = ?",
-      extraBinds: [input.priceMinor, pickupAt, now],
-      fromStatuses: ["awaiting_driver"],
-      event: {
-        actorKind: "driver",
-        actorIdentityId: booking.driverIdentityId,
-        eventType: "driver_approved",
-        axis: "status",
-        detail: { priceMinor: input.priceMinor, pickupAt, confirmedDirectly },
+    requireStatus(booking, ["awaiting_driver"]);
+    const price = Number(input.priceMinor);
+    if (!Number.isInteger(price) || price <= 0 || price > settings.maxFareMinor) {
+      throw new HttpError(400, "bad_request", { field: "priceMinor" });
+    }
+    let pickupAt = input.pickupAt;
+    if (booking.fullDay) {
+      // قرار 3: الجلب = وقت البداية، ثابت لا يختاره السائق، بسعر اليوم المجمد.
+      pickupAt = booking.arrivalStart;
+      if (booking.fullDayPriceMinor === null || Number(booking.fullDayPriceMinor) !== price) {
+        throw new HttpError(400, "bad_request", { field: "priceMinor", reason: "full_day_price_fixed" });
+      }
+    } else {
+      if (pickupAt < booking.readyFrom || pickupAt > booking.arrivalEnd) {
+        throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "outside_ready_to_arrival" });
+      }
+    }
+    const offered = booking.offeredFareMinor === null ? null : Number(booking.offeredFareMinor);
+    // «إن وافق بالسعر المكتوب في ملفه، يتأكد الحجز مباشرة» — واليوم الكامل
+    // سعره المجمد هو المكتوب نفسه (قرار 3)، فالمطابقة تغطيه كذلك.
+    const confirmedDirectly = offered !== null && offered === price;
+    const status = confirmedDirectly ? "confirmed" : "awaiting_price_approval";
+    /* أمر ما قبل الإطلاق 3.3 (SYS-71): الانتقال والسجل والإشعار في عبارة
+     * واحدة مشروطة بالحالة المقروءة — سباق الإلغاء/الرد لا يعبر أبدًا. */
+    await transitionBooking(
+      tx,
+      bookingId,
+      status,
+      {
+        extraSets: "agreed_fare_minor = ?, pickup_at = ?, driver_responded_at = ?",
+        extraBinds: [input.priceMinor, pickupAt, now],
+        fromStatuses: ["awaiting_driver"],
+        event: {
+          actorKind: "driver",
+          actorIdentityId: booking.driverIdentityId,
+          eventType: "driver_approved",
+          axis: "status",
+          detail: { priceMinor: input.priceMinor, pickupAt, confirmedDirectly },
+        },
+        notification: {
+          identityId: booking.requesterIdentityId,
+          type: confirmedDirectly ? "dv2_o_driver_confirmed" : "dv2_o_driver_offered_other_price",
+          targetPath: `/v2/bookings/${bookingId}`,
+          payload: { bookingNo: booking.bookingNo, priceMinor: input.priceMinor, pickupAt },
+          idempotencyKey: `dv2_driver_approved:${bookingId}`,
+        },
       },
-      notification: {
-        identityId: booking.requesterIdentityId,
-        type: confirmedDirectly ? "dv2_o_driver_confirmed" : "dv2_o_driver_offered_other_price",
-        targetPath: `/v2/bookings/${bookingId}`,
-        payload: { bookingNo: booking.bookingNo, priceMinor: input.priceMinor, pickupAt },
-        idempotencyKey: `dv2_driver_approved:${bookingId}`,
-      },
-    },
-    now,
-  );
-  return { confirmedDirectly };
+      now,
+    );
+    return { confirmedDirectly };
+  });
 }
 
 /* ─── D-07 (4أ): «وافق على الكل» — طلبات المشروع نفسه بضغطة ───────────── */
@@ -565,51 +578,60 @@ export async function suspendProjectDelivery(
     .all<Record<string, unknown>>();
   for (const request of openRequests.results) {
     const bookingId = rowString(request, "id");
-    await db
-      .prepare(
-        "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'project_delivery_suspended', " +
-          "updated_at = ? WHERE id = ?",
-      )
-      .bind(now, bookingId)
-      .run();
-    await bookingEvent(
-      db,
-      bookingId,
-      "admin",
-      adminIdentityId,
-      "cancelled_by_project_suspension",
-      "status",
-      { reason: "project_delivery_suspended" },
-      now,
-    );
-    await notifyDeliveryV2(
-      db,
-      {
-        identityId: rowString(request, "requester_identity_id"),
-        type: "dv2_o_project_delivery_suspended",
-        targetPath: "/v2/directory",
-        payload: { bookingNo: rowNumber(request, "booking_no") },
-        idempotencyKey: `dv2_proj_suspend:${bookingId}`,
-      },
-      now,
-    );
-    const driverIdentityRow = await db
-      .prepare("SELECT identity_id FROM driver_profile WHERE id = ?")
-      .bind(rowString(request, "driver_profile_id"))
-      .first<Record<string, unknown>>();
-    if (driverIdentityRow !== null) {
+    /* M-19: معاملة واحدة لكل طلب (قفل الصف ثم إعادة فحص حالته) — إيقاف
+     * المشروع الجماعي يتخطّى ما تغيّرت حالته (قبله السائق مثلاً) بلا
+     * مسح أثر قبوله. */
+    await withLockedBooking(db, bookingId, async (tx, locked) => {
+      if (locked.status !== "awaiting_driver" && locked.status !== "awaiting_price_approval") {
+        return; /* تغيّرت حالته — تخطَّ (M-19) */
+      }
+      const updated = await tx
+        .prepare(
+          "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'project_delivery_suspended', " +
+            "updated_at = ? WHERE id = ? AND status IN ('awaiting_driver', 'awaiting_price_approval')",
+        )
+        .bind(now, bookingId)
+        .run();
+      if (Number(updated.meta.changes ?? 0) === 0) return; /* تغيّرت أثناء التنفيذ — بلا أثر */
+      await bookingEvent(
+        tx,
+        bookingId,
+        "admin",
+        adminIdentityId,
+        "cancelled_by_project_suspension",
+        "status",
+        { reason: "project_delivery_suspended" },
+        now,
+      );
       await notifyDeliveryV2(
-        db,
+        tx,
         {
-          identityId: rowString(driverIdentityRow, "identity_id"),
-          type: "dv2_d_request_cancelled_before_reply",
-          targetPath: driverBookingTarget(bookingId),
-          payload: { bookingNo: rowNumber(request, "booking_no"), reason: "project_delivery_suspended" },
-          idempotencyKey: `dv2_suspend_cancelled:${bookingId}`,
+          identityId: rowString(request, "requester_identity_id"),
+          type: "dv2_o_project_delivery_suspended",
+          targetPath: "/v2/directory",
+          payload: { bookingNo: rowNumber(request, "booking_no") },
+          idempotencyKey: `dv2_proj_suspend:${bookingId}`,
         },
         now,
       );
-    }
+      const driverIdentityRow = await tx
+        .prepare("SELECT identity_id FROM driver_profile WHERE id = ?")
+        .bind(rowString(request, "driver_profile_id"))
+        .first<Record<string, unknown>>();
+      if (driverIdentityRow !== null) {
+        await notifyDeliveryV2(
+          tx,
+          {
+            identityId: rowString(driverIdentityRow, "identity_id"),
+            type: "dv2_d_request_cancelled_before_reply",
+            targetPath: driverBookingTarget(bookingId),
+            payload: { bookingNo: rowNumber(request, "booking_no"), reason: "project_delivery_suspended" },
+            idempotencyKey: `dv2_suspend_cancelled:${bookingId}`,
+          },
+          now,
+        );
+      }
+    });
   }
   const ownerRow = await db
     .prepare("SELECT owner_identity_id FROM network_project WHERE id = ?")

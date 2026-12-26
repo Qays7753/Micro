@@ -3,13 +3,24 @@
  * the official semantic design system rather than a generic admin dashboard.
  */
 import type { LucideIcon } from "lucide-react";
-import { ClipboardList, House, Store, Truck, WalletCards } from "lucide-react";
+import { CircleUserRound, ClipboardList, History, House, Store, Truck, WalletCards } from "lucide-react";
 /* M5.1+ (مانج-في₂ المرحلة 5): كتالوج نصوص مانج (§10/§11) — مصدر تسميات
  * أسطح مانج حصرًا (لا حرفية عربية لسطح مانج في هذا الملف). */
 import { t as manageT } from "@/application/manage/strings";
 import { pathnameOnly } from "@/app/routeClassifier";
 
 export type NavigationItem = { href: string; label: string; icon: LucideIcon };
+
+/* M-11 (أمر 26/12/2026 — المواصفة 9.0/الكونسبت §4.2): شريط السائق
+ * بأربعة تبويبات — الطلبات، عملي، سجلّي، ملفي — القائمة نفسها تعرّفها
+ * BottomNav القائم (لا شريط ثانٍ). تسمياتها حرفية من المواصفة (2260).
+ * البادئة العامة بلا «dl.» — نمط تسميات المقاعد الخمسة نفسه. */
+export const driverNavigation: readonly NavigationItem[] = [
+  { href: "/v2/driver/requests", label: "الطلبات", icon: ClipboardList },
+  { href: "/v2/driver/work", label: "عملي", icon: Truck },
+  { href: "/v2/driver/log", label: "سجلّي", icon: History },
+  { href: "/v2/driver/profile", label: "ملفي", icon: CircleUserRound },
+];
 
 /* SH-21 (تنفيذ S16 بالأمر الموحد §4 — NAV-01 V15 §1): الشريط السفلي خمسة
  * مقاعد ثابتة بهذا الترتيب من اليمين إلى اليسار على الهاتف العربي:

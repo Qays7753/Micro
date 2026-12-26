@@ -1,17 +1,14 @@
 /** @vitest-environment jsdom */
 /**
- * V-04 «مشروع جديد بسرعة» + A-15 «إيقاف حجز التوصيل للمشروع» + V-03 «بوابة
- * الدخول» (خطة التسليم 3ب): المشروع بحقل واحد ثم نموذج الحجز للسائق
- * نفسه، وإيقاف المشروع بسببه مع أثره (ر-أ7/ر-ص12)، والدخول لاحقاً يعود
- * إلى الدليل.
+ * V-04 «مشروع جديد بسرعة» + V-03 «بوابة الدخول» (خطة التسليم 3ب).
+ * A-15 «إيقاف المشروع»: حُذفت شاشته المستقلة (M-17، أمر 26/12/2026 —
+ * كانت تسرد مشاريع المدير نفسه فتفرغ دائماً) وانتقل اختباره
+ * المعدّل إلى AdminProjectSuspend.dom.test.tsx في موقعه الجديد داخل
+ * شاشة المشروع الإدارية.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  AdminProjectSuspendPage,
-  DirectoryLoginPage,
-  QuickProjectPage,
-} from "@/pages/delivery/QuickProjectPages";
+import { DirectoryLoginPage, QuickProjectPage } from "@/pages/delivery/QuickProjectPages";
 
 const wouterMocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -27,7 +24,6 @@ vi.mock("wouter", () => ({
 const serviceMocks = vi.hoisted(() => ({
   create: vi.fn(),
   projects: vi.fn(),
-  suspend: vi.fn(),
 }));
 
 vi.mock("@/application/delivery", async importOriginal => {
@@ -36,7 +32,6 @@ vi.mock("@/application/delivery", async importOriginal => {
     ...actual,
     createDeliveryV2Project: serviceMocks.create,
     fetchDeliveryV2Projects: serviceMocks.projects,
-    suspendProjectDeliveryApi: serviceMocks.suspend,
   };
 });
 
@@ -72,33 +67,6 @@ describe("V-04 مشروع جديد بسرعة", () => {
     fireEvent.click(screen.getByTestId("v04-create"));
     await waitFor(() => expect(serviceMocks.create).toHaveBeenCalledWith("ورشتي"));
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/booking/new?driver=d1&project=p1");
-  });
-});
-
-describe("A-15 إيقاف حجز التوصيل للمشروع", () => {
-  it("اختيار المشروع وسببه ثم الإيقاف يعرض أثر الإلغاء (ر-أ7/ر-ص12)", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "ورشة النجارة", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
-    serviceMocks.suspend.mockResolvedValue({ cancelledOpenRequests: 2 });
-    render(<AdminProjectSuspendPage />);
-    await waitFor(() => expect(screen.getByTestId("a15-project")).toBeTruthy());
-    expect(screen.getByText("إيقاف حجز التوصيل للمشروع")).toBeTruthy();
-    fireEvent.change(screen.getByTestId("a15-project"), { target: { value: "p1" } });
-    fireEvent.change(screen.getByTestId("a15-reason"), { target: { value: "سفر طويل" } });
-    expect(screen.getByTestId("a15-suspend-btn")).not.toHaveProperty("disabled", true);
-    fireEvent.click(screen.getByTestId("a15-suspend-btn"));
-    await waitFor(() => expect(serviceMocks.suspend).toHaveBeenCalledWith("p1", "سفر طويل"));
-    await waitFor(() => expect(screen.getByTestId("a15-done").textContent).toBe("أُلغيت 2 طلبات مفتوحة."));
-  });
-
-  it("الزر معطل ما لم يُختر مشروع ويُكتب سبب", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "ورشة النجارة", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
-    render(<AdminProjectSuspendPage />);
-    await waitFor(() => expect(screen.getByTestId("a15-suspend-btn")).toBeTruthy());
-    expect(screen.getByTestId("a15-suspend-btn")).toHaveProperty("disabled", true);
   });
 });
 

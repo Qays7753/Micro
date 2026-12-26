@@ -1,7 +1,10 @@
 /**
  * A-15 «المشروع» للإدارة (خطة التسليم 3ج — المواصفة §10/A-15): أقسامه
- * الثلاثة (الحجوزات/الإشارات/السجل) و«نبّه» A-16 ورابطا إيقاف حجز
- * التوصيل وإعادته (سطح 3ب القائم) وعدد الإشارات خلال 30 يومًا.
+ * الثلاثة (الحجوزات/الإشارات/السجل) و«نبّه» A-16 وعدد الإشارات خلال 30
+ * يومًا. M-17 (أمر 26/12/2026): إيقاف حجز التوصيل هنا بجانب «إعادة
+ * التوصيل» بسببه الإلزامي وخطوة تأكيد ورسالة عند الفشل — الشاشة
+ * المستقلة القديمة كانت تطلب «مشاريعي» فتكون فارغة دائماً (المدير لا
+ * يملك مشاريع) فحُذفت مع مساريها.
  */
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "wouter";
@@ -13,6 +16,7 @@ import {
   adminNotify,
   fetchAdminProject,
   restoreProjectDeliveryApi,
+  suspendProjectDeliveryApi,
   type DeliveryV2AdminProjectView as AdminProjectView,
 } from "@/application/delivery";
 
@@ -31,6 +35,13 @@ export function AdminProjectPage() {
   const [restoreReason, setRestoreReason] = useState("");
   const [restoredNotice, setRestoredNotice] = useState<string | null>(null);
   const [restoreBusy, setRestoreBusy] = useState(false);
+  /* M-17 (أمر 26/12/2026): إيقاف حجز التوصيل بسببه الإلزامي وخطوة تأكيد
+   * ورسالة عند الفشل — داخل شاشة المشروع بجانب الإعادة (الشاشة
+   * المستقلة القديمة حُذفت: كانت تطلب مشاريع المدير نفسه فتفرغ دائماً). */
+  const [suspendReason, setSuspendReason] = useState("");
+  const [suspendConfirmOpen, setSuspendConfirmOpen] = useState(false);
+  const [suspendedNotice, setSuspendedNotice] = useState<string | null>(null);
+  const [suspendBusy, setSuspendBusy] = useState(false);
 
   const reload = useCallback(() => {
     fetchAdminProject(projectId)
@@ -76,6 +87,24 @@ export function AdminProjectPage() {
     }
   };
 
+  /* M-17: الإيقاف بعد التأكيد فقط — الضغطة الأولى تفتح التأكيد، و«نعم،
+   * أوقف» وحدها ترسل. الفشل يظهر رسالة (كان يُبتلع بصمت في الشاشة القديمة). */
+  const suspend = async () => {
+    setSuspendBusy(true);
+    setError(null);
+    try {
+      const impact = await suspendProjectDeliveryApi(projectId, suspendReason);
+      setSuspendedNotice(tf("a15.cancelled_n", { N: String(impact.cancelledOpenRequests) }));
+      setSuspendConfirmOpen(false);
+      setSuspendReason("");
+      reload();
+    } catch {
+      setError(t("v2.error.title"));
+    } finally {
+      setSuspendBusy(false);
+    }
+  };
+
   return (
     <section className="micro-dl-page" data-testid="a15-project">
       <h1 className="micro-dl-page-title">{view.projectName}</h1>
@@ -89,6 +118,12 @@ export function AdminProjectPage() {
       {restoredNotice !== null ? (
         <Notice tone="info" data-testid="a15-restore-done">
           {restoredNotice}
+        </Notice>
+      ) : null}
+      {/* M-17 (أمر 26/12/2026): أثر الإيقاف — عدد الطلبات الملغاة. */}
+      {suspendedNotice !== null ? (
+        <Notice tone="info" data-testid="a15-suspend-done">
+          {suspendedNotice}
         </Notice>
       ) : null}
       {view.suspended ? (
@@ -110,6 +145,54 @@ export function AdminProjectPage() {
             {t("a15.restore")}
           </Button>
         </div>
+      ) : null}
+      {/* M-17 (أمر 26/12/2026): إيقاف حجز التوصيل للمشروع — الحقل بجانب
+       * زر الإيقاف، مقفول دون سبب (3 أحرف على الأقل)، بجانب صندوق الإعادة
+       * نفسه. يظهر للمشروع غير الموقوف فقط (الموقوف يعرض الإعادة بدلاً منه). */}
+      {view.suspended ? null : (
+        <div data-testid="a15-suspend-box" className="micro-dl-sheet">
+          <label className="micro-dl-field">
+            <span>{t("a15.reason")}</span>
+            <input
+              data-testid="a15-suspend-reason"
+              value={suspendReason}
+              maxLength={300}
+              onChange={e => setSuspendReason(e.target.value)}
+            />
+          </label>
+          <Button
+            data-testid="a15-suspend-btn"
+            disabled={suspendReason.trim().length < 3}
+            onClick={() => setSuspendConfirmOpen(true)}
+          >
+            {t("a15.suspend")}
+          </Button>
+        </div>
+      )}
+      {suspendConfirmOpen ? (
+        <section
+          className="micro-dl-sheet"
+          data-testid="a15-suspend-confirm"
+          aria-label={t("a15.suspend_confirm_title")}
+        >
+          <h2>{t("a15.suspend_confirm_title")}</h2>
+          <p className="micro-dl-body">{tf("a15.suspend_confirm_body", { السبب: suspendReason })}</p>
+          {error !== null ? (
+            <Notice tone="error" data-testid="a15-suspend-error">
+              {error}
+            </Notice>
+          ) : null}
+          <Button data-testid="a15-suspend-confirm-btn" disabled={suspendBusy} onClick={() => void suspend()}>
+            {t("a15.suspend_confirm_yes")}
+          </Button>
+          <Button
+            action="secondary"
+            data-testid="a15-suspend-cancel"
+            onClick={() => setSuspendConfirmOpen(false)}
+          >
+            {t("o11.back")}
+          </Button>
+        </section>
       ) : null}
       <p className="micro-dl-body" data-testid="a15-flags-count">
         {tf("a15.flags_count", { إشارات: String(view.flags.length), حجوزات: String(view.bookings.length) })}

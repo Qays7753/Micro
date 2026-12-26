@@ -59,13 +59,22 @@ function delayedWriteDb(db: Db, prefixes: string[], ms = RACE_DELAY_MS): Db {
     },
     batch: statements => db.batch(statements),
     /* سوق-7: تفويض المعاملة التفاعلية كما تُفوَّض batch — هذا الغلاف لتأخير
-     * عبارات محددة في اختبارات السباق، لا لتغيير سلوكها. */
-    begin: fn => db.begin(fn),
+     * عبارات محددة في اختبارات السباق، لا لتغيير سلوكها. M-19/M-20 (أمر
+     * 26/12/2026): الأفعال صارت داخل معاملات، فيُمرَّر فرع المعاملة عبر
+     * الغلاف نفسه كي يظل التأخير المصمم يعمل داخلها. */
+    begin: fn => db.begin(async tx => fn(delayedWriteDb(tx, prefixes, ms))),
   };
 }
 
 const TRANSITION_PREFIXES = ["WITH transitioned"];
-const PROPOSAL_ANSWER_PREFIXES = ["UPDATE delivery_proposal SET status = ?"];
+/* M-19/M-39 (أمر 26/12/2026): الرد صار داخل withLockedBooking — القفل
+ * نفسه هو نقطة السباق، فتأخير الخاسر يقع على قراءة الحجل المقفلة (يرى
+ * ما بعد فوز الفائز: الاقتراح مُجاب → 409 already_answered) وعلى عبارة
+ * الرد معاً — نفس العقد، عبر القفل لا قبله. */
+const PROPOSAL_ANSWER_PREFIXES = [
+  "SELECT b.*, p.name AS project_name",
+  "UPDATE delivery_proposal SET status = ?",
+];
 
 /** مهلة صغيرة تسمح لقراءات الخاسر (بلا تأخير) أن تتم قبل إطلاق الفائز —
  * فيصل الفائز ويلتزم والخاسر نائم عند عبارة انتقاله المؤجلة. */
@@ -441,14 +450,16 @@ describe("أمر ما قبل الإطلاق 3.3 — SYS-72: ردّا الاقت�
       )
       .bind(`prp-pl3-${now}`, bookingId, now)
       .run();
+    /* M-19: القفل نقطة السباق — خاسرنا ينام عند قراءة الحجز المقفلة حتى
+     * يفوز الفائز ويلتزم (مهلة أطول من دورة الفائز كاملة — سباق مصمم حتمي). */
     const loser = answerProposal(
-      delayedWriteDb(db, PROPOSAL_ANSWER_PREFIXES),
+      delayedWriteDb(db, PROPOSAL_ANSWER_PREFIXES, 400),
       ownerId,
       bookingId,
       "reject",
       now,
     );
-    await tick(60);
+    await tick(50);
     const winner = await answerProposal(db, ownerId, bookingId, "accept", now);
     expect(winner.kind).toBe("price");
     await expectHttpError(loser, "already_answered");

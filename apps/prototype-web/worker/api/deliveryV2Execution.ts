@@ -30,7 +30,7 @@ import { audit, DELIVERY_ADMIN_RECIPIENT_READ_ACTION } from "../audit.ts";
 import type { Db } from "../db/db.ts";
 import { deliveryV2Access } from "../application/delivery/settings.ts";
 import { requireAdmin } from "../auth/admin.ts";
-import { requireDriverProfileId } from "../application/delivery/driverStateViews.ts";
+import { requireExecutionDriverProfileId } from "../application/delivery/driverStateViews.ts";
 import { findOwnProject } from "../application/delivery/projects.ts";
 import {
   driverCancelAfterConfirm,
@@ -140,7 +140,7 @@ async function auditWrite(
 
 async function postPickup(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
+  const driverProfileId = await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId);
   const result = await driverRecordPickup(
     ctx.env.DB,
     driverProfileId,
@@ -154,7 +154,7 @@ async function postPickup(ctx: RouteContext, auth: AuthenticatedContext): Promis
 
 async function postDeliver(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
+  const driverProfileId = await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId);
   const result = await driverRecordDelivery(
     ctx.env.DB,
     driverProfileId,
@@ -173,7 +173,7 @@ async function postDeliver(ctx: RouteContext, auth: AuthenticatedContext): Promi
 
 async function postFail(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
+  const driverProfileId = await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId);
   const result = await driverRecordFailure(
     ctx.env.DB,
     driverProfileId,
@@ -188,7 +188,7 @@ async function postFail(ctx: RouteContext, auth: AuthenticatedContext): Promise<
 
 async function postReturn(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
+  const driverProfileId = await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId);
   const result = await driverRecordReturn(
     ctx.env.DB,
     driverProfileId,
@@ -201,14 +201,14 @@ async function postReturn(ctx: RouteContext, auth: AuthenticatedContext): Promis
 }
 
 async function postObjectNoShow(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
+  const driverProfileId = await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId);
   const result = await driverObjectNoShow(ctx.env.DB, driverProfileId, pathId(ctx, "id"), nowMs());
   await auditWrite(ctx.env.DB, auth, "delivery_v2_no_show_objection", pathId(ctx, "id"), { ...result });
   return jsonResponse({ ...result });
 }
 
 async function postHandOverMoney(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
+  const driverProfileId = await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId);
   const result = await driverHandOverMoney(ctx.env.DB, driverProfileId, pathId(ctx, "id"), nowMs());
   await auditWrite(ctx.env.DB, auth, "delivery_v2_money_handed", pathId(ctx, "id"), { ...result });
   return jsonResponse({ ...result });
@@ -216,7 +216,7 @@ async function postHandOverMoney(ctx: RouteContext, auth: AuthenticatedContext):
 
 async function postDriverCancel(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const body = await readBody(ctx);
-  const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
+  const driverProfileId = await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId);
   await driverCancelAfterConfirm(
     ctx.env.DB,
     driverProfileId,
@@ -305,7 +305,7 @@ async function postReport(ctx: RouteContext, auth: AuthenticatedContext): Promis
   } else {
     viewer = {
       kind: "driver",
-      driverProfileId: await requireDriverProfileId(ctx.env.DB, auth.identityId),
+      driverProfileId: await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId),
       identityId: auth.identityId,
     };
   }

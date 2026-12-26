@@ -594,6 +594,10 @@ CAPS: dict[str, int] = {
     # نواة التنسيق الكنونية presentation/formatters (م/ص/«من المزيج المسجل»
     # — قيم العرض المشتركة لا نص هذا السطح)؛ سقفها = القياس الأول نفسه.
     "OwnerNotifications": 11,
+    # M-11 (أمر حماية البيانات والتوصيل 26/12/2026، DOC-053): وجهة الفتح
+    # «/» حسب الواجهة النشطة — وسيط قرار/تحويل بلا نصوص سطحه الخاصة
+    # (تسمية تحميل واحدة لمشروعي الآن)؛ سقفها = القياس الأول نفسه.
+    "SurfaceRootPage": 1,
     # Tools (2026-09-02, Group 3 Scope A/B, owner-approved execution prompt): first
     # measurement day-one — the calculator moved to its own deep route
     # (/tools/calculator) so this surface keeps the entry card, the saved-estimate
@@ -987,6 +991,9 @@ PAGES = [
     # 6.3 (أمر ما قبل الإطلاق — SYS-42/45): مركز إشعارات المالك الموحّد
     # (السوق + التوصيل) — سطح جديد يقاس من يومه الأول بسابقة Privacy.
     "OwnerNotifications",
+    # M-11 (أمر 26/12/2026): وجهة الفتح «/» حسب الواجهة النشطة — تقاس
+    # من يومها الأول (وسيط قرار بلا نصوص سطح).
+    "SurfaceRootPage",
     "NotFound",
     # المجموعة ١ (الإدخال المالي الموجّه): المحرر الموجّه + الكشف — تقاس من
     # يومها الأول. فحص السلامة (ToolsIntegrity) أزيل من القياس مع تقاعد

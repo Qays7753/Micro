@@ -20,6 +20,7 @@ import {
 } from "./driverStateViews.ts";
 import { DELIVERY_V2_TARGETS, notifyDeliveryV2 } from "./notifications.ts";
 import { dropOpenProposal } from "./proposals.ts";
+import { withLockedBooking } from "./executionSheets.ts";
 
 export interface AdminDriverRow {
   driverProfileId: string;
@@ -400,31 +401,41 @@ export async function suspendDriver(
     .all<Record<string, unknown>>();
   for (const booking of cancelled.results) {
     const bookingId = rowString(booking, "id");
-    await db
-      .prepare(
-        "UPDATE delivery_booking SET status = 'cancelled', status_reason = ?, updated_at = ? WHERE id = ?",
-      )
-      .bind(`driver_suspended:${driverProfileId}`, now, bookingId)
-      .run();
-    // 4أ/ر-ص7: إلغاء إيقاف السائق يسقط أي اقتراح مفتوح — سطر بلا إشعار.
-    await dropOpenProposal(db, bookingId, now);
-    await db
-      .prepare(
-        "INSERT INTO delivery_booking_event (booking_id, actor_identity_id, actor_kind, axis, event_type, detail_json, created_at) VALUES (?, ?, 'admin', 'status', 'booking_cancelled_driver_suspended', ?, ?)",
-      )
-      .bind(bookingId, adminIdentityId, JSON.stringify({ reason }), now)
-      .run();
-    await notifyDeliveryV2(
-      db,
-      {
-        identityId: rowString(booking, "requester_identity_id"),
-        type: "dv2_o_driver_suspended_booking_cancelled",
-        targetPath: "/v2/notifications",
-        payload: { bookingNo: rowNumber(booking, "booking_no") },
-        idempotencyKey: `dv2-susp-cancel:${bookingId}:${now}`,
-      },
-      now,
-    );
+    /* M-19: معاملة واحدة لكل حجز (قفل الصف ثم إعادة فحص حالته) — الإيقاف
+     * الجماعي يتخطّى ما تغيّرت حالته لحظة التنفيذ (استلمه السائق مثلاً)
+     * بلا خطأ ولا مسح أثر الطرف الآخر. */
+    await withLockedBooking(db, bookingId, async (tx, locked) => {
+      if (!["awaiting_driver", "awaiting_price_approval", "confirmed"].includes(locked.status)) {
+        return; /* تغيّرت حالته — تخطَّ (M-19) */
+      }
+      const updated = await tx
+        .prepare(
+          "UPDATE delivery_booking SET status = 'cancelled', status_reason = ?, updated_at = ? WHERE id = ? " +
+            "AND status IN ('awaiting_driver', 'awaiting_price_approval', 'confirmed')",
+        )
+        .bind(`driver_suspended:${driverProfileId}`, now, bookingId)
+        .run();
+      if (Number(updated.meta.changes ?? 0) === 0) return; /* تغيّرت أثناء التخطي — بلا أثر */
+      // 4أ/ر-ص7: إلغاء إيقاف السائق يسقط أي اقتراح مفتوح — سطر بلا إشعار.
+      await dropOpenProposal(tx, bookingId, now);
+      await tx
+        .prepare(
+          "INSERT INTO delivery_booking_event (booking_id, actor_identity_id, actor_kind, axis, event_type, detail_json, created_at) VALUES (?, ?, 'admin', 'status', 'booking_cancelled_driver_suspended', ?, ?)",
+        )
+        .bind(bookingId, adminIdentityId, JSON.stringify({ reason }), now)
+        .run();
+      await notifyDeliveryV2(
+        tx,
+        {
+          identityId: rowString(booking, "requester_identity_id"),
+          type: "dv2_o_driver_suspended_booking_cancelled",
+          targetPath: "/v2/notifications",
+          payload: { bookingNo: rowNumber(booking, "booking_no") },
+          idempotencyKey: `dv2-susp-cancel:${bookingId}:${now}`,
+        },
+        now,
+      );
+    });
   }
   const withDriver = await db
     .prepare(

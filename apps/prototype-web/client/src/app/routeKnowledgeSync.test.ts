@@ -247,7 +247,9 @@ const SURFACE_ROUTES: readonly string[] = [
   "/v2/admin/delivery/route-requests",
   /* ديليفري v2 — الجزء 3د: D-11 سجلّي — سطح حالة (لا محرر). */
   "/v2/driver/log",
-  "/v2/admin/delivery/projects/suspend",
+  /* M-17 (أمر 26/12/2026): مسار إيقاف المشروع المستقل حُذف مع شاشته
+   * (كانت تسرد مشاريع المدير نفسه فارغةً دائماً) — الإيقاف الآن داخل
+   * صفحة المشروع الإدارية نفسها فلا مسار مستقل يصنّف. */
   /* الاستكمال المستمر (G02/Q129 — أمر المالك 7593b9c4، نفس-الـPR 2026-11-22):
    * لوحة المشرف سطح قراءة بأفعال مؤكدة (طوابير/بحث/سجل قرارات) — ليست محرر
    * مدخلات؛ التصنيف يطابق المصنف الحي (ليست في أنماط العمق فتبقي الشريط). */
@@ -285,7 +287,8 @@ const SURFACE_ROUTES: readonly string[] = [
   "/admin/delivery/drivers",
   "/admin/delivery/drivers/:id",
   "/admin/delivery/drivers/:id/suspend",
-  "/admin/delivery/projects/suspend",
+  /* M-17 (أمر 26/12/2026): مسار الإيقاف المستقل حُذف — الإيقاف داخل
+   * صفحة المشروع /admin/delivery/projects/:projectId نفسها الآن. */
   "/admin/delivery/cases",
   "/admin/delivery/cases/:caseId",
   "/admin/delivery/projects/:projectId",

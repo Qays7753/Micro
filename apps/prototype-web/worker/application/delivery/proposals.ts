@@ -14,11 +14,11 @@
  * من أعمدة الحجز نفسها عند القبول — لا عمود «مهلة» منفصل أصلًا — وتُصفَّر
  * مزلات التذكيرات ذات الطلقة الواحدة ليعاد إطلاقها على الأوقات الجديدة.
  */
-import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
+import { newId, rowNumber, rowString, withDbTransaction, type Db } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { randomToken } from "../../crypto.ts";
-import { bookingEvent } from "./bookingDraft.ts";
-import { loadExecutionBooking, type ExecutionBookingRow } from "./executionSheets.ts";
+import { bookingEvent, requireArrivalWindow } from "./bookingDraft.ts";
+import { loadExecutionBooking, withLockedBooking, type ExecutionBookingRow } from "./executionSheets.ts";
 import { findOwnProject } from "./projects.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import { notifyDeliveryV2, DELIVERY_V2_TARGETS, type DeliveryV2NotificationType } from "./notifications.ts";
@@ -130,151 +130,169 @@ export async function createProposal(
   input: ProposalInput,
   now: number,
 ): Promise<ProposalView> {
-  const settings = await readDeliveryV2Settings(db);
-  const booking = await loadExecutionBooking(db, bookingId);
+  /* M-20 (أمر 26/12/2026): الاقتراح وسجله وإشعاره داخل معاملة واحدة — لا اقتراح بلا سجل ولا إشعار. */
+  return withDbTransaction(db, async tx => {
+    const settings = await readDeliveryV2Settings(tx);
+    const booking = await loadExecutionBooking(tx, bookingId);
 
-  // الملكية: صاحب المشروع أو سائق الحجز — لا أحد غيرهما.
-  let fromSide: ProposalSide;
-  if (callerIdentityId === booking.requesterIdentityId) {
-    await findOwnProject(db, callerIdentityId, booking.projectId);
-    fromSide = "owner";
-  } else if (callerIdentityId === booking.driverIdentityId) {
-    fromSide = "driver";
-  } else {
-    throw new HttpError(403, "forbidden", { reason: "not_a_booking_party" });
-  }
+    // الملكية: صاحب المشروع أو سائق الحجز — لا أحد غيرهما.
+    let fromSide: ProposalSide;
+    if (callerIdentityId === booking.requesterIdentityId) {
+      await findOwnProject(tx, callerIdentityId, booking.projectId);
+      fromSide = "owner";
+    } else if (callerIdentityId === booking.driverIdentityId) {
+      fromSide = "driver";
+    } else {
+      throw new HttpError(403, "forbidden", { reason: "not_a_booking_party" });
+    }
 
-  const existing = await getOpenProposal(db, bookingId);
-  if (existing !== null) {
-    throw new HttpError(409, "proposal_open", { reason: "one_open_proposal" });
-  }
+    const existing = await getOpenProposal(tx, bookingId);
+    if (existing !== null) {
+      throw new HttpError(409, "proposal_open", { reason: "one_open_proposal" });
+    }
 
-  let kind: ProposalKind;
-  let proposedFareMinor: string | null = null;
-  let proposedArrivalStart: number | null = null;
-  let proposedArrivalEnd: number | null = null;
-  let proposedPickupAt: number | null = null;
-  let expiresAt: number | null = null;
+    let kind: ProposalKind;
+    let proposedFareMinor: string | null = null;
+    let proposedArrivalStart: number | null = null;
+    let proposedArrivalEnd: number | null = null;
+    let proposedPickupAt: number | null = null;
+    let expiresAt: number | null = null;
 
-  if (input.returnFare === true) {
-    // قرار 19: السائق وحده، من الحجز المرجوع المغلق، داخل 48 ساعة من الإغلاق.
-    if (fromSide !== "driver") {
-      throw new HttpError(403, "forbidden", { reason: "return_fare_driver_only" });
-    }
-    if (booking.status !== "not_completed" || booking.notCompletedReason !== "returned") {
-      throw new HttpError(409, "wrong_state", { reason: "return_fare_needs_returned" });
-    }
-    if (booking.closedAt === null) {
-      throw new HttpError(409, "wrong_state", { reason: "booking_not_closed" });
-    }
-    if (now > booking.closedAt + RETURN_FARE_WINDOW_MS) {
-      throw new HttpError(409, "window_closed", { reason: "return_fare_window_closed" });
-    }
-    if (typeof input.fareMinor !== "string" || input.fareMinor.length === 0) {
-      throw new HttpError(400, "bad_request", { field: "fareMinor" });
-    }
-    const fare = Number(input.fareMinor);
-    if (!Number.isInteger(fare) || fare <= 0 || fare > settings.maxFareMinor) {
-      throw new HttpError(400, "bad_request", { field: "fareMinor" });
-    }
-    if (booking.agreedFareMinor !== null && Number(booking.agreedFareMinor) === fare) {
-      // الورقة تُعبّأ بالأجرة الحالية ويغيّرها السائق — «اكتب سعراً غير الحالي».
-      throw new HttpError(400, "bad_request", { field: "fareMinor", reason: "same_as_current" });
-    }
-    kind = "return_fare";
-    proposedFareMinor = input.fareMinor;
-    expiresAt = booking.closedAt + RETURN_FARE_WINDOW_MS;
-  } else {
-    if (!PROPOSAL_ALLOWED_STATUSES.includes(booking.status as (typeof PROPOSAL_ALLOWED_STATUSES)[number])) {
-      throw new HttpError(409, "wrong_state", { reason: "proposal_states" });
-    }
-    const hasPrice = typeof input.fareMinor === "string" && input.fareMinor.length > 0;
-    const hasSchedule =
-      typeof input.arrivalStart === "number" &&
-      typeof input.arrivalEnd === "number" &&
-      input.arrivalEnd > input.arrivalStart;
-    if (!hasPrice && !hasSchedule) {
-      throw new HttpError(400, "bad_request", { field: "proposal", reason: "one_change_required" });
-    }
-    if (hasPrice) {
+    if (input.returnFare === true) {
+      // قرار 19: السائق وحده، من الحجز المرجوع المغلق، داخل 48 ساعة من الإغلاق.
+      if (fromSide !== "driver") {
+        throw new HttpError(403, "forbidden", { reason: "return_fare_driver_only" });
+      }
+      if (booking.status !== "not_completed" || booking.notCompletedReason !== "returned") {
+        throw new HttpError(409, "wrong_state", { reason: "return_fare_needs_returned" });
+      }
+      if (booking.closedAt === null) {
+        throw new HttpError(409, "wrong_state", { reason: "booking_not_closed" });
+      }
+      if (now > booking.closedAt + RETURN_FARE_WINDOW_MS) {
+        throw new HttpError(409, "window_closed", { reason: "return_fare_window_closed" });
+      }
+      if (typeof input.fareMinor !== "string" || input.fareMinor.length === 0) {
+        throw new HttpError(400, "bad_request", { field: "fareMinor" });
+      }
       const fare = Number(input.fareMinor);
       if (!Number.isInteger(fare) || fare <= 0 || fare > settings.maxFareMinor) {
         throw new HttpError(400, "bad_request", { field: "fareMinor" });
       }
       if (booking.agreedFareMinor !== null && Number(booking.agreedFareMinor) === fare) {
+        // الورقة تُعبّأ بالأجرة الحالية ويغيّرها السائق — «اكتب سعراً غير الحالي».
         throw new HttpError(400, "bad_request", { field: "fareMinor", reason: "same_as_current" });
       }
-      proposedFareMinor = input.fareMinor as string;
-    }
-    if (hasSchedule) {
-      proposedArrivalStart = input.arrivalStart as number;
-      proposedArrivalEnd = input.arrivalEnd as number;
-      if (typeof input.pickupAt === "number" && !Number.isNaN(input.pickupAt)) {
-        // وقت الجلب للسائق وحده، وإن لم يستلم الغرض بعد (G-08 جدول الحقول).
-        if (fromSide !== "driver" || booking.pickupRecordedAt !== null) {
-          throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "pickup_driver_only" });
-        }
-        if (input.pickupAt < booking.readyFrom || input.pickupAt > proposedArrivalEnd) {
-          throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "outside_ready_to_arrival" });
-        }
-        proposedPickupAt = input.pickupAt;
+      kind = "return_fare";
+      proposedFareMinor = input.fareMinor;
+      expiresAt = booking.closedAt + RETURN_FARE_WINDOW_MS;
+    } else {
+      if (!PROPOSAL_ALLOWED_STATUSES.includes(booking.status as (typeof PROPOSAL_ALLOWED_STATUSES)[number])) {
+        throw new HttpError(409, "wrong_state", { reason: "proposal_states" });
       }
+      const hasPrice = typeof input.fareMinor === "string" && input.fareMinor.length > 0;
+      const hasSchedule =
+        typeof input.arrivalStart === "number" &&
+        typeof input.arrivalEnd === "number" &&
+        input.arrivalEnd > input.arrivalStart;
+      if (!hasPrice && !hasSchedule) {
+        throw new HttpError(400, "bad_request", { field: "proposal", reason: "one_change_required" });
+      }
+      if (hasSchedule) {
+        /* M-39 (أمر 26/12/2026): نافذة الوقت الموحدة هنا أيضاً — اقتراح موعد
+         * بدايته ماضية أو نافذته أقل من ساعة أو جلبه بعد النهاية يُرفض
+         * باسم الحقل (كان يقبل ثم تنهيه المهمة المجدولة بعد دقائق). */
+        requireArrivalWindow({
+          readyFrom: null,
+          arrivalStart: input.arrivalStart as number,
+          arrivalEnd: input.arrivalEnd as number,
+          pickupAt: typeof input.pickupAt === "number" ? input.pickupAt : null,
+          now,
+        });
+      }
+      if (hasPrice) {
+        const fare = Number(input.fareMinor);
+        if (!Number.isInteger(fare) || fare <= 0 || fare > settings.maxFareMinor) {
+          throw new HttpError(400, "bad_request", { field: "fareMinor" });
+        }
+        if (booking.agreedFareMinor !== null && Number(booking.agreedFareMinor) === fare) {
+          throw new HttpError(400, "bad_request", { field: "fareMinor", reason: "same_as_current" });
+        }
+        proposedFareMinor = input.fareMinor as string;
+      }
+      if (hasSchedule) {
+        proposedArrivalStart = input.arrivalStart as number;
+        proposedArrivalEnd = input.arrivalEnd as number;
+        if (typeof input.pickupAt === "number" && !Number.isNaN(input.pickupAt)) {
+          // وقت الجلب للسائق وحده، وإن لم يستلم الغرض بعد (G-08 جدول الحقول).
+          if (fromSide !== "driver" || booking.pickupRecordedAt !== null) {
+            throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "pickup_driver_only" });
+          }
+          if (input.pickupAt < booking.readyFrom || input.pickupAt > proposedArrivalEnd) {
+            throw new HttpError(400, "bad_request", {
+              field: "pickupAt",
+              reason: "outside_ready_to_arrival",
+            });
+          }
+          proposedPickupAt = input.pickupAt;
+        }
+      }
+      kind = hasPrice && hasSchedule ? "price_schedule" : hasPrice ? "price" : "schedule";
     }
-    kind = hasPrice && hasSchedule ? "price_schedule" : hasPrice ? "price" : "schedule";
-  }
 
-  const proposalId = newId("dprop", randomToken);
-  await db
-    .prepare(
-      "INSERT INTO delivery_proposal (id, booking_id, from_side, kind, proposed_fare_minor, proposed_arrival_start, " +
-        "proposed_arrival_end, proposed_pickup_at, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)",
-    )
-    .bind(
-      proposalId,
+    const proposalId = newId("dprop", randomToken);
+    await tx
+      .prepare(
+        "INSERT INTO delivery_proposal (id, booking_id, from_side, kind, proposed_fare_minor, proposed_arrival_start, " +
+          "proposed_arrival_end, proposed_pickup_at, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)",
+      )
+      .bind(
+        proposalId,
+        bookingId,
+        fromSide,
+        kind,
+        proposedFareMinor,
+        proposedArrivalStart,
+        proposedArrivalEnd,
+        proposedPickupAt,
+        now,
+        expiresAt,
+      )
+      .run();
+
+    await bookingEvent(
+      tx,
       bookingId,
       fromSide,
-      kind,
-      proposedFareMinor,
-      proposedArrivalStart,
-      proposedArrivalEnd,
-      proposedPickupAt,
+      callerIdentityId,
+      "proposal_sent",
+      "change",
+      { kind, proposedFareMinor, proposedArrivalStart, proposedArrivalEnd, proposedPickupAt },
       now,
-      expiresAt,
-    )
-    .run();
-
-  await bookingEvent(
-    db,
-    bookingId,
-    fromSide,
-    callerIdentityId,
-    "proposal_sent",
-    "change",
-    { kind, proposedFareMinor, proposedArrivalStart, proposedArrivalEnd, proposedPickupAt },
-    now,
-  );
-  // §12.2/12.3: «اقترح {الطرف} تغيير {التغيير}.» — للطرف الآخر حصرًا.
-  const received = counterpartTarget(booking, fromSide);
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: received.identityId,
-      type: received.type,
-      targetPath:
-        fromSide === "owner" ? DELIVERY_V2_TARGETS.driverRequests : DELIVERY_V2_TARGETS.ownerBookings,
-      payload: {
-        bookingNo: booking.bookingNo,
-        التغيير: changeTextOf(kind),
-        driver: booking.driverName,
-        project: booking.projectName,
+    );
+    // §12.2/12.3: «اقترح {الطرف} تغيير {التغيير}.» — للطرف الآخر حصرًا.
+    const received = counterpartTarget(booking, fromSide);
+    await notifyDeliveryV2(
+      tx,
+      {
+        identityId: received.identityId,
+        type: received.type,
+        targetPath:
+          fromSide === "owner" ? DELIVERY_V2_TARGETS.driverRequests : DELIVERY_V2_TARGETS.ownerBookings,
+        payload: {
+          bookingNo: booking.bookingNo,
+          التغيير: changeTextOf(kind),
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
+        idempotencyKey: `dv2_proposal_sent:${bookingId}`,
       },
-      idempotencyKey: `dv2_proposal_sent:${bookingId}`,
-    },
-    now,
-  );
+      now,
+    );
 
-  const view = await getOpenProposal(db, bookingId);
-  return view as ProposalView;
+    const view = await getOpenProposal(tx, bookingId);
+    return view as ProposalView;
+  });
 }
 
 /** رد الطرف الآخر (2.2.6): «وافق» يطبّق فورًا وتُحسب المهل من جديد،
@@ -286,92 +304,148 @@ export async function answerProposal(
   decision: "accept" | "reject",
   now: number,
 ): Promise<{ kind: ProposalKind; fromSide: ProposalSide }> {
-  const booking = await loadExecutionBooking(db, bookingId);
-  const proposal = await getOpenProposal(db, bookingId);
-  if (proposal === null) throw new HttpError(404, "not_found", { reason: "no_open_proposal" });
-
-  // الرد من الطرف المقابل حصرًا (المقترِح يرى «بانتظار الرد» بلا زرين).
-  const expected = proposal.fromSide === "owner" ? booking.driverIdentityId : booking.requesterIdentityId;
-  if (callerIdentityId !== expected) {
-    throw new HttpError(403, "forbidden", { reason: "not_the_responder" });
-  }
-  if (proposal.kind === "return_fare" && proposal.expiresAt !== null && now > proposal.expiresAt) {
-    throw new HttpError(409, "window_closed", { reason: "return_fare_window_closed" });
-  }
-
-  const accepted = decision === "accept";
-  /* أمر ما قبل الإطلاق 3.3 (SYS-72): الرد محكوم بشرط الحالة المقروءة
-   * (status='open') مع فحص changes — ردّان متوازيان على الاقتراح نفسه:
-   * الأول يجيب والثاني 409 already_answered قبل أي أثر أو إعادة تطبيق. */
-  const answerUpdate = await db
-    .prepare("UPDATE delivery_proposal SET status = ?, answered_at = ? WHERE id = ? AND status = 'open'")
-    .bind(accepted ? "accepted" : "rejected", now, proposal.id)
-    .run();
-  if (Number(answerUpdate.meta?.changes ?? 0) !== 1) {
-    throw new HttpError(409, "already_answered", { bookingId, proposalId: proposal.id });
-  }
-
-  if (accepted) {
-    // التطبيق الفوري: السعر (وأجرة الإرجاع قرار 19 — «تتحدث الأجرة المسجّلة»)،
-    // والموعد (نافذة الوصول ووقت الجلب) وكل المهل تُحسب من جديد من الأعمدة
-    // نفسها، وتُصفَّر مزلات التذكيرات ذات الطلقة الواحدة ليعاد إطلاقها.
-    const sets: string[] = [];
-    const binds: unknown[] = [];
-    if (proposal.proposedFareMinor !== null) {
-      sets.push("agreed_fare_minor = ?");
-      binds.push(proposal.proposedFareMinor);
-    }
-    if (proposal.proposedArrivalStart !== null && proposal.proposedArrivalEnd !== null) {
-      sets.push("arrival_start = ?", "arrival_end = ?");
-      binds.push(proposal.proposedArrivalStart, proposal.proposedArrivalEnd);
-      if (proposal.proposedPickupAt !== null) {
-        sets.push("pickup_at = ?");
-        binds.push(proposal.proposedPickupAt);
+  /* M-19: القفل ثم الفحص ثم الكتابة — الرد متزامن مع تسليم/إلغاء/تعديل
+   * الحجز: الأول يفوز والثاني يرى الحالة بعد القفل فيُرفض (الاقتراح
+   * نفسه يُقرأ بعد القفل). */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    const proposal = await getOpenProposal(tx, bookingId);
+    if (proposal === null) {
+      /* M-37 (أمر 26/12/2026): لا اقتراح مفتوح وحجز أُغلق (أسقطه الإغلاق —
+       * التسليم/الوصول/الانتقال للإدارة/الإلغاء كلها تسقط اليوم): رسالة
+       * الحالة الصادقة أن الحجز أُغلق، لا أن الاقتراح «اختفى» بلا سبب. */
+      if (!PROPOSAL_ALLOWED_STATUSES.includes(booking.status as (typeof PROPOSAL_ALLOWED_STATUSES)[number])) {
+        throw new HttpError(409, "wrong_state", {
+          reason: "proposal_states",
+          status: booking.status,
+          message: "لا يمكن الرد على الاقتراح — الحجز تغيّر (سُلِّم أو أُغلق). راجع حالته الآن.",
+        });
       }
-      sets.push(
-        "auto_close_reminded_at = NULL",
-        "pickup_reminded_at = NULL",
-        "delivery_day_reminded_at = NULL",
-      );
+      /* SYS-72 (أمر ما قبل الإطلاق 3.3) تحت قفل M-19: ردٌّ سبق هذا الردّ —
+       * الاقتراح مُجاب لا مفقود؛ 409 already_answered بلا أثر مكرر. */
+      const answeredRow = await tx
+        .prepare(
+          "SELECT id FROM delivery_proposal WHERE booking_id = ? AND status != 'open' ORDER BY answered_at DESC NULLS LAST, created_at DESC LIMIT 1",
+        )
+        .bind(bookingId)
+        .first<Record<string, unknown>>();
+      if (answeredRow !== null) {
+        throw new HttpError(409, "already_answered", {
+          bookingId,
+          proposalId: rowString(answeredRow, "id"),
+        });
+      }
+      throw new HttpError(404, "not_found", { reason: "no_open_proposal" });
     }
-    sets.push("updated_at = ?");
-    binds.push(now, bookingId);
-    await db
-      .prepare(`UPDATE delivery_booking SET ${sets.join(", ")} WHERE id = ?`)
-      .bind(...binds)
-      .run();
-  }
+    /* M-37: الرد على اقتراح سعر أو موعد مسموح فقط في الحالات المسموحة
+     * (فُحص بعد قفل الحجز وقبل تغيير حالة الاقتراح)؛ اقتراح أجرة الإرجاع
+     * يبقى على قاعدته ونافذته (قرار 19 — حجز مُغلق أصلاً). */
+    if (
+      proposal.kind !== "return_fare" &&
+      !PROPOSAL_ALLOWED_STATUSES.includes(booking.status as (typeof PROPOSAL_ALLOWED_STATUSES)[number])
+    ) {
+      throw new HttpError(409, "wrong_state", {
+        reason: "proposal_states",
+        status: booking.status,
+        message: "لا يمكن الرد على الاقتراح — الحجز تغيّر (سُلِّم أو أُغلق). راجع حالته الآن.",
+      });
+    }
 
-  await bookingEvent(
-    db,
-    bookingId,
-    proposal.fromSide === "owner" ? "driver" : "owner",
-    callerIdentityId,
-    accepted ? "proposal_accepted" : "proposal_rejected",
-    "change",
-    { kind: proposal.kind, proposedFareMinor: proposal.proposedFareMinor },
-    now,
-  );
-  const answered = answerTarget(booking, proposal.fromSide, accepted);
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: answered.identityId,
-      type: answered.type,
-      targetPath:
-        proposal.fromSide === "owner"
-          ? DELIVERY_V2_TARGETS.ownerBookings
-          : DELIVERY_V2_TARGETS.driverRequests,
-      payload: {
-        bookingNo: booking.bookingNo,
-        driver: booking.driverName,
-        project: booking.projectName,
+    /* M-39 (أمر 26/12/2026): قبول اقتراح موعد مضى وقته → 409 والحجز لا
+     * يتغير (كان يُقبل فيصير الحجز «لم يكتمل» بعد دقائق بالمهمة المجدولة). */
+    if (
+      decision === "accept" &&
+      proposal.proposedArrivalStart !== null &&
+      proposal.proposedArrivalStart <= now
+    ) {
+      throw new HttpError(409, "window_closed", {
+        reason: "arrival_window_passed",
+        message: "مضى وقت موعد الاقتراح — راجع الحجز وأعد الاقتراح بوقت قادم.",
+      });
+    }
+
+    // الرد من الطرف المقابل حصرًا (المقترِح يرى «بانتظار الرد» بلا زرين).
+    const expected = proposal.fromSide === "owner" ? booking.driverIdentityId : booking.requesterIdentityId;
+    if (callerIdentityId !== expected) {
+      throw new HttpError(403, "forbidden", { reason: "not_the_responder" });
+    }
+    if (proposal.kind === "return_fare" && proposal.expiresAt !== null && now > proposal.expiresAt) {
+      throw new HttpError(409, "window_closed", { reason: "return_fare_window_closed" });
+    }
+
+    const accepted = decision === "accept";
+    /* أمر ما قبل الإطلاق 3.3 (SYS-72): الرد محكوم بشرط الحالة المقروءة
+     * (status='open') مع فحص changes — ردّان متوازيان على الاقتراح نفسه:
+     * الأول يجيب والثاني 409 already_answered قبل أي أثر أو إعادة تطبيق. */
+    const answerUpdate = await tx
+      .prepare("UPDATE delivery_proposal SET status = ?, answered_at = ? WHERE id = ? AND status = 'open'")
+      .bind(accepted ? "accepted" : "rejected", now, proposal.id)
+      .run();
+    if (Number(answerUpdate.meta?.changes ?? 0) !== 1) {
+      throw new HttpError(409, "already_answered", { bookingId, proposalId: proposal.id });
+    }
+
+    if (accepted) {
+      // التطبيق الفوري: السعر (وأجرة الإرجاع قرار 19 — «تتحدث الأجرة المسجّلة»)،
+      // والموعد (نافذة الوصول ووقت الجلب) وكل المهل تُحسب من جديد من الأعمدة
+      // نفسها، وتُصفَّر مزلات التذكيرات ذات الطلقة الواحدة ليعاد إطلاقها.
+      const sets: string[] = [];
+      const binds: unknown[] = [];
+      if (proposal.proposedFareMinor !== null) {
+        sets.push("agreed_fare_minor = ?");
+        binds.push(proposal.proposedFareMinor);
+      }
+      if (proposal.proposedArrivalStart !== null && proposal.proposedArrivalEnd !== null) {
+        sets.push("arrival_start = ?", "arrival_end = ?");
+        binds.push(proposal.proposedArrivalStart, proposal.proposedArrivalEnd);
+        if (proposal.proposedPickupAt !== null) {
+          sets.push("pickup_at = ?");
+          binds.push(proposal.proposedPickupAt);
+        }
+        sets.push(
+          "auto_close_reminded_at = NULL",
+          "pickup_reminded_at = NULL",
+          "delivery_day_reminded_at = NULL",
+        );
+      }
+      sets.push("updated_at = ?");
+      binds.push(now, bookingId);
+      await tx
+        .prepare(`UPDATE delivery_booking SET ${sets.join(", ")} WHERE id = ?`)
+        .bind(...binds)
+        .run();
+    }
+
+    await bookingEvent(
+      tx,
+      bookingId,
+      proposal.fromSide === "owner" ? "driver" : "owner",
+      callerIdentityId,
+      accepted ? "proposal_accepted" : "proposal_rejected",
+      "change",
+      { kind: proposal.kind, proposedFareMinor: proposal.proposedFareMinor },
+      now,
+    );
+    const answered = answerTarget(booking, proposal.fromSide, accepted);
+    await notifyDeliveryV2(
+      tx,
+      {
+        identityId: answered.identityId,
+        type: answered.type,
+        targetPath:
+          proposal.fromSide === "owner"
+            ? DELIVERY_V2_TARGETS.ownerBookings
+            : DELIVERY_V2_TARGETS.driverRequests,
+        payload: {
+          bookingNo: booking.bookingNo,
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
+        idempotencyKey: `dv2_proposal_answered:${proposal.id}`,
       },
-      idempotencyKey: `dv2_proposal_answered:${proposal.id}`,
-    },
-    now,
-  );
-  return { kind: proposal.kind, fromSide: proposal.fromSide };
+      now,
+    );
+    return { kind: proposal.kind, fromSide: proposal.fromSide };
+  });
 }
 
 /** ر-ص7: «إن أُغلق الحجز يسقط المفتوح» — سطر في السجل بلا إشعار (12.5).
@@ -408,23 +482,34 @@ export async function expireReturnFareProposals(db: Db, now: number): Promise<nu
     )
     .bind(now)
     .all<Record<string, unknown>>();
+  let dropped = 0;
   for (const row of rows.results) {
-    await db
-      .prepare(
-        "UPDATE delivery_proposal SET status = 'dropped', answered_at = ? WHERE id = ? AND status = 'open'",
-      )
-      .bind(now, rowString(row, "id"))
-      .run();
-    await bookingEvent(
-      db,
-      rowString(row, "booking_id"),
-      "system",
-      null,
-      "proposal_expired",
-      "change",
-      { kind: "return_fare" },
-      now,
-    );
+    /* M-20+M-43: السقوط وسطر سجله في معاملة لكل اقتراح — فشل واحد لا يوقف
+     * الباقين ويُكمل الصف. */
+    try {
+      await withDbTransaction(db, async tx => {
+        await tx
+          .prepare(
+            "UPDATE delivery_proposal SET status = 'dropped', answered_at = ? WHERE id = ? AND status = 'open'",
+          )
+          .bind(now, rowString(row, "id"))
+          .run();
+        await bookingEvent(
+          tx,
+          rowString(row, "booking_id"),
+          "system",
+          null,
+          "proposal_expired",
+          "change",
+          { kind: "return_fare" },
+          now,
+        );
+      });
+      dropped += 1;
+    } catch {
+      /* M-43: قيد العزل — تُحتسب القاعدة فاشلة عند مستوى الدورة لو فشلت
+       * كاملة؛ اقتراح واحد لا يوقف البقية. */
+    }
   }
-  return rows.results.length;
+  return dropped;
 }

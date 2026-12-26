@@ -74,6 +74,11 @@ export interface ManageImportEnvelope {
     reconciliations: Array<Record<string, unknown>>;
     reconciliationBoxes: Array<Record<string, unknown>>;
     idempotency?: Array<Record<string, unknown>>;
+    /* M-30: عائلتا مواعيد الدفع (0040) — مطلوبتان في المظروف لأن هضم
+     * digestOfEnvelopeData يمر على MANAGE_DATA_TABLES كاملة؛ v2 بدونها
+     * يُرفض عند فحص النسخة قبل الهضم أصلاً. */
+    paymentSchedules: Array<Record<string, unknown>>;
+    paymentOccurrences: Array<Record<string, unknown>>;
   };
 }
 
@@ -343,12 +348,15 @@ export async function importManageProject(
         counts.sale_line = (counts.sale_line ?? 0) + 1;
       }
       for (const row of data.balanceLines) {
+        /* 0040 أضافت due_on لخطوط «عليك» — تُحفظ حرفياً مع بقية قيم
+         * §3 (عقد الوحدة نفسه: كل قيمة تُنقل كما هي) — M-30. */
         await tx`INSERT INTO balance_line (id, project_id, direction, kind, counterparty_name, origin_on,
-                                         sale_id, origin_operation_id)
+                                         sale_id, origin_operation_id, due_on)
                VALUES (${lineMap.get(String(row.id))!}, ${projectId}, ${row.direction as string},
                        ${row.kind as string}, ${row.counterparty_name as string | null},
                        ${row.origin_on as string}, ${ref(saleMap, row.sale_id)},
-                       ${ref(operationMap, row.origin_operation_id)})`;
+                       ${ref(operationMap, row.origin_operation_id)},
+                       ${row.due_on === undefined || row.due_on === null ? null : (row.due_on as string)})`;
         counts.balance_line = (counts.balance_line ?? 0) + 1;
       }
       for (const row of data.entries) {
@@ -398,6 +406,29 @@ export async function importManageProject(
                        ${projectId}, ${row.recorded_minor as number | string},
                        ${row.counted_minor as number | string})`;
         counts.reconciliation_box = (counts.reconciliation_box ?? 0) + 1;
+      }
+      /* M-30: مواعيد الدفع — المواعيد أولاً (لا تشير إلا إلى project)،
+       * ثم دفعاتها (تشير إلى payment_schedule وoperation، وكلاهما أُدرج
+       * قبلهما)؛ كل معرف يُعاد توليده كغيره. */
+      const scheduleMap = mapIds(data.paymentSchedules);
+      for (const row of data.paymentSchedules) {
+        await tx`INSERT INTO payment_schedule (id, project_id, name, amount_minor, first_due_on, repeat,
+                                              category, stopped_on, created_at, updated_at)
+               VALUES (${scheduleMap.get(String(row.id))!}, ${projectId}, ${row.name as string},
+                       ${row.amount_minor as number | string}, ${row.first_due_on as string},
+                       ${row.repeat as string}, ${row.category as string},
+                       ${row.stopped_on === undefined || row.stopped_on === null ? null : (row.stopped_on as string)},
+                       ${row.created_at as string}, ${row.updated_at as string})`;
+        counts.payment_schedule = (counts.payment_schedule ?? 0) + 1;
+      }
+      const occurrenceMap = mapIds(data.paymentOccurrences);
+      for (const row of data.paymentOccurrences) {
+        await tx`INSERT INTO payment_occurrence (id, schedule_id, project_id, due_on, amount_minor, status,
+                                                operation_id)
+               VALUES (${occurrenceMap.get(String(row.id))!}, ${ref(scheduleMap, row.schedule_id)},
+                       ${projectId}, ${row.due_on as string}, ${row.amount_minor as number | string},
+                       ${row.status as string}, ${ref(operationMap, row.operation_id)})`;
+        counts.payment_occurrence = (counts.payment_occurrence ?? 0) + 1;
       }
       return { projectId, counts };
     })

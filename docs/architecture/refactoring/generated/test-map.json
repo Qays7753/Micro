@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "d40b8a6ce2c21977f9e4e4b6abc63b42a29471a5",
+  "head": "e26e8c1af0bda6eeaa6946f826c7a7e748383fe6",
   "pages": {
-    "total": 128,
+    "total": 129,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -86,8 +86,13 @@
         "evidence": [
           "Settings.4c.reset.dom.test.tsx",
           "Settings.entries.dom.test.tsx",
+          "Settings.m32.dom.test.tsx",
           "Settings.s03.dom.test.tsx"
         ]
+      },
+      "pages/SurfaceRootPage.tsx": {
+        "kind": "direct",
+        "evidence": []
       },
       "pages/Tools.tsx": {
         "kind": "direct",
@@ -224,7 +229,8 @@
         "kind": "direct",
         "evidence": [
           "pages/delivery/AdminDeliveryCases.dom.test.tsx",
-          "pages/delivery/AdminProjectRestore.dom.test.tsx"
+          "pages/delivery/AdminProjectRestore.dom.test.tsx",
+          "pages/delivery/AdminProjectSuspend.dom.test.tsx"
         ]
       },
       "pages/delivery/AdminRouteRequestsPage.tsx": {
@@ -778,6 +784,7 @@
     },
     "withoutDirectEvidence": [
       "pages/G5DeclarationEditor.tsx",
+      "pages/SurfaceRootPage.tsx",
       "pages/admin/adminMarketCategoriesForm.tsx",
       "pages/admin/adminMarketCategoriesTab.tsx",
       "pages/admin/adminMarketListingDecision.tsx",

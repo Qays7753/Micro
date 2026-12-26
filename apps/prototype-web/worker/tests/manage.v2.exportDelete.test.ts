@@ -113,7 +113,8 @@ async function populatedProject() {
   return { projectId, owner };
 }
 
-/** Every §3 Manage table's row count for the project (the orphan check). */
+/** Every §3 Manage table's row count for the project (the orphan check) —
+ * M-30: جدولا مواعيد الدفع دخلا الفحص: لا يتيم بعد المسح. */
 const MANAGE_TABLES = [
   "project",
   "box",
@@ -129,6 +130,8 @@ const MANAGE_TABLES = [
   "reconciliation",
   "reconciliation_box",
   "manage_v2_idempotency",
+  "payment_schedule",
+  "payment_occurrence",
 ] as const;
 
 async function manageRowCounts(sql: postgres.Sql, projectId: string): Promise<Record<string, number>> {
@@ -170,7 +173,7 @@ async function manualLedgerDeleteRejected(sql: postgres.Sql, entryId: string): P
 /* ── 1. The v2 export envelope ─────────────────────────────────────────── */
 
 describe("M2.12 — the v2 export envelope", () => {
-  it("carries every table's rows with format/version 2 and a data-only stable digest", async () => {
+  it("carries every table's rows with format/version and a data-only stable digest", async () => {
     const { projectId } = await populatedProject();
     const first = await withSql(sql => exportManageProject(sql, projectId));
     expect(first.envelope.format).toBe(MANAGE_EXPORT_FORMAT);
@@ -320,7 +323,9 @@ describe("M2.12 — the lifecycle route's manage branch", () => {
       data: { boxes: unknown[] };
     };
     expect(envelope.format).toBe("micro-manage-export");
-    expect(envelope.version).toBe(2);
+    /* M-30: النسخة من الثابت نفسه (3 بعد دخول جدولي مواعيد الدفع) —
+     * التثبيت الحرفي على 2 كان يثبّت النسخة القديمة بلا مواعيد. */
+    expect(envelope.version).toBe(MANAGE_EXPORT_VERSION);
     expect(envelope.data.boxes).toHaveLength(1);
 
     // Deletion without the digest of a current export is refused.

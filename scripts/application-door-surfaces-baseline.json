@@ -104,6 +104,7 @@
         "driverHandOverMoney",
         "driverObjectNoShow",
         "driverProfileShareUrl",
+        "driverSurfaceHome",
         "fetchAdminCase",
         "fetchAdminCases",
         "fetchAdminDocuments",
@@ -746,16 +747,24 @@
       "value": [
         "SIGNOUT_KEPT_STORES",
         "UNSSENT_STEPS_SIGNOUT_WARNING",
+        "clearSavedActiveSurface",
         "clearServerBackedAccountDataAfterSignout",
         "confirmSignoutWithUnsentSteps",
         "countUnsentDeliverySteps",
+        "driverSurfaceAvailable",
         "forgetLastSignedInAccount",
-        "observeSessionForAccountTransition"
+        "observeSessionForAccountTransition",
+        "readSavedActiveSurface",
+        "resolveActiveSurface",
+        "saveActiveSurface"
       ],
       "type": [
         "AccountIdentityTransition",
+        "ActiveSurface",
+        "ActiveSurfaceInput",
         "ObservableSessionIdentity",
-        "SignoutClearanceReport"
+        "SignoutClearanceReport",
+        "SurfaceSessionShape"
       ],
       "wildcards": []
     },

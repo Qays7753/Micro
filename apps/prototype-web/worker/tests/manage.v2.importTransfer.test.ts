@@ -80,6 +80,10 @@ const MANAGE_TABLES = [
   "absence_event",
   "reconciliation",
   "reconciliation_box",
+  /* M-30: عائلتا مواعيد الدفع داخل مقارنة العائلات (المصدر يزرع
+   * موعداً ودفعة، فالرحلة الكاملة تمر عليهما فعلاً). */
+  "payment_schedule",
+  "payment_occurrence",
 ] as const;
 
 async function familyCounts(sql: postgres.Sql, projectId: string): Promise<Record<string, number>> {
@@ -232,6 +236,18 @@ async function finishPopulatedSource(projectId: string, owner: string): Promise<
               VALUES (${crypto.randomUUID()}, ${projectId}, ${deliverEntry}, ${"REV"}, ${saleId}, ${"delivery"}, ${90_000}),
                      (${crypto.randomUUID()}, ${projectId}, ${deliverEntry}, ${"PRE"}, ${saleId}, ${null}, ${-30_000}),
                      (${crypto.randomUUID()}, ${projectId}, ${deliverEntry}, ${"AR"}, ${remainderLine}, ${null}, ${60_000})`;
+    /* M-30: موعد دفع واحد بدفعته المفتوحة (0040) — بيانات عادية
+     * (R-17: لا قيد في الدفتر) تُزرع كما هي لتثبت رحلة الاستيراد فوق
+     * العائلتين الجديدتين: المورد والدفعة يصلان بنفس القيم. */
+    const scheduleId = crypto.randomUUID();
+    await sql`INSERT INTO payment_schedule (id, project_id, name, amount_minor, first_due_on, repeat,
+                                            category, stopped_on, created_at, updated_at)
+              VALUES (${scheduleId}, ${projectId}, ${"إيجار المعرض"}, ${25_000}, ${"2027-01-05"}, ${"monthly"},
+                      ${"rent"}, ${null}, ${createdAt}, ${createdAt})`;
+    await sql`INSERT INTO payment_occurrence (id, schedule_id, project_id, due_on, amount_minor, status,
+                                              operation_id)
+              VALUES (${crypto.randomUUID()}, ${scheduleId}, ${projectId}, ${"2027-01-05"}, ${25_000},
+                      ${"open"}, ${null})`;
   });
 }
 
