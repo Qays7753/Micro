@@ -151,8 +151,19 @@ export default function ActivityPage() {
   }
 
   function setFilter(patch: Record<string, string>): void {
+    /* ملاحظة المراجعة 2: فلتر تغيّر أثناء مؤقّت البحث الجاري — المؤقّت
+     * يُلغى (كان يُطلق بعد الفلتر فيبني الوصل من الرابط القديم فيُسقط
+     * الفلتر الجديد)، ونص البحث الحالي يدخل الوصل نفسه فيُطبَّق مع
+     * الفلتر فوراً (patch.search إن مُرِّر يبقى هو الحاكم). */
+    let effective = patch;
+    if (searchTimerRef.current !== null) {
+      clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+      typingRef.current = false;
+      effective = { search: searchText, ...patch };
+    }
     const params = new URLSearchParams(search);
-    for (const [key, value] of Object.entries(patch)) {
+    for (const [key, value] of Object.entries(effective)) {
       if (value.length === 0) params.delete(key);
       else params.set(key, value);
     }

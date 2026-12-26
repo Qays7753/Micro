@@ -654,6 +654,39 @@ describe("#13 (المرحلة 2-ج) — حقل البحث لا يختفي مع �
     expect(logApi.mock.calls.filter(call => typeof call[0]?.search === "string").length).toBe(1);
   });
 
+  it("ملاحظة المراجعة 2: فلتر أثناء مؤقّت البحث — المؤقّت يُلغى ونص البحث يدخل وصل الفلتر نفسه (لا يسقطه بعده)", async () => {
+    currentPath = "/manage/activity";
+    logApi.mockResolvedValue({ rows: [] });
+    const view = render(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
+    /* كتابة «سامي» — المؤقّت جارٍ (لم تمرّ الـ300ms بعد). */
+    fireEvent.change(input, { target: { value: "سامي" } });
+    /* فلتر النوع خلال المهلة: وصل واحد يحمل البحث والفلتر معاً (كان
+     * المؤقّت يطلق بعده برابط ما قبل الفلتر فيسقطه). */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.expense"]));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenLastCalledWith(
+        `/manage/activity?search=${encodeURIComponent("سامي")}&type=op.expense`,
+        { replace: true },
+      ),
+    );
+    /* الحقل أبقى نصه — لم يُصفَّر ولم يُستبدل. */
+    expect((screen.getByTestId("manage-activity-search") as HTMLInputElement).value).toBe("سامي");
+    /* بعد مهلة المؤقّت (450ms): لا ثاني تنقل — المؤقّت أُلغي فلا يُطلق
+     * وصلاً قديماً بلا الفلتر. */
+    const callsAfterFilter = navigate.mock.calls.length;
+    await new Promise(resolve => setTimeout(resolve, 450));
+    expect(navigate.mock.calls.length).toBe(callsAfterFilter);
+    /* (محاكاة wouter: التنقل يعيد الرسم على الوصل الجديد.) */
+    view.rerender(<ActivityPage />);
+    await waitFor(() =>
+      expect(
+        logApi.mock.calls.some(call => call[0]?.search === "سامي" && call[0]?.type === "op.expense"),
+      ).toBe(true),
+    );
+  });
+
   it("رد قديم يصل متأخراً لا يغيّر النتائج", async () => {
     currentPath = "/manage/activity";
     logApi.mockResolvedValue({ rows: [] });
