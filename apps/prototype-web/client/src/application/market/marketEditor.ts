@@ -107,6 +107,8 @@ export interface VendorProfileDto {
   displayName: string;
   vendorType: string;
   termsVersion: string | null;
+  /** M-15: شاهد الإزالة — null للمورد الحي (اختياري للتوافق مع الردود القديمة). */
+  removedAt?: number | null;
   verifiedStatus: "none" | "pending" | "verified" | "rejected";
   /** الموجة 6 (S-04): نوع وثيقة التوثيق المرسلة — null قبل الإرسال. */
   verifiedDocType: "commercial_registry" | "trade_license" | null;

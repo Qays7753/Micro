@@ -99,6 +99,8 @@ export async function requireVendorRow(
       verifiedReason: row.verified_reason,
       trustLevel: row.trust_level,
       memberSince: Number(row.created_at),
+      /* M-15: شاهد الإزالة (الحارس يرفض كتابات المُزال في مصدره). */
+      removedAt: row.removed_at === null ? null : Number(row.removed_at),
     },
   };
 }

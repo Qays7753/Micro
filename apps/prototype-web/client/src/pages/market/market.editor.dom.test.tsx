@@ -781,3 +781,40 @@ describe("320 بلا تمرير أفقي (فحص CSS)", () => {
     expect(editorCss).toContain(".market-editor-preview__card");
   });
 });
+
+describe("M-15 (مراجعة PR #477) — المورد المُزال يرى خانة الموافقة", () => {
+  it("vendor بremoved_at يفتح ورقة S-03 وخانة الموافقة ظاهرة", async () => {
+    /* مورد حي بإصدار الشروط الحالي نفسه لكنه مُزال — الورقة تفتح له
+     * (وإلا لم يرَ خانة الموافقة قط). */
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const path = String(input);
+      if (path.includes("/api/market/v2/vendor/profile")) {
+        return Promise.resolve(
+          jsonResponse({
+            vendor: {
+              displayName: "مورد مُزال",
+              vendorType: "shop",
+              termsVersion: "2026-12-16",
+              removedAt: 1798000000000,
+              verifiedStatus: "none",
+              verifiedDocType: null,
+              verifiedReason: null,
+              trustLevel: "new",
+              memberSince: 1,
+            },
+            suggestedDisplayName: null,
+            terms: { version: "2026-12-16", sections: [{ title: "الشروط", body: "نص" }] },
+            activeListings: 0,
+            activeListingsLimit: 50,
+            verifiedPhones: [],
+            lastListingTemplate: null,
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({}, 404));
+    });
+    window.history.replaceState(null, "", "/market/vendor/new");
+    render(<MarketEditor />);
+    expect(await screen.findByTestId("market-vendor-terms-check")).toBeTruthy();
+  });
+});

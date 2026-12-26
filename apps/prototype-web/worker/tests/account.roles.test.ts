@@ -804,3 +804,61 @@ describe("M-15 — إزالة دور المورد لا تخلط بين المو�
     await db.prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(identityId).run();
   });
 });
+
+describe("M-15 (مراجعة PR #477) — العودة تتطلب موافقة جديدة في كل مسارها", () => {
+  it("مورد مُزال يعود بلا موافقة ← 400 termsAccepted، وبموافقة ← 200", async () => {
+    const vendor = await activeVendorWithListings("m15r1");
+    const db = await rawDb(worker);
+    const remove = await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
+    expect(remove.status).toBe(200);
+    /* بلا موافقة — الرفض باسم الحقل (إصدار الشروط الحالي نفسه، والمانع
+     * removed_at). */
+    const refused = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/profile", {
+      displayName: "مورد عاد بلا موافقة",
+      vendorType: "shop",
+    });
+    expect(refused.status).toBe(400);
+    const refusedBody = (await refused.json()) as { error: { details: { errors: { field: string; code: string }[] } } };
+    expect(refusedBody.error.details.errors.some(e => e.field === "termsAccepted")).toBe(true);
+    /* بموافقة — تنجح وتمسح removed_at. */
+    const back = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/profile", {
+      displayName: "مورد عاد بموافقة",
+      vendorType: "shop",
+      termsAccepted: true,
+    });
+    expect(back.status).toBe(200);
+    const after = await db
+      .prepare("SELECT removed_at FROM mk_vendor WHERE id = ?")
+      .bind(vendor.vendorId)
+      .first<{ removed_at: number | null }>();
+    expect(after!.removed_at).toBeNull();
+  });
+
+  it("عودة مورد موثّق غيّر اسمه تنجح: verifiedReset يمسح removed_at ويعيد التوثيق للمراجعة", async () => {
+    const vendor = await activeVendorWithListings("m15r2");
+    const db = await rawDb(worker);
+    await db.prepare("UPDATE mk_vendor SET verified_status = 'verified' WHERE id = ?").bind(vendor.vendorId).run();
+    const remove = await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
+    expect(remove.status).toBe(200);
+    /* عودة بتغيير الاسم — فرع verifiedReset: موافقة إلزامية وremoved_at
+     * يُمسح وإلا بقي المورد مُزالاً بعد موافقته. */
+    const refused = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/profile", {
+      displayName: "اسم جديد كلياً",
+      vendorType: "shop",
+    });
+    expect(refused.status).toBe(400);
+    const back = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/profile", {
+      displayName: "اسم جديد كلياً",
+      vendorType: "shop",
+      termsAccepted: true,
+    });
+    expect(back.status).toBe(200);
+    const after = await db
+      .prepare("SELECT removed_at, verified_status, display_name FROM mk_vendor WHERE id = ?")
+      .bind(vendor.vendorId)
+      .first<{ removed_at: number | null; verified_status: string; display_name: string }>();
+    expect(after!.removed_at).toBeNull();
+    expect(after!.verified_status).toBe("pending");
+    expect(after!.display_name).toBe("اسم جديد كلياً");
+  });
+});

@@ -22,6 +22,8 @@ export interface VendorProfileRow {
   displayName: string;
   vendorType: string;
   termsVersion: string | null;
+  /** M-15: شاهد الإزالة — null للمورد الحي. */
+  removedAt: number | null;
   verifiedStatus: "none" | "pending" | "verified" | "rejected";
   /** نوع وثيقة التوثيق المرسلة (S-04 — ترحيل 0036) — null قبل الإرسال. */
   verifiedDocType: "commercial_registry" | "trade_license" | null;
@@ -36,7 +38,7 @@ const ACTIVE_LISTING_STATUSES = ["published", "pending", "needs_confirm"] as con
 async function readVendor(db: Db, identityId: string): Promise<VendorProfileRow | null> {
   const row = await db
     .prepare(
-      "SELECT display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at " +
+      "SELECT display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at, removed_at " +
         "FROM mk_vendor WHERE identity_id = ?",
     )
     .bind(identityId)
@@ -49,6 +51,7 @@ async function readVendor(db: Db, identityId: string): Promise<VendorProfileRow 
       verified_reason: string | null;
       trust_level: "new" | "trusted";
       created_at: number;
+      removed_at: number | null;
     }>();
   if (row === null) return null;
   return {
@@ -58,6 +61,7 @@ async function readVendor(db: Db, identityId: string): Promise<VendorProfileRow 
     verifiedStatus: row.verified_status,
     verifiedDocType: row.verified_doc_type,
     verifiedReason: row.verified_reason,
+    removedAt: row.removed_at === null ? null : Number(row.removed_at),
     trustLevel: row.trust_level,
     memberSince: Number(row.created_at),
   };
@@ -252,8 +256,13 @@ export async function saveVendorProfile(
   const errors = validateVendorProfileInput(displayName, vendorType);
   const existing = await readVendor(db, identityId);
   /* الموافقة على الشروط: إلزامية أول مرة (لا terms_version سابقة)،
-   * وتُسجَّل أيضاً عند تحديث الإصدار (S-03: «تحدّثت شروط السوق»). */
-  const needsTerms = existing === null || existing.termsVersion !== MARKET_TERMS_VERSION;
+   * وتُسجَّل أيضاً عند تحديث الإصدار (S-03: «تحدّثت شروط السوق»)،
+   * وعند العودة بعد إزالة الدور (M-15 — كان المورد المُزال يعود بلا
+   * موافقة جديدة لأن إصداره ما زال الحالي). */
+  const needsTerms =
+    existing === null ||
+    existing.termsVersion !== MARKET_TERMS_VERSION ||
+    existing.removedAt !== null;
   if (needsTerms && input.termsAccepted !== true) {
     errors.push({ field: "termsAccepted", code: "required" });
   }
@@ -275,7 +284,9 @@ export async function saveVendorProfile(
   } else if (verifiedReset) {
     await db
       .prepare(
-        "UPDATE mk_vendor SET display_name = ?, vendor_type = ?, terms_version = ?, verified_status = 'pending', updated_at = ? WHERE identity_id = ?",
+        /* M-15: عودة مورد موثّق غيّر اسمه — الموافقة الجديدة تمسح removed_at
+         * أيضاً وإلا بقي مُزالاً بعد موافقته. */
+        "UPDATE mk_vendor SET display_name = ?, vendor_type = ?, terms_version = ?, verified_status = 'pending', removed_at = NULL, updated_at = ? WHERE identity_id = ?",
       )
       .bind(displayName, vendorType, MARKET_TERMS_VERSION, now, identityId)
       .run();

@@ -115,7 +115,10 @@ export default function MarketEditor() {
     else if (
       !editMode &&
       profile.vendor !== null &&
-      profile.vendor.termsVersion !== profile.terms.version
+      /* M-15: المورد المُزال يعود بموافقة جديدة — ورقة S-03 تُعرض له
+       * (الخانة داخلها دائماً) وإلا لم يرَ خانة الموافقة قط. */
+      (profile.vendor.termsVersion !== profile.terms.version ||
+        (profile.vendor.removedAt ?? null) !== null)
     ) {
       setProfileSheet(true);
     } else if (profile.activeListings >= profile.activeListingsLimit) {
