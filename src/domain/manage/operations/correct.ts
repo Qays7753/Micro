@@ -85,6 +85,19 @@ interface OriginalOperation {
   /** الجزء 3 (PS-7): مرجع الدفعة الذي حملته نية الأصل إن أغلق دفعة —
    * يُحقن في المدخلات المصحَّحة فتتبع الدفعة الإصدار الحالي. */
   paymentOccurrence: { scheduleId: string; dueOn: string } | undefined;
+  /** #6 (المرحلة 2-ج): الأصل تحصيل/سداد «مستحق/التزام سابق» — علم
+   * المحمولة (payload.priorBalance، وpayload.inputs لأسطر التصحيح
+   * القديمة): عكس الأصل يصفّر السطر المنشأ معه فلا يُحقن سطره بل
+   * يُعاد إنشاؤه بسطر جديد. */
+  priorBalance: boolean;
+}
+
+/** #6 (المرحلة 2-ج): شكل المحمولة كما يقرأها loadOriginal — علم المستحق
+ * السابق مباشرة أو داخل inputs لأسطر التصحيح القديمة. */
+interface PriorPayload {
+  paymentOccurrence?: { scheduleId?: unknown; dueOn?: unknown };
+  priorBalance?: unknown;
+  inputs?: { priorBalance?: unknown } | null;
 }
 
 /** §5's correctable kinds whose planners exist — the corrected operation
@@ -142,16 +155,19 @@ async function loadOriginal(tx: TxQuery, projectId: string, operationId: string)
           try {
             const parsed: unknown = JSON.parse(rawPayload);
             return parsed !== null && typeof parsed === "object"
-              ? (parsed as { paymentOccurrence?: { scheduleId?: unknown; dueOn?: unknown } })
+              ? (parsed as PriorPayload)
               : undefined;
           } catch {
             return undefined;
           }
         })()
       : rawPayload !== null && typeof rawPayload === "object"
-        ? (rawPayload as { paymentOccurrence?: { scheduleId?: unknown; dueOn?: unknown } })
+        ? (rawPayload as PriorPayload)
         : undefined;
   const occurrence = payload?.paymentOccurrence;
+  /* #6 (المرحلة 2-ج): علم «مستحق/التزام سابق» — من المحمولة مباشرة، ومن
+   * payload.inputs لأسطر التصحيح القديمة (شكل { operationId, inputs }). */
+  const priorBalance = payload?.priorBalance === true || payload?.inputs?.priorBalance === true;
   return {
     id: String(row!.id),
     kind: String(row!.kind),
@@ -167,6 +183,7 @@ async function loadOriginal(tx: TxQuery, projectId: string, operationId: string)
       typeof occurrence.dueOn === "string"
         ? { scheduleId: occurrence.scheduleId, dueOn: occurrence.dueOn }
         : undefined,
+    priorBalance,
   };
 }
 
@@ -322,10 +339,20 @@ function subInputsOf(
   }
   if (
     LINE_BOUND_KINDS.has(original.kind) &&
+    !original.priorBalance &&
     original.balanceLineId !== null &&
     inputs.balanceLineId === undefined
   ) {
     subInputs.balanceLineId = original.balanceLineId;
+  }
+  /* #6 (المرحلة 2-ج): تصحيح تحصيل/سداد «مستحق/التزام سابق» — لا يُحقن
+   * سطر الأصل (عكسه يصفّره معه فلا تحصيل عليه)، والعلم يُثبَّت فوق أي
+   * قيمة مرسلة فيمرّ الاسم (injectOriginalCounterparty تحت) وينشأ سطر
+   * جديد؛ وإن كانت على السطر القديم حركات ثانية رفض INV-2 بقائمتها
+   * (assertCorrectionKeepsBalances) كما هو. */
+  if ((original.kind === "OP-COLLECT" || original.kind === "OP-PAY") && original.priorBalance) {
+    delete subInputs.balanceLineId;
+    subInputs.priorBalance = true;
   }
   injectOriginalCounterparty(original, inputs, subInputs);
   /* الجزء 3 (PS-7): مرجع الدفعة الذي أغلقه الأصل يرافق المدخلات المصحَّحة
