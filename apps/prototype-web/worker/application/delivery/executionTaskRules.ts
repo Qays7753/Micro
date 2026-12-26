@@ -220,6 +220,8 @@ return withDbTransaction(db, async tx => {
       bookingNo: rowNumber(row, "booking_no"),
     };
     const reason = status === "with_driver" ? null : rowString(row, "failure_reason");
+    /* M-37: الانتقال إلى الإدارة يسقط أي اقتراح مفتوح (ر-ص7). */
+    await dropOpenProposal(tx, bookingId, now);
     const opened = await openAdminCase(tx, bookingId, "stuck", null, "system", reason, null, now);
     await bookingEvent(tx, bookingId, "system", null, "moved_to_admin_stuck", "admin", { reason }, now);
     await notifyMovedToAdmin(tx, party, bookingId, now);

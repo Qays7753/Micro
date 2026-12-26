@@ -352,6 +352,10 @@ export async function driverRecordDelivery(
       { occurredAt: deviceTime, receivedMinor, notReceivedReason, recipient: booking.recipientName },
       now,
     );
+    /* M-37 (أمر 26/12/2026): التسليم يغلق مسار السعر — اقتراح السعر/الموعد
+     * المفتوح يُسقط هنا (ر-ص7)، فلا يُقبل اقتراح قديم فوق غرض مُسلَّم
+     * ومال مُسلَّم فيتغير الصافي بعد التسليم. */
+    await dropOpenProposal(tx, bookingId, now);
     if (reasonDef !== null && notReceivedReason !== null) {
       await applyReasonCountedOn(tx, booking, reasonDef, "cod_not_received", notReceivedReason, now);
     }

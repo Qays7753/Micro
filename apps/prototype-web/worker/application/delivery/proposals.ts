@@ -295,7 +295,32 @@ export async function answerProposal(
    * نفسه يُقرأ بعد القفل). */
   return withLockedBooking(db, bookingId, async (tx, booking) => {
     const proposal = await getOpenProposal(tx, bookingId);
-    if (proposal === null) throw new HttpError(404, "not_found", { reason: "no_open_proposal" });
+    if (proposal === null) {
+      /* M-37 (أمر 26/12/2026): لا اقتراح مفتوح وحجز أُغلق (أسقطه الإغلاق —
+       * التسليم/الوصول/الانتقال للإدارة/الإلغاء كلها تسقط اليوم): رسالة
+       * الحالة الصادقة أن الحجز أُغلق، لا أن الاقتراح «اختفى» بلا سبب. */
+      if (!PROPOSAL_ALLOWED_STATUSES.includes(booking.status as (typeof PROPOSAL_ALLOWED_STATUSES)[number])) {
+        throw new HttpError(409, "wrong_state", {
+          reason: "proposal_states",
+          status: booking.status,
+          message: "لا يمكن الرد على الاقتراح — الحجز تغيّر (سُلِّم أو أُغلق). راجع حالته الآن.",
+        });
+      }
+      throw new HttpError(404, "not_found", { reason: "no_open_proposal" });
+    }
+    /* M-37: الرد على اقتراح سعر أو موعد مسموح فقط في الحالات المسموحة
+     * (فُحص بعد قفل الحجز وقبل تغيير حالة الاقتراح)؛ اقتراح أجرة الإرجاع
+     * يبقى على قاعدته ونافذته (قرار 19 — حجز مُغلق أصلاً). */
+    if (
+      proposal.kind !== "return_fare" &&
+      !PROPOSAL_ALLOWED_STATUSES.includes(booking.status as (typeof PROPOSAL_ALLOWED_STATUSES)[number])
+    ) {
+      throw new HttpError(409, "wrong_state", {
+        reason: "proposal_states",
+        status: booking.status,
+        message: "لا يمكن الرد على الاقتراح — الحجز تغيّر (سُلِّم أو أُغلق). راجع حالته الآن.",
+      });
+    }
 
     // الرد من الطرف المقابل حصرًا (المقترِح يرى «بانتظار الرد» بلا زرين).
     const expected = proposal.fromSide === "owner" ? booking.driverIdentityId : booking.requesterIdentityId;

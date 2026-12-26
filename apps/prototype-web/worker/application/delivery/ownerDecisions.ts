@@ -226,6 +226,8 @@ return withLockedBooking(db, bookingId, async (tx, booking) => {
     )
     .bind(now, bookingId)
     .run();
+  /* M-37 (أمر 26/12/2026): الانتقال إلى الإدارة يسقط أي اقتراح مفتوح (ر-ص7). */
+  await dropOpenProposal(tx, bookingId, now);
   const party = {
     requesterIdentityId: booking.requesterIdentityId,
     driverIdentityId: booking.driverIdentityId,
@@ -282,6 +284,8 @@ return withLockedBooking(db, bookingId, async (tx, booking) => {
     )
     .bind(now, bookingId)
     .run();
+  /* M-37: الانتقال إلى الإدارة يسقط أي اقتراح مفتوح (ر-ص7). */
+  await dropOpenProposal(tx, bookingId, now);
   const party = {
     requesterIdentityId: booking.requesterIdentityId,
     driverIdentityId: booking.driverIdentityId,
