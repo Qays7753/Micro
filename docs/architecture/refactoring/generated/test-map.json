@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "ea147ba0b7f390458322452b5c25509fe197bbc5",
+  "head": "746de285862615e2be86f8e8e0861e8a337e8ddc",
   "pages": {
     "total": 128,
     "map": {
@@ -477,6 +477,7 @@
       "pages/manage/OpCollectPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpCollectPage.phase2b.dom.test.tsx",
           "pages/manage/OpForms.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx"
         ]
@@ -579,13 +580,16 @@
         "kind": "direct",
         "evidence": [
           "pages/manage/ReconcilePage.dom.test.tsx",
+          "pages/manage/ReconcilePage.phase2b.dom.test.tsx",
+          "pages/manage/ReturnFlow.phase2b.dom.test.tsx",
           "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/ReturnBalancesPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/ReturnFlow.dom.test.tsx"
+          "pages/manage/ReturnFlow.dom.test.tsx",
+          "pages/manage/ReturnFlow.phase2b.dom.test.tsx"
         ]
       },
       "pages/manage/ReturnConfirmPage.tsx": {

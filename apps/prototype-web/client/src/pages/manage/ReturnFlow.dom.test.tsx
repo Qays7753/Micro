@@ -268,7 +268,11 @@ describe("M5.2 — P-12 العودة: الطلبات المتأخرة (§7.2)", 
     projectApi.mockResolvedValue({ projectId: "p1", name: "م", openAbsence: null });
     rowsApi.mockResolvedValue({ sales: [saleRow({ status: "scheduled", plannedDeliveryOn: "2026-12-01" })] });
     render(<ReturnOrdersPage />);
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/return/balances"));
+    /* #44 (المرحلة 2-ب): عُدّل التوكيد بالسبب الموثق — كان يثبّت التحويل
+     * أثناء الرسم بإضافة سجل (سلوك البند المعطوب نفسه)، وأمر المالك
+     * يفرض التحويل داخل useEffect مع replace: السطر الحالي يُستبدل فلا
+     * يعلق زر الرجوع. نية الاختبار (القفز لـP-13) كما هي بلا تخفيف. */
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/return/balances", { replace: true }));
   });
 });
 
@@ -307,9 +311,11 @@ describe("M5.2 — P-13 العودة: المستحقات والالتزامات 
     /* الدخول المباشر (بلا ?seen): جملة المقدمة تظهر (P-12 ما بينت). */
     expect(screen.getByText(MANAGE_STRINGS_AR["r.absence_intro"].replace("{days}", "0"))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.next"] }));
-    expect(navigate).toHaveBeenCalledWith(
-      "/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances",
-    );
+    /* #41 (المرحلة 2-ب): عُدّل الرابط المتوقع بالسبب الموثق — وجهة الرجوع
+     * من مطابقة العودة صارت مشروعي الآن (from=%2F) لا هذه الصفحة: كانت
+     * ترجّع المستخدم لديون انتهت فتُحوّله للمطابقة من جديد (لفّة بلا
+     * نهاية)؛ نية الاختبار (التالي ← P-50 بسياق العودة) كما هي. */
+    expect(navigate).toHaveBeenCalledWith("/manage/reconcile?context=return_after_absence&from=%2F");
   });
 
   it("الوصول من P-12 (?seen=1): بلا جملة المقدمة (بينت P-12 قبلها)", async () => {

@@ -557,8 +557,13 @@ function salesListRows(
 ): ManageFiguresResponse["salesList"] {
   return s.sales.map(sale => {
     const delivered = deliveredOn(s, sale.id);
-    const remainder = lineFigures.find(l => l.line.sale_id === sale.id && l.line.kind === "sale_remainder");
-    const remainderOutstanding = remainder === undefined ? 0 : Math.max(remainder.outstanding, 0);
+    /* #2 (المرحلة 2-ب): المتبقي = مجموع متبقي كل سطور sale_remainder
+     * للطلب — بعد التراجع وإعادة التسليم عدة سطور (سطر لكل تسليم) وسطر
+     * التسليم الملغى صفر بمقلوبه؛ كان إيجاد أول سطر وحده يخفي باقي
+     * السطور فيظهر الطلب «مدفوعاً» وله دين حي. */
+    const remainderOutstanding = lineFigures
+      .filter(l => l.line.sale_id === sale.id && l.line.kind === "sale_remainder")
+      .reduce((sum, l) => sum + Math.max(l.outstanding, 0), 0);
     const prepay = Math.max(
       s.postings
         .filter(p => p.account === "PRE" && p.ref_id === sale.id)

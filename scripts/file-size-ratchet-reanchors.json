@@ -21119,6 +21119,101 @@
         "trigger": "إصلاح فشل CI الأول على PR #473 (check-lint-warning-baseline لتحذيري بند #4)",
         "ocRef": "DOC-049"
       }
+    },
+    {
+      "id": "phase2b-item1-2026-12-26-reconcile-request-body",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 605,
+        "band": "WATCH"
+      },
+      "reason": "#1 (المرحلة 2-ب — أمر المالك 26/12/2026): جسم طلب إنهاء المطابقة كما يطلبه الخادم حرفياً — لكل صندوق فعّال {box: النوع، countedFils، recordedAtStartFils} بدل {boxId, countedFils} الذي كان يُرفض بـE-AMOUNT فلا تنحفظ مطابقة أبداً؛ النمو تعليق التوثيق وحده (600→605).",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ب المطابقة وصحة التسليم) بند #1: «عند الإرسال حوّل كل صندوق لـ {box: kind, countedFils, recordedAtStartFils}» وقاعدة الأمر: «إن سبّب حل البند نفسه نمواً بسيطاً في حدود ملفات الفحص، ارفعها ووثّق السبب وأكمل. اذكرها في التقرير».",
+        "trigger": "تنفيذ بند #1 من أمر المرحلة 2-ب",
+        "ocRef": "DOC-050"
+      }
+    },
+    {
+      "id": "phase2b-item8-2026-12-26-collect-pay-direction",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 533,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 570,
+        "band": "WATCH"
+      },
+      "reason": "#8 (المرحلة 2-ب — أمر المالك 26/12/2026): اتجاه وضع المطابقة صار payLock ? \"by_me\" : \"to_me\" بدل to_me الثابت — فسؤال «هل سددت التزاماً؟» (pay=1) يفتح «سداد» (OP-PAY) لا «تحصيل»؛ النمو التعليق والتفريع (564→570).",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ب) بند #8: «خلّيه payLock ? \"by_me\" : \"to_me»» وقاعدة حدود ملفات الفحص في الأمر نفسه.",
+        "trigger": "تنفيذ بند #8 من أمر المرحلة 2-ب",
+        "ocRef": "DOC-050"
+      }
+    },
+    {
+      "id": "phase2b-item1-43-20-35-2026-12-26-reconcile-recorded-at-start",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+      "from": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 625,
+        "band": "WATCH"
+      },
+      "reason": "#1 و#43 و#20 و#35 (المرحلة 2-ب — أمر المالك 26/12/2026): آلة رصيد البدء للإنهاء — الالتقاط من أول رد فروق عند «التالي» (recordedOfDiff) وحفظه في الحالة وتمريره صراحة للإنهاء (لا من حالة figures القديمة داخل load)، وتمريره في رابط الرجوع من نماذج الأسئلة (rc/ra مع c/a وfrom الأصلي من #43) وقراءته parseRecordedParam، وبناء جسم الطلب {box, countedFils, recordedAtStartFils} من رد الفروق نفسه، وأولوية سياق العودة على المجهول (#20)، وشرط سؤال السداد من سطور by_me المفتوحة (#35) — كلها نص البند الحرفي (514→625).",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ب) البنود #1 (كامل حلها الأربعة) و#43 («مرّر from الأصلي داخل رابط الرجوع (مع recordedAtStart من #1)») و#20 («الشاشة تبعت return_after_absence إذا جاية من العودة، وإلا first_unknown_opening للمجهول») و#35 («الشرط = في سطر balanceLines باتجاه by_me ومتبقيه > 0») — وقاعدة حدود ملفات الفحص في الأمر نفسه.",
+        "trigger": "تنفيذ البنود #1 و#43 و#20 و#35 من أمر المرحلة 2-ب",
+        "ocRef": "DOC-050"
+      }
+    },
+    {
+      "id": "phase2b-item2-2026-12-26-read-model-remainder-sum",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 836,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "#2 (المرحلة 2-ب — أمر المالك 26/12/2026): متبقي الطلب في موديول القراءة = مجموع متبقي كل سطور sale_remainder للطلب (كان إيجاد أول سطر وحده يخفي باقي السطور بعد التراجع وإعادة التسليم فيظهر الطلب «مدفوعاً» وله دين حي)؛ الشريط كما أسسه F5 سابقاً والنمو تعليق التوثيق (831→836).",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ب) بند #2: «readModel والشاشة: المتبقي = مجموع متبقي كل سطور sale_remainder للطلب» — وقاعدة حدود ملفات الفحص في الأمر نفسه.",
+        "trigger": "تنفيذ بند #2 من أمر المرحلة 2-ب",
+        "ocRef": "DOC-050"
+      }
+    },
+    {
+      "id": "phase2b-item40-2026-12-26-lint-baseline-doc",
+      "date": "2026-12-27",
+      "path": "scripts/check-lint-warning-baseline.mjs",
+      "from": {
+        "nbLoc": 152,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 190,
+        "band": "NORMAL"
+      },
+      "reason": "#40 (المرحلة 2-ب — أمر المالك 26/12/2026): توثيق إعادة إرساء التحذير الثالث (buildCorrectedQ5 في priceCorrection.ts — 62 سطراً بنمو حل M-27 المعتمد نفسه) بنمط D-05 الذي تنص رسالة الفشل عليه — سطور التوثيق وحدها (152→190)؛ لا خفض عدّاد بتفكيك منطق مالي محروس.",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ب) بند #40 بملاحظة M-27 المعتمدة («هذا الحل يغلب نص البند، وجُرّب») وقاعدة حدود ملفات الفحص في الأمر نفسه.",
+        "trigger": "تنفيذ بند #40 من أمر المرحلة 2-ب",
+        "ocRef": "DOC-050"
+      }
     }
   ]
 }

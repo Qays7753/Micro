@@ -43,6 +43,26 @@ export default function ReturnBalancesPage() {
     load().catch(() => navigate("/"));
   }, [load, navigate]);
 
+  const openToMe =
+    figures?.balanceLines.filter(
+      line => line.direction === "to_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
+    ) ?? [];
+  const openByMe =
+    figures?.balanceLines.filter(
+      line => line.direction === "by_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
+    ) ?? [];
+
+  /* #41 (المرحلة 2-ب): وجهة الرجوع من مطابقة العودة = مشروعي الآن
+   * (from=%2F) لا هذه الصفحة — كانت الفارغة ترجّع المستخدم إليها بعد
+   * «لاحقاً»/«حسناً» فتُحوّله للمطابقة من جديد: لفّة بلا نهاية والشريط
+   * السفلي مخفي (ux-final P-50: من العودة ← P-10). */
+  useEffect(() => {
+    if (figures === null || openToMe.length + openByMe.length > 0) return;
+    navigate("/manage/reconcile?context=return_after_absence&from=%2F", {
+      replace: true,
+    });
+  }, [figures, openToMe.length, openByMe.length, navigate]);
+
   if (figures === null || project === null) {
     return (
       <div className="micro-manage-page" aria-busy="true">
@@ -55,16 +75,12 @@ export default function ReturnBalancesPage() {
   const twoBoxes = activeBoxes.length > 1;
   const today = todayInAmman();
 
-  const toMe = figures.balanceLines.filter(
-    line => line.direction === "to_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
-  );
-  const byMe = figures.balanceLines.filter(
-    line => line.direction === "by_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
-  );
+  const toMe = openToMe;
+  const byMe = openByMe;
 
-  /* فاضية: ما بتبين — بيروح مباشرة لـP-50 (سياق العودة). */
+  /* فاضية: ما بتبين — بيروح مباشرة لـP-50 (سياق العودة)؛ التحويل نفسه
+   * في useEffect أعلاه (#44). */
   if (toMe.length === 0 && byMe.length === 0) {
-    navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances");
     return (
       <div className="micro-manage-page" aria-busy="true">
         <span className="micro-manage-page__loading" />
@@ -185,9 +201,8 @@ export default function ReturnBalancesPage() {
         </Button>
         <Button
           action="save"
-          onClick={() =>
-            navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances")
-          }
+          /* #41: من=%2F — بعد الإنهاء يعود لمشروعي الآن لا لديون انتهت. */
+          onClick={() => navigate("/manage/reconcile?context=return_after_absence&from=%2F")}
         >
           {t("a.next")}
         </Button>

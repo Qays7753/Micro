@@ -401,7 +401,28 @@ describe("M5.7 — التالي: الفروق الثلاثة", () => {
 
 describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P-52 وسياق العودة", () => {
   it("G-21: أزرار النقص تحمل أقفال السؤال (pay=1 / mode) ووجهة الرجوع بالموجود المحفوظ", async () => {
-    figuresApi.mockResolvedValue(baseFigures({ payables: figure(18_000) }));
+    /* #35 (المرحلة 2-ب): عُدّل الإعداد بالسبب الموثق — كان يظهر «سداد»
+     * بpayables وحدها وهي تجمع الدفعات المقدمة (§8) والأمر يجعل الشرط
+     * سطر by_me مفتوحاً؛ أُضيف سطر التزام مفتوح فعلي لتبقى نية الاختبار
+     * (السؤال يظهر مع التزامات مفتوحة) والأقفال كما هي. */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        payables: figure(18_000),
+        balanceLines: [
+          {
+            id: "l-pay",
+            direction: "by_me",
+            kind: "prior_payable",
+            counterpartyName: "محل الأدوات",
+            originOn: "2026-12-01",
+            outstandingFils: 18_000,
+            overdue: false,
+            text: "18.000 د",
+            saleId: null,
+          },
+        ],
+      }),
+    );
     diffApi.mockResolvedValue(
       diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 290_000 }]),
     );
@@ -413,7 +434,14 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     await waitFor(() => expect(screen.getByText(/يوجد نقص 10\.000 د/)).toBeTruthy());
     /* «سداد» يظهر مع التزامات مفتوحة (§7.1-3). */
     expect(screen.getByText(MANAGE_STRINGS_AR["r.less.pay"])).toBeTruthy();
-    const fromParam = encodeURIComponent("/manage/reconcile?step=questions&c=290000&a=50000");
+    /* #1 (المرحلة 2-ب): عُدّل الرابط المتوقع بالسبب الموثق — وجهة الرجوع
+     * تحمل الآن رصيد البدء (rc/ra) كما يفرض البند، وإلا فُقد رصيد لحظة
+     * «التالي» عند إعادة بناء الصفحة بعد الإجابة. الأقفال كما هي.
+     * #43: ومعهما from الأصلي — مصدر فتح المطابقة لم يعد يضيع في رحلة
+     * الأسئلة (بلا from هنا كان يرجع دائماً إلى «/»). */
+    const fromParam = encodeURIComponent(
+      "/manage/reconcile?step=questions&c=290000&a=50000&rc=300000&from=%2F",
+    );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.less.pay"]));
     expect(navigate).toHaveBeenCalledWith(
       `/manage/op/collect?recon=1&box=cash&amount=${encodeURIComponent("-10.000 د")}&pay=1&from=${fromParam}`,
@@ -442,7 +470,11 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
     await waitFor(() => expect(screen.getByText(/توجد زيادة 10\.000 د/)).toBeTruthy());
-    const fromParam = encodeURIComponent("/manage/reconcile?step=questions&c=310000&a=50000");
+    /* #1 (المرحلة 2-ب): مثل سابقه — الرابط يحمل رصيد البدء (rc).
+     * #43: ومعه from الأصلي. */
+    const fromParam = encodeURIComponent(
+      "/manage/reconcile?step=questions&c=310000&a=50000&rc=300000&from=%2F",
+    );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.more.deposit"]));
     expect(navigate).toHaveBeenCalledWith(
       `/manage/op/owner?recon=1&box=cash&amount=${encodeURIComponent(

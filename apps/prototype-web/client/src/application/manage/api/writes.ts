@@ -193,11 +193,16 @@ export function addPriorBalance(input: {
 
 /** M5.7 — OP-RECONCILE (§7.1، P-50 «التالي»/P-52 «إنهاء»): إنهاء المطابقة —
  *  Q19 لكل صندوق بفرقه الباقي + سجل §3.10؛ السياق routine أو
- *  first_unknown_opening، والموجود لكل صندوق فعّال. */
+ *  first_unknown_opening أو return_after_absence.
+ *  #1 (المرحلة 2-ب): جسم الطلب حرفياً كما يطلب الخادم — لكل صندوق فعّال
+ *  {box: نوعه، countedFils، recordedAtStartFils} حيث recordedAtStartFils هو
+ *  الرصيد المسجَّل لحظة أول «التالي» (null للصندوق المجهول). كان الطلب
+ *  يرسل {boxId, countedFils} فيرفضه الخادم بـE-AMOUNT فلا تنحفظ مطابقة
+ *  أبداً. */
 export function finishReconcile(input: {
   requestId: string;
   context: "routine" | "first_unknown_opening" | "return_after_absence";
-  boxes: Array<{ boxId: string; countedFils: number }>;
+  boxes: Array<{ box: "cash" | "account"; countedFils: number; recordedAtStartFils: number | null }>;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/reconcile",

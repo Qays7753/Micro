@@ -28,7 +28,7 @@
  */
 import { buildLedgerEntry, validateLedgerEntry } from "../ledger/index.js";
 import type { BuiltLedgerEntry, LedgerPosting } from "../ledger/index.js";
-import { loadActiveReversibleEntries, reversalEntriesOf } from "./correct.js";
+import { assertCorrectionKeepsBalances, loadActiveReversibleEntries, reversalEntriesOf } from "./correct.js";
 import {
   reject,
   requireContext,
@@ -54,6 +54,10 @@ interface ActiveQ5 {
   prepaymentFils: number;
   /** The remainder line the Q5 opened (null when it opened a refund). */
   remainderLineId: string | null;
+  /** #40 (المرحلة 2-ب): أثر Q5 الفعلي الفعلي على سطر الباقي — مجموع
+   * ترحيلاته AR بما فيه ما أضافه تصحيح سابق (+x الرد)؛ الحساب القديم
+   * كان يفترضه (السعر − الدفعة) فينكسر بعد أي تصحيح سابق. */
+  arEffectFils: number;
 }
 
 /** Plan OP-PRICE-CORRECTION: validate, then reverse the active Q5 and post
@@ -96,11 +100,18 @@ export function planPriceCorrection(input: PriceCorrectionInput): OperationPlan 
         UPDATE sale SET final_price_minor = ${newPriceFils}, updated_at = now()
         WHERE id = ${input.saleId} AND project_id = ${ctx.projectId}`;
     },
-    resultData: async () => ({
-      saleId: input.saleId,
-      oldPriceFils: resolved.oldPriceFils,
-      newPriceFils,
-    }),
+    resultData: async context => {
+      /* #40 (المرحلة 2-ب): فحص التوازن النهائي داخل المعاملة نفسها بعد
+       * الكتابة (نمط OP-CORRECT) — رد دُفع للزبون والسعر الجديد يلغيه
+       * يجعل AP سالباً فيُرفض بـE-CORRECTION-BREAKS-BALANCES مع
+       * العملية المانعة (جواب «وقّف واسأل» في ملاحظة M-27). */
+      await assertCorrectionKeepsBalances(context.tx, ctx.projectId, context.operationId);
+      return {
+        saleId: input.saleId,
+        oldPriceFils: resolved.oldPriceFils,
+        newPriceFils,
+      };
+    },
   };
 }
 
@@ -110,7 +121,8 @@ async function activeQ5Of(tx: TxQuery, projectId: string, saleId: string): Promi
     SELECT e.id AS entry_id, e.operation_id, e.effective_on::text AS effective_on,
            COALESCE(SUM(CASE WHEN p.account = 'PRE' THEN -p.delta_minor ELSE 0 END), 0)::bigint AS prepayment,
            MAX(CASE WHEN p.account = 'REV' THEN p.delta_minor END) AS price,
-           MAX(CASE WHEN p.account = 'AR' THEN p.ref_id::text END) AS remainder_line_id
+           MAX(CASE WHEN p.account = 'AR' THEN p.ref_id::text END) AS remainder_line_id,
+           COALESCE(SUM(CASE WHEN p.account = 'AR' THEN p.delta_minor ELSE 0 END), 0)::bigint AS ar_effect
     FROM ledger_entry e
     JOIN operation o ON o.id = e.operation_id
     JOIN ledger_posting p ON p.entry_id = e.id
@@ -123,6 +135,7 @@ async function activeQ5Of(tx: TxQuery, projectId: string, saleId: string): Promi
     prepayment: string | number;
     price: string | number | null;
     remainder_line_id: string | null;
+    ar_effect: string | number;
   }>;
   const row = rows[0];
   if (row === undefined || row.price === null) return null;
@@ -133,11 +146,16 @@ async function activeQ5Of(tx: TxQuery, projectId: string, saleId: string): Promi
     priceFils: Number(row.price),
     prepaymentFils: Number(row.prepayment),
     remainderLineId: row.remainder_line_id === null ? null : String(row.remainder_line_id),
+    arEffectFils: Number(row.ar_effect),
   };
 }
 
 /** The sale's total ACTIVE returns (§5's validation term). */
 async function totalActiveReturnsFils(tx: TxQuery, projectId: string, saleId: string): Promise<number> {
+  // #3 (المرحلة 2-ب): القيد الفعّال = غير معكوس وليس هو نفسه قيد عكس —
+  // بلا e.entry_type <> 'Q20' يُحسب المرتجع المعكوس مرتين بالسالب (يُستبعد
+  // أصله ويُجمع عكسُه) فتنهار حسبة «السعر الجديد ≥ مجموع المرتجعات»
+  // بعد تصحيح مرتجع.
   const rows = (await tx`
     SELECT COALESCE(SUM(-p.delta_minor), 0)::bigint AS total
     FROM ledger_posting p
@@ -145,6 +163,7 @@ async function totalActiveReturnsFils(tx: TxQuery, projectId: string, saleId: st
     JOIN operation o ON o.id = e.operation_id
     WHERE p.project_id = ${projectId} AND p.account = 'REV' AND p.ref_id = ${saleId}
       AND p.rev_kind = 'return'
+      AND e.entry_type <> 'Q20'
       AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
     total: string | number;
   }>;
@@ -168,20 +187,42 @@ async function remainderOutstandingFils(
 }
 
 /** Build the NEW Q5 at the corrected price — same effective date, same
- * prepayment consumed — with §5's extra balanced pair when the remainder
- * outstanding would go negative (−x): AR[L_rem] +x + a customer_refund
- * line AP +x (same entry; the §3.8 equation re-proven on the final shape). */
+ * prepayment consumed — per the spec §5 + M-27's approved note (#40
+ * المرحلة 2-ب):
+ *   - The old Q5's ACTUAL effect on the remainder line (Σ AR in it,
+ *     including a previous correction's extra) is what the Q20 removes —
+ *     never the assumed (price − prepayment).
+ *   - newPrice > prepayment with NO remainder line (the prepayment covered
+ *     the old price): open a FRESH sale_remainder line dated the delivery.
+ *   - The remainder after the swap = current − oldArEffect +
+ *     max(newPrice − prepayment, 0); a negative dip (−x) adds the §5
+ *     balanced pair AR[L] +x + a customer_refund AP +x (same entry).
+ *   - prepayment > newPrice: the Q5's own refund posting (fresh line) —
+ *     never stacked on top of the dip pair (the old double refund). */
 function buildCorrectedQ5(
   saleId: string,
   active: ActiveQ5,
   newPriceFils: number,
   remainderOutstanding: number,
-): { entry: BuiltLedgerEntry; balanceLines: PlanBalanceLine[] } {
+): { entry: BuiltLedgerEntry; balanceLines: PlanBalanceLine[]; remainderLineId: string | null } {
   const balanceLines: PlanBalanceLine[] = [];
   const extraPostings: LedgerPosting[] = [];
+  /* #40: لا سطر باقٍ والسعر الجديد يتجاوز الدفعة — سطر جديد بتاريخ
+   * التسليم (باني Q5 يطلبه وإلا انهار بخطأ 500). */
+  let remainderLineId = active.remainderLineId;
+  if (remainderLineId === null && newPriceFils > active.prepaymentFils) {
+    remainderLineId = crypto.randomUUID();
+    balanceLines.push({
+      id: remainderLineId,
+      direction: "to_me",
+      kind: "sale_remainder",
+      originOn: active.effectiveOn,
+      saleId,
+    });
+  }
+  /* A FRESH refund line when the prepayment exceeds the new price (the
+   * old one's posting is reversed by the Q20). */
   let refundLineId: string | null = null;
-  // A FRESH refund line when the prepayment exceeds the new price (the old
-  // one's posting is reversed by the Q20).
   if (active.prepaymentFils > newPriceFils) {
     refundLineId = crypto.randomUUID();
     balanceLines.push({
@@ -198,28 +239,34 @@ function buildCorrectedQ5(
     saleId,
     priceFils: newPriceFils,
     prepaymentFils: active.prepaymentFils,
-    ...(active.remainderLineId !== null ? { remainderLineId: active.remainderLineId } : {}),
+    ...(remainderLineId !== null ? { remainderLineId } : {}),
     ...(refundLineId !== null ? { refundLineId } : {}),
   });
-  // x = old price − new price − current outstanding (the negative dip).
-  const shortfall = active.priceFils - newPriceFils - remainderOutstanding;
-  if (active.remainderLineId !== null && shortfall > 0) {
-    const extraRefundLineId = crypto.randomUUID();
-    balanceLines.push({
-      id: extraRefundLineId,
-      direction: "by_me",
-      kind: "customer_refund",
-      originOn: active.effectiveOn,
-      saleId,
-    });
-    extraPostings.push(
-      { account: "AR", refId: active.remainderLineId, deltaFils: shortfall },
-      { account: "AP", refId: extraRefundLineId, deltaFils: shortfall },
-    );
+  /* #40: الناتج = المتبقي الحالي − أثر Q5 القديم + max(السعر الجديد −
+   * الدفعة، 0) — إن سال بمقدار x: زوج §5 المتوازن AR +x ورد AP +x
+   * (المواصفة). */
+  if (remainderLineId !== null) {
+    const newRemainder =
+      remainderOutstanding - active.arEffectFils + Math.max(newPriceFils - active.prepaymentFils, 0);
+    if (newRemainder < 0) {
+      const shortfall = -newRemainder;
+      const extraRefundLineId = crypto.randomUUID();
+      balanceLines.push({
+        id: extraRefundLineId,
+        direction: "by_me",
+        kind: "customer_refund",
+        originOn: active.effectiveOn,
+        saleId,
+      });
+      extraPostings.push(
+        { account: "AR", refId: remainderLineId, deltaFils: shortfall },
+        { account: "AP", refId: extraRefundLineId, deltaFils: shortfall },
+      );
+    }
   }
   const entry: BuiltLedgerEntry = { ...newQ5, postings: [...newQ5.postings, ...extraPostings] };
   validateLedgerEntry(entry);
-  return { entry, balanceLines };
+  return { entry, balanceLines, remainderLineId };
 }
 
 /** «Load state in the transaction» (§14.1): lock the sale, read the active
@@ -250,8 +297,7 @@ function priceCorrectionLoadState(
     if (q20 === undefined) reject("E-SALE-STATE");
     write.effectiveOn = active.effectiveOn;
     write.balanceLines = corrected.balanceLines;
-    const lineId = active.remainderLineId;
-    if (lineId !== null) write.balanceLineId = lineId;
+    if (corrected.remainderLineId !== null) write.balanceLineId = corrected.remainderLineId;
     write.correctsOperationId = active.operationId;
     write.entries = [q20, corrected.entry];
     resolved.oldPriceFils = active.priceFils;

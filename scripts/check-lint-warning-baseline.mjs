@@ -58,9 +58,18 @@ export const LINT_TARGETS = ["src", "tests", "apps/prototype-web/client/src", "t
  * effective_on, payload ... وشيل نسخ قيم الأصل») — لا تعديل قواعد lint
  * ولا تفكيك منطق مالي محروس باختباراته الخضراء (correctionRow 8/8
  * وcorrectInputs 11/11 وcorrect 12/12 وسبع مجموعات 84/84) لخفض عدّاد؛
+ * والسقف 37 في package.json لم يُمس.
+ * إعادة إرساء مؤرخة 27/12/2026 (المرحلة 2-ب — أمر المالك DOC-050، بند
+ * #40): تحذير ثالث في src/domain/manage/operations/priceCorrection.ts —
+ * buildCorrectedQ5 (62 سطراً، max-lines-per-function) — نمو حل M-27
+ * المعتمد الذي يغلب نص البند نفسه لا غيره: قراءة أثر Q5 الفعلي على
+ * سطر الباقي، وإنشاء سطر sale_remainder بتاريخ التسليم عند غيابه،
+ * والناتج = المتبقي − الأثر + max(السعر−الدفعة، 0) بزوج §5 المتوازن
+ * عند السالب — منطق مالي واحد متسلسل محروس باختباراته الخضراء
+ * (deliveryIntegrity 12/12 وpropertyStress الموسع) لا يُفكك لخفض عدّاد؛
  * والسقف 37 في package.json لم يُمس. */
-export const LINT_WARNING_BASELINE_TOTAL = 2;
-export const LINT_WARNING_BASELINE_BY_RULE = { "max-lines-per-function": 1, complexity: 1 };
+export const LINT_WARNING_BASELINE_TOTAL = 3;
+export const LINT_WARNING_BASELINE_BY_RULE = { "max-lines-per-function": 2, complexity: 1 };
 
 /** تشغيل eslint بصيغة JSON — يعيد {exitCode, stdout, stderr}. */
 export function runEslintJson(repoRoot = ROOT) {
