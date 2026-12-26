@@ -197,7 +197,8 @@ const ROUTES: readonly string[] = [
   "/v2/driver/work",
   /* ديليفري v2 — الجزء 3د 06/12/2026: D-11 «سجلّي» (+1 مسار). */
   "/v2/driver/log",
-  "/v2/admin/delivery/projects/suspend",
+  /* M-17 (أمر 26/12/2026): مسار إيقاف المشروع المستقل حُذف مع شاشته —
+   * الإيقاف داخل صفحة المشروع الإدارية نفسها الآن. */
   /* ديليفري v2 — الجزء 4أ: A-11 وA-12 وA-13 وO-14 (+4 مسارات). */
   "/v2/admin/delivery/flags",
   "/v2/admin/delivery/documents",

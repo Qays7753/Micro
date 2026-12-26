@@ -935,6 +935,10 @@ export const DL_STRING_KEYS = [
   "a15.restored",
   "a15.restore_reason",
   "a15.cancelled_n",
+  /* M-17 (أمر 26/12/2026): خطوة تأكيد الإيقاف داخل شاشة المشروع الإدارية. */
+  "a15.suspend_confirm_title",
+  "a15.suspend_confirm_body",
+  "a15.suspend_confirm_yes",
   "bk.money",
   "bk.pickup_at",
   "bk.until",

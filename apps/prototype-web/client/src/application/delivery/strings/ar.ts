@@ -964,6 +964,10 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "a15.restored": "أُعيد حجز التوصيل للمشروع.",
   "a15.restore_reason": "سبب إعادة الحجز",
   "a15.cancelled_n": "أُلغيت {N} طلبات مفتوحة.",
+  /* M-17 (أمر 26/12/2026): خطوة تأكيد الإيقاف داخل شاشة المشروع الإدارية. */
+  "a15.suspend_confirm_title": "تأكيد إيقاف حجز التوصيل",
+  "a15.suspend_confirm_body": "سيُوقف حجز التوصيل لهذا المشروع بسبب «{السبب}» وتُلغى الطلبات المفتوحة.",
+  "a15.suspend_confirm_yes": "نعم، أوقف حجز التوصيل",
   "bk.money": "{المبلغ} د",
   "bk.pickup_at": "الجلب {الوقت}",
   "bk.until": "التسليم حتى {الوقت}",

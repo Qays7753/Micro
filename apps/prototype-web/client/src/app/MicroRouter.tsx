@@ -186,9 +186,9 @@ const DriverWorkPage = lazy(() =>
 const QuickProjectPage = lazy(() =>
   import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.QuickProjectPage })),
 );
-const AdminProjectSuspendPage = lazy(() =>
-  import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.AdminProjectSuspendPage })),
-);
+/* M-17 (أمر 26/12/2026): AdminProjectSuspendPage حُذفت — الإيقاف صار
+ * داخل AdminProjectPage بجانب «إعادة التوصيل» (الشاشة القديمة كانت
+ * تسرد مشاريع المدير نفسه فارغةً دائماً). */
 
 /* ديليفري v2 (خطة التسليم 3أ — السائق، التقديم والقبول): أسطح السائق
  * D-01…D-16 وأسطح الإدارة A-01…A-07 — كلها خلف بوابة المفتاح الصادقة
@@ -598,13 +598,9 @@ export function MicroRouter() {
                 path="/v2/driver/log"
                 component={requireSession(DeliveryV2GateLazyWrapped(DriverLogPage))}
               />
-              <Route
-                path="/v2/admin/delivery/projects/suspend"
-                component={adminLegacyRoute(
-                  "/admin/delivery/projects/suspend",
-                  requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage)),
-                )}
-              />
+              {/* M-17 (أمر 26/12/2026): مسار الإيقاف المستقل حُذف مع
+               * شاشته (كان يطلب «مشاريعي» فتفرغ دائماً) — الإيقاف داخل
+               * صفحة المشروع الإدارية نفسها الآن. */}
               {/* 3ج — A-08/A-09 طابور الإدارة وA-15 المشروع. */}
               <Route
                 path="/v2/admin/delivery/cases"

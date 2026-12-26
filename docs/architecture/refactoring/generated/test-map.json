@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "9d98a8631e3ad543dc4903c19956fc8f4f59b5fd",
+  "head": "ff0c87acb65b95db66761d93e03dcab89019496b",
   "pages": {
     "total": 128,
     "map": {
@@ -225,7 +225,8 @@
         "kind": "direct",
         "evidence": [
           "pages/delivery/AdminDeliveryCases.dom.test.tsx",
-          "pages/delivery/AdminProjectRestore.dom.test.tsx"
+          "pages/delivery/AdminProjectRestore.dom.test.tsx",
+          "pages/delivery/AdminProjectSuspend.dom.test.tsx"
         ]
       },
       "pages/delivery/AdminRouteRequestsPage.tsx": {
