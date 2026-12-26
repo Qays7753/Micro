@@ -200,9 +200,12 @@ async function assertUndoNotBlocked(tx: TxQuery, projectId: string, saleId: stri
   }
 }
 
-/** The tied entries (§5): every ACTIVE Q6/Q17 posted against the sale's
- * remainder line, plus every ACTIVE Q18 whose REV posting references the
- * sale. */
+/** The tied entries (§5): every ACTIVE Q6/Q17 posted against ANY of the
+ * sale's remainder lines (§5's "tied to the sale" — #2 المرحلة 2-ب: after
+ * undo-delivery + re-delivery SEVERAL sale_remainder rows exist and the
+ * collections of every delivery ride their own line; the old first-row pick
+ * left the other lines' collections unreversed → an orphan to_me line),
+ * plus every ACTIVE Q18 whose REV posting references the sale. */
 async function loadTiedEntryIds(tx: TxQuery, projectId: string, saleId: string): Promise<string[]> {
   const tiedIds: string[] = [];
   const remainderRows = (await tx`
@@ -210,13 +213,13 @@ async function loadTiedEntryIds(tx: TxQuery, projectId: string, saleId: string):
       WHERE project_id = ${projectId} AND sale_id = ${saleId} AND kind = 'sale_remainder'`) as Array<{
     id: string;
   }>;
-  const remainderLineId = remainderRows[0] === undefined ? null : String(remainderRows[0]!.id);
-  if (remainderLineId !== null) {
+  if (remainderRows.length > 0) {
+    const remainderLineIds = remainderRows.map(row => String(row.id));
     const tied = (await tx`
         SELECT e.id FROM ledger_entry e
         JOIN ledger_posting p ON p.entry_id = e.id
         WHERE p.project_id = ${projectId} AND e.entry_type IN ('Q6','Q17') AND p.account = 'AR'
-          AND p.ref_id = ${remainderLineId}
+          AND p.ref_id IN ${tx(remainderLineIds)}
           AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
       id: string;
     }>;

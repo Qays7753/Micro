@@ -134,11 +134,18 @@ export default function OpReturnPage() {
 
   const twoBoxes = (figures?.boxes.filter(box => box.status === "active").length ?? 0) > 1;
   const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
-  /* المتبقي على العميل: خط بقية هذا الطلب من موديول القراءة (إيجاد صف). */
-  const remainderLine =
-    figures?.balanceLines.find(row => row.saleId === saleId && row.direction === "to_me") ?? null;
+  /* المتبقي على العميل: مجموع متبقي كل سطور sale_remainder للطلب (#2 —
+   * كان يجد أول سطر فقط فبعد التراجع وإعادة التسليم يظهر سطر قديم ميت
+   * أو يخفي الباقي الحي؛ والمجموع صفر بلا سطور فسؤال الرد يظهر لأي
+   * مرتجع على طلب غطته دفعة مقدمة). */
+  const remainderOutstandingFils =
+    figures?.balanceLines
+      .filter(row => row.saleId === saleId && row.direction === "to_me" && row.kind === "sale_remainder")
+      .reduce((sum, row) => sum + row.outstandingFils, 0) ?? null;
   const refundVisible =
-    amountFils !== null && remainderLine !== null && amountFils > remainderLine.outstandingFils;
+    amountFils !== null &&
+    remainderOutstandingFils !== null &&
+    amountFils > Math.max(remainderOutstandingFils, 0);
   const backTo = () =>
     fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
       ? fromPath

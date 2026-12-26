@@ -71,6 +71,7 @@ import {
 import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
 import { planReturn } from "../../../../src/domain/manage/operations/saleReturn.js";
 import { planUndoDelivery } from "../../../../src/domain/manage/operations/undoDelivery.js";
+import { planPriceCorrection } from "../../../../src/domain/manage/operations/priceCorrection.js";
 import { planCorrect } from "../../../../src/domain/manage/operations/correct.js";
 import { planCancelOperation } from "../../../../src/domain/manage/operations/cancelOperation.js";
 import type { ReconcileBoxInput } from "../../../../src/domain/manage/operations/reconcile.js";
@@ -144,10 +145,13 @@ interface GenState {
   step: number;
   applied: number;
   rejected: number;
-  sales: Array<{ saleId: string; delivered: boolean }>;
   /** Expense operations kept for OP-CORRECT (id + the original intent). */
   correctables: Array<{ operationId: string; intent: Record<string, unknown> }>;
   cancellables: string[];
+  /** The sales the generator created — delivered flag for the return/undo/
+   * re-delivery/correction steps, and the recorded final price (#2/#40
+   * المرحلة 2-ب) that re-delivery and price correction need. */
+  sales: Array<{ saleId: string; delivered: boolean; finalPriceFils: number }>;
 }
 
 function ctxOf(g: GenState) {
@@ -242,19 +246,24 @@ async function stepSaleFlow(sql: postgres.Sql, g: GenState): Promise<void> {
   // 1. Create: a random free line (description + unit price), random qty.
   const price = amount(g.rnd, 90);
   const qty = pick(g.rnd, [1000, 1500, 2000, 3000] as const);
+  /* #2/#40 (المرحلة 2-ب — أمر M-25): سعر نهائي كامل كما يرسله النموذج
+   * (Σ الكمية × سعر الوحدة) — بدونه يُرفض كل تسليم بـE-PRICE-REQUIRED
+   * فلا يصل المولّد إلى مسارات التسليم/المرتجع/تصحيح السعر أصلاً. */
+  const finalPrice = Math.round((price * qty) / 1000);
   const ctx = ctxOf(g);
   const created = await attempt(sql, g, () =>
     planSaleCreate({
       ...ctx,
       lines: [{ description: "طلب مولّد", quantityMilli: qty, unitPriceFils: price }],
       plannedDeliveryOn: AMMAN_TODAY,
+      finalPriceFils: finalPrice,
       ...(g.rnd() < 0.7 ? { customerName: pick(g.rnd, NAMES) } : {}),
       tracked: g.rnd() < 0.5,
     }),
   );
   if (created.status !== "applied" || !created.result?.data) return;
   const saleId = (created.result.data as { saleId: string }).saleId;
-  g.sales.push({ saleId, delivered: false });
+  g.sales.push({ saleId, delivered: false, finalPriceFils: finalPrice });
   // 2. Maybe prepay (a scheduled sale, before delivery).
   if (g.rnd() < 0.4) {
     await attempt(sql, g, () =>
@@ -265,7 +274,7 @@ async function stepSaleFlow(sql: postgres.Sql, g: GenState): Promise<void> {
   const collection =
     g.rnd() < 0.5
       ? {
-          amountFils: amount(g.rnd, Math.max(1, Math.floor((price * qty) / 1000))),
+          amountFils: amount(g.rnd, Math.max(1, Math.floor(finalPrice / 1000))),
           box: pick(g.rnd, ["cash", "account"] as const),
         }
       : undefined;
@@ -363,6 +372,37 @@ async function stepReturnOrUndo(sql: postgres.Sql, g: GenState): Promise<void> {
   }
 }
 
+/* #2 (المرحلة 2-ب — أمر M-25): إعادة تسليم طلب مُتراجَع — كل تسليم يفتح
+ * سطر sale_remainder خاصاً به، فالطلبات المعاد تسليمها عندها عدة سطور. */
+async function stepRedeliver(sql: postgres.Sql, g: GenState): Promise<void> {
+  const undelivered = g.sales.filter(s => !s.delivered);
+  if (undelivered.length === 0) return;
+  const sale = pick(g.rnd, undelivered);
+  const collection =
+    g.rnd() < 0.5
+      ? {
+          amountFils: amount(g.rnd, Math.max(1, Math.floor(sale.finalPriceFils / 1000))),
+          box: "cash" as const,
+        }
+      : undefined;
+  const redelivered = await attempt(sql, g, () =>
+    planDeliver({ ...ctxOf(g), saleId: sale.saleId, ...(collection ? { collection } : {}) }),
+  );
+  if (redelivered.status === "applied") sale.delivered = true;
+}
+
+/* #40 (المرحلة 2-ب — أمر M-25/M-27): تصحيح سعر طلب مسلَّم — الرفض
+ * المتوقع (سعر أقل من مجموع المرتجعات، أو رد مدفوع يُلغيه التصحيح)
+ * جزء من الاختبار. */
+async function stepPriceCorrection(sql: postgres.Sql, g: GenState): Promise<void> {
+  const delivered = g.sales.filter(s => s.delivered);
+  if (delivered.length === 0) return;
+  const sale = pick(g.rnd, delivered);
+  await attempt(sql, g, () =>
+    planPriceCorrection({ ...ctxOf(g), saleId: sale.saleId, newPriceFils: amount(g.rnd, 120) }),
+  );
+}
+
 async function stepCorrect(sql: postgres.Sql, g: GenState): Promise<void> {
   if (g.correctables.length === 0) return;
   const target = pick(g.rnd, g.correctables);
@@ -411,7 +451,11 @@ async function randomStep(sql: postgres.Sql, g: GenState): Promise<void> {
   if (r < 0.7) return stepPriorBalance(sql, g);
   if (r < 0.76) return stepTransfer(sql, g);
   if (r < 0.84) return stepReturnOrUndo(sql, g);
-  if (r < 0.9) return stepCorrect(sql, g);
+  /* #2/#40 (المرحلة 2-ب): إعادة التسليم وتصحيح السعر داخل الخليط —
+   * ترتيب عشوائي للدفعة والتسليم والتصحيح والتحصيل والمرتجع والتراجع
+   * (قبول M-27): لا رصيد سالب ولا 500. */
+  if (r < 0.88) return stepRedeliver(sql, g);
+  if (r < 0.92) return stepPriceCorrection(sql, g);
   if (r < 0.96) return stepCancel(sql, g);
   return stepReconcile(sql, g);
 }

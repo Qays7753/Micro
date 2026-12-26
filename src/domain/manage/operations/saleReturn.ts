@@ -104,24 +104,33 @@ export function planReturn(input: ReturnInput): OperationPlan {
   };
 }
 
-/** The sale's remainder line (its outstanding) — NULL when the sale has
- * none (fully collected or refunded at delivery). */
+/** The sale's live remainder line and its outstanding — the line named by
+ * the AR posting inside the sale's ACTIVE Q5 (#2 — المرحلة 2-ب: after
+ * undo-delivery + re-delivery SEVERAL sale_remainder rows exist for the
+ * sale; the old first-row pick took the dead one). NULL when the active
+ * Q5 opened no remainder (fully covered by the prepayment). */
 async function remainderLineOf(
   tx: TxQuery,
   projectId: string,
   saleId: string,
 ): Promise<{ id: string; outstandingFils: number } | null> {
-  const rows = (await tx`
-    SELECT l.id,
-           COALESCE(SUM(p.delta_minor), 0)::bigint AS outstanding
-    FROM balance_line l
-    LEFT JOIN ledger_posting p
-      ON p.project_id = l.project_id AND p.account = 'AR' AND p.ref_id = l.id
-    WHERE l.project_id = ${projectId} AND l.sale_id = ${saleId} AND l.kind = 'sale_remainder'
-    GROUP BY l.id`) as Array<{ id: string; outstanding: string | number }>;
-  const row = rows[0];
-  if (row === undefined) return null;
-  return { id: String(row.id), outstandingFils: Number(row.outstanding) };
+  const q5Rows = (await tx`
+    SELECT (SELECT p.ref_id::text FROM ledger_posting p
+            WHERE p.entry_id = e.id AND p.account = 'AR' LIMIT 1) AS line_id
+    FROM ledger_entry e
+    JOIN operation o ON o.id = e.operation_id
+    WHERE o.project_id = ${projectId} AND o.sale_id = ${saleId} AND e.entry_type = 'Q5'
+      AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
+    LIMIT 1`) as Array<{ line_id: string | null }>;
+  const lineId = q5Rows[0]?.line_id ?? null;
+  if (lineId === null) return null;
+  const sums = (await tx`
+    SELECT COALESCE(SUM(p.delta_minor), 0)::bigint AS outstanding
+    FROM ledger_posting p
+    WHERE p.project_id = ${projectId} AND p.account = 'AR' AND p.ref_id = ${lineId}`) as Array<{
+    outstanding: string | number;
+  }>;
+  return { id: lineId, outstandingFils: Number(sums[0]!.outstanding) };
 }
 
 /** «Load state in the transaction» (§14.1): lock the sale (delivered, not
@@ -150,13 +159,18 @@ function returnLoadState(
       WHERE o.project_id = ${projectId} AND o.sale_id = ${saleId} AND e.entry_type = 'Q5'
         AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as unknown[];
     if (deliveries.length === 0) reject("E-SALE-STATE");
-    // §8: net_sale_revenue(s) = Σ REV[s] of ACTIVE entries (the §8 read:
+    // §8: net_sale_revenue(s) = Σ REV[s] of the ACTIVE entries (the §8 read:
     // an entry reversed by a Q20 drops out and the Q20 itself nets it).
+    // #3 (المرحلة 2-ب): القيد الفعّال = غير معكوس وليس هو نفسه قيد عكس —
+    // بلا e.entry_type <> 'Q20' يُستبعد الأصل المعكوس ويُجمع عكسُه معه
+    // فيُحسب المبلغ مرتين بالسالب: بيع 100 وتصحيحه إلى 70 يجعل المجموع
+    // −30 بدل 70 فيُرفض كل مرتجع بعده (والصحيح: يُقبل ≤ 70).
     const revenueRows = (await tx`
       SELECT COALESCE(SUM(p.delta_minor), 0)::bigint AS total
       FROM ledger_posting p
       JOIN ledger_entry e ON e.id = p.entry_id
       WHERE p.project_id = ${projectId} AND p.account = 'REV' AND p.ref_id = ${saleId}
+        AND e.entry_type <> 'Q20'
         AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
       total: string | number;
     }>;
