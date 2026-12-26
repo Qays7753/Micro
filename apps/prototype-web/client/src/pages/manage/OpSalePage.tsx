@@ -235,10 +235,15 @@ export default function OpSalePage() {
   /* P-60 بند 6 (اليوم): «المبلغ كاملاً» افتراضي ما دام في سعر نهائي
    * (رحلة 3.3: ٣ كبسات بلا لمس سؤال الفلوس) — يحترم اختيار المستخدم
    * الصريح، ويعود إلى «لا» إن زال السعر قبل أي لمس. الطلب المستقبلي
-   * (سؤال الدفعة) افتراضه «لا» كما في المواصفة. */
+   * (سؤال الدفعة) افتراضه «لا» كما في المواصفة (ux-final 721/753).
+   * #49 (المرحلة 2-أ): الطلب المستقبلي لا يورّث «كاملاً» من أثر اليوم —
+   * الحارس القديم كان يخرج مبكراً عند earlyIsFuture فتبقى «كاملاً»
+   * مختارة من اليوم ويُسجَّل قبضٌ لم يحصل عند الحفظ؛ صار earlyIsFuture
+   * جزءًا من الشرط نفسه: غداً ← «لا»، والعودة لليوم ← «كاملاً»، وما لمسه
+   * المستخدم (moneyTouched) لا يُمس. */
   useEffect(() => {
-    if (mode === "edit" || mode === "recon" || earlyIsFuture || moneyTouched) return;
-    setMoneyChoice(earlyHasPrice ? "full" : "none");
+    if (mode === "edit" || mode === "recon" || moneyTouched) return;
+    setMoneyChoice(!earlyIsFuture && earlyHasPrice ? "full" : "none");
   }, [mode, earlyIsFuture, moneyTouched, earlyHasPrice]);
 
   /* §3.4: الافتراضي شغّال إذا التاريخ بعد اليوم — مفتاح التتبع يتبع

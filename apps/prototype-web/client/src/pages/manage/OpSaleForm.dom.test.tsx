@@ -352,6 +352,56 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(deliverApi).not.toHaveBeenCalled();
   });
 
+  it("#49 (المرحلة 2-أ): طلب «غداً» بلا لمس سؤال الدفعة — الافتراضي «لا» ويعود «كاملاً» لليوم واليدوي محفوظ", async () => {
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    /* 1. منتج بسعر و«اليوم»: «المبلغ كاملاً» (P-60 بند 6). */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    /* 2. «غداً» بلا لمس السؤال: الافتراضي «لا» (ux-final 721/753) — لا
+     * يبقى «المبلغ كاملاً» من أثر اليوم فيُسجَّل قبضٌ لم يحصل. */
+    fireEvent.click(screen.getByTestId("manage-sale-date-tomorrow"));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-none") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(false);
+    /* 3. رجوع إلى «اليوم»: يعود «المبلغ كاملاً». */
+    fireEvent.click(screen.getByTestId("manage-sale-date-today"));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    /* 4. اختيار «جزء» يدوياً ثم تغيير التاريخ: يبقى «جزء» (اليد الصريحة
+     * محفوظة — moneyTouched). */
+    fireEvent.click(screen.getByTestId("manage-sale-money-part"));
+    fireEvent.click(screen.getByTestId("manage-sale-date-tomorrow"));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-part") as HTMLInputElement).checked).toBe(true),
+    );
+  });
+
+  it("#49 (المرحلة 2-أ): حفظ طلب بكراً بلا لمس الدفعة — لا دفعة مقدمة ولا تحصيل والرصيد لا يتغير", async () => {
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.click(screen.getByTestId("manage-sale-date-tomorrow"));
+    /* بلا لمس سؤال الدفعة: «لا» — الحفظ ينشئ الطلب وحده. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-none") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "سامي" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
+    expect(prepayApi).not.toHaveBeenCalled();
+    expect(deliverApi).not.toHaveBeenCalled();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+  });
+
   it("T56: انقطاع الشبكة عند الحفظ — E-OFFLINE ولا يُكتب شيء", async () => {
     createApi.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<OpSalePage />);
