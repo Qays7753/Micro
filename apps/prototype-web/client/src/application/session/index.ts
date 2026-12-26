@@ -15,3 +15,15 @@ export {
 export { forgetLastSignedInAccount, observeSessionForAccountTransition } from "./accountIdentityTransition";
 export type { SignoutClearanceReport } from "./accountSignoutClearance";
 export type { ObservableSessionIdentity, AccountIdentityTransition } from "./accountIdentityTransition";
+/* M-11 (أمر 26/12/2026): الواجهة النشطة وحلّها وحفظ آخر اختيار — بيت
+ * الجلسة لأن التحقق ضد الجلسة عند كل فتح والمسح عند الخروج دوره. */
+export {
+  driverSurfaceAvailable,
+  resolveActiveSurface,
+  saveActiveSurface,
+  clearSavedActiveSurface,
+  readSavedActiveSurface,
+  type ActiveSurface,
+  type ActiveSurfaceInput,
+  type SurfaceSessionShape,
+} from "./activeSurface";

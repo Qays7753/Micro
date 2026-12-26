@@ -68,8 +68,11 @@ function adminLegacyRoute(to: string, Screen: ComponentType): ComponentType {
 /* M5.2 (مانج-في₂ المرحلة 5 — UX §1): «مشروعي الآن» P-10 — وجهة الفتح
  * دائمًا؛ التطبيق يفتح عليه، وبغياب مشروع مالي يحوّل إلى P-01 (الورقة
  * الكاملة). نهج التبويب: مسار “/” كما هو — التغيير الوحيد المسموح على
- * الشريط هو الاسم («الرئيسية» ← «مشروعي الآن» — قرار ١١/D-12). */
-const ManageNowPage = lazy(() => import("@/pages/manage/NowPage"));
+ * الشريط هو الاسم («الرئيسية» ← «مشروعي الآن» — قرار ١١/D-12).
+ * M-11 (أمر 26/12/2026): وجهة الفتح «/» حسب الواجهة النشطة — صفحة السائق
+ * إن كانت الواجهة driver، والسوق لمن هو مورد فقط، وإلا P-10 كما كانت
+ * (تُحمَّل كسولاً داخل SurfaceRootPage نفسها). */
+const SurfaceRootPage = lazy(() => import("@/pages/SurfaceRootPage"));
 const SettingsPage = lazy(() => import("@/pages/Settings"));
 /* المجموعة ١ (ملف المالك): /profile — سطح بلا مقعد سادس؛ الدخول من الترويسة/الإعدادات. */
 const Profile = lazy(() => import("@/pages/Profile"));
@@ -186,9 +189,9 @@ const DriverWorkPage = lazy(() =>
 const QuickProjectPage = lazy(() =>
   import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.QuickProjectPage })),
 );
-const AdminProjectSuspendPage = lazy(() =>
-  import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.AdminProjectSuspendPage })),
-);
+/* M-17 (أمر 26/12/2026): AdminProjectSuspendPage حُذفت — الإيقاف صار
+ * داخل AdminProjectPage بجانب «إعادة التوصيل» (الشاشة القديمة كانت
+ * تسرد مشاريع المدير نفسه فارغةً دائماً). */
 
 /* ديليفري v2 (خطة التسليم 3أ — السائق، التقديم والقبول): أسطح السائق
  * D-01…D-16 وأسطح الإدارة A-01…A-07 — كلها خلف بوابة المفتاح الصادقة
@@ -598,13 +601,9 @@ export function MicroRouter() {
                 path="/v2/driver/log"
                 component={requireSession(DeliveryV2GateLazyWrapped(DriverLogPage))}
               />
-              <Route
-                path="/v2/admin/delivery/projects/suspend"
-                component={adminLegacyRoute(
-                  "/admin/delivery/projects/suspend",
-                  requireSession(DeliveryV2GateLazyWrapped(AdminProjectSuspendPage)),
-                )}
-              />
+              {/* M-17 (أمر 26/12/2026): مسار الإيقاف المستقل حُذف مع
+               * شاشته (كان يطلب «مشاريعي» فتفرغ دائماً) — الإيقاف داخل
+               * صفحة المشروع الإدارية نفسها الآن. */}
               {/* 3ج — A-08/A-09 طابور الإدارة وA-15 المشروع. */}
               <Route
                 path="/v2/admin/delivery/cases"
@@ -689,8 +688,10 @@ export function MicroRouter() {
               <Route path="/settings" component={SettingsPage} />
               <Route path="/profile" component={Profile} />
               {/* M5.2: P-10 «مشروعي الآن» يحل محل الرئيسية القديمة في مقعد
-               * الفتح «/» — الشريط السفلي نفسه ومساراته؛ التسمية من الكتالوج. */}
-              <Route path="/" component={requireSession(ManageNowPage)} />
+               * الفتح «/» — الشريط السفلي نفسه ومساراته؛ التسمية من الكتالوج.
+               * M-11 (أمر 26/12/2026): الفتح حسب الواجهة النشطة — السائق
+               * يفتح على صفحة السائق والمورد فقط على السوق. */}
+              <Route path="/" component={requireSession(SurfaceRootPage)} />
               <Route component={NotFound} />
             </Switch>
           </StartupGate>

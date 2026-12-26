@@ -216,7 +216,10 @@ describe("D-06 تفاصيل الطلب", () => {
     expect(screen.getByTestId("d06-approve").textContent).toBe("وافق بـ 3.500 د");
     fireEvent.click(screen.getByTestId("d06-approve"));
     await waitFor(() => expect(serviceMocks.approve).toHaveBeenCalledWith("b1", "3500", 4));
-    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/driver/requests");
+    /* تحديث موثّق (M-10، أمر 26/12/2026): بعد قبول الطلب وتأكيده يوجّه
+     * السائق إلى «عملي» — الحجز المؤكد يظهر هناك (كان الرد إلى الطلبات)؛
+     * المحاكاة ترجع confirmedDirectly: true فالحجز مؤكد مباشرة. */
+    expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/driver/work");
   });
 
   it("ورقة الاعتذار: السبب إلزامي ويوصل للخادم ثم عودة إلى القائمة", async () => {

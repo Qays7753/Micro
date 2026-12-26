@@ -298,7 +298,13 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
       );
 
   const doApprove = () => {
-    void driverApproveRequest(id, price, pickupAt).then(() => navigate("/v2/driver/requests"));
+    void driverApproveRequest(id, price, pickupAt).then(result => {
+      /* M-10 (أمر 26/12/2026): بعد قبول الطلب وتأكيده يوجَّه السائق إلى
+       * «عملي» — الحجز المؤكد يظهر هناك بلا إشعار ولا رابط مباشر (كان يخرج
+       * من قائمة الطلبات فلا يجد طريقاً إليه)؛ وإن انتظر سعره موافقة
+       * المشروع فبقي في الطلبات حيث طلباته بانتظار قراره/قرارهم. */
+      navigate(result.confirmedDirectly ? "/v2/driver/work" : "/v2/driver/requests");
+    });
   };
   const doApologize = () => {
     void driverApologizeRequest(id, reason).then(() => navigate("/v2/driver/requests"));

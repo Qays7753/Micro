@@ -21,13 +21,13 @@
  *    الإغلاق): counted_on='driver' مع نتيجة «مكتمل» يفتح نافذة التقييم.
  */
 
-import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
+import { newId, rowNumber, rowString, type Db, withDbTransaction } from "../../db/db.ts";
 import { randomToken } from "../../crypto.ts";
 import { HttpError } from "../../http.ts";
 import { bookingEvent } from "./bookingDraft.ts";
 import { driverBookingTarget, notifyDeliveryV2 } from "./notifications.ts";
 import { driverEvent } from "./driverValidation.ts";
-import { loadExecutionBooking } from "./executionSheets.ts";
+import { loadExecutionBooking, withLockedBooking } from "./executionSheets.ts";
 import { codNetMinor } from "./executionMoney.ts";
 import { dropOpenProposal } from "./proposals.ts";
 import {
@@ -377,104 +377,118 @@ export async function adminCloseBooking(
   input: AdminCloseInput,
   now: number,
 ): Promise<{ resolvedCases: number; note: string }> {
-  const booking = await loadExecutionBooking(db, bookingId);
-  if (!OPEN_POST_CONFIRM_STATUSES.includes(booking.status)) {
-    throw new HttpError(409, "wrong_status", { status: booking.status });
-  }
-  const note = input.note.trim();
-  if (note.length < 3 || note.length > 300) {
-    throw new HttpError(400, "bad_request", { field: "note" });
-  }
-  const openRating = input.result === "completed" ? now + RATING_WINDOW_HOURS * HOUR_MS : null;
-  const result = await db
-    .prepare(
-      "UPDATE delivery_booking SET status = ?, closed_kind = 'admin', closed_at = ?, admin_counted_on = ?, " +
-        "admin_note = ?, rating_window_until = COALESCE(?, rating_window_until), updated_at = ? WHERE id = ?",
-    )
-    .bind(input.result, now, input.countedOn, note, openRating, now, bookingId)
-    .run();
-  if (Number(result.meta.changes ?? 0) === 0)
-    throw new HttpError(409, "wrong_status", { status: booking.status });
-  // 4أ/ر-ص7: إغلاق الإدارة للحجز يسقط أي اقتراح مفتوح — سطر بلا إشعار.
-  await dropOpenProposal(db, bookingId, now);
-  if (input.result === "not_completed") {
-    await db
-      .prepare("UPDATE delivery_booking SET not_completed_reason = 'admin_decision' WHERE id = ?")
-      .bind(bookingId)
+  /* M-19: القفل ثم الفحص ثم الكتابة — إغلاق الإدارة متزامن مع فعل طرف:
+   * الأول يفوز والثاني 409. شرط الحالة داخل UPDATE أيضاً (المجموع نفسه
+   * OPEN_POST_CONFIRM_STATUSES الذي يفحصه الكود اليوم). */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    if (!OPEN_POST_CONFIRM_STATUSES.includes(booking.status)) {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    }
+    const note = input.note.trim();
+    if (note.length < 3 || note.length > 300) {
+      throw new HttpError(400, "bad_request", { field: "note" });
+    }
+    const openRating = input.result === "completed" ? now + RATING_WINDOW_HOURS * HOUR_MS : null;
+    const result = await tx
+      .prepare(
+        `UPDATE delivery_booking SET status = ?, closed_kind = 'admin', closed_at = ?, admin_counted_on = ?, ` +
+          `admin_note = ?, rating_window_until = COALESCE(?, rating_window_until), updated_at = ? WHERE id = ? ` +
+          `AND status IN (${OPEN_POST_CONFIRM_STATUSES.map(() => "?").join(", ")})`,
+      )
+      .bind(
+        input.result,
+        now,
+        input.countedOn,
+        note,
+        openRating,
+        now,
+        bookingId,
+        ...OPEN_POST_CONFIRM_STATUSES,
+      )
       .run();
-  }
-  await bookingEvent(
-    db,
-    bookingId,
-    "admin",
-    adminIdentityId,
-    "admin_closed_booking",
-    "admin",
-    { result: input.result, countedOn: input.countedOn, note },
-    now,
-  );
-  if (input.countedOn === "driver") {
-    await recordFlag(
-      db,
-      "driver",
-      { driverProfileId: booking.driverProfileId, projectId: null },
+    if (Number(result.meta.changes ?? 0) === 0)
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    // 4أ/ر-ص7: إغلاق الإدارة للحجز يسقط أي اقتراح مفتوح — سطر بلا إشعار.
+    await dropOpenProposal(tx, bookingId, now);
+    if (input.result === "not_completed") {
+      await tx
+        .prepare("UPDATE delivery_booking SET not_completed_reason = 'admin_decision' WHERE id = ?")
+        .bind(bookingId)
+        .run();
+    }
+    await bookingEvent(
+      tx,
       bookingId,
-      "admin_decision",
-      null,
+      "admin",
+      adminIdentityId,
+      "admin_closed_booking",
+      "admin",
+      { result: input.result, countedOn: input.countedOn, note },
       now,
     );
-  } else if (input.countedOn === "project") {
-    await recordFlag(
-      db,
-      "project",
-      { driverProfileId: null, projectId: booking.projectId },
+    if (input.countedOn === "driver") {
+      await recordFlag(
+        tx,
+        "driver",
+        { driverProfileId: booking.driverProfileId, projectId: null },
+        bookingId,
+        "admin_decision",
+        null,
+        now,
+      );
+    } else if (input.countedOn === "project") {
+      await recordFlag(
+        tx,
+        "project",
+        { driverProfileId: null, projectId: booking.projectId },
+        bookingId,
+        "admin_decision",
+        null,
+        now,
+      );
+    }
+    const resolvedCases = await resolveOpenControlCases(
+      tx,
       bookingId,
-      "admin_decision",
-      null,
+      adminIdentityId,
+      note,
+      input.countedOn,
       now,
     );
-  }
-  const resolvedCases = await resolveOpenControlCases(
-    db,
-    bookingId,
-    adminIdentityId,
-    note,
-    input.countedOn,
-    now,
-  );
-  const parties = [
-    {
-      identityId: booking.requesterIdentityId,
-      type: "dv2_o_admin_decision" as const,
-      path: `/v2/bookings/${bookingId}`,
-    },
-    {
-      identityId: booking.driverIdentityId,
-      type: "dv2_d_admin_decision" as const,
-      path: driverBookingTarget(bookingId),
-    },
-  ];
-  for (const party of parties) {
-    await notifyDeliveryV2(
-      db,
+    const parties = [
       {
-        identityId: party.identityId,
-        type: party.type,
-        targetPath: party.path,
-        payload: {
-          bookingNo: booking.bookingNo,
-          note,
-          driver: booking.driverName,
-          project: booking.projectName,
-        },
-        idempotencyKey: `dv2_admin_close:${party.type}:${bookingId}`,
+        identityId: booking.requesterIdentityId,
+        type: "dv2_o_admin_decision" as const,
+        path: `/v2/bookings/${bookingId}`,
       },
-      now,
-    );
-  }
-  /* أ.7 (لوحة الإدارة): الملاحظة المتحقق منها تعود مع الأثر ليُكتب في
-   * السجل الدائم (meta.reason) — استجابة المسار كما كانت تماماً. */
-  return { resolvedCases, note };
+      {
+        identityId: booking.driverIdentityId,
+        type: "dv2_d_admin_decision" as const,
+        path: driverBookingTarget(bookingId),
+      },
+    ];
+    for (const party of parties) {
+      await notifyDeliveryV2(
+        tx,
+        {
+          identityId: party.identityId,
+          type: party.type,
+          targetPath: party.path,
+          payload: {
+            bookingNo: booking.bookingNo,
+            note,
+            driver: booking.driverName,
+            project: booking.projectName,
+          },
+          idempotencyKey: `dv2_admin_close:${party.type}:${bookingId}`,
+        },
+        now,
+      );
+    }
+    /* أ.7 (لوحة الإدارة): الملاحظة المتحقق منها تعود مع الأثر ليُكتب في
+     * السجل الدائم (meta.reason) — استجابة المسار كما كانت تماماً. */
+    return { resolvedCases, note };
+  });
 }
 
 /* ─── A-10 (نصف «لم يحضر»): ثبّت / ألغِ (قرار 18) ─────────────────────── */
@@ -495,80 +509,85 @@ export async function adminResolveNoShowObjection(
     .first<Record<string, unknown>>();
   if (caseRow === null) throw new HttpError(404, "not_found", { reason: "case_not_found" });
   const bookingId = rowString(caseRow, "booking_id");
-  const booking = await loadExecutionBooking(db, bookingId);
-  const trimmed = note.trim();
-  if (trimmed.length < 3 || trimmed.length > 300) {
-    throw new HttpError(400, "bad_request", { field: "note" });
-  }
-  if (decision === "uphold") {
-    // «ثبّت "لم يحضر"»: يُحتسب على السائق، ويُفتح التقييم.
-    await db
+  /* M-19: القفل ثم الفحص ثم الكتابة — قرار الإدارة على الاعتراض متزامن مع
+   * استلام السائق بعد «لم يحضر» (ر-ص4): الأول يفوز والثاني يرى الحالة
+   * بعد القفل. فحص الحالة اليوم هو فحص القضية (resolved_at) وهو داخل
+   * المعاملة كما هو. */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    const trimmed = note.trim();
+    if (trimmed.length < 3 || trimmed.length > 300) {
+      throw new HttpError(400, "bad_request", { field: "note" });
+    }
+    if (decision === "uphold") {
+      // «ثبّت "لم يحضر"»: يُحتسب على السائق، ويُفتح التقييم.
+      await tx
+        .prepare(
+          "UPDATE delivery_booking SET no_show_settled_at = ?, not_completed_reason = 'admin_decision', admin_counted_on = 'driver', " +
+            "admin_note = ?, rating_window_until = ?, updated_at = ? WHERE id = ?",
+        )
+        .bind(now, trimmed, now + RATING_WINDOW_HOURS * HOUR_MS, now, bookingId)
+        .run();
+      await recordFlag(
+        tx,
+        "driver",
+        { driverProfileId: booking.driverProfileId, projectId: null },
+        bookingId,
+        "no_show",
+        null,
+        now,
+      );
+    } else {
+      // «ألغِ "لم يحضر"»: لا يُحتسب على أحد، ويبقى الحجز «لم يكتمل» بلا إشارة.
+      await tx
+        .prepare(
+          "UPDATE delivery_booking SET not_completed_reason = 'admin_decision', admin_counted_on = 'none', admin_note = ?, updated_at = ? WHERE id = ?",
+        )
+        .bind(trimmed, now, bookingId)
+        .run();
+    }
+    await tx
       .prepare(
-        "UPDATE delivery_booking SET no_show_settled_at = ?, not_completed_reason = 'admin_decision', admin_counted_on = 'driver', " +
-          "admin_note = ?, rating_window_until = ?, updated_at = ? WHERE id = ?",
+        "UPDATE delivery_admin_case SET resolved_at = ?, resolved_by_identity_id = ?, resolution_note = ?, counted_on = ? WHERE id = ? AND resolved_at IS NULL",
       )
-      .bind(now, trimmed, now + RATING_WINDOW_HOURS * HOUR_MS, now, bookingId)
+      .bind(now, adminIdentityId, trimmed, decision === "uphold" ? "driver" : "none", caseId)
       .run();
-    await recordFlag(
-      db,
-      "driver",
-      { driverProfileId: booking.driverProfileId, projectId: null },
+    await bookingEvent(
+      tx,
       bookingId,
+      "admin",
+      adminIdentityId,
+      "admin_no_show_decision",
       "no_show",
-      null,
+      { decision, note: trimmed },
       now,
     );
-  } else {
-    // «ألغِ "لم يحضر"»: لا يُحتسب على أحد، ويبقى الحجز «لم يكتمل» بلا إشارة.
-    await db
-      .prepare(
-        "UPDATE delivery_booking SET not_completed_reason = 'admin_decision', admin_counted_on = 'none', admin_note = ?, updated_at = ? WHERE id = ?",
-      )
-      .bind(trimmed, now, bookingId)
-      .run();
-  }
-  await db
-    .prepare(
-      "UPDATE delivery_admin_case SET resolved_at = ?, resolved_by_identity_id = ?, resolution_note = ?, counted_on = ? WHERE id = ? AND resolved_at IS NULL",
-    )
-    .bind(now, adminIdentityId, trimmed, decision === "uphold" ? "driver" : "none", caseId)
-    .run();
-  await bookingEvent(
-    db,
-    bookingId,
-    "admin",
-    adminIdentityId,
-    "admin_no_show_decision",
-    "no_show",
-    { decision, note: trimmed },
-    now,
-  );
-  const parties = [
-    {
-      identityId: booking.requesterIdentityId,
-      type: "dv2_o_admin_decision" as const,
-      path: `/v2/bookings/${bookingId}`,
-    },
-    {
-      identityId: booking.driverIdentityId,
-      type: "dv2_d_admin_decision" as const,
-      path: driverBookingTarget(bookingId),
-    },
-  ];
-  for (const party of parties) {
-    await notifyDeliveryV2(
-      db,
+    const parties = [
       {
-        identityId: party.identityId,
-        type: party.type,
-        targetPath: party.path,
-        payload: { bookingNo: booking.bookingNo, note: trimmed },
-        idempotencyKey: `dv2_no_show_decision:${party.type}:${bookingId}`,
+        identityId: booking.requesterIdentityId,
+        type: "dv2_o_admin_decision" as const,
+        path: `/v2/bookings/${bookingId}`,
       },
-      now,
-    );
-  }
-  return { note: trimmed };
+      {
+        identityId: booking.driverIdentityId,
+        type: "dv2_d_admin_decision" as const,
+        path: driverBookingTarget(bookingId),
+      },
+    ];
+    for (const party of parties) {
+      await notifyDeliveryV2(
+        tx,
+        {
+          identityId: party.identityId,
+          type: party.type,
+          targetPath: party.path,
+          payload: { bookingNo: booking.bookingNo, note: trimmed },
+          idempotencyKey: `dv2_no_show_decision:${party.type}:${bookingId}`,
+        },
+        now,
+      );
+    }
+    return { note: trimmed };
+  });
 }
 
 /* ─── A-10 (4أ): قرار الإدارة على اعتراض التقييم — قرار 15 ────────────── */
@@ -581,89 +600,92 @@ export async function adminDecideRatingObjection(
   note: string,
   now: number,
 ): Promise<{ bookingNo: number; removed: boolean; note: string }> {
-  const caseRow = await db
-    .prepare(
-      "SELECT id, booking_id FROM delivery_admin_case WHERE id = ? AND kind = 'rating_objection' AND resolved_at IS NULL",
-    )
-    .bind(caseId)
-    .first<Record<string, unknown>>();
-  if (caseRow === null) throw new HttpError(404, "not_found", { reason: "case_not_found" });
-  const bookingId = rowString(caseRow, "booking_id");
-  const booking = await loadExecutionBooking(db, bookingId);
-  const trimmed = note.trim();
-  // «ملاحظة للطرفين» إلزامية (A-10) — تصل الطرفين في الإشعار (§12.2/12.3).
-  if (trimmed.length < 3 || trimmed.length > 300) {
-    throw new HttpError(400, "bad_request", { field: "note" });
-  }
-  const ratingRow = await db
-    .prepare(
-      "SELECT stars FROM delivery_rating WHERE booking_id = ? AND objection_at IS NOT NULL AND objection_resolved_at IS NULL",
-    )
-    .bind(bookingId)
-    .first<Record<string, unknown>>();
-  if (ratingRow === null) {
-    throw new HttpError(409, "wrong_state", { reason: "objection_already_resolved" });
-  }
-  const removed = decision === "remove";
-  await db
-    .prepare(
-      "UPDATE delivery_rating SET objection_resolved_at = ?, objection_removed = ?, objection_note = ? " +
-        "WHERE booking_id = ? AND objection_resolved_at IS NULL",
-    )
-    // postgres.js: عمود BOOLEAN لا يقبل ربط الرقم (الرقم 1 يُكتب false بصمت
-    // — أثبته تحقيق 08/12/2026)؛ القيمة المنطقية الحرفية هي الصحيحة،
-    // والقراءة في rating.ts/adminCases.ts/driverAdminDrivers.ts تتوقع true.
-    .bind(now, removed, trimmed, bookingId)
-    .run();
-  await db
-    .prepare(
-      "UPDATE delivery_admin_case SET resolved_at = ?, resolved_by_identity_id = ?, resolution_note = ?, counted_on = 'none' WHERE id = ? AND resolved_at IS NULL",
-    )
-    .bind(now, adminIdentityId, trimmed, caseId)
-    .run();
-  await bookingEvent(
-    db,
-    bookingId,
-    "admin",
-    adminIdentityId,
-    "admin_rating_objection_decided",
-    "rating",
-    { decision, note: trimmed, stars: rowNumber(ratingRow, "stars") },
-    now,
-  );
-  // §12.2/12.3: «قرار الإدارة على الحجز مع {الطرف}: {الملاحظة}» — للطرفين.
-  const parties = [
-    {
-      identityId: booking.requesterIdentityId,
-      type: "dv2_o_admin_decision" as const,
-      path: `/v2/bookings/${bookingId}`,
-    },
-    {
-      identityId: booking.driverIdentityId,
-      type: "dv2_d_admin_decision" as const,
-      path: driverBookingTarget(bookingId),
-    },
-  ];
-  for (const party of parties) {
-    await notifyDeliveryV2(
-      db,
-      {
-        identityId: party.identityId,
-        type: party.type,
-        targetPath: party.path,
-        payload: {
-          bookingNo: booking.bookingNo,
-          note: trimmed,
-          driver: booking.driverName,
-          project: booking.projectName,
-        },
-        idempotencyKey: `dv2_rating_decision:${party.type}:${bookingId}`,
-      },
+  /* M-20 (أمر 26/12/2026): قرار الإدارة على اعتراض التقييم — القضية والتقييم والسجل والإشعاران داخل معاملة واحدة. */
+  return withDbTransaction(db, async tx => {
+    const caseRow = await tx
+      .prepare(
+        "SELECT id, booking_id FROM delivery_admin_case WHERE id = ? AND kind = 'rating_objection' AND resolved_at IS NULL",
+      )
+      .bind(caseId)
+      .first<Record<string, unknown>>();
+    if (caseRow === null) throw new HttpError(404, "not_found", { reason: "case_not_found" });
+    const bookingId = rowString(caseRow, "booking_id");
+    const booking = await loadExecutionBooking(tx, bookingId);
+    const trimmed = note.trim();
+    // «ملاحظة للطرفين» إلزامية (A-10) — تصل الطرفين في الإشعار (§12.2/12.3).
+    if (trimmed.length < 3 || trimmed.length > 300) {
+      throw new HttpError(400, "bad_request", { field: "note" });
+    }
+    const ratingRow = await tx
+      .prepare(
+        "SELECT stars FROM delivery_rating WHERE booking_id = ? AND objection_at IS NOT NULL AND objection_resolved_at IS NULL",
+      )
+      .bind(bookingId)
+      .first<Record<string, unknown>>();
+    if (ratingRow === null) {
+      throw new HttpError(409, "wrong_state", { reason: "objection_already_resolved" });
+    }
+    const removed = decision === "remove";
+    await tx
+      .prepare(
+        "UPDATE delivery_rating SET objection_resolved_at = ?, objection_removed = ?, objection_note = ? " +
+          "WHERE booking_id = ? AND objection_resolved_at IS NULL",
+      )
+      // postgres.js: عمود BOOLEAN لا يقبل ربط الرقم (الرقم 1 يُكتب false بصمت
+      // — أثبته تحقيق 08/12/2026)؛ القيمة المنطقية الحرفية هي الصحيحة،
+      // والقراءة في rating.ts/adminCases.ts/driverAdminDrivers.ts تتوقع true.
+      .bind(now, removed, trimmed, bookingId)
+      .run();
+    await tx
+      .prepare(
+        "UPDATE delivery_admin_case SET resolved_at = ?, resolved_by_identity_id = ?, resolution_note = ?, counted_on = 'none' WHERE id = ? AND resolved_at IS NULL",
+      )
+      .bind(now, adminIdentityId, trimmed, caseId)
+      .run();
+    await bookingEvent(
+      tx,
+      bookingId,
+      "admin",
+      adminIdentityId,
+      "admin_rating_objection_decided",
+      "rating",
+      { decision, note: trimmed, stars: rowNumber(ratingRow, "stars") },
       now,
     );
-  }
-  /* أ.7: الملاحظة المتحقق منها تعود للسجل الدائم؛ الاستجابة تفككها. */
-  return { bookingNo: booking.bookingNo, removed, note: trimmed };
+    // §12.2/12.3: «قرار الإدارة على الحجز مع {الطرف}: {الملاحظة}» — للطرفين.
+    const parties = [
+      {
+        identityId: booking.requesterIdentityId,
+        type: "dv2_o_admin_decision" as const,
+        path: `/v2/bookings/${bookingId}`,
+      },
+      {
+        identityId: booking.driverIdentityId,
+        type: "dv2_d_admin_decision" as const,
+        path: driverBookingTarget(bookingId),
+      },
+    ];
+    for (const party of parties) {
+      await notifyDeliveryV2(
+        tx,
+        {
+          identityId: party.identityId,
+          type: party.type,
+          targetPath: party.path,
+          payload: {
+            bookingNo: booking.bookingNo,
+            note: trimmed,
+            driver: booking.driverName,
+            project: booking.projectName,
+          },
+          idempotencyKey: `dv2_rating_decision:${party.type}:${bookingId}`,
+        },
+        now,
+      );
+    }
+    /* أ.7: الملاحظة المتحقق منها تعود للسجل الدائم؛ الاستجابة تفككها. */
+    return { bookingNo: booking.bookingNo, removed, note: trimmed };
+  });
 }
 
 /* ─── ورقة «أغلق البلاغ» (داخلية — لا تصل أحداً) ──────────────────────── */

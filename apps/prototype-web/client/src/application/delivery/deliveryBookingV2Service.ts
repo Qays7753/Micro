@@ -410,6 +410,23 @@ export async function fetchDriverRequests(): Promise<{
   return apiFetch("/api/delivery-v2/driver/requests");
 }
 
+/** M-10 (أمر 26/12/2026): رئيسية واجهة السائق عند الفتح — «الطلبات» إن وُجد
+ * طلب جديد لم يُرد عليه، وإلا «عملي» [المواصفة 9.0 «الفتح»]؛ والموقوف
+ * يكمل ما معه (M-38) فالقاعدة نفسها، ومن لم يُقبل بعد فرئيسيته صفحة
+ * حالته (لا شريط له أصلاً — «اعرض الشريط للسائق المعتمد فقط»). فشل قراءة
+ * الطلبات يعيد «الطلبات» الصادقة (الشريط الظاهر من هناك يوصل البقية). */
+export async function driverSurfaceHome(driverStatus: string): Promise<string> {
+  if (driverStatus !== "approved" && driverStatus !== "suspended_new") {
+    return "/v2/driver/status";
+  }
+  try {
+    const view = await fetchDriverRequests();
+    return view.newRequests.length > 0 ? "/v2/driver/requests" : "/v2/driver/work";
+  } catch {
+    return "/v2/driver/requests";
+  }
+}
+
 export async function fetchDriverRequestDetail(bookingId: string): Promise<{ booking: BookingDetail }> {
   return apiFetch<{ booking: BookingDetail }>(`/api/delivery-v2/driver/requests/${bookingId}`);
 }

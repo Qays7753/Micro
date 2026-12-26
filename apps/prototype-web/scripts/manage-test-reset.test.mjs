@@ -192,8 +192,8 @@ async function seedAccount(tag) {
   expect(prior.status).toBe(200);
 
   // absence_event: آخر عملية قبل ٢٠ يومًا (فجوة تتجاوز عتبة الـ١٤) ثم الفحص
-  await withSql(sql =>
-    sql`UPDATE operation SET created_at = now() - interval '20 days' WHERE project_id = ${projectId}`,
+  await withSql(
+    sql => sql`UPDATE operation SET created_at = now() - interval '20 days' WHERE project_id = ${projectId}`,
   );
   const absence = await apiPost(worker, cookie, "/api/manage-v2/absence-detect", {
     requestId: `h2-${crypto.randomUUID()}`,
@@ -269,7 +269,9 @@ describe("H2 — سكربت مسح بيانات مانج للتجربة (manage-
     // النسخة الاحتياطية: ظرف §14.6 صادق كتب قبل المسح (export-first)
     const backup = JSON.parse(readFileSync(result.projects[0].backupPath, "utf8"));
     expect(backup.format).toBe("micro-manage-export");
-    expect(backup.version).toBe(2);
+    /* M-30 (أمر 26/12/2026): النسخة 3 — عائلتا مواعيد الدفع دخلتا المظروف
+     * (كان الثابت الحرفي 2 قبل دخولهما). */
+    expect(backup.version).toBe(3);
     expect(backup.digest).toMatch(/^[0-9a-f]{64}$/);
     expect(backup.project.id).toBe(target.projectId);
     expect(backup.operations.length).toBeGreaterThan(0);

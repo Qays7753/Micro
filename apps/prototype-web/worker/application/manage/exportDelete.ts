@@ -26,10 +26,16 @@
 import type postgres from "postgres";
 
 export const MANAGE_EXPORT_FORMAT = "micro-manage-export";
-export const MANAGE_EXPORT_VERSION = 2;
+/* M-30 (أمر حماية البيانات 26/12/2026): جدولا مواعيد الدفع من الترحيل 0040
+ * يدخلان المظروف — والنسخة ترتفع إلى 3: النسخة 2 لم تكن تحملهما، فالخادم
+ * والاستيراد يرفضان المظروف القديم صراحة (نفس عقد M2.13: لا قارئ للقديم
+ * في المسار الجديد). */
+export const MANAGE_EXPORT_VERSION = 3;
 
-/** The §3 tables in the envelope (a stable, documented family order). */
-const MANAGE_DATA_TABLES = [
+/** The §3 tables in the envelope (a stable, documented family order) —
+ * M-30: payment_schedule وpayment_occurrence (0040) أُضيفا آخر القائمة
+ * (ترتيب تسلسل موثّق جديد فوق ترتيب v2 المستقر). */
+export const MANAGE_DATA_TABLES = [
   "box",
   "product",
   "product_component",
@@ -43,6 +49,8 @@ const MANAGE_DATA_TABLES = [
   "reconciliation",
   "reconciliation_box",
   "manage_v2_idempotency",
+  "payment_schedule",
+  "payment_occurrence",
 ] as const;
 
 /** The two append-only guards by name (M2.1's migration). */
@@ -59,8 +67,11 @@ const APPEND_ONLY_TRIGGERS = [
  * mark with FK (operation.box_id/sale_id/balance_line_id/…, sale_line.
  * product_id, balance_line.sale_id, ledger_entry.reverses_entry_id,
  * ledger_posting.ref_id) are plain references with no constraint, so they
- * impose no order. */
-const MANAGE_DELETE_ORDER = [
+ * impose no order. M-30: payment_occurrence أولاً (يشير إلى operation
+ * وpayment_schedule)، وpayment_schedule قبل project — نفس قاعدة الأبناء
+ * قبل الآباء.) */
+export const MANAGE_DELETE_ORDER = [
+  "payment_occurrence",
   "reconciliation_box",
   "ledger_posting",
   "ledger_entry",
@@ -74,6 +85,7 @@ const MANAGE_DELETE_ORDER = [
   "product_component",
   "product",
   "box",
+  "payment_schedule",
   "project",
 ] as const;
 
@@ -97,6 +109,9 @@ export interface ManageExportEnvelope {
   reconciliations: Array<Record<string, unknown>>;
   reconciliationBoxes: Array<Record<string, unknown>>;
   idempotency: Array<Record<string, unknown>>;
+  /* M-30: عائلتا مواعيد الدفع (0040) داخل المظروف. */
+  paymentSchedules: Array<Record<string, unknown>>;
+  paymentOccurrences: Array<Record<string, unknown>>;
 }
 
 /** The envelope's family key per table (camelCase plural). */
@@ -114,6 +129,8 @@ const FAMILY_KEYS: Record<(typeof MANAGE_DATA_TABLES)[number], keyof ManageExpor
   reconciliation: "reconciliations",
   reconciliation_box: "reconciliationBoxes",
   manage_v2_idempotency: "idempotency",
+  payment_schedule: "paymentSchedules",
+  payment_occurrence: "paymentOccurrences",
 };
 
 /** SHA-256 hex of a UTF-8 serialization. */
@@ -222,6 +239,8 @@ export async function exportManageProject(
       reconciliations: families.reconciliation!,
       reconciliationBoxes: families.reconciliation_box!,
       idempotency: families.manage_v2_idempotency!,
+      paymentSchedules: families.payment_schedule!,
+      paymentOccurrences: families.payment_occurrence!,
     } as ManageExportEnvelope;
     return { envelope, digest };
   });
@@ -245,6 +264,58 @@ export interface ManageDeleteOptions {
 }
 
 /**
+ * The deletion's body over an OPEN transaction — M-31: جسم deleteManageProject
+ * نفسه دون أن يفتح المعاملة، ليستدعيه حذف الحساب داخل معاملته الكلية
+ * (الخطوات الثلاث معاملة واحدة: أي فشل يتراجع بالكامل). الغلاف
+ * deleteManageProject تحت العالم الجديد.
+ */
+export async function deleteManageProjectInTransaction(
+  tx: postgres.TransactionSql,
+  projectId: string,
+  options: ManageDeleteOptions = {},
+): Promise<ManageDeleteResult> {
+  const locked = await tx`SELECT * FROM project WHERE id = ${projectId} FOR UPDATE`;
+  const project = locked[0] as Record<string, unknown> | undefined;
+  if (project === undefined) {
+    throw new Error("project_already_deleted: no such manage project");
+  }
+  // SRV-07: the export-first check runs UNDER the row lock, inside this
+  // transaction — the state the digest describes is the exact state the
+  // transaction deletes (no gap between check and delete).
+  if (options.expectedDigest !== undefined) {
+    const families = await readProjectSnapshot(tx, projectId);
+    const digest = await digestSnapshot(project, families);
+    if (digest !== options.expectedDigest) {
+      throw new Error(
+        "export_digest_mismatch: the project changed since the exported digest — export again, then delete",
+      );
+    }
+  }
+  // The one internal path allowed past the append-only guards (§14.6 +
+  // the M2.1-documented forward path) — disarmed inside this transaction
+  // only, re-armed before the commit.
+  for (const guard of APPEND_ONLY_TRIGGERS) {
+    await tx.unsafe(`ALTER TABLE ${guard.table} DISABLE TRIGGER ${guard.trigger}`);
+  }
+  const deleted: Record<string, number> = {};
+  // Children first (the FK-safe order above); the project row last.
+  for (const table of MANAGE_DELETE_ORDER) {
+    const result =
+      table === "project"
+        ? await tx`DELETE FROM project WHERE id = ${projectId}`
+        : await tx.unsafe(`DELETE FROM ${table} WHERE project_id = $1`, [projectId]);
+    deleted[table] = result.count;
+    if (options.injectFailureAfterFirstTable === true) {
+      throw new Error("M2.12 injected failure after the first table — the deletion must roll back");
+    }
+  }
+  for (const guard of APPEND_ONLY_TRIGGERS) {
+    await tx.unsafe(`ALTER TABLE ${guard.table} ENABLE TRIGGER ${guard.trigger}`);
+  }
+  return { deleted };
+}
+
+/**
  * Delete ALL data of one Manage project (§14.6) — the only path allowed to
  * delete ledger rows. ONE transaction: lock the project row FOR UPDATE
  * (a concurrent deletion loses and gets project_already_deleted), disable
@@ -258,45 +329,5 @@ export async function deleteManageProject(
   projectId: string,
   options: ManageDeleteOptions = {},
 ): Promise<ManageDeleteResult> {
-  return sql.begin(async tx => {
-    const locked = await tx`SELECT * FROM project WHERE id = ${projectId} FOR UPDATE`;
-    const project = locked[0] as Record<string, unknown> | undefined;
-    if (project === undefined) {
-      throw new Error("project_already_deleted: no such manage project");
-    }
-    // SRV-07: the export-first check runs UNDER the row lock, inside this
-    // transaction — the state the digest describes is the exact state the
-    // transaction deletes (no gap between check and delete).
-    if (options.expectedDigest !== undefined) {
-      const families = await readProjectSnapshot(tx, projectId);
-      const digest = await digestSnapshot(project, families);
-      if (digest !== options.expectedDigest) {
-        throw new Error(
-          "export_digest_mismatch: the project changed since the exported digest — export again, then delete",
-        );
-      }
-    }
-    // The one internal path allowed past the append-only guards (§14.6 +
-    // the M2.1-documented forward path) — disarmed inside this transaction
-    // only, re-armed before the commit.
-    for (const guard of APPEND_ONLY_TRIGGERS) {
-      await tx.unsafe(`ALTER TABLE ${guard.table} DISABLE TRIGGER ${guard.trigger}`);
-    }
-    const deleted: Record<string, number> = {};
-    // Children first (the FK-safe order above); the project row last.
-    for (const table of MANAGE_DELETE_ORDER) {
-      const result =
-        table === "project"
-          ? await tx`DELETE FROM project WHERE id = ${projectId}`
-          : await tx.unsafe(`DELETE FROM ${table} WHERE project_id = $1`, [projectId]);
-      deleted[table] = result.count;
-      if (options.injectFailureAfterFirstTable === true) {
-        throw new Error("M2.12 injected failure after the first table — the deletion must roll back");
-      }
-    }
-    for (const guard of APPEND_ONLY_TRIGGERS) {
-      await tx.unsafe(`ALTER TABLE ${guard.table} ENABLE TRIGGER ${guard.trigger}`);
-    }
-    return { deleted };
-  });
+  return sql.begin(tx => deleteManageProjectInTransaction(tx, projectId, options));
 }

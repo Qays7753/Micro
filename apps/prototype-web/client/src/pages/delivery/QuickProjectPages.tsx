@@ -1,18 +1,16 @@
 /**
- * V-04 «مشروع جديد بسرعة» + A-15 «إيقاف حجز التوصيل للمشروع»
- * (خطة التسليم 3ب — المواصفة §7/V-04 و§10/ر-أ7): مشروع بحقل واحد ثم
- * نموذج الحجز للسائق نفسه، وإيقاف/إعادة حجز التوصيل للمشروع للإدارة
- * (الأثر: إلغاء المفتوح وإبقاء المؤكد — ر-ص12). §0.1: المنطق الآن.
+ * V-04 «مشروع جديد بسرعة» + V-03 «بوابة الدخول» (خطة التسليم 3ب —
+ * المواصفة §7/V-04): مشروع بحقل واحد ثم نموذج الحجز للسائق نفسه.
+ * A-15 «إيقاف حجز التوصيل» انتقل (M-17، أمر 26/12/2026) إلى شاشة المشروع
+ * الإدارية نفسها (AdminProjectPage) بجانب «إعادة التوصيل» — هذه الشاشة
+ * القديمة كانت تطلب «مشاريعي» (مشاريع المدير نفسه!) فتكون فارغة دائماً
+ * لأن المدير لا يملك مشاريع، فحُذفت مع مساريها. §0.1: المنطق الآن.
  */
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { Button, EmptyState, Notice } from "@/components/primitives";
-import { t, tf } from "@/application/delivery/strings";
-import {
-  createDeliveryV2Project,
-  fetchDeliveryV2Projects,
-  suspendProjectDeliveryApi,
-} from "@/application/delivery";
+import { Button, Notice } from "@/components/primitives";
+import { t } from "@/application/delivery/strings";
+import { createDeliveryV2Project, fetchDeliveryV2Projects } from "@/application/delivery";
 
 export function QuickProjectPage() {
   const [, navigate] = useLocation();
@@ -48,68 +46,6 @@ export function QuickProjectPage() {
       {error !== null ? <Notice tone="error">{error}</Notice> : null}
       <Button block data-testid="v04-create" disabled={busy} onClick={create}>
         {t("v04.create")}
-      </Button>
-    </section>
-  );
-}
-
-export function AdminProjectSuspendPage() {
-  const [projects, setProjects] = useState<Awaited<ReturnType<typeof fetchDeliveryV2Projects>> | null>(null);
-  const [selected, setSelected] = useState<string>("");
-  const [reason, setReason] = useState("");
-  const [done, setDone] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchDeliveryV2Projects()
-      .then(result => setProjects(result))
-      .catch(() => setProjects(null));
-  }, []);
-
-  if (projects === null) {
-    return (
-      <section className="micro-dl-page">
-        <EmptyState title={t("v2.error.title")} />
-      </section>
-    );
-  }
-
-  const suspend = () => {
-    if (selected.length === 0 || reason.trim().length < 3) return;
-    void suspendProjectDeliveryApi(selected, reason).then(impact => {
-      setDone(tf("a15.cancelled_n", { N: String(impact.cancelledOpenRequests) }));
-    });
-  };
-
-  return (
-    <section className="micro-dl-page" data-testid="a15-suspend">
-      <h1 className="micro-dl-page-title">{t("a15.title")}</h1>
-      <label className="micro-dl-field">
-        <span>{t("o01.results")}</span>
-        <select data-testid="a15-project" value={selected} onChange={e => setSelected(e.target.value)}>
-          <option value="">—</option>
-          {projects.map(project => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="micro-dl-field">
-        <span>{t("a15.reason")}</span>
-        <input data-testid="a15-reason" value={reason} onChange={e => setReason(e.target.value)} />
-      </label>
-      {done !== null ? (
-        <Notice tone="info" data-testid="a15-done">
-          {done}
-        </Notice>
-      ) : null}
-      <Button
-        block
-        data-testid="a15-suspend-btn"
-        disabled={selected.length === 0 || reason.trim().length < 3}
-        onClick={suspend}
-      >
-        {t("a15.suspend")}
       </Button>
     </section>
   );

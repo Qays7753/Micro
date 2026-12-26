@@ -19,6 +19,10 @@ export const DL_STRING_KEYS = [
   "v2.loading", // 6.6 (SYS-46): نص مكوّن التحميل الواحد
   "v2.error.title",
   "v2.error.action",
+  /* M-19 (أمر حماية البيانات والتوصيل 26/12/2026): نص سباق الحجز —
+   * فعل متزامن آخر غيّر الحجز قبل فعل المستخدم؛ الرسالة بعد إعادة تحميل
+   * الحجز (راجع حالته الآن). */
+  "v2.conflict.reload",
   // §6 — G-03 الإشعارات
   "g03.title",
   "g03.empty",
@@ -846,6 +850,9 @@ export const DL_STRING_KEYS = [
   "prop.reject_body",
   "prop.fare_hint",
   "prop.change_return",
+  /* ق9 (أمر 26/12/2026): نص الزر الأول في صفحة الحجز (المواصفة G-09). */
+  "g09.cancel_request",
+  "g09.cancel_booking",
   "g09.cancel_request_title",
   "g09.cancel_request_body",
   "g09.cancel_request_yes",
@@ -931,6 +938,10 @@ export const DL_STRING_KEYS = [
   "a15.restored",
   "a15.restore_reason",
   "a15.cancelled_n",
+  /* M-17 (أمر 26/12/2026): خطوة تأكيد الإيقاف داخل شاشة المشروع الإدارية. */
+  "a15.suspend_confirm_title",
+  "a15.suspend_confirm_body",
+  "a15.suspend_confirm_yes",
   "bk.money",
   "bk.pickup_at",
   "bk.until",

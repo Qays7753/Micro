@@ -32,6 +32,10 @@ import { localDiagnostics } from "@/application/diagnostics";
 /* 4ج — شرط الإطلاق: وجه الخادم لبوابة «ابدأ من جديد» (تصدير بيانات
  * مانج الخادمية ثم مسحها) — نفس باب الشبكة، بلا أي كتابة محلية. */
 import { exportAccountMange, resetAccountMange } from "@/application/network";
+/* M-32 (أمر حماية البيانات والتوصيل 26/12/2026): زر مستقل «نزّل نسخة من
+ * بيانات مشروعك» في قسم البيانات — قراءة خادمية صرفة تُظهر الزر فقط لمن
+ * له مشروع مانج على الخادم (fetchManageProject: 404 = لا مشروع). */
+import { fetchManageProject } from "@/application/manage/api";
 
 import { SettingsDataProtectionSection } from "@/components/settings/SettingsDataProtectionSection";
 import {
@@ -157,6 +161,26 @@ export default function SettingsPage() {
    * (null = لا مشروع مانج على الخادم فالمسح محلي فقط)، ويقفل مسح الخادم
    * على الحالة نفسها التي رآها المستخدم (هضم مُتحقق داخل معاملة الحذف). */
   const [mangeResetDigest, setMangeResetDigest] = useState<string | null>(null);
+  /* M-32: هل للجلسة مشروع مانج على الخادم؟ unknown = لم يُحسم بعد أو بلا
+   * اتصال — الزر لا يظهر إلا لمن له مشروع فعلاً (القراءة عند فتح الصفحة).
+   * لا تخزين محلي هنا (قراءة شبكة صرفة كما هي). */
+  const [serverManageProject, setServerManageProject] = useState<"unknown" | "yes" | "no">("unknown");
+  useEffect(() => {
+    let active = true;
+    setServerManageProject("unknown");
+    fetchManageProject()
+      .then(() => {
+        if (active) setServerManageProject("yes");
+      })
+      .catch(() => {
+        /* 404 = لا مشروع مانج؛ 401 = غير موثق؛ الفشل الشبكي كذلك — كلها
+         * «لا زر» بلا رسالة (القراءة استطلاعية خلف الصفحة لا فعل مستخدم). */
+        if (active) setServerManageProject("no");
+      });
+    return () => {
+      active = false;
+    };
+  }, [dataVersion]);
   useEffect(() => {
     let active = true;
     void preferences.readBrowserPersistence().then(value => {
@@ -454,6 +478,44 @@ export default function SettingsPage() {
        * الأصالة أمام طرف ثالث (لا توقيع بمفتاح مستقل في هذا الإصدار). */
       "النسخة جاهزة ومُتحقق منها — احفظها بمكان آمن، فيها كل أرقامك. البصمة داخل الملف تكشف التلف العرضي عند النقل أو التخزين فقط، ولا تثبت أصالة الملف أمام طرف آخر — لا توقيعًا رقميًّا في هذا الإصدار. لو ضاع الجهاز تضيع معه؛ لا سحابة في هذا الإصدار.",
     );
+  }
+
+  /* M-32 (أمر حماية البيانات 26/12/2026): زر مستقل «نزّل نسخة من بيانات
+   * مشروعك» — تصدير الخادم الموجود (exportAccountMange) بلا مسح وبلا أي
+   * خطوة بعده؛ بيانات المستخدم وجلسته كما هي. الفشل (بلا إنترنت) يُظهر
+   * رسالة ولا يُنزّل ملفاً فارغاً (لا Blob قبل نجاح الرد). */
+  async function downloadManageServerCopy() {
+    setNotice(null);
+    try {
+      const serverExport = await exportAccountMange();
+      if (!serverExport.exists || serverExport.digest === undefined) {
+        setStorageNotice("error", "لا توجد بيانات مانج على الخادم لهذا الحساب — لا ملف للتنزيل.");
+        return;
+      }
+      const envelope = serverExport.envelope ?? {};
+      const exportedAt =
+        typeof envelope["exportedAt"] === "string" ? (envelope["exportedAt"] as string) : null;
+      const serverBlob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json" });
+      const serverUrl = URL.createObjectURL(serverBlob);
+      const serverLink = document.createElement("a");
+      serverLink.href = serverUrl;
+      serverLink.download = `micro-manage-server-${
+        (exportedAt !== null ? businessDateFromTimestamp(exportedAt) : null) ??
+        businessDateFromTimestamp(new Date().toISOString())
+      }.json`;
+      serverLink.click();
+      /* S5-11: الإبطال مؤجل — الإبطال الفوري المتزامن قد يجهض التنزيل في WebKit. */
+      globalThis.setTimeout(() => URL.revokeObjectURL(serverUrl), 30_000);
+      setStorageNotice(
+        "completion",
+        "نُزّلت نسخة بيانات مشروعك من الخادم — بياناتك وجلستك كما هي، ولا يمكن استعادتها داخل Micro.",
+      );
+    } catch {
+      setStorageNotice(
+        "error",
+        "تعذر تنزيل نسخة بيانات مشروعك من الخادم الآن — تحقق من اتصالك وأعد المحاولة. بياناتك كما هي ولم يُنزّل أي ملف.",
+      );
+    }
   }
 
   /* ٥.٧: بوابة «ابدأ من جديد» — لا تصفير قبل نسخة مُتحقق منها، ولا استمرار إن فشل التصدير. */
@@ -870,6 +932,8 @@ export default function SettingsPage() {
               notice={notice}
               copyDiagnosticReport={copyDiagnosticReport}
               exportLocal={exportLocal}
+              hasServerManageProject={serverManageProject === "yes"}
+              downloadManageServerCopy={() => void downloadManageServerCopy()}
               startResetFlow={startResetFlow}
               chooseImport={chooseImport}
               confirmReset={confirmReset}

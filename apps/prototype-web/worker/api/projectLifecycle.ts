@@ -121,6 +121,9 @@ export async function exportProject(ctx: RouteContext, auth: AuthenticatedContex
           operations: envelope.operations.length,
           entries: envelope.entries.length,
           postings: envelope.postings.length,
+          /* M-30: عائلتا مواعيد الدفع داخل العد الصادق للرد. */
+          paymentSchedules: envelope.paymentSchedules.length,
+          paymentOccurrences: envelope.paymentOccurrences.length,
         },
         data: {
           project: envelope.project,
@@ -137,6 +140,10 @@ export async function exportProject(ctx: RouteContext, auth: AuthenticatedContex
           reconciliations: envelope.reconciliations,
           reconciliationBoxes: envelope.reconciliationBoxes,
           idempotency: envelope.idempotency,
+          /* M-30: جدولا مواعيد الدفع (0040) داخل مادة النقل — بدونهما
+           * يرفض الاستيراد المظروف كمعطوب (الهضم يمر على العائلات كلها). */
+          paymentSchedules: envelope.paymentSchedules,
+          paymentOccurrences: envelope.paymentOccurrences,
         },
       });
     } catch (error) {

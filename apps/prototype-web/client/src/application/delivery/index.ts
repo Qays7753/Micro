@@ -107,6 +107,8 @@ export {
   cancelBooking,
   fetchDriverRequests as fetchDeliveryV2DriverRequests,
   fetchDriverRequestDetail,
+  /* M-10 (أمر 26/12/2026): رئيسية واجهة السائق عند الفتح. */
+  driverSurfaceHome,
   driverApproveRequest,
   driverApologizeRequest,
   fetchDriverWork,

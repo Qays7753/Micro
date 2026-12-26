@@ -582,7 +582,9 @@ describe("G01 role lifecycle: driver removal — «لا يُزال دوره وع
     const remove = await apiPost(worker, driver.cookie, "/api/account/roles/driver/remove", {});
     expect(remove.status).toBe(409);
     const body = (await remove.json()) as { error: { details: { reason: string } } };
-    expect(body.error.details.reason).toBe("ongoing_booking_present");
+    /* تحديث موثّق (M-14، أمر 26/12/2026): الرمز صار driver_has_live_booking
+     * (برسالة تُعرض للسائق) — الحالات السبع الحية كلها تمنع الآن لا ثلاث. */
+    expect(body.error.details.reason).toBe("driver_has_live_booking");
     const db = await rawDb(worker);
     const profile = await db
       .prepare("SELECT status FROM driver_profile WHERE id = ?")
