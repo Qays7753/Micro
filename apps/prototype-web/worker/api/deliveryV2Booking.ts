@@ -69,7 +69,10 @@ import {
   readProjectDeliveryState,
 } from "../application/delivery/bookingViews.ts";
 import { findOwnProject, listProjects } from "../application/delivery/projects.ts";
-import { requireDriverProfileId } from "../application/delivery/driverStateViews.ts";
+import {
+  requireDriverProfileId,
+  requireExecutionDriverProfileId,
+} from "../application/delivery/driverStateViews.ts";
 import { JORDAN_GOVERNORATES_LIST } from "../application/delivery/driverValidation.ts";
 
 const ROUTE_DAYS = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"] as const;
@@ -559,7 +562,8 @@ async function getDriverRequests(ctx: RouteContext, auth: AuthenticatedContext):
 }
 
 async function getDriverRequestDetail(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
+  /* M-38: تفاصيل الحجز لأوراق العمل القائم — الموقوف يراها ليكمل ما معه. */
+  const driverProfileId = await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId);
   const detail = await getBookingDetail(ctx.env.DB, pathId(ctx, "bookingId"), {
     kind: "driver",
     driverProfileId,
@@ -617,7 +621,8 @@ async function postDriverApologize(ctx: RouteContext, auth: AuthenticatedContext
 }
 
 async function getDriverWork(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const driverProfileId = await requireDriverProfileId(ctx.env.DB, auth.identityId);
+  /* M-38: قراءة «عملي» لأوراق العمل القائم — الموقوف يقرؤها ليكمل ما معه. */
+  const driverProfileId = await requireExecutionDriverProfileId(ctx.env.DB, auth.identityId);
   const rows = await listDriverWork(ctx.env.DB, driverProfileId);
   return jsonResponse({ work: rows });
 }

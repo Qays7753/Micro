@@ -350,11 +350,33 @@ export async function loadPendingChange(
   };
 }
 
+/** M-14 (أمر حماية البيانات والتوصيل 26/12/2026): الحجز «الحي» بمعناه
+ * الأوسع — كل حالة غير نهائية (المنتهية: completed, not_completed,
+ * cancelled, driver_declined, expired): إزالة دور السائق وحذف الحساب
+ * كلاهما يحرس بها (كانت إزالة الدور تحرس الثلاث الأولى فقط فيفوز
+ * السائق بإزالة دوره والغرض أو المال معه). */
+export const LIVE_BOOKING_STATUSES_SQL =
+  "('awaiting_driver','awaiting_price_approval','confirmed','with_driver','delivery_failed','delivered','with_admin')" as const;
+
 /** «السائق المعتمد فقط» — the guard every self-service write applies
  * before touching a driver_profile row. */
 export async function requireDriverProfileId(db: Db, identityId: string): Promise<string> {
   const row = await loadDriverRow(db, identityId);
   if (row === null || row.status !== "approved") {
+    throw new HttpError(403, "forbidden", { reason: "driver_not_approved" });
+  }
+  return row.id;
+}
+
+/** M-38 (أمر حماية البيانات والتوصيل 26/12/2026): «السائق الموقوف يكمل
+ * ما معه» (المواصفة 1147/1264) — حارس أوراق تنفيذ السائق وقراءات عمله
+ * وتفاصيل حجوزه حصراً: يقبل approved و suspended_new (عملٌ قائم فقط لا
+ * قبول جديد). كل ما عداها (القبول والاقتراح والدليل وتعديل الملف)
+ * يبقى على approved عبر requireDriverProfileId؛ ومن أُزيل دوره أو رُفض
+ * ممنوع من كل شيء (ليس في المجموعة). */
+export async function requireExecutionDriverProfileId(db: Db, identityId: string): Promise<string> {
+  const row = await loadDriverRow(db, identityId);
+  if (row === null || (row.status !== "approved" && row.status !== "suspended_new")) {
     throw new HttpError(403, "forbidden", { reason: "driver_not_approved" });
   }
   return row.id;

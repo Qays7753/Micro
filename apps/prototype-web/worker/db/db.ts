@@ -93,6 +93,30 @@ export function rawSqlOf(env: { DB: PgDatabaseBinding | Db }): postgres.Sql {
   throw new Error("rawSqlOf expects a PostgreSQL-backed Db");
 }
 
+/**
+ * M-19/M-31 (أمر حماية البيانات والتوصيل 26/12/2026): معاملة تفاعلية باسم
+ * صريح لما فوقها — تفتح معاملة على العميل نفسه (sqlClient().begin عبر
+ * Db.begin — سوق-7 نفسها) وتعطي الجسم Db جديداً مبنياً على المعاملة،
+ * فتعمل الدوال الموجودة (bookingEvent وnotifyDeliveryV2 وdropOpenProposal
+ * وأخواتها) داخلها بلا تغيير. فشل الجسم يرجع المعاملة كلها.
+ *
+ * لا تستدعِ `batch` داخلها: batch يفتح معاملة جديدة بنفسه — استخدم
+ * العبارات المتسلسلة على الـDb المعطاة.
+ */
+export function withDbTransaction<T>(db: Db, fn: (tx: Db) => Promise<T>): Promise<T> {
+  return db.begin(fn);
+}
+
+/**
+ * M-31: العميل الخام خلف Db معاملة تفاعلية (PgDb فوق المعاملة ترجع
+ * TransactionSql نفسها) — لوحدة تمتلك جسمها على postgres.js الصريح
+ * (deleteManageProjectInTransaction ونظراؤها) داخل withDbTransaction.
+ */
+export function sqlOf(db: Db): postgres.Sql {
+  if (db instanceof PgDb) return db.sqlClient();
+  throw new Error("sqlOf expects a PostgreSQL-backed Db");
+}
+
 /** Env with the raw `DB` binding resolved into a request-scoped `Db`. */
 export type RuntimeEnv<T extends { DB: PgDatabaseBinding | Db }> = Omit<T, "DB"> & { DB: Db };
 

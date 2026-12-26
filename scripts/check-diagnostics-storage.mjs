@@ -139,6 +139,16 @@ export const REGISTERED_ENTRIES = [
     file: path.join(CLIENT_SRC, "application", "session", "accountIdentityTransition.ts"),
     reason: "علامة آخر حساب داخل على هذا الهاتف — خ3 من المرحلة 1-أ (أمر المالك 25/12/2026، DOC-047)",
   },
+  /* أمر حماية البيانات والتوصيل 26/12/2026 (M-11 — delivery-part1، DOC-053):
+   * المدخل الحادي عشر — آخر اختيار «الواجهة النشطة» (owner أو driver) على
+   * هذا الهاتف: قيمة عرض واحدة تُقرأ عند كل فتح وتتحقق مقابل الجلسة،
+   * وتُحفظ عند التبديل (G-04: يتذكرها التطبيق)، وتُمسح عند الخروج الناجح
+   * داخل دورة مسح نسخ بيانات الحساب (خ2). قراءة وكتابة وremoveItem مباشرة
+   * بنمط علامة آخر حساب نفسه (R11-W1A-NF-001) — بلا تصدير للقيمة أبداً. */
+  {
+    file: path.join(CLIENT_SRC, "application", "session", "activeSurface.ts"),
+    reason: "آخر اختيار الواجهة النشطة على هذا الهاتف — M-11 من أمر حماية البيانات والتوصيل (أمر المالك 26/12/2026، DOC-053)",
+  },
 ];
 
 function listClientSourceFiles(repoRoot) {

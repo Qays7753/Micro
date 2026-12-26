@@ -53,9 +53,9 @@ const AdminProfileChangePage = lazy(() =>
 const AdminDriversPage = lazy(() => import("@/pages/delivery/AdminDriversPage"));
 const AdminDriverLogPage = lazy(() => import("@/pages/delivery/AdminDriverLogPage"));
 const AdminSuspendDriverPage = lazy(() => import("@/pages/delivery/AdminSuspendDriverPage"));
-const AdminProjectSuspendPage = lazy(() =>
-  import("@/pages/delivery/QuickProjectPages").then(m => ({ default: m.AdminProjectSuspendPage })),
-);
+/* M-17 (أمر 26/12/2026): AdminProjectSuspendPage حُذفت — الإيقاف صار
+ * داخل AdminProjectPage بجانب «إعادة التوصيل» (الشاشة القديمة كانت
+ * تسرد مشاريع المدير نفسه فارغةً دائماً). */
 const AdminDeliveryCasesPage = lazy(() => import("@/pages/delivery/AdminDeliveryCasesPage"));
 const AdminCaseDetailPage = lazy(() =>
   import("@/pages/delivery/AdminCaseDetailPage").then(m => ({ default: m.AdminCaseDetailPage })),
@@ -130,10 +130,8 @@ export function AdminRouter() {
           <Route path="/admin/delivery/drivers/:id/suspend">
             <SessionedAdminSuspendDriverPage />
           </Route>
-          <Route
-            path="/admin/delivery/projects/suspend"
-            component={requireSession(AdminProjectSuspendPage)}
-          />
+          {/* M-17 (أمر 26/12/2026): مسار إيقاف المشروع المستقل حُذف — الإيقاف
+           * داخل صفحة المشروع /admin/delivery/projects/:projectId نفسها. */}
           <Route path="/admin/delivery/cases" component={requireSession(AdminDeliveryCasesPage)} />
           <Route path="/admin/delivery/cases/:caseId">
             <SessionedAdminCaseDetailPage />

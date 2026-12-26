@@ -268,25 +268,31 @@ export async function createPersonalWorkspace(
   }
   const workspaceId = `ws_${randomToken(16)}`;
   try {
-    await db
-      .prepare(
-        "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES (?, ?, ?, 1, 1, ?, ?)",
-      )
-      .bind(workspaceId, displayName, identityId, now, now)
-      .run();
-    await db
-      .prepare(
-        "INSERT INTO workspace_member (workspace_id, identity_id, role, status, granted_by_identity_id, granted_at) " +
-          "VALUES (?, ?, 'owner', 'active', ?, ?)",
-      )
-      .bind(workspaceId, identityId, identityId, now)
-      .run();
-  } catch {
-    // The partial unique index (migration 0007) fired under a race — the
-    // honest conflict, never a second project.
-    throw new HttpError(409, "one_project_per_account", {
-      reason: "active_owned_workspace_exists",
-    });
+    /* M-09 (أمر حماية البيانات 26/12/2026): الإدراجان معاً في batch واحد —
+     * معاملة واحدة، فلا مساحة بلا صاحب إذا فشل الثاني. */
+    await db.batch([
+      db
+        .prepare(
+          "INSERT INTO workspace (id, display_name, created_by_identity_id, market_enabled, delivery_enabled, created_at, updated_at) VALUES (?, ?, ?, 1, 1, ?, ?)",
+        )
+        .bind(workspaceId, displayName, identityId, now, now),
+      db
+        .prepare(
+          "INSERT INTO workspace_member (workspace_id, identity_id, role, status, granted_by_identity_id, granted_at) " +
+            "VALUES (?, ?, 'owner', 'active', ?, ?)",
+        )
+        .bind(workspaceId, identityId, identityId, now),
+    ]);
+  } catch (error) {
+    /* M-09: تكرار القيد وحده (PostgreSQL 23505 — الفهرس الجزئي 0007 تحت
+     * سباق) هو 409 الصادقة؛ أي عطل آخر يظهر كما هو ولا يُدّعى أن للمستخدم
+     * مشروعاً. */
+    if (String((error as { code?: unknown }).code) === "23505") {
+      throw new HttpError(409, "one_project_per_account", {
+        reason: "active_owned_workspace_exists",
+      });
+    }
+    throw error;
   }
   return {
     workspaceId,

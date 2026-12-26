@@ -6,7 +6,7 @@
  * تُحسب في الخادم حصرًا (المعدّل و«من كم مشروعاً» و«أكمل X من Y»)،
  * واعتراض السائق يبقى محسوبًا حتى قرار الإدارة (قرار 15 — A-10 في 4أ).
  */
-import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
+import { newId, rowNumber, rowString, type Db, withDbTransaction } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { randomToken } from "../../crypto.ts";
 import { bookingEvent } from "./bookingDraft.ts";
@@ -537,7 +537,7 @@ export async function objectRating(
 
 /** قاعدة المهلة: مكتمل، بلا تقييم، داخل النافذة، مضى على الإغلاق 24 ساعة
  *  — تذكير واحد (علامة rating_reminded_at توضع عند الإرسال — idempotent). */
-export async function remindRatings(db: Db, now: number): Promise<{ sent: number }> {
+export async function remindRatings(db: Db, now: number): Promise<{ sent: number; failed: number }> {
   const rows = await db
     .prepare(
       "SELECT b.id, b.booking_no, b.rating_window_until, b.closed_at, b.driver_profile_id, b.requester_identity_id, " +
@@ -548,6 +548,7 @@ export async function remindRatings(db: Db, now: number): Promise<{ sent: number
     .bind(now, now - RATING_REMINDER_AFTER_MS)
     .all<Record<string, unknown>>();
   let sent = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
     let driverName: string | null = null;
@@ -559,28 +560,44 @@ export async function remindRatings(db: Db, now: number): Promise<{ sent: number
     } catch {
       driverName = null;
     }
-    const result = await db
-      .prepare(
-        "UPDATE delivery_booking SET rating_reminded_at = ? WHERE id = ? AND rating_reminded_at IS NULL",
-      )
-      .bind(now, bookingId)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue; // سباق/تكرار تشغيل — بلا ازدواج
-    sent += 1;
-    // «كيف كان {السائق}؟ قيّمه قبل {الوقت}.» — الوقت نهاية النافذة صيغة ساعة.
-    const windowEnd = Number(row.rating_window_until ?? now);
-    const untilText = new Date(windowEnd).toLocaleTimeString("ar-JO", { hour: "numeric", minute: "2-digit" });
-    await notifyDeliveryV2(
-      db,
-      {
-        identityId: rowString(row, "requester_identity_id"),
-        type: "dv2_o_rate_reminder",
-        targetPath: DELIVERY_V2_TARGETS.ownerBookings,
-        payload: { driver: driverName, time: untilText, bookingNo: rowNumber(row, "booking_no") },
-        idempotencyKey: `dv2_o_rate_reminder:${bookingId}`,
-      },
-      now,
-    );
+    try {
+      /* M-20+M-43 (أمر 26/12/2026): العلامة والإشعار معاً في معاملة لكل
+       * حجز — معطوب واحد لا يمنع تذكيرات الباقين ويُحتسب فاشلاً. */
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(
+            "UPDATE delivery_booking SET rating_reminded_at = ? WHERE id = ? AND rating_reminded_at IS NULL",
+          )
+          .bind(now, bookingId)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false; // سباق/تكرار تشغيل — بلا ازدواج
+        // «كيف كان {السائق}؟ قيّمه قبل {الوقت}.» — الوقت نهاية النافذة صيغة ساعة.
+        const windowEnd = Number(row.rating_window_until ?? now);
+        const untilText = new Date(windowEnd).toLocaleTimeString("ar-JO", {
+          hour: "numeric",
+          minute: "2-digit",
+        });
+        await notifyDeliveryV2(
+          tx,
+          {
+            identityId: rowString(row, "requester_identity_id"),
+            type: "dv2_o_rate_reminder",
+            targetPath: DELIVERY_V2_TARGETS.ownerBookings,
+            payload: { driver: driverName, time: untilText, bookingNo: rowNumber(row, "booking_no") },
+            idempotencyKey: `dv2_o_rate_reminder:${bookingId}`,
+          },
+          now,
+        );
+        return true;
+      });
+      if (applied) sent += 1;
+    } catch (error) {
+      failed += 1;
+      const errorName = error instanceof Error ? error.name : typeof error;
+      console.error(
+        `delivery rule remind_rating failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`,
+      );
+    }
   }
-  return { sent };
+  return { sent, failed };
 }

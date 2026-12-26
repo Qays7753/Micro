@@ -21,6 +21,10 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
      * صفحة MarketListing نفسها صارت مغطاة بدليل مباشر في الالتزام نفسه. */
     expect(data.pages.withoutDirectEvidence).toEqual([
       "pages/G5DeclarationEditor.tsx",
+      /* M-11 (أمر حماية البيانات والتوصيل 26/12/2026): وجهة الفتح حسب
+       * الواجهة النشطة — وسيط قرار/تحويل؛ بلا اختبار جديد (تنقل — قاعدة
+       * الأمر) فتُعلن صراحةً (نمط DriverLogPage المعلن). */
+      "pages/SurfaceRootPage.tsx",
       /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوتان 2 و3، نفس-الـPR
        * 19/12/2026): صفحة شاشة مراجعة السوق الجديدة وأجزاؤها السبعة —
        * الوعد تحقق في الخطوة 4 (نفس-الـPR 19/12/2026): الصفحة غُطيت
@@ -93,6 +97,10 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
         .filter(
           ([k]) =>
             k !== "pages/G5DeclarationEditor.tsx" &&
+            /* M-11 (أمر حماية البيانات والتوصيل 26/12/2026): وجهة الفتح
+             * حسب الواجهة النشطة — وسيط قرار/تحويل بلا اختبار جديد (تنقل —
+             * قاعدة الأمر)؛ مدرجة في withoutDirectEvidence أدناه. */
+            k !== "pages/SurfaceRootPage.tsx" &&
             k !== "pages/delivery/DriverLogPage.tsx" &&
             k !== "pages/market/MarketSearchResults.tsx" &&
             k !== "pages/market/marketListingParts.tsx" &&

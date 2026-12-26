@@ -21214,6 +21214,443 @@
         "trigger": "تنفيذ بند #40 من أمر المرحلة 2-ب",
         "ocRef": "DOC-050"
       }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-01-MicroRouter",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/app/MicroRouter.tsx",
+      "from": {
+        "nbLoc": 530,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 703,
+        "band": "WATCH"
+      },
+      "reason": "M-17 حذف مسار إيقاف المشروع المستقل ومساره، وM-11/M-10 وجهة الفتح حسب الواجهة النشطة (SurfaceRootPage) وتعليقاتها الموثقة",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-02-navigation",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 151,
+        "band": "NORMAL"
+      },
+      "reason": "M-11 قائمة شريط السائق الأربع تبويبات driverNavigation (الطلبات/عملي/سجلّي/ملفي — المواصفة 9.0)",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-03-deliveryBookingV2Service",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 440,
+        "band": "WATCH"
+      },
+      "reason": "M-10 دالة driverSurfaceHome لرئيسية واجهة السائق عند الفتح والتبديل",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-04-ar",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1512,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "نصوص البنود الجديدة حرفياً من الأمر/المواصفة: M-17 نصوص تأكيد الإيقاف الثلاثة، M-19 نص «تغيّر الحجز، راجع حالته الآن»، ق9 مفتاحا نص الزر الأول",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-05-keys",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1463,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "مطابقة keys.ts لكتالوج ar.ts حرفياً (حارس الكتالوج يفرض التطابق) لمفاتيح M-17/M-19/ق9",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-06-AppHeader",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/components/layout/AppHeader.tsx",
+      "from": {
+        "nbLoc": 307,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 335,
+        "band": "NORMAL"
+      },
+      "reason": "M-11 زر تبديل الواجهة (G-04) وورقته، وبوابة السائق بالحالة الصادقة، و«إعلاناتي» للمورد",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-07-MicroAppShell",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 262,
+        "band": "NORMAL"
+      },
+      "reason": "M-11 حل الواجهة النشطة واختيار الشريط بها، وM-10 الشريط للمعتمد فقط والتبديل برئيسية السائق",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-08-AdminProjectPage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx",
+      "from": {
+        "nbLoc": 147,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "reason": "M-17 الإيقاف داخل صفحة المشروع الإدارية بجانب الإعادة: صندوق السبب وخطوة التأكيد ورسالة الفشل وأثر الإلغاء",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-09-BookingDetailPage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 818,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M-19 عرض «تغيّر الحجز، راجع حالته الآن» عند 409 في أفعال البطاقة والإلغاء، وق9 نص الزر الأول",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-10-DriverRequestsPages",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 741,
+        "band": "WATCH"
+      },
+      "reason": "M-10 توجيه السائق إلى «عملي» بعد قبول مؤكد، وتعليقات موثقة للفرعين",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-11-deliveryV2Booking",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/api/deliveryV2Booking.ts",
+      "from": {
+        "nbLoc": 495,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 674,
+        "band": "WATCH"
+      },
+      "reason": "M-38 الحارس الثاني requireExecutionDriverProfileId لأوراق تنفيذ السائق وقراءتهما",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-12-projectLifecycle",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/api/projectLifecycle.ts",
+      "from": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "reason": "M-31/M-09 دعم المعاملة الواحدة لحذف الحساب وترابط خطوات دورة الحياة",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-13-adminCases",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/adminCases.ts",
+      "from": {
+        "nbLoc": 718,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 896,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M-19 withLockedBooking لقرار الإدارة و«لم يحضر»، وM-20 معاملة الواحد للقرار، وM-37 استدعاء dropOpenProposal",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-14-bookingDraft",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/bookingDraft.ts",
+      "from": {
+        "nbLoc": 608,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 776,
+        "band": "WATCH"
+      },
+      "reason": "M-14 قفل صف السائق FOR SHARE في الإرسال، وM-19/M-20 معاملة الإرسال الواحدة، وM-39/M-43 تحقق النافذة والحد",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-15-bookingRespond",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/bookingRespond.ts",
+      "from": {
+        "nbLoc": 487,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 671,
+        "band": "WATCH"
+      },
+      "reason": "M-19 معاملة القبول الواحدة، وM-14 قفل السائق FOR SHARE والتأكد أنه approved",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-16-driverAdminDrivers",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+      "from": {
+        "nbLoc": 480,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 610,
+        "band": "WATCH"
+      },
+      "reason": "M-19 الإيقاف الجماعي بمعاملة لكل حجز وتخطّي المتغير",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-17-driverStateViews",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/driverStateViews.ts",
+      "from": {
+        "nbLoc": 424,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 444,
+        "band": "WATCH"
+      },
+      "reason": "M-14 القائمة المشتركة LIVE_BOOKING_STATUSES_SQL (ملف مشترك لحذف الحساب وإزالة الدور) وM-38 الحارس الثاني",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-18-executionSheets",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/executionSheets.ts",
+      "from": {
+        "nbLoc": 614,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 681,
+        "band": "WATCH"
+      },
+      "reason": "M-19/M-20 withLockedBooking لأوراق التنفيذ الأربع مع الحجز والسجل والإشعار معاً، وM-37 dropOpenProposal عند التسليم",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-19-executionTaskRules",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/executionTaskRules.ts",
+      "from": {
+        "nbLoc": 358,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 468,
+        "band": "WATCH"
+      },
+      "reason": "M-43 إعادة هيكلة المهمة المجدولة: عزل كل قاعدة بمعاملة وtry/catch (الملف موجود على main عند 358 أساس قديم لا يشمله؛ يؤسَّس صفه عند 468 بمدخل إرساء موثق نمط 24671a5d)",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-20-ownerDecisions",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/ownerDecisions.ts",
+      "from": {
+        "nbLoc": 489,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 523,
+        "band": "WATCH"
+      },
+      "reason": "M-19/M-20 تأكيد الوصول داخل معاملة مقفلة، وM-37 إسقاط الاقتراح",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-21-proposals",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/proposals.ts",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "reason": "M-19 الرد داخل قفل الحجز، وM-37 PROPOSAL_ALLOWED_STATUSES والإسقاط، وM-39 requireArrivalWindow في الإنشاء والقبول",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-22-rating",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/rating.ts",
+      "from": {
+        "nbLoc": 523,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 568,
+        "band": "WATCH"
+      },
+      "reason": "M-43 عزل تذكير التقييم بمعاملة وقائية لكل قاعدة",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
+    },
+    {
+      "id": "delivery-part1-2026-12-26-23-importTransfer",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/manage/importTransfer.ts",
+      "from": {
+        "nbLoc": 401,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 432,
+        "band": "WATCH"
+      },
+      "reason": "M-30 استيراد عائلتي مواعيد الدفع بإعادة توليد المعرفات",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (حماية البيانات والتوصيل — delivery-part1) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/delivery-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-053"
+      }
     }
   ]
 }

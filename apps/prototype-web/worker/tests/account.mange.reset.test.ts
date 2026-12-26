@@ -16,6 +16,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { fileSqlUrl, scopedClient, setupProject } from "./manage.v2.helpers.ts";
+import { MANAGE_EXPORT_VERSION } from "../application/manage/exportDelete.js";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -138,7 +139,9 @@ describe("4ج — «ابدأ من جديد»: وجه الخادم لبيانات
     };
     expect(exported.exists).toBe(true);
     expect(exported.envelope.format).toBe("micro-manage-export");
-    expect(exported.envelope.version).toBe(2);
+    /* M-30: النسخة من الثابت (3 بعد دخول جدولي مواعيد الدفع المظروف) —
+     * التثبيت الحرفي على 2 كان يثبّت النسخة بلا المواعيد. */
+    expect(exported.envelope.version).toBe(MANAGE_EXPORT_VERSION);
     expect(exported.envelope.project.id).toBe(projectId);
 
     /* المسح الحقيقي: الكلمة الحرفية + هضم التصدير الحالي. */

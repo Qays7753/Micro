@@ -31,7 +31,7 @@
  *    for local emulation and tests.
  */
 
-import { rowNumber, rowString, type Db } from "../../db/db.ts";
+import { rowNumber, rowString, type Db, withDbTransaction } from "../../db/db.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import { driverBookingTarget } from "./notifications.ts";
 import { bookingEvent } from "./bookingDraft.ts";
@@ -117,10 +117,20 @@ export interface DeliveryScheduledRunSummary {
   notificationsPurged: number;
   /** The retention horizon actually used (from settings, not a constant). */
   retentionDays: number;
+  /** M-43 (أمر 26/12/2026): حجوزات فشل معالجتها هذه الدورة (معزولة) —
+   * ظاهرة في الملخص حتى لا يصير الفشل صامتاً. */
+  failedBookings: number;
+  /** M-43: قواعد فشلت كاملة هذه الدورة (لا توقف الباقيات). */
+  failedRules: number;
+  /** 4أ/قرار 19: اقتراحات أجرة الإرجاع المسقطة هذه الدورة. */
+  returnFareProposalsDropped: number;
 }
 
 /** Rule 1 — انتهاء الطلب بلا رد عند بداية_الوصول (§3.2 صف 1). */
-async function expireUnansweredRequests(db: Db, now: number): Promise<{ transitions: number; sent: number }> {
+async function expireUnansweredRequests(
+  db: Db,
+  now: number,
+): Promise<{ transitions: number; sent: number; failed: number }> {
   const rows = await db
     .prepare(
       "SELECT b.id, b.booking_no, b.driver_profile_id, b.requester_identity_id, b.project_id, b.status, " +
@@ -132,47 +142,67 @@ async function expireUnansweredRequests(db: Db, now: number): Promise<{ transiti
     .all<Record<string, unknown>>();
   let transitions = 0;
   let sent = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
-    const result = await db
-      .prepare(
-        "UPDATE delivery_booking SET status = 'expired', expired_at = ?, status_reason = 'unanswered_expired', " +
-          "updated_at = ? WHERE id = ? AND status IN ('awaiting_driver', 'awaiting_price_approval')",
-      )
-      .bind(now, now, bookingId)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue; // سباق/تكرار تشغيل — بلا ازدواج
-    transitions += 1;
-    await bookingEvent(db, bookingId, "system", null, "request_expired", "status", {}, now);
-    await notifyDeliveryV2(
-      db,
-      {
-        identityId: rowString(row, "requester_identity_id"),
-        type: "dv2_o_request_expired",
-        targetPath: `/v2/bookings/${bookingId}`,
-        payload: { bookingNo: rowNumber(row, "booking_no") },
-        idempotencyKey: `dv2_expired_owner:${bookingId}`,
-      },
-      now,
-    );
-    await notifyDeliveryV2(
-      db,
-      {
-        identityId: rowString(row, "driver_identity_id"),
-        type: "dv2_d_request_expired",
-        targetPath: driverBookingTarget(bookingId),
-        payload: { bookingNo: rowNumber(row, "booking_no"), project: rowString(row, "project_name") },
-        idempotencyKey: `dv2_expired_driver:${bookingId}`,
-      },
-      now,
-    );
-    sent += 2;
+    try {
+      /* M-20+M-43 (أمر 26/12/2026): انتهاء الطلب وسجله وإشعاريه في معاملة
+       * واحدة لكل حجز — الحجز المعطوب يُسجَّل رقمه ويُكمل الباقي. */
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(
+            "UPDATE delivery_booking SET status = 'expired', expired_at = ?, status_reason = 'unanswered_expired', " +
+              "updated_at = ? WHERE id = ? AND status IN ('awaiting_driver', 'awaiting_price_approval')",
+          )
+          .bind(now, now, bookingId)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false; // سباق/تكرار تشغيل — بلا ازدواج
+        await bookingEvent(tx, bookingId, "system", null, "request_expired", "status", {}, now);
+        await notifyDeliveryV2(
+          tx,
+          {
+            identityId: rowString(row, "requester_identity_id"),
+            type: "dv2_o_request_expired",
+            targetPath: `/v2/bookings/${bookingId}`,
+            payload: { bookingNo: rowNumber(row, "booking_no") },
+            idempotencyKey: `dv2_expired_owner:${bookingId}`,
+          },
+          now,
+        );
+        await notifyDeliveryV2(
+          tx,
+          {
+            identityId: rowString(row, "driver_identity_id"),
+            type: "dv2_d_request_expired",
+            targetPath: driverBookingTarget(bookingId),
+            payload: { bookingNo: rowNumber(row, "booking_no"), project: rowString(row, "project_name") },
+            idempotencyKey: `dv2_expired_driver:${bookingId}`,
+          },
+          now,
+        );
+        return true;
+      });
+      if (applied) {
+        transitions += 1;
+        sent += 2;
+      }
+    } catch (error) {
+      failed += 1;
+      const errorName = error instanceof Error ? error.name : typeof error;
+      console.error(
+        `delivery rule expire_unanswered failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`,
+      );
+    }
   }
-  return { transitions, sent };
+  return { transitions, sent, failed };
 }
 
 /** Rule 2 — تذكير «لم يرد بعد» (§3.2 صف 2 + قرار 4). */
-async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise<{ sent: number }> {
+async function remindNoReply(
+  db: Db,
+  now: number,
+  noReplyHours: number,
+): Promise<{ sent: number; failed: number }> {
   const rows = await db
     .prepare(
       "SELECT b.id, b.booking_no, b.driver_profile_id, b.requester_identity_id, b.ready_from, b.arrival_start " +
@@ -180,48 +210,87 @@ async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise
     )
     .all<Record<string, unknown>>();
   let sent = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const reminderMoment =
       Math.min(rowNumber(row, "ready_from"), rowNumber(row, "arrival_start")) - noReplyHours * 60 * 60 * 1000;
     if (now < reminderMoment) continue; // لم يحن وقت التذكير بعد
     if (now >= Math.min(rowNumber(row, "ready_from"), rowNumber(row, "arrival_start"))) continue; // انتهى أو على وشك الانتهاء — الانتهاء يتكفل به
     const bookingId = rowString(row, "id");
-    const result = await db
-      .prepare(
-        "UPDATE delivery_booking SET no_reply_reminded_at = ?, updated_at = ? WHERE id = ? AND no_reply_reminded_at IS NULL",
-      )
-      .bind(now, now, bookingId)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue;
-    await notifyDeliveryV2(
-      db,
-      {
-        identityId: rowString(row, "requester_identity_id"),
-        type: "dv2_o_no_reply_reminder",
-        targetPath: `/v2/bookings/${bookingId}`,
-        payload: { bookingNo: rowNumber(row, "booking_no") },
-        idempotencyKey: `dv2_no_reply:${bookingId}`,
-      },
-      now,
-    );
-    sent += 1;
+    try {
+      /* M-20+M-43: العلامة والإشعار معاً في معاملة لكل حجز. */
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(
+            "UPDATE delivery_booking SET no_reply_reminded_at = ?, updated_at = ? WHERE id = ? AND no_reply_reminded_at IS NULL",
+          )
+          .bind(now, now, bookingId)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false;
+        await notifyDeliveryV2(
+          tx,
+          {
+            identityId: rowString(row, "requester_identity_id"),
+            type: "dv2_o_no_reply_reminder",
+            targetPath: `/v2/bookings/${bookingId}`,
+            payload: { bookingNo: rowNumber(row, "booking_no") },
+            idempotencyKey: `dv2_no_reply:${bookingId}`,
+          },
+          now,
+        );
+        return true;
+      });
+      if (applied) sent += 1;
+    } catch (error) {
+      failed += 1;
+      const errorName = error instanceof Error ? error.name : typeof error;
+      console.error(
+        `delivery rule remind_no_reply failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`,
+      );
+    }
   }
-  return { sent };
+  return { sent, failed };
 }
 
 /**
- * One delivery v2 tick. Never throws across rules (a failure aborts the run
- * honestly — the summary is only returned on a clean pass), and never writes
- * anything twice.
+ * One delivery v2 tick. M-43 (أمر 26/12/2026): كل قاعدة معزولة بtry/catch —
+ * فشل قاعدة لا يوقف الباقيات (كان يوقف الدورة كلها)؛ والحجز المعطوب لا
+ * يمنع غيره (المعاملة لكل حجز داخل القاعدة) ويُحتسب في ملخص الدورة حتى
+ * لا يصير الفشل صامتاً.
  */
 export async function runDeliveryScheduledTick(db: Db, now: number): Promise<DeliveryScheduledRunSummary> {
   const settings = await readDeliveryV2Settings(db);
-  const expiry = await expireUnansweredRequests(db, now);
-  const reminder = await remindNoReply(db, now, settings.notifyNoReplyHours);
-  const execution = await runExecutionRules(db, now, settings);
-  const rating = await remindRatings(db, now);
+  let expiry = { transitions: 0, sent: 0, failed: 0 };
+  let reminder = { sent: 0, failed: 0 };
+  let execution = { transitions: 0, sent: 0, failed: 0 };
+  let rating = { sent: 0, failed: 0 };
+  let failedRules = 0;
+  const runRule = async (id: string, run: () => Promise<void>): Promise<void> => {
+    try {
+      await run();
+    } catch (error) {
+      failedRules += 1;
+      const errorName = error instanceof Error ? error.name : typeof error;
+      console.error(`delivery rule ${id} failed name=${errorName}`);
+    }
+  };
+  await runRule("expire_unanswered_requests", async () => {
+    expiry = await expireUnansweredRequests(db, now);
+  });
+  await runRule("remind_no_reply", async () => {
+    reminder = await remindNoReply(db, now, settings.notifyNoReplyHours);
+  });
+  await runRule("execution_rules", async () => {
+    execution = await runExecutionRules(db, now, settings);
+  });
+  await runRule("remind_rating", async () => {
+    rating = await remindRatings(db, now);
+  });
   // 4أ/قرار 19: سقوط اقتراحات أجرة الإرجاع بانتهاء الـ48 ساعة بعد الإغلاق.
-  await expireReturnFareProposals(db, now);
+  let returnFareDropped = 0;
+  await runRule("expire_return_fare_proposals", async () => {
+    returnFareDropped = await expireReturnFareProposals(db, now);
+  });
   const retentionCutoff = now - settings.notificationsRetentionDays * 24 * 60 * 60 * 1000;
   // G-03 «مدة البقاء 30 يوماً [اقتراح]» — the notification BOX only. The
   // network_audit_event trail and the two permanent delivery event logs are
@@ -240,5 +309,9 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
     notificationsSent: expiry.sent + reminder.sent + execution.sent + rating.sent,
     notificationsPurged: purge.meta.changes,
     retentionDays: settings.notificationsRetentionDays,
+    /* M-43: الفشل المرئي — حجوزات فشلت معالجتها وقواعد فشلت كاملة. */
+    failedBookings: expiry.failed + reminder.failed + execution.failed + rating.failed,
+    failedRules,
+    returnFareProposalsDropped: returnFareDropped,
   };
 }

@@ -1,14 +1,16 @@
 /**
- * أمر ما قبل الإطلاق — الجزء 4.1 (امتداد SYS-19): حذف الحساب ذري الترتيب.
+ * أمر ما قبل الإطلاق — الجزء 4.1 (امتداد SYS-19) ثم M-31 (أمر حماية
+ * البيانات والتوصيل 26/12/2026): حذف الحساب ذري كلياً — معاملة واحدة.
  * ما يُختبر بالمسارات نفسها فوق PostgreSQL حقيقية عبر workerd كامل:
- *  - **فشل مصمم بعد (1)**: مشغّل يفشل حذف مانج داخل معاملته (بعد منع
- *    الوصول) → الرد 500، والجلسات كلها ملغاة (ميتة)، والهوية معلّمة
- *    deleted_at، وبيانات مانج المالية سليمة بلا أي ضياع (تراجع المعاملة)،
- *    ولا سطر تدقيق account_deleted (الحذف لم يكتمل).
- *  - **الإعادة آمنة (idempotent)**: الدخول بGoogle نفسها يُحيي الهوية
- *    (يمسح العلامة) ويفتح جلسة، وإعادة الحذف بالهضم نفسه تكمل: بيانات
- *    مانج تُمس بعد تحقق الهضم، والعلامة تعود، وسطر التدقيق واحد، والجلسة
- *    الجديدة ميتة.
+ *  - **فشل مصمم في خطوة مانج (آخر الخطوات)**: مشغّل يفشل حذف مانج داخل
+ *    المعاملة الكلية → الرد 500، والهوية غير معلّمة، والجلسات كلها
+ *    باقية حية (المستخدم يستطيع إعادة المحاولة فوراً بلا إحياء بGoogle)،
+ *    وبيانات مانج المالية سليمة بلا أي ضياع، ولا سطر تدقيق — التراجع
+ *    الكامل (M-31: أي فشل يتراجع بالكل — إما حُذف كل شيء أو بقي
+ *    الحساب يعمل وبياناته كاملة).
+ *  - **الإعادة آمنة (idempotent)**: إعادة الحذف بالهضم نفسه وبالجلسة
+ *    نفسها تكمل: بيانات مانج تُمس بعد تحقق الهضم، والعلامة تعود، وسطر
+ *    التدقيق واحد، والجلسة ميتة بعدها.
  *  - **الهوية المحذوفة موقوفة بين الحذف والدخول التالي**: جلسة مسرّبة
  *    (صف حي بيد الاختبار مباشرة بعد الحذف) لا تفتح طلبًا — resolveSession
  *    يرشّح الهوية المعلّمة (حاجز احتياط صارم لا مصدر الحقيقة).
@@ -61,8 +63,8 @@ afterAll(async () => {
   await worker.close();
 });
 
-describe("أمر ما قبل الإطلاق 4.1 — حذف الحساب ذري (امتداد SYS-19)", () => {
-  it("فشل مصمم بعد (1): الجلسات ميتة والهوية معلّمة وبيانات مانج سليمة، والإعادة بعد الإحياء تكمل بلا ضياع", async () => {
+describe("أمر ما قبل الإطلاق 4.1 + M-31 — حذف الحساب ذري كلياً (امتداد SYS-19)", () => {
+  it("فشل مصمم في خطوة مانج: الهوية غير معلّمة والجلسات حية وبيانات مانج سليمة، والإعادة بالجلسة نفسها تكمل بلا ضياع", async () => {
     const sub = "prelaunch-41-owner";
     const email = `${sub}@example.test`;
     const session = await signInAs(worker, { sub, email });
@@ -91,8 +93,8 @@ describe("أمر ما قبل الإطلاق 4.1 — حذف الحساب ذري (
     expect(exportResponse.status).toBe(200);
     const exported = (await exportResponse.json()) as { digest: string };
 
-    /* الفشل المصمم: الخطوة (1) تعبر ثم تفشل معاملة مانج (المشروع آخر
-     * ما تُحذفه) → 500 صادقة، لا نصف حذف صامت. */
+    /* الفشل المصمم: فشل حذف مانج (آخر الخطوات داخل المعاملة الكلية —
+     * M-31) → 500 صادقة، لا نصف حذف صامت ولا حساب مقفول. */
     await armDesignedFailure();
     let failed: Response;
     try {
@@ -105,25 +107,27 @@ describe("أمر ما قبل الإطلاق 4.1 — حذف الحساب ذري (
     }
     expect(failed!.status).toBe(500);
 
-    /* (1) نفذت: كل الجلسات ملغاة (الجهازان معًا) والهوية معلّمة. */
+    /* M-31: التراجع الكلي — (1) لم يثبت أيضاً: كل الجلسات حية (الجهازان
+     * معاً) والهوية غير معلّمة، والمستخدم يستطيع إعادة المحاولة فوراً. */
     const sessionsRow = await db
       .prepare("SELECT COUNT(*) AS live FROM network_session WHERE identity_id = ? AND revoked_at IS NULL")
       .bind(identityId)
       .first<{ live: number }>();
-    expect(Number(sessionsRow!.live)).toBe(0);
+    expect(Number(sessionsRow!.live)).toBe(2);
     const identityRow = await db
       .prepare("SELECT deleted_at FROM network_identity WHERE id = ?")
       .bind(identityId)
       .first<{ deleted_at: Date | null }>();
-    expect(identityRow!.deleted_at).not.toBeNull();
+    expect(identityRow!.deleted_at).toBeNull();
 
-    /* الجلسة الحالية ماتت خادميًا. */
+    /* الجلسة الحالية ما زالت صالحة خادميًا (M-31: بقاء الجلسة بعد فشل
+     * أي خطوة — بلا إحياء بGoogle). */
     const sessionAfter = await worker.fetch("/api/auth/session", {
       headers: { cookie: session.cookieHeader },
     });
-    expect(((await sessionAfter.json()) as { authenticated: boolean }).authenticated).toBe(false);
+    expect(((await sessionAfter.json()) as { authenticated: boolean }).authenticated).toBe(true);
 
-    /* بيانات مانج المالية سليمة — المعاملة تراجعت كاملة (لا ضياع). */
+    /* بيانات مانج المالية سليمة — المعاملة الكلية تراجعت (لا ضياع). */
     const mangeRow = await db
       .prepare("SELECT COUNT(*) AS n FROM project WHERE id = ? AND owner_account_id = ?")
       .bind(mangeProjectId, identityId)
@@ -135,8 +139,8 @@ describe("أمر ما قبل الإطلاق 4.1 — حذف الحساب ذري (
       .first<{ n: number }>();
     expect(Number(boxRow!.n)).toBe(1);
 
-    /* الحذف لم يكتمل: لا سطر تدقيق، والمشروع الموحد لم يُقبّر (الخطوة
-     * (3) لم تبدأ أصلاً — فشل (2) يوقف المسار). */
+    /* الحذف لم يكتمل: لا سطر تدقيق، والمشروع الموحد لم يُقبّر (الترتيب
+     * الجديد: القبر جزء المعاملة الواحدة فيتراجع معها). */
     const auditRow = await db
       .prepare(
         "SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'account_deleted' AND actor_identity_id = ?",
@@ -145,18 +149,11 @@ describe("أمر ما قبل الإطلاق 4.1 — حذف الحساب ذري (
       .first<{ n: number }>();
     expect(Number(auditRow!.n)).toBe(0);
 
-    /* الإحياء: الدخول بGoogle نفسها يمسح العلامة ويفتح جلسة جديدة. */
-    const revived = await signInAs(worker, { sub, email });
-    const revivedRow = await db
-      .prepare("SELECT deleted_at FROM network_identity WHERE id = ?")
-      .bind(identityId)
-      .first<{ deleted_at: Date | null }>();
-    expect(revivedRow!.deleted_at).toBeNull();
-
-    /* الإعادة بالهضم نفسه (البيانات لم تتغير) تكمل: 200 وبيانات مانج
-     * ممسوسة بعد تحقق الهضم، والعلامة عادت، وسطر التدقيق واحد، والجلسة
-     * الجديدة ميتة، والجهاز الثاني بقيت جلسته ميتة (لم تُفتح له). */
-    const retry = await apiPost(worker, revived.cookieHeader, "/api/account/delete", {
+    /* الإعادة (M-31): بالجلسة نفسها والهضم نفسه (البيانات لم تتغير)
+     * تكمل: 200 وبيانات مانج ممسوسة بعد تحقق الهضم، والعلامة موضوعة،
+     * وسطر التدقيق واحد، والجلسة ميتة بعدها، والجهاز الثاني بقيت جلسته
+     * ميتة أيضاً (إبطال الجلسات كلها داخل المعاملة الناجحة). */
+    const retry = await apiPost(worker, session.cookieHeader, "/api/account/delete", {
       confirm: "حذف حسابي",
       mangeExportDigest: exported.digest,
     });
@@ -179,7 +176,7 @@ describe("أمر ما قبل الإطلاق 4.1 — حذف الحساب ذري (
       .first<{ n: number }>();
     expect(Number(auditFinal!.n)).toBe(1);
     const sessionAfterRetry = await worker.fetch("/api/auth/session", {
-      headers: { cookie: revived.cookieHeader },
+      headers: { cookie: session.cookieHeader },
     });
     expect(((await sessionAfterRetry.json()) as { authenticated: boolean }).authenticated).toBe(false);
     const secondDeviceAfter = await worker.fetch("/api/auth/session", {
