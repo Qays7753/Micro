@@ -52,14 +52,13 @@ export default function ReturnBalancesPage() {
       line => line.direction === "by_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
     ) ?? [];
 
-  /* #44 (المرحلة 2-ب): التحويل التلقائي للفاضية كان أثناء الرسم — يضيف
-   * للسجل فيرجّع زر الرجوع إلى هذه الصفحة الفارغة فتُحوّل للمطابقة من
-   * جديد (لفّة بلا نهاية)، ويحذّر React. صار داخل useEffect ومع replace
-   * (الموضع الأول — الفاضية؛ والموضع الثاني زر «التالي» أسفلها بلا تغيير
-   * لأنه كبسة مستخدم لا تحويلاً تلقائياً). */
+  /* #41 (المرحلة 2-ب): وجهة الرجوع من مطابقة العودة = مشروعي الآن
+   * (from=%2F) لا هذه الصفحة — كانت الفارغة ترجّع المستخدم إليها بعد
+   * «لاحقاً»/«حسناً» فتُحوّله للمطابقة من جديد: لفّة بلا نهاية والشريط
+   * السفلي مخفي (ux-final P-50: من العودة ← P-10). */
   useEffect(() => {
     if (figures === null || openToMe.length + openByMe.length > 0) return;
-    navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances", {
+    navigate("/manage/reconcile?context=return_after_absence&from=%2F", {
       replace: true,
     });
   }, [figures, openToMe.length, openByMe.length, navigate]);
@@ -202,9 +201,8 @@ export default function ReturnBalancesPage() {
         </Button>
         <Button
           action="save"
-          onClick={() =>
-            navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances")
-          }
+          /* #41: من=%2F — بعد الإنهاء يعود لمشروعي الآن لا لديون انتهت. */
+          onClick={() => navigate("/manage/reconcile?context=return_after_absence&from=%2F")}
         >
           {t("a.next")}
         </Button>
