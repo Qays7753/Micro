@@ -573,7 +573,10 @@ export async function remindRatings(db: Db, now: number): Promise<{ sent: number
         if (Number(result.meta.changes ?? 0) === 0) return false; // سباق/تكرار تشغيل — بلا ازدواج
         // «كيف كان {السائق}؟ قيّمه قبل {الوقت}.» — الوقت نهاية النافذة صيغة ساعة.
         const windowEnd = Number(row.rating_window_until ?? now);
-        const untilText = new Date(windowEnd).toLocaleTimeString("ar-JO", { hour: "numeric", minute: "2-digit" });
+        const untilText = new Date(windowEnd).toLocaleTimeString("ar-JO", {
+          hour: "numeric",
+          minute: "2-digit",
+        });
         await notifyDeliveryV2(
           tx,
           {
@@ -591,7 +594,9 @@ export async function remindRatings(db: Db, now: number): Promise<{ sent: number
     } catch (error) {
       failed += 1;
       const errorName = error instanceof Error ? error.name : typeof error;
-      console.error(`delivery rule remind_rating failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`);
+      console.error(
+        `delivery rule remind_rating failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`,
+      );
     }
   }
   return { sent, failed };

@@ -79,7 +79,9 @@ describe("M-09 — createPersonalWorkspace: إدراجان مترابطان وخ
       .first<{ n: number }>();
     expect(Number(member!.n)).toBe(0);
     /* بعد زوال السبب: الإنشاء يعمل — الحارس لم يترك أثراً يمنع البدء. */
-    const retry = await apiPost(worker, session.cookieHeader, "/api/workspaces", { displayName: "مساحة بعد الفشل" });
+    const retry = await apiPost(worker, session.cookieHeader, "/api/workspaces", {
+      displayName: "مساحة بعد الفشل",
+    });
     expect(retry.status).toBe(201);
   });
 
@@ -129,7 +131,9 @@ describe("M-09 — إلغاء مسودة المورد: معاملة واحدة،
       .bind(identity!.id)
       .run();
     await db
-      .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1) ON CONFLICT (id) DO NOTHING")
+      .prepare(
+        "INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1) ON CONFLICT (id) DO NOTHING",
+      )
       .run();
     await db
       .prepare(
@@ -144,7 +148,9 @@ describe("M-09 — إلغاء مسودة المورد: معاملة واحدة،
       )
       .run();
     await db
-      .prepare("CREATE TRIGGER m09_v_fail_trigger BEFORE DELETE ON mk_vendor FOR EACH ROW EXECUTE FUNCTION m09_v_fail()")
+      .prepare(
+        "CREATE TRIGGER m09_v_fail_trigger BEFORE DELETE ON mk_vendor FOR EACH ROW EXECUTE FUNCTION m09_v_fail()",
+      )
       .run();
     let failed: Response;
     try {
@@ -187,7 +193,9 @@ describe("M-09 — إلغاء مسودة المورد: معاملة واحدة،
       .bind(identity!.id)
       .run();
     await db
-      .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1) ON CONFLICT (id) DO NOTHING")
+      .prepare(
+        "INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1) ON CONFLICT (id) DO NOTHING",
+      )
       .run();
     await db
       .prepare(
@@ -265,7 +273,9 @@ describe("M-09 — إلغاء مسودة السائق: معاملة واحدة �
       )
       .run();
     await db
-      .prepare("CREATE TRIGGER m09_d_fail_trigger BEFORE DELETE ON driver_profile FOR EACH ROW EXECUTE FUNCTION m09_d_fail()")
+      .prepare(
+        "CREATE TRIGGER m09_d_fail_trigger BEFORE DELETE ON driver_profile FOR EACH ROW EXECUTE FUNCTION m09_d_fail()",
+      )
       .run();
     let failed: Response;
     try {

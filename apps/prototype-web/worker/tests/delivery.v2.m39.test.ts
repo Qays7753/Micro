@@ -11,7 +11,11 @@
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { putSetting } from "../db/db.ts";
-import { modifyBookingRequest, sendBookingRequest, type BookingDraft } from "../application/delivery/bookingDraft.ts";
+import {
+  modifyBookingRequest,
+  sendBookingRequest,
+  type BookingDraft,
+} from "../application/delivery/bookingDraft.ts";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -187,7 +191,9 @@ async function sendTry(overrides: Record<string, unknown>): Promise<Response> {
 
 function fieldOf(response: Promise<Response> | Response): Promise<string> {
   return (async () => {
-    const body = (await (await response).json()) as { error: { details: { field?: string; reason?: string } } };
+    const body = (await (await response).json()) as {
+      error: { details: { field?: string; reason?: string } };
+    };
     return `${body.error.details.field ?? ""}:${body.error.details.reason ?? ""}`;
   })();
 }
@@ -243,21 +249,36 @@ describe("M-39 — مواعيد مضى وقتها تُرفض في الأماكن
     const send = await sendTry({});
     expect(send.status).toBe(201);
     const bookingId = ((await send.json()) as { bookingId: string }).bookingId;
-    const approve = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingId}/approve`, {
-      priceMinor: "8000",
-      pickupAt: Date.now() + HOUR,
-    });
+    const approve = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/requests/${bookingId}/approve`,
+      {
+        priceMinor: "8000",
+        pickupAt: Date.now() + HOUR,
+      },
+    );
     expect(approve.status).toBe(200);
-    const pastProposal = await apiPost(worker, driverCookie, `/api/delivery-v2/bookings/${bookingId}/proposal`, {
-      arrivalStart: Date.now() - 5 * DAY,
-      arrivalEnd: Date.now() - 5 * DAY + 4 * HOUR,
-    });
+    const pastProposal = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/bookings/${bookingId}/proposal`,
+      {
+        arrivalStart: Date.now() - 5 * DAY,
+        arrivalEnd: Date.now() - 5 * DAY + 4 * HOUR,
+      },
+    );
     expect(pastProposal.status).toBe(400);
     expect(await fieldOf(pastProposal)).toBe("arrivalStart:past");
-    const shortProposal = await apiPost(worker, driverCookie, `/api/delivery-v2/bookings/${bookingId}/proposal`, {
-      arrivalStart: Date.now() + 2 * HOUR,
-      arrivalEnd: Date.now() + 2 * HOUR + 30 * 60 * 1000,
-    });
+    const shortProposal = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/bookings/${bookingId}/proposal`,
+      {
+        arrivalStart: Date.now() + 2 * HOUR,
+        arrivalEnd: Date.now() + 2 * HOUR + 30 * 60 * 1000,
+      },
+    );
     expect(shortProposal.status).toBe(400);
     expect(await fieldOf(shortProposal)).toBe("arrivalWindow:hour_minimum");
     /* اقتراح صالح يمر (سيُجاب لاحقاً في اختبار القبول). */
@@ -273,10 +294,15 @@ describe("M-39 — مواعيد مضى وقتها تُرفض في الأماكن
     const send = await sendTry({});
     expect(send.status).toBe(201);
     const bookingId = ((await send.json()) as { bookingId: string }).bookingId;
-    const approve = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingId}/approve`, {
-      priceMinor: "8000",
-      pickupAt: Date.now() + HOUR,
-    });
+    const approve = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/requests/${bookingId}/approve`,
+      {
+        priceMinor: "8000",
+        pickupAt: Date.now() + HOUR,
+      },
+    );
     expect(approve.status).toBe(200);
     const now = Date.now();
     const propose = await apiPost(worker, driverCookie, `/api/delivery-v2/bookings/${bookingId}/proposal`, {
@@ -289,16 +315,23 @@ describe("M-39 — مواعيد مضى وقتها تُرفض في الأماكن
      * الاقتراح على الماضي كما تُثبَّت أزمنة الحجز في اختبارات 3ب. */
     const db = await rawDb(worker);
     await db
-      .prepare("UPDATE delivery_proposal SET proposed_arrival_start = ?, proposed_arrival_end = ? WHERE booking_id = ? AND status = 'open'")
+      .prepare(
+        "UPDATE delivery_proposal SET proposed_arrival_start = ?, proposed_arrival_end = ? WHERE booking_id = ? AND status = 'open'",
+      )
       .bind(now - 5 * DAY, now - 5 * DAY + 4 * HOUR, bookingId)
       .run();
     const beforeRow = await db
       .prepare("SELECT arrival_start, arrival_end, agreed_fare_minor FROM delivery_booking WHERE id = ?")
       .bind(bookingId)
       .first<{ arrival_start: number; arrival_end: number; agreed_fare_minor: string }>();
-    const answer = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingId}/proposal-answer`, {
-      decision: "accept",
-    });
+    const answer = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${bookingId}/proposal-answer`,
+      {
+        decision: "accept",
+      },
+    );
     expect(answer.status).toBe(409);
     const afterRow = await db
       .prepare("SELECT arrival_start, arrival_end, agreed_fare_minor FROM delivery_booking WHERE id = ?")

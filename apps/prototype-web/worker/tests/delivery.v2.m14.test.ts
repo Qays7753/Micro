@@ -62,7 +62,12 @@ async function prepareDriver(): Promise<void> {
     evidenceMap[category] = body.media.id;
   }
   const steps: Record<number, Record<string, unknown>> = {
-    1: { displayName: "سائق أربعة", phone: "962790123456", nationalIdNo: "1000000044", photoMediaId: photoId },
+    1: {
+      displayName: "سائق أربعة",
+      phone: "962790123456",
+      nationalIdNo: "1000000044",
+      photoMediaId: photoId,
+    },
     2: { vehicleType: "sedan", plateNo: "12-10044" },
     3: {
       evidence: {
@@ -215,10 +220,7 @@ describe("M-14 — إزالة دور السائق والغرض أو المال �
     const db = await rawDb(worker);
     for (const status of liveStatuses) {
       const bookingId = await sentBooking();
-      await db
-        .prepare("UPDATE delivery_booking SET status = ? WHERE id = ?")
-        .bind(status, bookingId)
-        .run();
+      await db.prepare("UPDATE delivery_booking SET status = ? WHERE id = ?").bind(status, bookingId).run();
       const remove = await removeRole();
       expect(remove.status).toBe(409);
       const { reason, message } = await reasonOf(remove);

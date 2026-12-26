@@ -140,7 +140,9 @@ export async function cancelDriverDraft(ctx: RouteContext, auth: AuthenticatedCo
       .first<Record<string, unknown>>();
     if (locked === null) throw new HttpError(404, "not_found", { reason: "no_driver_profile" });
     const profile = await tx
-      .prepare("SELECT id, status FROM driver_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1")
+      .prepare(
+        "SELECT id, status FROM driver_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
+      )
       .bind(auth.identityId)
       .first<Record<string, unknown>>();
     if (!profile) throw new HttpError(404, "not_found", { reason: "no_driver_profile" });
@@ -265,7 +267,8 @@ export async function removeDriverRole(ctx: RouteContext, auth: AuthenticatedCon
     if (Number(unsettled?.n ?? 0) > 0) {
       throw new HttpError(409, "driver_has_unsettled_money", {
         reason: "driver_has_unsettled_money",
-        message: "لا يمكنك إزالة دور السائق الآن: معك مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد. سوِّه مع صاحب المشروع أولاً.",
+        message:
+          "لا يمكنك إزالة دور السائق الآن: معك مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد. سوِّه مع صاحب المشروع أولاً.",
       });
     }
     await tx

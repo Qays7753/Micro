@@ -81,14 +81,20 @@ describe("M-30 — حارس تغطية جداول project في التصدير و
     ).toEqual([]);
     // الاتجاه الآخر للحارس: كل جدول في القائمتين موجود فعلاً في القاعدة —
     // اسم يتقادم بعد إزالة جدول من مخطط ما يجب أن يفشل هنا لا في الإنتاج.
-    const existing = await withSql(sql => sql`
-      SELECT tablename FROM pg_tables WHERE schemaname = 'public'`);
+    const existing = await withSql(
+      sql => sql`
+      SELECT tablename FROM pg_tables WHERE schemaname = 'public'`,
+    );
     const existingNames = new Set(existing.map(row => String(row.tablename)));
     for (const table of MANAGE_DATA_TABLES) {
-      expect(existingNames.has(table), `MANAGE_DATA_TABLES يذكر جدولاً غير موجود في القاعدة: ${table}`).toBe(true);
+      expect(existingNames.has(table), `MANAGE_DATA_TABLES يذكر جدولاً غير موجود في القاعدة: ${table}`).toBe(
+        true,
+      );
     }
     for (const table of MANAGE_DELETE_ORDER) {
-      expect(existingNames.has(table), `MANAGE_DELETE_ORDER يذكر جدولاً غير موجود في القاعدة: ${table}`).toBe(true);
+      expect(existingNames.has(table), `MANAGE_DELETE_ORDER يذكر جدولاً غير موجود في القاعدة: ${table}`).toBe(
+        true,
+      );
     }
   });
 });
@@ -145,8 +151,10 @@ describe("M-30 — التصدير والمسح مع مواعيد الدفع", ()
     expect(result.deleted.payment_occurrence).toBe(1);
     expect(result.deleted.project).toBe(1);
     const counts = await withSql(async sql => {
-      const schedules = await sql`SELECT count(*)::int AS n FROM payment_schedule WHERE project_id = ${projectId}`;
-      const occurrences = await sql`SELECT count(*)::int AS n FROM payment_occurrence WHERE project_id = ${projectId}`;
+      const schedules =
+        await sql`SELECT count(*)::int AS n FROM payment_schedule WHERE project_id = ${projectId}`;
+      const occurrences =
+        await sql`SELECT count(*)::int AS n FROM payment_occurrence WHERE project_id = ${projectId}`;
       return { schedules: Number(schedules[0]!.n), occurrences: Number(occurrences[0]!.n) };
     });
     expect(counts).toEqual({ schedules: 0, occurrences: 0 });
@@ -202,8 +210,10 @@ describe("M-30 — حذف الحساب بوجود مواعيد الدفع", () =
     expect(deleted.ok).toBe(true);
     expect(deleted.deleted.manageProjectTables).toBe(MANAGE_DELETE_ORDER.length);
     const counts = await withSql(async sql => {
-      const schedules = await sql`SELECT count(*)::int AS n FROM payment_schedule WHERE project_id = ${projectId}`;
-      const occurrences = await sql`SELECT count(*)::int AS n FROM payment_occurrence WHERE project_id = ${projectId}`;
+      const schedules =
+        await sql`SELECT count(*)::int AS n FROM payment_schedule WHERE project_id = ${projectId}`;
+      const occurrences =
+        await sql`SELECT count(*)::int AS n FROM payment_occurrence WHERE project_id = ${projectId}`;
       return { schedules: Number(schedules[0]!.n), occurrences: Number(occurrences[0]!.n) };
     });
     expect(counts).toEqual({ schedules: 0, occurrences: 0 });

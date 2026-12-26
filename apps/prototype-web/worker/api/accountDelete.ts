@@ -61,10 +61,7 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { audit } from "../audit.ts";
-import {
-  deleteManageProjectInTransaction,
-  MANAGE_DELETE_ORDER,
-} from "../application/manage/exportDelete.js";
+import { deleteManageProjectInTransaction, MANAGE_DELETE_ORDER } from "../application/manage/exportDelete.js";
 import { LIVE_BOOKING_STATUSES_SQL } from "../application/delivery/driverStateViews.ts";
 
 function db(ctx: RouteContext): Db {
@@ -244,7 +241,9 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
         )
         .bind(now, now, identityId),
       txDb
-        .prepare("DELETE FROM mk_vendor_phone WHERE vendor_id IN (SELECT id FROM mk_vendor WHERE identity_id = ?)")
+        .prepare(
+          "DELETE FROM mk_vendor_phone WHERE vendor_id IN (SELECT id FROM mk_vendor WHERE identity_id = ?)",
+        )
         .bind(identityId),
       txDb.prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(identityId),
       /* أمر ما قبل الإطلاق 2.1 (SYS-04): تنبيهات إعلانات السوق وموقع الحساب

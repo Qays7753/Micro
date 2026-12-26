@@ -16,22 +16,22 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "e89e4bc2b902928a834e2c682526f49353e50718",
+        "head": "9b2090ec",
         "date": "2026-12-27",
-        "method": "إعادة إرساء موثقة بقياس مباشر على رأس e89e4bc2 (فرع fix/phase2-b-reconcile — أمر المرحلة 2-ب DOC-050، 27/12/2026): بناء محلي طازج (identity=null) وبنائا هوية محاكاة 40-hex لبيئتي CI (GITHUB_ACTIONS=true+GITHUB_SHA وCF_PAGES_COMMIT_SHA) — النمو مقصود من كود العميل لبنود أمر المرحلة 2-ب: #1 (آلة رصيد البدء في ReconcilePage: الالتقاط من أول رد فروق وrc/ra في رابط الرجوع وجسم الطلب {box, countedFils, recordedAtStartFils} والسياق من الرد المُمرَّر)، #43 (from الأصلي في رابط رجوع الأسئلة)، #20 (أولوية سياق العودة على المجهول)، #35 (شرط سؤال السداد من سطور by_me المفتوحة)، #8 (اتجاه payLock في وضع المطابقة بOpCollectPage)، #44 و#41 (التحويل التلقائي بreplace في صفحات العودة وfrom=%2F)، و#2 (مجموع سطور الباقي في OpReturnPage) — بلا أي رفع سقف أو تسامح (raw +8 / gzip +16 كما هي)."
+        "method": "إعادة إرساء موثقة بقياس مباشر على رأس 9b2090ec (فرع fix/delivery-part1 — أمر حماية البيانات والتواصيل 26/12/2026، DOC-053، 27/12/2026): بناء محلي طازج (identity=null) وبنائا هوية محاكاة 40-hex لبيئتي CI (GITHUB_ACTIONS=true+GITHUB_SHA وCF_PAGES_COMMIT_SHA) — النمو مقصود من كود العميل لبنود أمر حماية البيانات والتوصيل: M-11 الواجهة النشطة وSurfaceRootPage (شريط السائق وحفظ آخر اختيار وزر التبديل G-04 وبوابة السائق بالحالة الصادقة وإعلاناتي للمورد) وM-10 driverSurfaceHome والتوجيه إلى عملي وM-17 الإيقاف داخل AdminProjectPage وM-19/M-20 معاملات التنفيذ والحجز/السجل/الإشعار وM-14 حراسة الإزالة وق9 نص الزر الأول وM-32 زر تنزيل نسخة المال — مع شريط سائق كسول جديد (dynamicRoots 111→112) وتحسّن swRuntime مقفول (32832→32823)."
       },
       "measurements": {
-        "initialRawTotal": 223403,
-        "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1249949,
-        "lazyGzipNormTotal": 380393,
-        "precacheBytesTotal": 2339677,
-        "swRuntimeRawTotal": 32832
+        "initialRawTotal": 223614,
+        "initialGzipNormTotal": 71042,
+        "lazyRawTotal": 1250507,
+        "lazyGzipNormTotal": 380893,
+        "precacheBytesTotal": 2346196,
+        "swRuntimeRawTotal": 32823
       },
       "counts": {
         "lazyJsCount": 168,
         "initialJsCount": 2,
-        "dynamicRootsCount": 111,
+        "dynamicRootsCount": 112,
         "precacheEntryCount": 224,
         "swRuntimeFileCount": 3
       },
@@ -44,22 +44,22 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "e89e4bc2b902928a834e2c682526f49353e50718",
+        "head": "9b2090ec",
         "date": "2026-12-27",
-        "method": "إعادة إرساء موثقة بقياس مباشر على رأس e89e4bc2 (فرع fix/phase2-b-reconcile — أمر المرحلة 2-ب DOC-050، 27/12/2026): بناء محلي طازج (identity=null) وبنائا هوية محاكاة 40-hex لبيئتي CI (GITHUB_ACTIONS=true+GITHUB_SHA وCF_PAGES_COMMIT_SHA) — النمو مقصود من كود العميل لبنود أمر المرحلة 2-ب: #1 (آلة رصيد البدء في ReconcilePage: الالتقاط من أول رد فروق وrc/ra في رابط الرجوع وجسم الطلب {box, countedFils, recordedAtStartFils} والسياق من الرد المُمرَّر)، #43 (from الأصلي في رابط رجوع الأسئلة)، #20 (أولوية سياق العودة على المجهول)، #35 (شرط سؤال السداد من سطور by_me المفتوحة)، #8 (اتجاه payLock في وضع المطابقة بOpCollectPage)، #44 و#41 (التحويل التلقائي بreplace في صفحات العودة وfrom=%2F)، و#2 (مجموع سطور الباقي في OpReturnPage) — بلا أي رفع سقف أو تسامح (raw +8 / gzip +16 كما هي)."
+        "method": "إعادة إرساء موثقة بقياس مباشر على رأس 9b2090ec (فرع fix/delivery-part1 — أمر حماية البيانات والتواصيل 26/12/2026، DOC-053، 27/12/2026): بناء محلي طازج (identity=null) وبنائا هوية محاكاة 40-hex لبيئتي CI (GITHUB_ACTIONS=true+GITHUB_SHA وCF_PAGES_COMMIT_SHA) — النمو مقصود من كود العميل لبنود أمر حماية البيانات والتوصيل: M-11 الواجهة النشطة وSurfaceRootPage (شريط السائق وحفظ آخر اختيار وزر التبديل G-04 وبوابة السائق بالحالة الصادقة وإعلاناتي للمورد) وM-10 driverSurfaceHome والتوجيه إلى عملي وM-17 الإيقاف داخل AdminProjectPage وM-19/M-20 معاملات التنفيذ والحجز/السجل/الإشعار وM-14 حراسة الإزالة وق9 نص الزر الأول وM-32 زر تنزيل نسخة المال — مع شريط سائق كسول جديد (dynamicRoots 111→112) وتحسّن swRuntime مقفول (32832→32823)."
       },
       "measurements": {
-        "initialRawTotal": 223403,
-        "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1249949,
-        "lazyGzipNormTotal": 380393,
-        "precacheBytesTotal": 2339767,
-        "swRuntimeRawTotal": 32832
+        "initialRawTotal": 223614,
+        "initialGzipNormTotal": 71042,
+        "lazyRawTotal": 1250507,
+        "lazyGzipNormTotal": 380893,
+        "precacheBytesTotal": 2346285,
+        "swRuntimeRawTotal": 32823
       },
       "counts": {
         "lazyJsCount": 168,
         "initialJsCount": 2,
-        "dynamicRootsCount": 111,
+        "dynamicRootsCount": 112,
         "precacheEntryCount": 224,
         "swRuntimeFileCount": 3
       },
@@ -72,22 +72,22 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "e89e4bc2b902928a834e2c682526f49353e50718",
+        "head": "9b2090ec",
         "date": "2026-12-27",
-        "method": "إعادة إرساء موثقة بقياس مباشر على رأس e89e4bc2 (فرع fix/phase2-b-reconcile — أمر المرحلة 2-ب DOC-050، 27/12/2026): بناء محلي طازج (identity=null) وبنائا هوية محاكاة 40-hex لبيئتي CI (GITHUB_ACTIONS=true+GITHUB_SHA وCF_PAGES_COMMIT_SHA) — النمو مقصود من كود العميل لبنود أمر المرحلة 2-ب: #1 (آلة رصيد البدء في ReconcilePage: الالتقاط من أول رد فروق وrc/ra في رابط الرجوع وجسم الطلب {box, countedFils, recordedAtStartFils} والسياق من الرد المُمرَّر)، #43 (from الأصلي في رابط رجوع الأسئلة)، #20 (أولوية سياق العودة على المجهول)، #35 (شرط سؤال السداد من سطور by_me المفتوحة)، #8 (اتجاه payLock في وضع المطابقة بOpCollectPage)، #44 و#41 (التحويل التلقائي بreplace في صفحات العودة وfrom=%2F)، و#2 (مجموع سطور الباقي في OpReturnPage) — بلا أي رفع سقف أو تسامح (raw +8 / gzip +16 كما هي)."
+        "method": "إعادة إرساء موثقة بقياس مباشر على رأس 9b2090ec (فرع fix/delivery-part1 — أمر حماية البيانات والتواصيل 26/12/2026، DOC-053، 27/12/2026): بناء محلي طازج (identity=null) وبنائا هوية محاكاة 40-hex لبيئتي CI (GITHUB_ACTIONS=true+GITHUB_SHA وCF_PAGES_COMMIT_SHA) — النمو مقصود من كود العميل لبنود أمر حماية البيانات والتوصيل: M-11 الواجهة النشطة وSurfaceRootPage (شريط السائق وحفظ آخر اختيار وزر التبديل G-04 وبوابة السائق بالحالة الصادقة وإعلاناتي للمورد) وM-10 driverSurfaceHome والتوجيه إلى عملي وM-17 الإيقاف داخل AdminProjectPage وM-19/M-20 معاملات التنفيذ والحجز/السجل/الإشعار وM-14 حراسة الإزالة وق9 نص الزر الأول وM-32 زر تنزيل نسخة المال — مع شريط سائق كسول جديد (dynamicRoots 111→112) وتحسّن swRuntime مقفول (32832→32823)."
       },
       "measurements": {
-        "initialRawTotal": 223403,
-        "initialGzipNormTotal": 70959,
-        "lazyRawTotal": 1249949,
-        "lazyGzipNormTotal": 380393,
-        "precacheBytesTotal": 2339767,
-        "swRuntimeRawTotal": 32832
+        "initialRawTotal": 223614,
+        "initialGzipNormTotal": 71042,
+        "lazyRawTotal": 1250507,
+        "lazyGzipNormTotal": 380893,
+        "precacheBytesTotal": 2346285,
+        "swRuntimeRawTotal": 32823
       },
       "counts": {
         "lazyJsCount": 168,
         "initialJsCount": 2,
-        "dynamicRootsCount": 111,
+        "dynamicRootsCount": 112,
         "precacheEntryCount": 224,
         "swRuntimeFileCount": 3
       },

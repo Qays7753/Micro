@@ -194,7 +194,9 @@ export async function withLockedBooking<T>(
   bookingId: string,
   fn: (tx: Db, booking: ExecutionBookingRow) => Promise<T>,
 ): Promise<T> {
-  return withDbTransaction(db, async tx => fn(tx, await loadExecutionBooking(tx, bookingId, { forUpdate: true })));
+  return withDbTransaction(db, async tx =>
+    fn(tx, await loadExecutionBooking(tx, bookingId, { forUpdate: true })),
+  );
 }
 
 /* ─── D-10.1: «استلمت الغرض» (يوم كامل: «بدأت اليوم») ─────────────────── */

@@ -412,9 +412,14 @@ describe("M-19 — إجراءان متزامنان على الحجز (اتصال
     /* (أ) الاستلام أولاً (حجز مع السائق) ثم الإيقاف: الحجز يُتخطّى ويبقى
      * «مع السائق» — نص الأمر: معاملة لكل حجز وتخطَّ ما تغيّرت حالته. */
     const { bookingId } = await confirmedBooking({ cod: null });
-    const pickup = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/pickup`, {
-      occurredAt: Date.now(),
-    });
+    const pickup = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/pickup`,
+      {
+        occurredAt: Date.now(),
+      },
+    );
     expect(pickup.status).toBe(200);
     const suspend = await apiPost(
       worker,

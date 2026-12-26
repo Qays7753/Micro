@@ -131,165 +131,167 @@ export async function createProposal(
   now: number,
 ): Promise<ProposalView> {
   /* M-20 (أمر 26/12/2026): الاقتراح وسجله وإشعاره داخل معاملة واحدة — لا اقتراح بلا سجل ولا إشعار. */
-return withDbTransaction(db, async tx => {
+  return withDbTransaction(db, async tx => {
+    const settings = await readDeliveryV2Settings(tx);
+    const booking = await loadExecutionBooking(tx, bookingId);
 
-  const settings = await readDeliveryV2Settings(tx);
-  const booking = await loadExecutionBooking(tx, bookingId);
+    // الملكية: صاحب المشروع أو سائق الحجز — لا أحد غيرهما.
+    let fromSide: ProposalSide;
+    if (callerIdentityId === booking.requesterIdentityId) {
+      await findOwnProject(tx, callerIdentityId, booking.projectId);
+      fromSide = "owner";
+    } else if (callerIdentityId === booking.driverIdentityId) {
+      fromSide = "driver";
+    } else {
+      throw new HttpError(403, "forbidden", { reason: "not_a_booking_party" });
+    }
 
-  // الملكية: صاحب المشروع أو سائق الحجز — لا أحد غيرهما.
-  let fromSide: ProposalSide;
-  if (callerIdentityId === booking.requesterIdentityId) {
-    await findOwnProject(tx, callerIdentityId, booking.projectId);
-    fromSide = "owner";
-  } else if (callerIdentityId === booking.driverIdentityId) {
-    fromSide = "driver";
-  } else {
-    throw new HttpError(403, "forbidden", { reason: "not_a_booking_party" });
-  }
+    const existing = await getOpenProposal(tx, bookingId);
+    if (existing !== null) {
+      throw new HttpError(409, "proposal_open", { reason: "one_open_proposal" });
+    }
 
-  const existing = await getOpenProposal(tx, bookingId);
-  if (existing !== null) {
-    throw new HttpError(409, "proposal_open", { reason: "one_open_proposal" });
-  }
+    let kind: ProposalKind;
+    let proposedFareMinor: string | null = null;
+    let proposedArrivalStart: number | null = null;
+    let proposedArrivalEnd: number | null = null;
+    let proposedPickupAt: number | null = null;
+    let expiresAt: number | null = null;
 
-  let kind: ProposalKind;
-  let proposedFareMinor: string | null = null;
-  let proposedArrivalStart: number | null = null;
-  let proposedArrivalEnd: number | null = null;
-  let proposedPickupAt: number | null = null;
-  let expiresAt: number | null = null;
-
-  if (input.returnFare === true) {
-    // قرار 19: السائق وحده، من الحجز المرجوع المغلق، داخل 48 ساعة من الإغلاق.
-    if (fromSide !== "driver") {
-      throw new HttpError(403, "forbidden", { reason: "return_fare_driver_only" });
-    }
-    if (booking.status !== "not_completed" || booking.notCompletedReason !== "returned") {
-      throw new HttpError(409, "wrong_state", { reason: "return_fare_needs_returned" });
-    }
-    if (booking.closedAt === null) {
-      throw new HttpError(409, "wrong_state", { reason: "booking_not_closed" });
-    }
-    if (now > booking.closedAt + RETURN_FARE_WINDOW_MS) {
-      throw new HttpError(409, "window_closed", { reason: "return_fare_window_closed" });
-    }
-    if (typeof input.fareMinor !== "string" || input.fareMinor.length === 0) {
-      throw new HttpError(400, "bad_request", { field: "fareMinor" });
-    }
-    const fare = Number(input.fareMinor);
-    if (!Number.isInteger(fare) || fare <= 0 || fare > settings.maxFareMinor) {
-      throw new HttpError(400, "bad_request", { field: "fareMinor" });
-    }
-    if (booking.agreedFareMinor !== null && Number(booking.agreedFareMinor) === fare) {
-      // الورقة تُعبّأ بالأجرة الحالية ويغيّرها السائق — «اكتب سعراً غير الحالي».
-      throw new HttpError(400, "bad_request", { field: "fareMinor", reason: "same_as_current" });
-    }
-    kind = "return_fare";
-    proposedFareMinor = input.fareMinor;
-    expiresAt = booking.closedAt + RETURN_FARE_WINDOW_MS;
-  } else {
-    if (!PROPOSAL_ALLOWED_STATUSES.includes(booking.status as (typeof PROPOSAL_ALLOWED_STATUSES)[number])) {
-      throw new HttpError(409, "wrong_state", { reason: "proposal_states" });
-    }
-    const hasPrice = typeof input.fareMinor === "string" && input.fareMinor.length > 0;
-    const hasSchedule =
-      typeof input.arrivalStart === "number" &&
-      typeof input.arrivalEnd === "number" &&
-      input.arrivalEnd > input.arrivalStart;
-    if (!hasPrice && !hasSchedule) {
-      throw new HttpError(400, "bad_request", { field: "proposal", reason: "one_change_required" });
-    }
-    if (hasSchedule) {
-      /* M-39 (أمر 26/12/2026): نافذة الوقت الموحدة هنا أيضاً — اقتراح موعد
-       * بدايته ماضية أو نافذته أقل من ساعة أو جلبه بعد النهاية يُرفض
-       * باسم الحقل (كان يقبل ثم تنهيه المهمة المجدولة بعد دقائق). */
-      requireArrivalWindow({
-        readyFrom: null,
-        arrivalStart: input.arrivalStart as number,
-        arrivalEnd: input.arrivalEnd as number,
-        pickupAt: typeof input.pickupAt === "number" ? input.pickupAt : null,
-        now,
-      });
-    }
-    if (hasPrice) {
+    if (input.returnFare === true) {
+      // قرار 19: السائق وحده، من الحجز المرجوع المغلق، داخل 48 ساعة من الإغلاق.
+      if (fromSide !== "driver") {
+        throw new HttpError(403, "forbidden", { reason: "return_fare_driver_only" });
+      }
+      if (booking.status !== "not_completed" || booking.notCompletedReason !== "returned") {
+        throw new HttpError(409, "wrong_state", { reason: "return_fare_needs_returned" });
+      }
+      if (booking.closedAt === null) {
+        throw new HttpError(409, "wrong_state", { reason: "booking_not_closed" });
+      }
+      if (now > booking.closedAt + RETURN_FARE_WINDOW_MS) {
+        throw new HttpError(409, "window_closed", { reason: "return_fare_window_closed" });
+      }
+      if (typeof input.fareMinor !== "string" || input.fareMinor.length === 0) {
+        throw new HttpError(400, "bad_request", { field: "fareMinor" });
+      }
       const fare = Number(input.fareMinor);
       if (!Number.isInteger(fare) || fare <= 0 || fare > settings.maxFareMinor) {
         throw new HttpError(400, "bad_request", { field: "fareMinor" });
       }
       if (booking.agreedFareMinor !== null && Number(booking.agreedFareMinor) === fare) {
+        // الورقة تُعبّأ بالأجرة الحالية ويغيّرها السائق — «اكتب سعراً غير الحالي».
         throw new HttpError(400, "bad_request", { field: "fareMinor", reason: "same_as_current" });
       }
-      proposedFareMinor = input.fareMinor as string;
-    }
-    if (hasSchedule) {
-      proposedArrivalStart = input.arrivalStart as number;
-      proposedArrivalEnd = input.arrivalEnd as number;
-      if (typeof input.pickupAt === "number" && !Number.isNaN(input.pickupAt)) {
-        // وقت الجلب للسائق وحده، وإن لم يستلم الغرض بعد (G-08 جدول الحقول).
-        if (fromSide !== "driver" || booking.pickupRecordedAt !== null) {
-          throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "pickup_driver_only" });
-        }
-        if (input.pickupAt < booking.readyFrom || input.pickupAt > proposedArrivalEnd) {
-          throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "outside_ready_to_arrival" });
-        }
-        proposedPickupAt = input.pickupAt;
+      kind = "return_fare";
+      proposedFareMinor = input.fareMinor;
+      expiresAt = booking.closedAt + RETURN_FARE_WINDOW_MS;
+    } else {
+      if (!PROPOSAL_ALLOWED_STATUSES.includes(booking.status as (typeof PROPOSAL_ALLOWED_STATUSES)[number])) {
+        throw new HttpError(409, "wrong_state", { reason: "proposal_states" });
       }
+      const hasPrice = typeof input.fareMinor === "string" && input.fareMinor.length > 0;
+      const hasSchedule =
+        typeof input.arrivalStart === "number" &&
+        typeof input.arrivalEnd === "number" &&
+        input.arrivalEnd > input.arrivalStart;
+      if (!hasPrice && !hasSchedule) {
+        throw new HttpError(400, "bad_request", { field: "proposal", reason: "one_change_required" });
+      }
+      if (hasSchedule) {
+        /* M-39 (أمر 26/12/2026): نافذة الوقت الموحدة هنا أيضاً — اقتراح موعد
+         * بدايته ماضية أو نافذته أقل من ساعة أو جلبه بعد النهاية يُرفض
+         * باسم الحقل (كان يقبل ثم تنهيه المهمة المجدولة بعد دقائق). */
+        requireArrivalWindow({
+          readyFrom: null,
+          arrivalStart: input.arrivalStart as number,
+          arrivalEnd: input.arrivalEnd as number,
+          pickupAt: typeof input.pickupAt === "number" ? input.pickupAt : null,
+          now,
+        });
+      }
+      if (hasPrice) {
+        const fare = Number(input.fareMinor);
+        if (!Number.isInteger(fare) || fare <= 0 || fare > settings.maxFareMinor) {
+          throw new HttpError(400, "bad_request", { field: "fareMinor" });
+        }
+        if (booking.agreedFareMinor !== null && Number(booking.agreedFareMinor) === fare) {
+          throw new HttpError(400, "bad_request", { field: "fareMinor", reason: "same_as_current" });
+        }
+        proposedFareMinor = input.fareMinor as string;
+      }
+      if (hasSchedule) {
+        proposedArrivalStart = input.arrivalStart as number;
+        proposedArrivalEnd = input.arrivalEnd as number;
+        if (typeof input.pickupAt === "number" && !Number.isNaN(input.pickupAt)) {
+          // وقت الجلب للسائق وحده، وإن لم يستلم الغرض بعد (G-08 جدول الحقول).
+          if (fromSide !== "driver" || booking.pickupRecordedAt !== null) {
+            throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "pickup_driver_only" });
+          }
+          if (input.pickupAt < booking.readyFrom || input.pickupAt > proposedArrivalEnd) {
+            throw new HttpError(400, "bad_request", {
+              field: "pickupAt",
+              reason: "outside_ready_to_arrival",
+            });
+          }
+          proposedPickupAt = input.pickupAt;
+        }
+      }
+      kind = hasPrice && hasSchedule ? "price_schedule" : hasPrice ? "price" : "schedule";
     }
-    kind = hasPrice && hasSchedule ? "price_schedule" : hasPrice ? "price" : "schedule";
-  }
 
-  const proposalId = newId("dprop", randomToken);
-  await tx
-    .prepare(
-      "INSERT INTO delivery_proposal (id, booking_id, from_side, kind, proposed_fare_minor, proposed_arrival_start, " +
-        "proposed_arrival_end, proposed_pickup_at, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)",
-    )
-    .bind(
-      proposalId,
+    const proposalId = newId("dprop", randomToken);
+    await tx
+      .prepare(
+        "INSERT INTO delivery_proposal (id, booking_id, from_side, kind, proposed_fare_minor, proposed_arrival_start, " +
+          "proposed_arrival_end, proposed_pickup_at, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)",
+      )
+      .bind(
+        proposalId,
+        bookingId,
+        fromSide,
+        kind,
+        proposedFareMinor,
+        proposedArrivalStart,
+        proposedArrivalEnd,
+        proposedPickupAt,
+        now,
+        expiresAt,
+      )
+      .run();
+
+    await bookingEvent(
+      tx,
       bookingId,
       fromSide,
-      kind,
-      proposedFareMinor,
-      proposedArrivalStart,
-      proposedArrivalEnd,
-      proposedPickupAt,
+      callerIdentityId,
+      "proposal_sent",
+      "change",
+      { kind, proposedFareMinor, proposedArrivalStart, proposedArrivalEnd, proposedPickupAt },
       now,
-      expiresAt,
-    )
-    .run();
-
-  await bookingEvent(
-    tx,
-    bookingId,
-    fromSide,
-    callerIdentityId,
-    "proposal_sent",
-    "change",
-    { kind, proposedFareMinor, proposedArrivalStart, proposedArrivalEnd, proposedPickupAt },
-    now,
-  );
-  // §12.2/12.3: «اقترح {الطرف} تغيير {التغيير}.» — للطرف الآخر حصرًا.
-  const received = counterpartTarget(booking, fromSide);
-  await notifyDeliveryV2(
-    tx,
-    {
-      identityId: received.identityId,
-      type: received.type,
-      targetPath:
-        fromSide === "owner" ? DELIVERY_V2_TARGETS.driverRequests : DELIVERY_V2_TARGETS.ownerBookings,
-      payload: {
-        bookingNo: booking.bookingNo,
-        التغيير: changeTextOf(kind),
-        driver: booking.driverName,
-        project: booking.projectName,
+    );
+    // §12.2/12.3: «اقترح {الطرف} تغيير {التغيير}.» — للطرف الآخر حصرًا.
+    const received = counterpartTarget(booking, fromSide);
+    await notifyDeliveryV2(
+      tx,
+      {
+        identityId: received.identityId,
+        type: received.type,
+        targetPath:
+          fromSide === "owner" ? DELIVERY_V2_TARGETS.driverRequests : DELIVERY_V2_TARGETS.ownerBookings,
+        payload: {
+          bookingNo: booking.bookingNo,
+          التغيير: changeTextOf(kind),
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
+        idempotencyKey: `dv2_proposal_sent:${bookingId}`,
       },
-      idempotencyKey: `dv2_proposal_sent:${bookingId}`,
-    },
-    now,
-  );
+      now,
+    );
 
-  const view = await getOpenProposal(tx, bookingId);
-  return view as ProposalView;
+    const view = await getOpenProposal(tx, bookingId);
+    return view as ProposalView;
   });
 }
 

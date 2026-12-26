@@ -187,10 +187,15 @@ async function pickedUpBookingWithCod(): Promise<string> {
   });
   expect(send.status).toBe(201);
   const bookingId = ((await send.json()) as { bookingId: string }).bookingId;
-  const approve = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingId}/approve`, {
-    priceMinor: "8000",
-    pickupAt: now + HOUR,
-  });
+  const approve = await apiPost(
+    worker,
+    driverCookie,
+    `/api/delivery-v2/driver/requests/${bookingId}/approve`,
+    {
+      priceMinor: "8000",
+      pickupAt: now + HOUR,
+    },
+  );
   expect(approve.status).toBe(200);
   const pickup = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/pickup`, {
     occurredAt: Date.now(),
@@ -199,7 +204,9 @@ async function pickedUpBookingWithCod(): Promise<string> {
   return bookingId;
 }
 
-async function bookingFacts(bookingId: string): Promise<{ fare: string; cod: string | null; proposal: string }> {
+async function bookingFacts(
+  bookingId: string,
+): Promise<{ fare: string; cod: string | null; proposal: string }> {
   const db = await rawDb(worker);
   const row = await db
     .prepare("SELECT agreed_fare_minor, cod_received_minor FROM delivery_booking WHERE id = ?")
@@ -226,19 +233,29 @@ describe("M-37 — الاقتراح القديم لا يُقبل بعد التس
     expect(propose.status).toBe(200);
     /* السائق يسلّم بغرض ومال: الصافي المسجل 27000 (30000 − الأجرة 8000
      * owner_pays) — الأرقام كما يفعلها الكود نفسه (codNetMinor). */
-    const deliver = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/deliver`, {
-      occurredAt: Date.now(),
-      receivedMinor: "27000",
-    });
+    const deliver = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/deliver`,
+      {
+        occurredAt: Date.now(),
+        receivedMinor: "27000",
+      },
+    );
     expect(deliver.status).toBe(200);
     const beforeAnswer = await bookingFacts(bookingId);
     expect(beforeAnswer.fare).toBe("8000");
     expect(beforeAnswer.cod).toBe("27000");
     expect(beforeAnswer.proposal).toBe("dropped");
     /* قَبول الاقتراح القديم بعد التسليم: 409 برسالة واضحة. */
-    const answer = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingId}/proposal-answer`, {
-      decision: "accept",
-    });
+    const answer = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${bookingId}/proposal-answer`,
+      {
+        decision: "accept",
+      },
+    );
     expect(answer.status).toBe(409);
     const answerBody = (await answer.json()) as { error: { details: { reason?: string; message?: string } } };
     expect(answerBody.error.details.reason).toBe("proposal_states");
@@ -255,18 +272,28 @@ describe("M-37 — الاقتراح القديم لا يُقبل بعد التس
       fareMinor: "6000",
     });
     expect(propose.status).toBe(200);
-    const answer = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingId}/proposal-answer`, {
-      decision: "accept",
-    });
+    const answer = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${bookingId}/proposal-answer`,
+      {
+        decision: "accept",
+      },
+    );
     expect(answer.status).toBe(200);
     const facts = await bookingFacts(bookingId);
     expect(facts.fare).toBe("6000");
     expect(facts.proposal).toBe("accepted");
     /* التسليم بعد القبول يسقط المفتوح (لا شيء) ويكمل سليماً. */
-    const deliver = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/deliver`, {
-      occurredAt: Date.now(),
-      receivedMinor: "27000",
-    });
+    const deliver = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/deliver`,
+      {
+        occurredAt: Date.now(),
+        receivedMinor: "27000",
+      },
+    );
     expect(deliver.status).toBe(200);
   });
 
@@ -290,9 +317,14 @@ describe("M-37 — الاقتراح القديم لا يُقبل بعد التس
     const facts = await bookingFacts(bookingId);
     expect(facts.proposal).toBe("dropped");
     expect(facts.fare).toBe("8000");
-    const answer = await apiPost(worker, ownerCookie, `/api/delivery-v2/bookings/${bookingId}/proposal-answer`, {
-      decision: "accept",
-    });
+    const answer = await apiPost(
+      worker,
+      ownerCookie,
+      `/api/delivery-v2/bookings/${bookingId}/proposal-answer`,
+      {
+        decision: "accept",
+      },
+    );
     expect(answer.status).toBe(409);
     const after = await bookingFacts(bookingId);
     expect(after.fare).toBe("8000");

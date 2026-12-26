@@ -127,7 +127,10 @@ export interface DeliveryScheduledRunSummary {
 }
 
 /** Rule 1 — انتهاء الطلب بلا رد عند بداية_الوصول (§3.2 صف 1). */
-async function expireUnansweredRequests(db: Db, now: number): Promise<{ transitions: number; sent: number; failed: number }> {
+async function expireUnansweredRequests(
+  db: Db,
+  now: number,
+): Promise<{ transitions: number; sent: number; failed: number }> {
   const rows = await db
     .prepare(
       "SELECT b.id, b.booking_no, b.driver_profile_id, b.requester_identity_id, b.project_id, b.status, " +
@@ -186,14 +189,20 @@ async function expireUnansweredRequests(db: Db, now: number): Promise<{ transiti
     } catch (error) {
       failed += 1;
       const errorName = error instanceof Error ? error.name : typeof error;
-      console.error(`delivery rule expire_unanswered failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`);
+      console.error(
+        `delivery rule expire_unanswered failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`,
+      );
     }
   }
   return { transitions, sent, failed };
 }
 
 /** Rule 2 — تذكير «لم يرد بعد» (§3.2 صف 2 + قرار 4). */
-async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise<{ sent: number; failed: number }> {
+async function remindNoReply(
+  db: Db,
+  now: number,
+  noReplyHours: number,
+): Promise<{ sent: number; failed: number }> {
   const rows = await db
     .prepare(
       "SELECT b.id, b.booking_no, b.driver_profile_id, b.requester_identity_id, b.ready_from, b.arrival_start " +
@@ -235,7 +244,9 @@ async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise
     } catch (error) {
       failed += 1;
       const errorName = error instanceof Error ? error.name : typeof error;
-      console.error(`delivery rule remind_no_reply failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`);
+      console.error(
+        `delivery rule remind_no_reply failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`,
+      );
     }
   }
   return { sent, failed };

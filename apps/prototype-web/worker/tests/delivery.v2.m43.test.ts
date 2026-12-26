@@ -57,7 +57,12 @@ async function prepareDriver(): Promise<void> {
     evidenceMap[category] = body.media.id;
   }
   const steps: Record<number, Record<string, unknown>> = {
-    1: { displayName: "سائق ثلاثة", phone: "962790123456", nationalIdNo: "1000000033", photoMediaId: photoId },
+    1: {
+      displayName: "سائق ثلاثة",
+      phone: "962790123456",
+      nationalIdNo: "1000000033",
+      photoMediaId: photoId,
+    },
     2: { vehicleType: "sedan", plateNo: "12-10033" },
     3: {
       evidence: {
@@ -184,10 +189,15 @@ async function confirmedBookingWithCod(amountMinor: string): Promise<string> {
   });
   expect(send.status).toBe(201);
   const bookingId = ((await send.json()) as { bookingId: string }).bookingId;
-  const approve = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingId}/approve`, {
-    priceMinor: "8000",
-    pickupAt: now + HOUR,
-  });
+  const approve = await apiPost(
+    worker,
+    driverCookie,
+    `/api/delivery-v2/driver/requests/${bookingId}/approve`,
+    {
+      priceMinor: "8000",
+      pickupAt: now + HOUR,
+    },
+  );
   expect(approve.status).toBe(200);
   return bookingId;
 }
@@ -209,10 +219,15 @@ describe("M-43 — الحد نفسه عند الحجز والتسليم", () => 
     /* عند الحد تماماً (10,000,000): مقبول عند الحجز. */
     const bookingId = await confirmedBookingWithCod("10000000");
     /* …ومقبول عند التسليم بالقيمة نفسها (كان 400 قبلاً). */
-    const deliver = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/deliver`, {
-      occurredAt: Date.now(),
-      receivedMinor: "10000000",
-    });
+    const deliver = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/deliver`,
+      {
+        occurredAt: Date.now(),
+        receivedMinor: "10000000",
+      },
+    );
     expect(deliver.status).toBe(200);
     const db = await rawDb(worker);
     const row = await db

@@ -594,11 +594,7 @@ export async function sendBookingRequest(
           )
           .bind(projectId, ownerIdentityId)
           .first<Record<string, unknown>>();
-        if (
-          guard !== null &&
-          guard.project_deleted_at !== null &&
-          guard.project_deleted_at !== undefined
-        ) {
+        if (guard !== null && guard.project_deleted_at !== null && guard.project_deleted_at !== undefined) {
           throw new HttpError(409, "project_deleted", { reason: "project_tombstoned" });
         }
         throw new HttpError(409, "booking_conflict", { reason: "identity_deleted" });

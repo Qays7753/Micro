@@ -405,7 +405,7 @@ export async function suspendDriver(
      * الجماعي يتخطّى ما تغيّرت حالته لحظة التنفيذ (استلمه السائق مثلاً)
      * بلا خطأ ولا مسح أثر الطرف الآخر. */
     await withLockedBooking(db, bookingId, async (tx, locked) => {
-      if (!['awaiting_driver', 'awaiting_price_approval', 'confirmed'].includes(locked.status)) {
+      if (!["awaiting_driver", "awaiting_price_approval", "confirmed"].includes(locked.status)) {
         return; /* تغيّرت حالته — تخطَّ (M-19) */
       }
       const updated = await tx

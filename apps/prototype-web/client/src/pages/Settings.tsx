@@ -164,9 +164,7 @@ export default function SettingsPage() {
   /* M-32: هل للجلسة مشروع مانج على الخادم؟ unknown = لم يُحسم بعد أو بلا
    * اتصال — الزر لا يظهر إلا لمن له مشروع فعلاً (القراءة عند فتح الصفحة).
    * لا تخزين محلي هنا (قراءة شبكة صرفة كما هي). */
-  const [serverManageProject, setServerManageProject] = useState<"unknown" | "yes" | "no">(
-    "unknown",
-  );
+  const [serverManageProject, setServerManageProject] = useState<"unknown" | "yes" | "no">("unknown");
   useEffect(() => {
     let active = true;
     setServerManageProject("unknown");
@@ -508,7 +506,10 @@ export default function SettingsPage() {
       serverLink.click();
       /* S5-11: الإبطال مؤجل — الإبطال الفوري المتزامن قد يجهض التنزيل في WebKit. */
       globalThis.setTimeout(() => URL.revokeObjectURL(serverUrl), 30_000);
-      setStorageNotice("completion", "نُزّلت نسخة بيانات مشروعك من الخادم — بياناتك وجلستك كما هي، ولا يمكن استعادتها داخل Micro.");
+      setStorageNotice(
+        "completion",
+        "نُزّلت نسخة بيانات مشروعك من الخادم — بياناتك وجلستك كما هي، ولا يمكن استعادتها داخل Micro.",
+      );
     } catch {
       setStorageNotice(
         "error",

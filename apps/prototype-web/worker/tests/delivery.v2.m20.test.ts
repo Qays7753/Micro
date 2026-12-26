@@ -182,7 +182,9 @@ function draftPayload(now: number): Record<string, unknown> {
   };
 }
 
-async function confirmedBooking(cod: { amountMinor: string; fareMode: "owner_pays" } | null): Promise<string> {
+async function confirmedBooking(
+  cod: { amountMinor: string; fareMode: "owner_pays" } | null,
+): Promise<string> {
   const now = Date.now();
   const send = await apiPost(worker, ownerCookie, "/api/delivery-v2/booking/send", {
     projectId,
@@ -192,10 +194,15 @@ async function confirmedBooking(cod: { amountMinor: string; fareMode: "owner_pay
   });
   expect(send.status).toBe(201);
   const bookingId = ((await send.json()) as { bookingId: string }).bookingId;
-  const approve = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingId}/approve`, {
-    priceMinor: "8000",
-    pickupAt: now + HOUR,
-  });
+  const approve = await apiPost(
+    worker,
+    driverCookie,
+    `/api/delivery-v2/driver/requests/${bookingId}/approve`,
+    {
+      priceMinor: "8000",
+      pickupAt: now + HOUR,
+    },
+  );
   expect(approve.status).toBe(200);
   const db = await rawDb(worker);
   await db
@@ -205,7 +212,9 @@ async function confirmedBooking(cod: { amountMinor: string; fareMode: "owner_pay
   return bookingId;
 }
 
-async function countsFor(bookingId: string): Promise<{ events: number; notifications: number; status: string }> {
+async function countsFor(
+  bookingId: string,
+): Promise<{ events: number; notifications: number; status: string }> {
   const db = await rawDb(worker);
   const events = await db
     .prepare("SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ?")
@@ -282,7 +291,9 @@ describe("M-20 — الحجز وسجله وإشعاره معاً، وإعادة 
     const bookingId = ((await retry.json()) as { bookingId: string }).bookingId;
     /* سجل واحد وإشعار واحد — لا ازدواج. */
     const events = await db
-      .prepare("SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'request_sent'")
+      .prepare(
+        "SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'request_sent'",
+      )
       .bind(bookingId)
       .first<{ n: number }>();
     expect(Number(events!.n)).toBe(1);
@@ -318,13 +329,20 @@ describe("M-20 — الحجز وسجله وإشعاره معاً، وإعادة 
     expect(afterFail!.status).toBe("confirmed");
     expect(afterFail!.cod_received_minor).toBeNull();
     expect(afterFail!.delivered_at).toBeNull();
-    const retry = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/deliver`, {
-      occurredAt: Date.now(),
-      receivedMinor: "7000",
-    });
+    const retry = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/deliver`,
+      {
+        occurredAt: Date.now(),
+        receivedMinor: "7000",
+      },
+    );
     expect(retry.status).toBe(200);
     const events = await db
-      .prepare("SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'driver_delivered'")
+      .prepare(
+        "SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'driver_delivered'",
+      )
       .bind(bookingId)
       .first<{ n: number }>();
     expect(Number(events!.n)).toBe(1);
@@ -339,10 +357,15 @@ describe("M-20 — الحجز وسجله وإشعاره معاً، وإعادة 
 
   it("تأكيد استلام المبالغ: فشل الإشعار يرجع التأكيدات كلها، وإعادة المحاولة تثبتها مرة واحدة", async () => {
     const bookingId = await confirmedBooking({ amountMinor: "9000", fareMode: "owner_pays" });
-    const deliver = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/deliver`, {
-      occurredAt: Date.now(),
-      receivedMinor: "7000",
-    });
+    const deliver = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/deliver`,
+      {
+        occurredAt: Date.now(),
+        receivedMinor: "7000",
+      },
+    );
     expect(deliver.status).toBe(200);
     await armTrigger("network_notification", "m20_money", "insert");
     let failed: Response;
@@ -369,7 +392,9 @@ describe("M-20 — الحجز وسجله وإشعاره معاً، وإعادة 
     const body = (await retry.json()) as { confirmed: number };
     expect(body.confirmed).toBe(1);
     const events = await db
-      .prepare("SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'owner_confirmed_money'")
+      .prepare(
+        "SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'owner_confirmed_money'",
+      )
       .bind(bookingId)
       .first<{ n: number }>();
     expect(Number(events!.n)).toBe(1);
@@ -416,7 +441,9 @@ describe("M-20 — الحجز وسجله وإشعاره معاً، وإعادة 
     const summary = await runDeliveryScheduledTick(db, now + 2 * HOUR);
     expect(summary.transitionsApplied).toBeGreaterThanOrEqual(1);
     const events = await db
-      .prepare("SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'request_expired'")
+      .prepare(
+        "SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'request_expired'",
+      )
       .bind(bookingId)
       .first<{ n: number }>();
     expect(Number(events!.n)).toBe(1);
@@ -428,7 +455,9 @@ describe("M-20 — الحجز وسجله وإشعاره معاً، وإعادة 
     /* تكرار التشغيل: لا ازدواج. */
     await runDeliveryScheduledTick(db, now + 3 * HOUR);
     const eventsAgain = await db
-      .prepare("SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'request_expired'")
+      .prepare(
+        "SELECT COUNT(*) AS n FROM delivery_booking_event WHERE booking_id = ? AND event_type = 'request_expired'",
+      )
       .bind(bookingId)
       .first<{ n: number }>();
     expect(Number(eventsAgain!.n)).toBe(1);

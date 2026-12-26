@@ -55,7 +55,12 @@ async function prepareDriver(): Promise<void> {
     evidenceMap[category] = body.media.id;
   }
   const steps: Record<number, Record<string, unknown>> = {
-    1: { displayName: "سائق ثمانية", phone: "962790123456", nationalIdNo: "1000000088", photoMediaId: photoId },
+    1: {
+      displayName: "سائق ثمانية",
+      phone: "962790123456",
+      nationalIdNo: "1000000088",
+      photoMediaId: photoId,
+    },
     2: { vehicleType: "sedan", plateNo: "12-10088" },
     3: {
       evidence: {
@@ -183,10 +188,15 @@ async function pickedUpBooking(): Promise<string> {
   });
   expect(send.status).toBe(201);
   const bookingId = ((await send.json()) as { bookingId: string }).bookingId;
-  const approve = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingId}/approve`, {
-    priceMinor: "8000",
-    pickupAt: now + HOUR,
-  });
+  const approve = await apiPost(
+    worker,
+    driverCookie,
+    `/api/delivery-v2/driver/requests/${bookingId}/approve`,
+    {
+      priceMinor: "8000",
+      pickupAt: now + HOUR,
+    },
+  );
   expect(approve.status).toBe(200);
   const pickup = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/pickup`, {
     occurredAt: Date.now(),
@@ -212,14 +222,24 @@ describe("M-38 — الموقوف يكمل ما معه، ولا يقبل جدي�
     const detail = await apiGet(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingId}`);
     expect(detail.status).toBe(200);
     /* سلّم الغرض والمال (مع مبلغ تحصيل). */
-    const deliver = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/deliver`, {
-      occurredAt: Date.now(),
-      receivedMinor: "20000",
-    });
+    const deliver = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/deliver`,
+      {
+        occurredAt: Date.now(),
+        receivedMinor: "20000",
+      },
+    );
     expect(deliver.status).toBe(200);
-    const hand = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/bookings/${bookingId}/hand-over-money`, {
-      occurredAt: Date.now(),
-    });
+    const hand = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/bookings/${bookingId}/hand-over-money`,
+      {
+        occurredAt: Date.now(),
+      },
+    );
     expect(hand.status).toBe(200);
     const db = await rawDb(worker);
     const row = await db
@@ -241,10 +261,15 @@ describe("M-38 — الموقوف يكمل ما معه، ولا يقبل جدي�
     });
     expect(send.status).toBe(409);
     /* والقبول المباشر على مسار السائق مرفوض للموقوف. */
-    const approve = await apiPost(worker, driverCookie, `/api/delivery-v2/driver/requests/${bookingId}/approve`, {
-      priceMinor: "8000",
-      pickupAt: now + HOUR,
-    });
+    const approve = await apiPost(
+      worker,
+      driverCookie,
+      `/api/delivery-v2/driver/requests/${bookingId}/approve`,
+      {
+        priceMinor: "8000",
+        pickupAt: now + HOUR,
+      },
+    );
     expect(approve.status).toBe(403);
     const requestsList = await apiGet(worker, driverCookie, "/api/delivery-v2/driver/requests");
     expect(requestsList.status).toBe(403);

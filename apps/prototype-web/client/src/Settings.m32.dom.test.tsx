@@ -130,7 +130,11 @@ async function openDataSection() {
 describe("M-32 — نزّل نسخة من بيانات مشروعك (زر مستقل بلا مسح)", () => {
   it("يظهر الزر والجملة تحته لمن له مشروع مانج على الخادم، والضغط ينزّل الملف بلا مسح ولا خطوة بعده", async () => {
     serviceMocks.fetchManageProject.mockResolvedValue({ projectId: "p1", name: "مشروع النسخة" });
-    serviceMocks.exportAccountMange.mockResolvedValue({ exists: true, digest: "0".repeat(64), envelope: ENVELOPE });
+    serviceMocks.exportAccountMange.mockResolvedValue({
+      exists: true,
+      digest: "0".repeat(64),
+      envelope: ENVELOPE,
+    });
     await openDataSection();
 
     const button = await screen.findByRole("button", { name: "نزّل نسخة من بيانات مشروعك" });
@@ -146,9 +150,7 @@ describe("M-32 — نزّل نسخة من بيانات مشروعك (زر مست
     expect(clickedAnchor!.download).toContain("micro-manage-server-");
     expect(clickedAnchor!.download).toMatch(/\.json$/);
     /* رسالة الإتمام الصادقة — البيانات والجلسة كما هي. */
-    await waitFor(() =>
-      expect(screen.getByText(/نُزّلت نسخة بيانات مشروعك من الخادم/)).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText(/نُزّلت نسخة بيانات مشروعك من الخادم/)).toBeTruthy());
     /* بوابة «ابدأ من جديد» لم تُفتح — الزر مستقل بلا خطوة بعده. */
     expect(screen.queryByText(/اكتب «ابدأ من جديد» للتأكيد/)).toBeNull();
   });
@@ -169,9 +171,7 @@ describe("M-32 — نزّل نسخة من بيانات مشروعك (زر مست
   });
 
   it("من لا مشروع مانج له على الخادم (404) لا يرى الزر أصلاً", async () => {
-    serviceMocks.fetchManageProject.mockRejectedValue(
-      Object.assign(new Error("not found"), { status: 404 }),
-    );
+    serviceMocks.fetchManageProject.mockRejectedValue(Object.assign(new Error("not found"), { status: 404 }));
     await openDataSection();
     /* القسم يُفتح ويعمل؛ الزر غائب. */
     await screen.findByText("النسخ الاحتياطي والاستعادة");
@@ -185,9 +185,7 @@ describe("M-32 — نزّل نسخة من بيانات مشروعك (زر مست
     await openDataSection();
 
     fireEvent.click(await screen.findByRole("button", { name: "نزّل نسخة من بيانات مشروعك" }));
-    await waitFor(() =>
-      expect(screen.getByText(/لا توجد بيانات مانج على الخادم لهذا الحساب/)).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText(/لا توجد بيانات مانج على الخادم لهذا الحساب/)).toBeTruthy());
     expect(createObjectUrlSpy).not.toHaveBeenCalled();
   });
 });

@@ -395,7 +395,16 @@ export async function adminCloseBooking(
           `admin_note = ?, rating_window_until = COALESCE(?, rating_window_until), updated_at = ? WHERE id = ? ` +
           `AND status IN (${OPEN_POST_CONFIRM_STATUSES.map(() => "?").join(", ")})`,
       )
-      .bind(input.result, now, input.countedOn, note, openRating, now, bookingId, ...OPEN_POST_CONFIRM_STATUSES)
+      .bind(
+        input.result,
+        now,
+        input.countedOn,
+        note,
+        openRating,
+        now,
+        bookingId,
+        ...OPEN_POST_CONFIRM_STATUSES,
+      )
       .run();
     if (Number(result.meta.changes ?? 0) === 0)
       throw new HttpError(409, "wrong_status", { status: booking.status });
@@ -592,91 +601,90 @@ export async function adminDecideRatingObjection(
   now: number,
 ): Promise<{ bookingNo: number; removed: boolean; note: string }> {
   /* M-20 (أمر 26/12/2026): قرار الإدارة على اعتراض التقييم — القضية والتقييم والسجل والإشعاران داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const caseRow = await tx
-    .prepare(
-      "SELECT id, booking_id FROM delivery_admin_case WHERE id = ? AND kind = 'rating_objection' AND resolved_at IS NULL",
-    )
-    .bind(caseId)
-    .first<Record<string, unknown>>();
-  if (caseRow === null) throw new HttpError(404, "not_found", { reason: "case_not_found" });
-  const bookingId = rowString(caseRow, "booking_id");
-  const booking = await loadExecutionBooking(tx, bookingId);
-  const trimmed = note.trim();
-  // «ملاحظة للطرفين» إلزامية (A-10) — تصل الطرفين في الإشعار (§12.2/12.3).
-  if (trimmed.length < 3 || trimmed.length > 300) {
-    throw new HttpError(400, "bad_request", { field: "note" });
-  }
-  const ratingRow = await tx
-    .prepare(
-      "SELECT stars FROM delivery_rating WHERE booking_id = ? AND objection_at IS NOT NULL AND objection_resolved_at IS NULL",
-    )
-    .bind(bookingId)
-    .first<Record<string, unknown>>();
-  if (ratingRow === null) {
-    throw new HttpError(409, "wrong_state", { reason: "objection_already_resolved" });
-  }
-  const removed = decision === "remove";
-  await tx
-    .prepare(
-      "UPDATE delivery_rating SET objection_resolved_at = ?, objection_removed = ?, objection_note = ? " +
-        "WHERE booking_id = ? AND objection_resolved_at IS NULL",
-    )
-    // postgres.js: عمود BOOLEAN لا يقبل ربط الرقم (الرقم 1 يُكتب false بصمت
-    // — أثبته تحقيق 08/12/2026)؛ القيمة المنطقية الحرفية هي الصحيحة،
-    // والقراءة في rating.ts/adminCases.ts/driverAdminDrivers.ts تتوقع true.
-    .bind(now, removed, trimmed, bookingId)
-    .run();
-  await tx
-    .prepare(
-      "UPDATE delivery_admin_case SET resolved_at = ?, resolved_by_identity_id = ?, resolution_note = ?, counted_on = 'none' WHERE id = ? AND resolved_at IS NULL",
-    )
-    .bind(now, adminIdentityId, trimmed, caseId)
-    .run();
-  await bookingEvent(
-    tx,
-    bookingId,
-    "admin",
-    adminIdentityId,
-    "admin_rating_objection_decided",
-    "rating",
-    { decision, note: trimmed, stars: rowNumber(ratingRow, "stars") },
-    now,
-  );
-  // §12.2/12.3: «قرار الإدارة على الحجز مع {الطرف}: {الملاحظة}» — للطرفين.
-  const parties = [
-    {
-      identityId: booking.requesterIdentityId,
-      type: "dv2_o_admin_decision" as const,
-      path: `/v2/bookings/${bookingId}`,
-    },
-    {
-      identityId: booking.driverIdentityId,
-      type: "dv2_d_admin_decision" as const,
-      path: driverBookingTarget(bookingId),
-    },
-  ];
-  for (const party of parties) {
-    await notifyDeliveryV2(
+  return withDbTransaction(db, async tx => {
+    const caseRow = await tx
+      .prepare(
+        "SELECT id, booking_id FROM delivery_admin_case WHERE id = ? AND kind = 'rating_objection' AND resolved_at IS NULL",
+      )
+      .bind(caseId)
+      .first<Record<string, unknown>>();
+    if (caseRow === null) throw new HttpError(404, "not_found", { reason: "case_not_found" });
+    const bookingId = rowString(caseRow, "booking_id");
+    const booking = await loadExecutionBooking(tx, bookingId);
+    const trimmed = note.trim();
+    // «ملاحظة للطرفين» إلزامية (A-10) — تصل الطرفين في الإشعار (§12.2/12.3).
+    if (trimmed.length < 3 || trimmed.length > 300) {
+      throw new HttpError(400, "bad_request", { field: "note" });
+    }
+    const ratingRow = await tx
+      .prepare(
+        "SELECT stars FROM delivery_rating WHERE booking_id = ? AND objection_at IS NOT NULL AND objection_resolved_at IS NULL",
+      )
+      .bind(bookingId)
+      .first<Record<string, unknown>>();
+    if (ratingRow === null) {
+      throw new HttpError(409, "wrong_state", { reason: "objection_already_resolved" });
+    }
+    const removed = decision === "remove";
+    await tx
+      .prepare(
+        "UPDATE delivery_rating SET objection_resolved_at = ?, objection_removed = ?, objection_note = ? " +
+          "WHERE booking_id = ? AND objection_resolved_at IS NULL",
+      )
+      // postgres.js: عمود BOOLEAN لا يقبل ربط الرقم (الرقم 1 يُكتب false بصمت
+      // — أثبته تحقيق 08/12/2026)؛ القيمة المنطقية الحرفية هي الصحيحة،
+      // والقراءة في rating.ts/adminCases.ts/driverAdminDrivers.ts تتوقع true.
+      .bind(now, removed, trimmed, bookingId)
+      .run();
+    await tx
+      .prepare(
+        "UPDATE delivery_admin_case SET resolved_at = ?, resolved_by_identity_id = ?, resolution_note = ?, counted_on = 'none' WHERE id = ? AND resolved_at IS NULL",
+      )
+      .bind(now, adminIdentityId, trimmed, caseId)
+      .run();
+    await bookingEvent(
       tx,
-      {
-        identityId: party.identityId,
-        type: party.type,
-        targetPath: party.path,
-        payload: {
-          bookingNo: booking.bookingNo,
-          note: trimmed,
-          driver: booking.driverName,
-          project: booking.projectName,
-        },
-        idempotencyKey: `dv2_rating_decision:${party.type}:${bookingId}`,
-      },
+      bookingId,
+      "admin",
+      adminIdentityId,
+      "admin_rating_objection_decided",
+      "rating",
+      { decision, note: trimmed, stars: rowNumber(ratingRow, "stars") },
       now,
     );
-  }
-  /* أ.7: الملاحظة المتحقق منها تعود للسجل الدائم؛ الاستجابة تفككها. */
-  return { bookingNo: booking.bookingNo, removed, note: trimmed };
+    // §12.2/12.3: «قرار الإدارة على الحجز مع {الطرف}: {الملاحظة}» — للطرفين.
+    const parties = [
+      {
+        identityId: booking.requesterIdentityId,
+        type: "dv2_o_admin_decision" as const,
+        path: `/v2/bookings/${bookingId}`,
+      },
+      {
+        identityId: booking.driverIdentityId,
+        type: "dv2_d_admin_decision" as const,
+        path: driverBookingTarget(bookingId),
+      },
+    ];
+    for (const party of parties) {
+      await notifyDeliveryV2(
+        tx,
+        {
+          identityId: party.identityId,
+          type: party.type,
+          targetPath: party.path,
+          payload: {
+            bookingNo: booking.bookingNo,
+            note: trimmed,
+            driver: booking.driverName,
+            project: booking.projectName,
+          },
+          idempotencyKey: `dv2_rating_decision:${party.type}:${bookingId}`,
+        },
+        now,
+      );
+    }
+    /* أ.7: الملاحظة المتحقق منها تعود للسجل الدائم؛ الاستجابة تفككها. */
+    return { bookingNo: booking.bookingNo, removed, note: trimmed };
   });
 }
 

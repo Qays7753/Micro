@@ -249,7 +249,9 @@ async function moveStuckToAdmin(
     try {
       const applied = await withDbTransaction(db, async tx => {
         const result = await tx
-          .prepare(`UPDATE delivery_booking SET status = 'with_admin', updated_at = ? WHERE id = ? AND status = ?`)
+          .prepare(
+            `UPDATE delivery_booking SET status = 'with_admin', updated_at = ? WHERE id = ? AND status = ?`,
+          )
           .bind(now, bookingId, status)
           .run();
         if (Number(result.meta.changes ?? 0) === 0) return false;
@@ -471,6 +473,13 @@ export async function runExecutionRules(
   return {
     transitions: settled.transitions + closed.transitions + stale.transitions + stuck.transitions,
     sent: closeReminder.sent + stuck.sent + pickup.sent + day.sent + evening.sent,
-    failed: settled.failed + closed.failed + closeReminder.failed + stale.failed + stuck.failed + pickup.failed + day.failed,
+    failed:
+      settled.failed +
+      closed.failed +
+      closeReminder.failed +
+      stale.failed +
+      stuck.failed +
+      pickup.failed +
+      day.failed,
   };
 }

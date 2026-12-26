@@ -188,68 +188,68 @@ export async function driverApprove(
    * SHARE وتتأكد أنه ما زال approved — إزالة الدور المتزامنة تنتظر هنا
    * فلا يمر حجز لسائق مُزال (الجهة الثانية من إغلاق السباق). */
   return withDbTransaction(db, async tx => {
-  const settings = await readDeliveryV2Settings(tx);
-  const driverLocked = await tx
-    .prepare("SELECT status FROM driver_profile WHERE id = ? FOR SHARE")
-    .bind(driverProfileId)
-    .first<Record<string, unknown>>();
-  if (driverLocked === null || rowString(driverLocked, "status") !== "approved") {
-    throw new HttpError(403, "forbidden", { reason: "driver_not_approved" });
-  }
-  const booking = await loadBooking(tx, bookingId);
-  if (booking.driverProfileId !== driverProfileId) {
-    throw new HttpError(403, "forbidden", { reason: "not_your_request" });
-  }
-  requireStatus(booking, ["awaiting_driver"]);
-  const price = Number(input.priceMinor);
-  if (!Number.isInteger(price) || price <= 0 || price > settings.maxFareMinor) {
-    throw new HttpError(400, "bad_request", { field: "priceMinor" });
-  }
-  let pickupAt = input.pickupAt;
-  if (booking.fullDay) {
-    // قرار 3: الجلب = وقت البداية، ثابت لا يختاره السائق، بسعر اليوم المجمد.
-    pickupAt = booking.arrivalStart;
-    if (booking.fullDayPriceMinor === null || Number(booking.fullDayPriceMinor) !== price) {
-      throw new HttpError(400, "bad_request", { field: "priceMinor", reason: "full_day_price_fixed" });
+    const settings = await readDeliveryV2Settings(tx);
+    const driverLocked = await tx
+      .prepare("SELECT status FROM driver_profile WHERE id = ? FOR SHARE")
+      .bind(driverProfileId)
+      .first<Record<string, unknown>>();
+    if (driverLocked === null || rowString(driverLocked, "status") !== "approved") {
+      throw new HttpError(403, "forbidden", { reason: "driver_not_approved" });
     }
-  } else {
-    if (pickupAt < booking.readyFrom || pickupAt > booking.arrivalEnd) {
-      throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "outside_ready_to_arrival" });
+    const booking = await loadBooking(tx, bookingId);
+    if (booking.driverProfileId !== driverProfileId) {
+      throw new HttpError(403, "forbidden", { reason: "not_your_request" });
     }
-  }
-  const offered = booking.offeredFareMinor === null ? null : Number(booking.offeredFareMinor);
-  // «إن وافق بالسعر المكتوب في ملفه، يتأكد الحجز مباشرة» — واليوم الكامل
-  // سعره المجمد هو المكتوب نفسه (قرار 3)، فالمطابقة تغطيه كذلك.
-  const confirmedDirectly = offered !== null && offered === price;
-  const status = confirmedDirectly ? "confirmed" : "awaiting_price_approval";
-  /* أمر ما قبل الإطلاق 3.3 (SYS-71): الانتقال والسجل والإشعار في عبارة
-   * واحدة مشروطة بالحالة المقروءة — سباق الإلغاء/الرد لا يعبر أبدًا. */
-  await transitionBooking(
-    tx,
-    bookingId,
-    status,
-    {
-      extraSets: "agreed_fare_minor = ?, pickup_at = ?, driver_responded_at = ?",
-      extraBinds: [input.priceMinor, pickupAt, now],
-      fromStatuses: ["awaiting_driver"],
-      event: {
-        actorKind: "driver",
-        actorIdentityId: booking.driverIdentityId,
-        eventType: "driver_approved",
-        axis: "status",
-        detail: { priceMinor: input.priceMinor, pickupAt, confirmedDirectly },
+    requireStatus(booking, ["awaiting_driver"]);
+    const price = Number(input.priceMinor);
+    if (!Number.isInteger(price) || price <= 0 || price > settings.maxFareMinor) {
+      throw new HttpError(400, "bad_request", { field: "priceMinor" });
+    }
+    let pickupAt = input.pickupAt;
+    if (booking.fullDay) {
+      // قرار 3: الجلب = وقت البداية، ثابت لا يختاره السائق، بسعر اليوم المجمد.
+      pickupAt = booking.arrivalStart;
+      if (booking.fullDayPriceMinor === null || Number(booking.fullDayPriceMinor) !== price) {
+        throw new HttpError(400, "bad_request", { field: "priceMinor", reason: "full_day_price_fixed" });
+      }
+    } else {
+      if (pickupAt < booking.readyFrom || pickupAt > booking.arrivalEnd) {
+        throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "outside_ready_to_arrival" });
+      }
+    }
+    const offered = booking.offeredFareMinor === null ? null : Number(booking.offeredFareMinor);
+    // «إن وافق بالسعر المكتوب في ملفه، يتأكد الحجز مباشرة» — واليوم الكامل
+    // سعره المجمد هو المكتوب نفسه (قرار 3)، فالمطابقة تغطيه كذلك.
+    const confirmedDirectly = offered !== null && offered === price;
+    const status = confirmedDirectly ? "confirmed" : "awaiting_price_approval";
+    /* أمر ما قبل الإطلاق 3.3 (SYS-71): الانتقال والسجل والإشعار في عبارة
+     * واحدة مشروطة بالحالة المقروءة — سباق الإلغاء/الرد لا يعبر أبدًا. */
+    await transitionBooking(
+      tx,
+      bookingId,
+      status,
+      {
+        extraSets: "agreed_fare_minor = ?, pickup_at = ?, driver_responded_at = ?",
+        extraBinds: [input.priceMinor, pickupAt, now],
+        fromStatuses: ["awaiting_driver"],
+        event: {
+          actorKind: "driver",
+          actorIdentityId: booking.driverIdentityId,
+          eventType: "driver_approved",
+          axis: "status",
+          detail: { priceMinor: input.priceMinor, pickupAt, confirmedDirectly },
+        },
+        notification: {
+          identityId: booking.requesterIdentityId,
+          type: confirmedDirectly ? "dv2_o_driver_confirmed" : "dv2_o_driver_offered_other_price",
+          targetPath: `/v2/bookings/${bookingId}`,
+          payload: { bookingNo: booking.bookingNo, priceMinor: input.priceMinor, pickupAt },
+          idempotencyKey: `dv2_driver_approved:${bookingId}`,
+        },
       },
-      notification: {
-        identityId: booking.requesterIdentityId,
-        type: confirmedDirectly ? "dv2_o_driver_confirmed" : "dv2_o_driver_offered_other_price",
-        targetPath: `/v2/bookings/${bookingId}`,
-        payload: { bookingNo: booking.bookingNo, priceMinor: input.priceMinor, pickupAt },
-        idempotencyKey: `dv2_driver_approved:${bookingId}`,
-      },
-    },
-    now,
-  );
-  return { confirmedDirectly };
+      now,
+    );
+    return { confirmedDirectly };
   });
 }
 
