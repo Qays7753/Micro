@@ -175,6 +175,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "a.back": "رجوع",
   "a.confirm": "تأكيد",
   "a.ok": "حسناً",
+  "a.retry": "إعادة المحاولة",
   "a.next": "التالي",
   "a.start": "ابدأ",
   "a.later": "لاحقاً",

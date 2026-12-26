@@ -16,19 +16,26 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
+import { useNetworkSession } from "@/app/useNetworkSession";
 import { Settings } from "lucide-react";
 import { Button, LoadingState, Notice } from "@/components/primitives";
 import { QuickActionBar } from "@/components/manage/QuickActionBar";
 import { OrderRow, paidOfText } from "@/components/manage/OrderRow";
 import { t } from "@/application/manage/strings";
-import { ageTextR19, fill, jodDashboardAmount, nextLocalDate } from "@/application/manage/presentation";
+import {
+  ageTextR19,
+  fill,
+  jodDashboardAmount,
+  nextLocalDate,
+  manageErrorText,
+} from "@/application/manage/presentation";
 import {
   detectAbsence,
   fetchManageFigures,
   fetchManageProject,
   fetchManageSaleRows,
   fetchReconciliationLog,
-  isNetworkFailure,
+  classifyManageLoadFailure,
   type ManageFiguresResponse,
   type ProjectStateResponse,
   type ReconciliationLogResponse,
@@ -51,6 +58,10 @@ interface ReadyData {
 
 export default function NowPage() {
   const [, navigate] = useLocation();
+  /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
+   * (NetworkSessionGate) — لا شاشة ولا تحويل جديد؛ داخل القشرة يستهلك
+   * الخطاف مزوّد الجلسة نفسه. */
+  const { refresh: refreshSession } = useNetworkSession();
   const [state, setState] = useState<NowState>({ phase: "loading" });
 
   const load = useCallback(async () => {
@@ -74,14 +85,22 @@ export default function NowPage() {
         data: { project, figures, log, rows: rowsResponse.sales },
       });
     } catch (error) {
-      if (isNetworkFailure(error)) {
-        setState({ phase: "error", message: t("E-OFFLINE") });
+      const failure = classifyManageLoadFailure(error);
+      if (failure === "auth") {
+        /* #26/#27: 401 ← تحديث الجلسة فتظهر بوابة الدخول الموجودة. */
+        void refreshSession();
         return;
       }
-      /* 404 الموحّد: لا مشروع مالي بعد ← P-01 (R-24). */
-      navigate("/manage/start");
+      if (failure === "project-missing") {
+        /* 404 الموحّد: لا مشروع مالي بعد ← P-01 (R-24). */
+        navigate("/manage/start");
+        return;
+      }
+      /* #26/#27: انقطاع ← E-OFFLINE، و500/503 وكل ما عداهما ← رسالة
+       * الخطأ مع إعادة المحاولة — بلا انتقال. */
+      setState({ phase: "error", message: manageErrorText(error) });
     }
-  }, [navigate]);
+  }, [navigate, refreshSession]);
 
   useEffect(() => {
     void load();

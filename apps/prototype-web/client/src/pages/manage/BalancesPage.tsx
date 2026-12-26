@@ -8,11 +8,16 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { ageTextR19, fill, jodInputText } from "@/application/manage/presentation";
+import { ageTextR19, fill, jodInputText, manageErrorText } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
-import { fetchManageFigures, isNetworkFailure, type ManageFiguresResponse } from "@/application/manage/api";
+import {
+  classifyManageLoadFailure,
+  fetchManageFigures,
+  type ManageFiguresResponse,
+} from "@/application/manage/api";
 
 /** تسمية نوع الخط (§10 — N-27/N-28/N-29 بمفاتيحها). */
 const LINE_KIND_KEYS: Readonly<Record<string, ManageStringKey>> = {
@@ -32,6 +37,10 @@ type BalancesState =
 
 export default function BalancesPage() {
   const [, navigate] = useLocation();
+  /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
+   * (NetworkSessionGate) — لا شاشة ولا تحويل جديد؛ داخل القشرة يستهلك
+   * الخطاف مزوّد الجلسة نفسه. */
+  const { refresh: refreshSession } = useNetworkSession();
   const search = useSearch();
   const tab = new URLSearchParams(search).get("tab") === "by_me" ? "by_me" : "to_me";
   const [state, setState] = useState<BalancesState>({ phase: "loading" });
@@ -41,13 +50,22 @@ export default function BalancesPage() {
     try {
       setState({ phase: "ready", figures: await fetchManageFigures("month"), tab });
     } catch (error) {
-      if (isNetworkFailure(error)) {
-        setState({ phase: "error", message: t("E-OFFLINE") });
+      const failure = classifyManageLoadFailure(error);
+      if (failure === "auth") {
+        /* #26/#27: 401 ← تحديث الجلسة فتظهر بوابة الدخول الموجودة. */
+        void refreshSession();
         return;
       }
-      navigate("/manage/start");
+      if (failure === "project-missing") {
+        /* 404 الموحّد: لا مشروع مالي بعد ← P-01 (R-24). */
+        navigate("/manage/start");
+        return;
+      }
+      /* #26/#27: انقطاع ← E-OFFLINE، و500/503 وكل ما عداهما ← رسالة
+       * الخطأ مع إعادة المحاولة — بلا انتقال. */
+      setState({ phase: "error", message: manageErrorText(error) });
     }
-  }, [navigate, tab]);
+  }, [navigate, refreshSession, tab]);
   useEffect(() => {
     void load();
   }, [load]);

@@ -12,12 +12,18 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
+import { useNetworkSession } from "@/app/useNetworkSession";
 import { Edit, MoreHorizontal, Plus } from "lucide-react";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, saleStatusText } from "@/components/manage/OrderRow";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { fill, formatDateR21, jodInputText } from "@/application/manage/presentation";
-import { addSaleToTracker, fetchSaleDetails, type SaleDetailsResponse } from "@/application/manage/api";
+import { fill, formatDateR21, jodInputText, manageErrorText } from "@/application/manage/presentation";
+import {
+  addSaleToTracker,
+  classifyManageLoadFailure,
+  fetchSaleDetails,
+  type SaleDetailsResponse,
+} from "@/application/manage/api";
 
 /** أسماء أنواع السجل المالي (جدول ج-1) — المفتاح حسب العملية. */
 const HISTORY_KIND_LABELS: Readonly<Record<string, ManageStringKey>> = {
@@ -50,6 +56,9 @@ const INCOMPLETE_STEP_LABELS: Readonly<Record<string, ManageStringKey>> = {
 
 export default function SaleDetailPage() {
   const [, navigate] = useLocation();
+  /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
+   * (NetworkSessionGate) — لا شاشة ولا تحويل جديد. */
+  const { refresh: refreshSession } = useNetworkSession();
   const params = useParams<{ id: string }>();
   const saleId = params.id ?? "";
   /* #46: الطلب انحفظ وفشلت خطوة لاحقة (التسليم/الدفعة/تكلفة التوصيل) —
@@ -60,15 +69,36 @@ export default function SaleDetailPage() {
   const incompleteError = searchParams.get("error");
   const [details, setDetails] = useState<SaleDetailsResponse | null>(null);
   const [missing, setMissing] = useState(false);
+  /* #26/#27: فشل التحميل ليس «غير موجود» — رسالة الخطأ مع إعادة المحاولة. */
+  const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  /* #26/#27 (المرحلة 2-أ): الدالة المشتركة وحدها تقرر — انقطاع ← E-OFFLINE
+   * مع إعادة محاولة (لا فراغاً)، و401 ← تحديث الجلسة فبوابة الدخول الموجودة،
+   * و404 manage_v2_project ← البداية، و404 آخر (manage_v2_sale: طلب غير
+   * موجود فعلاً) ← الفراغ الصادق القائم، وكل ما عداهما ← رسالة خطأ. */
   const load = useCallback(async () => {
     try {
       setDetails(await fetchSaleDetails(saleId));
-    } catch {
-      setMissing(true);
+      setMissing(false);
+      setError(null);
+    } catch (cause: unknown) {
+      const failure = classifyManageLoadFailure(cause);
+      if (failure === "auth") {
+        void refreshSession();
+        return;
+      }
+      if (failure === "project-missing") {
+        navigate("/manage/start");
+        return;
+      }
+      if (failure === "not-found") {
+        setMissing(true);
+        return;
+      }
+      setError(manageErrorText(cause));
     }
-  }, [saleId]);
+  }, [navigate, refreshSession, saleId]);
   useEffect(() => {
     if (saleId.length > 0) void load();
     else setMissing(true);
@@ -80,6 +110,19 @@ export default function SaleDetailPage() {
         <EmptyState title={t("e.empty_search")} />
         <Button action="secondary" onClick={() => navigate("/")}>
           {t("a.back")}
+        </Button>
+      </div>
+    );
+  }
+  /* #26/#27: الفشل (انقطاع/خادم) يظهر برسالة وزر إعادة محاولة — لا «لا نتائج». */
+  if (error !== null) {
+    return (
+      <div className="micro-manage-page">
+        <Notice tone="error" role="alert">
+          {error}
+        </Notice>
+        <Button action="secondary" onClick={() => void load()}>
+          {t("a.retry")}
         </Button>
       </div>
     );

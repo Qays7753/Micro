@@ -166,6 +166,7 @@ export const MANAGE_STRING_KEYS = [
   "a.back",
   "a.confirm",
   "a.ok",
+  "a.retry",
   "a.next",
   "a.start",
   "a.later",

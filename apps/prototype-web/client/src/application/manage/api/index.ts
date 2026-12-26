@@ -6,7 +6,12 @@
  * رياضيات (R10: لا استيراد من مجال مانج ولا من عامل الخادم؛ الأنواع تعكس
  * عقد HTTP حرفيًا).
  */
-export { manageErrorCode, isNetworkFailure } from "./errors.js";
+export {
+  manageErrorCode,
+  isNetworkFailure,
+  classifyManageLoadFailure,
+  type ManageLoadFailureKind,
+} from "./errors.js";
 export { installManageAppReturnAbsenceCheck } from "./appReturn.js";
 export {
   setupProject,

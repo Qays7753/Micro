@@ -13,6 +13,7 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SaleDetailPage from "@/pages/manage/SaleDetailPage";
+import { ApiError } from "@/application/network";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type { SaleDetailsResponse } from "@/application/manage/api";
@@ -24,6 +25,20 @@ vi.mock("wouter", () => ({
   useLocation: () => ["/manage/sale/s1", navigate],
   useParams: () => ({ id: routeId }),
   useSearch: () => searchValue,
+}));
+
+/* #26/#27 (المرحلة 2-أ): الصفحة تستدعي refresh عند 401 فتظهر بوابة الدخول
+ * الموجودة — مقبوض هنا للتوكيد على الاستدعاء في اختبارات 401. */
+const refreshSession = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock("@/app/useNetworkSession", () => ({
+  useNetworkSession: () => ({
+    loading: false,
+    failed: false,
+    session: { authenticated: true },
+    refresh: refreshSession,
+    signIn: vi.fn(),
+    signOutAndRefresh: vi.fn(),
+  }),
 }));
 
 vi.mock("@/application/manage/api", async importOriginal => {
@@ -283,10 +298,20 @@ describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتت
   });
 
   it("طلب غير موجود (404 الخادم): فراغ صادق مع زر رجوع", async () => {
-    detailsApi.mockRejectedValue(new Error("not found"));
+    /* #26/#27 (المرحلة 2-أ): المحاكاة صارت مغلّف الخادم الحقيقي — 404
+     * بـdetails.surface = manage_v2_sale (طلب غير موجود فعلاً). السلوك
+     * المثبّت نفسه باقٍ: 404 طلب/منتج ← الفراغ الصادق، لا خطأً مؤقتاً. */
+    detailsApi.mockRejectedValue(
+      new ApiError(404, {
+        code: "not_found",
+        message: "العنصر غير موجود أو غير متاح لحسابك.",
+        details: { surface: "manage_v2_sale" },
+      }),
+    );
     render(<SaleDetailPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy());
     expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.back"] })).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
   });
 
   it("#46 (المرحلة 2-أ): بعد فشل خطوة لاحقة للإنشاء — النص المعتمد مع سبب الخطأ، والخطوة المنفذة بانقطاع الرد معروضة منفّذة", async () => {
@@ -311,5 +336,46 @@ describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتت
     render(<SaleDetailPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["st.delivered_unpaid"])).toBeTruthy());
     expect(screen.queryByText(MANAGE_STRINGS_AR["a.deliver"])).toBeNull();
+  });
+});
+
+describe("#26/#27 (المرحلة 2-أ) — أخطاء التحميل في صفحة الطلب", () => {
+  it("انقطاع النت: E-OFFLINE مع زر إعادة المحاولة — لا «لا نتائج»", async () => {
+    detailsApi.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<SaleDetailPage />);
+    expect(await screen.findByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy();
+    expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.retry"] })).toBeTruthy();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeNull();
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+
+  it("خطأ 500: رسالة خطأ بلا انتقال", async () => {
+    detailsApi.mockRejectedValueOnce(
+      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة." }),
+    );
+    render(<SaleDetailPage />);
+    expect(await screen.findByText("حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.")).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+
+  it("401: استدعاء refresh (شاشة الدخول الموجودة) — لا انتقال إلى البداية", async () => {
+    detailsApi.mockRejectedValueOnce(
+      new ApiError(401, { code: "unauthorized", message: "هذا الجزء يحتاج تسجيل الدخول." }),
+    );
+    render(<SaleDetailPage />);
+    await waitFor(() => expect(refreshSession).toHaveBeenCalled());
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+
+  it("404 manage_v2_project: صفحة البداية (لا «لا نتائج»)", async () => {
+    detailsApi.mockRejectedValueOnce(
+      new ApiError(404, {
+        code: "not_found",
+        message: "العنصر غير موجود أو غير متاح لحسابك.",
+        details: { surface: "manage_v2_project" },
+      }),
+    );
+    render(<SaleDetailPage />);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/start"));
   });
 });

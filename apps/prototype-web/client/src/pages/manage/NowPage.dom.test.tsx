@@ -12,6 +12,7 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NowPage from "@/pages/manage/NowPage";
+import { ApiError } from "@/application/network";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type { ManageFiguresResponse, ProjectStateResponse, SaleRow } from "@/application/manage/api";
@@ -20,6 +21,21 @@ const navigate = vi.fn();
 vi.mock("wouter", () => ({
   useLocation: () => ["/", navigate],
 }));
+
+/* #26/#27 (المرحلة 2-أ): الصفحة تستدعي refresh عند 401 فتظهر بوابة الدخول
+ * الموجودة — محاكاة صامتة للخطاف بهوية مستقرة كما الخطاف الحقيقي
+ * (useCallback): هوية refresh ثابتة وإلا أُعيد إنشاء load كل رسم. */
+vi.mock("@/app/useNetworkSession", () => {
+  const sessionState = {
+    loading: false,
+    failed: false,
+    session: { authenticated: true },
+    refresh: vi.fn().mockResolvedValue(undefined),
+    signIn: vi.fn(),
+    signOutAndRefresh: vi.fn(),
+  };
+  return { useNetworkSession: () => sessionState };
+});
 vi.mock("@/application/time", () => ({
   todayInAmman: () => "2026-11-29",
 }));
@@ -459,8 +475,16 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
   });
 
   it("404 الموحّد (لا مشروع): توجيه إلى P-01", async () => {
+    /* #26/#27 (المرحلة 2-أ): المحاكاة صارت مغلّف الخادم الحقيقي — 404
+     * بـdetails.surface = manage_v2_project (الوحيد الذي يوجّه إلى البداية
+     * بعد الأمر؛ كل خطأ آخر رسالة خطأ بلا انتقال) — نية الاختبار نفسها:
+     * لا مشروع مالي بعد ← P-01 (R-24). */
     projectApi.mockRejectedValueOnce(
-      Object.assign(new Error("not found"), { status: 404, code: "not_found", details: undefined }),
+      new ApiError(404, {
+        code: "not_found",
+        message: "العنصر غير موجود أو غير متاح لحسابك.",
+        details: { surface: "manage_v2_project" },
+      }),
     );
     figuresApi.mockResolvedValue(baseFigures());
     logApi.mockResolvedValue({ due: false, reconciliations: [] });
