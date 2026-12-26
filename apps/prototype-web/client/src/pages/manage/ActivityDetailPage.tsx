@@ -167,7 +167,13 @@ export default function ActivityDetailPage() {
                 key={member.operationId}
                 type="button"
                 className="micro-manage-row"
-                onClick={() => navigate(`/manage/activity/${member.operationId}`)}
+                /* #23 (المرحلة 2-ج): كبسة صف البيع تفتح صفحة الطلب P-21
+                 * (P-42: «بيع أو طلب» يفتح هناك لا في تفاصيل الحركة). */
+                onClick={() =>
+                  member.kind === "OP-SALE-CREATE" && state.group.saleId !== null
+                    ? navigate(`/manage/sale/${state.group.saleId}`)
+                    : navigate(`/manage/activity/${member.operationId}`)
+                }
               >
                 <span className="micro-manage-row__main">
                   <span className="micro-manage-row__title">

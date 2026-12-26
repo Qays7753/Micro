@@ -417,6 +417,13 @@ describe("M5.6 — P-42/P-43 تفاصيل الحركة", () => {
     /* قائمة عمليات المجمّع — كبسة أي وحدة تفتح تفاصيلها. */
     fireEvent.click(screen.getByText("تسليم"));
     expect(navigate).toHaveBeenCalledWith("/manage/activity/op-d");
+    /* #23 (المرحلة 2-ج): كبسة صف البيع تفتح صفحة الطلب P-21 (لا تفاصيل
+     * حركة البيع) — الصف الزر لا عنوان المجموعة. */
+    const saleRow = screen
+      .getAllByText(MANAGE_STRINGS_AR["op.sale"])
+      .find(el => el.closest("button"))!;
+    fireEvent.click(saleRow);
+    expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-1");
   });
 
   it("#12 (المرحلة 2-ج): تعديل المرتجع والدفعة وتوصيل الطلب يفتح نموذجه بمعرف الطلب", async () => {
