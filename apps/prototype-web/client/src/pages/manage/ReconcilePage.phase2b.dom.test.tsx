@@ -405,6 +405,81 @@ describe("#1 (المرحلة 2-ب) — جسم طلب الإنهاء من الش�
     });
   });
 
+  it("#35: «هل سددت التزاماً؟» بس إذا في سطر by_me مفتوح — لا بعد دفعة مقدمة من زبون ولا بعد سداد كامل", async () => {
+    /* ثلاث حالات القبول الحرفية على نفس الجلسة. */
+    diffApi.mockResolvedValue(
+      diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 290_000 }]),
+    );
+    const renderQuestions = async () => {
+      render(<ReconcilePage />);
+      await waitFor(() => screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+      fireEvent.change(screen.getByTestId("manage-recon-count-cash"), { target: { value: "290.000" } });
+      fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
+      fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+      await waitFor(() => expect(screen.getByText(/يوجد نقص 10\.000 د/)).toBeTruthy());
+    };
+
+    /* (1) لا التزامات ومعه دفعة مقدمة من زبون (payables > 0 من PRE
+     * وحدها — كان السؤال يظهر بها خطأً). */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        payables: figure(20_000),
+        payablesPrepayments: figure(20_000),
+        balanceLines: [],
+      }),
+    );
+    await renderQuestions();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["r.less.pay"])).toBeNull();
+    expect(screen.getByText(MANAGE_STRINGS_AR["r.less.expense"])).toBeTruthy();
+    cleanup();
+
+    /* (2) التزام مفتوح متبقيه أكبر من صفر ← يظهر. */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        payables: figure(38_000),
+        payablesPrepayments: figure(20_000),
+        balanceLines: [
+          {
+            id: "l-pay",
+            direction: "by_me",
+            kind: "prior_payable",
+            counterpartyName: "محل الأدوات",
+            originOn: "2026-12-01",
+            outstandingFils: 18_000,
+            overdue: false,
+            text: "18.000 د",
+            saleId: null,
+          },
+        ],
+      }),
+    );
+    await renderQuestions();
+    expect(screen.getByText(MANAGE_STRINGS_AR["r.less.pay"])).toBeTruthy();
+    cleanup();
+
+    /* (3) التزام مسدَّد كاملاً (متبقيه صفر) ← لا يظهر. */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        payables: figure(0),
+        balanceLines: [
+          {
+            id: "l-paid",
+            direction: "by_me",
+            kind: "prior_payable",
+            counterpartyName: "محل الأدوات",
+            originOn: "2026-12-01",
+            outstandingFils: 0,
+            overdue: false,
+            text: "0.000 د",
+            saleId: null,
+          },
+        ],
+      }),
+    );
+    await renderQuestions();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["r.less.pay"])).toBeNull();
+  });
+
   it("بعد انقطاع: E-OFFLINE ولا حفظ؛ إعادة المحاولة بمفتاح الطلب نفسه (لا تكرار Q19) وبالجسم نفسه", async () => {
     diffApi.mockResolvedValue(
       diffResponse([

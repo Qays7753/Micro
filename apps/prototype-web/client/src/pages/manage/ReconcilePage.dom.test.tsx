@@ -401,7 +401,28 @@ describe("M5.7 — التالي: الفروق الثلاثة", () => {
 
 describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P-52 وسياق العودة", () => {
   it("G-21: أزرار النقص تحمل أقفال السؤال (pay=1 / mode) ووجهة الرجوع بالموجود المحفوظ", async () => {
-    figuresApi.mockResolvedValue(baseFigures({ payables: figure(18_000) }));
+    /* #35 (المرحلة 2-ب): عُدّل الإعداد بالسبب الموثق — كان يظهر «سداد»
+     * بpayables وحدها وهي تجمع الدفعات المقدمة (§8) والأمر يجعل الشرط
+     * سطر by_me مفتوحاً؛ أُضيف سطر التزام مفتوح فعلي لتبقى نية الاختبار
+     * (السؤال يظهر مع التزامات مفتوحة) والأقفال كما هي. */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        payables: figure(18_000),
+        balanceLines: [
+          {
+            id: "l-pay",
+            direction: "by_me",
+            kind: "prior_payable",
+            counterpartyName: "محل الأدوات",
+            originOn: "2026-12-01",
+            outstandingFils: 18_000,
+            overdue: false,
+            text: "18.000 د",
+            saleId: null,
+          },
+        ],
+      }),
+    );
     diffApi.mockResolvedValue(
       diffResponse([{ boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 290_000 }]),
     );

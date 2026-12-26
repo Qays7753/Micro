@@ -535,7 +535,18 @@ export default function ReconcilePage() {
                   </p>
                   <div className="micro-manage-card__actions">
                     {(box.deltaFils < 0 ? LESS_LINKS : MORE_LINKS)
-                      .filter(item => item.requiresOpenPayables !== true || (figures?.payables.fils ?? 0) > 0)
+                      /* #35 (المرحلة 2-ب): «سداد» بس إذا في سطر by_me
+                       * مفتوح (§7.1-3 «only if open by_me lines exist»)
+                       * — كان الشرط payables وهو يجمع الدفعات المقدمة
+                       * (§8) فيظهر السؤال وما في التزامات أصلاً. */
+                      .filter(
+                        item =>
+                          item.requiresOpenPayables !== true ||
+                          (figures?.balanceLines.some(
+                            line => line.direction === "by_me" && line.outstandingFils > 0,
+                          ) ??
+                            false),
+                      )
                       .map(item => (
                         <Button
                           key={item.key}
