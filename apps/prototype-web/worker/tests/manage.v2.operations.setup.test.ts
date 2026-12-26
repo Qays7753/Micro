@@ -20,7 +20,7 @@
  *  6. OP-ADD-BOX known opening → Q1; duplicate kind → E-BOX-LIMIT.
  *  7. OP-SETUP validation: empty name; negative opening; ambiguous unknown.
  *  8. R-25/T55 — a repeated plan (same request id) replays; R-9 live —
- *     a setup on a project that already has ANY box is E-BOX-LIMIT.
+ *     a setup on a project that already has ANY box is E-PROJECT-READY (ن3).
  *  9. Routes /api/manage-v2/* end-to-end (OP-SETUP creates the project and
  *     returns its id; the next operation uses it).
  * Every acceptance path ends with assertLedgerCoreInvariants (INV-1+INV-2).
@@ -349,7 +349,7 @@ describe("M2.5 — a repeated setup and the R-9 live check", () => {
     }
   });
 
-  it("rejects a setup on a project that already has any box (E-BOX-LIMIT)", async () => {
+  it("rejects a setup on a project that already has any box (ن3: E-PROJECT-READY)", async () => {
     const { projectId, owner, setup } = await newProject([
       { kind: "cash", opening: { openingFils: 20_000 } },
     ]);
@@ -367,7 +367,8 @@ describe("M2.5 — a repeated setup and the R-9 live check", () => {
           boxes: [{ kind: "account", opening: { openingFils: 10_000 } }],
         }),
       ),
-    ).rejects.toThrow(/E-BOX-LIMIT/);
+    /* ن3 (المرحلة 2-ج): الرمز الخاص بالمشروع المُعدّ من قبل. */
+    ).rejects.toThrow(/E-PROJECT-READY/);
     const sql = scopedClient(dbUrl);
     try {
       const boxes = await sql`SELECT kind FROM box WHERE project_id = ${projectId}`;
