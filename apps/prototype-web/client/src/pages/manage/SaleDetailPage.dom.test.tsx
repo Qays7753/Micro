@@ -269,7 +269,10 @@ describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتت
     detailsApi.mockResolvedValue(details({ status: "delivered_unpaid", deliveredOn: "2026-11-28" }));
     render(<SaleDetailPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["st.delivered_unpaid"])).toBeTruthy());
-    expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.collect_now"] })).toBeTruthy();
+    /* #42 (المرحلة 2-ج): «تحصيل» يحمل from = صفحة الطلب فبعد الحفظ
+     * يعود إليها لا إلى المستحقات. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.collect_now"] }));
+    expect(navigate).toHaveBeenCalledWith("/manage/op/collect?sale=s1&from=%2Fmanage%2Fsale%2Fs1");
     fireEvent.click(screen.getByLabelText("⋯"));
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"])).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["a.return"])).toBeTruthy();
@@ -287,7 +290,10 @@ describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتت
     );
     render(<SaleDetailPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["st.completed"])).toBeTruthy());
-    expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["op.pay"] })).toBeTruthy();
+    /* #42 (المرحلة 2-ج): «سداد» يحمل from = صفحة الطلب فبعد الحفظ
+     * يعود إليها لا إلى قائمة المستحقات. */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["op.pay"] }));
+    expect(navigate).toHaveBeenCalledWith("/manage/op/collect?refund=s1&from=%2Fmanage%2Fsale%2Fs1");
 
     /* بلا خط رد: مكتمل بلا زر أساسي. */
     detailsApi.mockResolvedValue(details({ status: "completed", deliveredOn: "2026-11-28" }));
@@ -304,7 +310,9 @@ describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتت
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.hide_tracker"])).toBeTruthy());
     /* M5.9 (P-78): الحذف عبر نافذة التأكيد لا فعلاً مباشرًا. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.hide_tracker"]));
-    expect(navigate).toHaveBeenCalledWith("/manage/op/tracker-hide/s1");
+    /* #42 (المرحلة 2-ج): نافذة الحذف تحمل from = صفحة الطلب فزر
+     * «رجوع» فيها يعود إليها. */
+    expect(navigate).toHaveBeenCalledWith("/manage/op/tracker-hide/s1?from=%2Fmanage%2Fsale%2Fs1");
     expect(hideApi).not.toHaveBeenCalled();
 
     /* مخفي: زر الإضافة. */

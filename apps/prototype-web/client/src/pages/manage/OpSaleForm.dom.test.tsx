@@ -759,3 +759,20 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     });
   });
 });
+
+describe("#42 (المرحلة 2-ج) — بيع من الأزرار السريعة بالمالية: العودة إلى المالية", () => {
+  it("«حفظ وتم التسليم» من المالية (from): الوجهة المالية لا مشروعي الآن", async () => {
+    searchValue = "?from=%2Fmanage%2Ffinance";
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    await waitFor(() => expect(deliverApi).toHaveBeenCalled());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
+  });
+});

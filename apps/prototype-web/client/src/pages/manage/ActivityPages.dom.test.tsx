@@ -26,7 +26,9 @@ const navigate = vi.fn((to: string) => {
   currentPath = to;
 });
 vi.mock("wouter", () => ({
-  useLocation: () => [currentPath, navigate],
+  /* #42 (المرحلة 2-ج): مسار wouter الحقيقي بلا استعلام — currentPath
+   * هنا يحمل الاستعلام لراحة useParams فتُقشَر قبل إعطائه للمسار. */
+  useLocation: () => [currentPath.split("?")[0]!, navigate],
   useSearch: () => (currentPath.includes("?") ? currentPath.slice(currentPath.indexOf("?") + 1) : ""),
   useParams: () => {
     const match = /^\/manage\/(?:activity|balances)\/([^/?]+)/.exec(currentPath);
@@ -425,9 +427,7 @@ describe("M5.6 — P-42/P-43 تفاصيل الحركة", () => {
     expect(navigate).toHaveBeenCalledWith("/manage/activity/op-d");
     /* #23 (المرحلة 2-ج): كبسة صف البيع تفتح صفحة الطلب P-21 (لا تفاصيل
      * حركة البيع) — الصف الزر لا عنوان المجموعة. */
-    const saleRow = screen
-      .getAllByText(MANAGE_STRINGS_AR["op.sale"])
-      .find(el => el.closest("button"))!;
+    const saleRow = screen.getAllByText(MANAGE_STRINGS_AR["op.sale"]).find(el => el.closest("button"))!;
     fireEvent.click(saleRow);
     expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-1");
   });
@@ -483,7 +483,11 @@ describe("M5.6 — P-44 المستحقات والالتزامات", () => {
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["t.by_me"]));
     expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=by_me");
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.add_prior"]));
-    expect(navigate).toHaveBeenCalledWith("/manage/balances/add-prior?direction=to_me");
+    /* #42 (المرحلة 2-ج): الإضافة تحمل from = القائمة بتبويبها فبعد
+     * الحفظ يعود إليها. */
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/balances/add-prior?direction=to_me&from=%2Fmanage%2Fbalances%3Ftab%3Dto_me",
+    );
   });
 
   it("«عليك»: الفراغ الحرفي مع الزر؛ ومجموعة الدفعات المقدمة بطلباتها", async () => {
@@ -526,10 +530,40 @@ describe("M5.6 — P-45 تفاصيل المستحق", () => {
     expect(screen.getByText(/18\.000 د · منذ/)).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["a.collect_now"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"])).toBeTruthy();
+    /* #42 (المرحلة 2-ج): «تحصيل» يحمل from = تفاصيل المستحق فبعد
+     * الحفظ يعود إليها لا إلى قائمة المستحقات. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.collect_now"]));
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/op/collect?line=line-1&from=%2Fmanage%2Fbalances%2Fline-1",
+    );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.open_sale"]));
     expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-1");
     /* الحركات على الخط. */
     expect(screen.getByText("تسليم")).toBeTruthy();
+  });
+
+  it("#42 (المرحلة 2-ج): «سداد» التزام يحمل from = تفاصيل المستحق", async () => {
+    currentPath = "/manage/balances/line-2";
+    lineApi.mockResolvedValue({
+      line: {
+        id: "line-2",
+        direction: "by_me",
+        kind: "supplier",
+        counterpartyName: "مطعم الأصيل",
+        originOn: "2026-11-14",
+        outstandingFils: 25_000,
+        outstandingText: "25.000 د",
+        overdue: false,
+        saleId: null,
+      },
+      movements: [],
+    });
+    render(<BalanceLinePage />);
+    await waitFor(() => expect(screen.getByText("مطعم الأصيل")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.pay"]));
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/op/collect?line=line-2&pay=1&from=%2Fmanage%2Fbalances%2Fline-2",
+    );
   });
 });
 
@@ -610,15 +644,12 @@ describe("#13 (المرحلة 2-ج) — حقل البحث لا يختفي مع �
     /* بعد التوقف (~300ms): طلب واحد بالقيمة النهائية، والوصل استُبدل. */
     await new Promise(resolve => setTimeout(resolve, 450));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
-    expect(navigate).toHaveBeenLastCalledWith(
-      `/manage/activity?search=${encodeURIComponent("ساميو")}`,
-      { replace: true },
-    );
+    expect(navigate).toHaveBeenLastCalledWith(`/manage/activity?search=${encodeURIComponent("ساميو")}`, {
+      replace: true,
+    });
     /* (محاكاة wouter: التنقل يعيد الرسم على الوصل الجديد.) */
     view.rerender(<ActivityPage />);
-    await waitFor(() =>
-      expect(logApi.mock.calls.some(call => call[0]?.search === "ساميو")).toBe(true),
-    );
+    await waitFor(() => expect(logApi.mock.calls.some(call => call[0]?.search === "ساميو")).toBe(true));
     /* طلب البحث واحد (بعد طلب الفتح) — لا طلب لكل حرف. */
     expect(logApi.mock.calls.filter(call => typeof call[0]?.search === "string").length).toBe(1);
   });

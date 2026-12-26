@@ -175,7 +175,14 @@ describe("M5.4 — P-30 المالية", () => {
       expect(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR[key] }).length).toBeGreaterThan(0);
     }
     fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["op.expense"] })[0]!);
-    expect(navigate).toHaveBeenCalledWith("/manage/op/expense");
+    /* #42 (المرحلة 2-ج): المصروف من الأزرار السريعة يحمل from = المالية
+     * فبعد الحفظ يعود إليها لا إلى سجل الحركات. */
+    expect(navigate).toHaveBeenCalledWith("/manage/op/expense?from=%2Fmanage%2Ffinance");
+    /* وبيعه وتحصيله كذلك — كانا يذهبان إلى مشروعي الآن بعد الحفظ. */
+    fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["op.sale"] })[0]!);
+    expect(navigate).toHaveBeenCalledWith("/manage/op/sale?from=%2Fmanage%2Ffinance");
+    fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["op.collect_pay"] })[0]!);
+    expect(navigate).toHaveBeenCalledWith("/manage/op/collect?from=%2Fmanage%2Ffinance");
   });
 
   it("صافي القيمة فوق الفترة، وأزرار الفترة الأربعة، وكل جملة بنص الخادم", async () => {

@@ -875,7 +875,12 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
     operationDetailsApi.mockResolvedValue({
       ...operationDetails(
         { kind: "OP-RETURN", saleId: "sale-1" },
-        { saleId: "sale-1", amountFils: 20_000, refund: { mode: "now", box: "cash" }, effectiveOn: "2026-12-20" },
+        {
+          saleId: "sale-1",
+          amountFils: 20_000,
+          refund: { mode: "now", box: "cash" },
+          effectiveOn: "2026-12-20",
+        },
       ),
       returnedFromRemainderFils: 20_000,
     });
@@ -946,7 +951,11 @@ describe("#5 (المرحلة 2-ج) — تعديل مستحق/التزام ساب
     expect(correctApi).toHaveBeenCalledWith(
       expect.objectContaining({
         operationId: "op-prior2",
-        inputs: expect.objectContaining({ direction: "by_me", counterpartyName: "محل الأدوات", amountFils: 8_000 }),
+        inputs: expect.objectContaining({
+          direction: "by_me",
+          counterpartyName: "محل الأدوات",
+          amountFils: 8_000,
+        }),
       }),
     );
   });
@@ -1228,5 +1237,119 @@ describe("M5.8 — T56 حارس الاتصال على كل نموذج", () => {
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("#42 (المرحلة 2-ج) — العودة إلى المصدر بعد الحفظ (from)", () => {
+  it("تحصيل من صفحة الطلب (?sale=): الحفظ يعود إلى صفحة الطلب لا إلى المستحقات", async () => {
+    searchValue = "?sale=sale-1&from=%2Fmanage%2Fsale%2Fsale-1";
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() =>
+      expect(collectApi).toHaveBeenCalledWith(expect.objectContaining({ balanceLineId: "line-1" })),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-1"));
+  });
+
+  it("سداد من صفحة الطلب (?refund=): الحفظ يعود إلى صفحة الطلب", async () => {
+    searchValue = "?refund=sale-1&from=%2Fmanage%2Fsale%2Fsale-1";
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        balanceLines: [
+          {
+            id: "line-ref",
+            direction: "by_me",
+            kind: "customer_refund",
+            counterpartyName: "سامي",
+            originOn: "2026-11-20",
+            outstandingFils: 8_000,
+            overdue: false,
+            text: "8.000 د",
+            saleId: "sale-1",
+          },
+        ],
+      }),
+    );
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-ref", name: "سامي", remainingFils: 8_000, remainingText: "8.000 د" },
+      }),
+    );
+    payApi.mockResolvedValue(applied("OP-PAY"));
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() =>
+      expect(payApi).toHaveBeenCalledWith(expect.objectContaining({ balanceLineId: "line-ref" })),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-1"));
+  });
+
+  it("تحصيل وسداد من تفاصيل المستحق (?line=): الحفظ يعود إلى تفاصيل المستحق", async () => {
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    searchValue = "?line=line-1&from=%2Fmanage%2Fbalances%2Fline-1";
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() =>
+      expect(collectApi).toHaveBeenCalledWith(expect.objectContaining({ balanceLineId: "line-1" })),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/balances/line-1"));
+  });
+
+  it("تحصيل حر من الأزرار السريعة بالمالية: الحفظ يعود إلى المالية لا إلى مشروعي الآن", async () => {
+    searchValue = "?from=%2Fmanage%2Ffinance";
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name")).toBeTruthy());
+    fireEvent.click(screen.getByText("سامي"));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("30.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(collectApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
+  });
+
+  it("مصروف من الأزرار السريعة بالمالية: الحفظ يعود إلى المالية لا إلى سجل الحركات", async () => {
+    searchValue = "?from=%2Fmanage%2Ffinance";
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    fireEvent.click(screen.getByTestId("manage-expense-category-other"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
+  });
+
+  it("إيداع من الأزرار السريعة بالمالية: الحفظ يعود إلى المالية", async () => {
+    searchValue = "?from=%2Fmanage%2Ffinance";
+    render(<OpOwnerPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-owner-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-owner-amount"), { target: { value: "10.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(depositApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
+  });
+
+  it("إضافة مستحق سابق من قائمة المستحقات: الحفظ يعود إلى القائمة بتبويبها", async () => {
+    searchValue = "?direction=to_me&from=%2Fmanage%2Fbalances%3Ftab%3Dto_me";
+    priorApi.mockResolvedValue(applied("OP-ADD-PRIOR-BALANCE"));
+    render(<AddPriorPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-prior-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-prior-name"), { target: { value: "أبو محمد" } });
+    fireEvent.change(screen.getByTestId("manage-prior-amount"), { target: { value: "20.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(priorApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=to_me"));
   });
 });
