@@ -155,7 +155,7 @@ export function StartupGate({ children, onSettled }: { children: ReactNode; onSe
   if (state === "loading")
     return (
       <div className="micro-route-loading" role="status">
-        جارٍ فتح مشروعك المحلي…
+        جارٍ فتح مشروعك…
       </div>
     );
   if (state === "error" && isConnectedRoute(pathnameOnly(location))) {

@@ -70,7 +70,22 @@ describe("PwaRuntimeNotice — dirty-safe manual update card", () => {
     const onlineGetter = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     render(<PwaRuntimeNotice />);
     expect(screen.getByText("أنت غير متصل الآن")).toBeTruthy();
+    /* #52 (المرحلة 2-ج — النص المعتمد 25/12/2026): لا نص يقول إن البيانات
+     * محلية (هي على الخادم)، ولا علامة صح خضراء توحي أن كل شيء تمام. */
+    expect(
+      screen.getByText("لا يوجد اتصال بالإنترنت. لن يُحفظ أي تسجيل جديد حتى يعود الاتصال."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/محلي/)).toBeNull();
+    expect(document.querySelector(".micro-runtime-confirmation")).toBeNull();
     expect(screen.queryByRole("button", { name: "حدّث الآن" })).toBeNull();
+    onlineGetter.mockRestore();
+  });
+
+  it("#52 (المرحلة 2-ج): عند رجوع النت يختفي تنبيه الانقطاع", () => {
+    const onlineGetter = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    render(<PwaRuntimeNotice />);
+    expect(screen.queryByText("أنت غير متصل الآن")).toBeNull();
+    expect(screen.queryByText(/لن يُحفظ أي تسجيل جديد/)).toBeNull();
     onlineGetter.mockRestore();
   });
 });
