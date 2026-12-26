@@ -43,6 +43,27 @@ export default function ReturnBalancesPage() {
     load().catch(() => navigate("/"));
   }, [load, navigate]);
 
+  const openToMe =
+    figures?.balanceLines.filter(
+      line => line.direction === "to_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
+    ) ?? [];
+  const openByMe =
+    figures?.balanceLines.filter(
+      line => line.direction === "by_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
+    ) ?? [];
+
+  /* #44 (المرحلة 2-ب): التحويل التلقائي للفاضية كان أثناء الرسم — يضيف
+   * للسجل فيرجّع زر الرجوع إلى هذه الصفحة الفارغة فتُحوّل للمطابقة من
+   * جديد (لفّة بلا نهاية)، ويحذّر React. صار داخل useEffect ومع replace
+   * (الموضع الأول — الفاضية؛ والموضع الثاني زر «التالي» أسفلها بلا تغيير
+   * لأنه كبسة مستخدم لا تحويلاً تلقائياً). */
+  useEffect(() => {
+    if (figures === null || openToMe.length + openByMe.length > 0) return;
+    navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances", {
+      replace: true,
+    });
+  }, [figures, openToMe.length, openByMe.length, navigate]);
+
   if (figures === null || project === null) {
     return (
       <div className="micro-manage-page" aria-busy="true">
@@ -55,16 +76,12 @@ export default function ReturnBalancesPage() {
   const twoBoxes = activeBoxes.length > 1;
   const today = todayInAmman();
 
-  const toMe = figures.balanceLines.filter(
-    line => line.direction === "to_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
-  );
-  const byMe = figures.balanceLines.filter(
-    line => line.direction === "by_me" && line.outstandingFils > 0 && dismissed[line.id] !== true,
-  );
+  const toMe = openToMe;
+  const byMe = openByMe;
 
-  /* فاضية: ما بتبين — بيروح مباشرة لـP-50 (سياق العودة). */
+  /* فاضية: ما بتبين — بيروح مباشرة لـP-50 (سياق العودة)؛ التحويل نفسه
+   * في useEffect أعلاه (#44). */
   if (toMe.length === 0 && byMe.length === 0) {
-    navigate("/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freturn%2Fbalances");
     return (
       <div className="micro-manage-page" aria-busy="true">
         <span className="micro-manage-page__loading" />

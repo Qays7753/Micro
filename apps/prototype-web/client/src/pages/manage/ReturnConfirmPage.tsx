@@ -39,7 +39,15 @@ export default function ReturnConfirmPage() {
     load().catch(() => navigate("/"));
   }, [load, navigate]);
 
-  if (figures === null) {
+  /* #44 (المرحلة 2-ب): تحويل الخط المجهول كان أثناء الرسم — يضيف للسجل
+   * ويحذّر React. صار داخل useEffect ومع replace: ضغطة رجوع واحدة تعود
+   * لما قبل صفحات العودة. */
+  const lineMissing = figures !== null && !figures.balanceLines.some(candidate => candidate.id === lineId);
+  useEffect(() => {
+    if (lineMissing) navigate("/manage/return/balances", { replace: true });
+  }, [lineMissing, navigate]);
+
+  if (figures === null || lineMissing) {
     return (
       <div className="micro-manage-page" aria-busy="true">
         <span className="micro-manage-page__loading" />
@@ -47,15 +55,7 @@ export default function ReturnConfirmPage() {
     );
   }
 
-  const line = figures.balanceLines.find(candidate => candidate.id === lineId);
-  if (line === undefined) {
-    navigate("/manage/return/balances");
-    return (
-      <div className="micro-manage-page" aria-busy="true">
-        <span className="micro-manage-page__loading" />
-      </div>
-    );
-  }
+  const line = figures.balanceLines.find(candidate => candidate.id === lineId)!;
 
   async function onConfirm() {
     setError(null);

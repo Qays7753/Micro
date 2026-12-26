@@ -45,6 +45,20 @@ export default function ReturnOrdersPage() {
     });
   }, [load, navigate]);
 
+  /* #44 (المرحلة 2-ب): التحويل التلقائي عند نهاية البطاقات كان أثناء
+   * الرسم — يضيف صفحة للسجل فيرجّع زر الرجوع إلى صفحة تُحوّل من جديد
+   * (لفّة)، ويحذّر React من التنقل أثناء الرسم. صار داخل useEffect ومع
+   * replace: السطر الحالي يُستبدل لا يُضاف، فضغطة رجوع واحدة تعود لما
+   * قبل صفحات العودة. */
+  const overdueRows = rows?.filter(row => row.status === "overdue") ?? [];
+  const openCards = overdueRows.filter(row => collapsed[row.id] !== true);
+  useEffect(() => {
+    if (rows === null || openCards.length > 0) return;
+    navigate(overdueRows.length === 0 ? "/manage/return/balances" : "/manage/return/balances?seen=1", {
+      replace: true,
+    });
+  }, [rows, openCards.length, overdueRows.length, navigate]);
+
   if (rows === null || project === null) {
     return (
       <div className="micro-manage-page" aria-busy="true">
@@ -53,14 +67,10 @@ export default function ReturnOrdersPage() {
     );
   }
 
-  const overdue = rows.filter(row => row.status === "overdue");
-  const openCards = overdue.filter(row => collapsed[row.id] !== true);
-
   /* ما في طلبات متأخرة: الصفحة ما بتبين — الجملة تنتقل لأول P-13.
    * أما بعد الإجابة على كل البطاقات: تقدّم تلقائي لـP-13 وقد بينت P-12
-   * (بلا جملة المقدمة — ?seen=1). */
+   * (بلا جملة المقدمة — ?seen=1). التحويل نفسه في useEffect أعلاه (#44). */
   if (openCards.length === 0) {
-    navigate(overdue.length === 0 ? "/manage/return/balances" : "/manage/return/balances?seen=1");
     return (
       <div className="micro-manage-page" aria-busy="true">
         <span className="micro-manage-page__loading" />
@@ -85,7 +95,7 @@ export default function ReturnOrdersPage() {
       <section className="micro-manage-section">
         <h2 className="micro-manage-section__title">{t("s.overdue_orders")}</h2>
         <div className="micro-manage-rows">
-          {overdue.map(row =>
+          {overdueRows.map(row =>
             collapsed[row.id] === true ? (
               /* بعد الإجابة: البطاقة تنطوي وتبين حالتها st.* (بند 4). */
               <div key={row.id} className="micro-manage-row micro-manage-row--card">

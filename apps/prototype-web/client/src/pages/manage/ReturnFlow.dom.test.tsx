@@ -268,7 +268,11 @@ describe("M5.2 — P-12 العودة: الطلبات المتأخرة (§7.2)", 
     projectApi.mockResolvedValue({ projectId: "p1", name: "م", openAbsence: null });
     rowsApi.mockResolvedValue({ sales: [saleRow({ status: "scheduled", plannedDeliveryOn: "2026-12-01" })] });
     render(<ReturnOrdersPage />);
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/return/balances"));
+    /* #44 (المرحلة 2-ب): عُدّل التوكيد بالسبب الموثق — كان يثبّت التحويل
+     * أثناء الرسم بإضافة سجل (سلوك البند المعطوب نفسه)، وأمر المالك
+     * يفرض التحويل داخل useEffect مع replace: السطر الحالي يُستبدل فلا
+     * يعلق زر الرجوع. نية الاختبار (القفز لـP-13) كما هي بلا تخفيف. */
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/return/balances", { replace: true }));
   });
 });
 
