@@ -539,10 +539,17 @@ export default function ReconcilePage() {
                               )}${item.lock}&from=${encodeURIComponent(
                                 /* #1: وجهة الرجوع تحمل الموجود المحفوظ
                                  * (c/a) ورصيد البدء (rc/ra) — الصفحة
-                                 * تنبنى من جديد بعد الإجابة. */
+                                 * تنبنى من جديد بعد الإجابة.
+                                 * #43: ومعهما from الأصلي — رابط الرجوع
+                                 * كان يفقد مصدر فتح المطابقة فترجع
+                                 * الإجابةُ دائماً إلى «مشروعي الآن» حتى
+                                 * لو فُتحت من «الصناديق» (§1.2/P-50:
+                                 * الرجوع بعد النهاية للصفحة اللي فتحتها). */
                                 `/manage/reconcile?step=questions${
                                   contextParam === null ? "" : "&context=return_after_absence"
-                                }&${countedQueryString()}&${recordedQueryString()}`,
+                                }&${countedQueryString()}&${recordedQueryString()}&from=${encodeURIComponent(
+                                  originPath,
+                                )}`,
                               )}`,
                             )
                           }

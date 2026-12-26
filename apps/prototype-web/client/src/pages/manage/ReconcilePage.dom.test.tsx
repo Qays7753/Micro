@@ -415,8 +415,12 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     expect(screen.getByText(MANAGE_STRINGS_AR["r.less.pay"])).toBeTruthy();
     /* #1 (المرحلة 2-ب): عُدّل الرابط المتوقع بالسبب الموثق — وجهة الرجوع
      * تحمل الآن رصيد البدء (rc/ra) كما يفرض البند، وإلا فُقد رصيد لحظة
-     * «التالي» عند إعادة بناء الصفحة بعد الإجابة. الأقفال كما هي. */
-    const fromParam = encodeURIComponent("/manage/reconcile?step=questions&c=290000&a=50000&rc=300000");
+     * «التالي» عند إعادة بناء الصفحة بعد الإجابة. الأقفال كما هي.
+     * #43: ومعهما from الأصلي — مصدر فتح المطابقة لم يعد يضيع في رحلة
+     * الأسئلة (بلا from هنا كان يرجع دائماً إلى «/»). */
+    const fromParam = encodeURIComponent(
+      "/manage/reconcile?step=questions&c=290000&a=50000&rc=300000&from=%2F",
+    );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.less.pay"]));
     expect(navigate).toHaveBeenCalledWith(
       `/manage/op/collect?recon=1&box=cash&amount=${encodeURIComponent("-10.000 د")}&pay=1&from=${fromParam}`,
@@ -445,8 +449,11 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
     await waitFor(() => expect(screen.getByText(/توجد زيادة 10\.000 د/)).toBeTruthy());
-    /* #1 (المرحلة 2-ب): مثل سابقه — الرابط يحمل رصيد البدء (rc). */
-    const fromParam = encodeURIComponent("/manage/reconcile?step=questions&c=310000&a=50000&rc=300000");
+    /* #1 (المرحلة 2-ب): مثل سابقه — الرابط يحمل رصيد البدء (rc).
+     * #43: ومعه from الأصلي. */
+    const fromParam = encodeURIComponent(
+      "/manage/reconcile?step=questions&c=310000&a=50000&rc=300000&from=%2F",
+    );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["r.more.deposit"]));
     expect(navigate).toHaveBeenCalledWith(
       `/manage/op/owner?recon=1&box=cash&amount=${encodeURIComponent(
