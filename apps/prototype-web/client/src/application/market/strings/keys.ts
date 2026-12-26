@@ -325,6 +325,10 @@ const MK_STRING_KEYS_BASE = [
   "mk.d.supplier_aria",
   "mk.d.member_since",
   "mk.d.other_listings",
+  "mk.d.stats_days7", // «7 أيام» — سوق-33
+  "mk.d.stats_days30", // «30 يوماً» — سوق-33
+  "mk.d.stats_range", // «المدى» — سوق-33
+  "mk.d.option_min_order", // «أقل طلب {الكمية} · {التوفر}» — سوق-33
   "mk.d.options_title",
   "mk.d.option_min",
   "mk.d.show_all_options",

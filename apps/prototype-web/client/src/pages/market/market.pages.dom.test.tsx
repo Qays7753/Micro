@@ -613,7 +613,8 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     });
     fireEvent.click(screen.getByTestId("market-contact-call"));
     expect(await screen.findByTestId("market-contact-number")).toBeTruthy();
-    expect(screen.getByText("0791234567")).toBeTruthy();
+    /* سوق-33: الرقم بصيغة العرض «079 123 4567» (كان خاماً). */
+    expect(screen.getByText("079 123 4567")).toBeTruthy();
     /* MK-17: الرقم يُحفظ على الجهاز بعد أول ضغطة. */
     expect(window.localStorage.getItem("micro.market.listing-phone.v1")).toContain("lst_1");
   });

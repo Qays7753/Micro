@@ -30,6 +30,10 @@ export interface ContactBarProps {
   primaryChannel: ContactChannel;
   /** جهاز يتصل؟ (false: ورقة الرقم القائمة للجهاز الذي لا يتصل). */
   canCall: boolean;
+  /** سوق-33 (أمر market-part1): خارج ساعات التواصل — واتساب أولاً إن وُجد. */
+  offHours?: boolean;
+  /** سوق-33: كمية الحاسبة إن غيّرها المشتري — تدخل رسالة التواصل. */
+  contactQty?: number | null;
   /** الاسم المعروض للمورد — وصف منطقة قارئ الشاشة. */
   label: string;
   /** الرسالة الجاهزة لواتساب (10.1 — من استجابة الخادم). */
@@ -39,7 +43,10 @@ export interface ContactBarProps {
   /** يطلب الرقم عند الضغط — الطلب نفسه يسجل التواصل (12.6) ويعيد الرقم
    * ومعه رسالة واتساب الجاهزة من الخادم (MK-17: الرسالة من استجابة
    * نقطة التواصل لا محليةً). */
-  onBeforeOpen: (channel: ContactChannel) => Promise<{ phone: string; message?: string }>;
+  onBeforeOpen: (
+    channel: ContactChannel,
+    qty?: number | null,
+  ) => Promise<{ phone: string; message?: string }>;
   /** بوابة الضغطة (الموجة 3 الخطوة 4): تُقيَّم قبل فتح أي نافذة — الزائر
    * يرى ورقة الدخول (M-12)، والمسجل غير المقروء نصيحته يراها (M-13) ثم
    * تستكمل الضغطة نفسها من «فهمت، تابع» حيث الإيماءة. أعادت true فقد
@@ -64,6 +71,8 @@ export function ContactBar({
   channels,
   primaryChannel,
   canCall,
+  offHours = false,
+  contactQty = null,
   label,
   message,
   savedNumber,
@@ -100,7 +109,7 @@ export function ContactBar({
       /* واتساب: نافذة فارغة فوراً — بعض المتصفحات تمنع الفتح بعد الانتظار. */
       const whatsappWindow = channel === "whatsapp" ? window.open("", "_blank") : null;
       try {
-        const { phone, message: readyMessage } = await onBeforeOpen(channel);
+        const { phone, message: readyMessage } = await onBeforeOpen(channel, contactQty);
         setRevealedNumber(phone);
         if (channel === "whatsapp") {
           const text = readyMessage ?? message;
@@ -123,16 +132,25 @@ export function ContactBar({
     }
   }
 
-  function copyNumber() {
+  /** سوق-33: صيغة عرض الرقم في المواصفة — «079 123 4567». */
+function formatDisplayPhone(phone: string): string {
+  const digits = phone.replace(/[^\d]/g, "");
+  if (digits.length !== 10 || !digits.startsWith("0")) return phone;
+  return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
+}
+
+function copyNumber() {
     if (revealedNumber === null) return;
     void navigator.clipboard?.writeText(revealedNumber);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   }
 
-  const order: ContactChannel[] = [...channels].sort((a, b) =>
-    a === primaryChannel ? -1 : b === primaryChannel ? 1 : 0,
-  );
+  /* سوق-33: خارج ساعات التواصل يصير واتساب القناة الأولى إن وُجد. */
+  const order: ContactChannel[] = [...channels].sort((a, b) => {
+    if (offHours) return a === "whatsapp" ? -1 : b === "whatsapp" ? 1 : 0;
+    return a === primaryChannel ? -1 : b === primaryChannel ? 1 : 0;
+  });
   const statusText =
     failedText !== null ? failedText : failed ? t("mk.cb.fetch_failed") : (status?.text ?? null);
   const StatusIcon = failed ? ErrorIcon : status?.icon;
@@ -174,8 +192,9 @@ export function ContactBar({
       </div>
       {revealedNumber !== null ? (
         <div className="market-contact__number-line" data-testid="market-contact-number">
+          {/* سوق-33: الرقم بصيغة العرض «079 123 4567». */}
           <bdi dir="ltr" className="market-contact__number">
-            {revealedNumber}
+            {formatDisplayPhone(revealedNumber)}
           </bdi>
           <button
             type="button"

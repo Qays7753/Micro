@@ -132,6 +132,8 @@ export default function MarketListing() {
   const [reported, setReported] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  /* سوق-33: كمية الحاسبة إن غيّرها المشتري — تدخل رسالة التواصل. */
+  const [contactQty, setContactQty] = useState<number | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [login, setLogin] = useState<LoginSheetAction | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -253,19 +255,31 @@ export default function MarketListing() {
     unitId: d.unitId,
     unitOther: d.unitOther,
   });
+  /* سوق-33: جهاز بلا لمس لا يعرض زر الاتصال المباشر — الرقم نصاً. */
+  const canCallDevice =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(pointer: coarse)").matches
+      : true;
+
   return (
     <section className="market-listing" data-testid="market-listing">
       <div className="market-detail-head">
-        <Button onClick={() => history.back()} aria-label={t("mk.nav.back")} data-testid="market-detail-back">
+        {/* سوق-33: رابط مشارَك بلا تاريخ — «رجوع» يفتح /market لا يخرج من التطبيق. */}
+        <Button
+          onClick={() => (window.history.length <= 1 ? navigate("/market") : history.back())}
+          aria-label={t("mk.nav.back")}
+          data-testid="market-detail-back"
+        >
           <MARKET_ICONS.chevron size={20} strokeWidth={1.5} aria-hidden="true" />
         </Button>
         <h1 className="market-detail-head__title">{t("mk.d.ctx_title")}</h1>
+        {/* سوق-33: القائمة «⋯» أول الرأس (شارك وأبلغ داخلها) لا أيقونة مشاركة. */}
         <Button
           onClick={() => setMoreOpen(true)}
           aria-label={t("mk.d.more")}
           data-testid="market-detail-more"
         >
-          <MARKET_ICONS.share size={20} strokeWidth={1.5} aria-hidden="true" />
+          <MARKET_ICONS.moreHorizontal size={20} strokeWidth={1.5} aria-hidden="true" />
         </Button>
       </div>
 
@@ -294,7 +308,7 @@ export default function MarketListing() {
         <h2 className="market-detail__title">{d.title}</h2>
         <IdentityLine detail={d} now={Date.now()} />
         <FreshnessAlert detail={d} />
-        {isOwner ? <OwnerStats stats={owner.stats} /> : null}
+        {isOwner ? <OwnerStats stats={owner.stats} status={owner.status} statusReason={owner.statusReason} /> : null}
         <div className="market-detail__price">
           <PriceCard
             data={{
@@ -308,6 +322,8 @@ export default function MarketListing() {
               multiplier: d.multiplier,
               kind: "product",
             }}
+            /* سوق-33: كمية الحاسبة إن غيّرها المشتري تدخل رسالة التواصل. */
+            onQuantityChange={setContactQty}
           />
         </div>
         {/* سوق-28 (أمر market-part1): جدول شاشة المواصفة M-09 البند 7 كاملاً —
@@ -431,7 +447,9 @@ export default function MarketListing() {
           placement="sticky"
           channels={d.hasWhatsapp ? ["call", "whatsapp"] : ["call"]}
           primaryChannel={d.preferredChannel}
-          canCall
+          canCall={canCallDevice}
+          offHours={d.availableNow === false}
+          contactQty={contactQty}
           label={d.vendor.displayName}
           message=""
           /* الرقم المحفوظ أو المُعاد آخراً (المفتاح يُعيد تركيب الشريط عند
