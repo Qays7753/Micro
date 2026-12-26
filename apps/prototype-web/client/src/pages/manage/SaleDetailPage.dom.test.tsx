@@ -155,6 +155,25 @@ describe("M5.3 — P-21 تفاصيل الطلب: القراءة", () => {
     expect(screen.getByText(`${MANAGE_STRINGS_AR["f.final_price"]}: 36.000 د`)).toBeTruthy();
   });
 
+  it("#21 (المرحلة 2-ج): الربح المتوقع السالب يظهر بإشارته؛ والموجب والصفر كما اليوم", async () => {
+    /* سالب 2.500 — كان يظهر فارغاً (jodInputText يرفض السالب). */
+    detailsApi.mockResolvedValue(details({ expectedProfitFils: -2_500 }));
+    const view = render(<SaleDetailPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    expect(
+      screen.getAllByText((_, element) => (element?.textContent ?? "").includes("-2.500")).length,
+    ).toBeGreaterThan(0);
+    view.unmount();
+    /* الصفر كما اليوم: ثلاث منازل. */
+    detailsApi.mockResolvedValue(details({ expectedProfitFils: 0 }));
+    const zero = render(<SaleDetailPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    expect(
+      screen.getAllByText((_, element) => (element?.textContent ?? "").includes("0.000")).length,
+    ).toBeGreaterThan(0);
+    zero.unmount();
+  });
+
   it("«آخر تعديل» يظهر بتاريخه بعد تعديل حقول (R-17/D-14)", async () => {
     detailsApi.mockResolvedValue(details({ lastEditOn: "2026-11-27" }));
     render(<SaleDetailPage />);

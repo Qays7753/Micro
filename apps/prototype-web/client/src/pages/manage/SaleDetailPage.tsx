@@ -17,7 +17,13 @@ import { Edit, MoreHorizontal, Plus } from "lucide-react";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, saleStatusText } from "@/components/manage/OrderRow";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { fill, formatDateR21, jodInputText, manageErrorText } from "@/application/manage/presentation";
+import {
+  fill,
+  formatDateR21,
+  jodInputText,
+  jodSignedAmountText,
+  manageErrorText,
+} from "@/application/manage/presentation";
 import {
   addSaleToTracker,
   classifyManageLoadFailure,
@@ -244,7 +250,9 @@ export default function SaleDetailPage() {
         ) : null}
         {sale.expectedProfitFils !== null ? (
           <p className="micro-manage-card__line micro-manage-card__line--secondary">
-            {t("l.expected_profit")} {jodInputText(sale.expectedProfitFils)} {t("l.currency")}
+            {/* #21 (المرحلة 2-ج): منسّق العرض الموقَّع — السالب بإشارته
+             * (كان jodInputText يرجع فارغاً للسالب). */}
+            {t("l.expected_profit")} {jodSignedAmountText(sale.expectedProfitFils)} {t("l.currency")}
           </p>
         ) : null}
       </section>

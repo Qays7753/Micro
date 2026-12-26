@@ -61,6 +61,16 @@ export function jodInputText(fils: number): string {
   return `${groupThousands(String(whole))}.${String(fraction).padStart(3, "0")}`;
 }
 
+/** #21 (المرحلة 2-ج): نص المبلغ الموقَّع بثلاث منازل دائماً — لقيم §8.2
+ *  الخام المعروضة بكسرها الكامل (الربح المتوقع في صفحة الطلب): الموجب
+ *  والصفر كما jodInputText حرفياً، والسالب بإشارة أمامه («-2.500») —
+ *  jodInputText للحقول وحدها (لا سالب مدخلاً) وهذا للعرض الموقَّع. */
+export function jodSignedAmountText(fils: number): string {
+  if (!Number.isSafeInteger(fils)) return "";
+  if (fils >= 0) return jodInputText(fils);
+  return `-${jodInputText(-fils)}`;
+}
+
 /* ── تنسيق اللوحة (R-20/G-24) لقيم §8.2 الخام ────────────────────────────
  * M5.2 (قراءة موثقة): قيم §8.2 على مستوى الطلب/الخط (مؤشر «المدفوع…»،
  * متبقي الخط…) تصل من موديول القراءة **فلسًا خامًا** (الأرقام المجمعات §8
