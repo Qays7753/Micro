@@ -133,7 +133,9 @@ export function fetchActivityLog(filters: ActivityLogFilters = {}): Promise<{ ro
  * متبقي الطلب (رقم خادمي لتعديل المرتجع بلا سؤال رد خاطئ). */
 export function fetchOperationDetails(
   operationId: string,
-): Promise<OperationVersion & { previousVersions: OperationVersion[]; returnedFromRemainderFils: number | null }> {
+): Promise<
+  OperationVersion & { previousVersions: OperationVersion[]; returnedFromRemainderFils: number | null }
+> {
   return apiFetch<
     OperationVersion & { previousVersions: OperationVersion[]; returnedFromRemainderFils: number | null }
   >(`/api/manage-v2/activity/${encodeURIComponent(operationId)}`);

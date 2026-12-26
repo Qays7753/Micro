@@ -171,7 +171,11 @@ describe("#15 (المرحلة 2-ج) — رقم «بقي» بسؤال التحص�
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     /* السؤال ظهر، وجسم الطلب حمل collectFils مع lineId معاً. */
     await waitFor(() => expect(screen.getByTestId("manage-collect-shortfall")).toBeTruthy());
-    expect(collectCtxApi).toHaveBeenLastCalledWith({ direction: "to_me", lineId: "line-1", collectFils: 15_000 });
+    expect(collectCtxApi).toHaveBeenLastCalledWith({
+      direction: "to_me",
+      lineId: "line-1",
+      collectFils: 15_000,
+    });
     /* الرقم الخادمي 5 — لا رسالة فارغة. */
     expect(screen.getByTestId("manage-collect-shortfall").textContent).toContain("5.000 د");
     expect(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"])).toBeTruthy();
@@ -284,9 +288,10 @@ describe("#39 (المرحلة 2-ج) — سؤال P-71 بتعديل التحصي�
     expect(screen.getByTestId("manage-collect-correct-remaining").textContent).toContain("25.000 د");
     expect(
       (
-        screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"]).closest("label")!.querySelector(
-          "input",
-        ) as HTMLInputElement
+        screen
+          .getByText(MANAGE_STRINGS_AR["f.short_writeoff"])
+          .closest("label")!
+          .querySelector("input") as HTMLInputElement
       ).checked,
     ).toBe(true);
     /* مبلغ أقل (20) والاختيار كما هو: الحفظ يمرر shortfall بالتصحيح. */
@@ -312,7 +317,12 @@ describe("#39 (المرحلة 2-ج) — سؤال P-71 بتعديل التحصي�
       remainingAfterText: null,
     });
     operationDetailsApi.mockResolvedValue(
-      correctionDetails({ amountFils: 15_000, box: "cash", balanceLineId: "line-1", effectiveOn: "2026-12-20" }),
+      correctionDetails({
+        amountFils: 15_000,
+        box: "cash",
+        balanceLineId: "line-1",
+        effectiveOn: "2026-12-20",
+      }),
     );
     render(<OpCollectPage />);
     await waitFor(() =>
@@ -321,9 +331,10 @@ describe("#39 (المرحلة 2-ج) — سؤال P-71 بتعديل التحصي�
     /* الافتراضي «يبقى مستحقاً». */
     expect(
       (
-        screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]).closest("label")!.querySelector(
-          "input",
-        ) as HTMLInputElement
+        screen
+          .getByText(MANAGE_STRINGS_AR["f.short_remain"])
+          .closest("label")!
+          .querySelector("input") as HTMLInputElement
       ).checked,
     ).toBe(true);
     /* اختيار «لن يُحصَّل» يُرسل مع الحفظ. */
@@ -348,7 +359,12 @@ describe("#39 (المرحلة 2-ج) — سؤال P-71 بتعديل التحصي�
       remainingAfterText: null,
     });
     operationDetailsApi.mockResolvedValue(
-      correctionDetails({ amountFils: 15_000, box: "cash", balanceLineId: "line-1", effectiveOn: "2026-12-20" }),
+      correctionDetails({
+        amountFils: 15_000,
+        box: "cash",
+        balanceLineId: "line-1",
+        effectiveOn: "2026-12-20",
+      }),
     );
     render(<OpCollectPage />);
     await waitFor(() =>

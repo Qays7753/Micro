@@ -103,7 +103,9 @@ describe("#6 (المرحلة 2-ج) — تعديل تحصيل «مستحق ساب
      * المصفَّر). */
     const first = resultOf(
       await withSql(sql =>
-        runPlan(sql, () => correctPlan(ctx, `c1-${suffix()}`, original.operationId, { amountFils: 15_000, box: "cash" })),
+        runPlan(sql, () =>
+          correctPlan(ctx, `c1-${suffix()}`, original.operationId, { amountFils: 15_000, box: "cash" }),
+        ),
       ),
       "applied",
     );
@@ -113,7 +115,9 @@ describe("#6 (المرحلة 2-ج) — تعديل تحصيل «مستحق ساب
     /* التعديل الثاني على نتيجة الأول: 15 ← 12. */
     const second = resultOf(
       await withSql(sql =>
-        runPlan(sql, () => correctPlan(ctx, `c2-${suffix()}`, first.operationId, { amountFils: 12_000, box: "cash" })),
+        runPlan(sql, () =>
+          correctPlan(ctx, `c2-${suffix()}`, first.operationId, { amountFils: 12_000, box: "cash" }),
+        ),
       ),
       "applied",
     );
@@ -228,16 +232,17 @@ describe("#6 (المرحلة 2-ج) — تعديل تحصيل «مستحق ساب
     let caught: unknown;
     try {
       await withSql(sql =>
-        runPlan(sql, () => correctPlan(ctx, `c1-${suffix()}`, originalOp, { amountFils: 25_000, box: "cash" })),
+        runPlan(sql, () =>
+          correctPlan(ctx, `c1-${suffix()}`, originalOp, { amountFils: 25_000, box: "cash" }),
+        ),
       );
     } catch (error) {
       caught = error;
     }
     expect(String(caught)).toMatch(/E-CORRECTION-BREAKS-BALANCES/);
     /* القائمة تحمل الحركة المعتمِدة الثانية. */
-    const details = (
-      caught as { details?: { operations?: Array<{ operationId: string; kind: string }> } }
-    ).details;
+    const details = (caught as { details?: { operations?: Array<{ operationId: string; kind: string }> } })
+      .details;
     expect(Array.isArray(details?.operations)).toBe(true);
     expect(details!.operations!.map(op => op.operationId)).toContain(otherOp);
     /* لا يتغير شيء: لا عكس ولا سطر جديد. */

@@ -154,9 +154,7 @@ async function loadOriginal(tx: TxQuery, projectId: string, operationId: string)
       ? (() => {
           try {
             const parsed: unknown = JSON.parse(rawPayload);
-            return parsed !== null && typeof parsed === "object"
-              ? (parsed as PriorPayload)
-              : undefined;
+            return parsed !== null && typeof parsed === "object" ? (parsed as PriorPayload) : undefined;
           } catch {
             return undefined;
           }

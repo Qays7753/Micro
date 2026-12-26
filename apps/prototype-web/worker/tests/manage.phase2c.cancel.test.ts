@@ -10,13 +10,16 @@
  */
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { fileSqlUrl, ledgerState, resultOf, runPlan, scopedClient, setupProject } from "./manage.v2.helpers.ts";
-import { startWorker, type WorkerInstance } from "./harness.ts";
 import {
-  accountTotal,
-  boxBalance,
-  linesWithOutstanding,
+  fileSqlUrl,
+  ledgerState,
+  resultOf,
+  runPlan,
+  scopedClient,
+  setupProject,
 } from "./manage.v2.helpers.ts";
+import { startWorker, type WorkerInstance } from "./harness.ts";
+import { accountTotal, boxBalance, linesWithOutstanding } from "./manage.v2.helpers.ts";
 import { planCancelOperation } from "../../../../src/domain/manage/operations/cancelOperation.js";
 import { planReturn } from "../../../../src/domain/manage/operations/saleReturn.js";
 import { planSaleDeliveryCost } from "../../../../src/domain/manage/operations/saleDeliveryCost.js";
@@ -123,13 +126,15 @@ describe("#11 (المرحلة 2-ج) — إلغاء المرتجع", () => {
     /* إلغاء المرتجع — كان يُرفض (ليس من CANCELLABLE_KINDS). */
     const cancelled = resultOf(
       await withSql(sql =>
-        runPlan(sql, () => planCancelOperation({
-          projectId: ctx.projectId,
-          createdByAccountId: ctx.owner,
-          requestId: `cancel-${suffix()}`,
-          today: AMMAN_TODAY,
-          operationId: ret.operationId,
-        })),
+        runPlan(sql, () =>
+          planCancelOperation({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `cancel-${suffix()}`,
+            today: AMMAN_TODAY,
+            operationId: ret.operationId,
+          }),
+        ),
       ),
       "applied",
     );
@@ -165,13 +170,15 @@ describe("#11 (المرحلة 2-ج) — إلغاء المرتجع", () => {
       "applied",
     );
     await withSql(sql =>
-      runPlan(sql, () => planCancelOperation({
-        projectId: ctx.projectId,
-        createdByAccountId: ctx.owner,
-        requestId: `cancel-${suffix()}`,
-        today: AMMAN_TODAY,
-        operationId: ret.operationId,
-      })),
+      runPlan(sql, () =>
+        planCancelOperation({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `cancel-${suffix()}`,
+          today: AMMAN_TODAY,
+          operationId: ret.operationId,
+        }),
+      ),
     );
     await withSql(async sql => {
       expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(25_000);
@@ -221,9 +228,11 @@ describe("#11 (المرحلة 2-ج) — إلغاء المرتجع", () => {
     );
     /* سطر الرد (10) دُفع — إلغاء المرتجع يجعله سالباً فيُرفض. */
     const refundLine = (
-      await withSql(sql => sql`
+      await withSql(
+        sql => sql`
         SELECT l.id FROM balance_line l
-        WHERE l.project_id = ${ctx.projectId} AND l.kind = 'customer_refund'`)
+        WHERE l.project_id = ${ctx.projectId} AND l.kind = 'customer_refund'`,
+      )
     )[0];
     resultOf(
       await withSql(sql =>
@@ -244,13 +253,15 @@ describe("#11 (المرحلة 2-ج) — إلغاء المرتجع", () => {
     let caught: unknown;
     try {
       await withSql(sql =>
-        runPlan(sql, () => planCancelOperation({
-          projectId: ctx.projectId,
-          createdByAccountId: ctx.owner,
-          requestId: `cancel-${suffix()}`,
-          today: AMMAN_TODAY,
-          operationId: ret.operationId,
-        })),
+        runPlan(sql, () =>
+          planCancelOperation({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `cancel-${suffix()}`,
+            today: AMMAN_TODAY,
+            operationId: ret.operationId,
+          }),
+        ),
       );
     } catch (error) {
       caught = error;
@@ -292,13 +303,15 @@ describe("#11 (المرحلة 2-ج) — إلغاء تكلفة التوصيل و�
     const before = await withSql(sql => computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "month"));
     expect(before.salesList.find(sale => sale.id === seeded.saleId)?.expectedProfitFils).toBe(23_000);
     await withSql(sql =>
-      runPlan(sql, () => planCancelOperation({
-        projectId: ctx.projectId,
-        createdByAccountId: ctx.owner,
-        requestId: `cancel-${suffix()}`,
-        today: AMMAN_TODAY,
-        operationId: cost.operationId,
-      })),
+      runPlan(sql, () =>
+        planCancelOperation({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `cancel-${suffix()}`,
+          today: AMMAN_TODAY,
+          operationId: cost.operationId,
+        }),
+      ),
     );
     /* بعد الإلغاء: التكلفة الملغاة لم تعد محسوبة — الربح المتوقع 25. */
     const after = await withSql(sql => computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "month"));
@@ -322,7 +335,11 @@ describe("#23 (المرحلة 2-ج) — إلغاء OP-SALE-CREATE عليه دف�
     const prepayEntry = crypto.randomUUID();
     const createdAt = "2026-11-21T12:00:00.000Z";
     const cashBox = String(
-      (await withSql(sql => sql`SELECT id FROM box WHERE project_id = ${ctx.projectId} AND kind = 'cash' LIMIT 1`))[0]!.id,
+      (
+        await withSql(
+          sql => sql`SELECT id FROM box WHERE project_id = ${ctx.projectId} AND kind = 'cash' LIMIT 1`,
+        )
+      )[0]!.id,
     );
     await withSql(async sql => {
       await sql`INSERT INTO sale (id, project_id, customer_name, registered_on, planned_delivery_on,
@@ -346,13 +363,15 @@ describe("#23 (المرحلة 2-ج) — إلغاء OP-SALE-CREATE عليه دف�
     let caught: unknown;
     try {
       await withSql(sql =>
-        runPlan(sql, () => planCancelOperation({
-          projectId: ctx.projectId,
-          createdByAccountId: ctx.owner,
-          requestId: `cancel-${suffix()}`,
-          today: AMMAN_TODAY,
-          operationId: createOp,
-        })),
+        runPlan(sql, () =>
+          planCancelOperation({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `cancel-${suffix()}`,
+            today: AMMAN_TODAY,
+            operationId: createOp,
+          }),
+        ),
       );
     } catch (error) {
       caught = error;
@@ -384,13 +403,15 @@ describe("#23 (المرحلة 2-ج) — إلغاء OP-SALE-CREATE عليه دف�
     });
     const cancelled = resultOf(
       await withSql(sql =>
-        runPlan(sql, () => planCancelOperation({
-          projectId: ctx.projectId,
-          createdByAccountId: ctx.owner,
-          requestId: `cancel-${suffix()}`,
-          today: AMMAN_TODAY,
-          operationId: createOp,
-        })),
+        runPlan(sql, () =>
+          planCancelOperation({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `cancel-${suffix()}`,
+            today: AMMAN_TODAY,
+            operationId: createOp,
+          }),
+        ),
       ),
       "applied",
     );

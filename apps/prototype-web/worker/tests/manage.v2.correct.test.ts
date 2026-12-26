@@ -190,7 +190,12 @@ async function seedDeliveredSaleWithPrepayment(
   sql: postgres.Sql,
   projectId: string,
   input: { priceFils: number; prepaymentFils: number },
-): Promise<{ prepayOperationId: string; saleId: string; remainderLineId: string; deliverOperationId: string }> {
+): Promise<{
+  prepayOperationId: string;
+  saleId: string;
+  remainderLineId: string;
+  deliverOperationId: string;
+}> {
   const saleId = crypto.randomUUID();
   const remainderLineId = crypto.randomUUID();
   const createdAt = "2026-11-20T12:00:00.000Z";
@@ -495,7 +500,10 @@ describe("M2.10 T35 — correct/cancel a prepayment of a delivered sale", () => 
     try {
       await withSql(sql =>
         runPlan(sql, () =>
-          correctPlan(ctx, `attempt-${suffix()}`, seeded.prepayOperationId, { amountFils: 20_000, box: "cash" }),
+          correctPlan(ctx, `attempt-${suffix()}`, seeded.prepayOperationId, {
+            amountFils: 20_000,
+            box: "cash",
+          }),
         ),
       );
     } catch (error) {
@@ -963,7 +971,9 @@ describe("#29 (المرحلة 2-ج) — تصحيح شطب sale_remainder قدي�
     const seeded = await withSql(sql => seedOldSaleRemainderWriteOff(sql, ctx.projectId));
     const correction = resultOf(
       await withSql(sql =>
-        runPlan(sql, () => correctPlan(ctx, `attempt-${suffix()}`, seeded.writeOffOperationId, { amountFils: 8_000 })),
+        runPlan(sql, () =>
+          correctPlan(ctx, `attempt-${suffix()}`, seeded.writeOffOperationId, { amountFils: 8_000 }),
+        ),
       ),
       "applied",
     );
@@ -983,9 +993,9 @@ describe("#29 (المرحلة 2-ج) — تصحيح شطب sale_remainder قدي�
         { account: "REV", deltaFils: -8_000 },
       ]);
       /* المتبقي 25−8=17 والإيراد الصافي كذلك. */
-      expect((await linesWithOutstanding(sql, ctx.projectId)).find(l => l.id === seeded.lineId)?.outstanding).toBe(
-        17_000,
-      );
+      expect(
+        (await linesWithOutstanding(sql, ctx.projectId)).find(l => l.id === seeded.lineId)?.outstanding,
+      ).toBe(17_000);
       expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(17_000);
       assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
     });
@@ -1111,7 +1121,9 @@ describe("#39 (المرحلة 2-ج) — تعديل تحصيل ناقص مع اخ
     await withSql(async sql => {
       /* الباقي (25−10=15) يُشطب: السطر صفر، والإيراد الصافي 10، والصندوق
        * 10 (المبلغ الجديد لا القديم). */
-      expect((await linesWithOutstanding(sql, ctx.projectId)).find(l => l.id === lineId)?.outstanding).toBe(0);
+      expect((await linesWithOutstanding(sql, ctx.projectId)).find(l => l.id === lineId)?.outstanding).toBe(
+        0,
+      );
       expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(10_000);
       expect(await boxBalance(sql, ctx.projectId, "cash")).toBe(10_000);
       assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));

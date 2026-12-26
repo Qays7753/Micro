@@ -367,7 +367,7 @@ describe("M2.5 — a repeated setup and the R-9 live check", () => {
           boxes: [{ kind: "account", opening: { openingFils: 10_000 } }],
         }),
       ),
-    /* ن3 (المرحلة 2-ج): الرمز الخاص بالمشروع المُعدّ من قبل. */
+      /* ن3 (المرحلة 2-ج): الرمز الخاص بالمشروع المُعدّ من قبل. */
     ).rejects.toThrow(/E-PROJECT-READY/);
     const sql = scopedClient(dbUrl);
     try {

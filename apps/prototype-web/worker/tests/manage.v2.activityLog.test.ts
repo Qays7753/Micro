@@ -481,8 +481,7 @@ describe("#32/#14/#53 (المرحلة 2-ج) — سجل الحركات: الأس�
       expect(compound?.name).toBe("أبو خالد");
       /* المصروف غير المرتبط باقٍ على اسمه. */
       const expenseRow = log.rows.find(row => !row.compound && row.kind === "OP-EXPENSE") as
-        | { name: string | null }
-        | undefined;
+        { name: string | null } | undefined;
       expect(expenseRow?.name).toBe("محل الغاز");
       /* تفاصيل حركة مرتبطة بالطلب (التسليم) تعرض الاسم الجديد. */
       const deliverOpId = String(
@@ -546,11 +545,9 @@ describe("#32/#14/#53 (المرحلة 2-ج) — سجل الحركات: الأس�
       );
       const log = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, {});
       const collectRow = log.rows.find(row => !row.compound && row.kind === "OP-COLLECT") as
-        | { operationId: string; name: string | null }
-        | undefined;
+        { operationId: string; name: string | null } | undefined;
       const writeOffRow = log.rows.find(row => !row.compound && row.kind === "OP-WRITE-OFF") as
-        | { name: string | null }
-        | undefined;
+        { name: string | null } | undefined;
       expect(collectRow?.name).toBe("خالد العدس");
       expect(writeOffRow?.name).toBe("خالد العدس");
       /* البحث بالاسم يجدهما. */
@@ -633,12 +630,8 @@ describe("#32/#14/#53 (المرحلة 2-ج) — سجل الحركات: الأس�
       expect(expensePositions.length).toBe(3);
       /* الثانية (10:00) قبل الأولى (09:00)، وكلاهما قبل الافتتاح (08:00)،
        * والمؤرخة 2026-11-20 تحت تاريخها (آخر القائمة كلها). */
-      const secondPos = log.rows.findIndex(
-        row => !row.compound && row.operationId === second.operationId,
-      );
-      const firstPos = log.rows.findIndex(
-        row => !row.compound && row.operationId === first.operationId,
-      );
+      const secondPos = log.rows.findIndex(row => !row.compound && row.operationId === second.operationId);
+      const firstPos = log.rows.findIndex(row => !row.compound && row.operationId === first.operationId);
       const setupPos = kinds.indexOf("OP-SETUP");
       const oldPos = log.rows.findIndex(
         row => !row.compound && row.effectiveOn === "2026-11-25" && row.kind === "OP-EXPENSE",
