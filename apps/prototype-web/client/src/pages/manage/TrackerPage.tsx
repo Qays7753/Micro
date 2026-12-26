@@ -133,16 +133,15 @@ export default function TrackerPage() {
     }
   }, [mode, rows]);
 
-  /** 4أ/O-14: «احجز توصيلاً» بجانب كل طلب متتبّع — الاسم والعنوان فقط
-   * يعبران إلى ديليفري (0.6 — بلا أي مبلغ). */
+  /** 4أ/O-14: «احجز توصيلاً» بجانب كل طلب متتبّع — رقم الطلب والاسم فقط
+   * يعبران إلى ديليفري (0.6 — بلا أي مبلغ). #22 (المرحلة 2-ج): وصف
+   * المنتج الأول ليس عنواناً — حُذف &address=. */
   function bookDeliveryOf(row: SaleRow) {
     navigate(
       "/v2/booking/pick?sale=" +
         encodeURIComponent(row.id) +
         "&name=" +
-        encodeURIComponent(row.customerName ?? "") +
-        "&address=" +
-        encodeURIComponent(row.firstLineDescription),
+        encodeURIComponent(row.customerName ?? ""),
     );
   }
 
