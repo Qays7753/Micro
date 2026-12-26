@@ -227,14 +227,13 @@ export default function OpReturnPage() {
 
         {/* 4. C-04 التاريخ. */}
         <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-return-date" />
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
           {t("a.confirm")}
         </Button>

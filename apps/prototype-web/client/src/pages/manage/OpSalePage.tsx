@@ -576,13 +576,13 @@ export default function OpSalePage() {
           <p className="micro-manage-card__line" data-testid="manage-sale-shortfall">
             {t("d.short_remaining").replace("{amount}", draft?.remainingAfterCollectText ?? "")}
           </p>
+        </div>
+        <div className="micro-manage-sheet__save">
           {formError ? (
             <Notice tone="error" role="alert">
               {formError}
             </Notice>
           ) : null}
-        </div>
-        <div className="micro-manage-sheet__save">
           <Button action="commit" block loading={busy} onClick={() => void doSaveChain(true)}>
             {t("f.short_remain")}
           </Button>
@@ -931,13 +931,13 @@ export default function OpSalePage() {
             {fieldError}
           </p>
         ) : null}
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         {mode === "edit" ? (
           <Button action="commit" block loading={busy} onClick={() => void onSave(false)}>
             {t("a.save")}

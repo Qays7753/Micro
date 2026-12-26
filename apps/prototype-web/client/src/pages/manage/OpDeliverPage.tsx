@@ -254,13 +254,13 @@ export default function OpDeliverPage() {
           <p className="micro-manage-card__line" data-testid="manage-deliver-shortfall">
             {t("d.short_remaining").replace("{amount}", context?.remainingAfterText ?? "")}
           </p>
+        </div>
+        <div className="micro-manage-sheet__save">
           {formError ? (
             <Notice tone="error" role="alert">
               {formError}
             </Notice>
           ) : null}
-        </div>
-        <div className="micro-manage-sheet__save">
           <Button action="commit" block loading={busy} onClick={() => void doDeliver()}>
             {t("f.short_remain")}
           </Button>
@@ -381,14 +381,13 @@ export default function OpDeliverPage() {
             ) : null}
           </>
         ) : null}
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
           {t("a.confirm")}
         </Button>

@@ -252,7 +252,13 @@ describe("M5.5 — P-38 إضافة صندوق", () => {
     });
     render(<BoxAddPage />);
     const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button")!;
-    expect(save.getAttribute("disabled")).not.toBeNull();
+    /* ن2 (المرحلة 2-أ): عدّل بسببه — كان الفارغ يعطّل الحفظ بلا أي رسالة
+     * (نمط أمر المالك في BoxAddPage.tsx)؛ صار الفحص داخل الحفظ: E-AMOUNT
+     * عند الحقل بلا إرسال، و«لا أعرف الآن» يحفظ مباشرة. */
+    expect(save.getAttribute("disabled")).toBeNull();
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(addBoxApi).not.toHaveBeenCalled();
     /* «لا أعرف الآن» يفعّل الحفظ ويعطّل الحقل ويعرض التلميح. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["t.unknown_now"]));
     expect(screen.getByText(MANAGE_STRINGS_AR["t.unknown_hint"])).toBeTruthy();

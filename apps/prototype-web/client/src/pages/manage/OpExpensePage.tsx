@@ -74,6 +74,10 @@ export default function OpExpensePage() {
   const [note, setNote] = useState("");
   const [showMore, setShowMore] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  /* ن2 (المرحلة 2-أ): خطأ التصنيف الناقص يظهر عند الحقل نفسه وينتقل
+   * التركيز إليه — كان الزر معطلاً بلا أي رسالة. */
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const categoryRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `expense-${Math.random()}`);
 
@@ -205,7 +209,11 @@ export default function OpExpensePage() {
       return;
     }
     if (category === null) {
-      setFormError(t("f.category"));
+      /* ن2: الرسالة عند الحقل الناقص + التركيز عليه — لا كلمة «التصنيف»
+       * وحدها آخر الصفحة، ولا افتراض تصنيف (G-08). */
+      setCategoryError(t("E-CATEGORY"));
+      categoryRef.current?.scrollIntoView?.({ block: "center" });
+      categoryRef.current?.querySelector("input")?.focus();
       return;
     }
     if (payment === "partial" && (paidText.length === 0 || parseJodInputToFils(paidText) === null)) {
@@ -218,6 +226,7 @@ export default function OpExpensePage() {
     }
     setBusy(true);
     setFormError(null);
+    setCategoryError(null);
     try {
       const deliveryFils = deliveryText.length === 0 ? 0 : parseJodInputToFils(deliveryText);
       const body = {
@@ -267,7 +276,9 @@ export default function OpExpensePage() {
     }
   }
 
-  const saveDisabled = busy || category === null || amountText.length === 0;
+  /* ن2: الزر لا يُعطّل لنقص تصنيف أو مبلغ — الفحص داخل الحفظ برسالة عند
+   * الحقل الناقص (كانت الضغطة لا تصل أصلاً فلا رسالة). */
+  const saveDisabled = busy;
 
   return (
     <div className="micro-manage-sheet" dir="rtl">
@@ -285,20 +296,33 @@ export default function OpExpensePage() {
         {/* 2. التصنيف (R-10 بلا «توصيل طلب») — بلا افتراضي (G-08). */}
         <div className="micro-manage-field">
           <span className="micro-manage-field__label">{t("f.category")}</span>
-          <div className="micro-manage-choice" role="radiogroup" data-testid="manage-expense-category">
+          <div
+            className="micro-manage-choice"
+            role="radiogroup"
+            data-testid="manage-expense-category"
+            ref={categoryRef}
+          >
             {CATEGORIES.map(key => (
               <label key={key} className="micro-manage-choice__option">
                 <input
                   type="radio"
                   name="expense-category"
                   checked={category === key}
-                  onChange={() => setCategory(key)}
+                  onChange={() => {
+                    setCategory(key);
+                    setCategoryError(null);
+                  }}
                   data-testid={`manage-expense-category-${key}`}
                 />
                 <span>{t(key)}</span>
               </label>
             ))}
           </div>
+          {categoryError !== null ? (
+            <p className="micro-manage-field__error" role="alert" data-testid="manage-expense-category-error">
+              {categoryError}
+            </p>
+          ) : null}
         </div>
 
         {/* 3. تكلفة التوصيل — ظاهرة دائمًا (قرار صاحب المنتج؛ تدقيق L1:
@@ -384,14 +408,13 @@ export default function OpExpensePage() {
             </div>
           ) : null}
         </div>
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block disabled={saveDisabled} loading={busy} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>

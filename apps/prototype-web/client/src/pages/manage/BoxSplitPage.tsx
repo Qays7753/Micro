@@ -149,13 +149,13 @@ export default function BoxSplitPage() {
             />
           </>
         )}
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         {/* تدقيق ما بعد التنفيذ M6 (P-40 + §1.2): «رجوع» دائمًا — كان في
          * حالة الحجب فقط. الفارغ وحده يعطّل؛ غير الصالح يفعّل ويعرض
          * E-AMOUNT (C-08). */}

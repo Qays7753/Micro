@@ -372,11 +372,6 @@ export default function ReconcilePage() {
                 </div>
               );
             })}
-            {formError ? (
-              <Notice tone="error" role="alert">
-                {formError}
-              </Notice>
-            ) : null}
           </>
         ) : null}
 
@@ -390,11 +385,6 @@ export default function ReconcilePage() {
                 to: diff.transferProposal.toBox === "cash" ? t("f.cash") : t("f.account"),
               })}
             </p>
-            {formError ? (
-              <Notice tone="error" role="alert">
-                {formError}
-              </Notice>
-            ) : null}
             <div className="micro-manage-card__actions">
               <Button action="commit" loading={busy} onClick={() => void onConfirmTransfer()}>
                 {t("a.confirm")}
@@ -447,11 +437,6 @@ export default function ReconcilePage() {
               ))}
             {/* 3. سطر التذكير (ليس سؤالًا). */}
             <p className="micro-manage-card__line micro-manage-card__line--secondary">{t("r.all_places")}</p>
-            {formError ? (
-              <Notice tone="error" role="alert">
-                {formError}
-              </Notice>
-            ) : null}
           </>
         ) : null}
 
@@ -468,6 +453,13 @@ export default function ReconcilePage() {
         ) : null}
       </div>
       <div className="micro-manage-sheet__save">
+        /* #51 (المرحلة 2-أ): رسالة فشل الحفظ داخل شريط الحفظ فوق الزر — * لا آخر المحتوى تحت الشريط الثابت
+        فتبقى مخفية عن الشاشة. */
+        {formError ? (
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+        ) : null}
         {step === "balances" ? (
           <Button
             action="commit"

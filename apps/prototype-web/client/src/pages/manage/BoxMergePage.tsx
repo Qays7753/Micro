@@ -118,13 +118,13 @@ export default function BoxMergePage() {
             {fill("d.merge", { amount: figureText(figures.totalBalance) })}
           </p>
         )}
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         {/* تدقيق ما بعد التنفيذ M5 (P-39 + §1.2): «رجوع» دائمًا — كان في
          * حالة الحجب E-MERGE-UNKNOWN فقط. */}
         {!blocked ? (

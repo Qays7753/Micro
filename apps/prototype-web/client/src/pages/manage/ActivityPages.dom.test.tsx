@@ -489,11 +489,16 @@ describe("M5.6 — P-46 إضافة مستحق سابق", () => {
     render(<AddPriorPage />);
     expect(screen.getByText(MANAGE_STRINGS_AR["a.add_prior"])).toBeTruthy();
     const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button")!;
-    expect(save.getAttribute("disabled")).not.toBeNull();
+    /* ن2 (المرحلة 2-أ): عدّل بسببه — كان الفارغ يعطّل الحفظ بلا أي رسالة
+     * (نمط أمر المالك في AddPriorPage.tsx)؛ صار الفحص داخل الحفظ
+     * برسالة تحت الحقل الناقص. */
+    expect(save.getAttribute("disabled")).toBeNull();
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED"])).toBeTruthy());
+    expect(priorApi).not.toHaveBeenCalled();
     /* الاسم الفارغ → E-NAME-REQUIRED تحت الحقل. */
     fireEvent.change(screen.getByTestId("manage-prior-name"), { target: { value: "أبو أحمد" } });
     fireEvent.change(screen.getByTestId("manage-prior-amount"), { target: { value: "5.000" } });
-    expect(save.getAttribute("disabled")).toBeNull();
     expect(screen.getByText(MANAGE_STRINGS_AR["l.prior_no_profit"])).toBeTruthy();
     fireEvent.click(save);
     await waitFor(() =>

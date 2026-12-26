@@ -18,6 +18,8 @@ import OpSaleDeliveryPage from "@/pages/manage/OpSaleDeliveryPage";
 import OpPrepaymentPage from "@/pages/manage/OpPrepaymentPage";
 import OpReturnPage from "@/pages/manage/OpReturnPage";
 import OpWriteOffPage from "@/pages/manage/OpWriteOffPage";
+import AddPriorPage from "@/pages/manage/AddPriorPage";
+import BoxAddPage from "@/pages/manage/BoxAddPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type {
@@ -54,6 +56,8 @@ vi.mock("@/application/manage/api", async importOriginal => {
     addSaleDeliveryCost: vi.fn(),
     recordPrepayment: vi.fn(),
     correctOperation: vi.fn(),
+    addPriorBalance: vi.fn(),
+    addManageBox: vi.fn(),
   };
 });
 
@@ -71,6 +75,8 @@ const deliveryCostApi = vi.mocked(api.addSaleDeliveryCost);
 const prepayApi = vi.mocked(api.recordPrepayment);
 const operationDetailsApi = vi.mocked(api.fetchOperationDetails);
 const correctApi = vi.mocked(api.correctOperation);
+const priorApi = vi.mocked(api.addPriorBalance);
+const boxAddApi = vi.mocked(api.addManageBox);
 
 /** #37 (المرحلة 2-أ): تفاصيل حركة بوضع التعديل — inputs المحفوظة هي
  * مصدر التعبئة، والأعمدة للعرض فقط. */
@@ -305,13 +311,27 @@ describe("M5.8 — P-63 تحصيل أو سداد", () => {
 });
 
 describe("M5.8 — P-64 مصروف أو شراء", () => {
-  it("الحفظ معطّل حتى يُختار تصنيف (G-08) والاسم إجباري مع الآجل", async () => {
+  it("ن2 (المرحلة 2-أ): التصنيف الناقص — رسالة عند الحقل وتركيز لا زر معطّل (G-08: بلا افتراض) والاسم إجباري مع الآجل", async () => {
     render(<OpExpensePage />);
     await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    /* ن2: الزر لم يعد يُعطَّل لنقص التصنيف — الضغطة تصل الحفظ فتظهر
+     * E-CATEGORY عند الحقل نفسه وينتقل التركيز إليه ولا يُرسل طلب. */
     const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button")!;
-    expect((save as HTMLButtonElement).disabled).toBe(true);
+    expect((save as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-CATEGORY"])).toBeTruthy());
+    /* الرسالة عند الحقل نفسه — داخل حقل التصنيف لا آخر الصفحة. */
+    expect(
+      screen
+        .getByTestId("manage-expense-category-error")
+        .closest(".micro-manage-field")
+        ?.querySelector('[data-testid="manage-expense-category"]'),
+    ).not.toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("manage-expense-category-materials_packaging"));
+    expect(expenseApi).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("manage-expense-category-materials_packaging"));
+    await waitFor(() => expect(screen.queryByTestId("manage-expense-category-error")).toBeNull());
     await waitFor(() =>
       expect(
         (screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button") as HTMLButtonElement).disabled,
@@ -794,6 +814,66 @@ describe("#28 (المرحلة 2-أ) — المصروف: توصيل غير صال
     expect(correctApi).not.toHaveBeenCalled();
     /* القيم المكتوبة باقية (لا تُمسح). */
     expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("12.500");
+  });
+});
+
+describe("ن2/#51 (المرحلة 2-أ) — رسالة الحقل الناقص ورسالة الفشل فوق زر الحفظ", () => {
+  it("#51: فشل حفظ المصروف — الرسالة داخل شريط الحفظ فوق الزر الأساسي (role=alert) والقيم باقية", async () => {
+    expenseApi.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    fireEvent.click(screen.getByTestId("manage-expense-category-gas"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    /* بنية #51: الإشارة داخل شريط الحفظ الثابت نفسه (فلا تختفي تحت الشريط
+     * عند 390×844 و320×640) وتسبق زر الحفظ الأساسي. */
+    const alert = screen.getByRole("alert");
+    const saveBar = alert.closest(".micro-manage-sheet__save");
+    expect(saveBar).not.toBeNull();
+    const commitButton = saveBar!.querySelector("button");
+    expect(commitButton).not.toBeNull();
+    expect(
+      (alert as HTMLElement).compareDocumentPosition(commitButton!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    /* القيم المكتوبة باقية والمسودة لم تُمسح. */
+    expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("12.500");
+    /* إعادة المحاولة تمسح الرسالة. */
+    expenseApi.mockResolvedValue(applied("OP-EXPENSE"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.queryByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeNull());
+  });
+
+  it("ن2: «مستحق سابق» بلا اسم ولا مبلغ — رسالة عند الحقل الأول الناقص وتركيز عليه ولا يُرسل طلب", async () => {
+    render(<AddPriorPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-prior-name")).toBeTruthy());
+    const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button") as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED"])).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByTestId("manage-prior-name"));
+    fireEvent.change(screen.getByTestId("manage-prior-name"), { target: { value: "سامي" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByTestId("manage-prior-amount"));
+    expect(priorApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("manage-prior-amount"), { target: { value: "10.000" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(priorApi).toHaveBeenCalledTimes(1));
+  });
+
+  it("ن2: «إضافة صندوق» بلا مبلغ — E-AMOUNT عند الحقل وتركيز عليه ولا يُرسل طلب", async () => {
+    render(<BoxAddPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-box-add-amount")).toBeTruthy());
+    const save = screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button") as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByTestId("manage-box-add-amount"));
+    expect(boxAddApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("manage-box-add-amount"), { target: { value: "50.000" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(boxAddApi).toHaveBeenCalledTimes(1));
   });
 });
 

@@ -118,14 +118,13 @@ export default function OpPriceCorrectionPage() {
         >
           {t("d.price_hint")}
         </p>
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block loading={busy} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>
