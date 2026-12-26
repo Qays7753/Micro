@@ -824,7 +824,7 @@
    "band": "WATCH"
   },
   "apps/prototype-web/worker/application/manage/operationHandler.ts": {
-   "nbLoc": 426,
+   "nbLoc": 517,
    "band": "WATCH"
   },
   "apps/prototype-web/worker/application/manage/readModel.ts": {
