@@ -485,8 +485,8 @@ export default function ReconcilePage() {
         ) : null}
       </div>
       <div className="micro-manage-sheet__save">
-        /* #51 (المرحلة 2-أ): رسالة فشل الحفظ داخل شريط الحفظ فوق الزر — * لا آخر المحتوى تحت الشريط الثابت
-        فتبقى مخفية عن الشاشة. */
+        {/* #51 (المرحلة 2-أ): رسالة فشل الحفظ داخل شريط الحفظ فوق الزر —
+         * لا آخر المحتوى تحت الشريط الثابت فتبقى مخفية عن الشاشة. */}
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
