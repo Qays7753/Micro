@@ -50,6 +50,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchOperationDetails: vi.fn(),
     collectPayment: vi.fn(),
     payDebt: vi.fn(),
+    returnSale: vi.fn(),
     recordExpense: vi.fn(),
     ownerDeposit: vi.fn(),
     ownerWithdrawal: vi.fn(),
@@ -67,6 +68,7 @@ const contextApi = vi.mocked(api.fetchCollectContext);
 const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
 const detailsApi = vi.mocked(api.fetchSaleDetails);
 const collectApi = vi.mocked(api.collectPayment);
+const returnApi = vi.mocked(api.returnSale);
 const payApi = vi.mocked(api.payDebt);
 const expenseApi = vi.mocked(api.recordExpense);
 const depositApi = vi.mocked(api.ownerDeposit);
@@ -218,6 +220,7 @@ beforeEach(() => {
   /* C-05 (تدقيق H2): الأسماء السابقة — الافتراض بلا سابقة. */
   nameSuggestionsApi.mockResolvedValue({ names: [] });
   collectApi.mockResolvedValue(applied("OP-COLLECT"));
+  returnApi.mockResolvedValue(applied("OP-RETURN"));
   payApi.mockResolvedValue(applied("OP-PAY"));
   expenseApi.mockResolvedValue(applied("OP-EXPENSE"));
   depositApi.mockResolvedValue(applied("OP-OWNER-DEPOSIT"));
@@ -1351,5 +1354,101 @@ describe("#42 (المرحلة 2-ج) — العودة إلى المصدر بعد 
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(priorApi).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=to_me"));
+  });
+});
+
+describe("M-29 (المرحلة 2-ج — القرار 12) — تاريخ قبل يوم التسليم: تنبيه لا منع", () => {
+  function saleListFigures(): ManageFiguresResponse {
+    return baseFigures({
+      salesList: [
+        {
+          id: "sale-1",
+          status: "delivered_unpaid",
+          customerName: "سامي",
+          registeredOn: "2026-11-18",
+          plannedDeliveryOn: "2026-11-20",
+          deliveredOn: "2026-11-20",
+          tracked: false,
+          hiddenFromTracker: false,
+          finalPriceFils: 30_000,
+          prepaymentFils: 0,
+          netSaleRevenueFils: 30_000,
+          expectedProfitFils: 10_000,
+          fullAmountFils: 30_000,
+          paid: { paidFils: 0, ofFils: 30_000 },
+        },
+      ],
+    });
+  }
+
+  it("تحصيل باقي طلب بتاريخ قبل التسليم: السؤال، و«نعم، احفظ» يرسل بتاريخه، و«غيّر التاريخ» يعيد بلا إرسال", async () => {
+    searchValue = "?sale=sale-1";
+    figuresApi.mockResolvedValue(saleListFigures());
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    /* تاريخ قبل يوم التسليم (2026-11-20). */
+    fireEvent.change(screen.getByTestId("manage-collect-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    const question = await waitFor(() =>
+      expect(screen.getByTestId("manage-collect-before-delivery")).toBeTruthy(),
+    );
+    expect(question).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"])).toBeTruthy();
+    /* «غيّر التاريخ»: العودة للنموذج بلا أي إرسال. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.change_date"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    expect(screen.queryByTestId("manage-collect-before-delivery")).toBeNull();
+    expect(collectApi).not.toHaveBeenCalled();
+    /* ثانية: «نعم، احفظ» يرسل بالتاريخ نفسه. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-before-delivery")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"]));
+    await waitFor(() =>
+      expect(collectApi).toHaveBeenCalledWith(expect.objectContaining({ effectiveOn: "2026-11-15" })),
+    );
+  });
+
+  it("تحصيل بيوم التسليم أو بعده: بلا سؤال — الحفظ مباشر", async () => {
+    searchValue = "?sale=sale-1";
+    figuresApi.mockResolvedValue(saleListFigures());
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    /* يوم التسليم نفسه: بلا سؤال. */
+    fireEvent.change(screen.getByTestId("manage-collect-date-input"), { target: { value: "2026-11-20" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(collectApi).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId("manage-collect-before-delivery")).toBeNull();
+  });
+
+  it("مرتجع بتاريخ قبل التسليم: السؤال، و«نعم، احفظ» يرسل بتاريخه، و«غيّر التاريخ» يعيد بلا إرسال", async () => {
+    figuresApi.mockResolvedValue(saleListFigures());
+    paramsValue = { saleId: "sale-1" };
+    render(<OpReturnPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-return-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "5.000" } });
+    fireEvent.change(screen.getByTestId("manage-return-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
+    /* «غيّر التاريخ»: زر التأكيد يعود لصيغته والسؤال يسقط بلا إرسال. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.change_date"]));
+    await waitFor(() => expect(screen.queryByTestId("manage-return-before-delivery")).toBeNull());
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy();
+    /* «نعم، احفظ» (بعد إعادة إطلاق السؤال) يرسل بالتاريخ نفسه. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"]));
+    await waitFor(() =>
+      expect(returnApi).toHaveBeenCalledWith(expect.objectContaining({ effectiveOn: "2026-11-15" })),
+    );
   });
 });
