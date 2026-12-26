@@ -16,7 +16,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { ChoiceGroup, DateLine, SourcePicker, resolveSource } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -85,28 +85,64 @@ export default function OpExpensePage() {
         .then(response => setNameSuggestions(response.names))
         .catch(() => undefined);
       setFigures(data);
-      if (!reconMode) {
+      if (!reconMode && correctId === null) {
+        /* #10 (المرحلة 2-أ): بلا أي قيمة من lastBoxKind في وضع التعديل —
+         * المصدر يأتي من inputs الحركة نفسها أدناه. */
         const activeBoxes = data.boxes.filter(box => box.status === "active");
         setSource(
           (data.lastBoxKind as "cash" | "account" | null) ??
             (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
         );
-      } else {
+      } else if (reconMode) {
         setSource(reconBox);
       }
       if (correctId !== null) {
         const details = await fetchOperationDetails(correctId);
         setCorrectOriginal(details);
-        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
-        if (details.category !== null) {
-          const key = CATEGORIES.find(item => t(item) === details.category);
+        /* #37/#9/#36 (المرحلة 2-أ): كل حقل من inputs المحفوظة وحدها —
+         * المبلغ وحده بلا توصيل (العمود amount_minor فيه الإجمالي فكان
+         * يُحسب مرتين)، والتوصيل وحده، ونوع الدفع والمدفوع، والمصدر
+         * (لا آخر صندوق)، والمورد من اسمه المحفوظ لا من عمود عرض له
+         * احتياطات، والتصنيف مفتاحاً لا نصاً معروضاً، والتاريخ والملاحظة. */
+        const inputs = details.inputs;
+        if (inputs !== null) {
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setAmountText(jodInputText(inputs.amountFils));
+          }
+          const key = CATEGORIES.find(item => item === inputs.category);
           if (key !== undefined) setCategory(key);
+          if (typeof inputs.deliveryCostFils === "number" && inputs.deliveryCostFils > 0) {
+            setDeliveryText(jodInputText(inputs.deliveryCostFils));
+          }
+          const savedPayment = inputs.payment as { type?: unknown; paidFils?: unknown } | undefined;
+          if (savedPayment !== null && typeof savedPayment === "object") {
+            if (savedPayment.type === "credit") {
+              setPayment("credit");
+            } else if (savedPayment.type === "partial") {
+              setPayment("partial");
+              if (typeof savedPayment.paidFils === "number" && savedPayment.paidFils > 0) {
+                setPaidText(jodInputText(savedPayment.paidFils));
+              }
+            } else {
+              setPayment("full");
+            }
+          }
+          if (inputs.source === "personal") {
+            setPersonal(true);
+            setSource("personal");
+          } else if (inputs.source === "cash" || inputs.source === "account") {
+            setSource(inputs.source);
+          }
+          if (typeof inputs.supplierName === "string" && inputs.supplierName.length > 0) {
+            setSupplier(inputs.supplierName);
+          }
+          if (typeof inputs.effectiveOn === "string" && inputs.effectiveOn.length > 0) {
+            setDateText(inputs.effectiveOn);
+          }
+          if (typeof inputs.note === "string" && inputs.note.length > 0) {
+            setNote(inputs.note);
+          }
         }
-        if (details.deliveryCostText !== null)
-          setDeliveryText(details.deliveryCostText.replace(` ${t("l.currency")}`, ""));
-        setDateText(details.effectiveOn);
-        if (details.name !== null) setSupplier(details.name);
-        if (details.note !== null) setNote(details.note);
       }
       setPhase("ready");
     } catch (error) {

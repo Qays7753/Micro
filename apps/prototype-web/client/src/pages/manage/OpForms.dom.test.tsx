@@ -21,6 +21,7 @@ import * as api from "@/application/manage/api";
 import type {
   CollectContextResponse,
   ManageFiguresResponse,
+  OperationVersion,
   SaleDetailsResponse,
 } from "@/application/manage/api";
 
@@ -66,6 +67,37 @@ const withdrawApi = vi.mocked(api.ownerWithdrawal);
 const transferApi = vi.mocked(api.transferBetweenBoxes);
 const deliveryCostApi = vi.mocked(api.addSaleDeliveryCost);
 const prepayApi = vi.mocked(api.recordPrepayment);
+const operationDetailsApi = vi.mocked(api.fetchOperationDetails);
+const correctApi = vi.mocked(api.correctOperation);
+
+/** #37 (المرحلة 2-أ): تفاصيل حركة بوضع التعديل — inputs المحفوظة هي
+ * مصدر التعبئة، والأعمدة للعرض فقط. */
+function operationDetails(
+  overrides: Partial<OperationVersion> = {},
+  inputs: Record<string, unknown> | null = null,
+): OperationVersion & { previousVersions: OperationVersion[] } {
+  return {
+    operationId: "op-correct",
+    kind: "OP-EXPENSE",
+    effectiveOn: "2026-12-20",
+    amountText: "10.000 د",
+    deliveryCostText: null,
+    boxKind: null,
+    personalMoney: false,
+    name: null,
+    category: null,
+    note: null,
+    saleId: null,
+    saleStatus: null,
+    corrected: false,
+    cancelled: false,
+    variant: null,
+    createdAtText: "20/12/2026 10:00",
+    inputs,
+    ...overrides,
+    previousVersions: [],
+  };
+}
 
 function applied(kind: string) {
   return {
@@ -316,6 +348,119 @@ describe("M5.8 — P-64 مصروف أو شراء", () => {
         expect.objectContaining({ amountFils: 25_000, payment: { type: "full" }, source: "account" }),
       ),
     );
+  });
+
+  it("#9/#36 (المرحلة 2-أ): تعديل مصروف جزئي بمال شخصي وتوصيل وتصنيف ومورد وملاحظة — كل الحقول من inputs والحفظ بلا تغيير يعيد ما قرأه", async () => {
+    searchValue = "?correct=op-exp";
+    /* آخر حركة من الحساب — المصدر في وضع التعديل من inputs لا من آخر صندوق (#10). */
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        {
+          amountText: "12.000 د",
+          deliveryCostText: "2.000 د",
+          personalMoney: true,
+          name: "أحمد",
+          category: "gas",
+          note: "ملاحظة المصروف",
+        },
+        {
+          amountFils: 10_000,
+          deliveryCostFils: 2_000,
+          category: "gas",
+          payment: { type: "partial", paidFils: 5_000 },
+          source: "personal",
+          supplierName: "أحمد",
+          effectiveOn: "2026-12-20",
+          note: "ملاحظة المصروف",
+        },
+      ),
+    );
+    render(<OpExpensePage />);
+    /* #36: المبلغ 10 لا الإجمالي 12، والتوصيل 2 وحده. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    expect((screen.getByTestId("manage-expense-delivery") as HTMLInputElement).value).toBe("2.000");
+    /* #9: التصنيف مفتاحاً لا نصاً معروضاً. */
+    expect((screen.getByTestId("manage-expense-category-gas") as HTMLInputElement).checked).toBe(true);
+    /* #9: نوع الدفع والمدفوع. */
+    expect((screen.getByTestId("manage-expense-payment-partial") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByTestId("manage-expense-paid") as HTMLInputElement).value).toBe("5.000");
+    /* #9/#10: المصدر من inputs (المال الشخصي) لا من آخر صندوق (الحساب). */
+    expect((screen.getByTestId("manage-expense-source-personal") as HTMLInputElement).checked).toBe(true);
+    /* #9: المورد من اسمه المحفوظ. */
+    expect((screen.getByTestId("manage-expense-supplier") as HTMLInputElement).value).toBe("أحمد");
+    /* الملاحظة والتاريخ كما حُفظا. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.show_more"]));
+    expect((screen.getByTestId("manage-expense-note") as HTMLInputElement).value).toBe("ملاحظة المصروف");
+    expect(screen.getByDisplayValue("2026-12-20")).toBeTruthy();
+    /* الحفظ بلا تغيير يعيد ما قرأه بالضبط. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-exp",
+        inputs: expect.objectContaining({
+          amountFils: 10_000,
+          deliveryCostFils: 2_000,
+          category: "gas",
+          payment: { type: "partial", paidFils: 5_000 },
+          source: "personal",
+          supplierName: "أحمد",
+          effectiveOn: "2026-12-20",
+          note: "ملاحظة المصروف",
+        }),
+      }),
+    );
+  });
+
+  it("#9 (المرحلة 2-أ): تعديل مصروف كامل وآجل (كل نوع دفع) — نوع الدفع من inputs", async () => {
+    for (const [payment, checked, supplier] of [
+      ["full", "manage-expense-payment-full", null],
+      ["credit", "manage-expense-payment-credit", "مؤسسة النقل"],
+    ] as const) {
+      searchValue = "?correct=op-exp";
+      figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+      operationDetailsApi.mockResolvedValue(
+        operationDetails(
+          { name: supplier, category: "transport" },
+          {
+            amountFils: 7_000,
+            category: "transport",
+            payment: payment === "full" ? { type: "full" } : { type: "credit" },
+            ...(payment === "credit" ? { supplierName: supplier } : { source: "cash" }),
+            effectiveOn: "2026-12-20",
+          },
+        ),
+      );
+      render(<OpExpensePage />);
+      await waitFor(() => expect((screen.getByTestId(checked) as HTMLInputElement).checked).toBe(true));
+      expect((screen.getByTestId("manage-expense-category-transport") as HTMLInputElement).checked).toBe(
+        true,
+      );
+      if (supplier !== null) {
+        expect((screen.getByTestId("manage-expense-supplier") as HTMLInputElement).value).toBe(supplier);
+      }
+      fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+      await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+      expect(correctApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operationId: "op-exp",
+          inputs: expect.objectContaining({
+            amountFils: 7_000,
+            category: "transport",
+            payment: payment === "full" ? { type: "full" } : { type: "credit" },
+            ...(payment === "credit" ? { supplierName: supplier } : { source: "cash" }),
+          }),
+        }),
+      );
+      cleanup();
+      vi.clearAllMocks();
+      figuresApi.mockResolvedValue(baseFigures());
+      contextApi.mockResolvedValue(context());
+      nameSuggestionsApi.mockResolvedValue({ names: [] });
+    }
   });
 });
 
