@@ -63,7 +63,8 @@ async function listingRow(workerInstance: WorkerInstance, listingId: string) {
   return db
     .prepare(
       "SELECT status, revision_status, revision_copy, rejection_reason, admin_reason, published_at, " +
-        "last_confirmed_at, title, contact_phone, whatsapp_mode, whatsapp_phone FROM mk_listing WHERE id = ?",
+        "last_confirmed_at, title, contact_phone, whatsapp_mode, whatsapp_phone, status_before_suspension " +
+        "FROM mk_listing WHERE id = ?",
     )
     .bind(listingId)
     .first<{
@@ -78,6 +79,7 @@ async function listingRow(workerInstance: WorkerInstance, listingId: string) {
       contact_phone: string | null;
       whatsapp_mode: string | null;
       whatsapp_phone: string | null;
+      status_before_suspension: string | null;
     }>();
 }
 
@@ -625,5 +627,88 @@ describe("الموجة 7 — الخطوة 4: الحماية والتسجيل", (
       .bind(adminIdentityId)
       .all<{ action: string }>();
     expect(suspends.results.length).toBe(4);
+  });
+});
+
+describe("سوق-17 — الإيقاف يشمل كل الظاهر ورفعه يعيد الحالة السابقة", () => {
+  it("القائمة الثالثة تعرض needs_confirm وpaused؛ إيقافهما يخزن الحالة السابقة ورفعه يعيدها؛ والمورد لا يستعيد الموقوف", async () => {
+    const db = await rawDb(worker);
+    for (const [id, status] of [
+      ["lst_w17_nc", "needs_confirm"],
+      ["lst_w17_pa", "paused"],
+    ] as const) {
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, " +
+            "contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+            "(?, 'vnd_w7', ?, ?, 1, ?, 'fixed', '6.000', 'kg', '790000222', 'same', ?, ?, ?, ?)",
+        )
+        .bind(id, `إعلان ${status}`, `إعلان ${status}`, status, NOW - DAY, NOW - DAY, NOW - 3 * 3_600_000, NOW - 2 * DAY)
+        .run();
+    }
+    /* القائمة الثالثة (منشورة) تضم محتاج التأكيد وموقوف المورد الآن (سوق-17). */
+    const third = (await (
+      await apiGet(worker, adminCookie, "/api/admin/market-v2/listings?tab=published")
+    ).json()) as { items: { id: string }[] };
+    expect(third.items.map(item => item.id)).toEqual(
+      expect.arrayContaining(["lst_w17_nc", "lst_w17_pa"]),
+    );
+
+    /* أوقف محتاج التأكيد: الحالة السابقة تُخزَّن (ترحيل 0042). */
+    const suspended = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_w17_nc/suspend",
+      { reason: "بلاغ مؤكد" },
+    );
+    expect(suspended.status).toBe(200);
+    let row = await listingRow(worker, "lst_w17_nc");
+    expect(row!.status).toBe("admin_suspended");
+    expect(row!.status_before_suspension).toBe("needs_confirm");
+    /* المورد لا يستعيد الموقوف إدارياً (قرار الإدارة لا يُنقض). */
+    const restore = await apiPost(
+      worker,
+      vendorCookie,
+      "/api/market/v2/vendor/listings/lst_w17_nc/restore",
+      {},
+    );
+    expect(restore.status).toBe(409);
+    /* رفع الإيقاف يعيد الحالة السابقة لا «منشور» دائماً. */
+    const unsuspended = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_w17_nc/unsuspend",
+      {},
+    );
+    expect(unsuspended.status).toBe(200);
+    row = await listingRow(worker, "lst_w17_nc");
+    expect(row!.status).toBe("needs_confirm");
+    expect(row!.status_before_suspension).toBeNull();
+
+    /* موقوف المورد كذلك: إيقاف ثم رفع يعيد paused. */
+    const second = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_w17_pa/suspend",
+      { reason: "سبب ثانٍ" },
+    );
+    expect(second.status).toBe(200);
+    const undone = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_w17_pa/unsuspend",
+      {},
+    );
+    expect(undone.status).toBe(200);
+    expect((await listingRow(worker, "lst_w17_pa"))!.status).toBe("paused");
+
+    /* تنظيف أثر البند (عدّادات الملف مطابقة عددية). */
+    await db
+      .prepare("DELETE FROM mk_notification WHERE listing_id IN ('lst_w17_nc', 'lst_w17_pa')")
+      .run();
+    await db
+      .prepare("DELETE FROM network_audit_event WHERE object_id IN ('lst_w17_nc', 'lst_w17_pa')")
+      .run();
+    await db.prepare("DELETE FROM mk_listing WHERE id IN ('lst_w17_nc', 'lst_w17_pa')").run();
   });
 });

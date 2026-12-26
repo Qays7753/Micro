@@ -309,15 +309,19 @@ export async function suspendListing(
     .bind(listingId)
     .first<{ vendor_id: string; title: string | null; status: string }>();
   if (row === null) throw new HttpError(404, "not_found", { reason: "listing_not_found" });
-  if (row.status !== "published") {
+  /* سوق-17 (أمر market-part1 + ملاحظة M-45): الإيقاف يقبل الظاهر كله
+   * وموقوف المورد والمخفي — كان المورد يوقف إعلانه مؤقتاً فيهرب من إيقاف
+   * الإدارة بـ409 ثم يعيده بلا مراجعة. الحالة السابقة تُخزَّن ليعيدها رفع
+   * الإيقاف (ترحيل 0042: status_before_suspension). */
+  if (!["published", "needs_confirm", "paused", "hidden"].includes(row.status)) {
     throw new HttpError(409, "conflict", { reason: `listing_state_${row.status}` });
   }
   const updated = await db
     .prepare(
-      "UPDATE mk_listing SET status = 'admin_suspended', admin_reason = ?, updated_at = ? " +
-        "WHERE id = ? AND status = 'published'",
+      "UPDATE mk_listing SET status = 'admin_suspended', status_before_suspension = ?, admin_reason = ?, updated_at = ? " +
+        "WHERE id = ? AND status IN ('published', 'needs_confirm', 'paused', 'hidden')",
     )
-    .bind(trimmed, now, listingId)
+    .bind(row.status, trimmed, now, listingId)
     .run();
   if (Number(updated.meta?.changes ?? 0) !== 1) {
     throw new HttpError(409, "conflict", { reason: "listing_status_changed" });
@@ -350,12 +354,14 @@ export async function suspendListing(
 export async function unsuspendListing(db: Db, listingId: string, now: number): Promise<{ status: string }> {
   const row = await db
     .prepare(
-      "SELECT vendor_id, status, contact_phone, whatsapp_mode, whatsapp_phone FROM mk_listing WHERE id = ?",
+      "SELECT vendor_id, status, status_before_suspension, contact_phone, whatsapp_mode, whatsapp_phone " +
+        "FROM mk_listing WHERE id = ?",
     )
     .bind(listingId)
     .first<{
       vendor_id: string;
       status: string;
+      status_before_suspension: string | null;
       contact_phone: string | null;
       whatsapp_mode: string | null;
       whatsapp_phone: string | null;
@@ -371,12 +377,21 @@ export async function unsuspendListing(db: Db, listingId: string, now: number): 
     await registerVendorPhones(db, row.vendor_id, livePhones, now);
   }
   const unverified = await unverifiedPhonesOf(db, row.vendor_id, livePhones);
-  const targetStatus = unverified.length > 0 ? "pending" : "published";
+  /* سوق-17 (أمر market-part1): رفع الإيقاف يعيد الحالة السابقة المخزنة
+   * مع الإيقاف (ترحيل 0042) — لا «منشور» دائماً؛ الفارغ يعني published،
+   * ورقم غير متحقق يبقى pending كما اليوم (§14.3). */
+  const restoreStatus = ["published", "needs_confirm", "paused", "hidden"].includes(
+    row.status_before_suspension ?? "",
+  )
+    ? (row.status_before_suspension as string)
+    : "published";
+  const targetStatus = unverified.length > 0 ? "pending" : restoreStatus;
   const results = await db.batch([
     db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId),
     db
       .prepare(
-        "UPDATE mk_listing SET status = ?, admin_reason = NULL, updated_at = ? WHERE id = ? AND status = 'admin_suspended'",
+        "UPDATE mk_listing SET status = ?, status_before_suspension = NULL, admin_reason = NULL, updated_at = ? " +
+          "WHERE id = ? AND status = 'admin_suspended'",
       )
       .bind(targetStatus, now, listingId),
   ]);

@@ -116,7 +116,10 @@ export async function adminListingsList(
       ? "l.status = 'pending' AND l.revision_status = 'none'"
       : tab === "revisions"
         ? "l.revision_status = 'pending'"
-        : "l.status = 'published'";
+        /* سوق-17 (أمر market-part1 + ملاحظة M-45): التبويب الثالث يضم
+         * الظاهر كله والموقوف إدارياً وموقوف المورد والمخفي — كان published
+         * وحده فيختفي الموقوف من شاشة الإدارة بلا زر. */
+        : "l.status IN ('published', 'needs_confirm', 'admin_suspended', 'paused', 'hidden')";
   const search = q === null || q.trim() === "" ? "" : "AND (l.title_norm LIKE ? OR v.display_name LIKE ?)";
   const order = tab === "published" ? "l.published_at DESC" : "l.updated_at ASC";
   const statement = db.prepare(

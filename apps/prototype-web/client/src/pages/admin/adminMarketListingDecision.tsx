@@ -295,22 +295,27 @@ export function AdminMarketListingDecision({
         </div>
       ) : (
         <div className="admin-market-actions" data-testid="admin-market-published-actions">
-          <Button
-            action="secondary"
-            disabled={busy !== null || done !== null}
-            onClick={() => void run("suspend", true)}
-            data-testid="admin-market-suspend"
-          >
-            {done === "suspend" ? t("mk.adm.done") : t("mk.adm.suspend")}
-          </Button>
-          <Button
-            action="secondary"
-            disabled={busy !== null || done !== null}
-            onClick={() => void run("republish", false)}
-            data-testid="admin-market-republish"
-          >
-            {done === "republish" ? t("mk.adm.done") : t("mk.adm.republish")}
-          </Button>
+          {/* سوق-17 (أمر market-part1): زر «أوقف» للظاهر وموقوف المورد
+           * والمخفي، وزر الإعادة للموقوف إدارياً فقط — كانا يظهران معاً. */}
+          {detail.status !== "admin_suspended" ? (
+            <Button
+              action="secondary"
+              disabled={busy !== null || done !== null}
+              onClick={() => void run("suspend", true)}
+              data-testid="admin-market-suspend"
+            >
+              {done === "suspend" ? t("mk.adm.done") : t("mk.adm.suspend")}
+            </Button>
+          ) : (
+            <Button
+              action="secondary"
+              disabled={busy !== null || done !== null}
+              onClick={() => void run("republish", false)}
+              data-testid="admin-market-republish"
+            >
+              {done === "republish" ? t("mk.adm.done") : t("mk.adm.republish")}
+            </Button>
+          )}
         </div>
       )}
       {/* السبب إلزامي لغير القبول وللإيقاف (8.3 — قائمة الإدارة أو نص حر). */}

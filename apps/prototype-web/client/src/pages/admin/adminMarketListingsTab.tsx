@@ -15,6 +15,7 @@ import { formatRelativeTime } from "@/components/market";
 import { t, tf } from "@/application/market/strings";
 import { fetchAdminListings, type AdminListingCard } from "@/application/admin";
 import { AdminMarketListingDecision } from "./adminMarketListingDecision";
+import { statusKeyOf } from "@/application/market";
 
 /** القوائم الثلاث داخل التبويب (أمر الخطوة 2). */
 export type AdminListingsSubTab = "pending" | "revisions" | "published";
@@ -78,6 +79,13 @@ function ListingMiniCard({
           {card.revisionStatus === "pending" ? (
             <span className="admin-market-card__tag" data-testid="admin-market-card-revision">
               {t("mk.adm.revision_tag")}
+            </span>
+          ) : null}
+          {/* سوق-17 (أمر market-part1): شارة الحالة على البطاقة — التبويب
+              الثالث يضم الآن needs_confirm وadmin_suspended وpaused وhidden. */}
+          {card.status !== "published" && card.status !== "pending" ? (
+            <span className="admin-market-card__tag" data-testid="admin-market-card-status">
+              {t(statusKeyOf(card.status) ?? "mk.ml.status_admin")}
             </span>
           ) : null}
         </span>
