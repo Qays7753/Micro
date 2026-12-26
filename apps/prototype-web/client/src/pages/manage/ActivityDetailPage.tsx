@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
-import { ActivityRowView } from "@/components/manage/ActivityRowView";
+import { ActivityRowView, activityKindLabelOf, activityKindText } from "@/components/manage/ActivityRowView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { formatDateR21, fill } from "@/application/manage/presentation";
 import {
@@ -177,7 +177,9 @@ export default function ActivityDetailPage() {
               >
                 <span className="micro-manage-row__main">
                   <span className="micro-manage-row__title">
-                    {kindText(member.kind)}
+                    {/* #18 (المرحلة 2-ج): التسمية المشتركة مع السجل — لا
+                     * أسماء تقنية. */}
+                    {activityKindLabelOf(member.kind)}
                     {member.corrected ? ` · ${t("l.edited")}` : ""}
                     {member.cancelled ? ` · ${t("l.cancelled_op")}` : ""}
                   </span>
@@ -201,13 +203,15 @@ export default function ActivityDetailPage() {
   return (
     <div className="micro-manage-page">
       <header className="micro-manage-head">
-        <h1 className="micro-manage-head__title">{kindText(details.kind, details.variant)}</h1>
+        {/* #18 (المرحلة 2-ج): التسمية الشرطية المشتركة مع السجل (دالة
+         * واحدة — ج-1) لكل أنواع spec §5.0. */}
+        <h1 className="micro-manage-head__title">{activityKindText(details)}</h1>
       </header>
 
       <section className="micro-manage-card">
         {/* 1. النوع + معدَّلة/ملغاة. 2. التاريخ الفعلي. */}
         <p className="micro-manage-card__line">
-          {kindText(details.kind, details.variant)}
+          {activityKindText(details)}
           {details.corrected ? ` · ${t("l.edited")}` : ""}
           {details.cancelled ? ` · ${t("l.cancelled_op")}` : ""}
           {" · "}
@@ -313,38 +317,4 @@ export default function ActivityDetailPage() {
   );
 }
 
-/** تسمية النوع (جدول ج-١ الشرطية) — نفس منطق صف الحركة (مصدر واحد).
- * تدقيق (جدول ج-1): اسم السحب «سحب شخصي» f.withdraw_personal («سحب»
- * op.withdraw مجموعة الفلتر وحدها)، والـ variants الشرطية من
- * OperationVersion.variant. */
-function kindText(kind: string, variant: string | null = null): string {
-  if (kind === "OP-ADD-PRIOR-BALANCE") {
-    return t(variant === "by_me" ? "f.prior_payable" : "f.prior_receivable");
-  }
-  if (kind === "OP-OWNER-DEPOSIT" && variant === "borrowed") {
-    return t("f.source_borrowed");
-  }
-  if (kind === "OP-OWNER-WITHDRAWAL" && variant === "loan_given") {
-    return t("f.withdraw_loan");
-  }
-  const map: Record<string, ManageStringKey> = {
-    "OP-SETUP": "rep.opening",
-    "OP-ADD-BOX": "rep.opening",
-    "OP-SALE-CREATE": "op.sale",
-    "OP-DELIVER": "op.deliver",
-    "OP-CANCEL-SALE": "op.cancel_sale",
-    "OP-RETURN": "a.return",
-    "OP-PRICE-CORRECTION": "a.price_correction",
-    "OP-UNDO-DELIVERY": "a.undo_delivery",
-    "OP-COLLECT": "op.collect",
-    "OP-WRITE-OFF": "f.short_writeoff",
-    "OP-PAY": "op.pay",
-    "OP-OWNER-DEPOSIT": "op.deposit",
-    "OP-OWNER-WITHDRAWAL": "f.withdraw_personal",
-    "OP-TRANSFER": "op.transfer",
-    "OP-RECONCILE": "op.reconcile",
-    "OP-MERGE-BOXES": "a.merge",
-    "OP-SPLIT-BOXES": "a.split",
-  };
-  return map[kind] === undefined ? kind : t(map[kind]);
-}
+

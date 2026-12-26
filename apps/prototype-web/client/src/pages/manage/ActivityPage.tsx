@@ -6,7 +6,7 @@
  * سطح قراءة يبقي الشريط (U-005). الفلاتر تُطبق في الخادم والاستجابة
  * تُستهلك كما هي — لا بحث ولا تصنيف في العميل.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
@@ -73,9 +73,20 @@ export default function ActivityPage() {
   const search = useSearch();
   const [state, setState] = useState<ActivityState>({ phase: "loading" });
   const filters = filtersOf(search);
+  /* #13 (المرحلة 2-ج): loading لأول تحميل فقط — إعادة البحث تحافظ على
+   * الحقل والنتائج؛ والرد القديم يُتجاهل (رقم طلب متسلسل). */
+  const hasLoadedRef = useRef(false);
+  const requestSeqRef = useRef(0);
+  /* #13 (المرحلة 2-ج): حقل البحث حالة محلية بتأخير ~300ms — الكتابة لا
+   * تفكك الصفحة ولا ترسل طلباً لكل حرف، والوصل يُستبدل (replace) لا
+   * يُضاف، فرجوع المتصفح يخرج من الصفحة بضغطة واحدة. */
+  const [searchText, setSearchText] = useState(filters.search);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingRef = useRef(false);
 
   const load = useCallback(async () => {
-    setState({ phase: "loading" });
+    const seq = ++requestSeqRef.current;
+    if (!hasLoadedRef.current) setState({ phase: "loading" });
     try {
       const [log, figures]: [{ rows: ActivityLogRow[] }, ManageFiguresResponse] = await Promise.all([
         fetchActivityLog({
@@ -85,9 +96,13 @@ export default function ActivityPage() {
         }),
         fetchManageFigures("month"),
       ]);
+      /* رد قديم وصل متأخراً — لا يغيّر النتائج. */
+      if (seq !== requestSeqRef.current) return;
+      hasLoadedRef.current = true;
       const twoBoxes = figures.boxes.filter(box => box.status === "active").length > 1;
       setState({ phase: "ready", rows: log.rows, twoBoxes });
     } catch (error) {
+      if (seq !== requestSeqRef.current) return;
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {
         /* #26/#27: 401 ← تحديث الجلسة فتظهر بوابة الدخول الموجودة. */
@@ -101,12 +116,39 @@ export default function ActivityPage() {
       }
       /* #26/#27: انقطاع ← E-OFFLINE، و500/503 وكل ما عداهما ← رسالة
        * الخطأ مع إعادة المحاولة — بلا انتقال. */
+      hasLoadedRef.current = true;
       setState({ phase: "error", message: manageErrorText(error) });
     }
   }, [navigate, refreshSession, filters.search, filters.type, filters.period]);
   useEffect(() => {
     void load();
   }, [load]);
+
+  /* تنظيف مؤقّت البحث عند الخروج. */
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current !== null) clearTimeout(searchTimerRef.current);
+    };
+  }, []);
+
+  /* مزامنة الحقل من الوصل عند التغيير الخارجي (رجوع/رابط) — لا أثناء
+   * الكتابة الجارية. */
+  useEffect(() => {
+    if (!typingRef.current && filters.search !== searchText) {
+      setSearchText(filters.search);
+    }
+  }, [filters.search, searchText]);
+
+  function onSearchChange(value: string): void {
+    typingRef.current = true;
+    setSearchText(value);
+    if (searchTimerRef.current !== null) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      searchTimerRef.current = null;
+      typingRef.current = false;
+      setFilter({ search: value });
+    }, 300);
+  }
 
   function setFilter(patch: Record<string, string>): void {
     const params = new URLSearchParams(search);
@@ -115,16 +157,21 @@ export default function ActivityPage() {
       else params.set(key, value);
     }
     const query = params.toString();
-    navigate(`/manage/activity${query.length > 0 ? `?${query}` : ""}`);
+    /* #13 (المرحلة 2-ج): استبدال تاريخ المتصفح (replace) لا إضافة —
+     * رجوع المتصفح يخرج من الصفحة بضغطة واحدة. */
+    navigate(`/manage/activity${query.length > 0 ? `?${query}` : ""}`, { replace: true });
   }
 
-  if (state.phase === "loading") {
+  if (state.phase === "loading" && !hasLoadedRef.current) {
     return (
       <div className="micro-manage-page" aria-busy="true">
         <span className="micro-manage-page__loading" />
       </div>
     );
   }
+  /* #13 (المرحلة 2-ج): إعادة البحث بعد أول تحميل — الحالة الجاهزة القديمة
+   * باقية (الحقل والفلاتر والنتائج السابقة) حتى يصل الرد الجديد؛ لا
+   * تُعاد الشاشة إلى loading فتفقد الحقل والتركيز. */
   if (state.phase === "error") {
     return (
       <div className="micro-manage-page">
@@ -151,11 +198,11 @@ export default function ActivityPage() {
       <div className="micro-manage-field">
         <input
           type="text"
-          value={filters.search}
+          value={searchText}
           placeholder={t("t.search")}
           className="micro-manage-field__input"
           data-testid="manage-activity-search"
-          onChange={event => setFilter({ search: event.target.value })}
+          onChange={event => onSearchChange(event.target.value)}
         />
       </div>
 
