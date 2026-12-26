@@ -34,7 +34,13 @@ import {
   type BlockingOperation,
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
-import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import {
+  fill,
+  formatDateR21,
+  jodInputText,
+  manageErrorText,
+  parseJodInputToFils,
+} from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   collectPayment,
@@ -52,7 +58,10 @@ import {
 } from "@/application/manage/api";
 
 type Direction = "to_me" | "by_me";
-type Step = "form" | "shortfall" | "overpaid";
+/* M-29 (المرحلة 2-ج — القرار 12): تنبيه لا منع — تحصيل باقي طلب بتاريخ
+ * قبل يوم تسليمه الفعّال يسأل قبل الإرسال («نعم، احفظ» يرسل و«غيّر
+ * التاريخ» يعيد للنموذج)؛ الخادم يقبل التاريخ كما اليوم. */
+type Step = "form" | "shortfall" | "overpaid" | "before_delivery";
 
 export default function OpCollectPage() {
   const [, navigate] = useLocation();
@@ -94,6 +103,8 @@ export default function OpCollectPage() {
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const [step, setStep] = useState<Step>("form");
+  /* M-29: يوم التسليم الفعّال للسؤال (مخزون لحظة إطلاقه). */
+  const [beforeDeliveryOn, setBeforeDeliveryOn] = useState<string | null>(null);
   /* #39 (المرحلة 2-ج): جواب سؤال P-71 في وضع التعديل — معبأ من
    * inputs.shortfall للأصل، و«يبقى مستحقاً» الافتراضي. */
   const [shortfallChoice, setShortfallChoice] = useState<"keep_outstanding" | "write_off" | null>(null);
@@ -335,15 +346,35 @@ export default function OpCollectPage() {
     correctedRemaining > 0 &&
     amountFils < correctedRemaining;
 
-  function onValidate(): void {
-    if (!locked && !reconMode && trimmedName.length === 0) {
-      setNameError(t("E-NAME-REQUIRED"));
-      return;
+  /* M-29 (المرحلة 2-ج — القرار 12 المعتمد): التاريخ المكتوب قبل يوم
+   * التسليم الفعّال للطلب — تحصيل باقي طلب (سطر sale_remainder مقفول
+   * بـ?line= أو ?sale= أو وضع التعديل) بسؤال قبل الإرسال. المقارنة
+   * النصية قرار عرض لا حساب مالي. */
+  function beforeDeliveryDue(): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return false;
+    const saleLock = figures !== null ? lockedBySale(figures) : null;
+    const effectiveLineId =
+      lineParam !== null
+        ? lineParam
+        : saleParam !== null
+          ? (saleLock?.lineId ?? null)
+          : correctId !== null
+            ? (context?.locked?.lineId ?? null)
+            : null;
+    if (effectiveLineId === null || figures === null) return false;
+    const line = figures.balanceLines.find(row => row.id === effectiveLineId);
+    if (line === undefined || line.kind !== "sale_remainder" || line.saleId === null) return false;
+    const deliveredOn = figures.salesList.find(row => row.id === line.saleId)?.deliveredOn ?? null;
+    if (deliveredOn === null) return false;
+    if (dateText < deliveredOn) {
+      setBeforeDeliveryOn(deliveredOn);
+      return true;
     }
-    if (amountFils === null || amountFils <= 0) {
-      setFormError(t("E-AMOUNT"));
-      return;
-    }
+    return false;
+  }
+
+  /** بعد سؤال التاريخ (أو بلا شرطه): سؤال P-71 إن استحق ثم الحفظ. */
+  function continueAfterDateCheck(): void {
     if (shortfallDue()) {
       /* جملة P-71 برقم خادمي: المتبقي بعد هذا التحصيل المرشَّح.
        * #15 (المرحلة 2-ج): أرسل collectFils في جسم الطلب، ومعه lineId
@@ -376,6 +407,23 @@ export default function OpCollectPage() {
       return;
     }
     void doSave();
+  }
+
+  function onValidate(): void {
+    if (!locked && !reconMode && trimmedName.length === 0) {
+      setNameError(t("E-NAME-REQUIRED"));
+      return;
+    }
+    if (amountFils === null || amountFils <= 0) {
+      setFormError(t("E-AMOUNT"));
+      return;
+    }
+    /* M-29: سؤال التاريخ قبل الإرسال يسبق سؤال P-71 (نعم ← يكمل إليه). */
+    if (beforeDeliveryDue()) {
+      setStep("before_delivery");
+      return;
+    }
+    continueAfterDateCheck();
   }
 
   async function doSave(shortfall?: "write_off"): Promise<void> {
@@ -480,6 +528,35 @@ export default function OpCollectPage() {
         <div className="micro-manage-sheet__save">
           <Button action="commit" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
             {t("a.ok")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  /* M-29 (المرحلة 2-ج — القرار 12): التاريخ قبل يوم التسليم — سؤال قبل
+   * الإرسال؛ «نعم، احفظ» يكمل (إلى سؤال P-71 إن استحق ثم الحفظ) بتاريخه،
+   * و«غيّر التاريخ» يعيد للنموذج بلا إرسال. */
+  if (step === "before_delivery") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <h1 className="micro-manage-sheet__title">{t("op.collect")}</h1>
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line" data-testid="manage-collect-before-delivery">
+            {fill("d.before_delivery", { date: formatDateR21(beforeDeliveryOn ?? "") })}
+          </p>
+        </div>
+        <div className="micro-manage-sheet__save">
+          {formError ? (
+            <Notice tone="error" role="alert">
+              {formError}
+            </Notice>
+          ) : null}
+          <Button action="commit" block loading={busy} onClick={() => continueAfterDateCheck()}>
+            {t("a.save_anyway")}
+          </Button>
+          <Button action="secondary" block onClick={() => setStep("form")}>
+            {t("a.change_date")}
           </Button>
         </div>
       </div>

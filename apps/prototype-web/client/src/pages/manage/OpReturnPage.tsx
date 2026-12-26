@@ -15,7 +15,13 @@ import {
   type BlockingOperation,
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
-import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import {
+  fill,
+  formatDateR21,
+  jodInputText,
+  manageErrorText,
+  parseJodInputToFils,
+} from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -55,6 +61,11 @@ export default function OpReturnPage() {
   const [busy, setBusy] = useState(false);
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
+  /* M-29 (المرحلة 2-ج — القرار 12 المعتمد): تنبيه لا منع — مرتجع بتاريخ
+   * قبل يوم تسليم الطلب الفعّال يسأل قبل الإرسال؛ «نعم، احفظ» يرسل بتاريخه
+   * و«غيّر التاريخ» يعيد للنموذج بلا إرسال. الخادم يقبل التاريخ كما اليوم. */
+  const [askBeforeDelivery, setAskBeforeDelivery] = useState(false);
+  const [beforeDeliveryOn, setBeforeDeliveryOn] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `return-${Math.random()}`);
 
   const load = useCallback(async () => {
@@ -171,11 +182,30 @@ export default function OpReturnPage() {
       ? fromPath
       : `/manage/sale/${saleId}`;
 
+  /** M-29: يوم تسليم الطلب الفعّال من قراءة الخادم (salesList) —
+   *  مقارنة نصية قرار عرض لا حساب. */
+  function beforeDeliveryDue(): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return false;
+    const deliveredOn = figures?.salesList.find(row => row.id === saleId)?.deliveredOn ?? null;
+    if (deliveredOn === null) return false;
+    if (dateText < deliveredOn) {
+      setBeforeDeliveryOn(deliveredOn);
+      return true;
+    }
+    return false;
+  }
+
   async function onConfirm(): Promise<void> {
     if (amountFils === null || amountFils <= 0) {
       setFormError(t("E-AMOUNT"));
       return;
     }
+    /* M-29: السؤال قبل الإرسال (وبعده مباشرة إن أُجيب «نعم»). */
+    if (!askBeforeDelivery && beforeDeliveryDue()) {
+      setAskBeforeDelivery(true);
+      return;
+    }
+    setAskBeforeDelivery(false);
     setBusy(true);
     setFormError(null);
     try {
@@ -280,9 +310,25 @@ export default function OpReturnPage() {
             {formError}
           </Notice>
         ) : null}
+        {askBeforeDelivery ? (
+          <p className="micro-manage-card__line" data-testid="manage-return-before-delivery">
+            {fill("d.before_delivery", { date: formatDateR21(beforeDeliveryOn ?? "") })}
+          </p>
+        ) : null}
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
-          {t("a.confirm")}
+          {askBeforeDelivery ? t("a.save_anyway") : t("a.confirm")}
         </Button>
+        {askBeforeDelivery ? (
+          <Button
+            action="secondary"
+            block
+            onClick={() => {
+              setAskBeforeDelivery(false);
+            }}
+          >
+            {t("a.change_date")}
+          </Button>
+        ) : null}
         <Button action="quiet" block onClick={() => navigate(backTo())}>
           {t("a.back")}
         </Button>
