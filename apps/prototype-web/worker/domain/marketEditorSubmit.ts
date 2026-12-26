@@ -31,7 +31,8 @@ import {
   readEditorCategoryRefs,
   type ListingContentRow,
 } from "./marketEditorContent.ts";
-import { applyContentStatements } from "./marketEditorApply.ts";
+import { applyContentStatements, readEffectiveChildren } from "./marketEditorApply.ts";
+import { effectiveGalleryIds } from "./marketEditorMedia.ts";
 import { listingPhones, registerVendorPhones } from "./marketVendorPhone.ts";
 
 export interface SubmitOutcomeOk {
@@ -91,64 +92,21 @@ export async function submitListingEditor(
     .all<{ media_id: string; sort: number }>();
   const isPublicStatus = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(row.status);
   const revisionRaw = parseJsonbValue(row.revision_copy);
-  const pendingMediaIds = Array.isArray(revisionRaw?.pending_media_ids)
-    ? (revisionRaw.pending_media_ids as string[])
-    : [];
-  const baseMediaIds = galleryRows.results.map(media => media.media_id);
-  /* الصور الفعّالة للنسخة المرسَلة: الأصل مع المعلّقة بترتيب السحب إن سُجل. */
-  let effectiveMediaIds = [...baseMediaIds];
-  for (const mediaId of pendingMediaIds) {
-    if (!effectiveMediaIds.includes(mediaId)) effectiveMediaIds.push(mediaId);
-  }
-  if (Array.isArray(revisionRaw?.media_order)) {
-    const order = (revisionRaw.media_order as string[]).filter(id => effectiveMediaIds.includes(id));
-    for (const mediaId of effectiveMediaIds) {
-      if (!order.includes(mediaId)) order.push(mediaId);
-    }
-    effectiveMediaIds = order;
-  }
-
-  const [tiers, options, propertyValueIds] = await Promise.all([
-    db
-      .prepare("SELECT from_qty, unit_price FROM mk_listing_tier WHERE listing_id = ? ORDER BY sort ASC")
-      .bind(listingId)
-      .all<{ from_qty: string; unit_price: string }>(),
-    db
-      .prepare(
-        "SELECT name, price, min_qty, availability FROM mk_listing_option WHERE listing_id = ? ORDER BY sort ASC",
-      )
-      .bind(listingId)
-      .all<{ name: string; price: string | null; min_qty: string | null; availability: string | null }>(),
-    db
-      .prepare("SELECT property_value_id FROM mk_listing_property_value WHERE listing_id = ?")
-      .bind(listingId)
-      .all<{ property_value_id: number }>(),
-  ]);
+  /* سوق-7 (أمر المرحلة 1-ب): الصور الفعّالة للنسخة المرسَلة من الدالة
+   * المشتركة نفسها التي يراها المحرر ويطبّقها القبول — المعلّقة تدخل
+   * والمحذوفة تسقط بترتيب السحب (كان الإرسال يبنيها يدوياً بلا
+   * removed_media_ids فتفقد حذوفات المورد عند النشر). */
+  const effectiveMediaIds = effectiveGalleryIds(
+    galleryRows.results.map(media => media.media_id),
+    revisionRaw,
+  );
 
   const content = mergedContent(row as unknown as ListingContentRow);
   /* أبناء النسخة إن عُدّلوا أثناء الإيقاف/المنشور — يُتحقق منها كما ستُطبّق
-   * (لا كما في الجداول الحيّة) وإلا مرّ تعديل باطل بالتحقق وطبّقته النسخة. */
-  const revisionChildren = {
-    tiers: Array.isArray(revisionRaw?.tiers)
-      ? (revisionRaw.tiers as { fromQty: string; unitPrice: string }[])
-      : tiers.results.map(tier => ({ fromQty: tier.from_qty, unitPrice: tier.unit_price })),
-    options: Array.isArray(revisionRaw?.options)
-      ? (revisionRaw.options as {
-          name: string;
-          price: string | null;
-          minQty: string | null;
-          availability: string | null;
-        }[])
-      : options.results.map(option => ({
-          name: option.name,
-          price: option.price,
-          minQty: option.min_qty,
-          availability: option.availability,
-        })),
-    propertyValueIds: Array.isArray(revisionRaw?.property_value_ids)
-      ? (revisionRaw.property_value_ids as number[]).map(Number)
-      : propertyValueIds.results.map(item => Number(item.property_value_id)),
-  };
+   * (لا كما في الجداول الحيّة) وإلا مرّ تعديل باطل بالتحقق وطبّقته النسخة.
+   * سوق-4 (المرحلة 1-ب): الحساب في readEffectiveChildren المشتركة — نفس
+   * المصدر للإرسال والقبول والقراءة (سوق-6). */
+  const revisionChildren = await readEffectiveChildren(db, listingId, revisionRaw);
   const input = contentInputOf(content, revisionChildren);
 
   /* 1. التحقق الكامل — كل الخطوات على الخادم بقواعد S-05 نفسها. */
@@ -211,7 +169,16 @@ export async function submitListingEditor(
       /* قفل المورد أولاً ثم الإعلان (ترتيب ثابت في كل مسارات الحد — 1.5). */
       db.prepare("SELECT id FROM mk_vendor WHERE id = ? FOR UPDATE").bind(vendor.id),
       db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId),
-      ...applyContentStatements(db, listingId, content, effectiveMediaIds, now, newChildId, [row.status]),
+      ...applyContentStatements(
+        db,
+        listingId,
+        content,
+        revisionChildren,
+        effectiveMediaIds,
+        now,
+        newChildId,
+        [row.status],
+      ),
       db
         .prepare(
           "UPDATE mk_listing SET status = 'published', published_at = COALESCE(published_at, ?), " +
@@ -245,7 +212,16 @@ export async function submitListingEditor(
       db.prepare("SELECT id FROM mk_vendor WHERE id = ? FOR UPDATE").bind(vendor.id),
       db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId),
       ...(hasRevisionCopy
-        ? applyContentStatements(db, listingId, content, effectiveMediaIds, now, newChildId, [row.status])
+        ? applyContentStatements(
+            db,
+            listingId,
+            content,
+            revisionChildren,
+            effectiveMediaIds,
+            now,
+            newChildId,
+            [row.status],
+          )
         : []),
       db
         .prepare(

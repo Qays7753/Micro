@@ -14,8 +14,10 @@ import { useCallback, useState } from "react";
 import { MarketSheet } from "@/components/market/MarketSheet";
 import { PhotoUploader, type PhotoTile } from "@/components/market/PhotoUploader";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { Notice } from "@/components/primitives";
 import { resizeImageForUpload, submitVendorVerification, uploadVendorDocument } from "@/application/market";
 import type { VerificationDocType } from "@/application/market";
+import { ApiError } from "@/application/network";
 import { t, tf } from "@/application/market/strings";
 
 export interface VerificationSheetProps {
@@ -45,6 +47,9 @@ export function VerificationSheet({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  /* سوق-10 (تكملة — مراجعة Manus): إعلان فشل الإرسال فوق زر الإرسال —
+   * failed لكل رد خادم (400/500) وoffline لفشل الشبكة نفسه. */
+  const [actionNotice, setActionNotice] = useState<"failed" | "offline" | null>(null);
   /* الملف المختار نفسه — لإعادة المحاولة (الفاشل يبقى بالاسم). */
   const [pickedFile, setPickedFile] = useState<File | null>(null);
 
@@ -52,7 +57,10 @@ export function VerificationSheet({
     const file = files[0];
     if (file === undefined) return;
     setPickedFile(file);
-    setPhotos([{ mediaId: null, fileName: file.name, url: null, status: "uploading" }]);
+    /* سوق-8: مفتاح فريد للبلاطة (الاسم وحده لا يصلح — يتكرر من الهواتف). */
+    const tileId =
+      globalThis.crypto?.randomUUID?.() ?? `tile-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setPhotos([{ tileId, mediaId: null, fileName: file.name, url: null, status: "uploading" }]);
     try {
       if (!navigator.onLine) throw new Error("offline");
       /* تصغير على الجهاز (الملحق 2.3) ثم الرفع بقواعد الرفع نفسها — بغرض
@@ -61,6 +69,7 @@ export function VerificationSheet({
       const uploaded = await uploadVendorDocument(resized.blob, resized.contentType);
       setPhotos([
         {
+          tileId,
           mediaId: uploaded.mediaId,
           fileName: file.name,
           url: URL.createObjectURL(file),
@@ -85,6 +94,8 @@ export function VerificationSheet({
     }
     if (submitting) return;
     setSubmitting(true);
+    /* سوق-10 (تكملة): رسالة الفشل السابقة تختفي عند إعادة المحاولة. */
+    setActionNotice(null);
     submitVendorVerification({ docType, mediaId })
       .then(() => {
         /* ✓ في الزر (0.7) ثم تُغلق — الحالة قيد المراجعة تظهر في الصف. */
@@ -94,9 +105,17 @@ export function VerificationSheet({
           onSubmitted("pending");
         }, 700);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        /* سوق-10 (تكملة — مراجعة Manus): الإرسال الفاشل لم يعد صامتاً —
+         * كان catch يمسح الخطأ ولا يعرض شيئاً فيبقى المورد أمام زر لا
+         * يستجيب. رد الخادم (400/500) يعرض إعلان role=alert «تعذّر الإرسال.»
+         * فوق زر الإرسال — نفس مكوّن Notice ومكان إعلان المحرر من سوق-10 —
+         * وفشل الشبكة نص الانقطاع نفسه الذي يستخدمه المحرر
+         * (mk.ed.offline_banner). الورقة لا تُغلق ونوع الوثيقة والصورة
+         * يبقيان كما هما. */
         setSubmitting(false);
         setFieldError(null);
+        setActionNotice(error instanceof ApiError ? "failed" : "offline");
       });
   }, [docType, photos, submitting, onDismiss, onSubmitted]);
 
@@ -108,6 +127,7 @@ export function VerificationSheet({
     setFieldError(null);
     setSubmitting(false);
     setDone(false);
+    setActionNotice(null);
   };
 
   return (
@@ -185,6 +205,18 @@ export function VerificationSheet({
               error={fieldError !== null && docType !== null ? fieldError : null}
             />
             <div className="market-vf__actions">
+              {actionNotice !== null ? (
+                /* سوق-10 (تكملة): إعلان فشل الإرسال فوق زر الإرسال —
+                 * role="alert" من Notice بنبرة الخطأ (R10-B4/F-017)، نفس
+                 * مكوّن Notice ومكان إعلان المحرر من سوق-10. */
+                <Notice
+                  tone="error"
+                  className="market-vf__submit-notice"
+                  data-testid="market-vf-submit-notice"
+                >
+                  {actionNotice === "offline" ? t("mk.ed.offline_banner") : t("mk.ed.publish_failed")}
+                </Notice>
+              ) : null}
               <button
                 type="button"
                 className="market-sheet-action--primary"

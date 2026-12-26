@@ -84,9 +84,11 @@ export function FilterSheet({
   const visibleRows = showAll || rows.length <= PREVIEW_VALUES ? rows : rows.slice(0, PREVIEW_VALUES);
 
   /* العد المتأخر 300ms فوق معاملات الأب مع نسخة العمل الحالية (M-05) —
-   * دمج اختيار الورقة في بعد واحد يعرفه المستدعي (يعرف بعد الفلتر). */
+   * دمج اختيار الورقة في بعد واحد يعرفه المستدعي (يعرف بعد الفلتر).
+   * سوق-2 (المرحلة 1-ب): null حين الورقة مغلقة — لا طلبات عد خلف ورقة
+   * مغلق أصلاً. */
   const deferred = useDeferredListingCount(
-    countParams === null ? null : { ...countParams, ...mergeSelection(countDimension, working) },
+    open && countParams !== null ? { ...countParams, ...mergeSelection(countDimension, working) } : null,
     initialCount,
   );
   const applyLabel =

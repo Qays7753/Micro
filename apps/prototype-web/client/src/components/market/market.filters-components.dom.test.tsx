@@ -53,7 +53,7 @@ describe("الورقة (2.1.12 — MarketSheet)", () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("رجوع النظام: يعود صفحة أولاً (onSystemBack true يستهلكه) ثم يغلق من الأولى", () => {
+  it("رجوع النظام: يعود صفحة أولاً (onSystemBack true يستهلكه) ثم يغلق من الأولى", async () => {
     const onDismiss = vi.fn();
     const onSystemBack = vi.fn(() => true);
     render(
@@ -61,11 +61,17 @@ describe("الورقة (2.1.12 — MarketSheet)", () => {
         <p>محتوى</p>
       </MarketSheet>,
     );
-    fireEvent.popState(window);
+    /* سوق-3 (المرحلة 1-ب): رجوع حقيقي عبر history.back() (تتغير الحالة
+     * فعلاً كما في المتصفح) بدل popState ملفق — حارس سوق-3 أول سطر في
+     * onPopState يتجاهل الرجوع الذي يصل والورقة أثر التاريخ الحالي،
+     * والملفقق لا يغيّر الحالة فيصطدم بالحارس. التوكيدات كما هي. */
+    window.history.back();
+    await new Promise(resolve => setTimeout(resolve, 20));
     expect(onSystemBack).toHaveBeenCalledTimes(1);
     expect(onDismiss).not.toHaveBeenCalled();
     onSystemBack.mockReturnValue(false);
-    fireEvent.popState(window);
+    window.history.back();
+    await new Promise(resolve => setTimeout(resolve, 20));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 

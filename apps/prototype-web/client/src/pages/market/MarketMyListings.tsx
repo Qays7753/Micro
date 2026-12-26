@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EmptyState } from "@/components/primitives";
+import { EmptyState, Notice } from "@/components/primitives";
 import { useLocation, useSearch } from "wouter";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -159,9 +159,14 @@ export default function MarketMyListings() {
   );
   const searchVisible = total >= 6;
 
-  /* فعل سريع واحد لكل صف: ✓ في الزر ثم إعادة القراءة (الصف ينتقل ح15). */
+  /* فعل سريع واحد لكل صف: ✓ في الزر ثم إعادة القراءة (الصف ينتقل ح15).
+   * سوق-10 (المرحلة 1-ب): الفشل (400/500/انقطاع) يُعلن بNotice role=alert
+   * ولا يُعاد التحميل ولا انتقال — كان الرفض يضيع صامتاً (أُكّد بالتشغيل
+   * لزر «أكّد التوفر»). */
+  const [actionError, setActionError] = useState<string | null>(null);
   const runRowAction = async (row: MyListingRowDto, action: MyListingsAction) => {
     if (busyRow !== null) return;
+    setActionError(null);
     setBusyRow(row.id);
     try {
       if (action === "confirm") await confirmListing(row.id);
@@ -177,6 +182,8 @@ export default function MarketMyListings() {
         setBusyRow(null);
       }, 700);
       await load(tab ?? "published", committedQuery);
+    } catch {
+      setActionError(t("mk.ml.action_failed"));
     } finally {
       setBusyRow(null);
     }
@@ -301,6 +308,13 @@ export default function MarketMyListings() {
           />
 
           <Metrics30 stats={view.stats30} />
+
+          {actionError !== null ? (
+            /* سوق-10: فشل فعل الصف يُعلن — role="alert" من Notice بنبرة الخطأ. */
+            <Notice tone="error" className="market-ml-action-error" data-testid="market-ml-action-error">
+              {actionError}
+            </Notice>
+          ) : null}
 
           {total > 0 ? <TabsRow tabs={view.tabs} selected={tab ?? "published"} onSelect={setTab} /> : null}
 

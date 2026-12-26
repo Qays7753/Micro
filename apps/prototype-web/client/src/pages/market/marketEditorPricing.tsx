@@ -133,7 +133,22 @@ export function EditorStepTwo({ input, patch, errors, kind }: EditorStepTwoProps
               inputMode="decimal"
               className="market-field__input"
               value={input.minQty ?? ""}
-              onChange={event => patch({ minQty: event.target.value })}
+              onChange={event => {
+                const minQty = event.target.value;
+                /* سوق-9 (المرحلة 1-ب): الشريحة الأولى تساوي أقل طلب دائماً
+                 * (2.1.11 firstFrom وS-05.2) — تغييره يحدّث بداية الأولى. */
+                const tiers = input.tiers ?? [];
+                patch(
+                  tiers.length > 0
+                    ? {
+                        minQty,
+                        tiers: tiers.map((tier, index) =>
+                          index === 0 ? { ...tier, fromQty: minQty } : tier,
+                        ),
+                      }
+                    : { minQty },
+                );
+              }}
               data-testid="market-editor-min-qty"
             />
             <span className="market-field__hint">{tf("mk.ed.min_qty_by", { الوحدة: unitLabel })}</span>

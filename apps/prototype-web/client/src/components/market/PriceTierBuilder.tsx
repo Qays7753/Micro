@@ -39,7 +39,9 @@ export interface PriceTierBuilderProps {
   error: string | null;
 }
 
-/** رسائل تحقق ورقة الشريحة عند الخروج من الحقل (2.1.11 حرفياً). */
+/** رسائل تحقق ورقة الشريحة عند الخروج من الحقل (2.1.11 حرفياً) — سوق-9
+ * (المرحلة 1-ب): تحرس الإلحاق أيضاً (فهرس الجديدة خارج القيمة بعد —
+ * tiers[index+1] وحدها كانت تنفجر) بلا أي رسائل جديدة. */
 export function tierSheetErrors(
   index: number,
   fromQty: string,
@@ -49,8 +51,8 @@ export function tierSheetErrors(
 ): { fromQty: string | null; unitPrice: string | null } {
   let fromQtyError: string | null = null;
   let unitPriceError: string | null = null;
-  const previous = index === 0 ? null : tiers[index - 1];
-  const next = index === tiers.length - 1 ? null : tiers[index + 1];
+  const previous = index === 0 ? null : (tiers[index - 1] ?? null);
+  const next = index >= tiers.length - 1 ? null : (tiers[index + 1] ?? null);
   if (fromQty.trim() !== "") {
     if (previous !== null && fromQty.trim() !== "" && Number(fromQty) <= Number(previous.fromQty)) {
       fromQtyError = tf("mk.ed.tier_from_after_prev", { "الكمية السابقة": previous.fromQty });
@@ -87,6 +89,10 @@ export function PriceTierBuilder({
   const [sheetIndex, setSheetIndex] = useState<number | null>(null);
   const [draftFrom, setDraftFrom] = useState("");
   const [draftPrice, setDraftPrice] = useState("");
+  /* سوق-9 (المرحلة 1-ب): الفارغ خطأ بعد محاولة الحفظ فقط — لا فور الفتح
+   * (2.1.11: التحقق عند الخروج من الحقل) — بنمط OptionSheet نفسه: التسمية
+   * للكمية و«اكتب السعر.» للسعر. */
+  const [triedSave, setTriedSave] = useState(false);
   const forms = unitFormsFor(unitId ?? "piece", unitOther);
   const unitLabel = forms === null ? t("mk.ed.unit") : forms.definite;
 
@@ -94,17 +100,56 @@ export function PriceTierBuilder({
     setSheetIndex(index);
     setDraftFrom(tiers[index].fromQty);
     setDraftPrice(tiers[index].unitPrice);
+    setTriedSave(false);
   };
-  const closeSheet = () => setSheetIndex(null);
+  /* سوق-9: «أضف شريحة» يفتح الورقة بمسودة محلية — لا صف فارغ في القيمة:
+   * index = tiers.length، وfromQty للأولى من أقل طلب (مقفلة)، والإضافة
+   * عند «احفظ الشريحة» فقط، والإغلاق لا يترك أثراً. */
+  const addTier = () => {
+    setSheetIndex(tiers.length);
+    setDraftFrom(tiers.length === 0 ? firstFrom : "");
+    setDraftPrice("");
+    setTriedSave(false);
+  };
+  const closeSheet = () => {
+    setSheetIndex(null);
+    setTriedSave(false);
+  };
   const sheet = sheetIndex === null ? null : { index: sheetIndex, fromQty: draftFrom, unitPrice: draftPrice };
   const sheetErrors =
     sheet === null ? null : tierSheetErrors(sheet.index, draftFrom, draftPrice, tiers, firstFrom);
+  const fromError =
+    (sheetErrors !== null && sheetErrors.fromQty !== null) || sheet === null
+      ? (sheetErrors?.fromQty ?? null)
+      : triedSave && draftFrom.trim() === ""
+        ? t("mk.ed.tier_from")
+        : null;
+  const priceError =
+    (sheetErrors !== null && sheetErrors.unitPrice !== null) || sheet === null
+      ? (sheetErrors?.unitPrice ?? null)
+      : triedSave && draftPrice.trim() === ""
+        ? t("mk.ed.price_required")
+        : null;
 
   const saveSheet = () => {
     if (sheetIndex === null) return;
-    const next = tiers.map((tier, index) =>
-      index === sheetIndex ? { fromQty: draftFrom, unitPrice: draftPrice } : tier,
-    );
+    /* سوق-9: لا حفظ مع وجود أخطاء (تظهر تحت الحقول) ولا مع الفارغ بعد
+     * المحاولة — والورقة تبقى مفتوحة. */
+    const errors = tierSheetErrors(sheetIndex, draftFrom, draftPrice, tiers, firstFrom);
+    if (
+      errors.fromQty !== null ||
+      errors.unitPrice !== null ||
+      draftFrom.trim() === "" ||
+      draftPrice.trim() === ""
+    ) {
+      setTriedSave(true);
+      return;
+    }
+    const saved = { fromQty: draftFrom, unitPrice: draftPrice };
+    const next =
+      sheetIndex >= tiers.length
+        ? [...tiers, saved]
+        : tiers.map((tier, index) => (index === sheetIndex ? saved : tier));
     onChange(next.sort((a, b) => Number(a.fromQty) - Number(b.fromQty)));
     closeSheet();
   };
@@ -113,7 +158,9 @@ export function PriceTierBuilder({
     onChange(tiers.filter((_, index) => index !== sheetIndex));
     closeSheet();
   };
-  const canDelete = sheetIndex !== null && sheetIndex !== 0 && tiers.length > minItems;
+  /* سوق-9: الجديدة (فهرسها خارج القيمة) لا تحمل حذفاً — لا وجود لها بعد. */
+  const canDelete =
+    sheetIndex !== null && sheetIndex < tiers.length && sheetIndex !== 0 && tiers.length > minItems;
   const TrashIcon = MARKET_ICONS.trash;
 
   return (
@@ -142,17 +189,23 @@ export function PriceTierBuilder({
         </span>
       ) : null}
       {!lockStructure && tiers.length < maxItems ? (
-        <button
-          type="button"
-          className="market-tier-add"
-          onClick={() => {
-            onChange([...tiers, { fromQty: "", unitPrice: "" }]);
-            openTier(tiers.length);
-          }}
-          data-testid="market-tier-add"
-        >
-          {t("mk.ed.tier_add")}
-        </button>
+        <div>
+          <button
+            type="button"
+            className="market-tier-add"
+            onClick={addTier}
+            disabled={firstFrom.trim() === ""}
+            data-testid="market-tier-add"
+          >
+            {t("mk.ed.tier_add")}
+          </button>
+          {/* سوق-9: بلا أقل طلب لا شريحة أولى — الزر معطّل والنص الموجود تحته. */}
+          {firstFrom.trim() === "" ? (
+            <span className="market-field__hint" data-testid="market-tier-add-hint">
+              {t("mk.ed.tier_from_first_hint")}
+            </span>
+          ) : null}
+        </div>
       ) : null}
       {sheet !== null ? (
         <MarketSheet title={t("mk.ed.tiers")} open onDismiss={closeSheet} testId="market-tier-sheet">
@@ -182,9 +235,7 @@ export function PriceTierBuilder({
               {sheet.index === 0 ? (
                 <span className="market-field__hint">{t("mk.ed.tier_from_first_hint")}</span>
               ) : null}
-              {sheetErrors !== null && sheetErrors.fromQty !== null ? (
-                <span className="market-field__error">{sheetErrors.fromQty}</span>
-              ) : null}
+              {fromError !== null ? <span className="market-field__error">{fromError}</span> : null}
             </label>
             <label className="market-field">
               <span className="market-field__label">{tf("mk.ed.tier_price", { الوحدة: unitLabel })}</span>
@@ -196,9 +247,7 @@ export function PriceTierBuilder({
                 onChange={event => setDraftPrice(event.target.value)}
                 data-testid="market-tier-price-input"
               />
-              {sheetErrors !== null && sheetErrors.unitPrice !== null ? (
-                <span className="market-field__error">{sheetErrors.unitPrice}</span>
-              ) : null}
+              {priceError !== null ? <span className="market-field__error">{priceError}</span> : null}
             </label>
             <button
               type="button"

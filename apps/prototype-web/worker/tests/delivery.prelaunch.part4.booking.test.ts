@@ -49,6 +49,9 @@ function delayedInsertDb(db: Db, ms = INSERT_DELAY_MS): Db {
       return query.startsWith(INSERT_PREFIX) ? delayStmt(stmt) : stmt;
     },
     batch: statements => db.batch(statements),
+    /* سوق-7: تفويض المعاملة التفاعلية كما تُفوَّض batch — هذا الغلاف لتأخير
+     * عبارة محددة في اختبار السباق، لا لتغيير سلوكها. */
+    begin: fn => db.begin(fn),
   };
 }
 

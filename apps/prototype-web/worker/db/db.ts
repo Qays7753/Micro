@@ -35,6 +35,12 @@ export interface DbPreparedStatement {
 export interface Db {
   prepare(query: string): DbPreparedStatement;
   batch(statements: DbPreparedStatement[]): Promise<Array<{ results: DbRow[]; meta: DbMeta }>>;
+  /** سوق-7 (أمر المرحلة 1-ب، 25/12/2026): معاملة تفاعلية واحدة — لعمليات
+   * تملك قراءتها وحسابها وكتابتها معاً (قفل صف ثم حساب ثم كتابة) فلا يضيع
+   * رفع متزامن. التنفيذ الوحيد PostgreSQL (sql.begin خلف PgDb — النمط
+   * نفسه الذي تملك به عمليات Manage معاملاتها)؛ المدخل والمخرجات بواجهة
+   * Db نفسها، وفشل الجسم يرجع المعاملة كلها. */
+  begin<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
 }
 
 /**

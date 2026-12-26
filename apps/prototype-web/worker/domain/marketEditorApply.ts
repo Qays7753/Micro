@@ -18,7 +18,64 @@
 
 import type { Db, DbPreparedStatement } from "../db/db.ts";
 import { normalizeArabicText } from "./marketText.ts";
-import type { ChildId } from "./marketEditorDraft.ts";
+import { normalizeHours, type ChildId } from "./marketEditorDraft.ts";
+
+/** الأبناء الفعّالون للإعلان (سوق-4 — أمر المرحلة 1-ب): وسيط إلزامي منفصل
+ * عن المحتوى — الشرائح والخيارات وقيم الخصائص تعيش في جداول منفصلة لا
+ * أعمدة، فقراءتها من content كانت تعامل الغائب كقائمة فارغة فتحذف
+ * الأبناء ولا تضيف شيئاً عند نشر الموثوق وقبول الإدارة. */
+export interface ContentChildren {
+  tiers: { fromQty: string; unitPrice: string }[];
+  options: { name: string; price: string | null; minQty: string | null; availability: string | null }[];
+  propertyValueIds: number[];
+}
+
+/** الأبناء الفعّالون (سوق-4): قيمة النسخة إن كان المفتاح موجوداً فيها،
+ * وإلا القيمة الحية من الجداول — المصدر الواحد للإرسال والقبول
+ * والقراءة (سوق-6). */
+export async function readEffectiveChildren(
+  db: Db,
+  listingId: string,
+  revision: Record<string, unknown> | null,
+): Promise<ContentChildren> {
+  const [tierRows, optionRows, propertyRows] = await Promise.all([
+    db
+      .prepare("SELECT from_qty, unit_price FROM mk_listing_tier WHERE listing_id = ? ORDER BY sort ASC")
+      .bind(listingId)
+      .all<{ from_qty: string; unit_price: string }>(),
+    db
+      .prepare(
+        "SELECT name, price, min_qty, availability FROM mk_listing_option WHERE listing_id = ? ORDER BY sort ASC",
+      )
+      .bind(listingId)
+      .all<{ name: string; price: string | null; min_qty: string | null; availability: string | null }>(),
+    db
+      .prepare("SELECT property_value_id FROM mk_listing_property_value WHERE listing_id = ?")
+      .bind(listingId)
+      .all<{ property_value_id: number }>(),
+  ]);
+  return {
+    tiers: Array.isArray(revision?.tiers)
+      ? (revision.tiers as { fromQty: string; unitPrice: string }[])
+      : tierRows.results.map(tier => ({ fromQty: tier.from_qty, unitPrice: tier.unit_price })),
+    options: Array.isArray(revision?.options)
+      ? (revision.options as {
+          name: string;
+          price: string | null;
+          minQty: string | null;
+          availability: string | null;
+        }[])
+      : optionRows.results.map(option => ({
+          name: option.name,
+          price: option.price,
+          minQty: option.min_qty,
+          availability: option.availability,
+        })),
+    propertyValueIds: Array.isArray(revision?.property_value_ids)
+      ? (revision.property_value_ids as number[]).map(Number)
+      : propertyRows.results.map(item => Number(item.property_value_id)),
+  };
+}
 
 /** شرط الحالة للجمل المقيّدة — قائمة الحالات المسموح تنفيذ الاستبدال فيها. */
 function statusGuard(guardStatuses: readonly string[] | null): (listingId: string) => string {
@@ -36,6 +93,7 @@ export function applyContentStatements(
   db: Db,
   listingId: string,
   content: Record<string, unknown>,
+  children: ContentChildren,
   effectiveMediaIds: string[],
   now: number,
   newChildId: ChildId,
@@ -51,8 +109,12 @@ export function applyContentStatements(
 
   const title = typeof content.title === "string" ? content.title : null;
   const description = typeof content.description === "string" ? content.description : null;
-  const hours = content.contact_hours;
-  const hoursJson = hours === null || hours === undefined ? null : JSON.stringify(hours);
+  /* سوق-5 (أمر المرحلة 1-ب): القيمة القادمة من الصف قد تكون نصاً مرمّلا
+   * (مرة أو مرتين) — القارئ الواحد normalizeHours يفكها قبل الترميل، ثم
+   * تُكتب بـ(?::text)::jsonb مع JSON.stringify مرة واحدة فلا يضيف المشغّل
+   * طبقة جديدة (كانت تتضاعف عند كل نشر فتفقد الساعات). */
+  const hours = normalizeHours(content.contact_hours);
+  const hoursJson = hours === null ? null : JSON.stringify(hours);
   statements.push(
     db
       .prepare(
@@ -60,7 +122,7 @@ export function applyContentStatements(
           "category_id = ?, subcategory_id = ?, condition = ?, made_in_jordan = ?, price_mode = ?, price = ?, " +
           "price_note = ?, unit = ?, unit_other = ?, min_qty = ?, multiplier = ?, availability = ?, city_id = ?, " +
           "area_id = ?, delivery_mode = ?, deliver_city_ids = ?, serves_city_ids = ?, payment_methods = ?, " +
-          "contact_phone = ?, whatsapp_mode = ?, whatsapp_phone = ?, preferred_channel = ?, contact_hours = ?, " +
+          "contact_phone = ?, whatsapp_mode = ?, whatsapp_phone = ?, preferred_channel = ?, contact_hours = (?::text)::jsonb, " +
           `updated_at = ? WHERE id = ? AND ${contentGuard}`,
       )
       .bind(
@@ -98,11 +160,10 @@ export function applyContentStatements(
       ),
   );
 
-  /* الأبناء يُستبدلون بالكامل بالنسخة المرسَلة — الحذف والإدراج كلاهما مقيّد
+  /* الأبناء يُستبدلون بالكامل بالنسخة المرسَلة (سوق-4: وسيط إلزامي منفصل
+   * — لا قراءة من content أصلاً) — الحذف والإدراج كلاهما مقيّد
    * بشرط الحالة (لا يبقى نصف استبدال عند فشل الجملة الختامية). */
-  const tiers = Array.isArray(content.tiers)
-    ? (content.tiers as { fromQty: string; unitPrice: string }[])
-    : [];
+  const tiers = children.tiers;
   statements.push(
     db
       .prepare(`DELETE FROM mk_listing_tier WHERE listing_id = ? AND ${contentGuard}`)
@@ -120,14 +181,7 @@ export function applyContentStatements(
     );
     sort += 1;
   }
-  const listOptions = Array.isArray(content.options)
-    ? (content.options as {
-        name: string;
-        price: string | null;
-        minQty: string | null;
-        availability: string | null;
-      }[])
-    : [];
+  const listOptions = children.options;
   statements.push(
     db
       .prepare(`DELETE FROM mk_listing_option WHERE listing_id = ? AND ${contentGuard}`)
@@ -154,9 +208,7 @@ export function applyContentStatements(
     );
     sort += 1;
   }
-  const propertyValueIds = Array.isArray(content.property_value_ids)
-    ? (content.property_value_ids as number[])
-    : [];
+  const propertyValueIds = children.propertyValueIds;
   statements.push(
     db
       .prepare(`DELETE FROM mk_listing_property_value WHERE listing_id = ? AND ${contentGuard}`)
@@ -199,16 +251,21 @@ export function applyContentStatements(
 }
 
 /** تطبيق المحتوى على الأعمدة — للمورد الموثوق (يسري فوراً §17.3) وقرار
- * القبول (الموجة 7): معاملة واحدة، فلا نصف استبدال عند الفشل الوسطي. */
+ * القبول (الموجة 7): معاملة واحدة، فلا نصف استبدال عند الفشل الوسطي.
+ * سوق-4: الأبناء وسيط إلزامي منفصل — القبول الإداري لتعديل صور فقط لا
+ * يحمل مفاتيح الأبناء فتبقى الحية كما هي بدل حذفها. */
 export async function applyContent(
   db: Db,
   listingId: string,
   content: Record<string, unknown>,
+  children: ContentChildren,
   effectiveMediaIds: string[],
   now: number,
   newChildId: ChildId,
   options: { publishedBefore: boolean },
 ): Promise<void> {
   void options;
-  await db.batch(applyContentStatements(db, listingId, content, effectiveMediaIds, now, newChildId, null));
+  await db.batch(
+    applyContentStatements(db, listingId, content, children, effectiveMediaIds, now, newChildId, null),
+  );
 }

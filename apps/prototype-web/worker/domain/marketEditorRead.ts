@@ -12,10 +12,12 @@ import type { Db } from "../db/db.ts";
 import {
   EditorDomainError,
   FULL_COLUMNS,
+  normalizeHours,
   parseJsonbValue,
   type FullListingRow,
 } from "./marketEditorDraft.ts";
-import { readGallery } from "./marketEditorMedia.ts";
+import { readEffectiveGallery } from "./marketEditorMedia.ts";
+import { readEffectiveChildren } from "./marketEditorApply.ts";
 
 /** معاينة المحرر (القراءة للتعديل): الأصل مع لقطة المراجعة فوقه إن كانت. */
 export async function readListingDraft(db: Db, listingId: string) {
@@ -24,12 +26,20 @@ export async function readListingDraft(db: Db, listingId: string) {
     .bind(listingId)
     .first<FullListingRow>();
   if (row === null || row.status === "deleted") throw new EditorDomainError("not_found", 404);
-  const gallery = await readGallery(db, row.id);
   const { base, revision } = mergeRevision(row);
+  /* سوق-7 (أمر المرحلة 1-ب): المعرض الفعّال بروابطه — الحية مع نسخة
+   * المراجعة (المعلّقة تُضاف والمحذوفة تسقط بترتيب السحب) لا الحية
+   * وحدها، وإلا ما يراه المحرر غير ما يطبّقه الإرسال والقبول. */
+  const gallery = await readEffectiveGallery(db, row.id);
   const content = { ...base, ...revision };
-  const tiers = await readTiers(db, listingId);
-  const options = await readOptions(db, listingId);
-  const propertyValueIds = await readPropertyValueIds(db, listingId);
+  /* سوق-6 (أمر المرحلة 1-ب): الأبناء الفعّالون من readEffectiveChildren
+   * (سوق-4) لا من الجداول الحية وحدها — المحرر كان يعرض الشرائح والخيارات
+   * والخصائص القديمة ويتجاهل نسخته المعلّقة، فيعيد المورد الحفظ فوق
+   * تعديله فيضيع. */
+  const children = await readEffectiveChildren(db, listingId, revision);
+  const tiers = children.tiers;
+  const options = children.options;
+  const propertyValueIds = children.propertyValueIds;
   return {
     listing: {
       id: row.id,
@@ -87,7 +97,10 @@ function readHours(raw: unknown): {
   from: string | null;
   to: string | null;
 } {
-  const value = parseJsonbValue(raw);
+  /* سوق-5 (أمر المرحلة 1-ب): القارئ الواحد بدل parseJsonbValue ذات الطبقة
+   * الواحدة — القيمة القادمة من الصف قد تكون نصاً مرمّلا مرتين فتفك
+   * طبقاتها الثلاث، وإلا عاد المحرر «في أي وقت» فوق ساعات المورد. */
+  const value = normalizeHours(raw);
   if (value === null) {
     return { always: true, days: null, from: null, to: null };
   }
@@ -134,35 +147,4 @@ function mergeRevision(row: FullListingRow): {
   };
   const revision = parseJsonbValue(row.revision_copy);
   return { base, revision };
-}
-
-async function readTiers(db: Db, listingId: string) {
-  const rows = await db
-    .prepare("SELECT from_qty, unit_price FROM mk_listing_tier WHERE listing_id = ? ORDER BY sort ASC")
-    .bind(listingId)
-    .all<{ from_qty: string; unit_price: string }>();
-  return rows.results.map(tier => ({ fromQty: tier.from_qty, unitPrice: tier.unit_price }));
-}
-
-async function readOptions(db: Db, listingId: string) {
-  const rows = await db
-    .prepare(
-      "SELECT name, price, min_qty, availability FROM mk_listing_option WHERE listing_id = ? ORDER BY sort ASC",
-    )
-    .bind(listingId)
-    .all<{ name: string; price: string | null; min_qty: string | null; availability: string | null }>();
-  return rows.results.map(option => ({
-    name: option.name,
-    price: option.price,
-    minQty: option.min_qty,
-    availability: option.availability,
-  }));
-}
-
-async function readPropertyValueIds(db: Db, listingId: string) {
-  const rows = await db
-    .prepare("SELECT property_value_id FROM mk_listing_property_value WHERE listing_id = ?")
-    .bind(listingId)
-    .all<{ property_value_id: number }>();
-  return rows.results.map(row => Number(row.property_value_id));
 }

@@ -34,6 +34,16 @@ export interface MarketSheetProps {
 
 let sheetSequence = 0;
 
+/* سوق-3 (أمر المرحلة 1-ب): علامة دخيل — آخر ورقة أُغلقت برمجياً ولم
+ * يُستهلك أثر تاريخها بعد. إغلاق الأولى يستدعي history.back() وهو غير
+ * فوري، فتضيف الثانية سجلها ثم يصل الرجوع فيزيل سجل الثانية ويغلقها
+ * لحظة ظهورها (إعلاناتي ← «⋯» ← «أوقف»/«احذف»، والإعلان ← «المزيد» ←
+ * «أبلغ»، وكل الفلاتر ← «الموقع»). الحل: الثانية تستبدل أثر اليتيم
+ * بدل الدفع فوقه، والرجوع المؤجل لا يعمل إلا إن بقي أثر اليتيم هو
+ * الحالي، وأول سطر في onPopState يمنع إغلاق الورقتين معاً حين تكون
+ * واحدة فوق أخرى. */
+let orphanMarker: string | null = null;
+
 export function MarketSheet({
   title,
   open,
@@ -54,8 +64,18 @@ export function MarketSheet({
     if (!open) return;
     const marker = `mk-sheet-${++sheetSequence}`;
     sentinel.current = marker;
-    window.history.pushState({ mkSheet: marker }, "");
+    if (orphanMarker !== null && window.history.state?.mkSheet === orphanMarker) {
+      /* ورقة فوق أثر يتيم: استبدال أثر اليتيم بأثرنا — لا دفع فوقه،
+       * فالرجوع المؤجل لليتيم لن يمسنا. */
+      orphanMarker = null;
+      window.history.replaceState({ mkSheet: marker }, "");
+    } else {
+      window.history.pushState({ mkSheet: marker }, "");
+    }
     const onPopState = () => {
+      /* رجوع وصلنا ونحن أثر التاريخ الحالي: ورقة تحتنا أغلقت (دخيلها
+       * استُبدل أو استُهلك) — لا يغلق الرجوع الورقتين معاً. */
+      if (window.history.state?.mkSheet === marker) return;
       if (systemBackRef.current?.() === true) {
         /* الصفحة الثانية استهلكت الرجوع — تبقى الحالة للأثر التالي. */
         window.history.pushState({ mkSheet: marker }, "");
@@ -69,9 +89,15 @@ export function MarketSheet({
       window.removeEventListener("popstate", onPopState);
       if (sentinel.current === marker && window.history.state?.mkSheet === marker) {
         /* إغلاق برمجي (✕ أو سحب أو تطبيق): استهلاك الحالة المدفوعة
-         * كي لا يبقى رجوع ميت بعدها. */
+         * كي لا يبقى رجوع ميت بعدها — مؤجل إلى نهاية القرص كي لا يزيل
+         * سجل ورقة فُتحت في نفس اللحظة (سوق-3). */
         sentinel.current = null;
-        window.history.back();
+        orphanMarker = marker;
+        window.setTimeout(() => {
+          if (orphanMarker !== marker) return;
+          orphanMarker = null;
+          if (window.history.state?.mkSheet === marker) window.history.back();
+        }, 0);
       } else {
         sentinel.current = null;
       }

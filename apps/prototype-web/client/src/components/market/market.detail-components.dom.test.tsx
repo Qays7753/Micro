@@ -77,6 +77,43 @@ describe("المعرض (2.1.3 / M-09)", () => {
       .find(img => img.getAttribute("alt")?.includes("صورة 2 من 4"));
     expect(described?.getAttribute("alt")).toContain("كراتين شحن");
   });
+
+  it("سوق-25: open=false لا يرسم حوار المعرض إطلاقاً (الطبقة السوداء)", () => {
+    const { rerender } = render(
+      <GalleryViewer
+        open={false}
+        images={GALLERY_IMAGES}
+        initialIndex={0}
+        title="كراتين شحن"
+        onClose={() => undefined}
+      />,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByTestId("market-viewer")).toBeNull();
+
+    /* والمغلق بعد فتح (مسار صفحة الإعلان: الرجوع يغلق ويبقى في الصفحة)
+     * يزيل الحوار من الشجرة أيضاً — لا طبقة سوداء تبقى بعد الإغلاق. */
+    rerender(
+      <GalleryViewer
+        open
+        images={GALLERY_IMAGES}
+        initialIndex={0}
+        title="كراتين شحن"
+        onClose={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    rerender(
+      <GalleryViewer
+        open={false}
+        images={GALLERY_IMAGES}
+        initialIndex={0}
+        title="كراتين شحن"
+        onClose={() => undefined}
+      />,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });
 
 function priceCardData(overrides: Partial<Parameters<typeof PriceCard>[0]["data"]> = {}) {

@@ -7,8 +7,14 @@
  */
 
 import { sha256Hex } from "./crypto.ts";
-import { HttpError } from "./http.ts";
+import { HttpError, parseCookies } from "./http.ts";
 import { getSetting, type Db } from "./db/db.ts";
+import { resolveSession } from "./auth/session.ts";
+
+/* سوق-2: اسم كوكي الجلسة نفسه الثابت في api/auth.ts (SESSION_COOKIE) —
+ * يُثبت هنا حرفياً لأن استيراده من api/auth.ts يخلق دورة استيراد
+ * (api/auth.ts يستورد enforceRate من هذا الملف). */
+const SESSION_COOKIE_NAME = "micro_session";
 
 export interface RateLimits {
   submissionsPerDay: number;
@@ -33,7 +39,11 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   submissionsPerDay: 10,
   imagesPerDay: 60,
   reportsPerDay: 5,
-  guestReadsPerMinute: 120,
+  /* سوق-2 (أمر المرحلة 1-ب): 120←600 — مع إيقاف حلقة طلبات العد
+   * (useDeferredListingCount) بقي سقف الضيف لكل عنوان IP ضيقاً لشبكات
+   * الهاتف التي تضع زواراً كثيرين خلف عنوان واحد، فيُحظر معهم كل من
+   * يشاركهم الشبكة. القيمة من rate.limits كالعادة (قابلة للضبط بالإدارة). */
+  guestReadsPerMinute: 600,
   marketWritesPerMinute: 60,
   deliveryWritesPer10Min: 30,
 };
@@ -149,11 +159,22 @@ export async function identityBucketKey(identityId: string): Promise<string> {
  * Guest (unauthenticated) read limiter: fixed window per connecting IP.
  * Cloudflare always sets `CF-Connecting-IP` in production; without it (local
  * emulation) all callers share one bucket — still bounded, never bypassed.
+ *
+ * سوق-2 (أمر المرحلة 1-ب): الحد كان يُحسب بعنوان IP حتى للمسجّل، وشبكات
+ * الهاتف تضع مستخدمين كثيرين خلف عنوان واحد فيتشاركون الدلو نفسه —
+ * للمسجّل صار الدلو بـidentityBucketKey (هويته وحدها) بالحد نفسه،
+ * وللزائر يبقى عنوان IP بحد 600 في الدقيقة من rate.limits. الدلو في
+ * الحالتين من النوع نفسه فلا يمتزج عدّاد مسجّل بعدّاد زائر (المفتاحان
+ * تجزئتان SHA-256 مختلفتان). حل الجلسة هنا قراءة فقط (resolveSession —
+ * لا تجديد) وبلا كوكي يعود null بلا مسّ القاعدة أصلاً.
  */
 export async function enforceGuestReadLimit(db: Db, request: Request, now: number): Promise<void> {
-  const ipKey = await ipBucketKey(request);
+  const token = parseCookies(request.headers.get("cookie")).get(SESSION_COOKIE_NAME);
+  const session = await resolveSession(db, token, now);
+  const key = session !== null ? await identityBucketKey(session.identityId) : await ipBucketKey(request);
   const limits = await rateLimits(db);
-  await enforceRate(db, minuteBucket("guest-read", ipKey, now), limits.guestReadsPerMinute, MINUTE_MS, now);
+  const limit = limits.guestReadsPerMinute ?? DEFAULT_RATE_LIMITS.guestReadsPerMinute;
+  await enforceRate(db, minuteBucket("guest-read", key, now), limit, MINUTE_MS, now);
 }
 
 /**

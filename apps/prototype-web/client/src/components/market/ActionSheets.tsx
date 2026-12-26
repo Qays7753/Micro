@@ -35,6 +35,9 @@ export function ReportSheet({ open, onDismiss, listingCaption, onSubmit }: Repor
   const [details, setDetails] = useState("");
   const [error, setError] = useState(false);
   const [sending, setSending] = useState(false);
+  /* سوق-10 (المرحلة 1-ب): فشل الإرسال يُعلن والورقة تبقى — كان الرفض
+   * يضيع صامتاً (try/finally بلا catch). */
+  const [failed, setFailed] = useState(false);
   const detailsRequired = reason === "other";
   async function submit() {
     if (reason === null) return;
@@ -43,8 +46,11 @@ export function ReportSheet({ open, onDismiss, listingCaption, onSubmit }: Repor
       return;
     }
     setSending(true);
+    setFailed(false);
     try {
       await onSubmit(reason, details.trim() === "" ? null : details.trim());
+    } catch {
+      setFailed(true);
     } finally {
       setSending(false);
     }
@@ -94,6 +100,12 @@ export function ReportSheet({ open, onDismiss, listingCaption, onSubmit }: Repor
         />
         {error ? <span className="market-report__error">{t("mk.m14.details_error")}</span> : null}
       </label>
+      {failed ? (
+        /* سوق-10: فشل الإرسال يُعلن داخل الورقة — role=alert. */
+        <p className="market-report__error" role="alert" data-testid="market-report-submit-error">
+          {t("mk.m14.submit_failed")}
+        </p>
+      ) : null}
       <button
         type="button"
         className="market-sheet-action--primary"
@@ -124,11 +136,16 @@ export function ReachabilitySheet({ open, onDismiss, listingTitle, onSubmit }: R
   const [stage, setStage] = useState<"choice" | "reasons">("choice");
   const [reason, setReason] = useState<ReachabilityReasonId | null>(null);
   const [sending, setSending] = useState(false);
+  /* سوق-10 (المرحلة 1-ب): فشل الإرسال يُعلن والورقة تبقى. */
+  const [failed, setFailed] = useState(false);
   async function answer(value: "yes" | "no") {
     if (value === "yes") {
       setSending(true);
+      setFailed(false);
       try {
         await onSubmit("yes", null);
+      } catch {
+        setFailed(true);
       } finally {
         setSending(false);
       }
@@ -139,8 +156,11 @@ export function ReachabilitySheet({ open, onDismiss, listingTitle, onSubmit }: R
   async function submitNo() {
     if (reason === null) return;
     setSending(true);
+    setFailed(false);
     try {
       await onSubmit("no", reason);
+    } catch {
+      setFailed(true);
     } finally {
       setSending(false);
     }
@@ -156,25 +176,33 @@ export function ReachabilitySheet({ open, onDismiss, listingTitle, onSubmit }: R
         {listingTitle}
       </p>
       {stage === "choice" ? (
-        <div className="market-reachability__pair">
-          <button
-            type="button"
-            className="market-sheet-action"
-            disabled={sending}
-            onClick={() => void answer("yes")}
-            data-testid="market-reachability-yes"
-          >
-            {t("mk.m15.yes")}
-          </button>
-          <button
-            type="button"
-            className="market-sheet-action"
-            onClick={() => void answer("no")}
-            data-testid="market-reachability-no"
-          >
-            {t("mk.m15.no")}
-          </button>
-        </div>
+        <>
+          {failed ? (
+            /* سوق-10: فشل الإرسال يُعلن داخل الورقة — role=alert. */
+            <p className="market-report__error" role="alert" data-testid="market-reachability-submit-error">
+              {t("mk.m15.submit_failed")}
+            </p>
+          ) : null}
+          <div className="market-reachability__pair">
+            <button
+              type="button"
+              className="market-sheet-action"
+              disabled={sending}
+              onClick={() => void answer("yes")}
+              data-testid="market-reachability-yes"
+            >
+              {t("mk.m15.yes")}
+            </button>
+            <button
+              type="button"
+              className="market-sheet-action"
+              onClick={() => void answer("no")}
+              data-testid="market-reachability-no"
+            >
+              {t("mk.m15.no")}
+            </button>
+          </div>
+        </>
       ) : (
         <div className="market-reachability__reasons">
           <p className="market-reachability__question">{t("mk.m15.what_happened")}</p>
@@ -198,6 +226,12 @@ export function ReachabilitySheet({ open, onDismiss, listingTitle, onSubmit }: R
               </li>
             ))}
           </ul>
+          {failed ? (
+            /* سوق-10: فشل الإرسال يُعلن داخل الورقة — role=alert. */
+            <p className="market-report__error" role="alert" data-testid="market-reachability-submit-error">
+              {t("mk.m15.submit_failed")}
+            </p>
+          ) : null}
           <button
             type="button"
             className="market-sheet-action--primary"

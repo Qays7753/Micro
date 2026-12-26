@@ -355,6 +355,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.m14.details_optional": "اختياري",
   "mk.m14.details_error": "اكتب تفاصيل السبب.",
   "mk.m14.submit": "أرسل البلاغ",
+  "mk.m14.submit_failed": "تعذّر إرسال البلاغ. حاول مرة أخرى.",
   // ─── الموجة 3: هل وصلت للمورد؟ (M-15 — أسباب 8.2) ───
   "mk.m15.title": "هل وصلت للمورد؟",
   "mk.m15.yes": "نعم",
@@ -365,6 +366,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.m15.reason_unavailable": "غير متوفر",
   "mk.m15.reason_other": "سبب آخر",
   "mk.m15.submit": "أرسل",
+  "mk.m15.submit_failed": "تعذّر إرسال الإجابة. حاول مرة أخرى.",
   // ─── الموجة 3: المشاركة (10.2) ───
   "mk.share.title": "شارك الإعلان",
   "mk.share.device_text": "{العنوان}، {السعر}، على سوق Micro: {الرابط}",

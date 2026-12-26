@@ -24,6 +24,7 @@ import {
   type MyListingRowDto,
 } from "@/application/market";
 import { editorErrorMessage } from "./marketEditorMessages";
+import { MarketEditorApiError } from "@/application/market";
 import { OptionEditSheet, type OptionDraft } from "./marketMyListingsOption";
 
 export interface QuickUpdateSheetProps {
@@ -56,6 +57,9 @@ export function QuickUpdateSheet({ open, row, onDismiss, onSaved }: QuickUpdateS
   const [tiers, setTiers] = useState<TierDraft[]>([]);
   const [options, setOptions] = useState<OptionDraft[]>([]);
   const [optionEdit, setOptionEdit] = useState<OptionDraft | null>(null);
+  /* سوق-10 (المرحلة 1-ب): فشل الحفظ يُعلن داخل الورقة ولا تُغلق — كان
+   * يرفض صامتاً (try/finally بلا catch). */
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const priceMode = row?.priceMode ?? "fixed";
   const product = row?.unitId != null;
@@ -121,6 +125,7 @@ export function QuickUpdateSheet({ open, row, onDismiss, onSaved }: QuickUpdateS
       return;
     }
     setErrors([]);
+    setSaveFailed(false);
     setSaving(true);
     try {
       await quickUpdateListing(row.id, {
@@ -143,6 +148,13 @@ export function QuickUpdateSheet({ open, row, onDismiss, onSaved }: QuickUpdateS
       window.setTimeout(() => {
         onSaved();
       }, 600);
+    } catch (error) {
+      /* سوق-10: 400 أخطاء حقول تحت الحقول، وغيره إعلان — والورقة تبقى. */
+      if (error instanceof MarketEditorApiError && error.status === 400) {
+        setErrors(error.errors);
+      } else {
+        setSaveFailed(true);
+      }
     } finally {
       setSaving(false);
     }
@@ -319,6 +331,14 @@ export function QuickUpdateSheet({ open, row, onDismiss, onSaved }: QuickUpdateS
           ) : null}
 
           <p className="market-ml-quick__other-note">{t("mk.ml.q.other_note")}</p>
+
+          {saveFailed ? (
+            /* سوق-10: فشل الحفظ يُعلن — role="alert" من span بنمط الأخطاء
+             * الحرفية داخل الورقة. */
+            <p className="market-field__error" role="alert" data-testid="market-ml-quick-save-error">
+              {t("mk.ml.q.save_failed")}
+            </p>
+          ) : null}
 
           <div className="market-ml-quick__actions">
             <button

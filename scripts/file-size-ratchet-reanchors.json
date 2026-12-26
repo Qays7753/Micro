@@ -20777,6 +20777,158 @@
         "trigger": "إعادة إرساء أسطح الحزمة المطلوبة ببروتوكول الحارس نفسه (نمو مقصود بقياس مباشر)",
         "ocRef": "DOC-047"
       }
+    },
+    {
+      "id": "phase1b-market-2026-12-26-bundle-surfaces-baseline-anchors",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 154,
+        "band": "NORMAL"
+      },
+      "reason": "سوق-7 وسوق-8 وسوق-9 وسوق-10 (المرحلة 1-ب — السوق): أربع إرساءات متتالية في نفس الـPR لأسطح الحزمة بالقياس المباشر (بناء محلي طازج identity=null + بناء هوية محاكاة 40-hex عبر GITHUB_SHA وCF_PAGES_COMMIT_SHA لبيئتي CI — نمط محطة المرحلة 1-أ نفسه) لإصلاحات السوق العميلة المرتبة: سوق-1/2/3 (ترويسات الكتابة وتثبيت مفتاح العد وعلامة اليتيم)، وسوق-8 (مرجع المسودة الواحد ومفتاح tileId)، وسوق-9 (مسودة ورقة الشريحة وربط الأولى بأقل طلب ورموز الخادم)، وسوق-10 (إعلان فشل الحفظ والنشر بrole=alert في كل فعل صامت) — النمو كله نص الإثبات الموثق (anchored.method وnotes) لا كود، وشظية كسولة جديدة واحدة من نصوص الكتالوج الجديدة للورقات.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-b-market-2026-12-25.md — بنود سوق-7 وسوق-8 وسوق-9 وسوق-10 (إعادة إرساء أسطح الحزمة بالقياس المباشر في نفس الـPR حسب بروتوكول الحارس)",
+        "trigger": "تنفيذ بنود سوق-7 وسوق-8 وسوق-9 من الأمر نفسه",
+        "ocRef": "DOC-048"
+      }
+    },
+    {
+      "id": "phase1b-souq10-2026-12-26-editor-state-watch-band",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/pages/market/marketEditorState.ts",
+      "from": {
+        "nbLoc": 365,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "reason": "سوق-8 وسوق-10 (المرحلة 1-ب — السوق): marketEditorState دخل شريط WATCH عند 402 nbLOC — سوق-8 أضاف مرجع المسودة الواحد (draftId وcreating وinputRef) ومفتاح tileId الفريد للبلاطات وأفعال الصور بهما، وسوق-10 أضاف فردي validation وfailed إلى SubmitOutcome وخرائط رد الخادم (400 أخطاء حقول و409 حالاته و410 وغيره فشل يُعلن) — لا منطق جديد خارج الأمر؛ الصفحة تظل مالكة الحالة والخطوات في ملفاتها (فصل DOC-034).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-b-market-2026-12-25.md — بندا سوق-8 وسوق-10",
+        "trigger": "تنفيذ بندي سوق-8 وسوق-10 من الأمر نفسه",
+        "ocRef": "DOC-048"
+      }
+    },
+    {
+      "id": "phase1b-souq10-2026-12-26-strings-keys-watch-band",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/application/market/strings/keys.ts",
+      "from": {
+        "nbLoc": 398,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "reason": "سوق-9 وسوق-10 (المرحلة 1-ب — السوق): مفتاحا الكتالوج الموحد الجديدان mk.m14.submit_failed وmk.m15.submit_failed (نصا فشل إرسال البلاغ وإجابة الوصول) أدخلا الملف شريط WATCH عند 400 nbLOC — نمو بيانات كتالوج موثق لا منطق.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-b-market-2026-12-25.md — بند سوق-10 (فشل الحفظ أو النشر لم يعد صامتاً)",
+        "trigger": "تنفيذ بند سوق-10 من الأمر نفسه",
+        "ocRef": "DOC-048"
+      }
+    },
+    {
+      "id": "phase1b-souq10-2026-12-26-market-editor-watch-band",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/pages/market/MarketEditor.tsx",
+      "from": {
+        "nbLoc": 393,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 441,
+        "band": "WATCH"
+      },
+      "reason": "سوق-10 (المرحلة 1-ب — السوق): MarketEditor دخل شريط WATCH عند 441 nbLOC — إعلان فشل الفعل (حالة actionNotice بثلاث قيم) وفرعا validation في publish وcatch في next وsaveDraftAndClose يعرضان أخطاء الحقول لرد 400 وإعلان role=alert لغيره ولا إغلاق ولا انتقال عند الفشل — كلها من الأمر حرفياً؛ الرأس والأزرار والأوراق هنا والحالة في ملفها (فصل DOC-034).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-b-market-2026-12-25.md — بند سوق-10 (فشل الحفظ أو النشر لم يعد صامتاً)",
+        "trigger": "تنفيذ بند سوق-10 من الأمر نفسه",
+        "ocRef": "DOC-048"
+      }
+    },
+    {
+      "id": "phase1b-souq10-2026-12-26-my-listings-action-notice",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx",
+      "from": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "reason": "سوق-10 (المرحلة 1-ب — السوق): فشل أفعال الصف (أكّد التوفر وأخواتها — أُكّد بالتشغيل) صار يُعلن بNotice بrole=alert فوق التبويبات ولا إعادة تحميل ولا انتقال — catch في runRowAction وحالة actionError — فوق إرساء الموجة 5 في نفس سلسلة الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-b-market-2026-12-25.md — بند سوق-10 (فشل الحفظ أو النشر لم يعد صامتاً)",
+        "trigger": "تنفيذ بند سوق-10 من الأمر نفسه",
+        "ocRef": "DOC-048"
+      }
+    },
+    {
+      "id": "phase1b-souq11-2026-12-26-editor-draft-watch-band",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/worker/domain/marketEditorDraft.ts",
+      "from": {
+        "nbLoc": 397,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 504,
+        "band": "WATCH"
+      },
+      "reason": "سوق-11 (المرحلة 1-ب — السوق): ملف مسودة المحرر يدخل شريط WATCH عند 504 nbLOC — التحقق قبل أي كتابة كما يشترط الأمر حرفياً: pruneChildrenInput (حذف الشرائح والخيارات الفارغة كلياً وتحويل الأرقام العربية-الهندية والتحقق منها باسم الحقل الأم) وassertDraftRefs (وجود القسم والفرعي والمدينة والمنطقة وقيم الخصائص وإلا 400 بالحقل نفسه) في المسارين إنشاءً وتحديثاً، وnumericOrNull/childNumericOrNull/intArrayOrNull تعيد الخطأ باسم حرفه، وEditorDomainError يحمل الحقل الاختياري في رسالته فتعيده ترجمة api/ ببنية errors — كلها من الأمر؛ منطق المجال نقي بلا HTTP كما هو (باب المجال عند Manus).",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-b-market-2026-12-25.md — بند سوق-11 (قيم ناقصة أو خاطئة في المسودة تعطي خطأ 500)",
+        "trigger": "تنفيذ بند سوق-11 من الأمر نفسه",
+        "ocRef": "DOC-048"
+      }
+    },
+    {
+      "id": "phase1b-station-2026-12-26-editor-guard-sheet-pop",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/pages/market/MarketEditor.tsx",
+      "from": {
+        "nbLoc": 441,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 448,
+        "band": "WATCH"
+      },
+      "reason": "المحطة (المرحلة 1-ب — تصليح CI): حارس رجوع النظام S-07 صار يتجاهل الرجوع الذي يسقط على أثر الحارس نفسه — إغلاق ورقة داخل المحرر برمجياً (شريحة أو خيار — الرجوع المؤجل من MarketSheet بمنطق سوق-3) يستهلك أثر الورقة فيصل لأثرنا لا لما تحته، فكان يفتح حوار «لديك تغييرات لم تُحفظ.» فور حفظ أي ورقة (سباق كسر CI سوق-9)، ورجوع المستخدم الحقيقي وحده (يعبر الأثر إلى ما تحته) يفتح الحوار — فوق إرساء سوق-10 في نفس سلسلة الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك 25/12/2026 docs/system/orders/phase1-b-market-2026-12-25.md — طقوس الرفع: CI أخضر مرة واحدة قبل الدمج (تصليح محطة على رأس سوق-9/سوق-10)",
+        "trigger": "فشل تشغيلة CI الأولى على PR #471 في اختبار سوق-9 (سباق الرجوع المؤجل للورقة مع الحارس)",
+        "ocRef": "DOC-048"
+      }
+    },
+    {
+      "id": "phase1b-souq11-cont-2026-12-26-editor-draft-types",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/worker/domain/marketEditorDraft.ts",
+      "from": {
+        "nbLoc": 504,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 533,
+        "band": "WATCH"
+      },
+      "reason": "تكملة سوق-11 (مراجعة Manus — المرحلة 1-ب): تحقق الأنواع قبل أي كتابة في المسارين كما في التكملة — positiveIntOrNull للمعرّفات الأربعة (categoryId/subcategoryId/cityId/areaId: نص أو سالب أو كسري يُرفض 400 draft_field_invalid بالحقل بدل 500 من قيود القاعدة، وnull يبقى مقبولاً) وفحص المصفوفة للأبناء الثلاثة في pruneChildrenInput (tiers/options/propertyValueIds كائناً بدل مصفوفة كان يصل for..of في writeChildren فينفجر 500 أو يُخزن نفاية في لقطة المنشور، وnull وغياب الحقل يبقيان مقبولين — المسودة تقبل النقص) — فوق إرساء سوق-11 في نفس سلسلة الـPR.",
+      "authorization": {
+        "ownerReview": "تكملة أمر المالك (مراجعة Manus على PR #471 — 26/12/2026): بند سوق-11 الأنواع الخاطئة في المسودة",
+        "trigger": "تنفيذ تكملة بند سوق-11 من مراجعة Manus على أمر المرحلة 1-ب",
+        "ocRef": "DOC-048"
+      }
     }
   ]
 }

@@ -56,9 +56,9 @@ function fieldError(errors: EditorFieldError[], field: string): string | null {
 export interface EditorStepOneProps extends StepFieldsProps {
   photos: PhotoTile[];
   onPickFiles: (files: File[]) => void;
-  onRetryPhoto: (fileName: string) => void;
-  onRemovePhoto: (fileName: string) => void;
-  onMovePhoto: (fileName: string, direction: -1 | 1) => void;
+  onRetryPhoto: (tileId: string) => void;
+  onRemovePhoto: (tileId: string) => void;
+  onMovePhoto: (tileId: string, direction: -1 | 1) => void;
   categories: BrowseCategoryNodeDto[];
 }
 
@@ -123,8 +123,8 @@ export function EditorStepOne({
         onPick={onPickFiles}
         onRetry={onRetryPhoto}
         onRemove={onRemovePhoto}
-        onMoveEarlier={fileName => onMovePhoto(fileName, -1)}
-        onMoveLater={fileName => onMovePhoto(fileName, 1)}
+        onMoveEarlier={tileId => onMovePhoto(tileId, -1)}
+        onMoveLater={tileId => onMovePhoto(tileId, 1)}
         error={fieldError(errors, "photos")}
       />
       <label className="market-field">

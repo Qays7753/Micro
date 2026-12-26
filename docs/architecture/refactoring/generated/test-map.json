@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "72d67b38775d1b604dea12fbadf6a39e0de3441c",
+  "head": "828df195f4595f9460bfce1732a2ae127b2ea120",
   "pages": {
     "total": 128,
     "map": {
@@ -631,7 +631,10 @@
       "pages/market/MarketEditor.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/market/market.editor.dom.test.tsx"
+          "pages/market/market.editor.dom.test.tsx",
+          "pages/market/market.phase1b.multiPhoto.dom.test.tsx",
+          "pages/market/market.phase1b.silentFailures.dom.test.tsx",
+          "pages/market/market.phase1b.tiered.dom.test.tsx"
         ]
       },
       "pages/market/MarketHome.tsx": {
@@ -651,6 +654,7 @@
       "pages/market/MarketMyListings.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/market/market.phase1b.silentFailures.dom.test.tsx",
           "pages/market/market.wave5.dom.test.tsx",
           "pages/market/market.wave8.dom.test.tsx"
         ]
@@ -700,7 +704,9 @@
       },
       "pages/market/marketEditorProfile.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/market.phase1b.silentFailures.dom.test.tsx"
+        ]
       },
       "pages/market/marketEditorSheets.tsx": {
         "kind": "direct",
@@ -730,7 +736,9 @@
       },
       "pages/market/marketMyListingsQuick.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/market.phase1b.silentFailures.dom.test.tsx"
+        ]
       },
       "pages/market/marketMyListingsSheets.tsx": {
         "kind": "direct",
@@ -743,6 +751,7 @@
       "pages/market/marketVerificationSheet.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/market/market.phase1b.silentFailures.dom.test.tsx",
           "pages/market/market.wave6.dom.test.tsx"
         ]
       }
@@ -763,13 +772,11 @@
       "pages/market/marketEditorHours.tsx",
       "pages/market/marketEditorPreview.tsx",
       "pages/market/marketEditorPricing.tsx",
-      "pages/market/marketEditorProfile.tsx",
       "pages/market/marketEditorSheets.tsx",
       "pages/market/marketHomeWave6.tsx",
       "pages/market/marketListingParts.tsx",
       "pages/market/marketMyListingsOption.tsx",
       "pages/market/marketMyListingsParts.tsx",
-      "pages/market/marketMyListingsQuick.tsx",
       "pages/market/marketMyListingsSheets.tsx",
       "pages/market/marketMyListingsWave6.tsx"
     ],

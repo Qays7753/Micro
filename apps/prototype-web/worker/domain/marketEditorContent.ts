@@ -9,7 +9,7 @@
  */
 
 import type { Db } from "../db/db.ts";
-import { parseJsonbValue } from "./marketEditorDraft.ts";
+import { normalizeHours, parseJsonbValue } from "./marketEditorDraft.ts";
 import type { EditorCategoryRef, ListingEditorInput } from "./marketEditorRules.ts";
 
 /** صف المحتوى الكامل — الأعمدة كما تقرأ للإرسال والقرار الإداري. */
@@ -131,7 +131,10 @@ export function contentInputOf(
     const num = Number(value);
     return Number.isInteger(num) && num > 0 ? num : null;
   };
-  const hours = parseJsonbValue(content.contact_hours);
+  /* سوق-5 (أمر المرحلة 1-ب): القارئ الواحد normalizeHours — parseJsonbValue
+   * ذات الطبقة الواحدة كانت تعيد null فوق النص المرمّل مرتين فيرفض التحقق
+   * التعديل الثاني بـcontactHours required. */
+  const hours = normalizeHours(content.contact_hours);
   return {
     title: pick("title"),
     description: pick("description"),

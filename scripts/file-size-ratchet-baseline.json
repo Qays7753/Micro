@@ -835,7 +835,11 @@
       "nbLoc": 391,
       "band": "NORMAL"
     },
-    "apps/prototype-web/worker/domain/marketQuery.ts": {
+    "apps/prototype-web/worker/domain/marketEditorDraft.ts": {
+      "nbLoc": 504,
+      "band": "WATCH"
+    },
+  "apps/prototype-web/worker/domain/marketQuery.ts": {
       "nbLoc": 639,
       "band": "WATCH"
     },
@@ -1124,7 +1128,19 @@
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx": {
-      "nbLoc": 409,
+      "nbLoc": 422,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/marketEditorState.ts": {
+      "nbLoc": 402,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/market/strings/keys.ts": {
+      "nbLoc": 400,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketEditor.tsx": {
+      "nbLoc": 448,
       "band": "WATCH"
     }
   }

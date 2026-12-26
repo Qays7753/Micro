@@ -37,6 +37,7 @@ import {
   EditorUnavailableView,
 } from "./marketEditorPreview";
 import { stepOfField } from "./marketEditorMessages";
+import { MarketEditorApiError } from "@/application/market";
 import { EditorGuestGate, EditorProfileSheet } from "./marketEditorProfile";
 import { EditorExitSheets, s8Duplicate, s8Limit, type S8SheetState } from "./marketEditorSheets";
 import { useMarketEditorState, type SubmitOutcome } from "./marketEditorState";
@@ -65,6 +66,10 @@ export default function MarketEditor() {
   const [publishDone, setPublishDone] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
+  /* سوق-10 (المرحلة 1-ب): إعلان فشل الفعل فوق شريط الأزرار — يظهر عند فشل
+   * الحفظ/الإرسال غير الخدمي (400 أخطاء حقول تحت الحقول لا هنا) ويُمسح
+   * عند كل محاولة جديدة. */
+  const [actionNotice, setActionNotice] = useState<"save-failed" | "publish-failed" | "offline" | null>(null);
   const guardArmed = useRef(false);
   const dirtyRef = useRef(false);
   dirtyRef.current = editor.dirty;
@@ -135,6 +140,13 @@ export default function MarketEditor() {
     guardArmed.current = true;
     window.history.pushState({ marketEditorGuard: true }, "");
     const onPop = () => {
+      /* سوق-3/2.1.12 (تصليح محطة CI): رجوعٌ وصل لأثر الحارس نفسه ليس
+       * رجوع المستخدم — إنما ورقة داخل المحرر استهلكت أثر تاريخها عند
+       * إغلاقها البرمجي (الرجوع المؤجل في MarketSheet يسقط على أثرنا)،
+       * ففتح حوار «لديك تغييرات لم تُحفظ.» بعده يجعل حفظ أي ورقة (شريحة
+       * أو خيار) يفجّر الحوار فور إغلاقها. رجوع المستخدم الحقيقي يعبر
+       * أثر الحارس إلى ما تحته — وحده يفتح الحوار. */
+      if (window.history.state?.marketEditorGuard === true) return;
       if (dirtyRef.current && !exitOpen) {
         window.history.pushState({ marketEditorGuard: true }, "");
         setExitOpen(true);
@@ -154,12 +166,20 @@ export default function MarketEditor() {
       return;
     }
     setErrors([]);
+    setActionNotice(null);
     setSaving(true);
     try {
       await editor.saveDraft();
       editor.setStep(current => (current === 4 ? 4 : ((current + 1) as 1 | 2 | 3 | 4)));
-    } catch {
-      /* فشل الحفظ: يبقى في الخطوة نفسها — الاتصال أو الخادم؛ يعيد المحاولة. */
+    } catch (error) {
+      /* سوق-10: فشل الحفظ لم يعد صامتاً ولا ينتقل — 400 أخطاء حقول تحت
+       * الحقول، وغيره إعلان فوق شريط الأزرار (الانقطاع نصه الخاص). */
+      if (error instanceof MarketEditorApiError && error.status === 400) {
+        setErrors(error.errors);
+        requestScrollToFirstError();
+      } else {
+        setActionNotice(!navigator.onLine ? "offline" : "save-failed");
+      }
     } finally {
       setSaving(false);
     }
@@ -173,11 +193,21 @@ export default function MarketEditor() {
     }, 0);
   };
 
-  /* «احفظ كمسودة»: بلا تحقق (✓ ثم الإغلاق إلى مساحة المورد). */
+  /* «احفظ كمسودة»: بلا تحقق (✓ ثم الإغلاق إلى مساحة المورد) — سوق-10:
+   * الفشل يُعلن ولا يُغلق المحرر ولا يُنتقل (كان بلا catch أصلاً). */
   const saveDraftAndClose = async () => {
+    setActionNotice(null);
     setSaving(true);
     try {
       await editor.saveDraft();
+    } catch (error) {
+      if (error instanceof MarketEditorApiError && error.status === 400) {
+        setErrors(error.errors);
+        requestScrollToFirstError();
+      } else {
+        setActionNotice(!navigator.onLine ? "offline" : "save-failed");
+      }
+      return;
     } finally {
       setSaving(false);
     }
@@ -211,6 +241,7 @@ export default function MarketEditor() {
       return;
     }
     setSaving(true);
+    setActionNotice(null);
     const outcome: SubmitOutcome = await editor.publish();
     setSaving(false);
     if (outcome.kind === "ok") {
@@ -218,12 +249,21 @@ export default function MarketEditor() {
       /* الموجة 5 (أمر wave-5.md الخطوة 4): الإغلاق إلى S-01 على تبويب الحالة
        * الجديدة — الموثوق «منشورة» وغيره «قيد المراجعة». */
       window.setTimeout(() => navigate(`/market/vendor?tab=${trusted ? "published" : "review"}`), 600);
+    } else if (outcome.kind === "validation") {
+      /* سوق-10: رد 400 عند الإرسال — أخطاء الحقول تحت الحقول والانتقال إلى
+       * خطوة أولها (كما نقص خطوة سابقة في S-06). */
+      setErrors(outcome.errors);
+      editor.setStep(stepOfField(outcome.errors[0]?.field ?? "title"));
+      requestScrollToFirstError();
     } else if (outcome.kind === "duplicate") {
       setS8(s8Duplicate(outcome.title, outcome.id));
     } else if (outcome.kind === "limit") {
       setS8(s8Limit(profile?.activeListings ?? 0));
     } else if (outcome.kind === "unavailable") {
       setUnavailable(true);
+    } else if (outcome.kind === "failed" || outcome.kind === "offline") {
+      /* سوق-10: الفشل والانقطاع يُعلنان فوق شريط الأزرار — لا صمت. */
+      setActionNotice(outcome.kind === "offline" ? "offline" : "publish-failed");
     }
   };
 
@@ -321,9 +361,9 @@ export default function MarketEditor() {
             errors={errors}
             photos={editor.photos}
             onPickFiles={files => void editor.pickFiles(files)}
-            onRetryPhoto={fileName => void editor.retryPhoto(fileName)}
-            onRemovePhoto={fileName => void editor.removePhoto(fileName)}
-            onMovePhoto={(fileName, direction) => void editor.movePhoto(fileName, direction)}
+            onRetryPhoto={tileId => void editor.retryPhoto(tileId)}
+            onRemovePhoto={tileId => void editor.removePhoto(tileId)}
+            onMovePhoto={(tileId, direction) => void editor.movePhoto(tileId, direction)}
             categories={categories}
           />
         ) : null}
@@ -346,6 +386,21 @@ export default function MarketEditor() {
       </div>
 
       <footer className="market-editor__actions">
+        {actionNotice !== null ? (
+          /* سوق-10: إعلان فشل الفعل فوق شريط الأزرار — role="alert" من
+           * Notice بنبرة الخطأ (R10-B4/F-017). */
+          <Notice
+            tone="error"
+            className="market-editor__action-notice"
+            data-testid="market-editor-action-notice"
+          >
+            {actionNotice === "offline"
+              ? t("mk.ed.offline_banner")
+              : actionNotice === "save-failed"
+                ? t("mk.ed.save_failed")
+                : t("mk.ed.publish_failed")}
+          </Notice>
+        ) : null}
         <button
           type="button"
           className="market-editor__save-draft"
