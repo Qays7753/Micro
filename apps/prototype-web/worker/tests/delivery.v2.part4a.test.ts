@@ -425,7 +425,13 @@ describe("ديليفري v2 — الجزء 4أ: الدفعة الثانية", ()
       `/api/delivery-v2/bookings/${booking.bookingId}/proposal-answer`,
       { decision: "accept" },
     );
-    expect(answeredAgain.status).toBe(404);
+    /* تحديث موثّق (M-19/M-37، أمر 26/12/2026): الرد صار داخل قفل الحجز —
+     * الرد الثاني (متوازياً أو بعده) يرى الاقتراح مُجاباً فيأخذ 409
+     * already_answered بعقد SYS-72 نفسه، لا 404 «لا اقتراح» — عقد السباق
+     * الموثق في 3.3 هو الأقدم والأشمل، وتغييره تغيير سلوك غير مطلوب. */
+    expect(answeredAgain.status).toBe(409);
+    const answeredAgainBody = (await answeredAgain.json()) as { error: { code: string } };
+    expect(answeredAgainBody.error.code).toBe("already_answered");
     /* §12.2/12.3: وصل للسائق «اقترح {الطرف} تغيير السعر» ووصل للمشروع الرد. */
     const driverNotes = await notificationsOf(driverCookie);
     expect(driverNotes.some(n => n.type === "dv2_d_proposal_received")).toBe(true);

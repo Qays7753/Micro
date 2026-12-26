@@ -330,21 +330,61 @@ function requireGovernorate(point: BookingDraftRoutePoint, field: string): void 
   }
 }
 
+/** M-39 (أمر حماية البيانات والتوصيل 26/12/2026): نافذة وقت الوصول
+ * الواحدة على الخادم — تُستخدم في الإرسال والتعديل وإنشاء الاقتراح
+ * (وقبوله): كل القيم أعداد صحيحة، والبداية بعد الآن (كانت النهاية وحدها
+ * تفحص فمرّ حجز بدايته ماضية أو صفر ثم أنهته المهمة المجدولة)، والنهاية
+ * بعد البداية بساعة على الأقل (الحد القائم)، والجاهزية والجلب قبل نهاية
+ * الوصول. كل وقت غير صالح يعطي 400 باسم الحقل. */
+export function requireArrivalWindow(input: {
+  readyFrom: number | null;
+  arrivalStart: number;
+  arrivalEnd: number;
+  pickupAt?: number | null;
+  now: number;
+}): void {
+  if (!Number.isSafeInteger(input.arrivalStart) || !Number.isSafeInteger(input.arrivalEnd)) {
+    throw new HttpError(400, "bad_request", { field: "arrivalWindow", reason: "not_integers" });
+  }
+  if (input.readyFrom !== null && !Number.isSafeInteger(input.readyFrom)) {
+    throw new HttpError(400, "bad_request", { field: "readyFrom", reason: "not_integer" });
+  }
+  if (input.pickupAt !== undefined && input.pickupAt !== null && !Number.isSafeInteger(input.pickupAt)) {
+    throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "not_integer" });
+  }
+  /* البداية بعد الآن — مضت البداية (أو صفر) مرفوض. */
+  if (input.arrivalStart <= input.now) {
+    throw new HttpError(400, "bad_request", { field: "arrivalStart", reason: "past" });
+  }
+  if (input.arrivalEnd <= input.arrivalStart) {
+    throw new HttpError(400, "bad_request", { field: "arrivalWindow", reason: "end_after_start" });
+  }
+  /* الحد القائم: ساعة على الأقل بين البداية والنهاية. */
+  if (input.arrivalEnd - input.arrivalStart < 60 * 60 * 1000) {
+    throw new HttpError(400, "bad_request", { field: "arrivalWindow", reason: "hour_minimum" });
+  }
+  /* الجاهزية والجلب قبل نهاية الوصول. */
+  if (input.readyFrom !== null && input.readyFrom >= input.arrivalEnd) {
+    throw new HttpError(400, "bad_request", { field: "readyFrom", reason: "before_arrival_end" });
+  }
+  if (input.pickupAt !== undefined && input.pickupAt !== null && input.pickupAt > input.arrivalEnd) {
+    throw new HttpError(400, "bad_request", { field: "pickupAt", reason: "outside_ready_to_arrival" });
+  }
+}
+
 function validateDraft(draft: BookingDraft, now: number): void {
   if (!BOOKING_NEEDS.includes(draft.needType)) {
     throw new HttpError(400, "bad_request", { field: "needType" });
   }
   if (draft.needType === "full_day") {
     requireGovernorate(draft.from, "from");
-    if (draft.arrivalStart >= draft.arrivalEnd) {
-      throw new HttpError(400, "bad_request", { field: "arrivalWindow", reason: "end_after_start" });
-    }
-    if (draft.arrivalEnd - draft.arrivalStart < 60 * 60 * 1000) {
-      throw new HttpError(400, "bad_request", { field: "arrivalWindow", reason: "hour_minimum" });
-    }
-    if (draft.arrivalEnd <= now) {
-      throw new HttpError(400, "bad_request", { field: "arrivalEnd", reason: "past" });
-    }
+    /* M-39: النافذة الموحدة (بما فيها بداية بعد الآن وجاهزية قبل النهاية). */
+    requireArrivalWindow({
+      readyFrom: draft.readyFrom,
+      arrivalStart: draft.arrivalStart,
+      arrivalEnd: draft.arrivalEnd,
+      now,
+    });
     return;
   }
   requireGovernorate(draft.from, "from");
@@ -358,15 +398,14 @@ function validateDraft(draft: BookingDraft, now: number): void {
   if (!/^\d{9,15}$/.test(draft.contactPerson.phone)) {
     throw new HttpError(400, "bad_request", { field: "contactPerson.phone" });
   }
-  if (draft.readyFrom >= draft.arrivalEnd) {
-    throw new HttpError(400, "bad_request", { field: "readyFrom", reason: "before_arrival_end" });
-  }
-  if (draft.arrivalEnd <= now) {
-    throw new HttpError(400, "bad_request", { field: "arrivalEnd", reason: "past" });
-  }
-  if (draft.arrivalEnd - draft.arrivalStart < 60 * 60 * 1000) {
-    throw new HttpError(400, "bad_request", { field: "arrivalWindow", reason: "hour_minimum" });
-  }
+  /* M-39: النافذة الموحدة — البداية بعد الآن والساعة الدنيا والجاهزية
+   * قبل النهاية (كانت البداية الماضية أو الصفر تمر وتُنهيها المهمة). */
+  requireArrivalWindow({
+    readyFrom: draft.readyFrom,
+    arrivalStart: draft.arrivalStart,
+    arrivalEnd: draft.arrivalEnd,
+    now,
+  });
   if (draft.notes !== null && draft.notes.length > 300) {
     throw new HttpError(400, "bad_request", { field: "notes" });
   }

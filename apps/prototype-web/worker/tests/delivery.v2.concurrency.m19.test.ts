@@ -179,9 +179,11 @@ function draftPayload(now: number, overrides: Record<string, unknown> = {}): Rec
     from: { governorate: "عمان", area: "ماركا", description: "قرب الجسر" },
     to: { governorate: "الزرقاء", area: "وسط البلد", description: "عمارة 5" },
     contactPerson: { name: "سامر السباق", phone: "962790123456" },
+    /* M-39 (أمر 26/12/2026): بداية الوصول بعد الآن — النافذة الموحدة
+     * ترفض البداية الماضية/الحاضرة عند الإرسال. */
     readyFrom: now,
-    arrivalStart: now,
-    arrivalEnd: now + 5 * HOUR,
+    arrivalStart: now + 2 * HOUR,
+    arrivalEnd: now + 6 * HOUR,
     load: { loadClass: "small", weightBand: "under_10kg", pieceCount: 2, description: null },
     cod: null,
     notes: null,

@@ -17,7 +17,7 @@
 import { newId, rowNumber, rowString, withDbTransaction, type Db } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { randomToken } from "../../crypto.ts";
-import { bookingEvent } from "./bookingDraft.ts";
+import { bookingEvent, requireArrivalWindow } from "./bookingDraft.ts";
 import { loadExecutionBooking, withLockedBooking, type ExecutionBookingRow } from "./executionSheets.ts";
 import { findOwnProject } from "./projects.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
@@ -199,6 +199,18 @@ return withDbTransaction(db, async tx => {
     if (!hasPrice && !hasSchedule) {
       throw new HttpError(400, "bad_request", { field: "proposal", reason: "one_change_required" });
     }
+    if (hasSchedule) {
+      /* M-39 (أمر 26/12/2026): نافذة الوقت الموحدة هنا أيضاً — اقتراح موعد
+       * بدايته ماضية أو نافذته أقل من ساعة أو جلبه بعد النهاية يُرفض
+       * باسم الحقل (كان يقبل ثم تنهيه المهمة المجدولة بعد دقائق). */
+      requireArrivalWindow({
+        readyFrom: null,
+        arrivalStart: input.arrivalStart as number,
+        arrivalEnd: input.arrivalEnd as number,
+        pickupAt: typeof input.pickupAt === "number" ? input.pickupAt : null,
+        now,
+      });
+    }
     if (hasPrice) {
       const fare = Number(input.fareMinor);
       if (!Number.isInteger(fare) || fare <= 0 || fare > settings.maxFareMinor) {
@@ -306,6 +318,20 @@ export async function answerProposal(
           message: "لا يمكن الرد على الاقتراح — الحجز تغيّر (سُلِّم أو أُغلق). راجع حالته الآن.",
         });
       }
+      /* SYS-72 (أمر ما قبل الإطلاق 3.3) تحت قفل M-19: ردٌّ سبق هذا الردّ —
+       * الاقتراح مُجاب لا مفقود؛ 409 already_answered بلا أثر مكرر. */
+      const answeredRow = await tx
+        .prepare(
+          "SELECT id FROM delivery_proposal WHERE booking_id = ? AND status != 'open' ORDER BY answered_at DESC NULLS LAST, created_at DESC LIMIT 1",
+        )
+        .bind(bookingId)
+        .first<Record<string, unknown>>();
+      if (answeredRow !== null) {
+        throw new HttpError(409, "already_answered", {
+          bookingId,
+          proposalId: rowString(answeredRow, "id"),
+        });
+      }
       throw new HttpError(404, "not_found", { reason: "no_open_proposal" });
     }
     /* M-37: الرد على اقتراح سعر أو موعد مسموح فقط في الحالات المسموحة
@@ -319,6 +345,19 @@ export async function answerProposal(
         reason: "proposal_states",
         status: booking.status,
         message: "لا يمكن الرد على الاقتراح — الحجز تغيّر (سُلِّم أو أُغلق). راجع حالته الآن.",
+      });
+    }
+
+    /* M-39 (أمر 26/12/2026): قبول اقتراح موعد مضى وقته → 409 والحجز لا
+     * يتغير (كان يُقبل فيصير الحجز «لم يكتمل» بعد دقائق بالمهمة المجدولة). */
+    if (
+      decision === "accept" &&
+      proposal.proposedArrivalStart !== null &&
+      proposal.proposedArrivalStart <= now
+    ) {
+      throw new HttpError(409, "window_closed", {
+        reason: "arrival_window_passed",
+        message: "مضى وقت موعد الاقتراح — راجع الحجز وأعد الاقتراح بوقت قادم.",
       });
     }
 
