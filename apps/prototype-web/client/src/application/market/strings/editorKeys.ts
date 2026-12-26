@@ -211,6 +211,7 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.publish_edit_save",
   "mk.ed.publish_edit_send",
   "mk.ed.publish_offline",
+  "mk.ed.terms_updated", // «تحدّثت شروط السوق. وافق عليها لتنشر.» — سوق-24
   "mk.ed.offline_banner",
   "mk.ed.unavailable",
   "mk.ed.unavailable_back",

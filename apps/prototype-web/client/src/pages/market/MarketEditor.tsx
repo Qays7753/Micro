@@ -110,7 +110,15 @@ export default function MarketEditor() {
   useEffect(() => {
     if (profile === null) return;
     if (profile.vendor === null && !editMode) setProfileSheet(true);
-    else if (profile.activeListings >= profile.activeListingsLimit) {
+    /* سوق-24 (أمر market-part1): مورد بإصدار شروط قديم والإعلان جديد —
+     * ورقة S-03 للموافقة (تعديل المنشور أو إيقافه لا يفتحها). */
+    else if (
+      !editMode &&
+      profile.vendor !== null &&
+      profile.vendor.termsVersion !== profile.terms.version
+    ) {
+      setProfileSheet(true);
+    } else if (profile.activeListings >= profile.activeListingsLimit) {
       setS8({
         open: true,
         kind: "limit",
@@ -259,6 +267,9 @@ export default function MarketEditor() {
       setS8(s8Duplicate(outcome.title, outcome.id));
     } else if (outcome.kind === "limit") {
       setS8(s8Limit(profile?.activeListings ?? 0));
+    } else if (outcome.kind === "terms") {
+      /* سوق-24: إصدار الشروط تغيّر — افتح ورقة الموافقة. */
+      setProfileSheet(true);
     } else if (outcome.kind === "unavailable") {
       setUnavailable(true);
     } else if (outcome.kind === "failed" || outcome.kind === "offline") {
@@ -357,6 +368,17 @@ export default function MarketEditor() {
       {editor.offline ? (
         <Notice tone="info" className="market-editor__offline">
           {t("mk.ed.offline_banner")}
+        </Notice>
+      ) : null}
+      {/* سوق-24: شريط تحديث الشروط بجانب ورقة الموافقة. */}
+      {profile !== null && !editMode && profile.vendor !== null &&
+        profile.vendor.termsVersion !== profile.terms.version ? (
+        <Notice
+          tone="info"
+          className="market-editor__terms-note"
+          data-testid="market-editor-terms-banner"
+        >
+          {t("mk.ed.terms_updated")}
         </Notice>
       ) : null}
       {rejectionReason !== null && editor.step === 1 ? (

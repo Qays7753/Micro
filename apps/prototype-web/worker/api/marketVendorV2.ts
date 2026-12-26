@@ -49,6 +49,7 @@ import {
 import { attachListingMedia, removeListingMedia, reorderListingMedia } from "../domain/marketEditorMedia.ts";
 import { readListingDraft } from "../domain/marketEditorRead.ts";
 import { submitListingEditor } from "../domain/marketEditorSubmit.ts";
+import { MARKET_TERMS_VERSION } from "../domain/marketTerms.ts";
 import type { ListingEditorInput } from "../domain/marketEditorRules.ts";
 
 function db(ctx: RouteContext): Db {
@@ -199,6 +200,11 @@ export async function vendorListingCreateV2(
   );
   await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
+  /* سوق-24 (أمر market-part1): «أضف إعلاناً» بعد إصدار شروط جديد يطلب
+   * الموافقة أولاً (S-03) — تعديل المنشور أو إيقافه لا يمنعان. */
+  if (vendor.row.termsVersion !== MARKET_TERMS_VERSION) {
+    throw new HttpError(409, "terms_outdated", { reason: "terms_outdated" });
+  }
   const input = (await readJsonBody(ctx.request)) as ListingEditorInput;
   /* سوق-11 (أمر المرحلة 1-ب): أخطاء النطاق هنا أيضاً — كان إنشاء المسودة
    * بلا try/translateDomainError فخطأ القيم الخاطئة يصل العامل نفسه 500

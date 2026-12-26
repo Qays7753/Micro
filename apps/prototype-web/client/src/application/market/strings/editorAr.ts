@@ -211,6 +211,8 @@ export const MK_STRINGS_AR_EDITOR: Record<MkEditorStringKey, string> = {
   "mk.ed.publish_edit_save": "احفظ التعديل",
   "mk.ed.publish_edit_send": "أرسل التعديل",
   "mk.ed.publish_offline": "يحتاج اتصالاً بالإنترنت.",
+  // ─── سوق-24 (أمر market-part1): تحديث الشروط ───
+  "mk.ed.terms_updated": "تحدّثت شروط السوق. وافق عليها لتنشر.",
   "mk.ed.offline_banner": "أنت غير متصل. نحفظ إعلانك على هذا الجهاز، ونرفعه عند عودة الاتصال.",
   "mk.ed.unavailable": "لم يعد هذا الإعلان متاحاً للتعديل.",
   "mk.ed.unavailable_back": "ارجع إلى إعلاناتي",

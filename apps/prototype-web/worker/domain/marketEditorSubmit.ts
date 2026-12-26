@@ -18,6 +18,8 @@ import type { Db } from "../db/db.ts";
 import { normalizeArabicText } from "./marketText.ts";
 import { validateListingForSubmit, type FieldError } from "./marketEditorRules.ts";
 import { readActiveListingsLimit, type VendorProfileRow } from "./marketVendorProfile.ts";
+import { MARKET_TERMS_VERSION } from "./marketTerms.ts";
+import { HttpError } from "../http.ts";
 import {
   assertNotAdminSuspended,
   FULL_COLUMNS,
@@ -88,6 +90,12 @@ export async function submitListingEditor(
 ): Promise<SubmitOutcome> {
   const row = await requireOwnListing(db, vendor.id, listingId);
   assertNotAdminSuspended(row);
+  /* سوق-24 (أمر market-part1): إصدار شروط جديد بعد آخر موافقة — إرسال
+   * إعلان لم يُنشر قط يطلب الموافقة أولاً (S-03)؛ تعديل المنشور (مراجعة
+   * نسخته) أو إيقافه لا يمنعان — الإنشاء يُفحص في api/ عند POST. */
+  if (row.published_at === null && vendor.termsVersion !== MARKET_TERMS_VERSION) {
+    throw new HttpError(409, "terms_outdated", { reason: "terms_outdated" });
+  }
   const galleryRows = await db
     .prepare("SELECT media_id, sort FROM mk_listing_media WHERE listing_id = ? ORDER BY sort ASC")
     .bind(listingId)
