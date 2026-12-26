@@ -781,6 +781,22 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
   });
 });
 
+describe("#28 (المرحلة 2-أ) — المصروف: توصيل غير صالح يوقف الحفظ", () => {
+  it("مصروف بتوصيل غير صالح ← E-AMOUNT ولا يُرسل طلب", async () => {
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    fireEvent.click(screen.getByTestId("manage-expense-category-gas"));
+    fireEvent.change(screen.getByTestId("manage-expense-delivery"), { target: { value: "1.2.3" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(expenseApi).not.toHaveBeenCalled();
+    expect(correctApi).not.toHaveBeenCalled();
+    /* القيم المكتوبة باقية (لا تُمسح). */
+    expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("12.500");
+  });
+});
+
 describe("#50 (المرحلة 2-أ) — بعد التعديل تظهر العملية الجديدة لا الأصل الملغى", () => {
   /* القبول: لكل نموذج من الخمسة: بعد الحفظ تظهر القيمة الجديدة غير
    * ملغاة (صفحة تفاصيل العملية الجديدة)، والرجوع لا يعيد نموذج التعديل

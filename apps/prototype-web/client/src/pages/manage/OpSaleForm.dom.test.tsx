@@ -402,6 +402,66 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
   });
 
+  it("#28 (المرحلة 2-أ): «المزيد» بتوصيل وملاحظة وتاريخ وتتبع ثم إغلاقه واحفظ — كلها محفوظة", async () => {
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    /* افتح «المزيد» واكتب توصيلاً وملاحظة وتاريخ تسجيل والمس مفتاح التتبع. */
+    fireEvent.click(screen.getByTestId("manage-sale-show-more"));
+    fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "2.500" } });
+    const trackInput = screen
+      .getAllByRole("checkbox")
+      .find(input => (input as HTMLInputElement).checked === false) as HTMLInputElement;
+    fireEvent.click(trackInput);
+    const noteInput = screen.getByTestId("manage-sale-note");
+    fireEvent.change(noteInput, { target: { value: "ملاحظة الطلب" } });
+    const registeredInput = screen
+      .getByTestId("manage-sale-registered")
+      .querySelector("input")!;
+    fireEvent.change(registeredInput, { target: { value: "2026-11-20" } });
+    /* أغلق «المزيد» ثم احفظ — القيم المكتوبة تُرسل لا تُرمى. سؤال الفلوس
+     * «لا» حتى يكون الحفظ وحده (الكامل بدون تسليم = دفعة مقدمة، ليست
+     * محل هذا البند). */
+    fireEvent.click(screen.getByTestId("manage-sale-show-more"));
+    expect(screen.queryByTestId("manage-sale-delivery")).toBeNull();
+    fireEvent.click(screen.getByTestId("manage-sale-money-none"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_only"]));
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
+    expect(createApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tracked: true,
+        registeredOn: "2026-11-20",
+        note: "ملاحظة الطلب",
+      }),
+    );
+    /* التوصيل حركة مستقلة بعد الإنشاء — بقييمة المكتوبة. */
+    await waitFor(() =>
+      expect(deliveryCostApi).toHaveBeenCalledWith(
+        expect.objectContaining({ saleId: "sale-1", amountFils: 2_500 }),
+      ),
+    );
+    expect(prepayApi).not.toHaveBeenCalled();
+    expect(deliverApi).not.toHaveBeenCalled();
+  });
+
+  it("#28 (المرحلة 2-أ): توصيل غير صالح ← E-AMOUNT ووقف الحفظ — لا طلب ولا حركة", async () => {
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.click(screen.getByTestId("manage-sale-show-more"));
+    fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "1.2.3" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_only"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-AMOUNT"])).toBeTruthy());
+    expect(createApi).not.toHaveBeenCalled();
+    expect(deliveryCostApi).not.toHaveBeenCalled();
+    expect(deliverApi).not.toHaveBeenCalled();
+    expect(prepayApi).not.toHaveBeenCalled();
+  });
+
   it("T56: انقطاع الشبكة عند الحفظ — E-OFFLINE ولا يُكتب شيء", async () => {
     createApi.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<OpSalePage />);

@@ -400,6 +400,12 @@ export default function OpSalePage() {
       setFieldError(apiLines === null ? t("E-QTY") : t("E-NO-LINES"));
       return;
     }
+    /* #28 (المرحلة 2-أ): مبلغ توصيل غير صالح = E-AMOUNT ووقف الحفظ قبل
+     * أي إنشاء — لا طلب ولا حركة (القيمة المكتوبة لا تُرمى بصمت). */
+    if (deliveryText.length > 0 && parseJodInputToFils(deliveryText) === null) {
+      setFieldError(t("E-AMOUNT"));
+      return;
+    }
     setBusy(true);
     setFieldError(null);
     setFormError(null);
@@ -425,16 +431,18 @@ export default function OpSalePage() {
         return;
       }
 
-      /* الإنشاء — البنود والسعر والتاريخ والاسم والتتبع والملاحظة. */
+      /* #28 (المرحلة 2-أ): الإرسال حسب القيمة المكتوبة لا حسب showMore —
+       * إغلاق «المزيد» بعد الكتابة لا يرمي ما كُتب؛ وtracked يُرسل إذا لمس
+       * المستخدم المفتاح (trackTouched) لا بمجرد فتح اللوحة. */
       const created = await createSale({
         requestId: requestIds.current.sale,
         lines: apiLines,
         plannedDeliveryOn: plannedDate,
         ...(hasPrice ? { finalPriceFils: effectivePriceFils ?? undefined } : {}),
         ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
-        ...(showMore ? { tracked: trackToggle } : {}),
-        ...(showMore && registeredText.length > 0 ? { registeredOn: registeredText } : {}),
-        ...(showMore && noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
+        ...(trackTouched ? { tracked: trackToggle } : {}),
+        ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
+        ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
       });
       const saleId = String(created.result.data?.saleId ?? "");
       if (saleId.length === 0) throw new Error("no sale id");
@@ -483,8 +491,9 @@ export default function OpSalePage() {
         }
       }
 
-      /* التوصيل إن وُجد (Q8) — من الصندوق أو المال الشخصي. */
-      if (showMore && deliveryText.length > 0) {
+      /* التوصيل إن وُجد (Q8) — من الصندوق أو المال الشخصي (#28: بالقيمة
+       * المكتوبة لا بشرط showMore). */
+      if (deliveryText.length > 0) {
         const deliveryFils = parseJodInputToFils(deliveryText);
         if (deliveryFils !== null && deliveryFils > 0) {
           await addSaleDeliveryCost({

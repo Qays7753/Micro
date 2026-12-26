@@ -198,6 +198,12 @@ export default function OpExpensePage() {
       setFormError(t("E-AMOUNT"));
       return;
     }
+    /* #28 (المرحلة 2-أ): مبلغ توصيل غير صالح = E-AMOUNT ووقف الحفظ —
+     * لا يُرسل طلب ولا تُرمى القيمة بصمت. */
+    if (deliveryText.length > 0 && parseJodInputToFils(deliveryText) === null) {
+      setFormError(t("E-AMOUNT"));
+      return;
+    }
     if (category === null) {
       setFormError(t("f.category"));
       return;
