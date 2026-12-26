@@ -170,3 +170,54 @@ describe("foundation: private media authorization", () => {
     expect(row).toBeNull();
   });
 });
+
+describe("M-44 — صور الإعلان الظاهر كله عامة", () => {
+  it("يحتاج تأكيداً معروض؛ وإعلانان أحدهما موقوف تبقى الصورة عامة؛ ولا 404 إلا حين لا يبقى ظاهر", async () => {
+    const owner = await signInAs(worker, { sub: "sub-media-44", email: "media44@example.test" });
+    const mediaId = await uploadPng(owner.cookieHeader, "market_listing_media");
+    const db = await rawDb(worker);
+    const identityRow = await db
+      .prepare("SELECT id FROM network_identity WHERE email = 'media44@example.test'")
+      .first<{ id: string }>();
+    const now = Date.now();
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) VALUES ('vnd_media44', ?, 'مورد 44', 'shop', 't1', 'none', 'new', ?, ?)",
+      )
+      .bind(identityRow!.id, now, now)
+      .run();
+    /* إعلانان مرتبطان بالصورة نفسها: أحدهما موقوف المورد والآخر يحتاج تأكيداً. */
+    for (const [id, status] of [
+      ["lst_m44_paused", "paused"],
+      ["lst_m44_needs", "needs_confirm"],
+    ] as const) {
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, created_at, updated_at) " +
+            "VALUES (?, 'vnd_media44', ?, ?, 1, ?, 'fixed', '1.000', 'حبة', ?, ?)",
+        )
+        .bind(id, `إعلان ${id}`, `إعلان ${id}`, status, now, now)
+        .run();
+      await db
+        .prepare("INSERT INTO mk_listing_media (listing_id, media_id, sort, kind) VALUES (?, ?, 0, 'cover')")
+        .bind(id, mediaId)
+        .run();
+    }
+    /* يحتاج تأكيداً معروض للناس — الصورة عامة (كانت 404 لأن أول إعلان
+     * مرتبط كان paused). */
+    const asGuest = await apiGet(worker, null, `/api/media/${mediaId}`);
+    expect(asGuest.status).toBe(200);
+    /* حين لا يبقى أي إعلان ظاهر — 404. */
+    await db.prepare("UPDATE mk_listing SET status = 'paused' WHERE id = 'lst_m44_needs'").run();
+    const asGuestHidden = await apiGet(worker, null, `/api/media/${mediaId}`);
+    expect(asGuestHidden.status).toBe(404);
+    /* وعودته يعيدها عامة. */
+    await db.prepare("UPDATE mk_listing SET status = 'needs_confirm' WHERE id = 'lst_m44_needs'").run();
+    const asGuestAgain = await apiGet(worker, null, `/api/media/${mediaId}`);
+    expect(asGuestAgain.status).toBe(200);
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing_media WHERE media_id = ?").bind(mediaId).run();
+    await db.prepare("DELETE FROM mk_listing WHERE id IN ('lst_m44_paused', 'lst_m44_needs')").run();
+    await db.prepare("DELETE FROM mk_vendor WHERE id = 'vnd_media44'").run();
+  });
+});
