@@ -2,7 +2,7 @@
   "id": "DOC-050",
   "title": "أمر المالك 26/12/2026 (المرحلة 2-ب «المطابقة وصحة التسليم»): #44 و#1 و#43 و#34 و#20 و#8 و#35 و#41 و#16 و#3 مع #40 مع #2 على fix/phase2-b-reconcile — PR واحد بلا دمج",
   "type": "FEATURE",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "priority": "P1",
   "stage": "phase2-b-reconcile-20261226",
   "classification": "BUILD_AFTER_EVIDENCE",
@@ -57,9 +57,13 @@
     "docs/manage-v2/micro-manage-spec-final.md",
     "docs/manage-v2/micro-manage-ux-final.md"
   ],
-  "evidence": ["docs/system/orders/phase2-b-reconcile-2026-12-26.md"],
+  "evidence": [
+    "docs/system/orders/phase2-b-reconcile-2026-12-26.md"
+  ],
   "dependencies": [],
-  "related_items": ["DOC-049"],
+  "related_items": [
+    "DOC-049"
+  ],
   "merge_sha": "",
   "verified_on_main_sha": "",
   "updated_at": "2026-12-27",
@@ -70,7 +74,14 @@
     "#16: اختبار خادم لسطري رد مفتوحين ومسدَّد الأول.",
     "#3/#40/#2: اختبارات الخادم لكل حالات القبول + إعادة التسليم وتصحيح السعر في propertyStress."
   ],
-  "layers": ["worker", "client", "domain", "testing", "documentation", "operations-control"],
+  "layers": [
+    "worker",
+    "client",
+    "domain",
+    "testing",
+    "documentation",
+    "operations-control"
+  ],
   "status_history": [
     {
       "status": "CLAIMED",
@@ -83,8 +94,14 @@
       "changed_at": "2026-12-27",
       "actor": "zai-phase2b-reconcile-executor",
       "reason": "بدء التنفيذ بالترتيب المكتوب: #44 ثم #1 ثم #43 ثم #34 ثم #20 ثم #8 ثم #35 ثم #41 ثم #16 ثم #3 مع #40 مع #2 معاً."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-27",
+      "actor": "zai-phase2b-reconcile-executor",
+      "reason": "اكتمال البنود العشرة كلها (من #44 إلى #3+#40+#2 معاً) بcommit واختبار لكل بند والتقرير الختامي docs/system/reports/phase2-b-reconcile-26.md وPR واحد مفتوح بلا دمج؛ حدود ملفات الفحص المرتفعة موثقة في التقرير (خمسة مداخل راتش حجم بمرجع DOC-050 وأساس lint 2→3 ببروتوكول D-05 وتجديد خريطة الاختبارات)."
     }
   ],
   "migration_baseline": false,
-  "next_action": "تنفيذ البنود بالترتيب مع اختبار لكل بند يمس المال ورفع بعد كل بند؛ أي حاجة ترحيل أو اختلاف السبب الجذري = توثيق في التقرير وإكمال البنود التي لا تعتمد عليه (قرار المالك: لا تتوقف ولا تسأل)."
+  "next_action": "مراجعة Manus للـPR الواحد (بلا دمج — قرار المالك) وتقرير docs/system/reports/phase2-b-reconcile-26.md؛ البنود العشرة كلها منفّذة بcommit واختبار لكل بند، وCI على رأس الفرع."
 }
