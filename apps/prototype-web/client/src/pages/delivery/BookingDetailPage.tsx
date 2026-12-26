@@ -10,6 +10,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
+/* M-19: تمييز 409 (سباق الحجز) عن خطأ الاتصال العام. */
+import { ApiError } from "@/application/network";
 import { deliveryMoneyText, formatDeliveryMinor } from "@/components/delivery/Money";
 import { bookingEventLine } from "./bookingEventLog";
 import { formatLocalDateTime, formatTimestampTime } from "@/presentation/formatters";
@@ -210,7 +212,17 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
       await action();
       closeSheet();
       reload();
-    } catch {
+    } catch (error) {
+      /* M-19 (أمر 26/12/2026): فعل متزامن آخر غيّر الحجز قبل فعل المستخدم
+       * (استلم السائق/ألغى/أغلقت الإدارة…) — 409 يعيد تحميل الحجز ويعرض
+       * رسالة المراجعة لا خطأ الاتصال العام؛ المستخدم يرى رقم السائق
+       * ومبلغه بالمسار الموجود فيؤكده أو يعترض عليه. */
+      if (error instanceof ApiError && error.status === 409) {
+        closeSheet();
+        reload();
+        setSheetError(t("v2.conflict.reload"));
+        return;
+      }
       setSheetError(t("v2.error.title"));
     }
   };
@@ -235,10 +247,20 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
       projectId,
       mode,
       mode === "after_confirm" ? (cancelReasonKey ?? "other") : undefined,
-    ).then(() => {
-      setConfirmCancel(false);
-      reload();
-    });
+    )
+      .then(() => {
+        setConfirmCancel(false);
+        reload();
+      })
+      /* M-19: إلغاء متزامن مع فعل السائق — 409 يعيد تحميل الحجز ويعرض
+       * رسالة المراجعة (لا نجاح صامت ولا تجاهل). */
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 409) {
+          setConfirmCancel(false);
+          reload();
+          setSheetError(t("v2.conflict.reload"));
+        }
+      });
   };
 
   const buttonLabel: Record<string, string> = {

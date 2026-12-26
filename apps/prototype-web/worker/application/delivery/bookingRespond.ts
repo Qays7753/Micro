@@ -26,6 +26,7 @@ import { bookingEvent } from "./bookingDraft.ts";
 import { driverBookingTarget, notifyDeliveryV2 } from "./notifications.ts";
 import { applyReasonCountedOn, OWNER_CANCEL_REASONS, requireReasonKey } from "./executionRules.ts";
 import { dropOpenProposal } from "./proposals.ts";
+import { withLockedBooking } from "./executionSheets.ts";
 
 /* ─── أمر ما قبل الإطلاق 3.3 (SYS-71): انتقال حالة الحجز الذري ─────── */
 
@@ -565,51 +566,60 @@ export async function suspendProjectDelivery(
     .all<Record<string, unknown>>();
   for (const request of openRequests.results) {
     const bookingId = rowString(request, "id");
-    await db
-      .prepare(
-        "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'project_delivery_suspended', " +
-          "updated_at = ? WHERE id = ?",
-      )
-      .bind(now, bookingId)
-      .run();
-    await bookingEvent(
-      db,
-      bookingId,
-      "admin",
-      adminIdentityId,
-      "cancelled_by_project_suspension",
-      "status",
-      { reason: "project_delivery_suspended" },
-      now,
-    );
-    await notifyDeliveryV2(
-      db,
-      {
-        identityId: rowString(request, "requester_identity_id"),
-        type: "dv2_o_project_delivery_suspended",
-        targetPath: "/v2/directory",
-        payload: { bookingNo: rowNumber(request, "booking_no") },
-        idempotencyKey: `dv2_proj_suspend:${bookingId}`,
-      },
-      now,
-    );
-    const driverIdentityRow = await db
-      .prepare("SELECT identity_id FROM driver_profile WHERE id = ?")
-      .bind(rowString(request, "driver_profile_id"))
-      .first<Record<string, unknown>>();
-    if (driverIdentityRow !== null) {
+    /* M-19: معاملة واحدة لكل طلب (قفل الصف ثم إعادة فحص حالته) — إيقاف
+     * المشروع الجماعي يتخطّى ما تغيّرت حالته (قبله السائق مثلاً) بلا
+     * مسح أثر قبوله. */
+    await withLockedBooking(db, bookingId, async (tx, locked) => {
+      if (locked.status !== "awaiting_driver" && locked.status !== "awaiting_price_approval") {
+        return; /* تغيّرت حالته — تخطَّ (M-19) */
+      }
+      const updated = await tx
+        .prepare(
+          "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'project_delivery_suspended', " +
+            "updated_at = ? WHERE id = ? AND status IN ('awaiting_driver', 'awaiting_price_approval')",
+        )
+        .bind(now, bookingId)
+        .run();
+      if (Number(updated.meta.changes ?? 0) === 0) return; /* تغيّرت أثناء التنفيذ — بلا أثر */
+      await bookingEvent(
+        tx,
+        bookingId,
+        "admin",
+        adminIdentityId,
+        "cancelled_by_project_suspension",
+        "status",
+        { reason: "project_delivery_suspended" },
+        now,
+      );
       await notifyDeliveryV2(
-        db,
+        tx,
         {
-          identityId: rowString(driverIdentityRow, "identity_id"),
-          type: "dv2_d_request_cancelled_before_reply",
-          targetPath: driverBookingTarget(bookingId),
-          payload: { bookingNo: rowNumber(request, "booking_no"), reason: "project_delivery_suspended" },
-          idempotencyKey: `dv2_suspend_cancelled:${bookingId}`,
+          identityId: rowString(request, "requester_identity_id"),
+          type: "dv2_o_project_delivery_suspended",
+          targetPath: "/v2/directory",
+          payload: { bookingNo: rowNumber(request, "booking_no") },
+          idempotencyKey: `dv2_proj_suspend:${bookingId}`,
         },
         now,
       );
-    }
+      const driverIdentityRow = await tx
+        .prepare("SELECT identity_id FROM driver_profile WHERE id = ?")
+        .bind(rowString(request, "driver_profile_id"))
+        .first<Record<string, unknown>>();
+      if (driverIdentityRow !== null) {
+        await notifyDeliveryV2(
+          tx,
+          {
+            identityId: rowString(driverIdentityRow, "identity_id"),
+            type: "dv2_d_request_cancelled_before_reply",
+            targetPath: driverBookingTarget(bookingId),
+            payload: { bookingNo: rowNumber(request, "booking_no"), reason: "project_delivery_suspended" },
+            idempotencyKey: `dv2_suspend_cancelled:${bookingId}`,
+          },
+          now,
+        );
+      }
+    });
   }
   const ownerRow = await db
     .prepare("SELECT owner_identity_id FROM network_project WHERE id = ?")

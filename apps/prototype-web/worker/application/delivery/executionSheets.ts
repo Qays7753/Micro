@@ -23,7 +23,7 @@
  *    وحده يُحتسب عليه)، والصافي من الخادم بـBigInt حصراً.
  */
 
-import { rowNumber, rowString, type Db } from "../../db/db.ts";
+import { rowNumber, rowString, withDbTransaction, type Db } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import { bookingEvent } from "./bookingDraft.ts";
@@ -91,14 +91,24 @@ function minorOrNull(row: Record<string, unknown>, column: string): string | nul
   return value === null || value === undefined ? null : String(value);
 }
 
-/** حمل الحجز بأعمدة التنفيذ كاملة — الحمل الموحّد لأوراق 3ج كلها. */
-export async function loadExecutionBooking(db: Db, bookingId: string): Promise<ExecutionBookingRow> {
+/** حمل الحجز بأعمدة التنفيذ كاملة — الحمل الموحّد لأوراق 3ج كلها.
+ * M-19 (أمر حماية البيانات والتوصيل 26/12/2026): خيار القفل — الحمل داخل
+ * معاملة مفتوحة بـSELECT … FOR UPDATE OF b يقفل صف الحجز وحده (لا صفوف
+ * المشروع/السائق المضيفة في الوصلة) فتُعاد كل فحوص الحالة بعد القبل ثم
+ * تُكتب الكتابة داخل المعاملة نفسها — فعلان متزامنان على الحجز نفسه:
+ * الأول يكمل والثاني يرى الحالة الجديدة بعد القفل فيُرفض 409. */
+export async function loadExecutionBooking(
+  db: Db,
+  bookingId: string,
+  options: { forUpdate?: boolean } = {},
+): Promise<ExecutionBookingRow> {
   const row = await db
     .prepare(
       "SELECT b.*, p.name AS project_name, p.delivery_suspended_at, d.identity_id AS driver_identity_id, " +
         "d.v2_last_submitted_json AS driver_json " +
         "FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
-        "JOIN driver_profile d ON d.id = b.driver_profile_id WHERE b.id = ?",
+        "JOIN driver_profile d ON d.id = b.driver_profile_id WHERE b.id = ?" +
+        (options.forUpdate === true ? " FOR UPDATE OF b" : ""),
     )
     .bind(bookingId)
     .first<Record<string, unknown>>();
@@ -173,6 +183,20 @@ function requireDriverBooking(booking: ExecutionBookingRow, driverProfileId: str
   }
 }
 
+/** M-19 (أمر 26/12/2026): معاملة واحدة يقفل صف الحجز (FOR UPDATE OF b)
+ * ثم يعيد كل فحوص الحالة بعد القفل ثم يكتب — كل دوّ الأفعال المتزامنة
+ * على الحجز تمر من هنا فلا يسبق فحصٌ كتابةً بلا قفل. الجسم يستلم Db
+ * المعاملة بلا db الخارجي ولا batch داخله — انظر withDbTransaction).
+ * الدوال الموجودة (bookingEvent وnotifyDeliveryV2 وdropOpenProposal)
+ * تعمل عليها بلا تغيير. */
+export async function withLockedBooking<T>(
+  db: Db,
+  bookingId: string,
+  fn: (tx: Db, booking: ExecutionBookingRow) => Promise<T>,
+): Promise<T> {
+  return withDbTransaction(db, async tx => fn(tx, await loadExecutionBooking(tx, bookingId, { forUpdate: true })));
+}
+
 /* ─── D-10.1: «استلمت الغرض» (يوم كامل: «بدأت اليوم») ─────────────────── */
 
 export interface SheetResult {
@@ -187,60 +211,67 @@ export async function driverRecordPickup(
   occurredAt: number,
   now: number,
 ): Promise<SheetResult> {
-  const booking = await loadExecutionBooking(db, bookingId);
-  requireDriverBooking(booking, driverProfileId);
-  if (booking.pickupRecordedAt !== null) return { duplicate: true };
-  const afterNoShow = booking.status === "not_completed" && booking.notCompletedReason === "owner_no_show";
-  if (booking.status !== "confirmed" && !afterNoShow) {
-    throw new HttpError(409, "wrong_status", { status: booking.status });
-  }
-  if (afterNoShow) {
-    if (booking.noShowObjectedAt !== null || booking.noShowSettledAt !== null) {
+  /* M-19: القفل ثم الفحص ثم الكتابة داخل معاملة واحدة — استلام متزامن مع
+   * إلغاء: الأول يفوز والثاني يرى الحالة بعد القفل فيُرفض 409. */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    requireDriverBooking(booking, driverProfileId);
+    if (booking.pickupRecordedAt !== null) return { duplicate: true };
+    const afterNoShow = booking.status === "not_completed" && booking.notCompletedReason === "owner_no_show";
+    if (booking.status !== "confirmed" && !afterNoShow) {
       throw new HttpError(409, "wrong_status", { status: booking.status });
     }
-    if (
-      booking.noShowReportedAt === null ||
-      now >= booking.noShowReportedAt + NO_SHOW_OBJECTION_HOURS * HOUR_MS
-    ) {
-      throw new HttpError(409, "objection_window_closed", { reason: "no_show_settled" });
+    if (afterNoShow) {
+      if (booking.noShowObjectedAt !== null || booking.noShowSettledAt !== null) {
+        throw new HttpError(409, "wrong_status", { status: booking.status });
+      }
+      if (
+        booking.noShowReportedAt === null ||
+        now >= booking.noShowReportedAt + NO_SHOW_OBJECTION_HOURS * HOUR_MS
+      ) {
+        throw new HttpError(409, "objection_window_closed", { reason: "no_show_settled" });
+      }
     }
-  }
-  const deviceTime = requireDeviceTime(occurredAt, now);
-  const result = await db
-    .prepare(
-      "UPDATE delivery_booking SET pickup_recorded_at = ?, status = 'with_driver', updated_at = ? " +
-        "WHERE id = ? AND pickup_recorded_at IS NULL",
-    )
-    .bind(deviceTime, now, bookingId)
-    .run();
-  if (Number(result.meta.changes ?? 0) === 0) return { duplicate: true };
-  await bookingEvent(
-    db,
-    bookingId,
-    "driver",
-    booking.driverIdentityId,
-    "driver_picked_up",
-    "status",
-    { occurredAt: deviceTime, afterNoShow },
-    now,
-  );
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: booking.requesterIdentityId,
-      type: afterNoShow ? "dv2_o_pickup_after_no_show" : "dv2_o_pickup_recorded",
-      targetPath: `/v2/bookings/${bookingId}`,
-      payload: {
-        bookingNo: booking.bookingNo,
-        fullDay: booking.fullDay,
-        driver: booking.driverName,
-        project: booking.projectName,
+    const deviceTime = requireDeviceTime(occurredAt, now);
+    const result = await tx
+      .prepare(
+        "UPDATE delivery_booking SET pickup_recorded_at = ?, status = 'with_driver', updated_at = ? " +
+          "WHERE id = ? AND pickup_recorded_at IS NULL",
+      )
+      .bind(deviceTime, now, bookingId)
+      .run();
+    /* M-19: داخل القفل والتكرار مُلتقط أعلاه — صفر تغييرات هنا سباق لا
+     * تكرار: 409 صادقة لا تجاهل. */
+    if (Number(result.meta.changes ?? 0) === 0) {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    }
+    await bookingEvent(
+      tx,
+      bookingId,
+      "driver",
+      booking.driverIdentityId,
+      "driver_picked_up",
+      "status",
+      { occurredAt: deviceTime, afterNoShow },
+      now,
+    );
+    await notifyDeliveryV2(
+      tx,
+      {
+        identityId: booking.requesterIdentityId,
+        type: afterNoShow ? "dv2_o_pickup_after_no_show" : "dv2_o_pickup_recorded",
+        targetPath: `/v2/bookings/${bookingId}`,
+        payload: {
+          bookingNo: booking.bookingNo,
+          fullDay: booking.fullDay,
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
+        idempotencyKey: `dv2_pickup:${bookingId}`,
       },
-      idempotencyKey: `dv2_pickup:${bookingId}`,
-    },
-    now,
-  );
-  return { duplicate: false };
+      now,
+    );
+    return { duplicate: false };
+  });
 }
 
 /* ─── D-10.2: «وصّلت» ومعها المبلغ المستلم إن وُجد ────────────────────── */
@@ -258,92 +289,97 @@ export async function driverRecordDelivery(
   occurredAt: number,
   now: number,
 ): Promise<SheetResult> {
-  const settings = await readDeliveryV2Settings(db);
-  const booking = await loadExecutionBooking(db, bookingId);
-  requireDriverBooking(booking, driverProfileId);
-  if (booking.deliveredAt !== null) return { duplicate: true };
-  if (!["confirmed", "with_driver", "delivery_failed"].includes(booking.status)) {
-    throw new HttpError(409, "wrong_status", { status: booking.status });
-  }
-  const deviceTime = requireDeviceTime(occurredAt, now);
-  let receivedMinor: string | null = null;
-  let notReceivedReason: string | null = null;
-  let reasonDef: ReasonDef | null = null;
-  if (booking.codAmountMinor !== null) {
-    if (input.receivedMinor !== undefined && input.notReceivedReasonKey !== undefined) {
-      throw new HttpError(400, "bad_request", { field: "receivedMinor", reason: "choose_one" });
+  /* M-19: القفل ثم الفحص ثم الكتابة — تسليم متزامن مع تأكيد وصول/إلغاء. */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    requireDriverBooking(booking, driverProfileId);
+    const settings = await readDeliveryV2Settings(tx);
+    if (booking.deliveredAt !== null) return { duplicate: true };
+    if (!["confirmed", "with_driver", "delivery_failed"].includes(booking.status)) {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
     }
-    if (input.receivedMinor !== undefined) {
-      const minor = Number(input.receivedMinor);
-      if (!Number.isInteger(minor) || minor < 0 || minor > settings.maxFareMinor) {
-        throw new HttpError(400, "bad_request", { field: "receivedMinor" });
+    const deviceTime = requireDeviceTime(occurredAt, now);
+    let receivedMinor: string | null = null;
+    let notReceivedReason: string | null = null;
+    let reasonDef: ReasonDef | null = null;
+    if (booking.codAmountMinor !== null) {
+      if (input.receivedMinor !== undefined && input.notReceivedReasonKey !== undefined) {
+        throw new HttpError(400, "bad_request", { field: "receivedMinor", reason: "choose_one" });
       }
-      receivedMinor = input.receivedMinor;
-    } else if (input.notReceivedReasonKey !== undefined) {
-      reasonDef = requireReasonKey(
-        COD_NOT_RECEIVED_REASONS,
-        input.notReceivedReasonKey,
-        "notReceivedReasonKey",
-      );
-      notReceivedReason = input.notReceivedReasonKey;
-    } else {
-      throw new HttpError(400, "bad_request", { field: "receivedMinor", reason: "money_choice_required" });
+      if (input.receivedMinor !== undefined) {
+        const minor = Number(input.receivedMinor);
+        if (!Number.isInteger(minor) || minor < 0 || minor > settings.maxFareMinor) {
+          throw new HttpError(400, "bad_request", { field: "receivedMinor" });
+        }
+        receivedMinor = input.receivedMinor;
+      } else if (input.notReceivedReasonKey !== undefined) {
+        reasonDef = requireReasonKey(
+          COD_NOT_RECEIVED_REASONS,
+          input.notReceivedReasonKey,
+          "notReceivedReasonKey",
+        );
+        notReceivedReason = input.notReceivedReasonKey;
+      } else {
+        throw new HttpError(400, "bad_request", { field: "receivedMinor", reason: "money_choice_required" });
+      }
+    } else if (input.receivedMinor !== undefined || input.notReceivedReasonKey !== undefined) {
+      throw new HttpError(400, "bad_request", { field: "receivedMinor", reason: "no_cod_on_booking" });
     }
-  } else if (input.receivedMinor !== undefined || input.notReceivedReasonKey !== undefined) {
-    throw new HttpError(400, "bad_request", { field: "receivedMinor", reason: "no_cod_on_booking" });
-  }
-  const result = await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'delivered', delivered_at = ?, cod_received_minor = ?, " +
-        "cod_not_received_reason = ?, cod_recorded_by = ?, updated_at = ? WHERE id = ? AND delivered_at IS NULL",
-    )
-    .bind(
-      deviceTime,
-      receivedMinor,
-      notReceivedReason,
-      receivedMinor === null ? null : "driver",
-      now,
-      bookingId,
-    )
-    .run();
-  if (Number(result.meta.changes ?? 0) === 0) return { duplicate: true };
-  await bookingEvent(
-    db,
-    bookingId,
-    "driver",
-    booking.driverIdentityId,
-    "driver_delivered",
-    "status",
-    { occurredAt: deviceTime, receivedMinor, notReceivedReason, recipient: booking.recipientName },
-    now,
-  );
-  if (reasonDef !== null && notReceivedReason !== null) {
-    await applyReasonCountedOn(db, booking, reasonDef, "cod_not_received", notReceivedReason, now);
-  }
-  const netMinor =
-    receivedMinor !== null && booking.agreedFareMinor !== null && booking.codFareMode !== null
-      ? codNetMinor(receivedMinor, booking.codFareMode, booking.agreedFareMinor)
-      : null;
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: booking.requesterIdentityId,
-      type: "dv2_o_delivered_recorded",
-      targetPath: `/v2/bookings/${bookingId}`,
-      payload: {
-        bookingNo: booking.bookingNo,
-        recipient: booking.recipientName,
-        fullDay: booking.fullDay,
+    const result = await tx
+      .prepare(
+        "UPDATE delivery_booking SET status = 'delivered', delivered_at = ?, cod_received_minor = ?, " +
+          "cod_not_received_reason = ?, cod_recorded_by = ?, updated_at = ? WHERE id = ? AND delivered_at IS NULL",
+      )
+      .bind(
+        deviceTime,
         receivedMinor,
         notReceivedReason,
-        driver: booking.driverName,
-        project: booking.projectName,
+        receivedMinor === null ? null : "driver",
+        now,
+        bookingId,
+      )
+      .run();
+    /* M-19: داخل القفل — صفر تغييرات سباق: 409. */
+    if (Number(result.meta.changes ?? 0) === 0) {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    }
+    await bookingEvent(
+      tx,
+      bookingId,
+      "driver",
+      booking.driverIdentityId,
+      "driver_delivered",
+      "status",
+      { occurredAt: deviceTime, receivedMinor, notReceivedReason, recipient: booking.recipientName },
+      now,
+    );
+    if (reasonDef !== null && notReceivedReason !== null) {
+      await applyReasonCountedOn(tx, booking, reasonDef, "cod_not_received", notReceivedReason, now);
+    }
+    const netMinor =
+      receivedMinor !== null && booking.agreedFareMinor !== null && booking.codFareMode !== null
+        ? codNetMinor(receivedMinor, booking.codFareMode, booking.agreedFareMinor)
+        : null;
+    await notifyDeliveryV2(
+      tx,
+      {
+        identityId: booking.requesterIdentityId,
+        type: "dv2_o_delivered_recorded",
+        targetPath: `/v2/bookings/${bookingId}`,
+        payload: {
+          bookingNo: booking.bookingNo,
+          recipient: booking.recipientName,
+          fullDay: booking.fullDay,
+          receivedMinor,
+          notReceivedReason,
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
+        idempotencyKey: `dv2_delivered:${bookingId}`,
       },
-      idempotencyKey: `dv2_delivered:${bookingId}`,
-    },
-    now,
-  );
-  return { duplicate: false, ...(netMinor === null ? {} : { netMinor }) };
+      now,
+    );
+    return { duplicate: false, ...(netMinor === null ? {} : { netMinor }) };
+  });
 }
 
 /* ─── D-10.3: «تعذّر التسليم» (11.4 — واليوم الكامل قائمته الخاصة) ─────── */
@@ -356,52 +392,56 @@ export async function driverRecordFailure(
   occurredAt: number,
   now: number,
 ): Promise<SheetResult> {
-  const booking = await loadExecutionBooking(db, bookingId);
-  requireDriverBooking(booking, driverProfileId);
-  if (booking.failedAt !== null) return { duplicate: true };
-  if (booking.status !== "with_driver") {
-    throw new HttpError(409, "wrong_status", { status: booking.status });
-  }
-  const list = booking.fullDay ? FULL_DAY_FAILURE_REASONS : DELIVERY_FAILURE_REASONS;
-  const def = requireReasonKey(list, reasonKey, "reasonKey");
-  const deviceTime = requireDeviceTime(occurredAt, now);
-  const result = await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'delivery_failed', failed_at = ?, failure_reason = ?, updated_at = ? " +
-        "WHERE id = ? AND failed_at IS NULL",
-    )
-    .bind(deviceTime, reasonKey, now, bookingId)
-    .run();
-  if (Number(result.meta.changes ?? 0) === 0) return { duplicate: true };
-  await bookingEvent(
-    db,
-    bookingId,
-    "driver",
-    booking.driverIdentityId,
-    "driver_failed_delivery",
-    "status",
-    { reasonKey, occurredAt: deviceTime, fullDay: booking.fullDay },
-    now,
-  );
-  await applyReasonCountedOn(db, booking, def, "delivery_failed", reasonKey, now);
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: booking.requesterIdentityId,
-      type: "dv2_o_delivery_failed_recorded",
-      targetPath: `/v2/bookings/${bookingId}`,
-      payload: {
-        bookingNo: booking.bookingNo,
-        reasonKey,
-        fullDay: booking.fullDay,
-        driver: booking.driverName,
-        project: booking.projectName,
+  /* M-19: القفل ثم الفحص ثم الكتابة داخل معاملة واحدة. */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    requireDriverBooking(booking, driverProfileId);
+    if (booking.failedAt !== null) return { duplicate: true };
+    if (booking.status !== "with_driver") {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    }
+    const list = booking.fullDay ? FULL_DAY_FAILURE_REASONS : DELIVERY_FAILURE_REASONS;
+    const def = requireReasonKey(list, reasonKey, "reasonKey");
+    const deviceTime = requireDeviceTime(occurredAt, now);
+    const result = await tx
+      .prepare(
+        "UPDATE delivery_booking SET status = 'delivery_failed', failed_at = ?, failure_reason = ?, updated_at = ? " +
+          "WHERE id = ? AND failed_at IS NULL",
+      )
+      .bind(deviceTime, reasonKey, now, bookingId)
+      .run();
+    if (Number(result.meta.changes ?? 0) === 0) {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    }
+    await bookingEvent(
+      tx,
+      bookingId,
+      "driver",
+      booking.driverIdentityId,
+      "driver_failed_delivery",
+      "status",
+      { reasonKey, occurredAt: deviceTime, fullDay: booking.fullDay },
+      now,
+    );
+    await applyReasonCountedOn(tx, booking, def, "delivery_failed", reasonKey, now);
+    await notifyDeliveryV2(
+      tx,
+      {
+        identityId: booking.requesterIdentityId,
+        type: "dv2_o_delivery_failed_recorded",
+        targetPath: `/v2/bookings/${bookingId}`,
+        payload: {
+          bookingNo: booking.bookingNo,
+          reasonKey,
+          fullDay: booking.fullDay,
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
+        idempotencyKey: `dv2_failed:${bookingId}`,
       },
-      idempotencyKey: `dv2_failed:${bookingId}`,
-    },
-    now,
-  );
-  return { duplicate: false };
+      now,
+    );
+    return { duplicate: false };
+  });
 }
 
 /* ─── D-10.4: «أرجعت الغرض» (أجرة الإرجاع اقتراحها 4أ بقرار 19) ────────── */
@@ -413,49 +453,54 @@ export async function driverRecordReturn(
   occurredAt: number,
   now: number,
 ): Promise<SheetResult> {
-  const booking = await loadExecutionBooking(db, bookingId);
-  requireDriverBooking(booking, driverProfileId);
-  if (booking.returnedAt !== null) return { duplicate: true };
-  if (booking.status !== "delivery_failed") {
-    throw new HttpError(409, "wrong_status", { status: booking.status });
-  }
-  const deviceTime = requireDeviceTime(occurredAt, now);
-  const result = await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'not_completed', not_completed_reason = 'returned', " +
-        // 4أ/قرار 19: الإرجاع نفسه إغلاق (ر-ص7 يسقط المفتوح هنا) — فتُضبط
-        // لحظة الإغلاق ليبدأ منها مبدئيًا مفتاح نافذة الـ48 ساعة لأجرة الإرجاع
-        // (expires_at النهائي يحسب من هذه القيمة عند إنشاء الاقتراح).
-        "returned_at = ?, closed_at = ?, updated_at = ? WHERE id = ? AND returned_at IS NULL",
-    )
-    .bind(deviceTime, now, now, bookingId)
-    .run();
-  if (Number(result.meta.changes ?? 0) === 0) return { duplicate: true };
-  // 4أ/ر-ص7: الإغلاق يسقط أي اقتراح مفتوح (اقتراح أجرة الإرجاع نفسه يُنشأ
-  // من الطبقة العليا بعد هذا الإغلاق — قرار 19).
-  await dropOpenProposal(db, bookingId, now);
-  await bookingEvent(
-    db,
-    bookingId,
-    "driver",
-    booking.driverIdentityId,
-    "driver_returned_goods",
-    "status",
-    { occurredAt: deviceTime },
-    now,
-  );
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: booking.requesterIdentityId,
-      type: "dv2_o_return_recorded",
-      targetPath: `/v2/bookings/${bookingId}`,
-      payload: { bookingNo: booking.bookingNo, driver: booking.driverName, project: booking.projectName },
-      idempotencyKey: `dv2_returned:${bookingId}`,
-    },
-    now,
-  );
-  return { duplicate: false };
+  /* M-19: القفل ثم الفحص ثم الكتابة — الإرجاع وسقوط الاقتراح وإغلاق
+   * الحجز داخل المعاملة نفسها (M-20 للجزء المتبقي أيضاً). */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    requireDriverBooking(booking, driverProfileId);
+    if (booking.returnedAt !== null) return { duplicate: true };
+    if (booking.status !== "delivery_failed") {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    }
+    const deviceTime = requireDeviceTime(occurredAt, now);
+    const result = await tx
+      .prepare(
+        "UPDATE delivery_booking SET status = 'not_completed', not_completed_reason = 'returned', " +
+          // 4أ/قرار 19: الإرجاع نفسه إغلاق (ر-ص7 يسقط المفتوح هنا) — فتُضبط
+          // لحظة الإغلاق ليبدأ منها مبدئيًا مفتاح نافذة الـ48 ساعة لأجرة الإرجاع
+          // (expires_at النهائي يحسب من هذه القيمة عند إنشاء الاقتراح).
+          "returned_at = ?, closed_at = ?, updated_at = ? WHERE id = ? AND returned_at IS NULL",
+      )
+      .bind(deviceTime, now, now, bookingId)
+      .run();
+    if (Number(result.meta.changes ?? 0) === 0) {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    }
+    // 4أ/ر-ص7: الإغلاق يسقط أي اقتراح مفتوح (اقتراح أجرة الإرجاع نفسه يُنشأ
+    // من الطبقة العليا بعد هذا الإغلاق — قرار 19).
+    await dropOpenProposal(tx, bookingId, now);
+    await bookingEvent(
+      tx,
+      bookingId,
+      "driver",
+      booking.driverIdentityId,
+      "driver_returned_goods",
+      "status",
+      { occurredAt: deviceTime },
+      now,
+    );
+    await notifyDeliveryV2(
+      tx,
+      {
+        identityId: booking.requesterIdentityId,
+        type: "dv2_o_return_recorded",
+        targetPath: `/v2/bookings/${bookingId}`,
+        payload: { bookingNo: booking.bookingNo, driver: booking.driverName, project: booking.projectName },
+        idempotencyKey: `dv2_returned:${bookingId}`,
+      },
+      now,
+    );
+    return { duplicate: false };
+  });
 }
 
 /* ─── D-10.6: «غير صحيح» — اعتراض على «لم يحضر» (قرار 18) ─────────────── */
@@ -585,60 +630,68 @@ export async function driverCancelAfterConfirm(
   reasonKey: string,
   now: number,
 ): Promise<void> {
-  const booking = await loadExecutionBooking(db, bookingId);
-  requireDriverBooking(booking, driverProfileId);
-  if (booking.status !== "confirmed") {
-    throw new HttpError(409, "wrong_status", { status: booking.status });
-  }
-  const def = requireReasonKey(DRIVER_CANCEL_REASONS, reasonKey, "reasonKey");
-  if (reasonKey === "project_suspended") {
-    // «المشروع موقوف عن الحجز» يظهر في هذه الحالة فقط — الحجز قائم والسطر
-    // الاختياري: نتحقق أن المشروع موقوف فعلاً.
-    const suspended = await db
-      .prepare("SELECT delivery_suspended_at FROM network_project WHERE id = ?")
-      .bind(booking.projectId)
-      .first<Record<string, unknown>>();
-    if (
-      suspended === null ||
-      suspended.delivery_suspended_at === null ||
-      suspended.delivery_suspended_at === undefined
-    ) {
-      throw new HttpError(400, "bad_request", { field: "reasonKey", reason: "project_not_suspended" });
+  /* M-19: القفل ثم الفحص ثم الكتابة — إلغاء السائق متزامن مع استلام السائق
+   * نفسه أو تأكيد الوصول: الأول يفوز والثاني 409 بلا حجز «ملغى» فوق غرض
+   * مُستلَم (الإثبات الحرفي من الأمر). شرط الحالة داخل UPDATE أيضاً. */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    requireDriverBooking(booking, driverProfileId);
+    if (booking.status !== "confirmed") {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
     }
-  }
-  await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'driver_cancelled', updated_at = ? WHERE id = ?",
-    )
-    .bind(now, bookingId)
-    .run();
-  // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
-  await dropOpenProposal(db, bookingId, now);
-  await bookingEvent(
-    db,
-    bookingId,
-    "driver",
-    booking.driverIdentityId,
-    "booking_cancelled",
-    "status",
-    { by: "driver", reasonKey },
-    now,
-  );
-  await applyReasonCountedOn(db, booking, def, "cancellation", reasonKey, now);
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: booking.requesterIdentityId,
-      type: "dv2_o_driver_cancelled_after_confirm",
-      targetPath: `/v2/bookings/${bookingId}`,
-      payload: {
-        bookingNo: booking.bookingNo,
-        reasonKey,
-        driver: booking.driverName,
-        project: booking.projectName,
+    const def = requireReasonKey(DRIVER_CANCEL_REASONS, reasonKey, "reasonKey");
+    if (reasonKey === "project_suspended") {
+      // «المشروع موقوف عن الحجز» يظهر في هذه الحالة فقط — الحجز قائم والسطر
+      // الاختياري: نتحقق أن المشروع موقوف فعلاً.
+      const suspended = await tx
+        .prepare("SELECT delivery_suspended_at FROM network_project WHERE id = ?")
+        .bind(booking.projectId)
+        .first<Record<string, unknown>>();
+      if (
+        suspended === null ||
+        suspended.delivery_suspended_at === null ||
+        suspended.delivery_suspended_at === undefined
+      ) {
+        throw new HttpError(400, "bad_request", { field: "reasonKey", reason: "project_not_suspended" });
+      }
+    }
+    const result = await tx
+      .prepare(
+        "UPDATE delivery_booking SET status = 'cancelled', status_reason = 'driver_cancelled', updated_at = ? " +
+          "WHERE id = ? AND status = 'confirmed'",
+      )
+      .bind(now, bookingId)
+      .run();
+    if (Number(result.meta.changes ?? 0) === 0) {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    }
+    // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
+    await dropOpenProposal(tx, bookingId, now);
+    await bookingEvent(
+      tx,
+      bookingId,
+      "driver",
+      booking.driverIdentityId,
+      "booking_cancelled",
+      "status",
+      { by: "driver", reasonKey },
+      now,
+    );
+    await applyReasonCountedOn(tx, booking, def, "cancellation", reasonKey, now);
+    await notifyDeliveryV2(
+      tx,
+      {
+        identityId: booking.requesterIdentityId,
+        type: "dv2_o_driver_cancelled_after_confirm",
+        targetPath: `/v2/bookings/${bookingId}`,
+        payload: {
+          bookingNo: booking.bookingNo,
+          reasonKey,
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
+        idempotencyKey: `dv2_driver_cancelled:${bookingId}`,
       },
-      idempotencyKey: `dv2_driver_cancelled:${bookingId}`,
-    },
-    now,
-  );
+      now,
+    );
+  });
 }

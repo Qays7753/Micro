@@ -33,6 +33,7 @@ import { allocateBookingNo } from "./identifiers.ts";
 import { loadProfileRow } from "./driverStateViews.ts";
 import { JORDAN_GOVERNORATES_LIST } from "./driverValidation.ts";
 import { driverBookingTarget, notifyDeliveryV2 } from "./notifications.ts";
+import { withLockedBooking } from "./executionSheets.ts";
 
 /* ─── The draft shape (O-05's six sections, frozen as payload_json) ────── */
 
@@ -629,95 +630,95 @@ export async function modifyBookingRequest(
   draft: BookingDraft,
   now: number,
 ): Promise<void> {
-  const row = await db
-    .prepare(
-      "SELECT id, project_id, driver_profile_id, status, payload_json FROM delivery_booking WHERE id = ?",
-    )
-    .bind(bookingId)
-    .first<Record<string, unknown>>();
-  if (row === null) throw new HttpError(404, "not_found", { reason: "booking_not_found" });
-  if (rowString(row, "status") !== "awaiting_driver") {
-    throw new HttpError(409, "not_modifiable", { reason: "driver_already_replied" });
-  }
-  const projectId = rowString(row, "project_id");
-  const driverProfileId = rowString(row, "driver_profile_id");
-  validateDraft(draft, now);
-  const analysis = await analyzeDraft(db, projectId, driverProfileId, draft, now);
-  if (analysis.missingInfo.length > 0) {
-    throw new HttpError(400, "missing_info", { missing: analysis.missingInfo });
-  }
-  const profile = await readProjectProfile(db, projectId);
-  const projectRow = await db
-    .prepare("SELECT name FROM network_project WHERE id = ?")
-    .bind(projectId)
-    .first<Record<string, unknown>>();
-  const payload = {
-    v: 1,
-    draft,
-    ownerContact: { name: profile.ownerDisplayName, phone: profile.ownerPhone },
-    projectName: projectRow === null ? null : rowString(projectRow, "name"),
-  };
-  /* أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف — مسار التعديل): الحارس داخل
-   * التحديث الذري نفسه — التعديل لا يمر إلا والمشروع حيًّا وهوية الطالب
-   * لم تُعلَّم محذوفة؛ صفر تغييرات = 409 صادقة (لا تعديل على قبر). */
-  const modified = await db
-    .prepare(
-      "UPDATE delivery_booking SET payload_json = ?, offered_fare_minor = ?, ready_from = ?, arrival_start = ?, " +
-        "arrival_end = ?, cod_amount_minor = ?, modified_at = ?, updated_at = ? WHERE id = ? " +
-        "AND project_id IN (SELECT id FROM network_project WHERE deleted_at IS NULL) " +
-        "AND NOT EXISTS (SELECT 1 FROM network_identity i WHERE i.id = ? AND i.deleted_at IS NOT NULL)",
-    )
-    .bind(
-      JSON.stringify(payload),
-      analysis.expectedFareMinor,
-      draft.readyFrom,
-      draft.arrivalStart,
-      draft.arrivalEnd,
-      draft.cod?.amountMinor ?? null,
-      now,
-      now,
-      bookingId,
-      ownerIdentityId,
-    )
-    .run();
-  if (Number(modified.meta.changes ?? 0) === 0) {
-    const guard = await db
-      .prepare(
-        "SELECT (SELECT deleted_at FROM network_project WHERE id = ?) AS project_deleted_at, " +
-          "(SELECT deleted_at FROM network_identity WHERE id = ?) AS identity_deleted_at",
-      )
-      .bind(projectId, ownerIdentityId)
-      .first<Record<string, unknown>>();
-    if (guard !== null && guard.project_deleted_at !== null && guard.project_deleted_at !== undefined) {
-      throw new HttpError(409, "project_deleted", { reason: "project_tombstoned" });
+  /* M-19: القفل ثم الفحص ثم الكتابة — تعديل المالك متزامن مع قبول السائق:
+   * الأول يفوز والثاني يرى الحالة بعد القفل (لا يُمس السعر/الموعد فوق
+   * قبول لحظي) وشرط الحالة داخل UPDATE أيضاً. */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    if (booking.status !== "awaiting_driver") {
+      throw new HttpError(409, "not_modifiable", { reason: "driver_already_replied" });
     }
-    throw new HttpError(409, "booking_conflict", { reason: "identity_deleted" });
-  }
-  await bookingEvent(
-    db,
-    bookingId,
-    "owner",
-    ownerIdentityId,
-    "request_modified",
-    "change",
-    { by: "owner" },
-    now,
-  );
-  const driverIdentityRow = await db
-    .prepare("SELECT identity_id FROM driver_profile WHERE id = ?")
-    .bind(driverProfileId)
-    .first<Record<string, unknown>>();
-  if (driverIdentityRow !== null) {
-    await notifyDeliveryV2(
-      db,
-      {
-        identityId: rowString(driverIdentityRow, "identity_id"),
-        type: "dv2_d_request_modified",
-        targetPath: driverBookingTarget(bookingId),
-        payload: { bookingId },
-        idempotencyKey: `dv2_request_modified:${bookingId}:${now}`,
-      },
+    const projectId = booking.projectId;
+    const driverProfileId = booking.driverProfileId;
+    validateDraft(draft, now);
+    const analysis = await analyzeDraft(tx, projectId, driverProfileId, draft, now);
+    if (analysis.missingInfo.length > 0) {
+      throw new HttpError(400, "missing_info", { missing: analysis.missingInfo });
+    }
+    const profile = await readProjectProfile(tx, projectId);
+    const projectRow = await tx
+      .prepare("SELECT name FROM network_project WHERE id = ?")
+      .bind(projectId)
+      .first<Record<string, unknown>>();
+    const payload = {
+      v: 1,
+      draft,
+      ownerContact: { name: profile.ownerDisplayName, phone: profile.ownerPhone },
+      projectName: projectRow === null ? null : rowString(projectRow, "name"),
+    };
+    /* أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف — مسار التعديل): الحارس داخل
+     * التحديث الذري نفسه — التعديل لا يمر إلا والمشروع حيًّا وهوية الطالب
+     * لم تُعلّم محذوفة؛ صفر تغييرات = 409 صادقة (لا تعديل على قبر). */
+    const modified = await tx
+      .prepare(
+        "UPDATE delivery_booking SET payload_json = ?, offered_fare_minor = ?, ready_from = ?, arrival_start = ?, " +
+          "arrival_end = ?, cod_amount_minor = ?, modified_at = ?, updated_at = ? WHERE id = ? " +
+          "AND status = 'awaiting_driver' " +
+          "AND project_id IN (SELECT id FROM network_project WHERE deleted_at IS NULL) " +
+          "AND NOT EXISTS (SELECT 1 FROM network_identity i WHERE i.id = ? AND i.deleted_at IS NOT NULL)",
+      )
+      .bind(
+        JSON.stringify(payload),
+        analysis.expectedFareMinor,
+        draft.readyFrom,
+        draft.arrivalStart,
+        draft.arrivalEnd,
+        draft.cod?.amountMinor ?? null,
+        now,
+        now,
+        bookingId,
+        ownerIdentityId,
+      )
+      .run();
+    if (Number(modified.meta.changes ?? 0) === 0) {
+      /* داخل القفل الحالة لا تتغير — الصفر تبقى بوابات الحذف الصادقة. */
+      const guard = await tx
+        .prepare(
+          "SELECT (SELECT deleted_at FROM network_project WHERE id = ?) AS project_deleted_at, " +
+            "(SELECT deleted_at FROM network_identity WHERE id = ?) AS identity_deleted_at",
+        )
+        .bind(projectId, ownerIdentityId)
+        .first<Record<string, unknown>>();
+      if (guard !== null && guard.project_deleted_at !== null && guard.project_deleted_at !== undefined) {
+        throw new HttpError(409, "project_deleted", { reason: "project_tombstoned" });
+      }
+      throw new HttpError(409, "booking_conflict", { reason: "identity_deleted" });
+    }
+    await bookingEvent(
+      tx,
+      bookingId,
+      "owner",
+      ownerIdentityId,
+      "request_modified",
+      "change",
+      { by: "owner" },
       now,
     );
-  }
+    const driverIdentityRow = await tx
+      .prepare("SELECT identity_id FROM driver_profile WHERE id = ?")
+      .bind(driverProfileId)
+      .first<Record<string, unknown>>();
+    if (driverIdentityRow !== null) {
+      await notifyDeliveryV2(
+        tx,
+        {
+          identityId: rowString(driverIdentityRow, "identity_id"),
+          type: "dv2_d_request_modified",
+          targetPath: driverBookingTarget(bookingId),
+          payload: { bookingId },
+          idempotencyKey: `dv2_request_modified:${bookingId}:${now}`,
+        },
+        now,
+      );
+    }
+  });
 }

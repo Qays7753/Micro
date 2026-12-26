@@ -27,7 +27,7 @@ import { HttpError } from "../../http.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import { bookingEvent } from "./bookingDraft.ts";
 import { notifyDeliveryV2 } from "./notifications.ts";
-import { loadExecutionBooking, type ExecutionBookingRow } from "./executionSheets.ts";
+import { loadExecutionBooking, withLockedBooking, type ExecutionBookingRow } from "./executionSheets.ts";
 import { codNetMinor } from "./executionMoney.ts";
 import { dropOpenProposal } from "./proposals.ts";
 import {
@@ -115,76 +115,85 @@ export async function ownerConfirmArrival(
   amountMinor: string | null,
   now: number,
 ): Promise<ArrivalResult> {
-  const settings = await readDeliveryV2Settings(db);
-  const booking = await loadExecutionBooking(db, bookingId);
-  requireOwnerBooking(booking, projectId);
-  if (!["confirmed", "with_driver"].includes(booking.status) || booking.deliveredAt !== null) {
-    throw new HttpError(409, "wrong_status", { status: booking.status });
-  }
-  if (now < booking.arrivalStart) {
-    throw new HttpError(409, "too_early", { reason: "arrival_not_started" });
-  }
-  let receivedMinor: string | null = null;
-  if (booking.codAmountMinor !== null) {
-    if (amountMinor === null) {
-      throw new HttpError(400, "bad_request", { field: "amountMinor", reason: "amount_required" });
+  /* M-19: القفل ثم الفحص ثم الكتابة — تأكيد وصول متزامن مع تسليم السائق
+   * أو إلغائه: الأول يفوز والثاني 409. تحصيل السائق لمبلغ ثم تأكيد المالك
+   * لمبلغ آخر فوقه بلا تنبيه يستحيل هنا (المبلغ المسجّل لا يُبدّل بصمت). */
+  return withLockedBooking(db, bookingId, async (tx, booking) => {
+    const settings = await readDeliveryV2Settings(tx);
+    requireOwnerBooking(booking, projectId);
+    if (!["confirmed", "with_driver"].includes(booking.status) || booking.deliveredAt !== null) {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
     }
-    const minor = Number(amountMinor);
-    if (!Number.isInteger(minor) || minor < 0 || minor > settings.maxFareMinor) {
-      throw new HttpError(400, "bad_request", { field: "amountMinor" });
+    if (now < booking.arrivalStart) {
+      throw new HttpError(409, "too_early", { reason: "arrival_not_started" });
     }
-    receivedMinor = amountMinor;
-  } else if (amountMinor !== null) {
-    throw new HttpError(400, "bad_request", { field: "amountMinor", reason: "no_cod_on_booking" });
-  }
-  await db
-    .prepare(
-      "UPDATE delivery_booking SET status = 'completed', closed_kind = 'owner_arrived', closed_at = ?, " +
-        "rating_window_until = ?, cod_received_minor = ?, cod_recorded_by = ?, updated_at = ? WHERE id = ?",
-    )
-    .bind(
-      now,
-      now + RATING_WINDOW_HOURS * HOUR_MS,
-      receivedMinor,
-      receivedMinor === null ? null : "owner",
-      now,
+    let receivedMinor: string | null = null;
+    if (booking.codAmountMinor !== null) {
+      if (amountMinor === null) {
+        throw new HttpError(400, "bad_request", { field: "amountMinor", reason: "amount_required" });
+      }
+      const minor = Number(amountMinor);
+      if (!Number.isInteger(minor) || minor < 0 || minor > settings.maxFareMinor) {
+        throw new HttpError(400, "bad_request", { field: "amountMinor" });
+      }
+      receivedMinor = amountMinor;
+    } else if (amountMinor !== null) {
+      throw new HttpError(400, "bad_request", { field: "amountMinor", reason: "no_cod_on_booking" });
+    }
+    const result = await tx
+      .prepare(
+        "UPDATE delivery_booking SET status = 'completed', closed_kind = 'owner_arrived', closed_at = ?, " +
+          "rating_window_until = ?, cod_received_minor = ?, cod_recorded_by = ?, updated_at = ? WHERE id = ? " +
+          "AND status IN ('confirmed', 'with_driver') AND delivered_at IS NULL",
+      )
+      .bind(
+        now,
+        now + RATING_WINDOW_HOURS * HOUR_MS,
+        receivedMinor,
+        receivedMinor === null ? null : "owner",
+        now,
+        bookingId,
+      )
+      .run();
+    /* M-19: شرط الحالة داخل UPDATE أيضاً — صفر تغييرات سباق: 409. */
+    if (Number(result.meta.changes ?? 0) === 0) {
+      throw new HttpError(409, "wrong_status", { status: booking.status });
+    }
+    // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
+    await dropOpenProposal(tx, bookingId, now);
+    await bookingEvent(
+      tx,
       bookingId,
-    )
-    .run();
-  // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
-  await dropOpenProposal(db, bookingId, now);
-  await bookingEvent(
-    db,
-    bookingId,
-    "owner",
-    booking.requesterIdentityId,
-    "owner_confirmed_arrival",
-    "status",
-    { receivedMinor },
-    now,
-  );
-  const netMinor =
-    receivedMinor !== null && booking.agreedFareMinor !== null && booking.codFareMode !== null
-      ? codNetMinor(receivedMinor, booking.codFareMode, booking.agreedFareMinor)
-      : null;
-  await notifyDeliveryV2(
-    db,
-    {
-      identityId: booking.driverIdentityId,
-      type:
-        receivedMinor === null ? "dv2_d_completion_confirmed" : "dv2_d_owner_recorded_delivery_and_payment",
-      targetPath: `/v2/driver/requests/${bookingId}`,
-      payload: {
-        bookingNo: booking.bookingNo,
-        amountMinor: receivedMinor,
-        driver: booking.driverName,
-        project: booking.projectName,
+      "owner",
+      booking.requesterIdentityId,
+      "owner_confirmed_arrival",
+      "status",
+      { receivedMinor },
+      now,
+    );
+    const netMinor =
+      receivedMinor !== null && booking.agreedFareMinor !== null && booking.codFareMode !== null
+        ? codNetMinor(receivedMinor, booking.codFareMode, booking.agreedFareMinor)
+        : null;
+    await notifyDeliveryV2(
+      tx,
+      {
+        identityId: booking.driverIdentityId,
+        type:
+          receivedMinor === null ? "dv2_d_completion_confirmed" : "dv2_d_owner_recorded_delivery_and_payment",
+        targetPath: `/v2/driver/requests/${bookingId}`,
+        payload: {
+          bookingNo: booking.bookingNo,
+          amountMinor: receivedMinor,
+          driver: booking.driverName,
+          project: booking.projectName,
+        },
+        idempotencyKey: `dv2_arrived:${bookingId}`,
       },
-      idempotencyKey: `dv2_arrived:${bookingId}`,
-    },
-    now,
-  );
-  return { netMinor };
+      now,
+    );
+    return { netMinor };
+  });
 }
 
 /* ─── O-11.4: «الغرض لم يصل» (قرار 5 + ص9) ────────────────────────────── */
