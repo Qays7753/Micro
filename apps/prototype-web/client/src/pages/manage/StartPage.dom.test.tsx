@@ -47,6 +47,9 @@ async function fillAndStart(overrides: { name?: string; cash?: string } = {}) {
 describe("M5.1 — P-01 البداية (UX P-01)", () => {
   it("يعرض الحقول الحرفية بالترتيب: اسم المشروع، سؤال الصناديق، رصيد النقد، «ابدأ»", () => {
     render(<StartPage />);
+    /* #54 (المرحلة 2-ج): العنوان «ابدأ مشروعك» (كان «اسم المشروع» عنواناً
+     * وتسمية معاً) — والتسمية تبقى للحقل. */
+    expect(screen.getByText(MANAGE_STRINGS_AR["t.start_project"])).toBeTruthy();
     expect(screen.getByLabelText(MANAGE_STRINGS_AR["t.project_name"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["t.boxes_q"])).toBeTruthy();
     expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["t.cash_only"] })).toBeTruthy();

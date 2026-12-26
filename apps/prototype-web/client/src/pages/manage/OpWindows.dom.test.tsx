@@ -287,6 +287,22 @@ describe("M5.9 — P-70 تم التسليم", () => {
     );
   });
 
+  it("#54 (المرحلة 2-ج): «بقي {amount}» فوق سؤال التحصيل برقم الخادم — 250 مدفوع منه 50 يعرض «بقي 200»", async () => {
+    paramsValue = { saleId: "sale-x" };
+    detailsApi.mockResolvedValue(
+      saleDetails({ finalPriceFils: 250_000, prepaymentFils: 50_000, paidFils: 50_000 }),
+    );
+    deliverCtxApi.mockResolvedValue(
+      deliverContext({ collectFullFils: 200_000, collectFullText: "200.000 د", prepaymentsFils: 50_000 }),
+    );
+    render(<OpDeliverPage />);
+    await waitFor(() =>
+      expect(screen.getByTestId("manage-deliver-remaining").textContent).toBe("بقي 200.000 د"),
+    );
+    /* السؤال تحته كما كان (المبلغ كاملاً بجزء وبلا). */
+    expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy();
+  });
+
   it("بلا سعر نهائي: الحقل إجباري بتسمية E-PRICE-REQUIRED والكامل يتبع المرشَّح", async () => {
     paramsValue = { saleId: "sale-x" };
     detailsApi.mockResolvedValue(saleDetails({ finalPriceFils: null, prepaymentFils: 0, paidFils: 0 }));
