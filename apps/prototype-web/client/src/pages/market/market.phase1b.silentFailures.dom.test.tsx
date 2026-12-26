@@ -10,6 +10,13 @@
  * ولا انتقال عند الفشل — والقاعدة نفسها في كل فعل صامت.
  *
  * القبول كما في الأمر: لكل فعل: رد 400 و500 يُظهر رسالة، ولا تنتقل الشاشة.
+ *
+ * تكملة (مراجعة Manus 26/12/2026): ورقة التوثيق (S-04) كانت آخر فعل صامت —
+ * catch في submit يمسح الخطأ (setSubmitting(false); setFieldError(null)) ولا
+ * يعرض شيئاً. القبول: 400 و500 إعلان role=alert «تعذّر الإرسال.» فوق زر
+ * الإرسال (نفس مكوّن Notice ومكان إعلان المحرر)، والانقطاع نص الانقطاع نفسه
+ * الذي يستخدمه المحرر (mk.ed.offline_banner) — والورقة لا تُغلق ونوع الوثيقة
+ * والصورة يبقيان كما هما والرسالة تختفي عند إعادة المحاولة.
  */
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -19,6 +26,7 @@ import MarketMyListings from "@/pages/market/MarketMyListings";
 import { ReportSheet, ReachabilitySheet } from "@/components/market/ActionSheets";
 import { QuickUpdateSheet } from "@/pages/market/marketMyListingsQuick";
 import { EditorProfileSheet } from "@/pages/market/marketEditorProfile";
+import { VerificationSheet } from "@/pages/market/marketVerificationSheet";
 import type { MyListingRowDto, VendorProfileViewDto } from "@/application/market";
 
 const wouterState = vi.hoisted(() => ({ path: "/market/vendor/new", params: {} as Record<string, string> }));
@@ -464,5 +472,147 @@ describe("سوق-10: فشل البلاغ و«هل وصلت للمورد؟»", ()
     expect(error.textContent).toContain("تعذّر إرسال الإجابة. حاول مرة أخرى.");
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.getByTestId("market-reachability-sheet")).toBeTruthy();
+  });
+});
+
+describe("سوق-10 (تكملة — مراجعة Manus): فشل إرسال ورقة التوثيق لم يعد صامتاً", () => {
+  /** التقاط صورة الوثيقة عبر الرافع — تنتظر اكتمال الرفع (مؤشر التقدم يختفي). */
+  async function pickVerificationPhoto() {
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File([new Uint8Array([137, 80, 78, 71])], "doc.jpg", { type: "image/jpeg" })] },
+    });
+    await waitFor(
+      () => {
+        expect(screen.queryByTestId("market-photo-progress")).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.getByTestId("market-photo-tile").getAttribute("data-name")).toBe("doc.jpg");
+  }
+
+  /** موجّه ورقة التوثيق: رفع الصورة ينجح دائماً، والإرسال يُتحكم به. */
+  function verificationRoutes(onSubmit: () => Response | Promise<Response>) {
+    return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const path = String(input);
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (path.startsWith("/api/media") && method === "POST") {
+        return jsonResponse({ media: { id: "med_vf_1" } });
+      }
+      if (path.startsWith("/api/market/v2/vendor/verification") && method === "POST") {
+        return onSubmit();
+      }
+      return jsonResponse({}, 404);
+    };
+  }
+
+  it("رد 400 عند الإرسال: إعلان role=alert «تعذّر الإرسال.» فوق زر الإرسال — والورقة مفتوحة ونوع الوثيقة والصورة كما هما والرسالة تختفي عند إعادة المحاولة", async () => {
+    let fail = true;
+    fetchMock.mockImplementation(
+      verificationRoutes(() =>
+        fail
+          ? jsonResponse({ error: { code: "bad_request", message: "خطأ" } }, 400)
+          : jsonResponse({
+              verification: { docType: "commercial_registry", status: "pending", reason: null },
+            }),
+      ),
+    );
+    const onDismiss = vi.fn();
+    const onSubmitted = vi.fn();
+    render(
+      <VerificationSheet
+        open
+        status="none"
+        rejectedReason={null}
+        onDismiss={onDismiss}
+        onSubmitted={onSubmitted}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("market-vf-doc-commercial_registry"));
+    await pickVerificationPhoto();
+    fireEvent.click(screen.getByTestId("market-vf-submit"));
+    const notice = await screen.findByTestId("market-vf-submit-notice", {}, { timeout: 3000 });
+    expect(notice.getAttribute("role")).toBe("alert");
+    expect(notice.textContent).toContain("تعذّر الإرسال. حاول مرة أخرى.");
+    /* الورقة لم تُغلق ونوع الوثيقة والصورة كما هما ولا إرسال ناجح */
+    expect(screen.getByTestId("market-vf-form")).toBeTruthy();
+    expect((screen.getByTestId("market-vf-doc-commercial_registry") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByTestId("market-photo-tile").getAttribute("data-name")).toBe("doc.jpg");
+    expect(screen.getByTestId("market-vf-submit").textContent).not.toBe("تم");
+    expect(onSubmitted).not.toHaveBeenCalled();
+    expect(onDismiss).not.toHaveBeenCalled();
+    /* إعادة المحاولة: الرسالة تختفي وينجح الإرسال */
+    fail = false;
+    fireEvent.click(screen.getByTestId("market-vf-submit"));
+    await waitFor(
+      () => {
+        expect(screen.queryByTestId("market-vf-submit-notice")).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+    await waitFor(
+      () => {
+        expect(onSubmitted).toHaveBeenCalledWith("pending");
+      },
+      { timeout: 3000 },
+    );
+  });
+
+  it("رد 500 عند الإرسال: الإعلان نفسه بـrole=alert ولا إغلاق", async () => {
+    fetchMock.mockImplementation(
+      verificationRoutes(() => jsonResponse({ error: { code: "server_error" } }, 500)),
+    );
+    const onDismiss = vi.fn();
+    const onSubmitted = vi.fn();
+    render(
+      <VerificationSheet
+        open
+        status="none"
+        rejectedReason={null}
+        onDismiss={onDismiss}
+        onSubmitted={onSubmitted}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("market-vf-doc-commercial_registry"));
+    await pickVerificationPhoto();
+    fireEvent.click(screen.getByTestId("market-vf-submit"));
+    const notice = await screen.findByTestId("market-vf-submit-notice", {}, { timeout: 3000 });
+    expect(notice.getAttribute("role")).toBe("alert");
+    expect(notice.textContent).toContain("تعذّر الإرسال. حاول مرة أخرى.");
+    expect(screen.getByTestId("market-vf-form")).toBeTruthy();
+    expect(screen.getByTestId("market-photo-tile").getAttribute("data-name")).toBe("doc.jpg");
+    expect(onSubmitted).not.toHaveBeenCalled();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("انقطاع الشبكة عند الإرسال: نص الانقطاع نفسه الذي يستخدمه المحرر ولا إغلاق", async () => {
+    fetchMock.mockImplementation(
+      verificationRoutes(() => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const onDismiss = vi.fn();
+    const onSubmitted = vi.fn();
+    render(
+      <VerificationSheet
+        open
+        status="none"
+        rejectedReason={null}
+        onDismiss={onDismiss}
+        onSubmitted={onSubmitted}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("market-vf-doc-commercial_registry"));
+    await pickVerificationPhoto();
+    fireEvent.click(screen.getByTestId("market-vf-submit"));
+    const notice = await screen.findByTestId("market-vf-submit-notice", {}, { timeout: 3000 });
+    expect(notice.getAttribute("role")).toBe("alert");
+    expect(notice.textContent).toContain(
+      "أنت غير متصل. نحفظ إعلانك على هذا الجهاز، ونرفعه عند عودة الاتصال.",
+    );
+    expect(screen.getByTestId("market-vf-form")).toBeTruthy();
+    expect(screen.getByTestId("market-photo-tile").getAttribute("data-name")).toBe("doc.jpg");
+    expect(onSubmitted).not.toHaveBeenCalled();
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 });

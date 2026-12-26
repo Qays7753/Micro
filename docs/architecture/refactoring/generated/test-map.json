@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "78c50b8be4a9a7c330f7e1efe4cf6700e5633f9e",
+  "head": "828df195f4595f9460bfce1732a2ae127b2ea120",
   "pages": {
     "total": 128,
     "map": {
@@ -751,6 +751,7 @@
       "pages/market/marketVerificationSheet.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/market/market.phase1b.silentFailures.dom.test.tsx",
           "pages/market/market.wave6.dom.test.tsx"
         ]
       }
