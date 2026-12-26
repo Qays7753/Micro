@@ -418,6 +418,40 @@ describe("M5.6 — P-42/P-43 تفاصيل الحركة", () => {
     fireEvent.click(screen.getByText("تسليم"));
     expect(navigate).toHaveBeenCalledWith("/manage/activity/op-d");
   });
+
+  it("#12 (المرحلة 2-ج): تعديل المرتجع والدفعة وتوصيل الطلب يفتح نموذجه بمعرف الطلب", async () => {
+    /* مسار المرتجع لا يوجد بلا رقم طلب أصلاً، والدفعة وتوصيل الطلب
+     * العاريان يفتحان النموذج بلا ارتباط — الثلاثة تُبنى بsaleId. */
+    for (const [kind, formPath] of [
+      ["OP-RETURN", "/manage/op/return"],
+      ["OP-PREPAYMENT", "/manage/op/prepayment"],
+      ["OP-SALE-DELIVERY-COST", "/manage/op/sale-delivery"],
+    ] as const) {
+      detailsApi.mockResolvedValue({
+        ...version({ kind, saleId: "sale-7" }),
+        previousVersions: [],
+      });
+      const view = render(<ActivityDetailPage />);
+      await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.edit"])).toBeTruthy());
+      fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.edit"]));
+      expect(navigate).toHaveBeenLastCalledWith(
+        `${formPath}/sale-7?correct=op-1&from=${encodeURIComponent("/manage/activity/op-1")}`,
+      );
+      view.unmount();
+    }
+    /* غير المرتبطة بطلب تبقى على رابطها العاري (مصروف). */
+    detailsApi.mockResolvedValue({
+      ...version({ kind: "OP-EXPENSE", operationId: "op-2" }),
+      previousVersions: [],
+    });
+    currentPath = "/manage/activity/op-2";
+    render(<ActivityDetailPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.edit"])).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.edit"]));
+    expect(navigate).toHaveBeenLastCalledWith(
+      `/manage/op/expense?correct=op-2&from=${encodeURIComponent("/manage/activity/op-2")}`,
+    );
+  });
 });
 
 /* ── P-44 المستحقات والالتزامات ──────────────────────────────────────── */

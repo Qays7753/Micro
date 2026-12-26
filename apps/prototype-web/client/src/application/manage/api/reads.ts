@@ -128,13 +128,15 @@ export function fetchActivityLog(filters: ActivityLogFilters = {}): Promise<{ ro
   );
 }
 
-/** M5.6 — تفاصيل حركة (P-42) + نسخها السابقة (P-43). */
+/** M5.6 — تفاصيل حركة (P-42) + نسخها السابقة (P-43).
+ * #12 (المرحلة 2-ج): returnedFromRemainderFils — ما خصه المرتجع نفسه من
+ * متبقي الطلب (رقم خادمي لتعديل المرتجع بلا سؤال رد خاطئ). */
 export function fetchOperationDetails(
   operationId: string,
-): Promise<OperationVersion & { previousVersions: OperationVersion[] }> {
-  return apiFetch<OperationVersion & { previousVersions: OperationVersion[] }>(
-    `/api/manage-v2/activity/${encodeURIComponent(operationId)}`,
-  );
+): Promise<OperationVersion & { previousVersions: OperationVersion[]; returnedFromRemainderFils: number | null }> {
+  return apiFetch<
+    OperationVersion & { previousVersions: OperationVersion[]; returnedFromRemainderFils: number | null }
+  >(`/api/manage-v2/activity/${encodeURIComponent(operationId)}`);
 }
 
 /** M5.6 — تفاصيل المستحق أو الالتزام (P-45). */

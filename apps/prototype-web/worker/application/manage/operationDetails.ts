@@ -106,6 +106,12 @@ export interface OperationVersion {
 export interface OperationDetails extends OperationVersion {
   /** سلسلة النسخ السابقة (P-43): من الأحدث إلى الأقدم — كل نسخة كما سُجلت. */
   previousVersions: OperationVersion[];
+  /** #12 (المرحلة 2-ج): تعديل المرتجع — ما خصمه هذا المرتجع نفسه من
+   * متبقي طلب (سطور sale_remainder) بقيوده الفعّالة (غير المعكوسة، وليس
+   * قيد عكس Q20). رقم خادمي يُجمع إلى المتبقي الحالي في شاشة المرتجع
+   * فلا يظهر سؤال الرد خطأً عند تعديل مرتجع بكامل المتبقي. null لغير
+   * المرتجعات. */
+  returnedFromRemainderFils: number | null;
 }
 
 /** Not found — R-24's unified 404 shape for the route. */
@@ -233,7 +239,24 @@ export async function readOperationDetails(
     previousVersions.push(toVersion(row, saleStatus));
     frontier = String(row.id);
   }
-  return { ...current, previousVersions };
+  /* #12 (المرحلة 2-ج): ما خصمه هذا المرتجع من متبقي الطلب — سطور
+   * sale_remainder فقط، بقيوده الفعّالة (لا عكس Q20 ولا معكوس). */
+  let returnedFromRemainderFils: number | null = null;
+  if (current.kind === "OP-RETURN" && current.saleId !== null) {
+    const deducted = (await sql`
+      SELECT COALESCE(SUM(-p.delta_minor), 0) AS fils
+      FROM ledger_entry e
+      JOIN ledger_posting p ON p.entry_id = e.id
+      JOIN balance_line l ON l.id = p.ref_id AND l.project_id = e.project_id
+      WHERE e.project_id = ${projectId} AND e.operation_id = ${operationId}
+        AND e.entry_type <> 'Q20' AND p.account = 'AR' AND p.delta_minor < 0
+        AND l.kind = 'sale_remainder' AND l.sale_id = ${current.saleId}
+        AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
+      fils: string | number;
+    }>;
+    returnedFromRemainderFils = Number(deducted[0]?.fils ?? 0);
+  }
+  return { ...current, previousVersions, returnedFromRemainderFils };
 }
 
 /** خط الرصيد (P-45): الخط + حركاته صفوف C-10 (الباقي من موديول القراءة). */

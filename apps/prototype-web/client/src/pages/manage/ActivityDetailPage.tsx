@@ -51,6 +51,22 @@ const CORRECT_FORMS: Readonly<Record<string, string>> = {
   "OP-ADD-PRIOR-BALANCE": "/manage/balances/add-prior",
 };
 
+/** #12 (المرحلة 2-ج): أنواع الطلب تفتح نموذجها بمعرف الطلب — مسار
+ * المرتجع لا يوجد أصلاً بلا رقم طلب (صفحة غير موجودة)، والدفعة وتوصيل
+ * الطلب العاريان يفتحان النموذج بلا ارتباط بالمهمة. */
+const SALE_BOUND_FORMS: ReadonlySet<string> = new Set([
+  "OP-RETURN",
+  "OP-PREPAYMENT",
+  "OP-SALE-DELIVERY-COST",
+]);
+
+/** مسار نموذج التصحيح — بمعرف الطلب لأنواع الطلب المربوطة به. */
+function correctFormPath(kind: string, saleId: string | null): string | null {
+  const base = CORRECT_FORMS[kind];
+  if (base === undefined) return null;
+  return SALE_BOUND_FORMS.has(kind) && saleId !== null ? `${base}/${saleId}` : base;
+}
+
 type DetailState =
   | { phase: "loading" }
   | { phase: "missing" }
@@ -244,7 +260,7 @@ export default function ActivityDetailPage() {
             action="secondary"
             onClick={() =>
               navigate(
-                `${CORRECT_FORMS[details.kind] ?? "/manage/activity"}?correct=${details.operationId}&from=${encodeURIComponent(`/manage/activity/${details.operationId}`)}`,
+                `${correctFormPath(details.kind, details.saleId) ?? "/manage/activity"}?correct=${details.operationId}&from=${encodeURIComponent(`/manage/activity/${details.operationId}`)}`,
               )
             }
           >

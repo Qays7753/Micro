@@ -22,6 +22,7 @@ import AddPriorPage from "@/pages/manage/AddPriorPage";
 import BoxAddPage from "@/pages/manage/BoxAddPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
+import { ApiError } from "@/application/network";
 import type {
   CollectContextResponse,
   ManageFiguresResponse,
@@ -798,6 +799,114 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
           .querySelector("input") as HTMLInputElement
       ).checked,
     ).toBe(true);
+  });
+
+  it("#12 (المرحلة 2-ج): تعديل مرتجع بكامل المتبقي — لا سؤال رد خاطئ (استثناء الأصل برقم الخادم)", async () => {
+    paramsValue = { saleId: "sale-1" };
+    searchValue = "?correct=op-return";
+    /* الأصل أخذ كامل المتبقي (20) فمتبقي sale-1 صفر الآن — بدون الاستثناء
+     * يظهر سؤال الرد خطأً لأي مبلغ. */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        balanceLines: [
+          {
+            id: "line-1",
+            direction: "to_me",
+            kind: "sale_remainder",
+            counterpartyName: "سامي",
+            originOn: "2026-11-20",
+            outstandingFils: 0,
+            overdue: false,
+            text: "0.000 د",
+            saleId: "sale-1",
+          },
+        ],
+      }),
+    );
+    operationDetailsApi.mockResolvedValue({
+      ...operationDetails(
+        { kind: "OP-RETURN", saleId: "sale-1" },
+        { saleId: "sale-1", amountFils: 20_000, refund: { mode: "now", box: "cash" }, effectiveOn: "2026-12-20" },
+      ),
+      returnedFromRemainderFils: 20_000,
+    });
+    render(<OpReturnPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-return-amount") as HTMLInputElement).value).toBe("20.000"),
+    );
+    /* 20 ليس أكبر من المتبقي بعد استثناء الأصل (0+20) — لا سؤال رد. */
+    expect(screen.queryByTestId("manage-return-refund")).toBeNull();
+    /* 25 أكبر من 20 — السؤال يظهر. */
+    fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "25.000" } });
+    await waitFor(() => expect(screen.getByTestId("manage-return-refund")).toBeTruthy());
+  });
+});
+
+describe("#12 (المرحلة 2-ج) — تعديل دفعة على طلب مسلّم يعرض P-80", () => {
+  it("رفض E-CORRECTION-BREAKS-BALANCES بقائمة الحركات — صف لكل حركة يفتح تفاصيلها و«حسناً» يعيد للنموذج", async () => {
+    paramsValue = { saleId: "sale-8" };
+    searchValue = "?correct=op-prepay&from=%2Fmanage%2Factivity%2Fop-prepay";
+    detailsApi.mockResolvedValue({
+      sale: {
+        id: "sale-8",
+        status: "completed",
+        customerName: "سامي",
+        registeredOn: "2026-11-28",
+        plannedDeliveryOn: "2026-11-30",
+        deliveredOn: "2026-11-30",
+        finalPriceFils: 25_000,
+        finalPriceText: "25.000 د",
+        tracked: true,
+        hiddenFromTracker: false,
+        note: null,
+        prepaymentFils: 5_000,
+        expectedProfitFils: null,
+        netSaleRevenueFils: 25_000,
+        fullAmountFils: 25_000,
+        paidFils: 25_000,
+        paidOfFils: 25_000,
+        customerRefundDueFils: null,
+        customerRefundDueText: null,
+        lastEditOn: null,
+        prepaymentFullFils: null,
+        prepaymentFullText: null,
+      },
+      boxesCount: 2,
+      lines: [],
+      deliveryCosts: [],
+      history: [],
+    } as unknown as SaleDetailsResponse);
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-PREPAYMENT", saleId: "sale-8" },
+        { saleId: "sale-8", amountFils: 10_000, box: "cash", effectiveOn: "2026-12-20" },
+      ),
+    );
+    /* T35: الخادم يرفض تصحيح دفعة على طلب مسلّم — بالحركات المعتمِدة. */
+    correctApi.mockRejectedValue(
+      new ApiError(409, {
+        code: "E-CORRECTION-BREAKS-BALANCES",
+        message: MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"],
+        details: {
+          operations: [{ operationId: "op-deliver", kind: "OP-DELIVER", effectiveOn: "2026-11-30" }],
+        },
+      }),
+    );
+    render(<OpPrepaymentPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prepay-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    /* P-80: الجملة + قائمة الحركات المعتمِدة. */
+    await waitFor(() => expect(screen.getByTestId("manage-prepay-refused")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"])).toBeTruthy();
+    fireEvent.click(screen.getByText("تسليم"));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-deliver");
+    /* «حسناً» يعيد إلى النموذج بمدخلاته. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prepay-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
   });
 });
 

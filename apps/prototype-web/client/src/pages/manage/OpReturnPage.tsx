@@ -37,7 +37,11 @@ export default function OpReturnPage() {
   const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
-  const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
+  /* #12 (المرحلة 2-ج): التفاصيل تحمل ما خصه المرتجع الأصلي من المتبقي
+   * (رقم خادمي) — يستثنى الأصل من شرط سؤال الرد في وضع التعديل. */
+  const [correctOriginal, setCorrectOriginal] = useState<
+    (OperationVersion & { returnedFromRemainderFils?: number | null }) | null
+  >(null);
   const [amountText, setAmountText] = useState("");
   const [refund, setRefund] = useState<RefundChoice>("now");
   const [box, setBox] = useState<BoxKind>("cash");
@@ -142,10 +146,19 @@ export default function OpReturnPage() {
     figures?.balanceLines
       .filter(row => row.saleId === saleId && row.direction === "to_me" && row.kind === "sale_remainder")
       .reduce((sum, row) => sum + row.outstandingFils, 0) ?? null;
+  /* #12 (المرحلة 2-ج): بتعديل المرتجع يُستثنى الأصل — المتبقي للتحقق
+   * يُجمَع إليه ما خصه المرتجع الأصلي (رقم الخادم) فلا يظهر سؤال الرد
+   * خطأً لمرتجع أخذ كامل المتبقي. */
+  const remainderForValidation =
+    remainderOutstandingFils === null
+      ? null
+      : correctId !== null && correctOriginal !== null
+        ? remainderOutstandingFils + (correctOriginal.returnedFromRemainderFils ?? 0)
+        : remainderOutstandingFils;
   const refundVisible =
     amountFils !== null &&
-    remainderOutstandingFils !== null &&
-    amountFils > Math.max(remainderOutstandingFils, 0);
+    remainderForValidation !== null &&
+    amountFils > Math.max(remainderForValidation, 0);
   const backTo = () =>
     fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
       ? fromPath
