@@ -55,7 +55,13 @@ export function marketPushPayloadOf(notice: MarketPushNotice): PushPayload {
           ? listingPath(notice.listingId)
           : decision === "suspended"
             ? "/market/vendor?tab=paused"
-            : "/market/vendor?tab=action";
+            : /* سوق-16 (أمر market-part1): قرار على نسخة فوق منشور — وجهة
+               * الدفع «منشورة» عند الإعلان كوجهة المركز نفسها. */
+              vars.base === "published"
+              ? notice.listingId === null
+                ? "/market/vendor?tab=published"
+                : `/market/vendor?tab=published&listing=${encodeURIComponent(notice.listingId)}`
+              : "/market/vendor?tab=action";
       return { title: "سوق Micro", body, url: target ?? "/market", tag: "micro-market" };
     }
     case "vendor_file_decision": {

@@ -78,13 +78,16 @@ async function notifyModerationDecision(
   listingId: string,
   now: number,
   onNotified?: (notice: MarketPushNotice) => void,
+  /* سوق-16 (أمر market-part1): قرار على نسخة فوق منشور — التنبيه يفتح
+   * «منشورة» عند الإعلان لا تبويب «تحتاج إجراء» الفارغ. */
+  extraParams: Record<string, unknown> = {},
 ): Promise<boolean> {
   const inserted = await insertMarketNotification(
     db,
     {
       identityId: vendorIdentityId,
       kind: "moderation_decision",
-      params: { decision, title },
+      params: { decision, title, ...extraParams },
       listingId,
       dedupeKey: null,
     },
@@ -94,7 +97,7 @@ async function notifyModerationDecision(
     onNotified({
       identityId: vendorIdentityId,
       kind: "moderation_decision",
-      params: { decision, title },
+      params: { decision, title, ...extraParams },
       listingId,
     });
   }
@@ -232,19 +235,23 @@ export async function decideListing(
   const targetStatus = input.decision === "needs_edit" ? "needs_edit" : "rejected";
   /* أمر ما قبل الإطلاق 1.6 (SYS-62): رفض المراجعة اللاحقة (نسخة معدّلة فوق
    * منشور) يخفض الثقة إلى «جديد» (§17.3: «رفض في المراجعة اللاحقة… يخفض
-   * إلى جديد») — التحديث والخفض في معاملة واحدة؛ المراجعة الأولى
-   * (pending بلا نشر سابق) ليست «لاحقة» فلا تخفض. */
-  const downgradeOnRevisionRejection = inRevision;
+   * إلى جديد») — سوق-16 (أمر market-part1): عند «رفض» وحده لا عند
+   * «يحتاج تعديلاً» (§17.3 حرفياً: «رفض»)؛ المراجعة الأولى (pending بلا
+   * نشر سابق) ليست «لاحقة» فلا تخفض. */
+  const downgradeOnRevisionRejection = inRevision && input.decision === "reject";
   const preTrust = downgradeOnRevisionRejection
     ? await trustPrecomputeOf(db, row.vendor_id, now, { forceDowngrade: true })
     : null;
   if (inRevision) {
-    /* رفض النسخة: المنشور يبقى والسبب يظهر للمورد (§17.4) — النسخة تُمسى. */
+    /* سوق-16 (أمر market-part1): رفض/تعديل النسخة يبقي اللقطة — «عدّل»
+     * يفتح النسخة المحفوظة والإرسال التالي يعيد إرسالها (يمسح السبب في
+     * submit)؛ كان الكود يمسح revision_copy فيضيع عمل المورد كله. المنشور
+     * يبقى والسبب يظهر للمورد (§17.4). */
     const results = await db.batch([
       db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId),
       db
         .prepare(
-          "UPDATE mk_listing SET revision_status = 'none', revision_copy = NULL, rejection_reason = ?, updated_at = ? " +
+          "UPDATE mk_listing SET revision_status = 'none', rejection_reason = ?, updated_at = ? " +
             "WHERE id = ? AND revision_status = 'pending'",
         )
         .bind(reason, now, listingId),
@@ -269,6 +276,8 @@ export async function decideListing(
     listingId,
     now,
     onNotified,
+    /* سوق-16: قرار على نسخة فوق منشور — وجهة التنبيه «منشورة» عند الإعلان. */
+    inRevision ? { base: "published" } : {},
   );
   const trustAfter =
     preTrust !== null ? preTrust.target : vendor.trust_level === "trusted" ? "trusted" : "new";

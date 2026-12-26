@@ -55,7 +55,7 @@ async function listingRow(id: string) {
   const db = await rawDb(worker);
   const row = await db
     .prepare(
-      "SELECT id, status, revision_status, revision_copy, title, contact_phone, admin_reason, published_at " +
+      "SELECT id, status, revision_status, revision_copy, title, contact_phone, admin_reason, rejection_reason, published_at " +
         "FROM mk_listing WHERE id = ?",
     )
     .bind(id)
@@ -63,6 +63,7 @@ async function listingRow(id: string) {
       status: string;
       revision_status: string;
       revision_copy: string | null;
+      rejection_reason: string | null;
       title: string | null;
       contact_phone: string | null;
       admin_reason: string | null;
@@ -607,7 +608,10 @@ describe("1.6 SYS-01/62/67 — قرار البلاغ ورفض النسخة يع�
     expect(await vendorTrustOf("vnd_pl1_tr")).toBe("new");
     const row = await listingRow("lst_pl1_rev");
     expect(row.revision_status).toBe("none");
-    expect(row.revision_copy).toBeNull();
+    /* سوق-16 (أمر market-part1): رفض النسخة يُبقي اللقطة (يفتحها "عدّل" في
+     * المحرر) ويخزن السبب — كان يمسح revision_copy فيضيع عمل المورد. */
+    expect(row.revision_copy).not.toBeNull();
+    expect(row.rejection_reason).toBe("المحتوى المعدّل مخالف — يُرفض");
     expect(row.status).toBe("published");
   });
 
