@@ -357,6 +357,54 @@ describe("#1 (المرحلة 2-ب) — جسم طلب الإنهاء من الش�
     });
   });
 
+  it("#20: سياق العودة يغلب المجهول — الشاشة ترسل return_after_absence لا first_unknown_opening", async () => {
+    /* عودة + صندوق مجهول: كان المجهول يغلب السياق فترسل الشاشة
+     * first_unknown_opening بلا حدث انقطاع مفتوح فيرفضها السيرفر
+     * (E-AMOUNT) ولا تنحفظ مطابقة العودة أبداً. */
+    searchRef.value = "step=questions&context=return_after_absence&c=100000&ra=50000";
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        boxes: [
+          {
+            id: "b-cash",
+            kind: "cash",
+            status: "active",
+            openingStatus: "unknown",
+            balanceFils: null,
+            balanceLabelKey: "l.unknown_balance",
+          },
+          {
+            id: "b-account",
+            kind: "account",
+            status: "active",
+            openingStatus: "known",
+            balanceFils: 50_000,
+            text: "50.000 د",
+            textDashboard: "50 د",
+          },
+        ],
+        totalBalance: { fils: null, labelKey: "l.unknown_balance" },
+        flags: { newUser: false, incompletePeriod: true, unknownBalance: true },
+      }),
+    );
+    diffApi.mockResolvedValue(
+      diffResponse([
+        { boxId: "b-cash", kind: "cash", recordedFils: null, countedFils: 100_000 },
+        { boxId: "b-account", kind: "account", recordedFils: 50_000, countedFils: 50_000 },
+      ]),
+    );
+    render(<ReconcilePage />);
+    await waitFor(() => expect(finishApi).toHaveBeenCalledTimes(1));
+    expect(finishApi).toHaveBeenCalledWith({
+      requestId: expect.any(String),
+      context: "return_after_absence",
+      boxes: [
+        { box: "cash", countedFils: 100_000, recordedAtStartFils: null },
+        { box: "account", countedFils: 50_000, recordedAtStartFils: 50_000 },
+      ],
+    });
+  });
+
   it("بعد انقطاع: E-OFFLINE ولا حفظ؛ إعادة المحاولة بمفتاح الطلب نفسه (لا تكرار Q19) وبالجسم نفسه", async () => {
     diffApi.mockResolvedValue(
       diffResponse([

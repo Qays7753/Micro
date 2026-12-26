@@ -211,13 +211,16 @@ function reconcileLoadState(
     if (context === "first_unknown_opening") {
       // §7.3/P-37: this context exists only when an unknown box does.
       if (unknowns.length === 0) reject("E-AMOUNT");
-    } else {
-      // routine / return_after_absence: a known opening on every side —
-      // an unknown box is §7.3's own flow. (An unknown opening inside the
-      // return flow is undefined in the spec; the contexts stay
-      // exclusive — a documented reading.)
+    } else if (context === "routine") {
+      // routine: a known opening on every side — an unknown box is §7.3's
+      // own flow (first_unknown_opening).
       if (unknowns.length > 0) reject("E-AMOUNT");
     }
+    // #20 (المرحلة 2-ب): return_after_absence يسمح بالصندوق المجهول —
+    // مجهول ضمن العودة يأخذ مسار §7.3 نفسه (Q1 الافتتاحي المحسوب أو
+    // Q19 سالبه) وكل صندوق معروف مسار §7.1. كان الرفض يمنع حفظ مطابقة
+    // العودة كلها مع أي مجهول فتبقى بطاقة العودة بلا نهاية (spec
+    // §7.2-4: المطابقة سياق return_after_absence؛ §7.3 لحساب المجهول).
 
     const entries: BuiltLedgerEntry[] = [];
     for (const box of boxes) {

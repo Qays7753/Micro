@@ -322,9 +322,17 @@ export default function ReconcilePage() {
     recordedSource: RecordedAtStart | null,
   ): Promise<void> {
     const unknownPresent = diffForResult.boxes.some(box => box.recordedFils === null);
-    const context: "routine" | "first_unknown_opening" | "return_after_absence" = unknownPresent
-      ? "first_unknown_opening"
-      : (contextParam ?? "routine");
+    /* #20 (المرحلة 2-ب): سياق العودة يغلب المجهول — الشاشة تبعت
+     * return_after_absence إذا جاية من العودة (والسيرفر يسمح بالمجهول
+     * فيها بنفس حساب §7.3)، وإلا first_unknown_opening للمجهول، وإلا
+     * روتين. كان المجهول يغلب سياق العودة فتُرسل first_unknown_opening
+     * بلا حدث انقطاع مفتوح فيرفضها السيرفر. */
+    const context: "routine" | "first_unknown_opening" | "return_after_absence" =
+      contextParam === "return_after_absence"
+        ? "return_after_absence"
+        : unknownPresent
+          ? "first_unknown_opening"
+          : "routine";
     const result: ManageWriteOutcome = await finishReconcile({
       requestId: finishId.current,
       context,

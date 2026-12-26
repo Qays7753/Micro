@@ -35,6 +35,8 @@ import { planExpense } from "../../../../src/domain/manage/operations/expense.js
 import { planOwnerWithdrawal } from "../../../../src/domain/manage/operations/ownerMoney.js";
 import { planReconcile } from "../../../../src/domain/manage/operations/reconcile.js";
 import { readReconcileDiff } from "../application/manage/reconcileDiff.js";
+import { detectAbsence } from "../application/manage/absence.js";
+import { computeManageFigures } from "../application/manage/readModel.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
 
 let worker: WorkerInstance;
@@ -50,6 +52,8 @@ afterAll(async () => {
 });
 
 const AMMAN_TODAY = "2026-12-27";
+/** #20: آخر عملية قبل اليوم بـ20 يوماً (نمط manage.v2.absence.test.ts). */
+const LAST_OP_DAY = "2026-12-07";
 
 function suffix(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -243,6 +247,77 @@ describe("#34 — مجهول موجب: بيع 100 ومصروف 60 والموجو
       expect(await accountTotal(sql, ctx.projectId, "UNEXP")).toBe(0);
 
       await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+  });
+});
+
+/* ── 3. #20: عودة + صندوق مجهول — المطابقة تنحفظ والبطاقة تختفي ─────── */
+
+describe("#20 — عودة بعد انقطاع مع صندوق مجهول", () => {
+  it("المطابقة بسياق return_after_absence تنحفظ مع المجهول (§7.3) والصندوق يصير معروفاً وحدث الانقطاع يُغلق", async () => {
+    const projectId = crypto.randomUUID();
+    const owner = `p2b-owner-${suffix()}`;
+    await withSql(sql =>
+      setupProject(sql, {
+        projectId,
+        owner,
+        today: LAST_OP_DAY,
+        boxes: [{ kind: "cash", opening: { unknown: true } }],
+      }),
+    );
+    const ctx: Ctx = { projectId, owner };
+    await withSql(async sql => {
+      /* غياب 20 يوماً: آخر عملية قبل اليوم بـ20 يوماً ثم كشف الانقطاع. */
+      await sql`UPDATE operation SET created_at = ${`${LAST_OP_DAY} 10:00:00+00`}::timestamptz
+                 WHERE project_id = ${projectId}`;
+      const detected = await detectAbsence(sql, { projectId, today: AMMAN_TODAY });
+      expect(detected).toMatchObject({ startedOn: LAST_OP_DAY, endedOn: AMMAN_TODAY, complete: null });
+
+      /* حركة قبل الكشف (Σ النقد = 60). */
+      await cashSale(sql, ctx, 100_000);
+      await cashExpense(sql, ctx, 40_000);
+      expect(await boxBalance(sql, projectId, "cash")).toBe(60_000);
+
+      /* الجذر: الإنهاء بسياق العودة مع مجهول كان يُرفض E-AMOUNT فلا
+       * تنحفظ مطابقة العودة أبداً وتبقى البطاقة. */
+      const result = resultOf(
+        await runPlan(sql, () =>
+          planReconcile({
+            projectId,
+            createdByAccountId: owner,
+            requestId: `p2b-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            context: "return_after_absence",
+            boxes: [{ box: "cash", countedFils: 260_000, recordedAtStartFils: null }],
+          }),
+        ),
+        "applied",
+      );
+
+      /* الموجود 260 = افتتاحي محسوب 200 + Σ 60 → Q1 وحدها (§7.3 داخل
+       * العودة) والنقد صار الموجود. */
+      expect(result.entryIds).toHaveLength(1);
+      const entry = (await sql`SELECT entry_type FROM ledger_entry
+                                 WHERE id = ${result.entryIds[0]}`) as Array<{ entry_type: string }>;
+      expect(entry[0]!.entry_type).toBe("Q1");
+      expect(await boxBalance(sql, projectId, "cash")).toBe(260_000);
+
+      /* الصندوق صار معروفاً وحدث الانقطاع أُغلق (البطاقة تختفي —
+       * complete صار قيمة لا NULL؛ والمجهول لا يطابق رصيد بدء فقيمته
+       * false الصادقة §7.2-5). */
+      const status = (await sql`SELECT opening_status FROM box
+                                  WHERE project_id = ${projectId} AND kind = 'cash'`) as Array<{
+        opening_status: string;
+      }>;
+      expect(status[0]!.opening_status).toBe("known");
+      const events = (await sql`SELECT complete FROM absence_event
+                                  WHERE project_id = ${projectId}`) as Array<{ complete: boolean | null }>;
+      expect(events).toHaveLength(1);
+      expect(events[0]!.complete).not.toBeNull();
+      const figures = await computeManageFigures(sql, projectId, AMMAN_TODAY, "since_start");
+      expect(figures.flags.unknownBalance).toBe(false);
+
+      await assertLedgerCoreInvariants(await ledgerState(sql, projectId));
     });
   });
 });
