@@ -414,7 +414,9 @@ function ownerPayload() {
 
 /** مسارات الشبكة للصفحة: التفاصيل والمشابهة (والمالك إن كان مسجلاً)
  * والنصيحة والبلاغ والوصول — حالة النصيحة قابلة للضبط. */
-function detailRoutes(opts: { owner?: unknown; detailStatus?: number; safetyAckedAt?: number | null } = {}) {
+function detailRoutes(
+  opts: { owner?: unknown; detailStatus?: number; safetyAckedAt?: number | null; detail?: unknown } = {},
+) {
   const safetyAckedAt = opts.safetyAckedAt === undefined ? 123456 : opts.safetyAckedAt;
   fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
@@ -424,7 +426,7 @@ function detailRoutes(opts: { owner?: unknown; detailStatus?: number; safetyAcke
       return jsonResponse({ error: "forbidden" }, 403);
     }
     if (path === "/api/market/v2/listing/lst_1") {
-      return jsonResponse(listingDetail(), opts.detailStatus ?? 200);
+      return jsonResponse(opts.detail ?? listingDetail(), opts.detailStatus ?? 200);
     }
     if (path === "/api/market/v2/listing/lst_1/similar") {
       return jsonResponse({ items: [card("lst_2", "أكواب تغليف شفافة")] });
@@ -493,6 +495,12 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     /* الخيارات: أول 3 ثم «عرض كل الخيارات (5)». */
     expect(screen.getByText("عرض كل الخيارات (5)")).toBeTruthy();
     expect(screen.queryByText("40×30×60")).toBeNull();
+    /* سوق-28 (أمر market-part1): صفوف معلومات التعامل كاملة — أقل طلب
+     * بالمضاعف والتوصيل والدفع والساعات بحالتها (كلها من رد الخادم). */
+    expect(screen.getByText(/10 كرتونة · يُطلب بمضاعفات 10/)).toBeTruthy();
+    expect(screen.getByText("يوصّل إلى عمان")).toBeTruthy();
+    expect(screen.getByText("نقداً")).toBeTruthy();
+    expect(screen.getByText("في أي وقت · متاح الآن")).toBeTruthy();
   });
 
   it("«لم يعد متاحاً» بلا سبب مع المشابهة وزر العودة إلى السوق", async () => {
@@ -834,5 +842,40 @@ describe("320 بلا تمرير أفقي (فحص CSS)", () => {
     expect(similarBlock).toContain("overflow-x: auto");
     const cardBlock = ruleBlock(listingCss, ".market-mini");
     expect(cardBlock).not.toContain("width: 100%");
+  });
+});
+
+describe("سوق-28 — صفوف معلومات التعامل (منتج وخدمة)", () => {
+  it("خدمة: «يخدم في» نطاقها والدفع والساعات خارج الوقت وأقل طلب بالمضاعف", async () => {
+    detailRoutes({
+      detail: listingDetail({
+        priceMode: "from",
+        price: "20.000",
+        deliveryMode: "deliver_services",
+        deliverCities: [],
+        servesCities: [
+          { id: 1, name: "عمان" },
+          { id: 2, name: "الزرقاء" },
+        ],
+        paymentMethods: ["cash", "deferred"],
+        contactHours: { always: false, days: ["الأحد", "الإثنين"], from: "09:00", to: "17:00" },
+        availableNow: false,
+        unitId: "piece",
+        minQty: "2",
+        multiplier: null,
+      }),
+    });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-listing")).toBeTruthy();
+    });
+    /* نطاق الخدمة بمدنه. */
+    expect(screen.getByText("يخدم في: عمان، الزرقاء")).toBeTruthy();
+    /* الدفع بطريقتيه. */
+    expect(screen.getByText("نقداً، آجل")).toBeTruthy();
+    /* الساعات مع «خارج ساعات التواصل». */
+    expect(screen.getByText("الأحد، الإثنين 09:00–17:00 · خارج ساعات التواصل")).toBeTruthy();
+    /* أقل طلب بلا مضاعف. */
+    expect(screen.getAllByText(/2 حبة/).length).toBeGreaterThanOrEqual(1);
   });
 });

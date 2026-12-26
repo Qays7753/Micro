@@ -25,6 +25,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { unitFormsFor } from "@/application/market/marketUnits";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
@@ -82,6 +83,38 @@ type DetailState =
   | { kind: "loading" }
   | { kind: "ready"; detail: ListingDetailDto; owner: OwnerListingDetailDto | null }
   | { kind: "gone" };
+
+/** سوق-28: نص الوحدة بصيغتها المفردة العربية، ومدن التوصيل و«يخدم في»،
+ * وساعات التواصل نصاً — كلها من رد الخادم نفسه. */
+function unitTextOf(d: { unitId: string | null; unitOther: string | null }): string {
+  if (d.unitId === "other") return d.unitOther ?? "";
+  return unitFormsFor(d.unitId ?? "", d.unitOther)?.singular ?? d.unitOther ?? d.unitId ?? "";
+}
+
+function paymentTextOf(d: { paymentMethods: string[] }): string {
+  return d.paymentMethods
+    .map(method => t(method === "cash" ? "mk.f.pay.cash" : "mk.f.pay.deferred"))
+    .join("، ");
+}
+
+function deliverCitiesOf(d: { deliverCities: { id: number; name: string }[] }): string {
+  const names = d.deliverCities.map(city => city.name).join("، ");
+  return names === "" ? t("mk.d.pickup_only") : `${t("mk.f.name.deliver")} ${names}`;
+}
+
+function servesCitiesOf(d: { servesCities: { id: number; name: string }[] }): string {
+  const names = d.servesCities.map(city => city.name).join("، ");
+  return names === "" ? t("mk.d.serves_all_cities") : tf("mk.d.serves_in", { المدن: names });
+}
+
+function hoursTextOf(d: {
+  contactHours: { always: boolean; days: string[] | null; from: string | null; to: string | null };
+}): string {
+  if (d.contactHours.always) return t("mk.d.hours_any");
+  const days = (d.contactHours.days ?? []).join("، ");
+  if (d.contactHours.from === null || d.contactHours.to === null) return days;
+  return `${days} ${d.contactHours.from}–${d.contactHours.to}`;
+}
 
 export default function MarketListing() {
   const { id = "" } = useParams<{ id: string }>();
@@ -265,6 +298,9 @@ export default function MarketListing() {
             }}
           />
         </div>
+        {/* سوق-28 (أمر market-part1): جدول شاشة المواصفة M-09 البند 7 كاملاً —
+         * المكان وأقل طلب والمضاعف والتوفر والتوصيل أو «يخدم في» والدفع
+         * والساعات بحالتها (متاح الآن/خارج ساعات التواصل). */}
         <KeyValueList
           variant="icon"
           items={[
@@ -273,6 +309,21 @@ export default function MarketListing() {
               icon: MARKET_ICONS.mapPin,
               children: d.areaName === null ? d.cityName : `${d.areaName}، ${d.cityName}`,
             },
+            ...(d.minQty !== null && (d.unitId !== null || d.unitOther !== null)
+              ? [
+                  {
+                    ariaKey: tf("mk.d.kv_min_order", {
+                      القيمة: `${d.minQty} ${unitTextOf(d)}`,
+                    }),
+                    icon: MARKET_ICONS.minOrder,
+                    children:
+                      `${d.minQty} ${unitTextOf(d)}` +
+                      (d.multiplier !== null && d.multiplier !== "1"
+                        ? ` · ${tf("mk.d.multiplier_note", { N: d.multiplier })}`
+                        : ""),
+                  },
+                ]
+              : []),
             {
               ariaKey: t("mk.d.avail_label"),
               icon: MARKET_ICONS.availability,
@@ -284,6 +335,41 @@ export default function MarketListing() {
                     : d.availability === "out_of_stock"
                       ? t("mk.d.avail_out")
                       : t("mk.d.avail_available"),
+            },
+            ...(d.deliveryMode !== null
+              ? [
+                  {
+                    ariaKey:
+                      d.deliveryMode === "deliver_services"
+                        ? tf("mk.d.kv_service", { القيمة: servesCitiesOf(d) })
+                        : tf("mk.d.kv_delivery", { القيمة: "" }).replace(/[:\s]+$/, ""),
+                    icon: MARKET_ICONS.serviceArea,
+                    children:
+                      d.deliveryMode === "pickup"
+                        ? t("mk.d.pickup_only")
+                        : d.deliveryMode === "deliver_services"
+                          ? servesCitiesOf(d)
+                          : deliverCitiesOf(d),
+                  },
+                ]
+              : []),
+            ...(d.paymentMethods.length > 0
+              ? [
+                  {
+                    ariaKey: tf("mk.d.kv_payment", {
+                      القيمة: paymentTextOf(d),
+                    }),
+                    icon: MARKET_ICONS.payment,
+                    children: paymentTextOf(d),
+                  },
+                ]
+              : []),
+            {
+              ariaKey: tf("mk.d.kv_clock", { القيمة: hoursTextOf(d) }),
+              icon: MARKET_ICONS.clock,
+              children: `${hoursTextOf(d)} · ${
+                d.availableNow ? t("mk.d.hours_now") : t("mk.d.hours_off")
+              }`,
             },
           ]}
         />
