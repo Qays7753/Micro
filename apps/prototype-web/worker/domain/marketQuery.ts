@@ -88,10 +88,15 @@ export interface BrowseFilters {
   propertyValueIds: number[] | null;
   verifiedOnly: boolean;
   madeInJordan: boolean;
+  /** سوق-30 (أمر market-part1): إعلانات مورد واحد (معرّف mk_vendor نصي) —
+   * «إعلانات أخرى من المورد» شاشة النتائج نفسها بفلتر خفي. */
+  vendorId: string | null;
 }
 
 export const EMPTY_FILTERS: BrowseFilters = {
   q: null,
+  /* سوق-30: بلا مورد افتراضياً. */
+  vendorId: null,
   categoryId: null,
   subcategoryId: null,
   categoryIds: null,
@@ -370,6 +375,9 @@ async function filterConditions(
 ): Promise<{ where: string; params: unknown[] }> {
   const params: unknown[] = [];
   const conditions: string[] = [`l.status IN ('${PUBLIC_STATUSES}')`, "l.published_at IS NOT NULL"];
+  /* سوق-30: يضيّق كل شيء (القائمة والعدد والأعداد الجانبية) لإعلانات
+   * المورد وحده. */
+  if (filters.vendorId !== null) conditions.push("l.vendor_id = ?"), params.push(filters.vendorId);
   const add = (sql: string, ...bind: unknown[]) => {
     conditions.push(sql);
     params.push(...bind);

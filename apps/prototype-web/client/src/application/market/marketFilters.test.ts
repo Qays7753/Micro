@@ -21,6 +21,8 @@ import {
 } from "./marketFilters";
 
 const FULL_FILTERS: AppliedMarketFilters = {
+  // سوق-30: بلا مورد افتراضياً.
+  vendorId: null,
   categoryIds: [10, 30],
   subcategoryId: 11,
   cityIds: [1],

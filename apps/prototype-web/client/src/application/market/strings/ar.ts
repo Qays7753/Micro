@@ -16,6 +16,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   // ─── الشاشات والعناوين (الجزء 6) ───
   "mk.s.market": "السوق",
   "mk.s.all_categories": "كل الأقسام",
+  "mk.s.vendor_listings": "إعلانات {الاسم}",
   "mk.s.results": "النتائج",
   "mk.s.latest": "أحدث الإعلانات",
   "mk.doc.market": "السوق · Micro",

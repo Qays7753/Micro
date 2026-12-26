@@ -164,7 +164,8 @@ const DETAIL_SELECT =
   "(v.verified_status = 'verified') AS vendor_verified, v.vendor_type, v.created_at AS vendor_member_since, " +
   "v.identity_id AS vendor_identity_id, " +
   "(SELECT COUNT(*)::int FROM mk_listing l2 WHERE l2.vendor_id = v.id AND l2.id <> l.id " +
-  "AND l2.status IN ('published') AND l2.published_at IS NOT NULL) AS other_published " +
+  /* سوق-30: الظاهر كله كما يعرض التصفح — published وneeds_confirm. */
+        "AND l2.status IN ('published', 'needs_confirm') AND l2.published_at IS NOT NULL) AS other_published " +
   "FROM mk_listing l " +
   "JOIN mk_city c ON c.id = l.city_id " +
   "LEFT JOIN mk_area a ON a.id = l.area_id " +

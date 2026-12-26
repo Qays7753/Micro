@@ -18,6 +18,7 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { MARKET_ICONS } from "./marketIcons";
 import { t, tf } from "@/application/market/strings";
+import { ApiError } from "@/application/network";
 
 export type ContactChannel = "call" | "whatsapp";
 
@@ -75,6 +76,9 @@ export function ContactBar({
   const [busyChannel, setBusyChannel] = useState<ContactChannel | null>(null);
   const [revealedNumber, setRevealedNumber] = useState<string | null>(savedNumber ?? null);
   const [failed, setFailed] = useState(false);
+  /* سوق-31 (أمر market-part1): نص بديل داخل الشريط عند 429 — حد التواصل
+   * اليومي بالموردين المختلفين. */
+  const [failedText, setFailedText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const PhoneIcon = MARKET_ICONS.phone;
   const WhatsappIcon = MARKET_ICONS.whatsapp;
@@ -85,6 +89,7 @@ export function ContactBar({
   async function press(channel: ContactChannel) {
     if (disabled || busyChannel !== null) return;
     setFailed(false);
+    setFailedText(null);
     setBusyChannel(channel);
     try {
       /* البوابة أولاً (M-12/M-13): الضغطة للزائر أو قبل قراءة النصيحة
@@ -108,8 +113,9 @@ export function ContactBar({
         } else {
           window.location.href = `tel:${phone}`;
         }
-      } catch {
-        setFailed(true);
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.status === 429) setFailedText(t("mk.cb.daily_limit"));
+        else setFailed(true);
         whatsappWindow?.close();
       }
     } finally {
@@ -127,7 +133,8 @@ export function ContactBar({
   const order: ContactChannel[] = [...channels].sort((a, b) =>
     a === primaryChannel ? -1 : b === primaryChannel ? 1 : 0,
   );
-  const statusText = failed ? t("mk.cb.fetch_failed") : (status?.text ?? null);
+  const statusText =
+    failedText !== null ? failedText : failed ? t("mk.cb.fetch_failed") : (status?.text ?? null);
   const StatusIcon = failed ? ErrorIcon : status?.icon;
 
   return (

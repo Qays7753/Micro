@@ -581,3 +581,81 @@ describe("الموجة 3 — «الأكثر تواصلاً» بعد توحيد m
     expect(body.items[0]?.id).toBe("lst_a");
   });
 });
+
+describe("سوق-31 — الحد اليومي يمنع موردًا جديدًا لا إعلانًا جديدًا لنفس المورد", () => {
+  it("الحد 1: إعلان ثانٍ للمورد نفسه 200، ومورد آخر 429", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare("UPDATE mk_settings SET value = '1' WHERE key = 'market.contact_daily_distinct_vendors'")
+      .run();
+    /* مورد جديد بإعلانين + مورد آخر بإعلان واحد. */
+    const shopper = await signInAs(worker, { sub: "w31-shopper", email: "w31-shopper@example.test" });
+    await db
+      .prepare(
+        "INSERT INTO network_identity (id, google_sub, email, display_name, created_at, last_seen_at) VALUES " +
+          "('idt_w31a', 'gs_w31a', 'w31a@x.y', 'مورد 31', 1, 1), ('idt_w31b', 'gs_w31b', 'w31b@x.y', 'مورد 31ب', 1, 1)",
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, verified_status, trust_level, created_at, updated_at) VALUES " +
+          "('vnd_w31', 'idt_w31a', 'مورد 31', 'shop', 'none', 'new', 1, 1), ('vnd_w31b', 'idt_w31b', 'مورد 31ب', 'shop', 'none', 'new', 1, 1)",
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) VALUES " +
+          "('vnd_w31', '079000031', 1, 'seed', 1), ('vnd_w31b', '079000032', 1, 'seed', 1)",
+      )
+      .run();
+    for (const [id, vendorId] of [
+      ["lst_w31_a", "vnd_w31"],
+      ["lst_w31_b", "vnd_w31"],
+      ["lst_w31_c", "vnd_w31b"],
+    ] as const) {
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, kind, category_id, subcategory_id, title, price_mode, price, " +
+            "unit, availability, city_id, area_id, delivery_mode, payment_methods, contact_phone, whatsapp_mode, " +
+            "status, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+            "(?, ?, 'product', 10, 11, 'إعلان 31', 'fixed', '1.000', 'kg', 'available', 1, 101, 'pickup', " +
+            "?, (SELECT phone FROM mk_vendor_phone WHERE vendor_id = ?), 'same', 'published', 1, 1, 1, 1)",
+        )
+        .bind(id, vendorId, ["cash"], vendorId)
+        .run();
+    }
+    try {
+      /* أول تواصل — المورد الأول يُحسب. */
+      const first = await apiPost(worker, shopper.cookieHeader, "/api/market/v2/listing/lst_w31_a/contact", {
+        channel: "call",
+      });
+      expect(first.status).toBe(200);
+      /* إعلان ثانٍ للمورد نفسه — مسموح (كان 429 لأن الفحص كان بالإعلان نفسه). */
+      const second = await apiPost(worker, shopper.cookieHeader, "/api/market/v2/listing/lst_w31_b/contact", {
+        channel: "call",
+      });
+      expect(second.status).toBe(200);
+      /* مورد جديد بعد بلوغ الحد — 429. */
+      const third = await apiPost(worker, shopper.cookieHeader, "/api/market/v2/listing/lst_w31_c/contact", {
+        channel: "call",
+      });
+      expect(third.status).toBe(429);
+      const body = (await third.json()) as { error?: { details?: { reason?: string } } };
+      expect(body.error?.details?.reason).toBe("contact_daily_limit");
+    } finally {
+      await db
+        .prepare(
+          "DELETE FROM mk_contact_event WHERE identity_id = " +
+            "(SELECT id FROM network_identity WHERE email = 'w31-shopper@example.test')",
+        )
+        .run();
+      await db.prepare("DELETE FROM mk_listing WHERE id IN ('lst_w31_a', 'lst_w31_b', 'lst_w31_c')").run();
+      await db
+        .prepare("DELETE FROM mk_vendor_phone WHERE vendor_id IN ('vnd_w31', 'vnd_w31b')")
+        .run();
+      await db.prepare("DELETE FROM mk_vendor WHERE id IN ('vnd_w31', 'vnd_w31b')").run();
+      await db.prepare("DELETE FROM network_identity WHERE id IN ('idt_w31a', 'idt_w31b')").run();
+      await db.prepare("UPDATE mk_settings SET value = '3' WHERE key = 'market.contact_daily_distinct_vendors'").run();
+    }
+  });
+});

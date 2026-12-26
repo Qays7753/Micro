@@ -174,10 +174,13 @@ export async function contactVendor(
       .first<{ n: number }>(),
     db
       .prepare(
-        "SELECT 1 AS ok FROM mk_contact_event ce WHERE ce.identity_id = ? AND ce.listing_id = ? " +
+        /* سوق-30/سوق-31 (أمر market-part1): المورد المحسوب سابقاً هو مورد
+         * الإعلان لا الإعلان نفسه — إعلان ثانٍ للمورد نفسه مسموح. */
+        "SELECT 1 AS ok FROM mk_contact_event ce JOIN mk_listing l ON l.id = ce.listing_id " +
+          "WHERE ce.identity_id = ? AND l.vendor_id = ? " +
           "AND to_char(to_timestamp(ce.created_at / 1000.0) AT TIME ZONE 'Asia/Amman', 'YYYY-MM-DD') = ?",
       )
-      .bind(identityId, listingId, today)
+      .bind(identityId, row.vendor_id, today)
       .first(),
   ]);
   const distinctToday = Number(distinctRow?.n ?? 0);

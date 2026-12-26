@@ -392,7 +392,16 @@ export default function MarketListing() {
             vendorType={d.vendor.vendorType}
             memberSince={d.vendor.memberSince}
             otherPublishedCount={isOwner ? 0 : d.vendor.otherPublishedCount}
-            onOpenOtherListings={isOwner ? undefined : () => navigate(`/market?vendor=${d.vendor.id}`)}
+            onOpenOtherListings={
+            isOwner
+              ? undefined
+              : /* سوق-30: «إعلانات أخرى من المورد» شاشة النتائج نفسها
+                 * بفلتر المورد — كانت تفتح السوق كله (?vendor= بلا معنى). */
+                () =>
+                navigate(
+                  `/market/search?vendor=${d.vendor.id}&vendorName=${encodeURIComponent(d.vendor.displayName)}`,
+                )
+          }
           />
         </div>
         <OptionsSection detail={d} />
