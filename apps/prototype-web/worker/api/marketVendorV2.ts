@@ -129,7 +129,11 @@ export function translateDomainError(error: unknown): never {
               ? "media_order_mismatch"
               : error.code === "listing_admin_suspended"
                 ? "listing_admin_suspended"
-                : "bad_request";
+                : /* سوق-15 (أمر market-part1): سحب غير قيد المراجعة — 409
+                   * listing_state_conflict كمسار الإرسال نفسه. */
+                  error.code === "invalid_state"
+                  ? "listing_state_conflict"
+                  : "bad_request";
     throw new HttpError(status, code === "not_found" ? "not_found" : code, { reason: error.code });
   }
   if (error instanceof Error && error.message.startsWith("draft_field_invalid:")) {
