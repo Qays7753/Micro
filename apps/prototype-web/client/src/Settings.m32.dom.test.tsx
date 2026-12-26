@@ -66,7 +66,10 @@ const mockedGetStore = vi.mocked(getPrototypeLocalStore);
 let store: MemoryLocalStore;
 let createObjectUrlSpy: ReturnType<typeof vi.fn>;
 let revokeObjectUrlSpy: ReturnType<typeof vi.fn>;
-let anchorClickSpy: ReturnType<typeof vi.fn>;
+/* M-32: نسخة مطبوعة صريحة من الجاسوس — `ReturnType<typeof vi.fn>` العمياء
+ * تعطي `Mock<Procedure | Constructable>` فترفض mockImplementation (خطأ
+ * typecheck حقيقي كان سيكسر CI). */
+let anchorClickSpy: ReturnType<typeof vi.fn<(this: HTMLAnchorElement) => void>>;
 let clickedAnchor: HTMLAnchorElement | null;
 let originalCreateObjectURL: unknown;
 let originalRevokeObjectURL: unknown;

@@ -132,7 +132,12 @@ describe("M-30 — التصدير والمسح مع مواعيد الدفع", ()
     };
     tampered.paymentSchedules[0]!.amount_minor = 1;
     const { digestOfEnvelopeData } = await import("../application/manage/exportDelete.js");
-    const tamperedDigest = await digestOfEnvelopeData(tampered as Parameters<typeof digestOfEnvelopeData>[0]);
+    /* M-30: قوس التحويل عبر unknown — JSON.parse يعطي شكلًا أضيق من نوع
+     * المغلف الكامل فيرفض tsc التحويل المباشر (خطأ typecheck حقيقي كان
+     * سيكسر CI)؛ القيمة نفسها لا تتغير. */
+    const tamperedDigest = await digestOfEnvelopeData(
+      tampered as unknown as Parameters<typeof digestOfEnvelopeData>[0],
+    );
     expect(tamperedDigest).not.toBe(digest);
 
     const result = await withSql(sql => deleteManageProject(sql, projectId, { expectedDigest: digest }));
