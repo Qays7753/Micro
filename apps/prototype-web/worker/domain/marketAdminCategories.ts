@@ -254,6 +254,21 @@ export async function updateCategory(
   const kind = fields.kind ?? (row.kind as CategoryKind | null);
   const sort = fields.sort ?? Number(row.sort);
   const isActive = typeof input.isActive === "boolean" ? input.isActive : row.is_active === true;
+  /* سوق-23 (أمر market-part1): لا يوقف قسم عليه إعلانات ظاهرة — 409
+   * بعددها (منشور أو يحتاج تأكيداً في القسم أو فروعه)؛ الفارغ يتوقف. */
+  if (isActive === false) {
+    const inUse = await db
+      .prepare(
+        "SELECT COUNT(*)::int AS n FROM mk_listing l " +
+          "WHERE l.status IN ('published', 'needs_confirm') " +
+          "AND (l.subcategory_id = ? OR l.subcategory_id IN (SELECT id FROM mk_category WHERE parent_id = ?))",
+      )
+      .bind(categoryId, categoryId)
+      .first<{ n: number }>();
+    if (Number(inUse?.n ?? 0) > 0) {
+      throw new HttpError(409, "conflict", { reason: "category_in_use", count: Number(inUse!.n) });
+    }
+  }
   await db
     .prepare(
       "UPDATE mk_category SET name_full = ?, name_short = ?, icon = ?, kind = ?, sort = ?, is_active = ? WHERE id = ?",

@@ -184,6 +184,12 @@ afterAll(async () => {
 
 describe("الموجة 7 — الخطوة 4: البلاغات", () => {
   it("القائمة: المفتوحة أولاً بالسبب والإعلان والتاريخ؛ والتفاصيل بالمبلّغ معرّفاً بحسابه", async () => {
+    /* سوق-23: الاسم لا البريد — ثبّت الاسم قبل الطلب. */
+    await rawDb(worker).then(connection =>
+      connection
+        .prepare("UPDATE network_identity SET display_name = 'مبلّغ تجربة سوق-23' WHERE email = 'w7t-user@example.test'")
+        .run(),
+    );
     const list = await apiGet(worker, adminCookie, "/api/admin/market-v2/reports");
     expect(list.status).toBe(200);
     const body = (await list.json()) as {
@@ -192,24 +198,32 @@ describe("الموجة 7 — الخطوة 4: البلاغات", () => {
         reason: string;
         listingTitle: string;
         listingNo: number;
-        reporterEmail: string;
+        reporterName: string;
         status: string;
       }[];
     };
     expect(body.items.map(item => item.id)).toEqual([reportId, secondReportId]);
     expect(body.items[0]!.reason).toBe("spam");
     expect(body.items[0]!.listingTitle).toBe("أدوات قياس");
-    expect(body.items[0]!.reporterEmail).toBe("w7t-user@example.test");
+    /* سوق-23 (أمر market-part1): اسم المبلّغ لا بريده — البريد لا يعود
+     * في الرد أصلًا. */
+    expect(body.items[0]!.reporterName).toBe("مبلّغ تجربة سوق-23");
+    /* حقل البريد غير موجود في الرد إطلاقاً (الاسم قد يكون البريد نفسه
+     * لحساب لم يضبط اسماً — الشاشة والرد لا يرسلان حقل بريد مستقلاً). */
+    expect(Object.keys(body.items[0]!)).not.toContain("reporterEmail");
 
     const detail = await apiGet(worker, adminCookie, `/api/admin/market-v2/reports/${reportId}`);
     expect(detail.status).toBe(200);
     const detailBody = (await detail.json()) as {
       details: string | null;
       reporterIdentityId: string;
-      reporterEmail: string;
+      reporterName: string;
+      reporterEmail?: unknown;
     };
     expect(detailBody.details).toBe("محتوى مكرر");
     expect(detailBody.reporterIdentityId).toBe(reporterIdentityId);
+    expect(detailBody.reporterName).toBe("مبلّغ تجربة سوق-23");
+    expect(detailBody.reporterEmail).toBeUndefined();
   });
 
   it("القرار action_taken: أعمدة mk_report الأربعة وتنبيه المبلّغ بنص 9.2 (نوعه ومعاملاه)؛ والإعلان لا يتغير", async () => {
@@ -753,5 +767,83 @@ describe("سوق-19 — تعديل خصائص قسم", () => {
     await db.prepare("DELETE FROM mk_property_value WHERE property_id = 901").run();
     await db.prepare("DELETE FROM mk_property WHERE id = 901").run();
     await db.prepare("DELETE FROM mk_category WHERE id = 990").run();
+  });
+});
+
+describe("سوق-23 — إيقاف القسم وترقيم القائمة", () => {
+  it("إيقاف قسم عليه إعلانات ظاهرة 409 بعددها، والفارغ يتوقف، وفعّل يعود", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, subcategory_id, status, price_mode, " +
+          "price, unit, contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_w23_inuse', 'vnd_w7t', 'إعلان قسم مشغول', 'إعلان قسم مشغول', 1, 11, 'published', 'fixed', '4.000', " +
+          "'kg', '790000222', 'same', ?, ?, ?, ?)",
+      )
+      .bind(Date.now() - 86_400_000, Date.now() - 86_400_000, Date.now() - 3_600_000, Date.now() - 86_400_000)
+      .run();
+    /* القسم 11 عليه إعلان ظاهر — الإيقاف 409 بعدد الإعلانات. */
+    const refused = await apiPatch(worker, adminCookie, "/api/admin/market-v2/categories/11", {
+      isActive: false,
+    });
+    expect(refused.status).toBe(409);
+    expect(((await refused.json()) as { error: { details: { reason: string; count: number } } }).error.details)
+      .toMatchObject({ reason: "category_in_use", count: 1 });
+    /* قسم فارغ يتوقف بلا اعتراض. */
+    await db
+      .prepare("INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, is_active, sort) VALUES (991, NULL, 'قسم فارغ سوق-23', NULL, NULL, 'product', true, 98)")
+      .run();
+    const stopped = await apiPatch(worker, adminCookie, "/api/admin/market-v2/categories/991", {
+      isActive: false,
+    });
+    expect(stopped.status).toBe(200);
+    const activeRow = await db
+      .prepare("SELECT is_active FROM mk_category WHERE id = 991")
+      .first<{ is_active: boolean }>();
+    expect(activeRow!.is_active).toBe(false);
+    const restored = await apiPatch(worker, adminCookie, "/api/admin/market-v2/categories/991", {
+      isActive: true,
+    });
+    expect(restored.status).toBe(200);
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w23_inuse'").run();
+    await db.prepare("DELETE FROM mk_category WHERE id = 991").run();
+  });
+
+  it("101 إعلان: الصفحة الأولى 100 و«عرض المزيد» يجلب الأخير بلا تكرار", async () => {
+    const db = await rawDb(worker);
+    for (let index = 0; index < 101; index += 1) {
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, " +
+            "contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+            "(?, 'vnd_w7t', ?, ?, 1, 'paused', 'fixed', '2.000', 'kg', '790000222', 'same', ?, ?, ?, ?)",
+        )
+        .bind(
+          `lst_w23_pg_${index}`,
+          `ترقيم إدارة ${index}`,
+          `ترقيم اداره ${index}`,
+          Date.now() - index * 60_000,
+          Date.now() - index * 60_000,
+          Date.now() - index * 60_000,
+          Date.now() - 86_400_000,
+        )
+        .run();
+    }
+    const first = await apiGet(worker, adminCookie, "/api/admin/market-v2/listings?tab=published&page=0");
+    expect(first.status).toBe(200);
+    const firstBody = (await first.json()) as { items: { id: string }[] };
+    expect(firstBody.items).toHaveLength(100);
+    const second = await apiGet(worker, adminCookie, "/api/admin/market-v2/listings?tab=published&page=1");
+    const secondBody = (await second.json()) as { items: { id: string }[] };
+    const firstIds = new Set(firstBody.items.map(item => item.id));
+    /* بلا تكرار: صفحة الثانية لا تعيد أي معرّف من الأولى. */
+    expect(secondBody.items.filter(item => firstIds.has(item.id))).toEqual([]);
+    const union = new Set([...firstIds, ...secondBody.items.map(item => item.id)]);
+    for (let index = 0; index < 101; index += 1) {
+      expect(union.has(`lst_w23_pg_${index}`)).toBe(true);
+    }
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing WHERE id LIKE 'lst_w23_pg_%'").run();
   });
 });

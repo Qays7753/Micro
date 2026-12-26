@@ -366,7 +366,7 @@ describe("الموجة 7 — الخطوة 4: تبويب البلاغات", () =>
     listingNo: 101,
     listingStatus: "published",
     reporterIdentityId: "idn_1",
-    reporterEmail: "reporter@example.test",
+    reporterName: "مبلّغ فحص",
     createdAt: NOW - 3_600_000,
     status: "open",
   };
@@ -402,6 +402,12 @@ describe("الموجة 7 — الخطوة 4: تبويب البلاغات", () =>
     expect(await screen.findByTestId("admin-market-report-decision")).toBeTruthy();
     const reporterLink = screen.getByTestId("admin-market-reporter-link") as HTMLAnchorElement;
     expect(reporterLink.getAttribute("href")).toBe("/admin/people/idn_1");
+    /* سوق-23: الاسم لا البريد، ورابط «افتح الإعلان» يفتح إعلان البلاغ. */
+    expect(reporterLink.textContent).toBe("مبلّغ فحص");
+    expect(screen.queryByText("reporter@example.test")).toBeNull();
+    const openListing = screen.getByTestId("admin-market-report-open-listing") as HTMLAnchorElement;
+    expect(openListing.getAttribute("href")).toBe("/market/listing/lst_1");
+    expect(openListing.textContent).toBe("افتح الإعلان");
     expect(screen.getByTestId("admin-market-report-action").textContent).toBe("اتُّخذ إجراء");
     expect(screen.getByTestId("admin-market-report-none").textContent).toBe("لم نجد مخالفة");
     expect(screen.getByTestId("admin-market-report-suspend")).toBeTruthy();
@@ -768,5 +774,16 @@ describe("سوق-22 — معاينة الإدارة الكاملة بلا رمو
     expect(screen.getByTestId("admin-market-preview-properties").textContent).toContain("المادة");
     /* لا رمز إنجليزي خام في أي مكان (توفر الإعلان والخيار مترجمان). */
     expect(preview.textContent).not.toContain("available");
+  });
+});
+
+describe("سوق-23 — حقل السبب فوق أزرار القرار", () => {
+  it("السبب يسبق أزرار القرار الثلاثة في شاشة القرار", async () => {
+    mockAdminEndpoints();
+    render(<AdminMarketPage />);
+    fireEvent.click(await screen.findByTestId("admin-market-card"));
+    const reason = await screen.findByTestId("admin-market-reason-input");
+    const actions = screen.getByTestId("admin-market-listing-actions");
+    expect(reason.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

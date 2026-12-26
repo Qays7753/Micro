@@ -112,7 +112,11 @@ export async function adminListingsList(
   db: Db,
   tab: AdminListingsTab,
   q: string | null,
+  page: number,
 ): Promise<AdminListingCard[]> {
+  /* سوق-23 (أمر market-part1): مؤشر صفحة كالتصفح — كانت تقف عند 100 بلا
+   * «عرض المزيد»؛ الصفحة صفرية الأساس والإزاحة داخلية (لا مدخل خارجي). */
+  const safePage = Number.isInteger(page) && page > 0 ? page : 0;
   const where =
     tab === "pending"
       ? "l.status = 'pending' AND l.revision_status = 'none'"
@@ -135,7 +139,7 @@ export async function adminListingsList(
           await db
             .prepare(
               `${ADMIN_CARD_SELECT} FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id ` +
-                `WHERE ${where} ORDER BY ${order} LIMIT 100`,
+                `WHERE ${where} ORDER BY ${order} LIMIT 100 OFFSET ${safePage * 100}`,
             )
             .all<AdminListingRow>()
         ).results
@@ -146,7 +150,7 @@ export async function adminListingsList(
                 `WHERE ${where} AND (l.title_norm LIKE ? ESCAPE '\\'` +
                 (isListingNo ? " OR l.listing_no = ?" : "") +
                 ` OR translate(translate(translate(lower(v.display_name), 'أإآ', 'ااا'), 'ة', 'ه'), 'ى', 'ي') ` +
-                `LIKE ? ESCAPE '\\') ORDER BY ${order} LIMIT 100`,
+                `LIKE ? ESCAPE '\\') ORDER BY ${order} LIMIT 100 OFFSET ${safePage * 100}`,
             )
             .bind(
               likePattern(normalizeArabicText(trimmed)),

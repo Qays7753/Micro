@@ -268,6 +268,26 @@ export function AdminMarketListingDecision({
           {failed}
         </Notice>
       ) : null}
+      {/* السبب إلزامي لغير القبول وللإيقاف (8.3 — قائمة الإدارة أو نص حر).
+       * سوق-23 (أمر market-part1): الحقل فوق أزرار القرار لا تحتها. */}
+      <Field
+        label={t("mk.adm.reason_label")}
+        error={reasonError ? t("mk.adm.reason_required") : undefined}
+        controlId="admin-market-reason"
+        className="admin-market-reason"
+      >
+        <textarea
+          id="admin-market-reason"
+          className="admin-market-reason__input"
+          rows={2}
+          value={reason}
+          onChange={event => {
+            setReason(event.target.value);
+            setReasonError(false);
+          }}
+          data-testid="admin-market-reason-input"
+        />
+      </Field>
       {subTab !== "published" ? (
         <div className="admin-market-actions" data-testid="admin-market-listing-actions">
           {hasNewPhone ? (
@@ -336,25 +356,6 @@ export function AdminMarketListingDecision({
           )}
         </div>
       )}
-      {/* السبب إلزامي لغير القبول وللإيقاف (8.3 — قائمة الإدارة أو نص حر). */}
-      <Field
-        label={t("mk.adm.reason_label")}
-        error={reasonError ? t("mk.adm.reason_required") : undefined}
-        controlId="admin-market-reason"
-        className="admin-market-reason"
-      >
-        <textarea
-          id="admin-market-reason"
-          className="admin-market-reason__input"
-          rows={2}
-          value={reason}
-          onChange={event => {
-            setReason(event.target.value);
-            setReasonError(false);
-          }}
-          data-testid="admin-market-reason-input"
-        />
-      </Field>
     </div>
   );
 }

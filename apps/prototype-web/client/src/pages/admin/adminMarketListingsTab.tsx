@@ -112,9 +112,11 @@ export function AdminMarketListingsTab() {
   const [phase, setPhase] = useState<ListPhase>("loading");
   const [cards, setCards] = useState<AdminListingCard[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
+  const [morePhase, setMorePhase] = useState<"idle" | "loading" | "error">("idle");
 
   const load = useCallback(() => {
     setPhase("loading");
+    setMorePhase("idle");
     fetchAdminListings(subTab, subTab === "published" ? committedQuery : null)
       .then(result => {
         setCards(result.items);
@@ -124,6 +126,28 @@ export function AdminMarketListingsTab() {
         setPhase("error");
       });
   }, [subTab, committedQuery]);
+
+  /* سوق-23 (أمر market-part1): «عرض المزيد» كالتصفح — القائمة كانت تقف
+   * عند 100 بلا مؤشر؛ الصفحة التالية تُلحق بلا تكرار (المعرّف مرشِّح). */
+  const loadMore = useCallback(() => {
+    if (morePhase === "loading") return;
+    setMorePhase("loading");
+    fetchAdminListings(
+      subTab,
+      subTab === "published" ? committedQuery : null,
+      Math.floor(cards.length / 100),
+    )
+      .then(result => {
+        setCards(current => {
+          const seen = new Set(current.map(card => card.id));
+          return [...current, ...result.items.filter(card => !seen.has(card.id))];
+        });
+        setMorePhase("idle");
+      })
+      .catch(() => {
+        setMorePhase("error");
+      });
+  }, [subTab, committedQuery, cards.length, morePhase]);
 
   useEffect(() => {
     void load();
@@ -210,6 +234,26 @@ export function AdminMarketListingsTab() {
                   />
                 ))
               : null}
+            {/* سوق-23: مؤشر الصفحة — يظهر ما دامت الصفحة الأخيرة كاملة (100). */}
+            {phase === "ready" && cards.length > 0 && cards.length % 100 === 0 ? (
+              morePhase === "error" ? (
+                <div className="admin-market-error" data-testid="admin-market-listings-more-error">
+                  <Notice tone="error">{t("mk.load.more_error")}</Notice>
+                  <Button action="secondary" onClick={() => void loadMore()}>
+                    {t("mk.adm.retry")}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  action="secondary"
+                  disabled={morePhase === "loading"}
+                  onClick={() => void loadMore()}
+                  data-testid="admin-market-listings-more"
+                >
+                  {t("mk.d.show_more")}
+                </Button>
+              )
+            ) : null}
           </div>
         )}
       />

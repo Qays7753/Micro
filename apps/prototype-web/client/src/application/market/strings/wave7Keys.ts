@@ -24,6 +24,10 @@ export const MK_WAVE7_STRING_KEYS = [
   "mk.adm.retry", // «حاول مرة أخرى»
   "mk.adm.empty", // «لا شيء هنا بعد.» — حالات الفارغ للتبويبات
   "mk.adm.done", // «تم» — ✓ داخل الزر بعد القرار (0.7)
+  "mk.adm.open_listing", // «افتح الإعلان» — سوق-23
+  "mk.adm.cat_stop", // «أوقف» — سوق-23
+  "mk.adm.cat_activate", // «فعّل» — سوق-23
+  "mk.adm.cat_in_use", // «لا يوقف قسم عليه إعلانات ظاهرة ({N}).» — سوق-23
   "mk.adm.pay_label", // «الدفع» — سوق-22
   "mk.adm.delivery_label", // «التوصيل» — سوق-22
   "mk.adm.hours_label", // «ساعات التواصل» — سوق-22

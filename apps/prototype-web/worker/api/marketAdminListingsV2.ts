@@ -45,7 +45,9 @@ export async function adminMarketListings(ctx: RouteContext, auth: Authenticated
   const tabParam = ctx.url.searchParams.get("tab") ?? "pending";
   const tab: AdminListingsTab = tabParam === "revisions" || tabParam === "published" ? tabParam : "pending";
   const q = ctx.url.searchParams.get("q");
-  return jsonResponse({ items: await adminListingsList(db(ctx), tab, q) });
+  /* سوق-23: صفحة الترقيم (?page= صفرية الأساس). */
+  const page = Number(ctx.url.searchParams.get("page") ?? "0");
+  return jsonResponse({ items: await adminListingsList(db(ctx), tab, q, page) });
 }
 
 /** GET /listings/:id — التفاصيل الإدارية (عرض المشتري + المورد + الرقمان). */

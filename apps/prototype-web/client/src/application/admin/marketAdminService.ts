@@ -101,9 +101,9 @@ export interface AdminReportRow {
   listingTitle: string;
   listingNo: number;
   listingStatus: string;
-  /** سوق-20: null للبلاغ الآلي (بلا مبلّغ). */
+  /** سوق-20: null للبلاغ الآلي (بلا مبلّغ). سوق-23: الاسم لا البريد. */
   reporterIdentityId: string | null;
-  reporterEmail: string | null;
+  reporterName: string | null;
   createdAt: number;
   status: string;
 }
@@ -162,9 +162,12 @@ export function fetchMarketAdminQueue(): Promise<MarketAdminQueueCounts> {
 export function fetchAdminListings(
   tab: "pending" | "revisions" | "published",
   q: string | null,
+  page = 0,
 ): Promise<{ items: AdminListingCard[] }> {
   const search = new URLSearchParams({ tab });
   if (q !== null && q.trim() !== "") search.set("q", q.trim());
+  /* سوق-23 (أمر market-part1): صفحة الترقيم كالتصفح. */
+  if (page > 0) search.set("page", String(page));
   return apiFetch<{ items: AdminListingCard[] }>(`/api/admin/market-v2/listings?${search.toString()}`);
 }
 

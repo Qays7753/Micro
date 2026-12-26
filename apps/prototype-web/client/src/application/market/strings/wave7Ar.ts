@@ -22,6 +22,11 @@ export const MK_WAVE7_STRINGS_AR = {
   "mk.adm.empty": "لا شيء هنا بعد.",
   "mk.adm.done": "تم",
   // ─── سوق-22 (أمر market-part1): أقسام المعاينة الناقصة ───
+  // ─── سوق-23 (أمر market-part1): تفاصيل صغيرة في الإدارة ───
+  "mk.adm.open_listing": "افتح الإعلان",
+  "mk.adm.cat_stop": "أوقف",
+  "mk.adm.cat_activate": "فعّل",
+  "mk.adm.cat_in_use": "لا يوقف قسم عليه إعلانات ظاهرة ({N}).",
   "mk.adm.pay_label": "الدفع",
   "mk.adm.delivery_label": "التوصيل",
   "mk.adm.hours_label": "ساعات التواصل",
