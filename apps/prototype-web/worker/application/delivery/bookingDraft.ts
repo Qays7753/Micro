@@ -527,6 +527,19 @@ export async function sendBookingRequest(
    * سجلاً وإشعاراً واحدَين لا اثنين). */
   try {
     await withDbTransaction(db, async tx => {
+      /* M-14 (أمر 26/12/2026): قفل صف السائق FOR SHARE داخل المعاملة —
+       * إزالة الدور المتزامنة تنتظر هنا ولا يمر حجز لسائق مُزال. */
+      const driverLocked = await tx
+        .prepare("SELECT id, status, accepting_new FROM driver_profile WHERE id = ? FOR SHARE")
+        .bind(driverProfileId)
+        .first<Record<string, unknown>>();
+      if (
+        driverLocked === null ||
+        rowString(driverLocked, "status") !== "approved" ||
+        Number(driverLocked.accepting_new) !== 1
+      ) {
+        throw new HttpError(409, "driver_not_accepting", { reason: "o07_send_failure" });
+      }
       /* أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف): الحارس داخل الإدراج الذري
        * نفسه — الإدراج لا يمر إلا والمشروع حيًّا (deleted_at IS NULL) وهوية
        * الطالب لم تُعلَّم محذوفة في اللحظة نفسها؛ الصفر صفوف = الحارس صدّ

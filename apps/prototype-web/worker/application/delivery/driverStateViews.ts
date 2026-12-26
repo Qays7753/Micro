@@ -350,6 +350,14 @@ export async function loadPendingChange(
   };
 }
 
+/** M-14 (أمر حماية البيانات والتوصيل 26/12/2026): الحجز «الحي» بمعناه
+ * الأوسع — كل حالة غير نهائية (المنتهية: completed, not_completed,
+ * cancelled, driver_declined, expired): إزالة دور السائق وحذف الحساب
+ * كلاهما يحرس بها (كانت إزالة الدور تحرس الثلاث الأولى فقط فيفوز
+ * السائق بإزالة دوره والغرض أو المال معه). */
+export const LIVE_BOOKING_STATUSES_SQL =
+  "('awaiting_driver','awaiting_price_approval','confirmed','with_driver','delivery_failed','delivered','with_admin')" as const;
+
 /** «السائق المعتمد فقط» — the guard every self-service write applies
  * before touching a driver_profile row. */
 export async function requireDriverProfileId(db: Db, identityId: string): Promise<string> {

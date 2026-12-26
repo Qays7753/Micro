@@ -25,6 +25,7 @@ import { audit } from "../audit.ts";
 import { nowMs } from "../clock.ts";
 import type { Db } from "../db/db.ts";
 import { withDbTransaction } from "../db/db.ts";
+import { LIVE_BOOKING_STATUSES_SQL } from "../application/delivery/driverStateViews.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
@@ -51,13 +52,6 @@ async function requireVendorRow(db: Db, identityId: string): Promise<{ id: strin
   if (row === null) throw new HttpError(404, "not_found", { reason: "no_supplier_profile" });
   return { id: String(row.id), went_live: Number(row.went_live) === 1 };
 }
-
-/* The requester-visible states that make a driver booking «جارٍ» — the exact
- * set the final decision protects: awaiting the driver's answer, awaiting the
- * requester's decision on a quote, or confirmed. ديليفري v2 — الجزء 4ب
- * (08/12/2026): الصارت حالات v2 الاثنتي عشرة على delivery_booking (كانت
- * حالات v1 الثلاث على delivery_request المسقطة). */
-const ONGOING_BOOKING_STATUSES = "('awaiting_driver','awaiting_price_approval','confirmed')" as const;
 
 /** POST /api/account/roles/supplier/cancel-draft — «إلغاء المسودة فوري». */
 export async function cancelSupplierDraft(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
@@ -222,50 +216,75 @@ export async function removeSupplierRole(ctx: RouteContext, auth: AuthenticatedC
 
 /** POST /api/account/roles/driver/remove — «السائق لا يُزال دوره وعنده حجز جارٍ». */
 export async function removeDriverRole(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const profile = await db(ctx)
-    .prepare(
-      "SELECT id, status FROM driver_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
-    )
-    .bind(auth.identityId)
-    .first<Record<string, unknown>>();
-  if (!profile) throw new HttpError(404, "not_found", { reason: "no_driver_profile" });
-  const status = String(profile.status);
-  if (status === "draft") throw new HttpError(409, "conflict", { reason: "draft_use_cancel_draft" });
-  if (status === "removed") throw new HttpError(409, "conflict", { reason: "already_removed" });
-  if (status !== "approved") {
-    throw new HttpError(409, "conflict", { reason: `driver_approved_required_status_${status}` });
-  }
-  const profileId = String(profile.id);
-  // The protection the decision states: an ONGOING booking blocks removal.
-  const ongoing = await db(ctx)
-    .prepare(
-      `SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND status IN ${ONGOING_BOOKING_STATUSES}`,
-    )
-    .bind(profileId)
-    .first<Record<string, unknown>>();
-  if (Number(ongoing?.n ?? 0) > 0) {
-    throw new HttpError(409, "conflict", {
-      reason: "ongoing_booking_present",
-      message: "لا يمكن إزالة دور السائق الآن: لديك حجز جارٍ. أكمل الحجز أولًا.",
-    });
-  }
   const now = nowMs();
-  await db(ctx)
-    .prepare(
-      "UPDATE driver_profile SET status = 'removed', removed_at = ?, accepting_new = 0, updated_at = ? WHERE id = ?",
-    )
-    .bind(now, now, profileId)
-    .run();
-  await audit(
-    db(ctx),
-    {
-      actorIdentityId: auth.identityId,
-      action: "driver_role_removed",
-      objectType: "driver_profile",
-      objectId: profileId,
-      result: "success",
-    },
-    now,
-  );
+  /* M-14 (أمر 26/12/2026): الفحص والإزالة في معاملة واحدة تقفل صف السائق
+   * FOR UPDATE — الحالات السبع الحية والمبلغ غير المسوّى يمنعان الإزالة
+   * (كانت ثلاث حالات فقط تُفحص خارج معاملة، فيفوز السائق بإزالة دوره
+   * والغرض أو المال معه). الإرسال والقبول يقفلان الصف FOR SHARE من
+   * الجهة الأخرى فلا يمر حجز لسائق مُزال. */
+  await withDbTransaction(db(ctx), async tx => {
+    const profile = await tx
+      .prepare(
+        "SELECT id, status FROM driver_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE",
+      )
+      .bind(auth.identityId)
+      .first<Record<string, unknown>>();
+    if (!profile) throw new HttpError(404, "not_found", { reason: "no_driver_profile" });
+    const status = String(profile.status);
+    if (status === "draft") throw new HttpError(409, "conflict", { reason: "draft_use_cancel_draft" });
+    if (status === "removed") throw new HttpError(409, "conflict", { reason: "already_removed" });
+    if (status !== "approved") {
+      throw new HttpError(409, "conflict", { reason: `driver_approved_required_status_${status}` });
+    }
+    const profileId = String(profile.id);
+    /* الحجز الحي بمعناه الأوسع (القائمة المشتركة نفسها التي يحرس بها حذف
+     * الحساب): مع السائق أو تعذّر أو مُسلّم أو لدى الإدارة — كلها تمنع. */
+    const live = await tx
+      .prepare(
+        `SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND status IN ${LIVE_BOOKING_STATUSES_SQL}`,
+      )
+      .bind(profileId)
+      .first<Record<string, unknown>>();
+    if (Number(live?.n ?? 0) > 0) {
+      /* M-14: رمز ورسالة لكل سبب — الرسالة تُعرض للسائق (برمز مستقل لا
+       * conflict عام). */
+      throw new HttpError(409, "driver_has_live_booking", {
+        reason: "driver_has_live_booking",
+        message: "لا يمكنك إزالة دور السائق الآن: لديك حجز قائم لم يكتمل. أكمله أولاً ثم أزل دورك.",
+      });
+    }
+    /* مبلغ تحصيل غير مسوّى — نفس شرط الإدارة (driverAdminDrivers) ويمنع
+     * حتى بعد اكتمال الحجز؛ مبلغ الصفر مستثنى. */
+    const unsettled = await tx
+      .prepare(
+        "SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND cod_received_minor IS NOT NULL " +
+          "AND cod_received_minor <> '0' AND (cod_handed_at IS NULL OR cod_confirmed_at IS NULL)",
+      )
+      .bind(profileId)
+      .first<Record<string, unknown>>();
+    if (Number(unsettled?.n ?? 0) > 0) {
+      throw new HttpError(409, "driver_has_unsettled_money", {
+        reason: "driver_has_unsettled_money",
+        message: "لا يمكنك إزالة دور السائق الآن: معك مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد. سوِّه مع صاحب المشروع أولاً.",
+      });
+    }
+    await tx
+      .prepare(
+        "UPDATE driver_profile SET status = 'removed', removed_at = ?, accepting_new = 0, updated_at = ? WHERE id = ?",
+      )
+      .bind(now, now, profileId)
+      .run();
+    await audit(
+      tx,
+      {
+        actorIdentityId: auth.identityId,
+        action: "driver_role_removed",
+        objectType: "driver_profile",
+        objectId: profileId,
+        result: "success",
+      },
+      now,
+    );
+  });
   return jsonResponse({ ok: true, removed: "driver" });
 }

@@ -19,7 +19,7 @@
  *  - Money: TEXT minor units everywhere; the only ceiling is the setting.
  */
 
-import { rowNumber, rowString, type Db } from "../../db/db.ts";
+import { rowNumber, rowString, type Db, withDbTransaction } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import { bookingEvent } from "./bookingDraft.ts";
@@ -184,8 +184,19 @@ export async function driverApprove(
   input: { priceMinor: string; pickupAt: number },
   now: number,
 ): Promise<DriverApproveResult> {
-  const settings = await readDeliveryV2Settings(db);
-  const booking = await loadBooking(db, bookingId);
+  /* M-14 (أمر 26/12/2026): القبول في معاملة واحدة تقفل صف السائق FOR
+   * SHARE وتتأكد أنه ما زال approved — إزالة الدور المتزامنة تنتظر هنا
+   * فلا يمر حجز لسائق مُزال (الجهة الثانية من إغلاق السباق). */
+  return withDbTransaction(db, async tx => {
+  const settings = await readDeliveryV2Settings(tx);
+  const driverLocked = await tx
+    .prepare("SELECT status FROM driver_profile WHERE id = ? FOR SHARE")
+    .bind(driverProfileId)
+    .first<Record<string, unknown>>();
+  if (driverLocked === null || rowString(driverLocked, "status") !== "approved") {
+    throw new HttpError(403, "forbidden", { reason: "driver_not_approved" });
+  }
+  const booking = await loadBooking(tx, bookingId);
   if (booking.driverProfileId !== driverProfileId) {
     throw new HttpError(403, "forbidden", { reason: "not_your_request" });
   }
@@ -214,7 +225,7 @@ export async function driverApprove(
   /* أمر ما قبل الإطلاق 3.3 (SYS-71): الانتقال والسجل والإشعار في عبارة
    * واحدة مشروطة بالحالة المقروءة — سباق الإلغاء/الرد لا يعبر أبدًا. */
   await transitionBooking(
-    db,
+    tx,
     bookingId,
     status,
     {
@@ -239,6 +250,7 @@ export async function driverApprove(
     now,
   );
   return { confirmedDirectly };
+  });
 }
 
 /* ─── D-07 (4أ): «وافق على الكل» — طلبات المشروع نفسه بضغطة ───────────── */

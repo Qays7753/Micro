@@ -65,6 +65,7 @@ import {
   deleteManageProjectInTransaction,
   MANAGE_DELETE_ORDER,
 } from "../application/manage/exportDelete.js";
+import { LIVE_BOOKING_STATUSES_SQL } from "../application/delivery/driverStateViews.ts";
 
 function db(ctx: RouteContext): Db {
   return ctx.env.DB;
@@ -73,12 +74,10 @@ function db(ctx: RouteContext): Db {
 /** The explicit confirmation token — the same phrase the UI's field shows. */
 export const ACCOUNT_DELETE_CONFIRM_TOKEN = "حذف حسابي";
 
-/** كل حالة غير نهائية (المنتهية: completed, not_completed, cancelled,
- * driver_declined, expired — بقيّة الحالات الاثنتي عشرة جارية بأي معنى
- * للطرف الآخر: طلب معلق أو قرار منتظر أو تنفيذ جارٍ أو تسوية مفتوحة أو
- * بلاغ عند الإدارة). */
-const LIVE_BOOKING_STATUSES =
-  "('awaiting_driver','awaiting_price_approval','confirmed','with_driver','delivery_failed','delivered','with_admin')" as const;
+/* M-14 (أمر 26/12/2026): القائمة المشتركة لكل حالة غير نهائية (المنتهية:
+ * completed, not_completed, cancelled, driver_declined, expired) — إزالة
+ * دور السائق وحذف الحساب كلاهما يحرس بها من ملف واحد (driverStateViews). */
+const LIVE_BOOKING_STATUSES = LIVE_BOOKING_STATUSES_SQL;
 
 interface DeleteCounts {
   manageProjectTables: number;
