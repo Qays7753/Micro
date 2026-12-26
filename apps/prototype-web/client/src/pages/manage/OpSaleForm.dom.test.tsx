@@ -402,6 +402,71 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
   });
 
+  it("#46 (المرحلة 2-أ): فشل التسليم بعد نجاح الإنشاء — طلب واحد والمستخدم على صفحة الطلب", async () => {
+    deliverApi.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(
+        `/manage/sale/sale-1?incomplete=deliver&error=${encodeURIComponent(MANAGE_STRINGS_AR["E-OFFLINE"])}`,
+      ),
+    );
+    /* طلب واحد فقط — لا إنشاء ثانٍ لنفس البيع مهما أعاد المستخدم. */
+    expect(createApi).toHaveBeenCalledTimes(1);
+  });
+
+  it("#46 (المرحلة 2-أ): فشل الدفعة المقدمة بعد الإنشاء — طلب واحد وصفحة الطلب", async () => {
+    prepayApi.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.click(screen.getByTestId("manage-sale-date-tomorrow"));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-none") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByTestId("manage-sale-money-part"));
+    fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "5.000" } });
+    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "سامي" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(
+        `/manage/sale/sale-1?incomplete=prepayment&error=${encodeURIComponent(MANAGE_STRINGS_AR["E-OFFLINE"])}`,
+      ),
+    );
+    expect(createApi).toHaveBeenCalledTimes(1);
+  });
+
+  it("#46 (المرحلة 2-أ): فشل تكلفة التوصيل بعد الإنشاء — طلب واحد وصفحة الطلب", async () => {
+    deliveryCostApi.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.click(screen.getByTestId("manage-sale-show-more"));
+    fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "2.000" } });
+    fireEvent.click(screen.getByTestId("manage-sale-money-none"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_only"]));
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(
+        `/manage/sale/sale-1?incomplete=delivery-cost&error=${encodeURIComponent(MANAGE_STRINGS_AR["E-OFFLINE"])}`,
+      ),
+    );
+    expect(createApi).toHaveBeenCalledTimes(1);
+  });
+
   it("#28 (المرحلة 2-أ): «المزيد» بتوصيل وملاحظة وتاريخ وتتبع ثم إغلاقه واحفظ — كلها محفوظة", async () => {
     render(<OpSalePage />);
     await pickFirstProduct();

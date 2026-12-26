@@ -11,9 +11,9 @@
  * (M5.8/M5.9) وروابطها القانونية.
  */
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useParams } from "wouter";
+import { useLocation, useParams, useSearch } from "wouter";
 import { Edit, MoreHorizontal, Plus } from "lucide-react";
-import { Button, EmptyState } from "@/components/primitives";
+import { Button, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, saleStatusText } from "@/components/manage/OrderRow";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { fill, formatDateR21, jodInputText } from "@/application/manage/presentation";
@@ -40,10 +40,24 @@ function boxText(boxKind: string): string {
   return boxKind === "cash" ? t("f.cash") : t("f.account");
 }
 
+/** #46 (المرحلة 2-أ): أسماء الخطوات في النص المعتمد — «انحفظ الطلب،
+ * ولم يكتمل: {step}. أكمل من هنا.» */
+const INCOMPLETE_STEP_LABELS: Readonly<Record<string, ManageStringKey>> = {
+  deliver: "s.incomplete_deliver",
+  prepayment: "s.incomplete_prepayment",
+  "delivery-cost": "s.incomplete_delivery_cost",
+};
+
 export default function SaleDetailPage() {
   const [, navigate] = useLocation();
   const params = useParams<{ id: string }>();
   const saleId = params.id ?? "";
+  /* #46: الطلب انحفظ وفشلت خطوة لاحقة (التسليم/الدفعة/تكلفة التوصيل) —
+   * النص المعتمد مع سبب الخطأ؛ والصفحة تعرض الحالة من الخادم فلا تتكرر
+   * خطوة نُفذت وانقطع ردها. */
+  const searchParams = new URLSearchParams(useSearch());
+  const incompleteStep = searchParams.get("incomplete");
+  const incompleteError = searchParams.get("error");
   const [details, setDetails] = useState<SaleDetailsResponse | null>(null);
   const [missing, setMissing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -77,6 +91,19 @@ export default function SaleDetailPage() {
       </div>
     );
   }
+
+  /* #46: إشعار الخطوة الناقصة أعلى الصفحة (النص المعتمد + السبب). */
+  const incompleteNotice =
+    incompleteStep !== null && INCOMPLETE_STEP_LABELS[incompleteStep] !== undefined ? (
+      <Notice tone="error" data-testid="manage-sale-incomplete">
+        {fill("S-SALE-INCOMPLETE", { step: t(INCOMPLETE_STEP_LABELS[incompleteStep]!) })}
+        {incompleteError !== null && incompleteError.length > 0 ? (
+          <span className="micro-manage-card__line micro-manage-card__line--secondary">
+            {incompleteError}
+          </span>
+        ) : null}
+      </Notice>
+    ) : null;
 
   const { sale } = details;
   const status = sale.status;
@@ -117,6 +144,7 @@ export default function SaleDetailPage() {
 
   return (
     <div className="micro-manage-page">
+      {incompleteNotice}
       <header className="micro-manage-head">
         <h1 className="micro-manage-head__title">
           {sale.customerName ?? t("l.no_name")}{" "}

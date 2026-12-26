@@ -19,9 +19,11 @@ import type { SaleDetailsResponse } from "@/application/manage/api";
 
 const navigate = vi.fn();
 let routeId = "s1";
+let searchValue = "";
 vi.mock("wouter", () => ({
   useLocation: () => ["/manage/sale/s1", navigate],
   useParams: () => ({ id: routeId }),
+  useSearch: () => searchValue,
 }));
 
 vi.mock("@/application/manage/api", async importOriginal => {
@@ -108,6 +110,7 @@ function details(
 }
 
 beforeEach(() => {
+  searchValue = "";
   routeId = "s1";
   vi.clearAllMocks();
 });
@@ -284,5 +287,29 @@ describe("M5.3 — P-21 تفاصيل الطلب: الإجراءات والمتت
     render(<SaleDetailPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_search"])).toBeTruthy());
     expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.back"] })).toBeTruthy();
+  });
+
+  it("#46 (المرحلة 2-أ): بعد فشل خطوة لاحقة للإنشاء — النص المعتمد مع سبب الخطأ، والخطوة المنفذة بانقطاع الرد معروضة منفّذة", async () => {
+    /* فشل التسليم بعد الإنشاء: صفحة الطلب تعرض النص المعتمد مع السبب. */
+    searchValue = "?incomplete=deliver&error=" + encodeURIComponent(MANAGE_STRINGS_AR["E-OFFLINE"]);
+    detailsApi.mockResolvedValue(details());
+    render(<SaleDetailPage />);
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          MANAGE_STRINGS_AR["S-SALE-INCOMPLETE"].replace("{step}", MANAGE_STRINGS_AR["s.incomplete_deliver"]),
+        ),
+      ).toBeTruthy(),
+    );
+    expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy();
+    cleanup();
+
+    /* الخطوة نُفذت على الخادم وانقطع الرد: الصفحة تعرضها منفّذة («مُسلَّم –
+     * بانتظار الدفع») من قراءة الخادم — ولا تعرض فعل تسليم مرة ثانية. */
+    searchValue = "?incomplete=deliver&error=" + encodeURIComponent(MANAGE_STRINGS_AR["E-OFFLINE"]);
+    detailsApi.mockResolvedValue(details({ status: "delivered_unpaid", deliveredOn: "2026-11-28" }));
+    render(<SaleDetailPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["st.delivered_unpaid"])).toBeTruthy());
+    expect(screen.queryByText(MANAGE_STRINGS_AR["a.deliver"])).toBeNull();
   });
 });

@@ -173,6 +173,11 @@ export default function OpSalePage() {
     deliver: globalThis.crypto?.randomUUID() ?? `deliver-${Math.random()}`,
     delivery: globalThis.crypto?.randomUUID() ?? `dcost-${Math.random()}`,
   });
+  /* #46 (المرحلة 2-أ): الطلب المحفوظ في هذه المحاولة — كل خطوة بعد
+   * الإنشاء فشلها ينقل المستخدم لصفحة الطلب المحفوظ بالنص المعتمد
+   * وسبب الخطأ فيكملها من هناك: لا إنشاء ثانٍ لنفس البيع ولا تعارض
+   * مفاتيح تكرار عند إعادة الحفظ بعد فشل خطوة. */
+  const createdSaleId = useRef<string | null>(null);
 
   /* ── التحميل: الأعلام + تفاصيل التعديل. ── */
   const load = useCallback(async () => {
@@ -409,6 +414,8 @@ export default function OpSalePage() {
     setBusy(true);
     setFieldError(null);
     setFormError(null);
+    /* #46: الخطوة الجارية بعد الإنشاء — تُضبط قبل كل طلب لاحق. */
+    let stepAfterCreation: "deliver" | "prepayment" | "delivery-cost" | null = null;
     try {
       if (mode === "edit" && editSaleId !== null) {
         /* وضع التعديل: تحديث مباشر R-17 — الحقول المتاحة حسب الحالة. */
@@ -446,10 +453,12 @@ export default function OpSalePage() {
       });
       const saleId = String(created.result.data?.saleId ?? "");
       if (saleId.length === 0) throw new Error("no sale id");
+      createdSaleId.current = saleId;
 
       /* المال: تحصيل فوري مع التسليم (حركة منفصلة في معاملة OP-DELIVER)
        * أو دفعة مقدمة OP-PREPAYMENT للطلب/«حفظ فقط». */
       const partFils = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
+      stepAfterCreation = "deliver";
       if (deliver) {
         if (moneyChoice !== "none" && hasPrice) {
           const fullFils = moneyChoice === "full" ? effectivePriceFils : partFils;
@@ -479,6 +488,7 @@ export default function OpSalePage() {
           await deliverSale({ requestId: requestIds.current.deliver, saleId });
         }
       } else if (moneyChoice !== "none" && (moneyChoice === "full" ? hasPrice : true)) {
+        stepAfterCreation = "prepayment";
         const prepayFils = moneyChoice === "full" ? effectivePriceFils : partFils;
         if (prepayFils !== null && prepayFils > 0) {
           await recordPrepayment({
@@ -491,11 +501,13 @@ export default function OpSalePage() {
         }
       }
 
+      stepAfterCreation = null;
       /* التوصيل إن وُجد (Q8) — من الصندوق أو المال الشخصي (#28: بالقيمة
        * المكتوبة لا بشرط showMore). */
       if (deliveryText.length > 0) {
         const deliveryFils = parseJodInputToFils(deliveryText);
         if (deliveryFils !== null && deliveryFils > 0) {
+          stepAfterCreation = "delivery-cost";
           await addSaleDeliveryCost({
             requestId: requestIds.current.delivery,
             saleId,
@@ -504,8 +516,18 @@ export default function OpSalePage() {
           });
         }
       }
+      stepAfterCreation = null;
       navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
+      if (stepAfterCreation !== null && createdSaleId.current !== null) {
+        /* #46: الخطوة بعد الإنشاء فشلت — صفحة الطلب المحفوظ بالنص
+         * المعتمد وسبب الخطأ، والخطوة تُكمل من هناك. */
+        const reason = isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error);
+        navigate(
+          `/manage/sale/${createdSaleId.current}?incomplete=${stepAfterCreation}&error=${encodeURIComponent(reason)}`,
+        );
+        return;
+      }
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
       setBusy(false);
     }

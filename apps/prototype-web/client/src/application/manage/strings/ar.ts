@@ -288,6 +288,12 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   /* ن2 (المرحلة 2-أ): التصنيف الناقص في المصروف — كان الزر معطلاً فلا
    * رسالة ولا وصول للفحص؛ النص الجديد بأمر المالك. */
   "E-CATEGORY": "اختر تصنيف المصروف",
+  /* #46 (المرحلة 2-أ): النص المعتمد في صفحة الطلب بعد نجاح الإنشاء
+   * وفشل خطوة لاحقة — بأمر المالك حرفياً مع سبب الخطأ تحته. */
+  "S-SALE-INCOMPLETE": "انحفظ الطلب، ولم يكتمل: {step}. أكمل من هنا.",
+  "s.incomplete_deliver": "التسليم",
+  "s.incomplete_prepayment": "الدفعة",
+  "s.incomplete_delivery_cost": "تكلفة التوصيل",
   "E-NAME-REQUIRED": "أدخل الاسم",
   "E-NAME-REQUIRED-FOR-DEBT": "أدخل اسم العميل، لأن جزءاً من المبلغ لم يُحصَّل",
   "E-PRICE-REQUIRED": "أدخل السعر النهائي قبل التسليم",
