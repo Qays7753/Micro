@@ -210,16 +210,20 @@ export function fetchNameSuggestions(): Promise<NameSuggestionsResponse> {
   return apiFetch("/api/manage-v2/name-suggestions");
 }
 
-/** M5.8 — سياق التحصيل (P-63): مجاميع الأسماء المفتوحة بالاتجاه والخط المقفول. */
+/** M5.8 — سياق التحصيل (P-63): مجاميع الأسماء المفتوحة بالاتجاه والخط المقفول.
+ * #15 (المرحلة 2-ج): collectFils اختياري — المتبقي بعد التحصيل المرشَّح
+ * (P-71 «بقي {amount}») طرحٌ خادمي، والواجهة تمرر المبلغ فقط. */
 export function fetchCollectContext(input: {
   direction: "to_me" | "by_me";
   lineId?: string;
+  collectFils?: number;
 }): Promise<CollectContextResponse> {
   return apiFetch("/api/manage-v2/collect-context", {
     method: "POST",
     body: JSON.stringify({
       direction: input.direction,
       ...(input.lineId === undefined ? {} : { lineId: input.lineId }),
+      ...(input.collectFils === undefined ? {} : { collectFils: input.collectFils }),
     }),
   });
 }

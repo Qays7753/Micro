@@ -126,7 +126,14 @@ export default function OpCollectPage() {
             : direction;
       const response = await fetchCollectContext({
         direction: effectiveDirection,
-        ...(lineParam !== null ? { lineId: lineParam } : {}),
+        /* #15 (المرحلة 2-ج): أرسل lineId من قفل الطلب (?sale=/?refund=)
+         * أيضاً — بدونه يبقى locked فارغاً فلا يظهر سؤال التحصيل الناقص
+         * (P-71) أصلاً من صفحة الطلب، ولا رقم «بقي» للخط المقفول. */
+        ...(lineParam !== null
+          ? { lineId: lineParam }
+          : saleLock !== null
+            ? { lineId: saleLock.lineId }
+            : {}),
       });
       setContext(response);
       /* C-05 (تدقيق H2): الأسماء السابقة — قراءة واحدة، بلا أثر أعمال. */
@@ -291,10 +298,29 @@ export default function OpCollectPage() {
       return;
     }
     if (shortfallDue()) {
-      /* جملة P-71 برقم خادمي: المتبقي بعد هذا التحصيل المرشَّح. */
+      /* جملة P-71 برقم خادمي: المتبقي بعد هذا التحصيل المرشَّح.
+       * #15 (المرحلة 2-ج): أرسل collectFils في جسم الطلب، ومعه lineId
+       * للخط المقفول (?line=) أو خط الطلب (?sale=) أو سطر الاسم الوحيد
+       * المفتوح — بدونهما يظهر سؤال P-71 برقم فارغ من الخادم. */
+      const saleLock = figures !== null ? lockedBySale(figures) : null;
+      const singleNameLine =
+        lineParam !== null || saleLock !== null
+          ? undefined
+          : figures?.balanceLines.find(
+              row =>
+                row.direction === direction &&
+                row.outstandingFils > 0 &&
+                row.counterpartyName === trimmedName,
+            );
       void fetchCollectContext({
         direction,
-        ...(lineParam !== null ? { lineId: lineParam } : {}),
+        ...(lineParam !== null
+          ? { lineId: lineParam }
+          : saleLock !== null
+            ? { lineId: saleLock.lineId }
+            : singleNameLine !== undefined
+              ? { lineId: singleNameLine.id }
+              : {}),
         ...(amountFils === null ? {} : { collectFils: amountFils }),
       })
         .then(response => setContext(response))
