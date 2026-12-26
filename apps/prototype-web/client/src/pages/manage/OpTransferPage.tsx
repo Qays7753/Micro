@@ -163,14 +163,17 @@ export default function OpTransferPage() {
         ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
       };
       if (correctId !== null) {
-        await correctOperation({
+        const outcome = await correctOperation({
           requestId: requestId.current,
           operationId: correctId,
           inputs: { fromBox, toBox, amountFils, ...(dateText.length > 0 ? { effectiveOn: dateText } : {}) },
         });
-      } else {
-        await transferBetweenBoxes(input);
+        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
+         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
+        return;
       }
+      await transferBetweenBoxes(input);
       navigate(backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));

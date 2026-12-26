@@ -17,6 +17,7 @@ import OpTransferPage from "@/pages/manage/OpTransferPage";
 import OpSaleDeliveryPage from "@/pages/manage/OpSaleDeliveryPage";
 import OpPrepaymentPage from "@/pages/manage/OpPrepaymentPage";
 import OpReturnPage from "@/pages/manage/OpReturnPage";
+import OpWriteOffPage from "@/pages/manage/OpWriteOffPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type {
@@ -777,6 +778,117 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
           .querySelector("input") as HTMLInputElement
       ).checked,
     ).toBe(true);
+  });
+});
+
+describe("#50 (المرحلة 2-أ) — بعد التعديل تظهر العملية الجديدة لا الأصل الملغى", () => {
+  /* القبول: لكل نموذج من الخمسة: بعد الحفظ تظهر القيمة الجديدة غير
+   * ملغاة (صفحة تفاصيل العملية الجديدة)، والرجوع لا يعيد نموذج التعديل
+   * (replace). قيمة الرصيد الصحيحة يثبتها اختبار العامل في
+   * manage.phase2a.correctionRow.test.ts. */
+  const appliedNew = {
+    outcome: "applied" as const,
+    result: {
+      operationId: "op-new-current",
+      kind: "OP-EXPENSE",
+      effectiveOn: "2026-12-26",
+      amountFils: 10_000,
+      entryIds: [],
+    },
+  };
+
+  it("مصروف: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة بلا رجوع للنموذج", async () => {
+    searchValue = "?correct=op-exp&from=/manage/activity";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { category: "gas" },
+        { amountFils: 10_000, category: "gas", payment: { type: "full" }, source: "cash" },
+      ),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpExpensePage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-expense-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
+    /* لا رجوع إلى صفحة الأصل (from) ولا إلى نموذج التعديل. */
+    expect(navigate).not.toHaveBeenCalledWith("/manage/activity");
+  });
+
+  it("إيداع/سحب: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة", async () => {
+    searchValue = "?correct=op-owner";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-OWNER-DEPOSIT" },
+        { amountFils: 30_000, box: "cash", source: { type: "personal" }, effectiveOn: "2026-12-20" },
+      ),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpOwnerPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-owner-amount") as HTMLInputElement).value).toBe("30.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
+  });
+
+  it("تحصيل: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة", async () => {
+    searchValue = "?correct=op-collect";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-COLLECT", name: "سامي" },
+        { amountFils: 40_000, box: "cash", counterpartyName: "سامي", effectiveOn: "2026-12-20" },
+      ),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("40.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
+  });
+
+  it("تحويل: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة", async () => {
+    searchValue = "?correct=op-transfer";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-TRANSFER" },
+        { amountFils: 15_000, fromBox: "account", toBox: "cash", effectiveOn: "2026-12-20" },
+      ),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpTransferPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-transfer-amount") as HTMLInputElement).value).toBe("15.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
+  });
+
+  it("إعدام: الحفظ في وضع التعديل يذهب لتفاصيل العملية الجديدة", async () => {
+    searchValue = "?correct=op-wo";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails({ kind: "OP-WRITE-OFF" }, { amountFils: 5_000, effectiveOn: "2026-12-20" }),
+    );
+    correctApi.mockResolvedValue(appliedNew);
+    render(<OpWriteOffPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("5.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-new-current", { replace: true });
   });
 });
 

@@ -320,7 +320,7 @@ export default function OpCollectPage() {
       };
       if (correctId !== null && correctOriginal !== null) {
         /* وضع التصحيح: OP-CORRECT بمدخلات العملية الأصلية المصحَّحة. */
-        await correctOperation({
+        const outcome = await correctOperation({
           requestId: requestId.current,
           operationId: correctId,
           inputs: {
@@ -336,6 +336,10 @@ export default function OpCollectPage() {
             ...(note.trim().length > 0 ? { note: note.trim() } : {}),
           },
         });
+        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
+         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
+        return;
       } else if (direction === "to_me") {
         const outcome = await collectPayment({
           ...common,

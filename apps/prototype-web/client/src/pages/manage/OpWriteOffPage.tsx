@@ -59,11 +59,16 @@ export default function OpWriteOffPage() {
       }
       if (correctId !== null) {
         /* وضع التصحيح: الحقول معبّأة من الحركة الأصلية — الخط الهدف
-         * يحقنه الخادم من الأصل (لا يتغير في التصحيح). */
+         * يحقنه الخادم من الأصل (لا يتغير في التصحيح). #37: المبلغ من
+         * inputs المحفوظة وحدها (احتياط نص العرض للصفوف القديمة). */
         const operation = await fetchOperationDetails(correctId);
         setCorrectOriginal(operation);
-        if (operation.amountText !== null)
+        const inputs = operation.inputs;
+        if (inputs !== null && typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+          setAmountText(jodInputText(inputs.amountFils));
+        } else if (operation.amountText !== null) {
           setAmountText(operation.amountText.replace(` ${t("l.currency")}`, ""));
+        }
         setPhase("ready");
         return;
       }
@@ -137,14 +142,17 @@ export default function OpWriteOffPage() {
     setFormError(null);
     try {
       if (correctId !== null) {
-        await correctOperation({
+        const outcome = await correctOperation({
           requestId: requestId.current,
           operationId: correctId,
           inputs: { amountFils },
         });
-      } else {
-        await writeOffLine({ requestId: requestId.current, balanceLineId: lineId, amountFils });
+        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
+         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
+        return;
       }
+      await writeOffLine({ requestId: requestId.current, balanceLineId: lineId, amountFils });
       navigate(backTo());
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));

@@ -381,10 +381,15 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
           effectiveOn: inputs.effectiveOn,
           note: inputs.note,
         }),
-        /* الاسم: من inputs أولاً وإلا عمود الاسم — الشاشة كذلك (سطر
-         * التصحيح قبل #4 لا يكرر الاسم في الحمولة والعمود يحمله). */
+        /* حقول الشاشة وحدها: المبلغ والصندوق والتاريخ والملاحظة والاسم —
+         * من inputs أولاً وإلا عمود الاسم (سطر تصحيح قبل #4 لا يكرر
+         * الاسم؛ وبعده يحقن الخادم balanceLineId للهدف نفسه — الشاشة
+         * تتجاهله فلا يدخل المقارنة). */
         formView: details => ({
-          ...(details.inputs ?? {}),
+          amountFils: details.inputs?.amountFils,
+          box: details.inputs?.box,
+          effectiveOn: details.inputs?.effectiveOn,
+          note: details.inputs?.note,
           counterpartyName: details.inputs?.counterpartyName ?? details.name,
         }),
       });
@@ -439,9 +444,12 @@ describe("#37 — inputs في تفاصيل الحركة والحفظ بلا تغ
           box: inputs.box,
           effectiveOn: inputs.effectiveOn,
         }),
-        /* كالتحصيل: الاسم من inputs أو من العمود. */
+        /* كالتحصيل: حقول الشاشة وحدها والاسم من inputs أو من العمود. */
         formView: details => ({
-          ...(details.inputs ?? {}),
+          amountFils: details.inputs?.amountFils,
+          box: details.inputs?.box,
+          effectiveOn: details.inputs?.effectiveOn,
+          note: details.inputs?.note,
           counterpartyName: details.inputs?.counterpartyName ?? details.name,
         }),
       });
