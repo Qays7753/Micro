@@ -287,6 +287,8 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       )
       .bind(identityId),
     database.prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(identityId),
+    /* سوق-32 (أمر market-part1): مشاهدات المسجل اليومية تُمسح مع الحساب. */
+    database.prepare("DELETE FROM mk_listing_view_identity WHERE identity_id = ?").bind(identityId),
     /* أمر ما قبل الإطلاق 2.1 (SYS-04): تنبيهات إعلانات السوق وموقع الحساب
      * خاص بالمحسوب وحده — يُحذفان فلا يعودان بالعودة بGoogle نفسها. */
     database.prepare("DELETE FROM mk_notification WHERE identity_id = ?").bind(identityId),

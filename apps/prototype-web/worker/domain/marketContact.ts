@@ -145,6 +145,13 @@ export async function contactVendor(
   if (row.status !== "published" && row.status !== "needs_confirm") {
     throw new HttpError(410, "gone", { reason: "listing_unavailable" });
   }
+  /* سوق-32 (أمر market-part1): المورد لا يتواصل مع إعلانه نفسه — 409
+   * بلا تسجيل. */
+  const ownRow = await db
+    .prepare("SELECT 1 AS ok FROM mk_vendor WHERE id = ? AND identity_id = ?")
+    .bind(row.vendor_id, identityId)
+    .first();
+  if (ownRow !== null) throw new HttpError(409, "conflict", { reason: "own_listing" });
   if (channel === "whatsapp" && row.whatsapp_mode === "none") {
     // واتساب غير معروض لهذا الإعلان — القناة معامل رديء.
     throw new HttpError(400, "bad_request", { field: "channel", reason: "channel_not_offered" });

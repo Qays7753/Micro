@@ -53,13 +53,19 @@ export async function submitListingReport(
   now: number,
 ): Promise<void> {
   const listing = await db
-    .prepare("SELECT l.status FROM mk_listing l WHERE l.id = ?")
+    .prepare("SELECT l.status, l.vendor_id FROM mk_listing l WHERE l.id = ?")
     .bind(listingId)
-    .first<{ status: string }>();
+    .first<{ status: string; vendor_id: string }>();
   if (listing === null) throw new HttpError(404, "not_found", { reason: "listing_not_found" });
   if (listing.status !== "published" && listing.status !== "needs_confirm") {
     throw new HttpError(410, "gone", { reason: "listing_unavailable" });
   }
+  /* سوق-32 (أمر market-part1): المورد لا يبلّغ عن إعلانه نفسه. */
+  const ownRow = await db
+    .prepare("SELECT 1 AS ok FROM mk_vendor WHERE id = ? AND identity_id = ?")
+    .bind(listing.vendor_id, identityId)
+    .first();
+  if (ownRow !== null) throw new HttpError(409, "conflict", { reason: "own_listing" });
   const existing = await db
     .prepare("SELECT 1 AS ok FROM mk_report WHERE reporter_identity_id = ? AND listing_id = ?")
     .bind(identityId, listingId)

@@ -659,3 +659,99 @@ describe("سوق-31 — الحد اليومي يمنع موردًا جديدًا
     }
   });
 });
+
+describe("سوق-32 — المورد لا يتواصل مع إعلانه ولا يبلّغ عنه ولا تُحتسب مشاهداته", () => {
+  it("التواصل والبلاغ و«هل وصلت» على إعلان المورد نفسه 409 own_listing بلا تسجيل، وستة طلبات مشاهدة من الحساب نفسه تزيد العدد واحداً", async () => {
+    const db = await rawDb(worker);
+    /* مورد مسجّل بإعلان منشور. */
+    const vendorSession = await signInAs(worker, { sub: "w32-vendor", email: "w32-vendor@example.test" });
+    const vendorIdentity = (
+      await db
+        .prepare("SELECT id FROM network_identity WHERE email = 'w32-vendor@example.test'")
+        .first<{ id: string }>()
+    )!.id;
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, verified_status, trust_level, created_at, updated_at) VALUES " +
+          "('vnd_w32', ?, 'مورد 32', 'shop', 'none', 'new', 1, 1)",
+      )
+      .bind(vendorIdentity)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) VALUES ('vnd_w32', '079000032', 1, 'seed', 1)",
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, kind, category_id, subcategory_id, title, price_mode, price, " +
+          "unit, availability, city_id, area_id, delivery_mode, payment_methods, contact_phone, whatsapp_mode, " +
+          "status, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_w32', 'vnd_w32', 'product', 10, 11, 'إعلان 32', 'fixed', '1.000', 'kg', 'available', 1, 101, " +
+          "'pickup', ?, '079000032', 'same', 'published', 1, 1, 1, 1)",
+      )
+      .bind(["cash"])
+      .run();
+    /* التواصل والبلاغ و«هل وصلت» على إعلانه — 409 بلا تسجيل. */
+    const contact = await apiPost(worker, vendorSession.cookieHeader, "/api/market/v2/listing/lst_w32/contact", {
+      channel: "call",
+    });
+    expect(contact.status).toBe(409);
+    expect(((await contact.json()) as { error: { details: { reason: string } } }).error.details.reason).toBe(
+      "own_listing",
+    );
+    const report = await apiPost(worker, vendorSession.cookieHeader, "/api/market/v2/listing/lst_w32/report", {
+      reason: "spam",
+    });
+    expect(report.status).toBe(409);
+    expect(((await report.json()) as { error: { details: { reason: string } } }).error.details.reason).toBe(
+      "own_listing",
+    );
+    const reach = await apiPost(
+      worker,
+      vendorSession.cookieHeader,
+      "/api/market/v2/listing/lst_w32/reachability",
+      { answer: "no", reason: "no_answer" },
+    );
+    expect(reach.status).toBe(409);
+    const events = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_contact_event WHERE listing_id = 'lst_w32'")
+      .first<{ n: number }>();
+    expect(Number(events!.n)).toBe(0);
+    const reports = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_report WHERE listing_id = 'lst_w32'")
+      .first<{ n: number }>();
+    expect(Number(reports!.n)).toBe(0);
+    /* مشاهدات المورد نفسه لا تُحتسب: العدد يبقى ما كان. */
+    const beforeViews = Number(
+      (await db.prepare("SELECT COALESCE(SUM(count), 0)::int AS n FROM mk_listing_view WHERE listing_id = 'lst_w32'").first<{ n: number }>())!.n,
+    );
+    for (let i = 0; i < 3; i += 1) {
+      const ownView = await apiPost(worker, vendorSession.cookieHeader, "/api/market/v2/listing/lst_w32/view", {});
+      expect(ownView.status).toBe(200);
+    }
+    const afterOwnViews = Number(
+      (await db.prepare("SELECT COALESCE(SUM(count), 0)::int AS n FROM mk_listing_view WHERE listing_id = 'lst_w32'").first<{ n: number }>())!.n,
+    );
+    expect(afterOwnViews).toBe(beforeViews);
+    /* ستة طلبات مشاهدة من الحساب نفسه (مشترٍ) تزيد العدد واحداً فقط. */
+    const shopper = await signInAs(worker, { sub: "w32-shopper", email: "w32-shopper@example.test" });
+    let lastViews = -1;
+    for (let i = 0; i < 6; i += 1) {
+      const view = await apiPost(worker, shopper.cookieHeader, "/api/market/v2/listing/lst_w32/view", {});
+      expect(view.status).toBe(200);
+      lastViews = ((await view.json()) as { views: number }).views;
+    }
+    const shopperViews = Number(
+      (await db.prepare("SELECT COALESCE(SUM(count), 0)::int AS n FROM mk_listing_view WHERE listing_id = 'lst_w32'").first<{ n: number }>())!.n,
+    );
+    expect(shopperViews).toBe(beforeViews + 1);
+    expect(lastViews).toBe(beforeViews + 1);
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing_view_identity WHERE listing_id = 'lst_w32'").run();
+    await db.prepare("DELETE FROM mk_listing_view WHERE listing_id = 'lst_w32'").run();
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w32'").run();
+    await db.prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = 'vnd_w32'").run();
+    await db.prepare("DELETE FROM mk_vendor WHERE id = 'vnd_w32'").run();
+  });
+});

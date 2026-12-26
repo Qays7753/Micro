@@ -20,6 +20,7 @@ import { HttpError } from "../http.ts";
 /** يزيد عدّاد اليوم ويعيد مجموع النافذة — الإعلان غير العام يُرفض 410. */
 export async function registerListingView(
   db: Db,
+  identityId: string | null,
   listingId: string,
   now: number,
   windowDays: number,
@@ -33,6 +34,29 @@ export async function registerListingView(
     throw new HttpError(410, "gone", { reason: "listing_unavailable" });
   }
   const day = ammanDateString(now);
+  /* سوق-32 (أمر market-part1): صاحب الإعلان لا يُحتسب، والمسجل مرة واحدة
+   * لكل إعلان في اليوم (mk_listing_view_identity بلا تعارض = زيادة واحدة) —
+   * كان ستة طلبات من الحساب نفسه تزيد العدد ستاً؛ للزائر لا يتغير شيء. */
+  if (identityId !== null) {
+    const ownRow = await db
+      .prepare(
+        "SELECT 1 AS ok FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id " +
+          "WHERE l.id = ? AND v.identity_id = ?",
+      )
+      .bind(listingId, identityId)
+      .first();
+    if (ownRow !== null) return viewsSum(db, listingId, now, windowDays);
+    const inserted = await db
+      .prepare(
+        "INSERT INTO mk_listing_view_identity (identity_id, listing_id, day) VALUES (?, ?, ?::date) " +
+          "ON CONFLICT DO NOTHING",
+      )
+      .bind(identityId, listingId, day)
+      .run();
+    if (Number(inserted.meta?.changes ?? 0) !== 1) {
+      return viewsSum(db, listingId, now, windowDays);
+    }
+  }
   await db
     .prepare(
       "INSERT INTO mk_listing_view (listing_id, day, count) VALUES (?, ?::date, 1) " +
