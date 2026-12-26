@@ -10,6 +10,7 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProductsPage from "@/pages/manage/ProductsPage";
+import { ApiError } from "@/application/network";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type { ProductItem } from "@/application/manage/api";
@@ -17,6 +18,20 @@ import type { ProductItem } from "@/application/manage/api";
 const navigate = vi.fn();
 vi.mock("wouter", () => ({
   useLocation: () => ["/manage/products", navigate],
+}));
+
+/* #26/#27 (المرحلة 2-أ): الصفحة تستدعي refresh عند 401 فتظهر بوابة الدخول
+ * الموجودة — مقبوض هنا للتوكيد على الاستدعاء في اختبارات 401. */
+const refreshSession = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock("@/app/useNetworkSession", () => ({
+  useNetworkSession: () => ({
+    loading: false,
+    failed: false,
+    session: { authenticated: true },
+    refresh: refreshSession,
+    signIn: vi.fn(),
+    signOutAndRefresh: vi.fn(),
+  }),
 }));
 
 vi.mock("@/application/manage/api", async importOriginal => {
@@ -100,9 +115,47 @@ describe("M5.3 — P-22 منتجاتي", () => {
     expect(navigate).toHaveBeenCalledWith("/manage/products/new");
   });
 
-  it("فشل الشبكة: فراغ صادق لا انفجارًا (T56)", async () => {
-    productsApi.mockRejectedValue(new Error("offline"));
+  /* #26/#27 (المرحلة 2-أ — أمر المالك 26/12/2026): عُدّل هذا الاختبار لأن
+   * الأمر يعدّل السلوك نفسه الذي كان يثبّته: «فشل التحميل ليس ‹لا يوجد›» —
+   * الانقطاع صار E-OFFLINE مع إعادة محاولة، لا قائمة منتجات فارغة كاذبة.
+   * توكيدات الفراغ الحقيقي (استجابة فارغة من الخادم) باقية في الاختبار
+   * أعلاه بلا أي تخفيف. */
+  it("فشل الشبكة (T56): E-OFFLINE مع إعادة المحاولة — لا فراغاً كاذباً", async () => {
+    productsApi.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     render(<ProductsPage />);
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_products"])).toBeTruthy());
+    expect(await screen.findByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy();
+    expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.retry"] })).toBeTruthy();
+    expect(screen.queryByText(MANAGE_STRINGS_AR["e.empty_products"])).toBeNull();
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+
+  it("#26/#27: خطأ 500 — رسالة خطأ بلا انتقال", async () => {
+    productsApi.mockRejectedValueOnce(
+      new ApiError(500, { code: "internal_error", message: "حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة." }),
+    );
+    render(<ProductsPage />);
+    expect(await screen.findByText("حدث خطأ غير متوقع — سُجل بلا أي بيانات خاصة.")).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+
+  it("#26/#27: 401 — استدعاء refresh (شاشة الدخول الموجودة) لا الانتقال إلى البداية", async () => {
+    productsApi.mockRejectedValueOnce(
+      new ApiError(401, { code: "unauthorized", message: "هذا الجزء يحتاج تسجيل الدخول." }),
+    );
+    render(<ProductsPage />);
+    await waitFor(() => expect(refreshSession).toHaveBeenCalled());
+    expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+
+  it("#26/#27: 404 manage_v2_project — صفحة البداية", async () => {
+    productsApi.mockRejectedValueOnce(
+      new ApiError(404, {
+        code: "not_found",
+        message: "العنصر غير موجود أو غير متاح لحسابك.",
+        details: { surface: "manage_v2_project" },
+      }),
+    );
+    render(<ProductsPage />);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/start"));
   });
 });

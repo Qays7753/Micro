@@ -9,28 +9,49 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { Button, EmptyState } from "@/components/primitives";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
-import { jodInputText } from "@/application/manage/presentation";
-import { fetchManageProducts, type ProductItem } from "@/application/manage/api";
+import { jodInputText, manageErrorText } from "@/application/manage/presentation";
+import { classifyManageLoadFailure, fetchManageProducts, type ProductItem } from "@/application/manage/api";
 
 export default function ProductsPage() {
   const [, navigate] = useLocation();
+  /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
+   * (NetworkSessionGate) — لا شاشة ولا تحويل جديد. */
+  const { refresh: refreshSession } = useNetworkSession();
   const [active, setActive] = useState<ProductItem[] | null>(null);
   const [archived, setArchived] = useState<ProductItem[]>([]);
   const [showArchived, setShowArchived] = useState(false);
+  /* #26/#27: فشل التحميل ليس «لا يوجد» — رسالة الخطأ مع إعادة المحاولة. */
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const listing = await fetchManageProducts();
     setActive(listing.active);
     setArchived(listing.archived);
+    setError(null);
   }, []);
-  useEffect(() => {
-    load().catch(() => {
-      setActive([]);
-      setArchived([]);
+  /* #26/#27 (المرحلة 2-أ): الدالة المشتركة وحدها تقرر — انقطاع ← E-OFFLINE
+   * مع إعادة محاولة (لا فراغاً)، و401 ← تحديث الجلسة فبوابة الدخول الموجودة،
+   * و404 manage_v2_project ← البداية، وكل ما عداهما ← رسالة خطأ بلا انتقال. */
+  const reload = useCallback(() => {
+    load().catch((cause: unknown) => {
+      const failure = classifyManageLoadFailure(cause);
+      if (failure === "auth") {
+        void refreshSession();
+        return;
+      }
+      if (failure === "project-missing") {
+        navigate("/manage/start");
+        return;
+      }
+      setError(manageErrorText(cause));
     });
-  }, [load]);
+  }, [load, navigate, refreshSession]);
+  useEffect(() => {
+    reload();
+  }, [reload]);
 
   /** صف واحد: الاسم والوحدة وسعر البيع وتكلفة الوحدة (أو «غير معروفة»). */
   function productRow(product: ProductItem, withArchivedChip: boolean) {
@@ -56,6 +77,20 @@ export default function ProductsPage() {
           {product.unitLabel ?? ""} · {jodInputText(product.unitPriceFils)} {t("l.currency")}
         </span>
       </button>
+    );
+  }
+
+  /* #26/#27: الفشل يظهر برسالة وزر إعادة محاولة — لا قائمة فارغة كاذبة. */
+  if (error !== null) {
+    return (
+      <div className="micro-manage-page">
+        <Notice tone="error" role="alert">
+          {error}
+        </Notice>
+        <Button action="secondary" onClick={reload}>
+          {t("a.retry")}
+        </Button>
+      </div>
     );
   }
 

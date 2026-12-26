@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "828df195f4595f9460bfce1732a2ae127b2ea120",
+  "head": "ea147ba0b7f390458322452b5c25509fe197bbc5",
   "pages": {
     "total": 128,
     "map": {
@@ -383,7 +383,8 @@
       "pages/manage/ActivityPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/ActivityPages.dom.test.tsx"
+          "pages/manage/ActivityPages.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/ActivityVersionsPage.tsx": {
@@ -395,7 +396,8 @@
       "pages/manage/AddPriorPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/ActivityPages.dom.test.tsx"
+          "pages/manage/ActivityPages.dom.test.tsx",
+          "pages/manage/OpForms.dom.test.tsx"
         ]
       },
       "pages/manage/BalanceLinePage.tsx": {
@@ -407,49 +409,57 @@
       "pages/manage/BalancesPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/ActivityPages.dom.test.tsx"
+          "pages/manage/ActivityPages.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/BoxAddPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/BoxPages.dom.test.tsx"
+          "pages/manage/BoxPages.dom.test.tsx",
+          "pages/manage/OpForms.dom.test.tsx"
         ]
       },
       "pages/manage/BoxMergePage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/BoxPages.dom.test.tsx"
+          "pages/manage/BoxPages.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/BoxSplitPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/BoxPages.dom.test.tsx"
+          "pages/manage/BoxPages.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/BoxesPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/BoxPages.dom.test.tsx"
+          "pages/manage/BoxPages.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/FinancePage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/FinancePages.dom.test.tsx"
+          "pages/manage/FinancePages.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/IncomePage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/FinancePages.dom.test.tsx"
+          "pages/manage/FinancePages.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/NowPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/NowPage.dom.test.tsx"
+          "pages/manage/NowPage.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/OpCancelOperationPage.tsx": {
@@ -504,6 +514,7 @@
       "pages/manage/OpReturnPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpForms.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx"
         ]
       },
@@ -540,13 +551,15 @@
       "pages/manage/OpWriteOffPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpForms.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx"
         ]
       },
       "pages/manage/PositionPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/FinancePages.dom.test.tsx"
+          "pages/manage/FinancePages.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/ProductEditorPage.tsx": {
@@ -565,7 +578,8 @@
       "pages/manage/ReconcilePage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/ReconcilePage.dom.test.tsx"
+          "pages/manage/ReconcilePage.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/ReturnBalancesPage.tsx": {
@@ -601,7 +615,8 @@
       "pages/manage/SourcesPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/FinancePages.dom.test.tsx"
+          "pages/manage/FinancePages.dom.test.tsx",
+          "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
       "pages/manage/StartPage.tsx": {

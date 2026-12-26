@@ -108,13 +108,13 @@ export default function OpCancelOperationPage() {
         <p className="micro-manage-card__line" data-testid="manage-cancelop-sentence">
           {t("d.cancel_op")}
         </p>
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
           {t("a.confirm")}
         </Button>

@@ -8,12 +8,13 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
+import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
-import { fill } from "@/application/manage/presentation";
+import { fill, manageErrorText } from "@/application/manage/presentation";
 import {
   fetchManageFigures,
-  isNetworkFailure,
+  classifyManageLoadFailure,
   type Figure,
   type ManageFiguresResponse,
   type UnknownFigure,
@@ -31,6 +32,10 @@ type BoxesState =
 
 export default function BoxesPage() {
   const [, navigate] = useLocation();
+  /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
+   * (NetworkSessionGate) — لا شاشة ولا تحويل جديد؛ داخل القشرة يستهلك
+   * الخطاف مزوّد الجلسة نفسه. */
+  const { refresh: refreshSession } = useNetworkSession();
   const [state, setState] = useState<BoxesState>({ phase: "loading" });
 
   const load = useCallback(async () => {
@@ -38,14 +43,22 @@ export default function BoxesPage() {
     try {
       setState({ phase: "ready", figures: await fetchManageFigures("month") });
     } catch (error) {
-      if (isNetworkFailure(error)) {
-        setState({ phase: "error", message: t("E-OFFLINE") });
+      const failure = classifyManageLoadFailure(error);
+      if (failure === "auth") {
+        /* #26/#27: 401 ← تحديث الجلسة فتظهر بوابة الدخول الموجودة. */
+        void refreshSession();
         return;
       }
-      /* 404 الموحّد: لا مشروع مالي بعد ← P-01 (R-24). */
-      navigate("/manage/start");
+      if (failure === "project-missing") {
+        /* 404 الموحّد: لا مشروع مالي بعد ← P-01 (R-24). */
+        navigate("/manage/start");
+        return;
+      }
+      /* #26/#27: انقطاع ← E-OFFLINE، و500/503 وكل ما عداهما ← رسالة
+       * الخطأ مع إعادة المحاولة — بلا انتقال. */
+      setState({ phase: "error", message: manageErrorText(error) });
     }
-  }, [navigate]);
+  }, [navigate, refreshSession]);
   useEffect(() => {
     void load();
   }, [load]);

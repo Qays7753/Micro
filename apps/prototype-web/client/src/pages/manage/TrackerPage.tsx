@@ -16,7 +16,8 @@
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { Button, ChoiceRow, ChoiceButton, EmptyState } from "@/components/primitives";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, paidOfText } from "@/components/manage/OrderRow";
 import { t } from "@/application/manage/strings";
 /* ديليفري v2 — الجزء 4أ/O-14: زر «احجز توصيلاً» على طلب في صفحة طلبات مانج
@@ -26,10 +27,11 @@ import { t as tDelivery } from "@/application/delivery/strings";
 import {
   formatDateR21,
   formatMonthR21,
+  manageErrorText,
   shiftLocalDate,
   weekStartAnchor,
 } from "@/application/manage/presentation";
-import { fetchManageSaleRows, type SaleRow } from "@/application/manage/api";
+import { classifyManageLoadFailure, fetchManageSaleRows, type SaleRow } from "@/application/manage/api";
 import { todayInAmman } from "@/application/time";
 
 /** آخر وضع محفوظ بين الزيارات (الافتراضي تقويم). */
@@ -37,6 +39,9 @@ let lastTrackerMode: "calendar" | "list" = "calendar";
 
 export default function TrackerPage() {
   const [, navigate] = useLocation();
+  /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
+   * (NetworkSessionGate) — لا شاشة ولا تحويل جديد. */
+  const { refresh: refreshSession } = useNetworkSession();
   const params = new URLSearchParams(useSearch());
   /* الوضع: معامل الوصول إن وُجد (وصول «عرض الكل» من P-10) وإلا آخر
    * اختيار — والوصول الحالي نفسه يصير «آخر اختيار» (المعامل اختيار
@@ -55,14 +60,34 @@ export default function TrackerPage() {
   const [selectedDay, setSelectedDay] = useState(params.get("day") ?? today);
   const [weekAnchor, setWeekAnchor] = useState(params.get("day") ?? today);
   const [rows, setRows] = useState<SaleRow[] | null>(null);
+  /* #26/#27: فشل التحميل ليس «لا يوجد» — رسالة الخطأ مع إعادة المحاولة. */
+  const [error, setError] = useState<string | null>(null);
   const todaySection = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async () => {
     setRows((await fetchManageSaleRows()).sales);
+    setError(null);
   }, []);
+  /* #26/#27 (المرحلة 2-أ): الدالة المشتركة وحدها تقرر — انقطاع ← E-OFFLINE
+   * مع إعادة محاولة (لا فراغاً)، و401 ← تحديث الجلسة فبوابة الدخول الموجودة،
+   * و404 manage_v2_project ← البداية، وكل ما عداهما ← رسالة خطأ بلا انتقال. */
+  const reload = useCallback(() => {
+    load().catch((cause: unknown) => {
+      const failure = classifyManageLoadFailure(cause);
+      if (failure === "auth") {
+        void refreshSession();
+        return;
+      }
+      if (failure === "project-missing") {
+        navigate("/manage/start");
+        return;
+      }
+      setError(manageErrorText(cause));
+    });
+  }, [load, navigate, refreshSession]);
   useEffect(() => {
-    load().catch(() => setRows([]));
-  }, [load]);
+    reload();
+  }, [reload]);
 
   /* من يظهر: المتتبّع غير المخفي بأي حالة (§11 — الملغى يبقى بمخطط تسليمه). */
   const visible = useMemo(() => (rows ?? []).filter(row => row.tracked && !row.hiddenFromTracker), [rows]);
@@ -136,6 +161,20 @@ export default function TrackerPage() {
       };
     }
     return undefined;
+  }
+
+  /* #26/#27: الفشل يظهر برسالة وزر إعادة محاولة — لا قائمة فارغة كاذبة. */
+  if (error !== null) {
+    return (
+      <div className="micro-manage-page">
+        <Notice tone="error" role="alert">
+          {error}
+        </Notice>
+        <Button action="secondary" onClick={reload}>
+          {t("a.retry")}
+        </Button>
+      </div>
+    );
   }
 
   return (

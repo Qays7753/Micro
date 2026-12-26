@@ -343,6 +343,17 @@ export async function applyManageOperation(
   const now = Date.now();
 
   return sql.begin(async tx => {
+    // ── M-28 (أمر المرحلة 2-أ): قفل المشروع قبل كل شيء — أول جملة داخل
+    // المعاملة، قبل حجز مفتاح التكرار وقبل أي قراءة يُبنى عليها القرار.
+    // كل عمليات المشروع تصطف على هذا الصف الواحد: عمليتان متزامنتان
+    // باتصالين منفصلين (جهازان/نافذتان) لا تقرآن حالة قديمة بعد الآن —
+    // الخاسر ينتظر ثم يعيد القراءة داخل معاملته فيرى أثر الفائز
+    // (Q5 فيرفض الدفعة المقدمة بـE-SALE-STATE، وخطّاً مغلقاً فيرفض التحصيل
+    // الثاني بـE-NO-OPEN-BALANCE) فلا رصيد سالب ولا دفعة عالقة. FOR NO KEY
+    // UPDATE لا FOR UPDATE: لا يمنع بلا داعٍ أي إدراج يشير إلى المشروع.
+    // (تعطيل الزر في الواجهة ليس حلاً — الحماية في الخادم.)
+    await tx`SELECT 1 FROM project WHERE id = ${write.projectId} FOR NO KEY UPDATE`;
+
     // ── Reservation INSIDE the transaction (SRV-03) ─────────────────────
     // INSERT ... ON CONFLICT DO NOTHING + re-read: the winner owns the key
     // and continues in THIS transaction; a live loser gets a definitive

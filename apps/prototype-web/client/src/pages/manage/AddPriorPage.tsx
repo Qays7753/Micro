@@ -21,6 +21,14 @@ import {
   type ManageWriteOutcome,
 } from "@/application/manage/api";
 
+/** ن2 (المرحلة 2-أ): تركيز الحقل الناقص وتمرير الشاشة إليه — الرسالة عند
+ * الحقل واليد تصل إليه مباشرة (نمط scrollIntoView القائم في المتتبع). */
+function focusMissingField(testId: string): void {
+  const node = document.querySelector(`[data-testid="${testId}"]`);
+  node?.scrollIntoView?.({ block: "center" });
+  (node as HTMLElement | null)?.focus?.();
+}
+
 export default function AddPriorPage() {
   const [, navigate] = useLocation();
   const search = useSearch();
@@ -52,11 +60,13 @@ export default function AddPriorPage() {
      * يعيد التحقق من كل شيء — هذا عرض الأخطاء تحت الحقول C-08). */
     if (name.trim().length === 0) {
       setNameError(t("E-NAME-REQUIRED"));
+      focusMissingField("manage-prior-name");
       return;
     }
     const fils = parseJodInputToFils(amountText);
     if (amountText.length === 0 || fils === null) {
       setAmountError(t("E-AMOUNT"));
+      focusMissingField("manage-prior-amount");
       return;
     }
     /* تدقيق ما بعد التنفيذ H4: C-04 (DateLine بأقصى اليوم) يمنع المستقبل
@@ -87,7 +97,10 @@ export default function AddPriorPage() {
     setSaving(false);
   }
 
-  const saveDisabled = name.trim().length === 0 || amountText.length === 0 || saving;
+  /* ن2 (المرحلة 2-أ): الزر لا يُعطَّل لنقص حقل — الفحص داخل الحفظ
+   * برسالة عند الحقل الناقص (E-NAME-REQUIRED/E-AMOUNT الموجودَين) مع
+   * انتقال التركيز إليه. */
+  const saveDisabled = saving;
 
   return (
     <div className="micro-manage-sheet" dir="rtl">
@@ -138,14 +151,13 @@ export default function AddPriorPage() {
 
         {/* 5. «لا يؤثر على ربح الفترة». */}
         <p className="micro-manage-card__line micro-manage-card__line--secondary">{t("l.prior_no_profit")}</p>
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block disabled={saveDisabled} loading={saving} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>

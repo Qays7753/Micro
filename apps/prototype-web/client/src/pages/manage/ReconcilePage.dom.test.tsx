@@ -21,6 +21,21 @@ vi.mock("wouter", () => ({
   useSearch: () => searchRef.value,
 }));
 
+/* #26/#27 (المرحلة 2-أ): الصفحة تستدعي refresh عند 401 فتظهر بوابة الدخول
+ * الموجودة — محاكاة صامتة للخطاف بهوية مستقرة كما الخطاف الحقيقي
+ * (useCallback): هوية refresh ثابتة وإلا أُعيد إنشاء load كل رسم. */
+vi.mock("@/app/useNetworkSession", () => {
+  const sessionState = {
+    loading: false,
+    failed: false,
+    session: { authenticated: true },
+    refresh: vi.fn().mockResolvedValue(undefined),
+    signIn: vi.fn(),
+    signOutAndRefresh: vi.fn(),
+  };
+  return { useNetworkSession: () => sessionState };
+});
+
 vi.mock("@/application/manage/api", async importOriginal => {
   const actual = await importOriginal<typeof import("@/application/manage/api")>();
   return {

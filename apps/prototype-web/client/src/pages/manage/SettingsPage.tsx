@@ -73,15 +73,15 @@ export default function ManageSettingsPage() {
                 {nameError}
               </p>
             ) : null}
-            {formError ? (
-              <Notice tone="error" role="alert">
-                {formError}
-              </Notice>
-            ) : null}
           </div>
         )}
       </div>
       <div className="micro-manage-sheet__save">
+        {formError ? (
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+        ) : null}
         <Button action="save" block disabled={loading} loading={saving} onClick={onSave}>
           {t("a.save")}
         </Button>

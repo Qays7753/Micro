@@ -266,6 +266,11 @@ export async function updateSaleFields(
     throw new OperationRejected("E-AMOUNT");
   }
   const updated = await sql.begin(async tx => {
+    // ── M-28 (أمر المرحلة 2-أ): الكتابات التي تمس الطلب ولا تمر من
+    // applyManageOperation تأخذ القفل نفسه وبالترتيب نفسه — المشروع أولاً،
+    // قبل أي قراءة أو كتابة — فتصطف تعديلات الطلب مع العمليات المالية
+    // (تسليم/دفعة/تحصيل) على الصف نفسه ولا تتقاطع قراءتها مع كتابتها.
+    await tx`SELECT 1 FROM project WHERE id = ${input.projectId} FOR NO KEY UPDATE`;
     if (hasDraftFields) {
       await assertDraftEditable(tx, input.projectId, saleId);
     }

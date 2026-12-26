@@ -104,11 +104,6 @@ export default function OpUndoDeliveryPage() {
         </p>
 
         {/* الرفض: الجملة + صفوف الحركات المانعة (كل صف ← P-42). */}
-        {formError ? (
-          <Notice tone="error" role="alert">
-            {formError}
-          </Notice>
-        ) : null}
         {blockers !== null ? (
           <div className="micro-manage-rows" data-testid="manage-undo-blockers">
             {blockers.map(operation => (
@@ -126,6 +121,11 @@ export default function OpUndoDeliveryPage() {
         ) : null}
       </div>
       <div className="micro-manage-sheet__save">
+        {formError ? (
+          <Notice tone="error" role="alert">
+            {formError}
+          </Notice>
+        ) : null}
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
           {t("a.confirm")}
         </Button>

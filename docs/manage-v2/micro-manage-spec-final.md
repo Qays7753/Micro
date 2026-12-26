@@ -749,6 +749,13 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | S-REFUND-DUE | مستحق للعميل {amount} |
 | w.negative_box | أصبح رصيدك بالسالب، قد تكون هناك عملية غير مسجّلة |
 
+> توسيع مؤرخ (26/12/2026 — أمر المرحلة 2-أ «أساس المالية»، DOC-049): نصوص #46 المعتمدة من المالك — فشل خطوة بعد نجاح إنشاء الطلب يعرض النص المركب بأسماء الخطوات الثلاث في صفحة الطلب.
+
+| S-SALE-INCOMPLETE | انحفظ الطلب، ولم يكتمل: {step}. أكمل من هنا. |
+| s.incomplete_deliver | التسليم |
+| s.incomplete_prepayment | الدفعة |
+| s.incomplete_delivery_cost | تكلفة التوصيل |
+
 ### 10.6 Reports
 | Key | Arabic |
 |---|---|
@@ -816,6 +823,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | a.prepayment | دفعة مقدمة |
 | a.price_correction | تصحيح السعر |
 | a.today | اليوم |
+| a.retry | إعادة المحاولة |
 | t.calendar | تقويم |
 | t.list | قائمة |
 | t.new_order | طلب جديد |
@@ -862,6 +870,8 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | r.diff_less | يوجد نقص {amount} |
 | r.diff_more | توجد زيادة {amount} |
 
+> توسيع مؤرخ (26/12/2026 — أمر المرحلة 2-أ «أساس المالية»، DOC-049): `a.retry` زر إعادة المحاولة في حالات فشل التحميل (#26/#27 — الطلبات ومنتجاتي وصفحة الطلب والمطابقة).
+
 ### 10.8 Strings approved with the final UX map
 | Key | Arabic |
 |---|---|
@@ -907,6 +917,8 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 
 ## 11. Error messages (Arabic, use verbatim)
 
+> توسيع مؤرخ (26/12/2026 — أمر المرحلة 2-أ «أساس المالية»، DOC-049): `E-CATEGORY` نص ن2 المعتمد من المالك — رسالة التصنيف الناقص في المصروف.
+
 > توسيع مؤرخ (24/12/2026 — أمر منطق «الطلبات» و«مواعيد الدفع» و«راجع فلوسك»، موافقة المالك D-17): رمز رفض واحد جديد لمواعيد الدفع — دفعة لا تزال مفتوحة تُغلق (دُفعت من قبل) أو مرجع دفعة غير صالح.
 
 | Code | Arabic |
@@ -935,6 +947,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | E-NO-OPEN-BALANCE | لا يوجد مستحق مفتوح بهذا الاسم. اختر «مستحق سابق» إذا كان من قبل |
 | E-OFFLINE | لا يوجد اتصال بالإنترنت. لم يُحفظ شيء، حاول مرة أخرى |
 | E-OCCURRENCE-STATE | هذه الدفعة لم تعد مفتوحة. حدّث الصفحة وحاول من جديد |
+| E-CATEGORY | اختر تصنيف المصروف |
 
 
 

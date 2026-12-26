@@ -309,14 +309,13 @@ export default function ProductEditorPage() {
             </div>
           </section>
         ) : null}
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="quiet" onClick={() => navigate("/manage/products")}>
           {t("a.back")}
         </Button>

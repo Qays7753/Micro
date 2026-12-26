@@ -29,7 +29,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
 import { t } from "@/application/manage/strings";
-import { fill, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   collectPayment,
@@ -128,7 +128,9 @@ export default function OpCollectPage() {
         setNameSuggestions((await fetchNameSuggestions()).names);
       }
       const activeBoxes = data.boxes.filter(box => box.status === "active");
-      if (!reconMode) {
+      if (!reconMode && correctId === null) {
+        /* #10 (المرحلة 2-أ): بلا أي قيمة من lastBoxKind في وضع التعديل —
+         * الصندوق يأتي من inputs الحركة نفسها أدناه. */
         setBox(
           (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
         );
@@ -155,10 +157,35 @@ export default function OpCollectPage() {
         const details = await fetchOperationDetails(correctId);
         setCorrectOriginal(details);
         setDirection(details.kind === "OP-PAY" ? "by_me" : "to_me");
-        if (details.name !== null) setName(details.name);
-        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
-        /* تدقيق M10 (P-42 وضع التصحيح): C-04 يظهر دائمًا بالتاريخ الأصلي —
-         * كما في كل النماذج الشقيقة. */
+        /* #37/#10 (المرحلة 2-أ): كل حقل من inputs المحفوظة وحدها —
+         * الصندوق من الحركة نفسها لا آخر صندوق، والمبلغ من رقمه لا نص
+         * العرض، والاسم من inputs وإلا عمود الاسم (سطر تصحيح قبل #4)،
+         * والملاحظة والتاريخ كما حفظا. تدقيق M10 (P-42): C-04 يظهر
+         * دائمًا بالتاريخ الأصلي — كما في كل النماذج الشقيقة. */
+        const inputs = details.inputs;
+        if (inputs !== null) {
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setAmountText(jodInputText(inputs.amountFils));
+          } else if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          if (inputs.box === "cash" || inputs.box === "account") {
+            setBox(inputs.box);
+          }
+          if (typeof inputs.counterpartyName === "string" && inputs.counterpartyName.length > 0) {
+            setName(inputs.counterpartyName);
+          } else if (details.name !== null) {
+            setName(details.name);
+          }
+          if (typeof inputs.note === "string" && inputs.note.length > 0) {
+            setNote(inputs.note);
+          }
+        } else {
+          if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          if (details.name !== null) setName(details.name);
+        }
         setDateText(details.effectiveOn);
       }
       setPhase("ready");
@@ -293,7 +320,7 @@ export default function OpCollectPage() {
       };
       if (correctId !== null && correctOriginal !== null) {
         /* وضع التصحيح: OP-CORRECT بمدخلات العملية الأصلية المصحَّحة. */
-        await correctOperation({
+        const outcome = await correctOperation({
           requestId: requestId.current,
           operationId: correctId,
           inputs: {
@@ -309,6 +336,10 @@ export default function OpCollectPage() {
             ...(note.trim().length > 0 ? { note: note.trim() } : {}),
           },
         });
+        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
+         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
+        return;
       } else if (direction === "to_me") {
         const outcome = await collectPayment({
           ...common,
@@ -376,13 +407,13 @@ export default function OpCollectPage() {
           <p className="micro-manage-card__line" data-testid="manage-collect-shortfall">
             {t("d.short_remaining").replace("{amount}", context?.remainingAfterText ?? "")}
           </p>
+        </div>
+        <div className="micro-manage-sheet__save">
           {formError ? (
             <Notice tone="error" role="alert">
               {formError}
             </Notice>
           ) : null}
-        </div>
-        <div className="micro-manage-sheet__save">
           <Button action="commit" block loading={busy} onClick={() => void doSave()}>
             {t("f.short_remain")}
           </Button>
@@ -535,14 +566,13 @@ export default function OpCollectPage() {
             />
           </div>
         ) : null}
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block loading={busy} onClick={onValidate}>
           {t("a.save")}
         </Button>

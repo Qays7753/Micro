@@ -10,7 +10,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
-import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -51,15 +51,48 @@ export default function OpReturnPage() {
       const data = await fetchManageFigures("month");
       setFigures(data);
       const activeBoxes = data.boxes.filter(box => box.status === "active");
-      setBox(
-        (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
-      );
+      if (correctId === null) {
+        /* #10 (المرحلة 2-أ): بلا أي قيمة من lastBoxKind في وضع التعديل —
+         * الصندوق يأتي من inputs الحركة نفسها أدناه. */
+        setBox(
+          (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
+        );
+      }
       if (correctId !== null) {
         const operation = await fetchOperationDetails(correctId);
         setCorrectOriginal(operation);
-        if (operation.amountText !== null)
-          setAmountText(operation.amountText.replace(` ${t("l.currency")}`, ""));
-        setDateText(operation.effectiveOn);
+        /* #37/#10 (المرحلة 2-أ): المبلغ وطريقة الرد وصندوقه والتاريخ من
+         * inputs المحفوظة وحدها — طريقة الرد كما سُجلت (now بصندوقه أو
+         * later) لا الافتراضي «رد فوري». */
+        const inputs = operation.inputs;
+        if (inputs !== null) {
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setAmountText(jodInputText(inputs.amountFils));
+          } else if (operation.amountText !== null) {
+            setAmountText(operation.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          const refundSaved = inputs.refund as { mode?: unknown; box?: unknown } | undefined;
+          if (refundSaved !== null && typeof refundSaved === "object") {
+            if (refundSaved.mode === "later") {
+              setRefund("later");
+            } else if (refundSaved.mode === "now") {
+              setRefund("now");
+              if (refundSaved.box === "cash" || refundSaved.box === "account") {
+                setBox(refundSaved.box);
+              }
+            }
+          }
+          if (typeof inputs.effectiveOn === "string" && inputs.effectiveOn.length > 0) {
+            setDateText(inputs.effectiveOn);
+          } else {
+            setDateText(operation.effectiveOn);
+          }
+        } else {
+          if (operation.amountText !== null) {
+            setAmountText(operation.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          setDateText(operation.effectiveOn);
+        }
       }
       setPhase("ready");
     } catch (error) {
@@ -194,14 +227,13 @@ export default function OpReturnPage() {
 
         {/* 4. C-04 التاريخ. */}
         <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-return-date" />
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
           {t("a.confirm")}
         </Button>

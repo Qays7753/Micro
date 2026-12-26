@@ -1,0 +1,95 @@
+{
+  "id": "DOC-049",
+  "title": "أمر المالك 26/12/2026 (المرحلة 2-أ «أساس المالية»): M-28 و#49 و#37 (+#9/#10/#38/#36) و#4+#50 و#28+ن2+#51 و#46 و#26/#27 على fix/phase2-a-finance-core — PR واحد بلا دمج",
+  "type": "FEATURE",
+  "status": "IN_PROGRESS",
+  "priority": "P1",
+  "stage": "phase2-a-finance-core-20261226",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 26/12/2026) / ZAI (sole implementer) / Manus (reviewer of the master plan items)",
+  "summary": "تنفيذ أمر المالك docs/system/orders/phase2-a-finance-core-2026-12-26.md على الفرع fix/phase2-a-finance-core من origin/main@f60dde8a (بعد دمج 1-ب بـPR #471 وأمر 2-أ بـPR #472): M-28 عمليتان ماليتان متزامنتان باتصالين منفصلين تعطيان رصيداً سالباً أو دفعة مقدمة عالقة (قفل صف المشروع FOR NO KEY UPDATE أول جملة داخل sql.begin في applyManageOperation قبل حجز مفتاح التكرار، والقفل نفسه بالترتيب نفسه في updateSaleFields)، #49 طلب بكرا يُحسب مدفوعاً بالكامل تلقائياً (effect الاختيار في OpSalePage يعيد none عند earlyIsFuture)، #37 الشاشات ما بتستلم المدخلات الأصلية (حقل inputs في تفاصيل الحركة = payload المحفوظ، وكل نموذج تعديل يتعبّى منه وحده) وضمنه #9 تعديل مصروف ما بيرجّع الدفع والمصدر والتصنيف و#10 الصندوق بالتعديل = آخر صندوق (خمس شاشات) و#38 تعديل تحويل ممكن يعكس اتجاهه و#36 تعديل مصروف فيه توصيل بيحسب التوصيل مرتين، #4 مع #50 تعديل أي حركة بيحفظ سطرها بمعلومات قديمة (تحديث سطر التصحيح من subPlan.write بعد revisionEntries) وبعد التعديل تظهر العملية القديمة ملغاة (التوجيه لعملية جديدة outcome.result.operationId)، #28 بيع جديد بيرمي مدخلات «المزيد» (الإرسال حسب القيمة لا حسب showMore) ثم ن2 حفظ مصروف بلا تصنيف لا يعطي رسالة (saveDisabled = busy فقط وE-CATEGORY عند الحقل الناقص) مع #51 رسالة فشل الحفظ مخفية (Notice داخل شريط الحفظ فوق الزر)، #46 حفظ بيع بينجح نصه وبعدها بيعلق (saleId في الحالة والانتقال لصفحة الطلب عند فشل خطوة بعد الإنشاء)، #26 و#27 الأخطاء وانقطاع النت (دالة مشتركة: 404 manage_v2_project فقط يذهب للبداية، 401 لشاشة الدخول، وما عداهما خطأ مؤقت مع إعادة محاولة). لكل بند: تأكد أن المشكلة ما زالت على main، اختبار فاشل بسببها، الحل المكتوب، اختبار البند وحده مع typecheck، رفع بعد البند. لا ترحيل في هذه الدفعة. لا ميزات جديدة ولا تغيير قاعدة بيانات. الدفتر للإضافة فقط.",
+  "root_cause": "أمر المالك من MICRO-MASTER-PLAN.md (قسم «المرحلة 2: صحة المنطق ← المالية والطلبات» بعد مراجعة Manus وتعديلات المالك الأربعة)؛ البنود معاد فحصها عند Manus على 4a867eb1 ثم 5ca480ea (1-ب لم يمس ملفات المالية)؛ #463 عدّل ملفات المالية قبل هذا الأمر.",
+  "source": {
+    "report": "docs/system/orders/phase2-a-finance-core-2026-12-26.md",
+    "discovered_at_sha": "f60dde8a4add6b442627adba37b87d1f616253a6",
+    "evidence": [
+      "docs/system/orders/phase2-a-finance-core-2026-12-26.md",
+      "docs/manage-v2/micro-manage-spec-final.md",
+      "docs/manage-v2/micro-manage-ux-final.md"
+    ]
+  },
+  "acceptance": [
+    "M-28: 25 تكراراً لكل حالة باتصالين منفصلين: لا رصيد سالب ولا دفعة مقدمة عالقة على طلب مُسلَّم.",
+    "#49: منتج بسعر «اليوم» ← «المبلغ كاملاً»؛ «غداً» ← «لا»؛ رجوع «اليوم» ← «كاملاً»؛ «جزء» يدوياً يبقى؛ حفظ بكراً بلا لمس الدفعة لا يغير الرصيد ولا ينشئ دفعة مقدمة.",
+    "#37: لكل نوع: افتح التعديل واحفظ بدون تغيير ← نفس الأرصدة ونفس المعلومات تماماً.",
+    "#9: مصروف آجل جزئي مدفوع من المال الشخصي وله تصنيف ومورد: التعديل يفتح وكل الحقول معبأة، والحفظ بلا تغيير لا يغيّر شيئاً؛ اختبار لكل نوع دفع.",
+    "#10: حركة من صندوق النقد وآخر حركة من الحساب: التعديل يفتح على النقد؛ اختبار لكل شاشة من الخمس.",
+    "#38: تحويل من الحساب إلى النقد: التعديل يفتح بالاتجاه نفسه والحفظ بلا تغيير يبقي الرصيدين؛ اختبار للاتجاهين.",
+    "#36: مصروف 10 مع توصيل 2: التعديل يفتح المبلغ 10 والتوصيل 2؛ الحفظ بلا تغيير يبقي الإجمالي 12 والأرصدة كما هي.",
+    "#4: على الخادم لكل نوع يقبل التصحيح: عدّل كل حقل والسجل والتفاصيل تعرض الجديد؛ ومصروف أغلق موعد دفع عُدّل مرتين: الموعد يبقى مدفوعاً مرتبطاً بآخر نسخة.",
+    "#50: لكل نموذج من الخمسة: بعد الحفظ تظهر القيمة الجديدة غير ملغاة والرصيد صحيح والرجوع لا يعيد نموذج التعديل.",
+    "#28: «المزيد» بتوصيل وملاحظة وتاريخ ثم إغلاقه والحفظ ← كلها محفوظة؛ توصيل غير صالح ← E-AMOUNT ولا طلب ولا حركة؛ ومثله المصروف.",
+    "ن2: مصروف بمبلغ بلا تصنيف ← رسالة عند التصنيف وتركيز عليه ولا يُرسل طلب؛ بعد الاختيار يُحفظ؛ ومثلها «مستحق سابق» و«إضافة صندوق».",
+    "#51: عند 390×844 و320×640 رسالة الفشل ظاهرة بلا تمرير والقيم باقية.",
+    "#46: فشل كل خطوة من الثلاث بعد الإنشاء: طلب واحد والمستخدم على صفحة الطلب والنص المعتمد مع سبب الخطأ؛ الخطوة المنفذة بانقطاع الرد تظهر منفذة ولا تتكرر.",
+    "#26/#27: بلا إنترنت الطلبات ومنتجاتي وصفحة الطلب تعرض E-OFFLINE وزر إعادة محاولة؛ 500 في كل صفحة من القائمة ← رسالة بلا انتقال؛ 401 ← شاشة الدخول؛ 404 manage_v2_project ← صفحة البداية.",
+    "pnpm check كامل أخضر في الختام، وPR واحد بلا دمج، ولا بند مرحلة 2 غير مذكور يبدأ."
+  ],
+  "areas": [
+    "apps/prototype-web/worker/application/manage/operationHandler.ts",
+    "apps/prototype-web/worker/application/manage/saleEdits.ts",
+    "apps/prototype-web/worker/application/manage/operationDetails.ts",
+    "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+    "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpTransferPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpWriteOffPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpReturnPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpPrepaymentPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpSaleDeliveryPage.tsx",
+    "src/domain/manage/operations/correct.ts"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/current-state.md",
+    "docs/system/orders/phase2-a-finance-core-2026-12-26.md",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/manage-v2/micro-manage-ux-final.md"
+  ],
+  "evidence": ["docs/system/orders/phase2-a-finance-core-2026-12-26.md"],
+  "dependencies": [],
+  "related_items": ["DOC-048"],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-26",
+  "tests_required": [
+    "M-28: manage.phase2a.projectLock.test.ts — 25 تكراراً لكل حالة باتصالين منفصلين (دفعة+تسليم: PRE=0؛ تحصيلان: AR≥0).",
+    "#49: اختبار الشاشة بخطوات القبول الخمس.",
+    "#37/#9/#10/#38/#36: اختبار لكل نوع حركة: التعديل يتعبّى من inputs والحفظ بلا تغيير لا يغيّر الأرصدة.",
+    "#4: اختبار على الخادم لكل نوع يقبل التصحيح + اختبار موعد الدفع بعد تعديلين متتاليين.",
+    "#50: اختبار الشاشة لكل نموذج من الخمسة.",
+    "#28/ن2/#51: اختبارات الشاشة للإرسال والرسائل.",
+    "#46: اختبار فشل لكل خطوة من الثلاث.",
+    "#26/#27: اختبارات الخطأ المؤقت وE-OFFLINE و401 و404 لكل صفحة من القائمة."
+  ],
+  "layers": ["worker", "client", "testing", "documentation", "operations-control"],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-26",
+      "actor": "zai-phase2a-finance-core-executor",
+      "reason": "أمر المالك 26/12/2026 (المرحلة 2-أ أساس المالية) — فرع fix/phase2-a-finance-core من origin/main@f60dde8a؛ بند واحد بالنمط المتبع (DOC-045/DOC-046/DOC-047/DOC-048) بلا مطالبة Workstream منفصلة؛ لا تداخل مع مساحات الـClaims النشطة (كلها REVIEW_REQUIRED على فروع مكتملة مجمدة)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-26",
+      "actor": "zai-phase2a-finance-core-executor",
+      "reason": "بدء التنفيذ بـM-28 (قفل المشروع في applyManageOperation وupdateSaleFields) ثم البنود بالترتيب المكتوب في الأمر."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "تنفيذ البنود بالترتيب المكتوب مع اختبار فاشل أولاً لكل بند ورفع بعد كل بند؛ أي حاجة ترحيل أو اختلاف السبب الجذري عن المكتوب = توقف وسؤال المالك."
+}

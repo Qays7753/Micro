@@ -509,6 +509,9 @@ export interface OperationVersion {
   variant: string | null;
   /** P-43 «ووقت تسجيلها» (تدقيق M9): dd/mm/yyyy HH:MM بتوقيت عمّان. */
   createdAtText: string;
+  /** #37 (المرحلة 2-أ): مدخلات العملية الأصلية كما حُفظت في الحمولة —
+   * نماذج التعديل تتعبّى منها وحدها (لا من أعمدة العرض ولا lastBoxKind). */
+  inputs: Record<string, unknown> | null;
 }
 
 /** خط رصيد وحركاته (M5.6 — P-45). */

@@ -46,21 +46,37 @@ export const LINT_TARGETS = ["src", "tests", "apps/prototype-web/client/src", "t
  * 2026-10-14): 35 تحذيرًا = 18 max-lines-per-function + 17 complexity.
  * إعادة إرساء مؤرخة M6.1 (المرحلة ٦ — جرد الحذف، 2026): صفر تحذيرات —
  * حاملاتها حُذفت مع مانج القديمة وما نجا أُعيد تشكيله تحت الحدود؛
- * النقصان ليس رصيدًا مستقبليًا (D-05) فالأساس صفر. */
-export const LINT_WARNING_BASELINE_TOTAL = 0;
-export const LINT_WARNING_BASELINE_BY_RULE = {};
+ * النقصان ليس رصيدًا مستقبليًا (D-05) فالأساس صفر.
+ * إعادة إرساء مؤرخة 26/12/2026 (المرحلة 2-أ — أمر المالك DOC-049، بند #4):
+ * تحذيران في src/domain/manage/operations/correct.ts — planCorrect
+ * (91 سطراً، max-lines-per-function) وrevisionEntries (تعقيد 22،
+ * complexity) — نمو إصلاح #4 نفسه لا غيره: تحديث سطر التصحيح من
+ * subPlan.write داخل المعاملة نفسها بعد اشتغال revisionEntries (بأمر
+ * المالك حرفياً: «بعد ما تشتغل revisionEntries (داخل نفس المعاملة)
+ * حدّث سطر التصحيح من subPlan.write: box_id, sale_id, balance_line_id,
+ * counterparty_name, category, note, amount_minor, delivery_cost_minor,
+ * effective_on, payload ... وشيل نسخ قيم الأصل») — لا تعديل قواعد lint
+ * ولا تفكيك منطق مالي محروس باختباراته الخضراء (correctionRow 8/8
+ * وcorrectInputs 11/11 وcorrect 12/12 وسبع مجموعات 84/84) لخفض عدّاد؛
+ * والسقف 37 في package.json لم يُمس. */
+export const LINT_WARNING_BASELINE_TOTAL = 2;
+export const LINT_WARNING_BASELINE_BY_RULE = { "max-lines-per-function": 1, complexity: 1 };
 
 /** تشغيل eslint بصيغة JSON — يعيد {exitCode, stdout, stderr}. */
 export function runEslintJson(repoRoot = ROOT) {
   const eslintBin = path.join(repoRoot, "node_modules", "eslint", "bin", "eslint.js");
   if (!fs.existsSync(eslintBin)) {
-    return { exitCode: null, stdout: "", stderr: `eslint not found at ${path.relative(repoRoot, eslintBin)}` };
+    return {
+      exitCode: null,
+      stdout: "",
+      stderr: `eslint not found at ${path.relative(repoRoot, eslintBin)}`,
+    };
   }
-  const run = spawnSync(
-    process.execPath,
-    [eslintBin, ...LINT_TARGETS, "--format", "json"],
-    { encoding: "utf8", maxBuffer: 1024 * 1024 * 64, cwd: repoRoot },
-  );
+  const run = spawnSync(process.execPath, [eslintBin, ...LINT_TARGETS, "--format", "json"], {
+    encoding: "utf8",
+    maxBuffer: 1024 * 1024 * 64,
+    cwd: repoRoot,
+  });
   return { exitCode: run.status, stdout: run.stdout ?? "", stderr: run.stderr ?? "" };
 }
 
@@ -85,7 +101,12 @@ export function parseEslintJsonWarnings(jsonText) {
 }
 
 /** مقارنة الأعداد بالأساس — يعيد قائمة الخروق المميزة (نقية، قابلة للاختبار). */
-export function lintWarningViolations(warningCount, byRule, baselineTotal = LINT_WARNING_BASELINE_TOTAL, baselineByRule = LINT_WARNING_BASELINE_BY_RULE) {
+export function lintWarningViolations(
+  warningCount,
+  byRule,
+  baselineTotal = LINT_WARNING_BASELINE_TOTAL,
+  baselineByRule = LINT_WARNING_BASELINE_BY_RULE,
+) {
   const violations = [];
   if (warningCount > baselineTotal) {
     const detail = Object.entries(byRule)
@@ -118,20 +139,26 @@ export function lintWarningViolations(warningCount, byRule, baselineTotal = LINT
 function main() {
   const repoRoot = process.argv[2] ? path.resolve(process.argv[2]) : ROOT;
   if (!fs.existsSync(path.join(repoRoot, "package.json"))) {
-    console.error("check-lint-warning-baseline: USAGE: node scripts/check-lint-warning-baseline.mjs [repoRoot]");
+    console.error(
+      "check-lint-warning-baseline: USAGE: node scripts/check-lint-warning-baseline.mjs [repoRoot]",
+    );
     process.exit(2);
   }
   const run = runEslintJson(repoRoot);
   if (run.exitCode === null || !(run.exitCode === 0 || run.exitCode === 1)) {
     /* eslint يخرج 1 عند وجود مشاكل (مقيسة أدناه) — أي خروج آخر = فشل تنفيذ. */
-    console.error(`check-lint-warning-baseline: ESLINT_FAILED — eslint exited ${run.exitCode ?? "without a code"}: ${run.stderr.slice(0, 300)}`);
+    console.error(
+      `check-lint-warning-baseline: ESLINT_FAILED — eslint exited ${run.exitCode ?? "without a code"}: ${run.stderr.slice(0, 300)}`,
+    );
     process.exit(2);
   }
   let parsed;
   try {
     parsed = parseEslintJsonWarnings(run.stdout);
   } catch (error) {
-    console.error(`check-lint-warning-baseline: ESLINT_FAILED — unparsable eslint JSON output: ${error.message}`);
+    console.error(
+      `check-lint-warning-baseline: ESLINT_FAILED — unparsable eslint JSON output: ${error.message}`,
+    );
     process.exit(2);
   }
   if (parsed.errors.length > 0) {
@@ -143,7 +170,9 @@ function main() {
   const warningCount = parsed.warnings.length;
   const violations = lintWarningViolations(warningCount, parsed.byRule);
   if (violations.length > 0) {
-    console.error(`check-lint-warning-baseline: FAIL — ${violations.length} drift finding(s) against the baseline ${LINT_WARNING_BASELINE_TOTAL}:`);
+    console.error(
+      `check-lint-warning-baseline: FAIL — ${violations.length} drift finding(s) against the baseline ${LINT_WARNING_BASELINE_TOTAL}:`,
+    );
     for (const violation of violations) console.error(`  [${violation.rule}] ${violation.detail}`);
     process.exit(1);
   }

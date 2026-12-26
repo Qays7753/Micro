@@ -57,13 +57,13 @@ export default function OpTrackerHidePage() {
         <p className="micro-manage-card__line" data-testid="manage-tracker-hide-sentence">
           {t("d.hide_tracker")}
         </p>
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
           {t("a.confirm")}
         </Button>

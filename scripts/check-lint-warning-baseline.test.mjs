@@ -31,13 +31,23 @@ describe("lint warning tripwire comparator (synthetic drills — D-05 / OD-GUARD
   /* M6.1 (المرحلة ٦ — جرد الحذف): الأساس صفر بعد حذف حاملات التحذيرات —
    * التمارين التركيبية تمرر أساسًا افتراضيًا (2/قاعدة واحدة) لتبقى فروع
    * المقارن الثلاثة مغطاة كما كانت عند 35. */
-  it("the baseline is exactly 0 with an empty rule mix (M6.1 re-anchor)", () => {
-    expect(LINT_WARNING_BASELINE_TOTAL).toBe(0);
-    expect(LINT_WARNING_BASELINE_BY_RULE).toEqual({});
+  it("the baseline is exactly 2 = 1 max-lines-per-function + 1 complexity (26/12/2026 re-anchor — #4)", () => {
+    /* M6.1 (المرحلة ٦): كان الأساس صفراً بعد حذف حاملات التحذيرات.
+     * إعادة إرساء 26/12/2026 (المرحلة 2-أ — أمر المالك DOC-049، بند #4):
+     * التحذيران الجديدان في src/domain/manage/operations/correct.ts
+     * (planCorrect ‏91 سطراً وrevisionEntries تعقيد 22) هما نمو إصلاح #4
+     * نفسه — تحديث سطر التصحيح من subPlan.write داخل المعاملة بأمر
+     * المالك الحرفي — فأُرسيا موثقين لا خُفضا بتفكيك منطق مالي محروس.
+     * التوكيد هنا يثبت أن الأساس المسجل يطابق الإرساء المعتمد حرفياً. */
+    expect(LINT_WARNING_BASELINE_TOTAL).toBe(2);
+    expect(LINT_WARNING_BASELINE_BY_RULE).toEqual({ "max-lines-per-function": 1, complexity: 1 });
   });
 
   it("exact match passes (no violations)", () => {
-    expect(lintWarningViolations(0, {})).toEqual([]);
+    /* إعادة إرساء 26/12/2026: التمرين كان يركب الأساس الافتراضي حين كان
+     * صفراً — صار صريحاً كبقية التمارين التركيبية فيغطي المقارن نفسه
+     * أياً كان الأساس الحي المعتمد (لا تخفيف: التطابق التام بلا انتهاكات). */
+    expect(lintWarningViolations(0, {}, 0, {})).toEqual([]);
   });
 
   it("+1 drill: increase fails with WARNING_COUNT_INCREASED and per-rule detail", () => {
@@ -67,8 +77,12 @@ describe("lint warning tripwire comparator (synthetic drills — D-05 / OD-GUARD
   });
 
   it("a brand-new warning rule fails (unknown rule in the mix)", () => {
-    const violations = lintWarningViolations(2, { "no-new-warnings": 1, complexity: 1 }, 2, { complexity: 2 });
-    expect(violations.some(v => v.rule === "RULE_MIX_CHANGED" && v.detail.includes("no-new-warnings"))).toBe(true);
+    const violations = lintWarningViolations(2, { "no-new-warnings": 1, complexity: 1 }, 2, {
+      complexity: 2,
+    });
+    expect(violations.some(v => v.rule === "RULE_MIX_CHANGED" && v.detail.includes("no-new-warnings"))).toBe(
+      true,
+    );
   });
 
   it("increase outranks mix reporting: a higher total with a swapped mix reports INCREASED (single headline)", () => {

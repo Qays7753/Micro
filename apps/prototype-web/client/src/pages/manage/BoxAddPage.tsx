@@ -27,6 +27,14 @@ interface OpeningDraft {
   error: string | null;
 }
 
+/** ن2 (المرحلة 2-أ): تركيز الحقل الناقص وتمرير الشاشة إليه — الرسالة عند
+ * الحقل واليد تصل إليه مباشرة (نمط scrollIntoView القائم في المتتبع). */
+function focusMissingField(testId: string): void {
+  const node = document.querySelector(`[data-testid="${testId}"]`);
+  node?.scrollIntoView?.({ block: "center" });
+  (node as HTMLElement | null)?.focus?.();
+}
+
 export default function BoxAddPage() {
   const [, navigate] = useLocation();
   const [draft, setDraft] = useState<OpeningDraft>({ amountText: "", unknown: false, error: null });
@@ -47,16 +55,23 @@ export default function BoxAddPage() {
   }
 
   const openingState = opening();
-  /* G-08 (سابقة P-01): الفارغ وحده (بلا «لا أعرف») يعطّل الحفظ؛ النص غير
-   * الصالح يفعّل الزر وتظهر E-AMOUNT تحت الحقل عند الحفظ (C-08). */
-  const saveDisabled = (draft.amountText.length === 0 && !draft.unknown) || saving;
+  /* ن2 (المرحلة 2-أ): الفارغ وحده (بلا «لا أعرف») لم يعد يعطّل الزر —
+   * الفحص داخل الحفظ: E-AMOUNT تحت الحقل مع انتقال التركيز إليه
+   * (G-08: بلا افتراض؛ والنص غير الصالح كما كان يفعّل ويرفض بالرسالة). */
+  const saveDisabled = saving;
 
   async function onSave(): Promise<void> {
     if (openingState.error !== null) {
       setDraft({ ...draft, error: openingState.error });
+      focusMissingField("manage-box-add-amount");
       return;
     }
-    if (openingState.opening === null) return;
+    if (openingState.opening === null) {
+      /* ن2: الفارغ بلا «لا أعرف» — E-AMOUNT عند الحقل لا زر معطّل بلا رسالة. */
+      setDraft({ ...draft, error: t("E-AMOUNT") });
+      focusMissingField("manage-box-add-amount");
+      return;
+    }
     setSaving(true);
     setFormError(null);
     try {
@@ -103,13 +118,13 @@ export default function BoxAddPage() {
           />
           <span>{t("t.unknown_now")}</span>
         </label>
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block disabled={saveDisabled} loading={saving} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>

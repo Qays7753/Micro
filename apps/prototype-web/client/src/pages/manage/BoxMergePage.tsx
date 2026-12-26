@@ -9,11 +9,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
+import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
 import { fill, manageErrorText } from "@/application/manage/presentation";
 import {
   fetchManageFigures,
+  classifyManageLoadFailure,
   isNetworkFailure,
   mergeManageBoxes,
   type Figure,
@@ -34,6 +36,10 @@ type MergeState =
 
 export default function BoxMergePage() {
   const [, navigate] = useLocation();
+  /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
+   * (NetworkSessionGate) — لا شاشة ولا تحويل جديد؛ داخل القشرة يستهلك
+   * الخطاف مزوّد الجلسة نفسه. */
+  const { refresh: refreshSession } = useNetworkSession();
   const [state, setState] = useState<MergeState>({ phase: "loading" });
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -45,13 +51,22 @@ export default function BoxMergePage() {
     try {
       setState({ phase: "ready", figures: await fetchManageFigures("month") });
     } catch (error) {
-      if (isNetworkFailure(error)) {
-        setState({ phase: "error", message: t("E-OFFLINE") });
+      const failure = classifyManageLoadFailure(error);
+      if (failure === "auth") {
+        /* #26/#27: 401 ← تحديث الجلسة فتظهر بوابة الدخول الموجودة. */
+        void refreshSession();
         return;
       }
-      navigate("/manage/start");
+      if (failure === "project-missing") {
+        /* 404 الموحّد: لا مشروع مالي بعد ← P-01 (R-24). */
+        navigate("/manage/start");
+        return;
+      }
+      /* #26/#27: انقطاع ← E-OFFLINE، و500/503 وكل ما عداهما ← رسالة
+       * الخطأ مع إعادة المحاولة — بلا انتقال. */
+      setState({ phase: "error", message: manageErrorText(error) });
     }
-  }, [navigate]);
+  }, [navigate, refreshSession]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -118,13 +133,13 @@ export default function BoxMergePage() {
             {fill("d.merge", { amount: figureText(figures.totalBalance) })}
           </p>
         )}
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         {/* تدقيق ما بعد التنفيذ M5 (P-39 + §1.2): «رجوع» دائمًا — كان في
          * حالة الحجب E-MERGE-UNKNOWN فقط. */}
         {!blocked ? (

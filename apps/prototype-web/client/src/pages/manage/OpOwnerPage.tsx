@@ -19,7 +19,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
 import { t } from "@/application/manage/strings";
-import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -99,7 +99,9 @@ export default function OpOwnerPage() {
         .then(response => setNameSuggestions(response.names))
         .catch(() => undefined);
       setFigures(data);
-      if (!reconMode) {
+      if (!reconMode && correctId === null) {
+        /* #10 (المرحلة 2-أ): بلا أي قيمة من lastBoxKind في وضع التعديل —
+         * الصندوق يأتي من inputs الحركة نفسها أدناه. */
         const activeBoxes = data.boxes.filter(box => box.status === "active");
         setBox(
           (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
@@ -108,11 +110,45 @@ export default function OpOwnerPage() {
       if (correctId !== null) {
         const details = await fetchOperationDetails(correctId);
         setCorrectOriginal(details);
-        setSide(details.kind === "OP-OWNER-WITHDRAWAL" ? "withdraw" : "deposit");
-        setKind(details.variant !== null && details.variant !== "personal" ? "named" : "personal");
-        if (details.name !== null) setName(details.name);
-        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
-        setDateText(details.effectiveOn);
+        const sideOfEdit = details.kind === "OP-OWNER-WITHDRAWAL" ? "withdraw" : "deposit";
+        setSide(sideOfEdit);
+        /* #37/#10 (المرحلة 2-أ): كل حقل من inputs المحفوظة وحدها — النوع
+         * (شخصي/مسمّى) والاسم والمبلغ والصندوق والتاريخ والملاحظة. */
+        const inputs = details.inputs;
+        if (inputs !== null) {
+          const sourceOrType = (sideOfEdit === "deposit" ? inputs.source : inputs.type) as
+            { type?: unknown; name?: unknown } | undefined;
+          setKind(
+            sourceOrType?.type === "borrowed" || sourceOrType?.type === "loan_given" ? "named" : "personal",
+          );
+          if (typeof sourceOrType?.name === "string" && sourceOrType.name.length > 0) {
+            setName(sourceOrType.name);
+          } else if (details.name !== null) {
+            setName(details.name);
+          }
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setAmountText(jodInputText(inputs.amountFils));
+          } else if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          if (inputs.box === "cash" || inputs.box === "account") {
+            setBox(inputs.box);
+          }
+          if (typeof inputs.effectiveOn === "string" && inputs.effectiveOn.length > 0) {
+            setDateText(inputs.effectiveOn);
+          } else {
+            setDateText(details.effectiveOn);
+          }
+          if (typeof inputs.note === "string" && inputs.note.length > 0) {
+            setNote(inputs.note);
+          }
+        } else {
+          setKind(details.variant !== null && details.variant !== "personal" ? "named" : "personal");
+          if (details.name !== null) setName(details.name);
+          if (details.amountText !== null)
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          setDateText(details.effectiveOn);
+        }
       }
       setPhase("ready");
     } catch (error) {
@@ -176,7 +212,7 @@ export default function OpOwnerPage() {
     setFormError(null);
     try {
       if (correctId !== null && correctOriginal !== null) {
-        await correctOperation({
+        const outcome = await correctOperation({
           requestId: requestId.current,
           operationId: correctId,
           inputs: {
@@ -190,6 +226,10 @@ export default function OpOwnerPage() {
             ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
           },
         });
+        /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
+         * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
+        return;
       } else if (side === "deposit") {
         await ownerDeposit({
           requestId: requestId.current,
@@ -337,14 +377,13 @@ export default function OpOwnerPage() {
             />
           </div>
         ) : null}
-
+      </div>
+      <div className="micro-manage-sheet__save">
         {formError ? (
           <Notice tone="error" role="alert">
             {formError}
           </Notice>
         ) : null}
-      </div>
-      <div className="micro-manage-sheet__save">
         <Button action="commit" block loading={busy} onClick={() => void onSave()}>
           {t("a.save")}
         </Button>
