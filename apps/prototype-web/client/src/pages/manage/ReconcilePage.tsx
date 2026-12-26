@@ -40,6 +40,9 @@ interface CountDraft {
   matched: boolean;
 }
 
+/** الرصيد المسجَّل لحظة أول «التالي» لكل نوع صندوق (#1 — null للمجهول). */
+type RecordedAtStart = { cash: number | null; account: number | null };
+
 type Step = "balances" | "transfer" | "questions" | "result";
 
 /** أسئلة النقص/الزيادة (P-52) — أزرارها إلى نماذجها القانونية (M5.8)
@@ -70,6 +73,14 @@ const MORE_LINKS: ReadonlyArray<{
   { key: "r.more.borrow", to: "/manage/op/owner", lock: "&mode=deposit_borrowed" },
 ];
 
+/** #1: معامل رصيد البدء في رابط الرجوع (rc/ra) — الفارغ = مجهول الافتتاح
+ * (لا رصيد مسجّل لحظة البدء)، وإلا فلس صحيح ≥ 0. */
+function parseRecordedParam(raw: string): number | null {
+  if (raw.length === 0) return null;
+  const fils = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(fils) && fils >= 0 ? fils : null;
+}
+
 export default function ReconcilePage() {
   const [, navigate] = useLocation();
   /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
@@ -78,13 +89,20 @@ export default function ReconcilePage() {
   const { refresh: refreshSession } = useNetworkSession();
   const search = useSearch();
   const params = new URLSearchParams(search);
-  /* رجوع لإجابة أخرى (P-52): الموجود محفوظ بلا إعادة إدخال. */
+  /* رجوع لإجابة أخرى (P-52): الموجود محفوظ بلا إعادة إدخال — ومعه
+   * الرصيد المسجَّل لحظة أول «التالي» (rc/ra — #1): الصفحة تنبنى من
+   * جديد بعد الإجابة والإجابة حرّكت المسجَّل، فإعادة حسابه من رد فروق
+   * جديد تعطي رصيد «لحظة الإنهاء» لا «لحظة البدء» (ممنوعة — §3.10/§7.2-5). */
   const returnToQuestions = params.get("step") === "questions";
   const contextParam = params.get("context") === "return_after_absence" ? "return_after_absence" : null;
   const fromParam = params.get("from");
   const returnCountedParam: Record<string, string> = {
     cash: params.get("c") ?? "",
     account: params.get("a") ?? "",
+  };
+  const returnRecordedParam: Record<string, string> = {
+    cash: params.get("rc") ?? "",
+    account: params.get("ra") ?? "",
   };
   /** مصدر الفتح («لاحقاً»/«حسناً» يرجعان إليه — §1.2/P-50). */
   const originPath =
@@ -93,6 +111,10 @@ export default function ReconcilePage() {
   const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
   const [drafts, setDrafts] = useState<Record<string, CountDraft>>({});
   const [diff, setDiff] = useState<ReconcileDiffResponse | null>(null);
+  /* #1: الرصيد المسجَّل لحظة أول «التالي» — يُلتقط من أول رد فروق فقط
+   * ولا يُحدَّث بعده (لا بالتحويل ولا بالإجابات)، ويُمرَّر في رابط
+   * الرجوع من نماذج الأسئلة (rc/ra). null حتى أول «التالي». */
+  const [recordedAtStart, setRecordedAtStart] = useState<RecordedAtStart | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /* R-25/T55: مفتاح طلب واحد للإنهاء (إعادة المحاولة لا تكرر Q19). */
@@ -112,8 +134,15 @@ export default function ReconcilePage() {
         initial[box.id] = { amountText: "", matched: false };
       }
       /* رجوع من نموذج إجابة: الموجود المحفوظ يعوَّض والفرق يحسب من جديد
-       * (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد»). */
+       * (P-52: «بعد الحفظ: رجوع لـP-52 والفرق محسوب من جديد").
+       * #1: الرصيد المسجَّل لحظة البدء من الرابط (rc/ra) كما حُفظ عند
+       * أول «التالي» — لا يُعاد حسابه من هذا الرد الجديد. */
+      const recordedFromLink: RecordedAtStart = {
+        cash: parseRecordedParam(returnRecordedParam.cash),
+        account: parseRecordedParam(returnRecordedParam.account),
+      };
       if (returnToQuestions) {
+        setRecordedAtStart(recordedFromLink);
         const counted: Array<{ boxId: string; countedFils: number }> = [];
         for (const box of activeBoxes) {
           const paramFils = Number.parseInt(returnCountedParam[box.kind] ?? "", 10);
@@ -133,7 +162,10 @@ export default function ReconcilePage() {
         const diffResponse = await fetchReconcileDiff(counted);
         setDiff(diffResponse);
         if (diffResponse.allZero) {
-          await runFinish(counted, diffResponse);
+          /* #1: الإنهاء التلقائي يمرّر الأرقام المقروءة مباشرة (الرصيد
+           * من الرابط) — حالة figures في إغلاق load ما زالت null فكان
+           * السياق يُحدَّد غلطاً. */
+          await runFinish(diffResponse, recordedFromLink);
         } else {
           setStep("questions");
         }
@@ -156,7 +188,15 @@ export default function ReconcilePage() {
        * الخطأ مع إعادة المحاولة — بلا انتقال. */
       setFormError(manageErrorText(error));
     }
-  }, [navigate, refreshSession, returnToQuestions, returnCountedParam.cash, returnCountedParam.account]);
+  }, [
+    navigate,
+    refreshSession,
+    returnToQuestions,
+    returnCountedParam.cash,
+    returnCountedParam.account,
+    returnRecordedParam.cash,
+    returnRecordedParam.account,
+  ]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -196,16 +236,41 @@ export default function ReconcilePage() {
     return parts.join("&");
   }
 
+  /** #1: الرصيد المسجَّل لحظة أول «التالي» كسلسلة معاملات (rc/ra) في
+   * وجهة الرجوع نفسها — الصفحة تنبنى من جديد بعد الإجابة فهو الوحيد
+   * الذي يعرف رصيد البدء (المفقود = مجهول الافتتاح). */
+  function recordedQueryString(): string {
+    if (recordedAtStart === null) return "";
+    const parts: string[] = [];
+    if (recordedAtStart.cash !== null) parts.push(`rc=${recordedAtStart.cash}`);
+    if (recordedAtStart.account !== null) parts.push(`ra=${recordedAtStart.account}`);
+    return parts.join("&");
+  }
+
+  /** #1: التقاط الرصيد المسجَّل من رد الفروق — من أول «التالي» فقط
+   * (null للمجهول)، ولا يُحدَّث بعده: الإجابة والتحويل يحرّكان المسجَّل
+   * فيصير رصيد «لحظة الإنهاء» لا «لحظة البدء» (§3.10 و§7.2-5). */
+  function recordedOfDiff(response: ReconcileDiffResponse): RecordedAtStart {
+    const recorded: RecordedAtStart = { cash: null, account: null };
+    for (const box of response.boxes) {
+      recorded[box.kind] = box.recordedFils;
+    }
+    return recorded;
+  }
+
   /** الإنهاء من زر «إنهاء» أو الرجوع المفلق للفرق — بأخطاء وحالة إرسال
-   * (T56: انقطاع = E-OFFLINE ولا يُحفظ شيء؛ لا رفض صامت). */
+   * (T56: انقطاع = E-OFFLINE ولا يُحفظ شيء؛ لا رفض صامت). #1: يمرّر
+   * رصيد البدء صراحة — استدعاء load التلقائي في نفس نبضة setState
+   * يقرأ الحالة القديمة. */
   async function runFinish(
-    counted: Array<{ boxId: string; countedFils: number }>,
     diffForResult: ReconcileDiffResponse | null,
+    recordedSource: RecordedAtStart | null,
   ): Promise<void> {
+    if (diffForResult === null) return;
     setBusy(true);
     setFormError(null);
     try {
-      await doFinish(counted, diffForResult);
+      await doFinish(diffForResult, recordedSource);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
     }
@@ -213,7 +278,8 @@ export default function ReconcilePage() {
   }
 
   /** «التالي»: فروق الخادم تقرر الوجهة (الكل صفر ← إنهاء ← P-53؛ فرقان
-   *  بعكس بعض ← P-51؛ وإلا ← P-52). */
+   *  بعكس بعض ← P-51؛ وإلا ← P-52). #1: أول رد فروق هو مصدر رصيد
+   *  البدء (recordedFils لكل صندوق) ويُحفظ قبل أي إنهاء تلقائي. */
   async function onNext(): Promise<void> {
     const counted = countedOf();
     if (counted.error !== null) {
@@ -227,8 +293,11 @@ export default function ReconcilePage() {
     try {
       const response = await fetchReconcileDiff(counted.boxes);
       setDiff(response);
+      /* #1: الالتقاط مرة واحدة عند أول «التالي» فقط — رصيد البدء. */
+      const captured = recordedAtStart ?? recordedOfDiff(response);
+      setRecordedAtStart(captured);
       if (response.allZero) {
-        await doFinish(counted.boxes, response);
+        await doFinish(response, captured);
       } else if (response.transferProposal !== null) {
         setStep("transfer");
       } else {
@@ -242,23 +311,35 @@ export default function ReconcilePage() {
 
   /** الإنهاء = OP-RECONCILE؛ نتيجة P-53 تُبنى من فروق اللحظة نفسها
    *  (Q19 لكل صندوق بفرق ≠ 0 — نص الخادم). السياق: مجهول §7.3 أولًا،
-   *  ثم تدفق العودة §7.2-5، وإلا روتين. */
+   *  ثم تدفق العودة §7.2-5، وإلا روتين.
+   *  #1: جسم الطلب حرفياً كما يطلب الخادم — {box: النوع، countedFils،
+   *  recordedAtStartFils} — والسياق يُقرأ من الرد المُمرَّر مباشرة
+   *  (الإنهاء التلقائي داخل load كان يقرأ figures من إغلاق قديم = null
+   *  فيتحدد غلطاً)؛ ورصيد البدء من الالتقاط/الرابط لا من رد فروق لاحق
+   *  (احتياط رابط قديم بلا rc/ra: قيمة الرد الحي). */
   async function doFinish(
-    counted: Array<{ boxId: string; countedFils: number }>,
-    diffForResult: ReconcileDiffResponse | null,
+    diffForResult: ReconcileDiffResponse,
+    recordedSource: RecordedAtStart | null,
   ): Promise<void> {
-    const context =
-      (figures?.flags.unknownBalance ?? false) ? "first_unknown_opening" : (contextParam ?? "routine");
+    const unknownPresent = diffForResult.boxes.some(box => box.recordedFils === null);
+    const context: "routine" | "first_unknown_opening" | "return_after_absence" = unknownPresent
+      ? "first_unknown_opening"
+      : (contextParam ?? "routine");
     const result: ManageWriteOutcome = await finishReconcile({
       requestId: finishId.current,
       context,
-      boxes: counted,
+      boxes: diffForResult.boxes.map(box => ({
+        box: box.kind,
+        countedFils: box.countedFils,
+        recordedAtStartFils:
+          box.recordedFils === null ? null : (recordedSource?.[box.kind] ?? box.recordedFils),
+      })),
     });
     void result;
     /* تدقيق M11 (P-53): جملتا النتيجة الحرفيتان — «يوجد نقص {amount} غير
      * مفسَّر» / «توجد زيادة {amount} غير مفسَّرة» (|Δ| نص الخادم بلا إشارة). */
     setUnexplained(
-      (((diffForResult ?? diff)?.boxes ?? []) as ReconcileBoxDiff[])
+      (diffForResult.boxes as ReconcileBoxDiff[])
         .filter((box: ReconcileBoxDiff) => box.deltaFils !== 0)
         .map((box: ReconcileBoxDiff) => ({
           kind: box.kind,
@@ -287,7 +368,9 @@ export default function ReconcilePage() {
       const response = await fetchReconcileDiff(counted.boxes);
       setDiff(response);
       if (response.allZero) {
-        await doFinish(counted.boxes, response);
+        /* #1: رصيد البدء من الالتقاط عند «التالي» — التحويل حرّك
+         * المسجَّل فلا يُعاد حسابه من هذا الرد. */
+        await doFinish(response, recordedAtStart);
       } else {
         setStep("questions");
       }
@@ -454,9 +537,12 @@ export default function ReconcilePage() {
                               `${item.to}?recon=1&box=${box.kind}&amount=${encodeURIComponent(
                                 box.deltaText,
                               )}${item.lock}&from=${encodeURIComponent(
+                                /* #1: وجهة الرجوع تحمل الموجود المحفوظ
+                                 * (c/a) ورصيد البدء (rc/ra) — الصفحة
+                                 * تنبنى من جديد بعد الإجابة. */
                                 `/manage/reconcile?step=questions${
                                   contextParam === null ? "" : "&context=return_after_absence"
-                                }&${countedQueryString()}`,
+                                }&${countedQueryString()}&${recordedQueryString()}`,
                               )}`,
                             )
                           }
@@ -509,12 +595,15 @@ export default function ReconcilePage() {
             block
             loading={busy}
             onClick={() => {
+              /* حارس العرض فقط (نص غير صالح لا يصل هنا عملياً — مسودات
+               * خطوة الأسئلة معبّأة من معاملات الرابط)؛ رصيد البدء من
+               * الحالة (التقاط «التالي» أو الرابط #1). */
               const counted = countedOf();
               if (counted.error !== null) {
                 setFormError(counted.error);
                 return;
               }
-              void runFinish(counted.boxes, diff);
+              void runFinish(diff, recordedAtStart);
             }}
           >
             {t("r.finish")}
