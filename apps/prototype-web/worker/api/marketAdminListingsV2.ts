@@ -74,6 +74,8 @@ export async function adminMarketListingDecision(
     decision,
     reason: typeof body.reason === "string" ? body.reason : null,
     phoneVerified: body.phoneVerified === true,
+    /* سوق-21 (أمر market-part1): نضارة القرار من تفاصيل المراجعة. */
+    updatedAt: typeof body.updatedAt === "number" && Number.isFinite(body.updatedAt) ? body.updatedAt : null,
   };
   const listingId = pathId(ctx, "id");
   /* أمر ما قبل الإطلاق (امتداد SYS-02): بعد كل إدراج فعلي محاولة دفع

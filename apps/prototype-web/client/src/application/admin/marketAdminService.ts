@@ -175,7 +175,13 @@ export function fetchAdminListingDetail(id: string): Promise<AdminListingDetail>
 /** POST /listings/:id/decision — القرار (accept | needs_edit | reject). */
 export function postAdminListingDecision(
   id: string,
-  body: { decision: "accept" | "needs_edit" | "reject"; reason?: string; phoneVerified?: boolean },
+  body: {
+    decision: "accept" | "needs_edit" | "reject";
+    reason?: string;
+    phoneVerified?: boolean;
+    /** سوق-21: نضارة القرار — updated_at من تفاصيل المراجعة. */
+    updatedAt?: number | null;
+  },
 ): Promise<AdminDecisionResult> {
   return apiFetch<AdminDecisionResult>(
     `/api/admin/market-v2/listings/${encodeURIComponent(id)}/decision`,

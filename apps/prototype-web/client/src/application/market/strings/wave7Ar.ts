@@ -21,6 +21,7 @@ export const MK_WAVE7_STRINGS_AR = {
   "mk.adm.retry": "حاول مرة أخرى",
   "mk.adm.empty": "لا شيء هنا بعد.",
   "mk.adm.done": "تم",
+  "mk.adm.changed": "تغيّر الإعلان، راجعه من جديد.",
   "mk.adm.stale": "هذا العنصر لم يعد ينتظر قراراً.",
   // ─── «بانتظارك»: عدّادات السوق الثلاثة (GET /queue) ───
   "mk.adm.awaiting_listings": "إعلانات بانتظار المراجعة",

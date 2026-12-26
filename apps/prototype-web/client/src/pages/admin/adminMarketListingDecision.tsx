@@ -191,10 +191,21 @@ export function AdminMarketListingDecision({
     setBusy(kind);
     setFailed(null);
     try {
+      /* سوق-21 (أمر market-part1): القرار يرسل نضارة الصف (updated_at من
+       * تفاصيل المراجعة) — تغيّر الإعلان تحت الطلب يفشل القرار 409. */
+      const freshness = detail === null ? null : detail.submittedAt;
       if (kind === "accept") {
-        await postAdminListingDecision(listingId, { decision: "accept", phoneVerified });
+        await postAdminListingDecision(listingId, {
+          decision: "accept",
+          phoneVerified,
+          updatedAt: freshness,
+        });
       } else if (kind === "needs_edit" || kind === "reject") {
-        await postAdminListingDecision(listingId, { decision: kind, reason: trimmed });
+        await postAdminListingDecision(listingId, {
+          decision: kind,
+          reason: trimmed,
+          updatedAt: freshness,
+        });
       } else if (kind === "suspend") {
         await postAdminListingSuspend(listingId, trimmed);
       } else {
@@ -204,8 +215,15 @@ export function AdminMarketListingDecision({
       onDecided();
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
-        setFailed(t("mk.adm.stale"));
-        onDecided();
+        /* سوق-21: الإعلان تغيّر تحت القرار — إعادة تحميل ورساء المراجعة
+         * من جديد، لا «لم يعد ينتظر قراراً» العام. */
+        if ((cause.details as { reason?: string } | null)?.reason === "listing_changed") {
+          setFailed(t("mk.adm.changed"));
+          load();
+        } else {
+          setFailed(t("mk.adm.stale"));
+          onDecided();
+        }
       } else {
         setFailed(t("mk.adm.error"));
       }

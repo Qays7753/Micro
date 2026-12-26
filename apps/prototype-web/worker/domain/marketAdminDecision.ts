@@ -21,7 +21,7 @@
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import { ADMIN_REASON_MIN } from "../auth/admin.ts";
-import { applyContent, readEffectiveChildren } from "./marketEditorApply.ts";
+import { applyContentStatements, readEffectiveChildren } from "./marketEditorApply.ts";
 import { effectiveGalleryIds } from "./marketEditorMedia.ts";
 import { CONTENT_COLUMNS, mergedContent, type ListingContentRow } from "./marketEditorContent.ts";
 import { insertMarketNotification } from "./marketNotification.ts";
@@ -31,7 +31,6 @@ import {
   listingPhones,
   registerVendorPhones,
   unverifiedPhonesOf,
-  verifyVendorPhones,
 } from "./marketVendorPhone.ts";
 import { parseJsonbValue, type ChildId } from "./marketEditorDraft.ts";
 
@@ -56,6 +55,10 @@ export interface AdminDecisionInput {
   decision: AdminListingDecision;
   reason: string | null;
   phoneVerified: boolean;
+  /** سوق-21 (أمر market-part1 — ملاحظة M-46): نضارة القرار — updated_at
+   * كما أعادته تفاصيل المراجعة؛ يدخل في شرط كل UPDATE للقرار (null: نداء
+   * بلا نضارة — شرط الحالة وحده). */
+  updatedAt: number | null;
 }
 
 /** قراءة صف الإعلان للقرار — أعمدة المحتوى والحالة معاً. */
@@ -142,6 +145,14 @@ export async function decideListing(
    * يُعنون المحتوى المدمج §17.4 — المورد يُخبَر بإعلانه كما ظهر للتو). */
   let notifyTitle = title;
 
+  /* سوق-21 (أمر market-part1 — ملاحظة M-46): نضارة القرار — تفاصيل المراجعة
+   * تعيد updated_at والقرار يرسله فيدخل في شرط كل UPDATE للقرار؛ لم يتأثر
+   * الصف ← 409 listing_changed (نداء بلا updated_at يبقى على شرط الحالة). */
+  const expectedUpdatedAt =
+    typeof input.updatedAt === "number" && Number.isFinite(input.updatedAt) ? input.updatedAt : null;
+  const freshSql = expectedUpdatedAt === null ? "" : " AND updated_at = ?";
+  const freshBind = expectedUpdatedAt === null ? [] : [expectedUpdatedAt];
+
   if (input.decision === "accept") {
     if (!inReview && !inRevision) {
       /* idempotent: القرار على إعلان ليس في الحالة المتوقعة ← 409 ولا تغيير. */
@@ -159,50 +170,88 @@ export async function decideListing(
       content !== null ? contentPhone(content.whatsapp_phone) : row.whatsapp_phone,
     );
     const unverified = await unverifiedPhonesOf(db, row.vendor_id, phones);
-    let phonesVerified = 0;
-    if (unverified.length > 0) {
-      if (!input.phoneVerified) {
-        throw new HttpError(409, "conflict", { reason: "phone_unverified" });
-      }
-      phonesVerified = await verifyVendorPhones(db, row.vendor_id, unverified, adminIdentityId, now);
+    if (unverified.length > 0 && !input.phoneVerified) {
+      throw new HttpError(409, "conflict", { reason: "phone_unverified" });
     }
+    /* سوق-21 (أمر market-part1 + ملاحظتا M-46 ومراجعة 1-ب): القرار في
+     * معاملة واحدة بقفل صفّي — الصف والنسخة والمعرض تُقرأ بعد القفل فلا
+     * تضيع صورة رُفعت في اللحظة نفسها، وتحقق الأرقام داخل المعاملة فلا
+     * يبقى أثره إذا رُفض القرار، وشرط الحالة والنضارة في جملة التحويل —
+     * changes ≠ 1 يفشل الكل ولا يتغير المحتوى ولا الحالة. */
+    let phonesVerified = 0;
+    const verifyInside = async (tx: Db): Promise<void> => {
+      if (unverified.length === 0) return;
+      const verified = await tx
+        .prepare(
+          "UPDATE mk_vendor_phone SET verified_at = ?, verified_by = ? " +
+            "WHERE vendor_id = ? AND verified_at IS NULL AND phone = ANY(?::text[])",
+        )
+        .bind(now, adminIdentityId, row.vendor_id, unverified.map(String))
+        .run();
+      phonesVerified = Number(verified.meta?.changes ?? 0);
+    };
     if (inRevision) {
       /* تطبيق النسخة المعدلة (§17.4): المحتوى المدمج عبر applyContent ثم
        * مسح اللقطة — القبول تأكيد للتوفر (§17.2) والمنشور يبقى منشوراً.
        * سوق-4 (المرحلة 1-ب): الأبناء الفعّالون من النسخة إن حملتها وإلا
-       * الحية — تعديل صور فقط لا يحمل مفاتيح الأبناء فلا تُحذف بعد
-       * القبول كما كانت (كانت تُمسح كلها لأن التطبيق كان يقرأ الأبناء من
-       * المحتوى فيعامل الغائب كقائمة فارغة). */
-      const content = mergedContent(row);
-      await applyContent(
-        db,
-        listingId,
-        content,
-        await readEffectiveChildren(db, listingId, parseJsonbValue(row.revision_copy)),
-        await effectiveMediaIdsOf(db, listingId, row),
-        now,
-        newChildId,
-        {
-          publishedBefore: true,
-        },
-      );
-      await db
-        .prepare(
-          "UPDATE mk_listing SET revision_status = 'none', revision_copy = NULL, rejection_reason = NULL, " +
-            "last_confirmed_at = ?, updated_at = ? WHERE id = ?",
-        )
-        .bind(now, now, listingId)
-        .run();
+       * الحية. سوق-21: القبول على موقوف المورد أو المحذوف ← 409 وحالته
+       * لا تتغير (شرط الحالة في جملة التحويل). */
+      const content = await db.begin(async tx => {
+        const locked = await tx
+          .prepare(`SELECT ${CONTENT_COLUMNS} FROM mk_listing WHERE id = ? FOR UPDATE`)
+          .bind(listingId)
+          .first<ListingContentRow>();
+        if (locked === null) throw new HttpError(409, "conflict", { reason: "listing_changed" });
+        await verifyInside(tx);
+        /* القراءة بعد القفل وداخل المعاملة — آخر حالة ملتزمة. */
+        const revision = parseJsonbValue(locked.revision_copy);
+        const lockedContent = mergedContent(locked);
+        const children = await readEffectiveChildren(tx, listingId, revision);
+        const mediaIds = await effectiveMediaIdsOf(tx, listingId, locked);
+        /* داخل المعاملة تُنفَّذ الجمل تتابعياً (batch يفتح begin داخل begin). */
+        for (const statement of applyContentStatements(
+          tx,
+          listingId,
+          lockedContent,
+          children,
+          mediaIds,
+          now,
+          newChildId,
+          null,
+        )) {
+          await statement.run();
+        }
+        const updated = await tx
+          .prepare(
+            "UPDATE mk_listing SET revision_status = 'none', revision_copy = NULL, rejection_reason = NULL, " +
+              `last_confirmed_at = ?, updated_at = ? WHERE id = ? AND revision_status = 'pending' ` +
+              `AND status IN ('published', 'needs_confirm')${freshSql}`,
+          )
+          .bind(now, now, listingId, ...freshBind)
+          .run();
+        if (Number(updated.meta?.changes ?? 0) !== 1) {
+          throw new HttpError(409, "conflict", { reason: "listing_changed" });
+        }
+        return lockedContent;
+      });
       const mergedTitle = content.title;
       if (typeof mergedTitle === "string" && mergedTitle.trim() !== "") notifyTitle = mergedTitle.trim();
     } else {
-      await db
-        .prepare(
-          "UPDATE mk_listing SET status = 'published', published_at = ?, last_confirmed_at = ?, " +
-            "revision_status = 'none', revision_copy = NULL, rejection_reason = NULL, updated_at = ? WHERE id = ?",
-        )
-        .bind(now, now, now, listingId)
-        .run();
+      await db.begin(async tx => {
+        await tx.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId).run();
+        await verifyInside(tx);
+        const updated = await tx
+          .prepare(
+            "UPDATE mk_listing SET status = 'published', published_at = ?, last_confirmed_at = ?, " +
+              `revision_status = 'none', revision_copy = NULL, rejection_reason = NULL, updated_at = ? ` +
+              `WHERE id = ? AND status = 'pending'${freshSql}`,
+          )
+          .bind(now, now, now, listingId, ...freshBind)
+          .run();
+        if (Number(updated.meta?.changes ?? 0) !== 1) {
+          throw new HttpError(409, "conflict", { reason: "listing_changed" });
+        }
+      });
     }
     const notified = await notifyModerationDecision(
       db,
@@ -252,21 +301,30 @@ export async function decideListing(
       db
         .prepare(
           "UPDATE mk_listing SET revision_status = 'none', rejection_reason = ?, updated_at = ? " +
-            "WHERE id = ? AND revision_status = 'pending'",
+            `WHERE id = ? AND revision_status = 'pending'${freshSql}`,
         )
-        .bind(reason, now, listingId),
+        .bind(reason, now, listingId, ...freshBind),
       ...(preTrust !== null ? trustStatementsOf(db, preTrust, now) : []),
     ]);
     if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
       throw new HttpError(409, "conflict", { reason: `listing_state_${row.status}` });
     }
   } else {
-    await db
-      .prepare(
-        "UPDATE mk_listing SET status = ?, rejection_reason = ?, revision_status = 'none', revision_copy = NULL, updated_at = ? WHERE id = ?",
-      )
-      .bind(targetStatus, reason, now, listingId)
-      .run();
+    /* سوق-21 (أمر market-part1): الرفض الأول بقفل وشرط الحالة والنضارة —
+     * changes ≠ 1 يفشل المعاملة كلها ولا يتغير شيء. */
+    await db.begin(async tx => {
+      await tx.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(listingId).run();
+      const updated = await tx
+        .prepare(
+          "UPDATE mk_listing SET status = ?, rejection_reason = ?, revision_status = 'none', " +
+            `revision_copy = NULL, updated_at = ? WHERE id = ? AND status = 'pending'${freshSql}`,
+        )
+        .bind(targetStatus, reason, now, listingId, ...freshBind)
+        .run();
+      if (Number(updated.meta?.changes ?? 0) !== 1) {
+        throw new HttpError(409, "conflict", { reason: "listing_changed" });
+      }
+    });
   }
   const notified = await notifyModerationDecision(
     db,
