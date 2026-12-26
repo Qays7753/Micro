@@ -110,13 +110,19 @@ export default function OpCollectPage() {
       const data = await fetchManageFigures("month");
       setFigures(data);
       const saleLock = lockedBySale(data);
+      /* #8 (المرحلة 2-ب): في وضع المطابقة كان الاتجاه ثابتاً "to_me" —
+       * فسؤال «هل سددت التزاماً؟» (pay=1) يفتح «تحصيل» (اتجاه لك) بدل
+       * «سداد» (عليك). صار payLock يقلب الاتجاه في وضع المطابقة أيضاً
+       * (P-52/G-21: النوع مقفول حسب السؤال). */
       const effectiveDirection: Direction =
         lineParam !== null || saleLock !== null
           ? payLock || saleLock?.pay === true
             ? "by_me"
             : "to_me"
           : reconMode
-            ? "to_me"
+            ? payLock
+              ? "by_me"
+              : "to_me"
             : direction;
       const response = await fetchCollectContext({
         direction: effectiveDirection,
