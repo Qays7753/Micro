@@ -53,7 +53,7 @@ function navigateTo(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/* كل مسارات الموجّه المسجّلة (124 — أمر ما قبل الإطلاق 6.3 23/12/2026: +1 مركز إشعارات المالك الموحّد /notifications (SYS-42/45)؛ الموجة 6 سوق Micro 19/12/2026: +2 مسارا
+/* كل مسارات الموجّه المسجّلة (123 — M-17 (أمر 26/12/2026): حُذف مسار إيقاف المشروع المستقل /v2/admin/delivery/projects/suspend مع شاشته — الإيقاف داخل صفحة المشروع الإدارية نفسها؛ أمر ما قبل الإطلاق 6.3 23/12/2026: +1 مركز إشعارات المالك الموحّد /notifications (SYS-42/45)؛ الموجة 6 سوق Micro 19/12/2026: +2 مسارا
  * المحفوظة /market/saved ومركز تنبيهات السوق /market/notifications؛ الموجة 4 سوق Micro 16/12/2026: +1 تعديل الإعلان على /market/vendor/listing/:id/edit؛ الموجة 1 سوق Micro 14/12/2026: +4
  * مسارات التصفح /market/categories و/market/category/:id و/market/search
  * و/market/search/panel — M-02/M-03/M-04/M-16؛ كانت 116 عند الخطوة 5
