@@ -113,30 +113,73 @@ describe("سوق-3: الورقة المفتوحة من ورقة أخرى لا ت
   });
 
   it("الإغلاق بـ«✕» ثم فتح ورقة جديدة: لا رجوع ميت ولا إغلاق لحظي", async () => {
-    const onDismiss = vi.fn();
-    function SingleSheet() {
-      const [open, setOpen] = useState(true);
+    const onDismissFirst = vi.fn();
+    const onDismissSecond = vi.fn();
+    /* تكملة (مراجعة Manus): الإغلاق بـ«✕» نفسه يفتح الورقة الجديدة في
+     * الرسم نفسه — أسوأ توقيت للخلل القديم: رجوع الأولى (غير الفوري)
+     * لم يصل بعد، فأي دفعة فوق أثرها كانت تُستهلك بذلك الرجوع القادم
+     * فتُغلق الجديدة لحظة ظهورها ويبقى أثر الأولى ميتاً. */
+    function CloseThenReopen() {
+      const [first, setFirst] = useState(true);
+      const [second, setSecond] = useState(false);
       return (
-        <MarketSheet
-          title="مفردة"
-          open={open}
-          onDismiss={() => {
-            onDismiss();
-            setOpen(false);
-          }}
-        >
-          <p>محتوى مفردة</p>
-        </MarketSheet>
+        <>
+          <MarketSheet
+            title="الأولى"
+            open={first}
+            onDismiss={() => {
+              onDismissFirst();
+              setFirst(false);
+              setSecond(true);
+            }}
+          >
+            <p>محتوى الأولى</p>
+          </MarketSheet>
+          <MarketSheet
+            title="الجديدة"
+            open={second}
+            onDismiss={() => {
+              onDismissSecond();
+              setSecond(false);
+            }}
+          >
+            <p>محتوى الجديدة</p>
+          </MarketSheet>
+        </>
       );
     }
-    render(<SingleSheet />);
-    /* إغلاق بـ«✕» — استهلاك الأثر مؤجلاً */
+    /* قاعدة نظيفة تحت الورقة — أثر مستقل عن اختبارات الملف السابقة. */
+    window.history.pushState({ pageBase: true }, "");
+    render(<CloseThenReopen />);
+    expect(screen.getByText("محتوى الأولى")).toBeTruthy();
+    const depthWithOneSheet = window.history.length;
+
+    /* الإغلاق بـ«✕» — والورقة الجديدة تُفتح في اللحظة نفسها */
     screen.getByRole("button", { name: "إغلاق" }).click();
     await flush();
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("محتوى مفردة")).toBeNull();
-    /* انتظر مرور الرجوع المؤجل: الحالة عادت للصفحة لا أثر ميت */
-    await new Promise(resolve => setTimeout(resolve, 50));
-    expect((window.history.state as { mkSheet?: string } | null)?.mkSheet).toBeUndefined();
+    expect(onDismissFirst).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("محتوى الأولى")).toBeNull();
+
+    /* لا إغلاق لحظياً: الجديدة باقية بعد مرور نافذة الرجوع المؤجل كاملة
+     * (الخلل القديم كان يغلقها هنا — رجوع الأولى يستهلك أثرها). */
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    expect(screen.getByText("محتوى الجديدة")).toBeTruthy();
+    expect(onDismissSecond).not.toHaveBeenCalled();
+
+    /* لا رجوع ميت: أثر الأولى استُبدل بأثر الجديدة لا دفع فوقه — العمق
+     * كما كان بورقة واحدة بالضبط (الخلل القديم كان يدفعه فوقه فيزيد). */
+    expect(window.history.length).toBe(depthWithOneSheet);
+
+    /* ورجوع النظام الواحد يغلق الجديدة وحدها ويهبط على الصفحة (القاعدة)
+     * لا على أثر ورقة ميتة — ثم لا شيء فوق القاعدة. */
+    window.history.back();
+    await waitFor(() => {
+      expect(screen.queryByText("محتوى الجديدة")).toBeNull();
+    });
+    expect(onDismissSecond).toHaveBeenCalledTimes(1);
+    expect(
+      (window.history.state as { mkSheet?: string; pageBase?: boolean } | null)?.mkSheet,
+    ).toBeUndefined();
+    expect((window.history.state as { pageBase?: boolean } | null)?.pageBase).toBe(true);
   });
 });
