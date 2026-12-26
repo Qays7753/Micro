@@ -1,0 +1,90 @@
+{
+  "id": "DOC-050",
+  "title": "أمر المالك 26/12/2026 (المرحلة 2-ب «المطابقة وصحة التسليم»): #44 و#1 و#43 و#34 و#20 و#8 و#35 و#41 و#16 و#3 مع #40 مع #2 على fix/phase2-b-reconcile — PR واحد بلا دمج",
+  "type": "FEATURE",
+  "status": "IN_PROGRESS",
+  "priority": "P1",
+  "stage": "phase2-b-reconcile-20261226",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 26/12/2026) / ZAI (sole implementer) / Manus (reviewer of the master plan items)",
+  "summary": "تنفيذ أمر المالك docs/system/orders/phase2-b-reconcile-2026-12-26.md على الفرع fix/phase2-b-reconcile من origin/main@345704ff (بعد دمج 2-أ بـPR #473 وأمر 2-ب بـPR #474): #44 التحويل التلقائي بين صفحات العودة أثناء الرسم يضيف للسجل فيعلق زر الرجوع (داخل useEffect مع replace)، #1 المطابقة ما تنحفظ أبداً (الشاشة ترسل {boxId,countedFils} والسيرفر يطلب {box,countedFils,recordedAtStartFils} — الإصلاح بالشاشة: التحويل عند الإرسال وrecordedAtStartFils من أول رد reconcile-diff يحفظ خلال التحويل والأسئلة عبر from)، #43 رابط الرجوع من نماذج الأسئلة بلا from الأصلي، #34 فرق الصندوق المجهول دائماً صفر فينهي فوراً (المجهول السالب يحسب computed ويفتح أسئلة «أقل»)، #20 المجهول يغلب سياق العودة فلا يسكّر حدث الانقطاع (السيرفر يسمح بالمجهول ضمن return_after_absence بنفس حساب §7.3)، #8 «سداد» من المطابقة يفتح «تحصيل» (reconMode باتجاه to_me ثابتاً — يصير payLock ? by_me : to_me)، #35 «هل سددت التزاماً» يعتمد payables الذي فيه الدفعات المقدمة (الشرط سطر by_me مفتوح)، #41 العودة بعد الانقطاع تحبس المستخدم بلفّة لا تنتهي (from=%2F بالموضعين + اختبار بموجّه حقيقي)، #16 بطاقة الرد تأخذ أول سطر customer_refund فقط (المجموع وزر السداد للسطر المفتوح)، #3+#40+#2 معاً: المرتجع يرفض بعد تصحيح السعر أو إعادة التسليم (استعلامات NOT EXISTS بلا entry_type <> 'Q20' تحسب العكس مرتين)، وتصحيح السعر لفوق على طلب غطته دفعة مقدمة ينهار (باني Q5 يطلب remainderLineId ولا سطر — حل M-27: أثر Q5 القديم الفعلي على سطر الباقي وإنشاء sale_remainder عند اللزوم واستدعاء assertCorrectionKeepsBalances)، وبعد التراجع وإعادة التسليم الطلب يطلع مدفوعاً (كل تسليم يعمل سطراً والكود يأخذ الأول — المجموع في readModel والشاشة، والسطر من قيد AR داخل Q5 الفعّال، وربط تراجع التسليم على كل السطور، وإعادة التسليم وتصحيح السعر في propertyStress). لكل بند: تأكد أن المشكلة ما زالت على main، الحل المكتوب (أو أقرب حل يحقق القبول مع التوثيق)، اختبار البند وحده مع typecheck، رفع بعد البند. لا ترحيل. لا ميزات جديدة. الدفتر للإضافة فقط.",
+  "root_cause": "أمر المالك من MICRO-MASTER-PLAN.md (قسم «المرحلة 2: صحة المنطق» بعد مراجعة Manus وملاحظات M-25/M-26/M-27 المؤرخة 25/12)؛ البنود مقروءة عند Manus على 0bba7aaf ثم 345704ff (2-أ لم يمس ملفات المطابقة والتسليم إلا #26/#27 للعرض فقط).",
+  "source": {
+    "report": "docs/system/orders/phase2-b-reconcile-2026-12-26.md",
+    "discovered_at_sha": "345704ffbd7fd1f6a06f25c0e9a2f9ba3d0da945",
+    "evidence": [
+      "docs/system/orders/phase2-b-reconcile-2026-12-26.md",
+      "docs/manage-v2/micro-manage-spec-final.md",
+      "docs/manage-v2/micro-manage-ux-final.md"
+    ]
+  },
+  "acceptance": [
+    "#44: التحويل التلقائي لا يضيف صفحة للسجل — زر الرجوع يعود لما قبل صفحات العودة بضغطة واحدة، ولا تحذير React عن التنقل أثناء الرسم.",
+    "#1: من جسم طلب الشاشة: مطابقة عادية مطابقة، وبفرق (Q19)، وبعد تحويل، وبعد إجابة سؤال، وأول رصيد مجهول، وبعد انقطاع (complete=true فقط إذا كان مطابق من أول خطوة §7.2-5).",
+    "#43: مطابقة من «الصناديق» ثم إجابة سؤال ثم الإنهاء ← تعود إلى «الصناديق»؛ ومثلها من «مشروعي الآن».",
+    "#34: مجهول سالب ← أسئلة «أقل» ← إنهاء؛ مجهول موجب ← Q1 بتاريخ إنشاء الصندوق بدون أسئلة.",
+    "#20: عودة + صندوق مجهول ← المطابقة تنحفظ والصندوق يصير معروفاً وبطاقة العودة تختفي.",
+    "#8: لكل سؤال: الاتجاه والنوع والصندوق والمبلغ والتاريخ حسب P-52.",
+    "#35: لا التزامات ومعه دفعة مقدمة من زبون ← السؤال لا يظهر؛ التزام مفتوح ← يظهر؛ مسدَّد كاملاً ← لا يظهر.",
+    "#41: اختبار بموجّه حقيقي (memoryLocation): العودة بدون ديون ← «لاحقاً» ← مشروعي الآن؛ ونفسه بعد «حسناً» ومع ديون باقية.",
+    "#16: سطرا رد مفتوحان 3 و4 ← الصفحة تعرض 7؛ أولهما مسدَّد ← تعرض 4 وزر السداد يفتح السطر المفتوح.",
+    "#3: 10 ← تصحيح 12 ← مرتجع 12 ينقبل و12.001 ينرفض؛ تسليم ← تراجع ← تسليم ← مرتجع؛ مرتجع ← تعديله ← مرتجع ثاني بالحد الصح؛ تصحيح سعر بعد تعديل مرتجع؛ وبيع 100 تسليم تصحيح 70 ← مرتجع 31 يرفض و30 يقبل.",
+    "#40: دفعة 10 تسليم 10 تصحيح 12 ← باقي 2؛ دفعة 10 تسليم 8 تصحيح 12؛ بيع 100 حُصّل 60 ثم سعر 10 ثم 20 ← لا دين سالب؛ دفعة 20 ثم سعر 10 ← لا دين وهمي ولا رد مضاعف؛ ترتيب عشوائي للعمليات ← لا رصيد سالب ولا 500.",
+    "#2: تسليم ← تراجع ← تسليم = «بانتظار الدفع»؛ تحصيل جزئي ← تراجع ثانٍ ← الدفعات ترجع مقدمة وما يضل مستحق سالب أو يتيم.",
+    "CI أخضر على آخر commit، وPR واحد بلا دمج، ولا بند مرحلة 2 غير مذكور يبدأ."
+  ],
+  "areas": [
+    "apps/prototype-web/client/src/pages/manage/ReturnOrdersPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReturnBalancesPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReturnConfirmPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpReturnPage.tsx",
+    "apps/prototype-web/client/src/application/manage/api/writes.ts",
+    "apps/prototype-web/worker/application/manage/reconcileDiff.ts",
+    "apps/prototype-web/worker/application/manage/saleDetails.ts",
+    "apps/prototype-web/worker/application/manage/readModel.ts",
+    "src/domain/manage/operations/reconcile.ts",
+    "src/domain/manage/operations/saleReturn.ts",
+    "src/domain/manage/operations/priceCorrection.ts",
+    "src/domain/manage/operations/undoDelivery.ts"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/current-state.md",
+    "docs/system/orders/phase2-b-reconcile-2026-12-26.md",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/manage-v2/micro-manage-ux-final.md"
+  ],
+  "evidence": ["docs/system/orders/phase2-b-reconcile-2026-12-26.md"],
+  "dependencies": [],
+  "related_items": ["DOC-049"],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-27",
+  "tests_required": [
+    "#1/#43/#8/#35: اختبار شاشة المطابقة بجسم طلب الشاشة الفعلي لكل حالة من حالات القبول + أقفال الأسئلة الثمانية.",
+    "#34/#20: اختبار خادم للمجهول السالب (أسئلة أقل) والموجب (Q1) وسياق العودة مع مجهول.",
+    "#41: اختبار DOM بموجّه حقيقي memoryLocation.",
+    "#16: اختبار خادم لسطري رد مفتوحين ومسدَّد الأول.",
+    "#3/#40/#2: اختبارات الخادم لكل حالات القبول + إعادة التسليم وتصحيح السعر في propertyStress."
+  ],
+  "layers": ["worker", "client", "domain", "testing", "documentation", "operations-control"],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-27",
+      "actor": "zai-phase2b-reconcile-executor",
+      "reason": "أمر المالك 26/12/2026 (المرحلة 2-ب المطابقة وصحة التسليم) — فرع fix/phase2-b-reconcile من origin/main@345704ff؛ بند واحد بالنمط المتبع (DOC-045..DOC-049) بلا مطالبة Workstream منفصلة؛ لا تداخل مع مساحات الـClaims النشطة (كلها REVIEW_REQUIRED على فروع مكتملة مجمدة)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-27",
+      "actor": "zai-phase2b-reconcile-executor",
+      "reason": "بدء التنفيذ بالترتيب المكتوب: #44 ثم #1 ثم #43 ثم #34 ثم #20 ثم #8 ثم #35 ثم #41 ثم #16 ثم #3 مع #40 مع #2 معاً."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "تنفيذ البنود بالترتيب مع اختبار لكل بند يمس المال ورفع بعد كل بند؛ أي حاجة ترحيل أو اختلاف السبب الجذري = توثيق في التقرير وإكمال البنود التي لا تعتمد عليه (قرار المالك: لا تتوقف ولا تسأل)."
+}
