@@ -331,8 +331,15 @@ export default function OpSalePage() {
   const twoBoxes = flags?.twoBoxes ?? false;
   const isFuture = plannedDate > today;
   const editState = editDetails?.sale.status ?? "";
+  /* #17 (المرحلة 2-ج): «بانتظار الدفع» (delivered_unpaid) يقفل التعديل
+   * كما تقفله «مسلَّم» — ux-final P-60 وضع التعديل: بعد التسليم والملغى
+   * المتاح هو اسم العميل وتاريخ التسجيل والملاحظة فقط. */
   const editLocked =
-    mode === "edit" && (editState === "delivered" || editState === "completed" || editState === "cancelled");
+    mode === "edit" &&
+    (editState === "delivered" ||
+      editState === "delivered_unpaid" ||
+      editState === "completed" ||
+      editState === "cancelled");
   const cancelled = mode === "edit" && editState === "cancelled";
   const effectivePriceFils: number | null = priceTouched
     ? priceText.length === 0

@@ -664,4 +664,98 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     );
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/reconcile"));
   });
+
+  /* #17 (المرحلة 2-ج): «بانتظار الدفع» يقفل التعديل كما تقفله «مسلَّم»،
+   * والملغى (P-60): الاسم وتاريخ التسجيل والملاحظة فقط. */
+  function editSaleDetails(status: string) {
+    detailsApi.mockResolvedValue({
+      sale: {
+        id: "sale-9",
+        status,
+        customerName: "سامي",
+        registeredOn: "2026-11-28",
+        plannedDeliveryOn: "2026-11-30",
+        deliveredOn: "2026-11-30",
+        finalPriceFils: 25_000,
+        finalPriceText: "25.000 د",
+        tracked: true,
+        hiddenFromTracker: false,
+        note: null,
+        prepaymentFils: 0,
+        expectedProfitFils: 7_000,
+        netSaleRevenueFils: 25_000,
+        fullAmountFils: 25_000,
+        paidFils: 0,
+        paidOfFils: 25_000,
+        customerRefundDueFils: null,
+        customerRefundDueText: null,
+        lastEditOn: null,
+        prepaymentFullFils: 25_000,
+        prepaymentFullText: "25.000 د",
+      },
+      boxesCount: 2,
+      lines: [
+        {
+          id: "l-1",
+          productId: null,
+          description: "منسف",
+          quantityMilli: 1000,
+          unitPriceFils: 25_000,
+          unitLabel: "صحن",
+          unitCostFils: 18_000,
+          components: [],
+        },
+      ],
+      deliveryCosts: [],
+      history: [],
+    });
+    fieldsApi.mockResolvedValue({ sale: {} });
+  }
+
+  it.each([
+    ["delivered_unpaid", "بانتظار الدفع"],
+    ["completed", "مكتمل"],
+  ])("#17: حالة %s مقفولة كما تقفل الشاشة «مسلَّم»", async status => {
+    searchValue = "?id=sale-9";
+    editSaleDetails(status);
+    render(<OpSalePage />);
+    await waitFor(() => expect(screen.getByText("منسف")).toBeTruthy());
+    /* السعر والتاريخ والبنود كلها مقفولة — كما في «مسلَّم». */
+    expect(screen.queryByTestId("manage-sale-final-price")).toBeNull();
+    expect(screen.queryByTestId("manage-sale-date-today")).toBeNull();
+    expect(screen.queryByTestId("manage-sale-add-line")).toBeNull();
+    /* الحفظ لا يرسل إلا حقول P-60 (بلا سعر/تاريخ مخطط/بنود). */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(fieldsApi).toHaveBeenCalledTimes(1));
+    const sent = fieldsApi.mock.calls[0][0];
+    expect(sent.saleId).toBe("sale-9");
+    expect(sent.finalPriceFils).toBeUndefined();
+    expect(sent.plannedDeliveryOn).toBeUndefined();
+    expect(sent.lines).toBeUndefined();
+  });
+
+  it("#17: الملغى يسمح بالاسم وتاريخ التسجيل والملاحظة فقط", async () => {
+    searchValue = "?id=sale-9";
+    editSaleDetails("cancelled");
+    render(<OpSalePage />);
+    await waitFor(() => expect(screen.getByText("منسف")).toBeTruthy());
+    /* المقفول: السعر والتاريخ المخطط والبنود. */
+    expect(screen.queryByTestId("manage-sale-final-price")).toBeNull();
+    expect(screen.queryByTestId("manage-sale-date-today")).toBeNull();
+    expect(screen.queryByTestId("manage-sale-add-line")).toBeNull();
+    /* المتاح: الاسم وتاريخ التسجيل والملاحظة (P-60). */
+    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "أبو خالد" } });
+    fireEvent.click(screen.getByTestId("manage-sale-show-more"));
+    const registeredInput = screen.getByTestId("manage-sale-registered").querySelector("input")!;
+    fireEvent.change(registeredInput, { target: { value: "2026-11-20" } });
+    fireEvent.change(screen.getByTestId("manage-sale-note"), { target: { value: "ملاحظة الملغى" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(fieldsApi).toHaveBeenCalledTimes(1));
+    expect(fieldsApi.mock.calls[0][0]).toEqual({
+      saleId: "sale-9",
+      customerName: "أبو خالد",
+      registeredOn: "2026-11-20",
+      note: "ملاحظة الملغى",
+    });
+  });
 });
