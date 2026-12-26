@@ -23,6 +23,7 @@
  */
 
 import type { Db } from "../../db/db.ts";
+import { withDbTransaction } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import { bookingEvent } from "./bookingDraft.ts";
@@ -60,7 +61,9 @@ export async function ownerRecordNoShow(
   bookingId: string,
   now: number,
 ): Promise<void> {
-  const booking = await loadExecutionBooking(db, bookingId);
+  /* M-20 (أمر 26/12/2026): القفل ثم الحجز والسجل وسقوط الاقتراح والإشعار داخل معاملة واحدة (M-19 للمفتاح). */
+return withLockedBooking(db, bookingId, async (tx, booking) => {
+
   requireOwnerBooking(booking, projectId);
   if (booking.status !== "confirmed" || booking.pickupRecordedAt !== null || booking.pickupAt === null) {
     throw new HttpError(409, "wrong_status", { status: booking.status });
@@ -68,7 +71,7 @@ export async function ownerRecordNoShow(
   if (now < booking.pickupAt + NO_SHOW_AFTER_PICKUP_HOURS * HOUR_MS) {
     throw new HttpError(409, "too_early", { reason: "pickup_hour_not_passed" });
   }
-  const result = await db
+  const result = await tx
     .prepare(
       "UPDATE delivery_booking SET status = 'not_completed', not_completed_reason = 'owner_no_show', " +
         "no_show_reported_at = ?, updated_at = ? WHERE id = ? AND status = 'confirmed'",
@@ -78,7 +81,7 @@ export async function ownerRecordNoShow(
   if (Number(result.meta.changes ?? 0) === 0)
     throw new HttpError(409, "wrong_status", { status: booking.status });
   await bookingEvent(
-    db,
+    tx,
     bookingId,
     "owner",
     booking.requesterIdentityId,
@@ -88,9 +91,9 @@ export async function ownerRecordNoShow(
     now,
   );
   // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
-  await dropOpenProposal(db, bookingId, now);
+  await dropOpenProposal(tx, bookingId, now);
   await notifyDeliveryV2(
-    db,
+    tx,
     {
       identityId: booking.driverIdentityId,
       type: "dv2_d_no_show_recorded",
@@ -100,6 +103,7 @@ export async function ownerRecordNoShow(
     },
     now,
   );
+  });
 }
 
 /* ─── O-11.3: «وصل الغرض» (قرار 6 — ومع المبلغ «كم دفع العميل؟») ──────── */
@@ -205,7 +209,9 @@ export async function ownerReportNotArrived(
   reasonKey: string,
   now: number,
 ): Promise<{ caseId: string }> {
-  const booking = await loadExecutionBooking(db, bookingId);
+  /* M-20: القفل ثم الحجز والقضية والسجل والإشعاران داخل معاملة واحدة. */
+return withLockedBooking(db, bookingId, async (tx, booking) => {
+
   requireOwnerBooking(booking, projectId);
   requireReasonKey(NOT_ARRIVED_REASONS, reasonKey, "reasonKey");
   if (booking.status !== "with_driver") {
@@ -214,7 +220,7 @@ export async function ownerReportNotArrived(
   if (now < booking.arrivalEnd) {
     throw new HttpError(409, "too_early", { reason: "arrival_not_ended" });
   }
-  await db
+  await tx
     .prepare(
       "UPDATE delivery_booking SET status = 'with_admin', updated_at = ? WHERE id = ? AND status = 'with_driver'",
     )
@@ -228,7 +234,7 @@ export async function ownerReportNotArrived(
     projectName: booking.projectName,
   };
   const opened = await openAdminCase(
-    db,
+    tx,
     bookingId,
     "not_arrived",
     booking.requesterIdentityId,
@@ -238,7 +244,7 @@ export async function ownerReportNotArrived(
     now,
   );
   await bookingEvent(
-    db,
+    tx,
     bookingId,
     "owner",
     booking.requesterIdentityId,
@@ -247,9 +253,10 @@ export async function ownerReportNotArrived(
     { reasonKey },
     now,
   );
-  await notifyMovedToAdmin(db, party, bookingId, now);
-  await notifyAdminCaseOpened(db, party, opened.caseId, "not_arrived", reasonKey, now);
+  await notifyMovedToAdmin(tx, party, bookingId, now);
+  await notifyAdminCaseOpened(tx, party, opened.caseId, "not_arrived", reasonKey, now);
   return { caseId: opened.caseId };
+  });
 }
 
 /* ─── O-11.5: «هناك مشكلة» (بعد «وصّلت» — 11.6 كلها تقرر الإدارة) ──────── */
@@ -261,13 +268,15 @@ export async function ownerReportProblem(
   reasonKey: string,
   now: number,
 ): Promise<{ caseId: string }> {
-  const booking = await loadExecutionBooking(db, bookingId);
+  /* M-20: القفل ثم الحجز والقضية والسجل والإشعاران داخل معاملة واحدة. */
+return withLockedBooking(db, bookingId, async (tx, booking) => {
+
   requireOwnerBooking(booking, projectId);
   requireReasonKey(PROBLEM_REASONS, reasonKey, "reasonKey");
   if (booking.status !== "delivered") {
     throw new HttpError(409, "wrong_status", { status: booking.status });
   }
-  await db
+  await tx
     .prepare(
       "UPDATE delivery_booking SET status = 'with_admin', updated_at = ? WHERE id = ? AND status = 'delivered'",
     )
@@ -281,7 +290,7 @@ export async function ownerReportProblem(
     projectName: booking.projectName,
   };
   const opened = await openAdminCase(
-    db,
+    tx,
     bookingId,
     "problem",
     booking.requesterIdentityId,
@@ -291,7 +300,7 @@ export async function ownerReportProblem(
     now,
   );
   await bookingEvent(
-    db,
+    tx,
     bookingId,
     "owner",
     booking.requesterIdentityId,
@@ -300,9 +309,10 @@ export async function ownerReportProblem(
     { reasonKey },
     now,
   );
-  await notifyMovedToAdmin(db, party, bookingId, now);
-  await notifyAdminCaseOpened(db, party, opened.caseId, "problem", reasonKey, now);
+  await notifyMovedToAdmin(tx, party, bookingId, now);
+  await notifyAdminCaseOpened(tx, party, opened.caseId, "problem", reasonKey, now);
   return { caseId: opened.caseId };
+  });
 }
 
 /* ─── ص11: «كل شيء سليم» — ر-ص3/4 تفتح التقييم ────────────────────────── */
@@ -313,12 +323,14 @@ export async function ownerConfirmCompletion(
   bookingId: string,
   now: number,
 ): Promise<void> {
-  const booking = await loadExecutionBooking(db, bookingId);
+  /* M-20: القفل ثم الحجز والسجل وسقوط الاقتراح والإشعار داخل معاملة واحدة. */
+return withLockedBooking(db, bookingId, async (tx, booking) => {
+
   requireOwnerBooking(booking, projectId);
   if (booking.status !== "delivered") {
     throw new HttpError(409, "wrong_status", { status: booking.status });
   }
-  const result = await db
+  const result = await tx
     .prepare(
       "UPDATE delivery_booking SET status = 'completed', closed_kind = 'owner_confirm', closed_at = ?, " +
         "rating_window_until = ?, updated_at = ? WHERE id = ? AND status = 'delivered'",
@@ -328,9 +340,9 @@ export async function ownerConfirmCompletion(
   if (Number(result.meta.changes ?? 0) === 0)
     throw new HttpError(409, "wrong_status", { status: booking.status });
   // 4أ/ر-ص7: إغلاق الحجز يسقط أي اقتراح مفتوح — سطر في السجل بلا إشعار.
-  await dropOpenProposal(db, bookingId, now);
+  await dropOpenProposal(tx, bookingId, now);
   await bookingEvent(
-    db,
+    tx,
     bookingId,
     "owner",
     booking.requesterIdentityId,
@@ -340,7 +352,7 @@ export async function ownerConfirmCompletion(
     now,
   );
   await notifyDeliveryV2(
-    db,
+    tx,
     {
       identityId: booking.driverIdentityId,
       type: "dv2_d_completion_confirmed",
@@ -350,6 +362,7 @@ export async function ownerConfirmCompletion(
     },
     now,
   );
+  });
 }
 
 /* ─── O-11.6: «استلمت المبلغ» (نصف زوج التسوية — ر-ص9) ────────────────── */
@@ -366,6 +379,9 @@ export async function ownerConfirmMoneyReceipt(
   bookingIds: string[],
   now: number,
 ): Promise<MoneyReceiptResult> {
+  /* M-20: تأكيد المبالغ كلها (الحجوزات وسجلاتها والإشعار المجمع) داخل معاملة واحدة — فشل الإشعار يرجع التأكيدات فتعيد المحاولة سليمة. */
+return withDbTransaction(db, async tx => {
+
   if (bookingIds.length === 0) throw new HttpError(400, "bad_request", { field: "bookingIds" });
   let confirmed = 0;
   let settled = 0;
@@ -374,7 +390,7 @@ export async function ownerConfirmMoneyReceipt(
   let driverProfileId: string | null = null;
   const confirmedNos: number[] = [];
   for (const bookingId of bookingIds) {
-    const booking = await loadExecutionBooking(db, bookingId);
+    const booking = await loadExecutionBooking(tx, bookingId);
     requireOwnerBooking(booking, projectId);
     if (driverProfileId === null) driverProfileId = booking.driverProfileId;
     if (booking.driverProfileId !== driverProfileId) {
@@ -389,7 +405,7 @@ export async function ownerConfirmMoneyReceipt(
       booking.agreedFareMinor !== null && booking.codFareMode !== null
         ? codNetMinor(booking.codReceivedMinor, booking.codFareMode, booking.agreedFareMinor)
         : booking.codReceivedMinor;
-    const result = await db
+    const result = await tx
       .prepare(
         "UPDATE delivery_booking SET cod_confirmed_at = ?, updated_at = ? WHERE id = ? AND cod_confirmed_at IS NULL",
       )
@@ -402,7 +418,7 @@ export async function ownerConfirmMoneyReceipt(
     confirmedNos.push(booking.bookingNo);
     driverIdentityId = booking.driverIdentityId;
     await bookingEvent(
-      db,
+      tx,
       bookingId,
       "owner",
       booking.requesterIdentityId,
@@ -414,7 +430,7 @@ export async function ownerConfirmMoneyReceipt(
   }
   if (confirmed > 0 && driverIdentityId !== null && driverProfileId !== null) {
     await notifyDeliveryV2(
-      db,
+      tx,
       {
         identityId: driverIdentityId,
         type: "dv2_d_money_receipt_confirmed",
@@ -426,6 +442,7 @@ export async function ownerConfirmMoneyReceipt(
     );
   }
   return { confirmed, settled, totalMinor: String(total) };
+  });
 }
 
 /* ─── G-06: «بلّغ الإدارة» (للطرفين — قرار 10) ─────────────────────────── */
@@ -440,7 +457,10 @@ export async function fileReport(
   note: string | null,
   now: number,
 ): Promise<{ caseId: string }> {
-  const booking = await loadExecutionBooking(db, bookingId);
+  /* M-20: القضية والسجل والإشعار داخل معاملة واحدة — البلاغ لا يغير حالة الحجز لكن أثره كله معاً. */
+return withDbTransaction(db, async tx => {
+
+  const booking = await loadExecutionBooking(tx, bookingId);
   if (viewer.kind === "owner") {
     requireOwnerBooking(booking, viewer.projectId);
   } else if (booking.driverProfileId !== viewer.driverProfileId) {
@@ -458,7 +478,7 @@ export async function fileReport(
     throw new HttpError(400, "bad_request", { field: "note", reason: "note_required" });
   }
   // قرار 10: ما دام الحجز مفتوحاً، وحتى 48 ساعة بعد إغلاقه.
-  const closedRow = await db
+  const closedRow = await tx
     .prepare(
       "SELECT closed_at, returned_at, no_show_reported_at, expired_at, updated_at FROM delivery_booking WHERE id = ?",
     )
@@ -485,7 +505,7 @@ export async function fileReport(
   }
   const reporterSide = viewer.kind === "owner" ? "owner" : "driver";
   const opened = await openAdminCase(
-    db,
+    tx,
     bookingId,
     "report",
     viewer.identityId,
@@ -495,7 +515,7 @@ export async function fileReport(
     now,
   );
   await bookingEvent(
-    db,
+    tx,
     bookingId,
     reporterSide,
     viewer.identityId,
@@ -505,7 +525,7 @@ export async function fileReport(
     now,
   );
   await notifyAdminCaseOpened(
-    db,
+    tx,
     {
       requesterIdentityId: booking.requesterIdentityId,
       driverIdentityId: booking.driverIdentityId,
@@ -519,4 +539,5 @@ export async function fileReport(
     now,
   );
   return { caseId: opened.caseId };
+  });
 }

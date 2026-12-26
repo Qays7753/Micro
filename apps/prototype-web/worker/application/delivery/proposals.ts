@@ -14,7 +14,7 @@
  * من أعمدة الحجز نفسها عند القبول — لا عمود «مهلة» منفصل أصلًا — وتُصفَّر
  * مزلات التذكيرات ذات الطلقة الواحدة ليعاد إطلاقها على الأوقات الجديدة.
  */
-import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
+import { newId, rowNumber, rowString, withDbTransaction, type Db } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { randomToken } from "../../crypto.ts";
 import { bookingEvent } from "./bookingDraft.ts";
@@ -130,13 +130,16 @@ export async function createProposal(
   input: ProposalInput,
   now: number,
 ): Promise<ProposalView> {
-  const settings = await readDeliveryV2Settings(db);
-  const booking = await loadExecutionBooking(db, bookingId);
+  /* M-20 (أمر 26/12/2026): الاقتراح وسجله وإشعاره داخل معاملة واحدة — لا اقتراح بلا سجل ولا إشعار. */
+return withDbTransaction(db, async tx => {
+
+  const settings = await readDeliveryV2Settings(tx);
+  const booking = await loadExecutionBooking(tx, bookingId);
 
   // الملكية: صاحب المشروع أو سائق الحجز — لا أحد غيرهما.
   let fromSide: ProposalSide;
   if (callerIdentityId === booking.requesterIdentityId) {
-    await findOwnProject(db, callerIdentityId, booking.projectId);
+    await findOwnProject(tx, callerIdentityId, booking.projectId);
     fromSide = "owner";
   } else if (callerIdentityId === booking.driverIdentityId) {
     fromSide = "driver";
@@ -144,7 +147,7 @@ export async function createProposal(
     throw new HttpError(403, "forbidden", { reason: "not_a_booking_party" });
   }
 
-  const existing = await getOpenProposal(db, bookingId);
+  const existing = await getOpenProposal(tx, bookingId);
   if (existing !== null) {
     throw new HttpError(409, "proposal_open", { reason: "one_open_proposal" });
   }
@@ -224,7 +227,7 @@ export async function createProposal(
   }
 
   const proposalId = newId("dprop", randomToken);
-  await db
+  await tx
     .prepare(
       "INSERT INTO delivery_proposal (id, booking_id, from_side, kind, proposed_fare_minor, proposed_arrival_start, " +
         "proposed_arrival_end, proposed_pickup_at, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)",
@@ -244,7 +247,7 @@ export async function createProposal(
     .run();
 
   await bookingEvent(
-    db,
+    tx,
     bookingId,
     fromSide,
     callerIdentityId,
@@ -256,7 +259,7 @@ export async function createProposal(
   // §12.2/12.3: «اقترح {الطرف} تغيير {التغيير}.» — للطرف الآخر حصرًا.
   const received = counterpartTarget(booking, fromSide);
   await notifyDeliveryV2(
-    db,
+    tx,
     {
       identityId: received.identityId,
       type: received.type,
@@ -273,8 +276,9 @@ export async function createProposal(
     now,
   );
 
-  const view = await getOpenProposal(db, bookingId);
+  const view = await getOpenProposal(tx, bookingId);
   return view as ProposalView;
+  });
 }
 
 /** رد الطرف الآخر (2.2.6): «وافق» يطبّق فورًا وتُحسب المهل من جديد،
@@ -406,21 +410,24 @@ export async function dropOpenProposal(db: Db, bookingId: string, now: number): 
 /** قرار 19: سقوط اقتراح أجرة الإرجاع بانتهاء نافذة الـ48 ساعة بعد الإغلاق
  *  (يعمل على نبضة المهمة المجدولة). */
 export async function expireReturnFareProposals(db: Db, now: number): Promise<number> {
-  const rows = await db
+  /* M-20: سقوط اقتراح أجرة الإرجاع وسطر سجله داخل معاملة واحدة. */
+return withDbTransaction(db, async tx => {
+
+  const rows = await tx
     .prepare(
       "SELECT id, booking_id FROM delivery_proposal WHERE status = 'open' AND kind = 'return_fare' AND expires_at IS NOT NULL AND expires_at < ?",
     )
     .bind(now)
     .all<Record<string, unknown>>();
   for (const row of rows.results) {
-    await db
+    await tx
       .prepare(
         "UPDATE delivery_proposal SET status = 'dropped', answered_at = ? WHERE id = ? AND status = 'open'",
       )
       .bind(now, rowString(row, "id"))
       .run();
     await bookingEvent(
-      db,
+      tx,
       rowString(row, "booking_id"),
       "system",
       null,
@@ -431,4 +438,5 @@ export async function expireReturnFareProposals(db: Db, now: number): Promise<nu
     );
   }
   return rows.results.length;
+  });
 }

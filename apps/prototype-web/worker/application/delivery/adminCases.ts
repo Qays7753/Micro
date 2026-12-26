@@ -21,7 +21,7 @@
  *    الإغلاق): counted_on='driver' مع نتيجة «مكتمل» يفتح نافذة التقييم.
  */
 
-import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
+import { newId, rowNumber, rowString, type Db, withDbTransaction } from "../../db/db.ts";
 import { randomToken } from "../../crypto.ts";
 import { HttpError } from "../../http.ts";
 import { bookingEvent } from "./bookingDraft.ts";
@@ -591,7 +591,10 @@ export async function adminDecideRatingObjection(
   note: string,
   now: number,
 ): Promise<{ bookingNo: number; removed: boolean; note: string }> {
-  const caseRow = await db
+  /* M-20 (أمر 26/12/2026): قرار الإدارة على اعتراض التقييم — القضية والتقييم والسجل والإشعاران داخل معاملة واحدة. */
+return withDbTransaction(db, async tx => {
+
+  const caseRow = await tx
     .prepare(
       "SELECT id, booking_id FROM delivery_admin_case WHERE id = ? AND kind = 'rating_objection' AND resolved_at IS NULL",
     )
@@ -599,13 +602,13 @@ export async function adminDecideRatingObjection(
     .first<Record<string, unknown>>();
   if (caseRow === null) throw new HttpError(404, "not_found", { reason: "case_not_found" });
   const bookingId = rowString(caseRow, "booking_id");
-  const booking = await loadExecutionBooking(db, bookingId);
+  const booking = await loadExecutionBooking(tx, bookingId);
   const trimmed = note.trim();
   // «ملاحظة للطرفين» إلزامية (A-10) — تصل الطرفين في الإشعار (§12.2/12.3).
   if (trimmed.length < 3 || trimmed.length > 300) {
     throw new HttpError(400, "bad_request", { field: "note" });
   }
-  const ratingRow = await db
+  const ratingRow = await tx
     .prepare(
       "SELECT stars FROM delivery_rating WHERE booking_id = ? AND objection_at IS NOT NULL AND objection_resolved_at IS NULL",
     )
@@ -615,7 +618,7 @@ export async function adminDecideRatingObjection(
     throw new HttpError(409, "wrong_state", { reason: "objection_already_resolved" });
   }
   const removed = decision === "remove";
-  await db
+  await tx
     .prepare(
       "UPDATE delivery_rating SET objection_resolved_at = ?, objection_removed = ?, objection_note = ? " +
         "WHERE booking_id = ? AND objection_resolved_at IS NULL",
@@ -625,14 +628,14 @@ export async function adminDecideRatingObjection(
     // والقراءة في rating.ts/adminCases.ts/driverAdminDrivers.ts تتوقع true.
     .bind(now, removed, trimmed, bookingId)
     .run();
-  await db
+  await tx
     .prepare(
       "UPDATE delivery_admin_case SET resolved_at = ?, resolved_by_identity_id = ?, resolution_note = ?, counted_on = 'none' WHERE id = ? AND resolved_at IS NULL",
     )
     .bind(now, adminIdentityId, trimmed, caseId)
     .run();
   await bookingEvent(
-    db,
+    tx,
     bookingId,
     "admin",
     adminIdentityId,
@@ -656,7 +659,7 @@ export async function adminDecideRatingObjection(
   ];
   for (const party of parties) {
     await notifyDeliveryV2(
-      db,
+      tx,
       {
         identityId: party.identityId,
         type: party.type,
@@ -674,6 +677,7 @@ export async function adminDecideRatingObjection(
   }
   /* أ.7: الملاحظة المتحقق منها تعود للسجل الدائم؛ الاستجابة تفككها. */
   return { bookingNo: booking.bookingNo, removed, note: trimmed };
+  });
 }
 
 /* ─── ورقة «أغلق البلاغ» (داخلية — لا تصل أحداً) ──────────────────────── */

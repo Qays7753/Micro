@@ -31,7 +31,7 @@
  *    for local emulation and tests.
  */
 
-import { rowNumber, rowString, type Db } from "../../db/db.ts";
+import { rowNumber, rowString, type Db, withDbTransaction } from "../../db/db.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
 import { driverBookingTarget } from "./notifications.ts";
 import { bookingEvent } from "./bookingDraft.ts";
@@ -121,7 +121,10 @@ export interface DeliveryScheduledRunSummary {
 
 /** Rule 1 — انتهاء الطلب بلا رد عند بداية_الوصول (§3.2 صف 1). */
 async function expireUnansweredRequests(db: Db, now: number): Promise<{ transitions: number; sent: number }> {
-  const rows = await db
+  /* M-20 (أمر 26/12/2026): انتهاء الطلب وسجله وإشعاريه داخل معاملة واحدة (فشل السجل أو الإشعار يرجع الانتهاء كله فتعيد المحاولة سليمة بلا ازدواج). */
+return withDbTransaction(db, async tx => {
+
+  const rows = await tx
     .prepare(
       "SELECT b.id, b.booking_no, b.driver_profile_id, b.requester_identity_id, b.project_id, b.status, " +
         "p.name AS project_name, d.identity_id AS driver_identity_id FROM delivery_booking b " +
@@ -134,7 +137,7 @@ async function expireUnansweredRequests(db: Db, now: number): Promise<{ transiti
   let sent = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
-    const result = await db
+    const result = await tx
       .prepare(
         "UPDATE delivery_booking SET status = 'expired', expired_at = ?, status_reason = 'unanswered_expired', " +
           "updated_at = ? WHERE id = ? AND status IN ('awaiting_driver', 'awaiting_price_approval')",
@@ -143,9 +146,9 @@ async function expireUnansweredRequests(db: Db, now: number): Promise<{ transiti
       .run();
     if (Number(result.meta.changes ?? 0) === 0) continue; // سباق/تكرار تشغيل — بلا ازدواج
     transitions += 1;
-    await bookingEvent(db, bookingId, "system", null, "request_expired", "status", {}, now);
+    await bookingEvent(tx, bookingId, "system", null, "request_expired", "status", {}, now);
     await notifyDeliveryV2(
-      db,
+      tx,
       {
         identityId: rowString(row, "requester_identity_id"),
         type: "dv2_o_request_expired",
@@ -156,7 +159,7 @@ async function expireUnansweredRequests(db: Db, now: number): Promise<{ transiti
       now,
     );
     await notifyDeliveryV2(
-      db,
+      tx,
       {
         identityId: rowString(row, "driver_identity_id"),
         type: "dv2_d_request_expired",
@@ -169,11 +172,15 @@ async function expireUnansweredRequests(db: Db, now: number): Promise<{ transiti
     sent += 2;
   }
   return { transitions, sent };
+  });
 }
 
 /** Rule 2 — تذكير «لم يرد بعد» (§3.2 صف 2 + قرار 4). */
 async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise<{ sent: number }> {
-  const rows = await db
+  /* M-20: علامة التذكير وإشعاره داخل معاملة واحدة. */
+return withDbTransaction(db, async tx => {
+
+  const rows = await tx
     .prepare(
       "SELECT b.id, b.booking_no, b.driver_profile_id, b.requester_identity_id, b.ready_from, b.arrival_start " +
         "FROM delivery_booking b WHERE b.status = 'awaiting_driver' AND b.no_reply_reminded_at IS NULL",
@@ -186,7 +193,7 @@ async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise
     if (now < reminderMoment) continue; // لم يحن وقت التذكير بعد
     if (now >= Math.min(rowNumber(row, "ready_from"), rowNumber(row, "arrival_start"))) continue; // انتهى أو على وشك الانتهاء — الانتهاء يتكفل به
     const bookingId = rowString(row, "id");
-    const result = await db
+    const result = await tx
       .prepare(
         "UPDATE delivery_booking SET no_reply_reminded_at = ?, updated_at = ? WHERE id = ? AND no_reply_reminded_at IS NULL",
       )
@@ -194,7 +201,7 @@ async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise
       .run();
     if (Number(result.meta.changes ?? 0) === 0) continue;
     await notifyDeliveryV2(
-      db,
+      tx,
       {
         identityId: rowString(row, "requester_identity_id"),
         type: "dv2_o_no_reply_reminder",
@@ -207,6 +214,7 @@ async function remindNoReply(db: Db, now: number, noReplyHours: number): Promise
     sent += 1;
   }
   return { sent };
+  });
 }
 
 /**

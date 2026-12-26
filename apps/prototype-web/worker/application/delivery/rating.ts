@@ -6,7 +6,7 @@
  * تُحسب في الخادم حصرًا (المعدّل و«من كم مشروعاً» و«أكمل X من Y»)،
  * واعتراض السائق يبقى محسوبًا حتى قرار الإدارة (قرار 15 — A-10 في 4أ).
  */
-import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
+import { newId, rowNumber, rowString, type Db, withDbTransaction } from "../../db/db.ts";
 import { HttpError } from "../../http.ts";
 import { randomToken } from "../../crypto.ts";
 import { bookingEvent } from "./bookingDraft.ts";
@@ -538,7 +538,10 @@ export async function objectRating(
 /** قاعدة المهلة: مكتمل، بلا تقييم، داخل النافذة، مضى على الإغلاق 24 ساعة
  *  — تذكير واحد (علامة rating_reminded_at توضع عند الإرسال — idempotent). */
 export async function remindRatings(db: Db, now: number): Promise<{ sent: number }> {
-  const rows = await db
+  /* M-20: علامة تذكير التقييم وإشعاره داخل معاملة واحدة. */
+return withDbTransaction(db, async tx => {
+
+  const rows = await tx
     .prepare(
       "SELECT b.id, b.booking_no, b.rating_window_until, b.closed_at, b.driver_profile_id, b.requester_identity_id, " +
         "d.v2_last_submitted_json AS driver_json FROM delivery_booking b JOIN driver_profile d ON d.id = b.driver_profile_id " +
@@ -559,7 +562,7 @@ export async function remindRatings(db: Db, now: number): Promise<{ sent: number
     } catch {
       driverName = null;
     }
-    const result = await db
+    const result = await tx
       .prepare(
         "UPDATE delivery_booking SET rating_reminded_at = ? WHERE id = ? AND rating_reminded_at IS NULL",
       )
@@ -571,7 +574,7 @@ export async function remindRatings(db: Db, now: number): Promise<{ sent: number
     const windowEnd = Number(row.rating_window_until ?? now);
     const untilText = new Date(windowEnd).toLocaleTimeString("ar-JO", { hour: "numeric", minute: "2-digit" });
     await notifyDeliveryV2(
-      db,
+      tx,
       {
         identityId: rowString(row, "requester_identity_id"),
         type: "dv2_o_rate_reminder",
@@ -583,4 +586,5 @@ export async function remindRatings(db: Db, now: number): Promise<{ sent: number
     );
   }
   return { sent };
+  });
 }

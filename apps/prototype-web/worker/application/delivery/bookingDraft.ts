@@ -25,7 +25,7 @@
  *    reminder moment is already past — the tick will never remind it.
  */
 
-import { newId, rowNumber, rowString, type Db } from "../../db/db.ts";
+import { newId, rowNumber, rowString, withDbTransaction, type Db } from "../../db/db.ts";
 import { randomToken } from "../../crypto.ts";
 import { HttpError } from "../../http.ts";
 import { readDeliveryV2Settings } from "./settings.ts";
@@ -465,109 +465,126 @@ export async function sendBookingRequest(
   };
   const bookingId = newId("bkg", randomToken);
   const bookingNo = await allocateBookingNo(db);
-  let inserted: number;
+  /* M-20 (أمر حماية البيانات 26/12/2026): الإدراج والسجل والتذكير
+   * والإشعار معاً في معاملة واحدة — انقطاع أو فشل أي خطوة يرجع الحجز
+   * كله فلا حجز بلا سجل ولا إشعار. سباق draft_key يُلغي المعاملة نفسها
+   * فيُلتقط خارجها (أدناه) ثم يُقرأ الحجز الموجود (إعادة المحاولة تنتج
+   * سجلاً وإشعاراً واحدَين لا اثنين). */
   try {
-    /* أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف): الحارس داخل الإدراج الذري
-     * نفسه — الإدراج لا يمر إلا والمشروع حيًّا (deleted_at IS NULL) وهوية
-     * الطالب لم تُعلَّم محذوفة في اللحظة نفسها؛ الصفر صفوف = الحارس صدّ
-     * الإدراج (لا استثناء) فيفرَّق صادقًا أدناه. سباق draft_key يبقى
-     * استثناء تفرد يلتقطه catch كما كان (G-07). */
-    const result = await db
-      .prepare(
-        "INSERT INTO delivery_booking (id, booking_no, project_id, driver_profile_id, requester_identity_id, " +
-          "need_type, payload_json, load_class, weight_band, piece_count, full_day, full_day_price_minor, " +
-          "ready_from, arrival_start, arrival_end, cod_amount_minor, cod_status, offered_fare_minor, " +
-          "draft_key, status, status_reason, created_at, updated_at) " +
-          "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'awaiting_driver', NULL, ?, ? " +
-          "FROM network_project p " +
-          "WHERE p.id = ? AND p.deleted_at IS NULL " +
-          "AND NOT EXISTS (SELECT 1 FROM network_identity i WHERE i.id = ? AND i.deleted_at IS NOT NULL)",
-      )
-      .bind(
+    await withDbTransaction(db, async tx => {
+      /* أمر ما قبل الإطلاق 4.2 (حجز أثناء الحذف): الحارس داخل الإدراج الذري
+       * نفسه — الإدراج لا يمر إلا والمشروع حيًّا (deleted_at IS NULL) وهوية
+       * الطالب لم تُعلَّم محذوفة في اللحظة نفسها؛ الصفر صفوف = الحارس صدّ
+       * الإدراج (لا استثناء) فيفرَّق صادقًا أدناه. سباق draft_key يبقى
+       * استثناء تفرد يُلتقط خارج المعاملة كما كان (G-07). */
+      const result = await tx
+        .prepare(
+          "INSERT INTO delivery_booking (id, booking_no, project_id, driver_profile_id, requester_identity_id, " +
+            "need_type, payload_json, load_class, weight_band, piece_count, full_day, full_day_price_minor, " +
+            "ready_from, arrival_start, arrival_end, cod_amount_minor, cod_status, offered_fare_minor, " +
+            "draft_key, status, status_reason, created_at, updated_at) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'awaiting_driver', NULL, ?, ? " +
+            "FROM network_project p " +
+            "WHERE p.id = ? AND p.deleted_at IS NULL " +
+            "AND NOT EXISTS (SELECT 1 FROM network_identity i WHERE i.id = ? AND i.deleted_at IS NOT NULL)",
+        )
+        .bind(
+          bookingId,
+          bookingNo,
+          projectId,
+          driverProfileId,
+          ownerIdentityId,
+          draft.needType,
+          JSON.stringify(payload),
+          draft.load?.loadClass ?? null,
+          draft.load?.weightBand ?? null,
+          draft.load?.pieceCount ?? null,
+          draft.needType === "full_day",
+          draft.needType === "full_day" ? analysis.expectedFareMinor : null,
+          draft.readyFrom,
+          draft.arrivalStart,
+          draft.arrivalEnd,
+          draft.cod?.amountMinor ?? null,
+          draft.cod === null ? "none" : "declared_by_driver",
+          analysis.expectedFareMinor,
+          draftId,
+          now,
+          now,
+          projectId,
+          ownerIdentityId,
+        )
+        .run();
+      const inserted = Number(result.meta.changes ?? 0);
+      if (inserted === 0) {
+        /* الحارس الذري صدّ الإدراج: المشروع قُبّر أو الهوية حُذفت بين الفحص
+         * المسبق وهذه اللحظة — فرّق صادقًا (استثناء draft_key استُهلك في catch
+         * أعلاه، فما وصل هنا رفض حارس لا سباق مفاتيح). */
+        const guard = await tx
+          .prepare(
+            "SELECT (SELECT deleted_at FROM network_project WHERE id = ?) AS project_deleted_at, " +
+              "(SELECT deleted_at FROM network_identity WHERE id = ?) AS identity_deleted_at",
+          )
+          .bind(projectId, ownerIdentityId)
+          .first<Record<string, unknown>>();
+        if (
+          guard !== null &&
+          guard.project_deleted_at !== null &&
+          guard.project_deleted_at !== undefined
+        ) {
+          throw new HttpError(409, "project_deleted", { reason: "project_tombstoned" });
+        }
+        throw new HttpError(409, "booking_conflict", { reason: "identity_deleted" });
+      }
+      await bookingEvent(
+        tx,
+        bookingId,
+        "owner",
+        ownerIdentityId,
+        "request_sent",
+        "status",
+        { bookingNo, offeredFareMinor: analysis.expectedFareMinor },
+        now,
+      );
+      // «إن كان وقت التذكير قد مضى عند الإرسال، لا يُرسل التذكير» (§3.2)
+      const reminderMoment =
+        Math.min(draft.readyFrom, draft.arrivalStart) - settings.notifyNoReplyHours * 60 * 60 * 1000;
+      if (reminderMoment <= now) {
+        await tx
+          .prepare("UPDATE delivery_booking SET no_reply_reminded_at = ?, updated_at = ? WHERE id = ?")
+          .bind(now, now, bookingId)
+          .run();
+      }
+      await notifyDriverOfNewRequest(
+        tx,
+        rowString(driverRow, "identity_id"),
         bookingId,
         bookingNo,
-        projectId,
-        driverProfileId,
-        ownerIdentityId,
-        draft.needType,
-        JSON.stringify(payload),
-        draft.load?.loadClass ?? null,
-        draft.load?.weightBand ?? null,
-        draft.load?.pieceCount ?? null,
-        draft.needType === "full_day",
-        draft.needType === "full_day" ? analysis.expectedFareMinor : null,
-        draft.readyFrom,
-        draft.arrivalStart,
-        draft.arrivalEnd,
-        draft.cod?.amountMinor ?? null,
-        draft.cod === null ? "none" : "declared_by_driver",
-        analysis.expectedFareMinor,
-        draftId,
+        payload.projectName,
         now,
-        now,
-        projectId,
-        ownerIdentityId,
-      )
-      .run();
-    inserted = Number(result.meta.changes ?? 0);
-  } catch {
-    // سباق على draft_key: أعد الطلب الموجود نفسه (G-07 بلا تكرار)
-    const raced = await db
-      .prepare("SELECT id, booking_no FROM delivery_booking WHERE draft_key = ?")
-      .bind(draftId)
-      .first<Record<string, unknown>>();
-    if (raced !== null) {
-      return {
-        bookingId: rowString(raced, "id"),
-        bookingNo: rowNumber(raced, "booking_no"),
-        duplicate: true,
-      };
+      );
+    });
+  } catch (error) {
+    /* M-20: تكرار draft_key وحده هو إعادة الطلب الموجود (G-07) — المعاملة
+     * أُلغيت بالكامل فلا أثر ناقص؛ أي خطأ آخر يظهر كما هو. */
+    const duplicateDraftKey =
+      String((error as { code?: unknown }).code) === "23505" &&
+      /uq_delivery_booking_draft_key/.test(String((error as { message?: unknown }).message));
+    if (duplicateDraftKey) {
+      const raced = await db
+        .prepare("SELECT id, booking_no FROM delivery_booking WHERE draft_key = ?")
+        .bind(draftId)
+        .first<Record<string, unknown>>();
+      if (raced !== null) {
+        return {
+          bookingId: rowString(raced, "id"),
+          bookingNo: rowNumber(raced, "booking_no"),
+          duplicate: true,
+        };
+      }
+      throw new HttpError(409, "booking_conflict", { reason: "insert_failed" });
     }
-    throw new HttpError(409, "booking_conflict", { reason: "insert_failed" });
+    throw error;
   }
-  if (inserted === 0) {
-    /* الحارس الذري صدّ الإدراج: المشروع قُبّر أو الهوية حُذفت بين الفحص
-     * المسبق وهذه اللحظة — فرّق صادقًا (استثناء draft_key استُهلك في catch
-     * أعلاه، فما وصل هنا رفض حارس لا سباق مفاتيح). */
-    const guard = await db
-      .prepare(
-        "SELECT (SELECT deleted_at FROM network_project WHERE id = ?) AS project_deleted_at, " +
-          "(SELECT deleted_at FROM network_identity WHERE id = ?) AS identity_deleted_at",
-      )
-      .bind(projectId, ownerIdentityId)
-      .first<Record<string, unknown>>();
-    if (guard !== null && guard.project_deleted_at !== null && guard.project_deleted_at !== undefined) {
-      throw new HttpError(409, "project_deleted", { reason: "project_tombstoned" });
-    }
-    throw new HttpError(409, "booking_conflict", { reason: "identity_deleted" });
-  }
-  await bookingEvent(
-    db,
-    bookingId,
-    "owner",
-    ownerIdentityId,
-    "request_sent",
-    "status",
-    { bookingNo, offeredFareMinor: analysis.expectedFareMinor },
-    now,
-  );
-  // «إن كان وقت التذكير قد مضى عند الإرسال، لا يُرسل التذكير» (§3.2)
-  const reminderMoment =
-    Math.min(draft.readyFrom, draft.arrivalStart) - settings.notifyNoReplyHours * 60 * 60 * 1000;
-  if (reminderMoment <= now) {
-    await db
-      .prepare("UPDATE delivery_booking SET no_reply_reminded_at = ?, updated_at = ? WHERE id = ?")
-      .bind(now, now, bookingId)
-      .run();
-  }
-  await notifyDriverOfNewRequest(
-    db,
-    rowString(driverRow, "identity_id"),
-    bookingId,
-    bookingNo,
-    payload.projectName,
-    now,
-  );
   return { bookingId, bookingNo, duplicate: false };
 }
 
