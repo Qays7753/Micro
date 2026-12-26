@@ -2,7 +2,7 @@
   "id": "DOC-052",
   "title": "أمر المالك 26/12/2026 (السوق، الجزء الأول: الإدارة والمورد وصفحة الإعلان): البنود الـ27 على fix/market-part1 — PR واحد بلا دمج",
   "type": "FEATURE",
-  "status": "IN_PROGRESS",
+  "status": "implemented",
   "priority": "P1",
   "stage": "market-part1-20261226",
   "classification": "BUILD_AFTER_EVIDENCE",
@@ -77,7 +77,9 @@
     "docs/system/orders/market-part1-2026-12-26.md"
   ],
   "dependencies": [],
-  "related_items": ["DOC-050"],
+  "related_items": [
+    "DOC-050"
+  ],
   "merge_sha": "",
   "verified_on_main_sha": "",
   "updated_at": "2026-12-26",
@@ -106,8 +108,13 @@
       "changed_at": "2026-12-26",
       "actor": "zai-market-part1-executor",
       "reason": "بدء التنفيذ بالترتيب المكتوب: سوق-12 ثم سوق-13 ثم سوق-14 ثم سوق-15 ثم سوق-16 ثم سوق-17 ثم سوق-21 ثم سوق-20، ثم سوق-18 حتى M-48، ثم سوق-26 حتى سوق-36."
+    },
+    {
+      "status": "implemented",
+      "at": "2026-12-26",
+      "note": "26 بنداً منجزاً وسوق-34 مؤجل مع سوق-49 — تقرير docs/system/reports/market-part1-26.md"
     }
   ],
   "migration_baseline": false,
-  "next_action": "تنفيذ البنود الـ27 بالترتيب، commit لكل بند، رفع متكرر، ثم التقرير docs/system/reports/market-part1-26.md وPR واحد إلى main بلا دمج وCI أخضر."
+  "next_action": "مراجعة PR fix/market-part1 ودمجه؛ سوق-34 مع سوق-49 في أمر لاحق"
 }
