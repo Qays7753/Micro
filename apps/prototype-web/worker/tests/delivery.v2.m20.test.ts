@@ -396,15 +396,16 @@ describe("M-20 — الحجز وسجله وإشعاره معاً، وإعادة 
       .bind(now - 2 * HOUR, now - HOUR, bookingId)
       .run();
     await armTrigger("network_notification", "m20_tick", "insert");
-    let failed = false;
+    /* M-43 (أمر 26/12/2026): فشل إشعار حجز واحد لا يوقف الدورة — الدورة
+     * تعود بملخص فيه failedBookings والحجز نفسه رُجع (لا انتهاء ناقصاً). */
+    let summaryFail: { failedBookings?: number } | null = null;
     try {
-      await runDeliveryScheduledTick(db, now + HOUR);
-    } catch {
-      failed = true;
+      summaryFail = await runDeliveryScheduledTick(db, now + HOUR);
     } finally {
       await disarmTrigger("m20_tick", "network_notification");
     }
-    expect(failed).toBe(true);
+    expect(summaryFail !== null).toBe(true);
+    expect(Number(summaryFail?.failedBookings ?? 0)).toBeGreaterThanOrEqual(1);
     const afterFail = await db
       .prepare("SELECT status, expired_at FROM delivery_booking WHERE id = ?")
       .bind(bookingId)

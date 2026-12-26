@@ -283,6 +283,19 @@ export interface DraftAnalysis {
   fareSource: "route_pair" | "inside_home" | "full_day" | null;
 }
 
+/** M-43 (أمر حماية البيانات والتوصيل 26/12/2026): حد المول نفسه
+ * (maxFareMinor) عند الحجز والتعديل — كان يُقبل عند الحجز ثم يُرفض تسجيله
+ * عند التسليم (400 في executionSheets)؛ اليوم ما يُقبل عند الحجز مقبول عند
+ * التسليم. */
+export function validateCodLimit(draft: BookingDraft, maxFareMinor: number): void {
+  if (draft.needType === "deliver_to_customer" && draft.cod !== null) {
+    const minor = Number(draft.cod.amountMinor);
+    if (Number.isInteger(minor) && minor > 0 && minor > maxFareMinor) {
+      throw new HttpError(400, "bad_request", { field: "cod.amountMinor", reason: "above_max" });
+    }
+  }
+}
+
 /** «راجع الطلب»: يتحقق ويجمع الناقص (O-06) والسعر المتوقع — بلا إرسال. */
 export async function analyzeDraft(
   db: Db,
@@ -292,6 +305,9 @@ export async function analyzeDraft(
   now: number,
 ): Promise<DraftAnalysis> {
   validateDraft(draft, now);
+  /* M-43: الحد عند الإرسال والتعديل معاً (المساران كلاهما يمر هنا). */
+  const validateSettings = await readDeliveryV2Settings(db);
+  validateCodLimit(draft, validateSettings.maxFareMinor);
   const profile = await readProjectProfile(db, projectId);
   const missingInfo: string[] = [];
   if (profile.ownerDisplayName === null || profile.ownerDisplayName.trim().length < 2) {

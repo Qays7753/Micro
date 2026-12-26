@@ -537,11 +537,8 @@ export async function objectRating(
 
 /** قاعدة المهلة: مكتمل، بلا تقييم، داخل النافذة، مضى على الإغلاق 24 ساعة
  *  — تذكير واحد (علامة rating_reminded_at توضع عند الإرسال — idempotent). */
-export async function remindRatings(db: Db, now: number): Promise<{ sent: number }> {
-  /* M-20: علامة تذكير التقييم وإشعاره داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const rows = await tx
+export async function remindRatings(db: Db, now: number): Promise<{ sent: number; failed: number }> {
+  const rows = await db
     .prepare(
       "SELECT b.id, b.booking_no, b.rating_window_until, b.closed_at, b.driver_profile_id, b.requester_identity_id, " +
         "d.v2_last_submitted_json AS driver_json FROM delivery_booking b JOIN driver_profile d ON d.id = b.driver_profile_id " +
@@ -551,6 +548,7 @@ return withDbTransaction(db, async tx => {
     .bind(now, now - RATING_REMINDER_AFTER_MS)
     .all<Record<string, unknown>>();
   let sent = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
     let driverName: string | null = null;
@@ -562,29 +560,39 @@ return withDbTransaction(db, async tx => {
     } catch {
       driverName = null;
     }
-    const result = await tx
-      .prepare(
-        "UPDATE delivery_booking SET rating_reminded_at = ? WHERE id = ? AND rating_reminded_at IS NULL",
-      )
-      .bind(now, bookingId)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue; // سباق/تكرار تشغيل — بلا ازدواج
-    sent += 1;
-    // «كيف كان {السائق}؟ قيّمه قبل {الوقت}.» — الوقت نهاية النافذة صيغة ساعة.
-    const windowEnd = Number(row.rating_window_until ?? now);
-    const untilText = new Date(windowEnd).toLocaleTimeString("ar-JO", { hour: "numeric", minute: "2-digit" });
-    await notifyDeliveryV2(
-      tx,
-      {
-        identityId: rowString(row, "requester_identity_id"),
-        type: "dv2_o_rate_reminder",
-        targetPath: DELIVERY_V2_TARGETS.ownerBookings,
-        payload: { driver: driverName, time: untilText, bookingNo: rowNumber(row, "booking_no") },
-        idempotencyKey: `dv2_o_rate_reminder:${bookingId}`,
-      },
-      now,
-    );
+    try {
+      /* M-20+M-43 (أمر 26/12/2026): العلامة والإشعار معاً في معاملة لكل
+       * حجز — معطوب واحد لا يمنع تذكيرات الباقين ويُحتسب فاشلاً. */
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(
+            "UPDATE delivery_booking SET rating_reminded_at = ? WHERE id = ? AND rating_reminded_at IS NULL",
+          )
+          .bind(now, bookingId)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false; // سباق/تكرار تشغيل — بلا ازدواج
+        // «كيف كان {السائق}؟ قيّمه قبل {الوقت}.» — الوقت نهاية النافذة صيغة ساعة.
+        const windowEnd = Number(row.rating_window_until ?? now);
+        const untilText = new Date(windowEnd).toLocaleTimeString("ar-JO", { hour: "numeric", minute: "2-digit" });
+        await notifyDeliveryV2(
+          tx,
+          {
+            identityId: rowString(row, "requester_identity_id"),
+            type: "dv2_o_rate_reminder",
+            targetPath: DELIVERY_V2_TARGETS.ownerBookings,
+            payload: { driver: driverName, time: untilText, bookingNo: rowNumber(row, "booking_no") },
+            idempotencyKey: `dv2_o_rate_reminder:${bookingId}`,
+          },
+          now,
+        );
+        return true;
+      });
+      if (applied) sent += 1;
+    } catch (error) {
+      failed += 1;
+      const errorName = error instanceof Error ? error.name : typeof error;
+      console.error(`delivery rule remind_rating failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`);
+    }
   }
-  return { sent };
-  });
+  return { sent, failed };
 }

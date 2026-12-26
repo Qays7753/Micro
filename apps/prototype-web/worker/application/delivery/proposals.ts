@@ -474,33 +474,40 @@ export async function dropOpenProposal(db: Db, bookingId: string, now: number): 
 /** قرار 19: سقوط اقتراح أجرة الإرجاع بانتهاء نافذة الـ48 ساعة بعد الإغلاق
  *  (يعمل على نبضة المهمة المجدولة). */
 export async function expireReturnFareProposals(db: Db, now: number): Promise<number> {
-  /* M-20: سقوط اقتراح أجرة الإرجاع وسطر سجله داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const rows = await tx
+  const rows = await db
     .prepare(
       "SELECT id, booking_id FROM delivery_proposal WHERE status = 'open' AND kind = 'return_fare' AND expires_at IS NOT NULL AND expires_at < ?",
     )
     .bind(now)
     .all<Record<string, unknown>>();
+  let dropped = 0;
   for (const row of rows.results) {
-    await tx
-      .prepare(
-        "UPDATE delivery_proposal SET status = 'dropped', answered_at = ? WHERE id = ? AND status = 'open'",
-      )
-      .bind(now, rowString(row, "id"))
-      .run();
-    await bookingEvent(
-      tx,
-      rowString(row, "booking_id"),
-      "system",
-      null,
-      "proposal_expired",
-      "change",
-      { kind: "return_fare" },
-      now,
-    );
+    /* M-20+M-43: السقوط وسطر سجله في معاملة لكل اقتراح — فشل واحد لا يوقف
+     * الباقين ويُكمل الصف. */
+    try {
+      await withDbTransaction(db, async tx => {
+        await tx
+          .prepare(
+            "UPDATE delivery_proposal SET status = 'dropped', answered_at = ? WHERE id = ? AND status = 'open'",
+          )
+          .bind(now, rowString(row, "id"))
+          .run();
+        await bookingEvent(
+          tx,
+          rowString(row, "booking_id"),
+          "system",
+          null,
+          "proposal_expired",
+          "change",
+          { kind: "return_fare" },
+          now,
+        );
+      });
+      dropped += 1;
+    } catch {
+      /* M-43: قيد العزل — تُحتسب القاعدة فاشلة عند مستوى الدورة لو فشلت
+       * كاملة؛ اقتراح واحد لا يوقف البقية. */
+    }
   }
-  return rows.results.length;
-  });
+  return dropped;
 }

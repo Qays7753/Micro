@@ -11,6 +11,12 @@
  * Wall-clock times: the three reminder moments are Amman wall clock
  * (§3.2 «8:00 م / 7:30 ص / 9:00 م») compared through clock.ts's Intl
  * helpers — the settings carry minutes-since-midnight, never offsets.
+ *
+ * M-20 (أمر حماية البيانات والتوصيل 26/12/2026): كل حجز انتقاله وسجله
+ * وإشعاره داخل معاملة واحدة — فشل أي خطوة يرجعه كله.
+ * M-43 (الأمر نفسه): معاملة لكل حجز مع try/catch — الحجز المعطوب يُسجَّل
+ * رقمه (بلا بيانات شخصية) ويُحتسب فاشلاً في نتيجة القاعدة ثم تُكمل بقية
+ * الحجوزات؛ لا يوقف حجزٌ خاطئٌ دورةً كاملة.
  */
 
 import { ammanDateString, ammanMinutesOfDay, utcDatePlusDays } from "../../clock.ts";
@@ -35,88 +41,108 @@ import { dropOpenProposal } from "./proposals.ts";
 export interface ExecutionTickResult {
   transitions: number;
   sent: number;
+  /** M-43: حجوزات فشل معالجتها (معزولة عن الباقي) في قواعد هذه الدورة. */
+  failed: number;
+}
+
+/** M-43: سطر فشل الحجز — رقم الحجز واسم الخطأ فقط، بلا بيانات شخصية. */
+function logFailedBooking(rule: string, bookingNo: number | string, error: unknown): void {
+  const errorName = error instanceof Error ? error.name : typeof error;
+  console.error(`delivery rule ${rule} failed booking_no=${bookingNo} name=${errorName}`);
 }
 
 /* ─── القرار 18: «ثبتت» تلقائيًا بعد 48 ساعة بلا اعتراض ─────────────────── */
 
-async function settleNoShows(db: Db, now: number): Promise<{ transitions: number }> {
-  /* M-20: الحجز والسجل والعلامة داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const rows = await tx
+async function settleNoShows(db: Db, now: number): Promise<{ transitions: number; failed: number }> {
+  const rows = await db
     .prepare(
-      "SELECT id, driver_profile_id, project_id, no_show_reported_at FROM delivery_booking " +
+      "SELECT id, booking_no, driver_profile_id, project_id, no_show_reported_at FROM delivery_booking " +
         "WHERE status = 'not_completed' AND not_completed_reason = 'owner_no_show' AND no_show_objected_at IS NULL " +
         "AND no_show_settled_at IS NULL AND no_show_reported_at IS NOT NULL AND no_show_reported_at + ? <= ?",
     )
     .bind(NO_SHOW_OBJECTION_HOURS * HOUR_MS, now)
     .all<Record<string, unknown>>();
   let transitions = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
-    const result = await tx
-      .prepare(
-        "UPDATE delivery_booking SET no_show_settled_at = ?, rating_window_until = ?, updated_at = ? " +
-          "WHERE id = ? AND no_show_settled_at IS NULL",
-      )
-      .bind(now, now + RATING_WINDOW_HOURS * HOUR_MS, now, bookingId)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue;
-    transitions += 1;
-    await bookingEvent(tx, bookingId, "system", null, "no_show_settled", "no_show", {}, now);
-    await recordFlag(
-      tx,
-      "driver",
-      { driverProfileId: rowString(row, "driver_profile_id"), projectId: null },
-      bookingId,
-      "no_show",
-      null,
-      now,
-    );
+    try {
+      /* M-20: الحجز والسجل والعلامة داخل معاملة واحدة — M-43: لكل حجز. */
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(
+            "UPDATE delivery_booking SET no_show_settled_at = ?, rating_window_until = ?, updated_at = ? " +
+              "WHERE id = ? AND no_show_settled_at IS NULL",
+          )
+          .bind(now, now + RATING_WINDOW_HOURS * HOUR_MS, now, bookingId)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false;
+        await bookingEvent(tx, bookingId, "system", null, "no_show_settled", "no_show", {}, now);
+        await recordFlag(
+          tx,
+          "driver",
+          { driverProfileId: rowString(row, "driver_profile_id"), projectId: null },
+          bookingId,
+          "no_show",
+          null,
+          now,
+        );
+        return true;
+      });
+      if (applied) transitions += 1;
+    } catch (error) {
+      failed += 1;
+      logFailedBooking("settle_no_show", rowNumber(row, "booking_no"), error);
+    }
   }
-  return { transitions };
-  });
+  return { transitions, failed };
 }
 
 /* ─── «وصل ← مكتمل تلقائياً» بعد 24 ساعة (والإغلاق بلا إشعار — قرار 9) ─── */
 
-async function autoCloseDelivered(db: Db, now: number): Promise<{ transitions: number }> {
-  /* M-20: الإغلاق وسقوط الاقتراح والسجل داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const rows = await tx
+async function autoCloseDelivered(db: Db, now: number): Promise<{ transitions: number; failed: number }> {
+  const rows = await db
     .prepare(
-      "SELECT id FROM delivery_booking WHERE status = 'delivered' AND delivered_at IS NOT NULL AND delivered_at + ? <= ?",
+      "SELECT id, booking_no FROM delivery_booking WHERE status = 'delivered' AND delivered_at IS NOT NULL AND delivered_at + ? <= ?",
     )
     .bind(AUTO_CLOSE_HOURS * HOUR_MS, now)
     .all<Record<string, unknown>>();
   let transitions = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
-    const result = await tx
-      .prepare(
-        "UPDATE delivery_booking SET status = 'completed', closed_kind = 'auto', closed_at = ?, " +
-          "rating_window_until = ?, updated_at = ? WHERE id = ? AND status = 'delivered'",
-      )
-      .bind(now, now + RATING_WINDOW_HOURS * HOUR_MS, now, bookingId)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue;
-    transitions += 1;
-    // 4أ/ر-ص7: الإغلاق التلقائي يسقط أي اقتراح مفتوح — سطر بلا إشعار.
-    await dropOpenProposal(tx, bookingId, now);
-    await bookingEvent(tx, bookingId, "system", null, "auto_closed_completed", "status", {}, now);
+    try {
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(
+            "UPDATE delivery_booking SET status = 'completed', closed_kind = 'auto', closed_at = ?, " +
+              "rating_window_until = ?, updated_at = ? WHERE id = ? AND status = 'delivered'",
+          )
+          .bind(now, now + RATING_WINDOW_HOURS * HOUR_MS, now, bookingId)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false;
+        // 4أ/ر-ص7: الإغلاق التلقائي يسقط أي اقتراح مفتوح — سطر بلا إشعار.
+        await dropOpenProposal(tx, bookingId, now);
+        await bookingEvent(tx, bookingId, "system", null, "auto_closed_completed", "status", {}, now);
+        return true;
+      });
+      if (applied) transitions += 1;
+    } catch (error) {
+      failed += 1;
+      logFailedBooking("auto_close_delivered", rowNumber(row, "booking_no"), error);
+    }
   }
-  return { transitions };
-  });
+  return { transitions, failed };
 }
 
 /** §3.2 [اقتراح 4]: تذكير قبل الإغلاق التلقائي — «سيصير الحجز مكتملاً بعد
  * 4 ساعات. إن كانت هناك مشكلة، سجّلها الآن.» */
-async function remindAutoClose(db: Db, now: number, reminderHours: number): Promise<{ sent: number }> {
-  /* M-20: العلامة والإشعار داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const rows = await tx
+async function remindAutoClose(
+  db: Db,
+  now: number,
+  reminderHours: number,
+): Promise<{ sent: number; failed: number }> {
+  const rows = await db
     .prepare(
       "SELECT b.id, b.booking_no, b.requester_identity_id, b.driver_profile_id, p.name AS project_name " +
         "FROM delivery_booking b JOIN network_project p ON p.id = b.project_id " +
@@ -126,71 +152,84 @@ return withDbTransaction(db, async tx => {
     .bind((AUTO_CLOSE_HOURS - reminderHours) * HOUR_MS, now, AUTO_CLOSE_HOURS * HOUR_MS, now)
     .all<Record<string, unknown>>();
   let sent = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
-    const result = await tx
-      .prepare(
-        "UPDATE delivery_booking SET auto_close_reminded_at = ?, updated_at = ? WHERE id = ? AND auto_close_reminded_at IS NULL",
-      )
-      .bind(now, now, bookingId)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue;
-    await notifyDeliveryV2(
-      tx,
-      {
-        identityId: rowString(row, "requester_identity_id"),
-        type: "dv2_o_auto_close_reminder",
-        targetPath: `/v2/bookings/${bookingId}`,
-        payload: { bookingNo: rowNumber(row, "booking_no") },
-        idempotencyKey: `dv2_auto_close_reminder:${bookingId}`,
-      },
-      now,
-    );
-    sent += 1;
+    try {
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(
+            "UPDATE delivery_booking SET auto_close_reminded_at = ?, updated_at = ? WHERE id = ? AND auto_close_reminded_at IS NULL",
+          )
+          .bind(now, now, bookingId)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false;
+        await notifyDeliveryV2(
+          tx,
+          {
+            identityId: rowString(row, "requester_identity_id"),
+            type: "dv2_o_auto_close_reminder",
+            targetPath: `/v2/bookings/${bookingId}`,
+            payload: { bookingNo: rowNumber(row, "booking_no") },
+            idempotencyKey: `dv2_auto_close_reminder:${bookingId}`,
+          },
+          now,
+        );
+        return true;
+      });
+      if (applied) sent += 1;
+    } catch (error) {
+      failed += 1;
+      logFailedBooking("remind_auto_close", rowNumber(row, "booking_no"), error);
+    }
   }
-  return { sent };
-  });
+  return { sent, failed };
 }
 
 /* ─── «مؤكد بلا حركة ← لم يكتمل» عند نهاية_الوصول + 24 (بلا إشارة) ─────── */
 
-async function expireConfirmedStale(db: Db, now: number): Promise<{ transitions: number }> {
-  /* M-20: الحجز وسقوط الاقتراح والسجل داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const rows = await tx
+async function expireConfirmedStale(db: Db, now: number): Promise<{ transitions: number; failed: number }> {
+  const rows = await db
     .prepare(
-      "SELECT id FROM delivery_booking WHERE status = 'confirmed' AND pickup_recorded_at IS NULL AND arrival_end + ? <= ?",
+      "SELECT id, booking_no FROM delivery_booking WHERE status = 'confirmed' AND pickup_recorded_at IS NULL AND arrival_end + ? <= ?",
     )
     .bind(STUCK_HOURS * HOUR_MS, now)
     .all<Record<string, unknown>>();
   let transitions = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
-    const result = await tx
-      .prepare(
-        "UPDATE delivery_booking SET status = 'not_completed', not_completed_reason = 'no_progress', " +
-          "closed_kind = 'auto', closed_at = ?, updated_at = ? WHERE id = ? AND status = 'confirmed'",
-      )
-      .bind(now, now, bookingId)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue;
-    transitions += 1;
-    // 4أ/ر-ص7: «مؤكد بلا حركة ← لم يكتمل» يسقط أي اقتراح مفتوح.
-    await dropOpenProposal(tx, bookingId, now);
-    await bookingEvent(tx, bookingId, "system", null, "stale_not_completed", "status", {}, now);
+    try {
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(
+            "UPDATE delivery_booking SET status = 'not_completed', not_completed_reason = 'no_progress', " +
+              "closed_kind = 'auto', closed_at = ?, updated_at = ? WHERE id = ? AND status = 'confirmed'",
+          )
+          .bind(now, now, bookingId)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false;
+        // 4أ/ر-ص7: «مؤكد بلا حركة ← لم يكتمل» يسقط أي اقتراح مفتوح.
+        await dropOpenProposal(tx, bookingId, now);
+        await bookingEvent(tx, bookingId, "system", null, "stale_not_completed", "status", {}, now);
+        return true;
+      });
+      if (applied) transitions += 1;
+    } catch (error) {
+      failed += 1;
+      logFailedBooking("expire_confirmed_stale", rowNumber(row, "booking_no"), error);
+    }
   }
-  return { transitions };
-  });
+  return { transitions, failed };
 }
 
 /* ─── «مع السائق»/«تعذّر» ← «لدى الإدارة» (حجز عالق) ──────────────────── */
 
-async function moveStuckToAdmin(db: Db, now: number): Promise<{ transitions: number; sent: number }> {
-  /* M-20: الحجز والقضية والسجل والإشعاران داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const rows = await tx
+async function moveStuckToAdmin(
+  db: Db,
+  now: number,
+): Promise<{ transitions: number; sent: number; failed: number }> {
+  const rows = await db
     .prepare(
       "SELECT b.id, b.status, b.booking_no, b.requester_identity_id, b.driver_profile_id, b.failure_reason, " +
         "b.arrival_end, b.failed_at, d.identity_id AS driver_identity_id, p.name AS project_name " +
@@ -203,44 +242,53 @@ return withDbTransaction(db, async tx => {
     .all<Record<string, unknown>>();
   let transitions = 0;
   let sent = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
     const status = rowString(row, "status") === "with_driver" ? "with_driver" : "delivery_failed";
-    const result = await tx
-      .prepare(
-        `UPDATE delivery_booking SET status = 'with_admin', updated_at = ? WHERE id = ? AND status = ?`,
-      )
-      .bind(now, bookingId, status)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue;
-    transitions += 1;
-    const party = {
-      requesterIdentityId: rowString(row, "requester_identity_id"),
-      driverIdentityId: rowString(row, "driver_identity_id"),
-      bookingNo: rowNumber(row, "booking_no"),
-    };
-    const reason = status === "with_driver" ? null : rowString(row, "failure_reason");
-    /* M-37: الانتقال إلى الإدارة يسقط أي اقتراح مفتوح (ر-ص7). */
-    await dropOpenProposal(tx, bookingId, now);
-    const opened = await openAdminCase(tx, bookingId, "stuck", null, "system", reason, null, now);
-    await bookingEvent(tx, bookingId, "system", null, "moved_to_admin_stuck", "admin", { reason }, now);
-    await notifyMovedToAdmin(tx, party, bookingId, now);
-    await notifyAdminCaseOpened(tx, party, opened.caseId, "stuck", reason, now);
-    // الطرفان + إخطار الإدارة (يُعدّ واحدًا مهما توزّع على المشرفين).
-    sent += 3;
+    try {
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(`UPDATE delivery_booking SET status = 'with_admin', updated_at = ? WHERE id = ? AND status = ?`)
+          .bind(now, bookingId, status)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false;
+        const party = {
+          requesterIdentityId: rowString(row, "requester_identity_id"),
+          driverIdentityId: rowString(row, "driver_identity_id"),
+          bookingNo: rowNumber(row, "booking_no"),
+        };
+        const reason = status === "with_driver" ? null : rowString(row, "failure_reason");
+        // M-37: الانتقال إلى الإدارة يسقط أي اقتراح مفتوح (ر-ص7).
+        await dropOpenProposal(tx, bookingId, now);
+        const opened = await openAdminCase(tx, bookingId, "stuck", null, "system", reason, null, now);
+        await bookingEvent(tx, bookingId, "system", null, "moved_to_admin_stuck", "admin", { reason }, now);
+        await notifyMovedToAdmin(tx, party, bookingId, now);
+        await notifyAdminCaseOpened(tx, party, opened.caseId, "stuck", reason, now);
+        return true;
+      });
+      if (applied) {
+        transitions += 1;
+        // الطرفان + إخطار الإدارة (يُعدّ واحدًا مهما توزّع على المشرفين).
+        sent += 3;
+      }
+    } catch (error) {
+      failed += 1;
+      logFailedBooking("move_stuck_to_admin", rowNumber(row, "booking_no"), error);
+    }
   }
-  return { transitions, sent };
-  });
+  return { transitions, sent, failed };
 }
 
 /* ─── تذكيرات السائق الثلاثة (بوقت جدار عمّان) ─────────────────────────── */
 
 /** 8:00 م في اليوم السابق للجلب — وإن تأكد الحجز بعد هذا الوقت فلا تذكير. */
-async function remindPickup(db: Db, now: number, reminderMinutes: number): Promise<{ sent: number }> {
-  /* M-20: العلامة والإشعار داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const rows = await tx
+async function remindPickup(
+  db: Db,
+  now: number,
+  reminderMinutes: number,
+): Promise<{ sent: number; failed: number }> {
+  const rows = await db
     .prepare(
       "SELECT b.id, b.booking_no, b.pickup_at, b.driver_responded_at, b.price_decided_at, d.identity_id AS driver_identity_id " +
         "FROM delivery_booking b JOIN driver_profile d ON d.id = b.driver_profile_id " +
@@ -249,8 +297,9 @@ return withDbTransaction(db, async tx => {
     .all<Record<string, unknown>>();
   const nowDate = ammanDateString(now);
   const nowMinutes = ammanMinutesOfDay(now);
-  if (nowMinutes < reminderMinutes) return { sent: 0 };
+  if (nowMinutes < reminderMinutes) return { sent: 0, failed: 0 };
   let sent = 0;
+  let failed = 0;
   for (const row of rows.results) {
     const bookingId = rowString(row, "id");
     const pickupAt = rowNumber(row, "pickup_at");
@@ -263,36 +312,44 @@ return withDbTransaction(db, async tx => {
     // «إن تأكد الحجز بعد هذا الوقت فلا تذكير» (§3.2).
     if (confirmedDate > prevDay || (confirmedDate === prevDay && confirmedMinutes >= reminderMinutes))
       continue;
-    const result = await tx
-      .prepare(
-        "UPDATE delivery_booking SET pickup_reminded_at = ?, updated_at = ? WHERE id = ? AND pickup_reminded_at IS NULL",
-      )
-      .bind(now, now, bookingId)
-      .run();
-    if (Number(result.meta.changes ?? 0) === 0) continue;
-    await notifyDeliveryV2(
-      tx,
-      {
-        identityId: rowString(row, "driver_identity_id"),
-        type: "dv2_d_pickup_reminder",
-        targetPath: DELIVERY_V2_TARGETS.driverWork,
-        payload: { bookingNo: rowNumber(row, "booking_no"), pickupAt },
-        idempotencyKey: `dv2_pickup_reminder:${bookingId}`,
-      },
-      now,
-    );
-    sent += 1;
+    try {
+      const applied = await withDbTransaction(db, async tx => {
+        const result = await tx
+          .prepare(
+            "UPDATE delivery_booking SET pickup_reminded_at = ?, updated_at = ? WHERE id = ? AND pickup_reminded_at IS NULL",
+          )
+          .bind(now, now, bookingId)
+          .run();
+        if (Number(result.meta.changes ?? 0) === 0) return false;
+        await notifyDeliveryV2(
+          tx,
+          {
+            identityId: rowString(row, "driver_identity_id"),
+            type: "dv2_d_pickup_reminder",
+            targetPath: DELIVERY_V2_TARGETS.driverWork,
+            payload: { bookingNo: rowNumber(row, "booking_no"), pickupAt },
+            idempotencyKey: `dv2_pickup_reminder:${bookingId}`,
+          },
+          now,
+        );
+        return true;
+      });
+      if (applied) sent += 1;
+    } catch (error) {
+      failed += 1;
+      logFailedBooking("remind_pickup", rowNumber(row, "booking_no"), error);
+    }
   }
-  return { sent };
-  });
+  return { sent, failed };
 }
 
 /** 7:30 ص يوم التوصيل — «اليوم لديك {N} توصيلات». */
-async function remindDeliveryDay(db: Db, now: number, reminderMinutes: number): Promise<{ sent: number }> {
-  /* M-20: العلامات وإشعار اليوم داخل معاملة واحدة. */
-return withDbTransaction(db, async tx => {
-
-  const rows = await tx
+async function remindDeliveryDay(
+  db: Db,
+  now: number,
+  reminderMinutes: number,
+): Promise<{ sent: number; failed: number }> {
+  const rows = await db
     .prepare(
       "SELECT b.id, b.booking_no, b.arrival_start, b.driver_profile_id, d.identity_id AS driver_identity_id " +
         "FROM delivery_booking b JOIN driver_profile d ON d.id = b.driver_profile_id " +
@@ -301,8 +358,9 @@ return withDbTransaction(db, async tx => {
     )
     .all<Record<string, unknown>>();
   const nowDate = ammanDateString(now);
-  if (ammanMinutesOfDay(now) < reminderMinutes) return { sent: 0 };
+  if (ammanMinutesOfDay(now) < reminderMinutes) return { sent: 0, failed: 0 };
   const perDriver = new Map<string, { identityId: string; count: number; bookingNo: number }>();
+  let failed = 0;
   for (const row of rows.results) {
     if (ammanDateString(rowNumber(row, "arrival_start")) !== nowDate) continue;
     const driverId = rowString(row, "driver_profile_id");
@@ -313,30 +371,43 @@ return withDbTransaction(db, async tx => {
     };
     entry.count += 1;
     perDriver.set(driverId, entry);
-    await tx
-      .prepare(
-        "UPDATE delivery_booking SET delivery_day_reminded_at = ?, updated_at = ? WHERE id = ? AND delivery_day_reminded_at IS NULL",
-      )
-      .bind(now, now, rowString(row, "id"))
-      .run();
+    /* M-20+M-43: العلامة والإشعار معاً في معاملة لكل حجز — معطوب واحد لا
+     * يمنع علامات الباقين. */
+    try {
+      await withDbTransaction(db, async tx => {
+        await tx
+          .prepare(
+            "UPDATE delivery_booking SET delivery_day_reminded_at = ?, updated_at = ? WHERE id = ? AND delivery_day_reminded_at IS NULL",
+          )
+          .bind(now, now, rowString(row, "id"))
+          .run();
+      });
+    } catch (error) {
+      failed += 1;
+      logFailedBooking("remind_delivery_day", rowNumber(row, "booking_no"), error);
+    }
   }
   let sent = 0;
   for (const [driverId, entry] of perDriver) {
-    await notifyDeliveryV2(
-      tx,
-      {
-        identityId: entry.identityId,
-        type: "dv2_d_delivery_day_reminder",
-        targetPath: DELIVERY_V2_TARGETS.driverWork,
-        payload: { count: entry.count },
-        idempotencyKey: `dv2_day_reminder:${driverId}:${nowDate}`,
-      },
-      now,
-    );
-    sent += 1;
+    try {
+      await notifyDeliveryV2(
+        db,
+        {
+          identityId: entry.identityId,
+          type: "dv2_d_delivery_day_reminder",
+          targetPath: DELIVERY_V2_TARGETS.driverWork,
+          payload: { count: entry.count },
+          idempotencyKey: `dv2_day_reminder:${driverId}:${nowDate}`,
+        },
+        now,
+      );
+      sent += 1;
+    } catch (error) {
+      failed += 1;
+      logFailedBooking("remind_delivery_day_notify", driverId, error);
+    }
   }
-  return { sent };
-  });
+  return { sent, failed };
 }
 
 /** 9:00 م يومياً — «لديك {N} حجوزات تحتاج تحديثاً» (مجمّعة لكل سائق).
@@ -400,5 +471,6 @@ export async function runExecutionRules(
   return {
     transitions: settled.transitions + closed.transitions + stale.transitions + stuck.transitions,
     sent: closeReminder.sent + stuck.sent + pickup.sent + day.sent + evening.sent,
+    failed: settled.failed + closed.failed + closeReminder.failed + stale.failed + stuck.failed + pickup.failed + day.failed,
   };
 }
