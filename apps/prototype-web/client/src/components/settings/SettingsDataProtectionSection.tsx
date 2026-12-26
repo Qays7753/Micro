@@ -14,6 +14,7 @@ import {
   Activity,
   BellRing,
   CircleDollarSign,
+  CloudDownload,
   Download,
   FileCheck2,
   RotateCcw,
@@ -55,6 +56,10 @@ export type SettingsDataProtectionSectionProps = {
   notice: { kind: FeedbackKind; text: string; section: "storage" | "mode" } | null;
   copyDiagnosticReport: () => Promise<void>;
   exportLocal: () => Promise<void>;
+  /* M-32 (أمر حماية البيانات 26/12/2026): زر مستقل لتنزيل نسخة بيانات
+   * المشروع من الخادم — يُعرض فقط لمن له مشروع مانج خادمي. */
+  hasServerManageProject: boolean;
+  downloadManageServerCopy: () => void;
   startResetFlow: () => Promise<void>;
   chooseImport: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
   confirmReset: () => Promise<void>;
@@ -87,6 +92,8 @@ export function SettingsDataProtectionSection({
   notice,
   copyDiagnosticReport,
   exportLocal,
+  hasServerManageProject,
+  downloadManageServerCopy,
   startResetFlow,
   chooseImport,
   confirmReset,
@@ -159,6 +166,21 @@ export function SettingsDataProtectionSection({
           disabled={isWorking}
           onClick={exportLocal}
         />
+        {/* M-32 (أمر حماية البيانات 26/12/2026): زر مستقل «نزّل نسخة من
+            * بيانات مشروعك» — تصدير الخادم الموجود بلا مسح وبلا خطوة بعده؛
+            * يظهر فقط لمن له مشروع مانج على الخادم، والجملة تحته صادقة:
+            * للاحتفاظ فقط لا استعادة داخل Micro في هذا الإصدار. */}
+        {hasServerManageProject ? (
+          <StorageRow
+            icon={CloudDownload}
+            title="نزّل نسخة من بيانات مشروعك"
+            text="للاحتفاظ فقط. لا يمكن استعادتها داخل Micro حالياً."
+            actionLabel="نزّل نسخة"
+            label="نزّل نسخة من بيانات مشروعك"
+            disabled={isWorking}
+            onClick={downloadManageServerCopy}
+          />
+        ) : null}
         {/* S18 (DOC-027 / SDF-068 — عقد ٠٤٤ B1-5): مساعدة مسماة قابلة للتركيز
             «عن النسخ الاحتياطي» — native details/summary (اسم ظاهر + تركيز
             بلوحة المفاتيح)؛ الأثر المهم (الاستبدال وحماية الموجود) يبقى ظاهرًا

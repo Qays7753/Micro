@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "d2bc6546000565d29ba6e169cdce3a421fe15685",
+  "head": "3c78f06f64fb486a7772fc279423b57107ddd65e",
   "pages": {
     "total": 128,
     "map": {
@@ -86,6 +86,7 @@
         "evidence": [
           "Settings.4c.reset.dom.test.tsx",
           "Settings.entries.dom.test.tsx",
+          "Settings.m32.dom.test.tsx",
           "Settings.s03.dom.test.tsx"
         ]
       },
