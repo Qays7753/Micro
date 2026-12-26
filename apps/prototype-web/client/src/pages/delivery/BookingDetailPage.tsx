@@ -544,7 +544,10 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
       <footer className="micro-dl-actionbar" data-testid="o10-actions">
         {booking.status === "awaiting_driver" || booking.status === "confirmed" ? (
           <Button action="destructive" data-testid="o10-cancel" onClick={() => setConfirmCancel(true)}>
-            {booking.status === "awaiting_driver" ? t("g09.cancel_request_yes") : t("g09.cancel_booking_yes")}
+            {/* ق9 (أمر 26/12/2026): الزر الأول «ألغِ الطلب»/«ألغِ الحجز» —
+             * الضغطة الأولى تفتح ورقة التأكيد ولا تلغي شيئاً؛ نص «نعم، ألغِ»
+             * داخل التأكيد وحده (كان نص خطوة التأكيد على الزر المباشر). */}
+            {booking.status === "awaiting_driver" ? t("g09.cancel_request") : t("g09.cancel_booking")}
           </Button>
         ) : null}
         {/* 4أ — G-08: «اقترح تغيير السعر أو الموعد» في مؤكد/مع السائق/تعذّر،

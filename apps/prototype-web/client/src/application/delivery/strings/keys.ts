@@ -850,6 +850,9 @@ export const DL_STRING_KEYS = [
   "prop.reject_body",
   "prop.fare_hint",
   "prop.change_return",
+  /* ق9 (أمر 26/12/2026): نص الزر الأول في صفحة الحجز (المواصفة G-09). */
+  "g09.cancel_request",
+  "g09.cancel_booking",
   "g09.cancel_request_title",
   "g09.cancel_request_body",
   "g09.cancel_request_yes",
