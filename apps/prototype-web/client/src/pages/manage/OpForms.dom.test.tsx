@@ -596,6 +596,46 @@ describe("M5.8 — P-68 دفعة مقدمة", () => {
   });
 });
 
+describe("#38 (المرحلة 2-أ) — تعديل تحويل يفتح بالاتجاه المحفوظ من inputs", () => {
+  /* القبول: تحويل من الحساب إلى النقد — التعديل يفتح بالاتجاه نفسه،
+   * والحفظ بلا تغيير يبقي الاتجاه (رصيد الصندوقين يثبته اختبار العامل
+   * في manage.phase2a.correctInputs.test.ts للاتجاهين). */
+  for (const [from, to] of [
+    ["account", "cash"],
+    ["cash", "account"],
+  ] as const) {
+    it(`تحويل ${from === "account" ? "من الحساب إلى النقد" : "من النقد إلى الحساب"}: الاتجاه والحفظ بلا تغيير`, async () => {
+      searchValue = "?correct=op-transfer";
+      figuresApi.mockResolvedValue(baseFigures());
+      /* boxKind العمودي قد يعكس الاتجاه (LIMIT 1 على قيدين) — الاتجاه
+       * من inputs فقط. */
+      operationDetailsApi.mockResolvedValue(
+        operationDetails(
+          { kind: "OP-TRANSFER", boxKind: to },
+          { amountFils: 15_000, fromBox: from, toBox: to, effectiveOn: "2026-12-20" },
+        ),
+      );
+      render(<OpTransferPage />);
+      await waitFor(() =>
+        expect((screen.getByTestId("manage-transfer-amount") as HTMLInputElement).value).toBe("15.000"),
+      );
+      /* سطر الاتجاه يعرض «من <الصندوق المحفوظ> إلى <الآخر>». */
+      const direction = screen.getByTestId("manage-transfer-direction").textContent ?? "";
+      expect(direction).toContain(`من ${from === "account" ? "حساب" : "نقد"}`);
+      expect(direction).toContain(`إلى ${to === "account" ? "حساب" : "نقد"}`);
+      /* الحفظ بلا تغيير يعيد الاتجاه نفسه. */
+      fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+      await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+      expect(correctApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operationId: "op-transfer",
+          inputs: expect.objectContaining({ fromBox: from, toBox: to, amountFils: 15_000 }),
+        }),
+      );
+    });
+  }
+});
+
 describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inputs لا آخر صندوق", () => {
   /* القبول الحرفي: حركة من صندوق النقد، وآخر حركة كانت من الحساب —
    * التعديل يفتح على النقد. لكل شاشة من الشاشات الخمس. */

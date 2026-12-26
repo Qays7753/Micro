@@ -14,7 +14,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { DateLine, boxLabel, type BoxKind } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
-import { fill, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -52,9 +52,33 @@ export default function OpTransferPage() {
       if (correctId !== null) {
         const details = await fetchOperationDetails(correctId);
         setCorrectOriginal(details);
-        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
-        setDateText(details.effectiveOn);
-        if (details.boxKind !== null) setFromBox(details.boxKind === "account" ? "account" : "cash");
+        /* #38 (المرحلة 2-أ): الاتجاه من inputs.fromBox/toBox المحفوظين —
+         * boxKind عمود مشتق بـLIMIT 1 على قيدي الصندوقين بلا ترتيب فقد
+         * يعكس الاتجاه عند التعديل فينقلب أثر المال بالحفظ بلا تغيير. */
+        const inputs = details.inputs;
+        if (inputs !== null) {
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setAmountText(jodInputText(inputs.amountFils));
+          } else if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          if (inputs.fromBox === "cash" || inputs.fromBox === "account") {
+            setFromBox(inputs.fromBox);
+          } else if (details.boxKind !== null) {
+            setFromBox(details.boxKind === "account" ? "account" : "cash");
+          }
+          if (typeof inputs.effectiveOn === "string" && inputs.effectiveOn.length > 0) {
+            setDateText(inputs.effectiveOn);
+          } else {
+            setDateText(details.effectiveOn);
+          }
+        } else {
+          if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          setDateText(details.effectiveOn);
+          if (details.boxKind !== null) setFromBox(details.boxKind === "account" ? "account" : "cash");
+        }
       }
       setPhase("ready");
     } catch (error) {
