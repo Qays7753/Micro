@@ -295,6 +295,29 @@ describe("سوق-10: فشل الحفظ أو النشر لم يعد صامتاً 
     expect(screen.queryByTestId("market-editor-action-notice")).toBeNull();
   });
 
+  it("تكملة — رد 400 بخطأ السعر (price.invalid): «اكتب السعر.» تحت حقل السعر والانتقال لخطوته", async () => {
+    await reachPreview(
+      editorRoutes({
+        submitStatus: 400,
+        submitBody: {
+          error: { code: "bad_request", details: { errors: [{ field: "price", code: "invalid" }] } },
+        },
+      }),
+    );
+    fireEvent.click(screen.getByTestId("market-editor-publish"));
+    /* الانتقال إلى خطوة السعر (الخطوة 2) والرسالة تحت الحقل — كان رمز invalid
+     * بلا مدخل لسعر في جدول الرسائل فلا يظهر من خطأ السعر شيء. */
+    await screen.findByTestId("market-editor-step-2", {}, { timeout: 3000 });
+    await waitFor(
+      () => {
+        expect(screen.getByText("اكتب السعر.")).toBeTruthy();
+      },
+      { timeout: 3000 },
+    );
+    expect(wouterState.path).toBe("/market/vendor/listing/lst_9/edit");
+    expect(screen.queryByTestId("market-editor-action-notice")).toBeNull();
+  });
+
   it("رد 500 عند النشر: إعلان role=alert فوق شريط الأزرار ولا تنتقل الشاشة", async () => {
     await reachPreview(editorRoutes({ submitStatus: 500 }));
     fireEvent.click(screen.getByTestId("market-editor-publish"));

@@ -51,7 +51,10 @@ const MESSAGES: Record<string, FieldMessages> = {
      * من S-05.2 («أكبر من صفر. الخطأ: «اكتب أقل كمية تقبلها.»»). */
     invalid: { key: "mk.ed.min_qty_required" },
   },
-  price: { required: { key: "mk.ed.price_required" } },
+  /* تكملة سوق-10 (مراجعة Manus): رمز الخادم invalid للسعر — مثل minQty.invalid
+   * فوقه: نص الحقل نفسه (mk.ed.price_required)؛ كان بلا مدخل فلا يظهر من
+   * خطأ السعر (400 price.invalid) شيء تحت الحقل. */
+  price: { required: { key: "mk.ed.price_required" }, invalid: { key: "mk.ed.price_required" } },
   /* سوق-9 (المرحلة 1-ب): رموز الخادم الكاملة للشرائح (2.1.11 والكونسبت
    * §8.3) والخيارات (S-05.2) — النصوص من المواصفة وفي كتالوج mk.*. */
   tiers: {
