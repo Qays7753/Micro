@@ -614,7 +614,7 @@ describe("سوق-20 — البلاغ الآلي للرقم غير الصحيح",
         "/api/market/v2/listing/lst_w20_auto/reachability",
         { answer: "no", reason: "wrong_number" },
       );
-      expect(answer.status).toBe(200);
+      expect(answer.status).toBe(201); /* 201: إدراج جديد. */
       /* لم تكتمل الثلاثة بعد — لا بلاغ. */
       const soFar = await db
         .prepare("SELECT COUNT(*)::int AS n FROM mk_report WHERE listing_id = 'lst_w20_auto'")
@@ -625,7 +625,7 @@ describe("سوق-20 — البلاغ الآلي للرقم غير الصحيح",
       answer: "no",
       reason: "wrong_number",
     });
-    expect(third.status).toBe(200);
+    expect(third.status).toBe(201);
     const reports = await db
       .prepare(
         "SELECT id, reason, source, reporter_identity_id, details, status FROM mk_report WHERE listing_id = 'lst_w20_auto'",
@@ -652,7 +652,7 @@ describe("سوق-20 — البلاغ الآلي للرقم غير الصحيح",
       answer: "no",
       reason: "wrong_number",
     });
-    expect(fourth.status).toBe(200);
+    expect(fourth.status).toBe(201);
     const afterFourth = await db
       .prepare("SELECT COUNT(*)::int AS n FROM mk_report WHERE listing_id = 'lst_w20_auto'")
       .first<{ n: number }>();

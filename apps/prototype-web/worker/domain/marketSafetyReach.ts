@@ -128,10 +128,10 @@ export async function submitReachability(
     if (Number(distinctRow?.n ?? 0) >= 3) {
       await db
         .prepare(
-          "INSERT INTO mk_report (reporter_identity_id, listing_id, reason, details, source) " +
-            "VALUES (NULL, ?, 'phone_dead', ?, 'auto') ON CONFLICT DO NOTHING",
+          "INSERT INTO mk_report (reporter_identity_id, listing_id, reason, details, source, created_at) " +
+            "VALUES (NULL, ?, 'phone_dead', ?, 'auto', ?) ON CONFLICT DO NOTHING",
         )
-        .bind(listingId, `${Number(distinctRow!.n)} مستخدمين قالوا إن الرقم غير صحيح`)
+        .bind(listingId, `${Number(distinctRow!.n)} مستخدمين قالوا إن الرقم غير صحيح`, now)
         .run();
     }
   }
