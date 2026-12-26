@@ -319,7 +319,12 @@ describe("M-14 — إزالة دور السائق والغرض أو المال �
       .run();
     const removalPromise = apiPost(worker, third.cookieHeader, "/api/account/roles/driver/remove", {});
     await new Promise(resolve => setTimeout(resolve, 80));
-    const sendPromise = sendBookingRequest(
+    /* تصليح CI (توقيت): المعالج يُلحق بوعد الإرسال فور إنشائه — الرفض
+     * (409 بعد تحرر قفل الإزالة) قد يشتعل قبل أن يصل الاختبار إلى
+     * expect().rejects أدناه (بعد انتظار الإزالة)، فيطلقه Node في CI
+     * «unhandled rejection» ويقتل المجموعة كلها رغم نجاح الاختبار نفسه
+     * (توقيت أبطأ في عدّاء GitHub). الإلحاق الفوري يسد النافذة. */
+    const sendSettled = sendBookingRequest(
       db,
       ownerId,
       projectId,
@@ -327,10 +332,14 @@ describe("M-14 — إزالة دور السائق والغرض أو المال �
       `m14-lock-${Date.now()}`,
       draftPayload(Date.now()),
       Date.now(),
+    ).then(
+      () => null,
+      (error: unknown) => error,
     );
     const removal = await removalPromise;
     expect(removal.status).toBe(200);
-    await expect(sendPromise).rejects.toMatchObject({ status: 409 });
+    const sendError = await sendSettled;
+    expect(sendError).toMatchObject({ status: 409 });
     const orphan = await db
       .prepare("SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = 'drv_m14_three'")
       .first<{ n: number }>();
