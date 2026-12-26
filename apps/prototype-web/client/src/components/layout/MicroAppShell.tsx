@@ -18,6 +18,7 @@ import {
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { resolveActiveSurface, saveActiveSurface, type ActiveSurface } from "@/application/session";
+import { driverSurfaceHome } from "@/application/delivery";
 import { getMicroRouteKind, pathnameOnly, showsGlobalChrome } from "@/app/routeClassifier";
 import { UnsavedChangesProvider, useUnsavedChangesNavigation } from "@/components/forms/UnsavedChangesGuard";
 import { AppHeader } from "@/components/layout/AppHeader";
@@ -115,23 +116,35 @@ function ShellContent({ location, children }: { location: string; children: Reac
    * والطلبات ومشروعي والسوق مخفية — مقاعدها ليست له)، والمالك = الخمسة
    * (مع إخفاء ضيف كما كان). التنقّل فقط — الصلاحيات على الخادم كما هي. */
   const surface = resolveActiveSurface({ pathname, session, hasLocalProject });
-  const navItems =
-    surface === "driver"
-      ? driverNavigation
-      : isGuest
-        ? primaryNavigation.filter(item => item.href !== "/manage/finance" && item.href !== "/orders")
-        : primaryNavigation;
+  /* M-10 (أمر 26/12/2026): الشريط للسائق المعتمد فقط (والموقوف يكمل ما
+   * معه — M-38 فالشريط طريقه إلى «عملي»)، وقيد المراجعة/المرفوض دخوله
+   * صفحة حالته بلا شريط سائق؛ فتبقى مقاعد المالك أو مخفاة للضيف. */
+  const driverBarVisible =
+    surface === "driver" &&
+    session.driver != null &&
+    (session.driver.status === "approved" || session.driver.status === "suspended_new");
+  const navItems = driverBarVisible
+    ? driverNavigation
+    : isGuest
+      ? primaryNavigation.filter(item => item.href !== "/manage/finance" && item.href !== "/orders")
+      : primaryNavigation;
   const routeKind = getMicroRouteKind(location);
   const isSetup = routeKind === "setup";
   const showGlobalChrome = showsGlobalChrome(location);
-  /* M-11: التبديل الصريح (G-04) — يحفظ آخر اختيار (يتذكرها التطبيق) ويفتح
-   * الواجهة على رئيستها. يظهر لمن له أكثر من واجهة فقط (سجل سائق حي). */
+  /* M-11/M-10: التبديل الصريح (G-04) — يحفظ آخر اختيار (يتذكرها التطبيق)
+   * ويفتح الواجهة على رئيستها (السائق: الطلبات إن وُجد جديد وإلا عملي —
+   * M-10 يوحّد القاعدة في driverSurfaceHome). يظهر لمن له أكثر من واجهة
+   * فقط (سجل سائق حي). */
   const switchSurface = useCallback(
     (target: ActiveSurface) => {
       saveActiveSurface(target);
-      requestNavigation(target === "driver" ? "/v2/driver/requests" : "/");
+      if (target === "owner") {
+        requestNavigation("/");
+        return;
+      }
+      void driverSurfaceHome(session.driver?.status ?? "").then(href => requestNavigation(href));
     },
-    [requestNavigation],
+    [requestNavigation, session.driver],
   );
   /* M-11: بوابة السائق بالحالة الصادقة — معتمد (وموقوف يكمل ما معه — M-38)
    * يفتح الطلبات، والمسودة/قيد المراجعة/المرفوض صفحة الحالة، والمُزال

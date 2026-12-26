@@ -15,6 +15,7 @@ import { LoadingState } from "@/components/primitives";
 import { usePrototypeServices } from "@/app/PrototypeServicesContext";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { resolveActiveSurface } from "@/application/session";
+import { driverSurfaceHome } from "@/application/delivery";
 
 const ManageNowPage = lazy(() => import("@/pages/manage/NowPage"));
 
@@ -22,6 +23,9 @@ export default function SurfaceRootPage() {
   const { session, loading, failed } = useNetworkSession();
   const { profiles, dataVersion } = usePrototypeServices();
   const [hasLocalProject, setHasLocalProject] = useState<boolean | null>(null);
+  /* M-10 (أمر 26/12/2026): رئيسية واجهة السائق — «الطلبات» إن وُجد طلب
+   * جديد وإلا «عملي» (والمتأخر صفحة حالته) — تُحلّ مرة عند الفتح. */
+  const [driverHome, setDriverHome] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     profiles
@@ -35,6 +39,16 @@ export default function SurfaceRootPage() {
       active = false;
     };
   }, [profiles, dataVersion]);
+  useEffect(() => {
+    if (session.driver == null) return;
+    let active = true;
+    void driverSurfaceHome(session.driver.status).then(home => {
+      if (active) setDriverHome(home);
+    });
+    return () => {
+      active = false;
+    };
+  }, [session.driver]);
   /* فشل التحقق: P-10 كما كانت — لا دور معروف فلا تحويل. */
   if (failed) {
     return (
@@ -51,9 +65,10 @@ export default function SurfaceRootPage() {
   }
   const surface = resolveActiveSurface({ pathname: "/", session, hasLocalProject });
   if (surface === "driver") {
-    /* صفحة السائق — رئيسته الطلبات (M-10 يدقّق «الطلبات إذا وُجد جديد وإلا
-     * عملي» — هذه الوجهة تُحلّ هناك). */
-    return <Redirect to="/v2/driver/requests" />;
+    /* M-10: صفحة السائق رئيسيتها تُحلّ — الطلبات إن وُجد جديد وإلا عملي
+     * (وقيد المراجعة صفحة حالته). */
+    if (driverHome === null) return <LoadingState label="مشروعي الآن" />;
+    return <Redirect to={driverHome} />;
   }
   if (session.vendor != null && session.driver == null && hasLocalProject === false) {
     /* مورد فقط — يفتح على السوق (قسمه داخله). */
