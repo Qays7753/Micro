@@ -144,8 +144,17 @@ export async function decideListing(
       /* idempotent: القرار على إعلان ليس في الحالة المتوقعة ← 409 ولا تغيير. */
       throw new HttpError(409, "conflict", { reason: `listing_state_${row.status}` });
     }
-    /* §14.3: القبول يرفض مع أي رقم جديد لم يُتحقق — أو يحققه المدير مع القرار. */
-    const phones = listingPhones(row.contact_phone, row.whatsapp_mode, row.whatsapp_phone);
+    /* §14.3: القبول يرفض مع أي رقم جديد لم يُتحقق — أو يحققه المدير مع القرار.
+     * سوق-13 (أمر market-part1): الفحص على أرقام النسخة عند التعديل لا
+     * الأعمدة الحية — كان رقم جديد في لقطة معلّقة يمر بلا تحقق فينشر
+     * برقم لم تره الإدارة. */
+    const content = inRevision ? mergedContent(row) : null;
+    const contentPhone = (value: unknown): string | null => (typeof value === "string" ? value : null);
+    const phones = listingPhones(
+      content !== null ? contentPhone(content.contact_phone) : row.contact_phone,
+      content !== null ? contentPhone(content.whatsapp_mode) : row.whatsapp_mode,
+      content !== null ? contentPhone(content.whatsapp_phone) : row.whatsapp_phone,
+    );
     const unverified = await unverifiedPhonesOf(db, row.vendor_id, phones);
     let phonesVerified = 0;
     if (unverified.length > 0) {

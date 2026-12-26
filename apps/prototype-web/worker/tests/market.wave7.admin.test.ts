@@ -316,6 +316,80 @@ describe("الموجة 7 — الخطوة 4: القرار الثلاثي", () =>
     ).toBe(true);
   });
 
+  it("سوق-13: رقم جديد في نسخة معدلة — القبول بلا phoneVerified يُرفض 409 phone_unverified ثم يحقق ويطبّق", async () => {
+    /* منشور برقم محقق، والنسخة المعلّقة تغيّر الرقم إلى جديد لم يتحقق —
+     * الإرسال يسجّل الرقم في mk_vendor_phone بلا تحقق (نمط lst_w7_phone). */
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) VALUES " +
+          "('vnd_w7', '790000999', NULL, NULL, ?)",
+      )
+      .bind(NOW)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, revision_status, " +
+          "revision_copy, price_mode, price, unit, contact_phone, whatsapp_mode, published_at, " +
+          "last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_w13_rev_phone', 'vnd_w7', 'مناديل ورقية', 'مناديل ورقية', 1, 'published', 'pending', ?, " +
+          "'fixed', '5.000', 'kg', '790000333', 'same', ?, ?, ?, ?)",
+      )
+      .bind(
+        JSON.stringify({ title: "مناديل محسّنة", contact_phone: "790000999" }),
+        NOW - DAY,
+        NOW - DAY,
+        NOW - 3 * 3_600_000,
+        NOW - 4 * DAY,
+      )
+      .run();
+
+    const refused = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_w13_rev_phone/decision",
+      { decision: "accept" },
+    );
+    expect(refused.status).toBe(409);
+    expect(((await refused.json()) as { error: { details: { reason: string } } }).error.details.reason).toBe(
+      "phone_unverified",
+    );
+    /* لم يُطبَّق شيء — المنشور كما هو والنسخة معلّقة. */
+    const mid = await listingRow(worker, "lst_w13_rev_phone");
+    expect(mid!.status).toBe("published");
+    expect(mid!.revision_status).toBe("pending");
+
+    const accepted = await apiPost(
+      worker,
+      adminCookie,
+      "/api/admin/market-v2/listings/lst_w13_rev_phone/decision",
+      { decision: "accept", phoneVerified: true },
+    );
+    expect(accepted.status).toBe(200);
+    const row = await listingRow(worker, "lst_w13_rev_phone");
+    expect(row!.status).toBe("published");
+    expect(row!.revision_status).toBe("none");
+    expect(row!.title).toBe("مناديل محسّنة");
+    expect(row!.contact_phone).toBe("790000999");
+    const verified = await db
+      .prepare(
+        "SELECT verified_at FROM mk_vendor_phone WHERE vendor_id = 'vnd_w7' AND phone = '790000999'",
+      )
+      .first<{ verified_at: number | null }>();
+    expect(verified!.verified_at).not.toBeNull();
+    /* تنظيف أثر البند حتى لا يكسر عدّادات الاختبارات اللاحقة في الملف
+     * نفسه (المقبولة، والتنبيهات، وسجل التدقيق — كلها مطابقة عددية) —
+     * التنبيهات أولاً ثم الإعلان (قيد mk_notification_listing_id_fkey). */
+    await db.prepare("DELETE FROM mk_notification WHERE listing_id = 'lst_w13_rev_phone'").run();
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w13_rev_phone'").run();
+    await db
+      .prepare("DELETE FROM network_audit_event WHERE object_id = 'lst_w13_rev_phone'")
+      .run();
+    await db
+      .prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = 'vnd_w7' AND phone = '790000999'")
+      .run();
+  });
+
   it("القبول من pending: published_at جديد والنص الحرفي والترقية بإشعارها عند الثالثة المقبولة", async () => {
     const accepted = await apiPost(
       worker,
