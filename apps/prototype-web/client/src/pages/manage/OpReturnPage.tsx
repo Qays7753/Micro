@@ -9,6 +9,11 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import {
+  CorrectionRefusedView,
+  blockingOperationsOf,
+  type BlockingOperation,
+} from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
@@ -48,6 +53,8 @@ export default function OpReturnPage() {
   const [dateText, setDateText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
+  const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `return-${Math.random()}`);
 
   const load = useCallback(async () => {
@@ -199,8 +206,27 @@ export default function OpReturnPage() {
       navigate(backTo());
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
+       * المشترك بقائمة الحركات المعتمِدة. */
+      if (!isNetworkFailure(error)) {
+        const blocked = blockingOperationsOf(error);
+        if (blocked !== null) setRefused(blocked);
+      }
       setBusy(false);
     }
+  }
+
+  /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
+  if (refused !== null) {
+    return (
+      <CorrectionRefusedView
+        title={t("a.return")}
+        operations={refused}
+        testId="manage-return"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
+    );
   }
 
   return (

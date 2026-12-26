@@ -13,11 +13,14 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, ChoiceGroup, DateLine, type BoxKind } from "@/components/manage/opFormParts";
-import { activityKindLabelOf } from "@/components/manage/ActivityRowView";
+import {
+  CorrectionRefusedView,
+  blockingOperationsOf,
+  type BlockingOperation,
+} from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
-import { formatDateR21, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
-import { ApiError } from "@/application/network";
 import {
   correctOperation,
   fetchManageFigures,
@@ -31,13 +34,6 @@ import {
 } from "@/application/manage/api";
 
 type MoneyChoice = "full" | "part";
-
-/** صف حركة معتمِدة (من تفاصيل الرفض الخادمية — معرفات ورموز فقط). */
-interface BlockingOperation {
-  operationId: string;
-  kind: string;
-  effectiveOn: string;
-}
 
 export default function OpPrepaymentPage() {
   const [, navigate] = useLocation();
@@ -188,46 +184,27 @@ export default function OpPrepaymentPage() {
       navigate(backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
-      /* #12 (المرحلة 2-ج): P-80 عند رفض التصحيح بالحركات المعتمِدة — دفعة
-       * على طلب مسلَّم (E-CORRECTION-BREAKS-BALANCES من T35) تعرض قائمة
-       * الحركات لا رسالة خطأ وحيدة. */
-      if (!isNetworkFailure(error) && error instanceof ApiError) {
-        const operations = (error.details as { operations?: BlockingOperation[] } | null)?.operations;
-        if (Array.isArray(operations)) setRefused(operations);
+      /* #12/#30 (المرحلة 2-ج): P-80 عند رفض التصحيح بالحركات المعتمِدة —
+       * دفعة على طلب مسلَّم (E-CORRECTION-BREAKS-BALANCES من T35) تعرض
+       * قائمة الحركات بالمكوّن المشترك. */
+      if (!isNetworkFailure(error)) {
+        const blocked = blockingOperationsOf(error);
+        if (blocked !== null) setRefused(blocked);
       }
       setBusy(false);
     }
   }
 
-  /* #12 (المرحلة 2-ج) — P-80 رفض التعديل (دفعة على طلب مسلَّم). */
+  /* #12/#30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
   if (refused !== null) {
     return (
-      <div className="micro-manage-sheet" dir="rtl">
-        <h1 className="micro-manage-sheet__title">{t("a.prepayment")}</h1>
-        <div className="micro-manage-sheet__body">
-          <p className="micro-manage-card__line" data-testid="manage-prepay-refused">
-            {t("E-CORRECTION-BREAKS-BALANCES")}
-          </p>
-          <div className="micro-manage-rows" data-testid="manage-prepay-blockers">
-            {refused.map(operation => (
-              <button
-                key={operation.operationId}
-                type="button"
-                className="micro-manage-picker__row"
-                onClick={() => navigate(`/manage/activity/${operation.operationId}`)}
-              >
-                <span className="micro-manage-line__desc">{activityKindLabelOf(operation.kind)}</span>
-                <span className="micro-manage-line__meta">{formatDateR21(operation.effectiveOn)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => setRefused(null)}>
-            {t("a.ok")}
-          </Button>
-        </div>
-      </div>
+      <CorrectionRefusedView
+        title={t("a.prepayment")}
+        operations={refused}
+        testId="manage-prepay"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
     );
   }
 

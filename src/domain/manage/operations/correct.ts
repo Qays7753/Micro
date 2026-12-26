@@ -257,7 +257,10 @@ export async function assertCorrectionKeepsBalances(
 }
 
 /** T35: a prepayment whose sale is already delivered cannot be corrected
- * directly (PRE would go negative — undo delivery first). */
+ * directly (PRE would go negative — undo delivery first).
+ * #29 (المرحلة 2-ج): الرفض يحمل قائمة الحركات المعتمِدة — عملية
+ * التسليم الفعّالة نفسها — بالشكل نفسه الذي تبنيه
+ * assertCorrectionKeepsBalances (P-80 كامل). */
 async function assertPrepaymentNotDelivered(
   tx: TxQuery,
   projectId: string,
@@ -265,12 +268,22 @@ async function assertPrepaymentNotDelivered(
 ): Promise<void> {
   if (saleId === null) return;
   const delivered = (await tx`
-    SELECT 1 FROM ledger_entry e
+    SELECT o.id, o.kind, o.effective_on FROM ledger_entry e
+    JOIN operation o ON o.id = e.operation_id AND o.project_id = e.project_id
     JOIN ledger_posting p ON p.entry_id = e.id AND p.account = 'REV' AND p.ref_id = ${saleId}
     WHERE e.project_id = ${projectId} AND e.entry_type = 'Q5'
       AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
-    LIMIT 1`) as unknown[];
-  if (delivered.length > 0) reject("E-CORRECTION-BREAKS-BALANCES");
+    LIMIT 1`) as Array<{ id: string; kind: string; effective_on: string | Date }>;
+  if (delivered.length > 0) {
+    reject("E-CORRECTION-BREAKS-BALANCES", {
+      operations: delivered.map(row => ({
+        operationId: String(row.id),
+        kind: String(row.kind),
+        /* التاريخ الخام من الدومين: نواة التاريخ المشتركة تحوّله (R5). */
+        effectiveOn: localDateInAmman(row.effective_on),
+      })),
+    });
+  }
 }
 
 /** The sale-bound kinds: the ORIGINAL's sale rides along (the correction
@@ -319,6 +332,13 @@ function subInputsOf(
    * إن لم ترسلها — فتتبع الدفعة الإصدار الحالي بعد إعادة الفتح أعلاه. */
   if (original.kind === "OP-EXPENSE" && original.paymentOccurrence !== undefined) {
     subInputs.paymentOccurrence = original.paymentOccurrence;
+  }
+  /* #29 (المرحلة 2-ج): تصحيح الشطب على sale_remainder — تاريخ الأصل
+   * يُمرَّر في حقل داخلي يُكتب هنا بعد نسخ جسم الطلب، فلا يُقرأ من
+   * الجسم أبداً (قيمته من الحركة الأصلية حصراً)؛ الشطب الجديد يبقى
+   * على تاريخ اليوم (spec §4) والتصحيح يبقي تاريخه الأصلي (سطر 475). */
+  if (original.kind === "OP-WRITE-OFF") {
+    subInputs.originalEffectiveOn = original.effectiveOn;
   }
   return subInputs;
 }

@@ -59,6 +59,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     correctPrice: vi.fn(),
     hideSaleFromTracker: vi.fn(),
     updateSaleFields: vi.fn(),
+    correctOperation: vi.fn(),
   };
 });
 
@@ -77,6 +78,8 @@ const collectApi = vi.mocked(api.collectPayment);
 const priceApi = vi.mocked(api.correctPrice);
 const hideApi = vi.mocked(api.hideSaleFromTracker);
 const saleFieldsApi = vi.mocked(api.updateSaleFields);
+const correctOpApi = vi.mocked(api.correctOperation);
+const opDetailsApi = vi.mocked(api.fetchOperationDetails);
 
 function applied(kind: string, data?: Record<string, unknown>) {
   return {
@@ -254,6 +257,7 @@ beforeEach(() => {
   priceApi.mockResolvedValue(applied("OP-PRICE-CORRECTION"));
   hideApi.mockResolvedValue({ sale: {} });
   saleFieldsApi.mockResolvedValue({ sale: {} });
+  correctOpApi.mockResolvedValue(applied("OP-CORRECT"));
 });
 afterEach(() => cleanup());
 
@@ -632,6 +636,71 @@ describe("M5.9 — P-77 لن يُحصَّل", () => {
       ).toBeTruthy(),
     );
     expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("20.000");
+  });
+});
+
+
+describe("#29 (المرحلة 2-ج) — تعديل الشطب: سطر التاريخ بالأصلي والإرسال عند التغيير", () => {
+  it("التاريخ ظاهر بالتعديل بالتاريخ الأصلي، وتغييره يُرسل في جسم التصحيح", async () => {
+    searchValue = "?correct=op-woff";
+    opDetailsApi.mockResolvedValue({
+      operationId: "op-woff",
+      kind: "OP-WRITE-OFF",
+      effectiveOn: "2026-11-10",
+      amountText: "5.000 د",
+      deliveryCostText: null,
+      boxKind: null,
+      personalMoney: false,
+      name: null,
+      category: null,
+      note: null,
+      saleId: "sale-1",
+      saleStatus: "delivered_unpaid",
+      corrected: false,
+      cancelled: false,
+      variant: null,
+      createdAtText: "10/11/2026 12:00",
+      inputs: { amountFils: 5_000, effectiveOn: "2026-11-10" },
+      previousVersions: [],
+    });
+    render(<OpWriteOffPage />);
+    await waitFor(() => expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("5.000"));
+    /* C-04 ظاهر دائماً بالتعديل (P-42) — بالتاريخ الأصلي. */
+    expect((screen.getByTestId("manage-woff-date-input") as HTMLInputElement).value).toBe("2026-11-10");
+    /* تغيير التاريخ يُرسل مع المبلغ في جسم التصحيح. */
+    fireEvent.change(screen.getByTestId("manage-woff-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(correctOpApi).toHaveBeenCalledTimes(1));
+    expect(correctOpApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-woff",
+        inputs: expect.objectContaining({ amountFils: 5_000, effectiveOn: "2026-11-15" }),
+      }),
+    );
+  });
+
+  it("الشطب الجديد يبقى بلا حقل تاريخ (P-77 كما هو)", async () => {
+    searchValue = "?line=line-w";
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        balanceLines: [
+          {
+            id: "line-w",
+            direction: "to_me",
+            kind: "sale_remainder",
+            counterpartyName: "ليلى",
+            originOn: "2026-11-20",
+            outstandingFils: 20_000,
+            overdue: false,
+            text: "20.000 د",
+            saleId: "sale-1",
+          },
+        ],
+      }),
+    );
+    render(<OpWriteOffPage />);
+    await waitFor(() => expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("20.000"));
+    expect(screen.queryByTestId("manage-woff-date-input")).toBeNull();
   });
 });
 

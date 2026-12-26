@@ -701,6 +701,18 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
     expect((screen.getByTestId("manage-owner-box-account") as HTMLInputElement).checked).toBe(false);
     expect((screen.getByTestId("manage-owner-amount") as HTMLInputElement).value).toBe("30.000");
     expect((screen.getByTestId("manage-owner-name") as HTMLInputElement).value).toBe("خالد");
+    /* #29 (المرحلة 2-ج): الملاحظة معبّأة من inputs وتُرسل في جسم التصحيح —
+     * كانت تُعبّى ولا تُحفظ. */
+    fireEvent.click(screen.getByTestId("manage-owner-more"));
+    expect((screen.getByTestId("manage-owner-note") as HTMLInputElement).value).toBe("قرض من خالد");
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-dep",
+        inputs: expect.objectContaining({ amountFils: 30_000, box: "cash", note: "قرض من خالد" }),
+      }),
+    );
   });
 
   it("دفعة مقدمة (من رابطها المباشر مع رقم الطلب): الصندوق من inputs.box", async () => {
@@ -799,6 +811,42 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
           .querySelector("input") as HTMLInputElement
       ).checked,
     ).toBe(true);
+  });
+
+  it("#30 (المرحلة 2-ج): رفض تصحيح التحصيل يعرض P-80 بالمكوّن المشترك", async () => {
+    searchValue = "?correct=op-collect";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-COLLECT", name: "سامي" },
+        { amountFils: 40_000, box: "cash", counterpartyName: "سامي", effectiveOn: "2026-12-20" },
+      ),
+    );
+    correctApi.mockRejectedValue(
+      new ApiError(409, {
+        code: "E-CORRECTION-BREAKS-BALANCES",
+        message: MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"],
+        details: {
+          operations: [{ operationId: "op-pay", kind: "OP-PAY", effectiveOn: "2026-11-26" }],
+        },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("40.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    /* P-80: الجملة + صف الحركة المعتمِدة — نفس قائمة شاشة الإلغاء. */
+    await waitFor(() => expect(screen.getByTestId("manage-collect-refused")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["op.pay"])).toBeTruthy();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.pay"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-pay");
+    /* «حسناً» يعيد إلى النموذج بمدخلاته. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("40.000"),
+    );
   });
 
   it("#12 (المرحلة 2-ج): تعديل مرتجع بكامل المتبقي — لا سؤال رد خاطئ (استثناء الأصل برقم الخادم)", async () => {
