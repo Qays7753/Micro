@@ -26,6 +26,7 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
 import { unitFormsFor } from "@/application/market/marketUnits";
+import { ApiError } from "@/application/network";
 import { shareListingText } from "./marketMyListingsParts";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -83,7 +84,10 @@ function isOwnerPreview(search: string): boolean {
 type DetailState =
   | { kind: "loading" }
   | { kind: "ready"; detail: ListingDetailDto; owner: OwnerListingDetailDto | null }
-  | { kind: "gone" };
+  | { kind: "gone" }
+  /* سوق-35 (أمر market-part1): غير 404/410 حالة خطأ — «تعذّر تحميل السوق.»
+   * مع «أعد المحاولة» (كان كل خطأ يصير «لم يعد متاحاً»). */
+  | { kind: "error" };
 
 /** سوق-28: نص الوحدة بصيغتها المفردة العربية، ومدن التوصيل و«يخدم في»،
  * وساعات التواصل نصاً — كلها من رد الخادم نفسه. */
@@ -180,8 +184,16 @@ export default function MarketListing() {
       .then(result => {
         if (alive) setState({ kind: "ready", ...result });
       })
-      .catch(() => {
-        if (alive) setState({ kind: "gone" });
+      .catch(cause => {
+        /* سوق-35: 404/410 وحدهما «لم يعد متاحاً» — 500 والانقطاع
+         * حالة خطأ بإعادة المحاولة لا إعلان محذوف. */
+        if (alive) {
+          setState(
+            cause instanceof ApiError && (cause.status === 404 || cause.status === 410)
+              ? { kind: "gone" }
+              : { kind: "error" },
+          );
+        }
       });
     fetchSimilarListings(id)
       .then(body => {
@@ -216,6 +228,19 @@ export default function MarketListing() {
    * بدل تحميل التفاصيل العامة لمن قد يكون مسجلاً. */
   if (failed && !session.authenticated) {
     return <ConnectionFailedState onRetry={() => void refresh()} />;
+  }
+
+  if (state.kind === "error") {
+    return (
+      <section className="market-listing" data-testid="market-listing-error">
+        <h1 className="market-screen-title">{t("mk.d.ctx_title")}</h1>
+        <EmptyState
+          title={t("mk.load.error_title")}
+          action={<Button onClick={() => void refresh()}>{t("mk.load.retry")}</Button>}
+        />
+        <p className="market-detail__text-hint">{t("mk.load.error_hint")}</p>
+      </section>
+    );
   }
 
   if (state.kind === "loading") {
