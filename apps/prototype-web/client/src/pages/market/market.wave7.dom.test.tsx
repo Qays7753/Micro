@@ -303,13 +303,15 @@ describe("الموجة 7 — الخطوة 4: تبويب الإعلانات (قا
     });
   });
 
-  it("المنشورة: زرا «أوقف» و«أعد النشر» (لا أزرار القرار الثلاثي)", async () => {
+  it("المنشورة: زر «أوقف» وحده (لا «أعد النشر» ولا أزرار القرار الثلاثي) — والموقوف زر الإعادة وحده (سوق-17)", async () => {
+    /* سوق-17 (أمر market-part1): كان الزران يظهران معاً — «أوقف» للظاهر
+     * وموقوف المورد والمخفي، و«أعد النشر» للموقوف إدارياً فقط. */
     mockAdminEndpoints();
     render(<AdminMarketPage />);
     fireEvent.click(await screen.findByTestId("admin-market-subtab-published"));
     fireEvent.click(await screen.findByTestId("admin-market-card"));
     expect(await screen.findByTestId("admin-market-suspend")).toBeTruthy();
-    expect(screen.getByTestId("admin-market-republish")).toBeTruthy();
+    expect(screen.queryByTestId("admin-market-republish")).toBeNull();
     expect(screen.queryByTestId("admin-market-accept")).toBeNull();
   });
 
