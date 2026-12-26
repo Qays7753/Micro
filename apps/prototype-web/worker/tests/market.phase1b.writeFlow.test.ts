@@ -70,6 +70,17 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
           "WHERE identity_id = (SELECT id FROM network_identity WHERE email = 'p1b-vendor@example.test')",
       )
       .run();
+    /* سوق-14 (أمر market-part1): النشر الفوري للموثوق «ورقم متحقق منه» حصراً
+     * (المواصفة 3.3) — يُحقَّق رقم الإعلان هنا (قبل تسجيل الإرسال له بلا
+     * تحقق) ليبقى مسار الاختبار «ينشر فوراً» كما هو. */
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) " +
+          "SELECT id, '0791234567', 1, 'seed', 1 FROM mk_vendor " +
+          "WHERE identity_id = (SELECT id FROM network_identity WHERE email = 'p1b-vendor@example.test') " +
+          "ON CONFLICT (vendor_id, phone) DO UPDATE SET verified_at = 1, verified_by = 'seed'",
+      )
+      .run();
 
     /* 2) المسودة — 2xx */
     const created = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {});

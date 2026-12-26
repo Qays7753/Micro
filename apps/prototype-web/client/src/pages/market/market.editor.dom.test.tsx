@@ -159,6 +159,9 @@ function profilePayload(overrides: Record<string, unknown> = {}) {
     },
     activeListings: 0,
     activeListingsLimit: 50,
+    /* سوق-14 (أمر market-part1): أرقام المورد المتحققة في رد الملف — فارغة
+     * افتراضاً (مورد جديد برقم غير متحقق). */
+    verifiedPhones: [],
     lastListingTemplate: null,
     ...overrides,
   };
@@ -552,9 +555,11 @@ describe("S-06 المعاينة والنشر", () => {
     });
   });
 
-  it("مورد جديد: زر «إرسال للمراجعة» وخطه؛ والنجاح ✓ ثم الإغلاق إلى S-01 على تبويب قيد المراجعة", async () => {
+  it("مورد جديد: زر «أرسل للمراجعة» وخطه؛ والنجاح ✓ ثم الإغلاق إلى S-01 على تبويب قيد المراجعة", async () => {
     await reachPreview();
-    expect(screen.getByTestId("market-editor-publish").textContent).toContain("إرسال للمراجعة");
+    /* سوق-14 (أمر market-part1): نص الزر من جدول المواصفة 3.3 «أرسل
+     * للمراجعة» — عُدّل التوكيد معه (كان «إرسال للمراجعة»). */
+    expect(screen.getByTestId("market-editor-publish").textContent).toContain("أرسل للمراجعة");
     expect(screen.getByText("نراجع الإعلانات عادةً خلال ساعات، وسنبلغك فور النشر.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("market-editor-publish"));
     await waitFor(() => {
@@ -584,6 +589,9 @@ describe("S-06 المعاينة والنشر", () => {
           trustLevel: "trusted",
           memberSince: 1_735_000_000_000,
         },
+        /* سوق-14 (أمر market-part1): الفوري للموثوق «ورقم متحقق منه» — رقم
+         * المسودة (0791234567) ضمن متحققات المورد. */
+        verifiedPhones: ["0791234567"],
       }),
     });
     await reachPreview(trustedRoutes);

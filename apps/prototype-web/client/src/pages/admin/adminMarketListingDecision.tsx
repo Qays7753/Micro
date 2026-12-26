@@ -234,7 +234,7 @@ export function AdminMarketListingDecision({
 
   return (
     <div className="admin-market-decision" data-testid="admin-market-listing-decision">
-      {detail.changes !== null && detail.changes.length > 0 ? (
+      {Array.isArray(detail.changes) && detail.changes.length > 0 ? (
         <AdminListingChanges changes={detail.changes} />
       ) : null}
       <AdminMarketListingPreview d={detail.listing} />

@@ -182,6 +182,15 @@ beforeAll(async () => {
     )
     .bind(vendorIdentity!.id, trustedIdentity!.id, otherIdentity!.id)
     .run();
+  /* سوق-14 (أمر market-part1): النشر الفوري للموثوق «ورقم متحقق منه» حصراً
+   * (المواصفة 3.3) — رقم الإعلان المشترك (0770000000) يُحقَّق هنا للمورد
+   * الموثوق كي يبقى مسار «أعد النشر» ينشر فوراً كما يختبر الملف. */
+  await db
+    .prepare(
+      "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) VALUES " +
+        "('vnd_w5_tr', '0770000000', 1, 'seed', 1)",
+    )
+    .run();
   await db
     .prepare(
       "INSERT INTO media_object (id, r2_key, owner_identity_id, purpose, content_type, size_bytes, status, created_at) VALUES " +

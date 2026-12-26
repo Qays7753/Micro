@@ -33,7 +33,7 @@ import {
 } from "./marketEditorContent.ts";
 import { applyContentStatements, readEffectiveChildren } from "./marketEditorApply.ts";
 import { effectiveGalleryIds } from "./marketEditorMedia.ts";
-import { listingPhones, registerVendorPhones } from "./marketVendorPhone.ts";
+import { listingPhones, registerVendorPhones, unverifiedPhonesOf } from "./marketVendorPhone.ts";
 
 export interface SubmitOutcomeOk {
   ok: true;
@@ -156,7 +156,16 @@ export async function submitListingEditor(
    * تُطبّق على الأعمدة في المعاملة نفسها قبل التحويل. */
   const isActive = ["published", "pending", "needs_confirm"].includes(row.status);
   const hasRevisionCopy = revisionRaw !== null && Object.keys(revisionRaw).length > 0;
-  const trusted = vendor.trustLevel === "trusted";
+  /* سوق-14 (أمر market-part1): النشر الفوري للموثوق «ورقم متحقق منه» حصراً
+   * (المواصفة 3.3) — أي رقم للإعلان غير محقق يمر بمسار المراجعة كما
+   * لغير الموثوق. نمط unsuspend نفسه: سجّل الأرقام (idempotent) ثم افحص
+   * التحقيق — الرقم غير المسجل أصلاً (مسودة جديدة لم يسجلها الحفظ) يُعامل
+   * غير محقق لا العكس، فلا ينشر رقم جديد قط بلا تحقق. */
+  const listingPhoneList = listingPhonesOfContent(content);
+  await registerVendorPhones(db, vendor.id, listingPhoneList, now);
+  const trusted =
+    vendor.trustLevel === "trusted" &&
+    (await unverifiedPhonesOf(db, vendor.id, listingPhoneList)).length === 0;
   const limit = isActive ? null : await readActiveListingsLimit(db);
   const limitClause =
     limit === null
@@ -239,8 +248,9 @@ export async function submitListingEditor(
   }
 
   /* الموجة 7 (أمر wave-7.md الخطوة 0): تسجيل أرقام الإعلان في mk_vendor_phone
-   * عند الإرسال إن لم تكن مسجلة — سطر واحد بلا تغيير سلوك (idempotent). */
-  await registerVendorPhones(db, vendor.id, listingPhonesOfContent(content), now);
+   * عند الإرسال إن لم تكن مسجلة — سطر واحد بلا تغيير سلوك (idempotent).
+   * سوق-14: صار قبل التحويل وفحص الثقة أعلاه — التسجيل المتأخر نفسه كان
+   * يبقى بعد القرار فلا يراه الفحص (المسودة الجديدة لا تسجل عند الحفظ). */
 
   const finalRow = await db
     .prepare("SELECT status, revision_status, published_at FROM mk_listing WHERE id = ?")

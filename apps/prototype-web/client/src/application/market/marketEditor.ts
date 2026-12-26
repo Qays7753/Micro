@@ -121,6 +121,9 @@ export interface VendorProfileViewDto {
   terms: { version: string; sections: { title: string; body: string }[] };
   activeListings: number;
   activeListingsLimit: number;
+  /** أرقام المورد المتحققة أحدثها أولاً (سوق-14) — زر «انشر» مقابل
+   * «أرسل للمراجعة» (المواصفة 3.3). */
+  verifiedPhones: string[];
   lastListingTemplate: {
     cityId: number | null;
     areaId: number | null;

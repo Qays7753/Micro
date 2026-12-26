@@ -40,6 +40,7 @@ import {
   type FullListingRow,
 } from "./marketEditorDraft.ts";
 import { effectiveGalleryIds } from "./marketEditorMedia.ts";
+import { listingPhones, registerVendorPhones, unverifiedPhonesOf } from "./marketVendorPhone.ts";
 import {
   submitListingEditor,
   type SubmitOutcomeBlocked,
@@ -116,6 +117,8 @@ export async function confirmAvailability(
 }
 
 /** «أعد النشر» — hidden/needs_confirm: الموثوق ينشر فوراً بتاريخ جديد (§17.2).
+ * سوق-14 (أمر market-part1): الفوري للموثوق «ورقم متحقق منه» حصراً
+ * (المواصفة 3.3) — رقم غير محقق في الأعمدة يمر بالمراجعة كما للغير الموثوق.
  * سباق الحد (1.5): العدّ والفحص والتحديث في معاملة واحدة مع قفل صف المورد. */
 export async function republishListing(
   db: Db,
@@ -128,7 +131,16 @@ export async function republishListing(
   }
   const wasActive = row.status === "needs_confirm";
   const limit = await readActiveListingsLimit(db);
-  if (trusted) {
+  /* الشرط نفسه كإرسال المحرر (سوق-14): موثوق + أرقام الإعلان كلها محققة —
+   * بنمط unsuspend: سجّل أرقام الأعمدة (idempotent) ثم افحص، فالرقم غير
+   * المسجل أصلاً يُعامل غير محقق لا العكس. */
+  const republishPhones = listingPhones(row.contact_phone, row.whatsapp_mode, row.whatsapp_phone);
+  if (republishPhones.length > 0) {
+    await registerVendorPhones(db, row.vendor_id, republishPhones, now);
+  }
+  const canPublishNow =
+    trusted && (await unverifiedPhonesOf(db, row.vendor_id, republishPhones)).length === 0;
+  if (canPublishNow) {
     const results = await db.batch([
       db.prepare("SELECT id FROM mk_vendor WHERE id = ? FOR UPDATE").bind(row.vendor_id),
       db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(row.id),

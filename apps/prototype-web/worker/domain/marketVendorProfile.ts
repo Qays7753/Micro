@@ -188,6 +188,9 @@ export interface VendorProfileView {
   activeListings: number;
   activeListingsLimit: number;
   lastListingTemplate: LastListingTemplate | null;
+  /** أرقام المورد نفسه المتحققة (سوق-14 — أحدثها أولاً): يبني بها العميل
+   * زر «انشر» مقابل «أرسل للمراجعة» (المواصفة 3.3: الفوري «ورقم متحقق منه»). */
+  verifiedPhones: string[];
 }
 
 /** قراءة الملف الكاملة — ما تحتاجه S-03 وS-08 وبوابة «أضف إعلاناً». */
@@ -207,6 +210,19 @@ export async function getVendorProfileView(db: Db, identityId: string): Promise<
   const vendorId = vendorRow === null ? null : vendorRow.id;
   const activeListings = vendorId === null ? 0 : await countActiveListings(db, vendorId);
   const lastListingTemplate = vendorId === null ? null : await readLastListingTemplate(db, vendorId);
+  /* سوق-14: أرقام المورد المتحققة أحدثها أولاً — أرقامه وحده. */
+  const verifiedPhones =
+    vendorId === null
+      ? []
+      : (
+          await db
+            .prepare(
+              "SELECT phone FROM mk_vendor_phone WHERE vendor_id = ? AND verified_at IS NOT NULL " +
+                "ORDER BY verified_at DESC",
+            )
+            .bind(vendorId)
+            .all<{ phone: string }>()
+        ).results.map(entry => String(entry.phone));
   return {
     vendor,
     suggestedDisplayName,
@@ -214,6 +230,7 @@ export async function getVendorProfileView(db: Db, identityId: string): Promise<
     activeListings,
     activeListingsLimit: limit,
     lastListingTemplate,
+    verifiedPhones,
   };
 }
 

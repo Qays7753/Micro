@@ -64,13 +64,60 @@ interface ContactListingRow {
   unit_other: string | null;
 }
 
-/** الرقم الذي يُكشف للعام — آخر رقم متحقق فقط (أمر ما قبل الإطلاق 1.3
- * /§14.3): رقم الإعلان إن كان متحققاً، وإلا أحدث رقم متحقق للمورد؛ لا
- * يظهر رقم غير متحقق أبدًا ولو دخل الأعمدة (نشر موثوق فوري أو بيانات
- * قديمة). لا متحقق أصلًا ← رقم الإعلان كما كان (تدهير صادق لا كسر زر). */
+/** الرقم الذي يُكشف للعام — من قائمة أرقام القناة نفسها فقط (سوق-14 —
+ * أمر market-part1 /§14.3): رقم الإعلان إن كان متحققاً، وإلا أحدث بديل
+ * متحقق من قناته؛ لا يظهر رقم غير متحقق أبدًا ولو دخل الأعمدة (نشر موثوق
+ * فوري أو بيانات قديمة). لا بديل من نوع القناة ← رقم الإعلان كما كان
+ * (تدهير صادق لا كسر زر). */
 function revealedPhoneOf(listingPhone: string, verifiedDesc: string[]): string {
   if (verifiedDesc.includes(listingPhone)) return listingPhone;
   return verifiedDesc[0] ?? listingPhone;
+}
+
+/** أرقام المورد المتحققة من نوع القناة نفسها (سوق-14): للاتصال أحدث رقم
+ * متحقق يظهر في contact_phone لأحد إعلانات المورد، ولواتساب أحدث رقم
+ * متحقق يظهر في whatsapp_phone أو في contact_phone لإعلان
+ * whatsapp_mode = 'same' — أحدث إعلان أولاً (updated_at تنازلياً)؛ رقم
+ * القناة الأخرى لا يدخل قائمة القناة (كان أحدث متحقق مطلقاً يعاد للقناتين
+ * فيفتح «اتصل» رقم واتساب من إعلان آخر). */
+async function verifiedChannelPhones(
+  db: Db,
+  vendorId: string,
+  verified: Set<string>,
+): Promise<{ callDesc: string[]; whatsappDesc: string[] }> {
+  const rows = await db
+    .prepare(
+      "SELECT contact_phone, whatsapp_mode, whatsapp_phone FROM mk_listing " +
+        "WHERE vendor_id = ? AND status NOT IN ('deleted', 'admin_suspended') " +
+        "ORDER BY updated_at DESC, created_at DESC",
+    )
+    .bind(vendorId)
+    .all<{
+      contact_phone: string | null;
+      whatsapp_mode: string | null;
+      whatsapp_phone: string | null;
+    }>();
+  const callDesc: string[] = [];
+  const whatsappDesc: string[] = [];
+  for (const listing of rows.results) {
+    if (
+      listing.contact_phone !== null &&
+      verified.has(listing.contact_phone) &&
+      !callDesc.includes(listing.contact_phone)
+    ) {
+      callDesc.push(listing.contact_phone);
+    }
+    if (listing.whatsapp_mode === "other" && listing.whatsapp_phone !== null) {
+      if (verified.has(listing.whatsapp_phone) && !whatsappDesc.includes(listing.whatsapp_phone)) {
+        whatsappDesc.push(listing.whatsapp_phone);
+      }
+    } else if (listing.whatsapp_mode === "same" && listing.contact_phone !== null) {
+      if (verified.has(listing.contact_phone) && !whatsappDesc.includes(listing.contact_phone)) {
+        whatsappDesc.push(listing.contact_phone);
+      }
+    }
+  }
+  return { callDesc, whatsappDesc };
 }
 
 /**
@@ -102,11 +149,18 @@ export async function contactVendor(
     // واتساب غير معروض لهذا الإعلان — القناة معامل رديء.
     throw new HttpError(400, "bad_request", { field: "channel", reason: "channel_not_offered" });
   }
-  /* أرقام المورد المتحققة (أحدثها أولاً) — الكشف منها حصراً (1.3/§14.3). */
+  /* أرقام المورد المتحققة (أحدثها أولاً) — الكشف منها حصراً (1.3/§14.3)،
+   * وبالقناة نفسها (سوق-14): بديل الاتصال من contact_phone وبديل واتساب
+   * من whatsapp_phone/contact_phone(same) في إعلانات المورد. */
   const verifiedDesc = (await readVendorPhones(db, row.vendor_id))
     .filter(entry => entry.verifiedAt !== null)
     .sort((a, b) => (b.verifiedAt ?? 0) - (a.verifiedAt ?? 0))
     .map(entry => entry.phone);
+  const { callDesc, whatsappDesc } = await verifiedChannelPhones(
+    db,
+    row.vendor_id,
+    new Set(verifiedDesc),
+  );
   // الحد اليومي (§12.5): موردين مختلفين اليوم — المورد الحالي منهم؟
   const today = ammanDateString(now);
   const [distinctRow, sameVendorRow] = await Promise.all([
@@ -142,9 +196,9 @@ export async function contactVendor(
     .run();
   const whatsappPhone =
     row.whatsapp_mode === "same"
-      ? revealedPhoneOf(row.contact_phone, verifiedDesc)
+      ? revealedPhoneOf(row.contact_phone, whatsappDesc)
       : row.whatsapp_mode === "other"
-        ? revealedPhoneOf(row.whatsapp_phone ?? "", verifiedDesc)
+        ? revealedPhoneOf(row.whatsapp_phone ?? "", whatsappDesc)
         : null;
   let message = WHATSAPP_READY_MESSAGE.replace("{title}", row.title ?? "")
     .replace("{listingNo}", String(Number(row.listing_no)))
@@ -154,7 +208,7 @@ export async function contactVendor(
     message += ` ${QUANTITY_SENTENCE.replace("{qty}", String(qty)).replace("{unit}", unitWithQuantity(qty, forms))}`;
   }
   return {
-    phone: revealedPhoneOf(row.contact_phone, verifiedDesc),
+    phone: revealedPhoneOf(row.contact_phone, callDesc),
     whatsappPhone,
     preferredChannel: row.preferred_channel === "whatsapp" ? "whatsapp" : "call",
     message,

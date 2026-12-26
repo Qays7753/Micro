@@ -246,9 +246,9 @@ export default function MarketEditor() {
     setSaving(false);
     if (outcome.kind === "ok") {
       setPublishDone(true);
-      /* الموجة 5 (أمر wave-5.md الخطوة 4): الإغلاق إلى S-01 على تبويب الحالة
-       * الجديدة — الموثوق «منشورة» وغيره «قيد المراجعة». */
-      window.setTimeout(() => navigate(`/market/vendor?tab=${trusted ? "published" : "review"}`), 600);
+      /* الموجة 5 + سوق-14: الإغلاق إلى S-01 على تبويب الحالة الجديدة —
+       * الموثوق برقم متحقق «منشورة» وغيره «قيد المراجعة». */
+      window.setTimeout(() => navigate(`/market/vendor?tab=${canPublishNow ? "published" : "review"}`), 600);
     } else if (outcome.kind === "validation") {
       /* سوق-10: رد 400 عند الإرسال — أخطاء الحقول تحت الحقول والانتقال إلى
        * خطوة أولها (كما نقص خطوة سابقة في S-06). */
@@ -290,7 +290,25 @@ export default function MarketEditor() {
   const stepTitleKey =
     editor.step === 4 ? "mk.ed.preview" : editMode ? "mk.ed.step_title_edit" : "mk.ed.step_title";
   const stepNumber = editor.step === 4 ? "3" : String(editor.step);
-  const trusted = profile?.vendor?.trustLevel === "trusted";
+  /* سوق-14 (أمر market-part1 — المواصفة 3.3): النشر الفوري للموثوق
+   * «ورقم متحقق منه» — أرقام الإعلان الحالية مقابل متحققات المورد من
+   * رد الملف؛ أي رقم جديد يعرض «أرسل للمراجعة» مع سطر الاتصال للتحقق. */
+  const trustedVendor = profile?.vendor?.trustLevel === "trusted";
+  const verifiedPhones = profile?.verifiedPhones ?? [];
+  const listingPhoneList: string[] = [];
+  if (typeof editor.input.contactPhone === "string" && editor.input.contactPhone !== "") {
+    listingPhoneList.push(editor.input.contactPhone);
+  }
+  if (editor.input.whatsappMode === "other" && typeof editor.input.whatsappPhone === "string") {
+    if (editor.input.whatsappPhone !== "" && !listingPhoneList.includes(editor.input.whatsappPhone)) {
+      listingPhoneList.push(editor.input.whatsappPhone);
+    }
+  }
+  const unverifiedPhone = listingPhoneList.find(phone => !verifiedPhones.includes(phone)) ?? null;
+  const canPublishNow = trustedVendor && unverifiedPhone === null;
+  /* تعديل إعلان ظاهر (منشور/يحتاج تأكيداً): «احفظ التعديل»/«أرسل التعديل» (3.3). */
+  const publishedEdit =
+    editMode && (editor.info?.status === "published" || editor.info?.status === "needs_confirm");
   const rejectionReason = editor.info?.rejectionReason ?? null;
   const pendingRevision = editMode && (editor.info?.hasPendingRevision ?? false);
 
@@ -413,7 +431,9 @@ export default function MarketEditor() {
         {editor.step === 4 ? (
           <EditorPublishBar
             onPublish={() => void publish()}
-            trusted={trusted}
+            publishNow={canPublishNow}
+            unverifiedPhone={unverifiedPhone}
+            publishedEdit={publishedEdit}
             offline={editor.offline}
             saving={saving}
             publishDone={publishDone}
