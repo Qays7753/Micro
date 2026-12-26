@@ -60,7 +60,7 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { audit } from "../audit.ts";
-import { deleteManageProject } from "../application/manage/exportDelete.js";
+import { deleteManageProject, MANAGE_DELETE_ORDER } from "../application/manage/exportDelete.js";
 
 function db(ctx: RouteContext): Db {
   return ctx.env.DB;
@@ -210,7 +210,9 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
     }
   }
   const counts: DeleteCounts = {
-    manageProjectTables: manageProjectId === undefined ? 0 : 14,
+    /* M-30: العدد من طول قائمة الحذف نفسها (16 اليوم بعد جدولي مواعيد
+     * الدفع) — لا ثابت يدوي يتقادم عند الجدول القادم. */
+    manageProjectTables: manageProjectId === undefined ? 0 : MANAGE_DELETE_ORDER.length,
     sessionsRevoked,
     workspacesTombstoned: 0,
     projectsTombstoned: 0,

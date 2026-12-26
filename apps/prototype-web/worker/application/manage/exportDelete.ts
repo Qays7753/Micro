@@ -26,10 +26,16 @@
 import type postgres from "postgres";
 
 export const MANAGE_EXPORT_FORMAT = "micro-manage-export";
-export const MANAGE_EXPORT_VERSION = 2;
+/* M-30 (أمر حماية البيانات 26/12/2026): جدولا مواعيد الدفع من الترحيل 0040
+ * يدخلان المظروف — والنسخة ترتفع إلى 3: النسخة 2 لم تكن تحملهما، فالخادم
+ * والاستيراد يرفضان المظروف القديم صراحة (نفس عقد M2.13: لا قارئ للقديم
+ * في المسار الجديد). */
+export const MANAGE_EXPORT_VERSION = 3;
 
-/** The §3 tables in the envelope (a stable, documented family order). */
-const MANAGE_DATA_TABLES = [
+/** The §3 tables in the envelope (a stable, documented family order) —
+ * M-30: payment_schedule وpayment_occurrence (0040) أُضيفا آخر القائمة
+ * (ترتيب تسلسل موثّق جديد فوق ترتيب v2 المستقر). */
+export const MANAGE_DATA_TABLES = [
   "box",
   "product",
   "product_component",
@@ -43,6 +49,8 @@ const MANAGE_DATA_TABLES = [
   "reconciliation",
   "reconciliation_box",
   "manage_v2_idempotency",
+  "payment_schedule",
+  "payment_occurrence",
 ] as const;
 
 /** The two append-only guards by name (M2.1's migration). */
@@ -59,8 +67,11 @@ const APPEND_ONLY_TRIGGERS = [
  * mark with FK (operation.box_id/sale_id/balance_line_id/…, sale_line.
  * product_id, balance_line.sale_id, ledger_entry.reverses_entry_id,
  * ledger_posting.ref_id) are plain references with no constraint, so they
- * impose no order. */
-const MANAGE_DELETE_ORDER = [
+ * impose no order. M-30: payment_occurrence أولاً (يشير إلى operation
+ * وpayment_schedule)، وpayment_schedule قبل project — نفس قاعدة الأبناء
+ * قبل الآباء.) */
+export const MANAGE_DELETE_ORDER = [
+  "payment_occurrence",
   "reconciliation_box",
   "ledger_posting",
   "ledger_entry",
@@ -74,6 +85,7 @@ const MANAGE_DELETE_ORDER = [
   "product_component",
   "product",
   "box",
+  "payment_schedule",
   "project",
 ] as const;
 
@@ -97,6 +109,9 @@ export interface ManageExportEnvelope {
   reconciliations: Array<Record<string, unknown>>;
   reconciliationBoxes: Array<Record<string, unknown>>;
   idempotency: Array<Record<string, unknown>>;
+  /* M-30: عائلتا مواعيد الدفع (0040) داخل المظروف. */
+  paymentSchedules: Array<Record<string, unknown>>;
+  paymentOccurrences: Array<Record<string, unknown>>;
 }
 
 /** The envelope's family key per table (camelCase plural). */
@@ -114,6 +129,8 @@ const FAMILY_KEYS: Record<(typeof MANAGE_DATA_TABLES)[number], keyof ManageExpor
   reconciliation: "reconciliations",
   reconciliation_box: "reconciliationBoxes",
   manage_v2_idempotency: "idempotency",
+  payment_schedule: "paymentSchedules",
+  payment_occurrence: "paymentOccurrences",
 };
 
 /** SHA-256 hex of a UTF-8 serialization. */
@@ -222,6 +239,8 @@ export async function exportManageProject(
       reconciliations: families.reconciliation!,
       reconciliationBoxes: families.reconciliation_box!,
       idempotency: families.manage_v2_idempotency!,
+      paymentSchedules: families.payment_schedule!,
+      paymentOccurrences: families.payment_occurrence!,
     } as ManageExportEnvelope;
     return { envelope, digest };
   });
