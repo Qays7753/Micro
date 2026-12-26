@@ -14,6 +14,7 @@
  *   - Removal is not silently reversible (re-adding is an unspecified recovery
  *     semantic — refused honestly, decided by the owner).
  */
+import { vendorStatus } from "../authorization.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   apiGet,
@@ -420,9 +421,13 @@ describe("G01 role lifecycle: supplier removal — «تُخفى إعلاناته
       `/api/market/v2/vendor/listings/${vendor.draftListingId}`,
       { title: "تعديل بعد الإزالة مرفوض" },
     );
-    expect(update.status).toBe(404);
+    /* M-15 (أمر market-part1): 409 vendor_removed صريحة (كان 404 من مسح
+     * المسودة — الرفض الآن قبل الوصول للإعلان لأن الدور مُزال). */
+    expect(update.status).toBe(409);
     const secondRemove = await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
-    expect(secondRemove.status).toBe(200);
+    /* M-15 (أمر market-part1): إزالة ثانية 409 already_removed — كان 200
+     * (لا مؤشر removed يُفحصه — عين ما أصلحه البند). */
+    expect(secondRemove.status).toBe(409);
     const db = await rawDb(worker);
     const oldListings = await db
       .prepare("SELECT status FROM mk_listing WHERE vendor_id = ?")
@@ -713,5 +718,89 @@ describe("G01 role lifecycle: driver removal — «لا يُزال دوره وع
       state: { profile: { displayName: string | null } };
     };
     expect(own.state.profile.displayName).not.toBe("مستخدم سابق");
+  });
+});
+
+describe("M-15 — إزالة دور المورد لا تخلط بين المورد والمشتري", () => {
+  it("بعد الإزالة: المحفوظات وحالة السوق باقية، والحالة removed، والكتابات مرفوضة؛ والعودة بلا إعلانات قديمة", async () => {
+    const vendor = await activeVendorWithListings("m15");
+    const db = await rawDb(worker);
+    const identityId = (
+      await db
+        .prepare("SELECT id FROM network_identity WHERE email = 'rv-m15@example.test'")
+        .first<{ id: string }>()
+    )!.id;
+    /* ما حفظه الشخص كمشترٍ وحالة سوقه — للشخص لا للمورد. */
+    await db
+      .prepare("INSERT INTO mk_saved (identity_id, listing_id, created_at) VALUES (?, ?, 1)")
+      .bind(identityId, vendor.publishedListingId)
+      .run();
+    await db
+      .prepare("INSERT INTO mk_user_market_state (identity_id, safety_ack_at) VALUES (?, 1)")
+      .bind(identityId)
+      .run();
+    const remove = await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
+    expect(remove.status).toBe(200);
+    /* المحفوظات وحالة السوق باقيتان (كانتا تُمسحان مع الدور). */
+    const savedCount = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_saved WHERE identity_id = ?")
+      .bind(identityId)
+      .first<{ n: number }>();
+    expect(Number(savedCount!.n)).toBe(1);
+    const stateCount = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_user_market_state WHERE identity_id = ?")
+      .bind(identityId)
+      .first<{ n: number }>();
+    expect(Number(stateCount!.n)).toBe(1);
+    /* الحالة «مُزال» في الجلسة وremoved_at مضبوط. */
+    const status = await vendorStatus(db, identityId);
+    expect(status?.status).toBe("removed");
+    const vendorRow = await db
+      .prepare("SELECT removed_at FROM mk_vendor WHERE id = ?")
+      .bind(vendor.vendorId)
+      .first<{ removed_at: number | null }>();
+    expect(vendorRow!.removed_at).not.toBeNull();
+    /* كتابات المورد مرفوضة: الإنشاء والإيقاف والإزالة الثانية. */
+    const refusedCreate = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/listings", {});
+    expect(refusedCreate.status).toBe(409);
+    expect(((await refusedCreate.json()) as { error: { code: string } }).error.code).toBe("vendor_removed");
+    const refusedPause = await apiPost(
+      worker,
+      vendor.cookie,
+      `/api/market/v2/vendor/listings/${vendor.publishedListingId}/pause`,
+      {},
+    );
+    expect(refusedPause.status).toBe(409);
+    const secondRemove = await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
+    expect(secondRemove.status).toBe(409);
+    /* العودة: موافقة جديدة تمسح removed_at (دور فعّال بلا إعلانات قديمة —
+     * أول إرسال جديد يفعّله من جديد). */
+    const back = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/profile", {
+      displayName: "مورد عاد",
+      vendorType: "shop",
+      termsAccepted: true,
+    });
+    expect(back.status).toBe(200);
+    const afterBack = await db
+      .prepare("SELECT removed_at FROM mk_vendor WHERE id = ?")
+      .bind(vendor.vendorId)
+      .first<{ removed_at: number | null }>();
+    expect(afterBack!.removed_at).toBeNull();
+    const oldListings = await db
+      .prepare("SELECT status FROM mk_listing WHERE vendor_id = ?")
+      .bind(vendor.vendorId)
+      .all<{ status: string }>();
+    expect(oldListings.results.length).toBeGreaterThanOrEqual(2);
+    for (const row of oldListings.results) {
+      expect(row.status).toBe("deleted");
+    }
+    /* والكتابة تعود بعد الموافقة. */
+    const createdAfter = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/listings", {});
+    expect(createdAfter.status).toBe(201);
+    /* تنظيف أثر البند. */
+    const createdBody = (await createdAfter.json()) as { listing: { id: string } };
+    await db.prepare("DELETE FROM mk_listing WHERE id = ?").bind(createdBody.listing.id).run();
+    await db.prepare("DELETE FROM mk_saved WHERE identity_id = ?").bind(identityId).run();
+    await db.prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(identityId).run();
   });
 });

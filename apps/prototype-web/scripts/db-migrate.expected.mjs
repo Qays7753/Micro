@@ -1,6 +1,6 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ43 الحالية 0001–0043) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ44 الحالية 0001–0044) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
@@ -101,7 +101,7 @@ export const B_COLUMNS = {
   mk_settings: "key value",
   mk_user_location: "area_id city_id identity_id updated_at",
   mk_user_market_state: "identity_id install_invite_state safety_ack_at",
-  mk_vendor: "area_id city_id created_at display_name id identity_id terms_version trust_level updated_at vendor_type verified_doc_type verified_media_id verified_reason verified_status",
+  mk_vendor: "area_id city_id created_at display_name id identity_id removed_at terms_version trust_level updated_at vendor_type verified_doc_type verified_media_id verified_reason verified_status", /* M-15 أمر market-part1 (26/12/2026): +removed_at (ترحيل 0044). */
   mk_vendor_phone: "created_at phone vendor_id verified_at verified_by",
   network_audit_event: "action actor_identity_id created_at id meta_json object_id object_type result",
   network_identity:

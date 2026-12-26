@@ -282,7 +282,9 @@ export async function saveVendorProfile(
   } else {
     await db
       .prepare(
-        "UPDATE mk_vendor SET display_name = ?, vendor_type = ?, terms_version = ?, updated_at = ? WHERE identity_id = ?",
+        /* M-15 (أمر market-part1): العودة — موافقة جديدة على الشروط تمسح
+         * removed_at؛ الإعلانات القديمة لا تعود. */
+        "UPDATE mk_vendor SET display_name = ?, vendor_type = ?, terms_version = ?, removed_at = NULL, updated_at = ? WHERE identity_id = ?",
       )
       .bind(displayName, vendorType, MARKET_TERMS_VERSION, now, identityId)
       .run();

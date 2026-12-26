@@ -63,7 +63,7 @@ export async function requireVendorRow(
 ): Promise<{ id: string; row: VendorProfileRow }> {
   const row = await db(ctx)
     .prepare(
-      "SELECT id, display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at " +
+      "SELECT id, display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at, removed_at " +
         "FROM mk_vendor WHERE identity_id = ?",
     )
     .bind(auth.identityId)
@@ -77,9 +77,16 @@ export async function requireVendorRow(
       verified_reason: string | null;
       trust_level: "new" | "trusted";
       created_at: number;
+      removed_at: number | null;
     }>();
   if (row === null) {
     throw new HttpError(409, "vendor_profile_required", { reason: "complete_vendor_profile_first" });
+  }
+  /* M-15 (أمر market-part1): مورد مُزال الدور — كل كتاباته ممنوعة (إنشاء
+   * وتعديل ونشر وتجديد وإلحاق صور)؛ العودة بملف المورد وموافقة جديدة
+   * (saveVendorProfile بلا requireVendorRow) لا تمر هنا. */
+  if (row.removed_at !== null) {
+    throw new HttpError(409, "vendor_removed", { reason: "vendor_role_removed" });
   }
   return {
     id: row.id,
