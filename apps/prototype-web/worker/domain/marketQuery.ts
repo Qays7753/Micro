@@ -291,8 +291,9 @@ function toCard(row: ListingRow): BrowseListingCard {
   };
 }
 
-/** يهرب محارف البدل في LIKE كي يبقى البحث حرفياً بلا مفاجآت. */
-function likePattern(normalized: string): string {
+/** يهرب محارف البدل في LIKE كي يبقى البحث حرفياً بلا مفاجآت.
+ * سوق-18 (أمر market-part1): صار مشتركاً مع البحث الإداري. */
+export function likePattern(normalized: string): string {
   const escaped = normalized.replace(/[%_\\]/g, "\\$&");
   return `%${escaped}%`;
 }

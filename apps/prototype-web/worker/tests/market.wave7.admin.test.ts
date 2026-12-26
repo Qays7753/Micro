@@ -819,3 +819,44 @@ describe("سوق-21 — قرارات متزامنة ونضارة القرار", 
       .run();
   });
 });
+
+describe("سوق-18 — بحث الإدارة يجد الكلمات العربية", () => {
+  it("«أكياس» و«اكياس» ورقم الإعلان واسم مورد بهمزة/تاء مربوطة — كلها تعيد النتائج", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, " +
+          "contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_w18_search', 'vnd_w7', 'أكياس تغليف شفافة', 'اكياس تغليف شفافه', 1, 'published', 'fixed', '8.000', " +
+          "'kg', '790000222', 'same', ?, ?, ?, ?)",
+      )
+      .bind(NOW - 2 * DAY, NOW - 2 * DAY, NOW - 3 * 3_600_000, NOW - 3 * DAY)
+      .run();
+    const listingNo = Number(
+      (
+        await db
+          .prepare("SELECT listing_no FROM mk_listing WHERE id = 'lst_w18_search'")
+          .first<{ listing_no: number }>()
+      )!.listing_no,
+    );
+    const search = async (q: string): Promise<string[]> => {
+      const response = await apiGet(
+        worker,
+        adminCookie,
+        `/api/admin/market-v2/listings?tab=published&q=${encodeURIComponent(q)}`,
+      );
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { items: { id: string }[] };
+      return body.items.map(item => item.id);
+    };
+    /* بالهمزة وبلاها — التطبيع العربي نفسه للعنوان المنقّح. */
+    expect(await search("أكياس")).toContain("lst_w18_search");
+    expect(await search("اكياس")).toContain("lst_w18_search");
+    /* رقم الإعلان نصاً. */
+    expect(await search(String(listingNo))).toContain("lst_w18_search");
+    /* اسم المورد بالتاء المربوطة يطابق «مؤسسة» بعد التطبيع. */
+    expect(await search("مؤسسه")).toContain("lst_w7_pub1");
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w18_search'").run();
+  });
+});
