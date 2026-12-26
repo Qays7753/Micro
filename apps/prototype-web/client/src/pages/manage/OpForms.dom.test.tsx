@@ -890,6 +890,67 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
   });
 });
 
+describe("#5 (المرحلة 2-ج) — تعديل مستحق/التزام سابق", () => {
+  it("مستحق: يفتح معبأ (الاتجاه والاسم والمبلغ والتاريخ) والحفظ OP-CORRECT بالتغييرات", async () => {
+    searchValue = "?correct=op-prior&from=%2Fmanage%2Factivity%2Fop-prior";
+    operationDetailsApi.mockResolvedValue({
+      ...operationDetails(
+        { kind: "OP-ADD-PRIOR-BALANCE", variant: "to_me", name: "سامي", operationId: "op-prior" },
+        { direction: "to_me", counterpartyName: "سامي", amountFils: 10_000, originOn: "2026-11-10" },
+      ),
+    });
+    render(<AddPriorPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prior-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    expect((screen.getByTestId("manage-prior-name") as HTMLInputElement).value).toBe("سامي");
+    /* سطر التاريخ ظاهر بالتاريخ الأصلي. */
+    expect((screen.getByTestId("manage-prior-date-input") as HTMLInputElement).value).toBe("2026-11-10");
+    /* العنوان باتجاه الأصل (مستحق). */
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.add_prior"])).toBeTruthy();
+    /* تغيير المبلغ والتاريخ ثم الحفظ تصحيحاً. */
+    fireEvent.change(screen.getByTestId("manage-prior-amount"), { target: { value: "15.000" } });
+    fireEvent.change(screen.getByTestId("manage-prior-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-prior",
+        inputs: expect.objectContaining({
+          direction: "to_me",
+          counterpartyName: "سامي",
+          amountFils: 15_000,
+          originOn: "2026-11-15",
+        }),
+      }),
+    );
+    expect(priorApi).not.toHaveBeenCalled();
+  });
+
+  it("التزام: يفتح بعنوانه واتجاهه والحفظ يمرره", async () => {
+    searchValue = "?correct=op-prior2";
+    operationDetailsApi.mockResolvedValue({
+      ...operationDetails(
+        { kind: "OP-ADD-PRIOR-BALANCE", variant: "by_me", name: "محل الأدوات", operationId: "op-prior2" },
+        { direction: "by_me", counterpartyName: "محل الأدوات", amountFils: 8_000, originOn: "2026-11-05" },
+      ),
+    });
+    render(<AddPriorPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prior-amount") as HTMLInputElement).value).toBe("8.000"),
+    );
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.add_prior_payable"])).toBeTruthy();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-prior2",
+        inputs: expect.objectContaining({ direction: "by_me", counterpartyName: "محل الأدوات", amountFils: 8_000 }),
+      }),
+    );
+  });
+});
+
 describe("#12 (المرحلة 2-ج) — تعديل دفعة على طلب مسلّم يعرض P-80", () => {
   it("رفض E-CORRECTION-BREAKS-BALANCES بقائمة الحركات — صف لكل حركة يفتح تفاصيلها و«حسناً» يعيد للنموذج", async () => {
     paramsValue = { saleId: "sale-8" };

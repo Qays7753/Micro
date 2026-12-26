@@ -43,6 +43,7 @@ import { planCollect } from "../../../../src/domain/manage/operations/collect.js
 import { planPay } from "../../../../src/domain/manage/operations/pay.js";
 import { planPrepayment } from "../../../../src/domain/manage/operations/prepayment.js";
 import { planWriteOff } from "../../../../src/domain/manage/operations/writeOff.js";
+import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
 import { planSaleDeliveryCost } from "../../../../src/domain/manage/operations/saleDeliveryCost.js";
 import type { SetupBoxSlot } from "../../../../src/domain/manage/operations/setup.js";
 import type { OperationPlan } from "../../../../src/domain/manage/operations/support.js";
@@ -1113,6 +1114,132 @@ describe("#39 (المرحلة 2-ج) — تعديل تحصيل ناقص مع اخ
       expect((await linesWithOutstanding(sql, ctx.projectId)).find(l => l.id === lineId)?.outstanding).toBe(0);
       expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(10_000);
       expect(await boxBalance(sql, ctx.projectId, "cash")).toBe(10_000);
+      assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+  });
+});
+
+/* ── #5 (المرحلة 2-ج): تصحيح «مستحق/التزام سابق» ──────────────────────── */
+
+describe("#5 (المرحلة 2-ج) — تعديل مستحق/التزام سابق", () => {
+  it("تغيير المبلغ والتاريخ يُحفظ كحركة معدَّلة؛ وبلا لمس التاريخ يبقى originOn الأصلي", async () => {
+    const ctx = await newProject();
+    /* مستحق سابق 10 لسامي بتاريخ 2026-11-10. */
+    const original = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          planAddPriorBalance({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `req-${suffix()}`,
+            today: AMMAN_TODAY,
+            direction: "to_me",
+            counterpartyName: "سامي",
+            amountFils: 10_000,
+            originOn: "2026-11-10",
+          }),
+        ),
+      ),
+      "applied",
+    );
+    /* التعديل بمبلغ وتاريخ جديدين — كما تبنيهما الشاشة. */
+    const corrected = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          correctPlan(ctx, `c1-${suffix()}`, original.operationId, {
+            direction: "to_me",
+            counterpartyName: "سامي",
+            amountFils: 15_000,
+            originOn: "2026-11-15",
+          }),
+        ),
+      ),
+      "applied",
+    );
+    expect(corrected.kind).toBe("OP-ADD-PRIOR-BALANCE");
+    expect(corrected.amountFils).toBe(15_000);
+    expect(corrected.effectiveOn).toBe("2026-11-15");
+    await withSql(async sql => {
+      /* سطر مفتوح واحد بمبلغ 15 بتاريخه الجديد — لا سطر ثانٍ مفتوح
+       * (القديم انعكس إلى صفر). */
+      const openLines = (await linesWithOutstanding(sql, ctx.projectId)).filter(
+        l => l.outstanding > 0 && l.kind === "prior_receivable",
+      );
+      expect(openLines.length).toBe(1);
+      expect(openLines[0]!.outstanding).toBe(15_000);
+      const originOn = (await sql`
+        SELECT l.origin_on::text AS origin_on FROM balance_line l
+        WHERE l.project_id = ${ctx.projectId} AND l.id = ${openLines[0]!.id}`) as Array<{
+        origin_on: string;
+      }>;
+      expect(originOn[0]!.origin_on).toBe("2026-11-15");
+      /* لا حركة فلوس (T38). */
+      expect(await boxBalance(sql, ctx.projectId, "cash")).toBe(0);
+      assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+
+    /* تعديل ثانٍ بلا لمس التاريخ: originOn يبقى تاريخ الأصل (2026-11-15). */
+    const again = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          correctPlan(ctx, `c2-${suffix()}`, corrected.operationId, {
+            direction: "to_me",
+            counterpartyName: "سامي",
+            amountFils: 12_000,
+          }),
+        ),
+      ),
+      "applied",
+    );
+    expect(again.effectiveOn).toBe("2026-11-15");
+    await withSql(async sql => {
+      const openLines = (await linesWithOutstanding(sql, ctx.projectId)).filter(
+        l => l.outstanding > 0 && l.kind === "prior_receivable",
+      );
+      expect(openLines.length).toBe(1);
+      expect(openLines[0]!.outstanding).toBe(12_000);
+      assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+  });
+
+  it("مثله الالتزام السابق (by_me)", async () => {
+    const ctx = await newProject();
+    const original = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          planAddPriorBalance({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `req-${suffix()}`,
+            today: AMMAN_TODAY,
+            direction: "by_me",
+            counterpartyName: "محل الأدوات",
+            amountFils: 8_000,
+            originOn: "2026-11-05",
+          }),
+        ),
+      ),
+      "applied",
+    );
+    const corrected = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          correctPlan(ctx, `c1-${suffix()}`, original.operationId, {
+            direction: "by_me",
+            counterpartyName: "محل الأدوات",
+            amountFils: 9_000,
+          }),
+        ),
+      ),
+      "applied",
+    );
+    expect(corrected.effectiveOn).toBe("2026-11-05");
+    await withSql(async sql => {
+      const openLines = (await linesWithOutstanding(sql, ctx.projectId)).filter(
+        l => l.outstanding > 0 && l.kind === "prior_payable",
+      );
+      expect(openLines.length).toBe(1);
+      expect(openLines[0]!.outstanding).toBe(9_000);
       assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
     });
   });

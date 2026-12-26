@@ -5,6 +5,10 @@
  * (الافتراضي اليوم، لا مستقبل) + جملة «لا يؤثر على ربح الفترة».
  *
  * ورقة عمق كاملة. العنوان = نص الزر الذي فتحها (?direction=).
+ *
+ * #5 (المرحلة 2-ج): وضع التصحيح (?correct=) — الاتجاه والاسم والمبلغ
+ * وتاريخ النشوء من الحركة الأصلية، وسطر التاريخ ظاهر، والحفظ OP-CORRECT
+ * (originOn يبقى الأصلي ما لم يغيّره المستخدم — يحقنه الخادم).
  */
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
@@ -12,13 +16,21 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { NameField } from "@/components/manage/NameField";
 import { DateLine } from "@/components/manage/opFormParts";
+import {
+  CorrectionRefusedView,
+  blockingOperationsOf,
+  type BlockingOperation,
+} from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
-import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   addPriorBalance,
+  correctOperation,
   fetchNameSuggestions,
+  fetchOperationDetails,
   isNetworkFailure,
   type ManageWriteOutcome,
+  type OperationVersion,
 } from "@/application/manage/api";
 
 /** ن2 (المرحلة 2-أ): تركيز الحقل الناقص وتمرير الشاشة إليه — الرسالة عند
@@ -32,7 +44,14 @@ function focusMissingField(testId: string): void {
 export default function AddPriorPage() {
   const [, navigate] = useLocation();
   const search = useSearch();
-  const direction = new URLSearchParams(search).get("direction") === "by_me" ? "by_me" : "to_me";
+  const params = new URLSearchParams(search);
+  const [direction, setDirection] = useState<"to_me" | "by_me">(
+    params.get("direction") === "by_me" ? "by_me" : "to_me",
+  );
+  const correctId = params.get("correct");
+  /* #5 (المرحلة 2-ج): وضع التصحيح — الحركة الأصلية تعبّئ الحقول. */
+  const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
+  const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const [name, setName] = useState("");
   /* C-05/R-14 (تدقيق H2): الأسماء السابقة — قراءة واحدة عند الفتح. */
   const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
@@ -55,6 +74,50 @@ export default function AddPriorPage() {
       .catch(() => undefined);
   }, []);
 
+  /* #5 (المرحلة 2-ج): وضع التصحيح — الاتجاه والاسم والمبلغ وتاريخ النشوء
+   * من الحركة الأصلية (inputs المحفوظة، واحتياط أعمدة العرض للصفوف
+   * القديمة)؛ سطر التاريخ ظاهر دائماً كما في النموذج الجديد. */
+  useEffect(() => {
+    if (correctId === null) return;
+    let cancelled = false;
+    fetchOperationDetails(correctId)
+      .then(details => {
+        if (cancelled) return;
+        setCorrectOriginal(details);
+        const originalDirection = details.variant === "by_me" ? "by_me" : "to_me";
+        setDirection(originalDirection);
+        const inputs = details.inputs;
+        if (inputs !== null) {
+          if (inputs.direction === "to_me" || inputs.direction === "by_me") {
+            setDirection(inputs.direction);
+          }
+          if (typeof inputs.counterpartyName === "string" && inputs.counterpartyName.length > 0) {
+            setName(inputs.counterpartyName);
+          } else if (details.name !== null) {
+            setName(details.name);
+          }
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setAmountText(jodInputText(inputs.amountFils));
+          }
+          if (typeof inputs.originOn === "string" && inputs.originOn.length > 0) {
+            setDateText(inputs.originOn);
+          } else {
+            setDateText(details.effectiveOn);
+          }
+        } else {
+          if (details.name !== null) setName(details.name);
+          if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          setDateText(details.effectiveOn);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [correctId]);
+
   async function onSave(): Promise<void> {
     /* التحقق المحلي: الاسم إلزامي والمبلغ صالح والتاريخ قانوني (الخادم
      * يعيد التحقق من كل شيء — هذا عرض الأخطاء تحت الحقول C-08). */
@@ -76,6 +139,23 @@ export default function AddPriorPage() {
     setSaving(true);
     setFormError(null);
     try {
+      /* #5 (المرحلة 2-ج): وضع التصحيح — الحفظ OP-CORRECT (originOn يبقى
+       * الأصلي ما لم يغيّره المستخدم؛ الخادم يحقن تاريخ الأصل). */
+      if (correctId !== null && correctOriginal !== null) {
+        const outcome: ManageWriteOutcome = await correctOperation({
+          requestId: requestId.current,
+          operationId: correctId,
+          inputs: {
+            direction,
+            counterpartyName: name.trim(),
+            amountFils: fils,
+            ...(originOn === undefined ? {} : { originOn }),
+          },
+        });
+        /* #50: بعد التعديل تظهر العملية الجديدة غير ملغاة (replace). */
+        navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
+        return;
+      }
       const outcome: ManageWriteOutcome = await addPriorBalance({
         requestId: requestId.current,
         direction,
@@ -92,9 +172,25 @@ export default function AddPriorPage() {
         setFormError(t("E-OFFLINE"));
       } else {
         setFormError(manageErrorText(error));
+        /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 المشترك. */
+        const blocked = blockingOperationsOf(error);
+        if (blocked !== null) setRefused(blocked);
       }
     }
     setSaving(false);
+  }
+
+  /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
+  if (refused !== null) {
+    return (
+      <CorrectionRefusedView
+        title={title}
+        operations={refused}
+        testId="manage-prior"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
+    );
   }
 
   /* ن2 (المرحلة 2-أ): الزر لا يُعطَّل لنقص حقل — الفحص داخل الحفظ

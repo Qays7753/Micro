@@ -367,6 +367,12 @@ function subInputsOf(
   if (original.kind === "OP-WRITE-OFF") {
     subInputs.originalEffectiveOn = original.effectiveOn;
   }
+  /* #5 (المرحلة 2-ج): تصحيح «مستحق/التزام سابق» — تاريخ النشوء يبقى
+   * الأصلي ما لم يغيّره المستخدم (originOn الأصل = effectiveOn الحركة
+   * نفسها في هذا النوع، فلا سطر مفتوح ثانٍ ولا تاريخ يعود لليوم). */
+  if (original.kind === "OP-ADD-PRIOR-BALANCE") {
+    subInputs.originOn = inputs.originOn ?? original.effectiveOn;
+  }
   return subInputs;
 }
 
