@@ -726,3 +726,47 @@ describe("الموجة 7 — الخطوة 4: 320 بلا تمرير أفقي (ف�
     expect(block).toContain("height: 56px;");
   });
 });
+
+describe("سوق-22 — معاينة الإدارة الكاملة بلا رموز إنجليزية", () => {
+  it("الوحدة والتوفر والدفع والتوصيل والساعات والخيارات والخصائص كلها ظاهرة بالعربية، والسعر «يبدأ من» أقل شريحة", async () => {
+    mockAdminEndpoints({
+      detail: detailDto({
+        listing: listingDto({
+          unitId: "carton",
+          priceMode: "tiered",
+          price: null,
+          tiers: [
+            { fromQty: "10", unitPrice: "2.500" },
+            { fromQty: "50", unitPrice: "1.750" },
+          ],
+          availability: "available",
+          paymentMethods: ["cash", "deferred"],
+          deliveryMode: "deliver",
+          deliverCities: [{ id: 1, name: "عمان" }],
+          contactHours: { always: false, days: ["الأحد", "الإثنين"], from: "09:00", to: "17:00" },
+          options: [{ id: "o1", name: "كرتون مقوى", price: "2.000", minQty: "10", availability: "available" }],
+          properties: [{ name: "المادة", value: "كرتون" }],
+        }),
+      }),
+    });
+    render(<AdminMarketPage />);
+    fireEvent.click(await screen.findByTestId("admin-market-card"));
+    const preview = await screen.findByTestId("admin-market-preview");
+    /* الوحدة بصيغتها العربية لا الرمز الإنجليزي الخام. */
+    expect(preview.textContent).toContain("كرتون");
+    expect(preview.textContent).not.toContain("carton");
+    /* حسب الكمية: «يبدأ من» أقل شريحة — لا «السعر عند التواصل». */
+    expect(preview.textContent).toContain("يبدأ من");
+    expect(preview.textContent).toContain("1.750");
+    expect(preview.textContent).not.toContain("السعر عند التواصل");
+    /* كل قسم جديد ظاهر بمفتاح عربي. */
+    expect(screen.getByTestId("admin-market-preview-availability").textContent).toBe("متوفر");
+    expect(screen.getByTestId("admin-market-preview-payment").textContent).toBe("نقداً، آجل");
+    expect(screen.getByTestId("admin-market-preview-delivery").textContent).toContain("عمان");
+    expect(screen.getByTestId("admin-market-preview-hours").textContent).toContain("09:00");
+    expect(screen.getByTestId("admin-market-preview-options").textContent).toContain("كرتون مقوى");
+    expect(screen.getByTestId("admin-market-preview-properties").textContent).toContain("المادة");
+    /* لا رمز إنجليزي خام في أي مكان (توفر الإعلان والخيار مترجمان). */
+    expect(preview.textContent).not.toContain("available");
+  });
+});

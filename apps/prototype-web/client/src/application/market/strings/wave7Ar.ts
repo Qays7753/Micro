@@ -21,6 +21,11 @@ export const MK_WAVE7_STRINGS_AR = {
   "mk.adm.retry": "حاول مرة أخرى",
   "mk.adm.empty": "لا شيء هنا بعد.",
   "mk.adm.done": "تم",
+  // ─── سوق-22 (أمر market-part1): أقسام المعاينة الناقصة ───
+  "mk.adm.pay_label": "الدفع",
+  "mk.adm.delivery_label": "التوصيل",
+  "mk.adm.hours_label": "ساعات التواصل",
+  "mk.adm.hours_range": "{الأيام} · {من}–{إلى}",
   "mk.adm.changed": "تغيّر الإعلان، راجعه من جديد.",
   "mk.adm.stale": "هذا العنصر لم يعد ينتظر قراراً.",
   // ─── «بانتظارك»: عدّادات السوق الثلاثة (GET /queue) ───
