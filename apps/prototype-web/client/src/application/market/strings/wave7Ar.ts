@@ -75,6 +75,9 @@ export const MK_WAVE7_STRINGS_AR = {
   "mk.adm.report_subject": "البلاغ",
   "mk.adm.report_details": "تفاصيل المبلّغ المكتوبة",
   "mk.adm.reporter": "المبلّغ",
+  // ─── سوق-20 (أمر market-part1): البلاغ الآلي ───
+  "mk.adm.report_auto": "بلاغ تلقائي",
+  "mk.adm.report_auto_line": "بلاغ تلقائي: {النص}",
   "mk.adm.report_open": "مفتوح",
   "mk.adm.report_decided_action": "اتُّخذ إجراء",
   "mk.adm.report_decided_none": "لم نجد مخالفة",

@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/application/network";
-import { t } from "@/application/market/strings";
+import { t, tf } from "@/application/market/strings";
 import {
   fetchAdminReportDetail,
   fetchAdminReports,
@@ -182,12 +182,20 @@ function AdminReportDecision({ reportId, onDecided }: { reportId: number; onDeci
       ) : null}
       <p className="admin-market-report__reporter">
         <span className="admin-market-report__label">{t("mk.adm.reporter")}</span>{" "}
-        <a
-          href={`/admin/people/${encodeURIComponent(detail.reporterIdentityId)}`}
-          data-testid="admin-market-reporter-link"
-        >
-          {detail.reporterEmail}
-        </a>
+        {detail.reporterIdentityId !== null ? (
+          <a
+            href={`/admin/people/${encodeURIComponent(detail.reporterIdentityId)}`}
+            data-testid="admin-market-reporter-link"
+          >
+            {detail.reporterEmail}
+          </a>
+        ) : (
+          /* سوق-20 (أمر market-part1): البلاغ الآلي بلا مبلّغ — «بلاغ تلقائي:
+           * {التفاصيل}» مكان الاسم والرابط. */
+          <span data-testid="admin-market-reporter-auto">
+            {tf("mk.adm.report_auto_line", { النص: detail.details ?? t("mk.adm.report_auto") })}
+          </span>
+        )}
       </p>
       {failed !== null ? (
         <Notice tone="error" data-testid="admin-market-report-error">

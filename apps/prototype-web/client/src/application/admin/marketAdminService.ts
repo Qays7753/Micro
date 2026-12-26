@@ -101,8 +101,9 @@ export interface AdminReportRow {
   listingTitle: string;
   listingNo: number;
   listingStatus: string;
-  reporterIdentityId: string;
-  reporterEmail: string;
+  /** سوق-20: null للبلاغ الآلي (بلا مبلّغ). */
+  reporterIdentityId: string | null;
+  reporterEmail: string | null;
   createdAt: number;
   status: string;
 }

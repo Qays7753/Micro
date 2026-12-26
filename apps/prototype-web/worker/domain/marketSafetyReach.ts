@@ -101,4 +101,38 @@ export async function submitReachability(
     )
     .bind(identityId, listingId, day, submission.answer, submission.reason)
     .run();
+  /* سوق-20 (أمر market-part1): «الرقم غير صحيح» من ثلاثة حسابات مختلفة
+   * يفتح بلاغاً آلياً واحداً — العدّ منذ آخر بلاغ آلي مغلق لهذا الإعلان
+   * (بلا واحد = كل التاريخ)، والفهرس الفريد الجزئي (الإعلان للبلاغ الآلي
+   * المفتوح) + ON CONFLICT DO NOTHING يمنع الثاني: الحساب الرابع لا يفتح
+   * بلاغاً آخر ما دام الأول مفتوحاً، وبعد إغلاقه تُعاد الدورة. */
+  if (submission.reason === "wrong_number") {
+    const lastClosed = await db
+      .prepare(
+        "SELECT MAX(decided_at) AS last_closed_at FROM mk_report " +
+          "WHERE listing_id = ? AND source = 'auto' AND status <> 'open'",
+      )
+      .bind(listingId)
+      .first<{ last_closed_at: number | null }>();
+    const sinceDay =
+      lastClosed === null || lastClosed.last_closed_at === null
+        ? "1970-01-01"
+        : ammanDateString(Number(lastClosed.last_closed_at));
+    const distinctRow = await db
+      .prepare(
+        "SELECT COUNT(DISTINCT identity_id)::int AS n FROM mk_reachability " +
+          "WHERE listing_id = ? AND reason = 'wrong_number' AND day >= ?::date",
+      )
+      .bind(listingId, sinceDay)
+      .first<{ n: number }>();
+    if (Number(distinctRow?.n ?? 0) >= 3) {
+      await db
+        .prepare(
+          "INSERT INTO mk_report (reporter_identity_id, listing_id, reason, details, source) " +
+            "VALUES (NULL, ?, 'phone_dead', ?, 'auto') ON CONFLICT DO NOTHING",
+        )
+        .bind(listingId, `${Number(distinctRow!.n)} مستخدمين قالوا إن الرقم غير صحيح`)
+        .run();
+    }
+  }
 }

@@ -587,3 +587,88 @@ describe("الموجة 7 — الخطوة 4: حماية نقاط التبويب�
     expect(categoryCreate.status).toBe(403);
   });
 });
+
+describe("سوق-20 — البلاغ الآلي للرقم غير الصحيح", () => {
+  it("ثلاثة حسابات مختلفة تفتح بلاغاً آلياً واحداً، والرابع لا يفتح ثانياً ما دام مفتوحاً", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, " +
+          "contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_w20_auto', 'vnd_w7t', 'بلاغ آلي تجربة', 'بلاغ آلي تجربة', 1, 'published', 'fixed', '7.000', 'kg', " +
+          "'790000222', 'same', ?, ?, ?, ?)",
+      )
+      .bind(NOW - 2 * 86_400_000, NOW - 2 * 86_400_000, NOW - 3 * 3_600_000, NOW - 5 * 86_400_000)
+      .run();
+    const cookies: string[] = [];
+    for (let index = 1; index <= 4; index += 1) {
+      cookies.push(
+        (await signInAs(worker, { sub: `w20-u${index}`, email: `w20-u${index}@example.test` })).cookieHeader,
+      );
+    }
+    /* ثلاثة حسابات مختلفة تجيب «رقم خاطئ» — البلاغ الآلي يفتح عند الثالثة. */
+    for (const cookie of cookies.slice(0, 2)) {
+      const answer = await apiPost(
+        worker,
+        cookie,
+        "/api/market/v2/listing/lst_w20_auto/reachability",
+        { answer: "no", reason: "wrong_number" },
+      );
+      expect(answer.status).toBe(200);
+      /* لم تكتمل الثلاثة بعد — لا بلاغ. */
+      const soFar = await db
+        .prepare("SELECT COUNT(*)::int AS n FROM mk_report WHERE listing_id = 'lst_w20_auto'")
+        .first<{ n: number }>();
+      expect(Number(soFar!.n)).toBe(0);
+    }
+    const third = await apiPost(worker, cookies[2], "/api/market/v2/listing/lst_w20_auto/reachability", {
+      answer: "no",
+      reason: "wrong_number",
+    });
+    expect(third.status).toBe(200);
+    const reports = await db
+      .prepare(
+        "SELECT id, reason, source, reporter_identity_id, details, status FROM mk_report WHERE listing_id = 'lst_w20_auto'",
+      )
+      .all<{
+        id: number;
+        reason: string;
+        source: string;
+        reporter_identity_id: string | null;
+        details: string | null;
+        status: string;
+      }>();
+    expect(reports.results).toHaveLength(1);
+    expect(reports.results[0]).toMatchObject({
+      reason: "phone_dead",
+      source: "auto",
+      reporter_identity_id: null,
+      status: "open",
+    });
+    expect(reports.results[0]!.details).toContain("مستخدمين قالوا إن الرقم غير صحيح");
+
+    /* الحساب الرابع: لا بلاغ ثانياً ما دام الأول مفتوحاً (الفهرس الفريد الجزئي). */
+    const fourth = await apiPost(worker, cookies[3], "/api/market/v2/listing/lst_w20_auto/reachability", {
+      answer: "no",
+      reason: "wrong_number",
+    });
+    expect(fourth.status).toBe(200);
+    const afterFourth = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_report WHERE listing_id = 'lst_w20_auto'")
+      .first<{ n: number }>();
+    expect(Number(afterFourth!.n)).toBe(1);
+
+    /* قائمة بلاغات الإدارة تعيده بلا مبلّغ (null). */
+    const list = (await (
+      await apiGet(worker, adminCookie, "/api/admin/market-v2/reports")
+    ).json()) as { items: { listingId: string; reporterIdentityId: string | null }[] };
+    const mine = list.items.filter(item => item.listingId === "lst_w20_auto");
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.reporterIdentityId).toBeNull();
+
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_reachability WHERE listing_id = 'lst_w20_auto'").run();
+    await db.prepare("DELETE FROM mk_report WHERE listing_id = 'lst_w20_auto'").run();
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w20_auto'").run();
+  });
+});

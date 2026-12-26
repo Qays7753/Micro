@@ -46,7 +46,8 @@ export async function notifyReportResult(
     )
     .bind(input.reportId)
     .first<{
-      reporter_identity_id: string;
+      /* سوق-20 (أمر market-part1): البلاغ الآلي بلا مبلّغ — لا تنبيه له. */
+      reporter_identity_id: string | null;
       listing_id: string;
       notified_at: number | null;
       listing_no: number | null;
@@ -58,6 +59,11 @@ export async function notifyReportResult(
     /* سبق إبلاغ هذا البلاغ — لا تكرار (idempotent على المكالمتين). */
     return { notified: false };
   }
+    if (report.reporter_identity_id === null) {
+      /* سوق-20: بلاغ آلي بلا مبلّغ — لا تنبيه، وnotified_at يُضبط كالمعتاد. */
+      await db.prepare("UPDATE mk_report SET notified_at = ? WHERE id = ?").bind(now, input.reportId).run();
+      return { notified: false };
+    }
   const inserted = await insertMarketNotification(
     db,
     {

@@ -77,7 +77,9 @@ export const MK_WAVE7_STRING_KEYS = [
   // ─── تبويب البلاغات ───
   "mk.adm.report_subject", // «البلاغ» — عنوان الشاشة
   "mk.adm.report_details", // «تفاصيل المبلّغ المكتوبة»
-  "mk.adm.reporter", // «المبلّغ» — بحسابه (رابط صفحة الشخص في الإدارة)
+  "mk.adm.reporter",
+  "mk.adm.report_auto", // «بلاغ تلقائي» — سوق-20: البلاغ الآلي بلا مبلّغ
+  "mk.adm.report_auto_line", // «بلاغ تلقائي: {النص}» — سوق-20 // «المبلّغ» — بحسابه (رابط صفحة الشخص في الإدارة)
   "mk.adm.report_open", // «مفتوح»
   "mk.adm.report_decided_action", // «اتُّخذ إجراء» — حالة القرار
   "mk.adm.report_decided_none", // «لم نجد مخالفة» — حالة القرار
