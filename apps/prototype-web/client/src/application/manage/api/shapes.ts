@@ -344,6 +344,50 @@ export interface PaymentDatesResponse {
   }>;
 }
 
+/** «راجع فلوسك» (أمر المنطق 22/12 — الجزء 4، §3): الخطوات الخمس بحسب ما
+ *  هو مفتوح — المداخل الثلاثة (البطاقة وتذكير R-8 وبطاقة العودة) تفتح
+ *  القراءة نفسها؛ لا محرك جديد ولا نوع قيد جديد. */
+export interface ReviewMoneyResponse {
+  today: string;
+  lastReviewOn: string | null;
+  openAbsence: { startedOn: string; endedOn: string; daysSinceLastRecord: number } | null;
+  overdueOrders: {
+    shown: boolean;
+    count: number;
+    orders: Array<{
+      saleId: string;
+      customerName: string | null;
+      firstLineDescription: string;
+      plannedDeliveryOn: string;
+    }>;
+  };
+  overduePayments: {
+    shown: boolean;
+    count: number;
+    rows: PaymentDatesRow[];
+    scheduleGroups: PaymentDatesResponse["overdueScheduleGroups"];
+  };
+  openDebts: {
+    shown: boolean;
+    count: number;
+    debts: Array<{
+      lineId: string;
+      direction: "to_me" | "by_me";
+      kind: string;
+      counterpartyName: string | null;
+      outstandingFils: number;
+      outstandingText: string;
+      originOn: string;
+    }>;
+  };
+  countCash: {
+    shown: true;
+    boxes: Array<{ boxId: string; kind: string; recordedFils: number | null; recordedText: string | null }>;
+  };
+  /** الخطوة 5 وقتية: تظهر في مسار العدّ إن بقي فرق (fetchReconcileDiff القائم). */
+  diff: { runtime: true };
+}
+
 /** PS-11: «موعداً مفتوحاً مقترحاً» — دفعة مفتوحة بالتصنيف نفسه خلال
  *  10 أيام؛ خيار غير محدد في النموذج ولا إغلاق تلقائي. */
 export interface ExpenseOccurrenceSuggestion {

@@ -22,6 +22,7 @@ import {
   updatePaymentSchedule,
 } from "../application/manage/paymentSchedules.js";
 import { readExpenseOccurrenceSuggestion, readPaymentDates } from "../application/manage/paymentDatesRead.js";
+import { readReviewMoney } from "../application/manage/reviewMoneyRead.js";
 import { jsonResponse, projectRead, projectWrite, toHttpError } from "./manageV2Shared.ts";
 
 export function registerManageV2PaymentRoutes(router: ApiRouter): void {
@@ -143,6 +144,17 @@ export function registerManageV2PaymentRoutes(router: ApiRouter): void {
     authedRoute(async (ctx, auth) => {
       const { sql, projectId } = await projectRead(ctx, auth);
       return jsonResponse(await readPaymentDates(sql, projectId, ammanDateString(Date.now())));
+    }),
+  );
+
+  // أمر «راجع فلوسك» — الجزء 4 (§3): الخطوات الخمس بحسب ما هو مفتوح —
+  // المداخل الثلاثة (زر البطاقة وتذكير R-8 وبطاقة العودة) تفتح هذه القراءة
+  // نفسها؛ لا محرك جديد ولا نوع قيد جديد.
+  router.get(
+    "api/manage-v2/review-money",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId } = await projectRead(ctx, auth);
+      return jsonResponse(await readReviewMoney(sql, projectId, ammanDateString(Date.now())));
     }),
   );
 

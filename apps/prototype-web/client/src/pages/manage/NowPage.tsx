@@ -116,7 +116,11 @@ export default function NowPage() {
   const activeBoxes = figures.boxes.filter(box => box.status === "active");
   const negativeKnown = activeBoxes.some(box => box.openingStatus === "known" && (box.balanceFils ?? 0) < 0);
   const unknownBalance = figures.flags.unknownBalance;
-  const showReminder = state.data.log.due && !negativeKnown && !reminderDismissedThisSession;
+  /* أمر منطق «الطلبات» — الجزء 4 (مواصفة المراجعة §3.3، فرق D-17 المسجَّل):
+   * عند ظهور بطاقة العودة يختفي تذكير R-8 — الحالتان تفتحان «راجع فلوسك»
+   * نفسها، فلا يتنافسا على الانتباه. */
+  const showReminder =
+    state.data.log.due && !negativeKnown && !reminderDismissedThisSession && project.openAbsence === null;
 
   /* G-06: طلبات اليوم والغد — غير المسلَّم وغير الملغى بتاريخ التخطيط، بغض
    * النظر عن المتتبّع؛ التجميع مقارنة نص تاريخ الخادم (لا حساب مالي). */
