@@ -122,8 +122,15 @@ export default function FinancePage() {
   const { flags } = figures;
   const newUser = flags.newUser;
   /* «فترة بدون بيانات»: البطاقات 3–7 تُنشل — لا مبيعات ولا مصاريف ولا
-   * ربح في الفترة (قراءة موثقة للفراغ). */
-  const periodEmpty = figures.sales.fils === 0 && figures.expenses.fils === 0 && figures.netProfit.fils === 0;
+   * ربح ولا سحب شخصي ولا إيداع في الفترة (قراءة موثقة للفراغ).
+   * #25 (المرحلة 2-ج): السحب والإيداع ليسا مصاريف ولا يغيران الربح —
+   * فترتهما لم تعد «بلا بيانات» (P-30: السحب بطاقة قائمة بذاتها). */
+  const periodEmpty =
+    figures.sales.fils === 0 &&
+    figures.expenses.fils === 0 &&
+    figures.netProfit.fils === 0 &&
+    figures.personalWithdrawals.fils === 0 &&
+    figures.ownerDeposits.fils === 0;
   const unknownBalance = flags.unknownBalance;
   const twoBoxes = figures.boxes.filter(box => box.status === "active").length > 1;
   const materials = figures.expensesByCategory.find(c => c.category === "materials_packaging");
