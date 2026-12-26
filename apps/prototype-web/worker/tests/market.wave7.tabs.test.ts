@@ -672,3 +672,86 @@ describe("سوق-20 — البلاغ الآلي للرقم غير الصحيح",
     await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w20_auto'").run();
   });
 });
+
+describe("سوق-19 — تعديل خصائص قسم", () => {
+  it("حفظ بلا تغيير ينجح والروابط باقية بالمعرّفات نفسها، وحذف قيمة عليها إعلانات 409 بعددها، والجديدة تضاف", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, is_active, sort) VALUES " +
+          "(990, NULL, 'قسم تجربة سوق-19', NULL, NULL, 'product', true, 99)",
+      )
+      .run();
+    await db
+      .prepare("INSERT INTO mk_property (id, category_id, name, sort) VALUES (901, 990, 'المادة', 1)")
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (911, 901, 'كرتون', 1), (912, 901, 'بلاستيك', 2)",
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, " +
+          "contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_w19_prop', 'vnd_w7t', 'إعلان بخاصية', 'إعلان بخاصية', 1, 'published', 'fixed', '5.000', 'kg', " +
+          "'790000222', 'same', ?, ?, ?, ?)",
+      )
+      .bind(Date.now() - 86_400_000, Date.now() - 86_400_000, Date.now() - 3_600_000, Date.now() - 86_400_000)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing_property_value (listing_id, property_value_id) VALUES ('lst_w19_prop', 911)",
+      )
+      .run();
+
+    /* حفظ بلا تغيير ينجح — والمعرّفات نفسها (كان يحذفها ويعيد بمعرّفات جديدة فيفشل القيد 500). */
+    const unchanged = await apiPatch(worker, adminCookie, "/api/admin/market-v2/properties/901", {
+      name: "المادة",
+      values: ["كرتون", "بلاستيك"],
+    });
+    expect(unchanged.status).toBe(200);
+    const afterSave = await db
+      .prepare("SELECT id, sort FROM mk_property_value WHERE property_id = 901 ORDER BY sort ASC")
+      .all<{ id: number; sort: number }>();
+    expect(afterSave.results.map(entry => Number(entry.id)).sort((a, b) => a - b)).toEqual([911, 912]);
+    /* الرابط باقٍ بالمعرّف نفسه. */
+    const link = await db
+      .prepare(
+        "SELECT property_value_id FROM mk_listing_property_value WHERE listing_id = 'lst_w19_prop'",
+      )
+      .all<{ property_value_id: number }>();
+    expect(link.results.map(entry => Number(entry.property_value_id))).toEqual([911]);
+
+    /* حذف قيمة عليها إعلانات ← 409 property_value_in_use بعددها. */
+    const refused = await apiPatch(worker, adminCookie, "/api/admin/market-v2/properties/901", {
+      name: "المادة",
+      values: ["بلاستيك"],
+    });
+    expect(refused.status).toBe(409);
+    expect(
+      ((await refused.json()) as { error: { details: { code: string; count: number } } }).error.details,
+    ).toMatchObject({ code: "property_value_in_use", count: 1 });
+
+    /* إضافة قيمة جديدة تضاف، والقديمتان تحتفظان بمعرّفيهما وsort يُحدَّث. */
+    const extended = await apiPatch(worker, adminCookie, "/api/admin/market-v2/properties/901", {
+      name: "المادة",
+      values: ["كرتون", "بلاستيك", "معدن"],
+    });
+    expect(extended.status).toBe(200);
+    const rows = await db
+      .prepare("SELECT id, value, sort FROM mk_property_value WHERE property_id = 901 ORDER BY sort ASC")
+      .all<{ id: number; value: string; sort: number }>();
+    expect(rows.results.map(entry => entry.value)).toEqual(["كرتون", "بلاستيك", "معدن"]);
+    expect(rows.results[0]).toMatchObject({ id: 911, sort: 1 });
+    expect(rows.results[1]).toMatchObject({ id: 912, sort: 2 });
+    expect(rows.results[2]!.id).toBeGreaterThan(912);
+
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing_property_value WHERE listing_id = 'lst_w19_prop'").run();
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w19_prop'").run();
+    await db.prepare("DELETE FROM mk_property_value WHERE property_id = 901").run();
+    await db.prepare("DELETE FROM mk_property WHERE id = 901").run();
+    await db.prepare("DELETE FROM mk_category WHERE id = 990").run();
+  });
+});
