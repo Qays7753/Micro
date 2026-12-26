@@ -249,6 +249,7 @@ function correctionDetails(inputs: Record<string, unknown> | null) {
     variant: null,
     createdAtText: "20/12/2026 12:00",
     inputs,
+    returnedFromRemainderFils: null,
     previousVersions: [],
   };
 }

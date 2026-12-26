@@ -194,7 +194,9 @@ function singleRow(
   };
 }
 
-function version(overrides: Partial<OperationVersion> = {}): OperationVersion {
+function version(
+  overrides: Partial<OperationVersion> = {},
+): OperationVersion & { returnedFromRemainderFils: number | null } {
   return {
     operationId: "op-1",
     kind: "OP-EXPENSE",
@@ -215,6 +217,8 @@ function version(overrides: Partial<OperationVersion> = {}): OperationVersion {
     /* #37 (المرحلة 2-أ): مدخلات العملية الأصلية — تفاصيل العرض لا
      * تستعملها هنا. */
     inputs: null,
+    /* #12 (المرحلة 2-ج): حقل تفاصيل الحركة الموسع (ما خصه المرتجع). */
+    returnedFromRemainderFils: null,
     ...overrides,
   };
 }

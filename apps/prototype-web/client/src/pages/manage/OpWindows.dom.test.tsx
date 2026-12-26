@@ -661,6 +661,7 @@ describe("#29 (المرحلة 2-ج) — تعديل الشطب: سطر التار
       variant: null,
       createdAtText: "10/11/2026 12:00",
       inputs: { amountFils: 5_000, effectiveOn: "2026-11-10" },
+      returnedFromRemainderFils: null,
       previousVersions: [],
     });
     render(<OpWriteOffPage />);

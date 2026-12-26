@@ -84,7 +84,7 @@ const boxAddApi = vi.mocked(api.addManageBox);
 function operationDetails(
   overrides: Partial<OperationVersion> = {},
   inputs: Record<string, unknown> | null = null,
-): OperationVersion & { previousVersions: OperationVersion[] } {
+): OperationVersion & { previousVersions: OperationVersion[]; returnedFromRemainderFils: number | null } {
   return {
     operationId: "op-correct",
     kind: "OP-EXPENSE",
@@ -103,6 +103,7 @@ function operationDetails(
     variant: null,
     createdAtText: "20/12/2026 10:00",
     inputs,
+    returnedFromRemainderFils: null,
     ...overrides,
     previousVersions: [],
   };

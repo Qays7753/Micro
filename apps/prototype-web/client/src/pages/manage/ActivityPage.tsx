@@ -169,9 +169,6 @@ export default function ActivityPage() {
       </div>
     );
   }
-  /* #13 (المرحلة 2-ج): إعادة البحث بعد أول تحميل — الحالة الجاهزة القديمة
-   * باقية (الحقل والفلاتر والنتائج السابقة) حتى يصل الرد الجديد؛ لا
-   * تُعاد الشاشة إلى loading فتفقد الحقل والتركيز. */
   if (state.phase === "error") {
     return (
       <div className="micro-manage-page">
@@ -183,6 +180,13 @@ export default function ActivityPage() {
         </Button>
       </div>
     );
+  }
+  /* #13 (المرحلة 2-ج): إعادة البحث بعد أول تحميل — الحالة الجاهزة القديمة
+   * باقية (الحقل والفلاتر والنتائج السابقة) حتى يصل الرد الجديد؛ لا
+   * تُعاد الشاشة إلى loading فتفقد الحقل والتركيز. (loading بعد أول
+   * تحميل لا يقع أبداً — load لا يعيد loading إلا قبل أول نجاح.) */
+  if (state.phase !== "ready") {
+    return null;
   }
 
   const hasSearch = filters.search.trim().length > 0;
