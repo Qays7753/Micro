@@ -24,6 +24,7 @@
 import { audit } from "../audit.ts";
 import { nowMs } from "../clock.ts";
 import type { Db } from "../db/db.ts";
+import { withDbTransaction } from "../db/db.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
@@ -60,92 +61,117 @@ const ONGOING_BOOKING_STATUSES = "('awaiting_driver','awaiting_price_approval','
 
 /** POST /api/account/roles/supplier/cancel-draft — «إلغاء المسودة فوري». */
 export async function cancelSupplierDraft(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const vendor = await requireVendorRow(db(ctx), auth.identityId);
-  if (vendor.went_live) {
-    // مكتمل وذهب للسوق يوماً — ليس مسودة؛ المسار الصادق هو إزالة الدور، لا
-    // مسح صامت (نفس 409 القديم بالحالة المشتقة 'active').
-    throw new HttpError(409, "conflict", { reason: "supplier_draft_required_status_active" });
-  }
   const now = nowMs();
-  /* صفوف مسودة وحدها: لم تترك الحساب قط (لا إعلان عام ولا سجل طرف آخر —
-   * بلاغات السوق تستهدف إعلانات منشورة). يُمسح المحتوى بأبنائه ثم صفوف
-   * المورد: أرقامه (إن كتبت يوماً) فصف mk_vendor نفسه. */
-  const vendorId = vendor.id;
-  await db(ctx)
-    .prepare(
-      "DELETE FROM mk_listing_media WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
-    )
-    .bind(vendorId)
-    .run();
-  await db(ctx)
-    .prepare(
-      "DELETE FROM mk_listing_option WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
-    )
-    .bind(vendorId)
-    .run();
-  await db(ctx)
-    .prepare(
-      "DELETE FROM mk_listing_tier WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
-    )
-    .bind(vendorId)
-    .run();
-  await db(ctx)
-    .prepare(
-      "DELETE FROM mk_listing_property_value WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
-    )
-    .bind(vendorId)
-    .run();
-  await db(ctx)
-    .prepare("DELETE FROM mk_listing WHERE vendor_id = ? AND status = 'draft'")
-    .bind(vendorId)
-    .run();
-  await db(ctx).prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = ?").bind(vendorId).run();
-  await db(ctx).prepare("DELETE FROM mk_vendor WHERE id = ?").bind(vendorId).run();
-  await audit(
-    db(ctx),
-    {
-      actorIdentityId: auth.identityId,
-      action: "supplier_draft_cancelled",
-      objectType: "mk_vendor",
-      objectId: vendorId,
-      result: "success",
-    },
-    now,
-  );
+  /* M-09 (أمر 26/12/2026): معاملة واحدة (withDbTransaction) تقفل صف المورد
+   * FOR UPDATE أولاً، ثم تعيد فحص أنه مسودة (نشر إعلان متزامن يفعّل الدور
+   * فلا يُمسح مورد حي)، ثم تمسح، ثم تكتب سطر التدقيق داخلها — إفشال أي
+   * خطوة يترك البيانات كما كانت بلا حذف ناقص. */
+  await withDbTransaction(db(ctx), async tx => {
+    /* القفل أولاً بعبارة مجردة (لا فحص فرعي داخلها — لقطة العبارة نفسها
+     * قد تعجز عن رؤية ما ارتُكب أثناء انتظار القفل)، ثم إعادة الفحص
+     * بعبارة جديدة بعد القفل: نشر متزامن يفعّل الدور فيُرفض 409 قبل أي
+     * حذف، فلا يُمسح مورد حي ولا إعلان منشور. */
+    const locked = await tx
+      .prepare("SELECT id FROM mk_vendor WHERE identity_id = ? LIMIT 1 FOR UPDATE")
+      .bind(auth.identityId)
+      .first<Record<string, unknown>>();
+    if (locked === null) throw new HttpError(404, "not_found", { reason: "no_supplier_profile" });
+    const vendor = await requireVendorRow(tx, auth.identityId);
+    if (vendor.went_live) {
+      // مكتمل وذهب للسوق يوماً — ليس مسودة؛ المسار الصادق هو إزالة الدور، لا
+      // مسح صامت (نفس 409 القديم بالحالة المشتقة 'active').
+      throw new HttpError(409, "conflict", { reason: "supplier_draft_required_status_active" });
+    }
+    /* صفوف مسودة وحدها: لم تترك الحساب قط (لا إعلان عام ولا سجل طرف آخر —
+     * بلاغات السوق تستهدف إعلانات منشورة). يُمسح المحتوى بأبنائه ثم صفوف
+     * المورد: أرقامه (إن كتبت يوماً) فصف mk_vendor نفسه. */
+    const vendorId = vendor.id;
+    await tx
+      .prepare(
+        "DELETE FROM mk_listing_media WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
+      )
+      .bind(vendorId)
+      .run();
+    await tx
+      .prepare(
+        "DELETE FROM mk_listing_option WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
+      )
+      .bind(vendorId)
+      .run();
+    await tx
+      .prepare(
+        "DELETE FROM mk_listing_tier WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
+      )
+      .bind(vendorId)
+      .run();
+    await tx
+      .prepare(
+        "DELETE FROM mk_listing_property_value WHERE listing_id IN (SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'draft')",
+      )
+      .bind(vendorId)
+      .run();
+    await tx.prepare("DELETE FROM mk_listing WHERE vendor_id = ? AND status = 'draft'").bind(vendorId).run();
+    await tx.prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = ?").bind(vendorId).run();
+    await tx.prepare("DELETE FROM mk_vendor WHERE id = ?").bind(vendorId).run();
+    await audit(
+      tx,
+      {
+        actorIdentityId: auth.identityId,
+        action: "supplier_draft_cancelled",
+        objectType: "mk_vendor",
+        objectId: vendorId,
+        result: "success",
+      },
+      now,
+    );
+  });
   return jsonResponse({ ok: true, cancelled: "supplier_draft" });
 }
 
 /** POST /api/account/roles/driver/cancel-draft — «إلغاء المسودة فوري». */
 export async function cancelDriverDraft(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const profile = await db(ctx)
-    .prepare(
-      "SELECT id, status FROM driver_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1",
-    )
-    .bind(auth.identityId)
-    .first<Record<string, unknown>>();
-  if (!profile) throw new HttpError(404, "not_found", { reason: "no_driver_profile" });
-  const status = String(profile.status);
-  if (status !== "draft") {
-    throw new HttpError(409, "conflict", { reason: `driver_draft_required_status_${status}` });
-  }
   const now = nowMs();
-  const profileId = String(profile.id);
-  // Draft-only rows: evidence/vehicle rows of a never-approved application
-  // never reached any counterparty (driver surfaces require 'approved').
-  await db(ctx).prepare("DELETE FROM driver_evidence WHERE driver_profile_id = ?").bind(profileId).run();
-  await db(ctx).prepare("DELETE FROM driver_vehicle WHERE driver_profile_id = ?").bind(profileId).run();
-  await db(ctx).prepare("DELETE FROM driver_profile WHERE id = ?").bind(profileId).run();
-  await audit(
-    db(ctx),
-    {
-      actorIdentityId: auth.identityId,
-      action: "driver_draft_cancelled",
-      objectType: "driver_profile",
-      objectId: profileId,
-      result: "success",
-    },
-    now,
-  );
+  /* M-09 (أمر 26/12/2026): معاملة واحدة (withDbTransaction) تقفل صف ملف
+   * السائق FOR UPDATE أولاً، ثم تعيد فحص أنه مسودة (اعتماد متزامن يغير
+   * الحالة فلا يُمسح ملف معتمد)، ثم تحذف الأدلة والمركبة والملف، ثم تكتب
+   * سطر التدقيق داخلها — إفشال أي خطوة يترك البيانات كما كانت. */
+  await withDbTransaction(db(ctx), async tx => {
+    /* القفل أولاً بعبارة مجردة ثم إعادة قراءة الحالة بعبارة جديدة بعد
+     * القفل — اعتماد متزامن يغير الحالة فيُرفض 409 قبل أي حذف. */
+    const locked = await tx
+      .prepare(
+        "SELECT id FROM driver_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE",
+      )
+      .bind(auth.identityId)
+      .first<Record<string, unknown>>();
+    if (locked === null) throw new HttpError(404, "not_found", { reason: "no_driver_profile" });
+    const profile = await tx
+      .prepare("SELECT id, status FROM driver_profile WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT 1")
+      .bind(auth.identityId)
+      .first<Record<string, unknown>>();
+    if (!profile) throw new HttpError(404, "not_found", { reason: "no_driver_profile" });
+    const status = String(profile.status);
+    if (status !== "draft") {
+      throw new HttpError(409, "conflict", { reason: `driver_draft_required_status_${status}` });
+    }
+    const profileId = String(profile.id);
+    // Draft-only rows: evidence/vehicle rows of a never-approved application
+    // never reached any counterparty (driver surfaces require 'approved').
+    await tx.prepare("DELETE FROM driver_evidence WHERE driver_profile_id = ?").bind(profileId).run();
+    await tx.prepare("DELETE FROM driver_vehicle WHERE driver_profile_id = ?").bind(profileId).run();
+    await tx.prepare("DELETE FROM driver_profile WHERE id = ?").bind(profileId).run();
+    await audit(
+      tx,
+      {
+        actorIdentityId: auth.identityId,
+        action: "driver_draft_cancelled",
+        objectType: "driver_profile",
+        objectId: profileId,
+        result: "success",
+      },
+      now,
+    );
+  });
   return jsonResponse({ ok: true, cancelled: "driver_draft" });
 }
 
