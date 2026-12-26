@@ -20,6 +20,7 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { Settings } from "lucide-react";
 import { Button, LoadingState, Notice } from "@/components/primitives";
 import { QuickActionBar } from "@/components/manage/QuickActionBar";
+import { useManageFormLinks } from "@/components/manage/formLinks";
 import { OrderRow, paidOfText } from "@/components/manage/OrderRow";
 import { t } from "@/application/manage/strings";
 import {
@@ -58,6 +59,8 @@ interface ReadyData {
 
 export default function NowPage() {
   const [, navigate] = useLocation();
+  /* #42 (المرحلة 2-ج): روابط النماذج من هذه الصفحة تحمل from=%2F. */
+  const formTo = useManageFormLinks();
   /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
    * (NetworkSessionGate) — لا شاشة ولا تحويل جديد؛ داخل القشرة يستهلك
    * الخطاف مزوّد الجلسة نفسه. */
@@ -296,7 +299,9 @@ export default function NowPage() {
                     paidText={paidOfText(row, "dashboard")}
                     action={{
                       labelKey: "a.deliver",
-                      onClick: () => navigate(`/manage/op/deliver/${row.id}`),
+                      /* #42 (المرحلة 2-ج): التسليم من «مشروعي الآن» يعود
+                       * إليها بعد الحفظ (from=%2F) لا إلى صفحة الطلب. */
+                      onClick: () => navigate(formTo(`/manage/op/deliver/${row.id}`)),
                     }}
                   />
                 ))}
@@ -351,7 +356,9 @@ export default function NowPage() {
                 paidText={paidOfText(row, "dashboard")}
                 action={{
                   labelKey: "a.deliver",
-                  onClick: () => navigate(`/manage/op/deliver/${row.id}`),
+                  /* #42 (المرحلة 2-ج): مثل طلبات اليوم — العودة إلى
+                   * «مشروعي الآن» بعد الحفظ. */
+                  onClick: () => navigate(formTo(`/manage/op/deliver/${row.id}`)),
                 }}
               />
             ))}

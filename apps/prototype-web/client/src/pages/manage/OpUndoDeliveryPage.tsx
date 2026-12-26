@@ -79,7 +79,9 @@ export default function OpUndoDeliveryPage() {
     setBlockers(null);
     try {
       await undoDelivery({ requestId: requestId.current, saleId });
-      navigate(backTo());
+      /* #42 (المرحلة 2-ج): بعد الحفظ ← صفحة الطلب دائماً (P-75) حتى مع
+       * from؛ وزر «رجوع» وحده يعود إلى المصدر. */
+      navigate(`/manage/sale/${saleId}`);
     } catch (error) {
       if (isNetworkFailure(error)) {
         setFormError(t("E-OFFLINE"));

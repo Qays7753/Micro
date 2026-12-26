@@ -276,7 +276,16 @@ export default function ActivityDetailPage() {
           >
             {t("a.edit")}
           </Button>
-          <Button action="secondary" onClick={() => navigate(`/manage/op/cancel/${details.operationId}`)}>
+          <Button
+            action="secondary"
+            /* #42 (المرحلة 2-ج): إلغاء الحركة يحمل from = صفحة التفاصيل
+             * هذه فبعد الحفظ يعود إليها. */
+            onClick={() =>
+              navigate(
+                `/manage/op/cancel/${details.operationId}?from=${encodeURIComponent(`/manage/activity/${details.operationId}`)}`,
+              )
+            }
+          >
             {t("a.cancel")}
           </Button>
         </div>
@@ -285,13 +294,21 @@ export default function ActivityDetailPage() {
         <div className="micro-manage-card__actions">
           <Button
             action="secondary"
-            onClick={() => navigate(`/manage/op/undo-delivery/${details.saleId ?? ""}`)}
+            onClick={() =>
+              navigate(
+                `/manage/op/undo-delivery/${details.saleId ?? ""}?from=${encodeURIComponent(`/manage/activity/${details.operationId}`)}`,
+              )
+            }
           >
             {t("a.undo_delivery")}
           </Button>
           <Button
             action="secondary"
-            onClick={() => navigate(`/manage/op/price-correction/${details.saleId ?? ""}`)}
+            onClick={() =>
+              navigate(
+                `/manage/op/price-correction/${details.saleId ?? ""}?from=${encodeURIComponent(`/manage/activity/${details.operationId}`)}`,
+              )
+            }
           >
             {t("a.price_correction")}
           </Button>
@@ -316,5 +333,3 @@ export default function ActivityDetailPage() {
     </div>
   );
 }
-
-

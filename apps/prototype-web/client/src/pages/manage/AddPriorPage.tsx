@@ -49,6 +49,14 @@ export default function AddPriorPage() {
     params.get("direction") === "by_me" ? "by_me" : "to_me",
   );
   const correctId = params.get("correct");
+  /* #42 (المرحلة 2-ج): وجهة العودة بعد الحفظ — الصفحة المصدر (قائمة
+   * المستحقات بتبويبها غالباً) إن وصلت صالحة، وإلا القائمة بتبويب
+   * الاتجاه كما اليوم. */
+  const fromPath = params.get("from");
+  const backTo =
+    fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
+      ? fromPath
+      : `/manage/balances?tab=${direction}`;
   /* #5 (المرحلة 2-ج): وضع التصحيح — الحركة الأصلية تعبّئ الحقول. */
   const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
@@ -164,7 +172,7 @@ export default function AddPriorPage() {
         originOn,
       });
       if (outcome.outcome === "applied" || outcome.outcome === "replay") {
-        navigate(`/manage/balances?tab=${direction}`);
+        navigate(backTo);
         return;
       }
     } catch (error) {
@@ -259,7 +267,7 @@ export default function AddPriorPage() {
         </Button>
         {/* تدقيق (§1.2 — فئة L10): كل ورقة فيها «رجوع» — كان الحفظ المخرج
          * الوحيد لـP-46؛ الرجوع إلى تبويب الفتح (لك/عليك) بلا تسجيل. */}
-        <Button action="quiet" block onClick={() => navigate(`/manage/balances?tab=${direction}`)}>
+        <Button action="quiet" block onClick={() => navigate(backTo)}>
           {t("a.back")}
         </Button>
       </div>

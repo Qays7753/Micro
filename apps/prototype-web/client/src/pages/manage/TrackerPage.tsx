@@ -24,6 +24,7 @@ import { t } from "@/application/manage/strings";
  * يفتح منتقي السائق؛ نصه من كتالوج ديليفري (الوظيفة توصيل والنص حرفي من
  * مواصفته) — بلا أي مساس بمكوّنات مانج المشتركة أو نصوصه. */
 import { t as tDelivery } from "@/application/delivery/strings";
+import { useManageFormLinks } from "@/components/manage/formLinks";
 import {
   formatDateR21,
   formatMonthR21,
@@ -39,6 +40,9 @@ let lastTrackerMode: "calendar" | "list" = "calendar";
 
 export default function TrackerPage() {
   const [, navigate] = useLocation();
+  /* #42 (المرحلة 2-ج): روابط النماذج من المتتبّع تحمل from = هذه
+   * الصفحة بيومها ووضعها — بعد الحفظ يعود إلى الطلبات كما تركها. */
+  const formTo = useManageFormLinks();
   /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
    * (NetworkSessionGate) — لا شاشة ولا تحويل جديد. */
   const { refresh: refreshSession } = useNetworkSession();
@@ -145,18 +149,19 @@ export default function TrackerPage() {
     );
   }
 
-  /** زر الصف حسب الحالة: «تم التسليم» للمجدول/المتأخر، «تحصيل» للمسلَّم غير المدفوع. */
+  /** زر الصف حسب الحالة: «تم التسليم» للمجدول/المتأخر، «تحصيل» للمسلَّم غير المدفوع.
+   * #42 (المرحلة 2-ج): العودة بعد الحفظ إلى المتتبّع بنفس اليوم والوضع. */
   function rowAction(row: SaleRow) {
     if (row.status === "scheduled" || row.status === "overdue") {
       return {
         labelKey: "a.deliver" as const,
-        onClick: () => navigate(`/manage/op/deliver/${row.id}`),
+        onClick: () => navigate(formTo(`/manage/op/deliver/${row.id}`)),
       };
     }
     if (row.status === "delivered_unpaid") {
       return {
         labelKey: "a.collect_now" as const,
-        onClick: () => navigate(`/manage/op/collect?sale=${row.id}`),
+        onClick: () => navigate(formTo(`/manage/op/collect?sale=${row.id}`)),
       };
     }
     return undefined;
@@ -183,7 +188,7 @@ export default function TrackerPage() {
         <Button action="secondary" onClick={() => navigate("/manage/products")}>
           {t("s.products")}
         </Button>
-        <Button action="create" onClick={() => navigate("/manage/op/sale")}>
+        <Button action="create" onClick={() => navigate(formTo("/manage/op/sale"))}>
           {t("t.new_order")}
         </Button>
       </header>
