@@ -13,7 +13,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { DateLine, SourcePicker, resolveSource } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
-import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   addSaleDeliveryCost,
@@ -52,18 +52,46 @@ export default function OpSaleDeliveryPage() {
       const data = await fetchManageFigures("month");
       setFigures(data);
       const activeBoxes = data.boxes.filter(box => box.status === "active");
-      setSource(
-        (data.lastBoxKind as "cash" | "account" | null) ??
-          (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
-      );
+      if (correctId === null) {
+        /* #10 (المرحلة 2-أ): بلا أي قيمة من lastBoxKind في وضع التعديل —
+         * المصدر يأتي من inputs الحركة نفسها أدناه. */
+        setSource(
+          (data.lastBoxKind as "cash" | "account" | null) ??
+            (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
+        );
+      }
       if (correctId !== null) {
         const details = await fetchOperationDetails(correctId);
         setCorrectOriginal(details);
-        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
-        setDateText(details.effectiveOn);
-        if (details.personalMoney) {
-          setPersonal(true);
-          setSource("personal");
+        /* #37/#10 (المرحلة 2-أ): المبلغ والمصدر والتاريخ من inputs
+         * المحفوظة وحدها — المصدر نقد/حساب/مال شخصي كما دُفع فعلاً. */
+        const inputs = details.inputs;
+        if (inputs !== null) {
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setAmountText(jodInputText(inputs.amountFils));
+          } else if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          if (inputs.source === "personal") {
+            setPersonal(true);
+            setSource("personal");
+          } else if (inputs.source === "cash" || inputs.source === "account") {
+            setSource(inputs.source);
+          }
+          if (typeof inputs.effectiveOn === "string" && inputs.effectiveOn.length > 0) {
+            setDateText(inputs.effectiveOn);
+          } else {
+            setDateText(details.effectiveOn);
+          }
+        } else {
+          if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          setDateText(details.effectiveOn);
+          if (details.personalMoney) {
+            setPersonal(true);
+            setSource("personal");
+          }
         }
       }
       setPhase("ready");

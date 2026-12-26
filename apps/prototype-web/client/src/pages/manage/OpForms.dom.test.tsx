@@ -16,6 +16,7 @@ import OpOwnerPage from "@/pages/manage/OpOwnerPage";
 import OpTransferPage from "@/pages/manage/OpTransferPage";
 import OpSaleDeliveryPage from "@/pages/manage/OpSaleDeliveryPage";
 import OpPrepaymentPage from "@/pages/manage/OpPrepaymentPage";
+import OpReturnPage from "@/pages/manage/OpReturnPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type {
@@ -592,6 +593,150 @@ describe("M5.8 — P-68 دفعة مقدمة", () => {
         expect.objectContaining({ saleId: "sale-8", amountFils: 20_000, box: "cash" }),
       ),
     );
+  });
+});
+
+describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inputs لا آخر صندوق", () => {
+  /* القبول الحرفي: حركة من صندوق النقد، وآخر حركة كانت من الحساب —
+   * التعديل يفتح على النقد. لكل شاشة من الشاشات الخمس. */
+  it("تحصيل (?correct=): الصندوق من inputs.box", async () => {
+    searchValue = "?correct=op-collect";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-COLLECT", name: "سامي" },
+        { amountFils: 40_000, box: "cash", counterpartyName: "سامي", effectiveOn: "2026-12-20" },
+      ),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-box-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-collect-box-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("40.000");
+    expect((screen.getByTestId("manage-collect-name") as HTMLInputElement).value).toBe("سامي");
+  });
+
+  it("إيداع (?correct=): الصندوق من inputs.box والنوع والاسم من inputs", async () => {
+    searchValue = "?correct=op-dep";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-OWNER-DEPOSIT", variant: "borrowed" },
+        {
+          amountFils: 30_000,
+          box: "cash",
+          source: { type: "borrowed", name: "خالد" },
+          effectiveOn: "2026-12-20",
+          note: "قرض من خالد",
+        },
+      ),
+    );
+    render(<OpOwnerPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-owner-box-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-owner-box-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-owner-amount") as HTMLInputElement).value).toBe("30.000");
+    expect((screen.getByTestId("manage-owner-name") as HTMLInputElement).value).toBe("خالد");
+  });
+
+  it("دفعة مقدمة (من رابطها المباشر مع رقم الطلب): الصندوق من inputs.box", async () => {
+    paramsValue = { saleId: "sale-8" };
+    searchValue = "?correct=op-prepay";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    detailsApi.mockResolvedValue({
+      sale: {
+        id: "sale-8",
+        status: "scheduled",
+        customerName: "سامي",
+        registeredOn: "2026-11-28",
+        plannedDeliveryOn: "2026-11-30",
+        deliveredOn: null,
+        finalPriceFils: 25_000,
+        finalPriceText: "25.000 د",
+        tracked: true,
+        hiddenFromTracker: false,
+        note: null,
+        prepaymentFils: 5_000,
+        expectedProfitFils: null,
+        netSaleRevenueFils: 0,
+        fullAmountFils: 25_000,
+        paidFils: 5_000,
+        paidOfFils: 25_000,
+        customerRefundDueFils: null,
+        customerRefundDueText: null,
+        lastEditOn: null,
+        prepaymentFullFils: 20_000,
+        prepaymentFullText: "20.000 د",
+      },
+      boxesCount: 2,
+      lines: [],
+      deliveryCosts: [],
+      history: [],
+    } as unknown as Awaited<ReturnType<typeof api.fetchSaleDetails>>);
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-PREPAYMENT", saleId: "sale-8" },
+        { saleId: "sale-8", amountFils: 20_000, box: "cash", effectiveOn: "2026-12-20" },
+      ),
+    );
+    render(<OpPrepaymentPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prepay-box-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-prepay-box-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-prepay-amount") as HTMLInputElement).value).toBe("20.000");
+  });
+
+  it("توصيل طلب (من رابطه المباشر مع رقم الطلب): المصدر من inputs.source", async () => {
+    paramsValue = { saleId: "sale-7" };
+    searchValue = "?correct=op-sdcost";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-SALE-DELIVERY-COST", saleId: "sale-7" },
+        { saleId: "sale-7", amountFils: 3_000, source: "cash", effectiveOn: "2026-12-20" },
+      ),
+    );
+    render(<OpSaleDeliveryPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sdelivery-source-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-sdelivery-source-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-sdelivery-amount") as HTMLInputElement).value).toBe("3.000");
+  });
+
+  it("مرتجع (من رابطه المباشر مع رقم الطلب): طريقة الرد وصندوقها من inputs.refund", async () => {
+    paramsValue = { saleId: "sale-1" };
+    searchValue = "?correct=op-return";
+    figuresApi.mockResolvedValue(baseFigures({ lastBoxKind: "account" }));
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-RETURN", saleId: "sale-1" },
+        {
+          saleId: "sale-1",
+          amountFils: 40_000,
+          refund: { mode: "now", box: "cash" },
+          effectiveOn: "2026-12-20",
+        },
+      ),
+    );
+    render(<OpReturnPage />);
+    /* المبلغ 40 أكثر من متبقي sale-1 (30) — سؤال الرد ظاهر بصندوقه. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-return-box-cash") as HTMLInputElement).checked).toBe(true),
+    );
+    expect((screen.getByTestId("manage-return-box-account") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTestId("manage-return-amount") as HTMLInputElement).value).toBe("40.000");
+    expect(
+      (
+        screen
+          .getByText(MANAGE_STRINGS_AR["f.refund_now"])
+          .closest("label")!
+          .querySelector("input") as HTMLInputElement
+      ).checked,
+    ).toBe(true);
   });
 });
 

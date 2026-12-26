@@ -29,7 +29,7 @@ import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
 import { t } from "@/application/manage/strings";
-import { fill, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   collectPayment,
@@ -128,7 +128,9 @@ export default function OpCollectPage() {
         setNameSuggestions((await fetchNameSuggestions()).names);
       }
       const activeBoxes = data.boxes.filter(box => box.status === "active");
-      if (!reconMode) {
+      if (!reconMode && correctId === null) {
+        /* #10 (المرحلة 2-أ): بلا أي قيمة من lastBoxKind في وضع التعديل —
+         * الصندوق يأتي من inputs الحركة نفسها أدناه. */
         setBox(
           (data.lastBoxKind as BoxKind | null) ?? (activeBoxes[0]?.kind === "account" ? "account" : "cash"),
         );
@@ -155,10 +157,35 @@ export default function OpCollectPage() {
         const details = await fetchOperationDetails(correctId);
         setCorrectOriginal(details);
         setDirection(details.kind === "OP-PAY" ? "by_me" : "to_me");
-        if (details.name !== null) setName(details.name);
-        if (details.amountText !== null) setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
-        /* تدقيق M10 (P-42 وضع التصحيح): C-04 يظهر دائمًا بالتاريخ الأصلي —
-         * كما في كل النماذج الشقيقة. */
+        /* #37/#10 (المرحلة 2-أ): كل حقل من inputs المحفوظة وحدها —
+         * الصندوق من الحركة نفسها لا آخر صندوق، والمبلغ من رقمه لا نص
+         * العرض، والاسم من inputs وإلا عمود الاسم (سطر تصحيح قبل #4)،
+         * والملاحظة والتاريخ كما حفظا. تدقيق M10 (P-42): C-04 يظهر
+         * دائمًا بالتاريخ الأصلي — كما في كل النماذج الشقيقة. */
+        const inputs = details.inputs;
+        if (inputs !== null) {
+          if (typeof inputs.amountFils === "number" && inputs.amountFils > 0) {
+            setAmountText(jodInputText(inputs.amountFils));
+          } else if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          if (inputs.box === "cash" || inputs.box === "account") {
+            setBox(inputs.box);
+          }
+          if (typeof inputs.counterpartyName === "string" && inputs.counterpartyName.length > 0) {
+            setName(inputs.counterpartyName);
+          } else if (details.name !== null) {
+            setName(details.name);
+          }
+          if (typeof inputs.note === "string" && inputs.note.length > 0) {
+            setNote(inputs.note);
+          }
+        } else {
+          if (details.amountText !== null) {
+            setAmountText(details.amountText.replace(` ${t("l.currency")}`, ""));
+          }
+          if (details.name !== null) setName(details.name);
+        }
         setDateText(details.effectiveOn);
       }
       setPhase("ready");
