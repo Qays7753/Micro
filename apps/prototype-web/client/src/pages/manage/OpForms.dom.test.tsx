@@ -1413,6 +1413,51 @@ describe("M-29 (المرحلة 2-ج — القرار 12) — تاريخ قبل �
     );
   });
 
+  it("ملاحظة المراجعة 1: رفض التعديل من خطوة التاريخ — قائمة P-80 تظهر فوق السؤال (قبل كل خطوات step)", async () => {
+    searchValue = "?correct=op-collect";
+    figuresApi.mockResolvedValue(saleListFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-COLLECT", name: "سامي", effectiveOn: "2026-11-25" },
+        { amountFils: 30_000, box: "cash", counterpartyName: "سامي", effectiveOn: "2026-11-25" },
+      ),
+    );
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    correctApi.mockRejectedValue(
+      new ApiError(409, {
+        code: "E-CORRECTION-BREAKS-BALANCES",
+        message: MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"],
+        details: {
+          operations: [{ operationId: "op-pay", kind: "OP-PAY", effectiveOn: "2026-11-26" }],
+        },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("30.000"),
+    );
+    /* تاريخ قبل يوم التسليم (2026-11-20) — سؤال القرار 12 يظهر. */
+    fireEvent.change(screen.getByTestId("manage-collect-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-before-delivery")).toBeTruthy());
+    /* «نعم، احفظ» يرسل فيرفضه الخادم (P-80) — القائمة تظهر رغم أن الخطوة
+     * لا تزال before_delivery: كان شرط step يسبق فقائمة الحركات المانعة
+     * لا تظهر أبداً. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-refused")).toBeTruthy());
+    expect(screen.queryByTestId("manage-collect-before-delivery")).toBeNull();
+    expect(screen.getByText(MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["op.pay"])).toBeTruthy();
+    /* «حسناً» يطفئ القائمة — سؤال التاريخ يبقى مكانه (لم يُحفظ شيء). */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-before-delivery")).toBeTruthy());
+    expect(screen.queryByTestId("manage-collect-refused")).toBeNull();
+  });
+
   it("تحصيل بيوم التسليم أو بعده: بلا سؤال — الحفظ مباشر", async () => {
     searchValue = "?sale=sale-1";
     figuresApi.mockResolvedValue(saleListFigures());

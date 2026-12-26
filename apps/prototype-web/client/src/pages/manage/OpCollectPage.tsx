@@ -516,6 +516,21 @@ export default function OpCollectPage() {
     }
   }
 
+  /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك).
+   * قبل كل خطوات step: الرفض قد يصل من الحفظ من أي خطوة (التاريخ
+   * أو الناقص) فتُعرض قائمة الحركات المانعة مهما كانت الخطوة الحالية. */
+  if (refused !== null) {
+    return (
+      <CorrectionRefusedView
+        title={t(direction === "to_me" ? "op.collect" : "op.pay")}
+        operations={refused}
+        testId="manage-collect"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
+    );
+  }
+
   /* P-72 — الزيادة المحصَّلة (بعد التسجيل؛ من نتيجة الرفيق). */
   if (step === "overpaid") {
     return (
@@ -590,19 +605,6 @@ export default function OpCollectPage() {
           </Button>
         </div>
       </div>
-    );
-  }
-
-  /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
-  if (refused !== null) {
-    return (
-      <CorrectionRefusedView
-        title={t(direction === "to_me" ? "op.collect" : "op.pay")}
-        operations={refused}
-        testId="manage-collect"
-        onOk={() => setRefused(null)}
-        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
-      />
     );
   }
 
