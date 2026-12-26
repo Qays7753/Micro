@@ -1043,3 +1043,77 @@ describe("#29 (المرحلة 2-ج) — تصحيح شطب sale_remainder قدي�
     });
   });
 });
+
+/* ── #39 (المرحلة 2-ج): تصحيح تحصيل ناقص مع «لن يُحصَّل» ───────────────── */
+
+describe("#39 (المرحلة 2-ج) — تعديل تحصيل ناقص مع اختيار «لن يُحصَّل»", () => {
+  it("يعكس التحصيل العادي ويعيد ترحيله مع الشطب — الباقي يُشطب والرصيد يطابق", async () => {
+    const ctx = await newProject();
+    /* طلب مسلَّم 25 بسطر متبقٍ (بذر T52 نفسه). */
+    const saleId = crypto.randomUUID();
+    const lineId = crypto.randomUUID();
+    const deliverOp = crypto.randomUUID();
+    const createdAt = "2026-11-25T12:00:00.000Z";
+    await withSql(async sql => {
+      await sql`INSERT INTO sale (id, project_id, customer_name, registered_on, planned_delivery_on,
+                                  final_price_minor, tracked, hidden_from_tracker, created_at, updated_at)
+                VALUES (${saleId}, ${ctx.projectId}, ${"ليلى"}, ${"2026-11-25"}, ${"2026-11-25"},
+                        ${25_000}, ${false}, ${false}, ${createdAt}, ${createdAt})`;
+      await sql`INSERT INTO operation (id, project_id, kind, effective_on, status, sale_id, balance_line_id,
+                                       amount_minor, payload, created_by_account_id, created_at)
+                VALUES (${deliverOp}, ${ctx.projectId}, ${"OP-DELIVER"}, ${"2026-11-25"}, ${"active"}, ${saleId},
+                        ${lineId}, ${25_000}, ${"{}"}, ${"seed"}, ${createdAt})`;
+      await sql`INSERT INTO balance_line (id, project_id, direction, kind, counterparty_name, origin_on, sale_id,
+                                          origin_operation_id)
+                VALUES (${lineId}, ${ctx.projectId}, ${"to_me"}, ${"sale_remainder"}, ${"ليلى"},
+                        ${"2026-11-25"}, ${saleId}, ${deliverOp})`;
+      const deliverEntry = crypto.randomUUID();
+      await sql`INSERT INTO ledger_entry (id, project_id, operation_id, entry_type, effective_on, created_at)
+                VALUES (${deliverEntry}, ${ctx.projectId}, ${deliverOp}, ${"Q5"}, ${"2026-11-25"}, ${createdAt})`;
+      await sql`INSERT INTO ledger_posting (id, project_id, entry_id, account, ref_id, rev_kind, delta_minor)
+                VALUES (${crypto.randomUUID()}, ${ctx.projectId}, ${deliverEntry}, ${"REV"}, ${saleId}, ${"delivery"}, ${25_000}),
+                       (${crypto.randomUUID()}, ${ctx.projectId}, ${deliverEntry}, ${"AR"}, ${lineId}, ${null}, ${25_000})`;
+    });
+    /* الأصل: تحصيل عادي 15 (بلا شطب) — يبقى 10 مستحقاً. */
+    const original = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          planCollect({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `req-${suffix()}`,
+            today: AMMAN_TODAY,
+            amountFils: 15_000,
+            box: "cash",
+            balanceLineId: lineId,
+          }),
+        ),
+      ),
+      "applied",
+    );
+    /* التعديل: 10 مع «لن يُحصَّل» — جسم الشاشة الفعلي (بلا سطر ولا تاريخ:
+     * الخادم يحقنهما من الأصل). */
+    const correction = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          correctPlan(ctx, `attempt-${suffix()}`, original.operationId, {
+            amountFils: 10_000,
+            box: "cash",
+            shortfall: "write_off",
+          }),
+        ),
+      ),
+      "applied",
+    );
+    expect(correction.kind).toBe("OP-COLLECT");
+    expect(correction.amountFils).toBe(10_000);
+    await withSql(async sql => {
+      /* الباقي (25−10=15) يُشطب: السطر صفر، والإيراد الصافي 10، والصندوق
+       * 10 (المبلغ الجديد لا القديم). */
+      expect((await linesWithOutstanding(sql, ctx.projectId)).find(l => l.id === lineId)?.outstanding).toBe(0);
+      expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(10_000);
+      expect(await boxBalance(sql, ctx.projectId, "cash")).toBe(10_000);
+      assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+  });
+});

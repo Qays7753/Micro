@@ -33,6 +33,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     collectPayment: vi.fn(),
     payDebt: vi.fn(),
     fetchOperationDetails: vi.fn(),
+    correctOperation: vi.fn(),
   };
 });
 
@@ -40,6 +41,8 @@ const figuresApi = vi.mocked(api.fetchManageFigures);
 const collectCtxApi = vi.mocked(api.fetchCollectContext);
 const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
 const collectApi = vi.mocked(api.collectPayment);
+const correctApi = vi.mocked(api.correctOperation);
+const operationDetailsApi = vi.mocked(api.fetchOperationDetails);
 
 function applied(kind: string) {
   return {
@@ -121,6 +124,7 @@ beforeEach(() => {
   collectCtxApi.mockResolvedValue(emptyContext());
   nameSuggestionsApi.mockResolvedValue({ names: [] });
   collectApi.mockResolvedValue(applied("OP-COLLECT"));
+  correctApi.mockResolvedValue(applied("OP-CORRECT"));
 });
 afterEach(() => cleanup());
 
@@ -222,5 +226,140 @@ describe("#15 (المرحلة 2-ج) — رقم «بقي» بسؤال التحص�
     });
     expect(screen.getByTestId("manage-collect-shortfall").textContent).toContain("5.000 د");
     expect(collectApi).not.toHaveBeenCalled();
+  });
+});
+
+/** تفاصيل حركة بوضع التعديل — كما يعيدها الخادم (المحقول المحفوظة). */
+function correctionDetails(inputs: Record<string, unknown> | null) {
+  return {
+    operationId: "op-collect-1",
+    kind: "OP-COLLECT",
+    effectiveOn: "2026-12-20",
+    amountText: "22.000 د",
+    deliveryCostText: null,
+    boxKind: "cash",
+    personalMoney: false,
+    name: "أبو خالد",
+    category: null,
+    note: null,
+    saleId: "sale-1",
+    saleStatus: "delivered_unpaid",
+    corrected: false,
+    cancelled: false,
+    variant: null,
+    createdAtText: "20/12/2026 12:00",
+    inputs,
+    previousVersions: [],
+  };
+}
+
+describe("#39 (المرحلة 2-ج) — سؤال P-71 بتعديل التحصيل (بعد استثناء الأصل)", () => {
+  it("الأصل فيه شطب: السؤال بالمتبقي بعد الاستثناء و«لن يُحصَّل» معبأ والحفظ يمرره", async () => {
+    searchValue = "?correct=op-collect-1&from=%2Fmanage%2Factivity%2Fop-collect-1";
+    figuresApi.mockResolvedValue(baseFigures());
+    /* خط الأصل بعد الاستثناء: متبقيه 25 (تحصيل 22 + شطب 3) رغم أن
+     * متبقيه الحالي صفر — رقم الخادم لا حساب في الشاشة. */
+    collectCtxApi.mockResolvedValue({
+      names: [],
+      locked: { lineId: "line-1", name: "أبو خالد", remainingFils: 25_000, remainingText: "25.000 د" },
+      remainingAfterFils: null,
+      remainingAfterText: null,
+    });
+    operationDetailsApi.mockResolvedValue(
+      correctionDetails({
+        amountFils: 22_000,
+        box: "cash",
+        balanceLineId: "line-1",
+        shortfall: "write_off",
+        effectiveOn: "2026-12-20",
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("22.000"),
+    );
+    /* السؤال ظاهر: مبلغه المتبقي بعد استثناء الأصل (25) — والاختيار
+     * «لن يُحصَّل» معبأ من inputs.shortfall. */
+    expect(screen.getByTestId("manage-collect-correct-remaining").textContent).toContain("25.000 د");
+    expect(
+      (
+        screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"]).closest("label")!.querySelector(
+          "input",
+        ) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    /* مبلغ أقل (20) والاختيار كما هو: الحفظ يمرر shortfall بالتصحيح. */
+    fireEvent.change(screen.getByTestId("manage-collect-amount"), { target: { value: "20.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-collect-1",
+        inputs: expect.objectContaining({ amountFils: 20_000, shortfall: "write_off" }),
+      }),
+    );
+    expect(collectApi).not.toHaveBeenCalled();
+  });
+
+  it("الأصل بلا شطب: الافتراضي «يبقى مستحقاً» والاختيار يُرسل عند تغييره؛ والمبلغ الكامل بلا سؤال", async () => {
+    searchValue = "?correct=op-collect-1&from=%2Fmanage%2Factivity%2Fop-collect-1";
+    figuresApi.mockResolvedValue(baseFigures());
+    collectCtxApi.mockResolvedValue({
+      names: [],
+      locked: { lineId: "line-1", name: "أبو خالد", remainingFils: 25_000, remainingText: "25.000 د" },
+      remainingAfterFils: null,
+      remainingAfterText: null,
+    });
+    operationDetailsApi.mockResolvedValue(
+      correctionDetails({ amountFils: 15_000, box: "cash", balanceLineId: "line-1", effectiveOn: "2026-12-20" }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("15.000"),
+    );
+    /* الافتراضي «يبقى مستحقاً». */
+    expect(
+      (
+        screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]).closest("label")!.querySelector(
+          "input",
+        ) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+    /* اختيار «لن يُحصَّل» يُرسل مع الحفظ. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-collect-1",
+        inputs: expect.objectContaining({ amountFils: 15_000, shortfall: "write_off" }),
+      }),
+    );
+  });
+
+  it("المبلغ الكامل (25 = المتبقي بعد الاستثناء): لا سؤال ولا shortfall يُرسل", async () => {
+    searchValue = "?correct=op-collect-1&from=%2Fmanage%2Factivity%2Fop-collect-1";
+    figuresApi.mockResolvedValue(baseFigures());
+    collectCtxApi.mockResolvedValue({
+      names: [],
+      locked: { lineId: "line-1", name: "أبو خالد", remainingFils: 25_000, remainingText: "25.000 د" },
+      remainingAfterFils: null,
+      remainingAfterText: null,
+    });
+    operationDetailsApi.mockResolvedValue(
+      correctionDetails({ amountFils: 15_000, box: "cash", balanceLineId: "line-1", effectiveOn: "2026-12-20" }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("15.000"),
+    );
+    /* المبلغ الكامل: السؤال يختفي. */
+    fireEvent.change(screen.getByTestId("manage-collect-amount"), { target: { value: "25.000" } });
+    await waitFor(() => expect(screen.queryByTestId("manage-collect-correct-shortfall")).toBeNull());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    const sent = correctApi.mock.calls[0]![0] as { inputs: Record<string, unknown> };
+    expect(sent.inputs.amountFils).toBe(25_000);
+    expect(sent.inputs.shortfall).toBeUndefined();
   });
 });

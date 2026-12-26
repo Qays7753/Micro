@@ -389,6 +389,71 @@ describe("M5.8 — POST /api/manage-v2/collect-context", () => {
     });
     expect(anonymous.status).toBe(401);
   });
+
+  it("#39 (المرحلة 2-ج): excludeOperationId — المتبقي بعد استثناء الأصل (التحصيل والشطب معاً) والسطر المسدَّد يبقى مقروءاً", async () => {
+    const ctx = await newProject();
+    const saleId = await createSale(ctx, {
+      plannedDeliveryOn: "2026-11-20",
+      customerName: "سامي",
+      finalPriceFils: 50_000,
+      lines: [{ description: "طلب", quantityMilli: 1000, unitPriceFils: 50_000 }],
+    });
+    const deliver = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/deliver", {
+      requestId: `m58-${crypto.randomUUID()}`,
+      projectId: ctx.projectId,
+      saleId,
+    });
+    expect(deliver.status).toBe(200);
+    const lineId = (
+      (await withSql(
+        sql => sql`SELECT id FROM balance_line WHERE project_id = ${ctx.projectId} AND sale_id = ${saleId}`,
+      )) as Array<{ id: string }>
+    )[0]!.id;
+    /* تحصيل 22 مع شطب الباقي 28 — السطر يسدَّد بالكامل (متبقيه صفر). */
+    const collect = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/collect", {
+      requestId: `m58-${crypto.randomUUID()}`,
+      projectId: ctx.projectId,
+      amountFils: 22_000,
+      box: "cash",
+      balanceLineId: lineId,
+      shortfall: "write_off",
+    });
+    expect(collect.status).toBe(200);
+    const collectBody = (await collect.json()) as { result: { operationId: string } };
+
+    /* مع الاستثناء: يعاد إلى المتبقي ما أنقصته العملية (22+28=50) —
+     * والسطر المسدَّد بالكامل يبقى مقروءاً (locked) رغم متبقيه الصفري. */
+    const response = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/collect-context", {
+      projectId: ctx.projectId,
+      direction: "to_me",
+      excludeOperationId: collectBody.result.operationId,
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      locked: { lineId: string; name: string | null; remainingFils: number; remainingText: string } | null;
+      remainingAfterFils: number | null;
+      remainingAfterText: string | null;
+    };
+    expect(body.locked).toEqual({
+      lineId,
+      name: "سامي",
+      remainingFils: 50_000,
+      remainingText: "50.000 د",
+    });
+    /* مع تحصيل مرشَّح 20: المتبقي بعده 30 (طرح خادمي). */
+    const withCollect = await apiPost(worker, ctx.session.cookieHeader, "/api/manage-v2/collect-context", {
+      projectId: ctx.projectId,
+      direction: "to_me",
+      excludeOperationId: collectBody.result.operationId,
+      collectFils: 20_000,
+    });
+    const withBody = (await withCollect.json()) as {
+      remainingAfterFils: number | null;
+      remainingAfterText: string | null;
+    };
+    expect(withBody.remainingAfterFils).toBe(30_000);
+    expect(withBody.remainingAfterText).toBe("30.000 د");
+  });
 });
 
 /* ── 4. figures additions — lastBoxKind + balanceLines[].saleId ────────── */

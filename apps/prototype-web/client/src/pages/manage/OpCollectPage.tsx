@@ -94,6 +94,9 @@ export default function OpCollectPage() {
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const [step, setStep] = useState<Step>("form");
+  /* #39 (المرحلة 2-ج): جواب سؤال P-71 في وضع التعديل — معبأ من
+   * inputs.shortfall للأصل، و«يبقى مستحقاً» الافتراضي. */
+  const [shortfallChoice, setShortfallChoice] = useState<"keep_outstanding" | "write_off" | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `collect-${Math.random()}`);
 
@@ -117,25 +120,41 @@ export default function OpCollectPage() {
       const data = await fetchManageFigures("month");
       setFigures(data);
       const saleLock = lockedBySale(data);
+      /* #39 (المرحلة 2-ج): وضع التعديل — تفاصيل الأصل تُقرأ أولاً (الاتجاه
+       * منها)، وسياق التحصيل يستثني الحركة الأصلية فيُحسب سؤال P-71 على
+       * المتبقي بعد استثناء الأصل (رقم الخادم لا حساب في الشاشة). */
+      let correctDetails: OperationVersion | null = null;
+      if (correctId !== null) {
+        correctDetails = await fetchOperationDetails(correctId);
+        setCorrectOriginal(correctDetails);
+        setDirection(correctDetails.kind === "OP-PAY" ? "by_me" : "to_me");
+      }
       /* #8 (المرحلة 2-ب): في وضع المطابقة كان الاتجاه ثابتاً "to_me" —
        * فسؤال «هل سددت التزاماً؟» (pay=1) يفتح «تحصيل» (اتجاه لك) بدل
        * «سداد» (عليك). صار payLock يقلب الاتجاه في وضع المطابقة أيضاً
        * (P-52/G-21: النوع مقفول حسب السؤال). */
       const effectiveDirection: Direction =
-        lineParam !== null || saleLock !== null
-          ? payLock || saleLock?.pay === true
+        correctDetails !== null
+          ? correctDetails.kind === "OP-PAY"
             ? "by_me"
             : "to_me"
-          : reconMode
-            ? payLock
+          : lineParam !== null || saleLock !== null
+            ? payLock || saleLock?.pay === true
               ? "by_me"
               : "to_me"
-            : direction;
+            : reconMode
+              ? payLock
+                ? "by_me"
+                : "to_me"
+              : direction;
       const response = await fetchCollectContext({
         direction: effectiveDirection,
         /* #15 (المرحلة 2-ج): أرسل lineId من قفل الطلب (?sale=/?refund=)
          * أيضاً — بدونه يبقى locked فارغاً فلا يظهر سؤال التحصيل الناقص
          * (P-71) أصلاً من صفحة الطلب، ولا رقم «بقي» للخط المقفول. */
+        /* #39 (المرحلة 2-ج): وضع التعديل — استثناء الحركة الأصلية؛ سطرها
+         * يعود مقروءاً بمتبقيه بعد الاستثناء حتى لو كان متبقيه صفراً. */
+        ...(correctId !== null ? { excludeOperationId: correctId } : {}),
         ...(lineParam !== null
           ? { lineId: lineParam }
           : saleLock !== null
@@ -172,10 +191,9 @@ export default function OpCollectPage() {
       } else {
         setDirection(effectiveDirection);
       }
-      /* وضع التصحيح: الحقول معبّأة من الحركة الأصلية. */
-      if (correctId !== null) {
-        const details = await fetchOperationDetails(correctId);
-        setCorrectOriginal(details);
+      /* وضع التصحيح: الحقول معبّأة من الحركة الأصلية (قُرئت أعلاه — #39). */
+      if (correctDetails !== null) {
+        const details = correctDetails;
         setDirection(details.kind === "OP-PAY" ? "by_me" : "to_me");
         /* #37/#10 (المرحلة 2-أ): كل حقل من inputs المحفوظة وحدها —
          * الصندوق من الحركة نفسها لا آخر صندوق، والمبلغ من رقمه لا نص
@@ -199,6 +217,11 @@ export default function OpCollectPage() {
           }
           if (typeof inputs.note === "string" && inputs.note.length > 0) {
             setNote(inputs.note);
+          }
+          /* #39 (المرحلة 2-ج): تعبئة الاختيار من inputs.shortfall — أصلٌ
+           * فيه شطب يفتح على «لن يُحصَّل» معبأً. */
+          if (inputs.shortfall === "write_off" || inputs.shortfall === "keep_outstanding") {
+            setShortfallChoice(inputs.shortfall);
           }
         } else {
           if (details.amountText !== null) {
@@ -280,6 +303,9 @@ export default function OpCollectPage() {
   /** شرط P-71 (§5): تحصيل على خط واحد (مقفول أو اسم ذي خط واحد مفتوح)
    *  والمبلغ أقل من متبقيه — سؤال «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل. */
   function shortfallDue(): boolean {
+    /* #39 (المرحلة 2-ج): وضع التعديل — سؤال P-71 اختيار داخل النموذج
+     * (بالمتبقي بعد استثناء الأصل) لا نافذة خطوات. */
+    if (correctId !== null) return false;
     if (direction !== "to_me" || prior || amountFils === null || amountFils <= 0) return false;
     if (locked) {
       const remaining = context?.locked?.remainingFils ?? 0;
@@ -294,6 +320,20 @@ export default function OpCollectPage() {
       amountFils < entry.remainingFils
     );
   }
+
+  /* #39 (المرحلة 2-ج): سؤال P-71 بالتعديل — المتبقي بعد استثناء الحركة
+   * الأصلية (رقم الخادم من locked السياق المستثنى)؛ المقارنة قرار عرض
+   * لا حساب. */
+  const correctedRemaining = correctId !== null ? (context?.locked?.remainingFils ?? null) : null;
+  const correctionShortfallDue =
+    correctId !== null &&
+    correctOriginal?.kind === "OP-COLLECT" &&
+    direction === "to_me" &&
+    amountFils !== null &&
+    amountFils > 0 &&
+    correctedRemaining !== null &&
+    correctedRemaining > 0 &&
+    amountFils < correctedRemaining;
 
   function onValidate(): void {
     if (!locked && !reconMode && trimmedName.length === 0) {
@@ -371,6 +411,9 @@ export default function OpCollectPage() {
                 : {}
               : {}),
             ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+            /* #39 (المرحلة 2-ج): جواب سؤال P-71 بالتعديل يمر مع التصحيح —
+             * «لن يُحصَّل» يشطب الباقي في العملية نفسها. */
+            ...(correctionShortfallDue && shortfallChoice !== null ? { shortfall: shortfallChoice } : {}),
             /* «ملاحظة» المصحَّحة تمر مع مدخلات العملية الأصلية (تدقيق M2). */
             ...(note.trim().length > 0 ? { note: note.trim() } : {}),
           },
@@ -594,6 +637,39 @@ export default function OpCollectPage() {
           testId="manage-collect-amount"
           onTextChange={setAmountText}
         />
+
+        {/* #39 (المرحلة 2-ج): سؤال P-71 بالتعديل — المتبقي بعد استثناء
+         * الحركة الأصلية (رقم الخادم) والاختيار معبأ من inputs.shortfall. */}
+        {correctionShortfallDue ? (
+          <>
+            <p
+              className="micro-manage-card__line micro-manage-card__line--secondary"
+              data-testid="manage-collect-correct-remaining"
+            >
+              {fill("d.short_remaining", { amount: context?.locked?.remainingText ?? "" })}
+            </p>
+            <div className="micro-manage-choice" role="group" data-testid="manage-collect-correct-shortfall">
+              <label className="micro-manage-choice__option">
+                <input
+                  type="radio"
+                  name="correct-shortfall"
+                  checked={shortfallChoice !== "write_off"}
+                  onChange={() => setShortfallChoice("keep_outstanding")}
+                />
+                <span>{t("f.short_remain")}</span>
+              </label>
+              <label className="micro-manage-choice__option">
+                <input
+                  type="radio"
+                  name="correct-shortfall"
+                  checked={shortfallChoice === "write_off"}
+                  onChange={() => setShortfallChoice("write_off")}
+                />
+                <span>{t("f.short_writeoff")}</span>
+              </label>
+            </div>
+          </>
+        ) : null}
 
         {/* 5. C-02 الصندوق — صندوقان وغير مطابقة. */}
         {twoBoxes && !reconMode ? (
