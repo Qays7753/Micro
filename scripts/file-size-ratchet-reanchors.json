@@ -21822,6 +21822,25 @@
         "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
         "ocRef": "DOC-052"
       }
+    },
+    {
+      "id": "MARKET-PART1-R477-10",
+      "date": "2026-12-27",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1491,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "إدخال styles/admin-market-changes.css في الأساس المجمّد (28 ملفاً) بإعادة أسر الشريحة الخام — فصل الملف بمراجعة PR #477 لأمر حارس حجم الملفات (سوق-12)",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: تحديث أساس موثق بنفس-الـPR",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
     }
   ]
 }

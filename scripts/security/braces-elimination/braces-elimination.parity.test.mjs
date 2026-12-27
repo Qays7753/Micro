@@ -329,7 +329,12 @@ test(
      * كلاهما فوق توكنات --vf-* وحدها ونظيف: صفر تحذيرات؛ أُدخلا في
      * موضعهما الأبجدي في الأساس (قبل admin.css) بلا إعادة توليد بنمط
      * الموجات نفسه. */
-    assert.equal(actualGlob.report.length, 27, "the Micro CSS file set must be exactly 27 files");
+    /* أمر market-part1 (مراجعة PR #477، نفس-الـPR 27/12/2026): 27→28 —
+     * أُضيف styles/admin-market-changes.css (فصل أنماط قائمة فروق النسخة
+     * المعلّقة عن admin-market.css لأمر حارس حجم الملفات؛ نظيف كذلك: صفر
+     * تحذيرات — الأساس في fixtures/stylelint-runs.json حُدّث بإدخال
+     * الملف في موضعه الأبجدي وإعادة أسر الشريحة الخام نفس-الـPR). */
+    assert.equal(actualGlob.report.length, 28, "the Micro CSS file set must be exactly 28 files");
     assert.ok(
       actualGlob.report.every(r => r.warnings.length === 0 && r.errored === false),
       "no warnings or errors are acceptable on the production CSS set",
