@@ -94,8 +94,9 @@ export interface EditorUnavailableViewProps {
 export function EditorUnavailableView({ onBack }: EditorUnavailableViewProps) {
   return (
     <section className="market-editor" data-testid="market-editor-unavailable">
-      <h1 className="market-editor__title">{t("mk.ed.step_title")}</h1>
-      <p className="market-editor__unavailable">{t("mk.ed.unavailable")}</p>
+      {/* سوق-71: كان العنوان حرفياً «الخطوة {العدد} من 3» — صار الرسالة
+       * الصادقة نفسها بلا قوس ولا متغير. */}
+      <h1 className="market-editor__title">{t("mk.ed.unavailable")}</h1>
       <button type="button" className="market-editor__next" onClick={onBack}>
         {t("mk.ed.unavailable_back")}
       </button>

@@ -10,22 +10,29 @@ import { useState } from "react";
 import { t } from "@/application/market/strings";
 import { putVendorProfile, type VendorProfileViewDto } from "@/application/market";
 import { VendorProfileSheet } from "@/components/market/EditorSheets";
+import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import { Button, Notice } from "@/components/primitives";
 
 export interface EditorGuestGateProps {
   onSignIn: () => void;
 }
 
-/** بوابة الضيف للمحرر: الدخول ثم البقاء في المكان نفسه (M-12 في موجته). */
+/** بوابة الضيف للمحرر (سوق-71 — أمر باقي السوق): عنوان «أضف إعلاناً»
+ * وورقة الدخول M-12 (mk.m12.add) تشرح السبب — بعد الدخول المحرر كما
+ * كان، والإغلاق يبقي زر الدخول ليعيدها. */
 export function EditorGuestGate({ onSignIn }: EditorGuestGateProps) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   return (
     <section className="market-editor market-editor--gate" data-testid="market-editor-gate">
-      <h1 className="market-editor__title">{t("mk.ed.step_title")}</h1>
+      <h1 className="market-editor__title">{t("mk.qa.add")}</h1>
       <Notice tone="neutral" className="market-guest-bar">
-        <Button action="quiet" onClick={onSignIn}>
+        <Button action="quiet" onClick={() => setSheetOpen(true)}>
           {t("mk.guest.signin")}
         </Button>
       </Notice>
+      {sheetOpen ? (
+        <LoginSheet open action="add" onDismiss={() => setSheetOpen(false)} onSignIn={onSignIn} />
+      ) : null}
     </section>
   );
 }

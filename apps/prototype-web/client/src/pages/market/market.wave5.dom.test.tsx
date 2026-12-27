@@ -285,7 +285,11 @@ describe("S-01 — البنية والترتيب والحالات", () => {
     expect(await screen.findByTestId("market-ml-gate")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "إعلاناتي" })).toBeTruthy();
     expect(container.querySelector('[data-testid="market-ml-list"]')).toBeNull();
+    /* سوق-71 (أمر باقي السوق 27/12/2026): الزر يفتح ورقة الدخول M-12 بعنوانها
+     * (كان يدخل مباشرة) — الدخول نفسه من زر الورقة بوجهة الرجوع نفسها. */
     fireEvent.click(screen.getByRole("button", { name: "الدخول عبر Google" }));
+    expect(await screen.findByText("سجّل دخولك لترى إعلاناتك")).toBeTruthy();
+    fireEvent.click(await screen.findByTestId("market-login-signin"));
     expect(assignMock).toHaveBeenCalledTimes(1);
     expect(assignMock.mock.calls[0][0]).toContain(encodeURIComponent("/market/vendor"));
   });
