@@ -169,10 +169,11 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
     );
     expect(restored.status).toBe(200);
 
-    /* «أعد النشر» يخص غير الفعّال — الحداثة §17.2 تنقل المنشور إلى
-     * needs_confirm بعد 25 يوماً؛ نبذرها كما يفعل معالج الحداثة ثم
-     * «أعد النشر» للموثوق ينشر فوراً. */
-    await db.prepare("UPDATE mk_listing SET status = 'needs_confirm' WHERE id = ?").bind(listing.id).run();
+    /* «أعد النشر» يخص المخفي وحده (سوق-69 — القرار 8): كان الاختبار يبذر
+     * needs_confirm ويعيد نشرها؛ الآن فعله الصحيح «أكّد التوفر» و«أعد
+     * النشر» للـhidden — نبذرها كما يتركها معالج الحداثة عند اليوم 60 ثم
+     * «أعد النشر» للموثوق ينشر فوراً بتاريخ جديد. */
+    await db.prepare("UPDATE mk_listing SET status = 'hidden' WHERE id = ?").bind(listing.id).run();
     const republished = await apiPost(
       worker,
       vendorCookie,
