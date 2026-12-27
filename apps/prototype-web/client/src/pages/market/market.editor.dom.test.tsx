@@ -669,8 +669,16 @@ describe("S-06 المعاينة والنشر", () => {
     await waitFor(() => {
       expect(sessionStorage.getItem("micro.market.editor-draft.v1")).not.toBeNull();
     });
+    /* سوق-63 (أمر باقي السوق 27/12/2026): عودة الاتصال تستعيد المسودة بلا
+     * مسح — النسخة لا تُمسح إلا بعد نجاح الحفظ في الخادم (كانت تُمسح عند
+     * العودة فأي انقطاع ثانٍ قبل الحفظ يضيعها). */
     Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
     fireEvent(window, new Event("online"));
+    await waitFor(() => {
+      expect(sessionStorage.getItem("micro.market.editor-draft.v1")).not.toBeNull();
+    });
+    /* ونجاح الحفظ في الخادم هو الذي يمسحها. */
+    fireEvent.click(screen.getByTestId("market-editor-save-draft"));
     await waitFor(() => {
       expect(sessionStorage.getItem("micro.market.editor-draft.v1")).toBeNull();
     });
