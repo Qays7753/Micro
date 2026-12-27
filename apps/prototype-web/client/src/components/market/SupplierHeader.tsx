@@ -14,16 +14,11 @@ import { formatMarketDate } from "./marketFormat";
 
 /** تسمية نوع المورد من قيمة عمود mk_vendor.vendor_type الكانونية. */
 export function vendorTypeLabel(vendorType: string): string {
-  const map: Record<string, string> = {
-    manufacturer: "مصنّع",
-    importer: "مستورد",
-    distributor: "موزّع",
-    wholesaler: "تاجر جملة",
-    shop: "محل",
-    local_maker: "منتج محلي",
-    service_provider: "مقدم خدمة",
-  };
-  return map[vendorType] ?? vendorType;
+  /* سوق-75 (أمر phase4-final): أسماء الأنواع من كتالوج المحرر
+   * (mk.ed.s3.type_*) — لا نص مكرر؛ والمجهولة تبقى كما وردت. */
+  const key = `mk.ed.s3.type_${vendorType}`;
+  const label = t(key as Parameters<typeof t>[0]);
+  return label === key ? vendorType : label;
 }
 
 export interface SupplierHeaderProps {

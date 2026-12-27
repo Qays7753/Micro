@@ -193,7 +193,7 @@ export function QuantityStepper({ value, minQty, multiplier, onChange }: Quantit
         className="market-qty-stepper__button"
         onClick={() => change(-1)}
         disabled={currentMilli <= minMilli}
-        aria-label={t("mk.ed.tier_from")}
+        aria-label={t("mk.ed.qty_less")}
       >
         <MinusIcon size={16} strokeWidth={1.5} aria-hidden="true" />
       </button>
@@ -210,7 +210,7 @@ export function QuantityStepper({ value, minQty, multiplier, onChange }: Quantit
         type="button"
         className="market-qty-stepper__button"
         onClick={() => change(1)}
-        aria-label={t("mk.ed.tier_add")}
+        aria-label={t("mk.ed.qty_more")}
       >
         <PlusIcon size={16} strokeWidth={1.5} aria-hidden="true" />
       </button>

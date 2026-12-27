@@ -375,3 +375,5 @@
     width: 132px;
   }
 }
+
+.market-editor__step { margin: 0; font-size: 0.875rem; color: var(--vf-ink-soft, inherit); }

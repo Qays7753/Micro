@@ -17,6 +17,12 @@ export const MK_STRINGS_AR_EDITOR: Record<MkEditorStringKey, string> = {
   "mk.ed.s3.display_name_short": "اكتب اسماً من حرفين على الأقل.",
   "mk.ed.s3.vendor_type": "نوع المورد",
   "mk.ed.s3.vendor_type_pick": "اختر نوعاً.",
+  /* سوق-75 (أمر phase4-final): أزرار مقدار الكمية لقارئ الشاشة. */
+  "mk.ed.qty_less": "أنقص الكمية",
+  /* سوق-85: عنوانا شاشة المحرر لقارئ الشاشة. */
+  "mk.ed.h1_new": "أضف إعلاناً",
+  "mk.ed.h1_edit": "عدّل الإعلان",
+  "mk.ed.qty_more": "زِد الكمية",
   "mk.ed.s3.type_manufacturer": "مصنّع",
   "mk.ed.s3.type_importer": "مستورد",
   "mk.ed.s3.type_distributor": "موزّع",

@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fetchAccountSetup } from "@/application/network";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { t, tf } from "@/application/market/strings";
@@ -57,6 +58,41 @@ export default function MarketEditor() {
   const editor = useMarketEditorState(listingId);
   const [categories, setCategories] = useState<BrowseCategoryNodeDto[]>([]);
   const [cities, setCities] = useState<MarketCityDto[]>([]);
+
+  /* تعبئة السوق من بيانات الحساب (تكملة M-12 — أمر phase4-final): للحقول
+   * الفارغة وحدها، ولمورد جديد أو إعلان جديد فقط — الرقم بلا توثيق وفشل
+   * القراءة صامت ولا تعبئة فوق مسودة. */
+  const accountFillDone = useRef(false);
+  useEffect(() => {
+    if (accountFillDone.current) return;
+    if (editMode) {
+      accountFillDone.current = true;
+      return;
+    }
+    accountFillDone.current = true;
+    void fetchAccountSetup()
+      .then(setup => {
+        if (setup === null) return;
+        const phone = setup.basics.ownerPhone ?? "";
+        if (phone !== "" && (editor.input.contactPhone ?? "") === "") {
+          editor.patch({ contactPhone: phone });
+        }
+        /* المدينة والمنطقة بمطابقة الاسم مع مدن السوق ومناطقها — بلا
+         * تطابق يبقى الحقل فارغاً. */
+        const cityName = setup.basics.cityName ?? "";
+        const areaName = setup.basics.areaName ?? "";
+        if (cityName === "" && areaName === "") return;
+        const matchCity = cities.find(city => city.nameAr === cityName || city.nameLatin === cityName);
+        if (matchCity === undefined) return;
+        if (editor.input.cityId !== null) return;
+        const matchArea =
+          areaName === ""
+            ? null
+            : (matchCity.areas.find(area => area.nameAr === areaName || area.nameLatin === areaName) ?? null);
+        editor.patch({ cityId: matchCity.id, ...(matchArea === null ? {} : { areaId: matchArea.id }) });
+      })
+      .catch(() => undefined);
+  }, [editMode, editor, cities]);
   const [propertiesByMain, setPropertiesByMain] = useState<Map<number, MarketPropertyRefDto[]>>(new Map());
   const [profile, setProfile] = useState<VendorProfileViewDto | null>(null);
   const [profileSheet, setProfileSheet] = useState(false);
@@ -112,7 +148,24 @@ export default function MarketEditor() {
   /* عند البدء: بلا مورد → ورقة S-03 (وضع البداية)؛ وعند الحد → S-08 حد. */
   useEffect(() => {
     if (profile === null) return;
-    if (profile.vendor === null && !editMode) setProfileSheet(true);
+    if (profile.vendor === null && !editMode) {
+      /* تعبئة السوق (أمر phase4-final): اسم المورد المقترح من بيانات
+       * الحساب إن غاب من الخادم — الحقل الفارغ وحده. */
+      if ((profile.suggestedDisplayName ?? "") === "") {
+        void fetchAccountSetup()
+          .then(setup => {
+            if (setup === null) return;
+            const suggested = setup.basics.projectName ?? setup.basics.ownerName ?? "";
+            if (suggested !== "") {
+              setProfile(current =>
+                current === null ? current : { ...current, suggestedDisplayName: suggested },
+              );
+            }
+          })
+          .catch(() => undefined);
+      }
+      setProfileSheet(true);
+    }
     /* سوق-24 (أمر market-part1): مورد بإصدار شروط قديم والإعلان جديد —
      * ورقة S-03 للموافقة (تعديل المنشور أو إيقافه لا يفتحها). */
     else if (
@@ -429,7 +482,9 @@ export default function MarketEditor() {
         <button type="button" className="market-editor__back" onClick={back} aria-label={t("mk.ed.back")}>
           {t("mk.ed.back")}
         </button>
-        <h1 className="market-editor__title">{tf(stepTitleKey, { العدد: stepNumber })}</h1>
+        <h1 className="market-editor__title">{editMode ? t("mk.ed.h1_edit") : t("mk.ed.h1_new")}</h1>
+        {/* سوق-85 (أمر phase4-final): الخطوة نصاً بجانب العنوان بالشكل نفسه. */}
+        <p className="market-editor__step">{tf(stepTitleKey, { العدد: stepNumber })}</p>
         <button
           type="button"
           className="market-editor__close"

@@ -289,7 +289,11 @@ export function EditorStepTwo({ input, patch, errors, kind }: EditorStepTwoProps
                       العدد: option.minQty ?? "—",
                       التوفر: option.availability ?? "",
                     })}
-                    trailing={<span className="market-object-row__money">{option.price} د</span>}
+                    trailing={
+                      <span className="market-object-row__money">
+                        {option.price} {t("mk.price.currency")}
+                      </span>
+                    }
                     onClick={() => setOptionIndex(index)}
                     testId={`market-editor-option-row-${index + 1}`}
                   />

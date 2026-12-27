@@ -17,6 +17,10 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.s3.display_name_short",
   "mk.ed.s3.vendor_type",
   "mk.ed.s3.vendor_type_pick",
+  "mk.ed.qty_less", // «أنقص الكمية» — سوق-75
+  "mk.ed.h1_new",
+  "mk.ed.h1_edit",
+  "mk.ed.qty_more", // «زِد الكمية» — سوق-75
   "mk.ed.s3.type_manufacturer",
   "mk.ed.s3.type_importer",
   "mk.ed.s3.type_distributor",
