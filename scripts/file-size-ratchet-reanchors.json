@@ -22069,6 +22069,291 @@
         "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
         "ocRef": "DOC-052"
       }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-1",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/market/marketFilters.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 439,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-46: مخرج «أزل {الفلتر} لترى {N}» بدالة نص العدد removeToSeeLabel — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-2",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/market/strings/ar.ts",
+      "from": {
+        "nbLoc": 395,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): مفاتيح كتالوج جديدة للأمر كله (سوق-44 حتى 70): إعلانك وكل المدن وصيغ المدة والأيام والمخرج — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-3",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/market/strings/keys.ts",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 418,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): مفاتيح الكتالوج الجديدة المقابلة لـar.ts — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-4",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketCategory.tsx",
+      "from": {
+        "nbLoc": 394,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 482,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-46 (زر المخرج والاستعادة) وسوق-50 (الحارس وmapper الموحد) وسوق-48 (خطاف الذاكرة) و57 (قفزة الإكمال) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-5",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketEditor.tsx",
+      "from": {
+        "nbLoc": 448,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 561,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-56 (الخطوة في الرابط) و55 (تفكيك الحارس) و57 (?complete=1) و65 و62 — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-6",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketHome.tsx",
+      "from": {
+        "nbLoc": 388,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 503,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-47 (قسم شاهدتها مؤخراً) وسوق-50 (الجرس والحارس) وسوق-48 (الخطاف) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-7",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketListing.tsx",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 574,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-59 (كل المدن في العرض) وسوق-50 (الحارس وحفظ المشاهدة) وعدد المدن الكلي — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-8",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx",
+      "from": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 449,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-68 (تأكيد مباشر وهياكل) و57 (?complete=1) و71 (ورقة الدخول) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-9",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketSearchResults.tsx",
+      "from": {
+        "nbLoc": 324,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 431,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-46 (المخرج) وسوق-50 (الحارس وmapper الموحد) وسوق-48 (الخطاف) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-10",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/marketEditorSheets.tsx",
+      "from": {
+        "nbLoc": 386,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-64: تحقق ورقة الخيار تحت الحقول (أخطاء الاسم والسعر وأقل طلب) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-11",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/marketEditorState.ts",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 444,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-63 (استعادة الجهاز) و67 (تنظيف الكميات) و56 (كشف ensureDraft) و58 — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-12",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/domain/marketEditorDraft.ts",
+      "from": {
+        "nbLoc": 504,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 588,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-62: دالة تنظيف حقول النوع واحدة للإنشاء والتحديث — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-13",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/domain/marketQuery.ts",
+      "from": {
+        "nbLoc": 639,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 744,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-50 (الأيقونة وown وvendor_id) و47 (معامل ids) و37/38 (أبعاد الأعداد) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-14",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 269,
+        "band": "NORMAL"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-48: سطر السوق في الشريط السفلي (المنطق في ملف سوق) + سوق-50 الجرس العام — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-15",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 549,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 556,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): تصنيف مؤرخ لملفي جسم القراءة الجديدين market/marketRecentViewed.ts (سجل الجهاز لسوق-47) وmarket/marketTabReturn.ts (ذاكرة رجوع التبويب لسوق-48) — نمط التصنيف المؤرخ نفسه",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — ضمن diff الـPR",
+        "trigger": "تلميش الحارس نفسه: أضفه بتصنيف موثق في نفس الـPR",
+        "ocRef": "DOC-056"
+      }
     }
   ]
 }

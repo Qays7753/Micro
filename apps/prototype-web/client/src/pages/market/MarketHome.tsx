@@ -21,12 +21,7 @@ import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 import { t, tf } from "@/application/market/strings";
-import {
-  hydrateSavedCards,
-  useMarketReturnMemory,
-  useSavedListings,
-  writePendingAction,
-} from "@/application/market";
+import { writePendingAction } from "@/application/market";
 import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import {
   browseV2Facets,
@@ -41,7 +36,12 @@ import {
   listRecentlyViewed,
 } from "@/application/market";
 import { Button, EmptyState, Notice } from "@/components/primitives";
-import { MARKET_ICONS } from "@/components/market";
+import {
+  MARKET_ICONS,
+  hydrateSavedCards,
+  useSavedListings,
+  useMarketReturnMemory,
+} from "@/components/market";
 import { LimitDuplicateSheet } from "@/components/market/EditorSheets";
 import { SavedTileGate } from "./marketHomeWave6";
 import { MiniCard } from "./marketListingParts";

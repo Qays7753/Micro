@@ -197,14 +197,7 @@ export type { MetaLine, MyListingsAction } from "./marketMyListingsView";
  * التنبيهات النقية (التجميع والنصوص الحرفية من الجزء 9). */
 export { fetchSavedListings, removeSavedListing, setSavedListingState } from "./marketSaved";
 export { listRecentlyViewed, rememberViewedListing } from "./marketRecentViewed";
-export { marketTabTarget, useMarketReturnMemory } from "./marketTabReturn";
-export {
-  applyServerSaved,
-  hydrateSavedCards,
-  runPendingSaveOnce,
-  toggleSavedListingCard,
-  useSavedListings,
-} from "./marketSavedStore";
+export { marketTabTarget, rememberMarketLocation, takeMarketScrollRestore } from "./marketTabReturn";
 export type { SavedListingDto, SavedListDto } from "./marketSaved";
 export { fetchMarketNotifications, markMarketNotificationsRead } from "./marketNotifications";
 export type {

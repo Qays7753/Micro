@@ -25,13 +25,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
-import {
-  applyServerSaved,
-  rememberViewedListing,
-  unitFormsFor,
-  useSavedListings,
-  marketCities,
-} from "@/application/market";
+import { rememberViewedListing, unitFormsFor, marketCities } from "@/application/market";
 import { ApiError } from "@/application/network";
 import { shareListingText } from "./marketMyListingsParts";
 import { t, tf } from "@/application/market/strings";
@@ -45,6 +39,8 @@ import {
   KeyValueList,
   SupplierHeader,
   ContactBar,
+  applyServerSaved,
+  useSavedListings,
 } from "@/components/market";
 import { MoreSheet, ShareSheet } from "@/components/market/MoreShareSheets";
 import { ReachabilitySheet, ReportSheet } from "@/components/market/ActionSheets";

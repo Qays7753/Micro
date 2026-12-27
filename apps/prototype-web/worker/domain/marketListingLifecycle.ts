@@ -288,8 +288,8 @@ export async function restoreListing(
     db
       .prepare(
         "UPDATE mk_listing SET status = 'published', published_at = COALESCE(published_at, ?), " +
-        /* سوق-69 (أمر باقي السوق — القرار 8): «أعد الإظهار» يُعد تأكيد توفر */
-        "last_confirmed_at = ?, " +
+          /* سوق-69 (أمر باقي السوق — القرار 8): «أعد الإظهار» يُعد تأكيد توفر */
+          "last_confirmed_at = ?, " +
           "updated_at = ? WHERE id = ? AND status = 'paused' AND " +
           "(SELECT COUNT(*) FROM mk_listing WHERE vendor_id = ? AND status IN ('published', 'pending', 'needs_confirm') AND id <> ?) < ?",
       )

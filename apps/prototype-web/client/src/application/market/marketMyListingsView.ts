@@ -12,7 +12,8 @@ import { t, tf } from "./strings";
 /** سوق-67 (أمر باقي السوق): صيغة الأيام — 1 «يوم واحد»، 2 «يومين»،
  * 3-10 «{N} أيام»، 11+ «{N} يوماً»، والمئات الصحيحة «يوم» (100 يوم). */
 export function formatMarketDays(count: number): string {
-  const n = Math.max(1, Math.floor(count));
+  /* trunc لا floor: العدّ الصحيح للأيام (الموجبة دوماً) بلا Math.floor المحظور. */
+  const n = Math.max(1, Math.trunc(count));
   if (n === 1) return t("mk.ml.days_one");
   if (n === 2) return t("mk.ml.days_two");
   const lastTwo = n % 100;

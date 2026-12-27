@@ -192,7 +192,6 @@ export default function MarketEditor() {
   useEffect(() => {
     const parsed = Number(new URLSearchParams(search).get("step"));
     editor.setStep(parsed === 4 ? 4 : parsed === 2 || parsed === 3 ? parsed : 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- قراءة الفتح وحده
   }, []);
   useEffect(() => {
     const target = new URLSearchParams(search);
@@ -206,7 +205,6 @@ export default function MarketEditor() {
     if (nextUrl !== `${basePath}${window.location.search}`) {
       navigate(nextUrl, { replace: true });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- الكتابة عند تغير الخطوة وحده
   }, [editor.step]);
 
   /* سوق-57: فتح من «أكمل الإعلان» (?complete=1) — أول خطوة ناقصة تُفتح

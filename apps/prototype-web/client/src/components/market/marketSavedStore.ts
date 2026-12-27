@@ -14,12 +14,15 @@
  *   ثانية — أياً عن الشاشة التي عاد إليها.
  *
  * المخزن في الذاكرة وحدها (لا تخزين) — قاعدة المواصفة 3.9/§13.1.
+ *
+ * سوق-34 (متابعة فحوص ما قبل الـPR): الخطاف React هنا — الملف في طبقة
+ * المكوّنات لا التطبيق (IMPORT_BOUNDARIES: طبقة التطبيق بلا React).
  */
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { setSavedListingState } from "./marketSaved";
-import { readPendingAction, dismissPendingAction } from "./marketPendingAction";
-import { t } from "./strings";
+import { setSavedListingState } from "@/application/market";
+import { readPendingAction, dismissPendingAction } from "@/application/market";
+import { t } from "@/application/market/strings";
 
 /** المعرّفات المحفوظة — مصدر الحقيقة الواحد المشترك. */
 const savedIds = new Set<string>();

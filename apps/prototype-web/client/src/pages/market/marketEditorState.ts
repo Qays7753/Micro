@@ -140,7 +140,6 @@ export function useMarketEditorState(listingId: string | null) {
     setStep(local.step);
     setInput(local.fields as ListingEditorInput);
     setDirty(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- مرة عند الفتح
   }, []);
 
   /* حفظ الحالة على الجهاز عند الانقطاع مع كل تغيير (بلا رفع). */

@@ -6,7 +6,6 @@
  * الرئيسية، وبعد الخروج من الحساب لا يُستعاد مسار «إعلاناتي» أو المحرر
  * (مسارات الحساب لا تُذكر أصلاً). رجوع الهاتف لا يمر من هنا إطلاقاً.
  */
-import { useEffect } from "react";
 
 interface MarketReturnEntry {
   path: string;
@@ -20,7 +19,9 @@ const REMEMBERED_MARKET_PATH = /^\/market(\/categories|\/category\/[^/]+|\/searc
 let marketReturn: MarketReturnEntry | null = null;
 let pendingScroll: number | null = null;
 
-function remember(entry: MarketReturnEntry): void {
+/** تذكّر المسار والتمرير (يستعمله الخطاف في طبقة المكوّنات). */
+export function rememberMarketLocation(path: string, search: string, scrollTop: number): void {
+  const entry = { path, search, scrollTop };
   if (!REMEMBERED_MARKET_PATH.test(entry.path)) return;
   marketReturn = entry;
 }
@@ -43,21 +44,4 @@ export function takeMarketScrollRestore(): number | null {
   const value = pendingScroll;
   pendingScroll = null;
   return value;
-}
-
-/** خطاف صفحات التصفح: يذكر المسار والتمرير عند مغادرتها، ويستعيد التمرير
- * المعلّق بعد جاهزية قائمتها. */
-export function useMarketReturnMemory(path: string, search: string, ready: boolean): void {
-  useEffect(() => {
-    return () => {
-      remember({ path, search, scrollTop: window.scrollY });
-    };
-  }, [path, search]);
-  useEffect(() => {
-    if (!ready) return;
-    const top = takeMarketScrollRestore();
-    if (top === null || top <= 0) return;
-    const frame = requestAnimationFrame(() => window.scrollTo(0, top));
-    return () => cancelAnimationFrame(frame);
-  }, [ready]);
 }

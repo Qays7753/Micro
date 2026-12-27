@@ -23,7 +23,7 @@ import { getMicroRouteKind, pathnameOnly, showsGlobalChrome } from "@/app/routeC
 import { UnsavedChangesProvider, useUnsavedChangesNavigation } from "@/components/forms/UnsavedChangesGuard";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav } from "@/components/layout/BottomNav";
-import { marketTabTarget } from "@/application/market/marketTabReturn";
+import { marketTabTarget } from "@/application/market";
 import { PwaInstallControl } from "@/pwa/PwaInstallControl";
 import { PwaRuntimeNotice } from "@/pwa/PwaRuntimeNotice";
 

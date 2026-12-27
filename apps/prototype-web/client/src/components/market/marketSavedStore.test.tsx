@@ -14,21 +14,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const calls: { id: string; saved: boolean }[] = [];
 let nextResults: Array<{ saved: boolean } | Error> = [];
 let pendingNow: { listingId: string; action: "save" } | null = null;
-vi.mock("./marketSaved", () => ({
+/* بعد نقل المخزن إلى طبقة المكوّنات (فحوص ما قبل الـPR): المحاكاة تستهدف
+ * باب التطبيق الذي يستورده المخزن — لا المسارات النسبية القديمة. */
+vi.mock("@/application/market", () => ({
   setSavedListingState: (id: string, saved: boolean) => {
     calls.push({ id, saved });
     const result = nextResults.shift() ?? { saved };
     return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
   },
-}));
-vi.mock("./strings", () => ({ t: (key: string) => `نص-${key}` }));
-vi.mock("./marketPendingAction", () => ({
   readPendingAction: () => pendingNow,
   dismissPendingAction: () => {
     pendingNow = null;
   },
   writePendingAction: vi.fn(),
 }));
+vi.mock("@/application/market/strings", () => ({ t: (key: string) => `نص-${key}` }));
 
 /* المخزن حالة وحدة (module-level) — نسخة نظيفة لكل اختبار بإعادة تحميل
  * الوحدة ثم استيراد ديناميكي داخل الاختبار نفسه. */

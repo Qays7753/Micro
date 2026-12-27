@@ -268,6 +268,13 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "market/marketFilters.ts",
   "market/marketBrowseV2.ts",
   "market/marketRecentSearches.ts",
+  /* أمر باقي السوق (DOC-056، نفس-الـPR 27/12/2026): سجل «شاهدتها مؤخراً»
+   * على الجهاز (marketRecentViewed.ts: localStorage مباشر لعشرة معرفات
+   * — نمط marketRecentSearches نفسه R11-W1A-NF-001) وذاكرة رجوع تبويب
+   * السوق في الذاكرة وحدها (marketTabReturn.ts: حالة وحدة بلا تخزين —
+   * سوق-47 وسوق-48). */
+  "market/marketRecentViewed.ts",
+  "market/marketTabReturn.ts",
   "market/marketText.ts",
   "market/marketUnits.ts",
   /* الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4،
