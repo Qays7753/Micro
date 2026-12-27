@@ -421,7 +421,9 @@ export default function MarketEditor() {
   }
 
   const stepTitleKey =
-    editor.step === 4 ? "mk.ed.preview" : editMode ? "mk.ed.step_title_edit" : "mk.ed.step_title";
+    /* سوق-85 (إصلاح مراجعة الكود): سطر الخطوة «الخطوة X من 3» وحده في
+     * الوضعين — «عدّل الإعلان» في h1 لا يتكرر تحته. */
+    editor.step === 4 ? "mk.ed.preview" : "mk.ed.step_title";
   const stepNumber = editor.step === 4 ? "3" : String(editor.step);
   /* سوق-14 (أمر market-part1 — المواصفة 3.3): النشر الفوري للموثوق
    * «ورقم متحقق منه» — أرقام الإعلان الحالية مقابل متحققات المورد من

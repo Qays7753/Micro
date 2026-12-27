@@ -375,6 +375,9 @@ describe("S-05 المحرر — البنية والخطوات الثلاث", () 
     fetchMock.mockImplementation(editorRoutes());
     await renderEditor();
     expect(screen.getByTestId("market-editor-step-1")).toBeTruthy();
+    /* سوق-85 (إصلاح مراجعة الكود): h1 ثابت وسطر الخطوة «الخطوة 1 من 3» وحده. */
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("أضف إعلاناً");
+    expect(screen.getByText("الخطوة 1 من 3")).toBeTruthy();
     expect(screen.getByTestId("market-step-progress")).toBeTruthy();
     expect(screen.getByTestId("market-editor-next")).toBeTruthy();
     expect(screen.getByTestId("market-editor-save-draft")).toBeTruthy();
@@ -430,13 +433,17 @@ describe("S-05 المحرر — البنية والخطوات الثلاث", () 
     expect(postCalls("/api/market/v2/vendor/listings")).toBeGreaterThanOrEqual(1);
   });
 
-  it("التعديل يفتح المحرر معبأً: العنوان والوصف والرقم والقيم، والعنوان «عدّل الإعلان · الخطوة 1 من 3»", async () => {
+  it("التعديل يفتح المحرر معبأً: العنوان والوصف والرقم والقيم، وh1 «عدّل الإعلان» وسطر «الخطوة 1 من 3»", async () => {
     fetchMock.mockImplementation(editorRoutes());
     await renderEditor({ path: "/market/vendor/listing/lst_9/edit", params: { id: "lst_9" } });
     await waitFor(() => {
       expect(screen.getByTestId("market-editor-step-1")).toBeTruthy();
       expect((screen.getByTestId("market-editor-title") as HTMLInputElement).value).toContain("كراتين");
     });
+    /* سوق-85: h1 «عدّل الإعلان» وسطر الخطوة «الخطوة 1 من 3» وحده — لا تكرار. */
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("عدّل الإعلان");
+    expect(screen.getByText("الخطوة 1 من 3")).toBeTruthy();
+    expect(screen.queryByText("عدّل الإعلان · الخطوة 1 من 3")).toBeNull();
     expect((screen.getByTestId("market-editor-title") as HTMLInputElement).value).toBe(
       "كراتين شحن مضلعة 40×30 سم",
     );

@@ -42,7 +42,6 @@ export const MK_STRINGS_AR_EDITOR: Record<MkEditorStringKey, string> = {
   "mk.ed.back": "رجوع",
   "mk.ed.close": "إغلاق",
   "mk.ed.step_title": "الخطوة {العدد} من 3",
-  "mk.ed.step_title_edit": "عدّل الإعلان · الخطوة {العدد} من 3",
   "mk.ed.step1": "الإعلان",
   "mk.ed.step2": "السعر",
   "mk.ed.step3": "التعامل والتواصل",

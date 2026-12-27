@@ -61,8 +61,8 @@ const MK_STRING_KEYS_BASE = [
   "mk.card.min_order", // «أقل طلب: {الكمية}»
   "mk.card.delivery_aria", // «يوصّل» — aria أيقونة التوصيل
   // ─── السعر (0.5 / 3.4) ───
-  "mk.price.currency",
-  "mk.search.h1", // «البحث في السوق» — سوق-85 // «د»
+  "mk.price.currency", // «د» — وحدة الدينار (سوق-75)
+  "mk.search.h1", // «البحث في السوق» — سوق-85
   "mk.price.from", // «من» — حسب الكمية أو خيارات بأسعار
   "mk.price.starts_at", // «يبدأ من» — الخدمات
   "mk.price.on_contact", // «السعر عند التواصل»

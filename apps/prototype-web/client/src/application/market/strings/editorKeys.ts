@@ -40,7 +40,6 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.back",
   "mk.ed.close",
   "mk.ed.step_title",
-  "mk.ed.step_title_edit",
   "mk.ed.step1",
   "mk.ed.step2",
   "mk.ed.step3",
