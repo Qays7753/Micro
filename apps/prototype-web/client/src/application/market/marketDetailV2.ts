@@ -40,7 +40,7 @@ export interface ListingDetailDto {
   minQty: string | null;
   multiplier: string | null;
   areaName: string | null;
-  cityName: string;
+  cityName: string | null; /* سوق-79: قد تغيب المدينة. */
   availability: string | null;
   deliveryMode: string | null;
   deliverCities: { id: number; name: string }[];

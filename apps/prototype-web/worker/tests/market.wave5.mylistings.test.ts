@@ -1097,6 +1097,27 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
   });
 
 
+  it("سوق-79: مسودة بلا مدينة — المورد يفتحها وغير المالك 404 (لا يضيع الصف)", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, updated_at, created_at) " +
+          "VALUES ('lst_w5_nocity', 'vnd_w5', 'مسودة بلا مدينة', 'مسودة بلا مدينة', NULL, 'draft', 'fixed', '1.000', 'حبة', 1, 1)",
+      )
+      .run();
+    /* المالك يفتح مسودته بلا مدينة — 200 والمدينة غائبة لا «null». */
+    const own = await apiGet(worker, vendorCookie, "/api/market/v2/listing/lst_w5_nocity/owner");
+    expect(own.status).toBe(200);
+    const ownBody = (await own.json()) as { listing: { cityName: string | null } };
+    expect(ownBody.listing.cityName).toBeNull();
+    /* غير المالك — 403 كما كان، والمسودة للعام 410 (قواعد الظهور العام لا
+     * تتغير بالبند — التغيير أن الصف لا يضيع بغياب المدينة). */
+    const stranger = await apiGet(worker, otherCookie, "/api/market/v2/listing/lst_w5_nocity/owner");
+    expect(stranger.status).toBe(403);
+    const publicDraft = await apiGet(worker, vendorCookie, "/api/market/v2/listing/lst_w5_nocity");
+    expect(publicDraft.status).toBe(410);
+  });
+
   it("إحصاءات المالك 7/30 قائمة من الموجة 3 عبر عرض المالك", async () => {
     const response = await apiGet(worker, vendorCookie, "/api/market/v2/listing/lst_w5_pub/owner");
     expect(response.status).toBe(200);

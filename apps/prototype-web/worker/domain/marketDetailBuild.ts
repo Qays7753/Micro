@@ -68,7 +68,7 @@ export interface ListingDetailView {
   minQty: string | null;
   multiplier: string | null;
   areaName: string | null;
-  cityName: string;
+  cityName: string | null; /* سوق-79: قد تغيب المدينة. */
   availability: string | null;
   deliveryMode: string | null;
   deliverCities: { id: number; name: string }[];
@@ -127,7 +127,7 @@ export interface ListingDetailRow {
   description: string | null;
   admin_reason: string | null;
   rejection_reason: string | null;
-  city_name: string;
+  city_name: string | null; /* سوق-79: مسودة بلا مدينة — الفراغ مقبول. */
   area_name: string | null;
   vendor_id: string;
   vendor_name: string;

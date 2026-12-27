@@ -111,6 +111,9 @@ beforeAll(async () => {
    * الأربع هنا (نمط الموجة 3 نفسه؛ منشئ التفاصيل يقرأ نافذة المشاهدات). */
   for (const [key, value] of [
     ["market.contact_daily_distinct_vendors", "50"],
+    /* سوق-74: حدّا الثقة — قرار القبول يقرؤهما. */
+    ["market.trust.accepted_listings", "3"],
+    ["market.trust.no_proven_report_days", "90"],
     ["market.reachability_after_ms", "30000"],
     ["market.view_count_window_days", "30"],
     ["market.similar_limit", "10"],
@@ -224,6 +227,20 @@ afterAll(async () => {
 });
 
 describe("الموجة 7 — الخطوة 4: العدّادات والقوائم والتفاصيل", () => {
+  it("سوق-79: مسودة بلا مدينة — الإدارة تفتحها 200 (LEFT JOIN لا يضيع الصف)", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, updated_at, created_at) " +
+          "VALUES ('lst_w7_nocity', 'vnd_w7', 'مسودة إدارة بلا مدينة', 'مسودة إدارة بلا مدينة', NULL, 'draft', 'fixed', '2.000', 'حبة', 1, 1)",
+      )
+      .run();
+    const detail = await apiGet(worker, adminCookie, "/api/admin/market-v2/listings/lst_w7_nocity");
+    expect(detail.status).toBe(200);
+    const body = (await detail.json()) as { listing: { cityName: string | null } };
+    expect(body.listing.cityName).toBeNull();
+  });
+
   it("GET /queue: العدّادات الثلاثة (المراجعة + النسخ، البلاغات، التوثيق)", async () => {
     const response = await apiGet(worker, adminCookie, "/api/admin/market-v2/queue");
     expect(response.status).toBe(200);

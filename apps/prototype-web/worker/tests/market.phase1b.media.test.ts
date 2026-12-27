@@ -36,6 +36,9 @@ beforeAll(async () => {
     .run();
   for (const [key, value] of [
     ["market.contact_daily_distinct_vendors", "50"],
+    /* سوق-74: حدّا الثقة — قرار القبول يقرؤهما. */
+    ["market.trust.accepted_listings", "3"],
+    ["market.trust.no_proven_report_days", "90"],
     ["market.reachability_after_ms", "30000"],
     ["market.view_count_window_days", "30"],
     ["market.similar_limit", "10"],
