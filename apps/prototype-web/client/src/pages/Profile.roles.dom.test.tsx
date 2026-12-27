@@ -35,6 +35,9 @@ const sessionMocks = vi.hoisted(() => ({
     authenticated: true as boolean,
     identity: { email: "roles@example.test", displayName: "صاحب الأدوار" } as
       { email: string; displayName: string } | undefined,
+    /* M-06 (أمر 27/12/2026): المشروع الواحد في شكل الجلسة — يُدرَج في
+     * نوع الـmock (كما في sessionService) وإلا رفض tsc إسناده في beforeEach. */
+    project: null as { id: string; name: string; manageReady: boolean } | null | undefined,
     workspaces: [] as
       | {
           id: string;
@@ -197,6 +200,8 @@ describe("Profile roles section (G01 — دورة الدور)", () => {
     sessionMocks.session = {
       authenticated: true,
       identity: { email: "roles@example.test", displayName: "بلا أدوار" },
+      /* M-06: بلا مشروع — project: null في شكل الجلسة الموحد. */
+      project: null,
       workspaces: [],
       vendor: null,
       driver: null,
@@ -291,6 +296,8 @@ describe("Profile roles section (G01 — دورة الدور)", () => {
     sessionMocks.session = {
       authenticated: true,
       identity: { email: "roles@example.test", displayName: "بلا مشروع" },
+      /* M-06: بلا مشروع — project: null في شكل الجلسة الموحد. */
+      project: null,
       workspaces: [],
       vendor: null,
       driver: null,
