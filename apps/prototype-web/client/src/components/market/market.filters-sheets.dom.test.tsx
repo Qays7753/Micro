@@ -358,6 +358,10 @@ describe("صف الرقائق والسطر المطبق (2.2.3 في M-03/M-04)",
     properties: [] as never[],
     categoryIds: [1, 2],
     categoryName: (id: number) => (id === 1 ? "النقل" : null),
+    /* سوق-37 (أمر باقي السوق): حقول سياق الأعداد الجديدة — فارغة هنا. */
+    categoryId: null,
+    q: null,
+    vendorId: null,
   };
 
   it("«كل الفلاتر · {N}» بترتيب §10.3، والمفتاحان فوريان، والسطر المطبق و«امسح الكل»", async () => {
@@ -393,5 +397,74 @@ describe("صف الرقائق والسطر المطبق (2.2.3 في M-03/M-04)",
     expect(screen.queryByTestId("market-applied-row")).toBeNull();
     /* سطر النتائج بعدد aria-live وزر الترتيب (M-07). */
     expect(screen.getByTestId("market-sort-button")).toBeTruthy();
+  });
+
+  it("سوق-39: أسماء لا أرقام — كل ورقة باختيارات من كل نوع بلا نص رقمي وحده، والفلتر بلا اسم يبقى مطبقاً و«امسح» يزيله", async () => {
+    const onFiltersChange = vi.fn();
+    const namesContext = {
+      ...barContext,
+      categoryName: (id: number) => (id === 1 ? "النقل" : null),
+      properties: [{ id: 31, name: "المادة", values: [{ id: 311, value: "كرتون" }] }] as never[],
+    };
+    const richFilters: import("@/application/market").AppliedMarketFilters = {
+      ...EMPTY_MARKET_FILTERS,
+      categoryIds: [1, 88],
+      subcategoryId: 3,
+      cityIds: [1],
+      areaIds: [101],
+      deliverCityIds: [2],
+      paymentMethods: ["cash"],
+      priceModes: ["fixed"],
+      conditions: ["new"],
+      availabilities: ["available"],
+      postedWithin: "week",
+      propertyValueIds: [311, 99],
+      verifiedOnly: true,
+      madeInJordan: true,
+    };
+    const view = render(
+      <MarketFilterBar
+        filters={richFilters}
+        onFiltersChange={onFiltersChange}
+        context={namesContext}
+        total={9}
+      />,
+    );
+    /* السطر المطبق: أسماء فقط — القيم بلا أسماء (88 و3 و99) لا تظهر رقماً. */
+    const applied = screen.getByTestId("market-applied-row");
+    expect(applied.textContent).toContain("النقل");
+    expect(applied.textContent).toContain("نقداً");
+    expect(applied.textContent).not.toContain("88");
+    expect(applied.textContent).not.toContain("99");
+    /* ورقة «كل الفلاتر» فوق كل بُعد باختياراته — الملخصات بالأسماء، ولا
+     * يظهر أي معرّف خام للمستخدم في الورقة كلها. */
+    fireEvent.click(screen.getByText(/كل الفلاتر/));
+    await waitFor(() => expect(screen.getByRole("button", { name: "إغلاق" })).toBeTruthy());
+    const sheetBody = document.body.textContent ?? "";
+    expect(sheetBody).toContain("عمان");
+    expect(sheetBody).toContain("نقداً");
+    expect(sheetBody).not.toContain("88");
+    expect(sheetBody).not.toContain("99");
+    /* الفلتر بلا اسم معروف ما زال مطبقاً (رابط الصفحة لم يتغير) — و«امسح
+     * الكل» في السطر يزيله مع البقية. */
+    view.unmount();
+    const view2 = render(
+      <MarketFilterBar
+        filters={richFilters}
+        onFiltersChange={onFiltersChange}
+        context={namesContext}
+        total={9}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("market-applied-row").querySelector(".market-applied-clear")!);
+    expect(onFiltersChange).toHaveBeenCalled();
+    const cleared = onFiltersChange.mock.calls.at(-1)![0] as typeof richFilters;
+    /* سوق-46 (أمر باقي السوق): «امسح الفلاتر» يبقي القسم والفرع — القيم
+     * بلا أسماء تبقى في الرابط والفلاتر وحدها تُمسح. */
+    expect(cleared.categoryIds).toEqual([1, 88]);
+    expect(cleared.subcategoryId).toBe(3);
+    expect(cleared.cityIds).toEqual([]);
+    expect(cleared.propertyValueIds).toEqual([]);
+    view2.unmount();
   });
 });

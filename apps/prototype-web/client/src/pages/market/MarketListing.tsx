@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
-import { unitFormsFor } from "@/application/market";
+import { rememberViewedListing, unitFormsFor, marketCities } from "@/application/market";
 import { ApiError } from "@/application/network";
 import { shareListingText } from "./marketMyListingsParts";
 import { t, tf } from "@/application/market/strings";
@@ -39,6 +39,8 @@ import {
   KeyValueList,
   SupplierHeader,
   ContactBar,
+  applyServerSaved,
+  useSavedListings,
 } from "@/components/market";
 import { MoreSheet, ShareSheet } from "@/components/market/MoreShareSheets";
 import { ReachabilitySheet, ReportSheet } from "@/components/market/ActionSheets";
@@ -102,12 +104,20 @@ function paymentTextOf(d: { paymentMethods: string[] }): string {
     .join("، ");
 }
 
-function deliverCitiesOf(d: { deliverCities: { id: number; name: string }[] }): string {
+function deliverCitiesOf(d: { deliverCities: { id: number; name: string }[] }, totalCities: number): string {
+  /* سوق-59: كل المدن الفعلية → «يوصّل إلى كل المدن». */
+  if (totalCities > 0 && d.deliverCities.length === totalCities) {
+    return `${t("mk.f.name.deliver")} ${t("mk.d.all_cities")}`;
+  }
   const names = d.deliverCities.map(city => city.name).join("، ");
   return names === "" ? t("mk.d.pickup_only") : `${t("mk.f.name.deliver")} ${names}`;
 }
 
-function servesCitiesOf(d: { servesCities: { id: number; name: string }[] }): string {
+function servesCitiesOf(d: { servesCities: { id: number; name: string }[] }, totalCities: number): string {
+  /* سوق-59: كل المدن الفعلية → «يخدم في كل المدن». */
+  if (totalCities > 0 && d.servesCities.length === totalCities) {
+    return t("mk.d.all_cities");
+  }
   const names = d.servesCities.map(city => city.name).join("، ");
   return names === "" ? t("mk.d.serves_all_cities") : tf("mk.d.serves_in", { المدن: names });
 }
@@ -132,7 +142,11 @@ export default function MarketListing() {
   const { session, failed, refresh, signIn } = useNetworkSession();
   const [state, setState] = useState<DetailState>({ kind: "loading" });
   const [similar, setSimilar] = useState<BrowseListingCardDto[]>([]);
-  const [saved, setSaved] = useState(false);
+  /* سوق-34: حالة الحفظ من المخزن المشترك — «إعلان حُفظ من البطاقة يظهر
+   * محفوظاً في صفحته والعكس»؛ خطاف المخزن يستهلك فعل الحفظ المعلَّق بعد
+   * الدخول مرة واحدة على مستوى التطبيق. */
+  const savedListings = useSavedListings(session);
+  const saved = savedListings.isSaved(id);
   const [reported, setReported] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -142,6 +156,20 @@ export default function MarketListing() {
   const [login, setLogin] = useState<LoginSheetAction | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
+  /* سوق-59: عدد المدن الكلي — لعرض «كل المدن» في التوصيل/الخدمة
+   * (القائمة مخزنة في الذاكرة بعد أول تحميل — marketCities). */
+  const [totalCities, setTotalCities] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    marketCities()
+      .then(list => {
+        if (alive) setTotalCities(list.length);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
   /* الموجة 5 (أمر wave-5.md الخطوة 4): بعد التحديث السريع يُعاد قراءة
    * التفاصيل بالنسخة الجديدة (tick يعيد تأثير التحميل نفسه). */
   const [detailTick, setDetailTick] = useState(0);
@@ -151,7 +179,7 @@ export default function MarketListing() {
   const contactActive = state.kind === "ready" && state.owner === null;
   const contact = useListingContactFlow(id, session.authenticated, contactActive, {
     openLogin: setLogin,
-    savedToggled: next => setSaved(next),
+    savedToggled: next => applyServerSaved(id, next),
     openReportSheet: () => setReportOpen(true),
   });
 
@@ -182,7 +210,12 @@ export default function MarketListing() {
           );
     loadDetail
       .then(result => {
-        if (alive) setState({ kind: "ready", ...result });
+        if (alive) {
+          setState({ kind: "ready", ...result });
+          /* سوق-47: فتح ناجح لشاشة المواصفة — المعرف يُحفظ على الجهاز
+           * لقسم «شاهدتها مؤخراً» في الرئيسية. */
+          rememberViewedListing(id);
+        }
       })
       .catch(cause => {
         /* سوق-35: 404/410 وحدهما «لم يعد متاحاً» — 500 والانقطاع
@@ -219,7 +252,7 @@ export default function MarketListing() {
   useEffect(() => {
     if (!session.authenticated || state.kind !== "ready" || state.owner !== null) return;
     fetchSavedState(id)
-      .then(body => setSaved(body.saved))
+      .then(body => applyServerSaved(id, body.saved))
       .catch(() => undefined);
   }, [session, state, id]);
 
@@ -394,15 +427,15 @@ export default function MarketListing() {
                   {
                     ariaKey:
                       d.deliveryMode === "deliver_services"
-                        ? tf("mk.d.kv_service", { القيمة: servesCitiesOf(d) })
+                        ? tf("mk.d.kv_service", { القيمة: servesCitiesOf(d, totalCities) })
                         : tf("mk.d.kv_delivery", { القيمة: "" }).replace(/[:\s]+$/, ""),
                     icon: MARKET_ICONS.serviceArea,
                     children:
                       d.deliveryMode === "pickup"
                         ? t("mk.d.pickup_only")
                         : d.deliveryMode === "deliver_services"
-                          ? servesCitiesOf(d)
-                          : deliverCitiesOf(d),
+                          ? servesCitiesOf(d, totalCities)
+                          : deliverCitiesOf(d, totalCities),
                   },
                 ]
               : []),

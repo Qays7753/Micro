@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { MarketRowsSkeleton } from "@/components/market";
 import { useLocation } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -182,6 +183,8 @@ export default function MarketSaved() {
         <h1 className="market-screen-title">{t("mk.m11.title")}</h1>
       </div>
 
+      {/* سوق-68: هيكل تحميل لصفوف القائمة. */}
+      {phase === "loading" ? <MarketRowsSkeleton /> : null}
       {phase === "error" ? (
         <div className="market-saved__error" role="alert">
           <p>{t("mk.load.error_title")}</p>

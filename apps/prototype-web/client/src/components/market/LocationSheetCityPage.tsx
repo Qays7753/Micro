@@ -21,6 +21,8 @@ import type {
 
 interface CityPageProps {
   mode: LocationSheetMode;
+  /** سوق-60: المنطقة إلزامية (ورقة الإعلان) — بلا «كل {المدينة}». */
+  areaRequired?: boolean;
   city: MarketCityDto;
   whole: boolean;
   topAreas: AreaRowItem[];
@@ -39,6 +41,7 @@ interface CityPageProps {
 
 export function LocationSheetCityPage({
   mode,
+  areaRequired = false,
   city,
   whole,
   topAreas,
@@ -60,36 +63,41 @@ export function LocationSheetCityPage({
         <button type="button" className="market-loc-back" aria-label={t("mk.nav.back")} onClick={onBack}>
           <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
         </button>
+        {/* سوق-45: رأس الصفحة اسم المدينة نفسها. */}
+        <span className="market-loc-page-head__title">{city.nameAr}</span>
       </div>
       {/* «كل {المدينة}»: filter يلغي مناطقها المختارة؛ picker يختار المدينة
-       * بلا منطقة (المنطقة اختيارية لـ«منطقتي» — MK-13). */}
-      <button
-        type="button"
-        className="market-filter-row"
-        role={mode === "picker" ? "radio" : "checkbox"}
-        aria-checked={whole}
-        data-testid="market-loc-whole-city"
-        onClick={() => {
-          if (mode === "picker") {
-            onPick?.({ cityId: city.id, areaId: null });
-            return;
-          }
-          onWholeCity(city.id);
-        }}
-      >
-        <span
-          className={
-            mode === "picker"
-              ? "market-filter-row__dot market-filter-row__dot--selected"
-              : "market-filter-row__box"
-          }
-          style={{ visibility: mode === "picker" ? "visible" : undefined }}
-          aria-hidden="true"
+       * بلا منطقة (المنطقة اختيارية لـ«منطقتي» — MK-13). سوق-60: ورقة
+       * الإعلان وحدها تخفيه — المنطقة فيها إلزامية (S-05.3). */}
+      {mode === "picker" && areaRequired ? null : (
+        <button
+          type="button"
+          className="market-filter-row"
+          role={mode === "picker" ? "radio" : "checkbox"}
+          aria-checked={whole}
+          data-testid="market-loc-whole-city"
+          onClick={() => {
+            if (mode === "picker") {
+              onPick?.({ cityId: city.id, areaId: null });
+              return;
+            }
+            onWholeCity(city.id);
+          }}
         >
-          {mode !== "picker" && whole ? <MARKET_ICONS.check size={16} strokeWidth={2} /> : null}
-        </span>
-        <span className="market-filter-row__label">{tf("mk.loc.all_city", { المدينة: city.nameAr })}</span>
-      </button>
+          <span
+            className={
+              mode === "picker"
+                ? "market-filter-row__dot market-filter-row__dot--selected"
+                : "market-filter-row__box"
+            }
+            style={{ visibility: mode === "picker" ? "visible" : undefined }}
+            aria-hidden="true"
+          >
+            {mode !== "picker" && whole ? <MARKET_ICONS.check size={16} strokeWidth={2} /> : null}
+          </span>
+          <span className="market-filter-row__label">{tf("mk.loc.all_city", { المدينة: city.nameAr })}</span>
+        </button>
+      )}
       {topAreas.length > 0 ? (
         <>
           <p className="market-loc-group-title">{t("mk.loc.top_areas")}</p>

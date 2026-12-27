@@ -36,6 +36,12 @@ export interface BrowseListingCardDto {
   hasImage: boolean;
   coverUrl: string | null;
   delivers: boolean;
+  /** سوق-34: محفوظ للمشاهد المسجل — غائب عن رد الزائر. */
+  saved?: boolean;
+  /** سوق-50: أيقونة القسم الرئيسي — بديل الصورة. */
+  categoryIcon: string | null;
+  /** سوق-50: إعلان المشاهد نفسه — «إعلانك» بلا زر حفظ. */
+  own?: boolean;
 }
 
 export interface BrowseListingsResponse {
@@ -51,7 +57,8 @@ export interface BrowseCategoryNodeDto {
   nameFull: string;
   nameShort: string | null;
   icon: string | null;
-  kind: string | null;
+  /** سوق-38: اتحاد محدد — «service» لا «services»، و«both» لقسمي النوعين. */
+  kind: "product" | "service" | "both" | null;
   sort: number;
   listingCount: number;
 }
@@ -89,6 +96,8 @@ export interface BrowseListingsParams {
   propertyValueIds?: number[] | null;
   verifiedOnly?: boolean;
   madeInJordan?: boolean;
+  /** سوق-47: معرفات «شاهدتها مؤخراً» (حتى 10). */
+  ids?: string[] | null;
   q?: string | null;
   sort?: MarketSortParam | null;
   /** «منطقتي» للزائر من الرابط (للمسجل يحسمه الخادم) — لترتيب الأقرب. */
@@ -111,6 +120,7 @@ function appendList(
 /** يبني نص الاستعلام من معاملات الشبكة كاملة — نفس مفاتيح نقاط الخادم. */
 function listingsQuery(params: BrowseListingsParams): string {
   const search = new URLSearchParams();
+  if (params.ids != null && params.ids.length > 0) search.set("ids", params.ids.join(","));
   if (params.categoryId != null) search.set("categoryId", String(params.categoryId));
   if (params.subcategoryId != null) search.set("subcategoryId", String(params.subcategoryId));
   appendList(search, "categoryIds", params.categoryIds);
@@ -168,6 +178,23 @@ export interface BrowseFacetsResponse {
   propertyValues: { id: number; count: number }[];
   verified: number;
   madeInJordan: number;
+  /** سوق-46: عند نتيجة فارغة بفلاتر — البعد الذي تعيد إزالته وحده أكبر عدد. */
+  noResultsExit: {
+    dimension:
+      | "category"
+      | "subcategory"
+      | "location"
+      | "deliver"
+      | "payment"
+      | "price"
+      | "condition"
+      | "availability"
+      | "postedWithin"
+      | "properties"
+      | "verified"
+      | "jordan";
+    count: number;
+  } | null;
 }
 
 /** GET /api/market/v2/facets — أعداد كل قيمة فلتر (M-05/M-06/M-08). */
@@ -251,13 +278,33 @@ export interface MarketPropertyRefDto {
 
 const propertiesCache = new Map<number, MarketPropertyRefDto[]>();
 
-/** خصائص القسم المعني (M-03/M-04 بفلتر قسم) — تُحفظ في الذاكرة مرة. */
+/* M-51 (أمر باقي السوق): الوعد نفسه يُحفظ لا نتيجته — المحرر يطلب الخصائص
+ * لكل الأقسام معاً فكان الطلب يتكرر نحو عشرين مرة قبل وصول أول نتيجة؛
+ * وعند الفشل يُمسح المحفوظ لتُعاد المحاولة (نمط citiesPromise نفسه). */
+let categoriesRefPromise: Promise<Map<number, MarketPropertyRefDto[]>> | null = null;
+
+function categoriesRef(): Promise<Map<number, MarketPropertyRefDto[]>> {
+  if (categoriesRefPromise === null) {
+    categoriesRefPromise = apiFetch<{
+      categories: { id: number; properties: MarketPropertyRefDto[] }[];
+    }>("/api/market/ref/categories")
+      .then(response => {
+        const byId = new Map(response.categories.map(main => [main.id, main.properties] as const));
+        for (const [id, properties] of byId) propertiesCache.set(id, properties);
+        return byId;
+      })
+      .catch(error => {
+        categoriesRefPromise = null;
+        throw error;
+      });
+  }
+  return categoriesRefPromise;
+}
+
+/** خصائص القسم المعني (M-03/M-04 بفلتر قسم) — طلب واحد لكل الجلسة. */
 export async function marketCategoryProperties(categoryId: number): Promise<MarketPropertyRefDto[]> {
   const cached = propertiesCache.get(categoryId);
   if (cached !== undefined) return cached;
-  const response = await apiFetch<{ categories: { id: number; properties: MarketPropertyRefDto[] }[] }>(
-    "/api/market/ref/categories",
-  );
-  for (const main of response.categories) propertiesCache.set(main.id, main.properties);
-  return propertiesCache.get(categoryId) ?? [];
+  const byId = await categoriesRef();
+  return byId.get(categoryId) ?? [];
 }

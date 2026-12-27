@@ -1,3 +1,4 @@
+import { useState } from "react";
 /**
  * أجزاء عرض S-01 (سوق Micro — الموجة 5، أمر docs/market/orders/wave-5.md
  * الخطوة 4): أجزاء صفحة إعلاناتي النقية — صفّا بيانات المورد والتوثيق
@@ -8,6 +9,7 @@
  */
 
 import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import { KeyValueList } from "@/components/market/KeyValueList";
 import { Button, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/market/strings";
@@ -185,14 +187,20 @@ export function TabsRow({
 
 /** بوابة ضيف S-01 — الدخول ثم البقاء في مساحة المورد (فصل الموجة 6). */
 export function MyListingsGuestGate({ onSignIn }: { onSignIn: () => void }) {
+  /* سوق-71 (أمر باقي السوق): ورقة الدخول M-12 (mk.m12.mine) تشرح السبب
+   * بدل زر وحيد — بعد الدخول إعلاناتي كما كان. */
+  const [sheetOpen, setSheetOpen] = useState(false);
   return (
     <section className="market-ml micro-page market-editor--gate" data-testid="market-ml-gate">
       <h1 className="market-editor__title">{t("mk.ml.title")}</h1>
       <Notice tone="neutral" className="market-guest-bar">
-        <Button action="quiet" onClick={onSignIn}>
+        <Button action="quiet" onClick={() => setSheetOpen(true)}>
           {t("mk.guest.signin")}
         </Button>
       </Notice>
+      {sheetOpen ? (
+        <LoginSheet open action="mine" onDismiss={() => setSheetOpen(false)} onSignIn={onSignIn} />
+      ) : null}
     </section>
   );
 }

@@ -180,11 +180,10 @@ export function useListingContactFlow(
     const pending = readPendingAction();
     if (pending === null || pending.listingId !== listingId) return;
     dismissPendingAction();
-    if (pending.action === "save") {
-      void toggleListingSaved(listingId)
-        .then(body => pageRef.current.savedToggled(body.saved))
-        .catch(() => undefined);
-    } else if (pending.action === "report") {
+    /* سوق-34: فعل الحفظ المعلَّق صار يُستهلك في مخزن الحفظ المشترك مرة
+     * واحدة (runPendingSaveOnce في marketSavedStore) — لا فرع له هنا وإلا
+     * نُفِّذ مرتين (تبديلان متتاليان يلغي أحدهما الآخر). */
+    if (pending.action === "report") {
       pageRef.current.openReportSheet();
     } else if (pending.channel !== undefined) {
       /* أول تواصل للحساب (إن لم تُقرأ النصيحة) فالورقة أولاً (M-13). */

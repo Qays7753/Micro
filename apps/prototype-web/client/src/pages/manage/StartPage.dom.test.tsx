@@ -14,6 +14,7 @@ import StartPage from "@/pages/manage/StartPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import { ApiError } from "@/application/network/apiClient";
 import * as api from "@/application/manage/api";
+import { useNetworkSession } from "@/app/useNetworkSession";
 
 const navigate = vi.fn();
 vi.mock("wouter", () => ({
@@ -26,9 +27,69 @@ vi.mock("@/application/manage/api", () => ({
 
 const setupProject = vi.mocked(api.setupProject);
 
+/* مراجعة الكود على PR #479 (الخطأ 5): الشاشة تستدعي refresh من
+ * useNetworkSession بعد نجاح الحفز وقبل العودة — المحاكاة تحمل حالة React
+ * فتُظهر الجلسة المشروع عند refresh كما يفعل الخطاف الحقيقي. */
+const sessionMocks = vi.hoisted(() => ({
+  refresh: vi.fn(),
+  resetStore: () => {},
+}));
+
+vi.mock("@/app/useNetworkSession", async () => {
+  const React = await import("react");
+  /* مخزن مشترك بuseSyncExternalStore — كل مستهلك (الشاشة والمسبر) يرى
+   * الجلسة نفسها كما يفعل الخطاف الحقيقي فوق مزوّد القشرة. */
+  let session: { authenticated: boolean; project?: { id: string; name: string; manageReady: boolean } } = {
+    authenticated: true,
+  };
+  sessionMocks.resetStore = () => {
+    session = { authenticated: true };
+    emit();
+  };
+  const listeners = new Set<() => void>();
+  const emit = () => {
+    for (const listener of listeners) listener();
+  };
+  return {
+    useNetworkSession: () => {
+      const current = React.useSyncExternalStore(
+        (listener: () => void) => {
+          listeners.add(listener);
+          return () => {
+            listeners.delete(listener);
+          };
+        },
+        () => session,
+      );
+      const refresh = React.useCallback(async () => {
+        sessionMocks.refresh();
+        session = { ...current, project: { id: "p1", name: "مطبخ أم ليث", manageReady: true } };
+        emit();
+      }, [current]);
+      return {
+        session: current,
+        refresh,
+        loading: false,
+        failed: false,
+        signIn: () => undefined,
+        signOutAndRefresh: async () => undefined,
+      };
+    },
+  };
+});
+
+/** مستهلك session.project كصفحة الحساب — يبرهن ظهور المشروع بعد الحفظ
+ * بلا إعادة تحميل. */
+function SessionProjectProbe() {
+  const { session } = useNetworkSession();
+  return <p data-testid="r479-session-project">{session.project?.name ?? "لا مشروع"}</p>;
+}
+
 beforeEach(() => {
   navigate.mockReset();
   setupProject.mockReset();
+  sessionMocks.refresh.mockReset();
+  sessionMocks.resetStore();
 });
 
 afterEach(cleanup);
@@ -126,6 +187,26 @@ describe("M5.1 — P-01 البداية (UX P-01)", () => {
       boxes: [{ kind: "cash", opening: { openingFils: 85500 } }],
     });
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+  });
+
+  it("مراجعة PR #479 (الخطأ 5): بعد نجاح الحفظ تُحدَّث جلسة الشبكة قبل العودة — المشروع يظهر بلا إعادة تحميل", async () => {
+    render(
+      <>
+        <StartPage />
+        <SessionProjectProbe />
+      </>,
+    );
+    expect(screen.getByTestId("r479-session-project").textContent).toBe("لا مشروع");
+    await fillAndStart({ cash: "85" });
+    await waitFor(() => expect(setupProject).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+    /* refresh استُدعي مرة واحدة قبل العودة (ترتيبه أولاً). */
+    expect(sessionMocks.refresh).toHaveBeenCalledTimes(1);
+    expect(sessionMocks.refresh.mock.invocationCallOrder[0]!).toBeLessThan(
+      navigate.mock.invocationCallOrder[0]!,
+    );
+    /* المشروع في الجلسة الآن — بلا إعادة تحميل. */
+    await waitFor(() => expect(screen.getByTestId("r479-session-project").textContent).toBe("مطبخ أم ليث"));
   });
 
   it("صندوقان مع مجهول للحساب: الرسالة تحمل unknown للحساب ورقماً للنقد", async () => {

@@ -13,6 +13,7 @@ export {
 } from "./moneyInput.js";
 export {
   fill,
+  figureText,
   formatDateR21,
   formatMonthR21,
   ageTextR19,

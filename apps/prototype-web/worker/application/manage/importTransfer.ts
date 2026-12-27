@@ -302,10 +302,11 @@ export async function importManageProject(
         counts.product_component = (counts.product_component ?? 0) + 1;
       }
       for (const row of data.sales) {
-        await tx`INSERT INTO sale (id, project_id, customer_name, registered_on, planned_delivery_on,
+        await tx`INSERT INTO sale (id, project_id, customer_name, title, registered_on, planned_delivery_on,
                                  final_price_minor, cancelled_on, tracked, hidden_from_tracker, note,
                                  created_at, updated_at)
                VALUES (${saleMap.get(String(row.id))!}, ${projectId}, ${row.customer_name as string | null},
+                       ${row.title === undefined || row.title === null ? null : String(row.title)},
                        ${row.registered_on as string}, ${row.planned_delivery_on as string},
                        ${row.final_price_minor as number | string | null},
                        ${row.cancelled_on as string | null}, ${row.tracked as boolean},

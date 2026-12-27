@@ -139,6 +139,10 @@ export function VendorProfileSheet({
               data-testid="market-vendor-name-input"
             />
             <span className="market-field__hint">{t("mk.ed.s3.display_name_hint")}</span>
+            {/* سوق-65: للموثّق وحده — تغيير الاسم يعيد التوثيق. */}
+            {verifiedVendor ? (
+              <span className="market-field__hint">{t("mk.ed.s3.name_reverifies")}</span>
+            ) : null}
             {errors.displayName !== undefined ? (
               <span className="market-field__error" data-testid="market-field-error-displayName">
                 {errors.displayName}

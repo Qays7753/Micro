@@ -47,12 +47,27 @@ function cityName(cities: MarketCityDto[], cityId: number): string | null {
   return cities.find(city => city.id === cityId)?.nameAr ?? null;
 }
 
+/** سوق-61: اسم منطقة من مناطق مدينتها. */
+function areaNameOf(cities: MarketCityDto[], cityId: number, areaId: number): string | null {
+  return cities.find(city => city.id === cityId)?.areas.find(area => area.id === areaId)?.nameAr ?? null;
+}
+
+/** سوق-61: «و{N} مدن أخرى» بصيغ العدد من الكتالوج. */
+function otherCitiesText(count: number): string {
+  if (count === 1) return t("mk.count.city_other_one");
+  if (count === 2) return t("mk.count.city_other_two");
+  if (count >= 3 && count <= 10) return tf("mk.count.city_other_few", { N: String(count) });
+  return tf("mk.count.city_other_many", { N: String(count) });
+}
+
 /** نص مدن متعددة (2.2.4): «عمان، الزرقاء، و4 مدن أخرى». */
 function cityListText(cities: MarketCityDto[], cityIds: number[]): string | null {
   const names = cityIds.map(id => cityName(cities, id)).filter(name => name !== null) as string[];
   if (names.length === 0) return null;
+  /* سوق-59: العدد الكامل يقول «كل المدن» — ما يظهر يساوي ما في القاعدة. */
+  if (cities.length > 0 && names.length === cities.length) return t("mk.d.all_cities");
   if (names.length <= 3) return names.join("، ");
-  return `${names.slice(0, 3).join("، ")}، و${String(names.length - 3)} مدن أخرى`;
+  return `${names.slice(0, 3).join("، ")}، ${otherCitiesText(names.length - 3)}`;
 }
 
 export interface EditorStepThreeProps extends StepFieldsProps {
@@ -74,17 +89,29 @@ export function EditorStepThree({ input, patch, errors, kind, cities, summaryMod
   const hours = input.contactHours ?? { always: true, days: null, from: null, to: null };
   const cityId = input.cityId ?? null;
   const areaId = input.areaId ?? null;
+  /* سوق-61: «{المنطقة}، {المدينة}» — كانت المنطقة تُبحث بدالة المدينة
+   * فتظهر فارغة. */
   const placeValue =
     cityId !== null
       ? areaId !== null
-        ? `${cityName(cities, cityId) ?? ""}، ${cityName(cities, areaId) ?? ""}`
+        ? `${areaNameOf(cities, cityId, areaId) ?? ""}، ${cityName(cities, cityId) ?? ""}`
         : cityName(cities, cityId)
       : null;
   const deliveryCities =
     input.deliveryMode === "deliver" ? (input.deliverCityIds ?? []) : (input.servesCityIds ?? []);
   const deliverValue = cityListText(cities, deliveryCities);
 
-  const groupState = (group: string): boolean => !summaryMode || edited[group] === true;
+  /* سوق-57: في الوضع المختصر، مجموعة فيها خطأ تُفتح تلقائياً — الخطأ تحت
+   * الحقل لا خلف مجموعة مطوية. */
+  const groupFields: Record<string, string[]> = {
+    place: ["city", "deliveryMode", "deliverCities"],
+    contact: ["contactPhone", "whatsappMode", "whatsappPhone", "preferredChannel", "contactHours"],
+    payment: ["paymentMethods"],
+  };
+  const groupState = (group: string): boolean =>
+    !summaryMode ||
+    edited[group] === true ||
+    (groupFields[group] ?? []).some(field => errorText(errors, field) !== null);
   const editGroup = (group: string) => setEdited(current => ({ ...current, [group]: true }));
   const paymentsText = (input.paymentMethods ?? [])
     .map(method => PAYMENT_METHODS.find(entry => entry.id === method))
@@ -242,7 +269,16 @@ export function EditorStepThree({ input, patch, errors, kind, cities, summaryMod
                     value={entry.id}
                     disabled={entry.disabled}
                     checked={whatsappMode === entry.id}
-                    onChange={() => patch({ whatsappMode: entry.id })}
+                    onChange={() => {
+                      /* سوق-58: مع واتساب قائم والقناة فارغة → «اتصال»؛ ومع
+                       * «لا يوجد» تُرسل القناة null — ما يظهر مختاراً يساوي
+                       * ما في القاعدة دائماً. */
+                      const nextChannel =
+                        entry.id === "same" || entry.id === "other"
+                          ? ((input.preferredChannel ?? "call") as "call" | "whatsapp")
+                          : null;
+                      patch({ whatsappMode: entry.id, preferredChannel: nextChannel });
+                    }}
                     data-testid={`market-editor-whatsapp-${entry.id}`}
                   />
                   <span>
@@ -315,6 +351,7 @@ export function EditorStepThree({ input, patch, errors, kind, cities, summaryMod
         open={locOpen}
         onDismiss={() => setLocOpen(false)}
         cities={cities}
+        areaRequired
         title={t("mk.ed.city")}
         onPick={pick => {
           setLocOpen(false);

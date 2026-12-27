@@ -25,6 +25,12 @@ export interface ListingGridProps {
   onLoadMore: () => void;
   /** «الآن» للاختبار — يمرر للبطاقات. */
   now?: number;
+  /* ─── سوق-34 (أمر باقي السوق): الحفظ من البطاقة في كل شبكات التصفح —
+   * بلا onSave يبقى الزر معطلاً كما كان (توافق أسطح الموجات السابقة). ─── */
+  /** محفوظ؟ — من المخزن المشترك لكل شبكة. */
+  savedOf?: (listing: ListingCardData) => boolean;
+  /** تبديل الحفظ من البطاقة (المسجل ينفّذ فوراً والزائر يرى ورقة الدخول). */
+  onSave?: (listing: ListingCardData) => void;
 }
 
 const SKELETON_COUNT = 6;
@@ -38,6 +44,8 @@ export function ListingGrid({
   onOpenListing,
   onLoadMore,
   now,
+  savedOf,
+  onSave,
 }: ListingGridProps) {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -83,7 +91,14 @@ export function ListingGrid({
     <div className="market-grid-wrap">
       <div className="market-grid" data-testid="market-grid" role="group" aria-label={t("mk.a11y.grid")}>
         {listings.map(listing => (
-          <ListingCard key={listing.id} listing={listing} onOpen={onOpenListing} now={now} />
+          <ListingCard
+            key={listing.id}
+            listing={listing}
+            onOpen={onOpenListing}
+            now={now}
+            saved={savedOf === undefined ? undefined : savedOf(listing)}
+            onSave={onSave === undefined ? undefined : () => onSave(listing)}
+          />
         ))}
         {!initialLoading && hasMore ? (
           <div className="market-grid__sentinel" ref={sentinelRef} aria-hidden="true" />

@@ -22069,6 +22069,1089 @@
         "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
         "ocRef": "DOC-052"
       }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-1",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/market/marketFilters.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 439,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-46: مخرج «أزل {الفلتر} لترى {N}» بدالة نص العدد removeToSeeLabel — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-2",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/market/strings/ar.ts",
+      "from": {
+        "nbLoc": 395,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): مفاتيح كتالوج جديدة للأمر كله (سوق-44 حتى 70): إعلانك وكل المدن وصيغ المدة والأيام والمخرج — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-3",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/market/strings/keys.ts",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 418,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): مفاتيح الكتالوج الجديدة المقابلة لـar.ts — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-4",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketCategory.tsx",
+      "from": {
+        "nbLoc": 394,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 482,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-46 (زر المخرج والاستعادة) وسوق-50 (الحارس وmapper الموحد) وسوق-48 (خطاف الذاكرة) و57 (قفزة الإكمال) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-5",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketEditor.tsx",
+      "from": {
+        "nbLoc": 448,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 561,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-56 (الخطوة في الرابط) و55 (تفكيك الحارس) و57 (?complete=1) و65 و62 — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-6",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketHome.tsx",
+      "from": {
+        "nbLoc": 388,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 503,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-47 (قسم شاهدتها مؤخراً) وسوق-50 (الجرس والحارس) وسوق-48 (الخطاف) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-7",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketListing.tsx",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 574,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-59 (كل المدن في العرض) وسوق-50 (الحارس وحفظ المشاهدة) وعدد المدن الكلي — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-8",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx",
+      "from": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 449,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-68 (تأكيد مباشر وهياكل) و57 (?complete=1) و71 (ورقة الدخول) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-9",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/MarketSearchResults.tsx",
+      "from": {
+        "nbLoc": 324,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 431,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-46 (المخرج) وسوق-50 (الحارس وmapper الموحد) وسوق-48 (الخطاف) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-10",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/marketEditorSheets.tsx",
+      "from": {
+        "nbLoc": 386,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-64: تحقق ورقة الخيار تحت الحقول (أخطاء الاسم والسعر وأقل طلب) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-11",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/market/marketEditorState.ts",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 444,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-63 (استعادة الجهاز) و67 (تنظيف الكميات) و56 (كشف ensureDraft) و58 — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-12",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/domain/marketEditorDraft.ts",
+      "from": {
+        "nbLoc": 504,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 588,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-62: دالة تنظيف حقول النوع واحدة للإنشاء والتحديث — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-13",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/domain/marketQuery.ts",
+      "from": {
+        "nbLoc": 639,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 744,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-50 (الأيقونة وown وvendor_id) و47 (معامل ids) و37/38 (أبعاد الأعداد) — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-14",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/components/layout/MicroAppShell.tsx",
+      "from": {
+        "nbLoc": 148,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 269,
+        "band": "NORMAL"
+      },
+      "reason": "أمر باقي السوق (DOC-056): سوق-48: سطر السوق في الشريط السفلي (المنطق في ملف سوق) + سوق-50 الجرس العام — القيمة النهائية بعد كل البنود ومراجعة المتابعة",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — هذه المداخل ضمن diff الـPR نفسه",
+        "trigger": "قواعد هذه الدفعة، البند 4 و5: الأقرب للقبول مع التوثيق، وفحوص ما قبل الـPR في الأمر",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MARKET-PART2-DOC056-15",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 549,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 556,
+        "band": "WATCH"
+      },
+      "reason": "أمر باقي السوق (DOC-056): تصنيف مؤرخ لملفي جسم القراءة الجديدين market/marketRecentViewed.ts (سجل الجهاز لسوق-47) وmarket/marketTabReturn.ts (ذاكرة رجوع التبويب لسوق-48) — نمط التصنيف المؤرخ نفسه",
+      "authorization": {
+        "ownerReview": "أمر المالك المباشر docs/system/orders/phase3-market-2026-12-27.md — ضمن diff الـPR",
+        "trigger": "تلميش الحارس نفسه: أضفه بتصنيف موثق في نفس الـPR",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "phase3-grow-StartupGate",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/app/StartupGate.tsx",
+      "from": {
+        "nbLoc": 96,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 184,
+        "band": "NORMAL"
+      },
+      "reason": "M-18 (استثناء مسارات /v2 من التأسيس المحلي الصامت) وM-06 (مشروع الجلسة الواحد في البوابة بدل workspaces)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-navigation",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 162,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 163,
+        "band": "NORMAL"
+      },
+      "reason": "M-07 (سطر الحقيقة عن مكان حفظ المال في جدول مسارات التنقل)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-deliveryBookingV2Service",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 443,
+        "band": "WATCH"
+      },
+      "reason": "M-13/M-16 (projectId يُعاد مع بيانات الحجز من الخادم فكل زر يعمل على مشروع حجزه)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-escalate-Profile",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/Profile.tsx",
+      "from": {
+        "nbLoc": 333,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 415,
+        "band": "WATCH"
+      },
+      "reason": "أقسام صفحة الحساب من بنود الأمر (M-07 نصوص الحقيقة، M-06 بطاقة المشروع الواحد، د4 قسم الصورتين، د5 قسم تفضيلات الإشعارات) — تجاوز شريط المراجعة بنمو البند",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-DriverApplicationPage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx",
+      "from": {
+        "nbLoc": 767,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 791,
+        "band": "WATCH"
+      },
+      "reason": "M-12 (تعبئة الاسم ورقم السائق من إعداد الحساب مرة واحدة للحقول الفارغة)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-auth",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 649,
+        "band": "WATCH"
+      },
+      "reason": "د2 (قراءة error قبل فحص code، ونص الإلغاء المعتمد 26/12/2026، وزر العودة إلى flow.return_to)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-bookingViews",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 666,
+        "band": "WATCH"
+      },
+      "reason": "M-16 (استعلام التفاصيل يعيد projectId مع بيانات الحجز)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-proposals",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/proposals.ts",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 501,
+        "band": "WATCH"
+      },
+      "reason": "قاعدة 10 (expireReturnFareProposals: تسجيل الفشل باسم الخطأ ورقم الحجز من JOIN الحجز واحتسابه في ملخص الدورة)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-routes",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "reason": "مسارات بنود الأمر (M-12 إعداد الحساب، د4 الصورتان، د5 التفضيلات) مع الأبواب القانونية",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-webPush",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/webPush.ts",
+      "from": {
+        "nbLoc": 452,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 483,
+        "band": "WATCH"
+      },
+      "reason": "د5 (أمر phase3-general): معامل النوع وفحص تفضيل الإشعارات داخل attemptWebPush قبل قراءة الاشتراكات، وسطر واحد من تنسيق Prettier قبل فتح الـPR",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-readwrite-corpus",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 549,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "reason": "د1 ود4 (أمر phase3-general): ملفا بيت الشبكة القراءيان الجديدان (network/inAppBrowser.ts وnetwork/accountPhotoService.ts) دخلا READ_LIKE_CORPUS_BASELINE بتصنيف مؤرخ وفق D-04 — نمو حارس لا كود إنتاج",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "pr479-review-auth-error-page-escape",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 649,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "reason": "مراجعة الكود على PR #479 (27/12/2026 — الخطأ 6): تهريب & \" ' < > لكل نص يدخل صفحة خطأ الدخول (العنوان والسبب وزر العودة ومسار returnTo داخل href — ومنه سبب الإيقاف الإداري) — القيمة كانت توضع في href بلا تهريب وisSafeInternalPath يسمح بعلامة الاقتباس فيمكن لمسار فيه \"> كسر الصفحة؛ النمو = خريطة التهريب (5 حالات) ودالة escapePageText وتعليق مؤرخ وتطبيقها على المواضع الخمسة",
+      "authorization": {
+        "ownerReview": "أمر مراجعة الكود على PR #479 (27/12/2026) — إصلاح الخطأ 6 على الفرع نفسه؛ النمو حل المراجعة نفسها ويوثق بإرساء بمرجع DOC-054 بالنمط المتبع في راتشة الأمر",
+        "trigger": "أمر مراجعة الكود على PR #479 — الخطأ 6 (صفحة خطأ الدخول)",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "MERGE-GENERAL-DOC056-1",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 564,
+        "band": "WATCH"
+      },
+      "reason": "دمج فرع العموم في فرع السوق (أمر المتابعة): صفّا جسم القراءة لملفي كاشف التطبيقات الداخلية فوق تصنيف السوق — القيمة المقيسة بعد الدمج",
+      "authorization": {
+        "ownerReview": "أمر المتابعة 27/12/2026 (DOC-056) — قواعد الدمج: راتش الحجم يحتفظ بمداخل الأطراف ثم يعاد القياس",
+        "trigger": "قواعد الدمج في أمر المتابعة",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MERGE-GENERAL-DOC056-2",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 205,
+        "band": "NORMAL"
+      },
+      "reason": "دمج فرع العموم في فرع السوق: ملاحظتا الإرساء المؤرختان لطرفي أساس أسطح الحزم في ملف واحد — وسيُعاد الإرساء الثلاثي بمقاييس جديدة بعد اكتمال الدمجين",
+      "authorization": {
+        "ownerReview": "أمر المتابعة 27/12/2026 (DOC-056) — أسطح الحزمة تُعاد بعد الدمجين",
+        "trigger": "قواعد الدمج في أمر المتابعة",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "phase3finance-q2-grow-import-transfer",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/manage/importTransfer.ts",
+      "from": {
+        "nbLoc": 401,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 433,
+        "band": "WATCH"
+      },
+      "reason": "ق2 — عمود العنوان title في استيراد المشروع: استعادة عموده مع عمود sale المحدث في الترحيل 0050 ومسار التحقق بنص العنوان؛ نمو حل البند نفسه",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q6-m21-grow-read-model",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 842,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 1248,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ق6 وM-21 وأرقام اللوحة ق5 ور3 إلى ر8 (كلها بأمر المالك في computeManageFigures نفسها — المكان المحدد لكل بند): ق6 (تعليق مؤرخ لوحدة الصيغة وحذف wholeText) وM-21 (فهارس Map بمرور واحد بعد اللقطة وبناء متبقي كل طلب بمرور واحد — بلا أي تغيير قاعدة حساب، مطابقة حرفية مثبتة في manage.phase3.m21.test.ts) ثم أرقام اللوحة: خرائط يومية بمرور واحد (مبيعات كل يوم بتعريف salesFils نفسه ومرتجعاته ومصاريفه) تخدم ق5 ور5 ور4، ومقارنة الفترة السابقة (ر3) والتراكم اليومي (ر4) والمصروف اليومي ومعدل الطلب (ر6) وحالات الطلبات القائمة بشرط ظهور التقويم المشترك (ر7) والنسب الأربع ببسطها ومقامها (ر8: قيود BOX الفعّالة غير Q20 لأن تصحيح OP-CORRECT يكتب مراياه وإعادة نشره تحت عملية واحدة بنوع الأصل نفسه)، وpercentCentiOf بfloor صريح لأن قسمة BigInt تقطع نحو الصفر فتكسر نصف الأعلى عند البسط السالب؛ القبول 15/15 في manage.phase3.dashboardNumbers.test.ts؛ تقسيم الوحدة إلى ملفات لم يطلبه الأمر",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-m21-grow-correct",
+      "date": "2026-12-27",
+      "path": "src/domain/manage/operations/correct.ts",
+      "from": {
+        "nbLoc": 575,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 580,
+        "band": "WATCH"
+      },
+      "reason": "M-21 خطوة 3 — قيود العملية المصحَّحة وحدها بـentry_id = ANY(…) (كانت تُجلب قيود المشروع كله لكل تصحيح) مع تعليق مؤرخ؛ تعديل موضع واحد لا قاعدة",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q7-grow-currency",
+      "date": "2026-12-27",
+      "path": "src/domain/shared/currency.ts",
+      "from": {
+        "nbLoc": 38,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 41,
+        "band": "NORMAL"
+      },
+      "reason": "ق7 — persistedMoneyTextMinor صارت ثلاث منازل بفلس (÷1000 لا ÷100) مع توثيق مؤرخ للعقد؛ ثلاثة أسطر تعليق لا غير",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q7-grow-formatters",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/formatting/formatters.ts",
+      "from": {
+        "nbLoc": 227,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 253,
+        "band": "NORMAL"
+      },
+      "reason": "ق7 — formatMoneyMinor وformatMoneyWithUnit تقسمان على 1000 (فلس) بثلاث منازل مع تعليق D-013 مؤرخ؛ نمو تعليق توثيقي لا منطق",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q7-grow-english-numeric",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/input/englishNumeric.ts",
+      "from": {
+        "nbLoc": 127,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 146,
+        "band": "NORMAL"
+      },
+      "reason": "ق7 — انفصال مسار المبلغ (×1000 ثلاث منازل) عن النسبة (×100 منزلتان) في الأنماط والتحليل والصدى مع توثيق مؤرخ",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q2-r1-r2-grow-shapes",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 625,
+        "band": "WATCH"
+      },
+      "reason": "ق2 ور1 ور2 ثم ق5 ور3 إلى ر8: أنواع أرقام اللوحة الجديدة في ManageFiguresResponse (مبيعات اليوم/أمس وآخر 7 أيام وسبعتها السابقة، والمقارنة بالفترة السابقة، والربح المتراكم، والمصروف اليومي ومعدل الطلب، وحالات الطلبات القائمة، والنسب الأربع) مع أنواعها المساعدة؛ قاعدة الأمر 10: في الخادم والأنواع فقط — لا بطاقات؛ ود6 (+4: تعليق اتحاد اتجاه الحركة ر1 في lib/activityDirection بدل حرفيات الأسطح)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q2-q3-grow-writes",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 611,
+        "band": "WATCH"
+      },
+      "reason": "ق2 (حقل title في إنشاء الطلب وتحرير حقوله ومسحه) وق3 (حقل tracked الصريح في الإنشاء) — أسطح الكتابة للبندين",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q6-grow-driver-application",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx",
+      "from": {
+        "nbLoc": 767,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 784,
+        "band": "WATCH"
+      },
+      "reason": "ق6 — أسعار السائق في ملخص خطوة الأسعار بثلاث منازل ومع «د» عبر deliveryMoneyText (الموضع المأذون وحده في ديليفري)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q6-grow-driver-profile",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverProfilePage.tsx",
+      "from": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 440,
+        "band": "WATCH"
+      },
+      "reason": "ق6 — عرض سعر المسار في ملف السائق بdeliveryMoneyText detailed فلا يظهر «عمان ← عمان — 3» مجرداً (الموضع المأذون وحده)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-r1-r2-seed-FinancePage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/FinancePage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 407,
+        "band": "WATCH"
+      },
+      "reason": "ر1 (عرض المجمّعة R-28 في قسم آخر الحركات كالسجل) ور2 (علامة أنزلت الصندوق تحت الصفر على الصف المجمّع) — الملف دخل شريط المراجعة بنمو البندين",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q1-q2-q3-grow-OpSalePage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 976,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 988,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ق1 (الاسم اختياري) وق2 (حقل العنوان في «المزيد») وق3 (trackTouched وtracked: false مع حفظ وتم التسليم) — أسطح البنود الثلاثة في نموذج البيع",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-q2-seed-SaleDetailPage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "reason": "ق2 — تفاصيل الطلب تعرض العنوان كبيراً والاسم (أو «بدون اسم») سطراً ثانوياً؛ الملف دخل شريط المراجعة بنمو البند",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-d6-grow-app",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/App.tsx",
+      "from": {
+        "nbLoc": 23,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 34,
+        "band": "NORMAL"
+      },
+      "reason": "د6 (إخفاء المبالغ): تركيب مزوّد MoneyVisibilityContext في جذر التطبيق — القراءة قبل أول رسم تمنع ومضة المبلغ عند الفتح والتبديل فوري؛ تعليقان مؤرخان فقط فوق ما عداه",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-d6-grow-reconcile-page",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+      "from": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 626,
+        "band": "WATCH"
+      },
+      "reason": "د6 (إخفاء المبالغ): تغليف نصوص المال المعروضة مباشرة (سطر الصندوق وتسميته وسطور فروق المطابقة entry.text) بvisibleMoneyText — سطر لكل موضع عرض، بلا أي شرط في الصفحة (البوابة الواحدة في lib/moneyVisibility)؛ يغطي كامل نمو الفرع من الأساس (ر2 ور1 قبله)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-d6-seed-now-page",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/NowPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "reason": "د6 (إخفاء المبالغ): تغليف نص صندوق «مشروعي الآن» (boxText) بvisibleMoneyText — كان تحت الشريط فلم يُرسَّ في قائمة ق2/ر1، ودخل بفارق سطور تنسيق تحت المئة؛ الشاشة نفسها لم تتوسع مسؤولية",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-d6-grow-sale-detail-page",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 403,
+        "band": "WATCH"
+      },
+      "reason": "د6 (إخفاء المبالغ): تغليف الربح المتوقع وسعر وحدة البند بvisibleMoneyText — سطر واحد فوق الأساس المرسّى في ق2",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-d6-door-baseline-figuretext",
+      "date": "2026-12-27",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 787,
+        "band": "WATCH"
+      },
+      "reason": "د6 (إخفاء المبالغ): توسيع باب عرض مانك المقصود — figureText (نص رقم §8 الواحد، كان نسخة محلية مكررة في ثلاثة أسطح) صارت من الباب المشترك؛ سطر واحد في أساس الأبواب مع ملاحظة موثقة",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-pre-pr-ratchet-repair-finance-page",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/FinancePage.tsx",
+      "from": {
+        "nbLoc": 407,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "reason": "تصحيح إرساء قبل فتح الـPR: القياس الفعلي النهائي لـFinancePage بعد اكتمال د6 (إخفاء المبالغ) تجاوز بذرة الإرساء 407 بخمسة أسطر — أسطر تغليف النصوص بvisibleMoneyText كُتبت بعد القياس؛ الإرساء يُحدَّث بالقياس الحي (بلا أي تغيير كود — نفس محتوى الـcommit المرفوع)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص (اكتشاف ما قبل الـPR)",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-pre-pr-ratchet-repair-reconcile-page",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+      "from": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 629,
+        "band": "WATCH"
+      },
+      "reason": "تصحيح إرساء قبل فتح الـPR: القياس الفعلي النهائي لـReconcilePage بعد اكتمال د6 تجاوز الإرساء الموثق 626 بثلاثة أسطر (كُتب قبل القياس النهائي للـcommit نفسه)؛ الإرساء يُحدَّث بالقياس الحي (بلا أي تغيير كود)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص (اكتشاف ما قبل الـPR)",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-pre-pr-ratchet-repair-read-model",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 842,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 1252,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "تصحيح إرساء قبل فتح الـPR: القياس الفعلي النهائي لـreadModel بعد ق6/M-21/ق5-ر9 تجاوز الإرساء الموثق 1248 بأربعة أسطر (كُتب قبل القياس النهائي)؛ الإرساء يُحدَّث بالقياس الحي (بلا أي تغيير كود — العبور إلى SPLIT_NOW موثق بنمط أرقام اللوحة من الأساس)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص (اكتشاف ما قبل الـPR)",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-pre-pr-ratchet-repair-sale-detail-page",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 404,
+        "band": "WATCH"
+      },
+      "reason": "تصحيح إرساء قبل فتح الـPR: القياس الفعلي النهائي لـSaleDetailPage بعد اكتمال د6 (تغليف الربح المتوقع وسعر وحدة البند بvisibleMoneyText) تجاوز إرساء 403 الموثق بسطر واحد — كُتب قبل القياس النهائي للـcommit نفسه؛ الإرساء يُحدَّث بالقياس الحي (بلا أي تغيير كود)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص (اكتشاف ما قبل الـPR)",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-maq2-grow-sale-detail-page",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 451,
+        "band": "WATCH"
+      },
+      "reason": "مق2 (حفظ البند النصي كمنتج): زر «احفظه كمنتج» في قسم البنود للبند بلا productId — معالج الفتح (منتج بالاسم نفسه أو محرر معبأ بالاسم والسعر) وإشعار خطأ القراءة، ومعه سطرا الانجراف من د6 (402→404) اللذان تجاوزا إرساء 403 الموثق قبل القياس النهائي؛ الحساب النقي في ملف مستقل productPrefill.ts",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-merge-main-477-door-baseline",
+      "date": "2026-12-27",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 788,
+        "band": "WATCH"
+      },
+      "reason": "دمج origin/main (PR #477 السوق) في fix/phase3-finance: أساس أبواب الحزمة يحمل سطرَي الطرفين معاً — باب admin لسوق-32 من main (+AdminListingChange عند 786→787 بإرساء MARKET-PART1-R478-MERGE-1) وباب عرض مانج figureText من د6 (+سطر واحد عند 786→787 بإرساء phase3finance-d6-door-baseline-figuretext)؛ الاتحاد يجمعهما فيرفع الأساس إلى 788 (نمط اتحاد مداخل الطرفين في الدمج)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) — دمج origin/main قبل فتح الـPR بقاعدة الأمر: عند التعارض أبقِ عمل الطرفين",
+        "trigger": "أمر المالك 27/12/2026 — قواعد الرفع والدمج قبل فتح الـPR",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-maq2-door-baseline-registration",
+      "date": "2026-12-27",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 796,
+        "band": "WATCH"
+      },
+      "reason": "مق2 (حفظ البند النصي كمنتج): تسجيل باب البيت الجديد manage/productPrefill بقيمتين في أساس أسطح الأبواب (R6/STR-615: باب البيت بدل الاستيراد العميق من صفحة التفاصيل) مع ملاحظة مؤرخة بنفس-الـPR — فوق إرساء الدمج 786→788 (سطر د6 وسطر main)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-maq2-readwrite-corpus-door",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 549,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 556,
+        "band": "WATCH"
+      },
+      "reason": "مق2 (حفظ البند النصي كمنتج): تصنيف باب البيت الجديد manage/productPrefill/index.ts في جسم القراءة المحروس (برميل إعادة تصدير قارئ بنمط returnFlow — الداخلية كاتب نصي بتسمية saveAs*) بتعليق مؤرخ بنفس-الـPR — قاعدة الحارس D-04/R10A-F-019",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "MERGE-FINANCE-DOC056-1",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx",
+      "from": {
+        "nbLoc": 791,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 803,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "دمج فرع التمويل في فرع السوق (أمر المتابعة): نمو الطرفين تراكم فوق ملف صفحة طلب السائق — قيمة الشجرة المدمجة المقيسة؛ التصعيد موثق لا صامت، والفصل لاحق على مالكه",
+      "authorization": {
+        "ownerReview": "أمر المتابعة 27/12/2026 (DOC-056) — قواعد الدمج: احتفظ بمداخل الأطراف ثم أعد القياس",
+        "trigger": "قواعد الدمج في أمر المتابعة",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MERGE-FINANCE-DOC056-2",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 571,
+        "band": "WATCH"
+      },
+      "reason": "دمج فرع التمويل: صفوف جسم القراءة لملفات التمويل فوق دمج العموم — القيمة المقيسة بعد الدمجين",
+      "authorization": {
+        "ownerReview": "أمر المتابعة 27/12/2026 (DOC-056) — أعد القياس بعد اكتمال الدمجين",
+        "trigger": "قواعد الدمج في أمر المتابعة",
+        "ocRef": "DOC-056"
+      }
     }
   ]
 }

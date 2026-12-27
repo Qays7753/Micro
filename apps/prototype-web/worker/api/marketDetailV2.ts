@@ -30,6 +30,7 @@ import { resolveSession } from "../auth/session.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import { readMarketSettings } from "../domain/marketSettings.ts";
 import { getListingDetail } from "../domain/marketDetail.ts";
+import { sessionAwareCacheHeaders } from "./marketCache.ts";
 import { getOwnerListingDetail, getSimilarListings } from "../domain/marketDetailOwner.ts";
 import {
   getSavedState,
@@ -38,8 +39,9 @@ import {
   toggleSavedListing,
 } from "../domain/marketViewSaved.ts";
 
-const DETAIL_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
-const SIMILAR_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
+// سوق-49: مفتاح بحالة أحرف الأساس نفسها حتى لا تظهر ترويستان في الرد الواحد.
+const DETAIL_CACHE_HEADERS: Record<string, string> = { "cache-control": "public, max-age=60" };
+const SIMILAR_CACHE_HEADERS: Record<string, string> = { "cache-control": "public, max-age=60" };
 
 function db(ctx: RouteContext) {
   return ctx.env.DB;
@@ -60,7 +62,8 @@ export async function detailV2Listing(ctx: RouteContext): Promise<Response> {
   const id = listingIdParam(ctx);
   const settings = await readMarketSettings(db(ctx));
   const detail = await getListingDetail(db(ctx), id, nowMs(), settings.viewCountWindowDays);
-  return jsonResponse(detail, 200, DETAIL_CACHE_HEADERS);
+  // سوق-49: صاحب الإعلان بعد تعديله لا يقرأ من ذاكرة — الرد يعتمد على الجلسة.
+  return jsonResponse(detail, 200, await sessionAwareCacheHeaders(ctx, DETAIL_CACHE_HEADERS));
 }
 
 /** GET /api/market/v2/listing/:id/similar — المشابهة من القسم نفسه. */
@@ -69,7 +72,7 @@ export async function detailV2Similar(ctx: RouteContext): Promise<Response> {
   const id = listingIdParam(ctx);
   const settings = await readMarketSettings(db(ctx));
   const items = await getSimilarListings(db(ctx), id, nowMs(), settings.similarLimit);
-  return jsonResponse({ items }, 200, SIMILAR_CACHE_HEADERS);
+  return jsonResponse({ items }, 200, await sessionAwareCacheHeaders(ctx, SIMILAR_CACHE_HEADERS));
 }
 
 /** GET /api/market/v2/listing/:id/owner — عرض المالك بإحصاءاته (403 لغيره). */

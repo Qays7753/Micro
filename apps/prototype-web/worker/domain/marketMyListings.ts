@@ -152,7 +152,10 @@ export async function readMyListings(
   const views30 = [...viewsByListing.values()].reduce((sum, value) => sum + value, 0);
   const contacts30 = [...contactsByListing.values()].reduce((sum, value) => sum + value, 0);
 
-  const [tabsRow, publishedRow, limit] = await Promise.all([
+  /* سوق-66 (أمر باقي السوق): أعداد التبويبات وحدها تتأثر بالبحث (S-01
+   * البند 1) — الإعلانات الفعالة وملخص «منشورة» من استعلام بلا نص البحث
+   * (كانت الفعالة تصفر أثناء البحث والملخص يخالف تبويبه). */
+  const [tabsRow, baseTabsRow, limit] = await Promise.all([
     db
       .prepare(
         "SELECT l.status, COUNT(*)::int AS n FROM mk_listing l WHERE l.vendor_id = ? AND l.status <> 'deleted' " +
@@ -163,19 +166,24 @@ export async function readMyListings(
       .all<{ status: string; n: number }>(),
     db
       .prepare(
-        "SELECT COUNT(*)::int AS n FROM mk_listing WHERE vendor_id = ? AND status <> 'deleted' " +
-          "AND published_at IS NOT NULL AND published_at >= ?",
+        "SELECT status, COUNT(*)::int AS n FROM mk_listing WHERE vendor_id = ? AND status <> 'deleted' GROUP BY status",
       )
-      .bind(vendor.id, now - DAY_WINDOW)
-      .first<{ n: number }>(),
+      .bind(vendor.id)
+      .all<{ status: string; n: number }>(),
     readActiveListingsLimit(db),
   ]);
 
   const byStatus = new Map(tabsRow.results.map(row => [row.status, Number(row.n)]));
   const tabCount = (statuses: string[]): number =>
     statuses.reduce((sum, status) => sum + (byStatus.get(status) ?? 0), 0);
+  /* سوق-66: بلا نص البحث — للفعالة ولملخص «منشورة» (= تبويبها بلا بحث). */
+  const baseByStatus = new Map(baseTabsRow.results.map(row => [row.status, Number(row.n)]));
+  const baseTabCount = (statuses: string[]): number =>
+    statuses.reduce((sum, status) => sum + (baseByStatus.get(status) ?? 0), 0);
   const activeListings =
-    (byStatus.get("published") ?? 0) + (byStatus.get("pending") ?? 0) + (byStatus.get("needs_confirm") ?? 0);
+    (baseByStatus.get("published") ?? 0) +
+    (baseByStatus.get("pending") ?? 0) +
+    (baseByStatus.get("needs_confirm") ?? 0);
 
   const tabStatuses = TAB_STATUSES[tab];
   const rows: MyListingRow[] = rowsSql.results
@@ -237,7 +245,7 @@ export async function readMyListings(
     activeListings,
     activeListingsLimit: limit,
     stats30: {
-      published: Number(publishedRow?.n ?? 0),
+      published: baseTabCount(TAB_STATUSES.published),
       views: views30,
       contacts: contacts30,
     },

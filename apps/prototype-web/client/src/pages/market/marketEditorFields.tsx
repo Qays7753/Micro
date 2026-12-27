@@ -36,6 +36,35 @@ export function effectiveKind(
   return kind ?? null;
 }
 
+/** سوق-62 (أمر باقي السوق): ما يُمسح عند تغيّر النوع الفعّال — للخدمة
+ * حقول المنتج (الحالة، وصنع في الأردن، والوحدة، وأقل طلب، والمضاعف،
+ * والشرائح، والخيارات، والتوصيل)، وللمنتج «يخدم في» و«يبدأ من». */
+export function kindClearPatch(
+  before: "product" | "service" | null,
+  after: "product" | "service" | null,
+  input: ListingEditorInput,
+): Partial<ListingEditorInput> {
+  if (after === null || before === after) return {};
+  if (after === "service") {
+    return {
+      condition: null,
+      madeInJordan: null,
+      unitId: null,
+      unitOther: null,
+      minQty: null,
+      multiplier: null,
+      tiers: [],
+      options: [],
+      deliveryMode: null,
+      deliverCityIds: null,
+    };
+  }
+  return {
+    servesCityIds: null,
+    priceMode: input.priceMode === "from" ? null : input.priceMode,
+  };
+}
+
 export interface StepFieldsProps {
   input: ListingEditorInput;
   patch: (part: Partial<ListingEditorInput>) => void;
@@ -169,7 +198,12 @@ export function EditorStepOne({
                 name="market-editor-kind"
                 value={entry.id}
                 checked={input.kind === entry.id}
-                onChange={() => patch({ kind: entry.id })}
+                onChange={() => {
+                  /* سوق-62: تغيير النوع الصريح يمسح ما لا ينطبق كذلك. */
+                  const before = effectiveKind(categories, input.categoryId, input.kind ?? null);
+                  const after = effectiveKind(categories, input.categoryId, entry.id);
+                  patch({ kind: entry.id, ...kindClearPatch(before, after, input) });
+                }}
                 data-testid={`market-editor-kind-${entry.id}`}
               />
               <span>{t(entry.key)}</span>
@@ -263,7 +297,16 @@ export function EditorStepOne({
         selectedCategoryId={input.subcategoryId ?? input.categoryId ?? null}
         onPick={(categoryId, subcategoryId) => {
           setCategoriesOpen(false);
-          patch({ categoryId, subcategoryId, propertyValueIds: [] });
+          /* سوق-62: القسم يمسح الفرع والخصائص كما كان، وتغيّر النوع الفعّال
+           * يمسح ما لا ينطبق (العنوان والصور والسعر تبقى). */
+          const before = effectiveKind(categories, input.categoryId, input.kind ?? null);
+          const after = effectiveKind(categories, categoryId, input.kind ?? null);
+          patch({
+            categoryId,
+            subcategoryId,
+            propertyValueIds: [],
+            ...kindClearPatch(before, after, input),
+          });
         }}
       />
       {propertySheetOpen !== undefined ? (

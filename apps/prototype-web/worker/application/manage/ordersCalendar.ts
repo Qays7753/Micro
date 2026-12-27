@@ -29,6 +29,7 @@
 import type postgres from "postgres";
 import { localDatePlusDays } from "../../../../../src/domain/shared/numeric.js";
 import { readSaleRows, type SaleRow } from "./saleRows.js";
+import { isVisibleTrackerSale } from "../../../../../src/domain/manage/figures/index.js";
 
 /** الحالات الخمس §6 (من موديول القراءة الواحد — لا تُخزَّن ولا تُعاد هنا). */
 export type OrdersCalendarSaleStatus =
@@ -38,6 +39,9 @@ export type OrdersCalendarSaleStatus =
 export interface OrdersCalendarOrder {
   id: string;
   customerName: string | null;
+  /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم (حقل واحد). */
+  title: string | null;
+  titleText: string;
   firstLineDescription: string;
   status: OrdersCalendarSaleStatus;
   /** لا وقت للطلب في Micro اليوم — null دائمًا؛ الحقل والترتيب جاهزان
@@ -96,9 +100,11 @@ export function compareCalendarOrders(
   return a.id.localeCompare(b.id);
 }
 
-/** من يظهر (ج2): المتتبَّع غير المخفي — أيًا كانت حالته. */
+/** من يظهر (ج2): المتتبَّع غير المخفي — أيًا كانت حالته. ر7 (أمر المالك
+ * 27/12/2026): الشرط دالة المجال المشتركة isVisibleTrackerSale نفسها
+ * التي تعدّ حالات اللوحة — فلا يفترق عدد المتأخرة في الموضعين. */
 function visibleTrackerRows(rows: SaleRow[]): SaleRow[] {
-  return rows.filter(row => row.tracked && !row.hiddenFromTracker);
+  return rows.filter(isVisibleTrackerSale);
 }
 
 /** قراءة تقويم الطلبات لمدى [from, to] شاملًا الطرفين.
@@ -122,6 +128,8 @@ export async function readOrdersCalendar(
     orders.push({
       id: row.id,
       customerName: row.customerName,
+      title: row.title,
+      titleText: row.titleText,
       firstLineDescription: row.firstLineDescription,
       status: row.status as OrdersCalendarSaleStatus,
       time: null,

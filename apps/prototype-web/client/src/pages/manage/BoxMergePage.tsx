@@ -12,7 +12,7 @@ import { useLocation } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
-import { fill, manageErrorText } from "@/application/manage/presentation";
+import { figureText, fill, manageErrorText } from "@/application/manage/presentation";
 import {
   fetchManageFigures,
   classifyManageLoadFailure,
@@ -24,10 +24,8 @@ import {
   type UnknownFigure,
 } from "@/application/manage/api";
 
-/** نص الرقم أو «غير معروف حتى المطابقة» (N-37). */
-function figureText(figure: Figure | UnknownFigure): string {
-  return figure.fils === null ? t(figure.labelKey) : figure.textDashboard;
-}
+/* د6 (27/12/2026): figureText صارت من باب العرض المشترك — مصدر واحد
+ * يخفي المبلغ عند تفعيل الإخفاء (كانت نسخة محلية هنا). */
 
 type MergeState =
   | { phase: "loading" }

@@ -14,6 +14,7 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { fill, manageErrorText } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchManageFigures,
   classifyManageLoadFailure,
@@ -111,25 +112,25 @@ export default function IncomePage() {
       ) : (
         <section className="micro-manage-card">
           <p className="micro-manage-card__line">
-            {t("rep.sales")}: {figures.sales.text}
+            {t("rep.sales")}: {visibleMoneyText(figures.sales.text)}
           </p>
           {/* المرتجعات والخصومات بإشارة سالب (§8: نص الخادم يحمل الإشارة). */}
           <p className="micro-manage-card__line">
-            {t("rep.returns")}: {figures.returnsAndDiscounts.text}
+            {t("rep.returns")}: {visibleMoneyText(figures.returnsAndDiscounts.text)}
           </p>
           <p className="micro-manage-card__line">
-            {t("rep.net_sales")}: {figures.netSales.text}
+            {t("rep.net_sales")}: {visibleMoneyText(figures.netSales.text)}
           </p>
           <p className="micro-manage-card__line">
-            {t("rep.expenses")}: {figures.expenses.text}
+            {t("rep.expenses")}: {visibleMoneyText(figures.expenses.text)}
           </p>
           {figures.expensesByCategory.map(category => (
             <p key={category.category} className="micro-manage-card__line micro-manage-card__line--secondary">
-              {t(category.category as ManageStringKey)}: {category.text}
+              {t(category.category as ManageStringKey)}: {visibleMoneyText(category.text)}
             </p>
           ))}
           <p className="micro-manage-card__line micro-manage-card__title">
-            {t("rep.net_profit")}: {figures.netProfit.text}
+            {t("rep.net_profit")}: {visibleMoneyText(figures.netProfit.text)}
           </p>
           {figures.equipment.fils > 0 ? (
             <p className="micro-manage-card__line micro-manage-card__line--secondary">

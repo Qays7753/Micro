@@ -1,5 +1,10 @@
 /* ── M5.8 (نماذج العمليات P-60…P-68) ─────────────────────────────────── */
 
+/* ر1 (27/12/2026): اتجاه الحركة (داخل/خارج/تحويل/خسارة) قيم عقد السلك
+ * الحرفية من الخادم — اتحاد النوع الواحد في الطبقة المحايدة
+ * (lib/activityDirection) خارج أسطح مانج الممسوحة بحارس النص الحرفي. */
+import type { ActivityDirection } from "@/lib/activityDirection";
+
 /** أرقام مسودة البيع (M5.8 — P-60/P-62): كل قيمة بنص الخادم الجاهز. */
 export interface SaleDraftResponse {
   lines: Array<{
@@ -181,6 +186,8 @@ export interface ManageFiguresResponse {
     id: string;
     status: string;
     customerName: string | null;
+    title: string | null;
+    titleText: string;
     registeredOn: string;
     plannedDeliveryOn: string;
     deliveredOn: string | null;
@@ -197,6 +204,8 @@ export interface ManageFiguresResponse {
     id: string;
     status: string;
     customerName: string | null;
+    title: string | null;
+    titleText: string;
     plannedDeliveryOn: string;
     tracked: boolean;
     hiddenFromTracker: boolean;
@@ -216,6 +225,82 @@ export interface ManageFiguresResponse {
   flags: { newUser: boolean; incompletePeriod: boolean; unknownBalance: boolean };
   /** M5.8 (C-02/C-03): «آخر صندوق استُخدم» — افتراضي حقل الصندوق في النماذج. */
   lastBoxKind: "cash" | "account" | null;
+  /* ── أرقام اللوحة الجديدة (أمر المالك 27/12/2026 — ق5 ور3 إلى ر8): في
+   * الخادم والأنواع فقط — لا بطاقات، فشاشاتها من مكتبة الواجهة. ── */
+  /** ق5: مبيعات اليوم وأمس — بتعريف salesFils نفسه. */
+  todaySalesFils: number;
+  yesterdaySalesFils: number;
+  /** ر5: مبيعات آخر 7 أيام (آخرها اليوم) والسبعة التي قبلها. */
+  salesLast7Days: SalesDayFils[];
+  salesPrevious7Days: SalesDayFils[];
+  /** ر3: مقارنة بالفترة الماضية — null لـ«منذ البداية» ولمشروع بدأ بعد
+   *  أول الفترة الماضية؛ النسبة فارغة حين السابق صفر أو سالب. */
+  periodComparison: {
+    netProfit: ComparedFigure;
+    /** الدخل = صافي المبيعات. */
+    income: ComparedFigure;
+    /** الخرج = المصاريف. */
+    expenses: ComparedFigure;
+    sales: ComparedFigure;
+    expensesByCategory: Array<{ category: string } & ComparedFigure>;
+  } | null;
+  /** ر4: الربح المتراكم يوماً بيوم — آخر نقطة تساوي صافي الربح المعروض. */
+  cumulativeProfit: {
+    current: CumulativeProfitPoint[];
+    previous: CumulativeProfitPoint[] | null;
+  };
+  /** ر6: المصروف اليومي ومعدل الطلب (بلا طلبات: المعدل فارغ). */
+  dailyFigures: {
+    expense: { totalFils: number; days: number; perDayFils: number };
+    orderAverage: { totalFils: number; count: number; averageFils: number | null };
+  };
+  /** ر7: عدد الطلبات لكل حالة قائمة — لكل المشروع بشرط ظهور التقويم. */
+  standingOrders: {
+    scheduled: number;
+    overdue: number;
+    deliveredUnpaid: number;
+    completed: number;
+  };
+  /** ر8: أربع نسب مع بسطها ومقامها — المقام صفر: النسبة فارغة. */
+  orderRatios: {
+    delivery: CountRatio;
+    onTime: CountRatio;
+    payment: FilsRatio;
+    collection: FilsRatio;
+  };
+}
+
+/** ق5/ر5: مبيعات يوم واحد بالفلس. */
+interface SalesDayFils {
+  date: string;
+  fils: number;
+}
+
+/** ر3: رقم مقارن — الحالي والسابق ونسبة التغير بالمئة ×100. */
+interface ComparedFigure {
+  currentFils: number;
+  previousFils: number;
+  changePercentCenti: number | null;
+}
+
+/** ر4: نقطة تراكمية — التاريخ وصافي الربح المتراكم حتى نهايته. */
+interface CumulativeProfitPoint {
+  date: string;
+  netProfitFils: number;
+}
+
+/** ر8: نسبة بعددها — بسط ومقام ونسبة بالمئة ×100. */
+interface CountRatio {
+  numerator: number;
+  denominator: number;
+  ratioPercentCenti: number | null;
+}
+
+/** ر8: نسبة مالية — كالعددية لكن بالفلس. */
+interface FilsRatio {
+  numeratorFils: number;
+  denominatorFils: number;
+  ratioPercentCenti: number | null;
 }
 
 /** حالة المشروع (M5.2 — P-10/P-11): الاسم + الانقطاع المفتوح بأيامه. */
@@ -247,6 +332,10 @@ export interface SaleRow {
   id: string;
   status: string;
   customerName: string | null;
+  /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم — حقل واحد لا
+   *  تركيب في الواجهة (العنوان أو «الكمية × أول منتج + عدد الباقي»). */
+  title: string | null;
+  titleText: string;
   firstLineDescription: string;
   plannedDeliveryOn: string;
   deliveredOn: string | null;
@@ -278,6 +367,8 @@ export interface OrdersCalendarResponse {
     orders: Array<{
       id: string;
       customerName: string | null;
+      title: string | null;
+      titleText: string;
       firstLineDescription: string;
       status: string;
       /** لا وقت للطلب في Micro اليوم — null دائمًا؛ الحقل جاهز إن أُضيف. */
@@ -365,6 +456,9 @@ export interface SaleDetailsResponse {
     id: string;
     status: string;
     customerName: string | null;
+    /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم والقيمة المخزنة للتحرير. */
+    title: string | null;
+    titleText: string;
     registeredOn: string;
     plannedDeliveryOn: string;
     deliveredOn: string | null;
@@ -440,6 +534,12 @@ export interface ActivityRow {
   effectiveOn: string;
   name: string | null;
   amountText: string | null;
+  /** ر1 (27/12/2026): المبلغ رقماً بالفلس — عدد صحيح يساوي amountText. */
+  amountFils: number | null;
+  /** ر1: اتجاه الحركة — داخل/خارج/تحويل/خسارة أو فارغ (بلا أثر صندوق). */
+  direction: ActivityDirection;
+  /** ر2 (27/12/2026): صحّيح — هذه الحركة أنزلت صندوقها تحت الصفر. */
+  wentNegative: boolean;
   deliveryCostText: string | null;
   boxKind: string | null;
   corrected: boolean;
@@ -460,6 +560,11 @@ export interface ActivityCompoundRow {
   effectiveOn: string;
   name: string | null;
   amountText: string | null;
+  /** ر1: المبلغ رقماً والاتجاه — في المجمّعة وأجزائها معاً. */
+  amountFils: number | null;
+  direction: ActivityDirection;
+  /** ر2: العلامة على المجموعة — أي عضو منها أنزل صندوقه تحت الصفر. */
+  wentNegative: boolean;
   saleId: string;
   saleStatus: string | null;
   corrected: boolean;
@@ -468,6 +573,9 @@ export interface ActivityCompoundRow {
     operationId: string;
     kind: string;
     amountText: string | null;
+    amountFils: number | null;
+    direction: ActivityDirection;
+    wentNegative: boolean;
     corrected: boolean;
     cancelled: boolean;
   }>;
@@ -507,6 +615,8 @@ export interface OperationVersion {
   corrected: boolean;
   cancelled: boolean;
   variant: string | null;
+  /** ر2 (27/12/2026): صحّيح — هذه الحركة أنزلت صندوقها تحت الصفر. */
+  wentNegative: boolean;
   /** P-43 «ووقت تسجيلها» (تدقيق M9): dd/mm/yyyy HH:MM بتوقيت عمّان. */
   createdAtText: string;
   /** #37 (المرحلة 2-أ): مدخلات العملية الأصلية كما حُفظت في الحمولة —

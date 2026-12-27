@@ -44,6 +44,7 @@ import {
   type OperatingModeState,
 } from "@/components/settings/SettingsOperatingModeSection";
 import { SettingsAppearanceSection } from "@/components/settings/SettingsAppearanceSection";
+import { SettingsAmountVisibilitySection } from "@/components/settings/SettingsAmountVisibilitySection";
 /* S03 (UNIT-038/UNIT-039): قسما «ما يقدّمه مشروعك» (تفضيل العرض من مصدره
  * الواحد) و«بيانات المشروع» (محرر الاسم المحروس داخل الإعدادات بعد قرار
  * دمج 038/039). */
@@ -784,8 +785,8 @@ export default function SettingsPage() {
       </div>
       <DecisionPanel
         label="الحقيقة المحلية"
-        truth="بيانات Micro محفوظة محليًا على هذا الجهاز."
-        nextAction="حذف التطبيق أو بيانات المتصفح لا يضمن الاحتفاظ بها؛ صدّر نسخة محلية قبل الحذف أو تغيير الهاتف."
+        truth="بيانات مشروعك المالية محفوظة في حسابك على خادم Micro. محفوظات الحاسبة وبعض الإعدادات على هذا الجهاز."
+        nextAction="ما يبقى على هذا الجهاز (محفوظات الحاسبة والإعدادات) يفقد بحذف بيانات المتصفح — صدّر نسخة محلية قبل تغيير الهاتف."
         tone="warning"
       />
       {activeGroup === null ? (
@@ -899,6 +900,10 @@ export default function SettingsPage() {
           ) : null}
           {/* S03 (UNIT-038 P3.2): تفضيل ما يقدّمه مشروعك — نفس سؤال البداية من
           المصدر الواحد؛ حفظ الحقل المتغير وحده دون مساس ببقية التفضيلات. */}
+          {/* د6 (أمر المالك 27/12/2026 — إخفاء المبالغ): مفتاح واحد على
+          الجهاز يسري فوراً على كل شاشات المشروع — الحالة والتبديل من
+          المزوّد مباشرة. */}
+          {activeGroup === "usage" ? <SettingsAmountVisibilitySection /> : null}
           {activeGroup === "usage" ? (
             <SettingsUsagePreferencesSection
               offeringState={offeringState}

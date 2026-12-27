@@ -173,6 +173,9 @@
   color: var(--vf-ink-secondary);
   font-size: var(--vf-text-caption-size);
 }
+/* سوق-39/سوق-40 (أمر باقي السوق): الاختيار المتعدد مربع بزوايا 5 وعلامة
+ * ✓ عند الاختيار — كان نصف قطر 16 على مربع 20 فيظهر دائرة. الاختيار
+ * الواحد (الترتيب ووقت النشر) يبقى دائرة (market-filter-row__dot). */
 .market-filter-row__box {
   display: inline-flex;
   align-items: center;
@@ -186,6 +189,11 @@
 .market-filter-row__box--checked {
   border-color: var(--vf-ink);
   background: var(--vf-ink);
+}
+.market-filter-row__box--checked::after {
+  content: "✓";
+  font-size: var(--vf-text-caption-size);
+  line-height: 1;
 }
 .market-filter-row__dot {
   width: 20px;

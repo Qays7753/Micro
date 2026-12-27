@@ -26,7 +26,13 @@ import { newId, type Db } from "./db/db.ts";
 import { HttpError } from "./http.ts";
 import { encryptAes128gcm } from "./webPushPayload.ts";
 
-export type PushAttemptStatus = "skipped_not_configured" | "no_subscription" | "sent" | "failed";
+export type PushAttemptStatus =
+  "skipped_not_configured" | "skipped_preference" | "no_subscription" | "sent" | "failed";
+
+/** د5 (أمر 27/12/2026): تصنيف إشعارات الهاتف — تُطبَّق التفضيلات عند الإرسال.
+ * إشعارات أمان الحساب بلا تصنيف (تصل دائماً — لا تفضيل لها)، وإشعار تجربة
+ * التوصيل (G-05) كذلك — لا يمنعه تفضيل. */
+export type NotificationCategory = "orders" | "finance" | "delivery" | "market";
 
 export interface PushAttempt {
   attempted: boolean;
@@ -331,9 +337,22 @@ export async function attemptWebPush(
   identityId: string,
   payload?: PushPayload,
   deps: PushSendDependencies = {},
+  category?: NotificationCategory,
 ): Promise<PushAttempt> {
   const result = readVapidConfig(env);
   if (!result.ok) return { attempted: false, status: "skipped_not_configured" };
+  /* د5: التفضيل يُطبَّق عند الإرسال — الفحص قبل قراءة الاشتراكات حصراً
+   * (بلا صف = كل شيء مفعّل — إعادة التشغيل تعيد الإرسال). بلا تصنيف
+   * (أمان الحساب أو تجربة G-05) لا يُفحص شيء أبداً. */
+  if (category !== undefined) {
+    const pref = await db
+      .prepare("SELECT push_enabled FROM notification_preference WHERE identity_id = ? AND category = ?")
+      .bind(identityId, category)
+      .first<Record<string, unknown>>();
+    if (pref !== null && !Boolean(pref.push_enabled)) {
+      return { attempted: false, status: "skipped_preference" };
+    }
+  }
   const subscriptions = await db
     .prepare("SELECT endpoint, keys_json FROM web_push_subscription WHERE identity_id = ?")
     .bind(identityId)

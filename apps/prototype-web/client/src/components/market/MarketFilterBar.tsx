@@ -65,6 +65,14 @@ export interface FilterBarContext {
   /** الأقسام الرئيسية بمعرفاتها (M-04) وأسماؤها. */
   categoryIds: number[];
   categoryName: (id: number) => string | null;
+  /* ─── سوق-37 (أمر باقي السوق): أعداد الفلاتر تخص السياق — القسم الثابت
+   * للصفحة ونص البحث والمورد يُرسلون مع طلبات الأعداد كلها. ─── */
+  /** القسم الثابت للصفحة (M-03 — أعداد داخل القسم لا السوق كله). */
+  categoryId: number | null;
+  /** نص البحث الجاري (M-04 — الأعداد داخل نتائجه). */
+  q: string | null;
+  /** سوق-30: مورد واحد — أعداده داخل قائمته. */
+  vendorId: string | null;
 }
 
 export interface MarketFilterBarProps {
@@ -160,8 +168,23 @@ export function MarketFilterBar({ filters, onFiltersChange, context, total, test
   const toIds = (values: string[]): number[] =>
     values.map(Number).filter(id => Number.isSafeInteger(id) && id > 0);
 
-  const openPicker = () => setSheet("picker");
-  const sheetOpen = (name: string): boolean => sheet === name;
+  /* سوق-44 (أمر باقي السوق): الورقة الثانية (الموقع أو «منطقتي») تُعرض
+   * فوق ورقة مفتوحة — الخلفية تبقى مفتوحة بمسودتها (working لا يُعاد
+   * ضبطه إلا عند فتح جديد) والرجوع يعود إليها بكل ما اختاره. */
+  const [sheetReturn, setSheetReturn] = useState<string | null>(null);
+  const [overlayPatch, setOverlayPatch] = useState<Partial<AppliedMarketFilters> | null>(null);
+  const overlayOpen = sheet === "location" || sheet === "picker";
+  const openOverlay = (name: "location" | "picker") => {
+    setSheetReturn(sheet === null ? null : sheet);
+    setSheet(name);
+  };
+  const closeOverlay = () => {
+    setSheet(sheetReturn);
+    setSheetReturn(null);
+  };
+  const openPicker = () => openOverlay("picker");
+  /* سوق-44: الورقة الخلفية تعتبر نفسها مفتوحة والثانية فوقها. */
+  const sheetOpen = (name: string): boolean => sheet === name || (overlayOpen && sheetReturn === name);
 
   return (
     <>
@@ -183,7 +206,18 @@ export function MarketFilterBar({ filters, onFiltersChange, context, total, test
           }
           setSheet(chip.key);
         }}
-        onRemoveChip={chip => onFiltersChange(clearDimension(filters, chipDimension(chip.key)))}
+        onRemoveChip={chip =>
+          onFiltersChange(
+            /* سوق-43: «✕» على قيمة خاصية واحدة يزيلها وحدها؛ البقية كما
+             * كانت تمسح البعد كله. */
+            chip.removedValueId !== undefined
+              ? {
+                  ...filters,
+                  propertyValueIds: filters.propertyValueIds.filter(id => id !== chip.removedValueId),
+                }
+              : clearDimension(filters, chipDimension(chip.key)),
+          )
+        }
         testId={testId}
       />
       <AppliedFiltersRow
@@ -238,39 +272,11 @@ export function MarketFilterBar({ filters, onFiltersChange, context, total, test
           setSheet(null);
           onFiltersChange(next);
         }}
-        onOpenLocation={() => setSheet("location")}
+        onOpenLocation={() => openOverlay("location")}
         onOpenMyLocation={openPicker}
+        overlayPatch={overlayPatch}
         countParams={toParams(filters, context)}
         initialCount={total}
-      />
-
-      {/* M-08 فلتر الموقع (ورقة ثانية فوق M-06 عند فتحها منها). */}
-      <LocationSheet
-        mode="filter"
-        open={sheetOpen("location")}
-        onDismiss={() => setSheet(null)}
-        cities={cities}
-        counts={facetCounts}
-        selection={{ cityIds: filters.cityIds, areaIds: filters.areaIds }}
-        onApply={selection => {
-          setSheet(null);
-          onFiltersChange({ ...filters, cityIds: selection.cityIds, areaIds: selection.areaIds });
-        }}
-        countParams={countBase("location")}
-        initialCount={total}
-      />
-
-      {/* M-08 بوضع picker — سؤال «منطقتي» («غيّر»/الأقرب بلا موقع — 3.8). */}
-      <LocationSheet
-        mode="picker"
-        open={sheetOpen("picker")}
-        onDismiss={() => setSheet(null)}
-        cities={cities}
-        title={t("mk.loc.where_project")}
-        onPick={pick => {
-          setSheet(null);
-          saveMyLocation(pick);
-        }}
       />
 
       {/* M-05: أبعاد القيم المغلقة + خصائص القسم (ورقة لكل بعد). */}
@@ -309,6 +315,46 @@ export function MarketFilterBar({ filters, onFiltersChange, context, total, test
         }}
         countParams={countBase(sheetDimensionOf(sheet))}
         initialCount={total}
+      />
+      {/* M-08 فلتر الموقع (ورقة ثانية فوق M-06 عند فتحها منها). */}
+      <LocationSheet
+        mode="filter"
+        open={sheetOpen("location")}
+        onDismiss={closeOverlay}
+        cities={cities}
+        counts={facetCounts}
+        selection={{ cityIds: filters.cityIds, areaIds: filters.areaIds }}
+        onApply={selection => {
+          /* سوق-44: نتيجة الورقة الثانية تُطبق فوراً وتُدمج في مسودة
+           * «كل الفلاتر» إن كانت فوقها، ثم الرجوع إليها. */
+          if (sheetReturn === "all") {
+            setOverlayPatch({ cityIds: selection.cityIds, areaIds: selection.areaIds });
+          }
+          setSheet(sheetReturn);
+          setSheetReturn(null);
+          onFiltersChange({ ...filters, cityIds: selection.cityIds, areaIds: selection.areaIds });
+        }}
+        countParams={countBase("location")}
+        initialCount={total}
+      />
+
+      {/* M-08 بوضع picker — سؤال «منطقتي» («غيّر»/الأقرب بلا موقع — 3.8). */}
+      <LocationSheet
+        mode="picker"
+        open={sheetOpen("picker")}
+        onDismiss={closeOverlay}
+        cities={cities}
+        title={t("mk.loc.where_project")}
+        onPick={pick => {
+          /* سوق-44: «منطقتي» فوق «كل الفلاتر» — الموقع الجديد يُطبق ويُدمج
+           * في المسودة ثم الرجوع إليها. */
+          if (sheetReturn === "all") {
+            setOverlayPatch({ myCityId: pick.cityId, myAreaId: pick.areaId });
+          }
+          setSheet(sheetReturn);
+          setSheetReturn(null);
+          saveMyLocation(pick);
+        }}
       />
     </>
   );

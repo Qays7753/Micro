@@ -128,7 +128,16 @@ describe("العد والمسح والتسمية", () => {
     expect(clearedLocation.paymentMethods).toEqual(["cash", "deferred"]);
     expect(clearedLocation.sort).toBe("nearest");
     const clearedAll = resetAllFilters(FULL_FILTERS);
-    expect(clearedAll).toEqual({ ...EMPTY_MARKET_FILTERS, sort: "nearest", myCityId: 1, myAreaId: 101 });
+    /* سوق-46 (أمر باقي السوق): «امسح الفلاتر» يبقي القسم والفرع — الفلاتر
+     * وحدها تُمسح. */
+    expect(clearedAll).toEqual({
+      ...EMPTY_MARKET_FILTERS,
+      sort: "nearest",
+      myCityId: 1,
+      myAreaId: 101,
+      categoryIds: FULL_FILTERS.categoryIds,
+      subcategoryId: FULL_FILTERS.subcategoryId,
+    });
   });
 
   it("إزالة قيمة واحدة (زر «✕» في السطر المطبق) تمسحها وحدها", () => {
@@ -157,8 +166,9 @@ describe("العد والمسح والتسمية", () => {
     expect(labels).toContain("مشغول حالياً"); /* busy — أو قيمة الكتالوج */
     expect(labels).toContain("كرتون"); /* خاصية من المراجع */
     expect(labels).toContain("موثّق فقط");
-    /* المعرّف غير المعروف يظهر كما هو (صادق) لا يُسقط. */
-    expect(labels).toContain("102");
-    expect(labels).toContain("321");
+    /* سوق-39 (أمر باقي السوق): المعرّف بلا اسم معروف لا يعرض رقاقة ولا
+     * رقماً خاماً — يبقى مطبقاً و«امسح» يزيله (كان يظهر كما هو). */
+    expect(labels).not.toContain("102");
+    expect(labels).not.toContain("321");
   });
 });

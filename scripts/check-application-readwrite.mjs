@@ -116,6 +116,13 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * saveActiveSurface) فصار كاتباً نصياً خارج الجسم.
    * صنّف في نفس-الـPR الذي أدخله (قاعدة الحارس D-04/R10A-F-019). */
   "manage/returnFlow/index.ts",
+  /* المرحلة 3 المالية (أمر المالك 27/12/2026، DOC-055 — بند مق2): باب بيت
+   * «تعبئة حفظ البند النصي كمنتج» — برميل إعادة تصدير قارئ حصراً بنمط
+   * session/index.ts نفسه (لا يعرف شيئاً بنفسه)؛ الداخلية productPrefill.ts
+   * حساب نقني بلا أي قراءة أو كتابة أصلاً، وتسميتا saveAs* تخرجها نصياً
+   * من خاصية القراءة بنمط returnFlowAnswers نفسه.
+   * صنّف في نفس-الـPR الذي أدخله (قاعدة الحارس D-04/R10A-F-019). */
+  "manage/productPrefill/index.ts",
   /* لوحة الإدارة — الخطوة 4 (أ.4، 12/12/2026): خدمة «بانتظارك» — قراءة
    * موحدة من GET /api/admin/awaiting حصرًا (الصفوف والمصادر الفاشلة
    * والفئات) بلا أي كتابة؛ صنّفت في نفس-الـPR الذي أدخلها (قاعدة الحارس
@@ -268,6 +275,13 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "market/marketFilters.ts",
   "market/marketBrowseV2.ts",
   "market/marketRecentSearches.ts",
+  /* أمر باقي السوق (DOC-056، نفس-الـPR 27/12/2026): سجل «شاهدتها مؤخراً»
+   * على الجهاز (marketRecentViewed.ts: localStorage مباشر لعشرة معرفات
+   * — نمط marketRecentSearches نفسه R11-W1A-NF-001) وذاكرة رجوع تبويب
+   * السوق في الذاكرة وحدها (marketTabReturn.ts: حالة وحدة بلا تخزين —
+   * سوق-47 وسوق-48). */
+  "market/marketRecentViewed.ts",
+  "market/marketTabReturn.ts",
   "market/marketText.ts",
   "market/marketUnits.ts",
   /* الموجة 5 (سوق Micro — أمر docs/market/orders/wave-5.md الخطوة 4،
@@ -367,9 +381,17 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * يجعله كاتباً محتملاً — نمط خروج saveManageRecord من M4 نفسه)؛ كتاباته
    * أوامر HTTP خادمية حصراً عبر باب الشبكة، ولا يكتب تخزيناً محلياً أبداً
    * (إعادة التصنيف الموثقة التي ينص عليها D-04). */
+  /* د1 ود4 (أمر phase3-general — 27/12/2026، DOC-054، نفس-الـPR): ملفا بيت
+   * الشبكة القراءيان الجديدان — كاشف متصفحات التطبيقات الداخلية (inAppBrowser:
+   * دالة كشف نقية بلا أي حالة) وخدمة صورتي الحساب (accountPhotoService:
+   * fetch/set/remove عبر باب الشبكة حصراً — أسماء set/remove ليست من مفردات
+   * الكتابة النصية فالملف قارئ نصياً بتصنيف موثق؛ كتاباته أوامر HTTP
+   * خادمية بفحص ملكية الخادم، لا كتابة تخزين محلي إطلاقاً). */
+  "network/accountPhotoService.ts",
   "network/accountRolesService.ts",
   "network/apiClient.ts",
   "network/askMicroService.ts",
+  "network/inAppBrowser.ts",
   "network/index.ts",
   "network/manageOnlineService.ts",
   "network/sessionService.ts",

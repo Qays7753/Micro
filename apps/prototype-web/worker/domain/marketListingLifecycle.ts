@@ -126,10 +126,13 @@ export async function republishListing(
   trusted: boolean,
   now: number,
 ): Promise<LifecycleOutcome> {
-  if (row.status !== "hidden" && row.status !== "needs_confirm") {
+  /* سوق-69: «أعد النشر» للـhidden وحده — «يحتاج تأكيد التوفر» ظاهر وإعادة
+   * نشره تسحبه من السوق إلى المراجعة؛ فعله الصحيح «أكّد التوفر». */
+  if (row.status !== "hidden") {
     return { ok: false, reason: "invalid_state" };
   }
-  const wasActive = row.status === "needs_confirm";
+  /* سوق-69: hidden وحده — كان needs_confirm نشطاً فلا يُعد إعادة تنشيط. */
+  const wasActive = false;
   const limit = await readActiveListingsLimit(db);
   /* الشرط نفسه كإرسال المحرر (سوق-14): موثوق + أرقام الإعلان كلها محققة —
    * بنمط unsuspend: سجّل أرقام الأعمدة (idempotent) ثم افحص، فالرقم غير
@@ -285,10 +288,12 @@ export async function restoreListing(
     db
       .prepare(
         "UPDATE mk_listing SET status = 'published', published_at = COALESCE(published_at, ?), " +
+          /* سوق-69 (أمر باقي السوق — القرار 8): «أعد الإظهار» يُعد تأكيد توفر */
+          "last_confirmed_at = ?, " +
           "updated_at = ? WHERE id = ? AND status = 'paused' AND " +
           "(SELECT COUNT(*) FROM mk_listing WHERE vendor_id = ? AND status IN ('published', 'pending', 'needs_confirm') AND id <> ?) < ?",
       )
-      .bind(now, now, row.id, row.vendor_id, row.id, limit),
+      .bind(now, now, now, row.id, row.vendor_id, row.id, limit),
   ]);
   if (Number(results[2]?.meta?.changes ?? 0) !== 1) {
     const classified = await classifyGuardFailure(db, row.id);

@@ -126,15 +126,15 @@ describe("أمر ما قبل الإطلاق 6.5 — عنوان الصفحة من
     expect(document.title).toBe(getNavigationLabel("/manage/products"));
   });
 
-  it("جملة حفظ البيانات حسب السياق في ملاحظة قائمة الشعار (SYS-49/92)", () => {
+  it("جملة حفظ البيانات حسب السياق في ملاحظة قائمة الشعار (SYS-49/92 + M-07 — بيانات مانج المالية على الخادم)", () => {
     expect(storageTruthNoteFor("/manage/products")).toBe(
-      "بيانات مشروعك المالي محفوظة محليًا على هذا الجهاز.",
+      "بيانات مشروعك المالية محفوظة في حسابك على خادم Micro. محفوظات الحاسبة تبقى على هذا الجهاز.",
     );
     expect(storageTruthNoteFor("/market")).toBe(
-      "حسابك والسوق والتوصيل سحابية — ومشروعك المالي محلي على جهازك.",
+      "حسابك والسوق والتوصيل سحابية — وبيانات مشروعك المالية في حسابك على خادم Micro.",
     );
     expect(storageTruthNoteFor("/profile")).toBe(
-      "حسابك والسوق والتوصيل سحابية — ومشروعك المالي محلي على جهازك.",
+      "حسابك والسوق والتوصيل سحابية — وبيانات مشروعك المالية في حسابك على خادم Micro.",
     );
     /* وتُعرض فعلًا داخل القائمة على ترويسة سياق سحابي. */
     mockShellContexts();
@@ -146,6 +146,8 @@ describe("أمر ما قبل الإطلاق 6.5 — عنوان الصفحة من
     );
     fireEvent.click(container.querySelector(".micro-logo-button") as HTMLButtonElement);
     const note = container.querySelector(".micro-logo-menu-note");
-    expect(note?.textContent).toBe("حسابك والسوق والتوصيل سحابية — ومشروعك المالي محلي على جهازك.");
+    expect(note?.textContent).toBe(
+      "حسابك والسوق والتوصيل سحابية — وبيانات مشروعك المالية في حسابك على خادم Micro.",
+    );
   });
 });

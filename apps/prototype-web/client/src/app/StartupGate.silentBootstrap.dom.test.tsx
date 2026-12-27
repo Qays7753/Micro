@@ -73,6 +73,9 @@ const workspaceSession = (name: string): NetworkSession => ({
   authenticated: true,
   identity: { email: "owner@example.test", displayName: "المالك" },
   isAdmin: false,
+  /* M-06 (أمر 27/12/2026): مصدر الاسم صار session.project — المشروع
+   * الواحد المشترك — بدل مساحة العمل الأولى. */
+  project: { id: "prj_1", name, manageReady: true },
   workspaces: [
     { id: "ws_1", displayName: name, role: "owner", capabilities: { market: true, delivery: true } },
   ],
@@ -259,8 +262,8 @@ describe("قرار المالك (2026-12-01) — لا /setup إطلاقًا، و
   });
 });
 
-describe("manjProjectNameFromSession — مصدر اسم مشروع مانج وحده", () => {
-  it("الضيف بلا اسم، والمسافة الفارغة لا اسم، واسم المساحة الأولى هو الاسم", () => {
+describe("manjProjectNameFromSession — مصدر اسم المشروع المشترك وحده", () => {
+  it("الضيف بلا اسم، والمسافة الفارغة لا اسم، واسم المشروع المشترك هو الاسم", () => {
     expect(manjProjectNameFromSession({ authenticated: false })).toBeNull();
     expect(manjProjectNameFromSession(workspaceSession("   "))).toBeNull();
     expect(manjProjectNameFromSession(workspaceSession("حلويات ليان"))).toBe("حلويات ليان");

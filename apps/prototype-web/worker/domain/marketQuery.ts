@@ -61,11 +61,20 @@ export interface BrowseListingCard {
   /** مسار صورة الغلاف (/api/media/:id) — بديل القسم عند الفشل في الواجهة. */
   coverUrl: string | null;
   delivers: boolean;
+  /** سوق-34: محفوظ للمشاهد المسجل — غائب كلياً عن رد الزائر (بلا جلسة
+   * لا يخرج الحقل أصلاً، ومع سوق-49 الرد الخاص غير مخزّن أصلاً). */
+  saved?: boolean;
+  /** سوق-50: أيقونة القسم الرئيسي — بديل الصورة عند فشلها أو غيابها. */
+  categoryIcon: string | null;
+  /** سوق-50: إعلان المشاهد نفسه — «إعلانك» بلا زر حفظ. */
+  own?: boolean;
 }
 
 /** الفلاتر المطبقة (§10.3) — القيم مُتحقَّقة في طبقة API قبل الوصول هنا. */
 export interface BrowseFilters {
   /** البحث الخام (§10.1) — يُطبَّع هنا (خلدا/خلدة تجد؛ khalda لا تعمل بعد — MK-06). */
+  /** سوق-47: معرفات «شاهدتها مؤخراً» (حتى 10) — تمر على شرط الظهور نفسه. */
+  ids: string[] | null;
   q: string | null;
   /** القسم الواحد (M-03 من المسار، أو سياق بحث داخل قسم) — بعد «الأقسام». */
   categoryId: number | null;
@@ -95,6 +104,8 @@ export interface BrowseFilters {
 
 export const EMPTY_FILTERS: BrowseFilters = {
   q: null,
+  /* سوق-47: معرفات «شاهدتها مؤخراً» من الجهاز (حتى 10). */
+  ids: null,
   /* سوق-30: بلا مورد افتراضياً. */
   vendorId: null,
   categoryId: null,
@@ -157,6 +168,8 @@ export interface BrowseListingsQuery {
   limit: number;
   /** الآن (ms) — نافذتا postedWithin والأكثر تواصلاً تُحسبان منه. */
   now: number;
+  /** سوق-34: هوية المشاهد المسجل — null للزائر (لا يخرج saved في الرد). */
+  viewerIdentityId: string | null;
 }
 
 /** نتيجة الشبكة مع العدد الكلي وترقيم المفتاح. */
@@ -167,6 +180,10 @@ export interface BrowseListingsResult {
   nextCursor: BrowseCursor | null;
 }
 
+/** نوع القسم (سوق-38): منتج أو خدمة أو كلاهما (قيد 0029) — القيمة
+ * «service» لا «services». */
+export type MarketCategoryKind = "product" | "service" | "both";
+
 /** قسم في شجرة الأقسام مع عدد المنشور فيه. */
 export interface CategoryNodeWithCount {
   id: number;
@@ -174,7 +191,9 @@ export interface CategoryNodeWithCount {
   nameFull: string;
   nameShort: string | null;
   icon: string | null;
-  kind: string | null;
+  /* سوق-38: النوع اتحاد محدد — «service» لا «services» — حتى يكشف
+   * TypeScript أي مقارنة خاطئة بالقيمة المهجورة. */
+  kind: MarketCategoryKind | null;
   sort: number;
   listingCount: number;
 }
@@ -211,6 +230,8 @@ interface ListingRow {
   tier_price: string | null;
   option_min_price: string | null;
   cover_media_id: string | null;
+  vendor_id: string;
+  category_icon: string | null;
   /** مفتاح الترتيب الحالي: القرب أو عدد أحداث التواصل — أو صفر للأحدث. */
   sort_key: number | null;
 }
@@ -218,6 +239,10 @@ interface ListingRow {
 const LISTING_SELECT =
   "SELECT l.id, l.listing_no, l.title, l.price_mode, l.price::text AS price, l.unit, l.unit_other, " +
   "l.min_qty::text AS min_qty, l.availability, l.condition, l.made_in_jordan, l.delivery_mode, " +
+  "l.vendor_id, " +
+  /* سوق-50: أيقونة القسم الرئيسي بديل الصورة في البطاقات (3.7). */
+  "(SELECT m2.icon FROM mk_category s2 LEFT JOIN mk_category m2 ON m2.id = COALESCE(s2.parent_id, s2.id) " +
+  "WHERE s2.id = COALESCE(l.subcategory_id, l.category_id)) AS category_icon, " +
   "l.published_at, l.status, c.name_ar AS city_name, a.name_ar AS area_name, " +
   "(v.verified_status = 'verified') AS verified, " +
   "(SELECT t.unit_price::text FROM mk_listing_tier t WHERE t.listing_id = l.id ORDER BY t.from_qty DESC LIMIT 1) AS tier_price, " +
@@ -292,6 +317,7 @@ function toCard(row: ListingRow): BrowseListingCard {
     stale: row.status === "needs_confirm",
     hasImage: row.cover_media_id !== null,
     coverUrl: row.cover_media_id === null ? null : `/api/media/${row.cover_media_id}`,
+    categoryIcon: row.category_icon,
     delivers: row.delivery_mode === "deliver",
   };
 }
@@ -307,8 +333,8 @@ export function likePattern(normalized: string): string {
 async function matchedReferenceIds(
   db: Db,
   normalized: string,
-): Promise<{ categoryIds: string; vendorIds: string; areaIds: string }> {
-  if (normalized === "") return { categoryIds: "", vendorIds: "", areaIds: "" };
+): Promise<{ categoryIds: string; vendorIds: string; areaIds: string; cityIds: string }> {
+  if (normalized === "") return { categoryIds: "", vendorIds: "", areaIds: "", cityIds: "" };
   // اسم القسم والفرع: مطابقة بالتطبيع على الاسم الكامل.
   const categories = await db
     .prepare("SELECT id, name_full FROM mk_category WHERE is_active")
@@ -327,8 +353,9 @@ async function matchedReferenceIds(
     .join(",");
   // المنطقة بالعربية واللاتينية (الموجة 8 — MK-06 منفّذ: الاسم اللاتيني
   // يطابق بعد تطبيعه بلا مسافات ولا شرطات §7.2؛ العرض بالعربية وحدها).
-  const areas = await db.prepare("SELECT id, name_ar, name_latin FROM mk_area").all<{
+  const areas = await db.prepare("SELECT id, city_id, name_ar, name_latin FROM mk_area").all<{
     id: number;
+    city_id: number;
     name_ar: string;
     name_latin: string | null;
   }>();
@@ -336,7 +363,27 @@ async function matchedReferenceIds(
     .filter(row => areaNameMatches(normalized, row.name_ar, row.name_latin))
     .map(row => String(row.id))
     .join(",");
-  return { categoryIds, vendorIds, areaIds };
+  /* سوق-41 (أمر باقي السوق): اسم المنطقة يشمل اسم مدينتها — كلمة تطابق
+   * مدينة تطابق مناطقها كلها، والمدينة نفسها تُطابق مباشرة (إعلان بلا
+   * منطقة في عمّان تجده «كرتون عمان»). */
+  const cities = await db.prepare("SELECT id, name_ar, name_latin FROM mk_city").all<{
+    id: number;
+    name_ar: string;
+    name_latin: string | null;
+  }>();
+  const matchedCityIds = cities.results
+    .filter(row => areaNameMatches(normalized, row.name_ar, row.name_latin))
+    .map(row => row.id);
+  const allAreaIds = new Set([
+    ...areaIds.split(",").filter(id => id !== ""),
+    ...areas.results.filter(row => matchedCityIds.includes(Number(row.city_id))).map(row => String(row.id)),
+  ]);
+  return {
+    categoryIds,
+    vendorIds,
+    areaIds: [...allAreaIds].join(","),
+    cityIds: matchedCityIds.map(id => String(id)).join(","),
+  };
 }
 
 /** نافذتا وقت النشر والأكثر تواصلاً (§10.4: آخر 24 ساعة/أسبوع/شهر و30 يوماً). */
@@ -438,6 +485,9 @@ async function filterConditions(
       );
     }
   }
+  if (filters.ids !== null && filters.ids.length > 0) {
+    add("l.id = ANY(?)", filters.ids);
+  }
   if (exclude !== "verified" && filters.verifiedOnly) {
     add("v.verified_status = 'verified'");
   }
@@ -450,30 +500,51 @@ async function filterConditions(
 /** ترويسة FROM الموحدة لكل استعلامات الفلاتر — الشرط الموثّق يحتاج v. */
 const FILTER_FROM = "FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id ";
 
-/** جزء البحث «أو» (§10.1) — يُبنى فوق شروط الفلاتر في الشبكة وحدها. */
+/** جزء البحث (§10.1) — يُبنى فوق شروط الفلاتر في الشبكة وحدها.
+ *
+ * سوق-41 (أمر باقي السوق): النص المطبّع يُقسَّم إلى كلمات (حتى 6 — الزائد
+ * يُتجاهل بلا خطأ)، وكل كلمة تأخذ شرط «أو» الموجود نفسه (العنوان،
+ * والوصف، والقسم، والمورد، والمنطقة ومدينتها)، وتربط الكلمات بـ«و» —
+ * فـ«كرتون مقاس» و«مقاس كرتون» يجدان «كرتون شحن مضلع مقاس»، وكلمة
+ * موجودة وأخرى غائبة لا تعيدان شيئاً. الدالة نفسها تخدم الشبكة والعدد
+ * والأعداد الجانبية فتتطابق دائماً. كلمة واحدة: كما كانت حرفياً. */
 async function searchCondition(
   db: Db,
   filters: BrowseFilters,
 ): Promise<{ where: string; params: unknown[] } | null> {
   const normalized = filters.q === null ? "" : normalizeArabicText(filters.q);
   if (normalized === "") return null;
-  const refs = await matchedReferenceIds(db, normalized);
-  const pattern = likePattern(normalized);
-  const params: unknown[] = [pattern, pattern];
-  const clauses: string[] = ["l.title_norm LIKE ? ESCAPE '\\'", "l.description_norm LIKE ? ESCAPE '\\'"];
-  if (refs.categoryIds !== "") {
-    clauses.push("l.category_id = ANY(?::int[])", "l.subcategory_id = ANY(?::int[])");
-    params.push(refs.categoryIds.split(","), refs.categoryIds.split(","));
+  const words = normalized
+    .split(/\s+/)
+    .filter(word => word !== "")
+    .slice(0, 6);
+  if (words.length === 0) return null;
+  const wordClauses: string[] = [];
+  const params: unknown[] = [];
+  for (const word of words) {
+    const refs = await matchedReferenceIds(db, word);
+    const pattern = likePattern(word);
+    const clauses: string[] = ["l.title_norm LIKE ? ESCAPE '\\'", "l.description_norm LIKE ? ESCAPE '\\'"];
+    params.push(pattern, pattern);
+    if (refs.categoryIds !== "") {
+      clauses.push("l.category_id = ANY(?::int[])", "l.subcategory_id = ANY(?::int[])");
+      params.push(refs.categoryIds.split(","), refs.categoryIds.split(","));
+    }
+    if (refs.vendorIds !== "") {
+      clauses.push("l.vendor_id = ANY(?)");
+      params.push(refs.vendorIds.split(","));
+    }
+    if (refs.areaIds !== "") {
+      clauses.push("l.area_id = ANY(?::int[])");
+      params.push(refs.areaIds.split(","));
+    }
+    if (refs.cityIds !== "") {
+      clauses.push("l.city_id = ANY(?::int[])");
+      params.push(refs.cityIds.split(","));
+    }
+    wordClauses.push(`(${clauses.join(" OR ")})`);
   }
-  if (refs.vendorIds !== "") {
-    clauses.push("l.vendor_id = ANY(?)");
-    params.push(refs.vendorIds.split(","));
-  }
-  if (refs.areaIds !== "") {
-    clauses.push("l.area_id = ANY(?::int[])");
-    params.push(refs.areaIds.split(","));
-  }
-  return { where: `(${clauses.join(" OR ")})`, params };
+  return { where: wordClauses.join(" AND "), params };
 }
 
 /** مفتاح الترتيب لكل صف بحسب الترتيب الحالي — أصفر ثابت للأحدث. */
@@ -598,7 +669,36 @@ export async function browseListings(db: Db, query: BrowseListingsQuery): Promis
           id: last.id,
         }
       : null;
-  return { items: page.map(toCard), total, hasMore, nextCursor };
+  const cards = page.map(toCard);
+  const cardVendorIds = new Map(page.map(row => [row.id, row.vendor_id]));
+  /* سوق-34: حالة الحفظ للمشاهد المسجل في الاستعلام نفسه — طلب واحد
+   * لكل صفحة (لا طلب لكل بطاقة)، ولا يخرج الحقل للزائر إطلاقاً. */
+  if (query.viewerIdentityId !== null && cards.length > 0) {
+    /* سوق-34/سوق-50: طلب واحد للحفظ وآخر لمورد المشاهد — إعلانه يوسم own
+     * («إعلانك» بلا زر حفظ في الواجهة). */
+    const [savedRows, viewerVendor] = await Promise.all([
+      db
+        .prepare(
+          `SELECT listing_id FROM mk_saved WHERE identity_id = ? AND listing_id IN (${cards
+            .map(() => "?")
+            .join(", ")})`,
+        )
+        .bind(query.viewerIdentityId, ...cards.map(card => card.id))
+        .all<{ listing_id: string }>(),
+      db
+        .prepare("SELECT id FROM mk_vendor WHERE identity_id = ?")
+        .bind(query.viewerIdentityId)
+        .first<{ id: string }>(),
+    ]);
+    const savedSet = new Set(savedRows.results.map(row => row.listing_id));
+    for (const card of cards) {
+      card.saved = savedSet.has(card.id);
+      if (viewerVendor !== null && cardVendorIds.get(card.id) === viewerVendor.id) {
+        card.own = true;
+      }
+    }
+  }
+  return { items: cards, total, hasMore, nextCursor };
 }
 
 /** يجمع شروط الفلاتر (بلا بعد واحد) مع البحث — للاستعلامات المجمّعة
@@ -607,7 +707,8 @@ export async function facetBaseConditions(
   db: Db,
   filters: BrowseFilters,
   now: number,
-  exclude: BrowseFilterDimension,
+  /* سوق-46: null يعني كل الفلاتر (عدد الأساس لمخرج النتيجة الفارغة). */
+  exclude: BrowseFilterDimension | null,
 ): Promise<{ where: string; params: unknown[] }> {
   // البحث ليس بعدَ أعداد ويُطبَّق دائماً في الأعداد (البحث لا يُفتح من ورقة
   // فلتر) — يُبنى فوق شروط الفلاتر المستثنى منها بعد واحد.
@@ -642,7 +743,7 @@ export async function browseCategories(db: Db): Promise<CategoryNodeWithCount[]>
       name_full: string;
       name_short: string | null;
       icon: string | null;
-      kind: string | null;
+      kind: MarketCategoryKind | null;
       sort: number;
       listing_count: number;
     }>();
@@ -660,7 +761,7 @@ export async function browseCategories(db: Db): Promise<CategoryNodeWithCount[]>
 
 /** بيت الرئيسية (M-01): أول 7 أقسام بترتيب الإدارة، وأحدث 20 إعلاناً،
  * وإحصاء «السوق في بدايته» عند صفر منشور (لا رسالة فلاتر §20). */
-export async function browseHome(db: Db, now: number): Promise<HomeResult> {
+export async function browseHome(db: Db, now: number, viewerIdentityId: string | null): Promise<HomeResult> {
   const categories = await browseCategories(db);
   const mains = categories.filter(node => node.parentId === null);
   const firstSeven = mains.slice(0, 7);
@@ -671,6 +772,7 @@ export async function browseHome(db: Db, now: number): Promise<HomeResult> {
     cursor: null,
     limit: 20,
     now,
+    viewerIdentityId,
   });
   return {
     categories: firstSeven,

@@ -184,7 +184,12 @@ export function clearDimension(
 }
 
 export function toParams(filters: AppliedMarketFilters, context: FilterBarContext): BrowseListingsParams {
+  /* سوق-37: القسم الثابت للصفحة ونص البحث والمورد يرسلون مع كل طلبات
+   * الأعداد (الفئات وcountBase وcountParams) فتخص الأعداد سياقها. */
   return {
+    categoryId: context.categoryId,
+    q: context.q,
+    vendorId: context.vendorId ?? filters.vendorId,
     categoryIds: context.showCategory && filters.categoryIds.length > 0 ? filters.categoryIds : null,
     subcategoryId: filters.subcategoryId,
     cityIds: filters.cityIds.length > 0 ? filters.cityIds : null,
@@ -275,6 +280,8 @@ export function buildChips(
       label: property.name,
       applied: selectedValues.length === 1 ? selectedValues[0]!.value : null,
       appliedCount: selectedValues.length,
+      /* سوق-43: معرّف القيمة الواحدة — «✕» يزيلها وحدها لا البعد كله. */
+      removedValueId: selectedValues.length === 1 ? selectedValues[0]!.id : undefined,
     });
   }
   if (context.showJordan)

@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { formatMarketQuantity } from "@/application/market";
 import {
   MarketEditorApiError,
   attachListingPhoto,
@@ -56,7 +57,11 @@ export interface EditorDraftInfo {
   hasPendingRevision: boolean;
 }
 
-const EMPTY_INPUT: ListingEditorInput = {};
+/* سوق-58 (أمر باقي السوق): القيمتان الافتراضيتان تُكتبان فعلاً عند إنشاء
+ * الإعلان (كانتا تُعرضان مختارتين وهما null فيأتي «مطلوب» على حقل يبدو
+ * ممتلئاً) — الساعات «في أي وقت» دائماً في البداية. القناة تُحسم بحسب
+ * واتساب عند تغييره في خطوة التواصل. */
+const EMPTY_INPUT: ListingEditorInput = { contactHours: { always: true } };
 
 /** مفتاح بلاطة فريد (سوق-8 — المرحلة 1-ب): هواتف كثيرة تسمي كل الصور
  * image.jpg فالاسم لا يصلح — المفتاح فريد دائماً (نمط newIdempotencyKey
@@ -109,9 +114,10 @@ export function useMarketEditorState(listingId: string | null) {
       setOffline(false);
       const local = readLocalEditorDraft();
       if (local === null) return;
+      /* سوق-63: النسخة لا تُمسح هنا — تُمسح بعد نجاح الحفظ في الخادم
+       * فقط، فبقاء الانقطاع بعد عودة قصيرة لا يضيعها. */
       setStep(local.step);
       setInput(local.fields as ListingEditorInput);
-      eraseLocalEditorDraft();
       setDirty(true);
     };
     const goOffline = () => setOffline(true);
@@ -121,6 +127,19 @@ export function useMarketEditorState(listingId: string | null) {
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
     };
+  }, []);
+
+  /* سوق-63: استعادة مسودة الجهاز عند فتح المحرر نفسه — إعلان جديد مع
+   * null، وإعلان قائم بمعرّفه فقط؛ نسخة إعلان لا تظهر في إعلان آخر ولا
+   * في إعلان جديد (مرة واحدة عند التركيب). */
+  useEffect(() => {
+    const local = readLocalEditorDraft();
+    if (local === null) return;
+    const currentListingId = info?.listingId ?? null;
+    if (local.listingId !== currentListingId) return;
+    setStep(local.step);
+    setInput(local.fields as ListingEditorInput);
+    setDirty(true);
   }, []);
 
   /* حفظ الحالة على الجهاز عند الانقطاع مع كل تغيير (بلا رفع). */
@@ -167,11 +186,22 @@ export function useMarketEditorState(listingId: string | null) {
             priceNote: listing.priceNote,
             unitId: listing.unitId,
             unitOther: listing.unitOther,
-            minQty: listing.minQty,
-            multiplier: listing.multiplier,
-            tiers: listing.tiers,
+            /* سوق-67: الكميات بلا أصفار كسر زائدة في حقول المحرر. */
+            minQty: formatMarketQuantity(listing.minQty) ?? listing.minQty,
+            multiplier: formatMarketQuantity(listing.multiplier) ?? listing.multiplier,
+            /* سوق-67: كميات الشرائح والخيارات بلا أصفار كسر زائدة كذلك. */
+            tiers: (listing.tiers ?? []).map(tier => ({
+              ...tier,
+              fromQty: formatMarketQuantity(tier.fromQty) ?? tier.fromQty,
+            })),
             availability: listing.availability,
-            options: listing.options,
+            options: (listing.options ?? []).map(option => ({
+              ...option,
+              minQty:
+                option.minQty === null || option.minQty === undefined
+                  ? option.minQty
+                  : (formatMarketQuantity(option.minQty) ?? option.minQty),
+            })),
             cityId: listing.cityId,
             areaId: listing.areaId,
             deliveryMode: listing.deliveryMode,
@@ -181,8 +211,12 @@ export function useMarketEditorState(listingId: string | null) {
             contactPhone: listing.contactPhone,
             whatsappMode: listing.whatsappMode,
             whatsappPhone: listing.whatsappPhone,
-            preferredChannel: listing.preferredChannel,
-            contactHours: listing.contactHours,
+            preferredChannel:
+              listing.preferredChannel ??
+              (listing.whatsappMode === "same" || listing.whatsappMode === "other" ? "call" : null),
+            /* سوق-58: مسودة قديمة فيها null تُفتح بالقيمتين محفوظتين فعلاً —
+             * القناة «اتصال» مع واتساب قائم، والساعات «في أي وقت». */
+            contactHours: listing.contactHours ?? { always: true },
           });
           setPhotos(tilesFromGallery(gallery));
         })
@@ -247,6 +281,8 @@ export function useMarketEditorState(listingId: string | null) {
   const saveDraft = useCallback(async (): Promise<void> => {
     const id = await ensureDraft();
     const response = await putListingDraft(id, input);
+    /* سوق-63: نجاح الحفظ في الخادم هو وحده يمسح نسخة الجهاز. */
+    eraseLocalEditorDraft();
     if (alive.current) {
       setSaved(true);
       setDirty(false);
@@ -407,9 +443,9 @@ export function useMarketEditorState(listingId: string | null) {
     return [];
   }, []);
 
-  const closeEditor = useCallback(() => {
-    eraseLocalEditorDraft();
-  }, []);
+  /* سوق-63: إغلاق المحرر لا يمسح مسودة الجهاز — تعود عند فتح الإعلان نفسه؛
+   * المسح بعد نجاح الحفظ في الخادم حصراً. */
+  const closeEditor = useCallback(() => {}, []);
 
   return {
     info,
@@ -423,6 +459,9 @@ export function useMarketEditorState(listingId: string | null) {
     dirty,
     offline,
     saveDraft,
+    /* سوق-56 (أمر باقي السوق): المعرّف الراجع من ضمان المسودة — تستعمله
+     * المعاينة بدل قراءة info القديمة بعد الحفظ. */
+    ensureDraft,
     pickFiles,
     retryPhoto,
     removePhoto,

@@ -60,6 +60,7 @@ export {
   EMPTY_MARKET_FILTERS,
   readMarketFilters,
   removeFilterValue,
+  removeToSeeLabel,
   resetAllFilters,
   resetFilterDimension,
   writeMarketFilters,
@@ -195,6 +196,8 @@ export type { MetaLine, MyListingsAction } from "./marketMyListingsView";
  * 2): خدمات الخطوة 1 (المحفوظة والتنبيهات والتوثيق والدعوة) ومشتقات عرض
  * التنبيهات النقية (التجميع والنصوص الحرفية من الجزء 9). */
 export { fetchSavedListings, removeSavedListing, setSavedListingState } from "./marketSaved";
+export { listRecentlyViewed, rememberViewedListing } from "./marketRecentViewed";
+export { marketTabTarget, rememberMarketLocation, takeMarketScrollRestore } from "./marketTabReturn";
 export type { SavedListingDto, SavedListDto } from "./marketSaved";
 export { fetchMarketNotifications, markMarketNotificationsRead } from "./marketNotifications";
 export type {
@@ -222,3 +225,5 @@ export {
   shouldAskInstallNotificationPermission,
 } from "./marketInstallNotifications";
 export type { InstallNotificationDecision } from "./marketInstallNotifications";
+
+export { formatMarketDays, formatMarketQuantity } from "./marketMyListingsView";

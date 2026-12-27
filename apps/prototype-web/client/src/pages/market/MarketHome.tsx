@@ -15,12 +15,14 @@
  * المحتوى (آخر عنصر في الشاشة).
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation } from "wouter";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 import { t, tf } from "@/application/market/strings";
+import { writePendingAction } from "@/application/market";
+import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import {
   browseV2Facets,
   browseV2Home,
@@ -30,14 +32,23 @@ import {
   type BrowseFacetsResponse,
   type BrowseListingCardDto,
   type MarketCityDto,
+  fetchMarketNotifications,
+  listRecentlyViewed,
 } from "@/application/market";
 import { Button, EmptyState, Notice } from "@/components/primitives";
-import { MARKET_ICONS } from "@/components/market";
+import {
+  MARKET_ICONS,
+  hydrateSavedCards,
+  useSavedListings,
+  useMarketReturnMemory,
+} from "@/components/market";
 import { LimitDuplicateSheet } from "@/components/market/EditorSheets";
-import { MarketBell, SavedTileGate } from "./marketHomeWave6";
+import { SavedTileGate } from "./marketHomeWave6";
+import { MiniCard } from "./marketListingParts";
 
 import {
   ListingGrid,
+  browseCardToCardData,
   LocationSheet,
   QuickActions,
   SearchField,
@@ -47,16 +58,28 @@ import {
   type LocationFilterSelection,
 } from "@/components/market";
 
-function toCardData(listing: BrowseListingCardDto): ListingCardData {
-  return { ...listing, categoryIcon: null };
-}
-
 const CATEGORY_TILE_LIMIT = 7;
 const HOME_PAGE_SIZE = 20;
 
 export default function MarketHome() {
   const [location, navigate] = useLocation();
+  const searchParams = useSearch();
   const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
+  /* سوق-34: حالة الحفظ المشتركة — الزائر يرى ورقة الدخول والفعل يُعلَّق،
+   * والمسجل يبدّل فوراً بترطيب من رد الرئيسية نفسه (لا طلب لكل بطاقة). */
+  const savedListings = useSavedListings(session);
+  const [saveLogin, setSaveLogin] = useState(false);
+  const onSaveCard = useCallback(
+    (listing: { id: string }) => {
+      if (!session.authenticated) {
+        writePendingAction({ listingId: listing.id, action: "save" });
+        setSaveLogin(true);
+        return;
+      }
+      savedListings.toggleSave(listing.id);
+    },
+    [session.authenticated, savedListings],
+  );
   const [home, setHome] = useState<{
     categories: { id: number; nameFull: string; nameShort: string | null; icon: string | null }[];
     latest: ListingCardData[];
@@ -90,21 +113,28 @@ export default function MarketHome() {
     claimPageTitle(location, t("mk.doc.market"));
   }, []);
 
+  /* سوق-48: زر تبويب السوق من الخارج يعود هنا بمكانه وتمريره. */
+  useMarketReturnMemory(location, searchParams, state === "ready");
+  const loadSeq = useRef(0);
   const load = useCallback(() => {
+    const seq = ++loadSeq.current;
     setState("loading");
     setMore("idle");
     browseV2Home()
       .then(result => {
+        if (seq !== loadSeq.current) return;
         setHome({
           categories: result.categories,
-          latest: result.latest.map(toCardData),
+          latest: result.latest.map(browseCardToCardData),
           emptyHome: result.emptyHome,
           totalPublished: result.totalPublished,
           nextCursor: result.latestNextCursor,
         });
+        hydrateSavedCards(result.latest);
         setState("ready");
       })
       .catch(() => {
+        if (seq !== loadSeq.current) return;
         setState("error");
       });
   }, []);
@@ -115,18 +145,21 @@ export default function MarketHome() {
 
   const onLoadMore = useCallback(() => {
     if (home === null || home.nextCursor === null || more === "loading") return;
+    const seq = loadSeq.current;
     setMore("loading");
     browseV2Listings({ limit: HOME_PAGE_SIZE, cursor: home.nextCursor })
       .then(result => {
+        if (seq !== loadSeq.current) return;
         setHome(current =>
           current === null
             ? current
             : {
                 ...current,
-                latest: [...current.latest, ...result.items.map(toCardData)],
+                latest: [...current.latest, ...result.items.map(browseCardToCardData)],
                 nextCursor: result.nextCursor,
               },
         );
+        hydrateSavedCards(result.items);
         setMore("idle");
       })
       .catch(() => {
@@ -166,6 +199,53 @@ export default function MarketHome() {
    * إجراء» — من قراءة الجرس الواحدة (§19.1)؛ والبلاطة/الجرس/الدخول
    * في marketHomeWave6.tsx (فصل راتشة الحجم). */
   const [mineCount, setMineCount] = useState<number | null>(null);
+  /* سوق-47: «شاهدتها مؤخراً» — معرفات من الجهاز، وبياناتها تُجلب عند
+   * العرض، وتُخفى غير المتاحة (شرط الظهور نفسه في الخادم)، وفشل الطلب
+   * يخفي القسم لا الرئيسية. */
+  const [viewedIds] = useState<string[]>(() => listRecentlyViewed());
+  const [viewedItems, setViewedItems] = useState<BrowseListingCardDto[] | null>(null);
+  useEffect(() => {
+    if (viewedIds.length === 0) {
+      setViewedItems(null);
+      return;
+    }
+    let alive = true;
+    browseV2Listings({ ids: viewedIds, limit: 20 })
+      .then(result => {
+        if (!alive) return;
+        /* الترتيب ترتيب المشاهدة (الجهاز) لا ترتيب الخادم — الأحدث أولاً. */
+        const byId = new Map(result.items.map(item => [item.id, item]));
+        setViewedItems(
+          viewedIds
+            .map(id => byId.get(id) ?? null)
+            .filter((item): item is BrowseListingCardDto => item !== null),
+        );
+      })
+      .catch(() => {
+        if (alive) setViewedItems(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [viewedIds]);
+
+  /* سوق-50: جرس الشريط العام وحده — التنبيهات تُقرأ هنا لشارة «تحتاج
+   * إجراء» على بلاطة «إعلاناتي» بلا جرس ثانٍ. */
+  useEffect(() => {
+    if (!session.authenticated) {
+      setMineCount(null);
+      return;
+    }
+    let cancelled = false;
+    fetchMarketNotifications()
+      .then(result => {
+        if (!cancelled) setMineCount(result.needsAction);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [session.authenticated]);
   const [savedRequest, setSavedRequest] = useState(0);
   const onSavedTile = useCallback(() => {
     if (isGuest) {
@@ -237,14 +317,10 @@ export default function MarketHome() {
     <section className="micro-page market-home" data-testid="market-home">
       {/* الموجة 6 (K1.1): الجرس بجانب المربع — المسجل وحده (المصدر
        * mk_notification — الزائر بلا تنبيهات) وبشارة غير المقروء. */}
+      {/* سوق-50: جرس واحد — جرس الشريط العام وحده (AppHeader)، لا جرس
+       * ثانٍ في صفحة السوق. */}
       <div className="market-home-head">
         <h1 className="market-screen-title">{t("mk.s.market")}</h1>
-        {session.authenticated === true ? (
-          <MarketBell
-            onOpen={() => navigate("/market/notifications")}
-            onCounts={counts => setMineCount(counts.needsAction)}
-          />
-        ) : null}
       </div>
 
       {isGuest ? (
@@ -330,12 +406,36 @@ export default function MarketHome() {
             onOpenCategory={tile => navigate(`/market/category/${tile.id}`)}
             onOpenAllCategories={() => navigate("/market/categories")}
           />
+          {viewedItems !== null && viewedItems.length > 0 ? (
+            <section className="market-home__viewed" data-testid="market-home-viewed">
+              <div className="market-section-head">
+                <h2>{t("mk.home.recently_viewed")}</h2>
+              </div>
+              <div className="market-detail__similar">
+                {viewedItems.map(listing => (
+                  <button
+                    type="button"
+                    key={listing.id}
+                    className="market-mini__press"
+                    onClick={() => navigate(`/market/listing/${listing.id}`)}
+                  >
+                    <MiniCard listing={listing} />
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
           <div className="market-section-head">
             <h2>{t("mk.s.latest")}</h2>
             <Button action="quiet" onClick={() => navigate("/market/search?scope=latest")}>
               {t("mk.home.view_all")}
             </Button>
           </div>
+          {savedListings.saveError !== null ? (
+            <p className="market-save-error" role="alert">
+              {savedListings.saveError}
+            </p>
+          ) : null}
           <ListingGrid
             listings={home.latest}
             initialLoading={false}
@@ -344,6 +444,8 @@ export default function MarketHome() {
             moreError={more === "error"}
             onOpenListing={onOpenListing}
             onLoadMore={() => void onLoadMore()}
+            savedOf={listing => savedListings.isSaved(listing.id)}
+            onSave={onSaveCard}
           />
           {/* مساحة أسفل الشريط (قرار 21): آخر المحتوى لا يغطيه TabBar. */}
           <div className="market-tab-space" aria-hidden="true" />
@@ -410,6 +512,19 @@ export default function MarketHome() {
         signIn={signIn}
         navigate={navigate}
       />
+      {/* سوق-34: الزائر يضغط الحفظ في الشبكة — ورقة الدخول بعنوان الحفظ،
+       * وبعد الدخول يُنفَّذ الحفظ المعلَّق بلا ضغطة ثانية (المخزن المشترك). */}
+      {saveLogin ? (
+        <LoginSheet
+          open
+          onDismiss={() => setSaveLogin(false)}
+          action="save"
+          onSignIn={() => {
+            setSaveLogin(false);
+            signIn(location);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

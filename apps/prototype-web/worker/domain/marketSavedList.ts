@@ -35,13 +35,17 @@ interface SavedRowSql {
   cover_media_id: string | null;
   saved_at: number;
   price_at_save: string | null;
+  /** سوق-54: وقت تغيّر السعر — يُكتب في التحديث السريع وتطبيق التعديل. */
+  price_changed_at: number | null;
+  /** سوق-50: أيقونة القسم الرئيسي. */
+  category_icon: string | null;
 }
 
 /** صف المحفوظة للواجهة — البطاقة المصغرة وخصوصيتا M-11. */
 export interface SavedListingRow extends BrowseListingCard {
   /** «لم يعد متاحاً» للمحذوف/الموقوف/غير المنشور (يبقى في مكانه). */
   state: "default" | "unavailable";
-  /** «تغيّر السعر» — سعر ثابت فقط خلال 7 أيام من الحفظ. */
+  /** «تغيّر السعر» — سعر ثابت فقط خلال 7 أيام من تغيّره وبعد الحفظ. */
   priceChanged: boolean;
   /** وقت الحفظ — ترتيب «الأحدث حفظاً أولاً». */
   savedAt: number;
@@ -52,7 +56,7 @@ export interface SavedListView {
   count: number;
 }
 
-/** نافذة وسم «تغيّر السعر» — 7 أيام من الحفظ (§13.1). */
+/** نافذة وسم «تغيّر السعر» — 7 أيام من تغيّر السعر نفسه (§13.1 — سوق-54). */
 export const SAVED_PRICE_CHANGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** الحالات العامة التي تبقى متاحة (نفس حكم الحفظ في الموجة 3). */
@@ -61,7 +65,11 @@ const PUBLIC_STATUSES = ["published", "needs_confirm"];
 const SAVED_SELECT =
   "SELECT s.listing_id, l.listing_no, l.title, l.status, l.price_mode, l.price::text AS price, " +
   "l.unit, l.unit_other, l.min_qty::text AS min_qty, l.availability, l.condition, l.made_in_jordan, " +
-  "l.delivery_mode, l.published_at, c.name_ar AS city_name, a.name_ar AS area_name, " +
+  "l.delivery_mode, l.published_at, l.price_changed_at, " +
+  /* سوق-50: أيقونة القسم الرئيسي بديل الصورة — نفس قاعدة الشبكة. */
+  "(SELECT m2.icon FROM mk_category s2 LEFT JOIN mk_category m2 ON m2.id = COALESCE(s2.parent_id, s2.id) " +
+  "WHERE s2.id = COALESCE(l.subcategory_id, l.category_id)) AS category_icon, " +
+  "c.name_ar AS city_name, a.name_ar AS area_name, " +
   "(v.verified_status = 'verified') AS verified, s.created_at AS saved_at, s.price_at_save::text AS price_at_save, " +
   "(SELECT t.unit_price::text FROM mk_listing_tier t WHERE t.listing_id = l.id ORDER BY t.from_qty DESC LIMIT 1) AS tier_price, " +
   "(SELECT o.price::text FROM mk_listing_option o WHERE o.listing_id = l.id ORDER BY o.price ASC LIMIT 1) AS option_min_price, " +
@@ -86,15 +94,19 @@ function toSavedRow(row: SavedRowSql, now: number): SavedListingRow {
     showFrom = true;
   }
   const unavailable = !PUBLIC_STATUSES.includes(row.status);
-  /* «تغيّر السعر»: سعر ثابت فقط، خلال 7 أيام من الحفظ، والسعر الحالي
-   * مختلف عن سعر وقت الحفظ — بلا عمود جديد (حكم الخطوة 0 الحرفي). */
+  /* «تغيّر السعر» (سوق-54 — أمر باقي السوق): السعر الحالي مختلف عن سعر
+   * وقت الحفظ، والتغيير وقع بعد الحفظ، وخلال 7 أيام من وقت التغيير —
+   * لا من وقت الحفظ (الكونسبت §13.1: الوسم 7 أيام بعد تغيّر السعر؛
+   * price_changed_at يُكتب في التحديث السريع وتطبيق التعديل فقط). */
   const priceChanged =
     !unavailable &&
     row.price_mode === "fixed" &&
     row.price_at_save !== null &&
     row.price !== null &&
     Number(row.price) !== Number(row.price_at_save) &&
-    now - Number(row.saved_at) <= SAVED_PRICE_CHANGE_MS;
+    row.price_changed_at !== null &&
+    Number(row.price_changed_at) > Number(row.saved_at) &&
+    now - Number(row.price_changed_at) <= SAVED_PRICE_CHANGE_MS;
   return {
     id: String(row.listing_id),
     listingNo: Number(row.listing_no),
@@ -115,6 +127,7 @@ function toSavedRow(row: SavedRowSql, now: number): SavedListingRow {
       made_in_jordan: row.made_in_jordan === true,
     }),
     stale: row.status === "needs_confirm",
+    categoryIcon: row.category_icon,
     hasImage: row.cover_media_id !== null,
     coverUrl: row.cover_media_id === null ? null : `/api/media/${row.cover_media_id}`,
     delivers: row.delivery_mode === "deliver",

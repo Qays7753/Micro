@@ -25,12 +25,15 @@ import {
   jodSignedAmountText,
   manageErrorText,
 } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   addSaleToTracker,
   classifyManageLoadFailure,
+  fetchManageProducts,
   fetchSaleDetails,
   type SaleDetailsResponse,
 } from "@/application/manage/api";
+import { saveAsProductEditorLink, saveAsProductPrefillPriceFils } from "@/application/manage/productPrefill";
 
 /** أسماء أنواع السجل المالي (جدول ج-1) — المفتاح حسب العملية. */
 const HISTORY_KIND_LABELS: Readonly<Record<string, ManageStringKey>> = {
@@ -79,6 +82,9 @@ export default function SaleDetailPage() {
   /* #26/#27: فشل التحميل ليس «غير موجود» — رسالة الخطأ مع إعادة المحاولة. */
   const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  /* مق2 (27/12/2026): فشل قراءة المنتجات عند «احفظه كمنتج» — رسالة بلا
+   * انتقال (التحقق من الاسم نفسه يتعذّر بلا القراءة، فلا فتح للمحرر). */
+  const [saveAsProductError, setSaveAsProductError] = useState<string | null>(null);
 
   /* #26/#27 (المرحلة 2-أ): الدالة المشتركة وحدها تقرر — انقطاع ← E-OFFLINE
    * مع إعادة محاولة (لا فراغاً)، و401 ← تحديث الجلسة فبوابة الدخول الموجودة،
@@ -160,6 +166,33 @@ export default function SaleDetailPage() {
    * نفسها فبعد الحفظ يعود إليها (تحصيل وسداد كذلك — كانا يذهبان إلى
    * المستحقات). */
   const formTo = (formPath: string): string => manageFormLink(formPath, `/manage/sale/${sale.id}`);
+  /* مق2 (أمر المالك 27/12/2026 — «حفظ البند النصي كمنتج»): البند بلا
+   * productId في تفاصيل الطلب يفتح محرر المنتج معبأ بالاسم والسعر — سعر
+   * الوحدة إن وُجد، وإلا بند واحد: السعر النهائي ÷ الكمية بلا كسر فلس.
+   * منتج بالاسم نفسه يُفتح هو (لا نسخة ثانية). لا إنشاء تلقائي ولا أي
+   * كتابة هنا: البيع القديم لا يتغير — لا سعره ولا ربحه ولا بنوده. */
+  const saveLineAsProduct = async (line: SaleDetailsResponse["lines"][number]): Promise<void> => {
+    setSaveAsProductError(null);
+    const priceFils = saveAsProductPrefillPriceFils({
+      unitPriceFils: line.unitPriceFils,
+      linesCount: details.lines.length,
+      finalPriceFils: sale.finalPriceFils,
+      quantityMilli: line.quantityMilli,
+    });
+    try {
+      const listing = await fetchManageProducts();
+      const existing = [...listing.active, ...listing.archived].find(
+        product => product.name === line.description,
+      );
+      navigate(
+        existing !== undefined
+          ? `/manage/products/${existing.productId}`
+          : saveAsProductEditorLink(line.description, priceFils),
+      );
+    } catch (cause: unknown) {
+      setSaveAsProductError(manageErrorText(cause));
+    }
+  };
   const status = sale.status;
   const isScheduled = status === "scheduled" || status === "overdue";
   const isDelivered = status === "delivered_unpaid" || status === "completed";
@@ -200,10 +233,13 @@ export default function SaleDetailPage() {
     <div className="micro-manage-page">
       {incompleteNotice}
       <header className="micro-manage-head">
+        {/* ق2 (27/12/2026): العنوان الجاهز من الخادم كبيراً والاسم تحته —
+         *  «بدون اسم» لا يظهر عنواناً كبيراً في أي شاشة. */}
         <h1 className="micro-manage-head__title">
-          {sale.customerName ?? t("l.no_name")}{" "}
+          {sale.titleText.length > 0 ? sale.titleText : (sale.customerName ?? t("l.no_name"))}{" "}
           <span className="micro-manage-chip">{saleStatusText(status)}</span>
         </h1>
+        <p className="micro-manage-head__subtitle">{sale.customerName ?? t("l.no_name")}</p>
         <button
           type="button"
           className="micro-manage-icon-button"
@@ -257,7 +293,8 @@ export default function SaleDetailPage() {
           <p className="micro-manage-card__line micro-manage-card__line--secondary">
             {/* #21 (المرحلة 2-ج): منسّق العرض الموقَّع — السالب بإشارته
              * (كان jodInputText يرجع فارغاً للسالب). */}
-            {t("l.expected_profit")} {jodSignedAmountText(sale.expectedProfitFils)} {t("l.currency")}
+            {t("l.expected_profit")} {visibleMoneyText(jodSignedAmountText(sale.expectedProfitFils))}{" "}
+            {t("l.currency")}
           </p>
         ) : null}
       </section>
@@ -282,9 +319,15 @@ export default function SaleDetailPage() {
         ) : null}
       </section>
 
-      {/* البنود: وصف · كمية مع الوحدة · سعر الوحدة كما أُدخل. */}
+      {/* البنود: وصف · كمية مع الوحدة · سعر الوحدة كما أُدخل؛ ومق2: زر
+          «احفظه كمنتج» للبند النصي وحده (بلا productId). */}
       <section className="micro-manage-section">
         <h2 className="micro-manage-section__title">{t("f.lines")}</h2>
+        {saveAsProductError !== null ? (
+          <Notice tone="error" role="alert" data-testid="manage-save-as-product-error">
+            {saveAsProductError}
+          </Notice>
+        ) : null}
         <div className="micro-manage-rows">
           {details.lines.map(line => (
             <div key={line.id} className="micro-manage-row">
@@ -297,8 +340,17 @@ export default function SaleDetailPage() {
               </span>
               {line.unitPriceFils !== null ? (
                 <span className="micro-manage-row__meta">
-                  {t("f.unit_price")}: {jodInputText(line.unitPriceFils)} {t("l.currency")}
+                  {t("f.unit_price")}: {visibleMoneyText(jodInputText(line.unitPriceFils))} {t("l.currency")}
                 </span>
+              ) : null}
+              {line.productId === null ? (
+                <Button
+                  action="quiet"
+                  data-testid={`manage-save-as-product-${line.id}`}
+                  onClick={() => void saveLineAsProduct(line)}
+                >
+                  {t("a.save_as_product")}
+                </Button>
               ) : null}
             </div>
           ))}
@@ -336,7 +388,7 @@ export default function SaleDetailPage() {
                           ? t("f.cash")
                           : t("f.account")}
                     </span>
-                    <span className="micro-manage-row__amount">{cost.amountText}</span>
+                    <span className="micro-manage-row__amount">{visibleMoneyText(cost.amountText)}</span>
                   </span>
                   <span className="micro-manage-row__meta">{formatDateR21(cost.effectiveOn)}</span>
                 </button>
@@ -379,7 +431,7 @@ export default function SaleDetailPage() {
                     {entry.status === "reversed" ? ` · ${t("l.cancelled_op")}` : ""}
                   </span>
                   {entry.amountText !== null ? (
-                    <span className="micro-manage-row__amount">{entry.amountText}</span>
+                    <span className="micro-manage-row__amount">{visibleMoneyText(entry.amountText)}</span>
                   ) : null}
                 </span>
                 <span className="micro-manage-row__meta">

@@ -112,6 +112,10 @@ export interface ManageExportEnvelope {
   /* M-30: عائلتا مواعيد الدفع (0040) داخل المظروف. */
   paymentSchedules: Array<Record<string, unknown>>;
   paymentOccurrences: Array<Record<string, unknown>>;
+  /* M-12 (أمر 27/12/2026): إعدادات الحساب (الأدوار والبيانات الأساسية
+   * والخطوة — جدول account_setup) داخل مظروف نسخة الحساب — خارج الهضم
+   * (هضم المظروف المالي لعائلاته حصراً كما هو). */
+  accountSetup?: Record<string, unknown> | null;
 }
 
 /** The envelope's family key per table (camelCase plural). */
@@ -220,6 +224,12 @@ export async function exportManageProject(
     const families = await readProjectSnapshot(tx, projectId);
     const exportedAt = new Date().toISOString();
     const digest = await digestSnapshot(project, families);
+    /* M-12 (أمر 27/12/2026): إعدادات الحساب تحملها نسخة الحساب — قراءة
+     * صف account_setup لمالك المشروع داخل المعاملة نفسها؛ لا صف = null
+     * صادق. خارج الهضم: الهضم المالي لعائلات المشروع حصراً. */
+    const setupRows = (await tx`SELECT * FROM account_setup WHERE identity_id = ${String(
+      project.owner_account_id,
+    )} LIMIT 1`) as Array<Record<string, unknown>>;
     const envelope = {
       format: MANAGE_EXPORT_FORMAT,
       version: MANAGE_EXPORT_VERSION,
@@ -241,6 +251,7 @@ export async function exportManageProject(
       idempotency: families.manage_v2_idempotency!,
       paymentSchedules: families.payment_schedule!,
       paymentOccurrences: families.payment_occurrence!,
+      accountSetup: setupRows[0] ?? null,
     } as ManageExportEnvelope;
     return { envelope, digest };
   });

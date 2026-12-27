@@ -31,6 +31,8 @@ export interface FilterChipData {
   /** رقاقة «كل الفلاتر» — بأيقونة filters وعدد الفلاتر المفعلة. */
   allFilters?: boolean;
   disabled?: boolean;
+  /** سوق-43: «✕» على قيمة خاصية يزيل هذه القيمة وحدها. */
+  removedValueId?: number;
 }
 
 export interface FilterChipsProps {
@@ -53,9 +55,10 @@ export function FilterChips({ chips, appliedCount, onChipPress, onRemoveChip, te
     >
       {chips.map(chip => {
         const applied = chip.applied !== undefined && chip.applied !== null && chip.applied !== "";
+        /* سوق-43: «كل الفلاتر» مفعّلة فقط حين فيه فلاتر فعلاً. */
         const className = [
           "market-chip",
-          applied || chip.allFilters === true || chip.appliedCount ? "market-chip--selected" : "",
+          applied || chip.appliedCount ? "market-chip--selected" : "",
           chip.toggle === true ? "market-chip--toggle" : "",
           chip.disabled === true ? "market-chip--disabled" : "",
         ]
@@ -88,7 +91,9 @@ export function FilterChips({ chips, appliedCount, onChipPress, onRemoveChip, te
               ) : null}
               <span className="market-chip__label">
                 {chip.allFilters === true
-                  ? tf("mk.f.all_with_count", { N: String(appliedCount) })
+                  ? appliedCount > 0
+                    ? tf("mk.f.all_with_count", { N: String(appliedCount) })
+                    : t("mk.f.all")
                   : chip.toggle === true
                     ? chip.label
                     : chip.appliedCount !== undefined && chip.appliedCount > 1

@@ -20,6 +20,7 @@ import {
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -223,7 +224,7 @@ export default function OpPrepaymentPage() {
               ? [
                   {
                     value: "full" as const,
-                    label: `${t("f.prepayment_full")} (${details?.sale.prepaymentFullText ?? ""})`,
+                    label: `${t("f.prepayment_full")} (${visibleMoneyText(details?.sale.prepaymentFullText ?? "")})`,
                     testId: "manage-prepay-full",
                   },
                 ]

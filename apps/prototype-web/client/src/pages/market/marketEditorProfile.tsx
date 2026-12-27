@@ -10,22 +10,29 @@ import { useState } from "react";
 import { t } from "@/application/market/strings";
 import { putVendorProfile, type VendorProfileViewDto } from "@/application/market";
 import { VendorProfileSheet } from "@/components/market/EditorSheets";
+import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import { Button, Notice } from "@/components/primitives";
 
 export interface EditorGuestGateProps {
   onSignIn: () => void;
 }
 
-/** بوابة الضيف للمحرر: الدخول ثم البقاء في المكان نفسه (M-12 في موجته). */
+/** بوابة الضيف للمحرر (سوق-71 — أمر باقي السوق): عنوان «أضف إعلاناً»
+ * وورقة الدخول M-12 (mk.m12.add) تشرح السبب — بعد الدخول المحرر كما
+ * كان، والإغلاق يبقي زر الدخول ليعيدها. */
 export function EditorGuestGate({ onSignIn }: EditorGuestGateProps) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   return (
     <section className="market-editor market-editor--gate" data-testid="market-editor-gate">
-      <h1 className="market-editor__title">{t("mk.ed.step_title")}</h1>
+      <h1 className="market-editor__title">{t("mk.qa.add")}</h1>
       <Notice tone="neutral" className="market-guest-bar">
-        <Button action="quiet" onClick={onSignIn}>
+        <Button action="quiet" onClick={() => setSheetOpen(true)}>
           {t("mk.guest.signin")}
         </Button>
       </Notice>
+      {sheetOpen ? (
+        <LoginSheet open action="add" onDismiss={() => setSheetOpen(false)} onSignIn={onSignIn} />
+      ) : null}
     </section>
   );
 }
@@ -55,20 +62,21 @@ export function EditorProfileSheet({
     setSaving(true);
     setSaveError(null);
     putVendorProfile(value)
-      .then(() => {
+      .then(response => {
         setSaving(false);
+        /* سوق-65 (أمر باقي السوق): حالة التوثيق والثقة من رد الخادم — لا
+         * قيماً محلية ثابتة (كانت none/new دائماً فتضيع حالة الموثّق). */
         onSaved({
           ...profile,
           vendor: {
-            displayName: value.displayName,
-            vendorType: value.vendorType,
-            termsVersion: profile.terms.version,
-            verifiedStatus: "none",
-            /* الموجة 6 (S-04): نوع الوثيقة يُعاد من الخادم — قبل الإرسال لا وثيقة. */
-            verifiedDocType: null,
-            verifiedReason: null,
-            trustLevel: "new",
-            memberSince: profile.vendor?.memberSince ?? Date.now(),
+            displayName: response.vendor.displayName,
+            vendorType: response.vendor.vendorType,
+            termsVersion: response.vendor.termsVersion ?? profile.terms.version,
+            verifiedStatus: response.vendor.verifiedStatus,
+            verifiedDocType: response.vendor.verifiedDocType,
+            verifiedReason: response.vendor.verifiedReason,
+            trustLevel: response.vendor.trustLevel,
+            memberSince: response.vendor.memberSince,
           },
         });
       })
@@ -82,7 +90,8 @@ export function EditorProfileSheet({
     <VendorProfileSheet
       open={open}
       onDismiss={onDismiss}
-      mode="start"
+      /* سوق-65: وضعان — البداية بالشروط و«تابع»، والتعديل بلا شروط و«احفظ». */
+      mode={profile.vendor === null ? "start" : "edit"}
       initial={{
         displayName: profile.vendor?.displayName ?? "",
         vendorType: profile.vendor?.vendorType ?? null,

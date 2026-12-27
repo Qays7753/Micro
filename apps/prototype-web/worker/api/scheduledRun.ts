@@ -151,9 +151,15 @@ export async function runScheduledInternal(ctx: RouteContext): Promise<Response>
           return true;
         })
         .map(notice =>
-          attemptWebPush(ctx.env.DB, ctx.env, notice.identityId, freshnessPushPayloadOf(notice)).catch(
-            () => undefined,
-          ),
+          /* د5 (أمر 27/12/2026): إشعارات حداثة السوق — تفضيل النوع عند الإرسال. */
+          attemptWebPush(
+            ctx.env.DB,
+            ctx.env,
+            notice.identityId,
+            freshnessPushPayloadOf(notice),
+            {},
+            "market",
+          ).catch(() => undefined),
         ),
     );
     return fresh;

@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
+import { deliveryMoneyText } from "@/components/delivery/Money";
 import {
   DELIVERY_GOVERNORATES,
   DELIVERY_VEHICLE_TYPES,
@@ -29,6 +30,7 @@ import {
   type DeliveryVehicleType,
 } from "@/application/delivery";
 import { ApiError } from "@/application/network";
+import { fetchAccountSetup } from "@/application/network";
 
 /* ─── تحويلات المال (دينار ↔ ثوانٍ دنيا، بلا حساب عائم) ──────────────── */
 
@@ -126,6 +128,25 @@ export function DriverApplicationPage() {
   const [phone, setPhone] = useState("");
   const [nationalId, setNationalId] = useState("");
   const [photoMediaId, setPhotoMediaId] = useState<string | null>(null);
+
+  /* M-12 «الإعداد مرة واحدة» (أمر 27/12/2026): الاسم والرقم الأساسيان
+   * المحفوظان يُعرضان جاهزين قابلين للتعديل — تعبئة أولية للحقول الفارغة
+   * حصراً فلا تُداس مسودة السائق المسترجعة ولا ما كتبه المستخدم؛ الرقم
+   * بلا توثيق. الفشل صامت: الإعداد ليس شرطاً للتقديم. */
+  useEffect(() => {
+    fetchAccountSetup()
+      .then(setup => {
+        const savedName = setup?.basics.ownerName;
+        const savedPhone = setup?.basics.ownerPhone;
+        if (savedName !== null && savedName !== undefined && savedName.trim().length > 0) {
+          setName(current => (current.trim().length === 0 ? savedName : current));
+        }
+        if (savedPhone !== null && savedPhone !== undefined && savedPhone.trim().length > 0) {
+          setPhone(current => (current.trim().length === 0 ? savedPhone : current));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [vehicleType, setVehicleType] = useState<DeliveryVehicleType | null>(null);
   const [plateNo, setPlateNo] = useState("");
@@ -369,9 +390,20 @@ export function DriverApplicationPage() {
       {
         title: t("d02.s5.title"),
         lines: [
-          homeGov ? tf("d02.s5.home_row", { المحافظة: homeGov }) + " — " + homePrice : "",
+          /* ق6 (27/12/2026): ملخص الأسعار بالمنازل الثلاث ومع «د» — لا «3»
+           * المجردة؛ القيمة الخام من حالة الإدخال تُحوَّل نصياً كما في السلك. */
+          homeGov && dinarsToMinor(homePrice) !== null
+            ? tf("d02.s5.home_row", { المحافظة: homeGov }) +
+              " — " +
+              deliveryMoneyText(dinarsToMinor(homePrice), "detailed")
+            : "",
           ...extraPrices.map(
-            extra => `${tf("route.pair", { من: extra.from, إلى: extra.to })} — ${extra.price}`,
+            extra =>
+              `${tf("route.pair", { من: extra.from, إلى: extra.to })} — ${
+                dinarsToMinor(extra.price) === null
+                  ? extra.price
+                  : deliveryMoneyText(dinarsToMinor(extra.price), "detailed")
+              }`,
           ),
         ],
         step: 5,

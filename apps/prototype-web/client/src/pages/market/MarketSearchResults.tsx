@@ -10,7 +10,7 @@
  * «امسح الكل» عند فلاتر مطبقة. TabBar ظاهر (قرار 21).
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { ChevronLeft, X } from "lucide-react";
@@ -24,7 +24,20 @@ import {
   type AppliedMarketFilters,
   type BrowseListingCardDto,
   type MarketPropertyRefDto,
+  writePendingAction,
+  browseV2Facets,
+  removeToSeeLabel,
+  resetAllFilters,
 } from "@/application/market";
+import {
+  browseCardToCardData,
+  clearDimension,
+  hydrateSavedCards,
+  useSavedListings,
+  useMarketReturnMemory,
+} from "@/components/market";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import { Button, EmptyState } from "@/components/primitives";
 import {
   ListingGrid,
@@ -33,21 +46,40 @@ import {
   type ListingCardData,
 } from "@/components/market";
 
-function toCardData(listing: BrowseListingCardDto): ListingCardData {
-  return { ...listing, categoryIcon: null };
-}
-
 const PAGE_SIZE = 20;
 
 export default function MarketSearchResults() {
   const searchParams = useSearch();
   const [location, navigate] = useLocation();
+  const { session, signIn } = useNetworkSession();
+  /* سوق-34: الحفظ من البطاقة في نتائج البحث — الحالة المشتركة نفسها. */
+  const savedListings = useSavedListings(session);
+  const [saveLogin, setSaveLogin] = useState(false);
+  /* سوق-46: مخرج النتيجة الفارغة — يُطلب فقط عند فراغ بفلاتر مطبقة. */
+  const [emptyExit, setEmptyExit] = useState<{
+    dimension: Parameters<typeof removeToSeeLabel>[0];
+    count: number;
+  } | null>(null);
+  const onSaveCard = useCallback(
+    (listing: { id: string }) => {
+      if (!session.authenticated) {
+        writePendingAction({ listingId: listing.id, action: "save" });
+        setSaveLogin(true);
+        return;
+      }
+      savedListings.toggleSave(listing.id);
+    },
+    [session.authenticated, savedListings],
+  );
   const params = new URLSearchParams(searchParams);
   const query = (params.get("q") ?? "").trim();
   const scope = params.get("scope") === "latest" ? "latest" : "search";
   const filters = useMemo(() => readMarketFilters(params), [searchParams]);
 
   const [categoryName, setCategoryName] = useState<string | null>(null);
+  /* سوق-39: خريطة أسماء كل الأقسام والفروع — سطر الفلاتر المطبقة
+   * يعرض أسماء لا معرفات، والاسم الغائب لا يعرض شيئاً حتى يصل. */
+  const [categoryNames, setCategoryNames] = useState<Map<number, string>>(new Map());
   const [properties, setProperties] = useState<MarketPropertyRefDto[]>([]);
   const [categoryIds, setCategoryIds] = useState<number[]>([]);
   const [listings, setListings] = useState<ListingCardData[]>([]);
@@ -66,6 +98,7 @@ export default function MarketSearchResults() {
     browseV2Categories()
       .then(result => {
         setCategoryIds(result.categories.filter(node => node.parentId === null).map(node => node.id));
+        setCategoryNames(new Map(result.categories.map(node => [node.id, node.nameFull] as const)));
         setCategoryName(result.categories.find(node => node.id === filters.categoryIds[0])?.nameFull ?? null);
       })
       .catch(() => setCategoryName(null));
@@ -94,6 +127,9 @@ export default function MarketSearchResults() {
     () => ({
       q: query === "" ? null : query,
       categoryIds: filters.categoryIds.length > 0 ? filters.categoryIds : null,
+      /* سوق-42: الفرع المختار من سياق البحث يُرسل فعلاً — كان يُقرأ من
+       * الرابط ولا يصل الخادم فتعود نتائج السوق كله. */
+      subcategoryId: filters.subcategoryId,
       cityIds: filters.cityIds.length > 0 ? filters.cityIds : null,
       areaIds: filters.areaIds.length > 0 ? filters.areaIds : null,
       deliverCityIds: filters.deliverCityIds.length > 0 ? filters.deliverCityIds : null,
@@ -114,7 +150,14 @@ export default function MarketSearchResults() {
     [query, filters],
   );
 
+  /* سوق-48: زر تبويب السوق من الخارج يعود هنا بمكانه وتمريره. */
+  useMarketReturnMemory(location, searchParams, state === "ready" && listings.length > 0);
+
+  /* سوق-50: تجاهل رد طلب أقدم من آخر طلب — تبديل سريع بين فلترين ورد
+   * الأول متأخر لا يطغى على نتائج الثاني. */
+  const loadSeq = useRef(0);
   const load = useCallback(() => {
+    const seq = ++loadSeq.current;
     setMore("idle");
     setState("loading");
     /* تحديث الشبكة بهياكل عند كل تطبيق وموضع التمرير يعود لأولها (2.2.3). */
@@ -122,12 +165,15 @@ export default function MarketSearchResults() {
     window.scrollTo(0, 0);
     browseV2Listings(listingParams)
       .then(result => {
-        setListings(result.items.map(toCardData));
+        if (seq !== loadSeq.current) return;
+        setListings(result.items.map(browseCardToCardData));
+        hydrateSavedCards(result.items);
         setTotal(result.total);
         setNextCursor(result.nextCursor);
         setState("ready");
       })
       .catch(() => {
+        if (seq !== loadSeq.current) return;
         setState("error");
       });
   }, [listingParams]);
@@ -138,10 +184,13 @@ export default function MarketSearchResults() {
 
   const onLoadMore = useCallback(() => {
     if (nextCursor === null || more === "loading") return;
+    const seq = loadSeq.current;
     setMore("loading");
     browseV2Listings({ ...listingParams, cursor: nextCursor })
       .then(result => {
-        setListings(current => [...current, ...result.items.map(toCardData)]);
+        if (seq !== loadSeq.current) return;
+        setListings(current => [...current, ...result.items.map(browseCardToCardData)]);
+        hydrateSavedCards(result.items);
         setNextCursor(result.nextCursor);
         setMore("idle");
       })
@@ -149,6 +198,24 @@ export default function MarketSearchResults() {
         setMore("error");
       });
   }, [listingParams, nextCursor, more]);
+
+  useEffect(() => {
+    if (state !== "ready" || listings.length > 0 || !hasFilters) {
+      setEmptyExit(null);
+      return;
+    }
+    let alive = true;
+    browseV2Facets(listingParams)
+      .then(facets => {
+        if (alive) setEmptyExit(facets.noResultsExit);
+      })
+      .catch(() => {
+        if (alive) setEmptyExit(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [state, listings.length, listingParams]);
 
   const onOpenListing = useCallback(
     (listing: ListingCardData) => {
@@ -178,9 +245,14 @@ export default function MarketSearchResults() {
       services: false,
       properties,
       categoryIds,
-      categoryName: id => (id === filters.categoryIds[0] ? categoryName : null),
+      categoryName: id => categoryNames.get(id) ?? null,
+      /* سوق-37: الأعداد داخل نتائج البحث الجاري — القسم فلتر عادي هنا
+       * (يُرسل بcategoryIds أعلاه)؛ النص والمورد من الرابط. */
+      categoryId: null,
+      q: query === "" ? null : query,
+      vendorId: filters.vendorId,
     }),
-    [properties, categoryIds, categoryName, filters.categoryIds],
+    [properties, categoryIds, categoryNames, query, filters.vendorId],
   );
 
   const hasFilters =
@@ -212,7 +284,15 @@ export default function MarketSearchResults() {
         <button
           type="button"
           className="market-screen-head__back"
-          onClick={() => navigate(scope === "latest" ? "/market" : "/market/search/panel")}
+          onClick={() => {
+            /* سوق-42: الرجوع من بحث داخل قسم يعيد القسم بفرعه المختار. */
+            if (scope !== "latest" && filters.categoryIds.length === 1) {
+              const subSuffix = filters.subcategoryId !== null ? `?sub=${filters.subcategoryId}` : "";
+              navigate(`/market/category/${filters.categoryIds[0]}${subSuffix}`);
+              return;
+            }
+            navigate(scope === "latest" ? "/market" : "/market/search/panel");
+          }}
           aria-label={t("mk.nav.back")}
         >
           <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -226,7 +306,15 @@ export default function MarketSearchResults() {
           <button
             type="button"
             className="market-search-line__clear"
-            onClick={() => navigate("/market/search?scope=latest")}
+            onClick={() => {
+              /* سوق-42: «✕» يمسح النص المكتوب وحده — الفلاتر المعتمدة
+               * (والقسم وفرعه) تبقى كما هي في الرابط. */
+              const target = new URLSearchParams();
+              if (scope === "latest") target.set("scope", "latest");
+              writeMarketFilters(target, filters);
+              const search = target.toString();
+              navigate(`/market/search${search === "" ? "" : `?${search}`}`);
+            }}
             aria-label={t("mk.search.clear")}
           >
             <X size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -239,13 +327,20 @@ export default function MarketSearchResults() {
           <span>{tf("mk.results.in_category_only", { القسم: categoryName })}</span>
           <Button
             action="quiet"
-            onClick={() =>
-              navigate(
-                query === ""
-                  ? "/market/search?scope=latest"
-                  : `/market/search?q=${encodeURIComponent(query)}`,
-              )
-            }
+            onClick={() => {
+              /* سوق-42: الفلاتر العامة (الموقع والتوصيل والدفع) تبقى —
+               * فلاتر القسم وحدها تزول: القسم والفرع وقيم الخصائص. */
+              const target = new URLSearchParams();
+              if (query !== "") target.set("q", query);
+              writeMarketFilters(target, {
+                ...filters,
+                categoryIds: [],
+                subcategoryId: null,
+                propertyValueIds: [],
+              });
+              const search = target.toString();
+              navigate(`/market/search${search === "" ? "" : `?${search}`}`);
+            }}
           >
             {t("mk.results.search_all_market")}
           </Button>
@@ -297,32 +392,25 @@ export default function MarketSearchResults() {
             }
           />
         ) : (
-          /* «لا نتائج بهذه الفلاتر.» مع «امسح الكل» (M-03/M-04). */
+          /* «لا نتائج بهذه الفلاتر.» (M-03/M-04) — سوق-46: زر الخادم
+           * «أزل "{الفلتر}" لترى {N}» و«امسح الفلاتر» الذي يبقي القسم
+           * والفرع ونص البحث (q يعاد كتابته في onFiltersChange). */
           <EmptyState
             title={t("mk.empty.no_filters")}
             action={
-              <Button
-                action="secondary"
-                onClick={() =>
-                  onFiltersChange({
-                    ...filters,
-                    categoryIds: [],
-                    cityIds: [],
-                    areaIds: [],
-                    deliverCityIds: [],
-                    paymentMethods: [],
-                    priceModes: [],
-                    conditions: [],
-                    availabilities: [],
-                    postedWithin: null,
-                    propertyValueIds: [],
-                    verifiedOnly: false,
-                    madeInJordan: false,
-                  })
-                }
-              >
-                {t("mk.f.clear_all")}
-              </Button>
+              <>
+                {emptyExit !== null && emptyExit.count > 0 ? (
+                  <Button
+                    action="create"
+                    onClick={() => onFiltersChange(clearDimension(filters, emptyExit.dimension))}
+                  >
+                    {removeToSeeLabel(emptyExit.dimension, emptyExit.count)}
+                  </Button>
+                ) : null}
+                <Button action="secondary" onClick={() => onFiltersChange(resetAllFilters(filters))}>
+                  {t("mk.a.clear_filters")}
+                </Button>
+              </>
             }
           />
         )
@@ -330,6 +418,11 @@ export default function MarketSearchResults() {
 
       {state === "ready" && listings.length > 0 ? (
         <>
+          {savedListings.saveError !== null ? (
+            <p className="market-save-error" role="alert">
+              {savedListings.saveError}
+            </p>
+          ) : null}
           <ListingGrid
             listings={listings}
             initialLoading={false}
@@ -338,10 +431,25 @@ export default function MarketSearchResults() {
             moreError={more === "error"}
             onOpenListing={onOpenListing}
             onLoadMore={() => void onLoadMore()}
+            savedOf={listing => savedListings.isSaved(listing.id)}
+            onSave={onSaveCard}
           />
           {/* مساحة أسفل الشريط (قرار 21). */}
           <div className="market-tab-space" aria-hidden="true" />
         </>
+      ) : null}
+      {/* سوق-34: الزائر يضغط الحفظ في نتائج البحث — ورقة الدخول بعنوان
+       * الحفظ، وبعد الدخول يُنفَّذ الفعل المعلَّق بلا ضغطة ثانية. */}
+      {saveLogin ? (
+        <LoginSheet
+          open
+          onDismiss={() => setSaveLogin(false)}
+          action="save"
+          onSignIn={() => {
+            setSaveLogin(false);
+            signIn(location);
+          }}
+        />
       ) : null}
     </section>
   );

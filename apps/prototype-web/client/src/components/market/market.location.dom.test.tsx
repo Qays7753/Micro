@@ -220,17 +220,22 @@ describe("M-08 — الوضع cities («يوصّل إلى»)", () => {
         onApply={onApply}
       />,
     );
+    /* سوق-59 (أمر باقي السوق 27/12/2026): «كل المدن» تضع كل المعرّفات
+     * فعلاً (كانت القائمة الفارغة تُرسل فيُرفض الطلب)، وبلا اختيار لا
+     * يظهر «كل المدن» مختاراً — عدّلنا التوكيدات القديمة تبعاً. */
     const all = screen.getByTestId("market-loc-all-cities");
     expect(all.textContent).toContain("كل المدن");
+    expect(all.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(all);
     expect(all.getAttribute("aria-checked")).toBe("true");
     const irbid = screen.getByTestId("market-loc-city-2");
     fireEvent.click(irbid);
     expect(all.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(screen.getByTestId("market-loc-apply"));
-    expect(onApply).toHaveBeenCalledWith({ cityIds: [2], areaIds: [] });
+    expect(onApply).toHaveBeenCalledWith({ cityIds: [1], areaIds: [] });
     fireEvent.click(all);
     fireEvent.click(screen.getByTestId("market-loc-apply"));
-    expect(onApply).toHaveBeenLastCalledWith({ cityIds: [], areaIds: [] });
+    expect(onApply).toHaveBeenLastCalledWith({ cityIds: [1, 2], areaIds: [] });
   });
 
   it("البحث «ابحث عن مدينة» — لا مناطق في هذا الوضع", () => {

@@ -28,7 +28,7 @@ import { authenticate } from "../api/auth.ts";
 import { attemptWebPush, type PushAttempt } from "../webPush.ts";
 import { authedRoute } from "../routes.ts";
 import type { ApiRouter } from "../router.ts";
-import { createProject, listProjects, validateProjectName } from "../application/delivery/projects.ts";
+import { ensureAccountProject, listProjects, validateProjectName } from "../application/delivery/projects.ts";
 import { buildTestNotification, notifyDeliveryV2 } from "../application/delivery/notifications.ts";
 import { deliveryV2Access, readDeliveryV2Settings } from "../application/delivery/settings.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
@@ -92,7 +92,7 @@ export async function listMyDeliveryV2Projects(
 /** POST /api/delivery-v2/projects — create the caller's next project.
  * أ.2.1 (لوحة الإدارة): الحارس الموحد أولاً — حساب الإدارة لا ينشئ مشروعاً. */
 export async function createMyDeliveryV2Project(
-  db: Parameters<typeof createProject>[0],
+  db: Parameters<typeof ensureAccountProject>[0],
   ctx: RouteContext,
   auth: AuthenticatedContext,
 ): Promise<Response> {
@@ -108,20 +108,38 @@ export async function createMyDeliveryV2Project(
   }
   const name = validateProjectName(body.name);
   const now = nowMs();
-  const project = await createProject(db, auth.identityId, name, now, randomToken);
+  /* M-06 (أمر 27/12/2026 — القرار 1): المشروع الواحد — الدالة الواحدة تنشئ
+   * المشروع المشترك أو تعيد الموجود وتوصل الموجود بمانج؛ طلب إنشاء ثانٍ
+   * يعيد المشروع الموجود نفسه (200) لا 409 ولا مشروعاً ثانياً. */
+  const ensured = await ensureAccountProject(db, auth.identityId, name, now, randomToken);
+  if (ensured.created) {
+    await audit(
+      db,
+      {
+        actorIdentityId: auth.identityId,
+        action: "delivery_v2_project_created",
+        objectType: "network_project",
+        objectId: ensured.project.id,
+        result: "success",
+        meta: { ordinal: ensured.project.ordinal },
+      },
+      now,
+    );
+    return jsonResponse({ project: ensured.project }, 201);
+  }
   await audit(
     db,
     {
       actorIdentityId: auth.identityId,
-      action: "delivery_v2_project_created",
+      action: "delivery_v2_project_ensured",
       objectType: "network_project",
-      objectId: project.id,
+      objectId: ensured.project.id,
       result: "success",
-      meta: { ordinal: project.ordinal },
+      meta: { reason: "existing_project_returned" },
     },
     now,
   );
-  return jsonResponse({ project }, 201);
+  return jsonResponse({ project: ensured.project }, 200);
 }
 
 /** POST /api/delivery-v2/notifications/test — G-05's trial notification. */

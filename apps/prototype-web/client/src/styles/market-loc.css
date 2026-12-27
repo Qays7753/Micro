@@ -67,6 +67,12 @@
   color: var(--vf-ink-secondary);
   font-size: var(--vf-text-body-size);
 }
+/* سوق-45: رأس صفحة المدينة — الاسم مع زر الرجوع. */
+.market-loc-page-head__title {
+  font-size: var(--vf-text-body-strong-size);
+  font-weight: var(--vf-text-body-strong-weight);
+  color: var(--vf-ink);
+}
 .market-loc-page-head {
   display: flex;
 }

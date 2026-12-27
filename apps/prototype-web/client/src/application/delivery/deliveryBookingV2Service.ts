@@ -140,6 +140,9 @@ export interface BookingRow {
 export interface BookingDetail {
   bookingId: string;
   bookingNo: number;
+  /* M-16 (أمر 27/12/2026): معرّف المشروع يعود مع بيانات الحجز من الخادم —
+   * أزرار التفاصيل تعمل على مشروع ذلك الحجز لا على تخمين أول مشروع. */
+  projectId: string;
   status: string;
   needType: string;
   fullDay: boolean;

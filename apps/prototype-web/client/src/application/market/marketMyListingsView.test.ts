@@ -111,4 +111,28 @@ describe("مشتقات عرض إعلاناتي (S-01 جدول 3.1)", () => {
     expect(rowOpensEditor("published")).toBe(false);
     expect(rowOpensEditor("hidden")).toBe(false);
   });
+
+  /* سوق-68 (أمر باقي السوق 27/12/2026): اختبار بجدول على كل الحالات —
+   * الأفعال الظاهرة (السريع وقائمة «⋯») مطابقة لجدول 3.1 [قرار 11]. */
+  it("سوق-68: جدول 3.1 — الزر السريع وأفعال «⋯» لكل حالة", () => {
+    expect(quickActionOf("published")).toBe("quick_update");
+    expect(quickActionOf("needs_confirm")).toBe("confirm");
+    expect(quickActionOf("hidden")).toBe("republish");
+    expect(quickActionOf("needs_edit")).toBe("edit_resend");
+    expect(quickActionOf("rejected")).toBe("edit_resend");
+    expect(quickActionOf("draft")).toBe("complete");
+    expect(quickActionOf("paused")).toBe("restore");
+    expect(quickActionOf("pending")).toBeNull();
+    expect(quickActionOf("admin_suspended")).toBeNull();
+    expect(moreActionsOf("published")).toEqual(["confirm", "edit", "share", "pause", "delete"]);
+    expect(moreActionsOf("needs_confirm")).toEqual(["quick_update", "edit", "pause", "delete"]);
+    expect(moreActionsOf("hidden")).toEqual(["edit", "delete"]);
+    expect(moreActionsOf("pending")).toEqual(["edit", "withdraw", "delete"]);
+    expect(moreActionsOf("needs_edit")).toEqual(["delete"]);
+    expect(moreActionsOf("rejected")).toEqual(["delete"]);
+    expect(moreActionsOf("draft")).toEqual(["delete"]);
+    expect(moreActionsOf("paused")).toEqual(["edit", "delete"]);
+    /* الموقوف من الإدارة: بلا أفعال والسبب ظاهر في الصف. */
+    expect(moreActionsOf("admin_suspended")).toEqual([]);
+  });
 });

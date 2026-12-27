@@ -253,6 +253,8 @@ export function createSale(input: {
   plannedDeliveryOn: string;
   finalPriceFils?: number | null;
   customerName?: string;
+  /** ق2 (27/12/2026): العنوان الحر الاختياري. */
+  title?: string;
   tracked?: boolean;
   note?: string;
   registeredOn?: string;
@@ -265,6 +267,7 @@ export function createSale(input: {
       plannedDeliveryOn: input.plannedDeliveryOn,
       ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
       ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+      ...(input.title === undefined ? {} : { title: input.title }),
       ...(input.tracked === undefined ? {} : { tracked: input.tracked }),
       ...(input.note === undefined ? {} : { note: input.note }),
       ...(input.registeredOn === undefined ? {} : { registeredOn: input.registeredOn }),
@@ -524,6 +527,8 @@ export function correctOperation(input: {
 export function updateSaleFields(input: {
   saleId: string;
   customerName?: string | null;
+  /** ق2 (27/12/2026): العنوان الحر — تحديث مباشر (R-17) بلا أثر مالي. */
+  title?: string | null;
   note?: string | null;
   registeredOn?: string;
   tracked?: boolean;
@@ -537,6 +542,7 @@ export function updateSaleFields(input: {
     {
       saleId: input.saleId,
       ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+      ...(input.title === undefined ? {} : { title: input.title }),
       ...(input.note === undefined ? {} : { note: input.note }),
       ...(input.registeredOn === undefined ? {} : { registeredOn: input.registeredOn }),
       ...(input.tracked === undefined ? {} : { tracked: input.tracked }),

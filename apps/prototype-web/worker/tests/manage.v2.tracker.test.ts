@@ -149,10 +149,14 @@ describe("M3.11 T31 — delivered tracked sale, hide from tracker", () => {
       expect(hidden).toMatchObject({ saleId, tracked: true, hiddenFromTracker: true });
 
       // T31: NO figure changes — the whole §8 response identical except the
-      // one sale row's hiddenFromTracker flag.
+      // one sale row's hiddenFromTracker flag. ر7 (27/12/2026 — أرقام اللوحة،
+      // أمر المالك DOC-055): حالات الطلبات القائمة تعدّ بشرط ظهور التقويم
+      // نفسه، فإخفاء الطلب المسلَّم غير المدفوع ينقص deliveredUnpaid — تعديل
+      // مقصود على «الأرقام لم تتغير»، والأساس (لا صفحة عملية ولا قيد) باقٍ.
       const figuresAfter = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
       const expected = structuredClone(figuresBefore);
       expected.salesList.find(s => s.id === saleId)!.hiddenFromTracker = true;
+      expected.standingOrders.deliveredUnpaid -= 1;
       expect(figuresAfter).toEqual(expected);
 
       // No operation row, no ledger row — the strongest no-effect proof.
@@ -311,7 +315,9 @@ describe("M3.11 — OP-TRACKER-ADD: tracked = true AND hidden = false, one actio
   it("restores a hidden untracked sale to the tracker with both flags", async () => {
     const ctx = await newProject();
     await withSql(async sql => {
-      // Planned TODAY → tracked = false by §3.4's default; then hidden.
+      /* Planned TODAY → tracked = true by §3.4's new default (ق3 27/12/2026:
+       * >= today); هذا الاختبار يحتاج طلباً غير متتبَّع فأُرسل المفتاح
+       * صراحةً بدل الافتراضي القديم لطلب اليوم. */
       const outcome = await runPlan(sql, () =>
         planSaleCreate({
           projectId: ctx.projectId,
@@ -322,10 +328,11 @@ describe("M3.11 — OP-TRACKER-ADD: tracked = true AND hidden = false, one actio
           plannedDeliveryOn: AMMAN_TODAY,
           finalPriceFils: 50_000,
           customerName: "سامي",
+          tracked: false,
         }),
       );
       const saleId = String((resultOf(outcome, "applied").data as { saleId: string }).saleId);
-      // Planned TODAY → tracked = false by §3.4's default (read from the row).
+      // Untracked by the explicit flag (ق3: the same-day default is now true).
       const before = await sql`SELECT tracked, hidden_from_tracker FROM sale WHERE id = ${saleId}`;
       expect(Boolean(before[0]!.tracked)).toBe(false);
       await hideSaleFromTracker(sql, { projectId: ctx.projectId, saleId });

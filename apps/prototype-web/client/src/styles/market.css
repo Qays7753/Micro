@@ -98,6 +98,20 @@
   font-size: var(--vf-text-caption-size);
   font-weight: 500;
 } /* زر الحفظ — أخ للزر الرئيسي ومثبت فوق الصورة (زاوية النهاية العليا). */
+/* سوق-50: «إعلانك» — وسم إعلان المشاهد مكان زر الحفظ. */
+.market-card__own {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inset-inline-end: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--vf-ink);
+  color: var(--vf-ink-on-tint);
+  font-size: var(--vf-text-caption-size);
+  pointer-events: none;
+}
 .market-card__save {
   position: absolute;
   inset-block-start: var(--space-1);
@@ -202,6 +216,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
+}
+.market-save-error {
+  grid-column: 1 / -1;
+  color: var(--vf-error);
+  font-size: var(--vf-text-caption-size);
 }
 .market-grid__sentinel {
   width: 100%;

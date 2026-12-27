@@ -220,7 +220,7 @@ describe("الموجة 6 — الخطوة 4: M-11 المحفوظة", () => {
     expect(gone.closest("article")?.textContent).toContain("أزل");
     fireEvent.click(screen.getByTestId("market-card-remove"));
     await waitFor(() => {
-      expect(screen.getByTestId("market-card-remove").textContent).toBe("تم");
+      expect(screen.getByTestId("market-card-remove").textContent).toBe("✓"); /* سوق-68: ✓ بلا كلمة «تم» */
     });
     await waitFor(() => {
       expect(screen.queryByTestId("market-card-unavailable")).toBeNull();
@@ -401,7 +401,10 @@ describe("الموجة 6 — الخطوة 4: مركز تنبيهات السوق"
 /* ─────────────── الجرس والشارات في M-01 (K1.1/§19.1) ─────────────── */
 
 describe("الموجة 6 — الخطوة 4: الجرس وشارات M-01", () => {
-  it("الجرس وشارة غير المقروء وشارة «تحتاج إجراء» على بلاطة «إعلاناتي» — والجرس يفتح المركز", async () => {
+  it("شارة «تحتاج إجراء» على بلاطة «إعلاناتي» — سوق-50: بلا جرس ثانٍ في صفحة السوق", async () => {
+    /* سوق-50 (أمر باقي السوق 27/12/2026): الجرس المكرر أُزيل — جرس الشريط
+     * العام وحده؛ هذا الاختبار كان يثبّت الجرس الثاني فعدّلناه: الشارة
+     * تعمل من قراءة مباشرة، ولا يظهر جرس في الصفحة. */
     fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
       const path = String(input);
       if (path.startsWith("/api/market/v2/notifications"))
@@ -412,12 +415,9 @@ describe("الموجة 6 — الخطوة 4: الجرس وشارات M-01", () =
     wouterState.path = "/market";
     render(<MarketHome />);
     await waitFor(() => {
-      expect(screen.getByTestId("market-bell")).toBeTruthy();
+      expect(screen.getByTestId("market-action-mine-badge").textContent).toBe("5");
     });
-    expect(screen.getByTestId("market-bell-badge").textContent).toBe("3");
-    expect(screen.getByTestId("market-action-mine-badge").textContent).toBe("5");
-    fireEvent.click(screen.getByTestId("market-bell"));
-    expect(wouterState.path).toBe("/market/notifications");
+    expect(screen.queryByTestId("market-bell")).toBeNull();
   });
 
   it("بلا غير مقروء: الشارتان تخفيان (صفر = بلا شارة)", async () => {
@@ -430,7 +430,7 @@ describe("الموجة 6 — الخطوة 4: الجرس وشارات M-01", () =
     wouterState.path = "/market";
     render(<MarketHome />);
     await waitFor(() => {
-      expect(screen.getByTestId("market-bell")).toBeTruthy();
+      expect(screen.queryByTestId("market-bell")).toBeNull();
     });
     expect(screen.queryByTestId("market-bell-badge")).toBeNull();
     expect(screen.queryByTestId("market-action-mine-badge")).toBeNull();
@@ -549,7 +549,7 @@ describe("الموجة 6 — الخطوة 4: ورقة S-04 (الحالات ال�
     fireEvent.click(screen.getByTestId("market-vf-submit"));
     await waitFor(
       () => {
-        expect(screen.getByTestId("market-vf-submit").textContent).toBe("تم");
+        expect(screen.getByTestId("market-vf-submit").textContent).toBe("✓"); /* سوق-68 */
       },
       { timeout: 3000 },
     );

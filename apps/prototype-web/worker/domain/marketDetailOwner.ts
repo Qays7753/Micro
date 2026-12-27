@@ -136,6 +136,7 @@ export async function getSimilarListings(
     cursor: null,
     limit: limit + 1,
     now,
+    viewerIdentityId: null,
   });
   return result.items.filter(card => card.id !== id).slice(0, limit);
 }

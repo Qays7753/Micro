@@ -40,7 +40,10 @@ export function LocationSheetCitiesPage({
   onSelectAllCities,
 }: CitiesPageProps) {
   if (mode === "cities") {
-    const allCities = working.cityIds.length === 0;
+    /* سوق-59 (أمر باقي السوق): «كل المدن» = كل معرّفات المدن المحمّلة فعلاً
+     * (كانت القائمة الفارغة تُرسل فيُرفض الطلب)، ومختار حين العدد كامل —
+     * وبلا اختيار لا شيء مختار. */
+    const allCities = cities.length > 0 && working.cityIds.length === cities.length;
     return (
       <div className="market-loc-list" data-testid="market-loc-cities">
         <button
@@ -92,34 +95,38 @@ export function LocationSheetCitiesPage({
   }
   return (
     <div className="market-loc-list" data-testid="market-loc-cities">
-      {cities.map(city => {
-        const selectedAreas = working.areaIds.filter(id => city.areas.some(area => area.id === id)).length;
-        const whole = working.cityIds.includes(city.id);
-        const caption = whole
-          ? t("mk.loc.whole_city")
-          : selectedAreas > 0
-            ? areasCountText(selectedAreas, t, tf)
-            : null;
-        const count = cityCount(city.id);
-        const disabled = mode === "filter" && count === 0;
-        return (
-          <button
-            key={city.id}
-            type="button"
-            className="market-loc-city"
-            data-testid={`market-loc-city-${city.id}`}
-            disabled={disabled}
-            onClick={() => onOpenCity(city)}
-          >
-            <span className="market-loc-city__name">{city.nameAr}</span>
-            {caption ? <span className="market-loc-city__caption">{caption}</span> : null}
-            {count !== null ? <span className="market-loc-city__count">({count})</span> : null}
-            <span className="market-loc-city__forward" aria-hidden="true">
-              ‹
-            </span>
-          </button>
-        );
-      })}
+      {/* سوق-45: المدن الصفرية آخر القائمة (معطلة كما كانت). */}
+      {[...cities]
+        .sort((a, b) => Number(cityCount(a.id) === 0) - Number(cityCount(b.id) === 0))
+        .map(city => {
+          const selectedAreas = working.areaIds.filter(id => city.areas.some(area => area.id === id)).length;
+          /* سوق-45: «كل المدينة» في السطر الأول فقط إن لم تُفتح منطقة. */
+          const whole = working.cityIds.includes(city.id) && selectedAreas === 0;
+          const caption = whole
+            ? t("mk.loc.whole_city")
+            : selectedAreas > 0
+              ? areasCountText(selectedAreas, t, tf)
+              : null;
+          const count = cityCount(city.id);
+          const disabled = mode === "filter" && count === 0;
+          return (
+            <button
+              key={city.id}
+              type="button"
+              className="market-loc-city"
+              data-testid={`market-loc-city-${city.id}`}
+              disabled={disabled}
+              onClick={() => onOpenCity(city)}
+            >
+              <span className="market-loc-city__name">{city.nameAr}</span>
+              {caption ? <span className="market-loc-city__caption">{caption}</span> : null}
+              {count !== null ? <span className="market-loc-city__count">({count})</span> : null}
+              <span className="market-loc-city__forward" aria-hidden="true">
+                ‹
+              </span>
+            </button>
+          );
+        })}
     </div>
   );
 }

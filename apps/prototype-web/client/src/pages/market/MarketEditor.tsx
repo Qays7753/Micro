@@ -73,6 +73,9 @@ export default function MarketEditor() {
   const guardArmed = useRef(false);
   const dirtyRef = useRef(false);
   dirtyRef.current = editor.dirty;
+  /* سوق-55: المستمع الوحيد يقرأ المراجع — لا يعاد تركيبه أبداً. */
+  const exitOpenRef = useRef(false);
+  exitOpenRef.current = exitOpen;
   const backTarget = resolveReturnPath(search, "/market/vendor");
 
   /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
@@ -120,7 +123,7 @@ export default function MarketEditor() {
       (profile.vendor.termsVersion !== profile.terms.version || (profile.vendor.removedAt ?? null) !== null)
     ) {
       setProfileSheet(true);
-    } else if (profile.activeListings >= profile.activeListingsLimit) {
+    } else if (!editMode && profile.activeListings >= profile.activeListingsLimit) {
       setS8({
         open: true,
         kind: "limit",
@@ -144,11 +147,14 @@ export default function MarketEditor() {
   const kind = effectiveKind(categories, editor.input.categoryId ?? null, editor.input.kind ?? null);
   const donePhotos = editor.photos.filter(photo => photo.status === "done").length;
 
-  /* حارس رجوع النظام بتغييرات غير محفوظة → S-07 (شعاع تاريخ واحد). */
+  /* حارس رجوع النظام بتغييرات غير محفوظة → S-07 (شعاع تاريخ واحد).
+   * سوق-55 (أمر باقي السوق): مستمع واحد مدى حياة المحرر يقرأ dirtyRef
+   * وexitOpenRef — كان الأثر يعتمد على exitOpen فتغيّره («أكمل التعديل»)
+   * يزيل المستمع ولا يعيد تركيبه بسبب guardArmed، فلا يظهر التحذير إلا
+   * مرة واحدة. وتسليح الحارس في أثر مستقل عند أول dirty، ويُسلَّم عند
+   * الحفظ أو الخروج المقصود (dirty عاد صفراً) فلا يُدفع أثر ثانٍ فوق
+   * أثر الحارس القائم. */
   useEffect(() => {
-    if (!editor.dirty || guardArmed.current) return;
-    guardArmed.current = true;
-    window.history.pushState({ marketEditorGuard: true }, "");
     const onPop = () => {
       /* سوق-3/2.1.12 (تصليح محطة CI): رجوعٌ وصل لأثر الحارس نفسه ليس
        * رجوع المستخدم — إنما ورقة داخل المحرر استهلكت أثر تاريخها عند
@@ -157,14 +163,64 @@ export default function MarketEditor() {
        * أو خيار) يفجّر الحوار فور إغلاقها. رجوع المستخدم الحقيقي يعبر
        * أثر الحارس إلى ما تحته — وحده يفتح الحوار. */
       if (window.history.state?.marketEditorGuard === true) return;
-      if (dirtyRef.current && !exitOpen) {
+      if (dirtyRef.current && !exitOpenRef.current) {
         window.history.pushState({ marketEditorGuard: true }, "");
         setExitOpen(true);
       }
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [editor.dirty, exitOpen]);
+  }, []);
+
+  /* تسليح الحارس عند أول تغييرات — وتسليمه عند الحفظ أو الخروج المقصود. */
+  useEffect(() => {
+    if (!editor.dirty) {
+      guardArmed.current = false;
+      return;
+    }
+    if (guardArmed.current) return;
+    guardArmed.current = true;
+    if (window.history.state?.marketEditorGuard !== true) {
+      window.history.pushState({ marketEditorGuard: true }, "");
+    }
+  }, [editor.dirty]);
+
+  /* سوق-56 (أمر باقي السوق): الخطوة في الرابط (?step=) — تُقرأ عند الفتح
+   * (نص أو خارج 1-4 → الخطوة 1) وتُكتب عند تغيرها بreplace، فالرجوع من
+   * المعاينة يعيد إلى الخطوة نفسها وكل البيانات (المحرر يعيد تحميلها من
+   * مسودة الخادم). */
+  useEffect(() => {
+    const parsed = Number(new URLSearchParams(search).get("step"));
+    editor.setStep(parsed === 4 ? 4 : parsed === 2 || parsed === 3 ? parsed : 1);
+  }, []);
+  useEffect(() => {
+    const target = new URLSearchParams(search);
+    if (editor.step === 1) target.delete("step");
+    else target.set("step", String(editor.step));
+    const qs = target.toString();
+    /* المسار بلا استعلامه القديم (قد يضمه location في بعض البيئات)
+     * فلا يتكدس ?step= فوق ?step=. */
+    const basePath = location.split("?")[0]!;
+    const nextUrl = qs === "" ? basePath : `${basePath}?${qs}`;
+    if (nextUrl !== `${basePath}${window.location.search}`) {
+      navigate(nextUrl, { replace: true });
+    }
+  }, [editor.step]);
+
+  /* سوق-57: فتح من «أكمل الإعلان» (?complete=1) — أول خطوة ناقصة تُفتح
+   * تلقائياً بعد جاهزية المسودة والمراجع (مرة واحدة). */
+  const completeJumpDone = useRef(false);
+  useEffect(() => {
+    if (completeJumpDone.current || new URLSearchParams(search).get("complete") !== "1") return;
+    if (editor.info === null || refs.size === 0) return;
+    completeJumpDone.current = true;
+    for (const step of [1, 2, 3] as const) {
+      if (validateListingEditorStep(editor.input, refs, donePhotos, step).length > 0) {
+        editor.setStep(step);
+        return;
+      }
+    }
+  }, [editor.info, refs, editor.input, editor, donePhotos, search]);
 
   /* «التالي»: تحقق الخطوة الحالية ← حفظ ← انتقال (الأخطاء تحت الحقول). */
   const next = async () => {
@@ -292,7 +348,9 @@ export default function MarketEditor() {
     return <SessionCheckLoading />;
   }
   if (!session.authenticated) {
-    return <EditorGuestGate onSignIn={() => signIn(`/market/vendor/new`)} />;
+    /* سوق-65: الزائر يعود إلى المسار الذي طلبه (جديد أو تعديل) لا إلى
+     * /market/vendor/new دائماً. */
+    return <EditorGuestGate onSignIn={() => signIn(location)} />;
   }
 
   /* «لم يعد متاحاً للتعديل» (S-06) — العرض في marketEditorPreview.tsx. */
@@ -340,12 +398,28 @@ export default function MarketEditor() {
       : null;
 
   const openPreviewFull = async () => {
-    if (editor.info === null) {
-      await editor.saveDraft();
-    }
-    const id = editor.info?.listingId;
-    if (id !== undefined && id !== null) {
+    /* سوق-56: المعاينة تحفظ دائماً قبل الفتح وتستعمل المعرّف الراجع من
+     * ensureDraft لا editor.info القديم — فتفتح من أول ضغطة على آخر تعديل
+     * حتى لإعلان جديد. وفشل الحفظ: رسالة ولا انتقال. وإعلان جديد حُفظت
+     * مسودته يُستبدل مساره بمسار التعديل فلا يفتح الرجوع محرراً فارغاً
+     * ولا ينشئ إعلاناً ثانياً. */
+    setActionNotice(null);
+    setSaving(true);
+    try {
+      const id = await editor.ensureDraft();
+      if (!editMode) {
+        navigate(`/market/vendor/listing/${id}/edit?step=4`, { replace: true });
+      }
       navigate(`/market/listing/${id}?preview=1`);
+    } catch (error) {
+      if (error instanceof MarketEditorApiError && error.status === 400) {
+        setErrors(error.errors);
+        requestScrollToFirstError();
+      } else {
+        setActionNotice(!navigator.onLine ? "offline" : "save-failed");
+      }
+    } finally {
+      setSaving(false);
     }
   };
 

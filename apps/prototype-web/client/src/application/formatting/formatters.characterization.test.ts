@@ -28,13 +28,14 @@ import * as presentationFacade from "../../presentation/formatters";
 
 describe("R2 characterization — canonical formatting kernel money goldens", () => {
   /* D-013 (أمر ما قبل الإطلاق، الجزء 6.1 — SYS-48): ثلاث منازل دائمًا
-   * و«د» وحدها — التخزين minor=1/100 بلا تغيير؛ المنزلة الثالثة عرض صرف. */
+   * و«د» وحدها. ق7 (أمر المالك 27/12/2026): minor صار الفلس (÷1000) لا
+   * القرش — المنزلة الثالثة قيمة حقيقية لا أصفار لاحقة. */
   it("formatMoneyMinor: three decimals + en-US grouping (D-013)", () => {
-    expect(formatMoneyMinor(123456)).toBe("1,234.560");
-    expect(formatMoneyMinor(5)).toBe("0.050");
-    expect(formatMoneyMinor(100)).toBe("1.000");
+    expect(formatMoneyMinor(1_234_560)).toBe("1,234.560");
+    expect(formatMoneyMinor(50)).toBe("0.050");
+    expect(formatMoneyMinor(1000)).toBe("1.000");
     expect(formatMoneyMinor(0)).toBe("0.000");
-    expect(formatMoneyMinor(-250)).toBe("-2.500");
+    expect(formatMoneyMinor(-2500)).toBe("-2.500");
   });
 
   it("formatMoneyMinor: absent values render the em-dash placeholder", () => {
@@ -44,7 +45,7 @@ describe("R2 characterization — canonical formatting kernel money goldens", ()
   });
 
   it("formatMoneyWithUnit appends the single JOD unit «د» after one space (S4-06 + D-013)", () => {
-    expect(formatMoneyWithUnit(123456)).toBe("1,234.560 د");
+    expect(formatMoneyWithUnit(1_234_560)).toBe("1,234.560 د");
     expect(formatMoneyWithUnit(null)).toBe("—");
   });
 

@@ -285,7 +285,11 @@ describe("S-01 — البنية والترتيب والحالات", () => {
     expect(await screen.findByTestId("market-ml-gate")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "إعلاناتي" })).toBeTruthy();
     expect(container.querySelector('[data-testid="market-ml-list"]')).toBeNull();
+    /* سوق-71 (أمر باقي السوق 27/12/2026): الزر يفتح ورقة الدخول M-12 بعنوانها
+     * (كان يدخل مباشرة) — الدخول نفسه من زر الورقة بوجهة الرجوع نفسها. */
     fireEvent.click(screen.getByRole("button", { name: "الدخول عبر Google" }));
+    expect(await screen.findByText("سجّل دخولك لترى إعلاناتك")).toBeTruthy();
+    fireEvent.click(await screen.findByTestId("market-login-signin"));
     expect(assignMock).toHaveBeenCalledTimes(1);
     expect(assignMock.mock.calls[0][0]).toContain(encodeURIComponent("/market/vendor"));
   });
@@ -577,7 +581,7 @@ describe("S-01 — أزرار الصف لكل حالة (جدول 3.1) وأسطر
       expect(callsOf("/listings/lst_2/confirm", "POST")).toBe(1);
     });
     await waitFor(() => {
-      expect(actionOf("lst_2").textContent).toBe("تم");
+      expect(actionOf("lst_2").textContent).toBe("✓"); /* سوق-68: ✓ في الزر بلا كلمة «تم» */
     });
     expect(actionOf("lst_2").hasAttribute("disabled")).toBe(true);
     gate.resolve?.(jsonResponse(afterView));
@@ -855,7 +859,7 @@ describe("S-02 — ورقة التحديث السريع", () => {
       availability: "on_order",
     });
     await waitFor(() => {
-      expect(screen.getByTestId("market-ml-quick-save").textContent).toBe("تم");
+      expect(screen.getByTestId("market-ml-quick-save").textContent).toBe("✓"); /* سوق-68 */
     });
     await waitFor(
       () => {

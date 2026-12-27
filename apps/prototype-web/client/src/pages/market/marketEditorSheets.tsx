@@ -186,6 +186,8 @@ export interface OptionDraftValue {
 }
 
 export interface OptionSheetProps {
+  /** سوق-64: أسماء الخيارات الأخرى — لتكرار الاسم (بلا اسم المعروض). */
+  otherNames: string[];
   open: boolean;
   onDismiss: () => void;
   /** سعر الوحدة المعرفة لتسمية حقل السعر. */
@@ -204,21 +206,41 @@ export function OptionSheet({
   isNew,
   onSave,
   onDelete,
+  otherNames,
 }: OptionSheetProps) {
   const [name, setName] = useState(initial.name);
   const [price, setPrice] = useState(initial.price);
   const [minQty, setMinQty] = useState(initial.minQty);
   const [availability, setAvailability] = useState(initial.availability);
-  const [error, setError] = useState<string | null>(null);
+  /* سوق-64 (أمر باقي السوق): تحقق كافٍ تحت كل حقل — الاسم غير مكرر (بقصة
+   * المسافات)، والسعر أكبر من صفر وحتى 3 منازل، وأقل طلب أكبر من صفر. */
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [priceError, setPriceError] = useState<string | null>(null);
+  const [minQtyError, setMinQtyError] = useState<string | null>(null);
   const TrashIcon = MARKET_ICONS.trash;
   const save = () => {
-    const nameError = name.trim() === "" ? t("mk.ed.option_name") : null;
-    const priceError = price.trim() === "" || Number(price) <= 0 ? t("mk.ed.price_required") : null;
-    if (nameError !== null || priceError !== null) {
-      setError(nameError ?? priceError);
-      return;
-    }
-    onSave({ name: name.trim(), price: price.trim(), minQty: minQty.trim(), availability });
+    const trimmed = name.trim();
+    const nextNameError =
+      trimmed === ""
+        ? t("mk.ed.option_name")
+        : otherNames.some(other => other.trim() === trimmed)
+          ? t("mk.ed.option_name_duplicate")
+          : null;
+    const nextPriceError =
+      price.trim() === "" || Number(price) <= 0 || !/^\d+(\.\d{1,3})?$/.test(price.trim())
+        ? price.trim() === ""
+          ? t("mk.ed.price_required")
+          : t("mk.ed.option_price_invalid")
+        : null;
+    const nextMinQtyError =
+      minQty.trim() !== "" && (!/^\d+(\.\d+)?$/.test(minQty.trim()) || Number(minQty) <= 0)
+        ? t("mk.ed.option_min_qty_invalid")
+        : null;
+    setNameError(nextNameError);
+    setPriceError(nextPriceError);
+    setMinQtyError(nextMinQtyError);
+    if (nextNameError !== null || nextPriceError !== null || nextMinQtyError !== null) return;
+    onSave({ name: trimmed, price: price.trim(), minQty: minQty.trim(), availability });
   };
   return (
     <MarketSheet title={t("mk.ed.options")} open={open} onDismiss={onDismiss} testId="market-option-sheet">
@@ -243,6 +265,7 @@ export function OptionSheet({
             onChange={event => setName(event.target.value)}
             data-testid="market-option-name"
           />
+          {nameError !== null ? <span className="market-field__error">{nameError}</span> : null}
         </label>
         <label className="market-field">
           <span className="market-field__label">{tf("mk.ed.tier_price", { الوحدة: unitLabel })}</span>
@@ -254,6 +277,7 @@ export function OptionSheet({
             onChange={event => setPrice(event.target.value)}
             data-testid="market-option-price"
           />
+          {priceError !== null ? <span className="market-field__error">{priceError}</span> : null}
         </label>
         <label className="market-field">
           <span className="market-field__label">{t("mk.ed.min_qty")}</span>
@@ -265,6 +289,7 @@ export function OptionSheet({
             onChange={event => setMinQty(event.target.value)}
             data-testid="market-option-min-qty"
           />
+          {minQtyError !== null ? <span className="market-field__error">{minQtyError}</span> : null}
         </label>
         <fieldset className="market-field">
           <legend className="market-field__label">{t("mk.ed.availability")}</legend>
@@ -288,11 +313,6 @@ export function OptionSheet({
             </label>
           ))}
         </fieldset>
-        {error !== null ? (
-          <span className="market-field__error" data-testid="market-option-error">
-            {error}
-          </span>
-        ) : null}
         <button
           type="button"
           className="market-sheet-action--primary"

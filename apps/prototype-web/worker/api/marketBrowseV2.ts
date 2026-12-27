@@ -28,6 +28,7 @@
 import { authenticate } from "./auth.ts";
 import { nowMs } from "../clock.ts";
 import { enforceGuestReadLimit } from "../ratelimit.ts";
+import { PRIVATE_NO_STORE_HEADERS } from "./marketCache.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import {
@@ -43,8 +44,9 @@ import {
 import { getMyLocation } from "../domain/marketLocation.ts";
 import { MARKET_PAYMENT_METHODS } from "../domain/marketRef.ts";
 
-const LISTINGS_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
-const CATEGORIES_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=300" };
+// سوق-49: مفتاح بحالة أحرف الأساس نفسها حتى لا تظهر ترويستان في الرد الواحد.
+const LISTINGS_CACHE_HEADERS: Record<string, string> = { "cache-control": "public, max-age=60" };
+const CATEGORIES_CACHE_HEADERS: Record<string, string> = { "cache-control": "public, max-age=300" };
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 20;
@@ -138,6 +140,7 @@ function postedWithinParam(ctx: RouteContext): BrowseFilters["postedWithin"] {
 export function parseBrowseFilters(ctx: RouteContext): BrowseFilters {
   return {
     q: searchParam(ctx),
+    ids: idListParam(ctx),
     categoryId: optionalIntParam(ctx, "categoryId"),
     subcategoryId: optionalIntParam(ctx, "subcategoryId"),
     categoryIds: intListParam(ctx, "categoryIds"),
@@ -232,6 +235,21 @@ async function resolveMyLocation(ctx: RouteContext): Promise<BrowseMyLocation | 
   return null;
 }
 
+/** معاملات ids (سوق-47): حتى 10 معرفات نصية — أكثر → 400 بالحقل. */
+function idListParam(ctx: RouteContext): string[] | null {
+  const raw = ctx.url.searchParams.get("ids");
+  if (raw === null) return null;
+  const parts = raw
+    .split(",")
+    .map(part => part.trim())
+    .filter(part => part !== "");
+  if (parts.length === 0) return null;
+  if (parts.length > 10) {
+    throw new HttpError(400, "bad_request", { field: "ids" });
+  }
+  return parts;
+}
+
 /** GET /api/market/v2/listings — شبكة الإعلانات العامة (M-03/M-04/M-16). */
 export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
   await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
@@ -255,6 +273,9 @@ export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
     throw new HttpError(400, "bad_request", { field: "myCity" });
   }
   const filters = parseBrowseFilters(ctx);
+  /* سوق-49/سوق-34: الجلسة تُفحص مرة واحدة — هي ترويسة الرد الخاصة
+   * للمسجل وهي هوية العارض لحالة الحفظ في البطاقات. */
+  const viewer = await authenticate(ctx.env.DB, ctx.request);
   const query: BrowseListingsQuery = {
     filters,
     sort,
@@ -262,6 +283,7 @@ export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
     cursor: decodeCursor(ctx.url.searchParams.get("cursor")),
     limit,
     now: nowMs(),
+    viewerIdentityId: viewer === null ? null : viewer.identityId,
   };
   const result = await browseListings(db(ctx), query);
   return jsonResponse(
@@ -272,7 +294,7 @@ export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
       nextCursor: result.nextCursor === null ? null : encodeCursor(result.nextCursor),
     },
     200,
-    LISTINGS_CACHE_HEADERS,
+    viewer === null ? LISTINGS_CACHE_HEADERS : PRIVATE_NO_STORE_HEADERS,
   );
 }
 
@@ -286,7 +308,10 @@ export async function browseV2Categories(ctx: RouteContext): Promise<Response> {
 /** GET /api/market/v2/home — بيت الرئيسية (M-01). */
 export async function browseV2Home(ctx: RouteContext): Promise<Response> {
   await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
-  const home = await browseHome(db(ctx), nowMs());
+  /* سوق-49/سوق-34: الجلسة مرة واحدة — ترويسة خاصة للمسجل وحالة حفظ
+   * «أحدث الإعلانات» في البطاقات نفسها. */
+  const viewer = await authenticate(ctx.env.DB, ctx.request);
+  const home = await browseHome(db(ctx), nowMs(), viewer === null ? null : viewer.identityId);
   return jsonResponse(
     {
       categories: home.categories,
@@ -296,6 +321,6 @@ export async function browseV2Home(ctx: RouteContext): Promise<Response> {
       latestNextCursor: home.latestNextCursor === null ? null : encodeCursor(home.latestNextCursor),
     },
     200,
-    LISTINGS_CACHE_HEADERS,
+    viewer === null ? LISTINGS_CACHE_HEADERS : PRIVATE_NO_STORE_HEADERS,
   );
 }

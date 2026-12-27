@@ -57,7 +57,12 @@ export const MK_MY_LISTINGS_STRING_KEYS = [
   "mk.ml.revision_pending", // «تعديل قيد المراجعة» — extraStatus (§17.4)
   // ─── 2.1.9: meta الصف بحسب الحالة ───
   "mk.ml.meta_stats", // «المشاهدات {N} · التواصل {N}» (30 يوماً)
-  "mk.ml.meta_hide_in", // «يُخفى بعد {N} أيام إن لم تؤكد توفره.»
+  "mk.ml.meta_hide_in",
+  "mk.ml.days_one",
+  "mk.ml.days_two",
+  "mk.ml.days_few",
+  "mk.ml.days_many",
+  "mk.ml.days_hundred", // «يُخفى بعد {N} أيام إن لم تؤكد توفره.»
   "mk.ml.meta_hidden_at", // «أُخفي {التاريخ}.»
   "mk.ml.meta_reason", // «السبب: {السبب}»
   "mk.ml.meta_edited", // «آخر تعديل {الوقت}.»
@@ -77,7 +82,7 @@ export const MK_MY_LISTINGS_STRING_KEYS = [
   "mk.ml.action_add", // «أضف إعلاناً» — ActionBar
   "mk.ml.a11y_more", // «خيارات أخرى، {العنوان}» — aria «⋯»
   "mk.ml.a11y_row", // «{العنوان}، {الحالة}، {السعر}، الإعلان {الرقم}، {التفاصيل}»
-  "mk.ml.done", // «تم» — ✓ في الزر (ح40)
+  "mk.ml.done", // «✓» في الزر (ح40) — سوق-68: بلا كلمة «تم»
   // ─── S-02: التحديث السريع ───
   "mk.ml.q.title", // «تحديث سريع»
   "mk.ml.q.subtitle", // «{العنوان} · الإعلان {الرقم}»

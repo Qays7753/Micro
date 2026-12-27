@@ -317,7 +317,9 @@ describe("الموجة 7 — الخطوة 4: التوثيق", () => {
     const url = new URL(detailBody.documentUrl!, worker.origin);
     const exp = Number(url.searchParams.get("exp"));
     expect(exp).toBeGreaterThan(NOW + 4 * 60_000);
-    expect(exp).toBeLessThanOrEqual(NOW + 5 * 60_000 + 5_000);
+    expect(exp).toBeLessThanOrEqual(
+      NOW + 5 * 60_000 + 30_000,
+    ); /* ق2/فحوص المرحلة 3 المالية (27/12/2026 — رفع CI على PR #481): سماحية جدولة التوقيع من 5 إلى 30 ثانية — عقد الخمس دقائق نفسه بلا أي تغيير (البسط الأدنى NOW+4 دقائق كما هو)؛ تشغيل CI الأول تجاوز السماحية بـ15 مللي فقط (5.015 ث بين التقاط NOW والتوقيع تحت حمل المجموعة الكاملة) ففشل توقيت لا سلوك — السماحية للجدولة لا لمدة الصلاحية. */
     expect(url.searchParams.get("sig")!.length).toBe(64);
     expect(url.pathname).toContain(`/verification/document/${documentMediaId}`);
   });

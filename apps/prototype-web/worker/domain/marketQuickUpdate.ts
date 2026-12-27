@@ -13,6 +13,7 @@
  */
 
 import type { Db } from "../db/db.ts";
+import { parseJsonbValue } from "./marketEditorDraft.ts";
 import { assertNotAdminSuspended, type FullListingRow } from "./marketEditorDraft.ts";
 import { validateListingForSubmit, type FieldError } from "./marketEditorRules.ts";
 import { contentInputOf, readEditorCategoryRefs } from "./marketEditorContent.ts";
@@ -174,36 +175,100 @@ export async function applyQuickUpdate(
 
   /* الكتابة الفورية (بلا مراجعة §15.1) — الأعمدة المسلوكة وحدها؛
    * §3.5: التأكيد لا يغيّر الترتيب فلا يُمس updated_at ولا published_at. */
-  await db
-    .prepare(
-      "UPDATE mk_listing SET price = ?, min_qty = ?, multiplier = ?, availability = ?, " +
-        "status = 'published', last_confirmed_at = ? WHERE id = ?",
-    )
-    .bind(
-      content.price ?? null,
-      content.min_qty ?? null,
-      content.multiplier ?? 1,
-      content.availability ?? null,
-      now,
-      row.id,
-    )
-    .run();
+  /* سوق-70 (أمر باقي السوق): كل الجمل في معاملة واحدة تبدأ بقفل الصف
+   * FOR UPDATE، والتحديث يشترط status IN ('published','needs_confirm') —
+   * فإيقاف الإدارة في اللحظة نفسها لا يُنشر الإعلان من فوقه، وفشلٌ في
+   * المنتصف لا يغيّر شيئاً (كلها أو لا شيء). */
+  const statements = [
+    db.prepare("SELECT id FROM mk_listing WHERE id = ? FOR UPDATE").bind(row.id),
+    db
+      .prepare(
+        /* سوق-54: price_changed_at يُكتب عند تغيّر السعر الفعلي وحده — قيمة
+         * الحالة الحالية في الجملة نفسها هي القيمة القديمة (تعبيرات SET كلها
+         * ترى الصف قبل التحديث)، فلا يُمس العمود بتحديث أقل طلب أو توفر. */
+        "UPDATE mk_listing SET price = ?, " +
+          "price_changed_at = CASE WHEN price IS NOT NULL AND ?::numeric IS NOT NULL AND ?::numeric <> price " +
+          "THEN ? ELSE price_changed_at END, " +
+          "min_qty = ?, multiplier = ?, availability = ?, " +
+          "status = 'published', last_confirmed_at = ? WHERE id = ? " +
+          "AND status IN ('published', 'needs_confirm')",
+      )
+      .bind(
+        content.price ?? null,
+        content.price ?? null,
+        content.price ?? null,
+        now,
+        content.min_qty ?? null,
+        content.multiplier ?? 1,
+        content.availability ?? null,
+        now,
+        row.id,
+      ),
+  ];
   for (let index = 0; index < tiers.length; index += 1) {
-    await db
-      .prepare("UPDATE mk_listing_tier SET from_qty = ?, unit_price = ? WHERE id = ?")
-      .bind(tiers[index].fromQty, tiers[index].unitPrice, tierRows.results[index].id)
-      .run();
+    statements.push(
+      db
+        .prepare(
+          /* سوق-70 (أمر المتابعة): الشرط نفسه على كل جملة — إيقاف الإدارة
+           * يمنع كتابة الشريحة أيضاً لا الإعلان وحده. */
+          "UPDATE mk_listing_tier t SET from_qty = ?, unit_price = ? FROM mk_listing l " +
+            "WHERE t.id = ? AND l.id = t.listing_id AND l.status IN ('published', 'needs_confirm')",
+        )
+        .bind(tiers[index].fromQty, tiers[index].unitPrice, tierRows.results[index].id),
+    );
   }
   for (let index = 0; index < options.length; index += 1) {
-    await db
-      .prepare("UPDATE mk_listing_option SET price = ?, min_qty = ?, availability = ? WHERE id = ?")
-      .bind(
-        options[index].price,
-        options[index].minQty,
-        options[index].availability,
-        optionRows.results[index].id,
-      )
-      .run();
+    statements.push(
+      db
+        .prepare(
+          /* سوق-70 (أمر المتابعة): الشرط نفسه على كل جملة — كذلك الخيارات. */
+          "UPDATE mk_listing_option o SET price = ?, min_qty = ?, availability = ? FROM mk_listing l " +
+            "WHERE o.id = ? AND l.id = o.listing_id AND l.status IN ('published', 'needs_confirm')",
+        )
+        .bind(
+          options[index].price,
+          options[index].minQty,
+          options[index].availability,
+          optionRows.results[index].id,
+        ),
+    );
+  }
+  /* سوق-70: نسخة معدلة تنتظر — تُكتب القيم نفسها فيها (السعر وأقل طلب
+   * والمضاعف والتوفر والشرائح والخيارات) حتى لا يعيد قبولها السعر القديم. */
+  if (row.revision_copy !== null && row.revision_copy !== undefined) {
+    const revision = parseJsonbValue(row.revision_copy) as Record<string, unknown> | null;
+    if (revision !== null) {
+      if (content.price !== undefined && content.price !== null) revision.price = content.price;
+      if (content.min_qty !== undefined && content.min_qty !== null) revision.min_qty = content.min_qty;
+      if (content.multiplier !== undefined && content.multiplier !== null)
+        revision.multiplier = content.multiplier;
+      if (content.availability !== undefined && content.availability !== null)
+        revision.availability = content.availability;
+      if (Array.isArray(revision.tiers) || tiers.length > 0)
+        revision.tiers = tiers.map(tier => ({ from_qty: tier.fromQty, unit_price: tier.unitPrice }));
+      if (Array.isArray(revision.options) || options.length > 0)
+        revision.options = options.map(option => ({
+          name: option.name,
+          price: option.price,
+          min_qty: option.minQty,
+          availability: option.availability,
+        }));
+      statements.push(
+        db
+          .prepare(
+            /* سوق-70 (أمر المتابعة): والنسخة المعدلة كذلك — الإيقاف لا يكتب
+             * فوقه شيئاً (لا سعراً ولا شريحة ولا خياراً ولا نسخة). */
+            "UPDATE mk_listing SET revision_copy = ? WHERE id = ? AND status IN ('published', 'needs_confirm')",
+          )
+          .bind(revision, row.id),
+      );
+    }
+  }
+  const results = await db.batch(statements);
+  /* سوق-70: الإدارة أوقفته في اللحظة نفسها — الحارس منع التحديث فلا
+   * يُنشر من فوق الإيقاف، والمورد يرى رسالة الحالة. */
+  if (Number(results[1]?.meta?.changes ?? 0) !== 1) {
+    return { ok: false, reason: "invalid_state" };
   }
   return { ok: true, status: "published", revisionStatus: row.revision_status };
 }

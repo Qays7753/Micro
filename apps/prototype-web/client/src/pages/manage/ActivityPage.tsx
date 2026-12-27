@@ -13,6 +13,7 @@ import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/component
 import { ActivityRowView } from "@/components/manage/ActivityRowView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { formatDateR21, manageErrorText } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { saleStatusText } from "@/components/manage/OrderRow";
 import {
   fetchActivityLog,
@@ -273,7 +274,7 @@ export default function ActivityPage() {
                     {row.corrected ? ` · ${t("l.edited")}` : ""}
                   </span>
                   {row.amountText !== null ? (
-                    <span className="micro-manage-row__amount">{row.amountText}</span>
+                    <span className="micro-manage-row__amount">{visibleMoneyText(row.amountText)}</span>
                   ) : null}
                 </span>
                 <span className="micro-manage-row__meta">

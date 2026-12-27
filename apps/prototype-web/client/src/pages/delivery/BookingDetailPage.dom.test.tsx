@@ -24,7 +24,6 @@ vi.mock("wouter", () => ({
 
 const serviceMocks = vi.hoisted(() => ({
   booking: vi.fn(),
-  projects: vi.fn(),
   approve: vi.fn(),
   reject: vi.fn(),
   cancel: vi.fn(),
@@ -37,7 +36,6 @@ vi.mock("@/application/delivery", async importOriginal => {
   return {
     ...actual,
     fetchBooking: serviceMocks.booking,
-    fetchDeliveryV2Projects: serviceMocks.projects,
     approveBookingPrice: serviceMocks.approve,
     rejectBookingPrice: serviceMocks.reject,
     cancelBooking: serviceMocks.cancel,
@@ -46,9 +44,12 @@ vi.mock("@/application/delivery", async importOriginal => {
   };
 });
 
+/* M-16 (أمر 27/12/2026): معرّف المشروع يعود مع بيانات الحجز (projectId)
+ * — الأزرار تعمل على مشروع ذلك الحجز. */
 const booking = (overrides: Record<string, unknown> = {}) => ({
   bookingId: "b1",
   bookingNo: 7,
+  projectId: "p1",
   status: "awaiting_price_approval",
   needType: "deliver_to_customer",
   fullDay: false,
@@ -139,9 +140,6 @@ afterEach(() => cleanup());
 
 describe("O-10 تفاصيل الحجز", () => {
   it("بانتظار موافقة السعر: بطاقة «يطلب … 4000 د» بقراري وافق/ارفض، والسجل الدائم والملاحظة والسعر", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.booking.mockResolvedValue({ booking: booking() });
     render(<BookingDetailPage bookingId="b1" />);
     await waitFor(() =>
@@ -158,9 +156,6 @@ describe("O-10 تفاصيل الحجز", () => {
   });
 
   it("«وافق» على السعر يستدعي الخادم ثم يعيد التحميل", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.booking.mockResolvedValue({ booking: booking() });
     serviceMocks.approve.mockResolvedValue(undefined);
     render(<BookingDetailPage bookingId="b1" />);
@@ -170,9 +165,6 @@ describe("O-10 تفاصيل الحجز", () => {
   });
 
   it("«ارفض السعر» يفتح ورقة O-11.1 بنصها ويؤكد الرفض عبر الخادم", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.booking.mockResolvedValue({ booking: booking() });
     serviceMocks.reject.mockResolvedValue(undefined);
     render(<BookingDetailPage bookingId="b1" />);
@@ -186,9 +178,6 @@ describe("O-10 تفاصيل الحجز", () => {
   });
 
   it("بانتظار السائق: بطاقة الطلب والغاء بوضع «قبل الرد» بلا سبب (قرار 11)", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.booking.mockResolvedValue({ booking: booking({ status: "awaiting_driver" }) });
     serviceMocks.cancel.mockResolvedValue(undefined);
     render(<BookingDetailPage bookingId="b1" />);
@@ -212,9 +201,6 @@ describe("O-10 تفاصيل الحجز", () => {
   it("مؤكد: لوحة السائق بلوحتها و«ألغِ الحجز» بوضع «بعد التأكيد» بسبب (G-09)", async () => {
     /* ديليفري v2 — الجزء 3ج: السبب بعد التأكيد اختيار من قائمة 11.2
      * (reasonKey) — العقد الجديد للورقة. */
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.booking.mockResolvedValue({
       booking: booking({
         status: "confirmed",
@@ -239,9 +225,6 @@ describe("O-10 تفاصيل الحجز", () => {
 
 describe("4أ — G-08 اقترح تغيير السعر أو الموعد + O-13", () => {
   it("G-08 مؤكد: زر الدخول يفتح الورقة، و«السعر» مربع + السعر الجديد يرسل اقتراح السعر عبر الخادم", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.booking.mockResolvedValue({
       booking: booking({ status: "confirmed", agreedFareMinor: "4000" }),
     });
@@ -272,9 +255,6 @@ describe("4أ — G-08 اقترح تغيير السعر أو الموعد + O-13
   });
 
   it("G-08 قسم الاقتراح المفتوح من السائق: الجملة والصفوف وسطر الأجرة، و«وافق» يرد عبر الخادم", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.booking.mockResolvedValue({
       booking: booking({
         status: "confirmed",
@@ -303,9 +283,6 @@ describe("4أ — G-08 اقترح تغيير السعر أو الموعد + O-13
   });
 
   it("G-08 «ارفض» يفتح تأكيد «يبقى الاتفاق الحالي.» ثم يرد بالرفض", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.booking.mockResolvedValue({
       booking: booking({
         status: "confirmed",
@@ -333,9 +310,6 @@ describe("4أ — G-08 اقترح تغيير السعر أو الموعد + O-13
   });
 
   it("O-13 «احجز الطلب نفسه» من الحالة المكتملة: الورقة بخياريها، و«للسائق نفسه» يفتح O-05 معبّأ", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.booking.mockResolvedValue({
       booking: booking({ status: "completed", agreedFareMinor: "4000" }),
     });

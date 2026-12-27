@@ -55,7 +55,12 @@ export const MK_MY_LISTINGS_STRINGS_AR = {
   "mk.ml.revision_pending": "تعديل قيد المراجعة",
   // ─── meta الصف بحسب الحالة (2.1.9) ───
   "mk.ml.meta_stats": "المشاهدات {N} · التواصل {M}",
-  "mk.ml.meta_hide_in": "يُخفى بعد {N} أيام إن لم تؤكد توفره.",
+  "mk.ml.meta_hide_in": "يُخفى بعد {المدة} إن لم تؤكد توفره.",
+  "mk.ml.days_one": "يوم واحد",
+  "mk.ml.days_two": "يومين",
+  "mk.ml.days_few": "{N} أيام",
+  "mk.ml.days_many": "{N} يوماً",
+  "mk.ml.days_hundred": "يوم",
   "mk.ml.meta_hidden_at": "أُخفي {التاريخ}.",
   "mk.ml.meta_reason": "السبب: {السبب}",
   "mk.ml.meta_edited": "آخر تعديل {الوقت}.",
@@ -75,7 +80,7 @@ export const MK_MY_LISTINGS_STRINGS_AR = {
   "mk.ml.action_add": "أضف إعلاناً",
   "mk.ml.a11y_more": "خيارات أخرى، {العنوان}",
   "mk.ml.a11y_row": "{العنوان}، {الحالة}، {السعر}، الإعلان {الرقم}، {التفاصيل}",
-  "mk.ml.done": "تم",
+  "mk.ml.done": "✓",
   // ─── S-02: التحديث السريع ───
   "mk.ml.q.title": "تحديث سريع",
   "mk.ml.q.subtitle": "{العنوان} · الإعلان {الرقم}",

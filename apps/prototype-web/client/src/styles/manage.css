@@ -164,6 +164,8 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
+  /* ق2 (27/12/2026): اسم العميل سطر ثانوي تحت العنوان في تفاصيل الطلب. */
+  flex-wrap: wrap;
 }
 .micro-manage-head__title {
   margin: 0;
@@ -171,6 +173,13 @@
   font-size: var(--vf-text-title-size);
   font-weight: 600;
   flex: 1;
+}
+/* ق2 (27/12/2026): السطر الثانوي — اسم العميل تحت عنوان الطلب. */
+.micro-manage-head__subtitle {
+  margin: 0;
+  flex-basis: 100%;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
 }
 
 /* -- قائمة صفوف (C-09/C-10) ----------------------------------------------- */

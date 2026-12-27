@@ -10,6 +10,7 @@ import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
 import { formatTimestampTime } from "@/presentation/formatters";
 import { RatingSheet } from "@/components/delivery/RatingSheet";
+import { useNetworkSession } from "@/app/useNetworkSession";
 import {
   approveBookingPrice,
   fetchOwnerBookings,
@@ -18,7 +19,6 @@ import {
   type DeliveryV2BookingRow as BookingRow,
   type DeliveryV2OwnerBalances,
 } from "@/application/delivery";
-import { fetchDeliveryV2Projects } from "@/application/delivery";
 
 function statusKey(status: string): DeliveryStringKey {
   switch (status) {
@@ -76,18 +76,15 @@ export function Row({ row, action }: { row: BookingRow; action?: ReactNode }) {
 
 export function MyBookingsPage() {
   const [, navigate] = useLocation();
-  const [projectId, setProjectId] = useState<string | null>(null);
+  /* M-16 (أمر 27/12/2026): مشروع الجلسة الواحد (M-06) بدل تخمين أول
+   * مشروع — حجوزات المشروع الثاني المخفية لم تعد ممكنة. */
+  const { session } = useNetworkSession();
+  const projectId = session.project?.id ?? null;
   const [query, setQuery] = useState<string | null>(null);
   const [view, setView] = useState<Awaited<ReturnType<typeof fetchOwnerBookings>> | null>(null);
   const [balances, setBalances] = useState<DeliveryV2OwnerBalances | null>(null);
   /* 3د — O-12: ورقة التقييم (صف «قيّم» بنجمة مسبقة الاختيار — المواصفة 2.1.4). */
   const [rating, setRating] = useState<{ row: BookingRow; stars: number } | null>(null);
-
-  useEffect(() => {
-    fetchDeliveryV2Projects()
-      .then(projects => setProjectId(projects.length > 0 ? projects[0].id : null))
-      .catch(() => setProjectId(null));
-  }, []);
 
   useEffect(() => {
     if (projectId === null) return;

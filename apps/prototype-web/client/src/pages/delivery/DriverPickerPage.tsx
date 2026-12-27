@@ -19,7 +19,6 @@ import { deliveryMoneyText } from "@/components/delivery/Money";
 import {
   fetchDeliveryV2Projects,
   fetchDriverPickList,
-  type DeliveryV2Project,
   type DeliveryV2DriverPickRow as DriverPickRow,
 } from "@/application/delivery";
 
@@ -34,25 +33,32 @@ export function DriverPickerPage() {
   const projectParam = params.get("project") ?? "";
   const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
   const [list, setList] = useState<{ favorites: DriverPickRow[]; recent: DriverPickRow[] } | null>(null);
-  const [projects, setProjects] = useState<DeliveryV2Project[] | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
-  /* المشروع الواصل صريحًا (موجود فعلًا في قائمة المتصل) — يُحترم بلا مبدل. */
-  const [explicitProject, setExplicitProject] = useState(false);
 
   useEffect(() => {
     fetchDeliveryV2Projects()
       .then(fetched => {
         if (fetched.length === 0) {
-          setPhase("error");
+          /* M-13 (أمر 27/12/2026 — الخطوة 1): «لا يوجد مشروع» ليس خطأ اتصال
+           * — يُفصل عنه: يُوجّه إلى إنشاء المشروع السريع مع تمرير رقم
+           * الطلب والاسم (والعنوان فقط إن وصل عنواناً حقيقياً — #22:
+           * من المتتبع لا يصل عنوان أصلاً) فلا يضيع ما عبَر من مانج. */
+          const carry = new URLSearchParams();
+          if (sale.length > 0) carry.set("sale", sale);
+          if (customerName.length > 0) carry.set("name", customerName);
+          if (customerArea.length > 0) carry.set("address", customerArea);
+          const query = carry.toString();
+          navigate(`/v2/quick-project${query.length > 0 ? `?${query}` : ""}`);
           return;
         }
-        setProjects(fetched);
+        /* M-16 (أمر 27/12/2026 — الخطوة 3): مبدل المشروع أُزيل — مشروع
+         * واحد لكل حساب (القرار 1) والمختار هو المشروع الواصل صريحًا وإلا
+         * الأول؛ لا رسائل تذكر مشروعين. */
         const fromUrl = projectParam.length > 0 ? fetched.find(p => p.id === projectParam) : undefined;
-        setExplicitProject(fromUrl !== undefined);
         setProjectId(fromUrl !== undefined ? fromUrl.id : fetched[0]!.id);
       })
-      .catch(() => setPhase("error"));
-  }, [projectParam]);
+      .catch(() => setPhase("error")); /* فشل الاتصال وحده — رسالة الاتصال. */
+  }, [projectParam, navigate, sale, customerName, customerArea]);
 
   useEffect(() => {
     if (projectId === null) return;
@@ -106,20 +112,6 @@ export function DriverPickerPage() {
       <p className="micro-dl-caption" data-testid="o14-caption">
         {tf("o14.to_customer", { العميل: customerName, المنطقة: customerArea })}
       </p>
-      {/* الدخول المباشر (لا مشروع واصل): مبدل المشروع بدل تثبيت الأول صامتًا —
-       * الحجز والدليل يحملان المختار (أمر ما قبل الإطلاق 3.2 / SYS-17). */}
-      {projects !== null && !explicitProject ? (
-        <label className="micro-dl-field" data-testid="o14-project">
-          <span>{t("o14.project")}</span>
-          <select value={projectId ?? ""} onChange={e => setProjectId(e.target.value)}>
-            {projects.map(project => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
       {list.favorites.length > 0 ? (
         <section aria-label={t("o14.favorites")} data-testid="o14-favorites">
           <h2 className="micro-dl-section-title">{t("o14.favorites")}</h2>

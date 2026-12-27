@@ -10,10 +10,17 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { ChevronLeft } from "lucide-react";
+import { categoryIconByName } from "@/components/market/marketIcons";
 import { t } from "@/application/market/strings";
 import { browseV2Categories, type BrowseCategoryNodeDto } from "@/application/market";
 import { Button, EmptyState } from "@/components/primitives";
 import { formatListingCount } from "@/components/market";
+
+/** سوق-50: أيقونة صف القسم — من اسم الأيقونة في قاعدة البيانات. */
+function CategoryRowIcon({ icon }: { icon: string | null }) {
+  const Icon = categoryIconByName(icon);
+  return <Icon size={20} strokeWidth={1.5} aria-hidden="true" />;
+}
 
 export default function MarketCategories() {
   const [location, navigate] = useLocation();
@@ -85,7 +92,10 @@ export default function MarketCategories() {
                 className="market-row"
                 onClick={() => navigate(`/market/category/${node.id}`)}
               >
-                <span className="market-row__icon" data-category-icon={node.icon ?? ""} aria-hidden="true" />
+                {/* سوق-50: أيقونة القسم الفعلية — بديلة الصورة في البطاقات. */}
+                <span className="market-row__icon" aria-hidden="true">
+                  <CategoryRowIcon icon={node.icon} />
+                </span>
                 <span className="market-row__name">{node.nameFull}</span>
                 <span className="market-row__count">{formatListingCount(node.listingCount)}</span>
                 <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" className="market-row__forward" />

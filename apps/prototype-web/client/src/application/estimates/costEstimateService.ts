@@ -45,6 +45,98 @@ export type CostEstimateInput = {
 const id = (prefix: string) =>
   globalThis.crypto?.randomUUID?.() ?? `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+/* ── ق7 (أمر المالك 27/12/2026 — المرحلة 3 المالية): قراءة السجل القديم ──
+ * التقديرات المحفوظة قبل ق7 تحمل مبالغ بالقرش (×100)؛ الحساب الجديد
+ * والمحفوظ الجديد بالفلس (×1000) كباقي التطبيق. هذه الدالة النقية تضرب
+ * كل حقول المال في سجل بلا علامة moneyScale بـ10 مرة واحدة عند القراءة
+ * (نسخة ذاكرة — لا إعادة كتابة للمخزن ولا ترحيل بيانات)، فتقدير قديم
+ * بسعر 12.50 يفتح 12.500 ونتيجته كما كانت، وفتحه مرتين لا يغيّره،
+ * والاستيراد القديم يعطي النتيجة نفسها. النسب (percentCenti) ليست مالاً
+ * فلا تُمس. */
+const fils10 = (value: number): number => value * 10;
+const fils10OrNull = (value: number | null): number | null => (value === null ? null : value * 10);
+
+export function estimateAtFilsScale(estimate: CostEstimate): CostEstimate {
+  if (estimate.moneyScale === 1000) return estimate;
+  return {
+    ...estimate,
+    moneyScale: 1000,
+    materialItems: estimate.materialItems.map(item => ({
+      ...item,
+      unitPriceMinor: fils10(item.unitPriceMinor),
+    })),
+    time:
+      estimate.time === null
+        ? null
+        : { ...estimate.time, hourlyRateMinor: fils10OrNull(estimate.time.hourlyRateMinor) },
+    packagingMinor: fils10(estimate.packagingMinor),
+    deliveryMinor: fils10(estimate.deliveryMinor),
+    wasteMinor: fils10(estimate.wasteMinor),
+    safetyBufferMinor: fils10(estimate.safetyBufferMinor),
+    plannedCostMinor: fils10(estimate.plannedCostMinor),
+    unitCostMinor: fils10(estimate.unitCostMinor),
+    priceFloorMinor: fils10(estimate.priceFloorMinor),
+    planning: estimate.planning
+      ? {
+          ...estimate.planning,
+          groups: estimate.planning.groups.map(group => ({
+            ...group,
+            unitComponents: group.unitComponents.map(component => ({
+              ...component,
+              unitPriceMinor: fils10(component.unitPriceMinor),
+            })),
+            totalCostMinor: fils10OrNull(group.totalCostMinor),
+            sellingPriceMinor: fils10OrNull(group.sellingPriceMinor),
+          })),
+          time:
+            estimate.planning.time === null
+              ? null
+              : {
+                  ...estimate.planning.time,
+                  hourlyRateMinor: fils10OrNull(estimate.planning.time.hourlyRateMinor),
+                },
+          packagingMinor: fils10(estimate.planning.packagingMinor),
+          wasteMinor: fils10(estimate.planning.wasteMinor),
+          deliveryMinor: fils10(estimate.planning.deliveryMinor),
+          otherRevenues: estimate.planning.otherRevenues.map(row => ({
+            ...row,
+            amountMinor: fils10(row.amountMinor),
+          })),
+          otherExpenses: estimate.planning.otherExpenses.map(row => ({
+            ...row,
+            amountMinor: fils10(row.amountMinor),
+          })),
+          discount:
+            estimate.planning.discount === null
+              ? null
+              : estimate.planning.discount.mode === "amount"
+                ? {
+                    ...estimate.planning.discount,
+                    amountMinor: fils10(estimate.planning.discount.amountMinor),
+                  }
+                : estimate.planning.discount,
+          commission:
+            estimate.planning.commission === null
+              ? null
+              : estimate.planning.commission.mode === "amount"
+                ? {
+                    ...estimate.planning.commission,
+                    amountMinor: fils10(estimate.planning.commission.amountMinor),
+                  }
+                : estimate.planning.commission,
+          savedResult: {
+            ...estimate.planning.savedResult,
+            productsCostMinor: fils10(estimate.planning.savedResult.productsCostMinor),
+            sellingTotalMinor: fils10OrNull(estimate.planning.savedResult.sellingTotalMinor),
+            expectedTotalMinor: fils10OrNull(estimate.planning.savedResult.expectedTotalMinor),
+            pricingCostMinor: fils10(estimate.planning.savedResult.pricingCostMinor),
+            expectedProfitMinor: fils10OrNull(estimate.planning.savedResult.expectedProfitMinor),
+          },
+        }
+      : estimate.planning,
+  };
+}
+
 export class CostEstimateService {
   constructor(
     private readonly store: CostEstimateStore,
@@ -97,12 +189,18 @@ export class CostEstimateService {
 
   async list(): Promise<CostEstimateResult<readonly CostEstimate[]>> {
     const result = await this.store.listCostEstimates();
-    return result.ok ? { ok: true, value: result.value } : storageFailure("تعذر قراءة التقديرات المحفوظة.");
+    /* ق7: السجل بلا علامة يُضرب بـ10 عند القراءة مرة واحدة (نسخة ذاكرة). */
+    return result.ok
+      ? { ok: true, value: result.value.map(estimateAtFilsScale) }
+      : storageFailure("تعذر قراءة التقديرات المحفوظة.");
   }
 
   async get(idValue: string): Promise<CostEstimateResult<CostEstimate | null>> {
     const result = await this.store.getCostEstimate(idValue);
-    return result.ok ? { ok: true, value: result.value } : storageFailure("تعذر قراءة التقدير.");
+    /* ق7: السجل بلا علامة يُضرب بـ10 عند القراءة مرة واحدة (نسخة ذاكرة). */
+    return result.ok
+      ? { ok: true, value: result.value === null ? null : estimateAtFilsScale(result.value) }
+      : storageFailure("تعذر قراءة التقدير.");
   }
 
   /** حفظ التقدير للمراجعة — أثره صفر على الكاش والأرصدة والمخزون والطلبات. */
@@ -128,6 +226,8 @@ export class CostEstimateService {
       note: input.note,
       createdAt: timestamp,
       updatedAt: timestamp,
+      /* ق7: كل حفظ جديد بالفلس (×1000). */
+      moneyScale: 1000,
     };
     const saved = await this.store.saveCostEstimate(estimate);
     return saved.ok ? { ok: true, value: saved.value } : storageFailure("تعذر حفظ التقدير.");
@@ -137,11 +237,14 @@ export class CostEstimateService {
     const current = await this.store.getCostEstimate(existingId);
     if (!current.ok) return storageFailure("تعذر قراءة التقدير.");
     if (!current.value) return validationFailure("التقدير غير موجود.");
+    /* ق7: الأساس القديم يُقرأ بالفلس أولاً فلا يتسرب حقل planning بقرش
+     * إلى سجل جديد معلّم بالفلس. */
+    const base = estimateAtFilsScale(current.value);
     const preview = this.preview(input);
     if (!preview.ok) return preview;
     const updated: CostEstimate = {
-      ...current.value,
-      title: input.title.trim() || current.value.title,
+      ...base,
+      title: input.title.trim() || base.title,
       materialItems: input.materialItems,
       time: input.time,
       packagingMinor: input.packagingMinor,
@@ -155,6 +258,8 @@ export class CostEstimateService {
       knowledgeState: preview.value.knowledgeState as CostEstimate["knowledgeState"],
       note: input.note,
       updatedAt: this.now(),
+      /* ق7: التحديث يكتب بالفلس ومعه العلامة. */
+      moneyScale: 1000,
     };
     const saved = await this.store.saveCostEstimate(updated);
     return saved.ok ? { ok: true, value: saved.value } : storageFailure("تعذر تحديث التقدير.");

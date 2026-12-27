@@ -33,7 +33,9 @@
     "delivery3d_client": "ديليفري v2 — الجزء 3د (OPS-014، 06/12/2026): الطبقة 4 — بذر خدمة التقييم وورقة O-12 وصفحة D-11 ونمو O-04/O-09/O-10 وأعمدة التقييم في الخادم؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery4a_client": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 4/5 العميل — بذر خدمة الجزء (deliveryPart4aService) ومكوّني الاقتراح G-08 (ProposalSheet) وورقة D-07 (DriverApproveAllSheet) وصفحات A-11/A-12/A-13/O-14، وصفوف أساس لسجل السائق والدليل بعد دخولهما WATCH، ونمو الكتالوج والباب والصفحات القائمة؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery4a_rescue": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): التزام الإنقاذ — بذر صف proposals.ts (الخادم) بالقيمة الحية 400 WATCH بعد تصحيح اتجاه إشعار الرد (§12.2/12.3)، ونمو executionSheets 614→623 بضبط closed_at عند الإرجاع (قرار 19)؛ إرساءات مؤرخة بنفس-الـPR.",
-    "phase2c_edit_forms_watch": "المرحلة 2-ج (DOC-051 — أمر المالك 26/12/2026، 27/12/2026): ثمانية إرساءات نمو (navigation 64→162 وOpCollectPage 533→771 وOpExpensePage 412→439 وOpSalePage 919→976 وreadModel 682→842 وdoor-surfaces 617→786 وlint-baseline-guard 152→201 وcorrect.ts 428→575) وبذران أساس (OpDeliverPage 412 وOpOwnerPage 410 دخلا WATCH بنمو بنود #7 و#25 بعد أن كانا تحت العتبة) — كل نمو حل بنوده الموثقة لا غير؛ مداخل مؤرخة بنفس-الـPR بمرجع DOC-051؛ لا تصعيد صامت."
+    "phase2c_edit_forms_watch": "المرحلة 2-ج (DOC-051 — أمر المالك 26/12/2026، 27/12/2026): ثمانية إرساءات نمو (navigation 64→162 وOpCollectPage 533→771 وOpExpensePage 412→439 وOpSalePage 919→976 وreadModel 682→842 وdoor-surfaces 617→786 وlint-baseline-guard 152→201 وcorrect.ts 428→575) وبذران أساس (OpDeliverPage 412 وOpOwnerPage 410 دخلا WATCH بنمو بنود #7 و#25 بعد أن كانا تحت العتبة) — كل نمو حل بنوده الموثقة لا غير؛ مداخل مؤرخة بنفس-الـPR بمرجع DOC-051؛ لا تصعيد صامت.",
+    "market_part2_additions_2026_12_27": "خمسة ملفات سوق دخلت نطاق WATCH بأمر باقي السوق (DOC-056) أضيفت بأساسها الحالي بقيمها المقاسة بعد اكتمال البنود — كل نمو لاحق يتطلب مدخل سجل إرساء كما هو مقرر (سجل الإرساء يحمل مداخل MARKET-PART2-DOC056-1..14 بموجب DOC-056)",
+    "finance_merge_2026_12_27": "دمج فرع التمويل (أمر المتابعة، DOC-056): FinancePage.tsx 407 (WATCH)؛ NowPage.tsx 402 (WATCH)؛ SaleDetailPage.tsx 402 (WATCH) — بقيمه المقيسة على فرعه"
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -53,11 +55,11 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/StartupGate.tsx": {
-      "nbLoc": 96,
+      "nbLoc": 184,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/navigation.ts": {
-      "nbLoc": 162,
+      "nbLoc": 163,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/navigationContract.ts": {
@@ -81,7 +83,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts": {
-      "nbLoc": 414,
+      "nbLoc": 443,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts": {
@@ -441,8 +443,8 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/Profile.tsx": {
-      "nbLoc": 333,
-      "band": "NORMAL"
+      "nbLoc": 415,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/Settings.tsx": {
       "nbLoc": 704,
@@ -505,7 +507,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx": {
-      "nbLoc": 767,
+      "nbLoc": 791,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx": {
@@ -713,7 +715,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/api/auth.ts": {
-      "nbLoc": 488,
+      "nbLoc": 649,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/api/delivery.ts": {
@@ -777,7 +779,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/bookingViews.ts": {
-      "nbLoc": 569,
+      "nbLoc": 666,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts": {
@@ -813,7 +815,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/proposals.ts": {
-      "nbLoc": 400,
+      "nbLoc": 501,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/rating.ts": {
@@ -849,11 +851,11 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/routes.ts": {
-      "nbLoc": 405,
+      "nbLoc": 521,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/webPush.ts": {
-      "nbLoc": 452,
+      "nbLoc": 483,
       "band": "WATCH"
     },
     "scripts/application-door-surfaces-baseline.json": {
@@ -873,7 +875,7 @@
       "band": "NORMAL"
     },
     "scripts/check-application-readwrite.mjs": {
-      "nbLoc": 549,
+      "nbLoc": 557,
       "band": "WATCH"
     },
     "scripts/check-current-state-size.mjs": {
@@ -1158,6 +1160,38 @@
     },
     "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx": {
       "nbLoc": 410,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/market/strings/ar.ts": {
+      "nbLoc": 413,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketCategory.tsx": {
+      "nbLoc": 482,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketHome.tsx": {
+      "nbLoc": 503,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketSearchResults.tsx": {
+      "nbLoc": 431,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/marketEditorSheets.tsx": {
+      "nbLoc": 406,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/FinancePage.tsx": {
+      "nbLoc": 407,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/NowPage.tsx": {
+      "nbLoc": 402,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx": {
+      "nbLoc": 402,
       "band": "WATCH"
     }
   }

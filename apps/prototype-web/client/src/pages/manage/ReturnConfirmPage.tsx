@@ -9,6 +9,7 @@ import { useLocation, useSearch } from "wouter";
 import { Button, ChoiceRow, ChoiceButton, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
 import { manageErrorText } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   collectPayment,
   fetchManageFigures,
@@ -85,7 +86,7 @@ export default function ReturnConfirmPage() {
       <h1 className="micro-manage-sheet__title">{t("r.settled")}</h1>
       <div className="micro-manage-sheet__body">
         <p className="micro-manage-card__line">
-          {line.counterpartyName ?? t("l.no_name")} · {line.text}
+          {line.counterpartyName ?? t("l.no_name")} · {visibleMoneyText(line.text)}
         </p>
         <div className="micro-manage-field" role="group" aria-label={t("f.box")}>
           <p className="micro-manage-field__label">{t("f.box")}</p>

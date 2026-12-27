@@ -51,12 +51,22 @@ async function withSql<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
 }
 
 /** مصدر الحقيقة الوحيد للحارس: كل الجداول التي تحمل FK إلى project —
- * يُقرأ من كتالوج القاعدة نفسها، لا من قائمة يدوية. */
+ * يُقرأ من كتالوج القاعدة نفسها، لا من قائمة يدوية.
+ *
+ * M-06 (أمر phase3-general — 27/12/2026، DOC-054): روابط الهوية فقط
+ * (ON DELETE SET NULL) مستثناة بتوثيق — عطل 0040 الذي يصطاده هذا الحارس
+ * (500 على FK عند حذف/مسح project) مستحيل عليها بالتعريف، وصفوفها لا
+ * تُفقد عند حذف الدفتر بل تبقى (مشروع التوصيل وحجوزاته كما أمر المالك:
+ * «حذف دفتر Manage وحده يُبقي مشروع التوصيل» — القرار 14: الربط للهوية
+ * والاسم حصراً)، وحذفها مع الحساب يعالجه سير حذف الحساب (M-31) لا مسح
+ * دفتر مانج. CASCADE ('c') يحذف الصف فيبقى داخل التغطية (بيانات تُفقد)،
+ * وNO ACTION/RESTRICT ('a'/'r') هي عطل 0040 نفسه. */
 async function tablesWithProjectFk(sql: postgres.Sql): Promise<string[]> {
   const rows = await sql`
     SELECT conrelid::regclass::text AS table_name
     FROM pg_constraint
     WHERE contype = 'f' AND confrelid = 'project'::regclass
+      AND confdeltype NOT IN ('n', 'd')
     ORDER BY table_name`;
   return rows.map(row => String(row.table_name));
 }

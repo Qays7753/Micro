@@ -14,6 +14,7 @@
  * مال التوصيل يعيش داخل التوصيل.
  */
 import { t } from "@/application/delivery/strings";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 
 /** عدد الوحدات الدنيا نصاً (أي طول) — أو رقم صحيح آمن. */
 export type DeliveryMinorInput = string | number | null | undefined;
@@ -48,11 +49,16 @@ export function formatDeliveryMinor(minor: DeliveryMinorInput, mode: "detailed" 
   return trimmedFraction === "" ? `${sign}${whole}` : `${sign}${whole}.${trimmedFraction}`;
 }
 
-/** النص الكامل بالوحدة «د» — غير المعرف يظهر قيمة الكتالوج الصادقة. */
+/** النص الكامل بالوحدة «د» — غير المعرف يظهر قيمة الكتالوج الصادقة.
+ * د6 (أمر المالك 27/12/2026 — المرحلة 3 المالية): عند تفعيل إخفاء
+ * المبالغ يظهر شكل الإخفاء الواحد (lib/moneyVisibility) — هذه الدالة
+ * بيت مال التوصيل الوحيد فكل أسطحه تمرّ منها (المكوّن Money وغيره)،
+ * وأسعار السوق بيت آخر لا يمرّ من هنا فلا تتأثر، ولا استعمال لها في
+ * حقول إدخال (القيمة المدخلة نص المستخدم لا نص العرض). */
 export function deliveryMoneyText(minor: DeliveryMinorInput, mode: "detailed" | "compact"): string {
   const formatted = formatDeliveryMinor(minor, mode);
   if (formatted === null) return t("comp.money_empty");
-  return `${formatted} ${t("comp.money_unit")}`;
+  return visibleMoneyText(`${formatted} ${t("comp.money_unit")}`);
 }
 
 export interface MoneyProps {
@@ -62,7 +68,8 @@ export interface MoneyProps {
   mode: "detailed" | "compact";
 }
 
-/** عرض مبلغ التوصيل — لا تقريب ولا حساب عائم إطلاقاً. */
+/** عرض مبلغ التوصيل — لا تقريب ولا حساب عائم إطلاقاً. الإخفاء (د6
+ * 27/12/2026) داخل deliveryMoneyText نفسها فكل أسطح التوصيل تشترك فيه. */
 export function Money({ minor, mode }: MoneyProps) {
   return <span className="micro-dl-money">{deliveryMoneyText(minor, mode)}</span>;
 }

@@ -32,7 +32,11 @@ const editorRoutePaths = [
   ...new Set(
     [
       ...routerSource.matchAll(
-        /path="(\/manage\/products[^"]*)"\s+component=\{requireSession\(ManageProductEditorPage\)\}/g,
+        /* M-50 (أمر phase3-general — 27/12/2026، DOC-054): الإرساء على
+         * مستوى الملف — المكون المحيط صار const GatedManageProductEditorPage
+         * = requireSession(ManageProductEditorPage) يُستعمل عند المسار؛
+         * الاستخلاص يطابق الثابت المُرسى فلا ينفصل عن الراوتر الحي. */
+        /path="(\/manage\/products[^"]*)"\s+component=\{GatedManageProductEditorPage\}/g,
       ),
     ].map(m => m[1]),
   ),
@@ -121,5 +125,17 @@ describe("ع2 — إضافة منتج جديد عبر المسار الحقيق�
     expect(call.unitPriceFils).toBe(5_000);
     /* القبول: العودة إلى قائمة «منتجاتي» — سجل الموجّه الحقيقي يثبتها. */
     await waitFor(() => expect(memory.history).toContain("/manage/products"));
+  });
+
+  it("مق2 (27/12/2026): التعبئة تعبر المسار الحقيقي — name وunitPrice يفتحان الحقلين معبأين", async () => {
+    /* زر «احفظه كمنتج» من تفاصيل الطلب يفتح المسار الحرفي بالمعاملين —
+     * الموجّه الحقيقي يسلم البحث كما هو إلى useSearch. */
+    productsApi.mockResolvedValue({ active: [], archived: [] });
+    renderAtRoute(`/manage/products/new?name=${encodeURIComponent("كيكة شوكولاتة")}&unitPrice=15000`);
+    const nameField = await screen.findByTestId("manage-product-name");
+    expect((nameField as HTMLInputElement).value).toBe("كيكة شوكولاتة");
+    expect((screen.getByTestId("manage-product-price") as HTMLInputElement).value).toBe("15.000");
+    /* لا إنشاء تلقائي: التعبئة عرض فقط. */
+    expect(saveApi).not.toHaveBeenCalled();
   });
 });

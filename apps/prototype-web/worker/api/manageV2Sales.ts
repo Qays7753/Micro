@@ -63,6 +63,8 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
           plannedDeliveryOn: body.plannedDeliveryOn,
           ...(body.finalPriceFils === undefined ? {} : { finalPriceFils: body.finalPriceFils }),
           ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
+          /* ق2 (27/12/2026): العنوان الحر الاختياري. */
+          ...(body.title === undefined ? {} : { title: body.title }),
           ...(body.tracked === undefined ? {} : { tracked: body.tracked }),
           ...(body.note === undefined ? {} : { note: body.note }),
           ...(body.registeredOn === undefined ? {} : { registeredOn: body.registeredOn }),
@@ -299,6 +301,8 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
           projectId,
           saleId: body.saleId,
           ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
+          /* ق2 (27/12/2026): العنوان الحر — تحديث مباشر (R-17) بلا أثر مالي. */
+          ...(body.title === undefined ? {} : { title: body.title }),
           ...(body.note === undefined ? {} : { note: body.note }),
           ...(body.registeredOn === undefined ? {} : { registeredOn: body.registeredOn }),
           ...(body.tracked === undefined ? {} : { tracked: body.tracked }),

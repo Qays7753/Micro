@@ -146,6 +146,8 @@ export default function OpSalePage() {
   const [priceText, setPriceText] = useState<string>(reconMode ? reconAmountText : "");
   const [priceTouched, setPriceTouched] = useState(reconMode);
   const [customerName, setCustomerName] = useState("");
+  /* ق2 (27/12/2026): العنوان الحر الاختياري — نص مقصوص، والفراغ بلا عنوان. */
+  const [titleInput, setTitleInput] = useState("");
   /* C-05/R-14 (تدقيق H2): الأسماء السابقة — قراءة واحدة عند الفتح. */
   const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
   const [moneyChoice, setMoneyChoice] = useState<MoneyChoice>(reconMode ? "full" : "none");
@@ -209,6 +211,7 @@ export default function OpSalePage() {
         setPriceText(details.sale.finalPriceFils === null ? "" : jodInputText(details.sale.finalPriceFils));
         setPriceTouched(details.sale.finalPriceFils !== null);
         setCustomerName(details.sale.customerName ?? "");
+        setTitleInput(details.sale.title ?? "");
         setRegisteredText(details.sale.registeredOn);
         setNoteText(details.sale.note ?? "");
       }
@@ -251,13 +254,14 @@ export default function OpSalePage() {
     setMoneyChoice(!earlyIsFuture && earlyHasPrice ? "full" : "none");
   }, [mode, earlyIsFuture, moneyTouched, earlyHasPrice]);
 
-  /* §3.4: الافتراضي شغّال إذا التاريخ بعد اليوم — مفتاح التتبع يتبع
-   * تاريخ التسليم المخطط ما لم يلمسه المستخدم (كان ثابتًا على مطفأ
-   * فيتجاوز افتراض الخادم عند فتح «إظهار المزيد»). */
+  /* §3.4 (ق3 27/12/2026): الافتراضي شغّال إذا التاريخ اليوم فما فوق —
+   * مفتاح التتبع يتبع تاريخ التسليم المخطط ما لم يلمسه المستخدم (كان
+   * ثابتًا على مطفأ فيتجاوز افتراض الخادم عند فتح «إظهار المزيد»؛ صار
+   * يطابق قاعدة >= اليوم نفسها). */
   useEffect(() => {
     if (mode !== "new" || trackTouched) return;
-    setTrackToggle(earlyIsFuture);
-  }, [mode, trackTouched, earlyIsFuture]);
+    setTrackToggle(earlyIsFuture || plannedDate === today);
+  }, [mode, trackTouched, earlyIsFuture, plannedDate, today]);
 
   /* ── قراءة أرقام المسودة (السعر المقترح والربح وتكلفة كل بند). ── */
   const apiLines = useMemo(() => apiLinesOf(lines), [lines]);
@@ -359,27 +363,16 @@ export default function OpSalePage() {
       setFieldError(apiLines === null ? t("E-QTY") : t("E-NO-LINES"));
       return;
     }
-    /* إجباريات قبل الإرسال (الخادم يعيد التحقق من كل شيء). */
-    if (isFuture && customerName.trim().length === 0) {
-      setFieldError(t("E-NAME-REQUIRED"));
-      return;
-    }
+    /* إجباريات قبل الإرسال (الخادم يعيد التحقق من كل شيء).
+     * ق1 (27/12/2026): الاسم اختياري دائماً — زال منع E-NAME-REQUIRED
+     * للطلب المستقبلي وE-NAME-REQUIRED-FOR-DEBT للتسليم بلا اسم مع بقاء
+     * مبلغ؛ الدين بلا اسم يظهر «بدون اسم». */
     if (deliver && !hasPrice) {
       setFieldError(t("E-PRICE-REQUIRED"));
       return;
     }
     if (moneyChoice === "part" && (partText.length === 0 || parseJodInputToFils(partText) === null)) {
       setFieldError(t("E-AMOUNT"));
-      return;
-    }
-    if (
-      mode !== "edit" &&
-      !isFuture &&
-      customerName.trim().length === 0 &&
-      moneyChoice !== "full" &&
-      (deliver || moneyChoice === "part")
-    ) {
-      setFieldError(t("E-NAME-REQUIRED-FOR-DEBT"));
       return;
     }
     /* M5.9 (P-71 من P-60): تحصيل فوري جزئي على خط البقية الجديد (خط
@@ -432,6 +425,8 @@ export default function OpSalePage() {
         await updateSaleFields({
           saleId: editSaleId,
           customerName: customerName.trim().length === 0 ? null : customerName.trim(),
+          /* ق2: العنوان دائم الإرسال في التعديل — والفراغ يمسحه (R-17). */
+          title: titleInput.trim().length === 0 ? null : titleInput.trim(),
           ...(registeredText.length === 0 ? {} : { registeredOn: registeredText }),
           note: noteText.trim().length === 0 ? null : noteText.trim(),
           ...(editLocked
@@ -450,14 +445,17 @@ export default function OpSalePage() {
 
       /* #28 (المرحلة 2-أ): الإرسال حسب القيمة المكتوبة لا حسب showMore —
        * إغلاق «المزيد» بعد الكتابة لا يرمي ما كُتب؛ وtracked يُرسل إذا لمس
-       * المستخدم المفتاح (trackTouched) لا بمجرد فتح اللوحة. */
+       * المستخدم المفتاح (trackTouched) لا بمجرد فتح اللوحة.
+       * ق3 (27/12/2026): «حفظ وتم التسليم» يرسل tracked: false ما لم
+       * يختر المستخدم غير ذلك — البيع الفوري المسلَّم لا يدخل «الطلبات». */
       const created = await createSale({
         requestId: requestIds.current.sale,
         lines: apiLines,
         plannedDeliveryOn: plannedDate,
         ...(hasPrice ? { finalPriceFils: effectivePriceFils ?? undefined } : {}),
         ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
-        ...(trackTouched ? { tracked: trackToggle } : {}),
+        ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
+        ...(trackTouched ? { tracked: trackToggle } : deliver ? { tracked: false } : {}),
         ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
         ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
       });
@@ -825,9 +823,10 @@ export default function OpSalePage() {
           )}
         </div>
 
-        {/* 5. اسم العميل (C-05) — ظاهر وإجباري للطلب؛ مخفي تحت «إظهار المزيد» للبيع
-         * المباشر؛ وفي وضع التعديل ظاهر دائمًا (P-60 وضع التعديل: «اسم العميل»
-         * متاح قبل التسليم وبعده — تحديث R-17 بلا أثر مالي). */}
+        {/* 5. اسم العميل (C-05) — ظاهر للطلب (اقتراح لا إجبار — ق1
+         * 27/12/2026)؛ مخفي تحت «إظهار المزيد» للبيع المباشر؛ وفي وضع
+         * التعديل ظاهر دائمًا (P-60 وضع التعديل: «اسم العميل» متاح قبل
+         * التسليم وبعده — تحديث R-17 بلا أثر مالي). */}
         {mode === "edit" || isFuture || showMore || moneyChoice !== "full" ? (
           <NameField
             label={t("f.customer")}
@@ -948,6 +947,19 @@ export default function OpSalePage() {
                     testId="manage-sale-registered"
                   />
                 )}
+                <div className="micro-manage-field">
+                  <label className="micro-manage-field__label" htmlFor="manage-sale-title">
+                    {t("f.title")}
+                  </label>
+                  <input
+                    id="manage-sale-title"
+                    data-testid="manage-sale-title"
+                    type="text"
+                    value={titleInput}
+                    onChange={event => setTitleInput(event.target.value)}
+                    className="micro-manage-field__input"
+                  />
+                </div>
                 <div className="micro-manage-field">
                   <label className="micro-manage-field__label" htmlFor="manage-sale-note">
                     {t("f.note")}

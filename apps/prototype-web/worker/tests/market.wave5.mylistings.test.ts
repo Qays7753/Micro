@@ -450,17 +450,18 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     const trRow = await listingRow("lst_w5_tr_hidden");
     expect(trRow.status).toBe("published");
     expect(Number(trRow.published_at)).toBeGreaterThan(NOW - 60_000);
-    /* غير الموثوق: من needs_confirm → pending (بلا تاريخ نشر). */
+    /* سوق-69 (أمر باقي السوق 27/12/2026): «أعد النشر» للـhidden وحده —
+     * needs_confirm ظاهر وإعادة نشره تسحبه للمراجعة؛ فعله «أكّد التوفر». */
     const untrusted = await apiPost(
       worker,
       vendorCookie,
       "/api/market/v2/vendor/listings/lst_w5_nc2/republish",
       {},
     );
-    expect(untrusted.status).toBe(200);
+    expect(untrusted.status).toBe(400);
     const nc2Row = await listingRow("lst_w5_nc2");
-    expect(nc2Row.status).toBe("pending");
-    expect(nc2Row.published_at).toBeNull();
+    expect(nc2Row.status).toBe("needs_confirm");
+    expect(nc2Row.published_at).not.toBeNull();
     /* الحد: إعادة إخفاء الإعلان ثم الحد 1 — إعادة تنشيط المخفي تُمنع 409. */
     const db = await rawDb(worker);
     await db.prepare("UPDATE mk_listing SET status = 'hidden' WHERE id = 'lst_w5_tr_hidden'").run();
@@ -768,6 +769,106 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     expect(unknownOption.status).toBe(400);
     /* من needs_confirm: التحديث السريع تأكيد — الحالة تصير published. */
     expect((await listingRow("lst_w5_opts")).status).toBe("published");
+  });
+
+  it("سوق-70 (أمر المتابعة): الإدارة توقف الإعلان بين القراءة والكتابة — لا يتغير سعر ولا شريحة ولا خيار ولا نسخة معدلة", async () => {
+    const db = await rawDb(worker);
+    /* بذرة نسخة معدلة تنتظر — لتُختبر كتابتها أيضاً في السباق. */
+    await db
+      .prepare(
+        "UPDATE mk_listing SET revision_status = 'pending', revision_copy = ? WHERE id = 'lst_w5_tiered'",
+      )
+      .bind(
+        JSON.stringify({
+          price: "9.000",
+          min_qty: "4.000",
+          multiplier: 1,
+          availability: "available",
+          tiers: [],
+          options: [],
+        }),
+      )
+      .run();
+    const optionRows = (
+      await db
+        .prepare("SELECT id FROM mk_listing_option WHERE listing_id = 'lst_w5_tiered' ORDER BY sort")
+        .all<{ id: string }>()
+    ).results;
+    const before = await db
+      .prepare(
+        "SELECT price::text AS price, min_qty::text AS min_qty, multiplier::text AS multiplier, " +
+          "availability, revision_copy::text AS revision_copy FROM mk_listing WHERE id = 'lst_w5_tiered'",
+      )
+      .first<Record<string, unknown>>();
+    const beforeTiers = (
+      await db
+        .prepare(
+          "SELECT from_qty::text AS f, unit_price::text AS u FROM mk_listing_tier WHERE listing_id = 'lst_w5_tiered' ORDER BY sort",
+        )
+        .all<{ f: string; u: string }>()
+    ).results;
+    const beforeOptions = (
+      await db
+        .prepare(
+          "SELECT price::text AS p, min_qty::text AS m, availability FROM mk_listing_option WHERE listing_id = 'lst_w5_tiered' ORDER BY sort",
+        )
+        .all<{ p: string; m: string; availability: string }>()
+    ).results;
+    /* الإدارة توقفه في اللحظة نفسها — بعد قراءة العميل وقبل كتابته. */
+    await db.prepare("UPDATE mk_listing SET status = 'admin_suspended' WHERE id = 'lst_w5_tiered'").run();
+    const failed = await apiPost(
+      worker,
+      vendorCookie,
+      "/api/market/v2/vendor/listings/lst_w5_tiered/quick-update",
+      {
+        price: "77.000",
+        minQty: "9",
+        multiplier: "3",
+        availability: "out_of_stock",
+        tiers: [
+          { fromQty: "9", unitPrice: "7.700" },
+          { fromQty: "90", unitPrice: "5.500" },
+        ],
+        options: optionRows.map(row => ({
+          id: row.id,
+          price: "66.000",
+          minQty: "8",
+          availability: "on_order",
+        })),
+      },
+    );
+    expect(failed.status).toBe(409);
+    /* رسالة الإيقاف الخاصة أدق من سباق الحالة العام — المورد يرى سبب المنع. */
+    expect(await (await failed.json()).error?.code).toBe("listing_admin_suspended");
+    /* لا شيء تغيّر: الإعلان والشرائح والخيارات والنسخة المعدلة كلها كما كانت. */
+    const after = await db
+      .prepare(
+        "SELECT price::text AS price, min_qty::text AS min_qty, multiplier::text AS multiplier, " +
+          "availability, status, revision_copy::text AS revision_copy FROM mk_listing WHERE id = 'lst_w5_tiered'",
+      )
+      .first<Record<string, unknown>>();
+    expect(after!.price).toBe(before!.price);
+    expect(after!.min_qty).toBe(before!.min_qty);
+    expect(after!.multiplier).toBe(before!.multiplier);
+    expect(after!.availability).toBe(before!.availability);
+    expect(after!.status).toBe("admin_suspended");
+    expect(after!.revision_copy).toBe(before!.revision_copy);
+    const afterTiers = (
+      await db
+        .prepare(
+          "SELECT from_qty::text AS f, unit_price::text AS u FROM mk_listing_tier WHERE listing_id = 'lst_w5_tiered' ORDER BY sort",
+        )
+        .all<{ f: string; u: string }>()
+    ).results;
+    expect(afterTiers).toEqual(beforeTiers);
+    const afterOptions = (
+      await db
+        .prepare(
+          "SELECT price::text AS p, min_qty::text AS m, availability FROM mk_listing_option WHERE listing_id = 'lst_w5_tiered' ORDER BY sort",
+        )
+        .all<{ p: string; m: string; availability: string }>()
+    ).results;
+    expect(afterOptions).toEqual(beforeOptions);
   });
 
   it("الحداثة §17.2: 25 و30 و55 و60 — idempotent ولا إعادة إظهار تلقائي", async () => {

@@ -25,7 +25,7 @@ import { parseBrowseFilters } from "./marketBrowseV2.ts";
 import { browseFacets } from "../domain/marketFacets.ts";
 import { MarketLocationValidationError, getMyLocation, putMyLocation } from "../domain/marketLocation.ts";
 
-const FACETS_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
+const FACETS_CACHE_HEADERS: Record<string, string> = { "cache-control": "public, max-age=60" };
 
 function db(ctx: RouteContext) {
   return ctx.env.DB;

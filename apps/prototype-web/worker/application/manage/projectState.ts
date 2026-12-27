@@ -82,15 +82,26 @@ export interface ProjectRenameResult {
   name: string;
 }
 
-/** تعديل اسم المشروع (R-17 — تحديث مباشر بلا أثر مالي). */
+/** تعديل اسم المشروع (R-17 — تحديث مباشر بلا أثر مالي). M-06 (أمر
+ * 27/12/2026): الاسم مصدره network_project — تغييره من مانج يحدّث
+ * الجدولين معًا في معاملة واحدة (project + network_project الموصول)،
+ * فالاسم واحد في المكانين وفي الحساب. */
 export async function renameProject(
   sql: postgres.Sql,
   input: { projectId: string; name: string },
 ): Promise<ProjectRenameResult> {
-  const updated = (await sql`
-    UPDATE project SET name = ${input.name} WHERE id = ${input.projectId}
-    RETURNING id, name`) as Array<{ id: string; name: string }>;
-  if (updated.length === 0) {
+  const now = Date.now();
+  const updated = await sql.begin(async tx => {
+    const rows = (await tx`
+      UPDATE project SET name = ${input.name} WHERE id = ${input.projectId}
+      RETURNING id, name`) as Array<{ id: string; name: string }>;
+    if (rows.length === 0) return null;
+    await tx`
+      UPDATE network_project SET name = ${input.name}, updated_at = ${now}
+      WHERE manage_project_id = ${input.projectId}`;
+    return rows;
+  });
+  if (updated === null || updated.length === 0) {
     throw new ProjectNotFound();
   }
   return { projectId: String(updated[0]!.id), name: String(updated[0]!.name) };

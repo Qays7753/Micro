@@ -200,6 +200,24 @@ const MK_STRING_KEYS_BASE = [
   "mk.load.error_hint", // «تحقق من الاتصال ثم أعد المحاولة.»
   "mk.load.retry", // «أعد المحاولة»
   "mk.load.more_error", // «تعذّر تحميل المزيد.»
+  "mk.save.error", // «تعذّر الحفظ. حاول مرة أخرى.» — سوق-34
+  "mk.cat.missing", // «هذا القسم غير متاح.» — سوق-51
+  "mk.f.name.properties", // «الخصائص» — سوق-46
+  "mk.empty.remove_one", // 'أزل "{الفلتر}" لترى إعلاناً واحداً' — سوق-46
+  "mk.empty.remove_two", // 'أزل "{الفلتر}" لترى إعلانين' — سوق-46
+  "mk.empty.remove_few", // 'أزل "{الفلتر}" لترى {N} إعلانات' — سوق-46
+  "mk.empty.remove_many", // 'أزل "{الفلتر}" لترى {N} إعلاناً' — سوق-46
+  "mk.card.own", // «إعلانك» — سوق-50
+  "mk.home.recently_viewed", // «شاهدتها مؤخراً» — سوق-47
+  "mk.d.all_cities", // «كل المدن» — سوق-59
+  "mk.count.city_other_one", // «ومدينة أخرى» — سوق-61
+  "mk.count.city_other_two", // «ومدينتين أخريين» — سوق-61
+  "mk.count.city_other_few", // «و{N} مدن أخرى» — سوق-61
+  "mk.count.city_other_many", // «و{N} مدينة أخرى» — سوق-61
+  "mk.ed.option_name_duplicate", // «هذا الاسم مستعمل في خيار آخر.» — سوق-64
+  "mk.ed.option_price_invalid", // «سعر غير صالح: أكبر من صفر وحتى 3 منازل.» — سوق-64
+  "mk.ed.option_min_qty_invalid", // «أقل طلب أكبر من صفر.» — سوق-64
+  "mk.ed.s3.name_reverifies", // «تغيير الاسم يعيد التوثيق إلى المراجعة.» — سوق-65
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin", // «الدخول عبر Google»
   // ─── قارئ الشاشة: أسماء المجموعات ───
