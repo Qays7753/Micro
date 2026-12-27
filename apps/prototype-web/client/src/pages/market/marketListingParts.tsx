@@ -176,7 +176,7 @@ export function PropertiesSection({ detail }: { detail: ListingDetailDto }) {
 }
 
 /** بطاقة مصغرة للمشابهة (120 — 2.3.1). */
-function MiniCard({ listing }: { listing: BrowseListingCardDto }) {
+export function MiniCard({ listing }: { listing: BrowseListingCardDto }) {
   return (
     <article className="market-mini">
       <span className="market-mini__media">

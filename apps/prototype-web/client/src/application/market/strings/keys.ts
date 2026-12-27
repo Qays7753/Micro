@@ -208,6 +208,7 @@ const MK_STRING_KEYS_BASE = [
   "mk.empty.remove_few", // 'أزل "{الفلتر}" لترى {N} إعلانات' — سوق-46
   "mk.empty.remove_many", // 'أزل "{الفلتر}" لترى {N} إعلاناً' — سوق-46
   "mk.card.own", // «إعلانك» — سوق-50
+  "mk.home.recently_viewed", // «شاهدتها مؤخراً» — سوق-47
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin", // «الدخول عبر Google»
   // ─── قارئ الشاشة: أسماء المجموعات ───

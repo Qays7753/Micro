@@ -196,6 +196,7 @@ export type { MetaLine, MyListingsAction } from "./marketMyListingsView";
  * 2): خدمات الخطوة 1 (المحفوظة والتنبيهات والتوثيق والدعوة) ومشتقات عرض
  * التنبيهات النقية (التجميع والنصوص الحرفية من الجزء 9). */
 export { fetchSavedListings, removeSavedListing, setSavedListingState } from "./marketSaved";
+export { listRecentlyViewed, rememberViewedListing } from "./marketRecentViewed";
 export {
   applyServerSaved,
   hydrateSavedCards,

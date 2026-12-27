@@ -25,7 +25,12 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
-import { applyServerSaved, unitFormsFor, useSavedListings } from "@/application/market";
+import {
+  applyServerSaved,
+  rememberViewedListing,
+  unitFormsFor,
+  useSavedListings,
+} from "@/application/market";
 import { ApiError } from "@/application/network";
 import { shareListingText } from "./marketMyListingsParts";
 import { t, tf } from "@/application/market/strings";
@@ -186,7 +191,12 @@ export default function MarketListing() {
           );
     loadDetail
       .then(result => {
-        if (alive) setState({ kind: "ready", ...result });
+        if (alive) {
+          setState({ kind: "ready", ...result });
+          /* سوق-47: فتح ناجح لشاشة المواصفة — المعرف يُحفظ على الجهاز
+           * لقسم «شاهدتها مؤخراً» في الرئيسية. */
+          rememberViewedListing(id);
+        }
       })
       .catch(cause => {
         /* سوق-35: 404/410 وحدهما «لم يعد متاحاً» — 500 والانقطاع

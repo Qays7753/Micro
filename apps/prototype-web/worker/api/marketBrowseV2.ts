@@ -140,6 +140,7 @@ function postedWithinParam(ctx: RouteContext): BrowseFilters["postedWithin"] {
 export function parseBrowseFilters(ctx: RouteContext): BrowseFilters {
   return {
     q: searchParam(ctx),
+    ids: idListParam(ctx),
     categoryId: optionalIntParam(ctx, "categoryId"),
     subcategoryId: optionalIntParam(ctx, "subcategoryId"),
     categoryIds: intListParam(ctx, "categoryIds"),
@@ -232,6 +233,21 @@ async function resolveMyLocation(ctx: RouteContext): Promise<BrowseMyLocation | 
     return getMyLocation(db(ctx), auth.identityId);
   }
   return null;
+}
+
+/** معاملات ids (سوق-47): حتى 10 معرفات نصية — أكثر → 400 بالحقل. */
+function idListParam(ctx: RouteContext): string[] | null {
+  const raw = ctx.url.searchParams.get("ids");
+  if (raw === null) return null;
+  const parts = raw
+    .split(",")
+    .map(part => part.trim())
+    .filter(part => part !== "");
+  if (parts.length === 0) return null;
+  if (parts.length > 10) {
+    throw new HttpError(400, "bad_request", { field: "ids" });
+  }
+  return parts;
 }
 
 /** GET /api/market/v2/listings — شبكة الإعلانات العامة (M-03/M-04/M-16). */

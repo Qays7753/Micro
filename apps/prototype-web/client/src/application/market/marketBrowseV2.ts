@@ -96,6 +96,8 @@ export interface BrowseListingsParams {
   propertyValueIds?: number[] | null;
   verifiedOnly?: boolean;
   madeInJordan?: boolean;
+  /** سوق-47: معرفات «شاهدتها مؤخراً» (حتى 10). */
+  ids?: string[] | null;
   q?: string | null;
   sort?: MarketSortParam | null;
   /** «منطقتي» للزائر من الرابط (للمسجل يحسمه الخادم) — لترتيب الأقرب. */
@@ -118,6 +120,7 @@ function appendList(
 /** يبني نص الاستعلام من معاملات الشبكة كاملة — نفس مفاتيح نقاط الخادم. */
 function listingsQuery(params: BrowseListingsParams): string {
   const search = new URLSearchParams();
+  if (params.ids != null && params.ids.length > 0) search.set("ids", params.ids.join(","));
   if (params.categoryId != null) search.set("categoryId", String(params.categoryId));
   if (params.subcategoryId != null) search.set("subcategoryId", String(params.subcategoryId));
   appendList(search, "categoryIds", params.categoryIds);

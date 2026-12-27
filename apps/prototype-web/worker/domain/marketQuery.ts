@@ -73,6 +73,8 @@ export interface BrowseListingCard {
 /** الفلاتر المطبقة (§10.3) — القيم مُتحقَّقة في طبقة API قبل الوصول هنا. */
 export interface BrowseFilters {
   /** البحث الخام (§10.1) — يُطبَّع هنا (خلدا/خلدة تجد؛ khalda لا تعمل بعد — MK-06). */
+  /** سوق-47: معرفات «شاهدتها مؤخراً» (حتى 10) — تمر على شرط الظهور نفسه. */
+  ids: string[] | null;
   q: string | null;
   /** القسم الواحد (M-03 من المسار، أو سياق بحث داخل قسم) — بعد «الأقسام». */
   categoryId: number | null;
@@ -102,6 +104,8 @@ export interface BrowseFilters {
 
 export const EMPTY_FILTERS: BrowseFilters = {
   q: null,
+  /* سوق-47: معرفات «شاهدتها مؤخراً» من الجهاز (حتى 10). */
+  ids: null,
   /* سوق-30: بلا مورد افتراضياً. */
   vendorId: null,
   categoryId: null,
@@ -480,6 +484,9 @@ async function filterConditions(
         intList(group),
       );
     }
+  }
+  if (filters.ids !== null && filters.ids.length > 0) {
+    add("l.id = ANY(?)", filters.ids);
   }
   if (exclude !== "verified" && filters.verifiedOnly) {
     add("v.verified_status = 'verified'");

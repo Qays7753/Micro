@@ -33,11 +33,13 @@ import {
   type BrowseListingCardDto,
   type MarketCityDto,
   fetchMarketNotifications,
+  listRecentlyViewed,
 } from "@/application/market";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { MARKET_ICONS } from "@/components/market";
 import { LimitDuplicateSheet } from "@/components/market/EditorSheets";
 import { SavedTileGate } from "./marketHomeWave6";
+import { MiniCard } from "./marketListingParts";
 
 import {
   ListingGrid,
@@ -189,6 +191,36 @@ export default function MarketHome() {
    * إجراء» — من قراءة الجرس الواحدة (§19.1)؛ والبلاطة/الجرس/الدخول
    * في marketHomeWave6.tsx (فصل راتشة الحجم). */
   const [mineCount, setMineCount] = useState<number | null>(null);
+  /* سوق-47: «شاهدتها مؤخراً» — معرفات من الجهاز، وبياناتها تُجلب عند
+   * العرض، وتُخفى غير المتاحة (شرط الظهور نفسه في الخادم)، وفشل الطلب
+   * يخفي القسم لا الرئيسية. */
+  const [viewedIds] = useState<string[]>(() => listRecentlyViewed());
+  const [viewedItems, setViewedItems] = useState<BrowseListingCardDto[] | null>(null);
+  useEffect(() => {
+    if (viewedIds.length === 0) {
+      setViewedItems(null);
+      return;
+    }
+    let alive = true;
+    browseV2Listings({ ids: viewedIds, limit: 20 })
+      .then(result => {
+        if (!alive) return;
+        /* الترتيب ترتيب المشاهدة (الجهاز) لا ترتيب الخادم — الأحدث أولاً. */
+        const byId = new Map(result.items.map(item => [item.id, item]));
+        setViewedItems(
+          viewedIds
+            .map(id => byId.get(id) ?? null)
+            .filter((item): item is BrowseListingCardDto => item !== null),
+        );
+      })
+      .catch(() => {
+        if (alive) setViewedItems(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [viewedIds]);
+
   /* سوق-50: جرس الشريط العام وحده — التنبيهات تُقرأ هنا لشارة «تحتاج
    * إجراء» على بلاطة «إعلاناتي» بلا جرس ثانٍ. */
   useEffect(() => {
@@ -366,6 +398,25 @@ export default function MarketHome() {
             onOpenCategory={tile => navigate(`/market/category/${tile.id}`)}
             onOpenAllCategories={() => navigate("/market/categories")}
           />
+          {viewedItems !== null && viewedItems.length > 0 ? (
+            <section className="market-home__viewed" data-testid="market-home-viewed">
+              <div className="market-section-head">
+                <h2>{t("mk.home.recently_viewed")}</h2>
+              </div>
+              <div className="market-detail__similar">
+                {viewedItems.map(listing => (
+                  <button
+                    type="button"
+                    key={listing.id}
+                    className="market-mini__press"
+                    onClick={() => navigate(`/market/listing/${listing.id}`)}
+                  >
+                    <MiniCard listing={listing} />
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
           <div className="market-section-head">
             <h2>{t("mk.s.latest")}</h2>
             <Button action="quiet" onClick={() => navigate("/market/search?scope=latest")}>
