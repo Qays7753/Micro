@@ -157,7 +157,15 @@ describe("الموجة 6 — الخطوة 1: notifyReportResult وnotifyVendorFi
     expect(notificationTargetPath("market_report_result", {}, "lst_w6_r")).toBe("/market/listing/lst_w6_r");
     expect(notificationTargetPath("market_report_result", {}, null)).toBe("/market");
     expect(notificationTargetPath("attention_promotion", {}, null)).toBe("/market/vendor");
-    expect(notificationTargetPath("vendor_file_decision", {}, null)).toBe("/market/vendor");
+    /* سوق-76 (أمر phase4-final): الخادم مثل العميل والدفع — القبول الورقة
+     * نفسها، وغيره (رفض/مجهول) مع طلب التوثيق من جديد. */
+    expect(notificationTargetPath("vendor_file_decision", { decision: "verified" }, null)).toBe(
+      "/market/vendor",
+    );
+    expect(notificationTargetPath("vendor_file_decision", { decision: "rejected" }, null)).toBe(
+      "/market/vendor?verify=1",
+    );
+    expect(notificationTargetPath("vendor_file_decision", {}, null)).toBe("/market/vendor?verify=1");
     expect(notificationTargetPath("listing_expired", {}, "lst_w6_r")).toBe("/market/vendor?tab=action");
     expect(notificationTargetPath("listing_freshness_reminder", { stage: "day25" }, "lst_w6_r")).toBe(
       "/market/vendor?tab=published",

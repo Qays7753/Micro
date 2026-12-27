@@ -61,7 +61,12 @@ export function notificationTargetPath(
     }
     case "listing_expired":
       return "/market/vendor?tab=action";
-    case "vendor_file_decision":
+    case "vendor_file_decision": {
+      /* سوق-76 (أمر phase4-final): الخادم مثل العميل والدفع — القبول يفتح
+       * الورقة، وغيره يفتحها مع طلب التوثيق من جديد. */
+      const decision = typeof params?.decision === "string" ? params.decision : "";
+      return decision === "verified" ? "/market/vendor" : "/market/vendor?verify=1";
+    }
     case "attention_promotion":
       /* S-04 ورقة تُفتح من S-01 — الوجهة الصفحة نفسها. */
       return "/market/vendor";
