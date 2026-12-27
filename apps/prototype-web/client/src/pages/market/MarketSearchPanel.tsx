@@ -81,7 +81,9 @@ export default function MarketSearchPanel() {
       const search = new URLSearchParams();
       search.set("q", query);
       if (scope === "category" && contextCategoryId !== null) {
-        search.set("category", String(contextCategoryId));
+        /* سوق-42: مخطط معاملات الفلاتر نفسه (cat/sub) — «category» لم يكن
+         * يقرأه أحد فكان السياق يضيع قبل الوصول إلى النتائج. */
+        search.set("cat", String(contextCategoryId));
         if (contextSubId !== null) search.set("sub", String(contextSubId));
       }
       navigate(`/market/search?${search.toString()}`);
@@ -111,7 +113,11 @@ export default function MarketSearchPanel() {
           type="button"
           className="market-screen-head__back"
           onClick={() =>
-            navigate(contextCategoryId !== null ? `/market/category/${contextCategoryId}` : "/market")
+            navigate(
+              contextCategoryId !== null
+                ? `/market/category/${contextCategoryId}${contextSubId !== null ? `?sub=${contextSubId}` : ""}`
+                : "/market",
+            )
           }
           aria-label={t("mk.search.back")}
         >

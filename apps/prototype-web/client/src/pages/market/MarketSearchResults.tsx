@@ -114,6 +114,9 @@ export default function MarketSearchResults() {
     () => ({
       q: query === "" ? null : query,
       categoryIds: filters.categoryIds.length > 0 ? filters.categoryIds : null,
+      /* سوق-42: الفرع المختار من سياق البحث يُرسل فعلاً — كان يُقرأ من
+       * الرابط ولا يصل الخادم فتعود نتائج السوق كله. */
+      subcategoryId: filters.subcategoryId,
       cityIds: filters.cityIds.length > 0 ? filters.cityIds : null,
       areaIds: filters.areaIds.length > 0 ? filters.areaIds : null,
       deliverCityIds: filters.deliverCityIds.length > 0 ? filters.deliverCityIds : null,
@@ -234,7 +237,15 @@ export default function MarketSearchResults() {
         <button
           type="button"
           className="market-screen-head__back"
-          onClick={() => navigate(scope === "latest" ? "/market" : "/market/search/panel")}
+          onClick={() => {
+            /* سوق-42: الرجوع من بحث داخل قسم يعيد القسم بفرعه المختار. */
+            if (scope !== "latest" && filters.categoryIds.length === 1) {
+              const subSuffix = filters.subcategoryId !== null ? `?sub=${filters.subcategoryId}` : "";
+              navigate(`/market/category/${filters.categoryIds[0]}${subSuffix}`);
+              return;
+            }
+            navigate(scope === "latest" ? "/market" : "/market/search/panel");
+          }}
           aria-label={t("mk.nav.back")}
         >
           <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -248,7 +259,15 @@ export default function MarketSearchResults() {
           <button
             type="button"
             className="market-search-line__clear"
-            onClick={() => navigate("/market/search?scope=latest")}
+            onClick={() => {
+              /* سوق-42: «✕» يمسح النص المكتوب وحده — الفلاتر المعتمدة
+               * (والقسم وفرعه) تبقى كما هي في الرابط. */
+              const target = new URLSearchParams();
+              if (scope === "latest") target.set("scope", "latest");
+              writeMarketFilters(target, filters);
+              const search = target.toString();
+              navigate(`/market/search${search === "" ? "" : `?${search}`}`);
+            }}
             aria-label={t("mk.search.clear")}
           >
             <X size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -261,13 +280,20 @@ export default function MarketSearchResults() {
           <span>{tf("mk.results.in_category_only", { القسم: categoryName })}</span>
           <Button
             action="quiet"
-            onClick={() =>
-              navigate(
-                query === ""
-                  ? "/market/search?scope=latest"
-                  : `/market/search?q=${encodeURIComponent(query)}`,
-              )
-            }
+            onClick={() => {
+              /* سوق-42: الفلاتر العامة (الموقع والتوصيل والدفع) تبقى —
+               * فلاتر القسم وحدها تزول: القسم والفرع وقيم الخصائص. */
+              const target = new URLSearchParams();
+              if (query !== "") target.set("q", query);
+              writeMarketFilters(target, {
+                ...filters,
+                categoryIds: [],
+                subcategoryId: null,
+                propertyValueIds: [],
+              });
+              const search = target.toString();
+              navigate(`/market/search${search === "" ? "" : `?${search}`}`);
+            }}
           >
             {t("mk.results.search_all_market")}
           </Button>
