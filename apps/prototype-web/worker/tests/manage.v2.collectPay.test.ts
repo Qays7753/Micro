@@ -4,8 +4,9 @@
  * T13, T22 numbers, T23 mechanism, T27, T36, T51, T55): collection and
  * payment with allocation by name, oldest-first, the «يبقى مستحقاً» choice,
  * the prior-balance options («مستحق سابق» / «التزام سابق») and every
- * rejection the spec names (E-OVERPAY, E-NO-OPEN-BALANCE,
- * E-NAME-REQUIRED-FOR-DEBT).
+ * rejection the spec names (E-OVERPAY, E-NO-OPEN-BALANCE). ق1 27/12/2026:
+ * E-NAME-REQUIRED-FOR-DEBT was removed by the owner's decision (T6 below now
+ * pins the ACCEPTED partial collection on an unnamed sale).
  *
  * Tests-first: this file was written before the operations existed and fails
  * with "Cannot find module … operations/collect.js".
@@ -42,6 +43,7 @@ import {
   setupProject,
 } from "./manage.v2.helpers.ts";
 import { planCollect, type CollectInput } from "../../../../src/domain/manage/operations/collect.js";
+import { computeManageFigures } from "../application/manage/readModel.js";
 import { planPay, type PayInput } from "../../../../src/domain/manage/operations/pay.js";
 import type { SetupBoxSlot } from "../../../../src/domain/manage/operations/setup.js";
 import type { OperationPlan } from "../../../../src/domain/manage/operations/support.js";
@@ -619,10 +621,10 @@ describe("M2.8 T23 mechanism — collect 55 on a 50 sale remainder", () => {
   });
 });
 
-/* ── 5. T6: the unnamed same-day sale must be collected in full ─────────── */
+/* ── 5. T6 (ق1 27/12/2026): the unnamed sale's partial collection saves ── */
 
 describe("M2.8 T6 — same-day sale 30 without a name; collect 20", () => {
-  it("is rejected with E-NAME-REQUIRED-FOR-DEBT and nothing persists", async () => {
+  it("is accepted (ق1: E-NAME-REQUIRED-FOR-DEBT removed); the 10 rest stays open as «بدون اسم»", async () => {
     const ctx = await newProject();
     const seeded = await withSql(sql =>
       seedDeliveredSale(sql, ctx.projectId, {
@@ -632,25 +634,55 @@ describe("M2.8 T6 — same-day sale 30 without a name; collect 20", () => {
         priceFils: 30_000,
       }),
     );
-    await expectRejected(
-      ctx,
-      id => collectPlan(ctx, id, { box: "cash", amountFils: 20_000, balanceLineId: seeded.lineId }),
-      /E-NAME-REQUIRED-FOR-DEBT/,
-    );
-    // The write_off choice does not bypass the name requirement either.
-    await expectRejected(
-      ctx,
-      id =>
-        collectPlan(ctx, id, {
-          box: "cash",
-          amountFils: 20_000,
-          balanceLineId: seeded.lineId,
-          shortfall: "write_off",
-        }),
-      /E-NAME-REQUIRED-FOR-DEBT/,
+    /* ق1 (27/12/2026): كان التحصيل الجزئي على طلب بلا اسم يُرفض بـ
+     * E-NAME-REQUIRED-FOR-DEBT (ولا جواب شطب يس bypass المنع) — أمر
+     * المالك أزال المنع فالجزء يُحفظ والباقي يبقى ديناً «بدون اسم». */
+    const result = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          collectPlan(ctx, `req-${suffix()}`, {
+            box: "cash",
+            amountFils: 20_000,
+            balanceLineId: seeded.lineId,
+          }),
+        ),
+      ),
+      "applied",
     );
     await withSql(async sql => {
-      expect(await persistedWriteCount(sql, ctx.projectId)).toBe(0);
+      expect(result.entryIds).toHaveLength(1);
+      const figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
+      const openLine = figures.balanceLines.find(l => l.id === seeded.lineId)!;
+      expect(openLine.counterpartyName).toBeNull();
+      expect(openLine.outstandingFils).toBe(10_000);
+      assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
+    });
+    // The write_off choice now works too (Q17 writes the 10 rest off).
+    const seeded2 = await withSql(sql =>
+      seedDeliveredSale(sql, ctx.projectId, {
+        customerName: null,
+        registeredOn: AMMAN_TODAY,
+        deliveredOn: AMMAN_TODAY,
+        priceFils: 30_000,
+      }),
+    );
+    const writeOff = resultOf(
+      await withSql(sql =>
+        runPlan(sql, () =>
+          collectPlan(ctx, `req-${suffix()}`, {
+            box: "cash",
+            amountFils: 20_000,
+            balanceLineId: seeded2.lineId,
+            shortfall: "write_off",
+          }),
+        ),
+      ),
+      "applied",
+    );
+    expect(writeOff.entryIds.length).toBeGreaterThanOrEqual(2); // Q6 + Q17
+    await withSql(async sql => {
+      const figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
+      expect(figures.balanceLines.find(l => l.id === seeded2.lineId)?.outstandingFils).toBe(0);
       assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
     });
   });

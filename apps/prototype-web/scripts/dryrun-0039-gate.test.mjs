@@ -3,8 +3,9 @@
  * يُظهر آخر ترحيل وحده ناقصًا — قاعدة PostgreSQL محلية تُرحَّل بالأداة
  * الحقيقية إلى ما قبل الأخير (مجلد مؤقت بلا الأخير)، ثم الأداة الحقيقية
  * بوضع التجربة بالمجلد الكامل تطبعه وحده (قراءة فقط). كانت البوابة على
- * 0039 (أمر ما قبل الإطلاق) وتتبع آخر ترحيل مع كل إضافة: 0049 الآن (د5 أمر
- * phase3-general — 27/12/2026؛ وكانت 0048 لصورتي المشروع والشخص د4 — 27/12/2026). التطبيق الحقيقي على Neon بيد
+ * 0039 (أمر ما قبل الإطلاق) وتتبع آخر ترحيل مع كل إضافة: 0052 الآن (د5 أمر
+ * phase3-general — 27/12/2026؛ وكانت 0049 لصورتي المشروع والشخص د4 — 27/12/2026). التطبيق الحقيقي على Neon بيد
+ * المالك وحده (دمج التمويل: 0050_sale_title.sql دخل — 52 ملفاً آخرها 0052).
  * المالك وحده (MICRO_DB_URL سرّ لا يُخزن في المستودع — §0.2).
  */
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -47,17 +48,17 @@ function runTool(args, url, dir) {
 }
 
 describe("بوابة dry-run: يُظهر آخر ترحيل وحده ناقصًا", () => {
-  it("قاعدة مُرحّلة بالأداة إلى 48/49 → --dry-run يطبع 0049 وحده ولا يغيّر شيئًا", async () => {
-    /* د5 أمر phase3-general (27/12/2026): آخر ترحيل صار 0049 —
+  it("قاعدة مُرحّلة بالأداة إلى 48/49 → --dry-run يطبع 0052 وحده ولا يغيّر شيئًا", async () => {
+    /* د5 أمر phase3-general (27/12/2026): آخر ترحيل صار 0052 —
      * البوابة تتبع الأخير دائماً. */
     expect(ALL_FILES).toHaveLength(
-      49,
-    ); /* د5 أمر phase3-general (27/12/2026): 48→49 — تفضيلات الإشعارات (0049). */ /* د4 أمر phase3-general (27/12/2026): 47→48 — صورتا المشروع والشخص (0048). */ /* M-12 أمر phase3-general (27/12/2026): 46→47 — جدول إعدادات الحساب الواحد (0047). */ /* M-06 أمر phase3-general (27/12/2026): 45→46 — ربط المشروع الواحد (0046). */ /* market-part1 (مراجعة PR #477): 41→45 — ترحيلات 0042-0045. */
-    expect(ALL_FILES[48]).toBe("0049_notification_preferences.sql");
+      52,
+    ); /* دمج الأمرين (أمر المتابعة 27/12/2026): 49→52 — ترحيلا السوق 0051 و0052 وترحيل التمويل 0050 فوق ترحيلات العموم. */ /* د5 أمر phase3-general (27/12/2026): 48→49 — تفضيلات الإشعارات (0052). */ /* د4 أمر phase3-general (27/12/2026): 47→48 — صورتا المشروع والشخص (0049). */ /* M-12 أمر phase3-general (27/12/2026): 46→47 — جدول إعدادات الحساب الواحد (0047). */ /* M-06 أمر phase3-general (27/12/2026): 45→46 — ربط المشروع الواحد (0046). */ /* market-part1 (مراجعة PR #477): 41→45 — ترحيلات 0042-0045. */
+    expect(ALL_FILES[51]).toBe("0052_market_listing_price_changed_at.sql"); /* الأخير بعد الدمجين: 52 ملفاً */
     /* مجلد مؤقت بلا الأخير — تُرحَّل به قاعدة محلية جديدة إلى 48 بالأداة الحقيقية */
     const dir = mkdtempSync(path.join(os.tmpdir(), "prelaunch-39-migs-"));
     cpSync(MIG_DIR, dir, { recursive: true });
-    rmSync(path.join(dir, "0049_notification_preferences.sql"));
+    rmSync(path.join(dir, "0052_market_listing_price_changed_at.sql")); /* آخر حقيقية — البوابة تتبعها */
     const admin = postgres(adminUrl(), { max: 1 });
     await admin`drop database if exists ${admin(DB_NAME)}`;
     await admin`create database ${admin(DB_NAME)}`;
@@ -79,14 +80,14 @@ describe("بوابة dry-run: يُظهر آخر ترحيل وحده ناقصًا
     expect(dry.status).toBe(0);
     expect(dry.out).toContain("--dry-run");
     expect(dry.out).toContain("ستُطبَّق 1 ملفًا ناقصًا");
-    expect(dry.out).toContain("0049_notification_preferences.sql (سيُطبَّق)");
+    expect(dry.out).toContain("0052_market_listing_price_changed_at.sql (سيُطبَّق)");
     expect(dry.out).toContain("لم يتغير شيء");
     expect(dry.out).not.toContain("0040_manage_v2");
     /* قراءة فقط: السجل ما زال 48 بعد التشغيل التجريبي */
     const db = postgres(url, { max: 1 });
     const rows = await db`SELECT COUNT(*)::int AS n FROM schema_migrations`;
     await db.end();
-    expect(rows[0].n).toBe(48); /* د5: 47→48. */ /* د4: 46→47. */ /* M-12: 45→46. */ /* M-06: 44→45. */ /* market-part1: 40→44. */
+    expect(rows[0].n).toBe(51); /* دمج الأمرين: 48→51 — ترحيلا السوق وترحيل التمويل فوق العموم. */ /* د5: 47→48. */ /* د4: 46→47. */ /* M-12: 45→46. */ /* M-06: 44→45. */ /* market-part1: 40→44. */
     rmSync(dir, { recursive: true, force: true });
   });
 });

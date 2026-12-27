@@ -1,7 +1,7 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ51 الحالية 0001–0052 عدا الفجوة المقصودة 0050 المحجوزة لوكيل التمويل) بالترتيب —
- * دمج فرع العموم (أمر المتابعة 27/12/2026): ترحيلات 0046–0049 (ربط المشروع الواحد وإعدادات الحساب الواحد وصورتا المشروع والشخص وتفضيلات الإشعارات) مع ترحيلي السوق 0051 و0052
+ * worker/db/migrations-pg كلها (الملفات الـ52 الحالية 0001–0052 كاملة بلا فجوة) بالترتيب —
+ * دمج التمويل (أمر المتابعة 27/12/2026): ترحيل 0050_sale_title.sql (عمود عنوان البيع) فوق دمج العموم (0046-0049) وترحيلا السوق (0051 و0052)
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
@@ -134,7 +134,7 @@ export const B_COLUMNS = {
   rate_counter: "bucket count window_start",
   reconciliation: "context created_at id performed_on project_id",
   reconciliation_box: "box_id counted_minor project_id reconciliation_id recorded_minor",
-  sale: "cancelled_on created_at customer_name final_price_minor hidden_from_tracker id note planned_delivery_on project_id registered_on tracked updated_at",
+  sale: "cancelled_on created_at customer_name final_price_minor hidden_from_tracker id note planned_delivery_on project_id registered_on title tracked updated_at",
   sale_line:
     "components_snapshot description id position product_id project_id quantity_milli sale_id unit_cost_minor unit_price_minor",
   web_push_subscription: "created_at endpoint id identity_id keys_json",

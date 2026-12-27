@@ -25,11 +25,11 @@
  * today) then Q6. A name with no open lines and not marked prior →
  * `E-NO-OPEN-BALANCE`, checked BEFORE the overpayment rule.
  *
- * T6 (E-NAME-REQUIRED-FOR-DEBT): a partial collection on the
- * `sale_remainder` line of an UNNAMED sale is rejected — an unnamed open
- * debt cannot stay unnamed (§5 OP-DELIVER: a same-day sale without a
- * customer name must collect the full remaining). Both shortfall answers
- * are refused; only the full amount is accepted.
+ * T6 (ق1 27/12/2026): the previous E-NAME-REQUIRED-FOR-DEBT rejection of a
+ * partial collection on the `sale_remainder` line of an UNNAMED sale was
+ * removed by the owner's decision — a partial collection now saves and the
+ * remaining open debt shows as «بدون اسم»; both shortfall answers are
+ * offered exactly as for a named sale.
  *
  * PURE PLANNER (M1.6 boundary) whose decision needs LIVE state: the box,
  * the open lines and their outstanding sums are loaded inside the handler's
@@ -139,11 +139,6 @@ function validateCollect(input: CollectInput, today: string): CollectForm {
   return { amountFils, box, target, effectiveOn, shortfall, priorBalance, note };
 }
 
-/** An unnamed sale (§3.4): no customer name at all (null or blank). */
-function isUnnamed(name: string | null): boolean {
-  return name === null || name.trim().length === 0;
-}
-
 /** A to_me line kind Q17 may write off (§4) — the M2.2 builder's guard,
  * mirrored for narrowing an OpenBalanceLine's kind. */
 function isWriteOffLineKind(kind: string): kind is LedgerWriteOffLineKind {
@@ -190,8 +185,9 @@ async function collectTargets(
 }
 
 /** The §5 rejection rules over the allocation: the kept excess (sale_remainder
- * only) and the single-line shortfall question — T6's name requirement
- * first. Returns the single target line when there is exactly one. */
+ * only). Returns the single target line when there is exactly one — ق1
+ * 27/12/2026 removed the T6 unnamed-sale name requirement (a partial
+ * collection on an unnamed sale saves; the rest stays open as «بدون اسم»). */
 function assertCollectRules(
   targets: CollectTargets,
   form: CollectForm,
@@ -204,19 +200,7 @@ function assertCollectRules(
       reject("E-OVERPAY");
     }
   }
-  const single = targets.lines.length === 1 ? targets.lines[0]! : undefined;
-  if (
-    single !== undefined &&
-    form.amountFils < single.outstandingFils &&
-    targets.priorLine === undefined &&
-    single.kind === "sale_remainder" &&
-    isUnnamed(single.counterpartyName)
-  ) {
-    // T6: an unnamed sale must be collected in full — neither shortfall
-    // answer is offered (E-NAME-REQUIRED-FOR-DEBT).
-    reject("E-NAME-REQUIRED-FOR-DEBT");
-  }
-  return single;
+  return targets.lines.length === 1 ? targets.lines[0]! : undefined;
 }
 
 /** The Q2 (prior) and Q6 (per allocated line) entries, in order. */

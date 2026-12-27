@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
+import { deliveryMoneyText } from "@/components/delivery/Money";
 import {
   DELIVERY_GOVERNORATES,
   DELIVERY_VEHICLE_TYPES,
@@ -389,9 +390,20 @@ export function DriverApplicationPage() {
       {
         title: t("d02.s5.title"),
         lines: [
-          homeGov ? tf("d02.s5.home_row", { المحافظة: homeGov }) + " — " + homePrice : "",
+          /* ق6 (27/12/2026): ملخص الأسعار بالمنازل الثلاث ومع «د» — لا «3»
+           * المجردة؛ القيمة الخام من حالة الإدخال تُحوَّل نصياً كما في السلك. */
+          homeGov && dinarsToMinor(homePrice) !== null
+            ? tf("d02.s5.home_row", { المحافظة: homeGov }) +
+              " — " +
+              deliveryMoneyText(dinarsToMinor(homePrice), "detailed")
+            : "",
           ...extraPrices.map(
-            extra => `${tf("route.pair", { من: extra.from, إلى: extra.to })} — ${extra.price}`,
+            extra =>
+              `${tf("route.pair", { من: extra.from, إلى: extra.to })} — ${
+                dinarsToMinor(extra.price) === null
+                  ? extra.price
+                  : deliveryMoneyText(dinarsToMinor(extra.price), "detailed")
+              }`,
           ),
         ],
         step: 5,

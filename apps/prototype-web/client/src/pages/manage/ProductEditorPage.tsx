@@ -11,7 +11,7 @@
  * الحوارية — بلا دور حواري)؛ إلغاء الأرشفة فوري.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useParams } from "wouter";
+import { useLocation, useParams, useSearch } from "wouter";
 import { Trash2 } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
@@ -50,6 +50,23 @@ const emptyDraft = (): ProductDraft => ({
   priceError: null,
 });
 
+/** مق2 (أمر المالك 27/12/2026 — «حفظ البند النصي كمنتج»): تعبئة الإنشاء
+ * من «احفظه كمنتج» في تفاصيل الطلب — الاسم وسعر الوحدة بالفلس من
+ * الرابط (قراءة عرض عند الفتح فقط ولا تدخل أي حالة محفوظة — عقد
+ * EXE-016)؛ القيمة غير الصحيحة تُهمل فيبقى الحقل فارغاً، والمستخدم
+ * يراجع ثم يحفظ — لا إنشاء تلقائي (R-17 عند الحفظ وحده). */
+function prefilledDraft(search: string): ProductDraft {
+  const params = new URLSearchParams(search);
+  const name = params.get("name") ?? "";
+  const priceParam = params.get("unitPrice");
+  const priceFils = priceParam !== null && /^\d+$/.test(priceParam) ? Number(priceParam) : null;
+  return {
+    ...emptyDraft(),
+    name,
+    priceText: priceFils !== null && Number.isSafeInteger(priceFils) ? jodInputText(priceFils) : "",
+  };
+}
+
 export default function ProductEditorPage() {
   const [, navigate] = useLocation();
   /* المرحلة 1 (ع2 — أمر 25/12/2026): الصفحة تُعرض من مسارين فقط — الحرفي
@@ -58,7 +75,10 @@ export default function ProductEditorPage() {
    * يقبل "new" وحده؛ غياب id في هاتين الصفحتين يعني حرفياً مسار الإنشاء. */
   const params = useParams<{ id?: string }>();
   const isNew = params.id === "new" || params.id === undefined;
-  const [draft, setDraft] = useState<ProductDraft | null>(isNew ? emptyDraft() : null);
+  /* مق2 (27/12/2026): التعبئة من الرابط عند الإنشاء فقط — المسار الحرفي
+   * /manage/products/new بلا معرفات ولا حالة محفوظة. */
+  const search = useSearch();
+  const [draft, setDraft] = useState<ProductDraft | null>(isNew ? prefilledDraft(search) : null);
   const [archived, setArchived] = useState(false);
   const [missing, setMissing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);

@@ -505,23 +505,33 @@ describe("M3.4 — OP-DELIVER validations (§5)", () => {
     });
   });
 
-  it("a nameless same-day sale must collect the full remaining (E-NAME-REQUIRED-FOR-DEBT)", async () => {
+  it("a nameless same-day sale may leave the remainder open (ق1: E-NAME-REQUIRED-FOR-DEBT removed — the debt shows «بدون اسم»)", async () => {
     const ctx = await newProject();
     await withSql(async sql => {
       const saleId = await createSale(sql, ctx, { plannedDeliveryOn: AMMAN_TODAY, finalPriceFils: 30_000 });
-      // Partial collection on a nameless sale → rejected.
-      await expect(deliver(sql, ctx, { saleId, collectFils: 10_000 })).rejects.toMatchObject({
-        code: "E-NAME-REQUIRED-FOR-DEBT",
-      });
-      // No collection at all → rejected too (the whole remainder stays open).
-      await expect(deliver(sql, ctx, { saleId })).rejects.toMatchObject({
-        code: "E-NAME-REQUIRED-FOR-DEBT",
-      });
-      // The full remaining → accepted and completed (T60's shape).
-      const outcome = await deliver(sql, ctx, { saleId, collectFils: 30_000 });
+      /* ق1 (27/12/2026): كان التحصيل الجزئي (أو عدمه) على طلب بلا اسم
+       * يُرفض بـ E-NAME-REQUIRED-FOR-DEBT — أمر المالك أزال المنع؛
+       * التسليم بلا اسم مع بقاء مبلغ يُحفظ والباقي دين «بدون اسم». */
+      // Partial collection on a nameless sale → accepted; the rest stays open.
+      const outcome = await deliver(sql, ctx, { saleId, collectFils: 10_000 });
       expect(resultOf(outcome, "applied").kind).toBe("OP-DELIVER");
-      const figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
-      expect(figures.salesList.find(s => s.id === saleId)?.status).toBe("completed");
+      let figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
+      const delivered = figures.salesList.find(s => s.id === saleId)!;
+      expect(delivered.status).toBe("delivered_unpaid");
+      /* الدين المفتوح يظهر باسم «بدون اسم» ومبلغه الصحيح (20). */
+      const openLine = figures.balanceLines.find(l => l.saleId === saleId && l.outstandingFils > 0)!;
+      expect(openLine.counterpartyName).toBeNull();
+      expect(openLine.outstandingFils).toBe(20_000);
+      // No collection at all → accepted too (the whole remainder stays open).
+      const other = await createSale(sql, ctx, { plannedDeliveryOn: AMMAN_TODAY, finalPriceFils: 30_000 });
+      await deliver(sql, ctx, { saleId: other });
+      figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
+      expect(figures.salesList.find(s => s.id === other)?.status).toBe("delivered_unpaid");
+      // The full remaining → accepted and completed (T60's shape).
+      const full = await createSale(sql, ctx, { plannedDeliveryOn: AMMAN_TODAY, finalPriceFils: 30_000 });
+      await deliver(sql, ctx, { saleId: full, collectFils: 30_000 });
+      figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
+      expect(figures.salesList.find(s => s.id === full)?.status).toBe("completed");
     });
   });
 

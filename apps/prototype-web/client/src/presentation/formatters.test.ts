@@ -13,10 +13,10 @@ import {
 
 describe("presentation formatters", () => {
   it("formats positive, negative, and zero JOD minor units with ASCII digits (three decimals — D-013)", () => {
-    expect(formatMoneyMinor(123456)).toBe("1,234.560");
-    expect(formatMoneyMinor(-1250)).toBe("-12.500");
+    expect(formatMoneyMinor(1_234_560)).toBe("1,234.560");
+    expect(formatMoneyMinor(-12_500)).toBe("-12.500");
     expect(formatMoneyMinor(0)).toBe("0.000");
-    expect(/[٠-٩]/.test(formatMoneyMinor(123456))).toBe(false);
+    expect(/[٠-٩]/.test(formatMoneyMinor(1_234_560))).toBe(false);
   });
 
   it("uses Arabic plural forms for the boundary counts called out in M-22", () => {

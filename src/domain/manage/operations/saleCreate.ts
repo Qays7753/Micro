@@ -6,9 +6,12 @@
  * Contract (§5 OP-SALE-CREATE): lines[≥1] {product_id | description,
  * quantity (default 1), unit_price?, edited components?},
  * planned_delivery_on, final_price?, customer_name?, tracked? (default per
- * §3.4: true iff planned > today at creation), note?, registered_on
+ * §3.4: true iff planned >= today at creation — ق3 27/12/2026), note?,
+ * registered_on
  * (default today). Validation: ≥1 line (E-NO-LINES); quantity > 0 (E-QTY);
- * customer name required for future sales (E-NAME-REQUIRED). Entries: NONE
+ * the customer name is OPTIONAL always (ق1 27/12/2026: an unnamed future
+ * order saves; the debt paths show «بدون اسم» instead of rejecting).
+ * Entries: NONE
  * (the combined prepayment / delivery-cost / delivered-now of one user
  * action are SEPARATE operations — M3.3/M3.4/M3.5 — the §5 text is
  * explicit). Product line snapshot: copy product name, unit price, unit
@@ -16,7 +19,7 @@
  * implementation).
  *
  * Status (§6) is DERIVED, never stored: at creation the sale is scheduled
- * (planned ≥ today) or overdue (planned < today); the §6 transitions belong
+ * (planned >= today) or overdue (planned < today); the §6 transitions belong
  * to the later operations. `registered_on` and `planned_delivery_on` have
  * NO financial effect (INV-9): this operation writes no ledger row at all.
  *
@@ -77,6 +80,9 @@ export interface SaleCreateInput extends OperationContextInput {
   plannedDeliveryOn: unknown;
   finalPriceFils?: unknown;
   customerName?: unknown;
+  /** ق2 (27/12/2026): العنوان الحر الاختياري — نص مقصوص، والفراغ يعني
+   *  بلا عنوان (لا يُركّب كتابةً؛ التركيب عند القراءة). */
+  title?: unknown;
   tracked?: unknown;
   note?: unknown;
   registeredOn?: unknown;
@@ -164,6 +170,7 @@ interface SaleForm {
   registeredOn: string;
   finalPriceFils: number | null;
   customerName: string | undefined;
+  title: string | undefined;
   tracked: boolean;
   note: string | undefined;
   lines: PendingLine[];
@@ -181,10 +188,15 @@ function optionalFinalPriceFils(value: unknown): number | null {
   return value;
 }
 
-/** The sale's party fields (§3.4): the customer name — required (non-empty)
- * when the sale is for a future day; a same-day sale may omit it (the debt
- * paths guard it later, T6's E-NAME-REQUIRED-FOR-DEBT) — and tracked, which
- * defaults to true iff the sale is for a future day. */
+/** The sale's party fields (§3.4): the customer name — optional ALWAYS
+ * (ق1 27/12/2026: previously required for a future day; the owner's decision
+ * removed that — an unnamed order saves and its later debt shows as
+ * «بدون اسم») — and tracked, which defaults to true iff the sale is for
+ * today or later (ق3 27/12/2026: `>=` not `>` — a TODAY order joins the
+ * tracker too, so «مشروعي الآن» and «الطلبات» show the same counts; the
+ * «حفظ وتم التسليم» client path sends tracked: false unless the user
+ * chose otherwise, so an immediate delivered sale does not enter
+ * «الطلبات»). */
 function salePartyFields(
   input: SaleCreateInput,
   plannedDeliveryOn: string,
@@ -194,13 +206,20 @@ function salePartyFields(
   if (input.customerName !== undefined && input.customerName !== null) {
     customerName = requireName(input.customerName);
   }
-  if (plannedDeliveryOn > today && customerName === undefined) reject("E-NAME-REQUIRED");
-  let tracked: boolean = plannedDeliveryOn > today;
+  let tracked: boolean = plannedDeliveryOn >= today;
   if (input.tracked !== undefined && input.tracked !== null) {
     if (typeof input.tracked !== "boolean") reject("E-AMOUNT");
     tracked = input.tracked;
   }
   return { customerName, tracked };
+}
+
+/** The optional sale title (ق2 27/12/2026): trimmed free text; empty → none. */
+function optionalSaleTitle(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string") reject("E-AMOUNT");
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? undefined : trimmed;
 }
 
 /** The optional sale note: trimmed free text; empty → none. */
@@ -212,8 +231,8 @@ function optionalSaleNote(value: unknown): string | undefined {
 }
 
 /** Validate the whole §5 OP-SALE-CREATE form: every field confirmed,
- * defaults applied (quantity ×1, registered today, tracked per §3.4, the
- * customer name required for future sales). */
+ * defaults applied (quantity ×1, registered today, tracked per §3.4; the
+ * customer name optional always — ق1 27/12/2026). */
 function validateSaleCreate(input: SaleCreateInput, today: string): SaleForm {
   if (!Array.isArray(input.lines) || input.lines.length === 0) reject("E-NO-LINES");
   const plannedDeliveryOn = requireDate(input.plannedDeliveryOn);
@@ -224,6 +243,7 @@ function validateSaleCreate(input: SaleCreateInput, today: string): SaleForm {
     registeredOn,
     finalPriceFils: optionalFinalPriceFils(input.finalPriceFils),
     customerName: party.customerName,
+    title: optionalSaleTitle(input.title),
     tracked: party.tracked,
     note: optionalSaleNote(input.note),
     lines: (input.lines as unknown[]).map(validateLine),
@@ -246,6 +266,7 @@ export function planSaleCreate(input: SaleCreateInput): OperationPlan {
     registeredOn: form.registeredOn,
     ...(form.finalPriceFils === null ? {} : { finalPriceFils: form.finalPriceFils }),
     ...(form.customerName === undefined ? {} : { customerName: form.customerName }),
+    ...(form.title === undefined ? {} : { title: form.title }),
     tracked: form.tracked,
     ...(form.note === undefined ? {} : { note: form.note }),
     lines: form.lines.map(l => ({
@@ -359,9 +380,9 @@ function saleCreateExtraWrites(
     // R6 (the domain owns no clock): created_at/updated_at come from the
     // database's now() — the same pattern the M2.5 planners use.
     await context.tx`
-      INSERT INTO sale (id, project_id, customer_name, registered_on, planned_delivery_on,
+      INSERT INTO sale (id, project_id, customer_name, title, registered_on, planned_delivery_on,
                         final_price_minor, tracked, hidden_from_tracker, note, created_at, updated_at)
-      VALUES (${saleId}, ${projectId}, ${form.customerName ?? null}, ${form.registeredOn},
+      VALUES (${saleId}, ${projectId}, ${form.customerName ?? null}, ${form.title ?? null}, ${form.registeredOn},
               ${form.plannedDeliveryOn}, ${form.finalPriceFils}, ${form.tracked}, ${false},
               ${form.note ?? null}, now(), now())`;
     for (const [index, line] of linesSlot.lines.entries()) {

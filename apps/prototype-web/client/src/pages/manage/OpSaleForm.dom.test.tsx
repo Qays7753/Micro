@@ -126,6 +126,25 @@ function baseFigures(): ManageFiguresResponse {
     bars: [],
     flags: { newUser: false, incompletePeriod: false, unknownBalance: false },
     lastBoxKind: "cash",
+    /* أرقام اللوحة الجديدة (ق5/ر3-ر8 — 27/12/2026): محاكاة صفرية — لا
+     * تعرضها أي شاشة بعد (قاعدة الأمر 10). */
+    todaySalesFils: 0,
+    yesterdaySalesFils: 0,
+    salesLast7Days: [],
+    salesPrevious7Days: [],
+    periodComparison: null,
+    cumulativeProfit: { current: [], previous: null },
+    dailyFigures: {
+      expense: { totalFils: 0, days: 1, perDayFils: 0 },
+      orderAverage: { totalFils: 0, count: 0, averageFils: null },
+    },
+    standingOrders: { scheduled: 0, overdue: 0, deliveredUnpaid: 0, completed: 0 },
+    orderRatios: {
+      delivery: { numerator: 0, denominator: 0, ratioPercentCenti: null },
+      onTime: { numerator: 0, denominator: 0, ratioPercentCenti: null },
+      payment: { numeratorFils: 0, denominatorFils: 0, ratioPercentCenti: null },
+      collection: { numeratorFils: 0, denominatorFils: 0, ratioPercentCenti: null },
+    },
   } as ManageFiguresResponse;
 }
 
@@ -359,7 +378,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     fireEvent.change(screen.getByTestId("manage-sale-final-price"), { target: { value: "10.000" } });
     fireEvent.click(screen.getByTestId("manage-sale-show-more"));
     fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "2.000" } });
-    /* الاسم يظهر بعد فتح «المزيد»، وهو إجباري مع «جزء» (E-NAME-REQUIRED-FOR-DEBT). */
+    /* الاسم يظهر بعد فتح «المزيد» — اقتراح لا إجبار (ق1 27/12/2026). */
     fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "أبو خالد" } });
     fireEvent.click(screen.getByTestId("manage-sale-money-part"));
     fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "12.000" } });
@@ -381,7 +400,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(navigate).not.toHaveBeenCalledWith("/");
   });
 
-  it("طلب مستقبلي: الاسم إجباري (E-NAME-REQUIRED) و«جزء» = OP-PREPAYMENT بتاريخ الدفعة", async () => {
+  it("طلب مستقبلي: الاسم اختياري (ق1) و«جزء» = OP-PREPAYMENT بتاريخ الدفعة", async () => {
     render(<OpSalePage />);
     await pickFirstProduct();
     await waitFor(() =>
@@ -390,14 +409,16 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     /* غدًا: وضع الطلب — سؤال «هل استلمت دفعة؟». */
     fireEvent.click(screen.getByTestId("manage-sale-date-tomorrow"));
     expect(screen.getByText(MANAGE_STRINGS_AR["f.prepayment_q"])).toBeTruthy();
-    /* الاسم إجباري قبل الحفظ. */
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED"])).toBeTruthy());
-    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "سامي" } });
+    /* الافتراضي «لا» (#49) — ق1 (27/12/2026): الاسم لم يعد إجبارياً؛
+     * «جزء» بلا اسم ينشئ الطلب ثم الدفعة المقدمة وحدها. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-none") as HTMLInputElement).checked).toBe(true),
+    );
     fireEvent.click(screen.getByTestId("manage-sale-money-part"));
     fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "5.000" } });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(prepayApi).toHaveBeenCalled());
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(prepayApi).toHaveBeenCalledTimes(1));
     expect(prepayApi).toHaveBeenCalledWith(
       expect.objectContaining({ saleId: "sale-1", amountFils: 5_000, box: "cash" }),
     );
@@ -525,12 +546,14 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() =>
       expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
     );
-    /* افتح «المزيد» واكتب توصيلاً وملاحظة وتاريخ تسجيل والمس مفتاح التتبع. */
+    /* افتح «المزيد» واكتب توصيلاً وملاحظة وتاريخ تسجيل والمس مفتاح التتبع.
+     * ق3 (27/12/2026): طلب اليوم متتبَّع افتراضياً (>= اليوم) فالمفتاح
+     * مشغول — المسه ليطفئه فتُرسل القيمة اليدوية tracked: false. */
     fireEvent.click(screen.getByTestId("manage-sale-show-more"));
     fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "2.500" } });
     const trackInput = screen
       .getAllByRole("checkbox")
-      .find(input => (input as HTMLInputElement).checked === false) as HTMLInputElement;
+      .find(input => (input as HTMLInputElement).checked === true) as HTMLInputElement;
     fireEvent.click(trackInput);
     const noteInput = screen.getByTestId("manage-sale-note");
     fireEvent.change(noteInput, { target: { value: "ملاحظة الطلب" } });
@@ -546,7 +569,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
     expect(createApi).toHaveBeenCalledWith(
       expect.objectContaining({
-        tracked: true,
+        tracked: false,
         registeredOn: "2026-11-20",
         note: "ملاحظة الطلب",
       }),
@@ -599,6 +622,8 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
         id: "sale-9",
         status: "scheduled",
         customerName: "سامي",
+        title: null,
+        titleText: "1 × كيك",
         registeredOn: "2026-11-28",
         plannedDeliveryOn: "2026-11-30",
         deliveredOn: null,
@@ -673,6 +698,8 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
         id: "sale-9",
         status,
         customerName: "سامي",
+        title: null,
+        titleText: "1 × كيك",
         registeredOn: "2026-11-28",
         plannedDeliveryOn: "2026-11-30",
         deliveredOn: "2026-11-30",
@@ -754,6 +781,8 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(fieldsApi.mock.calls[0][0]).toEqual({
       saleId: "sale-9",
       customerName: "أبو خالد",
+      /* ق2 (27/12/2026): العنوان دائم الإرسال في التعديل — والفراغ يمسحه. */
+      title: null,
       registeredOn: "2026-11-20",
       note: "ملاحظة الملغى",
     });

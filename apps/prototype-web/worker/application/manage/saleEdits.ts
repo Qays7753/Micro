@@ -42,6 +42,9 @@ export interface SaleFieldsEditInput {
   projectId: string;
   saleId: unknown;
   customerName?: unknown;
+  /** ق2 (27/12/2026): العنوان الحر — تحديث حقل مباشر (R-17) بلا أي أثر
+   *  مالي؛ النص المقصوص، والفراغ يمسحه. */
+  title?: unknown;
   note?: unknown;
   registeredOn?: unknown;
   tracked?: unknown;
@@ -58,6 +61,7 @@ export interface SaleFieldsEditInput {
 export interface SaleFieldsEditResult {
   saleId: string;
   customerName: string | null;
+  title: string | null;
   note: string | null;
   registeredOn: string;
   tracked: boolean;
@@ -241,6 +245,7 @@ export async function updateSaleFields(
 ): Promise<SaleFieldsEditResult> {
   const saleId = requireSaleId(input.saleId);
   const customerName = optionalName(input.customerName);
+  const title = optionalName(input.title);
   const note = optionalNote(input.note);
   const registeredOn = input.registeredOn === undefined ? undefined : optionalDate(input.registeredOn);
   const tracked = input.tracked === undefined ? undefined : optionalBoolean(input.tracked);
@@ -256,6 +261,7 @@ export async function updateSaleFields(
     draft.plannedDeliveryOn !== undefined || draft.finalPriceFils !== undefined || draft.lines !== undefined;
   if (
     customerName === undefined &&
+    title === undefined &&
     note === undefined &&
     registeredOn === undefined &&
     tracked === undefined &&
@@ -277,6 +283,7 @@ export async function updateSaleFields(
     const rows = await tx`
       UPDATE sale SET
         customer_name = ${customerName === undefined ? sql`customer_name` : customerName},
+        title = ${title === undefined ? sql`title` : title},
         note = ${note === undefined ? sql`note` : note},
         registered_on = ${registeredOn === undefined ? sql`registered_on` : registeredOn},
         tracked = ${tracked === undefined ? sql`tracked` : tracked},
@@ -285,7 +292,7 @@ export async function updateSaleFields(
         final_price_minor = ${draft.finalPriceFils === undefined ? sql`final_price_minor` : draft.finalPriceFils},
         updated_at = now()
       WHERE id = ${saleId} AND project_id = ${input.projectId}
-      RETURNING id, customer_name, note, registered_on::text AS registered_on, tracked,
+      RETURNING id, customer_name, title, note, registered_on::text AS registered_on, tracked,
                 hidden_from_tracker, updated_at`;
     if (rows[0] !== undefined && draft.lines !== undefined) {
       await replaceSaleLines(tx, input.projectId, saleId, draft.lines);
@@ -296,6 +303,7 @@ export async function updateSaleFields(
   return {
     saleId: String(updated.id),
     customerName: updated.customer_name === null ? null : String(updated.customer_name),
+    title: updated.title === null ? null : String(updated.title),
     note: updated.note === null ? null : String(updated.note),
     registeredOn: String(updated.registered_on),
     tracked: Boolean(updated.tracked),

@@ -17,6 +17,11 @@ export interface SaleRow {
   id: string;
   status: string;
   customerName: string | null;
+  /** ق2 (27/12/2026): العنوان الحر كما خُزن والجاهز للعرض (الحقل الوحيد
+   *  الذي تعرضه الشاشات — يركّبه الخادم: العنوان أو «الكمية × أول منتج
+   *  + عدد الباقي»؛ لا تركيب في الواجهة). */
+  title: string | null;
+  titleText: string;
   firstLineDescription: string;
   plannedDeliveryOn: string;
   deliveredOn: string | null;
@@ -67,6 +72,8 @@ export async function readSaleRows(sql: postgres.Sql, projectId: string, today: 
     id: sale.id,
     status: sale.status,
     customerName: sale.customerName,
+    title: sale.title,
+    titleText: sale.titleText,
     firstLineDescription: firstLine.get(sale.id) ?? "",
     plannedDeliveryOn: sale.plannedDeliveryOn,
     deliveredOn: sale.deliveredOn,

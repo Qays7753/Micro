@@ -14,6 +14,7 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
 import { fill, manageErrorText } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   classifyManageLoadFailure,
   fetchManageFigures,
@@ -104,7 +105,7 @@ export default function PositionPage() {
         {activeBoxes.map(box => (
           <p key={box.id} className="micro-manage-card__line">
             {box.kind === "cash" ? t("f.cash") : t("f.account")}:{" "}
-            {box.balanceFils === null ? t("l.unknown_balance") : (box.text ?? "")}
+            {box.balanceFils === null ? t("l.unknown_balance") : visibleMoneyText(box.text ?? "")}
           </p>
         ))}
         <p className="micro-manage-card__line">
@@ -112,7 +113,9 @@ export default function PositionPage() {
         </p>
         <p className="micro-manage-card__line micro-manage-card__title">
           {t("rep.have")}:{" "}
-          {figures.whatYouHave.fils === null ? t("l.unknown_balance") : figures.whatYouHave.text}
+          {figures.whatYouHave.fils === null
+            ? t("l.unknown_balance")
+            : visibleMoneyText(figures.whatYouHave.text)}
         </p>
       </section>
 
@@ -121,16 +124,17 @@ export default function PositionPage() {
         <p className="micro-manage-card__title">{t("rep.owe")}</p>
         {figures.whatYouOweBreakdown.map(line => (
           <p key={line.kind} className="micro-manage-card__line micro-manage-card__line--secondary">
-            {OWE_KIND_KEYS[line.kind] === undefined ? line.kind : t(OWE_KIND_KEYS[line.kind]!)}: {line.text}
+            {OWE_KIND_KEYS[line.kind] === undefined ? line.kind : t(OWE_KIND_KEYS[line.kind]!)}:{" "}
+            {visibleMoneyText(line.text)}
           </p>
         ))}
         {figures.payablesPrepayments.fils > 0 ? (
           <p className="micro-manage-card__line micro-manage-card__line--secondary">
-            {t("a.prepayment")}: {figures.payablesPrepayments.text}
+            {t("a.prepayment")}: {visibleMoneyText(figures.payablesPrepayments.text)}
           </p>
         ) : null}
         <p className="micro-manage-card__line micro-manage-card__title">
-          {t("rep.owe")}: {figures.whatYouOwe.text}
+          {t("rep.owe")}: {visibleMoneyText(figures.whatYouOwe.text)}
         </p>
       </section>
 
@@ -138,7 +142,9 @@ export default function PositionPage() {
       <section className="micro-manage-card">
         <p className="micro-manage-card__title">{t("rep.networth")}</p>
         <p className="micro-manage-card__line">
-          {unknownBalance || figures.netWorth.fils === null ? t("l.unknown_balance") : figures.netWorth.text}
+          {unknownBalance || figures.netWorth.fils === null
+            ? t("l.unknown_balance")
+            : visibleMoneyText(figures.netWorth.text)}
         </p>
       </section>
 

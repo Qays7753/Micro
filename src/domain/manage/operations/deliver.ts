@@ -10,9 +10,10 @@
  * posts REV); optional immediate collection {amount, box} effective on the
  * actual delivery date (R-26). Validation: final price set
  * (E-PRICE-REQUIRED); not delivered, not cancelled (E-SALE-STATE); the
- * actual date ≥ the latest active prepayment date (E-DATE-ORDER, T40); a
- * same-day sale without a customer name must collect the full remaining
- * (E-NAME-REQUIRED-FOR-DEBT).
+ * actual date ≥ the latest active prepayment date (E-DATE-ORDER, T40). A
+ * nameless sale may leave the remainder open (ق1 27/12/2026: the owner's
+ * decision removed E-NAME-REQUIRED-FOR-DEBT — the open debt shows as
+ * «بدون اسم» instead of rejecting).
  *
  * Entries: Q5 (§4) — REV[s] +P (rev_kind delivery, dated the actual date);
  * PRE[s] −p; P > p → a new sale_remainder line with AR +(P−p); p > P → a
@@ -322,13 +323,9 @@ function deliverLoadState(
       ctx.today,
     );
     const priceFils = state.finalPriceFils;
-    // §5: a same-day sale without a customer name must collect the full
-    // remaining — the remainder left open after the immediate collection
-    // would be an unnamed debt (§3.4).
-    if (state.customerName === null && priceFils > prepay.totalFils) {
-      const openAfter = priceFils - prepay.totalFils - (collection?.amountFils ?? 0);
-      if (openAfter > 0) reject("E-NAME-REQUIRED-FOR-DEBT");
-    }
+    // ق1 27/12/2026: a nameless sale may leave the remainder open — the
+    // previous E-NAME-REQUIRED-FOR-DEBT rejection was removed by the owner's
+    // decision; the open remainder line shows as «بدون اسم» (§3.4).
     // An immediate collection needs an open remainder (a refund-owing sale
     // has none) — documented interpretation of §5's collection offer.
     if (collection !== undefined && priceFils <= prepay.totalFils) reject("E-AMOUNT");

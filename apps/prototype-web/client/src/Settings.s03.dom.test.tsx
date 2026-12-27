@@ -13,6 +13,7 @@ import { PreferenceService } from "@/application/preferences/preferenceService";
 import { ProfileService } from "@/application/profile/profileService";
 import Settings from "@/pages/Settings";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { MoneyVisibilityProvider } from "@/contexts/MoneyVisibilityContext";
 
 /* M6.1 (المرحلة ٦ — جرد الحذف): قدرة الإعدادات و«طريقة العمل» صارت تُدار
  * من بيتها الجديد فوق getPrototypeLocalStore (Preferences House) — الاختبار
@@ -75,7 +76,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     await seedProfile(store, "ورشة أم جهاد");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* UXR-06 (F-011): الفهرس أولًا — فتح مجموعة «المشروع» قبل تفاعل القسم. */
@@ -104,7 +107,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     await seedProfile(store, "الاسم الأصلي");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* UXR-06 (F-011): الفهرس أولًا — فتح مجموعة «المشروع» قبل تفاعل القسم. */
@@ -122,7 +127,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     await seedProfile(store, "اسم قائم");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* UXR-06 (F-011): الفهرس أولًا — فتح مجموعة «المشروع» قبل تفاعل القسم. */
@@ -141,7 +148,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     await seedProfile(store, "الاسم الأساسي");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* UXR-06 (F-011): الفهرس أولًا — فتح مجموعة «المشروع» قبل تفاعل القسم. */
@@ -169,7 +178,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
   it("project data section: an absent profile is an honest independent state with one setup entry — never a second project from Settings", async () => {
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* UXR-06 (F-011): الفهرس أولًا — فتح مجموعة «المشروع» قبل تفاعل القسم. */
@@ -194,7 +205,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     await seedProfile(store, "ورشة التركيز");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* UXR-06 (F-011): الفهرس أولًا — فتح مجموعة «المشروع» قبل تفاعل القسم. */
@@ -231,7 +244,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     mockedUsePrototypeServices.mockReturnValue(gatedServices);
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* UXR-06 (F-011): الفهرس أولًا — فتح مجموعة «المشروع» قبل تفاعل القسم. */
@@ -252,7 +267,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     mockedUsePrototypeServices.mockReturnValue(failingServices);
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* UXR-06 (F-011): الفهرس أولًا — فتح مجموعة «المشروع» قبل تفاعل القسم. */
@@ -279,7 +296,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     mockedUsePrototypeServices.mockReturnValue(writeServices);
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* UXR-06 (F-011): الفهرس أولًا — فتح مجموعة «المشروع» قبل تفاعل القسم. */
@@ -304,7 +323,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     await new PreferenceService(store, () => NOW).save("dark");
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* تصحيح مؤرخ 2026-11-06 (UXR-W05 — فحص المستودع الكامل): محرر تفضيل
@@ -339,7 +360,9 @@ describe("S03 Settings — بيانات المشروع (guarded rename) + ما �
     }) as never;
     render(
       <ThemeProvider defaultTheme="system" switchable>
-        <Settings />
+        <MoneyVisibilityProvider>
+          <Settings />
+        </MoneyVisibilityProvider>
       </ThemeProvider>,
     );
     /* تصحيح مؤرخ 2026-11-06 (UXR-W05 — فحص المستودع الكامل): محرر تفضيل

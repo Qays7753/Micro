@@ -44,6 +44,7 @@ import {
   type OperatingModeState,
 } from "@/components/settings/SettingsOperatingModeSection";
 import { SettingsAppearanceSection } from "@/components/settings/SettingsAppearanceSection";
+import { SettingsAmountVisibilitySection } from "@/components/settings/SettingsAmountVisibilitySection";
 /* S03 (UNIT-038/UNIT-039): قسما «ما يقدّمه مشروعك» (تفضيل العرض من مصدره
  * الواحد) و«بيانات المشروع» (محرر الاسم المحروس داخل الإعدادات بعد قرار
  * دمج 038/039). */
@@ -899,6 +900,10 @@ export default function SettingsPage() {
           ) : null}
           {/* S03 (UNIT-038 P3.2): تفضيل ما يقدّمه مشروعك — نفس سؤال البداية من
           المصدر الواحد؛ حفظ الحقل المتغير وحده دون مساس ببقية التفضيلات. */}
+          {/* د6 (أمر المالك 27/12/2026 — إخفاء المبالغ): مفتاح واحد على
+          الجهاز يسري فوراً على كل شاشات المشروع — الحالة والتبديل من
+          المزوّد مباشرة. */}
+          {activeGroup === "usage" ? <SettingsAmountVisibilitySection /> : null}
           {activeGroup === "usage" ? (
             <SettingsUsagePreferencesSection
               offeringState={offeringState}

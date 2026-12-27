@@ -32,11 +32,14 @@ describe("exact-values freeze — input boundary keeps the owner examples exact"
     expect(parseEnglishQuantityText("0.0009")).toBeNull();
   });
 
-  it("parses money text to exact minor units and rejects sub-qirsh precision", () => {
-    expect(parseEnglishNumericText("10.01", "money")).toBe(1001);
-    expect(parseEnglishNumericText("1520.4", "money")).toBe(152040);
-    expect(parseEnglishNumericText("0.1", "money")).toBe(10);
-    expect(parseEnglishNumericText("12.345", "money")).toBeNull();
+  it("parses money text to exact minor units and rejects sub-fils precision", () => {
+    /* ق7 (أمر المالك 27/12/2026): المبلغ فلس (×1000) — المنزلة الثالثة
+     * قيمة حقيقية (0.355 تُقبل) والأدق منها يُرفض بلا تقريب صامت. */
+    expect(parseEnglishNumericText("10.01", "money")).toBe(10_010);
+    expect(parseEnglishNumericText("1520.4", "money")).toBe(1_520_400);
+    expect(parseEnglishNumericText("0.1", "money")).toBe(100);
+    expect(parseEnglishNumericText("0.355", "money")).toBe(355);
+    expect(parseEnglishNumericText("12.3456", "money")).toBeNull();
   });
 
   it("parses percentage text to whole basis points exactly and rejects finer precision", () => {
@@ -50,9 +53,10 @@ describe("exact-values freeze — input boundary keeps the owner examples exact"
   });
 
   it("money and percentage input echo round-trips without value mutation", () => {
-    expect(formatEnglishNumericValue(1001, "money")).toBe("10.01");
+    /* ق7 (27/12/2026): المبلغ بثلاث منازل (فلس) والنسبة بمنزلتين كما كانت. */
+    expect(formatEnglishNumericValue(10_010, "money")).toBe("10.010");
     expect(formatEnglishNumericValue(1001, "percentage")).toBe("10.01");
-    expect(parseEnglishNumericText(formatEnglishNumericValue(152040, "money"), "money")).toBe(152040);
+    expect(parseEnglishNumericText(formatEnglishNumericValue(1_520_400, "money"), "money")).toBe(1_520_400);
     expect(parseEnglishNumericText(formatEnglishNumericValue(3335, "percentage"), "percentage")).toBe(3335);
   });
 
@@ -81,13 +85,16 @@ describe("exact-values freeze — canonical display formatters keep values exact
     expect(formatQuantityMilli(500)).toBe("0.5");
   });
 
-  it("formats money in canonical 3-decimal form without value mutation (D-013)", () => {
-    expect(formatMoneyMinor(1001)).toBe("10.010");
-    expect(formatMoneyMinor(500)).toBe("5.000");
-    expect(formatMoneyMinor(271)).toBe("2.710");
-    expect(formatMoneyMinor(152040)).toBe("1,520.400");
-    expect(formatMoneyMinor(178390)).toBe("1,783.900");
-    expect(formatMoneyWithUnit(1001)).toBe("10.010 د");
+  it("formats money in canonical 3-decimal form without value mutation (D-013 + ق7)", () => {
+    /* ق7 (27/12/2026): minor هنا فلس (÷1000) — كان قرشاً (÷100) والمنازل
+     * الثلاث أصفاراً لاحقة؛ اليوم قيم حقيقية بثلاث منازل. */
+    expect(formatMoneyMinor(10_010)).toBe("10.010");
+    expect(formatMoneyMinor(5000)).toBe("5.000");
+    expect(formatMoneyMinor(2710)).toBe("2.710");
+    expect(formatMoneyMinor(355)).toBe("0.355");
+    expect(formatMoneyMinor(1_520_400)).toBe("1,520.400");
+    expect(formatMoneyMinor(1_783_900)).toBe("1,783.900");
+    expect(formatMoneyWithUnit(10_010)).toBe("10.010 د");
   });
 
   it("quantity display text parses back to the identical milli (display never mutates value)", () => {

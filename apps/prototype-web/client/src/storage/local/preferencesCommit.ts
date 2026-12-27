@@ -69,6 +69,8 @@ export function applyPreferencesPatch(
   merged.lowStockThresholdsMilli = merged.lowStockThresholdsMilli ?? null;
   /* S03 (UNIT-038 P3.2): غياب تفضيل العرض = محايد (لا منتجات). */
   merged.offeringPreference = merged.offeringPreference ?? null;
+  /* د6 (27/12/2026): غياب إخفاء المبالغ = الإظهار (السلوك القائم). */
+  merged.hideAmounts = merged.hideAmounts ?? false;
   return merged;
 }
 

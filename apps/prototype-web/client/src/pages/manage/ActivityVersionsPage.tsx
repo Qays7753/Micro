@@ -81,6 +81,7 @@ export default function ActivityVersionsPage() {
               {activityKindText(version)}
               {version.corrected ? ` · ${t("l.edited")}` : ""}
               {version.cancelled ? ` · ${t("l.cancelled_op")}` : ""}
+              {version.wentNegative ? ` · ${t("l.went_negative")}` : ""}
               {" · "}
               {formatDateR21(version.effectiveOn)}
             </p>

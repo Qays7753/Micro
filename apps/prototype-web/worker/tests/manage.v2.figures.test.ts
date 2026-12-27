@@ -641,7 +641,13 @@ describe("M2.11 T54 — formatted amounts and dates (R-20/R-21/R-22)", () => {
   it("a figure of 1,250 JOD renders «1,250.000 د» (report) and «1,250 د» (dashboard); dates dd/mm/yyyy", async () => {
     const ctx = await newProject([{ kind: "cash", opening: { openingFils: 1_250_000 } }]);
     const f = await figures(ctx.projectId);
-    expect(f.totalBalance).toMatchObject({ fils: 1_250_000, text: "1,250.000 د", textDashboard: "1,250 د" });
+    /* ق6 (القرار 15، 27/12/2026): الصيغتان واحدة — ثلاث منازل دائماً،
+     * فالصحيح 1,250 يظهر «1,250.000 د» في اللوحة أيضاً لا «1,250 د». */
+    expect(f.totalBalance).toMatchObject({
+      fils: 1_250_000,
+      text: "1,250.000 د",
+      textDashboard: "1,250.000 د",
+    });
     // A fractional amount keeps its 3 decimals on the dashboard too (R-20).
     const ctx2 = await newProject([{ kind: "cash", opening: { openingFils: 1_250_500 } }]);
     const f2 = await figures(ctx2.projectId);

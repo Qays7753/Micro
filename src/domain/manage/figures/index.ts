@@ -87,6 +87,59 @@ export function periodRangeOf(kind: FigurePeriodKind, today: string): PeriodRang
   }
 }
 
+/** ر6 (أمر المالك 27/12/2026): عدد الأيام من from إلى to شاملًا الطرفين —
+ * قسمة المصروف اليومي على الأيام التي مضت. */
+export function daysInclusive(from: string, to: string): number {
+  return dayIndex(to) - dayIndex(from) + 1;
+}
+
+/** ر3 (أمر المالك 27/12/2026 — المرحلة 3 المالية، القرار 16): حدود فترة
+ * المقارنة السابقة — من أول الفترة السابقة وبعدد الأيام التي مضت من
+ * الفترة الحالية (اليوم داخلها)، وإن كان الشهر/السنة السابقة أقصر توقفت
+ * عند آخر يوم فيه. «منذ البداية»: null (بلا مقارنة).
+ * يوم 15 من الشهر ← أول 15 يوماً من الشهر الماضي؛ يوم 31 آذار ← كل شباط. */
+export function previousComparisonRange(kind: FigurePeriodKind, today: string): PeriodRange | null {
+  const elapsedDays = (from: string): number => dayIndex(today) - dayIndex(from) + 1;
+  switch (kind) {
+    case "week": {
+      const current = periodRangeOf("week", today);
+      const from = dateFromDayIndex(dayIndex(current.from) - 7);
+      const to = dateFromDayIndex(dayIndex(from) + elapsedDays(current.from) - 1);
+      return { kind, from, to };
+    }
+    case "month": {
+      const current = periodRangeOf("month", today);
+      const from = localDatePlusMonthsClamped(`${today.slice(0, 8)}01`, -1);
+      if (from === null) return null;
+      const monthEnd = localDateMonthEnd(from.slice(0, 7));
+      const toByElapsed = dateFromDayIndex(dayIndex(from) + elapsedDays(current.from) - 1);
+      return { kind, from, to: monthEnd !== null && toByElapsed > monthEnd ? monthEnd : toByElapsed };
+    }
+    case "year": {
+      const current = periodRangeOf("year", today);
+      const from = `${Number(today.slice(0, 4)) - 1}-01-01`;
+      const toByElapsed = dateFromDayIndex(dayIndex(from) + elapsedDays(current.from) - 1);
+      return {
+        kind,
+        from,
+        to:
+          toByElapsed > `${Number(today.slice(0, 4)) - 1}-12-31`
+            ? `${Number(today.slice(0, 4)) - 1}-12-31`
+            : toByElapsed,
+      };
+    }
+    case "since_start":
+      return null;
+  }
+}
+
+/** ر7 (أمر المالك 27/12/2026): شرط الظهور الواحد — المتتبَّع غير المخفي
+ * (نفس ج2 في التقويم)؛ دالة مشتركة بين قراءة اللوحة والتقويم فلا يفترق
+ * العددان. */
+export function isVisibleTrackerSale(row: { tracked: boolean; hiddenFromTracker: boolean }): boolean {
+  return row.tracked && !row.hiddenFromTracker;
+}
+
 export interface ProfitBar {
   label: string;
   from: string;
@@ -199,3 +252,7 @@ export function expectedProfitFils(
   }
   return finalPriceFils - totalCost - saleDeliveryCostFils;
 }
+
+/* ر2 (أمر المالك — المرحلة 3 المالية 27/12/2026): العلامة على الحركة
+ * التي أنزلت الصندوق تحت الصفر — دالة نقية مستقلة في wentNegative.ts. */
+export { wentNegativeOperationIds } from "./wentNegative.js";

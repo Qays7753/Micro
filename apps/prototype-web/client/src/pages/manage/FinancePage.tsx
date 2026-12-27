@@ -16,14 +16,22 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { QuickActionBar } from "@/components/manage/QuickActionBar";
 import { ActivityRowView } from "@/components/manage/ActivityRowView";
+import { saleStatusText } from "@/components/manage/OrderRow";
 import { BarRow, ratioLines, topSalesSentence } from "@/components/manage/FinanceCards";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { fill, jodDashboardAmount, manageErrorText } from "@/application/manage/presentation";
+import {
+  figureText,
+  fill,
+  formatDateR21,
+  jodDashboardAmount,
+  manageErrorText,
+} from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchManageFigures,
   fetchRecentActivity,
   classifyManageLoadFailure,
-  type ActivityRow,
+  type ActivityLogRow,
   type Figure,
   type ManageFiguresResponse,
   type ManagePeriod,
@@ -40,15 +48,14 @@ const PERIODS: ReadonlyArray<{ kind: ManagePeriod; key: ManageStringKey }> = [
   { kind: "since_start", key: "p.all" },
 ];
 
-/** نص الرقم أو «غير معروف حتى المطابقة» (N-37). */
-function figureText(figure: Figure | UnknownFigure): string {
-  return figure.fils === null ? t(figure.labelKey) : figure.textDashboard;
-}
+/* د6 (27/12/2026): figureText صارت من باب العرض المشترك — مصدر واحد
+ * يخفي المبلغ عند تفعيل الإخفاء (كانت نسخة محلية هنا). */
 
 type FinanceState =
   | { phase: "loading" }
   | { phase: "error"; message: string }
-  | { phase: "ready"; figures: ManageFiguresResponse; activity: ActivityRow[] };
+  /* ق4 (27/12/2026): آخر الحركات مفردة/مجمّعة (R-28) كالسجل الكامل. */
+  | { phase: "ready"; figures: ManageFiguresResponse; activity: ActivityLogRow[] };
 
 export default function FinancePage() {
   const [, navigate] = useLocation();
@@ -342,7 +349,7 @@ export default function FinancePage() {
               .filter(box => box.status === "active")
               .map(
                 box =>
-                  `${box.kind === "cash" ? t("f.cash") : t("f.account")} ${box.balanceFils === null ? t("l.unknown_balance") : (box.textDashboard ?? "")}`,
+                  `${box.kind === "cash" ? t("f.cash") : t("f.account")} ${box.balanceFils === null ? t("l.unknown_balance") : visibleMoneyText(box.textDashboard ?? "")}`,
               )
               .join(" · ")}
           </p>
@@ -378,14 +385,40 @@ export default function FinancePage() {
         </button>
       </section>
 
-      {/* 10. الحركات — آخر 5؛ القسم يختفي فارغًا. */}
+      {/* 10. الحركات — آخر 5؛ القسم يختفي فارغًا. ق4 (27/12/2026): التجميع
+       * بدالة R-28 نفسها — البيع الواحد صف واحد هنا كما في السجل. */}
       {activity.length > 0 ? (
         <section className="micro-manage-section">
           <h2 className="micro-manage-section__title">{t("s.activity")}</h2>
           <div className="micro-manage-rows">
-            {activity.map(row => (
-              <ActivityRowView key={row.operationId} row={row} twoBoxes={twoBoxes} />
-            ))}
+            {activity.map(row =>
+              row.compound ? (
+                <button
+                  key={`group-${row.groupId}`}
+                  type="button"
+                  className="micro-manage-row"
+                  onClick={() => navigate(`/manage/activity/group-${encodeURIComponent(row.groupId)}`)}
+                >
+                  <span className="micro-manage-row__main">
+                    <span className="micro-manage-row__title">
+                      {t(row.labelKey)}
+                      {row.saleStatus !== null ? ` · ${saleStatusText(row.saleStatus)}` : ""}
+                      {row.corrected ? ` · ${t("l.edited")}` : ""}
+                      {row.wentNegative ? ` · ${t("l.went_negative")}` : ""}
+                    </span>
+                    {row.amountText !== null ? (
+                      <span className="micro-manage-row__amount">{visibleMoneyText(row.amountText)}</span>
+                    ) : null}
+                  </span>
+                  <span className="micro-manage-row__meta">
+                    {formatDateR21(row.effectiveOn)}
+                    {row.name !== null ? ` · ${row.name}` : ""}
+                  </span>
+                </button>
+              ) : (
+                <ActivityRowView key={row.operationId} row={row} twoBoxes={twoBoxes} />
+              ),
+            )}
           </div>
           <Button action="secondary" onClick={() => navigate("/manage/activity")}>
             {t("a.view_all")}

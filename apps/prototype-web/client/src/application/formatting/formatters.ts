@@ -21,9 +21,9 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 /* D-013 (أمر ما قبل الإطلاق، الجزء 6.1 — SYS-48): عرض المال الموحّد —
- * «د» وحدها بثلاث منازل في كل الواجهات. التخزين والتحقق المالي
- * (`minor` = 1/100، `fils` = 1/1000) بلا تغيير: المنزلة الثالثة عرض
- * صرف (صفر لاحقة لقيم 1/100) لا تقريب ولا تحويل قيمة. */
+ * «د» وحدها بثلاث منازل في كل الواجهات. ق7 (أمر المالك 27/12/2026):
+ * أدوات التخطيط صارت تخزن الفلس (×1000) كمانج — فالقاسم 1000 هنا لا
+ * 100 — المنازل الثلاث قيمة حقيقية لا أصفار لاحقة. */
 const moneyFormatter = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 3,
   maximumFractionDigits: 3,
@@ -101,7 +101,8 @@ export function formatArabicPlural(
 
 export function formatMoneyMinor(minor: number | null | undefined) {
   if (minor === null || minor === undefined || !Number.isFinite(minor)) return "—";
-  return moneyFormatter.format(minor / 100);
+  /* ق7 (27/12/2026): الفلس (÷1000) بثلاث منازل — كان القرش (÷100). */
+  return moneyFormatter.format(minor / 1000);
 }
 
 /* S4-06: مصدر واحد لعرض المال بوحدته — الرقم بفواصل الآلاف والوحدة بعده بمسافة.
@@ -109,7 +110,8 @@ export function formatMoneyMinor(minor: number | null | undefined) {
  * D-013: الوحدة «د» وحدها في كل الكتالوجات والأسطح — لا «د.أ» بعد الآن. */
 export function formatMoneyWithUnit(minor: number | null | undefined) {
   if (minor === null || minor === undefined || !Number.isFinite(minor)) return "—";
-  return `${moneyFormatter.format(minor / 100)} د`;
+  /* ق7 (27/12/2026): الفلس (÷1000) بثلاث منازل — كان القرش (÷100). */
+  return `${moneyFormatter.format(minor / 1000)} د`;
 }
 
 export function formatInteger(value: number | null | undefined) {

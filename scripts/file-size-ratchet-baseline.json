@@ -34,7 +34,8 @@
     "delivery4a_client": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 4/5 العميل — بذر خدمة الجزء (deliveryPart4aService) ومكوّني الاقتراح G-08 (ProposalSheet) وورقة D-07 (DriverApproveAllSheet) وصفحات A-11/A-12/A-13/O-14، وصفوف أساس لسجل السائق والدليل بعد دخولهما WATCH، ونمو الكتالوج والباب والصفحات القائمة؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery4a_rescue": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): التزام الإنقاذ — بذر صف proposals.ts (الخادم) بالقيمة الحية 400 WATCH بعد تصحيح اتجاه إشعار الرد (§12.2/12.3)، ونمو executionSheets 614→623 بضبط closed_at عند الإرجاع (قرار 19)؛ إرساءات مؤرخة بنفس-الـPR.",
     "phase2c_edit_forms_watch": "المرحلة 2-ج (DOC-051 — أمر المالك 26/12/2026، 27/12/2026): ثمانية إرساءات نمو (navigation 64→162 وOpCollectPage 533→771 وOpExpensePage 412→439 وOpSalePage 919→976 وreadModel 682→842 وdoor-surfaces 617→786 وlint-baseline-guard 152→201 وcorrect.ts 428→575) وبذران أساس (OpDeliverPage 412 وOpOwnerPage 410 دخلا WATCH بنمو بنود #7 و#25 بعد أن كانا تحت العتبة) — كل نمو حل بنوده الموثقة لا غير؛ مداخل مؤرخة بنفس-الـPR بمرجع DOC-051؛ لا تصعيد صامت.",
-    "market_part2_additions_2026_12_27": "خمسة ملفات سوق دخلت نطاق WATCH بأمر باقي السوق (DOC-056) أضيفت بأساسها الحالي بقيمها المقاسة بعد اكتمال البنود — كل نمو لاحق يتطلب مدخل سجل إرساء كما هو مقرر (سجل الإرساء يحمل مداخل MARKET-PART2-DOC056-1..14 بموجب DOC-056)"
+    "market_part2_additions_2026_12_27": "خمسة ملفات سوق دخلت نطاق WATCH بأمر باقي السوق (DOC-056) أضيفت بأساسها الحالي بقيمها المقاسة بعد اكتمال البنود — كل نمو لاحق يتطلب مدخل سجل إرساء كما هو مقرر (سجل الإرساء يحمل مداخل MARKET-PART2-DOC056-1..14 بموجب DOC-056)",
+    "finance_merge_2026_12_27": "دمج فرع التمويل (أمر المتابعة، DOC-056): FinancePage.tsx 407 (WATCH)؛ NowPage.tsx 402 (WATCH)؛ SaleDetailPage.tsx 402 (WATCH) — بقيمه المقيسة على فرعه"
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -1179,6 +1180,18 @@
     },
     "apps/prototype-web/client/src/pages/market/marketEditorSheets.tsx": {
       "nbLoc": 406,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/FinancePage.tsx": {
+      "nbLoc": 407,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/NowPage.tsx": {
+      "nbLoc": 402,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx": {
+      "nbLoc": 402,
       "band": "WATCH"
     }
   }

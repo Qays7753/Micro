@@ -24,21 +24,25 @@
  */
 import type postgres from "postgres";
 import {
+  daysInclusive,
   displayDate,
   expectedProfitFils,
+  isVisibleTrackerSale,
   perTenRatio,
   periodLabel,
   periodOverlapsIncompleteAbsence,
   periodRangeOf,
+  previousComparisonRange,
   profitBarsOf,
   type FigurePeriodKind,
   type PerTenRatio,
   type PeriodRange,
 } from "../../../../../src/domain/manage/figures/index.js";
+import { localDateMonthEnd, localDatePlusDays } from "../../../../../src/domain/shared/index.js";
 import {
+  divFils,
   jodTextFromFils,
   mulFilsByQuantityMilli,
-  FILS_PER_JOD,
 } from "../../../../../src/domain/manage/money/index.js";
 /* F3 (§14.2): قيم القواعد R-3/R-7 من ملف الإعدادات الوحيد لمجال مانج. */
 import {
@@ -66,29 +70,14 @@ export type Figure = MoneyFigure | UnknownFigure;
 /** «د» — R-22's currency symbol, part of every formatted amount. */
 const CURRENCY = "\u062f";
 
-function wholeText(fils: number): string {
-  const sign = fils < 0 ? "-" : "";
-  const absolute = Math.abs(fils);
-  const whole = Math.floor(absolute / FILS_PER_JOD);
-  const groups: string[] = [];
-  let remaining = String(whole);
-  while (remaining.length > 3) {
-    groups.unshift(remaining.slice(-3));
-    remaining = remaining.slice(0, -3);
-  }
-  groups.unshift(remaining);
-  return `${sign}${groups.join(",")}`;
-}
-
-/** T54: report always 3 decimals; dashboard whole-or-3 (R-20).
+/** T54: three decimals everywhere — report and dashboard alike.
  * F5 (قرار المالك AQ-1): صار يُصدَّر ليقرأه صفّ الطلب (saleRows — نصا
- * «المدفوع…» بالصيغتين) — موديول القراءة الواحد يبقى المنسّق الوحيد (§14.2). */
+ * «المدفوع…» بالصيغتين) — موديول القراءة الواحد يبقى المنسّق الوحيد (§14.2).
+ * ق6 (أمر المالك 27/12/2026 — القرار 15): الصيغتان واحدة — ثلاث منازل
+ * دائماً — فلا يظهر «316 د» و«280.500 د» في سطر واحد؛ R-20 مؤرخة عليها. */
 export function moneyFigure(fils: number): MoneyFigure {
-  return {
-    fils,
-    text: `${jodTextFromFils(fils)} ${CURRENCY}`,
-    textDashboard: `${fils % FILS_PER_JOD === 0 ? wholeText(fils) : jodTextFromFils(fils)} ${CURRENCY}`,
-  };
+  const text = `${jodTextFromFils(fils)} ${CURRENCY}`;
+  return { fils, text, textDashboard: text };
 }
 
 function unknown(): UnknownFigure {
@@ -100,6 +89,31 @@ function quantityText(quantityMilli: number): string {
   return quantityMilli % MANAGE_QUANTITY_MILLI_PER_UNIT === 0
     ? String(quantityMilli / MANAGE_QUANTITY_MILLI_PER_UNIT)
     : jodTextFromFils(quantityMilli);
+}
+
+/** ق2 (27/12/2026): العنوان الجاهز للعرض في حقل واحد — الحقل الوحيد الذي
+ * تركّبه كل شاشة منه، فلا تركيب في الواجهة: العنوان الحر إن وُجد، وإلا
+ * «الكمية × أول منتج» ومع أكثر من بند يُذكر عدد الباقي («3 × كيك + بندان
+ * آخران»). «بدون اسم» لا يدخل هنا إطلاقاً (اسم العميل سطر ثانوي دائماً). */
+function saleTitleText(
+  title: string | null,
+  lines: Array<{ description: string; quantityMilli: number }>,
+): string {
+  if (title !== null && title.trim().length > 0) return title;
+  const first = lines[0];
+  if (first === undefined) return "";
+  const rest = lines.length - 1;
+  const base = `${quantityText(first.quantityMilli)} × ${first.description}`;
+  if (rest === 0) return base;
+  const restText =
+    rest === 1
+      ? "بند آخر"
+      : rest === 2
+        ? "بندان آخران"
+        : rest <= 10
+          ? `${rest} بنود أخرى`
+          : `${rest} بنداً آخر`;
+  return `${base} + ${restText}`;
 }
 
 /** round_half_up(a × MANAGE_QUANTITY_MILLI_PER_UNIT / b) in BigInt — a
@@ -153,6 +167,9 @@ interface LineRow {
 interface SaleRow {
   id: string;
   customer_name: string | null;
+  /** ق2 (27/12/2026): العنوان الحر الاختياري — NULL بلا عنوان (العرض
+   * المركّب «الكمية × أول منتج» يُحسب عند القراءة، لا يُخزن). */
+  title: string | null;
   registered_on: string;
   planned_delivery_on: string;
   final_price_minor: string | number | null;
@@ -185,6 +202,70 @@ interface Snapshot {
   firstDate: string;
   /** M5.8 (C-02/C-03): آخر صندوق استُخدم — نوعه، أو null قبل أي استخدام. */
   lastBoxKind: "cash" | "account" | null;
+  /** M-21 (أمر المالك 27/12/2026): فهارس بمرور واحد بعد اللقطة — تخدم
+   * الاستعلامات الفردية (صندوق/سطر/بيع) التي كانت تفحص كل القيود لكل
+   * طلب؛ بلا أي تغيير في قاعدة حساب. */
+  indexes: SnapshotIndexes;
+}
+
+/** M-21: فهارس اللقطة — تُبنى بمرور واحد (لا حلقات داخل حلقات):
+ *  - مجموع كل (حساب + مرجع) — يخدم boxBalanceFils وlineOutstandingFils
+ *    ومجموعات PRE/REV للطلب الواحد.
+ *  - تاريخ التسليم (أول Q5 تسليم فعّال بترتيب الصفوف — كfind تماماً)
+ *    والمرتجع النشط وتكلفة التوصيل لكل بيع.
+ *  - بنود كل بيع بترتيبها. */
+interface SnapshotIndexes {
+  accountRefSum: Map<string, number>;
+  deliveredOn: Map<string, string>;
+  activeReturnSaleIds: Set<string>;
+  saleDeliveryCost: Map<string, number>;
+  saleLinesBySale: Map<string, SaleLineRow[]>;
+}
+
+function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]): SnapshotIndexes {
+  const accountRefSum = new Map<string, number>();
+  const deliveredOn = new Map<string, string>();
+  const activeReturnSaleIds = new Set<string>();
+  const saleDeliveryCost = new Map<string, number>();
+  for (const p of postings) {
+    const delta = Number(p.delta_minor);
+    if (p.ref_id !== null) {
+      const key = `${p.account}|${p.ref_id}`;
+      accountRefSum.set(key, (accountRefSum.get(key) ?? 0) + delta);
+    }
+    /* تاريخ التسليم: أول قيد فعّال مطابق بترتيب الصفوف — كما كان find. */
+    if (
+      p.is_active &&
+      p.entry_type === "Q5" &&
+      p.account === "REV" &&
+      p.ref_id !== null &&
+      p.rev_kind === "delivery" &&
+      !deliveredOn.has(p.ref_id)
+    ) {
+      deliveredOn.set(p.ref_id, p.effective_on);
+    }
+    if (p.is_active && p.entry_type === "Q16" && p.account === "REV" && p.ref_id !== null) {
+      activeReturnSaleIds.add(p.ref_id);
+    }
+    if (
+      p.is_active &&
+      p.entry_type !== "Q20" &&
+      p.operation_kind === "OP-SALE-DELIVERY-COST" &&
+      p.operation_sale_id !== null &&
+      p.account === "EXP" &&
+      p.category === "sale_delivery"
+    ) {
+      const saleId = p.operation_sale_id;
+      saleDeliveryCost.set(saleId, (saleDeliveryCost.get(saleId) ?? 0) + delta);
+    }
+  }
+  const saleLinesBySale = new Map<string, SaleLineRow[]>();
+  for (const line of saleLines) {
+    const bucket = saleLinesBySale.get(line.sale_id);
+    if (bucket === undefined) saleLinesBySale.set(line.sale_id, [line]);
+    else bucket.push(line);
+  }
+  return { accountRefSum, deliveredOn, activeReturnSaleIds, saleDeliveryCost, saleLinesBySale };
 }
 
 async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
@@ -211,7 +292,7 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
     LEFT JOIN sale s ON s.id = l.sale_id AND s.project_id = l.project_id
     WHERE l.project_id = ${projectId}`) as unknown as LineRow[];
   const sales = (await sql`
-    SELECT id, customer_name, registered_on::text AS registered_on,
+    SELECT id, customer_name, title, registered_on::text AS registered_on,
            planned_delivery_on::text AS planned_delivery_on, final_price_minor,
            cancelled_on::text AS cancelled_on, tracked, hidden_from_tracker
     FROM sale WHERE project_id = ${projectId}`) as unknown as SaleRow[];
@@ -273,10 +354,29 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
     hasNonSetupOperation: nonSetup.length > 0,
     firstDate: dates[0] ?? today,
     lastBoxKind: lastBox[0] === undefined ? null : lastBox[0].kind === "account" ? "account" : "cash",
+    /* M-21: الفهارس بمرور واحد — لا قاعدة حساب واحدة تتغير. */
+    indexes: buildSnapshotIndexes(postings, saleLines),
   };
 }
 
 /* ── The sums (§8: integer fils over the posting snapshot) ─────────────── */
+
+/** ر3/ر8 (أمر المالك 27/12/2026): نسبة بالمئة ×100 عدد صحيح — تقريب نصف
+ * أعلى بلا عائمة (نمط perTenRatio)؛ المقام صفر أو سالب: فارغة null.
+ * البسط سالب هنا (نسبة التغير في ر3 قد تنقص): قسمة BigInt تقطع نحو
+ * الصفر لا نحو سالب ما لا نهاية، فصيغة (2س+ع)/2ع تكسر عند السوالب —
+ * نجعلها floor صريحة فيبقى «نصف أعلى» معناه واحد للطرفين
+ * (‎-3000/10000 = ‎-3000 بالضبط، و‎-29995/100000 = ‎-2999.5 → ‎-2999 لا ‎-3000). */
+function percentCentiOf(numerator: number, denominator: number): number | null {
+  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || denominator <= 0) {
+    return null;
+  }
+  const scaled = BigInt(numerator) * 10_000n;
+  const d = BigInt(denominator);
+  const q = (2n * scaled + d) / (2n * d);
+  const r = (2n * scaled + d) % (2n * d);
+  return Number(r !== 0n && 2n * scaled + d < 0n ? q - 1n : q);
+}
 
 function inPeriod(row: { effective_on: string }, range: PeriodRange): boolean {
   return row.effective_on >= range.from && row.effective_on <= range.to;
@@ -301,36 +401,25 @@ function sumWhere(
 }
 
 function boxBalanceFils(s: Snapshot, boxId: string): number {
-  return s.postings
-    .filter(p => p.account === "BOX" && p.ref_id === boxId)
-    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+  /* M-21: فهرس (حساب + مرجع) — كان فحص كل القيود لكل صندوق. */
+  return s.indexes.accountRefSum.get(`BOX|${boxId}`) ?? 0;
 }
 
 function lineOutstandingFils(s: Snapshot, lineId: string, direction: "to_me" | "by_me"): number {
+  /* M-21: الفهرس نفسه — كان فحص كل القيود لكل سطر. */
   const account = direction === "to_me" ? "AR" : "AP";
-  return s.postings
-    .filter(p => p.account === account && p.ref_id === lineId)
-    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+  return s.indexes.accountRefSum.get(`${account}|${lineId}`) ?? 0;
 }
 
 /** The sale's delivered_on: the effective date of its active Q5 (§3.4). */
 function deliveredOn(s: Snapshot, saleId: string): string | null {
-  const delivery = s.postings.find(
-    p =>
-      p.is_active &&
-      p.entry_type === "Q5" &&
-      p.account === "REV" &&
-      p.ref_id === saleId &&
-      p.rev_kind === "delivery",
-  );
-  return delivery === undefined ? null : delivery.effective_on;
+  /* M-21: فهرس أول قيد فعّال بترتيب الصفوف — كما كان find تماماً. */
+  return s.indexes.deliveredOn.get(saleId) ?? null;
 }
 
 /** The sale's active Q16 (return) — excludes it from top sellers (§8). */
 function hasActiveReturn(s: Snapshot, saleId: string): boolean {
-  return s.postings.some(
-    p => p.is_active && p.entry_type === "Q16" && p.account === "REV" && p.ref_id === saleId,
-  );
+  return s.indexes.activeReturnSaleIds.has(saleId);
 }
 
 /** Σ EXP[sale_delivery] linked to the sale (the §8 expected-profit term).
@@ -339,17 +428,8 @@ function hasActiveReturn(s: Snapshot, saleId: string): boolean {
  * تبقى محسوبة في الربح المتوقع. دالة طلب واحد — ليست من مجاميع
  * التقارير. */
 function saleDeliveryCostFils(s: Snapshot, saleId: string): number {
-  return s.postings
-    .filter(
-      p =>
-        p.is_active &&
-        p.entry_type !== "Q20" &&
-        p.operation_kind === "OP-SALE-DELIVERY-COST" &&
-        p.operation_sale_id === saleId &&
-        p.account === "EXP" &&
-        p.category === "sale_delivery",
-    )
-    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+  /* M-21: فهرس تكلفة التوصيل لكل بيع — كان فحص كل القيود لكل طلب. */
+  return s.indexes.saleDeliveryCost.get(saleId) ?? 0;
 }
 
 /** §6 sale status, derived from the ledger state. */
@@ -439,6 +519,10 @@ export interface ManageFiguresResponse {
     id: string;
     status: string;
     customerName: string | null;
+    /** ق2: العنوان الحر كما خُزن (للتحرير) والجاهز للعرض (الحقل الوحيد
+     *  الذي تعرضه الشاشات — لا تركيب في الواجهة). */
+    title: string | null;
+    titleText: string;
     registeredOn: string;
     plannedDeliveryOn: string;
     deliveredOn: string | null;
@@ -457,6 +541,8 @@ export interface ManageFiguresResponse {
     id: string;
     status: string;
     customerName: string | null;
+    title: string | null;
+    titleText: string;
     plannedDeliveryOn: string;
     tracked: boolean;
     hiddenFromTracker: boolean;
@@ -478,6 +564,94 @@ export interface ManageFiguresResponse {
    *  فعلية (بها صندوق)، أو null قبل أي استخدام؛ الافتراضي الرسمي لحقل
    *  الصندوق في النماذج (الكونسبت §6). */
   lastBoxKind: "cash" | "account" | null;
+  /* ── أرقام اللوحة الجديدة (أمر المالك 27/12/2026 — ق5 ور3 إلى ر8):
+   * في الخادم والأنواع فقط — لا بطاقات، فشاشاتها من مكتبة الواجهة
+   * (قاعدة الأمر 10). ── */
+  /** ق5: مبيعات اليوم وأمس — بتعريف salesFils نفسه (تعريف واحد للكل)،
+   *  واليوم بتاريخه الفعلي (توقيت عمّان عند الكتابة). */
+  todaySalesFils: number;
+  yesterdaySalesFils: number;
+  /** ر5: مبيعات آخر 7 أيام (آخرها اليوم) والسبعة التي قبلها — يوم بلا
+   *  بيع صفر لا فراغ. */
+  salesLast7Days: SalesDayFils[];
+  salesPrevious7Days: SalesDayFils[];
+  /** ر3: مقارنة بالفترة الماضية (القرار 16) — null لـ«منذ البداية»
+   *  ولمشروع بدأ بعد أول الفترة الماضية؛ النسبة (نسبة التغير بالمئة
+   *  ×100) فارغة حين السابق صفر أو سالب. */
+  periodComparison: {
+    netProfit: ComparedFigure;
+    /** الدخل = صافي المبيعات (بعد المرتجعات والشطب). */
+    income: ComparedFigure;
+    /** الخرج = المصاريف. */
+    expenses: ComparedFigure;
+    sales: ComparedFigure;
+    /** كل بند مصروف في الفترتين — الغائب في إحداهما صفر. */
+    expensesByCategory: Array<{ category: string } & ComparedFigure>;
+  } | null;
+  /** ر4: الربح المتراكم يوماً بيوم — آخر نقطة تساوي صافي الربح المعروض؛
+   *  يوم بلا حركة يكرر قيمة اليوم قبله ولا نقاط لأيام لم تأتِ؛ «منذ
+   *  البداية»: نقطة لكل نهاية شهر وآخرها اليوم وبلا خط سابق. */
+  cumulativeProfit: {
+    current: CumulativeProfitPoint[];
+    previous: CumulativeProfitPoint[] | null;
+  };
+  /** ر6: المصروف اليومي (÷ الأيام التي مضت من الفترة؛ «منذ البداية» من
+   *  أول يوم في المشروع) ومعدل الطلب (قيمة الطلبات غير الملغاة ذات سعر
+   *  حسب registeredOn داخل الفترة ÷ عددها؛ بلا طلبات: المعدل فارغ). */
+  dailyFigures: {
+    expense: { totalFils: number; days: number; perDayFils: number };
+    orderAverage: { totalFils: number; count: number; averageFils: number | null };
+  };
+  /** ر7: عدد الطلبات لكل حالة قائمة — لكل المشروع لا للفترة المختارة،
+   *  بشرط الظهور نفسه في التقويم (المجموع = الظاهرة غير الملغاة). */
+  standingOrders: {
+    scheduled: number;
+    overdue: number;
+    deliveredUnpaid: number;
+    completed: number;
+  };
+  /** ر8: أربع نسب مع بسطها ومقامها (القسمة تطابقهما؛ بالمئة ×100) —
+   *  المقام صفر: النسبة فارغة لا صفر ولا خطأ. */
+  orderRatios: {
+    delivery: CountRatio;
+    onTime: CountRatio;
+    payment: FilsRatio;
+    collection: FilsRatio;
+  };
+}
+
+/** ق5/ر5: مبيعات يوم واحد بالفلس — بتعريف salesFils نفسه. */
+export interface SalesDayFils {
+  date: string;
+  fils: number;
+}
+
+/** ر3: رقم مقارن — الحالي والسابق ونسبة التغير بالمئة ×100 (فارغة حين
+ * السابق صفر أو سالب — لا معنى لنسبة تغير على أساس سالب). */
+export interface ComparedFigure {
+  currentFils: number;
+  previousFils: number;
+  changePercentCenti: number | null;
+}
+
+/** ر4: نقطة تراكمية — التاريخ وصافي الربح المتراكم حتى نهايته. */
+export interface CumulativeProfitPoint {
+  date: string;
+  netProfitFils: number;
+}
+
+/** ر8: نسبة بعددها — بسط ومقام ونسبة بالمئة ×100. */
+export interface CountRatio {
+  numerator: number;
+  denominator: number;
+  ratioPercentCenti: number | null;
+}
+
+/** ر8: نسبة مالية — كالعددية لكن بالفلس. */
+export interface FilsRatio {
+  numeratorFils: number;
+  denominatorFils: number;
+  ratioPercentCenti: number | null;
 }
 
 interface TopSellerEntry {
@@ -499,7 +673,7 @@ function topProductEntries(s: Snapshot, range: PeriodRange): TopSellerEntry[] {
     const delivered = deliveredOn(s, sale.id);
     if (delivered === null || delivered < range.from || delivered > range.to) continue;
     if (hasActiveReturn(s, sale.id)) continue;
-    for (const line of s.saleLines.filter(l => l.sale_id === sale.id && l.product_id !== null)) {
+    for (const line of (s.indexes.saleLinesBySale.get(sale.id) ?? []).filter(l => l.product_id !== null)) {
       const value =
         line.unit_price_minor === null
           ? 0
@@ -561,28 +735,38 @@ function salesListRows(
   today: string,
   lineFigures: Array<{ line: LineRow; outstanding: number }>,
 ): ManageFiguresResponse["salesList"] {
+  /* M-21 (أمر المالك 27/12/2026): متبقي كل طلب وسطوره من فهارس بمرور
+   * واحد — كان كل طلب يعيد فحص كل السطور وكل القيود؛ بلا تغيير قاعدة. */
+  const remainderOutstandingBySale = new Map<string, number>();
+  for (const l of lineFigures) {
+    /* سطور بلا طلب (السوابق) ليست sale_remainder أصلاً — وبلا طلب لا
+     * مفتاح: كما كان المقارنة بsale.id لا تطابقها أبداً. */
+    if (l.line.kind !== "sale_remainder" || l.line.sale_id === null) continue;
+    const key = l.line.sale_id;
+    remainderOutstandingBySale.set(
+      key,
+      (remainderOutstandingBySale.get(key) ?? 0) + Math.max(l.outstanding, 0),
+    );
+  }
   return s.sales.map(sale => {
     const delivered = deliveredOn(s, sale.id);
     /* #2 (المرحلة 2-ب): المتبقي = مجموع متبقي كل سطور sale_remainder
      * للطلب — بعد التراجع وإعادة التسليم عدة سطور (سطر لكل تسليم) وسطر
      * التسليم الملغى صفر بمقلوبه؛ كان إيجاد أول سطر وحده يخفي باقي
      * السطور فيظهر الطلب «مدفوعاً» وله دين حي. */
-    const remainderOutstanding = lineFigures
-      .filter(l => l.line.sale_id === sale.id && l.line.kind === "sale_remainder")
-      .reduce((sum, l) => sum + Math.max(l.outstanding, 0), 0);
-    const prepay = Math.max(
-      s.postings
-        .filter(p => p.account === "PRE" && p.ref_id === sale.id)
-        .reduce((sum, p) => sum + Number(p.delta_minor), 0),
-      0,
-    );
+    const remainderOutstanding = remainderOutstandingBySale.get(sale.id) ?? 0;
+    const prepay = Math.max(s.indexes.accountRefSum.get(`PRE|${sale.id}`) ?? 0, 0);
     const finalPrice = sale.final_price_minor === null ? null : Number(sale.final_price_minor);
-    const netSaleRevenue = s.postings
-      .filter(p => p.account === "REV" && p.ref_id === sale.id)
-      .reduce((sum, p) => sum + Number(p.delta_minor), 0);
-    const lines = s.saleLines
-      .filter(l => l.sale_id === sale.id)
-      .map(l => ({ quantityMilli: l.quantity_milli, unitCostFils: l.unit_cost_minor }));
+    const netSaleRevenue = s.indexes.accountRefSum.get(`REV|${sale.id}`) ?? 0;
+    const saleLineRowsOf = s.indexes.saleLinesBySale.get(sale.id) ?? [];
+    const lines = saleLineRowsOf.map(l => ({
+      quantityMilli: l.quantity_milli,
+      unitCostFils: l.unit_cost_minor,
+    }));
+    const lineTitles = saleLineRowsOf.map(l => ({
+      description: String(l.description),
+      quantityMilli: Number(l.quantity_milli),
+    }));
     const expected = expectedProfitFils(
       finalPrice,
       lines,
@@ -598,6 +782,8 @@ function salesListRows(
       id: sale.id,
       status,
       customerName: sale.customer_name,
+      title: sale.title,
+      titleText: saleTitleText(sale.title, lineTitles),
       registeredOn: sale.registered_on,
       plannedDeliveryOn: sale.planned_delivery_on,
       deliveredOn: delivered,
@@ -632,6 +818,8 @@ function openSalesRows(rows: ManageFiguresResponse["salesList"]): ManageFiguresR
       id: r.id,
       status: r.status,
       customerName: r.customerName,
+      title: r.title,
+      titleText: r.titleText,
       plannedDeliveryOn: r.plannedDeliveryOn,
       tracked: r.tracked,
       hiddenFromTracker: r.hiddenFromTracker,
@@ -815,6 +1003,235 @@ export async function computeManageFigures(
       return map;
     }, new Map());
 
+  /* ── أرقام اللوحة الجديدة (ق5 ور3 إلى ر8 — أمر المالك 27/12/2026) ──
+   * خرائط يومية بمرور واحد على القيود: مبيعات كل يوم بتعريف salesFils
+   * نفسه (تعريف واحد للكل)، ومرتجعاته ومصاريفه — تخدم ق5 ور5 ور4. */
+  const salesByDay = new Map<string, number>();
+  const returnsByDay = new Map<string, number>();
+  const expByDay = new Map<string, number>();
+  for (const p of s.postings) {
+    const delta = Number(p.delta_minor);
+    if (p.account === "REV") {
+      if (p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment") {
+        salesByDay.set(p.effective_on, (salesByDay.get(p.effective_on) ?? 0) + delta);
+      } else if (p.rev_kind === "return" || p.rev_kind === "write_off") {
+        returnsByDay.set(p.effective_on, (returnsByDay.get(p.effective_on) ?? 0) - delta);
+      }
+    } else if (p.account === "EXP") {
+      expByDay.set(p.effective_on, (expByDay.get(p.effective_on) ?? 0) + delta);
+    }
+  }
+
+  /* ق5: اليوم وأمس — بتعريف المبيعات نفسه؛ تاريخ الفعالية كُتب بتوقيت
+   * عمّان فاليوم الجديد يبدأ من منتصف الليل بعمّان. */
+  const yesterdayOfToday = localDatePlusDays(today, -1);
+  const todaySalesFils = salesByDay.get(today) ?? 0;
+  const yesterdaySalesFils = yesterdayOfToday === null ? 0 : (salesByDay.get(yesterdayOfToday) ?? 0);
+
+  /* ر5: آخر 7 أيام (آخرها اليوم) والسبعة التي قبلها. */
+  const salesLast7Days: SalesDayFils[] = [];
+  const salesPrevious7Days: SalesDayFils[] = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const date = localDatePlusDays(today, -i) ?? today;
+    salesLast7Days.push({ date, fils: salesByDay.get(date) ?? 0 });
+  }
+  for (let i = 13; i >= 7; i -= 1) {
+    const date = localDatePlusDays(today, -i) ?? today;
+    salesPrevious7Days.push({ date, fils: salesByDay.get(date) ?? 0 });
+  }
+
+  /* ر3 (القرار 16): الفترة السابقة — من أولها بعدد الأيام التي مضت من
+   * الحالية؛ «منذ البداية» بلا مقارنة، ومشروع بدأ بعد أولها: فارغة. */
+  const previousRange = previousComparisonRange(periodKind, today);
+  const periodComparison = (() => {
+    if (previousRange === null) return null;
+    if (s.firstDate > previousRange.from) return null;
+    const prevSales = sumWhere(
+      s,
+      "REV",
+      p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
+      previousRange,
+    );
+    const prevReturns =
+      -sumWhere(s, "REV", p => p.rev_kind === "return" || p.rev_kind === "write_off", previousRange) + 0;
+    const prevNetSales = prevSales - prevReturns;
+    const prevExpenses = sumAccount(s, "EXP", previousRange);
+    const prevNetProfit = prevNetSales - prevExpenses;
+    const compare = (current: number, previous: number): ComparedFigure => ({
+      currentFils: current,
+      previousFils: previous,
+      changePercentCenti: previous <= 0 ? null : percentCentiOf(current - previous, previous),
+    });
+    const { byCategory: prevByCategoryList } = expenseCategories(s, previousRange);
+    const currentByCategory = new Map(byCategory.map(c => [c.category, c.fils]));
+    const previousByCategory = new Map(prevByCategoryList.map(c => [c.category, c.fils]));
+    const categories = [...new Set([...currentByCategory.keys(), ...previousByCategory.keys()])].sort(
+      (a, b) => a.localeCompare(b),
+    );
+    return {
+      netProfit: compare(netProfitFils, prevNetProfit),
+      income: compare(netSalesFils, prevNetSales),
+      expenses: compare(expensesFils, prevExpenses),
+      sales: compare(salesFils, prevSales),
+      expensesByCategory: categories.map(category => ({
+        category,
+        ...compare(currentByCategory.get(category) ?? 0, previousByCategory.get(category) ?? 0),
+      })),
+    };
+  })();
+
+  /* ر4: الربح المتراكم — يوم بلا حركة يكرر قيمة اليوم قبله، ولا نقاط
+   * لأيام لم تأتِ؛ الإلغاء بقيده المعكوس بتاريخه الأصلي يعدّل النقاط من
+   * يومها. «منذ البداية»: نقطة لكل نهاية شهر وآخرها اليوم وبلا خط سابق. */
+  const dayNetProfit = (date: string): number =>
+    (salesByDay.get(date) ?? 0) - (returnsByDay.get(date) ?? 0) - (expByDay.get(date) ?? 0);
+  const cumulativeThrough = (from: string, to: string): CumulativeProfitPoint[] => {
+    const points: CumulativeProfitPoint[] = [];
+    let running = 0;
+    for (let date = from; date <= to; date = localDatePlusDays(date, 1) ?? date) {
+      running += dayNetProfit(date);
+      points.push({ date, netProfitFils: running });
+    }
+    return points;
+  };
+  const cumulativeProfit = (() => {
+    if (periodKind === "since_start") {
+      /* المشي بالمؤشر شهراً شهراً حتى اليوم: كل شهر يُطوى يوماً بيوم حتى
+       * نهايته (أو اليوم إن كان شهر اليوم) فنقطة واحدة، ثم قفزة لأول
+       * الشهر التالي — والدوران على المؤشر لا على مقارنة نصية للشهر،
+       * فمؤشر تجاوز اليوم وبقي في شهره كان يبقى للأبد (لا نهاية بعده). */
+      const points: CumulativeProfitPoint[] = [];
+      let running = 0;
+      let cursor = s.firstDate;
+      while (cursor <= today) {
+        const monthEnd = localDateMonthEnd(cursor.slice(0, 7)) ?? today;
+        const through = monthEnd > today ? today : monthEnd;
+        for (let date = cursor; date <= through; date = localDatePlusDays(date, 1) ?? date) {
+          running += dayNetProfit(date);
+        }
+        points.push({ date: through, netProfitFils: running });
+        const next = localDatePlusDays(through, 1);
+        if (next === null || next > today) break;
+        cursor = next;
+      }
+      return { current: points, previous: null };
+    }
+    return {
+      current: cumulativeThrough(range.from, today),
+      previous:
+        previousRange === null || s.firstDate > previousRange.from
+          ? null
+          : cumulativeThrough(previousRange.from, previousRange.to),
+    };
+  })();
+
+  /* ر6: المصروف اليومي ومعدل الطلب — القسمة بdivFils (تقريب نصف أعلى). */
+  const dailyFigures = (() => {
+    const from = periodKind === "since_start" ? s.firstDate : range.from;
+    const days = Math.max(daysInclusive(from, today), 1);
+    const orderFrom = periodKind === "since_start" ? s.firstDate : range.from;
+    const periodOrders = s.sales.filter(
+      sale =>
+        sale.registered_on >= orderFrom &&
+        sale.registered_on <= range.to &&
+        sale.cancelled_on === null &&
+        sale.final_price_minor !== null,
+    );
+    const ordersTotalFils = periodOrders.reduce((sum, sale) => sum + Number(sale.final_price_minor), 0);
+    return {
+      expense: {
+        totalFils: expensesFils,
+        days,
+        perDayFils: divFils(expensesFils, days),
+      },
+      orderAverage: {
+        totalFils: ordersTotalFils,
+        count: periodOrders.length,
+        averageFils: periodOrders.length === 0 ? null : divFils(ordersTotalFils, periodOrders.length),
+      },
+    };
+  })();
+
+  /* ر7: حالات الطلبات القائمة لكل المشروع — بشرط الظهور نفسه في التقويم
+   * (الدالة المشتركة)؛ المجموع = الظاهرة غير الملغاة في «الطلبات». */
+  const standingOrders = {
+    scheduled: 0,
+    overdue: 0,
+    deliveredUnpaid: 0,
+    completed: 0,
+  };
+  for (const row of salesList) {
+    if (row.status === "cancelled" || !isVisibleTrackerSale(row)) continue;
+    if (row.status === "scheduled") standingOrders.scheduled += 1;
+    else if (row.status === "overdue") standingOrders.overdue += 1;
+    else if (row.status === "delivered_unpaid") standingOrders.deliveredUnpaid += 1;
+    else if (row.status === "completed") standingOrders.completed += 1;
+  }
+
+  /* ر8 (القرار 16): التسليم (الموعَد داخل الفترة وحتى اليوم ÷ المسلَّم
+   * منها) وبالموعد (المسلَّم داخل الفترة ÷ ما سلُّم في موعده أو قبله)
+   * ونسبتا المال من العمليات الفعّالة OP-PAY وOP-COLLECT وOP-PREPAYMENT
+   * (أثرها الصندوقي بتاريخها الفعلي) والباقي الآن من سطور الرصيد. */
+  const orderRatios = (() => {
+    const dueOrders = salesList.filter(
+      r => r.status !== "cancelled" && r.plannedDeliveryOn >= range.from && r.plannedDeliveryOn <= today,
+    );
+    const deliveredOfDue = dueOrders.filter(r => r.deliveredOn !== null);
+    const deliveredInPeriod = salesList.filter(
+      r =>
+        r.status !== "cancelled" &&
+        r.deliveredOn !== null &&
+        r.deliveredOn >= range.from &&
+        r.deliveredOn <= today,
+    );
+    const onTimeOfDelivered = deliveredInPeriod.filter(
+      r => r.deliveredOn !== null && r.deliveredOn <= r.plannedDeliveryOn,
+    );
+    const opsBoxFils = new Map<string, number>();
+    /* النسخة الحالية وحدها لكل عملية: قيد فعّال غير معكوس (is_active)
+     * وليس مرآة عكس Q20 — التصحيح (OP-CORRECT) يكتب مراياه المعكوسة
+     * وإعادة النشر تحت عملية واحدة بنوع العملية الأصلية نفسه
+     * (correct.ts يأخذ kind من subPlan)، فمرايا Q20 الفعّالة بلا هذا
+     * الشرط تلغي إعادة النشر ويعود السداد مصفّراً؛ والإلغاء مراياه
+     * تحت OP-CANCEL-OPERATION فلا تدخل أصلاً. */
+    for (const p of s.postings) {
+      if (!p.is_active || p.entry_type === "Q20" || p.account !== "BOX" || !inPeriod(p, range)) {
+        continue;
+      }
+      opsBoxFils.set(p.operation_kind, (opsBoxFils.get(p.operation_kind) ?? 0) + Number(p.delta_minor));
+    }
+    /* ‎+0 بالنمط المتبع: سالب الصفر ليس صفراً في toEqual والمقام الفارغ
+     * يظهر بسطه صفراً صريحاً (ر8 — مقام صفر: النسبة فارغة). */
+    const paidOfDebts = -(opsBoxFils.get("OP-PAY") ?? 0) + 0;
+    const collectedWithPrepayments =
+      (opsBoxFils.get("OP-COLLECT") ?? 0) + (opsBoxFils.get("OP-PREPAYMENT") ?? 0);
+    return {
+      delivery: {
+        numerator: deliveredOfDue.length,
+        denominator: dueOrders.length,
+        ratioPercentCenti: percentCentiOf(deliveredOfDue.length, dueOrders.length),
+      },
+      onTime: {
+        numerator: onTimeOfDelivered.length,
+        denominator: deliveredInPeriod.length,
+        ratioPercentCenti: percentCentiOf(onTimeOfDelivered.length, deliveredInPeriod.length),
+      },
+      payment: {
+        numeratorFils: paidOfDebts,
+        denominatorFils: paidOfDebts + payablesLinesFils,
+        ratioPercentCenti: percentCentiOf(paidOfDebts, paidOfDebts + payablesLinesFils),
+      },
+      collection: {
+        numeratorFils: collectedWithPrepayments,
+        denominatorFils: collectedWithPrepayments + receivablesFils,
+        ratioPercentCenti: percentCentiOf(
+          collectedWithPrepayments,
+          collectedWithPrepayments + receivablesFils,
+        ),
+      },
+    };
+  })();
+
   return {
     period: {
       kind: periodKind,
@@ -883,5 +1300,14 @@ export async function computeManageFigures(
       unknownBalance,
     },
     lastBoxKind: s.lastBoxKind,
+    todaySalesFils,
+    yesterdaySalesFils,
+    salesLast7Days,
+    salesPrevious7Days,
+    periodComparison,
+    cumulativeProfit,
+    dailyFigures,
+    standingOrders,
+    orderRatios,
   };
 }

@@ -21,6 +21,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
 import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchManageFigures,
   fetchReconcileDiff,
@@ -430,7 +431,7 @@ export default function ReconcilePage() {
           .map(
             box =>
               `${box.kind === "cash" ? t("f.cash") : t("f.account")} ${
-                box.balanceFils === null ? t("l.unknown_balance") : (box.textDashboard ?? "")
+                box.balanceFils === null ? t("l.unknown_balance") : visibleMoneyText(box.textDashboard ?? "")
               }`,
           )
           .join(" · ")
@@ -465,7 +466,9 @@ export default function ReconcilePage() {
                 <div key={box.id} className="micro-manage-field">
                   <p className="micro-manage-field__label">
                     {(box.kind === "cash" ? t("f.cash") : t("f.account")) +
-                      (known ? `: ${box.textDashboard ?? ""}` : `: ${t("l.unknown_balance")}`)}
+                      (known
+                        ? `: ${visibleMoneyText(box.textDashboard ?? "")}`
+                        : `: ${t("l.unknown_balance")}`)}
                   </p>
                   {known ? (
                     <label className="micro-manage-check">
@@ -590,7 +593,8 @@ export default function ReconcilePage() {
             <p className="micro-manage-card__line">{t("d.recon_done")}</p>
             {unexplained.map(entry => (
               <p key={entry.kind} className="micro-manage-card__line micro-manage-card__line--secondary">
-                {(twoBoxes ? `${entry.kind === "cash" ? t("f.cash") : t("f.account")} · ` : "") + entry.text}
+                {(twoBoxes ? `${entry.kind === "cash" ? t("f.cash") : t("f.account")} · ` : "") +
+                  visibleMoneyText(entry.text)}
               </p>
             ))}
           </>

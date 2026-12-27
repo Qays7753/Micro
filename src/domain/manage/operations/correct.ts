@@ -200,9 +200,14 @@ export async function loadActiveReversibleEntries(
       AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
     ORDER BY e.created_at, e.id`) as Array<{ id: string; entry_type: string; effective_on: string }>;
   if (entries.length === 0) return [];
+  /* M-21 (أمر المالك 27/12/2026 — خطوة 3): قيود العملية المطلوبة وحدها
+   * بـentry_id = ANY(…) (الفهرس موجود) — كان الاستعلام يجلب قيود المشروع
+   * كله ثم يرشّحها في الذاكرة لكل تصحيح. */
+  const entryIds = entries.map(entry => entry.id);
   const postings = (await tx`
     SELECT entry_id, account, ref_id, category, rev_kind, delta_minor
-    FROM ledger_posting WHERE project_id = ${projectId}`) as Array<{
+    FROM ledger_posting
+    WHERE project_id = ${projectId} AND entry_id = ANY(${entryIds})`) as Array<{
     entry_id: string;
     account: string;
     ref_id: string | null;

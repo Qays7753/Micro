@@ -19,9 +19,13 @@ import { jodInputText } from "@/application/manage/presentation";
 
 const navigate = vi.fn();
 let routeId = "new";
+/* مق2 (27/12/2026 — تعديل مؤرخ): الصفحة صارت تقرأ معاملي التعبئة name
+ * وunitPrice عند الإنشاء، فمحاكاة wouter تضيف useSearch. */
+let searchValue = "";
 vi.mock("wouter", () => ({
   useLocation: () => ["/manage/products/new", navigate],
   useParams: () => ({ id: routeId }),
+  useSearch: () => searchValue,
 }));
 
 vi.mock("@/application/manage/api", async importOriginal => {
@@ -58,6 +62,7 @@ function product(overrides: Partial<ProductItem> = {}): ProductItem {
 
 beforeEach(() => {
   routeId = "new";
+  searchValue = "";
   vi.clearAllMocks();
   /* تدقيق ما بعد التنفيذ (R-23 V1): «تكلفة الوحدة» رقم خادمي — المحاكاة
    * تلتزم عقد product-draft حرفيًا (Σ الصفوف الكاملة بنص الحقل). */
@@ -223,5 +228,37 @@ describe("M5.3 — P-23 معبّأة + P-24 تأكيد الأرشفة", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.back"] })).toBeTruthy(),
     );
+  });
+});
+
+describe("مق2 (المرحلة 3 المالية) — تعبئة الإنشاء من «احفظه كمنتج»", () => {
+  it("الاسم وسعر الوحدة من الرابط: كيكة بـ15 تفتح الحقلين معبأين وبلا أي حفظ تلقائي", async () => {
+    searchValue = "?name=" + encodeURIComponent("كيكة شوكولاتة") + "&unitPrice=15000";
+    render(<ProductEditorPage />);
+    await waitFor(() =>
+      expect((screen.getByLabelText(MANAGE_STRINGS_AR["f.name"]) as HTMLInputElement).value).toBe(
+        "كيكة شوكولاتة",
+      ),
+    );
+    expect((screen.getByTestId("manage-product-price") as HTMLInputElement).value).toBe("15.000");
+    /* لا إنشاء تلقائي: لا حفظ إلا بكبسة المستخدم (البيع القديم لا يتغير). */
+    expect(saveApi).not.toHaveBeenCalled();
+    expect(productsApi).not.toHaveBeenCalled();
+  });
+
+  it("سعر غير صحيح أو غائب: الحقل يبقى فارغاً والاسم يُعبّأ وحده", async () => {
+    searchValue = "?name=" + encodeURIComponent("كيكة") + "&unitPrice=abc";
+    render(<ProductEditorPage />);
+    await waitFor(() =>
+      expect((screen.getByLabelText(MANAGE_STRINGS_AR["f.name"]) as HTMLInputElement).value).toBe("كيكة"),
+    );
+    expect((screen.getByTestId("manage-product-price") as HTMLInputElement).value).toBe("");
+  });
+
+  it("بلا معاملات: النموذج فارغ كما كان", async () => {
+    render(<ProductEditorPage />);
+    await waitFor(() => expect(screen.getByLabelText(MANAGE_STRINGS_AR["f.name"])).toBeTruthy());
+    expect((screen.getByLabelText(MANAGE_STRINGS_AR["f.name"]) as HTMLInputElement).value).toBe("");
+    expect((screen.getByTestId("manage-product-price") as HTMLInputElement).value).toBe("");
   });
 });

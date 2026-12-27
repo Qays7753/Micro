@@ -147,8 +147,8 @@ describe("M5.2 — the sale rows (C-09's fields)", () => {
        * مدوّرة لسطحه وحده. */
       expect(row.paidTextReport).toBe("36.000 د");
       expect(row.ofTextReport).toBe("36.000 د");
-      expect(row.paidTextDashboard).toBe("36 د");
-      expect(row.ofTextDashboard).toBe("36 د");
+      expect(row.paidTextDashboard).toBe("36.000 د"); /* ق6 (القرار 15): ثلاث منازل دائماً. */
+      expect(row.ofTextDashboard).toBe("36.000 د");
       const invariant = await ledgerState(sql, ctx.projectId);
       assertLedgerCoreInvariants(invariant);
     });
@@ -185,10 +185,10 @@ describe("M5.2 — the sale rows (C-09's fields)", () => {
       /* F5 (قرار المالك AQ-1 على R-20): نصا «المدفوع {X} من {Y}» جاهزان
        * من الخادم بالصيغتين — التقرير ٣ منازل، واللوحة مدوّرة. */
       expect(rows[0]!.paidTextReport).toBe("10.000 د");
-      expect(rows[0]!.paidTextDashboard).toBe("10 د");
+      expect(rows[0]!.paidTextDashboard).toBe("10.000 د");
       expect(rows[0]!.ofFils).toBe(24_000);
       expect(rows[0]!.ofTextReport).toBe("24.000 د");
-      expect(rows[0]!.ofTextDashboard).toBe("24 د");
+      expect(rows[0]!.ofTextDashboard).toBe("24.000 د");
       expect(rows[0]!.fullAmountFils).toBe(14_000);
       const invariant = await ledgerState(sql, ctx.projectId);
       assertLedgerCoreInvariants(invariant);

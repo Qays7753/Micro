@@ -132,17 +132,42 @@ function baseFigures(overrides: Partial<ManageFiguresResponse> = {}): ManageFigu
     ],
     flags: { newUser: false, incompletePeriod: false, unknownBalance: false },
     lastBoxKind: null,
+    /* أرقام اللوحة الجديدة (ق5/ر3-ر8 — 27/12/2026): محاكاة صفرية — لا
+     * تعرضها أي شاشة بعد (قاعدة الأمر 10). */
+    todaySalesFils: 0,
+    yesterdaySalesFils: 0,
+    salesLast7Days: [],
+    salesPrevious7Days: [],
+    periodComparison: null,
+    cumulativeProfit: { current: [], previous: null },
+    dailyFigures: {
+      expense: { totalFils: 0, days: 1, perDayFils: 0 },
+      orderAverage: { totalFils: 0, count: 0, averageFils: null },
+    },
+    standingOrders: { scheduled: 0, overdue: 0, deliveredUnpaid: 0, completed: 0 },
+    orderRatios: {
+      delivery: { numerator: 0, denominator: 0, ratioPercentCenti: null },
+      onTime: { numerator: 0, denominator: 0, ratioPercentCenti: null },
+      payment: { numeratorFils: 0, denominatorFils: 0, ratioPercentCenti: null },
+      collection: { numeratorFils: 0, denominatorFils: 0, ratioPercentCenti: null },
+    },
     ...overrides,
   };
 }
 
-function activityRow(overrides: Partial<ActivityRow> = {}): ActivityRow {
+function activityRow(
+  overrides: Partial<ActivityRow & { compound: false }> = {},
+): ActivityRow & { compound: false } {
   return {
+    compound: false,
     operationId: "op-1",
     kind: "OP-SALE-CREATE",
     effectiveOn: "2026-11-25",
     name: "سامي",
     amountText: "25.000 د",
+    amountFils: 25_000,
+    direction: null,
+    wentNegative: false,
     deliveryCostText: null,
     boxKind: null,
     corrected: false,
@@ -200,7 +225,10 @@ describe("M5.4 — P-30 المالية", () => {
       screen.getByText(MANAGE_STRINGS_AR["r.unexplained_less"].replace("{amount}", "-5.000 د")),
     ).toBeTruthy();
     /* الأعلى مبيعاً: «{product}: {amount} ({qty} {unit})». */
-    expect(screen.getByText("منسف: 150 د (10 صينية)")).toBeTruthy();
+    /* ق6 (القرار 15، 27/12/2026): ثلاث منازل دائماً — jodDashboardAmount. */
+    expect(
+      screen.getByText("منسف: 150.000 د (10 صينية)" /* ق6 (القرار 15): ثلاث منازل دائماً. */),
+    ).toBeTruthy();
     /* النسبة: {x} منزلة وحدة وبلا «د». */
     expect(
       screen.getByText(MANAGE_STRINGS_AR["c.ratio"].replace("{x}", "3.1").replace("{w}", "10 د")),

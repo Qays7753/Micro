@@ -13,6 +13,7 @@ import { manageFormLink } from "@/components/manage/formLinks";
 import { ActivityRowView } from "@/components/manage/ActivityRowView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { ageTextR19 } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
   fetchBalanceLine,
@@ -114,7 +115,8 @@ export default function BalanceLinePage() {
             : t(LINE_KIND_KEYS[details.line.kind]!)}
         </p>
         <p className="micro-manage-card__line">
-          {t("f.amount")}: {details.line.outstandingText} · {ageTextR19(details.line.originOn, today)}
+          {t("f.amount")}: {visibleMoneyText(details.line.outstandingText)} ·{" "}
+          {ageTextR19(details.line.originOn, today)}
         </p>
       </section>
 

@@ -108,9 +108,10 @@ export function fetchExpenseOccurrenceSuggestion(category: string): Promise<Expe
   });
 }
 
-/** M5.4 — آخر 5 حركات (P-30 §10): صفوف C-10 بنصوص الخادم. */
-export function fetchRecentActivity(): Promise<{ activity: ActivityRow[] }> {
-  return apiFetch<{ activity: ActivityRow[] }>("/api/manage-v2/recent-activity");
+/** M5.4 — آخر 5 حركات (P-30 §10): صفوف C-10 بنصوص الخادم — ق4 (27/12/2026):
+ *  بعد التجميع بدالة R-28 نفسها، فالاستجابة مفردة/مجمّعة كالسجل الكامل. */
+export function fetchRecentActivity(): Promise<{ activity: ActivityLogRow[] }> {
+  return apiFetch<{ activity: ActivityLogRow[] }>("/api/manage-v2/recent-activity");
 }
 
 /** صف السجل (M5.6 — P-41): مفرد أو مجمّع (R-28). */

@@ -21,12 +21,16 @@ export function normalizeAsciiDigits(value: string): string {
 const integerPartial = /^[0-9]*$/;
 const signedIntegerPartial = /^-?[0-9]*$/;
 const decimalPartial = /^[0-9]*(?:\.[0-9]*)?$/;
-const moneyPartial = /^[0-9]*(?:\.[0-9]{0,2})?$/;
+/* ق7 (أمر المالك 27/12/2026): المبلغ بثلاث منازل كباقي التطبيق (×1000) —
+ * والنسبة المئوية وحدها تبقى بمنزلتين (×100)؛ فُصل المسار المشترك. */
+const moneyPartial = /^[0-9]*(?:\.[0-9]{0,3})?$/;
+const percentagePartial = /^[0-9]*(?:\.[0-9]{0,2})?$/;
 
 export function allowsEnglishNumericText(value: string, kind: EnglishNumericKind) {
   if (kind === "integer") return integerPartial.test(value);
   if (kind === "signedInteger") return signedIntegerPartial.test(value);
-  if (kind === "money" || kind === "percentage") return moneyPartial.test(value);
+  if (kind === "money") return moneyPartial.test(value);
+  if (kind === "percentage") return percentagePartial.test(value);
   return decimalPartial.test(value);
 }
 
@@ -43,12 +47,25 @@ export function parseEnglishNumericText(value: string, kind: EnglishNumericKind)
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : null;
   }
-  if (!/^\d+(?:\.\d{0,2})?$/.test(value)) return null;
+  /* النسبة المئوية: منزلتان (نسبة×100) — لم تتغير (ق7: حقول النسبة
+   * المئوية لا تتغير). */
+  if (kind === "percentage") {
+    if (!/^\d+(?:\.\d{0,2})?$/.test(value)) return null;
+    const [whole, fraction = ""] = value.split(".");
+    const major = Number(whole);
+    if (!Number.isSafeInteger(major)) return null;
+    const cents = Number(`${fraction}00`.slice(0, 2));
+    const minor = major * 100 + cents;
+    return Number.isSafeInteger(minor) ? minor : null;
+  }
+  /* المبلغ: ثلاث منازل (ق7 — القرار نفسه في كل التطبيق): الفلس لا القرش،
+     فسعر مثل 0.355 يُقبل ويُحسب في كل الأدوات. */
+  if (!/^\d+(?:\.\d{0,3})?$/.test(value)) return null;
   const [whole, fraction = ""] = value.split(".");
   const major = Number(whole);
   if (!Number.isSafeInteger(major)) return null;
-  const cents = Number(`${fraction}00`.slice(0, 2));
-  const minor = major * 100 + cents;
+  const thousandths = Number(`${fraction}000`.slice(0, 3));
+  const minor = major * 1000 + thousandths;
   return Number.isSafeInteger(minor) ? minor : null;
 }
 
@@ -76,7 +93,9 @@ export function formatEnglishQuantityEcho(milli: number | null): string {
 
 export function formatEnglishNumericValue(value: number | null, kind: EnglishNumericKind) {
   if (value === null) return "";
-  if (kind === "money" || kind === "percentage") return (value / 100).toFixed(2);
+  /* ق7: المبلغ بثلاث منازل (÷1000)، والنسبة بمنزلتين (÷100) كما كانت. */
+  if (kind === "money") return (value / 1000).toFixed(3);
+  if (kind === "percentage") return (value / 100).toFixed(2);
   return String(value);
 }
 
