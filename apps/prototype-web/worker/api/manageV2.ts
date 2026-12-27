@@ -36,7 +36,7 @@ import { authedRoute } from "../routes.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import type { ApiRouter } from "../router.ts";
 import { planOr400, projectWrite, readBody, requireProject, runPlan, toHttpError } from "./manageV2Shared.ts";
-import { ensureAccountProject } from "../application/delivery/projects.ts";
+import { ensureAccountProject, validateProjectName } from "../application/delivery/projects.ts";
 import type { OperationPlan } from "../../../../src/domain/manage/operations/support.js";
 import { planSetup } from "../../../../src/domain/manage/operations/setup.js";
 import { planAddBox } from "../../../../src/domain/manage/operations/addBox.js";
@@ -76,6 +76,17 @@ export function registerManageV2Routes(router: ApiRouter): void {
       );
       const sql = rawSqlOf(ctx.env);
       const body = await readBody(ctx.request);
+      /* مراجعة الكود على PR #479 (الخطأ 3): الاسم يُفحص بالقاعدة نفسها
+       * (validateProjectName 2–80) قبل أي حفظ — الاسم القصير كان يمر من
+       * المخطط (non-empty فقط) فيُحفظ الإعداد المالي كله قبل أن يرفضه
+       * الربط؛ الرمز E-NAME-REQUIRED نفسه للنص الموجود عند العميل. */
+      if (typeof body.projectName === "string") {
+        try {
+          validateProjectName(body.projectName);
+        } catch {
+          throw new HttpError(400, "e-name-required", { code: "E-NAME-REQUIRED", field: "name" });
+        }
+      }
       const today = ammanDateString(Date.now());
       const buildPlan = (projectId: string): OperationPlan =>
         planSetup({
@@ -121,13 +132,21 @@ export function registerManageV2Routes(router: ApiRouter): void {
        * (network_project) ووصل الجدولين بـmanage_project_id (هوية واسم
        * حصراً — لا مبلغ ولا حالة؛ قرار 14). فشلها لا يفشل الإعداد المالي
        * نفسه: المشروع الموصول يُطلب في مرة تالية (التكرار آمن). */
-      await ensureAccountProject(
-        dbOf(ctx.env),
-        auth.identityId,
-        String((plan.write.payload as { projectName: string }).projectName),
-        nowMs(),
-        randomToken,
-      );
+      try {
+        await ensureAccountProject(
+          dbOf(ctx.env),
+          auth.identityId,
+          String((plan.write.payload as { projectName: string }).projectName),
+          nowMs(),
+          randomToken,
+        );
+      } catch (error) {
+        /* مراجعة الكود على PR #479 (الخطأ 3): عزل فشل الربط بعد الحفظ كما
+         * يقول تعليق M-06 أعلاه — لا يُفشل الإعداد المالي؛ يُسجل باسم
+         * الخطأ بلا بيانات شخصية والموصول يُطلب في مرة تالية. */
+        const errorName = error instanceof Error ? error.name : typeof error;
+        console.error(`manage setup link_project failed name=${errorName}`);
+      }
       // The client needs the project id its account now owns (subsequent
       // operations address it) — carried on the setup response, not
       // re-queried by the client from any list.
