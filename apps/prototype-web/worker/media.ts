@@ -159,13 +159,15 @@ export async function deleteMedia(env: RuntimeEnv<Env>, db: Db, media: MediaObje
  * في العالم الجديد، وقاعدة فارغة لا
  * صفوف قديمة تحملها). */
 export async function isPubliclyAttachedListingMedia(db: Db, mediaId: string): Promise<boolean> {
+  /* M-44 (أمر market-part1): الصورة عامة إن وُجد أي إعلان ظاهر مرتبط بها —
+   * published أو needs_confirm (كلاهما معروض للناس) — لا «أول إعلان» بلا
+   * ترتيب: صورة في إعلانين أحدهما موقوف كانت تعطي 404. */
   const row = await db
     .prepare(
-      "SELECT l.status AS listing_status " +
-        "FROM mk_listing_media lm JOIN mk_listing l ON l.id = lm.listing_id " +
-        "WHERE lm.media_id = ? LIMIT 1",
+      "SELECT 1 AS ok FROM mk_listing_media lm JOIN mk_listing l ON l.id = lm.listing_id " +
+        "WHERE lm.media_id = ? AND l.status IN ('published', 'needs_confirm') LIMIT 1",
     )
     .bind(mediaId)
     .first<Record<string, unknown>>();
-  return row !== null && String(row.listing_status) === "published";
+  return row !== null;
 }

@@ -44,6 +44,13 @@ export interface WriteOffInput extends OperationContextInput {
   balanceLineId: unknown;
   amountFils?: unknown;
   effectiveOn?: unknown;
+  /** #29 (المرحلة 2-ج): حقل داخلي من subInputsOf وحده (تصحيح OP-WRITE-OFF) —
+   * تاريخ الحركة الأصلية؛ لا يُقرأ من جسم الطلب أبداً (مسار الشطب
+   * المباشر ينتقي حقوله ولا يمرره، وsubInputsOf يكتبه فوق أي قيمة
+   * مرسلة). وجوده يعني أن هذه عملية تصحيح: قيد sale_remainder يتبع
+   * التاريخ المصحّح (الأصلي ما لم يغيّره المستخدم — spec سطر 475) لا
+   * اليوم (§4 للشطب الجديد فقط). */
+  originalEffectiveOn?: unknown;
 }
 
 /** The three to_me line kinds §5/§4 allow to write off. */
@@ -67,6 +74,9 @@ export function planWriteOff(input: WriteOffInput): OperationPlan {
   // transaction); when sent it must be a positive integer fils amount.
   const amountSent = input.amountFils === undefined ? undefined : requirePositiveFils(input.amountFils);
   const effectiveOn = requireEffectiveOn(input.effectiveOn, ctx.today);
+  /* #29 (المرحلة 2-ج): التصحيح يتميز بوجود الحقل الداخلي — القاعدة
+   * تبقى كما هي للشطب الجديد (اليوم §4). */
+  const isCorrection = typeof input.originalEffectiveOn === "string" && input.originalEffectiveOn.length > 0;
 
   // Idempotency identity (R-25): the validated inputs only — the defaulted
   // amount is recomputed identically on a retry.
@@ -110,9 +120,12 @@ export function planWriteOff(input: WriteOffInput): OperationPlan {
       write.entries = [
         buildLedgerEntry({
           type: "Q17",
-          // §4: a sale_remainder write-off is effective today; the other
-          // kinds follow the operation's effective date.
-          effectiveOn: target.kind === "sale_remainder" ? ctx.today : effectiveOn,
+          // §4: a NEW sale_remainder write-off is effective today; the other
+          // kinds follow the operation's effective date. #29 (المرحلة 2-ج):
+          // a CORRECTED one keeps the original date (the corrected inputs'
+          // effectiveOn — the original's unless the user changed it) —
+          // spec OP-CORRECT (سطر 475).
+          effectiveOn: target.kind === "sale_remainder" && !isCorrection ? ctx.today : effectiveOn,
           lineId: target.id,
           lineKind: target.kind,
           amountFils,

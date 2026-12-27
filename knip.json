@@ -24,6 +24,7 @@
         "client/src/application/estimates/index.ts",
         "client/src/application/manage/api/index.ts",
         "client/src/application/manage/presentation/index.ts",
+        "client/src/application/manage/returnFlow/index.ts",
         "worker/application/manage/*.ts"
       ],
       "project": [

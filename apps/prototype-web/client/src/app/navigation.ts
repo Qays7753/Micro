@@ -82,6 +82,17 @@ export function getNavigationLabel(pathname: string) {
   if (pathname.startsWith("/manage/op/expense")) return manageT("op.expense");
   if (pathname.startsWith("/manage/op/owner")) return manageT("op.owner");
   if (pathname.startsWith("/manage/op/transfer")) return manageT("op.transfer");
+  /* #45 (المرحلة 2-ج): نوافذ الطلب بأسمائها الحقيقية — سطر لكل مسار قبل
+   * السطر العام، بنصوص الكتالوج (كانت كلها «بيع أو طلب»). */
+  if (pathname.startsWith("/manage/op/deliver")) return manageT("a.deliver");
+  if (pathname.startsWith("/manage/op/return")) return manageT("a.return");
+  if (pathname.startsWith("/manage/op/cancel-sale")) return manageT("op.cancel_sale");
+  if (pathname.startsWith("/manage/op/writeoff") || pathname.startsWith("/manage/op/write-off"))
+    return manageT("f.short_writeoff");
+  if (pathname.startsWith("/manage/op/price-correction")) return manageT("a.price_correction");
+  if (pathname.startsWith("/manage/op/undo-delivery")) return manageT("a.undo_delivery");
+  if (pathname.startsWith("/manage/op/cancel")) return manageT("a.cancel");
+  if (pathname.startsWith("/manage/op/tracker-hide")) return manageT("a.hide_tracker");
   if (pathname.startsWith("/manage/op/")) return manageT("op.sale");
   if (pathname.startsWith("/manage/reconcile")) return manageT("op.reconcile");
   if (pathname.startsWith("/manage/settings")) return manageT("t.settings");

@@ -49,13 +49,17 @@ interface Row {
   published_at: number | null;
   last_confirmed_at: number | null;
   updated_at: number;
+  /* سوق-15 (أمر market-part1): حالة النسخة ولقطتها — لسحب تعديل المنشور. */
+  revision_status: string;
+  revision_copy: string | null;
 }
 
 async function listingRow(id: string): Promise<Row> {
   const db = await rawDb(worker);
   const row = await db
     .prepare(
-      "SELECT id, status, title, rejection_reason, admin_reason, published_at, last_confirmed_at, updated_at " +
+      "SELECT id, status, title, rejection_reason, admin_reason, published_at, last_confirmed_at, updated_at, " +
+        "revision_status, revision_copy::text AS revision_copy " +
         "FROM mk_listing WHERE id = ?",
     )
     .bind(id)
@@ -181,6 +185,15 @@ beforeAll(async () => {
         "('vnd_w5_other', ?, 'مورد آخر', 'shop', 'none', 'new', 1, 1)",
     )
     .bind(vendorIdentity!.id, trustedIdentity!.id, otherIdentity!.id)
+    .run();
+  /* سوق-14 (أمر market-part1): النشر الفوري للموثوق «ورقم متحقق منه» حصراً
+   * (المواصفة 3.3) — رقم الإعلان المشترك (0770000000) يُحقَّق هنا للمورد
+   * الموثوق كي يبقى مسار «أعد النشر» ينشر فوراً كما يختبر الملف. */
+  await db
+    .prepare(
+      "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) VALUES " +
+        "('vnd_w5_tr', '0770000000', 1, 'seed', 1)",
+    )
     .run();
   await db
     .prepare(
@@ -507,6 +520,67 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     );
     expect(suspendedDelete.status).toBe(409);
     expect(await (await suspendedDelete.json()).error?.code).toBe("listing_admin_suspended");
+  });
+
+  it("سوق-15: سحب لقطة المنشور يمسح revision_status فيختفي من قائمة الإدارة، وسحب المرفوض 409", async () => {
+    const db = await rawDb(worker);
+    /* منشور بلقطة معلّقة — كما يتركه تعديل مورد غير موثوق (§17.4). */
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, price_mode, price, unit, min_qty, " +
+          "multiplier, availability, condition, delivery_mode, payment_methods, city_id, area_id, " +
+          "contact_phone, whatsapp_mode, contact_hours, status, revision_status, revision_copy, " +
+          "published_at, last_confirmed_at, created_at, updated_at) VALUES " +
+          "('lst_w15_rev', 'vnd_w5', 'إعلان سحب نسخته', 'إعلان سحب نسخته', 'fixed', '12.500', 'carton', 2, 1, " +
+          "'available', 'new', 'deliver', '{cash,deferred}', 1, 101, '0770000000', 'none', " +
+          '\'{"always":true,"days":null,"from":null,"to":null}\', \'published\', \'pending\', ?, ?, ?, ?, ?)',
+      )
+      .bind(
+        JSON.stringify({ title: "نسخة معلّقة تُسحب" }),
+        NOW - 2 * DAY,
+        NOW - 2 * DAY,
+        NOW - 6 * DAY,
+        NOW - DAY,
+      )
+      .run();
+    const withdrawn = await apiPost(
+      worker,
+      vendorCookie,
+      "/api/market/v2/vendor/listings/lst_w15_rev/withdraw",
+      {},
+    );
+    expect(withdrawn.status).toBe(200);
+    const row = await listingRow("lst_w15_rev");
+    /* المنشور يبقى منشوراً واللقة تُمسى — وrevision_status معها (سوق-15):
+     * لا يبقى معلقاً في قائمة «نسخ معدلة» الإدارية بلا لقطة. */
+    expect(row.status).toBe("published");
+    expect(row.revision_status).toBe("none");
+    expect(row.revision_copy).toBeNull();
+
+    /* قيد المراجعة يعود مسودة كما كان (الحالة الوحيدة المسحوبة لغير المنشور). */
+    const pendingWithdrawn = await apiPost(
+      worker,
+      vendorCookie,
+      "/api/market/v2/vendor/listings/lst_w5_pending/withdraw",
+      {},
+    );
+    expect(pendingWithdrawn.status).toBe(200);
+    expect((await listingRow("lst_w5_pending")).status).toBe("draft");
+
+    /* المرفوض لا يُسحب — كان يعيد 200 ويحوّل أي حالة مسودة (سوق-15). */
+    const rejected = await apiPost(
+      worker,
+      vendorCookie,
+      "/api/market/v2/vendor/listings/lst_w5_rejected/withdraw",
+      {},
+    );
+    expect(rejected.status).toBe(409);
+    expect(((await rejected.json()) as { error: { code: string } }).error.code).toBe(
+      "listing_state_conflict",
+    );
+    expect((await listingRow("lst_w5_rejected")).status).toBe("rejected");
+    /* تنظيف الإدراج الخاص بالبند حتى لا يؤثر في عدّادات بقية الملف. */
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w15_rev'").run();
   });
 
   it("الملكية وحارس الإدارة: 403 لغير المالك و404 للمجهول و403 للإدارة", async () => {

@@ -329,6 +329,58 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "5.000 د"))).toBeTruthy();
   });
 
+  it("ن4 (المرحلة 2-ج): زيادة محصَّلة مع توصيل — التسليم والتحصيل والتوصيل كلها تسجَّل ثم رسالة الزيادة", async () => {
+    /* سعر 10 ودفعة 12 وتوصيل 2 (قبول البند): كان فرع الزيادة يعود بـreturn
+     * قبل خطوة addSaleDeliveryCost فتضيع التكلفة ولا رسالة عنها. */
+    deliverApi.mockResolvedValue({
+      outcome: "applied",
+      result: {
+        operationId: "op-deliver",
+        kind: "OP-DELIVER",
+        effectiveOn: "2026-12-27",
+        amountFils: null,
+        entryIds: [],
+        data: {
+          companion: {
+            operationId: "op-collect",
+            kind: "OP-COLLECT",
+            messages: ["S-OVERPAY-KEPT"],
+            overpayKeptFils: 2_000,
+            overpayKeptText: "2.000 د",
+          },
+        },
+      },
+    });
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    fireEvent.change(screen.getByTestId("manage-sale-final-price"), { target: { value: "10.000" } });
+    fireEvent.click(screen.getByTestId("manage-sale-show-more"));
+    fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "2.000" } });
+    /* الاسم يظهر بعد فتح «المزيد»، وهو إجباري مع «جزء» (E-NAME-REQUIRED-FOR-DEBT). */
+    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "أبو خالد" } });
+    fireEvent.click(screen.getByTestId("manage-sale-money-part"));
+    fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "12.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    /* التسليم بتحصيل 12 أولاً، ثم تكلفة التوصيل 2 — قبل رسالة الزيادة. */
+    await waitFor(() =>
+      expect(deliverApi).toHaveBeenCalledWith(
+        expect.objectContaining({ saleId: "sale-1", collection: { amountFils: 12_000, box: "cash" } }),
+      ),
+    );
+    await waitFor(() =>
+      expect(deliveryCostApi).toHaveBeenCalledWith(
+        expect.objectContaining({ saleId: "sale-1", amountFils: 2_000 }),
+      ),
+    );
+    /* ثم شاشة الزيادة — بعد اكتمال السلسلة لا قبلها. */
+    await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "2.000 د"))).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalledWith("/");
+  });
+
   it("طلب مستقبلي: الاسم إجباري (E-NAME-REQUIRED) و«جزء» = OP-PREPAYMENT بتاريخ الدفعة", async () => {
     render(<OpSalePage />);
     await pickFirstProduct();
@@ -611,5 +663,116 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       expect.objectContaining({ saleId: "sale-1", collection: { amountFils: 53_000, box: "account" } }),
     );
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/reconcile"));
+  });
+
+  /* #17 (المرحلة 2-ج): «بانتظار الدفع» يقفل التعديل كما تقفله «مسلَّم»،
+   * والملغى (P-60): الاسم وتاريخ التسجيل والملاحظة فقط. */
+  function editSaleDetails(status: string) {
+    detailsApi.mockResolvedValue({
+      sale: {
+        id: "sale-9",
+        status,
+        customerName: "سامي",
+        registeredOn: "2026-11-28",
+        plannedDeliveryOn: "2026-11-30",
+        deliveredOn: "2026-11-30",
+        finalPriceFils: 25_000,
+        finalPriceText: "25.000 د",
+        tracked: true,
+        hiddenFromTracker: false,
+        note: null,
+        prepaymentFils: 0,
+        expectedProfitFils: 7_000,
+        netSaleRevenueFils: 25_000,
+        fullAmountFils: 25_000,
+        paidFils: 0,
+        paidOfFils: 25_000,
+        customerRefundDueFils: null,
+        customerRefundDueText: null,
+        lastEditOn: null,
+        prepaymentFullFils: 25_000,
+        prepaymentFullText: "25.000 د",
+      },
+      boxesCount: 2,
+      lines: [
+        {
+          id: "l-1",
+          productId: null,
+          description: "منسف",
+          quantityMilli: 1000,
+          unitPriceFils: 25_000,
+          unitLabel: "صحن",
+          unitCostFils: 18_000,
+          components: [],
+        },
+      ],
+      deliveryCosts: [],
+      history: [],
+    });
+    fieldsApi.mockResolvedValue({ sale: {} });
+  }
+
+  it.each([
+    ["delivered_unpaid", "بانتظار الدفع"],
+    ["completed", "مكتمل"],
+  ])("#17: حالة %s مقفولة كما تقفل الشاشة «مسلَّم»", async status => {
+    searchValue = "?id=sale-9";
+    editSaleDetails(status);
+    render(<OpSalePage />);
+    await waitFor(() => expect(screen.getByText("منسف")).toBeTruthy());
+    /* السعر والتاريخ والبنود كلها مقفولة — كما في «مسلَّم». */
+    expect(screen.queryByTestId("manage-sale-final-price")).toBeNull();
+    expect(screen.queryByTestId("manage-sale-date-today")).toBeNull();
+    expect(screen.queryByTestId("manage-sale-add-line")).toBeNull();
+    /* الحفظ لا يرسل إلا حقول P-60 (بلا سعر/تاريخ مخطط/بنود). */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(fieldsApi).toHaveBeenCalledTimes(1));
+    const sent = fieldsApi.mock.calls[0][0];
+    expect(sent.saleId).toBe("sale-9");
+    expect(sent.finalPriceFils).toBeUndefined();
+    expect(sent.plannedDeliveryOn).toBeUndefined();
+    expect(sent.lines).toBeUndefined();
+  });
+
+  it("#17: الملغى يسمح بالاسم وتاريخ التسجيل والملاحظة فقط", async () => {
+    searchValue = "?id=sale-9";
+    editSaleDetails("cancelled");
+    render(<OpSalePage />);
+    await waitFor(() => expect(screen.getByText("منسف")).toBeTruthy());
+    /* المقفول: السعر والتاريخ المخطط والبنود. */
+    expect(screen.queryByTestId("manage-sale-final-price")).toBeNull();
+    expect(screen.queryByTestId("manage-sale-date-today")).toBeNull();
+    expect(screen.queryByTestId("manage-sale-add-line")).toBeNull();
+    /* المتاح: الاسم وتاريخ التسجيل والملاحظة (P-60). */
+    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "أبو خالد" } });
+    fireEvent.click(screen.getByTestId("manage-sale-show-more"));
+    const registeredInput = screen.getByTestId("manage-sale-registered").querySelector("input")!;
+    fireEvent.change(registeredInput, { target: { value: "2026-11-20" } });
+    fireEvent.change(screen.getByTestId("manage-sale-note"), { target: { value: "ملاحظة الملغى" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(fieldsApi).toHaveBeenCalledTimes(1));
+    expect(fieldsApi.mock.calls[0][0]).toEqual({
+      saleId: "sale-9",
+      customerName: "أبو خالد",
+      registeredOn: "2026-11-20",
+      note: "ملاحظة الملغى",
+    });
+  });
+});
+
+describe("#42 (المرحلة 2-ج) — بيع من الأزرار السريعة بالمالية: العودة إلى المالية", () => {
+  it("«حفظ وتم التسليم» من المالية (from): الوجهة المالية لا مشروعي الآن", async () => {
+    searchValue = "?from=%2Fmanage%2Ffinance";
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    await waitFor(() => expect(deliverApi).toHaveBeenCalled());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
   });
 });

@@ -5,9 +5,13 @@
  * يظهر في P-10 وP-30 فقط (مهمة التنسيق والتوثيق الكامل M5.10).
  *
  * لا معنى ماليًا هنا: تسميات ونقل فقط — النصوص من الكتالوج حصرًا.
+ * #42 (المرحلة 2-ج): كل زر يفتح نموذجه بـ`from` = الصفحة الحالية
+ * بمعاملاتها — بعد الحفظ يعود إلى الصفحة التي ضغط منها (مشروعي الآن أو
+ * المالية)، لا إلى وجهة افتراضية.
  */
 import { useLocation } from "wouter";
 import { t } from "@/application/manage/strings";
+import { useManageFormLinks } from "@/components/manage/formLinks";
 
 /** أزرار C-07 الأربعة بترتيبها الملزم ووجهاتها (نماذج P-60+). */
 const QUICK_ACTIONS: ReadonlyArray<{
@@ -22,6 +26,7 @@ const QUICK_ACTIONS: ReadonlyArray<{
 
 export function QuickActionBar() {
   const [, navigate] = useLocation();
+  const formTo = useManageFormLinks();
   return (
     <nav className="micro-manage-quickbar">
       {QUICK_ACTIONS.map(action => (
@@ -29,7 +34,7 @@ export function QuickActionBar() {
           key={action.key}
           type="button"
           className="micro-manage-quickbar__button"
-          onClick={() => navigate(action.to)}
+          onClick={() => navigate(formTo(action.to))}
         >
           {t(action.key)}
         </button>

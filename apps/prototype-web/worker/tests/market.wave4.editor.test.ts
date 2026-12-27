@@ -303,11 +303,93 @@ describe("سوق Micro v2 — الموجة 4: النشر", () => {
       .prepare("UPDATE mk_vendor SET trust_level = 'trusted' WHERE identity_id = ?")
       .bind(vendorIdentityId)
       .run();
+    /* سوق-14 (أمر market-part1): النشر الفوري للموثوق «ورقم متحقق منه» حصراً
+     * (المواصفة 3.3) — يُحقَّق رقم الإعلان هنا ليبقى مسار الاختبار
+     * «الموثوق ينشر فوراً» كما هو. */
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) " +
+          "SELECT id, '0791234567', 1, 'seed', 1 FROM mk_vendor WHERE identity_id = ? " +
+          "ON CONFLICT (vendor_id, phone) DO UPDATE SET verified_at = 1, verified_by = 'seed'",
+      )
+      .bind(vendorIdentityId)
+      .run();
     const asTrusted = await submitNew("شرائط لاصقة صناعية للتصدير", cover);
     expect(asTrusted.status).toBe(200);
     const trustedListing = (asTrusted.body as { listing: { status: string; publishedAt: number } }).listing;
     expect(trustedListing.status).toBe("published");
     expect(trustedListing.publishedAt).not.toBeNull();
+    await db
+      .prepare("UPDATE mk_vendor SET trust_level = 'new' WHERE identity_id = ?")
+      .bind(vendorIdentityId)
+      .run();
+  });
+
+  it("سوق-14: الموثوق برقم جديد → pending، وبرقم متحقق → published (المواصفة 3.3)", async () => {
+    const cover = await uploadImage(vendorCookie, new Uint8Array([9, 9, 9]));
+    async function submitWithPhone(
+      title: string,
+      phone: string,
+    ): Promise<{ status: string; revisionStatus: string }> {
+      const created = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {});
+      const { listing } = (await created.json()) as { listing: { id: string } };
+      await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}/media`, {
+        mediaId: cover,
+      });
+      await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}`, {
+        title,
+        description: DESCRIPTION,
+        categoryId: 10,
+        subcategoryId: 11,
+        condition: "new",
+        propertyValueIds: [311],
+        priceMode: "fixed",
+        price: "9.000",
+        unitId: "carton",
+        minQty: "5",
+        multiplier: "1",
+        availability: "available",
+        cityId: 1,
+        areaId: 101,
+        deliveryMode: "pickup",
+        paymentMethods: ["cash"],
+        contactPhone: phone,
+        whatsappMode: "none",
+        preferredChannel: "call",
+        contactHours: { always: true },
+      });
+      const submitted = await apiPost(
+        worker,
+        vendorCookie,
+        `/api/market/v2/vendor/listings/${listing.id}/submit`,
+        {},
+      );
+      expect(submitted.status).toBe(200);
+      return (submitted.json() as Promise<{ listing: { status: string; revisionStatus: string } }>).then(
+        body => body.listing,
+      );
+    }
+
+    /* مورد موثوق برقم جديد لم يتحقق ← المراجعة لا النشر الفوري. */
+    const db = await rawDb(worker);
+    await db
+      .prepare("UPDATE mk_vendor SET trust_level = 'trusted' WHERE identity_id = ?")
+      .bind(vendorIdentityId)
+      .run();
+    const withNewPhone = await submitWithPhone("أشرطة تغليف شفافة", "0799999999");
+    expect(withNewPhone.status).toBe("pending");
+    expect(withNewPhone.revisionStatus).toBe("none");
+
+    /* الرقم نفسه بعد تحقيقه ← ينشر فوراً. */
+    await db
+      .prepare(
+        "UPDATE mk_vendor_phone SET verified_at = 1, verified_by = 'seed' " +
+          "WHERE vendor_id = (SELECT id FROM mk_vendor WHERE identity_id = ?) AND phone = '0799999999'",
+      )
+      .bind(vendorIdentityId)
+      .run();
+    const withVerifiedPhone = await submitWithPhone("أشرطة تغليف شفافة معتمدة", "0799999999");
+    expect(withVerifiedPhone.status).toBe("published");
     await db
       .prepare("UPDATE mk_vendor SET trust_level = 'new' WHERE identity_id = ?")
       .bind(vendorIdentityId)
@@ -374,6 +456,16 @@ describe("سوق Micro v2 — الموجة 4: النشر", () => {
     const db = await rawDb(worker);
     await db
       .prepare("UPDATE mk_vendor SET trust_level = 'trusted' WHERE identity_id = ?")
+      .bind(vendorIdentityId)
+      .run();
+    /* سوق-14 (أمر market-part1): تعديل الموثوق يسري فوراً حين رقم الإعلان
+     * متحقق (المواصفة 3.3) — يُحقَّق هنا ليبقى مسار الاختبار كما هو. */
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) " +
+          "SELECT id, '0791234567', 1, 'seed', 1 FROM mk_vendor WHERE identity_id = ? " +
+          "ON CONFLICT (vendor_id, phone) DO UPDATE SET verified_at = 1, verified_by = 'seed'",
+      )
       .bind(vendorIdentityId)
       .run();
     await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings/lst_w4_pub", {

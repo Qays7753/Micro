@@ -89,7 +89,14 @@ export default function IncomePage() {
 
   const { figures } = state;
 
-  const periodEmpty = figures.sales.fils === 0 && figures.expenses.fils === 0 && figures.netProfit.fils === 0;
+  /* #25 (المرحلة 2-ج): السحب الشخصي والإيداع ليسا مصاريف ولا يغيران
+   * الربح — فترة فيها أحدهما ليست «بلا بيانات» (قارن P-30). */
+  const periodEmpty =
+    figures.sales.fils === 0 &&
+    figures.expenses.fils === 0 &&
+    figures.netProfit.fils === 0 &&
+    figures.personalWithdrawals.fils === 0 &&
+    figures.ownerDeposits.fils === 0;
 
   return (
     <div className="micro-manage-page">

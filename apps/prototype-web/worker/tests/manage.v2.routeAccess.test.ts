@@ -302,7 +302,7 @@ describe("M2.5 correction — setup retry and repeat", () => {
     });
   });
 
-  it("rejects a setup on an initialized project with a NEW request id (E-BOX-LIMIT), changing nothing", async () => {
+  it("rejects a setup on an initialized project with a NEW request id (ن3: E-PROJECT-READY), changing nothing", async () => {
     const user = await signIn("m25c-twice");
     const first = await apiPost(
       worker,
@@ -318,7 +318,9 @@ describe("M2.5 correction — setup retry and repeat", () => {
       boxes: [{ kind: "account", opening: { openingFils: 10_000 } }],
     });
     expect(again.status).toBe(400);
-    expect((await errorOf(again)).details).toMatchObject({ code: "E-BOX-LIMIT" });
+    /* ن3 (المرحلة 2-ج): رمز خاص للمشروع المُعدّ من قبل (كان E-BOX-LIMIT
+     * المشترك مع النوع المكرر — رسالتان مختلفتان لحالتين). */
+    expect((await errorOf(again)).details).toMatchObject({ code: "E-PROJECT-READY" });
 
     const sql = scopedClient(dbUrl);
     try {

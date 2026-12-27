@@ -175,7 +175,14 @@ describe("M5.4 — P-30 المالية", () => {
       expect(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR[key] }).length).toBeGreaterThan(0);
     }
     fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["op.expense"] })[0]!);
-    expect(navigate).toHaveBeenCalledWith("/manage/op/expense");
+    /* #42 (المرحلة 2-ج): المصروف من الأزرار السريعة يحمل from = المالية
+     * فبعد الحفظ يعود إليها لا إلى سجل الحركات. */
+    expect(navigate).toHaveBeenCalledWith("/manage/op/expense?from=%2Fmanage%2Ffinance");
+    /* وبيعه وتحصيله كذلك — كانا يذهبان إلى مشروعي الآن بعد الحفظ. */
+    fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["op.sale"] })[0]!);
+    expect(navigate).toHaveBeenCalledWith("/manage/op/sale?from=%2Fmanage%2Ffinance");
+    fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["op.collect_pay"] })[0]!);
+    expect(navigate).toHaveBeenCalledWith("/manage/op/collect?from=%2Fmanage%2Ffinance");
   });
 
   it("صافي القيمة فوق الفترة، وأزرار الفترة الأربعة، وكل جملة بنص الخادم", async () => {
@@ -235,6 +242,11 @@ describe("M5.4 — P-30 المالية", () => {
         sales: figure(0),
         expenses: figure(0),
         netProfit: figure(0),
+        /* #25 (المرحلة 2-ج): السحب والإيداع ليسا «لا شيء» — الفارغ الكامل
+         * يشملهما (كان الاختبار يترك 10 د سحباً و50 د إيداعاً ويثبّت
+         * السلوك الخاطئ «لا توجد بيانات» لفترة فيها حركة). */
+        personalWithdrawals: figure(0),
+        ownerDeposits: figure(0),
         biggestExpense: null,
         expensesByCategory: [],
       }),
@@ -242,6 +254,39 @@ describe("M5.4 — P-30 المالية", () => {
     render(<FinancePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_period"])).toBeTruthy());
     expect(screen.queryByText(MANAGE_STRINGS_AR["c.profit"].replace("{amount}", "0 د"))).toBeNull();
+  });
+
+  it("#25 (المرحلة 2-ج): فترة فيها سحب فقط أو إيداع فقط ← بيانات لا فراغ", async () => {
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        sales: figure(0),
+        expenses: figure(0),
+        netProfit: figure(0),
+        ownerDeposits: figure(0),
+        biggestExpense: null,
+        expensesByCategory: [],
+      }),
+    );
+    /* سحب 10 د فقط: بطاقة صافي الربح تظهر (بلا فراغ الفترة). */
+    const view = render(<FinancePage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["rep.net_profit"])).toBeTruthy());
+    expect(screen.queryByText(MANAGE_STRINGS_AR["e.empty_period"])).toBeNull();
+    view.unmount();
+
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        sales: figure(0),
+        expenses: figure(0),
+        netProfit: figure(0),
+        personalWithdrawals: figure(0),
+        biggestExpense: null,
+        expensesByCategory: [],
+      }),
+    );
+    /* إيداع 50 د فقط: كذلك بيانات لا فراغ. */
+    render(<FinancePage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["rep.net_profit"])).toBeTruthy());
+    expect(screen.queryByText(MANAGE_STRINGS_AR["e.empty_period"])).toBeNull();
   });
 
   it("رصيد مجهول: N-30 على صافي القيمة وl.unknown_balance بالصناديق", async () => {
@@ -327,13 +372,35 @@ describe("M5.4 — P-31 قائمة الدخل", () => {
     expect(navigate).toHaveBeenCalledWith("/manage/finance");
   });
 
-  it("فترة فاضية: الفراغ الحرفي مكان الصفوف", async () => {
+  it("فترة فاضية: الفراغ الحرفي مكان الصفوف؛ و#25 (المرحلة 2-ج): سحب فقط ← بيانات", async () => {
     figuresApi.mockResolvedValue(
-      baseFigures({ sales: figure(0), expenses: figure(0), netProfit: figure(0) }),
+      baseFigures({
+        sales: figure(0),
+        expenses: figure(0),
+        netProfit: figure(0),
+        /* #25: الفارغ يشمل السحب والإيداع (كان الاختبار يتركهما ويثبّت
+         * السلوك الخاطئ). */
+        personalWithdrawals: figure(0),
+        ownerDeposits: figure(0),
+      }),
     );
-    render(<IncomePage />);
+    const view = render(<IncomePage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["e.empty_period"])).toBeTruthy());
     expect(screen.queryByText(/صافي الربح:/)).toBeNull();
+    view.unmount();
+
+    /* سحب فقط في الفترة: الصفوف تظهر لا الفراغ (قبول #25). */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        sales: figure(0),
+        expenses: figure(0),
+        netProfit: figure(0),
+        ownerDeposits: figure(0),
+      }),
+    );
+    render(<IncomePage />);
+    await waitFor(() => expect(screen.getByText(/صافي الربح:/)).toBeTruthy());
+    expect(screen.queryByText(MANAGE_STRINGS_AR["e.empty_period"])).toBeNull();
   });
 });
 

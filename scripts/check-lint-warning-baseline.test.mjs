@@ -31,7 +31,7 @@ describe("lint warning tripwire comparator (synthetic drills — D-05 / OD-GUARD
   /* M6.1 (المرحلة ٦ — جرد الحذف): الأساس صفر بعد حذف حاملات التحذيرات —
    * التمارين التركيبية تمرر أساسًا افتراضيًا (2/قاعدة واحدة) لتبقى فروع
    * المقارن الثلاثة مغطاة كما كانت عند 35. */
-  it("the baseline is exactly 3 = 2 max-lines-per-function + 1 complexity (27/12/2026 re-anchor — #40)", () => {
+  it("the baseline is exactly 6 = 2 max-lines-per-function + 4 complexity (27/12/2026 re-anchor — 2-ج #11+#23/#12/#5)", () => {
     /* M6.1 (المرحلة ٦): كان الأساس صفراً بعد حذف حاملات التحذيرات.
      * إعادة إرساء 26/12/2026 (المرحلة 2-أ — أمر المالك DOC-049، بند #4):
      * التحذيران الجديدان في src/domain/manage/operations/correct.ts
@@ -43,9 +43,14 @@ describe("lint warning tripwire comparator (synthetic drills — D-05 / OD-GUARD
      * priceCorrection.ts (buildCorrectedQ5 ‏62 سطراً) هو نمو حل M-27
      * المعتمد الذي يغلب نص البند نفسه — منطق مالي واحد متسلسل محروس
      * باختباراته الخضراء لا يُفكك لخفض عدّاد.
+     * إعادة إرساء 27/12/2026 (المرحلة 2-ج — أمر المالك DOC-051): ثلاثة
+     * تحذيرات complexity جديدة (سهم cancelOperation.ts:147 تعقيد 13 من
+     * #11+#23، وloadOriginal في correct.ts تعقيد 15 وsubInputsOf تعقيد
+     * 17 من #12 مع #5) — كلٌّ منها منطق مالي محروس باختباراته الخضراء
+     * لا يُفكك لخفض عدّاد؛ فالأساس 6 = 4 complexity + 2 max-lines.
      * التوكيد هنا يثبت أن الأساس المسجل يطابق الإرساء المعتمد حرفياً. */
-    expect(LINT_WARNING_BASELINE_TOTAL).toBe(3);
-    expect(LINT_WARNING_BASELINE_BY_RULE).toEqual({ "max-lines-per-function": 2, complexity: 1 });
+    expect(LINT_WARNING_BASELINE_TOTAL).toBe(6);
+    expect(LINT_WARNING_BASELINE_BY_RULE).toEqual({ "max-lines-per-function": 2, complexity: 4 });
   });
 
   it("exact match passes (no violations)", () => {

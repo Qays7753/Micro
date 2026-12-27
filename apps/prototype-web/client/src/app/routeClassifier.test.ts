@@ -24,6 +24,10 @@ describe("Micro deep-flow route classifier", () => {
       /* المجموعة ٣ (Scope A/B): الحاسبة وصفحة التقدير محررا تفكير عميقة. */
       "/tools/calculator",
       "/tools/estimate/estimate-1",
+      /* سوق-26 (أمر market-part1): صفحة الإعلان وصفحة المورد عمق — لا
+       * شريط سفلي يغطي زري «اتصل» و«واتساب». */
+      "/market/listing/lst_20931",
+      "/market/vendor",
     ];
 
     for (const route of deepRoutes) {

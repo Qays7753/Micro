@@ -10,7 +10,7 @@
  * S-03. القبول/الرفض لمسار الإدارة (الموجة 7). فصل DOC-034 عن الصفحة.
  */
 
-import { useCallback, useState } from "react";
+import { useEffect, useCallback, useState } from "react";
 import { MarketSheet } from "@/components/market/MarketSheet";
 import { PhotoUploader, type PhotoTile } from "@/components/market/PhotoUploader";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
@@ -81,6 +81,16 @@ export function VerificationSheet({
       setPhotos(current => current.map(entry => ({ ...entry, status: "failed" })));
     }
   }, []);
+
+  /* M-48 (أمر market-part1): روابط المعاينة المحلية (blob:) تُحرَّر عند
+   * تغيّر البلاطات أو فك التركيب — لا تتسرب. */
+  useEffect(() => {
+    return () => {
+      for (const entry of photos) {
+        if (entry.url !== null) URL.revokeObjectURL(entry.url);
+      }
+    };
+  }, [photos]);
 
   const submit = useCallback(() => {
     const mediaId = photos[0]?.mediaId ?? null;

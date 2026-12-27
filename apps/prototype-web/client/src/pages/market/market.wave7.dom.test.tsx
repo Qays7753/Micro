@@ -303,13 +303,15 @@ describe("الموجة 7 — الخطوة 4: تبويب الإعلانات (قا
     });
   });
 
-  it("المنشورة: زرا «أوقف» و«أعد النشر» (لا أزرار القرار الثلاثي)", async () => {
+  it("المنشورة: زر «أوقف» وحده (لا «أعد النشر» ولا أزرار القرار الثلاثي) — والموقوف زر الإعادة وحده (سوق-17)", async () => {
+    /* سوق-17 (أمر market-part1): كان الزران يظهران معاً — «أوقف» للظاهر
+     * وموقوف المورد والمخفي، و«أعد النشر» للموقوف إدارياً فقط. */
     mockAdminEndpoints();
     render(<AdminMarketPage />);
     fireEvent.click(await screen.findByTestId("admin-market-subtab-published"));
     fireEvent.click(await screen.findByTestId("admin-market-card"));
     expect(await screen.findByTestId("admin-market-suspend")).toBeTruthy();
-    expect(screen.getByTestId("admin-market-republish")).toBeTruthy();
+    expect(screen.queryByTestId("admin-market-republish")).toBeNull();
     expect(screen.queryByTestId("admin-market-accept")).toBeNull();
   });
 
@@ -364,7 +366,7 @@ describe("الموجة 7 — الخطوة 4: تبويب البلاغات", () =>
     listingNo: 101,
     listingStatus: "published",
     reporterIdentityId: "idn_1",
-    reporterEmail: "reporter@example.test",
+    reporterName: "مبلّغ فحص",
     createdAt: NOW - 3_600_000,
     status: "open",
   };
@@ -400,6 +402,12 @@ describe("الموجة 7 — الخطوة 4: تبويب البلاغات", () =>
     expect(await screen.findByTestId("admin-market-report-decision")).toBeTruthy();
     const reporterLink = screen.getByTestId("admin-market-reporter-link") as HTMLAnchorElement;
     expect(reporterLink.getAttribute("href")).toBe("/admin/people/idn_1");
+    /* سوق-23: الاسم لا البريد، ورابط «افتح الإعلان» يفتح إعلان البلاغ. */
+    expect(reporterLink.textContent).toBe("مبلّغ فحص");
+    expect(screen.queryByText("reporter@example.test")).toBeNull();
+    const openListing = screen.getByTestId("admin-market-report-open-listing") as HTMLAnchorElement;
+    expect(openListing.getAttribute("href")).toBe("/market/listing/lst_1");
+    expect(openListing.textContent).toBe("افتح الإعلان");
     expect(screen.getByTestId("admin-market-report-action").textContent).toBe("اتُّخذ إجراء");
     expect(screen.getByTestId("admin-market-report-none").textContent).toBe("لم نجد مخالفة");
     expect(screen.getByTestId("admin-market-report-suspend")).toBeTruthy();
@@ -722,5 +730,62 @@ describe("الموجة 7 — الخطوة 4: 320 بلا تمرير أفقي (ف�
     const block = marketCss.slice(shotInNarrow, marketCss.indexOf("}", shotInNarrow) + 1);
     expect(block).toContain("width: 56px;");
     expect(block).toContain("height: 56px;");
+  });
+});
+
+describe("سوق-22 — معاينة الإدارة الكاملة بلا رموز إنجليزية", () => {
+  it("الوحدة والتوفر والدفع والتوصيل والساعات والخيارات والخصائص كلها ظاهرة بالعربية، والسعر «يبدأ من» أقل شريحة", async () => {
+    mockAdminEndpoints({
+      detail: detailDto({
+        listing: listingDto({
+          unitId: "carton",
+          priceMode: "tiered",
+          price: null,
+          tiers: [
+            { fromQty: "10", unitPrice: "2.500" },
+            { fromQty: "50", unitPrice: "1.750" },
+          ],
+          availability: "available",
+          paymentMethods: ["cash", "deferred"],
+          deliveryMode: "deliver",
+          deliverCities: [{ id: 1, name: "عمان" }],
+          contactHours: { always: false, days: ["الأحد", "الإثنين"], from: "09:00", to: "17:00" },
+          options: [
+            { id: "o1", name: "كرتون مقوى", price: "2.000", minQty: "10", availability: "available" },
+          ],
+          properties: [{ name: "المادة", value: "كرتون" }],
+        }),
+      }),
+    });
+    render(<AdminMarketPage />);
+    fireEvent.click(await screen.findByTestId("admin-market-card"));
+    const preview = await screen.findByTestId("admin-market-preview");
+    /* الوحدة بصيغتها العربية لا الرمز الإنجليزي الخام. */
+    expect(preview.textContent).toContain("كرتون");
+    expect(preview.textContent).not.toContain("carton");
+    /* حسب الكمية: «يبدأ من» أقل شريحة — لا «السعر عند التواصل». */
+    expect(preview.textContent).toContain("يبدأ من");
+    expect(preview.textContent).toContain("1.750");
+    expect(preview.textContent).not.toContain("السعر عند التواصل");
+    /* كل قسم جديد ظاهر بمفتاح عربي. */
+    expect(screen.getByTestId("admin-market-preview-availability").textContent).toBe("متوفر");
+    expect(screen.getByTestId("admin-market-preview-payment").textContent).toBe("نقداً، آجل");
+    expect(screen.getByTestId("admin-market-preview-delivery").textContent).toContain("عمان");
+    expect(screen.getByTestId("admin-market-preview-hours").textContent).toContain("09:00");
+    expect(screen.getByTestId("admin-market-preview-options").textContent).toContain("كرتون مقوى");
+    expect(screen.getByTestId("admin-market-preview-properties").textContent).toContain("المادة");
+    /* لا رمز إنجليزي خام في أي مكان (توفر الإعلان والخيار مترجمان). */
+    expect(preview.textContent).not.toContain("available");
+  });
+});
+
+describe("سوق-23 — حقل السبب فوق أزرار القرار", () => {
+  it("السبب يسبق أزرار القرار الثلاثة في شاشة القرار", async () => {
+    mockAdminEndpoints();
+    render(<AdminMarketPage />);
+    fireEvent.click(await screen.findByTestId("admin-market-card"));
+    const reason = await screen.findByTestId("admin-market-reason-input");
+    const actions = screen.getByTestId("admin-market-listing-actions");
+    expect(reason.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

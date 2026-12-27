@@ -16,13 +16,8 @@ import { ammanDateString, utcDatePlusDays } from "../clock.ts";
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import { EMPTY_FILTERS, browseListings, type BrowseListingCard } from "./marketQuery.ts";
-import {
-  buildDetail,
-  computeAvailableNow,
-  loadListingRow,
-  viewsInWindow,
-  type ListingDetailView,
-} from "./marketDetail.ts";
+import { loadListingRow, viewsInWindow } from "./marketDetail.ts";
+import { buildDetail, computeAvailableNow, type ListingDetailView } from "./marketDetailBuild.ts";
 
 /** إحصاءات نافذة واحدة (§15.2): مشاهدات واتصال وواتساب وحفظ — أرقام فقط. */
 export interface OwnerStatsWindow {
@@ -92,6 +87,11 @@ export async function getOwnerListingDetail(
   const row = await loadListingRow(db, id);
   if (row.vendor_identity_id !== identityId) {
     throw new HttpError(403, "forbidden", { reason: "not_listing_owner" });
+  }
+  /* سوق-36 (أمر market-part1): إعلان محذوف يفتحه مالكه ← 410 كمسار
+   * العرض العام («هذا الإعلان لم يعد متاحاً.») — كان يعيد 200. */
+  if (row.status === "deleted") {
+    throw new HttpError(410, "gone", { reason: "listing_unavailable" });
   }
   const listing = await buildDetail(db, row, await viewsInWindow(db, id, now, viewWindowDays));
   const [days7, days30] = await Promise.all([

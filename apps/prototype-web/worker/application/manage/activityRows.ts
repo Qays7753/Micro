@@ -60,7 +60,10 @@ export async function readRecentActivity(
             JOIN ledger_posting p ON p.entry_id = e.id
             JOIN box k ON k.id = p.ref_id AND k.project_id = e.project_id
             WHERE e.operation_id = o.id AND p.account = 'BOX' LIMIT 1) AS box_kind,
-           s.customer_name AS sale_customer_name
+           s.customer_name AS sale_customer_name,
+           (SELECT COALESCE(l.counterparty_name, ls.customer_name) FROM balance_line l
+            LEFT JOIN sale ls ON ls.id = l.sale_id AND ls.project_id = l.project_id
+            WHERE l.id = o.balance_line_id AND l.project_id = o.project_id LIMIT 1) AS line_name
     FROM operation o
     LEFT JOIN sale s ON s.id = o.sale_id AND s.project_id = o.project_id
     WHERE o.project_id = ${projectId}
@@ -80,6 +83,7 @@ export async function readRecentActivity(
     sale_id: string | null;
     box_kind: string | null;
     sale_customer_name: string | null;
+    line_name: string | null;
   }>;
   /* ج-١ الشرطية من payload المخزن (لا منطق عمل — قراءة حقل معلن). العملية
    * تُخزّن payload عبر JSON.stringify في عمود JSON (سابقة operationHandler)
@@ -118,14 +122,19 @@ export async function readRecentActivity(
     operationId: String(o.id),
     kind: String(o.kind),
     effectiveOn: String(o.effective_on),
+    /* #32/#14 (المرحلة 2-ج): اسم الطلب الحالي أولاً للمرتبطة بطلب، ثم
+     * الطرف المخزن، ثم اسم سطر الرصيد (أو طلبه) لتحصيل/سداد/شطب بلا
+     * اسم، ثم الملاحظة. */
     name:
-      o.counterparty_name !== null && o.counterparty_name.length > 0
-        ? String(o.counterparty_name)
-        : o.sale_customer_name !== null && o.sale_customer_name.length > 0
-          ? String(o.sale_customer_name)
-          : o.note !== null && o.note.length > 0
-            ? String(o.note)
-            : null,
+      o.sale_customer_name !== null && o.sale_customer_name.length > 0
+        ? String(o.sale_customer_name)
+        : o.counterparty_name !== null && o.counterparty_name.length > 0
+          ? String(o.counterparty_name)
+          : o.line_name !== null && o.line_name.length > 0
+            ? String(o.line_name)
+            : o.note !== null && o.note.length > 0
+              ? String(o.note)
+              : null,
     amountText: o.amount_minor === null ? null : money(Number(o.amount_minor)),
     /* C-10: «منها توصيل {amount}» — لمصروف فيه توصيل فقط (N-16). */
     deliveryCostText:

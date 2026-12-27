@@ -57,14 +57,21 @@ export interface VendorStatus {
 export async function vendorStatus(db: Db, identityId: string): Promise<VendorStatus | null> {
   const row = await db
     .prepare(
-      "SELECT v.id, EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') AS went_live " +
+      "SELECT v.id, v.removed_at, EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') AS went_live " +
         "FROM mk_vendor v WHERE v.identity_id = ? LIMIT 1",
     )
     .bind(identityId)
     .first<Record<string, unknown>>();
   if (!row) return null;
   return {
-    status: Number(row.went_live) === 1 ? "active" : "draft",
+    /* M-15 (أمر market-part1): الدور المُزال حالة صريحة قبل اشتقاق
+     * المسودة/الفعّال — RolesSection جاهزة لعرضها. */
+    status:
+      row.removed_at !== null && row.removed_at !== undefined
+        ? "removed"
+        : Number(row.went_live) === 1
+          ? "active"
+          : "draft",
     supplierProfileId: String(row.id),
   };
 }

@@ -10,7 +10,8 @@
  * عبر PATCH). 320 بلا تمرير أفقي، ولا Toast، وكل نص من الكتالوج.
  */
 import { useCallback, useEffect, useState } from "react";
-import { t } from "@/application/market/strings";
+import { t, tf } from "@/application/market/strings";
+import { ApiError } from "@/application/network";
 import {
   fetchAdminCategories,
   patchAdminCategory,
@@ -49,6 +50,26 @@ function CategoryNodeBlock({
 }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  /* سوق-23 (أمر market-part1): تفعيل القسم وإيقافه من الشاشة — الخادم
+   * يرفض إيقاف قسم عليه إعلانات ظاهرة 409 بعددها فتُعرض بالعدد. */
+  const toggleActive = async () => {
+    setBusy(true);
+    try {
+      await patchAdminCategory(node.id, { isActive: !node.isActive });
+      onSaved();
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 409) {
+        const details = cause.details as { reason?: string; count?: number } | null;
+        if (details?.reason === "category_in_use") {
+          onFailed(tf("mk.adm.cat_in_use", { N: details.count ?? 0 }));
+          return;
+        }
+      }
+      onFailed(t("mk.adm.error"));
+    } finally {
+      setBusy(false);
+    }
+  };
   const patch = async (state: CategoryFormState) => {
     setBusy(true);
     try {
@@ -85,6 +106,14 @@ function CategoryNodeBlock({
             data-testid="admin-market-cat-edit"
           >
             {t("mk.d.edit")}
+          </Button>
+          <Button
+            action="secondary"
+            disabled={busy}
+            onClick={() => void toggleActive()}
+            data-testid="admin-market-cat-toggle"
+          >
+            {node.isActive ? t("mk.adm.cat_stop") : t("mk.adm.cat_activate")}
           </Button>
           {isMain ? (
             <Button

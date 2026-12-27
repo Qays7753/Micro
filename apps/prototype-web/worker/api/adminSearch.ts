@@ -144,7 +144,8 @@ async function searchPeople(database: Db, parsed: ParsedAdminSearchQuery): Promi
            * من أرقامه (mk_vendor_phone)
            * وأرقام اتصال
            * إعلاناته. */
-          "(SELECT CASE WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') THEN 'active' ELSE 'draft' END " +
+          /* M-15: الحالة المُزالة قبل الاشتقاق. */
+          "(SELECT CASE WHEN v.removed_at IS NOT NULL THEN 'removed' WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') THEN 'active' ELSE 'draft' END " +
           "FROM mk_vendor v WHERE v.identity_id = i.id LIMIT 1) AS vendor_status, " +
           "(SELECT s.reason FROM identity_suspension s WHERE s.identity_id = i.id AND s.lifted_at IS NULL LIMIT 1) AS suspension_reason " +
           "FROM network_identity i " +
@@ -169,7 +170,8 @@ async function searchPeople(database: Db, parsed: ParsedAdminSearchQuery): Promi
           "(SELECT d.status FROM driver_profile d WHERE d.identity_id = i.id ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS driver_status, " +
           /* الموجة 8 الخطوة 2: الحالة المشتقة من
            * mk_vendor/mk_listing (نفس اشتقاق vendorStatus في الجلسة). */
-          "(SELECT CASE WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') THEN 'active' ELSE 'draft' END " +
+          /* M-15: الحالة المُزالة قبل الاشتقاق. */
+          "(SELECT CASE WHEN v.removed_at IS NOT NULL THEN 'removed' WHEN EXISTS(SELECT 1 FROM mk_listing l WHERE l.vendor_id = v.id AND l.status != 'draft') THEN 'active' ELSE 'draft' END " +
           "FROM mk_vendor v WHERE v.identity_id = i.id LIMIT 1) AS vendor_status, " +
           "(SELECT s.reason FROM identity_suspension s WHERE s.identity_id = i.id AND s.lifted_at IS NULL LIMIT 1) AS suspension_reason " +
           "FROM network_identity i WHERE " +

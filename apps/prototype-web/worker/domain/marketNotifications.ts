@@ -45,6 +45,14 @@ export function notificationTargetPath(
         return listingId === null ? "/market" : `/market/listing/${listingId}`;
       }
       if (decision === "suspended") return "/market/vendor?tab=paused";
+      /* سوق-16 (أمر market-part1): قرار على نسخة فوق منشور (base=published
+       * يكتبه القرار الإداري) — وجهة المورد «منشورة» عند إعلانه، لا تبويب
+       * «تحتاج إجراء» الفارغ (الإعلان ما زال منشوراً). */
+      if (params?.base === "published") {
+        return listingId === null
+          ? "/market/vendor?tab=published"
+          : `/market/vendor?tab=published&listing=${listingId}`;
+      }
       return "/market/vendor?tab=action";
     }
     case "listing_freshness_reminder": {

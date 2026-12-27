@@ -136,8 +136,10 @@ function setupLoadState(
     // An idempotent retry never reaches here (the handler answers it from
     // the stored response before loading state), so ANY existing box means
     // the project is already initialized.
+    // ن3 (المرحلة 2-ج): رمز خاص لهذه الحالة — «مشروعك جاهز من قبل» بدل
+    // E-BOX-LIMIT المشترك مع النوع المكرر (رسالتان مختلفتان لحالتين).
     const boxes = (await tx`SELECT 1 FROM box WHERE project_id = ${ctx.projectId} LIMIT 1`) as unknown[];
-    if (boxes.length > 0) reject("E-BOX-LIMIT");
+    if (boxes.length > 0) reject("E-PROJECT-READY");
 
     for (const box of created) {
       await tx`INSERT INTO box (id, project_id, kind, status, opening_status, created_on, created_at)

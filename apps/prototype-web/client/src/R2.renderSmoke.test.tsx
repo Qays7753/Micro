@@ -234,10 +234,11 @@ const ROUTES: readonly string[] = [
 
 async function mountApp() {
   const utils = render(<App />);
-  /* الإقلاع: انتظار عبور بوابة الإقلاع (جارٍ فتح مشروعك المحلي… تختفي). */
+  /* الإقلاع: انتظار عبور بوابة الإقلاع (جارٍ فتح مشروعك… تختفي — #52
+   * المرحلة 2-ج: النص المعتمد بلا «المحلي»). */
   await waitFor(
     () => {
-      expect(screen.queryByText("جارٍ فتح مشروعك المحلي…")).toBeNull();
+      expect(screen.queryByText("جارٍ فتح مشروعك…")).toBeNull();
     },
     { timeout: 4000 },
   );

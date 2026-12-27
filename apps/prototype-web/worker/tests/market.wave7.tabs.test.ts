@@ -184,6 +184,14 @@ afterAll(async () => {
 
 describe("الموجة 7 — الخطوة 4: البلاغات", () => {
   it("القائمة: المفتوحة أولاً بالسبب والإعلان والتاريخ؛ والتفاصيل بالمبلّغ معرّفاً بحسابه", async () => {
+    /* سوق-23: الاسم لا البريد — ثبّت الاسم قبل الطلب. */
+    await rawDb(worker).then(connection =>
+      connection
+        .prepare(
+          "UPDATE network_identity SET display_name = 'مبلّغ تجربة سوق-23' WHERE email = 'w7t-user@example.test'",
+        )
+        .run(),
+    );
     const list = await apiGet(worker, adminCookie, "/api/admin/market-v2/reports");
     expect(list.status).toBe(200);
     const body = (await list.json()) as {
@@ -192,24 +200,32 @@ describe("الموجة 7 — الخطوة 4: البلاغات", () => {
         reason: string;
         listingTitle: string;
         listingNo: number;
-        reporterEmail: string;
+        reporterName: string;
         status: string;
       }[];
     };
     expect(body.items.map(item => item.id)).toEqual([reportId, secondReportId]);
     expect(body.items[0]!.reason).toBe("spam");
     expect(body.items[0]!.listingTitle).toBe("أدوات قياس");
-    expect(body.items[0]!.reporterEmail).toBe("w7t-user@example.test");
+    /* سوق-23 (أمر market-part1): اسم المبلّغ لا بريده — البريد لا يعود
+     * في الرد أصلًا. */
+    expect(body.items[0]!.reporterName).toBe("مبلّغ تجربة سوق-23");
+    /* حقل البريد غير موجود في الرد إطلاقاً (الاسم قد يكون البريد نفسه
+     * لحساب لم يضبط اسماً — الشاشة والرد لا يرسلان حقل بريد مستقلاً). */
+    expect(Object.keys(body.items[0]!)).not.toContain("reporterEmail");
 
     const detail = await apiGet(worker, adminCookie, `/api/admin/market-v2/reports/${reportId}`);
     expect(detail.status).toBe(200);
     const detailBody = (await detail.json()) as {
       details: string | null;
       reporterIdentityId: string;
-      reporterEmail: string;
+      reporterName: string;
+      reporterEmail?: unknown;
     };
     expect(detailBody.details).toBe("محتوى مكرر");
     expect(detailBody.reporterIdentityId).toBe(reporterIdentityId);
+    expect(detailBody.reporterName).toBe("مبلّغ تجربة سوق-23");
+    expect(detailBody.reporterEmail).toBeUndefined();
   });
 
   it("القرار action_taken: أعمدة mk_report الأربعة وتنبيه المبلّغ بنص 9.2 (نوعه ومعاملاه)؛ والإعلان لا يتغير", async () => {
@@ -585,5 +601,250 @@ describe("الموجة 7 — الخطوة 4: حماية نقاط التبويب�
       nameFull: "قسم مستخدم",
     });
     expect(categoryCreate.status).toBe(403);
+  });
+});
+
+describe("سوق-20 — البلاغ الآلي للرقم غير الصحيح", () => {
+  it("ثلاثة حسابات مختلفة تفتح بلاغاً آلياً واحداً، والرابع لا يفتح ثانياً ما دام مفتوحاً", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, " +
+          "contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_w20_auto', 'vnd_w7t', 'بلاغ آلي تجربة', 'بلاغ آلي تجربة', 1, 'published', 'fixed', '7.000', 'kg', " +
+          "'790000222', 'same', ?, ?, ?, ?)",
+      )
+      .bind(NOW - 2 * 86_400_000, NOW - 2 * 86_400_000, NOW - 3 * 3_600_000, NOW - 5 * 86_400_000)
+      .run();
+    const cookies: string[] = [];
+    for (let index = 1; index <= 4; index += 1) {
+      cookies.push(
+        (await signInAs(worker, { sub: `w20-u${index}`, email: `w20-u${index}@example.test` })).cookieHeader,
+      );
+    }
+    /* ثلاثة حسابات مختلفة تجيب «رقم خاطئ» — البلاغ الآلي يفتح عند الثالثة. */
+    for (const cookie of cookies.slice(0, 2)) {
+      const answer = await apiPost(worker, cookie, "/api/market/v2/listing/lst_w20_auto/reachability", {
+        answer: "no",
+        reason: "wrong_number",
+      });
+      expect(answer.status).toBe(201); /* 201: إدراج جديد. */
+      /* لم تكتمل الثلاثة بعد — لا بلاغ. */
+      const soFar = await db
+        .prepare("SELECT COUNT(*)::int AS n FROM mk_report WHERE listing_id = 'lst_w20_auto'")
+        .first<{ n: number }>();
+      expect(Number(soFar!.n)).toBe(0);
+    }
+    const third = await apiPost(worker, cookies[2], "/api/market/v2/listing/lst_w20_auto/reachability", {
+      answer: "no",
+      reason: "wrong_number",
+    });
+    expect(third.status).toBe(201);
+    const reports = await db
+      .prepare(
+        "SELECT id, reason, source, reporter_identity_id, details, status FROM mk_report WHERE listing_id = 'lst_w20_auto'",
+      )
+      .all<{
+        id: number;
+        reason: string;
+        source: string;
+        reporter_identity_id: string | null;
+        details: string | null;
+        status: string;
+      }>();
+    expect(reports.results).toHaveLength(1);
+    expect(reports.results[0]).toMatchObject({
+      reason: "phone_dead",
+      source: "auto",
+      reporter_identity_id: null,
+      status: "open",
+    });
+    expect(reports.results[0]!.details).toContain("مستخدمين قالوا إن الرقم غير صحيح");
+
+    /* الحساب الرابع: لا بلاغ ثانياً ما دام الأول مفتوحاً (الفهرس الفريد الجزئي). */
+    const fourth = await apiPost(worker, cookies[3], "/api/market/v2/listing/lst_w20_auto/reachability", {
+      answer: "no",
+      reason: "wrong_number",
+    });
+    expect(fourth.status).toBe(201);
+    const afterFourth = await db
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_report WHERE listing_id = 'lst_w20_auto'")
+      .first<{ n: number }>();
+    expect(Number(afterFourth!.n)).toBe(1);
+
+    /* قائمة بلاغات الإدارة تعيده بلا مبلّغ (null). */
+    const list = (await (await apiGet(worker, adminCookie, "/api/admin/market-v2/reports")).json()) as {
+      items: { listingId: string; reporterIdentityId: string | null }[];
+    };
+    const mine = list.items.filter(item => item.listingId === "lst_w20_auto");
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.reporterIdentityId).toBeNull();
+
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_reachability WHERE listing_id = 'lst_w20_auto'").run();
+    await db.prepare("DELETE FROM mk_report WHERE listing_id = 'lst_w20_auto'").run();
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w20_auto'").run();
+  });
+});
+
+describe("سوق-19 — تعديل خصائص قسم", () => {
+  it("حفظ بلا تغيير ينجح والروابط باقية بالمعرّفات نفسها، وحذف قيمة عليها إعلانات 409 بعددها، والجديدة تضاف", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, is_active, sort) VALUES " +
+          "(990, NULL, 'قسم تجربة سوق-19', NULL, NULL, 'product', true, 99)",
+      )
+      .run();
+    await db
+      .prepare("INSERT INTO mk_property (id, category_id, name, sort) VALUES (901, 990, 'المادة', 1)")
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (911, 901, 'كرتون', 1), (912, 901, 'بلاستيك', 2)",
+      )
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, " +
+          "contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_w19_prop', 'vnd_w7t', 'إعلان بخاصية', 'إعلان بخاصية', 1, 'published', 'fixed', '5.000', 'kg', " +
+          "'790000222', 'same', ?, ?, ?, ?)",
+      )
+      .bind(Date.now() - 86_400_000, Date.now() - 86_400_000, Date.now() - 3_600_000, Date.now() - 86_400_000)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO mk_listing_property_value (listing_id, property_value_id) VALUES ('lst_w19_prop', 911)",
+      )
+      .run();
+
+    /* حفظ بلا تغيير ينجح — والمعرّفات نفسها (كان يحذفها ويعيد بمعرّفات جديدة فيفشل القيد 500). */
+    const unchanged = await apiPatch(worker, adminCookie, "/api/admin/market-v2/properties/901", {
+      name: "المادة",
+      values: ["كرتون", "بلاستيك"],
+    });
+    expect(unchanged.status).toBe(200);
+    const afterSave = await db
+      .prepare("SELECT id, sort FROM mk_property_value WHERE property_id = 901 ORDER BY sort ASC")
+      .all<{ id: number; sort: number }>();
+    expect(afterSave.results.map(entry => Number(entry.id)).sort((a, b) => a - b)).toEqual([911, 912]);
+    /* الرابط باقٍ بالمعرّف نفسه. */
+    const link = await db
+      .prepare("SELECT property_value_id FROM mk_listing_property_value WHERE listing_id = 'lst_w19_prop'")
+      .all<{ property_value_id: number }>();
+    expect(link.results.map(entry => Number(entry.property_value_id))).toEqual([911]);
+
+    /* حذف قيمة عليها إعلانات ← 409 property_value_in_use بعددها. */
+    const refused = await apiPatch(worker, adminCookie, "/api/admin/market-v2/properties/901", {
+      name: "المادة",
+      values: ["بلاستيك"],
+    });
+    expect(refused.status).toBe(409);
+    expect(
+      ((await refused.json()) as { error: { details: { code: string; count: number } } }).error.details,
+    ).toMatchObject({ code: "property_value_in_use", count: 1 });
+
+    /* إضافة قيمة جديدة تضاف، والقديمتان تحتفظان بمعرّفيهما وsort يُحدَّث. */
+    const extended = await apiPatch(worker, adminCookie, "/api/admin/market-v2/properties/901", {
+      name: "المادة",
+      values: ["كرتون", "بلاستيك", "معدن"],
+    });
+    expect(extended.status).toBe(200);
+    const rows = await db
+      .prepare("SELECT id, value, sort FROM mk_property_value WHERE property_id = 901 ORDER BY sort ASC")
+      .all<{ id: number; value: string; sort: number }>();
+    expect(rows.results.map(entry => entry.value)).toEqual(["كرتون", "بلاستيك", "معدن"]);
+    expect(rows.results[0]).toMatchObject({ id: 911, sort: 1 });
+    expect(rows.results[1]).toMatchObject({ id: 912, sort: 2 });
+    expect(rows.results[2]!.id).toBeGreaterThan(912);
+
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing_property_value WHERE listing_id = 'lst_w19_prop'").run();
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w19_prop'").run();
+    await db.prepare("DELETE FROM mk_property_value WHERE property_id = 901").run();
+    await db.prepare("DELETE FROM mk_property WHERE id = 901").run();
+    await db.prepare("DELETE FROM mk_category WHERE id = 990").run();
+  });
+});
+
+describe("سوق-23 — إيقاف القسم وترقيم القائمة", () => {
+  it("إيقاف قسم عليه إعلانات ظاهرة 409 بعددها، والفارغ يتوقف، وفعّل يعود", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, subcategory_id, status, price_mode, " +
+          "price, unit, contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+          "('lst_w23_inuse', 'vnd_w7t', 'إعلان قسم مشغول', 'إعلان قسم مشغول', 1, 11, 'published', 'fixed', '4.000', " +
+          "'kg', '790000222', 'same', ?, ?, ?, ?)",
+      )
+      .bind(Date.now() - 86_400_000, Date.now() - 86_400_000, Date.now() - 3_600_000, Date.now() - 86_400_000)
+      .run();
+    /* القسم 11 عليه إعلان ظاهر — الإيقاف 409 بعدد الإعلانات. */
+    const refused = await apiPatch(worker, adminCookie, "/api/admin/market-v2/categories/11", {
+      isActive: false,
+    });
+    expect(refused.status).toBe(409);
+    expect(
+      ((await refused.json()) as { error: { details: { reason: string; count: number } } }).error.details,
+    ).toMatchObject({ reason: "category_in_use", count: 1 });
+    /* قسم فارغ يتوقف بلا اعتراض. */
+    await db
+      .prepare(
+        "INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, is_active, sort) VALUES (991, NULL, 'قسم فارغ سوق-23', NULL, NULL, 'product', true, 98)",
+      )
+      .run();
+    const stopped = await apiPatch(worker, adminCookie, "/api/admin/market-v2/categories/991", {
+      isActive: false,
+    });
+    expect(stopped.status).toBe(200);
+    const activeRow = await db
+      .prepare("SELECT is_active FROM mk_category WHERE id = 991")
+      .first<{ is_active: boolean }>();
+    expect(activeRow!.is_active).toBe(false);
+    const restored = await apiPatch(worker, adminCookie, "/api/admin/market-v2/categories/991", {
+      isActive: true,
+    });
+    expect(restored.status).toBe(200);
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w23_inuse'").run();
+    await db.prepare("DELETE FROM mk_category WHERE id = 991").run();
+  });
+
+  it("101 إعلان: الصفحة الأولى 100 و«عرض المزيد» يجلب الأخير بلا تكرار", async () => {
+    const db = await rawDb(worker);
+    for (let index = 0; index < 101; index += 1) {
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, " +
+            "contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+            "(?, 'vnd_w7t', ?, ?, 1, 'paused', 'fixed', '2.000', 'kg', '790000222', 'same', ?, ?, ?, ?)",
+        )
+        .bind(
+          `lst_w23_pg_${index}`,
+          `ترقيم إدارة ${index}`,
+          `ترقيم اداره ${index}`,
+          Date.now() - index * 60_000,
+          Date.now() - index * 60_000,
+          Date.now() - index * 60_000,
+          Date.now() - 86_400_000,
+        )
+        .run();
+    }
+    const first = await apiGet(worker, adminCookie, "/api/admin/market-v2/listings?tab=published&page=0");
+    expect(first.status).toBe(200);
+    const firstBody = (await first.json()) as { items: { id: string }[] };
+    expect(firstBody.items).toHaveLength(100);
+    const second = await apiGet(worker, adminCookie, "/api/admin/market-v2/listings?tab=published&page=1");
+    const secondBody = (await second.json()) as { items: { id: string }[] };
+    const firstIds = new Set(firstBody.items.map(item => item.id));
+    /* بلا تكرار: صفحة الثانية لا تعيد أي معرّف من الأولى. */
+    expect(secondBody.items.filter(item => firstIds.has(item.id))).toEqual([]);
+    const union = new Set([...firstIds, ...secondBody.items.map(item => item.id)]);
+    for (let index = 0; index < 101; index += 1) {
+      expect(union.has(`lst_w23_pg_${index}`)).toBe(true);
+    }
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing WHERE id LIKE 'lst_w23_pg_%'").run();
   });
 });

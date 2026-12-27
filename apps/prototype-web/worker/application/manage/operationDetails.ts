@@ -106,6 +106,12 @@ export interface OperationVersion {
 export interface OperationDetails extends OperationVersion {
   /** سلسلة النسخ السابقة (P-43): من الأحدث إلى الأقدم — كل نسخة كما سُجلت. */
   previousVersions: OperationVersion[];
+  /** #12 (المرحلة 2-ج): تعديل المرتجع — ما خصمه هذا المرتجع نفسه من
+   * متبقي طلب (سطور sale_remainder) بقيوده الفعّالة (غير المعكوسة، وليس
+   * قيد عكس Q20). رقم خادمي يُجمع إلى المتبقي الحالي في شاشة المرتجع
+   * فلا يظهر سؤال الرد خطأً عند تعديل مرتجع بكامل المتبقي. null لغير
+   * المرتجعات. */
+  returnedFromRemainderFils: number | null;
 }
 
 /** Not found — R-24's unified 404 shape for the route. */
@@ -127,6 +133,8 @@ interface RawRow {
   sale_id: string | null;
   box_kind: string | null;
   sale_customer_name: string | null;
+  /* #14 (المرحلة 2-ج): اسم سطر الرصيد (أو طلبه) عبر balance_line_id. */
+  line_name: string | null;
   created_at: string | Date;
 }
 
@@ -163,14 +171,18 @@ function toVersion(o: RawRow, saleStatus: Map<string, string>): OperationVersion
       String(o.kind) === "OP-EXPENSE" &&
       payload !== null &&
       (payload as { source?: unknown }).source === "personal",
+    /* #32/#14 (المرحلة 2-ج): اسم الطلب الحالي أولاً، ثم الطرف المخزن،
+     * ثم اسم سطر الرصيد (أو طلبه)، ثم الملاحظة. */
     name:
-      o.counterparty_name !== null && o.counterparty_name.length > 0
-        ? String(o.counterparty_name)
-        : o.sale_customer_name !== null && o.sale_customer_name.length > 0
-          ? String(o.sale_customer_name)
-          : o.note !== null && o.note.length > 0
-            ? String(o.note)
-            : null,
+      o.sale_customer_name !== null && o.sale_customer_name.length > 0
+        ? String(o.sale_customer_name)
+        : o.counterparty_name !== null && o.counterparty_name.length > 0
+          ? String(o.counterparty_name)
+          : o.line_name !== null && o.line_name.length > 0
+            ? String(o.line_name)
+            : o.note !== null && o.note.length > 0
+              ? String(o.note)
+              : null,
     category: o.category === null ? null : String(o.category),
     note: o.note === null || o.note.length === 0 ? null : String(o.note),
     saleId: o.sale_id === null ? null : String(o.sale_id),
@@ -203,7 +215,10 @@ export async function readOperationDetails(
             JOIN ledger_posting p ON p.entry_id = e.id
             JOIN box k ON k.id = p.ref_id AND k.project_id = e.project_id
             WHERE e.operation_id = o.id AND p.account = 'BOX' LIMIT 1) AS box_kind,
-           s.customer_name AS sale_customer_name
+           s.customer_name AS sale_customer_name,
+           (SELECT COALESCE(l.counterparty_name, ls.customer_name) FROM balance_line l
+            LEFT JOIN sale ls ON ls.id = l.sale_id AND ls.project_id = l.project_id
+            WHERE l.id = o.balance_line_id AND l.project_id = o.project_id LIMIT 1) AS line_name
     FROM operation o
     LEFT JOIN sale s ON s.id = o.sale_id AND s.project_id = o.project_id
     WHERE o.project_id = ${projectId} AND o.id = ${operationId} LIMIT 1`) as unknown as RawRow[];
@@ -219,7 +234,8 @@ export async function readOperationDetails(
              o.amount_minor, o.delivery_cost_minor, o.category, o.payload,
              o.corrects_operation_id IS NOT NULL AS corrected, o.status, o.sale_id, o.created_at,
              NULL::text AS box_kind,
-             s.customer_name AS sale_customer_name
+             s.customer_name AS sale_customer_name,
+             NULL::text AS line_name
       FROM operation o
       LEFT JOIN sale s ON s.id = o.sale_id AND s.project_id = o.project_id
       WHERE o.project_id = ${projectId} AND o.id = (
@@ -233,7 +249,24 @@ export async function readOperationDetails(
     previousVersions.push(toVersion(row, saleStatus));
     frontier = String(row.id);
   }
-  return { ...current, previousVersions };
+  /* #12 (المرحلة 2-ج): ما خصمه هذا المرتجع من متبقي الطلب — سطور
+   * sale_remainder فقط، بقيوده الفعّالة (لا عكس Q20 ولا معكوس). */
+  let returnedFromRemainderFils: number | null = null;
+  if (current.kind === "OP-RETURN" && current.saleId !== null) {
+    const deducted = (await sql`
+      SELECT COALESCE(SUM(-p.delta_minor), 0) AS fils
+      FROM ledger_entry e
+      JOIN ledger_posting p ON p.entry_id = e.id
+      JOIN balance_line l ON l.id = p.ref_id AND l.project_id = e.project_id
+      WHERE e.project_id = ${projectId} AND e.operation_id = ${operationId}
+        AND e.entry_type <> 'Q20' AND p.account = 'AR' AND p.delta_minor < 0
+        AND l.kind = 'sale_remainder' AND l.sale_id = ${current.saleId}
+        AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
+      fils: string | number;
+    }>;
+    returnedFromRemainderFils = Number(deducted[0]?.fils ?? 0);
+  }
+  return { ...current, previousVersions, returnedFromRemainderFils };
 }
 
 /** خط الرصيد (P-45): الخط + حركاته صفوف C-10 (الباقي من موديول القراءة). */

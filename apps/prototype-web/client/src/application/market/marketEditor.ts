@@ -107,6 +107,8 @@ export interface VendorProfileDto {
   displayName: string;
   vendorType: string;
   termsVersion: string | null;
+  /** M-15: شاهد الإزالة — null للمورد الحي (اختياري للتوافق مع الردود القديمة). */
+  removedAt?: number | null;
   verifiedStatus: "none" | "pending" | "verified" | "rejected";
   /** الموجة 6 (S-04): نوع وثيقة التوثيق المرسلة — null قبل الإرسال. */
   verifiedDocType: "commercial_registry" | "trade_license" | null;
@@ -121,6 +123,9 @@ export interface VendorProfileViewDto {
   terms: { version: string; sections: { title: string; body: string }[] };
   activeListings: number;
   activeListingsLimit: number;
+  /** أرقام المورد المتحققة أحدثها أولاً (سوق-14) — زر «انشر» مقابل
+   * «أرسل للمراجعة» (المواصفة 3.3). */
+  verifiedPhones: string[];
   lastListingTemplate: {
     cityId: number | null;
     areaId: number | null;

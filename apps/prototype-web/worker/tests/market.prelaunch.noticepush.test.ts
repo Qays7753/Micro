@@ -325,7 +325,7 @@ describe("أمر ما قبل الإطلاق — جسر دفع التنبيهات
     const result = await decideListing(
       db,
       "lst_np_bp",
-      { decision: "accept", reason: null, phoneVerified: false },
+      { decision: "accept", reason: null, phoneVerified: false, updatedAt: null },
       "idn_np_admin",
       NOW,
       () => "lsc_np_1",

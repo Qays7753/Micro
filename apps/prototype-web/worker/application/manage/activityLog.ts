@@ -97,6 +97,11 @@ interface RawOperation {
   sale_id: string | null;
   box_kind: string | null;
   sale_customer_name: string | null;
+  /* #14 (المرحلة 2-ج): اسم سطر الرصيد (أو طلبه) لتحصيل/سداد/شطب بلا
+   * اسم — قراءة فقط عبر balance_line_id. */
+  line_name: string | null;
+  /* #53 (المرحلة 2-ج): وقت التسجيل — ترتيب اليوم الواحد داخل السجل. */
+  created_at: string | Date;
 }
 
 function money(fils: number): string {
@@ -118,12 +123,15 @@ export async function readActivityLog(
   const rows = (await sql`
     SELECT o.id, o.kind, o.effective_on::text AS effective_on, o.counterparty_name, o.note,
            o.amount_minor, o.delivery_cost_minor, o.category, o.payload,
-           o.corrects_operation_id IS NOT NULL AS corrected, o.status, o.sale_id,
+           o.corrects_operation_id IS NOT NULL AS corrected, o.status, o.sale_id, o.created_at,
            (SELECT k.kind FROM ledger_entry e
             JOIN ledger_posting p ON p.entry_id = e.id
             JOIN box k ON k.id = p.ref_id AND k.project_id = e.project_id
             WHERE e.operation_id = o.id AND p.account = 'BOX' LIMIT 1) AS box_kind,
-           s.customer_name AS sale_customer_name
+           s.customer_name AS sale_customer_name,
+           (SELECT COALESCE(l.counterparty_name, ls.customer_name) FROM balance_line l
+            LEFT JOIN sale ls ON ls.id = l.sale_id AND ls.project_id = l.project_id
+            WHERE l.id = o.balance_line_id AND l.project_id = o.project_id LIMIT 1) AS line_name
     FROM operation o
     LEFT JOIN sale s ON s.id = o.sale_id AND s.project_id = o.project_id
     WHERE o.project_id = ${projectId}
@@ -160,8 +168,16 @@ export async function readActivityLog(
     return null;
   }
   function nameOf(o: RawOperation): string | null {
+    /* #32 (المرحلة 2-ج): اسم الطلب الحالي أولاً للحركات المرتبطة بطلب —
+     * تغيير اسم الزبون يظهر في السجل كله (بلا أي إجبار جديد على الاسم
+     * — قرار المالك 83 جعله اختيارياً). */
+    if (o.sale_customer_name !== null && o.sale_customer_name.length > 0) {
+      return String(o.sale_customer_name);
+    }
     if (o.counterparty_name !== null && o.counterparty_name.length > 0) return String(o.counterparty_name);
-    if (o.sale_customer_name !== null && o.sale_customer_name.length > 0) return String(o.sale_customer_name);
+    /* #14 (المرحلة 2-ج): تحصيل/سداد/شطب بلا اسم — اسم سطر الرصيد (أو
+     * طلبه) عبر balance_line_id؛ قراءة فقط والبحث يشمله. */
+    if (o.line_name !== null && o.line_name.length > 0) return String(o.line_name);
     if (o.note !== null && o.note.length > 0) return String(o.note);
     return null;
   }
@@ -333,9 +349,22 @@ export async function readActivityLog(
     list.push(row);
   }
   list.push(...compounds);
+  /* #53 (المرحلة 2-ج): الترتيب — effectiveOn تنازلياً ثم وقت التسجيل
+   * تنازلياً (المجموعة: أحدث وقت بين أعضائها) ثم المعرّف لكسر التعادل
+   * وحده؛ المعرف كان يرتّب اليوم الواحد عشوائياً. لا يُرسل الوقت
+   * للواجهة. */
+  const registeredAt = new Map<string, number>();
+  for (const o of rows) {
+    registeredAt.set(String(o.id), new Date(o.created_at).getTime());
+  }
+  const timeOf = (row: ActivityLogRow): number =>
+    row.compound
+      ? Math.max(...row.members.map(member => registeredAt.get(member.operationId) ?? 0))
+      : (registeredAt.get(row.operationId) ?? 0);
   list.sort(
     (a, b) =>
       b.effectiveOn.localeCompare(a.effectiveOn) ||
+      timeOf(b) - timeOf(a) ||
       (b.compound ? b.groupId : b.operationId).localeCompare(a.compound ? a.groupId : a.operationId),
   );
   const filtered = list.filter(row => {

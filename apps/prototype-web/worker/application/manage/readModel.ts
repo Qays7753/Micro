@@ -333,11 +333,17 @@ function hasActiveReturn(s: Snapshot, saleId: string): boolean {
   );
 }
 
-/** Σ EXP[sale_delivery] linked to the sale (the §8 expected-profit term). */
+/** Σ EXP[sale_delivery] linked to the sale (the §8 expected-profit term).
+ * #11 (المرحلة 2-ج): القيود الفعّالة فقط (غير المعكوسة وليست Q20) — قيد
+ * الإلغاء نوع عمليته مختلف (OP-CANCEL-OPERATION) فكانت التكلفة الملغاة
+ * تبقى محسوبة في الربح المتوقع. دالة طلب واحد — ليست من مجاميع
+ * التقارير. */
 function saleDeliveryCostFils(s: Snapshot, saleId: string): number {
   return s.postings
     .filter(
       p =>
+        p.is_active &&
+        p.entry_type !== "Q20" &&
         p.operation_kind === "OP-SALE-DELIVERY-COST" &&
         p.operation_sale_id === saleId &&
         p.account === "EXP" &&

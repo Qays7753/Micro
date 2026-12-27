@@ -22,6 +22,7 @@ import AddPriorPage from "@/pages/manage/AddPriorPage";
 import BoxAddPage from "@/pages/manage/BoxAddPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
+import { ApiError } from "@/application/network";
 import type {
   CollectContextResponse,
   ManageFiguresResponse,
@@ -49,6 +50,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchOperationDetails: vi.fn(),
     collectPayment: vi.fn(),
     payDebt: vi.fn(),
+    returnSale: vi.fn(),
     recordExpense: vi.fn(),
     ownerDeposit: vi.fn(),
     ownerWithdrawal: vi.fn(),
@@ -66,6 +68,7 @@ const contextApi = vi.mocked(api.fetchCollectContext);
 const nameSuggestionsApi = vi.mocked(api.fetchNameSuggestions);
 const detailsApi = vi.mocked(api.fetchSaleDetails);
 const collectApi = vi.mocked(api.collectPayment);
+const returnApi = vi.mocked(api.returnSale);
 const payApi = vi.mocked(api.payDebt);
 const expenseApi = vi.mocked(api.recordExpense);
 const depositApi = vi.mocked(api.ownerDeposit);
@@ -83,7 +86,7 @@ const boxAddApi = vi.mocked(api.addManageBox);
 function operationDetails(
   overrides: Partial<OperationVersion> = {},
   inputs: Record<string, unknown> | null = null,
-): OperationVersion & { previousVersions: OperationVersion[] } {
+): OperationVersion & { previousVersions: OperationVersion[]; returnedFromRemainderFils: number | null } {
   return {
     operationId: "op-correct",
     kind: "OP-EXPENSE",
@@ -102,6 +105,7 @@ function operationDetails(
     variant: null,
     createdAtText: "20/12/2026 10:00",
     inputs,
+    returnedFromRemainderFils: null,
     ...overrides,
     previousVersions: [],
   };
@@ -216,6 +220,7 @@ beforeEach(() => {
   /* C-05 (تدقيق H2): الأسماء السابقة — الافتراض بلا سابقة. */
   nameSuggestionsApi.mockResolvedValue({ names: [] });
   collectApi.mockResolvedValue(applied("OP-COLLECT"));
+  returnApi.mockResolvedValue(applied("OP-RETURN"));
   payApi.mockResolvedValue(applied("OP-PAY"));
   expenseApi.mockResolvedValue(applied("OP-EXPENSE"));
   depositApi.mockResolvedValue(applied("OP-OWNER-DEPOSIT"));
@@ -700,6 +705,18 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
     expect((screen.getByTestId("manage-owner-box-account") as HTMLInputElement).checked).toBe(false);
     expect((screen.getByTestId("manage-owner-amount") as HTMLInputElement).value).toBe("30.000");
     expect((screen.getByTestId("manage-owner-name") as HTMLInputElement).value).toBe("خالد");
+    /* #29 (المرحلة 2-ج): الملاحظة معبّأة من inputs وتُرسل في جسم التصحيح —
+     * كانت تُعبّى ولا تُحفظ. */
+    fireEvent.click(screen.getByTestId("manage-owner-more"));
+    expect((screen.getByTestId("manage-owner-note") as HTMLInputElement).value).toBe("قرض من خالد");
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-dep",
+        inputs: expect.objectContaining({ amountFils: 30_000, box: "cash", note: "قرض من خالد" }),
+      }),
+    );
   });
 
   it("دفعة مقدمة (من رابطها المباشر مع رقم الطلب): الصندوق من inputs.box", async () => {
@@ -798,6 +815,220 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
           .querySelector("input") as HTMLInputElement
       ).checked,
     ).toBe(true);
+  });
+
+  it("#30 (المرحلة 2-ج): رفض تصحيح التحصيل يعرض P-80 بالمكوّن المشترك", async () => {
+    searchValue = "?correct=op-collect";
+    figuresApi.mockResolvedValue(baseFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-COLLECT", name: "سامي" },
+        { amountFils: 40_000, box: "cash", counterpartyName: "سامي", effectiveOn: "2026-12-20" },
+      ),
+    );
+    correctApi.mockRejectedValue(
+      new ApiError(409, {
+        code: "E-CORRECTION-BREAKS-BALANCES",
+        message: MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"],
+        details: {
+          operations: [{ operationId: "op-pay", kind: "OP-PAY", effectiveOn: "2026-11-26" }],
+        },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("40.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    /* P-80: الجملة + صف الحركة المعتمِدة — نفس قائمة شاشة الإلغاء. */
+    await waitFor(() => expect(screen.getByTestId("manage-collect-refused")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["op.pay"])).toBeTruthy();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.pay"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-pay");
+    /* «حسناً» يعيد إلى النموذج بمدخلاته. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("40.000"),
+    );
+  });
+
+  it("#12 (المرحلة 2-ج): تعديل مرتجع بكامل المتبقي — لا سؤال رد خاطئ (استثناء الأصل برقم الخادم)", async () => {
+    paramsValue = { saleId: "sale-1" };
+    searchValue = "?correct=op-return";
+    /* الأصل أخذ كامل المتبقي (20) فمتبقي sale-1 صفر الآن — بدون الاستثناء
+     * يظهر سؤال الرد خطأً لأي مبلغ. */
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        balanceLines: [
+          {
+            id: "line-1",
+            direction: "to_me",
+            kind: "sale_remainder",
+            counterpartyName: "سامي",
+            originOn: "2026-11-20",
+            outstandingFils: 0,
+            overdue: false,
+            text: "0.000 د",
+            saleId: "sale-1",
+          },
+        ],
+      }),
+    );
+    operationDetailsApi.mockResolvedValue({
+      ...operationDetails(
+        { kind: "OP-RETURN", saleId: "sale-1" },
+        {
+          saleId: "sale-1",
+          amountFils: 20_000,
+          refund: { mode: "now", box: "cash" },
+          effectiveOn: "2026-12-20",
+        },
+      ),
+      returnedFromRemainderFils: 20_000,
+    });
+    render(<OpReturnPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-return-amount") as HTMLInputElement).value).toBe("20.000"),
+    );
+    /* 20 ليس أكبر من المتبقي بعد استثناء الأصل (0+20) — لا سؤال رد. */
+    expect(screen.queryByTestId("manage-return-refund")).toBeNull();
+    /* 25 أكبر من 20 — السؤال يظهر. */
+    fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "25.000" } });
+    await waitFor(() => expect(screen.getByTestId("manage-return-refund")).toBeTruthy());
+  });
+});
+
+describe("#5 (المرحلة 2-ج) — تعديل مستحق/التزام سابق", () => {
+  it("مستحق: يفتح معبأ (الاتجاه والاسم والمبلغ والتاريخ) والحفظ OP-CORRECT بالتغييرات", async () => {
+    searchValue = "?correct=op-prior&from=%2Fmanage%2Factivity%2Fop-prior";
+    operationDetailsApi.mockResolvedValue({
+      ...operationDetails(
+        { kind: "OP-ADD-PRIOR-BALANCE", variant: "to_me", name: "سامي", operationId: "op-prior" },
+        { direction: "to_me", counterpartyName: "سامي", amountFils: 10_000, originOn: "2026-11-10" },
+      ),
+    });
+    render(<AddPriorPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prior-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    expect((screen.getByTestId("manage-prior-name") as HTMLInputElement).value).toBe("سامي");
+    /* سطر التاريخ ظاهر بالتاريخ الأصلي. */
+    expect((screen.getByTestId("manage-prior-date-input") as HTMLInputElement).value).toBe("2026-11-10");
+    /* العنوان باتجاه الأصل (مستحق). */
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.add_prior"])).toBeTruthy();
+    /* تغيير المبلغ والتاريخ ثم الحفظ تصحيحاً. */
+    fireEvent.change(screen.getByTestId("manage-prior-amount"), { target: { value: "15.000" } });
+    fireEvent.change(screen.getByTestId("manage-prior-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-prior",
+        inputs: expect.objectContaining({
+          direction: "to_me",
+          counterpartyName: "سامي",
+          amountFils: 15_000,
+          originOn: "2026-11-15",
+        }),
+      }),
+    );
+    expect(priorApi).not.toHaveBeenCalled();
+  });
+
+  it("التزام: يفتح بعنوانه واتجاهه والحفظ يمرره", async () => {
+    searchValue = "?correct=op-prior2";
+    operationDetailsApi.mockResolvedValue({
+      ...operationDetails(
+        { kind: "OP-ADD-PRIOR-BALANCE", variant: "by_me", name: "محل الأدوات", operationId: "op-prior2" },
+        { direction: "by_me", counterpartyName: "محل الأدوات", amountFils: 8_000, originOn: "2026-11-05" },
+      ),
+    });
+    render(<AddPriorPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prior-amount") as HTMLInputElement).value).toBe("8.000"),
+    );
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.add_prior_payable"])).toBeTruthy();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(correctApi).toHaveBeenCalledTimes(1));
+    expect(correctApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-prior2",
+        inputs: expect.objectContaining({
+          direction: "by_me",
+          counterpartyName: "محل الأدوات",
+          amountFils: 8_000,
+        }),
+      }),
+    );
+  });
+});
+
+describe("#12 (المرحلة 2-ج) — تعديل دفعة على طلب مسلّم يعرض P-80", () => {
+  it("رفض E-CORRECTION-BREAKS-BALANCES بقائمة الحركات — صف لكل حركة يفتح تفاصيلها و«حسناً» يعيد للنموذج", async () => {
+    paramsValue = { saleId: "sale-8" };
+    searchValue = "?correct=op-prepay&from=%2Fmanage%2Factivity%2Fop-prepay";
+    detailsApi.mockResolvedValue({
+      sale: {
+        id: "sale-8",
+        status: "completed",
+        customerName: "سامي",
+        registeredOn: "2026-11-28",
+        plannedDeliveryOn: "2026-11-30",
+        deliveredOn: "2026-11-30",
+        finalPriceFils: 25_000,
+        finalPriceText: "25.000 د",
+        tracked: true,
+        hiddenFromTracker: false,
+        note: null,
+        prepaymentFils: 5_000,
+        expectedProfitFils: null,
+        netSaleRevenueFils: 25_000,
+        fullAmountFils: 25_000,
+        paidFils: 25_000,
+        paidOfFils: 25_000,
+        customerRefundDueFils: null,
+        customerRefundDueText: null,
+        lastEditOn: null,
+        prepaymentFullFils: null,
+        prepaymentFullText: null,
+      },
+      boxesCount: 2,
+      lines: [],
+      deliveryCosts: [],
+      history: [],
+    } as unknown as SaleDetailsResponse);
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-PREPAYMENT", saleId: "sale-8" },
+        { saleId: "sale-8", amountFils: 10_000, box: "cash", effectiveOn: "2026-12-20" },
+      ),
+    );
+    /* T35: الخادم يرفض تصحيح دفعة على طلب مسلّم — بالحركات المعتمِدة. */
+    correctApi.mockRejectedValue(
+      new ApiError(409, {
+        code: "E-CORRECTION-BREAKS-BALANCES",
+        message: MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"],
+        details: {
+          operations: [{ operationId: "op-deliver", kind: "OP-DELIVER", effectiveOn: "2026-11-30" }],
+        },
+      }),
+    );
+    render(<OpPrepaymentPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prepay-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    /* P-80: الجملة + قائمة الحركات المعتمِدة. */
+    await waitFor(() => expect(screen.getByTestId("manage-prepay-refused")).toBeTruthy());
+    expect(screen.getByText(MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"])).toBeTruthy();
+    fireEvent.click(screen.getByText("تسليم"));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-deliver");
+    /* «حسناً» يعيد إلى النموذج بمدخلاته. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-prepay-amount") as HTMLInputElement).value).toBe("10.000"),
+    );
   });
 });
 
@@ -1009,5 +1240,260 @@ describe("M5.8 — T56 حارس الاتصال على كل نموذج", () => {
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("#42 (المرحلة 2-ج) — العودة إلى المصدر بعد الحفظ (from)", () => {
+  it("تحصيل من صفحة الطلب (?sale=): الحفظ يعود إلى صفحة الطلب لا إلى المستحقات", async () => {
+    searchValue = "?sale=sale-1&from=%2Fmanage%2Fsale%2Fsale-1";
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() =>
+      expect(collectApi).toHaveBeenCalledWith(expect.objectContaining({ balanceLineId: "line-1" })),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-1"));
+  });
+
+  it("سداد من صفحة الطلب (?refund=): الحفظ يعود إلى صفحة الطلب", async () => {
+    searchValue = "?refund=sale-1&from=%2Fmanage%2Fsale%2Fsale-1";
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        balanceLines: [
+          {
+            id: "line-ref",
+            direction: "by_me",
+            kind: "customer_refund",
+            counterpartyName: "سامي",
+            originOn: "2026-11-20",
+            outstandingFils: 8_000,
+            overdue: false,
+            text: "8.000 د",
+            saleId: "sale-1",
+          },
+        ],
+      }),
+    );
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-ref", name: "سامي", remainingFils: 8_000, remainingText: "8.000 د" },
+      }),
+    );
+    payApi.mockResolvedValue(applied("OP-PAY"));
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() =>
+      expect(payApi).toHaveBeenCalledWith(expect.objectContaining({ balanceLineId: "line-ref" })),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-1"));
+  });
+
+  it("تحصيل وسداد من تفاصيل المستحق (?line=): الحفظ يعود إلى تفاصيل المستحق", async () => {
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    searchValue = "?line=line-1&from=%2Fmanage%2Fbalances%2Fline-1";
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() =>
+      expect(collectApi).toHaveBeenCalledWith(expect.objectContaining({ balanceLineId: "line-1" })),
+    );
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/balances/line-1"));
+  });
+
+  it("تحصيل حر من الأزرار السريعة بالمالية: الحفظ يعود إلى المالية لا إلى مشروعي الآن", async () => {
+    searchValue = "?from=%2Fmanage%2Ffinance";
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name")).toBeTruthy());
+    fireEvent.click(screen.getByText("سامي"));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("30.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(collectApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
+  });
+
+  it("مصروف من الأزرار السريعة بالمالية: الحفظ يعود إلى المالية لا إلى سجل الحركات", async () => {
+    searchValue = "?from=%2Fmanage%2Ffinance";
+    render(<OpExpensePage />);
+    await waitFor(() => expect(screen.getByTestId("manage-expense-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-expense-amount"), { target: { value: "12.500" } });
+    fireEvent.click(screen.getByTestId("manage-expense-category-other"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(expenseApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
+  });
+
+  it("إيداع من الأزرار السريعة بالمالية: الحفظ يعود إلى المالية", async () => {
+    searchValue = "?from=%2Fmanage%2Ffinance";
+    render(<OpOwnerPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-owner-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-owner-amount"), { target: { value: "10.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(depositApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
+  });
+
+  it("إضافة مستحق سابق من قائمة المستحقات: الحفظ يعود إلى القائمة بتبويبها", async () => {
+    searchValue = "?direction=to_me&from=%2Fmanage%2Fbalances%3Ftab%3Dto_me";
+    priorApi.mockResolvedValue(applied("OP-ADD-PRIOR-BALANCE"));
+    render(<AddPriorPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-prior-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-prior-name"), { target: { value: "أبو محمد" } });
+    fireEvent.change(screen.getByTestId("manage-prior-amount"), { target: { value: "20.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(priorApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=to_me"));
+  });
+});
+
+describe("M-29 (المرحلة 2-ج — القرار 12) — تاريخ قبل يوم التسليم: تنبيه لا منع", () => {
+  function saleListFigures(): ManageFiguresResponse {
+    return baseFigures({
+      salesList: [
+        {
+          id: "sale-1",
+          status: "delivered_unpaid",
+          customerName: "سامي",
+          registeredOn: "2026-11-18",
+          plannedDeliveryOn: "2026-11-20",
+          deliveredOn: "2026-11-20",
+          tracked: false,
+          hiddenFromTracker: false,
+          finalPriceFils: 30_000,
+          prepaymentFils: 0,
+          netSaleRevenueFils: 30_000,
+          expectedProfitFils: 10_000,
+          fullAmountFils: 30_000,
+          paid: { paidFils: 0, ofFils: 30_000 },
+        },
+      ],
+    });
+  }
+
+  it("تحصيل باقي طلب بتاريخ قبل التسليم: السؤال، و«نعم، احفظ» يرسل بتاريخه، و«غيّر التاريخ» يعيد بلا إرسال", async () => {
+    searchValue = "?sale=sale-1";
+    figuresApi.mockResolvedValue(saleListFigures());
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    /* تاريخ قبل يوم التسليم (2026-11-20). */
+    fireEvent.change(screen.getByTestId("manage-collect-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    const question = await waitFor(() =>
+      expect(screen.getByTestId("manage-collect-before-delivery")).toBeTruthy(),
+    );
+    expect(question).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"])).toBeTruthy();
+    /* «غيّر التاريخ»: العودة للنموذج بلا أي إرسال. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.change_date"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    expect(screen.queryByTestId("manage-collect-before-delivery")).toBeNull();
+    expect(collectApi).not.toHaveBeenCalled();
+    /* ثانية: «نعم، احفظ» يرسل بالتاريخ نفسه. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-before-delivery")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"]));
+    await waitFor(() =>
+      expect(collectApi).toHaveBeenCalledWith(expect.objectContaining({ effectiveOn: "2026-11-15" })),
+    );
+  });
+
+  it("ملاحظة المراجعة 1: رفض التعديل من خطوة التاريخ — قائمة P-80 تظهر فوق السؤال (قبل كل خطوات step)", async () => {
+    searchValue = "?correct=op-collect";
+    figuresApi.mockResolvedValue(saleListFigures());
+    operationDetailsApi.mockResolvedValue(
+      operationDetails(
+        { kind: "OP-COLLECT", name: "سامي", effectiveOn: "2026-11-25" },
+        { amountFils: 30_000, box: "cash", counterpartyName: "سامي", effectiveOn: "2026-11-25" },
+      ),
+    );
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    correctApi.mockRejectedValue(
+      new ApiError(409, {
+        code: "E-CORRECTION-BREAKS-BALANCES",
+        message: MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"],
+        details: {
+          operations: [{ operationId: "op-pay", kind: "OP-PAY", effectiveOn: "2026-11-26" }],
+        },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("30.000"),
+    );
+    /* تاريخ قبل يوم التسليم (2026-11-20) — سؤال القرار 12 يظهر. */
+    fireEvent.change(screen.getByTestId("manage-collect-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-before-delivery")).toBeTruthy());
+    /* «نعم، احفظ» يرسل فيرفضه الخادم (P-80) — القائمة تظهر رغم أن الخطوة
+     * لا تزال before_delivery: كان شرط step يسبق فقائمة الحركات المانعة
+     * لا تظهر أبداً. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-refused")).toBeTruthy());
+    expect(screen.queryByTestId("manage-collect-before-delivery")).toBeNull();
+    expect(screen.getByText(MANAGE_STRINGS_AR["E-CORRECTION-BREAKS-BALANCES"])).toBeTruthy();
+    expect(screen.getByText(MANAGE_STRINGS_AR["op.pay"])).toBeTruthy();
+    /* «حسناً» يطفئ القائمة — سؤال التاريخ يبقى مكانه (لم يُحفظ شيء). */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-before-delivery")).toBeTruthy());
+    expect(screen.queryByTestId("manage-collect-refused")).toBeNull();
+  });
+
+  it("تحصيل بيوم التسليم أو بعده: بلا سؤال — الحفظ مباشر", async () => {
+    searchValue = "?sale=sale-1";
+    figuresApi.mockResolvedValue(saleListFigures());
+    contextApi.mockResolvedValue(
+      context({
+        locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    /* يوم التسليم نفسه: بلا سؤال. */
+    fireEvent.change(screen.getByTestId("manage-collect-date-input"), { target: { value: "2026-11-20" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(collectApi).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId("manage-collect-before-delivery")).toBeNull();
+  });
+
+  it("مرتجع بتاريخ قبل التسليم: السؤال، و«نعم، احفظ» يرسل بتاريخه، و«غيّر التاريخ» يعيد بلا إرسال", async () => {
+    figuresApi.mockResolvedValue(saleListFigures());
+    paramsValue = { saleId: "sale-1" };
+    render(<OpReturnPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-return-amount")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-return-amount"), { target: { value: "5.000" } });
+    fireEvent.change(screen.getByTestId("manage-return-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
+    /* «غيّر التاريخ»: زر التأكيد يعود لصيغته والسؤال يسقط بلا إرسال. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.change_date"]));
+    await waitFor(() => expect(screen.queryByTestId("manage-return-before-delivery")).toBeNull());
+    expect(screen.getByText(MANAGE_STRINGS_AR["a.confirm"])).toBeTruthy();
+    /* «نعم، احفظ» (بعد إعادة إطلاق السؤال) يرسل بالتاريخ نفسه. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-return-before-delivery")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save_anyway"]));
+    await waitFor(() =>
+      expect(returnApi).toHaveBeenCalledWith(expect.objectContaining({ effectiveOn: "2026-11-15" })),
+    );
   });
 });

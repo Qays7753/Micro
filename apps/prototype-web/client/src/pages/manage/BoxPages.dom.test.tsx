@@ -298,6 +298,17 @@ describe("M5.5 — P-38 إضافة صندوق", () => {
     expect(addBoxApi).not.toHaveBeenCalled();
   });
 
+  it("ن3 (المرحلة 2-ج): النوع المكرر يُرفض برسالة E-BOX-LIMIT الشارحة للسبب", async () => {
+    addBoxApi.mockRejectedValue(
+      new ApiError(400, { code: "e-box-limit", message: "limit", details: { code: "E-BOX-LIMIT" } }),
+    );
+    render(<BoxAddPage />);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["t.unknown_now"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]).closest("button")!);
+    /* الرسالة الثانية المعتمدة — لا «الحد الأقصى صندوقان» الغامضة. */
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-BOX-LIMIT"])).toBeTruthy());
+  });
+
   it("تدقيق (§1.2 — L10): «رجوع» يخرج لـP-37 بلا OP-ADD-BOX — الحفظ لم يكن المخرج الوحيد", async () => {
     render(<BoxAddPage />);
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.back"]).closest("button")!);

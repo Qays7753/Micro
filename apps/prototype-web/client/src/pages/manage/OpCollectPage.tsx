@@ -28,8 +28,19 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
+import {
+  CorrectionRefusedView,
+  blockingOperationsOf,
+  type BlockingOperation,
+} from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
-import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import {
+  fill,
+  formatDateR21,
+  jodInputText,
+  manageErrorText,
+  parseJodInputToFils,
+} from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   collectPayment,
@@ -47,7 +58,10 @@ import {
 } from "@/application/manage/api";
 
 type Direction = "to_me" | "by_me";
-type Step = "form" | "shortfall" | "overpaid";
+/* M-29 (المرحلة 2-ج — القرار 12): تنبيه لا منع — تحصيل باقي طلب بتاريخ
+ * قبل يوم تسليمه الفعّال يسأل قبل الإرسال («نعم، احفظ» يرسل و«غيّر
+ * التاريخ» يعيد للنموذج)؛ الخادم يقبل التاريخ كما اليوم. */
+type Step = "form" | "shortfall" | "overpaid" | "before_delivery";
 
 export default function OpCollectPage() {
   const [, navigate] = useLocation();
@@ -86,7 +100,14 @@ export default function OpCollectPage() {
   const [note, setNote] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
+  const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const [step, setStep] = useState<Step>("form");
+  /* M-29: يوم التسليم الفعّال للسؤال (مخزون لحظة إطلاقه). */
+  const [beforeDeliveryOn, setBeforeDeliveryOn] = useState<string | null>(null);
+  /* #39 (المرحلة 2-ج): جواب سؤال P-71 في وضع التعديل — معبأ من
+   * inputs.shortfall للأصل، و«يبقى مستحقاً» الافتراضي. */
+  const [shortfallChoice, setShortfallChoice] = useState<"keep_outstanding" | "write_off" | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `collect-${Math.random()}`);
 
@@ -110,23 +131,46 @@ export default function OpCollectPage() {
       const data = await fetchManageFigures("month");
       setFigures(data);
       const saleLock = lockedBySale(data);
+      /* #39 (المرحلة 2-ج): وضع التعديل — تفاصيل الأصل تُقرأ أولاً (الاتجاه
+       * منها)، وسياق التحصيل يستثني الحركة الأصلية فيُحسب سؤال P-71 على
+       * المتبقي بعد استثناء الأصل (رقم الخادم لا حساب في الشاشة). */
+      let correctDetails: OperationVersion | null = null;
+      if (correctId !== null) {
+        correctDetails = await fetchOperationDetails(correctId);
+        setCorrectOriginal(correctDetails);
+        setDirection(correctDetails.kind === "OP-PAY" ? "by_me" : "to_me");
+      }
       /* #8 (المرحلة 2-ب): في وضع المطابقة كان الاتجاه ثابتاً "to_me" —
        * فسؤال «هل سددت التزاماً؟» (pay=1) يفتح «تحصيل» (اتجاه لك) بدل
        * «سداد» (عليك). صار payLock يقلب الاتجاه في وضع المطابقة أيضاً
        * (P-52/G-21: النوع مقفول حسب السؤال). */
       const effectiveDirection: Direction =
-        lineParam !== null || saleLock !== null
-          ? payLock || saleLock?.pay === true
+        correctDetails !== null
+          ? correctDetails.kind === "OP-PAY"
             ? "by_me"
             : "to_me"
-          : reconMode
-            ? payLock
+          : lineParam !== null || saleLock !== null
+            ? payLock || saleLock?.pay === true
               ? "by_me"
               : "to_me"
-            : direction;
+            : reconMode
+              ? payLock
+                ? "by_me"
+                : "to_me"
+              : direction;
       const response = await fetchCollectContext({
         direction: effectiveDirection,
-        ...(lineParam !== null ? { lineId: lineParam } : {}),
+        /* #15 (المرحلة 2-ج): أرسل lineId من قفل الطلب (?sale=/?refund=)
+         * أيضاً — بدونه يبقى locked فارغاً فلا يظهر سؤال التحصيل الناقص
+         * (P-71) أصلاً من صفحة الطلب، ولا رقم «بقي» للخط المقفول. */
+        /* #39 (المرحلة 2-ج): وضع التعديل — استثناء الحركة الأصلية؛ سطرها
+         * يعود مقروءاً بمتبقيه بعد الاستثناء حتى لو كان متبقيه صفراً. */
+        ...(correctId !== null ? { excludeOperationId: correctId } : {}),
+        ...(lineParam !== null
+          ? { lineId: lineParam }
+          : saleLock !== null
+            ? { lineId: saleLock.lineId }
+            : {}),
       });
       setContext(response);
       /* C-05 (تدقيق H2): الأسماء السابقة — قراءة واحدة، بلا أثر أعمال. */
@@ -158,10 +202,9 @@ export default function OpCollectPage() {
       } else {
         setDirection(effectiveDirection);
       }
-      /* وضع التصحيح: الحقول معبّأة من الحركة الأصلية. */
-      if (correctId !== null) {
-        const details = await fetchOperationDetails(correctId);
-        setCorrectOriginal(details);
+      /* وضع التصحيح: الحقول معبّأة من الحركة الأصلية (قُرئت أعلاه — #39). */
+      if (correctDetails !== null) {
+        const details = correctDetails;
         setDirection(details.kind === "OP-PAY" ? "by_me" : "to_me");
         /* #37/#10 (المرحلة 2-أ): كل حقل من inputs المحفوظة وحدها —
          * الصندوق من الحركة نفسها لا آخر صندوق، والمبلغ من رقمه لا نص
@@ -185,6 +228,11 @@ export default function OpCollectPage() {
           }
           if (typeof inputs.note === "string" && inputs.note.length > 0) {
             setNote(inputs.note);
+          }
+          /* #39 (المرحلة 2-ج): تعبئة الاختيار من inputs.shortfall — أصلٌ
+           * فيه شطب يفتح على «لن يُحصَّل» معبأً. */
+          if (inputs.shortfall === "write_off" || inputs.shortfall === "keep_outstanding") {
+            setShortfallChoice(inputs.shortfall);
           }
         } else {
           if (details.amountText !== null) {
@@ -266,6 +314,9 @@ export default function OpCollectPage() {
   /** شرط P-71 (§5): تحصيل على خط واحد (مقفول أو اسم ذي خط واحد مفتوح)
    *  والمبلغ أقل من متبقيه — سؤال «يبقى مستحقاً/لن يُحصَّل» قبل التسجيل. */
   function shortfallDue(): boolean {
+    /* #39 (المرحلة 2-ج): وضع التعديل — سؤال P-71 اختيار داخل النموذج
+     * (بالمتبقي بعد استثناء الأصل) لا نافذة خطوات. */
+    if (correctId !== null) return false;
     if (direction !== "to_me" || prior || amountFils === null || amountFils <= 0) return false;
     if (locked) {
       const remaining = context?.locked?.remainingFils ?? 0;
@@ -281,6 +332,83 @@ export default function OpCollectPage() {
     );
   }
 
+  /* #39 (المرحلة 2-ج): سؤال P-71 بالتعديل — المتبقي بعد استثناء الحركة
+   * الأصلية (رقم الخادم من locked السياق المستثنى)؛ المقارنة قرار عرض
+   * لا حساب. */
+  const correctedRemaining = correctId !== null ? (context?.locked?.remainingFils ?? null) : null;
+  const correctionShortfallDue =
+    correctId !== null &&
+    correctOriginal?.kind === "OP-COLLECT" &&
+    direction === "to_me" &&
+    amountFils !== null &&
+    amountFils > 0 &&
+    correctedRemaining !== null &&
+    correctedRemaining > 0 &&
+    amountFils < correctedRemaining;
+
+  /* M-29 (المرحلة 2-ج — القرار 12 المعتمد): التاريخ المكتوب قبل يوم
+   * التسليم الفعّال للطلب — تحصيل باقي طلب (سطر sale_remainder مقفول
+   * بـ?line= أو ?sale= أو وضع التعديل) بسؤال قبل الإرسال. المقارنة
+   * النصية قرار عرض لا حساب مالي. */
+  function beforeDeliveryDue(): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return false;
+    const saleLock = figures !== null ? lockedBySale(figures) : null;
+    const effectiveLineId =
+      lineParam !== null
+        ? lineParam
+        : saleParam !== null
+          ? (saleLock?.lineId ?? null)
+          : correctId !== null
+            ? (context?.locked?.lineId ?? null)
+            : null;
+    if (effectiveLineId === null || figures === null) return false;
+    const line = figures.balanceLines.find(row => row.id === effectiveLineId);
+    if (line === undefined || line.kind !== "sale_remainder" || line.saleId === null) return false;
+    const deliveredOn = figures.salesList.find(row => row.id === line.saleId)?.deliveredOn ?? null;
+    if (deliveredOn === null) return false;
+    if (dateText < deliveredOn) {
+      setBeforeDeliveryOn(deliveredOn);
+      return true;
+    }
+    return false;
+  }
+
+  /** بعد سؤال التاريخ (أو بلا شرطه): سؤال P-71 إن استحق ثم الحفظ. */
+  function continueAfterDateCheck(): void {
+    if (shortfallDue()) {
+      /* جملة P-71 برقم خادمي: المتبقي بعد هذا التحصيل المرشَّح.
+       * #15 (المرحلة 2-ج): أرسل collectFils في جسم الطلب، ومعه lineId
+       * للخط المقفول (?line=) أو خط الطلب (?sale=) أو سطر الاسم الوحيد
+       * المفتوح — بدونهما يظهر سؤال P-71 برقم فارغ من الخادم. */
+      const saleLock = figures !== null ? lockedBySale(figures) : null;
+      const singleNameLine =
+        lineParam !== null || saleLock !== null
+          ? undefined
+          : figures?.balanceLines.find(
+              row =>
+                row.direction === direction &&
+                row.outstandingFils > 0 &&
+                row.counterpartyName === trimmedName,
+            );
+      void fetchCollectContext({
+        direction,
+        ...(lineParam !== null
+          ? { lineId: lineParam }
+          : saleLock !== null
+            ? { lineId: saleLock.lineId }
+            : singleNameLine !== undefined
+              ? { lineId: singleNameLine.id }
+              : {}),
+        ...(amountFils === null ? {} : { collectFils: amountFils }),
+      })
+        .then(response => setContext(response))
+        .catch(() => undefined);
+      setStep("shortfall");
+      return;
+    }
+    void doSave();
+  }
+
   function onValidate(): void {
     if (!locked && !reconMode && trimmedName.length === 0) {
       setNameError(t("E-NAME-REQUIRED"));
@@ -290,19 +418,12 @@ export default function OpCollectPage() {
       setFormError(t("E-AMOUNT"));
       return;
     }
-    if (shortfallDue()) {
-      /* جملة P-71 برقم خادمي: المتبقي بعد هذا التحصيل المرشَّح. */
-      void fetchCollectContext({
-        direction,
-        ...(lineParam !== null ? { lineId: lineParam } : {}),
-        ...(amountFils === null ? {} : { collectFils: amountFils }),
-      })
-        .then(response => setContext(response))
-        .catch(() => undefined);
-      setStep("shortfall");
+    /* M-29: سؤال التاريخ قبل الإرسال يسبق سؤال P-71 (نعم ← يكمل إليه). */
+    if (beforeDeliveryDue()) {
+      setStep("before_delivery");
       return;
     }
-    void doSave();
+    continueAfterDateCheck();
   }
 
   async function doSave(shortfall?: "write_off"): Promise<void> {
@@ -338,6 +459,9 @@ export default function OpCollectPage() {
                 : {}
               : {}),
             ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+            /* #39 (المرحلة 2-ج): جواب سؤال P-71 بالتعديل يمر مع التصحيح —
+             * «لن يُحصَّل» يشطب الباقي في العملية نفسها. */
+            ...(correctionShortfallDue && shortfallChoice !== null ? { shortfall: shortfallChoice } : {}),
             /* «ملاحظة» المصحَّحة تمر مع مدخلات العملية الأصلية (تدقيق M2). */
             ...(note.trim().length > 0 ? { note: note.trim() } : {}),
           },
@@ -382,8 +506,29 @@ export default function OpCollectPage() {
       navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
+       * المشترك بقائمة الحركات المعتمِدة. */
+      if (!isNetworkFailure(error)) {
+        const blocked = blockingOperationsOf(error);
+        if (blocked !== null) setRefused(blocked);
+      }
       setBusy(false);
     }
+  }
+
+  /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك).
+   * قبل كل خطوات step: الرفض قد يصل من الحفظ من أي خطوة (التاريخ
+   * أو الناقص) فتُعرض قائمة الحركات المانعة مهما كانت الخطوة الحالية. */
+  if (refused !== null) {
+    return (
+      <CorrectionRefusedView
+        title={t(direction === "to_me" ? "op.collect" : "op.pay")}
+        operations={refused}
+        testId="manage-collect"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
+    );
   }
 
   /* P-72 — الزيادة المحصَّلة (بعد التسجيل؛ من نتيجة الرفيق). */
@@ -398,6 +543,35 @@ export default function OpCollectPage() {
         <div className="micro-manage-sheet__save">
           <Button action="commit" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
             {t("a.ok")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  /* M-29 (المرحلة 2-ج — القرار 12): التاريخ قبل يوم التسليم — سؤال قبل
+   * الإرسال؛ «نعم، احفظ» يكمل (إلى سؤال P-71 إن استحق ثم الحفظ) بتاريخه،
+   * و«غيّر التاريخ» يعيد للنموذج بلا إرسال. */
+  if (step === "before_delivery") {
+    return (
+      <div className="micro-manage-sheet" dir="rtl">
+        <h1 className="micro-manage-sheet__title">{t("op.collect")}</h1>
+        <div className="micro-manage-sheet__body">
+          <p className="micro-manage-card__line" data-testid="manage-collect-before-delivery">
+            {fill("d.before_delivery", { date: formatDateR21(beforeDeliveryOn ?? "") })}
+          </p>
+        </div>
+        <div className="micro-manage-sheet__save">
+          {formError ? (
+            <Notice tone="error" role="alert">
+              {formError}
+            </Notice>
+          ) : null}
+          <Button action="commit" block loading={busy} onClick={() => continueAfterDateCheck()}>
+            {t("a.save_anyway")}
+          </Button>
+          <Button action="secondary" block onClick={() => setStep("form")}>
+            {t("a.change_date")}
           </Button>
         </div>
       </div>
@@ -542,6 +716,39 @@ export default function OpCollectPage() {
           testId="manage-collect-amount"
           onTextChange={setAmountText}
         />
+
+        {/* #39 (المرحلة 2-ج): سؤال P-71 بالتعديل — المتبقي بعد استثناء
+         * الحركة الأصلية (رقم الخادم) والاختيار معبأ من inputs.shortfall. */}
+        {correctionShortfallDue ? (
+          <>
+            <p
+              className="micro-manage-card__line micro-manage-card__line--secondary"
+              data-testid="manage-collect-correct-remaining"
+            >
+              {fill("d.short_remaining", { amount: context?.locked?.remainingText ?? "" })}
+            </p>
+            <div className="micro-manage-choice" role="group" data-testid="manage-collect-correct-shortfall">
+              <label className="micro-manage-choice__option">
+                <input
+                  type="radio"
+                  name="correct-shortfall"
+                  checked={shortfallChoice !== "write_off"}
+                  onChange={() => setShortfallChoice("keep_outstanding")}
+                />
+                <span>{t("f.short_remain")}</span>
+              </label>
+              <label className="micro-manage-choice__option">
+                <input
+                  type="radio"
+                  name="correct-shortfall"
+                  checked={shortfallChoice === "write_off"}
+                  onChange={() => setShortfallChoice("write_off")}
+                />
+                <span>{t("f.short_writeoff")}</span>
+              </label>
+            </div>
+          </>
+        ) : null}
 
         {/* 5. C-02 الصندوق — صندوقان وغير مطابقة. */}
         {twoBoxes && !reconMode ? (

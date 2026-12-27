@@ -60,15 +60,25 @@ export interface AdminListingPhone {
   newUnverified: boolean;
 }
 
+/** تغيير واحد في نسخة معدلة (سوق-12): حقل مختلف بين المنشور والنسخة. */
+export interface AdminListingChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+}
+
 /** التفاصيل الإدارية الكاملة (GET /listings/:id). */
 export interface AdminListingDetail {
-  /** الإعلان كما يراه المشتري — منشئ الموجة 3 (buildDetail) كما هو. */
+  /** الإعلان كما سيراه المشتري — عند نسخة معلّقة يُبنى من المحتوى
+   * المدمج (سوق-12) فتراجع الإدارة التعديل المرسَل لا النص القديم. */
   listing: AdminListingPreview;
   vendor: AdminVendorCard;
   contactPhone: AdminListingPhone | null;
   whatsappPhone: AdminListingPhone | null;
   status: string;
   revisionStatus: "none" | "pending";
+  /** فروق النسخة المعلّقة — null حين لا نسخة معلّقة (سوق-12). */
+  changes: AdminListingChange[] | null;
   statusReason: string | null;
   publishedAt: number | null;
   submittedAt: number;
@@ -91,8 +101,9 @@ export interface AdminReportRow {
   listingTitle: string;
   listingNo: number;
   listingStatus: string;
-  reporterIdentityId: string;
-  reporterEmail: string;
+  /** سوق-20: null للبلاغ الآلي (بلا مبلّغ). سوق-23: الاسم لا البريد. */
+  reporterIdentityId: string | null;
+  reporterName: string | null;
   createdAt: number;
   status: string;
 }
@@ -151,9 +162,12 @@ export function fetchMarketAdminQueue(): Promise<MarketAdminQueueCounts> {
 export function fetchAdminListings(
   tab: "pending" | "revisions" | "published",
   q: string | null,
+  page = 0,
 ): Promise<{ items: AdminListingCard[] }> {
   const search = new URLSearchParams({ tab });
   if (q !== null && q.trim() !== "") search.set("q", q.trim());
+  /* سوق-23 (أمر market-part1): صفحة الترقيم كالتصفح. */
+  if (page > 0) search.set("page", String(page));
   return apiFetch<{ items: AdminListingCard[] }>(`/api/admin/market-v2/listings?${search.toString()}`);
 }
 
@@ -165,7 +179,13 @@ export function fetchAdminListingDetail(id: string): Promise<AdminListingDetail>
 /** POST /listings/:id/decision — القرار (accept | needs_edit | reject). */
 export function postAdminListingDecision(
   id: string,
-  body: { decision: "accept" | "needs_edit" | "reject"; reason?: string; phoneVerified?: boolean },
+  body: {
+    decision: "accept" | "needs_edit" | "reject";
+    reason?: string;
+    phoneVerified?: boolean;
+    /** سوق-21: نضارة القرار — updated_at من تفاصيل المراجعة. */
+    updatedAt?: number | null;
+  },
 ): Promise<AdminDecisionResult> {
   return apiFetch<AdminDecisionResult>(
     `/api/admin/market-v2/listings/${encodeURIComponent(id)}/decision`,

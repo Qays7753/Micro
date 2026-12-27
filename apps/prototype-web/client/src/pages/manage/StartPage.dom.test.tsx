@@ -47,6 +47,9 @@ async function fillAndStart(overrides: { name?: string; cash?: string } = {}) {
 describe("M5.1 — P-01 البداية (UX P-01)", () => {
   it("يعرض الحقول الحرفية بالترتيب: اسم المشروع، سؤال الصناديق، رصيد النقد، «ابدأ»", () => {
     render(<StartPage />);
+    /* #54 (المرحلة 2-ج): العنوان «ابدأ مشروعك» (كان «اسم المشروع» عنواناً
+     * وتسمية معاً) — والتسمية تبقى للحقل. */
+    expect(screen.getByText(MANAGE_STRINGS_AR["t.start_project"])).toBeTruthy();
     expect(screen.getByLabelText(MANAGE_STRINGS_AR["t.project_name"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["t.boxes_q"])).toBeTruthy();
     expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["t.cash_only"] })).toBeTruthy();
@@ -148,10 +151,12 @@ describe("M5.1 — P-01 البداية (UX P-01)", () => {
   it("رفض الخادم (E-BOX-LIMIT) يُعرض أعلى الورقة دون مسح المدخلات (C-08)", async () => {
     render(<StartPage />);
     setupProject.mockRejectedValueOnce(
-      new ApiError(400, { code: "e-box-limit", message: "limit", details: { code: "E-BOX-LIMIT" } }),
+      /* ن3 (المرحلة 2-ج): الإعداد لحساب له مشروع يُرفض بE-PROJECT-READY
+       * (كان E-BOX-LIMIT المشترك). */
+      new ApiError(400, { code: "e-project-ready", message: "ready", details: { code: "E-PROJECT-READY" } }),
     );
     await fillAndStart();
-    expect(await screen.findAllByText(MANAGE_STRINGS_AR["E-BOX-LIMIT"])).not.toHaveLength(0);
+    expect(await screen.findAllByText(MANAGE_STRINGS_AR["E-PROJECT-READY"])).not.toHaveLength(0);
     expect((screen.getByTestId("manage-start-name") as HTMLInputElement).value).toBe("مطبخ أم ليث");
     expect((screen.getByTestId("manage-start-cash") as HTMLInputElement).value).toBe("85");
   });

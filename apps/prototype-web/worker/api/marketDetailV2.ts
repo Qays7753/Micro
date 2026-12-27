@@ -26,6 +26,7 @@ import { enforceGuestReadLimit, enforceMarketWriteLimit } from "../ratelimit.ts"
 import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
+import { resolveSession } from "../auth/session.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import { readMarketSettings } from "../domain/marketSettings.ts";
 import { getListingDetail } from "../domain/marketDetail.ts";
@@ -131,6 +132,21 @@ export async function detailV2View(ctx: RouteContext): Promise<Response> {
   await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
   const id = listingIdParam(ctx);
   const settings = await readMarketSettings(db(ctx));
-  const views = await registerListingView(db(ctx), id, nowMs(), settings.viewCountWindowDays);
+  /* سوق-32 (أمر market-part1): هوية الجلسة إن وُجدت — المسجل مرة واحدة
+   * في اليوم وصاحب الإعلان لا يُحتسب؛ للزائر لا يتغير شيء. */
+  const cookie = ctx.request.headers.get("cookie") ?? "";
+  const part = cookie
+    .split(";")
+    .map(piece => piece.trim())
+    .find(piece => piece.startsWith("micro_session="));
+  const token = part === undefined ? undefined : part.slice("micro_session=".length);
+  const auth = await resolveSession(db(ctx), token, nowMs());
+  const views = await registerListingView(
+    db(ctx),
+    auth === null ? null : auth.identityId,
+    id,
+    nowMs(),
+    settings.viewCountWindowDays,
+  );
   return jsonResponse({ views });
 }

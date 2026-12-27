@@ -13,12 +13,14 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/application/network";
-import { t } from "@/application/market/strings";
+import { t, tf } from "@/application/market/strings";
+import type { MkStringKey } from "@/application/market/strings";
 import {
   fetchAdminListingDetail,
   postAdminListingDecision,
   postAdminListingSuspend,
   postAdminListingUnsuspend,
+  type AdminListingChange,
   type AdminListingDetail,
   type AdminListingPhone,
 } from "@/application/admin";
@@ -31,6 +33,51 @@ type Phase = "loading" | "ready" | "error" | "missing";
 
 /** أفعال القرار الخمسة — «تم» داخل الزر بعد نجاح أحدها (0.7). */
 type DecisionKind = "accept" | "needs_edit" | "reject" | "suspend" | "republish";
+
+/** تسمية حقل تغيير من كتالوج الموجة 7 (سوق-12) — فشل مغلق على المجهول. */
+const CHANGE_FIELD_KEYS: Record<string, MkStringKey> = {
+  title: "mk.adm.change_title",
+  description: "mk.adm.change_description",
+  price: "mk.adm.change_price",
+  unit: "mk.adm.change_unit",
+  min_qty: "mk.adm.change_min_qty",
+  contact_phone: "mk.adm.change_contact_phone",
+  whatsapp_phone: "mk.adm.change_whatsapp_phone",
+  gallery: "mk.adm.change_gallery",
+  tiers: "mk.adm.change_tiers",
+  options: "mk.adm.change_options",
+  properties: "mk.adm.change_properties",
+};
+
+/** قائمة تغييرات النسخة المعلّقة (سوق-12) — فوق المعاينة: «{الحقل}: {القديم} ← {الجديد}». */
+function AdminListingChanges({ changes }: { changes: AdminListingChange[] }) {
+  return (
+    <div className="admin-market-changes" data-testid="admin-market-changes">
+      <p className="admin-market-changes__title">{t("mk.adm.changes_title")}</p>
+      <ul className="admin-market-changes__list">
+        {changes.map(change => {
+          const key = CHANGE_FIELD_KEYS[change.field];
+          if (key === undefined) {
+            throw new Error(`Unknown admin listing change field: ${change.field}`);
+          }
+          return (
+            <li
+              key={change.field}
+              className="admin-market-changes__row"
+              data-testid="admin-market-change-row"
+            >
+              {tf("mk.adm.change_row", {
+                الحقل: t(key),
+                القديم: change.before ?? t("mk.adm.change_empty"),
+                الجديد: change.after ?? t("mk.adm.change_empty"),
+              })}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 /** الرقم مع وسمه (§14.3) — الرقم الجديد غير المحقق يمنع القبول. */
 function PhoneRow({ phone, label }: { phone: AdminListingPhone; label: string }) {
@@ -144,10 +191,21 @@ export function AdminMarketListingDecision({
     setBusy(kind);
     setFailed(null);
     try {
+      /* سوق-21 (أمر market-part1): القرار يرسل نضارة الصف (updated_at من
+       * تفاصيل المراجعة) — تغيّر الإعلان تحت الطلب يفشل القرار 409. */
+      const freshness = detail === null ? null : detail.submittedAt;
       if (kind === "accept") {
-        await postAdminListingDecision(listingId, { decision: "accept", phoneVerified });
+        await postAdminListingDecision(listingId, {
+          decision: "accept",
+          phoneVerified,
+          updatedAt: freshness,
+        });
       } else if (kind === "needs_edit" || kind === "reject") {
-        await postAdminListingDecision(listingId, { decision: kind, reason: trimmed });
+        await postAdminListingDecision(listingId, {
+          decision: kind,
+          reason: trimmed,
+          updatedAt: freshness,
+        });
       } else if (kind === "suspend") {
         await postAdminListingSuspend(listingId, trimmed);
       } else {
@@ -157,8 +215,15 @@ export function AdminMarketListingDecision({
       onDecided();
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 409) {
-        setFailed(t("mk.adm.stale"));
-        onDecided();
+        /* سوق-21: الإعلان تغيّر تحت القرار — إعادة تحميل ورساء المراجعة
+         * من جديد، لا «لم يعد ينتظر قراراً» العام. */
+        if ((cause.details as { reason?: string } | null)?.reason === "listing_changed") {
+          setFailed(t("mk.adm.changed"));
+          load();
+        } else {
+          setFailed(t("mk.adm.stale"));
+          onDecided();
+        }
       } else {
         setFailed(t("mk.adm.error"));
       }
@@ -187,6 +252,9 @@ export function AdminMarketListingDecision({
 
   return (
     <div className="admin-market-decision" data-testid="admin-market-listing-decision">
+      {Array.isArray(detail.changes) && detail.changes.length > 0 ? (
+        <AdminListingChanges changes={detail.changes} />
+      ) : null}
       <AdminMarketListingPreview d={detail.listing} />
       <VendorCard detail={detail} />
       {detail.contactPhone !== null ? (
@@ -200,6 +268,26 @@ export function AdminMarketListingDecision({
           {failed}
         </Notice>
       ) : null}
+      {/* السبب إلزامي لغير القبول وللإيقاف (8.3 — قائمة الإدارة أو نص حر).
+       * سوق-23 (أمر market-part1): الحقل فوق أزرار القرار لا تحتها. */}
+      <Field
+        label={t("mk.adm.reason_label")}
+        error={reasonError ? t("mk.adm.reason_required") : undefined}
+        controlId="admin-market-reason"
+        className="admin-market-reason"
+      >
+        <textarea
+          id="admin-market-reason"
+          className="admin-market-reason__input"
+          rows={2}
+          value={reason}
+          onChange={event => {
+            setReason(event.target.value);
+            setReasonError(false);
+          }}
+          data-testid="admin-market-reason-input"
+        />
+      </Field>
       {subTab !== "published" ? (
         <div className="admin-market-actions" data-testid="admin-market-listing-actions">
           {hasNewPhone ? (
@@ -245,43 +333,29 @@ export function AdminMarketListingDecision({
         </div>
       ) : (
         <div className="admin-market-actions" data-testid="admin-market-published-actions">
-          <Button
-            action="secondary"
-            disabled={busy !== null || done !== null}
-            onClick={() => void run("suspend", true)}
-            data-testid="admin-market-suspend"
-          >
-            {done === "suspend" ? t("mk.adm.done") : t("mk.adm.suspend")}
-          </Button>
-          <Button
-            action="secondary"
-            disabled={busy !== null || done !== null}
-            onClick={() => void run("republish", false)}
-            data-testid="admin-market-republish"
-          >
-            {done === "republish" ? t("mk.adm.done") : t("mk.adm.republish")}
-          </Button>
+          {/* سوق-17 (أمر market-part1): زر «أوقف» للظاهر وموقوف المورد
+           * والمخفي، وزر الإعادة للموقوف إدارياً فقط — كانا يظهران معاً. */}
+          {detail.status !== "admin_suspended" ? (
+            <Button
+              action="secondary"
+              disabled={busy !== null || done !== null}
+              onClick={() => void run("suspend", true)}
+              data-testid="admin-market-suspend"
+            >
+              {done === "suspend" ? t("mk.adm.done") : t("mk.adm.suspend")}
+            </Button>
+          ) : (
+            <Button
+              action="secondary"
+              disabled={busy !== null || done !== null}
+              onClick={() => void run("republish", false)}
+              data-testid="admin-market-republish"
+            >
+              {done === "republish" ? t("mk.adm.done") : t("mk.adm.republish")}
+            </Button>
+          )}
         </div>
       )}
-      {/* السبب إلزامي لغير القبول وللإيقاف (8.3 — قائمة الإدارة أو نص حر). */}
-      <Field
-        label={t("mk.adm.reason_label")}
-        error={reasonError ? t("mk.adm.reason_required") : undefined}
-        controlId="admin-market-reason"
-        className="admin-market-reason"
-      >
-        <textarea
-          id="admin-market-reason"
-          className="admin-market-reason__input"
-          rows={2}
-          value={reason}
-          onChange={event => {
-            setReason(event.target.value);
-            setReasonError(false);
-          }}
-          data-testid="admin-market-reason-input"
-        />
-      </Field>
     </div>
   );
 }
