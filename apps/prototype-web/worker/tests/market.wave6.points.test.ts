@@ -76,17 +76,20 @@ beforeAll(async () => {
    * (unavailable). */
   await db
     .prepare(
-      "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
-        "('lst_w6p_a', 'vnd_w6p', 'كراتين شحن', 'كراتين شحن', 1, 'published', 'fixed', '3.000', 'kg', ?, ?, ?, ?)",
+      "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, last_confirmed_at, updated_at, created_at, price_changed_at) VALUES " +
+        "('lst_w6p_a', 'vnd_w6p', 'كراتين شحن', 'كراتين شحن', 1, 'published', 'fixed', '3.000', 'kg', ?, ?, ?, ?, ?)",
     )
-    .bind(NOW - 2 * DAY, NOW - 2 * DAY, NOW, NOW - 3 * DAY)
+    /* سوق-54 (أمر باقي السوق 27/12/2026): الوسم من وقت تغيّر السعر — بذور
+     * الوقت صارت لازمة (أمس: بعد الحفظ وداخل نافذة 7 أيام). */
+    .bind(NOW - 2 * DAY, NOW - 2 * DAY, NOW, NOW - 3 * DAY, NOW - DAY)
     .run();
   await db
     .prepare(
-      "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
-        "('lst_w6p_old', 'vnd_w6p', 'ألواح فوم', 'ألواح فوم', 1, 'published', 'fixed', '5.000', 'kg', ?, ?, ?, ?)",
+      "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, last_confirmed_at, updated_at, created_at, price_changed_at) VALUES " +
+        "('lst_w6p_old', 'vnd_w6p', 'ألواح فوم', 'ألواح فوم', 1, 'published', 'fixed', '5.000', 'kg', ?, ?, ?, ?, ?)",
     )
-    .bind(NOW - 9 * DAY, NOW - 9 * DAY, NOW, NOW - 10 * DAY)
+    /* سوق-54: تغيّر قبل 8 أيام — خارج نافذة الوسم رغم حدوثه بعد الحفظ. */
+    .bind(NOW - 9 * DAY, NOW - 9 * DAY, NOW, NOW - 10 * DAY, NOW - 8 * DAY)
     .run();
   await db
     .prepare(
@@ -165,8 +168,8 @@ describe("الموجة 6 — الخطوة 4: المحفوظة (GET /saved وDELE
     expect(byId.get("lst_w6p_paused")!.state).toBe("unavailable");
     expect(byId.get("lst_w6p_del")!.state).toBe("unavailable");
     expect(byId.get("lst_w6p_a")!.state).toBe("default");
-    /* تغيّر السعر: سعر ثابت فقط (2.000→3.000) خلال 7 أيام؛ القديم
-     * (8 أيام) والشرائح (ليست ثابتة) بلا وسم. */
+    /* تغيّر السعر (سوق-54): سعر ثابت فقط (2.000→3.000) وتغيّره بعد الحفظ
+     * وداخل نافذة 7 أيام منه؛ القديم (تغيّر قبل 8 أيام) والشرائح بلا وسم. */
     expect(byId.get("lst_w6p_a")!.priceChanged).toBe(true);
     expect(byId.get("lst_w6p_old")!.priceChanged).toBe(false);
     expect(byId.get("lst_w6p_tiered")!.priceChanged).toBe(false);

@@ -176,11 +176,20 @@ export async function applyQuickUpdate(
    * §3.5: التأكيد لا يغيّر الترتيب فلا يُمس updated_at ولا published_at. */
   await db
     .prepare(
-      "UPDATE mk_listing SET price = ?, min_qty = ?, multiplier = ?, availability = ?, " +
+      /* سوق-54: price_changed_at يُكتب عند تغيّر السعر الفعلي وحده — قيمة
+       * الحالة الحالية في الجملة نفسها هي القيمة القديمة (تعبيرات SET كلها
+       * ترى الصف قبل التحديث)، فلا يُمس العمود بتحديث أقل طلب أو توفر. */
+      "UPDATE mk_listing SET price = ?, " +
+        "price_changed_at = CASE WHEN price IS NOT NULL AND ?::numeric IS NOT NULL AND ?::numeric <> price " +
+        "THEN ? ELSE price_changed_at END, " +
+        "min_qty = ?, multiplier = ?, availability = ?, " +
         "status = 'published', last_confirmed_at = ? WHERE id = ?",
     )
     .bind(
       content.price ?? null,
+      content.price ?? null,
+      content.price ?? null,
+      now,
       content.min_qty ?? null,
       content.multiplier ?? 1,
       content.availability ?? null,

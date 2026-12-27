@@ -118,8 +118,13 @@ export function applyContentStatements(
   statements.push(
     db
       .prepare(
+        /* سوق-54: price_changed_at يُكتب عند تغيّر السعر الفعلي وحده —
+         * القيمة في الجملة نفسها هي القديمة (تعبيرات SET ترى الصف قبل
+         * التحديث) فلا يُمس العمود بتطبيق تعديل بلا تغيير سعر. */
         "UPDATE mk_listing SET title = ?, title_norm = ?, description = ?, description_norm = ?, kind = ?, " +
           "category_id = ?, subcategory_id = ?, condition = ?, made_in_jordan = ?, price_mode = ?, price = ?, " +
+          "price_changed_at = CASE WHEN price IS NOT NULL AND ?::numeric IS NOT NULL AND ?::numeric <> price " +
+          "THEN ? ELSE price_changed_at END, " +
           "price_note = ?, unit = ?, unit_other = ?, min_qty = ?, multiplier = ?, availability = ?, city_id = ?, " +
           "area_id = ?, delivery_mode = ?, deliver_city_ids = ?, serves_city_ids = ?, payment_methods = ?, " +
           "contact_phone = ?, whatsapp_mode = ?, whatsapp_phone = ?, preferred_channel = ?, contact_hours = (?::text)::jsonb, " +
@@ -137,6 +142,9 @@ export function applyContentStatements(
         content.made_in_jordan === true,
         content.price_mode ?? null,
         content.price ?? null,
+        content.price ?? null,
+        content.price ?? null,
+        now,
         content.price_note ?? null,
         content.unit ?? null,
         content.unit_other ?? null,
