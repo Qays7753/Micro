@@ -9,6 +9,7 @@
 import { ammanMinutesOfDay, ammanWeekday } from "../clock.ts";
 import type { Db } from "../db/db.ts";
 import { normalizeHours } from "./marketEditorDraft.ts";
+import { isWhatsappAvailable } from "./marketWhatsapp.ts";
 import { priceText, quantityText } from "./marketQuery.ts";
 
 /** ساعات التواصل كما تُقرأ من contact_hours (بنية المحرر القانونية). */
@@ -75,7 +76,7 @@ export interface ListingDetailView {
   paymentMethods: string[];
   contactHours: ContactHoursView;
   availableNow: boolean;
-  /** واتساب متاح للإعلان (whatsapp_mode ≠ none) — علم قدرة بلا رقم إطلاقاً. */
+  /** واتساب متاح للإعلان (whatsapp_mode يساوي same أو other — سوق-80) — علم قدرة بلا رقم إطلاقاً. */
   hasWhatsapp: boolean;
   /** القناة المفضلة كما اختارها المورد. */
   preferredChannel: "call" | "whatsapp";
@@ -376,7 +377,7 @@ export async function buildDetail(
     paymentMethods: detailRow.payment_methods ?? [],
     contactHours,
     availableNow: true,
-    hasWhatsapp: detailRow.whatsapp_mode !== "none",
+    hasWhatsapp: isWhatsappAvailable(detailRow.whatsapp_mode),
     preferredChannel: detailRow.preferred_channel === "whatsapp" ? "whatsapp" : "call",
     vendor: {
       id: row.vendor_id,

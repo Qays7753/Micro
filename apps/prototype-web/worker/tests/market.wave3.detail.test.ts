@@ -400,6 +400,24 @@ describe("الموجة 3 — التواصل (MK-15/MK-17)", () => {
     expect(events.results.map(event => event.channel)).toEqual(["call", "whatsapp", "call"]);
   });
 
+  it("سوق-80: whatsapp_mode الفارغ والمجهول مثل none — لا زر واتساب ولا قناة واتساب", async () => {
+    const db = await rawDb(worker);
+    /* القيمة الفارغة (NULL — القيد لا يسجل سلسلة فارغة): التفاصيل بلا زر
+     * واتساب، وقناة واتساب مرفوضة مثل none. */
+    await db.prepare("UPDATE mk_listing SET whatsapp_mode = NULL WHERE id = 'lst_t'").run();
+    const emptyDetail = await getDetail("lst_t");
+    expect(emptyDetail.hasWhatsapp).toBe(false);
+    const emptyContact = await apiPost(worker, shopperCookie, "/api/market/v2/listing/lst_t/contact", {
+      channel: "whatsapp",
+    });
+    expect(emptyContact.status).toBe(400);
+    /* والقيمة المعروفة same تبقى متاحة. */
+    await db.prepare("UPDATE mk_listing SET whatsapp_mode = 'same' WHERE id = 'lst_t'").run();
+    const sameDetail = await getDetail("lst_t");
+    expect(sameDetail.hasWhatsapp).toBe(true);
+    await db.prepare("UPDATE mk_listing SET whatsapp_mode = 'none' WHERE id = 'lst_t'").run();
+  });
+
   it("واتساب لإعلان لا واتساب له 400، والقناة الرديئة 400، والكمية الرديئة 400", async () => {
     const whatsapp = await apiPost(worker, shopperCookie, "/api/market/v2/listing/lst_t/contact", {
       channel: "whatsapp",
