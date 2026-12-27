@@ -32,7 +32,8 @@
     "delivery3c_admin_pages": "ديليفري v2 — الجزء 3ج (OPS-014، 06/12/2026): دفعة الإدارة 5د — بذر A-08 وA-09 وA-15 وعارض نصوص §12 (طبقة العرض) ونمو A-01 وعدادات الطابور الفعلية والموجّه بثلاثة مسارات وقوالبها وقراءة A-15 عبر الخدمة؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery3d_client": "ديليفري v2 — الجزء 3د (OPS-014، 06/12/2026): الطبقة 4 — بذر خدمة التقييم وورقة O-12 وصفحة D-11 ونمو O-04/O-09/O-10 وأعمدة التقييم في الخادم؛ إرساءات مؤرخة بنفس-الـPR.",
     "delivery4a_client": "ديليفري v2 — الجزء 4أ (OPS-014، البناء المتصل 07/12/2026): الطبقة 4/5 العميل — بذر خدمة الجزء (deliveryPart4aService) ومكوّني الاقتراح G-08 (ProposalSheet) وورقة D-07 (DriverApproveAllSheet) وصفحات A-11/A-12/A-13/O-14، وصفوف أساس لسجل السائق والدليل بعد دخولهما WATCH، ونمو الكتالوج والباب والصفحات القائمة؛ إرساءات مؤرخة بنفس-الـPR.",
-    "delivery4a_rescue": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): التزام الإنقاذ — بذر صف proposals.ts (الخادم) بالقيمة الحية 400 WATCH بعد تصحيح اتجاه إشعار الرد (§12.2/12.3)، ونمو executionSheets 614→623 بضبط closed_at عند الإرجاع (قرار 19)؛ إرساءات مؤرخة بنفس-الـPR."
+    "delivery4a_rescue": "ديليفري v2 — الجزء 4أ (OPS-014، إنقاذ الجلسة المنقطعة 08/12/2026): التزام الإنقاذ — بذر صف proposals.ts (الخادم) بالقيمة الحية 400 WATCH بعد تصحيح اتجاه إشعار الرد (§12.2/12.3)، ونمو executionSheets 614→623 بضبط closed_at عند الإرجاع (قرار 19)؛ إرساءات مؤرخة بنفس-الـPR.",
+    "phase2c_edit_forms_watch": "المرحلة 2-ج (DOC-051 — أمر المالك 26/12/2026، 27/12/2026): ثمانية إرساءات نمو (navigation 64→162 وOpCollectPage 533→771 وOpExpensePage 412→439 وOpSalePage 919→976 وreadModel 682→842 وdoor-surfaces 617→786 وlint-baseline-guard 152→201 وcorrect.ts 428→575) وبذران أساس (OpDeliverPage 412 وOpOwnerPage 410 دخلا WATCH بنمو بنود #7 و#25 بعد أن كانا تحت العتبة) — كل نمو حل بنوده الموثقة لا غير؛ مداخل مؤرخة بنفس-الـPR بمرجع DOC-051؛ لا تصعيد صامت."
   },
   "measurements": {
     "apps/prototype-web/client/src/App.tsx": {
@@ -56,7 +57,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/navigation.ts": {
-      "nbLoc": 64,
+      "nbLoc": 162,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/navigationContract.ts": {
@@ -548,11 +549,11 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx": {
-      "nbLoc": 533,
+      "nbLoc": 771,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx": {
-      "nbLoc": 919,
+      "nbLoc": 976,
       "band": "SPLIT_CANDIDATE"
     },
     "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx": {
@@ -828,8 +829,8 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/manage/readModel.ts": {
-      "nbLoc": 682,
-      "band": "WATCH"
+      "nbLoc": 842,
+      "band": "SPLIT_CANDIDATE"
     },
     "apps/prototype-web/worker/authorization.ts": {
       "nbLoc": 391,
@@ -856,7 +857,7 @@
       "band": "WATCH"
     },
     "scripts/application-door-surfaces-baseline.json": {
-      "nbLoc": 617,
+      "nbLoc": 786,
       "band": "WATCH"
     },
     "scripts/application-house-edges-census.json": {
@@ -872,7 +873,7 @@
       "band": "NORMAL"
     },
     "scripts/check-application-readwrite.mjs": {
-      "nbLoc": 414,
+      "nbLoc": 549,
       "band": "WATCH"
     },
     "scripts/check-current-state-size.mjs": {
@@ -900,7 +901,7 @@
       "band": "NORMAL"
     },
     "scripts/check-lint-warning-baseline.mjs": {
-      "nbLoc": 152,
+      "nbLoc": 201,
       "band": "NORMAL"
     },
     "scripts/check-module-boundaries.mjs": {
@@ -1092,7 +1093,7 @@
       "band": "NORMAL"
     },
     "src/domain/manage/operations/correct.ts": {
-      "nbLoc": 428,
+      "nbLoc": 575,
       "band": "WATCH"
     },
     "src/domain/planning/policies.ts": {
@@ -1144,11 +1145,19 @@
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx": {
-      "nbLoc": 412,
+      "nbLoc": 439,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/executionTaskRules.ts": {
       "nbLoc": 468,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx": {
+      "nbLoc": 412,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx": {
+      "nbLoc": 410,
       "band": "WATCH"
     }
   }

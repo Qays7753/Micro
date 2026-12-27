@@ -46,7 +46,7 @@ export function readReturnFlowAnswers(key: string): Record<string, boolean> {
 }
 
 /** حفظ الإجابات تحت المفتاح (فشل صامت — لا تخزين متاح). */
-export function writeReturnFlowAnswers(key: string, answers: Record<string, boolean>): void {
+export function saveReturnFlowAnswers(key: string, answers: Record<string, boolean>): void {
   try {
     sessionStorage.setItem(key, JSON.stringify(answers));
   } catch {

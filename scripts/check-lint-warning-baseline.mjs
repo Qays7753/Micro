@@ -67,9 +67,20 @@ export const LINT_TARGETS = ["src", "tests", "apps/prototype-web/client/src", "t
  * والناتج = المتبقي − الأثر + max(السعر−الدفعة، 0) بزوج §5 المتوازن
  * عند السالب — منطق مالي واحد متسلسل محروس باختباراته الخضراء
  * (deliveryIntegrity 12/12 وpropertyStress الموسع) لا يُفكك لخفض عدّاد؛
- * والسقف 37 في package.json لم يُمس. */
-export const LINT_WARNING_BASELINE_TOTAL = 3;
-export const LINT_WARNING_BASELINE_BY_RULE = { "max-lines-per-function": 2, complexity: 1 };
+ * والسقف 37 في package.json لم يُمس.
+ * إعادة إرساء مؤرخة 27/12/2026 (المرحلة 2-ج — أمر المالك DOC-051، بنود
+ * #11+#23 و#12 و#5): ثلاثة تحذيرات complexity جديدة — سهم async في
+ * src/domain/manage/operations/cancelOperation.ts:147 (تعقيد 13) من حل
+ * #11+#23 (CANCELLABLE_KINDS للمرتجع/التوصيل والطلب بالقيود الفعّالة
+ * غير المعكوسة ورد الربح ورفض E-AMOUNT بلا saleCancel)، وloadOriginal
+ * في correct.ts:125 (تعقيد 15) وsubInputsOf في correct.ts:322 (تعقيد
+ * 17) من حل #12 (تعديل المرتجع والدفعة المقدمة وتكلفة التوصيل بمدخلات
+ * كل نوع) مع #5 (originOn من الأصل للتعديل) — كلٌّ منها منطق مالي واحد
+ * محروس باختباراته الخضراء (phase2c.cancel وv2.correct وphase2c.
+ * priorCorrect وv2.activityLog) لا يُفكك لخفض عدّاد؛ والسقف 37 في
+ * package.json لم يُمس. */
+export const LINT_WARNING_BASELINE_TOTAL = 6;
+export const LINT_WARNING_BASELINE_BY_RULE = { "max-lines-per-function": 2, complexity: 4 };
 
 /** تشغيل eslint بصيغة JSON — يعيد {exitCode, stdout, stderr}. */
 export function runEslintJson(repoRoot = ROOT) {

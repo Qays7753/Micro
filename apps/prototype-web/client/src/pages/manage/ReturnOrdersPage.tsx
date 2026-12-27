@@ -27,7 +27,7 @@ import {
   pruneReturnFlowAnswers,
   readReturnFlowAnswers,
   returnOrdersAnswersKey,
-  writeReturnFlowAnswers,
+  saveReturnFlowAnswers,
 } from "@/application/manage/returnFlow";
 
 export default function ReturnOrdersPage() {
@@ -162,7 +162,7 @@ export default function ReturnOrdersPage() {
                       const next = { ...collapsed, [row.id]: true };
                       setCollapsed(next);
                       if (project.openAbsence !== null) {
-                        writeReturnFlowAnswers(returnOrdersAnswersKey(project.openAbsence.startedOn), next);
+                        saveReturnFlowAnswers(returnOrdersAnswersKey(project.openAbsence.startedOn), next);
                       }
                     }}
                   >

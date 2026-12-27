@@ -24,7 +24,7 @@ import {
   pruneReturnFlowAnswers,
   readReturnFlowAnswers,
   returnBalancesAnswersKey,
-  writeReturnFlowAnswers,
+  saveReturnFlowAnswers,
 } from "@/application/manage/returnFlow";
 
 export default function ReturnBalancesPage() {
@@ -120,7 +120,7 @@ export default function ReturnBalancesPage() {
       setDismissed(settled);
       const absence = project?.openAbsence ?? null;
       if (absence !== null) {
-        writeReturnFlowAnswers(returnBalancesAnswersKey(absence.startedOn), settled);
+        saveReturnFlowAnswers(returnBalancesAnswersKey(absence.startedOn), settled);
       }
       await load();
     } catch (cause) {
@@ -169,7 +169,7 @@ export default function ReturnBalancesPage() {
                       const next = { ...dismissed, [line.id]: true };
                       setDismissed(next);
                       if (project.openAbsence !== null) {
-                        writeReturnFlowAnswers(returnBalancesAnswersKey(project.openAbsence.startedOn), next);
+                        saveReturnFlowAnswers(returnBalancesAnswersKey(project.openAbsence.startedOn), next);
                       }
                     }}
                   >
@@ -212,7 +212,7 @@ export default function ReturnBalancesPage() {
                       const next = { ...dismissed, [line.id]: true };
                       setDismissed(next);
                       if (project.openAbsence !== null) {
-                        writeReturnFlowAnswers(returnBalancesAnswersKey(project.openAbsence.startedOn), next);
+                        saveReturnFlowAnswers(returnBalancesAnswersKey(project.openAbsence.startedOn), next);
                       }
                     }}
                   >
