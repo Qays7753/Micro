@@ -73,6 +73,9 @@ export default function MarketEditor() {
   const guardArmed = useRef(false);
   const dirtyRef = useRef(false);
   dirtyRef.current = editor.dirty;
+  /* سوق-55: المستمع الوحيد يقرأ المراجع — لا يعاد تركيبه أبداً. */
+  const exitOpenRef = useRef(false);
+  exitOpenRef.current = exitOpen;
   const backTarget = resolveReturnPath(search, "/market/vendor");
 
   /* الموجة 8 (أمر wave-8.md الخطوة 5 — الوصولية «عنوان صفحة واحد لكل
@@ -144,11 +147,14 @@ export default function MarketEditor() {
   const kind = effectiveKind(categories, editor.input.categoryId ?? null, editor.input.kind ?? null);
   const donePhotos = editor.photos.filter(photo => photo.status === "done").length;
 
-  /* حارس رجوع النظام بتغييرات غير محفوظة → S-07 (شعاع تاريخ واحد). */
+  /* حارس رجوع النظام بتغييرات غير محفوظة → S-07 (شعاع تاريخ واحد).
+   * سوق-55 (أمر باقي السوق): مستمع واحد مدى حياة المحرر يقرأ dirtyRef
+   * وexitOpenRef — كان الأثر يعتمد على exitOpen فتغيّره («أكمل التعديل»)
+   * يزيل المستمع ولا يعيد تركيبه بسبب guardArmed، فلا يظهر التحذير إلا
+   * مرة واحدة. وتسليح الحارس في أثر مستقل عند أول dirty، ويُسلَّم عند
+   * الحفظ أو الخروج المقصود (dirty عاد صفراً) فلا يُدفع أثر ثانٍ فوق
+   * أثر الحارس القائم. */
   useEffect(() => {
-    if (!editor.dirty || guardArmed.current) return;
-    guardArmed.current = true;
-    window.history.pushState({ marketEditorGuard: true }, "");
     const onPop = () => {
       /* سوق-3/2.1.12 (تصليح محطة CI): رجوعٌ وصل لأثر الحارس نفسه ليس
        * رجوع المستخدم — إنما ورقة داخل المحرر استهلكت أثر تاريخها عند
@@ -157,14 +163,27 @@ export default function MarketEditor() {
        * أو خيار) يفجّر الحوار فور إغلاقها. رجوع المستخدم الحقيقي يعبر
        * أثر الحارس إلى ما تحته — وحده يفتح الحوار. */
       if (window.history.state?.marketEditorGuard === true) return;
-      if (dirtyRef.current && !exitOpen) {
+      if (dirtyRef.current && !exitOpenRef.current) {
         window.history.pushState({ marketEditorGuard: true }, "");
         setExitOpen(true);
       }
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [editor.dirty, exitOpen]);
+  }, []);
+
+  /* تسليح الحارس عند أول تغييرات — وتسليمه عند الحفظ أو الخروج المقصود. */
+  useEffect(() => {
+    if (!editor.dirty) {
+      guardArmed.current = false;
+      return;
+    }
+    if (guardArmed.current) return;
+    guardArmed.current = true;
+    if (window.history.state?.marketEditorGuard !== true) {
+      window.history.pushState({ marketEditorGuard: true }, "");
+    }
+  }, [editor.dirty]);
 
   /* «التالي»: تحقق الخطوة الحالية ← حفظ ← انتقال (الأخطاء تحت الحقول). */
   const next = async () => {
