@@ -36,6 +36,25 @@ export function OptionEditSheet({
   const [price, setPrice] = useState("");
   const [minQty, setMinQty] = useState("");
   const [availability, setAvailability] = useState("");
+  /* سوق-70 (أمر باقي السوق): أخطاء الخيار تحت حقوله — نفس قواعد ورقة
+   * المحرر (سوق-64): السعر أكبر من صفر وحتى 3 منازل، وأقل طلب أكبر من صفر. */
+  const [priceError, setPriceError] = useState<string | null>(null);
+  const [minQtyError, setMinQtyError] = useState<string | null>(null);
+  const saveOption = () => {
+    if (option === null) return;
+    const nextPriceError =
+      price.trim() === "" || !/^\d+(\.\d{1,3})?$/.test(price.trim()) || Number(price) <= 0
+        ? t("mk.ed.option_price_invalid")
+        : null;
+    const nextMinQtyError =
+      product && minQty.trim() !== "" && (!/^\d+(\.\d+)?$/.test(minQty.trim()) || Number(minQty) <= 0)
+        ? t("mk.ed.option_min_qty_invalid")
+        : null;
+    setPriceError(nextPriceError);
+    setMinQtyError(nextMinQtyError);
+    if (nextPriceError !== null || nextMinQtyError !== null) return;
+    onSave({ ...option, price: price.trim(), minQty: minQty.trim(), availability });
+  };
 
   useEffect(() => {
     if (option === null) return;
@@ -84,6 +103,7 @@ export function OptionEditSheet({
               onChange={event => setPrice(event.target.value)}
               data-testid="market-ml-option-price"
             />
+            {priceError !== null ? <span className="market-field__error">{priceError}</span> : null}
           </label>
           {product ? (
             <label className="market-field">
@@ -96,6 +116,7 @@ export function OptionEditSheet({
                 onChange={event => setMinQty(event.target.value)}
                 data-testid="market-ml-option-min-qty"
               />
+              {minQtyError !== null ? <span className="market-field__error">{minQtyError}</span> : null}
             </label>
           ) : null}
           <fieldset className="market-field">
@@ -118,14 +139,7 @@ export function OptionEditSheet({
             <button
               type="button"
               className="market-sheet-action--primary"
-              onClick={() =>
-                onSave({
-                  ...option,
-                  price,
-                  minQty,
-                  availability,
-                })
-              }
+              onClick={saveOption}
               data-testid="market-ml-option-save"
             >
               {t("mk.ml.q.save_option")}
