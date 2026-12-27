@@ -209,6 +209,21 @@ export default function MarketEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- الكتابة عند تغير الخطوة وحده
   }, [editor.step]);
 
+  /* سوق-57: فتح من «أكمل الإعلان» (?complete=1) — أول خطوة ناقصة تُفتح
+   * تلقائياً بعد جاهزية المسودة والمراجع (مرة واحدة). */
+  const completeJumpDone = useRef(false);
+  useEffect(() => {
+    if (completeJumpDone.current || new URLSearchParams(search).get("complete") !== "1") return;
+    if (editor.info === null || refs.size === 0) return;
+    completeJumpDone.current = true;
+    for (const step of [1, 2, 3] as const) {
+      if (validateListingEditorStep(editor.input, refs, donePhotos, step).length > 0) {
+        editor.setStep(step);
+        return;
+      }
+    }
+  }, [editor.info, refs, editor.input, editor, donePhotos, search]);
+
   /* «التالي»: تحقق الخطوة الحالية ← حفظ ← انتقال (الأخطاء تحت الحقول). */
   const next = async () => {
     if (editor.step === 4) return;

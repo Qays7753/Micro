@@ -200,7 +200,13 @@ export default function MarketMyListings() {
     const row = moreRow;
     setMoreRow(null);
     if (action === "edit" || action === "edit_resend" || action === "complete") {
-      navigate(`/market/vendor/listing/${row.id}/edit`);
+      /* سوق-57: «أكمل الإعلان» يفتح أول خطوة ناقصة (?complete=1) — التحرير
+       * العادي كما كان. */
+      navigate(
+        action === "complete"
+          ? `/market/vendor/listing/${row.id}/edit?complete=1`
+          : `/market/vendor/listing/${row.id}/edit`,
+      );
       return;
     }
     if (action === "share") {
