@@ -43,7 +43,16 @@ export function DriverPickerPage() {
     fetchDeliveryV2Projects()
       .then(fetched => {
         if (fetched.length === 0) {
-          setPhase("error");
+          /* M-13 (أمر 27/12/2026 — الخطوة 1): «لا يوجد مشروع» ليس خطأ اتصال
+           * — يُفصل عنه: يُوجّه إلى إنشاء المشروع السريع مع تمرير رقم
+           * الطلب والاسم (والعنوان فقط إن وصل عنواناً حقيقياً — #22:
+           * من المتتبع لا يصل عنوان أصلاً) فلا يضيع ما عبَر من مانج. */
+          const carry = new URLSearchParams();
+          if (sale.length > 0) carry.set("sale", sale);
+          if (customerName.length > 0) carry.set("name", customerName);
+          if (customerArea.length > 0) carry.set("address", customerArea);
+          const query = carry.toString();
+          navigate(`/v2/quick-project${query.length > 0 ? `?${query}` : ""}`);
           return;
         }
         setProjects(fetched);
@@ -51,8 +60,8 @@ export function DriverPickerPage() {
         setExplicitProject(fromUrl !== undefined);
         setProjectId(fromUrl !== undefined ? fromUrl.id : fetched[0]!.id);
       })
-      .catch(() => setPhase("error"));
-  }, [projectParam]);
+      .catch(() => setPhase("error")); /* فشل الاتصال وحده — رسالة الاتصال. */
+  }, [projectParam, navigate, sale, customerName, customerArea]);
 
   useEffect(() => {
     if (projectId === null) return;

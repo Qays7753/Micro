@@ -636,6 +636,7 @@ export const DL_STRINGS_AR: Record<DeliveryStringKey, string> = {
   "v04.name": "اسم المشروع",
   "v04.name_error": "اكتب اسم المشروع.",
   "v04.create": "أنشئ المشروع",
+  "v04.create_error": "تعذّر إنشاء المشروع الآن — تحقق من اتصالك وأعد المحاولة.",
   "o01.title": "التوصيل",
   "o01.tab_drivers": "السائقون",
   "o01.tab_bookings": "حجوزاتي",

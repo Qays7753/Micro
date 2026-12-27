@@ -612,6 +612,7 @@ export const DL_STRING_KEYS = [
   "v04.name",
   "v04.name_error",
   "v04.create",
+  "v04.create_error",
   "o01.title",
   "o01.tab_drivers",
   "o01.tab_bookings",

@@ -14,7 +14,14 @@ import { createDeliveryV2Project, fetchDeliveryV2Projects } from "@/application/
 
 export function QuickProjectPage() {
   const [, navigate] = useLocation();
-  const driverProfileId = new URLSearchParams(window.location.search).get("driver") ?? "";
+  const params = new URLSearchParams(window.location.search);
+  const driverProfileId = params.get("driver") ?? "";
+  /* M-13 (أمر 27/12/2026 — الخطوة 1): ما عبَر من منتقي السائق (رقم الطلب
+   * والاسم والعنوان إن وُجد) يُحمل إلى نموذج الحجز بعد الإنشاء فلا يضيع
+   * ما أدخله صاحب مانج. */
+  const sale = params.get("sale") ?? "";
+  const customerName = params.get("name") ?? "";
+  const customerArea = params.get("address") ?? "";
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,10 +34,18 @@ export function QuickProjectPage() {
     setBusy(true);
     createDeliveryV2Project(name)
       .then(project => {
-        navigate(`/v2/booking/new?driver=${driverProfileId ?? ""}&project=${project.id}`);
+        const carry = new URLSearchParams();
+        if (driverProfileId.length > 0) carry.set("driver", driverProfileId);
+        carry.set("project", project.id);
+        if (sale.length > 0) carry.set("sale", sale);
+        if (customerName.length > 0) carry.set("name", customerName);
+        if (customerArea.length > 0) carry.set("address", customerArea);
+        navigate(`/v2/booking/new?${carry.toString()}`);
       })
       .catch(() => {
-        setError(t("v04.name_error"));
+        /* M-13 (الخطوة 4): فشل الإنشاء ليس خطأ في الاسم — رسالة إنشاء
+         * مستقلة صادقة (كان أي فشل يظهر كخطأ في الاسم). */
+        setError(t("v04.create_error"));
         setBusy(false);
       });
   };
