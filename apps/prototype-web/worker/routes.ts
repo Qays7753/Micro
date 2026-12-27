@@ -54,6 +54,7 @@ import {
   setIdentityPhoto,
   setProjectPhoto,
 } from "./api/accountPhotos.ts";
+import { getNotificationPreferences, saveNotificationPreference } from "./api/notificationPreferences.ts";
 import { deleteAccount } from "./api/accountDelete.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
@@ -366,6 +367,22 @@ export function buildRouter(): ApiRouter {
     command(
       "account-project-photo-remove",
       authedRoute((ctx, auth) => removeProjectPhoto(ctx, auth)),
+    ),
+  );
+  // د5 (أمر 27/12/2026): تفضيلات الإشعارات لكل نوع — تخزين الأنواع الأربعة
+  // وتطبيقها عند الإرسال؛ إطفاء «التوصيل» لسائق يُرفض خادمياً.
+  router.get(
+    "api/notification-preferences",
+    command(
+      "notification-preferences-read",
+      authedRoute((ctx, auth) => getNotificationPreferences(ctx.env.DB, auth)),
+    ),
+  );
+  router.post(
+    "api/notification-preferences",
+    command(
+      "notification-preferences-save",
+      authedRoute((ctx, auth) => saveNotificationPreference(ctx, auth)),
     ),
   );
   // 4ج — شرط الإطلاق: حذف الحساب. أمر موثق idempotent خلف الجلسة بكلمة

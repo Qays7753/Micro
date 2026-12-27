@@ -22,6 +22,7 @@ import { CreateProjectCard } from "@/components/profile/CreateProjectCard";
 import { DeviceSessionsSection } from "@/components/profile/DeviceSessionsSection";
 import { SecurityLogSection } from "@/components/profile/SecurityLogSection";
 import { PushNotificationsSection } from "@/components/profile/PushNotificationsSection";
+import { NotificationPreferencesSection } from "@/components/profile/NotificationPreferencesSection";
 import { RolesSection } from "@/components/profile/RolesSection";
 /* 4ج — شرط الإطلاق: حذف الحساب (الأشد تدميراً أخيراً في قسم الحساب). */
 import { DeleteAccountSection } from "@/components/profile/DeleteAccountSection";
@@ -287,6 +288,9 @@ export default function Profile() {
               {/* Wave 3 (قرار د-6/G09): تنبيهات Web Push أفضل جهد — تسجيل
                * الجهاز وشرح الآيفون وحالات الرفض، بلا ادعاء وصول أبدًا. */}
               <PushNotificationsSection />
+              {/* د5 (أمر 27/12/2026): تفضيلات إشعارات الهاتف لكل نوع — بجانب
+                  تسجيل الجهاز. */}
+              <NotificationPreferencesSection />
               {/* Post-Group 6 continuous completion (قرار ب/Q5 — G01): دورة
                * الأدوار من «حسابي» — إلغاء المسودة الفوري وإزالة الدور
                * المفعّل بطلبه بحماياتها (حجز جارئ للسائق؛ إخفاء وأرشفة

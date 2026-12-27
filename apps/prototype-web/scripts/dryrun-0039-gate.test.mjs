@@ -3,8 +3,8 @@
  * يُظهر آخر ترحيل وحده ناقصًا — قاعدة PostgreSQL محلية تُرحَّل بالأداة
  * الحقيقية إلى ما قبل الأخير (مجلد مؤقت بلا الأخير)، ثم الأداة الحقيقية
  * بوضع التجربة بالمجلد الكامل تطبعه وحده (قراءة فقط). كانت البوابة على
- * 0039 (أمر ما قبل الإطلاق) وتتبع آخر ترحيل مع كل إضافة: 0047 الآن (M-12 أمر
- * phase3-general — 27/12/2026؛ وكانت 0046 لربط المشروع الواحد M-06 — 27/12/2026). التطبيق الحقيقي على Neon بيد
+ * 0039 (أمر ما قبل الإطلاق) وتتبع آخر ترحيل مع كل إضافة: 0049 الآن (د5 أمر
+ * phase3-general — 27/12/2026؛ وكانت 0048 لصورتي المشروع والشخص د4 — 27/12/2026). التطبيق الحقيقي على Neon بيد
  * المالك وحده (MICRO_DB_URL سرّ لا يُخزن في المستودع — §0.2).
  */
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -47,46 +47,46 @@ function runTool(args, url, dir) {
 }
 
 describe("بوابة dry-run: يُظهر آخر ترحيل وحده ناقصًا", () => {
-  it("قاعدة مُرحّلة بالأداة إلى 46/47 → --dry-run يطبع 0047 وحده ولا يغيّر شيئًا", async () => {
-    /* M-12 أمر phase3-general (27/12/2026): آخر ترحيل صار 0047 —
+  it("قاعدة مُرحّلة بالأداة إلى 48/49 → --dry-run يطبع 0049 وحده ولا يغيّر شيئًا", async () => {
+    /* د5 أمر phase3-general (27/12/2026): آخر ترحيل صار 0049 —
      * البوابة تتبع الأخير دائماً. */
     expect(ALL_FILES).toHaveLength(
-      47,
-    ); /* M-12 أمر phase3-general (27/12/2026): 46→47 — جدول إعدادات الحساب الواحد (0047). */ /* M-06 أمر phase3-general (27/12/2026): 45→46 — ربط المشروع الواحد (0046). */ /* market-part1 (مراجعة PR #477): 41→45 — ترحيلات 0042-0045. */
-    expect(ALL_FILES[46]).toBe("0047_account_setup.sql");
-    /* مجلد مؤقت بلا الأخير — تُرحَّل به قاعدة محلية جديدة إلى 46 بالأداة الحقيقية */
+      49,
+    ); /* د5 أمر phase3-general (27/12/2026): 48→49 — تفضيلات الإشعارات (0049). */ /* د4 أمر phase3-general (27/12/2026): 47→48 — صورتا المشروع والشخص (0048). */ /* M-12 أمر phase3-general (27/12/2026): 46→47 — جدول إعدادات الحساب الواحد (0047). */ /* M-06 أمر phase3-general (27/12/2026): 45→46 — ربط المشروع الواحد (0046). */ /* market-part1 (مراجعة PR #477): 41→45 — ترحيلات 0042-0045. */
+    expect(ALL_FILES[48]).toBe("0049_notification_preferences.sql");
+    /* مجلد مؤقت بلا الأخير — تُرحَّل به قاعدة محلية جديدة إلى 48 بالأداة الحقيقية */
     const dir = mkdtempSync(path.join(os.tmpdir(), "prelaunch-39-migs-"));
     cpSync(MIG_DIR, dir, { recursive: true });
-    rmSync(path.join(dir, "0047_account_setup.sql"));
+    rmSync(path.join(dir, "0049_notification_preferences.sql"));
     const admin = postgres(adminUrl(), { max: 1 });
     await admin`drop database if exists ${admin(DB_NAME)}`;
     await admin`create database ${admin(DB_NAME)}`;
     await admin.end();
     const url = urlFor(DB_NAME);
     const migrate39 = runTool([], url, dir);
-    /* الملفات الـ46 تُطبّق وتُسجّل (كل ملف بمعاملته)؛ التحقق النهائي للأداة
-     * يقارن بالحالة الكاملة المتوقعة (47) فيفشل عمدًا هنا — بتصميم الأداة؛
-     * المطلوب لدليل البوابة: السجل = 46 والمخرج أثبت تطبيقها كلها. */
+    /* الملفات الـ48 تُطبّق وتُسجّل (كل ملف بمعاملته)؛ التحقق النهائي للأداة
+     * يقارن بالحالة الكاملة المتوقعة (49) فيفشل عمدًا هنا — بتصميم الأداة؛
+     * المطلوب لدليل البوابة: السجل = 48 والمخرج أثبت تطبيقها كلها. */
     console.log(
       "=== MIGRATE-39 OUTPUT (tail) ===\n" +
         migrate39.out.split("\n").slice(-6).join("\n") +
         "\n=== END 39 ===",
     );
-    expect(migrate39.out).toContain("0046_delivery_manage_project_link.sql ✅");
-    /* dry-run بالمجلد الكامل (47 ملفًا): 0047 وحده ناقصًا */
+    expect(migrate39.out).toContain("0048_account_photos.sql ✅");
+    /* dry-run بالمجلد الكامل (49 ملفًا): 0049 وحده ناقصًا */
     const dry = runTool(["--dry-run"], url, MIG_DIR);
     console.log("=== DRY-RUN GATE OUTPUT ===\n" + dry.out + "=== END ===");
     expect(dry.status).toBe(0);
     expect(dry.out).toContain("--dry-run");
     expect(dry.out).toContain("ستُطبَّق 1 ملفًا ناقصًا");
-    expect(dry.out).toContain("0047_account_setup.sql (سيُطبَّق)");
+    expect(dry.out).toContain("0049_notification_preferences.sql (سيُطبَّق)");
     expect(dry.out).toContain("لم يتغير شيء");
     expect(dry.out).not.toContain("0040_manage_v2");
-    /* قراءة فقط: السجل ما زال 46 بعد التشغيل التجريبي */
+    /* قراءة فقط: السجل ما زال 48 بعد التشغيل التجريبي */
     const db = postgres(url, { max: 1 });
     const rows = await db`SELECT COUNT(*)::int AS n FROM schema_migrations`;
     await db.end();
-    expect(rows[0].n).toBe(46); /* M-12: 45→46. */ /* M-06: 44→45. */ /* market-part1: 40→44. */
+    expect(rows[0].n).toBe(48); /* د5: 47→48. */ /* د4: 46→47. */ /* M-12: 45→46. */ /* M-06: 44→45. */ /* market-part1: 40→44. */
     rmSync(dir, { recursive: true, force: true });
   });
 });

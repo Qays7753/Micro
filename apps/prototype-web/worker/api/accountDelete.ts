@@ -286,6 +286,9 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
        * والخطوة) تُحذف مع الحساب — في آخر المصفوفة للأعداد ذاتها. */
       txDb.prepare("DELETE FROM mk_listing_view_identity WHERE identity_id = ?").bind(identityId),
       txDb.prepare("DELETE FROM account_setup WHERE identity_id = ?").bind(identityId),
+      /* د5 (أمر 27/12/2026): تفضيلات إشعارات الحساب تُحذف معه — آخر
+       * المصفوفة مع الصور (الأعداد تُقرأ بترتيبها). */
+      txDb.prepare("DELETE FROM notification_preference WHERE identity_id = ?").bind(identityId),
       /* د4 (أمر 27/12/2026): الصورتان (المشروع والشخص) تُحذفان مع الحساب —
        * فك المرجعين أولاً ثم حذف صفوف الوسائط الخاصة بالغرضين داخل المعاملة
        * نفسها (كائنات R2 اليتيمة يلتقطها منظف الوسائط) — آخر المصفوفة
