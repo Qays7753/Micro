@@ -453,6 +453,10 @@ export interface ActivityRow {
   effectiveOn: string;
   name: string | null;
   amountText: string | null;
+  /** ر1 (27/12/2026): المبلغ رقماً بالفلس — عدد صحيح يساوي amountText. */
+  amountFils: number | null;
+  /** ر1: اتجاه الحركة — داخل/خارج/تحويل/خسارة أو فارغ (بلا أثر صندوق). */
+  direction: "داخل" | "خارج" | "تحويل" | "خسارة" | null;
   deliveryCostText: string | null;
   boxKind: string | null;
   corrected: boolean;
@@ -473,6 +477,9 @@ export interface ActivityCompoundRow {
   effectiveOn: string;
   name: string | null;
   amountText: string | null;
+  /** ر1: المبلغ رقماً والاتجاه — في المجمّعة وأجزائها معاً. */
+  amountFils: number | null;
+  direction: "داخل" | "خارج" | "تحويل" | "خسارة" | null;
   saleId: string;
   saleStatus: string | null;
   corrected: boolean;
@@ -481,6 +488,8 @@ export interface ActivityCompoundRow {
     operationId: string;
     kind: string;
     amountText: string | null;
+    amountFils: number | null;
+    direction: "داخل" | "خارج" | "تحويل" | "خسارة" | null;
     corrected: boolean;
     cancelled: boolean;
   }>;

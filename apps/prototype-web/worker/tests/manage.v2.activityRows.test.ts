@@ -198,9 +198,18 @@ describe("M5.4 — recent activity (P-30 §10, C-10)", () => {
       );
       const rows = await readRecentActivity(sql, ctx.projectId, AMMAN_TODAY);
       const saleRows = rows.filter(row => row.saleId === saleId);
-      expect(saleRows.length).toBeGreaterThanOrEqual(2);
-      expect(saleRows.every(row => row.saleStatus === "delivered_unpaid")).toBe(true);
-      expect(saleRows.every(row => row.name === "سامي")).toBe(true);
+      /* ق4 (27/12/2026): آخر الحركات صار يجمع بدالة R-28 نفسها — البيع
+       * المسجَّل والمسلَّم في اليوم نفسه صف واحد مجمّع (كان صفين: إنشاء
+       * وتسليم) بمبلغ البيع وأجزاؤه تحمل التفاصيل. */
+      expect(saleRows).toHaveLength(1);
+      const compound = saleRows[0]!;
+      expect(compound.compound).toBe(true);
+      expect(compound.labelKey).toBe("op.sale");
+      expect(compound.saleStatus).toBe("delivered_unpaid");
+      expect(compound.name).toBe("سامي");
+      expect(compound.amountText).toBe("25.000 د");
+      expect(compound.members.map(m => m.kind)).toContain("OP-SALE-CREATE");
+      expect(compound.members.map(m => m.kind)).toContain("OP-DELIVER");
     });
   });
 
