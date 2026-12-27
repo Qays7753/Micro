@@ -358,14 +358,20 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
 /* ── The sums (§8: integer fils over the posting snapshot) ─────────────── */
 
 /** ر3/ر8 (أمر المالك 27/12/2026): نسبة بالمئة ×100 عدد صحيح — تقريب نصف
- * أعلى بلا عائمة (نمط perTenRatio)؛ المقام صفر أو سالب: فارغة null. */
+ * أعلى بلا عائمة (نمط perTenRatio)؛ المقام صفر أو سالب: فارغة null.
+ * البسط سالب هنا (نسبة التغير في ر3 قد تنقص): قسمة BigInt تقطع نحو
+ * الصفر لا نحو سالب ما لا نهاية، فصيغة (2س+ع)/2ع تكسر عند السوالب —
+ * نجعلها floor صريحة فيبقى «نصف أعلى» معناه واحد للطرفين
+ * (‎-3000/10000 = ‎-3000 بالضبط، و‎-29995/100000 = ‎-2999.5 → ‎-2999 لا ‎-3000). */
 function percentCentiOf(numerator: number, denominator: number): number | null {
   if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || denominator <= 0) {
     return null;
   }
   const scaled = BigInt(numerator) * 10_000n;
   const d = BigInt(denominator);
-  return Number((2n * scaled + d) / (2n * d));
+  const q = (2n * scaled + d) / (2n * d);
+  const r = (2n * scaled + d) % (2n * d);
+  return Number(r !== 0n && (2n * scaled + d) < 0n ? q - 1n : q);
 }
 
 function inPeriod(row: { effective_on: string }, range: PeriodRange): boolean {
@@ -1086,22 +1092,23 @@ export async function computeManageFigures(
   };
   const cumulativeProfit = (() => {
     if (periodKind === "since_start") {
+      /* المشي بالمؤشر شهراً شهراً حتى اليوم: كل شهر يُطوى يوماً بيوم حتى
+       * نهايته (أو اليوم إن كان شهر اليوم) فنقطة واحدة، ثم قفزة لأول
+       * الشهر التالي — والدوران على المؤشر لا على مقارنة نصية للشهر،
+       * فمؤشر تجاوز اليوم وبقي في شهره كان يبقى للأبد (لا نهاية بعده). */
       const points: CumulativeProfitPoint[] = [];
       let running = 0;
       let cursor = s.firstDate;
-      let month = s.firstDate.slice(0, 7);
-      const todayMonth = today.slice(0, 7);
-      while (month <= todayMonth) {
-        const monthEnd = localDateMonthEnd(month) ?? today;
+      while (cursor <= today) {
+        const monthEnd = localDateMonthEnd(cursor.slice(0, 7)) ?? today;
         const through = monthEnd > today ? today : monthEnd;
         for (let date = cursor; date <= through; date = localDatePlusDays(date, 1) ?? date) {
           running += dayNetProfit(date);
         }
         points.push({ date: through, netProfitFils: running });
         const next = localDatePlusDays(through, 1);
-        if (next === null) break;
+        if (next === null || next > today) break;
         cursor = next;
-        month = cursor.slice(0, 7);
       }
       return { current: points, previous: null };
     }
@@ -1177,11 +1184,21 @@ export async function computeManageFigures(
       r => r.deliveredOn !== null && r.deliveredOn <= r.plannedDeliveryOn,
     );
     const opsBoxFils = new Map<string, number>();
+    /* النسخة الحالية وحدها لكل عملية: قيد فعّال غير معكوس (is_active)
+     * وليس مرآة عكس Q20 — التصحيح (OP-CORRECT) يكتب مراياه المعكوسة
+     * وإعادة النشر تحت عملية واحدة بنوع العملية الأصلية نفسه
+     * (correct.ts يأخذ kind من subPlan)، فمرايا Q20 الفعّالة بلا هذا
+     * الشرط تلغي إعادة النشر ويعود السداد مصفّراً؛ والإلغاء مراياه
+     * تحت OP-CANCEL-OPERATION فلا تدخل أصلاً. */
     for (const p of s.postings) {
-      if (!p.is_active || p.account !== "BOX" || !inPeriod(p, range)) continue;
+      if (!p.is_active || p.entry_type === "Q20" || p.account !== "BOX" || !inPeriod(p, range)) {
+        continue;
+      }
       opsBoxFils.set(p.operation_kind, (opsBoxFils.get(p.operation_kind) ?? 0) + Number(p.delta_minor));
     }
-    const paidOfDebts = -(opsBoxFils.get("OP-PAY") ?? 0);
+    /* ‎+0 بالنمط المتبع: سالب الصفر ليس صفراً في toEqual والمقام الفارغ
+     * يظهر بسطه صفراً صريحاً (ر8 — مقام صفر: النسبة فارغة). */
+    const paidOfDebts = -(opsBoxFils.get("OP-PAY") ?? 0) + 0;
     const collectedWithPrepayments =
       (opsBoxFils.get("OP-COLLECT") ?? 0) + (opsBoxFils.get("OP-PREPAYMENT") ?? 0);
     return {

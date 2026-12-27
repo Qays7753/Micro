@@ -149,10 +149,14 @@ describe("M3.11 T31 — delivered tracked sale, hide from tracker", () => {
       expect(hidden).toMatchObject({ saleId, tracked: true, hiddenFromTracker: true });
 
       // T31: NO figure changes — the whole §8 response identical except the
-      // one sale row's hiddenFromTracker flag.
+      // one sale row's hiddenFromTracker flag. ر7 (27/12/2026 — أرقام اللوحة،
+      // أمر المالك DOC-055): حالات الطلبات القائمة تعدّ بشرط ظهور التقويم
+      // نفسه، فإخفاء الطلب المسلَّم غير المدفوع ينقص deliveredUnpaid — تعديل
+      // مقصود على «الأرقام لم تتغير»، والأساس (لا صفحة عملية ولا قيد) باقٍ.
       const figuresAfter = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
       const expected = structuredClone(figuresBefore);
       expected.salesList.find(s => s.id === saleId)!.hiddenFromTracker = true;
+      expected.standingOrders.deliveredUnpaid -= 1;
       expect(figuresAfter).toEqual(expected);
 
       // No operation row, no ledger row — the strongest no-effect proof.

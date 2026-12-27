@@ -24,13 +24,15 @@
  */
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { apiGet, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { apiGet, apiPost, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { fileSqlUrl, resultOf, runPlan, scopedClient, setupProject } from "./manage.v2.helpers.ts";
 import { planSaleCreate } from "../../../../src/domain/manage/operations/saleCreate.js";
 import { planDeliver } from "../../../../src/domain/manage/operations/deliver.js";
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
 import { planReturn } from "../../../../src/domain/manage/operations/saleReturn.js";
+import type { OperationPlan } from "../../../../src/domain/manage/operations/support.js";
 import { planCancelOperation } from "../../../../src/domain/manage/operations/cancelOperation.js";
+import { planCancelSale } from "../../../../src/domain/manage/operations/cancelSale.js";
 import {
   planOwnerDeposit,
   planOwnerWithdrawal,
@@ -41,6 +43,7 @@ import { planCollect } from "../../../../src/domain/manage/operations/collect.js
 import { planPrepayment } from "../../../../src/domain/manage/operations/prepayment.js";
 import { computeManageFigures } from "../application/manage/readModel.js";
 import { readOrdersCalendar } from "../application/manage/ordersCalendar.js";
+import { hideSaleFromTracker } from "../application/manage/saleEdits.js";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -85,15 +88,26 @@ async function newProject(today: string, opening = 200_000): Promise<Ctx> {
   return { projectId, owner };
 }
 
-async function applied<T extends { kind: string }>(sql: postgres.Sql, ctx: Ctx, today: string, make: () => T) {
-  return resultOf(await runPlan(sql, () => make() as never), "applied");
+async function applied(sql: postgres.Sql, ctx: Ctx, today: string, make: () => OperationPlan) {
+  void ctx;
+  void today;
+  return resultOf(await runPlan(sql, make), "applied");
 }
 
-/** بيع مسلَّم بسعر نهائي بتاريخ فعلي صريح، مع تحصيل اختياري. */
+/** بيع مسلَّم بسعر نهائي بتاريخ فعلي صريح، مع تحصيل اختياري وموعد
+ * تسليم اختياري (افتراضه تاريخ الفعالية) وتاريخ تسليم فعلي صريح
+ * (المتأخر يحتاجه: الافتراضي يرجع إلى الموعد نفسه إن كان مضى). */
 async function deliveredSale(
   sql: postgres.Sql,
   ctx: Ctx,
-  input: { today: string; effectiveOn: string; priceFils: number; collectionFils?: number },
+  input: {
+    today: string;
+    effectiveOn: string;
+    priceFils: number;
+    collectionFils?: number;
+    plannedDeliveryOn?: string;
+    actualDeliveryOn?: string;
+  },
 ): Promise<string> {
   const created = await applied(sql, ctx, input.today, () =>
     planSaleCreate({
@@ -102,7 +116,7 @@ async function deliveredSale(
       requestId: crypto.randomUUID(),
       today: input.today,
       lines: [{ description: "كيك", quantityMilli: 1000, unitPriceFils: input.priceFils }],
-      plannedDeliveryOn: input.effectiveOn,
+      plannedDeliveryOn: input.plannedDeliveryOn ?? input.effectiveOn,
       finalPriceFils: input.priceFils,
       customerName: "سامي",
     }),
@@ -115,6 +129,7 @@ async function deliveredSale(
       requestId: crypto.randomUUID(),
       today: input.today,
       saleId,
+      ...(input.actualDeliveryOn === undefined ? {} : { actualDeliveryOn: input.actualDeliveryOn }),
       ...(input.collectionFils === undefined
         ? {}
         : { collection: { amountFils: input.collectionFils, box: "cash" } }),
@@ -143,8 +158,17 @@ describe("ق5 — مبيعات اليوم وأمس", () => {
   });
 
   it("figures?period=today يبقى 400 — لا فترة جديدة", async () => {
+    /* المشروع عبر مسار الإعداد الحقيقي أولاً: مسار figures يفحص الملكية
+     * قبل الفترة، فمستخدم بلا مشروع يعطي 404 لا 400 — المطلوب هنا فحص
+     * رفض الفترة نفسه. */
     const sub = `dash400-${suffix()}`;
     const session = await signInAs(worker, { sub, email: `${sub}@example.com` });
+    const setup = await apiPost(worker, session.cookieHeader, "/api/manage-v2/setup", {
+      requestId: `setup-${suffix()}`,
+      projectName: "مشروع الفترة المرفوضة",
+      boxes: [{ kind: "cash", opening: { openingFils: 100_000 } }],
+    });
+    expect(setup.status).toBe(200);
     const response = await apiGet(worker, session.cookieHeader, "/api/manage-v2/figures?period=today");
     expect(response.status).toBe(400);
   });
@@ -222,8 +246,8 @@ describe("ر3 — المقارنة بالفترة الماضية (القرار 1
       expect(c!.sales.changePercentCenti).toBe(12_500);
       expect(c!.expenses).toMatchObject({ currentFils: 12_000, previousFils: 10_000 });
       expect(c!.income).toMatchObject({ currentFils: 45_000, previousFils: 20_000 });
-      /* الربح: 33-12=21 حالياً و20-10=10 سابقاً — تغير 110%. */
-      expect(c!.netProfit).toEqual({ currentFils: 33_000, previousFils: 10_000, changePercentCenti: 11_000 });
+      /* الربح: 45-12=33 حالياً و20-10=10 سابقاً — تغير 230%. */
+      expect(c!.netProfit).toEqual({ currentFils: 33_000, previousFils: 10_000, changePercentCenti: 23_000 });
       /* غاز موجود حالياً وغائب سابقاً: بصفر والنسبة فارغة. */
       expect(c!.expensesByCategory).toEqual([
         { category: "gas", currentFils: 5_000, previousFils: 0, changePercentCenti: null },
@@ -268,7 +292,10 @@ describe("ر3 — المقارنة بالفترة الماضية (القرار 1
 
 describe("ر4 — الربح المتراكم يوماً بيوم", () => {
   it("آخر نقطة = صافي الربح؛ يوم بلا حركة يكرر؛ لا نقاط مستقبلية؛ والإلغاء يعدّل من يومه", async () => {
-    const ctx = await newProject("2026-12-01");
+    /* المشروع من قبل أول الفترة السابقة (تشرين الأول) حتى يكون خط ر4
+     * السابق موجوداً ويُقارن بربح ر3 السابق (مشروع بدأ متأخراً: كلاهما
+     * فارغ — قاعدة ر3). */
+    const ctx = await newProject("2026-10-01");
     await withSql(async sql => {
       await deliveredSale(sql, ctx, { today: "2026-12-20", effectiveOn: "2026-12-20", priceFils: 25_000, collectionFils: 25_000 });
       const expenseOp = (
@@ -359,16 +386,12 @@ describe("ر6 — مصروف يومي ومعدل الطلب", () => {
         }),
       );
       const cancelledSaleId = String((cancelled.data as { saleId: string }).saleId);
-      await applied(sql, ctx, "2026-12-05", () =>
-        planDeliver({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-05", saleId: cancelledSaleId, collection: { amountFils: 40_000, box: "cash" },
-        }),
-      );
+      /* الإلغاء قبل التسليم — cancelSale يرفض المسلَّم (E-CANCEL-DELIVERED)
+       * والملغى هنا بلا دفعات فلا أسئلة saleCancel. */
       await applied(sql, ctx, "2026-12-06", () =>
         planCancelSale({
           projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-06", saleId: cancelledSaleId, keptFils: 40_000,
+          today: "2026-12-06", saleId: cancelledSaleId,
         }),
       );
       /* طلب بلا سعر لا يدخل في المجموع ولا في العدد. */
@@ -472,12 +495,9 @@ describe("ر7 — عدد الطلبات لكل حالة قائمة", () => {
         }),
       );
       const hiddenId = String((hiddenSale.data as { saleId: string }).saleId);
-      await applied(sql, ctx, "2026-12-26", () =>
-        planTrackerHide({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-26", saleId: hiddenId,
-        }),
-      );
+      /* الإخفاء مسار M3.11 الحقيقي: تحديث مباشر بلا عملية ولا قيد
+       * (R-17/D-14) — hideSaleFromTracker وليس خطة. */
+      await hideSaleFromTracker(sql, { projectId: ctx.projectId, saleId: hiddenId });
 
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
       expect(f.standingOrders).toEqual({ scheduled: 2, overdue: 1, deliveredUnpaid: 1, completed: 1 });
@@ -501,7 +521,9 @@ describe("ر8 — أربع نسب: التسليم وبالموعد والسدا�
     await withSql(async sql => {
       /* ثلاثة مواعيد داخل الفترة حتى اليوم. */
       await deliveredSale(sql, ctx, { today: "2026-12-20", effectiveOn: "2026-12-20", priceFils: 10_000, collectionFils: 10_000 });
-      await deliveredSale(sql, ctx, { today: "2026-12-21", effectiveOn: "2026-12-19", priceFils: 10_000, collectionFils: 10_000 });
+      /* موعده 19 مضى وسُلّم 21 بتاريخ فعلي صريح: متأخر (الافتراضي يرجع
+       * التسليم إلى الموعد الماضي نفسه فيصير في موعده بلا هذا). */
+      await deliveredSale(sql, ctx, { today: "2026-12-21", effectiveOn: "2026-12-19", priceFils: 10_000, collectionFils: 10_000, actualDeliveryOn: "2026-12-21" });
       await deliveredSale(sql, ctx, { today: "2026-12-22", effectiveOn: "2026-12-23", priceFils: 10_000, collectionFils: 10_000 });
       /* رابع موعده داخل الفترة لم يُسلَّم. */
       await applied(sql, ctx, "2026-12-23", () =>
@@ -513,14 +535,14 @@ describe("ر8 — أربع نسب: التسليم وبالموعد والسدا�
         }),
       );
       /* موعده غدا وسُلّم اليوم: لا يدخل الأولى ويدخل الثانية (متأخر موعداً). */
-      await deliveredSale(sql, ctx, { today: "2026-12-27", effectiveOn: "2026-12-27", priceFils: 10_000, collectionFils: 10_000, plannedDeliveryOn: "2026-12-27" });
+      await deliveredSale(sql, ctx, { today: "2026-12-27", effectiveOn: "2026-12-27", priceFils: 10_000, collectionFils: 10_000, plannedDeliveryOn: "2026-12-28" });
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
       /* التسليم: المقام 5 (ثلاثة مسلَّمة داخل المواعيد + قادم + غدّي؟ لا —
        * موعد الغدي خارج «حتى اليوم»: المقام 4) والبسط 3. */
       expect(f.orderRatios.delivery).toEqual({ numerator: 3, denominator: 4, ratioPercentCenti: 7_500 });
-      /* بالموعد: المسلَّم داخل الفترة 4 (الثلاثة + الغدي)، منها في موعدها
-       * أو قبله: الأولان (20/20 و19≤19) والغدي لا (27>27؟ موعده 27 وسلّم
-       * 27: في موعده!) — فالبسط 3 والثالث متأخر. */
+      /* بالموعد: المسلَّم داخل الفترة 4 (الثلاثة + الغدي)، منها في
+       * موعدها أو قبله: الأول (20≤20) والثالث (22≤23) والغدي (27≤28)
+       * — والثاني متأخر (21>19) فالبسط 3. */
       expect(f.orderRatios.onTime).toEqual({ numerator: 3, denominator: 4, ratioPercentCenti: 7_500 });
     });
   });
@@ -528,21 +550,27 @@ describe("ر8 — أربع نسب: التسليم وبالموعد والسدا�
   it("السداد: ما دُفع ÷ (المدفوع + الباقي عليك)؛ والتحصيل: المحصَّل مع الدفعات ÷ (هو + الباقي لك)؛ والمقام صفر فارغ", async () => {
     const ctx = await newProject("2026-12-01");
     await withSql(async sql => {
-      /* دين سابق علينا 30 وسابق لنا 40. */
-      const byMe = await applied(sql, ctx, "2026-12-01", () =>
+      /* دين سابق علينا 30 وسابق لنا 40 — معرفا السطرين من القاعدة
+       * (الخطة لا تعيدهما في resultData — نمط m21.seed). */
+      await applied(sql, ctx, "2026-12-01", () =>
         planAddPriorBalance({
           projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
           today: "2026-12-01", direction: "by_me", counterpartyName: "مورد", amountFils: 30_000, originOn: "2026-11-20",
         }),
       );
-      const toMe = await applied(sql, ctx, "2026-12-01", () =>
+      await applied(sql, ctx, "2026-12-01", () =>
         planAddPriorBalance({
           projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
           today: "2026-12-01", direction: "to_me", counterpartyName: "زبون", amountFils: 40_000, originOn: "2026-11-20",
         }),
       );
-      const byMeLine = String((byMe.data as { balanceLines: Array<{ id: string }> }).balanceLines[0]!.id);
-      const toMeLine = String((toMe.data as { balanceLines: Array<{ id: string }> }).balanceLines[0]!.id);
+      const priorLines = (await sql`SELECT id, direction FROM balance_line
+        WHERE project_id = ${ctx.projectId} AND kind IN ('prior_receivable', 'prior_payable')`) as Array<{
+        id: string;
+        direction: string;
+      }>;
+      const byMeLine = String(priorLines.find(l => l.direction === "by_me")!.id);
+      const toMeLine = String(priorLines.find(l => l.direction === "to_me")!.id);
       /* سددنا 10 داخل الفترة (يبقى 20) وحصّلنا 15 مع دفعة مقدمة 5 (يبقى 20). */
       await applied(sql, ctx, "2026-12-15", () =>
         planPay({
@@ -556,13 +584,28 @@ describe("ر8 — أربع نسب: التسليم وبالموعد والسدا�
           today: "2026-12-16", balanceLineId: toMeLine, amountFils: 15_000, box: "cash",
         }),
       );
-      /* دفعة مقدمة 5 على طلب مسلَّم (تدخل المحصَّل). */
-      const saleId = await deliveredSale(sql, ctx, { today: "2026-12-17", effectiveOn: "2026-12-17", priceFils: 25_000 });
-      void saleId;
-      await applied(sql, ctx, "2026-12-18", () =>
+      /* دفعة مقدمة 5 قبل التسليم ثم تسليم بلا تحصيل (الدفعات المقدمة
+       * مقبولة قبل التسليم وحده — بعده E-SALE-STATE): المحصَّل يشملها
+       * ومتبقي البيع 20. */
+      const prepSale = await applied(sql, ctx, "2026-12-16", () =>
+        planSaleCreate({
+          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          today: "2026-12-16",
+          lines: [{ description: "كيك", quantityMilli: 1000, unitPriceFils: 25_000 }],
+          plannedDeliveryOn: "2026-12-17", finalPriceFils: 25_000, customerName: "سامي",
+        }),
+      );
+      const saleId = String((prepSale.data as { saleId: string }).saleId);
+      await applied(sql, ctx, "2026-12-17", () =>
         planPrepayment({
           projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-18", saleId, amountFils: 5_000, box: "cash",
+          today: "2026-12-17", saleId, amountFils: 5_000, box: "cash",
+        }),
+      );
+      await applied(sql, ctx, "2026-12-18", () =>
+        planDeliver({
+          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          today: "2026-12-18", saleId,
         }),
       );
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
