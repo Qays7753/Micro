@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
+import { SessionCheckLoading } from "@/components/network/ConnectionFailedState";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText, formatDeliveryMinor } from "@/components/delivery/Money";
 import {
@@ -88,13 +89,21 @@ type D09Sheet =
 export function DriverRequestsPage() {
   const [, navigate] = useLocation();
   const [view, setView] = useState<Awaited<ReturnType<typeof fetchDeliveryV2DriverRequests>> | null>(null);
+  /* M-23 (أمر phase4-final): حالات منفصلة — تحميل ثم جاهز أو خطأ، وإعادة
+   * المحاولة تعيد الطلب نفسه، والفشل لا يمسح القائمة الظاهرة. */
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   /* 4أ — D-07: ورقة «وافق على الكل» لمجموعة طلبات المشروع نفسه باليوم نفسه. */
   const [approveAllGroup, setApproveAllGroup] = useState<BookingRow[] | null>(null);
 
   const reload = useCallback(() => {
+    setPhase("loading");
     fetchDeliveryV2DriverRequests()
-      .then(result => setView(result))
-      .catch(() => setView(null));
+      .then(result => {
+        setView(result);
+        setPhase("ready");
+      })
+      /* القائمة الظاهرة تبقى عند فشل التحديث. */
+      .catch(() => setPhase("error"));
   }, []);
   useEffect(reload, [reload]);
 
@@ -112,22 +121,36 @@ export function DriverRequestsPage() {
     return [...map.entries()].map(([key, rows]) => ({ key, rows }));
   }, [view]);
 
-  if (view === null) {
-    /* M-23 (أمر phase4-final): الفشل ليس شاشة بيضاء — خطأ صادق مع إعادة محاولة. */
+  /* M-23: الفشل بلا قائمة — خطأ بالكتالوج وإعادة الطلب نفسه. */
+  if (view === null && phase === "error") {
     return (
-      <section className="micro-page" data-testid="driver-requests-error">
-        <Notice tone="error" role="alert">
-          تعذّر تحميل طلباتك.
-          <Button action="outline" onClick={() => window.location.reload()}>
-            أعد المحاولة
-          </Button>
-        </Notice>
+      <section className="micro-dl-page" data-testid="d05-error">
+        <EmptyState
+          title={t("v2.error.title")}
+          action={<Button onClick={() => void reload()}>{t("v2.error.action")}</Button>}
+        />
+      </section>
+    );
+  }
+  if (view === null) {
+    return (
+      <section className="micro-dl-page" data-testid="d05-loading">
+        <SessionCheckLoading />
       </section>
     );
   }
   return (
     <section className="micro-dl-page" data-testid="d05-requests">
       <h1 className="micro-dl-page-title">{t("d05.title")}</h1>
+      {/* M-23: فشل تحديث والقائمة الظاهرة باقية — خطأ أعلاها مع إعادة المحاولة. */}
+      {phase === "error" ? (
+        <Notice tone="error" role="alert" data-testid="d05-reload-error">
+          {t("v2.error.title")}{" "}
+          <Button action="outline" onClick={() => void reload()}>
+            {t("v2.error.action")}
+          </Button>
+        </Notice>
+      ) : null}
       {view.newRequests.length === 0 && view.awaitingOwnerPrice.length === 0 ? (
         <EmptyState title={t("d05.empty")} />
       ) : null}
@@ -230,15 +253,23 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [reload]);
-  useEffect(() => {
+  /* M-23 (أمر phase4-final): الجلب الأولي بحالات منفصلة — تحميل ثم جاهز
+   * أو خطأ، وإعادة المحاولة تعيد الطلب نفسه. */
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+  const load = useCallback(() => {
+    setPhase("loading");
     fetchDriverRequestDetail(id)
       .then(body => {
         setBooking(body.booking);
         setPrice(body.booking.offeredFareMinor ?? "");
         setPickupAt(body.booking.readyFrom);
+        setPhase("ready");
       })
-      .catch(() => setBooking(null));
+      .catch(() => setPhase("error"));
   }, [id]);
+  useEffect(() => {
+    void load();
+  }, [load]);
   // G-07: تفريغ طابور الانقطاع عند فتح الشاشة وعند عودة الاتصال.
   const outbox = useOutboxFlush(reload);
   useEffect(() => {
@@ -253,7 +284,24 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
     }
   }, [outbox.rejected]);
 
-  if (booking === null) return null;
+  /* M-23: الفشل خطأ بالكتالوج مع إعادة المحاولة — لا شاشة بيضاء. */
+  if (booking === null && phase === "error") {
+    return (
+      <section className="micro-dl-page" data-testid="d09-error">
+        <EmptyState
+          title={t("v2.error.title")}
+          action={<Button onClick={() => void load()}>{t("v2.error.action")}</Button>}
+        />
+      </section>
+    );
+  }
+  if (booking === null) {
+    return (
+      <section className="micro-dl-page" data-testid="d09-loading">
+        <SessionCheckLoading />
+      </section>
+    );
+  }
   const project = booking.counterpart;
   const awaiting = booking.status === "awaiting_driver" || booking.status === "awaiting_price_approval";
   /* 4أ — قرار 19: أهلية اقتراح أجرة الإرجاع (س10) — الحجز المرجوع المغلق
@@ -652,16 +700,38 @@ export function DriverWorkPage() {
   const [, navigate] = useLocation();
   const [rows, setRows] = useState<BookingRow[] | null>(null);
   const [sheet, setSheet] = useState<{ row: BookingRow; sheet: Exclude<D09Sheet, null> } | null>(null);
+  /* M-23 (أمر phase4-final): حالات منفصلة — لا شاشة بيضاء عند التحميل أو الفشل. */
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
 
   const reload = useCallback(() => {
+    setPhase("loading");
     fetchDriverWork()
-      .then(body => setRows(body.work))
-      .catch(() => setRows(null));
+      .then(body => {
+        setRows(body.work);
+        setPhase("ready");
+      })
+      .catch(() => setPhase("error"));
   }, []);
   useEffect(reload, [reload]);
   const outbox = useOutboxFlush(reload);
 
-  if (rows === null) return null;
+  if (rows === null && phase === "error") {
+    return (
+      <section className="micro-dl-page" data-testid="d08-error">
+        <EmptyState
+          title={t("v2.error.title")}
+          action={<Button onClick={() => void reload()}>{t("v2.error.action")}</Button>}
+        />
+      </section>
+    );
+  }
+  if (rows === null) {
+    return (
+      <section className="micro-dl-page" data-testid="d08-loading">
+        <SessionCheckLoading />
+      </section>
+    );
+  }
 
   const isStale = (row: BookingRow): boolean =>
     (row.status === "confirmed" && row.pickupAt !== null && Date.now() > row.pickupAt + HOUR) ||

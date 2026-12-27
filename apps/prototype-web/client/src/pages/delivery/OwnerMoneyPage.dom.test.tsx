@@ -5,8 +5,8 @@
  * بحجوزاته غير المسوّاة واختيارها وتأكيد الاستلام O-11.6 (زوج التسوية
  * ر-ص9) — الأرقام كلها من الخادم عبر الخدمة (مستهلكات موكدة).
  */
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, cleanup } from "@testing-library/react";
 import { OwnerDriverMoneyPage, OwnerMoneyPage } from "./OwnerMoneyPage";
 import * as door from "@/application/delivery";
 
@@ -106,6 +106,8 @@ const detail = {
 
 const confirmSpy = vi.fn().mockResolvedValue({ confirmed: 1, settled: 1, totalMinor: "21000" });
 
+afterEach(() => cleanup());
+
 beforeEach(() => {
   confirmSpy.mockClear();
   vi.spyOn(door, "fetchOwnerBalances").mockResolvedValue(balances as never);
@@ -114,6 +116,18 @@ beforeEach(() => {
 });
 
 describe("O-15 المبالغ لدى السائقين (ديليفري v2 — 3ج)", () => {
+  it("M-23: أثناء التحميل لا رسالة خطأ، وبعد الفشل ثم إعادة المحاولة تظهر البيانات", async () => {
+    /* الفشل أولاً ثم النجاح — والافتراضي في beforeEach يخدم إعادة المحاولة. */
+    vi.spyOn(door, "fetchOwnerBalances").mockRejectedValueOnce(new Error("network"));
+    render(<OwnerMoneyPage />);
+    expect(screen.getByTestId("o15-loading")).toBeTruthy();
+    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    await waitFor(() => expect(screen.getByTestId("o15-error")).toBeTruthy());
+    expect(screen.getByText("حاول مرة أخرى")).toBeTruthy();
+    fireEvent.click(screen.getByText("حاول مرة أخرى"));
+    await waitFor(() => expect(screen.getByTestId("o15-list")).toBeTruthy());
+  });
+
   it("القائمة: المجموع بالموجب وقسم السالب المنفصل و«ما استلمته»", async () => {
     render(<OwnerMoneyPage />);
     await waitFor(() => expect(screen.getByTestId("o15-total").textContent).toContain("46"));

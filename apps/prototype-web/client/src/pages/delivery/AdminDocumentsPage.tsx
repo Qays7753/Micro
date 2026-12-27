@@ -6,6 +6,7 @@
  * لا إيقاف تلقائي [الكونسبت §12].
  */
 import { useCallback, useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t } from "@/application/delivery/strings";
@@ -37,7 +38,10 @@ export function AdminDocumentsPage() {
       </section>
     );
   }
-  if (rows === null) return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (rows === null) {
+    return <DeliveryLoadingState />;
+  }
 
   const expired = rows.filter(row => row.expired);
   const expiring = rows.filter(row => !row.expired);

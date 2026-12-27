@@ -17,6 +17,7 @@
  * التأكيد المرافقة تُبنى مع شاشات الحجز (3ب) حيث تعرف «غير متاح».
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import {
   fetchDeliveryNotifications,
@@ -170,7 +171,10 @@ export function DeliveryNotificationsPage() {
       </InlineError>
     );
   }
-  if (notifications === null) return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (notifications === null) {
+    return <DeliveryLoadingState />;
+  }
   if (notifications.length === 0) {
     return <EmptyState title={t("g03.empty")} data-testid="notifications-empty" />;
   }

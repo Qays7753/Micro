@@ -4,6 +4,7 @@
  * وصفوفه (رقم الحجز والطرفان والسبب والعمر) تفتح A-09.
  */
 import { useCallback, useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -55,7 +56,10 @@ export function AdminDeliveryCasesPage() {
       </section>
     );
   }
-  if (view === null) return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (view === null) {
+    return <DeliveryLoadingState />;
+  }
 
   return (
     <section className="micro-dl-page" data-testid="a08-cases">

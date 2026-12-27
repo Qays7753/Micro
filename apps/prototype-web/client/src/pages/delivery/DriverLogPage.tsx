@@ -6,6 +6,7 @@
  * و«سلّمت المبلغ» D-10.5).
  */
 import { useCallback, useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -63,7 +64,10 @@ export function DriverLogPage() {
   }, [period]);
   useEffect(reload, [reload]);
 
-  if (log === null) return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (log === null) {
+    return <DeliveryLoadingState />;
+  }
 
   const filteredDeliveries = log.deliveries.filter(
     row =>

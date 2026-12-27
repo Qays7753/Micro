@@ -5,6 +5,7 @@
  * التقديم» يفتح D-02 معبّأ)، وموقوف (السبب + «سجلّي» للقراءة).
  */
 import { useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -32,7 +33,10 @@ export function DriverStatusPage() {
     };
   }, []);
 
-  if (phase === "loading") return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (phase === "loading") {
+    return <DeliveryLoadingState />;
+  }
   if (phase === "error" || view === null) {
     return (
       <EmptyState

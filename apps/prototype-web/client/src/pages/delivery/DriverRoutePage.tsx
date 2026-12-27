@@ -6,6 +6,7 @@
  * في وضع التعديل: «احذف الخط» الخطر بتأكيد.
  */
 import { useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation, useSearch } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t } from "@/application/delivery/strings";
@@ -66,7 +67,10 @@ export function DriverRoutePage() {
     };
   }, [editId]);
 
-  if (phase === "loading") return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (phase === "loading") {
+    return <DeliveryLoadingState />;
+  }
   if (phase === "error") {
     return (
       <EmptyState

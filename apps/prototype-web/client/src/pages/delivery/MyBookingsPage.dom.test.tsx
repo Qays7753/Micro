@@ -145,3 +145,48 @@ describe("O-09 حجوزاتي", () => {
     expect(screen.getByText("لا توجد حجوزات. اختر سائقاً واحجز أول توصيلة.")).toBeTruthy();
   });
 });
+
+describe("O-09 حجوزاتي — حالات M-23 (أمر phase4-final)", () => {
+  /* الاختبار السابق (لا مشروع) يفرّغ الجلسة ولا يعيدها — أعِدها هنا. */
+  beforeEach(() => {
+    sessionMocks.session = {
+      authenticated: true,
+      project: { id: "p1", name: "مشروعي", manageReady: false },
+    };
+  });
+
+  it("أثناء التحميل لا رسالة خطأ، وبعد الفشل ثم إعادة المحاولة تظهر البيانات", async () => {
+    /* الطلب الأول معلّق بيدنا — التحميل يظهر ويبقى حتى نرفض اليد. */
+    let rejectFirst!: (error: Error) => void;
+    const first = new Promise<never>((_resolve, reject) => {
+      rejectFirst = reject;
+    });
+    serviceMocks.bookings
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce(view({ waitingDecision: [row()] }));
+    render(<MyBookingsPage />);
+    /* التحميل: مكوّن التحميل ولا رسالة خطأ بعد الفتح مباشرة. */
+    expect(screen.getByTestId("o09-loading")).toBeTruthy();
+    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    /* الفشل: خطأ بالكتالوج مع إعادة المحاولة. */
+    rejectFirst(new Error("network"));
+    await waitFor(() => expect(screen.getByTestId("o09-error")).toBeTruthy());
+    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
+    fireEvent.click(screen.getByText("حاول مرة أخرى"));
+    await waitFor(() => expect(screen.getByTestId("o09-bookings")).toBeTruthy());
+    expect(screen.getByTestId("o09-row").textContent).toContain("أحمد الخطيب");
+  });
+
+  it("فشل القبول يظهر خطأً — لا نجاحاً صامتاً ولا مسح للقائمة", async () => {
+    serviceMocks.bookings.mockResolvedValue(view({ waitingDecision: [row()] }));
+    serviceMocks.approve.mockRejectedValueOnce(new Error("boom"));
+    render(<MyBookingsPage />);
+    await waitFor(() => expect(screen.getByTestId("o09-bookings")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("o09-approve"));
+    await waitFor(() => expect(screen.getByTestId("o09-approve-error")).toBeTruthy());
+    /* القائمة الظاهرة باقية عند فشل الفعل. */
+    expect(screen.getByTestId("o09-bookings")).toBeTruthy();
+    expect(screen.getByTestId("o09-row").textContent).toContain("أحمد الخطيب");
+  });
+});

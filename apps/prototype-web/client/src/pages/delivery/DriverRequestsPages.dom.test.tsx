@@ -182,6 +182,23 @@ describe("D-05 الطلبات", () => {
     expect(screen.getByTestId("d05-requests").textContent).toContain("بانتظار موافقتهم على السعر (1)");
   });
 
+  it("M-23: أثناء التحميل لا رسالة خطأ، وبعد الفشل ثم إعادة المحاولة تظهر البيانات", async () => {
+    serviceMocks.requests
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce({ newRequests: [row()], awaitingOwnerPrice: [] });
+    render(<DriverRequestsPage />);
+    /* التحميل: مكوّن التحميل ولا رسالة خطأ بعد الفتح مباشرة. */
+    expect(screen.getByTestId("d05-loading")).toBeTruthy();
+    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    /* الفشل: خطأ بالكتالوج مع إعادة المحاولة. */
+    await waitFor(() => expect(screen.getByTestId("d05-error")).toBeTruthy());
+    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
+    fireEvent.click(screen.getByText("حاول مرة أخرى"));
+    await waitFor(() => expect(screen.getByTestId("d05-requests")).toBeTruthy());
+    expect(screen.getByTestId("d05-row").textContent).toContain("ورشة النجارة");
+  });
+
   it("الفراغ: «لا توجد طلبات جديدة.» الصادقة", async () => {
     serviceMocks.requests.mockResolvedValue({ newRequests: [], awaitingOwnerPrice: [] });
     render(<DriverRequestsPage />);

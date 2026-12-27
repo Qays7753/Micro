@@ -8,6 +8,7 @@
  * أبدًا: المشرف يقرر.
  */
 import { useCallback, useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -50,7 +51,10 @@ export function AdminFlagsPage({
       </section>
     );
   }
-  if (rows === null) return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (rows === null) {
+    return <DeliveryLoadingState />;
+  }
 
   const visible = rows.filter(row => row.side === side);
 

@@ -11,7 +11,8 @@
  * projects[0] صامتًا)، والدخول المباشر (من مانج حيث لا مشروع) يظهر مبدل
  * المشروع (حتى مشروعين) والحجز و«كل السائقين» يحملان المشروع المختار.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation, useSearch } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -35,7 +36,9 @@ export function DriverPickerPage() {
   const [list, setList] = useState<{ favorites: DriverPickRow[]; recent: DriverPickRow[] } | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
 
-  useEffect(() => {
+  /* M-23 (أمر phase4-final): إعادة المحاولة تعيد الطلب نفسه — استخراج
+   * الجلب في reload يُستدعى من التأثير ومن زر الخطأ معاً. */
+  const reload = useCallback(() => {
     fetchDeliveryV2Projects()
       .then(fetched => {
         if (fetched.length === 0) {
@@ -59,6 +62,7 @@ export function DriverPickerPage() {
       })
       .catch(() => setPhase("error")); /* فشل الاتصال وحده — رسالة الاتصال. */
   }, [projectParam, navigate, sale, customerName, customerArea]);
+  useEffect(reload, [reload]);
 
   useEffect(() => {
     if (projectId === null) return;
@@ -83,12 +87,15 @@ export function DriverPickerPage() {
       <section className="micro-dl-page" data-testid="o14-error">
         <EmptyState
           title={t("v2.error.title")}
-          action={<Button onClick={() => window.location.reload()}>{t("v2.error.action")}</Button>}
+          action={<Button onClick={() => reload()}>{t("v2.error.action")}</Button>}
         />
       </section>
     );
   }
-  if (phase !== "ready" || list === null) return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (phase !== "ready" || list === null) {
+    return <DeliveryLoadingState />;
+  }
 
   const pick = (row: DriverPickRow) =>
     navigate(
