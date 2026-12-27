@@ -200,6 +200,7 @@ const MK_STRING_KEYS_BASE = [
   "mk.load.error_hint", // «تحقق من الاتصال ثم أعد المحاولة.»
   "mk.load.retry", // «أعد المحاولة»
   "mk.load.more_error", // «تعذّر تحميل المزيد.»
+  "mk.save.error", // «تعذّر الحفظ. حاول مرة أخرى.» — سوق-34
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin", // «الدخول عبر Google»
   // ─── قارئ الشاشة: أسماء المجموعات ───

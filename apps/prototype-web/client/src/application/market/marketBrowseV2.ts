@@ -36,6 +36,8 @@ export interface BrowseListingCardDto {
   hasImage: boolean;
   coverUrl: string | null;
   delivers: boolean;
+  /** سوق-34: محفوظ للمشاهد المسجل — غائب عن رد الزائر. */
+  saved?: boolean;
 }
 
 export interface BrowseListingsResponse {

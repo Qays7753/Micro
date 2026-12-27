@@ -24,7 +24,12 @@ import {
   type AppliedMarketFilters,
   type BrowseListingCardDto,
   type MarketPropertyRefDto,
+  hydrateSavedCards,
+  useSavedListings,
+  writePendingAction,
 } from "@/application/market";
+import { useNetworkSession } from "@/app/useNetworkSession";
+import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import { Button, EmptyState } from "@/components/primitives";
 import {
   ListingGrid,
@@ -42,6 +47,21 @@ const PAGE_SIZE = 20;
 export default function MarketSearchResults() {
   const searchParams = useSearch();
   const [location, navigate] = useLocation();
+  const { session, signIn } = useNetworkSession();
+  /* سوق-34: الحفظ من البطاقة في نتائج البحث — الحالة المشتركة نفسها. */
+  const savedListings = useSavedListings(session);
+  const [saveLogin, setSaveLogin] = useState(false);
+  const onSaveCard = useCallback(
+    (listing: { id: string }) => {
+      if (!session.authenticated) {
+        writePendingAction({ listingId: listing.id, action: "save" });
+        setSaveLogin(true);
+        return;
+      }
+      savedListings.toggleSave(listing.id);
+    },
+    [session.authenticated, savedListings],
+  );
   const params = new URLSearchParams(searchParams);
   const query = (params.get("q") ?? "").trim();
   const scope = params.get("scope") === "latest" ? "latest" : "search";
@@ -123,6 +143,7 @@ export default function MarketSearchResults() {
     browseV2Listings(listingParams)
       .then(result => {
         setListings(result.items.map(toCardData));
+        hydrateSavedCards(result.items);
         setTotal(result.total);
         setNextCursor(result.nextCursor);
         setState("ready");
@@ -142,6 +163,7 @@ export default function MarketSearchResults() {
     browseV2Listings({ ...listingParams, cursor: nextCursor })
       .then(result => {
         setListings(current => [...current, ...result.items.map(toCardData)]);
+        hydrateSavedCards(result.items);
         setNextCursor(result.nextCursor);
         setMore("idle");
       })
@@ -330,6 +352,11 @@ export default function MarketSearchResults() {
 
       {state === "ready" && listings.length > 0 ? (
         <>
+          {savedListings.saveError !== null ? (
+            <p className="market-save-error" role="alert">
+              {savedListings.saveError}
+            </p>
+          ) : null}
           <ListingGrid
             listings={listings}
             initialLoading={false}
@@ -338,10 +365,25 @@ export default function MarketSearchResults() {
             moreError={more === "error"}
             onOpenListing={onOpenListing}
             onLoadMore={() => void onLoadMore()}
+            savedOf={listing => savedListings.isSaved(listing.id)}
+            onSave={onSaveCard}
           />
           {/* مساحة أسفل الشريط (قرار 21). */}
           <div className="market-tab-space" aria-hidden="true" />
         </>
+      ) : null}
+      {/* سوق-34: الزائر يضغط الحفظ في نتائج البحث — ورقة الدخول بعنوان
+       * الحفظ، وبعد الدخول يُنفَّذ الفعل المعلَّق بلا ضغطة ثانية. */}
+      {saveLogin ? (
+        <LoginSheet
+          open
+          onDismiss={() => setSaveLogin(false)}
+          action="save"
+          onSignIn={() => {
+            setSaveLogin(false);
+            signIn(location);
+          }}
+        />
       ) : null}
     </section>
   );

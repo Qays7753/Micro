@@ -61,6 +61,9 @@ export interface BrowseListingCard {
   /** مسار صورة الغلاف (/api/media/:id) — بديل القسم عند الفشل في الواجهة. */
   coverUrl: string | null;
   delivers: boolean;
+  /** سوق-34: محفوظ للمشاهد المسجل — غائب كلياً عن رد الزائر (بلا جلسة
+   * لا يخرج الحقل أصلاً، ومع سوق-49 الرد الخاص غير مخزّن أصلاً). */
+  saved?: boolean;
 }
 
 /** الفلاتر المطبقة (§10.3) — القيم مُتحقَّقة في طبقة API قبل الوصول هنا. */
@@ -157,6 +160,8 @@ export interface BrowseListingsQuery {
   limit: number;
   /** الآن (ms) — نافذتا postedWithin والأكثر تواصلاً تُحسبان منه. */
   now: number;
+  /** سوق-34: هوية المشاهد المسجل — null للزائر (لا يخرج saved في الرد). */
+  viewerIdentityId: string | null;
 }
 
 /** نتيجة الشبكة مع العدد الكلي وترقيم المفتاح. */
@@ -598,7 +603,24 @@ export async function browseListings(db: Db, query: BrowseListingsQuery): Promis
           id: last.id,
         }
       : null;
-  return { items: page.map(toCard), total, hasMore, nextCursor };
+  const cards = page.map(toCard);
+  /* سوق-34: حالة الحفظ للمشاهد المسجل في الاستعلام نفسه — طلب واحد
+   * لكل صفحة (لا طلب لكل بطاقة)، ولا يخرج الحقل للزائر إطلاقاً. */
+  if (query.viewerIdentityId !== null && cards.length > 0) {
+    const savedRows = await db
+      .prepare(
+        `SELECT listing_id FROM mk_saved WHERE identity_id = ? AND listing_id IN (${cards
+          .map(() => "?")
+          .join(", ")})`,
+      )
+      .bind(query.viewerIdentityId, ...cards.map(card => card.id))
+      .all<{ listing_id: string }>();
+    const savedSet = new Set(savedRows.results.map(row => row.listing_id));
+    for (const card of cards) {
+      card.saved = savedSet.has(card.id);
+    }
+  }
+  return { items: cards, total, hasMore, nextCursor };
 }
 
 /** يجمع شروط الفلاتر (بلا بعد واحد) مع البحث — للاستعلامات المجمّعة
@@ -660,7 +682,7 @@ export async function browseCategories(db: Db): Promise<CategoryNodeWithCount[]>
 
 /** بيت الرئيسية (M-01): أول 7 أقسام بترتيب الإدارة، وأحدث 20 إعلاناً،
  * وإحصاء «السوق في بدايته» عند صفر منشور (لا رسالة فلاتر §20). */
-export async function browseHome(db: Db, now: number): Promise<HomeResult> {
+export async function browseHome(db: Db, now: number, viewerIdentityId: string | null): Promise<HomeResult> {
   const categories = await browseCategories(db);
   const mains = categories.filter(node => node.parentId === null);
   const firstSeven = mains.slice(0, 7);
@@ -671,6 +693,7 @@ export async function browseHome(db: Db, now: number): Promise<HomeResult> {
     cursor: null,
     limit: 20,
     now,
+    viewerIdentityId,
   });
   return {
     categories: firstSeven,

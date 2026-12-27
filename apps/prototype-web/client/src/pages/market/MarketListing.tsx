@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
-import { unitFormsFor } from "@/application/market";
+import { applyServerSaved, unitFormsFor, useSavedListings } from "@/application/market";
 import { ApiError } from "@/application/network";
 import { shareListingText } from "./marketMyListingsParts";
 import { t, tf } from "@/application/market/strings";
@@ -132,7 +132,11 @@ export default function MarketListing() {
   const { session, failed, refresh, signIn } = useNetworkSession();
   const [state, setState] = useState<DetailState>({ kind: "loading" });
   const [similar, setSimilar] = useState<BrowseListingCardDto[]>([]);
-  const [saved, setSaved] = useState(false);
+  /* سوق-34: حالة الحفظ من المخزن المشترك — «إعلان حُفظ من البطاقة يظهر
+   * محفوظاً في صفحته والعكس»؛ خطاف المخزن يستهلك فعل الحفظ المعلَّق بعد
+   * الدخول مرة واحدة على مستوى التطبيق. */
+  const savedListings = useSavedListings(session);
+  const saved = savedListings.isSaved(id);
   const [reported, setReported] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -151,7 +155,7 @@ export default function MarketListing() {
   const contactActive = state.kind === "ready" && state.owner === null;
   const contact = useListingContactFlow(id, session.authenticated, contactActive, {
     openLogin: setLogin,
-    savedToggled: next => setSaved(next),
+    savedToggled: next => applyServerSaved(id, next),
     openReportSheet: () => setReportOpen(true),
   });
 
@@ -219,7 +223,7 @@ export default function MarketListing() {
   useEffect(() => {
     if (!session.authenticated || state.kind !== "ready" || state.owner !== null) return;
     fetchSavedState(id)
-      .then(body => setSaved(body.saved))
+      .then(body => applyServerSaved(id, body.saved))
       .catch(() => undefined);
   }, [session, state, id]);
 

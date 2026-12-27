@@ -26,6 +26,9 @@ import {
   type AppliedMarketFilters,
   type BrowseListingCardDto,
   type MarketPropertyRefDto,
+  hydrateSavedCards,
+  useSavedListings,
+  writePendingAction,
 } from "@/application/market";
 import { Button, EmptyState } from "@/components/primitives";
 import {
@@ -38,6 +41,8 @@ import {
 } from "@/components/market";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
+
+import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 
 function toCardData(listing: BrowseListingCardDto): ListingCardData {
   return { ...listing, categoryIcon: null };
@@ -57,6 +62,21 @@ export default function MarketCategory() {
   const searchParams = useSearch();
   const [location, navigate] = useLocation();
   const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
+  /* سوق-34: الحفظ من البطاقة في شبكة القسم — الحالة المشتركة نفسها
+   * (المخزن) والترطيب من رد التصفح مباشرة. */
+  const savedListings = useSavedListings(session);
+  const [saveLogin, setSaveLogin] = useState(false);
+  const onSaveCard = useCallback(
+    (listing: { id: string }) => {
+      if (!session.authenticated) {
+        writePendingAction({ listingId: listing.id, action: "save" });
+        setSaveLogin(true);
+        return;
+      }
+      savedListings.toggleSave(listing.id);
+    },
+    [session.authenticated, savedListings],
+  );
   const categoryId = Number(slug);
   const isValidId = Number.isSafeInteger(categoryId) && categoryId > 0;
   const params = new URLSearchParams(searchParams);
@@ -154,6 +174,7 @@ export default function MarketCategory() {
     browseV2Listings(listingParams)
       .then(result => {
         setListings(result.items.map(toCardData));
+        hydrateSavedCards(result.items);
         setTotal(result.total);
         setNextCursor(result.nextCursor);
         setState("ready");
@@ -179,6 +200,7 @@ export default function MarketCategory() {
     browseV2Listings({ ...listingParams, cursor: nextCursor })
       .then(result => {
         setListings(current => [...current, ...result.items.map(toCardData)]);
+        hydrateSavedCards(result.items);
         setNextCursor(result.nextCursor);
         setMore("idle");
       })
@@ -384,19 +406,41 @@ export default function MarketCategory() {
               />
             )
           ) : (
-            <ListingGrid
-              listings={listings}
-              initialLoading={false}
-              hasMore={nextCursor !== null && more !== "error"}
-              moreLoading={more === "loading"}
-              moreError={more === "error"}
-              onOpenListing={onOpenListing}
-              onLoadMore={() => void onLoadMore()}
-            />
+            <>
+              {savedListings.saveError !== null ? (
+                <p className="market-save-error" role="alert">
+                  {savedListings.saveError}
+                </p>
+              ) : null}
+              <ListingGrid
+                listings={listings}
+                initialLoading={false}
+                hasMore={nextCursor !== null && more !== "error"}
+                moreLoading={more === "loading"}
+                moreError={more === "error"}
+                onOpenListing={onOpenListing}
+                onLoadMore={() => void onLoadMore()}
+                savedOf={listing => savedListings.isSaved(listing.id)}
+                onSave={onSaveCard}
+              />
+            </>
           )}
           {/* مساحة أسفل الشريط (قرار 21). */}
           <div className="market-tab-space" aria-hidden="true" />
         </>
+      ) : null}
+      {/* سوق-34: الزائر يضغط الحفظ في شبكة القسم — ورقة الدخول بعنوان
+       * الحفظ، وبعد الدخول يُنفَّذ الفعل المعلَّق بلا ضغطة ثانية. */}
+      {saveLogin ? (
+        <LoginSheet
+          open
+          onDismiss={() => setSaveLogin(false)}
+          action="save"
+          onSignIn={() => {
+            setSaveLogin(false);
+            signIn(location);
+          }}
+        />
       ) : null}
     </section>
   );

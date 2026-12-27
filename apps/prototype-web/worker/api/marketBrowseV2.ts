@@ -28,7 +28,7 @@
 import { authenticate } from "./auth.ts";
 import { nowMs } from "../clock.ts";
 import { enforceGuestReadLimit } from "../ratelimit.ts";
-import { sessionAwareCacheHeaders } from "./marketCache.ts";
+import { PRIVATE_NO_STORE_HEADERS } from "./marketCache.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import {
@@ -257,6 +257,9 @@ export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
     throw new HttpError(400, "bad_request", { field: "myCity" });
   }
   const filters = parseBrowseFilters(ctx);
+  /* سوق-49/سوق-34: الجلسة تُفحص مرة واحدة — هي ترويسة الرد الخاصة
+   * للمسجل وهي هوية العارض لحالة الحفظ في البطاقات. */
+  const viewer = await authenticate(ctx.env.DB, ctx.request);
   const query: BrowseListingsQuery = {
     filters,
     sort,
@@ -264,6 +267,7 @@ export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
     cursor: decodeCursor(ctx.url.searchParams.get("cursor")),
     limit,
     now: nowMs(),
+    viewerIdentityId: viewer === null ? null : viewer.identityId,
   };
   const result = await browseListings(db(ctx), query);
   return jsonResponse(
@@ -274,7 +278,7 @@ export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
       nextCursor: result.nextCursor === null ? null : encodeCursor(result.nextCursor),
     },
     200,
-    await sessionAwareCacheHeaders(ctx, LISTINGS_CACHE_HEADERS),
+    viewer === null ? LISTINGS_CACHE_HEADERS : PRIVATE_NO_STORE_HEADERS,
   );
 }
 
@@ -288,7 +292,10 @@ export async function browseV2Categories(ctx: RouteContext): Promise<Response> {
 /** GET /api/market/v2/home — بيت الرئيسية (M-01). */
 export async function browseV2Home(ctx: RouteContext): Promise<Response> {
   await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
-  const home = await browseHome(db(ctx), nowMs());
+  /* سوق-49/سوق-34: الجلسة مرة واحدة — ترويسة خاصة للمسجل وحالة حفظ
+   * «أحدث الإعلانات» في البطاقات نفسها. */
+  const viewer = await authenticate(ctx.env.DB, ctx.request);
+  const home = await browseHome(db(ctx), nowMs(), viewer === null ? null : viewer.identityId);
   return jsonResponse(
     {
       categories: home.categories,
@@ -298,6 +305,6 @@ export async function browseV2Home(ctx: RouteContext): Promise<Response> {
       latestNextCursor: home.latestNextCursor === null ? null : encodeCursor(home.latestNextCursor),
     },
     200,
-    await sessionAwareCacheHeaders(ctx, LISTINGS_CACHE_HEADERS),
+    viewer === null ? LISTINGS_CACHE_HEADERS : PRIVATE_NO_STORE_HEADERS,
   );
 }

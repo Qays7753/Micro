@@ -21,6 +21,8 @@ import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 import { t, tf } from "@/application/market/strings";
+import { hydrateSavedCards, useSavedListings, writePendingAction } from "@/application/market";
+import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import {
   browseV2Facets,
   browseV2Home,
@@ -57,6 +59,21 @@ const HOME_PAGE_SIZE = 20;
 export default function MarketHome() {
   const [location, navigate] = useLocation();
   const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
+  /* سوق-34: حالة الحفظ المشتركة — الزائر يرى ورقة الدخول والفعل يُعلَّق،
+   * والمسجل يبدّل فوراً بترطيب من رد الرئيسية نفسه (لا طلب لكل بطاقة). */
+  const savedListings = useSavedListings(session);
+  const [saveLogin, setSaveLogin] = useState(false);
+  const onSaveCard = useCallback(
+    (listing: { id: string }) => {
+      if (!session.authenticated) {
+        writePendingAction({ listingId: listing.id, action: "save" });
+        setSaveLogin(true);
+        return;
+      }
+      savedListings.toggleSave(listing.id);
+    },
+    [session.authenticated, savedListings],
+  );
   const [home, setHome] = useState<{
     categories: { id: number; nameFull: string; nameShort: string | null; icon: string | null }[];
     latest: ListingCardData[];
@@ -102,6 +119,7 @@ export default function MarketHome() {
           totalPublished: result.totalPublished,
           nextCursor: result.latestNextCursor,
         });
+        hydrateSavedCards(result.latest);
         setState("ready");
       })
       .catch(() => {
@@ -127,6 +145,7 @@ export default function MarketHome() {
                 nextCursor: result.nextCursor,
               },
         );
+        hydrateSavedCards(result.items);
         setMore("idle");
       })
       .catch(() => {
@@ -336,6 +355,11 @@ export default function MarketHome() {
               {t("mk.home.view_all")}
             </Button>
           </div>
+          {savedListings.saveError !== null ? (
+            <p className="market-save-error" role="alert">
+              {savedListings.saveError}
+            </p>
+          ) : null}
           <ListingGrid
             listings={home.latest}
             initialLoading={false}
@@ -344,6 +368,8 @@ export default function MarketHome() {
             moreError={more === "error"}
             onOpenListing={onOpenListing}
             onLoadMore={() => void onLoadMore()}
+            savedOf={listing => savedListings.isSaved(listing.id)}
+            onSave={onSaveCard}
           />
           {/* مساحة أسفل الشريط (قرار 21): آخر المحتوى لا يغطيه TabBar. */}
           <div className="market-tab-space" aria-hidden="true" />
@@ -410,6 +436,19 @@ export default function MarketHome() {
         signIn={signIn}
         navigate={navigate}
       />
+      {/* سوق-34: الزائر يضغط الحفظ في الشبكة — ورقة الدخول بعنوان الحفظ،
+       * وبعد الدخول يُنفَّذ الحفظ المعلَّق بلا ضغطة ثانية (المخزن المشترك). */}
+      {saveLogin ? (
+        <LoginSheet
+          open
+          onDismiss={() => setSaveLogin(false)}
+          action="save"
+          onSignIn={() => {
+            setSaveLogin(false);
+            signIn(location);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
