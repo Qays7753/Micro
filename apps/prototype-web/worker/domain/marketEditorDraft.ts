@@ -356,6 +356,47 @@ async function assertDraftRefs(db: Db, columns: Record<string, unknown>): Promis
   }
 }
 
+/** سوق-62 (أمر باقي السوق): تنظيف حقول النوع عند الحفظ بلا سؤال — دالة
+ * واحدة للإنشاء والتحديث: للخدمة تُفرَّغ حقول المنتج (الحالة، وصنع في
+ * الأردن، والوحدة، وأقل طلب، والمضاعف، والشرائح، والخيارات، والتوصيل)،
+ * وللمنتج «يخدم في» و«يبدأ من» — فالطلب المباشر بحقول لا تنطبق يحفظها
+ * فارغة، والقاعدة لا تحمل قيماً لا تظهر في صفحة الإعلان. */
+async function cleanKindInput(db: Db, input: ListingEditorInput): Promise<ListingEditorInput> {
+  /* معرّف صحيح موجب فقط — النصي أو الكسري أو السالب يُترك للتحقق الأصلي
+   * (400 بالحقل) ولا يصل الاستعلام أبداً. */
+  const categoryId =
+    typeof input.categoryId === "number" && Number.isSafeInteger(input.categoryId) && input.categoryId > 0
+      ? input.categoryId
+      : null;
+  if (categoryId === null) return input;
+  const row = await db
+    .prepare("SELECT kind FROM mk_category WHERE id = ?")
+    .bind(categoryId)
+    .first<{ kind: string | null }>();
+  const kind =
+    row?.kind === "product" || row?.kind === "service"
+      ? row.kind
+      : ((input.kind ?? null) as "product" | "service" | null);
+  if (kind !== "product" && kind !== "service") return input;
+  const next = { ...input };
+  if (kind === "service") {
+    next.condition = null;
+    next.madeInJordan = null;
+    next.unitId = null;
+    next.unitOther = null;
+    next.minQty = null;
+    next.multiplier = null;
+    next.tiers = [];
+    next.options = [];
+    next.deliveryMode = null;
+    next.deliverCityIds = null;
+  } else {
+    next.servesCityIds = null;
+    if (next.priceMode === "from") next.priceMode = null;
+  }
+  return next;
+}
+
 /** إنشاء المسودة — صف بحدود الدنيا ثم حفظ الحقول الموجودة. */
 export async function createListingDraft(
   db: Db,
@@ -368,6 +409,9 @@ export async function createListingDraft(
   /* سوق-11: الأبناء منظفون ومتحققون والمراجع موجودة **قبل أي كتابة** كما
    * يشترط الأمر — وإلا 400 بالحقل نفسه لا 500 من قيود القاعدة، ولا يُترك
    * صف مسودة يتيماً خلف رفض. */
+  /* سوق-62: التنظيف قبل تجميع الأعمدة والأبناء — القيم التي لا تنطبق
+   * تُكتب فارغة فلا تبقى قيماً قديمة في القاعدة ولا في صفحة الإعلان. */
+  input = await cleanKindInput(db, input);
   const children = pruneChildrenInput(input);
   const columns = contentColumnsOf(input);
   /* قيم الخصائص تُفحص هي أيضاً قبل أي كتابة — للأعمدة وحدها، فهي في
@@ -406,6 +450,8 @@ export async function updateListingDraft(
 ): Promise<void> {
   assertNotAdminSuspended(row);
   const isSnapshotSave = (SNAPSHOT_SAVE_STATUSES as readonly string[]).includes(row.status);
+  /* سوق-62: التنظيف أول شيء — دالة التنظيف الواحدة نفسها. */
+  input = await cleanKindInput(db, input);
   /* سوق-11: الأبناء منظفون ومتحققون (الفارغة تُحذف والأرقام تُحوّل
    * وتُتحقق) قبل أي كتابة حية أو لقطة، والمراجع موجودة وإلا 400 بالحقل. */
   const children = pruneChildrenInput(input);
