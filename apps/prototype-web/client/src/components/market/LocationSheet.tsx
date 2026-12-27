@@ -297,6 +297,7 @@ export function LocationSheet({
             mode={mode}
             query={query}
             results={searchResults}
+            working={working}
             onCityHit={city => {
               if (mode === "picker") openCity(city);
               else if (mode === "cities") {
@@ -315,7 +316,13 @@ export function LocationSheet({
           <LocationSheetCityPage
             mode={mode}
             city={pageCity}
-            whole={working.cityIds.includes(pageCity.id)}
+            /* سوق-45: «كل {المدينة}» مختارة فقط إن كانت المدينة في
+             * القائمة ولم تُفتح منطقة منها (toggleArea يُبقي cityIds —
+             * ملاحظة 26/12 — فالحالة تُحسم بالعرض لا بالبيان). */
+            whole={
+              working.cityIds.includes(pageCity.id) &&
+              !pageCity.areas.some(area => working.areaIds.includes(area.id))
+            }
             topAreas={topAreas}
             shownAreas={shownAreas}
             zeroAreasCount={zeroAreasCount}

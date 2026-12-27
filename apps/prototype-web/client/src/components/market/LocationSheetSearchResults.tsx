@@ -12,7 +12,13 @@
 import { t } from "@/application/market/strings";
 import type { MarketCityDto } from "@/application/market";
 import { HighlightedName } from "./LocationSheetRows";
-import type { AreaRowItem, LocationPick, LocationSheetMode } from "./locationSheetTypes";
+import { MARKET_ICONS } from "./marketIcons";
+import type {
+  AreaRowItem,
+  LocationFilterSelection,
+  LocationPick,
+  LocationSheetMode,
+} from "./locationSheetTypes";
 
 export interface LocationSearchResults {
   cityHits: MarketCityDto[];
@@ -23,6 +29,8 @@ interface SearchResultsProps {
   mode: LocationSheetMode;
   query: string;
   results: LocationSearchResults;
+  /** سوق-45: حالة الاختيار تظهر في نتائج البحث داخل الورقة. */
+  working: LocationFilterSelection;
   onCityHit: (city: MarketCityDto) => void;
   onAreaHit: (hit: AreaRowItem) => void;
   onPick: ((pick: LocationPick) => void) | undefined;
@@ -32,27 +40,46 @@ export function LocationSheetSearchResults({
   mode,
   query,
   results,
+  working,
   onCityHit,
   onAreaHit,
   onPick,
 }: SearchResultsProps) {
   const hasResults = results.cityHits.length > 0 || results.areaHits.length > 0;
+  /* سوق-45: في وضع filter تظهر حالة الاختيار على الصفوف — المدينة مختارة
+   * فقط إن لم تُفتح منطقة منها (قاعدة «كل المدينة» نفسها). */
+  const showBoxes = mode === "filter";
+  const boxFor = (checked: boolean) =>
+    showBoxes ? (
+      <span
+        className={
+          checked ? "market-filter-row__box market-filter-row__box--checked" : "market-filter-row__box"
+        }
+        aria-hidden="true"
+      >
+        {checked ? <MARKET_ICONS.check size={16} strokeWidth={2} /> : null}
+      </span>
+    ) : null;
   return (
     <div className="market-loc-list" data-testid="market-loc-search-results">
-      {results.cityHits.map(city => (
-        <button
-          key={`sc-${city.id}`}
-          type="button"
-          className="market-loc-flat"
-          data-testid={`market-loc-flat-city-${city.id}`}
-          onClick={() => onCityHit(city)}
-        >
-          <span className="market-filter-row__label">
-            <HighlightedName name={city.nameAr} query={query} />
-          </span>
-          <span className="market-loc-flat__city">{` · ${t("mk.loc.city_label")}`}</span>
-        </button>
-      ))}
+      {results.cityHits.map(city => {
+        const cityAreasSelected = working.areaIds.some(id => city.areas.some(area => area.id === id));
+        return (
+          <button
+            key={`sc-${city.id}`}
+            type="button"
+            className="market-loc-flat"
+            data-testid={`market-loc-flat-city-${city.id}`}
+            onClick={() => onCityHit(city)}
+          >
+            {boxFor(working.cityIds.includes(city.id) && !cityAreasSelected)}
+            <span className="market-filter-row__label">
+              <HighlightedName name={city.nameAr} query={query} />
+            </span>
+            <span className="market-loc-flat__city">{` · ${t("mk.loc.city_label")}`}</span>
+          </button>
+        );
+      })}
       {results.areaHits.map(hit => (
         <button
           key={`sa-${hit.areaId}`}
@@ -67,6 +94,7 @@ export function LocationSheetSearchResults({
             onAreaHit(hit);
           }}
         >
+          {boxFor(working.areaIds.includes(hit.areaId))}
           <span className="market-filter-row__label">
             <HighlightedName name={hit.areaName} query={query} />
           </span>

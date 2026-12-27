@@ -60,6 +60,8 @@ export function LocationSheetCityPage({
         <button type="button" className="market-loc-back" aria-label={t("mk.nav.back")} onClick={onBack}>
           <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
         </button>
+        {/* سوق-45: رأس الصفحة اسم المدينة نفسها. */}
+        <span className="market-loc-page-head__title">{city.nameAr}</span>
       </div>
       {/* «كل {المدينة}»: filter يلغي مناطقها المختارة؛ picker يختار المدينة
        * بلا منطقة (المنطقة اختيارية لـ«منطقتي» — MK-13). */}
