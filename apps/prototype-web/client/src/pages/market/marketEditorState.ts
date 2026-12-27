@@ -190,9 +190,19 @@ export function useMarketEditorState(listingId: string | null) {
             /* سوق-67: الكميات بلا أصفار كسر زائدة في حقول المحرر. */
             minQty: formatMarketQuantity(listing.minQty) ?? listing.minQty,
             multiplier: formatMarketQuantity(listing.multiplier) ?? listing.multiplier,
-            tiers: listing.tiers,
+            /* سوق-67: كميات الشرائح والخيارات بلا أصفار كسر زائدة كذلك. */
+            tiers: (listing.tiers ?? []).map(tier => ({
+              ...tier,
+              fromQty: formatMarketQuantity(tier.fromQty) ?? tier.fromQty,
+            })),
             availability: listing.availability,
-            options: listing.options,
+            options: (listing.options ?? []).map(option => ({
+              ...option,
+              minQty:
+                option.minQty === null || option.minQty === undefined
+                  ? option.minQty
+                  : (formatMarketQuantity(option.minQty) ?? option.minQty),
+            })),
             cityId: listing.cityId,
             areaId: listing.areaId,
             deliveryMode: listing.deliveryMode,
