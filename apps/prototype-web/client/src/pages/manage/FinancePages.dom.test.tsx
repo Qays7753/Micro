@@ -206,7 +206,10 @@ describe("M5.4 — P-30 المالية", () => {
       screen.getByText(MANAGE_STRINGS_AR["r.unexplained_less"].replace("{amount}", "-5.000 د")),
     ).toBeTruthy();
     /* الأعلى مبيعاً: «{product}: {amount} ({qty} {unit})». */
-    expect(screen.getByText("منسف: 150 د (10 صينية)")).toBeTruthy();
+    /* ق6 (القرار 15، 27/12/2026): ثلاث منازل دائماً — jodDashboardAmount. */
+    expect(
+      screen.getByText("منسف: 150.000 د (10 صينية)" /* ق6 (القرار 15): ثلاث منازل دائماً. */),
+    ).toBeTruthy();
     /* النسبة: {x} منزلة وحدة وبلا «د». */
     expect(
       screen.getByText(MANAGE_STRINGS_AR["c.ratio"].replace("{x}", "3.1").replace("{w}", "10 د")),

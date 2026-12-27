@@ -76,24 +76,23 @@ export function jodSignedAmountText(fils: number): string {
  * متبقي الخط…) تصل من موديول القراءة **فلسًا خامًا** (الأرقام المجمعات §8
  * وحدها تحمل نصوصها الجاهزة). تنسيق R-20/R-22 عرضٌ لا حساب: القيمة من
  * الخادم والصيغة من القاعدة — وهذا عمل طبقة العرض المعتمدة (§14.2
- * «التنسيق: منسّق واحد» + IMPACT §12). المنطق يعكس wholeText الخادم
- * بايت-بايت: الصحيح بلا كسور والكسري بثلاث منازل، ولاحقة «د» بإدراج
- * المستهلك (الجمل قد تحذفها والحقول تعرضها لاحقة ثابتة).
+ * «التنسيق: منسّق واحد» + IMPACT §12).
+ * ق6 (أمر المالك 27/12/2026 — القرار 15): الصيغة واحدة — ثلاث منازل
+ * دائماً كما jodTextFromFils الخادم — فلا «316 د» و«280.500 د» في سطر
+ * واحد، ولاحقة «د» بإدراج المستهلك (الجمل قد تحذفها والحقول تعرضها
+ * لاحقة ثابتة). R-20 مؤرخة عليها في المواصفة.
  */
 
-/** نص المبلغ بصيغة اللوحة و«مشروعي الآن» (R-20/G-24 + R-22 «د»): «1,250 د»
- *  أو «1,250.500 د» — والسالب بإشارة أمام المقدار «-1,250 د» (أسابيع
- *  الخسارة في أشرطة الربح) — مطابق بايت-بايت لـtextDashboard الخادم
- *  في الحالتين (wholeText/jodTextFromFils يعالجان الإشارة). */
+/** نص المبلغ بصيغة اللوحة و«مشروعي الآن» (R-20/G-24 + R-22 «د»):
+ * «1,250.000 د» دائماً — والسالب بإشارة أمام المقدار «-1,250.000 د»
+ * (أسابيع الخسارة في أشرطة الربح) — مطابق بايت-بايت لـtextDashboard
+ * الخادم (jodTextFromFils يعالج الإشارة). */
 export function jodDashboardAmount(fils: number): string {
   if (!Number.isSafeInteger(fils)) return "";
   const sign = fils < 0 ? "-" : "";
   const absolute = fils < 0 ? -fils : fils;
   const whole = floorRatio(absolute, MANAGE_FILS_PER_JOD) ?? 0;
   const fraction = absolute % MANAGE_FILS_PER_JOD;
-  const amount =
-    fraction === 0
-      ? groupThousands(String(whole))
-      : `${groupThousands(String(whole))}.${String(fraction).padStart(3, "0")}`;
+  const amount = `${groupThousands(String(whole))}.${String(fraction).padStart(3, "0")}`;
   return `${sign}${amount} ${t("l.currency")}`;
 }

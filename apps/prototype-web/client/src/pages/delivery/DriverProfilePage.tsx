@@ -13,6 +13,7 @@ import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { DELIVERY_GOVERNORATES, shareDriverProfile } from "@/application/delivery";
+import { deliveryMoneyText } from "@/components/delivery/Money";
 import { minorToDinars } from "./DriverApplicationPage";
 import {
   fetchDeliveryDriverState,
@@ -266,7 +267,8 @@ export function DriverProfilePage() {
           {prices.map(price => (
             <li key={price.id} data-testid="d13-price-row">
               {tf("route.pair", { من: price.fromGovernorate, إلى: price.toGovernorate })} —{" "}
-              {minorToDinars(price.priceMinor)}
+              {/* ق6 (27/12/2026): أسعار السائق بالمنازل الثلاث نفسها ومع «د». */}
+              {deliveryMoneyText(price.priceMinor, "detailed")}
             </li>
           ))}
         </ul>

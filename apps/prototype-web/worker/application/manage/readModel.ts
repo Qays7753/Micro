@@ -35,11 +35,7 @@ import {
   type PerTenRatio,
   type PeriodRange,
 } from "../../../../../src/domain/manage/figures/index.js";
-import {
-  jodTextFromFils,
-  mulFilsByQuantityMilli,
-  FILS_PER_JOD,
-} from "../../../../../src/domain/manage/money/index.js";
+import { jodTextFromFils, mulFilsByQuantityMilli } from "../../../../../src/domain/manage/money/index.js";
 /* F3 (§14.2): قيم القواعد R-3/R-7 من ملف الإعدادات الوحيد لمجال مانج. */
 import {
   MANAGE_OVERDUE_RECEIVABLE_DAYS,
@@ -66,29 +62,14 @@ export type Figure = MoneyFigure | UnknownFigure;
 /** «د» — R-22's currency symbol, part of every formatted amount. */
 const CURRENCY = "\u062f";
 
-function wholeText(fils: number): string {
-  const sign = fils < 0 ? "-" : "";
-  const absolute = Math.abs(fils);
-  const whole = Math.floor(absolute / FILS_PER_JOD);
-  const groups: string[] = [];
-  let remaining = String(whole);
-  while (remaining.length > 3) {
-    groups.unshift(remaining.slice(-3));
-    remaining = remaining.slice(0, -3);
-  }
-  groups.unshift(remaining);
-  return `${sign}${groups.join(",")}`;
-}
-
-/** T54: report always 3 decimals; dashboard whole-or-3 (R-20).
+/** T54: three decimals everywhere — report and dashboard alike.
  * F5 (قرار المالك AQ-1): صار يُصدَّر ليقرأه صفّ الطلب (saleRows — نصا
- * «المدفوع…» بالصيغتين) — موديول القراءة الواحد يبقى المنسّق الوحيد (§14.2). */
+ * «المدفوع…» بالصيغتين) — موديول القراءة الواحد يبقى المنسّق الوحيد (§14.2).
+ * ق6 (أمر المالك 27/12/2026 — القرار 15): الصيغتان واحدة — ثلاث منازل
+ * دائماً — فلا يظهر «316 د» و«280.500 د» في سطر واحد؛ R-20 مؤرخة عليها. */
 export function moneyFigure(fils: number): MoneyFigure {
-  return {
-    fils,
-    text: `${jodTextFromFils(fils)} ${CURRENCY}`,
-    textDashboard: `${fils % FILS_PER_JOD === 0 ? wholeText(fils) : jodTextFromFils(fils)} ${CURRENCY}`,
-  };
+  const text = `${jodTextFromFils(fils)} ${CURRENCY}`;
+  return { fils, text, textDashboard: text };
 }
 
 function unknown(): UnknownFigure {

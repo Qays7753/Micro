@@ -441,7 +441,8 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
       screen.getByText(
         filled("s.overdue_receivable", {
           name: "أم خالد",
-          amount: "18 د",
+          /* ق6 (القرار 15، 27/12/2026): ثلاث منازل دائماً — jodDashboardAmount. */
+          amount: "18.000 د",
           age: MANAGE_STRINGS_AR["l.age_week2"],
         }),
       ),
