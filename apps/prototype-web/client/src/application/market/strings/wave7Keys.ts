@@ -28,7 +28,7 @@ export const MK_WAVE7_STRING_KEYS = [
   "mk.adm.cat_stop", // «أوقف» — سوق-23
   "mk.adm.cat_activate", // «فعّل» — سوق-23
   "mk.adm.cat_in_use", // «لا يوقف قسم عليه إعلانات ظاهرة ({N}).» — سوق-23
-  "mk.s.vendor_listings", // «إعلانات {الاسم}» — سوق-30 (نقلت من keys.ts بمراجعة PR #477)
+  "mk.s.vendor_listings", // «إعلانات {الاسم}» — سوق-30 (نقلت من keys.ts بمراجعة المالك (PR 477))
   "mk.d.stats_days7", // «7 أيام» — سوق-33
   "mk.d.stats_days30", // «30 يوماً» — سوق-33
   "mk.d.stats_range", // «المدى» — سوق-33
