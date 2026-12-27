@@ -278,7 +278,7 @@ describe("Profile manage-online section (M3): truthful states", () => {
     serviceMocks.fetchManageOnlineState.mockRejectedValue(new Error("network"));
     renderProfile();
     expect(
-      await screen.findByText(/تعذر قراءة حالة ربط Manage الآن — بيانات مشروعك المحلية سليمة/),
+      await screen.findByText(/تعذر قراءة حالة ربط Manage الآن — أعد المحاولة؛ لم يتغير شيء/),
     ).toBeDefined();
     expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeDefined();
   });
