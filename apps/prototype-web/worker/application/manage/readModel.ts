@@ -194,6 +194,70 @@ interface Snapshot {
   firstDate: string;
   /** M5.8 (C-02/C-03): آخر صندوق استُخدم — نوعه، أو null قبل أي استخدام. */
   lastBoxKind: "cash" | "account" | null;
+  /** M-21 (أمر المالك 27/12/2026): فهارس بمرور واحد بعد اللقطة — تخدم
+   * الاستعلامات الفردية (صندوق/سطر/بيع) التي كانت تفحص كل القيود لكل
+   * طلب؛ بلا أي تغيير في قاعدة حساب. */
+  indexes: SnapshotIndexes;
+}
+
+/** M-21: فهارس اللقطة — تُبنى بمرور واحد (لا حلقات داخل حلقات):
+ *  - مجموع كل (حساب + مرجع) — يخدم boxBalanceFils وlineOutstandingFils
+ *    ومجموعات PRE/REV للطلب الواحد.
+ *  - تاريخ التسليم (أول Q5 تسليم فعّال بترتيب الصفوف — كfind تماماً)
+ *    والمرتجع النشط وتكلفة التوصيل لكل بيع.
+ *  - بنود كل بيع بترتيبها. */
+interface SnapshotIndexes {
+  accountRefSum: Map<string, number>;
+  deliveredOn: Map<string, string>;
+  activeReturnSaleIds: Set<string>;
+  saleDeliveryCost: Map<string, number>;
+  saleLinesBySale: Map<string, SaleLineRow[]>;
+}
+
+function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]): SnapshotIndexes {
+  const accountRefSum = new Map<string, number>();
+  const deliveredOn = new Map<string, string>();
+  const activeReturnSaleIds = new Set<string>();
+  const saleDeliveryCost = new Map<string, number>();
+  for (const p of postings) {
+    const delta = Number(p.delta_minor);
+    if (p.ref_id !== null) {
+      const key = `${p.account}|${p.ref_id}`;
+      accountRefSum.set(key, (accountRefSum.get(key) ?? 0) + delta);
+    }
+    /* تاريخ التسليم: أول قيد فعّال مطابق بترتيب الصفوف — كما كان find. */
+    if (
+      p.is_active &&
+      p.entry_type === "Q5" &&
+      p.account === "REV" &&
+      p.ref_id !== null &&
+      p.rev_kind === "delivery" &&
+      !deliveredOn.has(p.ref_id)
+    ) {
+      deliveredOn.set(p.ref_id, p.effective_on);
+    }
+    if (p.is_active && p.entry_type === "Q16" && p.account === "REV" && p.ref_id !== null) {
+      activeReturnSaleIds.add(p.ref_id);
+    }
+    if (
+      p.is_active &&
+      p.entry_type !== "Q20" &&
+      p.operation_kind === "OP-SALE-DELIVERY-COST" &&
+      p.operation_sale_id !== null &&
+      p.account === "EXP" &&
+      p.category === "sale_delivery"
+    ) {
+      const saleId = p.operation_sale_id;
+      saleDeliveryCost.set(saleId, (saleDeliveryCost.get(saleId) ?? 0) + delta);
+    }
+  }
+  const saleLinesBySale = new Map<string, SaleLineRow[]>();
+  for (const line of saleLines) {
+    const bucket = saleLinesBySale.get(line.sale_id);
+    if (bucket === undefined) saleLinesBySale.set(line.sale_id, [line]);
+    else bucket.push(line);
+  }
+  return { accountRefSum, deliveredOn, activeReturnSaleIds, saleDeliveryCost, saleLinesBySale };
 }
 
 async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
@@ -282,6 +346,8 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
     hasNonSetupOperation: nonSetup.length > 0,
     firstDate: dates[0] ?? today,
     lastBoxKind: lastBox[0] === undefined ? null : lastBox[0].kind === "account" ? "account" : "cash",
+    /* M-21: الفهارس بمرور واحد — لا قاعدة حساب واحدة تتغير. */
+    indexes: buildSnapshotIndexes(postings, saleLines),
   };
 }
 
@@ -310,36 +376,25 @@ function sumWhere(
 }
 
 function boxBalanceFils(s: Snapshot, boxId: string): number {
-  return s.postings
-    .filter(p => p.account === "BOX" && p.ref_id === boxId)
-    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+  /* M-21: فهرس (حساب + مرجع) — كان فحص كل القيود لكل صندوق. */
+  return s.indexes.accountRefSum.get(`BOX|${boxId}`) ?? 0;
 }
 
 function lineOutstandingFils(s: Snapshot, lineId: string, direction: "to_me" | "by_me"): number {
+  /* M-21: الفهرس نفسه — كان فحص كل القيود لكل سطر. */
   const account = direction === "to_me" ? "AR" : "AP";
-  return s.postings
-    .filter(p => p.account === account && p.ref_id === lineId)
-    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+  return s.indexes.accountRefSum.get(`${account}|${lineId}`) ?? 0;
 }
 
 /** The sale's delivered_on: the effective date of its active Q5 (§3.4). */
 function deliveredOn(s: Snapshot, saleId: string): string | null {
-  const delivery = s.postings.find(
-    p =>
-      p.is_active &&
-      p.entry_type === "Q5" &&
-      p.account === "REV" &&
-      p.ref_id === saleId &&
-      p.rev_kind === "delivery",
-  );
-  return delivery === undefined ? null : delivery.effective_on;
+  /* M-21: فهرس أول قيد فعّال بترتيب الصفوف — كما كان find تماماً. */
+  return s.indexes.deliveredOn.get(saleId) ?? null;
 }
 
 /** The sale's active Q16 (return) — excludes it from top sellers (§8). */
 function hasActiveReturn(s: Snapshot, saleId: string): boolean {
-  return s.postings.some(
-    p => p.is_active && p.entry_type === "Q16" && p.account === "REV" && p.ref_id === saleId,
-  );
+  return s.indexes.activeReturnSaleIds.has(saleId);
 }
 
 /** Σ EXP[sale_delivery] linked to the sale (the §8 expected-profit term).
@@ -348,17 +403,8 @@ function hasActiveReturn(s: Snapshot, saleId: string): boolean {
  * تبقى محسوبة في الربح المتوقع. دالة طلب واحد — ليست من مجاميع
  * التقارير. */
 function saleDeliveryCostFils(s: Snapshot, saleId: string): number {
-  return s.postings
-    .filter(
-      p =>
-        p.is_active &&
-        p.entry_type !== "Q20" &&
-        p.operation_kind === "OP-SALE-DELIVERY-COST" &&
-        p.operation_sale_id === saleId &&
-        p.account === "EXP" &&
-        p.category === "sale_delivery",
-    )
-    .reduce((sum, p) => sum + Number(p.delta_minor), 0);
+  /* M-21: فهرس تكلفة التوصيل لكل بيع — كان فحص كل القيود لكل طلب. */
+  return s.indexes.saleDeliveryCost.get(saleId) ?? 0;
 }
 
 /** §6 sale status, derived from the ledger state. */
@@ -514,7 +560,7 @@ function topProductEntries(s: Snapshot, range: PeriodRange): TopSellerEntry[] {
     const delivered = deliveredOn(s, sale.id);
     if (delivered === null || delivered < range.from || delivered > range.to) continue;
     if (hasActiveReturn(s, sale.id)) continue;
-    for (const line of s.saleLines.filter(l => l.sale_id === sale.id && l.product_id !== null)) {
+    for (const line of (s.indexes.saleLinesBySale.get(sale.id) ?? []).filter(l => l.product_id !== null)) {
       const value =
         line.unit_price_minor === null
           ? 0
@@ -576,31 +622,38 @@ function salesListRows(
   today: string,
   lineFigures: Array<{ line: LineRow; outstanding: number }>,
 ): ManageFiguresResponse["salesList"] {
+  /* M-21 (أمر المالك 27/12/2026): متبقي كل طلب وسطوره من فهارس بمرور
+   * واحد — كان كل طلب يعيد فحص كل السطور وكل القيود؛ بلا تغيير قاعدة. */
+  const remainderOutstandingBySale = new Map<string, number>();
+  for (const l of lineFigures) {
+    /* سطور بلا طلب (السوابق) ليست sale_remainder أصلاً — وبلا طلب لا
+     * مفتاح: كما كان المقارنة بsale.id لا تطابقها أبداً. */
+    if (l.line.kind !== "sale_remainder" || l.line.sale_id === null) continue;
+    const key = l.line.sale_id;
+    remainderOutstandingBySale.set(
+      key,
+      (remainderOutstandingBySale.get(key) ?? 0) + Math.max(l.outstanding, 0),
+    );
+  }
   return s.sales.map(sale => {
     const delivered = deliveredOn(s, sale.id);
     /* #2 (المرحلة 2-ب): المتبقي = مجموع متبقي كل سطور sale_remainder
      * للطلب — بعد التراجع وإعادة التسليم عدة سطور (سطر لكل تسليم) وسطر
      * التسليم الملغى صفر بمقلوبه؛ كان إيجاد أول سطر وحده يخفي باقي
      * السطور فيظهر الطلب «مدفوعاً» وله دين حي. */
-    const remainderOutstanding = lineFigures
-      .filter(l => l.line.sale_id === sale.id && l.line.kind === "sale_remainder")
-      .reduce((sum, l) => sum + Math.max(l.outstanding, 0), 0);
-    const prepay = Math.max(
-      s.postings
-        .filter(p => p.account === "PRE" && p.ref_id === sale.id)
-        .reduce((sum, p) => sum + Number(p.delta_minor), 0),
-      0,
-    );
+    const remainderOutstanding = remainderOutstandingBySale.get(sale.id) ?? 0;
+    const prepay = Math.max(s.indexes.accountRefSum.get(`PRE|${sale.id}`) ?? 0, 0);
     const finalPrice = sale.final_price_minor === null ? null : Number(sale.final_price_minor);
-    const netSaleRevenue = s.postings
-      .filter(p => p.account === "REV" && p.ref_id === sale.id)
-      .reduce((sum, p) => sum + Number(p.delta_minor), 0);
-    const lines = s.saleLines
-      .filter(l => l.sale_id === sale.id)
-      .map(l => ({ quantityMilli: l.quantity_milli, unitCostFils: l.unit_cost_minor }));
-    const lineTitles = s.saleLines
-      .filter(l => l.sale_id === sale.id)
-      .map(l => ({ description: String(l.description), quantityMilli: Number(l.quantity_milli) }));
+    const netSaleRevenue = s.indexes.accountRefSum.get(`REV|${sale.id}`) ?? 0;
+    const saleLineRowsOf = s.indexes.saleLinesBySale.get(sale.id) ?? [];
+    const lines = saleLineRowsOf.map(l => ({
+      quantityMilli: l.quantity_milli,
+      unitCostFils: l.unit_cost_minor,
+    }));
+    const lineTitles = saleLineRowsOf.map(l => ({
+      description: String(l.description),
+      quantityMilli: Number(l.quantity_milli),
+    }));
     const expected = expectedProfitFils(
       finalPrice,
       lines,
