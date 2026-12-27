@@ -146,6 +146,9 @@ beforeAll(async () => {
     ["market.view_count_window_days", "30"],
     ["market.similar_limit", "10"],
     ["market.active_listings_limit", "50"],
+    /* سوق-74 (أمر phase4-final): حدّا الثقة — القاعدة تقرأهما من الإعدادات. */
+    ["market.trust.accepted_listings", "3"],
+    ["market.trust.no_proven_report_days", "90"],
   ] as const) {
     await db.prepare("INSERT INTO mk_settings (key, value) VALUES (?, ?)").bind(key, value).run();
   }
@@ -1053,6 +1056,46 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     expect(demoted.trustLevel).toBe("new");
     expect(demoted.promoted).toBe(false);
   });
+
+  it("سوق-74: حدّا الثقة من mk_settings — تغيير المقبولات إلى 2 يرقّي عند إعلانين", async () => {
+    const db = await rawDb(worker);
+    /* مورد جديد بإعلانين مقبولين فقط — الحد المسجل 3 فلا ترقية. */
+    const trustSession = await signInAs(worker, { sub: "w5-trust74", email: "w5-trust74@example.test" });
+    void trustSession;
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) " +
+          "SELECT 'vnd_w5_74', id, 'مورد حد الثقة', 'shop', 't1', 'none', 'new', 1, 1 FROM network_identity WHERE email = 'w5-trust74@example.test'",
+      )
+      .run();
+    for (const id of ["lst_w5_74a", "lst_w5_74b"]) {
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, updated_at, created_at) " +
+            `VALUES (?, 'vnd_w5_74', 'إعلان ثقة ${id}', 'إعلان ثقة ${id}', 1, 'published', 'fixed', '0.900', 'حبة', ${NOW}, 1, 1)`,
+        )
+        .bind(id)
+        .run();
+    }
+    const before = await recomputeTrust(db, "vnd_w5_74", NOW);
+    expect(before.trustLevel).toBe("new");
+    /* سوق-74: الحد يُقرأ من الإعدادات — تغييره إلى 2 يرقّي المورد نفسه
+     * عند إعلانيه المقبولين. */
+    await db
+      .prepare("UPDATE mk_settings SET value = '2'::jsonb WHERE key = 'market.trust.accepted_listings'")
+      .run();
+    const after = await recomputeTrust(db, "vnd_w5_74", NOW);
+    expect(after.trustLevel).toBe("trusted");
+    expect(after.promoted).toBe(true);
+    /* إعادة الحد إلى 3: القاعدة تُعاد حسابها — المورد يرجع جديداً (لا بلاغ
+     * هنا، إعادة حساب صادقة للقاعدة الحالية). */
+    await db
+      .prepare("UPDATE mk_settings SET value = '3'::jsonb WHERE key = 'market.trust.accepted_listings'")
+      .run();
+    const restored = await recomputeTrust(db, "vnd_w5_74", NOW);
+    expect(restored.trustLevel).toBe("new");
+  });
+
 
   it("إحصاءات المالك 7/30 قائمة من الموجة 3 عبر عرض المالك", async () => {
     const response = await apiGet(worker, vendorCookie, "/api/market/v2/listing/lst_w5_pub/owner");
