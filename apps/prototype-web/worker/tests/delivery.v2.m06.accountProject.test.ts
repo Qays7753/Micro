@@ -73,6 +73,42 @@ describe("M-06 — المشروع الواحد: مانج والتوصيل وال
     expect(projects[0]!.id).toBe(createdId);
   });
 
+  it("مراجعة PR #479 (الخطأ 4): توصيل أولاً باسم ثم مانج باسم آخر — الاسم واحد في الجدولين (المصدر network_project.name)", async () => {
+    const owner = await signInAs(worker, { sub: "m06-r479name", email: "m06-r479name@example.test" });
+    const created = await apiPost(worker, owner.cookieHeader, "/api/delivery-v2/projects", {
+      name: "اسم التوصيل الموحد",
+    });
+    expect(created.status).toBe(201);
+    const createdId = ((await created.json()) as { project: { id: string } }).project.id;
+
+    /* إعداد مانج باسم مختلف — الوصل يوحّد الاسم على المصدر network_project.name
+     * (الاسم فقط، بلا أي مبلغ) فلا يبقى اسمان لحساب واحد. */
+    const setup = await apiPost(worker, owner.cookieHeader, "/api/manage-v2/setup", {
+      requestId: "r479-4-name",
+      projectName: "اسم مانج المختلف",
+      boxes: [{ kind: "cash", opening: { openingFils: 0 } }],
+    });
+    expect(setup.status).toBe(200);
+
+    const db = await rawDb(worker);
+    const rows = await db
+      .prepare(
+        "SELECT (SELECT name FROM network_project WHERE id = ?) AS unified_name, " +
+          "(SELECT p.name FROM project p JOIN network_project np ON np.manage_project_id = p.id WHERE np.id = ?) AS manage_name",
+      )
+      .bind(createdId, createdId)
+      .first<{ unified_name: string; manage_name: string }>();
+    expect(rows?.unified_name).toBe("اسم التوصيل الموحد");
+    expect(rows?.manage_name).toBe("اسم التوصيل الموحد");
+
+    const session = (await (
+      await apiGet(worker, owner.cookieHeader, "/api/auth/session")
+    ).json()) as SessionProject;
+    expect(session.project?.id).toBe(createdId);
+    expect(session.project?.name).toBe("اسم التوصيل الموحد");
+    expect(session.project?.manageReady).toBe(true);
+  });
+
   it("طلبا إنشاء متزامنان لا ينتجان مشروعين", async () => {
     const owner = await signInAs(worker, { sub: "m06-race", email: "m06-race@example.test" });
     const [a, b] = await Promise.all([

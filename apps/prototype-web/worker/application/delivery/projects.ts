@@ -89,7 +89,11 @@ function projectOfRow(row: Record<string, unknown>, ownerIdentityId: string): Un
   };
 }
 
-/** وصل الموجود بمانج إن لم يُوصل بعد — الهوية والاسم حصراً (قرار 14). */
+/** وصل الموجود بمانج إن لم يُوصل بعد — الهوية والاسم حصراً (قرار 14).
+ * مراجعة الكود على PR #479 (27/12/2026 — الخطأ 4): المصدر
+ * network_project.name — عند الربط يوحَّد project.name عليه (الاسم فقط،
+ * بلا أي مبلغ) فلا يبقى اسمان لحساب واحد؛ الترحيل 0046 يفعلها نفسها
+ * للموجود قبل الدمج (لم يُطبَّق على الإنتاج). */
 async function linkManageProject(
   db: Db,
   row: Record<string, unknown>,
@@ -105,6 +109,10 @@ async function linkManageProject(
     await db
       .prepare("UPDATE network_project SET manage_project_id = ? WHERE id = ? AND manage_project_id IS NULL")
       .bind(rowString(manageRow, "id"), rowString(row, "id"))
+      .run();
+    await db
+      .prepare("UPDATE project SET name = ? WHERE id = ? AND name <> ?")
+      .bind(rowString(row, "name"), rowString(manageRow, "id"), rowString(row, "name"))
       .run();
   } catch {
     /* سباق متزامن وصلها قبله — الحقيقة تُقرأ أدناه بلا افتراض. */
