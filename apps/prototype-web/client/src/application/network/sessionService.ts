@@ -7,6 +7,7 @@
  */
 
 import { ApiError, apiFetch } from "./apiClient";
+import { inAppBrowserUserAgent, openInBrowserLinkFor, showOpenInBrowserNotice } from "./inAppBrowser.ts";
 
 /** عضوية Workspace كما يحسبها الخادم (EX-D19) — عرض فقط، لا فرض صلاحيات من العميل. */
 export interface NetworkWorkspace {
@@ -206,8 +207,17 @@ export async function createWorkspace(displayName: string): Promise<NetworkWorks
 /**
  * بدء الدخول: توجيه المتصفح (لا fetch — الكوكي والمعالجة عند الخادم) إلى
  * مسار الدخول مع وجهة رجوع داخلية آمنة يتحقق منها الخادم.
+ * د1 (أمر 27/12/2026): متصفحات التطبيقات الداخلية (واتساب، إنستغرام،
+ * فيسبوك — FBAN/FBAV/Instagram/WhatsApp في وكيل المستخدم) لا تُنقل إلى
+ * Google؛ تظهر حالة «افتح في المتصفح» مع نسخ رابط الصفحة الحالية (أصل
+ * الموقع والمسار فقط). الكشف عند ضغط الدخول حصرًا — فتح أي صفحة بلا ضغط
+ * لا يُظهر شيئًا، والمتصفحات العادية كما هي اليوم.
  */
 export function startGoogleSignIn(returnTo: string): void {
+  if (inAppBrowserUserAgent(navigator.userAgent)) {
+    showOpenInBrowserNotice(openInBrowserLinkFor(window.location));
+    return;
+  }
   const safeReturn = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
   window.location.assign(`/api/auth/google/start?returnTo=${encodeURIComponent(safeReturn)}`);
 }
