@@ -206,6 +206,10 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.card.own": "إعلانك",
   "mk.home.recently_viewed": "شاهدتها مؤخراً",
   "mk.d.all_cities": "كل المدن",
+  "mk.count.city_other_one": "ومدينة أخرى",
+  "mk.count.city_other_two": "ومدينتين أخريين",
+  "mk.count.city_other_few": "و{N} مدن أخرى",
+  "mk.count.city_other_many": "و{N} مدينة أخرى",
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin": "الدخول عبر Google",
   // ─── قارئ الشاشة: أسماء المجموعات ───

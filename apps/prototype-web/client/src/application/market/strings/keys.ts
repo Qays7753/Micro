@@ -210,6 +210,10 @@ const MK_STRING_KEYS_BASE = [
   "mk.card.own", // «إعلانك» — سوق-50
   "mk.home.recently_viewed", // «شاهدتها مؤخراً» — سوق-47
   "mk.d.all_cities", // «كل المدن» — سوق-59
+  "mk.count.city_other_one", // «ومدينة أخرى» — سوق-61
+  "mk.count.city_other_two", // «ومدينتين أخريين» — سوق-61
+  "mk.count.city_other_few", // «و{N} مدن أخرى» — سوق-61
+  "mk.count.city_other_many", // «و{N} مدينة أخرى» — سوق-61
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin", // «الدخول عبر Google»
   // ─── قارئ الشاشة: أسماء المجموعات ───
