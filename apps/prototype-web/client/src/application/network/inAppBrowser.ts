@@ -9,6 +9,9 @@
  * ينتقل إلى Google، بل تظهر حالة «افتح في المتصفح» مع نسخ رابط الصفحة
  * (أصل الموقع والمسار فقط — بلا `?` وما بعدها). فتح أي صفحة بلا ضغط
  * الدخول لا يُظهر شيئًا (الكشف يُستدعى من ضغطة الدخول حصرًا).
+ *
+ * رموز التصميم (حارس §9): كل ألوان الإشعار من متغيرات --vf-* الرمزية
+ * حصراً — بلا أي hex/rgb خام — فيتكيف مع الوضع الداكن الدائم مع التطبيق.
  */
 
 /** هل وكيل المستخدم لمتصفح داخلي لتطبيق معروف؟ (فحص نقي قابل للاختبار) */
@@ -73,11 +76,11 @@ export function showOpenInBrowserNotice(link: string): void {
     "z-index:2147483000",
     "margin:12px",
     "padding:16px",
-    "background:#ffffff",
-    "color:#111827",
-    "border:1px solid #d1d5db",
+    "background:var(--vf-surface)",
+    "color:var(--vf-ink)",
+    "border:1px solid var(--vf-border-soft)",
     "border-radius:12px",
-    "box-shadow:0 8px 24px rgba(17,24,39,0.18)",
+    "box-shadow:var(--vf-shadow-e2)",
     "font:16px/1.6 system-ui, sans-serif",
   ].join(";");
   const title = document.createElement("p");
@@ -100,7 +103,7 @@ export function showOpenInBrowserNotice(link: string): void {
   copyButton.type = "button";
   copyButton.textContent = "نسخ رابط الصفحة";
   copyButton.style.cssText =
-    "padding:8px 16px;border:1px solid #111827;border-radius:8px;background:#111827;color:#fff;font:inherit";
+    "padding:8px 16px;border:1px solid var(--vf-ink);border-radius:8px;background:var(--vf-ink);color:var(--vf-ink-on-dark);font:inherit";
   const status = document.createElement("p");
   status.style.margin = "8px 0 0";
   status.setAttribute("data-testid", "in-app-browser-copy-status");
@@ -108,7 +111,7 @@ export function showOpenInBrowserNotice(link: string): void {
   closeButton.type = "button";
   closeButton.textContent = "إغلاق";
   closeButton.style.cssText =
-    "padding:8px 16px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#111827;font:inherit";
+    "padding:8px 16px;border:1px solid var(--vf-border);border-radius:8px;background:var(--vf-surface);color:var(--vf-ink);font:inherit";
   copyButton.addEventListener("click", () => {
     void copyToClipboard(link).then(done => {
       status.textContent = done
