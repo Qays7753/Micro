@@ -148,7 +148,8 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     await userEvent.click(within(savedRow).getByRole("button", { name: "صندوق هدايا" }));
     await waitFor(() => {
       expect((screen.getByLabelText("اسم المنتج أو الخدمة 1") as HTMLInputElement).value).toBe("صندوق هدايا");
-      expect((screen.getByLabelText("سعر بيع الوحدة للمجموعة 1") as HTMLInputElement).value).toBe("10.00");
+      /* ق7 (27/12/2026): صدى المبلغ بثلاث منازل (فلس). */
+      expect((screen.getByLabelText("سعر بيع الوحدة للمجموعة 1") as HTMLInputElement).value).toBe("10.000");
     });
     /* وضع التعديل: الزر «احفظ التعديلات» و«احفظ نسخة جديدة». */
     expect(screen.getByRole("button", { name: /احفظ التعديلات/ })).toBeTruthy();
@@ -161,8 +162,9 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     const list = await service.list();
     if (!list.ok) throw new Error(list.message);
     expect(list.value).toHaveLength(1);
-    /* سعر 12 د للوحدة بتكرار 1 ⇒ قيمة البيع 1200 minor في السجل نفسه. */
-    expect(list.value[0]?.planning?.savedResult.sellingTotalMinor).toBe(1200);
+    /* سعر 12 د للوحدة بتكرار 1 ⇒ قيمة البيع 12000 فلس (ق7: ×1000) في
+     * السجل نفسه. */
+    expect(list.value[0]?.planning?.savedResult.sellingTotalMinor).toBe(12_000);
 
     /* صفر أثر أعمال بعد الحفظ والتحديث. M6.1 (المرحلة ٦ — جرد الحذف): لا
      * عائلات أعمال في المخزن المحلي أصلًا — الحساب المحفوظ هو الوحيد فوق
@@ -218,29 +220,54 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     });
   });
 
-  it("تقدير قديم (بلا حقل تخطيط) يفتح في محرره التوافقي بنطاقه — بلا إعادة تفسير", async () => {
+  it("تقدير قديم (بلا حقل تخطيط) يفتح في محرره التوافقي بنطاقه — بلا إعادة تفسير، وق7: القرش يُقرأ فلساً", async () => {
     const harness = createPlanningCalculatorHarness(() => NOW);
     const service = harness.costEstimates;
-    const legacy = await service.save({
+    /* ق7 (أمر المالك 27/12/2026): سجل ما قبل ق7 يُزرع في المخزن مباشرة —
+     * مبالغ بالقرش (×100) وبلا علامة moneyScale — كما خُزن فعلاً قبل
+     * التغيير (وحدة سعر 12.50 = 1250 قرشاً). */
+    const seeded = await harness.store.saveCostEstimate({
+      id: "estimate-legacy-q7",
       title: "تقدير قديم",
-      materialItems: [{ name: "دقيق", quantity: 2, unit: "كيلو", unitPriceMinor: 1200, confidence: "known" }],
+      currency: "JOD",
+      materialItems: [{ name: "دقيق", quantity: 2, unit: "كيلو", unitPriceMinor: 1250, confidence: "known" }],
       time: null,
       packagingMinor: 0,
       deliveryMinor: 0,
       wasteMinor: 0,
       safetyBufferMinor: 500,
       quantity: 2,
+      plannedCostMinor: 3000,
+      unitCostMinor: 1500,
+      priceFloorMinor: 1800,
+      knowledgeState: "known",
       note: null,
+      createdAt: NOW,
+      updatedAt: NOW,
     });
-    if (!legacy.ok) throw new Error(legacy.message);
+    if (!seeded.ok) throw new Error(seeded.message);
 
-    searchState.search = `?estimate=${legacy.value.id}`;
+    /* القبول: تقدير محفوظ قبل التغيير بسعر 12.50 يفتح 12.500 — القراءة
+     * تضرب بـ10 مرة واحدة (بلا كتابة للمخزن). */
+    const opened = await service.get("estimate-legacy-q7");
+    expect(opened.ok && opened.value?.materialItems[0]?.unitPriceMinor).toBe(12_500);
+    /* ونتيجته كما كانت: 30.00 قرشاً ← 30.000 فلساً — القيمة نفسها. */
+    expect(opened.ok && opened.value?.plannedCostMinor).toBe(30_000);
+    /* المخزن نفسه لم يُمس: القيمة الأصلية 1250 كما زُرعت. */
+    const raw = await harness.store.getCostEstimate("estimate-legacy-q7");
+    expect(raw.ok && raw.value?.materialItems[0]?.unitPriceMinor).toBe(1250);
+    expect(raw.ok && raw.value?.moneyScale).toBeUndefined();
+    /* وفتحه مرتين لا يغيّره: القراءة الثانية تعطي النتيجة نفسها. */
+    const openedAgain = await service.get("estimate-legacy-q7");
+    expect(openedAgain.ok && openedAgain.value?.materialItems[0]?.unitPriceMinor).toBe(12_500);
+
+    searchState.search = "?estimate=estimate-legacy-q7";
     renderCalculator(harness);
     /* إشعار الحساب السابق + حقول النموذج الأصلي كما حفظت (مواد الدفعة وعدد القطع). */
     await screen.findByText(/حساب سابق بنموذج ما قبل/);
     expect((screen.getByLabelText("عدد القطع الناتجة") as HTMLInputElement).value).toBe("2");
     expect((screen.getByLabelText("كمية المادة 1") as HTMLInputElement).value).toBe("2");
-    expect((screen.getByLabelText("سعر وحدة المادة 1") as HTMLInputElement).value).toBe("12.00");
+    expect((screen.getByLabelText("سعر وحدة المادة 1") as HTMLInputElement).value).toBe("12.500");
     /* لا مدخل «حفظ نسخة» في الوضع القديم — تحديث السجل نفسه فقط. */
     expect(screen.queryByRole("button", { name: /احفظ نسخة جديدة/ })).toBeNull();
   });

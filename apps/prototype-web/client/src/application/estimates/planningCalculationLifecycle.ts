@@ -22,7 +22,7 @@ import type {
   PlanningPersistGroup,
 } from "@/storage/local/planningCalculationTypes";
 import type { CostEstimateStore } from "@/storage/local/capabilities/costEstimateStore";
-import type { CostEstimateResult } from "./costEstimateService";
+import { estimateAtFilsScale, type CostEstimateResult } from "./costEstimateService";
 import { errorMessageOf, storageFailure, validationFailure, STORAGE_STALE } from "@/application/resultCodes";
 import { systemClock, type Clock } from "@/application/time/clock";
 import { isValidTimestamp } from "@micro-domain/shared/index.js";
@@ -131,6 +131,9 @@ function planningRecordFrom(
     note: base?.note ?? null,
     createdAt: base?.createdAt ?? timestamp,
     updatedAt: timestamp,
+    /* ق7 (أمر المالك 27/12/2026): كل حفظ تخطيطي بالفلس (×1000) ومعه
+     * العلامة — المدخلات من محرر الواجهة بالفلس أصلاً. */
+    moneyScale: 1000,
     planning: {
       inputSchemaVersion: PLANNING_INPUT_SCHEMA_VERSION,
       calculationVersion: PLANNING_CALCULATION_VERSION,
@@ -265,6 +268,8 @@ export class PlanningCalculationLifecycleService {
     const current = await this.store.getCostEstimate(existingId);
     if (!current.ok) return storageFailure("تعذر قراءة الحساب.");
     if (!current.value) return validationFailure("الحساب غير موجود — قد حُذف؛ احفظه كحساب جديد.");
+    /* ق7: الأساس القديم يُقرأ بالفلس أولاً (فلا حقل قرش في سجل معلّم). */
+    const base = estimateAtFilsScale(current.value);
     const timestamp = this.now();
     if (!isValidTimestamp(timestamp)) return validationFailure("وقت الحساب غير صالح — أعد المحاولة.");
     /* R3-F1: حد الخدمة نفسه للتحديث — لا سجل بلا مجموعة فعالة. */
@@ -278,7 +283,7 @@ export class PlanningCalculationLifecycleService {
       return validationFailure(errorMessageOf(error, "مدخلات الحساب غير صالحة."));
     }
     const { planningResult, kernelSnapshot } = pair;
-    const record = planningRecordFrom(current.value, input, planningResult, kernelSnapshot, null, timestamp);
+    const record = planningRecordFrom(base, input, planningResult, kernelSnapshot, null, timestamp);
     const saved = await this.store.saveCostEstimate(record);
     return saved.ok ? { ok: true, value: saved.value } : storageFailure("تعذر تحديث الحساب.");
   }

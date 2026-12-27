@@ -14,7 +14,11 @@ describe("english numeric input", () => {
     expect(allowsEnglishNumericText("12.5", "decimal")).toBe(true);
     expect(allowsEnglishNumericText("12.50", "money")).toBe(true);
     expect(allowsEnglishNumericText("", "money")).toBe(true);
-    expect(allowsEnglishNumericText("12.500", "money")).toBe(false);
+    /* ق7 (27/12/2026): المبلغ بثلاث منازل (×1000) فـ12.500 صحيح الآن،
+     * و12.5000 (أربع منازل) مرفوض — والنسبة وحدها تبقى بمنزلتين. */
+    expect(allowsEnglishNumericText("12.500", "money")).toBe(true);
+    expect(allowsEnglishNumericText("12.5000", "money")).toBe(false);
+    expect(allowsEnglishNumericText("12.500", "percentage")).toBe(false);
     expect(allowsEnglishNumericText("١", "integer")).toBe(false);
     expect(allowsEnglishNumericText("1e3", "decimal")).toBe(false);
   });
@@ -49,9 +53,11 @@ describe("english numeric input", () => {
     expect(parseEnglishQuantityText("١.٢٥٠")).toBeNull();
     expect(parseEnglishNumericText("1", "integer")).toBe(1);
     expect(parseEnglishNumericText("1.5", "decimal")).toBe(1.5);
-    expect(parseEnglishNumericText("12.5", "money")).toBe(1250);
+    /* ق7 (27/12/2026): المبلغ فلس (×1000) — 0.355 يُقبل ويُحسب. */
+    expect(parseEnglishNumericText("12.5", "money")).toBe(12_500);
+    expect(parseEnglishNumericText("0.355", "money")).toBe(355);
     expect(parseEnglishNumericText("5.00", "percentage")).toBe(500);
-    expect(parseEnglishNumericText("12.", "money")).toBe(1200);
+    expect(parseEnglishNumericText("12.", "money")).toBe(12_000);
     expect(parseEnglishNumericText("", "integer")).toBeNull();
     expect(parseEnglishNumericText("١", "integer")).toBeNull();
   });
@@ -60,14 +66,17 @@ describe("english numeric input", () => {
     expect(formatEnglishNumericValue(7, "integer")).toBe("7");
     expect(formatEnglishNumericValue(-500, "signedInteger")).toBe("-500");
     expect(formatEnglishNumericValue(1.25, "decimal")).toBe("1.25");
-    expect(formatEnglishNumericValue(1250, "money")).toBe("12.50");
+    /* ق7 (27/12/2026): المبلغ بثلاث منازل (÷1000) والنسبة بمنزلتين كما كانت. */
+    expect(formatEnglishNumericValue(12_500, "money")).toBe("12.500");
+    expect(formatEnglishNumericValue(355, "money")).toBe("0.355");
+    expect(formatEnglishNumericValue(500, "percentage")).toBe("5.00");
     expect(formatEnglishNumericValue(null, "money")).toBe("");
   });
 
   it("clears an untouched displayed zero on focus and restores it when left empty", () => {
-    expect(focusEnglishNumericText(0, "0.00", "money", false, true)).toBe("");
+    expect(focusEnglishNumericText(0, "0.000", "money", false, true)).toBe("");
     expect(blurEnglishNumericText("", 0, "money", false)).toEqual({
-      text: "0.00",
+      text: "0.000",
       committed: 0,
       empty: false,
       valid: true,
@@ -75,12 +84,12 @@ describe("english numeric input", () => {
   });
 
   it("does not clear a real zero after the user has edited the field", () => {
-    expect(focusEnglishNumericText(0, "0.00", "money", true, true)).toBe("0.00");
+    expect(focusEnglishNumericText(0, "0.000", "money", true, true)).toBe("0.000");
     expect(focusEnglishNumericText(0, "0", "integer", true, true)).toBe("0");
   });
 
   it("keeps non-zero values and permits optional numeric fields to remain empty", () => {
-    expect(focusEnglishNumericText(1250, "12.50", "money", false, true)).toBe("12.50");
+    expect(focusEnglishNumericText(12_500, "12.500", "money", false, true)).toBe("12.500");
     expect(blurEnglishNumericText("", null, "money", true)).toEqual({
       text: "",
       committed: null,

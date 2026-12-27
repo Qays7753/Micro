@@ -22,7 +22,8 @@ describe("normalizeAsciiDigits — تطبيع حدود الإدخال (المج�
   it("الرقم الهند المطبَّع يجتاز فحص الإدخال ويُقرأ بالقيمة نفسها", () => {
     const normalized = normalizeAsciiDigits("\u0661\u0662\u0665");
     expect(allowsEnglishNumericText(normalized, "money")).toBe(true);
-    expect(parseEnglishNumericText(normalized, "money")).toBe(12500);
+    /* ق7 (27/12/2026): المبلغ فلس (×1000). */
+    expect(parseEnglishNumericText(normalized, "money")).toBe(125_000);
     /* قبل التطبيع كان يُرفض رفض النمط — التحول عند الحد لا يفسد التحقق. */
     expect(allowsEnglishNumericText("\u0661\u0662\u0665", "money")).toBe(false);
   });
