@@ -330,6 +330,9 @@ export function EditorStepTwo({ input, patch, errors, kind }: EditorStepTwoProps
         <OptionSheet
           open
           onDismiss={() => setOptionIndex(null)}
+          /* سوق-64: أسماء الخيارات الأخرى — تعديل خيار بلا تغيير اسمه لا
+           * يُحسب تكراراً. */
+          otherNames={options.filter((_, position) => position !== optionIndex).map(option => option.name)}
           unitLabel={unitLabel}
           isNew={optionIndex >= options.length}
           initial={

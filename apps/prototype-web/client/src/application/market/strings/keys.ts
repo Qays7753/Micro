@@ -214,6 +214,9 @@ const MK_STRING_KEYS_BASE = [
   "mk.count.city_other_two", // «ومدينتين أخريين» — سوق-61
   "mk.count.city_other_few", // «و{N} مدن أخرى» — سوق-61
   "mk.count.city_other_many", // «و{N} مدينة أخرى» — سوق-61
+  "mk.ed.option_name_duplicate", // «هذا الاسم مستعمل في خيار آخر.» — سوق-64
+  "mk.ed.option_price_invalid", // «سعر غير صالح: أكبر من صفر وحتى 3 منازل.» — سوق-64
+  "mk.ed.option_min_qty_invalid", // «أقل طلب أكبر من صفر.» — سوق-64
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin", // «الدخول عبر Google»
   // ─── قارئ الشاشة: أسماء المجموعات ───

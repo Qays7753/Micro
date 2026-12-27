@@ -210,6 +210,9 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.count.city_other_two": "ومدينتين أخريين",
   "mk.count.city_other_few": "و{N} مدن أخرى",
   "mk.count.city_other_many": "و{N} مدينة أخرى",
+  "mk.ed.option_name_duplicate": "هذا الاسم مستعمل في خيار آخر.",
+  "mk.ed.option_price_invalid": "سعر غير صالح: أكبر من صفر وحتى 3 منازل.",
+  "mk.ed.option_min_qty_invalid": "أقل طلب أكبر من صفر.",
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin": "الدخول عبر Google",
   // ─── قارئ الشاشة: أسماء المجموعات ───
