@@ -143,9 +143,11 @@ beforeAll(async () => {
     .run();
   await db
     .prepare(
-      "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, verified_status, trust_level, created_at, updated_at) VALUES " +
-        "('vnd_pl1', ?, 'مؤسسة الإطلاق', 'manufacturer', 'none', 'new', 1, 1), " +
-        "('vnd_pl1_tr', ?, 'مورد موثوق للإطلاق', 'shop', 'verified', 'trusted', 1, 1)",
+      /* سوق-24 (أمر market-part1، مراجعة PR #477): الإنشاء يرفض موردًا بلا
+       * موافقة على إصدار الشروط الحالي — البذرة توافقت (terms_version). */
+      "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, verified_status, trust_level, terms_version, created_at, updated_at) VALUES " +
+        "('vnd_pl1', ?, 'مؤسسة الإطلاق', 'manufacturer', 'none', 'new', '2026-12-16', 1, 1), " +
+        "('vnd_pl1_tr', ?, 'مورد موثوق للإطلاق', 'shop', 'verified', 'trusted', '2026-12-16', 1, 1)",
     )
     .bind(vendorIdentityId, await identityOf("pl1-trusted@example.test"))
     .run();
