@@ -14,7 +14,7 @@ import { MARKET_PAYMENT_METHODS, MARKET_UNITS, MARKET_VENDOR_TYPES } from "../do
 import { jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 
-const REF_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=300" };
+const REF_CACHE_HEADERS: Record<string, string> = { "cache-control": "public, max-age=300" };
 
 function db(ctx: RouteContext) {
   return ctx.env.DB;

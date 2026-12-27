@@ -28,6 +28,7 @@
 import { authenticate } from "./auth.ts";
 import { nowMs } from "../clock.ts";
 import { enforceGuestReadLimit } from "../ratelimit.ts";
+import { sessionAwareCacheHeaders } from "./marketCache.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import type { RouteContext } from "../router.ts";
 import {
@@ -43,8 +44,9 @@ import {
 import { getMyLocation } from "../domain/marketLocation.ts";
 import { MARKET_PAYMENT_METHODS } from "../domain/marketRef.ts";
 
-const LISTINGS_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=60" };
-const CATEGORIES_CACHE_HEADERS: Record<string, string> = { "Cache-Control": "public, max-age=300" };
+// سوق-49: مفتاح بحالة أحرف الأساس نفسها حتى لا تظهر ترويستان في الرد الواحد.
+const LISTINGS_CACHE_HEADERS: Record<string, string> = { "cache-control": "public, max-age=60" };
+const CATEGORIES_CACHE_HEADERS: Record<string, string> = { "cache-control": "public, max-age=300" };
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 20;
@@ -272,7 +274,7 @@ export async function browseV2Listings(ctx: RouteContext): Promise<Response> {
       nextCursor: result.nextCursor === null ? null : encodeCursor(result.nextCursor),
     },
     200,
-    LISTINGS_CACHE_HEADERS,
+    await sessionAwareCacheHeaders(ctx, LISTINGS_CACHE_HEADERS),
   );
 }
 
@@ -296,6 +298,6 @@ export async function browseV2Home(ctx: RouteContext): Promise<Response> {
       latestNextCursor: home.latestNextCursor === null ? null : encodeCursor(home.latestNextCursor),
     },
     200,
-    LISTINGS_CACHE_HEADERS,
+    await sessionAwareCacheHeaders(ctx, LISTINGS_CACHE_HEADERS),
   );
 }
