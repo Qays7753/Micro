@@ -118,7 +118,7 @@ export function DriverRequestsPage() {
       <section className="micro-page" data-testid="driver-requests-error">
         <Notice tone="error" role="alert">
           تعذّر تحميل طلباتك.
-          <Button action="outline" onClick={() => void load()}>
+          <Button action="outline" onClick={() => window.location.reload()}>
             أعد المحاولة
           </Button>
         </Notice>

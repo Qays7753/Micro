@@ -113,7 +113,7 @@ export function MyBookingsPage() {
       <section className="micro-page" data-testid="my-bookings-error">
         <Notice tone="error" role="alert">
           تعذّر تحميل حجوزاتك.
-          <Button action="outline" onClick={() => void load()}>
+          <Button action="outline" onClick={() => window.location.reload()}>
             أعد المحاولة
           </Button>
         </Notice>
