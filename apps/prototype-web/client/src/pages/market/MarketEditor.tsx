@@ -185,6 +185,27 @@ export default function MarketEditor() {
     }
   }, [editor.dirty]);
 
+  /* سوق-56 (أمر باقي السوق): الخطوة في الرابط (?step=) — تُقرأ عند الفتح
+   * (نص أو خارج 1-4 → الخطوة 1) وتُكتب عند تغيرها بreplace، فالرجوع من
+   * المعاينة يعيد إلى الخطوة نفسها وكل البيانات (المحرر يعيد تحميلها من
+   * مسودة الخادم). */
+  useEffect(() => {
+    const parsed = Number(new URLSearchParams(search).get("step"));
+    editor.setStep(parsed === 4 ? 4 : parsed === 2 || parsed === 3 ? parsed : 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- قراءة الفتح وحده
+  }, []);
+  useEffect(() => {
+    const target = new URLSearchParams(search);
+    if (editor.step === 1) target.delete("step");
+    else target.set("step", String(editor.step));
+    const qs = target.toString();
+    const nextUrl = qs === "" ? location : `${location}?${qs}`;
+    if (nextUrl !== `${location}${window.location.search}`) {
+      navigate(nextUrl, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- الكتابة عند تغير الخطوة وحده
+  }, [editor.step]);
+
   /* «التالي»: تحقق الخطوة الحالية ← حفظ ← انتقال (الأخطاء تحت الحقول). */
   const next = async () => {
     if (editor.step === 4) return;
@@ -359,12 +380,28 @@ export default function MarketEditor() {
       : null;
 
   const openPreviewFull = async () => {
-    if (editor.info === null) {
-      await editor.saveDraft();
-    }
-    const id = editor.info?.listingId;
-    if (id !== undefined && id !== null) {
+    /* سوق-56: المعاينة تحفظ دائماً قبل الفتح وتستعمل المعرّف الراجع من
+     * ensureDraft لا editor.info القديم — فتفتح من أول ضغطة على آخر تعديل
+     * حتى لإعلان جديد. وفشل الحفظ: رسالة ولا انتقال. وإعلان جديد حُفظت
+     * مسودته يُستبدل مساره بمسار التعديل فلا يفتح الرجوع محرراً فارغاً
+     * ولا ينشئ إعلاناً ثانياً. */
+    setActionNotice(null);
+    setSaving(true);
+    try {
+      const id = await editor.ensureDraft();
+      if (!editMode) {
+        navigate(`/market/vendor/listing/${id}/edit?step=4`, { replace: true });
+      }
       navigate(`/market/listing/${id}?preview=1`);
+    } catch (error) {
+      if (error instanceof MarketEditorApiError && error.status === 400) {
+        setErrors(error.errors);
+        requestScrollToFirstError();
+      } else {
+        setActionNotice(!navigator.onLine ? "offline" : "save-failed");
+      }
+    } finally {
+      setSaving(false);
     }
   };
 

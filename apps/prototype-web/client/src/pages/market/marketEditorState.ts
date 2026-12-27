@@ -423,6 +423,9 @@ export function useMarketEditorState(listingId: string | null) {
     dirty,
     offline,
     saveDraft,
+    /* سوق-56 (أمر باقي السوق): المعرّف الراجع من ضمان المسودة — تستعمله
+     * المعاينة بدل قراءة info القديمة بعد الحفظ. */
+    ensureDraft,
     pickFiles,
     retryPhoto,
     removePhoto,
