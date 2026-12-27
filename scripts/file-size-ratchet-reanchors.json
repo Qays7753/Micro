@@ -22050,6 +22050,25 @@
         "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
         "ocRef": "DOC-051"
       }
+    },
+    {
+      "id": "MARKET-PART1-R478-MERGE-1",
+      "date": "2026-12-27",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 787,
+        "band": "WATCH"
+      },
+      "reason": "بعد دمج PR #478 (أبوابه الجديدة رفعت الأساس إلى 786): سطر واحد — تسجيل +AdminListingChange على باب admin (سوق-12 — قائمة فروق النسخة المعلّقة)",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: تسجيل باب موثق بنفس-الـPR",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
     }
   ]
 }
