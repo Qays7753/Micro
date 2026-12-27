@@ -450,17 +450,18 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     const trRow = await listingRow("lst_w5_tr_hidden");
     expect(trRow.status).toBe("published");
     expect(Number(trRow.published_at)).toBeGreaterThan(NOW - 60_000);
-    /* غير الموثوق: من needs_confirm → pending (بلا تاريخ نشر). */
+    /* سوق-69 (أمر باقي السوق 27/12/2026): «أعد النشر» للـhidden وحده —
+     * needs_confirm ظاهر وإعادة نشره تسحبه للمراجعة؛ فعله «أكّد التوفر». */
     const untrusted = await apiPost(
       worker,
       vendorCookie,
       "/api/market/v2/vendor/listings/lst_w5_nc2/republish",
       {},
     );
-    expect(untrusted.status).toBe(200);
+    expect(untrusted.status).toBe(400);
     const nc2Row = await listingRow("lst_w5_nc2");
-    expect(nc2Row.status).toBe("pending");
-    expect(nc2Row.published_at).toBeNull();
+    expect(nc2Row.status).toBe("needs_confirm");
+    expect(nc2Row.published_at).not.toBeNull();
     /* الحد: إعادة إخفاء الإعلان ثم الحد 1 — إعادة تنشيط المخفي تُمنع 409. */
     const db = await rawDb(worker);
     await db.prepare("UPDATE mk_listing SET status = 'hidden' WHERE id = 'lst_w5_tr_hidden'").run();
