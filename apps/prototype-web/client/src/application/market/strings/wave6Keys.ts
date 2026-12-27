@@ -23,6 +23,7 @@ export const MK_WAVE6_STRING_KEYS = [
   "mk.nc.earlier", // «سابقاً»
   "mk.nc.mark_all_read", // «علّم الكل مقروءاً»
   "mk.nc.empty", // «لا توجد إشعارات.»
+  "mk.nc.more_loading", // «جارٍ تحميل المزيد…» — سوق-77 عرض المزيد
   "mk.nc.scope", // «السوق» — السطر الثاني «السوق · منذ 5 دقائق»
   "mk.nc.unread_aria", // «غير مقروء» — aria نقطة غير المقروء
   "mk.a11y.bell", // «التنبيهات» — aria الجرس في M-01 (K1.1)

@@ -176,3 +176,31 @@
   font-size: var(--vf-text-body-size);
   cursor: pointer;
 }
+
+/* سوق-77 (أمر phase4-final): «عرض المزيد» أسفل المجموعات — نمط أزرار
+ * قوائم السوق نفسه (المس الكامل 44px وخلفية السطح وحد الشريحة). */
+.market-nc__more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) 0;
+}
+.market-nc__more-btn {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--vf-tint);
+  border-radius: var(--vf-radius-control, 10px);
+  background: var(--vf-surface);
+  color: var(--vf-ink);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.market-nc__more-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.market-nc__more-error {
+  margin: 0;
+  color: var(--vf-danger, #b3261e);
+  font-size: 0.875rem;
+}

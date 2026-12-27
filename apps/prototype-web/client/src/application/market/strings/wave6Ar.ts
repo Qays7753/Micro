@@ -22,6 +22,8 @@ export const MK_WAVE6_STRINGS_AR = {
   "mk.nc.earlier": "سابقاً",
   "mk.nc.mark_all_read": "علّم الكل مقروءاً",
   "mk.nc.empty": "لا توجد إشعارات.",
+  /* سوق-77 (أمر phase4-final): «عرض المزيد» لقائمة التنبيهات المقسمة. */
+  "mk.nc.more_loading": "جارٍ تحميل المزيد…",
   "mk.nc.scope": "السوق",
   "mk.nc.unread_aria": "غير مقروء",
   "mk.a11y.bell": "التنبيهات",

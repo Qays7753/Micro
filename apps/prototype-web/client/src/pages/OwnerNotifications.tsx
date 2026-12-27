@@ -87,9 +87,17 @@ export function OwnerNotificationsPage() {
   const [, navigate] = useLocation();
   const [rows, setRows] = useState<OwnerNotificationRow[] | null>(null);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+  /* سوق-77 (أمر phase4-final): تنبيهات السوق مقسمة 30 بالمؤشر — «عرض
+   * المزيد» يمد القائمة بصفحة سوق تالية (إشعارات التوصيل كاملة أصلاً). */
+  const [marketNextCursor, setMarketNextCursor] = useState<string | null>(null);
+  const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
+
+  const mergeWith = (marketRows: ReturnType<typeof marketRow>[], delivery: OwnerNotificationRow[]) =>
+    [...marketRows, ...delivery].sort((left, right) => right.createdAt - left.createdAt);
 
   const load = useCallback(() => {
     setPhase("loading");
+    setMore("idle");
     void Promise.all([
       fetchMarketNotifications().catch(() => null),
       fetchDeliveryNotifications().catch(() => null),
@@ -99,13 +107,33 @@ export function OwnerNotificationsPage() {
         setPhase("error");
         return;
       }
-      const merged = [...market.items.map(marketRow), ...delivery.map(deliveryRow)].sort(
-        (left, right) => right.createdAt - left.createdAt,
-      );
-      setRows(merged);
+      setMarketNextCursor(market.nextCursor);
+      setRows(mergeWith(market.items.map(marketRow), delivery.map(deliveryRow)));
       setPhase("ready");
     });
   }, []);
+
+  const loadMore = useCallback(() => {
+    if (marketNextCursor === null || more === "loading") return;
+    setMore("loading");
+    fetchMarketNotifications(marketNextCursor)
+      .then(page => {
+        setMarketNextCursor(page.nextCursor);
+        setRows(current => {
+          const fresh = page.items.map(marketRow);
+          if (current === null) return mergeWith(fresh, []);
+          /* الدمج ثنائي المصدر: صفحة السوق الجديدة مع الكل — بلا تكرار
+           * (المفاتيح فريدة) وبلا إسقاط (إعادة الترتيب بعد الإضافة). */
+          const seen = new Set(current.map(row => row.key));
+          const delivery = current.filter(row => row.source === "delivery");
+          return mergeWith([...current, ...fresh.filter(row => !seen.has(row.key))], delivery);
+        });
+        setMore("idle");
+      })
+      .catch(() => {
+        setMore("error");
+      });
+  }, [marketNextCursor, more]);
 
   useEffect(() => {
     void load();
@@ -184,6 +212,18 @@ export function OwnerNotificationsPage() {
           );
         })}
       </ul>
+      {marketNextCursor !== null ? (
+        <div className="owner-notifications-more">
+          <Button action="outline" disabled={more === "loading"} onClick={() => void loadMore()}>
+            عرض المزيد
+          </Button>
+          {more === "error" ? (
+            <p role="alert" className="micro-field-error">
+              تعذّر تحميل المزيد.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }
