@@ -278,13 +278,33 @@ export interface MarketPropertyRefDto {
 
 const propertiesCache = new Map<number, MarketPropertyRefDto[]>();
 
-/** خصائص القسم المعني (M-03/M-04 بفلتر قسم) — تُحفظ في الذاكرة مرة. */
+/* M-51 (أمر باقي السوق): الوعد نفسه يُحفظ لا نتيجته — المحرر يطلب الخصائص
+ * لكل الأقسام معاً فكان الطلب يتكرر نحو عشرين مرة قبل وصول أول نتيجة؛
+ * وعند الفشل يُمسح المحفوظ لتُعاد المحاولة (نمط citiesPromise نفسه). */
+let categoriesRefPromise: Promise<Map<number, MarketPropertyRefDto[]>> | null = null;
+
+function categoriesRef(): Promise<Map<number, MarketPropertyRefDto[]>> {
+  if (categoriesRefPromise === null) {
+    categoriesRefPromise = apiFetch<{
+      categories: { id: number; properties: MarketPropertyRefDto[] }[];
+    }>("/api/market/ref/categories")
+      .then(response => {
+        const byId = new Map(response.categories.map(main => [main.id, main.properties] as const));
+        for (const [id, properties] of byId) propertiesCache.set(id, properties);
+        return byId;
+      })
+      .catch(error => {
+        categoriesRefPromise = null;
+        throw error;
+      });
+  }
+  return categoriesRefPromise;
+}
+
+/** خصائص القسم المعني (M-03/M-04 بفلتر قسم) — طلب واحد لكل الجلسة. */
 export async function marketCategoryProperties(categoryId: number): Promise<MarketPropertyRefDto[]> {
   const cached = propertiesCache.get(categoryId);
   if (cached !== undefined) return cached;
-  const response = await apiFetch<{ categories: { id: number; properties: MarketPropertyRefDto[] }[] }>(
-    "/api/market/ref/categories",
-  );
-  for (const main of response.categories) propertiesCache.set(main.id, main.properties);
-  return propertiesCache.get(categoryId) ?? [];
+  const byId = await categoriesRef();
+  return byId.get(categoryId) ?? [];
 }
