@@ -398,4 +398,70 @@ describe("صف الرقائق والسطر المطبق (2.2.3 في M-03/M-04)",
     /* سطر النتائج بعدد aria-live وزر الترتيب (M-07). */
     expect(screen.getByTestId("market-sort-button")).toBeTruthy();
   });
+
+  it("سوق-39: أسماء لا أرقام — كل ورقة باختيارات من كل نوع بلا نص رقمي وحده، والفلتر بلا اسم يبقى مطبقاً و«امسح» يزيله", async () => {
+    const onFiltersChange = vi.fn();
+    const namesContext = {
+      ...barContext,
+      categoryName: (id: number) => (id === 1 ? "النقل" : null),
+      properties: [{ id: 31, name: "المادة", values: [{ id: 311, value: "كرتون" }] }] as never[],
+    };
+    const richFilters = {
+      ...EMPTY_MARKET_FILTERS,
+      categoryIds: [1, 88],
+      subcategoryId: 3,
+      cityIds: [1],
+      areaIds: [101],
+      deliverCityIds: [2],
+      paymentMethods: ["cash"],
+      priceModes: ["fixed"],
+      conditions: ["new"],
+      availabilities: ["available"],
+      postedWithin: "week",
+      propertyValueIds: [311, 99],
+      verifiedOnly: true,
+      madeInJordan: true,
+    };
+    const view = render(
+      <MarketFilterBar
+        filters={richFilters}
+        onFiltersChange={onFiltersChange}
+        context={namesContext}
+        total={9}
+      />,
+    );
+    /* السطر المطبق: أسماء فقط — القيم بلا أسماء (88 و3 و99) لا تظهر رقماً. */
+    const applied = screen.getByTestId("market-applied-row");
+    expect(applied.textContent).toContain("النقل");
+    expect(applied.textContent).toContain("نقداً");
+    expect(applied.textContent).not.toContain("88");
+    expect(applied.textContent).not.toContain("99");
+    /* ورقة «كل الفلاتر» فوق كل بُعد باختياراته — الملخصات بالأسماء، ولا
+     * يظهر أي معرّف خام للمستخدم في الورقة كلها. */
+    fireEvent.click(screen.getByText(/كل الفلاتر/));
+    await waitFor(() => expect(screen.getByRole("button", { name: "إغلاق" })).toBeTruthy());
+    const sheetBody = document.body.textContent ?? "";
+    expect(sheetBody).toContain("عمان");
+    expect(sheetBody).toContain("نقداً");
+    expect(sheetBody).not.toContain("88");
+    expect(sheetBody).not.toContain("99");
+    /* الفلتر بلا اسم معروف ما زال مطبقاً (رابط الصفحة لم يتغير) — و«امسح
+     * الكل» في السطر يزيله مع البقية. */
+    view.unmount();
+    const view2 = render(
+      <MarketFilterBar
+        filters={richFilters}
+        onFiltersChange={onFiltersChange}
+        context={namesContext}
+        total={9}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("market-applied-row").querySelector(".market-applied-clear")!);
+    expect(onFiltersChange).toHaveBeenCalled();
+    const cleared = onFiltersChange.mock.calls.at(-1)![0] as typeof richFilters;
+    expect(cleared.categoryIds).toEqual([]);
+    expect(cleared.subcategoryId).toBeNull();
+    expect(cleared.propertyValueIds).toEqual([]);
+    view2.unmount();
+  });
 });

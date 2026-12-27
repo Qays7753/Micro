@@ -239,13 +239,19 @@ export default function MarketCategory() {
       services,
       properties,
       categoryIds,
-      categoryName: () => null,
+      /* سوق-39: أسماء القسم وفروعه — رقاقة الفرتر بالاسم لا بالرقم. */
+      categoryName: id =>
+        category === null
+          ? null
+          : id === category.id
+            ? category.nameFull
+            : (category.subs.find(sub => sub.id === id)?.name ?? null),
       /* سوق-37: أعداد الفلاتر داخل القسم تخص القسم نفسه. */
       categoryId: Number.isSafeInteger(categoryId) && categoryId > 0 ? categoryId : null,
       q: null,
       vendorId: filters.vendorId,
     }),
-    [services, properties, categoryIds, categoryId, filters.vendorId],
+    [services, properties, categoryIds, categoryId, filters.vendorId, category],
   );
   /* صف الفلاتر يظهر مع نتائج أو فلاتر مطبقة — لا مع الفراغ الكامل (§20). */
   const filterChipsVisible =

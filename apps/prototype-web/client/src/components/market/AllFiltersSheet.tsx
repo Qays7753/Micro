@@ -374,21 +374,27 @@ function toggleDeliverMy(
   }));
 }
 
-/** ملخص قيم مغلقة مفصولة «، » (نمط «عمان، الزرقاء» — M-06). */
+/** ملخص قيم مغلقة مفصولة «، » (نمط «عمان، الزرقاء» — M-06). سوق-39:
+ * القيمة بلا اسم معروف تُتجاوز — لا قيمة خام ولا رقم للمستخدم أبداً. */
 function closedSummary(values: string[], dimension: string): string | null {
   if (values.length === 0) return null;
-  return values.map(value => closedValueLabel(dimension, value) ?? value).join("، ");
+  const labels = values
+    .map(value => closedValueLabel(dimension, value))
+    .filter((label): label is string => label !== null);
+  return labels.length === 0 ? null : labels.join("، ");
 }
 
-/** ملخص الأقسام بأسمائها. */
+/** ملخص الأقسام بأسمائها — الاسم الغائب يُتجاوز (سوق-39). */
 function categorySummary(ids: number[], categoryName: (id: number) => string | null): string | null {
   if (ids.length === 0) return null;
-  return ids.map(id => categoryName(id) ?? String(id)).join("، ");
+  const labels = ids.map(id => categoryName(id)).filter((label): label is string => label !== null);
+  return labels.length === 0 ? null : labels.join("، ");
 }
 
-/** ملخص قيم خاصية بأسمائها. */
+/** ملخص قيم خاصية بأسمائها — القيمة الغائبة تُتجاوز (سوق-39). */
 function propertySummary(property: CategoryPropertyRef, valueIds: number[]): string | null {
   if (valueIds.length === 0) return null;
   const byId = new Map(property.values.map(value => [value.id, value.value] as const));
-  return valueIds.map(id => byId.get(id) ?? String(id)).join("، ");
+  const labels = valueIds.map(id => byId.get(id) ?? null).filter((label): label is string => label !== null);
+  return labels.length === 0 ? null : labels.join("، ");
 }

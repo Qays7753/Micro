@@ -374,71 +374,57 @@ const POSTED_LABEL: Record<string, MkStringKey> = {
 };
 
 /** يسمّي القيم المطبقة كلها لسطر الفلاتر المطبقة — الأسماء من المراجع
- * والقيم المغلقة من الكتالوج، والمعرف الغير معروف يظهر كما هو (صادق). */
+ * والقيم المغلقة من الكتالوج. سوق-39 (أمر باقي السوق): ممنوع عرض معرّف
+ * للمستخدم أبداً — القيمة بلا اسم معروف (لم يصل الاسم بعد) لا تظهر رقاقة
+ * ولا رقماً، وتبقى مطبقة و«امسح» يزيلها. */
 export function appliedFilterEntries(
   filters: AppliedMarketFilters,
   refs: MarketFilterRefs,
 ): AppliedFilterEntry[] {
   const entries: AppliedFilterEntry[] = [];
+  const pushNamed = (
+    dimension: AppliedFilterEntry["dimension"],
+    value: string | number,
+    label: string | null,
+  ) => {
+    if (label !== null) entries.push({ dimension, value, label });
+  };
   for (const id of filters.categoryIds) {
-    entries.push({ dimension: "category", value: id, label: refs.categoryName(id) ?? String(id) });
+    pushNamed("category", id, refs.categoryName(id));
   }
   if (filters.subcategoryId !== null) {
-    entries.push({
-      dimension: "subcategory",
-      value: filters.subcategoryId,
-      label: refs.categoryName(filters.subcategoryId) ?? String(filters.subcategoryId),
-    });
+    pushNamed("subcategory", filters.subcategoryId, refs.categoryName(filters.subcategoryId));
   }
   for (const id of filters.cityIds) {
-    entries.push({ dimension: "location", value: id, label: refs.cityName(id) ?? String(id) });
+    pushNamed("location", id, refs.cityName(id));
   }
   for (const id of filters.areaIds) {
-    entries.push({ dimension: "location", value: id, label: refs.areaName(id) ?? String(id) });
+    pushNamed("location", id, refs.areaName(id));
   }
   for (const id of filters.deliverCityIds) {
-    entries.push({ dimension: "deliver", value: id, label: refs.cityName(id) ?? String(id) });
+    pushNamed("deliver", id, refs.cityName(id));
   }
   for (const id of filters.paymentMethods) {
-    entries.push({
-      dimension: "payment",
-      value: id,
-      label: PAYMENT_LABEL[id] === undefined ? String(id) : t(PAYMENT_LABEL[id]),
-    });
+    pushNamed("payment", id, PAYMENT_LABEL[id] === undefined ? null : t(PAYMENT_LABEL[id]));
   }
   for (const id of filters.priceModes) {
-    entries.push({
-      dimension: "price",
-      value: id,
-      label: PRICE_LABEL[id] === undefined ? String(id) : t(PRICE_LABEL[id]),
-    });
+    pushNamed("price", id, PRICE_LABEL[id] === undefined ? null : t(PRICE_LABEL[id]));
   }
   for (const id of filters.conditions) {
-    entries.push({
-      dimension: "condition",
-      value: id,
-      label: CONDITION_LABEL[id] === undefined ? String(id) : t(CONDITION_LABEL[id]),
-    });
+    pushNamed("condition", id, CONDITION_LABEL[id] === undefined ? null : t(CONDITION_LABEL[id]));
   }
   for (const id of filters.availabilities) {
-    entries.push({
-      dimension: "availability",
-      value: id,
-      label: AVAILABILITY_LABEL[id] === undefined ? String(id) : t(AVAILABILITY_LABEL[id]),
-    });
+    pushNamed("availability", id, AVAILABILITY_LABEL[id] === undefined ? null : t(AVAILABILITY_LABEL[id]));
   }
   if (filters.postedWithin !== null) {
-    entries.push({
-      dimension: "postedWithin",
-      value: filters.postedWithin,
-      label:
-        POSTED_LABEL[filters.postedWithin] === undefined
-          ? filters.postedWithin
-          : t(POSTED_LABEL[filters.postedWithin]),
-    });
+    pushNamed(
+      "postedWithin",
+      filters.postedWithin,
+      POSTED_LABEL[filters.postedWithin] === undefined ? null : t(POSTED_LABEL[filters.postedWithin]),
+    );
   }
   for (const id of filters.propertyValueIds) {
-    entries.push({ dimension: "properties", value: id, label: refs.propertyLabel(id) ?? String(id) });
+    pushNamed("properties", id, refs.propertyLabel(id));
   }
   if (filters.verifiedOnly) {
     entries.push({ dimension: "verified", value: "verified", label: t("mk.f.verified_only") });

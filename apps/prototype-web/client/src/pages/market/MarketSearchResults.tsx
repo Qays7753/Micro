@@ -68,6 +68,9 @@ export default function MarketSearchResults() {
   const filters = useMemo(() => readMarketFilters(params), [searchParams]);
 
   const [categoryName, setCategoryName] = useState<string | null>(null);
+  /* سوق-39: خريطة أسماء كل الأقسام والفروع — سطر الفلاتر المطبقة
+   * يعرض أسماء لا معرفات، والاسم الغائب لا يعرض شيئاً حتى يصل. */
+  const [categoryNames, setCategoryNames] = useState<Map<number, string>>(new Map());
   const [properties, setProperties] = useState<MarketPropertyRefDto[]>([]);
   const [categoryIds, setCategoryIds] = useState<number[]>([]);
   const [listings, setListings] = useState<ListingCardData[]>([]);
@@ -86,6 +89,7 @@ export default function MarketSearchResults() {
     browseV2Categories()
       .then(result => {
         setCategoryIds(result.categories.filter(node => node.parentId === null).map(node => node.id));
+        setCategoryNames(new Map(result.categories.map(node => [node.id, node.nameFull] as const)));
         setCategoryName(result.categories.find(node => node.id === filters.categoryIds[0])?.nameFull ?? null);
       })
       .catch(() => setCategoryName(null));
@@ -203,14 +207,14 @@ export default function MarketSearchResults() {
       services: false,
       properties,
       categoryIds,
-      categoryName: id => (id === filters.categoryIds[0] ? categoryName : null),
+      categoryName: id => categoryNames.get(id) ?? null,
       /* سوق-37: الأعداد داخل نتائج البحث الجاري — القسم فلتر عادي هنا
        * (يُرسل بcategoryIds أعلاه)؛ النص والمورد من الرابط. */
       categoryId: null,
       q: query === "" ? null : query,
       vendorId: filters.vendorId,
     }),
-    [properties, categoryIds, categoryName, filters.categoryIds, query, filters.vendorId],
+    [properties, categoryIds, categoryNames, query, filters.vendorId],
   );
 
   const hasFilters =
