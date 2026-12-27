@@ -60,6 +60,7 @@ import { HttpError, jsonResponse } from "../http.ts";
 import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { audit } from "../audit.ts";
+import { DRIVER_UNSETTLED_MONEY_CONDITION, DRIVER_UNSETTLED_MONEY_DELETE_MESSAGE } from "./accountRoles.ts";
 import { deleteManageProjectInTransaction, MANAGE_DELETE_ORDER } from "../application/manage/exportDelete.js";
 import { deleteAccountPhotoObjects, photoR2KeysOf } from "../application/account/deletePhotoObjects.js";
 import { LIVE_BOOKING_STATUSES_SQL } from "../application/delivery/driverStateViews.ts";
@@ -162,6 +163,26 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
         reason: "ongoing_booking_blocks_deletion",
         message:
           "لا يمكن حذف الحساب الآن — لديك حجز جارٍ. أكمله أو صفِّه أولًا؛ الحذف لا يلغي حجزًا تلقائيًا أبدًا.",
+      });
+    }
+
+    /* M-14 (الأمر phase4-final، قرار المالك 27/12): السائق لا يحذف حسابه
+     * وهو ممسك مبلغ تحصيل — قفل صفوف ملفات السائق للحساب أولاً، ثم شرط
+     * الإزالة نفسه (الثابت المشترك) على كل الملفات ومنها المُزال؛ داخل
+     * المعاملة وقبل أي كتابة، ومبلغ الصفر مستثنى. */
+    await txDb.prepare("SELECT id FROM driver_profile WHERE identity_id = ? FOR UPDATE").bind(identityId).run();
+    const driverMoney = await txDb
+      .prepare(
+        "SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id IN " +
+          "(SELECT id FROM driver_profile WHERE identity_id = ?) AND " +
+          DRIVER_UNSETTLED_MONEY_CONDITION,
+      )
+      .bind(identityId)
+      .first<{ n: number }>();
+    if (Number(driverMoney?.n ?? 0) > 0) {
+      throw new HttpError(409, "driver_has_unsettled_money", {
+        reason: "driver_has_unsettled_money",
+        message: DRIVER_UNSETTLED_MONEY_DELETE_MESSAGE,
       });
     }
 

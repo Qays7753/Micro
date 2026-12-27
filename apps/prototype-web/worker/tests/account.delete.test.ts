@@ -268,6 +268,82 @@ describe("4ج — حذف الحساب", () => {
     expect(Number(identityRows!.n)).toBe(1);
   });
 
+  it("M-14: السائق لا يحذف حسابه وهو ممسك مبلغ تحصيل — بعد التسوية ينجح، والمبلغ صفر ينجح", async () => {
+    const now = Date.now();
+    const db = await rawDb(worker);
+    /* سائق جديد بملف معتمد وحجز مكتمل فيه مبلغ تحصيل معلَن غير مسوّى. */
+    const driver = await signInAs(worker, { sub: "m14-del-money", email: "m14-del-money@example.test" });
+    const cookie = driver.cookieHeader;
+    const identity = await identityIdByEmail("m14-del-money@example.test");
+    await db
+      .prepare(
+        "INSERT INTO driver_profile (id, identity_id, status, accepting_new, work_copy_json, created_at, updated_at) " +
+          "VALUES ('drv_m14_money', ?, 'approved', 1, '{}', 1, 1)",
+      )
+      .bind(identity)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO delivery_booking (id, booking_no, project_id, driver_profile_id, requester_identity_id, need_type, payload_json, " +
+          "ready_from, arrival_start, arrival_end, status, cod_status, cod_received_minor, created_at, updated_at) " +
+          "VALUES ('bk_m14_money', 20007, ?, 'drv_m14_money', ?, 'deliver_to_customer', '{}', 1, 2, 3, 'completed', 'declared_by_driver', '5000', 1, 1)",
+      )
+      .bind(projectId, ownerId)
+      .run();
+
+    /* الحذف مرفوض — مبلغ غير مسوّى (لم يُسلَّم ولم يُؤكَّد) ورسالة الحذف الخاصة. */
+    const blocked = await apiPost(worker, cookie, "/api/account/delete", { confirm: "حذف حسابي" });
+    expect(blocked.status).toBe(409);
+    const blockedBody = (await blocked.json()) as { error: { code: string; details: { reason: string; message: string } } };
+    expect(blockedBody.error.code).toBe("driver_has_unsettled_money");
+    expect(blockedBody.error.details.reason).toBe("driver_has_unsettled_money");
+    expect(blockedBody.error.details.message).toContain("لا يمكنك حذف حسابك الآن");
+    expect(blockedBody.error.details.message).toContain("مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد");
+    /* لا يتغير شيء في الحساب ولا الجلسة — الرفض بلا أي كتابة. */
+    const session1 = (await (await worker.fetch("/api/auth/session", { headers: { cookie } })).json()) as {
+      authenticated: boolean;
+    };
+    expect(session1.authenticated).toBe(true);
+    const identityRows = await db
+      .prepare("SELECT COUNT(*) AS n FROM network_identity WHERE id = ?")
+      .bind(identity)
+      .first<{ n: number }>();
+    expect(Number(identityRows!.n)).toBe(1);
+
+    /* بعد التسليم والتأكيد ينجح الحذف بالمسار الكامل. */
+    await db
+      .prepare("UPDATE delivery_booking SET cod_handed_at = ?, cod_confirmed_at = ? WHERE id = 'bk_m14_money'")
+      .bind(now, now)
+      .run();
+    const deleted = await apiPost(worker, cookie, "/api/account/delete", { confirm: "حذف حسابي" });
+    expect(deleted.status).toBe(200);
+    const session2 = (await (await worker.fetch("/api/auth/session", { headers: { cookie } })).json()) as {
+      authenticated: boolean;
+    };
+    expect(session2.authenticated).toBe(false);
+
+    /* مبلغ الصفر مستثنى — لا يمنع الحذف. */
+    const zero = await signInAs(worker, { sub: "m14-del-zero", email: "m14-del-zero@example.test" });
+    const zeroIdentity = await identityIdByEmail("m14-del-zero@example.test");
+    await db
+      .prepare(
+        "INSERT INTO driver_profile (id, identity_id, status, accepting_new, work_copy_json, created_at, updated_at) " +
+          "VALUES ('drv_m14_zero', ?, 'approved', 1, '{}', 1, 1)",
+      )
+      .bind(zeroIdentity)
+      .run();
+    await db
+      .prepare(
+        "INSERT INTO delivery_booking (id, booking_no, project_id, driver_profile_id, requester_identity_id, need_type, payload_json, " +
+          "ready_from, arrival_start, arrival_end, status, cod_status, cod_received_minor, created_at, updated_at) " +
+          "VALUES ('bk_m14_zero', 20008, ?, 'drv_m14_zero', ?, 'deliver_to_customer', '{}', 1, 2, 3, 'completed', 'declared_by_driver', '0', 1, 1)",
+      )
+      .bind(projectId, ownerId)
+      .run();
+    const zeroDeleted = await apiPost(worker, zero.cookieHeader, "/api/account/delete", { confirm: "حذف حسابي" });
+    expect(zeroDeleted.status).toBe(200);
+  });
+
   it("بيانات مانج الخادمية: لا هضم → 409؛ وهضم متقادم → 409 صادقة؛ وبالهضم الحالي تُحذف", async () => {
     /* مالك ثانٍ بمشروع مانج معبأ (seed مباشر — عامل الإنشاء مغطى في ملف
      * اختبار المسح 4ج الأول). */

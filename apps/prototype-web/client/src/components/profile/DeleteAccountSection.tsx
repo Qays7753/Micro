@@ -56,8 +56,20 @@ export function DeleteAccountSection({ onDeleted }: DeleteAccountSectionProps) {
       navigate("/");
     } catch (cause) {
       setBusy(false);
+      /* M-14 (phase4): رسالة الخادم التفصيلية أولاً (سبب المنع الصادق — مثل
+       * مبلغ التحصيل غير المسوّى عند السائق) ثم رسالة الرمز المعروفة،
+       * والفشل العام أخيراً. */
+      const details = cause instanceof ApiError ? cause.details : null;
+      const detailed =
+        details !== null && typeof details === "object" && "message" in details
+          ? (details as { message?: unknown }).message
+          : null;
       setError(
-        cause instanceof ApiError ? cause.message : "تعذر حذف الحساب الآن — بياناتك سليمة. أعد المحاولة.",
+        typeof detailed === "string" && detailed.length > 0
+          ? detailed
+          : cause instanceof ApiError
+            ? cause.message
+            : "تعذر حذف الحساب الآن — بياناتك سليمة. أعد المحاولة.",
       );
     }
   }
