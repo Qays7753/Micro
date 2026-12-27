@@ -55,6 +55,8 @@ export interface ListingCardData {
   /** أيقونة القسم الرئيسي — بديل فشل الصورة (اسم قاعدة البيانات). */
   categoryIcon: string | null;
   delivers: boolean;
+  /** سوق-50: إعلان المشاهد نفسه — «إعلانك» بلا زر حفظ. */
+  own?: boolean;
 }
 
 export interface ListingCardProps {
@@ -273,6 +275,11 @@ export function ListingCard({
         >
           {removeDone === true ? t("mk.ml.done") : t("mk.m11.remove")}
         </button>
+      ) : listing.own === true ? (
+        /* سوق-50: إعلان المشاهد نفسه — «إعلانك» بلا زر حفظ. */
+        <span className="market-card__own" data-testid="market-card-own">
+          {t("mk.card.own")}
+        </span>
       ) : (
         /* زر الحفظ — أخ للزر الرئيسي (لا أزرار متداخلة) ومثبت فوق الصورة.
          * بلا onSave معطل (أسطح التصفح — أمر الموجة 1)؛ وفي المحفوظة (M-11)

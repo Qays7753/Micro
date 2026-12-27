@@ -129,3 +129,4 @@ export type { PhotoTile, PhotoUploaderProps } from "./PhotoUploader";
 export { PriceTierBuilder, tierSheetErrors } from "./PriceTierBuilder";
 export type { PriceTierBuilderProps, TierDraft } from "./PriceTierBuilder";
 export { clearDimension } from "./marketFilterBarShared";
+export { browseCardToCardData } from "./browseCardView";

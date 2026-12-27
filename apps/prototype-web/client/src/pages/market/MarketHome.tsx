@@ -15,7 +15,7 @@
  * المحتوى (آخر عنصر في الشاشة).
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -32,14 +32,16 @@ import {
   type BrowseFacetsResponse,
   type BrowseListingCardDto,
   type MarketCityDto,
+  fetchMarketNotifications,
 } from "@/application/market";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { MARKET_ICONS } from "@/components/market";
 import { LimitDuplicateSheet } from "@/components/market/EditorSheets";
-import { MarketBell, SavedTileGate } from "./marketHomeWave6";
+import { SavedTileGate } from "./marketHomeWave6";
 
 import {
   ListingGrid,
+  browseCardToCardData,
   LocationSheet,
   QuickActions,
   SearchField,
@@ -48,10 +50,6 @@ import {
   type ListingCardData,
   type LocationFilterSelection,
 } from "@/components/market";
-
-function toCardData(listing: BrowseListingCardDto): ListingCardData {
-  return { ...listing, categoryIcon: null };
-}
 
 const CATEGORY_TILE_LIMIT = 7;
 const HOME_PAGE_SIZE = 20;
@@ -107,14 +105,17 @@ export default function MarketHome() {
     claimPageTitle(location, t("mk.doc.market"));
   }, []);
 
+  const loadSeq = useRef(0);
   const load = useCallback(() => {
+    const seq = ++loadSeq.current;
     setState("loading");
     setMore("idle");
     browseV2Home()
       .then(result => {
+        if (seq !== loadSeq.current) return;
         setHome({
           categories: result.categories,
-          latest: result.latest.map(toCardData),
+          latest: result.latest.map(browseCardToCardData),
           emptyHome: result.emptyHome,
           totalPublished: result.totalPublished,
           nextCursor: result.latestNextCursor,
@@ -123,6 +124,7 @@ export default function MarketHome() {
         setState("ready");
       })
       .catch(() => {
+        if (seq !== loadSeq.current) return;
         setState("error");
       });
   }, []);
@@ -133,15 +135,17 @@ export default function MarketHome() {
 
   const onLoadMore = useCallback(() => {
     if (home === null || home.nextCursor === null || more === "loading") return;
+    const seq = loadSeq.current;
     setMore("loading");
     browseV2Listings({ limit: HOME_PAGE_SIZE, cursor: home.nextCursor })
       .then(result => {
+        if (seq !== loadSeq.current) return;
         setHome(current =>
           current === null
             ? current
             : {
                 ...current,
-                latest: [...current.latest, ...result.items.map(toCardData)],
+                latest: [...current.latest, ...result.items.map(browseCardToCardData)],
                 nextCursor: result.nextCursor,
               },
         );
@@ -185,6 +189,23 @@ export default function MarketHome() {
    * إجراء» — من قراءة الجرس الواحدة (§19.1)؛ والبلاطة/الجرس/الدخول
    * في marketHomeWave6.tsx (فصل راتشة الحجم). */
   const [mineCount, setMineCount] = useState<number | null>(null);
+  /* سوق-50: جرس الشريط العام وحده — التنبيهات تُقرأ هنا لشارة «تحتاج
+   * إجراء» على بلاطة «إعلاناتي» بلا جرس ثانٍ. */
+  useEffect(() => {
+    if (!session.authenticated) {
+      setMineCount(null);
+      return;
+    }
+    let cancelled = false;
+    fetchMarketNotifications()
+      .then(result => {
+        if (!cancelled) setMineCount(result.needsAction);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [session.authenticated]);
   const [savedRequest, setSavedRequest] = useState(0);
   const onSavedTile = useCallback(() => {
     if (isGuest) {
@@ -256,14 +277,10 @@ export default function MarketHome() {
     <section className="micro-page market-home" data-testid="market-home">
       {/* الموجة 6 (K1.1): الجرس بجانب المربع — المسجل وحده (المصدر
        * mk_notification — الزائر بلا تنبيهات) وبشارة غير المقروء. */}
+      {/* سوق-50: جرس واحد — جرس الشريط العام وحده (AppHeader)، لا جرس
+       * ثانٍ في صفحة السوق. */}
       <div className="market-home-head">
         <h1 className="market-screen-title">{t("mk.s.market")}</h1>
-        {session.authenticated === true ? (
-          <MarketBell
-            onOpen={() => navigate("/market/notifications")}
-            onCounts={counts => setMineCount(counts.needsAction)}
-          />
-        ) : null}
       </div>
 
       {isGuest ? (

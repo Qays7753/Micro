@@ -37,6 +37,8 @@ interface SavedRowSql {
   price_at_save: string | null;
   /** سوق-54: وقت تغيّر السعر — يُكتب في التحديث السريع وتطبيق التعديل. */
   price_changed_at: number | null;
+  /** سوق-50: أيقونة القسم الرئيسي. */
+  category_icon: string | null;
 }
 
 /** صف المحفوظة للواجهة — البطاقة المصغرة وخصوصيتا M-11. */
@@ -63,7 +65,11 @@ const PUBLIC_STATUSES = ["published", "needs_confirm"];
 const SAVED_SELECT =
   "SELECT s.listing_id, l.listing_no, l.title, l.status, l.price_mode, l.price::text AS price, " +
   "l.unit, l.unit_other, l.min_qty::text AS min_qty, l.availability, l.condition, l.made_in_jordan, " +
-  "l.delivery_mode, l.published_at, l.price_changed_at, c.name_ar AS city_name, a.name_ar AS area_name, " +
+  "l.delivery_mode, l.published_at, l.price_changed_at, " +
+  /* سوق-50: أيقونة القسم الرئيسي بديل الصورة — نفس قاعدة الشبكة. */
+  "(SELECT m2.icon FROM mk_category s2 LEFT JOIN mk_category m2 ON m2.id = COALESCE(s2.parent_id, s2.id) " +
+  "WHERE s2.id = COALESCE(l.subcategory_id, l.category_id)) AS category_icon, " +
+  "c.name_ar AS city_name, a.name_ar AS area_name, " +
   "(v.verified_status = 'verified') AS verified, s.created_at AS saved_at, s.price_at_save::text AS price_at_save, " +
   "(SELECT t.unit_price::text FROM mk_listing_tier t WHERE t.listing_id = l.id ORDER BY t.from_qty DESC LIMIT 1) AS tier_price, " +
   "(SELECT o.price::text FROM mk_listing_option o WHERE o.listing_id = l.id ORDER BY o.price ASC LIMIT 1) AS option_min_price, " +
@@ -121,6 +127,7 @@ function toSavedRow(row: SavedRowSql, now: number): SavedListingRow {
       made_in_jordan: row.made_in_jordan === true,
     }),
     stale: row.status === "needs_confirm",
+    categoryIcon: row.category_icon,
     hasImage: row.cover_media_id !== null,
     coverUrl: row.cover_media_id === null ? null : `/api/media/${row.cover_media_id}`,
     delivers: row.delivery_mode === "deliver",

@@ -64,6 +64,10 @@ export interface BrowseListingCard {
   /** سوق-34: محفوظ للمشاهد المسجل — غائب كلياً عن رد الزائر (بلا جلسة
    * لا يخرج الحقل أصلاً، ومع سوق-49 الرد الخاص غير مخزّن أصلاً). */
   saved?: boolean;
+  /** سوق-50: أيقونة القسم الرئيسي — بديل الصورة عند فشلها أو غيابها. */
+  categoryIcon: string | null;
+  /** سوق-50: إعلان المشاهد نفسه — «إعلانك» بلا زر حفظ. */
+  own?: boolean;
 }
 
 /** الفلاتر المطبقة (§10.3) — القيم مُتحقَّقة في طبقة API قبل الوصول هنا. */
@@ -222,6 +226,8 @@ interface ListingRow {
   tier_price: string | null;
   option_min_price: string | null;
   cover_media_id: string | null;
+  vendor_id: string;
+  category_icon: string | null;
   /** مفتاح الترتيب الحالي: القرب أو عدد أحداث التواصل — أو صفر للأحدث. */
   sort_key: number | null;
 }
@@ -229,6 +235,10 @@ interface ListingRow {
 const LISTING_SELECT =
   "SELECT l.id, l.listing_no, l.title, l.price_mode, l.price::text AS price, l.unit, l.unit_other, " +
   "l.min_qty::text AS min_qty, l.availability, l.condition, l.made_in_jordan, l.delivery_mode, " +
+  "l.vendor_id, " +
+  /* سوق-50: أيقونة القسم الرئيسي بديل الصورة في البطاقات (3.7). */
+  "(SELECT m2.icon FROM mk_category s2 LEFT JOIN mk_category m2 ON m2.id = COALESCE(s2.parent_id, s2.id) " +
+  "WHERE s2.id = COALESCE(l.subcategory_id, l.category_id)) AS category_icon, " +
   "l.published_at, l.status, c.name_ar AS city_name, a.name_ar AS area_name, " +
   "(v.verified_status = 'verified') AS verified, " +
   "(SELECT t.unit_price::text FROM mk_listing_tier t WHERE t.listing_id = l.id ORDER BY t.from_qty DESC LIMIT 1) AS tier_price, " +
@@ -303,6 +313,7 @@ function toCard(row: ListingRow): BrowseListingCard {
     stale: row.status === "needs_confirm",
     hasImage: row.cover_media_id !== null,
     coverUrl: row.cover_media_id === null ? null : `/api/media/${row.cover_media_id}`,
+    categoryIcon: row.category_icon,
     delivers: row.delivery_mode === "deliver",
   };
 }
@@ -652,20 +663,32 @@ export async function browseListings(db: Db, query: BrowseListingsQuery): Promis
         }
       : null;
   const cards = page.map(toCard);
+  const cardVendorIds = new Map(page.map(row => [row.id, row.vendor_id]));
   /* سوق-34: حالة الحفظ للمشاهد المسجل في الاستعلام نفسه — طلب واحد
    * لكل صفحة (لا طلب لكل بطاقة)، ولا يخرج الحقل للزائر إطلاقاً. */
   if (query.viewerIdentityId !== null && cards.length > 0) {
-    const savedRows = await db
-      .prepare(
-        `SELECT listing_id FROM mk_saved WHERE identity_id = ? AND listing_id IN (${cards
-          .map(() => "?")
-          .join(", ")})`,
-      )
-      .bind(query.viewerIdentityId, ...cards.map(card => card.id))
-      .all<{ listing_id: string }>();
+    /* سوق-34/سوق-50: طلب واحد للحفظ وآخر لمورد المشاهد — إعلانه يوسم own
+     * («إعلانك» بلا زر حفظ في الواجهة). */
+    const [savedRows, viewerVendor] = await Promise.all([
+      db
+        .prepare(
+          `SELECT listing_id FROM mk_saved WHERE identity_id = ? AND listing_id IN (${cards
+            .map(() => "?")
+            .join(", ")})`,
+        )
+        .bind(query.viewerIdentityId, ...cards.map(card => card.id))
+        .all<{ listing_id: string }>(),
+      db
+        .prepare("SELECT id FROM mk_vendor WHERE identity_id = ?")
+        .bind(query.viewerIdentityId)
+        .first<{ id: string }>(),
+    ]);
     const savedSet = new Set(savedRows.results.map(row => row.listing_id));
     for (const card of cards) {
       card.saved = savedSet.has(card.id);
+      if (viewerVendor !== null && cardVendorIds.get(card.id) === viewerVendor.id) {
+        card.own = true;
+      }
     }
   }
   return { items: cards, total, hasMore, nextCursor };

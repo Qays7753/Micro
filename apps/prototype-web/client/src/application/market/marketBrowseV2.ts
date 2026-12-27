@@ -38,6 +38,10 @@ export interface BrowseListingCardDto {
   delivers: boolean;
   /** سوق-34: محفوظ للمشاهد المسجل — غائب عن رد الزائر. */
   saved?: boolean;
+  /** سوق-50: أيقونة القسم الرئيسي — بديل الصورة. */
+  categoryIcon: string | null;
+  /** سوق-50: إعلان المشاهد نفسه — «إعلانك» بلا زر حفظ. */
+  own?: boolean;
 }
 
 export interface BrowseListingsResponse {

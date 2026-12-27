@@ -12,7 +12,7 @@
  * ظاهر (قرار 21).
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { ChevronLeft } from "lucide-react";
@@ -33,7 +33,7 @@ import {
   removeToSeeLabel,
   resetAllFilters,
 } from "@/application/market";
-import { clearDimension } from "@/components/market";
+import { clearDimension, browseCardToCardData } from "@/components/market";
 import { Button, EmptyState } from "@/components/primitives";
 import {
   CategoryChipRow,
@@ -47,10 +47,6 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 
 import { LoginSheet } from "@/components/market/SafetyLoginSheets";
-
-function toCardData(listing: BrowseListingCardDto): ListingCardData {
-  return { ...listing, categoryIcon: null };
-}
 
 const PAGE_SIZE = 20;
 
@@ -179,17 +175,23 @@ export default function MarketCategory() {
     [categoryId, filters],
   );
 
+  /* سوق-50: تجاهل رد طلب أقدم من آخر طلب — وإعادة المحاولة بعد خطأ
+   * تطلب من جديد ولا تبقى الصفحة فارغة. */
+  const loadSeq = useRef(0);
   const reload = useCallback(() => {
+    const seq = ++loadSeq.current;
     setMore("idle");
     browseV2Listings(listingParams)
       .then(result => {
-        setListings(result.items.map(toCardData));
+        if (seq !== loadSeq.current) return;
+        setListings(result.items.map(browseCardToCardData));
         hydrateSavedCards(result.items);
         setTotal(result.total);
         setNextCursor(result.nextCursor);
         setState("ready");
       })
       .catch(() => {
+        if (seq !== loadSeq.current) return;
         setState("error");
       });
   }, [listingParams]);
@@ -206,10 +208,12 @@ export default function MarketCategory() {
 
   const onLoadMore = useCallback(() => {
     if (nextCursor === null || more === "loading") return;
+    const seq = loadSeq.current;
     setMore("loading");
     browseV2Listings({ ...listingParams, cursor: nextCursor })
       .then(result => {
-        setListings(current => [...current, ...result.items.map(toCardData)]);
+        if (seq !== loadSeq.current) return;
+        setListings(current => [...current, ...result.items.map(browseCardToCardData)]);
         hydrateSavedCards(result.items);
         setNextCursor(result.nextCursor);
         setMore("idle");

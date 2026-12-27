@@ -10,7 +10,7 @@
  * «امسح الكل» عند فلاتر مطبقة. TabBar ظاهر (قرار 21).
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { ChevronLeft, X } from "lucide-react";
@@ -31,7 +31,7 @@ import {
   removeToSeeLabel,
   resetAllFilters,
 } from "@/application/market";
-import { clearDimension } from "@/components/market";
+import { browseCardToCardData, clearDimension } from "@/components/market";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import { Button, EmptyState } from "@/components/primitives";
@@ -41,10 +41,6 @@ import {
   type FilterBarContext,
   type ListingCardData,
 } from "@/components/market";
-
-function toCardData(listing: BrowseListingCardDto): ListingCardData {
-  return { ...listing, categoryIcon: null };
-}
 
 const PAGE_SIZE = 20;
 
@@ -150,7 +146,11 @@ export default function MarketSearchResults() {
     [query, filters],
   );
 
+  /* سوق-50: تجاهل رد طلب أقدم من آخر طلب — تبديل سريع بين فلترين ورد
+   * الأول متأخر لا يطغى على نتائج الثاني. */
+  const loadSeq = useRef(0);
   const load = useCallback(() => {
+    const seq = ++loadSeq.current;
     setMore("idle");
     setState("loading");
     /* تحديث الشبكة بهياكل عند كل تطبيق وموضع التمرير يعود لأولها (2.2.3). */
@@ -158,13 +158,15 @@ export default function MarketSearchResults() {
     window.scrollTo(0, 0);
     browseV2Listings(listingParams)
       .then(result => {
-        setListings(result.items.map(toCardData));
+        if (seq !== loadSeq.current) return;
+        setListings(result.items.map(browseCardToCardData));
         hydrateSavedCards(result.items);
         setTotal(result.total);
         setNextCursor(result.nextCursor);
         setState("ready");
       })
       .catch(() => {
+        if (seq !== loadSeq.current) return;
         setState("error");
       });
   }, [listingParams]);
@@ -175,10 +177,12 @@ export default function MarketSearchResults() {
 
   const onLoadMore = useCallback(() => {
     if (nextCursor === null || more === "loading") return;
+    const seq = loadSeq.current;
     setMore("loading");
     browseV2Listings({ ...listingParams, cursor: nextCursor })
       .then(result => {
-        setListings(current => [...current, ...result.items.map(toCardData)]);
+        if (seq !== loadSeq.current) return;
+        setListings(current => [...current, ...result.items.map(browseCardToCardData)]);
         hydrateSavedCards(result.items);
         setNextCursor(result.nextCursor);
         setMore("idle");

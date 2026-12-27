@@ -459,8 +459,11 @@ describe("صف الرقائق والسطر المطبق (2.2.3 في M-03/M-04)",
     fireEvent.click(screen.getByTestId("market-applied-row").querySelector(".market-applied-clear")!);
     expect(onFiltersChange).toHaveBeenCalled();
     const cleared = onFiltersChange.mock.calls.at(-1)![0] as typeof richFilters;
-    expect(cleared.categoryIds).toEqual([]);
-    expect(cleared.subcategoryId).toBeNull();
+    /* سوق-46 (أمر باقي السوق): «امسح الفلاتر» يبقي القسم والفرع — القيم
+     * بلا أسماء تبقى في الرابط والفلاتر وحدها تُمسح. */
+    expect(cleared.categoryIds).toEqual([1, 88]);
+    expect(cleared.subcategoryId).toBe(3);
+    expect(cleared.cityIds).toEqual([]);
     expect(cleared.propertyValueIds).toEqual([]);
     view2.unmount();
   });
