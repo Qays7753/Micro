@@ -527,12 +527,14 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() =>
       expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
     );
-    /* افتح «المزيد» واكتب توصيلاً وملاحظة وتاريخ تسجيل والمس مفتاح التتبع. */
+    /* افتح «المزيد» واكتب توصيلاً وملاحظة وتاريخ تسجيل والمس مفتاح التتبع.
+     * ق3 (27/12/2026): طلب اليوم متتبَّع افتراضياً (>= اليوم) فالمفتاح
+     * مشغول — المسه ليطفئه فتُرسل القيمة اليدوية tracked: false. */
     fireEvent.click(screen.getByTestId("manage-sale-show-more"));
     fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "2.500" } });
     const trackInput = screen
       .getAllByRole("checkbox")
-      .find(input => (input as HTMLInputElement).checked === false) as HTMLInputElement;
+      .find(input => (input as HTMLInputElement).checked === true) as HTMLInputElement;
     fireEvent.click(trackInput);
     const noteInput = screen.getByTestId("manage-sale-note");
     fireEvent.change(noteInput, { target: { value: "ملاحظة الطلب" } });
@@ -548,7 +550,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
     expect(createApi).toHaveBeenCalledWith(
       expect.objectContaining({
-        tracked: true,
+        tracked: false,
         registeredOn: "2026-11-20",
         note: "ملاحظة الطلب",
       }),

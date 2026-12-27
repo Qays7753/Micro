@@ -311,7 +311,9 @@ describe("M3.11 — OP-TRACKER-ADD: tracked = true AND hidden = false, one actio
   it("restores a hidden untracked sale to the tracker with both flags", async () => {
     const ctx = await newProject();
     await withSql(async sql => {
-      // Planned TODAY → tracked = false by §3.4's default; then hidden.
+      /* Planned TODAY → tracked = true by §3.4's new default (ق3 27/12/2026:
+       * >= today); هذا الاختبار يحتاج طلباً غير متتبَّع فأُرسل المفتاح
+       * صراحةً بدل الافتراضي القديم لطلب اليوم. */
       const outcome = await runPlan(sql, () =>
         planSaleCreate({
           projectId: ctx.projectId,
@@ -322,10 +324,11 @@ describe("M3.11 — OP-TRACKER-ADD: tracked = true AND hidden = false, one actio
           plannedDeliveryOn: AMMAN_TODAY,
           finalPriceFils: 50_000,
           customerName: "سامي",
+          tracked: false,
         }),
       );
       const saleId = String((resultOf(outcome, "applied").data as { saleId: string }).saleId);
-      // Planned TODAY → tracked = false by §3.4's default (read from the row).
+      // Untracked by the explicit flag (ق3: the same-day default is now true).
       const before = await sql`SELECT tracked, hidden_from_tracker FROM sale WHERE id = ${saleId}`;
       expect(Boolean(before[0]!.tracked)).toBe(false);
       await hideSaleFromTracker(sql, { projectId: ctx.projectId, saleId });

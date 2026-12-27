@@ -254,13 +254,14 @@ export default function OpSalePage() {
     setMoneyChoice(!earlyIsFuture && earlyHasPrice ? "full" : "none");
   }, [mode, earlyIsFuture, moneyTouched, earlyHasPrice]);
 
-  /* §3.4: الافتراضي شغّال إذا التاريخ بعد اليوم — مفتاح التتبع يتبع
-   * تاريخ التسليم المخطط ما لم يلمسه المستخدم (كان ثابتًا على مطفأ
-   * فيتجاوز افتراض الخادم عند فتح «إظهار المزيد»). */
+  /* §3.4 (ق3 27/12/2026): الافتراضي شغّال إذا التاريخ اليوم فما فوق —
+   * مفتاح التتبع يتبع تاريخ التسليم المخطط ما لم يلمسه المستخدم (كان
+   * ثابتًا على مطفأ فيتجاوز افتراض الخادم عند فتح «إظهار المزيد»؛ صار
+   * يطابق قاعدة >= اليوم نفسها). */
   useEffect(() => {
     if (mode !== "new" || trackTouched) return;
-    setTrackToggle(earlyIsFuture);
-  }, [mode, trackTouched, earlyIsFuture]);
+    setTrackToggle(earlyIsFuture || plannedDate === today);
+  }, [mode, trackTouched, earlyIsFuture, plannedDate, today]);
 
   /* ── قراءة أرقام المسودة (السعر المقترح والربح وتكلفة كل بند). ── */
   const apiLines = useMemo(() => apiLinesOf(lines), [lines]);
@@ -444,7 +445,9 @@ export default function OpSalePage() {
 
       /* #28 (المرحلة 2-أ): الإرسال حسب القيمة المكتوبة لا حسب showMore —
        * إغلاق «المزيد» بعد الكتابة لا يرمي ما كُتب؛ وtracked يُرسل إذا لمس
-       * المستخدم المفتاح (trackTouched) لا بمجرد فتح اللوحة. */
+       * المستخدم المفتاح (trackTouched) لا بمجرد فتح اللوحة.
+       * ق3 (27/12/2026): «حفظ وتم التسليم» يرسل tracked: false ما لم
+       * يختر المستخدم غير ذلك — البيع الفوري المسلَّم لا يدخل «الطلبات». */
       const created = await createSale({
         requestId: requestIds.current.sale,
         lines: apiLines,
@@ -452,7 +455,7 @@ export default function OpSalePage() {
         ...(hasPrice ? { finalPriceFils: effectivePriceFils ?? undefined } : {}),
         ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
         ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
-        ...(trackTouched ? { tracked: trackToggle } : {}),
+        ...(trackTouched ? { tracked: trackToggle } : deliver ? { tracked: false } : {}),
         ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
         ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
       });

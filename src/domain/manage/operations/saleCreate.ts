@@ -6,7 +6,8 @@
  * Contract (§5 OP-SALE-CREATE): lines[≥1] {product_id | description,
  * quantity (default 1), unit_price?, edited components?},
  * planned_delivery_on, final_price?, customer_name?, tracked? (default per
- * §3.4: true iff planned > today at creation), note?, registered_on
+ * §3.4: true iff planned >= today at creation — ق3 27/12/2026), note?,
+ * registered_on
  * (default today). Validation: ≥1 line (E-NO-LINES); quantity > 0 (E-QTY);
  * the customer name is OPTIONAL always (ق1 27/12/2026: an unnamed future
  * order saves; the debt paths show «بدون اسم» instead of rejecting).
@@ -18,7 +19,7 @@
  * implementation).
  *
  * Status (§6) is DERIVED, never stored: at creation the sale is scheduled
- * (planned ≥ today) or overdue (planned < today); the §6 transitions belong
+ * (planned >= today) or overdue (planned < today); the §6 transitions belong
  * to the later operations. `registered_on` and `planned_delivery_on` have
  * NO financial effect (INV-9): this operation writes no ledger row at all.
  *
@@ -190,8 +191,12 @@ function optionalFinalPriceFils(value: unknown): number | null {
 /** The sale's party fields (§3.4): the customer name — optional ALWAYS
  * (ق1 27/12/2026: previously required for a future day; the owner's decision
  * removed that — an unnamed order saves and its later debt shows as
- * «بدون اسم») — and tracked, which defaults to true iff the sale is for a
- * future day. */
+ * «بدون اسم») — and tracked, which defaults to true iff the sale is for
+ * today or later (ق3 27/12/2026: `>=` not `>` — a TODAY order joins the
+ * tracker too, so «مشروعي الآن» and «الطلبات» show the same counts; the
+ * «حفظ وتم التسليم» client path sends tracked: false unless the user
+ * chose otherwise, so an immediate delivered sale does not enter
+ * «الطلبات»). */
 function salePartyFields(
   input: SaleCreateInput,
   plannedDeliveryOn: string,
@@ -201,7 +206,7 @@ function salePartyFields(
   if (input.customerName !== undefined && input.customerName !== null) {
     customerName = requireName(input.customerName);
   }
-  let tracked: boolean = plannedDeliveryOn > today;
+  let tracked: boolean = plannedDeliveryOn >= today;
   if (input.tracked !== undefined && input.tracked !== null) {
     if (typeof input.tracked !== "boolean") reject("E-AMOUNT");
     tracked = input.tracked;

@@ -167,7 +167,7 @@ Product unit cost = Σ components; if zero components → **unknown** (NULL), no
 | planned_delivery_on | DATE | NOT NULL |
 | final_price_minor | BIGINT | NULL; > 0 when set; required before delivery |
 | cancelled_on | DATE | NULL (set by OP-CANCEL-SALE) |
-| tracked | BOOLEAN | NOT NULL. Default: `true` if planned_delivery_on > today at creation, else `false` |
+| tracked | BOOLEAN | NOT NULL. Default: `true` if planned_delivery_on >= today at creation, else `false` (ق3 27/12/2026: `>=` not `>` — a today order joins the tracker too, so «مشروعي الآن» and «الطلبات» show the same counts; «حفظ وتم التسليم» sends `tracked: false` unless the user chose otherwise, so an immediate delivered sale does not enter «الطلبات») |
 | hidden_from_tracker | BOOLEAN | NOT NULL default false |
 | note | TEXT | NULL |
 | created_at / updated_at | TIMESTAMPTZ | |
@@ -1061,7 +1061,7 @@ Amounts in JOD (implement as fils: 1 JOD = 1000). Every test ends with `assert I
 | T45 | Reconciliation: Δcash −40; answer "expense" with amount 50 | expense 50; Δ becomes +10; "more" questions shown |
 | T46 | Account balance −20 (known); merge | Q14 cash → account 20; account 0, merged; total unchanged |
 | T47 | Account opening unknown; merge | rejected `E-MERGE-UNKNOWN` |
-| T48 | Sale planned today, not tracked (`tracked = false`) | listed in «مشروعي الآن» today list |
+| T48 | Sale planned today, not tracked (`tracked = false`) | listed in «مشروعي الآن» today list (ق3 27/12/2026: the DEFAULT for a today order is now `tracked = true` — «الطلبات» and «مشروعي الآن» show the same count; an untracked sale still shows in «مشروعي الآن» alone, as here) |
 | T49 | Sale created with planned date yesterday; deliver without changing the date | actual delivery date = yesterday; REV dated yesterday |
 | T50 | Prepayment 20; cancel with kept m = 25 | rejected `E-OVERPAY` |
 | T51 | Collect 10 from "سامي" who has no open lines, not marked prior | rejected `E-NO-OPEN-BALANCE` |

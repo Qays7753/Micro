@@ -256,7 +256,7 @@ describe("M3.2 T20 — validation", () => {
     });
   });
 
-  it("same-day sale without a name is accepted (the debt stays open as «بدون اسم»); tracked defaults false", async () => {
+  it("same-day sale without a name is accepted (the debt stays open as «بدون اسم»); tracked defaults true (ق3: >= today)", async () => {
     const ctx = await newProject();
     const saleId = await withSql(async sql => {
       const monsaf = await addProduct(sql, ctx.projectId, { name: "منسف", unitPriceFils: 25_000 });
@@ -267,7 +267,10 @@ describe("M3.2 T20 — validation", () => {
       });
     });
     const row = await withSql(sql => sql`SELECT customer_name, tracked FROM sale WHERE id = ${saleId}`);
-    expect(row[0]).toMatchObject({ customer_name: null, tracked: false }); // §3.4 default
+    /* ق3 (27/12/2026): كان الافتراضي للطلب اليومي tracked=false فتعرض
+     * «مشروعي الآن» أربعة و«الطلبات» واحداً — أمر المالك جعل الافتراضي
+     * >= اليوم فتتطابق الشاشتان؛ «حفظ وتم التسليم» يرسل false صراحةً. */
+    expect(row[0]).toMatchObject({ customer_name: null, tracked: true }); // §3.4 default
   });
 });
 
