@@ -8,8 +8,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
+import { DateLine } from "@/components/manage/opFormParts";
+import {
+  CorrectionRefusedView,
+  blockingOperationsOf,
+  type BlockingOperation,
+} from "@/components/manage/CorrectionRefusedView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
   fetchManageFigures,
@@ -35,6 +42,7 @@ export default function OpWriteOffPage() {
   const lineParam = params.get("line");
   const correctId = params.get("correct");
   const fromPath = params.get("from");
+  const today = todayInAmman();
 
   const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
   const [fatalError, setFatalError] = useState<string | null>(null);
@@ -42,8 +50,14 @@ export default function OpWriteOffPage() {
   const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
   const [lineId, setLineId] = useState<string>("");
   const [amountText, setAmountText] = useState("");
+  /* #29 (المرحلة 2-ج): سطر التاريخ C-04 ظاهر دائماً بالتعديل (P-42) —
+   * بالتاريخ الأصلي؛ الشطب الجديد يبقى بلا حقل تاريخ (P-77: الخادم
+   * يثبّته على اليوم لsale_remainder حسب §4). */
+  const [dateText, setDateText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
+  const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `woff-${Math.random()}`);
 
   const load = useCallback(async () => {
@@ -69,6 +83,11 @@ export default function OpWriteOffPage() {
         } else if (operation.amountText !== null) {
           setAmountText(operation.amountText.replace(` ${t("l.currency")}`, ""));
         }
+        setDateText(
+          inputs !== null && typeof inputs.effectiveOn === "string" && inputs.effectiveOn.length > 0
+            ? inputs.effectiveOn
+            : operation.effectiveOn,
+        );
         setPhase("ready");
         return;
       }
@@ -145,7 +164,12 @@ export default function OpWriteOffPage() {
         const outcome = await correctOperation({
           requestId: requestId.current,
           operationId: correctId,
-          inputs: { amountFils },
+          inputs: {
+            amountFils,
+            /* #29 (المرحلة 2-ج): التاريخ يُرسل عند تغييره — وبلا تغيير
+             * يبقى تاريخ الأصل (يحقنه الخادم في حقل داخلي لا من الجسم). */
+            ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+          },
         });
         /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
          * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
@@ -156,8 +180,27 @@ export default function OpWriteOffPage() {
       navigate(backTo());
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
+       * المشترك بقائمة الحركات المعتمِدة. */
+      if (!isNetworkFailure(error)) {
+        const blocked = blockingOperationsOf(error);
+        if (blocked !== null) setRefused(blocked);
+      }
       setBusy(false);
     }
+  }
+
+  /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
+  if (refused !== null) {
+    return (
+      <CorrectionRefusedView
+        title={t("f.short_writeoff")}
+        operations={refused}
+        testId="manage-woff"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
+    );
   }
 
   return (
@@ -177,6 +220,12 @@ export default function OpWriteOffPage() {
           testId="manage-woff-amount"
           onTextChange={setAmountText}
         />
+
+        {/* 3. C-04 التاريخ — بالتعديل فقط (P-42: ظاهر دائماً بالتاريخ
+         * الأصلي؛ الشطب الجديد بلا حقل تاريخ كما في P-77). */}
+        {correctId !== null ? (
+          <DateLine value={dateText} onChange={setDateText} max={today} testId="manage-woff-date" />
+        ) : null}
       </div>
       <div className="micro-manage-sheet__save">
         {formError ? (

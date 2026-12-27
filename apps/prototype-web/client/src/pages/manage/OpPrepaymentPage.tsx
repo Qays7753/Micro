@@ -13,6 +13,11 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, ChoiceGroup, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import {
+  CorrectionRefusedView,
+  blockingOperationsOf,
+  type BlockingOperation,
+} from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
@@ -51,6 +56,9 @@ export default function OpPrepaymentPage() {
   const [dateText, setDateText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /* #12 (المرحلة 2-ج): رفض تصحيح دفعة على طلب مسلَّم (T35) — نافذة P-80
+   * بقائمة الحركات المعتمِدة من تفاصيل الرفض الخادمية. */
+  const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `prepay-${Math.random()}`);
 
   const load = useCallback(async () => {
@@ -176,8 +184,28 @@ export default function OpPrepaymentPage() {
       navigate(backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      /* #12/#30 (المرحلة 2-ج): P-80 عند رفض التصحيح بالحركات المعتمِدة —
+       * دفعة على طلب مسلَّم (E-CORRECTION-BREAKS-BALANCES من T35) تعرض
+       * قائمة الحركات بالمكوّن المشترك. */
+      if (!isNetworkFailure(error)) {
+        const blocked = blockingOperationsOf(error);
+        if (blocked !== null) setRefused(blocked);
+      }
       setBusy(false);
     }
+  }
+
+  /* #12/#30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
+  if (refused !== null) {
+    return (
+      <CorrectionRefusedView
+        title={t("a.prepayment")}
+        operations={refused}
+        testId="manage-prepay"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
+    );
   }
 
   return (

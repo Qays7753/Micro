@@ -304,6 +304,26 @@ describe("M3.6 — OP-CANCEL-OPERATION on a SALE_CREATE runs the cancel-sale", (
       const saleId = await saleWithPrepayment(sql, ctx, 30_000);
       const createOp = await sql`SELECT id FROM operation
                                  WHERE project_id = ${ctx.projectId} AND kind = 'OP-SALE-CREATE' AND sale_id = ${saleId}`;
+      /* #23 (المرحلة 2-ج — أمر المالك 26/12/2026): الإلغاء بلا أسئلة
+       * saleCancel على طلب عليه دفعة مقدمة فعّالة يُرفض E-AMOUNT — كان
+       * يعتبر الدفعة كلها إيراداً بلا سؤال؛ ولا يتغير شيء بالرفض. */
+      await expect(
+        runPlan(sql, () =>
+          planCancelOperation({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m36-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            operationId: String(createOp[0]!.id),
+          }),
+        ),
+      ).rejects.toMatchObject({ code: "E-AMOUNT" });
+      expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(0);
+      expect(await accountTotal(sql, ctx.projectId, "PRE")).toBe(30_000);
+      const unchanged = await sql`SELECT cancelled_on::text AS cancelled_on FROM sale WHERE id = ${saleId}`;
+      expect(unchanged[0]!.cancelled_on).toBeNull();
+      /* ومع جواب سؤال الدفعة (الافتراضي: إبقاؤها كلها) يتوجه الإلغاء إلى
+       * OP-CANCEL-SALE كما كان. */
       const outcome = await runPlan(sql, () =>
         planCancelOperation({
           projectId: ctx.projectId,
@@ -311,9 +331,10 @@ describe("M3.6 — OP-CANCEL-OPERATION on a SALE_CREATE runs the cancel-sale", (
           requestId: `m36-${crypto.randomUUID()}`,
           today: AMMAN_TODAY,
           operationId: String(createOp[0]!.id),
+          saleCancel: {},
         }),
       );
-      // The result is an OP-CANCEL-SALE (kept 30 by default).
+      // The result is an OP-CANCEL-SALE (the question's default keeps 30).
       expect(resultOf(outcome, "applied").kind).toBe("OP-CANCEL-SALE");
       expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(30_000);
       expect(await accountTotal(sql, ctx.projectId, "PRE")).toBe(0);

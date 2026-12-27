@@ -173,6 +173,38 @@ describe("M5.3 — P-20 المتتبّع: التقويم", () => {
     await waitFor(() => expect(screen.getByText("12/2026")).toBeTruthy());
     await waitFor(() => expect(screen.getByText("بعيد عميل")).toBeTruthy());
   });
+
+  it("#42 (المرحلة 2-ج): تسليم وتحصيل الصف يحملان from = الطلبات بيومها ووضعها", async () => {
+    search = "?day=2026-12-02&mode=list";
+    rowsApi.mockResolvedValue({
+      sales: [
+        saleRow({
+          id: "s-del",
+          status: "scheduled",
+          plannedDeliveryOn: "2026-12-02",
+          customerName: "مجدول عميل",
+        }),
+        saleRow({
+          id: "s-pay",
+          status: "delivered_unpaid",
+          deliveredOn: "2026-12-01",
+          customerName: "بانتظار عميل",
+        }),
+      ],
+    });
+    render(<TrackerPage />);
+    await waitFor(() => expect(screen.getByText("مجدول عميل")).toBeTruthy());
+    /* «تم التسليم» ← نموذج التسليم وعودته إلى الطلبات بنفس اليوم والوضع. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver"]));
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/deliver/s-del?from=${encodeURIComponent("/manage/tracker?day=2026-12-02&mode=list")}`,
+    );
+    /* «تحصيل» للمسلَّم غير المدفوع ← نموذج التحصيل وعودته كذلك. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.collect_now"]));
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/collect?sale=s-pay&from=${encodeURIComponent("/manage/tracker?day=2026-12-02&mode=list")}`,
+    );
+  });
 });
 
 describe("M5.3 — P-20 المتتبّع: القائمة والوضع", () => {
@@ -239,7 +271,11 @@ describe("M5.3 — P-20 المتتبّع: القائمة والوضع", () => {
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["s.products"]));
     expect(navigate).toHaveBeenCalledWith("/manage/products");
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["t.new_order"]));
-    expect(navigate).toHaveBeenCalledWith("/manage/op/sale");
+    /* #42 (المرحلة 2-ج): طلب جديد من المتتبّع يحمل from = الطلبات (وبمعاملات
+     * يومها ووضعها إن وُجدت) فبعد الحفظ يعود إليها. */
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/op/sale?from=${encodeURIComponent(`/manage/tracker${search}`)}`,
+    );
   });
 });
 

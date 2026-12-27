@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
+import { manageFormLink } from "@/components/manage/formLinks";
 import { ActivityRowView } from "@/components/manage/ActivityRowView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { ageTextR19 } from "@/application/manage/presentation";
@@ -92,6 +93,10 @@ export default function BalanceLinePage() {
   }
 
   const { details, twoBoxes } = state;
+  /* #42 (المرحلة 2-ج): تحصيل وسداد وشطب من تفاصيل المستحق تحمل from =
+   * الصفحة نفسها فبعد الحفظ يعود إليها (كان يذهب إلى قائمة المستحقات). */
+  const formTo = (formPath: string): string =>
+    manageFormLink(formPath, `/manage/balances/${details.line.id}`);
   const toMe = details.line.direction === "to_me";
   const today = todayInAmman();
 
@@ -124,12 +129,15 @@ export default function BalanceLinePage() {
       <div className="micro-manage-card__actions">
         {toMe ? (
           <>
-            <Button action="create" onClick={() => navigate(`/manage/op/collect?line=${details.line.id}`)}>
+            <Button
+              action="create"
+              onClick={() => navigate(formTo(`/manage/op/collect?line=${details.line.id}`))}
+            >
               {t("a.collect_now")}
             </Button>
             <Button
               action="secondary"
-              onClick={() => navigate(`/manage/op/writeoff?line=${details.line.id}`)}
+              onClick={() => navigate(formTo(`/manage/op/writeoff?line=${details.line.id}`))}
             >
               {t("f.short_writeoff")}
             </Button>
@@ -137,7 +145,7 @@ export default function BalanceLinePage() {
         ) : (
           <Button
             action="create"
-            onClick={() => navigate(`/manage/op/collect?line=${details.line.id}&pay=1`)}
+            onClick={() => navigate(formTo(`/manage/op/collect?line=${details.line.id}&pay=1`))}
           >
             {t("op.pay")}
           </Button>

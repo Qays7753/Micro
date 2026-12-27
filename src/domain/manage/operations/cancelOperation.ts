@@ -61,6 +61,10 @@ const CANCELLABLE_KINDS: readonly string[] = [
   "OP-WRITE-OFF",
   "OP-ADD-PRIOR-BALANCE",
   "OP-PREPAYMENT",
+  /* #11 (المرحلة 2-ج): المرتجع وتكلفة التوصيل قابلان للإلغاء (spec
+   * سطر 480) — عكسٌ خالص؛ INV-2 يمنع ما يكسر التوازن (ردٌّ اندفع). */
+  "OP-RETURN",
+  "OP-SALE-DELIVERY-COST",
 ];
 
 /** Plan OP-CANCEL-OPERATION: reversal-only, atomic, final. */
@@ -166,6 +170,22 @@ function cancelOperationLoadState(
     if (kind === "OP-CANCEL-OPERATION") reject("E-REVERSE-REVERSAL");
     // §5 (M3.6): cancelling a SALE_CREATE runs OP-CANCEL-SALE (the helper).
     if (kind === "OP-SALE-CREATE") {
+      /* #23 (المرحلة 2-ج): طلب عليه دفعة مقدمة فعّالة وإلغاء OP-SALE-CREATE
+       * بلا أسئلة saleCancel ← رفض E-AMOUNT (الرمز نفسه الذي يستعمله
+       * cancelSale لاختيار الرد الناقص) — لا يُعتبر الدفعة كلها إيراداً
+       * بلا سؤال. طلب بلا دفعات يُلغى كما هو. */
+      if (input.saleCancel === undefined) {
+        const saleIdForCheck = String(original!.sale_id ?? "");
+        const prepayments = (await tx`
+          SELECT COALESCE(SUM(p.delta_minor), 0)::bigint AS pre
+          FROM ledger_entry e
+          JOIN ledger_posting p ON p.entry_id = e.id AND p.account = 'PRE' AND p.ref_id = ${saleIdForCheck}
+          WHERE e.project_id = ${ctx.projectId} AND e.entry_type <> 'Q20'
+            AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
+          pre: string | number;
+        }>;
+        if (Number(prepayments[0]?.pre ?? 0) > 0) reject("E-AMOUNT");
+      }
       await delegateToCancelSale(tx, ctx, input, String(original!.sale_id ?? ""), write, delegated);
       return;
     }

@@ -91,7 +91,9 @@ export default function OpPriceCorrectionPage() {
     setFormError(null);
     try {
       await correctPrice({ requestId: requestId.current, saleId, newPriceFils: priceFils });
-      navigate(backTo());
+      /* #42 (المرحلة 2-ج): بعد الحفظ ← صفحة الطلب دائماً (P-76) حتى مع
+       * from؛ وزر «رجوع» وحده يعود إلى المصدر. */
+      navigate(`/manage/sale/${saleId}`);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
       setBusy(false);

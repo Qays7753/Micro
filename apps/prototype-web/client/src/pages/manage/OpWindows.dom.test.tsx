@@ -58,6 +58,8 @@ vi.mock("@/application/manage/api", async importOriginal => {
     collectPayment: vi.fn(),
     correctPrice: vi.fn(),
     hideSaleFromTracker: vi.fn(),
+    updateSaleFields: vi.fn(),
+    correctOperation: vi.fn(),
   };
 });
 
@@ -75,6 +77,9 @@ const cancelOpApi = vi.mocked(api.cancelOperation);
 const collectApi = vi.mocked(api.collectPayment);
 const priceApi = vi.mocked(api.correctPrice);
 const hideApi = vi.mocked(api.hideSaleFromTracker);
+const saleFieldsApi = vi.mocked(api.updateSaleFields);
+const correctOpApi = vi.mocked(api.correctOperation);
+const opDetailsApi = vi.mocked(api.fetchOperationDetails);
 
 function applied(kind: string, data?: Record<string, unknown>) {
   return {
@@ -251,6 +256,8 @@ beforeEach(() => {
   collectApi.mockResolvedValue(applied("OP-COLLECT"));
   priceApi.mockResolvedValue(applied("OP-PRICE-CORRECTION"));
   hideApi.mockResolvedValue({ sale: {} });
+  saleFieldsApi.mockResolvedValue({ sale: {} });
+  correctOpApi.mockResolvedValue(applied("OP-CORRECT"));
 });
 afterEach(() => cleanup());
 
@@ -278,6 +285,22 @@ describe("M5.9 — P-70 تم التسليم", () => {
         expect.objectContaining({ saleId: "sale-x", collection: { amountFils: 40_000, box: "cash" } }),
       ),
     );
+  });
+
+  it("#54 (المرحلة 2-ج): «بقي {amount}» فوق سؤال التحصيل برقم الخادم — 250 مدفوع منه 50 يعرض «بقي 200»", async () => {
+    paramsValue = { saleId: "sale-x" };
+    detailsApi.mockResolvedValue(
+      saleDetails({ finalPriceFils: 250_000, prepaymentFils: 50_000, paidFils: 50_000 }),
+    );
+    deliverCtxApi.mockResolvedValue(
+      deliverContext({ collectFullFils: 200_000, collectFullText: "200.000 د", prepaymentsFils: 50_000 }),
+    );
+    render(<OpDeliverPage />);
+    await waitFor(() =>
+      expect(screen.getByTestId("manage-deliver-remaining").textContent).toBe("بقي 200.000 د"),
+    );
+    /* السؤال تحته كما كان (المبلغ كاملاً بجزء وبلا). */
+    expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy();
   });
 
   it("بلا سعر نهائي: الحقل إجباري بتسمية E-PRICE-REQUIRED والكامل يتبع المرشَّح", async () => {
@@ -374,6 +397,141 @@ describe("M5.9 — P-70 تم التسليم", () => {
     expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "5.000 د"))).toBeTruthy();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
     expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-x");
+  });
+});
+
+describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محفوظ", () => {
+  /* القبول: تسليم بدون تحصيل، وكامل، وجزء — السعر المكتوب يُسجَّل على
+   * الطلب (R-17) قبل التسليم، و«الكامل» من رد التأكيد الحديث بالسعر
+   * المكتوب لا من حالة الفتح الفارغة. */
+  function noPriceSale() {
+    detailsApi.mockResolvedValue(saleDetails({ finalPriceFils: null, prepaymentFils: 0, paidFils: 0 }));
+  }
+
+  it("بدون تحصيل: السعر المكتوب يُحفظ على الطلب والتسليم بلا تحصيل", async () => {
+    paramsValue = { saleId: "sale-x" };
+    noPriceSale();
+    deliverCtxApi.mockResolvedValueOnce(
+      deliverContext({
+        collectFullFils: null,
+        collectFullText: null,
+        prepaymentsFils: 0,
+        prepaymentsText: "0.000 د",
+      }),
+    );
+    deliverCtxApi.mockResolvedValue(
+      deliverContext({
+        collectFullFils: 25_000,
+        collectFullText: "25.000 د",
+        prepaymentsFils: 0,
+        prepaymentsText: "0.000 د",
+      }),
+    );
+    render(<OpDeliverPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-price")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-deliver-price"), { target: { value: "25.000" } });
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-deliver-money-none"));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    /* السعر المكتوب سُجّل على الطلب قبل التسليم — كان يضيع بكامله. */
+    await waitFor(() =>
+      expect(saleFieldsApi).toHaveBeenCalledWith({ saleId: "sale-x", finalPriceFils: 25_000 }),
+    );
+    await waitFor(() =>
+      expect(deliverApi).toHaveBeenCalledWith(expect.objectContaining({ saleId: "sale-x" })),
+    );
+    expect(deliverApi.mock.lastCall?.[0].collection).toBeUndefined();
+  });
+
+  it("كامل: قراءة حديثة بالسعر المكتوب عند التأكيد وتحصيل كامل منها", async () => {
+    paramsValue = { saleId: "sale-x" };
+    noPriceSale();
+    deliverCtxApi.mockResolvedValueOnce(
+      deliverContext({
+        collectFullFils: null,
+        collectFullText: null,
+        prepaymentsFils: 0,
+        prepaymentsText: "0.000 د",
+      }),
+    );
+    deliverCtxApi.mockResolvedValue(
+      deliverContext({
+        collectFullFils: 25_000,
+        collectFullText: "25.000 د",
+        prepaymentsFils: 0,
+        prepaymentsText: "0.000 د",
+      }),
+    );
+    render(<OpDeliverPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-price")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-deliver-price"), { target: { value: "25.000" } });
+    /* «الكامل» يُختار تلقائياً مع ظهوره. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-deliver-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    /* قراءة التأكيد أُرسلت بالسعر المكتوب، والتحصيل من ردها نفسه. */
+    await waitFor(() =>
+      expect(deliverCtxApi).toHaveBeenLastCalledWith({ saleId: "sale-x", finalPriceFils: 25_000 }),
+    );
+    await waitFor(() =>
+      expect(deliverApi).toHaveBeenCalledWith(
+        expect.objectContaining({ saleId: "sale-x", collection: { amountFils: 25_000, box: "cash" } }),
+      ),
+    );
+    expect(saleFieldsApi).toHaveBeenCalledWith({ saleId: "sale-x", finalPriceFils: 25_000 });
+  });
+
+  it("جزء: سؤال P-71 بمتبقي السعر المكتوب ثم التحصيل الجزئي مع حفظ السعر", async () => {
+    paramsValue = { saleId: "sale-x" };
+    noPriceSale();
+    deliverCtxApi.mockResolvedValueOnce(
+      deliverContext({
+        collectFullFils: null,
+        collectFullText: null,
+        prepaymentsFils: 0,
+        prepaymentsText: "0.000 د",
+      }),
+    );
+    deliverCtxApi.mockResolvedValueOnce(
+      deliverContext({
+        collectFullFils: 25_000,
+        collectFullText: "25.000 د",
+        prepaymentsFils: 0,
+        prepaymentsText: "0.000 د",
+      }),
+    );
+    deliverCtxApi.mockResolvedValueOnce(
+      deliverContext({
+        collectFullFils: 25_000,
+        collectFullText: "25.000 د",
+        prepaymentsFils: 0,
+        prepaymentsText: "0.000 د",
+        remainingAfterFils: 15_000,
+        remainingAfterText: "15.000 د",
+      }),
+    );
+    render(<OpDeliverPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-price")).toBeTruthy());
+    fireEvent.change(screen.getByTestId("manage-deliver-price"), { target: { value: "25.000" } });
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("manage-deliver-money-part"));
+    fireEvent.change(screen.getByTestId("manage-deliver-part"), { target: { value: "10.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    /* سؤال P-71 ظهر بمتبقي السعر المكتوب (25−10=15). */
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
+    expect(
+      screen.getByText(MANAGE_STRINGS_AR["d.short_remaining"].replace("{amount}", "15.000 د")),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
+    await waitFor(() =>
+      expect(saleFieldsApi).toHaveBeenCalledWith({ saleId: "sale-x", finalPriceFils: 25_000 }),
+    );
+    await waitFor(() =>
+      expect(deliverApi).toHaveBeenCalledWith(
+        expect.objectContaining({ saleId: "sale-x", collection: { amountFils: 10_000, box: "cash" } }),
+      ),
+    );
   });
 });
 
@@ -529,6 +687,75 @@ describe("M5.9 — P-77 لن يُحصَّل", () => {
   });
 });
 
+describe("#29 (المرحلة 2-ج) — تعديل الشطب: سطر التاريخ بالأصلي والإرسال عند التغيير", () => {
+  it("التاريخ ظاهر بالتعديل بالتاريخ الأصلي، وتغييره يُرسل في جسم التصحيح", async () => {
+    searchValue = "?correct=op-woff";
+    opDetailsApi.mockResolvedValue({
+      operationId: "op-woff",
+      kind: "OP-WRITE-OFF",
+      effectiveOn: "2026-11-10",
+      amountText: "5.000 د",
+      deliveryCostText: null,
+      boxKind: null,
+      personalMoney: false,
+      name: null,
+      category: null,
+      note: null,
+      saleId: "sale-1",
+      saleStatus: "delivered_unpaid",
+      corrected: false,
+      cancelled: false,
+      variant: null,
+      createdAtText: "10/11/2026 12:00",
+      inputs: { amountFils: 5_000, effectiveOn: "2026-11-10" },
+      returnedFromRemainderFils: null,
+      previousVersions: [],
+    });
+    render(<OpWriteOffPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("5.000"),
+    );
+    /* C-04 ظاهر دائماً بالتعديل (P-42) — بالتاريخ الأصلي. */
+    expect((screen.getByTestId("manage-woff-date-input") as HTMLInputElement).value).toBe("2026-11-10");
+    /* تغيير التاريخ يُرسل مع المبلغ في جسم التصحيح. */
+    fireEvent.change(screen.getByTestId("manage-woff-date-input"), { target: { value: "2026-11-15" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(correctOpApi).toHaveBeenCalledTimes(1));
+    expect(correctOpApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operationId: "op-woff",
+        inputs: expect.objectContaining({ amountFils: 5_000, effectiveOn: "2026-11-15" }),
+      }),
+    );
+  });
+
+  it("الشطب الجديد يبقى بلا حقل تاريخ (P-77 كما هو)", async () => {
+    searchValue = "?line=line-w";
+    figuresApi.mockResolvedValue(
+      baseFigures({
+        balanceLines: [
+          {
+            id: "line-w",
+            direction: "to_me",
+            kind: "sale_remainder",
+            counterpartyName: "ليلى",
+            originOn: "2026-11-20",
+            outstandingFils: 20_000,
+            overdue: false,
+            text: "20.000 د",
+            saleId: "sale-1",
+          },
+        ],
+      }),
+    );
+    render(<OpWriteOffPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-woff-amount") as HTMLInputElement).value).toBe("20.000"),
+    );
+    expect(screen.queryByTestId("manage-woff-date-input")).toBeNull();
+  });
+});
+
 describe("M5.9 — P-79/P-80 إلغاء حركة ورفضه", () => {
   it("الجملة الحرفية؛ والرفض المكسور للتوازن يعرض P-80 بصفوفها", async () => {
     paramsValue = { operationId: "op-x" };
@@ -633,5 +860,66 @@ describe("M5.9 — T56 حارس الاتصال على النوافذ", () => {
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("#42 (المرحلة 2-ج) — وجهة ما بعد الحفظ من المصدر (تسليم واستثناءا P-75/P-76)", () => {
+  it("تسليم من «مشروعي الآن» (from=%2F): الحفظ يعود إلى مشروعي الآن لا إلى صفحة الطلب", async () => {
+    paramsValue = { saleId: "sale-x" };
+    searchValue = "?from=%2F";
+    render(<OpDeliverPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(deliverApi).toHaveBeenCalled());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
+  });
+
+  it("تسليم من الطلبات (from باليوم والوضع): الحفظ يعود إلى الطلبات بمعاملاتها", async () => {
+    paramsValue = { saleId: "sale-x" };
+    searchValue = "?from=%2Fmanage%2Ftracker%3Fday%3D2026-12-02%26mode%3Dlist";
+    render(<OpDeliverPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(deliverApi).toHaveBeenCalled());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/tracker?day=2026-12-02&mode=list"));
+  });
+
+  it("إلغاء التسليم (P-75): الحفظ ← صفحة الطلب دائماً حتى مع from، و«رجوع» ← المصدر", async () => {
+    paramsValue = { saleId: "sale-x" };
+    searchValue = "?from=%2Fmanage%2Factivity%2Fop-9";
+    const back = render(<OpUndoDeliveryPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-undo-sentence")).toBeTruthy());
+    /* «رجوع» يعود إلى المصدر — تفاصيل الحركة التي فتحت منه. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.back"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-9");
+    back.unmount();
+    /* الحفظ ← صفحة الطلب دائماً (P-75) لا المصدر. */
+    const view = render(<OpUndoDeliveryPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-undo-sentence")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(undoApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-x"));
+    view.unmount();
+  });
+
+  it("تصحيح السعر (P-76): الحفظ ← صفحة الطلب دائماً حتى مع from، و«رجوع» ← المصدر", async () => {
+    paramsValue = { saleId: "sale-x" };
+    searchValue = "?from=%2Fmanage%2Factivity%2Fop-9";
+    const back = render(<OpPriceCorrectionPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-pcorr-price") as HTMLInputElement).value).toBe("50.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.back"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/activity/op-9");
+    back.unmount();
+    const view = render(<OpPriceCorrectionPage />);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-pcorr-price") as HTMLInputElement).value).toBe("50.000"),
+    );
+    fireEvent.change(screen.getByTestId("manage-pcorr-price"), { target: { value: "45.000" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(priceApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-x"));
+    view.unmount();
   });
 });

@@ -12,6 +12,11 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { DateLine, SourcePicker, resolveSource } from "@/components/manage/opFormParts";
+import {
+  CorrectionRefusedView,
+  blockingOperationsOf,
+  type BlockingOperation,
+} from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
@@ -45,6 +50,8 @@ export default function OpSaleDeliveryPage() {
   const [dateText, setDateText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
+  const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `sdcost-${Math.random()}`);
 
   const load = useCallback(async () => {
@@ -173,8 +180,27 @@ export default function OpSaleDeliveryPage() {
       navigate(backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
+       * المشترك بقائمة الحركات المعتمِدة. */
+      if (!isNetworkFailure(error)) {
+        const blocked = blockingOperationsOf(error);
+        if (blocked !== null) setRefused(blocked);
+      }
       setBusy(false);
     }
+  }
+
+  /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
+  if (refused !== null) {
+    return (
+      <CorrectionRefusedView
+        title={t("f.sale_delivery")}
+        operations={refused}
+        testId="manage-sdelivery"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
+    );
   }
 
   return (

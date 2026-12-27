@@ -128,13 +128,17 @@ export function fetchActivityLog(filters: ActivityLogFilters = {}): Promise<{ ro
   );
 }
 
-/** M5.6 — تفاصيل حركة (P-42) + نسخها السابقة (P-43). */
+/** M5.6 — تفاصيل حركة (P-42) + نسخها السابقة (P-43).
+ * #12 (المرحلة 2-ج): returnedFromRemainderFils — ما خصه المرتجع نفسه من
+ * متبقي الطلب (رقم خادمي لتعديل المرتجع بلا سؤال رد خاطئ). */
 export function fetchOperationDetails(
   operationId: string,
-): Promise<OperationVersion & { previousVersions: OperationVersion[] }> {
-  return apiFetch<OperationVersion & { previousVersions: OperationVersion[] }>(
-    `/api/manage-v2/activity/${encodeURIComponent(operationId)}`,
-  );
+): Promise<
+  OperationVersion & { previousVersions: OperationVersion[]; returnedFromRemainderFils: number | null }
+> {
+  return apiFetch<
+    OperationVersion & { previousVersions: OperationVersion[]; returnedFromRemainderFils: number | null }
+  >(`/api/manage-v2/activity/${encodeURIComponent(operationId)}`);
 }
 
 /** M5.6 — تفاصيل المستحق أو الالتزام (P-45). */
@@ -210,16 +214,24 @@ export function fetchNameSuggestions(): Promise<NameSuggestionsResponse> {
   return apiFetch("/api/manage-v2/name-suggestions");
 }
 
-/** M5.8 — سياق التحصيل (P-63): مجاميع الأسماء المفتوحة بالاتجاه والخط المقفول. */
+/** M5.8 — سياق التحصيل (P-63): مجاميع الأسماء المفتوحة بالاتجاه والخط المقفول.
+ * #15 (المرحلة 2-ج): collectFils اختياري — المتبقي بعد التحصيل المرشَّح
+ * (P-71 «بقي {amount}») طرحٌ خادمي، والواجهة تمرر المبلغ فقط.
+ * #39 (المرحلة 2-ج): excludeOperationId اختياري — وضع التعديل: يعاد إلى
+ * متبقي سطر الحركة الأصلية ما أنقصته (التحصيل والشطب معاً). */
 export function fetchCollectContext(input: {
   direction: "to_me" | "by_me";
   lineId?: string;
+  collectFils?: number;
+  excludeOperationId?: string;
 }): Promise<CollectContextResponse> {
   return apiFetch("/api/manage-v2/collect-context", {
     method: "POST",
     body: JSON.stringify({
       direction: input.direction,
       ...(input.lineId === undefined ? {} : { lineId: input.lineId }),
+      ...(input.collectFils === undefined ? {} : { collectFils: input.collectFils }),
+      ...(input.excludeOperationId === undefined ? {} : { excludeOperationId: input.excludeOperationId }),
     }),
   });
 }

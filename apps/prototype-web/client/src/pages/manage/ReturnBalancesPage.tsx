@@ -20,6 +20,12 @@ import {
   type ProjectStateResponse,
 } from "@/application/manage/api";
 import { todayInAmman } from "@/application/time";
+import {
+  pruneReturnFlowAnswers,
+  readReturnFlowAnswers,
+  returnBalancesAnswersKey,
+  saveReturnFlowAnswers,
+} from "@/application/manage/returnFlow";
 
 export default function ReturnBalancesPage() {
   const [, navigate] = useLocation();
@@ -29,12 +35,19 @@ export default function ReturnBalancesPage() {
   const [project, setProject] = useState<ProjectStateResponse | null>(null);
   const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  /* الخطوط المنطوية بعد الإجابة — حالة المكوّن لا وحدة: زيارة لاحقة تعيد
-   * إظهار ما زال مفتوحًا فعلًا (الخادم مصدر الحقيقة؛ «ولا إشي» محلي). */
+  /* الخطوط المنطوية بعد الإجابة — محفوظة بحدث الانقطاع (#31: فتح صفحة
+   * أخرى والرجوع لا يعيد البطاقة؛ الخادم مصدر الحقيقة لما زال مفتوحاً
+   * فعلاً). */
   const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     const [projectState, figuresResponse] = await Promise.all([fetchManageProject(), fetchManageFigures()]);
+    /* #31 (المرحلة 2-ج): تنظيف مفاتيح الأحداث الأخرى/المنتهية، وقراءة
+     * إجابات هذا الحدث من تخزين الجلسة. */
+    pruneReturnFlowAnswers(projectState.openAbsence?.startedOn ?? null);
+    if (projectState.openAbsence !== null) {
+      setDismissed(readReturnFlowAnswers(returnBalancesAnswersKey(projectState.openAbsence.startedOn)));
+    }
     setProject(projectState);
     setFigures(figuresResponse);
   }, []);
@@ -103,7 +116,12 @@ export default function ReturnBalancesPage() {
       } else {
         await payDebt(input);
       }
-      setDismissed({ ...dismissed, [line.id]: true });
+      const settled = { ...dismissed, [line.id]: true };
+      setDismissed(settled);
+      const absence = project?.openAbsence ?? null;
+      if (absence !== null) {
+        saveReturnFlowAnswers(returnBalancesAnswersKey(absence.startedOn), settled);
+      }
       await load();
     } catch (cause) {
       setError(manageErrorText(cause));
@@ -145,7 +163,16 @@ export default function ReturnBalancesPage() {
                       {t("r.settled")}
                     </Button>
                   )}
-                  <Button action="quiet" onClick={() => setDismissed({ ...dismissed, [line.id]: true })}>
+                  <Button
+                    action="quiet"
+                    onClick={() => {
+                      const next = { ...dismissed, [line.id]: true };
+                      setDismissed(next);
+                      if (project.openAbsence !== null) {
+                        saveReturnFlowAnswers(returnBalancesAnswersKey(project.openAbsence.startedOn), next);
+                      }
+                    }}
+                  >
                     {t("r.still_open")}
                   </Button>
                 </div>
@@ -179,7 +206,16 @@ export default function ReturnBalancesPage() {
                       {t("r.settled")}
                     </Button>
                   )}
-                  <Button action="quiet" onClick={() => setDismissed({ ...dismissed, [line.id]: true })}>
+                  <Button
+                    action="quiet"
+                    onClick={() => {
+                      const next = { ...dismissed, [line.id]: true };
+                      setDismissed(next);
+                      if (project.openAbsence !== null) {
+                        saveReturnFlowAnswers(returnBalancesAnswersKey(project.openAbsence.startedOn), next);
+                      }
+                    }}
+                  >
                     {t("r.still_open")}
                   </Button>
                 </div>

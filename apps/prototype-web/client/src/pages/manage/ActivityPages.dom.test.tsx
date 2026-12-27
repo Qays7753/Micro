@@ -15,6 +15,8 @@ import BalancesPage from "@/pages/manage/BalancesPage";
 import BalanceLinePage from "@/pages/manage/BalanceLinePage";
 import AddPriorPage from "@/pages/manage/AddPriorPage";
 import ActivityVersionsPage from "@/pages/manage/ActivityVersionsPage";
+import { activityKindLabelOf, activityKindText } from "@/components/manage/ActivityRowView";
+import type { ActivityRow } from "@/application/manage/api";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
 import type { ActivityLogRow, ManageFiguresResponse, OperationVersion } from "@/application/manage/api";
@@ -24,7 +26,9 @@ const navigate = vi.fn((to: string) => {
   currentPath = to;
 });
 vi.mock("wouter", () => ({
-  useLocation: () => [currentPath, navigate],
+  /* #42 (المرحلة 2-ج): مسار wouter الحقيقي بلا استعلام — currentPath
+   * هنا يحمل الاستعلام لراحة useParams فتُقشَر قبل إعطائه للمسار. */
+  useLocation: () => [currentPath.split("?")[0]!, navigate],
   useSearch: () => (currentPath.includes("?") ? currentPath.slice(currentPath.indexOf("?") + 1) : ""),
   useParams: () => {
     const match = /^\/manage\/(?:activity|balances)\/([^/?]+)/.exec(currentPath);
@@ -192,7 +196,9 @@ function singleRow(
   };
 }
 
-function version(overrides: Partial<OperationVersion> = {}): OperationVersion {
+function version(
+  overrides: Partial<OperationVersion> = {},
+): OperationVersion & { returnedFromRemainderFils: number | null } {
   return {
     operationId: "op-1",
     kind: "OP-EXPENSE",
@@ -213,6 +219,8 @@ function version(overrides: Partial<OperationVersion> = {}): OperationVersion {
     /* #37 (المرحلة 2-أ): مدخلات العملية الأصلية — تفاصيل العرض لا
      * تستعملها هنا. */
     inputs: null,
+    /* #12 (المرحلة 2-ج): حقل تفاصيل الحركة الموسع (ما خصه المرتجع). */
+    returnedFromRemainderFils: null,
     ...overrides,
   };
 }
@@ -275,7 +283,7 @@ describe("M5.6 — P-41 الحركات", () => {
     const view = render(<ActivityPage />);
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["t.filter_type"])).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.expense"]));
-    expect(navigate).toHaveBeenCalledWith("/manage/activity?type=op.expense");
+    expect(navigate).toHaveBeenCalledWith("/manage/activity?type=op.expense", { replace: true });
     view.unmount();
 
     logApi.mockResolvedValue({ rows: [] });
@@ -417,6 +425,45 @@ describe("M5.6 — P-42/P-43 تفاصيل الحركة", () => {
     /* قائمة عمليات المجمّع — كبسة أي وحدة تفتح تفاصيلها. */
     fireEvent.click(screen.getByText("تسليم"));
     expect(navigate).toHaveBeenCalledWith("/manage/activity/op-d");
+    /* #23 (المرحلة 2-ج): كبسة صف البيع تفتح صفحة الطلب P-21 (لا تفاصيل
+     * حركة البيع) — الصف الزر لا عنوان المجموعة. */
+    const saleRow = screen.getAllByText(MANAGE_STRINGS_AR["op.sale"]).find(el => el.closest("button"))!;
+    fireEvent.click(saleRow);
+    expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-1");
+  });
+
+  it("#12 (المرحلة 2-ج): تعديل المرتجع والدفعة وتوصيل الطلب يفتح نموذجه بمعرف الطلب", async () => {
+    /* مسار المرتجع لا يوجد بلا رقم طلب أصلاً، والدفعة وتوصيل الطلب
+     * العاريان يفتحان النموذج بلا ارتباط — الثلاثة تُبنى بsaleId. */
+    for (const [kind, formPath] of [
+      ["OP-RETURN", "/manage/op/return"],
+      ["OP-PREPAYMENT", "/manage/op/prepayment"],
+      ["OP-SALE-DELIVERY-COST", "/manage/op/sale-delivery"],
+    ] as const) {
+      detailsApi.mockResolvedValue({
+        ...version({ kind, saleId: "sale-7" }),
+        previousVersions: [],
+      });
+      const view = render(<ActivityDetailPage />);
+      await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.edit"])).toBeTruthy());
+      fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.edit"]));
+      expect(navigate).toHaveBeenLastCalledWith(
+        `${formPath}/sale-7?correct=op-1&from=${encodeURIComponent("/manage/activity/op-1")}`,
+      );
+      view.unmount();
+    }
+    /* غير المرتبطة بطلب تبقى على رابطها العاري (مصروف). */
+    detailsApi.mockResolvedValue({
+      ...version({ kind: "OP-EXPENSE", operationId: "op-2" }),
+      previousVersions: [],
+    });
+    currentPath = "/manage/activity/op-2";
+    render(<ActivityDetailPage />);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.edit"])).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.edit"]));
+    expect(navigate).toHaveBeenLastCalledWith(
+      `/manage/op/expense?correct=op-2&from=${encodeURIComponent("/manage/activity/op-2")}`,
+    );
   });
 });
 
@@ -436,7 +483,11 @@ describe("M5.6 — P-44 المستحقات والالتزامات", () => {
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["t.by_me"]));
     expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=by_me");
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.add_prior"]));
-    expect(navigate).toHaveBeenCalledWith("/manage/balances/add-prior?direction=to_me");
+    /* #42 (المرحلة 2-ج): الإضافة تحمل from = القائمة بتبويبها فبعد
+     * الحفظ يعود إليها. */
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/balances/add-prior?direction=to_me&from=%2Fmanage%2Fbalances%3Ftab%3Dto_me",
+    );
   });
 
   it("«عليك»: الفراغ الحرفي مع الزر؛ ومجموعة الدفعات المقدمة بطلباتها", async () => {
@@ -479,10 +530,40 @@ describe("M5.6 — P-45 تفاصيل المستحق", () => {
     expect(screen.getByText(/18\.000 د · منذ/)).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["a.collect_now"])).toBeTruthy();
     expect(screen.getByText(MANAGE_STRINGS_AR["f.short_writeoff"])).toBeTruthy();
+    /* #42 (المرحلة 2-ج): «تحصيل» يحمل from = تفاصيل المستحق فبعد
+     * الحفظ يعود إليها لا إلى قائمة المستحقات. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.collect_now"]));
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/op/collect?line=line-1&from=%2Fmanage%2Fbalances%2Fline-1",
+    );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.open_sale"]));
     expect(navigate).toHaveBeenCalledWith("/manage/sale/sale-1");
     /* الحركات على الخط. */
     expect(screen.getByText("تسليم")).toBeTruthy();
+  });
+
+  it("#42 (المرحلة 2-ج): «سداد» التزام يحمل from = تفاصيل المستحق", async () => {
+    currentPath = "/manage/balances/line-2";
+    lineApi.mockResolvedValue({
+      line: {
+        id: "line-2",
+        direction: "by_me",
+        kind: "supplier",
+        counterpartyName: "مطعم الأصيل",
+        originOn: "2026-11-14",
+        outstandingFils: 25_000,
+        outstandingText: "25.000 د",
+        overdue: false,
+        saleId: null,
+      },
+      movements: [],
+    });
+    render(<BalanceLinePage />);
+    await waitFor(() => expect(screen.getByText("مطعم الأصيل")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.pay"]));
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/op/collect?line=line-2&pay=1&from=%2Fmanage%2Fbalances%2Fline-2",
+    );
   });
 });
 
@@ -541,5 +622,198 @@ describe("M5.6 — P-46 إضافة مستحق سابق", () => {
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.back"]).closest("button")!);
     expect(navigate).toHaveBeenCalledWith("/manage/balances?tab=to_me");
     expect(priorApi).not.toHaveBeenCalled();
+  });
+});
+
+describe("#13 (المرحلة 2-ج) — حقل البحث لا يختفي مع كل حرف", () => {
+  it("خمسة أحرف متتالية: الحقل باقٍ بتركيزه وطلب واحد بعد التوقف وreplace لا push", async () => {
+    currentPath = "/manage/activity";
+    logApi.mockResolvedValue({ rows: [] });
+    const view = render(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    /* كتابة خمسة أحرف متتالية — الحقل لا يُفكك مع أي حرف. */
+    const typed = "ساميو";
+    for (let i = 1; i <= typed.length; i++) {
+      fireEvent.change(input, { target: { value: typed.slice(0, i) } });
+      expect(screen.getByTestId("manage-activity-search")).toBeTruthy();
+      expect(document.activeElement).toBe(input);
+    }
+    /* بعد التوقف (~300ms): طلب واحد بالقيمة النهائية، والوصل استُبدل. */
+    await new Promise(resolve => setTimeout(resolve, 450));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(navigate).toHaveBeenLastCalledWith(`/manage/activity?search=${encodeURIComponent("ساميو")}`, {
+      replace: true,
+    });
+    /* (محاكاة wouter: التنقل يعيد الرسم على الوصل الجديد.) */
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(logApi.mock.calls.some(call => call[0]?.search === "ساميو")).toBe(true));
+    /* طلب البحث واحد (بعد طلب الفتح) — لا طلب لكل حرف. */
+    expect(logApi.mock.calls.filter(call => typeof call[0]?.search === "string").length).toBe(1);
+  });
+
+  it("ملاحظة المراجعة 2: فلتر أثناء مؤقّت البحث — المؤقّت يُلغى ونص البحث يدخل وصل الفلتر نفسه (لا يسقطه بعده)", async () => {
+    currentPath = "/manage/activity";
+    logApi.mockResolvedValue({ rows: [] });
+    const view = render(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
+    /* كتابة «سامي» — المؤقّت جارٍ (لم تمرّ الـ300ms بعد). */
+    fireEvent.change(input, { target: { value: "سامي" } });
+    /* فلتر النوع خلال المهلة: وصل واحد يحمل البحث والفلتر معاً (كان
+     * المؤقّت يطلق بعده برابط ما قبل الفلتر فيسقطه). */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["op.expense"]));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenLastCalledWith(
+        `/manage/activity?search=${encodeURIComponent("سامي")}&type=op.expense`,
+        { replace: true },
+      ),
+    );
+    /* الحقل أبقى نصه — لم يُصفَّر ولم يُستبدل. */
+    expect((screen.getByTestId("manage-activity-search") as HTMLInputElement).value).toBe("سامي");
+    /* بعد مهلة المؤقّت (450ms): لا ثاني تنقل — المؤقّت أُلغي فلا يُطلق
+     * وصلاً قديماً بلا الفلتر. */
+    const callsAfterFilter = navigate.mock.calls.length;
+    await new Promise(resolve => setTimeout(resolve, 450));
+    expect(navigate.mock.calls.length).toBe(callsAfterFilter);
+    /* (محاكاة wouter: التنقل يعيد الرسم على الوصل الجديد.) */
+    view.rerender(<ActivityPage />);
+    await waitFor(() =>
+      expect(
+        logApi.mock.calls.some(call => call[0]?.search === "سامي" && call[0]?.type === "op.expense"),
+      ).toBe(true),
+    );
+  });
+
+  it("رد قديم يصل متأخراً لا يغيّر النتائج", async () => {
+    currentPath = "/manage/activity";
+    logApi.mockResolvedValue({ rows: [] });
+    const view = render(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
+    /* كتابة «س» ثم استكمال «سامي» — طلبان (بحث «س» ثم بحث «سامي»). */
+    let resolveStale!: (value: { rows: unknown[] }) => void;
+    logApi.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveStale = resolve as typeof resolveStale;
+        }),
+    );
+    fireEvent.change(input, { target: { value: "س" } });
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(resolveStale).toBeTruthy());
+    const freshRow = {
+      compound: false,
+      operationId: "op-fresh",
+      kind: "OP-EXPENSE",
+      effectiveOn: "2026-11-26",
+      name: "الأحدث",
+      amountText: "1.000 د",
+      deliveryCostText: null,
+      boxKind: "cash",
+      corrected: false,
+      cancelled: false,
+      saleId: null,
+      saleStatus: null,
+      variant: null,
+      category: "gas",
+    } as unknown as ActivityLogRow;
+    logApi.mockImplementationOnce(async () => ({ rows: [freshRow] }));
+    fireEvent.change(input, { target: { value: "سامي" } });
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    /* الرد الحديث وصل أولاً وعرض نتيجته (الاسم داخل سطر التاريخ
+     * والاسم — والصندوق معه). */
+    await waitFor(() =>
+      expect(
+        screen.getAllByText((_, element) => (element?.textContent ?? "").includes("الأحدث")).length,
+      ).toBeGreaterThan(0),
+    );
+    /* الرد القديم (بحث «س») يصل الآن — لا يغيّر النتائج. */
+    const staleRow = {
+      ...freshRow,
+      operationId: "op-stale",
+      name: "القديم",
+    } as unknown as ActivityLogRow;
+    resolveStale({ rows: [staleRow] });
+    await new Promise(resolve => setTimeout(resolve, 120));
+    expect(
+      screen.queryAllByText((_, element) => (element?.textContent ?? "").includes("القديم")).length,
+    ).toBe(0);
+    expect(
+      screen.getAllByText((_, element) => (element?.textContent ?? "").includes("الأحدث")).length,
+    ).toBeGreaterThan(0);
+  });
+});
+
+describe("#18 (المرحلة 2-ج) — لا أسماء تقنية بتفاصيل الحركة", () => {
+  it("كل أنواع الحركات في الدومين — لا نص يبدأ بـOP- في التسمية المشتركة", () => {
+    /* كل أنواع spec §5.0 وما يكتب صفوفاً في السجل. */
+    const kinds = [
+      "OP-SETUP",
+      "OP-ADD-BOX",
+      "OP-ADD-PRIOR-BALANCE",
+      "OP-SALE-CREATE",
+      "OP-PREPAYMENT",
+      "OP-DELIVER",
+      "OP-CANCEL-SALE",
+      "OP-RETURN",
+      "OP-PRICE-CORRECTION",
+      "OP-UNDO-DELIVERY",
+      "OP-COLLECT",
+      "OP-WRITE-OFF",
+      "OP-PAY",
+      "OP-EXPENSE",
+      "OP-SALE-DELIVERY-COST",
+      "OP-OWNER-DEPOSIT",
+      "OP-OWNER-WITHDRAWAL",
+      "OP-TRANSFER",
+      "OP-MERGE-BOXES",
+      "OP-SPLIT-BOXES",
+      "OP-RECONCILE",
+      "OP-CANCEL-OPERATION",
+      "OP-TRACKER-HIDE",
+      "OP-TRACKER-ADD",
+    ];
+    for (const kind of kinds) {
+      const row = {
+        operationId: "op-x",
+        kind,
+        effectiveOn: "2026-11-26",
+        name: null,
+        amountText: null,
+        deliveryCostText: null,
+        boxKind: null,
+        corrected: false,
+        cancelled: false,
+        saleId: null,
+        saleStatus: null,
+        variant: null,
+        category: kind === "OP-EXPENSE" || kind === "OP-SALE-DELIVERY-COST" ? "gas" : null,
+      } as unknown as ActivityRow;
+      expect(activityKindText(row).startsWith("OP-")).toBe(false);
+      expect(activityKindLabelOf(kind).startsWith("OP-")).toBe(false);
+    }
+  });
+
+  it("تفاصيل الحركة: المصروف والدفعة وتوصيل الطلب بعناوينها لا برموزها", async () => {
+    for (const [kind, category, expected] of [
+      ["OP-EXPENSE", "gas", MANAGE_STRINGS_AR["gas"]],
+      ["OP-PREPAYMENT", null, MANAGE_STRINGS_AR["a.prepayment"]],
+      ["OP-SALE-DELIVERY-COST", "sale_delivery", MANAGE_STRINGS_AR["sale_delivery"]],
+    ] as const) {
+      currentPath = "/manage/activity/op-1";
+      detailsApi.mockResolvedValue({
+        ...version({ kind, category: category as string | null }),
+        previousVersions: [],
+      });
+      const view = render(<ActivityDetailPage />);
+      await waitFor(() => expect(screen.getByRole("heading").textContent).toBe(expected));
+      expect(document.body.textContent?.includes("OP-")).toBe(false);
+      view.unmount();
+    }
   });
 });

@@ -49,7 +49,8 @@ async function mountApp() {
   const utils = render(<App />);
   await waitFor(
     () => {
-      expect(screen.queryByText("جارٍ فتح مشروعك المحلي…")).toBeNull();
+      /* #52 (المرحلة 2-ج): نص الإقلاع المعتمد بلا «المحلي». */
+      expect(screen.queryByText("جارٍ فتح مشروعك…")).toBeNull();
     },
     { timeout: 4000 },
   );

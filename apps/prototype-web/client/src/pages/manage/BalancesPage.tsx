@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { useManageFormLinks } from "@/components/manage/formLinks";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { t, type ManageStringKey } from "@/application/manage/strings";
@@ -37,6 +38,9 @@ type BalancesState =
 
 export default function BalancesPage() {
   const [, navigate] = useLocation();
+  /* #42 (المرحلة 2-ج): إضافة المستحق/الالتزام السابق من هذه الصفحة تحمل
+   * from = القائمة بتبويبها فبعد الحفظ يعود إليها. */
+  const formTo = useManageFormLinks();
   /* #26/#27 (المرحلة 2-أ): عند 401 تُحدَّث الجلسة فتظهر شاشة الدخول الموجودة
    * (NetworkSessionGate) — لا شاشة ولا تحويل جديد؛ داخل القشرة يستهلك
    * الخطاف مزوّد الجلسة نفسه. */
@@ -150,7 +154,10 @@ export default function BalancesPage() {
               ))}
             </div>
           )}
-          <Button action="secondary" onClick={() => navigate("/manage/balances/add-prior?direction=to_me")}>
+          <Button
+            action="secondary"
+            onClick={() => navigate(formTo("/manage/balances/add-prior?direction=to_me"))}
+          >
             {t("a.add_prior")}
           </Button>
         </>
@@ -215,7 +222,10 @@ export default function BalancesPage() {
               </div>
             </section>
           ) : null}
-          <Button action="secondary" onClick={() => navigate("/manage/balances/add-prior?direction=by_me")}>
+          <Button
+            action="secondary"
+            onClick={() => navigate(formTo("/manage/balances/add-prior?direction=by_me"))}
+          >
             {t("a.add_prior_payable")}
           </Button>
         </>

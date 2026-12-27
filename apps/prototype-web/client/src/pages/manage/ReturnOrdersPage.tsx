@@ -23,17 +23,30 @@ import {
   type ProjectStateResponse,
   type SaleRow,
 } from "@/application/manage/api";
+import {
+  pruneReturnFlowAnswers,
+  readReturnFlowAnswers,
+  returnOrdersAnswersKey,
+  saveReturnFlowAnswers,
+} from "@/application/manage/returnFlow";
 
 export default function ReturnOrdersPage() {
   const [, navigate] = useLocation();
   const [project, setProject] = useState<ProjectStateResponse | null>(null);
   const [rows, setRows] = useState<SaleRow[] | null>(null);
-  /* البطاقات المنطوية بعد الإجابة (P-12 بند 4) — حالة المكوّن لا وحدة:
-   * زيارة لاحقة تعيد إظهار ما زال متأخرًا فعلًا (الخادم مصدر الحقيقة). */
+  /* البطاقات المنطوية بعد الإجابة (P-12 بند 4) — محفوظة بحدث الانقطاع
+   * (#31: فتح صفحة أخرى والرجوع لا يعيد البطاقة؛ الخادم مصدر الحقيقة
+   * لما زال متأخراً فعلاً). */
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     const [projectState, saleRows] = await Promise.all([fetchManageProject(), fetchManageSaleRows()]);
+    /* #31 (المرحلة 2-ج): تنظيف مفاتيح الأحداث الأخرى/المنتهية، وقراءة
+     * إجابات هذا الحدث من تخزين الجلسة. */
+    pruneReturnFlowAnswers(projectState.openAbsence?.startedOn ?? null);
+    if (projectState.openAbsence !== null) {
+      setCollapsed(readReturnFlowAnswers(returnOrdersAnswersKey(projectState.openAbsence.startedOn)));
+    }
     setProject(projectState);
     setRows(saleRows.sales);
   }, []);
@@ -144,8 +157,13 @@ export default function ReturnOrdersPage() {
                   <Button
                     action="secondary"
                     onClick={() => {
-                      /* ما زال قائماً: ولا إشي — البطاقة تنطوي بحالتها. */
-                      setCollapsed({ ...collapsed, [row.id]: true });
+                      /* ما زال قائماً: ولا إشي — البطاقة تنطوي بحالتها
+                       * وتُحفظ بحدث الانقطاع (#31). */
+                      const next = { ...collapsed, [row.id]: true };
+                      setCollapsed(next);
+                      if (project.openAbsence !== null) {
+                        saveReturnFlowAnswers(returnOrdersAnswersKey(project.openAbsence.startedOn), next);
+                      }
                     }}
                   >
                     {t("r.still_open")}

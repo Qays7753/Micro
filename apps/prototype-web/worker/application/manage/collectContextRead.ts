@@ -59,6 +59,35 @@ export async function readCollectContext(
   if (direction !== "to_me" && direction !== "by_me") throw new OperationRejected("E-AMOUNT");
 
   const figures = await computeManageFigures(sql, projectId, today, "month");
+  /* #39 (المرحلة 2-ج): وضع التعديل — استثناء الحركة الأصلية من متبقي
+   * سطرها: يعاد إلى المتبقي ما أنقصته هذه العملية من السطر (التحصيل
+   * والشطب معاً — كل ترحيلات AR السالبة الفعّالة لها)، ويبقى السطر
+   * مقروءاً (مقفولاً) في الرد حتى لو كان متبقيه الحالي صفراً. */
+  let excludeOperationId: string | null = null;
+  let excludedLineId: string | null = null;
+  let excludedFils = 0;
+  if (typeof body.excludeOperationId === "string" && body.excludeOperationId.length > 0) {
+    excludeOperationId = body.excludeOperationId;
+    const op = (await sql`
+      SELECT balance_line_id FROM operation
+      WHERE project_id = ${projectId} AND id = ${excludeOperationId} LIMIT 1`) as Array<{
+      balance_line_id: string | null;
+    }>;
+    excludedLineId = op[0]?.balance_line_id ?? null;
+    if (excludedLineId !== null) {
+      const taken = (await sql`
+        SELECT COALESCE(SUM(-p.delta_minor), 0) AS fils
+        FROM ledger_entry e
+        JOIN ledger_posting p ON p.entry_id = e.id
+        WHERE e.project_id = ${projectId} AND e.operation_id = ${excludeOperationId}
+          AND e.entry_type <> 'Q20' AND p.account = 'AR' AND p.ref_id = ${excludedLineId}
+          AND p.delta_minor < 0
+          AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
+        fils: string | number;
+      }>;
+      excludedFils = Number(taken[0]?.fils ?? 0);
+    }
+  }
   const totals = new Map<string, number>();
   /* M6.1 (تصحيح جذر موثق لفجوة M5.9): linesCount كان معرّفًا في العقد ولا
    * يُحسب — سؤال P-71 «لن يُحصّل» لا يظهر أبدًا لأن الشرط دائمًا undefined؛
@@ -80,14 +109,20 @@ export async function readCollectContext(
     }));
 
   let locked: CollectContextLocked | null = null;
-  if (typeof body.lineId === "string" && body.lineId.length > 0) {
-    const line = figures.balanceLines.find(l => l.id === body.lineId);
+  /* #39 (المرحلة 2-ج): سطر الحركة المستثناة أولاً — بمتبقيه بعد الاستثناء
+   * (يُعاد إليه ما أنقصته العملية؛ ويبقى مقروءاً حتى لو كان متبقيه
+   * الحالي صفراً). */
+  const lockedLineId =
+    excludedLineId ?? (typeof body.lineId === "string" && body.lineId.length > 0 ? body.lineId : null);
+  if (lockedLineId !== null) {
+    const line = figures.balanceLines.find(l => l.id === lockedLineId);
     if (line !== undefined) {
+      const remaining = line.outstandingFils + (excludedLineId === lockedLineId ? excludedFils : 0);
       locked = {
         lineId: line.id,
         name: line.counterpartyName,
-        remainingFils: line.outstandingFils,
-        remainingText: line.text,
+        remainingFils: remaining,
+        remainingText: `${jodTextFromFils(Math.max(remaining, 0))} د`,
       };
     }
   }

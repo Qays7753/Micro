@@ -141,6 +141,15 @@ export default function OpDeliverPage() {
     setBusy(true);
     setFormError(null);
     try {
+      /* #7 (المرحلة 2-ج): طلب بلا سعر محفوظ — «الكامل» يُقرأ من رد التأكيد
+       * الحديث بالسعر المكتوب (قراءة deliver-context بfinalPriceFils عند
+       * التأكيد)، لا من حالة الفتح الفارغة بلا سعر. */
+      let fullFilsNow = fullFils;
+      if (needsPrice && typedPrice !== null && moneyChoice === "full") {
+        const ctx = await fetchDeliverContext({ saleId, finalPriceFils: typedPrice });
+        setContext(ctx);
+        fullFilsNow = ctx.collectFullFils;
+      }
       /* P-70 بند 6: اسم العميل المُدخل عند الحاجة يُسجّل على الطلب أولًا
        * (تحديث R-17 بلا أثر مالي) قبل التسليم فيحمل خط البقية الاسم. */
       /* R-23 V2: «بقي مبلغ؟» خادمي — «جزء»: المتبقي بعد المرشَّح (قراءة
@@ -157,17 +166,26 @@ export default function OpDeliverPage() {
         setBusy(false);
         return;
       }
-      if (needsName && customerName.trim().length > 0) {
-        await updateSaleFields({ saleId, customerName: customerName.trim() });
+      /* #7 (المرحلة 2-ج): الاسم والسعر المكتوب معاً في تحديث واحد قبل
+       * التسليم (نفس أسلوب اسم العميل) — بدونه يُسلَّم الطلب بلا سعر
+       * والسعر المكتوب يضيع. */
+      const nameUpdate = needsName && customerName.trim().length > 0;
+      const priceUpdate = needsPrice && typedPrice !== null;
+      if (nameUpdate || priceUpdate) {
+        await updateSaleFields({
+          saleId,
+          ...(nameUpdate ? { customerName: customerName.trim() } : {}),
+          ...(priceUpdate ? { finalPriceFils: typedPrice } : {}),
+        });
       }
       const result = await deliverSale({
         requestId: requestId.current,
         saleId,
         ...(dateText.length > 0 ? { actualDeliveryOn: dateText } : {}),
-        ...(moneyChoice !== "none" && fullFils !== null && fullFils > 0
+        ...(moneyChoice !== "none" && fullFilsNow !== null && fullFilsNow > 0
           ? {
               collection: {
-                amountFils: fullFils,
+                amountFils: fullFilsNow,
                 box,
                 ...(shortfall === undefined ? {} : { shortfall }),
               },
@@ -314,6 +332,13 @@ export default function OpDeliverPage() {
         {/* 4. سؤال التحصيل الفوري — مخفي إذا الدفعات ≥ السعر. */}
         {questionVisible ? (
           <>
+            {/* #54 (المرحلة 2-ج): «بقي {amount}» فوق السؤال برقم الخادم —
+             * ما تبقّى للتحصيل الفوري الكامل (السعر − الدفعات المقدمة). */}
+            {context?.collectFullText != null ? (
+              <p className="micro-manage-card__line" data-testid="manage-deliver-remaining">
+                {t("d.short_remaining").replace("{amount}", context.collectFullText)}
+              </p>
+            ) : null}
             <ChoiceGroup<MoneyChoice>
               label={t("t.collected_now")}
               value={moneyChoice}

@@ -4,22 +4,21 @@
  * عكسية (Q20). عند الرفض (E-CORRECTION-BREAKS-BALANCES) تُعرض نافذة
  * P-80: الجملة + صف لكل حركة معتمِدة (من تفاصيل الرفض الخادمية) وكل
  * صف يفتح P-42 لتلك الحركة. T56: E-OFFLINE ولا يُحفظ شيء.
+ *
+ * #30 (المرحلة 2-ج): عرض P-80 صار المكوّن المشترك CorrectionRefusedView
+ * (مستخرجاً من هذه الصفحة كما هو) — كل نموذج يستلم الرفض يعرضه نفسه.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
-import { activityKindLabelOf } from "@/components/manage/ActivityRowView";
+import {
+  CorrectionRefusedView,
+  blockingOperationsOf,
+  type BlockingOperation,
+} from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
-import { formatDateR21, manageErrorText } from "@/application/manage/presentation";
-import { ApiError } from "@/application/network";
+import { manageErrorText } from "@/application/manage/presentation";
 import { cancelOperation, isNetworkFailure } from "@/application/manage/api";
-
-/** صف حركة معتمِدة (من تفاصيل الرفض الخادمية — معرفات ورموز فقط). */
-interface BlockingOperation {
-  operationId: string;
-  kind: string;
-  effectiveOn: string;
-}
 
 export default function OpCancelOperationPage() {
   const [, navigate] = useLocation();
@@ -60,44 +59,23 @@ export default function OpCancelOperationPage() {
       } else {
         setFormError(manageErrorText(error));
         /* P-80: الحركات المعتمِدة من تفاصيل الرفض الخادمية. */
-        if (error instanceof ApiError) {
-          const operations = (error.details as { operations?: BlockingOperation[] } | null)?.operations;
-          if (Array.isArray(operations)) setRefused(operations);
-        }
+        const blocked = blockingOperationsOf(error);
+        if (blocked !== null) setRefused(blocked);
       }
       setBusy(false);
     }
   }
 
-  /* P-80 — رفض التعديل أو الإلغاء. */
+  /* P-80 — رفض التعديل أو الإلغاء (المكوّن المشترك — نفس العرض). */
   if (refused !== null) {
     return (
-      <div className="micro-manage-sheet" dir="rtl">
-        <h1 className="micro-manage-sheet__title">{t("a.cancel")}</h1>
-        <div className="micro-manage-sheet__body">
-          <p className="micro-manage-card__line" data-testid="manage-cancelop-refused">
-            {t("E-CORRECTION-BREAKS-BALANCES")}
-          </p>
-          <div className="micro-manage-rows" data-testid="manage-cancelop-blockers">
-            {refused.map(operation => (
-              <button
-                key={operation.operationId}
-                type="button"
-                className="micro-manage-picker__row"
-                onClick={() => navigate(`/manage/activity/${operation.operationId}`)}
-              >
-                <span className="micro-manage-line__desc">{activityKindLabelOf(operation.kind)}</span>
-                <span className="micro-manage-line__meta">{formatDateR21(operation.effectiveOn)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => setRefused(null)}>
-            {t("a.ok")}
-          </Button>
-        </div>
-      </div>
+      <CorrectionRefusedView
+        title={t("a.cancel")}
+        operations={refused}
+        testId="manage-cancelop"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
     );
   }
 
