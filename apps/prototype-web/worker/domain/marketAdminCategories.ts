@@ -154,6 +154,11 @@ function validateCategoryInput(input: {
   return { nameFull, nameShort, icon, kind, sort };
 }
 
+/* سوق-78 (أمر phase4-final): قفل استشاري واحد لكل عمليات بناء الأقسام
+ * والخصائص — أول جملة في معاملة إنشاء القسم وإنشاء الخاصية وتحرير قيمها،
+ * كي لا يتزاحم MAX(id)+1 من طلبين متزامنين على معرّف واحد. */
+const CATEGORIES_ADVISORY_LOCK_KEY = 61969; /* ثابت مشترك موثق — لا يُغيّر */
+
 /** POST /categories — قسم جديد (رئيسي حتى 20، أو فرعي حتى 8 لكل رئيسي). */
 export async function createCategory(
   db: Db,
@@ -172,58 +177,68 @@ export async function createCategory(
   if (fields.nameFull === null) {
     throw new HttpError(400, "bad_request", { field: "nameFull", code: "required" });
   }
+  const nameFull: string = fields.nameFull;
   const parentId =
     typeof input.parentId === "number" && Number.isInteger(input.parentId) && input.parentId > 0
       ? input.parentId
       : null;
-  if (parentId === null) {
-    const countRow = await db
-      .prepare("SELECT COUNT(*)::int AS n FROM mk_category WHERE parent_id IS NULL")
-      .first<{ n: number }>();
-    if (Number(countRow?.n ?? 0) >= CATEGORY_MAX_MAINS) {
-      throw new HttpError(409, "conflict", { field: "parentId", code: "limit_mains" });
+  /* سوق-78: الإنشاء كله داخل معاملة واحدة أول جملة فيها القفل الاستشاري
+   * المشترك، وفحوص الحدود داخلها — لا سباق على MAX(id)+1 بين طلبين. */
+  return await db.begin(async tx => {
+    await tx.prepare("SELECT pg_advisory_xact_lock(?)").bind(CATEGORIES_ADVISORY_LOCK_KEY).run();
+    let kind = fields.kind;
+    if (parentId === null) {
+      const countRow = await tx
+        .prepare("SELECT COUNT(*)::int AS n FROM mk_category WHERE parent_id IS NULL")
+        .first<{ n: number }>();
+      if (Number(countRow?.n ?? 0) >= CATEGORY_MAX_MAINS) {
+        throw new HttpError(409, "conflict", { field: "parentId", code: "limit_mains" });
+      }
+    } else {
+      const parent = await tx
+        .prepare("SELECT id, parent_id, kind FROM mk_category WHERE id = ?")
+        .bind(parentId)
+        .first<{ id: number; parent_id: number | null; kind: string | null }>();
+      if (parent === null) throw new HttpError(404, "not_found", { field: "parentId", code: "not_found" });
+      if (parent.parent_id !== null) {
+        throw new HttpError(400, "bad_request", { field: "parentId", code: "not_main" });
+      }
+      const countRow = await tx
+        .prepare("SELECT COUNT(*)::int AS n FROM mk_category WHERE parent_id = ?")
+        .bind(parentId)
+        .first<{ n: number }>();
+      if (Number(countRow?.n ?? 0) >= CATEGORY_MAX_SUBS_PER_MAIN) {
+        throw new HttpError(409, "conflict", { field: "parentId", code: "limit_subs" });
+      }
+      /* سوق-78: الفرع يرث kind من قسمه الرئيسي دائماً — أي kind آخر
+       * مُرسل يُتجاهل. */
+      kind = (parent.kind as CategoryKind | null) ?? kind;
     }
-  } else {
-    const parent = await db
-      .prepare("SELECT id, parent_id FROM mk_category WHERE id = ?")
-      .bind(parentId)
-      .first<{ id: number; parent_id: number | null }>();
-    if (parent === null) throw new HttpError(404, "not_found", { field: "parentId", code: "not_found" });
-    if (parent.parent_id !== null) {
-      throw new HttpError(400, "bad_request", { field: "parentId", code: "not_main" });
-    }
-    const countRow = await db
-      .prepare("SELECT COUNT(*)::int AS n FROM mk_category WHERE parent_id = ?")
-      .bind(parentId)
-      .first<{ n: number }>();
-    if (Number(countRow?.n ?? 0) >= CATEGORY_MAX_SUBS_PER_MAIN) {
-      throw new HttpError(409, "conflict", { field: "parentId", code: "limit_subs" });
-    }
-  }
-  const idRow = await db
-    .prepare("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM mk_category")
-    .first<{ id: number }>();
-  const id = Number(idRow?.id ?? 1);
-  const sort = fields.sort ?? 999;
-  await db
-    .prepare(
-      "INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, sort, is_active) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)",
-    )
-    .bind(id, parentId, fields.nameFull, fields.nameShort, fields.icon, fields.kind, sort)
-    .run();
-  return {
-    id,
-    parentId,
-    nameFull: fields.nameFull,
-    nameShort: fields.nameShort,
-    icon: fields.icon,
-    kind: fields.kind,
-    sort,
-    isActive: true,
-    subcategories: [],
-    properties: [],
-  };
+    const idRow = await tx
+      .prepare("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM mk_category")
+      .first<{ id: number }>();
+    const id = Number(idRow?.id ?? 1);
+    const sort = fields.sort ?? 999;
+    await tx
+      .prepare(
+        "INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, sort, is_active) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)",
+      )
+      .bind(id, parentId, nameFull, fields.nameShort, fields.icon, kind, sort)
+      .run();
+    return {
+      id,
+      parentId,
+      nameFull,
+      nameShort: fields.nameShort,
+      icon: fields.icon,
+      kind,
+      sort,
+      isActive: true,
+      subcategories: [],
+      properties: [],
+    };
+  });
 }
 
 /** PATCH /categories/:id — تحرير الحقول (لا حذف في هذه الموجة — الإيقاف بـ is_active). */
@@ -301,45 +316,50 @@ export async function addCategoryProperty(
   input: { name?: unknown; values?: unknown },
 ): Promise<{ propertyId: number }> {
   const parsed = validatePropertyInput(input);
-  const category = await db
-    .prepare("SELECT id, parent_id FROM mk_category WHERE id = ?")
-    .bind(categoryId)
-    .first<{ id: number; parent_id: number | null }>();
-  if (category === null) throw new HttpError(404, "not_found", { reason: "category_not_found" });
-  if (category.parent_id !== null) {
-    throw new HttpError(400, "bad_request", { field: "categoryId", code: "not_main" });
-  }
-  const countRow = await db
-    .prepare("SELECT COUNT(*)::int AS n FROM mk_property WHERE category_id = ?")
-    .bind(categoryId)
-    .first<{ n: number }>();
-  if (Number(countRow?.n ?? 0) >= CATEGORY_MAX_PROPERTIES_PER_MAIN) {
-    throw new HttpError(409, "conflict", { field: "properties", code: "limit_properties" });
-  }
-  const idRow = await db
-    .prepare("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM mk_property")
-    .first<{ id: number }>();
-  const propertyId = Number(idRow?.id ?? 1);
-  const sortRow = await db
-    .prepare("SELECT COALESCE(MAX(sort), 0) + 1 AS sort FROM mk_property WHERE category_id = ?")
-    .bind(categoryId)
-    .first<{ sort: number }>();
-  await db
-    .prepare("INSERT INTO mk_property (id, category_id, name, sort) VALUES (?, ?, ?, ?)")
-    .bind(propertyId, categoryId, parsed.name, Number(sortRow?.sort ?? 1))
-    .run();
-  const valueIdRow = await db
-    .prepare("SELECT COALESCE(MAX(id), 0) AS id FROM mk_property_value")
-    .first<{ id: number }>();
-  let valueId = Number(valueIdRow?.id ?? 0);
-  for (const value of parsed.values) {
-    valueId += 1;
-    await db
-      .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (?, ?, ?, ?)")
-      .bind(valueId, propertyId, value, valueId)
+  /* سوق-78: الخاصية بقيمها كلها داخل معاملة واحدة أول جملة فيها القفل
+   * الاستشاري المشترك نفسه، وفحوص الحدود داخلها. */
+  return await db.begin(async tx => {
+    await tx.prepare("SELECT pg_advisory_xact_lock(?)").bind(CATEGORIES_ADVISORY_LOCK_KEY).run();
+    const category = await tx
+      .prepare("SELECT id, parent_id FROM mk_category WHERE id = ?")
+      .bind(categoryId)
+      .first<{ id: number; parent_id: number | null }>();
+    if (category === null) throw new HttpError(404, "not_found", { reason: "category_not_found" });
+    if (category.parent_id !== null) {
+      throw new HttpError(400, "bad_request", { field: "categoryId", code: "not_main" });
+    }
+    const countRow = await tx
+      .prepare("SELECT COUNT(*)::int AS n FROM mk_property WHERE category_id = ?")
+      .bind(categoryId)
+      .first<{ n: number }>();
+    if (Number(countRow?.n ?? 0) >= CATEGORY_MAX_PROPERTIES_PER_MAIN) {
+      throw new HttpError(409, "conflict", { field: "properties", code: "limit_properties" });
+    }
+    const idRow = await tx
+      .prepare("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM mk_property")
+      .first<{ id: number }>();
+    const propertyId = Number(idRow?.id ?? 1);
+    const sortRow = await tx
+      .prepare("SELECT COALESCE(MAX(sort), 0) + 1 AS sort FROM mk_property WHERE category_id = ?")
+      .bind(categoryId)
+      .first<{ sort: number }>();
+    await tx
+      .prepare("INSERT INTO mk_property (id, category_id, name, sort) VALUES (?, ?, ?, ?)")
+      .bind(propertyId, categoryId, parsed.name, Number(sortRow?.sort ?? 1))
       .run();
-  }
-  return { propertyId };
+    const valueIdRow = await tx
+      .prepare("SELECT COALESCE(MAX(id), 0) AS id FROM mk_property_value")
+      .first<{ id: number }>();
+    let valueId = Number(valueIdRow?.id ?? 0);
+    for (const value of parsed.values) {
+      valueId += 1;
+      await tx
+        .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (?, ?, ?, ?)")
+        .bind(valueId, propertyId, value, valueId)
+        .run();
+    }
+    return { propertyId };
+  });
 }
 
 /** PATCH /properties/:id — تحرير الاسم والقيم.
@@ -360,6 +380,9 @@ export async function updateCategoryProperty(
   if (row === null) throw new HttpError(404, "not_found", { reason: "property_not_found" });
   const parsed = validatePropertyInput(input);
   await db.begin(async tx => {
+    /* سوق-78: القفل الاستشاري المشترك نفسه أول جملة — تعديل القيم يشارك
+     * إنشاء القسم والخاصية عدّاد المعرّفات. */
+    await tx.prepare("SELECT pg_advisory_xact_lock(?)").bind(CATEGORIES_ADVISORY_LOCK_KEY).run();
     await tx.prepare("UPDATE mk_property SET name = ? WHERE id = ?").bind(parsed.name, propertyId).run();
     const existing = (
       await tx
