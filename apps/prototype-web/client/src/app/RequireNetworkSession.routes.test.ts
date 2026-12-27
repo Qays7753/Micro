@@ -62,9 +62,29 @@ function isManageFamilyRoute(path: string): boolean {
   );
 }
 
+/* M-50 (أمر phase3-general — 27/12/2026، DOC-054): الإرساء على مستوى
+ * الملف غيّر الشكل الحرفي من component={requireSession(X)} عند المسار إلى
+ * ثابت معرّف مرة واحدة على مستوى الملف (const GatedX = requireSession(X)
+ * يُستعمل عند المسار) — لأن الاستدعاء داخل الرسم كان يهدم الشاشة المحمية
+ * ويعيد بناءها في كل رسم. البرهان هنا يبقى ميكانيكياً كاملاً: كل مكون
+ * Gated* يستعمله مسار من عائلة مانج يجب أن يكون معرّفاً فعلاً بـ
+ * requireSession( على مستوى الملف (وLegacy*Route بـ adminLegacyRoute التي
+ * تحمل requireSession لغير المدير) — وإلا فشل الاختبار بالاسم. */
+function hoistedGatedComponents(source: string): {
+  gated: Set<string>;
+  legacy: Set<string>;
+} {
+  const gated = new Set([...source.matchAll(/^const (Gated\w+) = requireSession\(/gm)].map(m => m[1]));
+  const legacy = new Set([...source.matchAll(/^const (Legacy\w+) = adminLegacyRoute\(/gm)].map(m => m[1]));
+  return { gated, legacy };
+}
+
 describe("بوابة الدخول — مزامنة ميكانيكية مع الموجّه الحي", () => {
   it("كل مسار من عائلة مانج محاط بـ requireSession", () => {
     const routes = routerComponentRoutes();
+    const { gated: hoistedGated, legacy: hoistedLegacy } = hoistedGatedComponents(
+      readFileSync(ROUTER_SOURCE, "utf8"),
+    );
     /* لوحة الإدارة — الخطوة 4 (أ.13، نفس-الـPR): مسارات /v2/admin/delivery*
      * القديمة صارت إحالات للمدير إلى نظائرها داخل /admin عبر adminLegacyRoute
      * — والغلاف نفسه يحمل requireSession لغير المدير (الشاشة كما كانت)،
@@ -73,11 +93,13 @@ describe("بوابة الدخول — مزامنة ميكانيكية مع ال�
       route =>
         isManageFamilyRoute(route.path) &&
         !route.component.startsWith("requireSession(") &&
-        !route.component.startsWith("adminLegacyRoute("),
+        !route.component.startsWith("adminLegacyRoute(") &&
+        !hoistedGated.has(route.component) &&
+        !hoistedLegacy.has(route.component),
     );
     expect(
       ungated,
-      `مسارات مانج بلا بوابة: ${ungated.map(route => route.path).join("، ")} — اغلّفها بـ component={requireSession(…)}`,
+      `مسارات مانج بلا بوابة: ${ungated.map(route => route.path).join("، ")} — اغلّفها بـ requireSession على مستوى الملف (const GatedPage = requireSession(Page))`,
     ).toEqual([]);
   });
 

@@ -32,7 +32,11 @@ const editorRoutePaths = [
   ...new Set(
     [
       ...routerSource.matchAll(
-        /path="(\/manage\/products[^"]*)"\s+component=\{requireSession\(ManageProductEditorPage\)\}/g,
+        /* M-50 (أمر phase3-general — 27/12/2026، DOC-054): الإرساء على
+         * مستوى الملف — المكون المحيط صار const GatedManageProductEditorPage
+         * = requireSession(ManageProductEditorPage) يُستعمل عند المسار؛
+         * الاستخلاص يطابق الثابت المُرسى فلا ينفصل عن الراوتر الحي. */
+        /path="(\/manage\/products[^"]*)"\s+component=\{GatedManageProductEditorPage\}/g,
       ),
     ].map(m => m[1]),
   ),
