@@ -57,6 +57,7 @@ WHERE NOT EXISTS (SELECT 1 FROM project p WHERE p.owner_account_id = np.owner_id
 | إرساء أسطح الحزمة ثلاثي البيئات | `27a74285` | القياس المباشر (local بلا هوية + بناءا هوية 40-hex محاكاة) — انظر «حدود الملفات». |
 | أبواب البيوت | `eccc1cb1` | ستة استيرادات عميقة من الواجهة (خدمات M-12 ود4 ود5) حُوّلت إلى الأبواب القانونية بتوسيع مؤرخ لباب network (+7 قيم/+6 أنواع) — حارسا الحدود وأسطح الأبواب أخضران. |
 | راتشة الحجم | الختامي (DOC-054) | عشرة إرساءات نمو بنموذج الأسلاف بمرجع DOC-054 — انظر «حدود الملفات». |
+| تصليح CI الأول على PR #479 — text-density | رفعة الإصلاح | Profile كان 78>70 — نصوص القسمين الجديدين (د4 ود5) انتقلت إلى كتالوج pf.* بنمط إصلاح 4.6 نفسه (سابقة DeviceSessionsSection): 78→67 بلا رفع أي سقف. |
 
 ## ما تركته ولماذا
 
@@ -84,13 +85,14 @@ WHERE NOT EXISTS (SELECT 1 FROM project p WHERE p.owner_account_id = np.owner_id
 - **أساس تحذيرات lint:** لم يُرفع — 6 تحذيرات قائمة كلها في ملفات المالية السابقة (تح حد 37) وصفر تحذير من كود الأمر.
 - **جسم قراءة readwrite (D-04):** ملفا بيت الشبكة القراءيان الجديدان — `network/inAppBrowser.ts` (د1) و`network/accountPhotoService.ts` (د4) — دخلا `READ_LIKE_CORPUS_BASELINE` بتصنيف مؤرخ (91→93) وتثبيت الاختبار 15/15؛ خدمتا M-12 ود5 كاتبتان نصياً بأسماء أفعالهما (saveAccountSetup/saveNotificationPreference) فخارج الجسم تلقائياً.
 - **تنسيق ما قبل الـPR:** ثلاثة ملفات رُفعت بلا تنسيق من الجلسة السابقة نُسّقت (MicroRouter.m50.gatedHoisting.test.ts وscheduledTask.ts وwebPush.ts) — اختباراتها الخضر أُعيد تشغيلها (6/6 و2/2).
+- **كثافة النص (تصليح CI الأول على PR #479):** نصوص قسمَي د4 ود5 الحرفية انتقلت إلى كتالوج pf.* (11 مفتاحاً: pf.photos.* السبعة وpf.notification_prefs.* الأربعة) بنمط إصلاح 4.6 نفسه — Profile هبط 78→67 بلا رفع سقف (70 كما هو)، وكل الأسطح داخل السقوف.
 - **أساس أبواب البيوت:** توسيع مقصود مؤرخ لباب network (+7 قيم/+6 أنواع لخدمات إعداد الحساب والصورتين والتفضيلات) — `eccc1cb1`.
 
 ## فحوص ما قبل الـPR (كلها خضراء محلياً قبل فتح الـPR)
 
 - مولّد Operations Control كاملاً ثم `operations-control:check` — صحيح (146 بنداً و96 مسار عمل).
 - typecheck الجذر وtypecheck التطبيق معاً (الجذر لا يفحص `apps/`) — أخضران.
-- `pnpm lint` و`pnpm format:check` و`pnpm guards` — أخضر (صفر تحذير من كود الأمر).
+- `pnpm lint` و`pnpm format:check` و`pnpm guards` و`pnpm text-density` — أخضر (بعد تصليح CI الأول أدناه).
 - `pnpm prototype:build` (ميزانية + أسطح الحزمة + بناء العامل) — أخضر بعد الإرساء في البيئات الثلاث.
-- اختبارات البنود الملموسة بالإغلاق (notification.preferences.d5 3/3 وMicroRouter.m50 3/3 وdelivery.v2.m43 2/2 وreadwrite 15/15) وحارس رسائل الأخطاء (4/4) وحارس أساس lint (10/10).
+- اختبارات البنود الملموسة بالإغلاق (notification.preferences.d5 3/3 وMicroRouter.m50 3/3 وdelivery.v2.m43 2/2 وreadwrite 15/15 وstringsCatalog وProfile 22/22) وحارس رسائل الأخطاء (4/4) وحارس أساس lint (10/10).
 - `pnpm knip` — صفر ملاحظات.

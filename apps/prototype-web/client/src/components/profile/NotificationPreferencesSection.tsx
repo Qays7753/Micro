@@ -8,6 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { Button, Notice } from "@/components/primitives";
+import { t } from "@/application/profile/strings";
 import {
   fetchNotificationPreferences,
   saveNotificationPreference,
@@ -56,13 +57,11 @@ export function NotificationPreferencesSection() {
   return (
     <section
       className="micro-profile-account"
-      aria-label="تفضيلات الإشعارات"
+      aria-label={t("pf.notification_prefs.title")}
       data-testid="notification-preferences"
     >
-      <h2>تفضيلات الإشعارات</h2>
-      <p className="micro-profile-future-note">
-        إشعارات أمان الحساب تصل دائماً ولا تُطفأ؛ وصندوق التنبيهات داخل التطبيق يسجّل كل شيء دائماً.
-      </p>
+      <h2>{t("pf.notification_prefs.title")}</h2>
+      <p className="micro-profile-future-note">{t("pf.notification_prefs.note")}</p>
       {market !== null ? (
         <div className="micro-profile-photo" data-testid="notification-preference-market">
           <span>إشعارات السوق إلى الهاتف</span>
@@ -72,7 +71,9 @@ export function NotificationPreferencesSection() {
               disabled={busy}
               onClick={() => void toggle(!market.pushEnabled)}
             >
-              {market.pushEnabled ? "أطفئ إشعارات السوق" : "فعّل إشعارات السوق"}
+              {market.pushEnabled
+                ? t("pf.notification_prefs.market_off")
+                : t("pf.notification_prefs.market_on")}
             </Button>
           </div>
         </div>

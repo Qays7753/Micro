@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Button, Notice } from "@/components/primitives";
+import { t } from "@/application/profile/strings";
 import { resizeImageForUpload } from "@/application/market";
 import {
   fetchAccountPhotos,
@@ -21,7 +22,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 type PhotoKind = "project" | "identity";
 
 function kindLabel(kind: PhotoKind): string {
-  return kind === "project" ? "صورة المشروع" : "صورتك الشخصية";
+  return kind === "project" ? t("pf.photos.project_label") : t("pf.photos.identity_label");
 }
 
 function mediaIdOf(photos: AccountPhotos | null, kind: PhotoKind): string | null {
@@ -111,7 +112,7 @@ function PhotoSlot({
           }}
         />
         <Button action="quiet" disabled={busy} onClick={() => fileRef.current?.click()}>
-          {currentId === null ? "ارفع صورة" : "استبدل الصورة"}
+          {currentId === null ? t("pf.photos.upload") : t("pf.photos.replace")}
         </Button>
         {currentId !== null ? (
           <Button action="secondary" disabled={busy} onClick={() => void remove()}>
@@ -138,11 +139,9 @@ export function AccountPhotosSection() {
   };
   useEffect(refresh, [refresh]);
   return (
-    <section className="micro-profile-account" aria-label="صور الحساب" data-testid="account-photos">
-      <h2>الصور</h2>
-      <p className="micro-profile-future-note">
-        صورة للمشروع وصورة منفصلة لك — كلاهما اختياري، والرفع والاستبدال والحذف بيدك.
-      </p>
+    <section className="micro-profile-account" aria-label={t("pf.photos.aria")} data-testid="account-photos">
+      <h2>{t("pf.photos.title")}</h2>
+      <p className="micro-profile-future-note">{t("pf.photos.note")}</p>
       <PhotoSlot kind="project" photos={photos} onRefresh={refresh} />
       <PhotoSlot kind="identity" photos={photos} onRefresh={refresh} />
     </section>
