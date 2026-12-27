@@ -22,6 +22,7 @@ import { t } from "@/application/manage/strings";
 import { fetchAccountSetup } from "@/application/network";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { setupProject, type SetupBoxOpening } from "@/application/manage/api";
+import { useNetworkSession } from "@/app/useNetworkSession";
 
 /** حالة صندوق واحد في النموذج: نص خام + «لا أعرف» + مسودة الخطأ. */
 interface BoxDraft {
@@ -43,6 +44,10 @@ function boxOpening(draft: BoxDraft): { opening: SetupBoxOpening | null; error: 
 
 export default function StartPage() {
   const [, navigate] = useLocation();
+  /* مراجعة الكود على PR #479 (الخطأ 5): جلسة الشبكة تُحدَّث بعد نجاح
+   * الحفظ وقبل العودة — «مشروعي الآن» والحجوزات ومال المالك تقرأ
+   * session.project فيظهر المشروع بلا إعادة تحميل. */
+  const { refresh } = useNetworkSession();
   const [projectName, setProjectName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const [twoBoxes, setTwoBoxes] = useState(false);
@@ -97,6 +102,7 @@ export default function StartPage() {
           ...(twoBoxes ? [{ kind: "account" as const, opening: accountState.opening! }] : []),
         ],
       });
+      await refresh();
       /* بعد الحفظ: العودة للوجهة الافتتاحية «مشروعي الآن» (P-10) — التطبيق
        * يفتح عليها دائمًا (UX §1)، بلا رسالة نجاح (قاعدة عامة §1.2). */
       navigate("/");

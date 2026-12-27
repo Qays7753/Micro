@@ -12,9 +12,14 @@ import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/delivery/strings";
 import { createDeliveryV2Project, fetchDeliveryV2Projects } from "@/application/delivery";
 import { fetchAccountSetup } from "@/application/network";
+import { useNetworkSession } from "@/app/useNetworkSession";
 
 export function QuickProjectPage() {
   const [, navigate] = useLocation();
+  /* مراجعة الكود على PR #479 (الخطأ 5): جلسة الشبكة تُحدَّث بعد نجاح
+   * الإنشاء وقبل الانتقال — الحساب والحجوزات ومال المالك تقرأ
+   * session.project فتظهر المشروع الجديد بلا إعادة تحميل. */
+  const { refresh } = useNetworkSession();
   const params = new URLSearchParams(window.location.search);
   const driverProfileId = params.get("driver") ?? "";
   /* M-13 (أمر 27/12/2026 — الخطوة 1): ما عبَر من منتقي السائق (رقم الطلب
@@ -48,7 +53,8 @@ export function QuickProjectPage() {
     }
     setBusy(true);
     createDeliveryV2Project(name)
-      .then(project => {
+      .then(async project => {
+        await refresh();
         const carry = new URLSearchParams();
         if (driverProfileId.length > 0) carry.set("driver", driverProfileId);
         carry.set("project", project.id);
