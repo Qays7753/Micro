@@ -53,7 +53,7 @@ const PAGE_SIZE = 20;
 interface CategoryView {
   id: number;
   nameFull: string;
-  kind: string | null;
+  kind: "product" | "service" | "both" | null;
   subs: { id: number; name: string }[];
 }
 
@@ -228,7 +228,9 @@ export default function MarketCategory() {
   );
 
   const isGuest = !sessionLoading && session.authenticated !== true;
-  const services = category?.kind === "services";
+  /* سوق-38: القيمة «service» لا «services» — قسم الخدمات يعرض فلاتره
+   * («يخدم في») لا فلاتر المنتجات («الحالة» و«صنع في الأردن»). */
+  const services = category?.kind === "service";
   const filterContext: FilterBarContext = useMemo(
     () => ({
       showCategory: false,

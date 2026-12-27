@@ -172,6 +172,10 @@ export interface BrowseListingsResult {
   nextCursor: BrowseCursor | null;
 }
 
+/** نوع القسم (سوق-38): منتج أو خدمة أو كلاهما (قيد 0029) — القيمة
+ * «service» لا «services». */
+export type MarketCategoryKind = "product" | "service" | "both";
+
 /** قسم في شجرة الأقسام مع عدد المنشور فيه. */
 export interface CategoryNodeWithCount {
   id: number;
@@ -179,7 +183,9 @@ export interface CategoryNodeWithCount {
   nameFull: string;
   nameShort: string | null;
   icon: string | null;
-  kind: string | null;
+  /* سوق-38: النوع اتحاد محدد — «service» لا «services» — حتى يكشف
+   * TypeScript أي مقارنة خاطئة بالقيمة المهجورة. */
+  kind: MarketCategoryKind | null;
   sort: number;
   listingCount: number;
 }
@@ -706,7 +712,7 @@ export async function browseCategories(db: Db): Promise<CategoryNodeWithCount[]>
       name_full: string;
       name_short: string | null;
       icon: string | null;
-      kind: string | null;
+      kind: MarketCategoryKind | null;
       sort: number;
       listing_count: number;
     }>();

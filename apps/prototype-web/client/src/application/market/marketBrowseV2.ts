@@ -53,7 +53,8 @@ export interface BrowseCategoryNodeDto {
   nameFull: string;
   nameShort: string | null;
   icon: string | null;
-  kind: string | null;
+  /** سوق-38: اتحاد محدد — «service» لا «services»، و«both» لقسمي النوعين. */
+  kind: "product" | "service" | "both" | null;
   sort: number;
   listingCount: number;
 }
