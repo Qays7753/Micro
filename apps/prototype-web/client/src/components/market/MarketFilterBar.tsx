@@ -191,7 +191,18 @@ export function MarketFilterBar({ filters, onFiltersChange, context, total, test
           }
           setSheet(chip.key);
         }}
-        onRemoveChip={chip => onFiltersChange(clearDimension(filters, chipDimension(chip.key)))}
+        onRemoveChip={chip =>
+          onFiltersChange(
+            /* سوق-43: «✕» على قيمة خاصية واحدة يزيلها وحدها؛ البقية كما
+             * كانت تمسح البعد كله. */
+            chip.removedValueId !== undefined
+              ? {
+                  ...filters,
+                  propertyValueIds: filters.propertyValueIds.filter(id => id !== chip.removedValueId),
+                }
+              : clearDimension(filters, chipDimension(chip.key)),
+          )
+        }
         testId={testId}
       />
       <AppliedFiltersRow

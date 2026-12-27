@@ -280,6 +280,8 @@ export function buildChips(
       label: property.name,
       applied: selectedValues.length === 1 ? selectedValues[0]!.value : null,
       appliedCount: selectedValues.length,
+      /* سوق-43: معرّف القيمة الواحدة — «✕» يزيلها وحدها لا البعد كله. */
+      removedValueId: selectedValues.length === 1 ? selectedValues[0]!.id : undefined,
     });
   }
   if (context.showJordan)
