@@ -217,6 +217,7 @@ const MK_STRING_KEYS_BASE = [
   "mk.ed.option_name_duplicate", // «هذا الاسم مستعمل في خيار آخر.» — سوق-64
   "mk.ed.option_price_invalid", // «سعر غير صالح: أكبر من صفر وحتى 3 منازل.» — سوق-64
   "mk.ed.option_min_qty_invalid", // «أقل طلب أكبر من صفر.» — سوق-64
+  "mk.ed.s3.name_reverifies", // «تغيير الاسم يعيد التوثيق إلى المراجعة.» — سوق-65
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin", // «الدخول عبر Google»
   // ─── قارئ الشاشة: أسماء المجموعات ───

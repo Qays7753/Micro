@@ -123,7 +123,7 @@ export default function MarketEditor() {
       (profile.vendor.termsVersion !== profile.terms.version || (profile.vendor.removedAt ?? null) !== null)
     ) {
       setProfileSheet(true);
-    } else if (profile.activeListings >= profile.activeListingsLimit) {
+    } else if (!editMode && profile.activeListings >= profile.activeListingsLimit) {
       setS8({
         open: true,
         kind: "limit",
@@ -350,7 +350,9 @@ export default function MarketEditor() {
     return <SessionCheckLoading />;
   }
   if (!session.authenticated) {
-    return <EditorGuestGate onSignIn={() => signIn(`/market/vendor/new`)} />;
+    /* سوق-65: الزائر يعود إلى المسار الذي طلبه (جديد أو تعديل) لا إلى
+     * /market/vendor/new دائماً. */
+    return <EditorGuestGate onSignIn={() => signIn(location)} />;
   }
 
   /* «لم يعد متاحاً للتعديل» (S-06) — العرض في marketEditorPreview.tsx. */

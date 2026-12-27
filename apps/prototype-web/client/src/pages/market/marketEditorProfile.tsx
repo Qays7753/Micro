@@ -62,20 +62,21 @@ export function EditorProfileSheet({
     setSaving(true);
     setSaveError(null);
     putVendorProfile(value)
-      .then(() => {
+      .then(response => {
         setSaving(false);
+        /* سوق-65 (أمر باقي السوق): حالة التوثيق والثقة من رد الخادم — لا
+         * قيماً محلية ثابتة (كانت none/new دائماً فتضيع حالة الموثّق). */
         onSaved({
           ...profile,
           vendor: {
-            displayName: value.displayName,
-            vendorType: value.vendorType,
-            termsVersion: profile.terms.version,
-            verifiedStatus: "none",
-            /* الموجة 6 (S-04): نوع الوثيقة يُعاد من الخادم — قبل الإرسال لا وثيقة. */
-            verifiedDocType: null,
-            verifiedReason: null,
-            trustLevel: "new",
-            memberSince: profile.vendor?.memberSince ?? Date.now(),
+            displayName: response.vendor.displayName,
+            vendorType: response.vendor.vendorType,
+            termsVersion: response.vendor.termsVersion ?? profile.terms.version,
+            verifiedStatus: response.vendor.verifiedStatus,
+            verifiedDocType: response.vendor.verifiedDocType,
+            verifiedReason: response.vendor.verifiedReason,
+            trustLevel: response.vendor.trustLevel,
+            memberSince: response.vendor.memberSince,
           },
         });
       })
@@ -89,7 +90,8 @@ export function EditorProfileSheet({
     <VendorProfileSheet
       open={open}
       onDismiss={onDismiss}
-      mode="start"
+      /* سوق-65: وضعان — البداية بالشروط و«تابع»، والتعديل بلا شروط و«احفظ». */
+      mode={profile.vendor === null ? "start" : "edit"}
       initial={{
         displayName: profile.vendor?.displayName ?? "",
         vendorType: profile.vendor?.vendorType ?? null,
