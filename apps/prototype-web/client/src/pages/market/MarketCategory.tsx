@@ -29,7 +29,11 @@ import {
   hydrateSavedCards,
   useSavedListings,
   writePendingAction,
+  browseV2Facets,
+  removeToSeeLabel,
+  resetAllFilters,
 } from "@/application/market";
+import { clearDimension } from "@/components/market";
 import { Button, EmptyState } from "@/components/primitives";
 import {
   CategoryChipRow,
@@ -66,6 +70,12 @@ export default function MarketCategory() {
    * (المخزن) والترطيب من رد التصفح مباشرة. */
   const savedListings = useSavedListings(session);
   const [saveLogin, setSaveLogin] = useState(false);
+  /* سوق-46: مخرج النتيجة الفارغة — الخادم يختار البعد الذي تعيد إزالته
+   * وحده أكبر عدد، ويُطلب فقط عند فراغ بفلاتر مطبقة. */
+  const [emptyExit, setEmptyExit] = useState<{
+    dimension: Parameters<typeof removeToSeeLabel>[0];
+    count: number;
+  } | null>(null);
   const onSaveCard = useCallback(
     (listing: { id: string }) => {
       if (!session.authenticated) {
@@ -208,6 +218,24 @@ export default function MarketCategory() {
         setMore("error");
       });
   }, [listingParams, nextCursor, more]);
+
+  useEffect(() => {
+    if (state !== "ready" || listings.length > 0 || !hasAppliedFilters(filters)) {
+      setEmptyExit(null);
+      return;
+    }
+    let alive = true;
+    browseV2Facets(listingParams)
+      .then(facets => {
+        if (alive) setEmptyExit(facets.noResultsExit);
+      })
+      .catch(() => {
+        if (alive) setEmptyExit(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [state, listings.length, listingParams]);
 
   const onOpenListing = useCallback(
     (listing: ListingCardData) => {
@@ -361,28 +389,22 @@ export default function MarketCategory() {
               <EmptyState
                 title={t("mk.empty.no_filters")}
                 action={
-                  <Button
-                    action="secondary"
-                    onClick={() =>
-                      onFiltersChange({
-                        ...filters,
-                        subcategoryId: null,
-                        cityIds: [],
-                        areaIds: [],
-                        deliverCityIds: [],
-                        paymentMethods: [],
-                        priceModes: [],
-                        conditions: [],
-                        availabilities: [],
-                        postedWithin: null,
-                        propertyValueIds: [],
-                        verifiedOnly: false,
-                        madeInJordan: false,
-                      })
-                    }
-                  >
-                    {t("mk.f.clear_all")}
-                  </Button>
+                  <>
+                    {/* سوق-46: «أزل "{الفلتر}" لترى {N}» — اختيار الخادم،
+                     * و«امسح الفلاتر» يبقي القسم والفرع (ونص البحث حالة
+                     * الرابط) ويمسح الفلاتر وحدها. */}
+                    {emptyExit !== null && emptyExit.count > 0 ? (
+                      <Button
+                        action="create"
+                        onClick={() => onFiltersChange(clearDimension(filters, emptyExit.dimension))}
+                      >
+                        {removeToSeeLabel(emptyExit.dimension, emptyExit.count)}
+                      </Button>
+                    ) : null}
+                    <Button action="secondary" onClick={() => onFiltersChange(resetAllFilters(filters))}>
+                      {t("mk.a.clear_filters")}
+                    </Button>
+                  </>
                 }
               />
             ) : filters.subcategoryId !== null ? (

@@ -677,7 +677,8 @@ export async function facetBaseConditions(
   db: Db,
   filters: BrowseFilters,
   now: number,
-  exclude: BrowseFilterDimension,
+  /* سوق-46: null يعني كل الفلاتر (عدد الأساس لمخرج النتيجة الفارغة). */
+  exclude: BrowseFilterDimension | null,
 ): Promise<{ where: string; params: unknown[] }> {
   // البحث ليس بعدَ أعداد ويُطبَّق دائماً في الأعداد (البحث لا يُفتح من ورقة
   // فلتر) — يُبنى فوق شروط الفلاتر المستثنى منها بعد واحد.

@@ -43,11 +43,14 @@ export interface BrowseFacetsResult {
   propertyValues: { id: number; count: number }[];
   verified: number;
   madeInJordan: number;
+  /** سوق-46 (أمر باقي السوق): عند نتيجة فارغة بفلاتر مطبقة — البعد الذي
+   * إزالته وحده تعيد أكبر عدد؛ الخادم هو من يختار (المواصفة 1157). */
+  noResultsExit: { dimension: BrowseFilterDimension; count: number } | null;
 }
 
 const FROM = "FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id ";
 
-async function base(db: Db, filters: BrowseFilters, now: number, exclude: BrowseFilterDimension) {
+async function base(db: Db, filters: BrowseFilters, now: number, exclude: BrowseFilterDimension | null) {
   return facetBaseConditions(db, filters, now, exclude);
 }
 
@@ -194,6 +197,44 @@ export async function browseFacets(db: Db, filters: BrowseFilters, now: number):
     )
     .bind(...jordan.params)
     .first<{ n: number }>();
+  /* سوق-46 (أمر باقي السوق): الخادم يختار الفلتر الذي تعيد إزالته وحده
+   * أكبر عدد — يُحسب فقط عند نتيجة فارغة بفلاتر مطبقة (طلب العد الأساسي
+   * واحد ثم عدد لكل بعد مطبق بلا البعد نفسه). */
+  const appliedDimensions: BrowseFilterDimension[] = [];
+  if ((filters.categoryIds ?? []).length > 0) appliedDimensions.push("category");
+  if (filters.subcategoryId !== null) appliedDimensions.push("subcategory");
+  if ((filters.cityIds ?? []).length > 0 || (filters.areaIds ?? []).length > 0)
+    appliedDimensions.push("location");
+  if ((filters.deliverCityIds ?? []).length > 0) appliedDimensions.push("deliver");
+  if ((filters.paymentMethods ?? []).length > 0) appliedDimensions.push("payment");
+  if ((filters.priceModes ?? []).length > 0) appliedDimensions.push("price");
+  if ((filters.conditions ?? []).length > 0) appliedDimensions.push("condition");
+  if ((filters.availabilities ?? []).length > 0) appliedDimensions.push("availability");
+  if (filters.postedWithin !== null) appliedDimensions.push("postedWithin");
+  if ((filters.propertyValueIds ?? []).length > 0) appliedDimensions.push("properties");
+  if (filters.verifiedOnly) appliedDimensions.push("verified");
+  if (filters.madeInJordan) appliedDimensions.push("jordan");
+  let noResultsExit: { dimension: BrowseFilterDimension; count: number } | null = null;
+  if (appliedDimensions.length > 0) {
+    const all = await base(db, filters, now, null);
+    const baseRow = await db
+      .prepare(`SELECT COUNT(*)::int AS n ${FROM}${all.where ? `WHERE ${all.where}` : ""}`)
+      .bind(...all.params)
+      .first<{ n: number }>();
+    if (Number(baseRow?.n ?? 0) === 0) {
+      for (const dimension of appliedDimensions) {
+        const without = await base(db, filters, now, dimension);
+        const row = await db
+          .prepare(`SELECT COUNT(*)::int AS n ${FROM}${without.where ? `WHERE ${without.where}` : ""}`)
+          .bind(...without.params)
+          .first<{ n: number }>();
+        const count = Number(row?.n ?? 0);
+        if (count > 0 && (noResultsExit === null || count > noResultsExit.count)) {
+          noResultsExit = { dimension, count };
+        }
+      }
+    }
+  }
   return {
     cities,
     areas,
@@ -207,5 +248,6 @@ export async function browseFacets(db: Db, filters: BrowseFilters, now: number):
     propertyValues,
     verified: Number(verifiedRow?.n ?? 0),
     madeInJordan: Number(jordanRow?.n ?? 0),
+    noResultsExit,
   };
 }

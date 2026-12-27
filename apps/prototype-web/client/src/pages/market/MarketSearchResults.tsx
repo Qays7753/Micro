@@ -27,7 +27,11 @@ import {
   hydrateSavedCards,
   useSavedListings,
   writePendingAction,
+  browseV2Facets,
+  removeToSeeLabel,
+  resetAllFilters,
 } from "@/application/market";
+import { clearDimension } from "@/components/market";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import { Button, EmptyState } from "@/components/primitives";
@@ -51,6 +55,11 @@ export default function MarketSearchResults() {
   /* سوق-34: الحفظ من البطاقة في نتائج البحث — الحالة المشتركة نفسها. */
   const savedListings = useSavedListings(session);
   const [saveLogin, setSaveLogin] = useState(false);
+  /* سوق-46: مخرج النتيجة الفارغة — يُطلب فقط عند فراغ بفلاتر مطبقة. */
+  const [emptyExit, setEmptyExit] = useState<{
+    dimension: Parameters<typeof removeToSeeLabel>[0];
+    count: number;
+  } | null>(null);
   const onSaveCard = useCallback(
     (listing: { id: string }) => {
       if (!session.authenticated) {
@@ -178,6 +187,24 @@ export default function MarketSearchResults() {
         setMore("error");
       });
   }, [listingParams, nextCursor, more]);
+
+  useEffect(() => {
+    if (state !== "ready" || listings.length > 0 || !hasFilters) {
+      setEmptyExit(null);
+      return;
+    }
+    let alive = true;
+    browseV2Facets(listingParams)
+      .then(facets => {
+        if (alive) setEmptyExit(facets.noResultsExit);
+      })
+      .catch(() => {
+        if (alive) setEmptyExit(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [state, listings.length, listingParams]);
 
   const onOpenListing = useCallback(
     (listing: ListingCardData) => {
@@ -354,32 +381,25 @@ export default function MarketSearchResults() {
             }
           />
         ) : (
-          /* «لا نتائج بهذه الفلاتر.» مع «امسح الكل» (M-03/M-04). */
+          /* «لا نتائج بهذه الفلاتر.» (M-03/M-04) — سوق-46: زر الخادم
+           * «أزل "{الفلتر}" لترى {N}» و«امسح الفلاتر» الذي يبقي القسم
+           * والفرع ونص البحث (q يعاد كتابته في onFiltersChange). */
           <EmptyState
             title={t("mk.empty.no_filters")}
             action={
-              <Button
-                action="secondary"
-                onClick={() =>
-                  onFiltersChange({
-                    ...filters,
-                    categoryIds: [],
-                    cityIds: [],
-                    areaIds: [],
-                    deliverCityIds: [],
-                    paymentMethods: [],
-                    priceModes: [],
-                    conditions: [],
-                    availabilities: [],
-                    postedWithin: null,
-                    propertyValueIds: [],
-                    verifiedOnly: false,
-                    madeInJordan: false,
-                  })
-                }
-              >
-                {t("mk.f.clear_all")}
-              </Button>
+              <>
+                {emptyExit !== null && emptyExit.count > 0 ? (
+                  <Button
+                    action="create"
+                    onClick={() => onFiltersChange(clearDimension(filters, emptyExit.dimension))}
+                  >
+                    {removeToSeeLabel(emptyExit.dimension, emptyExit.count)}
+                  </Button>
+                ) : null}
+                <Button action="secondary" onClick={() => onFiltersChange(resetAllFilters(filters))}>
+                  {t("mk.a.clear_filters")}
+                </Button>
+              </>
             }
           />
         )

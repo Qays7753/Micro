@@ -12,7 +12,7 @@
  * رديئة في الرابط تُهمل لا تفجّر الشاشة (الرابط من صنع العميل نفسه).
  */
 
-import { t, type MkStringKey } from "./strings";
+import { t, type MkStringKey, tf } from "./strings";
 
 /** الترتيب (§10.4) — الأحدث افتراضي؛ الأقرب يحتاج «منطقتي»؛ الأكثر تواصلاً. */
 export type MarketSort = "newest" | "nearest" | "most_contacted";
@@ -261,14 +261,41 @@ export function resetFilterDimension(
   return next;
 }
 
-/** يمسح كل الفلاتر (الترتيب و«منطقتي» يبقيان — ليسا فلترين). */
+/** يمسح كل الفلاتر (سوق-46: الترتيب و«منطقتي» والقسم والفرع يبقون —
+ * «امسح الفلاتر» يمسح الفلاتر وحدها؛ القسم والفرع سياق الصفحة ونص البحث
+ * حالة الرابط خارج الفلاتر أصلاً). */
 export function resetAllFilters(filters: AppliedMarketFilters): AppliedMarketFilters {
   return {
     ...EMPTY_MARKET_FILTERS,
     sort: filters.sort,
     myCityId: filters.myCityId,
     myAreaId: filters.myAreaId,
+    categoryIds: filters.categoryIds,
+    subcategoryId: filters.subcategoryId,
   };
+}
+
+/** نص «أزل "{الفلتر}" لترى {N}» — سوق-46: العدد والمعدود بصيغه الصحيحة. */
+export function removeToSeeLabel(dimension: MarketFilterDimension, count: number): string {
+  const labels: Record<MarketFilterDimension, Parameters<typeof t>[0]> = {
+    category: "mk.f.name.category",
+    subcategory: "mk.f.name.category",
+    location: "mk.f.name.location",
+    deliver: "mk.f.name.deliver",
+    payment: "mk.f.name.payment",
+    price: "mk.f.name.price",
+    condition: "mk.f.name.condition",
+    availability: "mk.f.name.availability",
+    postedWithin: "mk.f.name.since",
+    properties: "mk.f.name.properties",
+    verified: "mk.fq.verified",
+    jordan: "mk.card.tag_made_in_jordan",
+  };
+  const الفلتر = t(labels[dimension]);
+  if (count === 1) return tf("mk.empty.remove_one", { الفلتر });
+  if (count === 2) return tf("mk.empty.remove_two", { الفلتر });
+  if (count >= 3 && count <= 10) return tf("mk.empty.remove_few", { الفلتر, N: String(count) });
+  return tf("mk.empty.remove_many", { الفلتر, N: String(count) });
 }
 
 /** يمسح قيمة واحدة من بعد (زر «✕» في السطر المطبق) — يرجع نسخة جديدة. */

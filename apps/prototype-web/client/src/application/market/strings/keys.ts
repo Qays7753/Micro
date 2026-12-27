@@ -202,6 +202,11 @@ const MK_STRING_KEYS_BASE = [
   "mk.load.more_error", // «تعذّر تحميل المزيد.»
   "mk.save.error", // «تعذّر الحفظ. حاول مرة أخرى.» — سوق-34
   "mk.cat.missing", // «هذا القسم غير متاح.» — سوق-51
+  "mk.f.name.properties", // «الخصائص» — سوق-46
+  "mk.empty.remove_one", // 'أزل "{الفلتر}" لترى إعلاناً واحداً' — سوق-46
+  "mk.empty.remove_two", // 'أزل "{الفلتر}" لترى إعلانين' — سوق-46
+  "mk.empty.remove_few", // 'أزل "{الفلتر}" لترى {N} إعلانات' — سوق-46
+  "mk.empty.remove_many", // 'أزل "{الفلتر}" لترى {N} إعلاناً' — سوق-46
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin", // «الدخول عبر Google»
   // ─── قارئ الشاشة: أسماء المجموعات ───

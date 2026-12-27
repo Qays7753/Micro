@@ -171,6 +171,23 @@ export interface BrowseFacetsResponse {
   propertyValues: { id: number; count: number }[];
   verified: number;
   madeInJordan: number;
+  /** سوق-46: عند نتيجة فارغة بفلاتر — البعد الذي تعيد إزالته وحده أكبر عدد. */
+  noResultsExit: {
+    dimension:
+      | "category"
+      | "subcategory"
+      | "location"
+      | "deliver"
+      | "payment"
+      | "price"
+      | "condition"
+      | "availability"
+      | "postedWithin"
+      | "properties"
+      | "verified"
+      | "jordan";
+    count: number;
+  } | null;
 }
 
 /** GET /api/market/v2/facets — أعداد كل قيمة فلتر (M-05/M-06/M-08). */

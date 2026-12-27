@@ -198,6 +198,11 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.load.more_error": "تعذّر تحميل المزيد.",
   "mk.save.error": "تعذّر الحفظ. حاول مرة أخرى.",
   "mk.cat.missing": "هذا القسم غير متاح.",
+  "mk.f.name.properties": "الخصائص",
+  "mk.empty.remove_one": 'أزل "{الفلتر}" لترى إعلاناً واحداً',
+  "mk.empty.remove_two": 'أزل "{الفلتر}" لترى إعلانين',
+  "mk.empty.remove_few": 'أزل "{الفلتر}" لترى {N} إعلانات',
+  "mk.empty.remove_many": 'أزل "{الفلتر}" لترى {N} إعلاناً',
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin": "الدخول عبر Google",
   // ─── قارئ الشاشة: أسماء المجموعات ───

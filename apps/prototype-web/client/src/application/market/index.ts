@@ -60,6 +60,7 @@ export {
   EMPTY_MARKET_FILTERS,
   readMarketFilters,
   removeFilterValue,
+  removeToSeeLabel,
   resetAllFilters,
   resetFilterDimension,
   writeMarketFilters,
