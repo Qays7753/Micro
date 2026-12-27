@@ -7,13 +7,13 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Button, Notice } from "@/components/primitives";
-import { resizeImageForUpload } from "@/application/market/marketImageResize";
+import { resizeImageForUpload } from "@/application/market";
 import {
   fetchAccountPhotos,
   removeAccountPhoto,
   setAccountPhoto,
   type AccountPhotos,
-} from "@/application/network/accountPhotoService";
+} from "@/application/network";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

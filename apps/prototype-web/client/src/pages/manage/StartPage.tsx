@@ -19,7 +19,7 @@ import { useLocation } from "wouter";
 import { Button, ChoiceRow, ChoiceButton, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
-import { fetchAccountSetup } from "@/application/network/accountSetupService";
+import { fetchAccountSetup } from "@/application/network";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { setupProject, type SetupBoxOpening } from "@/application/manage/api";
 

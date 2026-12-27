@@ -108,3 +108,19 @@ export type {
   ManageWorkspaceOnlineState,
   ManageLinkStartResult,
 } from "./manageOnlineService";
+
+/*
+ * توسيع مقصود مؤرخ (أمر phase3-general — 27/12/2026، DOC-054): خدمات
+ * الحساب الثلاث من بنود الأمر نفسها — قراءة وأوامر خادمية موثقة فقط عبر
+ * باب API نفس الأصل، بلا أي كتابة محلية (PC-3):
+ *  - M-12/د3 «الإعداد مرة واحدة»: إعداد الحساب الواحد (جلسة الأدوار
+ *    والبيانات الأساسية والخطوة المحفوظة).
+ *  - د4: صورتا المشروع والشخص (رفع/استبدال/حذف بفحص ملكية خادمي).
+ *  - د5: تفضيلات إشعارات الهاتف لكل نوع.
+ */
+export { fetchAccountSetup, saveAccountSetup } from "./accountSetupService";
+export type { AccountSetup, AccountSetupBasics, AccountSetupRoles } from "./accountSetupService";
+export { fetchAccountPhotos, setAccountPhoto, removeAccountPhoto } from "./accountPhotoService";
+export type { AccountPhotos } from "./accountPhotoService";
+export { fetchNotificationPreferences, saveNotificationPreference } from "./notificationPreferenceService";
+export type { NotificationPreference, PreferenceCategory } from "./notificationPreferenceService";

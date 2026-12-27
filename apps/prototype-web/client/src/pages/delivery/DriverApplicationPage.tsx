@@ -29,7 +29,7 @@ import {
   type DeliveryVehicleType,
 } from "@/application/delivery";
 import { ApiError } from "@/application/network";
-import { fetchAccountSetup } from "@/application/network/accountSetupService";
+import { fetchAccountSetup } from "@/application/network";
 
 /* ─── تحويلات المال (دينار ↔ ثوانٍ دنيا، بلا حساب عائم) ──────────────── */
 

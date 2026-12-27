@@ -12,7 +12,7 @@ import {
   fetchNotificationPreferences,
   saveNotificationPreference,
   type NotificationPreference,
-} from "@/application/network/notificationPreferenceService";
+} from "@/application/network";
 
 export function NotificationPreferencesSection() {
   const [preferences, setPreferences] = useState<NotificationPreference[] | null>(null);

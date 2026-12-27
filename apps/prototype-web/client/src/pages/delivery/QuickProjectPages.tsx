@@ -11,7 +11,7 @@ import { useLocation } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/delivery/strings";
 import { createDeliveryV2Project, fetchDeliveryV2Projects } from "@/application/delivery";
-import { fetchAccountSetup } from "@/application/network/accountSetupService";
+import { fetchAccountSetup } from "@/application/network";
 
 export function QuickProjectPage() {
   const [, navigate] = useLocation();
