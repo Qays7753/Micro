@@ -81,7 +81,8 @@ export const B_COLUMNS = {
   mk_category: "icon id is_active kind name_full name_short parent_id sort",
   mk_city: "id name_ar name_latin sort",
   mk_contact_event: "channel created_at id identity_id listing_id",
-  mk_listing: "admin_reason area_id availability category_id city_id condition contact_hours contact_phone created_at deleted_at deliver_city_ids delivery_mode description description_norm id kind last_confirmed_at listing_no made_in_jordan min_qty multiplier payment_methods preferred_channel price price_mode price_note published_at rejection_reason revision_copy revision_status serves_city_ids status status_before_suspension subcategory_id title title_norm unit unit_other updated_at vendor_id views_count whatsapp_mode whatsapp_phone", /* سوق-17 أمر market-part1 (26/12/2026): +status_before_suspension (ترحيل 0042). */
+  mk_listing:
+    "admin_reason area_id availability category_id city_id condition contact_hours contact_phone created_at deleted_at deliver_city_ids delivery_mode description description_norm id kind last_confirmed_at listing_no made_in_jordan min_qty multiplier payment_methods preferred_channel price price_mode price_note published_at rejection_reason revision_copy revision_status serves_city_ids status status_before_suspension subcategory_id title title_norm unit unit_other updated_at vendor_id views_count whatsapp_mode whatsapp_phone" /* سوق-17 أمر market-part1 (26/12/2026): +status_before_suspension (ترحيل 0042). */,
   /* الموجة 3 (سوق Micro): حالة سوق الحساب (نصيحة الأمان — MK-15/0033)،
    * وجدول أحداث التواصل 0032 موحداً على mk_contact_event وحذفاً.
    * الموجة 4 (سوق Micro — محرر 0034): عمود بصمة محتوى الرفع
@@ -92,17 +93,20 @@ export const B_COLUMNS = {
   mk_listing_property_value: "listing_id property_value_id",
   mk_listing_tier: "from_qty id listing_id sort unit_price",
   mk_listing_view: "count day listing_id",
-  mk_listing_view_identity: "day identity_id listing_id", /* سوق-32 أمر market-part1 (26/12/2026): +الجدول (ترحيل 0045). */
+  mk_listing_view_identity:
+    "day identity_id listing_id" /* سوق-32 أمر market-part1 (26/12/2026): +الجدول (ترحيل 0045). */,
   mk_notification: "created_at dedupe_key id identity_id kind listing_id params read_at",
   mk_property: "category_id id name sort",
   mk_property_value: "id property_id sort value",
   mk_reachability: "answer day identity_id listing_id reason",
-  mk_report: "created_at decided_at decided_by decision_note details id listing_id notified_at reason reporter_identity_id source status", /* سوق-20 أمر market-part1 (26/12/2026): +source (ترحيل 0043) — البلاغ الآلي. */
+  mk_report:
+    "created_at decided_at decided_by decision_note details id listing_id notified_at reason reporter_identity_id source status" /* سوق-20 أمر market-part1 (26/12/2026): +source (ترحيل 0043) — البلاغ الآلي. */,
   mk_saved: "created_at identity_id listing_id price_at_save",
   mk_settings: "key value",
   mk_user_location: "area_id city_id identity_id updated_at",
   mk_user_market_state: "identity_id install_invite_state safety_ack_at",
-  mk_vendor: "area_id city_id created_at display_name id identity_id removed_at terms_version trust_level updated_at vendor_type verified_doc_type verified_media_id verified_reason verified_status", /* M-15 أمر market-part1 (26/12/2026): +removed_at (ترحيل 0044). */
+  mk_vendor:
+    "area_id city_id created_at display_name id identity_id removed_at terms_version trust_level updated_at vendor_type verified_doc_type verified_media_id verified_reason verified_status" /* M-15 أمر market-part1 (26/12/2026): +removed_at (ترحيل 0044). */,
   mk_vendor_phone: "created_at phone vendor_id verified_at verified_by",
   network_audit_event: "action actor_identity_id created_at id meta_json object_id object_type result",
   network_identity:
@@ -117,7 +121,8 @@ export const B_COLUMNS = {
   operation:
     "amount_minor balance_line_id box_id category corrects_operation_id counterparty_name created_at created_by_account_id delivery_cost_minor effective_on id kind note payload project_id reversed_by_operation_id sale_id status",
   payment_occurrence: "amount_minor due_on id operation_id project_id schedule_id status",
-  payment_schedule: "amount_minor category created_at first_due_on id name project_id repeat stopped_on updated_at",
+  payment_schedule:
+    "amount_minor category created_at first_due_on id name project_id repeat stopped_on updated_at",
   product: "archived created_at id name project_id unit_label unit_price_minor updated_at",
   product_component: "cost_minor id name position product_id project_id",
   project: "created_at id name owner_account_id",
@@ -158,7 +163,10 @@ export const CONSTRAINT_MARKS = [
    * للمخطط القديم (أحداث الاعتدال وحالتي المورد) غادرت مع جداولها
    * المسقطة في 0038. */
   ["driver_profile_status_check", "removed"],
-  ["media_object_purpose_check", "market_vendor_document"], /* الموجة 6 (سوق Micro): القيد توسّع بغرض وثيقة المورد — العلامة المرصودة آخر قيمة في القيد كما كانت driver_photo قبلها. */
+  [
+    "media_object_purpose_check",
+    "market_vendor_document",
+  ] /* الموجة 6 (سوق Micro): القيد توسّع بغرض وثيقة المورد — العلامة المرصودة آخر قيمة في القيد كما كانت driver_photo قبلها. */,
   ["delivery_booking_need_type_check", "full_day"],
   ["delivery_admin_case_kind_check", "rating_objection"],
 ];

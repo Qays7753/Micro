@@ -140,11 +140,11 @@ export async function snapshot(sql) {
     await sql`select indexname from pg_indexes where schemaname = 'public' and tablename <> ${RECORD_TABLE} order by 1`
   ).map(row => row.indexname);
   const constraints = Object.fromEntries(
+    /* contype ‹n› = قيود NOT NULL المسجّلة كقيود بأسماء آلية في PostgreSQL 18
+     * حصرًا (17 لا يسجّلها إطلاقًا) — ترشيحها يجعل اللقطة حرفيًا نفسها فوق
+     * النسختين (منطق مقارنة الحالات المنقول من سكربت إصلاح Neon). قيود جدول
+     * السجل تُرشّح بالاسم في JS (لا بـ::regclass — يفشل على جدول غير موجود). */
     (
-      /* contype ‹n› = قيود NOT NULL المسجّلة كقيود بأسماء آلية في PostgreSQL 18
-       * حصرًا (17 لا يسجّلها إطلاقًا) — ترشيحها يجعل اللقطة حرفيًا نفسها فوق
-       * النسختين (منطق مقارنة الحالات المنقول من سكربت إصلاح Neon). قيود جدول
-       * السجل تُرشّح بالاسم في JS (لا بـ::regclass — يفشل على جدول غير موجود). */
       await sql`select conname, pg_get_constraintdef(oid) as def, conrelid::regclass::text as tbl
                   from pg_constraint where connamespace = 'public'::regnamespace and contype <> 'n'`
     )
@@ -283,7 +283,9 @@ export async function main(argv = process.argv) {
   }
   const url = env[MIGRATE_URL_ENV];
   if (url === undefined || url.length === 0) {
-    say(`رفض: ${MIGRATE_URL_ENV} غير مضبوط — مرّر رابط قاعدة البيانات الكامل في متغير البيئة، لا في المستودع أبدًا.`);
+    say(
+      `رفض: ${MIGRATE_URL_ENV} غير مضبوط — مرّر رابط قاعدة البيانات الكامل في متغير البيئة، لا في المستودع أبدًا.`,
+    );
     return 1;
   }
   collectSecrets(url);
@@ -386,16 +388,18 @@ export async function main(argv = process.argv) {
       if (snap.tables.length > 0) {
         const problems = compare(snap, STATE_B);
         if (problems.length > 0) {
-          say(
-            "حالة قاعدة غير مفهومة بلا سجل — ليست فارغة ولا الحالة الكاملة المتوقعة (كل الهجرات مطبقة):",
-          );
+          say("حالة قاعدة غير مفهومة بلا سجل — ليست فارغة ولا الحالة الكاملة المتوقعة (كل الهجرات مطبقة):");
           say("الفروق عن الحالة الكاملة المتوقعة:");
           for (const problem of problems) say(`  - ${problem}`);
-          say("لم تغيّر الأداة أي شيء وتوقفت (ولم تنشئ جدول السجل أصلًا) — حسم الفروق يدويًا أولًا ثم أعد التشغيل.");
+          say(
+            "لم تغيّر الأداة أي شيء وتوقفت (ولم تنشئ جدول السجل أصلًا) — حسم الفروق يدويًا أولًا ثم أعد التشغيل.",
+          );
           say("النتيجة: فشل ❌ — حالة قاعدة غير متوقعة بلا سجل (التفاصيل أعلاه)");
           return 1;
         }
-        say("تعرّف أول تشغيل: كل الهجرات الحالية مطبقة بالفعل (قاعدة مثل Neon بعد الإصلاح) — تسجيلها كلها كمطبقة بلا تطبيق أي شيء:");
+        say(
+          "تعرّف أول تشغيل: كل الهجرات الحالية مطبقة بالفعل (قاعدة مثل Neon بعد الإصلاح) — تسجيلها كلها كمطبقة بلا تطبيق أي شيء:",
+        );
         await ensureRecordTable(sql);
         await sql.begin(async tx => {
           for (const file of files) {
@@ -416,7 +420,9 @@ export async function main(argv = process.argv) {
       }
       say("تعرّف أول تشغيل: قاعدة فارغة — تطبيق كل الملفات بالترتيب.");
       await ensureRecordTable(sql);
-      say(`التطبيق: ${files.length} ملفًا بترتيب الأسماء، كل ملف بمعاملة وحدة واحدة (تطبيقه وتسجيله معًا؛ فشل ملف = تراجعه الكامل والتوقف الفوري):`);
+      say(
+        `التطبيق: ${files.length} ملفًا بترتيب الأسماء، كل ملف بمعاملة وحدة واحدة (تطبيقه وتسجيله معًا؛ فشل ملف = تراجعه الكامل والتوقف الفوري):`,
+      );
       const applied = [];
       for (const file of files) {
         try {
@@ -431,7 +437,9 @@ export async function main(argv = process.argv) {
           say(
             `الملفات التي طبُّقت قبله وسُجّلت وبقيت مطبقة (${applied.length}): ${applied.join("، ") || "لا شيء"} — أعد التشغيل لاحتسابها والمتابعة.`,
           );
-          say(`النتيجة: فشل ❌ — توقف عند ${file} (الخطأ الكامل أعلاه) — لا تُصلح شيئًا يدويًا؛ أرسل المخرجات كما هي`);
+          say(
+            `النتيجة: فشل ❌ — توقف عند ${file} (الخطأ الكامل أعلاه) — لا تُصلح شيئًا يدويًا؛ أرسل المخرجات كما هي`,
+          );
           return 1;
         }
       }
@@ -443,7 +451,9 @@ export async function main(argv = process.argv) {
         say("النتيجة: فشل ❌ — التطبيق تم لكن التحقق كشف فروقًا (أعلاه)");
         return 1;
       }
-      say(`التحقق بعد التطبيق: القاعدة مطابقة تمامًا للحالة الكاملة المتوقعة (${after.tables.length} جدولًا) ✅`);
+      say(
+        `التحقق بعد التطبيق: القاعدة مطابقة تمامًا للحالة الكاملة المتوقعة (${after.tables.length} جدولًا) ✅`,
+      );
       const publishReason = sayPublish(await publishCheck(env));
       if (publishReason !== null) {
         say(`النتيجة: فشل ❌ — كل الملفات طُبّقت وسُجّلت، لكن فحص النشر فشل: ${publishReason}`);
@@ -463,12 +473,16 @@ export async function main(argv = process.argv) {
       return 1;
     }
     const drifted = files.filter(
-      file => record[file] !== undefined && record[file] !== checksumOf(readFileSync(path.join(migrationsDir, file), "utf8")),
+      file =>
+        record[file] !== undefined &&
+        record[file] !== checksumOf(readFileSync(path.join(migrationsDir, file), "utf8")),
     );
     if (drifted.length > 0) {
       say("تحذير: ملفات مطبقة تغيّر محتواها بعد التطبيق (البصمة المسجلة ≠ بصمة الملف الحالي):");
       for (const file of drifted) say(`  - ${file}`);
-      say("لم يُطبَّق أي شيء ولم يتغير أي شيء — الملف المطبق لا يُعدَّل أبدًا؛ استرجع محتواه الأصلي أو احسمه يدويًا.");
+      say(
+        "لم يُطبَّق أي شيء ولم يتغير أي شيء — الملف المطبق لا يُعدَّل أبدًا؛ استرجع محتواه الأصلي أو احسمه يدويًا.",
+      );
       say(`النتيجة: فشل ❌ — ملف مطبق تغيّر محتواه (${drifted.join("، ")})`);
       return 1;
     }
@@ -484,7 +498,9 @@ export async function main(argv = process.argv) {
       say("النتيجة: القاعدة محدّثة، ما في إشي جديد ✅");
       return 0;
     }
-    say(`التطبيق: ${pending.length} ملفًا ناقصًا بترتيب الأسماء، كل ملف بمعاملة وحدة واحدة (تطبيقه وتسجيله معًا؛ فشل ملف = تراجعه الكامل والتوقف الفوري):`);
+    say(
+      `التطبيق: ${pending.length} ملفًا ناقصًا بترتيب الأسماء، كل ملف بمعاملة وحدة واحدة (تطبيقه وتسجيله معًا؛ فشل ملف = تراجعه الكامل والتوقف الفوري):`,
+    );
     const applied = [];
     for (const file of pending) {
       try {
@@ -499,7 +515,9 @@ export async function main(argv = process.argv) {
         say(
           `الملفات التي طبُّقت قبله وسُجّلت وبقيت مطبقة (${applied.length}): ${applied.join("، ") || "لا شيء"} — أعد التشغيل لاحتسابها والمتابعة.`,
         );
-        say(`النتيجة: فشل ❌ — توقف عند ${file} (الخطأ الكامل أعلاه) — لا تُصلح شيئًا يدويًا؛ أرسل المخرجات كما هي`);
+        say(
+          `النتيجة: فشل ❌ — توقف عند ${file} (الخطأ الكامل أعلاه) — لا تُصلح شيئًا يدويًا؛ أرسل المخرجات كما هي`,
+        );
         return 1;
       }
     }

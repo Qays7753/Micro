@@ -39,10 +39,7 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import postgres from "postgres";
-import {
-  deleteManageProject,
-  exportManageProject,
-} from "../worker/application/manage/exportDelete.ts";
+import { deleteManageProject, exportManageProject } from "../worker/application/manage/exportDelete.ts";
 
 export const RESET_GUARD_ENV = "MANAGE_ALLOW_TEST_RESET";
 export const RESET_DATABASE_URL_ENV = "MANAGE_RESET_DATABASE_URL";
@@ -119,10 +116,7 @@ export async function runTestReset(options) {
       // §14.6 export-first: الظرف الكامل أولًا، والحذف يتحقق من المعاينة
       // داخل معاملته — لا يُمسح ما لم يُرَ قبلها.
       const { envelope, digest } = await exportManageProject(sql, project.id);
-      const backupPath = path.join(
-        backupDir,
-        `manage-reset-backup-${project.id}-${Date.now()}.json`,
-      );
+      const backupPath = path.join(backupDir, `manage-reset-backup-${project.id}-${Date.now()}.json`);
       fs.writeFileSync(backupPath, JSON.stringify(envelope, null, 2), "utf8");
       const { deleted } = await deleteManageProject(sql, project.id, { expectedDigest: digest });
       results.push({ projectId: project.id, name: project.name, backupPath, deleted });

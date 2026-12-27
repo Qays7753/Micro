@@ -310,9 +310,14 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
     expect(((await saved.json()) as { saved: boolean }).saved).toBe(true);
     // Abuse reports stay available — an incident stop must never remove the
     // way to report a problem (the wave-3 report endpoint).
+    /* سوق-32 (أمر market-part1، مراجعة PR #477): المورد لا يبلّغ عن إعلانه
+     * نفسه (409 own_listing) — كان الاختبار يجعل المالك يبلّغ عن إعلانه؛
+     * قارئ آخر يبلّغ عن الإعلان نفسه (الدلالة بلا تغيير: البلاغ متاح أثناء
+     * الإيقاف). */
+    const reader = await signInAs(worker, { sub: "pe-v9-reader", email: "pe-v9-reader@example.test" });
     const report = await apiPost(
       worker,
-      vendor.cookieHeader,
+      reader.cookieHeader,
       `/api/market/v2/listing/${listingA.id}/report`,
       {
         reason: "spam",
@@ -421,8 +426,10 @@ describe("F-12: report follow-up decisions (contract 22 §2 closed set)", () => 
       .run();
     await db
       .prepare(
-        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, verified_status, trust_level, created_at, updated_at) " +
-          "VALUES ('vnd_pe_rep', ?, 'مورد بلاغات الحرس', 'shop', 'none', 'new', 1, 1)",
+        /* سوق-24 (مراجعة PR #477): الإنشاء يرفض موردًا بلا موافقة على الإصدار
+         * الحالي — البذرة توافقت (terms_version). */
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, verified_status, trust_level, terms_version, created_at, updated_at) " +
+          "VALUES ('vnd_pe_rep', ?, 'مورد بلاغات الحرس', 'shop', 'none', 'new', '2026-12-16', 1, 1)",
       )
       .bind(vendorIdentityId)
       .run();

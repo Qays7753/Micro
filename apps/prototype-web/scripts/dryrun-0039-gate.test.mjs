@@ -63,9 +63,13 @@ describe("بوابة dry-run: يُظهر آخر ترحيل وحده ناقصًا
     const url = urlFor(DB_NAME);
     const migrate39 = runTool([], url, dir);
     /* الملفات الـ40 تُطبّق وتُسجّل (كل ملف بمعاملته)؛ التحقق النهائي للأداة
- * يقارن بالحالة الكاملة المتوقعة (45) فيفشل عمدًا هنا — بتصميم الأداة؛
- * المطلوب لدليل البوابة: السجل = 44 والمخرج أثبت تطبيقها كلها. */
-    console.log("=== MIGRATE-39 OUTPUT (tail) ===\n" + migrate39.out.split("\n").slice(-6).join("\n") + "\n=== END 39 ===");
+     * يقارن بالحالة الكاملة المتوقعة (45) فيفشل عمدًا هنا — بتصميم الأداة؛
+     * المطلوب لدليل البوابة: السجل = 44 والمخرج أثبت تطبيقها كلها. */
+    console.log(
+      "=== MIGRATE-39 OUTPUT (tail) ===\n" +
+        migrate39.out.split("\n").slice(-6).join("\n") +
+        "\n=== END 39 ===",
+    );
     expect(migrate39.out).toContain("0040_manage_v2_payment_schedules.sql ✅");
     /* dry-run بالمجلد الكامل (45 ملفًا): 0045 وحده ناقصًا */
     const dry = runTool(["--dry-run"], url, MIG_DIR);

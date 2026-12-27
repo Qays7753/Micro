@@ -65,9 +65,7 @@ function writeFixture(distDir, { entryFile = "assets/index-TESTHASH.js", content
   fs.writeFileSync(entryPath, content);
   const posixEntry = entryFile.split(path.sep).join("/");
   const scripts =
-    htmlScripts === null
-      ? [`<script type="module" crossorigin src="/${posixEntry}"></script>`]
-      : htmlScripts;
+    htmlScripts === null ? [`<script type="module" crossorigin src="/${posixEntry}"></script>`] : htmlScripts;
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">${scripts.join("")}</head><body><div id="root"></div></body></html>`;
   fs.writeFileSync(path.join(distDir, "index.html"), html);
   fs.writeFileSync(
@@ -144,9 +142,18 @@ describe("check-bundle-budget — fixtures and failure matrix", () => {
     fs.writeFileSync(path.join(empty, ".vite", "manifest.json"), "{}");
     expect(checkBundleBudget(empty)).toMatchObject({ ok: false, code: "ENTRY_AMBIGUOUS" });
 
-    expect(selectEntry({ a: { file: "assets/one.js", isEntry: true }, b: { file: "assets/two.js", isEntry: true } })).toMatchObject({ code: "ENTRY_AMBIGUOUS" });
-    expect(selectEntry({ css: { file: "assets/index.css", isEntry: true } })).toMatchObject({ code: "ENTRY_AMBIGUOUS" });
-    expect(selectEntry({ js: { file: "assets/index.js", isEntry: false } })).toMatchObject({ code: "ENTRY_AMBIGUOUS" });
+    expect(
+      selectEntry({
+        a: { file: "assets/one.js", isEntry: true },
+        b: { file: "assets/two.js", isEntry: true },
+      }),
+    ).toMatchObject({ code: "ENTRY_AMBIGUOUS" });
+    expect(selectEntry({ css: { file: "assets/index.css", isEntry: true } })).toMatchObject({
+      code: "ENTRY_AMBIGUOUS",
+    });
+    expect(selectEntry({ js: { file: "assets/index.js", isEntry: false } })).toMatchObject({
+      code: "ENTRY_AMBIGUOUS",
+    });
   });
 
   it("fails when the manifest entry file is missing from the output", () => {

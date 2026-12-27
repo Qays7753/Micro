@@ -29,7 +29,9 @@ const MEASURE = `(() => {
   return JSON.stringify({ vw, overflow, dirOk, langOk, targets: targets.length, small, smallSamples, fonts, h1: h1.slice(0, 40), notices: notices.slice(0, 3) });
 })()`;
 
-const routes = process.argv[2] ? process.argv[2].split(",") : ["/", "/market", "/delivery", "/driver", "/ask"];
+const routes = process.argv[2]
+  ? process.argv[2].split(",")
+  : ["/", "/market", "/delivery", "/driver", "/ask"];
 const widths = process.argv[3] ? process.argv[3].split(",").map(Number) : [360, 390, 430];
 const base = "http://127.0.0.1:8787";
 
@@ -41,7 +43,10 @@ for (const width of widths) {
     execFileSync("agent-browser", ["open", base + route], { stdio: "pipe" });
     execFileSync("agent-browser", ["wait", "--load", "networkidle"], { stdio: "pipe" });
     execFileSync("agent-browser", ["wait", "400"], { stdio: "pipe" });
-    const out = execFileSync("agent-browser", ["eval", MEASURE], { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+    const out = execFileSync("agent-browser", ["eval", MEASURE], {
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    });
     let m;
     try {
       const once = JSON.parse(out.trim()); // the CLI returns a JSON-encoded string
@@ -57,6 +62,7 @@ for (const width of widths) {
       ? "PARSE_ERROR"
       : `${m.dirOk && m.langOk ? "rtl-ok" : "DIR/LANG-FAIL"} | overflow=${m.overflow}px | targets=${m.targets} small<32px=${m.small} | fonts=${m.fonts?.alexandria ? "A" : "-"}${m.fonts?.plex ? "P" : "-"} | h1="${m.h1}"`;
     console.log(`[${width}px] ${route} :: ${status}`);
-    if (m.smallSamples && m.smallSamples.length > 0) console.log(`    small targets: ${m.smallSamples.join(" | ")}`);
+    if (m.smallSamples && m.smallSamples.length > 0)
+      console.log(`    small targets: ${m.smallSamples.join(" | ")}`);
   }
 }
