@@ -312,8 +312,8 @@ export function likePattern(normalized: string): string {
 async function matchedReferenceIds(
   db: Db,
   normalized: string,
-): Promise<{ categoryIds: string; vendorIds: string; areaIds: string }> {
-  if (normalized === "") return { categoryIds: "", vendorIds: "", areaIds: "" };
+): Promise<{ categoryIds: string; vendorIds: string; areaIds: string; cityIds: string }> {
+  if (normalized === "") return { categoryIds: "", vendorIds: "", areaIds: "", cityIds: "" };
   // اسم القسم والفرع: مطابقة بالتطبيع على الاسم الكامل.
   const categories = await db
     .prepare("SELECT id, name_full FROM mk_category WHERE is_active")
@@ -332,8 +332,9 @@ async function matchedReferenceIds(
     .join(",");
   // المنطقة بالعربية واللاتينية (الموجة 8 — MK-06 منفّذ: الاسم اللاتيني
   // يطابق بعد تطبيعه بلا مسافات ولا شرطات §7.2؛ العرض بالعربية وحدها).
-  const areas = await db.prepare("SELECT id, name_ar, name_latin FROM mk_area").all<{
+  const areas = await db.prepare("SELECT id, city_id, name_ar, name_latin FROM mk_area").all<{
     id: number;
+    city_id: number;
     name_ar: string;
     name_latin: string | null;
   }>();
@@ -341,7 +342,27 @@ async function matchedReferenceIds(
     .filter(row => areaNameMatches(normalized, row.name_ar, row.name_latin))
     .map(row => String(row.id))
     .join(",");
-  return { categoryIds, vendorIds, areaIds };
+  /* سوق-41 (أمر باقي السوق): اسم المنطقة يشمل اسم مدينتها — كلمة تطابق
+   * مدينة تطابق مناطقها كلها، والمدينة نفسها تُطابق مباشرة (إعلان بلا
+   * منطقة في عمّان تجده «كرتون عمان»). */
+  const cities = await db.prepare("SELECT id, name_ar, name_latin FROM mk_city").all<{
+    id: number;
+    name_ar: string;
+    name_latin: string | null;
+  }>();
+  const matchedCityIds = cities.results
+    .filter(row => areaNameMatches(normalized, row.name_ar, row.name_latin))
+    .map(row => row.id);
+  const allAreaIds = new Set([
+    ...areaIds.split(",").filter(id => id !== ""),
+    ...areas.results.filter(row => matchedCityIds.includes(Number(row.city_id))).map(row => String(row.id)),
+  ]);
+  return {
+    categoryIds,
+    vendorIds,
+    areaIds: [...allAreaIds].join(","),
+    cityIds: matchedCityIds.map(id => String(id)).join(","),
+  };
 }
 
 /** نافذتا وقت النشر والأكثر تواصلاً (§10.4: آخر 24 ساعة/أسبوع/شهر و30 يوماً). */
@@ -455,30 +476,51 @@ async function filterConditions(
 /** ترويسة FROM الموحدة لكل استعلامات الفلاتر — الشرط الموثّق يحتاج v. */
 const FILTER_FROM = "FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id ";
 
-/** جزء البحث «أو» (§10.1) — يُبنى فوق شروط الفلاتر في الشبكة وحدها. */
+/** جزء البحث (§10.1) — يُبنى فوق شروط الفلاتر في الشبكة وحدها.
+ *
+ * سوق-41 (أمر باقي السوق): النص المطبّع يُقسَّم إلى كلمات (حتى 6 — الزائد
+ * يُتجاهل بلا خطأ)، وكل كلمة تأخذ شرط «أو» الموجود نفسه (العنوان،
+ * والوصف، والقسم، والمورد، والمنطقة ومدينتها)، وتربط الكلمات بـ«و» —
+ * فـ«كرتون مقاس» و«مقاس كرتون» يجدان «كرتون شحن مضلع مقاس»، وكلمة
+ * موجودة وأخرى غائبة لا تعيدان شيئاً. الدالة نفسها تخدم الشبكة والعدد
+ * والأعداد الجانبية فتتطابق دائماً. كلمة واحدة: كما كانت حرفياً. */
 async function searchCondition(
   db: Db,
   filters: BrowseFilters,
 ): Promise<{ where: string; params: unknown[] } | null> {
   const normalized = filters.q === null ? "" : normalizeArabicText(filters.q);
   if (normalized === "") return null;
-  const refs = await matchedReferenceIds(db, normalized);
-  const pattern = likePattern(normalized);
-  const params: unknown[] = [pattern, pattern];
-  const clauses: string[] = ["l.title_norm LIKE ? ESCAPE '\\'", "l.description_norm LIKE ? ESCAPE '\\'"];
-  if (refs.categoryIds !== "") {
-    clauses.push("l.category_id = ANY(?::int[])", "l.subcategory_id = ANY(?::int[])");
-    params.push(refs.categoryIds.split(","), refs.categoryIds.split(","));
+  const words = normalized
+    .split(/\s+/)
+    .filter(word => word !== "")
+    .slice(0, 6);
+  if (words.length === 0) return null;
+  const wordClauses: string[] = [];
+  const params: unknown[] = [];
+  for (const word of words) {
+    const refs = await matchedReferenceIds(db, word);
+    const pattern = likePattern(word);
+    const clauses: string[] = ["l.title_norm LIKE ? ESCAPE '\\'", "l.description_norm LIKE ? ESCAPE '\\'"];
+    params.push(pattern, pattern);
+    if (refs.categoryIds !== "") {
+      clauses.push("l.category_id = ANY(?::int[])", "l.subcategory_id = ANY(?::int[])");
+      params.push(refs.categoryIds.split(","), refs.categoryIds.split(","));
+    }
+    if (refs.vendorIds !== "") {
+      clauses.push("l.vendor_id = ANY(?)");
+      params.push(refs.vendorIds.split(","));
+    }
+    if (refs.areaIds !== "") {
+      clauses.push("l.area_id = ANY(?::int[])");
+      params.push(refs.areaIds.split(","));
+    }
+    if (refs.cityIds !== "") {
+      clauses.push("l.city_id = ANY(?::int[])");
+      params.push(refs.cityIds.split(","));
+    }
+    wordClauses.push(`(${clauses.join(" OR ")})`);
   }
-  if (refs.vendorIds !== "") {
-    clauses.push("l.vendor_id = ANY(?)");
-    params.push(refs.vendorIds.split(","));
-  }
-  if (refs.areaIds !== "") {
-    clauses.push("l.area_id = ANY(?::int[])");
-    params.push(refs.areaIds.split(","));
-  }
-  return { where: `(${clauses.join(" OR ")})`, params };
+  return { where: wordClauses.join(" AND "), params };
 }
 
 /** مفتاح الترتيب لكل صف بحسب الترتيب الحالي — أصفر ثابت للأحدث. */
