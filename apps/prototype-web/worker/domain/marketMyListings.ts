@@ -211,7 +211,9 @@ export async function readMyListings(
             ? (row.rejection_reason ?? row.admin_reason ?? null)
             : row.status === "admin_suspended"
               ? (row.admin_reason ?? null)
-              : null,
+              : /* سوق-16 (أمر market-part1): سبب قرار نسخة فوق منشور —
+                 * «السبب: {السبب}» تحت الشارة في صف «منشورة» أيضاً. */
+                (row.rejection_reason ?? null),
         hiddenAt: row.status === "hidden" && anchor !== 0 ? Math.round(anchor + hideMs) : null,
         hideInDays:
           row.status === "needs_confirm" && Number.isFinite(ageDays)

@@ -24,6 +24,20 @@ export const MK_WAVE7_STRING_KEYS = [
   "mk.adm.retry", // «حاول مرة أخرى»
   "mk.adm.empty", // «لا شيء هنا بعد.» — حالات الفارغ للتبويبات
   "mk.adm.done", // «تم» — ✓ داخل الزر بعد القرار (0.7)
+  "mk.adm.open_listing", // «افتح الإعلان» — سوق-23
+  "mk.adm.cat_stop", // «أوقف» — سوق-23
+  "mk.adm.cat_activate", // «فعّل» — سوق-23
+  "mk.adm.cat_in_use", // «لا يوقف قسم عليه إعلانات ظاهرة ({N}).» — سوق-23
+  "mk.s.vendor_listings", // «إعلانات {الاسم}» — سوق-30 (نقلت من keys.ts بمراجعة المالك (PR 477))
+  "mk.d.stats_days7", // «7 أيام» — سوق-33
+  "mk.d.stats_days30", // «30 يوماً» — سوق-33
+  "mk.d.stats_range", // «المدى» — سوق-33
+  "mk.d.option_min_order", // «أقل طلب {الكمية} · {التوفر}» — سوق-33
+  "mk.adm.pay_label", // «الدفع» — سوق-22
+  "mk.adm.delivery_label", // «التوصيل» — سوق-22
+  "mk.adm.hours_label", // «ساعات التواصل» — سوق-22
+  "mk.adm.hours_range", // «{الأيام} · {من}–{إلى}» — سوق-22
+  "mk.adm.changed", // «تغيّر الإعلان، راجعه من جديد.» — سوق-21: القرار على صف تغيّر
   "mk.adm.stale", // «هذا العنصر لم يعد ينتظر قراراً.» — القرار على حالة تغيّرت (409)
   // ─── «بانتظارك»: عدّادات السوق الثلاثة (GET /queue) ───
   "mk.adm.awaiting_listings", // «إعلانات بانتظار المراجعة»
@@ -56,12 +70,29 @@ export const MK_WAVE7_STRING_KEYS = [
   "mk.adm.reject", // «رفض»
   "mk.adm.reason_label", // «السبب»
   "mk.adm.reason_required", // «اكتب السبب.»
+  // ─── شاشة القرار: تغييرات النسخة المعلّقة (سوق-12 — أمر market-part1) ───
+  "mk.adm.changes_title", // «تغييرات النسخة المعدلة» — فوق المعاينة
+  "mk.adm.change_row", // «{الحقل}: {القديم} ← {الجديد}» — سطر تغيير واحد
+  "mk.adm.change_empty", // «—» — قيمة فارغة في سطر التغيير
+  "mk.adm.change_title", // «العنوان»
+  "mk.adm.change_description", // «الوصف»
+  "mk.adm.change_price", // «السعر»
+  "mk.adm.change_unit", // «الوحدة»
+  "mk.adm.change_min_qty", // «أقل طلب»
+  "mk.adm.change_contact_phone", // «رقم التواصل»
+  "mk.adm.change_whatsapp_phone", // «رقم واتساب»
+  "mk.adm.change_gallery", // «عدد الصور»
+  "mk.adm.change_tiers", // «عدد الشرائح»
+  "mk.adm.change_options", // «عدد الخيارات»
+  "mk.adm.change_properties", // «عدد الخصائص»
   "mk.adm.suspend", // «أوقف» — في المنشورة وفي شاشة البلاغ
   "mk.adm.republish", // «أعد النشر» — فك الإيقاف في المنشورة
   // ─── تبويب البلاغات ───
   "mk.adm.report_subject", // «البلاغ» — عنوان الشاشة
   "mk.adm.report_details", // «تفاصيل المبلّغ المكتوبة»
-  "mk.adm.reporter", // «المبلّغ» — بحسابه (رابط صفحة الشخص في الإدارة)
+  "mk.adm.reporter",
+  "mk.adm.report_auto", // «بلاغ تلقائي» — سوق-20: البلاغ الآلي بلا مبلّغ
+  "mk.adm.report_auto_line", // «بلاغ تلقائي: {النص}» — سوق-20 // «المبلّغ» — بحسابه (رابط صفحة الشخص في الإدارة)
   "mk.adm.report_open", // «مفتوح»
   "mk.adm.report_decided_action", // «اتُّخذ إجراء» — حالة القرار
   "mk.adm.report_decided_none", // «لم نجد مخالفة» — حالة القرار

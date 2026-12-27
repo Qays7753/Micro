@@ -42,6 +42,8 @@ export interface AppliedMarketFilters {
   /** «منطقتي» للزائر في الرابط (للمسجل في الخادم — MK-13). */
   myCityId: number | null;
   myAreaId: number | null;
+  /** سوق-30 (أمر market-part1): معرّف مورد نصي من الرابط (?vendor=). */
+  vendorId: string | null;
 }
 
 export const EMPTY_MARKET_FILTERS: AppliedMarketFilters = {
@@ -61,6 +63,7 @@ export const EMPTY_MARKET_FILTERS: AppliedMarketFilters = {
   sort: "newest",
   myCityId: null,
   myAreaId: null,
+  vendorId: null,
 };
 
 const CLOSED_PAYMENT = ["cash", "cliq_transfer", "deferred", "checks"] as const;
@@ -121,6 +124,7 @@ export function readMarketFilters(params: URLSearchParams): AppliedMarketFilters
       : "newest",
     myCityId: myParts.length > 0 ? myParts[0]! : null,
     myAreaId: myParts.length > 1 ? myParts[1]! : null,
+    vendorId: params.get("vendor"),
   };
 }
 
@@ -160,6 +164,8 @@ export function writeMarketFilters(params: URLSearchParams, filters: AppliedMark
   } else {
     params.delete("my");
   }
+  if (filters.vendorId !== null) params.set("vendor", String(filters.vendorId));
+  else params.delete("vendor");
   return params;
 }
 

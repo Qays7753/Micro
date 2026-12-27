@@ -108,6 +108,7 @@ export default function MarketSearchResults() {
       sort: filters.sort,
       myCity: filters.myCityId,
       myArea: filters.myAreaId,
+      vendorId: filters.vendorId,
       limit: PAGE_SIZE,
     }),
     [query, filters],
@@ -195,7 +196,15 @@ export default function MarketSearchResults() {
     filters.propertyValueIds.length > 0 ||
     filters.verifiedOnly ||
     filters.madeInJordan;
-  const title = scope === "latest" && query === "" ? t("mk.s.latest") : t("mk.s.results");
+  /* سوق-30: إعلانات مورد واحد — العنوان باسمه من معامل الرابط
+   * (vendorName يبقى عبر writeMarketFilters — يحدّث مفاتيحه وحدها). */
+  const vendorName = params.get("vendorName");
+  const title =
+    filters.vendorId !== null && vendorName !== null
+      ? tf("mk.s.vendor_listings", { الاسم: vendorName })
+      : scope === "latest" && query === ""
+        ? t("mk.s.latest")
+        : t("mk.s.results");
 
   return (
     <section className="micro-page market-search-results" data-testid="market-search-results">

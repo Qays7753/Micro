@@ -292,9 +292,11 @@ describe("شريط التواصل (2.1.7)", () => {
   it("الرقم يظهر بعد أول ضغطة مع زر النسخ، وفشل الطلب يظهر سطر الخطأ", async () => {
     const { onBeforeOpen } = pressSetup();
     fireEvent.click(screen.getByTestId("market-contact-call"));
-    await waitFor(() => expect(onBeforeOpen).toHaveBeenCalledWith("call"));
+    await waitFor(() => expect(onBeforeOpen).toHaveBeenCalledWith("call", null));
     await waitFor(() => {
-      expect(screen.getByTestId("market-contact-number").textContent).toContain("0791234567");
+      expect(screen.getByTestId("market-contact-number").textContent).toContain(
+        "079 123 4567",
+      ); /* سوق-33: صيغة العرض */
     });
     expect(screen.getByTestId("market-contact-copy")).toBeTruthy();
     cleanup();

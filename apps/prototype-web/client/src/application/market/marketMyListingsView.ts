@@ -107,6 +107,11 @@ export function metaLinesOf(row: MyListingRowDto): MetaLine[] {
   const lines: MetaLine[] = [];
   if (row.status === "published" || row.status === "needs_confirm") {
     lines.push({ kind: "stats" });
+    /* سوق-16 (أمر market-part1): سبب قرار نسخة فوق منشور — «السبب: {السبب}»
+     * تحت الشارة في صف «منشورة» أيضاً (reason من الخادم لكل صف فيه سبب). */
+    if (row.reason !== null) {
+      lines.push({ kind: "reason" });
+    }
   }
   if (row.status === "needs_confirm") {
     lines.push({ kind: "hide_in" });

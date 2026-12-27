@@ -57,6 +57,7 @@
  * والبطاقة المصغرة وشاشة القرار) في ملفها المفصول الأول، وتبويبات
  * البلاغات والتوثيق والأقسام في ملفها الثاني (فصل DOC-034 الثاني). */
 @import "./styles/admin-market.css";
+@import "./styles/admin-market-changes.css";
 @import "./styles/admin-market-tabs.css";
 
 @custom-variant dark (&:is(.dark *));

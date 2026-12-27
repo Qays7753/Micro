@@ -1,6 +1,6 @@
 {
   "schema": "micro-operations-control-excel-provenance-v1",
-  "source_digest": "2e6d437713b08dea2a3641e5a76dcbfc380bc3fcfa0bfc693b1015183452773c",
+  "source_digest": "43ff6ddad5aa06c3f6a24781980983403601e8e73835e7b495620eab3c3edfa1",
   "source_files": [
     "docs/operations/control/items/ADMIN-001.json",
     "docs/operations/control/items/ARCH-001.json",
@@ -77,6 +77,7 @@
     "docs/operations/control/items/DOC-049.json",
     "docs/operations/control/items/DOC-050.json",
     "docs/operations/control/items/DOC-051.json",
+    "docs/operations/control/items/DOC-052.json",
     "docs/operations/control/items/DOC-053.json",
     "docs/operations/control/items/FIN-001.json",
     "docs/operations/control/items/FIN-002.json",
@@ -248,7 +249,7 @@
   "workbook_path": "docs/operations/control/generated/MASTER-TRACKER.xlsx",
   "workbook_sha256": "7630ca4df8a4661859d07f1bfa7659c02d232edbeda3577cbe1a1815dc60176b",
   "generated_by": "reviewed Excel view update + scripts/operations-control/generate_tracker.py --refresh-excel-meta",
-  "generated_at": "2026-12-26",
+  "generated_at": "2026-12-27",
   "read_only_view": true,
   "json_is_source_of_truth": true
 }

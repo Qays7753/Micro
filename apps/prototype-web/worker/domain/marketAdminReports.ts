@@ -26,9 +26,10 @@ export interface AdminReportRow {
   listingTitle: string;
   listingNo: number;
   listingStatus: string;
-  reporterIdentityId: string;
+  /** سوق-20: null للبلاغ الآلي (بلا مبلّغ). */
+  reporterIdentityId: string | null;
   /** حساب المبلّغ (رابط صفحة الشخص في الإدارة) — لا الاسم المعروض للمستخدم. */
-  reporterEmail: string;
+  reporterName: string | null;
   createdAt: number;
   status: string;
 }
@@ -47,8 +48,8 @@ interface ReportQueryRow {
   listing_title: string | null;
   listing_no: number;
   listing_status: string;
-  reporter_identity_id: string;
-  reporter_email: string;
+  reporter_identity_id: string | null;
+  reporter_name: string | null;
   created_at: number;
   status: string;
   details: string | null;
@@ -59,9 +60,11 @@ interface ReportQueryRow {
 const REPORT_SELECT =
   "SELECT r.id, r.reason, r.listing_id, r.details, r.status, r.created_at, r.decided_at, r.decision_note, " +
   "l.title AS listing_title, l.listing_no, l.status AS listing_status, " +
-  "i.id AS reporter_identity_id, i.email AS reporter_email " +
+  "i.id AS reporter_identity_id, i.display_name AS reporter_name " +
   "FROM mk_report r JOIN mk_listing l ON l.id = r.listing_id " +
-  "JOIN network_identity i ON i.id = r.reporter_identity_id ";
+  /* سوق-20: البلاغ الآلي بلا مبلّغ (reporter_identity_id NULL) — LEFT JOIN.
+   * سوق-23: الاسم لا البريد — البريد لا يعود في الرد أصلًا. */
+  "LEFT JOIN network_identity i ON i.id = r.reporter_identity_id ";
 
 function toRow(row: ReportQueryRow): AdminReportRow {
   return {
@@ -71,8 +74,8 @@ function toRow(row: ReportQueryRow): AdminReportRow {
     listingTitle: row.listing_title ?? "",
     listingNo: Number(row.listing_no),
     listingStatus: row.listing_status,
-    reporterIdentityId: String(row.reporter_identity_id),
-    reporterEmail: row.reporter_email,
+    reporterIdentityId: row.reporter_identity_id === null ? null : String(row.reporter_identity_id),
+    reporterName: row.reporter_name,
     createdAt: Number(row.created_at),
     status: row.status,
   };

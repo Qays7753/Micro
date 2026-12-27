@@ -7,7 +7,7 @@
  * لغيره، والانقطاء يعطّل الإرسال. فصل DOC-034 عن الصفحة.
  */
 
-import { t } from "@/application/market/strings";
+import { t, tf } from "@/application/market/strings";
 import { ListingCard, type ListingCardData } from "@/components/market/ListingCard";
 import type { BrowseCategoryNodeDto, MarketCityDto } from "@/application/market";
 import type { ListingEditorInput } from "@/application/market";
@@ -105,20 +105,34 @@ export function EditorUnavailableView({ onBack }: EditorUnavailableViewProps) {
 
 export interface EditorPublishBarProps {
   onPublish: () => void;
-  trusted: boolean;
+  /** النشر الفوري متاح: مورد موثوق وأرقام الإعلان كلها ضمن متحققاته
+   * (3.3/سوق-14 — «مورد موثوق ورقم متحقق منه»). */
+  publishNow: boolean;
+  /** أول رقم إعلان غير متحقق — سطر «سنتصل بك على {الرقم} للتحقق قبل
+   * النشر.» تحته (جدول 3.3: أول إعلان أو رقم جديد). */
+  unverifiedPhone: string | null;
+  /** تعديل إعلان ظاهر — «احفظ التعديل»/«أرسل التعديل» بدل أزرار النشر (3.3). */
+  publishedEdit: boolean;
   offline: boolean;
   saving: boolean;
   publishDone: boolean;
 }
 
-/** شريط النشر (S-06/3.3): الزر بحسب الثقة والسطر تحته، والانقطاء يعطّل. */
+/** شريط النشر (S-06/3.3): الزر بحسب الثقة والتحقق والسطر تحته، والانقطاء يعطّل. */
 export function EditorPublishBar({
   onPublish,
-  trusted,
+  publishNow,
+  unverifiedPhone,
+  publishedEdit,
   offline,
   saving,
   publishDone,
 }: EditorPublishBarProps) {
+  const label = publishDone
+    ? "✓"
+    : publishedEdit
+      ? t(publishNow ? "mk.ed.publish_edit_save" : "mk.ed.publish_edit_send")
+      : t(publishNow ? "mk.ed.publish_trusted" : "mk.ed.publish_review");
   return (
     <div className="market-editor__publish">
       <button
@@ -128,15 +142,20 @@ export function EditorPublishBar({
         disabled={offline || saving || publishDone}
         data-testid="market-editor-publish"
       >
-        {publishDone ? "✓" : trusted ? t("mk.ed.publish_trusted") : t("mk.ed.publish_review")}
+        {label}
       </button>
       <p className="market-editor__publish-line">
         {offline
           ? t("mk.ed.publish_offline")
-          : trusted
+          : publishNow
             ? t("mk.ed.publish_trusted_line")
             : t("mk.ed.publish_review_line")}
       </p>
+      {!offline && !publishNow && unverifiedPhone !== null ? (
+        <p className="market-editor__publish-line" data-testid="market-editor-publish-verify">
+          {tf("mk.ed.publish_phone_verify", { الرقم: unverifiedPhone })}
+        </p>
+      ) : null}
     </div>
   );
 }

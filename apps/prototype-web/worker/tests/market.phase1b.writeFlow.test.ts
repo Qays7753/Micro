@@ -70,6 +70,17 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
           "WHERE identity_id = (SELECT id FROM network_identity WHERE email = 'p1b-vendor@example.test')",
       )
       .run();
+    /* سوق-14 (أمر market-part1): النشر الفوري للموثوق «ورقم متحقق منه» حصراً
+     * (المواصفة 3.3) — يُحقَّق رقم الإعلان هنا (قبل تسجيل الإرسال له بلا
+     * تحقق) ليبقى مسار الاختبار «ينشر فوراً» كما هو. */
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor_phone (vendor_id, phone, verified_at, verified_by, created_at) " +
+          "SELECT id, '0791234567', 1, 'seed', 1 FROM mk_vendor " +
+          "WHERE identity_id = (SELECT id FROM network_identity WHERE email = 'p1b-vendor@example.test') " +
+          "ON CONFLICT (vendor_id, phone) DO UPDATE SET verified_at = 1, verified_by = 'seed'",
+      )
+      .run();
 
     /* 2) المسودة — 2xx */
     const created = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {});
@@ -249,5 +260,81 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
     const body = (await response.json()) as { error: { code: string; details?: { reason?: string } } };
     expect(body.error.code).toBe("forbidden");
     expect(body.error.details?.reason).toBe("missing_api_header");
+  });
+});
+
+describe("سوق-24 — تحديث الشروط يُطلب من المورد", () => {
+  it("إصدار قديم: الإنشاء وإرسال الجديد 409 terms_outdated ثم الموافقة ثم 200؛ وتعديل المنشور وإيقافه لا يمنعان", async () => {
+    const db = await rawDb(worker);
+    const vendorId = (await db
+      .prepare(
+        "SELECT id FROM mk_vendor WHERE identity_id = " +
+          "(SELECT id FROM network_identity WHERE email = 'p1b-vendor@example.test')",
+      )
+      .first<{ id: string }>())!.id;
+    /* مورد وافق على إصدار قديم. */
+    await db.prepare("UPDATE mk_vendor SET terms_version = '2020-01-01' WHERE id = ?").bind(vendorId).run();
+    /* إنشاء إعلان جديد ← 409. */
+    const refusedCreate = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {});
+    expect(refusedCreate.status).toBe(409);
+    expect(((await refusedCreate.json()) as { error: { code: string } }).error.code).toBe("terms_outdated");
+    /* إرسال مسودة قائمة (لم تُنشر قط) ← 409. */
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, unit, " +
+          "contact_phone, whatsapp_mode, created_at, updated_at) VALUES " +
+          "('lst_w24_old', ?, 'مسودة قديمة', 'مسوده قديمه', 1, 'draft', 'contact', 'kg', NULL, 'none', ?, ?)",
+      )
+      .bind(vendorId, Date.now(), Date.now())
+      .run();
+    const refusedSubmit = await apiPost(
+      worker,
+      vendorCookie,
+      "/api/market/v2/vendor/listings/lst_w24_old/submit",
+      {},
+    );
+    expect(refusedSubmit.status).toBe(409);
+    expect(((await refusedSubmit.json()) as { error: { code: string } }).error.code).toBe("terms_outdated");
+    /* تعديل المنشور (مراجعة نسخته) وإيقافه لا يمنعان — بالإصدار القديم نفسه. */
+    const publishedRow = await db
+      .prepare("SELECT id FROM mk_listing WHERE vendor_id = ? AND status = 'published' LIMIT 1")
+      .bind(vendorId)
+      .first<{ id: string }>();
+    expect(publishedRow).not.toBeNull();
+    const paused = await apiPost(
+      worker,
+      vendorCookie,
+      `/api/market/v2/vendor/listings/${publishedRow!.id}/pause`,
+      {},
+    );
+    expect(paused.status).toBe(200);
+    const revision = await apiPost(
+      worker,
+      vendorCookie,
+      `/api/market/v2/vendor/listings/${publishedRow!.id}/submit`,
+      {},
+    );
+    expect(revision.status).toBe(200);
+    /* الموافقة على الإصدار الجديد ثم 200. */
+    const consent = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/profile", {
+      displayName: "مورد الكتابة",
+      vendorType: "shop",
+      termsAccepted: true,
+    });
+    expect(consent.status).toBe(200);
+    const created = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {});
+    expect(created.status).toBe(201);
+    const createdBody = (await created.json()) as { listing: { id: string } };
+    /* تنظيف أثر البند: أعد المنشور لحاله وامسح المسودات الجديدة. */
+    await db
+      .prepare(
+        "UPDATE mk_listing SET status = 'published', revision_status = 'none', revision_copy = NULL WHERE id = ?",
+      )
+      .bind(publishedRow!.id)
+      .run();
+    await db
+      .prepare("DELETE FROM mk_listing WHERE id IN ('lst_w24_old', ?)")
+      .bind(createdBody.listing.id)
+      .run();
   });
 });

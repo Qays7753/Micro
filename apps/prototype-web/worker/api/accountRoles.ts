@@ -187,32 +187,38 @@ export async function removeSupplierRole(ctx: RouteContext, auth: AuthenticatedC
     // المسودة (لا إعلان غير مسودة) — المسار الصادق لها إلغاء المسودة نفسه.
     throw new HttpError(409, "conflict", { reason: "draft_use_cancel_draft" });
   }
+  const existing = await db(ctx)
+    .prepare("SELECT removed_at FROM mk_vendor WHERE id = ?")
+    .bind(vendor.id)
+    .first<{ removed_at: number | null }>();
+  if (existing !== null && existing.removed_at !== null) {
+    /* M-15: الدور مُزال أصلاً — إزالة ثانية صادقة 409 (نمط السائق). */
+    throw new HttpError(409, "conflict", { reason: "already_removed" });
+  }
   const now = nowMs();
   const vendorId = vendor.id;
-  // إعلاناته كلها ← deleted دفعة واحدة: الحالة النهائية الحافظة للصفوف
-  // (التصفح لا يعرض deleted أبداً) والصفوف وأبناؤها تبقى سجلاً.
-  await db(ctx)
-    .prepare(
-      "UPDATE mk_listing SET status = 'deleted', deleted_at = COALESCE(deleted_at, ?), updated_at = ? " +
-        "WHERE vendor_id = ? AND status != 'deleted'",
-    )
-    .bind(now, now, vendorId)
-    .run();
-  // حفظه وتنبيهاته ورقمه — الخاص به وحده.
-  await db(ctx).prepare("DELETE FROM mk_saved WHERE identity_id = ?").bind(auth.identityId).run();
-  await db(ctx).prepare("DELETE FROM mk_user_market_state WHERE identity_id = ?").bind(auth.identityId).run();
-  await db(ctx).prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = ?").bind(vendorId).run();
-  await audit(
-    db(ctx),
-    {
-      actorIdentityId: auth.identityId,
-      action: "supplier_role_removed",
-      objectType: "mk_vendor",
-      objectId: vendorId,
-      result: "success",
-    },
-    now,
-  );
+  /* M-15 (أمر market-part1): إخفاء الإعلانات (deleted — الحالة النهائية
+   * الحافظة للصفوف) ومسح رقم المورد وضبط removed_at وسطر التدقيق في
+   * معاملة واحدة (db.batch). المحفوظات (mk_saved) وحالة السوق للشخص
+   * (mk_user_market_state — قراءة نصيحة الأمان ودعوة التثبيت) للشخص لا
+   * للمورد فلا تُمسّان هنا (كانتا تُمسحان فيختفي ما حفظه كمشترٍ) — يبقى
+   * مسحهما عند حذف الحساب وحده. */
+  await db(ctx).batch([
+    db(ctx)
+      .prepare(
+        "UPDATE mk_listing SET status = 'deleted', deleted_at = COALESCE(deleted_at, ?), updated_at = ? " +
+          "WHERE vendor_id = ? AND status != 'deleted'",
+      )
+      .bind(now, now, vendorId),
+    db(ctx).prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = ?").bind(vendorId),
+    db(ctx).prepare("UPDATE mk_vendor SET removed_at = ? WHERE id = ?").bind(now, vendorId),
+    db(ctx)
+      .prepare(
+        "INSERT INTO network_audit_event (actor_identity_id, action, object_type, object_id, result, created_at, meta_json) " +
+          "VALUES (?, ?, ?, ?, ?, ?, NULL)",
+      )
+      .bind(auth.identityId, "supplier_role_removed", "mk_vendor", vendorId, "success", now),
+  ]);
   return jsonResponse({ ok: true, removed: "supplier" });
 }
 

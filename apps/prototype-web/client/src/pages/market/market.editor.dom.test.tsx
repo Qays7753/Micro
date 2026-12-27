@@ -159,6 +159,9 @@ function profilePayload(overrides: Record<string, unknown> = {}) {
     },
     activeListings: 0,
     activeListingsLimit: 50,
+    /* سوق-14 (أمر market-part1): أرقام المورد المتحققة في رد الملف — فارغة
+     * افتراضاً (مورد جديد برقم غير متحقق). */
+    verifiedPhones: [],
     lastListingTemplate: null,
     ...overrides,
   };
@@ -552,9 +555,11 @@ describe("S-06 المعاينة والنشر", () => {
     });
   });
 
-  it("مورد جديد: زر «إرسال للمراجعة» وخطه؛ والنجاح ✓ ثم الإغلاق إلى S-01 على تبويب قيد المراجعة", async () => {
+  it("مورد جديد: زر «أرسل للمراجعة» وخطه؛ والنجاح ✓ ثم الإغلاق إلى S-01 على تبويب قيد المراجعة", async () => {
     await reachPreview();
-    expect(screen.getByTestId("market-editor-publish").textContent).toContain("إرسال للمراجعة");
+    /* سوق-14 (أمر market-part1): نص الزر من جدول المواصفة 3.3 «أرسل
+     * للمراجعة» — عُدّل التوكيد معه (كان «إرسال للمراجعة»). */
+    expect(screen.getByTestId("market-editor-publish").textContent).toContain("أرسل للمراجعة");
     expect(screen.getByText("نراجع الإعلانات عادةً خلال ساعات، وسنبلغك فور النشر.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("market-editor-publish"));
     await waitFor(() => {
@@ -584,6 +589,9 @@ describe("S-06 المعاينة والنشر", () => {
           trustLevel: "trusted",
           memberSince: 1_735_000_000_000,
         },
+        /* سوق-14 (أمر market-part1): الفوري للموثوق «ورقم متحقق منه» — رقم
+         * المسودة (0791234567) ضمن متحققات المورد. */
+        verifiedPhones: ["0791234567"],
       }),
     });
     await reachPreview(trustedRoutes);
@@ -771,5 +779,42 @@ describe("320 بلا تمرير أفقي (فحص CSS)", () => {
     expect(editorCss).toContain(".market-editor-hours__times");
     expect(editorCss).not.toContain("min-width: 999");
     expect(editorCss).toContain(".market-editor-preview__card");
+  });
+});
+
+describe("M-15 (مراجعة PR #477) — المورد المُزال يرى خانة الموافقة", () => {
+  it("vendor بremoved_at يفتح ورقة S-03 وخانة الموافقة ظاهرة", async () => {
+    /* مورد حي بإصدار الشروط الحالي نفسه لكنه مُزال — الورقة تفتح له
+     * (وإلا لم يرَ خانة الموافقة قط). */
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const path = String(input);
+      if (path.includes("/api/market/v2/vendor/profile")) {
+        return Promise.resolve(
+          jsonResponse({
+            vendor: {
+              displayName: "مورد مُزال",
+              vendorType: "shop",
+              termsVersion: "2026-12-16",
+              removedAt: 1798000000000,
+              verifiedStatus: "none",
+              verifiedDocType: null,
+              verifiedReason: null,
+              trustLevel: "new",
+              memberSince: 1,
+            },
+            suggestedDisplayName: null,
+            terms: { version: "2026-12-16", sections: [{ title: "الشروط", body: "نص" }] },
+            activeListings: 0,
+            activeListingsLimit: 50,
+            verifiedPhones: [],
+            lastListingTemplate: null,
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({}, 404));
+    });
+    window.history.replaceState(null, "", "/market/vendor/new");
+    render(<MarketEditor />);
+    expect(await screen.findByTestId("market-vendor-terms-check")).toBeTruthy();
   });
 });
