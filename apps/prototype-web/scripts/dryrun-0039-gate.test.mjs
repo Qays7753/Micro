@@ -87,7 +87,9 @@ describe("بوابة dry-run: يُظهر آخر ترحيل وحده ناقصًا
     const db = postgres(url, { max: 1 });
     const rows = await db`SELECT COUNT(*)::int AS n FROM schema_migrations`;
     await db.end();
-    expect(rows[0].n).toBe(51); /* دمج الأمرين: 48→51 — ترحيلا السوق وترحيل التمويل فوق العموم. */ /* د5: 47→48. */ /* د4: 46→47. */ /* M-12: 45→46. */ /* M-06: 44→45. */ /* market-part1: 40→44. */
+    expect(rows[0].n).toBe(
+      51,
+    ); /* دمج الأمرين: 48→51 — ترحيلا السوق وترحيل التمويل فوق العموم. */ /* د5: 47→48. */ /* د4: 46→47. */ /* M-12: 45→46. */ /* M-06: 44→45. */ /* market-part1: 40→44. */
     rmSync(dir, { recursive: true, force: true });
   });
 });

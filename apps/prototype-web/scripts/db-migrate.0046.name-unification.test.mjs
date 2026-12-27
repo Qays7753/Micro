@@ -48,7 +48,9 @@ function runTool(args, url, dir) {
 
 describe("مراجعة PR #479 — الخطأ 4: ترحيل 0046 يوحّد الاسم عند الربط", () => {
   it("مالك بتوصيل (اسم أ) ومانج (اسم ب) غير موصولين → بعد 0046: project.name = أ", async () => {
-    expect(ALL_FILES).toHaveLength(52); /* دمج التمويل: 51→52 — ترحيل 0050_sale_title.sql؛ آخرها 0052 */ /* دمج الأمرين (أمر المتابعة 27/12/2026): 49→51 — ترحيلا السوق 0051 و0052 (سوق-50 وسوق-54 — DOC-056)؛ آخر ترحيل فعلياً 0052 والفجوة 0050 محجوزة لوكيل التمويل. */
+    expect(ALL_FILES).toHaveLength(
+      52,
+    ); /* دمج التمويل: 51→52 — ترحيل 0050_sale_title.sql؛ آخرها 0052 */ /* دمج الأمرين (أمر المتابعة 27/12/2026): 49→51 — ترحيلا السوق 0051 و0052 (سوق-50 وسوق-54 — DOC-056)؛ آخر ترحيل فعلياً 0052 والفجوة 0050 محجوزة لوكيل التمويل. */
     /* مجلد مؤقت بلا 0046 وما بعده — تُرحَّل به قاعدة محلية جديدة إلى 0045. */
     const dir = mkdtempSync(path.join(os.tmpdir(), "r479-46-migs-"));
     cpSync(MIG_DIR, dir, { recursive: true });
@@ -78,7 +80,8 @@ describe("مراجعة PR #479 — الخطأ 4: ترحيل 0046 يوحّد ال
     expect(second.out).toContain("0046_delivery_manage_project_link.sql ✅");
 
     const check = postgres(url, { max: 1 });
-    const link = await check`SELECT manage_project_id, name AS unified_name FROM network_project WHERE id = 'prj_r479_46_np'`;
+    const link =
+      await check`SELECT manage_project_id, name AS unified_name FROM network_project WHERE id = 'prj_r479_46_np'`;
     expect(link[0].manage_project_id).toBe(mangeId);
     expect(link[0].unified_name).toBe("اسم التوصيل قبل الوصل");
     const manage = await check`SELECT name FROM project WHERE id = ${mangeId}`;

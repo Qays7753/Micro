@@ -739,10 +739,7 @@
       "wildcards": []
     },
     "manage/productPrefill": {
-      "value": [
-        "saveAsProductEditorLink",
-        "saveAsProductPrefillPriceFils"
-      ],
+      "value": ["saveAsProductEditorLink", "saveAsProductPrefillPriceFils"],
       "type": [],
       "wildcards": []
     }
