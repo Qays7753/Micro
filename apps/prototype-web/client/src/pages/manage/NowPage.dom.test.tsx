@@ -20,6 +20,8 @@ import type { ManageFiguresResponse, ProjectStateResponse, SaleRow } from "@/app
 const navigate = vi.fn();
 vi.mock("wouter", () => ({
   useLocation: () => ["/", navigate],
+  /* #42 (المرحلة 2-ج): خطاف روابط النماذج يقرأ بحث الصفحة الحالية. */
+  useSearch: () => "",
 }));
 
 /* #26/#27 (المرحلة 2-أ): الصفحة تستدعي refresh عند 401 فتظهر بوابة الدخول
@@ -375,7 +377,9 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
     expect(screen.getAllByText("ورق عنب")).toHaveLength(1);
     const deliverButtons = screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["a.deliver"] });
     fireEvent.click(deliverButtons[0]!);
-    expect(navigate).toHaveBeenCalledWith("/manage/op/deliver/s-today");
+    /* #42 (المرحلة 2-ج): التسليم من «مشروعي الآن» يحمل from=%2F فبعد
+     * الحفظ يعود إليها لا إلى صفحة الطلب. */
+    expect(navigate).toHaveBeenCalledWith("/manage/op/deliver/s-today?from=%2F");
   });
 
   it("مؤشر «المدفوع…» بصفوف C-09 هنا مدوّرًا (قرار المالك AQ-1 — R-20/G-24): «مشروعي الآن» وحده", async () => {
@@ -471,7 +475,9 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
       expect(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR[key] }).length).toBeGreaterThan(0);
     }
     fireEvent.click(screen.getAllByRole("button", { name: MANAGE_STRINGS_AR["op.sale"] })[0]!);
-    expect(navigate).toHaveBeenCalledWith("/manage/op/sale");
+    /* #42 (المرحلة 2-ج): كل زر سريع يحمل from = الصفحة الحالية — من
+     * «مشروعي الآن» (%2F) فبعد الحفظ يعود إليها. */
+    expect(navigate).toHaveBeenCalledWith("/manage/op/sale?from=%2F");
   });
 
   it("404 الموحّد (لا مشروع): توجيه إلى P-01", async () => {

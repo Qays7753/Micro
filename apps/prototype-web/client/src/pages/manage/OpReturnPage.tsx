@@ -9,8 +9,19 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
+import {
+  CorrectionRefusedView,
+  blockingOperationsOf,
+  type BlockingOperation,
+} from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
-import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import {
+  fill,
+  formatDateR21,
+  jodInputText,
+  manageErrorText,
+  parseJodInputToFils,
+} from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -37,13 +48,24 @@ export default function OpReturnPage() {
   const [phase, setPhase] = useState<"loading" | "ready" | "missing" | "error">("loading");
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
-  const [correctOriginal, setCorrectOriginal] = useState<OperationVersion | null>(null);
+  /* #12 (المرحلة 2-ج): التفاصيل تحمل ما خصه المرتجع الأصلي من المتبقي
+   * (رقم خادمي) — يستثنى الأصل من شرط سؤال الرد في وضع التعديل. */
+  const [correctOriginal, setCorrectOriginal] = useState<
+    (OperationVersion & { returnedFromRemainderFils?: number | null }) | null
+  >(null);
   const [amountText, setAmountText] = useState("");
   const [refund, setRefund] = useState<RefundChoice>("now");
   const [box, setBox] = useState<BoxKind>("cash");
   const [dateText, setDateText] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
+  const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
+  /* M-29 (المرحلة 2-ج — القرار 12 المعتمد): تنبيه لا منع — مرتجع بتاريخ
+   * قبل يوم تسليم الطلب الفعّال يسأل قبل الإرسال؛ «نعم، احفظ» يرسل بتاريخه
+   * و«غيّر التاريخ» يعيد للنموذج بلا إرسال. الخادم يقبل التاريخ كما اليوم. */
+  const [askBeforeDelivery, setAskBeforeDelivery] = useState(false);
+  const [beforeDeliveryOn, setBeforeDeliveryOn] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `return-${Math.random()}`);
 
   const load = useCallback(async () => {
@@ -142,20 +164,48 @@ export default function OpReturnPage() {
     figures?.balanceLines
       .filter(row => row.saleId === saleId && row.direction === "to_me" && row.kind === "sale_remainder")
       .reduce((sum, row) => sum + row.outstandingFils, 0) ?? null;
+  /* #12 (المرحلة 2-ج): بتعديل المرتجع يُستثنى الأصل — المتبقي للتحقق
+   * يُجمَع إليه ما خصه المرتجع الأصلي (رقم الخادم) فلا يظهر سؤال الرد
+   * خطأً لمرتجع أخذ كامل المتبقي. */
+  const remainderForValidation =
+    remainderOutstandingFils === null
+      ? null
+      : correctId !== null && correctOriginal !== null
+        ? remainderOutstandingFils + (correctOriginal.returnedFromRemainderFils ?? 0)
+        : remainderOutstandingFils;
   const refundVisible =
     amountFils !== null &&
-    remainderOutstandingFils !== null &&
-    amountFils > Math.max(remainderOutstandingFils, 0);
+    remainderForValidation !== null &&
+    amountFils > Math.max(remainderForValidation, 0);
   const backTo = () =>
     fromPath !== null && (fromPath.startsWith("/manage/") || fromPath === "/")
       ? fromPath
       : `/manage/sale/${saleId}`;
+
+  /** M-29: يوم تسليم الطلب الفعّال من قراءة الخادم (salesList) —
+   *  مقارنة نصية قرار عرض لا حساب. */
+  function beforeDeliveryDue(): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return false;
+    const deliveredOn = figures?.salesList.find(row => row.id === saleId)?.deliveredOn ?? null;
+    if (deliveredOn === null) return false;
+    if (dateText < deliveredOn) {
+      setBeforeDeliveryOn(deliveredOn);
+      return true;
+    }
+    return false;
+  }
 
   async function onConfirm(): Promise<void> {
     if (amountFils === null || amountFils <= 0) {
       setFormError(t("E-AMOUNT"));
       return;
     }
+    /* M-29: السؤال قبل الإرسال (وبعده مباشرة إن أُجيب «نعم»). */
+    if (!askBeforeDelivery && beforeDeliveryDue()) {
+      setAskBeforeDelivery(true);
+      return;
+    }
+    setAskBeforeDelivery(false);
     setBusy(true);
     setFormError(null);
     try {
@@ -186,8 +236,27 @@ export default function OpReturnPage() {
       navigate(backTo());
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
+      /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
+       * المشترك بقائمة الحركات المعتمِدة. */
+      if (!isNetworkFailure(error)) {
+        const blocked = blockingOperationsOf(error);
+        if (blocked !== null) setRefused(blocked);
+      }
       setBusy(false);
     }
+  }
+
+  /* #30 (المرحلة 2-ج) — P-80 رفض التعديل (المكوّن المشترك). */
+  if (refused !== null) {
+    return (
+      <CorrectionRefusedView
+        title={t("a.return")}
+        operations={refused}
+        testId="manage-return"
+        onOk={() => setRefused(null)}
+        onOpenOperation={id => navigate(`/manage/activity/${id}`)}
+      />
+    );
   }
 
   return (
@@ -241,9 +310,25 @@ export default function OpReturnPage() {
             {formError}
           </Notice>
         ) : null}
+        {askBeforeDelivery ? (
+          <p className="micro-manage-card__line" data-testid="manage-return-before-delivery">
+            {fill("d.before_delivery", { date: formatDateR21(beforeDeliveryOn ?? "") })}
+          </p>
+        ) : null}
         <Button action="commit" block loading={busy} onClick={() => void onConfirm()}>
-          {t("a.confirm")}
+          {askBeforeDelivery ? t("a.save_anyway") : t("a.confirm")}
         </Button>
+        {askBeforeDelivery ? (
+          <Button
+            action="secondary"
+            block
+            onClick={() => {
+              setAskBeforeDelivery(false);
+            }}
+          >
+            {t("a.change_date")}
+          </Button>
+        ) : null}
         <Button action="quiet" block onClick={() => navigate(backTo())}>
           {t("a.back")}
         </Button>

@@ -21651,6 +21651,215 @@
         "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
         "ocRef": "DOC-053"
       }
+    },
+    {
+      "id": "phase2c-grow-navigation",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 64,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 162,
+        "band": "NORMAL"
+      },
+      "reason": "#45 عنوان الشريط بنوافذ الطلب الثمانية — سطر مسار لكل نافذة قبل السطر العام في جدول المسارات",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-grow-OpCollectPage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 533,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 771,
+        "band": "WATCH"
+      },
+      "reason": "#12 و#29+#30 و#6 و#39 و#5 وM-29 وملاحظة المراجعة 1 — تعديل التحصيل بكل أنواعه وأقفاله وسؤال تاريخ القرار 12 وعرض رفض P-80 قبل خطوات step",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-seed-OpDeliverPage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "reason": "#7 تسليم بدون سعر — نافذة تحديد السعر قبل إكمال التسليم؛ الملف كان NORMAL تحت العتبة فدخل شريط المراجعة بنمو البند",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-grow-OpExpensePage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+      "from": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 439,
+        "band": "WATCH"
+      },
+      "reason": "#29 ملاحظة الإيداع/السحب تُقرأ في التعديل — قراءة inputs.note وتعبئتها في نموذج المصروف",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-seed-OpOwnerPage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 410,
+        "band": "WATCH"
+      },
+      "reason": "#25 فترة السحب/الإيداع ليست فارغة — سطر الفترة المحسوبة لكل إيداع/سحب في صفحة المالية؛ الملف كان NORMAL تحت العتبة فدخل شريط المراجعة بنمو البند",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-grow-OpSalePage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 919,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 976,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "#7 و#17 — نافذة تحديد السعر عند التسليم بدون سعر وقفل تعديل delivered_unpaid من كل المداخل",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-grow-readModel",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 682,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 842,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "#32 و#14 و#53 — اسم الزبون الحالي للطلب (salesList أولاً) والاسم من سطر الرصيد وترتيب اليوم بالوقت created_at والمجموعة بأحدث أعضائها",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-grow-application-door-surfaces-baseline",
+      "date": "2026-12-27",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "reason": "تسجيل مؤرخ نفس-الـPR — باب manage/returnFlow الجديد (5 قيم لبند #31) وقيمة jodSignedAmountText الجديدة لباب manage/presentation (بند #21)",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-grow-check-lint-warning-baseline",
+      "date": "2026-12-27",
+      "path": "scripts/check-lint-warning-baseline.mjs",
+      "from": {
+        "nbLoc": 152,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 201,
+        "band": "NORMAL"
+      },
+      "reason": "إعادة إرساء مؤرخة 27/12/2026 للأساس 3→6 (ثلاثة تحذيرات complexity جديدة من #11+#23 و#12 و#5) — توثيق الإرساء في تعليق الحارس نفسه",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-grow-correct",
+      "date": "2026-12-27",
+      "path": "src/domain/manage/operations/correct.ts",
+      "from": {
+        "nbLoc": 428,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 575,
+        "band": "WATCH"
+      },
+      "reason": "#12 و#5 — loadOriginal يقرأ مدخلات المرتجع والدفعة المقدمة وتكلفة التوصيل (تعقيد 15) وsubInputsOf يبني مدخلات كل نوع مصحَّح (تعقيد 17) وoriginOn من الأصل",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "phase2c-2026-12-27-readwrite-corpus-returnflow-row",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 549,
+        "band": "WATCH"
+      },
+      "reason": "المرحلة 2-ج (بند #31): صف جسم القراءة لباب manage/returnFlow — برميل إعادة التصدير قارئ حصراً بنمط session/index.ts، والملف الكاتب (returnFlowAnswers.ts) أُخرج من خاصية القراءة بالتسمية الصريحة saveReturnFlowAnswers بنمط saveActiveSurface",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
+        "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-051"
+      }
     }
   ]
 }

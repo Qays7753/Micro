@@ -453,3 +453,48 @@ describe("M5.2 — P-14 تأكيد التسوية (صندوقان)", () => {
     expect(collectApi).not.toHaveBeenCalled();
   });
 });
+
+describe("#31 (المرحلة 2-ج) — إجابات بطاقات العودة محفوظة بحدث الانقطاع", () => {
+  it("أجب ثم ارجع ← لا تعود البطاقة؛ وانقطاع جديد يعرض بطاقاته؛ وبعد النهاية يُمسح المفتاح", async () => {
+    sessionStorage.clear();
+    /* حدث الانقطاع الأول مع طلبين متأخرين. */
+    projectApi.mockResolvedValue({
+      projectId: "p1",
+      name: "مشروع",
+      openAbsence: { startedOn: "2026-11-09", endedOn: "2026-11-29", daysSinceLastRecord: 20 },
+    });
+    rowsApi.mockResolvedValue({
+      sales: [saleRow({ id: "s1" }), saleRow({ id: "s2", customerName: "أبو خالد" })],
+    });
+    const first = render(<ReturnOrdersPage />);
+    await waitFor(() => expect(screen.getByText("أبو خالد")).toBeTruthy());
+    expect(screen.getAllByText(MANAGE_STRINGS_AR["r.still_open"]).length).toBe(2);
+    /* الإجابة «ما زال قائماً» على البطاقة الأولى — تُحفظ بحدث الانقطاع. */
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.still_open"])[0]!);
+    await waitFor(() => expect(sessionStorage.getItem("manage:return:orders:2026-11-09")).not.toBeNull());
+    first.unmount();
+    /* فتح صفحة أخرى والرجوع (نفس الحدث): البطاقة الأولى لا تعود. */
+    const second = render(<ReturnOrdersPage />);
+    await waitFor(() => expect(screen.getByText("أبو خالد")).toBeTruthy());
+    expect(screen.getAllByText(MANAGE_STRINGS_AR["r.still_open"]).length).toBe(1);
+    second.unmount();
+    /* انقطاع جديد: بطاقاته كلها تظهر، ومفتاح الحدث القديم يُمسح. */
+    projectApi.mockResolvedValue({
+      projectId: "p1",
+      name: "مشروع",
+      openAbsence: { startedOn: "2026-11-25", endedOn: "2026-11-29", daysSinceLastRecord: 4 },
+    });
+    const third = render(<ReturnOrdersPage />);
+    await waitFor(() => expect(screen.getAllByText(MANAGE_STRINGS_AR["r.still_open"]).length).toBe(2));
+    expect(sessionStorage.getItem("manage:return:orders:2026-11-09")).toBeNull();
+    third.unmount();
+    /* بعد انتهاء التدفق (openAbsence null): المفاتيح تُمسح. */
+    sessionStorage.setItem("manage:return:orders:2026-11-25", JSON.stringify({ s1: true }));
+    projectApi.mockResolvedValue({ projectId: "p1", name: "مشروع", openAbsence: null });
+    const fourth = render(<ReturnOrdersPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    expect(sessionStorage.getItem("manage:return:orders:2026-11-25")).toBeNull();
+    fourth.unmount();
+    sessionStorage.clear();
+  });
+});

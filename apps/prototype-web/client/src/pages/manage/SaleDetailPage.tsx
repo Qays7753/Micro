@@ -16,8 +16,15 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { Edit, MoreHorizontal, Plus } from "lucide-react";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, saleStatusText } from "@/components/manage/OrderRow";
+import { manageFormLink } from "@/components/manage/formLinks";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { fill, formatDateR21, jodInputText, manageErrorText } from "@/application/manage/presentation";
+import {
+  fill,
+  formatDateR21,
+  jodInputText,
+  jodSignedAmountText,
+  manageErrorText,
+} from "@/application/manage/presentation";
 import {
   addSaleToTracker,
   classifyManageLoadFailure,
@@ -149,6 +156,10 @@ export default function SaleDetailPage() {
     ) : null;
 
   const { sale } = details;
+  /* #42 (المرحلة 2-ج): روابط النماذج من صفحة الطلب تحمل from = الصفحة
+   * نفسها فبعد الحفظ يعود إليها (تحصيل وسداد كذلك — كانا يذهبان إلى
+   * المستحقات). */
+  const formTo = (formPath: string): string => manageFormLink(formPath, `/manage/sale/${sale.id}`);
   const status = sale.status;
   const isScheduled = status === "scheduled" || status === "overdue";
   const isDelivered = status === "delivered_unpaid" || status === "completed";
@@ -158,27 +169,27 @@ export default function SaleDetailPage() {
   /** الأزرار بحسب انتقالات §6 — الأساسي حسب الحالة والباقي بقائمة ⋯. */
   const actions: Array<{ key: ManageStringKey; to: string; primary?: boolean }> = [];
   if (isScheduled) {
-    actions.push({ key: "a.deliver", to: `/manage/op/deliver/${sale.id}`, primary: true });
-    actions.push({ key: "a.prepayment", to: `/manage/op/prepayment/${sale.id}` });
-    actions.push({ key: "a.cancel", to: `/manage/op/cancel-sale/${sale.id}` });
+    actions.push({ key: "a.deliver", to: formTo(`/manage/op/deliver/${sale.id}`), primary: true });
+    actions.push({ key: "a.prepayment", to: formTo(`/manage/op/prepayment/${sale.id}`) });
+    actions.push({ key: "a.cancel", to: formTo(`/manage/op/cancel-sale/${sale.id}`) });
   }
   if (status === "delivered_unpaid") {
-    actions.push({ key: "a.collect_now", to: `/manage/op/collect?sale=${sale.id}`, primary: true });
-    actions.push({ key: "f.short_writeoff", to: `/manage/op/writeoff?sale=${sale.id}` });
-    actions.push({ key: "a.return", to: `/manage/op/return/${sale.id}` });
-    actions.push({ key: "a.price_correction", to: `/manage/op/price-correction/${sale.id}` });
-    actions.push({ key: "a.undo_delivery", to: `/manage/op/undo-delivery/${sale.id}` });
+    actions.push({ key: "a.collect_now", to: formTo(`/manage/op/collect?sale=${sale.id}`), primary: true });
+    actions.push({ key: "f.short_writeoff", to: formTo(`/manage/op/writeoff?sale=${sale.id}`) });
+    actions.push({ key: "a.return", to: formTo(`/manage/op/return/${sale.id}`) });
+    actions.push({ key: "a.price_correction", to: formTo(`/manage/op/price-correction/${sale.id}`) });
+    actions.push({ key: "a.undo_delivery", to: formTo(`/manage/op/undo-delivery/${sale.id}`) });
   }
   if (status === "completed") {
-    actions.push({ key: "a.return", to: `/manage/op/return/${sale.id}` });
-    actions.push({ key: "a.price_correction", to: `/manage/op/price-correction/${sale.id}` });
-    actions.push({ key: "a.undo_delivery", to: `/manage/op/undo-delivery/${sale.id}` });
+    actions.push({ key: "a.return", to: formTo(`/manage/op/return/${sale.id}`) });
+    actions.push({ key: "a.price_correction", to: formTo(`/manage/op/price-correction/${sale.id}`) });
+    actions.push({ key: "a.undo_delivery", to: formTo(`/manage/op/undo-delivery/${sale.id}`) });
   }
   if (hasOpenRefund) {
     /* «سداد» أساسي إذا ما في غيره (مكتمل/ملغى)؛ وإلا فهو بالقائمة الثانوية. */
     actions.push({
       key: "op.pay",
-      to: `/manage/op/collect?refund=${sale.id}`,
+      to: formTo(`/manage/op/collect?refund=${sale.id}`),
       primary: !isScheduled && status !== "delivered_unpaid",
     });
   }
@@ -197,7 +208,7 @@ export default function SaleDetailPage() {
           type="button"
           className="micro-manage-icon-button"
           aria-label={t("a.edit")}
-          onClick={() => navigate(`/manage/op/sale?id=${sale.id}`)}
+          onClick={() => navigate(formTo(`/manage/op/sale?id=${sale.id}`))}
         >
           <Edit aria-hidden="true" />
         </button>
@@ -244,7 +255,9 @@ export default function SaleDetailPage() {
         ) : null}
         {sale.expectedProfitFils !== null ? (
           <p className="micro-manage-card__line micro-manage-card__line--secondary">
-            {t("l.expected_profit")} {jodInputText(sale.expectedProfitFils)} {t("l.currency")}
+            {/* #21 (المرحلة 2-ج): منسّق العرض الموقَّع — السالب بإشارته
+             * (كان jodInputText يرجع فارغاً للسالب). */}
+            {t("l.expected_profit")} {jodSignedAmountText(sale.expectedProfitFils)} {t("l.currency")}
           </p>
         ) : null}
       </section>
@@ -330,7 +343,7 @@ export default function SaleDetailPage() {
               ))}
             </div>
           ) : null}
-          <Button action="secondary" onClick={() => navigate(`/manage/op/sale-delivery/${sale.id}`)}>
+          <Button action="secondary" onClick={() => navigate(formTo(`/manage/op/sale-delivery/${sale.id}`))}>
             <Plus aria-hidden="true" /> {t("f.sale_delivery")}
           </Button>
         </section>
@@ -382,7 +395,7 @@ export default function SaleDetailPage() {
       {/* المتتبّع: الحذف/الإضافة من هنا وحده (إخفاء بلا أثر مالي — T31)؛
           M5.9 (P-78): الحذف عبر نافذة تأكيد — لم يعد فعلًا مباشرًا. */}
       {sale.tracked && !sale.hiddenFromTracker ? (
-        <Button action="quiet" onClick={() => navigate(`/manage/op/tracker-hide/${sale.id}`)}>
+        <Button action="quiet" onClick={() => navigate(formTo(`/manage/op/tracker-hide/${sale.id}`))}>
           {t("a.hide_tracker")}
         </Button>
       ) : (

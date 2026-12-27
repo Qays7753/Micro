@@ -62,7 +62,7 @@ describe("BrandLaunchSplash", () => {
     const srcs = splashImgs(container).map(img => img.getAttribute("src"));
     expect(srcs).toEqual(LIGHT_LAYERS);
     expect(document.body.querySelector(".micro-launch-splash-status")?.textContent).toContain(
-      "جارٍ فتح مشروعك المحلي",
+      "جارٍ فتح مشروعك",
     );
     expect(onRelease).not.toHaveBeenCalled();
   });

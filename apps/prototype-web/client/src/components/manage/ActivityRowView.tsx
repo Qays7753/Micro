@@ -13,10 +13,16 @@ import { fill, formatDateR21 } from "@/application/manage/presentation";
 import { saleStatusText } from "@/components/manage/OrderRow";
 import type { ActivityRow } from "@/application/manage/api";
 
-/** تسميات جدول ج-١ الثابتة — الشرطية عبر variant/category. */
+/** تسميات جدول ج-١ الثابتة — الشرطية عبر variant/category.
+ * #18 (المرحلة 2-ج): كل أنواع spec §5.0 بنصوص §10 — لا اسم تقني يظهر
+ * للمستخدم (المصروف وتوصيل الطلب بتسمية تصنيفهما في activityKindText،
+ * وهنا احتياط التسمية الثابتة للمواضع بلا variant/category). */
 const KIND_LABELS: Readonly<Record<string, ManageStringKey>> = {
   "OP-SETUP": "rep.opening",
   "OP-ADD-BOX": "rep.opening",
+  /* السابق: تسميته الشرطية بvariant (مستحق/التزام) — هذا الاحتياط لصف
+   * بلا variant محفوظ. */
+  "OP-ADD-PRIOR-BALANCE": "f.prior_receivable",
   "OP-SALE-CREATE": "op.sale",
   "OP-PREPAYMENT": "a.prepayment",
   "OP-DELIVER": "op.deliver",
@@ -27,12 +33,19 @@ const KIND_LABELS: Readonly<Record<string, ManageStringKey>> = {
   "OP-COLLECT": "op.collect",
   "OP-WRITE-OFF": "f.short_writeoff",
   "OP-PAY": "op.pay",
+  "OP-EXPENSE": "op.expense",
+  "OP-SALE-DELIVERY-COST": "sale_delivery",
   "OP-OWNER-DEPOSIT": "op.deposit",
   /* تدقيق (جدول ج-1): اسم صف السحب الشخصي «سحب شخصي» f.withdraw_personal
    * — op.withdraw («سحب») مجموعة الفلتر وحدها؛ السلفة variant أدناه. */
   "OP-OWNER-WITHDRAWAL": "f.withdraw_personal",
   "OP-TRANSFER": "op.transfer",
+  "OP-MERGE-BOXES": "a.merge",
+  "OP-SPLIT-BOXES": "a.split",
   "OP-RECONCILE": "op.reconcile",
+  "OP-CANCEL-OPERATION": "a.cancel",
+  "OP-TRACKER-HIDE": "a.hide_tracker",
+  "OP-TRACKER-ADD": "a.add_to_tracker",
 };
 
 /** M5.9 (P-75/P-80): تسمية نوع حركة بمعرفها — من مفاتيح النشاط نفسها. */

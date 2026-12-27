@@ -80,10 +80,19 @@ describe("M5.3 — P-22 منتجاتي", () => {
     });
     render(<ProductsPage />);
     await waitFor(() => expect(screen.getByText("منسف")).toBeTruthy());
-    expect(screen.getByText(/صينية · 25\.000 د/)).toBeTruthy();
-    expect(screen.getByText("18.000 د")).toBeTruthy();
-    /* بلا مكوّنات: «غير معروفة» — لا صفر أبدًا (§3.3). */
-    expect(screen.getByText(MANAGE_STRINGS_AR["l.unit_cost_unknown"])).toBeTruthy();
+    /* #54 (المرحلة 2-ج): سعر البيع هو المبلغ البارز، والتكلفة بالسطر
+     * الثاني مع اسمها (كانت التكلفة بارزة بلا تسمية). */
+    expect(screen.getByText("25.000 د")).toBeTruthy();
+    expect(screen.getByText(/صينية · تكلفة الوحدة: 18\.000 د/)).toBeTruthy();
+    /* بلا مكوّنات: «غير معروفة» — لا صفر أبدًا (§3.3)؛ بالسطر الثاني
+     * مع الوحدة الفارغة (#54). */
+    expect(
+      screen.getAllByText(
+        (_, element) =>
+          element?.className === "micro-manage-row__meta" &&
+          (element.textContent ?? "").includes(MANAGE_STRINGS_AR["l.unit_cost_unknown"]),
+      ).length,
+    ).toBeGreaterThan(0);
     /* كبسة الصف ← المحرر معبّأ. */
     fireEvent.click(screen.getByText("منسف"));
     expect(navigate).toHaveBeenCalledWith("/manage/products/p1");

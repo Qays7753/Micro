@@ -1,4 +1,4 @@
-import { CheckCircle2, RefreshCw, WifiOff, X } from "lucide-react";
+import { RefreshCw, WifiOff, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { applyPwaUpdate, getPwaRuntimeState, subscribePwa } from "./register";
 import { hasDirtyForms } from "./dirtyRegistry";
@@ -122,11 +122,11 @@ export function PwaRuntimeNotice() {
           </span>
           <div className="micro-runtime-copy">
             <h2>أنت غير متصل الآن</h2>
-            <p>
-              يستمر Micro بما تم حفظه محليًا على هذا الجهاز. لا توجد مزامنة أو نسخة سحابية في هذا الإصدار.
-            </p>
+            {/* #52 (المرحلة 2-ج — النص المعتمد 25/12/2026): البيانات على
+             * الخادم — لا وعود «محلية» بعد نقلها؛ ولا علامة صح خضراء توحي
+             * أن كل شيء تمام. */}
+            <p>لا يوجد اتصال بالإنترنت. لن يُحفظ أي تسجيل جديد حتى يعود الاتصال.</p>
           </div>
-          <CheckCircle2 className="micro-runtime-confirmation" aria-hidden="true" />
         </aside>
       ) : null}
     </div>

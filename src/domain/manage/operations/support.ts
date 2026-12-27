@@ -61,9 +61,13 @@ export function requireNonNegativeFils(value: unknown, code = "E-AMOUNT"): numbe
 }
 
 /** A YYYY-MM-DD date string (or the generic input rejection — the routes
- * validate shape before the domain). */
+ * validate shape before the domain). M-29 (المرحلة 2-ج): the day must
+ * actually exist — `2026-02-31` used to pass on shape alone and
+ * `2026-13-45` reached a 500 downstream; `isValidLocalDate` checks the
+ * calendar (29/2 accepted in a leap year). The rejection code is
+ * unchanged. */
 export function requireDate(value: unknown): string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !isValidLocalDate(value)) {
     reject("E-AMOUNT");
   }
   return value as string;
@@ -132,6 +136,8 @@ export function requireContext(input: {
 }
 
 /* ── The plan surface (composed with the M2.4 handler on the worker side) ── */
+
+import { isValidLocalDate } from "../../shared/index.js";
 
 import type { BuiltLedgerEntry } from "../ledger/index.js";
 

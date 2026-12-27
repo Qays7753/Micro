@@ -24,6 +24,8 @@ import { planCollect } from "../../../../src/domain/manage/operations/collect.js
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
 import { planOwnerDeposit } from "../../../../src/domain/manage/operations/ownerMoney.js";
 import { planPriceCorrection } from "../../../../src/domain/manage/operations/priceCorrection.js";
+import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
+import { planWriteOff } from "../../../../src/domain/manage/operations/writeOff.js";
 import type { SetupBoxSlot } from "../../../../src/domain/manage/operations/setup.js";
 
 let worker: WorkerInstance;
@@ -431,6 +433,214 @@ describe("M5.6 — balance line details (P-45)", () => {
       /* الحركات على الخط: التسليم (منشئ المتبقي) — الإنشاء بلا قيد على الخط. */
       const kinds = details.movements.map(m => m.kind);
       expect(kinds).toContain("OP-DELIVER");
+    });
+  });
+});
+
+/* ── #32/#14/#53 (المرحلة 2-ج) — الاسم الحالي، والاسم من السطر، وترتيب اليوم ── */
+
+describe("#32/#14/#53 (المرحلة 2-ج) — سجل الحركات: الأسماء والترتيب", () => {
+  it("#32: تغيير اسم زبون الطلب — السجل وتفاصيل الحركات المرتبطة تعرض الاسم الجديد", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      const saleId = await saleCreate(sql, ctx, {
+        day: AMMAN_TODAY,
+        priceFils: 25_000,
+        planned: AMMAN_TODAY,
+        name: "سامي",
+      });
+      await runPlan(sql, () =>
+        planDeliver({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m56-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          saleId,
+        }),
+      );
+      /* حركة غير مرتبطة بطلب — لا تتغير. */
+      await runPlan(sql, () =>
+        planExpense({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m56-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          amountFils: 3_000,
+          category: "gas",
+          payment: { type: "full" },
+          source: "cash",
+          supplierName: "محل الغاز",
+        }),
+      );
+      /* تغيير اسم الزبون (R-17). */
+      await sql`UPDATE sale SET customer_name = ${"أبو خالد"}
+        WHERE project_id = ${ctx.projectId} AND id = ${saleId}`;
+      const log = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, {});
+      /* الصف المجمّع (بيع اليوم) بالاسم الجديد. */
+      const compound = log.rows.find(row => row.compound) as { name: string | null } | undefined;
+      expect(compound?.name).toBe("أبو خالد");
+      /* المصروف غير المرتبط باقٍ على اسمه. */
+      const expenseRow = log.rows.find(row => !row.compound && row.kind === "OP-EXPENSE") as
+        { name: string | null } | undefined;
+      expect(expenseRow?.name).toBe("محل الغاز");
+      /* تفاصيل حركة مرتبطة بالطلب (التسليم) تعرض الاسم الجديد. */
+      const deliverOpId = String(
+        (
+          (await sql`SELECT id FROM operation WHERE project_id = ${ctx.projectId}
+            AND kind = 'OP-DELIVER' AND status = 'active' LIMIT 1`) as Array<{ id: string }>
+        )[0]!.id,
+      );
+      const details = await readOperationDetails(sql, ctx.projectId, deliverOpId, AMMAN_TODAY);
+      expect(details.name).toBe("أبو خالد");
+    });
+  });
+
+  it("#14: تحصيل وشطب بلا اسم من سطر معروف — الاسم من السطر في السجل والتفاصيل والبحث", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      /* مستحق سابق باسم «خالد العدس» ثم تحصيل جزئي وشطب الباقي على سطره
+       * (بلا اسم في العملية — كما ترسله الأقفال). */
+      const prior = resultOf(
+        await runPlan(sql, () =>
+          planAddPriorBalance({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m56-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            direction: "to_me",
+            counterpartyName: "خالد العدس",
+            amountFils: 20_000,
+            originOn: AMMAN_TODAY,
+          }),
+        ),
+        "applied",
+      );
+      void prior;
+      const lineId = String(
+        (
+          (await sql`SELECT id FROM balance_line WHERE project_id = ${ctx.projectId}
+            AND kind = 'prior_receivable' LIMIT 1`) as Array<{ id: string }>
+        )[0]!.id,
+      );
+      await runPlan(sql, () =>
+        planCollect({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m56-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          amountFils: 12_000,
+          box: "cash",
+          balanceLineId: lineId,
+        }),
+      );
+      await runPlan(sql, () =>
+        planWriteOff({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m56-${crypto.randomUUID()}`,
+          today: AMMAN_TODAY,
+          balanceLineId: lineId,
+          amountFils: 8_000,
+        }),
+      );
+      const log = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, {});
+      const collectRow = log.rows.find(row => !row.compound && row.kind === "OP-COLLECT") as
+        { operationId: string; name: string | null } | undefined;
+      const writeOffRow = log.rows.find(row => !row.compound && row.kind === "OP-WRITE-OFF") as
+        { name: string | null } | undefined;
+      expect(collectRow?.name).toBe("خالد العدس");
+      expect(writeOffRow?.name).toBe("خالد العدس");
+      /* البحث بالاسم يجدهما. */
+      const searched = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "خالد" });
+      expect(searched.rows.some(row => !row.compound && row.kind === "OP-COLLECT")).toBe(true);
+      expect(searched.rows.some(row => !row.compound && row.kind === "OP-WRITE-OFF")).toBe(true);
+      /* التفاصيل كذلك. */
+      const details = await readOperationDetails(sql, ctx.projectId, collectRow!.operationId, AMMAN_TODAY);
+      expect(details.name).toBe("خالد العدس");
+    });
+  });
+
+  it("#53: أربع عمليات في اليوم نفسه — الأحدث تسجيلاً أولاً والرصيد الافتتاحي آخرها، والمؤرخة قديماً تحت تاريخها", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      /* مصروفان والافتتاح (OP-SETUP) — كلها اليوم، بأوقات تسجيل متفاوتة. */
+      const first = resultOf(
+        await runPlan(sql, () =>
+          planExpense({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m56-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            amountFils: 1_000,
+            category: "gas",
+            payment: { type: "full" },
+            source: "cash",
+          }),
+        ),
+        "applied",
+      );
+      const second = resultOf(
+        await runPlan(sql, () =>
+          planExpense({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m56-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            amountFils: 2_000,
+            category: "gas",
+            payment: { type: "full" },
+            source: "cash",
+          }),
+        ),
+        "applied",
+      );
+      /* عملية مسجلة اليوم بتاريخ الأسبوع الماضي. */
+      const oldDated = resultOf(
+        await runPlan(sql, () =>
+          planExpense({
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: `m56-${crypto.randomUUID()}`,
+            today: AMMAN_TODAY,
+            amountFils: 4_000,
+            category: "gas",
+            payment: { type: "full" },
+            source: "cash",
+            effectiveOn: "2026-11-25",
+          }),
+        ),
+        "applied",
+      );
+      void oldDated;
+      /* أوقات تسجيل صريحة: الافتتاح الأقدم ثم الأول فالثاني. */
+      await sql`UPDATE operation SET created_at = ${"2026-11-28T08:00:00.000Z"}
+        WHERE project_id = ${ctx.projectId} AND kind = 'OP-SETUP'`;
+      await sql`UPDATE operation SET created_at = ${"2026-11-28T09:00:00.000Z"}
+        WHERE project_id = ${ctx.projectId} AND id = ${first.operationId}`;
+      await sql`UPDATE operation SET created_at = ${"2026-11-28T10:00:00.000Z"}
+        WHERE project_id = ${ctx.projectId} AND id = ${second.operationId}`;
+      const log = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, {});
+      const kinds = log.rows.map(row => (row.compound ? `group:${row.groupId}` : row.kind));
+      /* الأحدث تسجيلاً أولاً، والرصيد الافتتاحي آخر اليوم — لا ترتيب
+       * عشوائي بالمعرف. */
+      expect(kinds.indexOf("OP-EXPENSE")).toBeGreaterThanOrEqual(0);
+      const expensePositions = kinds
+        .map((kind, index) => ({ kind, index }))
+        .filter(entry => entry.kind === "OP-EXPENSE");
+      expect(expensePositions.length).toBe(3);
+      /* الثانية (10:00) قبل الأولى (09:00)، وكلاهما قبل الافتتاح (08:00)،
+       * والمؤرخة 2026-11-20 تحت تاريخها (آخر القائمة كلها). */
+      const secondPos = log.rows.findIndex(row => !row.compound && row.operationId === second.operationId);
+      const firstPos = log.rows.findIndex(row => !row.compound && row.operationId === first.operationId);
+      const setupPos = kinds.indexOf("OP-SETUP");
+      const oldPos = log.rows.findIndex(
+        row => !row.compound && row.effectiveOn === "2026-11-25" && row.kind === "OP-EXPENSE",
+      );
+      expect(secondPos).toBeLessThan(firstPos);
+      /* المؤرخة 2026-11-25 تحت تاريخها: بعد عمليات اليوم وقبل الافتتاح
+       * (2026-11-20). */
+      expect(firstPos).toBeLessThan(oldPos);
+      expect(oldPos).toBeLessThan(setupPos);
     });
   });
 });
