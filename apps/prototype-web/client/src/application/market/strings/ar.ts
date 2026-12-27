@@ -205,6 +205,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.empty.remove_many": 'أزل "{الفلتر}" لترى {N} إعلاناً',
   "mk.card.own": "إعلانك",
   "mk.home.recently_viewed": "شاهدتها مؤخراً",
+  "mk.d.all_cities": "كل المدن",
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin": "الدخول عبر Google",
   // ─── قارئ الشاشة: أسماء المجموعات ───

@@ -40,7 +40,10 @@ export function LocationSheetCitiesPage({
   onSelectAllCities,
 }: CitiesPageProps) {
   if (mode === "cities") {
-    const allCities = working.cityIds.length === 0;
+    /* سوق-59 (أمر باقي السوق): «كل المدن» = كل معرّفات المدن المحمّلة فعلاً
+     * (كانت القائمة الفارغة تُرسل فيُرفض الطلب)، ومختار حين العدد كامل —
+     * وبلا اختيار لا شيء مختار. */
+    const allCities = cities.length > 0 && working.cityIds.length === cities.length;
     return (
       <div className="market-loc-list" data-testid="market-loc-cities">
         <button

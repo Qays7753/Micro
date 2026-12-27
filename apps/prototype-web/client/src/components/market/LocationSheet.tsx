@@ -63,6 +63,7 @@ export function LocationSheet({
   title,
   countParams = null,
   initialCount = null,
+  areaRequired = false,
 }: LocationSheetProps) {
   /* نسخة العمل: تُطبق ب«عرض {N} إعلاناً» أو «اعتمد» فقط — الإغلاق بلا
    * تطبيق (سحب/«✕»/رجوع النظام) يهملها فوراً وتعود للاختيار المطبق
@@ -315,6 +316,7 @@ export function LocationSheet({
         ) : pageCity !== null ? (
           <LocationSheetCityPage
             mode={mode}
+            areaRequired={areaRequired}
             city={pageCity}
             /* سوق-45: «كل {المدينة}» مختارة فقط إن كانت المدينة في
              * القائمة ولم تُفتح منطقة منها (toggleArea يُبقي cityIds —
@@ -357,7 +359,17 @@ export function LocationSheet({
                 };
               })
             }
-            onSelectAllCities={() => setWorking({ cityIds: [], areaIds: [] })}
+            onSelectAllCities={() =>
+              /* سوق-59: كل المدن بمعرّفاتها الفعلية — والضغط عليها مكتملة
+               * يفرغها (مربع اختيار). */
+              setWorking({
+                cityIds:
+                  cities.length > 0 && working.cityIds.length === cities.length
+                    ? []
+                    : cities.map(city => city.id),
+                areaIds: [],
+              })
+            }
           />
         )}
       </div>

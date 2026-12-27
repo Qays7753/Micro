@@ -51,6 +51,8 @@ function cityName(cities: MarketCityDto[], cityId: number): string | null {
 function cityListText(cities: MarketCityDto[], cityIds: number[]): string | null {
   const names = cityIds.map(id => cityName(cities, id)).filter(name => name !== null) as string[];
   if (names.length === 0) return null;
+  /* سوق-59: العدد الكامل يقول «كل المدن» — ما يظهر يساوي ما في القاعدة. */
+  if (cities.length > 0 && names.length === cities.length) return t("mk.d.all_cities");
   if (names.length <= 3) return names.join("، ");
   return `${names.slice(0, 3).join("، ")}، و${String(names.length - 3)} مدن أخرى`;
 }
@@ -324,6 +326,7 @@ export function EditorStepThree({ input, patch, errors, kind, cities, summaryMod
         open={locOpen}
         onDismiss={() => setLocOpen(false)}
         cities={cities}
+        areaRequired
         title={t("mk.ed.city")}
         onPick={pick => {
           setLocOpen(false);
