@@ -5,7 +5,7 @@
  * وحذف الملف القديمة خادمياً، والفشل يُبقي القديمة (رسالة بلا مسح). القراءة
  * لصاحب الصورة وحده الآن (عرض صورة المشروع لغيره يأتي مع ديليفري 6.2).
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/profile/strings";
 import { resizeImageForUpload } from "@/application/market";
@@ -132,11 +132,14 @@ function PhotoSlot({
 
 export function AccountPhotosSection() {
   const [photos, setPhotos] = useState<AccountPhotos | null>(null);
-  const refresh = () => {
+  /* مراجعة الكود على PR #479 (27/12/2026 — الخطأ 1): refresh ثابتة
+   * بuseCallback — كانت تُنشأ في كل رسم وهي نفسها في اعتماديات
+   * useEffect فتتكرر نداءات /api/account/photos بلا توقف. */
+  const refresh = useCallback(() => {
     void fetchAccountPhotos()
       .then(setPhotos)
       .catch(() => setPhotos(null));
-  };
+  }, []);
   useEffect(refresh, [refresh]);
   return (
     <section className="micro-profile-account" aria-label={t("pf.photos.aria")} data-testid="account-photos">
