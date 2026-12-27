@@ -23114,6 +23114,44 @@
         "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
         "ocRef": "DOC-055"
       }
+    },
+    {
+      "id": "MERGE-FINANCE-DOC056-1",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx",
+      "from": {
+        "nbLoc": 791,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 803,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "دمج فرع التمويل في فرع السوق (أمر المتابعة): نمو الطرفين تراكم فوق ملف صفحة طلب السائق — قيمة الشجرة المدمجة المقيسة؛ التصعيد موثق لا صامت، والفصل لاحق على مالكه",
+      "authorization": {
+        "ownerReview": "أمر المتابعة 27/12/2026 (DOC-056) — قواعد الدمج: احتفظ بمداخل الأطراف ثم أعد القياس",
+        "trigger": "قواعد الدمج في أمر المتابعة",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MERGE-FINANCE-DOC056-2",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 571,
+        "band": "WATCH"
+      },
+      "reason": "دمج فرع التمويل: صفوف جسم القراءة لملفات التمويل فوق دمج العموم — القيمة المقيسة بعد الدمجين",
+      "authorization": {
+        "ownerReview": "أمر المتابعة 27/12/2026 (DOC-056) — أعد القياس بعد اكتمال الدمجين",
+        "trigger": "قواعد الدمج في أمر المتابعة",
+        "ocRef": "DOC-056"
+      }
     }
   ]
 }

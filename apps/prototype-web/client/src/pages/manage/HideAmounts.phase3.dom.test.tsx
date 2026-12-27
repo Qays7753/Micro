@@ -520,6 +520,9 @@ const fixtures: Array<{ match: string; response: unknown }> = [
 ];
 
 vi.mock("@/application/network", () => ({
+  /* دمج التمويل (أمر المتابعة 27/12/2026): صفحة البدء الجديدة (M-12) تستدعي
+   * جلب إعدادات الحساب — كعب فارغ يكفي لاختبار الإخفاء. */
+  fetchAccountSetup: vi.fn(async () => null),
   apiFetch: vi.fn(async (path: string) => {
     for (const fixture of fixtures) {
       if (path.startsWith(fixture.match)) return fixture.response;
