@@ -112,7 +112,19 @@ export function DriverRequestsPage() {
     return [...map.entries()].map(([key, rows]) => ({ key, rows }));
   }, [view]);
 
-  if (view === null) return null;
+  if (view === null) {
+    /* M-23 (أمر phase4-final): الفشل ليس شاشة بيضاء — خطأ صادق مع إعادة محاولة. */
+    return (
+      <section className="micro-page" data-testid="driver-requests-error">
+        <Notice tone="error" role="alert">
+          تعذّر تحميل طلباتك.
+          <Button action="outline" onClick={() => void load()}>
+            أعد المحاولة
+          </Button>
+        </Notice>
+      </section>
+    );
+  }
   return (
     <section className="micro-dl-page" data-testid="d05-requests">
       <h1 className="micro-dl-page-title">{t("d05.title")}</h1>

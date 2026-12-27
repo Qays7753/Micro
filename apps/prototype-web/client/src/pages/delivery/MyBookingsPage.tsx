@@ -107,7 +107,19 @@ export function MyBookingsPage() {
       </section>
     );
   }
-  if (view === null) return null;
+  if (view === null) {
+    /* M-23 (أمر phase4-final): الفشل ليس شاشة بيضاء — خطأ صادق مع إعادة محاولة. */
+    return (
+      <section className="micro-page" data-testid="my-bookings-error">
+        <Notice tone="error" role="alert">
+          تعذّر تحميل حجوزاتك.
+          <Button action="outline" onClick={() => void load()}>
+            أعد المحاولة
+          </Button>
+        </Notice>
+      </section>
+    );
+  }
 
   const approve = (row: BookingRow) => {
     void approveBookingPrice(row.bookingId, projectId).then(() =>
