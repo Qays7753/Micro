@@ -113,9 +113,10 @@ export function useMarketEditorState(listingId: string | null) {
       setOffline(false);
       const local = readLocalEditorDraft();
       if (local === null) return;
+      /* سوق-63: النسخة لا تُمسح هنا — تُمسح بعد نجاح الحفظ في الخادم
+       * فقط، فبقاء الانقطاع بعد عودة قصيرة لا يضيعها. */
       setStep(local.step);
       setInput(local.fields as ListingEditorInput);
-      eraseLocalEditorDraft();
       setDirty(true);
     };
     const goOffline = () => setOffline(true);
@@ -125,6 +126,20 @@ export function useMarketEditorState(listingId: string | null) {
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
     };
+  }, []);
+
+  /* سوق-63: استعادة مسودة الجهاز عند فتح المحرر نفسه — إعلان جديد مع
+   * null، وإعلان قائم بمعرّفه فقط؛ نسخة إعلان لا تظهر في إعلان آخر ولا
+   * في إعلان جديد (مرة واحدة عند التركيب). */
+  useEffect(() => {
+    const local = readLocalEditorDraft();
+    if (local === null) return;
+    const currentListingId = info?.listingId ?? null;
+    if (local.listingId !== currentListingId) return;
+    setStep(local.step);
+    setInput(local.fields as ListingEditorInput);
+    setDirty(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- مرة عند الفتح
   }, []);
 
   /* حفظ الحالة على الجهاز عند الانقطاع مع كل تغيير (بلا رفع). */
@@ -255,6 +270,8 @@ export function useMarketEditorState(listingId: string | null) {
   const saveDraft = useCallback(async (): Promise<void> => {
     const id = await ensureDraft();
     const response = await putListingDraft(id, input);
+    /* سوق-63: نجاح الحفظ في الخادم هو وحده يمسح نسخة الجهاز. */
+    eraseLocalEditorDraft();
     if (alive.current) {
       setSaved(true);
       setDirty(false);
@@ -415,9 +432,9 @@ export function useMarketEditorState(listingId: string | null) {
     return [];
   }, []);
 
-  const closeEditor = useCallback(() => {
-    eraseLocalEditorDraft();
-  }, []);
+  /* سوق-63: إغلاق المحرر لا يمسح مسودة الجهاز — تعود عند فتح الإعلان نفسه؛
+   * المسح بعد نجاح الحفظ في الخادم حصراً. */
+  const closeEditor = useCallback(() => {}, []);
 
   return {
     info,

@@ -24,7 +24,14 @@ export function readLocalEditorDraft(): LocalEditorDraft | null {
     const raw = globalThis.sessionStorage?.getItem(STORAGE_KEY);
     if (raw === null || raw === "") return null;
     const parsed = JSON.parse(raw) as LocalEditorDraft;
-    if (typeof parsed.savedAt !== "number" || typeof parsed.listingId !== "string") return null;
+    /* سوق-63 (أمر باقي السوق): listingId قد يكون null — إعلان جديد كُتب
+     * بلا اتصال لم يكن يُقبل فتضيع كتابته؛ null مسموح (string أو null). */
+    if (
+      typeof parsed.savedAt !== "number" ||
+      (parsed.listingId !== null && typeof parsed.listingId !== "string")
+    ) {
+      return null;
+    }
     return parsed;
   } catch {
     return null;
