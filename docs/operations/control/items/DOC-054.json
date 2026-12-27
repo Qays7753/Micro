@@ -1,0 +1,95 @@
+{
+  "id": "DOC-054",
+  "title": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب): قاعدة 10 وM-50 وM-18 وM-07 ود1 ود2 وM-06 وM-13 وM-16 وM-12/د3/الإعداد-مرة-واحدة ود4 ود5 على fix/phase3-general — PR واحد بلا دمج",
+  "type": "FEATURE",
+  "status": "IN_REVIEW",
+  "priority": "P1",
+  "stage": "phase3-general-20261227",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 27/12/2026) / ZAI (single-project and account agent — sole implementer)",
+  "summary": "تنفيذ أمر المالك docs/system/orders/phase3-general-2026-12-27.md كاملاً (11 بنداً + تصليح قاعدة 10) على الفرع fix/phase3-general من main@983c571 ثم بدمج origin/main@2279efc8 (الدمج dc3e477c أدخل السوق 26/12 والمالية 2-ج/2-د): المشروع الواحد (M-06 ترحيل 0046 عمود manage_project_id ووصل الأقدم النشط وإنشاء موصول لمن له مانج مع ensureAccountProject بON CONFLICT وحد ACCOUNT_ACTIVE_PROJECT_LIMIT=1 والجلسة تحمل project وإعادة التسمية بمعاملة واحدة، M-13 فصل «لا يوجد مشروع» عن خطأ الاتصال وتوجيهه إلى quick-project بالبيانات، M-16 صفحات المشروع الواحد بمشروع الجلسة وprojectId مع بيانات الحجز)، وبيانات الحساب (M-12+د3+الإعداد مرة واحدة ترحيل 0047 جدول account_setup بحفظ جزئي upsert وتعبئة النماذج القائمة بلا شاشة جديدة، د4 ترحيل 0048 صورتا المشروع والشخص بغرضي رفع مملوكين ومسارات وصل/استبدال/حذف خادمية وحذف مع الحساب، د5 ترحيل 0049 جدول notification_preference للأنواع الأربعة يُطبَّق عند الإرسال في attemptWebPush قبل قراءة الاشتراكات ورفض إطفاء «التوصيل» لسائق برمز مستقل driver_delivery_push_required)، والبنود السريعة (M-50 بناء المكونات المحمية مرة واحدة على مستوى الملف مع حارس معماري، M-18 استثناء /v2 من التأسيس المحلي الصامت، M-07 نصوص مكان حفظ المال الصادقة، د1 كشف متصفحات التطبيقات الداخلية عند ضغط الدخول فقط، د2 قراءة error قبل code ونص الإلغاء المعتمد 26/12 وزر العودة إلى flow.return_to)، وقاعدة 10 (expireReturnFareProposals يسجل الفشل باسم الخطأ ورقم الحجز في ملخص الدورة). ثلاثة إصلاحات ختامية موثقة: typecheck التطبيق المتبقي من M-06 (17da1312)، وإرساء أسطح الحزمة ثلاثي البيئات لنمو بنود الأمر (27a74285)، وتحويل ستة استيرادات عميقة إلى أبواب البيوت القانونية بتوسيع مؤرخ لباب network (eccc1cb1).",
+  "root_cause": "الجذور كما في أمر المالك: تعريف المشروع ثلاث مرات بلا ربط (M-06)، وصفحات التوصيل تخمّن projects[0] (M-13/M-16)، وشاشة الدور غير موصولة وبيانات أساسية تُسأل في أكثر من قسم (M-12/د3)، ولا صورة للمشروع والشخص (د4) ولا تفضيلات إشعارات (د5)، ومكونات محمية تُبنى في كل رسم (M-50)، ومسارات v2 تؤسس مشروعاً محلياً بلا طلب (M-18)، ونصوص كاذبة عن مكان حفظ المال (M-07)، ودخول من متصفح داخلي بلا كشف (د1) وسبب عدم اكتمال الدخول لا يصل صادقاً (د2)، وcatch صامت في expireReturnFareProposals (قاعدة 10).",
+  "source": {
+    "report": "docs/system/orders/phase3-general-2026-12-27.md",
+    "discovered_at_sha": "983c571",
+    "evidence": [
+      "docs/system/orders/phase3-general-2026-12-27.md",
+      "docs/system/reports/phase3-general-27.md"
+    ]
+  },
+  "acceptance": [
+    "قاعدة 10: فشل expireReturnFareProposals يُسجل باسم الخطأ ورقم الحجز ويُحتسب في ملخص الدورة والعودة {dropped, failed}.",
+    "M-50: كل طلب في الرئيسية يُرسل مرة واحدة عند الفتح وإعادة رسم الراوتر لا تمسح نموذجاً مفتوحاً؛ حارس يفشل إن ظهر requireSession( داخل JSX.",
+    "M-18: فتح /v2/driver/requests على متصفح جديد لا ينشئ مشروعاً محلياً وأدوات الحاسبة تعمل.",
+    "M-07: لا نص في صفحة الحساب يقول إن المال محلي؛ النصوص تطابق ما يحدث من جهاز ثانٍ.",
+    "د1: متصفح FBAN/FBAV/Instagram/WhatsApp يرى «افتح في المتصفح» مع نسخ أصل الموقع والمسار بلا «؟»؛ Chrome وSafari كما هي؛ بلا ضغط لا يظهر شيء.",
+    "د2: الإلغاء يعرض «ألغيت الدخول. يمكنك المحاولة متى أردت.»؛ زر العودة إلى flow.return_to عند معرفته؛ لا رمز تقني.",
+    "M-06: إنشاء المشروع من مانج أو التوصيل يعطي مشروعاً واحداً في المكانين والحساب؛ طلبان متزامنان لا ينتجان مشروعين؛ الترحيل يعمل على قاعدة فارغة وذات بيانات ولا يغيّر رقم مالي.",
+    "M-13: صاحب مانج بلا مشروع توصيل يصل من «احجز توصيلاً» إلى اختيار السائق والاسم والعنوان محفوظان؛ رسالة الاتصال عند فشل الاتصال فقط.",
+    "M-16: كل زر في تفاصيل الحجز يعمل على مشروع ذلك الحجز ولا حجوزات مخفية.",
+    "M-12: بيان أساسي محفوظ يظهر جاهزاً قابلاً للتعديل في مانج والتوصيل والسوق والخطوة المحفوظة تبقى بعد الخروج؛ التصدير وحذف الحساب يشملان الجدول.",
+    "د4: رفع واستبدال وحذف لكل من الصورتين مستقلان؛ رفض نوع/حجم يبقي القديمة؛ معرف مستخدم آخر أو غرض آخر يُرفض؛ حذف الحساب يحذفهما.",
+    "د5: إطفاء السوق لا يصل هاتفه ويبقى في الصندوق؛ بلا صف الكل مفعّل؛ الأمان يصل دائماً؛ إطفاء التوصيل لسائق يُرفض خادمياً؛ التفضيل للحساب ويُحذف معه."
+  ],
+  "areas": [
+    "apps/prototype-web/worker/webPush.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/api/",
+    "apps/prototype-web/worker/application/delivery/",
+    "apps/prototype-web/worker/application/market/noticePush.ts",
+    "apps/prototype-web/worker/db/migrations-pg/",
+    "apps/prototype-web/client/src/app/",
+    "apps/prototype-web/client/src/pages/",
+    "apps/prototype-web/client/src/components/profile/",
+    "apps/prototype-web/client/src/application/network/"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/current-state.md",
+    "docs/system/orders/phase3-general-2026-12-27.md"
+  ],
+  "evidence": ["docs/system/orders/phase3-general-2026-12-27.md", "docs/system/reports/phase3-general-27.md"],
+  "dependencies": [],
+  "related_items": ["DOC-052", "DOC-053"],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-27",
+  "tests_required": [
+    "قاعدة 10: بلا اختبار جديد (قاعدة اختبارات الأمر — تسجيل وقراءة لا يمس مالاً).",
+    "M-50: MicroRouter.m50.gatedHoisting.test.ts — حارس معماري يفشل عند requireSession( داخل JSX.",
+    "M-18: بلا اختبار جديد (استثناء مسار بسيط).",
+    "M-07: توكيدا اختبارين قديمين صُحّحا إلى النص الصادق (MicroAppShell.title وProfile.manageOnline).",
+    "د1: inAppBrowser.test.ts — كشف نقّاء وبناء الرابط.",
+    "د2: حالتان جديدتان في auth.session.test.ts (الإلغاء وخطأ آخر مع وجهة العودة).",
+    "M-06: delivery.v2.m06.accountProject.test.ts جديد + تحديث fixtures الجلسة وحد الحساب القديم.",
+    "M-13: بلا اختبار جديد (تنقل ورسائل).",
+    "M-16: تحديث اختبارات الصفحات الأربع (BookingDetail/DriverPicker/MyBookings/OwnerMoney).",
+    "M-12: account.setup.m12.test.ts (5 حالات).",
+    "د4: account.photos.d4.test.ts (4 حالات).",
+    "د5: notification.preferences.d5.test.ts (3 حالات: التخزين والإطفاء وإعادة التفعيل والتجربة، رفض السائق 403، حذف الحساب)."
+  ],
+  "layers": ["worker", "client", "testing", "documentation", "operations-control", "migrations"],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-27",
+      "actor": "zai-single-project-account-agent",
+      "reason": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب) — فرع fix/phase3-general من main@983c571 ثم دمج origin/main@2279efc8؛ بند واحد بالنمط المتبع (DOC-045..DOC-053) بلا مطالبة Workstream منفصلة؛ أُنشئ متأخراً عمداً عند الختام ليجمع الأمر كله (بنوده رُفعت بمعرّفه في رسائلها)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-27",
+      "actor": "zai-single-project-account-agent",
+      "reason": "التنفيذ بالترتيب المكتوب: قاعدة 10 ثم السريع (M-50←M-18←M-07←د1←د2) ثم المشروع الواحد (M-06←M-13←M-16) ثم بيانات الحساب (M-12←د4←د5)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-27",
+      "actor": "zai-single-project-account-agent",
+      "reason": "اكتمال البنود الأحد عشر وتصليح قاعدة 10 بcommit واختبار لكل بند (أو عذر قاعدة الاختبارات الموثق) والتقرير الختامي docs/system/reports/phase3-general-27.md وفحوص ما قبل الـPR الخضراء وPR واحد مفتوح بلا دمج؛ الترحيلات 0046–0049 كوداً فقط والتطبيق يدوي على المالك قبل الدمج."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "مراجعة المالك للـPR الواحد (بلا دمج — قرار المالك) وتقرير docs/system/reports/phase3-general-27.md؛ التطبيق اليدوي للترحيلات 0046–0049 على الإنتاج بيد المالك قبل الدمج مع استعلامات العد للقراءة فقط المكتوبة في التقرير."
+}

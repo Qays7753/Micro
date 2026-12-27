@@ -310,8 +310,7 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
     notificationsPurged: purge.meta.changes,
     retentionDays: settings.notificationsRetentionDays,
     /* M-43: الفشل المرئي — حجوزات فشلت معالجتها وقواعد فشلت كاملة. */
-    failedBookings:
-      expiry.failed + reminder.failed + execution.failed + rating.failed + returnFare.failed,
+    failedBookings: expiry.failed + reminder.failed + execution.failed + rating.failed + returnFare.failed,
     failedRules,
     returnFareProposalsDropped: returnFare.dropped,
   };

@@ -367,9 +367,17 @@ export const READ_LIKE_CORPUS_BASELINE = [
    * يجعله كاتباً محتملاً — نمط خروج saveManageRecord من M4 نفسه)؛ كتاباته
    * أوامر HTTP خادمية حصراً عبر باب الشبكة، ولا يكتب تخزيناً محلياً أبداً
    * (إعادة التصنيف الموثقة التي ينص عليها D-04). */
+  /* د1 ود4 (أمر phase3-general — 27/12/2026، DOC-054، نفس-الـPR): ملفا بيت
+   * الشبكة القراءيان الجديدان — كاشف متصفحات التطبيقات الداخلية (inAppBrowser:
+   * دالة كشف نقية بلا أي حالة) وخدمة صورتي الحساب (accountPhotoService:
+   * fetch/set/remove عبر باب الشبكة حصراً — أسماء set/remove ليست من مفردات
+   * الكتابة النصية فالملف قارئ نصياً بتصنيف موثق؛ كتاباته أوامر HTTP
+   * خادمية بفحص ملكية الخادم، لا كتابة تخزين محلي إطلاقاً). */
+  "network/accountPhotoService.ts",
   "network/accountRolesService.ts",
   "network/apiClient.ts",
   "network/askMicroService.ts",
+  "network/inAppBrowser.ts",
   "network/index.ts",
   "network/manageOnlineService.ts",
   "network/sessionService.ts",

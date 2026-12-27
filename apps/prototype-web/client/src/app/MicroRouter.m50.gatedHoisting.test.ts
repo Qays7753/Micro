@@ -22,7 +22,9 @@ function codeLines(source: string): string[] {
   return source
     .split("\n")
     .map(line => line.trim())
-    .filter(line => line.length > 0 && !line.startsWith("*") && !line.startsWith("//") && !line.startsWith("/*"));
+    .filter(
+      line => line.length > 0 && !line.startsWith("*") && !line.startsWith("//") && !line.startsWith("/*"),
+    );
 }
 
 describe("M-50: الإرساء على مستوى الملف لمكوّنات الجلسة المحمية", () => {

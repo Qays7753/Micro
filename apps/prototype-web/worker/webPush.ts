@@ -26,7 +26,8 @@ import { newId, type Db } from "./db/db.ts";
 import { HttpError } from "./http.ts";
 import { encryptAes128gcm } from "./webPushPayload.ts";
 
-export type PushAttemptStatus = "skipped_not_configured" | "skipped_preference" | "no_subscription" | "sent" | "failed";
+export type PushAttemptStatus =
+  "skipped_not_configured" | "skipped_preference" | "no_subscription" | "sent" | "failed";
 
 /** د5 (أمر 27/12/2026): تصنيف إشعارات الهاتف — تُطبَّق التفضيلات عند الإرسال.
  * إشعارات أمان الحساب بلا تصنيف (تصل دائماً — لا تفضيل لها)، وإشعار تجربة
