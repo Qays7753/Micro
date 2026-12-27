@@ -16,12 +16,17 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
 import { t, tf } from "@/application/market/strings";
-import { hydrateSavedCards, useSavedListings, writePendingAction } from "@/application/market";
+import {
+  hydrateSavedCards,
+  useMarketReturnMemory,
+  useSavedListings,
+  writePendingAction,
+} from "@/application/market";
 import { LoginSheet } from "@/components/market/SafetyLoginSheets";
 import {
   browseV2Facets,
@@ -58,6 +63,7 @@ const HOME_PAGE_SIZE = 20;
 
 export default function MarketHome() {
   const [location, navigate] = useLocation();
+  const searchParams = useSearch();
   const { session, loading: sessionLoading, failed, refresh, signIn } = useNetworkSession();
   /* سوق-34: حالة الحفظ المشتركة — الزائر يرى ورقة الدخول والفعل يُعلَّق،
    * والمسجل يبدّل فوراً بترطيب من رد الرئيسية نفسه (لا طلب لكل بطاقة). */
@@ -107,6 +113,8 @@ export default function MarketHome() {
     claimPageTitle(location, t("mk.doc.market"));
   }, []);
 
+  /* سوق-48: زر تبويب السوق من الخارج يعود هنا بمكانه وتمريره. */
+  useMarketReturnMemory(location, searchParams, state === "ready");
   const loadSeq = useRef(0);
   const load = useCallback(() => {
     const seq = ++loadSeq.current;

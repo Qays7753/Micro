@@ -30,6 +30,7 @@ import {
   browseV2Facets,
   removeToSeeLabel,
   resetAllFilters,
+  useMarketReturnMemory,
 } from "@/application/market";
 import { browseCardToCardData, clearDimension } from "@/components/market";
 import { useNetworkSession } from "@/app/useNetworkSession";
@@ -145,6 +146,9 @@ export default function MarketSearchResults() {
     }),
     [query, filters],
   );
+
+  /* سوق-48: زر تبويب السوق من الخارج يعود هنا بمكانه وتمريره. */
+  useMarketReturnMemory(location, searchParams, state === "ready" && listings.length > 0);
 
   /* سوق-50: تجاهل رد طلب أقدم من آخر طلب — تبديل سريع بين فلترين ورد
    * الأول متأخر لا يطغى على نتائج الثاني. */

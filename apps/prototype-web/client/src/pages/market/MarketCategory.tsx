@@ -32,6 +32,7 @@ import {
   browseV2Facets,
   removeToSeeLabel,
   resetAllFilters,
+  useMarketReturnMemory,
 } from "@/application/market";
 import { clearDimension, browseCardToCardData } from "@/components/market";
 import { Button, EmptyState } from "@/components/primitives";
@@ -174,6 +175,9 @@ export default function MarketCategory() {
     }),
     [categoryId, filters],
   );
+
+  /* سوق-48: زر تبويب السوق من الخارج يعود هنا بمكانه وتمريره. */
+  useMarketReturnMemory(location, searchParams, state === "ready" && listings.length > 0);
 
   /* سوق-50: تجاهل رد طلب أقدم من آخر طلب — وإعادة المحاولة بعد خطأ
    * تطلب من جديد ولا تبقى الصفحة فارغة. */

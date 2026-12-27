@@ -23,6 +23,7 @@ import { getMicroRouteKind, pathnameOnly, showsGlobalChrome } from "@/app/routeC
 import { UnsavedChangesProvider, useUnsavedChangesNavigation } from "@/components/forms/UnsavedChangesGuard";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { BottomNav } from "@/components/layout/BottomNav";
+import { marketTabTarget } from "@/application/market/marketTabReturn";
 import { PwaInstallControl } from "@/pwa/PwaInstallControl";
 import { PwaRuntimeNotice } from "@/pwa/PwaRuntimeNotice";
 
@@ -259,7 +260,13 @@ function ShellContent({ location, children }: { location: string; children: Reac
         {children}
       </main>
       {showGlobalChrome ? (
-        <BottomNav activePath={location} items={navItems} onNavigate={requestNavigation} />
+        /* سوق-48 (أمر باقي السوق): سطر السوق وحده — المنطق في
+         * application/market/marketTabReturn.ts. */
+        <BottomNav
+          activePath={location}
+          items={navItems}
+          onNavigate={href => requestNavigation(href === "/market" ? marketTabTarget(location) : href)}
+        />
       ) : null}
     </div>
   );
