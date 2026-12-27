@@ -200,6 +200,9 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "a.collect_now": "تحصيل",
   "a.prepayment": "دفعة مقدمة",
   "a.price_correction": "تصحيح السعر",
+  /* مق2 (أمر المالك 27/12/2026 — المرحلة 3 المالية): النص المعتمد حرفياً
+   * من نص البند — «احفظه كمنتج». */
+  "a.save_as_product": "احفظه كمنتج",
   "a.today": "اليوم",
   "t.calendar": "تقويم",
   "t.list": "قائمة",

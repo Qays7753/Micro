@@ -877,6 +877,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | a.collect_now       | تحصيل                                                                                                  |
 | a.prepayment        | دفعة مقدمة                                                                                             |
 | a.price_correction  | تصحيح السعر                                                                                            |
+| a.save_as_product   | احفظه كمنتج                                                                              |
 | a.today             | اليوم                                                                                                  |
 | a.retry             | إعادة المحاولة                                                                                         |
 | t.calendar          | تقويم                                                                                                  |

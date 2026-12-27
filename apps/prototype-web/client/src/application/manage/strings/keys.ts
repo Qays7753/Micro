@@ -191,6 +191,9 @@ export const MANAGE_STRING_KEYS = [
   "a.collect_now",
   "a.prepayment",
   "a.price_correction",
+  /* مق2 (أمر المالك 27/12/2026 — المرحلة 3 المالية): زر البند النصي في
+   * تفاصيل الطلب — النص المعتمد حرفياً من نص البند. */
+  "a.save_as_product",
   "a.today",
   "t.calendar",
   "t.list",
