@@ -318,7 +318,27 @@ describe("M-14 — إزالة دور السائق والغرض أو المال �
       )
       .run();
     const removalPromise = apiPost(worker, third.cookieHeader, "/api/account/roles/driver/remove", {});
-    await new Promise(resolve => setTimeout(resolve, 80));
+    /* لا مهلة ثابتة (80ms كانت تتذبذب على عدّاء بطيء — إصلاح تذبذب M-09):
+     * انتظر دليل أن إزالة السائق أخذت قفل صفه ودخلت تأخير المشغل
+     * (pg_sleep في pg_stat_activity) — عندها فقط يبدأ الإرسال خلف القفل. */
+    const removalDeadline = Date.now() + 4_000;
+    for (;;) {
+      /* مسبار قفل NOWAIT: فشل أخذ قفل صف السائق يعني أن الإزالة أمسكته
+       * ودخلت تأخير مشغلها — عندها فقط يبدأ الإرسال خلف القفل. */
+      let lockHeld = false;
+      try {
+        await db
+          .prepare("SELECT id FROM driver_profile WHERE id = 'drv_m14_three' FOR UPDATE NOWAIT")
+          .first();
+      } catch {
+        lockHeld = true;
+      }
+      if (lockHeld) break;
+      if (Date.now() > removalDeadline) {
+        throw new Error("إزالة السائق لم تمسك قفل الصف خلال 4 ثوان — السباق غير مثبت");
+      }
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
     /* تصليح CI (توقيت): المعالج يُلحق بوعد الإرسال فور إنشائه — الرفض
      * (409 بعد تحرر قفل الإزالة) قد يشتعل قبل أن يصل الاختبار إلى
      * expect().rejects أدناه (بعد انتظار الإزالة)، فيطلقه Node في CI
