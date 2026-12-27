@@ -208,14 +208,23 @@ export async function applyQuickUpdate(
   for (let index = 0; index < tiers.length; index += 1) {
     statements.push(
       db
-        .prepare("UPDATE mk_listing_tier SET from_qty = ?, unit_price = ? WHERE id = ?")
+        .prepare(
+          /* سوق-70 (أمر المتابعة): الشرط نفسه على كل جملة — إيقاف الإدارة
+           * يمنع كتابة الشريحة أيضاً لا الإعلان وحده. */
+          "UPDATE mk_listing_tier t SET from_qty = ?, unit_price = ? FROM mk_listing l " +
+            "WHERE t.id = ? AND l.id = t.listing_id AND l.status IN ('published', 'needs_confirm')",
+        )
         .bind(tiers[index].fromQty, tiers[index].unitPrice, tierRows.results[index].id),
     );
   }
   for (let index = 0; index < options.length; index += 1) {
     statements.push(
       db
-        .prepare("UPDATE mk_listing_option SET price = ?, min_qty = ?, availability = ? WHERE id = ?")
+        .prepare(
+          /* سوق-70 (أمر المتابعة): الشرط نفسه على كل جملة — كذلك الخيارات. */
+          "UPDATE mk_listing_option o SET price = ?, min_qty = ?, availability = ? FROM mk_listing l " +
+            "WHERE o.id = ? AND l.id = o.listing_id AND l.status IN ('published', 'needs_confirm')",
+        )
         .bind(
           options[index].price,
           options[index].minQty,
@@ -245,7 +254,13 @@ export async function applyQuickUpdate(
           availability: option.availability,
         }));
       statements.push(
-        db.prepare("UPDATE mk_listing SET revision_copy = ? WHERE id = ?").bind(revision, row.id),
+        db
+          .prepare(
+            /* سوق-70 (أمر المتابعة): والنسخة المعدلة كذلك — الإيقاف لا يكتب
+             * فوقه شيئاً (لا سعراً ولا شريحة ولا خياراً ولا نسخة). */
+            "UPDATE mk_listing SET revision_copy = ? WHERE id = ? AND status IN ('published', 'needs_confirm')",
+          )
+          .bind(revision, row.id),
       );
     }
   }
