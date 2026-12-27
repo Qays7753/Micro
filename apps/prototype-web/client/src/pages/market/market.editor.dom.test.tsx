@@ -213,11 +213,24 @@ function draftListing(overrides: Record<string, unknown> = {}) {
 
 /** موجّه المحاكاة: الردود الافتراضية مع نقاط فشل تمر حسب الاختبار. */
 function editorRoutes(
-  overrides: { profile?: unknown; draftStatus?: number; submitStatus?: number; submitBody?: unknown } = {},
+  overrides: {
+    profile?: unknown;
+    draftStatus?: number;
+    submitStatus?: number;
+    submitBody?: unknown;
+    /* تعبئة السوق (أمر phase4-final): null افتراضياً فلا تعبئة في بقية
+     * الاختبارات، والرد المؤجل لاختبار «ما كتبه المستخدم يبقى». */
+    setup?: unknown;
+    setupResponse?: () => Promise<Response>;
+  } = {},
 ) {
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input);
     const method = init?.method ?? "GET";
+    if (url === "/api/account-setup" && method === "GET") {
+      if (overrides.setupResponse !== undefined) return overrides.setupResponse();
+      return jsonResponse({ setup: overrides.setup ?? null });
+    }
     if (url === "/api/market/v2/vendor/profile" && method === "GET") {
       return jsonResponse(overrides.profile ?? profilePayload());
     }
@@ -824,5 +837,142 @@ describe("M-15 (مراجعة PR #477) — المورد المُزال يرى خ�
     window.history.replaceState(null, "", "/market/vendor/new");
     render(<MarketEditor />);
     expect(await screen.findByTestId("market-vendor-terms-check")).toBeTruthy();
+  });
+});
+
+describe("تعبئة السوق من بيانات الحساب (تكملة M-12 — أمر phase4-final)", () => {
+  const setupPayload = (basics: Record<string, unknown>) => ({
+    roles: { manageProject: true, vendor: true, driver: false, browser: false },
+    basics: {
+      projectName: null,
+      ownerName: null,
+      ownerPhone: null,
+      cityName: null,
+      areaName: null,
+      ...basics,
+    },
+    setupStep: "done",
+    updatedAt: 1,
+  });
+
+  /** الخطوتان 1 و2 كاملتان (قسم وحالة وخصيصة وصورة وعنوان ووصف وتسعير)
+   * حتى تظهر خطوة التواصل 3 التي فيها المدينة والرقم. */
+  async function reachContactStep(routes: ReturnType<typeof editorRoutes>) {
+    fetchMock.mockImplementation(routes);
+    await renderEditor();
+    fireEvent.click(screen.getByTestId("market-editor-category"));
+    await screen.findByTestId("market-categories-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-category-main-1"));
+    await screen.findByTestId("market-category-sub-10", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-category-sub-10"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-categories-sheet")).toBeNull();
+    });
+    fireEvent.click(screen.getByTestId("market-editor-condition-new"));
+    fireEvent.click(screen.getByTestId("market-editor-property-101"));
+    await screen.findByTestId("market-property-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-choice-1011"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-property-sheet")).toBeNull();
+    });
+    await pickOnePhoto();
+    fireEvent.change(screen.getByTestId("market-editor-title"), {
+      target: { value: "كراتين شحن مضلعة 40×30 سم" },
+    });
+    fireEvent.change(screen.getByTestId("market-editor-description"), {
+      target: { value: "كراتين شحن قوية بمقاسات متعددة تناسب التغليف." },
+    });
+    await advanceFrom(2);
+    fireEvent.click(screen.getByTestId("market-editor-price-mode-fixed"));
+    fireEvent.click(screen.getByTestId("market-editor-unit"));
+    await screen.findByTestId("market-unit-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-choice-carton"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-unit-sheet")).toBeNull();
+    });
+    fireEvent.change(screen.getByTestId("market-editor-min-qty"), { target: { value: "10" } });
+    fireEvent.change(screen.getByTestId("market-editor-price"), { target: { value: "12.5" } });
+    fireEvent.click(screen.getByTestId("market-editor-availability-available"));
+    await advanceFrom(3);
+  }
+
+  it("المدينة والمنطقة والرقم تتعبأ بعد وصول المدن وبيانات الحساب", async () => {
+    await reachContactStep(
+      editorRoutes({
+        setup: setupPayload({ ownerPhone: "0790000000", cityName: "عمان", areaName: "خلدا" }),
+      }),
+    );
+    /* الحقول الفارغة امتلأت بمطابقة الاسم مع مدن السوق. */
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("market-editor-city").textContent).toContain("عمان");
+        expect(screen.getByTestId("market-editor-city").textContent).toContain("خلدا");
+      },
+      { timeout: 3000 },
+    );
+    expect((screen.getByTestId("market-editor-phone") as HTMLInputElement).value).toBe("0790000000");
+  });
+
+  it("رقم كتبه المستخدم قبل وصول الرد يبقى — والمدينة تتعبأ كذلك", async () => {
+    /* الرد مؤجل بيد الاختبار — المستخدم يكتب الرقم قبل وصوله. */
+    let releaseSetup!: (response: Response) => void;
+    const gate = new Promise<Response>(resolve => {
+      releaseSetup = resolve;
+    });
+    await reachContactStep(
+      editorRoutes({
+        setupResponse: () => gate,
+        setup: setupPayload({ ownerPhone: "0790000000", cityName: "عمان", areaName: "خلدا" }),
+      }),
+    );
+    fireEvent.change(screen.getByTestId("market-editor-phone"), { target: { value: "0791111111" } });
+    releaseSetup(
+      new Response(
+        JSON.stringify({
+          setup: setupPayload({ ownerPhone: "0790000000", cityName: "عمان", areaName: "خلدا" }),
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    /* ما كتبه المستخدم باقٍ — والفراغ وحده (المدينة) تعبأ. */
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("market-editor-city").textContent).toContain("عمان");
+      },
+      { timeout: 3000 },
+    );
+    expect((screen.getByTestId("market-editor-phone") as HTMLInputElement).value).toBe("0791111111");
+  });
+
+  it("الخروج بعد التعبئة وحدها لا يسأل عن الحفظ — تعبئة بلا dirty", async () => {
+    fetchMock.mockImplementation(
+      editorRoutes({
+        setup: setupPayload({ ownerPhone: "0790000000", cityName: "عمان", areaName: "خلدا" }),
+      }),
+    );
+    await renderEditor();
+    /* الملف وبيانات الحساب يُجلبان عند الفتح (المدن تُجلب مع خطوة
+     * التواصل — التعبئة تعمل بما وصل) — تأكد الجلبان قبل الإغلاق. */
+    await waitFor(
+      () => {
+        const called = fetchMock.mock.calls.map(([input]) => String(input));
+        expect(called).toContain("/api/market/v2/vendor/profile");
+        expect(called).toContain("/api/account-setup");
+      },
+      { timeout: 3000 },
+    );
+    await new Promise(resolve => {
+      setTimeout(resolve, 50);
+    });
+    /* لم يكتب المستخدم شيئاً — التعبئة وحدها لا تجعل النموذج غير محفوظ. */
+    fireEvent.click(screen.getByText("إغلاق"));
+    await waitFor(
+      () => {
+        expect(wouterState.path).toBe("/market/vendor");
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.queryByTestId("market-exit-sheet")).toBeNull();
+    expect(postCalls("/api/market/v2/vendor/listings")).toBe(0);
   });
 });

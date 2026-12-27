@@ -255,6 +255,30 @@ export function useMarketEditorState(listingId: string | null) {
     }));
   }, []);
 
+  /** تعبئة السوق من بيانات الحساب (تكملة M-12 — أمر phase4-final):
+   * تدمج القيم المعطاة للحقول الفارغة وحدها — الفحص داخل setInput على
+   * القيمة الحالية فلا يكتب فوق ما كتبه المستخدم أو فوق مسودة، ولا تغيّر
+   * dirty (نمط قالب آخر إعلان نفسه) فالخروج بعد التعبئة وحدها لا يسأل
+   * عن الحفظ. */
+  const fillFromAccount = useCallback(
+    (values: { contactPhone?: string; cityId?: number; areaId?: number }) => {
+      setInput(current => ({
+        ...current,
+        ...(values.contactPhone !== undefined && (current.contactPhone ?? "") === ""
+          ? { contactPhone: values.contactPhone }
+          : {}),
+        /* (?? null) — القيمة الابتدائية undefined والفراغ المحفوظ null كلاهما فارغ. */
+        ...(values.cityId !== undefined && (current.cityId ?? null) === null
+          ? { cityId: values.cityId }
+          : {}),
+        ...(values.areaId !== undefined && (current.areaId ?? null) === null
+          ? { areaId: values.areaId }
+          : {}),
+      }));
+    },
+    [],
+  );
+
   /** إنشاء المسودة عند أول حاجة (تقبل النقص) — مرة واحدة (سوق-8: المرجع
    * والوعد المشترك بدل إغلاق info/input القديم — الكود الحرفي من الأمر). */
   const ensureDraft = useCallback((): Promise<string> => {
@@ -452,6 +476,7 @@ export function useMarketEditorState(listingId: string | null) {
     input,
     patch,
     seedFromTemplate,
+    fillFromAccount,
     photos,
     step,
     setStep,

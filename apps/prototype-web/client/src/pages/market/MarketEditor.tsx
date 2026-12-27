@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchAccountSetup } from "@/application/network";
+import { fetchAccountSetup, type AccountSetupBasics } from "@/application/network";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { t, tf } from "@/application/market/strings";
@@ -59,43 +59,54 @@ export default function MarketEditor() {
   const [categories, setCategories] = useState<BrowseCategoryNodeDto[]>([]);
   const [cities, setCities] = useState<MarketCityDto[]>([]);
 
-  /* تعبئة السوق من بيانات الحساب (تكملة M-12 — أمر phase4-final): للحقول
-   * الفارغة وحدها، ولمورد جديد أو إعلان جديد فقط — الرقم بلا توثيق وفشل
-   * القراءة صامت ولا تعبئة فوق مسودة. */
-  const accountFillDone = useRef(false);
+  /* تعبئة السوق من بيانات الحساب (تكملة M-12 — أمر phase4-final): تُقرأ
+   * مرة واحدة للجلسة (لا تعمل للزائر ولا في وضع التعديل) — والقراءة
+   * الصامتة الفاشلة تُثبت «وصلت بلا قيم» فلا تنتظر إلى الأبد. */
+  const [accountSetup, setAccountSetup] = useState<{ arrived: boolean; basics: AccountSetupBasics | null }>({
+    arrived: false,
+    basics: null,
+  });
   useEffect(() => {
-    if (accountFillDone.current) return;
-    if (editMode) {
-      accountFillDone.current = true;
+    if (editMode || !session.authenticated) {
+      setAccountSetup({ arrived: true, basics: null });
       return;
     }
-    accountFillDone.current = true;
-    void fetchAccountSetup()
-      .then(setup => {
-        if (setup === null) return;
-        const phone = setup.basics.ownerPhone ?? "";
-        if (phone !== "" && (editor.input.contactPhone ?? "") === "") {
-          editor.patch({ contactPhone: phone });
-        }
-        /* المدينة والمنطقة بمطابقة الاسم مع مدن السوق ومناطقها — بلا
-         * تطابق يبقى الحقل فارغاً. */
-        const cityName = setup.basics.cityName ?? "";
-        const areaName = setup.basics.areaName ?? "";
-        if (cityName === "" && areaName === "") return;
-        const matchCity = cities.find(city => city.nameAr === cityName || city.nameLatin === cityName);
-        if (matchCity === undefined) return;
-        if (editor.input.cityId !== null) return;
-        const matchArea =
-          areaName === ""
-            ? null
-            : (matchCity.areas.find(area => area.nameAr === areaName || area.nameLatin === areaName) ?? null);
-        editor.patch({ cityId: matchCity.id, ...(matchArea === null ? {} : { areaId: matchArea.id }) });
-      })
-      .catch(() => undefined);
-  }, [editMode, editor, cities]);
+    fetchAccountSetup()
+      .then(setup => setAccountSetup({ arrived: true, basics: setup === null ? null : setup.basics }))
+      .catch(() => setAccountSetup({ arrived: true, basics: null }));
+  }, [editMode, session.authenticated]);
+
   const [propertiesByMain, setPropertiesByMain] = useState<Map<number, MarketPropertyRefDto[]>>(new Map());
   const [profile, setProfile] = useState<VendorProfileViewDto | null>(null);
   const [profileSheet, setProfileSheet] = useState(false);
+
+  /* ثم التعبئة نفسها مرة واحدة — بعد وصول المدن وتحميل ملف المورد (وقالبه
+   * المحفوظ) وبيانات الحساب؛ للحقول الفارغة وحدها، والمدينة والمنطقة
+   * بمطابقة الاسم مع مدن السوق ومناطقها (بلا تطابق يبقى الحقل فارغاً)،
+   * وfillFromAccount لا تغيّر dirty فالخروج بعد التعبئة لا يسأل عن الحفظ. */
+  const accountFillDone = useRef(false);
+  useEffect(() => {
+    if (accountFillDone.current) return;
+    if (editMode || !accountSetup.arrived || profile === null || cities.length === 0) return;
+    accountFillDone.current = true;
+    const phone = accountSetup.basics?.ownerPhone ?? "";
+    const cityName = accountSetup.basics?.cityName ?? "";
+    const areaName = accountSetup.basics?.areaName ?? "";
+    const matchCity =
+      cityName === ""
+        ? undefined
+        : cities.find(city => city.nameAr === cityName || city.nameLatin === cityName);
+    const matchArea =
+      matchCity === undefined || areaName === ""
+        ? undefined
+        : matchCity.areas.find(area => area.nameAr === areaName || area.nameLatin === areaName);
+    editor.fillFromAccount({
+      ...(phone !== "" ? { contactPhone: phone } : {}),
+      ...(matchCity !== undefined ? { cityId: matchCity.id } : {}),
+      ...(matchArea !== undefined ? { areaId: matchArea.id } : {}),
+    });
+  }, [editMode, accountSetup, profile, cities, editor]);
+
   const [exitOpen, setExitOpen] = useState(false);
   const [s8, setS8] = useState<S8SheetState | null>(null);
   const [errors, setErrors] = useState<EditorFieldError[]>([]);
@@ -149,20 +160,18 @@ export default function MarketEditor() {
   useEffect(() => {
     if (profile === null) return;
     if (profile.vendor === null && !editMode) {
-      /* تعبئة السوق (أمر phase4-final): اسم المورد المقترح من بيانات
-       * الحساب إن غاب من الخادم — الحقل الفارغ وحده. */
+      /* تعبئة السوق (أمر phase4-final): انتظر بيانات الحساب أولاً — الاسم
+       * المقترح (المشروع ثم المالك ثم اقتراح الخادم) يُدمج قبل فتح ورقة
+       * S-03؛ تغييره بعد الفتح يمسح ما اختاره المستخدم فيها. */
+      if (!accountSetup.arrived) return;
       if ((profile.suggestedDisplayName ?? "") === "") {
-        void fetchAccountSetup()
-          .then(setup => {
-            if (setup === null) return;
-            const suggested = setup.basics.projectName ?? setup.basics.ownerName ?? "";
-            if (suggested !== "") {
-              setProfile(current =>
-                current === null ? current : { ...current, suggestedDisplayName: suggested },
-              );
-            }
-          })
-          .catch(() => undefined);
+        const suggested = accountSetup.basics?.projectName ?? accountSetup.basics?.ownerName ?? "";
+        if (suggested !== "") {
+          setProfile(current =>
+            current === null ? current : { ...current, suggestedDisplayName: suggested },
+          );
+          return; /* الورقة تفتح في الدورة التالية والاسم مدموج */
+        }
       }
       setProfileSheet(true);
     }
@@ -185,7 +194,7 @@ export default function MarketEditor() {
         duplicateId: null,
       });
     }
-  }, [profile, editMode]);
+  }, [profile, editMode, accountSetup]);
 
   /* قالب آخر إعلان (قرار 10/§8.5): يُعبأ مرة في حالة المحرر عند أول ملف. */
   useEffect(() => {
