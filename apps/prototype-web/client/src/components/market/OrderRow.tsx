@@ -10,6 +10,7 @@
  */
 
 import { t, tf } from "@/application/market/strings";
+import { formatMarketDate } from "@/components/market";
 import { formatMarketDays } from "@/application/market";
 import { MARKET_ICONS } from "./marketIcons";
 import { ListingStatusBadge } from "./ListingStatusBadge";
@@ -53,8 +54,9 @@ export function OrderRow({ row, priceText, action, more, onOpenRow, now, testId 
       return tf("mk.ml.meta_hide_in", { المدة: formatMarketDays(row.hideInDays ?? 0) });
     }
     if (line.kind === "hidden_at") {
+      /* سوق-68: التاريخ بصيغة dd/mm/yyyy عبر formatMarketDate. */
       return tf("mk.ml.meta_hidden_at", {
-        التاريخ: new Date(row.hiddenAt ?? now).toLocaleDateString("ar-JO"),
+        التاريخ: formatMarketDate(row.hiddenAt ?? now),
       });
     }
     if (line.kind === "reason") {

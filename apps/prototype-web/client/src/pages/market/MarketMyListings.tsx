@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MarketRowsSkeleton } from "@/components/market";
 import { EmptyState, Notice } from "@/components/primitives";
 import { useLocation, useSearch } from "wouter";
 import { t, tf } from "@/application/market/strings";
@@ -221,10 +222,12 @@ export default function MarketMyListings() {
       setConfirmRow({ row, kind: "delete" });
       return;
     }
-    if (action === "quick_update" || action === "confirm") {
+    if (action === "quick_update") {
       setQuickRow(row);
       return;
     }
+    /* سوق-68 (أمر باقي السوق): «أكّد التوفر» من «⋯» ينفّذ التأكيد مباشرة
+     * بضغطة واحدة — لا يفتح ورقة التحديث السريع. */
     void runRowAction(row, action);
   };
 
@@ -274,6 +277,8 @@ export default function MarketMyListings() {
         <MyListingsError onRetry={() => void load(tab ?? "published", committedQuery)} />
       ) : null}
 
+      {/* سوق-68: هيكل تحميل لصفوف القائمة — لا فراغ صامت. */}
+      {phase === "loading" ? <MarketRowsSkeleton /> : null}
       {phase === "start" ? <MyListingsStart /> : null}
 
       {/* عرض القائمة ما دام العرض موجوداً (خطوة 5: إعادة القراءة بعد فعل أو

@@ -220,7 +220,7 @@ describe("الموجة 6 — الخطوة 4: M-11 المحفوظة", () => {
     expect(gone.closest("article")?.textContent).toContain("أزل");
     fireEvent.click(screen.getByTestId("market-card-remove"));
     await waitFor(() => {
-      expect(screen.getByTestId("market-card-remove").textContent).toBe("تم");
+      expect(screen.getByTestId("market-card-remove").textContent).toBe("✓"); /* سوق-68: ✓ بلا كلمة «تم» */
     });
     await waitFor(() => {
       expect(screen.queryByTestId("market-card-unavailable")).toBeNull();
@@ -549,7 +549,7 @@ describe("الموجة 6 — الخطوة 4: ورقة S-04 (الحالات ال�
     fireEvent.click(screen.getByTestId("market-vf-submit"));
     await waitFor(
       () => {
-        expect(screen.getByTestId("market-vf-submit").textContent).toBe("تم");
+        expect(screen.getByTestId("market-vf-submit").textContent).toBe("✓"); /* سوق-68 */
       },
       { timeout: 3000 },
     );

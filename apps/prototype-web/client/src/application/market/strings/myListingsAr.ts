@@ -80,7 +80,7 @@ export const MK_MY_LISTINGS_STRINGS_AR = {
   "mk.ml.action_add": "أضف إعلاناً",
   "mk.ml.a11y_more": "خيارات أخرى، {العنوان}",
   "mk.ml.a11y_row": "{العنوان}، {الحالة}، {السعر}، الإعلان {الرقم}، {التفاصيل}",
-  "mk.ml.done": "تم",
+  "mk.ml.done": "✓",
   // ─── S-02: التحديث السريع ───
   "mk.ml.q.title": "تحديث سريع",
   "mk.ml.q.subtitle": "{العنوان} · الإعلان {الرقم}",

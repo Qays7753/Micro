@@ -581,7 +581,7 @@ describe("S-01 — أزرار الصف لكل حالة (جدول 3.1) وأسطر
       expect(callsOf("/listings/lst_2/confirm", "POST")).toBe(1);
     });
     await waitFor(() => {
-      expect(actionOf("lst_2").textContent).toBe("تم");
+      expect(actionOf("lst_2").textContent).toBe("✓"); /* سوق-68: ✓ في الزر بلا كلمة «تم» */
     });
     expect(actionOf("lst_2").hasAttribute("disabled")).toBe(true);
     gate.resolve?.(jsonResponse(afterView));
@@ -859,7 +859,7 @@ describe("S-02 — ورقة التحديث السريع", () => {
       availability: "on_order",
     });
     await waitFor(() => {
-      expect(screen.getByTestId("market-ml-quick-save").textContent).toBe("تم");
+      expect(screen.getByTestId("market-ml-quick-save").textContent).toBe("✓"); /* سوق-68 */
     });
     await waitFor(
       () => {
