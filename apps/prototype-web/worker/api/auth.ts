@@ -252,6 +252,22 @@ const CSP_HEADER =
   /* WEB-01: no site may embed the app. */
   "frame-ancestors 'none'";
 
+/** مراجعة الكود على PR #479 (27/12/2026 — الخطأ 6): كل نص يدخل صفحة خطأ
+ * الدخول يهرَّب ( & " ' < > ) — قيمة returnTo توضع في href بلا تهريب
+ * وisSafeInternalPath يسمح بعلامة الاقتباس فيمكن لمسار فيه "> كسر
+ * الصفحة؛ يشمل ذلك سبب الإيقاف الإداري (نص من الإدارة داخل reason). */
+const PAGE_TEXT_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  '"': "&quot;",
+  "'": "&#39;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
+function escapePageText(value: string): string {
+  return value.replace(/[&"'<>]/g, ch => PAGE_TEXT_ESCAPES[ch] ?? ch);
+}
+
 function signInErrorPage(
   status: number,
   reason: string,
@@ -262,13 +278,13 @@ function signInErrorPage(
   const page =
     `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<title>${title} — مايكرو</title></head>` +
+    `<title>${escapePageText(title)} — مايكرو</title></head>` +
     `<body style="margin:0;font-family:system-ui,sans-serif;background:#faf7f2;color:#1c1917;">` +
     `<main style="max-width:28rem;margin:0 auto;padding:3rem 1.25rem;text-align:center;">` +
-    `<h1 style="font-size:1.35rem;margin:0 0 .75rem;">${title}</h1>` +
-    `<p style="margin:0 0 .5rem;">${reason}</p>` +
+    `<h1 style="font-size:1.35rem;margin:0 0 .75rem;">${escapePageText(title)}</h1>` +
+    `<p style="margin:0 0 .5rem;">${escapePageText(reason)}</p>` +
     `<p style="margin:0 0 1.5rem;color:#57534e;font-size:.95rem;">لم تُفتح أي جلسة، ولم يتغير أي شيء في حسابك.</p>` +
-    `<a href="${returnTo}" style="display:inline-block;padding:.7rem 1.4rem;background:#1c1917;color:#faf7f2;border-radius:.5rem;text-decoration:none;">${actionLabel}</a>` +
+    `<a href="${escapePageText(returnTo)}" style="display:inline-block;padding:.7rem 1.4rem;background:#1c1917;color:#faf7f2;border-radius:.5rem;text-decoration:none;">${escapePageText(actionLabel)}</a>` +
     `</main></body></html>`;
   return new Response(page, {
     status,
