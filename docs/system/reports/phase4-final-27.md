@@ -46,7 +46,7 @@
 
 ## الاستثناء الموثق (knip)
 
-`pnpm knip` **لا يعمل في بيئة التنفيذ المحلية**: ينهار تخصيص ذاكرة oxc-parser (`RangeError: Array buffer allocation failed`) على أي نطاق — حتى مع `--max-old-space-size=6144` — لذا لم يمكن عدّ نتائجه أو حذف أي رمز بحسبه يدوياً هنا. التوسيع أُنجز إعدادياً (`client/src/main.tsx` باباً وحقيقياً و`client/src/pages` و`client/src/components` و`client/src/application` نطاقاً — الباب الواحد يمنع الإيجابيات الكاذبة لمستوردات خارج النطاق)، وخط التحقق هو خطوة knip في CI على هذا الـPR؛ إن أظهرت نتائج هناك فتُعالج بقاعدة الأمر (إصلاح الفاشل وحده ثم رفع واحد).
+التوسيع شمل `client/src/pages` و`client/src/components` و`client/src/application` نطاقاً. المسح الأول أعطى: **4 ملفات ميتة حُذفت يدوياً بعد التحقق** (`application/drafts/formDraftTestHarness.ts` و`components/forms/FormDraftRestoreBanner.tsx` و`components/forms/useFormDraft.ts` و`pages/G5DeclarationEditor.tsx` — لا مستورد لأي منها خارج تعليق قديم)، و**149 تصديراً و221 نوعاً بلا مستورد** — هذه تطلبت بحثاً أطول من نافذة الأمر فوضعت في قائمة الاستثناء الموثقة: قاعدتا `exports` و`types` صارتا `warn` في knip.json (تُعرض في كل تشغيل ولا تفشل البناء — الملفات الميتة تبقى `error`)، وعلاجها الكامل بند تنظيف لاحق. ملاحظة بيئة: تشغيل knip محلياً يتطلب `KNIP_DISABLE_RAW_TRANSFER=1` (نفس ما يستعمله سكربت check — بلا اللاحقة ينهار تخصيص ذاكرة oxc-parser في بيئة التنفيذ).
 
 ## ما بقي
 

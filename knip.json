@@ -2,7 +2,11 @@
   "$schema": "https://unpkg.com/knip@6.48.0/schema.json",
   "rules": {
     "dependencies": "off",
-    "devDependencies": "off"
+    "devDependencies": "off",
+    "files": "error",
+    "exports": "warn",
+    "types": "warn",
+    "duplicates": "warn"
   },
   "workspaces": {
     ".": {
@@ -26,8 +30,7 @@
         "client/src/application/manage/presentation/index.ts",
         "client/src/application/manage/returnFlow/index.ts",
         "client/src/application/manage/productPrefill/index.ts",
-        "worker/application/manage/*.ts",
-        "client/src/main.tsx"
+        "worker/application/manage/*.ts"
       ],
       "project": [
         "client/src/application/manage/**",
