@@ -104,6 +104,38 @@ describe("foundation: private media authorization", () => {
     expect(auditRows!.n).toBe(1);
   });
 
+  it("سوق-86: وثيقة توثيق المورد تراها الإدارة وحدها — صاحبها نفسه 404 وغيره 404", async () => {
+    const vendor = await signInAs(worker, { sub: "sub-vendor-86", email: "vendor86@example.test" });
+    const stranger = await signInAs(worker, { sub: "sub-stranger-86", email: "stranger86@example.test" });
+    const admin = await signInAs(worker, { sub: "sub-admin-86", email: "admin86@example.test" });
+    const db = await rawDb(worker);
+    const adminIdentity = await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("admin86@example.test")
+      .first<{ id: string }>();
+    await db
+      .prepare(
+        "INSERT INTO network_membership (identity_id, role, status, granted_by, granted_at) VALUES (?, 'admin', 'active', 'test', ?)",
+      )
+      .bind(adminIdentity!.id, Date.now())
+      .run();
+    const mediaId = await uploadPng(vendor.cookieHeader, "market_vendor_document");
+    /* صاحب الوثيقة نفسه 404 — الوثيقة للإدارة وحدها (القاعدة §14.4). */
+    const ownerRead = await apiGet(worker, vendor.cookieHeader, `/api/media/${mediaId}`);
+    expect(ownerRead.status).toBe(404);
+    /* غيره 404 — لا تسريب وجود. */
+    const strangerRead = await apiGet(worker, stranger.cookieHeader, `/api/media/${mediaId}`);
+    expect(strangerRead.status).toBe(404);
+    /* الإدارة 200 — وقراءتها مُدقّقة. */
+    const adminRead = await apiGet(worker, admin.cookieHeader, `/api/media/${mediaId}`);
+    expect(adminRead.status).toBe(200);
+    const auditRows = await db
+      .prepare("SELECT COUNT(*) AS n FROM network_audit_event WHERE action = 'media_read' AND object_id = ?")
+      .bind(mediaId)
+      .first<{ n: number }>();
+    expect(auditRows!.n).toBe(1);
+  });
+
   it("media attached to a PUBLISHED listing is publicly readable; drafts are not", async () => {
     const vendor = await signInAs(worker, { sub: "sub-media-4", email: "media4@example.test" });
     const mediaId = await uploadPng(vendor.cookieHeader, "market_listing_media");

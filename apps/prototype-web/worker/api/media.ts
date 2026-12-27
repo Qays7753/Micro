@@ -110,6 +110,12 @@ export async function readMedia(ctx: RouteContext, auth: AuthenticatedContext | 
   if (!media) throw new HttpError(404, "not_found");
   const isOwner = auth !== null && auth.identityId === media.owner_identity_id;
   const isAdmin = auth?.isAdmin === true;
+  /* سوق-86 (أمر phase4-final): وثيقة توثيق المورد تراها الإدارة وحدها —
+   * حتى صاحبها (المورد) يرى 404؛ ما يعرضه بعد الرفع هو الصورة المحلية
+   * التي اختارها على جهازه لا قراءة من الخادم. */
+  if (media.purpose === "market_vendor_document" && !isAdmin) {
+    throw new HttpError(404, "not_found");
+  }
   const isPublicListingImage =
     media.purpose === "market_listing_media" && (await isPubliclyAttachedListingMedia(db(ctx), media.id));
   if (!isOwner && !isAdmin && !isPublicListingImage) {
