@@ -399,6 +399,7 @@ export default function FinancePage() {
                       {t(row.labelKey)}
                       {row.saleStatus !== null ? ` · ${saleStatusText(row.saleStatus)}` : ""}
                       {row.corrected ? ` · ${t("l.edited")}` : ""}
+                      {row.wentNegative ? ` · ${t("l.went_negative")}` : ""}
                     </span>
                     {row.amountText !== null ? (
                       <span className="micro-manage-row__amount">{row.amountText}</span>

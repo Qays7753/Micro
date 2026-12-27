@@ -18,6 +18,16 @@ import { planOwnerDeposit } from "../../../../src/domain/manage/operations/owner
 import { planPriceCorrection } from "../../../../src/domain/manage/operations/priceCorrection.js";
 import { readRecentActivity } from "../application/manage/activityRows.js";
 import type { SetupBoxSlot } from "../../../../src/domain/manage/operations/setup.js";
+/* ر1/ق4: الصفوف مفردة أو مجمّعة (ActivityLogRow اتحاد) — المفردة وحدها
+ * تحمل kind، والمجمّعة تُنكّر بpredicate. */
+type SimpleActivityRow = Extract<Awaited<ReturnType<typeof readRecentActivity>>[number], { compound: false }>;
+type CompoundActivityRow = Exclude<
+  Awaited<ReturnType<typeof readRecentActivity>>[number],
+  { compound: false }
+>;
+function simpleRows(rows: Awaited<ReturnType<typeof readRecentActivity>>): SimpleActivityRow[] {
+  return rows.filter((row): row is SimpleActivityRow => row.compound === false);
+}
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -90,7 +100,7 @@ describe("M5.4 — recent activity (P-30 §10, C-10)", () => {
       const rows = await readRecentActivity(sql, ctx.projectId, AMMAN_TODAY);
       expect(rows).toHaveLength(5);
       // OP-SETUP is effective TODAY (R-26) — the newest row of all.
-      expect(rows.map(row => [row.kind, row.effectiveOn])).toEqual([
+      expect(simpleRows(rows).map(row => [row.kind, row.effectiveOn])).toEqual([
         ["OP-SETUP", "2026-11-27"],
         ["OP-OWNER-DEPOSIT", "2026-11-25"],
         ["OP-OWNER-DEPOSIT", "2026-11-24"],
@@ -135,7 +145,7 @@ describe("M5.4 — recent activity (P-30 §10, C-10)", () => {
         }),
       );
       const rows = await readRecentActivity(sql, ctx.projectId, AMMAN_TODAY);
-      const expense = rows.find(row => row.kind === "OP-EXPENSE");
+      const expense = simpleRows(rows).find(row => row.kind === "OP-EXPENSE");
       expect(expense).toMatchObject({
         category: "gas",
         amountText: "32.500 د",
@@ -163,7 +173,7 @@ describe("M5.4 — recent activity (P-30 §10, C-10)", () => {
         }),
       );
       const rows = await readRecentActivity(sql, ctx.projectId, AMMAN_TODAY);
-      const depositRow = rows.find(row => row.kind === "OP-OWNER-DEPOSIT");
+      const depositRow = simpleRows(rows).find(row => row.kind === "OP-OWNER-DEPOSIT");
       expect(depositRow).toMatchObject({ variant: "borrowed", name: "أبو سامي" });
     });
   });
@@ -197,7 +207,9 @@ describe("M5.4 — recent activity (P-30 §10, C-10)", () => {
         }),
       );
       const rows = await readRecentActivity(sql, ctx.projectId, AMMAN_TODAY);
-      const saleRows = rows.filter(row => row.saleId === saleId);
+      const saleRows = rows.filter(
+        (row): row is CompoundActivityRow => row.saleId === saleId && row.compound,
+      );
       /* ق4 (27/12/2026): آخر الحركات صار يجمع بدالة R-28 نفسها — البيع
        * المسجَّل والمسلَّم في اليوم نفسه صف واحد مجمّع (كان صفين: إنشاء
        * وتسليم) بمبلغ البيع وأجزاؤه تحمل التفاصيل. */
@@ -233,7 +245,9 @@ describe("M5.4 — recent activity (P-30 §10, C-10)", () => {
         }),
       );
       const rows = await readRecentActivity(sql, ctx.projectId, AMMAN_TODAY);
-      expect(rows.find(row => row.kind === "OP-OWNER-DEPOSIT")).toMatchObject({ boxKind: "account" });
+      expect(simpleRows(rows).find(row => row.kind === "OP-OWNER-DEPOSIT")).toMatchObject({
+        boxKind: "account",
+      });
     });
   });
 
@@ -287,10 +301,10 @@ describe("M5.4 — recent activity (P-30 §10, C-10)", () => {
         }),
       );
       const rows = await readRecentActivity(sql, ctx.projectId, AMMAN_TODAY);
-      const corrections = rows.filter(row => row.kind === "OP-PRICE-CORRECTION");
+      const corrections = simpleRows(rows).filter(row => row.kind === "OP-PRICE-CORRECTION");
       // The replacement carries corrects_operation_id; the one it replaced is reversed.
       expect(corrections.some(row => row.corrected)).toBe(true);
-      expect(rows.some(row => row.cancelled && row.kind === "OP-PRICE-CORRECTION")).toBe(true);
+      expect(simpleRows(rows).some(row => row.cancelled && row.kind === "OP-PRICE-CORRECTION")).toBe(true);
       expect(String(resultOf(first, "applied").operationId).length).toBeGreaterThan(0);
     });
   });

@@ -9,6 +9,7 @@
 import type postgres from "postgres";
 import { computeManageFigures } from "./readModel.js";
 import { jodTextFromFils } from "../../../../../src/domain/manage/money/index.js";
+import { directionOf, fetchWentNegativeMarks } from "./activityGrouping.js";
 import type { ActivityRow } from "./activityRows.js";
 
 function money(fils: number): string {
@@ -96,6 +97,9 @@ export interface OperationVersion {
   corrected: boolean;
   cancelled: boolean;
   variant: string | null;
+  /** ر2 (27/12/2026): صحّيح — هذه الحركة أنزلت صندوقها تحت الصفر
+   *  (العلامة نفسها المعروضة في السجل وآخر الحركات). */
+  wentNegative: boolean;
   /** P-43 «ووقت تسجيلها» (تدقيق M9): dd/mm/yyyy HH:MM بتوقيت عمّان. */
   createdAtText: string;
   /** #37 (المرحلة 2-أ): مدخلات العملية الأصلية كما حُفظت — تعبئة نماذج
@@ -132,6 +136,8 @@ interface RawRow {
   status: string;
   sale_id: string | null;
   box_kind: string | null;
+  /* ر2/ر1: صافي أثر العملية على الصناديق — للاتجاه في حركات خط الرصيد. */
+  box_net_minor?: string | number | null;
   sale_customer_name: string | null;
   /* #14 (المرحلة 2-ج): اسم سطر الرصيد (أو طلبه) عبر balance_line_id. */
   line_name: string | null;
@@ -155,7 +161,11 @@ function registeredAtText(createdAt: string | Date): string {
   return ammanRegisteredAtFormatter.format(new Date(ms)).replace(",", "");
 }
 
-function toVersion(o: RawRow, saleStatus: Map<string, string>): OperationVersion {
+function toVersion(
+  o: RawRow,
+  saleStatus: Map<string, string>,
+  marked: Set<string> = new Set(),
+): OperationVersion {
   const payload = payloadOf(o.payload);
   return {
     operationId: String(o.id),
@@ -190,6 +200,7 @@ function toVersion(o: RawRow, saleStatus: Map<string, string>): OperationVersion
     corrected: Boolean(o.corrected),
     cancelled: String(o.status) === "reversed",
     variant: variantOf(String(o.kind), payload),
+    wentNegative: marked.has(String(o.id)),
     createdAtText: registeredAtText(o.created_at),
     inputs: inputsOf(String(o.kind), payload, o),
   };
@@ -207,6 +218,8 @@ export async function readOperationDetails(
 ): Promise<OperationDetails> {
   const figures = await computeManageFigures(sql, projectId, today, "month");
   const saleStatus = new Map(figures.salesList.map(sale => [sale.id, sale.status]));
+  /* ر2: العلامة نفسها في تفاصيل العملية — من الدالة النقية المشتركة. */
+  const marked = await fetchWentNegativeMarks(sql, projectId);
   const found = (await sql`
     SELECT o.id, o.kind, o.effective_on::text AS effective_on, o.counterparty_name, o.note,
            o.amount_minor, o.delivery_cost_minor, o.category, o.payload,
@@ -223,7 +236,7 @@ export async function readOperationDetails(
     LEFT JOIN sale s ON s.id = o.sale_id AND s.project_id = o.project_id
     WHERE o.project_id = ${projectId} AND o.id = ${operationId} LIMIT 1`) as unknown as RawRow[];
   if (found.length === 0) throw new OperationNotFound();
-  const current = toVersion(found[0]!, saleStatus);
+  const current = toVersion(found[0]!, saleStatus, marked);
 
   const previousVersions: OperationVersion[] = [];
   const seen = new Set<string>([current.operationId]);
@@ -246,7 +259,7 @@ export async function readOperationDetails(
     const row = older[0]!;
     if (seen.has(String(row.id))) break;
     seen.add(String(row.id));
-    previousVersions.push(toVersion(row, saleStatus));
+    previousVersions.push(toVersion(row, saleStatus, marked));
     frontier = String(row.id);
   }
   /* #12 (المرحلة 2-ج): ما خصمه هذا المرتجع من متبقي الطلب — سطور
@@ -296,11 +309,13 @@ export async function readBalanceLineDetails(
   const saleStatus = new Map(figures.salesList.map(sale => [sale.id, sale.status]));
   const line = figures.balanceLines.find(l => l.id === lineId);
   if (line === undefined) throw new LineNotFound();
-  const saleOfLine = (await sql`
-    SELECT sale_id::text AS sale_id FROM balance_line WHERE project_id = ${projectId} AND id = ${lineId}`) as Array<{
-    sale_id: string | null;
-  }>;
-  const movementRows = (await sql`
+  /* ر2: العلامة نفسها تعمّ حركات هذا الخط — الدالة المشتركة نفسها. */
+  const [marked, saleOfLine, movementRows] = await Promise.all([
+    fetchWentNegativeMarks(sql, projectId),
+    sql`SELECT sale_id::text AS sale_id FROM balance_line WHERE project_id = ${projectId} AND id = ${lineId}` as unknown as Array<{
+      sale_id: string | null;
+    }>,
+    sql`
     SELECT DISTINCT ON (o.id) o.id, o.kind, o.effective_on::text AS effective_on, o.counterparty_name, o.note,
            o.amount_minor, o.delivery_cost_minor, o.category, o.payload,
            o.corrects_operation_id IS NOT NULL AS corrected, o.status, o.sale_id,
@@ -308,12 +323,17 @@ export async function readBalanceLineDetails(
             JOIN ledger_posting p ON p.entry_id = e.id
             JOIN box k ON k.id = p.ref_id AND k.project_id = e.project_id
             WHERE e.operation_id = o.id AND p.account = 'BOX' LIMIT 1) AS box_kind,
+           (SELECT COALESCE(SUM(p2.delta_minor), 0) FROM ledger_entry e2
+            JOIN ledger_posting p2 ON p2.entry_id = e2.id
+            WHERE e2.operation_id = o.id AND e2.project_id = o.project_id
+              AND p2.account = 'BOX') AS box_net_minor,
            NULL::text AS sale_customer_name
     FROM operation o
     JOIN ledger_entry e ON e.operation_id = o.id AND e.project_id = o.project_id
     JOIN ledger_posting p ON p.entry_id = e.id
     WHERE o.project_id = ${projectId} AND p.ref_id = ${lineId}
-    ORDER BY o.id, o.effective_on DESC, o.created_at DESC`) as unknown as RawRow[];
+    ORDER BY o.id, o.effective_on DESC, o.created_at DESC` as unknown as RawRow[],
+  ]);
   const movements = movementRows
     .slice()
     .sort((a, b) => String(b.effective_on).localeCompare(String(a.effective_on)));
@@ -340,6 +360,9 @@ export async function readBalanceLineDetails(
             ? String(o.note)
             : null,
       amountText: o.amount_minor === null ? null : money(Number(o.amount_minor)),
+      amountFils: o.amount_minor === null ? null : Number(o.amount_minor),
+      direction: directionOf(String(o.kind), Number(o.box_net_minor ?? 0)),
+      wentNegative: marked.has(String(o.id)),
       deliveryCostText: null,
       boxKind: o.box_kind === null ? null : String(o.box_kind),
       corrected: Boolean(o.corrected),

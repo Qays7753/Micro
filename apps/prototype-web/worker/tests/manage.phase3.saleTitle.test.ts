@@ -233,8 +233,8 @@ describe("ق2 — العنوان الحر للطلب وحقل العرض الو�
 
       /* الأرقام كما هي (المبيعات والربح) — والعرض رجع تركيب البند. */
       const figuresAfter = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "month");
-      expect(figuresAfter.salesFils).toEqual(figuresBefore.salesFils);
-      expect(figuresAfter.netProfitFils).toEqual(figuresBefore.netProfitFils);
+      expect(figuresAfter.sales.fils).toEqual(figuresBefore.sales.fils);
+      expect(figuresAfter.netProfit.fils).toEqual(figuresBefore.netProfit.fils);
       const rows = await readSaleRows(sql, ctx.projectId, AMMAN_TODAY);
       expect(rows.find(r => r.id === saleId)!.titleText).toBe("1 × كيك");
     });

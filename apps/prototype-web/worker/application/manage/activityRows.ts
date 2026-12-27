@@ -17,6 +17,7 @@ import { computeManageFigures } from "./readModel.js";
 import {
   buildActivityLogList,
   fetchActivityOperations,
+  fetchWentNegativeMarks,
   type ActivityDirection,
   type ActivityLogRow,
 } from "./activityGrouping.js";
@@ -37,6 +38,8 @@ export interface ActivityRow {
   amountFils: number | null;
   /** ر1: اتجاه الحركة — داخل/خارج/تحويل/خسارة أو فارغ (بلا أثر صندوق). */
   direction: ActivityDirection;
+  /** ر2 (27/12/2026): صحّيح — هذه الحركة أنزلت صندوقها تحت الصفر. */
+  wentNegative: boolean;
   /** «منها توصيل {amount}» N-16 — لمصروف فيه توصيل فقط. */
   deliveryCostText: string | null;
   boxKind: string | null;
@@ -68,7 +71,10 @@ export async function readRecentActivity(
   const saleStatus = new Map(figures.salesList.map(sale => [sale.id, sale.status]));
   const salePrice = new Map(figures.salesList.map(sale => [sale.id, sale.finalPriceFils]));
 
-  const rows = await fetchActivityOperations(sql, projectId);
-  const list = buildActivityLogList(rows, { saleStatus, salePrice });
+  const [rows, marked] = await Promise.all([
+    fetchActivityOperations(sql, projectId),
+    fetchWentNegativeMarks(sql, projectId),
+  ]);
+  const list = buildActivityLogList(rows, { saleStatus, salePrice, marked });
   return list.slice(0, limit);
 }

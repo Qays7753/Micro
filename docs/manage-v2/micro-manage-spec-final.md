@@ -476,7 +476,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 - Entries (atomic): Q20 for every active entry of the original operation; then the entries of the corrected operation, **with the original effective date** (unless the user changes the date itself). Original operation → `reversed`; new operation → `corrects_operation_id`.
 - Validation: final state must satisfy INV-2; otherwise reject with `E-CORRECTION-BREAKS-BALANCES` (message names the dependent operations to fix first).
 - A prepayment of a delivered sale cannot be corrected directly (it would make PRE negative) → `E-CORRECTION-BREAKS-BALANCES`; user must undo delivery first.
-- **Activity log display:** the log lists the current version of each operation. A corrected operation's current version carries «معدَّلة» (`l.edited`); its earlier versions are reachable from its details only. A cancelled operation stays in the log with «ملغاة» (`l.cancelled_op`). The current version of a corrected operation can itself be corrected again.
+- **Activity log display:** the log lists the current version of each operation. A corrected operation's current version carries «معدَّلة» (`l.edited`); its earlier versions are reachable from its details only. A cancelled operation stays in the log with «ملغاة» (`l.cancelled_op`). The current version of a corrected operation can itself be corrected again. A movement that took its box balance from ≥ 0 to below zero carries «أنزلت الصندوق تحت الصفر» (`l.went_negative` — ر2، أمر المالك 27/12/2026): computed server-side from effective `BOX` postings in `effective_on` then `created_at` order per box; unknown opening → no mark; cancel and correction recompute it, and the same mark shows in the log, recent activity and operation details.
 - Operations created by reconciliation answers can be corrected or cancelled like any other; this does not reopen the reconciliation (the next reconciliation will reflect any new difference).
 - **Correctable / cancellable kinds:** PREPAYMENT, COLLECT, PAY, EXPENSE, SALE-DELIVERY-COST, OWNER-DEPOSIT, OWNER-WITHDRAWAL, TRANSFER, WRITE-OFF, RETURN, ADD-PRIOR-BALANCE.
 - **Not correctable by the generic edit:** SALE_CREATE (edit the sale itself, R-17; cancel = OP-CANCEL-SALE), DELIVER (use OP-UNDO-DELIVERY or OP-PRICE-CORRECTION), UNDO-DELIVERY, PRICE-CORRECTION (apply a new price correction), CANCEL-SALE (final), SETUP/ADD-BOX opening balances (fixed only through reconciliation), RECONCILE adjustments, MERGE/SPLIT.
@@ -694,6 +694,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | l.expected_profit | ربح متوقع |
 | l.edited | معدَّلة |
 | l.cancelled_op | ملغاة |
+| l.went_negative | أنزلت الصندوق تحت الصفر |
 | l.incomplete | بيانات غير مكتملة |
 | l.unknown_balance | غير معروف حتى المطابقة |
 | l.loading | جارٍ التحميل… |

@@ -90,6 +90,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "l.expected_profit": "ربح متوقع",
   "l.edited": "معدَّلة",
   "l.cancelled_op": "ملغاة",
+  "l.went_negative": "أنزلت الصندوق تحت الصفر",
   "l.incomplete": "بيانات غير مكتملة",
   "l.unknown_balance": "غير معروف حتى المطابقة",
   "l.loading": "جارٍ التحميل…",

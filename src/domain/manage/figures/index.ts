@@ -199,3 +199,7 @@ export function expectedProfitFils(
   }
   return finalPriceFils - totalCost - saleDeliveryCostFils;
 }
+
+/* ر2 (أمر المالك — المرحلة 3 المالية 27/12/2026): العلامة على الحركة
+ * التي أنزلت الصندوق تحت الصفر — دالة نقية مستقلة في wentNegative.ts. */
+export { wentNegativeOperationIds, type NegativeMarkBox, type NegativeMarkPosting } from "./wentNegative.js";

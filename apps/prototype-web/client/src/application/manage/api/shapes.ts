@@ -457,6 +457,8 @@ export interface ActivityRow {
   amountFils: number | null;
   /** ر1: اتجاه الحركة — داخل/خارج/تحويل/خسارة أو فارغ (بلا أثر صندوق). */
   direction: "داخل" | "خارج" | "تحويل" | "خسارة" | null;
+  /** ر2 (27/12/2026): صحّيح — هذه الحركة أنزلت صندوقها تحت الصفر. */
+  wentNegative: boolean;
   deliveryCostText: string | null;
   boxKind: string | null;
   corrected: boolean;
@@ -480,6 +482,8 @@ export interface ActivityCompoundRow {
   /** ر1: المبلغ رقماً والاتجاه — في المجمّعة وأجزائها معاً. */
   amountFils: number | null;
   direction: "داخل" | "خارج" | "تحويل" | "خسارة" | null;
+  /** ر2: العلامة على المجموعة — أي عضو منها أنزل صندوقه تحت الصفر. */
+  wentNegative: boolean;
   saleId: string;
   saleStatus: string | null;
   corrected: boolean;
@@ -490,6 +494,7 @@ export interface ActivityCompoundRow {
     amountText: string | null;
     amountFils: number | null;
     direction: "داخل" | "خارج" | "تحويل" | "خسارة" | null;
+    wentNegative: boolean;
     corrected: boolean;
     cancelled: boolean;
   }>;
@@ -529,6 +534,8 @@ export interface OperationVersion {
   corrected: boolean;
   cancelled: boolean;
   variant: string | null;
+  /** ر2 (27/12/2026): صحّيح — هذه الحركة أنزلت صندوقها تحت الصفر. */
+  wentNegative: boolean;
   /** P-43 «ووقت تسجيلها» (تدقيق M9): dd/mm/yyyy HH:MM بتوقيت عمّان. */
   createdAtText: string;
   /** #37 (المرحلة 2-أ): مدخلات العملية الأصلية كما حُفظت في الحمولة —

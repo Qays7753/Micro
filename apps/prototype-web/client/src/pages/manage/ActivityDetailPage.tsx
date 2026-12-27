@@ -182,6 +182,7 @@ export default function ActivityDetailPage() {
                     {activityKindLabelOf(member.kind)}
                     {member.corrected ? ` · ${t("l.edited")}` : ""}
                     {member.cancelled ? ` · ${t("l.cancelled_op")}` : ""}
+                    {member.wentNegative ? ` · ${t("l.went_negative")}` : ""}
                   </span>
                   {member.amountText !== null ? (
                     <span className="micro-manage-row__amount">{member.amountText}</span>
@@ -214,6 +215,7 @@ export default function ActivityDetailPage() {
           {activityKindText(details)}
           {details.corrected ? ` · ${t("l.edited")}` : ""}
           {details.cancelled ? ` · ${t("l.cancelled_op")}` : ""}
+          {details.wentNegative ? ` · ${t("l.went_negative")}` : ""}
           {" · "}
           {formatDateR21(details.effectiveOn)}
         </p>

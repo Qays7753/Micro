@@ -251,6 +251,7 @@ function correctionDetails(inputs: Record<string, unknown> | null) {
     corrected: false,
     cancelled: false,
     variant: null,
+    wentNegative: false,
     createdAtText: "20/12/2026 12:00",
     inputs,
     returnedFromRemainderFils: null,

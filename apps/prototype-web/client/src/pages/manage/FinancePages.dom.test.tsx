@@ -136,13 +136,19 @@ function baseFigures(overrides: Partial<ManageFiguresResponse> = {}): ManageFigu
   };
 }
 
-function activityRow(overrides: Partial<ActivityRow> = {}): ActivityRow {
+function activityRow(
+  overrides: Partial<ActivityRow & { compound: false }> = {},
+): ActivityRow & { compound: false } {
   return {
+    compound: false,
     operationId: "op-1",
     kind: "OP-SALE-CREATE",
     effectiveOn: "2026-11-25",
     name: "سامي",
     amountText: "25.000 د",
+    amountFils: 25_000,
+    direction: null,
+    wentNegative: false,
     deliveryCostText: null,
     boxKind: null,
     corrected: false,

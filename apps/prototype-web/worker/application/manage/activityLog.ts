@@ -19,6 +19,7 @@ import { computeManageFigures } from "./readModel.js";
 import {
   buildActivityLogList,
   fetchActivityOperations,
+  fetchWentNegativeMarks,
   type ActivityCompoundRow,
   type ActivityLogRow,
 } from "./activityGrouping.js";
@@ -83,8 +84,11 @@ export async function readActivityLog(
   const saleStatus = new Map(figures.salesList.map(sale => [sale.id, sale.status]));
   const salePrice = new Map(figures.salesList.map(sale => [sale.id, sale.finalPriceFils]));
 
-  const rows = await fetchActivityOperations(sql, projectId);
-  const list = buildActivityLogList(rows, { saleStatus, salePrice });
+  const [rows, marked] = await Promise.all([
+    fetchActivityOperations(sql, projectId),
+    fetchWentNegativeMarks(sql, projectId),
+  ]);
+  const list = buildActivityLogList(rows, { saleStatus, salePrice, marked });
 
   function matchesSearch(row: ActivityLogRow): boolean {
     const search = filters.search?.trim();

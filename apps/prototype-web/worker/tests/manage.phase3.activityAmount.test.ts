@@ -30,7 +30,7 @@ import { planWriteOff } from "../../../../src/domain/manage/operations/writeOff.
 import { planCancelOperation } from "../../../../src/domain/manage/operations/cancelOperation.js";
 import { readActivityLog } from "../application/manage/activityLog.js";
 import { readRecentActivity } from "../application/manage/activityRows.js";
-import type { ActivityDirection } from "../application/manage/activityGrouping.js";
+import type { ActivityCompoundRow, ActivityDirection } from "../application/manage/activityGrouping.js";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -116,7 +116,7 @@ describe("ق4/ر1 — المبلغ رقماً واتجاهه، والبيع ال
 
       /* السجل الكامل: صف واحد مجمّع بمبلغ البيع 25 لا مبلغين. */
       const log = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY);
-      const saleRows = log.rows.filter(r => r.compound && r.saleId === saleId);
+      const saleRows = log.rows.filter((r): r is ActivityCompoundRow => r.compound && r.saleId === saleId);
       expect(saleRows).toHaveLength(1);
       const compound = saleRows[0]!;
       expect(compound.amountText).toBe("25.000 د");
@@ -126,7 +126,7 @@ describe("ق4/ر1 — المبلغ رقماً واتجاهه، والبيع ال
 
       /* آخر الحركات: نفس الدالة — صف واحد بالمبلغ نفسه. */
       const recent = await readRecentActivity(sql, ctx.projectId, AMMAN_TODAY);
-      const recentSale = recent.filter(r => r.compound && r.saleId === saleId);
+      const recentSale = recent.filter((r): r is ActivityCompoundRow => r.compound && r.saleId === saleId);
       expect(recentSale).toHaveLength(1);
       expect(recentSale[0]!.amountText).toBe("25.000 د");
       expect(recentSale[0]!.amountFils).toBe(25_000);
@@ -232,7 +232,7 @@ describe("ق4/ر1 — المبلغ رقماً واتجاهه، والبيع ال
       const log = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY);
       const singles = log.rows.filter(r => !r.compound);
       /* بيع بلا تحصيل: المجموعة اتجاهها فارغ (لم يدخل الصندوق شيء). */
-      const saleRow = log.rows.find(r => r.compound && r.saleId === saleId)!;
+      const saleRow = log.rows.find((r): r is ActivityCompoundRow => r.compound && r.saleId === saleId)!;
       expect(saleRow.compound).toBe(true);
       expect(saleRow.direction).toBeNull();
       expect(saleRow.amountFils).toBe(25_000);
@@ -296,7 +296,7 @@ describe("ق4/ر1 — المبلغ رقماً واتجاهه، والبيع ال
       );
       const log = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY);
       /* الشطب داخل أجزاء المجموعة — خسارة. */
-      const saleRow = log.rows.find(r => r.compound && r.saleId === saleId)!;
+      const saleRow = log.rows.find((r): r is ActivityCompoundRow => r.compound && r.saleId === saleId)!;
       const writeOffMember = saleRow.members.find(
         m => m.operationId === resultOf(writeOff, "applied").operationId,
       )!;
@@ -314,7 +314,7 @@ describe("ق4/ر1 — المبلغ رقماً واتجاهه، والبيع ال
         }),
       );
       const after = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY);
-      const saleAfter = after.rows.find(r => r.compound && r.saleId === saleId)!;
+      const saleAfter = after.rows.find((r): r is ActivityCompoundRow => r.compound && r.saleId === saleId)!;
       const cancelledMember = saleAfter.members.find(
         m => m.operationId === resultOf(writeOff, "applied").operationId,
       )!;

@@ -18,10 +18,47 @@
  */
 import type postgres from "postgres";
 import { jodTextFromFils } from "../../../../../src/domain/manage/money/index.js";
+import { wentNegativeOperationIds } from "../../../../../src/domain/manage/figures/index.js";
 import type { ActivityRow } from "./activityRows.js";
 
 /** اتجاه الحركة (ر1) — قيم العرض العربية جاهزة من الخادم، أو فارغ. */
 export type ActivityDirection = "داخل" | "خارج" | "تحويل" | "خسارة" | null;
+
+/** ر2 (27/12/2026): العلامة على الحركة التي أنزلت صندوقها تحت الصفر —
+ * تحسبها الدالة النقية wentNegativeOperationIds (figures) من قيود BOX
+ * بترتيبها؛ نفس العلامة في السجل وآخر الحركات وتفاصيل العملية. */
+export async function fetchWentNegativeMarks(sql: postgres.Sql, projectId: string): Promise<Set<string>> {
+  const boxes = (await sql`
+    SELECT id, opening_status FROM box WHERE project_id = ${projectId}`) as Array<{
+    id: string;
+    opening_status: string;
+  }>;
+  const postings = (await sql`
+    SELECT p.ref_id AS box_id, e.operation_id::text AS operation_id, p.delta_minor,
+           e.effective_on::text AS effective_on, e.created_at,
+           NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id) AS is_active
+    FROM ledger_posting p
+    JOIN ledger_entry e ON e.id = p.entry_id
+    WHERE p.project_id = ${projectId} AND p.account = 'BOX'`) as Array<{
+    box_id: string;
+    operation_id: string;
+    delta_minor: string | number;
+    effective_on: string;
+    created_at: string | Date;
+    is_active: boolean;
+  }>;
+  return wentNegativeOperationIds(
+    boxes.map(box => ({ id: String(box.id), openingStatus: String(box.opening_status) })),
+    postings.map(posting => ({
+      boxId: String(posting.box_id),
+      operationId: String(posting.operation_id),
+      deltaFils: Number(posting.delta_minor),
+      effectiveOn: String(posting.effective_on),
+      createdAt: new Date(posting.created_at).getTime(),
+      active: Boolean(posting.is_active),
+    })),
+  );
+}
 
 /** عمود التجميع R-28 — عرض فقط. */
 export interface ActivityCompoundRow {
@@ -38,6 +75,8 @@ export interface ActivityCompoundRow {
   amountFils: number | null;
   /** ر1: اتجاه صافي أثر المجموعة على الصناديق — أقصار الأجزاء الفعّالة. */
   direction: ActivityDirection;
+  /** ر2: العلامة على المجموعة — صحيح إن كان أي عضو منها معلّماً. */
+  wentNegative: boolean;
   saleId: string;
   saleStatus: string | null;
   corrected: boolean;
@@ -46,7 +85,14 @@ export interface ActivityCompoundRow {
   members: Array<
     Pick<
       ActivityRow,
-      "operationId" | "kind" | "amountText" | "amountFils" | "direction" | "corrected" | "cancelled"
+      | "operationId"
+      | "kind"
+      | "amountText"
+      | "amountFils"
+      | "direction"
+      | "wentNegative"
+      | "corrected"
+      | "cancelled"
     >
   >;
 }
@@ -121,7 +167,11 @@ export function directionOf(kind: string, boxNetFils: number): ActivityDirection
  * لا فلاتر هنا: الفلاتر مسألة السجل الكامل وحده (activityLog). */
 export function buildActivityLogList(
   rows: RawOperation[],
-  ctx: { saleStatus: Map<string, string>; salePrice: Map<string, number | null> },
+  ctx: {
+    saleStatus: Map<string, string>;
+    salePrice: Map<string, number | null>;
+    marked: Set<string>;
+  },
 ): ActivityLogRow[] {
   function payloadOf(raw: unknown): Record<string, unknown> | null {
     if (raw === null || raw === undefined) return null;
@@ -175,6 +225,7 @@ export function buildActivityLogList(
       amountText: o.amount_minor === null ? null : money(Number(o.amount_minor)),
       amountFils: o.amount_minor === null ? null : Number(o.amount_minor),
       direction: directionOf(String(o.kind), Number(o.box_net_minor ?? 0)),
+      wentNegative: ctx.marked.has(String(o.id)),
       deliveryCostText:
         o.delivery_cost_minor === null || Number(o.delivery_cost_minor) === 0
           ? null
@@ -208,6 +259,7 @@ export function buildActivityLogList(
       amountText: row.amountText,
       amountFils: row.amountFils,
       direction: row.direction,
+      wentNegative: row.wentNegative,
       corrected: row.corrected,
       cancelled: row.cancelled,
     };
@@ -262,6 +314,7 @@ export function buildActivityLogList(
         })(),
         amountFils: ctx.salePrice.get(saleId) ?? null,
         direction: compoundDirection(members),
+        wentNegative: members.some(o => ctx.marked.has(String(o.id))),
         saleId,
         saleStatus: ctx.saleStatus.get(saleId) ?? null,
         corrected: members.some(o => Boolean(o.corrected)),
@@ -290,6 +343,7 @@ export function buildActivityLogList(
         })(),
         amountFils: ctx.salePrice.get(saleId) ?? null,
         direction: compoundDirection(members),
+        wentNegative: members.some(o => ctx.marked.has(String(o.id))),
         saleId,
         saleStatus: ctx.saleStatus.get(saleId) ?? null,
         corrected: members.some(o => Boolean(o.corrected)),

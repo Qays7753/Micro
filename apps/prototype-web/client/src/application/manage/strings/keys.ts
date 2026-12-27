@@ -81,6 +81,7 @@ export const MANAGE_STRING_KEYS = [
   "l.expected_profit",
   "l.edited",
   "l.cancelled_op",
+  "l.went_negative", // ر2 (أمر المالك 27/12/2026): علامة من أنزل الصندوق تحت الصفر
   "l.incomplete",
   "l.unknown_balance",
   "l.loading", // 6.6 (SYS-46): نص مكوّن التحميل الواحد
