@@ -977,7 +977,6 @@ export const DL_STRING_KEYS = [
   "o14.favorites",
   "o14.recent",
   "o14.route_price",
-  "o14.project",
   "rr.late",
   "rr.no_answer",
   "rr.rude",
