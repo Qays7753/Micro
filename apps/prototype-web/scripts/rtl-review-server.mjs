@@ -33,14 +33,12 @@ function resolveBin(name) {
 
 function run(bin, args) {
   const result = spawnSync(bin, args, { encoding: "utf8" });
-  if (result.status !== 0)
-    throw new Error(`${path.basename(bin)} failed: ${(result.stderr || "").slice(-500)}`);
+  if (result.status !== 0) throw new Error(`${path.basename(bin)} failed: ${(result.stderr || "").slice(-500)}`);
   return result;
 }
 
 async function main() {
-  if (!existsSync(path.join(DIST, "_worker.js")))
-    throw new Error("dist/public/_worker.js missing — run the build first");
+  if (!existsSync(path.join(DIST, "_worker.js"))) throw new Error("dist/public/_worker.js missing — run the build first");
   const postgres = (await import("postgres")).default;
   const externalAdmin = process.env.MICRO_TEST_PG_CONNECTION ?? null;
   let admin;
@@ -54,29 +52,14 @@ async function main() {
     // 1. Embedded PostgreSQL (isolated database micro_rtl_review).
     rmSync(DATA_DIR, { recursive: true, force: true });
     mkdirSync(DATA_DIR, { recursive: true });
-    run(resolveBin("initdb"), [
-      "-D",
-      path.join(DATA_DIR, "data"),
-      "-U",
-      "postgres",
-      "--no-locale",
-      "-E",
-      "UTF8",
-    ]);
+    run(resolveBin("initdb"), ["-D", path.join(DATA_DIR, "data"), "-U", "postgres", "--no-locale", "-E", "UTF8"]);
     run(resolveBin("pg_ctl"), [
-      "-D",
-      path.join(DATA_DIR, "data"),
-      "-o",
-      `-p ${PG_PORT}`,
-      "-l",
-      path.join(DATA_DIR, "server.log"),
-      "start",
+      "-D", path.join(DATA_DIR, "data"), "-o", `-p ${PG_PORT}`, "-l", path.join(DATA_DIR, "server.log"), "start",
     ]);
     admin = postgres(`postgres://postgres@127.0.0.1:${PG_PORT}/postgres`, { max: 1 });
   }
   const pgPort = externalAdmin !== null ? null : PG_PORT;
-  const reviewDbAdmin =
-    externalAdmin !== null ? externalAdmin : `postgres://postgres@127.0.0.1:${pgPort}/postgres`;
+  const reviewDbAdmin = externalAdmin !== null ? externalAdmin : `postgres://postgres@127.0.0.1:${pgPort}/postgres`;
   const exists = await admin`select 1 as ok from pg_database where datname = 'micro_rtl_review'`;
   if (exists.length === 0) await admin`create database micro_rtl_review`;
   else if (externalAdmin !== null) {
@@ -88,14 +71,10 @@ async function main() {
   const db = postgres(`${reviewDbAdmin.replace(/\/[^/]*$/, "")}/micro_rtl_review`, { max: 1 });
   const migrationsDir = path.join(appDir, "worker", "db", "migrations-pg");
   const { readdirSync } = await import("node:fs");
-  for (const file of readdirSync(migrationsDir)
-    .filter(f => f.endsWith(".sql"))
-    .sort()) {
+  for (const file of readdirSync(migrationsDir).filter(f => f.endsWith(".sql")).sort()) {
     await db.unsafe(readFileSync(path.join(migrationsDir, file), "utf8"));
   }
-  console.log(
-    `[rtl-review] PostgreSQL ready${externalAdmin !== null ? " (external)" : ` on :${PG_PORT}`} (migrations applied)`,
-  );
+  console.log(`[rtl-review] PostgreSQL ready${externalAdmin !== null ? " (external)" : ` on :${PG_PORT}`} (migrations applied)`);
   await admin.end();
 
   // 2. Miniflare with the REAL worker + static assets + PG binding.
@@ -118,20 +97,8 @@ async function main() {
         const filePath = path.join(DIST, pathname.replace(/^\//, ""));
         if (existsSync(filePath) && !filePath.endsWith(path.sep)) {
           const ext = path.extname(filePath);
-          const types = {
-            ".js": "text/javascript",
-            ".css": "text/css",
-            ".html": "text/html",
-            ".json": "application/json",
-            ".webmanifest": "application/manifest+json",
-            ".svg": "image/svg+xml",
-            ".png": "image/png",
-            ".woff2": "font/woff2",
-            ".ico": "image/x-icon",
-          };
-          return new Response(readFileSync(filePath), {
-            headers: { "content-type": types[ext] ?? "application/octet-stream" },
-          });
+          const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".ico": "image/x-icon" };
+          return new Response(readFileSync(filePath), { headers: { "content-type": types[ext] ?? "application/octet-stream" } });
         }
         return new Response("not-found", { status: 404 });
       },

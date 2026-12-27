@@ -77,10 +77,14 @@ function seedDist(root, { records, contents = {}, precacheUrls = null, swRuntime
     fs.writeFileSync(target, content);
   }
   if (swRuntime) fs.writeFileSync(path.join(root, "workbox-2fbc6a65.js"), "self WB runtime");
-  const urls = precacheUrls ?? [
-    ...new Set(records.filter(r => !r.key.startsWith("_")).map(r => r.file)),
-    "index.html",
-  ];
+  const urls =
+    precacheUrls ??
+    [
+      ...new Set(
+        records.filter(r => !r.key.startsWith("_")).map(r => r.file),
+      ),
+      "index.html",
+    ];
   const entries = urls.map(url => `{url:"${url}",revision:null}`).join(",");
   fs.writeFileSync(path.join(root, "sw.js"), `self.precacheAndRoute([${entries}]);`);
   if ((precacheUrls ?? null) === null || precacheUrls.includes("index.html"))
@@ -92,20 +96,9 @@ function seedDist(root, { records, contents = {}, precacheUrls = null, swRuntime
 function referenceDist(root) {
   return seedDist(root, {
     records: [
-      {
-        key: "index.html",
-        file: "assets/app-main-aBcD3f9h.js",
-        isEntry: true,
-        imports: ["assets/shared-xyZ12wQ9.js"],
-      },
+      { key: "index.html", file: "assets/app-main-aBcD3f9h.js", isEntry: true, imports: ["assets/shared-xyZ12wQ9.js"] },
       { key: "_shared", file: "assets/shared-xyZ12wQ9.js" },
-      {
-        key: "route",
-        file: "assets/index-Q1w2e3r4.js",
-        isDynamicEntry: true,
-        dynamicImports: ["assets/deep-t5y6u7i8.js"],
-        imports: ["assets/shared-xyZ12wQ9.js"],
-      },
+      { key: "route", file: "assets/index-Q1w2e3r4.js", isDynamicEntry: true, dynamicImports: ["assets/deep-t5y6u7i8.js"], imports: ["assets/shared-xyZ12wQ9.js"] },
       { key: "_deep", file: "assets/deep-t5y6u7i8.js" },
     ],
     contents: {
@@ -208,8 +201,7 @@ describe("manifest-based classification (R8-F-020)", () => {
      * يُنسب للإقلاع (القاعدة الموثقة) ويُحتسب مرة واحدة. */
     expect(measured.measurements.initialRawTotal).toBe(Buffer.byteLength("export const s=1;"));
     expect(measured.measurements.lazyRawTotal).toBe(
-      Buffer.byteLength('import"./shared-xyZ12wQ9.js";export const r=2;') +
-        Buffer.byteLength("export const d=3;"),
+      Buffer.byteLength('import"./shared-xyZ12wQ9.js";export const r=2;') + Buffer.byteLength("export const d=3;"),
     );
   });
 
@@ -217,18 +209,8 @@ describe("manifest-based classification (R8-F-020)", () => {
     const root = seedDist(makeTempDir(), {
       records: [
         { key: "index.html", file: "assets/e-12345678.js", isEntry: true },
-        {
-          key: "r1",
-          file: "assets/r1-87654321.js",
-          isDynamicEntry: true,
-          dynamicImports: ["assets/r2-11112222.js"],
-        },
-        {
-          key: "r2",
-          file: "assets/r2-11112222.js",
-          dynamicImports: ["assets/r3-33334444.js"],
-          imports: ["assets/r4-55556666.js"],
-        },
+        { key: "r1", file: "assets/r1-87654321.js", isDynamicEntry: true, dynamicImports: ["assets/r2-11112222.js"] },
+        { key: "r2", file: "assets/r2-11112222.js", dynamicImports: ["assets/r3-33334444.js"], imports: ["assets/r4-55556666.js"] },
         { key: "r3", file: "assets/r3-33334444.js" },
         { key: "r4", file: "assets/r4-55556666.js" },
       ],
@@ -304,10 +286,7 @@ describe("precache and service-worker surfaces", () => {
     const sw = fs.readFileSync(path.join(dup, "sw.js"), "utf8");
     fs.writeFileSync(
       path.join(dup, "sw.js"),
-      sw.replace(
-        "}]);",
-        '},{url:"index.html",revision:null},{url:"assets/app-main-aBcD3f9h.js",revision:null}]);',
-      ),
+      sw.replace("}]);", '},{url:"index.html",revision:null},{url:"assets/app-main-aBcD3f9h.js",revision:null}]);'),
     );
     const measured = measureSurfaces(dup, { identity: null });
     expect(measured.error).toContain("2 duplicate precache URL(s)");
@@ -412,13 +391,7 @@ describe("baseline schema v2 validation (fail-closed)", () => {
       precacheBytesTotal: 1,
       swRuntimeRawTotal: 1,
     },
-    counts: {
-      lazyJsCount: 1,
-      initialJsCount: 1,
-      dynamicRootsCount: 1,
-      precacheEntryCount: 1,
-      swRuntimeFileCount: 1,
-    },
+    counts: { lazyJsCount: 1, initialJsCount: 1, dynamicRootsCount: 1, precacheEntryCount: 1, swRuntimeFileCount: 1 },
   });
   const validBaseline = () => ({
     version: 2,
@@ -431,15 +404,13 @@ describe("baseline schema v2 validation (fail-closed)", () => {
     expect(validateBaseline(validBaseline())).toBeNull();
     expect(validateBaseline({ ...validBaseline(), version: 1 })).toContain("version");
     expect(validateBaseline({ ...validBaseline(), schema: "other" })).toContain("schema");
-    expect(validateBaseline({ ...validBaseline(), environments: { staging: validRecord() } })).toContain(
-      "unknown environment",
-    );
-    expect(validateBaseline({ ...validBaseline(), tolerances: { raw: 17, gzip: 16 } })).toContain(
-      "guard weakening rejected",
-    );
-    expect(validateBaseline({ ...validBaseline(), tolerances: { raw: 8, gzip: 257 } })).toContain(
-      "guard weakening rejected",
-    );
+    expect(validateBaseline({ ...validBaseline(), environments: { staging: validRecord() } })).toContain("unknown environment");
+    expect(
+      validateBaseline({ ...validBaseline(), tolerances: { raw: 17, gzip: 16 } }),
+    ).toContain("guard weakening rejected");
+    expect(
+      validateBaseline({ ...validBaseline(), tolerances: { raw: 8, gzip: 257 } }),
+    ).toContain("guard weakening rejected");
     const missingAnchor = validBaseline();
     delete missingAnchor.environments.local.anchored.head;
     expect(validateBaseline(missingAnchor)).toContain("anchored invalid");

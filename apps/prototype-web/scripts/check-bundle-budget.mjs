@@ -41,8 +41,7 @@ export const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)
 export const DEFAULT_DIST_DIR = path.join(APP_ROOT, "dist", "public");
 
 const FAILURE_MESSAGES = {
-  MANIFEST_MISSING:
-    "بيّنة البناء (dist/public/.vite/manifest.json) غير موجودة — شغّل البناء أولًا وتأكد من تفعيل build.manifest.",
+  MANIFEST_MISSING: "بيّنة البناء (dist/public/.vite/manifest.json) غير موجودة — شغّل البناء أولًا وتأكد من تفعيل build.manifest.",
   MANIFEST_INVALID_JSON: "بيّنة البناء غير قابلة للقراءة (JSON تالف) — لا قياس على ناتج مجهول.",
   ENTRY_AMBIGUOUS: "لم يُحدَّد مدخل js وحيد في البيّنة — الرفض الصادق أفضل من تخمين.",
   ENTRY_FILE_MISSING: "ملف المدخل المذكور في البيّنة غير موجود في المخرجات.",
@@ -51,8 +50,7 @@ const FAILURE_MESSAGES = {
   HTML_ENTRY_MISMATCH: "index.html لا يشير إلى مدخل البيّنة — مخرجات قديمة أو منفصمة.",
   RAW_OVER: "الحزمة الرئيسية تجاوزت سقف البايتات الخام (D-034).",
   GZIP_OVER: "الحزمة الرئيسية تجاوزت سقف gzip (D-034).",
-  USAGE:
-    "وسائط غير مقبولة — الاستخدام: node scripts/check-bundle-budget.mjs [distDir] (لا يمكن تمرير حدود مختلفة).",
+  USAGE: "وسائط غير مقبولة — الاستخدام: node scripts/check-bundle-budget.mjs [distDir] (لا يمكن تمرير حدود مختلفة).",
 };
 
 function fail(code) {
@@ -64,7 +62,10 @@ export function selectEntry(manifest) {
   if (manifest === null || typeof manifest !== "object") return fail("MANIFEST_INVALID_JSON");
   const entries = Object.values(manifest).filter(
     entry =>
-      entry !== null && typeof entry === "object" && entry.isEntry === true && typeof entry.file === "string",
+      entry !== null &&
+      typeof entry === "object" &&
+      entry.isEntry === true &&
+      typeof entry.file === "string",
   );
   const jsEntries = entries.filter(entry => entry.file.endsWith(".js"));
   if (jsEntries.length !== 1) return fail("ENTRY_AMBIGUOUS");

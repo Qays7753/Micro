@@ -295,6 +295,7 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
 /* بطاقة المورد — تظهر للإدارة وحدها (§17.3). */
 .admin-market-vendor {
   padding: var(--space-3);
