@@ -67,22 +67,19 @@ export async function saveNotificationPreference(
   }
   const category = body.category as PreferenceCategory;
   const pushEnabled = body.pushEnabled;
-  /* «التوصيل» لا يُطفأ لمن هو سائق — الرفض خادمي برسالة لا واجهة وحدها. */
+  /* «التوصيل» لا يُطفأ لمن هو سائق — الرفض خادمي برسالة صادقة (رمز
+   * مستقل في ERROR_MESSAGES بنمط M-08، لا الرسالة العامة للـforbidden). */
   if (category === "delivery" && !pushEnabled) {
     const isDriver = await driverRoleActive(ctx.env.DB, auth.identityId);
     if (isDriver) {
-      throw new HttpError(403, "forbidden", {
-        reason: "driver_delivery_push_required",
-        message: "إشعارات التوصيل أساسية لدور السائق — تبقى مفعّلة ولا تُطفأ.",
-      });
+      throw new HttpError(403, "driver_delivery_push_required");
     }
   }
   const now = nowMs();
-  await ctx.env.DB
-    .prepare(
-      "INSERT INTO notification_preference (identity_id, category, push_enabled, updated_at) VALUES (?, ?, ?, ?) " +
-        "ON CONFLICT (identity_id, category) DO UPDATE SET push_enabled = excluded.push_enabled, updated_at = excluded.updated_at",
-    )
+  await ctx.env.DB.prepare(
+    "INSERT INTO notification_preference (identity_id, category, push_enabled, updated_at) VALUES (?, ?, ?, ?) " +
+      "ON CONFLICT (identity_id, category) DO UPDATE SET push_enabled = excluded.push_enabled, updated_at = excluded.updated_at",
+  )
     .bind(auth.identityId, category, pushEnabled, now)
     .run();
   await audit(

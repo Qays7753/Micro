@@ -37,7 +37,11 @@ export function NotificationPreferencesSection() {
       setPreferences(
         (preferences ?? []).map(p => (p.category === "market" ? { ...p, pushEnabled: next } : p)),
       );
-      setNotice(next ? "إشعارات السوق إلى الهاتف مفعّلة." : "إطفاء السوق: لا يصل إشعار سوق إلى هاتفك، ويبقى ظاهراً في صندوق التنبيهات.");
+      setNotice(
+        next
+          ? "إشعارات السوق إلى الهاتف مفعّلة."
+          : "إطفاء السوق: لا يصل إشعار سوق إلى هاتفك، ويبقى ظاهراً في صندوق التنبيهات.",
+      );
     } catch (apiError) {
       const message =
         apiError instanceof Error && /driver_delivery_push_required|إشعارات التوصيل/.test(apiError.message)

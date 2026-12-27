@@ -24,11 +24,28 @@ interface PreferencesView {
   preferences: { category: string; pushEnabled: boolean }[];
 }
 
-const VAPID_ENV = {
-  PUSH_VAPID_PUBLIC_KEY: "BDd3L3-1Z2-fake-public-key-for-tests-only-xxxxxxxx",
-  PUSH_VAPID_PRIVATE_KEY: "a-fake-private-key-for-tests-only",
-  PUSH_VAPID_SUBJECT: "mailto:tests@example.test",
-};
+/** د5: زوج مفاتيح VAPID عشوائي في الذاكرة (نمط webPush.vapid نفسه) —
+ * الفحص المباشر لـattemptWebPush يحتاج بيئة صالحة، وإلا رجع
+ * skipped_not_configured قبل فحص التفضيل أصلاً. */
+async function ephemeralVapidEnv(): Promise<{
+  PUSH_VAPID_PUBLIC_KEY: string;
+  PUSH_VAPID_PRIVATE_KEY: string;
+  PUSH_VAPID_SUBJECT: string;
+}> {
+  const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+    "sign",
+    "verify",
+  ])) as CryptoKeyPair;
+  const jwk = (await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey;
+  const x = Buffer.from(jwk.x ?? "", "base64url");
+  const y = Buffer.from(jwk.y ?? "", "base64url");
+  const d = Buffer.from(jwk.d ?? "", "base64url");
+  return {
+    PUSH_VAPID_PUBLIC_KEY: Buffer.from(new Uint8Array([4, ...x, ...y])).toString("base64url"),
+    PUSH_VAPID_PRIVATE_KEY: Buffer.from(new Uint8Array(d)).toString("base64url"),
+    PUSH_VAPID_SUBJECT: "https://micro-prototype.pages.dev",
+  };
+}
 
 async function identityIdOf(email: string): Promise<string> {
   const db = await rawDb(worker);
@@ -43,9 +60,12 @@ describe("د5 — تفضيلات الإشعارات", () => {
   it("الأربعة تُخزَّن وبلا صف الكل مفعّل؛ الإطفاء يمنع الإرسال بلا قراءة اشتراكات وإعادة التشغيل تعيده", async () => {
     const owner = await signInAs(worker, { sub: "d5-a", email: "d5-a@example.test" });
     const identityId = await identityIdOf("d5-a@example.test");
+    const vapidEnv = await ephemeralVapidEnv();
 
     /* بلا صف: الأربعة مفعّلة. */
-    const initial = (await (await apiGet(worker, owner.cookieHeader, "/api/notification-preferences")).json()) as PreferencesView;
+    const initial = (await (
+      await apiGet(worker, owner.cookieHeader, "/api/notification-preferences")
+    ).json()) as PreferencesView;
     expect(initial.preferences).toHaveLength(4);
     expect(initial.preferences.every(p => p.pushEnabled)).toBe(true);
 
@@ -55,18 +75,20 @@ describe("د5 — تفضيلات الإشعارات", () => {
       pushEnabled: false,
     });
     expect(off.status).toBe(200);
-    const afterOff = (await (await apiGet(worker, owner.cookieHeader, "/api/notification-preferences")).json()) as PreferencesView;
+    const afterOff = (await (
+      await apiGet(worker, owner.cookieHeader, "/api/notification-preferences")
+    ).json()) as PreferencesView;
     expect(afterOff.preferences.find(p => p.category === "market")?.pushEnabled).toBe(false);
     expect(afterOff.preferences.find(p => p.category === "orders")?.pushEnabled).toBe(true);
 
     /* الفحص قبل قراءة الاشتراكات: النوع المطفأ يُتخطى فوراً (فحص
      * مباشر للدالة ببيئة VAPID صالحة). */
     const db = await rawDb(worker);
-    const skipped = await attemptWebPush(db, VAPID_ENV, identityId, undefined, {}, "market");
+    const skipped = await attemptWebPush(db, vapidEnv, identityId, undefined, {}, "market");
     expect(skipped.attempted).toBe(false);
     expect(skipped.status).toBe("skipped_preference");
     /* النوع المفعّل يجتاز الفحص (لا اشتراكات هنا — أقرب خطأ صادق). */
-    const allowed = await attemptWebPush(db, VAPID_ENV, identityId, undefined, {}, "orders");
+    const allowed = await attemptWebPush(db, vapidEnv, identityId, undefined, {}, "orders");
     expect(allowed.status).not.toBe("skipped_preference");
 
     /* إعادة التفعيل تعيد الإرسال. */
@@ -75,11 +97,11 @@ describe("د5 — تفضيلات الإشعارات", () => {
       pushEnabled: true,
     });
     expect(on.status).toBe(200);
-    const resumed = await attemptWebPush(db, VAPID_ENV, identityId, undefined, {}, "market");
+    const resumed = await attemptWebPush(db, vapidEnv, identityId, undefined, {}, "market");
     expect(resumed.status).not.toBe("skipped_preference");
 
     /* إشعار التجربة (بلا تصنيف) لا يمنعه تفضيل مهما خُزّن. */
-    const trial = await attemptWebPush(db, VAPID_ENV, identityId, undefined, {}, undefined);
+    const trial = await attemptWebPush(db, vapidEnv, identityId, undefined, {}, undefined);
     expect(trial.status).not.toBe("skipped_preference");
   });
 
@@ -124,7 +146,9 @@ describe("د5 — تفضيلات الإشعارات", () => {
       category: "market",
       pushEnabled: false,
     });
-    const deletion = await apiPost(worker, owner.cookieHeader, "/api/account/delete", { confirm: "حذف حسابي" });
+    const deletion = await apiPost(worker, owner.cookieHeader, "/api/account/delete", {
+      confirm: "حذف حسابي",
+    });
     expect(deletion.status).toBe(200);
     const db = await rawDb(worker);
     const rows = await db

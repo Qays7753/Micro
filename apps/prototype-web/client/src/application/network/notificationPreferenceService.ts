@@ -13,9 +13,7 @@ export interface NotificationPreference {
 }
 
 export async function fetchNotificationPreferences(): Promise<NotificationPreference[]> {
-  const body = await apiFetch<{ preferences: NotificationPreference[] }>(
-    "/api/notification-preferences",
-  );
+  const body = await apiFetch<{ preferences: NotificationPreference[] }>("/api/notification-preferences");
   return body.preferences;
 }
 
