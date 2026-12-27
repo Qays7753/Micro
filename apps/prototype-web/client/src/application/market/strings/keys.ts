@@ -19,7 +19,6 @@ const MK_STRING_KEYS_BASE = [
   // ─── الشاشات والعناوين (الجزء 6) ───
   "mk.s.market", // «السوق» — مربع M-01 وهو h1
   "mk.s.all_categories", // «كل الأقسام» — M-02 وبلاطة M-01 الأخيرة
-  "mk.s.vendor_listings", // «إعلانات {الاسم}» — سوق-30
   "mk.s.results", // «النتائج» — مربع M-04
   "mk.s.latest", // «أحدث الإعلانات»
   "mk.doc.market", // document.title: «السوق · Micro» [قرار 3]
@@ -325,10 +324,6 @@ const MK_STRING_KEYS_BASE = [
   "mk.d.supplier_aria",
   "mk.d.member_since",
   "mk.d.other_listings",
-  "mk.d.stats_days7", // «7 أيام» — سوق-33
-  "mk.d.stats_days30", // «30 يوماً» — سوق-33
-  "mk.d.stats_range", // «المدى» — سوق-33
-  "mk.d.option_min_order", // «أقل طلب {الكمية} · {التوفر}» — سوق-33
   "mk.d.options_title",
   "mk.d.option_min",
   "mk.d.show_all_options",

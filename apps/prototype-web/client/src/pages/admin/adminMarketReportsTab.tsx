@@ -171,8 +171,7 @@ function AdminReportDecision({ reportId, onDecided }: { reportId: number; onDeci
     <div className="admin-market-report" data-testid="admin-market-report-decision">
       <p className="admin-market-report__title">{t("mk.adm.report_subject")}</p>
       <p className="admin-market-report__listing">
-        {detail.listingTitle} · {detail.listingNo}{" "}
-        {/* سوق-23: رابط يفتح إعلان البلاغ. */}
+        {detail.listingTitle} · {detail.listingNo} {/* سوق-23: رابط يفتح إعلان البلاغ. */}
         <a
           className="admin-market-report__open-listing"
           href={`/market/listing/${encodeURIComponent(detail.listingId)}`}

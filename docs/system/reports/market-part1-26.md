@@ -47,7 +47,7 @@
 
 ## مراجعة PR #477 (26/12/2026)
 
-أُصلح على الفرع بعد المراجعة: M-48 (تعليق /* */ داخل قيمة CSP في `_headers` كان يدخل الترويسة ويعطّل connect-src — حُذف وبقي `img-src 'self' data: blob:`)، وM-15 (المورد المُزال يعود بموافقة جديدة: `needsTerms` صحيح أيضاً حين `removed_at` مضبوط، وفرع `verifiedReset` يمسح `removed_at`، وورقة S-03 تُعرض للمورد المُزال فتظهر خانة الموافقة — مع اختبارَي العامل واختبار DOM)، ودمج `origin/main` (تعارض `accountDelete.ts` حُل بنسخة main + حذف `mk_listing_view_identity` آخر `networkStatements` بـ`txDb`)، وDOC-052 صار `IN_REVIEW` مع توليد الملفات.
+أُصلح على الفرع بعد المراجعة: M-48 (تعليق /* */ داخل قيمة CSP في `_headers` كان يدخل الترويسة ويعطّل connect-src — حُذف وبقي `img-src 'self' data: blob:`)، وM-15 (المورد المُزال يعود بموافقة جديدة: `needsTerms` صحيح أيضاً حين `removed_at` مضبوط، وفرع `verifiedReset` يمسح `removed_at`، وورقة S-03 تُعرض للمورد المُزال فتظهر خانة الموافقة — مع اختبارَي العامل واختبار DOM)، ودمج `origin/main` (تعارض `accountDelete.ts` حُل بنسخة main + حذف `mk_listing_view_identity` آخر `networkStatements` بـ`txDb`)، وDOC-052 صار `IN_REVIEW` مع توليد الملفات. كما حُلّت فحوص ما بعد الدمج: تقسيم ملفات فوق شريط حراسة الحجم (ar.ts/keys.ts إلى wave7، وadmin-market-changes.css فصلاً، وmarketDetailBuild.ts فصل البناء عن القراءة، وmarketAdminDecisionNotify.ts فصل التنبيه والوسائط)، و9+1 مداخل سجل إرساء (ocRef=DOC-052)، وتسجيل +AdminListingChange على باب admin، وتثبيت «الوصف» في معجم التسميات، وإعادة إرساء أسطح الحزمة (bundle-surfaces) ببناء هوية 40-hex للبيئتين.
 
 ## سوق-34 — مؤجّل بسبب موثق
 

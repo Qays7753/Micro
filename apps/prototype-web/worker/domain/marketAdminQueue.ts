@@ -122,10 +122,10 @@ export async function adminListingsList(
       ? "l.status = 'pending' AND l.revision_status = 'none'"
       : tab === "revisions"
         ? "l.revision_status = 'pending'"
-        /* سوق-17 (أمر market-part1 + ملاحظة M-45): التبويب الثالث يضم
-         * الظاهر كله والموقوف إدارياً وموقوف المورد والمخفي — كان published
-         * وحده فيختفي الموقوف من شاشة الإدارة بلا زر. */
-        : "l.status IN ('published', 'needs_confirm', 'admin_suspended', 'paused', 'hidden')";
+        : /* سوق-17 (أمر market-part1 + ملاحظة M-45): التبويب الثالث يضم
+           * الظاهر كله والموقوف إدارياً وموقوف المورد والمخفي — كان published
+           * وحده فيختفي الموقوف من شاشة الإدارة بلا زر. */
+          "l.status IN ('published', 'needs_confirm', 'admin_suspended', 'paused', 'hidden')";
   /* سوق-18 (أمر market-part1): البحث بالتطبيع العربي نفسه (normalizeArabicText
    * + likePattern بESCAPE '\\') — كان toLowerCase وحده يفوّت «أكياس» أمام
    * title_norm المنقّح؛ ورقم الإعلان حين يكون النص كله أرقاماً، واسم

@@ -14,7 +14,8 @@
 
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
-import { buildDetail, loadListingRow } from "./marketDetail.ts";
+import { loadListingRow } from "./marketDetail.ts";
+import { buildDetail } from "./marketDetailBuild.ts";
 import { readMarketSettings } from "./marketSettings.ts";
 import { readVendorPhones } from "./marketVendorPhone.ts";
 import { CONTENT_COLUMNS, mergedContent, type ListingContentRow } from "./marketEditorContent.ts";
@@ -114,12 +115,7 @@ function revisionChanges(
     unitDisplay(content.unit, content.unit_other),
     changes,
   );
-  changeOf(
-    "min_qty",
-    quantityText(live.min_qty),
-    quantityText(textOf(content.min_qty)),
-    changes,
-  );
+  changeOf("min_qty", quantityText(live.min_qty), quantityText(textOf(content.min_qty)), changes);
   changeOf("contact_phone", textOf(live.contact_phone), textOf(content.contact_phone), changes);
   changeOf("whatsapp_phone", textOf(live.whatsapp_phone), textOf(content.whatsapp_phone), changes);
   if (liveGallery.join("\n") !== effectiveGallery.join("\n")) {
@@ -129,12 +125,7 @@ function revisionChanges(
     changeOf("tiers", String(liveChildren.tiers.length), String(children.tiers.length), changes);
   }
   if (JSON.stringify(liveChildren.options) !== JSON.stringify(children.options)) {
-    changeOf(
-      "options",
-      String(liveChildren.options.length),
-      String(children.options.length),
-      changes,
-    );
+    changeOf("options", String(liveChildren.options.length), String(children.options.length), changes);
   }
   if (JSON.stringify(liveChildren.propertyValueIds) !== JSON.stringify(children.propertyValueIds)) {
     changeOf(

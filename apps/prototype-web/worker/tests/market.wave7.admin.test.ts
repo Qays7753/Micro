@@ -374,9 +374,7 @@ describe("الموجة 7 — الخطوة 4: القرار الثلاثي", () =>
     expect(row!.title).toBe("مناديل محسّنة");
     expect(row!.contact_phone).toBe("790000999");
     const verified = await db
-      .prepare(
-        "SELECT verified_at FROM mk_vendor_phone WHERE vendor_id = 'vnd_w7' AND phone = '790000999'",
-      )
+      .prepare("SELECT verified_at FROM mk_vendor_phone WHERE vendor_id = 'vnd_w7' AND phone = '790000999'")
       .first<{ verified_at: number | null }>();
     expect(verified!.verified_at).not.toBeNull();
     /* تنظيف أثر البند حتى لا يكسر عدّادات الاختبارات اللاحقة في الملف
@@ -384,12 +382,8 @@ describe("الموجة 7 — الخطوة 4: القرار الثلاثي", () =>
      * التنبيهات أولاً ثم الإعلان (قيد mk_notification_listing_id_fkey). */
     await db.prepare("DELETE FROM mk_notification WHERE listing_id = 'lst_w13_rev_phone'").run();
     await db.prepare("DELETE FROM mk_listing WHERE id = 'lst_w13_rev_phone'").run();
-    await db
-      .prepare("DELETE FROM network_audit_event WHERE object_id = 'lst_w13_rev_phone'")
-      .run();
-    await db
-      .prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = 'vnd_w7' AND phone = '790000999'")
-      .run();
+    await db.prepare("DELETE FROM network_audit_event WHERE object_id = 'lst_w13_rev_phone'").run();
+    await db.prepare("DELETE FROM mk_vendor_phone WHERE vendor_id = 'vnd_w7' AND phone = '790000999'").run();
   });
 
   it("القبول من pending: published_at جديد والنص الحرفي والترقية بإشعارها عند الثالثة المقبولة", async () => {
@@ -643,24 +637,28 @@ describe("سوق-17 — الإيقاف يشمل كل الظاهر ورفعه ي�
             "contact_phone, whatsapp_mode, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
             "(?, 'vnd_w7', ?, ?, 1, ?, 'fixed', '6.000', 'kg', '790000222', 'same', ?, ?, ?, ?)",
         )
-        .bind(id, `إعلان ${status}`, `إعلان ${status}`, status, NOW - DAY, NOW - DAY, NOW - 3 * 3_600_000, NOW - 2 * DAY)
+        .bind(
+          id,
+          `إعلان ${status}`,
+          `إعلان ${status}`,
+          status,
+          NOW - DAY,
+          NOW - DAY,
+          NOW - 3 * 3_600_000,
+          NOW - 2 * DAY,
+        )
         .run();
     }
     /* القائمة الثالثة (منشورة) تضم محتاج التأكيد وموقوف المورد الآن (سوق-17). */
     const third = (await (
       await apiGet(worker, adminCookie, "/api/admin/market-v2/listings?tab=published")
     ).json()) as { items: { id: string }[] };
-    expect(third.items.map(item => item.id)).toEqual(
-      expect.arrayContaining(["lst_w17_nc", "lst_w17_pa"]),
-    );
+    expect(third.items.map(item => item.id)).toEqual(expect.arrayContaining(["lst_w17_nc", "lst_w17_pa"]));
 
     /* أوقف محتاج التأكيد: الحالة السابقة تُخزَّن (ترحيل 0042). */
-    const suspended = await apiPost(
-      worker,
-      adminCookie,
-      "/api/admin/market-v2/listings/lst_w17_nc/suspend",
-      { reason: "بلاغ مؤكد" },
-    );
+    const suspended = await apiPost(worker, adminCookie, "/api/admin/market-v2/listings/lst_w17_nc/suspend", {
+      reason: "بلاغ مؤكد",
+    });
     expect(suspended.status).toBe(200);
     let row = await listingRow(worker, "lst_w17_nc");
     expect(row!.status).toBe("admin_suspended");
@@ -686,12 +684,9 @@ describe("سوق-17 — الإيقاف يشمل كل الظاهر ورفعه ي�
     expect(row!.status_before_suspension).toBeNull();
 
     /* موقوف المورد كذلك: إيقاف ثم رفع يعيد paused. */
-    const second = await apiPost(
-      worker,
-      adminCookie,
-      "/api/admin/market-v2/listings/lst_w17_pa/suspend",
-      { reason: "سبب ثانٍ" },
-    );
+    const second = await apiPost(worker, adminCookie, "/api/admin/market-v2/listings/lst_w17_pa/suspend", {
+      reason: "سبب ثانٍ",
+    });
     expect(second.status).toBe(200);
     const undone = await apiPost(
       worker,
@@ -703,12 +698,8 @@ describe("سوق-17 — الإيقاف يشمل كل الظاهر ورفعه ي�
     expect((await listingRow(worker, "lst_w17_pa"))!.status).toBe("paused");
 
     /* تنظيف أثر البند (عدّادات الملف مطابقة عددية). */
-    await db
-      .prepare("DELETE FROM mk_notification WHERE listing_id IN ('lst_w17_nc', 'lst_w17_pa')")
-      .run();
-    await db
-      .prepare("DELETE FROM network_audit_event WHERE object_id IN ('lst_w17_nc', 'lst_w17_pa')")
-      .run();
+    await db.prepare("DELETE FROM mk_notification WHERE listing_id IN ('lst_w17_nc', 'lst_w17_pa')").run();
+    await db.prepare("DELETE FROM network_audit_event WHERE object_id IN ('lst_w17_nc', 'lst_w17_pa')").run();
     await db.prepare("DELETE FROM mk_listing WHERE id IN ('lst_w17_nc', 'lst_w17_pa')").run();
   });
 });
@@ -784,23 +775,18 @@ describe("سوق-21 — قرارات متزامنة ونضارة القرار", 
       await apiGet(worker, adminCookie, "/api/admin/market-v2/listings/lst_w21_fresh")
     ).json()) as { submittedAt: number };
     await db.prepare("UPDATE mk_listing SET updated_at = updated_at + 1 WHERE id = 'lst_w21_fresh'").run();
-    const stale = await apiPost(
-      worker,
-      adminCookie,
-      "/api/admin/market-v2/listings/lst_w21_fresh/decision",
-      { decision: "accept", updatedAt: detail.submittedAt },
-    );
+    const stale = await apiPost(worker, adminCookie, "/api/admin/market-v2/listings/lst_w21_fresh/decision", {
+      decision: "accept",
+      updatedAt: detail.submittedAt,
+    });
     expect(stale.status).toBe(409);
     expect(((await stale.json()) as { error: { details: { reason: string } } }).error.details.reason).toBe(
       "listing_changed",
     );
     expect((await listingRow(worker, "lst_w21_fresh"))!.status).toBe("pending");
-    const fresh = await apiPost(
-      worker,
-      adminCookie,
-      "/api/admin/market-v2/listings/lst_w21_fresh/decision",
-      { decision: "accept" },
-    );
+    const fresh = await apiPost(worker, adminCookie, "/api/admin/market-v2/listings/lst_w21_fresh/decision", {
+      decision: "accept",
+    });
     expect(fresh.status).toBe(200);
 
     /* تنظيف أثر البند (عدّادات الملف مطابقة عددية). */
@@ -833,11 +819,9 @@ describe("سوق-18 — بحث الإدارة يجد الكلمات العربي
       .bind(NOW - 2 * DAY, NOW - 2 * DAY, NOW - 3 * 3_600_000, NOW - 3 * DAY)
       .run();
     const listingNo = Number(
-      (
-        await db
-          .prepare("SELECT listing_no FROM mk_listing WHERE id = 'lst_w18_search'")
-          .first<{ listing_no: number }>()
-      )!.listing_no,
+      (await db
+        .prepare("SELECT listing_no FROM mk_listing WHERE id = 'lst_w18_search'")
+        .first<{ listing_no: number }>())!.listing_no,
     );
     const search = async (q: string): Promise<string[]> => {
       const response = await apiGet(

@@ -132,11 +132,7 @@ export function AdminMarketListingsTab() {
   const loadMore = useCallback(() => {
     if (morePhase === "loading") return;
     setMorePhase("loading");
-    fetchAdminListings(
-      subTab,
-      subTab === "published" ? committedQuery : null,
-      Math.floor(cards.length / 100),
-    )
+    fetchAdminListings(subTab, subTab === "published" ? committedQuery : null, Math.floor(cards.length / 100))
       .then(result => {
         setCards(current => {
           const seen = new Set(current.map(card => card.id));

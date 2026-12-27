@@ -237,7 +237,7 @@ export async function submitListingEditor(
       if (limit !== null) return { ok: false, reason: "limit" };
       return { ok: false, reason: "invalid_state" };
     }
-    } else if (isPublicStatus) {
+  } else if (isPublicStatus) {
     /* المنشور يبقى ظاهراً كما هو — نسخة معدلة قيد المراجعة (§17.4). */
     const updated = await db
       .prepare(

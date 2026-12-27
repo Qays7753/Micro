@@ -627,23 +627,21 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
       expect(screen.getByTestId("market-contact-whatsapp")).toBeTruthy();
     });
     let captured = "";
-    const openSpy = vi
-      .spyOn(window, "open")
-      .mockImplementation((url) => {
-        captured = String(url);
-        return {
-          closed: false,
-          location: {
-            set href(value: string) {
-              captured = String(value);
-            },
-            get href() {
-              return captured;
-            },
+    const openSpy = vi.spyOn(window, "open").mockImplementation(url => {
+      captured = String(url);
+      return {
+        closed: false,
+        location: {
+          set href(value: string) {
+            captured = String(value);
           },
-          close: () => {},
-        } as unknown as Window;
-      });
+          get href() {
+            return captured;
+          },
+        },
+        close: () => {},
+      } as unknown as Window;
+    });
     try {
       fireEvent.click(screen.getByTestId("market-contact-whatsapp"));
       await waitFor(() => {

@@ -89,10 +89,7 @@ export function useListingContactFlow(
       qty: number | null = null,
     ): Promise<{ phone: string; message?: string } | null> => {
       /* سوق-33: كمية الحاسبة تدخل الرسالة إن غيّرها المشتري (الخادم يدعمها). */
-      const result = await contactListingVendor(
-        listingId,
-        qty === null ? { channel } : { channel, qty },
-      );
+      const result = await contactListingVendor(listingId, qty === null ? { channel } : { channel, qty });
       /* سوق-27 (أمر market-part1): واتساب يفتح رقمه (whatsappPhone إن
        * وجد) لا رقم الاتصال دائماً. */
       const phone = channel === "whatsapp" ? (result.whatsappPhone ?? result.phone) : result.phone;

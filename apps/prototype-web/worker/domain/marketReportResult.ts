@@ -59,11 +59,11 @@ export async function notifyReportResult(
     /* سبق إبلاغ هذا البلاغ — لا تكرار (idempotent على المكالمتين). */
     return { notified: false };
   }
-    if (report.reporter_identity_id === null) {
-      /* سوق-20: بلاغ آلي بلا مبلّغ — لا تنبيه، وnotified_at يُضبط كالمعتاد. */
-      await db.prepare("UPDATE mk_report SET notified_at = ? WHERE id = ?").bind(now, input.reportId).run();
-      return { notified: false };
-    }
+  if (report.reporter_identity_id === null) {
+    /* سوق-20: بلاغ آلي بلا مبلّغ — لا تنبيه، وnotified_at يُضبط كالمعتاد. */
+    await db.prepare("UPDATE mk_report SET notified_at = ? WHERE id = ?").bind(now, input.reportId).run();
+    return { notified: false };
+  }
   const inserted = await insertMarketNotification(
     db,
     {

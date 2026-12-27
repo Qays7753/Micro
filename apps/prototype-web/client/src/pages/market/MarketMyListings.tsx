@@ -42,7 +42,12 @@ import {
   type VendorProfileViewDto,
 } from "@/application/market";
 import { ACTION_KEYS, type MyListingsAction } from "@/application/market";
-import { MyListingsError, MyListingsGuestGate, MyListingsStart, shareListingText} from "./marketMyListingsParts";
+import {
+  MyListingsError,
+  MyListingsGuestGate,
+  MyListingsStart,
+  shareListingText,
+} from "./marketMyListingsParts";
 import { Metrics30, TAB_ORDER, TabsRow, VendorRows, orderPriceText } from "./marketMyListingsParts";
 import { claimPageTitle, useWave6VendorSheets } from "./marketMyListingsWave6";
 import { EditorProfileSheet } from "./marketEditorProfile";

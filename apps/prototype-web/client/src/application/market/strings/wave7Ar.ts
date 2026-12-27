@@ -27,6 +27,13 @@ export const MK_WAVE7_STRINGS_AR = {
   "mk.adm.cat_stop": "أوقف",
   "mk.adm.cat_activate": "فعّل",
   "mk.adm.cat_in_use": "لا يوقف قسم عليه إعلانات ظاهرة ({N}).",
+  // ─── سوق-30/سوق-33 (أمر market-part1) — نقلت من ar.ts بمراجعة PR #477
+  // (حارس حجم الملفات) ───
+  "mk.s.vendor_listings": "إعلانات {الاسم}",
+  "mk.d.stats_days7": "7 أيام",
+  "mk.d.stats_days30": "30 يوماً",
+  "mk.d.stats_range": "المدى",
+  "mk.d.option_min_order": "أقل طلب {الكمية} · {التوفر}",
   "mk.adm.pay_label": "الدفع",
   "mk.adm.delivery_label": "التوصيل",
   "mk.adm.hours_label": "ساعات التواصل",

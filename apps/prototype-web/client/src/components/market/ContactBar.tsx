@@ -133,13 +133,13 @@ export function ContactBar({
   }
 
   /** سوق-33: صيغة عرض الرقم في المواصفة — «079 123 4567». */
-function formatDisplayPhone(phone: string): string {
-  const digits = phone.replace(/[^\d]/g, "");
-  if (digits.length !== 10 || !digits.startsWith("0")) return phone;
-  return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
-}
+  function formatDisplayPhone(phone: string): string {
+    const digits = phone.replace(/[^\d]/g, "");
+    if (digits.length !== 10 || !digits.startsWith("0")) return phone;
+    return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
+  }
 
-function copyNumber() {
+  function copyNumber() {
     if (revealedNumber === null) return;
     void navigator.clipboard?.writeText(revealedNumber);
     setCopied(true);

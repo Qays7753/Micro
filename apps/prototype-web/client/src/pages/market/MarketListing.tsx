@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
-import { unitFormsFor } from "@/application/market/marketUnits";
+import { unitFormsFor } from "@/application/market";
 import { ApiError } from "@/application/network";
 import { shareListingText } from "./marketMyListingsParts";
 import { t, tf } from "@/application/market/strings";
@@ -282,9 +282,7 @@ export default function MarketListing() {
   });
   /* سوق-33: جهاز بلا لمس لا يعرض زر الاتصال المباشر — الرقم نصاً. */
   const canCallDevice =
-    typeof window.matchMedia === "function"
-      ? window.matchMedia("(pointer: coarse)").matches
-      : true;
+    typeof window.matchMedia === "function" ? window.matchMedia("(pointer: coarse)").matches : true;
 
   return (
     <section className="market-listing" data-testid="market-listing">
@@ -333,7 +331,9 @@ export default function MarketListing() {
         <h2 className="market-detail__title">{d.title}</h2>
         <IdentityLine detail={d} now={Date.now()} />
         <FreshnessAlert detail={d} />
-        {isOwner ? <OwnerStats stats={owner.stats} status={owner.status} statusReason={owner.statusReason} /> : null}
+        {isOwner ? (
+          <OwnerStats stats={owner.stats} status={owner.status} statusReason={owner.statusReason} />
+        ) : null}
         <div className="market-detail__price">
           <PriceCard
             data={{
@@ -420,9 +420,7 @@ export default function MarketListing() {
             {
               ariaKey: tf("mk.d.kv_clock", { القيمة: hoursTextOf(d) }),
               icon: MARKET_ICONS.clock,
-              children: `${hoursTextOf(d)} · ${
-                d.availableNow ? t("mk.d.hours_now") : t("mk.d.hours_off")
-              }`,
+              children: `${hoursTextOf(d)} · ${d.availableNow ? t("mk.d.hours_now") : t("mk.d.hours_off")}`,
             },
           ]}
         />
@@ -434,15 +432,15 @@ export default function MarketListing() {
             memberSince={d.vendor.memberSince}
             otherPublishedCount={isOwner ? 0 : d.vendor.otherPublishedCount}
             onOpenOtherListings={
-            isOwner
-              ? undefined
-              : /* سوق-30: «إعلانات أخرى من المورد» شاشة النتائج نفسها
-                 * بفلتر المورد — كانت تفتح السوق كله (?vendor= بلا معنى). */
-                () =>
-                navigate(
-                  `/market/search?vendor=${d.vendor.id}&vendorName=${encodeURIComponent(d.vendor.displayName)}`,
-                )
-          }
+              isOwner
+                ? undefined
+                : /* سوق-30: «إعلانات أخرى من المورد» شاشة النتائج نفسها
+                   * بفلتر المورد — كانت تفتح السوق كله (?vendor= بلا معنى). */
+                  () =>
+                    navigate(
+                      `/market/search?vendor=${d.vendor.id}&vendorName=${encodeURIComponent(d.vendor.displayName)}`,
+                    )
+            }
           />
         </div>
         <OptionsSection detail={d} />

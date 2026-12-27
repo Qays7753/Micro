@@ -16,7 +16,6 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   // ─── الشاشات والعناوين (الجزء 6) ───
   "mk.s.market": "السوق",
   "mk.s.all_categories": "كل الأقسام",
-  "mk.s.vendor_listings": "إعلانات {الاسم}",
   "mk.s.results": "النتائج",
   "mk.s.latest": "أحدث الإعلانات",
   "mk.doc.market": "السوق · Micro",
@@ -321,11 +320,6 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.d.supplier_aria": "المورد: {الاسم}، {النوع}، عضو منذ {العضوية}",
   "mk.d.member_since": "عضو منذ {MM/YYYY}",
   "mk.d.other_listings": "إعلانات أخرى من {الاسم} ({N})",
-  // ─── سوق-33 (أمر market-part1) ───
-  "mk.d.stats_days7": "7 أيام",
-  "mk.d.stats_days30": "30 يوماً",
-  "mk.d.stats_range": "المدى",
-  "mk.d.option_min_order": "أقل طلب {الكمية} · {التوفر}",
   "mk.d.options_title": "الخيارات المتاحة ({N})",
   "mk.d.option_min": "أقل طلب {N} {الوحدة} · {التوفر}",
   "mk.d.show_all_options": "عرض كل الخيارات ({N})",

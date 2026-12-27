@@ -295,33 +295,6 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-
-/* تغييرات النسخة المعلّقة (سوق-12 — أمر market-part1): قائمة الفروق فوق
-   المعاينة — سطر لكل حقل «{الحقل}: {القديم} ← {الجديد}». */
-.admin-market-changes {
-  padding: var(--space-3);
-  border: 1px solid var(--vf-border);
-  border-radius: var(--radius-control);
-}
-
-.admin-market-changes__title {
-  margin: 0 0 var(--space-2);
-  font-weight: 700;
-}
-
-.admin-market-changes__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-market-changes__row {
-  overflow-wrap: anywhere;
-}
-
 /* بطاقة المورد — تظهر للإدارة وحدها (§17.3). */
 .admin-market-vendor {
   padding: var(--space-3);

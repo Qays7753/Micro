@@ -533,7 +533,7 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
           "published_at, last_confirmed_at, created_at, updated_at) VALUES " +
           "('lst_w15_rev', 'vnd_w5', 'إعلان سحب نسخته', 'إعلان سحب نسخته', 'fixed', '12.500', 'carton', 2, 1, " +
           "'available', 'new', 'deliver', '{cash,deferred}', 1, 101, '0770000000', 'none', " +
-          "'{\"always\":true,\"days\":null,\"from\":null,\"to\":null}', 'published', 'pending', ?, ?, ?, ?, ?)",
+          '\'{"always":true,"days":null,"from":null,"to":null}\', \'published\', \'pending\', ?, ?, ?, ?, ?)',
       )
       .bind(
         JSON.stringify({ title: "نسخة معلّقة تُسحب" }),

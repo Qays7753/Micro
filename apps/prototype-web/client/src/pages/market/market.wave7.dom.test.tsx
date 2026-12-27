@@ -750,7 +750,9 @@ describe("سوق-22 — معاينة الإدارة الكاملة بلا رمو
           deliveryMode: "deliver",
           deliverCities: [{ id: 1, name: "عمان" }],
           contactHours: { always: false, days: ["الأحد", "الإثنين"], from: "09:00", to: "17:00" },
-          options: [{ id: "o1", name: "كرتون مقوى", price: "2.000", minQty: "10", availability: "available" }],
+          options: [
+            { id: "o1", name: "كرتون مقوى", price: "2.000", minQty: "10", availability: "available" },
+          ],
           properties: [{ name: "المادة", value: "كرتون" }],
         }),
       }),

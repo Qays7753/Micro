@@ -11,7 +11,7 @@
  * كل النصوص من كتالوج mk.* القائم (لا نص جديد).
  */
 import { t, tf, type MkStringKey } from "@/application/market/strings";
-import { unitFormsFor } from "@/application/market/marketUnits";
+import { unitFormsFor } from "@/application/market";
 import type { ListingDetailDto } from "@/application/market";
 
 /** سوق-22 (أمر market-part1): تسميات التوفر من كتالوج mk.d.avail_* — لا
@@ -78,7 +78,9 @@ function PreviewPrice({ d }: { d: ListingDetailDto }) {
           {lowest.unitPrice}
         </bdi>
         <span className="admin-market-preview__price-currency">{t("mk.price.currency")}</span>
-        {d.priceNote !== null ? <span className="admin-market-preview__price-note">{d.priceNote}</span> : null}
+        {d.priceNote !== null ? (
+          <span className="admin-market-preview__price-note">{d.priceNote}</span>
+        ) : null}
       </p>
     );
   }
@@ -236,9 +238,7 @@ export function AdminMarketListingPreview({ d }: { d: ListingDetailDto }) {
       {availabilityLabel(d.availability) !== null ? (
         <p className="admin-market-preview__line">
           <span className="admin-market-preview__label">{t("mk.d.avail_label")}</span>
-          <span data-testid="admin-market-preview-availability">
-            {availabilityLabel(d.availability)}
-          </span>
+          <span data-testid="admin-market-preview-availability">{availabilityLabel(d.availability)}</span>
         </p>
       ) : null}
       {d.paymentMethods.length > 0 ? (

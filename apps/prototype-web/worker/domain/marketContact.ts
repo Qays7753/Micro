@@ -163,11 +163,7 @@ export async function contactVendor(
     .filter(entry => entry.verifiedAt !== null)
     .sort((a, b) => (b.verifiedAt ?? 0) - (a.verifiedAt ?? 0))
     .map(entry => entry.phone);
-  const { callDesc, whatsappDesc } = await verifiedChannelPhones(
-    db,
-    row.vendor_id,
-    new Set(verifiedDesc),
-  );
+  const { callDesc, whatsappDesc } = await verifiedChannelPhones(db, row.vendor_id, new Set(verifiedDesc));
   // الحد اليومي (§12.5): موردين مختلفين اليوم — المورد الحالي منهم؟
   const today = ammanDateString(now);
   const [distinctRow, sameVendorRow] = await Promise.all([

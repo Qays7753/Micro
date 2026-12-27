@@ -327,7 +327,10 @@ describe("سوق Micro v2 — الموجة 4: النشر", () => {
 
   it("سوق-14: الموثوق برقم جديد → pending، وبرقم متحقق → published (المواصفة 3.3)", async () => {
     const cover = await uploadImage(vendorCookie, new Uint8Array([9, 9, 9]));
-    async function submitWithPhone(title: string, phone: string): Promise<{ status: string; revisionStatus: string }> {
+    async function submitWithPhone(
+      title: string,
+      phone: string,
+    ): Promise<{ status: string; revisionStatus: string }> {
       const created = await apiPost(worker, vendorCookie, "/api/market/v2/vendor/listings", {});
       const { listing } = (await created.json()) as { listing: { id: string } };
       await apiPost(worker, vendorCookie, `/api/market/v2/vendor/listings/${listing.id}/media`, {

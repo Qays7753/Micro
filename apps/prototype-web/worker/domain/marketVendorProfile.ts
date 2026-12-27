@@ -260,9 +260,7 @@ export async function saveVendorProfile(
    * وعند العودة بعد إزالة الدور (M-15 — كان المورد المُزال يعود بلا
    * موافقة جديدة لأن إصداره ما زال الحالي). */
   const needsTerms =
-    existing === null ||
-    existing.termsVersion !== MARKET_TERMS_VERSION ||
-    existing.removedAt !== null;
+    existing === null || existing.termsVersion !== MARKET_TERMS_VERSION || existing.removedAt !== null;
   if (needsTerms && input.termsAccepted !== true) {
     errors.push({ field: "termsAccepted", code: "required" });
   }

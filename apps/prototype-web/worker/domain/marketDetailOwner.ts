@@ -16,13 +16,8 @@ import { ammanDateString, utcDatePlusDays } from "../clock.ts";
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import { EMPTY_FILTERS, browseListings, type BrowseListingCard } from "./marketQuery.ts";
-import {
-  buildDetail,
-  computeAvailableNow,
-  loadListingRow,
-  viewsInWindow,
-  type ListingDetailView,
-} from "./marketDetail.ts";
+import { loadListingRow, viewsInWindow } from "./marketDetail.ts";
+import { buildDetail, computeAvailableNow, type ListingDetailView } from "./marketDetailBuild.ts";
 
 /** إحصاءات نافذة واحدة (§15.2): مشاهدات واتصال وواتساب وحفظ — أرقام فقط. */
 export interface OwnerStatsWindow {

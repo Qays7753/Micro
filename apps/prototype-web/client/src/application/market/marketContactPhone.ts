@@ -23,11 +23,7 @@ export function readListingPhone(listingId: string): string | null {
   }
 }
 
-export function writeListingPhone(
-  listingId: string,
-  channel: "call" | "whatsapp",
-  phone: string,
-): void {
+export function writeListingPhone(listingId: string, channel: "call" | "whatsapp", phone: string): void {
   try {
     const raw = globalThis.localStorage?.getItem(STORAGE_KEY) ?? "{}";
     const parsed = JSON.parse(raw) as Record<string, string>;

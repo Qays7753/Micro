@@ -27,12 +27,9 @@ import { CONTENT_COLUMNS, mergedContent, type ListingContentRow } from "./market
 import { insertMarketNotification } from "./marketNotification.ts";
 import { recomputeTrust, trustPrecomputeOf, trustStatementsOf } from "./trustRules.ts";
 import type { MarketPushNotice } from "../application/market/noticePush.ts";
-import {
-  listingPhones,
-  registerVendorPhones,
-  unverifiedPhonesOf,
-} from "./marketVendorPhone.ts";
+import { listingPhones, registerVendorPhones, unverifiedPhonesOf } from "./marketVendorPhone.ts";
 import { parseJsonbValue, type ChildId } from "./marketEditorDraft.ts";
+import { effectiveMediaIdsOf, notifyModerationDecision } from "./marketAdminDecisionNotify.ts";
 
 /** قرار الإعلان الثلاثة (أمر الخطوة 1). */
 export type AdminListingDecision = "accept" | "needs_edit" | "reject";
@@ -69,57 +66,6 @@ async function loadDecisionRow(db: Db, listingId: string): Promise<ListingConten
     .first<ListingContentRow>();
   if (row === null) throw new HttpError(404, "not_found", { reason: "listing_not_found" });
   return row;
-}
-
-/** التنبيه الحرفي 9.1 — moderation_decision بمتغيرات العرض القانونية.
- * أمر ما قبل الإطلاق (امتداد SYS-02): onNotified عند الإدراج الفعلي فقط. */
-async function notifyModerationDecision(
-  db: Db,
-  vendorIdentityId: string,
-  decision: "published" | "needs_edit" | "rejected" | "suspended",
-  title: string,
-  listingId: string,
-  now: number,
-  onNotified?: (notice: MarketPushNotice) => void,
-  /* سوق-16 (أمر market-part1): قرار على نسخة فوق منشور — التنبيه يفتح
-   * «منشورة» عند الإعلان لا تبويب «تحتاج إجراء» الفارغ. */
-  extraParams: Record<string, unknown> = {},
-): Promise<boolean> {
-  const inserted = await insertMarketNotification(
-    db,
-    {
-      identityId: vendorIdentityId,
-      kind: "moderation_decision",
-      params: { decision, title, ...extraParams },
-      listingId,
-      dedupeKey: null,
-    },
-    now,
-  );
-  if (inserted && onNotified !== undefined) {
-    onNotified({
-      identityId: vendorIdentityId,
-      kind: "moderation_decision",
-      params: { decision, title, ...extraParams },
-      listingId,
-    });
-  }
-  return inserted;
-}
-
-/** الصور الفعّالة للنسخة المرسَلة (سوق-7 — المرحلة 1-ب): الدالة المشتركة
- * نفسها التي يراها المحرر ويحسبها الإرسال — المعلّقة تدخل والمحذوفة
- * تسقط بترتيب السحب (كانت تُبنى يدوياً هنا بلا removed_media_ids فتضيع
- * حذوفات المورد عند القبول). */
-async function effectiveMediaIdsOf(db: Db, listingId: string, row: ListingContentRow): Promise<string[]> {
-  const galleryRows = await db
-    .prepare("SELECT media_id FROM mk_listing_media WHERE listing_id = ? ORDER BY sort ASC")
-    .bind(listingId)
-    .all<{ media_id: string }>();
-  return effectiveGalleryIds(
-    galleryRows.results.map(media => media.media_id),
-    parseJsonbValue(row.revision_copy),
-  );
 }
 
 /** POST /listings/:id/decision — القرار (accept | needs_edit | reject). */

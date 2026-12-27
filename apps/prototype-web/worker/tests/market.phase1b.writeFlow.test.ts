@@ -266,14 +266,12 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
 describe("سوق-24 — تحديث الشروط يُطلب من المورد", () => {
   it("إصدار قديم: الإنشاء وإرسال الجديد 409 terms_outdated ثم الموافقة ثم 200؛ وتعديل المنشور وإيقافه لا يمنعان", async () => {
     const db = await rawDb(worker);
-    const vendorId = (
-      await db
-        .prepare(
-          "SELECT id FROM mk_vendor WHERE identity_id = " +
-            "(SELECT id FROM network_identity WHERE email = 'p1b-vendor@example.test')",
-        )
-        .first<{ id: string }>()
-    )!.id;
+    const vendorId = (await db
+      .prepare(
+        "SELECT id FROM mk_vendor WHERE identity_id = " +
+          "(SELECT id FROM network_identity WHERE email = 'p1b-vendor@example.test')",
+      )
+      .first<{ id: string }>())!.id;
     /* مورد وافق على إصدار قديم. */
     await db.prepare("UPDATE mk_vendor SET terms_version = '2020-01-01' WHERE id = ?").bind(vendorId).run();
     /* إنشاء إعلان جديد ← 409. */
@@ -329,7 +327,9 @@ describe("سوق-24 — تحديث الشروط يُطلب من المورد", (
     const createdBody = (await created.json()) as { listing: { id: string } };
     /* تنظيف أثر البند: أعد المنشور لحاله وامسح المسودات الجديدة. */
     await db
-      .prepare("UPDATE mk_listing SET status = 'published', revision_status = 'none', revision_copy = NULL WHERE id = ?")
+      .prepare(
+        "UPDATE mk_listing SET status = 'published', revision_status = 'none', revision_copy = NULL WHERE id = ?",
+      )
       .bind(publishedRow!.id)
       .run();
     await db

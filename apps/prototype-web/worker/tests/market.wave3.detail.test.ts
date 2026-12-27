@@ -650,12 +650,12 @@ describe("سوق-31 — الحد اليومي يمنع موردًا جديدًا
         )
         .run();
       await db.prepare("DELETE FROM mk_listing WHERE id IN ('lst_w31_a', 'lst_w31_b', 'lst_w31_c')").run();
-      await db
-        .prepare("DELETE FROM mk_vendor_phone WHERE vendor_id IN ('vnd_w31', 'vnd_w31b')")
-        .run();
+      await db.prepare("DELETE FROM mk_vendor_phone WHERE vendor_id IN ('vnd_w31', 'vnd_w31b')").run();
       await db.prepare("DELETE FROM mk_vendor WHERE id IN ('vnd_w31', 'vnd_w31b')").run();
       await db.prepare("DELETE FROM network_identity WHERE id IN ('idt_w31a', 'idt_w31b')").run();
-      await db.prepare("UPDATE mk_settings SET value = '3' WHERE key = 'market.contact_daily_distinct_vendors'").run();
+      await db
+        .prepare("UPDATE mk_settings SET value = '3' WHERE key = 'market.contact_daily_distinct_vendors'")
+        .run();
     }
   });
 });
@@ -665,11 +665,9 @@ describe("سوق-32 — المورد لا يتواصل مع إعلانه ولا 
     const db = await rawDb(worker);
     /* مورد مسجّل بإعلان منشور. */
     const vendorSession = await signInAs(worker, { sub: "w32-vendor", email: "w32-vendor@example.test" });
-    const vendorIdentity = (
-      await db
-        .prepare("SELECT id FROM network_identity WHERE email = 'w32-vendor@example.test'")
-        .first<{ id: string }>()
-    )!.id;
+    const vendorIdentity = (await db
+      .prepare("SELECT id FROM network_identity WHERE email = 'w32-vendor@example.test'")
+      .first<{ id: string }>())!.id;
     await db
       .prepare(
         "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, verified_status, trust_level, created_at, updated_at) VALUES " +
@@ -693,16 +691,26 @@ describe("سوق-32 — المورد لا يتواصل مع إعلانه ولا 
       .bind(["cash"])
       .run();
     /* التواصل والبلاغ و«هل وصلت» على إعلانه — 409 بلا تسجيل. */
-    const contact = await apiPost(worker, vendorSession.cookieHeader, "/api/market/v2/listing/lst_w32/contact", {
-      channel: "call",
-    });
+    const contact = await apiPost(
+      worker,
+      vendorSession.cookieHeader,
+      "/api/market/v2/listing/lst_w32/contact",
+      {
+        channel: "call",
+      },
+    );
     expect(contact.status).toBe(409);
     expect(((await contact.json()) as { error: { details: { reason: string } } }).error.details.reason).toBe(
       "own_listing",
     );
-    const report = await apiPost(worker, vendorSession.cookieHeader, "/api/market/v2/listing/lst_w32/report", {
-      reason: "spam",
-    });
+    const report = await apiPost(
+      worker,
+      vendorSession.cookieHeader,
+      "/api/market/v2/listing/lst_w32/report",
+      {
+        reason: "spam",
+      },
+    );
     expect(report.status).toBe(409);
     expect(((await report.json()) as { error: { details: { reason: string } } }).error.details.reason).toBe(
       "own_listing",
@@ -724,14 +732,23 @@ describe("سوق-32 — المورد لا يتواصل مع إعلانه ولا 
     expect(Number(reports!.n)).toBe(0);
     /* مشاهدات المورد نفسه لا تُحتسب: العدد يبقى ما كان. */
     const beforeViews = Number(
-      (await db.prepare("SELECT COALESCE(SUM(count), 0)::int AS n FROM mk_listing_view WHERE listing_id = 'lst_w32'").first<{ n: number }>())!.n,
+      (await db
+        .prepare("SELECT COALESCE(SUM(count), 0)::int AS n FROM mk_listing_view WHERE listing_id = 'lst_w32'")
+        .first<{ n: number }>())!.n,
     );
     for (let i = 0; i < 3; i += 1) {
-      const ownView = await apiPost(worker, vendorSession.cookieHeader, "/api/market/v2/listing/lst_w32/view", {});
+      const ownView = await apiPost(
+        worker,
+        vendorSession.cookieHeader,
+        "/api/market/v2/listing/lst_w32/view",
+        {},
+      );
       expect(ownView.status).toBe(200);
     }
     const afterOwnViews = Number(
-      (await db.prepare("SELECT COALESCE(SUM(count), 0)::int AS n FROM mk_listing_view WHERE listing_id = 'lst_w32'").first<{ n: number }>())!.n,
+      (await db
+        .prepare("SELECT COALESCE(SUM(count), 0)::int AS n FROM mk_listing_view WHERE listing_id = 'lst_w32'")
+        .first<{ n: number }>())!.n,
     );
     expect(afterOwnViews).toBe(beforeViews);
     /* ستة طلبات مشاهدة من الحساب نفسه (مشترٍ) تزيد العدد واحداً فقط. */
@@ -743,7 +760,9 @@ describe("سوق-32 — المورد لا يتواصل مع إعلانه ولا 
       lastViews = ((await view.json()) as { views: number }).views;
     }
     const shopperViews = Number(
-      (await db.prepare("SELECT COALESCE(SUM(count), 0)::int AS n FROM mk_listing_view WHERE listing_id = 'lst_w32'").first<{ n: number }>())!.n,
+      (await db
+        .prepare("SELECT COALESCE(SUM(count), 0)::int AS n FROM mk_listing_view WHERE listing_id = 'lst_w32'")
+        .first<{ n: number }>())!.n,
     );
     expect(shopperViews).toBe(beforeViews + 1);
     expect(lastViews).toBe(beforeViews + 1);

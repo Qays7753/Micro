@@ -12,7 +12,7 @@ import { useState } from "react";
 import { QuickUpdateSheet } from "./marketMyListingsQuick";
 import { categoryIconByName } from "@/components/market/marketIcons";
 import { t, tf } from "@/application/market/strings";
-import { unitFormsFor } from "@/application/market/marketUnits";
+import { unitFormsFor } from "@/application/market";
 import { statusKeyOf } from "@/application/market";
 import { formatRelativeTime } from "@/components/market/marketFormat";
 import type { BrowseListingCardDto, ListingDetailDto, OwnerListingDetailDto } from "@/application/market";
@@ -20,7 +20,9 @@ import type { BrowseListingCardDto, ListingDetailDto, OwnerListingDetailDto } fr
 /** سوق-33: نص الوحدة والتوفر لصف الخيار. */
 function unitTextOf(detail: { unitId: string | null; unitOther: string | null }): string {
   if (detail.unitId === "other") return detail.unitOther ?? "";
-  return unitFormsFor(detail.unitId ?? "", detail.unitOther)?.singular ?? detail.unitOther ?? detail.unitId ?? "";
+  return (
+    unitFormsFor(detail.unitId ?? "", detail.unitOther)?.singular ?? detail.unitOther ?? detail.unitId ?? ""
+  );
 }
 
 function availabilityText(value: string): string {
@@ -132,9 +134,7 @@ export function DescriptionSection({ detail }: { detail: ListingDetailDto }) {
   if (detail.description === null) return null;
   const text = detail.description;
   const estimatedLines = Math.max(
-    text
-      .split("\n")
-      .filter(line => line.trim() !== "").length,
+    text.split("\n").filter(line => line.trim() !== "").length,
     Math.ceil(text.length / 60),
   );
   const overflows = all === false && estimatedLines > 6;
@@ -264,8 +264,7 @@ export function OwnerStats({
         {tf("mk.d.stats_saves", { N: data.saves })}
       </p>
       <p className="market-owner-stats__split">
-        {tf("mk.d.stats_calls", { N: data.calls })} ·{" "}
-        {tf("mk.d.stats_whatsapp", { N: data.whatsapp })}
+        {tf("mk.d.stats_calls", { N: data.calls })} · {tf("mk.d.stats_whatsapp", { N: data.whatsapp })}
       </p>
       <p className="market-owner-stats__status">
         <span className="market-tag" data-testid="market-owner-stats-status">

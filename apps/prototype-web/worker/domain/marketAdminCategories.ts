@@ -383,10 +383,7 @@ export async function updateCategoryProperty(
           .run();
       } else {
         keptIds.push(match.id);
-        await tx
-          .prepare("UPDATE mk_property_value SET sort = ? WHERE id = ?")
-          .bind(nextSort, match.id)
-          .run();
+        await tx.prepare("UPDATE mk_property_value SET sort = ? WHERE id = ?").bind(nextSort, match.id).run();
       }
     }
     /* المحذوفة: عليها إعلانات ← 409 بعددها؛ وإلا تُحذف. */

@@ -187,7 +187,9 @@ describe("الموجة 7 — الخطوة 4: البلاغات", () => {
     /* سوق-23: الاسم لا البريد — ثبّت الاسم قبل الطلب. */
     await rawDb(worker).then(connection =>
       connection
-        .prepare("UPDATE network_identity SET display_name = 'مبلّغ تجربة سوق-23' WHERE email = 'w7t-user@example.test'")
+        .prepare(
+          "UPDATE network_identity SET display_name = 'مبلّغ تجربة سوق-23' WHERE email = 'w7t-user@example.test'",
+        )
         .run(),
     );
     const list = await apiGet(worker, adminCookie, "/api/admin/market-v2/reports");
@@ -622,12 +624,10 @@ describe("سوق-20 — البلاغ الآلي للرقم غير الصحيح",
     }
     /* ثلاثة حسابات مختلفة تجيب «رقم خاطئ» — البلاغ الآلي يفتح عند الثالثة. */
     for (const cookie of cookies.slice(0, 2)) {
-      const answer = await apiPost(
-        worker,
-        cookie,
-        "/api/market/v2/listing/lst_w20_auto/reachability",
-        { answer: "no", reason: "wrong_number" },
-      );
+      const answer = await apiPost(worker, cookie, "/api/market/v2/listing/lst_w20_auto/reachability", {
+        answer: "no",
+        reason: "wrong_number",
+      });
       expect(answer.status).toBe(201); /* 201: إدراج جديد. */
       /* لم تكتمل الثلاثة بعد — لا بلاغ. */
       const soFar = await db
@@ -673,9 +673,9 @@ describe("سوق-20 — البلاغ الآلي للرقم غير الصحيح",
     expect(Number(afterFourth!.n)).toBe(1);
 
     /* قائمة بلاغات الإدارة تعيده بلا مبلّغ (null). */
-    const list = (await (
-      await apiGet(worker, adminCookie, "/api/admin/market-v2/reports")
-    ).json()) as { items: { listingId: string; reporterIdentityId: string | null }[] };
+    const list = (await (await apiGet(worker, adminCookie, "/api/admin/market-v2/reports")).json()) as {
+      items: { listingId: string; reporterIdentityId: string | null }[];
+    };
     const mine = list.items.filter(item => item.listingId === "lst_w20_auto");
     expect(mine).toHaveLength(1);
     expect(mine[0]!.reporterIdentityId).toBeNull();
@@ -731,9 +731,7 @@ describe("سوق-19 — تعديل خصائص قسم", () => {
     expect(afterSave.results.map(entry => Number(entry.id)).sort((a, b) => a - b)).toEqual([911, 912]);
     /* الرابط باقٍ بالمعرّف نفسه. */
     const link = await db
-      .prepare(
-        "SELECT property_value_id FROM mk_listing_property_value WHERE listing_id = 'lst_w19_prop'",
-      )
+      .prepare("SELECT property_value_id FROM mk_listing_property_value WHERE listing_id = 'lst_w19_prop'")
       .all<{ property_value_id: number }>();
     expect(link.results.map(entry => Number(entry.property_value_id))).toEqual([911]);
 
@@ -787,11 +785,14 @@ describe("سوق-23 — إيقاف القسم وترقيم القائمة", () =
       isActive: false,
     });
     expect(refused.status).toBe(409);
-    expect(((await refused.json()) as { error: { details: { reason: string; count: number } } }).error.details)
-      .toMatchObject({ reason: "category_in_use", count: 1 });
+    expect(
+      ((await refused.json()) as { error: { details: { reason: string; count: number } } }).error.details,
+    ).toMatchObject({ reason: "category_in_use", count: 1 });
     /* قسم فارغ يتوقف بلا اعتراض. */
     await db
-      .prepare("INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, is_active, sort) VALUES (991, NULL, 'قسم فارغ سوق-23', NULL, NULL, 'product', true, 98)")
+      .prepare(
+        "INSERT INTO mk_category (id, parent_id, name_full, name_short, icon, kind, is_active, sort) VALUES (991, NULL, 'قسم فارغ سوق-23', NULL, NULL, 'product', true, 98)",
+      )
       .run();
     const stopped = await apiPatch(worker, adminCookie, "/api/admin/market-v2/categories/991", {
       isActive: false,

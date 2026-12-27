@@ -727,11 +727,9 @@ describe("M-15 — إزالة دور المورد لا تخلط بين المو�
   it("بعد الإزالة: المحفوظات وحالة السوق باقية، والحالة removed، والكتابات مرفوضة؛ والعودة بلا إعلانات قديمة", async () => {
     const vendor = await activeVendorWithListings("m15");
     const db = await rawDb(worker);
-    const identityId = (
-      await db
-        .prepare("SELECT id FROM network_identity WHERE email = 'rv-m15@example.test'")
-        .first<{ id: string }>()
-    )!.id;
+    const identityId = (await db
+      .prepare("SELECT id FROM network_identity WHERE email = 'rv-m15@example.test'")
+      .first<{ id: string }>())!.id;
     /* ما حفظه الشخص كمشترٍ وحالة سوقه — للشخص لا للمورد. */
     await db
       .prepare("INSERT INTO mk_saved (identity_id, listing_id, created_at) VALUES (?, ?, 1)")
@@ -820,7 +818,9 @@ describe("M-15 (مراجعة PR #477) — العودة تتطلب موافقة �
       vendorType: "shop",
     });
     expect(refused.status).toBe(400);
-    const refusedBody = (await refused.json()) as { error: { details: { errors: { field: string; code: string }[] } } };
+    const refusedBody = (await refused.json()) as {
+      error: { details: { errors: { field: string; code: string }[] } };
+    };
     expect(refusedBody.error.details.errors.some(e => e.field === "termsAccepted")).toBe(true);
     /* بموافقة — تنجح وتمسح removed_at. */
     const back = await apiPost(worker, vendor.cookie, "/api/market/v2/vendor/profile", {
@@ -839,7 +839,10 @@ describe("M-15 (مراجعة PR #477) — العودة تتطلب موافقة �
   it("عودة مورد موثّق غيّر اسمه تنجح: verifiedReset يمسح removed_at ويعيد التوثيق للمراجعة", async () => {
     const vendor = await activeVendorWithListings("m15r2");
     const db = await rawDb(worker);
-    await db.prepare("UPDATE mk_vendor SET verified_status = 'verified' WHERE id = ?").bind(vendor.vendorId).run();
+    await db
+      .prepare("UPDATE mk_vendor SET verified_status = 'verified' WHERE id = ?")
+      .bind(vendor.vendorId)
+      .run();
     const remove = await apiPost(worker, vendor.cookie, "/api/account/roles/supplier/remove", {});
     expect(remove.status).toBe(200);
     /* عودة بتغيير الاسم — فرع verifiedReset: موافقة إلزامية وremoved_at

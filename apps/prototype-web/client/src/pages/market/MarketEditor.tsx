@@ -117,8 +117,7 @@ export default function MarketEditor() {
       profile.vendor !== null &&
       /* M-15: المورد المُزال يعود بموافقة جديدة — ورقة S-03 تُعرض له
        * (الخانة داخلها دائماً) وإلا لم يرَ خانة الموافقة قط. */
-      (profile.vendor.termsVersion !== profile.terms.version ||
-        (profile.vendor.removedAt ?? null) !== null)
+      (profile.vendor.termsVersion !== profile.terms.version || (profile.vendor.removedAt ?? null) !== null)
     ) {
       setProfileSheet(true);
     } else if (profile.activeListings >= profile.activeListingsLimit) {
@@ -374,13 +373,11 @@ export default function MarketEditor() {
         </Notice>
       ) : null}
       {/* سوق-24: شريط تحديث الشروط بجانب ورقة الموافقة. */}
-      {profile !== null && !editMode && profile.vendor !== null &&
-        profile.vendor.termsVersion !== profile.terms.version ? (
-        <Notice
-          tone="info"
-          className="market-editor__terms-note"
-          data-testid="market-editor-terms-banner"
-        >
+      {profile !== null &&
+      !editMode &&
+      profile.vendor !== null &&
+      profile.vendor.termsVersion !== profile.terms.version ? (
+        <Notice tone="info" className="market-editor__terms-note" data-testid="market-editor-terms-banner">
           {t("mk.ed.terms_updated")}
         </Notice>
       ) : null}

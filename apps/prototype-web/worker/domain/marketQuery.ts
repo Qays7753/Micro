@@ -377,7 +377,7 @@ async function filterConditions(
   const conditions: string[] = [`l.status IN ('${PUBLIC_STATUSES}')`, "l.published_at IS NOT NULL"];
   /* سوق-30: يضيّق كل شيء (القائمة والعدد والأعداد الجانبية) لإعلانات
    * المورد وحده. */
-  if (filters.vendorId !== null) conditions.push("l.vendor_id = ?"), params.push(filters.vendorId);
+  if (filters.vendorId !== null) (conditions.push("l.vendor_id = ?"), params.push(filters.vendorId));
   const add = (sql: string, ...bind: unknown[]) => {
     conditions.push(sql);
     params.push(...bind);
