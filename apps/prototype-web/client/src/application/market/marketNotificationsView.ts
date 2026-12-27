@@ -102,6 +102,13 @@ export function marketNotificationTarget(
       const decision = typeof vars.decision === "string" ? vars.decision : "";
       if (decision === "published") return listingPath(listingId);
       if (decision === "suspended") return "/market/vendor?tab=paused";
+      /* سوق-16 (أمر market-part1): قرار على نسخة فوق منشور — «منشورة» عند
+       * الإعلان (كوجهة الخادم والدفع نفسها). */
+      if (vars.base === "published") {
+        return listingId === null
+          ? "/market/vendor?tab=published"
+          : `/market/vendor?tab=published&listing=${encodeURIComponent(listingId)}`;
+      }
       return "/market/vendor?tab=action";
     }
     case "listing_freshness_reminder": {

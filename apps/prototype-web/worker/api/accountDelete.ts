@@ -280,6 +280,9 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
           "DELETE FROM delivery_route_request WHERE project_id IN (SELECT id FROM network_project WHERE owner_identity_id = ?)",
         )
         .bind(identityId),
+      /* سوق-32 (أمر market-part1): مشاهدات المسجل اليومية تُمسح مع الحساب.
+       * آخر المصفوفة عمداً — الأعداد تُقرأ بترتيب المصفوفة (مراجعة PR #477). */
+      txDb.prepare("DELETE FROM mk_listing_view_identity WHERE identity_id = ?").bind(identityId),
     ];
     const networkResults: Array<{ meta?: { changes?: number } }> = [];
     for (const statement of networkStatements) {

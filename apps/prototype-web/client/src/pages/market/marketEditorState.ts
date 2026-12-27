@@ -41,6 +41,8 @@ export type SubmitOutcome =
   | { kind: "duplicate"; title: string; id: string }
   | { kind: "limit"; activeListings: number }
   | { kind: "unavailable" }
+  /** سوق-24 (أمر market-part1): إصدار شروط جديد بلا موافقة — افتح S-03. */
+  | { kind: "terms" }
   /* سوق-10: كل رد خادم آخر غير الشبكة — لم يعد صامتاً. */
   | { kind: "failed" }
   /* سوق-10: للقطع وحده — بلا اتصال أو فشل الشبكة نفسه. */
@@ -392,6 +394,8 @@ export function useMarketEditorState(listingId: string | null) {
         return { kind: "limit", activeListings: 0 };
       }
       if (error.status === 410) return { kind: "unavailable" };
+      /* سوق-24: الإصدار قديم — الإنشاء والإرسال يطلبان الموافقة أولاً. */
+      if (error.status === 409 && error.code === "terms_outdated") return { kind: "terms" };
       if (error.status === 400) return { kind: "validation", errors: error.errors };
       return { kind: "failed" };
     }

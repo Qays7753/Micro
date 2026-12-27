@@ -96,6 +96,8 @@ export interface BrowseListingsParams {
   myArea?: number | null;
   cursor?: string | null;
   limit?: number;
+  /** سوق-30: إعلانات مورد واحد — معرّف نصي (?vendorId=). */
+  vendorId?: string | null;
 }
 
 function appendList(
@@ -127,6 +129,8 @@ function listingsQuery(params: BrowseListingsParams): string {
   if (params.madeInJordan === true) search.set("madeInJordan", "1");
   if (params.q != null && params.q.trim() !== "") search.set("q", params.q.trim());
   if (params.sort != null && params.sort !== "newest") search.set("sort", params.sort);
+  /* سوق-30: إعلانات مورد واحد. */
+  if (params.vendorId != null) search.set("vendorId", String(params.vendorId));
   if (params.myCity != null) search.set("myCity", String(params.myCity));
   if (params.myArea != null) search.set("myArea", String(params.myArea));
   if (params.cursor != null && params.cursor !== "") search.set("cursor", params.cursor);

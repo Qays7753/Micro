@@ -1,7 +1,4 @@
 {
-  "version": 2,
-  "schema": "micro-file-size-ratchet-reanchors/2",
-  "comment": "R8-2: the single documented authorization path for baseline value increases. Each entry: id, date, path, from{nbLoc,band}, to{nbLoc,band}, reason, authorization{ownerReview, trigger, ocRef}. The drift audit chain-validates from == merge-base baseline value. Entries authorize growth UP TO to.nbLoc. F-028 (R10-B5, 2026-10-13) schema v2: authorization.ocRef is required and machine-resolved against the live Operations Control tree (items/ or workstreams/ with a matching id and a status that is not SUPERSEDED); the ownerReview prose remains the human-auditable detail. The 67 v1 entries were backfilled with their governing record ARCH-007 (every wave in this ledger — R8, R9, R10-B — executed under that item's owner-authorized program); no prose was altered.",
   "entries": [
     {
       "id": "R8-3-RULE-R7",
@@ -21653,6 +21650,196 @@
       }
     },
     {
+      "id": "MARKET-PART1-R477-1",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/application/market/marketFilters.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 427,
+        "band": "WATCH"
+      },
+      "reason": "سوق-30: vendorId في AppliedMarketFilters وقراءته من الرابط (?vendor=) وكتابته",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: نمو حل البند نفسه مرفوع بإرساء موثق ومذكور في التقرير docs/system/reports/market-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R477-2",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/pages/market/MarketEditor.tsx",
+      "from": {
+        "nbLoc": 448,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "reason": "سوق-24: ورقة S-03 عند إصدار شروط قديم وشريط تحديث الشروط، وسوق-33: كمية الحاسبة",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: نمو حل البند نفسه مرفوع بإرساء موثق ومذكور في التقرير docs/system/reports/market-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R477-3",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/pages/market/MarketListing.tsx",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 541,
+        "band": "WATCH"
+      },
+      "reason": "سوق-28: صفوف معلومات التعامل كاملة، وسوق-29: نص المشاركة، وسوق-33: عشر فقرات المواصفة، وسوق-35: حالة خطأ بإعادة المحاولة",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: نمو حل البند نفسه مرفوع بإرساء موثق ومذكور في التقرير docs/system/reports/market-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R477-4",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx",
+      "from": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 438,
+        "band": "WATCH"
+      },
+      "reason": "سوق-29: الدالة المشتركة للمشاركة shareListingText",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: نمو حل البند نفسه مرفوع بإرساء موثق ومذكور في التقرير docs/system/reports/market-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R477-5",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/client/src/pages/market/marketEditorState.ts",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 406,
+        "band": "WATCH"
+      },
+      "reason": "سوق-24: نتيجة terms عند 409 terms_outdated تفتح ورقة الموافقة",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: نمو حل البند نفسه مرفوع بإرساء موثق ومذكور في التقرير docs/system/reports/market-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R477-6",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/worker/api/adminSearch.ts",
+      "from": {
+        "nbLoc": 550,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 605,
+        "band": "WATCH"
+      },
+      "reason": "M-15: حالة removed في اشتقاقَي حالة المورد بالبحث الإداري",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: نمو حل البند نفسه مرفوع بإرساء موثق ومذكور في التقرير docs/system/reports/market-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R477-7",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/worker/domain/marketEditorDraft.ts",
+      "from": {
+        "nbLoc": 504,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 543,
+        "band": "WATCH"
+      },
+      "reason": "سوق-11: تحقق الأرقام، وسوق-24: رفض الإرسال بإصدار شروط قديم",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: نمو حل البند نفسه مرفوع بإرساء موثق ومذكور في التقرير docs/system/reports/market-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R477-8",
+      "date": "2026-12-26",
+      "path": "apps/prototype-web/worker/domain/marketQuery.ts",
+      "from": {
+        "nbLoc": 639,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 643,
+        "band": "WATCH"
+      },
+      "reason": "سوق-30: فلتر vendorId يضيّق القائمة والعدد والأعداد الجانبية",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: نمو حل البند نفسه مرفوع بإرساء موثق ومذكور في التقرير docs/system/reports/market-part1-26.md",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R477-9",
+      "date": "2026-12-26",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 617,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 775,
+        "band": "WATCH"
+      },
+      "reason": "دمج origin/main (PR #476 وسّع تسجيلات الأبواب 617→774) + سوق-12: تسجيل +AdminListingChange على باب admin — النمو كله تسجيلات موثقة في نفس الملف",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: تسجيلات أبواب موثقة",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R477-10",
+      "date": "2026-12-27",
+      "path": "scripts/security/braces-elimination/fixtures/stylelint-runs.json",
+      "from": {
+        "nbLoc": 1307,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1491,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "إدخال styles/admin-market-changes.css في الأساس المجمّد (28 ملفاً) بإعادة أسر الشريحة الخام — فصل الملف بمراجعة PR #477 لأمر حارس حجم الملفات (سوق-12)",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: تحديث أساس موثق بنفس-الـPR",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
+      }
+    },
+    {
       "id": "phase2c-grow-navigation",
       "date": "2026-12-27",
       "path": "apps/prototype-web/client/src/app/navigation.ts",
@@ -21859,6 +22046,25 @@
         "ownerReview": "أمر المالك 26/12/2026 (المرحلة 2-ج و2-د — نماذج التعديل) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase2-c-edit-forms-26.md",
         "trigger": "أمر المالك 26/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
         "ocRef": "DOC-051"
+      }
+    },
+    {
+      "id": "MARKET-PART1-R478-MERGE-1",
+      "date": "2026-12-27",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 787,
+        "band": "WATCH"
+      },
+      "reason": "بعد دمج PR #478 (أبوابه الجديدة رفعت الأساس إلى 786): سطر واحد — تسجيل +AdminListingChange على باب admin (سوق-12 — قائمة فروق النسخة المعلّقة)",
+      "authorization": {
+        "ownerReview": "أمر المالك 26/12/2026 (السوق market-part1) ومراجعة PR #477: تسجيل باب موثق بنفس-الـPR",
+        "trigger": "أمر المالك 26/12/2026 — مراجعة PR #477",
+        "ocRef": "DOC-052"
       }
     },
     {
@@ -22295,6 +22501,25 @@
       "authorization": {
         "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
         "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-merge-main-477-door-baseline",
+      "date": "2026-12-27",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 788,
+        "band": "WATCH"
+      },
+      "reason": "دمج origin/main (PR #477 السوق) في fix/phase3-finance: أساس أبواب الحزمة يحمل سطرَي الطرفين معاً — باب admin لسوق-32 من main (+AdminListingChange عند 786→787 بإرساء MARKET-PART1-R478-MERGE-1) وباب عرض مانج figureText من د6 (+سطر واحد عند 786→787 بإرساء phase3finance-d6-door-baseline-figuretext)؛ الاتحاد يجمعهما فيرفع الأساس إلى 788 (نمط اتحاد مداخل الطرفين في الدمج)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) — دمج origin/main قبل فتح الـPR بقاعدة الأمر: عند التعارض أبقِ عمل الطرفين",
+        "trigger": "أمر المالك 27/12/2026 — قواعد الرفع والدمج قبل فتح الـPR",
         "ocRef": "DOC-055"
       }
     }

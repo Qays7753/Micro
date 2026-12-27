@@ -24,12 +24,9 @@
     "docs/manage-v2/micro-manage-spec-final.md",
     "docs/system/reports/phase3-finance-27.md",
     "docs/operations/control/items/DOC-055.json",
-    "docs/operations/control/workstreams/WS-255.json",
-    "docs/operations/control/generated/"
+    "docs/operations/control/workstreams/WS-255.json"
   ],
   "contracts": [
-    "AGENTS.md",
-    "docs/operations/current-state.md",
     "docs/contracts/05-financial-p0-policies.md",
     "docs/manage-v2/micro-manage-spec-final.md",
     "docs/manage-v2/micro-manage-ux-final.md"
@@ -44,7 +41,8 @@
     "ملفات الوكيل: المالية (src/domain/manage وpages/manage وworker/application/manage وclient/src/application/manage) والأدوات الحاسبة ومدخلاتها. ليست له: السوق (market*) والتوصيل (delivery) إلا سعر السائق في ق6 ومبالغ العرض في د6، والراوتر وصفحة الحساب وهوية المشروع (وكيل آخر على fix/phase3-general).",
     "ترحيل واحد فقط رقمه 0050 لبند ق2 (عمود title TEXT قابل للفراغ في sale). الأرقام 0042–0049 محجوزة لوكيلين آخرين والفجوة مقصودة. لا تطبيق أي ترحيل على الإنتاج — التطبيق يدوي قبل الدمج.",
     "الأرقام الجديدة (ق5 ور3–ر8) في الخادم والأنواع فقط، لا بطاقات — شاشتها من مكتبة الواجهة.",
-    "No merge, no production migration, no reset --hard / checkout . / clean. Push at most every 15 minutes; commit per item."
+    "No merge, no production migration, no reset --hard / checkout . / clean. Push at most every 15 minutes; commit per item.",
+    "تضييق مؤرخ (27/12/2026 — قبل فتح الـPR): حُذفت من المطالبة المسارات العامة الثلاثة (docs/operations/control/generated/ وAGENTS.md وdocs/operations/current-state.md) لفك التداخل الميكانيكي مع المطالبة النشطة المعلّقة WS-254 (IN_REVIEW منذ 23/11 وعملها على main منذ قبله) — الفرع نفسه لم يعدّل AGENTS.md ولا current-state.md إطلاقاً، وملفات generated/ مخرجات مولّد ميكانيكية تُعاد عند الدمج بقاعدة الأمر لا مجال عمل حصري. مجالات العمل الحقيقية (المالية والأدوات ووثائقها) كما هي بلا نقصان."
   ],
   "evidence": [
     "docs/system/orders/phase3-finance-2026-12-27.md",

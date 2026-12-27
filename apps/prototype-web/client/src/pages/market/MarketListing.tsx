@@ -25,6 +25,9 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { unitFormsFor } from "@/application/market";
+import { ApiError } from "@/application/network";
+import { shareListingText } from "./marketMyListingsParts";
 import { t, tf } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { ConnectionFailedState } from "@/components/network/ConnectionFailedState";
@@ -81,7 +84,42 @@ function isOwnerPreview(search: string): boolean {
 type DetailState =
   | { kind: "loading" }
   | { kind: "ready"; detail: ListingDetailDto; owner: OwnerListingDetailDto | null }
-  | { kind: "gone" };
+  | { kind: "gone" }
+  /* سوق-35 (أمر market-part1): غير 404/410 حالة خطأ — «تعذّر تحميل السوق.»
+   * مع «أعد المحاولة» (كان كل خطأ يصير «لم يعد متاحاً»). */
+  | { kind: "error" };
+
+/** سوق-28: نص الوحدة بصيغتها المفردة العربية، ومدن التوصيل و«يخدم في»،
+ * وساعات التواصل نصاً — كلها من رد الخادم نفسه. */
+function unitTextOf(d: { unitId: string | null; unitOther: string | null }): string {
+  if (d.unitId === "other") return d.unitOther ?? "";
+  return unitFormsFor(d.unitId ?? "", d.unitOther)?.singular ?? d.unitOther ?? d.unitId ?? "";
+}
+
+function paymentTextOf(d: { paymentMethods: string[] }): string {
+  return d.paymentMethods
+    .map(method => t(method === "cash" ? "mk.f.pay.cash" : "mk.f.pay.deferred"))
+    .join("، ");
+}
+
+function deliverCitiesOf(d: { deliverCities: { id: number; name: string }[] }): string {
+  const names = d.deliverCities.map(city => city.name).join("، ");
+  return names === "" ? t("mk.d.pickup_only") : `${t("mk.f.name.deliver")} ${names}`;
+}
+
+function servesCitiesOf(d: { servesCities: { id: number; name: string }[] }): string {
+  const names = d.servesCities.map(city => city.name).join("، ");
+  return names === "" ? t("mk.d.serves_all_cities") : tf("mk.d.serves_in", { المدن: names });
+}
+
+function hoursTextOf(d: {
+  contactHours: { always: boolean; days: string[] | null; from: string | null; to: string | null };
+}): string {
+  if (d.contactHours.always) return t("mk.d.hours_any");
+  const days = (d.contactHours.days ?? []).join("، ");
+  if (d.contactHours.from === null || d.contactHours.to === null) return days;
+  return `${days} ${d.contactHours.from}–${d.contactHours.to}`;
+}
 
 export default function MarketListing() {
   const { id = "" } = useParams<{ id: string }>();
@@ -98,6 +136,8 @@ export default function MarketListing() {
   const [reported, setReported] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  /* سوق-33: كمية الحاسبة إن غيّرها المشتري — تدخل رسالة التواصل. */
+  const [contactQty, setContactQty] = useState<number | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [login, setLogin] = useState<LoginSheetAction | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -144,8 +184,16 @@ export default function MarketListing() {
       .then(result => {
         if (alive) setState({ kind: "ready", ...result });
       })
-      .catch(() => {
-        if (alive) setState({ kind: "gone" });
+      .catch(cause => {
+        /* سوق-35: 404/410 وحدهما «لم يعد متاحاً» — 500 والانقطاع
+         * حالة خطأ بإعادة المحاولة لا إعلان محذوف. */
+        if (alive) {
+          setState(
+            cause instanceof ApiError && (cause.status === 404 || cause.status === 410)
+              ? { kind: "gone" }
+              : { kind: "error" },
+          );
+        }
       });
     fetchSimilarListings(id)
       .then(body => {
@@ -182,6 +230,19 @@ export default function MarketListing() {
     return <ConnectionFailedState onRetry={() => void refresh()} />;
   }
 
+  if (state.kind === "error") {
+    return (
+      <section className="market-listing" data-testid="market-listing-error">
+        <h1 className="market-screen-title">{t("mk.d.ctx_title")}</h1>
+        <EmptyState
+          title={t("mk.load.error_title")}
+          action={<Button onClick={() => void refresh()}>{t("mk.load.retry")}</Button>}
+        />
+        <p className="market-detail__text-hint">{t("mk.load.error_hint")}</p>
+      </section>
+    );
+  }
+
   if (state.kind === "loading") {
     return (
       <section className="market-listing" data-testid="market-listing-loading">
@@ -207,20 +268,41 @@ export default function MarketListing() {
   const d = state.detail;
   const owner = state.owner;
   const isOwner = owner !== null;
-  const shareText = `${d.title}، ${d.priceMode === "contact" ? t("mk.price.on_contact") : `${d.price ?? ""} ${t("mk.price.currency")}`}، على سوق Micro: ${location}`;
+  /* سوق-29 (أمر market-part1): الرابط المطلق يفتح الإعلان من خارج التطبيق،
+   * والنص بصيغة المواصفة 10.2 والسعر بصيغة البطاقة 3.4 — الدالة نفسها في
+   * إعلاناتي (كان المسار نسبياً والسعر خاماً). */
+  const shareText = shareListingText({
+    id: d.id,
+    title: d.title,
+    priceMode: d.priceMode,
+    price: d.price,
+    tiers: d.tiers,
+    unitId: d.unitId,
+    unitOther: d.unitOther,
+  });
+  /* سوق-33: جهاز بلا لمس لا يعرض زر الاتصال المباشر — الرقم نصاً. */
+  const canCallDevice =
+    typeof window.matchMedia === "function" ? window.matchMedia("(pointer: coarse)").matches : true;
+
   return (
     <section className="market-listing" data-testid="market-listing">
       <div className="market-detail-head">
-        <Button onClick={() => history.back()} aria-label={t("mk.nav.back")} data-testid="market-detail-back">
+        {/* سوق-33: رابط مشارَك بلا تاريخ — «رجوع» يفتح /market لا يخرج من التطبيق. */}
+        <Button
+          onClick={() => (window.history.length <= 1 ? navigate("/market") : history.back())}
+          aria-label={t("mk.nav.back")}
+          data-testid="market-detail-back"
+        >
           <MARKET_ICONS.chevron size={20} strokeWidth={1.5} aria-hidden="true" />
         </Button>
         <h1 className="market-detail-head__title">{t("mk.d.ctx_title")}</h1>
+        {/* سوق-33: القائمة «⋯» أول الرأس (شارك وأبلغ داخلها) لا أيقونة مشاركة. */}
         <Button
           onClick={() => setMoreOpen(true)}
           aria-label={t("mk.d.more")}
           data-testid="market-detail-more"
         >
-          <MARKET_ICONS.share size={20} strokeWidth={1.5} aria-hidden="true" />
+          <MARKET_ICONS.moreHorizontal size={20} strokeWidth={1.5} aria-hidden="true" />
         </Button>
       </div>
 
@@ -249,7 +331,9 @@ export default function MarketListing() {
         <h2 className="market-detail__title">{d.title}</h2>
         <IdentityLine detail={d} now={Date.now()} />
         <FreshnessAlert detail={d} />
-        {isOwner ? <OwnerStats stats={owner.stats} /> : null}
+        {isOwner ? (
+          <OwnerStats stats={owner.stats} status={owner.status} statusReason={owner.statusReason} />
+        ) : null}
         <div className="market-detail__price">
           <PriceCard
             data={{
@@ -263,8 +347,13 @@ export default function MarketListing() {
               multiplier: d.multiplier,
               kind: "product",
             }}
+            /* سوق-33: كمية الحاسبة إن غيّرها المشتري تدخل رسالة التواصل. */
+            onQuantityChange={setContactQty}
           />
         </div>
+        {/* سوق-28 (أمر market-part1): جدول شاشة المواصفة M-09 البند 7 كاملاً —
+         * المكان وأقل طلب والمضاعف والتوفر والتوصيل أو «يخدم في» والدفع
+         * والساعات بحالتها (متاح الآن/خارج ساعات التواصل). */}
         <KeyValueList
           variant="icon"
           items={[
@@ -273,6 +362,21 @@ export default function MarketListing() {
               icon: MARKET_ICONS.mapPin,
               children: d.areaName === null ? d.cityName : `${d.areaName}، ${d.cityName}`,
             },
+            ...(d.minQty !== null && (d.unitId !== null || d.unitOther !== null)
+              ? [
+                  {
+                    ariaKey: tf("mk.d.kv_min_order", {
+                      القيمة: `${d.minQty} ${unitTextOf(d)}`,
+                    }),
+                    icon: MARKET_ICONS.minOrder,
+                    children:
+                      `${d.minQty} ${unitTextOf(d)}` +
+                      (d.multiplier !== null && d.multiplier !== "1"
+                        ? ` · ${tf("mk.d.multiplier_note", { N: d.multiplier })}`
+                        : ""),
+                  },
+                ]
+              : []),
             {
               ariaKey: t("mk.d.avail_label"),
               icon: MARKET_ICONS.availability,
@@ -285,6 +389,39 @@ export default function MarketListing() {
                       ? t("mk.d.avail_out")
                       : t("mk.d.avail_available"),
             },
+            ...(d.deliveryMode !== null
+              ? [
+                  {
+                    ariaKey:
+                      d.deliveryMode === "deliver_services"
+                        ? tf("mk.d.kv_service", { القيمة: servesCitiesOf(d) })
+                        : tf("mk.d.kv_delivery", { القيمة: "" }).replace(/[:\s]+$/, ""),
+                    icon: MARKET_ICONS.serviceArea,
+                    children:
+                      d.deliveryMode === "pickup"
+                        ? t("mk.d.pickup_only")
+                        : d.deliveryMode === "deliver_services"
+                          ? servesCitiesOf(d)
+                          : deliverCitiesOf(d),
+                  },
+                ]
+              : []),
+            ...(d.paymentMethods.length > 0
+              ? [
+                  {
+                    ariaKey: tf("mk.d.kv_payment", {
+                      القيمة: paymentTextOf(d),
+                    }),
+                    icon: MARKET_ICONS.payment,
+                    children: paymentTextOf(d),
+                  },
+                ]
+              : []),
+            {
+              ariaKey: tf("mk.d.kv_clock", { القيمة: hoursTextOf(d) }),
+              icon: MARKET_ICONS.clock,
+              children: `${hoursTextOf(d)} · ${d.availableNow ? t("mk.d.hours_now") : t("mk.d.hours_off")}`,
+            },
           ]}
         />
         <div className="market-detail__supplier">
@@ -294,7 +431,16 @@ export default function MarketListing() {
             vendorType={d.vendor.vendorType}
             memberSince={d.vendor.memberSince}
             otherPublishedCount={isOwner ? 0 : d.vendor.otherPublishedCount}
-            onOpenOtherListings={isOwner ? undefined : () => navigate(`/market?vendor=${d.vendor.id}`)}
+            onOpenOtherListings={
+              isOwner
+                ? undefined
+                : /* سوق-30: «إعلانات أخرى من المورد» شاشة النتائج نفسها
+                   * بفلتر المورد — كانت تفتح السوق كله (?vendor= بلا معنى). */
+                  () =>
+                    navigate(
+                      `/market/search?vendor=${d.vendor.id}&vendorName=${encodeURIComponent(d.vendor.displayName)}`,
+                    )
+            }
           />
         </div>
         <OptionsSection detail={d} />
@@ -324,7 +470,9 @@ export default function MarketListing() {
           placement="sticky"
           channels={d.hasWhatsapp ? ["call", "whatsapp"] : ["call"]}
           primaryChannel={d.preferredChannel}
-          canCall
+          canCall={canCallDevice}
+          offHours={d.availableNow === false}
+          contactQty={contactQty}
           label={d.vendor.displayName}
           message=""
           /* الرقم المحفوظ أو المُعاد آخراً (المفتاح يُعيد تركيب الشريط عند

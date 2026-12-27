@@ -12,8 +12,26 @@ import { useState } from "react";
 import { QuickUpdateSheet } from "./marketMyListingsQuick";
 import { categoryIconByName } from "@/components/market/marketIcons";
 import { t, tf } from "@/application/market/strings";
+import { unitFormsFor } from "@/application/market";
+import { statusKeyOf } from "@/application/market";
 import { formatRelativeTime } from "@/components/market/marketFormat";
 import type { BrowseListingCardDto, ListingDetailDto, OwnerListingDetailDto } from "@/application/market";
+
+/** سوق-33: نص الوحدة والتوفر لصف الخيار. */
+function unitTextOf(detail: { unitId: string | null; unitOther: string | null }): string {
+  if (detail.unitId === "other") return detail.unitOther ?? "";
+  return (
+    unitFormsFor(detail.unitId ?? "", detail.unitOther)?.singular ?? detail.unitOther ?? detail.unitId ?? ""
+  );
+}
+
+function availabilityText(value: string): string {
+  if (value === "available") return t("mk.d.avail_available");
+  if (value === "on_order") return t("mk.d.avail_on_order");
+  if (value === "out_of_stock") return t("mk.d.avail_out");
+  if (value === "busy") return t("mk.d.avail_busy");
+  return value;
+}
 
 /** الوسوم: القسم الفرعي (بأيقونة القسم الرئيسي 14)، و«جديد/مستعمل»، و«صنع في الأردن». */
 export function TagsRow({ detail }: { detail: ListingDetailDto }) {
@@ -84,9 +102,19 @@ export function OptionsSection({ detail }: { detail: ListingDetailDto }) {
             <span className="market-detail__option-name">{option.name}</span>
             {option.price !== null ? (
               <bdi dir="ltr" className="market-detail__option-price">
-                {option.price}
+                {option.price} {t("mk.price.currency")}
               </bdi>
             ) : null}
+            {/* سوق-33: «أقل طلب {N} {الوحدة} · {التوفر}» في صف الخيار. */}
+            <span className="market-detail__option-meta">
+              {tf("mk.d.option_min_order", {
+                الكمية:
+                  option.minQty !== null && (detail.unitId !== null || detail.unitOther !== null)
+                    ? `${option.minQty} ${unitTextOf(detail)}`
+                    : (option.minQty ?? ""),
+                التوفر: option.availability === null ? "" : availabilityText(option.availability),
+              })}
+            </span>
           </li>
         ))}
       </ul>
@@ -99,10 +127,17 @@ export function OptionsSection({ detail }: { detail: ListingDetailDto }) {
   );
 }
 
-/** الوصف: 6 أسطر ثم «عرض المزيد» — الأسطر الجديدة تبقى والروابط نص. */
+/** الوصف: 6 أسطر ثم «عرض المزيد» — الأسطر الجديدة تبقى والروابط نص.
+ * سوق-33 (أمر market-part1): الزر يظهر فقط إن تجاوز الوصف 6 أسطر فعلاً. */
 export function DescriptionSection({ detail }: { detail: ListingDetailDto }) {
   const [all, setAll] = useState(false);
   if (detail.description === null) return null;
+  const text = detail.description;
+  const estimatedLines = Math.max(
+    text.split("\n").filter(line => line.trim() !== "").length,
+    Math.ceil(text.length / 60),
+  );
+  const overflows = all === false && estimatedLines > 6;
   return (
     <section className="market-detail__section">
       <h3>{t("mk.d.description_title")}</h3>
@@ -115,9 +150,11 @@ export function DescriptionSection({ detail }: { detail: ListingDetailDto }) {
       >
         {detail.description}
       </p>
-      <button type="button" className="market-detail__text-btn" onClick={() => setAll(!all)}>
-        {all ? t("mk.d.show_less") : t("mk.d.show_more")}
-      </button>
+      {all || overflows ? (
+        <button type="button" className="market-detail__text-btn" onClick={() => setAll(!all)}>
+          {all ? t("mk.d.show_less") : t("mk.d.show_more")}
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -183,20 +220,57 @@ export function SimilarStrip({
   );
 }
 
-/** إحصاءات المالك 7/30 (§15.2) — أرقام فقط بلا رسوم. */
-export function OwnerStats({ stats }: { stats: OwnerListingDetailDto["stats"] }) {
+/** إحصاءات المالك 7/30 (§15.2) — أرقام فقط بلا رسوم.
+ * سوق-33 (أمر market-part1): تبديل «7 أيام»/«30 يوماً» وشارة الحالة
+ * وسببها مع أرقام المدى المختار. */
+export function OwnerStats({
+  stats,
+  status,
+  statusReason,
+}: {
+  stats: OwnerListingDetailDto["stats"];
+  status: string;
+  statusReason: string | null;
+}) {
+  const [range, setRange] = useState<"days7" | "days30">("days30");
+  const data = stats[range];
   return (
-    <div className="market-owner-stats">
-      <p className="market-owner-stats__numbers">
-        {tf("mk.d.stats_views", { N: stats.days30.views })}
+    <div className="market-owner-stats" data-testid="market-owner-stats">
+      <div className="market-owner-stats__range" role="group" aria-label={t("mk.d.stats_range")}>
+        <button
+          type="button"
+          className="market-owner-stats__range-btn"
+          data-active={range === "days7"}
+          data-testid="market-owner-stats-7"
+          onClick={() => setRange("days7")}
+        >
+          {t("mk.d.stats_days7")}
+        </button>
+        <button
+          type="button"
+          className="market-owner-stats__range-btn"
+          data-active={range === "days30"}
+          data-testid="market-owner-stats-30"
+          onClick={() => setRange("days30")}
+        >
+          {t("mk.d.stats_days30")}
+        </button>
+      </div>
+      <p className="market-owner-stats__numbers" data-testid="market-owner-stats-numbers">
+        {tf("mk.d.stats_views", { N: data.views })}
         {" · "}
-        {tf("mk.d.stats_contacts", { N: stats.days30.calls + stats.days30.whatsapp })}
+        {tf("mk.d.stats_contacts", { N: data.calls + data.whatsapp })}
         {" · "}
-        {tf("mk.d.stats_saves", { N: stats.days30.saves })}
+        {tf("mk.d.stats_saves", { N: data.saves })}
       </p>
       <p className="market-owner-stats__split">
-        {tf("mk.d.stats_calls", { N: stats.days30.calls })} ·{" "}
-        {tf("mk.d.stats_whatsapp", { N: stats.days30.whatsapp })}
+        {tf("mk.d.stats_calls", { N: data.calls })} · {tf("mk.d.stats_whatsapp", { N: data.whatsapp })}
+      </p>
+      <p className="market-owner-stats__status">
+        <span className="market-tag" data-testid="market-owner-stats-status">
+          {t(statusKeyOf(status) ?? "mk.ml.status_admin")}
+        </span>
+        {statusReason !== null ? ` — ${statusReason}` : ""}
       </p>
     </div>
   );

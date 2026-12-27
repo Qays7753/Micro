@@ -817,3 +817,88 @@ describe("الموجة 2 — «منطقتي» (MK-13: مسجل فقط، والت
     ]);
   });
 });
+
+describe("سوق-30 — إعلانات مورد واحد بفلتر خفي", () => {
+  it("vendorId يعيد إعلانات المورد وحده بعدد صحيح، وفلتر المدينة يضيّق إعلاناته وحده", async () => {
+    const db = await rawDb(worker);
+    /* موردان: الأول له ثلاثة إعلانات (اثنان في مدينة 1 وواحد في مدينة 2). */
+    const vendorIds = (
+      await db
+        .prepare("SELECT DISTINCT vendor_id FROM mk_listing ORDER BY vendor_id LIMIT 2")
+        .all<{ vendor_id: string }>()
+    ).results.map(row => row.vendor_id);
+    expect(vendorIds.length).toBe(2);
+    const [mainVendor, otherVendor] = vendorIds as [string, string];
+    for (const [id, cityId] of [
+      ["lst_w30_v1", 1],
+      ["lst_w30_v2", 1],
+      ["lst_w30_v3", 2],
+    ] as const) {
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, kind, category_id, subcategory_id, title, price_mode, price, unit, " +
+            "city_id, area_id, status, published_at, last_confirmed_at, updated_at, created_at) VALUES " +
+            "(?, ?, 'product', 10, 11, 'إعلان مورد 30', 'fixed', '1.000', 'kg', ?, NULL, 'published', ?, ?, ?, ?)",
+        )
+        .bind(
+          id,
+          mainVendor,
+          cityId,
+          Date.now() - 3600_000,
+          Date.now() - 3600_000,
+          Date.now() - 3600_000,
+          Date.now() - 86_400_000,
+        )
+        .run();
+    }
+    const vendorParam = `vendorId=${encodeURIComponent(mainVendor)}`;
+    const scope = (await (await apiGet(worker, null, `/api/market/v2/listings?${vendorParam}`)).json()) as {
+      items: { id: string }[];
+      total: number;
+    };
+    /* إعلانات المورد وحده + الإعلان الأصلي له إن كان له واحد. */
+    const originalCount = Number(
+      (await db
+        .prepare(
+          "SELECT COUNT(*)::int AS n FROM mk_listing WHERE vendor_id = ? AND status IN ('published','needs_confirm')",
+        )
+        .bind(mainVendor)
+        .first<{ n: number }>())!.n,
+    );
+    expect(scope.items).toHaveLength(originalCount);
+    expect(scope.total).toBe(originalCount);
+    /* كل النتائج للمورد وحده. */
+    const rows = await db
+      .prepare("SELECT DISTINCT vendor_id FROM mk_listing WHERE id = ANY(?)")
+      .bind(scope.items.map(item => item.id))
+      .all<{ vendor_id: string }>();
+    expect(rows.results.every(row => row.vendor_id === mainVendor)).toBe(true);
+    /* فلتر المدينة يضيّق إعلانات المورد وحده — ما له في المدينة 2 فقط. */
+    const narrowed = (await (
+      await apiGet(worker, null, `/api/market/v2/listings?${vendorParam}&cityIds=2`)
+    ).json()) as { items: { id: string }[]; total: number };
+    const expectedCity2 = Number(
+      (await db
+        .prepare(
+          "SELECT COUNT(*)::int AS n FROM mk_listing WHERE vendor_id = ? AND city_id = 2 " +
+            "AND status IN ('published', 'needs_confirm') AND published_at IS NOT NULL",
+        )
+        .bind(mainVendor)
+        .first<{ n: number }>())!.n,
+    );
+    expect(narrowed.items.map(item => item.id)).toContain("lst_w30_v3");
+    expect(narrowed.total).toBe(expectedCity2);
+    const narrowedOwners = await db
+      .prepare("SELECT DISTINCT vendor_id FROM mk_listing WHERE id = ANY(?)")
+      .bind(narrowed.items.map(item => item.id))
+      .all<{ vendor_id: string }>();
+    expect(narrowedOwners.results.every(row => row.vendor_id === mainVendor)).toBe(true);
+    /* مورد آخر لا يرى إعلانات الأول. */
+    const otherScope = (await (
+      await apiGet(worker, null, `/api/market/v2/listings?vendorId=${encodeURIComponent(otherVendor)}`)
+    ).json()) as { items: { id: string }[] };
+    expect(otherScope.items.every(item => !item.id.startsWith("lst_w30_"))).toBe(true);
+    /* تنظيف أثر البند. */
+    await db.prepare("DELETE FROM mk_listing WHERE id IN ('lst_w30_v1', 'lst_w30_v2', 'lst_w30_v3')").run();
+  });
+});

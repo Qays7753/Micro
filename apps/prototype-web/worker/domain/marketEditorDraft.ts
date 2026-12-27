@@ -51,7 +51,8 @@ export class EditorDomainError extends Error {
       | "media_limit"
       | "media_order_mismatch"
       | "draft_field_invalid"
-      | "listing_admin_suspended",
+      | "listing_admin_suspended"
+      | "invalid_state",
     readonly httpStatus: number,
     readonly field?: string,
   ) {
@@ -536,8 +537,12 @@ async function writeChildren(
 }
 
 /** السحب إلى المسودات — قيد المراجعة يعود مسودة، ولقطة المنشور تُلغى.
- * موقوف المورد (paused) يعود مسودة وتُمسى لقطته (المسودة تملك الأعمدة
- * مباشرة)؛ الموقوف إداريًا مرفوض خادميًا (أمر 1.2 — قرار الإدارة لا يُنقض). */
+ * سوق-15 (أمر market-part1): إلغاء لقطة المنشور يمسح revision_status معها
+ * (كان يبقى 'pending' فيعلق الإعلان في قائمة «نسخ معدلة» الإدارية بلا
+ * لقطة أصلاً)، وغير المنشور يُسحب من قيد المراجعة وحده (WHERE
+ * status = 'pending') — سحب المرفوض/«يحتاج تعديلاً» كان يعيد 200 ويحوّل
+ * أي حالة مسودة؛ الحالة الأخرى 409 invalid_state. الموقوف إدارياً مرفوض
+ * خادمياً (أمر 1.2 — قرار الإدارة لا يُنقض). */
 export async function withdrawListing(
   db: Db,
   row: FullListingRow,
@@ -546,18 +551,23 @@ export async function withdrawListing(
   assertNotAdminSuspended(row);
   const isPublicStatus = (PUBLIC_LISTING_STATUSES as readonly string[]).includes(row.status);
   if (isPublicStatus) {
-    if (row.revision_copy === null || row.revision_copy === undefined) {
-      return { status: row.status, revisionStatus: row.revision_status };
-    }
     await db
-      .prepare("UPDATE mk_listing SET revision_copy = NULL, updated_at = ? WHERE id = ?")
+      .prepare(
+        "UPDATE mk_listing SET revision_copy = NULL, revision_status = 'none', updated_at = ? WHERE id = ?",
+      )
       .bind(now, row.id)
       .run();
-    return { status: row.status, revisionStatus: row.revision_status };
+    return { status: row.status, revisionStatus: "none" };
   }
-  await db
-    .prepare("UPDATE mk_listing SET status = 'draft', revision_copy = NULL, updated_at = ? WHERE id = ?")
+  const updated = await db
+    .prepare(
+      "UPDATE mk_listing SET status = 'draft', revision_copy = NULL, revision_status = 'none', updated_at = ? " +
+        "WHERE id = ? AND status = 'pending'",
+    )
     .bind(now, row.id)
     .run();
-  return { status: "draft", revisionStatus: row.revision_status };
+  if (Number(updated.meta?.changes ?? 0) !== 1) {
+    throw new EditorDomainError("invalid_state", 409);
+  }
+  return { status: "draft", revisionStatus: "none" };
 }

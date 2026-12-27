@@ -86,13 +86,18 @@ export function useListingContactFlow(
     async (
       channel: ContactChannel,
       fromGesture: boolean,
+      qty: number | null = null,
     ): Promise<{ phone: string; message?: string } | null> => {
-      const result = await contactListingVendor(listingId, { channel });
-      writeListingPhone(listingId, result.phone);
-      setRevealedPhone(result.phone);
+      /* سوق-33: كمية الحاسبة تدخل الرسالة إن غيّرها المشتري (الخادم يدعمها). */
+      const result = await contactListingVendor(listingId, qty === null ? { channel } : { channel, qty });
+      /* سوق-27 (أمر market-part1): واتساب يفتح رقمه (whatsappPhone إن
+       * وجد) لا رقم الاتصال دائماً. */
+      const phone = channel === "whatsapp" ? (result.whatsappPhone ?? result.phone) : result.phone;
+      writeListingPhone(listingId, channel, phone);
+      setRevealedPhone(phone);
       contactWindow.current = { at: Date.now(), afterMs: result.reachabilityAfterMs };
       if (!fromGesture) return null;
-      return { phone: result.phone, message: result.message };
+      return { phone, message: result.message };
     },
     [listingId],
   );
@@ -115,8 +120,9 @@ export function useListingContactFlow(
           acked = (await fetchSafetyState()).acknowledgedAt !== null;
           setSafetyAcked(acked);
         } catch {
-          /* فشل قراءة الحالة لا يحجب التواصل — النصيحة تُطلب في الضغطة التالية. */
-          acked = true;
+          /* سوق-33 (أمر market-part1): فشل قراءة نصيحة الأمان يعرضها بدل
+           * تجاوزها — الحقيقة عند الفشل «غير مقروءة» لا «مقروءة». */
+          acked = false;
         }
       }
       if (!acked) {

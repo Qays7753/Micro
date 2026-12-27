@@ -49,6 +49,7 @@
         "AdminCategoryNode",
         "AdminDecisionResult",
         "AdminListingCard",
+        "AdminListingChange",
         "AdminListingDetail",
         "AdminListingPhone",
         "AdminListingPreview",

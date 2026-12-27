@@ -11,7 +11,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/application/network";
-import { t } from "@/application/market/strings";
+import { t, tf } from "@/application/market/strings";
 import {
   fetchAdminReportDetail,
   fetchAdminReports,
@@ -171,7 +171,14 @@ function AdminReportDecision({ reportId, onDecided }: { reportId: number; onDeci
     <div className="admin-market-report" data-testid="admin-market-report-decision">
       <p className="admin-market-report__title">{t("mk.adm.report_subject")}</p>
       <p className="admin-market-report__listing">
-        {detail.listingTitle} · {detail.listingNo}
+        {detail.listingTitle} · {detail.listingNo} {/* سوق-23: رابط يفتح إعلان البلاغ. */}
+        <a
+          className="admin-market-report__open-listing"
+          href={`/market/listing/${encodeURIComponent(detail.listingId)}`}
+          data-testid="admin-market-report-open-listing"
+        >
+          {t("mk.adm.open_listing")}
+        </a>
       </p>
       <p className="admin-market-report__reason">{t(reportReasonKey(detail.reason))}</p>
       {detail.details !== null ? (
@@ -182,12 +189,20 @@ function AdminReportDecision({ reportId, onDecided }: { reportId: number; onDeci
       ) : null}
       <p className="admin-market-report__reporter">
         <span className="admin-market-report__label">{t("mk.adm.reporter")}</span>{" "}
-        <a
-          href={`/admin/people/${encodeURIComponent(detail.reporterIdentityId)}`}
-          data-testid="admin-market-reporter-link"
-        >
-          {detail.reporterEmail}
-        </a>
+        {detail.reporterIdentityId !== null ? (
+          <a
+            href={`/admin/people/${encodeURIComponent(detail.reporterIdentityId)}`}
+            data-testid="admin-market-reporter-link"
+          >
+            {detail.reporterName}
+          </a>
+        ) : (
+          /* سوق-20 (أمر market-part1): البلاغ الآلي بلا مبلّغ — «بلاغ تلقائي:
+           * {التفاصيل}» مكان الاسم والرابط. */
+          <span data-testid="admin-market-reporter-auto">
+            {tf("mk.adm.report_auto_line", { النص: detail.details ?? t("mk.adm.report_auto") })}
+          </span>
+        )}
       </p>
       {failed !== null ? (
         <Notice tone="error" data-testid="admin-market-report-error">

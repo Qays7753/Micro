@@ -414,7 +414,9 @@ function ownerPayload() {
 
 /** مسارات الشبكة للصفحة: التفاصيل والمشابهة (والمالك إن كان مسجلاً)
  * والنصيحة والبلاغ والوصول — حالة النصيحة قابلة للضبط. */
-function detailRoutes(opts: { owner?: unknown; detailStatus?: number; safetyAckedAt?: number | null } = {}) {
+function detailRoutes(
+  opts: { owner?: unknown; detailStatus?: number; safetyAckedAt?: number | null; detail?: unknown } = {},
+) {
   const safetyAckedAt = opts.safetyAckedAt === undefined ? 123456 : opts.safetyAckedAt;
   fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input);
@@ -424,7 +426,7 @@ function detailRoutes(opts: { owner?: unknown; detailStatus?: number; safetyAcke
       return jsonResponse({ error: "forbidden" }, 403);
     }
     if (path === "/api/market/v2/listing/lst_1") {
-      return jsonResponse(listingDetail(), opts.detailStatus ?? 200);
+      return jsonResponse(opts.detail ?? listingDetail(), opts.detailStatus ?? 200);
     }
     if (path === "/api/market/v2/listing/lst_1/similar") {
       return jsonResponse({ items: [card("lst_2", "أكواب تغليف شفافة")] });
@@ -493,6 +495,12 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     /* الخيارات: أول 3 ثم «عرض كل الخيارات (5)». */
     expect(screen.getByText("عرض كل الخيارات (5)")).toBeTruthy();
     expect(screen.queryByText("40×30×60")).toBeNull();
+    /* سوق-28 (أمر market-part1): صفوف معلومات التعامل كاملة — أقل طلب
+     * بالمضاعف والتوصيل والدفع والساعات بحالتها (كلها من رد الخادم). */
+    expect(screen.getByText(/10 كرتونة · يُطلب بمضاعفات 10/)).toBeTruthy();
+    expect(screen.getByText("يوصّل إلى عمان")).toBeTruthy();
+    expect(screen.getByText("نقداً")).toBeTruthy();
+    expect(screen.getByText("في أي وقت · متاح الآن")).toBeTruthy();
   });
 
   it("«لم يعد متاحاً» بلا سبب مع المشابهة وزر العودة إلى السوق", async () => {
@@ -605,9 +613,49 @@ describe("M-09 — تفاصيل الإعلان (الصفحة)", () => {
     });
     fireEvent.click(screen.getByTestId("market-contact-call"));
     expect(await screen.findByTestId("market-contact-number")).toBeTruthy();
-    expect(screen.getByText("0791234567")).toBeTruthy();
+    /* سوق-33: الرقم بصيغة العرض «079 123 4567» (كان خاماً). */
+    expect(screen.getByText("079 123 4567")).toBeTruthy();
     /* MK-17: الرقم يُحفظ على الجهاز بعد أول ضغطة. */
     expect(window.localStorage.getItem("micro.market.listing-phone.v1")).toContain("lst_1");
+  });
+
+  it("سوق-27: زر واتساب يفتح رقم واتساب لا رقم الاتصال، والرقم يُحفظ لكل قناة", async () => {
+    sessionState.session.authenticated = true;
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-contact-whatsapp")).toBeTruthy();
+    });
+    let captured = "";
+    const openSpy = vi.spyOn(window, "open").mockImplementation(url => {
+      captured = String(url);
+      return {
+        closed: false,
+        location: {
+          set href(value: string) {
+            captured = String(value);
+          },
+          get href() {
+            return captured;
+          },
+        },
+        close: () => {},
+      } as unknown as Window;
+    });
+    try {
+      fireEvent.click(screen.getByTestId("market-contact-whatsapp"));
+      await waitFor(() => {
+        expect(captured).toContain("wa.me/962791234567");
+      });
+      /* رقم الاتصال المحلي لا يُفتح لواتساب. */
+      expect(captured).not.toContain("0791234567");
+      /* والرقم يُحفظ لكل قناة (listingId:whatsapp) مع آخر رقم للسطر. */
+      const saved = window.localStorage.getItem("micro.market.listing-phone.v1") ?? "";
+      expect(saved).toContain("lst_1:whatsapp");
+      expect(saved).toContain("962791234567");
+    } finally {
+      openSpy.mockRestore();
+    }
   });
 });
 
@@ -793,5 +841,95 @@ describe("320 بلا تمرير أفقي (فحص CSS)", () => {
     expect(similarBlock).toContain("overflow-x: auto");
     const cardBlock = ruleBlock(listingCss, ".market-mini");
     expect(cardBlock).not.toContain("width: 100%");
+  });
+});
+
+describe("سوق-28 — صفوف معلومات التعامل (منتج وخدمة)", () => {
+  it("خدمة: «يخدم في» نطاقها والدفع والساعات خارج الوقت وأقل طلب بالمضاعف", async () => {
+    detailRoutes({
+      detail: listingDetail({
+        priceMode: "from",
+        price: "20.000",
+        deliveryMode: "deliver_services",
+        deliverCities: [],
+        servesCities: [
+          { id: 1, name: "عمان" },
+          { id: 2, name: "الزرقاء" },
+        ],
+        paymentMethods: ["cash", "deferred"],
+        contactHours: { always: false, days: ["الأحد", "الإثنين"], from: "09:00", to: "17:00" },
+        availableNow: false,
+        unitId: "piece",
+        minQty: "2",
+        multiplier: null,
+      }),
+    });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-listing")).toBeTruthy();
+    });
+    /* نطاق الخدمة بمدنه. */
+    expect(screen.getByText("يخدم في: عمان، الزرقاء")).toBeTruthy();
+    /* الدفع بطريقتيه. */
+    expect(screen.getByText("نقداً، آجل")).toBeTruthy();
+    /* الساعات مع «خارج ساعات التواصل». */
+    expect(screen.getByText("الأحد، الإثنين 09:00–17:00 · خارج ساعات التواصل")).toBeTruthy();
+    /* أقل طلب بلا مضاعف. */
+    expect(screen.getAllByText(/2 حبة/).length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("سوق-29 — رابط المشاركة يعمل خارج التطبيق", () => {
+  it("النص برابط مطلق وسعر بصيغة البطاقة لطرق التسعير (حسب الكمية: من أقل شريحة)", async () => {
+    detailRoutes();
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    /* زر «شارك» في ورقة more ثم نص الورقة. */
+    const shareButton = await screen.findByRole("button", { name: "شارك" });
+    fireEvent.click(shareButton);
+    const text = (await screen.findByTestId("market-share-text")).textContent ?? "";
+    /* الرابط المطلق يفتح الإعلان من متصفح آخر بلا تسجيل. */
+    expect(text).toContain(`${window.location.origin}/market/listing/lst_1`);
+    expect(text).toMatch(/:\/\/.+\/market\/listing\/lst_1/);
+    /* السعر بصيغة البطاقة: حسب الكمية ← «من» أقل شريحة بالوحدة. */
+    expect(text).toContain("من 0.700 د / كرتونة");
+    expect(text).toContain("على سوق Micro:");
+    expect(text).toContain("كراتين شحن مضلعة 40×30 سم");
+  });
+
+  it("ثابت ويبدأ من وعند التواصل بصيغها", async () => {
+    detailRoutes({ detail: listingDetail({ priceMode: "fixed", price: "12.500", tiers: [] }) });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    fireEvent.click(await screen.findByRole("button", { name: "شارك" }));
+    expect((await screen.findByTestId("market-share-text")).textContent).toContain("12.500 د / كرتونة");
+
+    cleanup();
+    detailRoutes({ detail: listingDetail({ priceMode: "from", price: "20.000", tiers: [] }) });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    fireEvent.click(await screen.findByRole("button", { name: "شارك" }));
+    expect((await screen.findByTestId("market-share-text")).textContent).toContain(
+      "يبدأ من 20.000 د / كرتونة",
+    );
+
+    cleanup();
+    detailRoutes({ detail: listingDetail({ priceMode: "contact", price: null, tiers: [] }) });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    fireEvent.click(await screen.findByRole("button", { name: "شارك" }));
+    expect((await screen.findByTestId("market-share-text")).textContent).toContain("السعر عند التواصل");
   });
 });

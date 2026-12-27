@@ -254,6 +254,21 @@ export async function updateCategory(
   const kind = fields.kind ?? (row.kind as CategoryKind | null);
   const sort = fields.sort ?? Number(row.sort);
   const isActive = typeof input.isActive === "boolean" ? input.isActive : row.is_active === true;
+  /* سوق-23 (أمر market-part1): لا يوقف قسم عليه إعلانات ظاهرة — 409
+   * بعددها (منشور أو يحتاج تأكيداً في القسم أو فروعه)؛ الفارغ يتوقف. */
+  if (isActive === false) {
+    const inUse = await db
+      .prepare(
+        "SELECT COUNT(*)::int AS n FROM mk_listing l " +
+          "WHERE l.status IN ('published', 'needs_confirm') " +
+          "AND (l.subcategory_id = ? OR l.subcategory_id IN (SELECT id FROM mk_category WHERE parent_id = ?))",
+      )
+      .bind(categoryId, categoryId)
+      .first<{ n: number }>();
+    if (Number(inUse?.n ?? 0) > 0) {
+      throw new HttpError(409, "conflict", { reason: "category_in_use", count: Number(inUse!.n) });
+    }
+  }
   await db
     .prepare(
       "UPDATE mk_category SET name_full = ?, name_short = ?, icon = ?, kind = ?, sort = ?, is_active = ? WHERE id = ?",
@@ -327,7 +342,12 @@ export async function addCategoryProperty(
   return { propertyId };
 }
 
-/** PATCH /properties/:id — تحرير الاسم والقيم (تُستبدل قيمها كلها). */
+/** PATCH /properties/:id — تحرير الاسم والقيم.
+ * سوق-19 (أمر market-part1): في معاملة واحدة — القيمة الباقية تحتفظ
+ * بمعرّفها ويتحدث sort فقط (الروابط بالمعرّفات نفسها)، والجديدة تُضاف،
+ * والمحذوفة إن كان عليها إعلانات 409 property_value_in_use بعددها وإلا
+ * تُحذف؛ كان يحذف القيم كلها ويعيدها بمعرّفات جديدة فيفشل القيد مع أي
+ * إعلان مرتبط (500)، وليست معاملة واحدة فقد يتغير الاسم وتبقى القيم. */
 export async function updateCategoryProperty(
   db: Db,
   propertyId: number,
@@ -339,18 +359,47 @@ export async function updateCategoryProperty(
     .first<{ id: number }>();
   if (row === null) throw new HttpError(404, "not_found", { reason: "property_not_found" });
   const parsed = validatePropertyInput(input);
-  await db.prepare("UPDATE mk_property SET name = ? WHERE id = ?").bind(parsed.name, propertyId).run();
-  /* القيم تُستبدل بالكامل — معرّفات جديدة بترتيب القائمة الجديدة. */
-  await db.prepare("DELETE FROM mk_property_value WHERE property_id = ?").bind(propertyId).run();
-  const valueIdRow = await db
-    .prepare("SELECT COALESCE(MAX(id), 0) AS id FROM mk_property_value")
-    .first<{ id: number }>();
-  let valueId = Number(valueIdRow?.id ?? 0);
-  for (const value of parsed.values) {
-    valueId += 1;
-    await db
-      .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (?, ?, ?, ?)")
-      .bind(valueId, propertyId, value, valueId)
-      .run();
-  }
+  await db.begin(async tx => {
+    await tx.prepare("UPDATE mk_property SET name = ? WHERE id = ?").bind(parsed.name, propertyId).run();
+    const existing = (
+      await tx
+        .prepare("SELECT id, value FROM mk_property_value WHERE property_id = ? ORDER BY sort ASC")
+        .bind(propertyId)
+        .all<{ id: number; value: string }>()
+    ).results;
+    /* المطابقة نصاً: الباقية تحتفظ بمعرّفها ويتحدث sort فقط. */
+    let nextSort = 0;
+    const keptIds: number[] = [];
+    for (const value of parsed.values) {
+      nextSort += 1;
+      const match = existing.find(entry => entry.value === value && !keptIds.includes(entry.id));
+      if (match === undefined) {
+        const valueIdRow = await tx
+          .prepare("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM mk_property_value")
+          .first<{ id: number }>();
+        await tx
+          .prepare("INSERT INTO mk_property_value (id, property_id, value, sort) VALUES (?, ?, ?, ?)")
+          .bind(Number(valueIdRow!.id), propertyId, value, nextSort)
+          .run();
+      } else {
+        keptIds.push(match.id);
+        await tx.prepare("UPDATE mk_property_value SET sort = ? WHERE id = ?").bind(nextSort, match.id).run();
+      }
+    }
+    /* المحذوفة: عليها إعلانات ← 409 بعددها؛ وإلا تُحذف. */
+    for (const entry of existing.filter(candidate => !keptIds.includes(candidate.id))) {
+      const usageRow = await tx
+        .prepare("SELECT COUNT(*)::int AS n FROM mk_listing_property_value WHERE property_value_id = ?")
+        .bind(entry.id)
+        .first<{ n: number }>();
+      if (Number(usageRow?.n ?? 0) > 0) {
+        throw new HttpError(409, "conflict", {
+          field: "values",
+          code: "property_value_in_use",
+          count: Number(usageRow!.n),
+        });
+      }
+      await tx.prepare("DELETE FROM mk_property_value WHERE id = ?").bind(entry.id).run();
+    }
+  });
 }

@@ -49,6 +49,7 @@ import {
 import { attachListingMedia, removeListingMedia, reorderListingMedia } from "../domain/marketEditorMedia.ts";
 import { readListingDraft } from "../domain/marketEditorRead.ts";
 import { submitListingEditor } from "../domain/marketEditorSubmit.ts";
+import { MARKET_TERMS_VERSION } from "../domain/marketTerms.ts";
 import type { ListingEditorInput } from "../domain/marketEditorRules.ts";
 
 function db(ctx: RouteContext): Db {
@@ -62,7 +63,7 @@ export async function requireVendorRow(
 ): Promise<{ id: string; row: VendorProfileRow }> {
   const row = await db(ctx)
     .prepare(
-      "SELECT id, display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at " +
+      "SELECT id, display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at, removed_at " +
         "FROM mk_vendor WHERE identity_id = ?",
     )
     .bind(auth.identityId)
@@ -76,9 +77,16 @@ export async function requireVendorRow(
       verified_reason: string | null;
       trust_level: "new" | "trusted";
       created_at: number;
+      removed_at: number | null;
     }>();
   if (row === null) {
     throw new HttpError(409, "vendor_profile_required", { reason: "complete_vendor_profile_first" });
+  }
+  /* M-15 (أمر market-part1): مورد مُزال الدور — كل كتاباته ممنوعة (إنشاء
+   * وتعديل ونشر وتجديد وإلحاق صور)؛ العودة بملف المورد وموافقة جديدة
+   * (saveVendorProfile بلا requireVendorRow) لا تمر هنا. */
+  if (row.removed_at !== null) {
+    throw new HttpError(409, "vendor_removed", { reason: "vendor_role_removed" });
   }
   return {
     id: row.id,
@@ -91,6 +99,8 @@ export async function requireVendorRow(
       verifiedReason: row.verified_reason,
       trustLevel: row.trust_level,
       memberSince: Number(row.created_at),
+      /* M-15: شاهد الإزالة (الحارس يرفض كتابات المُزال في مصدره). */
+      removedAt: row.removed_at === null ? null : Number(row.removed_at),
     },
   };
 }
@@ -129,7 +139,11 @@ export function translateDomainError(error: unknown): never {
               ? "media_order_mismatch"
               : error.code === "listing_admin_suspended"
                 ? "listing_admin_suspended"
-                : "bad_request";
+                : /* سوق-15 (أمر market-part1): سحب غير قيد المراجعة — 409
+                   * listing_state_conflict كمسار الإرسال نفسه. */
+                  error.code === "invalid_state"
+                  ? "listing_state_conflict"
+                  : "bad_request";
     throw new HttpError(status, code === "not_found" ? "not_found" : code, { reason: error.code });
   }
   if (error instanceof Error && error.message.startsWith("draft_field_invalid:")) {
@@ -195,6 +209,11 @@ export async function vendorListingCreateV2(
   );
   await enforceMarketWriteLimit(db(ctx), auth.identityId, nowMs());
   const vendor = await requireVendorRow(ctx, auth);
+  /* سوق-24 (أمر market-part1): «أضف إعلاناً» بعد إصدار شروط جديد يطلب
+   * الموافقة أولاً (S-03) — تعديل المنشور أو إيقافه لا يمنعان. */
+  if (vendor.row.termsVersion !== MARKET_TERMS_VERSION) {
+    throw new HttpError(409, "terms_outdated", { reason: "terms_outdated" });
+  }
   const input = (await readJsonBody(ctx.request)) as ListingEditorInput;
   /* سوق-11 (أمر المرحلة 1-ب): أخطاء النطاق هنا أيضاً — كان إنشاء المسودة
    * بلا try/translateDomainError فخطأ القيم الخاطئة يصل العامل نفسه 500

@@ -157,6 +157,8 @@ export function parseBrowseFilters(ctx: RouteContext): BrowseFilters {
     propertyValueIds: intListParam(ctx, "propertyValueIds"),
     verifiedOnly: flagParam(ctx, "verifiedOnly"),
     madeInJordan: flagParam(ctx, "madeInJordan"),
+    /* سوق-30 (أمر market-part1): معرّف مورد نصي من الرابط. */
+    vendorId: ctx.url.searchParams.get("vendorId"),
   };
 }
 

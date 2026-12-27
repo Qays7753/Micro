@@ -22,6 +22,8 @@ export interface VendorProfileRow {
   displayName: string;
   vendorType: string;
   termsVersion: string | null;
+  /** M-15: شاهد الإزالة — null للمورد الحي. */
+  removedAt: number | null;
   verifiedStatus: "none" | "pending" | "verified" | "rejected";
   /** نوع وثيقة التوثيق المرسلة (S-04 — ترحيل 0036) — null قبل الإرسال. */
   verifiedDocType: "commercial_registry" | "trade_license" | null;
@@ -36,7 +38,7 @@ const ACTIVE_LISTING_STATUSES = ["published", "pending", "needs_confirm"] as con
 async function readVendor(db: Db, identityId: string): Promise<VendorProfileRow | null> {
   const row = await db
     .prepare(
-      "SELECT display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at " +
+      "SELECT display_name, vendor_type, terms_version, verified_status, verified_doc_type, verified_reason, trust_level, created_at, removed_at " +
         "FROM mk_vendor WHERE identity_id = ?",
     )
     .bind(identityId)
@@ -49,6 +51,7 @@ async function readVendor(db: Db, identityId: string): Promise<VendorProfileRow 
       verified_reason: string | null;
       trust_level: "new" | "trusted";
       created_at: number;
+      removed_at: number | null;
     }>();
   if (row === null) return null;
   return {
@@ -58,6 +61,7 @@ async function readVendor(db: Db, identityId: string): Promise<VendorProfileRow 
     verifiedStatus: row.verified_status,
     verifiedDocType: row.verified_doc_type,
     verifiedReason: row.verified_reason,
+    removedAt: row.removed_at === null ? null : Number(row.removed_at),
     trustLevel: row.trust_level,
     memberSince: Number(row.created_at),
   };
@@ -188,6 +192,9 @@ export interface VendorProfileView {
   activeListings: number;
   activeListingsLimit: number;
   lastListingTemplate: LastListingTemplate | null;
+  /** أرقام المورد نفسه المتحققة (سوق-14 — أحدثها أولاً): يبني بها العميل
+   * زر «انشر» مقابل «أرسل للمراجعة» (المواصفة 3.3: الفوري «ورقم متحقق منه»). */
+  verifiedPhones: string[];
 }
 
 /** قراءة الملف الكاملة — ما تحتاجه S-03 وS-08 وبوابة «أضف إعلاناً». */
@@ -207,6 +214,19 @@ export async function getVendorProfileView(db: Db, identityId: string): Promise<
   const vendorId = vendorRow === null ? null : vendorRow.id;
   const activeListings = vendorId === null ? 0 : await countActiveListings(db, vendorId);
   const lastListingTemplate = vendorId === null ? null : await readLastListingTemplate(db, vendorId);
+  /* سوق-14: أرقام المورد المتحققة أحدثها أولاً — أرقامه وحده. */
+  const verifiedPhones =
+    vendorId === null
+      ? []
+      : (
+          await db
+            .prepare(
+              "SELECT phone FROM mk_vendor_phone WHERE vendor_id = ? AND verified_at IS NOT NULL " +
+                "ORDER BY verified_at DESC",
+            )
+            .bind(vendorId)
+            .all<{ phone: string }>()
+        ).results.map(entry => String(entry.phone));
   return {
     vendor,
     suggestedDisplayName,
@@ -214,6 +234,7 @@ export async function getVendorProfileView(db: Db, identityId: string): Promise<
     activeListings,
     activeListingsLimit: limit,
     lastListingTemplate,
+    verifiedPhones,
   };
 }
 
@@ -235,8 +256,11 @@ export async function saveVendorProfile(
   const errors = validateVendorProfileInput(displayName, vendorType);
   const existing = await readVendor(db, identityId);
   /* الموافقة على الشروط: إلزامية أول مرة (لا terms_version سابقة)،
-   * وتُسجَّل أيضاً عند تحديث الإصدار (S-03: «تحدّثت شروط السوق»). */
-  const needsTerms = existing === null || existing.termsVersion !== MARKET_TERMS_VERSION;
+   * وتُسجَّل أيضاً عند تحديث الإصدار (S-03: «تحدّثت شروط السوق»)،
+   * وعند العودة بعد إزالة الدور (M-15 — كان المورد المُزال يعود بلا
+   * موافقة جديدة لأن إصداره ما زال الحالي). */
+  const needsTerms =
+    existing === null || existing.termsVersion !== MARKET_TERMS_VERSION || existing.removedAt !== null;
   if (needsTerms && input.termsAccepted !== true) {
     errors.push({ field: "termsAccepted", code: "required" });
   }
@@ -258,14 +282,18 @@ export async function saveVendorProfile(
   } else if (verifiedReset) {
     await db
       .prepare(
-        "UPDATE mk_vendor SET display_name = ?, vendor_type = ?, terms_version = ?, verified_status = 'pending', updated_at = ? WHERE identity_id = ?",
+        /* M-15: عودة مورد موثّق غيّر اسمه — الموافقة الجديدة تمسح removed_at
+         * أيضاً وإلا بقي مُزالاً بعد موافقته. */
+        "UPDATE mk_vendor SET display_name = ?, vendor_type = ?, terms_version = ?, verified_status = 'pending', removed_at = NULL, updated_at = ? WHERE identity_id = ?",
       )
       .bind(displayName, vendorType, MARKET_TERMS_VERSION, now, identityId)
       .run();
   } else {
     await db
       .prepare(
-        "UPDATE mk_vendor SET display_name = ?, vendor_type = ?, terms_version = ?, updated_at = ? WHERE identity_id = ?",
+        /* M-15 (أمر market-part1): العودة — موافقة جديدة على الشروط تمسح
+         * removed_at؛ الإعلانات القديمة لا تعود. */
+        "UPDATE mk_vendor SET display_name = ?, vendor_type = ?, terms_version = ?, removed_at = NULL, updated_at = ? WHERE identity_id = ?",
       )
       .bind(displayName, vendorType, MARKET_TERMS_VERSION, now, identityId)
       .run();

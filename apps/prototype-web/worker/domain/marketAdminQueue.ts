@@ -1,3 +1,5 @@
+import { likePattern } from "./marketQuery.ts";
+import { normalizeArabicText } from "./marketText.ts";
 /**
  * طوابير مراجعة السوق للإدارة (سوق Micro — الموجة 7، أمر
  * docs/market/orders/wave-7.md الخطوة 1؛ الكونسبت §17.1 والتصميم MK-28):
@@ -110,30 +112,54 @@ export async function adminListingsList(
   db: Db,
   tab: AdminListingsTab,
   q: string | null,
+  page: number,
 ): Promise<AdminListingCard[]> {
+  /* سوق-23 (أمر market-part1): مؤشر صفحة كالتصفح — كانت تقف عند 100 بلا
+   * «عرض المزيد»؛ الصفحة صفرية الأساس والإزاحة داخلية (لا مدخل خارجي). */
+  const safePage = Number.isInteger(page) && page > 0 ? page : 0;
   const where =
     tab === "pending"
       ? "l.status = 'pending' AND l.revision_status = 'none'"
       : tab === "revisions"
         ? "l.revision_status = 'pending'"
-        : "l.status = 'published'";
-  const search = q === null || q.trim() === "" ? "" : "AND (l.title_norm LIKE ? OR v.display_name LIKE ?)";
+        : /* سوق-17 (أمر market-part1 + ملاحظة M-45): التبويب الثالث يضم
+           * الظاهر كله والموقوف إدارياً وموقوف المورد والمخفي — كان published
+           * وحده فيختفي الموقوف من شاشة الإدارة بلا زر. */
+          "l.status IN ('published', 'needs_confirm', 'admin_suspended', 'paused', 'hidden')";
+  /* سوق-18 (أمر market-part1): البحث بالتطبيع العربي نفسه (normalizeArabicText
+   * + likePattern بESCAPE '\\') — كان toLowerCase وحده يفوّت «أكياس» أمام
+   * title_norm المنقّح؛ ورقم الإعلان حين يكون النص كله أرقاماً، واسم
+   * المورد يُطابق بعد تطبيع حروفه في SQL بtranslate (أإآ→ا، ة→ه، ى→ي). */
+  const trimmed = (q ?? "").trim();
   const order = tab === "published" ? "l.published_at DESC" : "l.updated_at ASC";
-  const statement = db.prepare(
-    `${ADMIN_CARD_SELECT} FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id ` +
-      `WHERE ${where} ${search} ORDER BY ${order} LIMIT 100`,
-  );
-  const rows = (
-    search === ""
-      ? await statement.all<AdminListingRow>()
-      : await statement.bind(`%${normalizeSearch(q)}%`, `%${normalizeSearch(q)}%`).all<AdminListingRow>()
-  ).results;
+  const isListingNo = /^[0-9]+$/.test(trimmed);
+  const rows =
+    trimmed === ""
+      ? (
+          await db
+            .prepare(
+              `${ADMIN_CARD_SELECT} FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id ` +
+                `WHERE ${where} ORDER BY ${order} LIMIT 100 OFFSET ${safePage * 100}`,
+            )
+            .all<AdminListingRow>()
+        ).results
+      : (
+          await db
+            .prepare(
+              `${ADMIN_CARD_SELECT} FROM mk_listing l JOIN mk_vendor v ON v.id = l.vendor_id ` +
+                `WHERE ${where} AND (l.title_norm LIKE ? ESCAPE '\\'` +
+                (isListingNo ? " OR l.listing_no = ?" : "") +
+                ` OR translate(translate(translate(lower(v.display_name), 'أإآ', 'ااا'), 'ة', 'ه'), 'ى', 'ي') ` +
+                `LIKE ? ESCAPE '\\') ORDER BY ${order} LIMIT 100 OFFSET ${safePage * 100}`,
+            )
+            .bind(
+              likePattern(normalizeArabicText(trimmed)),
+              ...(isListingNo ? [Number(trimmed)] : []),
+              likePattern(normalizeArabicText(trimmed)),
+            )
+            .all<AdminListingRow>()
+        ).results;
   return rows.map(row => toAdminCard(row));
-}
-
-/** توحيد البحث بأحرف صغيرة (البحث الإداري بسيط — LIKE على العنوان المنقّح والاسم). */
-function normalizeSearch(q: string | null): string {
-  return (q ?? "").trim().toLowerCase();
 }
 
 function toAdminCard(row: AdminListingRow): AdminListingCard {
