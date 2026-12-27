@@ -125,6 +125,48 @@ describe("foundation: sessions and CSRF", () => {
     expect(((await session.json()) as { authenticated: boolean }).authenticated).toBe(false);
   });
 
+  it("د2: إلغاء الدخول (error=access_denied بلا code) إلغاء صريح لا «رد غير مكتمل»، وزر العودة إلى return_to", async () => {
+    const startResponse = await worker.fetch("/api/auth/google/start?returnTo=/market/saved");
+    expect(startResponse.status).toBe(302);
+    const location = startResponse.headers.get("location") ?? "";
+    const params = new URL(location).searchParams;
+    const flowCookie = /micro_flow=([^;]+)/.exec(startResponse.headers.get("set-cookie") ?? "")?.[1];
+    expect(flowCookie).toBeDefined();
+    /* المستخدم ضغط «إلغاء» في شاشة Google — يرجع error=access_denied بلا code. */
+    const cancelled = await worker.fetch(
+      `/api/auth/google/callback?error=access_denied&state=${encodeURIComponent(params.get("state") ?? "")}`,
+      { headers: { cookie: `micro_flow=${flowCookie}` } },
+    );
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.headers.get("set-cookie")).toBe(null);
+    const page = await cancelled.text();
+    expect(page).toContain("ألغيت الدخول");
+    expect(page).toContain("يمكنك المحاولة متى أردت");
+    /* لا يظهر «رد غير مكتمل» للإلغاء. */
+    expect(page).not.toContain("غير مكتمل");
+    /* زر العودة يذهب إلى الصفحة التي طُلب منها الدخول (flow.return_to) لا إلى «/» دائماً. */
+    expect(page).toContain('href="/market/saved"');
+    const session = await worker.fetch("/api/auth/session");
+    expect(((await session.json()) as { authenticated: boolean }).authenticated).toBe(false);
+  });
+
+  it("د2: خطأ Google آخر (ليس إلغاء) يبقى فشلاً صادقاً وزر العودة إلى return_to", async () => {
+    const startResponse = await worker.fetch("/api/auth/google/start?returnTo=/profile");
+    expect(startResponse.status).toBe(302);
+    const location = startResponse.headers.get("location") ?? "";
+    const params = new URL(location).searchParams;
+    const flowCookie = /micro_flow=([^;]+)/.exec(startResponse.headers.get("set-cookie") ?? "")?.[1];
+    expect(flowCookie).toBeDefined();
+    const failed = await worker.fetch(
+      `/api/auth/google/callback?error=server_error&state=${encodeURIComponent(params.get("state") ?? "")}`,
+      { headers: { cookie: `micro_flow=${flowCookie}` } },
+    );
+    expect(failed.status).toBe(400);
+    const page = await failed.text();
+    expect(page).toContain("تعذّر إكمال تسجيل الدخول");
+    expect(page).toContain('href="/profile"');
+  });
+
   it("mutating calls without the custom API header are rejected (CSRF)", async () => {
     const owner = await signInAs(worker, { sub: "sub-owner-2", email: "owner2@example.test" });
     const response = await worker.fetch("/api/notifications/read", {
