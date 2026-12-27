@@ -14,6 +14,7 @@
  * المسار (requireSession).
  */
 import { useCallback, useEffect, useState } from "react";
+import { t } from "@/application/delivery/strings";
 import { useLocation } from "wouter";
 import {
   fetchDeliveryNotifications,
@@ -122,11 +123,13 @@ export function OwnerNotificationsPage() {
         setRows(current => {
           const fresh = page.items.map(marketRow);
           if (current === null) return mergeWith(fresh, []);
-          /* الدمج ثنائي المصدر: صفحة السوق الجديدة مع الكل — بلا تكرار
-           * (المفاتيح فريدة) وبلا إسقاط (إعادة الترتيب بعد الإضافة). */
+          /* سوق-77 (إصلاح مراجعة الكود): الدمج مع الجديد وحده — إشعارات
+           * التوصيل موجودة في current أصلاً فإعادة تمريرها مع كل «عرض
+           * المزيد» كانت تكررها؛ المفاتيح فريدة فلا تكرار ولا إسقاط. */
           const seen = new Set(current.map(row => row.key));
-          const delivery = current.filter(row => row.source === "delivery");
-          return mergeWith([...current, ...fresh.filter(row => !seen.has(row.key))], delivery);
+          return [...current, ...fresh.filter(row => !seen.has(row.key))].sort(
+            (left, right) => right.createdAt - left.createdAt,
+          );
         });
         setMore("idle");
       })
@@ -215,11 +218,11 @@ export function OwnerNotificationsPage() {
       {marketNextCursor !== null ? (
         <div className="owner-notifications-more">
           <Button action="outline" disabled={more === "loading"} onClick={() => void loadMore()}>
-            عرض المزيد
+            {t("v2.nc.more")}
           </Button>
           {more === "error" ? (
             <p role="alert" className="micro-field-error">
-              تعذّر تحميل المزيد.
+              {t("v2.nc.more_error")}
             </p>
           ) : null}
         </div>

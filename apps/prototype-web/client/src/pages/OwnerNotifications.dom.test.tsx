@@ -100,6 +100,68 @@ describe("6.3 — مركز إشعارات المالك الموحّد", () => {
     expect(screen.getByText("الإشعارات")).toBeTruthy();
   });
 
+  it("سوق-77: بعد «عرض المزيد» مرتين كل إشعار توصيل يظهر مرة واحدة (لا تكرار)", async () => {
+    /* ثلاث صفحات سوق (الأولى والثانية بمعرّف تالٍ والثالثة بلا مؤشر)
+     * وإشعارا توصيل — الدمج يجب أن يبقيهما واحداً لكل منهما. */
+    marketMocks.fetch
+      .mockResolvedValueOnce({
+        items: [marketItem({ id: 11, createdAt: NOW - 50_000 })],
+        unreadCount: 3,
+        needsAction: 0,
+        nextCursor: "c1",
+      })
+      .mockResolvedValueOnce({
+        items: [
+          marketItem({ id: 12, params: { decision: "published", title: "أكياس" }, createdAt: NOW - 90_000 }),
+        ],
+        unreadCount: 3,
+        needsAction: 0,
+        nextCursor: "c2",
+      })
+      .mockResolvedValueOnce({
+        items: [
+          marketItem({ id: 13, params: { decision: "published", title: "فوم" }, createdAt: NOW - 95_000 }),
+        ],
+        unreadCount: 3,
+        needsAction: 0,
+        nextCursor: null,
+      });
+    deliveryMocks.fetch.mockResolvedValue([
+      deliveryItem({ id: 41, createdAt: NOW - 60_000 }),
+      deliveryItem({
+        id: 42,
+        type: "dv2_o_booking_cancelled",
+        targetPath: "/v2",
+        payload: {},
+        createdAt: NOW - 70_000,
+      }),
+    ]);
+    render(<OwnerNotificationsPage />);
+    await waitFor(() => {
+      expect(screen.getAllByTestId("owner-notification-row").length).toBe(3);
+    });
+    /* «عرض المزيد» مرتين — كل صفحة تجلب صف سوق جديداً. */
+    fireEvent.click(screen.getByText("عرض المزيد"));
+    await waitFor(() => {
+      expect(screen.getAllByTestId("owner-notification-row").length).toBe(4);
+    });
+    fireEvent.click(screen.getByText("عرض المزيد"));
+    await waitFor(() => {
+      expect(screen.getAllByTestId("owner-notification-row").length).toBe(5);
+    });
+    /* كل إشعار توصيل يظهر مرة واحدة بالضبط — مصدره سليم. */
+    const deliveryRows = screen
+      .getAllByTestId("owner-notification-row")
+      .filter(row => row.getAttribute("data-source") === "delivery");
+    expect(deliveryRows.length).toBe(2);
+    expect(new Set(deliveryRows.map(row => row.textContent)).size).toBe(2);
+    /* ولا تكرار في صفوف السوق كذلك. */
+    const marketRows = screen
+      .getAllByTestId("owner-notification-row")
+      .filter(row => row.getAttribute("data-source") === "market");
+    expect(marketRows.length).toBe(3);
+  });
+
   it("الضغط يعلّم مقروءاً في مصدره الصحيح ويفتح وجهة الحدث الأصلية", async () => {
     marketMocks.fetch.mockResolvedValue({
       items: [
