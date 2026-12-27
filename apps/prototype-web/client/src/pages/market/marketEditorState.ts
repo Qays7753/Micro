@@ -56,7 +56,11 @@ export interface EditorDraftInfo {
   hasPendingRevision: boolean;
 }
 
-const EMPTY_INPUT: ListingEditorInput = {};
+/* سوق-58 (أمر باقي السوق): القيمتان الافتراضيتان تُكتبان فعلاً عند إنشاء
+ * الإعلان (كانتا تُعرضان مختارتين وهما null فيأتي «مطلوب» على حقل يبدو
+ * ممتلئاً) — الساعات «في أي وقت» دائماً في البداية. القناة تُحسم بحسب
+ * واتساب عند تغييره في خطوة التواصل. */
+const EMPTY_INPUT: ListingEditorInput = { contactHours: { always: true } };
 
 /** مفتاح بلاطة فريد (سوق-8 — المرحلة 1-ب): هواتف كثيرة تسمي كل الصور
  * image.jpg فالاسم لا يصلح — المفتاح فريد دائماً (نمط newIdempotencyKey
@@ -181,8 +185,12 @@ export function useMarketEditorState(listingId: string | null) {
             contactPhone: listing.contactPhone,
             whatsappMode: listing.whatsappMode,
             whatsappPhone: listing.whatsappPhone,
-            preferredChannel: listing.preferredChannel,
-            contactHours: listing.contactHours,
+            preferredChannel:
+              listing.preferredChannel ??
+              (listing.whatsappMode === "same" || listing.whatsappMode === "other" ? "call" : null),
+            /* سوق-58: مسودة قديمة فيها null تُفتح بالقيمتين محفوظتين فعلاً —
+             * القناة «اتصال» مع واتساب قائم، والساعات «في أي وقت». */
+            contactHours: listing.contactHours ?? { always: true },
           });
           setPhotos(tilesFromGallery(gallery));
         })

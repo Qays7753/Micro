@@ -199,8 +199,11 @@ export default function MarketEditor() {
     if (editor.step === 1) target.delete("step");
     else target.set("step", String(editor.step));
     const qs = target.toString();
-    const nextUrl = qs === "" ? location : `${location}?${qs}`;
-    if (nextUrl !== `${location}${window.location.search}`) {
+    /* المسار بلا استعلامه القديم (قد يضمه location في بعض البيئات)
+     * فلا يتكدس ?step= فوق ?step=. */
+    const basePath = location.split("?")[0]!;
+    const nextUrl = qs === "" ? basePath : `${basePath}?${qs}`;
+    if (nextUrl !== `${basePath}${window.location.search}`) {
       navigate(nextUrl, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- الكتابة عند تغير الخطوة وحده

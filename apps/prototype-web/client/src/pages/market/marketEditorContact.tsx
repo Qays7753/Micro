@@ -242,7 +242,16 @@ export function EditorStepThree({ input, patch, errors, kind, cities, summaryMod
                     value={entry.id}
                     disabled={entry.disabled}
                     checked={whatsappMode === entry.id}
-                    onChange={() => patch({ whatsappMode: entry.id })}
+                    onChange={() => {
+                      /* سوق-58: مع واتساب قائم والقناة فارغة → «اتصال»؛ ومع
+                       * «لا يوجد» تُرسل القناة null — ما يظهر مختاراً يساوي
+                       * ما في القاعدة دائماً. */
+                      const nextChannel =
+                        entry.id === "same" || entry.id === "other"
+                          ? ((input.preferredChannel ?? "call") as "call" | "whatsapp")
+                          : null;
+                      patch({ whatsappMode: entry.id, preferredChannel: nextChannel });
+                    }}
                     data-testid={`market-editor-whatsapp-${entry.id}`}
                   />
                   <span>

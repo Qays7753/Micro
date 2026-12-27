@@ -290,8 +290,8 @@ describe("سوق-10: فشل الحفظ أو النشر لم يعد صامتاً 
       },
       { timeout: 3000 },
     );
-    /* ولا مغادرة للمحرر */
-    expect(wouterState.path).toBe("/market/vendor/listing/lst_9/edit");
+    /* ولا مغادرة للمحرر — سوق-56: الرابط يحمل خطوة الحقل (2) */
+    expect(wouterState.path).toBe("/market/vendor/listing/lst_9/edit?step=2");
     expect(screen.queryByTestId("market-editor-action-notice")).toBeNull();
   });
 
@@ -314,7 +314,7 @@ describe("سوق-10: فشل الحفظ أو النشر لم يعد صامتاً 
       },
       { timeout: 3000 },
     );
-    expect(wouterState.path).toBe("/market/vendor/listing/lst_9/edit");
+    expect(wouterState.path).toBe("/market/vendor/listing/lst_9/edit?step=2");
     expect(screen.queryByTestId("market-editor-action-notice")).toBeNull();
   });
 
@@ -324,7 +324,7 @@ describe("سوق-10: فشل الحفظ أو النشر لم يعد صامتاً 
     const notice = await screen.findByTestId("market-editor-action-notice", {}, { timeout: 3000 });
     expect(notice.getAttribute("role")).toBe("alert");
     expect(notice.textContent).toContain("تعذّر الإرسال. حاول مرة أخرى.");
-    expect(wouterState.path).toBe("/market/vendor/listing/lst_9/edit");
+    expect(wouterState.path).toBe("/market/vendor/listing/lst_9/edit?step=4"); /* سوق-56: الخطوة في الرابط */
     expect(screen.getByTestId("market-editor-preview")).toBeTruthy();
   });
 
