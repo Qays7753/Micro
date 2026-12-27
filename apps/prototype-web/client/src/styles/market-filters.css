@@ -183,7 +183,7 @@
   width: 20px;
   height: 20px;
   border: 1.5px solid var(--vf-ink-secondary);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   color: var(--vf-ink-on-tint);
 }
 .market-filter-row__box--checked {
@@ -192,7 +192,7 @@
 }
 .market-filter-row__box--checked::after {
   content: "✓";
-  font-size: 13px;
+  font-size: var(--vf-text-caption-size);
   line-height: 1;
 }
 .market-filter-row__dot {
