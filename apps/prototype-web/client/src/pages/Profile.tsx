@@ -17,6 +17,7 @@ import { resolveReturnPath, withReturnTo } from "@/app/navigationContract";
 import { useUnsavedChangesGuard } from "@/components/forms/UnsavedChangesGuard";
 import { useReturnPath } from "@/app/useReturnNavigation";
 import { ManageOnlineSection } from "@/components/profile/ManageOnlineSection";
+import { AccountPhotosSection } from "@/components/profile/AccountPhotosSection";
 import { CreateProjectCard } from "@/components/profile/CreateProjectCard";
 import { DeviceSessionsSection } from "@/components/profile/DeviceSessionsSection";
 import { SecurityLogSection } from "@/components/profile/SecurityLogSection";
@@ -275,6 +276,9 @@ export default function Profile() {
               {/* EX-D23 (M3): الحالة الصادقة ومسار الربط المزدوج وقراءات الخادم —
                   أصغر حد تطبيقي متوافق فوق جسر EX-D22 القائم. */}
               <ManageOnlineSection />
+              {/* د4 (أمر 27/12/2026): صورة المشروع وصورة الشخص — اختياريتان،
+                  رفع/استبدال/حذف، القراءة لصاحبها وحده الآن. */}
+              <AccountPhotosSection />
               {/* W1 (EX-D24 — قرار أ-7/G06): جلسات الأجهزة وإبطالها الخادمي. */}
               <DeviceSessionsSection onSignedOut={() => void refresh()} />
               {/* أمر ما قبل الإطلاق 4.6 (SYS-23/82): السجل الأمني الشخصي —
