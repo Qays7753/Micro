@@ -220,6 +220,82 @@ export interface ManageFiguresResponse {
   flags: { newUser: boolean; incompletePeriod: boolean; unknownBalance: boolean };
   /** M5.8 (C-02/C-03): «آخر صندوق استُخدم» — افتراضي حقل الصندوق في النماذج. */
   lastBoxKind: "cash" | "account" | null;
+  /* ── أرقام اللوحة الجديدة (أمر المالك 27/12/2026 — ق5 ور3 إلى ر8): في
+   * الخادم والأنواع فقط — لا بطاقات، فشاشاتها من مكتبة الواجهة. ── */
+  /** ق5: مبيعات اليوم وأمس — بتعريف salesFils نفسه. */
+  todaySalesFils: number;
+  yesterdaySalesFils: number;
+  /** ر5: مبيعات آخر 7 أيام (آخرها اليوم) والسبعة التي قبلها. */
+  salesLast7Days: SalesDayFils[];
+  salesPrevious7Days: SalesDayFils[];
+  /** ر3: مقارنة بالفترة الماضية — null لـ«منذ البداية» ولمشروع بدأ بعد
+   *  أول الفترة الماضية؛ النسبة فارغة حين السابق صفر أو سالب. */
+  periodComparison: {
+    netProfit: ComparedFigure;
+    /** الدخل = صافي المبيعات. */
+    income: ComparedFigure;
+    /** الخرج = المصاريف. */
+    expenses: ComparedFigure;
+    sales: ComparedFigure;
+    expensesByCategory: Array<{ category: string } & ComparedFigure>;
+  } | null;
+  /** ر4: الربح المتراكم يوماً بيوم — آخر نقطة تساوي صافي الربح المعروض. */
+  cumulativeProfit: {
+    current: CumulativeProfitPoint[];
+    previous: CumulativeProfitPoint[] | null;
+  };
+  /** ر6: المصروف اليومي ومعدل الطلب (بلا طلبات: المعدل فارغ). */
+  dailyFigures: {
+    expense: { totalFils: number; days: number; perDayFils: number };
+    orderAverage: { totalFils: number; count: number; averageFils: number | null };
+  };
+  /** ر7: عدد الطلبات لكل حالة قائمة — لكل المشروع بشرط ظهور التقويم. */
+  standingOrders: {
+    scheduled: number;
+    overdue: number;
+    deliveredUnpaid: number;
+    completed: number;
+  };
+  /** ر8: أربع نسب مع بسطها ومقامها — المقام صفر: النسبة فارغة. */
+  orderRatios: {
+    delivery: CountRatio;
+    onTime: CountRatio;
+    payment: FilsRatio;
+    collection: FilsRatio;
+  };
+}
+
+/** ق5/ر5: مبيعات يوم واحد بالفلس. */
+export interface SalesDayFils {
+  date: string;
+  fils: number;
+}
+
+/** ر3: رقم مقارن — الحالي والسابق ونسبة التغير بالمئة ×100. */
+export interface ComparedFigure {
+  currentFils: number;
+  previousFils: number;
+  changePercentCenti: number | null;
+}
+
+/** ر4: نقطة تراكمية — التاريخ وصافي الربح المتراكم حتى نهايته. */
+export interface CumulativeProfitPoint {
+  date: string;
+  netProfitFils: number;
+}
+
+/** ر8: نسبة بعددها — بسط ومقام ونسبة بالمئة ×100. */
+export interface CountRatio {
+  numerator: number;
+  denominator: number;
+  ratioPercentCenti: number | null;
+}
+
+/** ر8: نسبة مالية — كالعددية لكن بالفلس. */
+export interface FilsRatio {
+  numeratorFils: number;
+  denominatorFils: number;
+  ratioPercentCenti: number | null;
 }
 
 /** حالة المشروع (M5.2 — P-10/P-11): الاسم + الانقطاع المفتوح بأيامه. */

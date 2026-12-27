@@ -24,18 +24,22 @@
  */
 import type postgres from "postgres";
 import {
+  daysInclusive,
   displayDate,
   expectedProfitFils,
+  isVisibleTrackerSale,
   perTenRatio,
   periodLabel,
   periodOverlapsIncompleteAbsence,
   periodRangeOf,
+  previousComparisonRange,
   profitBarsOf,
   type FigurePeriodKind,
   type PerTenRatio,
   type PeriodRange,
 } from "../../../../../src/domain/manage/figures/index.js";
-import { jodTextFromFils, mulFilsByQuantityMilli } from "../../../../../src/domain/manage/money/index.js";
+import { localDateMonthEnd, localDatePlusDays } from "../../../../../src/domain/shared/index.js";
+import { divFils, jodTextFromFils, mulFilsByQuantityMilli } from "../../../../../src/domain/manage/money/index.js";
 /* F3 (§14.2): قيم القواعد R-3/R-7 من ملف الإعدادات الوحيد لمجال مانج. */
 import {
   MANAGE_OVERDUE_RECEIVABLE_DAYS,
@@ -353,6 +357,17 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
 
 /* ── The sums (§8: integer fils over the posting snapshot) ─────────────── */
 
+/** ر3/ر8 (أمر المالك 27/12/2026): نسبة بالمئة ×100 عدد صحيح — تقريب نصف
+ * أعلى بلا عائمة (نمط perTenRatio)؛ المقام صفر أو سالب: فارغة null. */
+function percentCentiOf(numerator: number, denominator: number): number | null {
+  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || denominator <= 0) {
+    return null;
+  }
+  const scaled = BigInt(numerator) * 10_000n;
+  const d = BigInt(denominator);
+  return Number((2n * scaled + d) / (2n * d));
+}
+
 function inPeriod(row: { effective_on: string }, range: PeriodRange): boolean {
   return row.effective_on >= range.from && row.effective_on <= range.to;
 }
@@ -539,6 +554,94 @@ export interface ManageFiguresResponse {
    *  فعلية (بها صندوق)، أو null قبل أي استخدام؛ الافتراضي الرسمي لحقل
    *  الصندوق في النماذج (الكونسبت §6). */
   lastBoxKind: "cash" | "account" | null;
+  /* ── أرقام اللوحة الجديدة (أمر المالك 27/12/2026 — ق5 ور3 إلى ر8):
+   * في الخادم والأنواع فقط — لا بطاقات، فشاشاتها من مكتبة الواجهة
+   * (قاعدة الأمر 10). ── */
+  /** ق5: مبيعات اليوم وأمس — بتعريف salesFils نفسه (تعريف واحد للكل)،
+   *  واليوم بتاريخه الفعلي (توقيت عمّان عند الكتابة). */
+  todaySalesFils: number;
+  yesterdaySalesFils: number;
+  /** ر5: مبيعات آخر 7 أيام (آخرها اليوم) والسبعة التي قبلها — يوم بلا
+   *  بيع صفر لا فراغ. */
+  salesLast7Days: SalesDayFils[];
+  salesPrevious7Days: SalesDayFils[];
+  /** ر3: مقارنة بالفترة الماضية (القرار 16) — null لـ«منذ البداية»
+   *  ولمشروع بدأ بعد أول الفترة الماضية؛ النسبة (نسبة التغير بالمئة
+   *  ×100) فارغة حين السابق صفر أو سالب. */
+  periodComparison: {
+    netProfit: ComparedFigure;
+    /** الدخل = صافي المبيعات (بعد المرتجعات والشطب). */
+    income: ComparedFigure;
+    /** الخرج = المصاريف. */
+    expenses: ComparedFigure;
+    sales: ComparedFigure;
+    /** كل بند مصروف في الفترتين — الغائب في إحداهما صفر. */
+    expensesByCategory: Array<{ category: string } & ComparedFigure>;
+  } | null;
+  /** ر4: الربح المتراكم يوماً بيوم — آخر نقطة تساوي صافي الربح المعروض؛
+   *  يوم بلا حركة يكرر قيمة اليوم قبله ولا نقاط لأيام لم تأتِ؛ «منذ
+   *  البداية»: نقطة لكل نهاية شهر وآخرها اليوم وبلا خط سابق. */
+  cumulativeProfit: {
+    current: CumulativeProfitPoint[];
+    previous: CumulativeProfitPoint[] | null;
+  };
+  /** ر6: المصروف اليومي (÷ الأيام التي مضت من الفترة؛ «منذ البداية» من
+   *  أول يوم في المشروع) ومعدل الطلب (قيمة الطلبات غير الملغاة ذات سعر
+   *  حسب registeredOn داخل الفترة ÷ عددها؛ بلا طلبات: المعدل فارغ). */
+  dailyFigures: {
+    expense: { totalFils: number; days: number; perDayFils: number };
+    orderAverage: { totalFils: number; count: number; averageFils: number | null };
+  };
+  /** ر7: عدد الطلبات لكل حالة قائمة — لكل المشروع لا للفترة المختارة،
+   *  بشرط الظهور نفسه في التقويم (المجموع = الظاهرة غير الملغاة). */
+  standingOrders: {
+    scheduled: number;
+    overdue: number;
+    deliveredUnpaid: number;
+    completed: number;
+  };
+  /** ر8: أربع نسب مع بسطها ومقامها (القسمة تطابقهما؛ بالمئة ×100) —
+   *  المقام صفر: النسبة فارغة لا صفر ولا خطأ. */
+  orderRatios: {
+    delivery: CountRatio;
+    onTime: CountRatio;
+    payment: FilsRatio;
+    collection: FilsRatio;
+  };
+}
+
+/** ق5/ر5: مبيعات يوم واحد بالفلس — بتعريف salesFils نفسه. */
+export interface SalesDayFils {
+  date: string;
+  fils: number;
+}
+
+/** ر3: رقم مقارن — الحالي والسابق ونسبة التغير بالمئة ×100 (فارغة حين
+ * السابق صفر أو سالب — لا معنى لنسبة تغير على أساس سالب). */
+export interface ComparedFigure {
+  currentFils: number;
+  previousFils: number;
+  changePercentCenti: number | null;
+}
+
+/** ر4: نقطة تراكمية — التاريخ وصافي الربح المتراكم حتى نهايته. */
+export interface CumulativeProfitPoint {
+  date: string;
+  netProfitFils: number;
+}
+
+/** ر8: نسبة بعددها — بسط ومقام ونسبة بالمئة ×100. */
+export interface CountRatio {
+  numerator: number;
+  denominator: number;
+  ratioPercentCenti: number | null;
+}
+
+/** ر8: نسبة مالية — كالعددية لكن بالفلس. */
+export interface FilsRatio {
+  numeratorFils: number;
+  denominatorFils: number;
+  ratioPercentCenti: number | null;
 }
 
 interface TopSellerEntry {
@@ -890,6 +993,224 @@ export async function computeManageFigures(
       return map;
     }, new Map());
 
+  /* ── أرقام اللوحة الجديدة (ق5 ور3 إلى ر8 — أمر المالك 27/12/2026) ──
+   * خرائط يومية بمرور واحد على القيود: مبيعات كل يوم بتعريف salesFils
+   * نفسه (تعريف واحد للكل)، ومرتجعاته ومصاريفه — تخدم ق5 ور5 ور4. */
+  const salesByDay = new Map<string, number>();
+  const returnsByDay = new Map<string, number>();
+  const expByDay = new Map<string, number>();
+  for (const p of s.postings) {
+    const delta = Number(p.delta_minor);
+    if (p.account === "REV") {
+      if (p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment") {
+        salesByDay.set(p.effective_on, (salesByDay.get(p.effective_on) ?? 0) + delta);
+      } else if (p.rev_kind === "return" || p.rev_kind === "write_off") {
+        returnsByDay.set(p.effective_on, (returnsByDay.get(p.effective_on) ?? 0) - delta);
+      }
+    } else if (p.account === "EXP") {
+      expByDay.set(p.effective_on, (expByDay.get(p.effective_on) ?? 0) + delta);
+    }
+  }
+
+  /* ق5: اليوم وأمس — بتعريف المبيعات نفسه؛ تاريخ الفعالية كُتب بتوقيت
+   * عمّان فاليوم الجديد يبدأ من منتصف الليل بعمّان. */
+  const yesterdayOfToday = localDatePlusDays(today, -1);
+  const todaySalesFils = salesByDay.get(today) ?? 0;
+  const yesterdaySalesFils = yesterdayOfToday === null ? 0 : (salesByDay.get(yesterdayOfToday) ?? 0);
+
+  /* ر5: آخر 7 أيام (آخرها اليوم) والسبعة التي قبلها. */
+  const salesLast7Days: SalesDayFils[] = [];
+  const salesPrevious7Days: SalesDayFils[] = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const date = localDatePlusDays(today, -i) ?? today;
+    salesLast7Days.push({ date, fils: salesByDay.get(date) ?? 0 });
+  }
+  for (let i = 13; i >= 7; i -= 1) {
+    const date = localDatePlusDays(today, -i) ?? today;
+    salesPrevious7Days.push({ date, fils: salesByDay.get(date) ?? 0 });
+  }
+
+  /* ر3 (القرار 16): الفترة السابقة — من أولها بعدد الأيام التي مضت من
+   * الحالية؛ «منذ البداية» بلا مقارنة، ومشروع بدأ بعد أولها: فارغة. */
+  const previousRange = previousComparisonRange(periodKind, today);
+  const periodComparison = (() => {
+    if (previousRange === null) return null;
+    if (s.firstDate > previousRange.from) return null;
+    const prevSales = sumWhere(
+      s,
+      "REV",
+      p => p.rev_kind === "delivery" || p.rev_kind === "kept_prepayment" || p.rev_kind === "overpayment",
+      previousRange,
+    );
+    const prevReturns =
+      -sumWhere(s, "REV", p => p.rev_kind === "return" || p.rev_kind === "write_off", previousRange) + 0;
+    const prevNetSales = prevSales - prevReturns;
+    const prevExpenses = sumAccount(s, "EXP", previousRange);
+    const prevNetProfit = prevNetSales - prevExpenses;
+    const compare = (current: number, previous: number): ComparedFigure => ({
+      currentFils: current,
+      previousFils: previous,
+      changePercentCenti: previous <= 0 ? null : percentCentiOf(current - previous, previous),
+    });
+    const { byCategory: prevByCategoryList } = expenseCategories(s, previousRange);
+    const currentByCategory = new Map(byCategory.map(c => [c.category, c.fils]));
+    const previousByCategory = new Map(prevByCategoryList.map(c => [c.category, c.fils]));
+    const categories = [
+      ...new Set([...currentByCategory.keys(), ...previousByCategory.keys()]),
+    ].sort((a, b) => a.localeCompare(b));
+    return {
+      netProfit: compare(netProfitFils, prevNetProfit),
+      income: compare(netSalesFils, prevNetSales),
+      expenses: compare(expensesFils, prevExpenses),
+      sales: compare(salesFils, prevSales),
+      expensesByCategory: categories.map(category => ({
+        category,
+        ...compare(currentByCategory.get(category) ?? 0, previousByCategory.get(category) ?? 0),
+      })),
+    };
+  })();
+
+  /* ر4: الربح المتراكم — يوم بلا حركة يكرر قيمة اليوم قبله، ولا نقاط
+   * لأيام لم تأتِ؛ الإلغاء بقيده المعكوس بتاريخه الأصلي يعدّل النقاط من
+   * يومها. «منذ البداية»: نقطة لكل نهاية شهر وآخرها اليوم وبلا خط سابق. */
+  const dayNetProfit = (date: string): number =>
+    (salesByDay.get(date) ?? 0) - (returnsByDay.get(date) ?? 0) - (expByDay.get(date) ?? 0);
+  const cumulativeThrough = (from: string, to: string): CumulativeProfitPoint[] => {
+    const points: CumulativeProfitPoint[] = [];
+    let running = 0;
+    for (let date = from; date <= to; date = localDatePlusDays(date, 1) ?? date) {
+      running += dayNetProfit(date);
+      points.push({ date, netProfitFils: running });
+    }
+    return points;
+  };
+  const cumulativeProfit = (() => {
+    if (periodKind === "since_start") {
+      const points: CumulativeProfitPoint[] = [];
+      let running = 0;
+      let cursor = s.firstDate;
+      let month = s.firstDate.slice(0, 7);
+      const todayMonth = today.slice(0, 7);
+      while (month <= todayMonth) {
+        const monthEnd = localDateMonthEnd(month) ?? today;
+        const through = monthEnd > today ? today : monthEnd;
+        for (let date = cursor; date <= through; date = localDatePlusDays(date, 1) ?? date) {
+          running += dayNetProfit(date);
+        }
+        points.push({ date: through, netProfitFils: running });
+        const next = localDatePlusDays(through, 1);
+        if (next === null) break;
+        cursor = next;
+        month = cursor.slice(0, 7);
+      }
+      return { current: points, previous: null };
+    }
+    return {
+      current: cumulativeThrough(range.from, today),
+      previous:
+        previousRange === null || s.firstDate > previousRange.from
+          ? null
+          : cumulativeThrough(previousRange.from, previousRange.to),
+    };
+  })();
+
+  /* ر6: المصروف اليومي ومعدل الطلب — القسمة بdivFils (تقريب نصف أعلى). */
+  const dailyFigures = (() => {
+    const from = periodKind === "since_start" ? s.firstDate : range.from;
+    const days = Math.max(daysInclusive(from, today), 1);
+    const orderFrom = periodKind === "since_start" ? s.firstDate : range.from;
+    const periodOrders = s.sales.filter(
+      sale =>
+        sale.registered_on >= orderFrom &&
+        sale.registered_on <= range.to &&
+        sale.cancelled_on === null &&
+        sale.final_price_minor !== null,
+    );
+    const ordersTotalFils = periodOrders.reduce((sum, sale) => sum + Number(sale.final_price_minor), 0);
+    return {
+      expense: {
+        totalFils: expensesFils,
+        days,
+        perDayFils: divFils(expensesFils, days),
+      },
+      orderAverage: {
+        totalFils: ordersTotalFils,
+        count: periodOrders.length,
+        averageFils: periodOrders.length === 0 ? null : divFils(ordersTotalFils, periodOrders.length),
+      },
+    };
+  })();
+
+  /* ر7: حالات الطلبات القائمة لكل المشروع — بشرط الظهور نفسه في التقويم
+   * (الدالة المشتركة)؛ المجموع = الظاهرة غير الملغاة في «الطلبات». */
+  const standingOrders = {
+    scheduled: 0,
+    overdue: 0,
+    deliveredUnpaid: 0,
+    completed: 0,
+  };
+  for (const row of salesList) {
+    if (row.status === "cancelled" || !isVisibleTrackerSale(row)) continue;
+    if (row.status === "scheduled") standingOrders.scheduled += 1;
+    else if (row.status === "overdue") standingOrders.overdue += 1;
+    else if (row.status === "delivered_unpaid") standingOrders.deliveredUnpaid += 1;
+    else if (row.status === "completed") standingOrders.completed += 1;
+  }
+
+  /* ر8 (القرار 16): التسليم (الموعَد داخل الفترة وحتى اليوم ÷ المسلَّم
+   * منها) وبالموعد (المسلَّم داخل الفترة ÷ ما سلُّم في موعده أو قبله)
+   * ونسبتا المال من العمليات الفعّالة OP-PAY وOP-COLLECT وOP-PREPAYMENT
+   * (أثرها الصندوقي بتاريخها الفعلي) والباقي الآن من سطور الرصيد. */
+  const orderRatios = (() => {
+    const dueOrders = salesList.filter(
+      r => r.status !== "cancelled" && r.plannedDeliveryOn >= range.from && r.plannedDeliveryOn <= today,
+    );
+    const deliveredOfDue = dueOrders.filter(r => r.deliveredOn !== null);
+    const deliveredInPeriod = salesList.filter(
+      r =>
+        r.status !== "cancelled" &&
+        r.deliveredOn !== null &&
+        r.deliveredOn >= range.from &&
+        r.deliveredOn <= today,
+    );
+    const onTimeOfDelivered = deliveredInPeriod.filter(
+      r => r.deliveredOn !== null && r.deliveredOn <= r.plannedDeliveryOn,
+    );
+    const opsBoxFils = new Map<string, number>();
+    for (const p of s.postings) {
+      if (!p.is_active || p.account !== "BOX" || !inPeriod(p, range)) continue;
+      opsBoxFils.set(p.operation_kind, (opsBoxFils.get(p.operation_kind) ?? 0) + Number(p.delta_minor));
+    }
+    const paidOfDebts = -(opsBoxFils.get("OP-PAY") ?? 0);
+    const collectedWithPrepayments =
+      (opsBoxFils.get("OP-COLLECT") ?? 0) + (opsBoxFils.get("OP-PREPAYMENT") ?? 0);
+    return {
+      delivery: {
+        numerator: deliveredOfDue.length,
+        denominator: dueOrders.length,
+        ratioPercentCenti: percentCentiOf(deliveredOfDue.length, dueOrders.length),
+      },
+      onTime: {
+        numerator: onTimeOfDelivered.length,
+        denominator: deliveredInPeriod.length,
+        ratioPercentCenti: percentCentiOf(onTimeOfDelivered.length, deliveredInPeriod.length),
+      },
+      payment: {
+        numeratorFils: paidOfDebts,
+        denominatorFils: paidOfDebts + payablesLinesFils,
+        ratioPercentCenti: percentCentiOf(paidOfDebts, paidOfDebts + payablesLinesFils),
+      },
+      collection: {
+        numeratorFils: collectedWithPrepayments,
+        denominatorFils: collectedWithPrepayments + receivablesFils,
+        ratioPercentCenti: percentCentiOf(
+          collectedWithPrepayments,
+          collectedWithPrepayments + receivablesFils,
+        ),
+      },
+    };
+  })();
+
   return {
     period: {
       kind: periodKind,
@@ -958,5 +1279,14 @@ export async function computeManageFigures(
       unknownBalance,
     },
     lastBoxKind: s.lastBoxKind,
+    todaySalesFils,
+    yesterdaySalesFils,
+    salesLast7Days,
+    salesPrevious7Days,
+    periodComparison,
+    cumulativeProfit,
+    dailyFigures,
+    standingOrders,
+    orderRatios,
   };
 }
