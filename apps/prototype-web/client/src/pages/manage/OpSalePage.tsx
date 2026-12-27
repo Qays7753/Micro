@@ -359,27 +359,16 @@ export default function OpSalePage() {
       setFieldError(apiLines === null ? t("E-QTY") : t("E-NO-LINES"));
       return;
     }
-    /* إجباريات قبل الإرسال (الخادم يعيد التحقق من كل شيء). */
-    if (isFuture && customerName.trim().length === 0) {
-      setFieldError(t("E-NAME-REQUIRED"));
-      return;
-    }
+    /* إجباريات قبل الإرسال (الخادم يعيد التحقق من كل شيء).
+     * ق1 (27/12/2026): الاسم اختياري دائماً — زال منع E-NAME-REQUIRED
+     * للطلب المستقبلي وE-NAME-REQUIRED-FOR-DEBT للتسليم بلا اسم مع بقاء
+     * مبلغ؛ الدين بلا اسم يظهر «بدون اسم». */
     if (deliver && !hasPrice) {
       setFieldError(t("E-PRICE-REQUIRED"));
       return;
     }
     if (moneyChoice === "part" && (partText.length === 0 || parseJodInputToFils(partText) === null)) {
       setFieldError(t("E-AMOUNT"));
-      return;
-    }
-    if (
-      mode !== "edit" &&
-      !isFuture &&
-      customerName.trim().length === 0 &&
-      moneyChoice !== "full" &&
-      (deliver || moneyChoice === "part")
-    ) {
-      setFieldError(t("E-NAME-REQUIRED-FOR-DEBT"));
       return;
     }
     /* M5.9 (P-71 من P-60): تحصيل فوري جزئي على خط البقية الجديد (خط
@@ -825,9 +814,10 @@ export default function OpSalePage() {
           )}
         </div>
 
-        {/* 5. اسم العميل (C-05) — ظاهر وإجباري للطلب؛ مخفي تحت «إظهار المزيد» للبيع
-         * المباشر؛ وفي وضع التعديل ظاهر دائمًا (P-60 وضع التعديل: «اسم العميل»
-         * متاح قبل التسليم وبعده — تحديث R-17 بلا أثر مالي). */}
+        {/* 5. اسم العميل (C-05) — ظاهر للطلب (اقتراح لا إجبار — ق1
+         * 27/12/2026)؛ مخفي تحت «إظهار المزيد» للبيع المباشر؛ وفي وضع
+         * التعديل ظاهر دائمًا (P-60 وضع التعديل: «اسم العميل» متاح قبل
+         * التسليم وبعده — تحديث R-17 بلا أثر مالي). */}
         {mode === "edit" || isFuture || showMore || moneyChoice !== "full" ? (
           <NameField
             label={t("f.customer")}

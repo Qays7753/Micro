@@ -359,7 +359,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     fireEvent.change(screen.getByTestId("manage-sale-final-price"), { target: { value: "10.000" } });
     fireEvent.click(screen.getByTestId("manage-sale-show-more"));
     fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "2.000" } });
-    /* الاسم يظهر بعد فتح «المزيد»، وهو إجباري مع «جزء» (E-NAME-REQUIRED-FOR-DEBT). */
+    /* الاسم يظهر بعد فتح «المزيد» — اقتراح لا إجبار (ق1 27/12/2026). */
     fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "أبو خالد" } });
     fireEvent.click(screen.getByTestId("manage-sale-money-part"));
     fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "12.000" } });
@@ -381,7 +381,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(navigate).not.toHaveBeenCalledWith("/");
   });
 
-  it("طلب مستقبلي: الاسم إجباري (E-NAME-REQUIRED) و«جزء» = OP-PREPAYMENT بتاريخ الدفعة", async () => {
+  it("طلب مستقبلي: الاسم اختياري (ق1) و«جزء» = OP-PREPAYMENT بتاريخ الدفعة", async () => {
     render(<OpSalePage />);
     await pickFirstProduct();
     await waitFor(() =>
@@ -390,14 +390,16 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     /* غدًا: وضع الطلب — سؤال «هل استلمت دفعة؟». */
     fireEvent.click(screen.getByTestId("manage-sale-date-tomorrow"));
     expect(screen.getByText(MANAGE_STRINGS_AR["f.prepayment_q"])).toBeTruthy();
-    /* الاسم إجباري قبل الحفظ. */
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED"])).toBeTruthy());
-    fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "سامي" } });
+    /* الافتراضي «لا» (#49) — ق1 (27/12/2026): الاسم لم يعد إجبارياً؛
+     * «جزء» بلا اسم ينشئ الطلب ثم الدفعة المقدمة وحدها. */
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-none") as HTMLInputElement).checked).toBe(true),
+    );
     fireEvent.click(screen.getByTestId("manage-sale-money-part"));
     fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "5.000" } });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
-    await waitFor(() => expect(prepayApi).toHaveBeenCalled());
+    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(prepayApi).toHaveBeenCalledTimes(1));
     expect(prepayApi).toHaveBeenCalledWith(
       expect.objectContaining({ saleId: "sale-1", amountFils: 5_000, box: "cash" }),
     );

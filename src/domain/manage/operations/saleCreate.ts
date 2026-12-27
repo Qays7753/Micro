@@ -8,7 +8,9 @@
  * planned_delivery_on, final_price?, customer_name?, tracked? (default per
  * §3.4: true iff planned > today at creation), note?, registered_on
  * (default today). Validation: ≥1 line (E-NO-LINES); quantity > 0 (E-QTY);
- * customer name required for future sales (E-NAME-REQUIRED). Entries: NONE
+ * the customer name is OPTIONAL always (ق1 27/12/2026: an unnamed future
+ * order saves; the debt paths show «بدون اسم» instead of rejecting).
+ * Entries: NONE
  * (the combined prepayment / delivery-cost / delivered-now of one user
  * action are SEPARATE operations — M3.3/M3.4/M3.5 — the §5 text is
  * explicit). Product line snapshot: copy product name, unit price, unit
@@ -181,10 +183,11 @@ function optionalFinalPriceFils(value: unknown): number | null {
   return value;
 }
 
-/** The sale's party fields (§3.4): the customer name — required (non-empty)
- * when the sale is for a future day; a same-day sale may omit it (the debt
- * paths guard it later, T6's E-NAME-REQUIRED-FOR-DEBT) — and tracked, which
- * defaults to true iff the sale is for a future day. */
+/** The sale's party fields (§3.4): the customer name — optional ALWAYS
+ * (ق1 27/12/2026: previously required for a future day; the owner's decision
+ * removed that — an unnamed order saves and its later debt shows as
+ * «بدون اسم») — and tracked, which defaults to true iff the sale is for a
+ * future day. */
 function salePartyFields(
   input: SaleCreateInput,
   plannedDeliveryOn: string,
@@ -194,7 +197,6 @@ function salePartyFields(
   if (input.customerName !== undefined && input.customerName !== null) {
     customerName = requireName(input.customerName);
   }
-  if (plannedDeliveryOn > today && customerName === undefined) reject("E-NAME-REQUIRED");
   let tracked: boolean = plannedDeliveryOn > today;
   if (input.tracked !== undefined && input.tracked !== null) {
     if (typeof input.tracked !== "boolean") reject("E-AMOUNT");
@@ -212,8 +214,8 @@ function optionalSaleNote(value: unknown): string | undefined {
 }
 
 /** Validate the whole §5 OP-SALE-CREATE form: every field confirmed,
- * defaults applied (quantity ×1, registered today, tracked per §3.4, the
- * customer name required for future sales). */
+ * defaults applied (quantity ×1, registered today, tracked per §3.4; the
+ * customer name optional always — ق1 27/12/2026). */
 function validateSaleCreate(input: SaleCreateInput, today: string): SaleForm {
   if (!Array.isArray(input.lines) || input.lines.length === 0) reject("E-NO-LINES");
   const plannedDeliveryOn = requireDate(input.plannedDeliveryOn);

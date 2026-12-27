@@ -355,7 +355,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     );
   });
 
-  it("تدقيق V2 (R-23): جزء أقل من المتبقي بلا اسم — الإلزامية برقم الخادم وحده", async () => {
+  it("تدقيق V2 (R-23) وق1: جزء أقل من المتبقي بلا اسم — الحقل اقتراح والرقم من الخادم وحده", async () => {
     paramsValue = { saleId: "sale-x" };
     detailsApi.mockResolvedValue(saleDetails({ customerName: null }));
     render(<OpDeliverPage />);
@@ -371,10 +371,18 @@ describe("M5.9 — P-70 تم التسليم", () => {
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
     await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
-    /* «يبقى مستحقاً» والاسم فارغ: E-NAME-REQUIRED-FOR-DEBT ولا شيء يُسجَّل. */
+    /* ق1 (27/12/2026): «يبقى مستحقاً» والاسم فارغ يُحفظ الآن — زال منع
+     * E-NAME-REQUIRED-FOR-DEBT؛ جواب «يبقى مستحقاً» لا يرسل shortfall
+     * (افتراضي الخادم keep_outstanding) والباقي دين «بدون اسم». */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
-    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-NAME-REQUIRED-FOR-DEBT"])).toBeTruthy());
-    expect(deliverApi).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(deliverApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          saleId: "sale-x",
+          collection: { amountFils: 30_000, box: "cash" },
+        }),
+      ),
+    );
   });
 
   it("P-72: زيادة محصَّلة من نتيجة الرفيق بجملتها ونص مبلغها", async () => {

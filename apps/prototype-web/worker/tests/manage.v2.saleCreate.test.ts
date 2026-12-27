@@ -221,7 +221,7 @@ describe("M3.2 T20 — validation", () => {
     });
   });
 
-  it("rejects a zero quantity with E-QTY and a future sale without a customer with E-NAME-REQUIRED", async () => {
+  it("rejects a zero quantity with E-QTY; a future sale without a customer is accepted (ق1: the name is optional always)", async () => {
     const ctx = await newProject();
     await withSql(async sql => {
       const monsaf = await addProduct(sql, ctx.projectId, { name: "منسف", unitPriceFils: 25_000 });
@@ -237,8 +237,10 @@ describe("M3.2 T20 — validation", () => {
           }),
         ),
       ).rejects.toMatchObject({ code: "E-QTY" });
-      await expect(
-        runPlan(sql, () =>
+      /* ق1 (27/12/2026): كان الطلب المستقبلي بلا اسم يُرفض بـ
+       * E-NAME-REQUIRED — أمر المالك أزال الإجبارية فحُفظ الطلب بلا اسم. */
+      const outcome = resultOf(
+        await runPlan(sql, () =>
           planSaleCreate({
             projectId: ctx.projectId,
             createdByAccountId: ctx.owner,
@@ -248,11 +250,13 @@ describe("M3.2 T20 — validation", () => {
             plannedDeliveryOn: "2026-11-30",
           }),
         ),
-      ).rejects.toMatchObject({ code: "E-NAME-REQUIRED" });
+        "applied",
+      );
+      expect(outcome.kind).toBe("OP-SALE-CREATE");
     });
   });
 
-  it("same-day sale without a name is accepted (the debt paths guard it later); tracked defaults false", async () => {
+  it("same-day sale without a name is accepted (the debt stays open as «بدون اسم»); tracked defaults false", async () => {
     const ctx = await newProject();
     const saleId = await withSql(async sql => {
       const monsaf = await addProduct(sql, ctx.projectId, { name: "منسف", unitPriceFils: 25_000 });

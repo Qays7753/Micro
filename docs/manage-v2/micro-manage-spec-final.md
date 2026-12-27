@@ -161,7 +161,7 @@ Product unit cost = Σ components; if zero components → **unknown** (NULL), no
 | Column | Type | Constraints |
 |---|---|---|
 | id | UUID | PK |
-| customer_name | TEXT | NULL. Required (non-empty) when planned_delivery_on > today, or when an amount remains open after a same-day sale |
+| customer_name | TEXT | NULL. Optional always (ق1 27/12/2026: an unnamed order saves and an open amount on a nameless sale stays open — the debt shows as «بدون اسم» in «لك»; a same-day sale may omit it) |
 | registered_on | DATE | NOT NULL, default today, editable (no financial effect) |
 | planned_delivery_on | DATE | NOT NULL |
 | final_price_minor | BIGINT | NULL; > 0 when set; required before delivery |
@@ -372,7 +372,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 ### OP-SALE-CREATE — Create sale/order (no money)
 - Inputs: lines[≥1] {product_id | description, quantity (default 1), unit_price?, edited components?}, planned_delivery_on, final_price?, customer_name?, tracked? (default per §3.4), note?, registered_on (default today).
 - Optional in the same user action: prepayment {amount, box} → OP-PREPAYMENT; sale delivery cost {amount, source box | personal} → OP-SALE-DELIVERY-COST; and for same-day sales "delivered now" → OP-DELIVER.
-- Validation: ≥1 line (`E-NO-LINES`); quantity > 0 (`E-QTY`); customer name required for future sales (`E-NAME-REQUIRED`).
+- Validation: ≥1 line (`E-NO-LINES`); quantity > 0 (`E-QTY`). The customer name is optional always (ق1 27/12/2026: previously required for future sales — `E-NAME-REQUIRED` was removed).
 - Entries: none (unless combined operations).
 - Product line snapshot: copy product name, unit price, unit cost (or NULL if unknown), components.
 
@@ -390,7 +390,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 
 ### OP-DELIVER
 - Inputs: sale_id, actual delivery date (default: today; if planned_delivery_on < today then the **later** of planned_delivery_on and the latest active prepayment date; always ≤ today), optional immediate collection {amount, box} (effective on the actual delivery date).
-- Validation: final price set (`E-PRICE-REQUIRED`); not delivered/cancelled (`E-SALE-STATE`); actual delivery date ≥ the latest effective date of the sale's active prepayments (`E-DATE-ORDER`). Same-day sale without customer name must collect the full remaining (`E-NAME-REQUIRED-FOR-DEBT`).
+- Validation: final price set (`E-PRICE-REQUIRED`); not delivered/cancelled (`E-SALE-STATE`); actual delivery date ≥ the latest effective date of the sale's active prepayments (`E-DATE-ORDER`). A nameless sale may leave the remainder open (ق1 27/12/2026: the previous `E-NAME-REQUIRED-FOR-DEBT` rejection was removed — the open debt shows as «بدون اسم»).
 - Entries: Q5; then collection per OP-COLLECT targeting this sale's remainder line.
 - **Delivery and the immediate collection are two separate operations**, created together atomically and **shown as one grouped row (R-28)**; each stays correctable on its own.
 - A same-day sale created with "delivered now" = OP-SALE-CREATE + OP-DELIVER (+ OP-PREPAYMENT is not used; the money is an immediate collection) in one user action.
@@ -1018,7 +1018,7 @@ Amounts in JOD (implement as fils: 1 JOD = 1000). Every test ends with `assert I
 | T3 | Deliver 100; collect 30 cash; return 80 refund now cash | remainder 0; refund 10; net cash from sale 20; net revenue 20 |
 | T4 | Setup cash unknown; sale 100 cash collected; expense 40 cash; first reconciliation counted 260 | Q1 = 200 on box created_on; profit 60; net worth 260; incomplete flag cleared; UNEXP 0 |
 | T5 | Expense 50 in October (should be 5), corrected in November | October profit +45 vs before; November unchanged |
-| T6 | Same-day sale 30 without name; collect 20 | rejected `E-NAME-REQUIRED-FOR-DEBT` |
+| T6 | Same-day sale 30 without name; collect 20 | accepted (ق1 27/12/2026 — was: rejected `E-NAME-REQUIRED-FOR-DEBT`); remainder 10 stays open as «بدون اسم» |
 | T7 | Collect 80 on prior_receivable with outstanding 50 | rejected `E-OVERPAY` |
 | T8 | Cash 20 (known); expense 50 cash | accepted; cash −30; warning `w.negative_box` |
 | T9 | Cash 100, account 60; merge | Q14 60; cash 160; account merged; totals and profit unchanged |
