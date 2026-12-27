@@ -74,6 +74,9 @@ export interface AllFiltersSheetProps {
   onOpenMyLocation: () => void;
   countParams: BrowseListingsParams | null;
   initialCount: number | null;
+  /* سوق-44 (أمر باقي السوق): رقعة نتيجة الورقة الثانية فوق هذه (الموقع
+   * أو «منطقتي») تُدمج في مسودة العمل — المسودة لا تضيع بفتحها. */
+  overlayPatch?: Partial<AppliedMarketFilters> | null;
 }
 
 export function AllFiltersSheet({
@@ -86,6 +89,7 @@ export function AllFiltersSheet({
   onOpenMyLocation,
   countParams,
   initialCount,
+  overlayPatch = null,
 }: AllFiltersSheetProps) {
   const [working, setWorking] = useState<AppliedMarketFilters>(filters);
   const openedRef = useRef(false);
@@ -96,6 +100,14 @@ export function AllFiltersSheet({
     if (open && !openedRef.current) resetWork();
     openedRef.current = open;
   }, [open]);
+  /* سوق-44: نتيجة الورقة الثانية تُدمج في المسودة — كائن جديد لكل نتيجة
+   * فلا تُطبق الرقعة نفسها مرتين. */
+  const overlayPatchRef = useRef<Partial<AppliedMarketFilters> | null>(overlayPatch);
+  useEffect(() => {
+    if (overlayPatch === null || overlayPatch === overlayPatchRef.current) return;
+    overlayPatchRef.current = overlayPatch;
+    setWorking(current => ({ ...current, ...overlayPatch }));
+  }, [overlayPatch]);
 
   /* العد المتأخر فوق معاملات الأب مع نسخة العمل كلها (M-05 بسلوكه).
    * سوق-2 (المرحلة 1-ب): null حين الورقة مغلقة — لا طلبات عد خلف ورقة
