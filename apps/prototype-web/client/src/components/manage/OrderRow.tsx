@@ -1,9 +1,10 @@
 /**
- * M5.2 (UX §2.0 C-09 «صف الطلب»): اسم العميل (أو «بدون اسم») · وصف أول
- * بند · الحالة `st.*` · «المدفوع {X} من {Y}» أو «المدفوع {X}» · زر سياقي
- * على طرفه. كبسة الصف ← P-21 (تفاصيل الطلب).
+ * M5.2 (UX §2.0 C-09 «صف الطلب»): العنوان الجاهز من الخادم (ق2 — العنوان
+ * الحر أو «الكمية × أول منتج + عدد الباقي») كبيراً · اسم العميل (أو «بدون
+ * اسم») سطراً ثانوياً · الحالة `st.*` · «المدفوع {X} من {Y}» أو «المدفوع
+ * {X}» · زر سياقي على طرفه. كبسة الصف ← P-21 (تفاصيل الطلب).
  *
- * كل قيمة تمر جاهزة من الأب (أرقام §8.2 من استجابة الخادم نصًا)؛ المكوّن
+ * كل قيمة تمر جاهزة من الأب (الأرقام من استجابة الخادم نصًا)؛ المكوّن
  * عرض خالص — لا حساب ولا تحويل.
  */
 import { useLocation } from "wouter";
@@ -27,8 +28,11 @@ export function saleStatusText(status: string): string {
 export interface OrderRowProps {
   /** معرف الطلب (مسار P-21). */
   saleId: string;
-  /** اسم العميل أو null («بدون اسم» l.no_name). */
+  /** اسم العميل أو null («بدون اسم» l.no_name) — سطر ثانوي (ق2). */
   customerName: string | null;
+  /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم — يُعرض كبيراً؛
+   *  «بدون اسم» لا يظهر عنواناً كبيراً في أي شاشة. */
+  titleText: string;
   /** وصف أول بند (من قراءة الخادم). */
   firstLineDescription: string;
   /** حالة §6 (st.*). */
@@ -46,6 +50,7 @@ export interface OrderRowProps {
 export function OrderRow({
   saleId,
   customerName,
+  titleText,
   firstLineDescription,
   status,
   paidText,
@@ -62,7 +67,9 @@ export function OrderRow({
           className="micro-manage-row__title"
           onClick={() => navigate(`/manage/sale/${saleId}`)}
         >
-          {customerName ?? t("l.no_name")}
+          {/* ق2: العنوان الجاهز من الخادم كبيراً — والاسم سطر ثانوي؛
+           *  «بدون اسم» لا يظهر عنواناً كبيراً أبداً. */}
+          {titleText.length > 0 ? titleText : firstLineDescription}
         </button>
         {showStatus ? <span className="micro-manage-chip">{saleStatusText(status)}</span> : null}
       </div>
@@ -72,7 +79,7 @@ export function OrderRow({
           className="micro-manage-row__meta-text"
           onClick={() => navigate(`/manage/sale/${saleId}`)}
         >
-          {firstLineDescription}
+          {customerName ?? t("l.no_name")}
         </button>
         {plannedText !== undefined ? <span>{plannedText}</span> : null}
         <span>{paidText}</span>

@@ -200,10 +200,13 @@ export default function SaleDetailPage() {
     <div className="micro-manage-page">
       {incompleteNotice}
       <header className="micro-manage-head">
+        {/* ق2 (27/12/2026): العنوان الجاهز من الخادم كبيراً والاسم تحته —
+         *  «بدون اسم» لا يظهر عنواناً كبيراً في أي شاشة. */}
         <h1 className="micro-manage-head__title">
-          {sale.customerName ?? t("l.no_name")}{" "}
+          {sale.titleText.length > 0 ? sale.titleText : (sale.customerName ?? t("l.no_name"))}{" "}
           <span className="micro-manage-chip">{saleStatusText(status)}</span>
         </h1>
+        <p className="micro-manage-head__subtitle">{sale.customerName ?? t("l.no_name")}</p>
         <button
           type="button"
           className="micro-manage-icon-button"

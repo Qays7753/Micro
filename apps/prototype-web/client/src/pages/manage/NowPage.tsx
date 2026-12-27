@@ -294,6 +294,7 @@ export default function NowPage() {
                     key={row.id}
                     saleId={row.id}
                     customerName={row.customerName}
+                    titleText={row.titleText}
                     firstLineDescription={row.firstLineDescription}
                     status={row.status}
                     paidText={paidOfText(row, "dashboard")}
@@ -319,6 +320,7 @@ export default function NowPage() {
                     key={row.id}
                     saleId={row.id}
                     customerName={row.customerName}
+                    titleText={row.titleText}
                     firstLineDescription={row.firstLineDescription}
                     status={row.status}
                     paidText={paidOfText(row, "dashboard")}
@@ -351,6 +353,7 @@ export default function NowPage() {
                 key={row.id}
                 saleId={row.id}
                 customerName={row.customerName}
+                titleText={row.titleText}
                 firstLineDescription={row.firstLineDescription}
                 status={row.status}
                 paidText={paidOfText(row, "dashboard")}

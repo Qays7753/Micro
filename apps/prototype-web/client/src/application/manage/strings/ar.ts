@@ -39,6 +39,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "f.sale_delivery": "تكلفة التوصيل التي دفعتها",
   "f.track": "إضافة إلى متتبّع الطلبات",
   "f.registered": "تاريخ التسجيل",
+  "f.title": "عنوان الطلب (اختياري)",
   "f.note": "ملاحظة",
   "f.amount": "المبلغ",
   "f.box": "الصندوق",

@@ -30,6 +30,7 @@ export const MANAGE_STRING_KEYS = [
   "f.sale_delivery",
   "f.track",
   "f.registered",
+  "f.title",
   "f.note",
   "f.amount",
   "f.box",

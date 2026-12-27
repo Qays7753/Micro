@@ -79,6 +79,9 @@ export interface SaleCreateInput extends OperationContextInput {
   plannedDeliveryOn: unknown;
   finalPriceFils?: unknown;
   customerName?: unknown;
+  /** ق2 (27/12/2026): العنوان الحر الاختياري — نص مقصوص، والفراغ يعني
+   *  بلا عنوان (لا يُركّب كتابةً؛ التركيب عند القراءة). */
+  title?: unknown;
   tracked?: unknown;
   note?: unknown;
   registeredOn?: unknown;
@@ -166,6 +169,7 @@ interface SaleForm {
   registeredOn: string;
   finalPriceFils: number | null;
   customerName: string | undefined;
+  title: string | undefined;
   tracked: boolean;
   note: string | undefined;
   lines: PendingLine[];
@@ -205,6 +209,14 @@ function salePartyFields(
   return { customerName, tracked };
 }
 
+/** The optional sale title (ق2 27/12/2026): trimmed free text; empty → none. */
+function optionalSaleTitle(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string") reject("E-AMOUNT");
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? undefined : trimmed;
+}
+
 /** The optional sale note: trimmed free text; empty → none. */
 function optionalSaleNote(value: unknown): string | undefined {
   if (value === undefined || value === null) return undefined;
@@ -226,6 +238,7 @@ function validateSaleCreate(input: SaleCreateInput, today: string): SaleForm {
     registeredOn,
     finalPriceFils: optionalFinalPriceFils(input.finalPriceFils),
     customerName: party.customerName,
+    title: optionalSaleTitle(input.title),
     tracked: party.tracked,
     note: optionalSaleNote(input.note),
     lines: (input.lines as unknown[]).map(validateLine),
@@ -248,6 +261,7 @@ export function planSaleCreate(input: SaleCreateInput): OperationPlan {
     registeredOn: form.registeredOn,
     ...(form.finalPriceFils === null ? {} : { finalPriceFils: form.finalPriceFils }),
     ...(form.customerName === undefined ? {} : { customerName: form.customerName }),
+    ...(form.title === undefined ? {} : { title: form.title }),
     tracked: form.tracked,
     ...(form.note === undefined ? {} : { note: form.note }),
     lines: form.lines.map(l => ({
@@ -361,9 +375,9 @@ function saleCreateExtraWrites(
     // R6 (the domain owns no clock): created_at/updated_at come from the
     // database's now() — the same pattern the M2.5 planners use.
     await context.tx`
-      INSERT INTO sale (id, project_id, customer_name, registered_on, planned_delivery_on,
+      INSERT INTO sale (id, project_id, customer_name, title, registered_on, planned_delivery_on,
                         final_price_minor, tracked, hidden_from_tracker, note, created_at, updated_at)
-      VALUES (${saleId}, ${projectId}, ${form.customerName ?? null}, ${form.registeredOn},
+      VALUES (${saleId}, ${projectId}, ${form.customerName ?? null}, ${form.title ?? null}, ${form.registeredOn},
               ${form.plannedDeliveryOn}, ${form.finalPriceFils}, ${form.tracked}, ${false},
               ${form.note ?? null}, now(), now())`;
     for (const [index, line] of linesSlot.lines.entries()) {

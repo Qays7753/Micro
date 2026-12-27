@@ -56,6 +56,8 @@ function saleRow(overrides: Partial<SaleRow> = {}): SaleRow {
     id: "s1",
     status: "scheduled",
     customerName: "أبو أحمد",
+    title: null,
+    titleText: "مقلوبة",
     firstLineDescription: "مقلوبة",
     plannedDeliveryOn: "2026-11-29",
     deliveredOn: null,

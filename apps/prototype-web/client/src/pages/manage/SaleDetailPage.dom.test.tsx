@@ -64,6 +64,8 @@ function details(
       id: "s1",
       status: "scheduled",
       customerName: "أبو أحمد",
+      title: null,
+      titleText: "2 × مقلوبة",
       registeredOn: "2026-11-25",
       plannedDeliveryOn: "2026-11-29",
       deliveredOn: null,

@@ -58,6 +58,11 @@ export interface SaleDetailsResponse {
     id: string;
     status: string;
     customerName: string | null;
+    /** ق2 (27/12/2026): العنوان الحر كما خُزن والجاهز للعرض من الخادم
+     *  (العنوان أو «الكمية × أول منتج + عدد الباقي») — يعرض كبيراً والاسم
+     *  تحته، و«بدون اسم» لا يظهر عنواناً كبيراً في أي شاشة. */
+    title: string | null;
+    titleText: string;
     registeredOn: string;
     plannedDeliveryOn: string;
     deliveredOn: string | null;
@@ -333,6 +338,8 @@ export async function readSaleDetails(
       id: saleFigure.id,
       status: saleFigure.status,
       customerName: saleFigure.customerName,
+      title: saleFigure.title,
+      titleText: saleFigure.titleText,
       registeredOn: saleFigure.registeredOn,
       plannedDeliveryOn: saleFigure.plannedDeliveryOn,
       deliveredOn: saleFigure.deliveredOn,

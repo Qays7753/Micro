@@ -38,6 +38,9 @@ export type OrdersCalendarSaleStatus =
 export interface OrdersCalendarOrder {
   id: string;
   customerName: string | null;
+  /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم (حقل واحد). */
+  title: string | null;
+  titleText: string;
   firstLineDescription: string;
   status: OrdersCalendarSaleStatus;
   /** لا وقت للطلب في Micro اليوم — null دائمًا؛ الحقل والترتيب جاهزان
@@ -122,6 +125,8 @@ export async function readOrdersCalendar(
     orders.push({
       id: row.id,
       customerName: row.customerName,
+      title: row.title,
+      titleText: row.titleText,
       firstLineDescription: row.firstLineDescription,
       status: row.status as OrdersCalendarSaleStatus,
       time: null,

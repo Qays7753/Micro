@@ -1,6 +1,6 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ41 الحالية 0001–0041) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ42 الحالية 0001–0050) بالترتيب —
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
  * قاعدة Neon الحالية: هجرات العشرين الأولى مطبقة فيها قبل وجود أداة السجل،
  * و0021_delivery_v2_foundation.sql أساس ديليفري 2أ و0022_delivery_v2_driver.sql
@@ -81,7 +81,8 @@ export const B_COLUMNS = {
   mk_category: "icon id is_active kind name_full name_short parent_id sort",
   mk_city: "id name_ar name_latin sort",
   mk_contact_event: "channel created_at id identity_id listing_id",
-  mk_listing: "admin_reason area_id availability category_id city_id condition contact_hours contact_phone created_at deleted_at deliver_city_ids delivery_mode description description_norm id kind last_confirmed_at listing_no made_in_jordan min_qty multiplier payment_methods preferred_channel price price_mode price_note published_at rejection_reason revision_copy revision_status serves_city_ids status subcategory_id title title_norm unit unit_other updated_at vendor_id views_count whatsapp_mode whatsapp_phone",
+  mk_listing:
+    "admin_reason area_id availability category_id city_id condition contact_hours contact_phone created_at deleted_at deliver_city_ids delivery_mode description description_norm id kind last_confirmed_at listing_no made_in_jordan min_qty multiplier payment_methods preferred_channel price price_mode price_note published_at rejection_reason revision_copy revision_status serves_city_ids status subcategory_id title title_norm unit unit_other updated_at vendor_id views_count whatsapp_mode whatsapp_phone",
   /* الموجة 3 (سوق Micro): حالة سوق الحساب (نصيحة الأمان — MK-15/0033)،
    * وجدول أحداث التواصل 0032 موحداً على mk_contact_event وحذفاً.
    * الموجة 4 (سوق Micro — محرر 0034): عمود بصمة محتوى الرفع
@@ -96,12 +97,14 @@ export const B_COLUMNS = {
   mk_property: "category_id id name sort",
   mk_property_value: "id property_id sort value",
   mk_reachability: "answer day identity_id listing_id reason",
-  mk_report: "created_at decided_at decided_by decision_note details id listing_id notified_at reason reporter_identity_id status",
+  mk_report:
+    "created_at decided_at decided_by decision_note details id listing_id notified_at reason reporter_identity_id status",
   mk_saved: "created_at identity_id listing_id price_at_save",
   mk_settings: "key value",
   mk_user_location: "area_id city_id identity_id updated_at",
   mk_user_market_state: "identity_id install_invite_state safety_ack_at",
-  mk_vendor: "area_id city_id created_at display_name id identity_id terms_version trust_level updated_at vendor_type verified_doc_type verified_media_id verified_reason verified_status",
+  mk_vendor:
+    "area_id city_id created_at display_name id identity_id terms_version trust_level updated_at vendor_type verified_doc_type verified_media_id verified_reason verified_status",
   mk_vendor_phone: "created_at phone vendor_id verified_at verified_by",
   network_audit_event: "action actor_identity_id created_at id meta_json object_id object_type result",
   network_identity:
@@ -116,7 +119,8 @@ export const B_COLUMNS = {
   operation:
     "amount_minor balance_line_id box_id category corrects_operation_id counterparty_name created_at created_by_account_id delivery_cost_minor effective_on id kind note payload project_id reversed_by_operation_id sale_id status",
   payment_occurrence: "amount_minor due_on id operation_id project_id schedule_id status",
-  payment_schedule: "amount_minor category created_at first_due_on id name project_id repeat stopped_on updated_at",
+  payment_schedule:
+    "amount_minor category created_at first_due_on id name project_id repeat stopped_on updated_at",
   product: "archived created_at id name project_id unit_label unit_price_minor updated_at",
   product_component: "cost_minor id name position product_id project_id",
   project: "created_at id name owner_account_id",
@@ -124,7 +128,7 @@ export const B_COLUMNS = {
   rate_counter: "bucket count window_start",
   reconciliation: "context created_at id performed_on project_id",
   reconciliation_box: "box_id counted_minor project_id reconciliation_id recorded_minor",
-  sale: "cancelled_on created_at customer_name final_price_minor hidden_from_tracker id note planned_delivery_on project_id registered_on tracked updated_at",
+  sale: "cancelled_on created_at customer_name final_price_minor hidden_from_tracker id note planned_delivery_on project_id registered_on title tracked updated_at",
   sale_line:
     "components_snapshot description id position product_id project_id quantity_milli sale_id unit_cost_minor unit_price_minor",
   web_push_subscription: "created_at endpoint id identity_id keys_json",
@@ -157,7 +161,10 @@ export const CONSTRAINT_MARKS = [
    * للمخطط القديم (أحداث الاعتدال وحالتي المورد) غادرت مع جداولها
    * المسقطة في 0038. */
   ["driver_profile_status_check", "removed"],
-  ["media_object_purpose_check", "market_vendor_document"], /* الموجة 6 (سوق Micro): القيد توسّع بغرض وثيقة المورد — العلامة المرصودة آخر قيمة في القيد كما كانت driver_photo قبلها. */
+  [
+    "media_object_purpose_check",
+    "market_vendor_document",
+  ] /* الموجة 6 (سوق Micro): القيد توسّع بغرض وثيقة المورد — العلامة المرصودة آخر قيمة في القيد كما كانت driver_photo قبلها. */,
   ["delivery_booking_need_type_check", "full_day"],
   ["delivery_admin_case_kind_check", "rating_objection"],
 ];

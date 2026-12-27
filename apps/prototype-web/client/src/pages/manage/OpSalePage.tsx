@@ -146,6 +146,8 @@ export default function OpSalePage() {
   const [priceText, setPriceText] = useState<string>(reconMode ? reconAmountText : "");
   const [priceTouched, setPriceTouched] = useState(reconMode);
   const [customerName, setCustomerName] = useState("");
+  /* ق2 (27/12/2026): العنوان الحر الاختياري — نص مقصوص، والفراغ بلا عنوان. */
+  const [titleInput, setTitleInput] = useState("");
   /* C-05/R-14 (تدقيق H2): الأسماء السابقة — قراءة واحدة عند الفتح. */
   const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
   const [moneyChoice, setMoneyChoice] = useState<MoneyChoice>(reconMode ? "full" : "none");
@@ -209,6 +211,7 @@ export default function OpSalePage() {
         setPriceText(details.sale.finalPriceFils === null ? "" : jodInputText(details.sale.finalPriceFils));
         setPriceTouched(details.sale.finalPriceFils !== null);
         setCustomerName(details.sale.customerName ?? "");
+        setTitleInput(details.sale.title ?? "");
         setRegisteredText(details.sale.registeredOn);
         setNoteText(details.sale.note ?? "");
       }
@@ -421,6 +424,8 @@ export default function OpSalePage() {
         await updateSaleFields({
           saleId: editSaleId,
           customerName: customerName.trim().length === 0 ? null : customerName.trim(),
+          /* ق2: العنوان دائم الإرسال في التعديل — والفراغ يمسحه (R-17). */
+          title: titleInput.trim().length === 0 ? null : titleInput.trim(),
           ...(registeredText.length === 0 ? {} : { registeredOn: registeredText }),
           note: noteText.trim().length === 0 ? null : noteText.trim(),
           ...(editLocked
@@ -446,6 +451,7 @@ export default function OpSalePage() {
         plannedDeliveryOn: plannedDate,
         ...(hasPrice ? { finalPriceFils: effectivePriceFils ?? undefined } : {}),
         ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
+        ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
         ...(trackTouched ? { tracked: trackToggle } : {}),
         ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
         ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
@@ -938,6 +944,19 @@ export default function OpSalePage() {
                     testId="manage-sale-registered"
                   />
                 )}
+                <div className="micro-manage-field">
+                  <label className="micro-manage-field__label" htmlFor="manage-sale-title">
+                    {t("f.title")}
+                  </label>
+                  <input
+                    id="manage-sale-title"
+                    data-testid="manage-sale-title"
+                    type="text"
+                    value={titleInput}
+                    onChange={event => setTitleInput(event.target.value)}
+                    className="micro-manage-field__input"
+                  />
+                </div>
                 <div className="micro-manage-field">
                   <label className="micro-manage-field__label" htmlFor="manage-sale-note">
                     {t("f.note")}

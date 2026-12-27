@@ -115,6 +115,7 @@ export default function ReturnOrdersPage() {
                 <OrderRow
                   saleId={row.id}
                   customerName={row.customerName}
+                  titleText={row.titleText}
                   firstLineDescription={row.firstLineDescription}
                   status={row.status}
                   paidText={paidOfText(row, "report")}
@@ -125,6 +126,7 @@ export default function ReturnOrdersPage() {
                 <OrderRow
                   saleId={row.id}
                   customerName={row.customerName}
+                  titleText={row.titleText}
                   firstLineDescription={row.firstLineDescription}
                   status={row.status}
                   paidText={paidOfText(row, "report")}

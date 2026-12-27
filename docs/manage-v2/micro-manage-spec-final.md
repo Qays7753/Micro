@@ -162,6 +162,7 @@ Product unit cost = Σ components; if zero components → **unknown** (NULL), no
 |---|---|---|
 | id | UUID | PK |
 | customer_name | TEXT | NULL. Optional always (ق1 27/12/2026: an unnamed order saves and an open amount on a nameless sale stays open — the debt shows as «بدون اسم» in «لك»; a same-day sale may omit it) |
+| title | TEXT | NULL (ق2 27/12/2026: free optional order title — trimmed, never auto-composed on write; the display-ready «الكمية × أول منتج + عدد الباقي» is composed at READ time in one server field `titleText`, so «بدون اسم» never shows as a big title. Editing/clearing it is an R-17 direct update — no operation, no entry, no figure change. Travels with project export/import) |
 | registered_on | DATE | NOT NULL, default today, editable (no financial effect) |
 | planned_delivery_on | DATE | NOT NULL |
 | final_price_minor | BIGINT | NULL; > 0 when set; required before delivery |
@@ -648,6 +649,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | f.track | إضافة إلى متتبّع الطلبات |
 | f.registered | تاريخ التسجيل |
 | f.note | ملاحظة |
+| f.title | عنوان الطلب (اختياري) |
 | f.amount | المبلغ |
 | f.box | الصندوق |
 | f.cash | نقد |

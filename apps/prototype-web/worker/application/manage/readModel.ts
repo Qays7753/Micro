@@ -102,6 +102,31 @@ function quantityText(quantityMilli: number): string {
     : jodTextFromFils(quantityMilli);
 }
 
+/** ق2 (27/12/2026): العنوان الجاهز للعرض في حقل واحد — الحقل الوحيد الذي
+ * تركّبه كل شاشة منه، فلا تركيب في الواجهة: العنوان الحر إن وُجد، وإلا
+ * «الكمية × أول منتج» ومع أكثر من بند يُذكر عدد الباقي («3 × كيك + بندان
+ * آخران»). «بدون اسم» لا يدخل هنا إطلاقاً (اسم العميل سطر ثانوي دائماً). */
+function saleTitleText(
+  title: string | null,
+  lines: Array<{ description: string; quantityMilli: number }>,
+): string {
+  if (title !== null && title.trim().length > 0) return title;
+  const first = lines[0];
+  if (first === undefined) return "";
+  const rest = lines.length - 1;
+  const base = `${quantityText(first.quantityMilli)} × ${first.description}`;
+  if (rest === 0) return base;
+  const restText =
+    rest === 1
+      ? "بند آخر"
+      : rest === 2
+        ? "بندان آخران"
+        : rest <= 10
+          ? `${rest} بنود أخرى`
+          : `${rest} بنداً آخر`;
+  return `${base} + ${restText}`;
+}
+
 /** round_half_up(a × MANAGE_QUANTITY_MILLI_PER_UNIT / b) in BigInt — a
  * per-unit fils value (R-3). */
 function perUnitFils(totalFils: number, quantityMilli: number): number {
@@ -153,6 +178,9 @@ interface LineRow {
 interface SaleRow {
   id: string;
   customer_name: string | null;
+  /** ق2 (27/12/2026): العنوان الحر الاختياري — NULL بلا عنوان (العرض
+   * المركّب «الكمية × أول منتج» يُحسب عند القراءة، لا يُخزن). */
+  title: string | null;
   registered_on: string;
   planned_delivery_on: string;
   final_price_minor: string | number | null;
@@ -211,7 +239,7 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
     LEFT JOIN sale s ON s.id = l.sale_id AND s.project_id = l.project_id
     WHERE l.project_id = ${projectId}`) as unknown as LineRow[];
   const sales = (await sql`
-    SELECT id, customer_name, registered_on::text AS registered_on,
+    SELECT id, customer_name, title, registered_on::text AS registered_on,
            planned_delivery_on::text AS planned_delivery_on, final_price_minor,
            cancelled_on::text AS cancelled_on, tracked, hidden_from_tracker
     FROM sale WHERE project_id = ${projectId}`) as unknown as SaleRow[];
@@ -439,6 +467,10 @@ export interface ManageFiguresResponse {
     id: string;
     status: string;
     customerName: string | null;
+    /** ق2: العنوان الحر كما خُزن (للتحرير) والجاهز للعرض (الحقل الوحيد
+     *  الذي تعرضه الشاشات — لا تركيب في الواجهة). */
+    title: string | null;
+    titleText: string;
     registeredOn: string;
     plannedDeliveryOn: string;
     deliveredOn: string | null;
@@ -457,6 +489,8 @@ export interface ManageFiguresResponse {
     id: string;
     status: string;
     customerName: string | null;
+    title: string | null;
+    titleText: string;
     plannedDeliveryOn: string;
     tracked: boolean;
     hiddenFromTracker: boolean;
@@ -583,6 +617,9 @@ function salesListRows(
     const lines = s.saleLines
       .filter(l => l.sale_id === sale.id)
       .map(l => ({ quantityMilli: l.quantity_milli, unitCostFils: l.unit_cost_minor }));
+    const lineTitles = s.saleLines
+      .filter(l => l.sale_id === sale.id)
+      .map(l => ({ description: String(l.description), quantityMilli: Number(l.quantity_milli) }));
     const expected = expectedProfitFils(
       finalPrice,
       lines,
@@ -598,6 +635,8 @@ function salesListRows(
       id: sale.id,
       status,
       customerName: sale.customer_name,
+      title: sale.title,
+      titleText: saleTitleText(sale.title, lineTitles),
       registeredOn: sale.registered_on,
       plannedDeliveryOn: sale.planned_delivery_on,
       deliveredOn: delivered,
@@ -632,6 +671,8 @@ function openSalesRows(rows: ManageFiguresResponse["salesList"]): ManageFiguresR
       id: r.id,
       status: r.status,
       customerName: r.customerName,
+      title: r.title,
+      titleText: r.titleText,
       plannedDeliveryOn: r.plannedDeliveryOn,
       tracked: r.tracked,
       hiddenFromTracker: r.hiddenFromTracker,

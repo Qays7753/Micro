@@ -181,6 +181,8 @@ export interface ManageFiguresResponse {
     id: string;
     status: string;
     customerName: string | null;
+    title: string | null;
+    titleText: string;
     registeredOn: string;
     plannedDeliveryOn: string;
     deliveredOn: string | null;
@@ -197,6 +199,8 @@ export interface ManageFiguresResponse {
     id: string;
     status: string;
     customerName: string | null;
+    title: string | null;
+    titleText: string;
     plannedDeliveryOn: string;
     tracked: boolean;
     hiddenFromTracker: boolean;
@@ -247,6 +251,10 @@ export interface SaleRow {
   id: string;
   status: string;
   customerName: string | null;
+  /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم — حقل واحد لا
+   *  تركيب في الواجهة (العنوان أو «الكمية × أول منتج + عدد الباقي»). */
+  title: string | null;
+  titleText: string;
   firstLineDescription: string;
   plannedDeliveryOn: string;
   deliveredOn: string | null;
@@ -278,6 +286,8 @@ export interface OrdersCalendarResponse {
     orders: Array<{
       id: string;
       customerName: string | null;
+      title: string | null;
+      titleText: string;
       firstLineDescription: string;
       status: string;
       /** لا وقت للطلب في Micro اليوم — null دائمًا؛ الحقل جاهز إن أُضيف. */
@@ -365,6 +375,9 @@ export interface SaleDetailsResponse {
     id: string;
     status: string;
     customerName: string | null;
+    /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم والقيمة المخزنة للتحرير. */
+    title: string | null;
+    titleText: string;
     registeredOn: string;
     plannedDeliveryOn: string;
     deliveredOn: string | null;

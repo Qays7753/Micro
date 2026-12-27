@@ -756,6 +756,8 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(fieldsApi.mock.calls[0][0]).toEqual({
       saleId: "sale-9",
       customerName: "أبو خالد",
+      /* ق2 (27/12/2026): العنوان دائم الإرسال في التعديل — والفراغ يمسحه. */
+      title: null,
       registeredOn: "2026-11-20",
       note: "ملاحظة الملغى",
     });
