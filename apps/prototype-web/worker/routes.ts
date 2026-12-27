@@ -46,6 +46,7 @@ import {
 import { askConsentGrant, askConsentRevoke, askQuestion, askStatus } from "./api/ask.ts";
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
 import { exportAccountMange, resetAccountMange } from "./api/accountMange.ts";
+import { getAccountSetup, saveAccountSetup } from "./api/accountSetup.ts";
 import { deleteAccount } from "./api/accountDelete.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
@@ -305,6 +306,22 @@ export function buildRouter(): ApiRouter {
     command(
       "account-mange-reset",
       authedRoute((ctx, auth) => resetAccountMange(ctx, auth)),
+    ),
+  );
+  // M-12 + د3 + «الإعداد مرة واحدة» (أمر 27/12/2026): إعدادات الحساب —
+  // الأدوار والبيانات الأساسية والخطوة في جدول واحد؛ تفضيل فقط لا صلاحية.
+  router.get(
+    "api/account-setup",
+    command(
+      "account-setup-read",
+      authedRoute((ctx, auth) => getAccountSetup(ctx.env.DB, auth)),
+    ),
+  );
+  router.post(
+    "api/account-setup",
+    command(
+      "account-setup-save",
+      authedRoute((ctx, auth) => saveAccountSetup(ctx, auth)),
     ),
   );
   // 4ج — شرط الإطلاق: حذف الحساب. أمر موثق idempotent خلف الجلسة بكلمة

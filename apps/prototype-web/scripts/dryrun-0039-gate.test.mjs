@@ -3,8 +3,8 @@
  * يُظهر آخر ترحيل وحده ناقصًا — قاعدة PostgreSQL محلية تُرحَّل بالأداة
  * الحقيقية إلى ما قبل الأخير (مجلد مؤقت بلا الأخير)، ثم الأداة الحقيقية
  * بوضع التجربة بالمجلد الكامل تطبعه وحده (قراءة فقط). كانت البوابة على
- * 0039 (أمر ما قبل الإطلاق) وتتبع آخر ترحيل مع كل إضافة: 0046 الآن (M-06 أمر
- * phase3-general — 27/12/2026؛ وكانت 0045 لسوق-32 أمر market-part1 — 26/12/2026). التطبيق الحقيقي على Neon بيد
+ * 0039 (أمر ما قبل الإطلاق) وتتبع آخر ترحيل مع كل إضافة: 0047 الآن (M-12 أمر
+ * phase3-general — 27/12/2026؛ وكانت 0046 لربط المشروع الواحد M-06 — 27/12/2026). التطبيق الحقيقي على Neon بيد
  * المالك وحده (MICRO_DB_URL سرّ لا يُخزن في المستودع — §0.2).
  */
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -47,46 +47,46 @@ function runTool(args, url, dir) {
 }
 
 describe("بوابة dry-run: يُظهر آخر ترحيل وحده ناقصًا", () => {
-  it("قاعدة مُرحّلة بالأداة إلى 45/46 → --dry-run يطبع 0046 وحده ولا يغيّر شيئًا", async () => {
-    /* M-06 أمر phase3-general (27/12/2026): آخر ترحيل صار 0046 —
+  it("قاعدة مُرحّلة بالأداة إلى 46/47 → --dry-run يطبع 0047 وحده ولا يغيّر شيئًا", async () => {
+    /* M-12 أمر phase3-general (27/12/2026): آخر ترحيل صار 0047 —
      * البوابة تتبع الأخير دائماً. */
     expect(ALL_FILES).toHaveLength(
-      46,
-    ); /* M-06 أمر phase3-general (27/12/2026): 45→46 — ربط المشروع الواحد (0046). */ /* market-part1 (مراجعة PR #477): 41→45 — ترحيلات 0042-0045. */
-    expect(ALL_FILES[45]).toBe("0046_delivery_manage_project_link.sql");
-    /* مجلد مؤقت بلا الأخير — تُرحَّل به قاعدة محلية جديدة إلى 45 بالأداة الحقيقية */
+      47,
+    ); /* M-12 أمر phase3-general (27/12/2026): 46→47 — جدول إعدادات الحساب الواحد (0047). */ /* M-06 أمر phase3-general (27/12/2026): 45→46 — ربط المشروع الواحد (0046). */ /* market-part1 (مراجعة PR #477): 41→45 — ترحيلات 0042-0045. */
+    expect(ALL_FILES[46]).toBe("0047_account_setup.sql");
+    /* مجلد مؤقت بلا الأخير — تُرحَّل به قاعدة محلية جديدة إلى 46 بالأداة الحقيقية */
     const dir = mkdtempSync(path.join(os.tmpdir(), "prelaunch-39-migs-"));
     cpSync(MIG_DIR, dir, { recursive: true });
-    rmSync(path.join(dir, "0046_delivery_manage_project_link.sql"));
+    rmSync(path.join(dir, "0047_account_setup.sql"));
     const admin = postgres(adminUrl(), { max: 1 });
     await admin`drop database if exists ${admin(DB_NAME)}`;
     await admin`create database ${admin(DB_NAME)}`;
     await admin.end();
     const url = urlFor(DB_NAME);
     const migrate39 = runTool([], url, dir);
-    /* الملفات الـ45 تُطبّق وتُسجّل (كل ملف بمعاملته)؛ التحقق النهائي للأداة
-     * يقارن بالحالة الكاملة المتوقعة (46) فيفشل عمدًا هنا — بتصميم الأداة؛
-     * المطلوب لدليل البوابة: السجل = 45 والمخرج أثبت تطبيقها كلها. */
+    /* الملفات الـ46 تُطبّق وتُسجّل (كل ملف بمعاملته)؛ التحقق النهائي للأداة
+     * يقارن بالحالة الكاملة المتوقعة (47) فيفشل عمدًا هنا — بتصميم الأداة؛
+     * المطلوب لدليل البوابة: السجل = 46 والمخرج أثبت تطبيقها كلها. */
     console.log(
       "=== MIGRATE-39 OUTPUT (tail) ===\n" +
         migrate39.out.split("\n").slice(-6).join("\n") +
         "\n=== END 39 ===",
     );
-    expect(migrate39.out).toContain("0045_market_listing_view_identity.sql ✅");
-    /* dry-run بالمجلد الكامل (46 ملفًا): 0046 وحده ناقصًا */
+    expect(migrate39.out).toContain("0046_delivery_manage_project_link.sql ✅");
+    /* dry-run بالمجلد الكامل (47 ملفًا): 0047 وحده ناقصًا */
     const dry = runTool(["--dry-run"], url, MIG_DIR);
     console.log("=== DRY-RUN GATE OUTPUT ===\n" + dry.out + "=== END ===");
     expect(dry.status).toBe(0);
     expect(dry.out).toContain("--dry-run");
     expect(dry.out).toContain("ستُطبَّق 1 ملفًا ناقصًا");
-    expect(dry.out).toContain("0046_delivery_manage_project_link.sql (سيُطبَّق)");
+    expect(dry.out).toContain("0047_account_setup.sql (سيُطبَّق)");
     expect(dry.out).toContain("لم يتغير شيء");
     expect(dry.out).not.toContain("0040_manage_v2");
-    /* قراءة فقط: السجل ما زال 45 بعد التشغيل التجريبي */
+    /* قراءة فقط: السجل ما زال 46 بعد التشغيل التجريبي */
     const db = postgres(url, { max: 1 });
     const rows = await db`SELECT COUNT(*)::int AS n FROM schema_migrations`;
     await db.end();
-    expect(rows[0].n).toBe(45); /* M-06: 44→45. */ /* market-part1: 40→44. */
+    expect(rows[0].n).toBe(46); /* M-12: 45→46. */ /* M-06: 44→45. */ /* market-part1: 40→44. */
     rmSync(dir, { recursive: true, force: true });
   });
 });

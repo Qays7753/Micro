@@ -14,11 +14,12 @@
  *  - لا أي حساب مالي: نص المبلغ يُحلَّل للإرسال فقط (presentation)، وكل
  *    قرار القبول يعاد في الخادم داخل معاملة OP-SETUP.
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { Button, ChoiceRow, ChoiceButton, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
+import { fetchAccountSetup } from "@/application/network/accountSetupService";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { setupProject, type SetupBoxOpening } from "@/application/manage/api";
 
@@ -49,6 +50,19 @@ export default function StartPage() {
   const [account, setAccount] = useState<BoxDraft>(boxDraft);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /* M-12 «الإعداد مرة واحدة» (أمر 27/12/2026): اسم المشروع الأساسي المحفوظ
+   * يظهر هنا جاهزاً قابلاً للتعديل — تعبئة أولية للحقل الفارغ حصراً؛
+   * الفشل صامت: الإعداد ليس شرطاً للبدء. */
+  useEffect(() => {
+    fetchAccountSetup()
+      .then(setup => {
+        const saved = setup?.basics.projectName;
+        if (saved !== null && saved !== undefined && saved.trim().length > 0) {
+          setProjectName(current => (current.trim().length === 0 ? saved : current));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
   /* R-25/T55: مفتاح الطلب لكل محاولة حفظ — إعادة المحاولة بالمفتاح نفسه
    * لا تكرر العملية أبدًا (ردّ الخادم replay). */
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `setup-${Math.random()}`);

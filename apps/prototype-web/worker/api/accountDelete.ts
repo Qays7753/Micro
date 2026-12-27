@@ -281,8 +281,11 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
         )
         .bind(identityId),
       /* سوق-32 (أمر market-part1): مشاهدات المسجل اليومية تُمسح مع الحساب.
-       * آخر المصفوفة عمداً — الأعداد تُقرأ بترتيب المصفوفة (مراجعة PR #477). */
+       * آخر المصفوفة عمداً — الأعداد تُقرأ بترتيب المصفوفة (مراجعة PR #477).
+       * M-12 (أمر 27/12/2026): إعدادات الحساب (الأدوار والبيانات الأساسية
+       * والخطوة) تُحذف مع الحساب — في آخر المصفوفة للأعداد ذاتها. */
       txDb.prepare("DELETE FROM mk_listing_view_identity WHERE identity_id = ?").bind(identityId),
+      txDb.prepare("DELETE FROM account_setup WHERE identity_id = ?").bind(identityId),
     ];
     const networkResults: Array<{ meta?: { changes?: number } }> = [];
     for (const statement of networkStatements) {

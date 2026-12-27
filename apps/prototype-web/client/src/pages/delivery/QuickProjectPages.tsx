@@ -11,6 +11,7 @@ import { useLocation } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/delivery/strings";
 import { createDeliveryV2Project, fetchDeliveryV2Projects } from "@/application/delivery";
+import { fetchAccountSetup } from "@/application/network/accountSetupService";
 
 export function QuickProjectPage() {
   const [, navigate] = useLocation();
@@ -25,6 +26,20 @@ export function QuickProjectPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  /* M-12 «الإعداد مرة واحدة» (أمر 27/12/2026): اسم المشروع الأساسي
+   * المحفوظ يظهر هنا جاهزاً قابلاً للتعديل — تعبئة أولية فقط إن كان الحقل
+   * فارغاً (لا يدوس ما كتبه المستخدم)؛ الفشل صامت: الإعداد ليس شرطاً. */
+  useEffect(() => {
+    fetchAccountSetup()
+      .then(setup => {
+        const saved = setup?.basics.projectName;
+        if (saved !== null && saved !== undefined && saved.trim().length > 0) {
+          setName(current => (current.trim().length === 0 ? saved : current));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
 
   const create = () => {
     if (name.trim().length < 2) {
