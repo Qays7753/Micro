@@ -18,13 +18,13 @@
  */
 
 /** صندوق واحد كما تحتاجه العلامة: هل افتتاحه معروف؟ */
-export interface NegativeMarkBox {
+interface NegativeMarkBox {
   id: string;
   openingStatus: string;
 }
 
 /** قيد BOX واحد كما تمر عليه العلامة (سواء أثره سالباً أم موجباً). */
-export interface NegativeMarkPosting {
+interface NegativeMarkPosting {
   boxId: string;
   operationId: string;
   deltaFils: number;

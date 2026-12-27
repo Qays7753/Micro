@@ -1,7 +1,7 @@
 {
   "id": "WS-255",
   "title": "أمر المالك 27/12/2026 — المرحلة 3 المالية: أرقام المالية والطلبات (18 بنداً) على fix/phase3-finance",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-055"
   ],
@@ -35,7 +35,7 @@
   "pr": null,
   "started_at": "2026-12-27",
   "updated_at": "2026-12-27",
-  "next_action": "تنفيذ البنود الـ18 بترتيب الأمر (الطلبات، السجل والمبلغ، السرعة، أرقام اللوحة، النهاية) بcommit لكل بند ورفع كل 15 دقيقة على الأكثر، ثم التقرير وفحوص ما قبل الـPR وPR واحد إلى main بلا دمج وCI أخضر على آخر commit.",
+  "next_action": "مراجعة المالك للـPR الواحد إلى main ثم الدمج اليدوي وتطبيق الترحيل 0050 يدوياً قبل الدمج",
   "notes": [
     "Claim begins from main@d18c3765c28d7550225f439a65f84d238c3e7c4c (merge of PR #478). The branch fix/phase3-finance carries the order file at 1a77177d.",
     "ملفات الوكيل: المالية (src/domain/manage وpages/manage وworker/application/manage وclient/src/application/manage) والأدوات الحاسبة ومدخلاتها. ليست له: السوق (market*) والتوصيل (delivery) إلا سعر السائق في ق6 ومبالغ العرض في د6، والراوتر وصفحة الحساب وهوية المشروع (وكيل آخر على fix/phase3-general).",
@@ -60,6 +60,12 @@
       "changed_at": "2026-12-27",
       "actor": "zai-finance-agent-executor",
       "reason": "بدء تنفيذ البنود الـ18 بالترتيب المكتوب في الأمر."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-27",
+      "actor": "zai-finance-agent-executor",
+      "reason": "أمر المرحلة 3 المالية منجز كاملاً (18 بنداً + التقرير + فحوص ما قبل الـPR + دمج main) — الـPR الواحد إلى main مفتوح من الفرع"
     }
   ],
   "migration_baseline": false

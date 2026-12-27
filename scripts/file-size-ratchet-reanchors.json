@@ -22522,6 +22522,44 @@
         "trigger": "أمر المالك 27/12/2026 — قواعد الرفع والدمج قبل فتح الـPR",
         "ocRef": "DOC-055"
       }
+    },
+    {
+      "id": "phase3finance-maq2-door-baseline-registration",
+      "date": "2026-12-27",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 796,
+        "band": "WATCH"
+      },
+      "reason": "مق2 (حفظ البند النصي كمنتج): تسجيل باب البيت الجديد manage/productPrefill بقيمتين في أساس أسطح الأبواب (R6/STR-615: باب البيت بدل الاستيراد العميق من صفحة التفاصيل) مع ملاحظة مؤرخة بنفس-الـPR — فوق إرساء الدمج 786→788 (سطر د6 وسطر main)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
+    },
+    {
+      "id": "phase3finance-maq2-readwrite-corpus-door",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 549,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 556,
+        "band": "WATCH"
+      },
+      "reason": "مق2 (حفظ البند النصي كمنتج): تصنيف باب البيت الجديد manage/productPrefill/index.ts في جسم القراءة المحروس (برميل إعادة تصدير قارئ بنمط returnFlow — الداخلية كاتب نصي بتسمية saveAs*) بتعليق مؤرخ بنفس-الـPR — قاعدة الحارس D-04/R10A-F-019",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المرحلة 3 المالية) قاعدة الاختبارات 7: نمو حل البند يُرفع بإرساء موثق ويُذكر في تقرير الأمر docs/system/reports/phase3-finance-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-055"
+      }
     }
   ]
 }

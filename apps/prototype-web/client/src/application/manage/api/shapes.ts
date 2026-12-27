@@ -271,33 +271,33 @@ export interface ManageFiguresResponse {
 }
 
 /** ق5/ر5: مبيعات يوم واحد بالفلس. */
-export interface SalesDayFils {
+interface SalesDayFils {
   date: string;
   fils: number;
 }
 
 /** ر3: رقم مقارن — الحالي والسابق ونسبة التغير بالمئة ×100. */
-export interface ComparedFigure {
+interface ComparedFigure {
   currentFils: number;
   previousFils: number;
   changePercentCenti: number | null;
 }
 
 /** ر4: نقطة تراكمية — التاريخ وصافي الربح المتراكم حتى نهايته. */
-export interface CumulativeProfitPoint {
+interface CumulativeProfitPoint {
   date: string;
   netProfitFils: number;
 }
 
 /** ر8: نسبة بعددها — بسط ومقام ونسبة بالمئة ×100. */
-export interface CountRatio {
+interface CountRatio {
   numerator: number;
   denominator: number;
   ratioPercentCenti: number | null;
 }
 
 /** ر8: نسبة مالية — كالعددية لكن بالفلس. */
-export interface FilsRatio {
+interface FilsRatio {
   numeratorFils: number;
   denominatorFils: number;
   ratioPercentCenti: number | null;
