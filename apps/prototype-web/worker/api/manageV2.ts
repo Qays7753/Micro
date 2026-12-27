@@ -29,12 +29,14 @@
  */
 import postgres from "postgres";
 import { ammanDateString, nowMs } from "../clock.ts";
-import { rawSqlOf } from "../db/db.ts";
+import { dbOf, rawSqlOf } from "../db/db.ts";
+import { randomToken } from "../crypto.ts";
 import { HttpError, jsonResponse } from "../http.ts";
 import { authedRoute } from "../routes.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import type { ApiRouter } from "../router.ts";
 import { planOr400, projectWrite, readBody, requireProject, runPlan, toHttpError } from "./manageV2Shared.ts";
+import { ensureAccountProject } from "../application/delivery/projects.ts";
 import type { OperationPlan } from "../../../../src/domain/manage/operations/support.js";
 import { planSetup } from "../../../../src/domain/manage/operations/setup.js";
 import { planAddBox } from "../../../../src/domain/manage/operations/addBox.js";
@@ -114,6 +116,18 @@ export function registerManageV2Routes(router: ApiRouter): void {
         }
       }
       const outcome = await runPlan(sql, plan);
+      /* M-06 (أمر 27/12/2026 — القرار 1 المعتمد، DOC-054): إعداد مانج
+       * يستدعي الدالة الواحدة نفسها — يُضمن وجود المشروع المشترك للحساب
+       * (network_project) ووصل الجدولين بـmanage_project_id (هوية واسم
+       * حصراً — لا مبلغ ولا حالة؛ قرار 14). فشلها لا يفشل الإعداد المالي
+       * نفسه: المشروع الموصول يُطلب في مرة تالية (التكرار آمن). */
+      await ensureAccountProject(
+        dbOf(ctx.env),
+        auth.identityId,
+        String((plan.write.payload as { projectName: string }).projectName),
+        nowMs(),
+        randomToken,
+      );
       // The client needs the project id its account now owns (subsequent
       // operations address it) — carried on the setup response, not
       // re-queried by the client from any list.

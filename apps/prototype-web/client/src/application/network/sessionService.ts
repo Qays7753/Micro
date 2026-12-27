@@ -21,11 +21,15 @@ export interface NetworkSession {
   authenticated: boolean;
   identity?: { email: string; displayName: string };
   isAdmin?: boolean;
+  /** M-06 (أمر 27/12/2026): المشروع الواحد — المشروع المشترك للحساب بدل
+   * workspaces في الواجهة. null = لا مشروع بعد؛ غياب الحقل = تعذرت
+   * قراءته خادمياً (rolesUnavailable يضم "project"). */
+  project?: { id: string; name: string; manageReady: boolean } | null;
   workspaces?: NetworkWorkspace[];
   /** M-03 (المرحلة 1 — أمر 25/12/2026): قراءة الدور تعذّرت خادمياً — الحقل
    * المقابل غائب من الرد (غيابه هنا يعني «غير معروف»، وnull في الحقل نفسه
    * تعني «لا دور») — تُعرض «غير متاح الآن» بلا زر إضافة دور. */
-  rolesUnavailable?: ("vendor" | "driver" | "workspaces")[];
+  rolesUnavailable?: ("vendor" | "driver" | "workspaces" | "project")[];
   vendor?: { status: string; supplierProfileId: string } | null;
   driver?: {
     status: string;

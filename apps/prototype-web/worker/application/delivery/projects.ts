@@ -1,8 +1,9 @@
 /**
  * The unified project (delivery plan part 2أ item 1 — data-model.md §5
  * option ج, adopted by the owner's build order): ONE project concept for
- * manage/market/delivery, TWO projects per account, and «إدارة المالية: لا»
- * as `manage_enabled = false`.
+ * manage/market/delivery. M-06 (أمر phase3-general — 27/12/2026، القرار 1
+ * المعتمد): مشروع نشط واحد لكل حساب الآن — دعم أكثر من مشروع مؤجل إلى
+ * مق9 ولا يُبنى منه شيء هنا؛ الحد في ACCOUNT_ACTIVE_PROJECT_LIMIT وحده.
  *
  * The SQL table is `network_project` (migration 0021): mango v2 already owns
  * the bare name `project` (migration 0018) and option ج keeps that table
@@ -62,50 +63,141 @@ export async function listProjects(db: Db, ownerIdentityId: string): Promise<Uni
 }
 
 /**
- * Create the caller's next project. The ordinal is computed from the
- * existing rows inside the same statement batch; the UNIQUE(owner, ordinal)
- * index is the structural cap — a third project fails closed (409) even if
- * two creations race, because both would land on ordinal 3... which the
- * CHECK rejects outright. أ.2.1 (لوحة الإدارة): حساب الإدارة يُرفض من
- * الحارس الموحد عند مدخل المسار (worker/auth/admin.ts) لا هنا.
+ * M-06 (أمر 27/12/2026 — القرار 1 المعتمد): حد المشروع النشط الواحد لكل
+ * حساب في مكان واحد يسهل تغييره عند قرار دعم أكثر من مشروع لاحقاً (مق9
+ * لا يُبنى منه شيء هنا). البنيوية (ordinal ∈ {1,2} + الفهرس الفريد الجزئي
+ * على النشطة) تبقى كما هي فلا يُمس ترحيل قائم ولا يُشدَّد قيد قاعدة
+ * إضافي (الخطوة 4 من M-16 ممنوعة بقرار)؛ الحد يطبقه الكود عبر
+ * ensureAccountProject حصراً.
  */
-export async function createProject(
+export const ACCOUNT_ACTIVE_PROJECT_LIMIT = 1;
+
+export interface EnsuredAccountProject {
+  project: UnifiedProject;
+  created: boolean;
+  manageReady: boolean;
+}
+
+function projectOfRow(row: Record<string, unknown>, ownerIdentityId: string): UnifiedProject {
+  return {
+    id: rowString(row, "id"),
+    ownerIdentityId,
+    name: rowString(row, "name"),
+    manageEnabled: Boolean(row.manage_enabled),
+    ordinal: rowNumber(row, "ordinal"),
+    createdAt: rowNumber(row, "created_at"),
+  };
+}
+
+/** وصل الموجود بمانج إن لم يُوصل بعد — الهوية والاسم حصراً (قرار 14). */
+async function linkManageProject(
   db: Db,
+  row: Record<string, unknown>,
   ownerIdentityId: string,
-  rawName: string,
-  now: number,
-  randomToken: (byteLength?: number) => string,
-): Promise<UnifiedProject> {
-  const name = validateProjectName(rawName);
-  const existing = await listProjects(db, ownerIdentityId);
-  if (existing.length >= 2) {
-    throw new HttpError(409, "two_projects_per_account", {
-      reason: "two_projects_already_exist",
-    });
-  }
-  const ordinal = existing.length + 1;
-  const id = newId("prj", randomToken);
+): Promise<boolean> {
+  if (row.manage_project_id != null) return true;
+  const manageRow = await db
+    .prepare("SELECT id FROM project WHERE owner_account_id = ?")
+    .bind(ownerIdentityId)
+    .first<Record<string, unknown>>();
+  if (manageRow === null) return false;
   try {
     await db
-      .prepare(
-        "INSERT INTO network_project (id, owner_identity_id, name, manage_enabled, ordinal, created_at, updated_at) " +
-          "VALUES (?, ?, ?, TRUE, ?, ?, ?)",
-      )
-      .bind(id, ownerIdentityId, name, ordinal, now, now)
+      .prepare("UPDATE network_project SET manage_project_id = ? WHERE id = ? AND manage_project_id IS NULL")
+      .bind(rowString(manageRow, "id"), rowString(row, "id"))
       .run();
   } catch {
-    // The structural cap caught a race (or a duplicate id): fail closed.
-    throw new HttpError(409, "two_projects_per_account", {
-      reason: "project_conflict",
-    });
+    /* سباق متزامن وصلها قبله — الحقيقة تُقرأ أدناه بلا افتراض. */
   }
+  const current = await db
+    .prepare("SELECT manage_project_id FROM network_project WHERE id = ?")
+    .bind(rowString(row, "id"))
+    .first<Record<string, unknown>>();
+  return current !== null && current.manage_project_id != null;
+}
+
+/**
+ * M-06: الدالة الواحدة — تنشئ المشروع المشترك للحساب أو تعيد الموجود،
+ * وتربطه بـمانج (لا تنشئ دفتر مانج — الإعداد المالي خطوة مانج نفسها
+ * بمخططها). آمنة عند التكرار والتزامن: الإدخال ON CONFLICT DO NOTHING ثم
+ * إعادة قراءة الحقيقة، فطلبا متزامنين لا ينتجان مشروعين (يقولهما الفهرس
+ * الفريد (owner, ordinal) الجزئي على النشطة). اسم مشروع مانج القائم هو
+ * اسم المشروع الموصول عند الإنشاء؛ وطلب إنشاء ثانٍ من التوصيل يعيد
+ * المشروع الموجود نفسه (القرار 1: مشروع واحد الآن).
+ */
+export async function ensureAccountProject(
+  db: Db,
+  ownerIdentityId: string,
+  fallbackName: string,
+  now: number,
+  randomToken: (byteLength?: number) => string,
+): Promise<EnsuredAccountProject> {
+  const activeRows = await db
+    .prepare(
+      "SELECT id, name, manage_enabled, ordinal, created_at, manage_project_id " +
+        "FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NULL ORDER BY ordinal ASC",
+    )
+    .bind(ownerIdentityId)
+    .all<Record<string, unknown>>();
+  if (activeRows.results.length >= ACCOUNT_ACTIVE_PROJECT_LIMIT) {
+    const row = activeRows.results[0]!;
+    const manageReady = await linkManageProject(db, row, ownerIdentityId);
+    return { project: projectOfRow(row, ownerIdentityId), created: false, manageReady };
+  }
+  /* لا مشروع توصيل نشط: من له دفتر مانج يُنشأ مشروعه الموصول باسمه
+   * (الترحيل 0046 يفعلها للموجود؛ هنا للحساب الجاري). */
+  const name = validateProjectName(fallbackName);
+  const manageRow = await db
+    .prepare("SELECT id, name FROM project WHERE owner_account_id = ?")
+    .bind(ownerIdentityId)
+    .first<Record<string, unknown>>();
+  const projectName = manageRow === null ? name : rowString(manageRow, "name");
+  const id = newId("prj", randomToken);
+  await db
+    .prepare(
+      "INSERT INTO network_project (id, owner_identity_id, name, manage_enabled, ordinal, created_at, updated_at, manage_project_id) " +
+        "VALUES (?, ?, ?, TRUE, 1, ?, ?, ?) ON CONFLICT DO NOTHING",
+    )
+    .bind(id, ownerIdentityId, projectName, now, now, manageRow === null ? null : rowString(manageRow, "id"))
+    .run();
+  /* الحقيقة بعد التسابق: الفائز وحده في الصف؛ طلب المتزامن يعيد نفسه. */
+  const currentRows = await db
+    .prepare(
+      "SELECT id, name, manage_enabled, ordinal, created_at, manage_project_id " +
+        "FROM network_project WHERE owner_identity_id = ? AND deleted_at IS NULL ORDER BY ordinal ASC LIMIT 1",
+    )
+    .bind(ownerIdentityId)
+    .all<Record<string, unknown>>();
+  const row = currentRows.results[0]!;
+  const created = rowString(row, "id") === id;
+  if (created) {
+    return {
+      project: projectOfRow(row, ownerIdentityId),
+      created: true,
+      manageReady: row.manage_project_id != null,
+    };
+  }
+  const manageReady = await linkManageProject(db, row, ownerIdentityId);
+  return { project: projectOfRow(row, ownerIdentityId), created: false, manageReady };
+}
+
+/** M-06: مشروع الجلسة (الأقدم النشط) — {id, name, manageReady} للقراءة فقط. */
+export async function readAccountProject(
+  db: Db,
+  ownerIdentityId: string,
+): Promise<{ id: string; name: string; manageReady: boolean } | null> {
+  const row = await db
+    .prepare(
+      "SELECT id, name, manage_project_id FROM network_project " +
+        "WHERE owner_identity_id = ? AND deleted_at IS NULL ORDER BY ordinal ASC LIMIT 1",
+    )
+    .bind(ownerIdentityId)
+    .first<Record<string, unknown>>();
+  if (row === null) return null;
   return {
-    id,
-    ownerIdentityId,
-    name,
-    manageEnabled: true,
-    ordinal,
-    createdAt: now,
+    id: rowString(row, "id"),
+    name: rowString(row, "name"),
+    manageReady: row.manage_project_id != null,
   };
 }
 

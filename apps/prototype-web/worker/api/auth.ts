@@ -27,6 +27,7 @@ import {
 import { describeDevice } from "../auth/device.ts";
 import { notify } from "../audit.ts";
 import { driverStatus, listWorkspaceMemberships, vendorStatus } from "../authorization.ts";
+import { readAccountProject } from "../application/delivery/projects.ts";
 import { deleteAllPushSubscriptions, removePushSubscription } from "../webPush.ts";
 import { JSON_BODY_MAX_BYTES, readBodyTextWithin } from "../router.ts";
 import { audit } from "../audit.ts";
@@ -126,9 +127,9 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
         }
       : undefined;
 
-  const rolesUnavailable: ("vendor" | "driver" | "workspaces")[] = [];
+  const rolesUnavailable: ("vendor" | "driver" | "workspaces" | "project")[] = [];
   const logRoleFailure = (role: string, error: unknown) => {
-    rolesUnavailable.push(role as "vendor" | "driver" | "workspaces");
+    rolesUnavailable.push(role as "vendor" | "driver" | "workspaces" | "project");
     console.error(
       `session role read failed role=${role} error=${error instanceof Error ? error.name : "unknown"}`,
     );
@@ -136,7 +137,10 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
 
   /* القراءات الثلاث متسلسلة أصلاً؛ تُنفَّذ بالتوازي الآن داخل معالجاتها
    * المستقلة — النجاح الكامل يبقي الرد كما كان حرفياً. */
-  const [vendor, driver, workspaces] = await Promise.all([
+  /* M-06 (أمر 27/12/2026): المشروع الواحد — الجلسة تحمل المشروع المشترك
+   * نفسه (الأقدم النشط) بدل عرض workspaces؛ نفس عزل الأخطاء (فشل القراءة
+   * يحذف الحقل ويوسم rolesUnavailable ولا يسقط الجلسة). */
+  const [vendor, driver, workspaces, project] = await Promise.all([
     vendorStatus(db, auth.identityId).catch((error: unknown) => {
       logRoleFailure("vendor", error);
       return null;
@@ -148,6 +152,10 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
     listWorkspaceMemberships(db, auth.identityId).catch((error: unknown) => {
       logRoleFailure("workspaces", error);
       return [];
+    }),
+    readAccountProject(db, auth.identityId).catch((error: unknown) => {
+      logRoleFailure("project", error);
+      return null;
     }),
   ]);
 
@@ -180,6 +188,10 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
           vehicleApproved: driver.vehicleApproved,
         }
       : null;
+  }
+  if (!rolesUnavailable.includes("project")) {
+    /* M-06: project null = لا مشروع بعد؛ غياب الحقل = تعذرت قراءته. */
+    body.project = project;
   }
   if (rolesUnavailable.length > 0) {
     body.rolesUnavailable = rolesUnavailable;

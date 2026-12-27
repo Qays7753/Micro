@@ -154,6 +154,9 @@ beforeEach(() => {
   sessionMocks.session = {
     authenticated: true,
     identity: { email: "roles@example.test", displayName: "صاحب الأدوار" },
+    /* M-06 (أمر 27/12/2026): الجلسة تحمل المشروع الواحد — project بدل
+     * الاعتماد على workspaces في الواجهة (workspaces تبقى في الشكل). */
+    project: { id: "prj_roles", name: "مشروع الأدوار", manageReady: true },
     workspaces: [
       {
         id: "ws_roles",
@@ -349,14 +352,15 @@ describe("M-03: تعذّرت قراءة الدور خادمياً — «غير �
     expect(screen.getByRole("button", { name: "أضف دور السائق" })).toBeTruthy();
   });
 
-  it("workspaces unavailable: لا «لا أدوار بعد» كاذبة ولا زر إنشاء مشروع على حالة مجهولة", async () => {
+  it("project read unavailable: لا «لا أدوار بعد» كاذبة ولا زر إنشاء مشروع على حالة مجهولة", async () => {
     sessionMocks.session = {
       authenticated: true,
-      identity: { email: "roles@example.test", displayName: "مساحات معطلة" },
-      /* workspaces غائب وvendor وdriver سليمان (null = لا دور). */
+      identity: { email: "roles@example.test", displayName: "مشروع معطل القراءة" },
+      /* project غائب وvendor وdriver سليمان (null = لا دور) — M-06: تعذر
+       * قراءة المشروع يوسم rolesUnavailable بـ"project" لا "workspaces". */
       vendor: null,
       driver: null,
-      rolesUnavailable: ["workspaces"],
+      rolesUnavailable: ["project"],
     } as unknown as typeof sessionMocks.session;
     renderProfile();
     const section = await screen.findByTestId("account-roles");

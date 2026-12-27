@@ -259,9 +259,13 @@ export default function Profile() {
                   <dd>في حسابك على خادم Micro — ومحفوظات الحاسبة تبقى على هذا الجهاز</dd>
                 </div>
               </dl>
-              {session.workspaces && session.workspaces.length > 0 ? (
+              {/* M-06 (أمر 27/12/2026): المشروع الواحد — عرض المشروع المشترك من
+                  الجلسة (بدل مساحات العمل)؛ لمن له مشروع تُخفى بطاقة إنشاء
+                  مساحة العمل، ولا تُطلب إلا لمن لا مشروع له. */}
+              {session.project ? (
                 <p className="micro-profile-workspaces">
-                  مساحات عملك المتصلة: {session.workspaces.map(w => w.displayName).join("، ")}
+                  مشروعك: {session.project.name}
+                  {session.project.manageReady ? null : " — مانج لم يُنشأ لهذا المشروع بعد"}
                 </p>
               ) : (
                 /* W1 (EX-D24 — قرار أ-3/أ-4): لا مشروع بعد — الإنشاء صريح
@@ -286,12 +290,12 @@ export default function Profile() {
               <RolesSection
                 vendorStatus={session.vendor?.status ?? null}
                 driverStatus={session.driver?.status ?? null}
-                hasProject={(session.workspaces?.length ?? 0) > 0}
+                hasProject={session.project != null}
                 /* M-03 (المرحلة 1): الأدوار المتعذر معرفتها خادمياً تُعرض
                  * «غير متاح الآن» بلا زر إضافة — الغائب ≠ اللا شيء. */
                 vendorUnavailable={session.rolesUnavailable?.includes("vendor") ?? false}
                 driverUnavailable={session.rolesUnavailable?.includes("driver") ?? false}
-                projectUnavailable={session.rolesUnavailable?.includes("workspaces") ?? false}
+                projectUnavailable={session.rolesUnavailable?.includes("project") ?? false}
                 onChanged={() => void refresh()}
               />
               {/* أمر ما قبل الإطلاق 6.4 (SYS-51): مدخل لوحة الإدارة في الحساب —

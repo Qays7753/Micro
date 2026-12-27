@@ -35,10 +35,12 @@ export const isConnectedRoute = (path: string) =>
  */
 export const DEFAULT_LOCAL_PROJECT_NAME = "مشروعي";
 
-/** اسم مشروع مانج من الجلسة المشتركة إن وُجد — «مشروعي» الافتراضي غيره. */
+/** اسم المشروع المشترك من الجلسة إن وُجد — «مشروعي» الافتراضي غيره.
+ * M-06 (أمر 27/12/2026): المصدر صار session.project.name (المشروع الواحد
+ * المشترك) بدل مساحات العمل. */
 export function manjProjectNameFromSession(session: NetworkSession): string | null {
   if (!session.authenticated) return null;
-  const name = session.workspaces?.[0]?.displayName?.trim();
+  const name = session.project?.name?.trim();
   return name ? name : null;
 }
 

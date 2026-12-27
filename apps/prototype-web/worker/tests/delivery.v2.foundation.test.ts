@@ -106,7 +106,11 @@ describe("أمر ما قبل الإطلاق 3.1 — SYS-09: الزائر وال�
 });
 
 describe("2أ item 1 — the unified project (option ج)", () => {
-  it("creates two projects per account and refuses the third", async () => {
+  /* M-06 (أمر 27/12/2026 — القرار 1 المعتمد: مشروع واحد لكل حساب): كان
+   * الاختبار يثبّت مشروعين ورفض الثالث بـ409 — سلوك قديم تغيّر بالقرار:
+   * طلب إنشاء ثانٍ من التوصيل يعيد المشروع الموجود نفسه (200) بلا 409
+   * ولا مشروع ثانٍ. عُدّل الاختبار لهذا السبب الموثق. */
+  it("creates the single project and a second request returns the existing one (M-06 القرار 1)", async () => {
     await enableDeliveryV2();
     const owner = await signInAs(worker, { sub: "dv2-owner", email: "dv2-owner@example.test" });
 
@@ -125,21 +129,19 @@ describe("2أ item 1 — the unified project (option ج)", () => {
     expect(firstBody.project.manageEnabled).toBe(true);
     expect(firstBody.project.name).toBe("مشروعي الأول");
 
+    /* طلب إنشاء ثانٍ يعيد المشروع الموجود نفسه — لا 409 ولا مشروعاً ثانياً. */
     const second = await apiPost(worker, owner.cookieHeader, "/api/delivery-v2/projects", {
       name: "مشروعي الثاني",
     });
-    expect(second.status).toBe(201);
-    expect(((await second.json()) as { project: { ordinal: number } }).project.ordinal).toBe(2);
-
-    const third = await apiPost(worker, owner.cookieHeader, "/api/delivery-v2/projects", {
-      name: "مشروع ثالث",
-    });
-    expect(third.status).toBe(409);
+    expect(second.status).toBe(200);
+    const secondBody = (await second.json()) as { project: { id: string; ordinal: number } };
+    expect(secondBody.project.id).toBe(firstBody.project.id);
+    expect(secondBody.project.ordinal).toBe(1);
 
     const list = await apiGet(worker, owner.cookieHeader, "/api/delivery-v2/projects");
     const projects = ((await list.json()) as { projects: { id: string; ordinal: number }[] }).projects;
-    expect(projects).toHaveLength(2);
-    expect(projects.map(p => p.ordinal)).toEqual([1, 2]);
+    expect(projects).toHaveLength(1);
+    expect(projects.map(p => p.ordinal)).toEqual([1]);
   });
 
   it("validates the project name", async () => {
