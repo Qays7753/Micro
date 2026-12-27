@@ -910,6 +910,58 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     expect(await notifications()).toHaveLength(before.length);
     expect((await listingRow("fr_w5_hidden")).status).toBe("hidden");
   });
+  it("سوق-72: إعلان أوقفته الإدارة بين القراءة والكتابة يبقى كما هو ولا يصله تنبيه — وآخر تشغيل يُسجّل", async () => {
+    const db = await rawDb(worker);
+    /* إعادة تعيين إعلاني حداثة يوم 60: fr_w5_55 (رقم أدنى يعالج أولاً) و
+     * fr_w5_60 — ومشغّل على تحويل الأول يوقف الثاني: محاكاة إيقاف الإدارة
+     * بين قراءة المهمة وكتابتها. */
+    const anchor61 = NOW - 61 * DAY;
+    for (const id of ["fr_w5_55", "fr_w5_60"]) {
+      await db
+        .prepare(
+          "UPDATE mk_listing SET status = 'needs_confirm', published_at = ?, last_confirmed_at = NULL, updated_at = ? WHERE id = ?",
+        )
+        .bind(anchor61, NOW - 61 * DAY, id)
+        .run();
+    }
+    await db
+      .prepare(
+        "CREATE FUNCTION mkt72_suspend_b() RETURNS trigger AS $fn$ BEGIN " +
+          "UPDATE mk_listing SET status = 'admin_suspended' WHERE id = 'fr_w5_60'; RETURN NEW; END $fn$ LANGUAGE plpgsql",
+      )
+      .run();
+    await db
+      .prepare(
+        "CREATE TRIGGER mkt72_suspend_b_trigger BEFORE UPDATE ON mk_listing FOR EACH ROW " +
+          "WHEN (NEW.id = 'fr_w5_55' AND NEW.status = 'hidden') EXECUTE FUNCTION mkt72_suspend_b()",
+      )
+      .run();
+    let summary: Awaited<ReturnType<typeof processMarketFreshness>>;
+    try {
+      summary = await processMarketFreshness(db, NOW);
+    } finally {
+      await db.prepare("DROP TRIGGER IF EXISTS mkt72_suspend_b_trigger ON mk_listing").run();
+      await db.prepare("DROP FUNCTION IF EXISTS mkt72_suspend_b()").run();
+    }
+    /* الأول تحوّل مخفياً؛ والثاني — أوقف بين القراءة والكتابة — بقي كما هو
+     * بلا تحول ولا عدّ ولا تنبيه. */
+    expect(summary.hidden).toBe(1);
+    expect((await listingRow("fr_w5_55")).status).toBe("hidden");
+    expect((await listingRow("fr_w5_60")).status).toBe("admin_suspended");
+    /* إشعار «أُخفي» واحد للأول (هذا التشغيل) — والثاني لم يزد إشعاراً
+     * جديداً (الواحد الباقي له من تشغيل §17.2 السابق فقط). */
+    const notes = await notifications();
+    const expiredA = notes.filter(n => n.kind === "listing_expired" && n.listing_id === "fr_w5_55");
+    const expiredB = notes.filter(n => n.kind === "listing_expired" && n.listing_id === "fr_w5_60");
+    expect(expiredA).toHaveLength(1);
+    expect(expiredB).toHaveLength(1);
+    /* سوق-72: آخر تشغيل ناجح مُسجّل في mk_settings بمفتاح المهمة. */
+    const lastRun = await db
+      .prepare("SELECT value FROM mk_settings WHERE key = 'market.freshness.last_run_at'")
+      .first<{ value: unknown }>();
+    expect(lastRun).not.toBeNull();
+    expect(Number(lastRun!.value)).toBe(NOW);
+  });
 
   it("جسر الدفع 5.2 (SYS-02): إدراج حداثة فعلي يستدعي الجسر مرة، وحمولته من نصوص الكتالوج", async () => {
     const db = await rawDb(worker);

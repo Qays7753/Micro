@@ -125,6 +125,36 @@ async function remind(
   return inserted;
 }
 
+/* سوق-72 (أمر phase4-final): وقت آخر تشغيل ناجح في mk_settings بمفتاح
+ * market.freshness.last_run_at (upsert من الكود — بلا ترحيل). عند كل
+ * تشغيل: إن مضى على السابق أكثر من 48 ساعة فالمشغّل متوقف — سجل واضح
+ * بالمدة ثم سجّل هذا التشغيل. */
+const FRESHNESS_LAST_RUN_KEY = "market.freshness.last_run_at";
+const FRESHNESS_STALE_MS = 48 * 60 * 60 * 1000;
+
+async function recordFreshnessRun(db: Db, now: number): Promise<void> {
+  const previous = await db
+    .prepare("SELECT value FROM mk_settings WHERE key = ?")
+    .bind(FRESHNESS_LAST_RUN_KEY)
+    .first<{ value: unknown }>();
+  if (previous !== null && previous.value !== null && previous.value !== undefined) {
+    const previousAt = Number(previous.value);
+    if (Number.isFinite(previousAt) && now - previousAt > FRESHNESS_STALE_MS) {
+      const hours = Math.floor((now - previousAt) / 3_600_000);
+      console.error(
+        `market freshness: previous successful run was ${hours} hours ago (>48h) — check the scheduled worker`,
+      );
+    }
+  }
+  await db
+    .prepare(
+      "INSERT INTO mk_settings (key, value) VALUES (?, ?) " +
+        "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+    )
+    .bind(FRESHNESS_LAST_RUN_KEY, String(now))
+    .run();
+}
+
 /** التحويلات والتنبيهات — اليوم 25/30/55/60 بترتيب يمسك التداخل.
  * أمر 5.2 (SYS-02): onNotified اختياري — يُستدعى عن كل إدراج فعلي فقط. */
 export async function processMarketFreshness(
@@ -147,10 +177,16 @@ export async function processMarketFreshness(
     .bind("needs_confirm", now, MARKET_FRESHNESS_HIDE_MS)
     .all<FreshRow>();
   for (const listing of expiredRows.results) {
-    await db
-      .prepare("UPDATE mk_listing SET status = 'hidden', updated_at = ? WHERE id = ?")
-      .bind(now, listing.id)
+    /* سوق-72: التحويل مقيد بالحالة والمرساة المقروءة — إن أُكّد الإعلان أو
+     * أوقفته الإدارة بين القراءة والكتابة فلا يتحول ولا يصل تنبيه ولا عدّ. */
+    const moved = await db
+      .prepare(
+        "UPDATE mk_listing SET status = 'hidden', updated_at = ? WHERE id = ? " +
+          "AND status = 'needs_confirm' AND COALESCE(last_confirmed_at, published_at) = ?",
+      )
+      .bind(now, listing.id, listing.anchor)
       .run();
+    if (Number(moved.meta.changes ?? 0) !== 1) continue;
     if (await remind(db, listing, "expired", now, onNotified)) summary.hidden += 1;
   }
 
@@ -171,10 +207,15 @@ export async function processMarketFreshness(
     .bind("published", now, MARKET_FRESHNESS_NEEDS_CONFIRM_MS)
     .all<FreshRow>();
   for (const listing of confirmRows.results) {
-    await db
-      .prepare("UPDATE mk_listing SET status = 'needs_confirm', updated_at = ? WHERE id = ?")
-      .bind(now, listing.id)
+    /* سوق-72: الشرط نفسه هنا — لا كتابة فوق إعلان تغيّر بين القراءة والكتابة. */
+    const moved = await db
+      .prepare(
+        "UPDATE mk_listing SET status = 'needs_confirm', updated_at = ? WHERE id = ? " +
+          "AND status = 'published' AND COALESCE(last_confirmed_at, published_at) = ?",
+      )
+      .bind(now, listing.id, listing.anchor)
       .run();
+    if (Number(moved.meta.changes ?? 0) !== 1) continue;
     summary.needsConfirm += 1;
   }
 
@@ -188,5 +229,7 @@ export async function processMarketFreshness(
     if (await remind(db, listing, "day55", now, onNotified)) summary.day55Reminders += 1;
   }
 
+  /* سوق-72: سجّل هذا التشغيل الناجح بعد اكتماله. */
+  await recordFreshnessRun(db, now);
   return summary;
 }
