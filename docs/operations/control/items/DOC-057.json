@@ -1,0 +1,92 @@
+{
+ "id": "DOC-057",
+ "title": "أمر المالك 27/12/2026 (phase4-final): البنود الـ18 + تذبذب M-09 على fix/phase4-final — PR واحد بلا دمج",
+ "type": "FEATURE",
+ "status": "IN_REVIEW",
+ "priority": "P1",
+ "stage": "phase4-final-20261227",
+ "classification": "BUILD_AFTER_EVIDENCE",
+ "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+ "owner": "Qays7753 (owner order 27/12/2026) / ZAI (sole agent on the repo)",
+ "summary": "تنفيذ أمر المالك docs/system/orders/phase4-final-2026-12-27.md (18 بنداً) على الفرع fix/phase4-final من origin/main@def786c3: (1) الأمان والبيانات: تذبذب M-09 (سباق النشر/الإلغاء: إشارة قفل مؤكدة بعد جملة التحديث + إظهار الانتظار في pg_stat_activity بمهلة قصوى بدل 400ms ثابتة — 20/20 متتالية، ومسبار NOWAIT لاختبار M-14 للإرسال المتزامن) وM-14 (السائق لا يحذف حسابه وهو ممسك مبلغ تحصيل — ثابت مشترك + معاملة + شاشة) وسوق-86 (وثيقة المورد للإدارة وحدها 404 لكل أحد غيرها ولو صاحبها) وسوق-80 (واتساب same/other فقط بدالة مشتركة) وسوق-72 (الحداثة لا تكتب فوق إعلان تغيّر — مقيد بالحالة والمرساة + market.freshness.last_run_at وتنبيه 48س) وسوق-78 (إنشاء قسم/خاصية بمعاملة وadvisory lock مشترك + وراثة kind) و(2) الإعدادات والتنبيهات: سوق-74 (حدّا الثقة من mk_settings) وسوق-73 (الترحيل 0053_market_settings_dedupe — حذف مفاتيح mk_settings الأربعة غير المقروءة وحدها) وسوق-76 (مسار تنبيه بيانات المورد كالعميل) وسوق-77 (تنبيهات مقسمة 30 بمؤشر created_at,id + «عرض المزيد») و(3) الشاشات: سوق-79 (مسودة بلا مدينة LEFT JOIN) وتعبئة السوق من بيانات الحساب (بلا dirty وبانتظار المدن) وسوق-75 (نصوص من الكتالوج) وسوق-85 (h1 لقارئ الشاشة) وM-23 (حالات تحميل/خطأ/فارغ/جاهز في صفحات التوصيل) و(4) الأداة والرحلة والوثائق: سوق-81 (أداة المراجعة: جسم Buffer + روابط عميقة) وسوق-87 (اختبار الرحلة الكاملة market.fullJourney.test.ts) وM-24 (تعليقات + العقد 18 + current-state + توسيع knip). ثم إصلاحات مراجعة الكود الأربعة: M-23 (حالات منفصلة + إعادة طلب حقيقية + كتالوج + اختبارات الصفحات الثلاث)، وتعبئة السوق (انتظار المدن والمسودة + فحص الفراغ داخل setInput + لا dirty + اسم المورد قبل الورقة)، وسوق-77 (تكرار إشعارات التوصيل في loadMore + الكتالوج)، وسوق-85 (سطر الخطوة + حذف مفتاح + تصحيح تعليقين).",
+ "root_cause": "أمر المالك المباشر (الأخير قبل نقل الواجهة): 18 نتيجة من مراجعات PR #480 والجرد الأخير موزعة على السباقات والتزامن والأمان المالي والحداثة والثقة والإعدادات والتنبيهات وشاشات التوصيل وأداة المراجعة والوثائق، مع أسباب جذرية مسماة في كل بند، ثم أربع نتائج من مراجعة كود الدفعة الأولى.",
+ "source": {
+  "report": "docs/system/orders/phase4-final-2026-12-27.md",
+  "discovered_at_sha": "def786c3",
+  "evidence": [
+   "docs/system/orders/phase4-final-2026-12-27.md",
+   "docs/market/spec/micro-market-ux-spec-v1.md",
+   "docs/delivery/"
+  ]
+ },
+ "acceptance": [
+  "كل بند من الـ18 + تذبذب M-09: معيار القبول المكتوب في نص الأمر",
+  "ترحيل واحد فقط: 0053_market_settings_dedupe مع تحديث scripts/db-migrate.expected.mjs وكل مثبتات العدد (53) والوهمي (0054)",
+  "لا تطبيق ترحيل على الإنتاج: بأمر المالك حصراً",
+  "اختبار البند وحده مع typecheck أثناء العمل، والفحوص السريعة مرة قبل الـPR، ولا تشغيل المجموعة الكاملة محلياً",
+  "PR واحد إلى main في النهاية وCI أخضر على آخر commit، بلا دمج"
+ ],
+ "areas": [
+  "apps/prototype-web/worker/tests/",
+  "apps/prototype-web/worker/api/",
+  "apps/prototype-web/worker/domain/",
+  "apps/prototype-web/worker/application/market/",
+  "apps/prototype-web/worker/db/migrations-pg/0053_market_settings_dedupe.sql",
+  "apps/prototype-web/client/src/pages/market/",
+  "apps/prototype-web/client/src/pages/delivery/",
+  "apps/prototype-web/client/src/pages/OwnerNotifications.tsx",
+  "apps/prototype-web/client/src/components/",
+  "apps/prototype-web/client/src/application/market/",
+  "apps/prototype-web/scripts/rtl-review-server.mjs",
+  "docs/contracts/18-network-identity-workspace-access-contract.md",
+  "knip.json"
+ ],
+ "contracts": [
+  "docs/market/spec/micro-market-concept-v1.md",
+  "docs/market/spec/micro-market-ux-spec-v1.md",
+  "docs/contracts/18-network-identity-workspace-access-contract.md"
+ ],
+ "evidence": [
+  "docs/system/reports/phase4-final-27.md"
+ ],
+ "dependencies": [],
+ "related_items": [
+  "DOC-056"
+ ],
+ "merge_sha": "",
+ "verified_on_main_sha": "",
+ "updated_at": "2026-12-27",
+ "tests_required": [
+  "اختبار جديد فقط لما يمس المال أو الصلاحيات أو حفظ البيانات وحذفها أو الالتزامن (قاعدة الاختبارات في الأمر)",
+  "اختبار صريح حيث يذكره البند"
+ ],
+ "layers": [
+  "client",
+  "worker",
+  "migration",
+  "strings",
+  "docs"
+ ],
+ "status_history": [
+  {
+   "status": "CLAIMED",
+   "changed_at": "2026-12-27",
+   "actor": "zai-agent",
+   "reason": "أمر المالك 27/12/2026 (phase4-final): فرع fix/phase4-final من origin/main@def786c3؛ الوكيل الوحيد على المستودع."
+  },
+  {
+   "status": "IN_PROGRESS",
+   "changed_at": "2026-12-27",
+   "actor": "zai-agent",
+   "reason": "بدء البنود بترتيبها المكتوب من تذبذب M-09."
+  },
+  {
+   "status": "IN_REVIEW",
+   "changed_at": "2026-12-27",
+   "actor": "zai-agent",
+   "reason": "البنود الـ18 وتذبذب M-09 منجزة، وإصلاحات مراجعة الكود الأربعة منجزة، وسوق-81 مجربة يدوياً على منفذ الأداة، والتقرير الختامي docs/system/reports/phase4-final-27.md على الفرع — بوابة PR واحدة إلى main بلا دمج."
+  }
+ ],
+ "migration_baseline": false,
+ "next_action": "الفحوص السريعة مرة واحدة ثم PR واحد إلى main ثم CI أخضر على آخر commit — بلا دمج ولا تطبيق ترحيل على الإنتاج."
+}
