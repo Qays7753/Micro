@@ -474,15 +474,21 @@ export async function dropOpenProposal(db: Db, bookingId: string, now: number): 
 }
 
 /** قرار 19: سقوط اقتراح أجرة الإرجاع بانتهاء نافذة الـ48 ساعة بعد الإغلاق
- *  (يعمل على نبضة المهمة المجدولة). */
-export async function expireReturnFareProposals(db: Db, now: number): Promise<number> {
+ *  (يعمل على نبضة المهمة المجدولة). سقوط واحد بمعاملة واحدة، والفشل
+ *  يُسجّل باسم الخطأ ورقم الحجز ويُحتسب في ملخص الدورة (M-43 — أمر
+ *  27/12/2026: الـcatch الصمتي يُزال). */
+export async function expireReturnFareProposals(
+  db: Db,
+  now: number,
+): Promise<{ dropped: number; failed: number }> {
   const rows = await db
     .prepare(
-      "SELECT id, booking_id FROM delivery_proposal WHERE status = 'open' AND kind = 'return_fare' AND expires_at IS NOT NULL AND expires_at < ?",
+      "SELECT p.id, p.booking_id, b.booking_no FROM delivery_proposal p JOIN delivery_booking b ON b.id = p.booking_id WHERE p.status = 'open' AND p.kind = 'return_fare' AND p.expires_at IS NOT NULL AND p.expires_at < ?",
     )
     .bind(now)
     .all<Record<string, unknown>>();
   let dropped = 0;
+  let failed = 0;
   for (const row of rows.results) {
     /* M-20+M-43: السقوط وسطر سجله في معاملة لكل اقتراح — فشل واحد لا يوقف
      * الباقين ويُكمل الصف. */
@@ -506,10 +512,15 @@ export async function expireReturnFareProposals(db: Db, now: number): Promise<nu
         );
       });
       dropped += 1;
-    } catch {
-      /* M-43: قيد العزل — تُحتسب القاعدة فاشلة عند مستوى الدورة لو فشلت
-       * كاملة؛ اقتراح واحد لا يوقف البقية. */
+    } catch (error) {
+      /* M-43: العزل المرئي — فشل اقتراح واحد لا يوقف البقية، ويُسجل باسم
+       * الخطأ ورقم الحجز ويُحتسب في عدد الفاشل في ملخص الدورة. */
+      const errorName = error instanceof Error ? error.name : typeof error;
+      console.error(
+        `delivery rule expire_return_fare_proposals failed booking_no=${rowNumber(row, "booking_no")} name=${errorName}`,
+      );
+      failed += 1;
     }
   }
-  return dropped;
+  return { dropped, failed };
 }
