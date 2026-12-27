@@ -132,7 +132,7 @@ function PhotoSlot({
 
 export function AccountPhotosSection() {
   const [photos, setPhotos] = useState<AccountPhotos | null>(null);
-  /* مراجعة الكود على PR #479 (27/12/2026 — الخطأ 1): refresh ثابتة
+  /* مراجعة الكود على PR رقم 479 (27/12/2026 — الخطأ 1): refresh ثابتة
    * بuseCallback — كانت تُنشأ في كل رسم وهي نفسها في اعتماديات
    * useEffect فتتكرر نداءات /api/account/photos بلا توقف. */
   const refresh = useCallback(() => {

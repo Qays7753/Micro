@@ -141,7 +141,7 @@ describe("V-04 مشروع جديد بسرعة", () => {
       <>
         <QuickProjectPage />
         <SessionProjectProbe />
-      </>
+      </>,
     );
     await waitFor(() => expect(screen.getByTestId("v04-quick-project")).toBeTruthy());
     expect(screen.getByTestId("r479-session-project").textContent).toBe("لا مشروع");

@@ -82,7 +82,7 @@ vi.mock("@/app/useNetworkSession", async () => {
  * بلا إعادة تحميل. */
 function SessionProjectProbe() {
   const { session } = useNetworkSession();
-  return <p data-testid="r479-session-project">{session.project?.name ?? "لا مشروع"}</p>
+  return <p data-testid="r479-session-project">{session.project?.name ?? "لا مشروع"}</p>;
 }
 
 beforeEach(() => {
@@ -194,7 +194,7 @@ describe("M5.1 — P-01 البداية (UX P-01)", () => {
       <>
         <StartPage />
         <SessionProjectProbe />
-      </>
+      </>,
     );
     expect(screen.getByTestId("r479-session-project").textContent).toBe("لا مشروع");
     await fillAndStart({ cash: "85" });
@@ -202,7 +202,9 @@ describe("M5.1 — P-01 البداية (UX P-01)", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
     /* refresh استُدعي مرة واحدة قبل العودة (ترتيبه أولاً). */
     expect(sessionMocks.refresh).toHaveBeenCalledTimes(1);
-    expect(sessionMocks.refresh.mock.invocationCallOrder[0]!).toBeLessThan(navigate.mock.invocationCallOrder[0]!);
+    expect(sessionMocks.refresh.mock.invocationCallOrder[0]!).toBeLessThan(
+      navigate.mock.invocationCallOrder[0]!,
+    );
     /* المشروع في الجلسة الآن — بلا إعادة تحميل. */
     await waitFor(() => expect(screen.getByTestId("r479-session-project").textContent).toBe("مطبخ أم ليث"));
   });

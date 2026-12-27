@@ -16,7 +16,7 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 
 export function QuickProjectPage() {
   const [, navigate] = useLocation();
-  /* مراجعة الكود على PR #479 (الخطأ 5): جلسة الشبكة تُحدَّث بعد نجاح
+  /* مراجعة الكود على PR رقم 479 (الخطأ 5): جلسة الشبكة تُحدَّث بعد نجاح
    * الإنشاء وقبل الانتقال — الحساب والحجوزات ومال المالك تقرأ
    * session.project فتظهر المشروع الجديد بلا إعادة تحميل. */
   const { refresh } = useNetworkSession();

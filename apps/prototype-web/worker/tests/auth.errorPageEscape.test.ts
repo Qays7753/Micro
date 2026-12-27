@@ -29,7 +29,9 @@ async function identityIdOf(email: string): Promise<string> {
 
 describe("مراجعة PR #479 — الخطأ 6: تهريب نصوص صفحة خطأ الدخول", () => {
   it('مسار فيه "> لا يكسر الصفحة — يظهر مهرباً داخل href', async () => {
-    const start = await worker.fetch(`/api/auth/google/start?returnTo=${encodeURIComponent('/p">onmouseover="x')}`);
+    const start = await worker.fetch(
+      `/api/auth/google/start?returnTo=${encodeURIComponent('/p">onmouseover="x')}`,
+    );
     expect(start.status).toBe(302);
     const location = start.headers.get("location") ?? "";
     const params = new URL(location).searchParams;
@@ -43,7 +45,7 @@ describe("مراجعة PR #479 — الخطأ 6: تهريب نصوص صفحة خ
     const page = await cancelled.text();
     /* المسار كله داخل قيمة href — العلامتان المهرَّبتان تمنعان الخروج من
      * الخاصة؛ لا يظهر النص الخام فيظهر كسراً للسمة. */
-    expect(page).toContain("href=\"/p&quot;&gt;onmouseover=&quot;x\"");
+    expect(page).toContain('href="/p&quot;&gt;onmouseover=&quot;x"');
     expect(page).not.toContain('href="/p">');
   });
 

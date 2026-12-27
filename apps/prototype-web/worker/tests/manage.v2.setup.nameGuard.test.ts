@@ -80,15 +80,17 @@ describe("مراجعة PR #479 — الخطأ 3: اسم الإعداد يُفح�
       setupBody("عم", "r479-3b-two"),
     );
     expect(setup.status).toBe(200);
-    const session = (await (
-      await apiGet(worker, owner.cookieHeader, "/api/auth/session")
-    ).json()) as { project?: { name: string; manageReady: boolean } };
+    const session = (await (await apiGet(worker, owner.cookieHeader, "/api/auth/session")).json()) as {
+      project?: { name: string; manageReady: boolean };
+    };
     expect(session.project?.name).toBe("عم");
     expect(session.project?.manageReady).toBe(true);
     const db = await rawDb(worker);
     const identityId = await identityIdOf(owner.identityEmail);
     const rows = await db
-      .prepare("SELECT COUNT(*)::int AS n FROM box WHERE project_id IN (SELECT id FROM project WHERE owner_account_id = ?)")
+      .prepare(
+        "SELECT COUNT(*)::int AS n FROM box WHERE project_id IN (SELECT id FROM project WHERE owner_account_id = ?)",
+      )
       .bind(identityId)
       .first<{ n: number }>();
     expect(Number(rows?.n ?? 0)).toBe(1);

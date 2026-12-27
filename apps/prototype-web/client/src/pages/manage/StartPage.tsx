@@ -44,7 +44,7 @@ function boxOpening(draft: BoxDraft): { opening: SetupBoxOpening | null; error: 
 
 export default function StartPage() {
   const [, navigate] = useLocation();
-  /* مراجعة الكود على PR #479 (الخطأ 5): جلسة الشبكة تُحدَّث بعد نجاح
+  /* مراجعة الكود على PR رقم 479 (الخطأ 5): جلسة الشبكة تُحدَّث بعد نجاح
    * الحفظ وقبل العودة — «مشروعي الآن» والحجوزات ومال المالك تقرأ
    * session.project فيظهر المشروع بلا إعادة تحميل. */
   const { refresh } = useNetworkSession();
