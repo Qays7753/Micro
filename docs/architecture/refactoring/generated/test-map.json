@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "e26e8c1af0bda6eeaa6946f826c7a7e748383fe6",
+  "head": "87b363609fcd5fe6f95a0115dff35f939483db79",
   "pages": {
     "total": 129,
     "map": {
@@ -614,7 +614,8 @@
       "pages/manage/SaleDetailPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/SaleDetailPage.dom.test.tsx"
+          "pages/manage/SaleDetailPage.dom.test.tsx",
+          "pages/manage/SaveAsProduct.phase3.dom.test.tsx"
         ]
       },
       "pages/manage/SettingsPage.tsx": {
@@ -823,6 +824,7 @@
       "03-cost-snapshot-contract.md": {
         "citations": [],
         "curated": [
+          "apps/prototype-web/client/src/application/estimates/costEstimateService.q7.test.ts",
           "apps/prototype-web/client/src/application/estimates/costEstimateService.s10.test.ts",
           "apps/prototype-web/client/src/application/estimates/costEstimateService.test.ts",
           "apps/prototype-web/client/src/storage/local/capabilities/costEstimateCapability.contract.test.ts",

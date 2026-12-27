@@ -1,4 +1,7 @@
 {
+  "version": 2,
+  "schema": "micro-file-size-ratchet-reanchors/2",
+  "comment": "R8-2: the single documented authorization path for baseline value increases. Each entry: id, date, path, from{nbLoc,band}, to{nbLoc,band}, reason, authorization{ownerReview, trigger, ocRef}. The drift audit chain-validates from == merge-base baseline value. Entries authorize growth UP TO to.nbLoc. F-028 (R10-B5, 2026-10-13) schema v2: authorization.ocRef is required and machine-resolved against the live Operations Control tree (items/ or workstreams/ with a matching id and a status that is not SUPERSEDED); the ownerReview prose remains the human-auditable detail. The 67 v1 entries were backfilled with their governing record ARCH-007 (every wave in this ledger — R8, R9, R10-B — executed under that item's owner-authorized program); no prose was altered.",
   "entries": [
     {
       "id": "R8-3-RULE-R7",
