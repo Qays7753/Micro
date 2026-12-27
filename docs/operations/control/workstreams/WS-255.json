@@ -1,0 +1,68 @@
+{
+  "id": "WS-255",
+  "title": "أمر المالك 27/12/2026 — المرحلة 3 المالية: أرقام المالية والطلبات (18 بنداً) على fix/phase3-finance",
+  "status": "IN_PROGRESS",
+  "items": [
+    "DOC-055"
+  ],
+  "branch": "fix/phase3-finance",
+  "base_sha": "d18c3765c28d7550225f439a65f84d238c3e7c4c",
+  "areas": [
+    "apps/prototype-web/src/domain/manage/",
+    "apps/prototype-web/src/domain/shared/currency.ts",
+    "apps/prototype-web/src/domain/planning/",
+    "apps/prototype-web/worker/application/manage/",
+    "apps/prototype-web/client/src/application/manage/",
+    "apps/prototype-web/client/src/application/input/englishNumeric.ts",
+    "apps/prototype-web/client/src/application/formatting/formatters.ts",
+    "apps/prototype-web/client/src/application/preferences/preferenceService.ts",
+    "apps/prototype-web/client/src/pages/manage/",
+    "apps/prototype-web/client/src/components/manage/",
+    "apps/prototype-web/client/src/components/delivery/Money.tsx",
+    "apps/prototype-web/migrations/",
+    "scripts/db-migrate.expected.mjs",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/system/reports/phase3-finance-27.md",
+    "docs/operations/control/items/DOC-055.json",
+    "docs/operations/control/workstreams/WS-255.json",
+    "docs/operations/control/generated/"
+  ],
+  "contracts": [
+    "AGENTS.md",
+    "docs/operations/current-state.md",
+    "docs/contracts/05-financial-p0-policies.md",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/manage-v2/micro-manage-ux-final.md"
+  ],
+  "agent": "ZAI — finance agent (sole implementer under the owner's explicit order 27/12/2026)",
+  "pr": null,
+  "started_at": "2026-12-27",
+  "updated_at": "2026-12-27",
+  "next_action": "تنفيذ البنود الـ18 بترتيب الأمر (الطلبات، السجل والمبلغ، السرعة، أرقام اللوحة، النهاية) بcommit لكل بند ورفع كل 15 دقيقة على الأكثر، ثم التقرير وفحوص ما قبل الـPR وPR واحد إلى main بلا دمج وCI أخضر على آخر commit.",
+  "notes": [
+    "Claim begins from main@d18c3765c28d7550225f439a65f84d238c3e7c4c (merge of PR #478). The branch fix/phase3-finance carries the order file at 1a77177d.",
+    "ملفات الوكيل: المالية (src/domain/manage وpages/manage وworker/application/manage وclient/src/application/manage) والأدوات الحاسبة ومدخلاتها. ليست له: السوق (market*) والتوصيل (delivery) إلا سعر السائق في ق6 ومبالغ العرض في د6، والراوتر وصفحة الحساب وهوية المشروع (وكيل آخر على fix/phase3-general).",
+    "ترحيل واحد فقط رقمه 0050 لبند ق2 (عمود title TEXT قابل للفراغ في sale). الأرقام 0042–0049 محجوزة لوكيلين آخرين والفجوة مقصودة. لا تطبيق أي ترحيل على الإنتاج — التطبيق يدوي قبل الدمج.",
+    "الأرقام الجديدة (ق5 ور3–ر8) في الخادم والأنواع فقط، لا بطاقات — شاشتها من مكتبة الواجهة.",
+    "No merge, no production migration, no reset --hard / checkout . / clean. Push at most every 15 minutes; commit per item."
+  ],
+  "evidence": [
+    "docs/system/orders/phase3-finance-2026-12-27.md",
+    "docs/system/reports/phase3-finance-27.md"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-27",
+      "actor": "zai-finance-agent-executor",
+      "reason": "حُجز نطاق أمر المالية والطلبات (18 بنداً) على fix/phase3-finance من main@d18c376 بعد التحقق من عدم تداخل المطالبات النشطة في ملفات المالية؛ الملفات المشتركة تُعدَّل سطراً واحداً فقط عند الحاجة."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-27",
+      "actor": "zai-finance-agent-executor",
+      "reason": "بدء تنفيذ البنود الـ18 بالترتيب المكتوب في الأمر."
+    }
+  ],
+  "migration_baseline": false
+}
