@@ -14,8 +14,7 @@
  *    يتراجع بالكامل: الحساب يعمل وجلسته باقية وبياناته كاملة — لا نصف
  *    حذف أبداً، ولا حساب مقفول خارج التطبيق ببيانات باقية. هذا يغيّر
  *    ترتيب 4.1 المقصود («منع الوصول أولاً») والغاية نفسها محفوظة.
- *    لا batch داخلها (يفتح معاملة جديدة) ولا حذف ملفات الصور داخلها
- *    (mediaSweep.ts كافية).
+ *    لا batch داخلها (يفتح معاملة جديدة).
  *  - **البيانات المالية لمانج الخادمية لا تُمسح إلا بتصدير مُتحقق** —
  *    هضم تصدير حال (من GET /api/account/mange/export) يُقبل مع الطلب
  *    ويُتحقق داخل المعاملة نفسها (SRV-07)؛ لا مشروع مانج → لا هضم
@@ -62,6 +61,7 @@ import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { audit } from "../audit.ts";
 import { deleteManageProjectInTransaction, MANAGE_DELETE_ORDER } from "../application/manage/exportDelete.js";
+import { deleteAccountPhotoObjects, photoR2KeysOf } from "../application/account/deletePhotoObjects.js";
 import { LIVE_BOOKING_STATUSES_SQL } from "../application/delivery/driverStateViews.ts";
 
 function db(ctx: RouteContext): Db {
@@ -141,7 +141,7 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       ? body.mangeExportDigest
       : null;
 
-  const { counts, retainedRows } = await withDbTransaction(database, async txDb => {
+  const { counts, retainedRows, photoR2Keys } = await withDbTransaction(database, async txDb => {
     /* M-31: العميل الخام خلف الـDb المعاملة — لجسم حذف مانج الذي يمتلك
      * جسمه على postgres.js الصريح. */
     const txSql = sqlOf(txDb) as unknown as postgres.TransactionSql;
@@ -197,6 +197,8 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
      * الكنوني نفسه — شواهد القبر أولاً ثم الأدوار المقنّعة ثم السوق ثم
      * الخاص بالمحسوب؛ كل عبارة مُحايدة عند التكرار (شروط deleted_at IS
      * NULL / status != 'deleted' / حذف ما تبقى). */
+    /* مراجعة PR #479 (الخطأ 2): المفاتيح داخل المعاملة قبل حذف الصفوف. */
+    const photoR2Keys = await photoR2KeysOf(txDb, identityId);
     const networkStatements: DbPreparedStatement[] = [
       /* شواهد القبر للمساحات (تقود قناع «مستخدم سابق» على وجه السائق) وإزالة
        * العضويات (مساحاته ومساحات غيره إن كان عضواً). */
@@ -289,10 +291,9 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       /* د5 (أمر 27/12/2026): تفضيلات إشعارات الحساب تُحذف معه — آخر
        * المصفوفة مع الصور (الأعداد تُقرأ بترتيبها). */
       txDb.prepare("DELETE FROM notification_preference WHERE identity_id = ?").bind(identityId),
-      /* د4 (أمر 27/12/2026): الصورتان (المشروع والشخص) تُحذفان مع الحساب —
-       * فك المرجعين أولاً ثم حذف صفوف الوسائط الخاصة بالغرضين داخل المعاملة
-       * نفسها (كائنات R2 اليتيمة يلتقطها منظف الوسائط) — آخر المصفوفة
-       * عمداً (الأعداد بترتيبها). */
+      /* د4 + مراجعة PR #479 (الخطأ 2): فك المرجعين وحذف صفوف الوسائط داخل
+       * المعاملة، وملفات R2 (مفاتيحها أعلاه) تُحذف بعدها — المنظف يبدأ من
+       * الصفوف فلا يرى المحذوف — آخر المصفوفة عمداً (الأعداد بترتيبها). */
       txDb.prepare("UPDATE network_identity SET photo_media_id = NULL WHERE id = ?").bind(identityId),
       txDb
         .prepare(
@@ -393,8 +394,11 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
       )
       .bind(identityId, identityId, identityId, identityId)
       .first<{ shared_bookings: number; shared_media: number }>();
-    return { counts, retainedRows };
+    return { counts, retainedRows, photoR2Keys };
   });
+
+  /* مراجعة PR #479 (الخطأ 2): ملفات R2 بعد المعاملة — الفشل مسجَّل بلا يُفشل الحذف. */
+  await deleteAccountPhotoObjects(ctx.env, photoR2Keys);
 
   return jsonResponse({
     ok: true,
