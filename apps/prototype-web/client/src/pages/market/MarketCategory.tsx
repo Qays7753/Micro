@@ -238,8 +238,12 @@ export default function MarketCategory() {
       properties,
       categoryIds,
       categoryName: () => null,
+      /* سوق-37: أعداد الفلاتر داخل القسم تخص القسم نفسه. */
+      categoryId: Number.isSafeInteger(categoryId) && categoryId > 0 ? categoryId : null,
+      q: null,
+      vendorId: filters.vendorId,
     }),
-    [services, properties, categoryIds],
+    [services, properties, categoryIds, categoryId, filters.vendorId],
   );
   /* صف الفلاتر يظهر مع نتائج أو فلاتر مطبقة — لا مع الفراغ الكامل (§20). */
   const filterChipsVisible =

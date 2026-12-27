@@ -358,6 +358,10 @@ describe("صف الرقائق والسطر المطبق (2.2.3 في M-03/M-04)",
     properties: [] as never[],
     categoryIds: [1, 2],
     categoryName: (id: number) => (id === 1 ? "النقل" : null),
+    /* سوق-37 (أمر باقي السوق): حقول سياق الأعداد الجديدة — فارغة هنا. */
+    categoryId: null,
+    q: null,
+    vendorId: null,
   };
 
   it("«كل الفلاتر · {N}» بترتيب §10.3، والمفتاحان فوريان، والسطر المطبق و«امسح الكل»", async () => {

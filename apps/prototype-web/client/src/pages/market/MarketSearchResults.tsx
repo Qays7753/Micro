@@ -204,8 +204,13 @@ export default function MarketSearchResults() {
       properties,
       categoryIds,
       categoryName: id => (id === filters.categoryIds[0] ? categoryName : null),
+      /* سوق-37: الأعداد داخل نتائج البحث الجاري — القسم فلتر عادي هنا
+       * (يُرسل بcategoryIds أعلاه)؛ النص والمورد من الرابط. */
+      categoryId: null,
+      q: query === "" ? null : query,
+      vendorId: filters.vendorId,
     }),
-    [properties, categoryIds, categoryName, filters.categoryIds],
+    [properties, categoryIds, categoryName, filters.categoryIds, query, filters.vendorId],
   );
 
   const hasFilters =

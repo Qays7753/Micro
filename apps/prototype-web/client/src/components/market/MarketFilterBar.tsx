@@ -65,6 +65,14 @@ export interface FilterBarContext {
   /** الأقسام الرئيسية بمعرفاتها (M-04) وأسماؤها. */
   categoryIds: number[];
   categoryName: (id: number) => string | null;
+  /* ─── سوق-37 (أمر باقي السوق): أعداد الفلاتر تخص السياق — القسم الثابت
+   * للصفحة ونص البحث والمورد يُرسلون مع طلبات الأعداد كلها. ─── */
+  /** القسم الثابت للصفحة (M-03 — أعداد داخل القسم لا السوق كله). */
+  categoryId: number | null;
+  /** نص البحث الجاري (M-04 — الأعداد داخل نتائجه). */
+  q: string | null;
+  /** سوق-30: مورد واحد — أعداده داخل قائمته. */
+  vendorId: string | null;
 }
 
 export interface MarketFilterBarProps {
