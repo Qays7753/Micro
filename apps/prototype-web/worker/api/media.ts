@@ -28,6 +28,11 @@ const PURPOSES: readonly MediaPurpose[] = [
   "driver_photo",
   /* الموجة 6 (سوق Micro — S-04): وثيقة توثيق المورد (§14.4). */
   "market_vendor_document",
+  /* د4 (أمر phase3-general — 27/12/2026): صورة المشروع وصورة الشخص —
+   * القراءة لصاحبها وحده (readMedia: المالك أو الإدارة حصراً — ليسا
+   * صور إعلان عامة). */
+  "project_photo",
+  "identity_photo",
 ];
 
 /** POST /api/media?purpose=... — raw-bytes upload with content-type. */
@@ -160,9 +165,13 @@ export async function removeMedia(ctx: RouteContext, auth: AuthenticatedContext)
         /* الموجة 6 (سوق Micro — S-04): وثيقة التوثيق القائمة محكومة بالمراجعة —
          * حذفها من تحت mk_vendor.verified_media_id يفسد القرار (وFK كان سيرفض
          * الحذف خاماً ب500)؛ الجواب الصادق 409 كالمراجع الأخرى. */
-        "(SELECT COUNT(*) FROM mk_vendor WHERE verified_media_id = ?) AS n",
+        "(SELECT COUNT(*) FROM mk_vendor WHERE verified_media_id = ?) + " +
+        /* د4 (أمر phase3-general — 27/12/2026): صورة المشروع/الشخص المرجَعة من
+         * عمودها — الحذف من تحتها يفسد الصورة (FK سيرفض الخام 500؛ الصادق 409). */
+        "(SELECT COUNT(*) FROM network_project WHERE photo_media_id = ?) + " +
+        "(SELECT COUNT(*) FROM network_identity WHERE photo_media_id = ?) AS n",
     )
-    .bind(media.id, media.id, media.id, media.id)
+    .bind(media.id, media.id, media.id, media.id, media.id, media.id)
     .first<Record<string, unknown>>();
   if (Number(referenced?.n ?? 0) > 0) {
     throw new HttpError(409, "conflict", { reason: "media_in_use" });

@@ -19,9 +19,24 @@ vi.mock("wouter", () => ({
   useParams: () => ({}),
 }));
 
+/* M-16 (أمر 27/12/2026): الصفحة تقرأ مشروع الجلسة الواحد (M-06) بدل جلب
+ * قائمة المشاريع وتخمين الأول — المحاكاة صارت جلسة تحمل project. */
+const sessionMocks = vi.hoisted(() => ({
+  session: {
+    authenticated: true,
+    project: { id: "p1", name: "مشروعي", manageReady: false },
+  } as Record<string, unknown>,
+  loading: false,
+  failed: false,
+  refresh: vi.fn(),
+}));
+
+vi.mock("@/app/useNetworkSession", () => ({
+  useNetworkSession: () => sessionMocks,
+}));
+
 const serviceMocks = vi.hoisted(() => ({
   bookings: vi.fn(),
-  projects: vi.fn(),
   approve: vi.fn(),
 }));
 
@@ -30,7 +45,6 @@ vi.mock("@/application/delivery", async importOriginal => {
   return {
     ...actual,
     fetchOwnerBookings: serviceMocks.bookings,
-    fetchDeliveryV2Projects: serviceMocks.projects,
     approveBookingPrice: serviceMocks.approve,
   };
 });
@@ -74,9 +88,6 @@ afterEach(() => cleanup());
 
 describe("O-09 حجوزاتي", () => {
   it("«بانتظار قرارك» بقراريه (وافق/اعرض) والصف يحمل الاسم والحالة والمسار والسعر", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.bookings.mockResolvedValue(
       view({
         waitingDecision: [row()],
@@ -96,9 +107,6 @@ describe("O-09 حجوزاتي", () => {
   });
 
   it("«وافق» يستدعي قرار السعر عبر الخادم ثم يعيد التحميل", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.bookings.mockResolvedValue(
       view({ waitingDecision: [row({ status: "awaiting_price_approval", agreedFareMinor: "4000" })] }),
     );
@@ -111,9 +119,6 @@ describe("O-09 حجوزاتي", () => {
   });
 
   it("شريط إيقاف المشروع O-16 يظهر بسببه في الحجوزات", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.bookings.mockResolvedValue(
       view({ suspension: { suspended: true, reason: "سفر", suspendedAt: 1 } }),
     );
@@ -125,9 +130,6 @@ describe("O-09 حجوزاتي", () => {
   });
 
   it("البحث يستعلم بالقيمة ويعرض حالة الفراغ بلا نتائج", async () => {
-    serviceMocks.projects.mockResolvedValue([
-      { id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 },
-    ]);
     serviceMocks.bookings.mockResolvedValue(view({ matched: [] }));
     render(<MyBookingsPage />);
     await waitFor(() => expect(screen.getByTestId("o09-search")).toBeTruthy());
@@ -137,7 +139,7 @@ describe("O-09 حجوزاتي", () => {
   });
 
   it("لا مشروع للمتصل: حالة «لا توجد حجوزات…» الصادقة", async () => {
-    serviceMocks.projects.mockResolvedValue([]);
+    sessionMocks.session = { authenticated: true, project: null };
     render(<MyBookingsPage />);
     await waitFor(() => expect(screen.getByTestId("o09-empty")).toBeTruthy());
     expect(screen.getByText("لا توجد حجوزات. اختر سائقاً واحجز أول توصيلة.")).toBeTruthy();

@@ -17,10 +17,12 @@ import { resolveReturnPath, withReturnTo } from "@/app/navigationContract";
 import { useUnsavedChangesGuard } from "@/components/forms/UnsavedChangesGuard";
 import { useReturnPath } from "@/app/useReturnNavigation";
 import { ManageOnlineSection } from "@/components/profile/ManageOnlineSection";
+import { AccountPhotosSection } from "@/components/profile/AccountPhotosSection";
 import { CreateProjectCard } from "@/components/profile/CreateProjectCard";
 import { DeviceSessionsSection } from "@/components/profile/DeviceSessionsSection";
 import { SecurityLogSection } from "@/components/profile/SecurityLogSection";
 import { PushNotificationsSection } from "@/components/profile/PushNotificationsSection";
+import { NotificationPreferencesSection } from "@/components/profile/NotificationPreferencesSection";
 import { RolesSection } from "@/components/profile/RolesSection";
 /* 4ج — شرط الإطلاق: حذف الحساب (الأشد تدميراً أخيراً في قسم الحساب). */
 import { DeleteAccountSection } from "@/components/profile/DeleteAccountSection";
@@ -239,7 +241,7 @@ export default function Profile() {
           ) : sessionFailed ? (
             <>
               {/* R10-B4/F-017 (Phase E): خطأ مؤكد يعلن بـ alert لا status. */}
-              <p role="alert">تعذر التحقق من حسابك الآن — بيانات مشروعك المحلية سليمة.</p>
+              <p role="alert">تعذر التحقق من حسابك الآن — أعد المحاولة؛ لم يتغير شيء في بياناتك.</p>
               {/* Phase F (review 2): زر إعادة المحاولة كالأسطح الشقيقة. */}
               <Button action="quiet" onClick={() => void refresh()}>
                 إعادة المحاولة
@@ -255,13 +257,17 @@ export default function Profile() {
                   </dd>
                 </div>
                 <div>
-                  <dt>حدود الربط</dt>
-                  <dd>مال مشروعك محلي على هذا الجهاز — حالة الربط الفعلية أدناه</dd>
+                  <dt>أين تُحفظ بياناتك المالية؟</dt>
+                  <dd>في حسابك على خادم Micro — ومحفوظات الحاسبة تبقى على هذا الجهاز</dd>
                 </div>
               </dl>
-              {session.workspaces && session.workspaces.length > 0 ? (
+              {/* M-06 (أمر 27/12/2026): المشروع الواحد — عرض المشروع المشترك من
+                  الجلسة (بدل مساحات العمل)؛ لمن له مشروع تُخفى بطاقة إنشاء
+                  مساحة العمل، ولا تُطلب إلا لمن لا مشروع له. */}
+              {session.project ? (
                 <p className="micro-profile-workspaces">
-                  مساحات عملك المتصلة: {session.workspaces.map(w => w.displayName).join("، ")}
+                  مشروعك: {session.project.name}
+                  {session.project.manageReady ? null : " — مانج لم يُنشأ لهذا المشروع بعد"}
                 </p>
               ) : (
                 /* W1 (EX-D24 — قرار أ-3/أ-4): لا مشروع بعد — الإنشاء صريح
@@ -271,6 +277,9 @@ export default function Profile() {
               {/* EX-D23 (M3): الحالة الصادقة ومسار الربط المزدوج وقراءات الخادم —
                   أصغر حد تطبيقي متوافق فوق جسر EX-D22 القائم. */}
               <ManageOnlineSection />
+              {/* د4 (أمر 27/12/2026): صورة المشروع وصورة الشخص — اختياريتان،
+                  رفع/استبدال/حذف، القراءة لصاحبها وحده الآن. */}
+              <AccountPhotosSection />
               {/* W1 (EX-D24 — قرار أ-7/G06): جلسات الأجهزة وإبطالها الخادمي. */}
               <DeviceSessionsSection onSignedOut={() => void refresh()} />
               {/* أمر ما قبل الإطلاق 4.6 (SYS-23/82): السجل الأمني الشخصي —
@@ -279,6 +288,9 @@ export default function Profile() {
               {/* Wave 3 (قرار د-6/G09): تنبيهات Web Push أفضل جهد — تسجيل
                * الجهاز وشرح الآيفون وحالات الرفض، بلا ادعاء وصول أبدًا. */}
               <PushNotificationsSection />
+              {/* د5 (أمر 27/12/2026): تفضيلات إشعارات الهاتف لكل نوع — بجانب
+                  تسجيل الجهاز. */}
+              <NotificationPreferencesSection />
               {/* Post-Group 6 continuous completion (قرار ب/Q5 — G01): دورة
                * الأدوار من «حسابي» — إلغاء المسودة الفوري وإزالة الدور
                * المفعّل بطلبه بحماياتها (حجز جارئ للسائق؛ إخفاء وأرشفة
@@ -286,12 +298,12 @@ export default function Profile() {
               <RolesSection
                 vendorStatus={session.vendor?.status ?? null}
                 driverStatus={session.driver?.status ?? null}
-                hasProject={(session.workspaces?.length ?? 0) > 0}
+                hasProject={session.project != null}
                 /* M-03 (المرحلة 1): الأدوار المتعذر معرفتها خادمياً تُعرض
                  * «غير متاح الآن» بلا زر إضافة — الغائب ≠ اللا شيء. */
                 vendorUnavailable={session.rolesUnavailable?.includes("vendor") ?? false}
                 driverUnavailable={session.rolesUnavailable?.includes("driver") ?? false}
-                projectUnavailable={session.rolesUnavailable?.includes("workspaces") ?? false}
+                projectUnavailable={session.rolesUnavailable?.includes("project") ?? false}
                 onChanged={() => void refresh()}
               />
               {/* أمر ما قبل الإطلاق 6.4 (SYS-51): مدخل لوحة الإدارة في الحساب —
@@ -320,8 +332,8 @@ export default function Profile() {
                 الأسطح نفسها.
               </p>
               <p className="micro-profile-future-note">
-                مشروعك المالي هنا يعمل كاملًا بلا حساب — وسيظل محليًا على هذا الجهاز حتى ترحيل مستقل موثق
-                لاحقًا.
+                مشروعك المالي يحتاج الدخول بحساب Micro — وبياناته المالية محفوظة في حسابك على الخادم، ومحفوظات
+                الحاسبة تبقى على هذا الجهاز.
               </p>
             </>
           )}
@@ -403,9 +415,11 @@ export default function Profile() {
       <section className="micro-local-truth" aria-label="حقيقة التخزين">
         <ShieldCheck aria-hidden="true" />
         <p>
-          {/* 6.5 (SYS-58/49/92): عبارة الحقيقة حسب السياق — مشروع مانج محلي
-              على الجهاز؛ والحساب والسوق والتوصيل سحابية (لا «لا حساب سحابي»). */}
-          <b>سطر حقيقة:</b> مشروعك المالي محلي على هذا الجهاز؛ وحسابك وإعلانات السوق وحجوزات التوصيل سحابية.
+          {/* 6.5 (SYS-58/49/92) + M-07 (أمر 27/12/2026): عبارة الحقيقة حسب
+              السياق — بيانات مانج المالية في حسابك على الخادم؛ والحساب
+              والسوق والتوصيل سحابية، ومحفوظات الحاسبة على الجهاز. */}
+          <b>سطر حقيقة:</b> بيانات مشروعك المالية في حسابك على خادم Micro؛ وحسابك وإعلانات السوق وحجوزات
+          التوصيل سحابية، ومحفوظات الحاسبة على هذا الجهاز.
         </p>
       </section>
     </section>

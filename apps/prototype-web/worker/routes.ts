@@ -46,6 +46,15 @@ import {
 import { askConsentGrant, askConsentRevoke, askQuestion, askStatus } from "./api/ask.ts";
 import { deleteProject, exportProject } from "./api/projectLifecycle.ts";
 import { exportAccountMange, resetAccountMange } from "./api/accountMange.ts";
+import { getAccountSetup, saveAccountSetup } from "./api/accountSetup.ts";
+import {
+  getAccountPhotos,
+  removeIdentityPhoto,
+  removeProjectPhoto,
+  setIdentityPhoto,
+  setProjectPhoto,
+} from "./api/accountPhotos.ts";
+import { getNotificationPreferences, saveNotificationPreference } from "./api/notificationPreferences.ts";
 import { deleteAccount } from "./api/accountDelete.ts";
 import { registerDeliveryRoutes } from "./routes.delivery.ts";
 import { registerDeliveryV2Routes } from "./api/deliveryV2.ts";
@@ -305,6 +314,75 @@ export function buildRouter(): ApiRouter {
     command(
       "account-mange-reset",
       authedRoute((ctx, auth) => resetAccountMange(ctx, auth)),
+    ),
+  );
+  // M-12 + د3 + «الإعداد مرة واحدة» (أمر 27/12/2026): إعدادات الحساب —
+  // الأدوار والبيانات الأساسية والخطوة في جدول واحد؛ تفضيل فقط لا صلاحية.
+  router.get(
+    "api/account-setup",
+    command(
+      "account-setup-read",
+      authedRoute((ctx, auth) => getAccountSetup(ctx.env.DB, auth)),
+    ),
+  );
+  router.post(
+    "api/account-setup",
+    command(
+      "account-setup-save",
+      authedRoute((ctx, auth) => saveAccountSetup(ctx, auth)),
+    ),
+  );
+  // د4 (أمر 27/12/2026): صورة المشروع وصورة الشخص — وصل/إزالة بعد الرفع
+  // بالغرض الصحيح؛ الملكية والغرض يُفحصان خادمياً (لا حذف من تحت المرجع).
+  router.get(
+    "api/account/photos",
+    command(
+      "account-photos-read",
+      authedRoute((ctx, auth) => getAccountPhotos(ctx.env.DB, auth)),
+    ),
+  );
+  router.post(
+    "api/account/identity-photo",
+    command(
+      "account-identity-photo-set",
+      authedRoute((ctx, auth) => setIdentityPhoto(ctx, auth)),
+    ),
+  );
+  router.delete(
+    "api/account/identity-photo",
+    command(
+      "account-identity-photo-remove",
+      authedRoute((ctx, auth) => removeIdentityPhoto(ctx, auth)),
+    ),
+  );
+  router.post(
+    "api/account/project-photo",
+    command(
+      "account-project-photo-set",
+      authedRoute((ctx, auth) => setProjectPhoto(ctx, auth)),
+    ),
+  );
+  router.delete(
+    "api/account/project-photo",
+    command(
+      "account-project-photo-remove",
+      authedRoute((ctx, auth) => removeProjectPhoto(ctx, auth)),
+    ),
+  );
+  // د5 (أمر 27/12/2026): تفضيلات الإشعارات لكل نوع — تخزين الأنواع الأربعة
+  // وتطبيقها عند الإرسال؛ إطفاء «التوصيل» لسائق يُرفض خادمياً.
+  router.get(
+    "api/notification-preferences",
+    command(
+      "notification-preferences-read",
+      authedRoute((ctx, auth) => getNotificationPreferences(ctx.env.DB, auth)),
+    ),
+  );
+  router.post(
+    "api/notification-preferences",
+    command(
+      "notification-preferences-save",
+      authedRoute((ctx, auth) => saveNotificationPreference(ctx, auth)),
     ),
   );
   // 4ج — شرط الإطلاق: حذف الحساب. أمر موثق idempotent خلف الجلسة بكلمة

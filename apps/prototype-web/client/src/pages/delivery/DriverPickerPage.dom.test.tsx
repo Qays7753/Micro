@@ -117,23 +117,20 @@ describe("O-14 من يوصّل الطلب؟", () => {
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/directory?project=prj-2");
   });
 
-  it("أمر ما قبل الإطلاق 3.2 (SYS-17): الدخول المباشر بمشروعين → مبدل المشروع، واختيار الثاني يُنشئ الحجز عليه", async () => {
+  /* M-16 (أمر 27/12/2026 — الخطوة 3، القرار 1 مشروع واحد): كان الاختبار
+   * يثبّت مبدّل المشروع لمشروعين — أُزيل المبدل بالقرار المعتمد: المشروع
+   * الواصل صريحاً وإلا الأول، بلا رسائل تذكر مشروعين. عُدّل لهذا السبب. */
+  it("M-16: بيانات قديمة بمشروعين → لا مبدّل؛ الحجز على الأول (المشروع الواحد)", async () => {
     vi.spyOn(door, "fetchDeliveryV2Projects").mockResolvedValue(twoProjectsView as never);
     vi.spyOn(door, "fetchDriverPickList").mockResolvedValue(pickList as never);
     render(<DriverPickerPage />);
     await waitFor(() => expect(screen.getAllByTestId("o14-row")).toHaveLength(2));
-    /* الدخول المباشر (من مانج حيث لا مشروع): المبدل ظاهر بالافتراضي الأول. */
-    const switcher = screen.getByTestId("o14-project");
-    expect(switcher.textContent).toContain("مشروع الحجز");
-    expect((switcher.querySelector("select") as HTMLSelectElement).value).toBe("prj-1");
+    /* لا مبدّل مشروع — القرار 1: مشروع واحد لكل حساب. */
+    expect(screen.queryByTestId("o14-project")).toBeNull();
     expect(door.fetchDriverPickList).toHaveBeenCalledWith("prj-1");
-    /* الاختيار للمشروع الثاني → القائمة تُجلب له والحجز يُنشأ باسمه. */
-    fireEvent.change(switcher.querySelector("select")!, { target: { value: "prj-2" } });
-    await waitFor(() => expect(door.fetchDriverPickList).toHaveBeenCalledWith("prj-2"));
-    await waitFor(() => expect(screen.getAllByTestId("o14-row")).toHaveLength(2));
     fireEvent.click(screen.getAllByTestId("o14-row")[0]!);
     expect(wouterMocks.navigate).toHaveBeenCalledWith(
-      "/v2/booking/new?driver=drv-1&project=prj-2&sale=sale-7&name=%D9%85%D8%AD%D9%85%D8%AF&address=%D9%85%D8%B1%D9%83%D8%A8%20%D8%B9%D8%A8%D8%AF%D9%88%D9%86",
+      "/v2/booking/new?driver=drv-1&project=prj-1&sale=sale-7&name=%D9%85%D8%AD%D9%85%D8%AF&address=%D9%85%D8%B1%D9%83%D8%A8%20%D8%B9%D8%A8%D8%AF%D9%88%D9%86",
     );
   });
 });

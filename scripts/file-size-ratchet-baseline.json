@@ -54,11 +54,11 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/StartupGate.tsx": {
-      "nbLoc": 96,
+      "nbLoc": 184,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/navigation.ts": {
-      "nbLoc": 162,
+      "nbLoc": 163,
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/app/navigationContract.ts": {
@@ -82,7 +82,7 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts": {
-      "nbLoc": 414,
+      "nbLoc": 443,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/application/delivery/deliveryDriverV2Service.ts": {
@@ -442,8 +442,8 @@
       "band": "NORMAL"
     },
     "apps/prototype-web/client/src/pages/Profile.tsx": {
-      "nbLoc": 333,
-      "band": "NORMAL"
+      "nbLoc": 415,
+      "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/Settings.tsx": {
       "nbLoc": 704,
@@ -506,7 +506,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx": {
-      "nbLoc": 767,
+      "nbLoc": 791,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx": {
@@ -714,7 +714,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/api/auth.ts": {
-      "nbLoc": 488,
+      "nbLoc": 649,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/api/delivery.ts": {
@@ -778,7 +778,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/bookingViews.ts": {
-      "nbLoc": 569,
+      "nbLoc": 666,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts": {
@@ -814,7 +814,7 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/proposals.ts": {
-      "nbLoc": 400,
+      "nbLoc": 501,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/application/delivery/rating.ts": {
@@ -850,11 +850,11 @@
       "band": "WATCH"
     },
     "apps/prototype-web/worker/routes.ts": {
-      "nbLoc": 405,
+      "nbLoc": 521,
       "band": "WATCH"
     },
     "apps/prototype-web/worker/webPush.ts": {
-      "nbLoc": 452,
+      "nbLoc": 483,
       "band": "WATCH"
     },
     "scripts/application-door-surfaces-baseline.json": {
@@ -874,7 +874,7 @@
       "band": "NORMAL"
     },
     "scripts/check-application-readwrite.mjs": {
-      "nbLoc": 549,
+      "nbLoc": 557,
       "band": "WATCH"
     },
     "scripts/check-current-state-size.mjs": {

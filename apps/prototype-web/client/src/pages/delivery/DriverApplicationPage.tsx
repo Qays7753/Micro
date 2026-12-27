@@ -29,6 +29,7 @@ import {
   type DeliveryVehicleType,
 } from "@/application/delivery";
 import { ApiError } from "@/application/network";
+import { fetchAccountSetup } from "@/application/network";
 
 /* ─── تحويلات المال (دينار ↔ ثوانٍ دنيا، بلا حساب عائم) ──────────────── */
 
@@ -126,6 +127,25 @@ export function DriverApplicationPage() {
   const [phone, setPhone] = useState("");
   const [nationalId, setNationalId] = useState("");
   const [photoMediaId, setPhotoMediaId] = useState<string | null>(null);
+
+  /* M-12 «الإعداد مرة واحدة» (أمر 27/12/2026): الاسم والرقم الأساسيان
+   * المحفوظان يُعرضان جاهزين قابلين للتعديل — تعبئة أولية للحقول الفارغة
+   * حصراً فلا تُداس مسودة السائق المسترجعة ولا ما كتبه المستخدم؛ الرقم
+   * بلا توثيق. الفشل صامت: الإعداد ليس شرطاً للتقديم. */
+  useEffect(() => {
+    fetchAccountSetup()
+      .then(setup => {
+        const savedName = setup?.basics.ownerName;
+        const savedPhone = setup?.basics.ownerPhone;
+        if (savedName !== null && savedName !== undefined && savedName.trim().length > 0) {
+          setName(current => (current.trim().length === 0 ? savedName : current));
+        }
+        if (savedPhone !== null && savedPhone !== undefined && savedPhone.trim().length > 0) {
+          setPhone(current => (current.trim().length === 0 ? savedPhone : current));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [vehicleType, setVehicleType] = useState<DeliveryVehicleType | null>(null);
   const [plateNo, setPlateNo] = useState("");

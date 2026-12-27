@@ -122,5 +122,8 @@ export function pushMarketNoticeAfterInsert(
   },
   notice: MarketPushNotice,
 ): void {
-  attemptWebPush(db, env, notice.identityId, marketPushPayloadOf(notice)).catch(() => undefined);
+  /* د5 (أمر 27/12/2026): إشعار سوق — يخضع لتفضيل النوع عند الإرسال. */
+  attemptWebPush(db, env, notice.identityId, marketPushPayloadOf(notice), {}, "market").catch(
+    () => undefined,
+  );
 }

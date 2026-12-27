@@ -57,9 +57,31 @@ function col(name: string, type: string, nullable = false): ColumnSpec {
   return { name, type, nullable };
 }
 
-/** أعمدة network_project الم Expected بعد 0028 — بالمجموعة الضيقة.
- * 0021 (التسعة الأساسية) + 0023 (عمودا الإيقاف) + 0028 (عمودا القبر). */
+/** أعمدة network_project الم Expected — بالمجموعة الضيقة.
+ * 0021 (التسعة الأساسية) + 0023 (عمودا الإيقاف) + 0028 (عمودا القبر).
+ * phase3-general (أمر المالك 27/12/2026 — DOC-054): عمودا الإضافة المحضة
+ * 0046 (manage_project_id — ربط المشروع الواحد للهوية والاسم، ON DELETE
+ * SET NULL) و0048 (photo_media_id — صورة المشروع) دخلا القائمة لأن
+ * التشغيل الكامل يطبق كل الترحيلات. */
 const EXPECTED_COLUMNS: ColumnSpec[] = [
+  col("id", "text"),
+  col("owner_identity_id", "text"),
+  col("name", "text"),
+  col("manage_enabled", "boolean"),
+  col("ordinal", "integer"),
+  col("created_at", "bigint"),
+  col("updated_at", "bigint"),
+  col("delivery_suspended_reason", "text", true),
+  col("delivery_suspended_at", "bigint", true),
+  col("deleted_at", "bigint", true),
+  col("deleted_by", "text", true),
+  col("manage_project_id", "uuid", true),
+  col("photo_media_id", "text", true),
+];
+/* الترقية وحدها (0001–0027 ثم 0028): مجموعة الأحد عشر كما كانت قبل
+ * phase3-general — عمودا 0046 و0048 يصلان بالتطبيق الكامل لا بالترقية
+ * المنفردة. */
+const EXPECTED_COLUMNS_UP_TO_0028: ColumnSpec[] = [
   col("id", "text"),
   col("owner_identity_id", "text"),
   col("name", "text"),
@@ -135,7 +157,7 @@ describe("4ج: 0028 — بيانات الحالة المتوقعة لشواهد 
       .filter(n => n.endsWith(".sql"))
       .sort();
     expect(names[names.length - 1]).toBe(
-      "0052_market_listing_price_changed_at.sql" /* market-part1 (مراجعة PR 477): ترحيلات 0042-0045 بعد 0041 فآخر ملف صار 0045. */,
+      "0052_market_listing_price_changed_at.sql" /* market-part1 (مراجعة PR 477): ترحيلات 0042-0045 بعد 0041 فآخر ملف صار 0045. */, /* دمج فرع العموم (أمر المتابعة 27/12/2026): ترحيلات 0046-0049 دخلت والوهمي في الاختبار تقدم مع آخر حقيقية. */
     ); /* سوق-5 أمر المرحلة 1-ب (نفس-الـPR 25/12/2026): أضيف 0041_market_contact_hours.sql بعده (ترحيل بيانات ساعات التواصل)، فآخر ملف صار 0041 (وكان 0040 لأمر مواعيد الدفع DOC-046). */ /* أمر ما قبل الإطلاق 4.1 (نفس-الـPR 22/12/2026): أضيف 0039_identity_deleted_at.sql بعده (شاهد قبر الهوية deleted_at على network_identity)، فآخر ملف صار 0039. */ /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 4، نفس-الـPR 20/12/2026): أضيف 0038_market_legacy_drop.sql بعده (إسقاط مخطط السوق القديم بترتيب المفاتيح الأجنبية)، فآخر ملف صار 0038. */ /* الموجة 7 (سوق Micro — أمر wave-7.md الخطوة 0، نفس-الـPR 19/12/2026): أضيف 0037_market_vendor_phone.sql بعده (أرقام المورد — mk_vendor_phone بتصميم MK-28)، فآخر ملف صار 0037. */ /* الموجة 6 (سوق Micro): أضيف 0036_market_notifications.sql بعده (المحفوظة والتنبيهات — علم S-10 ونوع وثيقة التوثيق)، فآخر ملف صار 0036. */ /* الموجة 5 (سوق Micro): أضيف 0035_market_my_listings.sql بعده (إعلاناتي — مفتاح منع تكرار تنبيهات الحداثة)، فآخر ملف صار 0035. */ /* الموجة 4 (سوق Micro): أضيف 0034_market_editor.sql بعده (محرر السوق — بصمة المحتوى وحد الإعلانات)، فآخر ملف صار 0034. */ /* الموجة 3 (سوق Micro): أضيف 0033_market_detail.sql بعده (تفاصيل السوق — MK-15/16/17)، فآخر ملف صار 0033. */ /* الموجة 2 (سوق Micro): أضيف 0032_market_contact_events.sql بعده (أحداث التواصل — MK-14)، فآخر ملف صار 0032. */ /* الموجة 1 (سوق Micro): أضيف 0031_market_listing_no_start.sql بعده (بداية الترقيم — بلا أي تغيير مخطط)، فآخر ملف صار 0031. */ /* الموجة 0 (سوق Micro): أضيف 0029_market_v2_foundation.sql و0030_market_v2_seed.sql بعده، فآخر ملف صار 0030. */
     for (const file of names) {
       for (const statement of runnerStatements(migrationSql(file))) {
@@ -263,8 +285,9 @@ describe("4ج: 0028 — بيانات الحالة المتوقعة لشواهد 
       expect(rows.length).toBe(1);
       expect(rows[0].deleted_at).toBeNull();
       expect(rows[0].deleted_by).toBeNull();
-      // الأعمدة بعد الترقية = المجموعة المتوقعة نفسها.
-      expect(await columnsOf(client, "network_project")).toEqual(EXPECTED_COLUMNS);
+      // الأعمدة بعد الترقية = المجموعة المتوقعة نفسها (إلى 0028 — عمودا
+      // phase3-general 0046/0048 يصلان بالتطبيق الكامل لا بالترقية المنفردة).
+      expect(await columnsOf(client, "network_project")).toEqual(EXPECTED_COLUMNS_UP_TO_0028);
       // الفهرس الكامل ذهب وحل الجزئي محله.
       const upgraded = await indexDef(client, "uq_network_project_owner_ordinal");
       expect(upgraded as string).toContain("deleted_at IS NULL");

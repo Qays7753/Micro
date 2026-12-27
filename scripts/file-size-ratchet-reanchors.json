@@ -22354,6 +22354,272 @@
         "trigger": "تلميش الحارس نفسه: أضفه بتصنيف موثق في نفس الـPR",
         "ocRef": "DOC-056"
       }
+    },
+    {
+      "id": "phase3-grow-StartupGate",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/app/StartupGate.tsx",
+      "from": {
+        "nbLoc": 96,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 184,
+        "band": "NORMAL"
+      },
+      "reason": "M-18 (استثناء مسارات /v2 من التأسيس المحلي الصامت) وM-06 (مشروع الجلسة الواحد في البوابة بدل workspaces)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-navigation",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 162,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 163,
+        "band": "NORMAL"
+      },
+      "reason": "M-07 (سطر الحقيقة عن مكان حفظ المال في جدول مسارات التنقل)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-deliveryBookingV2Service",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/application/delivery/deliveryBookingV2Service.ts",
+      "from": {
+        "nbLoc": 414,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 443,
+        "band": "WATCH"
+      },
+      "reason": "M-13/M-16 (projectId يُعاد مع بيانات الحجز من الخادم فكل زر يعمل على مشروع حجزه)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-escalate-Profile",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/Profile.tsx",
+      "from": {
+        "nbLoc": 333,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 415,
+        "band": "WATCH"
+      },
+      "reason": "أقسام صفحة الحساب من بنود الأمر (M-07 نصوص الحقيقة، M-06 بطاقة المشروع الواحد، د4 قسم الصورتين، د5 قسم تفضيلات الإشعارات) — تجاوز شريط المراجعة بنمو البند",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-DriverApplicationPage",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx",
+      "from": {
+        "nbLoc": 767,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 791,
+        "band": "WATCH"
+      },
+      "reason": "M-12 (تعبئة الاسم ورقم السائق من إعداد الحساب مرة واحدة للحقول الفارغة)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-auth",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 488,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 649,
+        "band": "WATCH"
+      },
+      "reason": "د2 (قراءة error قبل فحص code، ونص الإلغاء المعتمد 26/12/2026، وزر العودة إلى flow.return_to)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-bookingViews",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/bookingViews.ts",
+      "from": {
+        "nbLoc": 569,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 666,
+        "band": "WATCH"
+      },
+      "reason": "M-16 (استعلام التفاصيل يعيد projectId مع بيانات الحجز)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-proposals",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/application/delivery/proposals.ts",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 501,
+        "band": "WATCH"
+      },
+      "reason": "قاعدة 10 (expireReturnFareProposals: تسجيل الفشل باسم الخطأ ورقم الحجز من JOIN الحجز واحتسابه في ملخص الدورة)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-routes",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 405,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "reason": "مسارات بنود الأمر (M-12 إعداد الحساب، د4 الصورتان، د5 التفضيلات) مع الأبواب القانونية",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-webPush",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/webPush.ts",
+      "from": {
+        "nbLoc": 452,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 483,
+        "band": "WATCH"
+      },
+      "reason": "د5 (أمر phase3-general): معامل النوع وفحص تفضيل الإشعارات داخل attemptWebPush قبل قراءة الاشتراكات، وسطر واحد من تنسيق Prettier قبل فتح الـPR",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "phase3-grow-readwrite-corpus",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 549,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "reason": "د1 ود4 (أمر phase3-general): ملفا بيت الشبكة القراءيان الجديدان (network/inAppBrowser.ts وnetwork/accountPhotoService.ts) دخلا READ_LIKE_CORPUS_BASELINE بتصنيف مؤرخ وفق D-04 — نمو حارس لا كود إنتاج",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب — phase3-general) قاعدة فحوص الأمر 7: نمو حل البند نفسه يُرفع بإرساء موثق ويُذكر في التقرير docs/system/reports/phase3-general-27.md",
+        "trigger": "أمر المالك 27/12/2026 — قاعدة الاختبارات 7 وحدود ملفات الفحص",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "pr479-review-auth-error-page-escape",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/worker/api/auth.ts",
+      "from": {
+        "nbLoc": 649,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "reason": "مراجعة الكود على PR #479 (27/12/2026 — الخطأ 6): تهريب & \" ' < > لكل نص يدخل صفحة خطأ الدخول (العنوان والسبب وزر العودة ومسار returnTo داخل href — ومنه سبب الإيقاف الإداري) — القيمة كانت توضع في href بلا تهريب وisSafeInternalPath يسمح بعلامة الاقتباس فيمكن لمسار فيه \"> كسر الصفحة؛ النمو = خريطة التهريب (5 حالات) ودالة escapePageText وتعليق مؤرخ وتطبيقها على المواضع الخمسة",
+      "authorization": {
+        "ownerReview": "أمر مراجعة الكود على PR #479 (27/12/2026) — إصلاح الخطأ 6 على الفرع نفسه؛ النمو حل المراجعة نفسها ويوثق بإرساء بمرجع DOC-054 بالنمط المتبع في راتشة الأمر",
+        "trigger": "أمر مراجعة الكود على PR #479 — الخطأ 6 (صفحة خطأ الدخول)",
+        "ocRef": "DOC-054"
+      }
+    },
+    {
+      "id": "MERGE-GENERAL-DOC056-1",
+      "date": "2026-12-27",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 564,
+        "band": "WATCH"
+      },
+      "reason": "دمج فرع العموم في فرع السوق (أمر المتابعة): صفّا جسم القراءة لملفي كاشف التطبيقات الداخلية فوق تصنيف السوق — القيمة المقيسة بعد الدمج",
+      "authorization": {
+        "ownerReview": "أمر المتابعة 27/12/2026 (DOC-056) — قواعد الدمج: راتش الحجم يحتفظ بمداخل الأطراف ثم يعاد القياس",
+        "trigger": "قواعد الدمج في أمر المتابعة",
+        "ocRef": "DOC-056"
+      }
+    },
+    {
+      "id": "MERGE-GENERAL-DOC056-2",
+      "date": "2026-12-27",
+      "path": "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 108,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 205,
+        "band": "NORMAL"
+      },
+      "reason": "دمج فرع العموم في فرع السوق: ملاحظتا الإرساء المؤرختان لطرفي أساس أسطح الحزم في ملف واحد — وسيُعاد الإرساء الثلاثي بمقاييس جديدة بعد اكتمال الدمجين",
+      "authorization": {
+        "ownerReview": "أمر المتابعة 27/12/2026 (DOC-056) — أسطح الحزمة تُعاد بعد الدمجين",
+        "trigger": "قواعد الدمج في أمر المتابعة",
+        "ocRef": "DOC-056"
+      }
     }
   ]
 }

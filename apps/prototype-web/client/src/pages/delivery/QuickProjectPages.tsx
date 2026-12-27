@@ -11,13 +11,40 @@ import { useLocation } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/delivery/strings";
 import { createDeliveryV2Project, fetchDeliveryV2Projects } from "@/application/delivery";
+import { fetchAccountSetup } from "@/application/network";
+import { useNetworkSession } from "@/app/useNetworkSession";
 
 export function QuickProjectPage() {
   const [, navigate] = useLocation();
-  const driverProfileId = new URLSearchParams(window.location.search).get("driver") ?? "";
+  /* مراجعة الكود على PR رقم 479 (الخطأ 5): جلسة الشبكة تُحدَّث بعد نجاح
+   * الإنشاء وقبل الانتقال — الحساب والحجوزات ومال المالك تقرأ
+   * session.project فتظهر المشروع الجديد بلا إعادة تحميل. */
+  const { refresh } = useNetworkSession();
+  const params = new URLSearchParams(window.location.search);
+  const driverProfileId = params.get("driver") ?? "";
+  /* M-13 (أمر 27/12/2026 — الخطوة 1): ما عبَر من منتقي السائق (رقم الطلب
+   * والاسم والعنوان إن وُجد) يُحمل إلى نموذج الحجز بعد الإنشاء فلا يضيع
+   * ما أدخله صاحب مانج. */
+  const sale = params.get("sale") ?? "";
+  const customerName = params.get("name") ?? "";
+  const customerArea = params.get("address") ?? "";
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  /* M-12 «الإعداد مرة واحدة» (أمر 27/12/2026): اسم المشروع الأساسي
+   * المحفوظ يظهر هنا جاهزاً قابلاً للتعديل — تعبئة أولية فقط إن كان الحقل
+   * فارغاً (لا يدوس ما كتبه المستخدم)؛ الفشل صامت: الإعداد ليس شرطاً. */
+  useEffect(() => {
+    fetchAccountSetup()
+      .then(setup => {
+        const saved = setup?.basics.projectName;
+        if (saved !== null && saved !== undefined && saved.trim().length > 0) {
+          setName(current => (current.trim().length === 0 ? saved : current));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
 
   const create = () => {
     if (name.trim().length < 2) {
@@ -26,11 +53,20 @@ export function QuickProjectPage() {
     }
     setBusy(true);
     createDeliveryV2Project(name)
-      .then(project => {
-        navigate(`/v2/booking/new?driver=${driverProfileId ?? ""}&project=${project.id}`);
+      .then(async project => {
+        await refresh();
+        const carry = new URLSearchParams();
+        if (driverProfileId.length > 0) carry.set("driver", driverProfileId);
+        carry.set("project", project.id);
+        if (sale.length > 0) carry.set("sale", sale);
+        if (customerName.length > 0) carry.set("name", customerName);
+        if (customerArea.length > 0) carry.set("address", customerArea);
+        navigate(`/v2/booking/new?${carry.toString()}`);
       })
       .catch(() => {
-        setError(t("v04.name_error"));
+        /* M-13 (الخطوة 4): فشل الإنشاء ليس خطأ في الاسم — رسالة إنشاء
+         * مستقلة صادقة (كان أي فشل يظهر كخطأ في الاسم). */
+        setError(t("v04.create_error"));
         setBusy(false);
       });
   };

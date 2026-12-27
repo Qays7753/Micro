@@ -16,7 +16,21 @@ vi.mock("wouter", () => ({
   Link: ({ children }: { children: unknown }) => children,
 }));
 
-const projects = [{ id: "p1", name: "مشروعي", ordinal: 1, manageEnabled: false, createdAt: 1 }];
+/* M-16 (أمر 27/12/2026): الصفحة تقرأ مشروع الجلسة الواحد (M-06) بدل جلب
+ * قائمة المشاريع وتخمين الأول — المحاكاة صارت جلسة تحمل project. */
+const sessionMocks = vi.hoisted(() => ({
+  session: {
+    authenticated: true,
+    project: { id: "p1", name: "مشروعي", manageReady: false },
+  } as Record<string, unknown>,
+  loading: false,
+  failed: false,
+  refresh: vi.fn(),
+}));
+
+vi.mock("@/app/useNetworkSession", () => ({
+  useNetworkSession: () => sessionMocks,
+}));
 
 const balances = {
   totalMinor: "46000",
@@ -94,7 +108,6 @@ const confirmSpy = vi.fn().mockResolvedValue({ confirmed: 1, settled: 1, totalMi
 
 beforeEach(() => {
   confirmSpy.mockClear();
-  vi.spyOn(door, "fetchDeliveryV2Projects").mockResolvedValue(projects as never);
   vi.spyOn(door, "fetchOwnerBalances").mockResolvedValue(balances as never);
   vi.spyOn(door, "fetchDriverBalance").mockResolvedValue(detail as never);
   vi.spyOn(door, "ownerConfirmMoneyReceipt").mockImplementation(confirmSpy as never);

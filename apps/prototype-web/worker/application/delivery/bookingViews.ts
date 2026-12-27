@@ -316,6 +316,9 @@ export interface BookingEventView {
 export interface BookingDetailView {
   bookingId: string;
   bookingNo: number;
+  /* M-16 (أمر 27/12/2026): معرّف المشروع يعود مع بيانات الحجز من الخادم
+   * — أزرار التفاصيل تعمل على مشروع ذلك الحجز لا على تخمين أول مشروع. */
+  projectId: string;
   status: string;
   needType: string;
   fullDay: boolean;
@@ -415,7 +418,7 @@ export async function getBookingDetail(
 ): Promise<BookingDetailView> {
   const row = await db
     .prepare(
-      "SELECT b.*, p.owner_identity_id, p.name AS project_name, d.status AS driver_status, " +
+      "SELECT b.*, p.owner_identity_id, p.id AS project_id, p.name AS project_name, d.status AS driver_status, " +
         "d.v2_last_submitted_json AS driver_json, d.driver_no, " +
         "(SELECT r.stars FROM delivery_rating r WHERE r.booking_id = b.id) AS rated_stars FROM delivery_booking b " +
         "JOIN network_project p ON p.id = b.project_id JOIN driver_profile d ON d.id = b.driver_profile_id " +
@@ -570,6 +573,7 @@ export async function getBookingDetail(
   return {
     bookingId,
     bookingNo: rowNumber(row, "booking_no"),
+    projectId: rowString(row, "project_id"),
     status,
     driverName,
     projectName: String(row.project_name ?? ""),

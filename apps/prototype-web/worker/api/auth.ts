@@ -27,6 +27,7 @@ import {
 import { describeDevice } from "../auth/device.ts";
 import { notify } from "../audit.ts";
 import { driverStatus, listWorkspaceMemberships, vendorStatus } from "../authorization.ts";
+import { readAccountProject } from "../application/delivery/projects.ts";
 import { deleteAllPushSubscriptions, removePushSubscription } from "../webPush.ts";
 import { JSON_BODY_MAX_BYTES, readBodyTextWithin } from "../router.ts";
 import { audit } from "../audit.ts";
@@ -126,9 +127,9 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
         }
       : undefined;
 
-  const rolesUnavailable: ("vendor" | "driver" | "workspaces")[] = [];
+  const rolesUnavailable: ("vendor" | "driver" | "workspaces" | "project")[] = [];
   const logRoleFailure = (role: string, error: unknown) => {
-    rolesUnavailable.push(role as "vendor" | "driver" | "workspaces");
+    rolesUnavailable.push(role as "vendor" | "driver" | "workspaces" | "project");
     console.error(
       `session role read failed role=${role} error=${error instanceof Error ? error.name : "unknown"}`,
     );
@@ -136,7 +137,10 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
 
   /* القراءات الثلاث متسلسلة أصلاً؛ تُنفَّذ بالتوازي الآن داخل معالجاتها
    * المستقلة — النجاح الكامل يبقي الرد كما كان حرفياً. */
-  const [vendor, driver, workspaces] = await Promise.all([
+  /* M-06 (أمر 27/12/2026): المشروع الواحد — الجلسة تحمل المشروع المشترك
+   * نفسه (الأقدم النشط) بدل عرض workspaces؛ نفس عزل الأخطاء (فشل القراءة
+   * يحذف الحقل ويوسم rolesUnavailable ولا يسقط الجلسة). */
+  const [vendor, driver, workspaces, project] = await Promise.all([
     vendorStatus(db, auth.identityId).catch((error: unknown) => {
       logRoleFailure("vendor", error);
       return null;
@@ -148,6 +152,10 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
     listWorkspaceMemberships(db, auth.identityId).catch((error: unknown) => {
       logRoleFailure("workspaces", error);
       return [];
+    }),
+    readAccountProject(db, auth.identityId).catch((error: unknown) => {
+      logRoleFailure("project", error);
+      return null;
     }),
   ]);
 
@@ -180,6 +188,10 @@ export async function sessionInfo(db: Db, request: Request): Promise<Response> {
           vehicleApproved: driver.vehicleApproved,
         }
       : null;
+  }
+  if (!rolesUnavailable.includes("project")) {
+    /* M-06: project null = لا مشروع بعد؛ غياب الحقل = تعذرت قراءته. */
+    body.project = project;
   }
   if (rolesUnavailable.length > 0) {
     body.rolesUnavailable = rolesUnavailable;
@@ -240,17 +252,39 @@ const CSP_HEADER =
   /* WEB-01: no site may embed the app. */
   "frame-ancestors 'none'";
 
-function signInErrorPage(status: number, reason: string): Response {
+/** مراجعة الكود على PR #479 (27/12/2026 — الخطأ 6): كل نص يدخل صفحة خطأ
+ * الدخول يهرَّب ( & " ' < > ) — قيمة returnTo توضع في href بلا تهريب
+ * وisSafeInternalPath يسمح بعلامة الاقتباس فيمكن لمسار فيه "> كسر
+ * الصفحة؛ يشمل ذلك سبب الإيقاف الإداري (نص من الإدارة داخل reason). */
+const PAGE_TEXT_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  '"': "&quot;",
+  "'": "&#39;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
+function escapePageText(value: string): string {
+  return value.replace(/[&"'<>]/g, ch => PAGE_TEXT_ESCAPES[ch] ?? ch);
+}
+
+function signInErrorPage(
+  status: number,
+  reason: string,
+  returnTo: string = "/",
+  title: string = "تعذّر إكمال تسجيل الدخول",
+  actionLabel: string = "العودة إلى مايكرو",
+): Response {
   const page =
     `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<title>تعذّر تسجيل الدخول — مايكرو</title></head>` +
+    `<title>${escapePageText(title)} — مايكرو</title></head>` +
     `<body style="margin:0;font-family:system-ui,sans-serif;background:#faf7f2;color:#1c1917;">` +
     `<main style="max-width:28rem;margin:0 auto;padding:3rem 1.25rem;text-align:center;">` +
-    `<h1 style="font-size:1.35rem;margin:0 0 .75rem;">تعذّر إكمال تسجيل الدخول</h1>` +
-    `<p style="margin:0 0 .5rem;">${reason}</p>` +
+    `<h1 style="font-size:1.35rem;margin:0 0 .75rem;">${escapePageText(title)}</h1>` +
+    `<p style="margin:0 0 .5rem;">${escapePageText(reason)}</p>` +
     `<p style="margin:0 0 1.5rem;color:#57534e;font-size:.95rem;">لم تُفتح أي جلسة، ولم يتغير أي شيء في حسابك.</p>` +
-    `<a href="/" style="display:inline-block;padding:.7rem 1.4rem;background:#1c1917;color:#faf7f2;border-radius:.5rem;text-decoration:none;">العودة إلى مايكرو</a>` +
+    `<a href="${escapePageText(returnTo)}" style="display:inline-block;padding:.7rem 1.4rem;background:#1c1917;color:#faf7f2;border-radius:.5rem;text-decoration:none;">${escapePageText(actionLabel)}</a>` +
     `</main></body></html>`;
   return new Response(page, {
     status,
@@ -279,11 +313,28 @@ export async function googleCallback(
   }
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
+  const errorParam = url.searchParams.get("error");
+  const now = nowMs();
+  const flowCookie = parseCookies(ctxRequest.headers.get("cookie")).get("micro_flow");
+  /* د2 (أمر 27/12/2026): الإلغاء يُقرأ قبل فحص code — Google يرجع
+   * error=access_denied بلا code حين يضغط المستخدم «إلغاء» في شاشة
+   * Google، فهو إلغاء صريح لا «رد غير مكتمل» (النص معتمد من المالك
+   * 26/12/2026). زر العودة يذهب إلى الصفحة التي طُلب منها الدخول حين
+   * تُعرف (flow.return_to)، وإلا إلى «/». */
+  if (errorParam !== null) {
+    let cancelReturnTo = "/";
+    if (state !== null) {
+      const cancelledFlow = await consumeOAuthFlow(db, state, flowCookie, now);
+      if (cancelledFlow) cancelReturnTo = cancelledFlow.return_to;
+    }
+    if (errorParam === "access_denied") {
+      return signInErrorPage(200, "ألغيت الدخول. يمكنك المحاولة متى أردت.", cancelReturnTo, "ألغيت الدخول");
+    }
+    return signInErrorPage(400, "رفض Google إكمال الدخول — أعد المحاولة من صفحة الدخول.", cancelReturnTo);
+  }
   if (!code || !state) {
     return signInErrorPage(400, "رد الدخول من Google غير مكتمل — أعد المحاولة من صفحة الدخول.");
   }
-  const now = nowMs();
-  const flowCookie = parseCookies(ctxRequest.headers.get("cookie")).get("micro_flow");
   const flow = await consumeOAuthFlow(db, state, flowCookie, now);
   if (!flow) {
     return signInErrorPage(
@@ -316,6 +367,7 @@ export async function googleCallback(
     return signInErrorPage(
       401,
       "تعذّر التحقق من هويتك مع Google (فشل تبادل الرمز أو التحقق منه) — أعد المحاولة.",
+      flow.return_to,
     );
   }
   const identityId = await upsertIdentity(db, idTokenPayload, now, newId("idn", randomToken));
@@ -338,7 +390,11 @@ export async function googleCallback(
       },
       now,
     );
-    return signInErrorPage(403, "حسابك موقوف حاليًا بقرار إداري. السبب المسجل: " + String(suspension.reason));
+    return signInErrorPage(
+      403,
+      "حسابك موقوف حاليًا بقرار إداري. السبب المسجل: " + String(suspension.reason),
+      flow.return_to,
+    );
   }
   const bootstrapped = await bootstrapFirstAdmin(
     db,

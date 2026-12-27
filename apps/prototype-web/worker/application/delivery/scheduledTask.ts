@@ -287,9 +287,9 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
     rating = await remindRatings(db, now);
   });
   // 4أ/قرار 19: سقوط اقتراحات أجرة الإرجاع بانتهاء الـ48 ساعة بعد الإغلاق.
-  let returnFareDropped = 0;
+  let returnFare = { dropped: 0, failed: 0 };
   await runRule("expire_return_fare_proposals", async () => {
-    returnFareDropped = await expireReturnFareProposals(db, now);
+    returnFare = await expireReturnFareProposals(db, now);
   });
   const retentionCutoff = now - settings.notificationsRetentionDays * 24 * 60 * 60 * 1000;
   // G-03 «مدة البقاء 30 يوماً [اقتراح]» — the notification BOX only. The
@@ -310,8 +310,8 @@ export async function runDeliveryScheduledTick(db: Db, now: number): Promise<Del
     notificationsPurged: purge.meta.changes,
     retentionDays: settings.notificationsRetentionDays,
     /* M-43: الفشل المرئي — حجوزات فشلت معالجتها وقواعد فشلت كاملة. */
-    failedBookings: expiry.failed + reminder.failed + execution.failed + rating.failed,
+    failedBookings: expiry.failed + reminder.failed + execution.failed + rating.failed + returnFare.failed,
     failedRules,
-    returnFareProposalsDropped: returnFareDropped,
+    returnFareProposalsDropped: returnFare.dropped,
   };
 }

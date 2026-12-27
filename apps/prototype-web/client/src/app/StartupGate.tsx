@@ -18,9 +18,15 @@ export const isPublicLocalRecoveryRoute = (path: string) => path === "/setup" ||
 
 /* EX-D19 (Phase B — 2026-11-14): مسارات الطبقة المتصلة (السوق العام/التوصيل/
  * بوابة السائق/Ask Micro) متاحة للضيف والحساب بلا فرض إعداد Manage المحلي —
- * إعداد /setup يبقى إلزاميًا لأسطح Manage المحلية فقط (عقد 26 §9). */
+ * إعداد /setup يبقى إلزاميًا لأسطح Manage المحلية فقط (عقد 26 §9).
+ * M-18 (أمر 27/12/2026): مسارات التوصيل الجديدة /v2 غير مستثناة مع أن
+ * القديمة مستثناة — تُضاف فوق القديمة فلا يُنشأ مشروع محلي لزائر التوصيل. */
 export const isConnectedRoute = (path: string) =>
-  path === "/ask" || path.startsWith("/market") || path.startsWith("/delivery") || path.startsWith("/driver");
+  path === "/ask" ||
+  path.startsWith("/market") ||
+  path.startsWith("/delivery") ||
+  path.startsWith("/driver") ||
+  path.startsWith("/v2/");
 
 /**
  * قرار المالك (2026-12-01 — إزالة شاشة /setup): المشروع المحلي يُنشأ صامتًا
@@ -29,10 +35,12 @@ export const isConnectedRoute = (path: string) =>
  */
 export const DEFAULT_LOCAL_PROJECT_NAME = "مشروعي";
 
-/** اسم مشروع مانج من الجلسة المشتركة إن وُجد — «مشروعي» الافتراضي غيره. */
+/** اسم المشروع المشترك من الجلسة إن وُجد — «مشروعي» الافتراضي غيره.
+ * M-06 (أمر 27/12/2026): المصدر صار session.project.name (المشروع الواحد
+ * المشترك) بدل مساحات العمل. */
 export function manjProjectNameFromSession(session: NetworkSession): string | null {
   if (!session.authenticated) return null;
-  const name = session.workspaces?.[0]?.displayName?.trim();
+  const name = session.project?.name?.trim();
   return name ? name : null;
 }
 

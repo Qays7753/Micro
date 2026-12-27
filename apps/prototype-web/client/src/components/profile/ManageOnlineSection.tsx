@@ -143,7 +143,7 @@ export function ManageOnlineSection() {
         <p role="status">جارٍ قراءة حالة الربط…</p>
       ) : stateFailed ? (
         <>
-          <p role="alert">تعذر قراءة حالة ربط Manage الآن — بيانات مشروعك المحلية سليمة.</p>
+          <p role="alert">تعذر قراءة حالة ربط Manage الآن — أعد المحاولة؛ لم يتغير شيء في بياناتك.</p>
           <Button action="quiet" onClick={() => void loadState()}>
             إعادة المحاولة
           </Button>
@@ -165,7 +165,7 @@ export function ManageOnlineSection() {
               ? "جارٍ قراءة وضع العمل…"
               : onlineOnly
                 ? "متصل فقط — مفعّل بقرار المشغل؛ الكتابة المالية متصلة حصرًا"
-                : "محلي (الافتراضي) — الكتابة المالية على هذا الجهاز حتى قرار القطع الموثق"}
+                : "وضع قديم لهذه المساحة — لم يُفعّل «متصل فقط» بعد"}
           </p>
           <div className="micro-form-actions">
             <Button
@@ -235,8 +235,8 @@ export function ManageOnlineSection() {
         </p>
       ) : null}
       <p className="micro-profile-future-note">
-        <Link2 aria-hidden="true" /> الربط لا ينقل بياناتك ولا يوقف عملك المحلي — الترحيل خطوة مستقلة بموافقة
-        موثقة، <ShieldCheck aria-hidden="true" /> ونسختك المحلية تبقى مصدر العمل والاسترداد.
+        <Link2 aria-hidden="true" /> الربط لا ينقل بياناتك ولا يوقف عملك — الترحيل خطوة مستقلة بموافقة موثقة،{" "}
+        <ShieldCheck aria-hidden="true" /> وبياناتك المالية الحية في حسابك على خادم Micro.
       </p>
     </section>
   );

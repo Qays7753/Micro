@@ -24,6 +24,20 @@ export const PF_STRING_KEYS = [
   "pf.security.kind.signout", // «خروج»
   "pf.security.kind.new_device", // «جهاز جديد»
   "pf.security.kind.deleted", // «حذف الحساب»
+
+  // ─── قسم الصور (د4 — أمر phase3-general، 27/12/2026) ───
+  "pf.photos.title", // «الصور» — عنوان القسم (h2)
+  "pf.photos.note", // ملاحظة القسم: صورة للمشروع وصورة منفصلة لك — كلاهما اختياري
+  "pf.photos.aria", // «صور الحساب» — aria-label القسم
+  "pf.photos.project_label", // «صورة المشروع» — خانة المشروع
+  "pf.photos.identity_label", // «صورتك الشخصية» — خانة الشخص
+  "pf.photos.upload", // «ارفع صورة» — زر الرفع
+  "pf.photos.replace", // «استبدل الصورة» — زر الاستبدال
+  // ─── قسم تفضيلات الإشعارات (د5 — أمر phase3-general، 27/12/2026) ───
+  "pf.notification_prefs.title", // «تفضيلات الإشعارات» — عنوان القسم (h2)
+  "pf.notification_prefs.note", // إشعارات الأمان تصل دائماً وصندوق التطبيق يسجّل كل شيء
+  "pf.notification_prefs.market_off", // «أطفئ إشعارات السوق» — زر الإطفاء
+  "pf.notification_prefs.market_on", // «فعّل إشعارات السوق» — زر التفعيل
 ] as const;
 
 export type ProfileStringKey = (typeof PF_STRING_KEYS)[number];

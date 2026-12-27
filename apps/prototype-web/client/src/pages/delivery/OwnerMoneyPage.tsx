@@ -11,8 +11,8 @@ import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
 import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
+import { useNetworkSession } from "@/app/useNetworkSession";
 import {
-  fetchDeliveryV2Projects,
   fetchDriverBalance,
   fetchOwnerBalances,
   ownerConfirmMoneyReceipt,
@@ -30,15 +30,11 @@ const stateLabel: Record<DeliveryV2BookingMoneyRow["state"], DeliveryStringKey> 
 
 export function OwnerMoneyPage() {
   const [, navigate] = useLocation();
-  const [projectId, setProjectId] = useState<string | null>(null);
+  /* M-16 (أمر 27/12/2026): مشروع الجلسة الواحد (M-06) بدل تخمين أول مشروع. */
+  const { session } = useNetworkSession();
+  const projectId = session.project?.id ?? null;
   const [view, setView] = useState<DeliveryV2OwnerBalances | null>(null);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    fetchDeliveryV2Projects()
-      .then(projects => setProjectId(projects.length > 0 ? projects[0].id : null))
-      .catch(() => setProjectId(null));
-  }, []);
 
   const reload = useCallback(() => {
     if (projectId === null) return;
@@ -141,16 +137,12 @@ export function OwnerMoneyPage() {
 export function OwnerDriverMoneyPage() {
   const params = useParams<{ driverProfileId?: string }>();
   const driverProfileId = params.driverProfileId ?? "";
-  const [projectId, setProjectId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DeliveryV2DriverBalanceDetail | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchDeliveryV2Projects()
-      .then(projects => setProjectId(projects.length > 0 ? projects[0].id : null))
-      .catch(() => setProjectId(null));
-  }, []);
+  /* M-16: مشروع الجلسة الواحد بدل تخمين أول مشروع (الصفحة نفسها). */
+  const { session } = useNetworkSession();
+  const projectId = session.project?.id ?? null;
 
   const reload = useCallback(() => {
     if (projectId === null) return;

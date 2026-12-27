@@ -22,7 +22,6 @@ import {
   rejectBookingPrice,
   type DeliveryV2BookingDetail as BookingDetail,
 } from "@/application/delivery";
-import { fetchDeliveryV2Projects } from "@/application/delivery";
 import {
   ownerConfirmArrival,
   ownerConfirmCompletion,
@@ -94,7 +93,11 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   const id = bookingId ?? params.bookingId ?? "";
   const [, navigate] = useLocation();
   const [booking, setBooking] = useState<BookingDetail | null>(null);
-  const [projectId, setProjectId] = useState<string | null>(null);
+  /* M-16 (أمر 27/12/2026): معرّف المشروع يعود مع بيانات الحجز من الخادم
+   * (booking.projectId) — كل زر في التفاصيل يعمل على مشروع ذلك الحجز، لا
+   * على تخمين أول مشروع (كان يرسل رقم المشروع الأول فيرفضه الخادم لحجز
+   * مشروع ثانٍ). */
+  const projectId = booking?.projectId ?? null;
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelReasonKey, setCancelReasonKey] = useState<string | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -110,14 +113,6 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   /* 4أ — G-08: اقتراح تغيير الاتفاق للمواقف المؤكدة (confirmed/مع السائق/تعذّر). */
   const proposalAllowed =
     bookingStatusAllowsProposal(booking?.status ?? "") && (booking?.openProposal ?? null) === null;
-
-  useEffect(() => {
-    fetchDeliveryV2Projects()
-      .then(projects => {
-        setProjectId(projects.length > 0 ? projects[0].id : null);
-      })
-      .catch(() => setProjectId(null));
-  }, []);
 
   const reload = useCallback(() => {
     fetchBooking(id)

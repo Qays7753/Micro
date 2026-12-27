@@ -7,6 +7,7 @@
  */
 
 import { ApiError, apiFetch } from "./apiClient";
+import { inAppBrowserUserAgent, openInBrowserLinkFor, showOpenInBrowserNotice } from "./inAppBrowser.ts";
 
 /** عضوية Workspace كما يحسبها الخادم (EX-D19) — عرض فقط، لا فرض صلاحيات من العميل. */
 export interface NetworkWorkspace {
@@ -20,11 +21,15 @@ export interface NetworkSession {
   authenticated: boolean;
   identity?: { email: string; displayName: string };
   isAdmin?: boolean;
+  /** M-06 (أمر 27/12/2026): المشروع الواحد — المشروع المشترك للحساب بدل
+   * workspaces في الواجهة. null = لا مشروع بعد؛ غياب الحقل = تعذرت
+   * قراءته خادمياً (rolesUnavailable يضم "project"). */
+  project?: { id: string; name: string; manageReady: boolean } | null;
   workspaces?: NetworkWorkspace[];
   /** M-03 (المرحلة 1 — أمر 25/12/2026): قراءة الدور تعذّرت خادمياً — الحقل
    * المقابل غائب من الرد (غيابه هنا يعني «غير معروف»، وnull في الحقل نفسه
    * تعني «لا دور») — تُعرض «غير متاح الآن» بلا زر إضافة دور. */
-  rolesUnavailable?: ("vendor" | "driver" | "workspaces")[];
+  rolesUnavailable?: ("vendor" | "driver" | "workspaces" | "project")[];
   vendor?: { status: string; supplierProfileId: string } | null;
   driver?: {
     status: string;
@@ -206,8 +211,17 @@ export async function createWorkspace(displayName: string): Promise<NetworkWorks
 /**
  * بدء الدخول: توجيه المتصفح (لا fetch — الكوكي والمعالجة عند الخادم) إلى
  * مسار الدخول مع وجهة رجوع داخلية آمنة يتحقق منها الخادم.
+ * د1 (أمر 27/12/2026): متصفحات التطبيقات الداخلية (واتساب، إنستغرام،
+ * فيسبوك — FBAN/FBAV/Instagram/WhatsApp في وكيل المستخدم) لا تُنقل إلى
+ * Google؛ تظهر حالة «افتح في المتصفح» مع نسخ رابط الصفحة الحالية (أصل
+ * الموقع والمسار فقط). الكشف عند ضغط الدخول حصرًا — فتح أي صفحة بلا ضغط
+ * لا يُظهر شيئًا، والمتصفحات العادية كما هي اليوم.
  */
 export function startGoogleSignIn(returnTo: string): void {
+  if (inAppBrowserUserAgent(navigator.userAgent)) {
+    showOpenInBrowserNotice(openInBrowserLinkFor(window.location));
+    return;
+  }
   const safeReturn = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
   window.location.assign(`/api/auth/google/start?returnTo=${encodeURIComponent(safeReturn)}`);
 }

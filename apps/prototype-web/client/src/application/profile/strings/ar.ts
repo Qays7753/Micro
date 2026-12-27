@@ -21,4 +21,19 @@ export const PF_STRINGS_AR: Record<ProfileStringKey, string> = {
   "pf.security.kind.signout": "خروج",
   "pf.security.kind.new_device": "جهاز جديد",
   "pf.security.kind.deleted": "حذف الحساب",
+
+  // ─── قسم الصور (د4 — أمر phase3-general، 27/12/2026) ───
+  "pf.photos.title": "الصور",
+  "pf.photos.note": "صورة للمشروع وصورة منفصلة لك — كلاهما اختياري، والرفع والاستبدال والحذف بيدك.",
+  "pf.photos.aria": "صور الحساب",
+  "pf.photos.project_label": "صورة المشروع",
+  "pf.photos.identity_label": "صورتك الشخصية",
+  "pf.photos.upload": "ارفع صورة",
+  "pf.photos.replace": "استبدل الصورة",
+  // ─── قسم تفضيلات الإشعارات (د5 — أمر phase3-general، 27/12/2026) ───
+  "pf.notification_prefs.title": "تفضيلات الإشعارات",
+  "pf.notification_prefs.note":
+    "إشعارات أمان الحساب تصل دائماً ولا تُطفأ؛ وصندوق التنبيهات داخل التطبيق يسجّل كل شيء دائماً.",
+  "pf.notification_prefs.market_off": "أطفئ إشعارات السوق",
+  "pf.notification_prefs.market_on": "فعّل إشعارات السوق",
 };

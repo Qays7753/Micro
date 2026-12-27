@@ -160,12 +160,13 @@ export function shellDocumentTitleFor(pathname: string): string {
   return pageOwnedTitlePath === pathname ? document.title : getNavigationLabel(pathname);
 }
 
-/** جملة حفظ البيانات حسب السياق (SYS-49/92): مشروع مانج محلي على الجهاز؛
- * والحساب والسوق والتوصيل سحابية — في سطر واحد صادق على كل سياق. */
+/** جملة حفظ البيانات حسب السياق (SYS-49/92 + M-07 أمر 27/12/2026): بيانات
+ * مانج المالية في حسابك على الخادم؛ والحساب والسوق والتوصيل سحابية — ومحفوظات
+ * الحاسبة على الجهاز — في سطر واحد صادق على كل سياق. */
 export function storageTruthNoteFor(pathname: string): string {
-  const manageLocal =
+  const manageSurface =
     pathname.startsWith("/manage") || pathname === "/finance" || pathname === "/orders" || pathname === "/";
-  return manageLocal
-    ? "بيانات مشروعك المالي محفوظة محليًا على هذا الجهاز."
-    : "حسابك والسوق والتوصيل سحابية — ومشروعك المالي محلي على جهازك.";
+  return manageSurface
+    ? "بيانات مشروعك المالية محفوظة في حسابك على خادم Micro. محفوظات الحاسبة تبقى على هذا الجهاز."
+    : "حسابك والسوق والتوصيل سحابية — وبيانات مشروعك المالية في حسابك على خادم Micro.";
 }
