@@ -197,6 +197,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.load.retry": "أعد المحاولة",
   "mk.load.more_error": "تعذّر تحميل المزيد.",
   "mk.save.error": "تعذّر الحفظ. حاول مرة أخرى.",
+  "mk.cat.missing": "هذا القسم غير متاح.",
   // ─── الزائر (M-01: GuestShell وزر Google) ───
   "mk.guest.signin": "الدخول عبر Google",
   // ─── قارئ الشاشة: أسماء المجموعات ───

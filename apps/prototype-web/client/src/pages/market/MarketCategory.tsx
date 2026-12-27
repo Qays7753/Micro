@@ -340,8 +340,9 @@ export default function MarketCategory() {
       ) : null}
 
       {state === "missing" ? (
+        /* سوق-51: رابط قسم غير موجود أو موقوف ليس «السوق فارغ». */
         <EmptyState
-          title={tf("mk.empty.category", { القسم: t("mk.s.market") })}
+          title={t("mk.cat.missing")}
           action={
             <Button action="secondary" onClick={() => navigate("/market/categories")}>
               {t("mk.s.all_categories")}

@@ -406,7 +406,7 @@ describe("صف الرقائق والسطر المطبق (2.2.3 في M-03/M-04)",
       categoryName: (id: number) => (id === 1 ? "النقل" : null),
       properties: [{ id: 31, name: "المادة", values: [{ id: 311, value: "كرتون" }] }] as never[],
     };
-    const richFilters = {
+    const richFilters: import("@/application/market").AppliedMarketFilters = {
       ...EMPTY_MARKET_FILTERS,
       categoryIds: [1, 88],
       subcategoryId: 3,
