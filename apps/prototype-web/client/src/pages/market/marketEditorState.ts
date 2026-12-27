@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { formatMarketQuantity } from "@/application/market";
 import {
   MarketEditorApiError,
   attachListingPhoto,
@@ -186,8 +187,9 @@ export function useMarketEditorState(listingId: string | null) {
             priceNote: listing.priceNote,
             unitId: listing.unitId,
             unitOther: listing.unitOther,
-            minQty: listing.minQty,
-            multiplier: listing.multiplier,
+            /* سوق-67: الكميات بلا أصفار كسر زائدة في حقول المحرر. */
+            minQty: formatMarketQuantity(listing.minQty) ?? listing.minQty,
+            multiplier: formatMarketQuantity(listing.multiplier) ?? listing.multiplier,
             tiers: listing.tiers,
             availability: listing.availability,
             options: listing.options,

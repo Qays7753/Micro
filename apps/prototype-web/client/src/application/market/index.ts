@@ -232,3 +232,5 @@ export {
   shouldAskInstallNotificationPermission,
 } from "./marketInstallNotifications";
 export type { InstallNotificationDecision } from "./marketInstallNotifications";
+
+export { formatMarketDays, formatMarketQuantity } from "./marketMyListingsView";

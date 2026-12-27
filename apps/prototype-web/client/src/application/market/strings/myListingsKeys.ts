@@ -57,7 +57,12 @@ export const MK_MY_LISTINGS_STRING_KEYS = [
   "mk.ml.revision_pending", // «تعديل قيد المراجعة» — extraStatus (§17.4)
   // ─── 2.1.9: meta الصف بحسب الحالة ───
   "mk.ml.meta_stats", // «المشاهدات {N} · التواصل {N}» (30 يوماً)
-  "mk.ml.meta_hide_in", // «يُخفى بعد {N} أيام إن لم تؤكد توفره.»
+  "mk.ml.meta_hide_in",
+  "mk.ml.days_one",
+  "mk.ml.days_two",
+  "mk.ml.days_few",
+  "mk.ml.days_many",
+  "mk.ml.days_hundred", // «يُخفى بعد {N} أيام إن لم تؤكد توفره.»
   "mk.ml.meta_hidden_at", // «أُخفي {التاريخ}.»
   "mk.ml.meta_reason", // «السبب: {السبب}»
   "mk.ml.meta_edited", // «آخر تعديل {الوقت}.»

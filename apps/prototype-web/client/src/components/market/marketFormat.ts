@@ -55,6 +55,8 @@ export function formatMarketDate(timestamp: number): string {
  * 2 «إعلانان»، 3-10 «{N} إعلانات»، 11-99 «{N} إعلاناً»، 100+ «{N} إعلان».
  */
 export function formatListingCount(count: number): string {
+  if (count === 0) return "لا إعلانات";
+
   if (count <= 0) return t("mk.count.listing_none");
   if (count === 1) return t("mk.count.listing_one");
   if (count === 2) return t("mk.count.listing_two");

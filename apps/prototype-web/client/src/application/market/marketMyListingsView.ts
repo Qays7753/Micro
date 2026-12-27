@@ -7,6 +7,30 @@
  */
 
 import type { MyListingRowDto, MyListingsTabId } from "./marketMyListings.ts";
+import { t, tf } from "./strings";
+
+/** سوق-67 (أمر باقي السوق): صيغة الأيام — 1 «يوم واحد»، 2 «يومين»،
+ * 3-10 «{N} أيام»، 11+ «{N} يوماً»، والمئات الصحيحة «يوم» (100 يوم). */
+export function formatMarketDays(count: number): string {
+  const n = Math.max(1, Math.floor(count));
+  if (n === 1) return t("mk.ml.days_one");
+  if (n === 2) return t("mk.ml.days_two");
+  const lastTwo = n % 100;
+  if (lastTwo === 0) return t("mk.ml.days_hundred");
+  if (lastTwo >= 3 && lastTwo <= 10) return tf("mk.ml.days_few", { N: String(n) });
+  return tf("mk.ml.days_many", { N: String(n) });
+}
+
+/** سوق-67: الكميات بلا أصفار كسر زائدة («10» و«2.5») — الكميات وحدها
+ * لا الأسعار (12.500 د صحيح كما هو). */
+export function formatMarketQuantity(raw: string | null | undefined): string | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return raw;
+  if (Number.isInteger(value)) return String(value);
+  return String(value).replace(/0+$/, "").replace(/\.$/, "");
+}
+
 import type { MkStringKey } from "./strings";
 
 /** معرّف فعل الصف/القائمة — الأزرار نفسها التي تختارها الصفحة. */
