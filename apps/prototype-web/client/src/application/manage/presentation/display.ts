@@ -21,15 +21,44 @@ import {
   localDateWeekdayIndex,
 } from "@micro-domain/shared/index.js";
 import { t, type ManageStringKey } from "../strings/index.js";
+import type { Figure, UnknownFigure } from "../api/shapes.js";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
+
+/* د6 (أمر المالك 27/12/2026 — المرحلة 3 المالية، عبر DOC-055): معامِلات
+ * المال وحدها في استيفاء الكتالوج تخفى عند تفعيل الإخفاء — أسماؤها من
+ * جرد الكتالوج كله (ar.ts): amount وtotal وw وpre وper_unit وX وY
+ * وbreakdown. البقية (n وdate وfrom وto وx وqty وunit وproduct وname
+ * وdays وcategory وage وstep) ليست مبالغ فتمرّ كما وردت — نسبة من-كل-10
+ * ليست مبلغاً (قرار ق6) وأعمار وتواريخ ليست رقماً مالياً. الشرط كله في
+ * دالة واحدة (lib/moneyVisibility) لا في أي صفحة. */
+const MONEY_FILL_PARAMS: ReadonlySet<string> = new Set([
+  "amount",
+  "total",
+  "w",
+  "pre",
+  "per_unit",
+  "X",
+  "Y",
+  "breakdown",
+]);
 
 /** استيفاء العناصر النائبة حرفيًا: fill("رصيدك {amount}", { amount: "85" })
  *  → "رصيدك 85". كل قيمة تُستبدل كنص كما وردت (أرقامًا جاهزة من الخادم). */
 export function fill(key: ManageStringKey, params: Record<string, string>): string {
   let text = t(key);
   for (const [name, value] of Object.entries(params)) {
-    text = text.split(`{${name}}`).join(value);
+    const shown = MONEY_FILL_PARAMS.has(name) ? visibleMoneyText(value) : value;
+    text = text.split(`{${name}}`).join(shown);
   }
   return text;
+}
+
+/** د6 (27/12/2026): رقم §8 الواحد إلى نص العرض — المجهول بتسميته
+ *  الصادقة (لا قيمة)، والمعروف نص الخادم الجاهز (لا تنسيق في العميل)
+ *  ويخفى عند تفعيل الإخفاء. كانت نسخة محلية مكررة في أسطح عدة — صارت
+ *  هنا المصدر الواحد لكلها. */
+export function figureText(figure: Figure | UnknownFigure): string {
+  return figure.fils === null ? t(figure.labelKey) : visibleMoneyText(figure.textDashboard);
 }
 
 /** R-21: `2026-11-25` → `25/11/2026` في كل مكان — نص→نص صرف، والمدخل

@@ -10,6 +10,7 @@
 import { useLocation } from "wouter";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { fill, formatDateR21 } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { saleStatusText } from "@/components/manage/OrderRow";
 import type { ActivityRow } from "@/application/manage/api";
 
@@ -113,7 +114,9 @@ export function ActivityRowView({ row, twoBoxes, onOpen }: ActivityRowViewProps)
           {row.cancelled ? ` · ${t("l.cancelled_op")}` : ""}
           {row.wentNegative ? ` · ${t("l.went_negative")}` : ""}
         </span>
-        {row.amountText !== null ? <span className="micro-manage-row__amount">{row.amountText}</span> : null}
+        {row.amountText !== null ? (
+          <span className="micro-manage-row__amount">{visibleMoneyText(row.amountText)}</span>
+        ) : null}
       </span>
       <span className="micro-manage-row__meta">
         {formatDateR21(row.effectiveOn)}

@@ -51,6 +51,11 @@ export type BackupReminderResult =
 /* S03 (UNIT-038 P3.2): قراءة/حفظ تفضيل ما يقدمه المشروع من المصدر الواحد. */
 export type OfferingPreferenceResult =
   { ok: true; offering: OfferingPreference } | { ok: false; code: "storage_error"; message: string };
+/* د6 (أمر المالك 27/12/2026 — المرحلة 3 المالية، عبر DOC-055): قراءة/حفظ
+ * مفتاح إخفاء المبالغ — عرضي محض على الجهاز، يستهلكه مزوّد
+ * MoneyVisibilityContext وحده (العَلم في lib/moneyVisibility). */
+export type AmountsHiddenResult =
+  { ok: true; hidden: boolean } | { ok: false; code: "storage_error"; message: string };
 /* Stage 2 — OPS-002: قراءة/حفظ حدود تنبيه انخفاض المخزون لكل مادة (بالملي).
  * سياسة تنبيه قراءة-فقط لا معنى ماليًا؛ الغياب = لا سياسة = لا تنبيه. */
 export type LowStockThresholdsResult =
@@ -146,6 +151,22 @@ export class PreferenceService {
     return result.ok
       ? { ok: true, offering: result.value?.offeringPreference ?? null }
       : storageFailure("تعذر قراءة تفضيل ما يقدمه مشروعك.");
+  }
+
+  /* د6 (27/12/2026): قراءة مفتاح إخفاء المبالغ — الغياب = الإظهار. */
+  async readAmountsHidden(): Promise<AmountsHiddenResult> {
+    const result = await this.store.getPreferences();
+    return result.ok
+      ? { ok: true, hidden: result.value?.hideAmounts ?? false }
+      : storageFailure("تعذر قراءة تفضيل إخفاء المبالغ.");
+  }
+
+  /* د6 (27/12/2026): حفظ المفتاح — رقعة عبر بوابة الدمج فلا يُسقط أي حقل آخر. */
+  async saveAmountsHidden(hidden: boolean): Promise<AmountsHiddenResult> {
+    const result = await updateLocalPreferences(this.store, { hideAmounts: hidden }, this.now);
+    return result.ok
+      ? { ok: true, hidden: result.value.hideAmounts ?? false }
+      : storageFailure("تعذر حفظ تفضيل إخفاء المبالغ.");
   }
 
   async saveOfferingPreference(offering: OfferingPreference): Promise<OfferingPreferenceResult> {

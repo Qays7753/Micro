@@ -13,6 +13,7 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, ChoiceRow, ChoiceButton, EmptyState, Notice } from "@/components/primitives";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { ageTextR19, fill, jodInputText, manageErrorText } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
   classifyManageLoadFailure,
@@ -144,7 +145,7 @@ export default function BalancesPage() {
                         " · " +
                         (LINE_KIND_KEYS[line.kind] === undefined ? line.kind : t(LINE_KIND_KEYS[line.kind]!))}
                     </span>
-                    <span className="micro-manage-row__amount">{line.text}</span>
+                    <span className="micro-manage-row__amount">{visibleMoneyText(line.text)}</span>
                   </span>
                   <span className="micro-manage-row__meta">
                     {ageTextR19(line.originOn, today)}
@@ -189,7 +190,7 @@ export default function BalancesPage() {
                         " · " +
                         (LINE_KIND_KEYS[line.kind] === undefined ? line.kind : t(LINE_KIND_KEYS[line.kind]!))}
                     </span>
-                    <span className="micro-manage-row__amount">{line.text}</span>
+                    <span className="micro-manage-row__amount">{visibleMoneyText(line.text)}</span>
                   </span>
                   <span className="micro-manage-row__meta">{ageTextR19(line.originOn, today)}</span>
                 </button>
@@ -213,7 +214,7 @@ export default function BalancesPage() {
                       <span className="micro-manage-row__amount">
                         {/* تدقيق L6 (R-20): صفوف القوائم بثلاث منازل دائمًا مع
                          * «د» (R-22) — صيغة اللوحة لجمل اللوحة وحدها. */}
-                        {`${jodInputText(sale.prepaymentFils)} ${t("l.currency")}`}
+                        {visibleMoneyText(`${jodInputText(sale.prepaymentFils)} ${t("l.currency")}`)}
                       </span>
                     </span>
                     <span className="micro-manage-row__meta">{saleStatusOf(sale.status)}</span>

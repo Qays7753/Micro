@@ -11,6 +11,7 @@ import { useLocation, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
 import { ageTextR19, fill, manageErrorText } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   collectPayment,
   fetchManageFigures,
@@ -147,7 +148,7 @@ export default function ReturnBalancesPage() {
               <div key={line.id} className="micro-manage-row micro-manage-row--card">
                 <div className="micro-manage-row__main">
                   <span className="micro-manage-row__title">{line.counterpartyName ?? t("l.no_name")}</span>
-                  <span className="micro-manage-row__amount">{line.text}</span>
+                  <span className="micro-manage-row__amount">{visibleMoneyText(line.text)}</span>
                 </div>
                 <span className="micro-manage-row__meta">{ageTextR19(line.originOn, today)}</span>
                 <div className="micro-manage-card__actions">
@@ -190,7 +191,7 @@ export default function ReturnBalancesPage() {
               <div key={line.id} className="micro-manage-row micro-manage-row--card">
                 <div className="micro-manage-row__main">
                   <span className="micro-manage-row__title">{line.counterpartyName ?? t("l.no_name")}</span>
-                  <span className="micro-manage-row__amount">{line.text}</span>
+                  <span className="micro-manage-row__amount">{visibleMoneyText(line.text)}</span>
                 </div>
                 <span className="micro-manage-row__meta">{ageTextR19(line.originOn, today)}</span>
                 <div className="micro-manage-card__actions">

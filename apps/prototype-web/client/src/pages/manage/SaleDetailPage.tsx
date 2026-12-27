@@ -25,6 +25,7 @@ import {
   jodSignedAmountText,
   manageErrorText,
 } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   addSaleToTracker,
   classifyManageLoadFailure,
@@ -260,7 +261,8 @@ export default function SaleDetailPage() {
           <p className="micro-manage-card__line micro-manage-card__line--secondary">
             {/* #21 (المرحلة 2-ج): منسّق العرض الموقَّع — السالب بإشارته
              * (كان jodInputText يرجع فارغاً للسالب). */}
-            {t("l.expected_profit")} {jodSignedAmountText(sale.expectedProfitFils)} {t("l.currency")}
+            {t("l.expected_profit")} {visibleMoneyText(jodSignedAmountText(sale.expectedProfitFils))}{" "}
+            {t("l.currency")}
           </p>
         ) : null}
       </section>
@@ -300,7 +302,7 @@ export default function SaleDetailPage() {
               </span>
               {line.unitPriceFils !== null ? (
                 <span className="micro-manage-row__meta">
-                  {t("f.unit_price")}: {jodInputText(line.unitPriceFils)} {t("l.currency")}
+                  {t("f.unit_price")}: {visibleMoneyText(jodInputText(line.unitPriceFils))} {t("l.currency")}
                 </span>
               ) : null}
             </div>
@@ -339,7 +341,7 @@ export default function SaleDetailPage() {
                           ? t("f.cash")
                           : t("f.account")}
                     </span>
-                    <span className="micro-manage-row__amount">{cost.amountText}</span>
+                    <span className="micro-manage-row__amount">{visibleMoneyText(cost.amountText)}</span>
                   </span>
                   <span className="micro-manage-row__meta">{formatDateR21(cost.effectiveOn)}</span>
                 </button>
@@ -382,7 +384,7 @@ export default function SaleDetailPage() {
                     {entry.status === "reversed" ? ` · ${t("l.cancelled_op")}` : ""}
                   </span>
                   {entry.amountText !== null ? (
-                    <span className="micro-manage-row__amount">{entry.amountText}</span>
+                    <span className="micro-manage-row__amount">{visibleMoneyText(entry.amountText)}</span>
                   ) : null}
                 </span>
                 <span className="micro-manage-row__meta">

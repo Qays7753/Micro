@@ -19,6 +19,7 @@
 
 import { floorRatio } from "@micro-domain/shared/index.js";
 import { t } from "../strings/index.js";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 
 /** ١ دينار = ١٠٠٠ فلس (ISO 4217) — ثابت العرض والإرسال. */
 export const MANAGE_FILS_PER_JOD = 1000;
@@ -94,5 +95,9 @@ export function jodDashboardAmount(fils: number): string {
   const whole = floorRatio(absolute, MANAGE_FILS_PER_JOD) ?? 0;
   const fraction = absolute % MANAGE_FILS_PER_JOD;
   const amount = `${groupThousands(String(whole))}.${String(fraction).padStart(3, "0")}`;
-  return `${sign}${amount} ${t("l.currency")}`;
+  /* د6 (أمر المالك 27/12/2026): تنسيق عرض محض — عند تفعيل إخفاء
+   * المبالغ يظهر شكل الإخفاء الواحد بدل الرقم (الدالة الواحدة في
+   * lib/moneyVisibility — لا شرط في أي صفحة). jodInputText حقول
+   * الإدخال لا يُمسّ إطلاقاً. */
+  return visibleMoneyText(`${sign}${amount} ${t("l.currency")}`);
 }

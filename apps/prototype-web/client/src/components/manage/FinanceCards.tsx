@@ -10,6 +10,7 @@
 import type { JSX } from "react";
 import { t } from "@/application/manage/strings";
 import { fill, jodDashboardAmount } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import type { ManageFiguresResponse } from "@/application/manage/api";
 
 /** جملة الأعلى مبيعاً: «{product}: {amount} ({qty} {unit})» — الوحدة من
@@ -85,7 +86,11 @@ export function BarRow(props: {
         <span className="micro-manage-bars__fill" style={{ flexGrow: magnitude, flexBasis: 0 }} />
         <span className="micro-manage-bars__rest" style={{ flexGrow: rest, flexBasis: 0 }} />
       </span>
-      <span className="micro-manage-bars__value">{props.valueText ?? jodDashboardAmount(props.value)}</span>
+      {/* د6 (27/12/2026): قيمة الشريط نص جاهز من الخادم (category.text)
+       *  أو تنسيق اللوحة — كلاهما يمر بالإخفاء عند تفعيله. */}
+      <span className="micro-manage-bars__value">
+        {visibleMoneyText(props.valueText ?? jodDashboardAmount(props.value))}
+      </span>
     </div>
   );
 }

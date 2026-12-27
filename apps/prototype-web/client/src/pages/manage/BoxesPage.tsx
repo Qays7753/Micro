@@ -11,7 +11,8 @@ import { useLocation } from "wouter";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
-import { fill, manageErrorText } from "@/application/manage/presentation";
+import { figureText, fill, manageErrorText } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchManageFigures,
   classifyManageLoadFailure,
@@ -20,10 +21,8 @@ import {
   type UnknownFigure,
 } from "@/application/manage/api";
 
-/** نص الرقم أو «غير معروف حتى المطابقة» (N-37). */
-function figureText(figure: Figure | UnknownFigure): string {
-  return figure.fils === null ? t(figure.labelKey) : figure.textDashboard;
-}
+/* د6 (27/12/2026): figureText صارت من باب العرض المشترك — مصدر واحد
+ * يخفي المبلغ عند تفعيل الإخفاء (كانت نسخة محلية هنا). */
 
 type BoxesState =
   | { phase: "loading" }
@@ -115,7 +114,9 @@ export default function BoxesPage() {
                   {box.kind === "cash" ? t("f.cash") : t("f.account")}
                 </span>
                 <span className="micro-manage-row__amount">
-                  {box.balanceFils === null ? t("l.unknown_balance") : (box.textDashboard ?? "")}
+                  {box.balanceFils === null
+                    ? t("l.unknown_balance")
+                    : visibleMoneyText(box.textDashboard ?? "")}
                 </span>
               </span>
               {box.openingStatus === "known" && (box.balanceFils ?? 0) < 0 ? (

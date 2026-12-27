@@ -19,7 +19,14 @@ import { ActivityRowView } from "@/components/manage/ActivityRowView";
 import { saleStatusText } from "@/components/manage/OrderRow";
 import { BarRow, ratioLines, topSalesSentence } from "@/components/manage/FinanceCards";
 import { t, type ManageStringKey } from "@/application/manage/strings";
-import { fill, formatDateR21, jodDashboardAmount, manageErrorText } from "@/application/manage/presentation";
+import {
+  figureText,
+  fill,
+  formatDateR21,
+  jodDashboardAmount,
+  manageErrorText,
+} from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchManageFigures,
   fetchRecentActivity,
@@ -41,10 +48,8 @@ const PERIODS: ReadonlyArray<{ kind: ManagePeriod; key: ManageStringKey }> = [
   { kind: "since_start", key: "p.all" },
 ];
 
-/** نص الرقم أو «غير معروف حتى المطابقة» (N-37). */
-function figureText(figure: Figure | UnknownFigure): string {
-  return figure.fils === null ? t(figure.labelKey) : figure.textDashboard;
-}
+/* د6 (27/12/2026): figureText صارت من باب العرض المشترك — مصدر واحد
+ * يخفي المبلغ عند تفعيل الإخفاء (كانت نسخة محلية هنا). */
 
 type FinanceState =
   | { phase: "loading" }
@@ -344,7 +349,7 @@ export default function FinancePage() {
               .filter(box => box.status === "active")
               .map(
                 box =>
-                  `${box.kind === "cash" ? t("f.cash") : t("f.account")} ${box.balanceFils === null ? t("l.unknown_balance") : (box.textDashboard ?? "")}`,
+                  `${box.kind === "cash" ? t("f.cash") : t("f.account")} ${box.balanceFils === null ? t("l.unknown_balance") : visibleMoneyText(box.textDashboard ?? "")}`,
               )
               .join(" · ")}
           </p>
@@ -402,7 +407,7 @@ export default function FinancePage() {
                       {row.wentNegative ? ` · ${t("l.went_negative")}` : ""}
                     </span>
                     {row.amountText !== null ? (
-                      <span className="micro-manage-row__amount">{row.amountText}</span>
+                      <span className="micro-manage-row__amount">{visibleMoneyText(row.amountText)}</span>
                     ) : null}
                   </span>
                   <span className="micro-manage-row__meta">

@@ -14,6 +14,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
 import { manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchManageFigures,
   classifyManageLoadFailure,
@@ -138,7 +139,7 @@ export default function BoxSplitPage() {
           {t("f.cash")}:{" "}
           {cashBox === undefined || cashBox.balanceFils === null
             ? t("l.unknown_balance")
-            : (cashBox.textDashboard ?? "")}
+            : visibleMoneyText(cashBox.textDashboard ?? "")}
         </p>
         {blocked ? (
           <>

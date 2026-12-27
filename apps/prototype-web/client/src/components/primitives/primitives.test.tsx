@@ -404,10 +404,12 @@ describe("W2 EmptyState: no-data is not failure", () => {
 
 describe("W2 MoneyWithUnit: unit beside the isolated number, never inside it", () => {
   it("keeps the number bidi-isolated LTR and the unit outside (unit «د» — D-013)", () => {
+    /* ق7 (27/12/2026): الفلس ÷1000 — 125000 فلس = 125.000 د (كانت
+     * التوقعة «1,250.000» بمقياس القرش القديم قبل قرار المنازل الثلاث). */
     const { container } = render(<MoneyWithUnit minor={125000} unit="د" />);
     const number = container.querySelector("bdi");
     expect(number?.getAttribute("dir")).toBe("ltr");
-    expect(number?.textContent).toBe("1,250.000");
+    expect(number?.textContent).toBe("125.000");
     expect(container.querySelector(".micro-money-unit")?.textContent).toBe("د");
     expect(number?.textContent).not.toContain("د");
   });

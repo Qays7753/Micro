@@ -30,6 +30,7 @@ import {
   nextLocalDate,
   manageErrorText,
 } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   detectAbsence,
   fetchManageFigures,
@@ -153,7 +154,11 @@ export default function NowPage() {
   const accountBox = activeBoxes.find(box => box.kind === "account");
   const twoBoxes = cashBox !== undefined && accountBox !== undefined;
   const boxText = (box: typeof cashBox): string =>
-    box === undefined ? "" : box.balanceFils === null ? t("l.unknown_balance") : (box.textDashboard ?? "");
+    box === undefined
+      ? ""
+      : box.balanceFils === null
+        ? t("l.unknown_balance")
+        : visibleMoneyText(box.textDashboard ?? "");
   const breakdown =
     twoBoxes && cashBox !== undefined && accountBox !== undefined
       ? `${t("f.cash")} ${boxText(cashBox)} · ${t("f.account")} ${boxText(accountBox)}`

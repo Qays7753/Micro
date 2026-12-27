@@ -20,6 +20,7 @@ import {
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { fill, jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
   correctOperation,
@@ -150,7 +151,7 @@ export default function OpTransferPage() {
     if (box === undefined) return boxLabel(kind);
     return box.balanceFils === null
       ? `${boxLabel(kind)}: ${t("l.unknown_balance")}`
-      : `${boxLabel(kind)}: ${box.textDashboard ?? ""}`;
+      : `${boxLabel(kind)}: ${visibleMoneyText(box.textDashboard ?? "")}`;
   };
   const amountFils = amountText.length === 0 ? null : parseJodInputToFils(amountText);
 

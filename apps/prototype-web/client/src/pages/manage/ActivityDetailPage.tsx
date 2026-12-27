@@ -12,6 +12,7 @@ import { Button, EmptyState, Notice } from "@/components/primitives";
 import { ActivityRowView, activityKindLabelOf, activityKindText } from "@/components/manage/ActivityRowView";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { formatDateR21, fill } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import {
   fetchActivityLog,
   fetchManageFigures,
@@ -185,7 +186,7 @@ export default function ActivityDetailPage() {
                     {member.wentNegative ? ` · ${t("l.went_negative")}` : ""}
                   </span>
                   {member.amountText !== null ? (
-                    <span className="micro-manage-row__amount">{member.amountText}</span>
+                    <span className="micro-manage-row__amount">{visibleMoneyText(member.amountText)}</span>
                   ) : null}
                 </span>
                 <span className="micro-manage-row__meta">{formatDateR21(state.group.effectiveOn)}</span>

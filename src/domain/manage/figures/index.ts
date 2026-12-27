@@ -98,10 +98,7 @@ export function daysInclusive(from: string, to: string): number {
  * الفترة الحالية (اليوم داخلها)، وإن كان الشهر/السنة السابقة أقصر توقفت
  * عند آخر يوم فيه. «منذ البداية»: null (بلا مقارنة).
  * يوم 15 من الشهر ← أول 15 يوماً من الشهر الماضي؛ يوم 31 آذار ← كل شباط. */
-export function previousComparisonRange(
-  kind: FigurePeriodKind,
-  today: string,
-): PeriodRange | null {
+export function previousComparisonRange(kind: FigurePeriodKind, today: string): PeriodRange | null {
   const elapsedDays = (from: string): number => dayIndex(today) - dayIndex(from) + 1;
   switch (kind) {
     case "week": {
@@ -122,7 +119,14 @@ export function previousComparisonRange(
       const current = periodRangeOf("year", today);
       const from = `${Number(today.slice(0, 4)) - 1}-01-01`;
       const toByElapsed = dateFromDayIndex(dayIndex(from) + elapsedDays(current.from) - 1);
-      return { kind, from, to: toByElapsed > `${Number(today.slice(0, 4)) - 1}-12-31` ? `${Number(today.slice(0, 4)) - 1}-12-31` : toByElapsed };
+      return {
+        kind,
+        from,
+        to:
+          toByElapsed > `${Number(today.slice(0, 4)) - 1}-12-31`
+            ? `${Number(today.slice(0, 4)) - 1}-12-31`
+            : toByElapsed,
+      };
     }
     case "since_start":
       return null;

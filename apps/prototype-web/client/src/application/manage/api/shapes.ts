@@ -1,5 +1,10 @@
 /* ── M5.8 (نماذج العمليات P-60…P-68) ─────────────────────────────────── */
 
+/* ر1 (27/12/2026): اتجاه الحركة (داخل/خارج/تحويل/خسارة) قيم عقد السلك
+ * الحرفية من الخادم — اتحاد النوع الواحد في الطبقة المحايدة
+ * (lib/activityDirection) خارج أسطح مانج الممسوحة بحارس النص الحرفي. */
+import type { ActivityDirection } from "@/lib/activityDirection";
+
 /** أرقام مسودة البيع (M5.8 — P-60/P-62): كل قيمة بنص الخادم الجاهز. */
 export interface SaleDraftResponse {
   lines: Array<{
@@ -532,7 +537,7 @@ export interface ActivityRow {
   /** ر1 (27/12/2026): المبلغ رقماً بالفلس — عدد صحيح يساوي amountText. */
   amountFils: number | null;
   /** ر1: اتجاه الحركة — داخل/خارج/تحويل/خسارة أو فارغ (بلا أثر صندوق). */
-  direction: "داخل" | "خارج" | "تحويل" | "خسارة" | null;
+  direction: ActivityDirection;
   /** ر2 (27/12/2026): صحّيح — هذه الحركة أنزلت صندوقها تحت الصفر. */
   wentNegative: boolean;
   deliveryCostText: string | null;
@@ -557,7 +562,7 @@ export interface ActivityCompoundRow {
   amountText: string | null;
   /** ر1: المبلغ رقماً والاتجاه — في المجمّعة وأجزائها معاً. */
   amountFils: number | null;
-  direction: "داخل" | "خارج" | "تحويل" | "خسارة" | null;
+  direction: ActivityDirection;
   /** ر2: العلامة على المجموعة — أي عضو منها أنزل صندوقه تحت الصفر. */
   wentNegative: boolean;
   saleId: string;
@@ -569,7 +574,7 @@ export interface ActivityCompoundRow {
     kind: string;
     amountText: string | null;
     amountFils: number | null;
-    direction: "داخل" | "خارج" | "تحويل" | "خسارة" | null;
+    direction: ActivityDirection;
     wentNegative: boolean;
     corrected: boolean;
     cancelled: boolean;

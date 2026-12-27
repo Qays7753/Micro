@@ -142,12 +142,27 @@ describe("ق5 — مبيعات اليوم وأمس", () => {
   it("بيع اليوم 25 وأمس 10: اليوم 25 وأمس 10؛ واليوم بتاريخه الفعلي (عمّان عند الكتابة)؛ ويوم بلا بيع صفر", async () => {
     const ctx = await newProject("2026-12-20");
     await withSql(async sql => {
-      await deliveredSale(sql, ctx, { today: "2026-12-27", effectiveOn: "2026-12-27", priceFils: 25_000, collectionFils: 25_000 });
-      await deliveredSale(sql, ctx, { today: "2026-12-26", effectiveOn: "2026-12-26", priceFils: 10_000, collectionFils: 10_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-27",
+        effectiveOn: "2026-12-27",
+        priceFils: 25_000,
+        collectionFils: 25_000,
+      });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-26",
+        effectiveOn: "2026-12-26",
+        priceFils: 10_000,
+        collectionFils: 10_000,
+      });
       /* بيع بعد منتصف الليل بعمّان: تاريخه الفعلي اليوم الجديد نفسه —
        * تاريخ الفعالية يُكتب بتوقيت عمّان في مسار الكتابة، والقراءة
        * تجمع بتاريخه هذا. */
-      await deliveredSale(sql, ctx, { today: "2026-12-27", effectiveOn: "2026-12-27", priceFils: 5_000, collectionFils: 5_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-27",
+        effectiveOn: "2026-12-27",
+        priceFils: 5_000,
+        collectionFils: 5_000,
+      });
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
       expect(f.todaySalesFils).toBe(30_000);
       expect(f.yesterdaySalesFils).toBe(10_000);
@@ -178,9 +193,24 @@ describe("ر5 — مبيعات آخر 7 أيام والسبعة قبلها", () 
   it("سبعة أرقام آخرها اليوم ومعها السبعة قبلها؛ المجموع = مبيعات أيامها؛ والمرتجع لا ينقص مبيعات اليوم", async () => {
     const ctx = await newProject("2026-12-20");
     await withSql(async sql => {
-      await deliveredSale(sql, ctx, { today: "2026-12-27", effectiveOn: "2026-12-27", priceFils: 25_000, collectionFils: 25_000 });
-      const saleYesterday = await deliveredSale(sql, ctx, { today: "2026-12-26", effectiveOn: "2026-12-26", priceFils: 10_000, collectionFils: 10_000 });
-      await deliveredSale(sql, ctx, { today: "2026-12-20", effectiveOn: "2026-12-20", priceFils: 40_000, collectionFils: 40_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-27",
+        effectiveOn: "2026-12-27",
+        priceFils: 25_000,
+        collectionFils: 25_000,
+      });
+      const saleYesterday = await deliveredSale(sql, ctx, {
+        today: "2026-12-26",
+        effectiveOn: "2026-12-26",
+        priceFils: 10_000,
+        collectionFils: 10_000,
+      });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-20",
+        effectiveOn: "2026-12-20",
+        priceFils: 40_000,
+        collectionFils: 40_000,
+      });
       /* مرتجع جزئي على أمس: لا ينقص مبيعات أي يوم (تعريف المبيعات واحد). */
       await applied(sql, ctx, "2026-12-27", () =>
         planReturn({
@@ -199,7 +229,10 @@ describe("ر5 — مبيعات آخر 7 أيام والسبعة قبلها", () 
       expect(f.salesLast7Days[5]).toEqual({ date: "2026-12-26", fils: 10_000 });
       expect(f.salesPrevious7Days).toHaveLength(7);
       /* 20/12 قبل ثمانية أيام من 27/12: في السبعة السابقة لا الحالية. */
-      expect(f.salesPrevious7Days.find(d => d.date === "2026-12-20")).toEqual({ date: "2026-12-20", fils: 40_000 });
+      expect(f.salesPrevious7Days.find(d => d.date === "2026-12-20")).toEqual({
+        date: "2026-12-20",
+        fils: 40_000,
+      });
       expect(f.salesLast7Days.find(d => d.date === "2026-12-20")).toBeUndefined();
       /* مجموع السبعة = مبيعات تلك الأيام بعينها (تعريف واحد). */
       const sum7 = f.salesLast7Days.reduce((sum, d) => sum + d.fils, 0);
@@ -217,26 +250,59 @@ describe("ر3 — المقارنة بالفترة الماضية (القرار 1
     const ctx = await newProject("2026-11-01");
     await withSql(async sql => {
       /* الحالية (كانون الأول): بيعان ومصروفان. */
-      await deliveredSale(sql, ctx, { today: "2026-12-27", effectiveOn: "2026-12-27", priceFils: 35_000, collectionFils: 35_000 });
-      await deliveredSale(sql, ctx, { today: "2026-12-26", effectiveOn: "2026-12-26", priceFils: 10_000, collectionFils: 10_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-27",
+        effectiveOn: "2026-12-27",
+        priceFils: 35_000,
+        collectionFils: 35_000,
+      });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-26",
+        effectiveOn: "2026-12-26",
+        priceFils: 10_000,
+        collectionFils: 10_000,
+      });
       await applied(sql, ctx, "2026-12-10", () =>
         planExpense({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-10", amountFils: 5_000, category: "gas", payment: { type: "full" }, source: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-10",
+          amountFils: 5_000,
+          category: "gas",
+          payment: { type: "full" },
+          source: "cash",
         }),
       );
       await applied(sql, ctx, "2026-12-11", () =>
         planExpense({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-11", amountFils: 7_000, category: "materials_packaging", payment: { type: "full" }, source: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-11",
+          amountFils: 7_000,
+          category: "materials_packaging",
+          payment: { type: "full" },
+          source: "cash",
         }),
       );
       /* الماضية (تشرين الثاني، أول 27 يوماً): بيع ومصروف. */
-      await deliveredSale(sql, ctx, { today: "2026-11-15", effectiveOn: "2026-11-15", priceFils: 20_000, collectionFils: 20_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-11-15",
+        effectiveOn: "2026-11-15",
+        priceFils: 20_000,
+        collectionFils: 20_000,
+      });
       await applied(sql, ctx, "2026-11-20", () =>
         planExpense({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-11-20", amountFils: 10_000, category: "materials_packaging", payment: { type: "full" }, source: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-11-20",
+          amountFils: 10_000,
+          category: "materials_packaging",
+          payment: { type: "full" },
+          source: "cash",
         }),
       );
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
@@ -251,7 +317,12 @@ describe("ر3 — المقارنة بالفترة الماضية (القرار 1
       /* غاز موجود حالياً وغائب سابقاً: بصفر والنسبة فارغة. */
       expect(c!.expensesByCategory).toEqual([
         { category: "gas", currentFils: 5_000, previousFils: 0, changePercentCenti: null },
-        { category: "materials_packaging", currentFils: 7_000, previousFils: 10_000, changePercentCenti: -3_000 },
+        {
+          category: "materials_packaging",
+          currentFils: 7_000,
+          previousFils: 10_000,
+          changePercentCenti: -3_000,
+        },
       ]);
     });
   });
@@ -260,18 +331,43 @@ describe("ر3 — المقارنة بالفترة الماضية (القرار 1
     /* 15 من الشهر. */
     const midMonth = await newProject("2026-11-01");
     await withSql(async sql => {
-      await deliveredSale(sql, midMonth, { today: "2026-12-10", effectiveOn: "2026-12-10", priceFils: 15_000, collectionFils: 15_000 });
-      await deliveredSale(sql, midMonth, { today: "2026-11-10", effectiveOn: "2026-11-10", priceFils: 8_000, collectionFils: 8_000 });
+      await deliveredSale(sql, midMonth, {
+        today: "2026-12-10",
+        effectiveOn: "2026-12-10",
+        priceFils: 15_000,
+        collectionFils: 15_000,
+      });
+      await deliveredSale(sql, midMonth, {
+        today: "2026-11-10",
+        effectiveOn: "2026-11-10",
+        priceFils: 8_000,
+        collectionFils: 8_000,
+      });
       /* 20 تشرين الثاني خارج أول 15 يوماً: لا تدخل المقارنة. */
-      await deliveredSale(sql, midMonth, { today: "2026-11-20", effectiveOn: "2026-11-20", priceFils: 99_000, collectionFils: 99_000 });
+      await deliveredSale(sql, midMonth, {
+        today: "2026-11-20",
+        effectiveOn: "2026-11-20",
+        priceFils: 99_000,
+        collectionFils: 99_000,
+      });
       const f = await computeManageFigures(sql, midMonth.projectId, "2026-12-15", "month");
       expect(f.periodComparison!.sales).toMatchObject({ currentFils: 15_000, previousFils: 8_000 });
     });
     /* 31 آذار: كل شباط. */
     const march = await newProject("2027-02-01");
     await withSql(async sql => {
-      await deliveredSale(sql, march, { today: "2027-03-31", effectiveOn: "2027-03-31", priceFils: 30_000, collectionFils: 30_000 });
-      await deliveredSale(sql, march, { today: "2027-02-20", effectiveOn: "2027-02-20", priceFils: 12_000, collectionFils: 12_000 });
+      await deliveredSale(sql, march, {
+        today: "2027-03-31",
+        effectiveOn: "2027-03-31",
+        priceFils: 30_000,
+        collectionFils: 30_000,
+      });
+      await deliveredSale(sql, march, {
+        today: "2027-02-20",
+        effectiveOn: "2027-02-20",
+        priceFils: 12_000,
+        collectionFils: 12_000,
+      });
       const f = await computeManageFigures(sql, march.projectId, "2027-03-31", "month");
       expect(f.periodComparison!.sales).toMatchObject({ currentFils: 30_000, previousFils: 12_000 });
     });
@@ -280,7 +376,12 @@ describe("ر3 — المقارنة بالفترة الماضية (القرار 1
   it("«منذ البداية» بلا مقارنة؛ ومشروع بدأ بعد أول الفترة الماضية: فارغة لا صفر", async () => {
     const ctx = await newProject("2026-12-10");
     await withSql(async sql => {
-      await deliveredSale(sql, ctx, { today: "2026-12-20", effectiveOn: "2026-12-20", priceFils: 10_000, collectionFils: 10_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-20",
+        effectiveOn: "2026-12-20",
+        priceFils: 10_000,
+        collectionFils: 10_000,
+      });
       const sinceStart = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "since_start");
       expect(sinceStart.periodComparison).toBeNull();
       /* المشروع بدأ 10/12 بعد أول تشرين الثاني: المقارنة الشهرية فارغة. */
@@ -297,12 +398,23 @@ describe("ر4 — الربح المتراكم يوماً بيوم", () => {
      * فارغ — قاعدة ر3). */
     const ctx = await newProject("2026-10-01");
     await withSql(async sql => {
-      await deliveredSale(sql, ctx, { today: "2026-12-20", effectiveOn: "2026-12-20", priceFils: 25_000, collectionFils: 25_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-20",
+        effectiveOn: "2026-12-20",
+        priceFils: 25_000,
+        collectionFils: 25_000,
+      });
       const expenseOp = (
         await applied(sql, ctx, "2026-12-22", () =>
           planExpense({
-            projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-            today: "2026-12-22", amountFils: 8_000, category: "gas", payment: { type: "full" }, source: "cash",
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: crypto.randomUUID(),
+            today: "2026-12-22",
+            amountFils: 8_000,
+            category: "gas",
+            payment: { type: "full" },
+            source: "cash",
           }),
         )
       ).operationId;
@@ -328,8 +440,11 @@ describe("ر4 — الربح المتراكم يوماً بيوم", () => {
       /* إلغاء مصروف الـ22: النقاط من يومه تعدلت والآخر تساوي الربح الجديد. */
       await applied(sql, ctx, "2026-12-27", () =>
         planCancelOperation({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-27", operationId: expenseOp,
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-27",
+          operationId: expenseOp,
         }),
       );
       const after = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
@@ -343,8 +458,18 @@ describe("ر4 — الربح المتراكم يوماً بيوم", () => {
   it("«منذ البداية»: نقطة لكل نهاية شهر وآخرها اليوم وبلا خط سابق", async () => {
     const ctx = await newProject("2026-10-05");
     await withSql(async sql => {
-      await deliveredSale(sql, ctx, { today: "2026-11-15", effectiveOn: "2026-11-15", priceFils: 20_000, collectionFils: 20_000 });
-      await deliveredSale(sql, ctx, { today: "2026-12-27", effectiveOn: "2026-12-27", priceFils: 5_000, collectionFils: 5_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-11-15",
+        effectiveOn: "2026-11-15",
+        priceFils: 20_000,
+        collectionFils: 20_000,
+      });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-27",
+        effectiveOn: "2026-12-27",
+        priceFils: 5_000,
+        collectionFils: 5_000,
+      });
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "since_start");
       expect(f.cumulativeProfit.current.map(p => p.date)).toEqual(["2026-10-31", "2026-11-30", "2026-12-27"]);
       expect(f.cumulativeProfit.current[2]).toEqual({ date: "2026-12-27", netProfitFils: 25_000 });
@@ -360,8 +485,14 @@ describe("ر6 — مصروف يومي ومعدل الطلب", () => {
       for (const day of ["2026-12-02", "2026-12-05", "2026-12-08"]) {
         await applied(sql, ctx, day, () =>
           planExpense({
-            projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-            today: day, amountFils: 30_000, category: "gas", payment: { type: "full" }, source: "cash",
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: crypto.randomUUID(),
+            today: day,
+            amountFils: 30_000,
+            category: "gas",
+            payment: { type: "full" },
+            source: "cash",
           }),
         );
       }
@@ -369,20 +500,28 @@ describe("ر6 — مصروف يومي ومعدل الطلب", () => {
       for (const price of [10_000, 20_000, 30_000]) {
         const created = await applied(sql, ctx, "2026-12-03", () =>
           planSaleCreate({
-            projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: crypto.randomUUID(),
             today: "2026-12-03",
             lines: [{ description: "كيك", quantityMilli: 1000, unitPriceFils: price }],
-            plannedDeliveryOn: "2026-12-05", finalPriceFils: price, customerName: "سامي",
+            plannedDeliveryOn: "2026-12-05",
+            finalPriceFils: price,
+            customerName: "سامي",
           }),
         );
         void created;
       }
       const cancelled = await applied(sql, ctx, "2026-12-04", () =>
         planSaleCreate({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
           today: "2026-12-04",
           lines: [{ description: "ملغى", quantityMilli: 1000, unitPriceFils: 40_000 }],
-          plannedDeliveryOn: "2026-12-06", finalPriceFils: 40_000, customerName: "سامي",
+          plannedDeliveryOn: "2026-12-06",
+          finalPriceFils: 40_000,
+          customerName: "سامي",
         }),
       );
       const cancelledSaleId = String((cancelled.data as { saleId: string }).saleId);
@@ -390,17 +529,23 @@ describe("ر6 — مصروف يومي ومعدل الطلب", () => {
        * والملغى هنا بلا دفعات فلا أسئلة saleCancel. */
       await applied(sql, ctx, "2026-12-06", () =>
         planCancelSale({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-06", saleId: cancelledSaleId,
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-06",
+          saleId: cancelledSaleId,
         }),
       );
       /* طلب بلا سعر لا يدخل في المجموع ولا في العدد. */
       await applied(sql, ctx, "2026-12-07", () =>
         planSaleCreate({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
           today: "2026-12-07",
           lines: [{ description: "بلا سعر", quantityMilli: 1000 }],
-          plannedDeliveryOn: "2026-12-09", customerName: "سامي",
+          plannedDeliveryOn: "2026-12-09",
+          customerName: "سامي",
         }),
       );
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-10", "month");
@@ -414,8 +559,14 @@ describe("ر6 — مصروف يومي ومعدل الطلب", () => {
     await withSql(async sql => {
       await applied(sql, ctx, "2026-12-21", () =>
         planExpense({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-21", amountFils: 20_000, category: "gas", payment: { type: "full" }, source: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-21",
+          amountFils: 20_000,
+          category: "gas",
+          payment: { type: "full" },
+          source: "cash",
         }),
       );
       const month = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
@@ -435,63 +586,100 @@ describe("ر7 — عدد الطلبات لكل حالة قائمة", () => {
       for (const planned of ["2026-12-29", "2026-12-30"]) {
         await applied(sql, ctx, "2026-12-20", () =>
           planSaleCreate({
-            projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+            projectId: ctx.projectId,
+            createdByAccountId: ctx.owner,
+            requestId: crypto.randomUUID(),
             today: "2026-12-20",
             lines: [{ description: "كيك", quantityMilli: 1000, unitPriceFils: 10_000 }],
-            plannedDeliveryOn: planned, finalPriceFils: 10_000, customerName: "سامي",
+            plannedDeliveryOn: planned,
+            finalPriceFils: 10_000,
+            customerName: "سامي",
           }),
         );
       }
       /* متأخر (موعده مضى بلا تسليم). */
       await applied(sql, ctx, "2026-12-20", () =>
         planSaleCreate({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
           today: "2026-12-20",
           lines: [{ description: "كيك", quantityMilli: 1000, unitPriceFils: 10_000 }],
-          plannedDeliveryOn: "2026-12-22", finalPriceFils: 10_000, customerName: "متأخر",
+          plannedDeliveryOn: "2026-12-22",
+          finalPriceFils: 10_000,
+          customerName: "متأخر",
         }),
       );
       /* مسلَّم بلا دفع + مسلَّم كامل. */
-      const unpaid = await deliveredSale(sql, ctx, { today: "2026-12-23", effectiveOn: "2026-12-23", priceFils: 15_000 });
+      const unpaid = await deliveredSale(sql, ctx, {
+        today: "2026-12-23",
+        effectiveOn: "2026-12-23",
+        priceFils: 15_000,
+      });
       void unpaid;
-      await deliveredSale(sql, ctx, { today: "2026-12-24", effectiveOn: "2026-12-24", priceFils: 12_000, collectionFils: 12_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-24",
+        effectiveOn: "2026-12-24",
+        priceFils: 12_000,
+        collectionFils: 12_000,
+      });
       /* ملغى — لا يُعد. */
       const cancelledSale = await applied(sql, ctx, "2026-12-21", () =>
         planSaleCreate({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
           today: "2026-12-21",
           lines: [{ description: "ملغى", quantityMilli: 1000, unitPriceFils: 5_000 }],
-          plannedDeliveryOn: "2026-12-25", finalPriceFils: 5_000, customerName: "سامي",
+          plannedDeliveryOn: "2026-12-25",
+          finalPriceFils: 5_000,
+          customerName: "سامي",
         }),
       );
       await applied(sql, ctx, "2026-12-22", () =>
         planCancelSale({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-22", saleId: String((cancelledSale.data as { saleId: string }).saleId),
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-22",
+          saleId: String((cancelledSale.data as { saleId: string }).saleId),
         }),
       );
       /* غير متتبَّع (بيع فوري مسلَّم — ق3) ومخفي: لا يُعدان. */
       const instant = await applied(sql, ctx, "2026-12-25", () =>
         planSaleCreate({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
           today: "2026-12-25",
           lines: [{ description: "فوري", quantityMilli: 1000, unitPriceFils: 7_000 }],
-          plannedDeliveryOn: "2026-12-25", finalPriceFils: 7_000, customerName: "فوري", tracked: false,
+          plannedDeliveryOn: "2026-12-25",
+          finalPriceFils: 7_000,
+          customerName: "فوري",
+          tracked: false,
         }),
       );
       const instantId = String((instant.data as { saleId: string }).saleId);
       await applied(sql, ctx, "2026-12-25", () =>
         planDeliver({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-25", saleId: instantId, collection: { amountFils: 7_000, box: "cash" },
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-25",
+          saleId: instantId,
+          collection: { amountFils: 7_000, box: "cash" },
         }),
       );
       const hiddenSale = await applied(sql, ctx, "2026-12-26", () =>
         planSaleCreate({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
           today: "2026-12-26",
           lines: [{ description: "مخفي", quantityMilli: 1000, unitPriceFils: 9_000 }],
-          plannedDeliveryOn: "2026-12-29", finalPriceFils: 9_000, customerName: "مخفي",
+          plannedDeliveryOn: "2026-12-29",
+          finalPriceFils: 9_000,
+          customerName: "مخفي",
         }),
       );
       const hiddenId = String((hiddenSale.data as { saleId: string }).saleId);
@@ -502,11 +690,12 @@ describe("ر7 — عدد الطلبات لكل حالة قائمة", () => {
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
       expect(f.standingOrders).toEqual({ scheduled: 2, overdue: 1, deliveredUnpaid: 1, completed: 1 });
       /* المجموع = عدد الطلبات الظاهرة غير الملغاة في «الطلبات». */
-      const visible = f.salesList.filter(
-        r => r.status !== "cancelled" && r.tracked && !r.hiddenFromTracker,
-      );
+      const visible = f.salesList.filter(r => r.status !== "cancelled" && r.tracked && !r.hiddenFromTracker);
       expect(
-        f.standingOrders.scheduled + f.standingOrders.overdue + f.standingOrders.deliveredUnpaid + f.standingOrders.completed,
+        f.standingOrders.scheduled +
+          f.standingOrders.overdue +
+          f.standingOrders.deliveredUnpaid +
+          f.standingOrders.completed,
       ).toBe(visible.length);
       /* عدد المتأخرة = overdueTotal في التقويم. */
       const calendar = await readOrdersCalendar(sql, ctx.projectId, "2026-12-27", "2026-12-27", "2026-12-27");
@@ -520,22 +709,48 @@ describe("ر8 — أربع نسب: التسليم وبالموعد والسدا�
     const ctx = await newProject("2026-12-01");
     await withSql(async sql => {
       /* ثلاثة مواعيد داخل الفترة حتى اليوم. */
-      await deliveredSale(sql, ctx, { today: "2026-12-20", effectiveOn: "2026-12-20", priceFils: 10_000, collectionFils: 10_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-20",
+        effectiveOn: "2026-12-20",
+        priceFils: 10_000,
+        collectionFils: 10_000,
+      });
       /* موعده 19 مضى وسُلّم 21 بتاريخ فعلي صريح: متأخر (الافتراضي يرجع
        * التسليم إلى الموعد الماضي نفسه فيصير في موعده بلا هذا). */
-      await deliveredSale(sql, ctx, { today: "2026-12-21", effectiveOn: "2026-12-19", priceFils: 10_000, collectionFils: 10_000, actualDeliveryOn: "2026-12-21" });
-      await deliveredSale(sql, ctx, { today: "2026-12-22", effectiveOn: "2026-12-23", priceFils: 10_000, collectionFils: 10_000 });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-21",
+        effectiveOn: "2026-12-19",
+        priceFils: 10_000,
+        collectionFils: 10_000,
+        actualDeliveryOn: "2026-12-21",
+      });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-22",
+        effectiveOn: "2026-12-23",
+        priceFils: 10_000,
+        collectionFils: 10_000,
+      });
       /* رابع موعده داخل الفترة لم يُسلَّم. */
       await applied(sql, ctx, "2026-12-23", () =>
         planSaleCreate({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
           today: "2026-12-23",
           lines: [{ description: "قادم", quantityMilli: 1000, unitPriceFils: 10_000 }],
-          plannedDeliveryOn: "2026-12-26", finalPriceFils: 10_000, customerName: "قادم",
+          plannedDeliveryOn: "2026-12-26",
+          finalPriceFils: 10_000,
+          customerName: "قادم",
         }),
       );
       /* موعده غدا وسُلّم اليوم: لا يدخل الأولى ويدخل الثانية (متأخر موعداً). */
-      await deliveredSale(sql, ctx, { today: "2026-12-27", effectiveOn: "2026-12-27", priceFils: 10_000, collectionFils: 10_000, plannedDeliveryOn: "2026-12-28" });
+      await deliveredSale(sql, ctx, {
+        today: "2026-12-27",
+        effectiveOn: "2026-12-27",
+        priceFils: 10_000,
+        collectionFils: 10_000,
+        plannedDeliveryOn: "2026-12-28",
+      });
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
       /* التسليم: المقام 5 (ثلاثة مسلَّمة داخل المواعيد + قادم + غدّي؟ لا —
        * موعد الغدي خارج «حتى اليوم»: المقام 4) والبسط 3. */
@@ -554,14 +769,26 @@ describe("ر8 — أربع نسب: التسليم وبالموعد والسدا�
        * (الخطة لا تعيدهما في resultData — نمط m21.seed). */
       await applied(sql, ctx, "2026-12-01", () =>
         planAddPriorBalance({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-01", direction: "by_me", counterpartyName: "مورد", amountFils: 30_000, originOn: "2026-11-20",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-01",
+          direction: "by_me",
+          counterpartyName: "مورد",
+          amountFils: 30_000,
+          originOn: "2026-11-20",
         }),
       );
       await applied(sql, ctx, "2026-12-01", () =>
         planAddPriorBalance({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-01", direction: "to_me", counterpartyName: "زبون", amountFils: 40_000, originOn: "2026-11-20",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-01",
+          direction: "to_me",
+          counterpartyName: "زبون",
+          amountFils: 40_000,
+          originOn: "2026-11-20",
         }),
       );
       const priorLines = (await sql`SELECT id, direction FROM balance_line
@@ -574,14 +801,24 @@ describe("ر8 — أربع نسب: التسليم وبالموعد والسدا�
       /* سددنا 10 داخل الفترة (يبقى 20) وحصّلنا 15 مع دفعة مقدمة 5 (يبقى 20). */
       await applied(sql, ctx, "2026-12-15", () =>
         planPay({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-15", balanceLineId: byMeLine, amountFils: 10_000, box: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-15",
+          balanceLineId: byMeLine,
+          amountFils: 10_000,
+          box: "cash",
         }),
       );
       await applied(sql, ctx, "2026-12-16", () =>
         planCollect({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-16", balanceLineId: toMeLine, amountFils: 15_000, box: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-16",
+          balanceLineId: toMeLine,
+          amountFils: 15_000,
+          box: "cash",
         }),
       );
       /* دفعة مقدمة 5 قبل التسليم ثم تسليم بلا تحصيل (الدفعات المقدمة
@@ -589,28 +826,44 @@ describe("ر8 — أربع نسب: التسليم وبالموعد والسدا�
        * ومتبقي البيع 20. */
       const prepSale = await applied(sql, ctx, "2026-12-16", () =>
         planSaleCreate({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
           today: "2026-12-16",
           lines: [{ description: "كيك", quantityMilli: 1000, unitPriceFils: 25_000 }],
-          plannedDeliveryOn: "2026-12-17", finalPriceFils: 25_000, customerName: "سامي",
+          plannedDeliveryOn: "2026-12-17",
+          finalPriceFils: 25_000,
+          customerName: "سامي",
         }),
       );
       const saleId = String((prepSale.data as { saleId: string }).saleId);
       await applied(sql, ctx, "2026-12-17", () =>
         planPrepayment({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-17", saleId, amountFils: 5_000, box: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-17",
+          saleId,
+          amountFils: 5_000,
+          box: "cash",
         }),
       );
       await applied(sql, ctx, "2026-12-18", () =>
         planDeliver({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-18", saleId,
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-18",
+          saleId,
         }),
       );
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
       /* السداد: 10 ÷ (10 + 20) = 33.33%. */
-      expect(f.orderRatios.payment).toEqual({ numeratorFils: 10_000, denominatorFils: 30_000, ratioPercentCenti: 3_333 });
+      expect(f.orderRatios.payment).toEqual({
+        numeratorFils: 10_000,
+        denominatorFils: 30_000,
+        ratioPercentCenti: 3_333,
+      });
       /* التحصيل: 15 + 5 = 20 ÷ (20 + الباقي لك 20 + 25) = 20/65. */
       expect(f.orderRatios.collection).toEqual({
         numeratorFils: 20_000,
@@ -629,8 +882,16 @@ describe("ر8 — أربع نسب: التسليم وبالموعد والسدا�
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");
       expect(f.orderRatios.delivery).toEqual({ numerator: 0, denominator: 0, ratioPercentCenti: null });
       expect(f.orderRatios.onTime).toEqual({ numerator: 0, denominator: 0, ratioPercentCenti: null });
-      expect(f.orderRatios.payment).toEqual({ numeratorFils: 0, denominatorFils: 0, ratioPercentCenti: null });
-      expect(f.orderRatios.collection).toEqual({ numeratorFils: 0, denominatorFils: 0, ratioPercentCenti: null });
+      expect(f.orderRatios.payment).toEqual({
+        numeratorFils: 0,
+        denominatorFils: 0,
+        ratioPercentCenti: null,
+      });
+      expect(f.orderRatios.collection).toEqual({
+        numeratorFils: 0,
+        denominatorFils: 0,
+        ratioPercentCenti: null,
+      });
     });
   });
 });
@@ -641,20 +902,36 @@ describe("ر9 — السحوبات الشخصية منفصلة عن المصار
     await withSql(async sql => {
       await applied(sql, ctx, "2026-12-10", () =>
         planExpense({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-10", amountFils: 30_000, category: "gas", payment: { type: "full" }, source: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-10",
+          amountFils: 30_000,
+          category: "gas",
+          payment: { type: "full" },
+          source: "cash",
         }),
       );
       await applied(sql, ctx, "2026-12-11", () =>
         planOwnerWithdrawal({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-11", amountFils: 20_000, type: { type: "personal" }, box: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-11",
+          amountFils: 20_000,
+          type: { type: "personal" },
+          box: "cash",
         }),
       );
       await applied(sql, ctx, "2026-12-12", () =>
         planOwnerDeposit({
-          projectId: ctx.projectId, createdByAccountId: ctx.owner, requestId: crypto.randomUUID(),
-          today: "2026-12-12", amountFils: 50_000, source: { type: "personal" }, box: "cash",
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: crypto.randomUUID(),
+          today: "2026-12-12",
+          amountFils: 50_000,
+          source: { type: "personal" },
+          box: "cash",
         }),
       );
       const f = await computeManageFigures(sql, ctx.projectId, "2026-12-27", "month");

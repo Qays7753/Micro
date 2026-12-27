@@ -39,7 +39,11 @@ import {
   type PeriodRange,
 } from "../../../../../src/domain/manage/figures/index.js";
 import { localDateMonthEnd, localDatePlusDays } from "../../../../../src/domain/shared/index.js";
-import { divFils, jodTextFromFils, mulFilsByQuantityMilli } from "../../../../../src/domain/manage/money/index.js";
+import {
+  divFils,
+  jodTextFromFils,
+  mulFilsByQuantityMilli,
+} from "../../../../../src/domain/manage/money/index.js";
 /* F3 (§14.2): قيم القواعد R-3/R-7 من ملف الإعدادات الوحيد لمجال مانج. */
 import {
   MANAGE_OVERDUE_RECEIVABLE_DAYS,
@@ -371,7 +375,7 @@ function percentCentiOf(numerator: number, denominator: number): number | null {
   const d = BigInt(denominator);
   const q = (2n * scaled + d) / (2n * d);
   const r = (2n * scaled + d) % (2n * d);
-  return Number(r !== 0n && (2n * scaled + d) < 0n ? q - 1n : q);
+  return Number(r !== 0n && 2n * scaled + d < 0n ? q - 1n : q);
 }
 
 function inPeriod(row: { effective_on: string }, range: PeriodRange): boolean {
@@ -1061,9 +1065,9 @@ export async function computeManageFigures(
     const { byCategory: prevByCategoryList } = expenseCategories(s, previousRange);
     const currentByCategory = new Map(byCategory.map(c => [c.category, c.fils]));
     const previousByCategory = new Map(prevByCategoryList.map(c => [c.category, c.fils]));
-    const categories = [
-      ...new Set([...currentByCategory.keys(), ...previousByCategory.keys()]),
-    ].sort((a, b) => a.localeCompare(b));
+    const categories = [...new Set([...currentByCategory.keys(), ...previousByCategory.keys()])].sort(
+      (a, b) => a.localeCompare(b),
+    );
     return {
       netProfit: compare(netProfitFils, prevNetProfit),
       income: compare(netSalesFils, prevNetSales),

@@ -122,10 +122,13 @@ describe("PreferenceService", () => {
       .filter(name => name !== "constructor")
       .sort();
     /* S03 (UNIT-038 P3.2): توسيع سطح مقصود بنفس الـPR — قارئ/كاتب تفضيل
-     * العرض من المصدر الواحد (سؤال البداية 001 ومحرر الإعدادات 038). */
+     * العرض من المصدر الواحد (سؤال البداية 001 ومحرر الإعدادات 038).
+     * د6 (27/12/2026 — المرحلة 3 المالية): قارئ/كاتب مفتاح إخفاء
+     * المبالغ — عرضي محض يستهلكه مزوّد MoneyVisibilityContext وحده. */
     expect(publicMethods).toEqual([
       "load",
       "markVerifiedExport",
+      "readAmountsHidden",
       "readBackupReminderEnabled",
       "readBrowserPersistence",
       "readInstallBannerDismissal",
@@ -133,6 +136,7 @@ describe("PreferenceService", () => {
       "readLowStockThresholds",
       "readOfferingPreference",
       "save",
+      "saveAmountsHidden",
       "saveBackupReminderEnabled",
       "saveInstallBannerDismissal",
       "saveLowStockThreshold",

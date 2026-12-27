@@ -13,6 +13,7 @@ import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { classifyManageLoadFailure, fetchManageProducts, type ProductItem } from "@/application/manage/api";
 
 export default function ProductsPage() {
@@ -70,13 +71,13 @@ export default function ProductsPage() {
           {/* #54 (المرحلة 2-ج): سعر البيع في مكان المبلغ البارز (كانت
            * التكلفة بلا تسمية) — والتكلفة في السطر الثاني مع اسمها. */}
           <span className="micro-manage-row__amount">
-            {jodInputText(product.unitPriceFils)} {t("l.currency")}
+            {visibleMoneyText(jodInputText(product.unitPriceFils))} {t("l.currency")}
           </span>
         </span>
         <span className="micro-manage-row__meta">
           {product.unitCostFils === null
             ? `${product.unitLabel ?? ""} · ${t("l.unit_cost_unknown")}`
-            : `${product.unitLabel ?? ""} · ${t("f.unit_cost")}: ${jodInputText(product.unitCostFils)} ${t("l.currency")}`}
+            : `${product.unitLabel ?? ""} · ${t("f.unit_cost")}: ${visibleMoneyText(jodInputText(product.unitCostFils))} ${t("l.currency")}`}
         </span>
       </button>
     );

@@ -10,6 +10,7 @@
 import { useLocation } from "wouter";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { fill } from "@/application/manage/presentation";
+import { visibleMoneyText } from "@/lib/moneyVisibility";
 
 /** مفتاح الحالة §6 → نص الكتالوج (st.*). */
 const STATUS_KEYS: Readonly<Record<string, ManageStringKey>> = {
@@ -82,7 +83,7 @@ export function OrderRow({
           {customerName ?? t("l.no_name")}
         </button>
         {plannedText !== undefined ? <span>{plannedText}</span> : null}
-        <span>{paidText}</span>
+        <span>{visibleMoneyText(paidText)}</span>
       </div>
       {action ? (
         <div className="micro-manage-row__actions">
