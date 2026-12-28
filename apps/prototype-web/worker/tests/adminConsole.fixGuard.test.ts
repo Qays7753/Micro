@@ -157,6 +157,14 @@ async function publishListing(title: string, phone: string): Promise<PublishedLi
         "INSERT INTO mk_settings (key, value) VALUES ('market.active_listings_limit', '50') ON CONFLICT DO NOTHING",
       )
       .run();
+    /* سوق-74 (إصلاح CI 29/12): كتابات إعلانات المورد تمر بمحرك الثقة فقارئ
+     * الحدّين يطلبهما — بذرة المفتاحين (نمط wave7.admin). */
+    await db
+      .prepare(
+        "INSERT INTO mk_settings (key, value) VALUES ('market.trust.accepted_listings', '3'), " +
+          "('market.trust.no_proven_report_days', '90') ON CONFLICT DO NOTHING",
+      )
+      .run();
   }
   const activation = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/profile", {
     displayName: "مورد اختبار الحارس",

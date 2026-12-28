@@ -210,6 +210,10 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
         ["market.view_count_window_days", "30"],
         ["market.similar_limit", "10"],
         ["market.active_listings_limit", "50"],
+        /* سوق-74 (إصلاح CI 29/12): تقديم الإعلان يمر بمحرك الثقة فقارئ
+         * الحدّين يطلبهما — بذرة المفتاحين (نمط wave7.admin). */
+        ["market.trust.accepted_listings", "3"],
+        ["market.trust.no_proven_report_days", "90"],
       ] as const) {
         await db
           .prepare("INSERT INTO mk_settings (key, value) VALUES (?, ?) ON CONFLICT DO NOTHING")
@@ -423,6 +427,14 @@ describe("F-12: report follow-up decisions (contract 22 §2 closed set)", () => 
     const vendorIdentityId = await identityIdOf("pe-rep-vnd@example.test");
     await db
       .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
+      .run();
+    /* سوق-74 (إصلاح CI 29/12): قرار البلاغ يجسر الثقة فقارئ الحدّين
+     * يطلبهما — والعدّاء يجرد الجداول فتُعاد بذرة المفتاحين (نمط wave7.admin). */
+    await db
+      .prepare(
+        "INSERT INTO mk_settings (key, value) VALUES ('market.trust.accepted_listings', '3'), " +
+          "('market.trust.no_proven_report_days', '90') ON CONFLICT DO NOTHING",
+      )
       .run();
     await db
       .prepare(

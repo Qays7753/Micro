@@ -89,6 +89,14 @@ async function seedPublishedVendor(): Promise<{
   await db
     .prepare("INSERT INTO mk_city (id, name_ar, name_latin, sort) VALUES (1, 'عمان', 'Amman', 1)")
     .run();
+  /* سوق-74 (إصلاح CI 29/12): الإيقاف الإداري يجسر الثقة فقارئ الحدّين
+   * يطلبهما — والعدّاء يجرد الجداول فتُعاد بذرة المفتاحين (نمط wave7.admin). */
+  await db
+    .prepare(
+      "INSERT INTO mk_settings (key, value) VALUES ('market.trust.accepted_listings', '3'), " +
+        "('market.trust.no_proven_report_days', '90') ON CONFLICT DO NOTHING",
+    )
+    .run();
   const identityId = (await db
     .prepare("SELECT id FROM network_identity WHERE email = ?")
     .bind("search-vendor@example.test")
