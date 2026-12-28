@@ -28,7 +28,7 @@
     "docs/contracts/18-network-identity-workspace-access-contract.md"
   ],
   "agent": "ZAI — pre-trial hardening executor (sole implementer under the owner's order 28/12/2026)",
-  "pr": null,
+  "pr": 486,
   "started_at": "2026-12-29",
   "updated_at": "2026-12-29",
   "next_action": "مراجعة المالك للـPR الواحد إلى main ثم الدمج بيده وحده بعد CI الأخضر على آخر commit وتطبيق الترحيل 0054 يدوياً قبل الدمج.",
