@@ -429,6 +429,44 @@ describe("عرض الحجز للقراءة ونقطة الشخص", () => {
   );
 
   it(
+    "أمر ما قبل التجربة ح1: المرجع غير الصحيح في عرض الحجز يعطي 404 قبل الاستعلام — لا 500 ولا NaN في القاعدة",
+    { timeout: 90_000 },
+    async () => {
+      /* زوج حجز صحيح لإثبات المسار السليم بعد الحراسة. */
+      const driver = await createApprovedDriver(refs, "search-h1driver@example.test", "search-h1driver");
+      const owner = await signInAs(worker, { sub: "search-h1owner", email: "search-h1owner@example.test" });
+      const ownerWorkspace = await createWorkspace(worker, owner.cookieHeader, "مشروع مرجع الحجز");
+      const bookingId = await setupExecutionPair(
+        worker,
+        owner.cookieHeader,
+        driver.cookie,
+        driver.driverProfileId,
+        ownerWorkspace,
+      );
+      const db = await rawDb(worker);
+      const booking = await db
+        .prepare("SELECT booking_no FROM delivery_booking WHERE id = ?")
+        .bind(bookingId)
+        .first<{ booking_no: number }>();
+      const bookingNo = Number(booking?.booking_no);
+      /* المدخلات الخمسة غير الرقمية أو الخارجة عن مجال عمود booking_no:
+       * 404 not_found قبل أي استعلام — لا 500 من NaN أو من كسر أو من فيض. */
+      for (const bad of ["x-ref", "12abc", "-1", "1.5", "99999999999999999999"]) {
+        const badView = await apiGet(worker, adminCookie, `/api/admin/booking-view/${bad}`);
+        expect(badView.status, `المرجع «${bad}»`).toBe(404);
+      }
+      /* الرقم الصافي داخل المجال لكنه ليس حجزاً: 404 من القاعدة نفسها. */
+      const unknownNo = await apiGet(worker, adminCookie, "/api/admin/booking-view/999999");
+      expect(unknownNo.status).toBe(404);
+      /* والحجز الصحيح برقمه وبمعرّفه يعطي 200. */
+      const byNo = await apiGet(worker, adminCookie, `/api/admin/booking-view/${bookingNo}`);
+      expect(byNo.status).toBe(200);
+      const byId = await apiGet(worker, adminCookie, `/api/admin/booking-view/${bookingId}`);
+      expect(byId.status).toBe(200);
+    },
+  );
+
+  it(
     "نقطة الشخص: البيانات والصفات وروابطها وإعلاناته — وحساب الإدارة موجز",
     { timeout: 90_000 },
     async () => {

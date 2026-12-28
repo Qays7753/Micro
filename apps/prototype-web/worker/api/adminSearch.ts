@@ -461,18 +461,25 @@ export async function adminPerson(ctx: RouteContext, auth: AuthenticatedContext)
  * ref = رقم الحجز (20931) أو معرّفه (bkg_…) — يحمل الحمل الموحد نفسه الذي
  * تقرأ منه شاشة A-09 (loadExecutionBooking) وحقول الطرفين نفسها، مع
  * الحالة الإدارية المفتوحة إن وُجدت (فتح A-09 عند وجودها قرار الواجهة). */
+/** مجال عمود booking_no (INTEGER NOT NULL في ترحيل 0021): 0..2147483647 —
+ * أمر ما قبل التجربة ح1: ما ليس أرقاماً صافية أو خرج عن المجال يُردّ 404
+ * not_found قبل الاستعلام، فلا يصل NaN ولا كسر ولا فيض إلى القاعدة. */
+const BOOKING_NO_MAX = 2_147_483_647;
+
 export async function adminBookingView(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   requireAdmin(auth);
   const database = db(ctx);
   const ref = ctx.params.ref!;
   const bookingId = /^bkg_/.test(ref)
     ? ref
-    : (
-        await database
-          .prepare("SELECT id FROM delivery_booking WHERE booking_no = ?")
-          .bind(Number(ref))
-          .first<Record<string, unknown>>()
-      )?.id;
+    : /^\d+$/.test(ref) && Number(ref) <= BOOKING_NO_MAX
+      ? (
+          await database
+            .prepare("SELECT id FROM delivery_booking WHERE booking_no = ?")
+            .bind(Number(ref))
+            .first<Record<string, unknown>>()
+        )?.id
+      : undefined;
   if (bookingId === null || bookingId === undefined) throw new HttpError(404, "not_found");
   const booking = await loadExecutionBooking(database, String(bookingId));
   /* الطرفان وnetMinor والمسار والغرض: الحقول نفسها التي تجمعها شاشة A-09
