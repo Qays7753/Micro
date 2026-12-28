@@ -355,4 +355,44 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     const list = await harness.costEstimates.list();
     expect(list.ok && list.value).toHaveLength(0);
   });
+
+  it("مع1 (أمر المالك 27/12/2026): منتجان 10 و1 بلا مشتركة ⇒ أساسان 10.000 و1.000 — لا متوسط 5.5 يجمعهما", async () => {
+    const harness = createPlanningCalculatorHarness(() => NOW);
+    renderCalculator(harness);
+
+    /* المجموعة الأولى: منتج غالٍ بتكلفة وحدة 10. */
+    await typeInto("اسم المنتج أو الخدمة 1", "منتج غالٍ");
+    await typeInto("المكوّن 1", "خشب");
+    await typeInto("سعر وحدة المكوّن 1 للمجموعة 1", "10");
+
+    /* المجموعة الثانية: منتج رخيص بتكلفة وحدة 1. */
+    await userEvent.click(screen.getByRole("button", { name: /أضف منتجًا أو خدمة أخرى/ }));
+    const secondGroup = screen.getByTestId("planning-group-2");
+    await userEvent.clear(within(secondGroup).getByLabelText("اسم المنتج أو الخدمة 2"));
+    await userEvent.type(within(secondGroup).getByLabelText("اسم المنتج أو الخدمة 2"), "منتج رخيص");
+    const secondName = within(secondGroup).getByLabelText("المكوّن 1");
+    await userEvent.clear(secondName);
+    await userEvent.type(secondName, "ورق");
+    await typeInto("سعر وحدة المكوّن 1 للمجموعة 2", "1");
+
+    /* مبلغ 2 فوق التكلفة: أساسان منفصلان وسعران مختلفان. */
+    fireEvent.click(screen.getByText("ساعدني في تحديد السعر"));
+    const basisSelect = await screen.findByLabelText("أساس الاقتراح");
+    await userEvent.selectOptions(basisSelect, "amount");
+    await typeInto("قيمة هدف التسعير", "2");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+
+    const suggestions = await screen.findAllByText(/سعر مقترح/);
+    expect(suggestions).toHaveLength(2);
+    const expensive = suggestions.find(line => line.textContent?.includes("منتج غالٍ"));
+    const cheap = suggestions.find(line => line.textContent?.includes("منتج رخيص"));
+    expect(expensive?.textContent).toContain("10.000");
+    expect(expensive?.textContent).toContain("12.000");
+    expect(cheap?.textContent).toContain("1.000");
+    expect(cheap?.textContent).toContain("3.000");
+    /* المتوسط القديم 5.500 اختفى — لا سطر يحمله. */
+    for (const line of suggestions) {
+      expect(line.textContent).not.toContain("5.500");
+    }
+  });
 });
