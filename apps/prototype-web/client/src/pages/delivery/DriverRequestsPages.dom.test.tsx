@@ -8,7 +8,7 @@
  * للسائق (إنشاء بمربعات السعر والموعد ووقت الجلب، وردّ على اقتراح
  * المشروع، ونسخة أجرة الإرجاع قرار 19 بعد «أرجعت الغرض”).
  */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DriverRequestDetailPage,
@@ -476,5 +476,36 @@ describe("4أ — D-07 وافق على الكل + G-08 للسائق", () => {
         returnFare: true,
       }),
     );
+  });
+});
+
+describe("D-06 إصلاح مراجعة الكود 2 (الوكيل الثاني 27/12/2026) — التحديث الدوري", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("فشل التحديث الدوري (كل 30 ثانية) لا يمسح الحجز الظاهر، ونجاح التحديث التالي يحدّثه كالمعتاد", async () => {
+    /* المؤقتات الزائفة قبل الفتح — مؤقت الـ30 ثانية يُسجَّل على الساعة الزائفة. */
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    serviceMocks.detail.mockResolvedValueOnce({ booking: detailBooking() });
+    render(<DriverRequestDetailPage bookingId="b1" />);
+    /* الجلب الأولي ينجح — الحجز ظاهر بسعره. */
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByTestId("d06-fare").textContent).toBe("حسب أسعارك: 3.500 د");
+    /* التحديث الدوري يفشل — الحجز الظاهر يبقى ولا يعود التحميل إلى الأبد. */
+    serviceMocks.detail.mockRejectedValueOnce(new Error("network"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(screen.getByTestId("d06-fare").textContent).toBe("حسب أسعارك: 3.500 د");
+    expect(screen.queryByTestId("d09-loading")).toBeNull();
+    /* نجاح التحديث الدوري التالي يحدّث الحجز كالمعتاد. */
+    serviceMocks.detail.mockResolvedValueOnce({ booking: detailBooking({ offeredFareMinor: "4100" }) });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(screen.getByTestId("d06-fare").textContent).toBe("حسب أسعارك: 4.100 د");
   });
 });

@@ -233,7 +233,11 @@ export function DriverRequestDetailPage({ bookingId }: { bookingId?: string }) {
   const reload = useCallback(() => {
     fetchDriverRequestDetail(id)
       .then(body => setBooking(body.booking))
-      .catch(() => setBooking(null));
+      /* إصلاح مراجعة الكود (الوكيل الثاني 27/12/2026): فشل التحديث الدوري
+       * (كل 30 ثانية أو عند عودة الظهور) لا يمسح الحجز الظاهر — كان يمسحه
+       * بsetBooking(null) فتختفي التفاصيل ويظهر التحميل إلى الأبد؛ نجاح
+       * التحديث التالي يحدّثه كالمعتاد. */
+      .catch(() => undefined);
   }, [id]);
 
   /* 4ج (الجزء 15 «الحالات والسلوك» — الشاشة تتحدث وحدها، 09/12/2026):
