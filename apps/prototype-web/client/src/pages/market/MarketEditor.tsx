@@ -47,6 +47,23 @@ import { EditorStepTwo } from "./marketEditorPricing";
 import { EditorStepThree } from "./marketEditorContact";
 import { resolveReturnPath } from "@/app/navigationContract";
 import { categoryIconByName } from "@/components/market/marketIcons";
+import type { ListingEditorInput } from "@/application/market";
+
+/** سوق-79 (إضافة معتمدة 27/12/2026): الشريحة الناقصة النصف — كمية بلا سعر
+ * أو سعر بلا كمية — يحذفها الخادم عند حفظ المسودة بصمت (pruneChildrenInput
+ * في worker/domain/marketEditorDraft.ts) فلا يعلم المورد. هذا الوسم يعيد
+ * لقطة الشرائح إن وُجدت شريحة ناقصة النصف (الفارغة تماماً لا تُنذّر) —
+ * اللقطة نفسها تميّز «الضغط الثاني بلا تغيير» فيُنفَّذ كالمعتاد. مُصدَّرة
+ * لاختبار حالتها النقية (الفارغة تماماً لا مسار لها من الواجهة). */
+export function incompleteTierSnapshot(input: ListingEditorInput): string | null {
+  if (!Array.isArray(input.tiers)) return null;
+  const incomplete = input.tiers.some(tier => {
+    const hasQty = String(tier?.fromQty ?? "").trim() !== "";
+    const hasPrice = String(tier?.unitPrice ?? "").trim() !== "";
+    return hasQty !== hasPrice;
+  });
+  return incomplete ? JSON.stringify(input.tiers) : null;
+}
 
 export default function MarketEditor() {
   const params = useParams<{ id?: string }>();
@@ -115,8 +132,13 @@ export default function MarketEditor() {
   const [saving, setSaving] = useState(false);
   /* سوق-10 (المرحلة 1-ب): إعلان فشل الفعل فوق شريط الأزرار — يظهر عند فشل
    * الحفظ/الإرسال غير الخدمي (400 أخطاء حقول تحت الحقول لا هنا) ويُمسح
-   * عند كل محاولة جديدة. */
-  const [actionNotice, setActionNotice] = useState<"save-failed" | "publish-failed" | "offline" | null>(null);
+   * عند كل محاولة جديدة. سوق-79 (إضافة معتمدة 27/12/2026): باب رابع
+   * لتنبيه الشريحة الناقصة — إرشاد (المسودة حُفظت) لا فشل فعل. */
+  const [actionNotice, setActionNotice] = useState<
+    "save-failed" | "publish-failed" | "offline" | "draft-tier" | null
+  >(null);
+  /* سوق-79: لقطة الشرائح وقت آخر تنبيه — الضغط الثاني بلا تغيير يُنفَّذ. */
+  const tierWarned = useRef<string | null>(null);
   const guardArmed = useRef(false);
   const dirtyRef = useRef(false);
   dirtyRef.current = editor.dirty;
@@ -298,6 +320,15 @@ export default function MarketEditor() {
     setSaving(true);
     try {
       await editor.saveDraft();
+      /* سوق-79: شريحة ناقصة النصف لأول مرة في حالتها — المسودة حُفظت
+       * (الخادم حذف الشريحة الناقصة وحدها) والشاشة تبقى مفتوحة بتنبيه
+       * الكتالوج؛ الضغط الثاني بلا تغيير يمر كالمعتاد. */
+      const snapshot = incompleteTierSnapshot(editor.input);
+      if (snapshot !== null && snapshot !== tierWarned.current) {
+        tierWarned.current = snapshot;
+        setActionNotice("draft-tier");
+        return;
+      }
       editor.setStep(current => (current === 4 ? 4 : ((current + 1) as 1 | 2 | 3 | 4)));
     } catch (error) {
       /* سوق-10: فشل الحفظ لم يعد صامتاً ولا ينتقل — 400 أخطاء حقول تحت
@@ -328,6 +359,14 @@ export default function MarketEditor() {
     setSaving(true);
     try {
       await editor.saveDraft();
+      /* سوق-79: الشاشة تبقى مفتوحة بتنبيه الشريحة الناقصة (المسودة حُفظت
+       * وباقيها سليم) — والضغط الثاني بلا تغيير يحفظ ويخرج. */
+      const snapshot = incompleteTierSnapshot(editor.input);
+      if (snapshot !== null && snapshot !== tierWarned.current) {
+        tierWarned.current = snapshot;
+        setActionNotice("draft-tier");
+        return;
+      }
     } catch (error) {
       if (error instanceof MarketEditorApiError && error.status === 400) {
         setErrors(error.errors);
@@ -568,9 +607,10 @@ export default function MarketEditor() {
       <footer className="market-editor__actions">
         {actionNotice !== null ? (
           /* سوق-10: إعلان فشل الفعل فوق شريط الأزرار — role="alert" من
-           * Notice بنبرة الخطأ (R10-B4/F-017). */
+           * Notice بنبرة الخطأ (R10-B4/F-017). سوق-79: تنبيه الشريحة
+           * الناقصة إرشاد (المسودة حُفظت) — نبرة معلومة ونص الكتالوج. */
           <Notice
-            tone="error"
+            tone={actionNotice === "draft-tier" ? "info" : "error"}
             className="market-editor__action-notice"
             data-testid="market-editor-action-notice"
           >
@@ -578,7 +618,9 @@ export default function MarketEditor() {
               ? t("mk.ed.offline_banner")
               : actionNotice === "save-failed"
                 ? t("mk.ed.save_failed")
-                : t("mk.ed.publish_failed")}
+                : actionNotice === "draft-tier"
+                  ? t("mk.ed.draft_tier_notice")
+                  : t("mk.ed.publish_failed")}
           </Notice>
         ) : null}
         <button

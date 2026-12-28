@@ -129,6 +129,9 @@ export const MK_STRINGS_AR_EDITOR: Record<MkEditorStringKey, string> = {
   "mk.ed.tier_save": "احفظ الشريحة",
   "mk.ed.tier_delete": "احذف الشريحة",
   "mk.ed.tier_row": "من {كمية} {وحدة}",
+  /* سوق-79 (إضافة معتمدة 27/12/2026): تنبيه الشريحة الناقصة النصف عند
+   * حفظ المسودة — الخادم يحذفها (pruneChildrenInput) والمورد يعلم. */
+  "mk.ed.draft_tier_notice": "حُفظت المسودة، لكن شريحة السعر الناقصة لم تُحفظ. أكمل الكمية والسعر.",
   "mk.ed.save_failed": "تعذّر الحفظ. حاول مرة أخرى.",
   "mk.ed.publish_failed": "تعذّر الإرسال. حاول مرة أخرى.",
   "mk.ed.profile_save_failed": "تعذّر حفظ الملف. حاول مرة أخرى.",

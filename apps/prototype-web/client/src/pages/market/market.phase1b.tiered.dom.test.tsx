@@ -16,7 +16,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import MarketEditor from "@/pages/market/MarketEditor";
+import MarketEditor, { incompleteTierSnapshot } from "@/pages/market/MarketEditor";
 
 const wouterState = vi.hoisted(() => ({ path: "/market/vendor/new", params: {} as Record<string, string> }));
 vi.mock("wouter", () => ({
@@ -301,5 +301,108 @@ describe("سوق-9: التسعير حسب الكمية", () => {
     fireEvent.change(screen.getByTestId("market-tier-price-input"), { target: { value: "12.5" } });
     fireEvent.click(screen.getByTestId("market-tier-save"));
     await screen.findByTestId("market-tier-row-1", {}, { timeout: 3000 });
+  });
+});
+
+describe("سوق-79 (إضافة معتمدة 27/12/2026): تنبيه الشريحة الناقصة النصف عند حفظ المسودة", () => {
+  it("وسم الحالة النقية: نصف واحد ناقص يُنذّر، والفارغة تماماً والكاملة لا", () => {
+    /* كمية بلا سعر أو سعر بلا كمية — ناقصة النصف (تنبيه). */
+    expect(incompleteTierSnapshot({ tiers: [{ fromQty: "10", unitPrice: "" }] })).not.toBeNull();
+    expect(incompleteTierSnapshot({ tiers: [{ fromQty: "", unitPrice: "12.5" }] })).not.toBeNull();
+    /* الفارغة بالكامل لا تُنذّر (الخادم يحذفها كذلك بلا خسارة مدخول). */
+    expect(incompleteTierSnapshot({ tiers: [{ fromQty: "", unitPrice: "" }] })).toBeNull();
+    /* الكاملة لا تُنذّر. */
+    expect(incompleteTierSnapshot({ tiers: [{ fromQty: "10", unitPrice: "12.5" }] })).toBeNull();
+    /* الغياب وnull كذلك. */
+    expect(incompleteTierSnapshot({})).toBeNull();
+    expect(incompleteTierSnapshot({ tiers: null })).toBeNull();
+  });
+
+  it("سعر بلا كمية (تفريغ أقل طلب): المسودة تُحفظ والشاشة تبقى بتنبيه، والضغط ثانية بلا تغيير يخرج", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    wouterState.path = "/market/vendor/new";
+    wouterState.params = {};
+    render(<MarketEditor />);
+    await screen.findByRole("heading", { level: 1 });
+    await fillStepOne();
+
+    /* تسعير حسب الكمية + شريحة كاملة (10 بسعر 12.5). */
+    fireEvent.click(screen.getByTestId("market-editor-price-mode-tiered"));
+    fireEvent.click(screen.getByTestId("market-editor-unit"));
+    await screen.findByTestId("market-unit-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-choice-carton"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-unit-sheet")).toBeNull();
+    });
+    fireEvent.change(screen.getByTestId("market-editor-min-qty"), { target: { value: "10" } });
+    fireEvent.click(screen.getByTestId("market-tier-add"));
+    await screen.findByTestId("market-tier-price-input", {}, { timeout: 3000 });
+    fireEvent.change(screen.getByTestId("market-tier-price-input"), { target: { value: "12.5" } });
+    fireEvent.click(screen.getByTestId("market-tier-save"));
+    await screen.findByTestId("market-tier-row-1", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-editor-availability-available"));
+
+    /* تفريغ «أقل طلب» يجعل الشريحة الأولى سعراً بلا كمية — الخادم يحذفها
+     * عند الحفظ بصمت (pruneChildrenInput) والمورد لا يعلم. */
+    fireEvent.change(screen.getByTestId("market-editor-min-qty"), { target: { value: "" } });
+
+    /* «احفظ كمسودة»: المسودة تُحفظ (باقيها سليم) والشاشة تبقى مفتوحة
+     * بتنبيه الكتالوج، والشريحة تبقى ظاهرة. */
+    fireEvent.click(screen.getByTestId("market-editor-save-draft"));
+    await screen.findByText("حُفظت المسودة، لكن شريحة السعر الناقصة لم تُحفظ. أكمل الكمية والسعر.", {}, { timeout: 3000 });
+    /* الشاشة مفتوحة (المحرر لا يزال في مكانه بخطوته) ولم تخرج إلى المسودات. */
+    expect(wouterState.path.startsWith("/market/vendor/new")).toBe(true);
+    expect(wouterState.path).not.toBe("/market/vendor?tab=drafts");
+    expect(screen.getByTestId("market-tier-row-1")).toBeTruthy();
+    /* المسودة حُفظت فعلاً — طلب إنشاء المسودة ثم كتابتها وصل وبقي عنوانها. */
+    const draftPut = fetchMock.mock.calls.filter(
+      ([input, init]) => String(input) === "/api/market/v2/vendor/listings/lst_new" && init?.method === "POST",
+    );
+    expect(draftPut.length).toBeGreaterThan(0);
+    expect(String(draftPut[0][1]?.body)).toContain("كراتين شحن مضلعة 40×30 سم");
+
+    /* الضغط الثاني بلا تغيير: يحفظ ويخرج كالمعتاد. */
+    fireEvent.click(screen.getByTestId("market-editor-save-draft"));
+    await waitFor(
+      () => {
+        expect(wouterState.path).toBe("/market/vendor?tab=drafts");
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.queryByTestId("market-editor-action-notice")).toBeNull();
+  });
+
+  it("شرائح كاملة: يخرج كالمعتاد بلا تنبيه", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    wouterState.path = "/market/vendor/new";
+    wouterState.params = {};
+    render(<MarketEditor />);
+    await screen.findByRole("heading", { level: 1 });
+    await fillStepOne();
+
+    fireEvent.click(screen.getByTestId("market-editor-price-mode-tiered"));
+    fireEvent.click(screen.getByTestId("market-editor-unit"));
+    await screen.findByTestId("market-unit-sheet", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-choice-carton"));
+    await waitFor(() => {
+      expect(screen.queryByTestId("market-unit-sheet")).toBeNull();
+    });
+    fireEvent.change(screen.getByTestId("market-editor-min-qty"), { target: { value: "10" } });
+    fireEvent.click(screen.getByTestId("market-tier-add"));
+    await screen.findByTestId("market-tier-price-input", {}, { timeout: 3000 });
+    fireEvent.change(screen.getByTestId("market-tier-price-input"), { target: { value: "12.5" } });
+    fireEvent.click(screen.getByTestId("market-tier-save"));
+    await screen.findByTestId("market-tier-row-1", {}, { timeout: 3000 });
+    fireEvent.click(screen.getByTestId("market-editor-availability-available"));
+
+    /* «احفظ كمسودة» مع شرائح كاملة: الخروج المعتاد بلا أي تنبيه. */
+    fireEvent.click(screen.getByTestId("market-editor-save-draft"));
+    await waitFor(
+      () => {
+        expect(wouterState.path).toBe("/market/vendor?tab=drafts");
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.queryByTestId("market-editor-action-notice")).toBeNull();
   });
 });

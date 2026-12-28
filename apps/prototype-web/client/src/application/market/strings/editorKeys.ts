@@ -127,6 +127,9 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.tier_save",
   "mk.ed.tier_delete",
   "mk.ed.tier_row",
+  /* سوق-79 (إضافة معتمدة 27/12/2026): تنبيه الشريحة الناقصة النصف عند
+   * حفظ المسودة — الخادم يحذفها (pruneChildrenInput) والمورد يعلم. */
+  "mk.ed.draft_tier_notice",
   "mk.ed.save_failed",
   "mk.ed.publish_failed",
   "mk.ed.profile_save_failed",
