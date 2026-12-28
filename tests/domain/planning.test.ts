@@ -205,6 +205,32 @@ describe("S10 T01 — اقتراح السعر والخصم والعمولة", ()
     );
   });
 
+  it("مع2 (أمر المالك 27/12/2026): هامش 30% وعمولة 10% من تكلفة 1.250 ⇒ 2.084 — وبلا عمولة 1.786 كما اليوم", () => {
+    expect(suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 }, 1000)).toBe(2084);
+    /* البوابة القديمة نفسها بلا تغيير (التقريب roundHalfUp كما كان). */
+    expect(suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 })).toBe(1786);
+    expect(suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 }, 0)).toBe(1786);
+  });
+
+  it("مع2: الربح كمبلغ مع عمولة 10% ⇒ (التكلفة + المبلغ) ÷ (1 − العمولة) بأعلى — والزيادة كذلك", () => {
+    /* (900+300)÷0.9 = 1333.33 ⇒ 1334. */
+    expect(suggestSellingPrice(900, { kind: "amount", amountMinor: 300 }, 1000)).toBe(1334);
+    /* 900×1.25 = 1125 ÷ 0.9 = 1250 بالضبط. */
+    expect(suggestSellingPrice(900, { kind: "markup", markupPercentCenti: 2500 }, 1000)).toBe(1250);
+  });
+
+  it("مع2: هامش + عمولة يبلغان 100% يرفض — والعمولة وحدها 100% ترفض — بلا قسمة صفر ولا سعر ملفق", () => {
+    expect(() => suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 }, 7000)).toThrow(
+      "لا يمكن حساب سعر بهامش وعملة يبلغان معاً 100% أو أكثر",
+    );
+    expect(() => suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 }, 10000)).toThrow(
+      "لا يمكن حساب سعر بعمولة 100% أو أكثر",
+    );
+    expect(() => suggestSellingPrice(1250, { kind: "amount", amountMinor: 300 }, 10000)).toThrow(
+      "لا يمكن حساب سعر بعمولة 100% أو أكثر",
+    );
+  });
+
   it("الخصم على قيمة المنتجات قبل الإضافات: خصم 10% على بيع 100 وإيراد 5 ⇒ منتجات 90 وإجمالي 95 (U031-AC24)", () => {
     const result = calculatePlanningResult(
       "planning-6",

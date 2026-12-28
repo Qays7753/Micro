@@ -227,11 +227,15 @@ export class PlanningCalculationLifecycleService {
    * مجموعة على حدة — الأساس النقي في المجال (perGroupUnitCostBases: تكلفة
    * المجموعة + حصتها من المشتركة) ÷ تكرارها) فوق تحويل المجموعات نفسه
    * الذي تعاينه النتيجة، ثم هدف التسعير فوق كل أساس على حدة. كانت المساعدة
-   * تأخذ متوسط كل المنتجات (تكلفة 10 وتكلفة 1 تعطيان أساساً واحداً 5.5). */
+   * تأخذ متوسط كل المنتجات (تكلفة 10 وتكلفة 1 تعطيان أساساً واحداً 5.5).
+   * مع2 (السعر المقترح يحسب العمولة): commissionPercentCenti يمر لهدف
+   * التسعير — هامش: التكلفة ÷ (1−هـ−ع)، ومبلغ/زيادة: (التكلفة + الربح)
+   * ÷ (1−ع)؛ والعمولة الثابتة تُضم للمشتركة (sharedMinor) قبل التوزيع. */
   suggestGroupPrices(
     input: PlanningSaveInput,
     sharedMinor: number,
     aim: PricingAim,
+    commissionPercentCenti = 0,
   ): CostEstimateResult<PlanningGroupPriceSuggestion[]> {
     const createdAt = this.now();
     if (!isValidTimestamp(createdAt)) return validationFailure("وقت الحساب غير صالح — أعد المحاولة.");
@@ -241,7 +245,7 @@ export class PlanningCalculationLifecycleService {
         value: perGroupUnitCostBases(toDomainPlanningInput(input, createdAt), sharedMinor).map(
           basis => ({
             ...basis,
-            priceMinor: suggestSellingPrice(basis.unitCostMinor, aim),
+            priceMinor: suggestSellingPrice(basis.unitCostMinor, aim, commissionPercentCenti),
           }),
         ),
       };

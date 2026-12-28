@@ -479,31 +479,82 @@ function sumExtras(rows: readonly { amountMinor: number }[]): number {
  * اقتراح سعر الوحدة الاختياري (مساعدة تسعير بأساس ظاهر لا توليد آلي):
  * مبلغ فوق التكلفة، أو هامش من سعر البيع (cost ÷ (1−m))، أو زيادة على
  * التكلفة (cost × (1+u)) — المقامان مختلفان ولا يخلطان (U031-AC11/AC12).
+ *
+ * مع2 (أمر المالك 27/12/2026 — السعر المقترح يحسب العمولة): بعمولة نسبية ع
+ * من السعر يُطرح مقامها مع مقام الهدف — هامش هـ: السعر = التكلفة ÷ (1−هـ−ع)،
+ * وربح كمبلغ أو زيادة: السعر = (التكلفة + الربح المطلوب) ÷ (1−ع)؛ هامش 30%
+ * وعمولة 10% من تكلفة 1.250 ⇒ 2.084 (بلا عمولة تبقى كما هي 1.786 — مسار
+ * ع=0 لم يُمس). إن كان هـ+ع = 100% أو أكثر، أو ع وحدها 100% أو أكثر: خطأ
+ * عربي صريح بلا سعر. التقريب لأعلى في مسارات العمولة (ceilRatio المشتركة).
  */
-export function suggestSellingPrice(unitCostMinor: number, aim: PricingAim): number {
+export function suggestSellingPrice(
+  unitCostMinor: number,
+  aim: PricingAim,
+  commissionPercentCenti = 0,
+): number {
   assertMinor(unitCostMinor, "تكلفة الوحدة");
+  if (!Number.isSafeInteger(commissionPercentCenti) || commissionPercentCenti < 0) {
+    throw new Error("أدخل العمولة نسبة غير سالبة.");
+  }
+  if (commissionPercentCenti >= 10000) {
+    throw new Error("لا يمكن حساب سعر بعمولة 100% أو أكثر — راجع النسبة.");
+  }
+  if (commissionPercentCenti === 0) {
+    switch (aim.kind) {
+      case "amount": {
+        assertMinor(aim.amountMinor, "المبلغ فوق التكلفة");
+        return unitCostMinor + aim.amountMinor;
+      }
+      case "margin": {
+        assertPercentCenti(aim.marginPercentCenti, "هامش الربح من السعر");
+        if (aim.marginPercentCenti >= 10000) {
+          throw new Error("لا يمكن حساب سعر بهامش 100% أو أكثر — راجع النسبة.");
+        }
+        const denominator = 10000 - aim.marginPercentCenti;
+        const suggested = roundHalfUp(unitCostMinor * 10000, denominator);
+        if (suggested === null) {
+          throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
+        }
+        return suggested;
+      }
+      case "markup": {
+        assertPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
+        const suggested = roundHalfUp(unitCostMinor * (10000 + aim.markupPercentCenti), 10000);
+        if (suggested === null) {
+          throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
+        }
+        return suggested;
+      }
+    }
+  }
+  /* مسارات العمولة النسبية — التقريب لأعلى فلا يأكل العمولةُ الربحَ المطلوب. */
+  const netDenominator = 10000 - commissionPercentCenti;
   switch (aim.kind) {
     case "amount": {
       assertMinor(aim.amountMinor, "المبلغ فوق التكلفة");
-      return unitCostMinor + aim.amountMinor;
+      const suggested = ceilRatio((unitCostMinor + aim.amountMinor) * 10000, netDenominator);
+      if (suggested === null) {
+        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسب.");
+      }
+      return suggested;
     }
     case "margin": {
       assertPercentCenti(aim.marginPercentCenti, "هامش الربح من السعر");
-      if (aim.marginPercentCenti >= 10000) {
-        throw new Error("لا يمكن حساب سعر بهامش 100% أو أكثر — راجع النسبة.");
+      if (aim.marginPercentCenti + commissionPercentCenti >= 10000) {
+        throw new Error("لا يمكن حساب سعر بهامش وعملة يبلغان معاً 100% أو أكثر — راجع النسب.");
       }
-      const denominator = 10000 - aim.marginPercentCenti;
-      const suggested = roundHalfUp(unitCostMinor * 10000, denominator);
+      const denominator = 10000 - aim.marginPercentCenti - commissionPercentCenti;
+      const suggested = ceilRatio(unitCostMinor * 10000, denominator);
       if (suggested === null) {
-        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
+        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسب.");
       }
       return suggested;
     }
     case "markup": {
       assertPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
-      const suggested = roundHalfUp(unitCostMinor * (10000 + aim.markupPercentCenti), 10000);
+      const suggested = ceilRatio(unitCostMinor * (10000 + aim.markupPercentCenti), netDenominator);
       if (suggested === null) {
-        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
+        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسب.");
       }
       return suggested;
     }

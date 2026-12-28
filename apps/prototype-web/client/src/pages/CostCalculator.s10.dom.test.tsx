@@ -395,4 +395,40 @@ describe("S10 T01 planning calculator DOM journeys", () => {
       expect(line.textContent).not.toContain("5.500");
     }
   });
+
+  it("مع2 (أمر المالك 27/12/2026): هامش 30% وعمولة 10% من تكلفة 1.250 ⇒ 2.084 — وبلا عمولة 1.786 كما اليوم", async () => {
+    const harness = createPlanningCalculatorHarness(() => NOW);
+    renderCalculator(harness);
+
+    /* مجموعة واحدة بتكلفة وحدة 1.250 و سعر بيع (العمولة النسبية تشترط أساساً
+     * معلناً في المعاينة — سعر البيع يفي). */
+    await typeInto("اسم المنتج أو الخدمة 1", "خدمة تنظيم");
+    await typeInto("المكوّن 1", "جهد");
+    await typeInto("سعر وحدة المكوّن 1 للمجموعة 1", "1.25");
+    await typeInto("سعر بيع الوحدة للمجموعة 1", "2");
+
+    /* تفعيل العمولة النسبية 10%. */
+    await userEvent.selectOptions(screen.getByLabelText("هل تريد احتساب عمولة؟"), "yes");
+    await userEvent.selectOptions(screen.getByLabelText("طريقة العمولة"), "percent");
+    await typeInto("قيمة العمولة", "10");
+
+    /* هامش 30% مع العمولة: 1.250 ÷ (1 − 0.30 − 0.10) = 2.0833 ⇒ 2.084. */
+    fireEvent.click(screen.getByText("ساعدني في تحديد السعر"));
+    const basisSelect = await screen.findByLabelText("أساس الاقتراح");
+    await userEvent.selectOptions(basisSelect, "margin");
+    await typeInto("قيمة هدف التسعير", "30");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+    const withCommission = await screen.findByText(/سعر مقترح/);
+    expect(withCommission.textContent).toContain("2.084");
+    /* السطر يذكر العمولة وصيغتها. */
+    expect(withCommission.textContent).toContain("عمولة 10");
+    expect(withCommission.textContent).toContain("الهامش − العمولة");
+
+    /* بلا عمولة: 1.786 كما اليوم — البوابة القديمة نفسها. */
+    await userEvent.selectOptions(screen.getByLabelText("هل تريد احتساب عمولة؟"), "no");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+    const withoutCommission = await screen.findByText(/سعر مقترح/);
+    expect(withoutCommission.textContent).toContain("1.786");
+    expect(withoutCommission.textContent).not.toContain("عمولة");
+  });
 });
