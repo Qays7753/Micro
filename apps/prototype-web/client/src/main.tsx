@@ -5,7 +5,7 @@ import { registerPwaServiceWorker } from "./pwa/register";
 import { installManageAppReturnAbsenceCheck } from "@/application/manage/api";
 /* ح3 (أمر pre-trial-hardening — 28/12/2026): مستمعا الإقلاع للإبلاغ عن
  * أعطال الشاشات — التثبيت نفسه صامت ولا يرمي أبداً. */
-import { installCrashReportListeners } from "@/application/diagnostics/crashReporter";
+import { installCrashReportListeners } from "@/application/diagnostics";
 
 createRoot(document.getElementById("root")!).render(<App />);
 registerPwaServiceWorker();

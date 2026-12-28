@@ -63,7 +63,9 @@ export default function Privacy() {
 
       <div className="micro-privacy-section">
         <h2>أعطال الشاشات</h2>
-        <p>إذا تعطلت شاشة، يصلنا نوع العطل واسم الشاشة ونسخة التطبيق. لا يصلنا اسمك ولا مبالغك ولا ما كتبته.</p>
+        <p>
+          إذا تعطلت شاشة، يصلنا نوع العطل واسم الشاشة ونسخة التطبيق. لا يصلنا اسمك ولا مبالغك ولا ما كتبته.
+        </p>
       </div>
 
       <div className="micro-privacy-section">

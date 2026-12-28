@@ -52,10 +52,19 @@ function bucket(env: RuntimeEnv<Env>): R2Bucket {
  * البايت 8 (البايتات 4–7 حجمُ قطعة RIFF متغير فلا يُفحص). ملف أقصر من
  * بدايته لا يطابق.
  */
-const MEDIA_TYPE_SIGNATURES: ReadonlyMap<string, ReadonlyArray<readonly [number, readonly number[]]>> = new Map([
+const MEDIA_TYPE_SIGNATURES: ReadonlyMap<
+  string,
+  ReadonlyArray<readonly [number, readonly number[]]>
+> = new Map([
   ["image/jpeg", [[0, [0xff, 0xd8, 0xff]]]],
   ["image/png", [[0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]]]],
-  ["image/webp", [[0, [0x52, 0x49, 0x46, 0x46]], [8, [0x57, 0x45, 0x42, 0x50]]]],
+  [
+    "image/webp",
+    [
+      [0, [0x52, 0x49, 0x46, 0x46]],
+      [8, [0x57, 0x45, 0x42, 0x50]],
+    ],
+  ],
 ]);
 
 /** مطابقة بداية المحتوى مع النوع المعلن — أقصر من البداية أو مخالفها:

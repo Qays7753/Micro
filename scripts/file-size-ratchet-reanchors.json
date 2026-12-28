@@ -23760,6 +23760,177 @@
         "trigger": "أمر المالك: إن فشل حارس بسبب ملف حذفته في M-24 احذف السطر المتقادم فقط",
         "ocRef": "DOC-057"
       }
+    },
+    {
+      "id": "H3-DIAG-DOOR",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/application/diagnostics/index.ts",
+      "from": {
+        "nbLoc": 13,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 18,
+        "band": "NORMAL"
+      },
+      "reason": "ح3: الباب يصدّر وحدة إرسال أعطال الشاشات الجديدة (installCrashReportListeners وreportClientCrash والنوع) لأن مستهلكيه من الواجهة (ErrorBoundary وmain.tsx) يستوردانه من الباب (STR-615) — توسيع السطح تعديل مقصود موثق بنفس الـPR.",
+      "authorization": {
+        "ownerReview": "أمر المالك pre-trial-hardening (28/12/2026) — هذا الإدخال جزء من diff الـPR الواحد على fix/pre-trial-hardening",
+        "trigger": "أمر pre-trial-hardening: البند المذكور في السبب نُفِّذ بأمر مالك مؤرخ ويتطلب التغيير نفسه",
+        "ocRef": "DOC-059"
+      }
+    },
+    {
+      "id": "H3-ROUTE-TEMPLATE",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+      "from": {
+        "nbLoc": 85,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 103,
+        "band": "NORMAL"
+      },
+      "reason": "ح3: أُضيف errors لقسم admin في جدول قوالب المسارات (صفحة «الأعطال» تدخل التشخيص بقالبها المعروف لا /unknown) مع التعليق المؤرخ بنمط الملف.",
+      "authorization": {
+        "ownerReview": "أمر المالك pre-trial-hardening (28/12/2026) — هذا الإدخال جزء من diff الـPR الواحد على fix/pre-trial-hardening",
+        "trigger": "أمر pre-trial-hardening: البند المذكور في السبب نُفِّذ بأمر مالك مؤرخ ويتطلب التغيير نفسه",
+        "ocRef": "DOC-059"
+      }
+    },
+    {
+      "id": "H3-ERROR-BOUNDARY",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/components/ErrorBoundary.tsx",
+      "from": {
+        "nbLoc": 80,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 92,
+        "band": "NORMAL"
+      },
+      "reason": "ح3: componentDidCatch يبلّغ الإدارة بالعطل بعد التسجيل المحلي (نداء صامت واحد بتعليقين) — عقد المسجّل المحلي نفسه لم يمس.",
+      "authorization": {
+        "ownerReview": "أمر المالك pre-trial-hardening (28/12/2026) — هذا الإدخال جزء من diff الـPR الواحد على fix/pre-trial-hardening",
+        "trigger": "أمر pre-trial-hardening: البند المذكور في السبب نُفِّذ بأمر مالك مؤرخ ويتطلب التغيير نفسه",
+        "ocRef": "DOC-059"
+      }
+    },
+    {
+      "id": "H3-MAIN-BOOT",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/main.tsx",
+      "from": {
+        "nbLoc": 6,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 14,
+        "band": "NORMAL"
+      },
+      "reason": "ح3: تثبيت مستمعي الإقلاع (error وunhandledrejection) عبر باب التشخيص — استيراد ونداء واحد بتعليقهما.",
+      "authorization": {
+        "ownerReview": "أمر المالك pre-trial-hardening (28/12/2026) — هذا الإدخال جزء من diff الـPR الواحد على fix/pre-trial-hardening",
+        "trigger": "أمر pre-trial-hardening: البند المذكور في السبب نُفِّذ بأمر مالك مؤرخ ويتطلب التغيير نفسه",
+        "ocRef": "DOC-059"
+      }
+    },
+    {
+      "id": "H3-ADMIN-CSS",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/styles/admin.css",
+      "from": {
+        "nbLoc": 542,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 773,
+        "band": "WATCH"
+      },
+      "reason": "ح3: كتلة أنماط قائمة «الأعطال» (admin-crash-list/row وأعمدتها الخمسة) على نمط صفوف السجل نفسه بتوكنات التصميم القائمة — بلا أي شكل جديد.",
+      "authorization": {
+        "ownerReview": "أمر المالك pre-trial-hardening (28/12/2026) — هذا الإدخال جزء من diff الـPR الواحد على fix/pre-trial-hardening",
+        "trigger": "أمر pre-trial-hardening: البند المذكور في السبب نُفِّذ بأمر مالك مؤرخ ويتطلب التغيير نفسه",
+        "ocRef": "DOC-059"
+      }
+    },
+    {
+      "id": "H3-ADMIN-SEARCH",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/worker/api/adminSearch.ts",
+      "from": {
+        "nbLoc": 550,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 611,
+        "band": "WATCH"
+      },
+      "reason": "ح1: حارس مجال عمود booking_no (ثابت BOOKING_NO_MAX وفحص الأرقام الصافية قبل الاستعلام) بتعليقه — المرجع غير الصحيح يُردّ 404 فلا يصل NaN إلى القاعدة.",
+      "authorization": {
+        "ownerReview": "أمر المالك pre-trial-hardening (28/12/2026) — هذا الإدخال جزء من diff الـPR الواحد على fix/pre-trial-hardening",
+        "trigger": "أمر pre-trial-hardening: البند المذكور في السبب نُفِّذ بأمر مالك مؤرخ ويتطلب التغيير نفسه",
+        "ocRef": "DOC-059"
+      }
+    },
+    {
+      "id": "H3-ROUTES",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 532,
+        "band": "WATCH"
+      },
+      "reason": "ح3: تسجيل مسارَي الأعطال (POST /api/client/crash-report وGET /api/admin/errors) بتعليقهما.",
+      "authorization": {
+        "ownerReview": "أمر المالك pre-trial-hardening (28/12/2026) — هذا الإدخال جزء من diff الـPR الواحد على fix/pre-trial-hardening",
+        "trigger": "أمر pre-trial-hardening: البند المذكور في السبب نُفِّذ بأمر مالك مؤرخ ويتطلب التغيير نفسه",
+        "ocRef": "DOC-059"
+      }
+    },
+    {
+      "id": "H3-DOOR-BASELINE",
+      "date": "2026-12-29",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 825,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ح3: تسجيل أسطح الأبواب الست الجديدة (قيم/أنواع الأعطال في بابي diagnostics وadmin) بتوسيع موثق — ملف قياس بياناته تتبع إسناد التوثيق؛ الشريط SPLIT_CANDIDATE بقاءً إداريًا لا تعليمًا للفصل (الملف بيانات لا كودًا يُفصل).",
+      "authorization": {
+        "ownerReview": "أمر المالك pre-trial-hardening (28/12/2026) — جزء من diff الـPR الواحد على fix/pre-trial-hardening",
+        "trigger": "أمر pre-trial-hardening: تسجيل أبواب وأدوات الحارس نفسها وثقافة النمو بمرجع مرجعة المالك في نفس الـPR (بروتوكول الحارس)",
+        "ocRef": "DOC-059"
+      }
+    },
+    {
+      "id": "H3-READWRITE-GUARD",
+      "date": "2026-12-29",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "reason": "ح3: تسجيل ملفي جسم القراءة الجديدين (admin/adminErrorsService.ts وdiagnostics/crashReporter.ts) في READ_LIKE_CORPUS_BASELINE بتعليقهما المؤرخ — نمو الحارس نفسه بموجب بروتوكوله.",
+      "authorization": {
+        "ownerReview": "أمر المالك pre-trial-hardening (28/12/2026) — جزء من diff الـPR الواحد على fix/pre-trial-hardening",
+        "trigger": "أمر pre-trial-hardening: تسجيل أبواب وأدوات الحارس نفسها وثقافة النمو بمرجع مرجعة المالك في نفس الـPR (بروتوكول الحارس)",
+        "ocRef": "DOC-059"
+      }
     }
   ]
 }

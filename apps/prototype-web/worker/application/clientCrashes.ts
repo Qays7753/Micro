@@ -56,11 +56,7 @@ function dayStart(now: number): number {
 
 /** هل الخطأ هو «الجدول غير موجود» (42P01)؟ — الكود يعمل بدونه. */
 function isMissingTable(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: unknown }).code === "42P01"
-  );
+  return typeof error === "object" && error !== null && (error as { code?: unknown }).code === "42P01";
 }
 
 /** صورة العطل المقبولة — لا شيء غيرها يُخزَّن (لا رسالة ولا أثر ولا هوية). */

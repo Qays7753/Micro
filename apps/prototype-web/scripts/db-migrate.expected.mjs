@@ -44,8 +44,7 @@ export const B_COLUMNS = {
   ask_daily_usage: "identity_id neurons_used question_count window_start",
   balance_line: "counterparty_name direction due_on id kind origin_on origin_operation_id project_id sale_id",
   box: "created_at created_on id kind opening_status project_id status",
-  client_crash_report:
-    "app_version code error_type first_seen_at last_seen_at location occurrences screen",
+  client_crash_report: "app_version code error_type first_seen_at last_seen_at location occurrences screen",
   delivery_admin_case:
     "booking_id counted_on created_at id kind note opened_at reason reporter_identity_id reporter_side resolution_note resolved_at resolved_by_identity_id",
   delivery_booking:

@@ -77,7 +77,10 @@ async function readCrashPayload(request: Request): Promise<{
   }
   const record = body as Record<string, unknown>;
   const keys = Object.keys(record);
-  if (keys.length !== 5 || !["code", "errorType", "screen", "appVersion", "location"].every(k => k in record)) {
+  if (
+    keys.length !== 5 ||
+    !["code", "errorType", "screen", "appVersion", "location"].every(k => k in record)
+  ) {
     rejectField("body");
   }
   for (const key of keys) {
@@ -111,7 +114,10 @@ export async function reportClientCrash(ctx: RouteContext): Promise<Response> {
 }
 
 /** GET /api/admin/errors — الإدارة وحدها؛ أحدث أولاً. */
-export async function adminListClientCrashReports(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
+export async function adminListClientCrashReports(
+  ctx: RouteContext,
+  auth: AuthenticatedContext,
+): Promise<Response> {
   requireAdmin(auth);
   const rows = await listClientCrashes(ctx.env.DB);
   return jsonResponse({ rows, computedAt: nowMs() });

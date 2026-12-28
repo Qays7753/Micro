@@ -1,10 +1,13 @@
 /** Micro design reminder: recovery states are calm, Arabic, and explicit about the next action. */
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Component, type ReactNode } from "react";
-import { localDiagnostics, routeTemplateFor } from "@/application/diagnostics";
-/* ح3 (أمر pre-trial-hardening — 28/12/2026): إبلاغ الإدارة بالعطل بعد
- * التسجيل المحلي — وحدة إرسال منفصلة لا تمس عقد المسجّل المحلي. */
-import { reportClientCrash } from "@/application/diagnostics/crashReporter";
+import {
+  /* ح3 (أمر pre-trial-hardening — 28/12/2026): إبلاغ الإدارة بالعطل بعد
+   * التسجيل المحلي — وحدة إرسال منفصلة لا تمس عقد المسجّل المحلي. */
+  localDiagnostics,
+  reportClientCrash,
+  routeTemplateFor,
+} from "@/application/diagnostics";
 
 import { Button } from "@/components/primitives";
 interface Props {

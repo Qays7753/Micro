@@ -30,12 +30,16 @@ beforeEach(() => {
   fetchCalls = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init: RequestInit) => new Response(JSON.stringify({ ok: true }), { status: 200 })),
+    vi.fn(
+      async (url: string, init: RequestInit) => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    ),
   );
-  (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (url: string, init: RequestInit) => {
-    fetchCalls.push({ url, init });
-    return new Response(JSON.stringify({ ok: true }), { status: 200 });
-  });
+  (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+    async (url: string, init: RequestInit) => {
+      fetchCalls.push({ url, init });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    },
+  );
 });
 
 afterEach(() => {
@@ -44,7 +48,10 @@ afterEach(() => {
 });
 
 /** صنع خطأ بأثر مُحكم — القلب النصي للأثر كله، والنوع من الباني. */
-function errorWithStack(stack: string, error: Error = new TypeError("خطأ حساس: أحمد دفع 25 ديناراً من حسابه")): Error {
+function errorWithStack(
+  stack: string,
+  error: Error = new TypeError("خطأ حساس: أحمد دفع 25 ديناراً من حسابه"),
+): Error {
   error.stack = stack;
   return error;
 }
@@ -85,7 +92,10 @@ describe("ح3: وحدة إرسال أعطال الشاشات (crashReporter)", (
     expect(fetchCalls.length).toBe(1);
     /* 12 عطلاً مختلفة: الأول (أعلاه) + 9 منها = 10 تُرسل؛ والباقي لا. */
     for (let index = 0; index < 12; index += 1) {
-      reportClientCrash("uncaught_error", errorWithStack(`TypeError: ${index}\n    at http://localhost:3000/assets/F${index}.js:1:1`));
+      reportClientCrash(
+        "uncaught_error",
+        errorWithStack(`TypeError: ${index}\n    at http://localhost:3000/assets/F${index}.js:1:1`),
+      );
     }
     expect(fetchCalls.length).toBe(10);
   });
@@ -93,7 +103,10 @@ describe("ح3: وحدة إرسال أعطال الشاشات (crashReporter)", (
   it("لا إرسال في بيئة الاختبار والتطوير (هوية البناء المحلية)", async () => {
     identityState.identity = "micro-local-dev";
     const { reportClientCrash } = await freshModule();
-    reportClientCrash("render_crash", errorWithStack("TypeError: x\n    at http://localhost:3000/assets/A.js:1:1"));
+    reportClientCrash(
+      "render_crash",
+      errorWithStack("TypeError: x\n    at http://localhost:3000/assets/A.js:1:1"),
+    );
     expect(fetchCalls.length).toBe(0);
   });
 
@@ -101,7 +114,9 @@ describe("ح3: وحدة إرسال أعطال الشاشات (crashReporter)", (
     const { reportClientCrash } = await freshModule();
     reportClientCrash(
       "uncaught_error",
-      errorWithStack(`TypeError: x\n    at chrome-extension://abcdef/content.js:1:1\n    at http://localhost:3000/assets/App.js:2:2`),
+      errorWithStack(
+        `TypeError: x\n    at chrome-extension://abcdef/content.js:1:1\n    at http://localhost:3000/assets/App.js:2:2`,
+      ),
     );
     expect(fetchCalls.length).toBe(0);
   });
@@ -128,7 +143,12 @@ describe("ح3: وحدة إرسال أعطال الشاشات (crashReporter)", (
       throw new TypeError("network down");
     });
     const { reportClientCrash } = await freshModule();
-    expect(() => reportClientCrash("render_crash", errorWithStack("TypeError: x\n    at http://localhost:3000/assets/A.js:1:1"))).not.toThrow();
+    expect(() =>
+      reportClientCrash(
+        "render_crash",
+        errorWithStack("TypeError: x\n    at http://localhost:3000/assets/A.js:1:1"),
+      ),
+    ).not.toThrow();
     await Promise.resolve();
     await Promise.resolve();
   });
@@ -136,7 +156,11 @@ describe("ح3: وحدة إرسال أعطال الشاشات (crashReporter)", (
   it("مستمعا الإقلاع: error غير معلَن، ومورد السكربت فشل شظية، والوعد المرفوض نوعه", async () => {
     const { installCrashReportListeners } = await freshModule();
     installCrashReportListeners();
-    window.dispatchEvent(new ErrorEvent("error", { error: errorWithStack("TypeError: x\n    at http://localhost:3000/assets/B.js:5:6") }));
+    window.dispatchEvent(
+      new ErrorEvent("error", {
+        error: errorWithStack("TypeError: x\n    at http://localhost:3000/assets/B.js:5:6"),
+      }),
+    );
     /* خطأ تحميل مورد: target عنصر السكربت نفسه (المورد الفاشل). */
     const script = document.createElement("script");
     script.src = "/assets/chunk-missing.js";
@@ -149,7 +173,10 @@ describe("ح3: وحدة إرسال أعطال الشاشات (crashReporter)", (
     Object.defineProperty(imgError, "target", { value: img });
     const rejection = new Event("unhandledrejection");
     Object.defineProperty(rejection, "reason", {
-      value: errorWithStack("RangeError: y\n    at http://localhost:3000/assets/C.js:7:8", new RangeError("y")),
+      value: errorWithStack(
+        "RangeError: y\n    at http://localhost:3000/assets/C.js:7:8",
+        new RangeError("y"),
+      ),
     });
     window.dispatchEvent(rejection);
     window.dispatchEvent(imgError);
@@ -157,14 +184,19 @@ describe("ح3: وحدة إرسال أعطال الشاشات (crashReporter)", (
     expect(fetchCalls.length).toBe(3);
     const codes = fetchCalls.map(call => (JSON.parse(String(call.init.body)) as Record<string, string>).code);
     expect(codes).toEqual(["uncaught_error", "chunk_load_failed", "unhandled_rejection"]);
-    const types = fetchCalls.map(call => (JSON.parse(String(call.init.body)) as Record<string, string>).errorType);
+    const types = fetchCalls.map(
+      call => (JSON.parse(String(call.init.body)) as Record<string, string>).errorType,
+    );
     expect(types).toEqual(["TypeError", "other", "RangeError"]);
   });
 
   it("الشاشة قالب المسار بلا معرفات ولا استعلام — من routeTemplateFor", async () => {
     const { reportClientCrash } = await freshModule();
     window.history.replaceState(null, "", "/orders/17?returnTo=%2Forders");
-    reportClientCrash("render_crash", errorWithStack("TypeError: x\n    at http://localhost:3000/assets/A.js:1:1"));
+    reportClientCrash(
+      "render_crash",
+      errorWithStack("TypeError: x\n    at http://localhost:3000/assets/A.js:1:1"),
+    );
     await Promise.resolve();
     const body = JSON.parse(String(fetchCalls[0]!.init.body)) as Record<string, string>;
     expect(body.screen).toBe("/orders/:id");

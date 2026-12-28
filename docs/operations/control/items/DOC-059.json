@@ -2,7 +2,7 @@
   "id": "DOC-059",
   "title": "أمر المالك 28/12/2026 (pre-trial-hardening): ح1 مرجع حجز غير صحيح 500→404، وح2 فحص بدايات ملفات الصور في storeMedia، وح3 إرسال أعطال الشاشات (ترحيل 0054) — 3 بنود وPR واحد بلا دمج",
   "type": "FEATURE",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "priority": "P1",
   "stage": "pre-trial-hardening-20261228",
   "classification": "BUILD_AFTER_EVIDENCE",
@@ -81,8 +81,14 @@
       "changed_at": "2026-12-29",
       "actor": "zai-agent",
       "reason": "بدء البنود بترتيبها المكتوب: ح1 ثم ح2 ثم ح3 ثم الإغلاق."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "أمر pre-trial-hardening منجز كاملاً (البنود الثلاثة + الترحيل 0054 + التقرير + كل فحوص ما قبل الـPR خضراء) — الـPR الواحد إلى main مفتوح من الفرع بلا دمج."
     }
   ],
   "migration_baseline": false,
-  "next_action": "تنفيذ ح1 (adminBookingView): اختبار يفشل قبل التغيير ثم الإصلاح ثم typecheck ثم commit وpush."
+  "next_action": "مراجعة المالك للـPR الواحد إلى main ثم الدمج بيده وحده بعد CI الأخضر وتطبيق الترحيل 0054 يدوياً قبل الدمج."
 }

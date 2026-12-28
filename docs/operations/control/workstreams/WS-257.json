@@ -1,7 +1,7 @@
 {
   "id": "WS-257",
   "title": "أمر المالك 28/12/2026 — تحسينات قبل التجربة (3 بنود + ترحيل 0054) على fix/pre-trial-hardening",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-059"
   ],
@@ -31,7 +31,7 @@
   "pr": null,
   "started_at": "2026-12-29",
   "updated_at": "2026-12-29",
-  "next_action": "تنفيذ ح1 (adminBookingView) ثم ح2 (storeMedia) ثم ح3 (أعطال الشاشات + ترحيل 0054) ثم الإغلاق وفتح PR واحد ومتابعة CI.",
+  "next_action": "مراجعة المالك للـPR الواحد إلى main ثم الدمج بيده وحده بعد CI الأخضر على آخر commit وتطبيق الترحيل 0054 يدوياً قبل الدمج.",
   "notes": [
     "Claim يبدأ من main@738832eb (دمج PR #484). الفرع fix/pre-trial-hardening يحمل أمر المهمة عند fc0b1a96.",
     "بند المتابعة DOC-059/WS-257؛ الرقمان 058/256 محجوزان للفرع fix/live-trial-round1 المفتوح (PR #485) ولا يُستعملان هنا.",
@@ -56,6 +56,12 @@
       "changed_at": "2026-12-29",
       "actor": "zai-agent",
       "reason": "بدء تنفيذ البنود بترتيبها المكتوب في الأمر: ح1 ثم ح2 ثم ح3 ثم قسم الإغلاق."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "البنود الثلاثة والترحيل 0054 منجزة والتقرير ملتزم والفحوص كلها خضراء — الـPR الواحد إلى main مفتوح من الفرع."
     }
   ],
   "migration_baseline": false

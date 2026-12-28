@@ -80,86 +80,74 @@ describe("أمر ما قبل التجربة ح2: محتوى الملف يطاب�
     },
   );
 
-  it(
-    "PNG سليمة باسم image/jpeg مرفوضة — بداية الملف تخالف النوع المعلن",
-    { timeout: 60_000 },
-    async () => {
-      const user = await signInAs(worker, { sub: "sig-mismatch", email: "sig-mismatch@example.test" });
-      const mismatched = await uploadMedia(user.cookieHeader, "market_listing_media", pngBytes(), "image/jpeg");
-      expect(mismatched.status).toBe(400);
-      expect(((await mismatched.json()) as { error: { details?: { field?: string } } }).error.details?.field).toBe(
-        "content_type",
-      );
-      /* والاتجاه المعاكس: JPEG باسم image/png مرفوض كذلك. */
-      const reversed = await uploadMedia(user.cookieHeader, "market_listing_media", jpegBytes(), "image/png");
-      expect(reversed.status).toBe(400);
-    },
-  );
+  it("PNG سليمة باسم image/jpeg مرفوضة — بداية الملف تخالف النوع المعلن", { timeout: 60_000 }, async () => {
+    const user = await signInAs(worker, { sub: "sig-mismatch", email: "sig-mismatch@example.test" });
+    const mismatched = await uploadMedia(user.cookieHeader, "market_listing_media", pngBytes(), "image/jpeg");
+    expect(mismatched.status).toBe(400);
+    expect(
+      ((await mismatched.json()) as { error: { details?: { field?: string } } }).error.details?.field,
+    ).toBe("content_type");
+    /* والاتجاه المعاكس: JPEG باسم image/png مرفوض كذلك. */
+    const reversed = await uploadMedia(user.cookieHeader, "market_listing_media", jpegBytes(), "image/png");
+    expect(reversed.status).toBe(400);
+  });
 
-  it(
-    "ملف أقصر من بداية نوعه مرفوض بلا خطأ 500",
-    { timeout: 60_000 },
-    async () => {
-      const user = await signInAs(worker, { sub: "sig-short", email: "sig-short@example.test" });
-      /* أقصر من بداية JPEG (3 بايتات). */
-      const shortJpeg = await uploadMedia(
-        user.cookieHeader,
-        "market_listing_media",
-        new Uint8Array([0xff, 0xd8]),
-        "image/jpeg",
-      );
-      expect(shortJpeg.status).toBe(400);
-      /* أقصر من بداية PNG (8 بايتات). */
-      const shortPng = await uploadMedia(
-        user.cookieHeader,
-        "market_listing_media",
-        new Uint8Array([0x89, 0x50, 0x78, 0x47]),
-        "image/png",
-      );
-      expect(shortPng.status).toBe(400);
-      /* أقصر من رأس WebP (12 بايتاً): «RIFF» وحدها لا تكفي. */
-      const shortWebp = await uploadMedia(
-        user.cookieHeader,
-        "market_listing_media",
-        new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00]),
-        "image/webp",
-      );
-      expect(shortWebp.status).toBe(400);
-    },
-  );
+  it("ملف أقصر من بداية نوعه مرفوض بلا خطأ 500", { timeout: 60_000 }, async () => {
+    const user = await signInAs(worker, { sub: "sig-short", email: "sig-short@example.test" });
+    /* أقصر من بداية JPEG (3 بايتات). */
+    const shortJpeg = await uploadMedia(
+      user.cookieHeader,
+      "market_listing_media",
+      new Uint8Array([0xff, 0xd8]),
+      "image/jpeg",
+    );
+    expect(shortJpeg.status).toBe(400);
+    /* أقصر من بداية PNG (8 بايتات). */
+    const shortPng = await uploadMedia(
+      user.cookieHeader,
+      "market_listing_media",
+      new Uint8Array([0x89, 0x50, 0x78, 0x47]),
+      "image/png",
+    );
+    expect(shortPng.status).toBe(400);
+    /* أقصر من رأس WebP (12 بايتاً): «RIFF» وحدها لا تكفي. */
+    const shortWebp = await uploadMedia(
+      user.cookieHeader,
+      "market_listing_media",
+      new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00]),
+      "image/webp",
+    );
+    expect(shortWebp.status).toBe(400);
+  });
 
-  it(
-    "الأنواع الثلاثة الصحيحة تُقبل في السوق والتوصيل وصورة الحساب",
-    { timeout: 60_000 },
-    async () => {
-      const user = await signInAs(worker, { sub: "sig-valid", email: "sig-valid@example.test" });
-      /* السوق: JPEG وPNG وWebP بغرض إعلان السوق. */
-      for (const [contentType, bytes] of [
-        ["image/jpeg", jpegBytes()],
-        ["image/png", pngBytes()],
-        ["image/webp", webpBytes()],
-      ] as const) {
-        const uploaded = await uploadMedia(user.cookieHeader, "market_listing_media", bytes, contentType);
-        expect(uploaded.status, `نوع ${contentType} في السوق`).toBe(201);
-      }
-      /* التوصيل: دليل السائق بأصنافه الثلاثة. */
-      for (const [contentType, bytes] of [
-        ["image/jpeg", jpegBytes([1, 2, 3, 4])],
-        ["image/png", pngBytes([1, 2, 3, 4])],
-        ["image/webp", webpBytes([1, 2, 3, 4])],
-      ] as const) {
-        const uploaded = await uploadMedia(user.cookieHeader, "driver_evidence", bytes, contentType);
-        expect(uploaded.status, `نوع ${contentType} في التوصيل`).toBe(201);
-      }
-      /* صورة الحساب: صورة المشروع بأصنافه الثلاثة. */
-      for (const [contentType, bytes] of [
-        ["image/jpeg", jpegBytes([9, 9])],
-        ["image/png", pngBytes([9, 9])],
-        ["image/webp", webpBytes([9, 9])],
-      ] as const) {
-        const uploaded = await uploadMedia(user.cookieHeader, "project_photo", bytes, contentType);
-        expect(uploaded.status, `نوع ${contentType} في صورة الحساب`).toBe(201);
-      }
-    },
-  );
+  it("الأنواع الثلاثة الصحيحة تُقبل في السوق والتوصيل وصورة الحساب", { timeout: 60_000 }, async () => {
+    const user = await signInAs(worker, { sub: "sig-valid", email: "sig-valid@example.test" });
+    /* السوق: JPEG وPNG وWebP بغرض إعلان السوق. */
+    for (const [contentType, bytes] of [
+      ["image/jpeg", jpegBytes()],
+      ["image/png", pngBytes()],
+      ["image/webp", webpBytes()],
+    ] as const) {
+      const uploaded = await uploadMedia(user.cookieHeader, "market_listing_media", bytes, contentType);
+      expect(uploaded.status, `نوع ${contentType} في السوق`).toBe(201);
+    }
+    /* التوصيل: دليل السائق بأصنافه الثلاثة. */
+    for (const [contentType, bytes] of [
+      ["image/jpeg", jpegBytes([1, 2, 3, 4])],
+      ["image/png", pngBytes([1, 2, 3, 4])],
+      ["image/webp", webpBytes([1, 2, 3, 4])],
+    ] as const) {
+      const uploaded = await uploadMedia(user.cookieHeader, "driver_evidence", bytes, contentType);
+      expect(uploaded.status, `نوع ${contentType} في التوصيل`).toBe(201);
+    }
+    /* صورة الحساب: صورة المشروع بأصنافه الثلاثة. */
+    for (const [contentType, bytes] of [
+      ["image/jpeg", jpegBytes([9, 9])],
+      ["image/png", pngBytes([9, 9])],
+      ["image/webp", webpBytes([9, 9])],
+    ] as const) {
+      const uploaded = await uploadMedia(user.cookieHeader, "project_photo", bytes, contentType);
+      expect(uploaded.status, `نوع ${contentType} في صورة الحساب`).toBe(201);
+    }
+  });
 });

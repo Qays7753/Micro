@@ -131,7 +131,10 @@ export default function AdminErrorsPage() {
       {phase === "ready" && rows.length > 0 ? (
         <div className="admin-crash-list" data-testid="admin-crash-list">
           {rows.map((row, index) => (
-            <CrashRow key={`${row.code}-${row.errorType}-${row.screen}-${row.appVersion}-${row.location}-${index}`} row={row} />
+            <CrashRow
+              key={`${row.code}-${row.errorType}-${row.screen}-${row.appVersion}-${row.location}-${index}`}
+              row={row}
+            />
           ))}
         </div>
       ) : null}
