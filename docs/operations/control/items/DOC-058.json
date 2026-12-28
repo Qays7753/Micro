@@ -2,7 +2,7 @@
   "id": "DOC-058",
   "title": "أمر المالك 28/12/2026 (live-trial-round1): إصلاحات التجربة الحية الدفعة الأولى (8 بنود + الجزء الثاني) على fix/live-trial-round1 — PR واحد بلا دمج",
   "type": "FEATURE",
-  "status": "IN_REVIEW",
+  "status": "IN_PROGRESS",
   "priority": "P1",
   "stage": "live-trial-round1-20261228",
   "classification": "BUILD_AFTER_EVIDENCE",
@@ -14,8 +14,7 @@
     "report": "docs/system/orders/live-trial-round1-2026-12-28.md",
     "discovered_at_sha": "08d2afae",
     "evidence": [
-      "docs/system/orders/live-trial-round1-2026-12-28.md",
-      "docs/system/reports/live-trial-2026-12-28.md (على فرع docs/live-trial — للقراءة فقط)"
+      "docs/system/orders/live-trial-round1-2026-12-28.md"
     ]
   },
   "acceptance": [
@@ -66,10 +65,16 @@
   ],
   "status_history": [
     {
-      "status": "IN_REVIEW",
+      "status": "CLAIMED",
+      "changed_at": "2026-12-28",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 28/12/2026 (إصلاحات التجربة الحية الدفعة الأولى): حُجز نطاق البنود الثمانية والجزء الثاني على fix/live-trial-round1 من 08d2afae مع بند المتابعة هذا ومطالبة WS-256."
+    },
+    {
+      "status": "IN_PROGRESS",
       "changed_at": "2026-12-29",
       "actor": "zai-agent",
-      "reason": "بدء تنفيذ البنود الثمانية على fix/live-trial-round1 — فُتح البند IN_REVIEW لأمر المالك المباشر مع مطالبة WS-256؛ يغلق بالتقرير والـPR الواحد وCI أخضر."
+      "reason": "بدء تنفيذ البنود بترتيبها المكتوب ت3←ت6←ت5←ت2←ت4←ت1←م1←م2 ثم الجزء الثاني من تقرير التجربة الحية."
     }
   ],
   "migration_baseline": false,
