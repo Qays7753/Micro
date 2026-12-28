@@ -259,22 +259,29 @@ export function useMarketEditorState(listingId: string | null) {
    * تدمج القيم المعطاة للحقول الفارغة وحدها — الفحص داخل setInput على
    * القيمة الحالية فلا يكتب فوق ما كتبه المستخدم أو فوق مسودة، ولا تغيّر
    * dirty (نمط قالب آخر إعلان نفسه) فالخروج بعد التعبئة وحدها لا يسأل
-   * عن الحفظ. */
+   * عن الحفظ. إصلاح مراجعة الكود 4 (الوكيل الثاني 27/12/2026): المنطقة
+   * تُعبّأ فقط إن كانت المدينة النهائية (الحالية إن وُجدت وإلا مدينة
+   * الحساب) هي مدينة الحساب نفسها — منطقة الحساب لا تتبع مدينة أخرى
+   * اختارها المورد قبل وصول الرد. */
   const fillFromAccount = useCallback(
     (values: { contactPhone?: string; cityId?: number; areaId?: number }) => {
-      setInput(current => ({
-        ...current,
-        ...(values.contactPhone !== undefined && (current.contactPhone ?? "") === ""
-          ? { contactPhone: values.contactPhone }
-          : {}),
-        /* (?? null) — القيمة الابتدائية undefined والفراغ المحفوظ null كلاهما فارغ. */
-        ...(values.cityId !== undefined && (current.cityId ?? null) === null
-          ? { cityId: values.cityId }
-          : {}),
-        ...(values.areaId !== undefined && (current.areaId ?? null) === null
-          ? { areaId: values.areaId }
-          : {}),
-      }));
+      setInput(current => {
+        const finalCityId = current.cityId ?? values.cityId ?? null;
+        const areaFitsAccountCity = values.cityId !== undefined && finalCityId === values.cityId;
+        return {
+          ...current,
+          ...(values.contactPhone !== undefined && (current.contactPhone ?? "") === ""
+            ? { contactPhone: values.contactPhone }
+            : {}),
+          /* (?? null) — القيمة الابتدائية undefined والفراغ المحفوظ null كلاهما فارغ. */
+          ...(values.cityId !== undefined && (current.cityId ?? null) === null
+            ? { cityId: values.cityId }
+            : {}),
+          ...(values.areaId !== undefined && (current.areaId ?? null) === null && areaFitsAccountCity
+            ? { areaId: values.areaId }
+            : {}),
+        };
+      });
     },
     [],
   );

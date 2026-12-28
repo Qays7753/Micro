@@ -982,4 +982,58 @@ describe("تعبئة السوق من بيانات الحساب (تكملة M-12 
     expect(screen.queryByTestId("market-exit-sheet")).toBeNull();
     expect(postCalls("/api/market/v2/vendor/listings")).toBe(0);
   });
+
+  it("إصلاح مراجعة الكود 4: مدينة أخرى قبل وصول الرد — المنطقة تبقى فارغة لا منطقة الحساب", async () => {
+    /* قالب آخر إعلان يبذر مدينة (الزرقاء) بلا منطقة — المنطقة الإلزامية
+     * لم تُختار بعد، والمدينة النهائية حين يصل رد الحساب (عمان) ليست
+     * مدينة الحساب فلا تُحقن منطقة الحساب تحتها. */
+    let releaseSetup!: (response: Response) => void;
+    const gate = new Promise<Response>(resolve => {
+      releaseSetup = resolve;
+    });
+    await reachContactStep(
+      editorRoutes({
+        profile: profilePayload({
+          lastListingTemplate: {
+            cityId: 2,
+            areaId: null,
+            deliveryMode: "deliver",
+            deliverCityIds: [2],
+            servesCityIds: [],
+            paymentMethods: ["cash"],
+            contactPhone: null,
+            whatsappMode: "none",
+            whatsappPhone: null,
+            preferredChannel: null,
+            contactHours: null,
+          },
+        }),
+        setupResponse: () => gate,
+        setup: setupPayload({ ownerPhone: "0790000000", cityName: "عمان", areaName: "خلدا" }),
+      }),
+    );
+    releaseSetup(
+      new Response(
+        JSON.stringify({
+          setup: setupPayload({ ownerPhone: "0790000000", cityName: "عمان", areaName: "خلدا" }),
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+    /* التعبئة نفسها عملت — الرقم (بلا مدينة مستخدمة) امتلأ من الحساب
+     * (المجموعة المطوية تعرض قيمته). */
+    await waitFor(
+      () => {
+        expect(screen.getByText("0790000000")).toBeTruthy();
+      },
+      { timeout: 3000 },
+    );
+    /* مجموعة المكان (مطوية بقالب آخر إعلان) — افتحها واقرأ الحقل: المدينة
+     * المختارة (الزرقاء من القالب) باقية، والمنطقة لم تُحقن — الحقل يظهر
+     * اسم المدينة وحده بلا «خلدا» التي لا تتبعها. */
+    fireEvent.click(screen.getAllByText("عدّل")[0]);
+    await waitFor(() => expect(screen.getByTestId("market-editor-city")).toBeTruthy());
+    expect(screen.getByTestId("market-editor-city").textContent).toContain("الزرقاء");
+    expect(screen.getByTestId("market-editor-city").textContent).not.toContain("خلدا");
+  });
 });
