@@ -572,7 +572,7 @@ function suggestSellingPriceCommissioned(
     case "margin": {
       assertPercentCenti(aim.marginPercentCenti, "هامش الربح من السعر");
       if (aim.marginPercentCenti + commissionPercentCenti >= 10000) {
-        throw new Error("لا يمكن حساب سعر بهامش وعملة يبلغان معاً 100% أو أكثر — راجع النسب.");
+        throw new Error("لا يمكن حساب سعر بهامش وعمولة يبلغان معاً 100% أو أكثر — راجع النسب.");
       }
       const denominator = 10000 - aim.marginPercentCenti - commissionPercentCenti;
       const suggested = ceilRatio(unitCostMinor * 10000, denominator);
