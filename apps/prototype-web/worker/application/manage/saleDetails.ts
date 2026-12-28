@@ -56,6 +56,9 @@ export interface SaleOperationRow {
 export interface SaleDetailsResponse {
   sale: {
     id: string;
+    /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير
+     *  (null للقديم بلا رقم — لا يظهر في الشاشة). */
+    orderNo: number | null;
     status: string;
     customerName: string | null;
     /** ق2 (27/12/2026): العنوان الحر كما خُزن والجاهز للعرض من الخادم
@@ -145,8 +148,9 @@ export async function readSaleDetails(
   }
 
   const saleRow = (await sql`
-    SELECT customer_name, note, hidden_from_tracker, created_at, updated_at FROM sale
+    SELECT order_no, customer_name, note, hidden_from_tracker, created_at, updated_at FROM sale
     WHERE id = ${saleId} AND project_id = ${projectId}`) as Array<{
+    order_no: number | null;
     customer_name: string | null;
     note: string | null;
     hidden_from_tracker: boolean;
@@ -336,6 +340,11 @@ export async function readSaleDetails(
   return {
     sale: {
       id: saleFigure.id,
+      /* نق12: الرقم من صف الطلب مباشرة (لقطة الأشكال لا تحمله). */
+      orderNo:
+        saleRow[0]?.order_no === null || saleRow[0]?.order_no === undefined
+          ? null
+          : Number(saleRow[0].order_no),
       status: saleFigure.status,
       customerName: saleFigure.customerName,
       title: saleFigure.title,

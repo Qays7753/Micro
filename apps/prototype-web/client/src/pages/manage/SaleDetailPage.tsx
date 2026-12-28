@@ -240,6 +240,11 @@ export default function SaleDetailPage() {
           <span className="micro-manage-chip">{saleStatusText(status)}</span>
         </h1>
         <p className="micro-manage-head__subtitle">{sale.customerName ?? t("l.no_name")}</p>
+        {/* نق12 (أمر المالك 28/12/2026 — manage-batch-a): الرقم القصير نصاً
+         *  تحت الاسم — ولا يظهر إن كان فارغاً (طلب قديم بلا رقم). */}
+        {sale.orderNo !== null ? (
+          <p className="micro-manage-head__subtitle">{fill("l.order_no", { N: String(sale.orderNo) })}</p>
+        ) : null}
         <button
           type="button"
           className="micro-manage-icon-button"

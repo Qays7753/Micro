@@ -192,6 +192,8 @@ export interface ManageFiguresResponse {
   }>;
   salesList: Array<{
     id: string;
+    /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير. */
+    orderNo: number | null;
     status: string;
     customerName: string | null;
     title: string | null;
@@ -462,6 +464,9 @@ export interface ExpenseOccurrenceSuggestion {
 export interface SaleDetailsResponse {
   sale: {
     id: string;
+    /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير
+     *  (null للقديم بلا رقم — لا يظهر). */
+    orderNo: number | null;
     status: string;
     customerName: string | null;
     /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم والقيمة المخزنة للتحرير. */

@@ -585,6 +585,7 @@ describe("M5.8 — P-68 دفعة مقدمة", () => {
     detailsApi.mockResolvedValue({
       sale: {
         id: "sale-8",
+        orderNo: null,
         status: "scheduled",
         customerName: "سامي",
         registeredOn: "2026-11-28",
@@ -728,6 +729,7 @@ describe("#10 (المرحلة 2-أ) — الصندوق بالتعديل من inp
     detailsApi.mockResolvedValue({
       sale: {
         id: "sale-8",
+        orderNo: null,
         status: "scheduled",
         customerName: "سامي",
         registeredOn: "2026-11-28",
@@ -973,6 +975,7 @@ describe("#12 (المرحلة 2-ج) — تعديل دفعة على طلب مسل
     detailsApi.mockResolvedValue({
       sale: {
         id: "sale-8",
+        orderNo: null,
         status: "completed",
         customerName: "سامي",
         registeredOn: "2026-11-28",
@@ -1365,6 +1368,7 @@ describe("M-29 (المرحلة 2-ج — القرار 12) — تاريخ قبل �
       salesList: [
         {
           id: "sale-1",
+          orderNo: null,
           status: "delivered_unpaid",
           customerName: "سامي",
           title: null,

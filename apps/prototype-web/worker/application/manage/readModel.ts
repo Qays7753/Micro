@@ -166,6 +166,9 @@ interface LineRow {
 
 interface SaleRow {
   id: string;
+  /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير —
+   *  NULL للطلبات القديمة بلا رقم (القراءة لا تنهار إن وجده فارغاً). */
+  order_no: number | null;
   customer_name: string | null;
   /** ق2 (27/12/2026): العنوان الحر الاختياري — NULL بلا عنوان (العرض
    * المركّب «الكمية × أول منتج» يُحسب عند القراءة، لا يُخزن). */
@@ -290,7 +293,7 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
     LEFT JOIN sale s ON s.id = l.sale_id AND s.project_id = l.project_id
     WHERE l.project_id = ${projectId}`) as unknown as LineRow[];
   const sales = (await sql`
-    SELECT id, customer_name, title, registered_on::text AS registered_on,
+    SELECT id, order_no, customer_name, title, registered_on::text AS registered_on,
            planned_delivery_on::text AS planned_delivery_on, final_price_minor,
            cancelled_on::text AS cancelled_on, tracked, hidden_from_tracker
     FROM sale WHERE project_id = ${projectId}`) as unknown as SaleRow[];
@@ -510,6 +513,8 @@ export interface ManageFiguresResponse {
   }>;
   salesList: Array<{
     id: string;
+    /** نق12: رقم الطلب القصير (null للقديم بلا رقم). */
+    orderNo: number | null;
     status: string;
     customerName: string | null;
     /** ق2: العنوان الحر كما خُزن (للتحرير) والجاهز للعرض (الحقل الوحيد
@@ -824,6 +829,7 @@ function salesListRows(
         : { paidFils: netSaleRevenue - remainderOutstanding, ofFils: netSaleRevenue };
     return {
       id: sale.id,
+      orderNo: sale.order_no === null ? null : Number(sale.order_no),
       status,
       customerName: sale.customer_name,
       title: sale.title,

@@ -80,6 +80,7 @@ export const MANAGE_STRING_KEYS = [
   "st.completed",
   "st.cancelled",
   "l.paid_of",
+  "l.order_no",
   "l.expected_profit",
   "l.edited",
   "l.cancelled_op",

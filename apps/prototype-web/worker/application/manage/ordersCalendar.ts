@@ -38,6 +38,8 @@ export type OrdersCalendarSaleStatus =
 /** صف الطلب في قائمة اليوم (ج2): حقول العرض وحدها — لا أرقام مالية. */
 export interface OrdersCalendarOrder {
   id: string;
+  /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير. */
+  orderNo: number | null;
   customerName: string | null;
   /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم (حقل واحد). */
   title: string | null;
@@ -127,6 +129,7 @@ export async function readOrdersCalendar(
     const orders = byDay.get(day) ?? [];
     orders.push({
       id: row.id,
+      orderNo: row.orderNo,
       customerName: row.customerName,
       title: row.title,
       titleText: row.titleText,

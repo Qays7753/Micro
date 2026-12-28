@@ -301,11 +301,32 @@ export async function importManageProject(
                        ${row.name as string}, ${row.cost_minor as number | string}, ${row.position as number})`;
         counts.product_component = (counts.product_component ?? 0) + 1;
       }
+      /* نق12 (أمر المالك 28/12/2026 — manage-batch-a): الأرقام الموجودة
+       *  تُحفظ كما هي؛ وملف قديم بلا أرقام يُرقّم بالقاعدة نفسها (بعد
+       *  created_at ثم id من 1001) ولا يُرفض. */
+      const importedSales = [...data.sales].sort(
+        (a, b) =>
+          String(a.created_at).localeCompare(String(b.created_at)) ||
+          String(a.id).localeCompare(String(b.id)),
+      );
+      const hasOrderNumbers = data.sales.some(row => row.order_no !== null && row.order_no !== undefined);
+      const orderNoOf = new Map<string, number>();
+      if (!hasOrderNumbers) {
+        importedSales.forEach((row, index) => {
+          orderNoOf.set(String(row.id), 1001 + index);
+        });
+      }
       for (const row of data.sales) {
-        await tx`INSERT INTO sale (id, project_id, customer_name, title, registered_on, planned_delivery_on,
+        const mappedId = saleMap.get(String(row.id))!;
+        const orderNo = hasOrderNumbers
+          ? row.order_no === null || row.order_no === undefined
+            ? null
+            : Number(row.order_no)
+          : (orderNoOf.get(String(row.id)) ?? null);
+        await tx`INSERT INTO sale (id, project_id, order_no, customer_name, title, registered_on, planned_delivery_on,
                                  final_price_minor, cancelled_on, tracked, hidden_from_tracker, note,
                                  created_at, updated_at)
-               VALUES (${saleMap.get(String(row.id))!}, ${projectId}, ${row.customer_name as string | null},
+               VALUES (${mappedId}, ${projectId}, ${orderNo}, ${row.customer_name as string | null},
                        ${row.title === undefined || row.title === null ? null : String(row.title)},
                        ${row.registered_on as string}, ${row.planned_delivery_on as string},
                        ${row.final_price_minor as number | string | null},
@@ -314,6 +335,16 @@ export async function importManageProject(
                        ${row.created_at as string}, ${row.updated_at as string | null})`;
         counts.sale = (counts.sale ?? 0) + 1;
       }
+      /* نق12: العدّاد يُضبط بعد أعلى رقم مستورد (أو بعد آخر رقم مُرقّم
+       *  للملف القديم) — وبقيمة لا تقل عن 1001. */
+      const highestOrderNo = data.sales.reduce<number>(
+        (max, row) =>
+          row.order_no === null || row.order_no === undefined ? max : Math.max(max, Number(row.order_no)),
+        0,
+      );
+      const nextOrderNo = hasOrderNumbers ? highestOrderNo + 1 : 1001 + data.sales.length;
+      await tx`UPDATE project SET next_order_no = GREATEST(next_order_no, ${nextOrderNo})
+               WHERE id = ${projectId}`;
       for (const row of data.operations) {
         await tx`INSERT INTO operation (id, project_id, kind, effective_on, status, corrects_operation_id,
                                       reversed_by_operation_id, box_id, sale_id, balance_line_id,

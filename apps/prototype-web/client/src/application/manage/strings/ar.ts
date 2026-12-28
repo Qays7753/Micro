@@ -89,6 +89,8 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "st.completed": "مكتمل",
   "st.cancelled": "ملغى",
   "l.paid_of": "المدفوع {X} من {Y}",
+  "l.order_no":
+    "طلب رقم {N}" /* نق11 نق12 (أمر manage-batch-a 28/12/2026): رقم الطلب القصير في صفحة التفاصيل */,
   "l.expected_profit": "ربح متوقع",
   "l.edited": "معدَّلة",
   "l.cancelled_op": "ملغاة",

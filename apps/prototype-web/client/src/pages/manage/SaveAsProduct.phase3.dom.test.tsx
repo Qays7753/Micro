@@ -63,6 +63,7 @@ function details(
   return {
     sale: {
       id: "s1",
+      orderNo: null,
       status: "completed",
       customerName: "أبو أحمد",
       title: null,

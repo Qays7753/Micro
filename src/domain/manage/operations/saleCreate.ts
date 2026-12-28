@@ -293,13 +293,17 @@ export function planSaleCreate(input: SaleCreateInput): OperationPlan {
     intent,
     entries: [],
   };
+  /* نق12: الرقم يُلتقط داخل معاملة الكتابة (العدّاد بقفل صف المشروع). */
+  const orderNoSlot: OrderNoSlot = { value: null };
   return {
     write,
     loadState: saleCreateLoadState(ctx.projectId, form, linesSlot),
-    extraWrites: saleCreateExtraWrites(ctx.projectId, form, saleId, linesSlot),
+    extraWrites: saleCreateExtraWrites(ctx.projectId, form, saleId, linesSlot, orderNoSlot),
     resultData: async () => ({
       saleId,
       status: form.plannedDeliveryOn >= ctx.today ? "scheduled" : "overdue",
+      /* نق12: الرقم المأخوذ من العدّاد داخل معاملة الإنشاء نفسها. */
+      orderNo: orderNoSlot.value,
     }),
   };
 }
@@ -370,19 +374,35 @@ function saleCreateLoadState(
 
 /** Write the sale row and its lines (§3.4/§3.5) — FK-safe order: the sale
  * first, then its lines. */
+/** نق12: خانة الرقم المأخوذة داخل معاملة الكتابة — تُقرأ في resultData. */
+interface OrderNoSlot {
+  value: number | null;
+}
+
 function saleCreateExtraWrites(
   projectId: string,
   form: SaleForm,
   saleId: string,
   linesSlot: { lines: SaleLineWrite[] },
+  orderNoSlot: OrderNoSlot,
 ) {
   return async (context: { tx: TxQuery }): Promise<void> => {
+    /* نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب من عدّاد
+     * المشروع بأمر UPDATE ... RETURNING واحد داخل معاملة الإنشاء نفسها —
+     * الطوابير المتزامنة تتصدر على قفل الصف فتأخذ أرقاماً مختلفة، ولا
+     * يُحسب الرقم من MAX أبداً. الرقم لا يُعدَّل ولا يُعاد استعماله. */
+    const counterRow = (await context.tx`
+      UPDATE project SET next_order_no = next_order_no + 1
+      WHERE id = ${projectId}
+      RETURNING next_order_no`) as Array<{ next_order_no: number | string }>;
+    const orderNo = counterRow[0] === undefined ? null : Number(counterRow[0].next_order_no) - 1;
+    orderNoSlot.value = orderNo;
     // R6 (the domain owns no clock): created_at/updated_at come from the
     // database's now() — the same pattern the M2.5 planners use.
     await context.tx`
-      INSERT INTO sale (id, project_id, customer_name, title, registered_on, planned_delivery_on,
+      INSERT INTO sale (id, project_id, order_no, customer_name, title, registered_on, planned_delivery_on,
                         final_price_minor, tracked, hidden_from_tracker, note, created_at, updated_at)
-      VALUES (${saleId}, ${projectId}, ${form.customerName ?? null}, ${form.title ?? null}, ${form.registeredOn},
+      VALUES (${saleId}, ${projectId}, ${orderNo}, ${form.customerName ?? null}, ${form.title ?? null}, ${form.registeredOn},
               ${form.plannedDeliveryOn}, ${form.finalPriceFils}, ${form.tracked}, ${false},
               ${form.note ?? null}, now(), now())`;
     for (const [index, line] of linesSlot.lines.entries()) {

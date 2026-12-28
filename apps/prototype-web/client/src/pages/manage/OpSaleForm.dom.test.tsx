@@ -640,6 +640,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     detailsApi.mockResolvedValue({
       sale: {
         id: "sale-9",
+        orderNo: null,
         status: "scheduled",
         customerName: "سامي",
         title: null,
@@ -716,6 +717,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     detailsApi.mockResolvedValue({
       sale: {
         id: "sale-9",
+        orderNo: null,
         status,
         customerName: "سامي",
         title: null,
