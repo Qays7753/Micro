@@ -7,7 +7,7 @@
  * وسطر «اقترح {الطرف} {المبلغ} د.» تحت الأجرة، وO-13 «للسائق نفسه أم
  * لسائق آخر؟» من بطاقة «احجز الطلب نفسه» للحالات النهائية.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BookingDetailPage } from "@/pages/delivery/BookingDetailPage";
 
@@ -325,5 +325,47 @@ describe("4أ — G-08 اقترح تغيير السعر أو الموعد + O-13
     );
     fireEvent.click(screen.getByTestId("o13-other-driver"));
     expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/directory");
+  });
+});
+
+describe("O-10 إصلاح مراجعة الكود 3 (الوكيل الثاني 27/12/2026) — التحميل ليس خطأ", () => {
+  it("أثناء التحميل لا رسالة خطأ، وبعد الفشل ثم إعادة محاولة ناجحة تظهر البيانات", async () => {
+    /* الطلب الأول معلّق بيدنا — التحميل يظهر ولا رسالة خطأ. */
+    let rejectFirst!: (error: Error) => void;
+    const first = new Promise<never>((_resolve, reject) => {
+      rejectFirst = reject;
+    });
+    serviceMocks.booking.mockReturnValueOnce(first).mockResolvedValueOnce({ booking: booking() });
+    render(<BookingDetailPage bookingId="b1" />);
+    expect(screen.getByTestId("o10-loading")).toBeTruthy();
+    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    /* الفشل بلا بيانات: حالة الخطأ بنصّي الكتالوج. */
+    rejectFirst(new Error("network"));
+    await waitFor(() => expect(screen.getByTestId("o10-error")).toBeTruthy());
+    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    expect(screen.getByText("حاول مرة أخرى")).toBeTruthy();
+    /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
+    fireEvent.click(screen.getByText("حاول مرة أخرى"));
+    await waitFor(() => expect(screen.getByTestId("o10-detail")).toBeTruthy());
+    expect(screen.getByTestId("o10-route").textContent).toContain("عمان ← الزرقاء");
+  });
+
+  it("فشل التحديث لا يمسح الحجز الظاهر — خطأ أعلاه مع إعادة المحاولة", async () => {
+    serviceMocks.booking.mockResolvedValueOnce({ booking: booking() });
+    render(<BookingDetailPage bookingId="b1" />);
+    await waitFor(() => expect(screen.getByTestId("o10-detail")).toBeTruthy());
+    /* دفعة العودة إلى الشاشة (visibilitychange) تفشل — الحجز باقٍ والخطأ ظاهر. */
+    serviceMocks.booking.mockRejectedValueOnce(new Error("network"));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(screen.getByTestId("o10-reload-error")).toBeTruthy());
+    expect(screen.getByTestId("o10-detail")).toBeTruthy();
+    expect(screen.getByTestId("o10-route").textContent).toContain("عمان ← الزرقاء");
+    /* إعادة المحاولة تصلح العرض. */
+    serviceMocks.booking.mockResolvedValueOnce({ booking: booking() });
+    fireEvent.click(screen.getByText("حاول مرة أخرى"));
+    await waitFor(() => expect(screen.queryByTestId("o10-reload-error")).toBeNull());
+    expect(screen.getByTestId("o10-detail")).toBeTruthy();
   });
 });

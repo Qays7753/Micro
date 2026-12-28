@@ -170,3 +170,40 @@ describe("D-02 التقديم — الخطوة 8 (راجع وأرسل)", () => {
     await waitFor(() => expect(wouterMocks.navigate).toHaveBeenCalledWith("/v2/driver/status"));
   });
 });
+
+describe("D-02 إصلاح مراجعة الكود 3 (الوكيل الثاني 27/12/2026) — التحميل ليس شاشة بيضاء", () => {
+  /* الاختباران السابقان (الخطوة 8) يغيّران المعاملات ولا يعيدانها — أعِد الخطوة 1. */
+  beforeEach(() => {
+    wouterMocks.location = "/v2/driver/apply/1";
+    wouterMocks.params = { step: "1" };
+  });
+
+  it("أثناء التحميل مكوّن التحميل لا شاشة بيضاء ولا رسالة خطأ، وبعد الفشل ثم إعادة المحاولة تظهر البيانات", async () => {
+    let rejectFirst!: (error: Error) => void;
+    const first = new Promise<never>((_resolve, reject) => {
+      rejectFirst = reject;
+    });
+    serviceMocks.fetch
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce(
+        draftState(1, {
+          displayName: "أحمد الخطيب",
+          phone: "962790123456",
+          nationalIdNo: "9876543210",
+          photoMediaId: "m1",
+        }),
+      );
+    render(<DriverApplicationPage />);
+    /* التحميل: المكوّن القائم — لا شاشة بيضاء (null سابقاً) ولا رسالة خطأ. */
+    expect(screen.getByTestId("d02-loading")).toBeTruthy();
+    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    /* الفشل: رسالة الخطأ مع «حاول مرة أخرى». */
+    rejectFirst(new Error("network"));
+    await waitFor(() => expect(screen.getByTestId("d02-error")).toBeTruthy());
+    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    /* «حاول مرة أخرى» تعيد الطلب نفسه (لا location.reload) — الحقول تظهر. */
+    fireEvent.click(screen.getByText("حاول مرة أخرى"));
+    await waitFor(() => expect(screen.getByTestId("d02-name")).toBeTruthy());
+    expect(serviceMocks.fetch).toHaveBeenCalledTimes(2);
+  });
+});

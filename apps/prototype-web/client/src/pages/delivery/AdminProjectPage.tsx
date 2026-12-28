@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "wouter";
+import { DeliveryErrorState, DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
@@ -26,6 +27,9 @@ export function AdminProjectPage() {
   const params = useParams<{ projectId?: string }>();
   const projectId = params.projectId ?? "";
   const [view, setView] = useState<AdminProjectView | null>(null);
+  /* إصلاح مراجعة الكود 3 (الوكيل الثاني 27/12/2026): التحميل ليس خطأ —
+   * حالات منفصلة loading/ready/error، وفشل التحديث لا يمسح البيانات الظاهرة. */
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [segment, setSegment] = useState<Segment>("bookings");
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [notifyText, setNotifyText] = useState("");
@@ -45,20 +49,21 @@ export function AdminProjectPage() {
 
   const reload = useCallback(() => {
     fetchAdminProject(projectId)
-      .then(result => setView(result))
-      .catch(() => setView(null));
+      .then(result => {
+        setView(result);
+        setPhase("ready");
+      })
+      /* الفشل لا يمسح المشروع الظاهر — view يبقى كما هو. */
+      .catch(() => setPhase("error"));
   }, [projectId]);
   useEffect(reload, [reload]);
 
+  /* الفشل بلا بيانات — حالة الخطأ القائمة وإعادتها تعيد الطلب نفسه. */
+  if (view === null && phase === "error") {
+    return <DeliveryErrorState onRetry={() => void reload()} testId="a15-error" />;
+  }
   if (view === null) {
-    return (
-      <section className="micro-dl-page" data-testid="a15-error">
-        <EmptyState
-          title={t("v2.error.title")}
-          action={<Button onClick={reload}>{t("v2.error.action")}</Button>}
-        />
-      </section>
-    );
+    return <DeliveryLoadingState testId="a15-loading" />;
   }
 
   const send = async () => {
@@ -107,6 +112,15 @@ export function AdminProjectPage() {
 
   return (
     <section className="micro-dl-page" data-testid="a15-project">
+      {/* فشل تحديث بعد فعل والمشروع الظاهر باقٍ — خطأ أعلاه مع إعادة المحاولة. */}
+      {phase === "error" ? (
+        <Notice tone="error" role="alert" data-testid="a15-reload-error">
+          {t("v2.error.title")}{" "}
+          <Button action="outline" onClick={() => void reload()}>
+            {t("v2.error.action")}
+          </Button>
+        </Notice>
+      ) : null}
       <h1 className="micro-dl-page-title">{view.projectName}</h1>
       {view.suspended ? (
         <Notice tone="error" data-testid="a15-suspended">

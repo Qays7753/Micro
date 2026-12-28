@@ -180,6 +180,26 @@ describe("A-09 حجز لدى الإدارة (ديليفري v2 — 3ج)", () => 
       expect(notify).toHaveBeenCalledWith("project", "prj-1", "راجع تفاصيل الحجز مع السائق"),
     );
   });
+
+  it("إصلاح مراجعة الكود 3: أثناء التحميل لا رسالة خطأ، وبعد الفشل ثم إعادة المحاولة تظهر البيانات", async () => {
+    /* الطلب الأول معلّق بيدنا — التحميل يظهر ولا رسالة خطأ. */
+    let rejectFirst!: (error: Error) => void;
+    const first = new Promise<never>((_resolve, reject) => {
+      rejectFirst = reject;
+    });
+    vi.spyOn(door, "fetchAdminCase").mockReturnValueOnce(first).mockResolvedValueOnce(caseDetail as never);
+    render(<AdminCaseDetailPage />);
+    expect(screen.getByTestId("a09-loading")).toBeTruthy();
+    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    /* الفشل بلا بيانات: حالة الخطأ بنصّي الكتالوج. */
+    rejectFirst(new Error("network"));
+    await waitFor(() => expect(screen.getByTestId("a09-error")).toBeTruthy());
+    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
+    fireEvent.click(screen.getByText("حاول مرة أخرى"));
+    await waitFor(() => expect(screen.getByTestId("a09-detail")).toBeTruthy());
+    expect(screen.getByTestId("a09-what").textContent).toContain("مشكلة");
+  });
 });
 
 describe("A-15 المشروع (ديليفري v2 — 3ج)", () => {
@@ -197,6 +217,26 @@ describe("A-15 المشروع (ديليفري v2 — 3ج)", () => {
     fireEvent.change(screen.getByTestId("a15-notify-text"), { target: { value: "تذكير بالتسوية" } });
     fireEvent.click(screen.getByTestId("a15-notify-send"));
     await waitFor(() => expect(notify).toHaveBeenCalledWith("project", "prj-1", "تذكير بالتسوية"));
+  });
+
+  it("إصلاح مراجعة الكود 3: أثناء التحميل لا رسالة خطأ، وبعد الفشل ثم إعادة المحاولة تظهر البيانات", async () => {
+    /* الطلب الأول معلّق بيدنا — التحميل يظهر ولا رسالة خطأ. */
+    let rejectFirst!: (error: Error) => void;
+    const first = new Promise<never>((_resolve, reject) => {
+      rejectFirst = reject;
+    });
+    vi.spyOn(door, "fetchAdminProject").mockReturnValueOnce(first).mockResolvedValueOnce(projectView as never);
+    render(<AdminProjectPage />);
+    expect(screen.getByTestId("a15-loading")).toBeTruthy();
+    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    /* الفشل بلا بيانات: حالة الخطأ بنصّي الكتالوج. */
+    rejectFirst(new Error("network"));
+    await waitFor(() => expect(screen.getByTestId("a15-error")).toBeTruthy());
+    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
+    fireEvent.click(screen.getByText("حاول مرة أخرى"));
+    await waitFor(() => expect(screen.getByTestId("a15-project")).toBeTruthy());
+    expect(screen.getByTestId("a15-booking-row").textContent).toContain("20931");
   });
 });
 

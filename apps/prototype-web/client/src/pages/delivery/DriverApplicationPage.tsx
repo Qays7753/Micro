@@ -14,6 +14,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams } from "wouter";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { Button, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
@@ -164,6 +165,9 @@ export function DriverApplicationPage() {
   const [extraPrices, setExtraPrices] = useState<{ from: string; to: string; price: string }[]>([]);
   const [fullDay, setFullDay] = useState(false);
   const [fullDayPrice, setFullDayPrice] = useState("");
+  /* إصلاح مراجعة الكود 3: عدّاد إعادة المحاولة — يبدأ الـeffect من جديد
+   * دون إعادة تحميل الصفحة كلها. */
+  const [stateReload, setStateReload] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -227,7 +231,14 @@ export function DriverApplicationPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+    /* stateReload: «حاول مرة أخرى» يعيد الطلب نفسه بإعادة تشغيل الجلب. */
+  }, [stateReload]);
+
+  /* إعادة المحاولة: تحميل ثم إعادة الطلب نفسه — لا location.reload. */
+  const loadDriverState = () => {
+    setPhase("loading");
+    setStateReload(key => key + 1);
+  };
 
   const routesCount = draft?.s6?.length ?? 0;
   const gotoStep = (next: number) => navigate(`/v2/driver/apply/${next}`);
@@ -430,12 +441,17 @@ export function DriverApplicationPage() {
     routesCount,
   ]);
 
-  if (phase === "loading") return null;
+  /* إصلاح مراجعة الكود 3 (الوكيل الثاني 27/12/2026): التحميل ليس شاشة
+   * بيضاء — مكوّن التحميل القائم؛ و«حاول مرة أخرى» تعيد الطلب نفسه
+   * (fetchDeliveryDriverState عبر إعادة تشغيل الجلب) لا location.reload. */
+  if (phase === "loading") {
+    return <DeliveryLoadingState testId="d02-loading" />;
+  }
   if (phase === "error") {
     return (
       <section className="micro-dl-page" data-testid="d02-error">
         <Notice tone="error">{t("v2.error.title")}</Notice>
-        <Button block onClick={() => location.reload()}>
+        <Button block onClick={() => void loadDriverState()}>
           {t("v2.error.action")}
         </Button>
       </section>

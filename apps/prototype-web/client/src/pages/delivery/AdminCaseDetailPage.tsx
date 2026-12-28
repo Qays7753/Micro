@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "wouter";
+import { DeliveryErrorState, DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
@@ -39,6 +40,9 @@ export function AdminCaseDetailPage({
   const params = useParams<{ caseId?: string }>();
   const caseId = caseIdProp ?? params.caseId ?? "";
   const [detail, setDetail] = useState<AdminCaseDetail | null>(null);
+  /* إصلاح مراجعة الكود 3 (الوكيل الثاني 27/12/2026): التحميل ليس خطأ —
+   * حالات منفصلة loading/ready/error، وفشل التحديث لا يمسح البيانات الظاهرة. */
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [sheet, setSheet] = useState<Sheet>(null);
   const [resultKind, setResultKind] = useState<"completed" | "not_completed">("completed");
   const [countedOn, setCountedOn] = useState<"driver" | "project" | "none">("none");
@@ -50,20 +54,21 @@ export function AdminCaseDetailPage({
 
   const reload = useCallback(() => {
     fetchAdminCase(caseId)
-      .then(result => setDetail(result))
-      .catch(() => setDetail(null));
+      .then(result => {
+        setDetail(result);
+        setPhase("ready");
+      })
+      /* الفشل لا يمسح الحالة الظاهرة — detail يبقى كما هو. */
+      .catch(() => setPhase("error"));
   }, [caseId]);
   useEffect(reload, [reload]);
 
+  /* الفشل بلا بيانات — حالة الخطأ القائمة وإعادتها تعيد الطلب نفسه. */
+  if (detail === null && phase === "error") {
+    return <DeliveryErrorState onRetry={() => void reload()} testId="a09-error" />;
+  }
   if (detail === null) {
-    return (
-      <section className="micro-dl-page" data-testid="a09-error">
-        <EmptyState
-          title={t("v2.error.title")}
-          action={<Button onClick={reload}>{t("v2.error.action")}</Button>}
-        />
-      </section>
-    );
+    return <DeliveryLoadingState testId="a09-loading" />;
   }
 
   const { caseRow, booking, owner, driver } = detail;
@@ -113,6 +118,15 @@ export function AdminCaseDetailPage({
 
   return (
     <section className="micro-dl-page" data-testid="a09-detail">
+      {/* فشل تحديث بعد فعل والحالة الظاهرة باقية — خطأ أعلاه مع إعادة المحاولة. */}
+      {phase === "error" ? (
+        <Notice tone="error" role="alert" data-testid="a09-reload-error">
+          {t("v2.error.title")}{" "}
+          <Button action="outline" onClick={() => void reload()}>
+            {t("v2.error.action")}
+          </Button>
+        </Notice>
+      ) : null}
       <h1 className="micro-dl-page-title">{tf("a09.title", { رقم: String(caseRow.bookingNo) })}</h1>
       <Notice tone="info" data-testid="a09-what">
         <p>{whatHappened()}</p>
