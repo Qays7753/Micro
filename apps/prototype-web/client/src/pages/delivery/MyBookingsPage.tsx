@@ -3,7 +3,7 @@
  * بقراراته المباشرة (وافق/اعرض)، و«القادمة» و«المنتهية» بصفوف الحجز،
  * والبحث، وشريط إيقاف المشروع (O-16). §0.1: المنطق الآن والشكل لاحقاً.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
@@ -11,6 +11,7 @@ import { deliveryMoneyText } from "@/components/delivery/Money";
 import { formatTimestampTime } from "@/presentation/formatters";
 import { RatingSheet } from "@/components/delivery/RatingSheet";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { SessionCheckLoading } from "@/components/network/ConnectionFailedState";
 import {
   approveBookingPrice,
   fetchOwnerBookings,
@@ -78,25 +79,47 @@ export function MyBookingsPage() {
   const [, navigate] = useLocation();
   /* M-16 (أمر 27/12/2026): مشروع الجلسة الواحد (M-06) بدل تخمين أول
    * مشروع — حجوزات المشروع الثاني المخفية لم تعد ممكنة. */
-  const { session } = useNetworkSession();
+  const { session, loading: sessionLoading } = useNetworkSession();
   const projectId = session.project?.id ?? null;
   const [query, setQuery] = useState<string | null>(null);
   const [view, setView] = useState<Awaited<ReturnType<typeof fetchOwnerBookings>> | null>(null);
   const [balances, setBalances] = useState<DeliveryV2OwnerBalances | null>(null);
+  /* M-23 (أمر phase4-final): حالات منفصلة — تحميل ثم جاهز أو خطأ؛ فشل
+   * البحث أو التحديث لا يمسح القائمة الظاهرة، و«حاول مرة أخرى» تعيد
+   * الطلب نفسه (لا window.location.reload)، والنصوص من الكتالوج. */
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+  const [approveFailed, setApproveFailed] = useState(false);
   /* 3د — O-12: ورقة التقييم (صف «قيّم» بنجمة مسبقة الاختيار — المواصفة 2.1.4). */
   const [rating, setRating] = useState<{ row: BookingRow; stars: number } | null>(null);
 
-  useEffect(() => {
+  const reload = useCallback(() => {
     if (projectId === null) return;
+    setPhase("loading");
     fetchOwnerBookings(projectId, query)
-      .then(result => setView(result))
-      .catch(() => setView(null));
+      .then(result => {
+        setView(result);
+        setPhase("ready");
+      })
+      /* الفشل لا يمسح القائمة الظاهرة — view يبقى كما هو. */
+      .catch(() => setPhase("error"));
     // 3ج — صف المبالغ (O-15): الرصيد غير المسوّى من الخادم حصرًا.
     fetchOwnerBalances(projectId)
       .then(result => setBalances(result))
       .catch(() => setBalances(null));
   }, [projectId, query]);
+  useEffect(() => {
+    if (projectId === null) return;
+    void reload();
+  }, [projectId, reload]);
 
+  /* M-23: لا «لا مشروع» أثناء فحص الجلسة — تحميل أولاً. */
+  if (sessionLoading) {
+    return (
+      <section className="micro-dl-page" data-testid="o09-loading">
+        <SessionCheckLoading />
+      </section>
+    );
+  }
   if (projectId === null) {
     return (
       <section className="micro-dl-page" data-testid="o09-empty">
@@ -107,12 +130,30 @@ export function MyBookingsPage() {
       </section>
     );
   }
-  if (view === null) return null;
+  /* الفشل بلا قائمة ظاهرة — خطأ بالكتالوج وإعادة الطلب نفسه. */
+  if (view === null && phase === "error") {
+    return (
+      <section className="micro-dl-page" data-testid="o09-error">
+        <EmptyState
+          title={t("v2.error.title")}
+          action={<Button onClick={() => void reload()}>{t("v2.error.action")}</Button>}
+        />
+      </section>
+    );
+  }
+  if (view === null) {
+    return (
+      <section className="micro-dl-page" data-testid="o09-loading">
+        <SessionCheckLoading />
+      </section>
+    );
+  }
 
   const approve = (row: BookingRow) => {
-    void approveBookingPrice(row.bookingId, projectId).then(() =>
-      fetchOwnerBookings(projectId, query).then(setView),
-    );
+    void approveBookingPrice(row.bookingId, projectId)
+      .then(() => fetchOwnerBookings(projectId, query).then(setView))
+      /* M-23: فشل القبول يظهر خطأً — لا نجاحاً صامتاً. */
+      .catch(() => setApproveFailed(true));
   };
 
   /* 3ج — صفوف «بانتظار قرارك» الجديدة: «وصل» (كل شيء سليم) و«سلّم السائق
@@ -132,6 +173,29 @@ export function MyBookingsPage() {
 
   return (
     <section className="micro-dl-page" data-testid="o09-bookings">
+      {approveFailed ? (
+        <Notice tone="error" role="alert" data-testid="o09-approve-error">
+          {t("v2.error.title")}{" "}
+          <Button
+            action="outline"
+            onClick={() => {
+              setApproveFailed(false);
+              void reload();
+            }}
+          >
+            {t("v2.error.action")}
+          </Button>
+        </Notice>
+      ) : null}
+      {/* M-23: فشل بحث أو تحديث والقائمة الظاهرة باقية — خطأ أعلاها مع إعادة المحاولة. */}
+      {phase === "error" ? (
+        <Notice tone="error" role="alert" data-testid="o09-reload-error">
+          {t("v2.error.title")}{" "}
+          <Button action="outline" onClick={() => void reload()}>
+            {t("v2.error.action")}
+          </Button>
+        </Notice>
+      ) : null}
       {view.suspension.suspended ? (
         <Notice tone="error">{tf("o16.banner", { المشروع: "", السبب: view.suspension.reason ?? "" })}</Notice>
       ) : null}

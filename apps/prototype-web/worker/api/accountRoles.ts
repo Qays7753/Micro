@@ -223,6 +223,16 @@ export async function removeSupplierRole(ctx: RouteContext, auth: AuthenticatedC
 }
 
 /** POST /api/account/roles/driver/remove — «السائق لا يُزال دوره وعنده حجز جارٍ». */
+/* M-14 (الأمر phase4-final): شرط مبلغ التحصيل غير المسوّى ورسالتاه —
+ * ثابت واحد تستعمله إزالة دور السائق وحذف الحساب معاً (المالك 27/12):
+ * السائق لا يحذف حسابه وهو ممسك مبلغاً، ومبلغ الصفر مستثنى. */
+export const DRIVER_UNSETTLED_MONEY_CONDITION =
+  "cod_received_minor IS NOT NULL AND cod_received_minor <> '0' AND (cod_handed_at IS NULL OR cod_confirmed_at IS NULL)";
+export const DRIVER_UNSETTLED_MONEY_REMOVE_MESSAGE =
+  "لا يمكنك إزالة دور السائق الآن: معك مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد. سوِّه مع صاحب المشروع أولاً.";
+export const DRIVER_UNSETTLED_MONEY_DELETE_MESSAGE =
+  "لا يمكنك حذف حسابك الآن: معك مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد. سوِّه مع صاحب المشروع أولاً.";
+
 export async function removeDriverRole(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
   const now = nowMs();
   /* M-14 (أمر 26/12/2026): الفحص والإزالة في معاملة واحدة تقفل صف السائق
@@ -262,19 +272,19 @@ export async function removeDriverRole(ctx: RouteContext, auth: AuthenticatedCon
       });
     }
     /* مبلغ تحصيل غير مسوّى — نفس شرط الإدارة (driverAdminDrivers) ويمنع
-     * حتى بعد اكتمال الحجز؛ مبلغ الصفر مستثنى. */
+     * حتى بعد اكتمال الحجز؛ مبلغ الصفر مستثنى. M-14 (phase4): الشرط
+     * والرسالة في ثابتَين مشتركَين تستعملهما إزالة الدور وحذف الحساب. */
     const unsettled = await tx
       .prepare(
-        "SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND cod_received_minor IS NOT NULL " +
-          "AND cod_received_minor <> '0' AND (cod_handed_at IS NULL OR cod_confirmed_at IS NULL)",
+        "SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND " +
+          DRIVER_UNSETTLED_MONEY_CONDITION,
       )
       .bind(profileId)
       .first<Record<string, unknown>>();
     if (Number(unsettled?.n ?? 0) > 0) {
       throw new HttpError(409, "driver_has_unsettled_money", {
         reason: "driver_has_unsettled_money",
-        message:
-          "لا يمكنك إزالة دور السائق الآن: معك مبلغ تحصيل لم يُسلَّم أو لم يُؤكَّد. سوِّه مع صاحب المشروع أولاً.",
+        message: DRIVER_UNSETTLED_MONEY_REMOVE_MESSAGE,
       });
     }
     await tx

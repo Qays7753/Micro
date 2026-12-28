@@ -10,6 +10,7 @@
  */
 
 import type { Db } from "../db/db.ts";
+import { HttpError } from "../http.ts";
 import type { MarketNotificationKind } from "./marketNotification.ts";
 
 export type { MarketNotificationKind };
@@ -30,6 +31,8 @@ export interface MarketNotificationsView {
   unreadCount: number;
   /** شارة «إعلاناتي» (M-01 §19.1) — عدد إعلانات المورد «تحتاج إجراء». */
   needsAction: number;
+  /** سوق-77: مؤشر الصفحة التالية — null في آخر الصفحات. العدّان فوق الكل. */
+  nextCursor: string | null;
 }
 
 /** وجهة فتح الصف بحسب جدول 9.1/9.2 — دالة نقية (تُختبَر مباشرة). */
@@ -61,7 +64,12 @@ export function notificationTargetPath(
     }
     case "listing_expired":
       return "/market/vendor?tab=action";
-    case "vendor_file_decision":
+    case "vendor_file_decision": {
+      /* سوق-76 (أمر phase4-final): الخادم مثل العميل والدفع — القبول يفتح
+       * الورقة، وغيره يفتحها مع طلب التوثيق من جديد. */
+      const decision = typeof params?.decision === "string" ? params.decision : "";
+      return decision === "verified" ? "/market/vendor" : "/market/vendor?verify=1";
+    }
     case "attention_promotion":
       /* S-04 ورقة تُفتح من S-01 — الوجهة الصفحة نفسها. */
       return "/market/vendor";
@@ -71,26 +79,62 @@ export function notificationTargetPath(
 }
 
 /** قائمة تنبيهات السوق للمستخدم مع العددين (الأحدث أولاً). */
+/* سوق-77 (أمر phase4-final): التنبيهات مقسمة 30 في المرة بمؤشر
+ * (created_at, id) تنازلياً — الجولة الواحدة تقرأ 31 وتعيد 30 ومؤشر
+ * التالية، فالطوابع المتطابقة لا تُكرر صفحةً ولا تسقط صفحة. */
+export const MARKET_NOTIFICATIONS_PAGE_SIZE = 30;
+
+export interface MarketNotificationCursorPoint {
+  createdAt: number;
+  id: number;
+}
+
+export function encodeMarketNotificationCursor(point: MarketNotificationCursorPoint): string {
+  return `${point.createdAt}:${point.id}`;
+}
+
+/** المؤشر الخام «createdAt:id» — null يعني بداية القائمة، والفاسد 400
+ * صريحة (لا مؤشر صامت يعرض صفحة كاملة من البداية). */
+export function parseMarketNotificationCursor(raw: string | null): MarketNotificationCursorPoint | null {
+  if (raw === null || raw === "") return null;
+  const match = /^(\d+):(\d+)$/.exec(raw);
+  if (match === null) {
+    throw new HttpError(400, "bad_request", { field: "cursor", code: "invalid" });
+  }
+  return { createdAt: Number(match[1]), id: Number(match[2]) };
+}
+
 export async function readMarketNotifications(
   db: Db,
   identityId: string,
   now: number,
+  cursor: MarketNotificationCursorPoint | null = null,
 ): Promise<MarketNotificationsView> {
+  /* سوق-77: 31 صفحةً — الصفحة 30 وواحد يكشف وجود التالية. المؤشر شرط
+   * مقارنة صفية (created_at, id) < (المؤشر) فالطوابع المتطابقة تُرتّب
+   * بالمعرّف ولا تُكرر ولا تسقط. */
   const [rows, unreadRow, needsRow] = await Promise.all([
-    db
-      .prepare(
-        "SELECT id, kind, params, listing_id, read_at, created_at FROM mk_notification " +
-          "WHERE identity_id = ? ORDER BY created_at DESC, id DESC",
-      )
-      .bind(identityId)
-      .all<{
-        id: number;
-        kind: string;
-        params: string | null;
-        listing_id: string | null;
-        read_at: number | null;
-        created_at: number;
-      }>(),
+    (cursor === null
+      ? db
+          .prepare(
+            "SELECT id, kind, params, listing_id, read_at, created_at FROM mk_notification " +
+              "WHERE identity_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
+          )
+          .bind(identityId, MARKET_NOTIFICATIONS_PAGE_SIZE + 1)
+      : db
+          .prepare(
+            "SELECT id, kind, params, listing_id, read_at, created_at FROM mk_notification " +
+              "WHERE identity_id = ? AND (created_at, id) < (?, ?) ORDER BY created_at DESC, id DESC LIMIT ?",
+          )
+          .bind(identityId, cursor.createdAt, cursor.id, MARKET_NOTIFICATIONS_PAGE_SIZE + 1)
+    ).all<{
+      id: number;
+      kind: string;
+      params: string | null;
+      listing_id: string | null;
+      read_at: number | null;
+      created_at: number;
+    }>(),
     db
       .prepare("SELECT COUNT(*)::int AS n FROM mk_notification WHERE identity_id = ? AND read_at IS NULL")
       .bind(identityId)
@@ -113,10 +157,19 @@ export async function readMarketNotifications(
       createdAt: Number(row.created_at),
     };
   });
+  const page = items.slice(0, MARKET_NOTIFICATIONS_PAGE_SIZE);
+  const nextCursor =
+    items.length > MARKET_NOTIFICATIONS_PAGE_SIZE
+      ? encodeMarketNotificationCursor({
+          createdAt: page[page.length - 1].createdAt,
+          id: page[page.length - 1].id,
+        })
+      : null;
   return {
-    items,
+    items: page,
     unreadCount: Number(unreadRow?.n ?? 0),
     needsAction: needsRow,
+    nextCursor,
   };
 }
 

@@ -20,7 +20,11 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
      * التي تستورد أجزاءها) فأُعلنت صراحةً (نمط DriverLogPage المعلن)؛
      * صفحة MarketListing نفسها صارت مغطاة بدليل مباشر في الالتزام نفسه. */
     expect(data.pages.withoutDirectEvidence).toEqual([
-      "pages/G5DeclarationEditor.tsx",
+      /* M-24 (إغلاق الجولة الثانية، 28/12/2026): صفحتان غادرتا القائمة —
+       * G5DeclarationEditor حُذف مع الملفات الميتة الأربعة، وDriverLogPage
+       * غطيت بدليلها المباشر (DriverLogPage.dom.test.tsx من إصلاح مراجعة 1
+       * و2deda92a — الوعد الذي وثقته الموجة 3د «دفعة الاختبارات التالية»
+       * تحقق)؛ 23 ← 21 صفحة معلنة (تضييق موثق لا صمت). */
       /* M-11 (أمر حماية البيانات والتوصيل 26/12/2026): وجهة الفتح حسب
        * الواجهة النشطة — وسيط قرار/تحويل؛ بلا اختبار جديد (تنقل — قاعدة
        * الأمر) فتُعلن صراحةً (نمط DriverLogPage المعلن). */
@@ -40,7 +44,9 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "pages/admin/adminMarketListingsTab.tsx",
       "pages/admin/adminMarketReportsTab.tsx",
       "pages/admin/adminMarketVerificationTab.tsx",
-      "pages/delivery/DriverLogPage.tsx",
+      /* M-24 (إغلاق الجولة الثانية، 28/12/2026): DriverLogPage غطيت بدليلها
+       * المباشر (DriverLogPage.dom.test.tsx — 2deda92a وe32368c4) فحُذفت
+       * من القائمة المعلنة كما وعدت الموجة 3د. */
       /* الموجة 4 (سوق Micro — أمر wave-4.md الخطوة 4، نفس-الـPR
        * 16/12/2026): صفحة المحرر S-05 وأجزاؤها الستة — اختبارات
        * الواجهة كاملة في الخطوة 5 (market.editor.dom.test.tsx
@@ -96,12 +102,13 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       Object.entries(data.pages.map)
         .filter(
           ([k]) =>
-            k !== "pages/G5DeclarationEditor.tsx" &&
+            /* M-24 (إغلاق الجولة الثانية، 28/12/2026): سطرا G5DeclarationEditor
+             * (الملف حُذف) وDriverLogPage (غطيت بدليلها المباشر) أزيل من
+             * الفلتر — الفحص صار أصرى على الباقين. */
             /* M-11 (أمر حماية البيانات والتوصيل 26/12/2026): وجهة الفتح
              * حسب الواجهة النشطة — وسيط قرار/تحويل بلا اختبار جديد (تنقل —
              * قاعدة الأمر)؛ مدرجة في withoutDirectEvidence أدناه. */
             k !== "pages/SurfaceRootPage.tsx" &&
-            k !== "pages/delivery/DriverLogPage.tsx" &&
             k !== "pages/market/MarketSearchResults.tsx" &&
             k !== "pages/market/marketListingParts.tsx" &&
             k !== "pages/market/MarketEditor.tsx" &&

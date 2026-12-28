@@ -109,6 +109,8 @@ export default function MarketSearchPanel() {
   return (
     <section className="micro-page market-search-panel-page" data-testid="market-search-panel-page">
       <div className="market-screen-head market-screen-head--search">
+        {/* سوق-85 (أمر phase4-final): h1 لقارئ الشاشة — مخفي بصرياً. */}
+        <h1 className="market-sr-only">{t("mk.search.h1")}</h1>
         <button
           type="button"
           className="market-screen-head__back"

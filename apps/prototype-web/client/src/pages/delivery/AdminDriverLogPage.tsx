@@ -8,6 +8,7 @@
  * (جداولها تُبنى في 3ب–3د/4أ — D-003)؛ «السجل» يعرض الأحداث الدائمة.
  */
 import { useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation, useParams } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { ContactBar } from "@/components/delivery/ContactBar";
@@ -79,7 +80,10 @@ export function AdminDriverLogPage() {
     };
   }, [driverProfileId]);
 
-  if (phase === "loading") return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (phase === "loading") {
+    return <DeliveryLoadingState />;
+  }
   if (phase === "error" || log === null) {
     return (
       <EmptyState

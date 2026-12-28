@@ -217,7 +217,6 @@ interface Snapshot {
 interface SnapshotIndexes {
   accountRefSum: Map<string, number>;
   deliveredOn: Map<string, string>;
-  activeReturnSaleIds: Set<string>;
   saleDeliveryCost: Map<string, number>;
   saleLinesBySale: Map<string, SaleLineRow[]>;
 }
@@ -225,7 +224,6 @@ interface SnapshotIndexes {
 function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]): SnapshotIndexes {
   const accountRefSum = new Map<string, number>();
   const deliveredOn = new Map<string, string>();
-  const activeReturnSaleIds = new Set<string>();
   const saleDeliveryCost = new Map<string, number>();
   for (const p of postings) {
     const delta = Number(p.delta_minor);
@@ -244,9 +242,9 @@ function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]):
     ) {
       deliveredOn.set(p.ref_id, p.effective_on);
     }
-    if (p.is_active && p.entry_type === "Q16" && p.account === "REV" && p.ref_id !== null) {
-      activeReturnSaleIds.add(p.ref_id);
-    }
+    /* مع3 (27/12/2026): فهرس المرتجع النشط حُذف — صافي إيراد الطلب
+     * (accountRefSum للمجموعة) يحرسه بنفسه، والطلب ذو المرتجع يدخل
+     * بصافي إيراده بعد المرتجع. */
     if (
       p.is_active &&
       p.entry_type !== "Q20" &&
@@ -265,7 +263,7 @@ function buildSnapshotIndexes(postings: PostingRow[], saleLines: SaleLineRow[]):
     if (bucket === undefined) saleLinesBySale.set(line.sale_id, [line]);
     else bucket.push(line);
   }
-  return { accountRefSum, deliveredOn, activeReturnSaleIds, saleDeliveryCost, saleLinesBySale };
+  return { accountRefSum, deliveredOn, saleDeliveryCost, saleLinesBySale };
 }
 
 async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string): Promise<Snapshot> {
@@ -415,11 +413,6 @@ function lineOutstandingFils(s: Snapshot, lineId: string, direction: "to_me" | "
 function deliveredOn(s: Snapshot, saleId: string): string | null {
   /* M-21: فهرس أول قيد فعّال بترتيب الصفوف — كما كان find تماماً. */
   return s.indexes.deliveredOn.get(saleId) ?? null;
-}
-
-/** The sale's active Q16 (return) — excludes it from top sellers (§8). */
-function hasActiveReturn(s: Snapshot, saleId: string): boolean {
-  return s.indexes.activeReturnSaleIds.has(saleId);
 }
 
 /** Σ EXP[sale_delivery] linked to the sale (the §8 expected-profit term).
@@ -661,43 +654,89 @@ interface TopSellerEntry {
   quantityMilli: number;
   costKnown: boolean;
   profitFils: number;
+  /** مع3: السطر بلا سعر ما لم يكن وحده لا يدخل «الأعلى ربحاً» — حصة
+   * صفر وحقيقة «لا شيء نُسب إليه»، فلا يظهر في القائمة أصلاً. */
+  profitEligible: boolean;
   /** M5.4: وحدة العرض الحالية للمنتج (سطر واحد للمنتج — آخر سطر مقروء). */
   unitLabel: string | null;
 }
 
-/** The §8 top-sellers/top-profit set: product lines of sales delivered in
- * the period, excluding sales with any active return (§8). */
+/** مع3 (أمر المالك 27/12/2026 — «الأعلى مبيعاً» و«الأعلى ربحاً» يحسبان الخصم
+ * والمرتجع): قيمة المنتج = حصته من صافي إيراد الطلب الفعّال (REV بعد
+ * التصحيح والمرتجع — accountRefSum للمجموعة)، موزعاً على كل سطور الطلب
+ * (ومنها السطور بلا منتج) بنسبة سعر السطر × الكمية، وفرق التقريب على آخر
+ * سطر — كان يحسب سعر السطر × الكمية متجاهلاً السعر النهائي (الخصم) ويستبعد
+ * الطلب كله عند أي مرتجع فعّال. طلب صافي إيراده صفر أو أقل لا يدخل (المرتجع
+ * الكامل يصافره فلا يظهر). سطر بلا سعر: إن كان وحده يأخذ كل الإيراد، وإلا
+ * يبقى صفراً ولا يدخل في «الأعلى ربحاً». التكلفة تبقى كاملة (لا تُنسب بنسبة
+ * الخصم). لا تغيير في أي رصيد ولا في صافي الربح — هذا تجميع قراءة وحده. */
 function topProductEntries(s: Snapshot, range: PeriodRange): TopSellerEntry[] {
   const byProduct = new Map<string, TopSellerEntry>();
   for (const sale of s.sales) {
     const delivered = deliveredOn(s, sale.id);
     if (delivered === null || delivered < range.from || delivered > range.to) continue;
-    if (hasActiveReturn(s, sale.id)) continue;
-    for (const line of (s.indexes.saleLinesBySale.get(sale.id) ?? []).filter(l => l.product_id !== null)) {
-      const value =
-        line.unit_price_minor === null
-          ? 0
-          : mulFilsByQuantityMilli(line.unit_price_minor, line.quantity_milli);
-      const entry = byProduct.get(line.product_id!) ?? {
-        productId: line.product_id!,
+    /* صافي الإيراد بعد التصحيح والمرتجع — صفر أو أقل لا يدخل. */
+    const netRevenue = s.indexes.accountRefSum.get(`REV|${sale.id}`) ?? 0;
+    if (netRevenue <= 0) continue;
+    const lines = s.indexes.saleLinesBySale.get(sale.id) ?? [];
+    if (lines.length === 0) continue;
+    /* أوزان التوزيع: سعر السطر × الكمية — السطر بلا سعر وزنه صفر. */
+    const weights = lines.map(line =>
+      line.unit_price_minor === null ? 0 : mulFilsByQuantityMilli(line.unit_price_minor, line.quantity_milli),
+    );
+    const totalWeight = weights.reduce((total, weight) => total + weight, 0);
+    const shares = new Array<number>(lines.length).fill(0);
+    if (totalWeight === 0) {
+      /* كل السطور بلا سعر: السطر الوحد يأخذ كل الإيراد، وما تعدد بقي صفراً
+       * — لا نعرف من أين جاء فلا نلفقه على منتج. */
+      if (lines.length === 1) shares[0] = netRevenue;
+    } else {
+      /* أرضية متسلسلة بBigInt (نمط المجال — لا فائض صامت): مجموع الحصص
+       * يساوي صافي إيراد الطلب حرفياً وفرق التقريب على آخر سطر. */
+      const bigRevenue = BigInt(netRevenue);
+      const bigTotal = BigInt(totalWeight);
+      let cumulative = 0n;
+      let floorBefore = 0n;
+      for (let index = 0; index < lines.length - 1; index++) {
+        cumulative += BigInt(weights[index]!);
+        const floorNow = (bigRevenue * cumulative) / bigTotal;
+        shares[index] = Number(floorNow - floorBefore);
+        floorBefore = floorNow;
+      }
+      shares[lines.length - 1] = netRevenue - Number(floorBefore);
+    }
+    for (const [index, line] of lines.entries()) {
+      if (line.product_id === null) continue;
+      const share = shares[index]!;
+      /* مع3: السطر بلا سعر ما لم يكن وحده (وقد أخذ كل الإيراد) لا يدخل
+       * «الأعلى ربحاً» — نصيبه صفر فلا يجر خسارة وهمية على تكلفتته ولا ربحاً
+       * ملفقاً، ومنتج له سطور مسعرة أخرى يبقى مؤهلاً بها. */
+      const entersProfit = line.unit_price_minor !== null || lines.length === 1;
+      const entry = byProduct.get(line.product_id) ?? {
+        productId: line.product_id,
         name: line.description,
         valueFils: 0,
         quantityMilli: 0,
         costKnown: true,
         profitFils: 0,
+        profitEligible: entersProfit,
         unitLabel: line.unit_label,
       };
-      entry.valueFils += value;
+      entry.valueFils += share;
       entry.quantityMilli += line.quantity_milli;
+      /* التكلفة كاملة لا تُقسم بنسبة الخصم. */
       if (line.unit_cost_minor !== null) {
-        entry.profitFils += value - mulFilsByQuantityMilli(line.unit_cost_minor, line.quantity_milli);
+        if (entersProfit) {
+          entry.profitFils += share - mulFilsByQuantityMilli(line.unit_cost_minor, line.quantity_milli);
+        }
       } else {
         entry.costKnown = false;
       }
+      if (entersProfit) entry.profitEligible = true;
       /* آخر سطر مقروء يحمل وحدة العرض الحالية (الوحدة عرض لا رقم — أي سطر
        * صالح؛ اتحاد الأسطر لوحدات مختلفة غير وارد عمليًا لمنتج واحد). */
       if (line.unit_label !== null) entry.unitLabel = line.unit_label;
-      byProduct.set(line.product_id!, entry);
+      byProduct.set(line.product_id, entry);
     }
   }
   return [...byProduct.values()];
@@ -959,7 +998,9 @@ export async function computeManageFigures(
       unitLabel: e.unitLabel,
     }));
   const topProfit = [...products]
-    .filter(e => e.costKnown)
+    /* مع3: السطر بلا سعر ما لم يكن وحده لا يدخل «الأعلى ربحاً» — وبلا تكلفة
+     * معلومة يبقى الربح مجهولاً (كما كان). */
+    .filter(e => e.costKnown && e.profitEligible)
     .sort((a, b) => b.profitFils - a.profitFils || a.productId.localeCompare(b.productId))
     .map(e => ({
       productId: e.productId,

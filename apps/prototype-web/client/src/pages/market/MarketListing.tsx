@@ -390,11 +390,21 @@ export default function MarketListing() {
         <KeyValueList
           variant="icon"
           items={[
-            {
-              ariaKey: t("mk.d.loc_label"),
-              icon: MARKET_ICONS.mapPin,
-              children: d.areaName === null ? d.cityName : `${d.areaName}، ${d.cityName}`,
-            },
+            /* سوق-79: بلا مدينة ولا منطقة يُخفى السطر كله — لا «null» ظاهراً. */
+            ...(d.cityName === null && d.areaName === null
+              ? []
+              : [
+                  {
+                    ariaKey: t("mk.d.loc_label"),
+                    icon: MARKET_ICONS.mapPin,
+                    children:
+                      d.areaName === null
+                        ? (d.cityName as string)
+                        : d.cityName === null
+                          ? d.areaName
+                          : `${d.areaName}، ${d.cityName}`,
+                  },
+                ]),
             ...(d.minQty !== null && (d.unitId !== null || d.unitOther !== null)
               ? [
                   {

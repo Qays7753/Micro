@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fetchAccountSetup, type AccountSetupBasics } from "@/application/network";
 import { useLocation, useParams, useSearch } from "wouter";
 import { claimPageTitle } from "@/app/navigation";
 import { t, tf } from "@/application/market/strings";
@@ -46,6 +47,23 @@ import { EditorStepTwo } from "./marketEditorPricing";
 import { EditorStepThree } from "./marketEditorContact";
 import { resolveReturnPath } from "@/app/navigationContract";
 import { categoryIconByName } from "@/components/market/marketIcons";
+import type { ListingEditorInput } from "@/application/market";
+
+/** سوق-79 (إضافة معتمدة 27/12/2026): الشريحة الناقصة النصف — كمية بلا سعر
+ * أو سعر بلا كمية — يحذفها الخادم عند حفظ المسودة بصمت (pruneChildrenInput
+ * في worker/domain/marketEditorDraft.ts) فلا يعلم المورد. هذا الوسم يعيد
+ * لقطة الشرائح إن وُجدت شريحة ناقصة النصف (الفارغة تماماً لا تُنذّر) —
+ * اللقطة نفسها تميّز «الضغط الثاني بلا تغيير» فيُنفَّذ كالمعتاد. مُصدَّرة
+ * لاختبار حالتها النقية (الفارغة تماماً لا مسار لها من الواجهة). */
+export function incompleteTierSnapshot(input: ListingEditorInput): string | null {
+  if (!Array.isArray(input.tiers)) return null;
+  const incomplete = input.tiers.some(tier => {
+    const hasQty = String(tier?.fromQty ?? "").trim() !== "";
+    const hasPrice = String(tier?.unitPrice ?? "").trim() !== "";
+    return hasQty !== hasPrice;
+  });
+  return incomplete ? JSON.stringify(input.tiers) : null;
+}
 
 export default function MarketEditor() {
   const params = useParams<{ id?: string }>();
@@ -57,9 +75,55 @@ export default function MarketEditor() {
   const editor = useMarketEditorState(listingId);
   const [categories, setCategories] = useState<BrowseCategoryNodeDto[]>([]);
   const [cities, setCities] = useState<MarketCityDto[]>([]);
+
+  /* تعبئة السوق من بيانات الحساب (تكملة M-12 — أمر phase4-final): تُقرأ
+   * مرة واحدة للجلسة (لا تعمل للزائر ولا في وضع التعديل) — والقراءة
+   * الصامتة الفاشلة تُثبت «وصلت بلا قيم» فلا تنتظر إلى الأبد. */
+  const [accountSetup, setAccountSetup] = useState<{ arrived: boolean; basics: AccountSetupBasics | null }>({
+    arrived: false,
+    basics: null,
+  });
+  useEffect(() => {
+    if (editMode || !session.authenticated) {
+      setAccountSetup({ arrived: true, basics: null });
+      return;
+    }
+    fetchAccountSetup()
+      .then(setup => setAccountSetup({ arrived: true, basics: setup === null ? null : setup.basics }))
+      .catch(() => setAccountSetup({ arrived: true, basics: null }));
+  }, [editMode, session.authenticated]);
+
   const [propertiesByMain, setPropertiesByMain] = useState<Map<number, MarketPropertyRefDto[]>>(new Map());
   const [profile, setProfile] = useState<VendorProfileViewDto | null>(null);
   const [profileSheet, setProfileSheet] = useState(false);
+
+  /* ثم التعبئة نفسها مرة واحدة — بعد وصول المدن وتحميل ملف المورد (وقالبه
+   * المحفوظ) وبيانات الحساب؛ للحقول الفارغة وحدها، والمدينة والمنطقة
+   * بمطابقة الاسم مع مدن السوق ومناطقها (بلا تطابق يبقى الحقل فارغاً)،
+   * وfillFromAccount لا تغيّر dirty فالخروج بعد التعبئة لا يسأل عن الحفظ. */
+  const accountFillDone = useRef(false);
+  useEffect(() => {
+    if (accountFillDone.current) return;
+    if (editMode || !accountSetup.arrived || profile === null || cities.length === 0) return;
+    accountFillDone.current = true;
+    const phone = accountSetup.basics?.ownerPhone ?? "";
+    const cityName = accountSetup.basics?.cityName ?? "";
+    const areaName = accountSetup.basics?.areaName ?? "";
+    const matchCity =
+      cityName === ""
+        ? undefined
+        : cities.find(city => city.nameAr === cityName || city.nameLatin === cityName);
+    const matchArea =
+      matchCity === undefined || areaName === ""
+        ? undefined
+        : matchCity.areas.find(area => area.nameAr === areaName || area.nameLatin === areaName);
+    editor.fillFromAccount({
+      ...(phone !== "" ? { contactPhone: phone } : {}),
+      ...(matchCity !== undefined ? { cityId: matchCity.id } : {}),
+      ...(matchArea !== undefined ? { areaId: matchArea.id } : {}),
+    });
+  }, [editMode, accountSetup, profile, cities, editor]);
+
   const [exitOpen, setExitOpen] = useState(false);
   const [s8, setS8] = useState<S8SheetState | null>(null);
   const [errors, setErrors] = useState<EditorFieldError[]>([]);
@@ -68,8 +132,13 @@ export default function MarketEditor() {
   const [saving, setSaving] = useState(false);
   /* سوق-10 (المرحلة 1-ب): إعلان فشل الفعل فوق شريط الأزرار — يظهر عند فشل
    * الحفظ/الإرسال غير الخدمي (400 أخطاء حقول تحت الحقول لا هنا) ويُمسح
-   * عند كل محاولة جديدة. */
-  const [actionNotice, setActionNotice] = useState<"save-failed" | "publish-failed" | "offline" | null>(null);
+   * عند كل محاولة جديدة. سوق-79 (إضافة معتمدة 27/12/2026): باب رابع
+   * لتنبيه الشريحة الناقصة — إرشاد (المسودة حُفظت) لا فشل فعل. */
+  const [actionNotice, setActionNotice] = useState<
+    "save-failed" | "publish-failed" | "offline" | "draft-tier" | null
+  >(null);
+  /* سوق-79: لقطة الشرائح وقت آخر تنبيه — الضغط الثاني بلا تغيير يُنفَّذ. */
+  const tierWarned = useRef<string | null>(null);
   const guardArmed = useRef(false);
   const dirtyRef = useRef(false);
   dirtyRef.current = editor.dirty;
@@ -112,7 +181,22 @@ export default function MarketEditor() {
   /* عند البدء: بلا مورد → ورقة S-03 (وضع البداية)؛ وعند الحد → S-08 حد. */
   useEffect(() => {
     if (profile === null) return;
-    if (profile.vendor === null && !editMode) setProfileSheet(true);
+    if (profile.vendor === null && !editMode) {
+      /* تعبئة السوق (أمر phase4-final): انتظر بيانات الحساب أولاً — الاسم
+       * المقترح (المشروع ثم المالك ثم اقتراح الخادم) يُدمج قبل فتح ورقة
+       * S-03؛ تغييره بعد الفتح يمسح ما اختاره المستخدم فيها. */
+      if (!accountSetup.arrived) return;
+      if ((profile.suggestedDisplayName ?? "") === "") {
+        const suggested = accountSetup.basics?.projectName ?? accountSetup.basics?.ownerName ?? "";
+        if (suggested !== "") {
+          setProfile(current =>
+            current === null ? current : { ...current, suggestedDisplayName: suggested },
+          );
+          return; /* الورقة تفتح في الدورة التالية والاسم مدموج */
+        }
+      }
+      setProfileSheet(true);
+    }
     /* سوق-24 (أمر market-part1): مورد بإصدار شروط قديم والإعلان جديد —
      * ورقة S-03 للموافقة (تعديل المنشور أو إيقافه لا يفتحها). */
     else if (
@@ -132,7 +216,7 @@ export default function MarketEditor() {
         duplicateId: null,
       });
     }
-  }, [profile, editMode]);
+  }, [profile, editMode, accountSetup]);
 
   /* قالب آخر إعلان (قرار 10/§8.5): يُعبأ مرة في حالة المحرر عند أول ملف. */
   useEffect(() => {
@@ -236,6 +320,15 @@ export default function MarketEditor() {
     setSaving(true);
     try {
       await editor.saveDraft();
+      /* سوق-79: شريحة ناقصة النصف لأول مرة في حالتها — المسودة حُفظت
+       * (الخادم حذف الشريحة الناقصة وحدها) والشاشة تبقى مفتوحة بتنبيه
+       * الكتالوج؛ الضغط الثاني بلا تغيير يمر كالمعتاد. */
+      const snapshot = incompleteTierSnapshot(editor.input);
+      if (snapshot !== null && snapshot !== tierWarned.current) {
+        tierWarned.current = snapshot;
+        setActionNotice("draft-tier");
+        return;
+      }
       editor.setStep(current => (current === 4 ? 4 : ((current + 1) as 1 | 2 | 3 | 4)));
     } catch (error) {
       /* سوق-10: فشل الحفظ لم يعد صامتاً ولا ينتقل — 400 أخطاء حقول تحت
@@ -266,6 +359,14 @@ export default function MarketEditor() {
     setSaving(true);
     try {
       await editor.saveDraft();
+      /* سوق-79: الشاشة تبقى مفتوحة بتنبيه الشريحة الناقصة (المسودة حُفظت
+       * وباقيها سليم) — والضغط الثاني بلا تغيير يحفظ ويخرج. */
+      const snapshot = incompleteTierSnapshot(editor.input);
+      if (snapshot !== null && snapshot !== tierWarned.current) {
+        tierWarned.current = snapshot;
+        setActionNotice("draft-tier");
+        return;
+      }
     } catch (error) {
       if (error instanceof MarketEditorApiError && error.status === 400) {
         setErrors(error.errors);
@@ -359,7 +460,9 @@ export default function MarketEditor() {
   }
 
   const stepTitleKey =
-    editor.step === 4 ? "mk.ed.preview" : editMode ? "mk.ed.step_title_edit" : "mk.ed.step_title";
+    /* سوق-85 (إصلاح مراجعة الكود): سطر الخطوة «الخطوة X من 3» وحده في
+     * الوضعين — «عدّل الإعلان» في h1 لا يتكرر تحته. */
+    editor.step === 4 ? "mk.ed.preview" : "mk.ed.step_title";
   const stepNumber = editor.step === 4 ? "3" : String(editor.step);
   /* سوق-14 (أمر market-part1 — المواصفة 3.3): النشر الفوري للموثوق
    * «ورقم متحقق منه» — أرقام الإعلان الحالية مقابل متحققات المورد من
@@ -429,7 +532,9 @@ export default function MarketEditor() {
         <button type="button" className="market-editor__back" onClick={back} aria-label={t("mk.ed.back")}>
           {t("mk.ed.back")}
         </button>
-        <h1 className="market-editor__title">{tf(stepTitleKey, { العدد: stepNumber })}</h1>
+        <h1 className="market-editor__title">{editMode ? t("mk.ed.h1_edit") : t("mk.ed.h1_new")}</h1>
+        {/* سوق-85 (أمر phase4-final): الخطوة نصاً بجانب العنوان بالشكل نفسه. */}
+        <p className="market-editor__step">{tf(stepTitleKey, { العدد: stepNumber })}</p>
         <button
           type="button"
           className="market-editor__close"
@@ -502,9 +607,10 @@ export default function MarketEditor() {
       <footer className="market-editor__actions">
         {actionNotice !== null ? (
           /* سوق-10: إعلان فشل الفعل فوق شريط الأزرار — role="alert" من
-           * Notice بنبرة الخطأ (R10-B4/F-017). */
+           * Notice بنبرة الخطأ (R10-B4/F-017). سوق-79: تنبيه الشريحة
+           * الناقصة إرشاد (المسودة حُفظت) — نبرة معلومة ونص الكتالوج. */
           <Notice
-            tone="error"
+            tone={actionNotice === "draft-tier" ? "info" : "error"}
             className="market-editor__action-notice"
             data-testid="market-editor-action-notice"
           >
@@ -512,7 +618,9 @@ export default function MarketEditor() {
               ? t("mk.ed.offline_banner")
               : actionNotice === "save-failed"
                 ? t("mk.ed.save_failed")
-                : t("mk.ed.publish_failed")}
+                : actionNotice === "draft-tier"
+                  ? t("mk.ed.draft_tier_notice")
+                  : t("mk.ed.publish_failed")}
           </Notice>
         ) : null}
         <button

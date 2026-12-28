@@ -28,7 +28,7 @@ import {
 } from "@/components/planning/PlanningGroupEditor";
 import { LegacyEstimateEditor } from "@/components/planning/LegacyEstimateEditor";
 import { SavedCalculations } from "@/components/planning/SavedCalculations";
-import { suggestPlanningPrice } from "@/application/planning";
+import type { PlanningGroupPriceSuggestion } from "@/application/estimates";
 import { formatMoneyMinor } from "@/presentation/formatters";
 import type { PlanningCalculationResult } from "@micro-domain/planning/index.js";
 import type { CostEstimate } from "@/storage/local/types";
@@ -306,39 +306,63 @@ export default function CostCalculator() {
     onSave: () => (openedLegacy && legacyGuard ? legacyGuard.save() : save(false)),
   });
 
-  /* مساعدة اقتراح السعر — اقتراح صريح بأساس معلن، لا توليد تلقائي. */
+  /* مساعدة اقتراح السعر — اقتراح صريح بأساس معلن، لا توليد تلقائي.
+   * مع1 (أمر المالك 27/12/2026 — السعر المقترح لكل منتج وحده): الاقتراح
+   * صار لكل مجموعة على حدة (أساسها (تكلفة المجموعة + حصتها من المشتركة)
+   * ÷ تكرارها — الدالة النقية في المجال) لا متوسط المنتجات كله. */
   const [aimKind, setAimKind] = useState<"amount" | "margin" | "markup">("amount");
   const [aimValue, setAimValue] = useState(0);
   /* R5: الاقتراح بنية معزولة الأرقام (نمط bdi المستخدم في كل النتائج)
    * لا جملة نصية واحدة بأرقام مكشوفة؛ وكل أرقامه لقطة لحظة الاقتراح
-   * (تكلفة الوحدة ضمنها) لا قراءة حية تتغير بتعديل المدخلات بعده. */
+   * (تكلفة الوحدة ضمنها) لا قراءة حية تتغير بتعديل المدخلات بعده.
+   * مع2: العمولة تُخزن لعرضها في السطر — نسبة أو مبلغ ثابت. */
   const [suggestion, setSuggestion] = useState<
     | {
         kind: "amount" | "margin" | "markup";
         basis: number;
-        unitCostMinor: number | null;
-        priceMinor: number | null;
+        groups: PlanningGroupPriceSuggestion[];
+        commission:
+          { mode: "percent"; percentCenti: number } | { mode: "amount"; amountMinor: number } | null;
       }
     | { kind: "error"; message: string }
     | null
   >(null);
 
   function suggestPrice() {
-    if (!preview) {
+    if (!preview || !planningCalculations) {
       setSuggestion(null);
       return;
     }
-    const unitCost = preview.unitCostMinor;
     const aim =
       aimKind === "amount"
         ? ({ kind: "amount", amountMinor: aimValue } as const)
         : aimKind === "margin"
           ? ({ kind: "margin", marginPercentCenti: Math.round(aimValue * 100) } as const)
           : ({ kind: "markup", markupPercentCenti: Math.round(aimValue * 100) } as const);
-    const outcome = suggestPlanningPrice(unitCost, aim);
+    /* مع2: العمولة النسبية تمر لهدف التسعير (تُطرح من مقام السعر)، والعمولة
+     * الثابتة تُضاف إلى المشتركة فتتوزع على المجموعات معها. */
+    const commissionPercent = commission.enabled && commission.mode === "percent" ? commission.value : 0;
+    const sharedWithFixed =
+      preview.sharedCostsMinor + (commission.enabled && commission.mode === "amount" ? commission.value : 0);
+    const outcome = planningCalculations.suggestGroupPrices(
+      planningInput,
+      sharedWithFixed,
+      aim,
+      commissionPercent,
+    );
     setSuggestion(
       outcome.ok
-        ? { kind: aimKind, basis: aimValue, unitCostMinor: unitCost, priceMinor: outcome.value }
+        ? {
+            kind: aimKind,
+            basis: aimValue,
+            groups: outcome.value,
+            commission:
+              commission.enabled && commission.mode === "percent"
+                ? { mode: "percent", percentCenti: commission.value }
+                : commission.enabled && commission.mode === "amount"
+                  ? { mode: "amount", amountMinor: commission.value }
+                  : null,
+          }
         : { kind: "error", message: outcome.message },
     );
   }
@@ -837,33 +861,101 @@ export default function CostCalculator() {
               احسب السعر المقترح
             </button>
             {suggestion ? (
-              <p className="micro-save-note" role="status">
-                {suggestion.kind === "error" ? (
-                  suggestion.message
-                ) : (
-                  <>
+              suggestion.kind === "error" ? (
+                <p className="micro-save-note" role="status">
+                  {suggestion.message}
+                </p>
+              ) : suggestion.groups.length === 0 ? (
+                <p className="micro-save-note" role="status">
+                  أضف مجموعة لها اسم وتكلفة أولاً — الاقتراح لكل مجموعة على حدة.
+                </p>
+              ) : (
+                /* مع1: سطر لكل مجموعة — أساسها المعلن وسعرها المقترح.
+                 * مع2: السطر يذكر العمولة — النسبية في الصيغة نفسها، والثابتة
+                 * ضمن تكلفة الوحدة (حصتها من المشتركة). */
+                suggestion.groups.map(group => (
+                  <p className="micro-save-note" role="status" key={group.label}>
                     {suggestion.kind === "amount" ? (
                       <>
-                        تكلفة الوحدة <bdi dir="ltr">{formatMoneyMinor(suggestion.unitCostMinor) ?? "—"}</bdi>{" "}
-                        + مبلغ <bdi dir="ltr">{formatMoneyMinor(suggestion.basis) ?? "—"}</bdi> ⇒ سعر مقترح{" "}
-                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د
+                        «{group.label}»: تكلفة الوحدة{" "}
+                        <bdi dir="ltr">{formatMoneyMinor(group.unitCostMinor) ?? "—"}</bdi> + مبلغ{" "}
+                        <bdi dir="ltr">{formatMoneyMinor(suggestion.basis) ?? "—"}</bdi>
+                        {suggestion.commission?.mode === "percent" ? (
+                          <>
+                            {" "}
+                            وعمولة <bdi dir="ltr">{suggestion.commission.percentCenti / 100}</bdi>٪ ⇒ سعر
+                            مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د ((التكلفة
+                            + المبلغ) ÷ (1 − العمولة))
+                          </>
+                        ) : suggestion.commission?.mode === "amount" ? (
+                          <>
+                            {" "}
+                            (تشمل حصة عمولة ثابتة{" "}
+                            <bdi dir="ltr">{formatMoneyMinor(suggestion.commission.amountMinor) ?? "—"}</bdi>)
+                            ⇒ سعر مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د
+                          </>
+                        ) : (
+                          <>
+                            {" "}
+                            ⇒ سعر مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د
+                          </>
+                        )}
                       </>
                     ) : suggestion.kind === "margin" ? (
                       <>
-                        هامش <bdi dir="ltr">{suggestion.basis}</bdi>٪ من سعر البيع ⇒ سعر مقترح{" "}
-                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د (التكلفة ÷ (1
-                        − الهامش))
+                        «{group.label}»: هامش <bdi dir="ltr">{suggestion.basis}</bdi>٪ من سعر البيع
+                        {suggestion.commission?.mode === "percent" ? (
+                          <>
+                            {" "}
+                            وعمولة <bdi dir="ltr">{suggestion.commission.percentCenti / 100}</bdi>٪ ⇒ سعر
+                            مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د (التكلفة
+                            ÷ (1 − الهامش − العمولة))
+                          </>
+                        ) : suggestion.commission?.mode === "amount" ? (
+                          <>
+                            {" "}
+                            (تكلفة الوحدة تشمل حصة عمولة ثابتة{" "}
+                            <bdi dir="ltr">{formatMoneyMinor(suggestion.commission.amountMinor) ?? "—"}</bdi>)
+                            ⇒ سعر مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د
+                            (التكلفة ÷ (1 − الهامش))
+                          </>
+                        ) : (
+                          <>
+                            {" "}
+                            ⇒ سعر مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د
+                            (التكلفة ÷ (1 − الهامش))
+                          </>
+                        )}
                       </>
                     ) : (
                       <>
-                        زيادة <bdi dir="ltr">{suggestion.basis}</bdi>٪ على التكلفة ⇒ سعر مقترح{" "}
-                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د (التكلفة × (1
-                        + الزيادة))
+                        «{group.label}»: زيادة <bdi dir="ltr">{suggestion.basis}</bdi>٪ على التكلفة
+                        {suggestion.commission?.mode === "percent" ? (
+                          <>
+                            {" "}
+                            وعمولة <bdi dir="ltr">{suggestion.commission.percentCenti / 100}</bdi>٪ ⇒ سعر
+                            مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د ((التكلفة
+                            × (1 + الزيادة)) ÷ (1 − العمولة))
+                          </>
+                        ) : suggestion.commission?.mode === "amount" ? (
+                          <>
+                            {" "}
+                            (تشمل حصة عمولة ثابتة{" "}
+                            <bdi dir="ltr">{formatMoneyMinor(suggestion.commission.amountMinor) ?? "—"}</bdi>)
+                            ⇒ سعر مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د
+                          </>
+                        ) : (
+                          <>
+                            {" "}
+                            ⇒ سعر مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د
+                            (التكلفة × (1 + الزيادة))
+                          </>
+                        )}
                       </>
                     )}
-                  </>
-                )}
-              </p>
+                  </p>
+                ))
+              )
             ) : null}
             <p className="micro-home-quiet">
               هامش الربح نسبة من سعر البيع (الربح ÷ البيع)، والزيادة نسبة من التكلفة — مقامان مختلفان لا

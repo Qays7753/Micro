@@ -17,6 +17,12 @@ export const MK_STRINGS_AR_EDITOR: Record<MkEditorStringKey, string> = {
   "mk.ed.s3.display_name_short": "اكتب اسماً من حرفين على الأقل.",
   "mk.ed.s3.vendor_type": "نوع المورد",
   "mk.ed.s3.vendor_type_pick": "اختر نوعاً.",
+  /* سوق-75 (أمر phase4-final): أزرار مقدار الكمية لقارئ الشاشة. */
+  "mk.ed.qty_less": "أنقص الكمية",
+  /* سوق-85: عنوانا شاشة المحرر لقارئ الشاشة. */
+  "mk.ed.h1_new": "أضف إعلاناً",
+  "mk.ed.h1_edit": "عدّل الإعلان",
+  "mk.ed.qty_more": "زِد الكمية",
   "mk.ed.s3.type_manufacturer": "مصنّع",
   "mk.ed.s3.type_importer": "مستورد",
   "mk.ed.s3.type_distributor": "موزّع",
@@ -36,7 +42,6 @@ export const MK_STRINGS_AR_EDITOR: Record<MkEditorStringKey, string> = {
   "mk.ed.back": "رجوع",
   "mk.ed.close": "إغلاق",
   "mk.ed.step_title": "الخطوة {العدد} من 3",
-  "mk.ed.step_title_edit": "عدّل الإعلان · الخطوة {العدد} من 3",
   "mk.ed.step1": "الإعلان",
   "mk.ed.step2": "السعر",
   "mk.ed.step3": "التعامل والتواصل",
@@ -124,6 +129,9 @@ export const MK_STRINGS_AR_EDITOR: Record<MkEditorStringKey, string> = {
   "mk.ed.tier_save": "احفظ الشريحة",
   "mk.ed.tier_delete": "احذف الشريحة",
   "mk.ed.tier_row": "من {كمية} {وحدة}",
+  /* سوق-79 (إضافة معتمدة 27/12/2026): تنبيه الشريحة الناقصة النصف عند
+   * حفظ المسودة — الخادم يحذفها (pruneChildrenInput) والمورد يعلم. */
+  "mk.ed.draft_tier_notice": "حُفظت المسودة، لكن شريحة السعر الناقصة لم تُحفظ. أكمل الكمية والسعر.",
   "mk.ed.save_failed": "تعذّر الحفظ. حاول مرة أخرى.",
   "mk.ed.publish_failed": "تعذّر الإرسال. حاول مرة أخرى.",
   "mk.ed.profile_save_failed": "تعذّر حفظ الملف. حاول مرة أخرى.",

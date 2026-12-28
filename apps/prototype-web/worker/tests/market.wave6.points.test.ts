@@ -251,6 +251,78 @@ describe("الموجة 6 — الخطوة 4: التنبيهات (GET /notificati
     expect(markAgain.status).toBe(200);
   });
 
+  it("سوق-77: التنبيهات مقسمة 30 بالمؤشر — 65 تنبيهاً بعضها بوقت واحد: 30 ثم 30 ثم 5 بلا تكرار ولا نقص", async () => {
+    /* مستخدم جديد كي لا تلوث القوائم أعلاه. */
+    const pager = await signInAs(worker, { sub: "w6p-pager", email: "w6p-pager@example.test" });
+    const db = await rawDb(worker);
+    const pagerIdentity = await db
+      .prepare("SELECT id FROM network_identity WHERE email = ?")
+      .bind("w6p-pager@example.test")
+      .first<{ id: string }>();
+    /* 65: ثلاث مجموعات تتقاسم الطوابع نفسها (13 لكل طابع × 5 طوابع). */
+    let index = 0;
+    for (let stamp = 0; stamp < 5; stamp += 1) {
+      const createdAt = NOW - (stamp + 1) * 3_600_000;
+      for (let copy = 0; copy < 13; copy += 1) {
+        index += 1;
+        await db
+          .prepare(
+            "INSERT INTO mk_notification (identity_id, kind, params, listing_id, read_at, created_at, dedupe_key) VALUES " +
+              "(?, 'market_report_result', '{}', NULL, NULL, ?, ?)",
+          )
+          .bind(pagerIdentity!.id, createdAt, `d77-${index}`)
+          .run();
+      }
+    }
+    expect(index).toBe(65);
+
+    const readPage = async (cursor: string | null) => {
+      const response = await apiGet(
+        worker,
+        pager.cookieHeader,
+        cursor === null
+          ? "/api/market/v2/notifications"
+          : `/api/market/v2/notifications?cursor=${encodeURIComponent(cursor)}`,
+      );
+      expect(response.status).toBe(200);
+      return (await response.json()) as {
+        items: { id: number; createdAt: number }[];
+        unreadCount: number;
+        needsAction: number;
+        nextCursor: string | null;
+      };
+    };
+
+    const page1 = await readPage(null);
+    expect(page1.items).toHaveLength(30);
+    expect(page1.nextCursor).not.toBeNull();
+    /* العدّان فوق الكل لا فوق الصفحة. */
+    expect(page1.unreadCount).toBe(65);
+    const page2 = await readPage(page1.nextCursor);
+    expect(page2.items).toHaveLength(30);
+    expect(page2.nextCursor).not.toBeNull();
+    const page3 = await readPage(page2.nextCursor);
+    expect(page3.items).toHaveLength(5);
+    expect(page3.nextCursor).toBeNull();
+
+    /* الاتحاد: 65 معرّفاً فريداً بلا تكرار ولا نقص، والترتيب تنازلي ثابت. */
+    const all = [...page1.items, ...page2.items, ...page3.items];
+    expect(all).toHaveLength(65);
+    expect(new Set(all.map(row => row.id)).size).toBe(65);
+    for (let position = 1; position < all.length; position += 1) {
+      const previous = all[position - 1];
+      const current = all[position];
+      const ordered =
+        previous.createdAt > current.createdAt ||
+        (previous.createdAt === current.createdAt && previous.id > current.id);
+      expect(ordered).toBe(true);
+    }
+
+    /* المؤشر الفاسد 400 — لا صفحة كاملة بصمت. */
+    const invalid = await apiGet(worker, pager.cookieHeader, "/api/market/v2/notifications?cursor=abc");
+    expect(invalid.status).toBe(400);
+  });
+
   it("الملكية: قائمة المستخدم الآخر فارغة وتعليمه لا يمس تنبيهات غيره", async () => {
     const other = (await (await apiGet(worker, otherCookie, "/api/market/v2/notifications")).json()) as {
       items: unknown[];

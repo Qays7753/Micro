@@ -2,7 +2,11 @@
   "$schema": "https://unpkg.com/knip@6.48.0/schema.json",
   "rules": {
     "dependencies": "off",
-    "devDependencies": "off"
+    "devDependencies": "off",
+    "files": "error",
+    "exports": "warn",
+    "types": "warn",
+    "duplicates": "warn"
   },
   "workspaces": {
     ".": {
@@ -31,7 +35,10 @@
       "project": [
         "client/src/application/manage/**",
         "client/src/application/planning/**",
-        "client/src/application/estimates/**"
+        "client/src/application/estimates/**",
+        "client/src/pages/**",
+        "client/src/components/**",
+        "client/src/application/**"
       ],
       "paths": {
         "@/*": [

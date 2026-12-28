@@ -20,6 +20,7 @@
  */
 
 import { ammanDateString } from "../clock.ts";
+import { isWhatsappAvailable } from "./marketWhatsapp.ts";
 import type { Db } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import { unitFormsOf } from "./marketDetail.ts";
@@ -43,7 +44,7 @@ export function unitWithQuantity(qty: number, forms: { singular: string; plural:
 export interface ContactVendorResult {
   /** رقم الاتصال — يظهر نصاً بعد الضغطة (MK-17). */
   phone: string;
-  /** رقم واتساب — null حين لا واتساب للإعلان (whatsapp_mode = none). */
+  /** رقم واتساب — null حين لا واتساب للإعلان (ليس same ولا other — سوق-80). */
   whatsappPhone: string | null;
   /** القناة المفضلة كما اختارها المورد. */
   preferredChannel: "call" | "whatsapp";
@@ -152,8 +153,8 @@ export async function contactVendor(
     .bind(row.vendor_id, identityId)
     .first();
   if (ownRow !== null) throw new HttpError(409, "conflict", { reason: "own_listing" });
-  if (channel === "whatsapp" && row.whatsapp_mode === "none") {
-    // واتساب غير معروض لهذا الإعلان — القناة معامل رديء.
+  if (channel === "whatsapp" && !isWhatsappAvailable(row.whatsapp_mode)) {
+    /* سوق-80: واتساب معروض فقط عند same/other — الفارغ والمجهول مثل none. */
     throw new HttpError(400, "bad_request", { field: "channel", reason: "channel_not_offered" });
   }
   /* أرقام المورد المتحققة (أحدثها أولاً) — الكشف منها حصراً (1.3/§14.3)،

@@ -45,7 +45,9 @@ const DETAIL_SELECT =
   /* سوق-30: الظاهر كله كما يعرض التصفح — published وneeds_confirm. */
   "AND l2.status IN ('published', 'needs_confirm') AND l2.published_at IS NOT NULL) AS other_published " +
   "FROM mk_listing l " +
-  "JOIN mk_city c ON c.id = l.city_id " +
+  /* سوق-79 (أمر phase4-final): مسودة بلا مدينة تفتح للمورد والإدارة —
+   * LEFT JOIN فلا يضيع الصف (قواعد الظهور العام لا تتغير). */
+  "LEFT JOIN mk_city c ON c.id = l.city_id " +
   "LEFT JOIN mk_area a ON a.id = l.area_id " +
   "LEFT JOIN mk_category sub ON sub.id = l.subcategory_id " +
   "LEFT JOIN mk_category main ON main.id = COALESCE(sub.parent_id, l.category_id) " +

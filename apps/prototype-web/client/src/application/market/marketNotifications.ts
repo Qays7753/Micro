@@ -30,11 +30,23 @@ export interface MarketNotificationsDto {
   items: MarketNotificationDto[];
   unreadCount: number;
   needsAction: number;
+  /** سوق-77 (أمر phase4-final): مؤشر الصفحة التالية — null في آخرها. */
+  nextCursor: string | null;
 }
 
-/** GET /api/market/v2/notifications — القائمة والعددان. */
-export function fetchMarketNotifications(signal?: AbortSignal): Promise<MarketNotificationsDto> {
-  return apiFetch<MarketNotificationsDto>("/api/market/v2/notifications", {}, { signal });
+/** GET /api/market/v2/notifications — الصفحة والعددان (العددان فوق الكل).
+ * `cursor`: مؤشر الصفحة التالية من الرد السابق. */
+export function fetchMarketNotifications(
+  cursor?: string | null,
+  signal?: AbortSignal,
+): Promise<MarketNotificationsDto> {
+  return apiFetch<MarketNotificationsDto>(
+    cursor === null || cursor === undefined
+      ? "/api/market/v2/notifications"
+      : `/api/market/v2/notifications?cursor=${encodeURIComponent(cursor)}`,
+    {},
+    { signal },
+  );
 }
 
 /** POST /api/market/v2/notifications/read — الكل أو المحددة idempotent. */

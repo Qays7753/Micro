@@ -204,18 +204,48 @@ describe("M-09 — إلغاء مسودة المورد: معاملة واحدة،
       )
       .run();
     /* معاملة «النشر» تحتجز قفل صف المورد وتنقل الإعلان إلى pending (أثر
-     * النشر) — الإلغاء يبدأ بعدها فيحتجز خلف القفل. */
+     * النشر). إشارة lockConfirmed تُحل بعد تنفيذ جملة التحديث نفسها — فلا
+     * يُرسل الإلغاء قبل أخذ القفل فعلاً (سبب تذبذب CI: اتصال معاملة النشر
+     * الجديد قد يتأخر على عدّاء بطيء، فيسبق الإلغاء إلى القفل ويعيد 200). */
+    let lockConfirmed!: () => void;
+    const confirmed = new Promise<void>(resolve => {
+      lockConfirmed = resolve;
+    });
+    let finishPublishing!: () => void;
+    const publishGate = new Promise<void>(resolve => {
+      finishPublishing = resolve;
+    });
     const publishing = withSql(sql =>
       sql.begin(async tx => {
         await tx`SELECT id FROM mk_vendor WHERE id = 'vnd_m09_race' FOR UPDATE`;
         await tx`UPDATE mk_listing SET status = 'pending' WHERE id = 'lst_m09_race'`;
-        /* إبقاء القفل مفتوحاً حتى يقف الإلغاء خلفه (السباق الحقيقي). */
-        await new Promise(resolve => setTimeout(resolve, 400));
+        lockConfirmed();
+        /* إبقاء القفل مفتوحاً حتى يظهر الإلغاء منتظراً خلفه في
+         * pg_stat_activity — لا مهلة ثابتة تتذبذب مع بطء العدّاء. */
+        await publishGate;
       }),
     );
-    /* الإلغاء الآن — ينتظر قفل صف المورد خلف معاملة النشر. */
+    await confirmed;
+    /* الإلغاء الآن فقط — بعد تأكيد القفل والتحديث. */
     const cancelPromise = apiPost(worker, cookie, "/api/account/roles/supplier/cancel-draft", {});
-    await new Promise(resolve => setTimeout(resolve, 150));
+    /* دليل الانتظار الحقيقي: جلسة نشطة محجوبة على قفل صف المورد (جملة
+     * FOR UPDATE في مسار الإلغاء) بمهلة قصوى 5 ثوان — ثم يُحرَّر القفل. */
+    const deadline = Date.now() + 5_000;
+    for (;;) {
+      const waiting = await db
+        .prepare(
+          "SELECT COUNT(*)::int AS n FROM pg_stat_activity " +
+            "WHERE pid <> pg_backend_pid() AND state = 'active' AND wait_event_type = 'Lock' " +
+            "AND query LIKE '%mk_vendor%' AND query LIKE '%FOR UPDATE%'",
+        )
+        .first<{ n: number }>();
+      if (Number(waiting!.n) > 0) break;
+      if (Date.now() > deadline) {
+        throw new Error("الإلغاء لم يصل إلى انتظار قفل المورد خلال 5 ثوان — السباق غير مثبت");
+      }
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    finishPublishing();
     await publishing;
     const cancel = await cancelPromise;
     /* النشر فتح القفل أولاً: إعادة الفحص داخل القفل ترى المورد حياً → 409،

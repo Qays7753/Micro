@@ -8,7 +8,7 @@
  * للسائق (إنشاء بمربعات السعر والموعد ووقت الجلب، وردّ على اقتراح
  * المشروع، ونسخة أجرة الإرجاع قرار 19 بعد «أرجعت الغرض”).
  */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DriverRequestDetailPage,
@@ -180,6 +180,23 @@ describe("D-05 الطلبات", () => {
     expect(screen.getByTestId("d05-row").textContent).toContain("3.500 د");
     expect(screen.getByTestId("d05-awaiting-row").textContent).toContain("المخبز · 4.000 د");
     expect(screen.getByTestId("d05-requests").textContent).toContain("بانتظار موافقتهم على السعر (1)");
+  });
+
+  it("M-23: أثناء التحميل لا رسالة خطأ، وبعد الفشل ثم إعادة المحاولة تظهر البيانات", async () => {
+    serviceMocks.requests
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce({ newRequests: [row()], awaitingOwnerPrice: [] });
+    render(<DriverRequestsPage />);
+    /* التحميل: مكوّن التحميل ولا رسالة خطأ بعد الفتح مباشرة. */
+    expect(screen.getByTestId("d05-loading")).toBeTruthy();
+    expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
+    /* الفشل: خطأ بالكتالوج مع إعادة المحاولة. */
+    await waitFor(() => expect(screen.getByTestId("d05-error")).toBeTruthy());
+    expect(screen.getByText("طال التحميل. تحقق من الاتصال.")).toBeTruthy();
+    /* «حاول مرة أخرى» تعيد الطلب نفسه — البيانات تظهر. */
+    fireEvent.click(screen.getByText("حاول مرة أخرى"));
+    await waitFor(() => expect(screen.getByTestId("d05-requests")).toBeTruthy());
+    expect(screen.getByTestId("d05-row").textContent).toContain("ورشة النجارة");
   });
 
   it("الفراغ: «لا توجد طلبات جديدة.» الصادقة", async () => {
@@ -459,5 +476,36 @@ describe("4أ — D-07 وافق على الكل + G-08 للسائق", () => {
         returnFare: true,
       }),
     );
+  });
+});
+
+describe("D-06 إصلاح مراجعة الكود 2 (الوكيل الثاني 27/12/2026) — التحديث الدوري", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("فشل التحديث الدوري (كل 30 ثانية) لا يمسح الحجز الظاهر، ونجاح التحديث التالي يحدّثه كالمعتاد", async () => {
+    /* المؤقتات الزائفة قبل الفتح — مؤقت الـ30 ثانية يُسجَّل على الساعة الزائفة. */
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    serviceMocks.detail.mockResolvedValueOnce({ booking: detailBooking() });
+    render(<DriverRequestDetailPage bookingId="b1" />);
+    /* الجلب الأولي ينجح — الحجز ظاهر بسعره. */
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByTestId("d06-fare").textContent).toBe("حسب أسعارك: 3.500 د");
+    /* التحديث الدوري يفشل — الحجز الظاهر يبقى ولا يعود التحميل إلى الأبد. */
+    serviceMocks.detail.mockRejectedValueOnce(new Error("network"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(screen.getByTestId("d06-fare").textContent).toBe("حسب أسعارك: 3.500 د");
+    expect(screen.queryByTestId("d09-loading")).toBeNull();
+    /* نجاح التحديث الدوري التالي يحدّث الحجز كالمعتاد. */
+    serviceMocks.detail.mockResolvedValueOnce({ booking: detailBooking({ offeredFareMinor: "4100" }) });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(screen.getByTestId("d06-fare").textContent).toBe("حسب أسعارك: 4.100 د");
   });
 });

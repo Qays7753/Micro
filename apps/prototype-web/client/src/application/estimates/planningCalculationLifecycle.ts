@@ -12,8 +12,17 @@
 /* M6.1 (المرحلة ٦): النوع من النواة المحايدة `costing` (كان عبر إعادة
  * التصدير التوافقية لمجال محذوف — سابقة M1.1). */
 import type { CostSnapshot } from "@micro-domain/costing/index.js";
-import { calculatePlanningProjection, isBlankPlanningGroup } from "@micro-domain/planning/index.js";
-import type { PlanningCalculationResult } from "@micro-domain/planning/index.js";
+import {
+  calculatePlanningProjection,
+  isBlankPlanningGroup,
+  perGroupUnitCostBases,
+  suggestSellingPrice,
+} from "@micro-domain/planning/index.js";
+import type {
+  PlanningCalculationResult,
+  PlanningGroupUnitBasis,
+  PricingAim,
+} from "@micro-domain/planning/index.js";
 import type { CostEstimate, DraftCostTime } from "@/storage/local/types";
 import type {
   PlanningPersistCommission,
@@ -40,6 +49,10 @@ export type PlanningSaveInput = {
   discount: PlanningPersistDiscount | null;
   commission: PlanningPersistCommission | null;
 };
+
+/** مع1 (أمر المالك 27/12/2026): اقتراح مجموعة واحدة — أساس تكلفة الوحدة
+ * بعد حصتها من المشتركة، وسعرها المقترح فوق هدف التسعير. */
+export type PlanningGroupPriceSuggestion = PlanningGroupUnitBasis & { priceMinor: number };
 
 /** S10: نسخة مدخلات حساب التخطيط عند الحفظ (تترقى مع تغير النموذج).
  * لا تُصدَّر (M1.11/knip): لا مستورد لها خارج الوحدة — تُستهلك محليًا أدناه. */
@@ -204,6 +217,35 @@ export class PlanningCalculationLifecycleService {
         ok: true,
         value: calculatePlanningProjection("planning-preview", toDomainPlanningInput(input, createdAt))
           .result,
+      };
+    } catch (error) {
+      return validationFailure(errorMessageOf(error, "مدخلات الحساب غير صالحة."));
+    }
+  }
+
+  /** مع1 (أمر المالك 27/12/2026 — السعر المقترح لكل منتج وحده): اقتراح لكل
+   * مجموعة على حدة — الأساس النقي في المجال (perGroupUnitCostBases: تكلفة
+   * المجموعة + حصتها من المشتركة) ÷ تكرارها) فوق تحويل المجموعات نفسه
+   * الذي تعاينه النتيجة، ثم هدف التسعير فوق كل أساس على حدة. كانت المساعدة
+   * تأخذ متوسط كل المنتجات (تكلفة 10 وتكلفة 1 تعطيان أساساً واحداً 5.5).
+   * مع2 (السعر المقترح يحسب العمولة): commissionPercentCenti يمر لهدف
+   * التسعير — هامش: التكلفة ÷ (1−هـ−ع)، ومبلغ/زيادة: (التكلفة + الربح)
+   * ÷ (1−ع)؛ والعمولة الثابتة تُضم للمشتركة (sharedMinor) قبل التوزيع. */
+  suggestGroupPrices(
+    input: PlanningSaveInput,
+    sharedMinor: number,
+    aim: PricingAim,
+    commissionPercentCenti = 0,
+  ): CostEstimateResult<PlanningGroupPriceSuggestion[]> {
+    const createdAt = this.now();
+    if (!isValidTimestamp(createdAt)) return validationFailure("وقت الحساب غير صالح — أعد المحاولة.");
+    try {
+      return {
+        ok: true,
+        value: perGroupUnitCostBases(toDomainPlanningInput(input, createdAt), sharedMinor).map(basis => ({
+          ...basis,
+          priceMinor: suggestSellingPrice(basis.unitCostMinor, aim, commissionPercentCenti),
+        })),
       };
     } catch (error) {
       return validationFailure(errorMessageOf(error, "مدخلات الحساب غير صالحة."));

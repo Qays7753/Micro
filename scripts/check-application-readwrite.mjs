@@ -205,7 +205,9 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "diagnostics/index.ts",
   "diagnostics/localDiagnosticsService.ts",
   "diagnostics/routeTemplate.ts",
-  "drafts/formDraftTestHarness.ts",
+  /* M-24 (إغلاق الجولة الثانية، 28/12/2026، نفس-الـPR): صف
+   * drafts/formDraftTestHarness.ts حُذف — الملف من الملفات الميتة الأربعة
+   * التي أزالها M-24؛ 96 ← 95 صفًا (تضييق موثق لا صامت). */
   "estimates/index.ts",
   /* S10: كعب اختبار الحد لحاسبة التخطيط (نمط formDraftTestHarness) — يستورد
    * المخزن وينشئ الخدمة للاختبارات وحدها؛ لا يدخل بناء الإنتاج. */

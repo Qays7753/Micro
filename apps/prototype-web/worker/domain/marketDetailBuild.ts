@@ -9,6 +9,7 @@
 import { ammanMinutesOfDay, ammanWeekday } from "../clock.ts";
 import type { Db } from "../db/db.ts";
 import { normalizeHours } from "./marketEditorDraft.ts";
+import { isWhatsappAvailable } from "./marketWhatsapp.ts";
 import { priceText, quantityText } from "./marketQuery.ts";
 
 /** ساعات التواصل كما تُقرأ من contact_hours (بنية المحرر القانونية). */
@@ -67,7 +68,7 @@ export interface ListingDetailView {
   minQty: string | null;
   multiplier: string | null;
   areaName: string | null;
-  cityName: string;
+  cityName: string | null; /* سوق-79: قد تغيب المدينة. */
   availability: string | null;
   deliveryMode: string | null;
   deliverCities: { id: number; name: string }[];
@@ -75,7 +76,7 @@ export interface ListingDetailView {
   paymentMethods: string[];
   contactHours: ContactHoursView;
   availableNow: boolean;
-  /** واتساب متاح للإعلان (whatsapp_mode ≠ none) — علم قدرة بلا رقم إطلاقاً. */
+  /** واتساب متاح للإعلان (whatsapp_mode يساوي same أو other — سوق-80) — علم قدرة بلا رقم إطلاقاً. */
   hasWhatsapp: boolean;
   /** القناة المفضلة كما اختارها المورد. */
   preferredChannel: "call" | "whatsapp";
@@ -126,7 +127,7 @@ export interface ListingDetailRow {
   description: string | null;
   admin_reason: string | null;
   rejection_reason: string | null;
-  city_name: string;
+  city_name: string | null; /* سوق-79: مسودة بلا مدينة — الفراغ مقبول. */
   area_name: string | null;
   vendor_id: string;
   vendor_name: string;
@@ -376,7 +377,7 @@ export async function buildDetail(
     paymentMethods: detailRow.payment_methods ?? [],
     contactHours,
     availableNow: true,
-    hasWhatsapp: detailRow.whatsapp_mode !== "none",
+    hasWhatsapp: isWhatsappAvailable(detailRow.whatsapp_mode),
     preferredChannel: detailRow.preferred_channel === "whatsapp" ? "whatsapp" : "call",
     vendor: {
       id: row.vendor_id,

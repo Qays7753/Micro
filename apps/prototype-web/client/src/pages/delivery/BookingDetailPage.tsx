@@ -8,7 +8,8 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
-import { Button, EmptyState, Notice } from "@/components/primitives";
+import { DeliveryErrorState, DeliveryLoadingState } from "@/components/delivery/PageStates";
+import { Button, Notice } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 /* M-19: تمييز 409 (سباق الحجز) عن خطأ الاتصال العام. */
 import { ApiError } from "@/application/network";
@@ -93,6 +94,10 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
   const id = bookingId ?? params.bookingId ?? "";
   const [, navigate] = useLocation();
   const [booking, setBooking] = useState<BookingDetail | null>(null);
+  /* إصلاح مراجعة الكود 3 (الوكيل الثاني 27/12/2026): التحميل ليس خطأ —
+   * كان null يعني «خطأ» فتظهر رسالة الخطأ أثناء التحميل الأول؛ حالات
+   * منفصلة loading/ready/error، وفشل التحديث لا يمسح البيانات الظاهرة. */
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   /* M-16 (أمر 27/12/2026): معرّف المشروع يعود مع بيانات الحجز من الخادم
    * (booking.projectId) — كل زر في التفاصيل يعمل على مشروع ذلك الحجز، لا
    * على تخمين أول مشروع (كان يرسل رقم المشروع الأول فيرفضه الخادم لحجز
@@ -116,8 +121,12 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
 
   const reload = useCallback(() => {
     fetchBooking(id)
-      .then(body => setBooking(body.booking))
-      .catch(() => setBooking(null));
+      .then(body => {
+        setBooking(body.booking);
+        setPhase("ready");
+      })
+      /* الفشل لا يمسح الحجز الظاهر — booking يبقى كما هو. */
+      .catch(() => setPhase("error"));
   }, [id]);
   useEffect(reload, [reload]);
 
@@ -148,15 +157,12 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
     setArrivedAmount("");
   }, []);
 
+  /* الفشل بلا بيانات — حالة الخطأ القائمة وإعادتها تعيد الطلب نفسه. */
+  if (booking === null && phase === "error") {
+    return <DeliveryErrorState onRetry={() => void reload()} testId="o10-error" />;
+  }
   if (booking === null) {
-    return (
-      <section className="micro-dl-page">
-        <EmptyState
-          title={t("v2.error.title")}
-          action={<Button onClick={reload}>{t("v2.error.action")}</Button>}
-        />
-      </section>
-    );
+    return <DeliveryLoadingState testId="o10-loading" />;
   }
 
   const driver = booking.counterpart;
@@ -296,6 +302,15 @@ export function BookingDetailPage({ bookingId }: { bookingId?: string }) {
 
   return (
     <section className="micro-dl-page" data-testid="o10-detail">
+      {/* فشل تحديث (دوري أو بعد فعل) والحجز الظاهر باقٍ — خطأ أعلاه مع إعادة المحاولة. */}
+      {phase === "error" ? (
+        <Notice tone="error" role="alert" data-testid="o10-reload-error">
+          {t("v2.error.title")}{" "}
+          <Button action="outline" onClick={() => void reload()}>
+            {t("v2.error.action")}
+          </Button>
+        </Notice>
+      ) : null}
       <h1 className="micro-dl-page-title">{tf("o10.title", { رقم: String(booking.bookingNo) })}</h1>
       {booking.status === "awaiting_driver" ? (
         <Notice tone="info" data-testid="o10-card-awaiting">

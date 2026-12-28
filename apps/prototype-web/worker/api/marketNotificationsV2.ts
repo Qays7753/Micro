@@ -20,7 +20,11 @@ import { readJsonBody, type RouteContext } from "../router.ts";
 import type { AuthenticatedContext } from "../auth/session.ts";
 import { refuseAdminBusinessAction } from "../auth/admin.ts";
 import { enforceMarketWriteLimit } from "../ratelimit.ts";
-import { markMarketNotificationsRead, readMarketNotifications } from "../domain/marketNotifications.ts";
+import {
+  markMarketNotificationsRead,
+  parseMarketNotificationCursor,
+  readMarketNotifications,
+} from "../domain/marketNotifications.ts";
 
 function db(ctx: RouteContext): Db {
   return ctx.env.DB;
@@ -28,7 +32,9 @@ function db(ctx: RouteContext): Db {
 
 /** GET /api/market/v2/notifications — القائمة والعددان (شارة الجرس وإعلاناتي). */
 export async function notificationsGetV2(ctx: RouteContext, auth: AuthenticatedContext): Promise<Response> {
-  const view = await readMarketNotifications(db(ctx), auth.identityId, nowMs());
+  /* سوق-77 (أمر phase4-final): مؤشر الصفحة (createdAt:id) — الفاسد 400. */
+  const cursor = parseMarketNotificationCursor(ctx.url.searchParams.get("cursor"));
+  const view = await readMarketNotifications(db(ctx), auth.identityId, nowMs(), cursor);
   return jsonResponse(view);
 }
 

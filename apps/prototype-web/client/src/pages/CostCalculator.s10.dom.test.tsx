@@ -355,4 +355,80 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     const list = await harness.costEstimates.list();
     expect(list.ok && list.value).toHaveLength(0);
   });
+
+  it("مع1 (أمر المالك 27/12/2026): منتجان 10 و1 بلا مشتركة ⇒ أساسان 10.000 و1.000 — لا متوسط 5.5 يجمعهما", async () => {
+    const harness = createPlanningCalculatorHarness(() => NOW);
+    renderCalculator(harness);
+
+    /* المجموعة الأولى: منتج غالٍ بتكلفة وحدة 10. */
+    await typeInto("اسم المنتج أو الخدمة 1", "منتج غالٍ");
+    await typeInto("المكوّن 1", "خشب");
+    await typeInto("سعر وحدة المكوّن 1 للمجموعة 1", "10");
+
+    /* المجموعة الثانية: منتج رخيص بتكلفة وحدة 1. */
+    await userEvent.click(screen.getByRole("button", { name: /أضف منتجًا أو خدمة أخرى/ }));
+    const secondGroup = screen.getByTestId("planning-group-2");
+    await userEvent.clear(within(secondGroup).getByLabelText("اسم المنتج أو الخدمة 2"));
+    await userEvent.type(within(secondGroup).getByLabelText("اسم المنتج أو الخدمة 2"), "منتج رخيص");
+    const secondName = within(secondGroup).getByLabelText("المكوّن 1");
+    await userEvent.clear(secondName);
+    await userEvent.type(secondName, "ورق");
+    await typeInto("سعر وحدة المكوّن 1 للمجموعة 2", "1");
+
+    /* مبلغ 2 فوق التكلفة: أساسان منفصلان وسعران مختلفان. */
+    fireEvent.click(screen.getByText("ساعدني في تحديد السعر"));
+    const basisSelect = await screen.findByLabelText("أساس الاقتراح");
+    await userEvent.selectOptions(basisSelect, "amount");
+    await typeInto("قيمة هدف التسعير", "2");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+
+    const suggestions = await screen.findAllByText(/سعر مقترح/);
+    expect(suggestions).toHaveLength(2);
+    const expensive = suggestions.find(line => line.textContent?.includes("منتج غالٍ"));
+    const cheap = suggestions.find(line => line.textContent?.includes("منتج رخيص"));
+    expect(expensive?.textContent).toContain("10.000");
+    expect(expensive?.textContent).toContain("12.000");
+    expect(cheap?.textContent).toContain("1.000");
+    expect(cheap?.textContent).toContain("3.000");
+    /* المتوسط القديم 5.500 اختفى — لا سطر يحمله. */
+    for (const line of suggestions) {
+      expect(line.textContent).not.toContain("5.500");
+    }
+  });
+
+  it("مع2 (أمر المالك 27/12/2026): هامش 30% وعمولة 10% من تكلفة 1.250 ⇒ 2.084 — وبلا عمولة 1.786 كما اليوم", async () => {
+    const harness = createPlanningCalculatorHarness(() => NOW);
+    renderCalculator(harness);
+
+    /* مجموعة واحدة بتكلفة وحدة 1.250 و سعر بيع (العمولة النسبية تشترط أساساً
+     * معلناً في المعاينة — سعر البيع يفي). */
+    await typeInto("اسم المنتج أو الخدمة 1", "خدمة تنظيم");
+    await typeInto("المكوّن 1", "جهد");
+    await typeInto("سعر وحدة المكوّن 1 للمجموعة 1", "1.25");
+    await typeInto("سعر بيع الوحدة للمجموعة 1", "2");
+
+    /* تفعيل العمولة النسبية 10%. */
+    await userEvent.selectOptions(screen.getByLabelText("هل تريد احتساب عمولة؟"), "yes");
+    await userEvent.selectOptions(screen.getByLabelText("طريقة العمولة"), "percent");
+    await typeInto("قيمة العمولة", "10");
+
+    /* هامش 30% مع العمولة: 1.250 ÷ (1 − 0.30 − 0.10) = 2.0833 ⇒ 2.084. */
+    fireEvent.click(screen.getByText("ساعدني في تحديد السعر"));
+    const basisSelect = await screen.findByLabelText("أساس الاقتراح");
+    await userEvent.selectOptions(basisSelect, "margin");
+    await typeInto("قيمة هدف التسعير", "30");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+    const withCommission = await screen.findByText(/سعر مقترح/);
+    expect(withCommission.textContent).toContain("2.084");
+    /* السطر يذكر العمولة وصيغتها. */
+    expect(withCommission.textContent).toContain("عمولة 10");
+    expect(withCommission.textContent).toContain("الهامش − العمولة");
+
+    /* بلا عمولة: 1.786 كما اليوم — البوابة القديمة نفسها. */
+    await userEvent.selectOptions(screen.getByLabelText("هل تريد احتساب عمولة؟"), "no");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+    const withoutCommission = await screen.findByText(/سعر مقترح/);
+    expect(withoutCommission.textContent).toContain("1.786");
+    expect(withoutCommission.textContent).not.toContain("عمولة");
+  });
 });

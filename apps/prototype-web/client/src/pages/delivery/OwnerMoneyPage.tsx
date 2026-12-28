@@ -12,6 +12,7 @@ import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
 import { deliveryMoneyText } from "@/components/delivery/Money";
 import { businessDateFromTimestamp, formatLocalDate } from "@/presentation/formatters";
 import { useNetworkSession } from "@/app/useNetworkSession";
+import { SessionCheckLoading } from "@/components/network/ConnectionFailedState";
 import {
   fetchDriverBalance,
   fetchOwnerBalances,
@@ -38,6 +39,8 @@ export function OwnerMoneyPage() {
 
   const reload = useCallback(() => {
     if (projectId === null) return;
+    /* M-23: التصفير عند بدء الطلب — لا تبقى شاشة الخطأ بعد نجاح إعادة المحاولة. */
+    setFailed(false);
     fetchOwnerBalances(projectId)
       .then(result => setView(result))
       .catch(() => setFailed(true));
@@ -61,7 +64,14 @@ export function OwnerMoneyPage() {
       </section>
     );
   }
-  if (view === null) return null;
+  /* M-23: التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (view === null) {
+    return (
+      <section className="micro-dl-page" data-testid="o15-loading">
+        <SessionCheckLoading />
+      </section>
+    );
+  }
 
   return (
     <section className="micro-dl-page" data-testid="o15-list">
@@ -144,18 +154,46 @@ export function OwnerDriverMoneyPage() {
   const { session } = useNetworkSession();
   const projectId = session.project?.id ?? null;
 
+  /* M-23 (أمر phase4-final): حالات منفصلة — تحميل ثم جاهز أو خطأ مع
+   * إعادة المحاولة، لا شاشة بيضاء عند فشل تفاصيل رصيد السائق. */
+  const [detailFailed, setDetailFailed] = useState(false);
   const reload = useCallback(() => {
     if (projectId === null) return;
+    setDetailFailed(false);
     fetchDriverBalance(projectId, driverProfileId)
       .then(result => {
         setDetail(result);
         setSelected([]);
       })
-      .catch(() => setDetail(null));
+      .catch(() => setDetailFailed(true));
   }, [projectId, driverProfileId]);
   useEffect(reload, [reload]);
 
-  if (projectId === null || detail === null) return null;
+  /* M-23: مشروع الجلسة بلا فحص جلسة مكتمل — تحميل لا بياض. */
+  if (projectId === null) {
+    return (
+      <section className="micro-dl-page" data-testid="o15-driver-loading">
+        <SessionCheckLoading />
+      </section>
+    );
+  }
+  if (detailFailed) {
+    return (
+      <section className="micro-dl-page" data-testid="o15-driver-error">
+        <EmptyState
+          title={t("v2.error.title")}
+          action={<Button onClick={() => void reload()}>{t("v2.error.action")}</Button>}
+        />
+      </section>
+    );
+  }
+  if (detail === null) {
+    return (
+      <section className="micro-dl-page" data-testid="o15-driver-loading">
+        <SessionCheckLoading />
+      </section>
+    );
+  }
   const selectable = detail.bookings.filter(row => row.confirmedAt === null);
   const totalSelected = selectable
     .filter(row => selected.includes(row.bookingId))

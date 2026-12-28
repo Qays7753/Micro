@@ -161,7 +161,8 @@ describe("M3.7 T2 — deliver 100, collect 30, return 50 refund later", () => {
       expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(50_000);
       const figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
       expect(figures.salesList.find(s => s.id === saleId)?.netSaleRevenueFils).toBe(50_000);
-      // The sale with an active return is excluded from top sellers (§8).
+      /* مع3 (27/12/2026): الطلب لم يعد يُستبعد بالمرتجع — يدخل بصافي إيراده
+       * (50)؛ القائمة فارغة هنا لأن سطره نص حر بلا منتج (لا مرتبط به). */
       expect(figures.topSellers).toEqual([]);
       await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
     });

@@ -19,16 +19,27 @@
 
 import type { Db } from "../db/db.ts";
 import type { MarketPushNotice } from "../application/market/noticePush.ts";
+import { readTrustSettings } from "./marketSettings.ts";
 
-/** الحد الأدنى من الإعلانات المقبولة للترقية (§17.3). */
+/** الحد الأدنى من الإعلانات المقبولة للترقية (§17.3) — القيمة المزروعة
+ * في mk_settings بمفتاح market.trust.accepted_listings؛ سوق-74 (أمر
+ * phase4-final): القراءة من الإعدادات عبر قارئ marketSettings والحد
+ * يُمرَّر معاملاً كي تبقى القاعدة نقية. */
 export const TRUST_REQUIRED_ACCEPTED = 3;
 
-/** نافذة البلاغ المُثبت (§17.3 — 90 يوماً). */
-export const TRUST_REPORT_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
+/** نافذة البلاغ المُثبت (§17.3 — القيمة المزروعة 90 يوماً بمفتاح
+ * market.trust.no_proven_report_days). */
+export const TRUST_REPORT_WINDOW_DAYS = 90;
+export const TRUST_REPORT_WINDOW_MS = TRUST_REPORT_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
-/** القاعدة النقية — نقية تماماً بلا وصول (اختبارها مباشر). */
-export function isTrustedVendor(acceptedListings: number, provenReports: number): boolean {
-  return acceptedListings >= TRUST_REQUIRED_ACCEPTED && provenReports === 0;
+/** القاعدة النقية — نقية تماماً بلا وصول (اختبارها مباشر)؛ الحد معامل
+ * وقيمته الافتراضية المسجلة، والاستهلاك يمرّر قراءته من الإعدادات. */
+export function isTrustedVendor(
+  acceptedListings: number,
+  provenReports: number,
+  requiredAccepted: number = TRUST_REQUIRED_ACCEPTED,
+): boolean {
+  return acceptedListings >= requiredAccepted && provenReports === 0;
 }
 
 export interface TrustRecomputeResult {
@@ -60,6 +71,8 @@ export async function trustPrecomputeOf(
   now: number,
   options: { extraProven?: number; forceDowngrade?: boolean } = {},
 ): Promise<TrustPrecompute> {
+  /* سوق-74: حدّا الثقة من الإعدادات — لا ثابتين في الكود. */
+  const trust = await readTrustSettings(db);
   const [acceptedRow, reportRow, vendorRow] = await Promise.all([
     db
       .prepare(
@@ -74,7 +87,7 @@ export async function trustPrecomputeOf(
         "SELECT COUNT(*)::int AS n FROM mk_report r JOIN mk_listing l ON l.id = r.listing_id " +
           "WHERE l.vendor_id = ? AND r.status = 'action_taken' AND COALESCE(r.decided_at, r.created_at) >= ?",
       )
-      .bind(vendorId, now - TRUST_REPORT_WINDOW_MS)
+      .bind(vendorId, now - trust.noProvenReportDays * 24 * 60 * 60 * 1000)
       .first<{ n: number }>(),
     db
       .prepare("SELECT identity_id, trust_level FROM mk_vendor WHERE id = ?")
@@ -85,7 +98,11 @@ export async function trustPrecomputeOf(
   const accepted = Number(acceptedRow?.n ?? 0);
   const proven = Number(reportRow?.n ?? 0) + (options.extraProven ?? 0);
   const target: "new" | "trusted" =
-    options.forceDowngrade === true ? "new" : isTrustedVendor(accepted, proven) ? "trusted" : "new";
+    options.forceDowngrade === true
+      ? "new"
+      : isTrustedVendor(accepted, proven, trust.requiredAcceptedListings)
+        ? "trusted"
+        : "new";
   const current = vendorRow.trust_level === "trusted" ? "trusted" : "new";
   return {
     vendorId,

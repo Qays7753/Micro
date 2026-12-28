@@ -94,7 +94,12 @@ async function main() {
       ASSETS: async request => {
         const url = new URL(request.url);
         let pathname = url.pathname === "/" ? "/index.html" : url.pathname;
-        const filePath = path.join(DIST, pathname.replace(/^\//, ""));
+        let filePath = path.join(DIST, pathname.replace(/^\//, ""));
+        /* سوق-81: الرابط العميق (مسار بلا امتداد ملف) وغير موجود على القرص
+         * يُخدم index.html — وذا الامتداد الغائب يبقى 404. */
+        if (!existsSync(filePath) && path.extname(pathname) === "") {
+          filePath = path.join(DIST, "index.html");
+        }
         if (existsSync(filePath) && !filePath.endsWith(path.sep)) {
           const ext = path.extname(filePath);
           const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".ico": "image/x-icon" };
@@ -108,10 +113,19 @@ async function main() {
   // 3. Plain HTTP bridge so a real browser can reach the worker origin.
   const server = createServer(async (req, res) => {
     try {
+      /* سوق-81 (أمر phase4-final): الجسم يُقرأ كاملاً في Buffer ثم يُمرَّر —
+       * تمرير req نفسه كجسم بلا duplex يفشل كل POST من الجسر. */
+      const hasBody = !["GET", "HEAD"].includes(req.method ?? "GET");
+      const bodyBuffer = hasBody ? await new Promise((resolve, reject) => {
+        const chunks = [];
+        req.on("data", chunk => chunks.push(chunk));
+        req.on("end", () => resolve(Buffer.concat(chunks)));
+        req.on("error", reject);
+      }) : undefined;
       const mfRes = await mf.dispatchFetch(`http://rtl.local${req.url ?? "/"}`, {
         method: req.method,
         headers: req.headers,
-        body: ["GET", "HEAD"].includes(req.method ?? "GET") ? undefined : req,
+        ...(bodyBuffer === undefined ? {} : { body: bodyBuffer }),
         redirect: "manual",
       });
       res.writeHead(mfRes.status, Object.fromEntries(mfRes.headers.entries()));

@@ -7,6 +7,7 @@
  * (دعوات السائقين القائمة بلا تغيير).
  */
 import { useCallback, useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf, type DeliveryStringKey } from "@/application/delivery/strings";
@@ -48,7 +49,10 @@ export function AdminRouteRequestsPage() {
       </section>
     );
   }
-  if (rows === null) return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (rows === null) {
+    return <DeliveryLoadingState />;
+  }
 
   return (
     <section className="micro-dl-page" data-testid="a13-route-requests">

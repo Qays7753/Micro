@@ -24,6 +24,7 @@ import {
   calculateInvoiceShare,
   calculatePlanningResult,
   calculateSalesQuantity,
+  perGroupUnitCostBases,
   reviewIdea,
   suggestSellingPrice,
   type PlanningCalculationInput,
@@ -68,6 +69,20 @@ function baseInput(
     commission: null,
     createdAt: CREATED_AT,
     ...overrides,
+  };
+}
+
+/* مع1 (أمر المالك 27/12/2026): مجموعة نمطية بوضع الإجمالي لاختبارات الأسس. */
+function totalGroup(id: string, label: string, totalCostMinor: number, repeatQuantity = 1): PlanningGroup {
+  return {
+    id,
+    label,
+    offeringType: "product",
+    repeatQuantity,
+    costMode: "total",
+    unitComponents: [],
+    totalCostMinor,
+    sellingPriceMinor: null,
   };
 }
 
@@ -201,6 +216,32 @@ describe("S10 T01 — اقتراح السعر والخصم والعمولة", ()
   it("هامش 100% أو أكثر يرفض بلا قسمة صفر — يطلب التصحيح (U031-AC12)", () => {
     expect(() => suggestSellingPrice(900, { kind: "margin", marginPercentCenti: 10000 })).toThrow(
       "لا يمكن حساب سعر بهامش 100% أو أكثر",
+    );
+  });
+
+  it("مع2 (أمر المالك 27/12/2026): هامش 30% وعمولة 10% من تكلفة 1.250 ⇒ 2.084 — وبلا عمولة 1.786 كما اليوم", () => {
+    expect(suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 }, 1000)).toBe(2084);
+    /* البوابة القديمة نفسها بلا تغيير (التقريب roundHalfUp كما كان). */
+    expect(suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 })).toBe(1786);
+    expect(suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 }, 0)).toBe(1786);
+  });
+
+  it("مع2: الربح كمبلغ مع عمولة 10% ⇒ (التكلفة + المبلغ) ÷ (1 − العمولة) بأعلى — والزيادة كذلك", () => {
+    /* (900+300)÷0.9 = 1333.33 ⇒ 1334. */
+    expect(suggestSellingPrice(900, { kind: "amount", amountMinor: 300 }, 1000)).toBe(1334);
+    /* 900×1.25 = 1125 ÷ 0.9 = 1250 بالضبط. */
+    expect(suggestSellingPrice(900, { kind: "markup", markupPercentCenti: 2500 }, 1000)).toBe(1250);
+  });
+
+  it("مع2: هامش + عمولة يبلغان 100% يرفض — والعمولة وحدها 100% ترفض — بلا قسمة صفر ولا سعر ملفق", () => {
+    expect(() => suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 }, 7000)).toThrow(
+      "لا يمكن حساب سعر بهامش وعملة يبلغان معاً 100% أو أكثر",
+    );
+    expect(() => suggestSellingPrice(1250, { kind: "margin", marginPercentCenti: 3000 }, 10000)).toThrow(
+      "لا يمكن حساب سعر بعمولة 100% أو أكثر",
+    );
+    expect(() => suggestSellingPrice(1250, { kind: "amount", amountMinor: 300 }, 10000)).toThrow(
+      "لا يمكن حساب سعر بعمولة 100% أو أكثر",
     );
   });
 
@@ -549,5 +590,109 @@ describe("S10 T05 — فحص الفكرة الأولي", () => {
     expect(result.nextStep).toContain("أول نسخة فعلية");
     /* لا درجة ولا نسبة نجاح في البنية */
     expect("score" in result || "feasibility" in result).toBe(false);
+  });
+});
+
+describe("مع1 (أمر المالك 27/12/2026) — أساس تكلفة الوحدة لكل مجموعة وحدها", () => {
+  it("منتجان 10 و1 بلا مشتركة: أساسان 10 و1 — لا متوسط 5.5 يجمعهما", () => {
+    const bases = perGroupUnitCostBases(
+      baseInput([totalGroup("g-1", "منتج غالٍ", 10_000), totalGroup("g-2", "منتج رخيص", 1_000)]),
+      0,
+    );
+    expect(bases).toEqual([
+      { label: "منتج غالٍ", unitCostMinor: 10_000 },
+      { label: "منتج رخيص", unitCostMinor: 1_000 },
+    ]);
+  });
+
+  it("منتج واحد: النتيجة كما اليوم — الأساس نفسه الذي تعرضه النتيجة للوحدة", () => {
+    /* المثال المُعتمد نفسه: 10 صناديق بتكلفة 7000 ⇒ تكلفة الوحدة 700. */
+    const result = calculatePlanningResult("planning-mo1a", baseInput([detailsGroup()]));
+    const bases = perGroupUnitCostBases(baseInput([detailsGroup()]), 0);
+    expect(bases).toEqual([{ label: "صندوق هدايا", unitCostMinor: result.unitCostMinor }]);
+    expect(bases[0]?.unitCostMinor).toBe(700);
+  });
+
+  it("المشتركة توزع بنسبة تكلفة المجموعة — ومجموع الحصص يساوي المشتركة حرفياً", () => {
+    /* مجموعتان 600 و300 (أوزان 2:1) ومشتركة 90 ⇒ حصتا 60 و30، والأساسان
+     * (600+60)÷1 و(300+30)÷1. */
+    const bases = perGroupUnitCostBases(
+      baseInput([totalGroup("g-1", "غالٍ", 600), totalGroup("g-2", "رخيص", 300)]),
+      90,
+    );
+    expect(bases).toEqual([
+      { label: "غالٍ", unitCostMinor: 660 },
+      { label: "رخيص", unitCostMinor: 330 },
+    ]);
+  });
+
+  it("كل التكاليف صفر ⇒ المشتركة توزع بحسب التكرار، والقسمة على التكرار تقرب لأعلى", () => {
+    /* مجموعتان بلا تكلفة (تكرار 2 و1) ومشتركة 300 ⇒ حصتا 200 و100. */
+    const byRepeat = perGroupUnitCostBases(
+      baseInput([totalGroup("g-1", "أ", 0, 2), totalGroup("g-2", "ب", 0, 1)]),
+      300,
+    );
+    expect(byRepeat).toEqual([
+      { label: "أ", unitCostMinor: 100 },
+      { label: "ب", unitCostMinor: 100 },
+    ]);
+    /* 301 على تكرارين 2 و1: حصتا floor(301×2÷3)=200 والباقي 101 (فرق التقريب
+     * على الأخيرة) — وأساس الأولى ceil(200÷2)=100. */
+    const odd = perGroupUnitCostBases(
+      baseInput([totalGroup("g-1", "أ", 0, 2), totalGroup("g-2", "ب", 0, 1)]),
+      301,
+    );
+    expect(odd).toEqual([
+      { label: "أ", unitCostMinor: 100 },
+      { label: "ب", unitCostMinor: 101 },
+    ]);
+  });
+});
+
+describe("مع1 (أمر المالك 27/12/2026) — المشتركة والحدود في الأسس", () => {
+  it("فرق التقريب المتسلسل: ثلاث مجموعات ومشتركة لا تنقسم — المجموع يطابق المشتركة", () => {
+    /* ثلاث مجموعات تكلفة 1 و1 و1 ومشتركة 100 ⇒ أوزان متساوية: 33/33/34. */
+    const bases = perGroupUnitCostBases(
+      baseInput([totalGroup("g-1", "أ", 1), totalGroup("g-2", "ب", 1), totalGroup("g-3", "ج", 1)]),
+      100,
+    );
+    expect(bases).toEqual([
+      { label: "أ", unitCostMinor: 34 },
+      { label: "ب", unitCostMinor: 34 },
+      { label: "ج", unitCostMinor: 35 },
+    ]);
+  });
+
+  it("sharedCostsMinor في النتيجة: الوقت والتغليف والهدر والتوصيل من لقطة النواة", () => {
+    const result = calculatePlanningResult(
+      "planning-mo1b",
+      baseInput([detailsGroup()], {
+        time: { minutes: 120, hourlyRateMinor: 3000, confidence: "known" },
+        packagingMinor: 100,
+        wasteMinor: 50,
+        deliveryMinor: 300,
+      }),
+    );
+    expect(result.sharedCostsMinor).toBe(6000 + 100 + 50 + 300);
+  });
+
+  it("المجموعات الفارغة كلياً «لم تُدخل بعد» — لا تدخل الأسس", () => {
+    const bases = perGroupUnitCostBases(
+      baseInput([
+        totalGroup("g-1", "غالٍ", 600),
+        {
+          id: "g-blank",
+          label: "",
+          offeringType: "product",
+          repeatQuantity: 1,
+          costMode: "details",
+          unitComponents: [],
+          totalCostMinor: null,
+          sellingPriceMinor: null,
+        },
+      ]),
+      90,
+    );
+    expect(bases).toEqual([{ label: "غالٍ", unitCostMinor: 690 }]);
   });
 });

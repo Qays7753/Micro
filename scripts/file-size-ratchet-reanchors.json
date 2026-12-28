@@ -23152,6 +23152,614 @@
         "trigger": "قواعد الدمج في أمر المتابعة",
         "ocRef": "DOC-056"
       }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-01",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1515,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "سوق-77 (d7c99286): نصّا «عرض المزيد» و«تعذّر تحميل المزيد.» نقلا إلى كتالوج التوصيل (v2.nc.more وv2.nc.more_error) — فوق آخر إرساء موثق (1512، delivery-part1/DOC-053)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود سوق-77 — رسائل مكررة في مركز إشعارات المالك",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-02",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1465,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "سوق-77 (d7c99286): مفتاحا v2.nc.more وv2.nc.more_error في مفاتيح كتالوج التوصيل — فوق آخر إرساء موثق (1463، delivery-part1/DOC-053)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود سوق-77 — رسائل مكررة في مركز إشعارات المالك",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-03",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/application/estimates/index.ts",
+      "from": {
+        "nbLoc": 12,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 16,
+        "band": "NORMAL"
+      },
+      "reason": "مع1 + إغلاق R6: باب بيت التقييمات صدّر نوع PlanningGroupPriceSuggestion (export type) لاستيراد الصفحة من الباب بدل الاستيراد العميق من دواخل البيت (STR-615)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "حارس الحدود R6 رفض الاستيراد العميق الجديد — النمط القانوني هو الباب",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-04",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/application/market/strings/ar.ts",
+      "from": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 415,
+        "band": "WATCH"
+      },
+      "reason": "سوق-75 (21d81ad9): نص نوع المورد من كتالوج المحرر mk.ed.s3.type_* بدل النص المكرر في الكود",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود سوق-75 — نصوص من الكتالوج",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-05",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/application/market/strings/keys.ts",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 419,
+        "band": "WATCH"
+      },
+      "reason": "سوق-75 (21d81ad9) وسوق-85 (fdbefbe3): مفاتيح أنواع المورد وخطوة المحرر «الخطوة X من 3» و«د» العملة و«البحث في السوق»",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاحا مراجعة سوق-75 وسوق-85 — نصوص من الكتالوج",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-06",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/components/layout/AppHeader.tsx",
+      "from": {
+        "nbLoc": 307,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 339,
+        "band": "NORMAL"
+      },
+      "reason": "M-24 (226bbe70): تصحيح التعليقين المتقادمين في AppHeader (الجرس يقرأ إشعارات السوق والتوصيل من الخادم، وبيانات مانج المالية في الحساب على خادم Micro) وتوثيق مراجعة بقية التعليقات",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "أمر phase4-final بند M-24 — تعليقات شريط السائق والترويسة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-07",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/CostCalculator.tsx",
+      "from": {
+        "nbLoc": 609,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1019,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "مع1 (f5730a48): اقتراح سعر لكل مجموعة بسطرها — أقسام منفصلة لكل مجموعة؛ ومع2 (e4fbf269): واجهة العمولة (اختيار النمط والنسبة/المبلغ والسطر الظاهر يذكر العمولة وصيغتها) — فوق آخر إرساء (927، M6.1)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "أمر المالك: الإضافتان مع1 ومع2 المعتمدتان 27/12/2026",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-08",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminCaseDetailPage.tsx",
+      "from": {
+        "nbLoc": 346,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 449,
+        "band": "WATCH"
+      },
+      "reason": "إصلاح مراجعة 3 (5a2f0c15): حالات loading/ready/error منفصلة (DeliveryLoadingState/DeliveryErrorState) وفشل التحديث لا يمسح البيانات الظاهرة بل إشعار خطأ مع إعادة محاولة تعيد الطلب نفسه",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود 3 — فصل التحميل عن الخطأ",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-09",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryCasesPage.tsx",
+      "from": {
+        "nbLoc": 90,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 99,
+        "band": "NORMAL"
+      },
+      "reason": "M-23 (b6d60600): مكوّن التحميل المشترك بدل إرجاع null أثناء التحميل",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود M-23 — حالات منفصلة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-10",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDeliveryPage.tsx",
+      "from": {
+        "nbLoc": 222,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 269,
+        "band": "NORMAL"
+      },
+      "reason": "M-23 (b6d60600): مكوّن التحميل المشترك بدل إرجاع null أثناء التحميل",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود M-23 — حالات منفصلة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-11",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDocumentsPage.tsx",
+      "from": {
+        "nbLoc": 77,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 84,
+        "band": "NORMAL"
+      },
+      "reason": "M-23 (b6d60600): مكوّن التحميل المشترك بدل إرجاع null أثناء التحميل",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود M-23 — حالات منفصلة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-12",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminDriverLogPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 408,
+        "band": "WATCH"
+      },
+      "reason": "M-23 (b6d60600): مكوّن التحميل المشترك بدل إرجاع null أثناء التحميل",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود M-23 — حالات منفصلة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-13",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminFlagsPage.tsx",
+      "from": {
+        "nbLoc": 110,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 130,
+        "band": "NORMAL"
+      },
+      "reason": "M-23 (b6d60600): مكوّن التحميل المشترك بدل إرجاع null أثناء التحميل",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود M-23 — حالات منفصلة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-14",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminProjectPage.tsx",
+      "from": {
+        "nbLoc": 147,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 293,
+        "band": "NORMAL"
+      },
+      "reason": "إصلاح مراجعة 3 (5a2f0c15): حالات loading/ready/error منفصلة وفشل التحديث لا يمسح البيانات الظاهرة مع إعادة محاولة تعيد الطلب نفسه (a09-reload-error)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود 3 — فصل التحميل عن الخطأ",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-15",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/AdminRouteRequestsPage.tsx",
+      "from": {
+        "nbLoc": 91,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 100,
+        "band": "NORMAL"
+      },
+      "reason": "M-23 (b6d60600): مكوّن التحميل المشترك بدل إرجاع null أثناء التحميل",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود M-23 — حالات منفصلة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-16",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/BookingDetailPage.tsx",
+      "from": {
+        "nbLoc": 663,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 829,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "إصلاح مراجعة 3 (5a2f0c15): حالات loading/ready/error منفصلة وفشل التحديث لا يمسح الحجز الظاهر بل إشعار خطأ مع إعادة محاولة تعيد الطلب نفسه (o10/a09)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود 3 — فصل التحميل عن الخطأ",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-17",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverApplicationPage.tsx",
+      "from": {
+        "nbLoc": 791,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 818,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "إصلاح مراجعة 3 (5a2f0c15): السطر if (phase === \"loading\") return null صار DeliveryLoadingState وزر المحاولة يعيد fetchDeliveryDriverState نفسه بعد أن كان location.reload — فوق آخر إرساء (803، MERGE-FINANCE-DOC056)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود 3 — فصل التحميل عن الخطأ",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-18",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverLogPage.tsx",
+      "from": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 318,
+        "band": "NORMAL"
+      },
+      "reason": "إصلاح مراجعة 1 (2deda92a): حالات loading/ready/error منفصلة وسجل الفترة السابقة لا يظهر بفترة جديدة وفشل التحديث إشعار؛ وتصحيح الفلتر (e32368c4) فوقه",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاحا مراجعة الكود 1 وتصحيح 2deda92a",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-19",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverProfilePage.tsx",
+      "from": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 444,
+        "band": "WATCH"
+      },
+      "reason": "M-23 (b6d60600): مكوّن التحميل المشترك بدل إرجاع null أثناء التحميل",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود M-23 — حالات منفصلة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-20",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/DriverRequestsPages.tsx",
+      "from": {
+        "nbLoc": 535,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 827,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M-23 (9c283517+d1b974c4+b6d60600): خطأ صادق مع «أعد المحاولة» في شاشتي الحجوزات والطلبات وفشل البحث لا يمسح القائمة؛ وإصلاح مراجعة 2 (73066c5d): فشل التحديث الدوري لا يمسح الحجز الظاهر — فوق آخر إرساء (741، delivery-part1/DOC-053)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاحا مراجعة الكود M-23 و2 — التحميل والتحديث الدوري",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-21",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/MyBookingsPage.tsx",
+      "from": {
+        "nbLoc": 279,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 339,
+        "band": "NORMAL"
+      },
+      "reason": "M-23 (b6d60600): بوابة تحميل أولاً لا «لا مشروع» أثناء فحص الجلسة وفشل البحث لا يمسح القائمة الظاهرة",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود M-23 — حالات منفصلة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-22",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/delivery/OwnerMoneyPage.tsx",
+      "from": {
+        "nbLoc": 220,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 256,
+        "band": "NORMAL"
+      },
+      "reason": "M-23 (9c283517+b6d60600): أزرار إعادة المحاولة في صفحة أرصدة المالك تصفّر failed قبل الجلب",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود M-23 — أزرار إعادة المحاولة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-23",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/market/MarketEditor.tsx",
+      "from": {
+        "nbLoc": 448,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 664,
+        "band": "WATCH"
+      },
+      "reason": "سوق-75+سوق-85+تعبئة السوق (21d81ad9 و22fc2583 وfdbefbe3): أسماء الأنواع من الكتالوج وسطر الخطوة وحرف العملة وتعبئة بيانات الحساب في المحرر",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاحات مراجعة السوق المعتمدة 27/12/2026",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-24",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/market/MarketListing.tsx",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 584,
+        "band": "WATCH"
+      },
+      "reason": "سوق-79 (2815ce08): DETAIL_SELECT بLEFT JOIN فلا يضيع الصف عند غياب المدينة، وإخفاء سطر المكان عند غيابهما — لا «null» ظاهراً",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود سوق-79 — مسودة بلا مدينة",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-25",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/client/src/pages/market/marketEditorState.ts",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 475,
+        "band": "WATCH"
+      },
+      "reason": "تعبئة السوق (22fc2583) وإصلاح مراجعة 4 (da7e8391): دالة fillFromAccount لا تغيّر dirty والمنطقة تُعبّأ فقط إن كانت المدينة النهائية مدينة الحساب",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "تعبئة السوق وإصلاح مراجعة الكود 4",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-26",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/worker/api/accountDelete.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "reason": "M-14 (70bda2dc): قفل صفوف driver_profile للحساب FOR UPDATE داخل معاملة deleteAccount وشرط الإزالة نفسه على كل ملفات السائق والرد 409 driver_has_unsettled_money — ملف جديد يدخل WATCH مباشرة (وثّق لا صعّد صامتاً)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "قرار المالك 27/12 — السائق لا يحذف حسابه وهو ممسك مبلغ تحصيل",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-27",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/worker/application/manage/readModel.ts",
+      "from": {
+        "nbLoc": 842,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 1294,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "مع3 (5149fc23): توزيع صافي إيراد الطلب الفعّال على كل السطور بنسبة سعر السطر × الكمية بأرضية متسلسلة بBigInt وprofitEligible للسطور بلا سعر — تصعيد موثق لا صامت، الفصل لاحق على مالكه",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "أمر المالك: الإضافة مع3 المعتمدة 27/12/2026",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-28",
+      "date": "2026-12-28",
+      "path": "apps/prototype-web/worker/domain/marketAdminCategories.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "reason": "سوق-78 (fc3bac32): إنشاء القسم والخاصية داخل معاملة بقفل استشاري مشترك (pg_advisory_xact_lock بمفتاح 61969) وفحوص الحدود داخل المعاملة — ملف جديد يدخل WATCH مباشرة",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "إصلاح مراجعة الكود سوق-78 — تزامن إنشاء القسم والخاصية",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-29",
+      "date": "2026-12-28",
+      "path": "scripts/check-module-boundaries.mjs",
+      "from": {
+        "nbLoc": 822,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 901,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "M-24 إغلاق الجولة الثانية: حذف صف useFormDraft المتقادم من أساس R8 الحي والتاريخي مع تعليق التقاعد الموثق (الملف حُذف في M-24 فالسطر المتقادم يزال وحده — أمر المالك)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "أمر المالك: تنظيف الأساس المتقادم بعد حذف M-24",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-30",
+      "date": "2026-12-28",
+      "path": "src/domain/planning/policies.ts",
+      "from": {
+        "nbLoc": 561,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 737,
+        "band": "WATCH"
+      },
+      "reason": "مع1 (f5730a48): perGroupUnitCostBases والتوزيع المتسلسل للمشتركة؛ ومع2 (e4fbf269): مسارات العمولة بالتقريب لأعلى (ceilRatio)؛ وإغلاق الجولة (abeaf2ee): الأرضية عبر floorRatio المشتركة وتفكيك suggestSellingPrice لمساعدتين نقيتين (السلوك نفسه)",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "أمر المالك: الإضافتان مع1 ومع2 المعتمدتان 27/12/2026",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-31-door-surfaces-baseline",
+      "date": "2026-12-28",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 818,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "إغلاق الجولة الثانية (DOC-057): تسجيل توسيع باب estimates بنوع PlanningGroupPriceSuggestion (مع1 — النمط القانوني لحارس الحدود R6: استيراد الصفحة من الباب بدل الدواخل) مع التوثيق المؤرخ في الأساس نفسه — بيانات حرس لا كوداً محملاً",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "حارس أسطح الأبواب: التوسيع المقصود يسجل في الأساس بنفس الـPR",
+        "ocRef": "DOC-057"
+      }
+    },
+    {
+      "id": "PHASE4-FINAL-R2-2026-12-28-32-readwrite-guard-retirement-note",
+      "date": "2026-12-28",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 573,
+        "band": "WATCH"
+      },
+      "reason": "إغلاق الجولة الثانية (DOC-057): حذف صف drafts/formDraftTestHarness.ts المتقادم من جسم القراءة (الملف من الملفات الميتة الأربعة التي أزالها M-24) مع التعليق المؤرخ للتضييق 96←95 — بيانات حرس وتوثيق لا كوداً محملاً",
+      "authorization": {
+        "ownerReview": "أمر المالك 27/12/2026 (الوكيل الثاني — fix/phase4-final، إغلاق الجولة الثانية)",
+        "trigger": "أمر المالك: إن فشل حارس بسبب ملف حذفته في M-24 احذف السطر المتقادم فقط",
+        "ocRef": "DOC-057"
+      }
     }
   ]
 }

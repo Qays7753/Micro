@@ -7,6 +7,7 @@
  * (القراءة واحدة للدولة — نفس نمط صفحات 2أ).
  */
 import { useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -61,7 +62,10 @@ export function DriverApplyIntroPage() {
     };
   }, []);
 
-  if (state === "loading") return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (state === "loading") {
+    return <DeliveryLoadingState />;
+  }
   if (state === "error") {
     return (
       <EmptyState

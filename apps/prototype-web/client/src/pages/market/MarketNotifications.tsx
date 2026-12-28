@@ -39,6 +39,10 @@ export default function MarketNotifications() {
   const [unread, setUnread] = useState(0);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [now, setNow] = useState(() => Date.now());
+  /* سوق-77 (أمر phase4-final): الصفحات 30 بالمؤشر — «عرض المزيد» بنمط
+   * قوائم السوق (العددان فوق الكل والتعليم كذلك). */
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
 
   useEffect(() => {
     claimPageTitle(location, t("mk.doc.notifications"));
@@ -46,10 +50,12 @@ export default function MarketNotifications() {
 
   const load = useCallback(() => {
     setPhase("loading");
+    setMore("idle");
     fetchMarketNotifications()
       .then(result => {
         setItems(result.items);
         setUnread(result.unreadCount);
+        setNextCursor(result.nextCursor);
         setNow(Date.now());
         setPhase("ready");
       })
@@ -57,6 +63,20 @@ export default function MarketNotifications() {
         setPhase("error");
       });
   }, []);
+
+  const loadMore = useCallback(() => {
+    if (nextCursor === null || more === "loading") return;
+    setMore("loading");
+    fetchMarketNotifications(nextCursor)
+      .then(result => {
+        setItems(current => [...(current ?? []), ...result.items]);
+        setNextCursor(result.nextCursor);
+        setMore("idle");
+      })
+      .catch(() => {
+        setMore("error");
+      });
+  }, [nextCursor, more]);
 
   useEffect(() => {
     if (!session.authenticated) return;
@@ -187,6 +207,24 @@ export default function MarketNotifications() {
               </div>
             );
           })}
+          {nextCursor !== null ? (
+            <div className="market-nc__more">
+              <button
+                type="button"
+                className="market-nc__more-btn"
+                onClick={() => void loadMore()}
+                disabled={more === "loading"}
+                data-testid="market-nc-more"
+              >
+                {more === "loading" ? t("mk.nc.more_loading") : t("mk.d.show_more")}
+              </button>
+              {more === "error" ? (
+                <p className="market-nc__more-error" role="alert">
+                  {t("mk.load.more_error")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {/* مساحة أسفل الشريط (قرار 21): آخر المحتوى لا يغطيه TabBar. */}
           <div className="market-tab-space" aria-hidden="true" />
         </>

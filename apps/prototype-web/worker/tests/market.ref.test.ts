@@ -46,6 +46,21 @@ beforeAll(async () => {
       await db.prepare(statement).run();
     }
   }
+  /* سوق-73 (أمر phase4-final): إعادة تطبيق البذرة بعد الترحيلات تُعيد
+   * إدراج المفاتيح الأربعة غير المقروءة (ON CONFLICT DO NOTHING لا يمنع
+   * صفاً محذوفاً) — إعادة ترحيل الحذف 0053 بعدها ترجع الحالة الكنونية
+   * (والحذف متكرر الآمن بطبيعته). */
+  const dedupeSql = readFileSync(path.join(migrationsDir, "0053_market_settings_dedupe.sql"), "utf8");
+  const db = await rawDb(worker);
+  for (const statement of dedupeSql
+    .split("\n")
+    .filter(line => !line.trimStart().startsWith("--"))
+    .join("\n")
+    .split(";")
+    .map(statement => statement.trim())
+    .filter(statement => statement.length > 0)) {
+    await db.prepare(statement).run();
+  }
 });
 
 afterAll(async () => {
@@ -300,20 +315,18 @@ describe("mk_settings — every table-3.2 key exists with its value (wave-0 step
       .prepare("SELECT key, value FROM mk_settings ORDER BY key")
       .all<{ key: string; value: unknown }>();
     const settings = new Map(rows.results.map(row => [row.key, row.value]));
-    expect(settings.size).toBe(20);
+    expect(settings.size).toBe(
+      16,
+    ); /* سوق-73 (أمر phase4-final): 20→16 — الترحيل 0053 حذف المفاتيح الأربعة غير المقروءة. */
     expect(settings.get("market.freshness.reminder_day")).toBe(25);
     expect(settings.get("market.freshness.needs_confirm_day")).toBe(30);
     expect(settings.get("market.freshness.last_warning_day")).toBe(55);
     expect(settings.get("market.freshness.hide_day")).toBe(60);
-    expect(settings.get("market.listing.active_limit")).toBe(50);
-    expect(settings.get("market.contact.daily_vendor_limit")).toBe(50);
-    expect(settings.get("market.reachability.min_seconds")).toBe(30);
     expect(settings.get("market.reachability.per_listing_per_day")).toBe(1);
     expect(settings.get("market.report.auto_phone_dead_accounts")).toBe(3);
     expect(settings.get("market.saved.price_change_days")).toBe(7);
     expect(settings.get("market.search.recent_max")).toBe(8);
     expect(settings.get("market.recently_seen.max")).toBe(10);
-    expect(settings.get("market.similar.max")).toBe(10);
     expect(settings.get("market.grid.batch_size")).toBe(20);
     expect(settings.get("market.filter.count_debounce_ms")).toBe(300);
     expect(settings.get("market.filter.preview_values")).toBe(6);

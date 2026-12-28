@@ -17,6 +17,10 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.s3.display_name_short",
   "mk.ed.s3.vendor_type",
   "mk.ed.s3.vendor_type_pick",
+  "mk.ed.qty_less", // «أنقص الكمية» — سوق-75
+  "mk.ed.h1_new",
+  "mk.ed.h1_edit",
+  "mk.ed.qty_more", // «زِد الكمية» — سوق-75
   "mk.ed.s3.type_manufacturer",
   "mk.ed.s3.type_importer",
   "mk.ed.s3.type_distributor",
@@ -36,7 +40,6 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.back",
   "mk.ed.close",
   "mk.ed.step_title",
-  "mk.ed.step_title_edit",
   "mk.ed.step1",
   "mk.ed.step2",
   "mk.ed.step3",
@@ -124,6 +127,9 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.tier_save",
   "mk.ed.tier_delete",
   "mk.ed.tier_row",
+  /* سوق-79 (إضافة معتمدة 27/12/2026): تنبيه الشريحة الناقصة النصف عند
+   * حفظ المسودة — الخادم يحذفها (pruneChildrenInput) والمورد يعلم. */
+  "mk.ed.draft_tier_notice",
   "mk.ed.save_failed",
   "mk.ed.publish_failed",
   "mk.ed.profile_save_failed",

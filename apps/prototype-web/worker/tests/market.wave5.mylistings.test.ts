@@ -146,6 +146,9 @@ beforeAll(async () => {
     ["market.view_count_window_days", "30"],
     ["market.similar_limit", "10"],
     ["market.active_listings_limit", "50"],
+    /* سوق-74 (أمر phase4-final): حدّا الثقة — القاعدة تقرأهما من الإعدادات. */
+    ["market.trust.accepted_listings", "3"],
+    ["market.trust.no_proven_report_days", "90"],
   ] as const) {
     await db.prepare("INSERT INTO mk_settings (key, value) VALUES (?, ?)").bind(key, value).run();
   }
@@ -910,6 +913,58 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     expect(await notifications()).toHaveLength(before.length);
     expect((await listingRow("fr_w5_hidden")).status).toBe("hidden");
   });
+  it("سوق-72: إعلان أوقفته الإدارة بين القراءة والكتابة يبقى كما هو ولا يصله تنبيه — وآخر تشغيل يُسجّل", async () => {
+    const db = await rawDb(worker);
+    /* إعادة تعيين إعلاني حداثة يوم 60: fr_w5_55 (رقم أدنى يعالج أولاً) و
+     * fr_w5_60 — ومشغّل على تحويل الأول يوقف الثاني: محاكاة إيقاف الإدارة
+     * بين قراءة المهمة وكتابتها. */
+    const anchor61 = NOW - 61 * DAY;
+    for (const id of ["fr_w5_55", "fr_w5_60"]) {
+      await db
+        .prepare(
+          "UPDATE mk_listing SET status = 'needs_confirm', published_at = ?, last_confirmed_at = NULL, updated_at = ? WHERE id = ?",
+        )
+        .bind(anchor61, NOW - 61 * DAY, id)
+        .run();
+    }
+    await db
+      .prepare(
+        "CREATE FUNCTION mkt72_suspend_b() RETURNS trigger AS $fn$ BEGIN " +
+          "UPDATE mk_listing SET status = 'admin_suspended' WHERE id = 'fr_w5_60'; RETURN NEW; END $fn$ LANGUAGE plpgsql",
+      )
+      .run();
+    await db
+      .prepare(
+        "CREATE TRIGGER mkt72_suspend_b_trigger BEFORE UPDATE ON mk_listing FOR EACH ROW " +
+          "WHEN (NEW.id = 'fr_w5_55' AND NEW.status = 'hidden') EXECUTE FUNCTION mkt72_suspend_b()",
+      )
+      .run();
+    let summary: Awaited<ReturnType<typeof processMarketFreshness>>;
+    try {
+      summary = await processMarketFreshness(db, NOW);
+    } finally {
+      await db.prepare("DROP TRIGGER IF EXISTS mkt72_suspend_b_trigger ON mk_listing").run();
+      await db.prepare("DROP FUNCTION IF EXISTS mkt72_suspend_b()").run();
+    }
+    /* الأول تحوّل مخفياً؛ والثاني — أوقف بين القراءة والكتابة — بقي كما هو
+     * بلا تحول ولا عدّ ولا تنبيه. */
+    expect(summary.hidden).toBe(1);
+    expect((await listingRow("fr_w5_55")).status).toBe("hidden");
+    expect((await listingRow("fr_w5_60")).status).toBe("admin_suspended");
+    /* إشعار «أُخفي» واحد للأول (هذا التشغيل) — والثاني لم يزد إشعاراً
+     * جديداً (الواحد الباقي له من تشغيل §17.2 السابق فقط). */
+    const notes = await notifications();
+    const expiredA = notes.filter(n => n.kind === "listing_expired" && n.listing_id === "fr_w5_55");
+    const expiredB = notes.filter(n => n.kind === "listing_expired" && n.listing_id === "fr_w5_60");
+    expect(expiredA).toHaveLength(1);
+    expect(expiredB).toHaveLength(1);
+    /* سوق-72: آخر تشغيل ناجح مُسجّل في mk_settings بمفتاح المهمة. */
+    const lastRun = await db
+      .prepare("SELECT value FROM mk_settings WHERE key = 'market.freshness.last_run_at'")
+      .first<{ value: unknown }>();
+    expect(lastRun).not.toBeNull();
+    expect(Number(lastRun!.value)).toBe(NOW);
+  });
 
   it("جسر الدفع 5.2 (SYS-02): إدراج حداثة فعلي يستدعي الجسر مرة، وحمولته من نصوص الكتالوج", async () => {
     const db = await rawDb(worker);
@@ -1000,6 +1055,66 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     const demoted = await recomputeTrust(db, "vnd_w5", NOW);
     expect(demoted.trustLevel).toBe("new");
     expect(demoted.promoted).toBe(false);
+  });
+
+  it("سوق-74: حدّا الثقة من mk_settings — تغيير المقبولات إلى 2 يرقّي عند إعلانين", async () => {
+    const db = await rawDb(worker);
+    /* مورد جديد بإعلانين مقبولين فقط — الحد المسجل 3 فلا ترقية. */
+    const trustSession = await signInAs(worker, { sub: "w5-trust74", email: "w5-trust74@example.test" });
+    void trustSession;
+    await db
+      .prepare(
+        "INSERT INTO mk_vendor (id, identity_id, display_name, vendor_type, terms_version, verified_status, trust_level, created_at, updated_at) " +
+          "SELECT 'vnd_w5_74', id, 'مورد حد الثقة', 'shop', 't1', 'none', 'new', 1, 1 FROM network_identity WHERE email = 'w5-trust74@example.test'",
+      )
+      .run();
+    for (const id of ["lst_w5_74a", "lst_w5_74b"]) {
+      await db
+        .prepare(
+          "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, published_at, updated_at, created_at) " +
+            `VALUES (?, 'vnd_w5_74', 'إعلان ثقة ${id}', 'إعلان ثقة ${id}', 1, 'published', 'fixed', '0.900', 'حبة', ${NOW}, 1, 1)`,
+        )
+        .bind(id)
+        .run();
+    }
+    const before = await recomputeTrust(db, "vnd_w5_74", NOW);
+    expect(before.trustLevel).toBe("new");
+    /* سوق-74: الحد يُقرأ من الإعدادات — تغييره إلى 2 يرقّي المورد نفسه
+     * عند إعلانيه المقبولين. */
+    await db
+      .prepare("UPDATE mk_settings SET value = '2'::jsonb WHERE key = 'market.trust.accepted_listings'")
+      .run();
+    const after = await recomputeTrust(db, "vnd_w5_74", NOW);
+    expect(after.trustLevel).toBe("trusted");
+    expect(after.promoted).toBe(true);
+    /* إعادة الحد إلى 3: القاعدة تُعاد حسابها — المورد يرجع جديداً (لا بلاغ
+     * هنا، إعادة حساب صادقة للقاعدة الحالية). */
+    await db
+      .prepare("UPDATE mk_settings SET value = '3'::jsonb WHERE key = 'market.trust.accepted_listings'")
+      .run();
+    const restored = await recomputeTrust(db, "vnd_w5_74", NOW);
+    expect(restored.trustLevel).toBe("new");
+  });
+
+  it("سوق-79: مسودة بلا مدينة — المورد يفتحها وغير المالك 404 (لا يضيع الصف)", async () => {
+    const db = await rawDb(worker);
+    await db
+      .prepare(
+        "INSERT INTO mk_listing (id, vendor_id, title, title_norm, city_id, status, price_mode, price, unit, updated_at, created_at) " +
+          "VALUES ('lst_w5_nocity', 'vnd_w5', 'مسودة بلا مدينة', 'مسودة بلا مدينة', NULL, 'draft', 'fixed', '1.000', 'حبة', 1, 1)",
+      )
+      .run();
+    /* المالك يفتح مسودته بلا مدينة — 200 والمدينة غائبة لا «null». */
+    const own = await apiGet(worker, vendorCookie, "/api/market/v2/listing/lst_w5_nocity/owner");
+    expect(own.status).toBe(200);
+    const ownBody = (await own.json()) as { listing: { cityName: string | null } };
+    expect(ownBody.listing.cityName).toBeNull();
+    /* غير المالك — 403 كما كان، والمسودة للعام 410 (قواعد الظهور العام لا
+     * تتغير بالبند — التغيير أن الصف لا يضيع بغياب المدينة). */
+    const stranger = await apiGet(worker, otherCookie, "/api/market/v2/listing/lst_w5_nocity/owner");
+    expect(stranger.status).toBe(403);
+    const publicDraft = await apiGet(worker, vendorCookie, "/api/market/v2/listing/lst_w5_nocity");
+    expect(publicDraft.status).toBe(410);
   });
 
   it("إحصاءات المالك 7/30 قائمة من الموجة 3 عبر عرض المالك", async () => {

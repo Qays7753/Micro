@@ -179,7 +179,9 @@ export function PriceTierBuilder({
             <span className="market-tier-row__qty">
               {tf("mk.ed.tier_row", { كمية: tier.fromQty, وحدة: unitLabel })}
             </span>
-            <span className="market-tier-row__price">{tier.unitPrice} د</span>
+            <span className="market-tier-row__price">
+              {tier.unitPrice} {t("mk.price.currency")}
+            </span>
           </button>
         ))}
       </div>

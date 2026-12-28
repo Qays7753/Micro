@@ -9,21 +9,31 @@
  */
 
 import { MARKET_ICONS } from "./marketIcons";
-import { t, tf } from "@/application/market/strings";
+import { t, tf, type MkStringKey } from "@/application/market/strings";
 import { formatMarketDate } from "./marketFormat";
+
+/** أنواع المورد السبعة الكنونية (قيد CHECK في mk_vendor.vendor_type) إلى
+ * مفاتيح كتالوج المحرر mk.ed.s3.type_* — سوق-75: النص من الكتالوج لا
+ * مكررًا في الكود. */
+const VENDOR_TYPE_KEYS: Record<string, MkStringKey> = {
+  manufacturer: "mk.ed.s3.type_manufacturer",
+  importer: "mk.ed.s3.type_importer",
+  distributor: "mk.ed.s3.type_distributor",
+  wholesaler: "mk.ed.s3.type_wholesaler",
+  shop: "mk.ed.s3.type_shop",
+  local_maker: "mk.ed.s3.type_local_maker",
+  service_provider: "mk.ed.s3.type_service_provider",
+};
 
 /** تسمية نوع المورد من قيمة عمود mk_vendor.vendor_type الكانونية. */
 export function vendorTypeLabel(vendorType: string): string {
-  const map: Record<string, string> = {
-    manufacturer: "مصنّع",
-    importer: "مستورد",
-    distributor: "موزّع",
-    wholesaler: "تاجر جملة",
-    shop: "محل",
-    local_maker: "منتج محلي",
-    service_provider: "مقدم خدمة",
-  };
-  return map[vendorType] ?? vendorType;
+  /* سوق-75 (أمر phase4-final): أسماء الأنواع من كتالوج المحرر
+   * (mk.ed.s3.type_*) — لا نص مكرر؛ والمجهولة تبقى كما وردت (إصلاح
+   * الإغلاق 29/12: t() يرمي فشلاً مغلقًا على المفتاح المجهول فكان بناء
+   * المفتاح ديناميكيًا يفجّر المكون كله — الجدول الثابت يمرر القيم
+   * الكنونية إلى الكتالوج ويعيد المجهولة كما هي كما قبل سوق-75). */
+  const key = VENDOR_TYPE_KEYS[vendorType];
+  return key === undefined ? vendorType : t(key);
 }
 
 export interface SupplierHeaderProps {

@@ -58,6 +58,8 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.card.delivery_aria": "يوصّل",
   // ─── السعر (0.5 / 3.4) ───
   "mk.price.currency": "د",
+  /* سوق-85: عنوان شاشة البحث لقارئ الشاشة. */
+  "mk.search.h1": "البحث في السوق",
   "mk.price.from": "من",
   "mk.price.starts_at": "يبدأ من",
   "mk.price.on_contact": "السعر عند التواصل",

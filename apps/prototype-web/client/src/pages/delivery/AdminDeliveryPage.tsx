@@ -9,6 +9,7 @@
  * وتفتح أسطحها عند بناء أجزائها؛ البند يدوَّج في تقرير الجزء.
  */
 import { useEffect, useState } from "react";
+import { DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import { Button, EmptyState } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -75,7 +76,10 @@ export function AdminDeliveryPage() {
     };
   }, []);
 
-  if (phase === "loading") return null;
+  /* M-23 (أمر phase4-final): التحميل ليس شاشة بيضاء — مكوّن التحميل القائم. */
+  if (phase === "loading") {
+    return <DeliveryLoadingState />;
+  }
   if (phase === "error" || queue === null) {
     return (
       <EmptyState

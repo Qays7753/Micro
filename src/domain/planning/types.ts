@@ -117,6 +117,10 @@ export type PlanningCalculationResult = {
   marginPercentCenti: number | null;
   /** تكلفة الوحدة المتوقعة من النواة (عرض؛ الأصل يبقى المجموع الدقيق). */
   unitCostMinor: number;
+  /** مع1 (أمر المالك 27/12/2026 — السعر المقترح لكل منتج وحده): المشتركة
+   * الجاهزة للتوزيع على المجموعات — الوقت والتغليف والهدر والتوصيل من
+   * لقطة النواة نفسها (لا محرك ثانٍ). */
+  sharedCostsMinor: number;
   knowledgeState: "known" | "estimated" | "partial" | "incomplete" | "stale" | "variable";
   knowledgeGaps: readonly { id: string; mandatory: boolean }[];
   /** مكونات مسماة بلا سعر — «غير محدد بعد» مستبعدة من الحساب لا صفر. */
@@ -129,6 +133,13 @@ export type PricingAim =
   | { kind: "amount"; amountMinor: number }
   | { kind: "margin"; marginPercentCenti: number }
   | { kind: "markup"; markupPercentCenti: number };
+
+/** مع1 (أمر المالك 27/12/2026 — السعر المقترح لكل منتج وحده): أساس تكلفة
+ * الوحدة لمجموعة واحدة بعد حصتها من التكاليف المشتركة. */
+export type PlanningGroupUnitBasis = {
+  label: string;
+  unitCostMinor: number;
+};
 
 /** T02 — قيمة ساعة العمل التقديرية. */
 export type HourValueInput = {

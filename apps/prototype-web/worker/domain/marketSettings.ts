@@ -41,6 +41,21 @@ async function readNumberSetting(db: Db, key: string): Promise<number> {
   return value;
 }
 
+/** سوق-74 (أمر phase4-final): حدّا الثقة من mk_settings — المفتاحان
+ * مزروعان منذ 0030، وكل استهلاك للقيم يمر من هذا القارئ نفسه. */
+export interface TrustSettings {
+  requiredAcceptedListings: number;
+  noProvenReportDays: number;
+}
+
+export async function readTrustSettings(db: Db): Promise<TrustSettings> {
+  const [requiredAcceptedListings, noProvenReportDays] = await Promise.all([
+    readNumberSetting(db, "market.trust.accepted_listings"),
+    readNumberSetting(db, "market.trust.no_proven_report_days"),
+  ]);
+  return { requiredAcceptedListings, noProvenReportDays };
+}
+
 /** الإعدادات الأربعة كاملة — كل استهلاك للقيم يمر من هنا (MK-16). */
 export async function readMarketSettings(db: Db): Promise<MarketSettings> {
   const [contactDailyDistinctVendors, reachabilityAfterMs, viewCountWindowDays, similarLimit] =

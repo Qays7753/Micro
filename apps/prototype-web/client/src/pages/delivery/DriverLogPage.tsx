@@ -6,6 +6,7 @@
  * و«سلّمت المبلغ» D-10.5).
  */
 import { useCallback, useEffect, useState } from "react";
+import { DeliveryErrorState, DeliveryLoadingState } from "@/components/delivery/PageStates";
 import { useLocation } from "wouter";
 import { Button, EmptyState, Notice } from "@/components/primitives";
 import { t, tf } from "@/application/delivery/strings";
@@ -48,24 +49,45 @@ export function DriverLogPage() {
   const [tab, setTab] = useState<Tab>("deliveries");
   const [filter, setFilter] = useState<(typeof DELIVERY_FILTERS)[number]>("all");
   const [period, setPeriod] = useState<"month" | "last_month" | "all">("month");
+  /* إصلاح مراجعة الكود (الوكيل الثاني 27/12/2026): حالات منفصلة
+   * loading/ready/error كما في MyBookingsPage — الفشل بلا بيانات للفترة
+   * الحالية يعرض حالة الخطأ القائمة وزرها يعيد الطلب نفسه، وسجل الفترة
+   * السابقة لا يُعرض على أنه سجل الفترة الجديدة (logPeriod يميّز الفترة). */
   const [log, setLog] = useState<DriverLog | null>(null);
+  const [logPeriod, setLogPeriod] = useState<"month" | "last_month" | "all" | null>(null);
+  const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [project, setProject] = useState<DeliveryV2DriverMoneyProject | null>(null);
   const [objection, setObjection] = useState<{ bookingId: string; bookingNo: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(() => {
+    setPhase("loading");
     fetchDriverLog(period)
       .then(result => {
         setLog(result);
+        setLogPeriod(period);
         setProject(null);
+        setPhase("ready");
       })
-      .catch(() => setLog(null));
+      /* الفشل لا يمسح سجل الفترة الظاهر — log يبقى، وlogPeriod يمنع
+       * عرض سجل فترة سابقة على أنه سجل الفترة الجديدة. */
+      .catch(() => setPhase("error"));
   }, [period]);
   useEffect(reload, [reload]);
 
-  if (log === null) return null;
+  /* المعروض: سجل الفترة الحالية فقط — بيانات فترة أخرى لا تُعرض. */
+  const shown = logPeriod === period ? log : null;
 
-  const filteredDeliveries = log.deliveries.filter(
+  /* الفشل بلا بيانات للفترة الحالية — حالة الخطأ القائمة وزرها يعيد
+   * الطلب نفسه (لا window.location.reload). */
+  if (shown === null && phase === "error") {
+    return <DeliveryErrorState onRetry={() => void reload()} testId="d11-error" />;
+  }
+  if (shown === null) {
+    return <DeliveryLoadingState testId="d11-loading" />;
+  }
+
+  const filteredDeliveries = shown.deliveries.filter(
     row =>
       filter === "all" ||
       (filter === "completed" && row.status === "completed") ||
@@ -88,15 +110,24 @@ export function DriverLogPage() {
 
   return (
     <section className="micro-dl-page" data-testid="d11-log">
+      {/* فشل تحديث/تحديث بعد فعل والسجل الظاهر باقٍ — خطأ أعلاها مع إعادة المحاولة. */}
+      {phase === "error" ? (
+        <Notice tone="error" role="alert" data-testid="d11-reload-error">
+          {t("v2.error.title")}{" "}
+          <Button action="outline" onClick={() => void reload()}>
+            {t("v2.error.action")}
+          </Button>
+        </Notice>
+      ) : null}
       <h1 className="micro-dl-page-title">{t("d11.title")}</h1>
       <p className="micro-dl-body" data-testid="d11-metrics">
-        {log.reputation.isNew
+        {shown.reputation.isNew
           ? t("rep.new_driver")
-          : `★ ${log.reputation.averageText} · ${tf("d11.rating_metric", {
-              العدد: String(log.reputation.ratingCount),
+          : `★ ${shown.reputation.averageText} · ${tf("d11.rating_metric", {
+              العدد: String(shown.reputation.ratingCount),
             })}`}{" "}
-        · {log.reputation.completedCount} {t("d11.deliveries_metric")} ·{" "}
-        {deliveryMoneyText(log.earnings.totalMinor, "compact")} ({t("d11.earnings_metric")})
+        · {shown.reputation.completedCount} {t("d11.deliveries_metric")} ·{" "}
+        {deliveryMoneyText(shown.earnings.totalMinor, "compact")} ({t("d11.earnings_metric")})
       </p>
       <nav aria-label={t("d11.title")} data-testid="d11-period">
         {(["month", "last_month", "all"] as const).map(entry => (
@@ -180,9 +211,9 @@ export function DriverLogPage() {
 
       {tab === "ratings" ? (
         <section aria-label={t("d11.tab_ratings")} data-testid="d11-ratings">
-          {log.ratings.length === 0 ? <EmptyState title={t("d11.empty_ratings")} /> : null}
+          {shown.ratings.length === 0 ? <EmptyState title={t("d11.empty_ratings")} /> : null}
           <ul>
-            {log.ratings.map(row => (
+            {shown.ratings.map(row => (
               <li key={row.bookingId} className="micro-dl-row" data-testid="d11-rating-row">
                 <span className="micro-dl-row-main">
                   {"★".repeat(row.stars)}
@@ -219,11 +250,11 @@ export function DriverLogPage() {
       {tab === "money" ? (
         <section aria-label={t("d11.tab_money")} data-testid="d11-money">
           <p className="micro-dl-body" data-testid="d11-money-total">
-            {deliveryMoneyText(log.money.totalMinor, "detailed")}
+            {deliveryMoneyText(shown.money.totalMinor, "detailed")}
           </p>
-          {log.money.projects.length === 0 ? <EmptyState title={t("d11.empty_money")} /> : null}
+          {shown.money.projects.length === 0 ? <EmptyState title={t("d11.empty_money")} /> : null}
           <ul>
-            {log.money.projects.map(entry => (
+            {shown.money.projects.map(entry => (
               <li key={entry.projectId} className="micro-dl-row" data-testid="d11-money-project">
                 <button type="button" className="micro-dl-row-main" onClick={() => setProject(entry)}>
                   {entry.projectName} · {deliveryMoneyText(entry.netMinor, "detailed")} ·{" "}
