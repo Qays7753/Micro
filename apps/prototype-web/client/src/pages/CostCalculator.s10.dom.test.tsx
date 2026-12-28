@@ -432,6 +432,43 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     expect(withoutCommission.textContent).not.toContain("عمولة");
   });
 
+  it("م2 (أمر المالك 28/12/2026 — live-trial-round1): مجموعتان بالاسم نفسه ⇒ سطرا اقتراح بمفتاحين مختلفين — بلا تحذير مفاتيح من React", async () => {
+    const harness = createPlanningCalculatorHarness(() => NOW);
+    renderCalculator(harness);
+    /* مجموعتان بالاسم والتكلفة نفسيهما — الاسم وحده كان مفتاحًا فتصادم. */
+    await typeInto("اسم المنتج أو الخدمة 1", "شاي");
+    await typeInto("المكوّن 1", "ورق");
+    await typeInto("سعر وحدة المكوّن 1 للمجموعة 1", "1.6");
+    await userEvent.click(screen.getByRole("button", { name: /أضف منتجًا أو خدمة أخرى/ }));
+    const secondGroup = screen.getByTestId("planning-group-2");
+    await userEvent.clear(within(secondGroup).getByLabelText("اسم المنتج أو الخدمة 2"));
+    await userEvent.type(within(secondGroup).getByLabelText("اسم المنتج أو الخدمة 2"), "شاي");
+    const secondName = within(secondGroup).getByLabelText("المكوّن 1");
+    await userEvent.clear(secondName);
+    await userEvent.type(secondName, "ورق");
+    await typeInto("سعر وحدة المكوّن 1 للمجموعة 2", "1.6");
+
+    const keyWarnings: string[] = [];
+    const errorSpy = vi.spyOn(console, "error").mockImplementation((...args) => {
+      /* تحذير تكرار المفاتيح في React 19 بصيغته الحرفية. */
+      if (String(args[0]).includes("Encountered two children with the same key")) {
+        keyWarnings.push(String(args[0]));
+      }
+    });
+    try {
+      fireEvent.click(screen.getByText("ساعدني في تحديد السعر"));
+      const basisSelect = await screen.findByLabelText("أساس الاقتراح");
+      await userEvent.selectOptions(basisSelect, "amount");
+      await typeInto("قيمة هدف التسعير", "1");
+      await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+      const suggestions = await screen.findAllByText(/سعر مقترح/);
+      expect(suggestions).toHaveLength(2);
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("ت6 (أمر المالك 28/12/2026 — live-trial-round1): عمولة نسبية بلا أسعار — المعاينة باقية بملاحظتها، والاقتراح يعمل، وحقل السعر الفارغ فارغ", async () => {
     const harness = createPlanningCalculatorHarness(() => NOW);
     renderCalculator(harness);

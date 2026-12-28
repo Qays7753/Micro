@@ -613,9 +613,10 @@ describe("مع1 (أمر المالك 27/12/2026) — أساس تكلفة الو�
       baseInput([totalGroup("g-1", "منتج غالٍ", 10_000), totalGroup("g-2", "منتج رخيص", 1_000)]),
       0,
     );
+    /* م2 (أمر المالك 28/12/2026): الأساس يحمل معرّف المجموعة الآن. */
     expect(bases).toEqual([
-      { label: "منتج غالٍ", unitCostMinor: 10_000 },
-      { label: "منتج رخيص", unitCostMinor: 1_000 },
+      { groupId: "g-1", label: "منتج غالٍ", unitCostMinor: 10_000 },
+      { groupId: "g-2", label: "منتج رخيص", unitCostMinor: 1_000 },
     ]);
   });
 
@@ -623,7 +624,7 @@ describe("مع1 (أمر المالك 27/12/2026) — أساس تكلفة الو�
     /* المثال المُعتمد نفسه: 10 صناديق بتكلفة 7000 ⇒ تكلفة الوحدة 700. */
     const result = calculatePlanningResult("planning-mo1a", baseInput([detailsGroup()]));
     const bases = perGroupUnitCostBases(baseInput([detailsGroup()]), 0);
-    expect(bases).toEqual([{ label: "صندوق هدايا", unitCostMinor: result.unitCostMinor }]);
+    expect(bases).toEqual([{ groupId: "g-1", label: "صندوق هدايا", unitCostMinor: result.unitCostMinor }]);
     expect(bases[0]?.unitCostMinor).toBe(700);
   });
 
@@ -635,8 +636,8 @@ describe("مع1 (أمر المالك 27/12/2026) — أساس تكلفة الو�
       90,
     );
     expect(bases).toEqual([
-      { label: "غالٍ", unitCostMinor: 660 },
-      { label: "رخيص", unitCostMinor: 330 },
+      { groupId: "g-1", label: "غالٍ", unitCostMinor: 660 },
+      { groupId: "g-2", label: "رخيص", unitCostMinor: 330 },
     ]);
   });
 
@@ -647,8 +648,8 @@ describe("مع1 (أمر المالك 27/12/2026) — أساس تكلفة الو�
       300,
     );
     expect(byRepeat).toEqual([
-      { label: "أ", unitCostMinor: 100 },
-      { label: "ب", unitCostMinor: 100 },
+      { groupId: "g-1", label: "أ", unitCostMinor: 100 },
+      { groupId: "g-2", label: "ب", unitCostMinor: 100 },
     ]);
     /* 301 على تكرارين 2 و1: حصتا floor(301×2÷3)=200 والباقي 101 (فرق التقريب
      * على الأخيرة) — وأساس الأولى ceil(200÷2)=100. */
@@ -657,8 +658,8 @@ describe("مع1 (أمر المالك 27/12/2026) — أساس تكلفة الو�
       301,
     );
     expect(odd).toEqual([
-      { label: "أ", unitCostMinor: 100 },
-      { label: "ب", unitCostMinor: 101 },
+      { groupId: "g-1", label: "أ", unitCostMinor: 100 },
+      { groupId: "g-2", label: "ب", unitCostMinor: 101 },
     ]);
   });
 });
@@ -671,9 +672,9 @@ describe("مع1 (أمر المالك 27/12/2026) — المشتركة والحد
       100,
     );
     expect(bases).toEqual([
-      { label: "أ", unitCostMinor: 34 },
-      { label: "ب", unitCostMinor: 34 },
-      { label: "ج", unitCostMinor: 35 },
+      { groupId: "g-1", label: "أ", unitCostMinor: 34 },
+      { groupId: "g-2", label: "ب", unitCostMinor: 34 },
+      { groupId: "g-3", label: "ج", unitCostMinor: 35 },
     ]);
   });
 
@@ -707,7 +708,21 @@ describe("مع1 (أمر المالك 27/12/2026) — المشتركة والحد
       ]),
       90,
     );
-    expect(bases).toEqual([{ label: "غالٍ", unitCostMinor: 690 }]);
+    expect(bases).toEqual([{ groupId: "g-1", label: "غالٍ", unitCostMinor: 690 }]);
+  });
+});
+
+describe("م2 (أمر المالك 28/12/2026 — live-trial-round1) — معرّف المجموعة في أساس الاقتراح", () => {
+  it("مجموعتان بالاسم نفسه: أساسان بمفتاحين مختلفين — الاسم وحده لا يميز", () => {
+    const bases = perGroupUnitCostBases(
+      baseInput([totalGroup("g-a", "شاي", 10_000, 10), totalGroup("g-b", "شاي", 10_000, 5)]),
+      0,
+    );
+    expect(bases).toHaveLength(2);
+    expect(bases[0]!.groupId).not.toBe(bases[1]!.groupId);
+    expect(bases.map(b => b.groupId)).toEqual(["g-a", "g-b"]);
+    /* الاسم نفسه يظهر في السطرين — التمييز بالمعرّف وحده. */
+    expect(bases.every(b => b.label === "شاي")).toBe(true);
   });
 });
 
@@ -728,8 +743,8 @@ describe("ت6 (أمر المالك 28/12/2026 — live-trial-round1) — الع�
     expect(result.sharedCostsMinor).toBe(12_000);
     const bases = perGroupUnitCostBases(teaCoffeeInput(), 12_000);
     expect(bases).toEqual([
-      { label: "شاي", unitCostMinor: 1_600 },
-      { label: "قهوة", unitCostMinor: 3_200 },
+      { groupId: "g-tea", label: "شاي", unitCostMinor: 1_600 },
+      { groupId: "g-coffee", label: "قهوة", unitCostMinor: 3_200 },
     ]);
   });
 });

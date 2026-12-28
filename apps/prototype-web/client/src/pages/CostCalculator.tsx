@@ -874,7 +874,9 @@ export default function CostCalculator() {
                  * مع2: السطر يذكر العمولة — النسبية في الصيغة نفسها، والثابتة
                  * ضمن تكلفة الوحدة (حصتها من المشتركة). */
                 suggestion.groups.map(group => (
-                  <p className="micro-save-note" role="status" key={group.label}>
+                  /* م2 (أمر المالك 28/12/2026 — live-trial-round1): المفتاح
+                   * معرّف المجموعة لا اسمها — مجموعتان بالاسم نفسه سطران. */
+                  <p className="micro-save-note" role="status" key={group.groupId}>
                     {suggestion.kind === "amount" ? (
                       <>
                         «{group.label}»: تكلفة الوحدة{" "}

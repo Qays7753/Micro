@@ -141,6 +141,9 @@ export type PricingAim =
 /** مع1 (أمر المالك 27/12/2026 — السعر المقترح لكل منتج وحده): أساس تكلفة
  * الوحدة لمجموعة واحدة بعد حصتها من التكاليف المشتركة. */
 export type PlanningGroupUnitBasis = {
+  /** م2 (أمر المالك 28/12/2026 — live-trial-round1): معرّف المجموعة —
+   *  الاسم وحده لا يميز مجموعتين بالاسم نفسه في عرض الاقتراحات. */
+  groupId: string;
   label: string;
   unitCostMinor: number;
 };

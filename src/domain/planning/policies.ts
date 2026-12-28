@@ -636,6 +636,9 @@ export function perGroupUnitCostBases(
     shares[activeGroups.length - 1] = sharedMinor - floorBefore;
   }
   return activeGroups.map((group, index) => ({
+    /* م2 (أمر المالك 28/12/2026 — live-trial-round1): المعرّف مع الاسم —
+     * مجموعتان بالاسم نفسه سطران بمفتاحين مختلفين. */
+    groupId: group.id,
     label: group.label.trim(),
     unitCostMinor: ceilDivPositive((costs[index] ?? 0) + (shares[index] ?? 0), group.repeatQuantity),
   }));
