@@ -31,6 +31,7 @@ import {
   setupExecutionPair,
   type WorkerRefs,
 } from "./delivery.v2.helpers.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 /* 4ب (08/12/2026): أدوات مسارات v2 المشتركة داخل هذا الجناح — إنشاء مسودة
  * سائق (الخطوة 1 بصورة) وقراءة مشروع المالك وحجوزاته (كانت مسارات v1). */
@@ -38,7 +39,7 @@ async function uploadDriverPhoto(worker: WorkerInstance, cookie: string): Promis
   const response = await worker.fetch("/api/media?purpose=driver_photo", {
     method: "POST",
     headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: new Uint8Array([1, 2, 3, 4]),
+    body: pngBytes([1, 2, 3, 4]),
   });
   const body = (await response.json()) as { media: { id: string } };
   return body.media.id;
@@ -157,7 +158,7 @@ async function activeVendorWithListings(tag: string): Promise<{
   const mediaResponse = await worker.fetch("/api/media?purpose=market_listing_media", {
     method: "POST",
     headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: new Uint8Array([1, 2, 3, 4, 5]),
+    body: pngBytes([1, 2, 3, 4, 5]),
   });
   const media = (await mediaResponse.json()) as { media: { id: string } };
   const publishedListingId = `lst_${tag}_pub`;

@@ -21,6 +21,7 @@
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { putSetting } from "../db/db.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -34,7 +35,7 @@ async function uploadMedia(cookie: string, purpose: "driver_photo" | "driver_evi
   const response = await worker.fetch(`/api/media?purpose=${purpose}`, {
     method: "POST",
     headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: new Uint8Array([1, 2, 3, 4]),
+    body: pngBytes([1, 2, 3, 4]),
   });
   const body = (await response.json()) as { media: { id: string } };
   return body.media.id;
