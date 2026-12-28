@@ -72,6 +72,20 @@ function baseInput(
   };
 }
 
+/* مع1 (أمر المالك 27/12/2026): مجموعة نمطية بوضع الإجمالي لاختبارات الأسس. */
+function totalGroup(id: string, label: string, totalCostMinor: number, repeatQuantity = 1): PlanningGroup {
+  return {
+    id,
+    label,
+    offeringType: "product",
+    repeatQuantity,
+    costMode: "total",
+    unitComponents: [],
+    totalCostMinor,
+    sellingPriceMinor: null,
+  };
+}
+
 describe("S10 T01 — حساب التخطيط عبر النواة الواحدة", () => {
   it("مثال المالك: 10 صناديق بمكونات 7 وسعر 10 ⇒ CP 7000 وSP 10000 وربح 3000 وهامش 30% (U031-AC03)", () => {
     const result = calculatePlanningResult("planning-1", baseInput([detailsGroup()]));
@@ -579,20 +593,7 @@ describe("S10 T05 — فحص الفكرة الأولي", () => {
   });
 });
 
-describe("مع1 (أمر المالك 27/12/2026) — السعر المقترح لكل منتج وحده", () => {
-  function totalGroup(id: string, label: string, totalCostMinor: number, repeatQuantity = 1): PlanningGroup {
-    return {
-      id,
-      label,
-      offeringType: "product",
-      repeatQuantity,
-      costMode: "total",
-      unitComponents: [],
-      totalCostMinor,
-      sellingPriceMinor: null,
-    };
-  }
-
+describe("مع1 (أمر المالك 27/12/2026) — أساس تكلفة الوحدة لكل مجموعة وحدها", () => {
   it("منتجان 10 و1 بلا مشتركة: أساسان 10 و1 — لا متوسط 5.5 يجمعهما", () => {
     const bases = perGroupUnitCostBases(
       baseInput([totalGroup("g-1", "منتج غالٍ", 10_000), totalGroup("g-2", "منتج رخيص", 1_000)]),
@@ -646,7 +647,9 @@ describe("مع1 (أمر المالك 27/12/2026) — السعر المقترح �
       { label: "ب", unitCostMinor: 101 },
     ]);
   });
+});
 
+describe("مع1 (أمر المالك 27/12/2026) — المشتركة والحدود في الأسس", () => {
   it("فرق التقريب المتسلسل: ثلاث مجموعات ومشتركة لا تنقسم — المجموع يطابق المشتركة", () => {
     /* ثلاث مجموعات تكلفة 1 و1 و1 ومشتركة 100 ⇒ أوزان متساوية: 33/33/34. */
     const bases = perGroupUnitCostBases(
