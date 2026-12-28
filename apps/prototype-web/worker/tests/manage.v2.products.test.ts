@@ -489,22 +489,25 @@ describe("M3.1 T14 — منسف ×10 (25/18) + كنافة ×5 (12/6), default 31
     );
     // Expected profit 90: 300 − (10×18 + 5×6).
     expect(figures.salesList.find(s => s.id === saleId)?.expectedProfitFils).toBe(90_000);
-    // Top sellers: منسف 250 (10), كنافة 60 (5).
-    // M5.4: وحدة العرض الحالية للمنتج تصل مع الصف (جملة P-34 «{qty} {unit}»).
+    /* مع3 (أمر المالك 27/12/2026): قيمة المنتج حصته من صافي إيراد الطلب
+     * (300) بنسبة سعر السطر × الكمية (250 و60 من أصل 310) — منسف
+     * floor(300×250/310) = 241.935 وكنافة تأخذ الباقي 58.065 (فرق التقريب
+     * على آخر سطر)؛ مجموع الحصتين = 300 = صافي الإيراد.
+     * M5.4: وحدة العرض الحالية للمنتج تصل مع الصف (جملة P-34 «{qty} {unit}»). */
     expect(figures.topSellers).toEqual([
       {
         productId: expect.any(String),
         name: "منسف",
-        valueFils: 250_000,
+        valueFils: 241_935,
         quantityText: "10",
         unitLabel: null,
       },
-      { productId: expect.any(String), name: "كنافة", valueFils: 60_000, quantityText: "5", unitLabel: null },
+      { productId: expect.any(String), name: "كنافة", valueFils: 58_065, quantityText: "5", unitLabel: null },
     ]);
-    // Top profit: منسف 70 (7.0/unit), كنافة 30 (6.0/unit).
+    // Top profit: الحصة − التكلفة الكاملة — منسف 61.935 (6.194/وحدة)، كنافة 28.065 (5.613).
     expect(figures.topProfit).toEqual([
-      { productId: expect.any(String), name: "منسف", profitFils: 70_000, perUnitText: "7" },
-      { productId: expect.any(String), name: "كنافة", profitFils: 30_000, perUnitText: "6" },
+      { productId: expect.any(String), name: "منسف", profitFils: 61_935, perUnitText: "6.194" },
+      { productId: expect.any(String), name: "كنافة", profitFils: 28_065, perUnitText: "5.613" },
     ]);
 
     await withSql(async sql => assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId)));
