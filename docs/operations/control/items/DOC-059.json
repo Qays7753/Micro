@@ -1,0 +1,88 @@
+{
+  "id": "DOC-059",
+  "title": "أمر المالك 28/12/2026 (pre-trial-hardening): ح1 مرجع حجز غير صحيح 500→404، وح2 فحص بدايات ملفات الصور في storeMedia، وح3 إرسال أعطال الشاشات (ترحيل 0054) — 3 بنود وPR واحد بلا دمج",
+  "type": "FEATURE",
+  "status": "IN_PROGRESS",
+  "priority": "P1",
+  "stage": "pre-trial-hardening-20261228",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 28/12/2026) / ZAI (sole executor under the order)",
+  "summary": "تنفيذ أمر المالك docs/system/orders/pre-trial-hardening-2026-12-28.md (3 بنود + ترحيل 0054) على الفرع fix/pre-trial-hardening من main@738832eb: (ح1) adminBookingView في worker/api/adminSearch.ts يقبل غير bkg_ فقط إن كان أرقاماً كلها ضمن مجال عمود booking_no وما عدا ذلك 404 not_found قبل الاستعلام بدل وصول NaN إلى القاعدة؛ (ح2) storeMedia في worker/media.ts يطابق بداية الملف مع النوع المعلن (JPEG FF D8 FF، PNG 89 50 4E 47 0D 0A 1A 0A، WebP RIFF عند 0 وWEBP عند 8) وعند عدم التطابق 400 bad_request بحقل content_type بلا كتابة في المخزن أو القاعدة؛ (ح3) وحدة إرسال أعطال شاشات منفصلة يستدعيها ErrorBoundary ومستمعا error وunhandledrejection عند الإقلاع، ترسل قائمة مغلقة (الرمز render_crash/uncaught_error/unhandled_rejection/chunk_load_failed، واسم النوع من قائمة مغلقة وغيرها other، والشاشة من routeTemplateFor بلا معرفات ولا استعلام، ونسخة appIdentity، وموضع الكود أو فارغ) بمرة واحدة لكل عطل في الفتحة وبحد 10 في الفتحة وبلا إرسال في الاختبار والتطوير، عبر مسار POST جديد يقبل الزائر والمسجل بفحص الأصل وحدّي معدل وحجم، وترحيل 0054 جدول سطر واحد لكل عطل مختلف وعدد مراته وأول وآخر مرة بلا هوية ولا عنوان بسقف 500 سطر مختلف في اليوم وحذف ما مرّ 30 يوماً بمهمة مجدولة موجودة، وصفحة /admin/errors «الأعطال» بمدخل في قائمة الإدارة للإدارة وحدها، وبند الخصوصية الحرفي الجديد. الكود يعمل إن لم يكن الجدول موجوداً بعد.",
+  "root_cause": "أمر المالك المباشر 28/12/2026 قبل أول مستخدم حقيقي: ح1 مرجع غير رقمي يمر Number(ref) فيصل NaN إلى الاستعلام ويعطي 500 بدل 404؛ ح2 الفحص على النوع المعلن فقط لا على محتوى الملف فيصير أي ملف صورة مزعومة؛ ح3 ErrorBoundary يسجل على الهاتف فقط فلا تعرف الإدارة أعطال الشاشات.",
+  "source": {
+    "report": "docs/system/orders/pre-trial-hardening-2026-12-28.md",
+    "discovered_at_sha": "738832eb399fe2cc6a006cc57bec7691bffd1464",
+    "evidence": [
+      "docs/system/orders/pre-trial-hardening-2026-12-28.md"
+    ]
+  },
+  "acceptance": [
+    "ح1: x-ref و12abc و-1 و1.5 و99999999999999999999 و999999 تعطي 404 not_found، والحجز الصحيح برقمه وبمعرّفه يعطي 200",
+    "ح2: HTML باسم image/png مرفوض بلا أثر، وPNG باسم image/jpeg مرفوض، وملف أقصر من البداية مرفوض بلا 500، والأنواع الثلاثة الصحيحة تُقبل في السوق والتوصيل وصورة الحساب",
+    "ح3: شاشة تتعطل عمداً في الاختبار فتظهر سطورها في /admin/errors والتكرار يزيد العد، وخطأ رسالته فيها اسم ومبلغ لا يظهر أي منهما في الطلب ولا القاعدة، وتعطل المسار نفسه صامت بلا حلقة إرسال، وغير الإدارة 403 وتجاوز الحد 429",
+    "ترحيل واحد فقط: 0054 مع تحديث apps/prototype-web/scripts/db-migrate.expected.mjs وكل مثبتات العدد (53→54)",
+    "لا تطبيق ترحيل على الإنتاج: بأمر المالك حصراً وبعد الدمج يدوياً",
+    "اختبار البند وحده مع typecheck أثناء العمل، والفحوص السريعة مرة قبل الـPR، ولا تشغيل المجموعة الكاملة محلياً",
+    "PR واحد إلى main وCI أخضر على آخر commit، بلا دمج، وفي وصفه «لا يُدمج قبل تطبيق الترحيل 0054 على الإنتاج»"
+  ],
+  "areas": [
+    "apps/prototype-web/worker/api/adminSearch.ts",
+    "apps/prototype-web/worker/media.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/api/",
+    "apps/prototype-web/worker/db/migrations-pg/0054_client_crash_report.sql",
+    "apps/prototype-web/worker/tests/",
+    "apps/prototype-web/client/src/components/ErrorBoundary.tsx",
+    "apps/prototype-web/client/src/application/diagnostics/",
+    "apps/prototype-web/client/src/main.tsx",
+    "apps/prototype-web/client/src/pages/admin/",
+    "apps/prototype-web/client/src/pages/Privacy.tsx",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "docs/system/reports/pre-trial-hardening.md",
+    "docs/operations/control/items/DOC-059.json",
+    "docs/operations/control/workstreams/WS-257.json"
+  ],
+  "contracts": [
+    "docs/contracts/18-network-identity-workspace-access-contract.md"
+  ],
+  "evidence": [
+    "docs/system/orders/pre-trial-hardening-2026-12-28.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-057"
+  ],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-29",
+  "tests_required": [
+    "لكل بند اختبار يفشل قبل التغيير وينجح بعده ثم typecheck — لا حذف اختبار ولا تخفيفه",
+    "ح1: اختبارات المدخلات الستة الخاطئة والمدخلين الصحيحين في worker/tests/adminSearch.test.ts",
+    "ح2: اختبار البدايات الثلاث الصحيحة والمطابقة الزائفة والقصيرة في اختبار الوسائط",
+    "ح3: اختبار الإرسال المقيد للحقول، والقبول والرفض في المسار، والإدارة فقط للقراءة، وحد المعدل، وسلوك الجدول الغائب"
+  ],
+  "layers": [
+    "client",
+    "worker",
+    "migration",
+    "strings",
+    "docs"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 28/12/2026 (pre-trial-hardening): فرع fix/pre-trial-hardening من main@738832eb وفيه الأمر عند fc0b1a96؛ بند المتابعة DOC-059/WS-257 (الرقمان 058/256 محجوزان لفرع آخر مفتوح)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "بدء البنود بترتيبها المكتوب: ح1 ثم ح2 ثم ح3 ثم الإغلاق."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "تنفيذ ح1 (adminBookingView): اختبار يفشل قبل التغيير ثم الإصلاح ثم typecheck ثم commit وpush."
+}

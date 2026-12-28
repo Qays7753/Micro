@@ -1,0 +1,62 @@
+{
+  "id": "WS-257",
+  "title": "أمر المالك 28/12/2026 — تحسينات قبل التجربة (3 بنود + ترحيل 0054) على fix/pre-trial-hardening",
+  "status": "IN_PROGRESS",
+  "items": [
+    "DOC-059"
+  ],
+  "branch": "fix/pre-trial-hardening",
+  "base_sha": "738832eb399fe2cc6a006cc57bec7691bffd1464",
+  "areas": [
+    "apps/prototype-web/worker/api/adminSearch.ts",
+    "apps/prototype-web/worker/media.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/api/",
+    "apps/prototype-web/worker/db/migrations-pg/0054_client_crash_report.sql",
+    "apps/prototype-web/worker/tests/",
+    "apps/prototype-web/client/src/components/ErrorBoundary.tsx",
+    "apps/prototype-web/client/src/application/diagnostics/",
+    "apps/prototype-web/client/src/main.tsx",
+    "apps/prototype-web/client/src/pages/admin/",
+    "apps/prototype-web/client/src/pages/Privacy.tsx",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "docs/system/reports/pre-trial-hardening.md",
+    "docs/operations/control/items/DOC-059.json",
+    "docs/operations/control/workstreams/WS-257.json"
+  ],
+  "contracts": [
+    "docs/contracts/18-network-identity-workspace-access-contract.md"
+  ],
+  "agent": "ZAI — pre-trial hardening executor (sole implementer under the owner's order 28/12/2026)",
+  "pr": null,
+  "started_at": "2026-12-29",
+  "updated_at": "2026-12-29",
+  "next_action": "تنفيذ ح1 (adminBookingView) ثم ح2 (storeMedia) ثم ح3 (أعطال الشاشات + ترحيل 0054) ثم الإغلاق وفتح PR واحد ومتابعة CI.",
+  "notes": [
+    "Claim يبدأ من main@738832eb (دمج PR #484). الفرع fix/pre-trial-hardening يحمل أمر المهمة عند fc0b1a96.",
+    "بند المتابعة DOC-059/WS-257؛ الرقمان 058/256 محجوزان للفرع fix/live-trial-round1 المفتوح (PR #485) ولا يُستعملان هنا.",
+    "تداخل المساحات مع WS-254 (المطالبة الأمنية المتجمدة منذ 23/11، بلا PR قط وفرعها مُقلّم من البعيد) مصرَّح به بأمر المالك: الأمر نفسه يحدد الملفات والمسارات لكل بند (استثناء AGENTS.md §14 «إلا إن حدد الأمر تقسيم الملفات بين الوكلاء») ويخصص worker/media.ts وworker/tests/ لبند ح2؛ وصُحّحت حالة WS-254 إلى REVIEW_REQUIRED بما هي عليه فعلاً (مراجعة مالك معلّقة) بقيود الانتقال الرسمية — سابقة WS-256/WS-255 نفسها.",
+    "ترحيل واحد فقط رقمه 0054 لبند ح3. لا تطبيق أي ترحيل على الإنتاج — التطبيق يدوي بأمر المالك قبل الدمج.",
+    "مسارات الأمر: client/ وworker/ وscripts/ تحت apps/prototype-web/ فقط؛ لا لمس نماذج مانج ولا src/domain/planning/ ولا src/domain/manage/.",
+    "تداخل مجرد مع المطالبات المغلقة (WS-255 migrations/) لا يؤثر: ترحيلها 0050 مدموج والرقم 0054 ليس لاستعمال أحد. ملفات generated/ مخرجات مولّد تُعاد توليدها بزمام الأمر.",
+    "لا دمج، لا تطبيق ترحيل على الإنتاج، لا reset --hard ولا clean ولا checkout، لا git add -A، لا force-push، لا حذف ملفات. Commit لكل بند وpush فوراً. لا ذكر لمحتوى تقارير خارجية في الكود أو الـcommits أو الـPR."
+  ],
+  "evidence": [
+    "docs/system/orders/pre-trial-hardening-2026-12-28.md"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "حُجز نطاق أمر التحسينات قبل التجربة (3 بنود + ترحيل 0054) على fix/pre-trial-hardening من main@738832eb بعد التحقق من عدم تداخل المطالبات النشطة (آخر workstream محلي WS-255؛ والفرع الآخر المفتوح fix/live-trial-round1 على أرقام 058/256)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ البنود بترتيبها المكتوب في الأمر: ح1 ثم ح2 ثم ح3 ثم قسم الإغلاق."
+    }
+  ],
+  "migration_baseline": false
+}
