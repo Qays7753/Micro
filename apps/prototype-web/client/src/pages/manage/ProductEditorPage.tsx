@@ -16,6 +16,9 @@ import { Trash2 } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
+import { normalizeAsciiNumericInput } from "@/application/input";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   archiveManageProduct,
@@ -87,6 +90,12 @@ export default function ProductEditorPage() {
   /* «تكلفة الوحدة» (§8.2): رقم الخادم حصراً — نص الحقل الجاهز (تحميل منتج
    * موجود: من قائمة المنتجات نفسها؛ وبعدها من قراءة product-draft). */
   const [unitCostText, setUnitCostText] = useState<string | null>(null);
+  const [formResetToken, setFormResetToken] = useState(0);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(useFormDirty([draft, archived], formResetToken));
+
   const draftRequest = useRef(0);
 
   const load = useCallback(async () => {
@@ -114,6 +123,7 @@ export default function ProductEditorPage() {
       });
       setArchived(product.archived);
       setUnitCostText(product.unitCostFils === null ? null : jodInputText(product.unitCostFils));
+      setFormResetToken(token => token + 1);
     } catch {
       setMissing(true);
     }
@@ -271,7 +281,12 @@ export default function ProductEditorPage() {
                   aria-label={t("f.component_cost")}
                   onChange={event => {
                     const components = [...draft.components];
-                    components[index] = { ...component, costText: event.target.value };
+                    /* ت5 (أمر المالك 28/12/2026): تطبيع الأرقام العربية-
+                     * الهندية والفواصل فوراً عند الكتابة. */
+                    components[index] = {
+                      ...component,
+                      costText: normalizeAsciiNumericInput(event.target.value),
+                    };
                     setDraft({ ...draft, components });
                   }}
                   className="micro-manage-amount__input"

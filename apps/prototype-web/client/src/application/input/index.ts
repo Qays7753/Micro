@@ -18,6 +18,7 @@ export {
   formatEnglishNumericValue,
   formatEnglishQuantityEcho,
   normalizeAsciiDigits,
+  normalizeAsciiNumericInput,
   parseEnglishNumericText,
   parseEnglishQuantityText,
   percentToBpsExact,

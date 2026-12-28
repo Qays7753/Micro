@@ -10,6 +10,7 @@
  */
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import OpSalePage from "@/pages/manage/OpSalePage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
@@ -265,6 +266,25 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     /* بلا سعر: لا «المبلغ كاملاً» في سؤال الفلوس (اليوم). */
     expect(screen.queryByTestId("manage-sale-money-full")).toBeNull();
     expect(screen.getByTestId("manage-sale-money-part")).toBeTruthy();
+  });
+
+  it("ت5 (أمر المالك 28/12/2026 — live-trial-round1): «١٥» تظهر 15 فوراً في الكمية والمبلغ — لا «المبلغ يجب أن يكون أكبر من صفر»", async () => {
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    /* حقل الكمية المباشر: «١٢٫٥» تصير 12.5 لحظة الكتابة. */
+    const qty = screen.getByTestId("manage-line-qty-0") as HTMLInputElement;
+    fireEvent.change(qty, { target: { value: "١٢٫٥" } });
+    expect(qty.value).toBe("12.5");
+    /* حقل المبلغ (C-01): «١٥» تصير 15 لحظة الكتابة — والفارسية كذلك. */
+    fireEvent.click(screen.getByTestId("manage-sale-money-part"));
+    const part = (await screen.findByTestId("manage-sale-part")) as HTMLInputElement;
+    fireEvent.change(part, { target: { value: "١٥" } });
+    expect(part.value).toBe("15");
+    fireEvent.change(part, { target: { value: "۱۵" } });
+    expect(part.value).toBe("15");
+    /* النص غير الرقمي لا يُطبَّع إلى رقم — يبقى كما كتب ويرفضه المحلل. */
+    fireEvent.change(part, { target: { value: "عبد" } });
+    expect(part.value).toBe("عبد");
   });
 
   it("G1 (P-60): اختيار «جزء» ينفتح حقل المبلغ جاهزًا للكتابة وحده (autoFocus — بلا لمسة)", async () => {

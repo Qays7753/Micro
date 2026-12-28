@@ -245,7 +245,11 @@ function validPlanningSavedResult(value: unknown): boolean {
     (value.expectedTotalMinor === null ||
       value.expectedTotalMinor === undefined ||
       isMoney(value.expectedTotalMinor)) &&
-    isMoney(value.pricingCostMinor) &&
+    /* ت6 (أمر المالك 28/12/2026 — live-trial-round1): CT قد تكون null —
+     * عمولة نسبية بلا أسعار (نمط الحقول القابلة للفراغ الأخرى نفسه). */
+    (value.pricingCostMinor === null ||
+      value.pricingCostMinor === undefined ||
+      isMoney(value.pricingCostMinor)) &&
     /* R2-F1 (مراجعة S10): الربح المتوقع والهامش قد يكونان سالبين بصدق —
      * «سعر البيع حر بلا حد أدنى» ينتج خسارة متوقعة وهامشًا سالبًا (مثال
      * U031-AC23) وهي حالة عقدية مشروعة؛ رفضها بقفل النسخ الاحتياطي كله

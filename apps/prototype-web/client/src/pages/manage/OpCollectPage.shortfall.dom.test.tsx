@@ -9,7 +9,7 @@
  * وتحصيل بالاسم لمن له سطر واحد مفتوح ← الرقم نفسه ولا رسالة فارغة.
  */
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import OpCollectPage from "@/pages/manage/OpCollectPage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
@@ -114,7 +114,7 @@ function baseFigures(overrides: Partial<ManageFiguresResponse> = {}): ManageFigu
 }
 
 function emptyContext(): CollectContextResponse {
-  return { names: [], locked: null, remainingAfterFils: null, remainingAfterText: null };
+  return { names: [], unnamedLines: [], locked: null, remainingAfterFils: null, remainingAfterText: null };
 }
 
 beforeEach(() => {
@@ -127,6 +127,58 @@ beforeEach(() => {
   correctApi.mockResolvedValue(applied("OP-CORRECT"));
 });
 afterEach(() => cleanup());
+
+describe("ت2 (أمر المالك 28/12/2026 — live-trial-round1) — الديون بلا اسم في التحصيل الحر", () => {
+  it("دينان بلا اسم سطران منفصلان في الاقتراحات؛ اختيار أحدهما يقفل النموذج على lineId ويحصّل منه وحده", async () => {
+    collectCtxApi.mockResolvedValue({
+      names: [{ name: "سامي", remainingFils: 3_000, remainingText: "3.000 د", linesCount: 1 }],
+      unnamedLines: [
+        {
+          lineId: "line-unnamed-1",
+          description: "طلاء جدار",
+          remainingFils: 8_000,
+          remainingText: "8.000 د",
+        },
+        {
+          lineId: "line-unnamed-2",
+          description: "توصيل كيك",
+          remainingFils: 5_000,
+          remainingText: "5.000 د",
+        },
+      ],
+      locked: null,
+      remainingAfterFils: null,
+      remainingAfterText: null,
+    });
+    render(<OpCollectPage />);
+    /* السطران يظهران بالشكل نفسه: وصف الطلب و«بقي {amount}». */
+    const picker = await screen.findByTestId("manage-collect-unnamed");
+    const rows = within(picker).getAllByRole("button");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.textContent).toContain("طلاء جدار");
+    expect(rows[0]!.textContent).toContain("بقي");
+    expect(rows[0]!.textContent).toContain("8.000");
+    expect(rows[1]!.textContent).toContain("توصيل كيك");
+    expect(rows[1]!.textContent).toContain("5.000");
+    /* الاختيار يقفل النموذج على lineId: الاسم للقراءة «بدون اسم» والمبلغ
+     * كامل المتبقي — المسار القائم نفسه عند الدخول من صفحة السطر. */
+    fireEvent.click(rows[0]!);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name-locked")).toBeTruthy());
+    expect(screen.getByTestId("manage-collect-name-locked").textContent).toBe(MANAGE_STRINGS_AR["l.no_name"]);
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("8.000"),
+    );
+    await waitFor(() =>
+      expect(collectCtxApi).toHaveBeenLastCalledWith({ direction: "to_me", lineId: "line-unnamed-1" }),
+    );
+    /* الحفظ يرسل balanceLineId للخط المختار وحده. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(collectApi).toHaveBeenCalledTimes(1));
+    expect(collectApi).toHaveBeenCalledWith(
+      expect.objectContaining({ balanceLineId: "line-unnamed-1", amountFils: 8_000 }),
+    );
+  });
+});
 
 describe("#15 (المرحلة 2-ج) — رقم «بقي» بسؤال التحصيل الناقص P-71", () => {
   it("تحصيل ناقص من صفحة الطلب (?sale=): السؤال يظهر بالرقم الصحيح (20−15=5)", async () => {
@@ -152,6 +204,7 @@ describe("#15 (المرحلة 2-ج) — رقم «بقي» بسؤال التحص�
     /* رد الفتح: الخط المقفول بمتبقيه (بلا collectFils بعد). */
     collectCtxApi.mockResolvedValueOnce({
       names: [],
+      unnamedLines: [],
       locked: { lineId: "line-1", name: "أبو خالد", remainingFils: 20_000, remainingText: "20.000 د" },
       remainingAfterFils: null,
       remainingAfterText: null,
@@ -159,6 +212,7 @@ describe("#15 (المرحلة 2-ج) — رقم «بقي» بسؤال التحص�
     /* رد onValidate: المتبقي بعد تحصيل 15 المرشَّح = 5. */
     collectCtxApi.mockResolvedValueOnce({
       names: [],
+      unnamedLines: [],
       locked: { lineId: "line-1", name: "أبو خالد", remainingFils: 20_000, remainingText: "20.000 د" },
       remainingAfterFils: 5_000,
       remainingAfterText: "5.000 د",
@@ -206,12 +260,14 @@ describe("#15 (المرحلة 2-ج) — رقم «بقي» بسؤال التحص�
     /* رد الفتح: الاسم له سطر واحد مفتوح (linesCount=1 §5 OP-COLLECT). */
     collectCtxApi.mockResolvedValueOnce({
       names: [{ name: "أبو خالد", remainingFils: 20_000, remainingText: "20.000 د", linesCount: 1 }],
+      unnamedLines: [],
       locked: null,
       remainingAfterFils: null,
       remainingAfterText: null,
     });
     collectCtxApi.mockResolvedValueOnce({
       names: [{ name: "أبو خالد", remainingFils: 20_000, remainingText: "20.000 د", linesCount: 1 }],
+      unnamedLines: [],
       locked: { lineId: "line-2", name: "أبو خالد", remainingFils: 20_000, remainingText: "20.000 د" },
       remainingAfterFils: 5_000,
       remainingAfterText: "5.000 د",
@@ -267,6 +323,7 @@ describe("#39 (المرحلة 2-ج) — سؤال P-71 بتعديل التحصي�
      * متبقيه الحالي صفر — رقم الخادم لا حساب في الشاشة. */
     collectCtxApi.mockResolvedValue({
       names: [],
+      unnamedLines: [],
       locked: { lineId: "line-1", name: "أبو خالد", remainingFils: 25_000, remainingText: "25.000 د" },
       remainingAfterFils: null,
       remainingAfterText: null,
@@ -313,6 +370,7 @@ describe("#39 (المرحلة 2-ج) — سؤال P-71 بتعديل التحصي�
     figuresApi.mockResolvedValue(baseFigures());
     collectCtxApi.mockResolvedValue({
       names: [],
+      unnamedLines: [],
       locked: { lineId: "line-1", name: "أبو خالد", remainingFils: 25_000, remainingText: "25.000 د" },
       remainingAfterFils: null,
       remainingAfterText: null,
@@ -355,6 +413,7 @@ describe("#39 (المرحلة 2-ج) — سؤال P-71 بتعديل التحصي�
     figuresApi.mockResolvedValue(baseFigures());
     collectCtxApi.mockResolvedValue({
       names: [],
+      unnamedLines: [],
       locked: { lineId: "line-1", name: "أبو خالد", remainingFils: 25_000, remainingText: "25.000 د" },
       remainingAfterFils: null,
       remainingAfterText: null,

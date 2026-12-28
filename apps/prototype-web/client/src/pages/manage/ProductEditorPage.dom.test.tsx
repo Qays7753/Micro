@@ -141,6 +141,24 @@ describe("M5.3 — P-23 منتج جديد", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/products"));
   });
 
+  it("ت5 (أمر المالك 28/12/2026 — live-trial-round1): «١٢٫٥» في تكلفة المكوّن تصير 12.5 فوراً وتُرسل فلساً صحيحاً", async () => {
+    render(<ProductEditorPage />);
+    await waitFor(() => expect(screen.getByLabelText(MANAGE_STRINGS_AR["f.name"])).toBeTruthy());
+    fireEvent.change(screen.getByLabelText(MANAGE_STRINGS_AR["f.name"]), { target: { value: "قلاية" } });
+    fireEvent.change(screen.getByTestId("manage-product-price"), { target: { value: "15" } });
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.add_component"] }));
+    const nameInputs = screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_name"]);
+    const costInputs = screen.getAllByLabelText(MANAGE_STRINGS_AR["f.component_cost"]);
+    fireEvent.change(nameInputs[0]!, { target: { value: "زيت" } });
+    fireEvent.change(costInputs[0]!, { target: { value: "١٢٫٥" } });
+    /* الحقل يعرض الإنجليزية فوراً — لا رسالة «أكبر من صفر» مضللة. */
+    expect((costInputs[0] as HTMLInputElement).value).toBe("12.5");
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
+    await waitFor(() => expect(saveApi).toHaveBeenCalledTimes(1));
+    const call = saveApi.mock.calls[0]![0];
+    expect(call.components).toEqual([{ name: "زيت", costFils: 12_500 }]);
+  });
+
   it("حذف صف مكوّن بأيقونته؛ والخطأ من الخادم يظهر أعلى الورقة", async () => {
     saveApi.mockRejectedValueOnce(
       Object.assign(new Error("conflict"), { statusCode: 409, code: "E-AMOUNT", body: { code: "E-AMOUNT" } }),

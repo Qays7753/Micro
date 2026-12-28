@@ -9,6 +9,8 @@
  */
 import { useRef, useState } from "react";
 import { useLocation } from "wouter";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
@@ -43,6 +45,10 @@ export default function BoxAddPage() {
   /* R-25/T55: مفتاح الطلب لكل محاولة حفظ — إعادة المحاولة بالمفتاح نفسه
    * لا تكرر العملية أبدًا (ردّ الخادم replay). */
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `add-box-${Math.random()}`);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(useFormDirty([draft]));
 
   /* G-08 (سابقة P-01): «له مبلغ» = نص غير فارغ أو «لا أعرف الآن» — الفارغ
    * وحده يعطّل الحفظ، والصفر مقبول (افتتاح معروف بلا قيد). */

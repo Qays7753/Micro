@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
@@ -32,6 +34,11 @@ export default function OpPriceCorrectionPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `pcorr-${Math.random()}`);
+  const [formResetToken, setFormResetToken] = useState(0);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(useFormDirty([priceText, formResetToken], formResetToken));
 
   const load = useCallback(async () => {
     try {
@@ -39,6 +46,7 @@ export default function OpPriceCorrectionPage() {
       setDetails(sale);
       setPriceText(sale.sale.finalPriceFils === null ? "" : jodInputText(sale.sale.finalPriceFils));
       setPhase("ready");
+      setFormResetToken(token => token + 1);
     } catch (error) {
       if (isNetworkFailure(error)) {
         setFatalError(t("E-OFFLINE"));

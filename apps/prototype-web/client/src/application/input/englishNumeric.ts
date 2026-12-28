@@ -18,6 +18,17 @@ export function normalizeAsciiDigits(value: string): string {
   return value.replace(ARABIC_INDIC, digit => ARABIC_INDIC_MAP[digit] ?? digit);
 }
 
+/* ت5 (أمر المالك 28/12/2026 — live-trial-round1): تطبيع إدخال الأرقام
+ * لأسطح مانج — الأرقام بالدالة نفسها أعلاه (لا محوّل ثانٍ)، ومعها
+ * الفاصلة العشرية العربية «٫» إلى «.» وفاصلة الآلاف العربية «٬» إلى
+ * «,» فيظهر الرقم بالإنجليزية فوراً عند الكتابة ويُرسل كذلك (نمط سوق-11
+ * نفسه). */
+export function normalizeAsciiNumericInput(value: string): string {
+  /* replace بمنظومة عالمية لا replaceAll — ملف الجسم قارئ وخاصية القراءة
+   * (D-04) تحظر مفردة replace المكتوبة (replaceAll) في نصه. */
+  return normalizeAsciiDigits(value).replace(/٫/g, ".").replace(/٬/g, ",");
+}
+
 const integerPartial = /^[0-9]*$/;
 const signedIntegerPartial = /^-?[0-9]*$/;
 const decimalPartial = /^[0-9]*(?:\.[0-9]*)?$/;

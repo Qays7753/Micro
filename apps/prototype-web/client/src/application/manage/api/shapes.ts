@@ -65,6 +65,14 @@ export interface CollectContextResponse {
     remainingFils: number;
     remainingText: string;
   } | null;
+  /** ت2 (أمر المالك 28/12/2026 — live-trial-round1): السطور المفتوحة بلا
+   *  اسم في الاتجاه نفسه — سطر لكل دين منفصل؛ وصفه عنوان طلبه أو تاريخه. */
+  unnamedLines: Array<{
+    lineId: string;
+    description: string;
+    remainingFils: number;
+    remainingText: string;
+  }>;
   /** M5.9 (P-71): المتبقي بعد التحصيل المرشَّح على الخط المقفول. */
   remainingAfterFils: number | null;
   remainingAfterText: string | null;

@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "31a874adecd078f89fd40eeeac45948efe96a6cc",
+  "head": "4e4da2e698868f9eae70c5f6ed6bac5ca09d629e",
   "pages": {
     "total": 128,
     "map": {
@@ -484,7 +484,8 @@
           "pages/manage/OpCollectPage.phase2b.dom.test.tsx",
           "pages/manage/OpCollectPage.shortfall.dom.test.tsx",
           "pages/manage/OpForms.dom.test.tsx",
-          "pages/manage/OpWindows.dom.test.tsx"
+          "pages/manage/OpWindows.dom.test.tsx",
+          "pages/manage/manage.liveTrial.beforeUnload.dom.test.tsx"
         ]
       },
       "pages/manage/OpDeliverPage.tsx": {
@@ -496,7 +497,8 @@
       "pages/manage/OpExpensePage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpForms.dom.test.tsx"
+          "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/manage.liveTrial.beforeUnload.dom.test.tsx"
         ]
       },
       "pages/manage/OpOwnerPage.tsx": {

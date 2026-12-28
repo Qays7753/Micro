@@ -16,6 +16,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
@@ -122,6 +124,11 @@ export default function ReconcilePage() {
   const finishId = useRef(globalThis.crypto?.randomUUID() ?? `recon-${Math.random()}`);
   const transferId = useRef(globalThis.crypto?.randomUUID() ?? `trans-${Math.random()}`);
   const [unexplained, setUnexplained] = useState<Array<{ kind: string; text: string }>>([]);
+  const [formResetToken, setFormResetToken] = useState(0);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(useFormDirty([drafts], formResetToken));
 
   const load = useCallback(async () => {
     /* #26/#27: تحميل جديد يمسح رسالة الفشل السابقة (إعادة المحاولة نظيفة). */
@@ -160,6 +167,7 @@ export default function ReconcilePage() {
           }
         }
         setDrafts(initial);
+        setFormResetToken(token => token + 1);
         const diffResponse = await fetchReconcileDiff(counted);
         setDiff(diffResponse);
         if (diffResponse.allZero) {
@@ -173,6 +181,7 @@ export default function ReconcilePage() {
         return;
       }
       setDrafts(initial);
+      setFormResetToken(token => token + 1);
     } catch (error) {
       const failure = classifyManageLoadFailure(error);
       if (failure === "auth") {

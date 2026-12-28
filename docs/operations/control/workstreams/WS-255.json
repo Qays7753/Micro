@@ -1,7 +1,7 @@
 {
   "id": "WS-255",
   "title": "أمر المالك 27/12/2026 — المرحلة 3 المالية: أرقام المالية والطلبات (18 بنداً) على fix/phase3-finance",
-  "status": "IN_REVIEW",
+  "status": "REVIEW_REQUIRED",
   "items": [
     "DOC-055"
   ],
@@ -32,10 +32,10 @@
     "docs/manage-v2/micro-manage-ux-final.md"
   ],
   "agent": "ZAI — finance agent (sole implementer under the owner's explicit order 27/12/2026)",
-  "pr": null,
+  "pr": 481,
   "started_at": "2026-12-27",
-  "updated_at": "2026-12-27",
-  "next_action": "مراجعة المالك للـPR الواحد إلى main ثم الدمج اليدوي وتطبيق الترحيل 0050 يدوياً قبل الدمج",
+  "updated_at": "2026-12-29",
+  "next_action": "تحقق المالك من عمل المرحلة 3 المالية على main بعد الدمج (PR #481 دُمج 27/12 والترحيل 0050 مطبق) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها.",
   "notes": [
     "Claim begins from main@d18c3765c28d7550225f439a65f84d238c3e7c4c (merge of PR #478). The branch fix/phase3-finance carries the order file at 1a77177d.",
     "ملفات الوكيل: المالية (src/domain/manage وpages/manage وworker/application/manage وclient/src/application/manage) والأدوات الحاسبة ومدخلاتها. ليست له: السوق (market*) والتوصيل (delivery) إلا سعر السائق في ق6 ومبالغ العرض في د6، والراوتر وصفحة الحساب وهوية المشروع (وكيل آخر على fix/phase3-general).",
@@ -66,7 +66,14 @@
       "changed_at": "2026-12-27",
       "actor": "zai-finance-agent-executor",
       "reason": "أمر المرحلة 3 المالية منجز كاملاً (18 بنداً + التقرير + فحوص ما قبل الـPR + دمج main) — الـPR الواحد إلى main مفتوح من الفرع"
+    },
+    {
+      "status": "REVIEW_REQUIRED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "تصحيح محاسبي موثق: PR #481 دُمج في main في 27/12 19:33 UTC والترحيل 0050 طبقه المالك — حالة IN_REVIEW كانت متقادرة بعد الدمج؛ نقلت إلى REVIEW_REQUIRED (بانتظار تحقق المالك على main) وهذا يحرر مساحاتها لأمر المالك الجديد live-trial-round1 (WS-256) الذي يحدد ملفاتها بنفسه."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "191daf003fe74d07121cb6e878fc522c64148b48"
 }

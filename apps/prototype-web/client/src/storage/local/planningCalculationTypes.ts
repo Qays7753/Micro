@@ -50,7 +50,7 @@ export type PlanningCalculationFields = {
     productsCostMinor: number;
     sellingTotalMinor: number | null;
     expectedTotalMinor: number | null;
-    pricingCostMinor: number;
+    pricingCostMinor: number | null;
     expectedProfitMinor: number | null;
     marginPercentCenti: number | null;
     knowledgeState: CostEstimateKnowledge;

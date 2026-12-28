@@ -204,14 +204,16 @@ function pushExpandedComponents(
   }
 }
 
-/** خصم واحد اختياري على قيمة المنتجات — مبلغ لا يتجاوز الأصل أو نسبة معلنة. */
+/** خصم واحد اختياري على قيمة المنتجات — مبلغ لا يتجاوز الأصل أو نسبة معلنة.
+ *
+ * ت6 (أمر المالك 28/12/2026 — live-trial-round1): الأسعار الناقصة لا ترمي
+ * — الخصم «غير محسوب بعد» (null) والنسبة والمبلغ سواء (المبلغ يحتاج الأصل
+ * لفحص «لا أكبر من الأصل» فلا يتحقق بدونه)؛ لا يُعرض الخصم الناقص صفراً. */
 function discountMinorOf(
   discount: NonNullable<PlanningCalculationInput["discount"]>,
   sellingTotal: number | null,
-): number {
-  if (sellingTotal === null) {
-    throw new Error("أدخل أسعار البيع قبل تجربة الخصم — لا خصم بلا قيمة منتجات.");
-  }
+): number | null {
+  if (sellingTotal === null) return null;
   if (discount.mode === "amount") {
     assertMinor(discount.amountMinor, "الخصم");
     if (discount.amountMinor > sellingTotal) {
@@ -226,19 +228,25 @@ function discountMinorOf(
   return discountMinor;
 }
 
-/** عمولة اختيارية بأساس صريح يختاره المستخدم — تكلفة مرة واحدة. */
+/** عمولة اختيارية بأساس صريح يختاره المستخدم — تكلفة مرة واحدة.
+ *
+ * ت6 (أمر المالك 28/12/2026 — live-trial-round1): العمولة النسبية بلا أسعار
+ * لا ترمي — «غير محسوبة بعد» (null) فتبقى المعاينة حية وتكلفة الوحدة
+ * والمشتركة ظاهرتين؛ العمولة بمبلغ ثابت لا تحتاج أساساً فتُحسب رقمًا. */
 function commissionMinorOf(
   commission: NonNullable<PlanningCalculationInput["commission"]>,
   sellingTotal: number | null,
-  discountMinor: number,
+  discountMinor: number | null,
   extrasRevenueMinor: number,
-): number {
+): number | null {
   if (commission.mode === "amount") {
     assertMinor(commission.amountMinor, "العمولة");
     return commission.amountMinor;
   }
   assertPercentCenti(commission.percentCenti, "العمولة");
-  const productsAfterDiscount = sellingTotal === null ? null : sellingTotal - discountMinor;
+  /* الخصم null لا يقع إلا مع sellingTotal null (قيد discountMinorOf) —
+   * فالوصول هنا مع أسعار يعني خصماً محسوباً؛ الاحتياط صفر لا يكذب. */
+  const productsAfterDiscount = sellingTotal === null ? null : sellingTotal - (discountMinor ?? 0);
   const basis =
     commission.basis === "products_after_discount"
       ? productsAfterDiscount
@@ -246,7 +254,7 @@ function commissionMinorOf(
         ? null
         : productsAfterDiscount + extrasRevenueMinor;
   if (basis === null) {
-    throw new Error("أدخل أسعار البيع قبل تجربة العمولة — لا عمولة بلا أساس معلن.");
+    return null;
   }
   /* R2-F2: فيض الدقة يُغلق بصدق لا صفرًا صامتًا. */
   const commissionMinor = roundHalfUp(basis * commission.percentCenti, 10000);
@@ -281,25 +289,29 @@ function planningSellingOf(activeGroups: readonly PlanningGroup[]): {
 }
 
 /** المجاميع النهائية: T = (SP − الخصم) + الإيرادات؛ CT = النواة + العمولة +
- * المصاريف؛ G = T − CT؛ الهامش = G÷T من سعر البيع (null عند T غير المحدد أو ≤0). */
+ * المصاريف؛ G = T − CT؛ الهامش = G÷T من سعر البيع (null عند T غير المحدد أو ≤0).
+ *
+ * ت6 (أمر المالك 28/12/2026 — live-trial-round1): العمولة غير المحسوبة
+ * (null) تجعل CT مجهولة (null) لا منقوصة منها — لا رقم يدّعي اكتمالها. */
 function planningTotalsOf(
   sellingTotal: number | null,
-  discountMinor: number,
+  discountMinor: number | null,
   extrasRevenueMinor: number,
   extrasExpenseMinor: number,
-  commissionMinor: number,
+  commissionMinor: number | null,
   snapshot: CostSnapshot,
 ): {
   productsSelling: number | null;
   expectedTotal: number | null;
-  pricingCost: number;
+  pricingCost: number | null;
   expectedProfit: number | null;
   marginPercentCenti: number | null;
 } {
-  const productsSelling = sellingTotal === null ? null : sellingTotal - discountMinor;
+  const productsSelling = sellingTotal === null ? null : sellingTotal - (discountMinor ?? 0);
   const expectedTotal = productsSelling === null ? null : productsSelling + extrasRevenueMinor;
-  const pricingCost = snapshot.plannedCostMinor + commissionMinor + extrasExpenseMinor;
-  const expectedProfit = expectedTotal === null ? null : expectedTotal - pricingCost;
+  const pricingCost =
+    commissionMinor === null ? null : snapshot.plannedCostMinor + commissionMinor + extrasExpenseMinor;
+  const expectedProfit = expectedTotal === null || pricingCost === null ? null : expectedTotal - pricingCost;
   const marginPercentCenti =
     expectedTotal === null || expectedTotal <= 0 || expectedProfit === null
       ? null
@@ -560,7 +572,7 @@ function suggestSellingPriceCommissioned(
     case "margin": {
       assertPercentCenti(aim.marginPercentCenti, "هامش الربح من السعر");
       if (aim.marginPercentCenti + commissionPercentCenti >= 10000) {
-        throw new Error("لا يمكن حساب سعر بهامش وعملة يبلغان معاً 100% أو أكثر — راجع النسب.");
+        throw new Error("لا يمكن حساب سعر بهامش وعمولة يبلغان معاً 100% أو أكثر — راجع النسب.");
       }
       const denominator = 10000 - aim.marginPercentCenti - commissionPercentCenti;
       const suggested = ceilRatio(unitCostMinor * 10000, denominator);
@@ -624,6 +636,9 @@ export function perGroupUnitCostBases(
     shares[activeGroups.length - 1] = sharedMinor - floorBefore;
   }
   return activeGroups.map((group, index) => ({
+    /* م2 (أمر المالك 28/12/2026 — live-trial-round1): المعرّف مع الاسم —
+     * مجموعتان بالاسم نفسه سطران بمفتاحين مختلفين. */
+    groupId: group.id,
     label: group.label.trim(),
     unitCostMinor: ceilDivPositive((costs[index] ?? 0) + (shares[index] ?? 0), group.repeatQuantity),
   }));

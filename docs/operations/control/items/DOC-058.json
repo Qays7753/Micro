@@ -1,0 +1,88 @@
+{
+  "id": "DOC-058",
+  "title": "أمر المالك 28/12/2026 (live-trial-round1): إصلاحات التجربة الحية الدفعة الأولى (8 بنود + الجزء الثاني) على fix/live-trial-round1 — PR واحد بلا دمج",
+  "type": "FEATURE",
+  "status": "IN_REVIEW",
+  "priority": "P1",
+  "stage": "live-trial-round1-20261228",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 28/12/2026) / ZAI (sole agent on the repo)",
+  "summary": "تنفيذ أمر المالك docs/system/orders/live-trial-round1-2026-12-28.md (البنود الثمانية بالترتيب ت3←ت6←ت5←ت2←ت4←ت1←م1←م2 ثم الجزء الثاني من تقرير التجربة الحية على docs/live-trial) على الفرع fix/live-trial-round1 من main: ت3 «ربح متوقع» في صفحة الطلب يحسب من صافي إيراد الطلب الفعّال بعد المرتجع والشطب ويسقط عند الصفر؛ ت6 العمولة/الخصم قبل إدخال الأسعار لا يسقطان المعاينة بل يعلنان «تُحسب بعد إدخال الأسعار» والاقتراح يعمل وحقل السعر الفارغ يظهر فارغاً؛ ت5 الأرقام العربية-الهندية تُطبَّع إلى اللاتينية عند الكتابة وفي المحلل (normalizeAsciiDigits الموجودة)؛ ت2 السطور المفتوحة بلا اسم تُقترح في التحصيل الحر مقفلة على lineId؛ ت4 خطاف beforeunload مشترك لنماذج مانج عند وجود إدخال غير محفوظ؛ ت1 جسر rtl-review-server يعيد كتابة رأس Origin من عنوان الجسر إلى http://rtl.local؛ م1 تصحيح «بهامش وعملة» إلى «بهامش وعمولة»؛ م2 مفتاح عرض الاقتراحات بمعرّف المجموعة بدل الاسم.",
+  "root_cause": "أمر المالك المباشر بعد تجربة حية مستندة إلى تقرير docs/system/reports/live-trial-2026-12-28.md على docs/live-trial (ست مشاكل مرقمة + ملاحظتان صغيرتان من الأمر نفسه): أرقام خاطئة أو نصوص مضللة أو مسارات لا تعمل في التجربة الحقيقية على العامل المحلي.",
+  "source": {
+    "report": "docs/system/orders/live-trial-round1-2026-12-28.md",
+    "discovered_at_sha": "08d2afae",
+    "evidence": [
+      "docs/system/orders/live-trial-round1-2026-12-28.md"
+    ]
+  },
+  "acceptance": [
+    "لكل بند اختبار يفشل قبل الإصلاح وينجح بعده، ثم typecheck، ثم commit وpush فوراً",
+    "قبول ت3: 8.000 وتكلفة 3.000 ⇒ 5.000 ثم مرتجع 2.667 ⇒ 2.333 ثم مرتجع الباقي يخفي السطر؛ شطب 1.000 ينقص 1.000؛ غير المسلَّم لا يتغير",
+    "قبول ت6: معاينة التكلفة تبقى والاقتراح بهامش 30% وعمولة 10% يعطي 2.667 و5.334 والربح غير معروض؛ وبعد إدخال الأسعار لا يتغير أي رقم",
+    "قبول ت5: «١٥» و«۱۵» تصيران 15 و«١٢٫٥» تصير 12.5؛ النص غير الرقمي يبقى مرفوضاً",
+    "قبول ت2: دينان بلا اسم سطران منفصلان والاختيار يحصّل منه وحده والديون المسماة لا تتغير",
+    "قبول ت4: التنبيه بعد الكتابة فقط، لا يظهر في نموذج لم يُلمس ولا بعد حفظ ناجح",
+    "قبول ت1: POST من 127.0.0.1:8787 ينجح وأصل غريب يبقى 403",
+    "لا ترحيل ولا حذف ملفات ولا git add -A ولا force-push ولا لمس فرع آخر",
+    "PR واحد إلى main وCI أخضر على آخر commit بلا دمج"
+  ],
+  "areas": [
+    "apps/prototype-web/worker/application/manage/readModel.ts",
+    "apps/prototype-web/worker/application/manage/collectContextRead.ts",
+    "src/domain/planning/policies.ts",
+    "apps/prototype-web/client/src/pages/CostCalculator.tsx",
+    "apps/prototype-web/client/src/components/manage/AmountField.tsx",
+    "apps/prototype-web/client/src/application/manage/presentation/moneyInput.ts",
+    "apps/prototype-web/client/src/pages/manage/",
+    "apps/prototype-web/scripts/rtl-review-server.mjs",
+    "docs/system/reports/live-trial-round1.md"
+  ],
+  "contracts": [
+    "docs/contracts/05-financial-p0-policies.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "evidence": [],
+  "dependencies": [],
+  "related_items": [
+    "DOC-057"
+  ],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-29",
+  "tests_required": [
+    "لكل بند اختبار فاشل قبل الإصلاح ناجح بعده (قاعدة الأمر 2 وقاعدة AGENTS.md §10.12)",
+    "لا مجموعة كاملة محلياً — الفيصل CI على آخر commit"
+  ],
+  "layers": [
+    "domain",
+    "worker",
+    "client",
+    "scripts",
+    "documentation",
+    "operations-control"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-28",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 28/12/2026 (إصلاحات التجربة الحية الدفعة الأولى): حُجز نطاق البنود الثمانية والجزء الثاني على fix/live-trial-round1 من 08d2afae مع بند المتابعة هذا ومطالبة WS-256."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ البنود بترتيبها المكتوب ت3←ت6←ت5←ت2←ت4←ت1←م1←م2 ثم الجزء الثاني من تقرير التجربة الحية."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "البنود الثمانية منفذة كلها بترتيبها (ت3 7309dc70، ت6 5e571f0c، ت5 6e1a58ee، ت2 94975a7e، ت4 22a2c8d7، ت1 e15a7054، م1 7ba0b33e، م2 f1bd4dbc) كلٌ باختباره الفاشل قبل إصلاحه والناجح بعده؛ والجزء الثاني: لا مشكلة برقم 7+ بعد في تقرير التجربة عند 3de75cb7 فأُغلق الأمر بالثمانية حرفياً؛ التقرير docs/system/reports/live-trial-round1.md والفحوص خضراء."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "مراجعة المالك للـPR الواحد إلى main ثم الدمج بيده — لا دمج آلي ولا ترحيل (لا يوجد أصلاً)."
+}
