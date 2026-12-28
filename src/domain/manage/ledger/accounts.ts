@@ -57,6 +57,10 @@ export const EXPENSE_CATEGORIES: readonly ExpenseCategory[] = [
   "utilities",
   "gas",
   "rent",
+  /* نق11 (أمر المالك 28/12/2026 — manage-batch-a): نوعان جديدان بترتيب
+   * العرض — بعد إيجار وقبل تنقّل؛ لا نقل لمصروف قديم ولا تغيير أسماء. */
+  "wages",
+  "subscriptions",
   "transport",
   "ads",
   "tools",

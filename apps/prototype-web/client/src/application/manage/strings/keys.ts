@@ -66,6 +66,8 @@ export const MANAGE_STRING_KEYS = [
   "utilities",
   "gas",
   "rent",
+  "wages",
+  "subscriptions",
   "transport",
   "ads",
   "tools",

@@ -1,6 +1,7 @@
 /**
  * بيانات الحالة الكاملة (B) لمخطط public بعد تطبيق هجرات
- * worker/db/migrations-pg كلها (الملفات الـ53 الحالية 0001–0053 كاملة بلا فجوة) بالترتيب —
+ * worker/db/migrations-pg كلها (الملفات الـ54 الحالية 0001–0055 — 0054 محجوز لفرع آخر) بالترتيب —
+ * نق11 (أمر manage-batch-a 28/12/2026): ترحيل 0055_expense_categories_wages_subscriptions.sql — القيود الثلاثة المعاد تعريفها بأسمائها (أسماء القيود كما هي)
  * سوق-73 (أمر phase4-final 27/12/2026): ترحيل 0053_market_settings_dedupe.sql — حذف مفاتيح mk_settings الأربعة غير المقروءة (بيانات محضة، الحالة B كما هي)
  * دمج التمويل (أمر المتابعة 27/12/2026): ترحيل 0050_sale_title.sql (عمود عنوان البيع) فوق دمج العموم (0046-0049) وترحيلا السوق (0051 و0052)
  * مصدر تعرّف أداة db:migrate على «قاعدة بلا سجل وكل الهجرات مطبقة» (واقع
@@ -164,6 +165,12 @@ account_setup_pkey account_setup_identity_id_fkey account_setup_project_name_non
  * هجرةً مطبقة قبل أوانها إذا وُجدت علامة معزولة بلا بقية الحالة.
  */
 export const CONSTRAINT_MARKS = [
+  /* نق11 (أمر manage-batch-a 28/12/2026): القيود الثلاثة أُعيد تعريفها
+   * بترحيل 0055 لإضافة wages وsubscriptions — العلامة قيمة في الصيغة
+   * الجديدة وحدها (نمط media_object_purpose_check في د4). */
+  ["manage_v2_operation_category_check", "subscriptions"],
+  ["manage_v2_posting_category_exp_check", "subscriptions"],
+  ["manage_v2_payment_schedule_category_check", "subscriptions"],
   /* الموجة 8 (سوق Micro — أمر wave-8.md الخطوة 4): علامات القيود الثلاث
    * للمخطط القديم (أحداث الاعتدال وحالتي المورد) غادرت مع جداولها
    * المسقطة في 0038. */

@@ -75,6 +75,8 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   utilities: "كهرباء ومياه",
   gas: "غاز",
   rent: "إيجار",
+  wages: "رواتب وأجور",
+  subscriptions: "اشتراكات",
   transport: "تنقّل",
   ads: "إعلانات",
   tools: "أدوات",
