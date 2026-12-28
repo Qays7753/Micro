@@ -9,6 +9,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
@@ -42,6 +44,10 @@ export default function BoxSplitPage() {
   const [saving, setSaving] = useState(false);
   /* R-25/T55: مفتاح الطلب لكل محاولة — إعادة المحاولة لا تكرر الفصل. */
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `split-${Math.random()}`);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(useFormDirty([amountText]));
 
   const load = useCallback(async () => {
     setState({ phase: "loading" });

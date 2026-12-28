@@ -20,6 +20,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Minus, Plus } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
@@ -169,6 +171,33 @@ export default function OpSalePage() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [overpayText, setOverpayText] = useState<string | null>(null);
+  const [formResetToken, setFormResetToken] = useState(0);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(
+    useFormDirty(
+      [
+        lines,
+        plannedDate,
+        priceText,
+        customerName,
+        titleInput,
+        moneyChoice,
+        partText,
+        box,
+        paymentDate,
+        deliveryText,
+        deliveryPersonal,
+        deliverySource,
+        trackToggle,
+        registeredText,
+        noteText,
+        formResetToken,
+      ],
+      formResetToken,
+    ),
+  );
   /* R-25/T55: مفتاح طلب ثابت لكل محاولة حفظ — إعادة المحاولة لا تكرر. */
   const requestIds = useRef({
     sale: globalThis.crypto?.randomUUID() ?? `sale-${Math.random()}`,
@@ -217,6 +246,7 @@ export default function OpSalePage() {
         setNoteText(details.sale.note ?? "");
       }
       setPhase("ready");
+      setFormResetToken(token => token + 1);
     } catch (error) {
       if (isNetworkFailure(error)) {
         setFatalError(t("E-OFFLINE"));

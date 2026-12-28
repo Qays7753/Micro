@@ -23893,6 +23893,139 @@
         "trigger": "ت6 — العمولة قبل الأسعار",
         "ocRef": "DOC-058"
       }
+    },
+    {
+      "id": "LIVE-TRIAL-R1-2026-12-29-08",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 633,
+        "band": "WATCH"
+      },
+      "reason": "ت2: unnamedLines في سياق التحصيل (سطر لكل دين بلا اسم بوصفه ومتبقيه) — فوق آخر إرساء (625، q2-r1-r2)",
+      "authorization": {
+        "ownerReview": "أمر المالك 28/12/2026 (live-trial-round1 — DOC-058)",
+        "trigger": "ت2 — ديون بلا اسم",
+        "ocRef": "DOC-058"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R1-2026-12-29-09",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 771,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 817,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ت2: صفوف الديون بلا اسم في الاقتراحات وقفل النموذج على lineId؛ وت4: حارس beforeunload — فوق آخر إرساء (771، 2-ج)",
+      "authorization": {
+        "ownerReview": "أمر المالك 28/12/2026 (live-trial-round1 — DOC-058)",
+        "trigger": "ت2 وت4 — التحصيل الحر وحارس النموذج",
+        "ocRef": "DOC-058"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R1-2026-12-29-10",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+      "from": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 424,
+        "band": "WATCH"
+      },
+      "reason": "ت4: حارس beforeunload لنموذج التسليم (dirty بلقطة بعد التعبئة)",
+      "authorization": {
+        "ownerReview": "أمر المالك 28/12/2026 (live-trial-round1 — DOC-058)",
+        "trigger": "ت4 — حارس النموذج",
+        "ocRef": "DOC-058"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R1-2026-12-29-11",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+      "from": {
+        "nbLoc": 439,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 464,
+        "band": "WATCH"
+      },
+      "reason": "ت4: حارس beforeunload لنموذج المصروف",
+      "authorization": {
+        "ownerReview": "أمر المالك 28/12/2026 (live-trial-round1 — DOC-058)",
+        "trigger": "ت4 — حارس النموذج",
+        "ocRef": "DOC-058"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R1-2026-12-29-12",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx",
+      "from": {
+        "nbLoc": 410,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 420,
+        "band": "WATCH"
+      },
+      "reason": "ت4: حارس beforeunload لنموذج إيداع/سحب المالك",
+      "authorization": {
+        "ownerReview": "أمر المالك 28/12/2026 (live-trial-round1 — DOC-058)",
+        "trigger": "ت4 — حارس النموذج",
+        "ocRef": "DOC-058"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R1-2026-12-29-13",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 976,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 1023,
+        "band": "WATCH"
+      },
+      "reason": "ت4: حارس beforeunload لنموذج البيع/الطلب — فوق إرساء ت5 نفسه (993)",
+      "authorization": {
+        "ownerReview": "أمر المالك 28/12/2026 (live-trial-round1 — DOC-058)",
+        "trigger": "ت4 — حارس النموذج",
+        "ocRef": "DOC-058"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R1-2026-12-29-14",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+      "from": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 638,
+        "band": "WATCH"
+      },
+      "reason": "ت4: حارس beforeunload لنموذج المطابقة — فوق آخر إرساء (629، pre-PR phase3)",
+      "authorization": {
+        "ownerReview": "أمر المالك 28/12/2026 (live-trial-round1 — DOC-058)",
+        "trigger": "ت4 — حارس النموذج",
+        "ocRef": "DOC-058"
+      }
     }
   ]
 }

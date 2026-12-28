@@ -24,6 +24,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
@@ -114,6 +116,13 @@ export default function OpCollectPage() {
   const [pickedLineId, setPickedLineId] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `collect-${Math.random()}`);
+  const [formResetToken, setFormResetToken] = useState(0);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(
+    useFormDirty([direction, name, prior, amountText, box, dateText, note, formResetToken], formResetToken),
+  );
 
   /* الخط المقفول من الطلب: بقية تسليم (لك) أو رد لعميل (عليك). */
   const lockedBySale = useCallback(
@@ -247,6 +256,7 @@ export default function OpCollectPage() {
         setDateText(details.effectiveOn);
       }
       setPhase("ready");
+      setFormResetToken(token => token + 1);
     } catch (error) {
       if (isNetworkFailure(error)) {
         setFatalError(t("E-OFFLINE"));
@@ -709,6 +719,7 @@ export default function OpCollectPage() {
                     .catch(() => undefined);
                   setName(t("l.no_name"));
                   setAmountText(row.remainingText.replace(` ${t("l.currency")}`, ""));
+                  setFormResetToken(token => token + 1);
                 }}
               >
                 <span className="micro-manage-line__desc">{`${t("l.no_name")} — ${row.description}`}</span>
