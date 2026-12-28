@@ -16,7 +16,7 @@
  *    غير الموجبة نتيجة غير قابلة للحساب بصدق (لا صفر ولا نسبة ملفقة).
  */
 import { calculateCostSnapshot, type CostSnapshot, type MaterialCostItem } from "../costing/index.js";
-import { ceilRatio, localDateInAmman, quantityMilliExact, roundHalfUp } from "../shared/index.js";
+import { ceilRatio, floorRatio, localDateInAmman, quantityMilliExact, roundHalfUp } from "../shared/index.js";
 import type {
   HourValueInput,
   HourValueResult,
@@ -592,7 +592,12 @@ export function perGroupUnitCostBases(
     let floorBefore = 0;
     for (let index = 0; index < activeGroups.length - 1; index++) {
       cumulative += weights[index] ?? 0;
-      const floorNow = Math.floor((sharedMinor * cumulative) / totalWeight);
+      /* D-02/A-07: الأرضية عبر floorRatio المشتركة لا Math.floor خام —
+       * وفيض الدقة يُغلق بصدق لا بنتيجة عائمة صامتة (R2-F2). */
+      const floorNow = floorRatio(sharedMinor * cumulative, totalWeight);
+      if (floorNow === null) {
+        throw new Error("توزيع التكاليف المشتركة يتجاوز الدقة الآمنة؛ قلّل القيم.");
+      }
       shares[index] = floorNow - floorBefore;
       floorBefore = floorNow;
     }
