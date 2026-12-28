@@ -16,6 +16,7 @@ import { Trash2 } from "lucide-react";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
+import { normalizeAsciiNumericInput } from "@/application/input";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   archiveManageProduct,
@@ -271,7 +272,12 @@ export default function ProductEditorPage() {
                   aria-label={t("f.component_cost")}
                   onChange={event => {
                     const components = [...draft.components];
-                    components[index] = { ...component, costText: event.target.value };
+                    /* ت5 (أمر المالك 28/12/2026): تطبيع الأرقام العربية-
+                     * الهندية والفواصل فوراً عند الكتابة. */
+                    components[index] = {
+                      ...component,
+                      costText: normalizeAsciiNumericInput(event.target.value),
+                    };
                     setDraft({ ...draft, components });
                   }}
                   className="micro-manage-amount__input"

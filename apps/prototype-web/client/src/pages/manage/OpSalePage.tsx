@@ -34,6 +34,7 @@ import {
 } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
 import { t } from "@/application/manage/strings";
+import { normalizeAsciiNumericInput } from "@/application/input";
 import {
   fill,
   jodInputText,
@@ -695,7 +696,11 @@ export default function OpSalePage() {
                         onChange={event =>
                           setLines(
                             lines.map((row, i) =>
-                              i === index ? { ...row, quantityText: event.target.value } : row,
+                              /* ت5 (أمر المالك 28/12/2026): تطبيع الأرقام
+                               * العربية-الهندية والفواصل فوراً عند الكتابة. */
+                              i === index
+                                ? { ...row, quantityText: normalizeAsciiNumericInput(event.target.value) }
+                                : row,
                             ),
                           )
                         }

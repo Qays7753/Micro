@@ -72,6 +72,17 @@ function baseInput(
   };
 }
 
+/* ت6 (أمر المالك 28/12/2026 — live-trial-round1): مثال تقرير التجربة الحية —
+ * شاي 10 وحدات بتكلفة 10.000 وقهوة 5 وحدات بتكلفة 10.000 ووقت 60 دقيقة بأجر
+ * 10.000/ساعة وتغليف 2.000 ⇒ المشتركة 12.000 (أساسا الوحدة 1.600 و3.200). */
+function teaCoffeeInput(overrides: Partial<PlanningCalculationInput> = {}): PlanningCalculationInput {
+  return baseInput([totalGroup("g-tea", "شاي", 10_000, 10), totalGroup("g-coffee", "قهوة", 10_000, 5)], {
+    time: { minutes: 60, hourlyRateMinor: 10_000, confidence: "known" },
+    packagingMinor: 2_000,
+    ...overrides,
+  });
+}
+
 /* مع1 (أمر المالك 27/12/2026): مجموعة نمطية بوضع الإجمالي لاختبارات الأسس. */
 function totalGroup(id: string, label: string, totalCostMinor: number, repeatQuantity = 1): PlanningGroup {
   return {
@@ -697,18 +708,7 @@ describe("مع1 (أمر المالك 27/12/2026) — المشتركة والحد
   });
 });
 
-describe("ت6 (أمر المالك 28/12/2026 — live-trial-round1) — العمولة والخصم قبل إدخال الأسعار", () => {
-  /* شاي 10 وحدات بتكلفة 10.000 وقهوة 5 وحدات بتكلفة 10.000 ووقت 60 دقيقة
-   * بأجر 10.000/ساعة وتغليف 2.000 ⇒ المشتركة 12.000 (مثال تقرير التجربة
-   * الحية نفسه: أساسا الوحدة 1.600 و3.200). */
-  function teaCoffeeInput(overrides: Partial<PlanningCalculationInput> = {}): PlanningCalculationInput {
-    return baseInput([totalGroup("g-tea", "شاي", 10_000, 10), totalGroup("g-coffee", "قهوة", 10_000, 5)], {
-      time: { minutes: 60, hourlyRateMinor: 10_000, confidence: "known" },
-      packagingMinor: 2_000,
-      ...overrides,
-    });
-  }
-
+describe("ت6 (أمر المالك 28/12/2026 — live-trial-round1) — العمولة قبل الأسعار", () => {
   it("عمولة نسبية بلا أسعار: لا رمي — العمولة null والربح والهامش null وتكلفة الوحدة والمشتركة ظاهرة وتكلفة التسعير null", () => {
     const result = calculatePlanningResult("planning-t6a", {
       ...teaCoffeeInput(),
@@ -729,7 +729,9 @@ describe("ت6 (أمر المالك 28/12/2026 — live-trial-round1) — الع�
       { label: "قهوة", unitCostMinor: 3_200 },
     ]);
   });
+});
 
+describe("ت6 (أمر المالك 28/12/2026 — live-trial-round1) — الخصم قبل الأسعار وبعدها", () => {
   it("خصم نسبي أو بمبلغ بلا أسعار: null — والعمولة بمبلغ تُحسب رقمًا بلا أساس", () => {
     const withPercentDiscount = calculatePlanningResult("planning-t6b", {
       ...teaCoffeeInput(),
