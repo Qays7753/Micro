@@ -431,4 +431,68 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     expect(withoutCommission.textContent).toContain("1.786");
     expect(withoutCommission.textContent).not.toContain("عمولة");
   });
+
+  it("ت6 (أمر المالك 28/12/2026 — live-trial-round1): عمولة نسبية بلا أسعار — المعاينة باقية بملاحظتها، والاقتراح يعمل، وحقل السعر الفارغ فارغ", async () => {
+    const harness = createPlanningCalculatorHarness(() => NOW);
+    renderCalculator(harness);
+
+    /* شاي 10 وحدات بتكلفة إجمالية 10.000 وقهوة 5 وحدات بتكلفة 10.000 —
+     * مثال تقرير التجربة الحية نفسه (المشتركة 12.000 ⇒ أساسا 1.600 و3.200). */
+    await typeInto("اسم المنتج أو الخدمة 1", "شاي");
+    await typeInto("كمية المجموعة 1", "10");
+    const firstGroup = screen.getByTestId("planning-group-1");
+    await userEvent.selectOptions(within(firstGroup).getByLabelText("طريقة التكلفة"), "total");
+    await typeInto("تكلفة الكمية الكاملة للمجموعة 1", "10");
+
+    await userEvent.click(screen.getByRole("button", { name: /أضف منتجًا أو خدمة أخرى/ }));
+    const secondGroup = screen.getByTestId("planning-group-2");
+    await userEvent.clear(within(secondGroup).getByLabelText("اسم المنتج أو الخدمة 2"));
+    await userEvent.type(within(secondGroup).getByLabelText("اسم المنتج أو الخدمة 2"), "قهوة");
+    await typeInto("كمية المجموعة 2", "5");
+    await userEvent.selectOptions(within(secondGroup).getByLabelText("طريقة التكلفة"), "total");
+    await typeInto("تكلفة الكمية الكاملة للمجموعة 2", "10");
+
+    /* وقت 60 دقيقة بأجر 10.000/ساعة وتغليف 2.000 ⇒ المشتركة 12.000. */
+    await userEvent.selectOptions(screen.getByLabelText("هل تحسب وقت عملك في التسعير؟"), "known");
+    await typeInto("دقائق العمل", "60");
+    await typeInto("أجر الساعة", "10");
+    await typeInto("تكلفة التغليف", "2");
+
+    /* تفعيل العمولة النسبية 10% بلا أسعار بيع. */
+    await userEvent.selectOptions(screen.getByLabelText("هل تريد احتساب عمولة؟"), "yes");
+    await userEvent.selectOptions(screen.getByLabelText("طريقة العمولة"), "percent");
+    await typeInto("قيمة العمولة", "10");
+
+    /* المعاينة باقية: الربح غير معروض وملاحظة العمولة ظاهرة — لا إسقاط
+     * للنتيجة كلها كما في التجربة الحية (المشكلة 6). */
+    expect(await screen.findByText("أدخل أسعار البيع لرؤية الربح المتوقع")).toBeTruthy();
+    expect(screen.getByText("تُحسب العمولة بعد إدخال الأسعار.")).toBeTruthy();
+    expect(screen.getByText(/تكلفة الوحدة:/)).toBeTruthy();
+
+    /* حقلا السعر الفارغان يظهران فارغين لا «0.000» كأنهما صفر. */
+    const teaPrice = screen.getByLabelText("سعر بيع الوحدة للمجموعة 1") as HTMLInputElement;
+    const coffeePrice = screen.getByLabelText("سعر بيع الوحدة للمجموعة 2") as HTMLInputElement;
+    expect(teaPrice.value).toBe("");
+    expect(coffeePrice.value).toBe("");
+
+    /* الاقتراح يعمل بلا أسعار — صيغته لا تحتاجها: هامش 30% وعمولة 10%
+     * ⇒ شاي 1.600÷0.6 = 2.667 وقهوة 3.200÷0.6 = 5.334 (تقريب ceil). */
+    fireEvent.click(screen.getByText("ساعدني في تحديد السعر"));
+    const basisSelect = await screen.findByLabelText("أساس الاقتراح");
+    await userEvent.selectOptions(basisSelect, "margin");
+    await typeInto("قيمة هدف التسعير", "30");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+    const suggestions = await screen.findAllByText(/سعر مقترح/);
+    const teaLine = suggestions.find(line => line.textContent?.includes("شاي"));
+    const coffeeLine = suggestions.find(line => line.textContent?.includes("قهوة"));
+    expect(teaLine?.textContent).toContain("2.667");
+    expect(coffeeLine?.textContent).toContain("5.334");
+    expect(teaLine?.textContent).toContain("عمولة 10");
+
+    /* الصفر الذي يكتبه المستخدم يبقى صفراً — لا يتحول فراغاً ولا يُفقد. */
+    await userEvent.clear(teaPrice);
+    await userEvent.type(teaPrice, "0");
+    fireEvent.blur(teaPrice);
+    expect(teaPrice.value).toBe("0.000");
+  });
 });

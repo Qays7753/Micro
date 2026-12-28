@@ -117,7 +117,10 @@ export function PlanningGroupEditor({
         <label className="micro-field">
           <span>سعر بيع الوحدة (د)</span>
           <EnglishNumberInput
-            value={group.sellingPriceMinor ?? 0}
+            /* ت6 (أمر المالك 28/12/2026 — live-trial-round1): الفارغ يظهر
+             * فارغاً (null) لا «0.000» — والصفر الذي كتبه المستخدم يبقى
+             * صفراً (المكوّن يقبل null والمُنسِّق يعرضه فراغاً). */
+            value={group.sellingPriceMinor}
             kind="money"
             allowEmpty={group.sellingPriceMinor === null}
             onEmptyChange={() => onChange({ ...group, sellingPriceMinor: null })}

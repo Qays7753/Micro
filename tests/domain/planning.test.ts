@@ -696,3 +696,78 @@ describe("مع1 (أمر المالك 27/12/2026) — المشتركة والحد
     expect(bases).toEqual([{ label: "غالٍ", unitCostMinor: 690 }]);
   });
 });
+
+describe("ت6 (أمر المالك 28/12/2026 — live-trial-round1) — العمولة والخصم قبل إدخال الأسعار", () => {
+  /* شاي 10 وحدات بتكلفة 10.000 وقهوة 5 وحدات بتكلفة 10.000 ووقت 60 دقيقة
+   * بأجر 10.000/ساعة وتغليف 2.000 ⇒ المشتركة 12.000 (مثال تقرير التجربة
+   * الحية نفسه: أساسا الوحدة 1.600 و3.200). */
+  function teaCoffeeInput(overrides: Partial<PlanningCalculationInput> = {}): PlanningCalculationInput {
+    return baseInput([totalGroup("g-tea", "شاي", 10_000, 10), totalGroup("g-coffee", "قهوة", 10_000, 5)], {
+      time: { minutes: 60, hourlyRateMinor: 10_000, confidence: "known" },
+      packagingMinor: 2_000,
+      ...overrides,
+    });
+  }
+
+  it("عمولة نسبية بلا أسعار: لا رمي — العمولة null والربح والهامش null وتكلفة الوحدة والمشتركة ظاهرة وتكلفة التسعير null", () => {
+    const result = calculatePlanningResult("planning-t6a", {
+      ...teaCoffeeInput(),
+      commission: { mode: "percent", percentCenti: 1_000, basis: "products_after_discount" },
+    });
+    expect(result.commissionMinor).toBeNull();
+    expect(result.discountMinor).toBe(0);
+    expect(result.expectedProfitMinor).toBeNull();
+    expect(result.marginPercentCenti).toBeNull();
+    expect(result.expectedTotalMinor).toBeNull();
+    /* تكلفة التسعير مجهولة — لا رقم يدّعي اكتمال العمولة الناقصة. */
+    expect(result.pricingCostMinor).toBeNull();
+    /* التكلفة تبقى ظاهرة: المشتركة كاملة وأساسا الوحدة للاقتراح. */
+    expect(result.sharedCostsMinor).toBe(12_000);
+    const bases = perGroupUnitCostBases(teaCoffeeInput(), 12_000);
+    expect(bases).toEqual([
+      { label: "شاي", unitCostMinor: 1_600 },
+      { label: "قهوة", unitCostMinor: 3_200 },
+    ]);
+  });
+
+  it("خصم نسبي أو بمبلغ بلا أسعار: null — والعمولة بمبلغ تُحسب رقمًا بلا أساس", () => {
+    const withPercentDiscount = calculatePlanningResult("planning-t6b", {
+      ...teaCoffeeInput(),
+      discount: { mode: "percent", percentCenti: 1_000 },
+    });
+    expect(withPercentDiscount.discountMinor).toBeNull();
+    const withAmountDiscount = calculatePlanningResult("planning-t6c", {
+      ...teaCoffeeInput(),
+      discount: { mode: "amount", amountMinor: 1_000 },
+    });
+    expect(withAmountDiscount.discountMinor).toBeNull();
+    /* العمولة الثابتة لا تحتاج أساساً — رقم معلن بلا أسعار. */
+    const withAmountCommission = calculatePlanningResult("planning-t6d", {
+      ...teaCoffeeInput(),
+      commission: { mode: "amount", amountMinor: 500 },
+    });
+    expect(withAmountCommission.commissionMinor).toBe(500);
+    expect(withAmountCommission.pricingCostMinor).toBe(32_500);
+  });
+
+  it("بعد إدخال الأسعار لا يتغير أي رقم عن اليوم — العمولة والخصم كما كانا", () => {
+    /* أسعار البيع: شاي 2.286 وقهوة 4.571 ⇒ SP = 10×2.286 + 5×4.571 =
+     * 45.715؛ الخصم 10% = 4.572 (roundHalfUp)، والعمولة 10% على أساس
+     * الإجمالي من (45.715 − 4.572) = 4.114 ⇒ CT = 32.000 + 4.114 =
+     * 36.114 والربح = 41.143 − 36.114 = 5.029. */
+    const withPrices = calculatePlanningResult("planning-t6f", {
+      ...teaCoffeeInput(),
+      groups: [
+        { ...totalGroup("g-tea", "شاي", 10_000, 10), sellingPriceMinor: 2_286 },
+        { ...totalGroup("g-coffee", "قهوة", 10_000, 5), sellingPriceMinor: 4_571 },
+      ],
+      discount: { mode: "percent", percentCenti: 1_000 },
+      commission: { mode: "percent", percentCenti: 1_000, basis: "order_total" },
+    });
+    expect(withPrices.sellingTotalMinor).toBe(45_715);
+    expect(withPrices.discountMinor).toBe(4_572);
+    expect(withPrices.commissionMinor).toBe(4_114);
+    expect(withPrices.pricingCostMinor).toBe(36_114);
+    expect(withPrices.expectedProfitMinor).toBe(5_029);
+  });
+});

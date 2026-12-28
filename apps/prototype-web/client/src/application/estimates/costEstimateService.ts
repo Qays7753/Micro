@@ -129,7 +129,7 @@ export function estimateAtFilsScale(estimate: CostEstimate): CostEstimate {
             productsCostMinor: fils10(estimate.planning.savedResult.productsCostMinor),
             sellingTotalMinor: fils10OrNull(estimate.planning.savedResult.sellingTotalMinor),
             expectedTotalMinor: fils10OrNull(estimate.planning.savedResult.expectedTotalMinor),
-            pricingCostMinor: fils10(estimate.planning.savedResult.pricingCostMinor),
+            pricingCostMinor: fils10OrNull(estimate.planning.savedResult.pricingCostMinor),
             expectedProfitMinor: fils10OrNull(estimate.planning.savedResult.expectedProfitMinor),
           },
         }

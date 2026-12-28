@@ -102,15 +102,19 @@ export type PlanningCalculationResult = {
   productsSellingMinor: number | null;
   /** قيمة البيع الكاملة SP قبل الخصم. */
   sellingTotalMinor: number | null;
-  discountMinor: number;
-  commissionMinor: number;
+  /** ت6 (أمر المالك 28/12/2026 — live-trial-round1): الخصم «غير محسوب
+   * بعد» (null) ما دامت أسعار البيع ناقصة — لا يُعرض صفراً. */
+  discountMinor: number | null;
+  /** ت6: العمولة «غير محسوبة بعد» (null) حين نسبية والأسعار ناقصة —
+   * المبلغ الثابت يُحسب رقمًا بلا أساس. */
+  commissionMinor: number | null;
   extrasRevenueMinor: number;
   extrasExpenseMinor: number;
   deliveryMinor: number;
   /** الإجمالي المتوقع T = (SP − الخصم) + الإيرادات الإضافية. */
   expectedTotalMinor: number | null;
-  /** إجمالي تكلفة التسعير CT = (CP + وقت + تغليف + توصيل + هدر من النواة) + العمولة + المصاريف الإضافية. */
-  pricingCostMinor: number;
+  /** إجمالي تكلفة التسعير CT = (CP + وقت + تغليف + توصيل + هدر من النواة) + العمولة + المصاريف الإضافية (null مع العمولة غير المحسوبة — ت6). */
+  pricingCostMinor: number | null;
   /** الربح المتوقع G = T − CT (null ما دام T غير محدد؛ سالب = خسارة متوقعة معلنة). */
   expectedProfitMinor: number | null;
   /** هامش الربح من سعر البيع = G÷T — percentCenti (null عند T غير المحدد أو ≤0). */
