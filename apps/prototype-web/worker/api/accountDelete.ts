@@ -170,7 +170,10 @@ export async function deleteAccount(ctx: RouteContext, auth: AuthenticatedContex
      * وهو ممسك مبلغ تحصيل — قفل صفوف ملفات السائق للحساب أولاً، ثم شرط
      * الإزالة نفسه (الثابت المشترك) على كل الملفات ومنها المُزال؛ داخل
      * المعاملة وقبل أي كتابة، ومبلغ الصفر مستثنى. */
-    await txDb.prepare("SELECT id FROM driver_profile WHERE identity_id = ? FOR UPDATE").bind(identityId).run();
+    await txDb
+      .prepare("SELECT id FROM driver_profile WHERE identity_id = ? FOR UPDATE")
+      .bind(identityId)
+      .run();
     const driverMoney = await txDb
       .prepare(
         "SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id IN " +

@@ -187,7 +187,9 @@ describe("A-09 حجز لدى الإدارة (ديليفري v2 — 3ج)", () => 
     const first = new Promise<never>((_resolve, reject) => {
       rejectFirst = reject;
     });
-    vi.spyOn(door, "fetchAdminCase").mockReturnValueOnce(first).mockResolvedValueOnce(caseDetail as never);
+    vi.spyOn(door, "fetchAdminCase")
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce(caseDetail as never);
     render(<AdminCaseDetailPage />);
     expect(screen.getByTestId("a09-loading")).toBeTruthy();
     expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();
@@ -225,7 +227,9 @@ describe("A-15 المشروع (ديليفري v2 — 3ج)", () => {
     const first = new Promise<never>((_resolve, reject) => {
       rejectFirst = reject;
     });
-    vi.spyOn(door, "fetchAdminProject").mockReturnValueOnce(first).mockResolvedValueOnce(projectView as never);
+    vi.spyOn(door, "fetchAdminProject")
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce(projectView as never);
     render(<AdminProjectPage />);
     expect(screen.getByTestId("a15-loading")).toBeTruthy();
     expect(screen.queryByText("طال التحميل. تحقق من الاتصال.")).toBeNull();

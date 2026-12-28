@@ -315,7 +315,9 @@ describe("mk_settings — every table-3.2 key exists with its value (wave-0 step
       .prepare("SELECT key, value FROM mk_settings ORDER BY key")
       .all<{ key: string; value: unknown }>();
     const settings = new Map(rows.results.map(row => [row.key, row.value]));
-    expect(settings.size).toBe(16); /* سوق-73 (أمر phase4-final): 20→16 — الترحيل 0053 حذف المفاتيح الأربعة غير المقروءة. */
+    expect(settings.size).toBe(
+      16,
+    ); /* سوق-73 (أمر phase4-final): 20→16 — الترحيل 0053 حذف المفاتيح الأربعة غير المقروءة. */
     expect(settings.get("market.freshness.reminder_day")).toBe(25);
     expect(settings.get("market.freshness.needs_confirm_day")).toBe(30);
     expect(settings.get("market.freshness.last_warning_day")).toBe(55);

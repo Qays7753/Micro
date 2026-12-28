@@ -199,7 +199,13 @@ describe("مع3 — «الأعلى مبيعاً» و«الأعلى ربحاً» 
       expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(90_000);
       const f = await figuresOf(ctx.projectId);
       expect(f.topSellers).toEqual([
-        { productId: expect.any(String), name: "منسف", valueFils: 90_000, quantityText: "1", unitLabel: null },
+        {
+          productId: expect.any(String),
+          name: "منسف",
+          valueFils: 90_000,
+          quantityText: "1",
+          unitLabel: null,
+        },
       ]);
       expect(f.topProfit).toEqual([
         { productId: expect.any(String), name: "منسف", profitFils: 50_000, perUnitText: "50" },
@@ -259,8 +265,20 @@ describe("مع3 — «الأعلى مبيعاً» و«الأعلى ربحاً» 
       const f = await figuresOf(ctx.projectId);
       /* أوزان 250+60 = صافي الإيراد 310 ⇒ حصص مطابقة للأوزان حرفياً. */
       expect(f.topSellers).toEqual([
-        { productId: expect.any(String), name: "منسف", valueFils: 250_000, quantityText: "10", unitLabel: null },
-        { productId: expect.any(String), name: "كنافة", valueFils: 60_000, quantityText: "5", unitLabel: null },
+        {
+          productId: expect.any(String),
+          name: "منسف",
+          valueFils: 250_000,
+          quantityText: "10",
+          unitLabel: null,
+        },
+        {
+          productId: expect.any(String),
+          name: "كنافة",
+          valueFils: 60_000,
+          quantityText: "5",
+          unitLabel: null,
+        },
       ]);
       expect(f.topProfit).toEqual([
         { productId: expect.any(String), name: "منسف", profitFils: 70_000, perUnitText: "7" },
@@ -299,7 +317,13 @@ describe("مع3 — «الأعلى مبيعاً» و«الأعلى ربحاً» 
       /* الأوزان 250 و60 من أصل 310: منسف floor(300×250/310) = 241.935،
        * وسطر التوصيل (الأخير) يأخذ الباقي 58.065 — ولا يظهر لأنه بلا منتج. */
       expect(f.topSellers).toEqual([
-        { productId: expect.any(String), name: "منسف", valueFils: 241_935, quantityText: "10", unitLabel: null },
+        {
+          productId: expect.any(String),
+          name: "منسف",
+          valueFils: 241_935,
+          quantityText: "10",
+          unitLabel: null,
+        },
       ]);
       expect(f.topProfit).toEqual([
         { productId: expect.any(String), name: "منسف", profitFils: 61_935, perUnitText: "6.194" },
@@ -353,8 +377,20 @@ describe("مع3 — «الأعلى مبيعاً» و«الأعلى ربحاً» 
       /* «الأعلى مبيعاً» بالقيمة تنازلياً: كنافة 90، كيكة 40 (وحدها أخذت كل
        * الإيراد رغم غياب سعرها)، والإكرامية صفر (حصتها صفر). */
       expect(f.topSellers).toEqual([
-        { productId: expect.any(String), name: "كنافة", valueFils: 90_000, quantityText: "5", unitLabel: null },
-        { productId: expect.any(String), name: "كيكة", valueFils: 40_000, quantityText: "1", unitLabel: null },
+        {
+          productId: expect.any(String),
+          name: "كنافة",
+          valueFils: 90_000,
+          quantityText: "5",
+          unitLabel: null,
+        },
+        {
+          productId: expect.any(String),
+          name: "كيكة",
+          valueFils: 40_000,
+          quantityText: "1",
+          unitLabel: null,
+        },
         { productId: expect.any(String), name: "إكرامية", valueFils: 0, quantityText: "1", unitLabel: null },
       ]);
       /* «الأعلى ربحاً»: كيكة 40−10=30 وكنافة 90−30=60 — و«الإكرامية» (سطر

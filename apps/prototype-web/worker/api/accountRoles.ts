@@ -276,7 +276,8 @@ export async function removeDriverRole(ctx: RouteContext, auth: AuthenticatedCon
      * والرسالة في ثابتَين مشتركَين تستعملهما إزالة الدور وحذف الحساب. */
     const unsettled = await tx
       .prepare(
-        "SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND " + DRIVER_UNSETTLED_MONEY_CONDITION,
+        "SELECT COUNT(*) AS n FROM delivery_booking WHERE driver_profile_id = ? AND " +
+          DRIVER_UNSETTLED_MONEY_CONDITION,
       )
       .bind(profileId)
       .first<Record<string, unknown>>();

@@ -1096,7 +1096,6 @@ describe("سوق Micro v2 — الموجة 5: إعلاناتي", () => {
     expect(restored.trustLevel).toBe("new");
   });
 
-
   it("سوق-79: مسودة بلا مدينة — المورد يفتحها وغير المالك 404 (لا يضيع الصف)", async () => {
     const db = await rawDb(worker);
     await db

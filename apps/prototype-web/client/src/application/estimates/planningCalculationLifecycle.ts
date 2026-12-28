@@ -242,12 +242,10 @@ export class PlanningCalculationLifecycleService {
     try {
       return {
         ok: true,
-        value: perGroupUnitCostBases(toDomainPlanningInput(input, createdAt), sharedMinor).map(
-          basis => ({
-            ...basis,
-            priceMinor: suggestSellingPrice(basis.unitCostMinor, aim, commissionPercentCenti),
-          }),
-        ),
+        value: perGroupUnitCostBases(toDomainPlanningInput(input, createdAt), sharedMinor).map(basis => ({
+          ...basis,
+          priceMinor: suggestSellingPrice(basis.unitCostMinor, aim, commissionPercentCenti),
+        })),
       };
     } catch (error) {
       return validationFailure(errorMessageOf(error, "مدخلات الحساب غير صالحة."));

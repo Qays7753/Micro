@@ -682,9 +682,7 @@ function topProductEntries(s: Snapshot, range: PeriodRange): TopSellerEntry[] {
     if (lines.length === 0) continue;
     /* أوزان التوزيع: سعر السطر × الكمية — السطر بلا سعر وزنه صفر. */
     const weights = lines.map(line =>
-      line.unit_price_minor === null
-        ? 0
-        : mulFilsByQuantityMilli(line.unit_price_minor, line.quantity_milli),
+      line.unit_price_minor === null ? 0 : mulFilsByQuantityMilli(line.unit_price_minor, line.quantity_milli),
     );
     const totalWeight = weights.reduce((total, weight) => total + weight, 0);
     const shares = new Array<number>(lines.length).fill(0);

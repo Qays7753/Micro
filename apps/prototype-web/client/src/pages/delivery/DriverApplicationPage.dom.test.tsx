@@ -183,16 +183,14 @@ describe("D-02 إصلاح مراجعة الكود 3 (الوكيل الثاني 2
     const first = new Promise<never>((_resolve, reject) => {
       rejectFirst = reject;
     });
-    serviceMocks.fetch
-      .mockReturnValueOnce(first)
-      .mockResolvedValueOnce(
-        draftState(1, {
-          displayName: "أحمد الخطيب",
-          phone: "962790123456",
-          nationalIdNo: "9876543210",
-          photoMediaId: "m1",
-        }),
-      );
+    serviceMocks.fetch.mockReturnValueOnce(first).mockResolvedValueOnce(
+      draftState(1, {
+        displayName: "أحمد الخطيب",
+        phone: "962790123456",
+        nationalIdNo: "9876543210",
+        photoMediaId: "m1",
+      }),
+    );
     render(<DriverApplicationPage />);
     /* التحميل: المكوّن القائم — لا شاشة بيضاء (null سابقاً) ولا رسالة خطأ. */
     expect(screen.getByTestId("d02-loading")).toBeTruthy();

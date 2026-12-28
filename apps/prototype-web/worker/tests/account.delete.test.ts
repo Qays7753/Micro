@@ -294,7 +294,9 @@ describe("4ج — حذف الحساب", () => {
     /* الحذف مرفوض — مبلغ غير مسوّى (لم يُسلَّم ولم يُؤكَّد) ورسالة الحذف الخاصة. */
     const blocked = await apiPost(worker, cookie, "/api/account/delete", { confirm: "حذف حسابي" });
     expect(blocked.status).toBe(409);
-    const blockedBody = (await blocked.json()) as { error: { code: string; details: { reason: string; message: string } } };
+    const blockedBody = (await blocked.json()) as {
+      error: { code: string; details: { reason: string; message: string } };
+    };
     expect(blockedBody.error.code).toBe("driver_has_unsettled_money");
     expect(blockedBody.error.details.reason).toBe("driver_has_unsettled_money");
     expect(blockedBody.error.details.message).toContain("لا يمكنك حذف حسابك الآن");
@@ -312,7 +314,9 @@ describe("4ج — حذف الحساب", () => {
 
     /* بعد التسليم والتأكيد ينجح الحذف بالمسار الكامل. */
     await db
-      .prepare("UPDATE delivery_booking SET cod_handed_at = ?, cod_confirmed_at = ? WHERE id = 'bk_m14_money'")
+      .prepare(
+        "UPDATE delivery_booking SET cod_handed_at = ?, cod_confirmed_at = ? WHERE id = 'bk_m14_money'",
+      )
       .bind(now, now)
       .run();
     const deleted = await apiPost(worker, cookie, "/api/account/delete", { confirm: "حذف حسابي" });
@@ -340,7 +344,9 @@ describe("4ج — حذف الحساب", () => {
       )
       .bind(projectId, ownerId)
       .run();
-    const zeroDeleted = await apiPost(worker, zero.cookieHeader, "/api/account/delete", { confirm: "حذف حسابي" });
+    const zeroDeleted = await apiPost(worker, zero.cookieHeader, "/api/account/delete", {
+      confirm: "حذف حسابي",
+    });
     expect(zeroDeleted.status).toBe(200);
   });
 
