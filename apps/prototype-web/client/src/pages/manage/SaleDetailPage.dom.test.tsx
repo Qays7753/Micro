@@ -63,6 +63,8 @@ function details(
     sale: {
       id: "s1",
       orderNo: 1001,
+      plannedTimeMinutes: null,
+      plannedDurationMinutes: null,
       status: "scheduled",
       customerName: "أبو أحمد",
       title: null,

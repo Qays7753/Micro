@@ -325,6 +325,7 @@ export async function importManageProject(
           : (orderNoOf.get(String(row.id)) ?? null);
         await tx`INSERT INTO sale (id, project_id, order_no, customer_name, title, registered_on, planned_delivery_on,
                                  final_price_minor, cancelled_on, tracked, hidden_from_tracker, note,
+                                 planned_time_minutes, planned_duration_minutes,
                                  created_at, updated_at)
                VALUES (${mappedId}, ${projectId}, ${orderNo}, ${row.customer_name as string | null},
                        ${row.title === undefined || row.title === null ? null : String(row.title)},
@@ -332,6 +333,8 @@ export async function importManageProject(
                        ${row.final_price_minor as number | string | null},
                        ${row.cancelled_on as string | null}, ${row.tracked as boolean},
                        ${row.hidden_from_tracker as boolean}, ${row.note as string | null},
+                       ${(row.planned_time_minutes ?? null) as number | null},
+                       ${(row.planned_duration_minutes ?? null) as number | null},
                        ${row.created_at as string}, ${row.updated_at as string | null})`;
         counts.sale = (counts.sale ?? 0) + 1;
       }

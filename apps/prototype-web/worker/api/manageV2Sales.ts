@@ -68,6 +68,11 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
           ...(body.tracked === undefined ? {} : { tracked: body.tracked }),
           ...(body.note === undefined ? {} : { note: body.note }),
           ...(body.registeredOn === undefined ? {} : { registeredOn: body.registeredOn }),
+          /* نق1: الوقت والمدة بالدقائق — null بلا قيمة. */
+          ...(body.plannedTimeMinutes === undefined ? {} : { plannedTimeMinutes: body.plannedTimeMinutes }),
+          ...(body.plannedDurationMinutes === undefined
+            ? {}
+            : { plannedDurationMinutes: body.plannedDurationMinutes }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));
@@ -311,6 +316,12 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
           ...(body.plannedDeliveryOn === undefined ? {} : { plannedDeliveryOn: body.plannedDeliveryOn }),
           ...(body.finalPriceFils === undefined ? {} : { finalPriceFils: body.finalPriceFils }),
           ...(body.lines === undefined ? {} : { lines: body.lines }),
+          /* نق1 (أمر المالك 28/12/2026 — manage-batch-a): الوقت والمدة —
+           *  null يمسح، وغياب الحقل لا يغيّر شيئاً (كالعنوان). */
+          ...(body.plannedTimeMinutes === undefined ? {} : { plannedTimeMinutes: body.plannedTimeMinutes }),
+          ...(body.plannedDurationMinutes === undefined
+            ? {}
+            : { plannedDurationMinutes: body.plannedDurationMinutes }),
         });
         return jsonResponse({ sale });
       } catch (error) {

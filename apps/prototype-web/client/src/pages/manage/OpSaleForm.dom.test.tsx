@@ -641,6 +641,8 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       sale: {
         id: "sale-9",
         orderNo: null,
+        plannedTimeMinutes: null,
+        plannedDurationMinutes: null,
         status: "scheduled",
         customerName: "سامي",
         title: null,
@@ -718,6 +720,8 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       sale: {
         id: "sale-9",
         orderNo: null,
+        plannedTimeMinutes: null,
+        plannedDurationMinutes: null,
         status,
         customerName: "سامي",
         title: null,

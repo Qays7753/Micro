@@ -179,6 +179,10 @@ interface SaleRow {
   cancelled_on: string | null;
   tracked: boolean;
   hidden_from_tracker: boolean;
+  /** نق1 (أمر المالك 28/12/2026 — manage-batch-a): الوقت والمدة بالدقائق
+   *  — NULL بلا قيمة (القديم بلا حقول يعمل). */
+  planned_time_minutes: number | null;
+  planned_duration_minutes: number | null;
 }
 
 interface SaleLineRow {
@@ -295,7 +299,8 @@ async function loadSnapshot(sql: postgres.Sql, projectId: string, today: string)
   const sales = (await sql`
     SELECT id, order_no, customer_name, title, registered_on::text AS registered_on,
            planned_delivery_on::text AS planned_delivery_on, final_price_minor,
-           cancelled_on::text AS cancelled_on, tracked, hidden_from_tracker
+           cancelled_on::text AS cancelled_on, tracked, hidden_from_tracker,
+           planned_time_minutes, planned_duration_minutes
     FROM sale WHERE project_id = ${projectId}`) as unknown as SaleRow[];
   const saleLineRows = (await sql`
     SELECT l.id, l.sale_id, l.product_id, l.description, l.quantity_milli, l.unit_price_minor,
@@ -515,6 +520,9 @@ export interface ManageFiguresResponse {
     id: string;
     /** نق12: رقم الطلب القصير (null للقديم بلا رقم). */
     orderNo: number | null;
+    /** نق1: وقت التسليم المخطط بالدقائق من منتصف الليل والمدة بالدقائق. */
+    plannedTimeMinutes: number | null;
+    plannedDurationMinutes: number | null;
     status: string;
     customerName: string | null;
     /** ق2: العنوان الحر كما خُزن (للتحرير) والجاهز للعرض (الحقل الوحيد
@@ -830,6 +838,9 @@ function salesListRows(
     return {
       id: sale.id,
       orderNo: sale.order_no === null ? null : Number(sale.order_no),
+      plannedTimeMinutes: sale.planned_time_minutes === null ? null : Number(sale.planned_time_minutes),
+      plannedDurationMinutes:
+        sale.planned_duration_minutes === null ? null : Number(sale.planned_duration_minutes),
       status,
       customerName: sale.customer_name,
       title: sale.title,

@@ -59,6 +59,9 @@ export interface SaleDetailsResponse {
     /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير
      *  (null للقديم بلا رقم — لا يظهر في الشاشة). */
     orderNo: number | null;
+    /** نق1 (أمر manage-batch-a): الوقت والمدة بالدقائق (null بلا قيمة). */
+    plannedTimeMinutes: number | null;
+    plannedDurationMinutes: number | null;
     status: string;
     customerName: string | null;
     /** ق2 (27/12/2026): العنوان الحر كما خُزن والجاهز للعرض من الخادم
@@ -148,9 +151,12 @@ export async function readSaleDetails(
   }
 
   const saleRow = (await sql`
-    SELECT order_no, customer_name, note, hidden_from_tracker, created_at, updated_at FROM sale
+    SELECT order_no, planned_time_minutes, planned_duration_minutes,
+           customer_name, note, hidden_from_tracker, created_at, updated_at FROM sale
     WHERE id = ${saleId} AND project_id = ${projectId}`) as Array<{
     order_no: number | null;
+    planned_time_minutes: number | null;
+    planned_duration_minutes: number | null;
     customer_name: string | null;
     note: string | null;
     hidden_from_tracker: boolean;
@@ -345,6 +351,14 @@ export async function readSaleDetails(
         saleRow[0]?.order_no === null || saleRow[0]?.order_no === undefined
           ? null
           : Number(saleRow[0].order_no),
+      plannedTimeMinutes:
+        saleRow[0]?.planned_time_minutes === null || saleRow[0]?.planned_time_minutes === undefined
+          ? null
+          : Number(saleRow[0].planned_time_minutes),
+      plannedDurationMinutes:
+        saleRow[0]?.planned_duration_minutes === null || saleRow[0]?.planned_duration_minutes === undefined
+          ? null
+          : Number(saleRow[0].planned_duration_minutes),
       status: saleFigure.status,
       customerName: saleFigure.customerName,
       title: saleFigure.title,
