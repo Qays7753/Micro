@@ -964,10 +964,11 @@ PAGES = [
     # الموجة 1 (سوق Micro — أمر wave-1.md الخطوة 4): صفحة Market.tsx القديمة
     # حُذفت مع شاشاتها، وشاشات التصفح الجديدة تحت pages/market/ مثل أسطح
     # ديليفري v2: نصوصها كلها من كتالوج mk.* فكثافتها صفر نص حرفي.
-    # G5DeclarationEditor 23 -> 24 (2026-10-10, R7/R7-5 — the g5Service module-path
-    # string swapped for the canonical financialAnalysisService specifier; no copy
-    # change; cap unchanged 30).
-    "G5DeclarationEditor",
+    # G5DeclarationEditor (أسقط من PAGES — M-24 إغلاق الجولة الثانية،
+    # 28/12/2026، نفس-الـPR): المكوّن من الملفات الميتة الأربعة التي أزالها
+    # M-24 (لا مستورد له) فصفه المتقادم حُذف وحده بلا أي رفع سقف؛
+    # تاريخه 23→24 (2026-10-10 R7/R7-5) أعلاه وسقفه 30 يبقى في CAPS
+    # تاريخًا مجمّدًا لسطح غادر — الباقي الحي 13 سطحًا (تضييق موثق).
     # المجموعة ١ (Scope G): ملف المالك والمشروع — شاشة جديدة مقيسة من يومها الأول.
     "Profile",
     # EX-D21 (DOC-037، Phase B — 2026-11-14): مدخل Ask Micro الشامل — شاشة جديدة
