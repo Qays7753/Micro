@@ -73,7 +73,8 @@ import ts from "typescript";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SCANNED_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
 
-const isTestFile = filePath => /\.(?:test|spec|fixture)\.[jt]sx?$/.test(filePath) || filePath.includes("__fixtures__");
+const isTestFile = filePath =>
+  /\.(?:test|spec|fixture)\.[jt]sx?$/.test(filePath) || filePath.includes("__fixtures__");
 const isDist = filePath => filePath.includes(`${path.sep}dist${path.sep}`);
 
 /** Walk a directory collecting production files with a scanned extension. */
@@ -159,18 +160,16 @@ export const AMBIENT_NEW_DATE_PATTERN = /new\s+Date\s*\(\s*\)/;
  * = إعادة إرساء في نفس الـPR (لا موقع خامس، ولا تعديل صامت).
  * S15 (DOC-024 / UNIT-013 — تنفيذ S15 بالأمر الموحد، نفس-الـPR): موقع
  * CorrectionsLayer.tsx تقاعد — الطبقة حُذفت مع تقاعد قراءات بلا مستهلك
- * (جرد القارئين)؛ صف الموقع أزيل من السجل؛ تضييق لا توسيع (5 ← 4). */
+ * (جرد القارئين)؛ صف الموقع أزيل من السجل؛ تضييق لا توسيع (5 ← 4).
+ * M-24 (إغلاق الجولة الثانية، 28/12/2026، نفس-الـPR): موقع
+ * FormDraftRestoreBanner.tsx تقاعد — المكوّن من الملفات الميتة الأربعة التي
+ * أزالها M-24 (لا مستورد له بعد تقاعد محررات G5)؛ صف الموقع المتقادم أزيل
+ * وحده بلا أي رفع سقف؛ تضييق لا توسيع (2 ← 1). */
 export const GUARDED_FALLBACK_SITES = [
   {
     file: "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
     left: "formatLocalDate(businessDateFromTimestamp(lastExport))",
     receiver: "lastExport",
-    kind: "slice",
-  },
-  {
-    file: "apps/prototype-web/client/src/components/forms/FormDraftRestoreBanner.tsx",
-    left: "formatLocalDate(businessDateFromTimestamp(savedAt))",
-    receiver: "savedAt",
     kind: "slice",
   },
 ];
@@ -218,7 +217,11 @@ export function findRawDateSlicesAst(sourceFile) {
         ts.isElementAccessExpression(node.parent) &&
         isNumericLiteralOf(node.parent.argumentExpression, 0)
       ) {
-        found.push({ node: node.parent, kind: "splitT", receiverText: callee.expression.getText(sourceFile) });
+        found.push({
+          node: node.parent,
+          kind: "splitT",
+          receiverText: callee.expression.getText(sourceFile),
+        });
       }
     }
     ts.forEachChild(node, visit);
@@ -326,7 +329,10 @@ export function findViolations(root = ROOT) {
       /* R6 (date-ownership): ambient zero-arg new Date() is forbidden in the
        * domain — even inside businessTime.ts (the default's former home). */
       if (relative.startsWith("src/domain/") && AMBIENT_NEW_DATE_PATTERN.test(line)) {
-        violations.push({ rule: "R6 (ambient new Date() in the domain — the only active clock is systemClock)", ...at });
+        violations.push({
+          rule: "R6 (ambient new Date() in the domain — the only active clock is systemClock)",
+          ...at,
+        });
       }
     });
   }
@@ -360,7 +366,9 @@ function main() {
     console.error(`  ${violation.rule}\n    ${violation.file}:${violation.line}\n    ${violation.excerpt}`);
   }
   console.error("\nThe canonical owner is src/domain/shared/numeric.ts (validity + integer arithmetic)");
-  console.error("and src/domain/shared/businessTime.ts (Amman business dates). See R2-SEMANTIC-CHANGE-MANIFESTS.md M-09.");
+  console.error(
+    "and src/domain/shared/businessTime.ts (Amman business dates). See R2-SEMANTIC-CHANGE-MANIFESTS.md M-09.",
+  );
   return 1;
 }
 

@@ -11,3 +11,7 @@
  */
 
 export type { CostEstimateInput, CostEstimateService } from "./costEstimateService";
+/* مع1 (أمر المالك 27/12/2026 — DOC-057، نفس-الـPR): النوع وحده أضيف للباب
+ * لأن صفحة CostCalculator صارت تعرض اقتراح السعر لكل مجموعة على حدة؛
+ * توسيع السطح مقصود وموثق (PC-3) — القيم تبقى خلف الخدمات كما هي. */
+export type { PlanningGroupPriceSuggestion } from "./planningCalculationLifecycle";

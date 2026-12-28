@@ -1193,6 +1193,14 @@
     "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx": {
       "nbLoc": 402,
       "band": "WATCH"
+    },
+    "apps/prototype-web/worker/api/accountDelete.ts": {
+      "nbLoc": 422,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/worker/domain/marketAdminCategories.ts": {
+      "nbLoc": 413,
+      "band": "WATCH"
     }
   }
 }
