@@ -791,3 +791,40 @@ describe("ت6 (أمر المالك 28/12/2026 — live-trial-round1) — الخ�
     expect(withPrices.expectedProfitMinor).toBe(5_029);
   });
 });
+
+describe("نق2 (أمر المالك 28/12/2026 — manage-batch-a) — الزيادة على التكلفة فوق 100%", () => {
+  it("تكلفة 1.000 وزيادة 200% تعطي 3.000 — ومع عمولة 10% تعطي 3.334 (المساران)", () => {
+    expect(suggestSellingPrice(1_000, { kind: "markup", markupPercentCenti: 20_000 })).toBe(3_000);
+    expect(suggestSellingPrice(1_000, { kind: "markup", markupPercentCenti: 20_000 }, 1_000)).toBe(3_334);
+    /* القيم العادية كما كانت: زيادة 25% من 900 ⇒ 1.125. */
+    expect(suggestSellingPrice(900, { kind: "markup", markupPercentCenti: 2_500 })).toBe(1_125);
+  });
+
+  it("هامش 100% ما زال مرفوضاً — والنسبة السالبة مرفوضة في الزيادة", () => {
+    expect(() => suggestSellingPrice(1_000, { kind: "margin", marginPercentCenti: 10_000 })).toThrow(
+      "لا يمكن حساب سعر بهامش 100% أو أكثر",
+    );
+    expect(() => suggestSellingPrice(1_000, { kind: "markup", markupPercentCenti: -1 })).toThrow(
+      "نسبة غير سالبة",
+    );
+  });
+
+  it("نسبة ضخمة جداً تعطي رسالة الدقة لا خطأ خام — والمقيّد المشترك للخصم والعمولة كما هو", () => {
+    /* الناتج يتجاوز الدقة الآمنة — رسالة الدقة الموجودة (منتج النسبة
+     * بالتكلفة يفوق الدقة الآمنة فيرجع المحلل null برسالة الدقة). */
+    expect(() =>
+      suggestSellingPrice(1_000, { kind: "markup", markupPercentCenti: 10_000_000_000_000 }),
+    ).toThrow("الدقة الآمنة");
+    /* العمولة تبقى على حدها (مقيّد 0–100% لم يُمس — الخصم النسبي مع
+     * الأسعار الناقصة صار null بت6 فلا يختبر هنا). */
+    expect(() => suggestSellingPrice(1_000, { kind: "markup", markupPercentCenti: 2_500 }, 10_000)).toThrow(
+      "لا يمكن حساب سعر بعمولة 100% أو أكثر",
+    );
+    /* الهامش + العمولة فوق 100% معاً: مقيّد الهامش يرفض أولاً (10_500 ≥
+     * 10000 يعطي رفض العمولة قبل الوصول لمجموع الهامش — نستخدم عمولة
+     * أقل مع هامش يكملان). */
+    expect(() => suggestSellingPrice(1_000, { kind: "margin", marginPercentCenti: 9_000 }, 1_500)).toThrow(
+      "لا يمكن حساب سعر بهامش وعمولة يبلغان معاً 100% أو أكثر",
+    );
+  });
+});

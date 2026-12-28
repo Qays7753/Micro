@@ -432,6 +432,41 @@ describe("S10 T01 planning calculator DOM journeys", () => {
     expect(withoutCommission.textContent).not.toContain("عمولة");
   });
 
+  it("نق2 (أمر المالك 28/12/2026 — manage-batch-a): زيادة 200% تعطي 3.000 ومع عمولة 10% تعطي 3.334 — وهامش 100% مرفوض", async () => {
+    const harness = createPlanningCalculatorHarness(() => NOW);
+    renderCalculator(harness);
+    /* تكلفة وحدة 1.000 (مكون واحد بسعر 1). */
+    await typeInto("اسم المنتج أو الخدمة 1", "خدمة");
+    await typeInto("المكوّن 1", "جهد");
+    await typeInto("سعر وحدة المكوّن 1 للمجموعة 1", "1");
+
+    /* زيادة 200%: 1.000 × 3 = 3.000. */
+    fireEvent.click(screen.getByText("ساعدني في تحديد السعر"));
+    const basisSelect = await screen.findByLabelText("أساس الاقتراح");
+    await userEvent.selectOptions(basisSelect, "markup");
+    await typeInto("قيمة هدف التسعير", "200");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+    const plain = await screen.findByText(/سعر مقترح/);
+    expect(plain.textContent).toContain("3.000");
+
+    /* مع عمولة نسبية 10%: (1.000 × 3) ÷ 0.9 = 3.333… ⇒ 3.334 (ceil). */
+    await userEvent.selectOptions(screen.getByLabelText("هل تريد احتساب عمولة؟"), "yes");
+    await userEvent.selectOptions(screen.getByLabelText("طريقة العمولة"), "percent");
+    await typeInto("قيمة العمولة", "10");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+    const withCommission = await screen.findByText(/سعر مقترح/);
+    expect(withCommission.textContent).toContain("3.334");
+
+    /* هامش 100% ما زال مرفوضاً برسالته. */
+    await userEvent.selectOptions(basisSelect, "margin");
+    await typeInto("قيمة هدف التسعير", "100");
+    await userEvent.click(screen.getByRole("button", { name: "احسب السعر المقترح" }));
+    const rejected = await screen.findByText(/لا يمكن حساب سعر/);
+    /* العمولة 10% ما زالت مفعلة فيمر الرفض بمجموع الهامش معها (م1 صححت
+     * الكلمة إلى «وعمولة») — مقيّد الهامش نفسه لم يُمس. */
+    expect(rejected.textContent).toContain("بهامش وعمولة يبلغان معاً 100% أو أكثر");
+  });
+
   it("م2 (أمر المالك 28/12/2026 — live-trial-round1): مجموعتان بالاسم نفسه ⇒ سطرا اقتراح بمفتاحين مختلفين — بلا تحذير مفاتيح من React", async () => {
     const harness = createPlanningCalculatorHarness(() => NOW);
     renderCalculator(harness);
