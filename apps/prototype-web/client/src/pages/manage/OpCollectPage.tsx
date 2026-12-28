@@ -108,6 +108,10 @@ export default function OpCollectPage() {
   /* #39 (المرحلة 2-ج): جواب سؤال P-71 في وضع التعديل — معبأ من
    * inputs.shortfall للأصل، و«يبقى مستحقاً» الافتراضي. */
   const [shortfallChoice, setShortfallChoice] = useState<"keep_outstanding" | "write_off" | null>(null);
+  /* ت2 (أمر المالك 28/12/2026 — live-trial-round1): سطر بلا اسم اختير من
+   * الاقتراحات — يقفل النموذج على lineId (المسار القائم نفسه عند الدخول
+   * من صفحة السطر ?line=). */
+  const [pickedLineId, setPickedLineId] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `collect-${Math.random()}`);
 
@@ -295,7 +299,12 @@ export default function OpCollectPage() {
   };
 
   const locked =
-    (lineParam !== null && context?.locked !== null) || saleParam !== null || refundParam !== null;
+    (lineParam !== null && context?.locked !== null) ||
+    pickedLineId !== null ||
+    saleParam !== null ||
+    refundParam !== null;
+  /* ت2: الخط المقفول الفعلي — من الرابط أو من اختيار سطر بلا اسم. */
+  const lockedLineId = lineParam ?? pickedLineId;
   /* الاسم المطابق (بعد قصّ الفراغ) — «بقي {amount}» من قراءة السياق. */
   const trimmedName = name.trim();
   const nameEntry = context?.names.find(row => row.name === trimmedName) ?? null;
@@ -354,8 +363,8 @@ export default function OpCollectPage() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return false;
     const saleLock = figures !== null ? lockedBySale(figures) : null;
     const effectiveLineId =
-      lineParam !== null
-        ? lineParam
+      lockedLineId !== null
+        ? lockedLineId
         : saleParam !== null
           ? (saleLock?.lineId ?? null)
           : correctId !== null
@@ -392,8 +401,8 @@ export default function OpCollectPage() {
             );
       void fetchCollectContext({
         direction,
-        ...(lineParam !== null
-          ? { lineId: lineParam }
+        ...(lockedLineId !== null
+          ? { lineId: lockedLineId }
           : saleLock !== null
             ? { lineId: saleLock.lineId }
             : singleNameLine !== undefined
@@ -473,8 +482,8 @@ export default function OpCollectPage() {
       } else if (direction === "to_me") {
         const outcome = await collectPayment({
           ...common,
-          ...(locked && lineParam !== null
-            ? { balanceLineId: lineParam }
+          ...(locked && lockedLineId !== null
+            ? { balanceLineId: lockedLineId }
             : saleParam !== null
               ? { balanceLineId: lockedBySale(figures!)?.lineId }
               : {}),
@@ -494,8 +503,8 @@ export default function OpCollectPage() {
       } else {
         await payDebt({
           ...common,
-          ...(locked && lineParam !== null
-            ? { balanceLineId: lineParam }
+          ...(locked && lockedLineId !== null
+            ? { balanceLineId: lockedLineId }
             : refundParam !== null
               ? { balanceLineId: lockedBySale(figures!)?.lineId }
               : {}),
@@ -684,6 +693,32 @@ export default function OpCollectPage() {
             }}
           />
         )}
+        {!locked && correctId === null && (context?.unnamedLines ?? []).length > 0 ? (
+          /* ت2: ديون بلا اسم — سطر لكل دين بالشكل نفسه؛ الاختيار يقفل على
+           * lineId (بلا جمع ولا مطابقة نص «بدون اسم»). */
+          <div className="micro-manage-picker" data-testid="manage-collect-unnamed">
+            {context!.unnamedLines.map(row => (
+              <button
+                key={row.lineId}
+                type="button"
+                className="micro-manage-picker__row"
+                onClick={() => {
+                  setPickedLineId(row.lineId);
+                  void fetchCollectContext({ direction, lineId: row.lineId })
+                    .then(response => setContext(response))
+                    .catch(() => undefined);
+                  setName(t("l.no_name"));
+                  setAmountText(row.remainingText.replace(` ${t("l.currency")}`, ""));
+                }}
+              >
+                <span className="micro-manage-line__desc">{`${t("l.no_name")} — ${row.description}`}</span>
+                <span className="micro-manage-line__meta">
+                  {fill("d.short_remaining", { amount: row.remainingText })}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
         {nameEntry !== null && trimmedName.length > 0 ? (
           <p className="micro-manage-card__line micro-manage-card__line--secondary">
             {fill("d.short_remaining", { amount: nameEntry.remainingText })}

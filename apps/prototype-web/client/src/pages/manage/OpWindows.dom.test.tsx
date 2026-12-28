@@ -231,6 +231,7 @@ function deliverContext(overrides: Partial<DeliverContextResponse> = {}): Delive
 function collectContext(overrides: Partial<CollectContextResponse> = {}): CollectContextResponse {
   return {
     names: [{ name: "سامي", remainingFils: 30_000, remainingText: "30.000 د", linesCount: 1 }],
+    unnamedLines: [],
     locked: { lineId: "line-1", name: "سامي", remainingFils: 30_000, remainingText: "30.000 د" },
     remainingAfterFils: null,
     remainingAfterText: null,
