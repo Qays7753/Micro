@@ -189,7 +189,7 @@ export function DriverLogPage() {
           </nav>
           {filteredDeliveries.length === 0 ? <EmptyState title={t("d11.empty_deliveries")} /> : null}
           <ul>
-            {shown.deliveries.map(row => (
+            {filteredDeliveries.map(row => (
               <li key={row.bookingId} className="micro-dl-row" data-testid="d11-delivery-row">
                 <button
                   type="button"

@@ -157,4 +157,39 @@ describe("D-11 سجلّي — إصلاح مراجعة الكود (حالات م�
     fireEvent.click(screen.getByText("حاول مرة أخرى"));
     await waitFor(() => expect(screen.queryByTestId("d11-reload-error")).toBeNull());
   });
+
+  it("إصلاح خطأ 2deda92a: فلتر التوصيلات يعمل — «المكتملة» تعرض المكتملة وحدها", async () => {
+    /* توصيلتان: مكتملة وغير مكتملة — الفلتر يعرض المكتملة وحدها. */
+    serviceMocks.log.mockResolvedValueOnce(
+      log({
+        deliveries: [
+          {
+            bookingId: "b1",
+            bookingNo: 7,
+            projectName: "مشروع الزهور",
+            status: "completed",
+            effectiveStatus: "completed",
+            createdAt: Date.now() - 60_000,
+            agreedFareMinor: "3500",
+          },
+          {
+            bookingId: "b2",
+            bookingNo: 9,
+            projectName: "مشروع النجوم",
+            status: "not_completed",
+            effectiveStatus: "not_completed",
+            createdAt: Date.now() - 60_000,
+            agreedFareMinor: "1000",
+          },
+        ],
+      }),
+    );
+    render(<DriverLogPage />);
+    await waitFor(() => expect(screen.getAllByTestId("d11-delivery-row").length).toBe(2));
+    /* فلتر «المكتملة»: الصف المكتمل وحده — الخلل كان يعرض shown.deliveries كلها. */
+    fireEvent.click(screen.getByText("مكتمل"));
+    await waitFor(() => expect(screen.getAllByTestId("d11-delivery-row").length).toBe(1));
+    expect(screen.getByTestId("d11-delivery-row").textContent).toContain("مشروع الزهور");
+    expect(screen.queryByText("مشروع النجوم")).toBeNull();
+  });
 });
