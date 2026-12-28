@@ -345,7 +345,8 @@ describe("الموجة 7 — الخطوة 4: التوثيق", () => {
       headers: { origin: worker.origin, "x-micro-api": "1", cookie: adminCookie },
     });
     expect(read.status).toBe(200);
-    expect(new Uint8Array(await read.arrayBuffer())).toEqual(new Uint8Array([201, 202, 203, 204]));
+    /* ح2 (أمر pre-trial-hardening 28/12/2026): الوثيقة المرفوعة بصورة بداية JPEG الصحيحة من المساعد المشترك — القراءة تعاد كما رُفعت حرفياً. */
+    expect(new Uint8Array(await read.arrayBuffer())).toEqual(jpegBytes([201, 202, 203, 204]));
     const refused = await worker.fetch(documentUrl, {
       headers: { origin: worker.origin, "x-micro-api": "1", cookie: userCookie },
     });
