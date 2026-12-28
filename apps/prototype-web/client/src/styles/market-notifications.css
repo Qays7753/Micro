@@ -201,6 +201,7 @@
 }
 .market-nc__more-error {
   margin: 0;
-  color: var(--vf-danger, #b3261e);
+  /* رمز الخطر الكنوني (V2 danger — text-safe) بدل hex خام؛ --vf-danger ليس رمزًا معرفًا أصلًا */
+  color: var(--vf-error);
   font-size: 0.875rem;
 }

@@ -39,16 +39,18 @@ describe("check-date-arithmetic-ownership (R2 — M-09, tightened)", () => {
     /* الرمي الحقيقي بعد السلسلة النصية يُمسك — التعليقات وحدها تُجرد. */
     expect(stripped.includes("Date.UTC(2026")).toBe(true);
     expect(stripped.includes("https://x//evil")).toBe(true);
-    const violations = findViolations(
-      makeTree(tree => write(tree, "src/demo.ts", code)),
-    );
+    const violations = findViolations(makeTree(tree => write(tree, "src/demo.ts", code)));
     expect(rulesOf(violations)).toContain("R1");
   });
 
   it("R1: numeric Date.UTC fails in domain and app alike, including bracket access", () => {
     const dir = makeTree(tree => {
       write(tree, "src/domain/demo/policies.ts", "export const f = () => Date.UTC(2026, 0, 1);\n");
-      write(tree, "apps/prototype-web/client/src/application/demo/service.ts", 'export const g = Date["UTC"](2026, 0, 1);\n');
+      write(
+        tree,
+        "apps/prototype-web/client/src/application/demo/service.ts",
+        'export const g = Date["UTC"](2026, 0, 1);\n',
+      );
     });
     try {
       const violations = findViolations(dir);
@@ -83,7 +85,11 @@ describe("check-date-arithmetic-ownership (R2 — M-09, tightened)", () => {
       write(tree, "apps/prototype-web/client/src/pages/demo.tsx", "const b = now.slice(0,10);\n");
       write(tree, "apps/prototype-web/client/src/components/demo.tsx", "const c = now.substring(0, 10);\n");
       write(tree, "apps/prototype-web/client/src/presentation/demo.ts", 'const d = stamp.split("T")[0];\n');
-      write(tree, "apps/prototype-web/client/src/application/demo/ok.ts", "const good = ammanDateOrNull(x) ?? x.slice(0, 10);\n");
+      write(
+        tree,
+        "apps/prototype-web/client/src/application/demo/ok.ts",
+        "const good = ammanDateOrNull(x) ?? x.slice(0, 10);\n",
+      );
     });
     try {
       const violations = findViolations(dir);
@@ -93,7 +99,11 @@ describe("check-date-arithmetic-ownership (R2 — M-09, tightened)", () => {
       expect(violations.filter(v => v.rule.startsWith("R4 (")).length).toBe(4);
       /* ok.ts's genuine guarded fallback is a SIXTH site (not among the five
        * approved) — D-03 rejects it as unregistered until same-PR re-anchoring. */
-      expect(violations.some(v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file.endsWith("ok.ts"))).toBe(true);
+      expect(
+        violations.some(
+          v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file.endsWith("ok.ts"),
+        ),
+      ).toBe(true);
       expect(violations.every(v => !v.file.endsWith("demo.tsx") || v.rule.startsWith("R4 ("))).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -103,7 +113,11 @@ describe("check-date-arithmetic-ownership (R2 — M-09, tightened)", () => {
   it("R5: zero-argument and ambient-new-Date localDateInAmman calls fail in ANY production layer; explicit instants and todayInAmman() pass", () => {
     const dir = makeTree(tree => {
       write(tree, "apps/prototype-web/client/src/pages/demo.tsx", "const a = localDateInAmman();\n");
-      write(tree, "apps/prototype-web/client/src/application/demo/service.ts", "const b = localDateInAmman( new Date() );\n");
+      write(
+        tree,
+        "apps/prototype-web/client/src/application/demo/service.ts",
+        "const b = localDateInAmman( new Date() );\n",
+      );
       write(tree, "src/domain/demo/policies.ts", "const c = localDateInAmman();\n");
       /* السوالب القانونية: لحظة صريحة (ساعة/طابع) والحد المسماى للتطبيق. */
       write(tree, "apps/prototype-web/client/src/pages/ok.tsx", "const d = localDateInAmman(now);\n");
@@ -130,14 +144,20 @@ describe("check-date-arithmetic-ownership (R2 — M-09, tightened)", () => {
       /* السوالب: تحليل مدخل صريح في ملف النواة نفسه (السطر الأول أعلاه —
        * يمر R6)، وساعة النظام خارج المجال (ليست ضمن نطاق R6 أصلًا). */
       write(tree, "src/domain/shared/numeric.ts", "export const h = (x) => !Number.isNaN(Date.parse(x));\n");
-      write(tree, "apps/prototype-web/client/src/application/time/clock.ts", "export const systemClock = () => new Date().toISOString();\n");
+      write(
+        tree,
+        "apps/prototype-web/client/src/application/time/clock.ts",
+        "export const systemClock = () => new Date().toISOString();\n",
+      );
     });
     try {
       const violations = findViolations(dir);
       expect(rulesOf(violations).filter(rule => rule === "R6").length).toBe(2);
       expect(violations.some(v => v.file === "src/domain/shared/businessTime.ts")).toBe(true);
       expect(violations.every(v => v.file !== "src/domain/shared/numeric.ts")).toBe(true);
-      expect(violations.every(v => v.file !== "apps/prototype-web/client/src/application/time/clock.ts")).toBe(true);
+      expect(
+        violations.every(v => v.file !== "apps/prototype-web/client/src/application/time/clock.ts"),
+      ).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -146,7 +166,11 @@ describe("check-date-arithmetic-ownership (R2 — M-09, tightened)", () => {
   it("kernel-owned patterns pass and tests/dist are out of scope", () => {
     const dir = makeTree(tree => {
       write(tree, "src/domain/shared/numeric.ts", "export const ok = 1;\n");
-      write(tree, "apps/prototype-web/client/src/application/demo/service.ts", "const d = localDateInAmman(now);\n");
+      write(
+        tree,
+        "apps/prototype-web/client/src/application/demo/service.ts",
+        "const d = localDateInAmman(now);\n",
+      );
       write(tree, "src/domain/demo/policies.test.ts", "export const f = () => Date.UTC(2026, 0, 1);\n");
       write(tree, "apps/prototype-web/client/dist/demo.js", "Date.UTC(2026,0,1);\n");
     });
@@ -163,9 +187,13 @@ describe("check-date-arithmetic-ownership (R2 — M-09, tightened)", () => {
 });
 
 describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD Option A)", () => {
+  /* M-24 (إغلاق الجولة الثانية، 28/12/2026): المثبت الأصلي
+   * FormDraftRestoreBanner.tsx تقاعد مع الملف في M-24 فصار المثبت الموقع
+   * الحيّ الوحيد الباقي — القوة نفسها: موقع مسجل معفى وغير مسجل مرفوض. */
   const PINNED_SITE = {
-    file: "apps/prototype-web/client/src/components/forms/FormDraftRestoreBanner.tsx",
-    content: "export const line = formatLocalDate(businessDateFromTimestamp(savedAt)) ?? savedAt.slice(0, 10);\n",
+    file: "apps/prototype-web/client/src/components/settings/SettingsDataProtectionSection.tsx",
+    content:
+      "export const line = formatLocalDate(businessDateFromTimestamp(lastExport)) ?? lastExport.slice(0, 10);\n",
   };
 
   const pureR4 = violations => violations.filter(v => v.rule.startsWith("R4 ("));
@@ -178,7 +206,11 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
     try {
       const violations = findViolations(dir);
       expect(pureR4(violations)).toEqual([]);
-      expect(violations.some(v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file === PINNED_SITE.file)).toBe(false);
+      expect(
+        violations.some(
+          v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file === PINNED_SITE.file,
+        ),
+      ).toBe(false);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -186,12 +218,20 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
 
   it("a SIXTH guarded fallback (new file/receiver) is rejected as unregistered", () => {
     const dir = makeTree(tree => {
-      write(tree, "apps/prototype-web/client/src/pages/SomePage.tsx", "const d = canon(x) ?? x.slice(0, 10);\n");
+      write(
+        tree,
+        "apps/prototype-web/client/src/pages/SomePage.tsx",
+        "const d = canon(x) ?? x.slice(0, 10);\n",
+      );
     });
     try {
       const violations = findViolations(dir);
       expect(pureR4(violations)).toEqual([]);
-      expect(violations.some(v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file.includes("SomePage.tsx"))).toBe(true);
+      expect(
+        violations.some(
+          v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file.includes("SomePage.tsx"),
+        ),
+      ).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -199,7 +239,11 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
 
   it("a comment containing ?? never exempts a raw slice", () => {
     const dir = makeTree(tree => {
-      write(tree, "apps/prototype-web/client/src/pages/A.ts", "const d = stamp.slice(0, 10); // fallback ?? guard\n");
+      write(
+        tree,
+        "apps/prototype-web/client/src/pages/A.ts",
+        "const d = stamp.slice(0, 10); // fallback ?? guard\n",
+      );
     });
     try {
       expect(pureR4(findViolations(dir)).some(v => v.file.endsWith("A.ts"))).toBe(true);
@@ -210,7 +254,11 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
 
   it("a string containing ?? never exempts a raw slice", () => {
     const dir = makeTree(tree => {
-      write(tree, "apps/prototype-web/client/src/pages/A.ts", 'const label = "a ?? b";\nconst d = stamp.slice(0, 10);\n');
+      write(
+        tree,
+        "apps/prototype-web/client/src/pages/A.ts",
+        'const label = "a ?? b";\nconst d = stamp.slice(0, 10);\n',
+      );
     });
     try {
       expect(pureR4(findViolations(dir)).some(v => v.file.endsWith("A.ts"))).toBe(true);
@@ -222,7 +270,11 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
   it("a NEIGHBORING ?? in the same line/statement never exempts (the false-exemption class)", () => {
     const dir = makeTree(tree => {
       /* نفس السطر يحوي ?? في استدعاء مجاور — القاعدة النصية القديمة كانت تعفيه. */
-      write(tree, "apps/prototype-web/client/src/pages/A.ts", "print(a ?? b); const d = stamp.slice(0, 10);\n");
+      write(
+        tree,
+        "apps/prototype-web/client/src/pages/A.ts",
+        "print(a ?? b); const d = stamp.slice(0, 10);\n",
+      );
     });
     try {
       expect(pureR4(findViolations(dir)).some(v => v.file.endsWith("A.ts"))).toBe(true);
@@ -233,7 +285,11 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
 
   it("|| never exempts a raw slice (nullish only, by the approved contract)", () => {
     const dir = makeTree(tree => {
-      write(tree, "apps/prototype-web/client/src/pages/A.ts", "const d = canon(stamp) || stamp.slice(0, 10);\n");
+      write(
+        tree,
+        "apps/prototype-web/client/src/pages/A.ts",
+        "const d = canon(stamp) || stamp.slice(0, 10);\n",
+      );
     });
     try {
       expect(pureR4(findViolations(dir)).some(v => v.file.endsWith("A.ts"))).toBe(true);
@@ -245,14 +301,22 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
   it("the slice must be the DIRECT right operand: left-operand or nested slices do not exempt", () => {
     const dir = makeTree(tree => {
       /* القص داخل المعامل الأيسر لا يعفي القص الظاهر في الأيمن. */
-      write(tree, "apps/prototype-web/client/src/pages/A.ts", "const d = canon(stamp.slice(0, 10)) ?? other.slice(0, 10);\n");
+      write(
+        tree,
+        "apps/prototype-web/client/src/pages/A.ts",
+        "const d = canon(stamp.slice(0, 10)) ?? other.slice(0, 10);\n",
+      );
     });
     try {
       const violations = pureR4(findViolations(dir)).filter(v => v.file.endsWith("A.ts"));
       /* القص داخل المعامل الأيسر يُصاد خامًا (1)؛ القص الأيمن المباشر معفى
        * بنيويًا لكنه موقع سادس غير مسجل — يُصاد بقاعدة التسجيل لا بقاعدة القص. */
       expect(violations.length).toBe(1);
-      expect(findViolations(dir).some(v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file.endsWith("A.ts"))).toBe(true);
+      expect(
+        findViolations(dir).some(
+          v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file.endsWith("A.ts"),
+        ),
+      ).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -260,20 +324,32 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
 
   it("a multi-line ?? whose right operand IS the slice is structurally exempt (AST truth, superseding the same-line text rule)", () => {
     const dir = makeTree(tree => {
-      write(tree, PINNED_SITE.file, "export const line =\n  formatLocalDate(businessDateFromTimestamp(savedAt))\n  ?? savedAt.slice(0, 10);\n");
+      write(
+        tree,
+        PINNED_SITE.file,
+        "export const line =\n  formatLocalDate(businessDateFromTimestamp(lastExport))\n  ?? lastExport.slice(0, 10);\n",
+      );
     });
     try {
       const violations = findViolations(dir);
       expect(pureR4(violations)).toEqual([]);
-      expect(violations.some(v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file === PINNED_SITE.file)).toBe(false);
+      expect(
+        violations.some(
+          v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file === PINNED_SITE.file,
+        ),
+      ).toBe(false);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it("split(\"T\")[0] forms: exempt as a direct ?? right operand; raw otherwise", () => {
+  it('split("T")[0] forms: exempt as a direct ?? right operand; raw otherwise', () => {
     const dir = makeTree(tree => {
-      write(tree, "apps/prototype-web/client/src/pages/A.ts", 'const d = canon(stamp) ?? stamp.split("T")[0];\n');
+      write(
+        tree,
+        "apps/prototype-web/client/src/pages/A.ts",
+        'const d = canon(stamp) ?? stamp.split("T")[0];\n',
+      );
       write(tree, "apps/prototype-web/client/src/pages/B.ts", 'const d = stamp.split("T")[0];\n');
     });
     try {
@@ -281,7 +357,11 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
       expect(pureR4(violations).some(v => v.file.endsWith("B.ts"))).toBe(true);
       expect(pureR4(violations).some(v => v.file.endsWith("A.ts"))).toBe(false);
       /* A.ts fallback محروس لكنه غير مسجل (سادس) — يُصاد بالقاعدة المنفصلة. */
-      expect(violations.some(v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file.endsWith("A.ts"))).toBe(true);
+      expect(
+        violations.some(
+          v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file.endsWith("A.ts"),
+        ),
+      ).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -293,7 +373,9 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
     });
     try {
       const violations = findViolations(dir);
-      expect(violations.some(v => v.rule.startsWith("R4-PARSE-ERROR") && v.file.endsWith("Broken.ts"))).toBe(true);
+      expect(violations.some(v => v.rule.startsWith("R4-PARSE-ERROR") && v.file.endsWith("Broken.ts"))).toBe(
+        true,
+      );
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -302,13 +384,25 @@ describe("R4 AST-bound ?? exemption (R11 W1A-2 / D-03 — R10A-F-014, OD-GUARD O
   it("stale: a pinned site whose operand/receiver text changed requires same-PR re-anchoring", () => {
     const dir = makeTree(tree => {
       /* نفس الملف لكن المعامل الأيسر تغيّر (renamed variable) — المفتاح لم يعد يطابق. */
-      write(tree, PINNED_SITE.file, "export const line = formatLocalDate(businessDateFromTimestamp(savedStamp)) ?? savedStamp.slice(0, 10);\n");
+      write(
+        tree,
+        PINNED_SITE.file,
+        "export const line = formatLocalDate(businessDateFromTimestamp(savedStamp)) ?? savedStamp.slice(0, 10);\n",
+      );
     });
     try {
       const violations = findViolations(dir);
       expect(pureR4(violations)).toEqual([]);
-      expect(violations.some(v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file === PINNED_SITE.file)).toBe(true);
-      expect(violations.some(v => v.rule.startsWith("R4-guarded-fallback-stale") && v.excerpt.includes(PINNED_SITE.file))).toBe(true);
+      expect(
+        violations.some(
+          v => v.rule.startsWith("R4-guarded-fallback-unregistered") && v.file === PINNED_SITE.file,
+        ),
+      ).toBe(true);
+      expect(
+        violations.some(
+          v => v.rule.startsWith("R4-guarded-fallback-stale") && v.excerpt.includes(PINNED_SITE.file),
+        ),
+      ).toBe(true);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

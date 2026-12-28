@@ -500,35 +500,54 @@ export function suggestSellingPrice(
     throw new Error("لا يمكن حساب سعر بعمولة 100% أو أكثر — راجع النسبة.");
   }
   if (commissionPercentCenti === 0) {
-    switch (aim.kind) {
-      case "amount": {
-        assertMinor(aim.amountMinor, "المبلغ فوق التكلفة");
-        return unitCostMinor + aim.amountMinor;
-      }
-      case "margin": {
-        assertPercentCenti(aim.marginPercentCenti, "هامش الربح من السعر");
-        if (aim.marginPercentCenti >= 10000) {
-          throw new Error("لا يمكن حساب سعر بهامش 100% أو أكثر — راجع النسبة.");
-        }
-        const denominator = 10000 - aim.marginPercentCenti;
-        const suggested = roundHalfUp(unitCostMinor * 10000, denominator);
-        if (suggested === null) {
-          throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
-        }
-        return suggested;
-      }
-      case "markup": {
-        assertPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
-        const suggested = roundHalfUp(unitCostMinor * (10000 + aim.markupPercentCenti), 10000);
-        if (suggested === null) {
-          throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
-        }
-        return suggested;
-      }
-    }
+    return suggestSellingPricePlain(unitCostMinor, aim);
   }
   /* مسارات العمولة النسبية — التقريب لأعلى فلا يأكل العمولةُ الربحَ المطلوب. */
-  const netDenominator = 10000 - commissionPercentCenti;
+  return suggestSellingPriceCommissioned(
+    unitCostMinor,
+    aim,
+    10000 - commissionPercentCenti,
+    commissionPercentCenti,
+  );
+}
+
+/** مع2: مسار بلا عمولة (ع=0) — التقريب نصف-الأعلى كما كان (لم يُمس). */
+function suggestSellingPricePlain(unitCostMinor: number, aim: PricingAim): number {
+  switch (aim.kind) {
+    case "amount": {
+      assertMinor(aim.amountMinor, "المبلغ فوق التكلفة");
+      return unitCostMinor + aim.amountMinor;
+    }
+    case "margin": {
+      assertPercentCenti(aim.marginPercentCenti, "هامش الربح من السعر");
+      if (aim.marginPercentCenti >= 10000) {
+        throw new Error("لا يمكن حساب سعر بهامش 100% أو أكثر — راجع النسبة.");
+      }
+      const denominator = 10000 - aim.marginPercentCenti;
+      const suggested = roundHalfUp(unitCostMinor * 10000, denominator);
+      if (suggested === null) {
+        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
+      }
+      return suggested;
+    }
+    case "markup": {
+      assertPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
+      const suggested = roundHalfUp(unitCostMinor * (10000 + aim.markupPercentCenti), 10000);
+      if (suggested === null) {
+        throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
+      }
+      return suggested;
+    }
+  }
+}
+
+/** مع2: مسارات العمولة النسبية — المقامات تُطرح منها العمولة والتقريب لأعلى. */
+function suggestSellingPriceCommissioned(
+  unitCostMinor: number,
+  aim: PricingAim,
+  netDenominator: number,
+  commissionPercentCenti: number,
+): number {
   switch (aim.kind) {
     case "amount": {
       assertMinor(aim.amountMinor, "المبلغ فوق التكلفة");

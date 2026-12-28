@@ -203,7 +203,11 @@ export function collectAllImports(repoRoot, files) {
     for (const statement of sourceFile.statements) {
       if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
         push(statement.moduleSpecifier.text, importCarriesRuntimeValue(statement), false);
-      } else if (ts.isExportDeclaration(statement) && statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier)) {
+      } else if (
+        ts.isExportDeclaration(statement) &&
+        statement.moduleSpecifier &&
+        ts.isStringLiteral(statement.moduleSpecifier)
+      ) {
         /* Wave H: تصدير-من النوعي (`export type {X} from ...`) صار حافة نوع
          * مرئية للقواعد (كان محذوفًا) — يغذي R4 بمصداقية ولا يمس R2/R3
          * (قيمتان فقط) ولا R1 (قياس حي: صفر حواف من النوع خارج المجال). */
@@ -319,7 +323,9 @@ export const COMPONENT_TO_PAGE_BASELINE = [];
 export const UI_TO_STORAGE_TYPE_BASELINE = [
   "apps/prototype-web/client/src/app/PrototypeServicesContext.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/app/StartupGate.tsx -> @/storage/local/types",
-  "apps/prototype-web/client/src/components/forms/useFormDraft.ts -> @/storage/local/types",
+  /* M-24 (إغلاق الجولة الثانية، 28/12/2026، نفس-الـPR): صف useFormDraft حُذف —
+   * الملف من الملفات الميتة الأربعة التي أزالها M-24؛ 12 ← 11 مفتاحًا
+   * (تضييق موثق: الحافة صارت معدومة لا مسموحة). */
   "apps/prototype-web/client/src/components/settings/SettingsOperatingModeSection.tsx -> @/storage/local/types",
   /* S03/DOC-012 (2026-10-28، نفس-الـPR): +1 موثقة — قسم بيانات المشروع
    * يستورد نوع ActivityProfile الكنوني وحده؛ الصف في سجل الملكية §5. */
@@ -346,7 +352,9 @@ export const UI_TO_STORAGE_TYPE_BASELINE = [
  * الاختبار القائم)؛ راجع قائمة RETIRED_HISTORICAL في الاختبار لتقاعدها
  * الموثق. */
 export const UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17 = [
-  "apps/prototype-web/client/src/components/forms/useFormDraft.ts -> @/storage/local/types",
+  /* M-24 (إغلاق الجولة الثانية، 28/12/2026، نفس-الـPR): مفتاح useFormDraft
+   * تقاعد مع حذف الملف في M-24؛ القائمة 6 ← 5 (انظر التقاعد الموثق في
+   * الاختبار). */
   "apps/prototype-web/client/src/components/settings/SettingsOperatingModeSection.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/pages/CostCalculator.tsx -> @/storage/local/types",
   "apps/prototype-web/client/src/pages/EstimateDetail.tsx -> @/storage/local/types",
@@ -373,7 +381,9 @@ export function loadHouseEdgesCensus(repoRoot) {
     return { error: `CENSUS_INVALID — ${path.relative(repoRoot, censusPath)}: ${error.message}` };
   }
   if (parsed?.schema !== HOUSE_EDGES_CENSUS_SCHEMA) {
-    return { error: `CENSUS_INVALID — schema ${JSON.stringify(parsed?.schema)} is not ${HOUSE_EDGES_CENSUS_SCHEMA}` };
+    return {
+      error: `CENSUS_INVALID — schema ${JSON.stringify(parsed?.schema)} is not ${HOUSE_EDGES_CENSUS_SCHEMA}`,
+    };
   }
   return { census: parsed };
 }
@@ -398,7 +408,12 @@ export function collectHouseEdges(all) {
     sites.get(key)[imp.kind === "value" ? "value" : "type"]++;
   }
   return [...sites.entries()]
-    .map(([key, s]) => ({ key, kind: s.type > 0 ? "type" : "value", sourceHouse: s.sourceHouse, targetHouse: s.targetHouse }))
+    .map(([key, s]) => ({
+      key,
+      kind: s.type > 0 ? "type" : "value",
+      sourceHouse: s.sourceHouse,
+      targetHouse: s.targetHouse,
+    }))
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
@@ -410,19 +425,33 @@ export function houseSccs(edges, kind) {
     if (!graph.has(edge.sourceHouse)) graph.set(edge.sourceHouse, new Set());
     graph.get(edge.sourceHouse).add(edge.targetHouse);
   }
-  const index = new Map(), low = new Map(), onStack = new Set(), stack = [], out = [];
+  const index = new Map(),
+    low = new Map(),
+    onStack = new Set(),
+    stack = [],
+    out = [];
   let counter = 0;
   const nodes = new Set([...graph.keys(), ...[...graph.values()].flatMap(set => [...set])]);
   const strongconnect = v => {
-    index.set(v, counter); low.set(v, counter); counter++;
-    stack.push(v); onStack.add(v);
+    index.set(v, counter);
+    low.set(v, counter);
+    counter++;
+    stack.push(v);
+    onStack.add(v);
     for (const w of graph.get(v) ?? []) {
-      if (!index.has(w)) { strongconnect(w); low.set(v, Math.min(low.get(v), low.get(w))); }
-      else if (onStack.has(w)) low.set(v, Math.min(low.get(v), index.get(w)));
+      if (!index.has(w)) {
+        strongconnect(w);
+        low.set(v, Math.min(low.get(v), low.get(w)));
+      } else if (onStack.has(w)) low.set(v, Math.min(low.get(v), index.get(w)));
     }
     if (low.get(v) === index.get(v)) {
-      const component = []; let w;
-      do { w = stack.pop(); onStack.delete(w); component.push(w); } while (w !== v);
+      const component = [];
+      let w;
+      do {
+        w = stack.pop();
+        onStack.delete(w);
+        component.push(w);
+      } while (w !== v);
       if (component.length > 1) out.push(component.sort());
     }
   };
@@ -436,7 +465,13 @@ export function checkExemptModuleInvariants(repoRoot, moduleEntry, liveEdges) {
   const relToClientSrc = moduleEntry.path; /* "application/..." */
   const full = path.join(repoRoot, "apps", "prototype-web", "client", "src", relToClientSrc);
   if (!fs.existsSync(full)) {
-    return [{ rule: "R9-exemption-violation", key: `${relToClientSrc}: MODULE_MISSING`, hint: "وحدة معفاة غادرت الشجرة — حدّث الجرد والقرار في نفس الـPR" }];
+    return [
+      {
+        rule: "R9-exemption-violation",
+        key: `${relToClientSrc}: MODULE_MISSING`,
+        hint: "وحدة معفاة غادرت الشجرة — حدّث الجرد والقرار في نفس الـPR",
+      },
+    ];
   }
   const content = fs.readFileSync(full, "utf8");
   const kind = full.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -455,14 +490,22 @@ export function checkExemptModuleInvariants(repoRoot, moduleEntry, liveEdges) {
         if (ts.isIdentifier(declaration.name)) exportedNames.push(declaration.name.text);
       }
     } else if (
-      !ts.isExportDeclaration(statement) && !ts.isFunctionDeclaration(statement) &&
-      !ts.isClassDeclaration(statement) && !ts.isInterfaceDeclaration(statement) &&
-      !ts.isTypeAliasDeclaration(statement) && !ts.isEnumDeclaration(statement) &&
-      !ts.isImportEqualsDeclaration(statement) && !ts.isExportAssignment(statement)
+      !ts.isExportDeclaration(statement) &&
+      !ts.isFunctionDeclaration(statement) &&
+      !ts.isClassDeclaration(statement) &&
+      !ts.isInterfaceDeclaration(statement) &&
+      !ts.isTypeAliasDeclaration(statement) &&
+      !ts.isEnumDeclaration(statement) &&
+      !ts.isImportEqualsDeclaration(statement) &&
+      !ts.isExportAssignment(statement)
     ) {
       illegalTopLevel = ts.SyntaxKind[statement.kind];
     }
-    if ((ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isVariableStatement(statement))) {
+    if (
+      ts.isFunctionDeclaration(statement) ||
+      ts.isClassDeclaration(statement) ||
+      ts.isVariableStatement(statement)
+    ) {
       const hasExport = statement.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword) ?? false;
       if (hasExport) {
         if (ts.isFunctionDeclaration(statement) && statement.name) exportedNames.push(statement.name.text);
@@ -480,19 +523,35 @@ export function checkExemptModuleInvariants(repoRoot, moduleEntry, liveEdges) {
     });
   }
   if (hasMutableState) {
-    violations.push({ rule: "R9-exemption-violation", key: `${relToClientSrc}: MUTABLE_MODULE_STATE`, hint: "حالة وحدة قابلة للتغيير (let/var) تكسر ثابت النقاء التركيبي للإعفاء (OD-10)" });
+    violations.push({
+      rule: "R9-exemption-violation",
+      key: `${relToClientSrc}: MUTABLE_MODULE_STATE`,
+      hint: "حالة وحدة قابلة للتغيير (let/var) تكسر ثابت النقاء التركيبي للإعفاء (OD-10)",
+    });
   }
   if (illegalTopLevel !== null) {
-    violations.push({ rule: "R9-exemption-violation", key: `${relToClientSrc}: TOP_LEVEL_SIDE_EFFECT (${illegalTopLevel})`, hint: "عبارة عليا غير تصريحية في وحدة معفاة — أثر استيراد محتمل يكسر ثابت OD-10" });
+    violations.push({
+      rule: "R9-exemption-violation",
+      key: `${relToClientSrc}: TOP_LEVEL_SIDE_EFFECT (${illegalTopLevel})`,
+      hint: "عبارة عليا غير تصريحية في وحدة معفاة — أثر استيراد محتمل يكسر ثابت OD-10",
+    });
   }
   const writeExport = exportedNames.find(name => WRITE_VOCABULARY_EXPORT.test(name));
   if (writeExport !== undefined) {
-    violations.push({ rule: "R9-exemption-violation", key: `${relToClientSrc}: POLICY_EXPORT (${writeExport})`, hint: "تصدير بمفردة كتابة من وحدة معفاة — الإعفاء لمفردات نقية لا سياسات ميزات (OD-10)" });
+    violations.push({
+      rule: "R9-exemption-violation",
+      key: `${relToClientSrc}: POLICY_EXPORT (${writeExport})`,
+      hint: "تصدير بمفردة كتابة من وحدة معفاة — الإعفاء لمفردات نقية لا سياسات ميزات (OD-10)",
+    });
   }
   /* (v) صفر حواف خارجة عابرة للبيوت من الوحدة المعفاة */
   const outgoing = liveEdges.filter(edge => edge.key.startsWith(`${relToClientSrc} -> `));
   if (outgoing.length > 0) {
-    violations.push({ rule: "R9-exemption-violation", key: `${relToClientSrc}: OUTGOING_CROSS_HOUSE (${outgoing.length})`, hint: `حواف خارجة من وحدة معفاة: ${outgoing.map(e => e.key.split(" -> ")[1]).join(", ")} — الإعفاء ورقي مشروط (OD-10)` });
+    violations.push({
+      rule: "R9-exemption-violation",
+      key: `${relToClientSrc}: OUTGOING_CROSS_HOUSE (${outgoing.length})`,
+      hint: `حواف خارجة من وحدة معفاة: ${outgoing.map(e => e.key.split(" -> ")[1]).join(", ")} — الإعفاء ورقي مشروط (OD-10)`,
+    });
   }
   return violations;
 }
@@ -591,7 +650,11 @@ export function checkModuleBoundaries(repoRoot, imports) {
       }
     }
     /* R5 (Wave H — STR-617 بند 3): قيمة واجهة→تخزين زمن التشغيل — resolution-based. */
-    if (UI_LAYERS.has(imp.layer) && imp.kind === "value" && imp.resolved?.startsWith("apps/prototype-web/client/src/storage/")) {
+    if (
+      UI_LAYERS.has(imp.layer) &&
+      imp.kind === "value" &&
+      imp.resolved?.startsWith("apps/prototype-web/client/src/storage/")
+    ) {
       stats.uiToStorage += 1;
       const key = `${imp.file} -> ${imp.specifier}`;
       if (!uiToStorage.has(key)) {
@@ -635,7 +698,11 @@ export function checkModuleBoundaries(repoRoot, imports) {
     }
     /* R8 (R11 W1A-1 / D-01): حافة نوعية واجهة→تخزين — راتشة على النمط المصرَّح
      * به؛ النمو الصامت والانكماش غير الموثق يُرفضان (نظافة نفس-الـPR). */
-    if (UI_LAYERS.has(imp.layer) && imp.kind === "type" && imp.resolved?.startsWith("apps/prototype-web/client/src/storage/")) {
+    if (
+      UI_LAYERS.has(imp.layer) &&
+      imp.kind === "type" &&
+      imp.resolved?.startsWith("apps/prototype-web/client/src/storage/")
+    ) {
       stats.uiToStorageType += 1;
       const key = `${imp.file} -> ${imp.specifier}`;
       if (uiToStorageType.has(key)) {
@@ -652,7 +719,10 @@ export function checkModuleBoundaries(repoRoot, imports) {
      * السيرفرية (قيمة/نوع/ديناميكي؛ بلا أساس) — الافتراضي يصطاد قبل وجود الملفات. */
     const virtualTarget = virtualImportTarget(imp.specifier, path.join(repoRoot, imp.file), repoRoot);
     if (imp.file.startsWith(`${CLIENT_SRC_PREFIX}/`) && virtualTarget !== null) {
-      if (isUnderPrefix(virtualTarget, MANAGE_DOMAIN_PREFIX) || isUnderPrefix(virtualTarget, MANAGE_WORKER_APPLICATION_PREFIX)) {
+      if (
+        isUnderPrefix(virtualTarget, MANAGE_DOMAIN_PREFIX) ||
+        isUnderPrefix(virtualTarget, MANAGE_WORKER_APPLICATION_PREFIX)
+      ) {
         stats.clientToManage += 1;
         violations.push({
           rule: "R10-client-to-manage-import",
@@ -719,7 +789,8 @@ export function checkModuleBoundaries(repoRoot, imports) {
       census.totals?.edges !== totalsEdges ||
       census.totals?.value !== totalsValue ||
       census.totals?.type !== census.edges.length - totalsValue ||
-      census.totals?.governedEdges !== totalsEdges - census.edges.filter(e => exemptTargets.has(e.key.split(" -> ")[1])).length ||
+      census.totals?.governedEdges !==
+        totalsEdges - census.edges.filter(e => exemptTargets.has(e.key.split(" -> ")[1])).length ||
       census.totals?.governedPairs !== Object.keys(censusPairCaps).length ||
       JSON.stringify(census.pairCaps) !== JSON.stringify(censusPairCaps)
     ) {
@@ -799,7 +870,8 @@ export function checkModuleBoundaries(repoRoot, imports) {
     for (const kind of ["value", "type"]) {
       const liveScc = houseSccs(liveEdges, kind);
       const baselineScc = census.sccBaselines?.[kind] ?? [];
-      const toSerializedSet = list => new Set([...list].map(component => JSON.stringify([...component].sort())));
+      const toSerializedSet = list =>
+        new Set([...list].map(component => JSON.stringify([...component].sort())));
       const liveSerialized = toSerializedSet(liveScc);
       const baselineSerialized = toSerializedSet(baselineScc);
       for (const component of liveSerialized) {

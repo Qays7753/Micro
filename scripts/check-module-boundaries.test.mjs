@@ -380,10 +380,10 @@ describe("R7 component->page regression class (R8-F-019)", () => {
 });
 
 describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD Option A)", () => {
-  it("the full baseline is exactly 12 keys and the historical 17 (now 6) is a strict subset modulo the documented retirements" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23؛ M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): 23→12 — 11 مفتاحًا غادرت الشجرة مع صفحات ومكوّنات الإدارة القديمة المحذوفة (تضييق موثق). */, () => {
-    expect(UI_TO_STORAGE_TYPE_BASELINE).toHaveLength(12);
-    expect(new Set(UI_TO_STORAGE_TYPE_BASELINE).size).toBe(12);
-    expect(UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17).toHaveLength(6);
+  it("the full baseline is exactly 11 keys and the historical 17 (now 5) is a strict subset modulo the documented retirements" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23؛ M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): 23→12 — 11 مفتاحًا غادرت الشجرة مع صفحات ومكوّنات الإدارة القديمة المحذوفة (تضييق موثق). M-24 (إغلاق الجولة الثانية، 28/12/2026): 12→11 — مفتاح useFormDraft غادر الشجرة مع الملفات الميتة الأربعة (تضييق موثق). */, () => {
+    expect(UI_TO_STORAGE_TYPE_BASELINE).toHaveLength(11);
+    expect(new Set(UI_TO_STORAGE_TYPE_BASELINE).size).toBe(11);
+    expect(UI_TO_STORAGE_TYPE_BASELINE_HISTORICAL_17).toHaveLength(5);
     /* S10 (UNIT-030/031/032 — أمر b56967d8/DOC-019، نفس-الـPR): مفتاحان
      * تاريخيان تُقاعدا بتوثيق — EstimateDetail.tsx وTools.tsx لم يعودا
      * يستوردان أنواع التخزين إطلاقًا على الشجرة الحية (صفر استيراد storage)،
@@ -394,6 +394,10 @@ describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD 
      * MaterialSheet وAgreementContextPanel المحذوفان وصفحة حماية البيانات
      * التي فقدت استيراد أنواع التخزين) — 17 → 6 قائمة و2 → 13 تقاعدًا. */
     const RETIRED_HISTORICAL_2 = [
+      /* M-24 (إغلاق الجولة الثانية، 28/12/2026، نفس-الـPR): مفتاح
+       * useFormDraft تقاعد — الملف من الملفات الميتة الأربعة التي أزالها
+       * M-24 (لا مستورد بعد تقاعد محررات G5)؛ 13 → 14 تقاعدًا. */
+      "apps/prototype-web/client/src/components/forms/useFormDraft.ts -> @/storage/local/types",
       "apps/prototype-web/client/src/pages/EstimateDetail.tsx -> @/storage/local/types",
       "apps/prototype-web/client/src/pages/Tools.tsx -> @/storage/local/types",
       "apps/prototype-web/client/src/components/cost/MaterialSheet.tsx -> @/storage/local/types",
@@ -432,10 +436,10 @@ describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD 
     ]);
   });
 
-  it("the live repository passes at the baseline: 12 type edges, zero violations" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23؛ M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): 23→12 — تضييق موثق مع حذف الإدارة القديمة. */, () => {
+  it("the live repository passes at the baseline: 11 type edges, zero violations" /* EX-D23 M6 (DOC-040، 2026-11-14): 22→23؛ M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): 23→12 — تضييق موثق مع حذف الإدارة القديمة. M-24 (إغلاق الجولة الثانية، 28/12/2026): 12→11 — مفتاح useFormDraft غادر الشجرة. */, () => {
     const result = checkModuleBoundaries(REPO_ROOT);
     expect(result.ok).toBe(true);
-    expect(result.stats.uiToStorageType).toBe(12);
+    expect(result.stats.uiToStorageType).toBe(11);
   });
 
   it("growth: a new type-only UI->storage edge is rejected", () => {
@@ -555,8 +559,9 @@ describe("R8 (R11 W1A-1 / D-01 — UI->storage type-only edge ratchet, OD-GUARD 
     write(root, "apps/prototype-web/client/src/pages/Unrelated.tsx", "export const u = 1;\n");
     const result = checkModuleBoundaries(root);
     const stale = result.violations.filter(v => v.rule === "R8-baseline-stale");
-    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): الأساس 23 ← 12 مفتاحًا. */
-    expect(stale).toHaveLength(12);
+    /* M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): الأساس 23 ← 12 مفتاحًا.
+     * M-24 (إغلاق الجولة الثانية، 28/12/2026): 12 ← 11 مفتاحًا. */
+    expect(stale).toHaveLength(11);
     /* على المستودع الحي: صفر مفاتيح متقدمة (يثبته اختبار المستودع الحي أعلاه). */
   });
 

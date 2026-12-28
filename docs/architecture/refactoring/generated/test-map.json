@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "87b363609fcd5fe6f95a0115dff35f939483db79",
+  "head": "31a874adecd078f89fd40eeeac45948efe96a6cc",
   "pages": {
-    "total": 129,
+    "total": 128,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -24,10 +24,6 @@
         "evidence": [
           "pages/EstimateDetail.s10.dom.test.tsx"
         ]
-      },
-      "pages/G5DeclarationEditor.tsx": {
-        "kind": "direct",
-        "evidence": []
       },
       "pages/HourValue.tsx": {
         "kind": "direct",
@@ -310,7 +306,9 @@
       },
       "pages/delivery/DriverLogPage.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/delivery/DriverLogPage.dom.test.tsx"
+        ]
       },
       "pages/delivery/DriverPickerPage.tsx": {
         "kind": "direct",
@@ -784,7 +782,6 @@
       }
     },
     "withoutDirectEvidence": [
-      "pages/G5DeclarationEditor.tsx",
       "pages/SurfaceRootPage.tsx",
       "pages/admin/adminMarketCategoriesForm.tsx",
       "pages/admin/adminMarketCategoriesTab.tsx",
@@ -793,7 +790,6 @@
       "pages/admin/adminMarketListingsTab.tsx",
       "pages/admin/adminMarketReportsTab.tsx",
       "pages/admin/adminMarketVerificationTab.tsx",
-      "pages/delivery/DriverLogPage.tsx",
       "pages/market/MarketSearchResults.tsx",
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",

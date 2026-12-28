@@ -28,7 +28,7 @@ import {
 } from "@/components/planning/PlanningGroupEditor";
 import { LegacyEstimateEditor } from "@/components/planning/LegacyEstimateEditor";
 import { SavedCalculations } from "@/components/planning/SavedCalculations";
-import type { PlanningGroupPriceSuggestion } from "@/application/estimates/planningCalculationLifecycle";
+import type { PlanningGroupPriceSuggestion } from "@/application/estimates";
 import { formatMoneyMinor } from "@/presentation/formatters";
 import type { PlanningCalculationResult } from "@micro-domain/planning/index.js";
 import type { CostEstimate } from "@/storage/local/types";
