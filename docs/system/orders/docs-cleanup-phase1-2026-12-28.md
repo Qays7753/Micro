@@ -1,49 +1,56 @@
 # أمر: تنظيف الوثائق، المرحلة الأولى (28/12/2026)
 
-**المنفّذ:** ZAI. **القرار:** المالك 28/12/2026 (حذف الوثائق القديمة وتصغير الفهرس).
-**الفرع:** `docs/cleanup-phase1` (موجود، وفيه هذا الأمر). PR واحد إلى `main`. **لا تدمج.**
-**بند المتابعة:** `DOC-058`، ومعه Workstream بأول رقم WS غير مستعمل.
+**المنفّذ:** Manus وحده (قرار المالك 28/12/2026: الحذف لا يُسند إلى غيره).
+**الفرع:** `docs/cleanup-phase1`. PR واحد إلى `main`. **لا تدمج.** المراجعة والدمج عند Claude.
 **النطاق:** وثائق فقط. لا كود، ولا اختبارات، ولا حراس، ولا ترحيلات.
 
-## قواعد
+## القواعد
 
-1. لا تتوقف ولا تسأل حتى نهاية الأمر.
-2. احذف الملفات المذكورة في `docs/system/orders/docs-cleanup-phase1-files.txt` وحدها (211 ملفاً). لا تضف إليها شيئاً.
-3. لا تعدّل حارساً ولا اختباراً ولا خط أساس. إن فشل فحص بسبب حذف ملف، فأعد ذلك الملف واذكره في التقرير.
-4. لا تعدّل محتوى الأدلة والتقارير التاريخية الباقية ولا `current-state-log.md`، حتى لو ذكرت ملفاً محذوفاً.
-5. لا `git add -A` ولا force-push. ارفع بعد كل خطوة.
+- احذف الملفات المذكورة في `docs/system/orders/docs-cleanup-phase1-files.txt` وحدها (211 ملفاً).
+- لا تعدّل حارساً ولا اختباراً. إن فشل فحص بسبب حذف ملف، فأعد ذلك الملف واذكره.
+- لا `git add -A` ولا force-push.
 
 ## الخطوات
 
 ### 1. وسم الأرشيف، قبل أي حذف
-أنشئ وسماً موصوفاً باسم `archive/docs-before-cleanup-20261228` على `a3257760d6d5f5531dd5bc10b8b3d77a105b3df0` وارفعه، ثم تأكد منه بـ `git ls-remote --tags origin`. إن رُفض رفع الوسم، فلا تحذف شيئاً: نفّذ الخطوة 3 وحدها، واذكر الرفض أول التقرير.
+```bash
+git tag -a archive/docs-before-cleanup-20261228 a3257760d6d5f5531dd5bc10b8b3d77a105b3df0 -m "Docs before cleanup 2026-12-28"
+git push origin archive/docs-before-cleanup-20261228
+git ls-remote --tags origin archive/docs-before-cleanup-20261228
+```
+إن لم يظهر الوسم على GitHub، فتوقف ولا تحذف شيئاً.
 
-### 2. الحذف
+### 2. الحذف، في commit وحده
 ```bash
 xargs -d '\n' git rm -q -- < docs/system/orders/docs-cleanup-phase1-files.txt
+git diff --cached --name-status | grep -c '^D'
 ```
-تأكد أن عدد المحذوف 211 بالضبط، ثم commit وحده.
+العدد يجب أن يكون 211 بالضبط.
 
-### 3. الفهرس `docs/00-document-index.md`
-- **أ. المسافات أولاً، في commit وحده:** نحو 70% من حجم الملف مسافات محاذاة داخل الجداول. في الأسطر التي تبدأ بـ `|` فقط، حوّل كل مسافتين متتاليتين أو أكثر إلى مسافة واحدة، وكل سلسلة شرطات في سطر الفاصل إلى `---` مع إبقاء `:`. لا يتغير أي نص. المتوقع: من 555KB إلى نحو 165KB.
-  - القبول: بعد إزالة كل المسافات والشرطات من النسختين القديمة والجديدة، يتطابقان حرفياً.
-  - لا تشغّل Prettier على هذا الملف بعدها، لأنه يعيد المسافات.
-- **ب. الصفوف:** احذف صفوف الملفات المحذوفة. في الصف الذي يجمع ملفات باقية ومحذوفة، أبقِ الباقي فقط. لا تلمس صفاً لملف باقٍ.
-- **ج.** أضف سطراً واحداً أعلى الفهرس: الوثائق المحذوفة في 28/12/2026 محفوظة في الوسم `archive/docs-before-cleanup-20261228`.
+### 3. تصغير الفهرس، في commit وحده
+يزيل مسافات المحاذاة داخل الجداول، ولا يغيّر أي نص، ويضيف ملاحظة واحدة في أعلاه.
+```bash
+python3 - <<'PY'
+import re
+p='docs/00-document-index.md'
+t=open(p,encoding='utf8').read()
+n='\n'.join(re.sub(r'-{3,}','---',re.sub(r' {2,}',' ',l)) if l.startswith('|') else l for l in t.split('\n'))
+s=lambda x:re.sub(r'[ -]','',x)
+assert s(t)==s(n)
+h='## كتالوج الملفات السلطوية'
+assert n.count(h)==1
+note='> **تنظيف 28/12/2026:** كل ملف مذكور في `docs/system/orders/docs-cleanup-phase1-files.txt` حُذف من `main`، ونسخته محفوظة في الوسم `archive/docs-before-cleanup-20261228`. أي إشارة إليه في هذا الفهرس أو في وثيقة أخرى تعني نسخة الوسم.\n\n'
+open(p,'w',encoding='utf8').write(n.replace(h,note+h))
+PY
+wc -c docs/00-document-index.md
+```
+المتوقع نحو 165KB بدل 555KB. لا تشغّل Prettier على هذا الملف.
 
-### 4. الإشارات في الوثائق الحية
-أضف بعد مسار الملف المحذوف عبارة «(محفوظ في الوسم `archive/docs-before-cleanup-20261228`)» في:
-`docs/08-glossary.md`، `docs/inventory/00-summary.md`، `docs/expansion/TRACKER.md`، `docs/expansion/DECISIONS.md`، `docs/product/draft-dismissal-mini-spec-v1.md`، `docs/manage-v2/IMPACT.md`، `docs/manage-v2/TRACKER.md`، `docs/manage-v2/AUDIT-REPORT.md`.
-إن تكررت الإشارات في ملف واحد، تكفي ملاحظة واحدة في أعلاه. لا تغيّر غير ذلك.
-
-### 5. الفحوص
-- `pnpm operations-control:generate` ثم `pnpm operations-control:check` و`pnpm operations-control:test`.
-- `pnpm guards`، واختبارات الوثائق group2 إلى group6.
-- قارن أي فشل بنتيجة `main` نفسه قبل عملك.
-- لا تشغّل مجموعة الاختبارات الكاملة محلياً. الفيصل CI.
-
-### 6. التقرير والـPR
-تقرير قصير في `docs/system/reports/docs-cleanup-phase1.md`: نتيجة الوسم، وعدد المحذوف، وحجم الفهرس قبل وبعد، وأي ملف أُعيد وسببه، ونتائج الفحوص. ثم افتح PR واحداً، وتابع CI حتى يخضرّ على آخر commit.
-
-## خارج هذا الأمر
-`planning/`، و`reports/`، ووثائق المالك في `docs/expansion/handoffs/zai-micro-market-delivery-2026-11-11/inputs/`، و`docs/implementation/micro-component-execution/`، و`AGENTS.md`، و`current-state-log.md`، والصور.
+### 4. الفحوص والـPR
+```bash
+python3 scripts/operations-control/validate.py
+node scripts/check-doc-index-coverage.mjs
+node scripts/check-skill-references.mjs
+node scripts/check-image-policy.mjs
+```
+لا تشغّل مجموعة الاختبارات الكاملة. افتح PR واحداً، والفيصل CI على آخر commit.
