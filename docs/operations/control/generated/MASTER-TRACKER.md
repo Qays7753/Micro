@@ -2,7 +2,7 @@
 
 > مولّد آليًا من JSON. عدّل ملفات `items/*.json` و`workstreams/**/*.json` فقط.
 
-BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 19 · MERGED_UNVERIFIED: 3 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 86 · SUPERSEDED: 2
+BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 20 · MERGED_UNVERIFIED: 3 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 86 · SUPERSEDED: 2
 
 | ID | الحالة | التصنيف | Gate | الأولوية | المرحلة | العنوان | المالك | الطبقات | الاعتماديات |
 |---|---|---|---|---|---|---|---|---|---|
@@ -33,6 +33,7 @@ BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 19 · MERGED_UNVERIFIED: 3 · BACKLOG
 | DOC-054 | IN_REVIEW | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | phase3-general-20261227 | أمر المالك 27/12/2026 (المشروع الواحد وإعداد الحساب): قاعدة 10 وM-50 وM-18 وM-07 ود1 ود2 وM-06 وM-13 وM-16 وM-12/د3/الإعداد-مرة-واحدة ود4 ود5 على fix/phase3-general — PR واحد بلا دمج | Qays7753 (owner order 27/12/2026) / ZAI (single-project and account agent — sole implementer) | worker, client, testing, documentation, operations-control, migrations | — |
 | DOC-055 | IN_REVIEW | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | phase3-finance-20261227 | أمر المالك 27/12/2026 (المرحلة 3 — المالية): ق1 وق2 وق3 وق4 ور2 وق6 وق7 وM-21 وق5 ور5 ور3 ور4 ور6 ور7 ور8 ور9 ود6 ومق2 (18 بنداً) على fix/phase3-finance — PR واحد بلا دمج، ترحيل واحد 0050 لبند ق2 | Qays7753 (owner order 27/12/2026) / ZAI (finance agent — sole implementer) | domain, worker, client, migration, docs | — |
 | DOC-056 | IN_REVIEW | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | phase3-market-20261227 | أمر المالك 27/12/2026 (باقي السوق): البنود الـ35 على fix/phase3-market — PR واحد بلا دمج | Qays7753 (owner order 27/12/2026) / ZAI (market agent — sole implementer) | client, worker, migration, strings | — |
+| DOC-057 | IN_REVIEW | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | phase4-final-20261227 | أمر المالك 27/12/2026 (phase4-final): البنود الـ18 + تذبذب M-09 على fix/phase4-final — PR واحد بلا دمج | Qays7753 (owner order 27/12/2026) / ZAI (sole agent on the repo) | client, worker, migration, strings, docs | — |
 | OPS-010 | IN_REVIEW | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | neon-db-repair-pg18-2026-12-01 | تصليح سكربت إصلاح قاعدة Neon — استقلال المقارنة عن نسخة PostgreSQL (17/18) ودعم حالة A2 (0001+0002+0018+0019) | ZAI — sole writer under the owner's unified prompt of 2026-12-01 (Part 1: تصليح سكربت القاعدة لـ PG18 + A2), branch fix/db-repair-pg18 | scripts, tests | — |
 | DOC-045 | IN_REVIEW | GOVERNANCE | NOT_APPLICABLE | P2 | image-policy-20261223 | أمر المالك 23/12/2026: سياسة الصور — استثناء صور المرجع التطويري داخل مجلدات المواصفات من قرار 01/10/2026 (D-042): استعادة الصور الثماني المحذوفة، تقييد الحارس واختباره، وتوثيق القرار | Qays7753 (owner decision 23/12/2026) / ZAI (sole implementer) / Manus (review and sign-off) | documentation, testing, operations-control | — |
 | DOC-042 | MERGED_UNVERIFIED | HARDENING | NOT_APPLICABLE | P1 | pr386-ci-remediation-20261123 | PR #386 — إصلاح مهلة اختبار CI وعزل قراءة حالة PR بصلاحية محدودة | Qays (owner authorization) / Manus (sole CI writer and integrator) | ci, test-tooling, operations-control | — |
