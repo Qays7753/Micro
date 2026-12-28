@@ -2,7 +2,7 @@
   "id": "DOC-058",
   "title": "أمر المالك 28/12/2026 (live-trial-round1): إصلاحات التجربة الحية الدفعة الأولى (8 بنود + الجزء الثاني) على fix/live-trial-round1 — PR واحد بلا دمج",
   "type": "FEATURE",
-  "status": "IN_REVIEW",
+  "status": "MERGED_UNVERIFIED",
   "priority": "P1",
   "stage": "live-trial-round1-20261228",
   "classification": "BUILD_AFTER_EVIDENCE",
@@ -48,7 +48,7 @@
   "related_items": [
     "DOC-057"
   ],
-  "merge_sha": "",
+  "merge_sha": "633d0a60b7f945b6ec9f7c1214c0e9a29a7cabdd",
   "verified_on_main_sha": "",
   "updated_at": "2026-12-29",
   "tests_required": [
@@ -81,8 +81,14 @@
       "changed_at": "2026-12-29",
       "actor": "zai-agent",
       "reason": "البنود الثمانية منفذة كلها بترتيبها (ت3 7309dc70، ت6 5e571f0c، ت5 6e1a58ee، ت2 94975a7e، ت4 22a2c8d7، ت1 e15a7054، م1 7ba0b33e، م2 f1bd4dbc) كلٌ باختباره الفاشل قبل إصلاحه والناجح بعده؛ والجزء الثاني: لا مشكلة برقم 7+ بعد في تقرير التجربة عند 3de75cb7 فأُغلق الأمر بالثمانية حرفياً؛ التقرير docs/system/reports/live-trial-round1.md والفحوص خضراء."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "PR #485 دُمج في main في 28/12 — نقل بروتوكولي بعد الدمج (§14)."
     }
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة المالك للـPR الواحد إلى main ثم الدمج بيده — لا دمج آلي ولا ترحيل (لا يوجد أصلاً)."
+  "next_action": "تحقق المالك على main بعد دمج PR #485 ثم VERIFIED."
 }
