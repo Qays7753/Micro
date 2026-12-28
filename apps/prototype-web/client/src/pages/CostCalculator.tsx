@@ -28,7 +28,7 @@ import {
 } from "@/components/planning/PlanningGroupEditor";
 import { LegacyEstimateEditor } from "@/components/planning/LegacyEstimateEditor";
 import { SavedCalculations } from "@/components/planning/SavedCalculations";
-import { suggestPlanningPrice } from "@/application/planning";
+import type { PlanningGroupPriceSuggestion } from "@/application/estimates/planningCalculationLifecycle";
 import { formatMoneyMinor } from "@/presentation/formatters";
 import type { PlanningCalculationResult } from "@micro-domain/planning/index.js";
 import type { CostEstimate } from "@/storage/local/types";
@@ -306,7 +306,10 @@ export default function CostCalculator() {
     onSave: () => (openedLegacy && legacyGuard ? legacyGuard.save() : save(false)),
   });
 
-  /* مساعدة اقتراح السعر — اقتراح صريح بأساس معلن، لا توليد تلقائي. */
+  /* مساعدة اقتراح السعر — اقتراح صريح بأساس معلن، لا توليد تلقائي.
+   * مع1 (أمر المالك 27/12/2026 — السعر المقترح لكل منتج وحده): الاقتراح
+   * صار لكل مجموعة على حدة (أساسها (تكلفة المجموعة + حصتها من المشتركة)
+   * ÷ تكرارها — الدالة النقية في المجال) لا متوسط المنتجات كله. */
   const [aimKind, setAimKind] = useState<"amount" | "margin" | "markup">("amount");
   const [aimValue, setAimValue] = useState(0);
   /* R5: الاقتراح بنية معزولة الأرقام (نمط bdi المستخدم في كل النتائج)
@@ -316,29 +319,27 @@ export default function CostCalculator() {
     | {
         kind: "amount" | "margin" | "markup";
         basis: number;
-        unitCostMinor: number | null;
-        priceMinor: number | null;
+        groups: PlanningGroupPriceSuggestion[];
       }
     | { kind: "error"; message: string }
     | null
   >(null);
 
   function suggestPrice() {
-    if (!preview) {
+    if (!preview || !planningCalculations) {
       setSuggestion(null);
       return;
     }
-    const unitCost = preview.unitCostMinor;
     const aim =
       aimKind === "amount"
         ? ({ kind: "amount", amountMinor: aimValue } as const)
         : aimKind === "margin"
           ? ({ kind: "margin", marginPercentCenti: Math.round(aimValue * 100) } as const)
           : ({ kind: "markup", markupPercentCenti: Math.round(aimValue * 100) } as const);
-    const outcome = suggestPlanningPrice(unitCost, aim);
+    const outcome = planningCalculations.suggestGroupPrices(planningInput, preview.sharedCostsMinor, aim);
     setSuggestion(
       outcome.ok
-        ? { kind: aimKind, basis: aimValue, unitCostMinor: unitCost, priceMinor: outcome.value }
+        ? { kind: aimKind, basis: aimValue, groups: outcome.value }
         : { kind: "error", message: outcome.message },
     );
   }
@@ -837,33 +838,41 @@ export default function CostCalculator() {
               احسب السعر المقترح
             </button>
             {suggestion ? (
-              <p className="micro-save-note" role="status">
-                {suggestion.kind === "error" ? (
-                  suggestion.message
-                ) : (
-                  <>
+              suggestion.kind === "error" ? (
+                <p className="micro-save-note" role="status">
+                  {suggestion.message}
+                </p>
+              ) : suggestion.groups.length === 0 ? (
+                <p className="micro-save-note" role="status">
+                  أضف مجموعة لها اسم وتكلفة أولاً — الاقتراح لكل مجموعة على حدة.
+                </p>
+              ) : (
+                /* مع1: سطر لكل مجموعة — أساسها المعلن وسعرها المقترح. */
+                suggestion.groups.map(group => (
+                  <p className="micro-save-note" role="status" key={group.label}>
                     {suggestion.kind === "amount" ? (
                       <>
-                        تكلفة الوحدة <bdi dir="ltr">{formatMoneyMinor(suggestion.unitCostMinor) ?? "—"}</bdi>{" "}
-                        + مبلغ <bdi dir="ltr">{formatMoneyMinor(suggestion.basis) ?? "—"}</bdi> ⇒ سعر مقترح{" "}
-                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د
+                        «{group.label}»: تكلفة الوحدة{" "}
+                        <bdi dir="ltr">{formatMoneyMinor(group.unitCostMinor) ?? "—"}</bdi> + مبلغ{" "}
+                        <bdi dir="ltr">{formatMoneyMinor(suggestion.basis) ?? "—"}</bdi> ⇒ سعر مقترح{" "}
+                        <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د
                       </>
                     ) : suggestion.kind === "margin" ? (
                       <>
-                        هامش <bdi dir="ltr">{suggestion.basis}</bdi>٪ من سعر البيع ⇒ سعر مقترح{" "}
-                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د (التكلفة ÷ (1
+                        «{group.label}»: هامش <bdi dir="ltr">{suggestion.basis}</bdi>٪ من سعر البيع ⇒ سعر
+                        مقترح <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د (التكلفة ÷ (1
                         − الهامش))
                       </>
                     ) : (
                       <>
-                        زيادة <bdi dir="ltr">{suggestion.basis}</bdi>٪ على التكلفة ⇒ سعر مقترح{" "}
-                        <bdi dir="ltr">{formatMoneyMinor(suggestion.priceMinor) ?? "—"}</bdi> د (التكلفة × (1
+                        «{group.label}»: زيادة <bdi dir="ltr">{suggestion.basis}</bdi>٪ على التكلفة ⇒ سعر مقترح{" "}
+                        <bdi dir="ltr">{formatMoneyMinor(group.priceMinor) ?? "—"}</bdi> د (التكلفة × (1
                         + الزيادة))
                       </>
                     )}
-                  </>
-                )}
-              </p>
+                  </p>
+                ))
+              )
             ) : null}
             <p className="micro-home-quiet">
               هامش الربح نسبة من سعر البيع (الربح ÷ البيع)، والزيادة نسبة من التكلفة — مقامان مختلفان لا

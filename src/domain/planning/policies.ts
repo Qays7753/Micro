@@ -28,6 +28,7 @@ import type {
   PlanningCalculationResult,
   PlanningGroup,
   PlanningGroupResult,
+  PlanningGroupUnitBasis,
   PricingAim,
   SalesQuantityInput,
   SalesQuantityResult,
@@ -445,6 +446,10 @@ export function calculatePlanningProjection(
       expectedProfitMinor: expectedProfit,
       marginPercentCenti,
       unitCostMinor: snapshot.unitCostMinor,
+      /* مع1 (أمر المالك 27/12/2026): المشتركة الجاهزة للتوزيع — من لقطة
+       * النواة نفسها (الوقت والتغليف والهدر والتوصيل) بلا محرك ثانٍ. */
+      sharedCostsMinor:
+        snapshot.timeCostMinor + snapshot.packagingMinor + snapshot.deliveryMinor + snapshot.wasteMinor,
       knowledgeState: snapshot.knowledgeState,
       knowledgeGaps: snapshot.knowledgeGaps ?? [],
       excludedComponentNames,
@@ -503,6 +508,50 @@ export function suggestSellingPrice(unitCostMinor: number, aim: PricingAim): num
       return suggested;
     }
   }
+}
+
+/** مع1 (أمر المالك 27/12/2026 — السعر المقترح لكل منتج وحده): أساس تكلفة
+ * الوحدة لكل مجموعة فعالة (لها اسم وتكلفة) على حدة — كانت المساعدة تأخذ
+ * متوسط كل المنتجات (تكلفة 10 وتكلفة 1 تعطيان أساساً واحداً 5.5).
+ *
+ * التوزيع: تكلفة الوحدة = (تكلفة المجموعة + حصتها من المشتركة) ÷ تكرارها،
+ * والمشتركة (الوقت والتغليف والهدر والتوصيل — تُمرر مجمعة من لقطة النواة)
+ * توزع بنسبة تكلفة المجموعة، وإن كانت كل التكاليف صفراً فبحسب التكرار.
+ * مجموع الحصص يساوي المشتركة حرفياً — تخصيص الفرق الأرضي المتسلسل: حصة i
+ * = أرضية(س·م_تراكمي(≤i)/م) − أرضية(س·م_تراكمي(<i)/م) فالمجموع يتطابق
+ * بالتسلسل، والفرق التقريب على آخر مجموعة. القسمة على التكرار تقرب لأعلى
+ * (ceilRatio المشتركة — D-02/A-07). */
+export function perGroupUnitCostBases(
+  input: PlanningCalculationInput,
+  sharedMinor: number,
+): PlanningGroupUnitBasis[] {
+  if (!Number.isSafeInteger(sharedMinor) || sharedMinor < 0) {
+    throw new Error("أدخل التكاليف المشتركة مبلغًا غير سالب.");
+  }
+  const activeGroups = activePlanningGroups(input.groups);
+  if (activeGroups.length === 0) return [];
+  const costs = activeGroups.map(group => groupCostMinorOf(group));
+  const totalCost = costs.reduce((total, cost) => total + cost, 0);
+  /* كل التكاليف صفر ⇒ الأوزان تكرارات المجموعات (وإلا فتكاليفها). */
+  const weights = totalCost === 0 ? activeGroups.map(group => group.repeatQuantity) : costs;
+  const totalWeight = weights.reduce((total, weight) => total + weight, 0);
+  const shares = new Array<number>(activeGroups.length).fill(0);
+  if (sharedMinor > 0 && totalWeight > 0) {
+    let cumulative = 0;
+    let floorBefore = 0;
+    for (let index = 0; index < activeGroups.length - 1; index++) {
+      cumulative += weights[index] ?? 0;
+      const floorNow = Math.floor((sharedMinor * cumulative) / totalWeight);
+      shares[index] = floorNow - floorBefore;
+      floorBefore = floorNow;
+    }
+    /* آخر مجموعة تحمل فرق التقريب — المجموع يساوي المشتركة حرفياً. */
+    shares[activeGroups.length - 1] = sharedMinor - floorBefore;
+  }
+  return activeGroups.map((group, index) => ({
+    label: group.label.trim(),
+    unitCostMinor: ceilDivPositive((costs[index] ?? 0) + (shares[index] ?? 0), group.repeatQuantity),
+  }));
 }
 
 /** T02 — قيمة ساعة العمل التقديرية: المقابل ÷ (الأيام × ساعات اليوم المنتجة). */
