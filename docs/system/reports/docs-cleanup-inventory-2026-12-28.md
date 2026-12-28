@@ -90,3 +90,53 @@
 5. **`docs/implementation/micro-product-remediation-20261105/03-CONTENT-AND-SOP-AR.md`** — قاموس النصوص الحرفية COPY-01..N (معيار استبدال النصوص الحرفية في البرنامج). **وجهة النقل عند إغلاق البرنامج:** `docs/product/` أو `docs/quality/` بقرار مالك، أو يبقى ما دامت DOC-028..031 مفتوحة.
 
 ---
+
+## 3. ثالثاً: التجربة المحلية (git worktree منفصل — لم يُرفع وحُذف بعد الانتهاء)
+
+**الإعداد:** `git worktree add /home/z/my-project/micro-trial -b trial/cleanup-local` من `a9470e71`؛ ثم `pnpm install --frozen-lockfile` (3.9 ث). بعد التجربة: `git worktree remove --force` + `git branch -D trial/cleanup-local` — المستودع الرئيسي لم يُمس؛ `git status` نظيف بعدها.
+
+### 3.0 خط الأساس (قبل أي إزالة — على فرع fix/phase4-final نفسه)
+
+| الفحص | النتيجة |
+|---|---|
+| `operations-control:check` (validate.py) | أخضر (تحذيرات فقط: مطالبات >30 يوماً وgh CLI غير متاح) |
+| `operations-control:test` | أخضر — 9/9 |
+| `typecheck` | أخضر |
+| اختبارات group2-6 | أخضر — 38/38 (5 ملفات) |
+| `guards` | **يفشل مسبقاً** عند `module-boundaries` (3 خرق: R6 استيراد عميق من CostCalculator.tsx + صفان متقادمان عن useFormDraft.tsx حُذف في 3e3520c4 ولم يُحدَّث `ui-application-import-baseline.json`) — **فشل موجود قبل عملي وبلا علاقة بالوثائق**؛ الحارسان `check-lint-warning-baseline` (9>6) و`check-file-size-ratchet` (تصعيد readModel.ts 842→1294 nbLOC وpolicies.ts 561→720) كذلك يفشلان على الخط الأساس نفسه — كلها مسؤولية فرع phase4-final الجاري، ليست من أثر إزالة الوثائق |
+
+### 3.1 سيناريو أ — إزالة المرشحين السبعة كاملة (420 ملفاً)
+
+| الفحص | النتيجة | التفصيل |
+|---|---|---|
+| `validate.py` | **فشل** | 310 أخطاء `missing local reference` = 277 من حقول البنود المهيكلة + 33 من فهرس التقارير `reports/index.json`؛ الخروج 1. (المولّد `generate_tracker.py --check` بقي أخضر) |
+| `check-image-policy` | **فشل** (بعد staging الإزالات) | `image-count-drift: expected exactly 58, found 44` — لاحظ: العد يقرأ فهرس git (`git ls-files --cached --others`) فالإزالة بـrm وحدها لا تظهر حتى تُثبَّت |
+| `check-doc-index-coverage` | أخضر | حذف ملفات يقلص التغطية المطلوبة؛ ذكر problem-statement-v3.md بقي في الفهرس |
+| `typecheck` / `operations-control:test` / group2-6 | أخضر / أخضر 9/9 / أخضر 38/38 | الوثائق المحذوفة لا يقرؤها أي كود أو اختبار |
+| بقية الحراس | كالخط الأساس | module-boundaries/lint-baseline/file-size-ratchet بفشلها المسبق نفسه (مطابقة حرفية) |
+
+**أصغر إصلاح لكل فشل بلا إضعاف حارس:**
+- `validate.py` 310 أخطاء: ليس إصلاحاً سطرياً — يتطلب تحديث بيانات Operations Control (عزل المراجع المهيكلة للملفات المحذوفة في 48 بنداً + فهرس التقارير) بقرار مالك موثق، أو الإبقاء على الملفات المُشار إليها. **الإضعاف المحظور:** تجاهل فحص الوجود أو تحويل الأدلة إلى مسارات ميتة.
+- `check-image-policy`: سطر واحد (`EXPECTED_IMAGE_COUNT` من 58 إلى 44) + حذف قاعدة baseline الخاصة بمجلد handoffs-evidence (`:85-88`) — لكن سياسة الحارس نفسها تشترط قرار مالك موثقاً في نفس PR لتعديل خط الأساس (نمط image-policy-2026-12-23.md). الصرامة تبقى كاملة (عدّ حرفي fail-closed).
+
+### 3.2 سيناريو ب — إزالة `planning/` وحده (6 ملفات)
+
+كل الفحوص **خضراء**: validate.py خروج 0؛ check-image-policy **58** صحيح؛ doc-index-coverage، current-state-size، skill-references، agent-document-contract، typecheck — كلها خضراء. الإزالة نظيفة حراسياً بالكامل؛ يتبقى فقط تحديث إشارتي docs/architecture وسطر AGENTS.md:45 (صدق توثيقي).
+
+### 3.3 سيناريو ج — إزالة مجموعة «المرحلة 1» (236 ملفاً / 5.0MB: كل غير المُشار إليه مهيكلاً عبر المرشحين + planning كاملة)
+
+| الفحص | النتيجة |
+|---|---|
+| `validate.py` | **أخضر — خروج 0** (لا مرجع مهيكل واحد مُسّ) |
+| `check-image-policy` | **أخضر — 58 صورة كلها داخل خط الأساس** (لم تُمس أي صورة) |
+| `check-doc-index-coverage` / `check-current-state-size` / `check-agent-document-contract` / `check-skill-references` | كلها خضراء |
+| `typecheck` / `operations-control:test` / group2-6 | أخضر / 9/9 / 38/38 |
+| البقية (type-cycles، registry-coverage، acceptance-anchors، vendored-braces، deleted-imports...) | كلها خضراء كما في الخط الأساس |
+
+**الاستنتاج المثبت تجريبياً:** مجموعة المرحلة 1 (236 ملفاً) قابلة للإزالة **بدون أي تعديل على أي حارس أو اختبار**؛ الفشل الوحيد في السيناريو الكامل سببه المراجع المهيكلة وعدد الصور — وكلاهما يعالج بقرار مالك موثق وتحديث بيانات Control، لا بإضعاف.
+
+### 3.4 أثر مرحلي إضافي
+
+حذف صفوف الفهرس المقابلة للملفات المزالة (خاصة row 44A لـ122 ملف manage-v2/reports وصفوف handoffs/remediation) واجب صدق داخل نفس PR — لا حارس يمسكه لكن AGENTS.md يجعل الفهرس «المرجع الوحيد لتصنيف سلطة الوثائق».
+
+---
