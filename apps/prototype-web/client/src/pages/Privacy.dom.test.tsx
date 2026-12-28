@@ -2,8 +2,9 @@
 /*
  * صفحة الخصوصية (أمر المالك — البرومبت الموحّد 2026-12-01، الجزء 2): مسار
  * عام بلا بوابة وبلا شبكة — تُرسم لكل زائر كاملًا: العنوان وإيميل التواصل
- * (بأمر المالك: qays.khalid.1992@gmail.com) والأقسام الثمانية وتاريخ آخر
- * تحديث؛ ولا نداء شبكة واحدًا يصدر عنها.
+ * (بأمر المالك: qays.khalid.1992@gmail.com) والأقسام التسعة — بما فيها بند
+ * أعطال الشاشات الحرفي (ح3 — أمر pre-trial-hardening 28/12/2026) — وتاريخ
+ * آخر تحديث؛ ولا نداء شبكة واحدًا يصدر عنها.
  */
 import React from "react";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -32,13 +33,18 @@ describe("Privacy — صفحة الخصوصية مسار عام", () => {
       "بياناتك داخل التطبيق",
       "الصور",
       "الأدوات المحلية على جهازك",
+      "أعطال الشاشات",
       "ما الناعمله ببياناتك",
       "حذف بياناتك",
       "التواصل",
     ]) {
       expect(screen.getByRole("heading", { level: 2, name: section })).toBeTruthy();
     }
-    expect(screen.getByText("آخر تحديث: 1 ديسمبر 2026.")).toBeTruthy();
+    /* ح3: البند الجديد حرفياً كما في نص الأمر. */
+    expect(
+      screen.getByText("إذا تعطلت شاشة، يصلنا نوع العطل واسم الشاشة ونسخة التطبيق. لا يصلنا اسمك ولا مبالغك ولا ما كتبته."),
+    ).toBeTruthy();
+    expect(screen.getByText("آخر تحديث: 29 ديسمبر 2026.")).toBeTruthy();
     /* إيميل التواصل بأمر المالك — رابط بريد باتجاه LTR. */
     const mail = screen.getByRole("link", { name: "qays.khalid.1992@gmail.com" });
     expect(mail.getAttribute("href")).toBe("mailto:qays.khalid.1992@gmail.com");

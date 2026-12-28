@@ -29,6 +29,9 @@ import { requireSession } from "@/app/RequireNetworkSession";
 const AdminAwaitingPage = lazy(() => import("@/pages/admin/AdminAwaitingPage"));
 const AdminSettingsPage = lazy(() => import("@/pages/admin/AdminSettingsPage"));
 const AdminAuditPage = lazy(() => import("@/pages/admin/AdminAuditPage"));
+/* ح3 (أمر pre-trial-hardening — 28/12/2026): صفحة «الأعطال» /admin/errors —
+ * قارئ إداري بلا أي فعل (بوابة الجلسة الإدارية داخلها كنمط «بانتظارك»). */
+const AdminErrorsPage = lazy(() => import("@/pages/admin/AdminErrorsPage"));
 /* الخطوة 5 (أ.6): صفحة الشخص وعرض الحجز للقراءة. */
 const AdminPersonPage = lazy(() => import("@/pages/admin/AdminPersonPage"));
 const AdminBookingViewPage = lazy(() => import("@/pages/admin/AdminBookingViewPage"));
@@ -93,6 +96,7 @@ export function AdminRouter() {
           <Route path="/admin" component={AdminAwaitingPage} />
           <Route path="/admin/settings" component={AdminSettingsPage} />
           <Route path="/admin/audit" component={AdminAuditPage} />
+          <Route path="/admin/errors" component={AdminErrorsPage} />
           {/* الخطوة 5 (أ.6): صفحة الشخص — من البحث وكل رابط اسم شخص. */}
           <Route path="/admin/people/:identityId">
             <SessionedAdminPersonPage />
