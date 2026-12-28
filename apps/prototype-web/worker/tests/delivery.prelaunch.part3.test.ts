@@ -290,6 +290,11 @@ describe("أمر ما قبل الإطلاق 3.3 — SYS-71: سباقات انت�
       { priceMinor: "8000", pickupAt: now + 2 * DAY },
       now,
     );
+    /* تثبيت السباق (أمر live-trial-round1 29/12): معالج فوري يعلّم
+     * الرفض متوقعًا — الوعد الخاسر قد يُرفض قبل أن يلحق به
+     * expectConflict في عدّاد الأحداث فيسجَّل رفضًا طائراً يفشل
+     * المجموعة (لا يُخفف توكيد الرفض نفسه — يبقى كما هو). */
+    loser.catch(() => undefined);
     await tick(60);
     await ownerCancelBeforeReply(db, projectId, bookingId, now);
     await expectConflict(loser);
@@ -339,6 +344,11 @@ describe("أمر ما قبل الإطلاق 3.3 — SYS-71: سباقات انت�
       "ازدحام شديد على الطريق",
       now,
     );
+    /* تثبيت السباق (أمر live-trial-round1 29/12): معالج فوري يعلّم
+     * الرفض متوقعًا — الوعد الخاسر قد يُرفض قبل أن يلحق به
+     * expectConflict في عدّاد الأحداث فيسجَّل رفضًا طائراً يفشل
+     * المجموعة (لا يُخفف توكيد الرفض نفسه — يبقى كما هو). */
+    loser.catch(() => undefined);
     await tick(60);
     const winner = await driverApprove(
       db,
@@ -377,6 +387,11 @@ describe("أمر ما قبل الإطلاق 3.3 — SYS-71: سباقات انت�
     const bookingId = await seedBooking("awaiting_price_approval");
     const now = Date.now();
     const loser = ownerRejectPrice(delayedWriteDb(db, TRANSITION_PREFIXES), projectId, bookingId, now);
+    /* تثبيت السباق (أمر live-trial-round1 29/12): معالج فوري يعلّم
+     * الرفض متوقعًا — الوعد الخاسر قد يُرفض قبل أن يلحق به
+     * expectConflict في عدّاد الأحداث فيسجَّل رفضًا طائراً يفشل
+     * المجموعة (لا يُخفف توكيد الرفض نفسه — يبقى كما هو). */
+    loser.catch(() => undefined);
     await tick(60);
     await ownerApprovePrice(db, projectId, bookingId, now);
     await expectConflict(loser);
@@ -419,6 +434,11 @@ describe("أمر ما قبل الإطلاق 3.3 — SYS-71: سباقات انت�
       "schedule_changed",
       now,
     );
+    /* تثبيت السباق (أمر live-trial-round1 29/12): معالج فوري يعلّم
+     * الرفض متوقعًا — الوعد الخاسر قد يُرفض قبل أن يلحق به
+     * expectConflict في عدّاد الأحداث فيسجَّل رفضًا طائراً يفشل
+     * المجموعة (لا يُخفف توكيد الرفض نفسه — يبقى كما هو). */
+    loser.catch(() => undefined);
     await tick(60);
     await ownerCancelAfterConfirm(db, projectId, bookingId, "schedule_changed", now);
     await expectConflict(loser);
@@ -460,6 +480,11 @@ describe("أمر ما قبل الإطلاق 3.3 — SYS-72: ردّا الاقت�
       "reject",
       now,
     );
+    /* تثبيت السباق (أمر live-trial-round1 29/12): معالج فوري يعلّم
+     * الرفض متوقعًا — الوعد الخاسر قد يُرفض قبل أن يلحق به
+     * expectConflict في عدّاد الأحداث فيسجَّل رفضًا طائراً يفشل
+     * المجموعة (لا يُخفف توكيد الرفض نفسه — يبقى كما هو). */
+    loser.catch(() => undefined);
     await tick(50);
     const winner = await answerProposal(db, ownerId, bookingId, "accept", now);
     expect(winner.kind).toBe("price");

@@ -15,6 +15,7 @@ import { useId } from "react";
 import clsx from "clsx";
 import { Field } from "@/components/primitives";
 import { t } from "@/application/manage/strings";
+import { normalizeAsciiNumericInput } from "@/application/input";
 
 export interface AmountFieldProps {
   /** تسمية الحقل — نص كتالوج جاهز من الأب. */
@@ -72,7 +73,10 @@ export function AmountField({
           disabled={disabled}
           autoFocus={autoFocus}
           aria-describedby={disabled ? suffixId : undefined}
-          onChange={event => onTextChange(event.target.value)}
+          /* ت5 (أمر المالك 28/12/2026 — live-trial-round1): الأرقام
+           * العربية-الهندية والفواصل العربية تُطبَّع فوراً — الحقل يظهر
+           * الإنجليزية ويُرسلها، والنمط (R-20) كما هو. */
+          onChange={event => onTextChange(normalizeAsciiNumericInput(event.target.value))}
           className="micro-manage-amount__input"
         />
         {hideCurrency ? null : (

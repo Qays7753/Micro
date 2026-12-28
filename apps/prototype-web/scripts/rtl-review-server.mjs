@@ -19,6 +19,8 @@ import { rmSync, mkdirSync, readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { bridgeHeadersOf } from "./rtl-review-bridge-headers.mjs";
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(here, "..");
 const DIST = path.join(appDir, "dist", "public");
@@ -33,12 +35,14 @@ function resolveBin(name) {
 
 function run(bin, args) {
   const result = spawnSync(bin, args, { encoding: "utf8" });
-  if (result.status !== 0) throw new Error(`${path.basename(bin)} failed: ${(result.stderr || "").slice(-500)}`);
+  if (result.status !== 0)
+    throw new Error(`${path.basename(bin)} failed: ${(result.stderr || "").slice(-500)}`);
   return result;
 }
 
 async function main() {
-  if (!existsSync(path.join(DIST, "_worker.js"))) throw new Error("dist/public/_worker.js missing — run the build first");
+  if (!existsSync(path.join(DIST, "_worker.js")))
+    throw new Error("dist/public/_worker.js missing — run the build first");
   const postgres = (await import("postgres")).default;
   const externalAdmin = process.env.MICRO_TEST_PG_CONNECTION ?? null;
   let admin;
@@ -52,14 +56,29 @@ async function main() {
     // 1. Embedded PostgreSQL (isolated database micro_rtl_review).
     rmSync(DATA_DIR, { recursive: true, force: true });
     mkdirSync(DATA_DIR, { recursive: true });
-    run(resolveBin("initdb"), ["-D", path.join(DATA_DIR, "data"), "-U", "postgres", "--no-locale", "-E", "UTF8"]);
+    run(resolveBin("initdb"), [
+      "-D",
+      path.join(DATA_DIR, "data"),
+      "-U",
+      "postgres",
+      "--no-locale",
+      "-E",
+      "UTF8",
+    ]);
     run(resolveBin("pg_ctl"), [
-      "-D", path.join(DATA_DIR, "data"), "-o", `-p ${PG_PORT}`, "-l", path.join(DATA_DIR, "server.log"), "start",
+      "-D",
+      path.join(DATA_DIR, "data"),
+      "-o",
+      `-p ${PG_PORT}`,
+      "-l",
+      path.join(DATA_DIR, "server.log"),
+      "start",
     ]);
     admin = postgres(`postgres://postgres@127.0.0.1:${PG_PORT}/postgres`, { max: 1 });
   }
   const pgPort = externalAdmin !== null ? null : PG_PORT;
-  const reviewDbAdmin = externalAdmin !== null ? externalAdmin : `postgres://postgres@127.0.0.1:${pgPort}/postgres`;
+  const reviewDbAdmin =
+    externalAdmin !== null ? externalAdmin : `postgres://postgres@127.0.0.1:${pgPort}/postgres`;
   const exists = await admin`select 1 as ok from pg_database where datname = 'micro_rtl_review'`;
   if (exists.length === 0) await admin`create database micro_rtl_review`;
   else if (externalAdmin !== null) {
@@ -71,10 +90,14 @@ async function main() {
   const db = postgres(`${reviewDbAdmin.replace(/\/[^/]*$/, "")}/micro_rtl_review`, { max: 1 });
   const migrationsDir = path.join(appDir, "worker", "db", "migrations-pg");
   const { readdirSync } = await import("node:fs");
-  for (const file of readdirSync(migrationsDir).filter(f => f.endsWith(".sql")).sort()) {
+  for (const file of readdirSync(migrationsDir)
+    .filter(f => f.endsWith(".sql"))
+    .sort()) {
     await db.unsafe(readFileSync(path.join(migrationsDir, file), "utf8"));
   }
-  console.log(`[rtl-review] PostgreSQL ready${externalAdmin !== null ? " (external)" : ` on :${PG_PORT}`} (migrations applied)`);
+  console.log(
+    `[rtl-review] PostgreSQL ready${externalAdmin !== null ? " (external)" : ` on :${PG_PORT}`} (migrations applied)`,
+  );
   await admin.end();
 
   // 2. Miniflare with the REAL worker + static assets + PG binding.
@@ -102,8 +125,20 @@ async function main() {
         }
         if (existsSync(filePath) && !filePath.endsWith(path.sep)) {
           const ext = path.extname(filePath);
-          const types = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".ico": "image/x-icon" };
-          return new Response(readFileSync(filePath), { headers: { "content-type": types[ext] ?? "application/octet-stream" } });
+          const types = {
+            ".js": "text/javascript",
+            ".css": "text/css",
+            ".html": "text/html",
+            ".json": "application/json",
+            ".webmanifest": "application/manifest+json",
+            ".svg": "image/svg+xml",
+            ".png": "image/png",
+            ".woff2": "font/woff2",
+            ".ico": "image/x-icon",
+          };
+          return new Response(readFileSync(filePath), {
+            headers: { "content-type": types[ext] ?? "application/octet-stream" },
+          });
         }
         return new Response("not-found", { status: 404 });
       },
@@ -116,15 +151,21 @@ async function main() {
       /* سوق-81 (أمر phase4-final): الجسم يُقرأ كاملاً في Buffer ثم يُمرَّر —
        * تمرير req نفسه كجسم بلا duplex يفشل كل POST من الجسر. */
       const hasBody = !["GET", "HEAD"].includes(req.method ?? "GET");
-      const bodyBuffer = hasBody ? await new Promise((resolve, reject) => {
-        const chunks = [];
-        req.on("data", chunk => chunks.push(chunk));
-        req.on("end", () => resolve(Buffer.concat(chunks)));
-        req.on("error", reject);
-      }) : undefined;
+      const bodyBuffer = hasBody
+        ? await new Promise((resolve, reject) => {
+            const chunks = [];
+            req.on("data", chunk => chunks.push(chunk));
+            req.on("end", () => resolve(Buffer.concat(chunks)));
+            req.on("error", reject);
+          })
+        : undefined;
+      /* ت1 (أمر المالك 28/12/2026 — live-trial-round1): رأس أصل الجسر المحلي
+       * يُعاد كتابته إلى اسم الخدمة الداخلي rtl.local قبل التمرير — متصفح
+       * حقيقي على 127.0.0.1:8787 كان يفشل كل POST بـ403 origin_mismatch؛
+       * وأي أصل آخر يمر كما هو ليبقى مرفوضاً (المساعدة المختبرة نفسها). */
       const mfRes = await mf.dispatchFetch(`http://rtl.local${req.url ?? "/"}`, {
         method: req.method,
-        headers: req.headers,
+        headers: bridgeHeadersOf(req.headers, PORT),
         ...(bodyBuffer === undefined ? {} : { body: bodyBuffer }),
         redirect: "manual",
       });

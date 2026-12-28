@@ -425,7 +425,10 @@ describe("مع3 — «الأعلى مبيعاً» و«الأعلى ربحاً» 
       expect(await accountTotal(sql, ctx.projectId, "REV")).toBe(90_000);
       expect(f.netProfit.fils).toBe(90_000);
       expect(f.salesList.find(s => s.id === saleId)?.netSaleRevenueFils).toBe(90_000);
-      expect(f.salesList.find(s => s.id === saleId)?.expectedProfitFils).toBe(60_000);
+      /* ت3 (أمر المالك 28/12/2026 — live-trial-round1): الربح المتوقع
+       * للمسلَّم صار من صافي الإيراد (90) لا finalPrice الخام (100) — عدّل
+       * التوكيد من 60 لأنه كان يثبّت السلوك الخاطئ الذي جاء ت3 لإصلاحه. */
+      expect(f.salesList.find(s => s.id === saleId)?.expectedProfitFils).toBe(50_000);
       await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
     });
   });

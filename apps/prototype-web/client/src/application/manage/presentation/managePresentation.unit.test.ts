@@ -27,13 +27,30 @@ describe("M5.1 — parseJodInputToFils (R-1a/R-20)", () => {
     expect(parseJodInputToFils("1,250.000")).toBe(1250000);
     expect(parseJodInputToFils("0")).toBe(0);
   });
-  it("يرفض كل ما عداه بnull (فشل مغلق بلا رمي): أكثر من ٣ منازل، إشارة، فراغ، هندي، فارغ", () => {
+  it("يرفض كل ما عداه بnull (فشل مغلق بلا رمي): أكثر من ٣ منازل، إشارة، فراغ، فارغ", () => {
     expect(parseJodInputToFils("12.1234")).toBeNull();
     expect(parseJodInputToFils("-5")).toBeNull();
     expect(parseJodInputToFils("12 ")).toBeNull();
-    expect(parseJodInputToFils("١٢")).toBeNull();
+    /* ت5 (أمر المالك 28/12/2026 — live-trial-round1): «١٢» كانت ترفض
+     * بnull — توكيد عدّل لأنه كان يثبّت السلوك الخاطئ الذي جاء ت5
+     * لإصلاحه (الأرقام الهندية تُطبَّع إلى 12 لا «أكبر من صفر» مضللة). */
+    expect(parseJodInputToFils("١٢")).toBe(12000);
     expect(parseJodInputToFils("")).toBeNull();
     expect(parseJodInputToFils("1,25.000")).toBeNull();
+  });
+
+  it("ت5 (أمر المالك 28/12/2026 — live-trial-round1): «١٥» و«۱۵» تُحلَّلان 15 و«١٢٫٥» 12.5 — الخط الثاني في المحلل", () => {
+    expect(parseJodInputToFils("١٥")).toBe(15000);
+    expect(parseJodInputToFils("۱۵")).toBe(15000);
+    expect(parseJodInputToFils("١٢٫٥")).toBe(12500);
+    expect(parseJodInputToFils("١٬٢٥٠٫٠٠٠")).toBe(1250000);
+  });
+
+  it("ت5: النص غير الرقمي ما زال مرفوضاً بعد التطبيع", () => {
+    expect(parseJodInputToFils("١٢ ")).toBeNull();
+    expect(parseJodInputToFils("١٢.١٢٣٤")).toBeNull();
+    expect(parseJodInputToFils("عبد")).toBeNull();
+    expect(parseJodInputToFils("١٢.٣٥.٠")).toBeNull();
   });
 });
 

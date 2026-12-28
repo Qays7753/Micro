@@ -120,7 +120,7 @@ function baseFigures(overrides: Partial<ManageFiguresResponse> = {}): ManageFigu
 }
 
 function collectContext(): CollectContextResponse {
-  return { names: [], locked: null, remainingAfterFils: null, remainingAfterText: null };
+  return { names: [], unnamedLines: [], locked: null, remainingAfterFils: null, remainingAfterText: null };
 }
 
 beforeEach(() => {

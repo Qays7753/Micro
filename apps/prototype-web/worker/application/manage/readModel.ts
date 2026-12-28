@@ -807,7 +807,12 @@ function salesListRows(
       quantityMilli: Number(l.quantity_milli),
     }));
     const expected = expectedProfitFils(
-      finalPrice,
+      /* ت3 (أمر المالك 28/12/2026 — live-trial-round1): الطلب المسلَّم
+       * يُحسب ربحه من صافي إيراده الفعّال (REV بعد المرتجع والشطب) لا من
+       * finalPrice الخام، والتكلفة كاملة — الصافي صفر أو أقل يخفي السطر
+       * (null، قاعدة «الأعلى ربحاً» نفسها في topProductEntries/مع3)؛
+       * غير المسلَّم يبقى من finalPrice كما كان. */
+      delivered === null ? finalPrice : netSaleRevenue > 0 ? netSaleRevenue : null,
       lines,
       saleDeliveryCostFils(s, sale.id),
       mulFilsByQuantityMilli,

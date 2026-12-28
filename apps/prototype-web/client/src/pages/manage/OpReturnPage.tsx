@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
@@ -67,6 +69,11 @@ export default function OpReturnPage() {
   const [askBeforeDelivery, setAskBeforeDelivery] = useState(false);
   const [beforeDeliveryOn, setBeforeDeliveryOn] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `return-${Math.random()}`);
+  const [formResetToken, setFormResetToken] = useState(0);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(useFormDirty([amountText, refund, box, dateText, formResetToken], formResetToken));
 
   const load = useCallback(async () => {
     try {
@@ -117,6 +124,7 @@ export default function OpReturnPage() {
         }
       }
       setPhase("ready");
+      setFormResetToken(token => token + 1);
     } catch (error) {
       if (isNetworkFailure(error)) {
         setFatalError(t("E-OFFLINE"));

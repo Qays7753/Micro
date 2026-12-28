@@ -11,6 +11,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { ChoiceGroup, DateLine, SourcePicker, resolveSource } from "@/components/manage/opFormParts";
@@ -87,6 +89,28 @@ export default function OpExpensePage() {
   /* #30 (المرحلة 2-ج): رفض التعديل المكسور للتوازن — P-80 بقائمة الحركات. */
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `expense-${Math.random()}`);
+  const [formResetToken, setFormResetToken] = useState(0);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(
+    useFormDirty(
+      [
+        amountText,
+        category,
+        deliveryText,
+        payment,
+        paidText,
+        personal,
+        source,
+        supplier,
+        dateText,
+        note,
+        formResetToken,
+      ],
+      formResetToken,
+    ),
+  );
 
   const load = useCallback(async () => {
     try {
@@ -156,6 +180,7 @@ export default function OpExpensePage() {
         }
       }
       setPhase("ready");
+      setFormResetToken(token => token + 1);
     } catch (error) {
       if (isNetworkFailure(error)) {
         setFatalError(t("E-OFFLINE"));

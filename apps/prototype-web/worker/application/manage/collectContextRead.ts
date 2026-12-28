@@ -41,6 +41,16 @@ export interface CollectContextResponse {
   }>;
   /** The locked line (P-63 opened on a specific line), if any. */
   locked: CollectContextLocked | null;
+  /** ت2 (أمر المالك 28/12/2026 — live-trial-round1): السطور المفتوحة بلا
+   *  اسم في الاتجاه نفسه — سطر لكل دين منفصل بلا جمع ولا مطابقة نص
+   *  («بدون اسم» لا يُطابق في SQL): وصفها عنوان طلبها أو تاريخها إن لم
+   *  يكن لها طلب، والمتحقق عليها يقفل النموذج على lineId. */
+  unnamedLines: Array<{
+    lineId: string;
+    description: string;
+    remainingFils: number;
+    remainingText: string;
+  }>;
   /** M5.9 (P-71 «بقي {amount}»): المتبقي بعد التحصيل المرشَّح على الخط
    *  المقفول — طرح خادمي؛ null بلا خط أو عند ≤ 0. */
   remainingAfterFils: number | null;
@@ -93,9 +103,23 @@ export async function readCollectContext(
    * يُحسب — سؤال P-71 «لن يُحصّل» لا يظهر أبدًا لأن الشرط دائمًا undefined؛
    * العدّ هنا (خطوط الاسم المفتوحة في الاتجاه) هو التعريف نفسه §5 OP-COLLECT. */
   const lineCounts = new Map<string, number>();
+  /* ت2: السطور المفتوحة بلا اسم — كل دين سطر منفصل (لا جمع بين أشخاص
+   * بلا اسم في رقم واحد)؛ الوصف عنوان الطلب أو تاريخه بلا طلب. */
+  const unnamed: Array<{ lineId: string; description: string; remainingFils: number }> = [];
   for (const line of figures.balanceLines) {
     if (line.direction !== direction || line.outstandingFils <= 0) continue;
-    if (line.counterpartyName === null || line.counterpartyName.trim().length === 0) continue;
+    if (line.counterpartyName === null || line.counterpartyName.trim().length === 0) {
+      const saleTitle =
+        line.saleId === null
+          ? null
+          : (figures.salesList.find(sale => sale.id === line.saleId)?.titleText ?? null);
+      unnamed.push({
+        lineId: line.id,
+        description: saleTitle ?? line.originOn,
+        remainingFils: line.outstandingFils,
+      });
+      continue;
+    }
     totals.set(line.counterpartyName, (totals.get(line.counterpartyName) ?? 0) + line.outstandingFils);
     lineCounts.set(line.counterpartyName, (lineCounts.get(line.counterpartyName) ?? 0) + 1);
   }
@@ -139,9 +163,18 @@ export async function readCollectContext(
   } else if (locked !== null && body.collectFils === undefined) {
     remainingAfterFils = locked.remainingFils > 0 ? locked.remainingFils : null;
   }
+  const unnamedLines = [...unnamed]
+    .sort((a, b) => b.remainingFils - a.remainingFils || a.lineId.localeCompare(b.lineId))
+    .map(row => ({
+      lineId: row.lineId,
+      description: row.description,
+      remainingFils: row.remainingFils,
+      remainingText: `${jodTextFromFils(row.remainingFils)} د`,
+    }));
   return {
     names,
     locked,
+    unnamedLines,
     remainingAfterFils,
     remainingAfterText: remainingAfterFils === null ? null : `${jodTextFromFils(remainingAfterFils)} د`,
   };

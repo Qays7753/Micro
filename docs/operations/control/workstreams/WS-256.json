@@ -1,0 +1,57 @@
+{
+  "id": "WS-256",
+  "title": "أمر المالك 28/12/2026 — إصلاحات التجربة الحية الدفعة الأولى (ت3/ت6/ت5/ت2/ت4/ت1/م1/م2 + الجزء الثاني) على fix/live-trial-round1",
+  "status": "IN_REVIEW",
+  "items": [
+    "DOC-058"
+  ],
+  "branch": "fix/live-trial-round1",
+  "base_sha": "08d2afaecf60758c0641efbac6ec3ca6ec578e14",
+  "areas": [
+    "apps/prototype-web/worker/application/manage/readModel.ts",
+    "apps/prototype-web/worker/application/manage/collectContextRead.ts",
+    "src/domain/planning/policies.ts",
+    "apps/prototype-web/client/src/pages/CostCalculator.tsx",
+    "apps/prototype-web/client/src/components/manage/AmountField.tsx",
+    "apps/prototype-web/client/src/application/manage/presentation/moneyInput.ts",
+    "apps/prototype-web/client/src/pages/manage/",
+    "apps/prototype-web/scripts/rtl-review-server.mjs",
+    "docs/system/reports/live-trial-round1.md"
+  ],
+  "contracts": [
+    "docs/contracts/05-financial-p0-policies.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "agent": "ZAI — live-trial round 1 agent (sole implementer under the owner's explicit order 28/12/2026)",
+  "pr": null,
+  "started_at": "2026-12-29",
+  "updated_at": "2026-12-29",
+  "next_action": "مراجعة المالك للـPR الواحد ثم الدمج بيده.",
+  "notes": [
+    "Claim يبدأ من 08d2afae (رأس الفرع الحامل للأمر مع آخر main مدموج).",
+    "المصدر للقراءة فقط: تقرير التجربة الحية على فرع docs/live-trial — لا يُلمس.",
+    "بلا أي ترحيل ولا حذف ملفات ولا git add -A ولا force-push ولا لمس فرع آخر.",
+    "تداخل المساحات مع WS-255 (المرحلة 3 المالية) مصرَّح به بأمر المالك: الأمر نفسه يحدد الملفات والمسارات لكل بند (استثناء AGENTS.md §14 «إلا إن حدد الأمر تقسيم الملفات»)، وWS-255 دُمج PRها #481 وصُحّحت حالتها إلى REVIEW_REQUIRED بانتظار تحقق المالك على main."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-28",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 28/12/2026: أول رقم WS غير مستعمل بعد WS-255 لتنفيذ إصلاحات التجربة الحية الدفعة الأولى على fix/live-trial-round1."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "بدء البنود الثمانية بالترتيب المكتوب."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "البنود الثمانية والجزء الثاني (لا جديد برقم 7+) مكتملة والتقرير والفحوص خضراء على الفرع."
+    }
+  ],
+  "migration_baseline": false
+}

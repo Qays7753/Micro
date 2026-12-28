@@ -12,6 +12,8 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
+import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { NameField } from "@/components/manage/NameField";
@@ -72,6 +74,11 @@ export default function AddPriorPage() {
   const [saving, setSaving] = useState(false);
   /* R-25/T55: مفتاح الطلب لكل محاولة حفظ — إعادة المحاولة لا تكرر. */
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `prior-${Math.random()}`);
+  const [formResetToken, setFormResetToken] = useState(0);
+  /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
+   * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
+   * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
+  useBeforeUnloadGuard(useFormDirty([direction, name, amountText, dateText], formResetToken));
 
   const title = direction === "to_me" ? t("a.add_prior") : t("a.add_prior_payable");
 
@@ -119,6 +126,7 @@ export default function AddPriorPage() {
           }
           setDateText(details.effectiveOn);
         }
+        setFormResetToken(token => token + 1);
       })
       .catch(() => undefined);
     return () => {

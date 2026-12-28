@@ -18,6 +18,7 @@
  */
 
 import { floorRatio } from "@micro-domain/shared/index.js";
+import { normalizeAsciiNumericInput } from "@/application/input";
 import { t } from "../strings/index.js";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 
@@ -31,8 +32,13 @@ const JOD_INPUT_PATTERN = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,3})?$/;
 /** تحليل نص إدخال المال إلى فلس صحيح — null على أي نص غير قانوني (فشل
  *  مغلق بلا تخمين): «12.350» و«12.35» و«12» و«1,250.000» مقبولة. */
 export function parseJodInputToFils(text: string): number | null {
-  if (typeof text !== "string" || text.length === 0 || !JOD_INPUT_PATTERN.test(text)) return null;
-  const [wholePart, fractionPart = ""] = text.split(".");
+  /* ت5 (أمر المالك 28/12/2026 — live-trial-round1): الخط الثاني — الأرقام
+   * العربية-الهندية والفواصل العربية تُطبَّع قبل الفحص (الحقول تطبّع عند
+   * الكتابة أولاً؛ هذا يحمي كل مستدعٍ للمحلل مباشرة). النمط نفسه بعدها. */
+  const normalized = typeof text === "string" ? normalizeAsciiNumericInput(text) : text;
+  if (typeof normalized !== "string" || normalized.length === 0 || !JOD_INPUT_PATTERN.test(normalized))
+    return null;
+  const [wholePart, fractionPart = ""] = normalized.split(".");
   const wholeDigits = (wholePart ?? "").replace(/,/g, "");
   const fractionDigits = `${fractionPart}000`.slice(0, 3);
   const fils = BigInt(wholeDigits) * BigInt(MANAGE_FILS_PER_JOD) + BigInt(fractionDigits);

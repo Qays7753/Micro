@@ -874,7 +874,9 @@ export default function CostCalculator() {
                  * مع2: السطر يذكر العمولة — النسبية في الصيغة نفسها، والثابتة
                  * ضمن تكلفة الوحدة (حصتها من المشتركة). */
                 suggestion.groups.map(group => (
-                  <p className="micro-save-note" role="status" key={group.label}>
+                  /* م2 (أمر المالك 28/12/2026 — live-trial-round1): المفتاح
+                   * معرّف المجموعة لا اسمها — مجموعتان بالاسم نفسه سطران. */
+                  <p className="micro-save-note" role="status" key={group.groupId}>
                     {suggestion.kind === "amount" ? (
                       <>
                         «{group.label}»: تكلفة الوحدة{" "}
@@ -990,10 +992,19 @@ export default function CostCalculator() {
                 ) : (
                   "—"
                 )}{" "}
-                · تكلفة التسعير: <MoneyValue minor={preview.pricingCostMinor} /> · تكلفة الوحدة:{" "}
-                <MoneyValue minor={preview.unitCostMinor} /> · حالة المعرفة:{" "}
+                · تكلفة التسعير:{" "}
+                {preview.pricingCostMinor !== null ? <MoneyValue minor={preview.pricingCostMinor} /> : "—"} ·
+                تكلفة الوحدة: <MoneyValue minor={preview.unitCostMinor} /> · حالة المعرفة:{" "}
                 {knowledgeLabel[preview.knowledgeState] ?? preview.knowledgeState}
               </p>
+              {/* ت6 (أمر المالك 28/12/2026 — live-trial-round1): العمولة أو
+               * الخصم غير المحسوبَين يُعلنان صراحة — لا يُعرض الناقص صفراً. */}
+              {preview.commissionMinor === null ? (
+                <p className="micro-cost-disclaimer">تُحسب العمولة بعد إدخال الأسعار.</p>
+              ) : null}
+              {preview.discountMinor === null ? (
+                <p className="micro-cost-disclaimer">يُحسب الخصم بعد إدخال الأسعار.</p>
+              ) : null}
               {preview.excludedComponentNames.length > 0 ? (
                 <p className="micro-cost-disclaimer">
                   مستثنى من الحساب (مسماة بلا سعر — «غير محدد بعد» لا صفر):{" "}

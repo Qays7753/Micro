@@ -168,6 +168,9 @@ describe("أمر ما قبل الإطلاق 4.2 — حجز أثناء الحذف
       draftPayload(now),
       now,
     );
+    /* تثبيت السباق (أمر live-trial-round1 29/12): معالج فوري يعلّم
+     * الرفض متوقعًا قبل التحاق expect به — نمط part3 نفسه. */
+    attempt.catch(() => undefined);
     /* الإدراج مؤجَّل — ضع شاهد القبر قبل وصوله. */
     await new Promise(resolve => setTimeout(resolve, INSERT_DELAY_MS / 2));
     await tombstoneProject(db, projectId);
@@ -193,6 +196,9 @@ describe("أمر ما قبل الإطلاق 4.2 — حجز أثناء الحذف
       draftPayload(now),
       now,
     );
+    /* تثبيت السباق (أمر live-trial-round1 29/12): معالج فوري يعلّم
+     * الرفض متوقعًا قبل التحاق expect به — نمط part3 نفسه. */
+    attempt.catch(() => undefined);
     await new Promise(resolve => setTimeout(resolve, INSERT_DELAY_MS / 2));
     /* علامة الحذف على الهوية فقط (المشروع ما زال حيًّا) — محاكاة لحظة
      * خطوة (1) من حذف الحساب بين الفحص والإدراج. */
