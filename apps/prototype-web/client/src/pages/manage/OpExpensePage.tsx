@@ -42,6 +42,10 @@ const CATEGORIES: ReadonlyArray<ManageStringKey> = [
   "utilities",
   "gas",
   "rent",
+  /* نق11 (أمر المالك 28/12/2026 — manage-batch-a): النوعان الجديدان
+   * بترتيب العرض المعتمد. */
+  "wages",
+  "subscriptions",
   "transport",
   "ads",
   "tools",

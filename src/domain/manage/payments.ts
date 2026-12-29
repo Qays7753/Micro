@@ -39,6 +39,10 @@ const PAYMENT_CATEGORIES: readonly PaymentCategory[] = [
   "utilities",
   "gas",
   "rent",
+  /* نق11 (أمر المالك 28/12/2026 — manage-batch-a): نوعا الموعد الجديدان —
+   * sale_delivery تبقى ممنوعة هنا كما في القيد 0055. */
+  "wages",
+  "subscriptions",
   "transport",
   "ads",
   "tools",

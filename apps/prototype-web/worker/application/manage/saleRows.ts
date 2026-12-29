@@ -15,6 +15,11 @@ import { computeManageFigures, moneyFigure } from "./readModel.js";
 /** صف C-09: حقول العرض + أرقام §8.2 الخام من موديول القراءة. */
 export interface SaleRow {
   id: string;
+  /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير. */
+  orderNo: number | null;
+  /** نق1 (أمر المالك 28/12/2026 — manage-batch-a): الوقت والمدة بالدقائق. */
+  plannedTimeMinutes: number | null;
+  plannedDurationMinutes: number | null;
   status: string;
   customerName: string | null;
   /** ق2 (27/12/2026): العنوان الحر كما خُزن والجاهز للعرض (الحقل الوحيد
@@ -70,6 +75,9 @@ export async function readSaleRows(sql: postgres.Sql, projectId: string, today: 
 
   return figures.salesList.map(sale => ({
     id: sale.id,
+    orderNo: sale.orderNo,
+    plannedTimeMinutes: sale.plannedTimeMinutes,
+    plannedDurationMinutes: sale.plannedDurationMinutes,
     status: sale.status,
     customerName: sale.customerName,
     title: sale.title,

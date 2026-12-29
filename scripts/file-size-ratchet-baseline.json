@@ -1201,6 +1201,10 @@
     "apps/prototype-web/worker/domain/marketAdminCategories.ts": {
       "nbLoc": 413,
       "band": "WATCH"
+    },
+    "src/domain/manage/operations/saleCreate.ts": {
+      "nbLoc": 439,
+      "band": "WATCH"
     }
   }
 }

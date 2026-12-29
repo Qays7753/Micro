@@ -103,8 +103,12 @@ function stripIds(value: unknown): unknown {
     const out: Record<string, unknown> = {};
     for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
       /* M5.8: saleId في صفوف الخطوط (قفل تحصيل P-63) — يُعاد توليده
-       * بالاستيراد فيُجرَّد مثل بقية المعرّفات. */
-      if (key === "id" || key === "lineId" || key === "productId" || key === "saleId") continue;
+       * بالاستيراد فيُجرَّد مثل بقية المعرّفات.
+       * نق12 (أمر المالك 28/12/2026 — manage-batch-a): ملف قديم بلا أرقام
+       * يُرقّم طلبه بالقاعدة نفسها عند الاستيراد بأمر صريح — فرقم الطلب
+       * يختلف عمداً بين المصدر والمستورد ولا يدخل مقارنة التطابق. */
+      if (key === "id" || key === "lineId" || key === "productId" || key === "saleId" || key === "orderNo")
+        continue;
       out[key] = stripIds(v);
     }
     return out;
