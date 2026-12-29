@@ -537,20 +537,48 @@ describe("الموجة 3 — البلاغ (M-14)", () => {
 
   /* ص9 (أمر 29/12/2026): علم البلاغ للمشاهد نفسه فقط في قراءة التفاصيل —
    * هوية منع التكرار نفسها؛ الزائر والغير يرون false ولا يعرف أحد بلاغات
-   * غيره. */
+   * غيره. (lst_z إعلان مستقل عن بلاغ lst_y في الاختبار أعلاه.) */
   it("ص9: التفاصيل تعيد viewerReported للمشاهد نفسه ولا تعرف غيره ببلاغه", async () => {
-    const first = await apiPost(worker, shopperCookie, "/api/market/v2/listing/lst_y/report", {
+    const first = await apiPost(worker, shopperCookie, "/api/market/v2/listing/lst_z/report", {
       reason: "spam",
     });
     expect(first.status).toBe(201);
-    const own = await apiGet(worker, shopperCookie, "/api/market/v2/listing/lst_y");
+    const own = await apiGet(worker, shopperCookie, "/api/market/v2/listing/lst_z");
     expect(own.status).toBe(200);
     expect(((await own.json()) as { viewerReported: boolean }).viewerReported).toBe(true);
-    const other = await apiGet(worker, ownerCookie, "/api/market/v2/listing/lst_y");
+    const other = await apiGet(worker, ownerCookie, "/api/market/v2/listing/lst_z");
     expect(other.status).toBe(200);
     expect(((await other.json()) as { viewerReported: boolean }).viewerReported).toBe(false);
-    const guest = await apiGet(worker, null, "/api/market/v2/listing/lst_y");
+    const guest = await apiGet(worker, null, "/api/market/v2/listing/lst_z");
     expect(guest.status).toBe(200);
+    expect(((await guest.json()) as { viewerReported: boolean }).viewerReported).toBe(false);
+  });
+
+  /* ص9 (أمر 29/12/2026 — الترويسة): الرد الحامل للعلم الشخصي لا يدخل ذاكرة
+   * مشتركة — ترويسته «private, no-store» (نمط سوق-49)؛ ورد الزائر العام
+   * يبقى كما هو «public, max-age=60». وبعد إرسال البلاغ تظهر الحالة الجديدة
+   * فوراً من القراءة التالية للسيرفر لا من نسخة مخزّنة. */
+  it("ص9: ترويسة الرد الشخصي private,no-store والزائر عام كما هو والحالة فورية بعد البلاغ", async () => {
+    const report = await apiPost(worker, shopperCookie, "/api/market/v2/listing/lst_n/report", {
+      reason: "spam",
+    });
+    expect(report.status).toBe(201);
+    /* فوراً بعد البلاغ: القراءة التالية للجلسة نفسها تعيد العلم الجديد من
+     * السيرفر، وترويسته «private, no-store» فلا تُقدَّم لاحقاً من نسخة مخزّنة. */
+    const own = await apiGet(worker, shopperCookie, "/api/market/v2/listing/lst_n");
+    expect(own.status).toBe(200);
+    expect(own.headers.get("cache-control")).toBe("private, no-store");
+    expect(((await own.json()) as { viewerReported: boolean }).viewerReported).toBe(true);
+    /* مستخدم آخر بجلسة: لا يعرف ببلاغ غيره، وردّه المعتمد على الجلسة خاص
+     * بلا تخزين كذلك. */
+    const other = await apiGet(worker, ownerCookie, "/api/market/v2/listing/lst_n");
+    expect(other.status).toBe(200);
+    expect(other.headers.get("cache-control")).toBe("private, no-store");
+    expect(((await other.json()) as { viewerReported: boolean }).viewerReported).toBe(false);
+    /* الزائر العام: ترويسته كما هي اليوم حرفياً، وعلمه false دائماً. */
+    const guest = await apiGet(worker, null, "/api/market/v2/listing/lst_n");
+    expect(guest.status).toBe(200);
+    expect(guest.headers.get("cache-control")).toBe("public, max-age=60");
     expect(((await guest.json()) as { viewerReported: boolean }).viewerReported).toBe(false);
   });
 });
