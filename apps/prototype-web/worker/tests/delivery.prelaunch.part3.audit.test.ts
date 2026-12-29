@@ -7,6 +7,7 @@
 import { beforeAll, afterAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
 import { putSetting, type Db } from "../db/db.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 let worker: WorkerInstance;
@@ -46,7 +47,7 @@ async function prepareDriver(): Promise<void> {
   const photo = await worker.fetch("/api/media?purpose=driver_photo", {
     method: "POST",
     headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie: driverCookie },
-    body: new Uint8Array([1, 2, 3, 4]),
+    body: pngBytes([1, 2, 3, 4]),
   });
   const photoId = ((await photo.json()) as { media: { id: string } }).media.id;
   const evidenceMap: Record<string, string> = {};
@@ -59,7 +60,7 @@ async function prepareDriver(): Promise<void> {
         "x-micro-api": "1",
         cookie: driverCookie,
       },
-      body: new Uint8Array([1, 2, 3, 4]),
+      body: pngBytes([1, 2, 3, 4]),
     });
     evidenceMap[category] = ((await res.json()) as { media: { id: string } }).media.id;
   }

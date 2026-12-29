@@ -28,6 +28,7 @@ import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } fr
 import { putSetting } from "../db/db.ts";
 import { ammanDateString, parseDateOnly, utcDatePlusDays } from "../clock.ts";
 import { runDeliveryScheduledTick } from "../application/delivery/scheduledTask.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -58,7 +59,7 @@ async function prepareDriver(): Promise<void> {
   const photo = await worker.fetch("/api/media?purpose=driver_photo", {
     method: "POST",
     headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie: driverCookie },
-    body: new Uint8Array([1, 2, 3, 4]),
+    body: pngBytes([1, 2, 3, 4]),
   });
   const photoId = ((await photo.json()) as { media: { id: string } }).media.id;
   const evidenceMap: Record<string, string> = {};
@@ -71,7 +72,7 @@ async function prepareDriver(): Promise<void> {
         "x-micro-api": "1",
         cookie: driverCookie,
       },
-      body: new Uint8Array([1, 2, 3, 4]),
+      body: pngBytes([1, 2, 3, 4]),
     });
     const body = (await res.json()) as { media: { id: string } };
     evidenceMap[category] = body.media.id;

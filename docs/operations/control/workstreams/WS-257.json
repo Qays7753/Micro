@@ -1,0 +1,84 @@
+{
+  "id": "WS-257",
+  "title": "أمر المالك 28/12/2026 — تحسينات قبل التجربة (3 بنود + ترحيل 0054) على fix/pre-trial-hardening",
+  "status": "VERIFIED",
+  "items": [
+    "DOC-059"
+  ],
+  "branch": "fix/pre-trial-hardening",
+  "base_sha": "738832eb399fe2cc6a006cc57bec7691bffd1464",
+  "areas": [
+    "apps/prototype-web/worker/api/adminSearch.ts",
+    "apps/prototype-web/worker/media.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/api/clientCrashes.ts",
+    "apps/prototype-web/worker/db/migrations-pg/0054_client_crash_report.sql",
+    "apps/prototype-web/worker/tests/",
+    "apps/prototype-web/client/src/components/ErrorBoundary.tsx",
+    "apps/prototype-web/client/src/application/diagnostics/",
+    "apps/prototype-web/client/src/main.tsx",
+    "apps/prototype-web/client/src/pages/admin/",
+    "apps/prototype-web/client/src/pages/Privacy.tsx",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "docs/system/reports/pre-trial-hardening.md",
+    "docs/operations/control/items/DOC-059.json",
+    "docs/operations/control/workstreams/WS-257.json"
+  ],
+  "contracts": [
+    "docs/contracts/18-network-identity-workspace-access-contract.md"
+  ],
+  "agent": "ZAI — pre-trial hardening executor (sole implementer under the owner's order 28/12/2026)",
+  "pr": 486,
+  "started_at": "2026-12-29",
+  "updated_at": "2026-12-30",
+  "next_action": "مراجعة المالك للـPR الواحد إلى main ثم الدمج بيده وحده بعد CI الأخضر على آخر commit وتطبيق الترحيل 0054 يدوياً قبل الدمج — بعد جولة تكملة 29/12/2026 (إصلاحا ح3 وإرساء الأسطح).",
+  "notes": [
+    "Claim يبدأ من main@738832eb (دمج PR #484). الفرع fix/pre-trial-hardening يحمل أمر المهمة عند fc0b1a96.",
+    "بند المتابعة DOC-059/WS-257؛ الرقمان 058/256 محجوزان للفرع fix/live-trial-round1 المفتوح (PR #485) ولا يُستعملان هنا.",
+    "تداخل المساحات مع WS-254 (المطالبة الأمنية المتجمدة منذ 23/11، بلا PR قط وفرعها مُقلّم من البعيد) مصرَّح به بأمر المالك: الأمر نفسه يحدد الملفات والمسارات لكل بند (استثناء AGENTS.md §14 «إلا إن حدد الأمر تقسيم الملفات بين الوكلاء») ويخصص worker/media.ts وworker/tests/ لبند ح2؛ وصُحّحت حالة WS-254 إلى REVIEW_REQUIRED بما هي عليه فعلاً (مراجعة مالك معلّقة) بقيود الانتقال الرسمية — سابقة WS-256/WS-255 نفسها.",
+    "ترحيل واحد فقط رقمه 0054 لبند ح3. لا تطبيق أي ترحيل على الإنتاج — التطبيق يدوي بأمر المالك قبل الدمج.",
+    "مسارات الأمر: client/ وworker/ وscripts/ تحت apps/prototype-web/ فقط؛ لا لمس نماذج مانج ولا src/domain/planning/ ولا src/domain/manage/.",
+    "تداخل مجرد مع المطالبات المغلقة (WS-255 migrations/) لا يؤثر: ترحيلها 0050 مدموج والرقم 0054 ليس لاستعمال أحد. ملفات generated/ مخرجات مولّد تُعاد توليدها بزمام الأمر.",
+    "لا دمج، لا تطبيق ترحيل على الإنتاج، لا reset --hard ولا clean ولا checkout، لا git add -A، لا force-push، لا حذف ملفات. Commit لكل بند وpush فوراً. لا ذكر لمحتوى تقارير خارجية في الكود أو الـcommits أو الـPR.",
+    "جولة تكملة 29/12/2026 (أمر المالك «أكمل PR #486 حتى يخضرّ»): إصلاحان في client/src/application/diagnostics/crashReporter.ts — (أ) appFrameLocation تفهم آثار Safari وFirefox كما في Chrome وتُبقي إضافات المتصفح مهملة ومنها إضافات Safari (commit 46682479)، و(ب) مستمع error بالتقاط مع vite:preloadError والعطل الواحد بلاغ واحد (commit beae97b5) — ثم إرساء أسطح الحزمة الثلاثي من الكود النهائي بسجل سبب النمو (commit a8980421) بعد الإصلاحين لا قبلهما؛ كلٌ باختباره الأحمر قبل الإصلاح والأخضر بعده.",
+    "دمج main (1c4f8e0d — PR #488) في 30/12/2026: مجال دليل worker/api/ خصُص إلى الملف الوحيد الذي أنشأه بند ح3 فعلاً (clientCrashes.ts) — المطالبة النشطة WS-259 (دين الزبون، مدموجة من main) تحتل ملفات manageV2* في الدليل نفسه فتعارض فحص التداخل، والمجال الواسع لم يكن يوماً واقع عمل الفرع (مسارات API الحقيقية لح3: clientCrashes.ts جديد وroutes.ts وadminSearch.ts مدرجان أصلاً)."
+  ],
+  "evidence": [
+    "docs/system/orders/pre-trial-hardening-2026-12-28.md"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "حُجز نطاق أمر التحسينات قبل التجربة (3 بنود + ترحيل 0054) على fix/pre-trial-hardening من main@738832eb بعد التحقق من عدم تداخل المطالبات النشطة (آخر workstream محلي WS-255؛ والفرع الآخر المفتوح fix/live-trial-round1 على أرقام 058/256)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ البنود بترتيبها المكتوب في الأمر: ح1 ثم ح2 ثم ح3 ثم قسم الإغلاق."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "البنود الثلاثة والترحيل 0054 منجزة والتقرير ملتزم والفحوص كلها خضراء — الـPR الواحد إلى main مفتوح من الفرع."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on PR #489 CI)",
+      "reason": "PR #486 دُمج في main بـ88a2687b (Merge pull request #486) وحالة المطالبة كانت IN_REVIEW توقف المدقق في خطوة PR metadata — تسوية موثقة بالانتقال القانوني."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "CI على main أخضر على SHA الدمج نفسه 88a2687b (runs للدفعات 88a2687b success) والشجرة مطابقة — التحقق على main موثق بمرجع الدمج والفحص."
+    }
+  ],
+  "migration_baseline": false,
+  "merge_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf",
+  "verified_on_main_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf"
+}

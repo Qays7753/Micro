@@ -14,6 +14,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { jpegBytes } from "./mediaBytes.ts";
 
 const NOW = Date.now();
 const DAY = 86_400_000;
@@ -43,7 +44,7 @@ async function uploadDocument(cookie: string, bytes: Uint8Array): Promise<string
   const response = await worker.fetch("/api/media?purpose=market_vendor_document", {
     method: "POST",
     headers: { "content-type": "image/jpeg", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: bytes,
+    body: jpegBytes(Array.from(bytes)),
   });
   expect(response.status).toBe(201);
   const body = (await response.json()) as { media: { id: string } };
@@ -344,7 +345,8 @@ describe("الموجة 7 — الخطوة 4: التوثيق", () => {
       headers: { origin: worker.origin, "x-micro-api": "1", cookie: adminCookie },
     });
     expect(read.status).toBe(200);
-    expect(new Uint8Array(await read.arrayBuffer())).toEqual(new Uint8Array([201, 202, 203, 204]));
+    /* ح2 (أمر pre-trial-hardening 28/12/2026): الوثيقة المرفوعة بصورة بداية JPEG الصحيحة من المساعد المشترك — القراءة تعاد كما رُفعت حرفياً. */
+    expect(new Uint8Array(await read.arrayBuffer())).toEqual(jpegBytes([201, 202, 203, 204]));
     const refused = await worker.fetch(documentUrl, {
       headers: { origin: worker.origin, "x-micro-api": "1", cookie: userCookie },
     });

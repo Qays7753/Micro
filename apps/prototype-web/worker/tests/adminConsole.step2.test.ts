@@ -26,6 +26,7 @@ import {
   type WorkerInstance,
 } from "./harness.ts";
 import { enableDeliveryV2 } from "./delivery.v2.helpers.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -89,7 +90,7 @@ async function uploadMedia(cookie: string, purpose: string): Promise<string> {
   const response = await worker.fetch(`/api/media?purpose=${purpose}`, {
     method: "POST",
     headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: new Uint8Array([1, 2, 3, 4]),
+    body: pngBytes([1, 2, 3, 4]),
   });
   if (response.status !== 201) throw new Error(`media upload failed: ${response.status}`);
   const body = (await response.json()) as { media: { id: string } };

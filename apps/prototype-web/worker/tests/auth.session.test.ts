@@ -7,6 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 let worker: WorkerInstance;
 
@@ -211,7 +212,7 @@ describe("foundation: sessions and CSRF", () => {
 describe("foundation: idempotent commands", () => {
   it("replaying the same Idempotency-Key + body returns the same response", async () => {
     const user = await signInAs(worker, { sub: "sub-idem-1", email: "idem@example.test" });
-    const bytes = new Uint8Array([1, 2, 3, 4]);
+    const bytes = pngBytes([1, 2, 3, 4]);
     const doUpload = () =>
       worker.fetch("/api/media?purpose=market_listing_media", {
         method: "POST",
@@ -253,9 +254,9 @@ describe("foundation: idempotent commands", () => {
         },
         body: bytes,
       });
-    const first = await doUpload(new Uint8Array([1, 2, 3]), "clash-1");
+    const first = await doUpload(pngBytes([1, 2, 3]), "clash-1");
     expect(first.status).toBe(201);
-    const clash = await doUpload(new Uint8Array([9, 9, 9]), "clash-1");
+    const clash = await doUpload(pngBytes([9, 9, 9]), "clash-1");
     expect(clash.status).toBe(409);
   });
 
@@ -272,7 +273,7 @@ describe("foundation: idempotent commands", () => {
           cookie,
           "idempotency-key": "shared-key-across-accounts",
         },
-        body: new Uint8Array([7, 7, 7]),
+        body: pngBytes([7, 7, 7]),
       });
     const first = await uploadAs(userA.cookieHeader);
     expect(first.status).toBe(201);
@@ -287,7 +288,9 @@ describe("foundation: idempotent commands", () => {
     expect(secondBody.media.id).not.toBe(firstBody.media.id);
     const db = await rawDb(worker);
     const rows = await db
-      .prepare("SELECT COUNT(*) AS n FROM media_object WHERE size_bytes = 3")
+      /* ح2 (أمر ما قبل التجربة): البداية الصحيحة (8 بايتات) + الذيل (3) = 11 —
+       * الجوهر كما هو: رفعان منفصلان نفّذا فعلاً فخلقا سطرين. */
+      .prepare("SELECT COUNT(*) AS n FROM media_object WHERE size_bytes = 11")
       .first<{ n: number }>();
     expect(rows?.n).toBeGreaterThanOrEqual(2);
   });

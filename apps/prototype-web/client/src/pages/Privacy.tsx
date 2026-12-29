@@ -62,6 +62,13 @@ export default function Privacy() {
       </div>
 
       <div className="micro-privacy-section">
+        <h2>أعطال الشاشات</h2>
+        <p>
+          إذا تعطلت شاشة، يصلنا نوع العطل واسم الشاشة ونسخة التطبيق. لا يصلنا اسمك ولا مبالغك ولا ما كتبته.
+        </p>
+      </div>
+
+      <div className="micro-privacy-section">
         <h2>ما الناعمله ببياناتك</h2>
         <p>ما منبيع بياناتك، وما منشاركها مع أي طرف ثالث لأغراض دعائية، وما منستخدمها لعرض إعلانات.</p>
       </div>
@@ -84,7 +91,7 @@ export default function Privacy() {
         </p>
       </div>
 
-      <p className="micro-privacy-updated">آخر تحديث: 1 ديسمبر 2026.</p>
+      <p className="micro-privacy-updated">آخر تحديث: 29 ديسمبر 2026.</p>
     </section>
   );
 }

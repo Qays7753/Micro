@@ -212,6 +212,9 @@ export default function MarketListing() {
       .then(result => {
         if (alive) {
           setState({ kind: "ready", ...result });
+          /* ص9 (أمر 29/12/2026): حالة البلاغ من الخادم بهوية الجلسة — تظهر
+           * في كل زيارة، ولا تعرف المشاهد الآخرين ببلاغاتهم. */
+          setReported(result.detail.viewerReported === true);
           /* سوق-47: فتح ناجح لشاشة المواصفة — المعرف يُحفظ على الجهاز
            * لقسم «شاهدتها مؤخراً» في الرئيسية. */
           rememberViewedListing(id);
@@ -576,8 +579,9 @@ export default function MarketListing() {
         listingCaption={`${tf("mk.d.ad_no", { الرقم: d.listingNo })} · ${d.title}`}
         onSubmit={async (reason, details) => {
           await reportListingV2(id, { reason, ...(details !== null ? { details } : {}) });
+          /* ص9: النجاح يُعلن داخل الورقة («وصل بلاغك.») ولا تُغلق صامتة —
+           * وقائمة «المزيد» تتحول إلى «أبلغت عن هذا الإعلان.» فوراً. */
           setReported(true);
-          setReportOpen(false);
         }}
       />
       {login !== null ? (

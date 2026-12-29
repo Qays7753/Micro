@@ -15,6 +15,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { fetchAdminSetting, updateAdminSetting } from "@/application/admin";
+import { ApiError } from "@/application/network";
+import { t } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";
 
@@ -103,8 +105,15 @@ export default function AdminSettingsPage() {
       );
       setSaved(true);
       setSheetOpen(false);
-    } catch {
-      setError("تعذر حفظ القائمة — تأكد من أن كل سطر إيميل صالح وأن السبب 3 أحرف على الأقل ثم أعد المحاولة.");
+    } catch (cause) {
+      /* ص11 (أمر 29/12/2026): انقطاع الشبكة لا يتهم بيانات المستخدم —
+       * «أنت غير متصل. لم يُحفظ شيء.»؛ وخطأ السيرفر وخطأ البيانات يبقيان
+       * رسالتهما كما هما (كلاهما يصل ApiError بعد ردّ الخادم). */
+      setError(
+        cause instanceof ApiError
+          ? "تعذر حفظ القائمة — تأكد من أن كل سطر إيميل صالح وأن السبب 3 أحرف على الأقل ثم أعد المحاولة."
+          : t("mk.adm.offline"),
+      );
     } finally {
       setSaving(false);
     }

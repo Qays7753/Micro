@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 let worker: WorkerInstance;
 let trustedCookie: string;
@@ -135,7 +136,7 @@ describe("سوق-5: ساعات التواصل", () => {
         "x-micro-api": "1",
         cookie: trustedCookie,
       },
-      body: new Uint8Array([1, 2, 3, 4]),
+      body: pngBytes([1, 2, 3, 4]),
     });
     expect(uploaded.status).toBe(201);
     const { media } = (await uploaded.json()) as { media: { id: string } };

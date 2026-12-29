@@ -11,6 +11,7 @@
 import { expect } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, type WorkerInstance } from "./harness.ts";
 import { putSetting } from "../db/db.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 export interface WorkerRefs {
   worker: WorkerInstance;
@@ -29,7 +30,7 @@ async function uploadMedia(worker: WorkerInstance, cookie: string, purpose: stri
   const response = await worker.fetch(`/api/media?purpose=${purpose}`, {
     method: "POST",
     headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: new Uint8Array([1, 2, 3, 4]),
+    body: pngBytes([1, 2, 3, 4]),
   });
   const body = (await response.json()) as { media: { id: string } };
   return body.media.id;

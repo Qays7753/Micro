@@ -12,7 +12,7 @@ git rev-parse origin/main
 python3 scripts/operations-control/validate.py
 ```
 
-الحصيلة: BLOCKED: 3 · IN_PROGRESS: 8 · IN_REVIEW: 20 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 87 · SUPERSEDED: 2
+الحصيلة: BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 86 · SUPERSEDED: 2
 
 السياق الدائم والخطة الكاملة: `docs/operations/control/context.md` و`docs/operations/control/roadmap.md`.
 
@@ -43,8 +43,9 @@ python3 scripts/operations-control/validate.py
 | WS-250 | REVIEW_REQUIRED | `zai/micro-manage-online-20261114` | — | DOC-040 | تنفيذ M1–M6 مكتمل بدليل الدفع النهائي (التشغيل الختامي 43620704296 أخضر كاملًا على الرأس النهائي bf90754b) والبند DOC-040 في IN_REVIEW؛ بانتظار مراجعة المالك/قرار الدمج — لا PR ولا دمج ولا main من هذه السلسلة أبدًا؛ لا تنظيف (NO_CLEANUP). استكمال السلسلة على الفرع نفسه يجري الآن تحت مطالبة WS-251/DOC-041 المستقلة بأمر المالك المؤرخ 2026-11-21 (bd242b3e) دون مساس بأدلة مراجعة هذا البند. |
 | WS-251 | REVIEW_REQUIRED | `zai/micro-manage-online-20261114` | — | DOC-041 | مراجعة المالك لتقرير المرحلة الثانية وdiffs الاستكالة عند بوابة المراجعة؛ القرارات المفتوحة كما هي (MNG-LOCAL-03 المؤجلة، توصيل مزود Ask، الاحتفاظ القانوني، قبول مسح 2026-11-21 لفتح العمل الهيكلي) وخطوات المشغل (G11/G12، MFA، تطبيق الترحيلات حتى 0017) قبل أي بيانات حقيقية. |
 | WS-252 | REVIEW_REQUIRED | `zai/micro-manage-online-20261114` | 386 | DOC-042 | يتطلب WS-252 مراجعة الدليل المباشر على main قبل إغلاق DOC-042. يبقى DOC-042 MERGED_UNVERIFIED عند 74d74cbedf63d6f3ae07b8ca26a229b07cdfaec4؛ نجاح checks على رأس PR 74403009795d79e756b92d05ade3319dbacb7993 مع تطابق الشجرة لا يثبت تشغيلًا على merge SHA نفسه. لا تُغلق أي نتيجة أمنية؛ أبقِ PR #386 مرجعًا تاريخيًا. |
-| WS-254 | IN_REVIEW | `manus/zai-prompt-open-findings-20261123` | — | DOC-044 | مراجعة المالك/Manus لتقرير المتابعة العربي FOLLOW-UP-REMEDIATION-REPORT-2026-11-24.md على رأس الفرع النهائي وdiffs الالتزامين (الكود 38bd825c ثم التسليم)؛ القرارات المفتوحة المتبقية تقنيًا: MNG-LOCAL-03 (مؤجلة بقرار المالك المصرح) وMNG-LOCAL-06 (قياس الجهاز الفعلي الأدنى مدعومًا NOT_EXECUTED — البوابة DEVICE خارجية)؛ لا PR ولا دمج ولا نشر يدوي ولا إعدادات ولا بيانات حقيقية من هذه السلسلة. |
+| WS-254 | REVIEW_REQUIRED | `manus/zai-prompt-open-findings-20261123` | — | DOC-044 | مراجعة المالك/Manus لتقرير المتابعة العربي FOLLOW-UP-REMEDIATION-REPORT-2026-11-24.md على رأس الفرع النهائي وdiffs الالتزامين (الكود 38bd825c ثم التسليم)؛ القرارات المفتوحة المتبقية تقنيًا: MNG-LOCAL-03 (مؤجلة بقرار المالك المصرح) وMNG-LOCAL-06 (قياس الجهاز الفعلي الأدنى مدعومًا NOT_EXECUTED — البوابة DEVICE خارجية)؛ لا PR ولا دمج ولا نشر يدوي ولا إعدادات ولا بيانات حقيقية من هذه السلسلة. |
 | WS-255 | REVIEW_REQUIRED | `fix/phase3-finance` | 481 | DOC-055 | تحقق المالك من عمل المرحلة 3 المالية على main بعد الدمج (PR #481 دُمج 27/12 والترحيل 0050 مطبق) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
-| WS-261 | IN_PROGRESS | `feat/money-review` | — | DOC-063 | تنفيذ البنود بالترتيب ر1←ر6 ثم خطوات الإغلاق ثم PR واحد إلى main. |
+| WS-259 | IN_REVIEW | `fix/customer-debt-name` | — | DOC-061 | مراجعة الـPR ودمجه ثم التحقق على main. |
+| WS-260 | IN_REVIEW | `fix/live-trial-round2` | — | DOC-062 | تنفيذ البنود السبعة ص7..ص13 بنداً بنداً (اختبار قبل/بعد + typecheck + commit/push لكل بند) ثم خطوات الإغلاق وPR واحد إلى main ومتابعة CI. |

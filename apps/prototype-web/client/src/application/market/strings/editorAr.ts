@@ -60,6 +60,8 @@ export const MK_STRINGS_AR_EDITOR: Record<MkEditorStringKey, string> = {
   "mk.ed.photos_limit": "حتى 6 صور.",
   "mk.ed.photos_add": "أضف صوراً",
   "mk.ed.photos_upload_failed": "تعذّر رفع {اسم الصورة}.",
+  "mk.ed.photos_vendor_profile_required": "أكمل ملف المورد أولاً",
+  "mk.ed.photos_vendor_profile_open": "أكمل الملف",
   "mk.ed.photos_retry": "أعد المحاولة",
   "mk.ed.photos_remove": "أزل",
   "mk.ed.photos_move_earlier": "قدّم الصورة",

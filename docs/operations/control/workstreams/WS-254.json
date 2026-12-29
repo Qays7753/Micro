@@ -1,7 +1,7 @@
 {
   "id": "WS-254",
   "title": "إغلاق نتائج الأمن المفتوحة ونواقص الشيفرة للنموذج الأولي الخاص",
-  "status": "IN_REVIEW",
+  "status": "REVIEW_REQUIRED",
   "items": [
     "DOC-044"
   ],
@@ -43,7 +43,7 @@
   "agent": "Manus — prompt and documentation integrator; ZAI — sole code writer and integrator under the owner's explicit authorization; no parallel writers",
   "pr": null,
   "started_at": "2026-11-23",
-  "updated_at": "2026-11-24",
+  "updated_at": "2026-12-29",
   "next_action": "مراجعة المالك/Manus لتقرير المتابعة العربي FOLLOW-UP-REMEDIATION-REPORT-2026-11-24.md على رأس الفرع النهائي وdiffs الالتزامين (الكود 38bd825c ثم التسليم)؛ القرارات المفتوحة المتبقية تقنيًا: MNG-LOCAL-03 (مؤجلة بقرار المالك المصرح) وMNG-LOCAL-06 (قياس الجهاز الفعلي الأدنى مدعومًا NOT_EXECUTED — البوابة DEVICE خارجية)؛ لا PR ولا دمج ولا نشر يدوي ولا إعدادات ولا بيانات حقيقية من هذه السلسلة.",
   "notes": [
     "This claim begins from main@5a9064e657a40041ebe63c8f107d57a802f6b93f. The ZAI execution must verify the live base and branch; the recorded SHA is a hint until checked.",
@@ -75,6 +75,12 @@
       "changed_at": "2026-11-23",
       "actor": "zai-open-findings-executor",
       "reason": "اكتمل تنفيذ ZAI الكامل لأمر النتائج المفتوحة على الفرع نفسه (الأصل main@5a9064e6): سبعة إصلاحات جذور باختبارات انحدار مركزة، تسجيلات البروتوكول الموثقة نفس-الـPR (إرساءات حجم الملفات وخريطة الاختبارات وأسطح الحزمة بالبيئات الثلاث)، تحديث سجل الأمن الآمن، وتقرير التنفيذ العربي الكامل؛ البند إلى IN_REVIEW بانتظار مراجعة المالك/Manus — لا PR ولا دمج ولا تنظيف."
+    },
+    {
+      "status": "REVIEW_REQUIRED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "تصحيح سجل حالة بلا أي مساس بموضوع المطالبة: المطالبة بلا PR منذ إنشائها (ملاحظتها نفسها: «لا PR ولا دمج من هذه السلسلة») فوضعها IN_REVIEW (المخصص لما بعد فتح PR) غير مطابق للواقع، وفرعها manus/zai-prompt-open-findings-20261123 لم يعد موجوداً على البعيد بعد التقلـيم، والخطوة المسجلة لها أصلاً هي مراجعة المالك للـتقرير — وهو تعريف REVIEW_REQUIRED حرفياً (قاعدة Control: حالات Claims القديمة لا تختفي وتبقى REVIEW_REQUIRED حتى قرار صريح). لا يغير هذا التنفيذ ولا نطاق ولا أدلة المطالبة؛ تم فقط لفك الحجب الميكانيكي المكتبي لمطالبة متجمدة بانتظار قرار المالك، وبأمر المالك المؤرخ 28/12/2026 (pre-trial-hardening) الذي يحدد تقسيم الملفات صراحة ويخصص worker/media.ts وworker/tests/ لبند ح2 على fix/pre-trial-hardening (استثناء AGENTS.md §14 «إلا إن حدد الأمر تقسيم الملفات بين الوكلاء»)."
     }
   ],
   "migration_baseline": false

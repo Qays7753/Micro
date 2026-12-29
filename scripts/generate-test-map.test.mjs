@@ -39,7 +39,11 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
        * منطقها النقي مغطى بفحوص الخادم وسطحها عبر اختبار الصفحة نفسها. */
       "pages/admin/adminMarketCategoriesForm.tsx",
       "pages/admin/adminMarketCategoriesTab.tsx",
-      "pages/admin/adminMarketListingDecision.tsx",
+      /* ص11 (أمر 29/12/2026 — نفس الـPR): شاشة قرار الإعلان غادرت القائمة —
+       * غُطيت بدليلها المباشر (adminMarketListingDecision.dom.test.tsx
+       * يستوردها: انقطاع الشبكة في «اقبل» يعرض رسالة الانقطاع الصادقة
+       * وخطأ السيرفر يبقي رسالته — نمط MarketEditor في الموجة 4 نفسه)؛
+       * الأجزاء المقسولة تبقى معلنة كما هي. */
       "pages/admin/adminMarketListingPreview.tsx",
       "pages/admin/adminMarketListingsTab.tsx",
       "pages/admin/adminMarketReportsTab.tsx",
@@ -71,7 +75,10 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",
       "pages/market/marketEditorHours.tsx",
-      "pages/market/marketEditorPreview.tsx",
+      /* ص12 (أمر 29/12/2026 — نفس الـPR): جزء المعاينة غادر القائمة —
+       * غُطي بدليله المباشر (marketEditorPreview.test.tsx يستورد
+       * buildPreviewCard: شرائح 12 و11 تعرض «من 11.000 د / كرتونة»
+       * بالبطاقة نفسها — نمط MarketEditor في الموجة 4 نفسه). */
       "pages/market/marketEditorPricing.tsx",
       /* المرحلة 1-ب (سوق Micro — أمر phase1-b-market، نفس-الـPR 25/12/2026):
        * جزء المحرر وورقة التحديث السريع غُطيا بدليلهما المباشر
@@ -115,7 +122,7 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             k !== "pages/market/marketEditorContact.tsx" &&
             k !== "pages/market/marketEditorFields.tsx" &&
             k !== "pages/market/marketEditorHours.tsx" &&
-            k !== "pages/market/marketEditorPreview.tsx" &&
+            /* ص12: جزء المعاينة غطي بدليله المباشر فتحقق كالصفحات المغطاة. */
             k !== "pages/market/marketEditorPricing.tsx" &&
             k !== "pages/market/marketEditorSheets.tsx" &&
             /* الموجة 6 (أمر wave-6.md الخطوة 3 جزء 1 — نفس-الـPR 19/12/2026):
@@ -136,7 +143,7 @@ describe("generate-test-map (Wave G2 — STR-619 drift pin)", () => {
             k !== "pages/admin/AdminMarketPage.tsx" &&
             k !== "pages/admin/adminMarketCategoriesForm.tsx" &&
             k !== "pages/admin/adminMarketCategoriesTab.tsx" &&
-            k !== "pages/admin/adminMarketListingDecision.tsx" &&
+            /* ص11: شاشة القرار غطيت بدليلها المباشر فتحقق كالصفحات المغطاة. */
             k !== "pages/admin/adminMarketListingPreview.tsx" &&
             k !== "pages/admin/adminMarketListingsTab.tsx" &&
             k !== "pages/admin/adminMarketReportsTab.tsx" &&

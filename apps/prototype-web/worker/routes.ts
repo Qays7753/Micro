@@ -88,6 +88,9 @@ import { adminAwaitingQueue } from "./api/adminAwaiting.ts";
  * الحجز للقراءة وعرض الإعلان — قراءات وحدها على الجداول القائمة. */
 import { adminBookingView, adminListingView, adminPerson, adminSearch } from "./api/adminSearch.ts";
 import { getPushConfig, registerPushSubscription, removePushSubscription } from "./webPush.ts";
+/* ح3 (أمر pre-trial-hardening — 28/12/2026): مسارا أعطال الشاشات — الإرسال
+ * للزائر والمسجل معاً، والقراءة للإدارة وحدها. */
+import { adminListClientCrashReports, reportClientCrash } from "./api/clientCrashes.ts";
 
 /** Resolve the session then run the handler with it (uniform auth guard). */
 export function withAuth(
@@ -493,6 +496,14 @@ export function buildRouter(): ApiRouter {
   router.get(
     "api/admin/listing-view/:id",
     authedRoute((ctx, auth) => adminListingView(ctx, auth)),
+  );
+  /* ح3: POST /api/client/crash-report — الزائر والمسجل معاً (بلا بوابة جلسة):
+   * فحص الأصل من مدخل العامل ككل مسارات الكتابة، وحدّ معدل لكل عنوان،
+   * وسقف صغير للحجم. GET /api/admin/errors — الإدارة وحدها. */
+  router.post("api/client/crash-report", async ctx => reportClientCrash(ctx));
+  router.get(
+    "api/admin/errors",
+    authedRoute((ctx, auth) => adminListClientCrashReports(ctx, auth)),
   );
   registerMarketV2Routes(router);
   registerDeliveryRoutes(router);

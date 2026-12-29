@@ -31,6 +31,7 @@ import {
   SupplierHeader,
 } from "@/components/market";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { ApiError } from "@/application/network/apiClient";
 
 afterEach(() => {
   cleanup();
@@ -370,6 +371,55 @@ describe("الأوراق (M-12 إلى M-15 وmore)", () => {
     fireEvent.change(screen.getByTestId("market-report-details"), { target: { value: "وصف الحالة" } });
     fireEvent.click(submit);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("other", "وصف الحالة"));
+  });
+
+  /* ص9 (أمر 29/12/2026): النجاح يُعلن «وصل بلاغك.» والتكرار 409 يعرض
+   * «أبلغت عن هذا الإعلان.» لا رسالة «حاول مرة أخرى» المضللة.
+   * تصحيح ص9 (أمر المالك بعد تقرير 30/12): الاثنتان بصنف الرسالة العادية
+   * market-contact__status — لا market-report__error الأحمر؛ وفشل الإرسال
+   * وحده يبقى على صنف الخطأ الأحمر (role=alert). */
+  it("ص9: نجاح البلاغ يعرض «وصل بلاغك.» وتكرار 409 يعرض «أبلغت عن هذا الإعلان.» — برسالة عادية لا خطأ أحمر", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ReportSheet
+        open
+        onDismiss={() => undefined}
+        listingCaption="الإعلان 20931 · كراتين"
+        onSubmit={onSubmit}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("market-report-reason-spam"));
+    fireEvent.click(screen.getByTestId("market-report-submit"));
+    await waitFor(() => expect(screen.getByTestId("market-report-submitted")).toBeTruthy());
+    expect(screen.getByText("وصل بلاغك.")).toBeTruthy();
+    /* تصحيح ص9: الرسالة العادية لا صنف الخطأ الأحمر. */
+    const submittedLine = screen.getByTestId("market-report-submitted");
+    expect(submittedLine.className).toContain("market-contact__status");
+    expect(submittedLine.className).not.toContain("market-report__error");
+    cleanup();
+    const duplicate = new ApiError(409, {
+      code: "conflict",
+      message: "مكرر",
+      details: { reason: "already_reported" },
+    });
+    const rejecting = vi.fn().mockRejectedValue(duplicate);
+    render(
+      <ReportSheet
+        open
+        onDismiss={() => undefined}
+        listingCaption="الإعلان 20931 · كراتين"
+        onSubmit={rejecting}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("market-report-reason-spam"));
+    fireEvent.click(screen.getByTestId("market-report-submit"));
+    await waitFor(() => expect(screen.getByTestId("market-report-duplicate")).toBeTruthy());
+    expect(screen.getByText("أبلغت عن هذا الإعلان.")).toBeTruthy();
+    /* تصحيح ص9: رسالة التكرار أيضاً رسالة عادية — والخطأ الأحمر لم يظهر أصلاً. */
+    const duplicateLine = screen.getByTestId("market-report-duplicate");
+    expect(duplicateLine.className).toContain("market-contact__status");
+    expect(duplicateLine.className).not.toContain("market-report__error");
+    expect(screen.queryByTestId("market-report-submit-error")).toBeNull();
   });
 
   it("الوصول: «لا» يكشف الأسباب الأربعة والإرسال بها، و«نعم» يرسل بلا سبب", async () => {

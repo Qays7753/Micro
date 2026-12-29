@@ -16,6 +16,8 @@ import { processMarketFreshness } from "./application/market/freshness.ts";
 import { sweepDeletedListingMedia } from "./application/market/mediaSweep.ts";
 import { sweepDeletedAccountMedia } from "./application/account/mediaSweep.ts";
 import { sweepDeadSessions } from "./application/account/sessionCleanup.ts";
+/* ح3 (أمر pre-trial-hardening — 28/12/2026): استبقاء سطور أعطال الشاشات. */
+import { purgeStaleClientCrashes } from "./application/clientCrashes.ts";
 import type { RouteContext } from "./router.ts";
 import { buildRouter } from "./routes.ts";
 import { endDb, withDbEnv } from "./db/db.ts";
@@ -120,6 +122,10 @@ export default {
       /* أمر ما قبل الإطلاق 4.6 (SYS-81): الجلسات الميتة بعد 90 يومًا
        * تغادر — دفعة محدودة كل نبضة. */
       await sweepDeadSessions(db, Date.now());
+      /* ح3 (أمر pre-trial-hardening — 28/12/2026): أسطر الأعطال ما مرّ على
+       * آخر مرة لها 30 يوماً تُحذف — دفعة محدودة كل نبضة من المهمة المجدولة
+       * الموجودة نفسها؛ وغاب الجدول (لم يُطبَّق الترحيل بعد) فلا أثر. */
+      await purgeStaleClientCrashes(db, Date.now());
     } finally {
       await endDb(db);
     }

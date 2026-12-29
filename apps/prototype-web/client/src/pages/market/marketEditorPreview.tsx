@@ -23,6 +23,14 @@ export interface BuildPreviewCardArgs {
   listingId: string | null;
 }
 
+/** المبلغ بثلاث منازل نصاً — قاعدة الخادم نفسها في marketQuery.priceText. */
+function previewPriceText(raw: string | null): string | null {
+  if (raw === null) return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return raw;
+  return value.toFixed(3);
+}
+
 /** بطاقة المعاينة من حالة المحرر نفسها (S-06: كما ستظهر في الشبكة). */
 export function buildPreviewCard({
   input,
@@ -38,12 +46,36 @@ export function buildPreviewCard({
   const cover = photos.find(photo => photo.status === "done" && photo.url !== null) ?? null;
   const city = cities.find(entry => entry.id === input.cityId);
   const area = city?.areas.find(entry => entry.id === input.areaId) ?? null;
+  /* ص12 (أمر 29/12/2026): السعر من وضع التسعير لا من بقايا الإدخال —
+   * «حسب الكمية» يأخذ أدنى سعر شريحة وحده (قاعدة نص المشاركة نفسها،
+   * سوق-29: أدنى unitPrice) متجاهلاً سعراً ثابتاً قديماً لم يمسحه تغيير
+   * الوضع («من 5» الزائفة)، و«حسب التواصل» بلا سعر، والثابت و«يبدأ من»
+   * يأخذان input.price. وينسّق بثلاث منازل كما يفعل الخادم للبطاقة
+   * الحقيقية (marketQuery.priceText). والشريحة بلا سعر أو بغير رقم لا
+   * تُحسب صفراً — تُستبعد قبل اختيار الأدنى وإلا ظهر «من 0.000»
+   * لشرائح ناقصة الإدخال، وشرائح بلا شرائح رقمية تبقى بلا سعر. */
+  const tiers = Array.isArray(input.tiers) ? input.tiers : [];
+  const numericTiers = tiers.filter(
+    tier => tier.unitPrice.trim() !== "" && Number.isFinite(Number(tier.unitPrice)),
+  );
+  const lowestTierPrice =
+    input.priceMode === "tiered" && numericTiers.length > 0
+      ? numericTiers.reduce(
+          (min, tier) => (Number(tier.unitPrice) < Number(min.unitPrice) ? tier : min),
+          numericTiers[0]!,
+        ).unitPrice
+      : null;
   return {
     id: listingId ?? "preview",
     listingNo: 0,
     title: input.title ?? "",
     priceMode: input.priceMode ?? "contact",
-    price: input.price ?? null,
+    price:
+      input.priceMode === "tiered"
+        ? previewPriceText(lowestTierPrice)
+        : input.priceMode === "contact"
+          ? null
+          : (input.price ?? null),
     showFrom: input.priceMode === "tiered" || (input.options ?? []).length > 0,
     unitId: input.unitId ?? null,
     unitOther: input.unitOther ?? null,

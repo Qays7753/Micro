@@ -45,6 +45,44 @@ function bucket(env: RuntimeEnv<Env>): R2Bucket {
 }
 
 /**
+ * أمر ما قبل التجربة (28/12/2026) — ح2: بداية الملف الصحيحة لكل نوع
+ * مسموح. الفحص على محتوى الملف لا على النوع المعلن وحده: النوع المعلن
+ * يحدد البداية المتوقعة — JPEG: ‹FF D8 FF›؛ PNG:
+ * ‹89 50 4E 47 0D 0A 1A 0A›؛ WebP: ‹RIFF› عند البايت 0 و‹WEBP› عند
+ * البايت 8 (البايتات 4–7 حجمُ قطعة RIFF متغير فلا يُفحص). ملف أقصر من
+ * بدايته لا يطابق.
+ */
+const MEDIA_TYPE_SIGNATURES: ReadonlyMap<
+  string,
+  ReadonlyArray<readonly [number, readonly number[]]>
+> = new Map([
+  ["image/jpeg", [[0, [0xff, 0xd8, 0xff]]]],
+  ["image/png", [[0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]]]],
+  [
+    "image/webp",
+    [
+      [0, [0x52, 0x49, 0x46, 0x46]],
+      [8, [0x57, 0x45, 0x42, 0x50]],
+    ],
+  ],
+]);
+
+/** مطابقة بداية المحتوى مع النوع المعلن — أقصر من البداية أو مخالفها:
+ * لا مطابقة، فيُردّ 400 قبل أي كتابة في المخزن أو القاعدة. */
+function fileMatchesDeclaredType(bytes: ArrayBuffer, contentType: string): boolean {
+  const ranges = MEDIA_TYPE_SIGNATURES.get(contentType);
+  if (!ranges) return false;
+  const view = new Uint8Array(bytes);
+  for (const [offset, signature] of ranges) {
+    if (view.byteLength < offset + signature.length) return false;
+    for (let position = 0; position < signature.length; position += 1) {
+      if (view[offset + position] !== signature[position]) return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Store an uploaded object. Authorization (who may upload which purpose) is
  * enforced by the API layer before calling this; this function performs
  * format/size validation and writes bytes + metadata atomically enough for
@@ -64,6 +102,11 @@ export async function storeMedia(
   }
   if (file.bytes.byteLength === 0 || file.bytes.byteLength > MAX_MEDIA_BYTES) {
     throw new HttpError(400, "bad_request", { field: "size", maxBytes: MAX_MEDIA_BYTES });
+  }
+  /* ح2: النوع المعلن يطابق بداية الملف فعلاً — مثل النوع غير المسموح:
+   * 400 بلا أي كتابة في المخزن أو القاعدة. */
+  if (!fileMatchesDeclaredType(file.bytes, file.contentType)) {
+    throw new HttpError(400, "bad_request", { field: "content_type" });
   }
   const key = `media/${owner.purpose}/${randomObjectKeySegment()}`;
   await bucket(env).put(key, file.bytes, { httpMetadata: { contentType: file.contentType } });

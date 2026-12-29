@@ -29,6 +29,7 @@ import {
   setupExecutionPair,
   type WorkerRefs,
 } from "./delivery.v2.helpers.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;
@@ -608,7 +609,7 @@ describe("G02 admin panel: every queue type carries the item age (owner suppleme
         "x-micro-api": "1",
         cookie: applicant.cookieHeader,
       },
-      body: new Uint8Array([1, 2, 3, 4]),
+      body: pngBytes([1, 2, 3, 4]),
     });
     const photo = ((await photoResponse.json()) as { media: { id: string } }).media.id;
     const step = await apiPost(worker, applicant.cookieHeader, "/api/delivery-v2/driver/step", {
