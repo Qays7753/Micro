@@ -160,8 +160,13 @@ export default function OpSalePage() {
   const [titleInput, setTitleInput] = useState("");
   /* C-05/R-14 (تدقيق H2): الأسماء السابقة — قراءة واحدة عند الفتح. */
   const [nameSuggestions, setNameSuggestions] = useState<string[]>([]);
-  const [moneyChoice, setMoneyChoice] = useState<MoneyChoice>(reconMode ? "full" : "none");
-  const [moneyTouched, setMoneyTouched] = useState(reconMode);
+  /* DOC-064 (WS-262 — sale-money-choice-race): اختيار المستخدم للفلوس
+   * وحده يُحفظ في الحالة (null حتى يختار؛ المطابقة تبدأ «كاملاً»
+   * كاختيار أولي كما كانت G-21). القيمة المعروضة تُحسب أثناء الرسم
+   * (أسفل) — لا أثر يكتب الافتراضي في الحالة بعد كبسة المستخدم
+   * فيطمسها (سباق CI run 52604644705: «لا» قُبلت ثم استُبدلت بقبض
+   * كامل 25 د عند الإرسال). */
+  const [userMoneyChoice, setUserMoneyChoice] = useState<MoneyChoice | null>(reconMode ? "full" : null);
   const [partText, setPartText] = useState("");
   const [box, setBox] = useState<BoxKind>(reconBox);
   const [paymentDate, setPaymentDate] = useState("");
@@ -179,6 +184,28 @@ export default function OpSalePage() {
   const [busy, setBusy] = useState(false);
   const [overpayText, setOverpayText] = useState<string | null>(null);
   const [formResetToken, setFormResetToken] = useState(0);
+  /* مشتقات مبكرة (قبل الإرجاعات الشرطية — تخدم اشتقاق سؤال الفلوس
+   * وأثر مفتاح التتبع أدناه). isFuture/effectivePriceFils/hasPrice نفسها
+   * المعادة بعد الإرجاعات الشرطية. */
+  const earlyIsFuture = plannedDate > today;
+  const earlyEffectivePriceFils: number | null = priceTouched
+    ? priceText.length === 0
+      ? null
+      : parseJodInputToFils(priceText)
+    : (draft?.suggestedFinalFils ?? null);
+  const earlyHasPrice = earlyEffectivePriceFils !== null && earlyEffectivePriceFils > 0;
+  /* P-60 بند 6 (اليوم): «المبلغ كاملاً» افتراضي ما دام في سعر نهائي —
+   * يُحسب أثناء الرسم لا يُكتب في الحالة عبر أثر: اختيار المستخدم إن
+   * وُجد، وإلا الافتراضي (رحلة 3.3: ٣ كبسات بلا لمس سؤال الفلوس)،
+   * والعودة إلى «لا» إن زال السعر قبل أي اختيار. الطلب المستقبلي
+   * (سؤال الدفعة) افتراضه «لا» كما في المواصفة (ux-final 721/753) —
+   * #49 (المرحلة 2-أ): المستقبلي لا يورّث «كاملاً» من اليوم لأن
+   * الافتراضي نفسه شرط في الاشتقاق: غداً ← «لا»، والعودة لليوم ←
+   * «كاملاً». ووضعا التعديل والمطابقة كما كانا: التعديل لا يعرض
+   * السؤال أصلاً (قيمته «لا» كما كانت حالته)، والمطابقة تبدأ
+   * «كاملاً» (اختيار أولي محفوظ). */
+  const moneyChoice: MoneyChoice =
+    mode === "edit" ? "none" : (userMoneyChoice ?? (!earlyIsFuture && earlyHasPrice ? "full" : "none"));
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
@@ -267,30 +294,6 @@ export default function OpSalePage() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  /* مشتقات مبكرة (قبل الإرجاعات الشرطية — تخدم الأثرين أدناه).
-   * isFuture/effectivePriceFils/hasPrice نفسها المعرفة بعد الإرجاعات. */
-  const earlyIsFuture = plannedDate > today;
-  const earlyEffectivePriceFils: number | null = priceTouched
-    ? priceText.length === 0
-      ? null
-      : parseJodInputToFils(priceText)
-    : (draft?.suggestedFinalFils ?? null);
-  const earlyHasPrice = earlyEffectivePriceFils !== null && earlyEffectivePriceFils > 0;
-
-  /* P-60 بند 6 (اليوم): «المبلغ كاملاً» افتراضي ما دام في سعر نهائي
-   * (رحلة 3.3: ٣ كبسات بلا لمس سؤال الفلوس) — يحترم اختيار المستخدم
-   * الصريح، ويعود إلى «لا» إن زال السعر قبل أي لمس. الطلب المستقبلي
-   * (سؤال الدفعة) افتراضه «لا» كما في المواصفة (ux-final 721/753).
-   * #49 (المرحلة 2-أ): الطلب المستقبلي لا يورّث «كاملاً» من أثر اليوم —
-   * الحارس القديم كان يخرج مبكراً عند earlyIsFuture فتبقى «كاملاً»
-   * مختارة من اليوم ويُسجَّل قبضٌ لم يحصل عند الحفظ؛ صار earlyIsFuture
-   * جزءًا من الشرط نفسه: غداً ← «لا»، والعودة لليوم ← «كاملاً»، وما لمسه
-   * المستخدم (moneyTouched) لا يُمس. */
-  useEffect(() => {
-    if (mode === "edit" || mode === "recon" || moneyTouched) return;
-    setMoneyChoice(!earlyIsFuture && earlyHasPrice ? "full" : "none");
-  }, [mode, earlyIsFuture, moneyTouched, earlyHasPrice]);
 
   /* §3.4 (ق3 27/12/2026): الافتراضي شغّال إذا التاريخ اليوم فما فوق —
    * مفتاح التتبع يتبع تاريخ التسليم المخطط ما لم يلمسه المستخدم (كان
@@ -937,8 +940,7 @@ export default function OpSalePage() {
               value={moneyChoice}
               onChange={choice => {
                 if (choice === "full" && !hasPrice) return;
-                setMoneyTouched(true);
-                setMoneyChoice(choice);
+                setUserMoneyChoice(choice);
               }}
               testId="manage-sale-money"
               options={[

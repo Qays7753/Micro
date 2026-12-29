@@ -65,7 +65,13 @@ export default function OpDeliverPage() {
   const [dateText, setDateText] = useState("");
   const [priceText, setPriceText] = useState("");
   const [priceError, setPriceError] = useState<string | null>(null);
-  const [moneyChoice, setMoneyChoice] = useState<MoneyChoice>("none");
+  /* DOC-064 (WS-262 — sale-money-choice-race): اختيار المستخدم للتحصيل
+   * وحده يُحفظ في الحالة (null حتى يختار). القيمة المعروضة تُحسب أثناء
+   * الرسم (أسفل): اختياره إن وُجد وإلا الافتراضي — «المبلغ كاملاً» إذا
+   * توفر خادمياً (الدفعات < السعر) وإلا «لا» — فجواب السياق المتأخر
+   * (تحديث deliver-context عند كتابة السعر) يجدد الأرقام (setContext)
+   * فقط ولا يكتب «كاملاً» فوق اختيار المستخدم المتأخر. */
+  const [userMoneyChoice, setUserMoneyChoice] = useState<MoneyChoice | null>(null);
   const [partText, setPartText] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
@@ -76,6 +82,11 @@ export default function OpDeliverPage() {
   const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `deliver-${Math.random()}`);
   const [formResetToken, setFormResetToken] = useState(0);
+  /* DOC-064: القيمة المعروضة تُشتق أثناء الرسم — الافتراضي «كاملاً» إذا
+   * توفر الكامل الخادمي وإلا «لا»؛ اختيار المستخدم إن وُجد يعلو عليه
+   * دائماً. (كانت تحميل+جواب متأخر يكتبانها في الحالة.) */
+  const moneyChoice: MoneyChoice =
+    userMoneyChoice ?? ((context?.collectFullFils ?? null) !== null ? "full" : "none");
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
    * الفقد الصامت عند التحديث/الإغلاق — dirty بلقطة بعد اكتمال التعبئة
    * (formResetToken يرتفع عندها فالقيم المعبأة تلقائياً ليست إدخالاً). */
@@ -100,8 +111,6 @@ export default function OpDeliverPage() {
       setContext(ctx);
       setDateText(ctx.defaultActualOn);
       setPriceText(sale.sale.finalPriceFils === null ? "" : jodInputText(sale.sale.finalPriceFils));
-      /* «المبلغ كاملاً» الافتراضي إذا كان متاحًا (الدفعات < السعر). */
-      setMoneyChoice(ctx.collectFullFils !== null ? "full" : "none");
       setPhase("ready");
       setFormResetToken(token => token + 1);
     } catch (error) {
@@ -353,7 +362,9 @@ export default function OpDeliverPage() {
               onTextChange={text => {
                 setPriceText(text);
                 setPriceError(null);
-                /* «الكامل» يتبع السعر المرشَّح — رقم خادمي متجدد. */
+                /* «الكامل» يتبع السعر المرشَّح — رقم خادمي متجدد: يُحدَّث
+                 * السياق (والافتراضي المشتق منه أثناء الرسم) — أما اختيار
+                 * المستخدم الصريح فلا يُمس (DOC-064). */
                 const candidateFils = parseJodInputToFils(text);
                 void fetchDeliverContext({
                   saleId,
@@ -361,7 +372,6 @@ export default function OpDeliverPage() {
                 })
                   .then(ctx => {
                     setContext(ctx);
-                    if (ctx.collectFullFils !== null) setMoneyChoice("full");
                   })
                   .catch(() => undefined);
               }}
@@ -384,7 +394,7 @@ export default function OpDeliverPage() {
               value={moneyChoice}
               onChange={choice => {
                 if (choice === "full" && (context?.collectFullFils ?? null) === null) return;
-                setMoneyChoice(choice);
+                setUserMoneyChoice(choice);
               }}
               testId="manage-deliver-money"
               options={[
