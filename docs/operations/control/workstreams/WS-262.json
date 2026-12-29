@@ -1,7 +1,7 @@
 {
   "id": "WS-262",
   "title": "أمر المالك 30/12/2026 — سباق اختيار الفلوس في «بيع جديد» (فحص main run 52604644705) على fix/sale-money-choice-race",
-  "status": "IN_REVIEW",
+  "status": "MERGED_UNVERIFIED",
   "items": [
     "DOC-064"
   ],
@@ -20,7 +20,7 @@
   "pr": null,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "مراجعة الـPR ودمجه ثم التحقق على main.",
+  "next_action": "التحقق على main بعد اكتمال فحص checks على SHA الدمج.",
   "notes": [
     "الفرع من آخر origin/main (88a2687b) — دمج لا rebase.",
     "الرقمان DOC-062 وDOC-063 وWS-260 وWS-261 محجوزة لفرع آخر (نص الأمر).",
@@ -45,7 +45,14 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتمل أمر سباق الفلوس على رأس fix/sale-money-choice-race (e336cc59 بعد دمج origin/main cb1330e4) — الـPR إلى main في الطريق."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "claude (reconciliation)",
+      "reason": "دُمج PR #490 في main بعد فحوص خضراء."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "91af3873fa1a870700ebdc46cd17a7e96d4d66e5"
 }
