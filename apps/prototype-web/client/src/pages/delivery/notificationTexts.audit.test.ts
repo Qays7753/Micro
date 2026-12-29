@@ -8,10 +8,7 @@
  * الإشعارات القديمة) تُظهر الجملتين البديلتين الصادقتين.
  */
 import { describe, expect, it } from "vitest";
-import {
-  DELIVERY_V2_NOTIFICATION_TYPES,
-  SECURITY_NOTIFICATION_TYPES,
-} from "../../../../worker/audit.ts";
+import { DELIVERY_V2_NOTIFICATION_TYPES, SECURITY_NOTIFICATION_TYPES } from "../../../../worker/audit.ts";
 import { renderDeliveryNotification } from "./notificationTexts";
 
 /** حمولة كاملة تغطي كل متغيرات كل الأنواع المُرسلة فعلاً. */
@@ -43,10 +40,7 @@ const FULL_PAYLOAD: Record<string, unknown> = {
   driverProfileId: "dp_1",
 };
 
-const SENT_TYPES: readonly string[] = [
-  ...DELIVERY_V2_NOTIFICATION_TYPES,
-  ...SECURITY_NOTIFICATION_TYPES,
-];
+const SENT_TYPES: readonly string[] = [...DELIVERY_V2_NOTIFICATION_TYPES, ...SECURITY_NOTIFICATION_TYPES];
 
 const FALLBACK_DELIVERY = "لديك تحديث من التوصيل. افتحه لترى التفاصيل.";
 const FALLBACK_ACCOUNT = "لديك تحديث على حسابك.";
@@ -90,29 +84,33 @@ describe("ش3 — التسع بنود الربط تعرض الكتالوج لا 
   });
 
   it("مفاتيح الكتالوج التسعة تُركّب متغيراتها من الحمولة — القبول والسبب والاسم والرقم والسائق", () => {
-    expect(renderDeliveryNotification("dv2_d_application_rejected", { reason: "الوثائق ناقصة" })!.title).toContain(
-      "الوثائق ناقصة",
-    );
-    expect(renderDeliveryNotification("dv2_d_profile_edit_rejected", { reason: "الاسم غير مطابق" })!.title).toContain(
-      "الاسم غير مطابق",
-    );
     expect(
-      renderDeliveryNotification("dv2_a_driver_application", { displayName: "محمد السائق", driverNo: 42 })!.title,
+      renderDeliveryNotification("dv2_d_application_rejected", { reason: "الوثائق ناقصة" })!.title,
+    ).toContain("الوثائق ناقصة");
+    expect(
+      renderDeliveryNotification("dv2_d_profile_edit_rejected", { reason: "الاسم غير مطابق" })!.title,
+    ).toContain("الاسم غير مطابق");
+    expect(
+      renderDeliveryNotification("dv2_a_driver_application", { displayName: "محمد السائق", driverNo: 42 })!
+        .title,
     ).toContain("محمد السائق");
     expect(
-      renderDeliveryNotification("dv2_a_driver_application", { displayName: "محمد السائق", driverNo: 42 })!.title,
+      renderDeliveryNotification("dv2_a_driver_application", { displayName: "محمد السائق", driverNo: 42 })!
+        .title,
     ).toContain("42");
-    expect(renderDeliveryNotification("dv2_a_driver_reapplication", { displayName: "محمد السائق" })!.title).toContain(
-      "محمد السائق",
-    );
-    expect(renderDeliveryNotification("dv2_a_driver_profile_edit", { displayName: "محمد السائق" })!.title).toContain(
-      "محمد السائق",
-    );
     expect(
-      renderDeliveryNotification("dv2_o_driver_suspended_booking_cancelled", { driver: "أحمد الخطيب" })!.title,
+      renderDeliveryNotification("dv2_a_driver_reapplication", { displayName: "محمد السائق" })!.title,
+    ).toContain("محمد السائق");
+    expect(
+      renderDeliveryNotification("dv2_a_driver_profile_edit", { displayName: "محمد السائق" })!.title,
+    ).toContain("محمد السائق");
+    expect(
+      renderDeliveryNotification("dv2_o_driver_suspended_booking_cancelled", { driver: "أحمد الخطيب" })!
+        .title,
     ).toContain("أحمد الخطيب");
     expect(
-      renderDeliveryNotification("dv2_o_driver_suspended_goods_with_driver", { driver: "أحمد الخطيب" })!.title,
+      renderDeliveryNotification("dv2_o_driver_suspended_goods_with_driver", { driver: "أحمد الخطيب" })!
+        .title,
     ).toContain("أحمد الخطيب");
   });
 
@@ -121,7 +119,9 @@ describe("ش3 — التسع بنود الربط تعرض الكتالوج لا 
     expect(renderDeliveryNotification("dv2_unknown_future_type", null)!.title).toBe(FALLBACK_DELIVERY);
     /* حمولة ناقصة لنوع معروف — الإشعارات القديمة قبل إضافة الاسم/السائق. */
     expect(renderDeliveryNotification("dv2_a_driver_profile_edit", {})!.title).toBe(FALLBACK_DELIVERY);
-    expect(renderDeliveryNotification("dv2_a_driver_profile_edit", { driverNo: 7 })!.title).toBe(FALLBACK_DELIVERY);
+    expect(renderDeliveryNotification("dv2_a_driver_profile_edit", { driverNo: 7 })!.title).toBe(
+      FALLBACK_DELIVERY,
+    );
     expect(renderDeliveryNotification("dv2_o_driver_suspended_goods_with_driver", {})!.title).toBe(
       FALLBACK_DELIVERY,
     );

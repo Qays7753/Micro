@@ -181,17 +181,13 @@ function networkRowOf(raw: NetworkRawRow): NotificationCenterRow {
     readAt: raw.read_at === null ? null : Number(raw.read_at),
     createdAt: Number(raw.created_at),
     /* «يتطلب إجراءك» للتوصيل: غير مقروء من مجموعة الإجراء الموثقة. */
-    needsAction:
-      raw.read_at === null && DELIVERY_OWNER_ACTION_TYPES.has(String(raw.type)),
+    needsAction: raw.read_at === null && DELIVERY_OWNER_ACTION_TYPES.has(String(raw.type)),
   };
 }
 
 /** ترتيب المركز: (created_at, source, id) تنازلياً — network قبل market
  * على الطابع نفسه (source تنازلياً حرفياً) ثم المعرّف الأعلى أولاً. */
-function compareCenterRows(
-  left: NotificationCenterRow,
-  right: NotificationCenterRow,
-): number {
+function compareCenterRows(left: NotificationCenterRow, right: NotificationCenterRow): number {
   if (left.createdAt !== right.createdAt) return right.createdAt - left.createdAt;
   const rankLeft = left.source === "network" ? 1 : 0;
   const rankRight = right.source === "network" ? 1 : 0;
@@ -251,10 +247,9 @@ export async function readNotificationCenter(
     notificationCenterCounts(db, identityId),
   ]);
 
-  const merged = [
-    ...marketRows.results.map(marketRowOf),
-    ...networkRows.results.map(networkRowOf),
-  ].sort(compareCenterRows);
+  const merged = [...marketRows.results.map(marketRowOf), ...networkRows.results.map(networkRowOf)].sort(
+    compareCenterRows,
+  );
 
   const page = merged.slice(0, NOTIFICATION_CENTER_PAGE_SIZE);
   const nextCursor =
@@ -308,8 +303,7 @@ export interface NotificationCenterReadItem {
 
 /** شكل الطلب الواحد حصراً: items أو upTo — الشكلان معاً أو ولا شكل 400. */
 export type NotificationCenterReadShape =
-  | { kind: "items"; items: NotificationCenterReadItem[] }
-  | { kind: "upTo"; upTo: number };
+  { kind: "items"; items: NotificationCenterReadItem[] } | { kind: "upTo"; upTo: number };
 
 /** تحقق جسم الطلب — نقي بلا HTTP: الشكلان معاً أو ولا شكل، أو items
  * خارج 1..100، أو زوج فاسد المصدر/المعرّف، أو upTo ليس صحيحاً موجباً —

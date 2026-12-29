@@ -57,8 +57,7 @@ export async function fetchNotificationCenterCounts(
 
 /** شكل التعليم — items (1..100 زوج) أو upTo حصراً (ش2). */
 export type NotificationCenterReadInput =
-  | { items: Array<{ source: NotificationCenterRowDto["source"]; id: number }> }
-  | { upTo: number };
+  { items: Array<{ source: NotificationCenterRowDto["source"]; id: number }> } | { upTo: number };
 
 /** POST /api/notifications/center/read — الجواب العدّان الجديدان. */
 export async function markNotificationCenterRead(

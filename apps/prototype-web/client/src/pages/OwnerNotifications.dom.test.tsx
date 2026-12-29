@@ -71,7 +71,11 @@ function centerRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function page(items: ReturnType<typeof centerRow>[], counts = { unreadCount: items.filter(i => i.readAt === null).length, needsActionCount: 0 }, nextCursor: string | null = null) {
+function page(
+  items: ReturnType<typeof centerRow>[],
+  counts = { unreadCount: items.filter(i => i.readAt === null).length, needsActionCount: 0 },
+  nextCursor: string | null = null,
+) {
   return { items, counts, nextCursor };
 }
 
@@ -153,14 +157,23 @@ describe("ش4 — الصفحة: قراءة واحدة من ش1 والتجميع 
     centerMocks.fetchPage.mockResolvedValue(
       page([
         centerRow({ id: 1, source: "market", type: "listing_expired", payload: { title: "س" } }),
-        centerRow({ id: 2, type: "security_new_device_signin", payload: { device: "Android" }, targetPath: "/profile" }),
-        centerRow({ id: 3, payload: { driver: "أحمد", project: "مشروع النقل", pickupAt: Date.UTC(2026, 11, 24, 5, 30) } }),
+        centerRow({
+          id: 2,
+          type: "security_new_device_signin",
+          payload: { device: "Android" },
+          targetPath: "/profile",
+        }),
+        centerRow({
+          id: 3,
+          payload: { driver: "أحمد", project: "مشروع النقل", pickupAt: Date.UTC(2026, 11, 24, 5, 30) },
+        }),
         centerRow({ id: 4, payload: { driver: "أحمد", pickupAt: Date.UTC(2026, 11, 24, 5, 30) } }),
       ]),
     );
     render(<OwnerNotificationsPage />);
     const rows = await screen.findAllByTestId("owner-notification-row");
-    const lineOf = (row: HTMLElement | null) => row?.querySelector(".micro-notification-ifc")?.textContent ?? "";
+    const lineOf = (row: HTMLElement | null) =>
+      row?.querySelector(".micro-notification-ifc")?.textContent ?? "";
     /* ترتيب الخادم نفسه: السوق ثم الأمان ثم التوصيل باسم المشروع ثم التوصيل بلا سطر. */
     expect(lineOf(rows[0])).toContain("السوق");
     expect(lineOf(rows[1])).toContain("الحساب");
@@ -245,7 +258,9 @@ describe("ش4 — التعليم والوجهات", () => {
     fireEvent.click(screen.getByText("علّم الكل مقروءاً"));
     await waitFor(() => {
       expect(
-        screen.getAllByTestId("owner-notification-row").every(row => row.getAttribute("data-unread") === "false"),
+        screen
+          .getAllByTestId("owner-notification-row")
+          .every(row => row.getAttribute("data-unread") === "false"),
       ).toBe(true);
     });
     expect(screen.queryByText("تعذّر تعليم الكل مقروءاً. حاول مرة أخرى.")).toBeNull();
@@ -269,7 +284,12 @@ describe("ش4 — التعليم والوجهات", () => {
   it("شارة «يتطلب إجراءك» من الصف نفسه كما يعيدها الخادم", async () => {
     centerMocks.fetchPage.mockResolvedValue(
       page([
-        centerRow({ id: 1, needsAction: true, type: "dv2_o_money_handed", payload: { driver: "أ", amountMinor: "3500" } }),
+        centerRow({
+          id: 1,
+          needsAction: true,
+          type: "dv2_o_money_handed",
+          payload: { driver: "أ", amountMinor: "3500" },
+        }),
         centerRow({ id: 2, needsAction: false }),
       ]),
     );
@@ -289,7 +309,9 @@ describe("ش4 — الجرس يقرأ counts وحده", () => {
 
     /* الصفحة تعلّم مقروءاً وتنشر العدّين الجديدين — الجرس يتحدّث فوراً. */
     centerMocks.markRead.mockResolvedValue({ unreadCount: 1, needsActionCount: 0 });
-    centerMocks.fetchPage.mockResolvedValue(page([centerRow({ id: 41 })], { unreadCount: 2, needsActionCount: 0 }));
+    centerMocks.fetchPage.mockResolvedValue(
+      page([centerRow({ id: 41 })], { unreadCount: 2, needsActionCount: 0 }),
+    );
     render(<OwnerNotificationsPage />);
     const rows = await screen.findAllByTestId("owner-notification-row");
     fireEvent.click(rows[0]!);

@@ -92,7 +92,7 @@ export function DriverStatusPage() {
         </blockquote>
         <p className="micro-dl-body">{t("d03.suspended_body")}</p>
         {/* ش5 (أمر مركز إشعارات واحد 29/12/2026): زر الإشعارات يفتح المركز
-          * الواحد /notifications بدل رابط التوصيل القديم. */}
+         * الواحد /notifications بدل رابط التوصيل القديم. */}
         <Button action="secondary" block onClick={() => navigate("/notifications")}>
           {t("d03.my_log")}
         </Button>
