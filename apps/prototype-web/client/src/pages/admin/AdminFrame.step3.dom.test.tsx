@@ -120,6 +120,23 @@ describe("الخطوة 3 — الإطار الإداري (أ.3)", () => {
     await waitFor(() => expect(document.title).toContain("السجل"));
   });
 
+  /* ص11 (أمر 29/12/2026): لافتة الانقطاع الموجودة في السوق تظهر في إطار
+   * الإدارة — بطاقة «أنت غير متصل الآن» نفسها بrole=status، وتزول عند
+   * عودة الاتصال. */
+  it("ص11: لافتة الانقطاع تظهر في إطار الإدارة وتزول عند عودة الاتصال", async () => {
+    render(
+      <AdminShell>
+        <p>محتوى الشاشة</p>
+      </AdminShell>,
+    );
+    expect(screen.queryByText("أنت غير متصل الآن")).toBeNull();
+    fireEvent(window, new Event("offline"));
+    expect(screen.getByText("أنت غير متصل الآن")).toBeTruthy();
+    expect(screen.getByText("لا يوجد اتصال بالإنترنت. لن يُحفظ أي تسجيل جديد حتى يعود الاتصال.")).toBeTruthy();
+    fireEvent(window, new Event("online"));
+    expect(screen.queryByText("أنت غير متصل الآن")).toBeNull();
+  });
+
   it("قائمة الحساب فيها «اخرج» وهي تسجيل الخروج القائم", async () => {
     const signOutAndRefresh = vi.fn();
     mockedUseNetworkSession.mockReturnValue(sessionState({ signOutAndRefresh }));
