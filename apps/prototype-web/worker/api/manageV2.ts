@@ -420,6 +420,11 @@ export function registerManageV2Routes(router: ApiRouter): void {
           /* س1 (أمر المالك 29/12/2026): الاسم الاختياري مع الإلغاء — يُحفظ
            * على بيع الحركة في المعاملة نفسها. */
           ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
+          /* س5 (الأمر نفسه): «تراجع» سريع — يعفي من الاسم بشروطه (تحصيل،
+           * آخر عملية على الدين، ≤60 ثانية بساعة السيرفر، والدين كان
+           * مفتوحاً بلا اسم قبلها)؛ وإلا إلغاء عادي بكل قواعده. الزر
+           * يأتي مع نقل الشاشات — الحل خادمي. */
+          ...(body.undo === true ? { undo: true as const, nowMs: Date.now() } : {}),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));

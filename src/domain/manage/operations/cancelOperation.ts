@@ -56,6 +56,12 @@ export interface CancelOperationInput extends OperationContextInput {
    *  اسم موجود)؛ إلغاء قبض/شطب يعيد ديناً على بيع مسلَّم بلا اسم يرفضه
    *  الحارس المشترك E-NAME-REQUIRED-FOR-DEBT ما لم يصل الاسم. */
   customerName?: unknown;
+  /** س5 (الأمر نفسه): «تراجع» سريع — يعفي من الاسم بشروطه الأربعة
+   *  (تحصيل، آخر عملية على الدين، ≤60 ثانية بساعة السيرفر، والدين كان
+   *  مفتوحاً بلا اسم قبلها)؛ وإلا إلغاء عادي بكل قواعده. */
+  undo?: unknown;
+  /** ساعة السيرفر (epoch ms) يمررها المسار للحساب — المجال بلا ساعة. */
+  nowMs?: unknown;
 }
 
 /** §5's cancellable kinds in phase 2: the planner-backed correctable kinds
@@ -78,18 +84,29 @@ const CANCELLABLE_KINDS: readonly string[] = [
   "OP-SALE-DELIVERY-COST",
 ];
 
+/**
+ * س5 (أمر المالك 29/12/2026 — customer-debt-name): «تراجع» السريع —
+ * `undo: true` يعفي من الاسم فقط إن كانت العملية تحصيلاً، وهي آخر عملية
+ * على الدين، وعمرها 60 ثانية أو أقل بساعة السيرفر، والدين كان مفتوحاً
+ * بلا اسم قبلها (فكرة: رجوع فوري عما حصل للتو على دين قديم بلا اسم).
+ * إن لم يتحقق شرط، يُعامل كإلغاء عادي بكل قواعده (ومنها حارس الاسم س1).
+ * الزر يأتي مع نقل الشاشات — الحل خادمي فقط.
+ */
 /** Plan OP-CANCEL-OPERATION: reversal-only, atomic, final. */
 export function planCancelOperation(input: CancelOperationInput): OperationPlan {
   const ctx = requireContext(input);
   if (typeof input.operationId !== "string" || input.operationId.length === 0) reject("E-AMOUNT");
   const operationId = input.operationId;
   const customerName = optionalOperationCustomerName(input.customerName);
+  const undo = input.undo === true;
 
   // Idempotency identity (R-25): the target of the cancellation (+ the
-  // optional debt name riding the request, س1 — a retry carries it again).
+  // optional debt name riding the request, س1 — a retry carries it again;
+  // and س5's undo flag — a retry of the quick undo replays it).
   const intent = {
     operationId,
     ...(customerName === undefined ? {} : { customerName }),
+    ...(undo ? { undo: true } : {}),
   };
   const write = {
     projectId: ctx.projectId,
@@ -111,10 +128,13 @@ export function planCancelOperation(input: CancelOperationInput): OperationPlan 
   } = { extraWrites: undefined, resultData: undefined };
   /* س1: لقطة الديون قبل أي كتابة وبيع الحركة الملغاة — الاسم يُحفظ
    * عليه والحارس المشترك يقارن اللقطة بعد كل الكتابات: إلغاء قبض أو
-   * شطب يعيد ديناً على بيع مسلَّم بلا اسم → مرفوض ما لم يصل الاسم. */
-  const stashed: { saleId: string | null; debtBefore: Map<string, number> } = {
+   * شطب يعيد ديناً على بيع مسلَّم بلا اسم → مرفوض ما لم يصل الاسم.
+   * س5: إن تحققت شروط «التراجع» السريع، يُعفى الإلغاء من حارس الاسم
+   * (الدين القديم بلا اسم يعود كما كان — رجوع فوري لا دين جديد). */
+  const stashed: { saleId: string | null; debtBefore: Map<string, number>; undoExempt: boolean } = {
     saleId: null,
     debtBefore: new Map(),
+    undoExempt: false,
   };
 
   return {
@@ -147,6 +167,7 @@ export function planCancelOperation(input: CancelOperationInput): OperationPlan 
       }
     },
     postWriteGuard: async ({ tx }) => {
+      if (stashed.undoExempt) return;
       await assertNoNamelessDebtIncrease(tx, ctx.projectId, stashed.debtBefore);
     },
     // The settled-figure validation on the FINAL state (INV-2) — a
@@ -174,7 +195,7 @@ function cancelOperationLoadState(
     [key: string]: unknown;
   },
   delegated: { extraWrites: PlanExtraWrites | undefined; resultData: PlanResultData | undefined },
-  stashed: { saleId: string | null; debtBefore: Map<string, number> },
+  stashed: { saleId: string | null; debtBefore: Map<string, number>; undoExempt: boolean },
 ): (tx: TxQuery) => Promise<void> {
   return async (tx: TxQuery) => {
     /* س1: لقطة الديون قبل أي كتابة (الحارس يقارن بعد كل الكتابات). */
@@ -182,16 +203,24 @@ function cancelOperationLoadState(
       stashed.debtBefore.set(saleId_, before);
     }
     const rows = (await tx`
-      SELECT kind, status, reversed_by_operation_id, effective_on::text AS effective_on, sale_id
+      SELECT kind, status, reversed_by_operation_id, effective_on::text AS effective_on,
+             sale_id, balance_line_id, created_at
       FROM operation WHERE project_id = ${ctx.projectId} AND id = ${operationId}`) as Array<{
       kind: string;
       status: string;
       reversed_by_operation_id: string | null;
       effective_on: string;
       sale_id: string | null;
+      balance_line_id: string | null;
+      created_at: string | number | Date;
     }>;
     const original = rows[0];
     stashed.saleId = original === undefined ? null : original.sale_id;
+    /* س5: شروط «التراجع» السريع — تُقيَّم هنا (قبل أي كتابة) على الحالة
+     * الحية؛ إن لم تتحقق يبقى الإلغاء عادياً بكل قواعده. */
+    if (original !== undefined && input.undo === true) {
+      stashed.undoExempt = await undoEligible(tx, ctx.projectId, operationId, original, input.nowMs);
+    }
     // An unknown id or an already-reversed version is not cancellable
     // (the log's current version is what gets cancelled).
     if (
@@ -277,4 +306,83 @@ async function buildQ20Mirrors(
   }
   write.entries = mirrors;
   write.effectiveOn = effectiveOn;
+}
+
+
+/** س5 (أمر المالك 29/12/2026): شروط «التراجع» السريع الأربعة حرفياً —
+ * العملية تحصيل (OP-COLLECT)، وهي آخر عملية فعّالة على الدين (أحدث
+ * عملية ترحّل AR على السطر)، وعمرها 60 ثانية أو أقل بساعة السيرفر،
+ * والدين كان مفتوحاً بلا اسم قبلها (البيع مسلَّم وبلا اسم ومتبقي السطر
+ * قبل التحصيل > 0 = المتبقي الآن + ما حصّلته هذه العملية عليه). لا
+ * تحصيلاً (أو سداداً أو أي نوع آخر)، أو خط متعدد بلا قفل، أو تجاوزت
+ * المهلة، أو الدين لم يكن مفتوحاً بلا اسم قبلها → إلغاء عادي بكل
+ * قواعده (ومنها حارس الاسم س1). */
+async function undoEligible(
+  tx: TxQuery,
+  projectId: string,
+  operationId: string,
+  original: {
+    kind: string;
+    balance_line_id: string | null;
+    created_at: string | number | Date;
+  },
+  nowMs: unknown,
+): Promise<boolean> {
+  if (original.kind !== "OP-COLLECT") return false;
+  if (original.balance_line_id === null) return false;
+  /* ساعة السيرفر يمررها المسار (المجال بلا ساعة) — رقم صحيح فقط. */
+  if (typeof nowMs !== "number" || !Number.isSafeInteger(nowMs)) return false;
+  const createdAtMs = new Date(original.created_at).getTime();
+  if (!Number.isSafeInteger(createdAtMs) || nowMs - createdAtMs > 60_000) return false;
+  const lineId = original.balance_line_id;
+  /* آخر عملية فعّالة على الدين: أحدث عملية ترحّل AR على السطر — إن لم
+   * تكن هذه العملية نفسها فشيء بعدها لمس الدين فلا رجوع سريع. */
+  const latest = (await tx`
+    SELECT o.id FROM operation o
+    JOIN ledger_entry e ON e.operation_id = o.id
+    JOIN ledger_posting p ON p.entry_id = e.id AND p.account = 'AR' AND p.ref_id = ${lineId}
+    WHERE o.project_id = ${projectId} AND o.status = 'active'
+    ORDER BY o.created_at DESC, o.id DESC LIMIT 1`) as Array<{ id: string }>;
+  if (latest.length === 0 || String(latest[0]!.id) !== operationId) return false;
+  /* الدين كان مفتوحاً بلا اسم قبلها: البيع مسلَّم وبلا اسم، ومتبقي السطر
+   * قبل التحصيل موجب (المتبقي الآن + ما حصّلته هذه العملية عليه) —
+   * وسطر البقية فتحه تسليم أسبق من التحصيل نفسه: التحصيل الفوري الرفيق
+   * للتسليم (بيع مدفوع كاملاً لحظة تسليمه) فتح السطر وأغلقه في المعاملة
+   * نفسها، فالدين لم يكن «مفتوحاً» قبل التحصيل قط — يُطلب الاسم له. */
+  const state = (await tx`
+    SELECT s.customer_name,
+      EXISTS (
+        SELECT 1 FROM ledger_entry e
+        JOIN operation o ON o.id = e.operation_id
+        WHERE o.project_id = ${projectId} AND o.sale_id = s.id AND e.entry_type = 'Q5'
+          AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
+      ) AS delivered,
+      (SELECT origin.created_at FROM operation origin
+        WHERE origin.id = l.origin_operation_id) AS origin_created_at,
+      COALESCE((
+        SELECT SUM(p.delta_minor) FROM ledger_posting p
+        WHERE p.project_id = ${projectId} AND p.account = 'AR' AND p.ref_id = ${lineId}
+      ), 0)::bigint AS outstanding,
+      COALESCE((
+        SELECT -SUM(p.delta_minor) FROM ledger_posting p
+        JOIN ledger_entry e ON e.id = p.entry_id
+        WHERE p.project_id = ${projectId} AND p.account = 'AR' AND p.ref_id = ${lineId}
+          AND e.operation_id = ${operationId}
+      ), 0)::bigint AS collected
+    FROM balance_line l
+    JOIN sale s ON s.id = l.sale_id AND s.project_id = l.project_id
+    WHERE l.project_id = ${projectId} AND l.id = ${lineId}`) as Array<{
+    customer_name: string | null;
+    delivered: boolean;
+    origin_created_at: string | number | Date | null;
+    outstanding: string | number;
+    collected: string | number;
+  }>;
+  const line = state[0];
+  if (line === undefined || line.customer_name !== null || !line.delivered) return false;
+  if (line.origin_created_at === null) return false;
+  const originMs = new Date(line.origin_created_at).getTime();
+  if (Number.isSafeInteger(originMs) && originMs >= createdAtMs) return false;
+  const before = Number(line.outstanding) + Number(line.collected);
+  return before > 0;
 }
