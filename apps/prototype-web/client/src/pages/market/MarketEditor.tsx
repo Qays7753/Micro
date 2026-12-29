@@ -40,6 +40,7 @@ import {
 import { stepOfField } from "./marketEditorMessages";
 import { MarketEditorApiError } from "@/application/market";
 import { EditorGuestGate, EditorProfileSheet } from "./marketEditorProfile";
+import { useBeforeUnloadGuard } from "@/components/forms/useBeforeUnloadGuard";
 import { EditorExitSheets, s8Duplicate, s8Limit, type S8SheetState } from "./marketEditorSheets";
 import { useMarketEditorState, type SubmitOutcome } from "./marketEditorState";
 import { EditorStepOne, effectiveKind } from "./marketEditorFields";
@@ -142,6 +143,11 @@ export default function MarketEditor() {
   const guardArmed = useRef(false);
   const dirtyRef = useRef(false);
   dirtyRef.current = editor.dirty;
+  /* ص8 (أمر 29/12/2026): تحديث الصفحة في محرر مملوء يمسح المكتوب كلّه
+   * بلا تنبيه (المشكلة 8 في تقرير التجربة الحية) — الحارس المشترك نفسه
+   * الذي أضافه PR #485 لنماذج مانج: يسجّل beforeunload فقط مع إدخال
+   * لم يُحفظ، ويزول بعد الحفظ؛ لا يمس التنقل الداخلي (حارس سوق-55). */
+  useBeforeUnloadGuard(editor.dirty);
   /* سوق-55: المستمع الوحيد يقرأ المراجع — لا يعاد تركيبه أبداً. */
   const exitOpenRef = useRef(false);
   exitOpenRef.current = exitOpen;

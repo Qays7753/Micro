@@ -1057,6 +1057,29 @@ describe("تعبئة السوق من بيانات الحساب (تكملة M-12 
     fireEvent.keyDown(screen.getByTestId("market-vendor-profile-sheet"), { key: "Escape" });
   });
 
+  /* ص8 (أمر 29/12/2026): حارس beforeunload المشترك (نمط ت4 في مانج) —
+   * تحديث الصفحة في محرر مملوء ينبّه، ولم يُلمس أو حُفظ فلا ينبّه. */
+  function beforeUnloadPrevented(): boolean {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it("ص8: محرر مملوء بغير المحفوظ ينبّه قبل تحديث الصفحة، والنظيف وبعد الحفظ لا ينبّهان", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    /* النظيف: لا تنبيه (القيم المعبأة تلقائياً ليست إدخالاً — عقد ت4). */
+    expect(beforeUnloadPrevented()).toBe(false);
+    /* كتابة العنوان: إدخال لم يُحفظ → تنبيه. */
+    fireEvent.change(screen.getByTestId("market-editor-title"), { target: { value: "طاولة خشب جوز مصنوعة يدوياً" } });
+    expect(beforeUnloadPrevented()).toBe(true);
+    /* الحفظ كمسودة ينجح (المسودة تقبل النقص) → الحارس يزول. */
+    fireEvent.click(screen.getByTestId("market-editor-save-draft"));
+    await waitFor(() => {
+      expect(beforeUnloadPrevented()).toBe(false);
+    }, { timeout: 3000 });
+  });
+
   it("ص7: فشل عام (500) في الرفع يبقى برسالته العامة «تعذّر رفع» بلا زر الورقة", async () => {
     const base = editorRoutes();
     fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
