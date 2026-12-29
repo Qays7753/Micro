@@ -23,6 +23,14 @@ export interface BuildPreviewCardArgs {
   listingId: string | null;
 }
 
+/** المبلغ بثلاث منازل نصاً — قاعدة الخادم نفسها في marketQuery.priceText. */
+function previewPriceText(raw: string | null): string | null {
+  if (raw === null) return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return raw;
+  return value.toFixed(3);
+}
+
 /** بطاقة المعاينة من حالة المحرر نفسها (S-06: كما ستظهر في الشبكة). */
 export function buildPreviewCard({
   input,
@@ -38,12 +46,25 @@ export function buildPreviewCard({
   const cover = photos.find(photo => photo.status === "done" && photo.url !== null) ?? null;
   const city = cities.find(entry => entry.id === input.cityId);
   const area = city?.areas.find(entry => entry.id === input.areaId) ?? null;
+  /* ص12 (أمر 29/12/2026): «حسب الكمية» في المعاينة يأخذ أدنى سعر شريحة
+   * بقاعدة نص المشاركة نفسها (سوق-29: أدنى unitPrice)، وينسّق بثلاث منازل
+   * كما يفعل الخادم للبطاقة الحقيقية — فتعرض المعاينة «من 11.000 د /
+   * كرتونة» مثل الشبكة ولا تسقط إلى «السعر عند التواصل»، وإعلان بلا سعر
+   * فعلاً (تواصل، أو شرائح بلا شرائح بعد) يبقى كما هو. */
+  const tiers = Array.isArray(input.tiers) ? input.tiers : [];
+  const lowestTierPrice =
+    input.priceMode === "tiered" && tiers.length > 0
+      ? tiers.reduce(
+          (min, tier) => (Number(tier.unitPrice) < Number(min.unitPrice) ? tier : min),
+          tiers[0]!,
+        ).unitPrice
+      : null;
   return {
     id: listingId ?? "preview",
     listingNo: 0,
     title: input.title ?? "",
     priceMode: input.priceMode ?? "contact",
-    price: input.price ?? null,
+    price: input.price ?? previewPriceText(lowestTierPrice),
     showFrom: input.priceMode === "tiered" || (input.options ?? []).length > 0,
     unitId: input.unitId ?? null,
     unitOther: input.unitOther ?? null,
