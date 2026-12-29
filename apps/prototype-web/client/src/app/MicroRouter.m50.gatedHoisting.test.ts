@@ -50,7 +50,10 @@ describe("M-50: الإرساء على مستوى الملف لمكوّنات ا�
 
   it("الثوابت المُرساة موجودة فعلاً (لا ينجح الحارس على ملف بلا إرساء)", () => {
     const hoisted = codeLines(SOURCE).filter(line => line.startsWith("const Gated"));
-    expect(hoisted.length).toBeGreaterThanOrEqual(75);
+    /* ش5 (أمر مركز إشعارات واحد 29/12/2026): GatedDeliveryNotificationsRoute
+     * غادر مع صيرورة /v2/notifications إحالة بديلة بلا بوابة — فالحد
+     * الهيكلي نزل من 75 إلى 74 بتعديل مقصود في نفس الأمر. */
+    expect(hoisted.length).toBeGreaterThanOrEqual(74);
     const legacyHoisted = codeLines(SOURCE).filter(line => line.startsWith("const Legacy"));
     expect(legacyHoisted.length).toBeGreaterThanOrEqual(13);
   });
