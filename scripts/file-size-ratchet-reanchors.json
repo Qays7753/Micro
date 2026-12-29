@@ -24368,6 +24368,120 @@
         "trigger": "س5 — «تراجع» سريع عن تحصيل دين قديم بلا اسم",
         "ocRef": "DOC-061"
       }
+    },
+    {
+      "id": "LIVE-TRIAL-R2-2026-12-30-01",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/market/strings/ar.ts",
+      "from": {
+        "nbLoc": 413,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 416,
+        "band": "WATCH"
+      },
+      "reason": "ص9: نص «وصل بلاغك.» في كتالوج السوق (نص الأمر الحرفي) وحارسه",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مشاكل السوق والإدارة — ص7..ص13، DOC-062)",
+        "trigger": "ص1 — بند الأمر",
+        "ocRef": "WS-260"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R2-2026-12-30-02",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/market/strings/keys.ts",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 420,
+        "band": "WATCH"
+      },
+      "reason": "ص9: مفتاح mk.m14.submitted وحارسه في مفاتيح الكتالوج",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مشاكل السوق والإدارة — ص7..ص13، DOC-062)",
+        "trigger": "ص2 — بند الأمر",
+        "ocRef": "WS-260"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R2-2026-12-30-03",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/market/MarketEditor.tsx",
+      "from": {
+        "nbLoc": 448,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 671,
+        "band": "WATCH"
+      },
+      "reason": "ص8: حارس beforeunload عبر useBeforeUnloadGuard(editor.dirty) وربطه، وفوق سلسلة أمواج السوق المدموجة (آخرها 664 — DOC-057)",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مشاكل السوق والإدارة — ص7..ص13، DOC-062)",
+        "trigger": "ص3 — بند الأمر",
+        "ocRef": "WS-260"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R2-2026-12-30-04",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/market/MarketListing.tsx",
+      "from": {
+        "nbLoc": 400,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 588,
+        "band": "WATCH"
+      },
+      "reason": "ص9: حالة البلاغ من الخادم viewerReported عند التحميل والإعلان الفوري بعد الإرسال، وفوق سلسلة أمواج السوق المدموجة (آخرها 584 — DOC-057)",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مشاكل السوق والإدارة — ص7..ص13، DOC-062)",
+        "trigger": "ص4 — بند الأمر",
+        "ocRef": "WS-260"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R2-2026-12-30-05",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx",
+      "from": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 458,
+        "band": "WATCH"
+      },
+      "reason": "ص10: فعل الصف يميز 409 listing_limit_reached برسالة الحد الصادقة من MyListingsApiError",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مشاكل السوق والإدارة — ص7..ص13، DOC-062)",
+        "trigger": "ص5 — بند الأمر",
+        "ocRef": "WS-260"
+      }
+    },
+    {
+      "id": "LIVE-TRIAL-R2-2026-12-30-06",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/market/marketEditorState.ts",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 502,
+        "band": "WATCH"
+      },
+      "reason": "ص7: failReason من isVendorProfileError في كتلا الالتقاط وحارس ملف المورد، وفوق سلسلة إرساء سوق-67 (آخرها 475 — DOC-057)",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مشاكل السوق والإدارة — ص7..ص13، DOC-062)",
+        "trigger": "ص6 — بند الأمر",
+        "ocRef": "WS-260"
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "954a39fc71f24eb8277d5b2b9db96f17ef70dac2",
+  "head": "87bf0dc753414268c89f214cd4f8dc9e50644071",
   "pages": {
     "total": 128,
     "map": {
@@ -143,7 +143,9 @@
       },
       "pages/admin/adminMarketListingDecision.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/admin/adminMarketListingDecision.dom.test.tsx"
+        ]
       },
       "pages/admin/adminMarketListingPreview.tsx": {
         "kind": "direct",
@@ -728,7 +730,9 @@
       },
       "pages/market/marketEditorPreview.tsx": {
         "kind": "direct",
-        "evidence": []
+        "evidence": [
+          "pages/market/marketEditorPreview.test.tsx"
+        ]
       },
       "pages/market/marketEditorPricing.tsx": {
         "kind": "direct",
@@ -792,7 +796,6 @@
       "pages/SurfaceRootPage.tsx",
       "pages/admin/adminMarketCategoriesForm.tsx",
       "pages/admin/adminMarketCategoriesTab.tsx",
-      "pages/admin/adminMarketListingDecision.tsx",
       "pages/admin/adminMarketListingPreview.tsx",
       "pages/admin/adminMarketListingsTab.tsx",
       "pages/admin/adminMarketReportsTab.tsx",
@@ -801,7 +804,6 @@
       "pages/market/marketEditorContact.tsx",
       "pages/market/marketEditorFields.tsx",
       "pages/market/marketEditorHours.tsx",
-      "pages/market/marketEditorPreview.tsx",
       "pages/market/marketEditorPricing.tsx",
       "pages/market/marketEditorSheets.tsx",
       "pages/market/marketHomeWave6.tsx",
