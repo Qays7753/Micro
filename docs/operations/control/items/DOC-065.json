@@ -1,0 +1,89 @@
+{
+  "id": "DOC-065",
+  "title": "أمر المالك 29/12/2026 (notifications-center): مركز إشعارات واحد — ش1 إلى ش5 على feat/notifications-center — PR واحد بلا دمج وبلا ترحيل",
+  "type": "DEFECT",
+  "priority": "P2",
+  "stage": "notifications-center-20261229",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 29/12/2026) / ZAI (sole agent on the repo)",
+  "status": "IN_REVIEW",
+  "summary": "تنفيذ أمر المالك docs/system/orders/notifications-center-2026-12-29.md بالترتيب ش1←ش5: قراءة واحدة من السيرفر تجمع mk_notification وnetwork_notification بترقيم المؤشر والعدّين من دالة واحدة (ش1)؛ «مقروء» في مصدره بنوعيه items وupTo داخل معاملة واحدة وحساب الإدارة بقواعده (ش2)؛ نص عربي لكل إشعار بربط الأنواع التسعة بمفاتيح الكتالوج والجملتين البديلتين للحمولة الناقصة (ش3)؛ الصفحة والجرس يقرآن من المركز وحده بالتجميع اليومي و«علّم الكل» بـupTo والعدّ الفوري للجرس (ش4)؛ الروابط القديمة /market/notifications و/v2/notifications إحالتان إلى /notifications بـreplace بلا بوابة مفتاح التوصيل مع إصلاح مقارنة sw-push (ش5). بند المتابعة DOC-065 وWS-263 — الأرقام 063 و064 و261 و262 محجوزة لفرعين آخرين.",
+  "root_cause": "مصدر الإشعارات جدولان يقرؤهما نداءان منفصلان تعطّل أحدهما فتسقط الصفحة، وتسعة أنواع بلا نص عربي مربوط في العارض، وعدّاد الجرس يبحث عن نوع غير مرسل ولا يتحدث عند القراءة — كما موثق في الوضع اليوم للأمر.",
+  "source": {
+    "report": "docs/system/orders/notifications-center-2026-12-29.md",
+    "discovered_at_sha": "c61a1b89",
+    "evidence": [
+      "docs/system/orders/notifications-center-2026-12-29.md",
+      "docs/system/reports/notifications-center.md"
+    ]
+  },
+  "acceptance": [
+    "ش1: حساب عنده إشعارات من الجدولين يراها مرتبة بالوقت، و70 إشعاراً في 3 صفحات بلا تكرار ولا نقص، وحساب آخر لا يرى شيئاً، والسوق موقوف تظهر إشعارات التوصيل بـ200.",
+    "ش2: تعليم صف سوق لا يلمس صف توصيل بالرقم نفسه، ومعرّف حساب آخر لا يتغير، وإشعار وصل بعد upTo يبقى غير مقروء، واختبار MK-27 القائم يبقى أخضر.",
+    "ش3: لا يظهر أي رمز إنجليزي في القائمة لأي نوع بحمولة كاملة أو ناقصة أو فارغة.",
+    "ش4: حساب صاحب مشروع ومورّد يرى الاثنين في صفحة واحدة، وكل صف يفتح وجهته، وقراءة إشعار تُنقص عدد الجرس بلا إعادة تحميل، وفشل «علّم الكل» لا يترك الشاشة تقول شيئاً لم يُحفظ، والزائر يمر ببوابة الدخول ثم يعود.",
+    "ش5: الرابطان القديمان يصلان إلى الصفحة الواحدة والرجوع مرة واحدة لا يدخل في لفّة، والرابط القديم يعمل ومفتاح التوصيل مغلق."
+  ],
+  "areas": [
+    "apps/prototype-web/worker/domain/notificationCenter.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/application/delivery/driverSelfService.ts",
+    "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+    "apps/prototype-web/client/src/pages/OwnerNotifications.tsx",
+    "apps/prototype-web/client/src/components/layout/OwnerNotificationsBell.tsx",
+    "apps/prototype-web/client/src/application/owner/",
+    "apps/prototype-web/client/src/pages/delivery/",
+    "apps/prototype-web/client/src/pages/market/MarketNotifications.tsx",
+    "apps/prototype-web/client/public/sw-push.js"
+  ],
+  "contracts": [
+    "docs/system/orders/notifications-center-2026-12-29.md",
+    "docs/delivery/micro-delivery-ux-spec.md",
+    "docs/market/spec/micro-market-ux-spec-v1.md"
+  ],
+  "evidence": [
+    "docs/system/orders/notifications-center-2026-12-29.md",
+    "docs/system/reports/notifications-center.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-062"
+  ],
+  "updated_at": "2026-12-30",
+  "tests_required": [
+    "apps/prototype-web/worker/tests/notifications.center.test.ts",
+    "apps/prototype-web/worker/tests/notifications.center.read.test.ts",
+    "apps/prototype-web/client/src/pages/delivery/notificationTexts.audit.test.ts",
+    "apps/prototype-web/client/src/pages/OwnerNotifications.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/delivery/DeliveryNotificationsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/market/MarketNotifications.dom.test.tsx",
+    "apps/prototype-web/client/src/components/layout/AppHeader.notifications.dom.test.tsx"
+  ],
+  "layers": [
+    "worker",
+    "client"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 29/12/2026 (مركز إشعارات واحد) — أول رقم DOC غير مستعمل بعد DOC-064 مع حجز 063/064 لفرعين آخرين حسب الأمر."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "بدء التنفيذ الفعلي لش1 على الفرع."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "البنود ش1..ش5 منفذة بالفحوص الكاملة خضراء محلياً والتقرير موثق — بانتظار مراجعة الـPR والدمج ثم التحقق على main."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "مراجعة الـPR الواحد إلى main ثم الدمج والتحقق على main — لا دمج من الوكيل."
+}

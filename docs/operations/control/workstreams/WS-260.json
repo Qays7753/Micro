@@ -64,5 +64,11 @@
       "reason": "البنود ص7..ص13 على main منذ دمج PR #489 عند cb1330e4 وmain تقدم فوقه بدمجي PR #490 (91af3873) وCI على main أخضر — التحقق على main موثق بمرجع الدمج."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "cb1330e4afefb431399f38795c3a80e068420cec",
+  "verified_on_main_sha": "cb1330e4afefb431399f38795c3a80e068420cec",
+  "evidence": [
+    "docs/system/orders/live-trial-round2-2026-12-29.md",
+    "docs/system/reports/live-trial-round2.md"
+  ]
 }
