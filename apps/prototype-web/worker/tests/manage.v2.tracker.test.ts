@@ -286,9 +286,12 @@ describe("M3.11 T32 — deliver from the tracker: identical result to OP-DELIVER
       const figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
       const rowOf = (id: string) => {
         const row = figures.salesList.find(s => s.id === id)!;
-        const { id: _id, customerName: _name, ...rest } = row;
+        /* نق12 (أمر manage-batch-a 28/12/2026): رقم الطلب فريد لكل طلب
+         * بالتعريف — يُجرّد من مقارنة «التوأم» مثل المعرّف والاسم. */
+        const { id: _id, customerName: _name, orderNo: _no, ...rest } = row;
         void _id;
         void _name;
+        void _no;
         return rest;
       };
       expect(rowOf(fromTracker)).toEqual(rowOf(elsewhere));

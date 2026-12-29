@@ -38,15 +38,18 @@ export type OrdersCalendarSaleStatus =
 /** صف الطلب في قائمة اليوم (ج2): حقول العرض وحدها — لا أرقام مالية. */
 export interface OrdersCalendarOrder {
   id: string;
+  /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير. */
+  orderNo: number | null;
+  /** نق1 (أمر المالك 28/12/2026 — manage-batch-a): الوقت (دقائق من
+   *  منتصف الليل) والمدة بالدقائق — null بلا قيمة. */
+  time: number | null;
+  durationMinutes: number | null;
   customerName: string | null;
   /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم (حقل واحد). */
   title: string | null;
   titleText: string;
   firstLineDescription: string;
   status: OrdersCalendarSaleStatus;
-  /** لا وقت للطلب في Micro اليوم — null دائمًا؛ الحقل والترتيب جاهزان
-   * لحقل وقت إن أُضيف (الأمر §3.1). */
-  time: string | null;
 }
 
 /** يوم واحد في المدى: العدد والنقطة والقائمة من البيانات نفسها. */
@@ -85,15 +88,14 @@ export function calendarDayOf(
   }
 }
 
-/** ترتيب قائمة اليوم (ج2): الوقت تصاعديًا، ثم ما لا وقت له، ثم رقم الطلب.
- * دالة نقية جاهزة لحقل وقت إن أُضيف — اليوم كل الصفوف بلا وقت فالترتيب
- * بالمعرّف وحده عمليًا. */
+/** ترتيب قائمة اليوم (ج2 + نق1 أمر manage-batch-a 28/12/2026): صاحب
+ * الوقت أولاً تصاعدياً، ثم بلا وقت بالترتيب الحالي (المعرّف). */
 export function compareCalendarOrders(
   a: Pick<OrdersCalendarOrder, "time" | "id">,
   b: Pick<OrdersCalendarOrder, "time" | "id">,
 ): number {
   if (a.time !== null && b.time !== null) {
-    return a.time.localeCompare(b.time) || a.id.localeCompare(b.id);
+    return a.time - b.time || a.id.localeCompare(b.id);
   }
   if (a.time !== null) return -1;
   if (b.time !== null) return 1;
@@ -127,12 +129,14 @@ export async function readOrdersCalendar(
     const orders = byDay.get(day) ?? [];
     orders.push({
       id: row.id,
+      orderNo: row.orderNo,
+      time: row.plannedTimeMinutes,
+      durationMinutes: row.plannedDurationMinutes,
       customerName: row.customerName,
       title: row.title,
       titleText: row.titleText,
       firstLineDescription: row.firstLineDescription,
       status: row.status as OrdersCalendarSaleStatus,
-      time: null,
     });
     byDay.set(day, orders);
   }

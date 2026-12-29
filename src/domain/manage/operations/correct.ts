@@ -54,6 +54,12 @@ import { planPrepayment } from "./prepayment.js";
 import { planSaleDeliveryCost } from "./saleDeliveryCost.js";
 import { planReturn } from "./saleReturn.js";
 import {
+  assertNoNamelessDebtIncrease,
+  captureRemainderBefore,
+  optionalOperationCustomerName,
+  saveCustomerNameOnSale,
+} from "./debtNameGuard.js";
+import {
   reject,
   requireContext,
   type OperationContextInput,
@@ -70,6 +76,12 @@ export interface CorrectInput extends OperationContextInput {
    * request body (the kind's fields, optionally effectiveOn to move the
    * date itself). */
   inputs: unknown;
+  /** س1 (أمر المالك 29/12/2026 — customer-debt-name): اسم الزبون
+   *  الاختياري — يُحفظ على بيع الحركة المصحَّحة في المعاملة نفسها (بلا
+   *  استبدال اسم موجود)؛ تصحيح قبض/شطب إلى أقل يعيد ديناً على بيع
+   *  مسلَّم بلا اسم فيرفضه الحارس المشترك E-NAME-REQUIRED-FOR-DEBT ما لم
+   *  يصل الاسم. */
+  customerName?: unknown;
 }
 
 /** The original operation row as the correction loads it. */
@@ -413,8 +425,15 @@ async function buildCorrection(
   operationId: string,
   inputs: Record<string, unknown>,
   write: OperationWritePlan,
+  stash: { saleId: string | null; debtBefore: Map<string, number> },
 ): Promise<OperationPlan> {
+  /* س1: لقطة الديون قبل أي كتابة (الحارس يقارن بعد كل الكتابات) وبيع
+   * الحركة المصحَّحة — الاسم المُرسل يُحفظ عليه. */
+  for (const [saleId_, before] of await captureRemainderBefore(tx, ctx.projectId)) {
+    stash.debtBefore.set(saleId_, before);
+  }
   const original = await loadOriginal(tx, ctx.projectId, operationId);
+  stash.saleId = original.saleId;
   // Kind routing + the T35 prepayment rule: a prepayment of a DELIVERED
   // sale is rejected up front; undelivered it corrects through its own
   // planner (M5.8) — which re-validates the sale state against the
@@ -487,9 +506,15 @@ function reopenThenFollowOccurrences(
 export function planCorrect(input: CorrectInput): OperationPlan {
   const ctx = requireContext(input);
   const { operationId, inputs } = requireCorrectionTarget(input);
+  const customerName = optionalOperationCustomerName(input.customerName);
 
-  // Idempotency identity (R-25): the target + the corrected inputs.
-  const intent = { operationId, inputs };
+  // Idempotency identity (R-25): the target + the corrected inputs (+ the
+  // optional debt name riding the request, س1 — a retry carries it again).
+  const intent = {
+    operationId,
+    inputs,
+    ...(customerName === undefined ? {} : { customerName }),
+  };
   // Filled by loadState — the handler reads them after the hook.
   const write: OperationWritePlan = {
     projectId: ctx.projectId,
@@ -507,11 +532,17 @@ export function planCorrect(input: CorrectInput): OperationPlan {
   // The corrected operation's plan — built in loadState (kind known there),
   // its loadState deferred to revisionEntries (post-reversal state).
   let subPlan: OperationPlan | undefined;
+  /* س1: بيع الحركة المصحَّحة ولقطة الديون قبل أي كتابة — الحارس المشترك
+   * يقارنها بعد كل الكتابات (تصحيح إلى أقل يعيد ديناً). */
+  const stash: { saleId: string | null; debtBefore: Map<string, number> } = {
+    saleId: null,
+    debtBefore: new Map(),
+  };
 
   return {
     write,
     loadState: async (tx: TxQuery): Promise<void> => {
-      subPlan = await buildCorrection(tx, ctx, operationId, inputs, write);
+      subPlan = await buildCorrection(tx, ctx, operationId, inputs, write, stash);
     },
     extraWrites: async ({ tx, operationId: correctionId }): Promise<void> => {
       // §5: the original becomes reversed, pointed at its replacement. The
@@ -522,8 +553,16 @@ export function planCorrect(input: CorrectInput): OperationPlan {
           AND status = ${"active"} AND reversed_by_operation_id IS NULL
         RETURNING id`) as unknown[];
       if (updated.length === 0) reject("E-AMOUNT");
+      /* س1: الاسم المُرسل مع التصحيح يُحفظ على بيع الحركة (بلا استبدال
+       * اسم موجود) — قبل الحارس الذي يقرأه. */
+      if (customerName !== undefined && stash.saleId !== null) {
+        await saveCustomerNameOnSale(tx, ctx.projectId, stash.saleId, customerName);
+      }
       /* PS-7 (أعلاه): الدفعة تُفتح ثم تتبع الإصدار الحالي إن كان لا يزال يدفع. */
       await reopenThenFollowOccurrences(tx, ctx, operationId, correctionId, subPlan);
+    },
+    postWriteGuard: async ({ tx }) => {
+      await assertNoNamelessDebtIncrease(tx, ctx.projectId, stash.debtBefore);
     },
     // The correction's SECOND phase: the corrected operation's planner sees
     // the POST-REVERSAL state (T52); the handler writes what it returns.

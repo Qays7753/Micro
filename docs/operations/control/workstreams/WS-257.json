@@ -11,7 +11,7 @@
     "apps/prototype-web/worker/api/adminSearch.ts",
     "apps/prototype-web/worker/media.ts",
     "apps/prototype-web/worker/routes.ts",
-    "apps/prototype-web/worker/api/",
+    "apps/prototype-web/worker/api/clientCrashes.ts",
     "apps/prototype-web/worker/db/migrations-pg/0054_client_crash_report.sql",
     "apps/prototype-web/worker/tests/",
     "apps/prototype-web/client/src/components/ErrorBoundary.tsx",
@@ -30,7 +30,7 @@
   "agent": "ZAI — pre-trial hardening executor (sole implementer under the owner's order 28/12/2026)",
   "pr": 486,
   "started_at": "2026-12-29",
-  "updated_at": "2026-12-29",
+  "updated_at": "2026-12-30",
   "next_action": "مراجعة المالك للـPR الواحد إلى main ثم الدمج بيده وحده بعد CI الأخضر على آخر commit وتطبيق الترحيل 0054 يدوياً قبل الدمج — بعد جولة تكملة 29/12/2026 (إصلاحا ح3 وإرساء الأسطح).",
   "notes": [
     "Claim يبدأ من main@738832eb (دمج PR #484). الفرع fix/pre-trial-hardening يحمل أمر المهمة عند fc0b1a96.",
@@ -40,7 +40,8 @@
     "مسارات الأمر: client/ وworker/ وscripts/ تحت apps/prototype-web/ فقط؛ لا لمس نماذج مانج ولا src/domain/planning/ ولا src/domain/manage/.",
     "تداخل مجرد مع المطالبات المغلقة (WS-255 migrations/) لا يؤثر: ترحيلها 0050 مدموج والرقم 0054 ليس لاستعمال أحد. ملفات generated/ مخرجات مولّد تُعاد توليدها بزمام الأمر.",
     "لا دمج، لا تطبيق ترحيل على الإنتاج، لا reset --hard ولا clean ولا checkout، لا git add -A، لا force-push، لا حذف ملفات. Commit لكل بند وpush فوراً. لا ذكر لمحتوى تقارير خارجية في الكود أو الـcommits أو الـPR.",
-    "جولة تكملة 29/12/2026 (أمر المالك «أكمل PR #486 حتى يخضرّ»): إصلاحان في client/src/application/diagnostics/crashReporter.ts — (أ) appFrameLocation تفهم آثار Safari وFirefox كما في Chrome وتُبقي إضافات المتصفح مهملة ومنها إضافات Safari (commit 46682479)، و(ب) مستمع error بالتقاط مع vite:preloadError والعطل الواحد بلاغ واحد (commit beae97b5) — ثم إرساء أسطح الحزمة الثلاثي من الكود النهائي بسجل سبب النمو (commit a8980421) بعد الإصلاحين لا قبلهما؛ كلٌ باختباره الأحمر قبل الإصلاح والأخضر بعده."
+    "جولة تكملة 29/12/2026 (أمر المالك «أكمل PR #486 حتى يخضرّ»): إصلاحان في client/src/application/diagnostics/crashReporter.ts — (أ) appFrameLocation تفهم آثار Safari وFirefox كما في Chrome وتُبقي إضافات المتصفح مهملة ومنها إضافات Safari (commit 46682479)، و(ب) مستمع error بالتقاط مع vite:preloadError والعطل الواحد بلاغ واحد (commit beae97b5) — ثم إرساء أسطح الحزمة الثلاثي من الكود النهائي بسجل سبب النمو (commit a8980421) بعد الإصلاحين لا قبلهما؛ كلٌ باختباره الأحمر قبل الإصلاح والأخضر بعده.",
+    "دمج main (1c4f8e0d — PR #488) في 30/12/2026: مجال دليل worker/api/ خصُص إلى الملف الوحيد الذي أنشأه بند ح3 فعلاً (clientCrashes.ts) — المطالبة النشطة WS-259 (دين الزبون، مدموجة من main) تحتل ملفات manageV2* في الدليل نفسه فتعارض فحص التداخل، والمجال الواسع لم يكن يوماً واقع عمل الفرع (مسارات API الحقيقية لح3: clientCrashes.ts جديد وroutes.ts وadminSearch.ts مدرجان أصلاً)."
   ],
   "evidence": [
     "docs/system/orders/pre-trial-hardening-2026-12-28.md"

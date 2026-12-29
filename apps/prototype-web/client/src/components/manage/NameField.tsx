@@ -101,7 +101,11 @@ export function NameField({
         </div>
       ) : null}
       {error === null ? null : (
-        <p className="micro-manage-field__error" role="alert">
+        <p
+          className="micro-manage-field__error"
+          role="alert"
+          data-testid={testId === undefined ? undefined : `${testId}-error`}
+        >
           {error}
         </p>
       )}

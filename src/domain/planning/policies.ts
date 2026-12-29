@@ -48,6 +48,15 @@ function assertPercentCenti(value: number, label: string): void {
   }
 }
 
+/** نق2 (أمر المالك 28/12/2026 — manage-batch-a): نسبة الزيادة على
+ * التكلفة وحدها تُقبل بأي قيمة غير سالبة — الناتج يحرسه حد الدقة
+ * الآمنة في المقترح نفسه (النص الحالي برسالته). */
+function assertMarkupPercentCenti(value: number, label: string): void {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`أدخل ${label} نسبة غير سالبة.`);
+  }
+}
+
 /** تقريب الكمية الصحيحة لأعلى للوحدة غير القابلة للتجزئة — عبر ceilRatio المشتركة (D-02/A-07). */
 function ceilDivPositive(numerator: number, denominator: number): number {
   const ceiling = ceilRatio(numerator, denominator);
@@ -543,7 +552,11 @@ function suggestSellingPricePlain(unitCostMinor: number, aim: PricingAim): numbe
       return suggested;
     }
     case "markup": {
-      assertPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
+      /* نق2 (أمر المالك 28/12/2026 — manage-batch-a): أي نسبة زيادة غير
+       * سالبة مقبولة ما دام الناتج ضمن الدقة الآمنة — والمقيّد المشترك
+       * (assertPercentCenti) يبقى حارساً للهامش والعمولة والخصم ونسبة
+       * المشروع كما هو. */
+      assertMarkupPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
       const suggested = roundHalfUp(unitCostMinor * (10000 + aim.markupPercentCenti), 10000);
       if (suggested === null) {
         throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسبة.");
@@ -582,7 +595,8 @@ function suggestSellingPriceCommissioned(
       return suggested;
     }
     case "markup": {
-      assertPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
+      /* نق2: نفس التوسيع في مسار العمولة. */
+      assertMarkupPercentCenti(aim.markupPercentCenti, "الزيادة على التكلفة");
       const suggested = ceilRatio(unitCostMinor * (10000 + aim.markupPercentCenti), netDenominator);
       if (suggested === null) {
         throw new Error("السعر المقترح يتجاوز الدقة الآمنة؛ قلّل النسب.");

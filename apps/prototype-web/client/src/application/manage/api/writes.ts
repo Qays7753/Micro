@@ -278,7 +278,9 @@ export function createSale(input: {
 
 /** M5.8 — OP-DELIVER (§5، P-60 «حفظ وتم التسليم»): التسليم بتحصيله الفوري
  * (حركة منفصلة في المعاملة نفسها) — التاريخ الفعلي بقواعد OP-DELIVER
- * حين لا يُرسل. */
+ * حين لا يُرسل. س1/س3 (أمر المالك 29/12/2026): الاسم الاختياري يُحفظ على
+ * البيع في المعاملة نفسها، والسعر لبيع بلا سعر فقط — فترسل الشاشة طلباً
+ * واحداً لا طلبَي تعديل ثم تسليم. */
 export function deliverSale(input: {
   requestId: string;
   saleId: string;
@@ -289,6 +291,8 @@ export function deliverSale(input: {
     /** M5.9 (P-71): جواب «لن يُحصَّل» للتحصيل الفوري الجزئي. */
     shortfall?: "write_off";
   };
+  customerName?: string;
+  finalPriceFils?: number;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/deliver",
@@ -297,6 +301,61 @@ export function deliverSale(input: {
       saleId: input.saleId,
       ...(input.actualDeliveryOn === undefined ? {} : { actualDeliveryOn: input.actualDeliveryOn }),
       ...(input.collection === undefined ? {} : { collection: input.collection }),
+      ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+      ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
+    },
+    input.requestId,
+  );
+}
+
+/** س3 (أمر المالك 29/12/2026 — customer-debt-name): الفعل الواحد
+ * «حفظ وتم التسليم» — إنشاء البيع والتسليم والقبض الفوري وتكلفة التوصيل
+ * في معاملة واحدة بمفتاح تكرار واحد؛ لا حفظ جزئي عند أي رفض (لا بيع ولا
+ * رقم طلب مستهلك ولا حركة)، وضغطتان تعطيان بيعاً واحداً (replay حرفي). */
+export function saveDeliveredSale(input: {
+  requestId: string;
+  lines: Array<Record<string, unknown>>;
+  plannedDeliveryOn: string;
+  finalPriceFils?: number;
+  customerName?: string;
+  title?: string;
+  tracked?: boolean;
+  note?: string;
+  registeredOn?: string;
+  actualDeliveryOn?: string;
+  collection?: {
+    amountFils: number;
+    box: "cash" | "account";
+    shortfall?: "write_off";
+  };
+  deliveryCost?: { amountFils: number; source: "cash" | "account" | "personal" };
+}): Promise<{
+  outcome: "applied" | "replay";
+  result: {
+    saleId: string;
+    orderNo: number | null;
+    operations: Array<{ operationId: string; kind: string }>;
+    deliver: { status: string };
+    messages?: string[];
+    overpayKeptFils?: number;
+    overpayKeptText?: string;
+  };
+}> {
+  return manageWrite(
+    "/api/manage-v2/sale-deliver",
+    {
+      requestId: input.requestId,
+      lines: input.lines,
+      plannedDeliveryOn: input.plannedDeliveryOn,
+      ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
+      ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+      ...(input.title === undefined ? {} : { title: input.title }),
+      ...(input.tracked === undefined ? {} : { tracked: input.tracked }),
+      ...(input.note === undefined ? {} : { note: input.note }),
+      ...(input.registeredOn === undefined ? {} : { registeredOn: input.registeredOn }),
+      ...(input.actualDeliveryOn === undefined ? {} : { actualDeliveryOn: input.actualDeliveryOn }),
+      ...(input.collection === undefined ? {} : { collection: input.collection }),
+      ...(input.deliveryCost === undefined ? {} : { deliveryCost: input.deliveryCost }),
     },
     input.requestId,
   );
@@ -513,10 +572,18 @@ export function correctOperation(input: {
   requestId: string;
   operationId: string;
   inputs: Record<string, unknown>;
+  /** س1 (أمر المالك 29/12/2026): الاسم الاختياري يُحفظ على بيع الحركة
+   *  المصحَّحة في المعاملة نفسها. */
+  customerName?: string;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/correct",
-    { requestId: input.requestId, operationId: input.operationId, inputs: input.inputs },
+    {
+      requestId: input.requestId,
+      operationId: input.operationId,
+      inputs: input.inputs,
+      ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+    },
     input.requestId,
   );
 }
@@ -610,15 +677,22 @@ export function undoDelivery(input: { requestId: string; saleId: string }): Prom
 }
 
 /** M5.9 — OP-PRICE-CORRECTION (§5، P-76): تصحيح السعر بعد التسليم — Q20
- * للقديم وQ5 جديد بالسعر الجديد بتاريخ التسليم الأصلي. */
+ * للقديم وQ5 جديد بالسعر الجديد بتاريخ التسليم الأصلي. س1 (أمر المالك
+ * 29/12/2026): الاسم الاختياري يُحفظ على البيع في المعاملة نفسها. */
 export function correctPrice(input: {
   requestId: string;
   saleId: string;
   newPriceFils: number;
+  customerName?: string;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/price-correction",
-    { requestId: input.requestId, saleId: input.saleId, newPriceFils: input.newPriceFils },
+    {
+      requestId: input.requestId,
+      saleId: input.saleId,
+      newPriceFils: input.newPriceFils,
+      ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+    },
     input.requestId,
   );
 }
@@ -641,10 +715,17 @@ export function writeOffLine(input: {
 export function cancelOperation(input: {
   requestId: string;
   operationId: string;
+  /** س1 (أمر المالك 29/12/2026): الاسم الاختياري يُحفظ على بيع الحركة
+   *  في المعاملة نفسها. */
+  customerName?: string;
 }): Promise<ManageWriteOutcome> {
   return manageWrite(
     "/api/manage-v2/cancel-operation",
-    { requestId: input.requestId, operationId: input.operationId },
+    {
+      requestId: input.requestId,
+      operationId: input.operationId,
+      ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
+    },
     input.requestId,
   );
 }

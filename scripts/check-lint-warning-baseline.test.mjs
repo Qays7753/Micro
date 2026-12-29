@@ -31,7 +31,7 @@ describe("lint warning tripwire comparator (synthetic drills — D-05 / OD-GUARD
   /* M6.1 (المرحلة ٦ — جرد الحذف): الأساس صفر بعد حذف حاملات التحذيرات —
    * التمارين التركيبية تمرر أساسًا افتراضيًا (2/قاعدة واحدة) لتبقى فروع
    * المقارن الثلاثة مغطاة كما كانت عند 35. */
-  it("the baseline is exactly 6 = 2 max-lines-per-function + 4 complexity (27/12/2026 re-anchor — 2-ج #11+#23/#12/#5)", () => {
+  it("the baseline is exactly 5 = 2 max-lines-per-function + 3 complexity (29/12/2026 re-anchor — customer-debt-name)", () => {
     /* M6.1 (المرحلة ٦): كان الأساس صفراً بعد حذف حاملات التحذيرات.
      * إعادة إرساء 26/12/2026 (المرحلة 2-أ — أمر المالك DOC-049، بند #4):
      * التحذيران الجديدان في src/domain/manage/operations/correct.ts
@@ -49,8 +49,13 @@ describe("lint warning tripwire comparator (synthetic drills — D-05 / OD-GUARD
      * 17 من #12 مع #5) — كلٌّ منها منطق مالي محروس باختباراته الخضراء
      * لا يُفكك لخفض عدّاد؛ فالأساس 6 = 4 complexity + 2 max-lines.
      * التوكيد هنا يثبت أن الأساس المسجل يطابق الإرساء المعتمد حرفياً. */
-    expect(LINT_WARNING_BASELINE_TOTAL).toBe(6);
-    expect(LINT_WARNING_BASELINE_BY_RULE).toEqual({ "max-lines-per-function": 2, complexity: 4 });
+    expect(LINT_WARNING_BASELINE_TOTAL).toBe(5);
+    expect(LINT_WARNING_BASELINE_BY_RULE).toEqual({ "max-lines-per-function": 2, complexity: 3 });
+    /* إعادة إرساء 29/12/2026 (أمر المالك — customer-debt-name، DOC-061):
+     * خفضٌ لا زيادة — تحذير سهم cancelOperation.ts:147 (تعقيد 13) زال
+     * بتفكيك س5 نفسه إلى دوال صغيرة، وplanDeliver في deliver.ts (نمو س1/س3)
+     * فُكِّك كذلك بلا أي تغيير سلوكي واختباراته خضراء؛ فالأساس 5 = 3
+     * complexity + 2 max-lines. */
   });
 
   it("exact match passes (no violations)", () => {

@@ -192,6 +192,11 @@ export interface ManageFiguresResponse {
   }>;
   salesList: Array<{
     id: string;
+    /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير. */
+    orderNo: number | null;
+    /** نق1 (أمر manage-batch-a): الوقت والمدة بالدقائق (null بلا قيمة). */
+    plannedTimeMinutes: number | null;
+    plannedDurationMinutes: number | null;
     status: string;
     customerName: string | null;
     title: string | null;
@@ -374,13 +379,16 @@ export interface OrdersCalendarResponse {
     hasOverdue: boolean;
     orders: Array<{
       id: string;
+      orderNo: number | null;
+      /** نق1 (أمر manage-batch-a 28/12/2026): الوقت بالدقائق من منتصف
+       *  الليل والمدة بالدقائق — null بلا قيمة. */
+      time: number | null;
+      durationMinutes: number | null;
       customerName: string | null;
       title: string | null;
       titleText: string;
       firstLineDescription: string;
       status: string;
-      /** لا وقت للطلب في Micro اليوم — null دائمًا؛ الحقل جاهز إن أُضيف. */
-      time: string | null;
     }>;
   }>;
 }
@@ -462,6 +470,12 @@ export interface ExpenseOccurrenceSuggestion {
 export interface SaleDetailsResponse {
   sale: {
     id: string;
+    /** نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب القصير
+     *  (null للقديم بلا رقم — لا يظهر). */
+    orderNo: number | null;
+    /** نق1 (أمر manage-batch-a): الوقت والمدة بالدقائق (null بلا قيمة). */
+    plannedTimeMinutes: number | null;
+    plannedDurationMinutes: number | null;
     status: string;
     customerName: string | null;
     /** ق2 (27/12/2026): العنوان الجاهز للعرض من الخادم والقيمة المخزنة للتحرير. */

@@ -42,6 +42,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchSaleDetails: vi.fn(),
     createSale: vi.fn(),
     deliverSale: vi.fn(),
+    saveDeliveredSale: vi.fn(),
     recordPrepayment: vi.fn(),
     addSaleDeliveryCost: vi.fn(),
     updateSaleFields: vi.fn(),
@@ -56,6 +57,7 @@ const productsApi = vi.mocked(api.fetchManageProducts);
 const detailsApi = vi.mocked(api.fetchSaleDetails);
 const createApi = vi.mocked(api.createSale);
 const deliverApi = vi.mocked(api.deliverSale);
+const saveDeliveredApi = vi.mocked(api.saveDeliveredSale);
 const prepayApi = vi.mocked(api.recordPrepayment);
 const deliveryCostApi = vi.mocked(api.addSaleDeliveryCost);
 const fieldsApi = vi.mocked(api.updateSaleFields);
@@ -215,6 +217,19 @@ beforeEach(() => {
       entryIds: [],
     },
   });
+  /* س3 (أمر المالك 29/12/2026): «حفظ وتم التسليم» فعل واحد بطلب واحد. */
+  saveDeliveredApi.mockResolvedValue({
+    outcome: "applied",
+    result: {
+      saleId: "sale-1",
+      orderNo: 1001,
+      operations: [
+        { operationId: "op-1", kind: "OP-SALE-CREATE" },
+        { operationId: "op-2", kind: "OP-DELIVER" },
+      ],
+      deliver: { status: "completed" },
+    },
+  });
   prepayApi.mockResolvedValue({
     outcome: "applied",
     result: {
@@ -302,7 +317,7 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("manage-sale-part")));
   });
 
-  it("«حفظ وتم التسليم» اليوم: OP-SALE-CREATE ثم OP-DELIVER بتحصيله الكامل", async () => {
+  it("«حفظ وتم التسليم» اليوم: فعل واحد بطلب واحد (س3) بتحصيله الكامل", async () => {
     render(<OpSalePage />);
     await pickFirstProduct();
     await waitFor(() =>
@@ -316,36 +331,36 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
-    await waitFor(() => expect(deliverApi).toHaveBeenCalled());
-    expect(createApi).toHaveBeenCalledWith(
-      expect.objectContaining({ plannedDeliveryOn: expect.any(String), lines: expect.any(Array) }),
+    /* عدّل بأمر المالك 29/12/2026 (س3): كان إنشاءً بطلب ثم تسليماً بطلب
+     * ثانٍ؛ الآن الفعل الواحد «حفظ وتم التسليم» طلب واحد بمفتاح واحد. */
+    await waitFor(() => expect(saveDeliveredApi).toHaveBeenCalledTimes(1));
+    expect(saveDeliveredApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        plannedDeliveryOn: expect.any(String),
+        lines: expect.any(Array),
+        finalPriceFils: 25_000,
+        collection: { amountFils: 25_000, box: "cash" },
+      }),
     );
-    expect(deliverApi).toHaveBeenCalledWith(
-      expect.objectContaining({ saleId: "sale-1", collection: { amountFils: 25_000, box: "cash" } }),
-    );
+    expect(createApi).not.toHaveBeenCalled();
+    expect(deliverApi).not.toHaveBeenCalled();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
   });
 
   it("P-72 (انحدار التدقيق): زيادة محصَّلة من رفيق التسليم بالشكل المسطّح الحقيقي", async () => {
     /* الشكل الحرفي الذي يرسله معالج M2.4: companion = { operationId, kind,
      * ...companionData } — الرسائل داخل الرفيق نفسه لا متداخلة. */
-    deliverApi.mockResolvedValue({
+    /* س3 (29/12/2026): رسائل الرفيق مسطَّحة في نتيجة الفعل الواحد. */
+    saveDeliveredApi.mockResolvedValue({
       outcome: "applied",
       result: {
-        operationId: "op-deliver",
-        kind: "OP-DELIVER",
-        effectiveOn: "2026-11-28",
-        amountFils: null,
-        entryIds: [],
-        data: {
-          companion: {
-            operationId: "op-collect",
-            kind: "OP-COLLECT",
-            messages: ["S-OVERPAY-KEPT"],
-            overpayKeptFils: 5_000,
-            overpayKeptText: "5.000 د",
-          },
-        },
+        saleId: "sale-1",
+        orderNo: 1001,
+        operations: [{ operationId: "op-1", kind: "OP-SALE-CREATE" }],
+        deliver: { status: "completed" },
+        messages: ["S-OVERPAY-KEPT"],
+        overpayKeptFils: 5_000,
+        overpayKeptText: "5.000 د",
       },
     });
     render(<OpSalePage />);
@@ -368,26 +383,21 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "5.000 د"))).toBeTruthy();
   });
 
-  it("ن4 (المرحلة 2-ج): زيادة محصَّلة مع توصيل — التسليم والتحصيل والتوصيل كلها تسجَّل ثم رسالة الزيادة", async () => {
-    /* سعر 10 ودفعة 12 وتوصيل 2 (قبول البند): كان فرع الزيادة يعود بـreturn
-     * قبل خطوة addSaleDeliveryCost فتضيع التكلفة ولا رسالة عنها. */
-    deliverApi.mockResolvedValue({
+  it("س3 (29/12/2026): زيادة محصَّلة مع توصيل — طلب واحد يحمل التحصيل والتوصيل ثم رسالة الزيادة", async () => {
+    /* سعر 10 ودفعة 12 وتوصيل 2 (قبول البند): عدّل بأمر المالك 29/12/2026
+     * (س3) — كانت سلسلة طلبات (إنشاء ← تسليم بتحصيل ← توصيل) والزيادة
+     * تعرض بعد اكتمالها؛ الآن الفعل الواحد يحمل التحصيل والتوصيل معاً
+     * والرسالة من نتيجته المسطَّحة. */
+    saveDeliveredApi.mockResolvedValue({
       outcome: "applied",
       result: {
-        operationId: "op-deliver",
-        kind: "OP-DELIVER",
-        effectiveOn: "2026-12-27",
-        amountFils: null,
-        entryIds: [],
-        data: {
-          companion: {
-            operationId: "op-collect",
-            kind: "OP-COLLECT",
-            messages: ["S-OVERPAY-KEPT"],
-            overpayKeptFils: 2_000,
-            overpayKeptText: "2.000 د",
-          },
-        },
+        saleId: "sale-1",
+        orderNo: 1001,
+        operations: [{ operationId: "op-1", kind: "OP-SALE-CREATE" }],
+        deliver: { status: "completed" },
+        messages: ["S-OVERPAY-KEPT"],
+        overpayKeptFils: 2_000,
+        overpayKeptText: "2.000 د",
       },
     });
     render(<OpSalePage />);
@@ -398,23 +408,23 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     fireEvent.change(screen.getByTestId("manage-sale-final-price"), { target: { value: "10.000" } });
     fireEvent.click(screen.getByTestId("manage-sale-show-more"));
     fireEvent.change(screen.getByTestId("manage-sale-delivery"), { target: { value: "2.000" } });
-    /* الاسم يظهر بعد فتح «المزيد» — اقتراح لا إجبار (ق1 27/12/2026). */
+    /* الاسم يظهر بعد فتح «المزيد» — يمر مع الفعل (س1). */
     fireEvent.change(screen.getByTestId("manage-sale-customer"), { target: { value: "أبو خالد" } });
     fireEvent.click(screen.getByTestId("manage-sale-money-part"));
     fireEvent.change(screen.getByTestId("manage-sale-part"), { target: { value: "12.000" } });
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
-    /* التسليم بتحصيل 12 أولاً، ثم تكلفة التوصيل 2 — قبل رسالة الزيادة. */
-    await waitFor(() =>
-      expect(deliverApi).toHaveBeenCalledWith(
-        expect.objectContaining({ saleId: "sale-1", collection: { amountFils: 12_000, box: "cash" } }),
-      ),
+    /* طلب واحد يحمل التحصيل 12 والتوصيل 2 معاً. */
+    await waitFor(() => expect(saveDeliveredApi).toHaveBeenCalledTimes(1));
+    expect(saveDeliveredApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customerName: "أبو خالد",
+        finalPriceFils: 10_000,
+        collection: { amountFils: 12_000, box: "cash" },
+        deliveryCost: { amountFils: 2_000, source: "cash" },
+      }),
     );
-    await waitFor(() =>
-      expect(deliveryCostApi).toHaveBeenCalledWith(
-        expect.objectContaining({ saleId: "sale-1", amountFils: 2_000 }),
-      ),
-    );
-    /* ثم شاشة الزيادة — بعد اكتمال السلسلة لا قبلها. */
+    expect(deliveryCostApi).not.toHaveBeenCalled();
+    /* ثم شاشة الزيادة — من نتيجة الفعل الواحد. */
     await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy());
     expect(screen.getByText(MANAGE_STRINGS_AR["S-OVERPAY-KEPT"].replace("{amount}", "2.000 د"))).toBeTruthy();
     expect(navigate).not.toHaveBeenCalledWith("/");
@@ -495,8 +505,11 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/"));
   });
 
-  it("#46 (المرحلة 2-أ): فشل التسليم بعد نجاح الإنشاء — طلب واحد والمستخدم على صفحة الطلب", async () => {
-    deliverApi.mockRejectedValue(new TypeError("Failed to fetch"));
+  it("س3 (29/12/2026): فشل «حفظ وتم التسليم» — لا يبقى شيء محفوظاً والمستخدم على النموذج", async () => {
+    /* عدّل بأمر المالك 29/12/2026 (س3): كان الإنشاء ينجح بطلب ثم يفشل
+     * التسليم بطلب ثانٍ فيبقى الطلب المحفوظ ويُنقل المستخدم لصفحته؛
+     * الآن الفعل واحد — فشله لا يترك بيعاً ولا حركة، والنموذج باقٍ. */
+    saveDeliveredApi.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<OpSalePage />);
     await pickFirstProduct();
     await waitFor(() =>
@@ -506,14 +519,12 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
       expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
-    await waitFor(() => expect(createApi).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith(
-        `/manage/sale/sale-1?incomplete=deliver&error=${encodeURIComponent(MANAGE_STRINGS_AR["E-OFFLINE"])}`,
-      ),
-    );
-    /* طلب واحد فقط — لا إنشاء ثانٍ لنفس البيع مهما أعاد المستخدم. */
-    expect(createApi).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
+    expect(createApi).not.toHaveBeenCalled();
+    expect(deliverApi).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    /* النموذج باقٍ بما كُتب فيه — لا إنشاء إطلاقاً. */
+    expect(screen.getByText("منسف")).toBeTruthy();
   });
 
   it("#46 (المرحلة 2-أ): فشل الدفعة المقدمة بعد الإنشاء — طلب واحد وصفحة الطلب", async () => {
@@ -640,6 +651,9 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     detailsApi.mockResolvedValue({
       sale: {
         id: "sale-9",
+        orderNo: null,
+        plannedTimeMinutes: null,
+        plannedDurationMinutes: null,
         status: "scheduled",
         customerName: "سامي",
         title: null,
@@ -703,10 +717,13 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("53.000");
     expect(screen.queryByTestId("manage-sale-date-tomorrow")).toBeNull();
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
-    await waitFor(() => expect(deliverApi).toHaveBeenCalled());
-    expect(deliverApi).toHaveBeenCalledWith(
-      expect.objectContaining({ saleId: "sale-1", collection: { amountFils: 53_000, box: "account" } }),
+    /* س3 (29/12/2026): الفعل الواحد بطلب واحد — التحصيل الكامل على
+     * صندوق الفرق داخله. */
+    await waitFor(() => expect(saveDeliveredApi).toHaveBeenCalledTimes(1));
+    expect(saveDeliveredApi).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: { amountFils: 53_000, box: "account" } }),
     );
+    expect(deliverApi).not.toHaveBeenCalled();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/reconcile"));
   });
 
@@ -716,6 +733,9 @@ describe("M5.8 — P-60/P-61/P-62 بيع أو طلب", () => {
     detailsApi.mockResolvedValue({
       sale: {
         id: "sale-9",
+        orderNo: null,
+        plannedTimeMinutes: null,
+        plannedDurationMinutes: null,
         status,
         customerName: "سامي",
         title: null,
@@ -821,7 +841,8 @@ describe("#42 (المرحلة 2-ج) — بيع من الأزرار السريع�
       expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
-    await waitFor(() => expect(deliverApi).toHaveBeenCalled());
+    /* س3 (29/12/2026): طلب واحد للفعل الواحد. */
+    await waitFor(() => expect(saveDeliveredApi).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/manage/finance"));
   });
 });
