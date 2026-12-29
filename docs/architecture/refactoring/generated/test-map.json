@@ -1,8 +1,8 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "954a39fc71f24eb8277d5b2b9db96f17ef70dac2",
+  "head": "149e5b429fd5b6121996b1fd2d2b72d551f2d78a",
   "pages": {
-    "total": 128,
+    "total": 129,
     "map": {
       "pages/AskMicro.tsx": {
         "kind": "direct",
@@ -459,6 +459,13 @@
           "pages/manage/manage.phase2a.loadErrors.dom.test.tsx"
         ]
       },
+      "pages/manage/MoneyReviewPage.tsx": {
+        "kind": "direct",
+        "evidence": [
+          "pages/manage/MoneyReviewPage.dom.test.tsx",
+          "pages/manage/ReturnFlow.phase2b.dom.test.tsx"
+        ]
+      },
       "pages/manage/NowPage.tsx": {
         "kind": "direct",
         "evidence": [
@@ -600,8 +607,7 @@
       "pages/manage/ReturnBalancesPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/ReturnFlow.dom.test.tsx",
-          "pages/manage/ReturnFlow.phase2b.dom.test.tsx"
+          "pages/manage/ReturnFlow.dom.test.tsx"
         ]
       },
       "pages/manage/ReturnConfirmPage.tsx": {

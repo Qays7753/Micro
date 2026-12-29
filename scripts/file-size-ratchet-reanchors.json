@@ -24368,6 +24368,215 @@
         "trigger": "س5 — «تراجع» سريع عن تحصيل دين قديم بلا اسم",
         "ocRef": "DOC-061"
       }
+    },
+    {
+      "id": "MR-NAVIGATION",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/app/navigation.ts",
+      "from": {
+        "nbLoc": 163,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 168,
+        "band": "NORMAL"
+      },
+      "reason": "ر4 أمر «راجع فلوسك» 29/12/2026: تسمية /manage/review في قائمة المسارات (سطر التسمية والتعليق المؤرخ).",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-SHAPES",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+      "from": {
+        "nbLoc": 421,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 728,
+        "band": "WATCH"
+      },
+      "reason": "ر1/ر4: أنواع قراءة المراجعة الواحدة (ReviewMoneyResponse وبطاقاتها) — الأنواع الخادمية كلها من باب manage/api القانوني (R6/STR-615).",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-WRITES",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 735,
+        "band": "WATCH"
+      },
+      "reason": "ر1/ر2/ر3: مسارات الخادم الثلاثة الجديدة (fetchReviewMoney وpayScheduleOccurrences وundoReviewAnswer) من بوابة الكتابة الواحدة.",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-MONEYREVIEWPAGE",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/MoneyReviewPage.tsx",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "reason": "ر4: الشاشة الواحدة الجديدة — كل صفوف جدول الأمر ببطاقاتها وأجوبتها والانطواء وتخزين الجلسة ورسالة «تراجع»؛ تحل محل صفحات العودة الثلاث. الشكل النهائي مع نقل المكتبة (قاعدة الأمر 6).",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-NOWPAGE",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/NowPage.tsx",
+      "from": {
+        "nbLoc": 402,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 409,
+        "band": "WATCH"
+      },
+      "reason": "ر5: بطاقة العودة وتذكير R-8 يفتحان /manage/review (والبطاقة تخفي التذكير) — شرط واحد وتعليق مؤرخ.",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-OPCOLLECTPAGE",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 771,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 894,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ر4: وضع المراجعة في نموذج السداد — قراءة معاملات التعبئة (review/amountFils) وتسجيل عمليات الجواب في savedOps لجسر رسالة «تراجع». التقسيم مرجعه نقل المكتبة القادم.",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-OPDELIVERPAGE",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+      "from": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 459,
+        "band": "WATCH"
+      },
+      "reason": "ر4: الرجوع من التسليم إلى المراجعة بsavedOps (معرّفا العملية والرفيق) لتشغيل رسالة «تراجع».",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-OPEXPENSEPAGE",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+      "from": {
+        "nbLoc": 439,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 496,
+        "band": "WATCH"
+      },
+      "reason": "ر4: وضع المراجعة في نموذج المصروف — التعبئة من القراءة وربط الدفعة بpaymentOccurrence.",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-RECONCILEPAGE",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+      "from": {
+        "nbLoc": 490,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 645,
+        "band": "WATCH"
+      },
+      "reason": "ر5: معامل done (مسار داخلي آمن حصراً) لوجهة «حسناً» بعد إنهاء العدّ من المراجعة، وأصله من from.",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-APPLICATION-DOOR-SURFACES-BASELINE",
+      "date": "2026-12-30",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 830,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ر1–ر6: ستة توسعات مؤرخة بنمط الأساس نفسه (كل تغيير سطح باب يحتاج ملاحظة مؤرخة في نفس الـPR — الحارس يرفض بدونها). الملف تاريخيًا كبير بملاحظاته المؤرخة.",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — تنفيذ البنود ر1–ر6 كاملة؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
+    },
+    {
+      "id": "MR-READWRITE-GUARD-CORPUS-FORMRETURN",
+      "date": "2026-12-30",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 579,
+        "band": "WATCH"
+      },
+      "reason": "ر4 أمر «راجع فلوسك» (إغلاق): تصنيف جسر رجوع النماذج الجديد manage/returnFlow/formReturn.ts في جسم القراءة بتعليق مؤرخ — القاعدة المطلوبة في نفس-الـPR الذي أدخل الملف (D-04/R10A-F-019).",
+      "authorization": {
+        "ownerReview": "أمر المالك «راجع فلوسك» 29/12/2026 — إغلاق البنود ر1–ر6؛ هذا الإدخال جزء من diff الـPR نفسه",
+        "trigger": "خطوة الإغلاق 4 في أمر «راجع فلوسك»: إعادة إرساء القياسات من الكود النهائي بالطريقة الموثقة",
+        "ocRef": "DOC-063"
+      }
     }
   ]
 }
