@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "db28d0d628d8754d8a440e603f07120307eae91b",
+        "head": "83a8b94df2662183d52dcff5dfbbb5e6742474bb",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (تصحيحات المالك بعد تقرير 30/12/2026 — ص12 تسعير معاينة الشرائح وص9 رسالتا البلاغ العاديتان على fix/live-trial-round2 فوق db28d0d6): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـdb28d0d6 على شجرة التصحيحات) — النمو المقصود من كود التصحيحين: lazy 1337126→1337262 خاماً (+136) و408010→408037 gzipNorm (+27) وprecache 2447707→2447843 محلياً و2447797→2447933 في بيئتي الهوية (+90 هوية كالمعتاد)؛ initial وswRuntime والعدادات كلها كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
+        "method": "إرساء ثلاثي موثق (مركز إشعارات واحد — ش1..ش5 على feat/notifications-center فوق دمج origin/main 91af3873): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـ83a8b94d على شجرة المركز) — swRuntime 33703→34481 (+778 = sw-push.js بش5: مقارنة المسار كاملاً بـURL بدل indexOf والرابط الاحتياطي /notifications)، والبقية تحسّن من إحالة الصفحتين القديمتين: lazy 1337262→1332483 خاماً و408037→406029 gzipNorm وprecache 2447843→2441965 محلياً (2447843→2442055 في بيئتي الهوية) والعدّ lazy 183→182 وprecache 239→238؛ initial وdynamicRoots كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1337262,
-        "lazyGzipNormTotal": 408037,
-        "precacheBytesTotal": 2447843,
-        "swRuntimeRawTotal": 33703
+        "lazyRawTotal": 1332483,
+        "lazyGzipNormTotal": 406029,
+        "precacheBytesTotal": 2441965,
+        "swRuntimeRawTotal": 34481
       },
       "counts": {
-        "lazyJsCount": 183,
+        "lazyJsCount": 182,
         "initialJsCount": 2,
         "dynamicRootsCount": 113,
-        "precacheEntryCount": 239,
+        "precacheEntryCount": 238,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,58 +44,58 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "db28d0d628d8754d8a440e603f07120307eae91b",
+        "head": "83a8b94df2662183d52dcff5dfbbb5e6742474bb",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (تصحيحات المالك بعد تقرير 30/12/2026 — ص12 تسعير معاينة الشرائح وص9 رسالتا البلاغ العاديتان على fix/live-trial-round2 فوق db28d0d6): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـdb28d0d6 على شجرة التصحيحات) — النمو المقصود من كود التصحيحين: lazy 1337126→1337262 خاماً (+136) و408010→408037 gzipNorm (+27) وprecache 2447707→2447843 محلياً و2447797→2447933 في بيئتي الهوية (+90 هوية كالمعتاد)؛ initial وswRuntime والعدادات كلها كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
+        "method": "إرساء ثلاثي موثق (مركز إشعارات واحد — ش1..ش5 على feat/notifications-center فوق دمج origin/main 91af3873): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـ83a8b94d على شجرة المركز) — swRuntime 33703→34481 (+778 = sw-push.js بش5: مقارنة المسار كاملاً بـURL بدل indexOf والرابط الاحتياطي /notifications)، والبقية تحسّن من إحالة الصفحتين القديمتين: lazy 1337262→1332483 خاماً و408037→406029 gzipNorm وprecache 2447843→2441965 محلياً (2447843→2442055 في بيئتي الهوية) والعدّ lazy 183→182 وprecache 239→238؛ initial وdynamicRoots كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1337262,
-        "lazyGzipNormTotal": 408037,
-        "precacheBytesTotal": 2447933,
-        "swRuntimeRawTotal": 33703
+        "lazyRawTotal": 1332483,
+        "lazyGzipNormTotal": 406029,
+        "precacheBytesTotal": 2442055,
+        "swRuntimeRawTotal": 34481
       },
       "counts": {
-        "lazyJsCount": 183,
+        "lazyJsCount": 182,
         "initialJsCount": 2,
         "dynamicRootsCount": 113,
-        "precacheEntryCount": 239,
+        "precacheEntryCount": 238,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
         "node": "v24.24.0",
         "zlib": "1.4-02826db",
         "platform": "linux/x64",
-        "identityMode": "40-hex"
+        "identityMode": "github-actions"
       }
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "db28d0d628d8754d8a440e603f07120307eae91b",
+        "head": "83a8b94df2662183d52dcff5dfbbb5e6742474bb",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (تصحيحات المالك بعد تقرير 30/12/2026 — ص12 تسعير معاينة الشرائح وص9 رسالتا البلاغ العاديتان على fix/live-trial-round2 فوق db28d0d6): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـdb28d0d6 على شجرة التصحيحات) — النمو المقصود من كود التصحيحين: lazy 1337126→1337262 خاماً (+136) و408010→408037 gzipNorm (+27) وprecache 2447707→2447843 محلياً و2447797→2447933 في بيئتي الهوية (+90 هوية كالمعتاد)؛ initial وswRuntime والعدادات كلها كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
+        "method": "إرساء ثلاثي موثق (مركز إشعارات واحد — ش1..ش5 على feat/notifications-center فوق دمج origin/main 91af3873): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـ83a8b94d على شجرة المركز) — swRuntime 33703→34481 (+778 = sw-push.js بش5: مقارنة المسار كاملاً بـURL بدل indexOf والرابط الاحتياطي /notifications)، والبقية تحسّن من إحالة الصفحتين القديمتين: lazy 1337262→1332483 خاماً و408037→406029 gzipNorm وprecache 2447843→2441965 محلياً (2447843→2442055 في بيئتي الهوية) والعدّ lazy 183→182 وprecache 239→238؛ initial وdynamicRoots كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1337262,
-        "lazyGzipNormTotal": 408037,
-        "precacheBytesTotal": 2447933,
-        "swRuntimeRawTotal": 33703
+        "lazyRawTotal": 1332483,
+        "lazyGzipNormTotal": 406029,
+        "precacheBytesTotal": 2442055,
+        "swRuntimeRawTotal": 34481
       },
       "counts": {
-        "lazyJsCount": 183,
+        "lazyJsCount": 182,
         "initialJsCount": 2,
         "dynamicRootsCount": 113,
-        "precacheEntryCount": 239,
+        "precacheEntryCount": 238,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
         "node": "v24.24.0",
         "zlib": "1.4-02826db",
         "platform": "linux/x64",
-        "identityMode": "40-hex"
+        "identityMode": "cloudflare-pages"
       }
     }
   },
