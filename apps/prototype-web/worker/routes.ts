@@ -30,6 +30,11 @@ import { command } from "./commands.ts";
 import { errorResponse, HttpError, jsonResponse } from "./http.ts";
 import { isGlobalModuleEnabled } from "./db/db.ts";
 import {
+  notificationCenterCounts,
+  parseNotificationCenterCursor,
+  readNotificationCenter,
+} from "./domain/notificationCenter.ts";
+import {
   ApiRouter,
   JSON_BODY_MAX_BYTES,
   readBodyTextWithin,
@@ -259,6 +264,23 @@ export function buildRouter(): ApiRouter {
       return markNotificationsRead(ctx.env.DB, ctx, auth);
     }),
   );
+  /* مركز الإشعارات الواحد (أمر مركز إشعارات واحد 29/12/2026 — ش1): القراءة
+   * الواحدة من الجدولين بترقيم المؤشر والعدّان من دالة واحدة. قراءتان بلا
+   * command (نمط api/notifications) — هوية الطالب وحدها عبر authenticate.
+   * المسارَان القديمان أعلاه يبقيان كما هما للنسخ القديمة من التطبيق. */
+  router.get("api/notifications/center/counts", async ctx => {
+    const auth = await authenticate(ctx.env.DB, ctx.request);
+    if (!auth) return errorResponse("unauthorized", 401);
+    const counts = await notificationCenterCounts(ctx.env.DB, auth.identityId);
+    return jsonResponse(counts);
+  });
+  router.get("api/notifications/center", async ctx => {
+    const auth = await authenticate(ctx.env.DB, ctx.request);
+    if (!auth) return errorResponse("unauthorized", 401);
+    const cursor = parseNotificationCenterCursor(ctx.url.searchParams.get("cursor"));
+    const page = await readNotificationCenter(ctx.env.DB, auth.identityId, cursor);
+    return jsonResponse(page);
+  });
   router.get("api/admin/settings/:key", async ctx => {
     const auth = await authenticate(ctx.env.DB, ctx.request);
     if (!auth) return errorResponse("unauthorized", 401);
