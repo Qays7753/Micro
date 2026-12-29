@@ -58,6 +58,8 @@ export const MK_EDITOR_STRING_KEYS = [
   "mk.ed.photos_limit",
   "mk.ed.photos_add",
   "mk.ed.photos_upload_failed",
+  "mk.ed.photos_vendor_profile_required",
+  "mk.ed.photos_vendor_profile_open",
   "mk.ed.photos_retry",
   "mk.ed.photos_remove",
   "mk.ed.photos_move_earlier",

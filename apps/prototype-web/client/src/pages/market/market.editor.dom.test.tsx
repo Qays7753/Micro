@@ -1036,4 +1036,39 @@ describe("تعبئة السوق من بيانات الحساب (تكملة M-12 
     expect(screen.getByTestId("market-editor-city").textContent).toContain("الزرقاء");
     expect(screen.getByTestId("market-editor-city").textContent).not.toContain("خلدا");
   });
+
+  /* ص7 (أمر 29/12/2026): 409 ملف المورد الناقص يعرض سببه وزر فتح الورقة
+   * — كانت تُطوى في «تعذّر رفع» العامة. وبقية الأخطاء تبقى العامة. */
+  it("ص7: رفع صورة بـ409 ملف المورد الناقص يعرض «أكمل ملف المورد أولاً» وزر يفتح ورقة الملف، وبقية الأخطاء تبقى العامة", async () => {
+    const base = editorRoutes();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/media?purpose=market_listing_media" && (init?.method ?? "GET") === "POST") {
+        return jsonResponse({ error: { code: "vendor_profile_required" } }, 409);
+      }
+      return base(input, init);
+    });
+    await renderEditor();
+    await pickOnePhoto();
+    expect(screen.getByTestId("market-photo-error").textContent).toContain("أكمل ملف المورد أولاً");
+    fireEvent.click(screen.getByTestId("market-photo-open-vendor-profile"));
+    expect(screen.getByTestId("market-vendor-profile-sheet")).toBeTruthy();
+    /* الورقة تفتح، وإغلاقها يبقي البلاطة كما هي. */
+    fireEvent.keyDown(screen.getByTestId("market-vendor-profile-sheet"), { key: "Escape" });
+  });
+
+  it("ص7: فشل عام (500) في الرفع يبقى برسالته العامة «تعذّر رفع» بلا زر الورقة", async () => {
+    const base = editorRoutes();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/media?purpose=market_listing_media" && (init?.method ?? "GET") === "POST") {
+        return jsonResponse({ error: { code: "internal_error" } }, 500);
+      }
+      return base(input, init);
+    });
+    await renderEditor();
+    await pickOnePhoto();
+    expect(screen.getByTestId("market-photo-error").textContent).toContain("تعذّر رفع cover.jpg.");
+    expect(screen.queryByTestId("market-photo-open-vendor-profile")).toBeNull();
+  });
 });

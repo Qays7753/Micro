@@ -32,6 +32,15 @@ import { eraseLocalEditorDraft, readLocalEditorDraft, writeLocalEditorDraft } fr
 import type { PhotoTile } from "@/components/market/PhotoUploader";
 import type { EditorFieldError } from "@/application/market";
 
+/** ص7: هل الخطأ 409 ملف المورد الناقص (vendor_profile_required)؟ */
+function isVendorProfileError(error: unknown): boolean {
+  return (
+    error instanceof MarketEditorApiError &&
+    error.status === 409 &&
+    error.code === "vendor_profile_required"
+  );
+}
+
 export type EditorStep = 1 | 2 | 3 | 4;
 
 /** نتيجة الإرسال كما تفهمها الصفحة (الأوراق والانتقالات). */
@@ -367,9 +376,19 @@ export function useMarketEditorState(listingId: string | null) {
         try {
           if (!navigator.onLine) throw new Error("offline");
           await uploadAndAttach(file, tileId);
-        } catch {
+        } catch (error) {
+          /* ص7 (أمر 29/12/2026): 409 ملف المورد الناقص يُعرض برسالة صريحة
+           * وزر فتح الورقة — كان يُطوى في status:"failed" الواحدة. */
           setPhotos(current =>
-            current.map(entry => (entry.tileId === tileId ? { ...entry, status: "failed" } : entry)),
+            current.map(entry =>
+              entry.tileId === tileId
+                ? {
+                    ...entry,
+                    status: "failed",
+                    failReason: isVendorProfileError(error) ? "vendor_profile" : null,
+                  }
+                : entry,
+            ),
           );
         }
       }
@@ -382,13 +401,22 @@ export function useMarketEditorState(listingId: string | null) {
       const file = filesByTile.current.get(tileId);
       if (file === undefined) return;
       setPhotos(current =>
-        current.map(entry => (entry.tileId === tileId ? { ...entry, status: "uploading" } : entry)),
+        current.map(entry => (entry.tileId === tileId ? { ...entry, status: "uploading", failReason: null } : entry)),
       );
       try {
         await uploadAndAttach(file, tileId);
-      } catch {
+      } catch (error) {
+        /* ص7: نفس التمييز في إعادة المحاولة. */
         setPhotos(current =>
-          current.map(entry => (entry.tileId === tileId ? { ...entry, status: "failed" } : entry)),
+          current.map(entry =>
+            entry.tileId === tileId
+              ? {
+                  ...entry,
+                  status: "failed",
+                  failReason: isVendorProfileError(error) ? "vendor_profile" : null,
+                }
+              : entry,
+          ),
         );
       }
     },

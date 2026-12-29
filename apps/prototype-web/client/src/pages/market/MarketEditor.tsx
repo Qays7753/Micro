@@ -583,6 +583,7 @@ export default function MarketEditor() {
             onRetryPhoto={tileId => void editor.retryPhoto(tileId)}
             onRemovePhoto={tileId => void editor.removePhoto(tileId)}
             onMovePhoto={(tileId, direction) => void editor.movePhoto(tileId, direction)}
+            onOpenVendorProfile={() => setProfileSheet(true)}
             categories={categories}
           />
         ) : null}
