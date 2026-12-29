@@ -129,6 +129,12 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
                     : { shortfall: (body.collection as Record<string, unknown>).shortfall }),
                 },
               }),
+          /* س1 (أمر المالك 29/12/2026): الاسم الاختياري مع التسليم — يُحفظ
+           * على البيع في المعاملة نفسها. */
+          ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
+          /* س3: السعر لبيع بلا سعر فقط (بقاعدة اليوم) — فترسله الشاشة في
+           * طلب واحد. */
+          ...(body.finalPriceFils === undefined ? {} : { finalPriceFils: body.finalPriceFils }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));
@@ -217,6 +223,8 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
           today,
           saleId: body.saleId,
           newPriceFils: body.newPriceFils,
+          /* س1 (أمر المالك 29/12/2026): الاسم الاختياري مع تصحيح السعر. */
+          ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));

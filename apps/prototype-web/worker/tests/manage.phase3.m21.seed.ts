@@ -117,7 +117,11 @@ export async function seedDiverse(sql: postgres.Sql, scale: number, seed: number
           ],
           plannedDeliveryOn: plannedDay,
           finalPriceFils: price + (i % 4 === 0 ? 1_250 : 0),
-          ...(i % 3 === 0 ? { customerName: `زبون ${i}` } : {}),
+          /* س1 (أمر المالك 29/12/2026 — customer-debt-name): كان الثلثان
+           * بلا اسم؛ التسليم الذي يترك ديناً صار يرفض البيع بلا اسم،
+           * والأرقام الحرفية كلها لا تعتمد على الاسم — فصار كل طلب باسمه
+           * لتبقى القيم المثبتة نفسها تماماً. */
+          customerName: `زبون ${i}`,
           ...(i % 5 === 0 ? { title: `طلب حفلة ${i}` } : {}),
         }),
       );

@@ -218,6 +218,17 @@ export interface ManageOperationOptions {
     operationId: string;
     entryIds: string[];
   }) => Promise<ManageCompanionPlan | undefined>;
+  /**
+   * س1 (أمر المالك 29/12/2026 — customer-debt-name): the shared debt-name
+   * guard — runs INSIDE the transaction AFTER every write of the request
+   * including the companion operation (the immediate collection), the last
+   * step before the idempotent response is stored. A rejection rolls back
+   * everything INCLUDING the reservation, so the same request with the
+   * name succeeds afterwards. The handler itself knows nothing about debt
+   * or names: the domain's shared guard (src/domain/manage/operations/
+   * debtNameGuard.ts) rides the plan through this hook.
+   */
+  postWriteGuard?: (context: { tx: postgres.TransactionSql<Record<string, unknown>> }) => Promise<void>;
 }
 
 /** A companion operation's plan (M3.4) — structurally the planner surface:
@@ -539,6 +550,11 @@ export async function applyManageOperation(
           companion: { operationId: companionId, kind: companionPlan.write.kind, ...(companionData ?? {}) },
         };
       }
+    }
+    // ── س1 (أمر المالك 29/12/2026): الحارس المشترك بعد كل الكتابات
+    // — آخر خطوة قبل تخزين الرد؛ رفضُه يرجع المعاملة كلها (والحجز).
+    if (options.postWriteGuard !== undefined) {
+      await options.postWriteGuard({ tx });
     }
     await tx`
       UPDATE manage_v2_idempotency

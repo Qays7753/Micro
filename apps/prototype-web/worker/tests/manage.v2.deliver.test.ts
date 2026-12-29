@@ -138,7 +138,13 @@ async function createSale(
 async function deliver(
   sql: postgres.Sql,
   ctx: { projectId: string; owner: string },
-  input: { saleId: string; actualOn?: string; collectFils?: number; collectBox?: "cash" | "account" },
+  input: {
+    saleId: string;
+    actualOn?: string;
+    collectFils?: number;
+    collectBox?: "cash" | "account";
+    customerName?: string;
+  },
 ) {
   return runPlan(sql, () =>
     planDeliver({
@@ -151,6 +157,7 @@ async function deliver(
       ...(input.collectFils === undefined
         ? {}
         : { collection: { amountFils: input.collectFils, box: input.collectBox ?? "cash" } }),
+      ...(input.customerName === undefined ? {} : { customerName: input.customerName }),
     }),
   );
 }
@@ -505,29 +512,38 @@ describe("M3.4 — OP-DELIVER validations (§5)", () => {
     });
   });
 
-  it("a nameless same-day sale may leave the remainder open (ق1: E-NAME-REQUIRED-FOR-DEBT removed — the debt shows «بدون اسم»)", async () => {
+  it("a nameless same-day delivery that leaves an amount open is rejected; carrying the name with the operation saves it once (س1 29/12/2026)", async () => {
     const ctx = await newProject();
     await withSql(async sql => {
       const saleId = await createSale(sql, ctx, { plannedDeliveryOn: AMMAN_TODAY, finalPriceFils: 30_000 });
-      /* ق1 (27/12/2026): كان التحصيل الجزئي (أو عدمه) على طلب بلا اسم
-       * يُرفض بـ E-NAME-REQUIRED-FOR-DEBT — أمر المالك أزال المنع؛
-       * التسليم بلا اسم مع بقاء مبلغ يُحفظ والباقي دين «بدون اسم». */
-      // Partial collection on a nameless sale → accepted; the rest stays open.
-      const outcome = await deliver(sql, ctx, { saleId, collectFils: 10_000 });
+      /* عدّل بأمر المالك 29/12/2026 (customer-debt-name): كان هذا
+       * الاختبار يثبّت قرار ق1 (27/12/2026) أن التسليم بلا اسم مع بقاء
+       * مبلغ يُحفظ والباقي دين «بدون اسم» — قرار 28/12/2026 (س1) أعاد
+       * المنع بصيغة أدق: الرفض بعد اكتمال العملية (ومعها الرفيق) لا في
+       * وسطها، والاسم يصل مع نفس العملية فيُحفظ مرة واحدة. */
+      // Partial collection on a nameless sale leaving the rest open → rejected.
+      await expect(deliver(sql, ctx, { saleId, collectFils: 10_000 })).rejects.toMatchObject({
+        code: "E-NAME-REQUIRED-FOR-DEBT",
+        details: { field: "customerName" },
+      });
+      // No collection at all on a nameless sale → rejected too (nothing persisted).
+      const other = await createSale(sql, ctx, { plannedDeliveryOn: AMMAN_TODAY, finalPriceFils: 30_000 });
+      await expect(deliver(sql, ctx, { saleId: other })).rejects.toMatchObject({
+        code: "E-NAME-REQUIRED-FOR-DEBT",
+      });
+      expect(
+        await sql`SELECT COUNT(*)::int AS n FROM operation WHERE project_id = ${ctx.projectId} AND sale_id = ${other}`,
+      ).toMatchObject([{ n: 1 }]); // only the OP-SALE-CREATE row
+      // Carrying the name with the same delivery → saved once, the debt shows the name.
+      const outcome = await deliver(sql, ctx, { saleId, collectFils: 10_000, customerName: "سامي" });
       expect(resultOf(outcome, "applied").kind).toBe("OP-DELIVER");
       let figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
       const delivered = figures.salesList.find(s => s.id === saleId)!;
       expect(delivered.status).toBe("delivered_unpaid");
-      /* الدين المفتوح يظهر باسم «بدون اسم» ومبلغه الصحيح (20). */
       const openLine = figures.balanceLines.find(l => l.saleId === saleId && l.outstandingFils > 0)!;
-      expect(openLine.counterpartyName).toBeNull();
+      expect(openLine.counterpartyName).toBe("سامي");
       expect(openLine.outstandingFils).toBe(20_000);
-      // No collection at all → accepted too (the whole remainder stays open).
-      const other = await createSale(sql, ctx, { plannedDeliveryOn: AMMAN_TODAY, finalPriceFils: 30_000 });
-      await deliver(sql, ctx, { saleId: other });
-      figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");
-      expect(figures.salesList.find(s => s.id === other)?.status).toBe("delivered_unpaid");
-      // The full remaining → accepted and completed (T60's shape).
+      // The full remaining → accepted and completed nameless (T60's shape).
       const full = await createSale(sql, ctx, { plannedDeliveryOn: AMMAN_TODAY, finalPriceFils: 30_000 });
       await deliver(sql, ctx, { saleId: full, collectFils: 30_000 });
       figures = await computeManageFigures(sql, ctx.projectId, AMMAN_TODAY, "since_start");

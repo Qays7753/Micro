@@ -9,11 +9,15 @@
  * latest active prepayment date (T49/T57); always ≤ today (R-13, a delivery
  * posts REV); optional immediate collection {amount, box} effective on the
  * actual delivery date (R-26). Validation: final price set
- * (E-PRICE-REQUIRED); not delivered, not cancelled (E-SALE-STATE); the
- * actual date ≥ the latest active prepayment date (E-DATE-ORDER, T40). A
- * nameless sale may leave the remainder open (ق1 27/12/2026: the owner's
- * decision removed E-NAME-REQUIRED-FOR-DEBT — the open debt shows as
- * «بدون اسم» instead of rejecting).
+ * (E-PRICE-REQUIRED — or carried by the request for a priceless sale, س3);
+ * not delivered, not cancelled (E-SALE-STATE); the actual date ≥ the latest
+ * active prepayment date (E-DATE-ORDER, T40).
+ *
+ * س1 (أمر المالك 29/12/2026 — قرار 28/12/2026): a delivery that leaves an
+ * open amount on a NAMELESS delivered sale is rejected by the shared
+ * post-write guard (E-NAME-REQUIRED-FOR-DEBT) unless the request carries
+ * the customer name; delivery with full collection (or «لن يُحصَّل» for the
+ * rest) passes nameless. The debt lines take the name from the sale (§3.6).
  *
  * Entries: Q5 (§4) — REV[s] +P (rev_kind delivery, dated the actual date);
  * PRE[s] −p; P > p → a new sale_remainder line with AR +(P−p); p > P → a
@@ -35,6 +39,12 @@
  */
 import { buildLedgerEntry } from "../ledger/index.js";
 import { planCollect } from "./collect.js";
+import {
+  assertNoNamelessDebtIncrease,
+  captureRemainderBefore,
+  optionalOperationCustomerName,
+  saveCustomerNameOnSale,
+} from "./debtNameGuard.js";
 import {
   reject,
   requireContext,
@@ -61,6 +71,14 @@ export interface DeliverInput extends OperationContextInput {
   saleId: unknown;
   actualDeliveryOn?: unknown;
   collection?: DeliverCollectionInput;
+  /** س1 (أمر المالك 29/12/2026 — customer-debt-name): اسم الزبون
+   *  الاختياري — يُحفظ على البيع في المعاملة نفسها (ولا يستبدل اسماً
+   *  موجوداً) فيمر التسليم الذي بقي منه مبلغ؛ غيابه مع دين جديد على
+   *  بيع مسلَّم بلا اسم يرفضه الحارس المشترك E-NAME-REQUIRED-FOR-DEBT. */
+  customerName?: unknown;
+  /** س3 (الأمر نفسه): السعر النهائي مع التسليم — لبيع بلا سعر فقط
+   *  (بقاعدة اليوم: عدد صحيح فلس موجب)، فترسله الشاشة في طلب واحد. */
+  finalPriceFils?: unknown;
 }
 
 /** The optional immediate collection (§5): {amount > 0, box kind}. */
@@ -92,13 +110,23 @@ function optionalCollection(
 export function planDeliver(input: DeliverInput): OperationPlan {
   const ctx = requireContext(input);
   if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-AMOUNT");
+  const saleId: string = input.saleId;
   const actualDeliveryOn =
     input.actualDeliveryOn === undefined ? undefined : requireDate(input.actualDeliveryOn);
   const collection = optionalCollection(input.collection);
+  const customerName = optionalOperationCustomerName(input.customerName);
+  /* س3: السعر مع التسليم — لبيع بلا سعر فقط؛ القيمة المرسلة عدد صحيح
+   * موجب (بقاعدة اليوم) وتُطبَّق حين لا يوجد سعر محفوظ. */
+  const finalPriceFils =
+    input.finalPriceFils === undefined || input.finalPriceFils === null
+      ? undefined
+      : requirePositiveFils(input.finalPriceFils);
   const intent = {
     saleId: input.saleId,
     ...(actualDeliveryOn === undefined ? {} : { actualDeliveryOn }),
     ...(collection === undefined ? {} : { collection }),
+    ...(customerName === undefined ? {} : { customerName }),
+    ...(finalPriceFils === undefined ? {} : { finalPriceFils }),
   };
   const write: OperationWritePlan = {
     projectId: ctx.projectId,
@@ -123,10 +151,49 @@ export function planDeliver(input: DeliverInput): OperationPlan {
     prepaymentFils: number;
     remainderLineId: string | null;
     refundLineId: string | null;
-  } = { actualOn: "", priceFils: 0, prepaymentFils: 0, remainderLineId: null, refundLineId: null };
+    /** س3: السعر المُرسل يُكتب على البيع لأنه بلا سعر محفوظ (بقاعدة
+     *  اليوم) — يُحسم في loadState ويُكتب في extraWrites. */
+    priceToStore: number | null;
+  } = {
+    actualOn: "",
+    priceFils: 0,
+    prepaymentFils: 0,
+    remainderLineId: null,
+    refundLineId: null,
+    priceToStore: null,
+  };
+  /* س1: لقطة متبقي الديون قبل أي كتابة — يقارنها الحارس المشترك بعد
+   * كل الكتابات ومنها الرفيق (التحصيل الفوري). */
+  const debtBefore = new Map<string, number>();
   return {
     write,
-    loadState: deliverLoadState(ctx, input.saleId, actualDeliveryOn, collection, write, resolved),
+    loadState: deliverLoadState(
+      ctx,
+      input.saleId,
+      actualDeliveryOn,
+      collection,
+      customerName,
+      finalPriceFils,
+      write,
+      resolved,
+      debtBefore,
+    ),
+    extraWrites: async ({ tx }) => {
+      /* س3: السعر لبيع بلا سعر — يُكتب في المعاملة نفسها قبل ردّها. */
+      if (resolved.priceToStore !== null) {
+        await tx`
+          UPDATE sale SET final_price_minor = ${resolved.priceToStore}, updated_at = now()
+          WHERE id = ${saleId} AND project_id = ${ctx.projectId} AND final_price_minor IS NULL`;
+      }
+      /* س1: الاسم المُرسل مع العملية يُحفظ على البيع (بلا استبدال اسم
+       * موجود) فيلتقطه الدين والسجل كما تلتقطه إضافة الاسم اليوم. */
+      if (customerName !== undefined) {
+        await saveCustomerNameOnSale(tx, ctx.projectId, saleId, customerName);
+      }
+    },
+    postWriteGuard: async ({ tx }) => {
+      await assertNoNamelessDebtIncrease(tx, ctx.projectId, debtBefore);
+    },
     companion: async () => {
       if (collection === undefined || resolved.remainderLineId === null) return undefined;
       // The immediate collection: M2.8's OP-COLLECT planner against the
@@ -158,12 +225,14 @@ export function planDeliver(input: DeliverInput): OperationPlan {
 }
 
 /** The sale's live row, locked and §5-checked: exists, not cancelled, not
- * already delivered (§3.4: a non-reversed Q5), final price set. */
+ * already delivered (§3.4: a non-reversed Q5). The final price may be NULL
+ * here — the caller resolves it (س3: the request may carry it for a
+ * priceless sale; otherwise E-PRICE-REQUIRED as before). */
 async function lockedSaleState(
   tx: TxQuery,
   projectId: string,
   saleId: string,
-): Promise<{ finalPriceFils: number; customerName: string | null; plannedDeliveryOn: string }> {
+): Promise<{ finalPriceFils: number | null; customerName: string | null; plannedDeliveryOn: string }> {
   const sales = (await tx`
     SELECT final_price_minor, customer_name, planned_delivery_on::text AS planned_delivery_on,
            cancelled_on::text AS cancelled_on
@@ -176,7 +245,6 @@ async function lockedSaleState(
   }>;
   const sale = sales[0];
   if (sale === undefined || sale.cancelled_on !== null) reject("E-SALE-STATE");
-  if (sale.final_price_minor === null) reject("E-PRICE-REQUIRED");
   const deliveries = (await tx`
     SELECT 1 FROM ledger_entry e
     JOIN operation o ON o.id = e.operation_id
@@ -184,7 +252,7 @@ async function lockedSaleState(
       AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as unknown[];
   if (deliveries.length > 0) reject("E-SALE-STATE");
   return {
-    finalPriceFils: Number(sale.final_price_minor),
+    finalPriceFils: sale.final_price_minor === null ? null : Number(sale.final_price_minor),
     customerName: sale.customer_name,
     plannedDeliveryOn: sale.planned_delivery_on,
   };
@@ -304,6 +372,8 @@ function deliverLoadState(
   saleId: string,
   actualDeliveryOn: string | undefined,
   collection: { amountFils: number; box: "cash" | "account" } | undefined,
+  customerName: string | undefined,
+  finalPriceFils: number | undefined,
   write: OperationWritePlan,
   resolved: {
     actualOn: string;
@@ -311,9 +381,18 @@ function deliverLoadState(
     prepaymentFils: number;
     remainderLineId: string | null;
     refundLineId: string | null;
+    priceToStore: number | null;
   },
+  debtBefore: Map<string, number>,
 ): (tx: TxQuery) => Promise<void> {
   return async (tx: TxQuery) => {
+    /* س1: لقطة الديون قبل أي كتابة — يقارنها الحارس المشترك بعد كل
+     * الكتابات ومنها الرفيق: التسليم مع قبض كامل (أو «لن يُحصَّل»
+     * للباقي) يمر بلا اسم، وما بقي بعده مبلغ على بيع مسلَّم بلا اسم
+     * يُرفض بـ E-NAME-REQUIRED-FOR-DEBT ما لم يصل الاسم مع العملية. */
+    for (const [saleId_, before] of await captureRemainderBefore(tx, ctx.projectId)) {
+      debtBefore.set(saleId_, before);
+    }
     const state = await lockedSaleState(tx, ctx.projectId, saleId);
     const prepay = await prepaymentFacts(tx, ctx.projectId, saleId);
     const actualOn = resolveActualOn(
@@ -322,10 +401,18 @@ function deliverLoadState(
       actualDeliveryOn,
       ctx.today,
     );
-    const priceFils = state.finalPriceFils;
-    // ق1 27/12/2026: a nameless sale may leave the remainder open — the
-    // previous E-NAME-REQUIRED-FOR-DEBT rejection was removed by the owner's
-    // decision; the open remainder line shows as «بدون اسم» (§3.4).
+    /* س3: السعر المُرسل لبيع بلا سعر يحل محل المفقود (بقاعدة اليوم)؛
+     * بيع بلا سعر ولا سعر مُرسل → E-PRICE-REQUIRED كما كان. */
+    let priceFils = state.finalPriceFils;
+    if (priceFils === null && finalPriceFils !== undefined) {
+      priceFils = finalPriceFils;
+      resolved.priceToStore = finalPriceFils;
+    }
+    if (priceFils === null) reject("E-PRICE-REQUIRED");
+    /* The name riding the operation is saved in extraWrites (in this same
+     * transaction) — it lets the nameless-remainder delivery pass the guard
+     * and shows in debt and ledger as adding the name does today. */
+    void customerName;
     // An immediate collection needs an open remainder (a refund-owing sale
     // has none) — documented interpretation of §5's collection offer.
     if (collection !== undefined && priceFils <= prepay.totalFils) reject("E-AMOUNT");

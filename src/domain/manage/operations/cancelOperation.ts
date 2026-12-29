@@ -29,6 +29,12 @@ import type { BuiltLedgerEntry } from "../ledger/index.js";
 import { assertCorrectionKeepsBalances, loadActiveReversibleEntries, reversalEntriesOf } from "./correct.js";
 import { planCancelSale, type CancelSaleRefundInput } from "./cancelSale.js";
 import {
+  assertNoNamelessDebtIncrease,
+  captureRemainderBefore,
+  optionalOperationCustomerName,
+  saveCustomerNameOnSale,
+} from "./debtNameGuard.js";
+import {
   reject,
   requireContext,
   type OperationContextInput,
@@ -45,6 +51,11 @@ export interface CancelOperationInput extends OperationContextInput {
    * prepayment questions ride along — the kept amount (default: the whole
    * prepayment) and the refund choice. */
   saleCancel?: { keptFils?: unknown; refund?: CancelSaleRefundInput };
+  /** س1 (أمر المالك 29/12/2026 — customer-debt-name): اسم الزبون
+   *  الاختياري — يُحفظ على بيع الحركة في المعاملة نفسها (بلا استبدال
+   *  اسم موجود)؛ إلغاء قبض/شطب يعيد ديناً على بيع مسلَّم بلا اسم يرفضه
+   *  الحارس المشترك E-NAME-REQUIRED-FOR-DEBT ما لم يصل الاسم. */
+  customerName?: unknown;
 }
 
 /** §5's cancellable kinds in phase 2: the planner-backed correctable kinds
@@ -72,9 +83,14 @@ export function planCancelOperation(input: CancelOperationInput): OperationPlan 
   const ctx = requireContext(input);
   if (typeof input.operationId !== "string" || input.operationId.length === 0) reject("E-AMOUNT");
   const operationId = input.operationId;
+  const customerName = optionalOperationCustomerName(input.customerName);
 
-  // Idempotency identity (R-25): the target of the cancellation.
-  const intent = { operationId };
+  // Idempotency identity (R-25): the target of the cancellation (+ the
+  // optional debt name riding the request, س1 — a retry carries it again).
+  const intent = {
+    operationId,
+    ...(customerName === undefined ? {} : { customerName }),
+  };
   const write = {
     projectId: ctx.projectId,
     createdByAccountId: ctx.createdByAccountId,
@@ -93,10 +109,17 @@ export function planCancelOperation(input: CancelOperationInput): OperationPlan 
     extraWrites: PlanExtraWrites | undefined;
     resultData: PlanResultData | undefined;
   } = { extraWrites: undefined, resultData: undefined };
+  /* س1: لقطة الديون قبل أي كتابة وبيع الحركة الملغاة — الاسم يُحفظ
+   * عليه والحارس المشترك يقارن اللقطة بعد كل الكتابات: إلغاء قبض أو
+   * شطب يعيد ديناً على بيع مسلَّم بلا اسم → مرفوض ما لم يصل الاسم. */
+  const stashed: { saleId: string | null; debtBefore: Map<string, number> } = {
+    saleId: null,
+    debtBefore: new Map(),
+  };
 
   return {
     write,
-    loadState: cancelOperationLoadState(ctx, input, operationId, write, delegated),
+    loadState: cancelOperationLoadState(ctx, input, operationId, write, delegated, stashed),
     extraWrites: async (context): Promise<void> => {
       // The delegated cancel-sale path: the inner hooks own the writes.
       if (delegated.extraWrites !== undefined) {
@@ -117,6 +140,14 @@ export function planCancelOperation(input: CancelOperationInput): OperationPlan 
       await context.tx`
         UPDATE payment_occurrence SET status = 'open', operation_id = NULL
         WHERE project_id = ${ctx.projectId} AND operation_id = ${operationId} AND status = 'paid'`;
+      /* س1: الاسم المُرسل مع الإلغاء يُحفظ على بيع الحركة (بلا استبدال
+       * اسم موجود) — قبل الحارس الذي يقرأه. */
+      if (customerName !== undefined && stashed.saleId !== null) {
+        await saveCustomerNameOnSale(context.tx, ctx.projectId, stashed.saleId, customerName);
+      }
+    },
+    postWriteGuard: async ({ tx }) => {
+      await assertNoNamelessDebtIncrease(tx, ctx.projectId, stashed.debtBefore);
     },
     // The settled-figure validation on the FINAL state (INV-2) — a
     // cancellation that would break a settled figure rolls back entirely.
@@ -143,8 +174,13 @@ function cancelOperationLoadState(
     [key: string]: unknown;
   },
   delegated: { extraWrites: PlanExtraWrites | undefined; resultData: PlanResultData | undefined },
+  stashed: { saleId: string | null; debtBefore: Map<string, number> },
 ): (tx: TxQuery) => Promise<void> {
   return async (tx: TxQuery) => {
+    /* س1: لقطة الديون قبل أي كتابة (الحارس يقارن بعد كل الكتابات). */
+    for (const [saleId_, before] of await captureRemainderBefore(tx, ctx.projectId)) {
+      stashed.debtBefore.set(saleId_, before);
+    }
     const rows = (await tx`
       SELECT kind, status, reversed_by_operation_id, effective_on::text AS effective_on, sale_id
       FROM operation WHERE project_id = ${ctx.projectId} AND id = ${operationId}`) as Array<{
@@ -155,6 +191,7 @@ function cancelOperationLoadState(
       sale_id: string | null;
     }>;
     const original = rows[0];
+    stashed.saleId = original === undefined ? null : original.sale_id;
     // An unknown id or an already-reversed version is not cancellable
     // (the log's current version is what gets cancelled).
     if (

@@ -30,6 +30,12 @@ import { buildLedgerEntry, validateLedgerEntry } from "../ledger/index.js";
 import type { BuiltLedgerEntry, LedgerPosting } from "../ledger/index.js";
 import { assertCorrectionKeepsBalances, loadActiveReversibleEntries, reversalEntriesOf } from "./correct.js";
 import {
+  assertNoNamelessDebtIncrease,
+  captureRemainderBefore,
+  optionalOperationCustomerName,
+  saveCustomerNameOnSale,
+} from "./debtNameGuard.js";
+import {
   reject,
   requireContext,
   requirePositiveFils,
@@ -43,6 +49,11 @@ import {
 export interface PriceCorrectionInput extends OperationContextInput {
   saleId: unknown;
   newPriceFils: unknown;
+  /** س1 (أمر المالك 29/12/2026 — customer-debt-name): اسم الزبون
+   *  الاختياري — يُحفظ على البيع في المعاملة نفسها (بلا استبدال اسم
+   *  موجود)؛ غيابه مع زيادة دين على بيع مسلَّم بلا اسم يرفضه الحارس
+   *  المشترك E-NAME-REQUIRED-FOR-DEBT. */
+  customerName?: unknown;
 }
 
 /** The active Q5's facts, read inside the transaction. */
@@ -65,8 +76,14 @@ interface ActiveQ5 {
 export function planPriceCorrection(input: PriceCorrectionInput): OperationPlan {
   const ctx = requireContext(input);
   if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-AMOUNT");
+  const saleId: string = input.saleId;
   const newPriceFils = requirePositiveFils(input.newPriceFils);
-  const intent = { saleId: input.saleId, newPriceFils };
+  const customerName = optionalOperationCustomerName(input.customerName);
+  const intent = {
+    saleId: input.saleId,
+    newPriceFils,
+    ...(customerName === undefined ? {} : { customerName }),
+  };
   const write: OperationWritePlan = {
     projectId: ctx.projectId,
     createdByAccountId: ctx.createdByAccountId,
@@ -83,9 +100,13 @@ export function planPriceCorrection(input: PriceCorrectionInput): OperationPlan 
     oldPriceFils: 0,
     correctedOperationId: "",
   };
+  /* س1: لقطة الديون قبل أي كتابة — الحارس المشترك يقارنها بعد كل
+   * الكتابات: تصحيح إلى أعلى يزيد متبقي بيع مسلَّم بلا اسم → مرفوض ما
+   * لم يصل الاسم مع العملية. */
+  const debtBefore = new Map<string, number>();
   return {
     write,
-    loadState: priceCorrectionLoadState(ctx.projectId, input.saleId, newPriceFils, write, resolved),
+    loadState: priceCorrectionLoadState(ctx.projectId, input.saleId, newPriceFils, write, resolved, debtBefore),
     extraWrites: async context => {
       // §5 OP-CORRECT's shape: the corrected current version becomes
       // reversed, pointed at this correction.
@@ -99,6 +120,13 @@ export function planPriceCorrection(input: PriceCorrectionInput): OperationPlan 
       await context.tx`
         UPDATE sale SET final_price_minor = ${newPriceFils}, updated_at = now()
         WHERE id = ${input.saleId} AND project_id = ${ctx.projectId}`;
+      /* س1: الاسم المُرسل مع العملية يُحفظ على البيع (بلا استبدال). */
+      if (customerName !== undefined) {
+        await saveCustomerNameOnSale(context.tx, ctx.projectId, saleId, customerName);
+      }
+    },
+    postWriteGuard: async ({ tx }) => {
+      await assertNoNamelessDebtIncrease(tx, ctx.projectId, debtBefore);
     },
     resultData: async context => {
       /* #40 (المرحلة 2-ب): فحص التوازن النهائي داخل المعاملة نفسها بعد
@@ -277,8 +305,13 @@ function priceCorrectionLoadState(
   newPriceFils: number,
   write: OperationWritePlan,
   resolved: { oldPriceFils: number; correctedOperationId: string },
+  debtBefore: Map<string, number>,
 ): (tx: TxQuery) => Promise<void> {
   return async (tx: TxQuery) => {
+    /* س1: لقطة الديون قبل أي كتابة (الحارس يقارن بعد كل الكتابات). */
+    for (const [saleId_, before] of await captureRemainderBefore(tx, projectId)) {
+      debtBefore.set(saleId_, before);
+    }
     const sales = (await tx`
       SELECT cancelled_on::text AS cancelled_on FROM sale
       WHERE id = ${saleId} AND project_id = ${projectId}

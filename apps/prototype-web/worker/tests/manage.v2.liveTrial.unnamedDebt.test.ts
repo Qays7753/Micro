@@ -7,14 +7,23 @@
  * المفتوحة بلا اسم في الاتجاه نفسه — lineId ووصف الطلب (أو التاريخ إن لم
  * يكن له طلب) والمتبقي؛ كل دين سطر منفصل بلا جمع، ولا مطابقة نص «بدون
  * اسم» في SQL؛ التحصيل على lineId يسقط دينه وحده والديون المسماة لا تتغير.
+ *
+ * تعديل الزرع (س1 أمر المالك 29/12/2026 — customer-debt-name): التسليم
+ * الذي يترك ديناً على بيع بلا اسم صار مرفوضاً، فالدينان بلا اسم هنا
+ * يُزرعان زرعاً مباشراً كبيانات قديمة سابقة للقاعدة (الدين القديم بلا
+ * اسم باقٍ ومقبول بنص الأمر) — الميزة المختبرة نفسها لم تتغير.
  */
+import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPost, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { fileSqlUrl, scopedClient } from "./manage.v2.helpers.ts";
 
 let worker: WorkerInstance;
+let dbUrl = "";
 
 beforeAll(async () => {
   worker = await startWorker();
+  dbUrl = await fileSqlUrl(worker);
 });
 
 afterAll(async () => {
@@ -36,9 +45,10 @@ describe("ت2 (أمر المالك 28/12/2026 — live-trial-round1) — الس�
     expect(setup.status).toBe(200);
     const projectId = ((await setup.json()) as { projectId: string }).projectId;
 
-    /* ثلاثة طلبات مسلَّمة بلا تحصيل: اثنان بلا اسم (دينان منفصلان)
-     * وواحد باسم — لا جمع بين ديون أشخاص بلا اسم في رقم واحد. */
-    const makeDebtSale = async (title: string, price: number, customerName?: string) => {
+    /* ثلاثة طلبات مسلَّمة بلا تحصيل: اثنان بلا اسم (دينان منفصلان،
+     * مزروعان كبيانات قديمة قبل قاعدة س1) وواحد باسم (بالتسليم النظامي)
+     * — لا جمع بين ديون أشخاص بلا اسم في رقم واحد. */
+    const makeNamedDebtSale = async (title: string, price: number, customerName: string) => {
       const created = await apiPost(worker, session.cookieHeader, "/api/manage-v2/sale-create", {
         requestId: `t2-${crypto.randomUUID()}`,
         projectId,
@@ -46,7 +56,7 @@ describe("ت2 (أمر المالك 28/12/2026 — live-trial-round1) — الس�
         lines: [{ description: title, quantityMilli: 1000, unitPriceFils: price }],
         plannedDeliveryOn: "2026-12-28",
         finalPriceFils: price,
-        ...(customerName === undefined ? {} : { customerName }),
+        customerName,
       });
       expect(created.status).toBe(200);
       const saleId = ((await created.json()) as { result: { data: { saleId: string } } }).result.data.saleId;
@@ -58,9 +68,43 @@ describe("ت2 (أمر المالك 28/12/2026 — live-trial-round1) — الس�
       expect(delivered.status).toBe(200);
       return saleId;
     };
-    await makeDebtSale("طلاء جدار", 8_000);
-    await makeDebtSale("توصيل كيك", 5_000);
-    await makeDebtSale("منسف سامي", 3_000, "سامي");
+    /* الدين القديم بلا اسم: إنشاء نظامي للطلب ثم زرع تسليمه وقيمه
+     * مباشرة (كأنه حصل قبل قرار 28/12/2026). */
+    const makeOldUnnamedDebt = async (sql: postgres.Sql, title: string, price: number) => {
+      const created = await apiPost(worker, session.cookieHeader, "/api/manage-v2/sale-create", {
+        requestId: `t2-${crypto.randomUUID()}`,
+        projectId,
+        title,
+        lines: [{ description: title, quantityMilli: 1000, unitPriceFils: price }],
+        plannedDeliveryOn: "2026-12-28",
+        finalPriceFils: price,
+      });
+      expect(created.status).toBe(200);
+      const saleId = ((await created.json()) as { result: { data: { saleId: string } } }).result.data.saleId;
+      const lineId = crypto.randomUUID();
+      const operationId = crypto.randomUUID();
+      const entryId = crypto.randomUUID();
+      const createdAt = "2026-12-28T10:00:00.000Z";
+      await sql`INSERT INTO operation (id, project_id, kind, effective_on, status, sale_id, balance_line_id,
+                                       amount_minor, payload, created_by_account_id, created_at)
+                VALUES (${operationId}, ${projectId}, ${"OP-DELIVER"}, ${"2026-12-28"}, ${"active"},
+                        ${saleId}, ${lineId}, ${price}, ${"{}"}, ${"seed"}, ${createdAt})`;
+      await sql`INSERT INTO balance_line (id, project_id, direction, kind, counterparty_name, origin_on,
+                                          sale_id, origin_operation_id)
+                VALUES (${lineId}, ${projectId}, ${"to_me"}, ${"sale_remainder"}, ${null},
+                        ${"2026-12-28"}, ${saleId}, ${operationId})`;
+      await sql`INSERT INTO ledger_entry (id, project_id, operation_id, entry_type, effective_on, created_at)
+                VALUES (${entryId}, ${projectId}, ${operationId}, ${"Q5"}, ${"2026-12-28"}, ${createdAt})`;
+      await sql`INSERT INTO ledger_posting (id, project_id, entry_id, account, ref_id, rev_kind, delta_minor)
+                VALUES (${crypto.randomUUID()}, ${projectId}, ${entryId}, ${"REV"}, ${saleId}, ${"delivery"}, ${price}),
+                       (${crypto.randomUUID()}, ${projectId}, ${entryId}, ${"AR"}, ${lineId}, ${null}, ${price})`;
+      return saleId;
+    };
+    const sql = scopedClient(dbUrl);
+    try {
+      await makeOldUnnamedDebt(sql, "طلاء جدار", 8_000);
+      await makeOldUnnamedDebt(sql, "توصيل كيك", 5_000);
+      await makeNamedDebtSale("منسف سامي", 3_000, "سامي");
 
     const response = await request(projectId, { direction: "to_me" }, session.cookieHeader);
     expect(response.status).toBe(200);
@@ -110,5 +154,8 @@ describe("ت2 (أمر المالك 28/12/2026 — live-trial-round1) — الس�
     expect(after.names).toEqual([
       { name: "سامي", remainingFils: 3_000, remainingText: "3.000 د", linesCount: 1 },
     ]);
+    } finally {
+      await sql.end();
+    }
   });
 });

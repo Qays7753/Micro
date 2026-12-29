@@ -379,6 +379,9 @@ export function registerManageV2Routes(router: ApiRouter): void {
           today,
           operationId: body.operationId,
           inputs: body.inputs,
+          /* س1 (أمر المالك 29/12/2026): الاسم الاختياري مع التصحيح — يُحفظ
+           * على بيع الحركة المصحَّحة في المعاملة نفسها. */
+          ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));
@@ -414,6 +417,9 @@ export function registerManageV2Routes(router: ApiRouter): void {
           requestId: body.requestId,
           today,
           operationId: body.operationId,
+          /* س1 (أمر المالك 29/12/2026): الاسم الاختياري مع الإلغاء — يُحفظ
+           * على بيع الحركة في المعاملة نفسها. */
+          ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));
