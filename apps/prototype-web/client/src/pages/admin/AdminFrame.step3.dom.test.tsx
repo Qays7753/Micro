@@ -132,7 +132,9 @@ describe("الخطوة 3 — الإطار الإداري (أ.3)", () => {
     expect(screen.queryByText("أنت غير متصل الآن")).toBeNull();
     fireEvent(window, new Event("offline"));
     expect(screen.getByText("أنت غير متصل الآن")).toBeTruthy();
-    expect(screen.getByText("لا يوجد اتصال بالإنترنت. لن يُحفظ أي تسجيل جديد حتى يعود الاتصال.")).toBeTruthy();
+    expect(
+      screen.getByText("لا يوجد اتصال بالإنترنت. لن يُحفظ أي تسجيل جديد حتى يعود الاتصال."),
+    ).toBeTruthy();
     fireEvent(window, new Event("online"));
     expect(screen.queryByText("أنت غير متصل الآن")).toBeNull();
   });

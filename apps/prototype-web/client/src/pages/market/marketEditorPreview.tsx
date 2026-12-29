@@ -54,10 +54,8 @@ export function buildPreviewCard({
   const tiers = Array.isArray(input.tiers) ? input.tiers : [];
   const lowestTierPrice =
     input.priceMode === "tiered" && tiers.length > 0
-      ? tiers.reduce(
-          (min, tier) => (Number(tier.unitPrice) < Number(min.unitPrice) ? tier : min),
-          tiers[0]!,
-        ).unitPrice
+      ? tiers.reduce((min, tier) => (Number(tier.unitPrice) < Number(min.unitPrice) ? tier : min), tiers[0]!)
+          .unitPrice
       : null;
   return {
     id: listingId ?? "preview",

@@ -756,7 +756,9 @@ describe("الخطوة 4 — المسارات الأربعة (M-12/M-13/M-14/M-1
      * صامتة (كانت المشكلة 9: إغلاق بلا أي رسالة) — ثم يغلقها المستخدم. */
     expect(await screen.findByTestId("market-report-submitted")).toBeTruthy();
     expect(screen.getByText("وصل بلاغك.")).toBeTruthy();
-    fireEvent.click(document.querySelector('[data-testid="market-report-sheet"] .market-sheet__close') as HTMLElement);
+    fireEvent.click(
+      document.querySelector('[data-testid="market-report-sheet"] .market-sheet__close') as HTMLElement,
+    );
     fireEvent.click(screen.getByTestId("market-detail-more"));
     expect(await screen.findByTestId("market-more-reported")).toBeTruthy();
     expect(screen.getByText("أبلغت عن هذا الإعلان.")).toBeTruthy();

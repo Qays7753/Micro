@@ -99,12 +99,10 @@ export async function getListingDetail(
   const viewerReported =
     viewerIdentityId === null
       ? false
-      : (
-          await db
-            .prepare("SELECT 1 AS ok FROM mk_report WHERE reporter_identity_id = ? AND listing_id = ?")
-            .bind(viewerIdentityId, id)
-            .first()
-        ) !== null;
+      : (await db
+          .prepare("SELECT 1 AS ok FROM mk_report WHERE reporter_identity_id = ? AND listing_id = ?")
+          .bind(viewerIdentityId, id)
+          .first()) !== null;
   return { ...detail, availableNow: computeAvailableNow(detail.contactHours, now), viewerReported };
 }
 

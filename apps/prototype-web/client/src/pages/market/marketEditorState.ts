@@ -35,9 +35,7 @@ import type { EditorFieldError } from "@/application/market";
 /** ص7: هل الخطأ 409 ملف المورد الناقص (vendor_profile_required)؟ */
 function isVendorProfileError(error: unknown): boolean {
   return (
-    error instanceof MarketEditorApiError &&
-    error.status === 409 &&
-    error.code === "vendor_profile_required"
+    error instanceof MarketEditorApiError && error.status === 409 && error.code === "vendor_profile_required"
   );
 }
 
@@ -401,7 +399,9 @@ export function useMarketEditorState(listingId: string | null) {
       const file = filesByTile.current.get(tileId);
       if (file === undefined) return;
       setPhotos(current =>
-        current.map(entry => (entry.tileId === tileId ? { ...entry, status: "uploading", failReason: null } : entry)),
+        current.map(entry =>
+          entry.tileId === tileId ? { ...entry, status: "uploading", failReason: null } : entry,
+        ),
       );
       try {
         await uploadAndAttach(file, tileId);

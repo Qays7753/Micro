@@ -65,7 +65,9 @@ describe("ص12 — معاينة إعلان الشرائح", () => {
       unitId: "carton",
     });
     expect(card.price).toBe("12.500");
-    expect((document.querySelector(".market-card__price-line") as HTMLElement).textContent).toContain("12.500");
+    expect((document.querySelector(".market-card__price-line") as HTMLElement).textContent).toContain(
+      "12.500",
+    );
     expect(screen.queryByText("السعر عند التواصل")).toBeNull();
   });
 });

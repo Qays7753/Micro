@@ -378,17 +378,31 @@ describe("الأوراق (M-12 إلى M-15 وmore)", () => {
   it("ص9: نجاح البلاغ يعرض «وصل بلاغك.» وتكرار 409 يعرض «أبلغت عن هذا الإعلان.»", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
-      <ReportSheet open onDismiss={() => undefined} listingCaption="الإعلان 20931 · كراتين" onSubmit={onSubmit} />,
+      <ReportSheet
+        open
+        onDismiss={() => undefined}
+        listingCaption="الإعلان 20931 · كراتين"
+        onSubmit={onSubmit}
+      />,
     );
     fireEvent.click(screen.getByTestId("market-report-reason-spam"));
     fireEvent.click(screen.getByTestId("market-report-submit"));
     await waitFor(() => expect(screen.getByTestId("market-report-submitted")).toBeTruthy());
     expect(screen.getByText("وصل بلاغك.")).toBeTruthy();
     cleanup();
-    const duplicate = new ApiError(409, { code: "conflict", message: "مكرر", details: { reason: "already_reported" } });
+    const duplicate = new ApiError(409, {
+      code: "conflict",
+      message: "مكرر",
+      details: { reason: "already_reported" },
+    });
     const rejecting = vi.fn().mockRejectedValue(duplicate);
     render(
-      <ReportSheet open onDismiss={() => undefined} listingCaption="الإعلان 20931 · كراتين" onSubmit={rejecting} />,
+      <ReportSheet
+        open
+        onDismiss={() => undefined}
+        listingCaption="الإعلان 20931 · كراتين"
+        onSubmit={rejecting}
+      />,
     );
     fireEvent.click(screen.getByTestId("market-report-reason-spam"));
     fireEvent.click(screen.getByTestId("market-report-submit"));
