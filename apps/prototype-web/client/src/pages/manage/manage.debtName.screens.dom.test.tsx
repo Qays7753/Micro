@@ -273,19 +273,43 @@ beforeEach(() => {
   });
   deliverApi.mockResolvedValue({
     outcome: "applied",
-    result: { operationId: "op-2", kind: "OP-DELIVER", effectiveOn: "2026-12-20", amountFils: 25_000, entryIds: [] },
+    result: {
+      operationId: "op-2",
+      kind: "OP-DELIVER",
+      effectiveOn: "2026-12-20",
+      amountFils: 25_000,
+      entryIds: [],
+    },
   });
   priceApi.mockResolvedValue({
     outcome: "applied",
-    result: { operationId: "op-3", kind: "OP-PRICE-CORRECTION", effectiveOn: "2026-12-20", amountFils: 30_000, entryIds: [] },
+    result: {
+      operationId: "op-3",
+      kind: "OP-PRICE-CORRECTION",
+      effectiveOn: "2026-12-20",
+      amountFils: 30_000,
+      entryIds: [],
+    },
   });
   correctOpApi.mockResolvedValue({
     outcome: "applied",
-    result: { operationId: "op-4", kind: "OP-COLLECT", effectiveOn: "2026-12-20", amountFils: 10_000, entryIds: [] },
+    result: {
+      operationId: "op-4",
+      kind: "OP-COLLECT",
+      effectiveOn: "2026-12-20",
+      amountFils: 10_000,
+      entryIds: [],
+    },
   });
   cancelOpApi.mockResolvedValue({
     outcome: "applied",
-    result: { operationId: "op-5", kind: "OP-CANCEL-OPERATION", effectiveOn: "2026-12-20", amountFils: null, entryIds: [] },
+    result: {
+      operationId: "op-5",
+      kind: "OP-CANCEL-OPERATION",
+      effectiveOn: "2026-12-20",
+      amountFils: null,
+      entryIds: [],
+    },
   });
 });
 afterEach(() => cleanup());

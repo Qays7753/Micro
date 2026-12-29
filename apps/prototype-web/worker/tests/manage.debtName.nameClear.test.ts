@@ -8,7 +8,14 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startWorker, type WorkerInstance } from "./harness.ts";
-import { fileSqlUrl, ledgerState, resultOf, runPlan, scopedClient, setupProject } from "./manage.v2.helpers.ts";
+import {
+  fileSqlUrl,
+  ledgerState,
+  resultOf,
+  runPlan,
+  scopedClient,
+  setupProject,
+} from "./manage.v2.helpers.ts";
 import { planCollect } from "../../../../src/domain/manage/operations/collect.js";
 import { updateSaleFields } from "../application/manage/saleEdits.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";

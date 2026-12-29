@@ -152,14 +152,15 @@ export async function saveDeliveredSale(
       ...(input.deliver.actualDeliveryOn === undefined
         ? {}
         : { actualDeliveryOn: input.deliver.actualDeliveryOn }),
-      ...(input.deliver.collection === undefined
-        ? {}
-        : { collection: input.deliver.collection }),
+      ...(input.deliver.collection === undefined ? {} : { collection: input.deliver.collection }),
     });
     const deliverResult = await applyManageOperationInTx(tx, deliverPlan.write, optionsOfPlan(deliverPlan));
     operations.push({ operationId: deliverResult.operationId, kind: deliverResult.kind });
     const deliverData = deliverResult.data as
-      | { status?: unknown; companion?: { messages?: string[]; overpayKeptFils?: number; overpayKeptText?: string } }
+      | {
+          status?: unknown;
+          companion?: { messages?: string[]; overpayKeptFils?: number; overpayKeptText?: string };
+        }
       | undefined;
 
     /* 3. تكلفة التوصيل إن وُجدت — مخططها القائم؛ فشلها يرجع البيع كله. */

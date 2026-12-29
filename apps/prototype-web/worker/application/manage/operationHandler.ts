@@ -352,9 +352,7 @@ export async function requestHashOfBasis(basis: unknown): Promise<string> {
  * a takeover race). Extracted verbatim from the single-operation path so a
  * composite of several §5 operations shares ONE reservation. */
 export type IdempotencyClaim =
-  | { outcome: "claimed" }
-  | { outcome: "replay"; result: unknown }
-  | { outcome: "conflict"; reason: string };
+  { outcome: "claimed" } | { outcome: "replay"; result: unknown } | { outcome: "conflict"; reason: string };
 
 /** س3: the reservation block (SRV-03), verbatim from the single-operation
  * path — runs INSIDE the caller's transaction after the project-row lock. */

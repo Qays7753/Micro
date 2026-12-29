@@ -1,7 +1,7 @@
 {
   "id": "WS-259",
   "title": "أمر المالك 29/12/2026 — دين الزبون يلزمه اسم (س1 إلى س5 بلا ترحيل) على fix/customer-debt-name",
-  "status": "CLAIMED",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-061"
   ],
@@ -29,7 +29,7 @@
   "pr": null,
   "started_at": "2026-12-29",
   "updated_at": "2026-12-29",
-  "next_action": "تنفيذ البنود س1←س2←س3←س4←س5 بترتيبها ثم الإغلاق وPR واحد بلا دمج.",
+  "next_action": "مراجعة الـPR ودمجه ثم التحقق على main.",
   "notes": [
     "الفرع مبني على add7af40 (رأس الدفعة أ) وأُدمج فيه origin/main عند 9a24d0e9 (دمج PR #487) قبل بدء العمل.",
     "الرقمان DOC-062 وWS-260 محجوزان لفرع آخر (نص الأمر).",
@@ -42,6 +42,12 @@
       "changed_at": "2026-12-29",
       "actor": "zai-agent",
       "reason": "أمر المالك 29/12/2026: أول رقم WS غير محجوز (260 محجوز لفرع آخر بنص الأمر)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "اكتمل أمر دين الزبون (س1-س5) على fix/customer-debt-name مع الإغلاق — الـPR إلى main في الطريق."
     }
   ],
   "migration_baseline": false

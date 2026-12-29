@@ -172,11 +172,18 @@ describe("س5 — «تراجع» سريع عن تحصيل دين قديم بلا
     const ctx = await newProject();
     await withSql(async sql => {
       const seeded = await seedOldDebt(sql, ctx, 30_000);
-      const collect = resultOf(await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }), "applied");
+      const collect = resultOf(
+        await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }),
+        "applied",
+      );
       expect(await boxBalance(sql, ctx.projectId, "cash")).toBe(10_000);
       expect(await lineOutstanding(sql, ctx, seeded.lineId)).toBe(20_000);
       /* التراجع داخل المهلة — بلا اسم (الدين كان مفتوحاً بلا اسم قبلها). */
-      const undone = await cancelOp(sql, ctx, { operationId: collect.operationId, undo: true, nowMs: Date.now() });
+      const undone = await cancelOp(sql, ctx, {
+        operationId: collect.operationId,
+        undo: true,
+        nowMs: Date.now(),
+      });
       expect(resultOf(undone, "applied").kind).toBe("OP-CANCEL-OPERATION");
       expect(await boxBalance(sql, ctx.projectId, "cash")).toBe(0);
       expect(await lineOutstanding(sql, ctx, seeded.lineId)).toBe(30_000);
@@ -189,7 +196,10 @@ describe("س5 — «تراجع» سريع عن تحصيل دين قديم بلا
     const ctx = await newProject();
     await withSql(async sql => {
       const seeded = await seedOldDebt(sql, ctx, 30_000);
-      const collect = resultOf(await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }), "applied");
+      const collect = resultOf(
+        await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }),
+        "applied",
+      );
       /* شيّخ الحركة أكثر من المهلة — ساعة السيرفر ترفض التراجع السريع. */
       await sql`UPDATE operation SET created_at = now() - interval '61 seconds' WHERE id = ${collect.operationId}`;
       await expect(
@@ -259,8 +269,15 @@ describe("س5 — «تراجع» سريع عن تحصيل دين قديم بلا
     const ctx = await newProject();
     await withSql(async sql => {
       const seeded = await seedOldDebt(sql, ctx, 30_000);
-      const collect = resultOf(await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }), "applied");
-      const first = await cancelOp(sql, ctx, { operationId: collect.operationId, undo: true, nowMs: Date.now() });
+      const collect = resultOf(
+        await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }),
+        "applied",
+      );
+      const first = await cancelOp(sql, ctx, {
+        operationId: collect.operationId,
+        undo: true,
+        nowMs: Date.now(),
+      });
       expect(resultOf(first, "applied").kind).toBe("OP-CANCEL-OPERATION");
       /* الضبطة الثانية: التحصيل معكوس أصلاً → الرفض العام (E-AMOUNT). */
       await expect(
@@ -299,7 +316,10 @@ describe("س5 — «تراجع» سريع عن تحصيل دين قديم بلا
     await withSql(async sql => {
       const seeded = await seedOldDebt(sql, ctx, 30_000);
       /* تحصيل 10: الصندوق +10 والدين −10 معاً. */
-      const collect = resultOf(await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }), "applied");
+      const collect = resultOf(
+        await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }),
+        "applied",
+      );
       expect(await boxBalance(sql, ctx.projectId, "cash")).toBe(10_000);
       expect(await lineOutstanding(sql, ctx, seeded.lineId)).toBe(20_000);
       /* إلغاؤه بالاسم: الصندوق −10 والدين +10 معاً. */
@@ -308,7 +328,10 @@ describe("س5 — «تراجع» سريع عن تحصيل دين قديم بلا
       expect(await lineOutstanding(sql, ctx, seeded.lineId)).toBe(30_000);
       /* تعديل مبلغه بعد تحصيل جديد: من 10 إلى 4 — الصندوق والدين بالمبلغ
        * نفسه (−6 لكليهما). */
-      const again = resultOf(await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }), "applied");
+      const again = resultOf(
+        await collectOn(sql, ctx, { lineId: seeded.lineId, amountFils: 10_000 }),
+        "applied",
+      );
       const corrected = resultOf(
         await correctOp(sql, ctx, {
           operationId: again.operationId,
@@ -406,4 +429,3 @@ describe("س5 — «تراجع» سريع عن تحصيل دين قديم بلا
     });
   });
 });
-

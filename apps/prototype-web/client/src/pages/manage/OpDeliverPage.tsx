@@ -430,7 +430,11 @@ export default function OpDeliverPage() {
                   className="micro-manage-field__input"
                 />
                 {nameError !== null ? (
-                  <p className="micro-manage-field__error" role="alert" data-testid="manage-deliver-name-error">
+                  <p
+                    className="micro-manage-field__error"
+                    role="alert"
+                    data-testid="manage-deliver-name-error"
+                  >
                     {nameError}
                   </p>
                 ) : null}

@@ -70,7 +70,11 @@ interface CompositeInput {
   requestId?: string;
 }
 
-async function composite(sql: postgres.Sql, ctx: { projectId: string; owner: string }, input: CompositeInput) {
+async function composite(
+  sql: postgres.Sql,
+  ctx: { projectId: string; owner: string },
+  input: CompositeInput,
+) {
   return saveDeliveredSale(sql, {
     projectId: ctx.projectId,
     createdByAccountId: ctx.owner,
@@ -239,7 +243,8 @@ describe("س3 — الفعل الواحد «حفظ وتم التسليم» (sale
       expect(fc.bars).toEqual(fo.bars);
       /* أنواع العمليات نفسها (الترتيب الزمني واحد بتواريخ متطابقة والترتيب
        * داخل اللحظة عشوائي بالمعرّف — فتُقارن المجموعة مرتبة). */
-      const opsC = await sql`SELECT kind FROM operation WHERE project_id = ${ctxComposite.projectId} ORDER BY kind`;
+      const opsC =
+        await sql`SELECT kind FROM operation WHERE project_id = ${ctxComposite.projectId} ORDER BY kind`;
       const opsO = await sql`SELECT kind FROM operation WHERE project_id = ${ctxOld.projectId} ORDER BY kind`;
       expect(opsC).toEqual(opsO);
       await assertLedgerCoreInvariants(await ledgerState(sql, ctxComposite.projectId));

@@ -106,7 +106,41 @@ export function planPriceCorrection(input: PriceCorrectionInput): OperationPlan 
   const debtBefore = new Map<string, number>();
   return {
     write,
-    loadState: priceCorrectionLoadState(ctx.projectId, input.saleId, newPriceFils, write, resolved, debtBefore),
+    loadState: priceCorrectionLoadState(
+      ctx.projectId,
+      input.saleId,
+      newPriceFils,
+      write,
+      resolved,
+      debtBefore,
+    ),
+    ...priceCorrectionWritesAndGuardHooks(ctx, saleId, newPriceFils, customerName, resolved, debtBefore),
+    resultData: async context => {
+      /* #40 (المرحلة 2-ب): فحص التوازن النهائي داخل المعاملة نفسها بعد
+       * الكتابة (نمط OP-CORRECT) — رد دُفع للزبون والسعر الجديد يلغيه
+       * يجعل AP سالباً فيُرفض بـE-CORRECTION-BREAKS-BALANCES مع
+       * العملية المانعة (جواب «وقّف واسأل» في ملاحظة M-27). */
+      await assertCorrectionKeepsBalances(context.tx, ctx.projectId, context.operationId);
+      return {
+        saleId: input.saleId,
+        oldPriceFils: resolved.oldPriceFils,
+        newPriceFils,
+      };
+    },
+  };
+}
+
+/** س1: كتابات الإلغاء والسعر كما كانت، ثم حفظ الاسم الرديف على البيع
+ * (بلا استبدال) قبل الحارس المشترك — رفضُه يرجع كل شيء حتى الحجز. */
+function priceCorrectionWritesAndGuardHooks(
+  ctx: { projectId: string },
+  saleId: string,
+  newPriceFils: number,
+  customerName: string | undefined,
+  resolved: { correctedOperationId: string },
+  debtBefore: Map<string, number>,
+): Pick<OperationPlan, "extraWrites" | "postWriteGuard"> {
+  return {
     extraWrites: async context => {
       // §5 OP-CORRECT's shape: the corrected current version becomes
       // reversed, pointed at this correction.
@@ -119,7 +153,7 @@ export function planPriceCorrection(input: PriceCorrectionInput): OperationPlan 
       // §3.4: the corrected final price lands on the sale row.
       await context.tx`
         UPDATE sale SET final_price_minor = ${newPriceFils}, updated_at = now()
-        WHERE id = ${input.saleId} AND project_id = ${ctx.projectId}`;
+        WHERE id = ${saleId} AND project_id = ${ctx.projectId}`;
       /* س1: الاسم المُرسل مع العملية يُحفظ على البيع (بلا استبدال). */
       if (customerName !== undefined) {
         await saveCustomerNameOnSale(context.tx, ctx.projectId, saleId, customerName);
@@ -127,18 +161,6 @@ export function planPriceCorrection(input: PriceCorrectionInput): OperationPlan 
     },
     postWriteGuard: async ({ tx }) => {
       await assertNoNamelessDebtIncrease(tx, ctx.projectId, debtBefore);
-    },
-    resultData: async context => {
-      /* #40 (المرحلة 2-ب): فحص التوازن النهائي داخل المعاملة نفسها بعد
-       * الكتابة (نمط OP-CORRECT) — رد دُفع للزبون والسعر الجديد يلغيه
-       * يجعل AP سالباً فيُرفض بـE-CORRECTION-BREAKS-BALANCES مع
-       * العملية المانعة (جواب «وقّف واسأل» في ملاحظة M-27). */
-      await assertCorrectionKeepsBalances(context.tx, ctx.projectId, context.operationId);
-      return {
-        saleId: input.saleId,
-        oldPriceFils: resolved.oldPriceFils,
-        newPriceFils,
-      };
     },
   };
 }

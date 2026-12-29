@@ -57,11 +57,7 @@ export async function saveCustomerNameOnSale(
 
 /** متبقي الدين المفتوح لطلب واحد: مجموع ترحيلات AR على أسطر بقية
  * الطلب (سالب الصفر يعني لا دين مفتوح). */
-export async function saleOpenRemainderFils(
-  tx: TxQuery,
-  projectId: string,
-  saleId: string,
-): Promise<number> {
+export async function saleOpenRemainderFils(tx: TxQuery, projectId: string, saleId: string): Promise<number> {
   const rows = (await tx`
     SELECT COALESCE(SUM(p.delta_minor), 0)::bigint AS remainder
     FROM ledger_posting p
@@ -75,10 +71,7 @@ export async function saleOpenRemainderFils(
 
 /** لقطة متبقي كل طلب عليه سطر بقية (مشروعياً) — تُلتقط في المعاملة قبل
  * أي كتابة (loadState) وتُقارن بعد كل الكتابات. */
-export async function captureRemainderBefore(
-  tx: TxQuery,
-  projectId: string,
-): Promise<Map<string, number>> {
+export async function captureRemainderBefore(tx: TxQuery, projectId: string): Promise<Map<string, number>> {
   const rows = (await tx`
     SELECT l.sale_id, COALESCE(SUM(p.delta_minor), 0)::bigint AS remainder
     FROM ledger_posting p

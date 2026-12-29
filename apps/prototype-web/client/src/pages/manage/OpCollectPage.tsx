@@ -811,7 +811,11 @@ export default function OpCollectPage() {
               className="micro-manage-field__input"
             />
             {debtNameError !== null ? (
-              <p className="micro-manage-field__error" role="alert" data-testid="manage-collect-debt-name-error">
+              <p
+                className="micro-manage-field__error"
+                role="alert"
+                data-testid="manage-collect-debt-name-error"
+              >
                 {debtNameError}
               </p>
             ) : null}

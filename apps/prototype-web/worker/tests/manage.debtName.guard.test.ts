@@ -174,7 +174,11 @@ async function collectOnLine(
   );
 }
 
-async function writeOffLine(sql: postgres.Sql, ctx: Ctx, input: { balanceLineId: string; amountFils: number }) {
+async function writeOffLine(
+  sql: postgres.Sql,
+  ctx: Ctx,
+  input: { balanceLineId: string; amountFils: number },
+) {
   return runPlan(sql, () =>
     planWriteOff({
       projectId: ctx.projectId,
@@ -187,11 +191,7 @@ async function writeOffLine(sql: postgres.Sql, ctx: Ctx, input: { balanceLineId:
   );
 }
 
-async function cancelOp(
-  sql: postgres.Sql,
-  ctx: Ctx,
-  input: { operationId: string; customerName?: string },
-) {
+async function cancelOp(sql: postgres.Sql, ctx: Ctx, input: { operationId: string; customerName?: string }) {
   return runPlan(sql, () =>
     planCancelOperation({
       projectId: ctx.projectId,
@@ -384,9 +384,9 @@ describe("س1 — الفحص المشترك داخل العملية (جدول ا
     await withSql(async sql => {
       const seeded = await seedOldDebt(sql, ctx, { priceFils: 30_000 });
       const before = await stateSnapshot(sql, ctx, seeded.saleId);
-      await expect(priceCorrect(sql, ctx, { saleId: seeded.saleId, newPriceFils: 40_000 })).rejects.toMatchObject(
-        REJECTED,
-      );
+      await expect(
+        priceCorrect(sql, ctx, { saleId: seeded.saleId, newPriceFils: 40_000 }),
+      ).rejects.toMatchObject(REJECTED);
       expect(await stateSnapshot(sql, ctx, seeded.saleId)).toEqual(before);
       const applied = await priceCorrect(sql, ctx, {
         saleId: seeded.saleId,
@@ -429,7 +429,10 @@ describe("س1 — الفحص المشترك داخل العملية (جدول ا
       );
       const before = await stateSnapshot(sql, ctx, seeded.saleId);
       await expect(
-        correctOp(sql, ctx, { operationId: collect.operationId, corrected: { amountFils: 5_000, box: "cash" } }),
+        correctOp(sql, ctx, {
+          operationId: collect.operationId,
+          corrected: { amountFils: 5_000, box: "cash" },
+        }),
       ).rejects.toMatchObject(REJECTED);
       expect(await stateSnapshot(sql, ctx, seeded.saleId)).toEqual(before);
       const applied = await correctOp(sql, ctx, {

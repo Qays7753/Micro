@@ -54,6 +54,7 @@ import {
   type OperationPlan,
   type OperationWritePlan,
   type PlanBalanceLine,
+  type PlanCompanion,
   type TxQuery,
 } from "./support.js";
 
@@ -107,27 +108,39 @@ function optionalCollection(
 /** Plan OP-DELIVER: validate the inputs, resolve the sale's state and post
  * Q5 inside the transaction, and attach the immediate collection as the
  * companion OP-COLLECT operation. */
+/** The validated delivery inputs (§5 + س1/س3): the target sale, the optional
+ * actual date, the optional immediate collection, the optional customer name
+ * (س1), and the optional final price for a priceless sale (س3 — a positive
+ * integer in fils by today's rule). */
+type DeliverParsedInputs = {
+  saleId: string;
+  actualDeliveryOn: string | undefined;
+  collection: ReturnType<typeof optionalCollection>;
+  customerName: string | undefined;
+  finalPriceFils: number | undefined;
+};
+
+function deliverInputsOf(input: DeliverInput): DeliverParsedInputs {
+  if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-AMOUNT");
+  return {
+    saleId: input.saleId,
+    actualDeliveryOn: input.actualDeliveryOn === undefined ? undefined : requireDate(input.actualDeliveryOn),
+    collection: optionalCollection(input.collection),
+    customerName: optionalOperationCustomerName(input.customerName),
+    finalPriceFils:
+      input.finalPriceFils === undefined || input.finalPriceFils === null
+        ? undefined
+        : requirePositiveFils(input.finalPriceFils),
+  };
+}
+
+/** Plan OP-DELIVER: validate the inputs, resolve the sale's state and post
+ * Q5 inside the transaction, and attach the immediate collection as the
+ * companion OP-COLLECT operation. */
 export function planDeliver(input: DeliverInput): OperationPlan {
   const ctx = requireContext(input);
-  if (typeof input.saleId !== "string" || input.saleId.length === 0) reject("E-AMOUNT");
-  const saleId: string = input.saleId;
-  const actualDeliveryOn =
-    input.actualDeliveryOn === undefined ? undefined : requireDate(input.actualDeliveryOn);
-  const collection = optionalCollection(input.collection);
-  const customerName = optionalOperationCustomerName(input.customerName);
-  /* س3: السعر مع التسليم — لبيع بلا سعر فقط؛ القيمة المرسلة عدد صحيح
-   * موجب (بقاعدة اليوم) وتُطبَّق حين لا يوجد سعر محفوظ. */
-  const finalPriceFils =
-    input.finalPriceFils === undefined || input.finalPriceFils === null
-      ? undefined
-      : requirePositiveFils(input.finalPriceFils);
-  const intent = {
-    saleId: input.saleId,
-    ...(actualDeliveryOn === undefined ? {} : { actualDeliveryOn }),
-    ...(collection === undefined ? {} : { collection }),
-    ...(customerName === undefined ? {} : { customerName }),
-    ...(finalPriceFils === undefined ? {} : { finalPriceFils }),
-  };
+  const parsed = deliverInputsOf(input);
+  const intent = deliverIntentOf(parsed);
   const write: OperationWritePlan = {
     projectId: ctx.projectId,
     createdByAccountId: ctx.createdByAccountId,
@@ -135,9 +148,9 @@ export function planDeliver(input: DeliverInput): OperationPlan {
     kind: "OP-DELIVER",
     // The actual date resolves inside the transaction (the §5 default
     // rules); the handler's response carries it.
-    effectiveOn: actualDeliveryOn ?? ctx.today,
+    effectiveOn: parsed.actualDeliveryOn ?? ctx.today,
     amountFils: 0, // the price resolves inside the transaction
-    saleId: input.saleId,
+    saleId: parsed.saleId,
     payload: intent,
     intent,
     entries: [],
@@ -167,60 +180,97 @@ export function planDeliver(input: DeliverInput): OperationPlan {
   const debtBefore = new Map<string, number>();
   return {
     write,
-    loadState: deliverLoadState(
-      ctx,
-      input.saleId,
-      actualDeliveryOn,
-      collection,
-      customerName,
-      finalPriceFils,
-      write,
-      resolved,
-      debtBefore,
-    ),
+    loadState: deliverLoadState(ctx, parsed, write, resolved, debtBefore),
+    ...deliverWritesAndGuardHooks(ctx, parsed, resolved, debtBefore),
+    companion: deliverCompanionOf(ctx, parsed.collection, resolved),
+    resultData: async () => deliverResultDataOf(parsed.saleId, parsed.collection, resolved),
+  };
+}
+
+/** س1/س3: هوية التكرار — الهدف وخياراته كما كانت، والاسم والسعر الرديفان
+ * مع التسليم: إعادة الإرسال تحملهما كما حملتهما أول مرة. */
+function deliverIntentOf(parsed: DeliverParsedInputs) {
+  return {
+    saleId: parsed.saleId,
+    ...(parsed.actualDeliveryOn === undefined ? {} : { actualDeliveryOn: parsed.actualDeliveryOn }),
+    ...(parsed.collection === undefined ? {} : { collection: parsed.collection }),
+    ...(parsed.customerName === undefined ? {} : { customerName: parsed.customerName }),
+    ...(parsed.finalPriceFils === undefined ? {} : { finalPriceFils: parsed.finalPriceFils }),
+  };
+}
+
+/** س1/س3: كتابة السعر (لبيع بلا سعر) والاسم على البيع في المعاملة نفسها،
+ * ثم الحارس المشترك بعد كل الكتابات ومنها الرفيق — رفضُه يرجع كل شيء
+ * حتى حجز مفتاح التكرار. */
+function deliverWritesAndGuardHooks(
+  ctx: { projectId: string },
+  parsed: { saleId: string; customerName: string | undefined },
+  resolved: { priceToStore: number | null },
+  debtBefore: Map<string, number>,
+): Pick<OperationPlan, "extraWrites" | "postWriteGuard"> {
+  return {
     extraWrites: async ({ tx }) => {
       /* س3: السعر لبيع بلا سعر — يُكتب في المعاملة نفسها قبل ردّها. */
       if (resolved.priceToStore !== null) {
         await tx`
           UPDATE sale SET final_price_minor = ${resolved.priceToStore}, updated_at = now()
-          WHERE id = ${saleId} AND project_id = ${ctx.projectId} AND final_price_minor IS NULL`;
+          WHERE id = ${parsed.saleId} AND project_id = ${ctx.projectId} AND final_price_minor IS NULL`;
       }
       /* س1: الاسم المُرسل مع العملية يُحفظ على البيع (بلا استبدال اسم
        * موجود) فيلتقطه الدين والسجل كما تلتقطه إضافة الاسم اليوم. */
-      if (customerName !== undefined) {
-        await saveCustomerNameOnSale(tx, ctx.projectId, saleId, customerName);
+      if (parsed.customerName !== undefined) {
+        await saveCustomerNameOnSale(tx, ctx.projectId, parsed.saleId, parsed.customerName);
       }
     },
     postWriteGuard: async ({ tx }) => {
       await assertNoNamelessDebtIncrease(tx, ctx.projectId, debtBefore);
     },
-    companion: async () => {
-      if (collection === undefined || resolved.remainderLineId === null) return undefined;
-      // The immediate collection: M2.8's OP-COLLECT planner against the
-      // fresh remainder line, effective on the ACTUAL delivery date (R-26),
-      // inside this same transaction (the line's outstanding is visible).
-      return planCollect({
-        projectId: ctx.projectId,
-        createdByAccountId: ctx.createdByAccountId,
-        requestId: ctx.requestId,
-        today: ctx.today,
-        amountFils: collection.amountFils,
-        box: collection.box,
-        balanceLineId: resolved.remainderLineId,
-        effectiveOn: resolved.actualOn,
-        ...(collection.shortfall === undefined ? {} : { shortfall: collection.shortfall }),
-      });
-    },
-    resultData: async () => {
-      const remainderOpen = resolved.priceFils - resolved.prepaymentFils - (collection?.amountFils ?? 0);
-      const status = remainderOpen > 0 ? "delivered_unpaid" : "completed";
-      return {
-        saleId: input.saleId,
-        deliveredOn: resolved.actualOn,
-        status,
-        ...(resolved.refundLineId !== null ? { customerRefundOpened: true } : {}),
-      };
-    },
+  };
+}
+
+/** The immediate collection (§5): M2.8's OP-COLLECT planner against the
+ * fresh remainder line, effective on the ACTUAL delivery date (R-26),
+ * inside this same transaction (the line's outstanding is visible). */
+function deliverCompanionOf(
+  ctx: { projectId: string; createdByAccountId: string; requestId: string; today: string },
+  collection: ReturnType<typeof optionalCollection>,
+  resolved: { actualOn: string; remainderLineId: string | null },
+): PlanCompanion {
+  return async () => {
+    if (collection === undefined || resolved.remainderLineId === null) return undefined;
+    return planCollect({
+      projectId: ctx.projectId,
+      createdByAccountId: ctx.createdByAccountId,
+      requestId: ctx.requestId,
+      today: ctx.today,
+      amountFils: collection.amountFils,
+      box: collection.box,
+      balanceLineId: resolved.remainderLineId,
+      effectiveOn: resolved.actualOn,
+      ...(collection.shortfall === undefined ? {} : { shortfall: collection.shortfall }),
+    });
+  };
+}
+
+/** The response facts: the open remainder (price − prepayment − the
+ * immediate collection) decides the status; a refund-owing sale flags it. */
+function deliverResultDataOf(
+  saleId: string,
+  collection: ReturnType<typeof optionalCollection>,
+  resolved: {
+    actualOn: string;
+    priceFils: number;
+    prepaymentFils: number;
+    refundLineId: string | null;
+  },
+) {
+  const remainderOpen = resolved.priceFils - resolved.prepaymentFils - (collection?.amountFils ?? 0);
+  const status = remainderOpen > 0 ? "delivered_unpaid" : "completed";
+  return {
+    saleId,
+    deliveredOn: resolved.actualOn,
+    status,
+    ...(resolved.refundLineId !== null ? { customerRefundOpened: true } : {}),
   };
 }
 
@@ -369,11 +419,7 @@ function q5WithLines(
  * remainder/refund line. */
 function deliverLoadState(
   ctx: { projectId: string; today: string },
-  saleId: string,
-  actualDeliveryOn: string | undefined,
-  collection: { amountFils: number; box: "cash" | "account" } | undefined,
-  customerName: string | undefined,
-  finalPriceFils: number | undefined,
+  parsed: DeliverParsedInputs,
   write: OperationWritePlan,
   resolved: {
     actualOn: string;
@@ -393,30 +439,27 @@ function deliverLoadState(
     for (const [saleId_, before] of await captureRemainderBefore(tx, ctx.projectId)) {
       debtBefore.set(saleId_, before);
     }
-    const state = await lockedSaleState(tx, ctx.projectId, saleId);
-    const prepay = await prepaymentFacts(tx, ctx.projectId, saleId);
+    const state = await lockedSaleState(tx, ctx.projectId, parsed.saleId);
+    const prepay = await prepaymentFacts(tx, ctx.projectId, parsed.saleId);
     const actualOn = resolveActualOn(
       state.plannedDeliveryOn,
       prepay.latestActiveOn,
-      actualDeliveryOn,
+      parsed.actualDeliveryOn,
       ctx.today,
     );
     /* س3: السعر المُرسل لبيع بلا سعر يحل محل المفقود (بقاعدة اليوم)؛
-     * بيع بلا سعر ولا سعر مُرسل → E-PRICE-REQUIRED كما كان. */
+     * بيع بلا سعر ولا سعر مُرسل → E-PRICE-REQUIRED كما كان. الاسم
+     * الرديف يُحفظ في extraWrites داخل المعاملة نفسها فيمر به الحارس. */
     let priceFils = state.finalPriceFils;
-    if (priceFils === null && finalPriceFils !== undefined) {
-      priceFils = finalPriceFils;
-      resolved.priceToStore = finalPriceFils;
+    if (priceFils === null && parsed.finalPriceFils !== undefined) {
+      priceFils = parsed.finalPriceFils;
+      resolved.priceToStore = parsed.finalPriceFils;
     }
     if (priceFils === null) reject("E-PRICE-REQUIRED");
-    /* The name riding the operation is saved in extraWrites (in this same
-     * transaction) — it lets the nameless-remainder delivery pass the guard
-     * and shows in debt and ledger as adding the name does today. */
-    void customerName;
     // An immediate collection needs an open remainder (a refund-owing sale
     // has none) — documented interpretation of §5's collection offer.
-    if (collection !== undefined && priceFils <= prepay.totalFils) reject("E-AMOUNT");
-    const q5 = q5WithLines(saleId, actualOn, priceFils, prepay.totalFils);
+    if (parsed.collection !== undefined && priceFils <= prepay.totalFils) reject("E-AMOUNT");
+    const q5 = q5WithLines(parsed.saleId, actualOn, priceFils, prepay.totalFils);
     write.effectiveOn = actualOn;
     write.amountFils = priceFils;
     const lineId = q5.remainderLineId ?? q5.refundLineId;

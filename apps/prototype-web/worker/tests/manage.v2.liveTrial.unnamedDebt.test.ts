@@ -106,54 +106,56 @@ describe("ت2 (أمر المالك 28/12/2026 — live-trial-round1) — الس�
       await makeOldUnnamedDebt(sql, "توصيل كيك", 5_000);
       await makeNamedDebtSale("منسف سامي", 3_000, "سامي");
 
-    const response = await request(projectId, { direction: "to_me" }, session.cookieHeader);
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as {
-      names: Array<{ name: string; remainingFils: number }>;
-      unnamedLines: Array<{
-        lineId: string;
-        description: string;
-        remainingFils: number;
-        remainingText: string;
-      }>;
-    };
-    /* الديون المسماة كما كانت: سامي وحده في names. */
-    expect(body.names).toEqual([
-      { name: "سامي", remainingFils: 3_000, remainingText: "3.000 د", linesCount: 1 },
-    ]);
-    /* الدينان بلا اسم: سطران منفصلان لا رقماً واحداً — كل بمعرّفه ووصف
-     * طلبه وبمتبقيه (الأكثر متبقياً أولاً). */
-    expect(body.unnamedLines).toHaveLength(2);
-    expect(body.unnamedLines[0]).toMatchObject({
-      description: "طلاء جدار",
-      remainingFils: 8_000,
-      remainingText: "8.000 د",
-    });
-    expect(body.unnamedLines[1]).toMatchObject({
-      description: "توصيل كيك",
-      remainingFils: 5_000,
-      remainingText: "5.000 د",
-    });
-    expect(body.unnamedLines[0]!.lineId).not.toBe(body.unnamedLines[1]!.lineId);
+      const response = await request(projectId, { direction: "to_me" }, session.cookieHeader);
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as {
+        names: Array<{ name: string; remainingFils: number }>;
+        unnamedLines: Array<{
+          lineId: string;
+          description: string;
+          remainingFils: number;
+          remainingText: string;
+        }>;
+      };
+      /* الديون المسماة كما كانت: سامي وحده في names. */
+      expect(body.names).toEqual([
+        { name: "سامي", remainingFils: 3_000, remainingText: "3.000 د", linesCount: 1 },
+      ]);
+      /* الدينان بلا اسم: سطران منفصلان لا رقماً واحداً — كل بمعرّفه ووصف
+       * طلبه وبمتبقيه (الأكثر متبقياً أولاً). */
+      expect(body.unnamedLines).toHaveLength(2);
+      expect(body.unnamedLines[0]).toMatchObject({
+        description: "طلاء جدار",
+        remainingFils: 8_000,
+        remainingText: "8.000 د",
+      });
+      expect(body.unnamedLines[1]).toMatchObject({
+        description: "توصيل كيك",
+        remainingFils: 5_000,
+        remainingText: "5.000 د",
+      });
+      expect(body.unnamedLines[0]!.lineId).not.toBe(body.unnamedLines[1]!.lineId);
 
-    /* التحصيل على خط الأول وحده يسقط دينه وحده: الثاني وسامي كما هما. */
-    const collect = await apiPost(worker, session.cookieHeader, "/api/manage-v2/collect", {
-      requestId: `t2-${crypto.randomUUID()}`,
-      projectId,
-      amountFils: 8_000,
-      box: "cash",
-      balanceLineId: body.unnamedLines[0]!.lineId,
-    });
-    expect(collect.status).toBe(200);
-    const after = (await (await request(projectId, { direction: "to_me" }, session.cookieHeader)).json()) as {
-      names: Array<{ name: string; remainingFils: number }>;
-      unnamedLines: Array<{ lineId: string; remainingFils: number }>;
-    };
-    expect(after.unnamedLines).toHaveLength(1);
-    expect(after.unnamedLines[0]).toMatchObject({ description: "توصيل كيك", remainingFils: 5_000 });
-    expect(after.names).toEqual([
-      { name: "سامي", remainingFils: 3_000, remainingText: "3.000 د", linesCount: 1 },
-    ]);
+      /* التحصيل على خط الأول وحده يسقط دينه وحده: الثاني وسامي كما هما. */
+      const collect = await apiPost(worker, session.cookieHeader, "/api/manage-v2/collect", {
+        requestId: `t2-${crypto.randomUUID()}`,
+        projectId,
+        amountFils: 8_000,
+        box: "cash",
+        balanceLineId: body.unnamedLines[0]!.lineId,
+      });
+      expect(collect.status).toBe(200);
+      const after = (await (
+        await request(projectId, { direction: "to_me" }, session.cookieHeader)
+      ).json()) as {
+        names: Array<{ name: string; remainingFils: number }>;
+        unnamedLines: Array<{ lineId: string; remainingFils: number }>;
+      };
+      expect(after.unnamedLines).toHaveLength(1);
+      expect(after.unnamedLines[0]).toMatchObject({ description: "توصيل كيك", remainingFils: 5_000 });
+      expect(after.names).toEqual([
+        { name: "سامي", remainingFils: 3_000, remainingText: "3.000 د", linesCount: 1 },
+      ]);
     } finally {
       await sql.end();
     }

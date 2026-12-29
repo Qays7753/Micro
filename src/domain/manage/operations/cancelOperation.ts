@@ -26,6 +26,7 @@
  * everything back (R-12).
  */
 import type { BuiltLedgerEntry } from "../ledger/index.js";
+import { epochMsOf } from "../../shared/index.js";
 import { assertCorrectionKeepsBalances, loadActiveReversibleEntries, reversalEntriesOf } from "./correct.js";
 import { planCancelSale, type CancelSaleRefundInput } from "./cancelSale.js";
 import {
@@ -84,6 +85,17 @@ const CANCELLABLE_KINDS: readonly string[] = [
   "OP-SALE-DELIVERY-COST",
 ];
 
+/** س1/س5: هوية التكرار — الهدف (+ الاسم الرديف مع الإلغاء، س1 —
+ * إعادة الإرسال تحمله ثانية؛ وعلم «التراجع»، س5 — إعادة إرسال التراجع
+ * تعاد كما هي). */
+function cancelIntentOf(operationId: string, customerName: string | undefined, undo: boolean) {
+  return {
+    operationId,
+    ...(customerName === undefined ? {} : { customerName }),
+    ...(undo ? { undo: true } : {}),
+  };
+}
+
 /**
  * س5 (أمر المالك 29/12/2026 — customer-debt-name): «تراجع» السريع —
  * `undo: true` يعفي من الاسم فقط إن كانت العملية تحصيلاً، وهي آخر عملية
@@ -98,16 +110,7 @@ export function planCancelOperation(input: CancelOperationInput): OperationPlan 
   if (typeof input.operationId !== "string" || input.operationId.length === 0) reject("E-AMOUNT");
   const operationId = input.operationId;
   const customerName = optionalOperationCustomerName(input.customerName);
-  const undo = input.undo === true;
-
-  // Idempotency identity (R-25): the target of the cancellation (+ the
-  // optional debt name riding the request, س1 — a retry carries it again;
-  // and س5's undo flag — a retry of the quick undo replays it).
-  const intent = {
-    operationId,
-    ...(customerName === undefined ? {} : { customerName }),
-    ...(undo ? { undo: true } : {}),
-  };
+  const intent = cancelIntentOf(operationId, customerName, input.undo === true);
   const write = {
     projectId: ctx.projectId,
     createdByAccountId: ctx.createdByAccountId,
@@ -223,41 +226,49 @@ function cancelOperationLoadState(
     }
     // An unknown id or an already-reversed version is not cancellable
     // (the log's current version is what gets cancelled).
-    if (
-      original === undefined ||
-      original.status !== "active" ||
-      original.reversed_by_operation_id !== null
-    ) {
-      reject("E-AMOUNT");
-    }
+    requireActiveOriginal(original);
     const kind = String(original!.kind);
     // A pure-reversal operation (OP-CANCEL-OPERATION) cannot be cancelled:
     // its entries are Q20s (E-REVERSE-REVERSAL, §5).
     if (kind === "OP-CANCEL-OPERATION") reject("E-REVERSE-REVERSAL");
     // §5 (M3.6): cancelling a SALE_CREATE runs OP-CANCEL-SALE (the helper).
     if (kind === "OP-SALE-CREATE") {
-      /* #23 (المرحلة 2-ج): طلب عليه دفعة مقدمة فعّالة وإلغاء OP-SALE-CREATE
-       * بلا أسئلة saleCancel ← رفض E-AMOUNT (الرمز نفسه الذي يستعمله
-       * cancelSale لاختيار الرد الناقص) — لا يُعتبر الدفعة كلها إيراداً
-       * بلا سؤال. طلب بلا دفعات يُلغى كما هو. */
+      const saleId = String(original!.sale_id ?? "");
       if (input.saleCancel === undefined) {
-        const saleIdForCheck = String(original!.sale_id ?? "");
-        const prepayments = (await tx`
-          SELECT COALESCE(SUM(p.delta_minor), 0)::bigint AS pre
-          FROM ledger_entry e
-          JOIN ledger_posting p ON p.entry_id = e.id AND p.account = 'PRE' AND p.ref_id = ${saleIdForCheck}
-          WHERE e.project_id = ${ctx.projectId} AND e.entry_type <> 'Q20'
-            AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
-          pre: string | number;
-        }>;
-        if (Number(prepayments[0]?.pre ?? 0) > 0) reject("E-AMOUNT");
+        await rejectUnquestionedPrepayments(tx, ctx.projectId, saleId);
       }
-      await delegateToCancelSale(tx, ctx, input, String(original!.sale_id ?? ""), write, delegated);
+      await delegateToCancelSale(tx, ctx, input, saleId, write, delegated);
       return;
     }
     if (!CANCELLABLE_KINDS.includes(kind)) reject("E-AMOUNT");
     await buildQ20Mirrors(tx, ctx.projectId, operationId, String(original!.effective_on), write);
   };
+}
+
+/** An unknown id or an already-reversed version is not cancellable (the
+ * log's current version is what gets cancelled). */
+function requireActiveOriginal(
+  original: { status: string; reversed_by_operation_id: string | null } | undefined,
+): void {
+  if (original === undefined || original.status !== "active" || original.reversed_by_operation_id !== null) {
+    reject("E-AMOUNT");
+  }
+}
+
+/** #23 (المرحلة 2-ج): طلب عليه دفعة مقدمة فعّالة وإلغاء OP-SALE-CREATE
+ * بلا أسئلة saleCancel ← رفض E-AMOUNT (الرمز نفسه الذي يستعمله
+ * cancelSale لاختيار الرد الناقص) — لا يُعتبر الدفعة كلها إيراداً بلا
+ * سؤال. طلب بلا دفعات يُلغى كما هو. */
+async function rejectUnquestionedPrepayments(tx: TxQuery, projectId: string, saleId: string): Promise<void> {
+  const prepayments = (await tx`
+    SELECT COALESCE(SUM(p.delta_minor), 0)::bigint AS pre
+    FROM ledger_entry e
+    JOIN ledger_posting p ON p.entry_id = e.id AND p.account = 'PRE' AND p.ref_id = ${saleId}
+    WHERE e.project_id = ${projectId} AND e.entry_type <> 'Q20'
+      AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
+    pre: string | number;
+  }>;
+  if (Number(prepayments[0]?.pre ?? 0) > 0) reject("E-AMOUNT");
 }
 
 /** §5 (M3.6): cancelling a SALE_CREATE runs OP-CANCEL-SALE — the plan
@@ -308,7 +319,6 @@ async function buildQ20Mirrors(
   write.effectiveOn = effectiveOn;
 }
 
-
 /** س5 (أمر المالك 29/12/2026): شروط «التراجع» السريع الأربعة حرفياً —
  * العملية تحصيل (OP-COLLECT)، وهي آخر عملية فعّالة على الدين (أحدث
  * عملية ترحّل AR على السطر)، وعمرها 60 ثانية أو أقل بساعة السيرفر،
@@ -328,27 +338,56 @@ async function undoEligible(
   },
   nowMs: unknown,
 ): Promise<boolean> {
-  if (original.kind !== "OP-COLLECT") return false;
-  if (original.balance_line_id === null) return false;
-  /* ساعة السيرفر يمررها المسار (المجال بلا ساعة) — رقم صحيح فقط. */
-  if (typeof nowMs !== "number" || !Number.isSafeInteger(nowMs)) return false;
-  const createdAtMs = new Date(original.created_at).getTime();
-  if (!Number.isSafeInteger(createdAtMs) || nowMs - createdAtMs > 60_000) return false;
-  const lineId = original.balance_line_id;
-  /* آخر عملية فعّالة على الدين: أحدث عملية ترحّل AR على السطر — إن لم
-   * تكن هذه العملية نفسها فشيء بعدها لمس الدين فلا رجوع سريع. */
+  const gate = undoFormalGate(original, nowMs);
+  if (gate === null) return false;
+  if (!(await collectIsLatestOnLine(tx, projectId, operationId, gate.lineId))) return false;
+  return debtWasOpenNamelessBefore(tx, projectId, operationId, gate);
+}
+
+/** الشروط الشكلية: تحصيل على سطر مقفول، عمره 60 ثانية أو أقل بساعة
+ * السيرفر (يمررها المسار — رقم صحيح فقط)؛ والميلي ثانية عبر نواة وقت
+ * الأعمال وحدها (R2 — لا Date في المجال خارجها). تعيد هوية الفحص (السطر
+ * وعمر العملية) عند تحققها. */
+function undoFormalGate(
+  original: { kind: string; balance_line_id: string | null; created_at: string | number | Date },
+  nowMs: unknown,
+): { lineId: string; createdAtMs: number } | null {
+  if (original.kind !== "OP-COLLECT") return null;
+  if (original.balance_line_id === null) return null;
+  if (typeof nowMs !== "number" || !Number.isSafeInteger(nowMs)) return null;
+  const createdAtMs = epochMsOf(original.created_at);
+  if (nowMs - createdAtMs > 60_000) return null;
+  return { lineId: original.balance_line_id, createdAtMs };
+}
+
+/** «آخر عملية على الدين»: أحدث عملية فعّالة ترحّل AR على السطر هي هذه
+ * العملية نفسها — وإلا فقد لمس الدينَ شيءٌ بعدها فلا رجوع سريع. */
+async function collectIsLatestOnLine(
+  tx: TxQuery,
+  projectId: string,
+  operationId: string,
+  lineId: string,
+): Promise<boolean> {
   const latest = (await tx`
     SELECT o.id FROM operation o
     JOIN ledger_entry e ON e.operation_id = o.id
     JOIN ledger_posting p ON p.entry_id = e.id AND p.account = 'AR' AND p.ref_id = ${lineId}
     WHERE o.project_id = ${projectId} AND o.status = 'active'
     ORDER BY o.created_at DESC, o.id DESC LIMIT 1`) as Array<{ id: string }>;
-  if (latest.length === 0 || String(latest[0]!.id) !== operationId) return false;
-  /* الدين كان مفتوحاً بلا اسم قبلها: البيع مسلَّم وبلا اسم، ومتبقي السطر
-   * قبل التحصيل موجب (المتبقي الآن + ما حصّلته هذه العملية عليه) —
-   * وسطر البقية فتحه تسليم أسبق من التحصيل نفسه: التحصيل الفوري الرفيق
-   * للتسليم (بيع مدفوع كاملاً لحظة تسليمه) فتح السطر وأغلقه في المعاملة
-   * نفسها، فالدين لم يكن «مفتوحاً» قبل التحصيل قط — يُطلب الاسم له. */
+  return latest.length > 0 && String(latest[0]!.id) === operationId;
+}
+
+/** «الدين كان مفتوحاً بلا اسم قبلها»: البيع مسلَّم وبلا اسم، ومتبقي
+ * السطر قبل التحصيل موجب (المتبقي الآن + ما حصّلته هذه العملية عليه) —
+ * وسطر البقية فتحه تسليم أسبق من التحصيل نفسه: التحصيل الفوري الرفيق
+ * للتسليم (بيع مدفوع كاملاً لحظة تسليمه) فتح السطر وأغلقه في المعاملة
+ * نفسها، فالدين لم يكن «مفتوحاً» قبل التحصيل قط — يُطلب الاسم له. */
+async function debtWasOpenNamelessBefore(
+  tx: TxQuery,
+  projectId: string,
+  operationId: string,
+  gate: { lineId: string; createdAtMs: number },
+): Promise<boolean> {
   const state = (await tx`
     SELECT s.customer_name,
       EXISTS (
@@ -361,17 +400,17 @@ async function undoEligible(
         WHERE origin.id = l.origin_operation_id) AS origin_created_at,
       COALESCE((
         SELECT SUM(p.delta_minor) FROM ledger_posting p
-        WHERE p.project_id = ${projectId} AND p.account = 'AR' AND p.ref_id = ${lineId}
+        WHERE p.project_id = ${projectId} AND p.account = 'AR' AND p.ref_id = ${gate.lineId}
       ), 0)::bigint AS outstanding,
       COALESCE((
         SELECT -SUM(p.delta_minor) FROM ledger_posting p
         JOIN ledger_entry e ON e.id = p.entry_id
-        WHERE p.project_id = ${projectId} AND p.account = 'AR' AND p.ref_id = ${lineId}
+        WHERE p.project_id = ${projectId} AND p.account = 'AR' AND p.ref_id = ${gate.lineId}
           AND e.operation_id = ${operationId}
       ), 0)::bigint AS collected
     FROM balance_line l
     JOIN sale s ON s.id = l.sale_id AND s.project_id = l.project_id
-    WHERE l.project_id = ${projectId} AND l.id = ${lineId}`) as Array<{
+    WHERE l.project_id = ${projectId} AND l.id = ${gate.lineId}`) as Array<{
     customer_name: string | null;
     delivered: boolean;
     origin_created_at: string | number | Date | null;
@@ -381,8 +420,7 @@ async function undoEligible(
   const line = state[0];
   if (line === undefined || line.customer_name !== null || !line.delivered) return false;
   if (line.origin_created_at === null) return false;
-  const originMs = new Date(line.origin_created_at).getTime();
-  if (Number.isSafeInteger(originMs) && originMs >= createdAtMs) return false;
-  const before = Number(line.outstanding) + Number(line.collected);
-  return before > 0;
+  const originMs = epochMsOf(line.origin_created_at);
+  if (originMs >= gate.createdAtMs) return false;
+  return Number(line.outstanding) + Number(line.collected) > 0;
 }
