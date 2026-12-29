@@ -27,6 +27,11 @@ export interface DeliveryNotificationPayloadView {
    * و«الموعد» و«السعر والموعد») — مُعلن هنا فيكفّ الوصول بالسلسلة
    * الحرفية p["التغيير"] (حارس النص الحرفي) ويعطي النوع الصادق. */
   التغيير?: string;
+  /* ش3 (أمر مركز إشعارات واحد 29/12/2026): اسم السائق ورقمه في حمولات
+   * الإشارات الإدارية الثلاث (dv2_a_driver_application وreapplication
+   * وprofile_edit) — يُضاف displayName عند الإرسال في driverSelfService.ts. */
+  displayName?: string;
+  driverNo?: number;
   [key: string]: unknown;
 }
 

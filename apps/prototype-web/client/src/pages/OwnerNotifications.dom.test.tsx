@@ -186,9 +186,9 @@ describe("ش4 — الصفحة: قراءة واحدة من ش1 والتجميع 
 
 describe("ش4 — التعليم والوجهات", () => {
   it("الضغط يعلّم مقروءاً عبر المركز بزوج {source,id} ويفتح الوجهة بلا انتظار الشبكة", async () => {
-    let resolveMark: ((value: unknown) => void) | null = null;
+    let resolveMark: ((value: { unreadCount: number; needsActionCount: number }) => void) | null = null;
     centerMocks.markRead.mockReturnValue(
-      new Promise(resolve => {
+      new Promise<{ unreadCount: number; needsActionCount: number }>(resolve => {
         resolveMark = resolve;
       }),
     );
