@@ -1,0 +1,77 @@
+{
+  "id": "DOC-061",
+  "title": "أمر المالك 29/12/2026 (customer-debt-name): دين الزبون يلزمه اسم — س1 إلى س5 على fix/customer-debt-name — PR واحد بلا دمج وبلا ترحيل",
+  "type": "FEATURE",
+  "priority": "P1",
+  "stage": "customer-debt-name-20261229",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 29/12/2026) / ZAI (sole agent on the repo)",
+  "status": "CLAIMED",
+  "summary": "تنفيذ أمر المالك docs/system/orders/customer-debt-name-2026-12-29.md بالترتيب س1←س2←س3←س4←س5: رفض أي عملية تزيد ديناً مفتوحاً على بيع مسلَّم بلا اسم (فحص واحد مشترك بعد كل الكتابات داخل المعاملة برمز E-NAME-REQUIRED-FOR-DEBT) مع قبول customerName اختيارياً في التسليم وتصحيح السعر والتعديل والإلغاء يُحفظ في المعاملة ويدخل في intent؛ منع مسح الاسم على بيع عليه دين مفتوح في updateSaleFields؛ مسار واحد للشاشات (التسليم يقبل الاسم والسعر وفعل سيرفر واحد «حفظ وتم التسليم» بrequest_id واحد)؛ الشاشات الحالية تعرض حقل الاسم عند اللزوم وترسل الطلب الواحد؛ «تراجع» سريع على السيرفر (cancel-operation بundo: true لتحصيل عمره ≤60 ثانية على دين كان مفتوحاً بلا اسم) — بلا أي تغيير معادلة أو قيد مالي أو قيد قاعدة.",
+  "root_cause": "قرار المالك 28/12/2026: الدين الجديد الناشئ عن عملية على بيع مسلَّم يلزمه اسم الزبون — يلغي جزءاً من ق1 في مواصفة مانج 2.",
+  "source": {
+    "report": "docs/system/orders/customer-debt-name-2026-12-29.md",
+    "discovered_at_sha": "b974526f",
+    "evidence": [
+      "docs/system/orders/customer-debt-name-2026-12-29.md"
+    ]
+  },
+  "acceptance": [
+    "لكل بند اختبار يفشل قبل التغيير وينجح بعده ثم typecheck ثم commit وpush فوراً",
+    "س1: اختبار لكل صف في جدول الأمر بالاسم وبلا اسم؛ بعد كل رفض: عدد العمليات والقيود وأرصدة الصناديق واسم البيع وسعره كما كانت بالضبط؛ الرفض 400 بE-NAME-REQUIRED-FOR-DEBT وfield=customerName بلا حفظ ولا حجز request_id",
+    "س2: مسح الاسم مرفوض بالرمز نفسه على بيع عليه دين مفتوح؛ تغييره ومسحه بعد السداد وحفظ حقل آخر على بيع قديم عليه دين بلا اسم يعمل كما اليوم",
+    "س3: بيع جديد بقي منه مبلغ بلا اسم: لا بيع ولا رقم طلب مستهلك ولا حركة؛ الإرسال نفسه بالاسم يحفظ مرة واحدة؛ فشل تكلفة التوصيل لا يترك بيعاً؛ ضغطتان بيع واحد؛ الأرقام النهائية مطابقة للمسار القديم",
+    "س4: اختبار DOM لكل شاشة: رسالة «أدخل الاسم» عند الحقل بلا إرسال والمدخلات باقية ثم النجاح بعد كتابة الاسم",
+    "س5: داخل مهلة 60 ثانية ينجح التراجع ويعود الدين والصندوق كما كانا؛ بعدها أو على بيع مدفوع كاملاً يُطلب الاسم؛ ضغطتان لا تعكسان مرتين؛ معه اختبار إلغاء قبض/سداد وتعديل مبلغ كل منهما: الصندوق والدين يتغيران معاً",
+    "PR واحد إلى main وCI أخضر على آخر commit بلا دمج وبلا ترحيل"
+  ],
+  "areas": [
+    "apps/prototype-web/worker/application/manage/operationHandler.ts",
+    "apps/prototype-web/worker/application/manage/saleEdits.ts",
+    "apps/prototype-web/worker/api/manageV2.ts",
+    "apps/prototype-web/worker/api/manageV2Sales.ts",
+    "src/domain/manage/operations/deliver.ts",
+    "src/domain/manage/operations/priceCorrection.ts",
+    "src/domain/manage/operations/correct.ts",
+    "src/domain/manage/operations/cancelOperation.ts",
+    "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/system/reports/customer-debt-name.md"
+  ],
+  "contracts": [
+    "docs/contracts/05-financial-p0-policies.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "evidence": [],
+  "dependencies": [],
+  "related_items": [
+    "DOC-060"
+  ],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-29",
+  "tests_required": [
+    "لكل بند اختبار فاشل قبل التغيير ناجح بعده (قاعدة الأمر 2)",
+    "الاختبار الذي يثبّت السلوك القديم (دين بلا اسم مقبول) يُعدَّل مع ذكر السبب ولا يُحذف (قاعدة الأمر 4)",
+    "لا تشغيل المجموعة الكاملة محلياً — الفيصل CI"
+  ],
+  "layers": [
+    "domain",
+    "worker",
+    "client",
+    "documentation",
+    "operations-control"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 29/12/2026 (دين الزبون يلزمه اسم): حُجز نطاق البنود الخمسة على fix/customer-debt-name مع بند المتابعة هذا ومطالبة WS-259؛ الرقمان DOC-062 وWS-260 محجوزان لفرع آخر بنص الأمر."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "تنفيذ البنود س1←س2←س3←س4←س5 بترتيبها ثم الإغلاق وPR واحد بلا دمج وبلا ترحيل."
+}

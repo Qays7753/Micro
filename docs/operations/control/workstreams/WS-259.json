@@ -1,0 +1,48 @@
+{
+  "id": "WS-259",
+  "title": "أمر المالك 29/12/2026 — دين الزبون يلزمه اسم (س1 إلى س5 بلا ترحيل) على fix/customer-debt-name",
+  "status": "CLAIMED",
+  "items": [
+    "DOC-061"
+  ],
+  "branch": "fix/customer-debt-name",
+  "base_sha": "9a24d0e922ccf586c5d2a999b8ff41d6f4e70c98",
+  "areas": [
+    "apps/prototype-web/worker/application/manage/operationHandler.ts",
+    "apps/prototype-web/worker/application/manage/saleEdits.ts",
+    "apps/prototype-web/worker/api/manageV2.ts",
+    "apps/prototype-web/worker/api/manageV2Sales.ts",
+    "src/domain/manage/operations/deliver.ts",
+    "src/domain/manage/operations/priceCorrection.ts",
+    "src/domain/manage/operations/correct.ts",
+    "src/domain/manage/operations/cancelOperation.ts",
+    "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/system/reports/customer-debt-name.md"
+  ],
+  "contracts": [
+    "docs/contracts/05-financial-p0-policies.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "agent": "ZAI — customer debt name agent (sole implementer under the owner's explicit order 29/12/2026)",
+  "pr": null,
+  "started_at": "2026-12-29",
+  "updated_at": "2026-12-29",
+  "next_action": "تنفيذ البنود س1←س2←س3←س4←س5 بترتيبها ثم الإغلاق وPR واحد بلا دمج.",
+  "notes": [
+    "الفرع مبني على add7af40 (رأس الدفعة أ) وأُدمج فيه origin/main عند 9a24d0e9 (دمج PR #487) قبل بدء العمل.",
+    "الرقمان DOC-062 وWS-260 محجوزان لفرع آخر (نص الأمر).",
+    "بلا أي ترحيل وبلا تغيير أي معادلة أو قيد مالي أو قيد قاعدة — الديون القديمة بلا اسم باقية ومقبولة.",
+    "لا تطبيق ترحيل على الإنتاج ولا دمج ولا لمس فرع آخر."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 29/12/2026: أول رقم WS غير محجوز (260 محجوز لفرع آخر بنص الأمر)."
+    }
+  ],
+  "migration_baseline": false
+}
