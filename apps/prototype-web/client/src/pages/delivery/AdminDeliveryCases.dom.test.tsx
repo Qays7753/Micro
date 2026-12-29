@@ -260,8 +260,16 @@ describe("عارض نصوص الإشعارات §12 (ديليفري v2 — 3ج)"
     expect(deliveryNotificationInterfaceLine("dv2_o_delivered_recorded", null)).toBeNull();
   });
 
-  it("النوع الناقص الحمولة يبقى بنوعه الصادق (لا نص أعمى)", () => {
-    expect(renderDeliveryNotification("dv2_o_driver_confirmed", {})).toBeNull();
-    expect(renderDeliveryNotification("dv2_unknown_type", null)).toBeNull();
+  /* ش3 (أمر مركز إشعارات واحد 29/12/2026) عدّل هذا الاختبار عمداً: كان
+   * يثبّت «النوع الخام الصادق» عند الحمولة الناقصة — والأمر يغيّر السلوك
+   * إلى الجملة البديلة الصادقة بدل الرمز الخام في القائمة («لا يظهر أي
+   * رمز إنجليزي لأي نوع بحمولة كاملة أو ناقصة أو فارغة»). */
+  it("النوع الناقص الحمولة أو البلا نص يُظهر الجملة البديلة الصادقة بدل الرمز الخام", () => {
+    expect(renderDeliveryNotification("dv2_o_driver_confirmed", {})!.title).toBe(
+      "لديك تحديث من التوصيل. افتحه لترى التفاصيل.",
+    );
+    expect(renderDeliveryNotification("dv2_unknown_type", null)!.title).toBe(
+      "لديك تحديث من التوصيل. افتحه لترى التفاصيل.",
+    );
   });
 });

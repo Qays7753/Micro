@@ -116,6 +116,17 @@ const OWNER_RULES: Record<string, Rule> = {
   },
   dv2_o_request_expired: { key: "n.o_request_expired", vars: p => ({ السائق: p.driver ?? "" }) },
   /* 4أ — G-08 (§12.2): «اقترح {السائق} تغيير {التغيير}.» والرد عليه. */
+  /* ش3 (أمر مركز إشعارات واحد 29/12/2026): إيقاف السائق يلغي حجز صاحب
+   * المشروع أو يُبقيه — الاسم يُضاف عند الإرسال في driverAdminDrivers.ts
+   * والوجهة الحجز نفسه بدل صفحة الإشعارات. */
+  dv2_o_driver_suspended_booking_cancelled: {
+    key: "n.o_driver_suspended_booking_cancelled",
+    vars: p => ({ السائق: p.driver ?? "" }),
+  },
+  dv2_o_driver_suspended_goods_with_driver: {
+    key: "n.o_driver_suspended_goods_with_driver",
+    vars: p => ({ السائق: p.driver ?? "" }),
+  },
   dv2_o_proposal_received: {
     key: "n.o_proposal_received",
     vars: p => ({ السائق: p.driver ?? "", التغيير: p.التغيير ?? "" }),
@@ -194,6 +205,10 @@ const DRIVER_RULES: Record<string, Rule> = {
     vars: p => ({ المشروع: p.project ?? "", الملاحظة: p.note ?? "" }),
   },
   dv2_d_admin_alert: { key: "n.d_admin_alert", vars: p => ({ النص: p.text ?? "" }) },
+  dv2_d_application_accepted: { key: "n.d_application_accepted", vars: () => ({}) },
+  dv2_d_application_rejected: { key: "n.d_application_rejected", vars: p => ({ السبب: p.reason ?? "" }) },
+  dv2_d_profile_edit_accepted: { key: "n.d_profile_edit_accepted", vars: () => ({}) },
+  dv2_d_profile_edit_rejected: { key: "n.d_profile_edit_rejected", vars: p => ({ السبب: p.reason ?? "" }) },
   dv2_d_suspended: { key: "n.d_suspended", vars: p => ({ السبب: p.reason ?? "" }) },
   dv2_d_reactivated: { key: "n.d_reactivated", vars: () => ({}) },
   dv2_d_project_suspended_impact: {
@@ -235,33 +250,56 @@ const ADMIN_RULES: Record<string, Rule> = {
     key: "n.a_route_request",
     vars: p => ({ من: String(p.from ?? ""), إلى: String(p.to ?? "") }),
   },
+  /* ش3 (أمر مركز إشعارات واحد 29/12/2026): إشارات التقديم وتعديل الملف —
+   * الاسم يُضاف عند الإرسال (driverSelfService.ts) ويُقرأ من الحمولة. */
+  dv2_a_driver_application: {
+    key: "n.a_driver_application",
+    vars: p => ({ الاسم: p.displayName ?? "", الرقم: String(p.driverNo ?? "") }),
+  },
+  dv2_a_driver_reapplication: {
+    key: "n.a_driver_reapplication",
+    vars: p => ({ الاسم: p.displayName ?? "" }),
+  },
+  dv2_a_driver_profile_edit: {
+    key: "n.a_driver_profile_edit",
+    vars: p => ({ الاسم: p.displayName ?? "" }),
+  },
 };
 
 const RULES: Record<string, Rule> = { ...OWNER_RULES, ...DRIVER_RULES, ...ADMIN_RULES };
 
-/** نص صف الإشعار — أو null حين تنقص الحمولة فيُعرض النوع الخام الصادق. */
+/** نص صف الإشعار — كل نوع مُرسل له نص: جملة الكتالوج بحمولة كاملة،
+ * والجملة البديلة الصادقة للنوع بلا نص أو الحمولة الناقصة (ش3). */
 export function renderDeliveryNotification(
   type: string,
   payload: DeliveryNotificationPayloadView | null,
 ): RenderedNotification | null {
   if (type === "dv2_test") return { title: t("notify.test.title") };
   /* أمر ما قبل الإطلاق 4.6 (SYS-23): إشعار الأمان الشخصي «دخول من جهاز
-   * جديد» — نفس الصندوق المشترك؛ الجهاز ناقص = النوع الخام الصادق. */
+   * جديد» — نفس الصندوق المشترك؛ الجهاز ناقص = جملة الحساب البديلة. */
   if (type === "security_new_device_signin") {
     const device = typeof payload?.device === "string" ? payload.device : "";
-    if (device === "") return null;
+    if (device === "") return { title: t("n.fallback_account") };
     return { title: tf("notify.security.new_device", { الجهاز: device }) };
   }
   const rule = RULES[type];
-  if (rule === undefined) return null;
+  if (rule === undefined) return { title: fallbackTitle(type) };
   const vars = rule.vars(payload ?? {});
-  // أي متغير فارغ = حمولة ناقصة — النوع الخام الصادق لا نص بفراغات عمياء.
-  if (Object.values(vars).some(value => value === "")) return null;
+  // أي متغير فارغ = حمولة ناقصة — الجملة البديلة الصادقة لا الرمز الخام
+  // (ش3: النوع بلا نص أو الحمولة الناقصة — ومنها الإشعارات القديمة).
+  if (Object.values(vars).some(value => value === "")) return { title: fallbackTitle(type) };
   try {
     return { title: tf(rule.key, vars) };
   } catch {
-    return null;
+    return { title: fallbackTitle(type) };
   }
+}
+
+/** الجملة البديلة الصادقة (ش3): «لديك تحديث من التوصيل. افتحه لترى
+ * التفاصيل.» لأنواع dv2_، و«لديك تحديث على حسابك.» لغيرها — لا رمز خام
+ * يصل القائمة أبدًا. */
+function fallbackTitle(type: string): string {
+  return type.startsWith("dv2_") ? t("n.fallback_delivery") : t("n.fallback_account");
 }
 
 /** سطر الواجهة فوق النص (§12.1): اسم المشروع من الحمولة (ifc أو project)،

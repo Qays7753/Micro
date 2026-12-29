@@ -1393,6 +1393,10 @@ export const DL_STRING_KEYS = [
   "n.o_project_delivery_restored",
   "n.o_driver_suspended_booking_cancelled",
   "n.o_driver_suspended_goods_with_driver",
+  /* ش3 (أمر مركز إشعارات واحد 29/12/2026): الجملتان البديلتان الصادقتان
+   * للنوع بلا نص أو الحمولة الناقصة — بدل الرمز الخام. */
+  "n.fallback_delivery",
+  "n.fallback_account",
   "n.d_new_request",
   "n.d_new_requests_batch",
   "n.d_request_modified",
