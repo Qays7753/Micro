@@ -185,16 +185,18 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
     expect(api.detectAbsence).toHaveBeenCalled();
   });
 
-  it("بطاقة العودة بأيام الخادم (r.absence_intro) وزر «ابدأ» → P-12 — ولا فتح تلقائي", async () => {
+  /* ر5 (أمر «راجع فلوسك» 29/12/2026): بطاقة العودة تفتح المراجعة نفسها —
+   * عدّل التوكيد بالسبب الموثق (كان P-12 بوجهته القديمة). */
+  it("بطاقة العودة بأيام الخادم (r.absence_intro) وزر «ابدأ» → المراجعة — ولا فتح تلقائي", async () => {
     await renderReady(
       {},
       { openAbsence: { startedOn: "2026-11-09", endedOn: "2026-11-29", daysSinceLastRecord: 20 } },
     );
     expect(screen.getByText(filled("r.absence_intro", { days: "20" }))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.start"] }));
-    expect(navigate).toHaveBeenCalledWith("/manage/return/orders");
+    expect(navigate).toHaveBeenCalledWith("/manage/review");
     /* التطبيق لا يفتح أي صفحة تلقائيًا — البطاقة فقط. */
-    expect(navigate).not.toHaveBeenCalledWith("/manage/return/orders", { replace: true });
+    expect(navigate).not.toHaveBeenCalledWith("/manage/review", { replace: true });
   });
 
   it("لا بطاقة عودة بلا انقطاع مفتوح", async () => {
@@ -329,8 +331,24 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
       breakdown: `${MANAGE_STRINGS_AR["f.cash"]} 76.500 د · ${MANAGE_STRINGS_AR["f.account"]} 160 د`,
     });
     expect(screen.getByText(prompt)).toBeTruthy();
+    /* ر5: تذكير المطابقة الأسبوعي يفتح المراجعة نفسها (وجهة العدّ فيها). */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.start_recon"] }));
+    expect(navigate).toHaveBeenCalledWith("/manage/review");
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["d.recon_later"] }));
     await waitFor(() => expect(screen.queryByText(prompt)).toBeNull());
+  });
+
+  /* ر5: عند ظهور بطاقة العودة يختفي تذكير R-8 — الحالتان تفتحان المراجعة
+   * نفسها فلا يتنافسان على الانتباه. */
+  it("بطاقة العودة تُخفي تذكير المطابقة الأسبوعي", async () => {
+    await renderReady(
+      {},
+      { openAbsence: { startedOn: "2026-11-09", endedOn: "2026-11-29", daysSinceLastRecord: 20 } },
+      [],
+      true,
+    );
+    expect(screen.getByTestId("manage-return-card")).toBeTruthy();
+    expect(screen.queryByTestId("manage-recon-reminder")).toBeNull();
   });
 
   it("التذكير لا يظهر مع التنبيه السالب (لا تكرار لزر المطابقة)", async () => {

@@ -387,8 +387,8 @@ export default function MoneyReviewPage() {
             onClick={() =>
               navigate(
                 data.openAbsence === null
-                  ? `/manage/reconcile?from=${reviewFormFrom}`
-                  : `/manage/reconcile?context=return_after_absence&from=${reviewFormFrom}`,
+                  ? `/manage/reconcile?from=${reviewFormFrom}&done=${encodeURIComponent("/")}`
+                  : `/manage/reconcile?context=return_after_absence&from=${reviewFormFrom}&done=${encodeURIComponent("/")}`,
               )
             }
           >

@@ -791,9 +791,9 @@ describe("ر3 — «تراجع» عن جواب واحد", () => {
     );
     expect(paid.outcome).toBe("applied");
     const paidOps =
-      paid.outcome === "applied"
+      paid.outcome === "applied" || paid.outcome === "replay"
         ? paid.result.operations.map(op => op.operationId)
-        : paid.result.operations.map(op => op.operationId);
+        : [];
     const undoPay = await undoAnswer(ctx, {
       requestId: `mrv-u6-${crypto.randomUUID()}`,
       operationIds: paidOps,
@@ -979,5 +979,44 @@ describe("ر3 — «تراجع» عن جواب واحد", () => {
       }),
     ).rejects.toThrowError("E-UNDO-ANSWER-INVALID");
     expect(await snapshotOf(ctx)).toEqual(before);
+  });
+});
+
+/* ── ر5: إنهاء العدّ بعد انقطاع يغلق absence_event بقاعدة اليوم نفسها ── */
+
+describe("ر5 — العدّ والمداخل", () => {
+  it("إنهاء العدّ بعد انقطاع (سياق return_after_absence) يغلق الحدث ويحدّث آخر مراجعة", async () => {
+    const ctx = await newProject(500_000);
+    await addSchedule(ctx, {
+      name: "إيجار المحل",
+      amountFils: 250_000,
+      firstDueOn: "2026-10-31",
+      category: "rent",
+    });
+    await openAbsence(ctx, "2026-11-19");
+    const during = await withSql(sql => readReviewMoney(sql, ctx.projectId, TODAY));
+    expect(during.openAbsence).not.toBeNull();
+    expect(during.lastReviewOn).toBeNull();
+    /* إنهاء العدّ بقاعدة اليوم نفسها (OP-RECONCILE بسياق العودة). */
+    await withSql(async sql => {
+      await runPlan(sql, () =>
+        planReconcile({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-r5-${crypto.randomUUID()}`,
+          today: TODAY,
+          context: "return_after_absence",
+          boxes: [{ box: "cash", countedFils: 500_000, recordedAtStartFils: 500_000 }],
+        }),
+      );
+    });
+    const after = await withSql(sql => readReviewMoney(sql, ctx.projectId, TODAY));
+    expect(after.openAbsence).toBeNull();
+    expect(after.lastReviewOn).toBe(TODAY);
+    /* وخطوة الديون اختفت (لا انقطاع مفتوح) والدفعات الفائتة باقية كما هي. */
+    expect(after.openDebts.shown).toBe(false);
+    expect(after.overduePayments.count).toBe(1);
+    const invariants = await withSql(sql => ledgerState(sql, ctx.projectId));
+    assertLedgerCoreInvariants(invariants);
   });
 });

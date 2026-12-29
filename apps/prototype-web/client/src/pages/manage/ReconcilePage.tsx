@@ -110,6 +110,13 @@ export default function ReconcilePage() {
   /** مصدر الفتح («لاحقاً»/«حسناً» يرجعان إليه — §1.2/P-50). */
   const originPath =
     fromParam !== null && (fromParam === "/" || fromParam.startsWith("/manage/")) ? fromParam : "/";
+  /* أمر «راجع فلوسك» 29/12/2026 (ر5): وجهة ما بعد «إنهاء» — المراجعة تفتح
+   * العدّ بوجهة رجوع إليها (من=%2Fmanage%2Freview) فلا تُلفّ قبل الإنهاء،
+   * وبعد «إنهاء» تعود إلى «مشروعي الآن» (done=/) لا إلى المراجعة؛ مسار
+   * داخلي آمن حصراً وإلا الوجهة الأصلية كما اليوم. */
+  const doneParam = params.get("done");
+  const donePath =
+    doneParam !== null && (doneParam === "/" || doneParam.startsWith("/manage/")) ? doneParam : originPath;
   const [step, setStep] = useState<Step>("balances");
   const [figures, setFigures] = useState<ManageFiguresResponse | null>(null);
   const [drafts, setDrafts] = useState<Record<string, CountDraft>>({});
@@ -649,7 +656,7 @@ export default function ReconcilePage() {
           </Button>
         ) : null}
         {step === "result" ? (
-          <Button action="commit" block onClick={() => navigate(originPath)}>
+          <Button action="commit" block onClick={() => navigate(donePath)}>
             {t("a.ok")}
           </Button>
         ) : null}
