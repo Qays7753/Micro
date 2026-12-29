@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "فحص main فشل مرة واحدة (run 52604644705) في manage.debtName.screens.dom.test.tsx السطر 370: اختير «لا» في سؤال القبض ثم أُرسل البيع بقبض كامل 25 ديناراً. السبب: أثر (useEffect) في OpSalePage يكتب الافتراضي «المبلغ كاملاً» في الحالة moneyChoice عند ظهور السعر ما لم يكن moneyTouched؛ كبسة «لا» بين رسم السعر وتنفيذ الأثر لا تسجَّل (الراديو محدد أصلاً) أو تعمل بإغلاق قديم فيُستبدل اختيار المستخدم عند الإرسال. الإصلاح بمنهج المالك: لا يُكتب الافتراضي في الحالة عبر أثر؛ يُحفظ اختيار المستخدم وحده (userMoneyChoice: null حتى يختار) وتُحسب القيمة المعروضة أثناء الرسم: اختياره إن وُجد وإلا الافتراضي (اليوم مع سعر «كاملاً»؛ المستقبلي أو بلا سعر «لا»؛ التعديل والمطابقة كما كانا). النمط نفسه ثبت بجواب سيرفر متأخر في OpDeliverPage (كتابة السعر تجلب deliver-context فوراً بلا حارس ثم يكتب .then «كاملاً» فوق اختيار المستخدم) فأُصلح بالطريقة نفسها.",
   "root_cause": "أثر كتابة الافتراضي في الحالة بعد حدث المستخدم: OpSalePage (أثر moneyChoice عند ظهور السعر) وOpDeliverPage (جواب deliver-context متأخر عند كتابة السعر يكتب moneyChoice=full) — كلاهما يطمس اختيار المستخدم المتأخر؛ أُصلحا بالاشتقاق أثناء الرسم بلا كتابة افتراضي في الحالة.",
   "source": {
@@ -37,13 +37,16 @@
   "contracts": [
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
-  "evidence": [],
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/490",
+    "https://github.com/Qays7753/Micro/commit/91af3873fa1a870700ebdc46cd17a7e96d4d66e5"
+  ],
   "dependencies": [],
   "related_items": [
     "DOC-061"
   ],
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "91af3873fa1a870700ebdc46cd17a7e96d4d66e5",
+  "verified_on_main_sha": "91af3873fa1a870700ebdc46cd17a7e96d4d66e5",
   "updated_at": "2026-12-30",
   "tests_required": [
     "لكل علة اختبار فاشل قبل التغيير ناجح بعده (قاعدة الأمر 2)",
@@ -72,8 +75,20 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتمل الإصلاح والاختباران والفحوص والتقرير وإرساء الحجم على رأس الفرع e336cc59 (بعد دمج origin/main cb1330e4) — يُفتح PR واحد إلى main الآن."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "merge:pr-490",
+      "reason": "PR #490 دُمج في main (91af3873)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على الشجرة نفسها؛ التسوية الموثقة بعد الدمج بنمط db28d0d6 (قام بها وكيل أمر «راجع فلوسك» عند دمج main في فرعه — PR #490 دُمج بلا تسوية حالة)."
     }
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR ودمجه ثم التحقق على main."
+  "next_action": "منجز — دُمج (PR #490) وثُبت على main."
 }

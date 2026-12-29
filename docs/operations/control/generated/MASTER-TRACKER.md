@@ -2,7 +2,7 @@
 
 > مولّد آليًا من JSON. عدّل ملفات `items/*.json` و`workstreams/**/*.json` فقط.
 
-BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 87 · SUPERSEDED: 2
+BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 88 · SUPERSEDED: 2
 
 | ID | الحالة | التصنيف | Gate | الأولوية | المرحلة | العنوان | المالك | الطبقات | الاعتماديات |
 |---|---|---|---|---|---|---|---|---|---|
@@ -108,6 +108,7 @@ BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG
 | DOC-032 | VERIFIED | HARDENING | NOT_APPLICABLE | P1 | micro-product-remediation-wave-05-20261106 | UXR-W05 — الأداء المثبت وتعافي المسودات ثم القبول التكاملي والتسليم (UXR-07 ثم UXR-08) | Micro owner (Qays7753); ZAI sole product-code implementation writer | ui, accessibility, application, tests, documentation, operations-control | DOC-031 |
 | DOC-043 | VERIFIED | GOVERNANCE | NOT_APPLICABLE | P1 | owner-decisions-and-repository-consolidation-20261123 | تثبيت قرارات المالك والأسئلة الـ293 ومصالحة حالة المصدر والنشر والأمن — PR #385 | Qays7753 (explicit authorization) / Manus (sole documentation writer and integrator) | documentation, governance, operations-control | DOC-042 |
 | DOC-061 | VERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | customer-debt-name-20261229 | أمر المالك 29/12/2026 (customer-debt-name): دين الزبون يلزمه اسم — س1 إلى س5 على fix/customer-debt-name — PR واحد بلا دمج وبلا ترحيل | Qays7753 (owner order 29/12/2026) / ZAI (sole agent on the repo) | domain, worker, client, documentation, operations-control | — |
+| DOC-064 | VERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | sale-money-choice-race-20261230 | سباق اختيار الفلوس في «بيع جديد» (فحص main الفاشل مرة واحدة run 52604644705) — أثر الافتراضي يستبدل اختيار المستخدم — على fix/sale-money-choice-race | Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo) | client, documentation, operations-control | — |
 | FIN-001 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | stage-3 | تسجيل اقتراض داخل المشروع | Product owner / Manus coordination | Layer 3, domain, application, presentation | CTRL-001 |
 | FIN-003 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | stage-3 | مقارنة الفترات وجسر الربح إلى الكاش | Product owner / Manus coordination | Layer 3, domain, application, presentation | FIN-001 |
 | FIN-004 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | stage-3 | حد السحب الآمن للمالك | Product owner / Manus coordination | Layer 3, domain, application, presentation | FIN-003, FIN-005 |
