@@ -30,6 +30,7 @@ import {
 } from "./harness.ts";
 import { createApprovedDriver, setupExecutionPair, type WorkerRefs } from "./delivery.v2.helpers.ts";
 import { fileSqlUrl, scopedClient, setupProject } from "./manage.v2.helpers.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;
@@ -150,7 +151,7 @@ async function publishListing(tag: string): Promise<{ vendorCookie: string; list
       "x-micro-api": "1",
       cookie: vendor.cookieHeader,
     },
-    body: new Uint8Array([1, 2, 3]),
+    body: pngBytes([1, 2, 3]),
   });
   const media = (await mediaResponse.json()) as { media: { id: string } };
   const created = await apiPost(worker, vendor.cookieHeader, "/api/market/v2/vendor/listings", {});

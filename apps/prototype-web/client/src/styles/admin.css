@@ -843,3 +843,55 @@
   color: var(--color-text-secondary);
   font-size: 0.875rem;
 }
+
+/* ح3 (أمر pre-trial-hardening — 28/12/2026): قائمة «الأعطال» /admin/errors —
+   صفوف بسيطة على نمط صفوف السجل نفسه (قائمة عمودية واحدة؛ الرمز والنوع
+   والنسخة والعدد وآخر مرة)، بلا أي شكل جديد. */
+.admin-crash-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.admin-crash-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  border-block-start: 1px solid var(--color-border);
+  padding: var(--space-3);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.admin-crash-row:first-child {
+  border-block-start: 0;
+}
+
+.admin-crash-row__screen {
+  font-weight: 600;
+}
+
+.admin-crash-row__type,
+.admin-crash-row__version {
+  color: var(--color-text-secondary);
+}
+
+.admin-crash-row__count {
+  min-inline-size: 2ch;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-crash-row__last {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  margin-inline-start: auto;
+}

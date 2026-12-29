@@ -9,6 +9,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 let worker: WorkerInstance;
 let vendorCookie = "";
@@ -38,7 +39,7 @@ async function uploadImage(cookie: string, bytes: Uint8Array): Promise<string> {
   const response = await worker.fetch("/api/media?purpose=market_listing_media", {
     method: "POST",
     headers: { "content-type": "image/png", origin: worker.origin, "x-micro-api": "1", cookie },
-    body: bytes,
+    body: pngBytes(Array.from(bytes)),
   });
   expect(response.status).toBe(201);
   const body = (await response.json()) as { media: { id: string } };

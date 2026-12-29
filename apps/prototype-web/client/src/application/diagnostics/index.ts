@@ -13,3 +13,9 @@
 export { localDiagnostics } from "./localDiagnosticsService";
 
 export { routeTemplateFor } from "./routeTemplate";
+
+/* ح3 (أمر pre-trial-hardening — 28/12/2026): وحدة إرسال أعطال الشاشات —
+ * مستهلكاها من الواجهة (ErrorBoundary للتقرير وmain.tsx لمستمعي الإقلاع)
+ * يستوردها من هذا الباب (STR-615)؛ التسجيل المحلي نفسه لم يمس. */
+export { installCrashReportListeners, reportClientCrash } from "./crashReporter";
+export type { CrashReportCode } from "./crashReporter";

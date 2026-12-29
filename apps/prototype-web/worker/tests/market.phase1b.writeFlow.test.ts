@@ -14,6 +14,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 let worker: WorkerInstance;
 let vendorCookie: string;
@@ -96,7 +97,7 @@ describe("سوق-1: كل كتابات المورد 2xx على العامل ال�
         "x-micro-api": "1",
         cookie: vendorCookie,
       },
-      body: new Uint8Array([1, 2, 3, 4]),
+      body: pngBytes([1, 2, 3, 4]),
     });
     expect(uploaded.status).toBe(201);
     const { media } = (await uploaded.json()) as { media: { id: string } };

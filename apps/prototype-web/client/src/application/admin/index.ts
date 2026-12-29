@@ -10,6 +10,10 @@
  */
 
 export { fetchAdminSetting, updateAdminSetting } from "./adminPanelService";
+/* ح3 (أمر pre-trial-hardening — 28/12/2026): قائمة أعطال الشاشات لصفحة
+ * «الأعطال» — قراءة واحدة من النقطة الخادمية الواحدة. */
+export { fetchAdminCrashes } from "./adminErrorsService";
+export type { AdminCrashRow, AdminCrashesResponse } from "./adminErrorsService";
 /* الخطوة 4 (أ.4): «بانتظارك» — الصفوف الموحدة من النقطة الخادمية الواحدة. */
 export {
   fetchAdminAwaiting,

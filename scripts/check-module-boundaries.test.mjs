@@ -737,8 +737,12 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
      * خدمة التنفيذ تقرأ لحظة ضغط خطوة G-07 عبر منفذ الساعة الموثق
      * systemClock (هدف معفى OD-10) بعد تصحيح OD-TIME؛ 15/14/1 ← 16/15/1
      * إعادة إرساء موثقة نفس-الـPR (صف الجرد مضاف في scripts/application-house-edges-census.json). */
-    expect(result.stats.houseEdges).toBe(16);
-    expect(result.stats.houseEdgesValue).toBe(15);
+    /* ح3 (أمر pre-trial-hardening 28/12/2026): +1 حافة قيمة — وحدة إرسال
+     * الأعطال تقرأ نسخة البناء من identity/buildIdentity (هدف معفى OD-10
+     * بنمط حافة localDiagnosticsService نفسه)؛ 16/15/1 ← 17/16/1 إعادة
+     * إرساء موثقة نفس-الـPR (صف الجرد مضاف في scripts/application-house-edges-census.json). */
+    expect(result.stats.houseEdges).toBe(17);
+    expect(result.stats.houseEdgesValue).toBe(16);
     expect(result.stats.houseEdgesType).toBe(1);
   });
 
