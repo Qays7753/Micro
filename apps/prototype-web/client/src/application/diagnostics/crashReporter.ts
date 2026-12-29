@@ -17,7 +17,11 @@
  * الانضباط: فشل الإرسال صامت بلا إعادة محاولة ولا عطل جديد؛ العطل نفسه
  * يُرسل مرة واحدة في كل فتحة للتطبيق وبحد أقصى 10 في الفتحة؛ لا إرسال
  * في بيئة الاختبار والتطوير (هوية البناء المحلية)؛ أخطاء إضافات المتصفح
- * (موضعها ليس من ملفات التطبيق) تُتجاهل بالكامل.
+ * (موضعها ليس من ملفات التطبيق، ومنها إضافات Safari بصيغة «fn@url»)
+ * تُتجاهل بالكامل.
+ *
+ * ح3-تكملة أ (29/12/2026): appFrameLocation صارت تفهم أشكال أثر الخطأ
+ * في Safari وFirefox كما تفهمها في Chrome.
  */
 
 import { appIdentity, LOCAL_DEV_APP_IDENTITY } from "@/application/identity/buildIdentity";
@@ -58,21 +62,33 @@ function errorTypeOf(error: unknown): string {
  * موضع الكود من أول إطار ذي موضع في أثر الخطأ — «ملف:سطر:عمود» — أو
  * null عند إطار ليس من ملفات التطبيق (إضافة متصفح مثلاً: يُتجاهل العطل
  * كله) أو فارغ إن لا إطار أصلاً (chunk_load_failed ونحوه).
+ *
+ * ح3-تكملة أ (29/12/2026): أشكال أسطر الأطر في المتصفحات كلها تنتهي
+ * بـ«url:سطر:عمود» — Chrome: « at fn (url:س:ع) » أو « at url:س:ع »،
+ * وSafari وFirefox: « fn@url:س:ع » أو «@url:س:ع» (وقد يسبق اسم الدالة
+ * فراغاً مثل « global code@url:س:ع »). قبلها كانت الصياغة تفهم Chrome
+ * فقط: سطر «Foo@url:س:ع» يُتخطى فلا يُستخرج موضع أصلاً، وسطر «@url:س:ع»
+ * يُقرأ رابطه بالـ«@» فيُعد إضافة متصفح فَيُتجاهل العطل كله ظلماً.
  */
 function appFrameLocation(stack: string | undefined): string | null {
   if (stack === undefined || stack === "") return "";
   const origin = globalThis.location?.origin;
   if (origin === undefined) return "";
-  /* أسطر الأثر الشائعة: « at fn (https://host/assets/f.js:12:34) » أو
-   * « at https://host/assets/f.js:12:34 ». */
+  /* ذيل السطر «url:س:ع» واحد في كل المتصفحات؛ الرابط هو ما بعد آخر «@»
+   * فيه (اسم الدالة قبل الرابط في شكل Safari/Firefox لا يدخل الرابط)،
+   * ثم يُشترط مخطط برابط (http:// وأمثاله) وإلا فالسطر ليس إطاراً ذا
+   * موضع (سطر الرسالة مثلاً انتهى بأرقام). */
   const framePattern = /\(?(\S+):(\d+):(\d+)\)?\s*$/;
   for (const rawLine of stack.split("\n")) {
     const line = rawLine.trim();
-    if (!line.startsWith("at ") && !line.startsWith("http") && !line.startsWith("@")) continue;
+    if (line === "") continue;
     const match = framePattern.exec(line);
     if (match === null) continue;
-    const url = match[1] ?? "";
+    let url = match[1] ?? "";
     if (url === "") continue;
+    const atSign = url.lastIndexOf("@");
+    if (atSign >= 0) url = url.slice(atSign + 1);
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) continue;
     if (!url.startsWith(origin)) return null; /* ليس من ملفات التطبيق — تجاهل */
     const fileName = url.slice(url.lastIndexOf("/") + 1).split("?")[0] ?? "";
     if (fileName === "") return null;

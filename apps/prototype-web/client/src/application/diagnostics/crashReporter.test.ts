@@ -201,4 +201,35 @@ describe("ح3: وحدة إرسال أعطال الشاشات (crashReporter)", (
     const body = JSON.parse(String(fetchCalls[0]!.init.body)) as Record<string, string>;
     expect(body.screen).toBe("/orders/:id");
   });
+
+  it("ح3-تكملة أ (29/12/2026): آثار Safari وFirefox تعطي الملف والسطر كما في Chrome", async () => {
+    const { reportClientCrash } = await freshModule();
+    /* Safari وFirefox: «Foo@url:س:ع» و«@url:س:ع» — الأول كان يُتخطى (لا
+     * يبدأ بـ at/http/@) والثاني يُقرأ رابطه بالـ«@» فيُعد إضافة متصفح. */
+    reportClientCrash(
+      "uncaught_error",
+      errorWithStack(`Foo@http://localhost:3000/assets/x.js:1:20\nBar@http://localhost:3000/assets/y.js:2:3`),
+    );
+    reportClientCrash(
+      "uncaught_error",
+      errorWithStack(`TypeError: x\n@http://localhost:3000/assets/z.js:3:4`),
+    );
+    await Promise.resolve();
+    expect(fetchCalls.length).toBe(2);
+    const first = JSON.parse(String(fetchCalls[0]!.init.body)) as Record<string, string>;
+    const second = JSON.parse(String(fetchCalls[1]!.init.body)) as Record<string, string>;
+    expect(first.location).toBe("x.js:1:20");
+    expect(second.location).toBe("z.js:3:4");
+  });
+
+  it("ح3-تكملة أ (29/12/2026): إضافات Safari وغيرها تبقى مهملة — أول إطار ليس من ملفات التطبيق يُتجاهل العطل كله", async () => {
+    const { reportClientCrash } = await freshModule();
+    reportClientCrash(
+      "uncaught_error",
+      errorWithStack(
+        `TypeError: x\nfoo@safari-extension://abcdef/content.js:1:20\nBar@http://localhost:3000/assets/App.js:2:3`,
+      ),
+    );
+    expect(fetchCalls.length).toBe(0);
+  });
 });
