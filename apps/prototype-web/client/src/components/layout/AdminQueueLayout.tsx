@@ -15,7 +15,7 @@
  * الغلاف وحده يعرف العرض الحالي (matchMedia) — الشاشات المضمّنة لا
  * تتحسس العرض إطلاقاً.
  */
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
 /** حد سطح المكتب نفسه الذي يقسم الإطار الإداري (أ.3: 1024). */
@@ -62,8 +62,42 @@ export function AdminQueueLayout({
 }: AdminQueueLayoutProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const isDesktop = useIsDesktopViewport();
+  /* ص13 (أمر 29/12/2026): فتح التفاصيل يدفع خطوة إلى سجل المتصفح، ورجوع
+   * المتصفح يغلق التفاصيل ويعيد القائمة وتبويبها داخل الإدارة (كان يخرج
+   * إلى about:blank)، وزر «رجوع إلى القائمة» وبعد القرار يستهلكان الخطوة
+   * المدفوعة كي لا يبقى رجوع ميت (نمط أوراق السوق MarketSheet نفسه). */
+  const openRef = useRef(false);
+  useEffect(() => {
+    if (selectedId === null) {
+      openRef.current = false;
+      return;
+    }
+    /* فتح من إغلاق: دفع خطوة واحدة — تنقّل داخلي بين عناصر مفتوحة لا خطوة. */
+    if (!openRef.current) {
+      openRef.current = true;
+      window.history.pushState({ adminQueueDetails: true }, "");
+    }
+    const onPopState = () => {
+      /* رجوع المتصفح وأثرنا قد استُهلك: إغلاق التفاصيل بلا تاريخ إضافي. */
+      openRef.current = false;
+      setSelectedId(null);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [selectedId]);
   const open = (targetId: string) => setSelectedId(targetId);
-  const onBack = () => setSelectedId(null);
+  const onBack = () => {
+    setSelectedId(null);
+    /* إغلاق برمجي: استهلاك الخطوة المدفوعة إن كان أثرنا على قمة السجل
+     * — مؤجل كي لا يمس خطوة فُتحت في نفس اللحظة (سوق-3). */
+    if (window.history.state?.adminQueueDetails === true) {
+      openRef.current = false;
+      window.setTimeout(() => {
+        if (openRef.current) return;
+        if (window.history.state?.adminQueueDetails === true) window.history.back();
+      }, 0);
+    }
+  };
   /* بعد أي قرار: القائمة تتحدث دائماً، وعلى الهاتف يعود إلى القائمة. */
   const handleDecided = () => {
     onDecisionMade();
