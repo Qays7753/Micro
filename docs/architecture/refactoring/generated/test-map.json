@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "4e4da2e698868f9eae70c5f6ed6bac5ca09d629e",
+  "head": "954a39fc71f24eb8277d5b2b9db96f17ef70dac2",
   "pages": {
     "total": 128,
     "map": {
@@ -469,7 +469,8 @@
       "pages/manage/OpCancelOperationPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpWindows.dom.test.tsx"
+          "pages/manage/OpWindows.dom.test.tsx",
+          "pages/manage/manage.debtName.screens.dom.test.tsx"
         ]
       },
       "pages/manage/OpCancelSalePage.tsx": {
@@ -485,13 +486,15 @@
           "pages/manage/OpCollectPage.shortfall.dom.test.tsx",
           "pages/manage/OpForms.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx",
+          "pages/manage/manage.debtName.screens.dom.test.tsx",
           "pages/manage/manage.liveTrial.beforeUnload.dom.test.tsx"
         ]
       },
       "pages/manage/OpDeliverPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpWindows.dom.test.tsx"
+          "pages/manage/OpWindows.dom.test.tsx",
+          "pages/manage/manage.debtName.screens.dom.test.tsx"
         ]
       },
       "pages/manage/OpExpensePage.tsx": {
@@ -516,7 +519,8 @@
       "pages/manage/OpPriceCorrectionPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpWindows.dom.test.tsx"
+          "pages/manage/OpWindows.dom.test.tsx",
+          "pages/manage/manage.debtName.screens.dom.test.tsx"
         ]
       },
       "pages/manage/OpReturnPage.tsx": {
@@ -535,7 +539,8 @@
       "pages/manage/OpSalePage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpSaleForm.dom.test.tsx"
+          "pages/manage/OpSaleForm.dom.test.tsx",
+          "pages/manage/manage.debtName.screens.dom.test.tsx"
         ]
       },
       "pages/manage/OpTrackerHidePage.tsx": {

@@ -43,6 +43,24 @@ const ammanDateFormatter = new Intl.DateTimeFormat("en", {
  * بصمت؛ هذا الثابت هو المرجع لكل مستهلك مستقبلي. */
 export const INVALID_INSTANT_MESSAGE = "Invalid instant";
 
+/**
+ * س5 (أمر المالك 29/12/2026 — customer-debt-name): اللحظة بالمللي ثانية
+ * منذ الحقبة — لفروق الأعمار القصيرة وحدها (نافذة «تراجع» 60 ثانية
+ * بساعة السيرفر)، لا لا شيء آخر. المدخل صريح إلزامي (R2): `Date` أو نص
+ * تاريخ/وقت أو رقم ميلي ثانية أصلاً؛ غير الصالح يرمي `Invalid instant`
+ * (فشل صادق لا قيمة مفترضة).
+ */
+export function epochMsOf(instant: Date | string | number): number {
+  const ms =
+    typeof instant === "number"
+      ? instant
+      : instant instanceof Date
+        ? instant.getTime()
+        : new Date(instant).getTime();
+  if (!Number.isSafeInteger(ms)) throw new Error(INVALID_INSTANT_MESSAGE);
+  return ms;
+}
+
 /** تاريخ الأعمال بتوقيت عمّان بصيغة `YYYY-MM-DD` — يرمي `Invalid instant` للمدخل غير الصالح؛ اللحظة صريحة إلزامية (M-11). */
 export function localDateInAmman(instant: Date | string): string {
   const parsed = instant instanceof Date ? instant : new Date(instant);

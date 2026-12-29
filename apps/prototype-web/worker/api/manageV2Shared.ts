@@ -94,6 +94,7 @@ export async function runPlan(sql: postgres.Sql, plan: OperationPlan): Promise<M
       ...(plan.resultData !== undefined ? { resultData: plan.resultData } : {}),
       ...(plan.revisionEntries !== undefined ? { revisionEntries: plan.revisionEntries } : {}),
       ...(plan.companion !== undefined ? { companion: plan.companion } : {}),
+      ...(plan.postWriteGuard !== undefined ? { postWriteGuard: plan.postWriteGuard } : {}),
     });
     if (outcome.outcome === "conflict") {
       throw new HttpError(409, "conflict", { code: outcome.reason });

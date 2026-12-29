@@ -7,6 +7,11 @@
  *
  * #30 (المرحلة 2-ج): عرض P-80 صار المكوّن المشترك CorrectionRefusedView
  * (مستخرجاً من هذه الصفحة كما هو) — كل نموذج يستلم الرفض يعرضه نفسه.
+ *
+ * س4 (أمر المالك 29/12/2026 — customer-debt-name): رفض الخادم
+ * E-NAME-REQUIRED-FOR-DEBT (إلغاء قبض/شطب أعاد ديناً على بيع مسلَّم بلا
+ * اسم) → يظهر حقل الاسم في الشاشة نفسها والرسالة عند الحقل؛ والتأكيد
+ * الثاني يرسل الإلغاء مع الاسم.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
@@ -18,7 +23,7 @@ import {
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { manageErrorText } from "@/application/manage/presentation";
-import { cancelOperation, isNetworkFailure } from "@/application/manage/api";
+import { cancelOperation, isNetworkFailure, manageErrorCode } from "@/application/manage/api";
 
 export default function OpCancelOperationPage() {
   const [, navigate] = useLocation();
@@ -30,6 +35,10 @@ export default function OpCancelOperationPage() {
 
   const [refused, setRefused] = useState<BlockingOperation[] | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  /* س4: حقل الاسم يظهر عند رفض الخادم E-NAME-REQUIRED-FOR-DEBT. */
+  const [customerName, setCustomerName] = useState("");
+  const [nameFieldShown, setNameFieldShown] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `cancelop-${Math.random()}`);
 
@@ -47,22 +56,39 @@ export default function OpCancelOperationPage() {
       : `/manage/activity/${operationId}`;
 
   async function onConfirm(): Promise<void> {
+    /* س4: الحقل ظهر والاسم فارغ → «أدخل الاسم» عند الحقل بلا إرسال. */
+    if (nameFieldShown && customerName.trim().length === 0) {
+      setNameError(t("E-NAME-REQUIRED"));
+      setFormError(null);
+      return;
+    }
     setBusy(true);
     setFormError(null);
+    setNameError(null);
     setRefused(null);
     try {
-      await cancelOperation({ requestId: requestId.current, operationId });
+      await cancelOperation({
+        requestId: requestId.current,
+        operationId,
+        ...(customerName.trim().length > 0 ? { customerName: customerName.trim() } : {}),
+      });
       navigate(backTo());
     } catch (error) {
       if (isNetworkFailure(error)) {
         setFormError(t("E-OFFLINE"));
+      } else if (manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") {
+        /* س4: الإلغاء يعيد ديناً على بيع بلا اسم — الحقل في الشاشة نفسها
+         * والرسالة عنده؛ لا شيء حُفظ (الخادم رجع معاملته كلها). */
+        setNameFieldShown(true);
+        setNameError(t("E-NAME-REQUIRED-FOR-DEBT"));
+        setBusy(false);
       } else {
         setFormError(manageErrorText(error));
         /* P-80: الحركات المعتمِدة من تفاصيل الرفض الخادمية. */
         const blocked = blockingOperationsOf(error);
         if (blocked !== null) setRefused(blocked);
+        setBusy(false);
       }
-      setBusy(false);
     }
   }
 
@@ -86,6 +112,31 @@ export default function OpCancelOperationPage() {
         <p className="micro-manage-card__line" data-testid="manage-cancelop-sentence">
           {t("d.cancel_op")}
         </p>
+        {/* س4 (29/12/2026): حقل الاسم — يظهر عند رفض الخادم
+         * E-NAME-REQUIRED-FOR-DEBT، والتأكيد الثاني يرسله مع الإلغاء. */}
+        {nameFieldShown ? (
+          <div className="micro-manage-field">
+            <label className="micro-manage-field__label" htmlFor="manage-cancelop-customer">
+              {t("f.customer")}
+            </label>
+            <input
+              id="manage-cancelop-customer"
+              data-testid="manage-cancelop-customer"
+              type="text"
+              value={customerName}
+              onChange={event => {
+                setCustomerName(event.target.value);
+                if (nameError !== null) setNameError(null);
+              }}
+              className="micro-manage-field__input"
+            />
+            {nameError !== null ? (
+              <p className="micro-manage-field__error" role="alert" data-testid="manage-cancelop-name-error">
+                {nameError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
       <div className="micro-manage-sheet__save">
         {formError ? (

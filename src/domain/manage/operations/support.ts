@@ -298,6 +298,13 @@ export type PlanCompanion = (primary: {
   entryIds: string[];
 }) => Promise<OperationPlan | undefined>;
 
+/** س1 (أمر المالك 29/12/2026 — customer-debt-name): الحارس بعد كل
+ * الكتابات — يعمل داخل معاملة العملية بعد كل شيء بما فيه العملية
+ * المرافقة، آخر خطوة قبل تخزين رد التكرار. رفضُه يرجع كل شيء (الحجز
+ * معه)، فالطلب نفسه مع الاسم ينجح بعده. الحارس المشترك نفسه في
+ * operations/debtNameGuard.ts. */
+export type PlanPostWriteGuard = (context: { tx: TxQuery }) => Promise<void>;
+
 /** A complete §5 operation plan: the handler composes it inside its one
  * transaction (SRV-03 reservation + writes + response). */
 export interface OperationPlan {
@@ -307,4 +314,5 @@ export interface OperationPlan {
   resultData?: PlanResultData | undefined;
   revisionEntries?: PlanRevisionEntries | undefined;
   companion?: PlanCompanion | undefined;
+  postWriteGuard?: PlanPostWriteGuard | undefined;
 }

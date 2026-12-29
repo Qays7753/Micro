@@ -24140,6 +24140,234 @@
         "trigger": "نق12 ونق1 — الإنشاء",
         "ocRef": "DOC-060"
       }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-01",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/application/manage/api/writes.ts",
+      "from": {
+        "nbLoc": 519,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 691,
+        "band": "WATCH"
+      },
+      "reason": "س3/س4: الاسم والسعر مع التسليم في طلب واحد (deliverSale) والفعل الواحد saveDeliveredSale والاسم مع التصحيح والإلغاء وتصحيح السعر — توسيع مقصود بلا منطق جديد في العميل",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س1-س5 — دين الزبون يلزمه اسم",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-02",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+      "from": {
+        "nbLoc": 771,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 875,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "س4: حقل اسم الدين في وضع التصحيل (يرفض الخادم E-NAME-REQUIRED-FOR-DEBT فيظهر ويُرسل مع التأكيد الثاني) — النمو بإدخال واحد وحارس عرضي؛ التقسيم لاحق بأمر هيكلي",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س1-س5 — دين الزبون يلزمه اسم",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-03",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+      "from": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 448,
+        "band": "WATCH"
+      },
+      "reason": "س3/س4: طلب واحد يحمل الاسم والسعر (زال طلبا التعديل المنفصلان) و«أدخل الاسم» عند الحقل بلا إرسال والحقل التفاعلي بعد رفض الخادم",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س1-س5 — دين الزبون يلزمه اسم",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-04",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 976,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 1079,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "س3/س4: «حفظ وتم التسليم» فعل واحد بطلب واحد (بلا سلسلة الإنشاء/التسليم) والاسم مطلوب عند الحقل عند بقاء مبلغ والحارس التفاعلي للرفض الخادمي",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س1-س5 — دين الزبون يلزمه اسم",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-05",
+      "date": "2026-12-29",
+      "path": "apps/prototype-web/worker/application/manage/operationHandler.ts",
+      "from": {
+        "nbLoc": 517,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 622,
+        "band": "WATCH"
+      },
+      "reason": "س1/س3: hook الحارس postWriteGuard بعد الرفيق، وفصل المعالج إلى قطع قابلة لإعادة الاستخدام (applyManageOperationInTx وclaimIdempotencyReservation وstoreReservedResponse وrequestHashOfBasis وoptionsOfPlan) — نفس الخطوات حرفياً بلا تغيير سلوكي",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س1-س5 — دين الزبون يلزمه اسم",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-06",
+      "date": "2026-12-29",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 820,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "س3: التوسيع المؤرخ نفسه-الـPR لباب manage/api (+saveDeliveredSale — PC-3) — الملف ينمو مع كل توسيع موثق بحكم وظيفته",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س1-س5 — دين الزبون يلزمه اسم",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-07",
+      "date": "2026-12-29",
+      "path": "src/domain/manage/operations/correct.ts",
+      "from": {
+        "nbLoc": 575,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 619,
+        "band": "WATCH"
+      },
+      "reason": "س1: لقطة الديون قبل أي كتابة وحارس s1 بعد الكتابات والاسم الاختياري يُحفظ على بيع الحركة المصحَّحة",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س1-س5 — دين الزبون يلزمه اسم",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-08",
+      "date": "2026-12-29",
+      "path": "src/domain/manage/operations/deliver.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NEW"
+      },
+      "to": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "reason": "س1/س3: الحارس المشترك والاسم مع التسليم والسعر لبيع بلا سعر — الملف لم يكن في أساس الراتشة أصلاً (دخل شريط المراجعة بتوسيعات المراحل)؛ صف أساس أُضيف له (نمط saleCreate في DOC-060)",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س1-س5 — دين الزبون يلزمه اسم",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-09",
+      "date": "2026-12-29",
+      "path": "src/domain/shared/businessTime.ts",
+      "from": {
+        "nbLoc": 61,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 78,
+        "band": "NORMAL"
+      },
+      "reason": "س5: epochMsOf — اللحظة بالمللي ثانية لفروق الأعمار القصيرة (نافذة «تراجع» 60 ثانية)؛ Date في المجال عبر نواة وقت الأعمال وحدها (R2)؛ ثم 78 بعد توثيق الإرساء في سجل أساس lint (خفض 6→5) في إغلاق الأمر نفسه",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س1-س5 — دين الزبون يلزمه اسم",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-10",
+      "date": "2026-12-29",
+      "path": "scripts/check-lint-warning-baseline.mjs",
+      "from": {
+        "nbLoc": 201,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 210,
+        "band": "NORMAL"
+      },
+      "reason": "إغلاق الأمر: تعليق مؤرخ (29/12/2026) لإرساء أساس تحذيرات lint هبوطاً 6→5 — زال تحذير سهم cancelOperation.ts:147 (تعقيد 13) بتفكيك س5 إلى دوال صغيرة وفُكِّك planDeliver كذلك؛ بلا أي رفع سقف",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "الإغلاق — خفض تحذيرات lint الجديدة بالتفكيك لا برفع الأساس",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-11",
+      "date": "2026-12-29",
+      "path": "src/domain/manage/operations/deliver.ts",
+      "from": {
+        "nbLoc": 422,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 459,
+        "band": "WATCH"
+      },
+      "reason": "إغلاق الأمر: تفكيك planDeliver (99 سطراً بعد س1/س3) إلى deliverInputsOf وdeliverIntentOf وdeliverWritesAndGuardHooks وdeliverCompanionOf وdeliverResultDataOf — بلا أي تغيير سلوكي واختباراته خضراء — لخفض تحذير lint الجديد؛ ثم تنسيق prettier للشجرة كلها",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "الإغلاق — خفض تحذيرات lint الجديدة بالتفكيك لا برفع الأساس",
+        "ocRef": "DOC-061"
+      }
+    },
+    {
+      "id": "CUSTOMER-DEBT-NAME-2026-12-29-12",
+      "date": "2026-12-29",
+      "path": "src/domain/manage/operations/cancelOperation.ts",
+      "from": {
+        "nbLoc": 0,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 411,
+        "band": "WATCH"
+      },
+      "reason": "س5: «تراجع» السريع (undo بشروطه الأربعة) مع س1 (الاسم الرديف والحارس) ثم تفكيك الإغلاق (undoFormalGate وcollectIsLatestOnLine وdebtWasOpenNamelessBefore واستخراج فحص الدفعات) — منطق واحد بلا تغيير سلوكي واختباراته خضراء؛ دخل شريط WATCH فأُرسِن موثقاً",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (customer-debt-name — DOC-061)",
+        "trigger": "س5 — «تراجع» سريع عن تحصيل دين قديم بلا اسم",
+        "ocRef": "DOC-061"
+      }
     }
   ]
 }

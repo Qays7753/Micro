@@ -1,7 +1,7 @@
 {
   "id": "WS-258",
   "title": "أمر المالك 28/12/2026 — الدفعة أ من منطق مانج (نق11 ونق12 ونق1 ونق2 وترحيلات 0055-0057) على fix/manage-batch-a",
-  "status": "IN_REVIEW",
+  "status": "REVIEW_REQUIRED",
   "items": [
     "DOC-060"
   ],
@@ -29,10 +29,10 @@
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
   "agent": "ZAI — manage batch A agent (sole implementer under the owner's explicit order 28/12/2026)",
-  "pr": null,
+  "pr": 487,
   "started_at": "2026-12-29",
   "updated_at": "2026-12-29",
-  "next_action": "مراجعة المالك للـPR الواحد ثم تطبيق الترحيلات بيده ثم الدمج.",
+  "next_action": "تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها.",
   "notes": [
     "Claim يبدأ من df03da2b (رأس الفرع الحامل للأمر من main بعد دمج PR #485).",
     "الرقمان DOC-059 وWS-257 محجوزان لفرع آخر مفتوح (نص الأمر).",
@@ -57,6 +57,12 @@
       "changed_at": "2026-12-29",
       "actor": "zai-agent",
       "reason": "البنود الأربعة والترحيلات الثلاثة مكتملة والتقرير والفحوص خضراء على الفرع."
+    },
+    {
+      "status": "REVIEW_REQUIRED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "تصحيح بروتوكولي: PR #487 دُمج في main عند 9a24d0e9 — لا يبقى IN_REVIEW على فرع مدموج."
     }
   ],
   "migration_baseline": false

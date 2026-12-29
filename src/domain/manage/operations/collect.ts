@@ -29,7 +29,11 @@
  * partial collection on the `sale_remainder` line of an UNNAMED sale was
  * removed by the owner's decision — a partial collection now saves and the
  * remaining open debt shows as «بدون اسم»; both shortfall answers are
- * offered exactly as for a named sale.
+ * offered exactly as for a named sale. س1 (أمر المالك 29/12/2026): this
+ * STAYS true — collecting/shabbing/returning on an old nameless debt does
+ * not INCREASE it, so no name is required; the new shared guard
+ * (debtNameGuard) rejects only the operations that increase an open debt
+ * on a delivered nameless sale (deliver/price-correction/correct/cancel).
  *
  * PURE PLANNER (M1.6 boundary) whose decision needs LIVE state: the box,
  * the open lines and their outstanding sums are loaded inside the handler's

@@ -34,6 +34,7 @@ import {
   hideSaleFromTracker,
   updateSaleFields,
 } from "../application/manage/saleEdits.js";
+import { saveDeliveredSale } from "../application/manage/saveDeliveredSale.js";
 import { readOrdersCalendar } from "../application/manage/ordersCalendar.js";
 import { isValidLocalDate, localDateDayNumber } from "../../../../src/domain/shared/numeric.js";
 import {
@@ -129,9 +130,54 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
                     : { shortfall: (body.collection as Record<string, unknown>).shortfall }),
                 },
               }),
+          /* س1 (أمر المالك 29/12/2026): الاسم الاختياري مع التسليم — يُحفظ
+           * على البيع في المعاملة نفسها. */
+          ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
+          /* س3: السعر لبيع بلا سعر فقط (بقاعدة اليوم) — فترسله الشاشة في
+           * طلب واحد. */
+          ...(body.finalPriceFils === undefined ? {} : { finalPriceFils: body.finalPriceFils }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));
+    }),
+  );
+
+  // س3 (أمر المالك 29/12/2026 — customer-debt-name): الفعل الواحد
+  // «حفظ وتم التسليم» — إنشاء البيع والتسليم والقبض الفوري وتكلفة
+  // التوصيل في معاملة واحدة بمفتاح تكرار واحد: لا حفظ جزئي عند أي رفض
+  // (لا بيع ولا رقم طلب مستهلك ولا حركة)، والسجل يعرض العمليات منفصلة
+  // كما اليوم. «حفظ فقط» والعربون يبقيان على مساريهما.
+  router.post(
+    "api/manage-v2/sale-deliver",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
+      try {
+        const outcome = await saveDeliveredSale(sql, {
+          projectId,
+          createdByAccountId,
+          requestId: body.requestId,
+          today,
+          lines: body.lines,
+          plannedDeliveryOn: body.plannedDeliveryOn,
+          ...(body.finalPriceFils === undefined ? {} : { finalPriceFils: body.finalPriceFils }),
+          ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
+          ...(body.title === undefined ? {} : { title: body.title }),
+          ...(body.tracked === undefined ? {} : { tracked: body.tracked }),
+          ...(body.note === undefined ? {} : { note: body.note }),
+          ...(body.registeredOn === undefined ? {} : { registeredOn: body.registeredOn }),
+          deliver: {
+            ...(body.actualDeliveryOn === undefined ? {} : { actualDeliveryOn: body.actualDeliveryOn }),
+            ...(body.collection === undefined ? {} : { collection: body.collection as never }),
+          },
+          ...(body.deliveryCost === undefined ? {} : { deliveryCost: body.deliveryCost as never }),
+        });
+        if (outcome.outcome === "conflict") {
+          throw new HttpError(409, "conflict", { code: outcome.reason });
+        }
+        return jsonResponse(outcome);
+      } catch (error) {
+        toHttpError(error);
+      }
     }),
   );
 
@@ -217,6 +263,8 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
           today,
           saleId: body.saleId,
           newPriceFils: body.newPriceFils,
+          /* س1 (أمر المالك 29/12/2026): الاسم الاختياري مع تصحيح السعر. */
+          ...(body.customerName === undefined ? {} : { customerName: body.customerName }),
         }),
       );
       return jsonResponse(await runPlan(sql, plan));

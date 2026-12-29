@@ -2,7 +2,7 @@
   "id": "DOC-060",
   "title": "أمر المالك 28/12/2026 (manage-batch-a): منطق مانج قبل نقل الشاشات — نق11 ونق12 ونق1 ونق2 و3 ترحيلات على fix/manage-batch-a — PR واحد بلا دمج",
   "type": "FEATURE",
-  "status": "IN_REVIEW",
+  "status": "MERGED_UNVERIFIED",
   "priority": "P1",
   "stage": "manage-batch-a-20261228",
   "classification": "BUILD_AFTER_EVIDENCE",
@@ -52,7 +52,7 @@
   "related_items": [
     "DOC-058"
   ],
-  "merge_sha": "",
+  "merge_sha": "9a24d0e9",
   "verified_on_main_sha": "",
   "updated_at": "2026-12-29",
   "tests_required": [
@@ -86,8 +86,14 @@
       "changed_at": "2026-12-29",
       "actor": "zai-agent",
       "reason": "البنود الأربعة منفذة بترتيبها (نق11 ffbd2d34، نق12 1968c55d، نق1 7ba7b992، نق2 53874f58) كلٌ باختباره الفاشل قبل تغييره والناجح بعده، والترحيلات الثلاثة 0055-0057 مضمنة في db-migrate.expected.mjs وكل مثبّتي العدد محدّثون؛ التقرير docs/system/reports/manage-batch-a.md والفحوص خضراء."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "PR #487 دُمج في main عند 9a24d0e9 — بانتظار التحقق على main فقط."
     }
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة المالك للـPR الواحد إلى main ثم تطبيق الترحيلات 0055-0057 على الإنتاج بيده ثم الدمج — لا دمج آلي."
+  "next_action": "تحقق المالك من عمل الدفعة أ على main (PR #487 دُمج عند 9a24d0e9) ثم VERIFIED بدليلها."
 }
