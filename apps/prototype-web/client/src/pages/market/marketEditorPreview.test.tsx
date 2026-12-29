@@ -6,6 +6,12 @@
  * marketQuery.priceText) — لا «السعر عند التواصل». و«السعر عند التواصل»
  * يبقى لإعلان بلا سعر فعلاً (تواصل، أو شرائح بلا شرائح بعد)، والثابت
  * يمر كما هو.
+ *
+ * تصحيح ص12: السعر من وضع التسعير لا من بقايا input.price — تغيير
+ * طريقة التسعير لا يمسح السعر القديم، فمع tiered يؤخذ أدنى شريحة وحدها
+ * (لا «من 5» لسعر ثابت قديم)، ومع contact لا سعر، ومع fixed وfrom
+ * يؤخذ input.price، والشريحة الفارغة أو بغير رقم لا تُحسب صفراً —
+ * ولكل حالة اختبارها.
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -69,5 +75,78 @@ describe("ص12 — معاينة إعلان الشرائح", () => {
       "12.500",
     );
     expect(screen.queryByText("السعر عند التواصل")).toBeNull();
+  });
+
+  /* تصحيح ص12: اختبار لكل حالة — tiered يتجاهل السعر القديم، وcontact بلا
+   * سعر ولو بقي بالحالة، وfrom يأخذ input.price، والشريحة الفارغة أو بغير
+   * رقم لا تُحسب صفراً. */
+  it("tiered يتجاهل السعر الثابت القديم: كتب 5 ثم اختار الشرائح 12 و11 فيرى «من 11.000» لا «من 5»", () => {
+    /* المشهد نفسه من الأمر: سعر ثابت 5 لم يمسحه تغيير الوضع إلى «حسب الكمية». */
+    const card = renderCard({
+      title: "كراتين شحن",
+      priceMode: "tiered",
+      price: "5",
+      tiers: [
+        { fromQty: "10", unitPrice: "12" },
+        { fromQty: "50", unitPrice: "11" },
+      ],
+      unitId: "carton",
+    });
+    expect(card.price).toBe("11.000");
+    expect(card.showFrom).toBe(true);
+    const priceLine = document.querySelector(".market-card__price-line") as HTMLElement;
+    expect(priceLine.textContent).toContain("11.000");
+    expect(priceLine.textContent).not.toContain("5");
+  });
+
+  it("contact بلا سعر ولو بقي سعر قديم في حالة المحرر", () => {
+    const card = renderCard({ title: "خدمة", priceMode: "contact", price: "5" });
+    expect(card.price).toBeNull();
+    expect(screen.getByText("السعر عند التواصل")).toBeTruthy();
+  });
+
+  it("from يأخذ input.price كما هو", () => {
+    const card = renderCard({
+      title: "يبدأ من",
+      priceMode: "from",
+      price: "7.500",
+      unitId: "carton",
+    });
+    expect(card.price).toBe("7.500");
+    const priceLine = document.querySelector(".market-card__price-line") as HTMLElement;
+    expect(priceLine.textContent).toContain("7.500");
+  });
+
+  it("الشريحة الفارغة أو بغير رقم لا تُحسب صفراً — الأدنى من الشرائح الرقمية وحدها", () => {
+    const card = renderCard({
+      title: "شرائح ناقصة",
+      priceMode: "tiered",
+      price: null,
+      tiers: [
+        { fromQty: "5", unitPrice: "" },
+        { fromQty: "10", unitPrice: "abc" },
+        { fromQty: "50", unitPrice: "11" },
+      ],
+      unitId: "carton",
+    });
+    expect(card.price).toBe("11.000");
+    expect(card.price).not.toBe("0.000");
+    const priceLine = document.querySelector(".market-card__price-line") as HTMLElement;
+    expect(priceLine.textContent).toContain("11.000");
+    expect(priceLine.textContent).not.toContain("0.000");
+  });
+
+  it("شرائح كلها بلا سعر رقمي تبقى بلا سعر («السعر عند التواصل»)", () => {
+    const card = renderCard({
+      title: "شرائح فارغة",
+      priceMode: "tiered",
+      price: null,
+      tiers: [
+        { fromQty: "5", unitPrice: "" },
+        { fromQty: "10", unitPrice: "abc" },
+      ],
+    });
+    expect(card.price).toBeNull();
+    expect(screen.getByText("السعر عند التواصل")).toBeTruthy();
   });
 });

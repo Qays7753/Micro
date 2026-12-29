@@ -16,16 +16,16 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "3a24acdcd0eee1be1025f75a8bdce8892539830c",
+        "head": "db28d0d628d8754d8a440e603f07120307eae91b",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (أمر المالك 29/12/2026 — مشاكل السوق والإدارة DOC-062/WS-260 بعد دمج main 88a2687b: PR #486 pre-trial-hardening): بناء محلي طازج (identity=null) وبناء هوية 40-hex محاكٍ لبيئتي CI على شجعة دمج 3a24acdcd0ee — النمو المقصود من كود ص7..ص13 فوق أساس ما بعد الدمج: lazy 1334639→1337126 خاماً (+2487) و406297→408010 gzipNorm، وprecache 2445208→2447707 محلياً و2445298→2447797 في بيئتي الهوية (+90 كالمعتاد)؛ swRuntime 33703 والدخل الأولي والرفاق والشظايا (182) والجذور (112) كما هي؛ لا سقف ولا تسامح رُفع"
+        "method": "إرساء ثلاثي موثق (تصحيحات المالك بعد تقرير 30/12/2026 — ص12 تسعير معاينة الشرائح وص9 رسالتا البلاغ العاديتان على fix/live-trial-round2 فوق db28d0d6): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـdb28d0d6 على شجرة التصحيحات) — النمو المقصود من كود التصحيحين: lazy 1337126→1337262 خاماً (+136) و408010→408037 gzipNorm (+27) وprecache 2447707→2447843 محلياً و2447797→2447933 في بيئتي الهوية (+90 هوية كالمعتاد)؛ initial وswRuntime والعدادات كلها كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1337126,
-        "lazyGzipNormTotal": 408010,
-        "precacheBytesTotal": 2447707,
+        "lazyRawTotal": 1337262,
+        "lazyGzipNormTotal": 408037,
+        "precacheBytesTotal": 2447843,
         "swRuntimeRawTotal": 33703
       },
       "counts": {
@@ -44,16 +44,16 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "3a24acdcd0eee1be1025f75a8bdce8892539830c",
+        "head": "db28d0d628d8754d8a440e603f07120307eae91b",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (أمر المالك 29/12/2026 — مشاكل السوق والإدارة DOC-062/WS-260 بعد دمج main 88a2687b: PR #486 pre-trial-hardening): بناء محلي طازج (identity=null) وبناء هوية 40-hex محاكٍ لبيئتي CI على شجعة دمج 3a24acdcd0ee — النمو المقصود من كود ص7..ص13 فوق أساس ما بعد الدمج: lazy 1334639→1337126 خاماً (+2487) و406297→408010 gzipNorm، وprecache 2445208→2447707 محلياً و2445298→2447797 في بيئتي الهوية (+90 كالمعتاد)؛ swRuntime 33703 والدخل الأولي والرفاق والشظايا (182) والجذور (112) كما هي؛ لا سقف ولا تسامح رُفع"
+        "method": "إرساء ثلاثي موثق (تصحيحات المالك بعد تقرير 30/12/2026 — ص12 تسعير معاينة الشرائح وص9 رسالتا البلاغ العاديتان على fix/live-trial-round2 فوق db28d0d6): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـdb28d0d6 على شجرة التصحيحات) — النمو المقصود من كود التصحيحين: lazy 1337126→1337262 خاماً (+136) و408010→408037 gzipNorm (+27) وprecache 2447707→2447843 محلياً و2447797→2447933 في بيئتي الهوية (+90 هوية كالمعتاد)؛ initial وswRuntime والعدادات كلها كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1337126,
-        "lazyGzipNormTotal": 408010,
-        "precacheBytesTotal": 2447797,
+        "lazyRawTotal": 1337262,
+        "lazyGzipNormTotal": 408037,
+        "precacheBytesTotal": 2447933,
         "swRuntimeRawTotal": 33703
       },
       "counts": {
@@ -72,16 +72,16 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "3a24acdcd0eee1be1025f75a8bdce8892539830c",
+        "head": "db28d0d628d8754d8a440e603f07120307eae91b",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (أمر المالك 29/12/2026 — مشاكل السوق والإدارة DOC-062/WS-260 بعد دمج main 88a2687b: PR #486 pre-trial-hardening): بناء محلي طازج (identity=null) وبناء هوية 40-hex محاكٍ لبيئتي CI على شجعة دمج 3a24acdcd0ee — النمو المقصود من كود ص7..ص13 فوق أساس ما بعد الدمج: lazy 1334639→1337126 خاماً (+2487) و406297→408010 gzipNorm، وprecache 2445208→2447707 محلياً و2445298→2447797 في بيئتي الهوية (+90 كالمعتاد)؛ swRuntime 33703 والدخل الأولي والرفاق والشظايا (182) والجذور (112) كما هي؛ لا سقف ولا تسامح رُفع"
+        "method": "إرساء ثلاثي موثق (تصحيحات المالك بعد تقرير 30/12/2026 — ص12 تسعير معاينة الشرائح وص9 رسالتا البلاغ العاديتان على fix/live-trial-round2 فوق db28d0d6): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـdb28d0d6 على شجرة التصحيحات) — النمو المقصود من كود التصحيحين: lazy 1337126→1337262 خاماً (+136) و408010→408037 gzipNorm (+27) وprecache 2447707→2447843 محلياً و2447797→2447933 في بيئتي الهوية (+90 هوية كالمعتاد)؛ initial وswRuntime والعدادات كلها كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1337126,
-        "lazyGzipNormTotal": 408010,
-        "precacheBytesTotal": 2447797,
+        "lazyRawTotal": 1337262,
+        "lazyGzipNormTotal": 408037,
+        "precacheBytesTotal": 2447933,
         "swRuntimeRawTotal": 33703
       },
       "counts": {

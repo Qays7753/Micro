@@ -374,8 +374,11 @@ describe("الأوراق (M-12 إلى M-15 وmore)", () => {
   });
 
   /* ص9 (أمر 29/12/2026): النجاح يُعلن «وصل بلاغك.» والتكرار 409 يعرض
-   * «أبلغت عن هذا الإعلان.» لا رسالة «حاول مرة أخرى» المضللة. */
-  it("ص9: نجاح البلاغ يعرض «وصل بلاغك.» وتكرار 409 يعرض «أبلغت عن هذا الإعلان.»", async () => {
+   * «أبلغت عن هذا الإعلان.» لا رسالة «حاول مرة أخرى» المضللة.
+   * تصحيح ص9 (أمر المالك بعد تقرير 30/12): الاثنتان بصنف الرسالة العادية
+   * market-contact__status — لا market-report__error الأحمر؛ وفشل الإرسال
+   * وحده يبقى على صنف الخطأ الأحمر (role=alert). */
+  it("ص9: نجاح البلاغ يعرض «وصل بلاغك.» وتكرار 409 يعرض «أبلغت عن هذا الإعلان.» — برسالة عادية لا خطأ أحمر", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
       <ReportSheet
@@ -389,6 +392,10 @@ describe("الأوراق (M-12 إلى M-15 وmore)", () => {
     fireEvent.click(screen.getByTestId("market-report-submit"));
     await waitFor(() => expect(screen.getByTestId("market-report-submitted")).toBeTruthy());
     expect(screen.getByText("وصل بلاغك.")).toBeTruthy();
+    /* تصحيح ص9: الرسالة العادية لا صنف الخطأ الأحمر. */
+    const submittedLine = screen.getByTestId("market-report-submitted");
+    expect(submittedLine.className).toContain("market-contact__status");
+    expect(submittedLine.className).not.toContain("market-report__error");
     cleanup();
     const duplicate = new ApiError(409, {
       code: "conflict",
@@ -408,6 +415,10 @@ describe("الأوراق (M-12 إلى M-15 وmore)", () => {
     fireEvent.click(screen.getByTestId("market-report-submit"));
     await waitFor(() => expect(screen.getByTestId("market-report-duplicate")).toBeTruthy());
     expect(screen.getByText("أبلغت عن هذا الإعلان.")).toBeTruthy();
+    /* تصحيح ص9: رسالة التكرار أيضاً رسالة عادية — والخطأ الأحمر لم يظهر أصلاً. */
+    const duplicateLine = screen.getByTestId("market-report-duplicate");
+    expect(duplicateLine.className).toContain("market-contact__status");
+    expect(duplicateLine.className).not.toContain("market-report__error");
     expect(screen.queryByTestId("market-report-submit-error")).toBeNull();
   });
 

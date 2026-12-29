@@ -40,7 +40,11 @@ export function ReportSheet({ open, onDismiss, listingCaption, onSubmit }: Repor
    * يضيع صامتاً (try/finally بلا catch). */
   const [failed, setFailed] = useState(false);
   /* ص9 (أمر 29/12/2026): النجاح يُعلن داخل الورقة («وصل بلاغك.»)، وتكرار
-   * 409 يعرض «أبلغت عن هذا الإعلان.» لا «حاول مرة أخرى» — البقية كما هي. */
+   * 409 يعرض «أبلغت عن هذا الإعلان.» لا «حاول مرة أخرى» — البقية كما هي.
+   * تصحيح ص9 (أمر المالك بعد تقرير 30/12): الاثنتان رسالتان عاديتان
+   * (role=status) بصنف market-contact__status — لا صنف الخطأ الأحمر
+   * market-report__error؛ الأحمر للأخطاء وحدها (خطأ التفاصيل وفشل
+   * الإرسال role=alert). */
   const [submitted, setSubmitted] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
   const detailsRequired = reason === "other";
@@ -116,12 +120,12 @@ export function ReportSheet({ open, onDismiss, listingCaption, onSubmit }: Repor
         {error ? <span className="market-report__error">{t("mk.m14.details_error")}</span> : null}
       </label>
       {submitted ? (
-        <p className="market-report__error" role="status" data-testid="market-report-submitted">
+        <p className="market-contact__status" role="status" data-testid="market-report-submitted">
           {t("mk.m14.submitted")}
         </p>
       ) : null}
       {duplicate ? (
-        <p className="market-report__error" role="status" data-testid="market-report-duplicate">
+        <p className="market-contact__status" role="status" data-testid="market-report-duplicate">
           {t("mk.d.reported_line")}
         </p>
       ) : null}
