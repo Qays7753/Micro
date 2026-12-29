@@ -78,12 +78,17 @@ export async function viewsInWindow(
   return Number(row?.total ?? 0);
 }
 
-/** التفاصيل العامة — 410 لكل ما ليس منشوراً أو «يحتاج تأكيد التوفر». */
+/** التفاصيل العامة — 410 لكل ما ليس منشوراً أو «يحتاج تأكيد التوفر». ص9
+ * (أمر 29/12/2026): علم البلاغ للمشاهد نفسه فقط — هوية الجلسة إن وُجدت
+ * تُسأل عن بلاغها هي على هذا الإعلان حصراً (نفس هوية منع التكرار في
+ * submitListingReport)؛ الزائر بلا جلسة يأخذ false ولا يرى بلاغات غيره
+ * أحد. */
 export async function getListingDetail(
   db: Db,
   id: string,
   now: number,
   viewWindowDays: number,
+  viewerIdentityId: string | null = null,
 ): Promise<ListingDetailView> {
   const row = await loadListingRow(db, id);
   if (row.status !== "published" && row.status !== "needs_confirm") {
@@ -91,7 +96,14 @@ export async function getListingDetail(
   }
   const views = await viewsInWindow(db, id, now, viewWindowDays);
   const detail = await buildDetail(db, row, views);
-  return { ...detail, availableNow: computeAvailableNow(detail.contactHours, now) };
+  const viewerReported =
+    viewerIdentityId === null
+      ? false
+      : (await db
+          .prepare("SELECT 1 AS ok FROM mk_report WHERE reporter_identity_id = ? AND listing_id = ?")
+          .bind(viewerIdentityId, id)
+          .first()) !== null;
+  return { ...detail, availableNow: computeAvailableNow(detail.contactHours, now), viewerReported };
 }
 
 /** وحدة الإعلان بصيغتي المفرد والجمع لجملة الكمية (10.1) — «أخرى» نصها في الصيغ. */

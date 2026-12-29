@@ -1,7 +1,7 @@
 {
   "id": "WS-257",
   "title": "أمر المالك 28/12/2026 — تحسينات قبل التجربة (3 بنود + ترحيل 0054) على fix/pre-trial-hardening",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-059"
   ],
@@ -64,7 +64,21 @@
       "changed_at": "2026-12-29",
       "actor": "zai-agent",
       "reason": "البنود الثلاثة والترحيل 0054 منجزة والتقرير ملتزم والفحوص كلها خضراء — الـPR الواحد إلى main مفتوح من الفرع."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on PR #489 CI)",
+      "reason": "PR #486 دُمج في main بـ88a2687b (Merge pull request #486) وحالة المطالبة كانت IN_REVIEW توقف المدقق في خطوة PR metadata — تسوية موثقة بالانتقال القانوني."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "CI على main أخضر على SHA الدمج نفسه 88a2687b (runs للدفعات 88a2687b success) والشجرة مطابقة — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf",
+  "verified_on_main_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf"
 }

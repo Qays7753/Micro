@@ -40,6 +40,8 @@ import { Button } from "@/components/primitives";
 import { AdminAwaitingCountProvider, useAdminAwaitingCount } from "./AdminAwaitingCount";
 /* الخطوة 5 (أ.6): حقل البحث في الشريط العلوي — في كل شاشة إدارة. */
 import { AdminSearch } from "./AdminSearch";
+/* ص11 (أمر 29/12/2026): لافتة الانقطاع نفسها الموجودة في السوق. */
+import { PwaRuntimeNotice } from "@/pwa/PwaRuntimeNotice";
 
 /** هل هذا مسار لوحة الإدارة؟ (قرار الفرع في الموجّه — أ.3) */
 export function isAdminPath(pathname: string): boolean {
@@ -308,6 +310,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <main className="admin-frame-main" data-content-frame={contentFrame}>
+            {/* ص11 (أمر 29/12/2026): لافتة الانقطاع نفسها الموجودة في السوق
+             * تظهر في إطار الإدارة — بطاقة «أنت غير متصل الآن» بrole=status. */}
+            <PwaRuntimeNotice />
             {children}
           </main>
         </div>

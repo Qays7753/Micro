@@ -382,6 +382,58 @@ describe("سوق-10: فشل أفعال إعلاناتي والتحديث الس�
     expect(screen.getByTestId("market-ml-row-lst_c")).toBeTruthy();
   });
 
+  /* ص10 (أمر 29/12/2026): «أعد الإظهار» عند 409 حد الإعلانات يعرض رسالة
+   * الحد الصادقة من الخادم («بلغت حد الإعلانات المسموح لحسابك حالياً.»)
+   * لا الرسالة العامة — إعادة المحاولة لن تنفع والإعلان يبقى موقوفاً. */
+  it("«أعد الإظهار» عند 409 حد الإعلانات: رسالة الحد لا الرسالة العامة", async () => {
+    const view = {
+      vendor: {
+        displayName: "شركة النور للتغليف",
+        vendorType: "شركة",
+        verifiedStatus: "verified",
+        verifiedReason: null,
+      },
+      activeListings: 1,
+      activeListingsLimit: 1,
+      stats30: { published: 12, views: 345, contacts: 21 },
+      tabs: { published: 1, needsAction: 0, review: 0, drafts: 0, paused: 1 },
+      rows: [myRow("lst_p", "paused")],
+    };
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(input);
+      const method = (init?.method ?? "GET").toUpperCase();
+      if (path.startsWith("/api/market/v2/vendor/listings") && method === "GET") {
+        return jsonResponse(view);
+      }
+      if (path.startsWith("/api/market/v2/vendor/profile")) return jsonResponse(profilePayload());
+      if (path.endsWith("/restore") && method === "POST") {
+        return jsonResponse(
+          {
+            error: {
+              code: "listing_limit_reached",
+              message: "بلغت حد الإعلانات المسموح لحسابك حالياً.",
+              details: { limit: "active" },
+            },
+          },
+          409,
+        );
+      }
+      return jsonResponse({}, 404);
+    });
+    wouterState.path = "/market/vendor?tab=paused";
+    render(<MarketMyListings />);
+    const button = await screen.findByTestId("market-order-action-lst_p", {}, { timeout: 3000 });
+    expect(button.textContent).toContain("أعد الإظهار");
+    fireEvent.click(button);
+    const notice = await screen.findByTestId("market-ml-action-error", {}, { timeout: 3000 });
+    expect(notice.getAttribute("role")).toBe("alert");
+    expect(notice.textContent).toContain("بلغت حد الإعلانات المسموح لحسابك حالياً.");
+    expect(notice.textContent).not.toContain("حاول مرة أخرى");
+    /* الإعلان يبقى موقوفاً — ولا انتقال من الشاشة */
+    expect(wouterState.path).toBe("/market/vendor?tab=paused");
+    expect(screen.getByTestId("market-ml-row-lst_p")).toBeTruthy();
+  });
+
   it("التحديث السريع برد 500: إعلان داخل الورقة ولا تُغلق", async () => {
     const owner = {
       listing: {

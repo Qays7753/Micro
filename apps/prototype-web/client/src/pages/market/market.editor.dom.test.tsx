@@ -1036,4 +1036,67 @@ describe("تعبئة السوق من بيانات الحساب (تكملة M-12 
     expect(screen.getByTestId("market-editor-city").textContent).toContain("الزرقاء");
     expect(screen.getByTestId("market-editor-city").textContent).not.toContain("خلدا");
   });
+
+  /* ص7 (أمر 29/12/2026): 409 ملف المورد الناقص يعرض سببه وزر فتح الورقة
+   * — كانت تُطوى في «تعذّر رفع» العامة. وبقية الأخطاء تبقى العامة. */
+  it("ص7: رفع صورة بـ409 ملف المورد الناقص يعرض «أكمل ملف المورد أولاً» وزر يفتح ورقة الملف، وبقية الأخطاء تبقى العامة", async () => {
+    const base = editorRoutes();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/media?purpose=market_listing_media" && (init?.method ?? "GET") === "POST") {
+        return jsonResponse({ error: { code: "vendor_profile_required" } }, 409);
+      }
+      return base(input, init);
+    });
+    await renderEditor();
+    await pickOnePhoto();
+    expect(screen.getByTestId("market-photo-error").textContent).toContain("أكمل ملف المورد أولاً");
+    fireEvent.click(screen.getByTestId("market-photo-open-vendor-profile"));
+    expect(screen.getByTestId("market-vendor-profile-sheet")).toBeTruthy();
+    /* الورقة تفتح، وإغلاقها يبقي البلاطة كما هي. */
+    fireEvent.keyDown(screen.getByTestId("market-vendor-profile-sheet"), { key: "Escape" });
+  });
+
+  /* ص8 (أمر 29/12/2026): حارس beforeunload المشترك (نمط ت4 في مانج) —
+   * تحديث الصفحة في محرر مملوء ينبّه، ولم يُلمس أو حُفظ فلا ينبّه. */
+  function beforeUnloadPrevented(): boolean {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it("ص8: محرر مملوء بغير المحفوظ ينبّه قبل تحديث الصفحة، والنظيف وبعد الحفظ لا ينبّهان", async () => {
+    fetchMock.mockImplementation(editorRoutes());
+    await renderEditor();
+    /* النظيف: لا تنبيه (القيم المعبأة تلقائياً ليست إدخالاً — عقد ت4). */
+    expect(beforeUnloadPrevented()).toBe(false);
+    /* كتابة العنوان: إدخال لم يُحفظ → تنبيه. */
+    fireEvent.change(screen.getByTestId("market-editor-title"), {
+      target: { value: "طاولة خشب جوز مصنوعة يدوياً" },
+    });
+    expect(beforeUnloadPrevented()).toBe(true);
+    /* الحفظ كمسودة ينجح (المسودة تقبل النقص) → الحارس يزول. */
+    fireEvent.click(screen.getByTestId("market-editor-save-draft"));
+    await waitFor(
+      () => {
+        expect(beforeUnloadPrevented()).toBe(false);
+      },
+      { timeout: 3000 },
+    );
+  });
+
+  it("ص7: فشل عام (500) في الرفع يبقى برسالته العامة «تعذّر رفع» بلا زر الورقة", async () => {
+    const base = editorRoutes();
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/media?purpose=market_listing_media" && (init?.method ?? "GET") === "POST") {
+        return jsonResponse({ error: { code: "internal_error" } }, 500);
+      }
+      return base(input, init);
+    });
+    await renderEditor();
+    await pickOnePhoto();
+    expect(screen.getByTestId("market-photo-error").textContent).toContain("تعذّر رفع cover.jpg.");
+    expect(screen.queryByTestId("market-photo-open-vendor-profile")).toBeNull();
+  });
 });

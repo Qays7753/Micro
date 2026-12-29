@@ -188,8 +188,17 @@ export default function MarketMyListings() {
         setBusyRow(null);
       }, 700);
       await load(tab ?? "published", committedQuery);
-    } catch {
-      setActionError(t("mk.ml.action_failed"));
+    } catch (cause) {
+      /* ص10 (أمر 29/12/2026): 409 حد الإعلانات يعرض رسالة الحد الصادقة
+       * («بلغت حد الإعلانات المسموح لحسابك حالياً.») — إعادة المحاولة لن
+       * تنفع حتى يوقف أو يحذف إعلاناً فعالاً؛ باقي الأخطاء كما اليوم
+       * برسالته العامة (سوق-10). أفعال الصف ترمي MyListingsApiError لا
+       * ApiError العامة (سوق-1). */
+      setActionError(
+        cause instanceof MyListingsApiError && cause.code === "listing_limit_reached"
+          ? t("mk.ml.listing_limit")
+          : t("mk.ml.action_failed"),
+      );
     } finally {
       setBusyRow(null);
     }

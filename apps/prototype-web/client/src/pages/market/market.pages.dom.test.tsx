@@ -752,9 +752,30 @@ describe("الخطوة 4 — المسارات الأربعة (M-12/M-13/M-14/M-1
     await waitFor(() => {
       expect(reportCalls()).toHaveLength(1);
     });
+    /* ص9 (أمر 29/12/2026): النجاح يُعلن داخل الورقة «وصل بلاغك.» ولا تُغلق
+     * صامتة (كانت المشكلة 9: إغلاق بلا أي رسالة) — ثم يغلقها المستخدم. */
+    expect(await screen.findByTestId("market-report-submitted")).toBeTruthy();
+    expect(screen.getByText("وصل بلاغك.")).toBeTruthy();
+    fireEvent.click(
+      document.querySelector('[data-testid="market-report-sheet"] .market-sheet__close') as HTMLElement,
+    );
     fireEvent.click(screen.getByTestId("market-detail-more"));
     expect(await screen.findByTestId("market-more-reported")).toBeTruthy();
     expect(screen.getByText("أبلغت عن هذا الإعلان.")).toBeTruthy();
+  });
+
+  it("ص9: تفاصيل الخادم بعلم viewerReported=true تُظهر «أبلغت عن هذا الإعلان.» في كل زيارة من الزائر نفسه", async () => {
+    sessionState.session.authenticated = true;
+    detailRoutes({ detail: { ...listingDetail(), viewerReported: true } });
+    renderListing();
+    await waitFor(() => {
+      expect(screen.getByTestId("market-detail-more")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByTestId("market-detail-more"));
+    /* من قراءة الخادم لا من ذاكرة مشتركة — كل زيارة تعرضه. */
+    expect(await screen.findByTestId("market-more-reported")).toBeTruthy();
+    expect(screen.getByText("أبلغت عن هذا الإعلان.")).toBeTruthy();
+    expect(screen.queryByTestId("market-more-report")).toBeNull();
   });
 
   it("M-15: بعد المهلة من الإعدادات وعودة الظهور تظهر الورقة مرة لكل إعلان في اليوم والإجابة تُرسل", async () => {
