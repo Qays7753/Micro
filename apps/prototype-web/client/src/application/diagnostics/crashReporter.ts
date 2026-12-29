@@ -22,6 +22,9 @@
  *
  * ح3-تكملة أ (29/12/2026): appFrameLocation صارت تفهم أشكال أثر الخطأ
  * في Safari وFirefox كما تفهمها في Chrome.
+ * ح3-تكملة ب (29/12/2026): مستمع error صار بالتقاط (يرى فشل تحميل ملفات
+ * السكربت التي لا تطفو)، وأضيف vite:preloadError — والعطل الواحد بلاغ
+ * واحد فقط (بصمة واحدة للمسارين).
  */
 
 import { appIdentity, LOCAL_DEV_APP_IDENTITY } from "@/application/identity/buildIdentity";
@@ -150,28 +153,47 @@ export function reportClientCrash(code: CrashReportCode, error: unknown): void {
   }
 }
 
-/** تثبيت مستمعي الإقلاع: error وunhandledrejection (نص الأمر: عند الإقلاع). */
+/**
+ * معالج «error» المشترك — تثبيته بالتقاط (capture) في ح3-تكملة ب
+ * (29/12/2026): خطأ تحميل المورد (سكربت/ورقة أنماط) يُطلق على العنصر
+ * نفسه ولا يطفو، فلا يراه مستمع window إلا في مرحلة الالتقاط. الصور
+ * وغيرها ليست أعطال شاشات.
+ */
+const handleWindowError = (event: Event): void => {
+  const target = (event as { target?: unknown }).target;
+  /* خطأ تحميل مورد (سكربت/ورقة أنماط): رمز فشل تحميل الشظية. */
+  if (
+    target !== null &&
+    typeof target === "object" &&
+    target !== globalThis &&
+    typeof (target as Element).nodeName === "string"
+  ) {
+    const nodeName = (target as Element).nodeName;
+    if (nodeName === "SCRIPT" || nodeName === "LINK") {
+      reportClientCrash("chunk_load_failed", null);
+    }
+    return; /* صور وغيرها ليست أعطال شاشات. */
+  }
+  reportClientCrash("uncaught_error", (event as ErrorEvent).error ?? null);
+};
+
+/**
+ * تثبيت مستمعي الإقلاع: error (بالتقاط — ليرى فشل تحميل ملفات السكربت
+ * التي لا تطفو إلى window) وunhandledrejection (نص الأمر: عند الإقلاع)
+ * وvite:preloadError (ح3-تكملة ب 29/12/2026: Vite يطلقه على window عند
+ * فشل التحميل المسبق للشظايا — Event قابل للإلغاء حمولته في payload).
+ * العطل الواحد بلاغ واحد فقط: فشل الشظية نفسه قد يظهر في المسارين معاً،
+ * وبصمة chunk_load_failed واحدة (موضع فارغ) توحّدهما؛ لا يُلغى السلوك
+ * الافتراضي للحدث — المرسِل لا يغيّر سلوك التطبيق.
+ */
 export function installCrashReportListeners(): void {
   try {
-    globalThis.addEventListener?.("error", (event: Event) => {
-      const target = (event as { target?: unknown }).target;
-      /* خطأ تحميل مورد (سكربت/ورقة أنماط): رمز فشل تحميل الشظية. */
-      if (
-        target !== null &&
-        typeof target === "object" &&
-        target !== globalThis &&
-        typeof (target as Element).nodeName === "string"
-      ) {
-        const nodeName = (target as Element).nodeName;
-        if (nodeName === "SCRIPT" || nodeName === "LINK") {
-          reportClientCrash("chunk_load_failed", null);
-        }
-        return; /* صور وغيرها ليست أعطال شاشات. */
-      }
-      reportClientCrash("uncaught_error", (event as ErrorEvent).error ?? null);
-    });
+    globalThis.addEventListener?.("error", handleWindowError, { capture: true });
     globalThis.addEventListener?.("unhandledrejection", (event: Event) => {
       reportClientCrash("unhandled_rejection", (event as { reason?: unknown }).reason ?? null);
+    });
+    globalThis.addEventListener?.("vite:preloadError", () => {
+      reportClientCrash("chunk_load_failed", null);
     });
   } catch {
     /* التثبيت نفسه لا يتعطل أبداً. */

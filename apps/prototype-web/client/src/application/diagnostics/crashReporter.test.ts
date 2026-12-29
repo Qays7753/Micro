@@ -24,6 +24,31 @@ async function freshModule(): Promise<CrashReporterModule> {
   return (await import("./crashReporter")) as CrashReporterModule;
 }
 
+/** رصد تسجيلات مستمعي الإقلاع ثم إزالتها بعد الاختبار — jsdom تشارك window
+ * بين الاختبارات فتتراكم مستمعات الوحدات المتكررة وتكرر البلاغات. */
+function trackedListenerInstall(): () => void {
+  const registrations: Array<{ type: string; listener: EventListener; capture: boolean }> = [];
+  const original = window.addEventListener.bind(window);
+  const spy = vi.spyOn(window, "addEventListener");
+  spy.mockImplementation(
+    (
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+      options?: boolean | AddEventListenerOptions,
+    ) => {
+      const capture = options === true || (typeof options === "object" && options?.capture === true);
+      if (typeof listener === "function") registrations.push({ type, listener, capture });
+      return original(type, listener, options);
+    },
+  );
+  return () => {
+    for (const { type, listener, capture } of registrations)
+      window.removeEventListener(type, listener, capture);
+    registrations.length = 0;
+    spy.mockRestore();
+  };
+}
+
 let fetchCalls: { url: string; init: RequestInit }[] = [];
 
 beforeEach(() => {
@@ -188,6 +213,61 @@ describe("ح3: وحدة إرسال أعطال الشاشات (crashReporter)", (
       call => (JSON.parse(String(call.init.body)) as Record<string, string>).errorType,
     );
     expect(types).toEqual(["TypeError", "other", "RangeError"]);
+  });
+
+  it("ح3-تكملة ب (29/12/2026): مستمع error بالتقاط يرى فشل تحميل السكربت من العنصر نفسه، وفشل الصورة ليس عطلاً", async () => {
+    const cleanup = trackedListenerInstall();
+    try {
+      const { installCrashReportListeners } = await freshModule();
+      installCrashReportListeners();
+      /* خطأ تحميل المورد يُطلق على العنصر المتصل بالمستند ولا يطفو: لا
+       * يصل window إلا عبر مستمع بالتقاط (capture) — وهو ما كان يفقد فشل
+       * تحميل ملفات السكربت كلياً. */
+      const script = document.createElement("script");
+      script.src = "/assets/chunk-missing.js";
+      document.head.appendChild(script);
+      script.dispatchEvent(new Event("error"));
+      script.remove();
+      const img = document.createElement("img");
+      img.src = "/broken.png";
+      document.body.appendChild(img);
+      img.dispatchEvent(new Event("error"));
+      img.remove();
+      await Promise.resolve();
+      expect(fetchCalls.length).toBe(1);
+      const body = JSON.parse(String(fetchCalls[0]!.init.body)) as Record<string, string>;
+      expect(body.code).toBe("chunk_load_failed");
+      expect(body.location).toBe("");
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("ح3-تكملة ب (29/12/2026): vite:preloadError — فشل التحميل الواحد بلاغ واحد فقط", async () => {
+    const cleanup = trackedListenerInstall();
+    try {
+      const { installCrashReportListeners } = await freshModule();
+      installCrashReportListeners();
+      /* فشل تحميل واحد يظهر في مسارين: خطأ المورد (على العنصر، بلا طفو)، ثم
+       * حدث Vite «vite:preloadError» على window (Event قابل للإلغاء حمولته
+       * في payload) — بصمة chunk_load_failed واحدة = بلاغ واحد فقط. */
+      const script = document.createElement("script");
+      script.src = "/assets/chunk-missing.js";
+      document.head.appendChild(script);
+      script.dispatchEvent(new Event("error"));
+      script.remove();
+      const viteEvent = new Event("vite:preloadError", { cancelable: true });
+      Object.defineProperty(viteEvent, "payload", {
+        value: new TypeError("Failed to fetch dynamically imported module: /assets/chunk-missing.js"),
+      });
+      window.dispatchEvent(viteEvent);
+      await Promise.resolve();
+      expect(fetchCalls.length).toBe(1);
+      const body = JSON.parse(String(fetchCalls[0]!.init.body)) as Record<string, string>;
+      expect(body.code).toBe("chunk_load_failed");
+    } finally {
+      cleanup();
+    }
   });
 
   it("الشاشة قالب المسار بلا معرفات ولا استعلام — من routeTemplateFor", async () => {
