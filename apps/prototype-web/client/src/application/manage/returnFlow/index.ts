@@ -8,8 +8,6 @@ export {
   clearReviewAnswers,
   pruneReturnFlowAnswers,
   readReturnFlowAnswers,
-  returnBalancesAnswersKey,
-  returnOrdersAnswersKey,
   reviewAnswersKey,
   saveReturnFlowAnswers,
 } from "./returnFlowAnswers.js";

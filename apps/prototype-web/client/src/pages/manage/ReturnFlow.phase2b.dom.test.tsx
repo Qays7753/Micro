@@ -2,24 +2,23 @@
 
 /*
  * #41 (المرحلة 2-ب — أمر المالك 26/12/2026): العودة بعد الانقطاع كانت
- * تحبس المستخدم — المطابقة تُفتح بfrom=/manage/return/balances فترجعه
- * «لاحقاً»/«حسناً» إلى صفحة الديون الفارغة التي تحوّله للمطابقة من جديد
- * (لفّة بلا نهاية والشريط السفلي مخفي)، ومع ديون باقية ترجعه إليها بعد
- * ما خلص. الإصلاح: from=%2F بالموضعين (ux-final P-50: من العودة ← P-10).
+ * تحبس المستخدم في لفّة بلا نهاية. أعيد توصيفه لأمر «راجع فلوسك»
+ * 29/12/2026 (ر5): شاشة المراجعة الواحدة تفتح العدّ بfrom=المراجعة
+ * وdone=%2F — «لاحقاً» يرجع للمراجعة (صفحة مستقرة بلا تحويل تلقائي،
+ * فلا لفّة)، وإنهاء العدّ ينتهي ب«حسناً» إلى «مشروعي الآن» (done=/).
  *
- * القبول الحرفي بموجّه حقيقي (memoryLocation): العودة بدون ديون ←
- * «لاحقاً» ← مشروعي الآن؛ ونفسه بعد «حسناً»؛ ومع ديون باقية.
+ * القبول بموجّه ذاكرة حقيقي: المراجعة + المطابقة كما في MicroRouter.
  */
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Route, Router, Switch } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import ReturnBalancesPage from "@/pages/manage/ReturnBalancesPage";
+import MoneyReviewPage from "@/pages/manage/MoneyReviewPage";
 import ReconcilePage from "@/pages/manage/ReconcilePage";
 import { MANAGE_STRINGS_AR } from "@/application/manage/strings";
 import * as api from "@/application/manage/api";
-import type { ManageFiguresResponse } from "@/application/manage/api";
+import type { ManageFiguresResponse, ReviewMoneyResponse } from "@/application/manage/api";
 
 vi.mock("@/app/useNetworkSession", () => {
   const sessionState = {
@@ -33,10 +32,13 @@ vi.mock("@/app/useNetworkSession", () => {
   return { useNetworkSession: () => sessionState };
 });
 
+vi.mock("@/application/time", () => ({ todayInAmman: () => "2026-12-30" }));
+
 vi.mock("@/application/manage/api", async importOriginal => {
   const actual = await importOriginal<typeof import("@/application/manage/api")>();
   return {
     ...actual,
+    fetchReviewMoney: vi.fn(),
     fetchManageProject: vi.fn(),
     fetchManageFigures: vi.fn(),
     fetchReconcileDiff: vi.fn(),
@@ -44,6 +46,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
   };
 });
 
+const reviewApi = vi.mocked(api.fetchReviewMoney);
 const projectApi = vi.mocked(api.fetchManageProject);
 const figuresApi = vi.mocked(api.fetchManageFigures);
 const diffApi = vi.mocked(api.fetchReconcileDiff);
@@ -54,7 +57,7 @@ function figure(fils: number): { fils: number; text: string; textDashboard: stri
   return { fils, text, textDashboard: fils % 1000 === 0 ? `${Math.trunc(fils / 1000)} د` : text };
 }
 
-function figuresWithLines(lines: ManageFiguresResponse["balanceLines"]): ManageFiguresResponse {
+function figuresWithTwoBoxes(): ManageFiguresResponse {
   return {
     period: { kind: "month", from: "2026-12-01", to: "2026-12-31", label: "12/2026", labelText: "12/2026" },
     boxes: [
@@ -113,7 +116,7 @@ function figuresWithLines(lines: ManageFiguresResponse["balanceLines"]): ManageF
       totalText: "0.000 د",
     },
     overdueReceivables: [],
-    balanceLines: lines,
+    balanceLines: [],
     salesList: [],
     openSales: [],
     topSellers: [],
@@ -121,7 +124,6 @@ function figuresWithLines(lines: ManageFiguresResponse["balanceLines"]): ManageF
     bars: [],
     flags: { newUser: false, incompletePeriod: false, unknownBalance: false },
     lastBoxKind: null,
-    /* أرقام اللوحة الجديدة (ق5/ر3-ر8 — 27/12/2026): محاكاة صفرية. */
     todaySalesFils: 0,
     yesterdaySalesFils: 0,
     salesLast7Days: [],
@@ -142,15 +144,28 @@ function figuresWithLines(lines: ManageFiguresResponse["balanceLines"]): ManageF
   } as ManageFiguresResponse;
 }
 
-const emptyLines = figuresWithLines([]);
+/** مراجعة بلا شيء مفتوح غير العدّ (مفتوحة بعد انقطاع أو تذكير أسبوعي). */
+function reviewWith(overrides: Partial<ReviewMoneyResponse> = {}): ReviewMoneyResponse {
+  return {
+    today: "2026-12-30",
+    projectId: "p1",
+    lastReviewOn: null,
+    openAbsence: null,
+    overdueOrders: { shown: false, count: 0, orders: [] },
+    overduePayments: { shown: false, count: 0, cards: [] },
+    openDebts: { shown: false, count: 0, debts: [] },
+    countCash: { shown: true, boxes: [{ kind: "cash" }], lastBoxKind: "cash" },
+    ...overrides,
+  };
+}
 
-/** موجّه حقيقي بذاكرة يجمع صفحة الديون والمطابقة كما في MicroRouter. */
-function renderReturnFlow(path: string) {
+/** موجّه ذاكرة حقيقي يجمع المراجعة والمطابقة كما في MicroRouter. */
+function renderReviewFlow(path: string) {
   const memory = memoryLocation({ path, record: true });
   render(
     <Router hook={memory.hook}>
       <Switch>
-        <Route path="/manage/return/balances" component={ReturnBalancesPage} />
+        <Route path="/manage/review" component={MoneyReviewPage} />
         <Route path="/manage/reconcile" component={ReconcilePage} />
         <Route path="/">/</Route>
       </Switch>
@@ -161,18 +176,15 @@ function renderReturnFlow(path: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  projectApi.mockResolvedValue({
-    projectId: "p1",
-    name: "مشروع",
-    openAbsence: { startedOn: "2026-12-01", endedOn: "2026-12-27", daysSinceLastRecord: 20 },
-  });
-  figuresApi.mockResolvedValue(emptyLines);
+  reviewApi.mockResolvedValue(reviewWith());
+  projectApi.mockResolvedValue({ projectId: "p1", name: "مشروع", openAbsence: null });
+  figuresApi.mockResolvedValue(figuresWithTwoBoxes());
   finishApi.mockResolvedValue({
     outcome: "applied",
     result: {
       operationId: "op-recon",
       kind: "OP-RECONCILE",
-      effectiveOn: "2026-12-27",
+      effectiveOn: "2026-12-30",
       amountFils: 0,
       entryIds: [],
     },
@@ -180,21 +192,29 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("#41 (المرحلة 2-ب) — الخروج من مطابقة العودة إلى مشروعي الآن", () => {
-  it("العودة بدون ديون: الفارغة تحوّل للمطابقة (replace) و«لاحقاً» ← مشروعي الآن لا لفّة", async () => {
-    const memory = renderReturnFlow("/manage/return/balances");
-    /* الفارغة تحوّل تلقائياً للمطابقة بسياق العودة وfrom=%2F (كان
-     * from=/manage/return/balances فتعود إليها فتُحوّل من جديد). */
+describe("#41 (المرحلة 2-ب) — العدّ من المراجعة لا يلفّ: لاحقًا يرجع للمراجعة، و«حسناً» يخرج للرئيسية", () => {
+  it("«إنهاء العدّ» يفتح المطابقة بfrom=المراجعة وdone=%2F؛ «لاحقاً» يرجع للمراجعة صفحةً مستقرة بلا تحويل", async () => {
+    const memory = renderReviewFlow("/manage/review");
+    /* المراجعة معروضة ووحدها — لا شيء مفتوح: يظهر العدّ (ر4). */
     await waitFor(() =>
-      expect(memory.history.at(-1)).toBe("/manage/reconcile?context=return_after_absence&from=%2F"),
+      expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.count_money"] })).toBeTruthy(),
     );
-    /* صفحة المطابقة صارت معروضة (زر «التالي»). */
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.count_money"] }));
+    /* فتح العدّ: من=المراجعة (لا لفّة قبل الإنهاء) ووجهة الإنهاء الرئيسية. */
+    await waitFor(() =>
+      expect(memory.history.at(-1)).toBe("/manage/reconcile?from=%2Fmanage%2Freview&done=%2F"),
+    );
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.next"])).toBeTruthy());
+    /* «لاحقاً» يرجع للمراجعة نفسها — صفحة مستقرة بلا إعادة توجيه تلقائية
+     * (لاحظ السجل: عودة عادية لا حلقة)، والعدّ ما زال متاحًا فيها. */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["d.recon_later"]));
-    await waitFor(() => expect(memory.history.at(-1)).toBe("/"));
+    await waitFor(() => expect(memory.history.at(-1)).toBe("/manage/review"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.count_money"] })).toBeTruthy(),
+    );
   });
 
-  it("ونفسه بعد «حسناً»: إنهاء مطابق للكل ← النتيجة ← «حسناً» ← مشروعي الآن", async () => {
+  it("العدّ بعد انقطاع: بسياقه القائم؛ وإنهاء مطابق للكل ← النتيجة ← «حسناً» ← «مشروعي الآن»", async () => {
     diffApi.mockResolvedValue({
       boxes: [
         {
@@ -221,12 +241,25 @@ describe("#41 (المرحلة 2-ب) — الخروج من مطابقة العو�
       allZero: true,
       transferProposal: null,
     });
-    const memory = renderReturnFlow("/manage/return/balances");
+    reviewApi.mockResolvedValue(
+      reviewWith({
+        openAbsence: { startedOn: "2026-12-01", endedOn: "2026-12-27", daysSinceLastRecord: 20 },
+      }),
+    );
+    const memory = renderReviewFlow("/manage/review");
     await waitFor(() =>
-      expect(memory.history.at(-1)).toBe("/manage/reconcile?context=return_after_absence&from=%2F"),
+      expect(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.count_money"] })).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.count_money"] }));
+    /* انقطاع مفتوح ← المطابقة بسياقه (ر5). */
+    await waitFor(() =>
+      expect(memory.history.at(-1)).toBe(
+        "/manage/reconcile?context=return_after_absence&from=%2Fmanage%2Freview&done=%2F",
+      ),
     );
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.next"])).toBeTruthy());
-    /* كله مطابق ← إنهاء مباشر ← النتيجة ← «حسناً» ← مشروعي الآن. */
+    /* كله مطابق ← إنهاء مباشر ← النتيجة ← «حسناً» ← الرئيسية (done=/):
+     * هذا ما كان يلفّ — كان يرجع لصفحة الديون الفارغة فتعيده للمطابقة. */
     fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[0]!);
     fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
@@ -236,31 +269,39 @@ describe("#41 (المرحلة 2-ب) — الخروج من مطابقة العو�
     await waitFor(() => expect(memory.history.at(-1)).toBe("/"));
   });
 
-  it("مع ديون باقية: «التالي» من صفحة الديون يفتح المطابقة و«لاحقاً» ← مشروعي الآن", async () => {
-    figuresApi.mockResolvedValue(
-      figuresWithLines([
-        {
-          id: "l-1",
-          direction: "to_me",
-          kind: "prior_receivable",
-          counterpartyName: "أبو خالد",
-          originOn: "2026-12-01",
-          outstandingFils: 18_000,
-          overdue: false,
-          text: "18.000 د",
-          saleId: null,
+  it("مع شيء مفتوح باقٍ (طلب فات موعده): «لاحقاً» يرجع للمراجعة وبطاقتها باقية — لا لفّة ولا فقدان", async () => {
+    reviewApi.mockResolvedValue(
+      reviewWith({
+        overdueOrders: {
+          shown: true,
+          count: 1,
+          orders: [
+            {
+              saleId: "s1",
+              customerName: "أبو أحمد",
+              titleText: "مقلوبة",
+              firstLineDescription: "مقلوبة",
+              plannedDeliveryOn: "2026-12-18",
+              paidTextReport: "10.000 د",
+              ofTextReport: "36.000 د",
+              paidTextDashboard: "10 د",
+              ofTextDashboard: "36 د",
+            },
+          ],
         },
-      ]),
+      }),
     );
-    const memory = renderReturnFlow("/manage/return/balances?seen=1");
-    /* الديون ظاهرة (لا تحويل تلقائي) ثم «التالي» ← المطابقة بfrom=%2F. */
-    await waitFor(() => expect(screen.getByText("أبو خالد")).toBeTruthy());
-    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    const memory = renderReviewFlow("/manage/review");
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.count_money"] }));
     await waitFor(() =>
-      expect(memory.history.at(-1)).toBe("/manage/reconcile?context=return_after_absence&from=%2F"),
+      expect(memory.history.at(-1)).toBe("/manage/reconcile?from=%2Fmanage%2Freview&done=%2F"),
     );
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["a.next"])).toBeTruthy());
+    /* خروج ب«لاحقاً»: المراجعة نفسها والبطاقة المفتوحة ما زالت مكانها —
+     * المستخدم يكمل جوابها ثم ينهي العدّ متى شاء (لا يحبس في المطابقة). */
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["d.recon_later"]));
-    await waitFor(() => expect(memory.history.at(-1)).toBe("/"));
+    await waitFor(() => expect(memory.history.at(-1)).toBe("/manage/review"));
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
   });
 });

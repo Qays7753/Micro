@@ -17,8 +17,10 @@
  * لحالة المكوّن كما اليوم — لا تعطيل).
  */
 
-/** بادئات مفاتيح إجابات البطاقات (الأحداث: بادئة + حدث الانقطاع؛
- *  المراجعة: بادئة + المشروع + آخر مراجعة). */
+/** بادئات مفاتيح إجابات البطاقات. ر6 (أمر «راجع فلوسك» 29/12/2026): بادئتا
+ *  صفحات العودة القديمة لم تعد تولّد مفاتيح جديدة (صفحاتها صارت تحويلات)،
+ *  وبقيت البادئات نفسها في التنظيف فقط ليمسح ما خلّفته جلسات سابقة في
+ *  تخزين الجلسة قبل هذا الإصدار. */
 const ORDERS_KEY_PREFIX = "manage:return:orders:";
 const BALANCES_KEY_PREFIX = "manage:return:balances:";
 const REVIEW_KEY_PREFIX = "manage:review:";
@@ -28,16 +30,6 @@ const ANSWER_KEY_PREFIXES: readonly string[] = [ORDERS_KEY_PREFIX, BALANCES_KEY_
 
 function isAnswersKey(key: string): boolean {
   return ANSWER_KEY_PREFIXES.some(prefix => key.startsWith(prefix));
-}
-
-/** مفتاح إجابات طلبات العودة (P-12) لحدث انقطاع بعينه. */
-export function returnOrdersAnswersKey(absenceStartedOn: string): string {
-  return `${ORDERS_KEY_PREFIX}${absenceStartedOn}`;
-}
-
-/** مفتاح إجابات مستحقات العودة (P-13) لحدث انقطاع بعينه. */
-export function returnBalancesAnswersKey(absenceStartedOn: string): string {
-  return `${BALANCES_KEY_PREFIX}${absenceStartedOn}`;
 }
 
 /** مفتاح إجابات «ما زال قائماً» في مراجعة بعينها (ر4): المشروع وآخر

@@ -445,7 +445,9 @@ describe("ر4 — لا شيء مفتوح: يظهر العدّ وحده", () => {
     const countButton = screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.count_money"] });
     expect(countButton).toBeTruthy();
     fireEvent.click(countButton);
-    expect(navigate).toHaveBeenCalledWith(`/manage/reconcile?from=${encodeURIComponent("/manage/review")}`);
+    expect(navigate).toHaveBeenCalledWith(
+      `/manage/reconcile?from=${encodeURIComponent("/manage/review")}&done=${encodeURIComponent("/")}`,
+    );
   });
 
   it("الانقطاع المفتوح: جملة r.absence_intro والعدّ بسياق العودة", async () => {
@@ -460,7 +462,33 @@ describe("ر4 — لا شيء مفتوح: يظهر العدّ وحده", () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.count_money"] }));
     expect(navigate).toHaveBeenCalledWith(
-      `/manage/reconcile?context=return_after_absence&from=${encodeURIComponent("/manage/review")}`,
+      `/manage/reconcile?context=return_after_absence&from=${encodeURIComponent(
+        "/manage/review",
+      )}&done=${encodeURIComponent("/")}`,
     );
+  });
+});
+
+describe("ر4/ر6 — حالات منطقية منقولة من صفحات العودة القديمة", () => {
+  it("بطاقة الطلب: بلا شارة «متأخر» وبنص «المدفوع…» بصيغة التقرير وتاريخ التسليم المخطط", async () => {
+    reviewApi.mockResolvedValue(
+      reviewWith({ overdueOrders: { shown: true, count: 1, orders: [overdueOrder] } }),
+    );
+    render(<MoneyReviewPage />);
+    await screen.findByText("أبو أحمد");
+    /* P-12: بلا شارة الحالة المتأخرة (لا تحذير) — وتاريخ التسليم المخطط R-21. */
+    expect(screen.queryByText(MANAGE_STRINGS_AR["st.overdue"])).toBeNull();
+    expect(screen.getByText(`${MANAGE_STRINGS_AR["f.planned_date"]}: 18/12/2026`)).toBeTruthy();
+    /* F5: مؤشر «المدفوع…» بثلاث منازل خارج «مشروعي الآن». */
+    expect(screen.getByText("المدفوع 10.000 د من 36.000 د")).toBeTruthy();
+  });
+
+  it("بطاقة الدين: عمر الدين (R-19) ظاهر إلى جانب الوجهة والمبلغ", async () => {
+    reviewApi.mockResolvedValue(reviewWith({ openDebts: { shown: true, count: 1, debts: [openDebt] } }));
+    render(<MoneyReviewPage />);
+    expect(await screen.findByText(`أم خالد · ${MANAGE_STRINGS_AR["t.to_me"]}`)).toBeTruthy();
+    /* عمر خط الديون كما في P-13: النشأة 2026-11-13 واليوم 2026-12-30
+     * ← 47 يومًا ← «منذ 6 أسابيع» (نص الكتالوج جاهز بلا حساب مالي). */
+    expect(screen.getByText(MANAGE_STRINGS_AR["l.age_weeks"].replace("{n}", "6"))).toBeTruthy();
   });
 });
