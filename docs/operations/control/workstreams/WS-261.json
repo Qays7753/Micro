@@ -1,7 +1,7 @@
 {
   "id": "WS-261",
   "title": "أمر المالك 29/12/2026 — «راجع فلوسك» (ر1 إلى ر6 بلا ترحيل) على feat/money-review",
-  "status": "IN_PROGRESS",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-063"
   ],
@@ -38,10 +38,10 @@
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
   "agent": "ZAI — money-review agent (sole implementer under the owner's order 29/12/2026)",
-  "pr": null,
+  "pr": 492,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "تنفيذ البنود بالترتيب ر1←ر6 ثم خطوات الإغلاق ثم PR واحد إلى main.",
+  "next_action": "مراجعة الـPR #492 ودمجه ثم التحقق على main.",
   "notes": [
     "الفرع feat/money-review مبني على origin/main عند 1c4f8e0d (دمج PR #488) وفيه ملف الأمر نفسه.",
     "الرقمان DOC-062 وWS-260 محجوزان لفرع آخر (نص الأمر).",
@@ -60,6 +60,12 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "بدء تنفيذ البنود الستة بعد التحقق من بيئة Operations Control (validate.py وPRs المفتوحة وACTIVE-WORK)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "اكتمل أمر «راجع فلوسك» (ر1-ر6) على feat/money-review مع الإغلاق الكامل — PR #492 مفتوح إلى main."
     }
   ],
   "migration_baseline": false
