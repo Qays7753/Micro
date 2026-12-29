@@ -1,7 +1,7 @@
 {
   "id": "WS-260",
   "title": "أمر المالك 29/12/2026 — مشاكل السوق والإدارة من التجربة الحية (ص7..ص13) على fix/live-trial-round2",
-  "status": "CLAIMED",
+  "status": "IN_REVIEW",
   "items": [
     "DOC-062"
   ],
@@ -17,10 +17,6 @@
     "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx",
     "apps/prototype-web/client/src/pages/market/marketEditorPreview.tsx",
     "apps/prototype-web/client/src/components/market/ListingCard.tsx",
-    "apps/prototype-web/client/src/pages/admin/AdminSettingsPage.tsx",
-    "apps/prototype-web/client/src/pages/admin/adminMarketListingDecision.tsx",
-    "apps/prototype-web/client/src/pages/admin/adminMarketListingsTab.tsx",
-    "apps/prototype-web/client/src/pages/admin/AdminMarketPage.tsx",
     "apps/prototype-web/worker/api/marketDetailV2.ts",
     "docs/system/reports/live-trial-round2.md",
     "docs/operations/control/workstreams/WS-260.json"
