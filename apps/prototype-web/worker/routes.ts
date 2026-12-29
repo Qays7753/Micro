@@ -30,14 +30,20 @@ import { command } from "./commands.ts";
 import { errorResponse, HttpError, jsonResponse } from "./http.ts";
 import { isGlobalModuleEnabled } from "./db/db.ts";
 import {
+  markNotificationCenterRead,
   notificationCenterCounts,
   parseNotificationCenterCursor,
+  parseNotificationCenterReadBody,
   readNotificationCenter,
 } from "./domain/notificationCenter.ts";
+import { refuseAdminBusinessAction } from "./auth/admin.ts";
+import { enforceMarketWriteLimit } from "./ratelimit.ts";
+import { nowMs } from "./clock.ts";
 import {
   ApiRouter,
   JSON_BODY_MAX_BYTES,
   readBodyTextWithin,
+  readJsonBody,
   type RouteContext,
   type RouteHandler,
 } from "./router.ts";
@@ -281,6 +287,42 @@ export function buildRouter(): ApiRouter {
     const page = await readNotificationCenter(ctx.env.DB, auth.identityId, cursor);
     return jsonResponse(page);
   });
+  /* بند ش2 — «مقروء» في مصدره: items (1..100 زوج) أو upTo، الكتابة في
+   * الجدولين داخل معاملة واحدة والجواب العدّان الجديدان. حساب الإدارة:
+   * items على السوق يبقى رفض refuseAdminBusinessAction نفسه (قبل حد
+   * الكتابة — درس MK-36)، وupTo منه أو items على network وحدها تعلّم
+   * network كما يفعل اليوم بلا حد (نمط enforceDeliveryWriteLimit). */
+  router.post(
+    "api/notifications/center/read",
+    command("notifications-center-read", async ctx => {
+      const auth = await authenticate(ctx.env.DB, ctx.request);
+      if (!auth) return errorResponse("unauthorized", 401);
+      const shape = parseNotificationCenterReadBody(await readJsonBody(ctx.request));
+      if (auth.isAdmin) {
+        if (shape.kind === "items" && shape.items.some(item => item.source === "market")) {
+          await refuseAdminBusinessAction(
+            ctx.env.DB,
+            auth,
+            {
+              action: "notifications_center_read",
+              objectType: "mk_notification",
+              route: "/api/notifications/center/read",
+            },
+            nowMs(),
+          );
+        }
+        const counts = await markNotificationCenterRead(ctx.env.DB, auth.identityId, shape, nowMs(), {
+          networkOnly: true,
+        });
+        return jsonResponse(counts);
+      }
+      /* حد الكتابة القائم (MK-36 — أصلحه اختبار الخطوة 4): حد كتابات
+       * المستخدم المسجل نفسه الذي يطبّقه مسار تعليم السوق القديم. */
+      await enforceMarketWriteLimit(ctx.env.DB, auth.identityId, nowMs());
+      const counts = await markNotificationCenterRead(ctx.env.DB, auth.identityId, shape, nowMs());
+      return jsonResponse(counts);
+    }),
+  );
   router.get("api/admin/settings/:key", async ctx => {
     const auth = await authenticate(ctx.env.DB, ctx.request);
     if (!auth) return errorResponse("unauthorized", 401);

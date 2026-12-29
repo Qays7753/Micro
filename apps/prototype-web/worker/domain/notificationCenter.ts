@@ -22,7 +22,7 @@
  * مدخل نقي بلا HTTP — الاستدعاء في routes.ts والاختبارات.
  */
 
-import type { Db } from "../db/db.ts";
+import type { Db, DbPreparedStatement } from "../db/db.ts";
 import { HttpError } from "../http.ts";
 import {
   notificationTargetPath,
@@ -296,4 +296,125 @@ export async function notificationCenterCounts(
     unreadCount: Number(marketUnread?.n ?? 0) + Number(networkAgg?.unread ?? 0),
     needsActionCount: Number(marketNeeds ?? 0) + Number(networkAgg?.action ?? 0),
   };
+}
+
+/* ─── ش2 — «مقروء» في مصدره ─────────────────────────────────────────── */
+
+/** زوج التعليم {source, id} — من 1 إلى 100 زوجاً في النداء الواحد. */
+export interface NotificationCenterReadItem {
+  source: NotificationCenterSource;
+  id: number;
+}
+
+/** شكل الطلب الواحد حصراً: items أو upTo — الشكلان معاً أو ولا شكل 400. */
+export type NotificationCenterReadShape =
+  | { kind: "items"; items: NotificationCenterReadItem[] }
+  | { kind: "upTo"; upTo: number };
+
+/** تحقق جسم الطلب — نقي بلا HTTP: الشكلان معاً أو ولا شكل، أو items
+ * خارج 1..100، أو زوج فاسد المصدر/المعرّف، أو upTo ليس صحيحاً موجباً —
+ * كلها 400 صريحة. */
+export function parseNotificationCenterReadBody(raw: unknown): NotificationCenterReadShape {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new HttpError(400, "bad_request", { field: "body", code: "invalid" });
+  }
+  const body = raw as Record<string, unknown>;
+  const hasItems = body.items !== undefined;
+  const hasUpTo = body.upTo !== undefined;
+  if (hasItems === hasUpTo) {
+    throw new HttpError(400, "bad_request", { field: "items", code: "invalid" });
+  }
+  if (hasUpTo) {
+    const upTo = body.upTo;
+    if (typeof upTo !== "number" || !Number.isSafeInteger(upTo) || upTo <= 0) {
+      throw new HttpError(400, "bad_request", { field: "upTo", code: "invalid" });
+    }
+    return { kind: "upTo", upTo };
+  }
+  const itemsRaw = body.items;
+  if (!Array.isArray(itemsRaw) || itemsRaw.length < 1 || itemsRaw.length > 100) {
+    throw new HttpError(400, "bad_request", { field: "items", code: "invalid" });
+  }
+  const items: NotificationCenterReadItem[] = itemsRaw.map(item => {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) {
+      throw new HttpError(400, "bad_request", { field: "items", code: "invalid" });
+    }
+    const pair = item as Record<string, unknown>;
+    const source = pair.source;
+    const id = pair.id;
+    if (
+      (source !== "market" && source !== "network") ||
+      typeof id !== "number" ||
+      !Number.isSafeInteger(id) ||
+      id <= 0
+    ) {
+      throw new HttpError(400, "bad_request", { field: "items", code: "invalid" });
+    }
+    return { source, id };
+  });
+  return { kind: "items", items };
+}
+
+/**
+ * التعليم في مصدره (الأمر ش2): الكتابة في الجدولين داخل معاملة واحدة
+ * (db.batch — BEGIN…COMMIT واحدة على PostgreSQL)، لصفوف الطالب وحدها،
+ * وتكرار التعليم لا يغيّر read_at الأول (حارس read_at IS NULL)، والجواب
+ * العدّان الجديدان من دالة العدّ الموحدة نفسها. upTo يعلّم كل ما هو
+ * بعمره أو أقدم (created_at <= upTo) ولو لم تُحمَّل صفحاته — وما وصل
+ * بعده يبقى غير مقروء. networkOnly لحساب الإدارة: upTo منه يعلّم
+ * network وحدها (رفض السوق على المسار قبل هذه الدالة).
+ */
+export async function markNotificationCenterRead(
+  db: Db,
+  identityId: string,
+  shape: NotificationCenterReadShape,
+  now: number,
+  options: { networkOnly?: boolean } = {},
+): Promise<NotificationCenterCounts> {
+  const statements: DbPreparedStatement[] = [];
+  if (shape.kind === "items") {
+    const marketIds = shape.items.filter(item => item.source === "market").map(item => item.id);
+    const networkIds = shape.items.filter(item => item.source === "network").map(item => item.id);
+    if (!options.networkOnly && marketIds.length > 0) {
+      statements.push(
+        db
+          .prepare(
+            "UPDATE mk_notification SET read_at = ? WHERE identity_id = ? AND read_at IS NULL AND id = ANY(?::int[])",
+          )
+          .bind(now, identityId, marketIds.map(String)),
+      );
+    }
+    if (networkIds.length > 0) {
+      statements.push(
+        db
+          .prepare(
+            "UPDATE network_notification SET read_at = ? WHERE identity_id = ? AND read_at IS NULL AND id = ANY(?::int[])",
+          )
+          .bind(now, identityId, networkIds.map(String)),
+      );
+    }
+  } else {
+    if (!options.networkOnly) {
+      statements.push(
+        db
+          .prepare(
+            "UPDATE mk_notification SET read_at = ? WHERE identity_id = ? AND read_at IS NULL AND created_at <= ?",
+          )
+          .bind(now, identityId, shape.upTo),
+      );
+    }
+    statements.push(
+      db
+        .prepare(
+          "UPDATE network_notification SET read_at = ? WHERE identity_id = ? AND read_at IS NULL AND created_at <= ?",
+        )
+        .bind(now, identityId, shape.upTo),
+    );
+  }
+  if (statements.length > 0) {
+    /* المعاملة الواحدة: batch يشغّل العبارات داخل BEGIN…COMMIT واحدة —
+     * فشل أحد الجدولين يرجع الاثنين (adapter db/pg.ts). */
+    await db.batch(statements);
+  }
+  return notificationCenterCounts(db, identityId);
 }
