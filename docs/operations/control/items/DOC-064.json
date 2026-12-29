@@ -1,0 +1,79 @@
+{
+  "id": "DOC-064",
+  "title": "سباق اختيار الفلوس في «بيع جديد» (فحص main الفاشل مرة واحدة run 52604644705) — أثر الافتراضي يستبدل اختيار المستخدم — على fix/sale-money-choice-race",
+  "type": "DEFECT",
+  "priority": "P1",
+  "stage": "sale-money-choice-race-20261230",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
+  "status": "IN_REVIEW",
+  "summary": "فحص main فشل مرة واحدة (run 52604644705) في manage.debtName.screens.dom.test.tsx السطر 370: اختير «لا» في سؤال القبض ثم أُرسل البيع بقبض كامل 25 ديناراً. السبب: أثر (useEffect) في OpSalePage يكتب الافتراضي «المبلغ كاملاً» في الحالة moneyChoice عند ظهور السعر ما لم يكن moneyTouched؛ كبسة «لا» بين رسم السعر وتنفيذ الأثر لا تسجَّل (الراديو محدد أصلاً) أو تعمل بإغلاق قديم فيُستبدل اختيار المستخدم عند الإرسال. الإصلاح بمنهج المالك: لا يُكتب الافتراضي في الحالة عبر أثر؛ يُحفظ اختيار المستخدم وحده (userMoneyChoice: null حتى يختار) وتُحسب القيمة المعروضة أثناء الرسم: اختياره إن وُجد وإلا الافتراضي (اليوم مع سعر «كاملاً»؛ المستقبلي أو بلا سعر «لا»؛ التعديل والمطابقة كما كانا). النمط نفسه ثبت بجواب سيرفر متأخر في OpDeliverPage (كتابة السعر تجلب deliver-context فوراً بلا حارس ثم يكتب .then «كاملاً» فوق اختيار المستخدم) فأُصلح بالطريقة نفسها.",
+  "root_cause": "أثر كتابة الافتراضي في الحالة بعد حدث المستخدم: OpSalePage (أثر moneyChoice عند ظهور السعر) وOpDeliverPage (جواب deliver-context متأخر عند كتابة السعر يكتب moneyChoice=full) — كلاهما يطمس اختيار المستخدم المتأخر؛ أُصلحا بالاشتقاق أثناء الرسم بلا كتابة افتراضي في الحالة.",
+  "source": {
+    "report": "docs/system/reports/sale-money-choice-race.md",
+    "discovered_at_sha": "88a2687b",
+    "evidence": [
+      "apps/prototype-web/client/src/pages/manage/manage.debtName.screens.dom.test.tsx",
+      "docs/system/reports/sale-money-choice-race.md"
+    ]
+  },
+  "acceptance": [
+    "اختبار يثبت الترتيب نفسه بشكل ثابت: يفشل قبل الإصلاح وينجح بعده (OpSaleMoneyChoiceRace.dom.test.tsx) — بلا تخفيف الاختبار الفاشل ولا انتظار ولا إعادة محاولة",
+    "OpSalePage: لا أثر يكتب افتراضي moneyChoice؛ اختيار المستخدم وحده في الحالة والقيمة تُشتق أثناء الرسم بالقواعد نفسها (اليوم مع سعر كاملاً؛ مستقبلي/بلا سعر لا؛ التعديل والمطابقة كما كانا)",
+    "OpDeliverPage: جواب السياق المتأخر عند كتابة السعر يجدد الأرقام (setContext) فقط ولا يكتب «كاملاً» فوق اختيار المستخدم",
+    "فحص trackToggle وpriceText في الصفحة نفسها ونماذج المال الأخرى في pages/manage: ما ثبت باختبار أُصلح؛ والباقي موثق في التقرير",
+    "لا لمس /manage/return/* ولا NowPage ولا ReconcilePage (عمل وكيل آخر)",
+    "اختبارات الملفات المتأثرة محلياً + typecheck + tsc -p tsconfig.node.json داخل apps/prototype-web + lint + format:check + guards + operations-control:check",
+    "تقرير قصير في docs/system/reports/sale-money-choice-race.md",
+    "دمج آخر origin/main (merge لا rebase) ثم PR واحد إلى main ومتابعة CI حتى يخضرّ على آخر commit"
+  ],
+  "areas": [
+    "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpSaleMoneyChoiceRace.dom.test.tsx",
+    "docs/system/reports/sale-money-choice-race.md"
+  ],
+  "contracts": [
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "evidence": [],
+  "dependencies": [],
+  "related_items": [
+    "DOC-061"
+  ],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-30",
+  "tests_required": [
+    "لكل علة اختبار فاشل قبل التغيير ناجح بعده (قاعدة الأمر 2)",
+    "لا تشغيل المجموعة الكاملة محلياً — الفيصل CI"
+  ],
+  "layers": [
+    "client",
+    "documentation",
+    "operations-control"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026 (سباق اختيار الفلوس): حُجز البند والرقمان DOC-062/DOC-063 وWS-260/WS-261 محجوزة لفرع آخر بنص الأمر؛ الفرع fix/sale-money-choice-race من 88a2687b."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "بدء التنفيذ: اختبار السباق مثبت يفشل قبل الإصلاح، ثم الإصلاح بالاشتقاق أثناء الرسم في OpSalePage وOpDeliverPage."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "اكتمل الإصلاح والاختباران والفحوص والتقرير وإرساء الحجم على رأس الفرع e336cc59 (بعد دمج origin/main cb1330e4) — يُفتح PR واحد إلى main الآن."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "مراجعة الـPR ودمجه ثم التحقق على main."
+}

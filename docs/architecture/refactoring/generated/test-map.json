@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "d0d27fdb4183c13129b4be2136ed872829b353fa",
+  "head": "c6435c5b27d34f0788df6450cd70340e7f40bc11",
   "pages": {
     "total": 129,
     "map": {
@@ -501,6 +501,7 @@
       "pages/manage/OpDeliverPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpSaleMoneyChoiceRace.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx",
           "pages/manage/manage.debtName.screens.dom.test.tsx"
         ]
@@ -548,6 +549,7 @@
         "kind": "direct",
         "evidence": [
           "pages/manage/OpSaleForm.dom.test.tsx",
+          "pages/manage/OpSaleMoneyChoiceRace.dom.test.tsx",
           "pages/manage/manage.debtName.screens.dom.test.tsx"
         ]
       },
