@@ -356,7 +356,7 @@ describe("M5.9 — P-70 تم التسليم", () => {
     );
   });
 
-  it("تدقيق V2 (R-23) وق1: جزء أقل من المتبقي بلا اسم — الحقل اقتراح والرقم من الخادم وحده", async () => {
+  it("س4 (29/12/2026): جزء أقل من المتبقي بلا اسم — «أدخل الاسم» عند الحقل بلا إرسال ثم النجاح به في الطلب الواحد", async () => {
     paramsValue = { saleId: "sale-x" };
     detailsApi.mockResolvedValue(saleDetails({ customerName: null }));
     render(<OpDeliverPage />);
@@ -372,14 +372,26 @@ describe("M5.9 — P-70 تم التسليم", () => {
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
     await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
-    /* ق1 (27/12/2026): «يبقى مستحقاً» والاسم فارغ يُحفظ الآن — زال منع
-     * E-NAME-REQUIRED-FOR-DEBT؛ جواب «يبقى مستحقاً» لا يرسل shortfall
-     * (افتراضي الخادم keep_outstanding) والباقي دين «بدون اسم». */
+    /* عدّل بأمر المالك 29/12/2026 (س4 — كان يثبّت ق1 27/12/2026 أن
+     * «يبقى مستحقاً» والاسم فارغ يُحفظ والباقي دين «بدون اسم»): بقي مبلغ
+     * بلا اسم → «أدخل الاسم» عند الحقل بلا إرسال وكل المكتوب باقٍ. */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-name-error")).toBeTruthy());
+    expect(screen.getByTestId("manage-deliver-name-error").textContent).toBe(
+      MANAGE_STRINGS_AR["E-NAME-REQUIRED"],
+    );
+    expect(deliverApi).not.toHaveBeenCalled();
+    /* كتابة الاسم ثم التأكيد — الطلب الواحد يحمله (س3: لا طلب تعديل
+     * منفصلاً). */
+    fireEvent.change(screen.getByTestId("manage-deliver-customer"), { target: { value: "سامي" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
     await waitFor(() =>
       expect(deliverApi).toHaveBeenCalledWith(
         expect.objectContaining({
           saleId: "sale-x",
+          customerName: "سامي",
           collection: { amountFils: 30_000, box: "cash" },
         }),
       ),
@@ -414,10 +426,14 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
    * الطلب (R-17) قبل التسليم، و«الكامل» من رد التأكيد الحديث بالسعر
    * المكتوب لا من حالة الفتح الفارغة. */
   function noPriceSale() {
-    detailsApi.mockResolvedValue(saleDetails({ finalPriceFils: null, prepaymentFils: 0, paidFils: 0 }));
+    /* س4 (29/12/2026): الطلب بلا اسم — بقي مبلغ (بدون تحصيل أو جزء) →
+     * الاسم مطلوب عند الحقل؛ «كامل» لا يطلبه. */
+    detailsApi.mockResolvedValue(
+      saleDetails({ finalPriceFils: null, prepaymentFils: 0, paidFils: 0, customerName: null }),
+    );
   }
 
-  it("بدون تحصيل: السعر المكتوب يُحفظ على الطلب والتسليم بلا تحصيل", async () => {
+  it("بدون تحصيل: السعر المكتوب يمر مع التسليم في الطلب الواحد — والاسم مطلوب عند الحقل (بقي مبلغ)", async () => {
     paramsValue = { saleId: "sale-x" };
     noPriceSale();
     deliverCtxApi.mockResolvedValueOnce(
@@ -442,12 +458,22 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
     await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
     fireEvent.click(screen.getByTestId("manage-deliver-money-none"));
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
-    /* السعر المكتوب سُجّل على الطلب قبل التسليم — كان يضيع بكامله. */
+    /* عدّل بأمر المالك 29/12/2026 (س3/س4): كان السعر يُحفظ بطلب تعديل
+     * منفصل قبل التسليم؛ الآن الطلب واحد يحمل السعر (والاسم — بقي مبلغ
+     * بلا اسم → «أدخل الاسم» عند الحقل بلا إرسال). */
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-name-error")).toBeTruthy());
+    expect(deliverApi).not.toHaveBeenCalled();
+    expect(saleFieldsApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("manage-deliver-customer"), { target: { value: "سامي" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
     await waitFor(() =>
-      expect(saleFieldsApi).toHaveBeenCalledWith({ saleId: "sale-x", finalPriceFils: 25_000 }),
-    );
-    await waitFor(() =>
-      expect(deliverApi).toHaveBeenCalledWith(expect.objectContaining({ saleId: "sale-x" })),
+      expect(deliverApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          saleId: "sale-x",
+          finalPriceFils: 25_000,
+          customerName: "سامي",
+        }),
+      ),
     );
     expect(deliverApi.mock.lastCall?.[0].collection).toBeUndefined();
   });
@@ -479,16 +505,22 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
       expect((screen.getByTestId("manage-deliver-money-full") as HTMLInputElement).checked).toBe(true),
     );
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
-    /* قراءة التأكيد أُرسلت بالسعر المكتوب، والتحصيل من ردها نفسه. */
+    /* قراءة التأكيد أُرسلت بالسعر المكتوب، والتحصيل من ردها نفسه.
+     * س3 (29/12/2026): طلب واحد — السعر يمر مع التسليم (لا طلب تعديل
+     * منفصلاً)، وبقي تحصيل كامل فلا اسم مطلوباً (اختياري). */
     await waitFor(() =>
       expect(deliverCtxApi).toHaveBeenLastCalledWith({ saleId: "sale-x", finalPriceFils: 25_000 }),
     );
     await waitFor(() =>
       expect(deliverApi).toHaveBeenCalledWith(
-        expect.objectContaining({ saleId: "sale-x", collection: { amountFils: 25_000, box: "cash" } }),
+        expect.objectContaining({
+          saleId: "sale-x",
+          finalPriceFils: 25_000,
+          collection: { amountFils: 25_000, box: "cash" },
+        }),
       ),
     );
-    expect(saleFieldsApi).toHaveBeenCalledWith({ saleId: "sale-x", finalPriceFils: 25_000 });
+    expect(saleFieldsApi).not.toHaveBeenCalled();
   });
 
   it("جزء: سؤال P-71 بمتبقي السعر المكتوب ثم التحصيل الجزئي مع حفظ السعر", async () => {
@@ -520,6 +552,18 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
         remainingAfterText: "15.000 د",
       }),
     );
+    /* س4: التأكيد الثاني بعد كتابة الاسم يعيد سؤال P-71 بقراءة حديثة
+     * بالمتبقي نفسه. */
+    deliverCtxApi.mockResolvedValueOnce(
+      deliverContext({
+        collectFullFils: 25_000,
+        collectFullText: "25.000 د",
+        prepaymentsFils: 0,
+        prepaymentsText: "0.000 د",
+        remainingAfterFils: 15_000,
+        remainingAfterText: "15.000 د",
+      }),
+    );
     render(<OpDeliverPage />);
     await waitFor(() => expect(screen.getByTestId("manage-deliver-price")).toBeTruthy());
     fireEvent.change(screen.getByTestId("manage-deliver-price"), { target: { value: "25.000" } });
@@ -532,15 +576,26 @@ describe("#7 (المرحلة 2-ج) — تسليم طلب بدون سعر محف�
     expect(
       screen.getByText(MANAGE_STRINGS_AR["d.short_remaining"].replace("{amount}", "15.000 د")),
     ).toBeTruthy();
+    /* س4 (29/12/2026): «يبقى مستحقاً» بلا اسم → «أدخل الاسم» عند الحقل
+     * بلا إرسال؛ ثم الاسم فيمر في الطلب الواحد مع السعر والتحصيل (س3). */
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-name-error")).toBeTruthy());
+    expect(deliverApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("manage-deliver-customer"), { target: { value: "سامي" } });
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-shortfall")).toBeTruthy());
     fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["f.short_remain"]));
     await waitFor(() =>
-      expect(saleFieldsApi).toHaveBeenCalledWith({ saleId: "sale-x", finalPriceFils: 25_000 }),
-    );
-    await waitFor(() =>
       expect(deliverApi).toHaveBeenCalledWith(
-        expect.objectContaining({ saleId: "sale-x", collection: { amountFils: 10_000, box: "cash" } }),
+        expect.objectContaining({
+          saleId: "sale-x",
+          finalPriceFils: 25_000,
+          customerName: "سامي",
+          collection: { amountFils: 10_000, box: "cash" },
+        }),
       ),
     );
+    expect(saleFieldsApi).not.toHaveBeenCalled();
   });
 });
 

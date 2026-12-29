@@ -52,6 +52,7 @@ import {
   fetchNameSuggestions,
   fetchOperationDetails,
   isNetworkFailure,
+  manageErrorCode,
   payDebt,
   type CollectContextResponse,
   type ManageOperationMessages,
@@ -115,6 +116,12 @@ export default function OpCollectPage() {
    * من صفحة السطر ?line=). */
   const [pickedLineId, setPickedLineId] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
+  /* س4 (أمر المالك 29/12/2026 — customer-debt-name): اسم دين الزبون في
+   * وضع التصحيح — يظهر عند رفض الخادم E-NAME-REQUIRED-FOR-DEBT (التصحيح
+   * إلى أقل أعاد ديناً على بيع مسلَّم بلا اسم) والتأكيد الثاني يرسله. */
+  const [debtName, setDebtName] = useState("");
+  const [debtNameShown, setDebtNameShown] = useState(false);
+  const [debtNameError, setDebtNameError] = useState<string | null>(null);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `collect-${Math.random()}`);
   const [formResetToken, setFormResetToken] = useState(0);
   /* ت4 (أمر المالك 28/12/2026 — live-trial-round1): حماية النموذج من
@@ -465,10 +472,21 @@ export default function OpCollectPage() {
         ...(note.trim().length > 0 ? { note: note.trim() } : {}),
       };
       if (correctId !== null && correctOriginal !== null) {
+        /* س4: الحقل ظهر والاسم فارغ → «أدخل الاسم» عند الحقل بلا إرسال. */
+        if (debtNameShown && debtName.trim().length === 0) {
+          setDebtNameError(t("E-NAME-REQUIRED"));
+          setFormError(null);
+          setBusy(false);
+          return;
+        }
+        setDebtNameError(null);
         /* وضع التصحيح: OP-CORRECT بمدخلات العملية الأصلية المصحَّحة. */
         const outcome = await correctOperation({
           requestId: requestId.current,
           operationId: correctId,
+          /* س1: اسم دين الزبون الاختياري يُحفظ على بيع الحركة في المعاملة
+           * نفسها (يظهر عند رفض الخادم E-NAME-REQUIRED-FOR-DEBT). */
+          ...(debtName.trim().length > 0 ? { customerName: debtName.trim() } : {}),
           inputs: {
             amountFils,
             box,
@@ -524,6 +542,16 @@ export default function OpCollectPage() {
       }
       navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
+      /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (وضع التصحيح: إلى أقل
+       * فعاد الفرق ديناً على بيع بلا اسم) — الحقل في الشاشة نفسها
+       * والرسالة عنده وكل المدخلات باقية؛ التأكيد الثاني يرسله. */
+      if (correctId !== null && manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") {
+        setDebtNameShown(true);
+        setDebtNameError(t("E-NAME-REQUIRED-FOR-DEBT"));
+        setFormError(null);
+        setBusy(false);
+        return;
+      }
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
       /* #30 (المرحلة 2-ج): رفض E-CORRECTION-BREAKS-BALANCES — P-80 بالمكوّن
        * المشترك بقائمة الحركات المعتمِدة. */
@@ -762,6 +790,33 @@ export default function OpCollectPage() {
           testId="manage-collect-amount"
           onTextChange={setAmountText}
         />
+
+        {/* س4 (أمر المالك 29/12/2026): اسم دين الزبون — يظهر عند رفض
+         * الخادم E-NAME-REQUIRED-FOR-DEBT في وضع التصحيح، والتأكيد الثاني
+         * يرسله مع العملية (مستقل عن حقل اسم الطرف أعلاه). */}
+        {debtNameShown ? (
+          <div className="micro-manage-field">
+            <label className="micro-manage-field__label" htmlFor="manage-collect-debt-name">
+              {t("f.customer")}
+            </label>
+            <input
+              id="manage-collect-debt-name"
+              data-testid="manage-collect-debt-name"
+              type="text"
+              value={debtName}
+              onChange={event => {
+                setDebtName(event.target.value);
+                if (debtNameError !== null) setDebtNameError(null);
+              }}
+              className="micro-manage-field__input"
+            />
+            {debtNameError !== null ? (
+              <p className="micro-manage-field__error" role="alert" data-testid="manage-collect-debt-name-error">
+                {debtNameError}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {/* #39 (المرحلة 2-ج): سؤال P-71 بالتعديل — المتبقي بعد استثناء
          * الحركة الأصلية (رقم الخادم) والاختيار معبأ من inputs.shortfall. */}
