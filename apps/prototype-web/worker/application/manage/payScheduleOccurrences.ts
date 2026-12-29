@@ -91,7 +91,13 @@ export async function payScheduleOccurrences(
   return sql.begin(async tx => {
     /* M-28: قفل المشروع أولاً — نفس ترتيب كل كتابة في المشروع. */
     await tx`SELECT 1 FROM project WHERE id = ${ctx.projectId} FOR NO KEY UPDATE`;
-    const claim = await claimIdempotencyReservation(tx, ctx.projectId, ctx.requestId, requestHash, Date.now());
+    const claim = await claimIdempotencyReservation(
+      tx,
+      ctx.projectId,
+      ctx.requestId,
+      requestHash,
+      Date.now(),
+    );
     if (claim.outcome === "replay") {
       return { outcome: "replay", result: claim.result as PayScheduleOccurrencesResult };
     }

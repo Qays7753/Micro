@@ -324,9 +324,10 @@ describe("ر1 — القراءة الواحدة «راجع فلوسك»", () => 
 /** عدد عمليات المشروع. */
 async function operationCount(ctx: Ctx): Promise<number> {
   return withSql(async sql => {
-    const rows = (await sql`SELECT count(*)::int AS n FROM operation WHERE project_id = ${ctx.projectId}`) as Array<{
-      n: number;
-    }>;
+    const rows =
+      (await sql`SELECT count(*)::int AS n FROM operation WHERE project_id = ${ctx.projectId}`) as Array<{
+        n: number;
+      }>;
     return Number(rows[0]!.n);
   });
 }
@@ -401,7 +402,11 @@ describe("ر2 — «دفعتها كلها» (§2.6)", () => {
       const ops = (await sql`
         SELECT effective_on::text AS effective_on, category, amount_minor
         FROM operation WHERE project_id = ${ctx.projectId} AND kind = 'OP-EXPENSE'
-        ORDER BY created_at`) as Array<{ effective_on: string; category: string; amount_minor: string | number }>;
+        ORDER BY created_at`) as Array<{
+        effective_on: string;
+        category: string;
+        amount_minor: string | number;
+      }>;
       return ops;
     });
     expect(rows.length).toBe(3);
@@ -490,4 +495,3 @@ describe("ر2 — «دفعتها كلها» (§2.6)", () => {
     expect((await occurrenceOf(ctx, scheduleId, "2026-11-30"))?.status).toBe("paid");
   });
 });
-
