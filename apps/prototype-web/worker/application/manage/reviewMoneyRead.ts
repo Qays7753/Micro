@@ -31,9 +31,11 @@ export interface ReviewMoneyOrderCard {
   titleText: string;
   firstLineDescription: string;
   plannedDeliveryOn: string;
-  /** F5: نص «المدفوع…» بصيغة التقرير جاهزاً من الخادم. */
+  /** F5: نصا «المدفوع…» بالصيغتين جاهزان من الخادم كما في صف C-09. */
   paidTextReport: string;
   ofTextReport: string | null;
+  paidTextDashboard: string;
+  ofTextDashboard: string | null;
 }
 
 /** بطاقة دفعة فات موعدها (الخطوة 2) — بطاقة واحدة لكل موعد (§2.6):
@@ -84,6 +86,8 @@ export interface ReviewMoneyDebtCard {
  *  مركّباً بطاقاتٍ (كل موعد بطاقة واحدة بترتيب الأمر، والمجاميع من هنا). */
 export interface ReviewMoneyResponse {
   today: string;
+  /** هوية المشروع — مفتاح تخزين جلسة إجابات هذه المراجعة (ر4). */
+  projectId: string;
   /** آخر مطابقة محفوظة (ISO) — رأس «آخر مراجعة {التاريخ}»؛ null قبل أول واحدة. */
   lastReviewOn: string | null;
   openAbsence: { startedOn: string; endedOn: string; daysSinceLastRecord: number } | null;
@@ -150,6 +154,8 @@ export async function readReviewMoney(
       plannedDeliveryOn: row.plannedDeliveryOn,
       paidTextReport: row.paidTextReport,
       ofTextReport: row.ofTextReport,
+      paidTextDashboard: row.paidTextDashboard,
+      ofTextDashboard: row.ofTextDashboard,
     }));
 
   /* الخطوة 2: الدفعات الفائتة من readPaymentDates نفسها — المواعيد ذات
@@ -223,6 +229,7 @@ export async function readReviewMoney(
 
   return {
     today,
+    projectId,
     lastReviewOn,
     openAbsence,
     overdueOrders: { shown: orders.length > 0, count: orders.length, orders },

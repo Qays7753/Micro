@@ -987,6 +987,26 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | l.currency               | د                                               |
 | rep.income_open          | قائمة الدخل                                     |
 
+> توسيع مؤرخ (30/12/2026 — أمر المالك 29/12/2026 «راجع فلوسك»، DOC-063): نصوص شاشة «راجع فلوسك» (/manage/review) — النصوص من الأمر والمرجع (MICRO-PAYMENTS-REVIEW-LOGIC-1.1 §2.6/§3 وMICRO-FINANCE-UI-1.1 §4.1) كما هي.
+
+| Key                    | Arabic                       |
+| ---------------------- | ---------------------------- |
+| s.money_review         | راجع فلوسك                   |
+| r.last_review          | آخر مراجعة {date}            |
+| a.count_money          | عدّ فلوسك                    |
+| r.step_overdue_orders  | طلبات فات موعدها             |
+| r.step_overdue_payments | دفعات فات موعدها             |
+| r.step_open_debts      | ديون مفتوحة لك وعليك         |
+| a.paid                 | دفعت                        |
+| r.paid_all             | دفعتها كلها                  |
+| r.paid_some            | دفعت بعضها                   |
+| r.not_paid             | لم أدفعها                    |
+| r.pay_skip             | لن أدفعه هذه المرة           |
+| r.overdue_group        | {name}: {n} دفعات فات موعدها |
+| a.undo                 | تراجع                        |
+| r.payment_recorded     | سُجّل الدفع                   |
+| l.total                | المجموع                      |
+
 ## 11. Error messages (Arabic, use verbatim)
 
 > توسيع مؤرخ (26/12/2026 — أمر المرحلة 2-أ «أساس المالية»، DOC-049): `E-CATEGORY` نص ن2 المعتمد من المالك — رسالة التصنيف الناقص في المصروف.

@@ -25,6 +25,7 @@ import {
   pruneReturnFlowAnswers,
   readReturnFlowAnswers,
   returnBalancesAnswersKey,
+  returnOrdersAnswersKey,
   saveReturnFlowAnswers,
 } from "@/application/manage/returnFlow";
 
@@ -45,7 +46,14 @@ export default function ReturnBalancesPage() {
     const [projectState, figuresResponse] = await Promise.all([fetchManageProject(), fetchManageFigures()]);
     /* #31 (المرحلة 2-ج): تنظيف مفاتيح الأحداث الأخرى/المنتهية، وقراءة
      * إجابات هذا الحدث من تخزين الجلسة. */
-    pruneReturnFlowAnswers(projectState.openAbsence?.startedOn ?? null);
+    pruneReturnFlowAnswers(
+      ...(projectState.openAbsence === null
+        ? []
+        : [
+            returnOrdersAnswersKey(projectState.openAbsence.startedOn),
+            returnBalancesAnswersKey(projectState.openAbsence.startedOn),
+          ]),
+    );
     if (projectState.openAbsence !== null) {
       setDismissed(readReturnFlowAnswers(returnBalancesAnswersKey(projectState.openAbsence.startedOn)));
     }

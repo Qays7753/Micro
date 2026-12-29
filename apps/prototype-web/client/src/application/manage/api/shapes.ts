@@ -470,8 +470,40 @@ export interface ExpenseOccurrenceSuggestion {
  *  مفتوح — بطاقة طلب فات موعده، وبطاقات الدفعات الفائتة (مفردة أو
  *  مجموعة أو دين مؤرَّخ فات)، والديون المفتوحة بعد انقطاع فقط؛ المبالغ
  *  ونصوصها من الخادم (R-23: لا حساب في الواجهة). */
+export type ReviewMoneyPaymentCard =
+  | {
+      kind: "single";
+      scheduleId: string;
+      name: string;
+      category: string;
+      dueOn: string;
+      amountFils: number;
+      amountText: string;
+    }
+  | {
+      kind: "group";
+      scheduleId: string;
+      name: string;
+      category: string;
+      missedCount: number;
+      missed: Array<{ dueOn: string; amountFils: number; amountText: string }>;
+      totalFils: number;
+      totalText: string;
+    }
+  | {
+      kind: "dated_debt";
+      lineId: string;
+      name: string;
+      debtKind: string;
+      dueOn: string;
+      amountFils: number;
+      amountText: string;
+    };
+
 export interface ReviewMoneyResponse {
   today: string;
+  /** هوية المشروع — مفتاح تخزين جلسة إجابات هذه المراجعة (ر4). */
+  projectId: string;
   /** آخر مطابقة محفوظة (ISO) — رأس «آخر مراجعة {التاريخ}»؛ null قبل أولها. */
   lastReviewOn: string | null;
   openAbsence: { startedOn: string; endedOn: string; daysSinceLastRecord: number } | null;
@@ -486,41 +518,14 @@ export interface ReviewMoneyResponse {
       plannedDeliveryOn: string;
       paidTextReport: string;
       ofTextReport: string | null;
+      paidTextDashboard: string;
+      ofTextDashboard: string | null;
     }>;
   };
   overduePayments: {
     shown: boolean;
     count: number;
-    cards: Array<
-      | {
-          kind: "single";
-          scheduleId: string;
-          name: string;
-          category: string;
-          dueOn: string;
-          amountFils: number;
-          amountText: string;
-        }
-      | {
-          kind: "group";
-          scheduleId: string;
-          name: string;
-          category: string;
-          missedCount: number;
-          missed: Array<{ dueOn: string; amountFils: number; amountText: string }>;
-          totalFils: number;
-          totalText: string;
-        }
-      | {
-          kind: "dated_debt";
-          lineId: string;
-          name: string;
-          debtKind: string;
-          dueOn: string;
-          amountFils: number;
-          amountText: string;
-        }
-    >;
+    cards: ReviewMoneyPaymentCard[];
   };
   openDebts: {
     shown: boolean;

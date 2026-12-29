@@ -42,6 +42,7 @@ import {
   type ManageFiguresResponse,
   type SaleDetailsResponse,
 } from "@/application/manage/api";
+import { withSavedOperations } from "@/application/manage/returnFlow";
 
 type MoneyChoice = "full" | "part" | "none";
 type Step = "form" | "shortfall" | "overpaid";
@@ -221,7 +222,17 @@ export default function OpDeliverPage() {
         setBusy(false);
         return;
       }
-      navigate(backTo());
+      /* أمر «راجع فلوسك» 29/12/2026 (ر4): جواب المراجعة يرجع إليها حاملاً
+       * معرّفي التسليم ورفيقه (إن وُجد) فتعرض رسالة «تراجع» (ر3). */
+      navigate(
+        withSavedOperations(
+          backTo(),
+          [result.result.operationId, companion?.operationId].filter(
+            (id): id is string => typeof id === "string",
+          ),
+          "deliver",
+        ),
+      );
     } catch (error) {
       /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (قراره بعد كل الكتابات)
        * — يظهر الحقل والرسالة عنده ويبقى كل ما كُتب؛ التأكيد الثاني

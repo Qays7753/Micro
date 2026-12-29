@@ -26,6 +26,7 @@ import {
 import {
   pruneReturnFlowAnswers,
   readReturnFlowAnswers,
+  returnBalancesAnswersKey,
   returnOrdersAnswersKey,
   saveReturnFlowAnswers,
 } from "@/application/manage/returnFlow";
@@ -43,7 +44,14 @@ export default function ReturnOrdersPage() {
     const [projectState, saleRows] = await Promise.all([fetchManageProject(), fetchManageSaleRows()]);
     /* #31 (المرحلة 2-ج): تنظيف مفاتيح الأحداث الأخرى/المنتهية، وقراءة
      * إجابات هذا الحدث من تخزين الجلسة. */
-    pruneReturnFlowAnswers(projectState.openAbsence?.startedOn ?? null);
+    pruneReturnFlowAnswers(
+      ...(projectState.openAbsence === null
+        ? []
+        : [
+            returnOrdersAnswersKey(projectState.openAbsence.startedOn),
+            returnBalancesAnswersKey(projectState.openAbsence.startedOn),
+          ]),
+    );
     if (projectState.openAbsence !== null) {
       setCollapsed(readReturnFlowAnswers(returnOrdersAnswersKey(projectState.openAbsence.startedOn)));
     }

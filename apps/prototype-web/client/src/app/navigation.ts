@@ -101,6 +101,11 @@ export function getNavigationLabel(pathname: string) {
   if (pathname.startsWith("/manage/sale/")) return manageT("op.sale");
   /* M5.3: المتتبّع P-20 — تسميته الخاصة قبل سقف «/manage» العام. */
   if (pathname.startsWith("/manage/tracker")) return manageT("s.tracker");
+  /* أمر «راجع فلوسك» 29/12/2026 (ر4): تسمية الشاشة الواحدة — من كتالوج
+   * مانج (s.money_review) قبل مسارات العودة (ر6 يحوّلها). */
+  if (pathname === "/manage/review" || pathname.startsWith("/manage/review/")) {
+    return manageT("s.money_review");
+  }
   if (pathname.startsWith("/manage/return/orders")) return manageT("s.overdue_orders");
   if (pathname.startsWith("/manage/return/")) return manageT("s.balances");
   if (pathname.startsWith("/manage/boxes")) return manageT("s.boxes");

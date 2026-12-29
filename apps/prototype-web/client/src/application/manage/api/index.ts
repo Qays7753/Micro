@@ -98,6 +98,7 @@ export {
   type OrdersCalendarResponse,
   type PaymentDatesResponse,
   type ReviewMoneyResponse,
+  type ReviewMoneyPaymentCard,
   type PaymentDatesRow,
   type PaymentDatesHeader,
   type PaymentSchedule,

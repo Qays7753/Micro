@@ -87,6 +87,9 @@ const ManageStartPage = lazy(() => import("@/pages/manage/StartPage"));
 /* M5.2: إعدادات المشروع P-11 وتدفق العودة بعد الانقطاع P-12/P-13/P-14 —
  * كلها أوراق عمق كاملة (النماذج تخفي الشريط — UX §1.2). */
 const ManageSettingsPage = lazy(() => import("@/pages/manage/SettingsPage"));
+/* أمر «راجع فلوسك» 29/12/2026 (ر4): الشاشة الواحدة /manage/review — اسم
+ * ومدخل واحد لما هو موجود، تحل محل صفحات العودة الثلاث (ر6 يحوّلها). */
+const ManageMoneyReviewPage = lazy(() => import("@/pages/manage/MoneyReviewPage"));
 const ManageReturnOrdersPage = lazy(() => import("@/pages/manage/ReturnOrdersPage"));
 const ManageReturnBalancesPage = lazy(() => import("@/pages/manage/ReturnBalancesPage"));
 const ManageReturnConfirmPage = lazy(() => import("@/pages/manage/ReturnConfirmPage"));
@@ -283,6 +286,7 @@ const IdeaReview = lazy(() => import("@/pages/IdeaReview"));
  * تحميل الوحدة وتُعطى للموجّه كما هي. */
 const GatedManageStartPage = requireSession(ManageStartPage);
 const GatedManageSettingsPage = requireSession(ManageSettingsPage);
+const GatedManageMoneyReviewPage = requireSession(ManageMoneyReviewPage);
 const GatedManageReturnOrdersPage = requireSession(ManageReturnOrdersPage);
 const GatedManageReturnBalancesPage = requireSession(ManageReturnBalancesPage);
 const GatedManageReturnConfirmPage = requireSession(ManageReturnConfirmPage);
@@ -427,6 +431,7 @@ export function MicroRouter() {
             <Switch>
               <Route path="/manage/start" component={GatedManageStartPage} />
               <Route path="/manage/settings" component={GatedManageSettingsPage} />
+              <Route path="/manage/review" component={GatedManageMoneyReviewPage} />
               <Route path="/manage/return/orders" component={GatedManageReturnOrdersPage} />
               <Route path="/manage/return/balances" component={GatedManageReturnBalancesPage} />
               <Route path="/manage/return/confirm" component={GatedManageReturnConfirmPage} />
