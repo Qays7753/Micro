@@ -31,7 +31,10 @@
  */
 import type postgres from "postgres";
 import { OperationRejected } from "../../../../../src/domain/manage/operations/support.js";
+import { saleOpenRemainderFils } from "../../../../../src/domain/manage/operations/debtNameGuard.js";
 import {
+  parseSaleDurationMinutes,
+  parseSaleTimeMinutes,
   validateSaleLineInput,
   type PendingLine,
 } from "../../../../../src/domain/manage/operations/saleCreate.js";
@@ -53,6 +56,11 @@ export interface SaleFieldsEditInput {
   plannedDeliveryOn?: unknown;
   /** The final price — a positive integer fils, or null to unset it. */
   finalPriceFils?: unknown;
+  /** نق1 (أمر المالك 28/12/2026 — manage-batch-a): الوقت والمدة بالدقائق —
+   *  تحديث مباشر بلا عملية ولا قيد مالي (مثل العنوان)؛ إرسال null يمسح
+   *  وغياب الحقل لا يغيّر شيئاً؛ ومسح الوقت يمسح المدة معه. */
+  plannedTimeMinutes?: unknown;
+  plannedDurationMinutes?: unknown;
   /** The sale's lines — a FULL replace (≥ 1 line, the §3.5 contract). */
   lines?: unknown;
 }
@@ -86,8 +94,10 @@ function requireSaleId(value: unknown): string {
 }
 
 /** A provided optional name: trimmed; an empty/whitespace string CLEARS the
- * field (§3.4 keeps the name always editable — the debt paths own their own
- * E-NAME guards, T6's collection rule is not an edit rule). */
+ * field (§3.4 keeps the name always editable — the ERASURE carries its own
+ * س2 debt guard below: clearing a name a sale with open debt still owes is
+ * E-NAME-REQUIRED-FOR-DEBT; changing it and clearing after settlement stay
+ * allowed). */
 function optionalName(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
   if (value === null) return null;
@@ -257,6 +267,11 @@ export async function updateSaleFields(
     finalPriceFils: optionalFinalPrice(input.finalPriceFils),
     lines: optionalLines(input.lines),
   };
+  /* نق1: الوقت والمدة — undefined يعني «لم يُرسل» (لا تغيير)؛ والحقل
+   * المُرسل يتحقق وغير المُرسل يبقى على قيمته (تُقرأ داخل المعاملة
+   * أدناه)؛ ومسح الوقت يمسح المدة معه. */
+  const timeEditRequested =
+    input.plannedTimeMinutes !== undefined || input.plannedDurationMinutes !== undefined;
   const hasDraftFields =
     draft.plannedDeliveryOn !== undefined || draft.finalPriceFils !== undefined || draft.lines !== undefined;
   if (
@@ -266,7 +281,8 @@ export async function updateSaleFields(
     registeredOn === undefined &&
     tracked === undefined &&
     hiddenFromTracker === undefined &&
-    !hasDraftFields
+    !hasDraftFields &&
+    !timeEditRequested
   ) {
     // Nothing to edit is a malformed request, not a no-op write.
     throw new OperationRejected("E-AMOUNT");
@@ -277,8 +293,57 @@ export async function updateSaleFields(
     // قبل أي قراءة أو كتابة — فتصطف تعديلات الطلب مع العمليات المالية
     // (تسليم/دفعة/تحصيل) على الصف نفسه ولا تتقاطع قراءتها مع كتابتها.
     await tx`SELECT 1 FROM project WHERE id = ${input.projectId} FOR NO KEY UPDATE`;
+    /* س2 (أمر المالك 29/12/2026 — customer-debt-name): مسح الاسم على بيع
+     * عليه دين مفتوح مرفوض بـ E-NAME-REQUIRED-FOR-DEBT (مع
+     * field: customerName) — تغييره مسموح، ومسحه بعد سداد الدين مسموح،
+     * وبيع بلا اسم أصلاً لا يتأثر (لا شيء يُمسح). المبلغ المستحق
+     * للزبون (رد عربون) خارج الأمر. */
+    if (customerName === null) {
+      const current = (await tx`
+        SELECT customer_name FROM sale WHERE id = ${saleId} AND project_id = ${input.projectId}`) as Array<{
+        customer_name: string | null;
+      }>;
+      if (current[0] !== undefined && current[0].customer_name !== null) {
+        const openDebt = await saleOpenRemainderFils(tx, input.projectId, saleId);
+        if (openDebt > 0) {
+          throw new OperationRejected("E-NAME-REQUIRED-FOR-DEBT", { field: "customerName" });
+        }
+      }
+    }
     if (hasDraftFields) {
       await assertDraftEditable(tx, input.projectId, saleId);
+    }
+    let timeEdit: { plannedTimeMinutes: number | null; plannedDurationMinutes: number | null } | undefined;
+    if (timeEditRequested) {
+      const current = (await tx`
+        SELECT planned_time_minutes, planned_duration_minutes FROM sale
+        WHERE id = ${saleId} AND project_id = ${input.projectId}`) as Array<{
+        planned_time_minutes: number | null;
+        planned_duration_minutes: number | null;
+      }>;
+      if (current[0] === undefined) throw new SaleNotFound();
+      /* الحقل غير المُرسل يبقى على قيمته؛ والمُرسل يتحقق. */
+      const time =
+        input.plannedTimeMinutes === undefined
+          ? current[0].planned_time_minutes === null
+            ? null
+            : Number(current[0].planned_time_minutes)
+          : parseSaleTimeMinutes(input.plannedTimeMinutes);
+      const duration =
+        input.plannedDurationMinutes === undefined
+          ? current[0].planned_duration_minutes === null
+            ? null
+            : Number(current[0].planned_duration_minutes)
+          : parseSaleDurationMinutes(input.plannedDurationMinutes);
+      /* مسح الوقت يمسح المدة معه. */
+      const resolved =
+        time === null
+          ? { plannedTimeMinutes: null, plannedDurationMinutes: null }
+          : { plannedTimeMinutes: time, plannedDurationMinutes: duration };
+      if (resolved.plannedDurationMinutes !== null && resolved.plannedTimeMinutes === null) {
+        throw new OperationRejected("E-AMOUNT");
+      }
+      timeEdit = resolved;
     }
     const rows = await tx`
       UPDATE sale SET
@@ -290,6 +355,8 @@ export async function updateSaleFields(
         hidden_from_tracker = ${hiddenFromTracker === undefined ? sql`hidden_from_tracker` : hiddenFromTracker},
         planned_delivery_on = ${draft.plannedDeliveryOn === undefined ? sql`planned_delivery_on` : draft.plannedDeliveryOn},
         final_price_minor = ${draft.finalPriceFils === undefined ? sql`final_price_minor` : draft.finalPriceFils},
+        planned_time_minutes = ${timeEdit === undefined ? sql`planned_time_minutes` : timeEdit.plannedTimeMinutes},
+        planned_duration_minutes = ${timeEdit === undefined ? sql`planned_duration_minutes` : timeEdit.plannedDurationMinutes},
         updated_at = now()
       WHERE id = ${saleId} AND project_id = ${input.projectId}
       RETURNING id, customer_name, title, note, registered_on::text AS registered_on, tracked,

@@ -13,10 +13,11 @@
  *
  * القاعدة الذهبية: كل رقم (السعر المقترح، الربح المتوقع، تكلفة الوحدة)
  * نص الخادم من قراءة sale-draft — الواجهة تعرض وتحلّل مدخلات المستخدم
- * للإرسال فقط. سلسلة الحفظ: OP-SALE-CREATE ثم OP-DELIVER بتحصيله الفوري
- * (اليوم/قبل) أو OP-PREPAYMENT (طلب/حفظ فقط) ثم OP-SALE-DELIVERY-COST
- * إن وُجد توصيل — كل كتابة بمفتاح تكرارها (R-25/T55). انقطاع الشبكة =
- * E-OFFLINE ولا يُحفظ شيء (T56).
+ * للإرسال فقط. سلسلة الحفظ: «حفظ وتم التسليم» فعل سيرفر واحد بطلب
+ * واحد (س3 — أمر المالك 29/12/2026: إنشاء + تسليم + قبض فوري + توصيل في
+ * معاملة واحدة)؛ و«حفظ فقط»/الطلب المستقبلي كما كانا: OP-SALE-CREATE
+ * ثم OP-PREPAYMENT ثم OP-SALE-DELIVERY-COST إن وُجد توصيل — كل كتابة
+ * بمفتاح تكرارها (R-25/T56). انقطاع الشبكة = E-OFFLINE ولا يُحفظ شيء.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
@@ -56,7 +57,9 @@ import {
   fetchSaleDetails,
   fetchSaleDraft,
   isNetworkFailure,
+  manageErrorCode,
   recordPrepayment,
+  saveDeliveredSale,
   updateSaleFields,
   type LineSuggestionsResponse,
   type ManageFiguresResponse,
@@ -149,6 +152,10 @@ export default function OpSalePage() {
   const [priceText, setPriceText] = useState<string>(reconMode ? reconAmountText : "");
   const [priceTouched, setPriceTouched] = useState(reconMode);
   const [customerName, setCustomerName] = useState("");
+  /* س4 (أمر المالك 29/12/2026 — customer-debt-name): خطأ الاسم عند الحقل
+   * — «أدخل الاسم» بلا إرسال حين يبقى مبلغ، أو رفض الخادم
+   * E-NAME-REQUIRED-FOR-DEBT فيظهر الحقل والرسالة عنده. */
+  const [nameError, setNameError] = useState<string | null>(null);
   /* ق2 (27/12/2026): العنوان الحر الاختياري — نص مقصوص، والفراغ بلا عنوان. */
   const [titleInput, setTitleInput] = useState("");
   /* C-05/R-14 (تدقيق H2): الأسماء السابقة — قراءة واحدة عند الفتح. */
@@ -394,10 +401,9 @@ export default function OpSalePage() {
       setFieldError(apiLines === null ? t("E-QTY") : t("E-NO-LINES"));
       return;
     }
-    /* إجباريات قبل الإرسال (الخادم يعيد التحقق من كل شيء).
-     * ق1 (27/12/2026): الاسم اختياري دائماً — زال منع E-NAME-REQUIRED
-     * للطلب المستقبلي وE-NAME-REQUIRED-FOR-DEBT للتسليم بلا اسم مع بقاء
-     * مبلغ؛ الدين بلا اسم يظهر «بدون اسم». */
+    /* إجباريات قبل الإرسال (الخادم يعيد التحقق من كل شيء). الاسم اختياري
+     * للطلب المستقبلي (ق1 27/12/2026) ويلزم التسليم الذي يبقى منه مبلغ
+     * (س4 29/12/2026 — تحققه الواجهة عند الحقل والخادم بعد الكتابات). */
     if (deliver && !hasPrice) {
       setFieldError(t("E-PRICE-REQUIRED"));
       return;
@@ -442,9 +448,25 @@ export default function OpSalePage() {
       setFieldError(t("E-AMOUNT"));
       return;
     }
+    /* س4 (أمر المالك 29/12/2026): بقي مبلغ بلا اسم → «أدخل الاسم» عند
+     * الحقل بلا إرسال وكل ما كُتب باقٍ («لن يُحصَّل» للباقي لا يترك ديناً
+     * فلا اسم مطلوباً؛ «المبلغ كاملاً» لا يترك متبقياً). */
+    if (deliver && shortfall !== "write_off") {
+      const partFilsPre = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
+      const debtRemains =
+        hasPrice &&
+        (moneyChoice === "none" ||
+          (moneyChoice === "part" && partFilsPre !== null && partFilsPre < (effectivePriceFils ?? 0)));
+      if (debtRemains && customerName.trim().length === 0) {
+        setNameError(t("E-NAME-REQUIRED"));
+        setStep("form");
+        return;
+      }
+    }
     setBusy(true);
     setFieldError(null);
     setFormError(null);
+    setNameError(null);
     /* #46: الخطوة الجارية بعد الإنشاء — تُضبط قبل كل طلب لاحق. */
     let stepAfterCreation: "deliver" | "prepayment" | "delivery-cost" | null = null;
     /* ن4 (المرحلة 2-ج): نص الزيادة المحصَّلة يُحفظ محلياً — الشاشة تعرض
@@ -474,11 +496,62 @@ export default function OpSalePage() {
         return;
       }
 
+      /* س3 (أمر المالك 29/12/2026 — customer-debt-name): «حفظ وتم
+       * التسليم» = فعل سيرفر واحد بطلب واحد ومفتاح تكرار واحد — إنشاء
+       * البيع والتسليم والقبض الفوري وتكلفة التوصيل في معاملة واحدة:
+       * لا يبقى بيع محفوظاً بلا تسليم إن رُفض الطلب (بضبط الاسم)، ولا
+       * يُستهلك رقم طلب، وضغطتان تعطيان بيعاً واحداً. السجل يبقى يعرض
+       * العمليات منفصلة كما اليوم (الخادم يكتبها كذلك). */
+      if (deliver) {
+        const partFilsNow = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
+        const collectFils =
+          moneyChoice === "full" ? effectivePriceFils : moneyChoice === "part" ? partFilsNow : null;
+        const deliveryFilsNow = deliveryText.length > 0 ? parseJodInputToFils(deliveryText) : null;
+        const outcome = await saveDeliveredSale({
+          requestId: requestIds.current.sale,
+          lines: apiLines,
+          plannedDeliveryOn: plannedDate,
+          ...(hasPrice ? { finalPriceFils: effectivePriceFils ?? undefined } : {}),
+          ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
+          ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
+          /* ق3 (27/12/2026): «حفظ وتم التسليم» يرسل tracked: false ما لم
+           * يختر المستخدم غير ذلك — البيع الفوري المسلَّم لا يدخل «الطلبات». */
+          ...(trackTouched ? { tracked: trackToggle } : { tracked: false }),
+          ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
+          ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
+          ...(collectFils !== null && collectFils > 0
+            ? {
+                collection: {
+                  amountFils: collectFils,
+                  box,
+                  ...(shortfall === undefined ? {} : { shortfall }),
+                },
+              }
+            : {}),
+          ...(deliveryFilsNow !== null && deliveryFilsNow > 0
+            ? {
+                deliveryCost: {
+                  amountFils: deliveryFilsNow,
+                  source: resolveSource({ twoBoxes, personal: deliveryPersonal, source: deliverySource }),
+                },
+              }
+            : {}),
+        });
+        /* P-72: زيادة محصَّلة على متبقي الطلب — من نتيجة الفعل (الرفيق
+         * مسطَّح في نتيجته). */
+        if (outcome.result.messages?.includes("S-OVERPAY-KEPT") === true) {
+          setOverpayText(outcome.result.overpayKeptText ?? "");
+          setStep("overpaid");
+          setBusy(false);
+          return;
+        }
+        navigate(reconMode ? reconBackTo : backTo);
+        return;
+      }
+
       /* #28 (المرحلة 2-أ): الإرسال حسب القيمة المكتوبة لا حسب showMore —
        * إغلاق «المزيد» بعد الكتابة لا يرمي ما كُتب؛ وtracked يُرسل إذا لمس
-       * المستخدم المفتاح (trackTouched) لا بمجرد فتح اللوحة.
-       * ق3 (27/12/2026): «حفظ وتم التسليم» يرسل tracked: false ما لم
-       * يختر المستخدم غير ذلك — البيع الفوري المسلَّم لا يدخل «الطلبات». */
+       * المستخدم المفتاح (trackTouched) لا بمجرد فتح اللوحة. */
       const created = await createSale({
         requestId: requestIds.current.sale,
         lines: apiLines,
@@ -486,7 +559,7 @@ export default function OpSalePage() {
         ...(hasPrice ? { finalPriceFils: effectivePriceFils ?? undefined } : {}),
         ...(customerName.trim().length === 0 ? {} : { customerName: customerName.trim() }),
         ...(titleInput.trim().length === 0 ? {} : { title: titleInput.trim() }),
-        ...(trackTouched ? { tracked: trackToggle } : deliver ? { tracked: false } : {}),
+        ...(trackTouched ? { tracked: trackToggle } : {}),
         ...(registeredText.length > 0 ? { registeredOn: registeredText } : {}),
         ...(noteText.trim().length > 0 ? { note: noteText.trim() } : {}),
       });
@@ -494,39 +567,9 @@ export default function OpSalePage() {
       if (saleId.length === 0) throw new Error("no sale id");
       createdSaleId.current = saleId;
 
-      /* المال: تحصيل فوري مع التسليم (حركة منفصلة في معاملة OP-DELIVER)
-       * أو دفعة مقدمة OP-PREPAYMENT للطلب/«حفظ فقط». */
+      /* المال (طلب/«حفظ فقط»): دفعة مقدمة OP-PREPAYMENT كما هي. */
       const partFils = moneyChoice === "part" ? parseJodInputToFils(partText) : null;
-      stepAfterCreation = "deliver";
-      if (deliver) {
-        if (moneyChoice !== "none" && hasPrice) {
-          const fullFils = moneyChoice === "full" ? effectivePriceFils : partFils;
-          if (fullFils !== null && fullFils > 0) {
-            const outcome = await deliverSale({
-              requestId: requestIds.current.deliver,
-              saleId,
-              collection: {
-                amountFils: fullFils,
-                box,
-                ...(shortfall === undefined ? {} : { shortfall }),
-              },
-            });
-            /* P-72: زيادة محصَّلة على متبقي الطلب — من نتيجة الرفيق.
-             * ن4 (المرحلة 2-ج): لا return هنا — احفظ النص وأكمل سلسلة
-             * الحفظ (تكلفة التوصيل Q8)، ثم اعرض شاشة الزيادة في النهاية.
-             * إن فشلت التوصيل بعدها فقاعدة #46 هي التي تسري. */
-            const companion = (outcome.result.data as { companion?: ManageCompanionData } | undefined)
-              ?.companion;
-            if (companion?.messages?.includes("S-OVERPAY-KEPT") === true) {
-              overpayKeptText = companion.overpayKeptText ?? "";
-            }
-          } else {
-            await deliverSale({ requestId: requestIds.current.deliver, saleId });
-          }
-        } else {
-          await deliverSale({ requestId: requestIds.current.deliver, saleId });
-        }
-      } else if (moneyChoice !== "none" && (moneyChoice === "full" ? hasPrice : true)) {
+      if (moneyChoice !== "none" && (moneyChoice === "full" ? hasPrice : true)) {
         stepAfterCreation = "prepayment";
         const prepayFils = moneyChoice === "full" ? effectivePriceFils : partFils;
         if (prepayFils !== null && prepayFils > 0) {
@@ -566,6 +609,15 @@ export default function OpSalePage() {
       }
       navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
+      /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (قراره بعد كل الكتابات —
+       * لا شيء حُفظ) → الحقل والرسالة عنده وكل المدخلات باقية؛ التأكيد
+       * الثاني مع الاسم ينجح (الحجز رُجع مع المعاملة). */
+      if (manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") {
+        setNameError(t("E-NAME-REQUIRED-FOR-DEBT"));
+        setStep("form");
+        setBusy(false);
+        return;
+      }
       if (stepAfterCreation !== null && createdSaleId.current !== null) {
         /* #46: الخطوة بعد الإنشاء فشلت — صفحة الطلب المحفوظ بالنص
          * المعتمد وسبب الخطأ، والخطوة تُكمل من هناك. */
@@ -858,16 +910,21 @@ export default function OpSalePage() {
           )}
         </div>
 
-        {/* 5. اسم العميل (C-05) — ظاهر للطلب (اقتراح لا إجبار — ق1
-         * 27/12/2026)؛ مخفي تحت «إظهار المزيد» للبيع المباشر؛ وفي وضع
-         * التعديل ظاهر دائمًا (P-60 وضع التعديل: «اسم العميل» متاح قبل
-         * التسليم وبعده — تحديث R-17 بلا أثر مالي). */}
-        {mode === "edit" || isFuture || showMore || moneyChoice !== "full" ? (
+        {/* 5. اسم العميل (C-05) — ظاهر للطلب وللبيع المباشر الذي يبقى
+         *  منه مبلغ (س4 29/12/2026: الدين الجديد يلزمه اسم)؛ مخفي تحت
+         *  «إظهار المزيد» للبيع المباشر المدفوع كاملاً؛ وفي وضع التعديل
+         *  ظاهر دائمًا (P-60 وضع التعديل: «اسم العميل» متاح قبل التسليم
+         *  وبعده — تحديث R-17 بلا أثر مالي). */}
+        {mode === "edit" || isFuture || showMore || moneyChoice !== "full" || nameError !== null ? (
           <NameField
             label={t("f.customer")}
             value={customerName}
             testId="manage-sale-customer"
-            onTextChange={setCustomerName}
+            error={nameError}
+            onTextChange={text => {
+              setCustomerName(text);
+              if (nameError !== null) setNameError(null);
+            }}
             suggestions={nameSuggestions}
           />
         ) : null}

@@ -62,6 +62,9 @@ function details(
   return {
     sale: {
       id: "s1",
+      orderNo: 1001,
+      plannedTimeMinutes: null,
+      plannedDurationMinutes: null,
       status: "scheduled",
       customerName: "أبو أحمد",
       title: null,
@@ -132,6 +135,23 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 afterEach(() => cleanup());
+
+describe("نق12 (أمر المالك 28/12/2026 — manage-batch-a) — رقم الطلب في صفحة التفاصيل", () => {
+  it("يظهر «طلب رقم 1001» تحت الاسم — ولا يظهر إن كان بلا رقم (طلب قديم)", async () => {
+    detailsApi.mockResolvedValue(details());
+    const { unmount } = render(<SaleDetailPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    /* الرقم ظاهر نصاً تحت الاسم. */
+    expect(screen.getByText("طلب رقم 1001")).toBeTruthy();
+    unmount();
+
+    /* طلب قديم بلا رقم — السطر كله لا يظهر. */
+    vi.mocked(api.fetchSaleDetails).mockResolvedValueOnce(details({ orderNo: null }));
+    render(<SaleDetailPage />);
+    await waitFor(() => expect(screen.getByText("أبو أحمد")).toBeTruthy());
+    expect(screen.queryByText(/طلب رقم/)).toBeNull();
+  });
+});
 
 describe("M5.3 — P-21 تفاصيل الطلب: القراءة", () => {
   it("مجدول: الرأس والدفع «المدفوع X من Y» والربح المتوقع والتواريخ والبنود والسعر النهائي", async () => {

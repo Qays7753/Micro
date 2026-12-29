@@ -60,6 +60,9 @@ export type ExpenseCategory =
   | "utilities"
   | "gas"
   | "rent"
+  /* نق11 (أمر المالك 28/12/2026 — manage-batch-a): رواتب وأجور واشتراكات. */
+  | "wages"
+  | "subscriptions"
   | "transport"
   | "ads"
   | "tools"

@@ -1,0 +1,69 @@
+{
+  "id": "WS-258",
+  "title": "أمر المالك 28/12/2026 — الدفعة أ من منطق مانج (نق11 ونق12 ونق1 ونق2 وترحيلات 0055-0057) على fix/manage-batch-a",
+  "status": "REVIEW_REQUIRED",
+  "items": [
+    "DOC-060"
+  ],
+  "branch": "fix/manage-batch-a",
+  "base_sha": "df03da2b",
+  "areas": [
+    "src/domain/manage/ledger/accounts.ts",
+    "src/domain/manage/ledger/types.ts",
+    "src/domain/manage/payments.ts",
+    "src/domain/manage/operations/saleCreate.ts",
+    "src/domain/manage/saleDraft.ts",
+    "src/domain/planning/policies.ts",
+    "apps/prototype-web/worker/db/migrations-pg/",
+    "apps/prototype-web/worker/application/manage/",
+    "apps/prototype-web/worker/api/manageV2Sales.ts",
+    "apps/prototype-web/client/src/application/manage/strings/",
+    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+    "apps/prototype-web/client/src/pages/CostCalculator.tsx",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/system/reports/manage-batch-a.md"
+  ],
+  "contracts": [
+    "docs/contracts/05-financial-p0-policies.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "agent": "ZAI — manage batch A agent (sole implementer under the owner's explicit order 28/12/2026)",
+  "pr": 487,
+  "started_at": "2026-12-29",
+  "updated_at": "2026-12-29",
+  "next_action": "تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها.",
+  "notes": [
+    "Claim يبدأ من df03da2b (رأس الفرع الحامل للأمر من main بعد دمج PR #485).",
+    "الرقمان DOC-059 وWS-257 محجوزان لفرع آخر مفتوح (نص الأمر).",
+    "الترحيلات 0055 و0056 و0057 حصراً — 0054 محجوز لأمر آخر.",
+    "لا تطبيق ترحيل على الإنتاج ولا دمج ولا لمس فرع آخر."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 28/12/2026: أول رقم WS غير محجوز بعد 256 (257 محجوز لفرع آخر)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "بدء البنود الأربعة بترتيبها."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "البنود الأربعة والترحيلات الثلاثة مكتملة والتقرير والفحوص خضراء على الفرع."
+    },
+    {
+      "status": "REVIEW_REQUIRED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "تصحيح بروتوكولي: PR #487 دُمج في main عند 9a24d0e9 — لا يبقى IN_REVIEW على فرع مدموج."
+    }
+  ],
+  "migration_baseline": false
+}

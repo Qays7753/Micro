@@ -12,9 +12,13 @@
  * خادمي حصرًا — كانت الواجهة تجمع الدفعات + التحصيل المرشَّح؛ الآن يوم
  * التأكيد تُقرأ deliver-context بالمرشَّح نفسه ويُبنى القرار على
  * remainingAfterFils وحده (جملة النافذة نفسها)، وحقل الاسم يظهر بمقارنة
- * التحصيل المكتوب مع «الكامل» الخادمي (مقارنة عرض لا حساب). ق1
- * (27/12/2026): إلزامية الاسم E-NAME-REQUIRED-FOR-DEBT زالت — الحقل
- * اقتراح يُسجَّل إن كُتب، والتسليم بلا اسم مع بقاء مبلغ يُحفظ.
+ * التحصيل المكتوب مع «الكامل» الخادمي (مقارنة عرض لا حساب).
+ *
+ * س1/س3/س4 (أمر المالك 29/12/2026 — customer-debt-name): بقي مبلغ على
+ * بيع بلا اسم → الاسم مطلوب عند الحقل (E-NAME-REQUIRED بلا إرسال) وكل
+ * ما كُتب باقٍ؛ والطلب واحد: الاسم والسعر (لبيع بلا سعر) يمران مع
+ * التسليم نفسه (س3) — لا طلبَي تعديل ثم تسليم يترك الأول إن رُفض
+ * الثاني.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
@@ -32,7 +36,7 @@ import {
   fetchManageFigures,
   fetchSaleDetails,
   isNetworkFailure,
-  updateSaleFields,
+  manageErrorCode,
   type DeliverContextResponse,
   type ManageCompanionData,
   type ManageFiguresResponse,
@@ -63,6 +67,8 @@ export default function OpDeliverPage() {
   const [moneyChoice, setMoneyChoice] = useState<MoneyChoice>("none");
   const [partText, setPartText] = useState("");
   const [customerName, setCustomerName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [forceNameField, setForceNameField] = useState(false);
   const [box, setBox] = useState<BoxKind>("cash");
   const [formError, setFormError] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
@@ -150,10 +156,32 @@ export default function OpDeliverPage() {
    * متبقيه — السؤال قبل التسجيل. المتبقي = السعر − الدفعات (خادمي
    * deliver-context للسعر المرشَّح)؛ المقارنة قرار عرض لا حساب معروض. */
   const fullFils = moneyChoice === "full" ? (context?.collectFullFils ?? null) : partFils;
+  /* س4 (أمر المالك 29/12/2026): حقل الاسم يظهر حين يبقى مبلغ على بيع بلا
+   * اسم («جزء» لا يغطي الكامل الخادمي، أو «لا جمع» مع وجود كامل) — أو
+   * حين يرفض الخادم بـE-NAME-REQUIRED-FOR-DEBT (القرار الخادمي الأخير). */
+  const nameFieldVisible =
+    forceNameField ||
+    (moneyChoice !== "full" &&
+      (details?.sale.customerName ?? "").trim().length === 0 &&
+      ((moneyChoice === "part" &&
+        (partFils === null ||
+          ((context?.collectFullFils ?? null) !== null && partFils < context!.collectFullFils!))) ||
+        (moneyChoice === "none" && (context?.collectFullFils ?? null) !== null)));
 
   async function doDeliver(shortfall?: "write_off"): Promise<void> {
+    /* س4: بقي مبلغ بلا اسم → «أدخل الاسم» عند الحقل بلا إرسال، وكل ما
+     * كُتب باقٍ. («لن يُحصَّل» للباقي لا يترك ديناً فلا اسم مطلوباً.) من
+     * خطوة السؤال يعود المستخدم للنموذج والحقل حاضر بمكانه. */
+    if (nameFieldVisible && shortfall !== "write_off" && customerName.trim().length === 0) {
+      setNameError(t("E-NAME-REQUIRED"));
+      setFormError(null);
+      setStep("form");
+      setBusy(false);
+      return;
+    }
     setBusy(true);
     setFormError(null);
+    setNameError(null);
     try {
       /* #7 (المرحلة 2-ج): طلب بلا سعر محفوظ — «الكامل» يُقرأ من رد التأكيد
        * الحديث بالسعر المكتوب (قراءة deliver-context بfinalPriceFils عند
@@ -164,36 +192,16 @@ export default function OpDeliverPage() {
         setContext(ctx);
         fullFilsNow = ctx.collectFullFils;
       }
-      /* P-70 بند 6: اسم العميل المُدخل عند الحاجة يُسجّل على الطلب أولًا
-       * (تحديث R-17 بلا أثر مالي) قبل التسليم فيحمل خط البقية الاسم.
-       * ق1 (27/12/2026): الحقل اقتراح لا إجبار — زال منع
-       * E-NAME-REQUIRED-FOR-DEBT؛ التسليم بلا اسم مع بقاء مبلغ يُحفظ
-       * والدين يظهر «بدون اسم». */
-      /* R-23 V2: «بقي مبلغ؟» خادمي — «جزء»: المتبقي بعد المرشَّح (قراءة
-       * التأكيد الحديثة)؛ «لا جمع»: «الكامل» الخادمي الموجب؛ «كامل»:
-       * لا متبقي بحكم التعريف. */
-      const needsName =
-        moneyChoice !== "full" &&
-        (details?.sale.customerName ?? "").trim().length === 0 &&
-        (moneyChoice === "part"
-          ? (context?.remainingAfterFils ?? null) !== null
-          : (context?.collectFullFils ?? null) !== null);
-      /* #7 (المرحلة 2-ج): الاسم والسعر المكتوب معاً في تحديث واحد قبل
-       * التسليم (نفس أسلوب اسم العميل) — بدونه يُسلَّم الطلب بلا سعر
-       * والسعر المكتوب يضيع. */
-      const nameUpdate = needsName && customerName.trim().length > 0;
-      const priceUpdate = needsPrice && typedPrice !== null;
-      if (nameUpdate || priceUpdate) {
-        await updateSaleFields({
-          saleId,
-          ...(nameUpdate ? { customerName: customerName.trim() } : {}),
-          ...(priceUpdate ? { finalPriceFils: typedPrice } : {}),
-        });
-      }
+      /* س3 (أمر المالك 29/12/2026): طلب واحد — الاسم والسعر (لبيع بلا
+       * سعر فقط) يمران مع التسليم نفسه في معاملة الخادم الواحدة، فلا
+       * يبقى حفظ الاسم/السعر إذا رُفض التسليم (كما كان طلباً سابقاً
+       * منفصلاً). */
       const result = await deliverSale({
         requestId: requestId.current,
         saleId,
         ...(dateText.length > 0 ? { actualDeliveryOn: dateText } : {}),
+        ...(customerName.trim().length > 0 ? { customerName: customerName.trim() } : {}),
+        ...(needsPrice && typedPrice !== null ? { finalPriceFils: typedPrice } : {}),
         ...(moneyChoice !== "none" && fullFilsNow !== null && fullFilsNow > 0
           ? {
               collection: {
@@ -215,6 +223,15 @@ export default function OpDeliverPage() {
       }
       navigate(backTo());
     } catch (error) {
+      /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (قراره بعد كل الكتابات)
+       * — يظهر الحقل والرسالة عنده ويبقى كل ما كُتب؛ التأكيد الثاني
+       * يرسل الاسم مع العملية. */
+      if (manageErrorCode(error) === "E-NAME-REQUIRED-FOR-DEBT") {
+        setForceNameField(true);
+        setNameError(t("E-NAME-REQUIRED-FOR-DEBT"));
+        setBusy(false);
+        return;
+      }
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
       setBusy(false);
     }
@@ -394,14 +411,9 @@ export default function OpDeliverPage() {
               <BoxPicker value={box} onChange={setBox} testId="manage-deliver-box" />
             ) : null}
             {/* 6. اسم العميل — بس إذا الطلب بدون اسم وبقي مبلغ: حقل إدخال
-             * (P-70 بند 6) يُسجّل على الطلب قبل التسليم فيحمل خط البقية
-             * الاسم (تحديث R-17 بلا أثر مالي). */}
-            {moneyChoice !== "full" &&
-            (details?.sale.customerName ?? "").trim().length === 0 &&
-            ((moneyChoice === "part" &&
-              (partFils === null ||
-                ((context?.collectFullFils ?? null) !== null && partFils < context!.collectFullFils!))) ||
-              (moneyChoice === "none" && (context?.collectFullFils ?? null) !== null)) ? (
+             * (P-70 بند 6) يُحفظ مع التسليم في المعاملة نفسها (س1/س3) —
+             * وبلا اسم: «أدخل الاسم» عند الحقل بلا إرسال (س4). */}
+            {nameFieldVisible ? (
               <div className="micro-manage-field">
                 <label className="micro-manage-field__label" htmlFor="manage-deliver-customer">
                   {t("f.customer")}
@@ -411,9 +423,21 @@ export default function OpDeliverPage() {
                   data-testid="manage-deliver-customer"
                   type="text"
                   value={customerName}
-                  onChange={event => setCustomerName(event.target.value)}
+                  onChange={event => {
+                    setCustomerName(event.target.value);
+                    if (nameError !== null) setNameError(null);
+                  }}
                   className="micro-manage-field__input"
                 />
+                {nameError !== null ? (
+                  <p
+                    className="micro-manage-field__error"
+                    role="alert"
+                    data-testid="manage-deliver-name-error"
+                  >
+                    {nameError}
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </>

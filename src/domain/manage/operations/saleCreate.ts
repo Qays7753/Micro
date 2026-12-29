@@ -86,6 +86,11 @@ export interface SaleCreateInput extends OperationContextInput {
   tracked?: unknown;
   note?: unknown;
   registeredOn?: unknown;
+  /** نق1 (أمر المالك 28/12/2026 — manage-batch-a): وقت التسليم المخطط
+   *  بالدقائق من منتصف الليل (0–1439) والمدة بالدقائق (> 0) — كلٌّ يقبل
+   *  null، والمدة تستلزم وقتاً (القيد والتحقق معاً). */
+  plannedTimeMinutes?: unknown;
+  plannedDurationMinutes?: unknown;
 }
 
 /** A component row of a line's EDITED components: same §3.3 discard rule —
@@ -174,6 +179,9 @@ interface SaleForm {
   tracked: boolean;
   note: string | undefined;
   lines: PendingLine[];
+  /** نق1: الوقت والمدة (دقائق) — null بلا قيمة. */
+  plannedTimeMinutes: number | null;
+  plannedDurationMinutes: number | null;
 }
 
 /** The sale's id (generated per planning — never in the idempotency hash). */
@@ -233,11 +241,43 @@ function optionalSaleNote(value: unknown): string | undefined {
 /** Validate the whole §5 OP-SALE-CREATE form: every field confirmed,
  * defaults applied (quantity ×1, registered today, tracked per §3.4; the
  * customer name optional always — ق1 27/12/2026). */
+/** نق1: التحقق المشترك من الوقت والمدة (الإنشاء والتعديل معاً) —
+ * undefined وnull يعنيان «بلا قيمة» (الغياب كالصفر عند الإنشاء)،
+ * والقيمة رقم صحيح: الوقت 0–1439 دقيقة من منتصف الليل، والمدة > 0
+ * وتستلزم وقتاً. القيمة غير الصحيحة ترفض (E-AMOUNT). */
+export function saleTimeFields(input: { plannedTimeMinutes?: unknown; plannedDurationMinutes?: unknown }): {
+  plannedTimeMinutes: number | null;
+  plannedDurationMinutes: number | null;
+} {
+  const time = parseSaleTimeMinutes(input.plannedTimeMinutes ?? null);
+  const duration = parseSaleDurationMinutes(input.plannedDurationMinutes ?? null);
+  if (duration !== null && time === null) reject("E-AMOUNT");
+  if (time === null) return { plannedTimeMinutes: null, plannedDurationMinutes: null };
+  return { plannedTimeMinutes: time, plannedDurationMinutes: duration };
+}
+
+/** نق1: الوقت بالدقائق من منتصف الليل — null أو 0–1439. */
+export function parseSaleTimeMinutes(value: unknown): number | null {
+  if (value === null) return null;
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) reject("E-AMOUNT");
+  if (value < 0 || value > 1439) reject("E-AMOUNT");
+  return value;
+}
+
+/** نق1: المدة بالدقائق — null أو > 0 (القيد والتحقق يمنعانها بلا وقت). */
+export function parseSaleDurationMinutes(value: unknown): number | null {
+  if (value === null) return null;
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) reject("E-AMOUNT");
+  if (value <= 0) reject("E-AMOUNT");
+  return value;
+}
+
 function validateSaleCreate(input: SaleCreateInput, today: string): SaleForm {
   if (!Array.isArray(input.lines) || input.lines.length === 0) reject("E-NO-LINES");
   const plannedDeliveryOn = requireDate(input.plannedDeliveryOn);
   const registeredOn = input.registeredOn === undefined ? today : requireDate(input.registeredOn);
   const party = salePartyFields(input, plannedDeliveryOn, today);
+  const { plannedTimeMinutes, plannedDurationMinutes } = saleTimeFields(input);
   return {
     plannedDeliveryOn,
     registeredOn,
@@ -246,6 +286,8 @@ function validateSaleCreate(input: SaleCreateInput, today: string): SaleForm {
     title: optionalSaleTitle(input.title),
     tracked: party.tracked,
     note: optionalSaleNote(input.note),
+    plannedTimeMinutes,
+    plannedDurationMinutes,
     lines: (input.lines as unknown[]).map(validateLine),
   };
 }
@@ -264,6 +306,9 @@ export function planSaleCreate(input: SaleCreateInput): OperationPlan {
   const intent = {
     plannedDeliveryOn: form.plannedDeliveryOn,
     registeredOn: form.registeredOn,
+    /* نق1: الوقت والمدة جزء نية الطلب — إعادة الإرسال نفسها تعاد نفسها. */
+    plannedTimeMinutes: form.plannedTimeMinutes,
+    plannedDurationMinutes: form.plannedDurationMinutes,
     ...(form.finalPriceFils === null ? {} : { finalPriceFils: form.finalPriceFils }),
     ...(form.customerName === undefined ? {} : { customerName: form.customerName }),
     ...(form.title === undefined ? {} : { title: form.title }),
@@ -293,13 +338,17 @@ export function planSaleCreate(input: SaleCreateInput): OperationPlan {
     intent,
     entries: [],
   };
+  /* نق12: الرقم يُلتقط داخل معاملة الكتابة (العدّاد بقفل صف المشروع). */
+  const orderNoSlot: OrderNoSlot = { value: null };
   return {
     write,
     loadState: saleCreateLoadState(ctx.projectId, form, linesSlot),
-    extraWrites: saleCreateExtraWrites(ctx.projectId, form, saleId, linesSlot),
+    extraWrites: saleCreateExtraWrites(ctx.projectId, form, saleId, linesSlot, orderNoSlot),
     resultData: async () => ({
       saleId,
       status: form.plannedDeliveryOn >= ctx.today ? "scheduled" : "overdue",
+      /* نق12: الرقم المأخوذ من العدّاد داخل معاملة الإنشاء نفسها. */
+      orderNo: orderNoSlot.value,
     }),
   };
 }
@@ -370,21 +419,38 @@ function saleCreateLoadState(
 
 /** Write the sale row and its lines (§3.4/§3.5) — FK-safe order: the sale
  * first, then its lines. */
+/** نق12: خانة الرقم المأخوذة داخل معاملة الكتابة — تُقرأ في resultData. */
+interface OrderNoSlot {
+  value: number | null;
+}
+
 function saleCreateExtraWrites(
   projectId: string,
   form: SaleForm,
   saleId: string,
   linesSlot: { lines: SaleLineWrite[] },
+  orderNoSlot: OrderNoSlot,
 ) {
   return async (context: { tx: TxQuery }): Promise<void> => {
+    /* نق12 (أمر المالك 28/12/2026 — manage-batch-a): رقم الطلب من عدّاد
+     * المشروع بأمر UPDATE ... RETURNING واحد داخل معاملة الإنشاء نفسها —
+     * الطوابير المتزامنة تتصدر على قفل الصف فتأخذ أرقاماً مختلفة، ولا
+     * يُحسب الرقم من MAX أبداً. الرقم لا يُعدَّل ولا يُعاد استعماله. */
+    const counterRow = (await context.tx`
+      UPDATE project SET next_order_no = next_order_no + 1
+      WHERE id = ${projectId}
+      RETURNING next_order_no`) as Array<{ next_order_no: number | string }>;
+    const orderNo = counterRow[0] === undefined ? null : Number(counterRow[0].next_order_no) - 1;
+    orderNoSlot.value = orderNo;
     // R6 (the domain owns no clock): created_at/updated_at come from the
     // database's now() — the same pattern the M2.5 planners use.
     await context.tx`
-      INSERT INTO sale (id, project_id, customer_name, title, registered_on, planned_delivery_on,
-                        final_price_minor, tracked, hidden_from_tracker, note, created_at, updated_at)
-      VALUES (${saleId}, ${projectId}, ${form.customerName ?? null}, ${form.title ?? null}, ${form.registeredOn},
+      INSERT INTO sale (id, project_id, order_no, customer_name, title, registered_on, planned_delivery_on,
+                        final_price_minor, tracked, hidden_from_tracker, note,
+                        planned_time_minutes, planned_duration_minutes, created_at, updated_at)
+      VALUES (${saleId}, ${projectId}, ${orderNo}, ${form.customerName ?? null}, ${form.title ?? null}, ${form.registeredOn},
               ${form.plannedDeliveryOn}, ${form.finalPriceFils}, ${form.tracked}, ${false},
-              ${form.note ?? null}, now(), now())`;
+              ${form.note ?? null}, ${form.plannedTimeMinutes}, ${form.plannedDurationMinutes}, now(), now())`;
     for (const [index, line] of linesSlot.lines.entries()) {
       await context.tx`
         INSERT INTO sale_line (id, project_id, sale_id, position, product_id, description,

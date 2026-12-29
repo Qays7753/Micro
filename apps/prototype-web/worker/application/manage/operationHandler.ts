@@ -218,6 +218,17 @@ export interface ManageOperationOptions {
     operationId: string;
     entryIds: string[];
   }) => Promise<ManageCompanionPlan | undefined>;
+  /**
+   * س1 (أمر المالك 29/12/2026 — customer-debt-name): the shared debt-name
+   * guard — runs INSIDE the transaction AFTER every write of the request
+   * including the companion operation (the immediate collection), the last
+   * step before the idempotent response is stored. A rejection rolls back
+   * everything INCLUDING the reservation, so the same request with the
+   * name succeeds afterwards. The handler itself knows nothing about debt
+   * or names: the domain's shared guard (src/domain/manage/operations/
+   * debtNameGuard.ts) rides the plan through this hook.
+   */
+  postWriteGuard?: (context: { tx: postgres.TransactionSql<Record<string, unknown>> }) => Promise<void>;
 }
 
 /** A companion operation's plan (M3.4) — structurally the planner surface:
@@ -320,11 +331,281 @@ async function requestHashOf(write: ManageOperationWrite): Promise<string> {
     void ignored;
     basis = rest;
   }
+  return requestHashOfBasis(basis);
+}
+
+/** س3 (أمر المالك 29/12/2026): SHA-256 of a composite action's OWN intent
+ * basis (who, which project, which action, the validated inputs — no
+ * server-generated ids) — the same reservation-hash discipline the single
+ * operations use, for the request-scoped composite handler below. */
+export async function requestHashOfBasis(basis: unknown): Promise<string> {
   const serialized = JSON.stringify(basis);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
   return Array.from(new Uint8Array(digest))
     .map(byte => byte.toString(16).padStart(2, "0"))
     .join("");
+}
+
+/** س3: the reservation verdict of one request id — claimed (this
+ * transaction owns it), replay (a completed response verbatim), or
+ * conflict (a different body under the same key / an in-flight duplicate /
+ * a takeover race). Extracted verbatim from the single-operation path so a
+ * composite of several §5 operations shares ONE reservation. */
+export type IdempotencyClaim =
+  { outcome: "claimed" } | { outcome: "replay"; result: unknown } | { outcome: "conflict"; reason: string };
+
+/** س3: the reservation block (SRV-03), verbatim from the single-operation
+ * path — runs INSIDE the caller's transaction after the project-row lock. */
+export async function claimIdempotencyReservation(
+  tx: postgres.TransactionSql<Record<string, unknown>>,
+  projectId: string,
+  requestId: string,
+  requestHash: string,
+  now: number,
+): Promise<IdempotencyClaim> {
+  // ── Reservation INSIDE the transaction (SRV-03) ─────────────────────
+  // INSERT ... ON CONFLICT DO NOTHING + re-read: the winner owns the key
+  // and continues in THIS transaction; a live loser gets a definitive
+  // answer below. No idempotency read happens outside this transaction.
+  const inserted = await tx`
+    INSERT INTO manage_v2_idempotency
+      (project_id, request_id, request_hash, response_status, response_body, created_at, reserved_at)
+    VALUES (${projectId}, ${requestId}, ${requestHash}, ${RESERVED_STATUS}, ${""}, ${now}, ${now})
+    ON CONFLICT (project_id, request_id) DO NOTHING
+    RETURNING request_hash`;
+  if (inserted.length === 0) {
+    // Someone holds the key: a completed response (same body → replay the
+    // stored result verbatim; different body → explicit conflict), or an
+    // in-flight reservation (live → in-progress conflict; dead → takeover).
+    const existing = (
+      await tx`
+      SELECT request_hash, response_status, response_body, created_at, reserved_at
+      FROM manage_v2_idempotency
+      WHERE project_id = ${projectId} AND request_id = ${requestId}`
+    )[0] as ReservationRow | undefined;
+    if (existing === undefined) {
+      // Raced a concurrent takeover delete/insert — surface the conflict,
+      // never a second application.
+      return { outcome: "conflict", reason: "idempotency_reservation_race" };
+    }
+    if (Number(existing.response_status) !== RESERVED_STATUS) {
+      if (String(existing.request_hash) !== requestHash) {
+        return { outcome: "conflict", reason: "E-IDEMPOTENCY-CONFLICT" };
+      }
+      return { outcome: "replay", result: JSON.parse(existing.response_body) };
+    }
+    const reservedAt = Number(existing.reserved_at);
+    if (now - reservedAt <= RESERVATION_TAKEOVER_MS) {
+      // Live in-flight duplicate. The loser's whole transaction rolls back
+      // below (nothing was written by it); an honest retry re-executes.
+      return { outcome: "conflict", reason: "idempotency_key_in_progress" };
+    }
+    // Dead reservation (crashed worker outside this design; kept honest):
+    // take it over inside the same transaction.
+    const taken = await tx`
+      UPDATE manage_v2_idempotency
+      SET request_hash = ${requestHash}, reserved_at = ${now}, created_at = ${now},
+          response_status = ${RESERVED_STATUS}, response_body = ${""}
+      WHERE project_id = ${projectId} AND request_id = ${requestId}
+        AND response_status = ${RESERVED_STATUS} AND reserved_at = ${reservedAt}
+      RETURNING reserved_at`;
+    if (taken.length === 0) {
+      return { outcome: "conflict", reason: "idempotency_reservation_race" };
+    }
+  }
+  return { outcome: "claimed" };
+}
+
+/** س3: store the response INSIDE the caller's transaction — the reserved
+ * row becomes the completed replay body; a rejection before this point
+ * rolls back the reservation too. */
+export async function storeReservedResponse(
+  tx: postgres.TransactionSql<Record<string, unknown>>,
+  projectId: string,
+  requestId: string,
+  body: unknown,
+): Promise<void> {
+  await tx`
+    UPDATE manage_v2_idempotency
+    SET response_status = ${200}, response_body = ${JSON.stringify(body)}
+    WHERE project_id = ${projectId} AND request_id = ${requestId}
+      AND response_status = ${RESERVED_STATUS}`;
+}
+
+/** س3: one plan's hooks as handler options — the same mapping every
+ * runPlan does, shared so a composite of several plans composes each with
+ * its own hooks (loadState/extraWrites/resultData/revisionEntries/companion
+ * /postWriteGuard) exactly as a single operation would. */
+export function optionsOfPlan(
+  plan: import("../../../../../src/domain/manage/operations/support.js").OperationPlan,
+): ManageOperationOptions {
+  return {
+    ...(plan.loadState !== undefined ? { loadState: plan.loadState } : {}),
+    ...(plan.extraWrites !== undefined ? { extraWrites: plan.extraWrites } : {}),
+    ...(plan.resultData !== undefined ? { resultData: plan.resultData } : {}),
+    ...(plan.revisionEntries !== undefined ? { revisionEntries: plan.revisionEntries } : {}),
+    ...(plan.companion !== undefined ? { companion: plan.companion } : {}),
+    ...(plan.postWriteGuard !== undefined ? { postWriteGuard: plan.postWriteGuard } : {}),
+  };
+}
+
+/**
+ * س3 (أمر المالك 29/12/2026 — customer-debt-name): the standard writes of
+ * ONE §5 operation inside the CALLER'S transaction — loadState → operation
+ * row → balance lines → entries → extraWrites → revisionEntries →
+ * resultData → companion → postWriteGuard. Extracted verbatim from
+ * applyManageOperation (which now wraps this with the transaction, the
+ * project-row lock and the reservation): a composite action (س3's
+ * «حفظ وتم التسليم») composes SEVERAL of these under ONE reservation and
+ * ONE request id, each operation its own §3.7 row exactly as the old
+ * sequential route wrote them (the ledger stays per-operation). A
+ * rejection anywhere rolls back the whole composite (R-12).
+ */
+export async function applyManageOperationInTx(
+  tx: postgres.TransactionSql<Record<string, unknown>>,
+  write: ManageOperationWrite,
+  options: ManageOperationOptions = {},
+): Promise<StoredManageOperationResult> {
+  const now = Date.now();
+
+  // ── Load state IN the transaction (§14.1) — after the reservation is
+  // secured, before any write. The operation's domain decision runs here
+  // on a consistent snapshot; a rejection rolls back the reservation.
+  if (options.loadState !== undefined) {
+    await options.loadState(tx);
+  }
+
+  // ── The operation row (§3.7) ────────────────────────────────────────
+  const operationId = operationUuid();
+  // The FIRST write inside the transaction after the reservation — the
+  // injected-failure hook fails right after it to prove full rollback.
+  await tx`
+    INSERT INTO operation
+      (id, project_id, kind, effective_on, status, corrects_operation_id, box_id, sale_id, balance_line_id, counterparty_name,
+       category, amount_minor, delivery_cost_minor, payload, note, created_by_account_id, created_at)
+    VALUES (${operationId}, ${write.projectId}, ${write.kind}, ${write.effectiveOn}, ${"active"},
+            ${write.correctsOperationId ?? null},
+            ${write.boxId ?? null}, ${write.saleId ?? null}, ${write.balanceLineId ?? null},
+            ${write.counterpartyName ?? null},
+            ${write.category ?? null}, ${write.amountFils}, ${write.deliveryCostFils ?? null},
+            ${write.payload === undefined ? null : JSON.stringify(write.payload)},
+            ${write.note ?? null}, ${write.createdByAccountId}, ${timestamptz(now)})`;
+
+  if (options.injectFailureAfterFirstWrite === true) {
+    throw new Error("M2.4 injected failure after the first write — transaction must roll back");
+  }
+
+  // ── Balance lines this operation opens (§3.6) ───────────────────────
+  for (const line of write.balanceLines ?? []) {
+    await tx`
+      INSERT INTO balance_line
+        (id, project_id, direction, kind, counterparty_name, origin_on, sale_id, origin_operation_id)
+      VALUES (${line.id}, ${write.projectId}, ${line.direction}, ${line.kind},
+              ${line.counterpartyName ?? null}, ${line.originOn}, ${line.saleId ?? null}, ${operationId})`;
+  }
+
+  // ── Entries + postings (§3.8, append-only inserts) ──────────────────
+  const entryIds: string[] = [];
+  for (const entry of write.entries) {
+    entryIds.push(await writeEntry(tx, write.projectId, operationId, entry, timestamptz(now)));
+  }
+
+  // ── Store the response INSIDE the same transaction, then commit ─────
+  const result: StoredManageOperationResult = {
+    operationId,
+    kind: write.kind,
+    effectiveOn: write.effectiveOn,
+    amountFils: write.amountFils,
+    entryIds,
+  };
+  // Operation-specific writes (box/sale rows…), same transaction (R-12).
+  if (options.extraWrites !== undefined) {
+    await options.extraWrites({ tx, operationId, entryIds });
+  }
+  // The correction's second phase (M2.10): the corrected operation's
+  // planner runs against the POST-REVERSAL state; the handler stays the
+  // single ledger writer and the ids join the result.
+  if (options.revisionEntries !== undefined) {
+    const revision = await options.revisionEntries({ tx, operationId, entryIds });
+    for (const line of revision.balanceLines ?? []) {
+      await tx`
+        INSERT INTO balance_line
+          (id, project_id, direction, kind, counterparty_name, origin_on, sale_id, origin_operation_id)
+        VALUES (${line.id}, ${write.projectId}, ${line.direction}, ${line.kind},
+                ${line.counterpartyName ?? null}, ${line.originOn}, ${line.saleId ?? null}, ${operationId})`;
+    }
+    for (const entry of revision.entries) {
+      entryIds.push(await writeEntry(tx, write.projectId, operationId, entry, timestamptz(now)));
+    }
+  }
+  // Operation-specific result data (e.g. a warning about the resulting
+  // state), decided by the plan now that every write is visible.
+  if (options.resultData !== undefined) {
+    const data = await options.resultData({ tx, operationId, entryIds });
+    if (data !== undefined) result.data = data;
+  }
+  // The companion operation (M3.4): a SECOND §5 operation in this same
+  // transaction — its plan's loadState sees the primary's writes (the
+  // fresh remainder line), then its row, balance lines and entries are
+  // written by this same single ledger writer, and its summary nests
+  // under result.data.companion (the response describes the REQUEST's
+  // whole effect; a replay returns it verbatim).
+  if (options.companion !== undefined) {
+    const companionPlan = await options.companion({ write, operationId, entryIds });
+    if (companionPlan !== undefined) {
+      if (companionPlan.loadState !== undefined) {
+        await companionPlan.loadState(tx);
+      }
+      const companionId = operationUuid();
+      await tx`
+        INSERT INTO operation
+          (id, project_id, kind, effective_on, status, corrects_operation_id, box_id, sale_id, balance_line_id, counterparty_name,
+           category, amount_minor, delivery_cost_minor, payload, note, created_by_account_id, created_at)
+        VALUES (${companionId}, ${companionPlan.write.projectId}, ${companionPlan.write.kind},
+                ${companionPlan.write.effectiveOn}, ${"active"},
+                ${companionPlan.write.correctsOperationId ?? null},
+                ${companionPlan.write.boxId ?? null}, ${companionPlan.write.saleId ?? null},
+                ${companionPlan.write.balanceLineId ?? null},
+                ${companionPlan.write.counterpartyName ?? null},
+                ${companionPlan.write.category ?? null}, ${companionPlan.write.amountFils},
+                ${companionPlan.write.deliveryCostFils ?? null},
+                ${companionPlan.write.payload === undefined ? null : JSON.stringify(companionPlan.write.payload)},
+                ${companionPlan.write.note ?? null}, ${companionPlan.write.createdByAccountId}, ${timestamptz(now)})`;
+      for (const line of companionPlan.write.balanceLines ?? []) {
+        await tx`
+          INSERT INTO balance_line
+            (id, project_id, direction, kind, counterparty_name, origin_on, sale_id, origin_operation_id)
+          VALUES (${line.id}, ${companionPlan.write.projectId}, ${line.direction}, ${line.kind},
+                  ${line.counterpartyName ?? null}, ${line.originOn}, ${line.saleId ?? null}, ${companionId})`;
+      }
+      const companionEntryIds: string[] = [];
+      for (const entry of companionPlan.write.entries) {
+        companionEntryIds.push(await writeEntry(tx, write.projectId, companionId, entry, timestamptz(now)));
+      }
+      if (companionPlan.extraWrites !== undefined) {
+        await companionPlan.extraWrites({ tx, operationId: companionId, entryIds: companionEntryIds });
+      }
+      result.entryIds.push(...companionEntryIds);
+      let companionData: Record<string, unknown> | undefined;
+      if (companionPlan.resultData !== undefined) {
+        companionData = await companionPlan.resultData({
+          tx,
+          operationId: companionId,
+          entryIds: companionEntryIds,
+        });
+      }
+      result.data = {
+        ...(result.data ?? {}),
+        companion: { operationId: companionId, kind: companionPlan.write.kind, ...(companionData ?? {}) },
+      };
+    }
+  }
+  // ── س1 (أمر المالك 29/12/2026): الحارس المشترك بعد كل الكتابات
+  // — آخر خطوة قبل تخزين الرد؛ رفضُه يرجع المعاملة كلها (والحجز).
+  if (options.postWriteGuard !== undefined) {
+    await options.postWriteGuard({ tx });
+  }
+  return result;
 }
 
 /**
@@ -354,197 +635,16 @@ export async function applyManageOperation(
     // (تعطيل الزر في الواجهة ليس حلاً — الحماية في الخادم.)
     await tx`SELECT 1 FROM project WHERE id = ${write.projectId} FOR NO KEY UPDATE`;
 
-    // ── Reservation INSIDE the transaction (SRV-03) ─────────────────────
-    // INSERT ... ON CONFLICT DO NOTHING + re-read: the winner owns the key
-    // and continues in THIS transaction; a live loser gets a definitive
-    // answer below. No idempotency read happens outside this transaction.
-    const inserted = await tx`
-      INSERT INTO manage_v2_idempotency
-        (project_id, request_id, request_hash, response_status, response_body, created_at, reserved_at)
-      VALUES (${write.projectId}, ${write.requestId}, ${requestHash}, ${RESERVED_STATUS}, ${""}, ${now}, ${now})
-      ON CONFLICT (project_id, request_id) DO NOTHING
-      RETURNING request_hash`;
-    if (inserted.length === 0) {
-      // Someone holds the key: a completed response (same body → replay the
-      // stored result verbatim; different body → explicit conflict), or an
-      // in-flight reservation (live → in-progress conflict; dead → takeover).
-      const existing = (
-        await tx`
-        SELECT request_hash, response_status, response_body, created_at, reserved_at
-        FROM manage_v2_idempotency
-        WHERE project_id = ${write.projectId} AND request_id = ${write.requestId}`
-      )[0] as ReservationRow | undefined;
-      if (existing === undefined) {
-        // Raced a concurrent takeover delete/insert — surface the conflict,
-        // never a second application.
-        return { outcome: "conflict", reason: "idempotency_reservation_race" };
-      }
-      if (Number(existing.response_status) !== RESERVED_STATUS) {
-        if (String(existing.request_hash) !== requestHash) {
-          return { outcome: "conflict", reason: "E-IDEMPOTENCY-CONFLICT" };
-        }
-        return {
-          outcome: "replay",
-          result: JSON.parse(existing.response_body) as StoredManageOperationResult,
-        };
-      }
-      const reservedAt = Number(existing.reserved_at);
-      if (now - reservedAt <= RESERVATION_TAKEOVER_MS) {
-        // Live in-flight duplicate. The loser's whole transaction rolls back
-        // below (nothing was written by it); an honest retry re-executes.
-        return { outcome: "conflict", reason: "idempotency_key_in_progress" };
-      }
-      // Dead reservation (crashed worker outside this design; kept honest):
-      // take it over inside the same transaction.
-      const taken = await tx`
-        UPDATE manage_v2_idempotency
-        SET request_hash = ${requestHash}, reserved_at = ${now}, created_at = ${now},
-            response_status = ${RESERVED_STATUS}, response_body = ${""}
-        WHERE project_id = ${write.projectId} AND request_id = ${write.requestId}
-          AND response_status = ${RESERVED_STATUS} AND reserved_at = ${reservedAt}
-        RETURNING reserved_at`;
-      if (taken.length === 0) {
-        return { outcome: "conflict", reason: "idempotency_reservation_race" };
-      }
+    const claim = await claimIdempotencyReservation(tx, write.projectId, write.requestId, requestHash, now);
+    if (claim.outcome === "replay") {
+      return { outcome: "replay", result: claim.result as StoredManageOperationResult };
+    }
+    if (claim.outcome === "conflict") {
+      return { outcome: "conflict", reason: claim.reason };
     }
 
-    // ── Load state IN the transaction (§14.1) — after the reservation is
-    // secured, before any write. The operation's domain decision runs here
-    // on a consistent snapshot; a rejection rolls back the reservation.
-    if (options.loadState !== undefined) {
-      await options.loadState(tx);
-    }
-
-    // ── The operation row (§3.7) ────────────────────────────────────────
-    const operationId = operationUuid();
-    // The FIRST write inside the transaction after the reservation — the
-    // injected-failure hook fails right after it to prove full rollback.
-    await tx`
-      INSERT INTO operation
-        (id, project_id, kind, effective_on, status, corrects_operation_id, box_id, sale_id, balance_line_id, counterparty_name,
-         category, amount_minor, delivery_cost_minor, payload, note, created_by_account_id, created_at)
-      VALUES (${operationId}, ${write.projectId}, ${write.kind}, ${write.effectiveOn}, ${"active"},
-              ${write.correctsOperationId ?? null},
-              ${write.boxId ?? null}, ${write.saleId ?? null}, ${write.balanceLineId ?? null},
-              ${write.counterpartyName ?? null},
-              ${write.category ?? null}, ${write.amountFils}, ${write.deliveryCostFils ?? null},
-              ${write.payload === undefined ? null : JSON.stringify(write.payload)},
-              ${write.note ?? null}, ${write.createdByAccountId}, ${timestamptz(now)})`;
-
-    if (options.injectFailureAfterFirstWrite === true) {
-      throw new Error("M2.4 injected failure after the first write — transaction must roll back");
-    }
-
-    // ── Balance lines this operation opens (§3.6) ───────────────────────
-    for (const line of write.balanceLines ?? []) {
-      await tx`
-        INSERT INTO balance_line
-          (id, project_id, direction, kind, counterparty_name, origin_on, sale_id, origin_operation_id)
-        VALUES (${line.id}, ${write.projectId}, ${line.direction}, ${line.kind},
-                ${line.counterpartyName ?? null}, ${line.originOn}, ${line.saleId ?? null}, ${operationId})`;
-    }
-
-    // ── Entries + postings (§3.8, append-only inserts) ──────────────────
-    const entryIds: string[] = [];
-    for (const entry of write.entries) {
-      entryIds.push(await writeEntry(tx, write.projectId, operationId, entry, timestamptz(now)));
-    }
-
-    // ── Store the response INSIDE the same transaction, then commit ─────
-    const result: StoredManageOperationResult = {
-      operationId,
-      kind: write.kind,
-      effectiveOn: write.effectiveOn,
-      amountFils: write.amountFils,
-      entryIds,
-    };
-    // Operation-specific writes (box/sale rows…), same transaction (R-12).
-    if (options.extraWrites !== undefined) {
-      await options.extraWrites({ tx, operationId, entryIds });
-    }
-    // The correction's second phase (M2.10): the corrected operation's
-    // planner runs against the POST-REVERSAL state; the handler stays the
-    // single ledger writer and the ids join the result.
-    if (options.revisionEntries !== undefined) {
-      const revision = await options.revisionEntries({ tx, operationId, entryIds });
-      for (const line of revision.balanceLines ?? []) {
-        await tx`
-          INSERT INTO balance_line
-            (id, project_id, direction, kind, counterparty_name, origin_on, sale_id, origin_operation_id)
-          VALUES (${line.id}, ${write.projectId}, ${line.direction}, ${line.kind},
-                  ${line.counterpartyName ?? null}, ${line.originOn}, ${line.saleId ?? null}, ${operationId})`;
-      }
-      for (const entry of revision.entries) {
-        entryIds.push(await writeEntry(tx, write.projectId, operationId, entry, timestamptz(now)));
-      }
-    }
-    // Operation-specific result data (e.g. a warning about the resulting
-    // state), decided by the plan now that every write is visible.
-    if (options.resultData !== undefined) {
-      const data = await options.resultData({ tx, operationId, entryIds });
-      if (data !== undefined) result.data = data;
-    }
-    // The companion operation (M3.4): a SECOND §5 operation in this same
-    // transaction — its plan's loadState sees the primary's writes (the
-    // fresh remainder line), then its row, balance lines and entries are
-    // written by this same single ledger writer, and its summary nests
-    // under result.data.companion (the response describes the REQUEST's
-    // whole effect; a replay returns it verbatim).
-    if (options.companion !== undefined) {
-      const companionPlan = await options.companion({ write, operationId, entryIds });
-      if (companionPlan !== undefined) {
-        if (companionPlan.loadState !== undefined) {
-          await companionPlan.loadState(tx);
-        }
-        const companionId = operationUuid();
-        await tx`
-          INSERT INTO operation
-            (id, project_id, kind, effective_on, status, corrects_operation_id, box_id, sale_id, balance_line_id, counterparty_name,
-             category, amount_minor, delivery_cost_minor, payload, note, created_by_account_id, created_at)
-          VALUES (${companionId}, ${companionPlan.write.projectId}, ${companionPlan.write.kind},
-                  ${companionPlan.write.effectiveOn}, ${"active"},
-                  ${companionPlan.write.correctsOperationId ?? null},
-                  ${companionPlan.write.boxId ?? null}, ${companionPlan.write.saleId ?? null},
-                  ${companionPlan.write.balanceLineId ?? null},
-                  ${companionPlan.write.counterpartyName ?? null},
-                  ${companionPlan.write.category ?? null}, ${companionPlan.write.amountFils},
-                  ${companionPlan.write.deliveryCostFils ?? null},
-                  ${companionPlan.write.payload === undefined ? null : JSON.stringify(companionPlan.write.payload)},
-                  ${companionPlan.write.note ?? null}, ${companionPlan.write.createdByAccountId}, ${timestamptz(now)})`;
-        for (const line of companionPlan.write.balanceLines ?? []) {
-          await tx`
-            INSERT INTO balance_line
-              (id, project_id, direction, kind, counterparty_name, origin_on, sale_id, origin_operation_id)
-            VALUES (${line.id}, ${companionPlan.write.projectId}, ${line.direction}, ${line.kind},
-                    ${line.counterpartyName ?? null}, ${line.originOn}, ${line.saleId ?? null}, ${companionId})`;
-        }
-        const companionEntryIds: string[] = [];
-        for (const entry of companionPlan.write.entries) {
-          companionEntryIds.push(await writeEntry(tx, write.projectId, companionId, entry, timestamptz(now)));
-        }
-        if (companionPlan.extraWrites !== undefined) {
-          await companionPlan.extraWrites({ tx, operationId: companionId, entryIds: companionEntryIds });
-        }
-        result.entryIds.push(...companionEntryIds);
-        let companionData: Record<string, unknown> | undefined;
-        if (companionPlan.resultData !== undefined) {
-          companionData = await companionPlan.resultData({
-            tx,
-            operationId: companionId,
-            entryIds: companionEntryIds,
-          });
-        }
-        result.data = {
-          ...(result.data ?? {}),
-          companion: { operationId: companionId, kind: companionPlan.write.kind, ...(companionData ?? {}) },
-        };
-      }
-    }
-    await tx`
-      UPDATE manage_v2_idempotency
-      SET response_status = ${200}, response_body = ${JSON.stringify(result)}
-      WHERE project_id = ${write.projectId} AND request_id = ${write.requestId}
-        AND response_status = ${RESERVED_STATUS}`;
+    const result = await applyManageOperationInTx(tx, write, options);
+    await storeReservedResponse(tx, write.projectId, write.requestId, result);
     return { outcome: "applied", result };
   });
 }

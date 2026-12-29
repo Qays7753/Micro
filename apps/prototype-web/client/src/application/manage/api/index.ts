@@ -31,6 +31,7 @@ export {
   transferBetweenBoxes,
   createSale,
   deliverSale,
+  saveDeliveredSale,
   addSaleDeliveryCost,
   recordPrepayment,
   recordExpense,

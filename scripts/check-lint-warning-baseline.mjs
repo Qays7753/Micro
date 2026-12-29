@@ -79,8 +79,17 @@ export const LINT_TARGETS = ["src", "tests", "apps/prototype-web/client/src", "t
  * محروس باختباراته الخضراء (phase2c.cancel وv2.correct وphase2c.
  * priorCorrect وv2.activityLog) لا يُفكك لخفض عدّاد؛ والسقف 37 في
  * package.json لم يُمس. */
-export const LINT_WARNING_BASELINE_TOTAL = 6;
-export const LINT_WARNING_BASELINE_BY_RULE = { "max-lines-per-function": 2, complexity: 4 };
+export const LINT_WARNING_BASELINE_TOTAL = 5;
+export const LINT_WARNING_BASELINE_BY_RULE = { "max-lines-per-function": 2, complexity: 3 };
+/** إعادة إرساء مؤرخة 29/12/2026 (أمر المالك — customer-debt-name، DOC-061):
+ * خفضٌ لا زيادة — سهم cancelOperation.ts:147 (تعقيد 13، من إرساء 2-ج) عاد
+ * تحت السقف بتفكيك س5 نفسه إلى دوال صغيرة (undoFormalGate
+ * وcollectIsLatestOnLine وdebtWasOpenNamelessBefore واستخراج فحص الدفعات
+ * غير المسؤولة من loadState)، وplanDeliver في deliver.ts (99 سطراً بعد
+ * س1/س3) فُكِّك كذلك (deliverInputsOf وdeliverIntentOf
+ * وdeliverWritesAndGuardHooks وdeliverCompanionOf وdeliverResultDataOf)
+ * بلا أي تغيير سلوكي — اختبارات الديون والتراجع والتسليم المركّب خضراء؛
+ * فالأساس 5 = 3 complexity + 2 max-lines؛ والسقف 37 في package.json لم يُمس. */
 
 /** تشغيل eslint بصيغة JSON — يعيد {exitCode, stdout, stderr}. */
 export function runEslintJson(repoRoot = ROOT) {

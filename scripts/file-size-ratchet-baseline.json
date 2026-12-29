@@ -174,6 +174,14 @@
       "nbLoc": 421,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/application/market/strings/ar.ts": {
+      "nbLoc": 413,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/market/strings/keys.ts": {
+      "nbLoc": 400,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/application/owner/ownerProfileService.ts": {
       "nbLoc": 109,
       "band": "NORMAL"
@@ -550,8 +558,28 @@
       "nbLoc": 219,
       "band": "NORMAL"
     },
+    "apps/prototype-web/client/src/pages/manage/FinancePage.tsx": {
+      "nbLoc": 407,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/NowPage.tsx": {
+      "nbLoc": 402,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx": {
       "nbLoc": 771,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx": {
+      "nbLoc": 412,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx": {
+      "nbLoc": 439,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx": {
+      "nbLoc": 410,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx": {
@@ -560,6 +588,42 @@
     },
     "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx": {
       "nbLoc": 490,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx": {
+      "nbLoc": 402,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketCategory.tsx": {
+      "nbLoc": 482,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketEditor.tsx": {
+      "nbLoc": 448,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketHome.tsx": {
+      "nbLoc": 503,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketListing.tsx": {
+      "nbLoc": 400,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx": {
+      "nbLoc": 422,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/MarketSearchResults.tsx": {
+      "nbLoc": 431,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/marketEditorSheets.tsx": {
+      "nbLoc": 406,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/pages/market/marketEditorState.ts": {
+      "nbLoc": 402,
       "band": "WATCH"
     },
     "apps/prototype-web/client/src/presentation/formatters.ts": {
@@ -698,6 +762,10 @@
       "nbLoc": 440,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/api/accountDelete.ts": {
+      "nbLoc": 422,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/api/adminAwaiting.ts": {
       "nbLoc": 411,
       "band": "WATCH"
@@ -810,6 +878,10 @@
       "nbLoc": 614,
       "band": "WATCH"
     },
+    "apps/prototype-web/worker/application/delivery/executionTaskRules.ts": {
+      "nbLoc": 468,
+      "band": "WATCH"
+    },
     "apps/prototype-web/worker/application/delivery/ownerDecisions.ts": {
       "nbLoc": 489,
       "band": "WATCH"
@@ -837,6 +909,10 @@
     "apps/prototype-web/worker/authorization.ts": {
       "nbLoc": 391,
       "band": "NORMAL"
+    },
+    "apps/prototype-web/worker/domain/marketAdminCategories.ts": {
+      "nbLoc": 413,
+      "band": "WATCH"
     },
     "apps/prototype-web/worker/domain/marketEditorDraft.ts": {
       "nbLoc": 504,
@@ -1094,8 +1170,20 @@
       "nbLoc": 51,
       "band": "NORMAL"
     },
+    "src/domain/manage/operations/cancelOperation.ts": {
+      "nbLoc": 411,
+      "band": "WATCH"
+    },
     "src/domain/manage/operations/correct.ts": {
       "nbLoc": 575,
+      "band": "WATCH"
+    },
+    "src/domain/manage/operations/deliver.ts": {
+      "nbLoc": 422,
+      "band": "WATCH"
+    },
+    "src/domain/manage/operations/saleCreate.ts": {
+      "nbLoc": 439,
       "band": "WATCH"
     },
     "src/domain/planning/policies.ts": {
@@ -1125,82 +1213,6 @@
     "tools/micromatch-shim/lib/braces-free.js": {
       "nbLoc": 317,
       "band": "NORMAL"
-    },
-    "apps/prototype-web/client/src/pages/market/MarketListing.tsx": {
-      "nbLoc": 400,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/market/MarketMyListings.tsx": {
-      "nbLoc": 422,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/market/marketEditorState.ts": {
-      "nbLoc": 402,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/market/strings/keys.ts": {
-      "nbLoc": 400,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/market/MarketEditor.tsx": {
-      "nbLoc": 448,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx": {
-      "nbLoc": 439,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/application/delivery/executionTaskRules.ts": {
-      "nbLoc": 468,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx": {
-      "nbLoc": 412,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/OpOwnerPage.tsx": {
-      "nbLoc": 410,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/application/market/strings/ar.ts": {
-      "nbLoc": 413,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/market/MarketCategory.tsx": {
-      "nbLoc": 482,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/market/MarketHome.tsx": {
-      "nbLoc": 503,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/market/MarketSearchResults.tsx": {
-      "nbLoc": 431,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/market/marketEditorSheets.tsx": {
-      "nbLoc": 406,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/FinancePage.tsx": {
-      "nbLoc": 407,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/NowPage.tsx": {
-      "nbLoc": 402,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx": {
-      "nbLoc": 402,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/api/accountDelete.ts": {
-      "nbLoc": 422,
-      "band": "WATCH"
-    },
-    "apps/prototype-web/worker/domain/marketAdminCategories.ts": {
-      "nbLoc": 413,
-      "band": "WATCH"
     }
   }
 }
