@@ -3,6 +3,10 @@
  * (مواصفة المنطق §2، والأمر §4.2/§4.3): سطح HTTP لمواعيد الدفع — عائلة
  * مسارات مستقلة بنمط ملفات مانج-في₂ (ملف لكل عائلة، على manageV2Shared).
  *
+ * أمر «راجع فلوسك» 29/12/2026: عائلة المراجعة نفسها هنا — القراءة الواحدة
+ * (GET review-money) وكتابتاها المركّبتان (pay-schedule-occurrences
+ * وreview-answer-undo، ر2/ر3) فوق عائلة مواعيد الدفع المتصلة بها.
+ *
  * الثقة (ملزم لكل مسار هنا): المشروع مشروع المتصل وحده (R-24 عبر
  * projectWrite/projectRead)؛ كتابات الموعد تعديلات بيانات عادية R-17 بلا
  * عملية ولا قيد (PS-2)، وإغلاق الدفعة عند «دفعت» داخل معاملة OP-EXPENSE
@@ -22,6 +26,7 @@ import {
   updatePaymentSchedule,
 } from "../application/manage/paymentSchedules.js";
 import { readExpenseOccurrenceSuggestion, readPaymentDates } from "../application/manage/paymentDatesRead.js";
+import { readReviewMoney } from "../application/manage/reviewMoneyRead.js";
 import { jsonResponse, projectRead, projectWrite, toHttpError } from "./manageV2Shared.ts";
 
 export function registerManageV2PaymentRoutes(router: ApiRouter): void {
@@ -143,6 +148,18 @@ export function registerManageV2PaymentRoutes(router: ApiRouter): void {
     authedRoute(async (ctx, auth) => {
       const { sql, projectId } = await projectRead(ctx, auth);
       return jsonResponse(await readPaymentDates(sql, projectId, ammanDateString(Date.now())));
+    }),
+  );
+
+  // أمر «راجع فلوسك» — ر1 (القراءة الواحدة): كل ما هو مفتوح بعدده
+  // وبطاقاته للشاشة /manage/review — قراءة صرفة لا تكتب شيئاً؛ المداخل
+  // الثلاثة (بطاقة العودة وتذكير R-8 — وزرّا البطاقة عند نقلهما) تفتح
+  // هذه القراءة نفسها؛ لا محرك جديد ولا نوع قيد جديد.
+  router.get(
+    "api/manage-v2/review-money",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId } = await projectRead(ctx, auth);
+      return jsonResponse(await readReviewMoney(sql, projectId, ammanDateString(Date.now())));
     }),
   );
 
