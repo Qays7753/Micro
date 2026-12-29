@@ -1,7 +1,7 @@
 {
   "id": "WS-260",
   "title": "أمر المالك 29/12/2026 — مشاكل السوق والإدارة من التجربة الحية (ص7..ص13) على fix/live-trial-round2",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-062"
   ],
@@ -49,7 +49,21 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتملت البنود ص7..ص13 مع الإغلاق والفحوص — مناطق الإدارة صُغرت تفادياً للتداخل مع WS-257 النشط، والبند DOC-062 أُنشئ."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "claude (reconciliation)",
+      "reason": "PR #489 دُمج في main بـcb1330e4 والمطالبة كانت IN_REVIEW — تسوية بالانتقال القانوني."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "فحص checks على main أخضر على SHA الدمج نفسه cb1330e4."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "cb1330e4afefb431399f38795c3a80e068420cec",
+  "verified_on_main_sha": "cb1330e4afefb431399f38795c3a80e068420cec"
 }

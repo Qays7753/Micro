@@ -48,4 +48,3 @@ python3 scripts/operations-control/validate.py
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-259 | IN_REVIEW | `fix/customer-debt-name` | — | DOC-061 | مراجعة الـPR ودمجه ثم التحقق على main. |
-| WS-260 | IN_REVIEW | `fix/live-trial-round2` | — | DOC-062 | تنفيذ البنود السبعة ص7..ص13 بنداً بنداً (اختبار قبل/بعد + typecheck + commit/push لكل بند) ثم خطوات الإغلاق وPR واحد إلى main ومتابعة CI. |
