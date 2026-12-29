@@ -47,7 +47,10 @@ const SELF_TARGETS: ReadonlySet<string> = new Set([
 ]);
 
 /** التجميع بالأيام بالتاريخ المحلي — اليوم/أمس/سابقاً. */
-function groupRows(items: NotificationCenterRowDto[], now: number): {
+function groupRows(
+  items: NotificationCenterRowDto[],
+  now: number,
+): {
   today: NotificationCenterRowDto[];
   yesterday: NotificationCenterRowDto[];
   earlier: NotificationCenterRowDto[];
@@ -84,7 +87,13 @@ function rowTitle(row: NotificationCenterRowDto): string {
   return renderDeliveryNotification(row.type, (row.payload ?? null) as never)?.title ?? "";
 }
 
-function OwnerNotificationRow({ row, onOpen }: { row: NotificationCenterRowDto; onOpen: (row: NotificationCenterRowDto) => void }) {
+function OwnerNotificationRow({
+  row,
+  onOpen,
+}: {
+  row: NotificationCenterRowDto;
+  onOpen: (row: NotificationCenterRowDto) => void;
+}) {
   const unread = row.readAt === null;
   return (
     <li>
@@ -184,30 +193,28 @@ export function OwnerNotificationsPage() {
       if (row.readAt === null) {
         /* علّمه مقروءاً محليًا فورًا ثم أرسل لمصدره — الضغط لا ينتظر الشبكة؛
          * فشل الحفظ يعيد النقطة كما كانت (الشاشة لا تقول شيئاً لم يُحفظ). */
-        setPage(
-          current =>
-            current === null
-              ? current
-              : {
-                  ...current,
-                  items: current.items.map(item =>
-                    item.source === row.source && item.id === row.id ? { ...item, readAt: Date.now() } : item,
-                  ),
-                },
+        setPage(current =>
+          current === null
+            ? current
+            : {
+                ...current,
+                items: current.items.map(item =>
+                  item.source === row.source && item.id === row.id ? { ...item, readAt: Date.now() } : item,
+                ),
+              },
         );
         void markNotificationCenterRead({ items: [{ source: row.source, id: row.id }] })
           .then(counts => publishNotificationCenterCounts(counts))
           .catch(() => {
-            setPage(
-              prev =>
-                prev === null
-                  ? prev
-                  : {
-                      ...prev,
-                      items: prev.items.map(item =>
-                        item.source === row.source && item.id === row.id ? { ...item, readAt: null } : item,
-                      ),
-                    },
+            setPage(prev =>
+              prev === null
+                ? prev
+                : {
+                    ...prev,
+                    items: prev.items.map(item =>
+                      item.source === row.source && item.id === row.id ? { ...item, readAt: null } : item,
+                    ),
+                  },
             );
           });
       }
@@ -252,9 +259,9 @@ export function OwnerNotificationsPage() {
   if (phase === "error") {
     return (
       <section className="micro-page" data-testid="owner-notifications-error">
-        <h1>الإشعارات</h1>
+        <h1>{t("g03.title")}</h1>
         <InlineError role="alert">
-          تعذّر تحميل الإشعارات.{" "}
+          {t("v2.nc.load_error")}{" "}
           <Button action="outline" onClick={load}>
             أعد المحاولة
           </Button>
@@ -267,15 +274,15 @@ export function OwnerNotificationsPage() {
   if (page.items.length === 0) {
     return (
       <section className="micro-page" data-testid="owner-notifications">
-        <h1>الإشعارات</h1>
-        <EmptyState title="لا إشعارات بعد." data-testid="owner-notifications-empty" />
+        <h1>{t("g03.title")}</h1>
+        <EmptyState title={t("v2.nc.empty")} data-testid="owner-notifications-empty" />
       </section>
     );
   }
 
   return (
     <section className="micro-page" data-testid="owner-notifications">
-      <h1>الإشعارات</h1>
+      <h1>{t("g03.title")}</h1>
       {page.counts.unreadCount > 0 ? (
         <div className="owner-notifications-markall">
           <Button action="ghost" onClick={onMarkAll} data-testid="owner-notifications-mark-all">

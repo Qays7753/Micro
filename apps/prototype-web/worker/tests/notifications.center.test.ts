@@ -143,7 +143,11 @@ async function seedNetwork(
       identity!.id,
       row.type,
       row.targetPath ?? "/notifications",
-      row.rawPayload !== undefined ? row.rawPayload : row.payload === undefined || row.payload === null ? null : JSON.stringify(row.payload),
+      row.rawPayload !== undefined
+        ? row.rawPayload
+        : row.payload === undefined || row.payload === null
+          ? null
+          : JSON.stringify(row.payload),
       row.read === true ? row.at + 1 : null,
       row.at,
       `nc-test:${row.type}:${row.at}:${Math.random().toString(36).slice(2, 8)}`,
@@ -165,7 +169,11 @@ describe("ش1 — قراءة واحدة من السيرفر: المركز الم
       targetPath: "/profile",
       payload: { device: "Android" },
     });
-    await seedMarket("nc-user@example.test", { at: T0, kind: "listing_expired", params: { title: "ألواح فوم" } });
+    await seedMarket("nc-user@example.test", {
+      at: T0,
+      kind: "listing_expired",
+      params: { title: "ألواح فوم" },
+    });
     await seedNetwork("nc-user@example.test", {
       at: T0 - 5 * MIN,
       type: "dv2_d_new_request",
@@ -210,7 +218,8 @@ describe("ش1 — قراءة واحدة من السيرفر: المركز الم
 
   it("70 إشعاراً بعضها بالوقت نفسه من الجدولين تأتي في 3 صفحات بلا تكرار ولا نقص، والمؤشر من القيم الثلاث", async () => {
     /* حساب مخصص بلا بذور سابقة — 35 زوجاً بالوقت نفسه (market + network) = 70 صفًا. */
-    const pageCookie = (await signInAs(worker, { sub: "nc-page", email: "nc-page@example.test" })).cookieHeader;
+    const pageCookie = (await signInAs(worker, { sub: "nc-page", email: "nc-page@example.test" }))
+      .cookieHeader;
     for (let i = 0; i < 35; i += 1) {
       const at = T0 - 200 * MIN - i * MIN;
       await seedMarket("nc-page@example.test", { at, kind: "listing_expired", params: { title: `ص${i}` } });
@@ -228,7 +237,9 @@ describe("ش1 — قراءة واحدة من السيرفر: المركز الم
       const res = await apiGet(
         worker,
         pageCookie,
-        cursor === null ? "/api/notifications/center" : `/api/notifications/center?cursor=${encodeURIComponent(cursor)}`,
+        cursor === null
+          ? "/api/notifications/center"
+          : `/api/notifications/center?cursor=${encodeURIComponent(cursor)}`,
       );
       expect(res.status).toBe(200);
       const body = (await res.json()) as CenterResponse;
@@ -259,7 +270,11 @@ describe("ش1 — قراءة واحدة من السيرفر: المركز الم
 
   it("مؤشر فاسد: 400 صريحة", async () => {
     for (const bad of ["garbage", "123:456", "abc:market:1", "1:network:x"]) {
-      const res = await apiGet(worker, userCookie, `/api/notifications/center?cursor=${encodeURIComponent(bad)}`);
+      const res = await apiGet(
+        worker,
+        userCookie,
+        `/api/notifications/center?cursor=${encodeURIComponent(bad)}`,
+      );
       expect(res.status).toBe(400);
     }
   });
@@ -320,14 +335,39 @@ describe("ش1 — قراءة واحدة من السيرفر: المركز الم
       .run();
     /* السوق: غير المقروء 2 (وواحد مقروء لا يُعد). */
     await seedMarket("nc-counts@example.test", { at: T0 - 20 * MIN, kind: "listing_expired", params: null });
-    await seedMarket("nc-counts@example.test", { at: T0 - 21 * MIN, kind: "attention_promotion", params: null });
-    await seedMarket("nc-counts@example.test", { at: T0 - 22 * MIN, kind: "listing_expired", params: null, read: true });
+    await seedMarket("nc-counts@example.test", {
+      at: T0 - 21 * MIN,
+      kind: "attention_promotion",
+      params: null,
+    });
+    await seedMarket("nc-counts@example.test", {
+      at: T0 - 22 * MIN,
+      kind: "listing_expired",
+      params: null,
+      read: true,
+    });
     /* التوصيل: مجموعة الإجراء غير المقروءة 3 (بينها النوع الجديد dv2_o_rate_reminder
      * والقديم dv2_o_rating_reminder الذي يبقى) + غير الإجراء غير مقروء + مقروء لا يُعد. */
-    await seedNetwork("nc-counts@example.test", { at: T0 - 30 * MIN, type: "dv2_o_rate_reminder", payload: { driver: "أ" } });
-    await seedNetwork("nc-counts@example.test", { at: T0 - 31 * MIN, type: "dv2_o_rating_reminder", payload: { driver: "ب" } });
-    await seedNetwork("nc-counts@example.test", { at: T0 - 32 * MIN, type: "dv2_o_driver_offered_other_price", payload: { driver: "ج" } });
-    await seedNetwork("nc-counts@example.test", { at: T0 - 33 * MIN, type: "dv2_d_new_request", payload: { project: "د" } });
+    await seedNetwork("nc-counts@example.test", {
+      at: T0 - 30 * MIN,
+      type: "dv2_o_rate_reminder",
+      payload: { driver: "أ" },
+    });
+    await seedNetwork("nc-counts@example.test", {
+      at: T0 - 31 * MIN,
+      type: "dv2_o_rating_reminder",
+      payload: { driver: "ب" },
+    });
+    await seedNetwork("nc-counts@example.test", {
+      at: T0 - 32 * MIN,
+      type: "dv2_o_driver_offered_other_price",
+      payload: { driver: "ج" },
+    });
+    await seedNetwork("nc-counts@example.test", {
+      at: T0 - 33 * MIN,
+      type: "dv2_d_new_request",
+      payload: { project: "د" },
+    });
     await seedNetwork("nc-counts@example.test", {
       at: T0 - 34 * MIN,
       type: "dv2_o_delivered_recorded",
@@ -373,7 +413,8 @@ async function seedMarketNeedsEditDecision(): Promise<{ needsAction: boolean }> 
   const res = await apiGet(worker, countsCookie, "/api/notifications/center");
   const body = (await res.json()) as CenterResponse;
   const row = body.items.find(
-    item => item.source === "market" && item.type === "moderation_decision" && item.createdAt === T0 - 40 * MIN,
+    item =>
+      item.source === "market" && item.type === "moderation_decision" && item.createdAt === T0 - 40 * MIN,
   );
   expect(row).toBeDefined();
   return { needsAction: row!.needsAction };

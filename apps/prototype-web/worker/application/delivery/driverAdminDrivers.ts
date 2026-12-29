@@ -381,7 +381,9 @@ export async function suspendDriver(
 ): Promise<SuspendImpact & { reason: string }> {
   const impact = await readSuspendImpact(db, driverProfileId);
   const row = await db
-    .prepare("SELECT id, identity_id, driver_no, status, v2_last_submitted_json FROM driver_profile WHERE id = ?")
+    .prepare(
+      "SELECT id, identity_id, driver_no, status, v2_last_submitted_json FROM driver_profile WHERE id = ?",
+    )
     .bind(driverProfileId)
     .first<Record<string, unknown>>();
   if (row === null) throw new HttpError(404, "not_found", { field: "driverProfileId" });

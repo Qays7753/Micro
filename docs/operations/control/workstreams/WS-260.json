@@ -1,7 +1,7 @@
 {
   "id": "WS-260",
   "title": "أمر المالك 29/12/2026 — مشاكل السوق والإدارة من التجربة الحية (ص7..ص13) على fix/live-trial-round2",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-062"
   ],
@@ -25,17 +25,18 @@
     "docs/system/orders/live-trial-round2-2026-12-29.md"
   ],
   "agent": "ZAI — live-trial round 2 agent (sole implementer under the owner's explicit order 29/12/2026)",
-  "pr": null,
+  "pr": 489,
   "started_at": "2026-12-29",
   "updated_at": "2026-12-30",
-  "next_action": "تنفيذ البنود السبعة ص7..ص13 بنداً بنداً (اختبار قبل/بعد + typecheck + commit/push لكل بند) ثم خطوات الإغلاق وPR واحد إلى main ومتابعة CI.",
+  "next_action": "مكتملة: PR #489 مدموج في main عند cb1330e4 والتحقق على main موثق — لا عمل تنفيذي باقٍ عليها.",
   "notes": [
     "Claim يبدأ من 062931a5 (رأس الفرع الحامل للأمر). الرقم 061/259 محجوزان لفرع آخر حسب الأمر.",
     "المصدر للقراءة فقط: تقرير التجربة الحية على فرع docs/live-trial (التفاصيل بالأرقام نفسها 7-13) — لا يُلمس.",
     "بلا أي ترحيل ولا حذف ملفات ولا تخفيف اختبارات ولا git add -A ولا force-push ولا لمس فرع آخر.",
     "لا يُمس src/domain/manage/ ولا صفحات مانج ولا client/src/application/diagnostics/ ولا worker/media.ts حسب قاعدة 6 في الأمر؛ مشاكل التوصيل 14-17 خارج الأمر.",
     "تداخل المساحات المحتمل مع WS-256 (الجولة الأولى على fix/live-trial-round1) مصرَّح به بأمر المالك: فرعان أوامران منفصلان والمسارات يحددهما كل أمر (استثناء AGENTS.md §14 «إلا إن حدد الأمر تقسيم الملفات»).",
-    "ص11 وص13 تلمس ملفات تحت client/src/pages/admin/ (AdminSettingsPage وadminMarketListingDecision وadminMarketListingsTab وAdminFrame وملفات الاختبار) — مناطقها غير معلنة هنا لأن WS-257 النشط يملك نطاق المجلد كاملاً حتى مراجعته؛ الملفات موثقة في التقرير docs/system/reports/live-trial-round2.md واختباراتها في نفس الـPR."
+    "ص11 وص13 تلمس ملفات تحت client/src/pages/admin/ (AdminSettingsPage وadminMarketListingDecision وadminMarketListingsTab وAdminFrame وملفات الاختبار) — مناطقها غير معلنة هنا لأن WS-257 النشط يملك نطاق المجلد كاملاً حتى مراجعته؛ الملفات موثقة في التقرير docs/system/reports/live-trial-round2.md واختباراتها في نفس الـPR.",
+    "تسوية WS-260 في نفس PR مركز الإشعارات (أمر 29/12/2026 — الإغلاق 4) قبل فتح الـPR لأن المطالبة IN_REVIEW وPR صاحبها مدموج كانا سيفشلان فحص الـPR."
   ],
   "status_history": [
     {
@@ -49,6 +50,18 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتملت البنود ص7..ص13 مع الإغلاق والفحوص — مناطق الإدارة صُغرت تفادياً للتداخل مع WS-257 النشط، والبند DOC-062 أُنشئ."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on PR #489 merge)",
+      "reason": "PR #489 دُمج في main عند cb1330e4 (Merge pull request #489 من fix/live-trial-round2) وحالة المطالبة كانت IN_REVIEW — تسوية موثقة بالانتقال القانوني كما سُوّي WS-257 في db28d0d6 (الإغلاق 4 من أمر مركز إشعارات واحد)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "البنود ص7..ص13 على main منذ دمج PR #489 عند cb1330e4 وmain تقدم فوقه بدمجي PR #490 (91af3873) وCI على main أخضر — التحقق على main موثق بمرجع الدمج."
     }
   ],
   "migration_baseline": false

@@ -67,7 +67,12 @@ async function seedMarketRow(email: string, at: number, read = false): Promise<n
 }
 
 /** صف network غير مقروء — يعيد معرّفه (بالاستعلام بمفتاح idempotency فريد). */
-async function seedNetworkRow(email: string, at: number, read = false, type = "dv2_d_new_request"): Promise<number> {
+async function seedNetworkRow(
+  email: string,
+  at: number,
+  read = false,
+  type = "dv2_d_new_request",
+): Promise<number> {
   const db = await rawDb(worker);
   const key = `ncr:${email}:${at}:${Math.random().toString(36).slice(2, 10)}`;
   await db
@@ -84,7 +89,10 @@ async function seedNetworkRow(email: string, at: number, read = false, type = "d
   return Number(row!.id);
 }
 
-async function readAtOf(table: "mk_notification" | "network_notification", id: number): Promise<number | null> {
+async function readAtOf(
+  table: "mk_notification" | "network_notification",
+  id: number,
+): Promise<number | null> {
   const db = await rawDb(worker);
   const row = await db
     .prepare(`SELECT read_at FROM ${table} WHERE id = ?`)
@@ -147,7 +155,12 @@ describe("ش2 — «مقروء» في مصدره: POST api/notifications/center/
     const networkOld = await seedNetworkRow("ncr-user@example.test", T0 - 10 * MIN);
     const marketEdge = await seedMarketRow("ncr-user@example.test", T0 - 7 * MIN);
     const marketNewer = await seedMarketRow("ncr-user@example.test", T0 - 6 * MIN);
-    const networkNewer = await seedNetworkRow("ncr-user@example.test", T0 - 6 * MIN, false, "dv2_o_rate_reminder");
+    const networkNewer = await seedNetworkRow(
+      "ncr-user@example.test",
+      T0 - 6 * MIN,
+      false,
+      "dv2_o_rate_reminder",
+    );
 
     const res = await apiPost(worker, userCookie, "/api/notifications/center/read", { upTo: T0 - 7 * MIN });
     expect(res.status).toBe(200);
