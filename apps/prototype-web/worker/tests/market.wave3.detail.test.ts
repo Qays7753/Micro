@@ -534,6 +534,25 @@ describe("الموجة 3 — البلاغ (M-14)", () => {
     const stillPublished = await apiGet(worker, null, "/api/market/v2/listing/lst_y");
     expect(stillPublished.status).toBe(200);
   });
+
+  /* ص9 (أمر 29/12/2026): علم البلاغ للمشاهد نفسه فقط في قراءة التفاصيل —
+   * هوية منع التكرار نفسها؛ الزائر والغير يرون false ولا يعرف أحد بلاغات
+   * غيره. */
+  it("ص9: التفاصيل تعيد viewerReported للمشاهد نفسه ولا تعرف غيره ببلاغه", async () => {
+    const first = await apiPost(worker, shopperCookie, "/api/market/v2/listing/lst_y/report", {
+      reason: "spam",
+    });
+    expect(first.status).toBe(201);
+    const own = await apiGet(worker, shopperCookie, "/api/market/v2/listing/lst_y");
+    expect(own.status).toBe(200);
+    expect(((await own.json()) as { viewerReported: boolean }).viewerReported).toBe(true);
+    const other = await apiGet(worker, ownerCookie, "/api/market/v2/listing/lst_y");
+    expect(other.status).toBe(200);
+    expect(((await other.json()) as { viewerReported: boolean }).viewerReported).toBe(false);
+    const guest = await apiGet(worker, null, "/api/market/v2/listing/lst_y");
+    expect(guest.status).toBe(200);
+    expect(((await guest.json()) as { viewerReported: boolean }).viewerReported).toBe(false);
+  });
 });
 
 describe("الموجة 3 — نصيحة الأمان (M-13) والوصول (M-15)", () => {

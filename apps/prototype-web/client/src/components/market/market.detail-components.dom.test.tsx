@@ -31,6 +31,7 @@ import {
   SupplierHeader,
 } from "@/components/market";
 import { MARKET_ICONS } from "@/components/market/marketIcons";
+import { ApiError } from "@/application/network/apiClient";
 
 afterEach(() => {
   cleanup();
@@ -370,6 +371,30 @@ describe("الأوراق (M-12 إلى M-15 وmore)", () => {
     fireEvent.change(screen.getByTestId("market-report-details"), { target: { value: "وصف الحالة" } });
     fireEvent.click(submit);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("other", "وصف الحالة"));
+  });
+
+  /* ص9 (أمر 29/12/2026): النجاح يُعلن «وصل بلاغك.» والتكرار 409 يعرض
+   * «أبلغت عن هذا الإعلان.» لا رسالة «حاول مرة أخرى» المضللة. */
+  it("ص9: نجاح البلاغ يعرض «وصل بلاغك.» وتكرار 409 يعرض «أبلغت عن هذا الإعلان.»", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ReportSheet open onDismiss={() => undefined} listingCaption="الإعلان 20931 · كراتين" onSubmit={onSubmit} />,
+    );
+    fireEvent.click(screen.getByTestId("market-report-reason-spam"));
+    fireEvent.click(screen.getByTestId("market-report-submit"));
+    await waitFor(() => expect(screen.getByTestId("market-report-submitted")).toBeTruthy());
+    expect(screen.getByText("وصل بلاغك.")).toBeTruthy();
+    cleanup();
+    const duplicate = new ApiError(409, { code: "conflict", message: "مكرر", details: { reason: "already_reported" } });
+    const rejecting = vi.fn().mockRejectedValue(duplicate);
+    render(
+      <ReportSheet open onDismiss={() => undefined} listingCaption="الإعلان 20931 · كراتين" onSubmit={rejecting} />,
+    );
+    fireEvent.click(screen.getByTestId("market-report-reason-spam"));
+    fireEvent.click(screen.getByTestId("market-report-submit"));
+    await waitFor(() => expect(screen.getByTestId("market-report-duplicate")).toBeTruthy());
+    expect(screen.getByText("أبلغت عن هذا الإعلان.")).toBeTruthy();
+    expect(screen.queryByTestId("market-report-submit-error")).toBeNull();
   });
 
   it("الوصول: «لا» يكشف الأسباب الأربعة والإرسال بها، و«نعم» يرسل بلا سبب", async () => {

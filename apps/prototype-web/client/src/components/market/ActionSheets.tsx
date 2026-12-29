@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { t } from "@/application/market/strings";
+import { ApiError } from "@/application/network/apiClient";
 import { MarketSheet } from "./MarketSheet";
 
 /* ─── ReportSheet: البلاغ (M-14 — الأسباب 8.1 وتفاصيل إلزامية لغيرها) ─── */
@@ -38,6 +39,10 @@ export function ReportSheet({ open, onDismiss, listingCaption, onSubmit }: Repor
   /* سوق-10 (المرحلة 1-ب): فشل الإرسال يُعلن والورقة تبقى — كان الرفض
    * يضيع صامتاً (try/finally بلا catch). */
   const [failed, setFailed] = useState(false);
+  /* ص9 (أمر 29/12/2026): النجاح يُعلن داخل الورقة («وصل بلاغك.»)، وتكرار
+   * 409 يعرض «أبلغت عن هذا الإعلان.» لا «حاول مرة أخرى» — البقية كما هي. */
+  const [submitted, setSubmitted] = useState(false);
+  const [duplicate, setDuplicate] = useState(false);
   const detailsRequired = reason === "other";
   async function submit() {
     if (reason === null) return;
@@ -47,10 +52,20 @@ export function ReportSheet({ open, onDismiss, listingCaption, onSubmit }: Repor
     }
     setSending(true);
     setFailed(false);
+    setDuplicate(false);
     try {
       await onSubmit(reason, details.trim() === "" ? null : details.trim());
-    } catch {
-      setFailed(true);
+      setSubmitted(true);
+    } catch (cause) {
+      if (
+        cause instanceof ApiError &&
+        cause.status === 409 &&
+        (cause.details as { reason?: string } | undefined)?.reason === "already_reported"
+      ) {
+        setDuplicate(true);
+      } else {
+        setFailed(true);
+      }
     } finally {
       setSending(false);
     }
@@ -100,6 +115,16 @@ export function ReportSheet({ open, onDismiss, listingCaption, onSubmit }: Repor
         />
         {error ? <span className="market-report__error">{t("mk.m14.details_error")}</span> : null}
       </label>
+      {submitted ? (
+        <p className="market-report__error" role="status" data-testid="market-report-submitted">
+          {t("mk.m14.submitted")}
+        </p>
+      ) : null}
+      {duplicate ? (
+        <p className="market-report__error" role="status" data-testid="market-report-duplicate">
+          {t("mk.d.reported_line")}
+        </p>
+      ) : null}
       {failed ? (
         /* سوق-10: فشل الإرسال يُعلن داخل الورقة — role=alert. */
         <p className="market-report__error" role="alert" data-testid="market-report-submit-error">
@@ -109,7 +134,7 @@ export function ReportSheet({ open, onDismiss, listingCaption, onSubmit }: Repor
       <button
         type="button"
         className="market-sheet-action--primary"
-        disabled={reason === null || sending}
+        disabled={reason === null || sending || submitted}
         onClick={() => void submit()}
         data-testid="market-report-submit"
       >

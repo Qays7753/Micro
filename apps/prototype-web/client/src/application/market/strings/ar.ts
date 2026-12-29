@@ -376,6 +376,7 @@ const MK_STRINGS_AR_BASE: Record<MkBaseStringKey, string> = {
   "mk.m14.details_error": "اكتب تفاصيل السبب.",
   "mk.m14.submit": "أرسل البلاغ",
   "mk.m14.submit_failed": "تعذّر إرسال البلاغ. حاول مرة أخرى.",
+  "mk.m14.submitted": "وصل بلاغك.",
   // ─── الموجة 3: هل وصلت للمورد؟ (M-15 — أسباب 8.2) ───
   "mk.m15.title": "هل وصلت للمورد؟",
   "mk.m15.yes": "نعم",

@@ -48,6 +48,8 @@ export interface ListingDetailDto {
   paymentMethods: string[];
   contactHours: ContactHoursDto;
   availableNow: boolean;
+  /** ص9: هل المشاهد نفسه أبلغ؟ من الخادم بهوية الجلسة — لا من ذاكرة مشتركة. */
+  viewerReported: boolean;
   hasWhatsapp: boolean;
   preferredChannel: "call" | "whatsapp";
   vendor: {

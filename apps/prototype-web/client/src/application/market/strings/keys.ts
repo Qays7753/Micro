@@ -379,6 +379,7 @@ const MK_STRING_KEYS_BASE = [
   "mk.m14.details_error",
   "mk.m14.submit",
   "mk.m14.submit_failed", // سوق-10: فشل إرسال البلاغ يُعلن والورقة تبقى
+  "mk.m14.submitted", // ص9: النجاح يُعلن داخل الورقة ولا تُغلق صامتة
   // ─── الموجة 3: هل وصلت للمورد؟ (M-15 — 8.2) ───
   "mk.m15.title",
   "mk.m15.yes",
