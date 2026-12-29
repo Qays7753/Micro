@@ -537,6 +537,24 @@ export function payScheduleOccurrences(input: {
   );
 }
 
+/** أمر «راجع فلوسك» — ر3 («تراجع» عن جواب): مسار واحد يستقبل العمليات
+ * التي أنشأها جواب واحد ويعكسها كلها في معاملة واحدة — خلال 60 ثانية
+ * بساعة السيرفر وعلى عمليات طلب واحد لا لمستها حركة أحدث؛ مفتاح الطلب
+ * نفسه يعيد الرد المخزون فلا تعكس الضغطة الثانية شيئاً. */
+export function undoReviewAnswer(input: { requestId: string; operationIds: string[] }): Promise<{
+  outcome: "applied" | "replay";
+  result: {
+    operations: Array<{ operationId: string; kind: string }>;
+    undone: Array<{ operationId: string; kind: string }>;
+  };
+}> {
+  return manageWrite(
+    "/api/manage-v2/review-answer-undo",
+    { requestId: input.requestId, operationIds: input.operationIds },
+    input.requestId,
+  );
+}
+
 /** §2.2 — تاريخ استحقاق خط «عليك» (تعديل مباشر لا عملية — R-17).
  * dueOn = null يمسح التاريخ (الدين يبقى في «لمين عليك» وحده). */
 export function setBalanceLineDueOn(

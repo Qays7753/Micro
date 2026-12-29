@@ -47,6 +47,7 @@ export {
   skipPaymentOccurrence,
   setBalanceLineDueOn,
   payScheduleOccurrences,
+  undoReviewAnswer,
   undoDelivery,
   correctPrice,
   writeOffLine,

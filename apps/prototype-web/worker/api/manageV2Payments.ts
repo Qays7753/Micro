@@ -28,6 +28,7 @@ import {
 import { readExpenseOccurrenceSuggestion, readPaymentDates } from "../application/manage/paymentDatesRead.js";
 import { readReviewMoney } from "../application/manage/reviewMoneyRead.js";
 import { payScheduleOccurrences } from "../application/manage/payScheduleOccurrences.js";
+import { reviewAnswerUndo } from "../application/manage/reviewAnswerUndo.js";
 import { jsonResponse, projectRead, projectWrite, toHttpError } from "./manageV2Shared.ts";
 
 export function registerManageV2PaymentRoutes(router: ApiRouter): void {
@@ -170,6 +171,29 @@ export function registerManageV2PaymentRoutes(router: ApiRouter): void {
           scheduleId: body.scheduleId,
           dueOns: body.dueOns,
           box: body.box,
+        }),
+      );
+    }),
+  );
+
+  // أمر «راجع فلوسك» — ر3 («تراجع» عن جواب): مسار واحد يستقبل العمليات
+  // التي أنشأها جواب واحد ويعكسها كلها في معاملة واحدة بالمخططات القائمة
+  // (undoDelivery وcancelOperation) — خلال 60 ثانية بساعة السيرفر وعلى
+  // عمليات المشروع نفسه التي أنشأها طلب واحد وبشرط ألا تكون عملية أخرى
+  // لمست البيع أو الدين أو الدفعة بعدها؛ وإلغاء الطلب نهائي فلا تراجع عنه.
+  router.post(
+    "api/manage-v2/review-answer-undo",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
+      return jsonResponse(
+        await reviewAnswerUndo(sql, {
+          projectId,
+          createdByAccountId,
+          requestId: body.requestId,
+          today,
+          operationIds: body.operationIds,
+          /* ساعة السيرفر يمررها المسار — المجال بلا ساعة (س5 نفسها). */
+          nowMs: Date.now(),
         }),
       );
     }),

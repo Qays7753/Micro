@@ -317,6 +317,10 @@ export const MANAGE_STRING_KEYS = [
   "E-UNIT-PRICE-REQUIRED",
   "E-NO-OPEN-BALANCE",
   "E-OFFLINE",
+  /* أمر «راجع فلوسك» 29/12/2026 (DOC-063): رموز «تراجع» المراجعة الثلاثة. */
+  "E-UNDO-ANSWER-EXPIRED",
+  "E-UNDO-ANSWER-BLOCKED",
+  "E-UNDO-ANSWER-INVALID",
 ] as const;
 
 /** مفتاح نص مانج — الاتحاد الحرفي لمفاتيح §10/§11. */

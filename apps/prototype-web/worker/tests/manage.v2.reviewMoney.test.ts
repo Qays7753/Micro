@@ -30,11 +30,16 @@ import { planSaleCreate } from "../../../../src/domain/manage/operations/saleCre
 import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
 import { planReconcile } from "../../../../src/domain/manage/operations/reconcile.js";
 import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
+import { planDeliver } from "../../../../src/domain/manage/operations/deliver.js";
+import { planCollect } from "../../../../src/domain/manage/operations/collect.js";
+import { planPay } from "../../../../src/domain/manage/operations/pay.js";
+import { planPrepayment } from "../../../../src/domain/manage/operations/prepayment.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
 import { detectAbsence } from "../application/manage/absence.js";
 import { createPaymentSchedule, setBalanceLineDueOn } from "../application/manage/paymentSchedules.js";
 import { readReviewMoney } from "../application/manage/reviewMoneyRead.js";
 import { payScheduleOccurrences } from "../application/manage/payScheduleOccurrences.js";
+import { reviewAnswerUndo } from "../application/manage/reviewAnswerUndo.js";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -493,5 +498,486 @@ describe("ر2 — «دفعتها كلها» (§2.6)", () => {
     /* صندوق واحد ودفعة واحدة مدفوعة: المفتاح نفسه لا يدفع مرتين. */
     expect(await cashBalance(ctx)).toBe(980_000);
     expect((await occurrenceOf(ctx, scheduleId, "2026-11-30"))?.status).toBe("paid");
+  });
+});
+
+/* ── ر3: «تراجع» عن جواب — معاملة واحدة تعكس عمليات طلب واحد ────────── */
+
+/** لقطة الحالة الكاملة: الصناديق والديون والدفعات المقدمة وحالة الطلب
+ *  وحالة الدفعة — للمقارنة الحرفية قبل الجواب وبعد التراجع. */
+async function snapshotOf(
+  ctx: Ctx,
+  extras: { saleIds?: string[]; scheduleId?: string } = {},
+): Promise<{
+  boxCash: number;
+  boxAccount: number;
+  lines: Array<{ id: string; outstanding: number }>;
+  sales: Array<{ id: string; status: string }>;
+  prepayments: Array<{ saleId: string; fils: number }>;
+  occurrences: Array<{ dueOn: string; status: string | null }>;
+}> {
+  return withSql(async sql => {
+    const { boxBalance, linesWithOutstanding } = await import("./manage.v2.helpers.ts");
+    const boxCash = await boxBalance(sql, ctx.projectId, "cash");
+    const boxAccount = await boxBalance(sql, ctx.projectId, "account");
+    const lines = (await linesWithOutstanding(sql, ctx.projectId))
+      .filter(line => line.outstanding !== 0)
+      .map(line => ({ id: line.id, outstanding: line.outstanding }));
+    const sales = (await sql`SELECT id FROM sale WHERE project_id = ${ctx.projectId}`).map(() => ({
+      id: "",
+      status: "",
+    }));
+    void sales;
+    const saleRows = await readSaleRowsOf(sql, ctx);
+    const preRows = (await sql`
+      SELECT p.ref_id AS sale_id, COALESCE(SUM(p.delta_minor), 0)::bigint AS fils
+      FROM ledger_posting p
+      WHERE p.project_id = ${ctx.projectId} AND p.account = 'PRE' AND p.ref_id IS NOT NULL
+      GROUP BY p.ref_id`) as Array<{ sale_id: string; fils: string | number }>;
+    const occurrenceRows =
+      extras.scheduleId === undefined
+        ? []
+        : ((await sql`
+            SELECT due_on::text AS due_on, status
+            FROM payment_occurrence
+            WHERE project_id = ${ctx.projectId} AND schedule_id = ${extras.scheduleId}`) as Array<{
+            due_on: string;
+            status: string;
+          }>);
+    return {
+      boxCash,
+      boxAccount,
+      lines,
+      sales: saleRows
+        .filter(row => extras.saleIds === undefined || extras.saleIds.includes(row.id))
+        .map(row => ({ id: row.id, status: row.status })),
+      prepayments: preRows.map(row => ({ saleId: String(row.sale_id), fils: Number(row.fils) })),
+      occurrences: occurrenceRows.map(row => ({ dueOn: String(row.due_on), status: String(row.status) })),
+    };
+  });
+}
+
+async function readSaleRowsOf(sql: postgres.Sql, ctx: Ctx) {
+  const { readSaleRows } = await import("../application/manage/saleRows.js");
+  return readSaleRows(sql, ctx.projectId, TODAY);
+}
+
+/** «تراجع» (ر3) بمدخلاته — nowMs يُمرر (ساعة السيرفر). */
+async function undoAnswer(ctx: Ctx, input: { requestId: string; operationIds: string[]; nowMs?: number }) {
+  return withSql(sql =>
+    reviewAnswerUndo(sql, {
+      projectId: ctx.projectId,
+      createdByAccountId: ctx.owner,
+      requestId: input.requestId,
+      today: TODAY,
+      operationIds: input.operationIds,
+      ...(input.nowMs === undefined ? {} : { nowMs: input.nowMs }),
+    }),
+  );
+}
+
+describe("ر3 — «تراجع» عن جواب واحد", () => {
+  it("تسليم مع قبض كامل: الصناديق والديون والدفعات المقدمة وحالة الطلب تعود كما كانت بالضبط", async () => {
+    const ctx = await newProject(500_000);
+    const saleId = await addSale(ctx, "2026-12-10", 360_000);
+    const before = await snapshotOf(ctx, { saleIds: [saleId] });
+    const answer = await withSql(sql =>
+      runPlan(sql, () =>
+        planDeliver({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-d1-${crypto.randomUUID()}`,
+          today: TODAY,
+          saleId,
+          collection: { amountFils: 360_000, box: "cash" },
+        }),
+      ),
+    );
+    const data = resultOf(answer, "applied").data as {
+      companion?: { operationId: string };
+    };
+    const deliverId = resultOf(answer, "applied").operationId;
+    const collectId = data.companion?.operationId;
+    expect(collectId).toBeDefined();
+    /* الجواب سُجِّل: الحالة تغيرت عن اللقطة. */
+    const after = await snapshotOf(ctx, { saleIds: [saleId] });
+    expect(after).not.toEqual(before);
+    const undo = await undoAnswer(ctx, {
+      requestId: `mrv-u1-${crypto.randomUUID()}`,
+      operationIds: [deliverId, collectId!],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await snapshotOf(ctx, { saleIds: [saleId] })).toEqual(before);
+    const invariants = await withSql(sql => ledgerState(sql, ctx.projectId));
+    assertLedgerCoreInvariants(invariants);
+  });
+
+  it("تسليم مع قبض جزئي: يعود كل شيء كما كان (الباقي ديناً مفتوحاً قبل الجواب كان صفراً)", async () => {
+    const ctx = await newProject(500_000);
+    const saleId = await addSale(ctx, "2026-12-10", 360_000);
+    const before = await snapshotOf(ctx, { saleIds: [saleId] });
+    const answer = await withSql(sql =>
+      runPlan(sql, () =>
+        planDeliver({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-d2-${crypto.randomUUID()}`,
+          today: TODAY,
+          saleId,
+          collection: { amountFils: 100_000, box: "cash" },
+        }),
+      ),
+    );
+    const data = resultOf(answer, "applied").data as {
+      companion?: { operationId: string };
+    };
+    const undo = await undoAnswer(ctx, {
+      requestId: `mrv-u2-${crypto.randomUUID()}`,
+      operationIds: [resultOf(answer, "applied").operationId, data.companion!.operationId],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await snapshotOf(ctx, { saleIds: [saleId] })).toEqual(before);
+  });
+
+  it("تسليم على طلب عليه عربون سابق: العربون يبقى دفعة مقدمة بعد التراجع", async () => {
+    const ctx = await newProject(500_000);
+    const saleId = await addSale(ctx, "2026-12-10", 360_000);
+    /* عربون 60 قبل الجواب (دفعة مقدمة قائمة). */
+    await withSql(sql =>
+      runPlan(sql, () =>
+        planPrepayment({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-pre-${crypto.randomUUID()}`,
+          today: TODAY,
+          saleId,
+          amountFils: 60_000,
+          box: "cash",
+        }),
+      ),
+    );
+    const before = await snapshotOf(ctx, { saleIds: [saleId] });
+    const answer = await withSql(sql =>
+      runPlan(sql, () =>
+        planDeliver({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-d3-${crypto.randomUUID()}`,
+          today: TODAY,
+          saleId,
+          /* الباقي كله (360 − 60 عربون). */
+          collection: { amountFils: 300_000, box: "cash" },
+        }),
+      ),
+    );
+    const data = resultOf(answer, "applied").data as {
+      companion?: { operationId: string };
+    };
+    const undo = await undoAnswer(ctx, {
+      requestId: `mrv-u3-${crypto.randomUUID()}`,
+      operationIds: [resultOf(answer, "applied").operationId, data.companion!.operationId],
+    });
+    expect(undo.outcome).toBe("applied");
+    /* العربون يبقى: PRE = 60 كما قبل الجواب، والصندوق يعود لما قبل الجواب. */
+    expect(await snapshotOf(ctx, { saleIds: [saleId] })).toEqual(before);
+  });
+
+  it("تحصيل دين قديم بلا اسم (إعفاء س5 نفسه): التراجع يعيد الدين والصندوق كما كانا", async () => {
+    const ctx = await newProject(500_000);
+    const seeded = await withSql(async sql => {
+      const saleId = crypto.randomUUID();
+      const lineId = crypto.randomUUID();
+      const operationId = crypto.randomUUID();
+      const entryId = crypto.randomUUID();
+      const createdAt = "2026-12-20T12:00:00.000Z";
+      await sql`INSERT INTO sale (id, project_id, customer_name, registered_on, planned_delivery_on,
+                                  final_price_minor, tracked, hidden_from_tracker, created_at, updated_at)
+                VALUES (${saleId}, ${ctx.projectId}, ${null}, ${TODAY},
+                        ${"2026-12-10"}, ${200_000}, ${false}, ${false}, ${createdAt}, ${createdAt})`;
+      await sql`INSERT INTO operation (id, project_id, kind, effective_on, status, sale_id, balance_line_id,
+                                     amount_minor, payload, created_by_account_id, created_at)
+                VALUES (${operationId}, ${ctx.projectId}, ${"OP-DELIVER"}, ${TODAY}, ${"active"},
+                        ${saleId}, ${lineId}, ${200_000}, ${"{}"}, ${"seed"}, ${createdAt})`;
+      await sql`INSERT INTO balance_line (id, project_id, direction, kind, counterparty_name, origin_on,
+                                        sale_id, origin_operation_id)
+                VALUES (${lineId}, ${ctx.projectId}, ${"to_me"}, ${"sale_remainder"}, ${null},
+                        ${TODAY}, ${saleId}, ${operationId})`;
+      await sql`INSERT INTO ledger_entry (id, project_id, operation_id, entry_type, effective_on, created_at)
+                VALUES (${entryId}, ${ctx.projectId}, ${operationId}, ${"Q5"}, ${TODAY}, ${createdAt})`;
+      await sql`INSERT INTO ledger_posting (id, project_id, entry_id, account, ref_id, rev_kind, delta_minor)
+                VALUES (${crypto.randomUUID()}, ${ctx.projectId}, ${entryId}, ${"REV"}, ${saleId}, ${"delivery"}, ${200_000}),
+                       (${crypto.randomUUID()}, ${ctx.projectId}, ${entryId}, ${"AR"}, ${lineId}, ${null}, ${200_000})`;
+      return { saleId, lineId };
+    });
+    const before = await snapshotOf(ctx, { saleIds: [seeded.saleId] });
+    const answer = await withSql(sql =>
+      runPlan(sql, () =>
+        planCollect({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-c1-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 200_000,
+          box: "cash",
+          balanceLineId: seeded.lineId,
+        }),
+      ),
+    );
+    const undo = await undoAnswer(ctx, {
+      requestId: `mrv-u4-${crypto.randomUUID()}`,
+      operationIds: [resultOf(answer, "applied").operationId],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await snapshotOf(ctx, { saleIds: [seeded.saleId] })).toEqual(before);
+  });
+
+  it("سداد (OP-PAY) ودفعات الموعد (ر2): التراجع يعيد الدين والدفعات والصندوق", async () => {
+    const ctx = await newProject(1_000_000);
+    /* السداد على التزام قديم. */
+    const lineId = await addPriorLine(ctx, {
+      direction: "by_me",
+      counterpartyName: "مورد",
+      amountFils: 120_000,
+      originOn: "2026-11-01",
+    });
+    const before = await snapshotOf(ctx);
+    const answer = await withSql(sql =>
+      runPlan(sql, () =>
+        planPay({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-p1-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 120_000,
+          box: "cash",
+          balanceLineId: lineId,
+        }),
+      ),
+    );
+    const undo = await undoAnswer(ctx, {
+      requestId: `mrv-u5-${crypto.randomUUID()}`,
+      operationIds: [resultOf(answer, "applied").operationId],
+    });
+    expect(undo.outcome).toBe("applied");
+    expect(await snapshotOf(ctx)).toEqual(before);
+
+    /* دفعات الموعد: ر2 ثم التراجع — الدفعتان تعودان مفتوحتين والصندوق يعود.
+     * (حالة الدفعة تُقارن بقراءة المواعيد الحقيقية: الدفعات المفتوحة مشتقة
+     * أو مجسَّدة صفوفاً مفتوحة — نفس الحالة الفعالة بعد إعادة الفتح PS-7.) */
+    const scheduleId = await addSchedule(ctx, {
+      name: "إيجار",
+      amountFils: 250_000,
+      firstDueOn: "2026-10-31",
+      category: "rent",
+    });
+    const readGroupsOf = () =>
+      withSql(async sql => {
+        const { readPaymentDates } = await import("../application/manage/paymentDatesRead.js");
+        const dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+        return dates.overdueScheduleGroups;
+      });
+    const beforeGroups = await readGroupsOf();
+    const beforeBox = await cashBalance(ctx);
+    const paid = await withSql(sql =>
+      payScheduleOccurrences(sql, {
+        projectId: ctx.projectId,
+        createdByAccountId: ctx.owner,
+        requestId: `mrv-pp-${crypto.randomUUID()}`,
+        today: TODAY,
+        scheduleId,
+        dueOns: ["2026-10-31", "2026-11-30"],
+        box: "cash",
+      }),
+    );
+    expect(paid.outcome).toBe("applied");
+    const paidOps =
+      paid.outcome === "applied"
+        ? paid.result.operations.map(op => op.operationId)
+        : paid.result.operations.map(op => op.operationId);
+    const undoPay = await undoAnswer(ctx, {
+      requestId: `mrv-u6-${crypto.randomUUID()}`,
+      operationIds: paidOps,
+    });
+    expect(undoPay.outcome).toBe("applied");
+    expect(await readGroupsOf()).toEqual(beforeGroups);
+    expect(await cashBalance(ctx)).toBe(beforeBox);
+    const invariants = await withSql(sql => ledgerState(sql, ctx.projectId));
+    assertLedgerCoreInvariants(invariants);
+  });
+
+  it("بعد 60 ثانية: رفض واضح ولا يتغير شيء", async () => {
+    const ctx = await newProject(1_000_000);
+    const lineId = await addPriorLine(ctx, {
+      direction: "by_me",
+      counterpartyName: "مورد",
+      amountFils: 90_000,
+      originOn: "2026-11-01",
+    });
+    const answer = await withSql(sql =>
+      runPlan(sql, () =>
+        planPay({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-p2-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 90_000,
+          box: "cash",
+          balanceLineId: lineId,
+        }),
+      ),
+    );
+    const before = await snapshotOf(ctx);
+    await expect(
+      undoAnswer(ctx, {
+        requestId: `mrv-u7-${crypto.randomUUID()}`,
+        operationIds: [resultOf(answer, "applied").operationId],
+        nowMs: Date.now() + 61_000,
+      }),
+    ).rejects.toThrowError("E-UNDO-ANSWER-EXPIRED");
+    expect(await snapshotOf(ctx)).toEqual(before);
+  });
+
+  it("حركة أحدث لمست الدين بعدها: رفض واضح ولا يتغير شيء", async () => {
+    const ctx = await newProject(1_000_000);
+    /* دين قديم 200: جمعتان متتاليتان (كل واحدة طلب مستقل). */
+    const seeded = await withSql(async sql => {
+      const lineId = crypto.randomUUID();
+      const operationId = crypto.randomUUID();
+      await sql`INSERT INTO operation (id, project_id, kind, effective_on, status, balance_line_id,
+                                     amount_minor, payload, created_by_account_id, created_at)
+                VALUES (${operationId}, ${ctx.projectId}, ${"OP-ADD-PRIOR-BALANCE"}, ${"2026-11-01"},
+                        ${"active"}, ${lineId}, ${200_000}, ${"{}"}, ${"seed"}, ${"2026-11-01T09:00:00.000Z"})`;
+      await sql`INSERT INTO balance_line (id, project_id, direction, kind, counterparty_name, origin_on,
+                                        sale_id, origin_operation_id)
+                VALUES (${lineId}, ${ctx.projectId}, ${"to_me"}, ${"prior_receivable"}, ${"زبون قديم"},
+                        ${"2026-11-01"}, ${null}, ${operationId})`;
+      const entryId = crypto.randomUUID();
+      await sql`INSERT INTO ledger_entry (id, project_id, operation_id, entry_type, effective_on, created_at)
+                VALUES (${entryId}, ${ctx.projectId}, ${operationId}, ${"Q2"}, ${"2026-11-01"},
+                        ${"2026-11-01T09:00:00.000Z"})`;
+      await sql`INSERT INTO ledger_posting (id, project_id, entry_id, account, ref_id, delta_minor)
+                VALUES (${crypto.randomUUID()}, ${ctx.projectId}, ${entryId}, ${"AR"}, ${lineId}, ${200_000})`;
+      return lineId;
+    });
+    const first = await withSql(sql =>
+      runPlan(sql, () =>
+        planCollect({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-c2a-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 50_000,
+          box: "cash",
+          balanceLineId: seeded,
+        }),
+      ),
+    );
+    /* حركة أحدث على الدين نفسه بعد الجواب. */
+    await withSql(sql =>
+      runPlan(sql, () =>
+        planCollect({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-c2b-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 30_000,
+          box: "cash",
+          balanceLineId: seeded,
+        }),
+      ),
+    );
+    const before = await snapshotOf(ctx);
+    await expect(
+      undoAnswer(ctx, {
+        requestId: `mrv-u8-${crypto.randomUUID()}`,
+        operationIds: [resultOf(first, "applied").operationId],
+      }),
+    ).rejects.toThrowError("E-UNDO-ANSWER-BLOCKED");
+    expect(await snapshotOf(ctx)).toEqual(before);
+  });
+
+  it("ضغطتان لا تعكسان مرتين: الإرسال نفسه بالمفتاح نفسه يعيد الرد المخزون", async () => {
+    const ctx = await newProject(1_000_000);
+    const lineId = await addPriorLine(ctx, {
+      direction: "by_me",
+      counterpartyName: "مورد",
+      amountFils: 70_000,
+      originOn: "2026-11-01",
+    });
+    const answer = await withSql(sql =>
+      runPlan(sql, () =>
+        planPay({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-p3-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 70_000,
+          box: "cash",
+          balanceLineId: lineId,
+        }),
+      ),
+    );
+    const requestId = `mrv-u9-${crypto.randomUUID()}`;
+    const input = {
+      requestId,
+      operationIds: [resultOf(answer, "applied").operationId],
+    };
+    const first = await undoAnswer(ctx, input);
+    const second = await undoAnswer(ctx, input);
+    expect(first.outcome).toBe("applied");
+    expect(second.outcome).toBe("replay");
+    /* الدين لم يُعكس مرتين (المتبقي يعود مرة واحدة لا صفراً إلى سالب). */
+    const lines = await withSql(sql => ledgerState(sql, ctx.projectId));
+    assertLedgerCoreInvariants(lines);
+  });
+
+  it("حركات من جوابين مختلفين: لا تراجع واحداً عنها معاً (طلب واحد حصراً)", async () => {
+    const ctx = await newProject(1_000_000);
+    const lineA = await addPriorLine(ctx, {
+      direction: "by_me",
+      counterpartyName: "مورد أ",
+      amountFils: 50_000,
+      originOn: "2026-11-01",
+    });
+    const lineB = await addPriorLine(ctx, {
+      direction: "by_me",
+      counterpartyName: "مورد ب",
+      amountFils: 60_000,
+      originOn: "2026-11-02",
+    });
+    const answerA = await withSql(sql =>
+      runPlan(sql, () =>
+        planPay({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-pa-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 50_000,
+          box: "cash",
+          balanceLineId: lineA,
+        }),
+      ),
+    );
+    const answerB = await withSql(sql =>
+      runPlan(sql, () =>
+        planPay({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-pb-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 60_000,
+          box: "cash",
+          balanceLineId: lineB,
+        }),
+      ),
+    );
+    const before = await snapshotOf(ctx);
+    await expect(
+      undoAnswer(ctx, {
+        requestId: `mrv-u10-${crypto.randomUUID()}`,
+        operationIds: [resultOf(answerA, "applied").operationId, resultOf(answerB, "applied").operationId],
+      }),
+    ).rejects.toThrowError("E-UNDO-ANSWER-INVALID");
+    expect(await snapshotOf(ctx)).toEqual(before);
   });
 });

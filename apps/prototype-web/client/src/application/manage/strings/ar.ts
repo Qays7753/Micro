@@ -334,4 +334,8 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "E-UNIT-PRICE-REQUIRED": "أدخل سعر البيع للوحدة",
   "E-NO-OPEN-BALANCE": "لا يوجد مستحق مفتوح بهذا الاسم. اختر «مستحق سابق» إذا كان من قبل",
   "E-OFFLINE": "لا يوجد اتصال بالإنترنت. لم يُحفظ شيء، حاول مرة أخرى",
+  /* أمر «راجع فلوسك» 29/12/2026 (DOC-063): رموز «تراجع» المراجعة الثلاثة. */
+  "E-UNDO-ANSWER-EXPIRED": "مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع",
+  "E-UNDO-ANSWER-BLOCKED": "حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع",
+  "E-UNDO-ANSWER-INVALID": "لا يمكن التراجع عن هذه الحركات",
 };
