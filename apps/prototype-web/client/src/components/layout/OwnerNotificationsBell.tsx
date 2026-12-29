@@ -1,37 +1,49 @@
 /**
- * جرس إشعارات المالك (أمر ما قبل الإطلاق 6.3 — SYS-42/45): المدخل الشخصي
- * الواحد في الترويسة للمستخدم المسجّل — شارة عدد غير المقروء الكلي
- * (السوق + التوصيل) وشارة «يتطلب إجراءك» منفصلة عنها بصرياً ومفهوماً؛
- * النقر يفتح مركز إشعارات المالك الموحّد.
+ * جرس إشعارات المالك (أمر مركز إشعارات واحد 29/12/2026 — ش4): المدخل
+ * الشخصي الواحد في الترويسة للمستخدم المسجّل — يقرأ مسار counts وحده
+ * (ش1) بدل القائمتين المنفصلتين، وعدده يتغيّر فور القراءة في الصفحة
+ * عبر اشتراك ناشر العدّين، ويُعاد طلبه عند الرجوع إلى التطبيق
+ * (visibilitychange)، وفشله يبقي الجرس بلا رقم صادقًا لا رقمًا مخترعًا.
  *
  * «بانتظارك» الإداري لا يُمس (طابور إداري بمقصده) — هذا الجرس شخصي
- * للمستخدم وحده. القراءة من بابي السوق والتوصيل حصراً (نفس نداءَي
- * مركزيهما)؛ فشل أي مصدر يُسكت بصدق: الجرس بلا شارة أفضل من رقم مخترع.
+ * للمستخدم وحده.
  */
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
-import { fetchDeliveryNotifications } from "@/application/delivery";
-import { fetchMarketNotifications } from "@/application/market";
-import { ownerBellCounts } from "@/application/owner";
+import {
+  fetchNotificationCenterCounts,
+  subscribeNotificationCenterCounts,
+  type NotificationCenterCountsDto,
+} from "@/application/owner";
 
 export function OwnerNotificationsBell({ onOpen }: { onOpen: () => void }) {
-  const [counts, setCounts] = useState<{ unreadCount: number; needsActionCount: number } | null>(null);
+  const [counts, setCounts] = useState<NotificationCenterCountsDto | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    /* مصدران مستقلان — نجاح أحدهما لا ينتظر الآخر؛ الفشل الصامت يترك الجرس
-     * بلا شارة (قراءة صادقة لا رقم مخترع). */
-    void Promise.all([
-      fetchMarketNotifications().catch(() => null),
-      fetchDeliveryNotifications().catch(() => null),
-    ]).then(([market, delivery]) => {
-      if (cancelled || market === null || delivery === null) return;
-      setCounts(
-        ownerBellCounts({ unreadCount: market.unreadCount, needsAction: market.needsAction }, delivery),
-      );
+    /* مسار counts وحده — فشل الطلب يُسكت بصدق: الجرس بلا شارة أفضل من
+     * رقم مخترع (ش4). */
+    const load = () => {
+      void fetchNotificationCenterCounts()
+        .then(result => {
+          if (!cancelled) setCounts(result);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    /* القراءة في الصفحة تنشر العدّين الجديدين — الجرس يتغيّر فوراً. */
+    const unsubscribe = subscribeNotificationCenterCounts(result => {
+      if (!cancelled) setCounts(result);
     });
+    /* الرجوع إلى التطبيق — الطلب يُعاد (ش4). */
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
+      unsubscribe();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
