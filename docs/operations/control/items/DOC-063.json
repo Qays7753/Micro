@@ -1,0 +1,97 @@
+{
+  "id": "DOC-063",
+  "title": "أمر المالك 29/12/2026 (money-review): «راجع فلوسك» — ر1 إلى ر6 على feat/money-review — PR واحد بلا دمج وبلا ترحيل",
+  "type": "FEATURE",
+  "priority": "P1",
+  "stage": "money-review-20261229",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 29/12/2026) / ZAI (sole implementer under the order)",
+  "status": "IN_PROGRESS",
+  "summary": "تنفيذ أمر المالك docs/system/orders/money-review-2026-12-29.md بالترتيب ر1←ر2←ر3←ر4←ر5←ر6: قراءة واحدة GET api/manage-v2/review-money تجمع ما هو مفتوح (طلبات فات موعدها بشرط ReturnOrdersPage نفسه، ودفعات من readPaymentDates فائتة ومجموعاتها، وديون مفتوحة بالجهتين بعد انقطاع فقط بلا تكرار من ظهر في الدفعات)، و«دفعتها كلها» (معاملة واحدة وrequest_id واحد وعملية مصروف لكل دفعة بمبلغ السيرفر عبر مخطط expense.ts نفسه مع paymentOccurrence)، و«تراجع» عن جواب واحد (معاملة واحدة تعكس عمليات طلب واحد خلال 60 ثانية بساعة السيرفر بالمخططات القائمة undoDelivery وcancelOperation، وإعفاء س5 كما هو بلا توسيع، ولا تراجع عن إلغاء نهائي)، وشاشة /manage/review من المكونات الموجودة بلا مكتبة جديدة تحل محل صفحات العودة الثلاث، وفتح العدّ بسياقه القائم، وتحويل الروابط القديمة الثلاثة بreplace بلا حذف ملفات — بلا محرك مالي جديد ولا نوع عملية أو قيد جديد ولا تغيير أي معادلة.",
+  "root_cause": "قرار المالك 29/12/2026: شاشة واحدة تجمع ما هو موجود بدل صفحات العودة الثلاث، وتحل مشكلات الإجابات المتعددة (3 دفعات بطلب واحد، وتراجع واحد عن جواب واحد).",
+  "source": {
+    "report": "docs/system/orders/money-review-2026-12-29.md",
+    "discovered_at_sha": "086a3d9c",
+    "evidence": [
+      "docs/system/orders/money-review-2026-12-29.md",
+      "docs/manage-v2/spec-2026-12/MICRO-PAYMENTS-REVIEW-LOGIC-1.1.md",
+      "docs/manage-v2/spec-2026-12/MICRO-FINANCE-UI-1.1.md"
+    ]
+  },
+  "acceptance": [
+    "لكل بند اختبار يفشل قبل التغيير وينجح بعده ثم typecheck ثم commit وpush فوراً",
+    "ر1: اختبارات L12 وL13 وL14، ودين مؤرّخ فات موعده يظهر مرة واحدة، وحساب آخر لا يرى شيئاً",
+    "ر2: 3 دفعات تعطي 3 عمليات، والصندوق ينقص مجموعها، والدفعات paid؛ ودفعة أُغلقت من جهاز آخر: لا يُحفظ أي شيء برسالة واضحة؛ وضغطتان لا تدفعان مرتين",
+    "ر3: لكل نوع (تسليم مع قبض كامل، ومع قبض جزئي، وعلى طلب عليه عربون سابق، والتحصيل، والسداد، ودفعات الموعد): الصناديق والديون والدفعات المقدمة وحالة الطلب وحالة الدفعة قبل الجواب وبعد التراجع متطابقة بالضبط؛ بعد 60 ثانية رفض؛ وضغطتان لا تعكسان مرتين",
+    "ر4: اختبار DOM لكل صف في جدول البطاقات، وL2 (خروج بلا حفظ لا يسجل شيئاً)، وL15 (خروج ورجوع يبقيان ما أُجيب)، ولا شيء مفتوح: العدّ وحده",
+    "ر5: الرجوع لا يدخل في لفّة وضغطة رجوع واحدة تعيد إلى ما قبل المراجعة، وإنهاء العدّ بعد انقطاع يغلق absence_event بقاعدة اليوم نفسها",
+    "ر6: الروابط الثلاثة القديمة تصل إلى المراجعة بلا طلبات سيرفر من الصفحات القديمة",
+    "PR واحد إلى main وCI أخضر على آخر commit بلا دمج وبلا ترحيل"
+  ],
+  "areas": [
+    "apps/prototype-web/worker/application/manage/reviewMoneyRead.ts",
+    "apps/prototype-web/worker/application/manage/payScheduleOccurrences.ts",
+    "apps/prototype-web/worker/application/manage/reviewAnswerUndo.ts",
+    "apps/prototype-web/worker/api/manageV2Payments.ts",
+    "apps/prototype-web/client/src/application/manage/api/",
+    "apps/prototype-web/client/src/application/manage/returnFlow/returnFlowAnswers.ts",
+    "apps/prototype-web/client/src/application/manage/strings/",
+    "apps/prototype-web/client/src/pages/manage/MoneyReviewPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReturnOrdersPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReturnBalancesPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReturnConfirmPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/NowPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/app/navigation.ts",
+    "apps/prototype-web/client/src/app/navigationContract.ts",
+    "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/money-review.md"
+  ],
+  "contracts": [
+    "docs/contracts/05-financial-p0-policies.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "evidence": [],
+  "dependencies": [],
+  "related_items": [
+    "DOC-061"
+  ],
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-30",
+  "tests_required": [
+    "لكل بند اختبار فاشل قبل التغيير ناجح بعده (قاعدة الأمر 2)",
+    "اختبارات البند فقط محلياً — الفيصل CI على آخر commit",
+    "الاختبار الذي يثبّت سلوكاً غيّره هذا الأمر يُعدَّل مع ذكر السبب ولا يُحذف (قاعدة الأمر 5)"
+  ],
+  "layers": [
+    "worker",
+    "client",
+    "documentation",
+    "operations-control"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 29/12/2026 («راجع فلوسك»): حُجز نطاق البنود الستة على feat/money-review مع بند المتابعة هذا ومطالبة WS-261؛ الرقمان DOC-062 وWS-260 محجوزان لفرع آخر بنص الأمر."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ البنود ر1-ر6 على feat/money-review (المبني على origin/main عند 1c4f8e0d)."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "تنفيذ البنود بالترتيب ر1←ر6 ثم خطوات الإغلاق ثم PR واحد إلى main."
+}
