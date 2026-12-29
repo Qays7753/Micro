@@ -27,6 +27,7 @@ import {
 } from "../application/manage/paymentSchedules.js";
 import { readExpenseOccurrenceSuggestion, readPaymentDates } from "../application/manage/paymentDatesRead.js";
 import { readReviewMoney } from "../application/manage/reviewMoneyRead.js";
+import { payScheduleOccurrences } from "../application/manage/payScheduleOccurrences.js";
 import { jsonResponse, projectRead, projectWrite, toHttpError } from "./manageV2Shared.ts";
 
 export function registerManageV2PaymentRoutes(router: ApiRouter): void {
@@ -148,6 +149,29 @@ export function registerManageV2PaymentRoutes(router: ApiRouter): void {
     authedRoute(async (ctx, auth) => {
       const { sql, projectId } = await projectRead(ctx, auth);
       return jsonResponse(await readPaymentDates(sql, projectId, ammanDateString(Date.now())));
+    }),
+  );
+
+  // أمر «راجع فلوسك» — ر2 («دفعتها كلها»، §2.6): مسار واحد يستقبل الموعد
+  // وقائمة تواريخ دفعاته والصندوق — معاملة واحدة وrequest_id واحد وعملية
+  // مصروف لكل دفعة (مخطط expense.ts نفسه مع paymentOccurrence)؛ الدفعة
+  // المغلقة من جهاز آخر ترفض المجموعة كلها (E-OCCURRENCE-STATE) ولا
+  // يُحفظ أي شيء، وضغطتان لا تدفعان مرتين.
+  router.post(
+    "api/manage-v2/pay-schedule-occurrences",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
+      return jsonResponse(
+        await payScheduleOccurrences(sql, {
+          projectId,
+          createdByAccountId,
+          requestId: body.requestId,
+          today,
+          scheduleId: body.scheduleId,
+          dueOns: body.dueOns,
+          box: body.box,
+        }),
+      );
     }),
   );
 

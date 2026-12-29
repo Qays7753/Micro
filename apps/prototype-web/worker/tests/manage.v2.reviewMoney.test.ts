@@ -29,10 +29,12 @@ import {
 import { planSaleCreate } from "../../../../src/domain/manage/operations/saleCreate.js";
 import { planAddPriorBalance } from "../../../../src/domain/manage/operations/addPriorBalance.js";
 import { planReconcile } from "../../../../src/domain/manage/operations/reconcile.js";
+import { planExpense } from "../../../../src/domain/manage/operations/expense.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
 import { detectAbsence } from "../application/manage/absence.js";
 import { createPaymentSchedule, setBalanceLineDueOn } from "../application/manage/paymentSchedules.js";
 import { readReviewMoney } from "../application/manage/reviewMoneyRead.js";
+import { payScheduleOccurrences } from "../application/manage/payScheduleOccurrences.js";
 
 let worker: WorkerInstance;
 let dbUrl = "";
@@ -316,3 +318,176 @@ describe("ر1 — القراءة الواحدة «راجع فلوسك»", () => 
     expect(anonymous.status).toBe(401);
   });
 });
+
+/* ── ر2: «دفعتها كلها» — معاملة واحدة وrequest_id واحد وعملية لكل دفعة ── */
+
+/** عدد عمليات المشروع. */
+async function operationCount(ctx: Ctx): Promise<number> {
+  return withSql(async sql => {
+    const rows = (await sql`SELECT count(*)::int AS n FROM operation WHERE project_id = ${ctx.projectId}`) as Array<{
+      n: number;
+    }>;
+    return Number(rows[0]!.n);
+  });
+}
+
+/** حالة دفعة (scheduleId, dueOn). */
+async function occurrenceOf(ctx: Ctx, scheduleId: string, dueOn: string) {
+  return withSql(async sql => {
+    const rows = (await sql`
+      SELECT status, amount_minor, operation_id
+      FROM payment_occurrence
+      WHERE project_id = ${ctx.projectId} AND schedule_id = ${scheduleId} AND due_on = ${dueOn}`) as Array<{
+      status: string;
+      amount_minor: string | number;
+      operation_id: string | null;
+    }>;
+    const row = rows[0];
+    return row === undefined
+      ? null
+      : {
+          status: String(row.status),
+          amountFils: Number(row.amount_minor),
+          operationId: row.operation_id === null ? null : String(row.operation_id),
+        };
+  });
+}
+
+/** صندوق المشروع من نوعه (BOX[k]). */
+async function cashBalance(ctx: Ctx): Promise<number> {
+  return withSql(async sql => {
+    const { boxBalance } = await import("./manage.v2.helpers.ts");
+    return boxBalance(sql, ctx.projectId, "cash");
+  });
+}
+
+describe("ر2 — «دفعتها كلها» (§2.6)", () => {
+  it("3 دفعات فائتة تعطي 3 عمليات مصروف، والصندوق ينقص مجموعها، والدفعات paid", async () => {
+    const ctx = await newProject(1_000_000);
+    /* شهري من 30/9: فائتة 30/9 و31/10 و30/11 (و31/12 قادمة). */
+    const scheduleId = await addSchedule(ctx, {
+      name: "إيجار المحل",
+      amountFils: 250_000,
+      firstDueOn: "2026-09-30",
+      category: "rent",
+    });
+    const dueOns = ["2026-09-30", "2026-10-31", "2026-11-30"];
+    const result = await withSql(sql =>
+      payScheduleOccurrences(sql, {
+        projectId: ctx.projectId,
+        createdByAccountId: ctx.owner,
+        requestId: `mrv-all-${crypto.randomUUID()}`,
+        today: TODAY,
+        scheduleId,
+        dueOns,
+        box: "cash",
+      }),
+    );
+    expect(result.outcome).toBe("applied");
+    expect(result.outcome === "applied" && result.result.operations.length).toBe(3);
+    for (const op of result.outcome === "applied" ? result.result.operations : []) {
+      expect(op.kind).toBe("OP-EXPENSE");
+    }
+    /* الصندوق ينقص مجموعها: 1,000,000 − 750,000 = 250,000. */
+    expect(await cashBalance(ctx)).toBe(250_000);
+    for (const dueOn of dueOns) {
+      const occurrence = await occurrenceOf(ctx, scheduleId, dueOn);
+      expect(occurrence?.status).toBe("paid");
+      expect(occurrence?.amountFils).toBe(250_000);
+      expect(occurrence?.operationId).not.toBeNull();
+    }
+    /* تاريخ اليوم على العملية وتاريخ الاستحقاق يبقى على الدفعة. */
+    const rows = await withSql(async sql => {
+      const ops = (await sql`
+        SELECT effective_on::text AS effective_on, category, amount_minor
+        FROM operation WHERE project_id = ${ctx.projectId} AND kind = 'OP-EXPENSE'
+        ORDER BY created_at`) as Array<{ effective_on: string; category: string; amount_minor: string | number }>;
+      return ops;
+    });
+    expect(rows.length).toBe(3);
+    for (const row of rows) {
+      expect(row.effective_on).toBe(TODAY);
+      expect(row.category).toBe("rent");
+      expect(Number(row.amount_minor)).toBe(250_000);
+    }
+    const invariants = await withSql(sql => ledgerState(sql, ctx.projectId));
+    assertLedgerCoreInvariants(invariants);
+  });
+
+  it("دفعة أُغلقت من جهاز آخر: لا يُحفظ أي شيء ورسالة واضحة (E-OCCURRENCE-STATE)", async () => {
+    const ctx = await newProject(1_000_000);
+    const scheduleId = await addSchedule(ctx, {
+      name: "كهرباء",
+      amountFils: 45_000,
+      firstDueOn: "2026-10-31",
+      category: "utilities",
+    });
+    /* الدفعة الأولى دُفعت من جهاز آخر (مسار المصروف القائم). */
+    await withSql(sql =>
+      runPlan(sql, () =>
+        planExpense({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-other-${crypto.randomUUID()}`,
+          today: TODAY,
+          amountFils: 45_000,
+          category: "utilities",
+          payment: { type: "full" },
+          source: "cash",
+          paymentOccurrence: { scheduleId, dueOn: "2026-10-31" },
+        }),
+      ),
+    );
+    const before = await operationCount(ctx);
+    const beforeBox = await cashBalance(ctx);
+    await expect(
+      withSql(sql =>
+        payScheduleOccurrences(sql, {
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `mrv-closed-${crypto.randomUUID()}`,
+          today: TODAY,
+          scheduleId,
+          dueOns: ["2026-10-31", "2026-11-30"],
+          box: "cash",
+        }),
+      ),
+    ).rejects.toThrowError("E-OCCURRENCE-STATE");
+    /* لا يُحفظ أي شيء: عدد العمليات والصندوق كما كانا، والثانية بقيت مفتوحة
+     * (غير مجسَّدة = مفتوحة بالاشتقاق، أو صفها مفتوح إن جُسِّدت). */
+    expect(await operationCount(ctx)).toBe(before);
+    expect(await cashBalance(ctx)).toBe(beforeBox);
+    const second = await occurrenceOf(ctx, scheduleId, "2026-11-30");
+    expect(second === null || second.status === "open").toBe(true);
+  });
+
+  it("ضغطتان لا تدفعان مرتين: الإرسال نفسه بالمفتاح نفسه يعيد الرد المخزون", async () => {
+    const ctx = await newProject(1_000_000);
+    const scheduleId = await addSchedule(ctx, {
+      name: "غاز",
+      amountFils: 20_000,
+      firstDueOn: "2026-11-30",
+      category: "gas",
+    });
+    const requestId = `mrv-twice-${crypto.randomUUID()}`;
+    const input = {
+      projectId: ctx.projectId,
+      createdByAccountId: ctx.owner,
+      requestId,
+      today: TODAY,
+      scheduleId,
+      dueOns: ["2026-11-30"],
+      box: "cash" as const,
+    };
+    const first = await withSql(sql => payScheduleOccurrences(sql, input));
+    const second = await withSql(sql => payScheduleOccurrences(sql, input));
+    expect(first.outcome).toBe("applied");
+    expect(second.outcome).toBe("replay");
+    expect(first.outcome === "applied" && first.result.operations.length).toBe(1);
+    expect(second.outcome === "replay" && second.result.operations.length).toBe(1);
+    /* صندوق واحد ودفعة واحدة مدفوعة: المفتاح نفسه لا يدفع مرتين. */
+    expect(await cashBalance(ctx)).toBe(980_000);
+    expect((await occurrenceOf(ctx, scheduleId, "2026-11-30"))?.status).toBe("paid");
+  });
+});
+
