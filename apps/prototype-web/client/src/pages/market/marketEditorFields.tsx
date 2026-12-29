@@ -88,6 +88,8 @@ export interface EditorStepOneProps extends StepFieldsProps {
   onRetryPhoto: (tileId: string) => void;
   onRemovePhoto: (tileId: string) => void;
   onMovePhoto: (tileId: string, direction: -1 | 1) => void;
+  /** ص7: فتح ورقة ملف المورد من بلاطة الصورة الفاشلة به. */
+  onOpenVendorProfile?: () => void;
   categories: BrowseCategoryNodeDto[];
 }
 
@@ -100,6 +102,7 @@ export function EditorStepOne({
   onRetryPhoto,
   onRemovePhoto,
   onMovePhoto,
+  onOpenVendorProfile,
   categories,
 }: EditorStepOneProps) {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -154,6 +157,7 @@ export function EditorStepOne({
         onRemove={onRemovePhoto}
         onMoveEarlier={tileId => onMovePhoto(tileId, -1)}
         onMoveLater={tileId => onMovePhoto(tileId, 1)}
+        onOpenVendorProfile={onOpenVendorProfile}
         error={fieldError(errors, "photos")}
       />
       <label className="market-field">

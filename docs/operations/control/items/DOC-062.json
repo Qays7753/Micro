@@ -1,0 +1,84 @@
+{
+  "id": "DOC-062",
+  "title": "أمر المالك 29/12/2026 (live-trial-round2): مشاكل السوق والإدارة من التجربة الحية — ص7 إلى ص13 على fix/live-trial-round2 — PR واحد بلا دمج وبلا ترحيل",
+  "type": "DEFECT",
+  "priority": "P2",
+  "stage": "live-trial-round2-20261229",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 29/12/2026) / ZAI (sole agent on the repo)",
+  "status": "IN_REVIEW",
+  "summary": "تنفيذ أمر المالك docs/system/orders/live-trial-round2-2026-12-29.md بالترتيب ص7←ص13: 409 ملف المورد الناقص في رفع الصورة يعرض «أكمل ملف المورد أولاً» مع زر يفتح ورقة الملف (ص7)؛ حارس beforeunload المشترك على محرر الإعلان مع إدخال غير محفوظ فقط (ص8)؛ البلاغ: النجاح يُعلن «وصل بلاغك.» وتكرار 409 يعرض «أبلغت عن هذا الإعلان.» وتفاصيل الخادم تعيد viewerReported بهوية منع التكرار للجلسة حصراً مع ترويسة private,no-store للرد الشخصي وعامة للزائر (ص9)؛ أفعال الصف عند 409 حد الإعلانات تعرض رسالة الحد الصادقة (ص10)؛ لافتة الانقطاع في إطار الإدارة ورسالة «أنت غير متصل. لم يُحفظ شيء.» في حفظ القائمة وقرار الإعلان (ص11)؛ معاينة إعلان الشرائح تعرض «من أدنى شريحة / الوحدة» بالبطاقة نفسها (ص12)؛ فتح التفاصيل يدفع سجلاً ورجوع المتصفح يعيد القائمة داخل الإدارة (ص13). مشاكل التوصيل 14–25 مؤجلة بقرار المالك فلا تُلمس.",
+  "root_cause": "تقرير التجربة الحية المسجل على فرع docs/live-trial (الأرقام 7 إلى 13 من تجربة 28-29/12/2026 على العامل المحلي) — تفاصيل الخطوات والملف والسطر لكل مشكلة بالرقم نفسه في التقرير المذكور في الأمر.",
+  "source": {
+    "report": "docs/system/orders/live-trial-round2-2026-12-29.md",
+    "discovered_at_sha": "062931a5",
+    "evidence": [
+      "docs/system/orders/live-trial-round2-2026-12-29.md",
+      "docs/system/reports/live-trial-round2.md"
+    ]
+  },
+  "acceptance": [
+    "ص7: مورد بلا ملف يرى السبب، وبعد إكمال الملف تنجح إعادة رفع الصورة نفسها.",
+    "ص8: محرر فيه نص غير محفوظ ينبّه، ولم يُلمس أو حُفظ لا ينبّه.",
+    "ص9: الحالات الثلاث ولا يعرف أحد أن غيره أبلغ ولا يُخزَّن رد شخصي في ذاكرة مشتركة.",
+    "ص10: الإعلان يبقى موقوفاً وتظهر رسالة الحد.",
+    "ص11: انقطاع ثم حفظ في الشاشتين: اللافتة والرسالة والمدخلات باقية.",
+    "ص12: شرائح 12 و11 تعرض «من 11.000 د / كرتونة» و«السعر عند التواصل» لإعلان بلا سعر فعلاً.",
+    "ص13: رجوع المتصفح من التفاصيل يبقى داخل الإدارة والرجوع الثاني يذهب لما قبل القائمة."
+  ],
+  "areas": [
+    "apps/prototype-web/client/src/application/market/",
+    "apps/prototype-web/client/src/components/market/PhotoUploader.tsx",
+    "apps/prototype-web/client/src/components/market/ActionSheets.tsx",
+    "apps/prototype-web/client/src/components/market/ListingCard.tsx",
+    "apps/prototype-web/client/src/components/market/MarketSheet.tsx",
+    "apps/prototype-web/client/src/components/layout/AdminQueueLayout.tsx",
+    "apps/prototype-web/client/src/pages/market/",
+    "apps/prototype-web/client/src/pwa/PwaRuntimeNotice.tsx",
+    "apps/prototype-web/worker/api/marketDetailV2.ts",
+    "apps/prototype-web/worker/domain/marketDetail.ts",
+    "apps/prototype-web/worker/domain/marketDetailBuild.ts",
+    "apps/prototype-web/worker/tests/market.wave3.detail.test.ts",
+    "docs/system/reports/live-trial-round2.md"
+  ],
+  "contracts": [],
+  "evidence": [],
+  "dependencies": [],
+  "related_items": [
+    "DOC-059"
+  ],
+  "updated_at": "2026-12-30",
+  "tests_required": [
+    "لكل بند اختبار يفشل قبل التغيير وينجح بعده (قاعدة الأمر 2) — أُثبت بإخفاء الإصلاح وتشغيل الاختبار ثم إعادته.",
+    "اختبار البند محلي والمجموعة الكاملة على CI (قاعدة الأمر 6) مع typecheck التطبيق الذي يغطي الاختبارات."
+  ],
+  "layers": [
+    "worker",
+    "client",
+    "documentation",
+    "operations-control"
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "الاستلام الموثق لأمر 29/12 (ص7..ص13) على fix/live-trial-round2 من 062931a5 — ops commit المطالبة."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-29",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ البنود بالترتيب ص7←ص13 — commit لكل بند مرفوع فور انتهائه."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "اكتملت البنود ص7..ص13 مع الإغلاق (التقرير والفحوص والملفات المولدة ودمج main 88a2687b والإرساء الثلاثي للأسطح) — يُفتح PR واحد إلى main."
+    }
+  ],
+  "migration_baseline": false,
+  "next_action": "مراجعة الـPR ودمجه ثم التحقق على main."
+}

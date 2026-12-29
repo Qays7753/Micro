@@ -61,7 +61,23 @@ export async function detailV2Listing(ctx: RouteContext): Promise<Response> {
   await enforceGuestReadLimit(ctx.env.DB, ctx.request, nowMs());
   const id = listingIdParam(ctx);
   const settings = await readMarketSettings(db(ctx));
-  const detail = await getListingDetail(db(ctx), id, nowMs(), settings.viewCountWindowDays);
+  /* ص9 (أمر 29/12/2026): هوية الجلسة إن وُجدت تُسأل عن بلاغها هي على هذا
+   * الإعلان (نفس هوية منع التكرار) — للزائر false وبلا أي قرصة بلاغات
+   * غيره. الرمز والجلسة بنمط عدّاد المشاهدات (سوق-32) أعلاه. */
+  const cookie = ctx.request.headers.get("cookie") ?? "";
+  const part = cookie
+    .split(";")
+    .map(piece => piece.trim())
+    .find(piece => piece.startsWith("micro_session="));
+  const token = part === undefined ? undefined : part.slice("micro_session=".length);
+  const auth = await resolveSession(db(ctx), token, nowMs());
+  const detail = await getListingDetail(
+    db(ctx),
+    id,
+    nowMs(),
+    settings.viewCountWindowDays,
+    auth === null ? null : auth.identityId,
+  );
   // سوق-49: صاحب الإعلان بعد تعديله لا يقرأ من ذاكرة — الرد يعتمد على الجلسة.
   return jsonResponse(detail, 200, await sessionAwareCacheHeaders(ctx, DETAIL_CACHE_HEADERS));
 }

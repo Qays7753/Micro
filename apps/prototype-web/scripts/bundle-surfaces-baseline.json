@@ -16,16 +16,16 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "1a62f3e2a4932f1b67dc0228da35cbd96c89eae0",
+        "head": "db28d0d628d8754d8a440e603f07120307eae91b",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (دمج main (1c4f8e0d — PR #488) في fix/pre-trial-hardening بأمر المالك 30/12/2026 — DOC-059/WS-257): بناء محلي طازج (identity=null) وبناء هوية 40-hex محاكٍ لبيئتي CI على رأس الدمج 1a62f3e2 — اكتمال قائمة الهجرات 0001–0057 (0054 من هذا الفرع و0055–0057 من main). النمو = إضافة نموّ الطرفين فوق بعضهما فوق أساس main: ح3 من هذا الفرع (lazy +4188 خاماً عند شظية كسولة 183 وجذر ديناميكي 113 ومدخل مخزن 239 وswRuntime 33703 بمدخل sw.js الإضافي) ثم س1–س5 من customer-debt-name وmanage-batch-a من main فوقه: lazy 1330451→1334639 خاماً و405704→407260 gzipNorm؛ precache 2438325→2445208 محلياً و2438415→2445298 ببيئتي الهوية (+90 كالمعتاد)؛ المدخل 165254/49395 تحت سقفي 650,000/155,300 (مُبلَّغ فقط — السقوف ملك check-bundle-budget)؛ الدخل الأولي والرفاق كما هي (223645/71048)؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي موثق (تصحيحات المالك بعد تقرير 30/12/2026 — ص12 تسعير معاينة الشرائح وص9 رسالتا البلاغ العاديتان على fix/live-trial-round2 فوق db28d0d6): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـdb28d0d6 على شجرة التصحيحات) — النمو المقصود من كود التصحيحين: lazy 1337126→1337262 خاماً (+136) و408010→408037 gzipNorm (+27) وprecache 2447707→2447843 محلياً و2447797→2447933 في بيئتي الهوية (+90 هوية كالمعتاد)؛ initial وswRuntime والعدادات كلها كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1334639,
-        "lazyGzipNormTotal": 407260,
-        "precacheBytesTotal": 2445208,
+        "lazyRawTotal": 1337262,
+        "lazyGzipNormTotal": 408037,
+        "precacheBytesTotal": 2447843,
         "swRuntimeRawTotal": 33703
       },
       "counts": {
@@ -44,16 +44,16 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "1a62f3e2a4932f1b67dc0228da35cbd96c89eae0",
+        "head": "db28d0d628d8754d8a440e603f07120307eae91b",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (دمج main (1c4f8e0d — PR #488) في fix/pre-trial-hardening بأمر المالك 30/12/2026 — DOC-059/WS-257): بناء محلي طازج (identity=null) وبناء هوية 40-hex محاكٍ لبيئتي CI على رأس الدمج 1a62f3e2 — اكتمال قائمة الهجرات 0001–0057 (0054 من هذا الفرع و0055–0057 من main). النمو = إضافة نموّ الطرفين فوق بعضهما فوق أساس main: ح3 من هذا الفرع (lazy +4188 خاماً عند شظية كسولة 183 وجذر ديناميكي 113 ومدخل مخزن 239 وswRuntime 33703 بمدخل sw.js الإضافي) ثم س1–س5 من customer-debt-name وmanage-batch-a من main فوقه: lazy 1330451→1334639 خاماً و405704→407260 gzipNorm؛ precache 2438325→2445208 محلياً و2438415→2445298 ببيئتي الهوية (+90 كالمعتاد)؛ المدخل 165254/49395 تحت سقفي 650,000/155,300 (مُبلَّغ فقط — السقوف ملك check-bundle-budget)؛ الدخل الأولي والرفاق كما هي (223645/71048)؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي موثق (تصحيحات المالك بعد تقرير 30/12/2026 — ص12 تسعير معاينة الشرائح وص9 رسالتا البلاغ العاديتان على fix/live-trial-round2 فوق db28d0d6): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـdb28d0d6 على شجرة التصحيحات) — النمو المقصود من كود التصحيحين: lazy 1337126→1337262 خاماً (+136) و408010→408037 gzipNorm (+27) وprecache 2447707→2447843 محلياً و2447797→2447933 في بيئتي الهوية (+90 هوية كالمعتاد)؛ initial وswRuntime والعدادات كلها كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1334639,
-        "lazyGzipNormTotal": 407260,
-        "precacheBytesTotal": 2445298,
+        "lazyRawTotal": 1337262,
+        "lazyGzipNormTotal": 408037,
+        "precacheBytesTotal": 2447933,
         "swRuntimeRawTotal": 33703
       },
       "counts": {
@@ -72,16 +72,16 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "1a62f3e2a4932f1b67dc0228da35cbd96c89eae0",
+        "head": "db28d0d628d8754d8a440e603f07120307eae91b",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي موثق (دمج main (1c4f8e0d — PR #488) في fix/pre-trial-hardening بأمر المالك 30/12/2026 — DOC-059/WS-257): بناء محلي طازج (identity=null) وبناء هوية 40-hex محاكٍ لبيئتي CI على رأس الدمج 1a62f3e2 — اكتمال قائمة الهجرات 0001–0057 (0054 من هذا الفرع و0055–0057 من main). النمو = إضافة نموّ الطرفين فوق بعضهما فوق أساس main: ح3 من هذا الفرع (lazy +4188 خاماً عند شظية كسولة 183 وجذر ديناميكي 113 ومدخل مخزن 239 وswRuntime 33703 بمدخل sw.js الإضافي) ثم س1–س5 من customer-debt-name وmanage-batch-a من main فوقه: lazy 1330451→1334639 خاماً و405704→407260 gzipNorm؛ precache 2438325→2445208 محلياً و2438415→2445298 ببيئتي الهوية (+90 كالمعتاد)؛ المدخل 165254/49395 تحت سقفي 650,000/155,300 (مُبلَّغ فقط — السقوف ملك check-bundle-budget)؛ الدخل الأولي والرفاق كما هي (223645/71048)؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي موثق (تصحيحات المالك بعد تقرير 30/12/2026 — ص12 تسعير معاينة الشرائح وص9 رسالتا البلاغ العاديتان على fix/live-trial-round2 فوق db28d0d6): بناء محلي طازج (identity=null) وبناءا هوية 40-hex محاكيان لبيئتي CI (GITHUB_ACTIONS/GITHUB_SHA وCF_PAGES/CF_PAGES_COMMIT_SHA بـdb28d0d6 على شجرة التصحيحات) — النمو المقصود من كود التصحيحين: lazy 1337126→1337262 خاماً (+136) و408010→408037 gzipNorm (+27) وprecache 2447707→2447843 محلياً و2447797→2447933 في بيئتي الهوية (+90 هوية كالمعتاد)؛ initial وswRuntime والعدادات كلها كما هي؛ لا سقف ولا تسامح رُفع — الفاحص أخضر في البيئات الثلاث."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1334639,
-        "lazyGzipNormTotal": 407260,
-        "precacheBytesTotal": 2445298,
+        "lazyRawTotal": 1337262,
+        "lazyGzipNormTotal": 408037,
+        "precacheBytesTotal": 2447933,
         "swRuntimeRawTotal": 33703
       },
       "counts": {

@@ -76,6 +76,9 @@ export interface ListingDetailView {
   paymentMethods: string[];
   contactHours: ContactHoursView;
   availableNow: boolean;
+  /** ص9 (أمر 29/12/2026): هل المشاهد نفسه أبلغ عن هذا الإعلان؟ — علم الجلسة
+   * وحدها (هوية منع التكرار نفسها)؛ false للزائر وبقية المشاهدين دائماً. */
+  viewerReported: boolean;
   /** واتساب متاح للإعلان (whatsapp_mode يساوي same أو other — سوق-80) — علم قدرة بلا رقم إطلاقاً. */
   hasWhatsapp: boolean;
   /** القناة المفضلة كما اختارها المورد. */
@@ -377,6 +380,7 @@ export async function buildDetail(
     paymentMethods: detailRow.payment_methods ?? [],
     contactHours,
     availableNow: true,
+    viewerReported: false,
     hasWhatsapp: isWhatsappAvailable(detailRow.whatsapp_mode),
     preferredChannel: detailRow.preferred_channel === "whatsapp" ? "whatsapp" : "call",
     vendor: {

@@ -8,6 +8,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/application/network/apiClient";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import AdminSettingsPage from "@/pages/admin/AdminSettingsPage";
 
@@ -123,5 +124,49 @@ describe("المهمة 5 — شاشة إعدادات الإدارة", () => {
     render(<AdminSettingsPage />);
     expect(screen.getByTestId("admin-settings-refused")).toBeTruthy();
     expect(serviceMocks.fetchAdminSetting).not.toHaveBeenCalled();
+  });
+
+  /* ص11 (أمر 29/12/2026): انقطاع ثم حفظ — رسالة الانقطاع الصادقة «أنت غير
+   * متصل. لم يُحفظ شيء.» لا رسالة تهتم البيانات، والورقة مفتوحة والمدخلات
+   * باقية (القبول: اللافتة والرسالة والمدخلات باقية). */
+  it("ص11: انقطاع الشبكة عند الحفظ يعرض «أنت غير متصل. لم يُحفظ شيء.» والمدخلات باقية", async () => {
+    serviceMocks.updateAdminSetting.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<AdminSettingsPage />);
+    await waitFor(() => expect(screen.getByTestId("admin-testers-input")).toBeTruthy());
+
+    fireEvent.change(screen.getByTestId("admin-testers-input"), {
+      target: { value: "tester@example.test\nsecond@example.test\n" },
+    });
+    fireEvent.click(screen.getByTestId("admin-testers-save"));
+    fireEvent.change(screen.getByTestId("admin-settings-reason"), { target: { value: "سبب واضح" } });
+    fireEvent.click(screen.getByTestId("admin-settings-confirm"));
+
+    await waitFor(() => expect(screen.getByText("أنت غير متصل. لم يُحفظ شيء.")).toBeTruthy());
+    /* الورقة مفتوحة والمدخلات باقية — لم يُحفظ شيء فعلاً. */
+    expect(screen.getByTestId("admin-settings-sheet")).toBeTruthy();
+    expect((screen.getByTestId("admin-testers-input") as HTMLTextAreaElement).value).toBe(
+      "tester@example.test\nsecond@example.test\n",
+    );
+    expect((screen.getByTestId("admin-settings-reason") as HTMLTextAreaElement).value).toBe("سبب واضح");
+    expect(screen.queryByTestId("admin-testers-saved")).toBeNull();
+  });
+
+  /* ص11: خطأ السيرفر وخطأ البيانات يبقيان رسالتيهما كما هما — رسالة
+   * الانقطاع لا تظهر إلا للانقطاع. */
+  it("ص11: خطأ السيرفر عند الحفظ يبقي رسالته كما هي ولا رسالة انقطاع", async () => {
+    serviceMocks.updateAdminSetting.mockRejectedValue(
+      new ApiError(500, { code: "server_error", message: "خطأ" }),
+    );
+    render(<AdminSettingsPage />);
+    await waitFor(() => expect(screen.getByTestId("admin-testers-input")).toBeTruthy());
+
+    fireEvent.click(screen.getByTestId("admin-testers-save"));
+    fireEvent.change(screen.getByTestId("admin-settings-reason"), { target: { value: "سبب واضح" } });
+    fireEvent.click(screen.getByTestId("admin-settings-confirm"));
+
+    await waitFor(() =>
+      expect(screen.getByText(/تعذر حفظ القائمة — تأكد من أن كل سطر إيميل صالح/)).toBeTruthy(),
+    );
+    expect(screen.queryByText("أنت غير متصل. لم يُحفظ شيء.")).toBeNull();
   });
 });

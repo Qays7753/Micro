@@ -224,8 +224,14 @@ export function AdminMarketListingDecision({
           setFailed(t("mk.adm.stale"));
           onDecided();
         }
-      } else {
+      } else if (cause instanceof ApiError) {
+        /* خطأ السيرفر يبقي رسالته كما هي (ص11: باقي الأخطاء كما اليوم). */
         setFailed(t("mk.adm.error"));
+      } else {
+        /* ص11 (أمر 29/12/2026): فشل الشبكة في قرار الإعلان — رسالة الانقطاع
+         * الصادقة «أنت غير متصل. لم يُحفظ شيء.» لا «تعذر التحميل الآن»
+         * التي توحي بقراءة لا بقرار. */
+        setFailed(t("mk.adm.offline"));
       }
     } finally {
       setBusy(null);

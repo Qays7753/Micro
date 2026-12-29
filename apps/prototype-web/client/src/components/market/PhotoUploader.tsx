@@ -23,6 +23,9 @@ export interface PhotoTile {
   /** عنوان URL للعرض بعد الرفع. */
   url: string | null;
   status: "pending" | "uploading" | "failed" | "done";
+  /** سبب الفشل الصريح (ص7 — أمر 29/12/2026): 409 ملف المورد يُعرض برسالته
+   * وزر فتح الورقة؛ باقي الأخطاء تبقى الرسالة العامة. */
+  failReason?: "vendor_profile" | null;
 }
 
 export interface PhotoUploaderProps {
@@ -36,6 +39,8 @@ export interface PhotoUploaderProps {
   onRemove: (tileId: string) => void;
   onMoveEarlier: (tileId: string) => void;
   onMoveLater: (tileId: string) => void;
+  /** ص7: فتح ورقة ملف المورد عند فشل الرفع بـ409 ملف المورد الناقص. */
+  onOpenVendorProfile?: () => void;
   error: string | null;
   /* ─── الموجة 6 (S-04 — أمر wave-6.md الخطوة 3): تجاوز التسمية والسطر
    * المساعد من كتالوج الموجة (وثيقة واحدة بلا وسم «الغلاف» ولا ترتيب) —
@@ -58,6 +63,7 @@ export function PhotoUploader({
   onRemove,
   onMoveEarlier,
   onMoveLater,
+  onOpenVendorProfile,
   error,
   labelOverride,
   hintOverride,
@@ -100,7 +106,20 @@ export function PhotoUploader({
                 <span className="market-photo-tile__bar" />
               </span>
             ) : null}
-            {photo.status === "failed" ? (
+            {photo.status === "failed" && photo.failReason === "vendor_profile" ? (
+              <span className="market-photo-tile__error" data-testid="market-photo-error">
+                {t("mk.ed.photos_vendor_profile_required")}
+                <button
+                  type="button"
+                  className="market-photo-tile__action"
+                  data-testid="market-photo-open-vendor-profile"
+                  onClick={() => onOpenVendorProfile?.()}
+                >
+                  {t("mk.ed.photos_vendor_profile_open")}
+                </button>
+              </span>
+            ) : null}
+            {photo.status === "failed" && photo.failReason !== "vendor_profile" ? (
               <span className="market-photo-tile__error" data-testid="market-photo-error">
                 {tf("mk.ed.photos_upload_failed", { "اسم الصورة": photo.fileName })}
               </span>
