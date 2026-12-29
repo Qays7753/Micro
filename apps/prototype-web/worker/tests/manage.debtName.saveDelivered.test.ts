@@ -24,7 +24,11 @@ import {
 import { planSaleCreate } from "../../../../src/domain/manage/operations/saleCreate.js";
 import { planDeliver } from "../../../../src/domain/manage/operations/deliver.js";
 import { planSaleDeliveryCost } from "../../../../src/domain/manage/operations/saleDeliveryCost.js";
-import { saveDeliveredSale } from "../application/manage/saveDeliveredSale.js";
+import {
+  saveDeliveredSale,
+  type SaveDeliveredSaleOutcome,
+  type SaveDeliveredSaleResult,
+} from "../application/manage/saveDeliveredSale.js";
 import { computeManageFigures } from "../application/manage/readModel.js";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
 import type { SetupBoxSlot } from "../../../../src/domain/manage/operations/setup.js";
@@ -113,6 +117,16 @@ async function stateCounts(sql: postgres.Sql, ctx: { projectId: string }) {
   };
 }
 
+/** نتيجة الفعل بعد تثبيت الحالة المتوقعة — نمط resultOf نفسه (تضييق
+ * الاتحاد لطباعة الأنواع في برنامج فحص التطبيق). */
+function compositeResult(
+  outcome: SaveDeliveredSaleOutcome,
+  expected: "applied" | "replay",
+): SaveDeliveredSaleResult {
+  if (outcome.outcome !== expected) throw new Error(`expected ${expected}, got ${outcome.outcome}`);
+  return outcome.result;
+}
+
 describe("س3 — الفعل الواحد «حفظ وتم التسليم» (sale-deliver)", () => {
   it("بيع جديد بقي منه مبلغ بلا اسم: لا بيع ولا رقم طلب مستهلك ولا حركة — والإرسال نفسه بالاسم يحفظه مرة واحدة", async () => {
     const ctx = await newProject();
@@ -130,12 +144,14 @@ describe("س3 — الفعل الواحد «حفظ وتم التسليم» (sale
         WHERE project_id = ${ctx.projectId} AND request_id = ${requestId}`;
       expect(reserved[0].n).toBe(0);
       // الإرسال نفسه بالمفتاح نفسه مع الاسم → بيع واحد محفوظ مرة واحدة.
-      const applied = await composite(sql, ctx, { requestId, customerName: "سامي" });
-      expect(applied.outcome).toBe("applied");
-      expect(applied.result.saleId.length).toBeGreaterThan(0);
-      expect(applied.result.orderNo).toBe(1001);
-      expect(applied.result.deliver.status).toBe("delivered_unpaid");
-      const sale = await sql`SELECT customer_name FROM sale WHERE id = ${applied.result.saleId}`;
+      const applied = compositeResult(
+        await composite(sql, ctx, { requestId, customerName: "سامي" }),
+        "applied",
+      );
+      expect(applied.saleId.length).toBeGreaterThan(0);
+      expect(applied.orderNo).toBe(1001);
+      expect(applied.deliver.status).toBe("delivered_unpaid");
+      const sale = await sql`SELECT customer_name FROM sale WHERE id = ${applied.saleId}`;
       expect(sale[0].customer_name).toBe("سامي");
       expect(await accountTotal(sql, ctx.projectId, "AR")).toBe(30_000);
       await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));
@@ -160,11 +176,15 @@ describe("س3 — الفعل الواحد «حفظ وتم التسليم» (sale
     const ctx = await newProject();
     await withSql(async sql => {
       const requestId = `cdn3-${crypto.randomUUID()}`;
-      const first = await composite(sql, ctx, { requestId, customerName: "سامي", collectFils: 10_000 });
-      expect(first.outcome).toBe("applied");
-      const second = await composite(sql, ctx, { requestId, customerName: "سامي", collectFils: 10_000 });
-      expect(second.outcome).toBe("replay");
-      expect(second.result).toEqual(first.result);
+      const first = compositeResult(
+        await composite(sql, ctx, { requestId, customerName: "سامي", collectFils: 10_000 }),
+        "applied",
+      );
+      const second = compositeResult(
+        await composite(sql, ctx, { requestId, customerName: "سامي", collectFils: 10_000 }),
+        "replay",
+      );
+      expect(second).toEqual(first);
       const rows = await sql`SELECT COUNT(*)::int AS n FROM sale WHERE project_id = ${ctx.projectId}`;
       expect(rows[0].n).toBe(1);
       await assertLedgerCoreInvariants(await ledgerState(sql, ctx.projectId));

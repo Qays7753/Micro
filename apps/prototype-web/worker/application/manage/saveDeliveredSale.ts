@@ -18,7 +18,7 @@
  * فقط» والعربون لا يمران من هنا (يبقيان على مسارهما كما هما).
  */
 import type postgres from "postgres";
-import type { OperationPlan } from "../../../../../src/domain/manage/operations/support.js";
+import { requireContext, type OperationPlan } from "../../../../../src/domain/manage/operations/support.js";
 import { planSaleCreate } from "../../../../../src/domain/manage/operations/saleCreate.js";
 import { planDeliver } from "../../../../../src/domain/manage/operations/deliver.js";
 import { planSaleDeliveryCost } from "../../../../../src/domain/manage/operations/saleDeliveryCost.js";
@@ -33,10 +33,12 @@ import {
 /** مدخلات الفعل — حقول الإنشاء كما هي في sale-create، والتسليم
  * (تاريخه الفعلي الاختياري وتحصيله الفوري)، وتكلفة التوصيل إن وُجدت. */
 export interface SaveDeliveredSaleInput {
-  projectId: string;
-  createdByAccountId: string;
-  requestId: string;
-  today: string;
+  /* سياق العملية بنمط المجال نفسه (unknown حتى يفحصه requireContext —
+   * المسار يمرر جسم الطلب الخام كما في كل عملية). */
+  projectId?: unknown;
+  createdByAccountId?: unknown;
+  requestId?: unknown;
+  today?: unknown;
   lines: unknown;
   plannedDeliveryOn: unknown;
   finalPriceFils?: unknown;
@@ -77,11 +79,12 @@ export async function saveDeliveredSale(
 ): Promise<SaveDeliveredSaleOutcome> {
   /* التحقق الأولي (المدخلات) قبل أي معاملة — رفضه 400 بلا أي صف.
    * المخططات نفسها تعيد التحقق داخل المعاملة (loadState). */
+  const ctx = requireContext(input);
   const createPlan = planSaleCreate({
-    projectId: input.projectId,
-    createdByAccountId: input.createdByAccountId,
-    requestId: input.requestId,
-    today: input.today,
+    projectId: ctx.projectId,
+    createdByAccountId: ctx.createdByAccountId,
+    requestId: ctx.requestId,
+    today: ctx.today,
     lines: input.lines,
     plannedDeliveryOn: input.plannedDeliveryOn,
     ...(input.finalPriceFils === undefined ? {} : { finalPriceFils: input.finalPriceFils }),
@@ -96,10 +99,10 @@ export async function saveDeliveredSale(
    * (registeredOn الافتراضي وتاريخ التسليم الفعلي يتبعانه كما في نوايا
    * العمليات المفردة). */
   const requestHash = await requestHashOfBasis({
-    projectId: input.projectId,
-    createdByAccountId: input.createdByAccountId,
+    projectId: ctx.projectId,
+    createdByAccountId: ctx.createdByAccountId,
     kind: "OP-SAVE-DELIVERED-SALE",
-    today: input.today,
+    today: ctx.today,
     intent: {
       lines: input.lines,
       plannedDeliveryOn: input.plannedDeliveryOn,
@@ -117,11 +120,11 @@ export async function saveDeliveredSale(
 
   return sql.begin(async tx => {
     /* M-28: قفل المشروع أولاً — نفس ترتيب كل كتابة في المشروع. */
-    await tx`SELECT 1 FROM project WHERE id = ${input.projectId} FOR NO KEY UPDATE`;
+    await tx`SELECT 1 FROM project WHERE id = ${ctx.projectId} FOR NO KEY UPDATE`;
     const claim = await claimIdempotencyReservation(
       tx,
-      input.projectId,
-      input.requestId,
+      ctx.projectId,
+      ctx.requestId,
       requestHash,
       Date.now(),
     );
@@ -144,10 +147,10 @@ export async function saveDeliveredSale(
      * نفسه يبني على الطلب الجديد في المعاملة نفسها، وحارس س1 يعمل بعد
      * رفيقه: بقي مبلغ بلا اسم → رفض كامل (لا بيع ولا رقم مستهلك). */
     const deliverPlan: OperationPlan = planDeliver({
-      projectId: input.projectId,
-      createdByAccountId: input.createdByAccountId,
-      requestId: input.requestId,
-      today: input.today,
+      projectId: ctx.projectId,
+      createdByAccountId: ctx.createdByAccountId,
+      requestId: ctx.requestId,
+      today: ctx.today,
       saleId,
       ...(input.deliver.actualDeliveryOn === undefined
         ? {}
@@ -166,10 +169,10 @@ export async function saveDeliveredSale(
     /* 3. تكلفة التوصيل إن وُجدت — مخططها القائم؛ فشلها يرجع البيع كله. */
     if (input.deliveryCost !== undefined) {
       const costPlan = planSaleDeliveryCost({
-        projectId: input.projectId,
-        createdByAccountId: input.createdByAccountId,
-        requestId: input.requestId,
-        today: input.today,
+        projectId: ctx.projectId,
+        createdByAccountId: ctx.createdByAccountId,
+        requestId: ctx.requestId,
+        today: ctx.today,
         saleId,
         amountFils: input.deliveryCost.amountFils,
         source: input.deliveryCost.source,
@@ -194,7 +197,7 @@ export async function saveDeliveredSale(
         ? {}
         : { overpayKeptText: deliverData.companion.overpayKeptText }),
     };
-    await storeReservedResponse(tx, input.projectId, input.requestId, result);
+    await storeReservedResponse(tx, ctx.projectId, ctx.requestId, result);
     return { outcome: "applied", result };
   });
 }
