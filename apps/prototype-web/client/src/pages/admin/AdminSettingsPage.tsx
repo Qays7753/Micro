@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { fetchAdminSetting, updateAdminSetting } from "@/application/admin";
-import { ApiError } from "@/application/network/apiClient";
+import { ApiError } from "@/application/network";
 import { t } from "@/application/market/strings";
 import { useNetworkSession } from "@/app/useNetworkSession";
 import { Button, Notice } from "@/components/primitives";

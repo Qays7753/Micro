@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import { t } from "@/application/market/strings";
-import { ApiError } from "@/application/network/apiClient";
+import { ApiError } from "@/application/network";
 import { MarketSheet } from "./MarketSheet";
 
 /* ─── ReportSheet: البلاغ (M-14 — الأسباب 8.1 وتفاصيل إلزامية لغيرها) ─── */
