@@ -24558,6 +24558,44 @@
         "trigger": "دمج main (PR #488) أدخل ملاحظة س3 المؤرخة في الملف نفسه بقرار مالك",
         "ocRef": "DOC-059"
       }
+    },
+    {
+      "id": "SALE-MONEY-RACE-2026-12-30-01",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+      "from": {
+        "nbLoc": 976,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "to": {
+        "nbLoc": 1083,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "DOC-064 (sale-money-choice-race): إزالة أثر كتابة الافتراضي moneyChoice وحالة moneyTouched وحشو تعليقات الإصلاق واشتقاق القيمة أثناء الرسم (مشتقات مبكرة نقلت فوق useFormDirty) — صافي +3 nbLOC فوق آخر إرساء (1079 → 1082). (مع إعادة ترويسة قسم قراءة المسودة)",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (سباق اختيار الفلوس) — هذا الإرساء جزء من PR نفسه",
+        "trigger": "owner order 30/12/2026 — fix/sale-money-choice-race",
+        "ocRef": "DOC-064"
+      }
+    },
+    {
+      "id": "SALE-MONEY-RACE-2026-12-30-02",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+      "from": {
+        "nbLoc": 412,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 458,
+        "band": "WATCH"
+      },
+      "reason": "DOC-064 (sale-money-choice-race): جواب السياق المتأخر عند كتابة السعر لا يكتب «كاملاً» في الحالة بعد الآن — الاختيار userMoneyChoice وحده والقيمة تُشتق أثناء الرسم + توثيق — صافي +10 nbLOC فوق آخر إرساء (448 → 458).",
+      "authorization": {
+        "ownerReview": "أمر المالك 30/12/2026 (سباق اختيار الفلوس) — هذا الإرساء جزء من PR نفسه",
+        "trigger": "owner order 30/12/2026 — fix/sale-money-choice-race",
+        "ocRef": "DOC-064"
+      }
     }
   ]
 }

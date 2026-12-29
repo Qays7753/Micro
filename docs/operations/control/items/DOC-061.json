@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 29/12/2026) / ZAI (sole agent on the repo)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "تنفيذ أمر المالك docs/system/orders/customer-debt-name-2026-12-29.md بالترتيب س1←س2←س3←س4←س5: رفض أي عملية تزيد ديناً مفتوحاً على بيع مسلَّم بلا اسم (فحص واحد مشترك بعد كل الكتابات داخل المعاملة برمز E-NAME-REQUIRED-FOR-DEBT) مع قبول customerName اختيارياً في التسليم وتصحيح السعر والتعديل والإلغاء يُحفظ في المعاملة ويدخل في intent؛ منع مسح الاسم على بيع عليه دين مفتوح في updateSaleFields؛ مسار واحد للشاشات (التسليم يقبل الاسم والسعر وفعل سيرفر واحد «حفظ وتم التسليم» بrequest_id واحد)؛ الشاشات الحالية تعرض حقل الاسم عند اللزوم وترسل الطلب الواحد؛ «تراجع» سريع على السيرفر (cancel-operation بundo: true لتحصيل عمره ≤60 ثانية على دين كان مفتوحاً بلا اسم) — بلا أي تغيير معادلة أو قيد مالي أو قيد قاعدة.",
   "root_cause": "قرار المالك 28/12/2026: الدين الجديد الناشئ عن عملية على بيع مسلَّم يلزمه اسم الزبون — يلغي جزءاً من ق1 في مواصفة مانج 2.",
   "source": {
@@ -44,14 +44,17 @@
     "docs/contracts/05-financial-p0-policies.md",
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
-  "evidence": [],
+  "evidence": [
+    "docs/system/reports/customer-debt-name.md",
+    "apps/prototype-web/client/src/pages/manage/manage.debtName.screens.dom.test.tsx"
+  ],
   "dependencies": [],
   "related_items": [
     "DOC-060"
   ],
-  "merge_sha": "",
-  "verified_on_main_sha": "",
-  "updated_at": "2026-12-29",
+  "merge_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf",
+  "verified_on_main_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf",
+  "updated_at": "2026-12-30",
   "tests_required": [
     "لكل بند اختبار فاشل قبل التغيير ناجح بعده (قاعدة الأمر 2)",
     "الاختبار الذي يثبّت السلوك القديم (دين بلا اسم مقبول) يُعدَّل مع ذكر السبب ولا يُحذف (قاعدة الأمر 4)",
@@ -82,8 +85,20 @@
       "changed_at": "2026-12-29",
       "actor": "zai-agent",
       "reason": "اكتملت البنود س1-س5 على رأس الفرع 954a39fc مع الإغلاق (المواصفة والتقرير وأسس الحرس وأسطح الحزمة) — يُفتح PR واحد إلى main الآن."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "PR #486 دُمج في main بدمج 88a2687b (أمر المالك اكتمل: CI أخضر على آخر commit ثم الدمج)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "CI على دمج main (88a2687b — workflow run 1742) نجح والتقرير والاختبارات في الشجرة — إغلاق توثيقي لإخلاء الملكية النشطة قبل مطالبة DOC-064/WS-262 لنفس المناطق."
     }
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR ودمجه ثم التحقق على main."
+  "next_action": "مغلق: PR #486 دُمج في main (88a2687b) وCI أخضر عليه (run 1742) — الإغلاق التوثيقي لإخلاء الملكية النشطة لمناطق مانج لفرع سباق الفلوس (DOC-064/WS-262)."
 }

@@ -12,7 +12,7 @@ git rev-parse origin/main
 python3 scripts/operations-control/validate.py
 ```
 
-الحصيلة: BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 22 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 86 · SUPERSEDED: 2
+الحصيلة: BLOCKED: 3 · IN_PROGRESS: 8 · IN_REVIEW: 21 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 87 · SUPERSEDED: 2
 
 السياق الدائم والخطة الكاملة: `docs/operations/control/context.md` و`docs/operations/control/roadmap.md`.
 
@@ -48,4 +48,4 @@ python3 scripts/operations-control/validate.py
 | WS-256 | REVIEW_REQUIRED | `fix/live-trial-round1` | 485 | DOC-058 | تحقق المالك من عمل إصلاحات التجربة الحية على main بعد الدمج (PR #485 دُمج 28/12) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
 | WS-257 | IN_REVIEW | `fix/pre-trial-hardening` | 486 | DOC-059 | مراجعة المالك للـPR الواحد إلى main ثم الدمج بيده وحده بعد CI الأخضر على آخر commit وتطبيق الترحيل 0054 يدوياً قبل الدمج — بعد جولة تكملة 29/12/2026 (إصلاحا ح3 وإرساء الأسطح). |
 | WS-258 | REVIEW_REQUIRED | `fix/manage-batch-a` | 487 | DOC-060 | تحقق المالك من عمل الدفعة أ على main بعد الدمج (PR #487 دُمج 29/12 عند 9a24d0e9 بعد تطبيق الترحيلات 0055-0057 بيده) ثم نقل المطالبة إلى VERIFIED بدليلها؛ لا عمل تنفيذي باقٍ عليها. |
-| WS-259 | IN_REVIEW | `fix/customer-debt-name` | — | DOC-061 | مراجعة الـPR ودمجه ثم التحقق على main. |
+| WS-262 | IN_PROGRESS | `fix/sale-money-choice-race` | — | DOC-064 | اختبارات وفحوص ثم تقرير ودمج origin/main وPR واحد ومتابعة CI حتى الأخضر. |

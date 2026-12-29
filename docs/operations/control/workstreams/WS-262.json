@@ -1,0 +1,45 @@
+{
+  "id": "WS-262",
+  "title": "أمر المالك 30/12/2026 — سباق اختيار الفلوس في «بيع جديد» (فحص main run 52604644705) على fix/sale-money-choice-race",
+  "status": "IN_PROGRESS",
+  "items": [
+    "DOC-064"
+  ],
+  "branch": "fix/sale-money-choice-race",
+  "base_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf",
+  "areas": [
+    "apps/prototype-web/client/src/pages/manage/OpSalePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpSaleMoneyChoiceRace.dom.test.tsx",
+    "docs/system/reports/sale-money-choice-race.md"
+  ],
+  "contracts": [
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "agent": "ZAI — sale money choice race agent (sole implementer under the owner's explicit order 30/12/2026)",
+  "pr": null,
+  "started_at": "2026-12-30",
+  "updated_at": "2026-12-30",
+  "next_action": "اختبارات وفحوص ثم تقرير ودمج origin/main وPR واحد ومتابعة CI حتى الأخضر.",
+  "notes": [
+    "الفرع من آخر origin/main (88a2687b) — دمج لا rebase.",
+    "الرقمان DOC-062 وDOC-063 وWS-260 وWS-261 محجوزة لفرع آخر (نص الأمر).",
+    "لا لمس /manage/return/* ولا NowPage ولا ReconcilePage — عليها عمل وكيل آخر.",
+    "لا ترحيل ولا دمج PR ولا حذف ملفات ولا force-push ولا git add -A."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026: البند DOC-064 والعمل WS-262 (الرقمان 062 و063 و260 و261 محجوزة)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "التنفيذ جارٍ على fix/sale-money-choice-race: اختبار السباق مثبت قبل الإصلاح ثم الاشتقاق أثناء الرسم."
+    }
+  ],
+  "migration_baseline": false
+}
