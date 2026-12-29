@@ -91,6 +91,9 @@ const SIDEBAR_SECTIONS: readonly {
     label: null,
     items: [
       { href: "/admin/audit", label: "السجل", testid: "admin-nav-audit" },
+      /* ح3 (أمر pre-trial-hardening — 28/12/2026): «الأعطال» — قارئ أعطال
+       * الشاشات المبلَّغة، بلا أي بيانات شخصية. */
+      { href: "/admin/errors", label: "الأعطال", testid: "admin-nav-errors" },
       { href: "/admin/settings", label: "الإعدادات", testid: "admin-nav-settings" },
     ],
   },

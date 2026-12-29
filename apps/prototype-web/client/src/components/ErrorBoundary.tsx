@@ -1,7 +1,13 @@
 /** Micro design reminder: recovery states are calm, Arabic, and explicit about the next action. */
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Component, type ReactNode } from "react";
-import { localDiagnostics, routeTemplateFor } from "@/application/diagnostics";
+import {
+  /* ح3 (أمر pre-trial-hardening — 28/12/2026): إبلاغ الإدارة بالعطل بعد
+   * التسجيل المحلي — وحدة إرسال منفصلة لا تمس عقد المسجّل المحلي. */
+  localDiagnostics,
+  reportClientCrash,
+  routeTemplateFor,
+} from "@/application/diagnostics";
 
 import { Button } from "@/components/primitives";
 interface Props {
@@ -36,6 +42,9 @@ class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error): void {
     if (this.recordedIncident) return;
     this.recordedIncident = true;
+    /* ح3: إبلاغ الإدارة بعطل العرض بعد التسجيل المحلي — بصمت وبلا انتظار؛
+     * فشل الإرسال أو تخطيه لا يمس الركن ولا يظهر شيئاً للمستخدم. */
+    reportClientCrash("render_crash", error);
     /* كائن الاستثناء لا يدخل السجل أبدًا: يسجل رمز مطبوع وقالب مسار مخفي
      * فقط. التسجيل نفسه لا يرمي (null عند فشل التخزين) — وفشله لا يمس
      * الركن ولا يستدعي setState ثانية، فلا حلقة سقوط ممكنة أبدًا. */

@@ -26,6 +26,7 @@ import {
   setupExecutionPair,
   type WorkerRefs,
 } from "./delivery.v2.helpers.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 let worker: WorkerInstance;
 let adminCookie: string;
@@ -239,7 +240,7 @@ describe("F-25: global module kill-switch — business actions fail closed, entr
         "x-micro-api": "1",
         cookie: vendor.cookieHeader,
       },
-      body: new Uint8Array([1, 2, 3]),
+      body: pngBytes([1, 2, 3]),
     });
     expect(mediaResponse.status).toBe(201);
     const mediaBody = (await mediaResponse.json()) as { media: { id: string } };
@@ -641,7 +642,7 @@ describe("F-13: driver application invitations (OD22 — context only, single-us
         "x-micro-api": "1",
         cookie: user.cookieHeader,
       },
-      body: new Uint8Array([1, 2, 3, 4]),
+      body: pngBytes([1, 2, 3, 4]),
     });
     const applyPhotoId = ((await applyPhoto.json()) as { media: { id: string } }).media.id;
     const apply = await apiPost(worker, user.cookieHeader, "/api/delivery-v2/driver/step", {

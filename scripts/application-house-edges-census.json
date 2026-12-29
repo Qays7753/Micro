@@ -3,17 +3,17 @@
   "provenance": {
     "base_sha": "5ef4ce08841bcd4ff7c5fb185a0fe2eeef6852fd",
     "measured_at": "2026-10-14",
-    "method": "guard-mirroring semantics: application-layer production files importing application house interiors (house-interior targets only; doors (index.ts) and root files excluded as targets; root files excluded as sources — shared-by-definition layer); all import kinds (static, dynamic import(), ImportTypeNode, export-from re-exports, import-equals require()); unique edge = (source file -> resolved target) with TYPE-DOMINANT classification: kind=type if ANY site is type-only, value iff ALL sites carry value (the only arithmetic reproducing the recorded counts; R11 Lock Remediation 2026-10-15: +1 type edge pinOperations.ts -> time/clock (lazy PIN-operations module, exempt OD-10 target) -> 129/80/49) S04 (DOC-013, 2026-10-28): +cashCountService -> time/clock (exempt target OD-10; the count service follows the lazy-service precedent); same-PR documented census growth 128/79 -> 129/80. S16 (DOC-025, 2026-11-03): home census re-anchored with UNIT-003 — the home reader retired its consumer-less edges (activity x2, agreements, formatting, inventory, suppliers) and gained the unified follow-up reader edge (type) for the S16 brief; 129/84/45 -> 124/82/42 with caps re-derived (home->follow-up type 1 -> 2; home->activity/agreements/inventory/suppliers pairs retired). M1.2 (manage-v2 phase 1، IMPACT S2، 2026-11-26): -2 type edges — orderDetailViewModel.ts لم يعد يستورد draftService ولا costEstimateService (قطع ربط التقدير بتكلفة الطلب)؛ الجرد 126/84/42 صار 124/84/40 والأغلف أعيد اشتقاقها (agreements->drafts وagreements->estimates type 1→0) — إعادة إرساء موثقة نفس-الـPR.",
+    "method": "guard-mirroring semantics: application-layer production files importing application house interiors (house-interior targets only; doors (index.ts) and root files excluded as targets; root files excluded as sources — shared-by-definition layer); all import kinds (static, dynamic import(), ImportTypeNode, export-from re-exports, import-equals require()); unique edge = (source file -> resolved target) with TYPE-DOMINANT classification: kind=type if ANY site is type-only, value iff ALL sites carry value (the only arithmetic reproducing the recorded counts; R11 Lock Remediation 2026-10-15: +1 type edge pinOperations.ts -> time/clock (lazy PIN-operations module, exempt OD-10 target) -> 129/80/49) S04 (DOC-013, 2026-10-28): +cashCountService -> time/clock (exempt target OD-10; the count service follows the lazy-service precedent); same-PR documented census growth 128/79 -> 129/80. S16 (DOC-025, 2026-11-03): home census re-anchored with UNIT-003 — the home reader retired its consumer-less edges (activity x2, agreements, formatting, inventory, suppliers) and gained the unified follow-up reader edge (type) for the S16 brief; 129/84/45 -> 124/82/42 with caps re-derived (home->follow-up type 1 -> 2; home->activity/agreements/inventory/suppliers pairs retired). M1.2 (manage-v2 phase 1، IMPACT S2، 2026-11-26): -2 type edges — orderDetailViewModel.ts لم يعد يستورد draftService ولا costEstimateService (قطع ربط التقدير بتكلفة الطلب)؛ الجرد 126/84/42 صار 124/84/40 والأغلف أعيد اشتقاقها (agreements->drafts وagreements->estimates type 1→0) — إعادة إرساء موثقة نفس-الـPR. ح3 (أمر pre-trial-hardening 28/12/2026): +1 value edge crashReporter.ts -> identity/buildIdentity (هدف معفي OD-10؛ نسخة البناء لهوية العميل — النمط نفسه لحافة localDiagnosticsService)؛ 16/15/1 -> 17/16/1.",
     "authority": "OD-10 Option A (owner-approved 2026-10-13, R11 owner decision package) + R11 W0 census (128 edges / 80 value / 48 type) + RV1/R11-RV1 independent reproductions",
     "m61_reanchor": "M6.1 (المرحلة ٦ — جرد الحذف، 2026-11-28): إعادة إرساء موثقة نفس-الـPR — حُذفت 110 حافة من الشجرة الحية في موجة حذف الإدارة القديمة (بيوت agreements وassets وbudgets وcash وcatalog وcollections وcost وdirect-sales وfinancial-analysis وfinancial-pulse وfinancial-records وfollow-up وfulfillment وhome وinventory وloans وowner-money وparties وrecurring وscheduling وsuppliers غادرت بأكملها)؛ أُزيلت صفوفها المتقادمة (124 ← 14 حافة)، وأُضيفت حافة preferences/operatingMode.ts -> time/clock.ts (بيت التفضيلات ورث «طريقة العمل» من خدمة الوقت الفعلي المحذوفة — هدف معفي بنمط الباب نفسه)، وحُلّت دورتا البيوت المسجلتان (value {preferences,time} وtype {collections,finance,financial-analysis,fulfillment,recurring}) فأُزال إرساؤهما، وأعيد اشتقاق الأغلف والإجماليات من القياس الحي بمنهج الحارس نفسه. مرشح المراجعة inventory/materialUnitLabels حُذف بملفه فأُزيل. لا تغيير في منطق الحارس."
   },
   "totals": {
-    "edges": 16,
-    "value": 15,
+    "edges": 17,
+    "value": 16,
     "type": 1,
     "governedEdges": 0,
     "governedPairs": 0,
-    "exemptTargetEdges": 16
+    "exemptTargetEdges": 17
   },
   "edges": [
     {
@@ -23,6 +23,11 @@
     },
     {
       "key": "application/delivery/deliveryExecutionV2Service.ts -> application/time/clock.ts",
+      "kind": "value",
+      "exemptTarget": true
+    },
+    {
+      "key": "application/diagnostics/crashReporter.ts -> application/identity/buildIdentity.ts",
       "kind": "value",
       "exemptTarget": true
     },

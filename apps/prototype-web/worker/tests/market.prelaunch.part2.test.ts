@@ -8,6 +8,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiGet, apiPost, rawDb, signInAs, startWorker, type WorkerInstance } from "./harness.ts";
+import { pngBytes } from "./mediaBytes.ts";
 
 const TOKEN = "unit-test-scheduled-token-not-a-real-secret";
 const SCHEDULED_PATH = "/api/internal/delivery-v2/scheduled/run";
@@ -25,7 +26,7 @@ async function uploadPng(cookie: string): Promise<string> {
       "x-micro-api": "1",
       cookie,
     },
-    body: new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4]),
+    body: pngBytes([1, 2, 3, 4]),
   });
   expect(response.status).toBe(201);
   const body = (await response.json()) as { media: { id: string } };
