@@ -312,6 +312,69 @@ describe("ت2 — رسالة «تم الحفظ» في قشرة التطبيق", 
     expect(undoReviewAnswerApi).toHaveBeenCalledTimes(1);
   });
 
+  it("تصحيح المالك: لا تظهر على مسارات النماذج (/manage/op/* و/add-prior) والمؤقت يستمر", () => {
+    mockShellContexts();
+    announceSave({ text: "saved", undo: { type: "operations", operationIds: ["op-1"] } });
+    wouterMocks.location = "/manage/op/collect";
+    const view = renderShell();
+    expect(screen.queryByTestId("save-notice")).toBeNull();
+    /* الرجوع قبل انتهاء المهلة: الرسالة تظهر في الصفحة التي رجع إليها. */
+    wouterMocks.location = "/manage/activity";
+    view.rerender(
+      <ThemeProvider>
+        <MicroAppShell>
+          <p>سطح الاختبار</p>
+        </MicroAppShell>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("save-notice")).toBeTruthy();
+    expect(screen.getByTestId("save-notice").textContent).toContain("تم الحفظ");
+  });
+
+  it("تصحيح المالك: ومسار /manage/balances/add-prior من مسارات النماذج المخفية", () => {
+    mockShellContexts();
+    announceSave({ text: "saved" });
+    wouterMocks.location = "/manage/balances/add-prior";
+    renderShell();
+    expect(screen.queryByTestId("save-notice")).toBeNull();
+  });
+
+  it("تصحيح المالك: انتقال إلى نموذج أثناء تنفيذ «تراجع» لا يعيد تركيب النموذج", async () => {
+    mockShellContexts();
+    let resolveUndo: (value: ReturnType<typeof appliedUndo>) => void = () => undefined;
+    undoReviewAnswerApi.mockReturnValue(
+      new Promise(resolve => {
+        resolveUndo = resolve;
+      }),
+    );
+    let mounts = 0;
+    function ProbePage(): React.JSX.Element {
+      useEffect(() => {
+        mounts += 1;
+      }, []);
+      return <p>سطح الاختبار</p>;
+    }
+    announceSave({ text: "saved", undo: { type: "operations", operationIds: ["op-1"] } });
+    const view = renderShell(<ProbePage />);
+    expect(mounts).toBe(1);
+    fireEvent.click(screen.getByTestId("save-notice-undo"));
+    /* انتقل إلى نموذج أثناء التنفيذ — الرسالة تختفي هناك ويُتركب النموذج مرة. */
+    wouterMocks.location = "/manage/op/collect";
+    view.rerender(
+      <ThemeProvider>
+        <MicroAppShell>
+          <ProbePage />
+        </MicroAppShell>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("save-notice")).toBeNull();
+    const mountsAfterNavigation = mounts;
+    await act(async () => {
+      resolveUndo(appliedUndo());
+    });
+    expect(mounts).toBe(mountsAfterNavigation);
+  });
+
   it("حفظ من المراجعة: لا رسالة هنا — لها رسالتها الخاصة ولا تظهر رسالتان", () => {
     mockShellContexts();
     announceSave({

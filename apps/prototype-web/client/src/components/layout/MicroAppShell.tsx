@@ -6,7 +6,7 @@
  * NAV-001 (2026-09-16): ورقة «سجّل» العامة انتقلت إلى «مشروعي الآن» — أزرار
  * التسجيل السريع وورقة البيع/المصروف يملكها سطح الرئيسية، فلا زر مركزي ولا
  * نموذج تنقل مزدوج في القشرة. */
-import { type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "wouter";
 import {
   driverNavigation,
@@ -85,6 +85,11 @@ function receiveRouteFocus(element: HTMLElement | null): void {
   element?.focus({ preventScroll: true });
 }
 
+/* تصحيح المالك (أمر «تم الحفظ» مع «تراجع»): مسارات النماذج التي لا تظهر
+ * فيها رسالة الحفظ (/manage/op/* و/manage/balances/add-prior) — قد تغطي زر
+ * الحفظ، وإعادة تركيب main بعد «تراجع» تمسح ما كُتب فيها. */
+const SAVE_NOTICE_HIDDEN_ON_FORM = /^\/manage\/op(?:\/|$)|^\/manage\/balances\/add-prior(?:\/|$|\?|$)/;
+
 /* أمر «تم الحفظ» مع «تراجع» 30/12/2026 (ت2): رسالة واحدة لكل النماذج —
  * مكوّن واحد في القشرة يقرأ مخزن الذاكرة (client/src/application/manage/
  * saveNotice.ts) ويعرضها في الصفحة التي يرجع إليها المستخدم. لا تغطي
@@ -94,9 +99,21 @@ function receiveRouteFocus(element: HTMLElement | null): void {
  * ولا تختفي الرسالة قبل الجواب؛ النجاح يعرض «تم التراجع» ويعيد الصفحة
  * الظاهرة قراءة أرقامها (إعادة تركيب main لا إعادة تحميل)، والفشل يعرض
  * رسالة السيرفر أو الانقطاع ويبقي المحاولة بالمعرّف نفسه. */
-function SaveNoticeBar({ hasNav, onUndone }: { hasNav: boolean; onUndone: () => void }) {
+function SaveNoticeBar({
+  hasNav,
+  hiddenOnForm,
+  onUndone,
+}: {
+  hasNav: boolean;
+  hiddenOnForm: boolean;
+  onUndone: () => void;
+}) {
   const notice = useSyncExternalStore(subscribeSaveNotice, readSaveNotice, readSaveNotice);
-  if (notice === null) return null;
+  /* تصحيح المالك (أمر «تم الحفظ»): لا تظهر على مسارات النماذج — قد تغطي زر
+   * الحفظ، وإعادة تركيب main بعد «تراجع» تمسح ما كُتب. المؤقت يستمر في
+   * المخزن، فإن رجع المستخدم قبل انتهاء المهلة تظهر في الصفحة التي رجع
+   * إليها. */
+  if (notice === null || hiddenOnForm) return null;
   const current: SaveNoticeState = notice;
 
   const text =
@@ -166,8 +183,13 @@ function ShellContent({ location, children }: { location: string; children: Reac
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   /* ت2 (أمر «تم الحفظ» مع «تراجع»): عدّد إعادة التركيب — بعد «تراجع» ناجح
    * يعاد تركيب main فتقرأ الصفحة الظاهرة أرقامها من جديد بلا إعادة تحميل
-   * (لا صفحة تُلمس ولا قراءة تُستحدث هنا: التركيب نفسه يقرأ عند ولادته). */
+   * (لا صفحة تُلمس ولا قراءة تُستحدث هنا: التركيب نفسه يقرأ عند ولادته).
+   * تصحيح المالك: في مسارات النماذج لا إعادة تركيب (تمسح ما كُتب)، ولا
+   * تظهر الرسالة أصلاً هناك؛ والمرجع يُقرأ حين يكتمل «تراجع» لا حين يبدأ. */
   const [remountToken, setRemountToken] = useState(0);
+  const noticeHiddenOnForm = SAVE_NOTICE_HIDDEN_ON_FORM.test(pathnameOnly(location));
+  const noticeHiddenOnFormRef = useRef(noticeHiddenOnForm);
+  noticeHiddenOnFormRef.current = noticeHiddenOnForm;
   const requestNavigation = useUnsavedChangesNavigation();
   /* EX-D19/EX-D21 (Phase B): جلسة قشرية واحدة تخدم القشرة — بند بوابة
    * السائق لحاملي الدور، ومدخل Ask Micro داخل ترويسة السائق المستقلة. */
@@ -360,7 +382,14 @@ function ShellContent({ location, children }: { location: string; children: Reac
       </main>
       {/* ت2 (أمر «تم الحفظ» مع «تراجع»): رسالة الحفظ وزر «تراجع» — خارج main
           فلا يعاد تركيبها مع الصفحة، وتعلو فوق الشريط السفلي حيث يظهر. */}
-      <SaveNoticeBar hasNav={showGlobalChrome} onUndone={() => setRemountToken(token => token + 1)} />
+      <SaveNoticeBar
+        hasNav={showGlobalChrome}
+        hiddenOnForm={noticeHiddenOnForm}
+        onUndone={() => {
+          if (noticeHiddenOnFormRef.current) return;
+          setRemountToken(token => token + 1);
+        }}
+      />
       {showGlobalChrome ? (
         /* سوق-48 (أمر باقي السوق): سطر السوق وحده — المنطق في
          * application/market/marketTabReturn.ts. */
