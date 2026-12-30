@@ -692,8 +692,17 @@ describe("الجزء 3 — مواعيد الدفع (§2)", () => {
       await addSchedule(sql, ctx, { name: "إيجار", amountFils: 250_000, firstDueOn: "2026-12-28" });
       const dates = await readPaymentDates(sql, ctx.projectId, TODAY);
       /* لا حقول تقديرية إطلاقاً: الرأس والصفوف والمجموعات المجمّعة
-       * و«يحتاجك» (§2.7 — دفعات الموعد لا تقديرات) فقط. */
-      expect(Object.keys(dates).sort()).toEqual(["header", "needsYou", "overdueScheduleGroups", "rows"]);
+       * و«يحتاجك» (§2.7 — دفعات الموعد لا تقديرات) فقط. عُدِّل هذا
+       * الاختبار بأمر «مواعيد الدفع» 30/12/2026 (د2): أذِن الأمر صراحة
+       * بحقل واحد إضافي (hasSchedules) للتمييز بين حالتي §3.4 — وبدونه
+       * لا تُعرف «دفعت كل مواعيد هذا الشهر» من «لا مواعيد». */
+      expect(Object.keys(dates).sort()).toEqual([
+        "hasSchedules",
+        "header",
+        "needsYou",
+        "overdueScheduleGroups",
+        "rows",
+      ]);
       expect(dates.overdueScheduleGroups.every(g => typeof g.scheduleId === "string")).toBe(true);
     });
   });
@@ -1012,6 +1021,39 @@ describe("أمر «مواعيد الدفع» 30/12/2026 — د1: التعديل 
       /* «عليك حتى {آخر الشهر الحالي}»: الفائتة المفتوحة وحدها — القادمة
        * (2027-01-05) خارج كانون الأول فلا تدخل، ولا تعدّ مرتين أبداً. */
       expect(dates.header.dueUntilMonthEndFils).toBe(250_000);
+    });
+  });
+});
+
+describe("أمر «مواعيد الدفع» 30/12/2026 — د2: الحقل الواحد للحالتين", () => {
+  it("hasSchedules يميّز «دفعت كل مواعيد هذا الشهر» عن «لا مواعيد دفع»", async () => {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      /* لا مواعيد أصلاً: الحقل false — الشاشة تقول «لا مواعيد دفع». */
+      expect((await readPaymentDates(sql, ctx.projectId, TODAY)).hasSchedules).toBe(false);
+
+      /* موعد واحد ودفعته: الحقل true ولا شيء يستحق حتى آخر الشهر — الشاشة
+       * تقول «دفعت كل مواعيد هذا الشهر» لا «لا مواعيد». */
+      const scheduleId = await addSchedule(sql, ctx, {
+        name: "كهرباء",
+        amountFils: 45_000,
+        firstDueOn: "2026-12-05",
+        category: "utilities",
+      });
+      await payExpense(sql, ctx, {
+        amountFils: 45_000,
+        category: "utilities",
+        payment: { type: "full" },
+        occurrence: { scheduleId, dueOn: "2026-12-05" },
+      });
+      const dates = await readPaymentDates(sql, ctx.projectId, TODAY);
+      expect(dates.hasSchedules).toBe(true);
+      expect(dates.header.dueUntilMonthEndFils).toBe(0);
+      expect(dates.rows.filter(r => r.scheduleId === scheduleId)).toHaveLength(0);
+
+      /* موقوف قبل اليوم ليس موعداً قائماً — الحقل يعود false. */
+      await stopPaymentSchedule(sql, { projectId: ctx.projectId, scheduleId, stoppedOn: TODAY });
+      expect((await readPaymentDates(sql, ctx.projectId, TODAY)).hasSchedules).toBe(false);
     });
   });
 });
