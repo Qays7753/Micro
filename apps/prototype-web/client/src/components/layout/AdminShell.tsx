@@ -94,6 +94,9 @@ const SIDEBAR_SECTIONS: readonly {
       /* ح3 (أمر pre-trial-hardening — 28/12/2026): «الأعطال» — قارئ أعطال
        * الشاشات المبلَّغة، بلا أي بيانات شخصية. */
       { href: "/admin/errors", label: "الأعطال", testid: "admin-nav-errors" },
+      /* أمر «أبلغ عن مشكلة» (30/12/2026): «بلاغات المستخدمين» بجانب
+       * «الأعطال» — قارئ/معلّم إداري بلا أي فعل تجاري. */
+      { href: "/admin/problem-reports", label: "بلاغات المستخدمين", testid: "admin-nav-problem-reports" },
       { href: "/admin/settings", label: "الإعدادات", testid: "admin-nav-settings" },
     ],
   },

@@ -10,6 +10,9 @@ import {
 } from "@/application/diagnostics";
 
 import { Button } from "@/components/primitives";
+/* أمر «أبلغ عن مشكلة» (30/12/2026): زر ثانوي بعد «إعادة الفتح» يفتح
+ * نموذج البلاغ — بلا اعتماد على الشاشة التي سقطت ولا على الموجّه. */
+import { ProblemReportForm } from "@/components/problemReports/ProblemReportForm";
 interface Props {
   children: ReactNode;
 }
@@ -18,6 +21,10 @@ interface State {
   /* المجموعة ٥ (التحصين الكامل): معرف الحادثة المحلي إن نجح تسجيلها — يظهر
    * للمالك فقط عند وجوده؛ فشل التسجيل لا يُسقط الركن ولا يظهر شيئًا كاذبًا. */
   incidentId: string | null;
+  /* أمر «أبلغ عن مشكلة»: قالب الشاشة وقت السقوط — يُلتقط مرة واحدة ولا
+   * يعتمد على الموجّه؛ وزر البلاغ يفتح النموذج تحت «إعادة الفتح». */
+  crashScreen: string;
+  showReport: boolean;
 }
 class ErrorBoundary extends Component<Props, State> {
   /* التحصين الكامل (المجموعة ٣): السقوط يُعلن صوتيًا ويستقبل التركيز —
@@ -34,10 +41,15 @@ class ErrorBoundary extends Component<Props, State> {
   private recordedIncident = false;
   constructor(props: Props) {
     super(props);
-    this.state = { hasError: false, incidentId: null };
+    this.state = { hasError: false, incidentId: null, crashScreen: "/", showReport: false };
   }
   static getDerivedStateFromError(): State {
-    return { hasError: true, incidentId: null };
+    return {
+      hasError: true,
+      incidentId: null,
+      crashScreen: routeTemplateFor(globalThis.location?.pathname ?? "/"),
+      showReport: false,
+    };
   }
   componentDidCatch(error: Error): void {
     if (this.recordedIncident) return;
@@ -84,6 +96,17 @@ class ErrorBoundary extends Component<Props, State> {
           <Button action="save" onClick={() => window.location.reload()}>
             <RotateCcw aria-hidden="true" /> إعادة الفتح
           </Button>
+          {/* أمر «أبلغ عن مشكلة» (30/12/2026): الزر الثانوي بعد «إعادة
+           * الفتح» — يعمل بلا اعتماد على الشاشة التي سقطت ولا على الموجّه،
+           * وإن تعذّر الإرسال يبقى «إعادة الفتح» عاملاً. */}
+          <Button
+            action="secondary"
+            onClick={() => this.setState({ showReport: !this.state.showReport })}
+            data-testid="error-boundary-problem-report"
+          >
+            أبلغ عن مشكلة
+          </Button>
+          {this.state.showReport ? <ProblemReportForm screen={this.state.crashScreen} /> : null}
         </main>
       );
     }
