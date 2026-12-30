@@ -298,6 +298,23 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "s.balance_unknown": "رصيدك غير معروف حتى المطابقة",
   "l.currency": "د",
   "rep.income_open": "قائمة الدخل",
+  /* أمر «راجع فلوسك» 29/12/2026 (DOC-063): نصوص شاشة المراجعة — من
+   * الأمر والمرجع كما هي (§10 الجدول المؤرخ 30/12/2026). */
+  "s.money_review": "راجع فلوسك",
+  "r.last_review": "آخر مراجعة {date}",
+  "a.count_money": "عدّ فلوسك",
+  "r.step_overdue_orders": "طلبات فات موعدها",
+  "r.step_overdue_payments": "دفعات فات موعدها",
+  "r.step_open_debts": "ديون مفتوحة لك وعليك",
+  "a.paid": "دفعت",
+  "r.paid_all": "دفعتها كلها",
+  "r.paid_some": "دفعت بعضها",
+  "r.not_paid": "لم أدفعها",
+  "r.pay_skip": "لن أدفعه هذه المرة",
+  "r.overdue_group": "{name}: {n} دفعات فات موعدها",
+  "a.undo": "تراجع",
+  "r.payment_recorded": "سُجّل الدفع",
+  "l.total": "المجموع",
   "E-NO-LINES": "أضف بنداً واحداً على الأقل",
   "E-QTY": "الكمية يجب أن تكون أكبر من صفر",
   "E-AMOUNT": "المبلغ يجب أن يكون أكبر من صفر",
@@ -334,4 +351,8 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "E-UNIT-PRICE-REQUIRED": "أدخل سعر البيع للوحدة",
   "E-NO-OPEN-BALANCE": "لا يوجد مستحق مفتوح بهذا الاسم. اختر «مستحق سابق» إذا كان من قبل",
   "E-OFFLINE": "لا يوجد اتصال بالإنترنت. لم يُحفظ شيء، حاول مرة أخرى",
+  /* أمر «راجع فلوسك» 29/12/2026 (DOC-063): رموز «تراجع» المراجعة الثلاثة. */
+  "E-UNDO-ANSWER-EXPIRED": "مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع",
+  "E-UNDO-ANSWER-BLOCKED": "حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع",
+  "E-UNDO-ANSWER-INVALID": "لا يمكن التراجع عن هذه الحركات",
 };

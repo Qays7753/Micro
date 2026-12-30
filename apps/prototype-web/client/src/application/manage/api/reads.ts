@@ -15,6 +15,8 @@ import type {
   SaleRow,
   OrdersCalendarResponse,
   PaymentDatesResponse,
+  ReviewMoneyResponse,
+  ReviewMoneyPaymentCard,
   ExpenseOccurrenceSuggestion,
   SaleDetailsResponse,
   ProductItem,
@@ -46,6 +48,8 @@ export type {
   PaymentDatesRow,
   PaymentDatesHeader,
   PaymentSchedule,
+  ReviewMoneyResponse,
+  ReviewMoneyPaymentCard,
   ExpenseOccurrenceSuggestion,
   SaleDetailsResponse,
   ProductItem,
@@ -97,6 +101,12 @@ export function fetchOrdersCalendar(from: string, to: string): Promise<OrdersCal
  * بمصدرَيها ومجموعاتها ورأس «يبقى بعدها» — كلها من وحدة القراءة. */
 export function fetchPaymentDates(): Promise<PaymentDatesResponse> {
   return apiFetch<PaymentDatesResponse>("/api/manage-v2/payment-dates");
+}
+
+/** «راجع فلوسك» (أمر 29/12/2026 — ر1): القراءة الواحدة التي تجمع ما هو
+ * مفتوح للشاشة /manage/review — المداخل الثلاثة تفتحها نفسها. */
+export function fetchReviewMoney(): Promise<ReviewMoneyResponse> {
+  return apiFetch<ReviewMoneyResponse>("/api/manage-v2/review-money");
 }
 
 /** PS-11: «موعداً مفتوحاً مقترحاً» لنموذج المصروف من الأزرار السريعة —

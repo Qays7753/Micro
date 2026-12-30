@@ -568,4 +568,38 @@ describe("تدقيق ما بعد التنفيذ — أقفال G-21 ورجوع P
     await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["E-OFFLINE"])).toBeTruthy());
     expect(screen.queryByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeNull();
   });
+  /* ر5 (أمر «راجع فلوسك» 29/12/2026): المراجعة تفتح العدّ بوجهة رجوع إليها
+   * وبعد «إنهاء» تعود إلى «مشروعي الآن» (done=/) لا إلى المراجعة — فلا
+   * يلتف الرجوع ولا تُعاد المراجعة بعد اكتمالها. */
+  it("من المراجعة: «لاحقاً» يعود إلى المراجعة، و«حسناً» بعد الإنهاء يعود إلى /", async () => {
+    diffApi.mockResolvedValue(
+      diffResponse([
+        { boxId: "b-cash", kind: "cash", recordedFils: 300_000, countedFils: 300_000 },
+        { boxId: "b-account", kind: "account", recordedFils: 50_000, countedFils: 50_000 },
+      ]),
+    );
+    finishApi.mockResolvedValue({
+      outcome: "applied",
+      result: {
+        operationId: "op",
+        kind: "OP-RECONCILE",
+        effectiveOn: "2026-12-30",
+        amountFils: 0,
+        entryIds: [],
+      },
+    });
+    searchRef.value = `from=${encodeURIComponent("/manage/review")}&done=${encodeURIComponent("/")}`;
+    render(<ReconcilePage />);
+    /* الرجوع قبل «إنهاء» يعود إلى المراجعة. */
+    await waitFor(() => screen.getByText(MANAGE_STRINGS_AR["d.recon_later"]));
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["d.recon_later"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/review");
+    /* وبعد «إنهاء» يعود إلى «/». */
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[0]!);
+    fireEvent.click(screen.getAllByText(MANAGE_STRINGS_AR["r.match"])[1]!);
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.next"]));
+    await waitFor(() => expect(screen.getByText(MANAGE_STRINGS_AR["d.recon_done"])).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.ok"] }));
+    expect(navigate).toHaveBeenCalledWith("/");
+  });
 });

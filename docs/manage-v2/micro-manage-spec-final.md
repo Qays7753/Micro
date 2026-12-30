@@ -567,13 +567,20 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 4. "Finish": Q19 per box with remaining Δ.
 5. Persist `reconciliation` + `reconciliation_box`.
 
-### 7.2 Return after absence
+### 7.2 Return after absence — the review screen «راجع فلوسك» (`/manage/review`)
 
-1. On app open, if last operation `created_at` ≥ 14 days ago: create `absence_event` (started_on = last operation date, ended_on = today).
-2. Overdue sales: per sale [تم التسليم] (OP-DELIVER, ask price if empty; collection optional) / [أُلغي] (OP-CANCEL-SALE) / [ما زال قائماً].
-3. Open balance lines: [حُصِّل / سُدِّد] (full outstanding via OP-COLLECT / OP-PAY) / [ما زال قائماً].
-4. OP-RECONCILE (context `return_after_absence`).
-5. `complete = true` iff the reconciliation ended with all Δ = 0 at step 1 **and** no operation was created from its difference questions and no Q19 was posted; else `false`. Deliveries, cancellations and collections answered in steps 2–3 do not affect completeness.
+> Updated in place (30/12/2026 — owner order «راجع فلوسك», DOC-063): the three `/manage/return/*` pages are replaced by ONE review screen that shows only what is open, then the count. The old links redirect to it (`replace`, no server calls). References: MICRO-PAYMENTS-REVIEW-LOGIC-1.1 §2.6/§3/§4 and MICRO-FINANCE-UI-1.1 §4.1.
+
+1. On app open, if last operation `created_at` ≥ 14 days ago: create `absence_event` (started_on = last operation date, ended_on = today). An already-open event extends instead of duplicating.
+2. Entries: the return card at the top of «مشروعي الآن» opens `/manage/review`, and so does the weekly R-8 reconciliation reminder (hidden while the return card is shown — they never compete). The negative-balance alert keeps opening reconciliation directly. The review screen is never opened on its own.
+3. The review screen reads one endpoint (`GET api/manage-v2/review-money`: today, last review date, the open absence, and per step its count and cards; it writes nothing). From the top: «آخر مراجعة {date}» or the existing `r.absence_intro`; then only what is open — each step with its count and cards; then «عدّ فلوسك» last. No step numbers, no progress bar.
+   - Overdue orders (the same `overdue` condition as everywhere): [تم التسليم] opens the delivery form, [أُلغي] opens the cancel form (both return to the review); [ما زال قائماً] records nothing.
+   - Overdue payments (from the same payment-occurrence read: single overdue occurrence; a group when two or more are missed; plus a dated `by_me` debt past its date — a debt shown here does not repeat in the open-debts step): [دفعت] opens the prefilled expense form bound to the occurrence (nothing is saved before its «حفظ»); [لن أدفعه هذه المرة] skips the occurrence; a group offers [دفعتها كلها] / [دفعت بعضها] (pick occurrences, then ONE composite request — one transaction and one `request_id`, an OP-EXPENSE per occurrence with the server's amount and the schedule's category, effective today, each due date kept) / [لم أدفعها]. A dated debt's [دفعت] opens the prefilled payment form (the amount is editable).
+   - Open balance lines, both directions, show only while an `absence_event` is open: [حُصِّل / سُدِّد] records the full outstanding on today — immediately with one active box, after choosing the box with two; [ما زال قائماً] records nothing.
+   - «عدّ فلوسك» always last: opens the existing `/manage/reconcile` with context `return_after_absence` when the absence is open, else the standing context. Reconciliation logic is unchanged. Returning before finishing goes back to the review; after finishing it goes to `/`.
+4. Card behavior: an answered card folds onto its answer and stays in place. «ما زال قائماً» is saved for this review only (session storage via `returnFlowAnswers`, keyed by project + last review — a finished count changes the last review date, so the answers die with it). Skipping is allowed and never blocks the count; a failed save keeps the card open with the error message. Amounts respect «إخفاء المبالغ»; a debt's direction is read as the word «لك» / «عليك».
+5. «تراجع» (undo): every answer that recorded operations shows a five-second toast (also after returning from a form — forms come back with `?savedOps=`). One request reverses the whole answer in one transaction: the companion immediate collect is cancelled FIRST, then `undoDelivery`; other kinds go through `cancelOperation`. Works within 60 seconds by the server clock, only on the same project's operations created by one request, and never when a newer operation touched the sale, debt or occurrence — rejected with `E-UNDO-ANSWER-EXPIRED` / `E-UNDO-ANSWER-BLOCKED` / `E-UNDO-ANSWER-INVALID` and nothing changes. A final order cancellation is never undoable. Pressing «تراجع» twice replays the idempotent request (no double reversal).
+6. `complete = true` iff the return-context reconciliation ended with all Δ = 0 at step 1 **and** no operation was created from its difference questions and no Q19 was posted; else `false`. Deliveries, cancellations, payments and collections answered in step 3 do not affect completeness. Finishing the count with an open absence closes the `absence_event` by this rule on the same day.
 
 - Never ask for estimated sales or expenses for the absence period.
 - The return flow starts from a card at the top of «مشروعي الآن» (the app always opens on «مشروعي الآن»). Leaving midway keeps the card until the flow is finished; until then `complete` stays NULL and the period counts as incomplete.
@@ -987,6 +994,26 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | l.currency               | د                                               |
 | rep.income_open          | قائمة الدخل                                     |
 
+> توسيع مؤرخ (30/12/2026 — أمر المالك 29/12/2026 «راجع فلوسك»، DOC-063): نصوص شاشة «راجع فلوسك» (/manage/review) — النصوص من الأمر والمرجع (MICRO-PAYMENTS-REVIEW-LOGIC-1.1 §2.6/§3 وMICRO-FINANCE-UI-1.1 §4.1) كما هي.
+
+| Key                    | Arabic                       |
+| ---------------------- | ---------------------------- |
+| s.money_review         | راجع فلوسك                   |
+| r.last_review          | آخر مراجعة {date}            |
+| a.count_money          | عدّ فلوسك                    |
+| r.step_overdue_orders  | طلبات فات موعدها             |
+| r.step_overdue_payments | دفعات فات موعدها             |
+| r.step_open_debts      | ديون مفتوحة لك وعليك         |
+| a.paid                 | دفعت                        |
+| r.paid_all             | دفعتها كلها                  |
+| r.paid_some            | دفعت بعضها                   |
+| r.not_paid             | لم أدفعها                    |
+| r.pay_skip             | لن أدفعه هذه المرة           |
+| r.overdue_group        | {name}: {n} دفعات فات موعدها |
+| a.undo                 | تراجع                        |
+| r.payment_recorded     | سُجّل الدفع                   |
+| l.total                | المجموع                      |
+
 ## 11. Error messages (Arabic, use verbatim)
 
 > توسيع مؤرخ (26/12/2026 — أمر المرحلة 2-أ «أساس المالية»، DOC-049): `E-CATEGORY` نص ن2 المعتمد من المالك — رسالة التصنيف الناقص في المصروف.
@@ -1021,6 +1048,14 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | E-OFFLINE                    | لا يوجد اتصال بالإنترنت. لم يُحفظ شيء، حاول مرة أخرى                                                                                            |
 | E-OCCURRENCE-STATE           | هذه الدفعة لم تعد مفتوحة. حدّث الصفحة وحاول من جديد                                                                                             |
 | E-CATEGORY                   | اختر تصنيف المصروف                                                                                                                              |
+
+> توسيع مؤرخ (30/12/2026 — أمر المالك 29/12/2026 «راجع فلوسك»، DOC-063): الرموز الثلاثة لرسائل «تراجع» المراجعة — مضي المهلة، وحركة أحدث لمست الجواب، والحركات التي ليست من جواب واحد (أو إلغاء نهائي).
+
+| Code                    | Arabic                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| E-UNDO-ANSWER-EXPIRED   | مضى على الحفظ أكثر من دقيقة، فلا يمكن التراجع                                                                |
+| E-UNDO-ANSWER-BLOCKED   | حركة أحدث لمست هذا الطلب أو الدين، فلا يمكن التراجع                                                           |
+| E-UNDO-ANSWER-INVALID   | لا يمكن التراجع عن هذه الحركات                                                                                |
 
 ---
 

@@ -26,10 +26,10 @@
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
   "agent": "ZAI — customer debt name agent (sole implementer under the owner's explicit order 29/12/2026)",
-  "pr": null,
+  "pr": 488,
   "started_at": "2026-12-29",
   "updated_at": "2026-12-30",
-  "next_action": "مغلق: PR #486 دُمج (88a2687b) وCI أخضر عليه — الإغلاق التوثيقي لإخلاء الملكية النشطة لمناطق مانج لفرع سباق الفلوس (DOC-064/WS-262).",
+  "next_action": "منجز — تحقق على main وثُبت (PR #488 دُمج في 1c4f8e0d وCI أخضر على الشجرة نفسها).",
   "notes": [
     "الفرع مبني على add7af40 (رأس الدفعة أ) وأُدمج فيه origin/main عند 9a24d0e9 (دمج PR #487) قبل بدء العمل.",
     "الرقمان DOC-062 وWS-260 محجوزان لفرع آخر (نص الأمر).",
@@ -52,21 +52,21 @@
     {
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2026-12-30",
-      "actor": "zai-agent",
-      "reason": "PR #486 دُمج في main بدمج 88a2687b."
+      "actor": "merge:pr-488",
+      "reason": "PR #488 دُمج في main (merge_sha 1c4f8e0d) بموافقة المالك في جلسته 30/12/2026 («عملك على دين الزبون (PR #488) اندمج»)."
     },
     {
       "status": "VERIFIED",
       "changed_at": "2026-12-30",
-      "actor": "zai-agent",
-      "reason": "CI على دمج main (88a2687b — workflow run 1742) نجح — إغلاق توثيقي لإخلاء الملكية النشطة قبل مطالبة WS-262 لنفس المناطق."
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على الشجرة نفسها: دمجا PR #486 وPR #489 بعده على الشجرة التي تحويه خضراء، والفرع الحالي المبني عليها أخضره اختبار المجموعة كاملاً محلياً؛ بنمط تسوية db28d0d6."
     }
   ],
   "migration_baseline": false,
-  "merge_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf",
-  "verified_on_main_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf",
+  "merge_sha": "1c4f8e0d5c07348fc4c001050df65f26e1bc4c06",
+  "verified_on_main_sha": "1c4f8e0d5c07348fc4c001050df65f26e1bc4c06",
   "evidence": [
-    "docs/system/reports/customer-debt-name.md",
-    "apps/prototype-web/client/src/pages/manage/manage.debtName.screens.dom.test.tsx"
+    "https://github.com/Qays7753/Micro/pull/488",
+    "https://github.com/Qays7753/Micro/commit/1c4f8e0d5c07348fc4c001050df65f26e1bc4c06"
   ]
 }

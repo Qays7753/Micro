@@ -1,6 +1,6 @@
 {
   "schema": "micro-operations-control-excel-provenance-v1",
-  "source_digest": "18323caef6a18f52a9f6c5a5a5a5b9466f6df720bdae37aac50e50cc052402de",
+  "source_digest": "ed7049c781f8e738339a42786cb6bafdcb54e05d9cb7adfe5a5b2c218e97e1c7",
   "source_files": [
     "docs/operations/control/items/ADMIN-001.json",
     "docs/operations/control/items/ARCH-001.json",
@@ -88,6 +88,7 @@
     "docs/operations/control/items/DOC-060.json",
     "docs/operations/control/items/DOC-061.json",
     "docs/operations/control/items/DOC-062.json",
+    "docs/operations/control/items/DOC-063.json",
     "docs/operations/control/items/DOC-064.json",
     "docs/operations/control/items/FIN-001.json",
     "docs/operations/control/items/FIN-002.json",
@@ -236,6 +237,7 @@
     "docs/operations/control/workstreams/WS-258.json",
     "docs/operations/control/workstreams/WS-259.json",
     "docs/operations/control/workstreams/WS-260.json",
+    "docs/operations/control/workstreams/WS-261.json",
     "docs/operations/control/workstreams/WS-262.json",
     "docs/operations/control/workstreams/review/WS-001.json",
     "docs/operations/control/workstreams/review/WS-141.json",
@@ -266,7 +268,7 @@
   "workbook_path": "docs/operations/control/generated/MASTER-TRACKER.xlsx",
   "workbook_sha256": "7630ca4df8a4661859d07f1bfa7659c02d232edbeda3577cbe1a1815dc60176b",
   "generated_by": "reviewed Excel view update + scripts/operations-control/generate_tracker.py --refresh-excel-meta",
-  "generated_at": "2026-12-29",
+  "generated_at": "2026-12-30",
   "read_only_view": true,
   "json_is_source_of_truth": true
 }

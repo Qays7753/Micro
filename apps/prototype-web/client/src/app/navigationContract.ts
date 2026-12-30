@@ -198,6 +198,9 @@ export const canonicalReturnFallbacks: Readonly<Record<string, string>> = {
   "/manage/boxes/split": "/manage/boxes",
   /* M5.6: إضافة مستحق/التزام سابق P-46 تعود إلى P-44 (بيتها). */
   "/manage/balances/add-prior": "/manage/balances",
+  /* أمر «راجع فلوسك» 29/12/2026 (ر4): شاشة المراجعة تعود لمشروعي الآن
+   * (بيتها ومصدر فتحها — البطاقة والتذكير، ر5) عند البدء البارد بلا سياق. */
+  "/manage/review": "/",
   /* M5.8: نماذج العمليات P-60–P-68 — بداية باردة بلا مصدر تعود لبيتها:
    * الأزرار السريعة من P-10/P-30 والتحويل من P-37. */
   "/manage/op/sale": "/",

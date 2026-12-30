@@ -45,15 +45,15 @@
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
   "evidence": [
-    "docs/system/reports/customer-debt-name.md",
-    "apps/prototype-web/client/src/pages/manage/manage.debtName.screens.dom.test.tsx"
+    "https://github.com/Qays7753/Micro/pull/488",
+    "https://github.com/Qays7753/Micro/commit/1c4f8e0d5c07348fc4c001050df65f26e1bc4c06"
   ],
   "dependencies": [],
   "related_items": [
     "DOC-060"
   ],
-  "merge_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf",
-  "verified_on_main_sha": "88a2687b92550cd99985f31f3de0cc393e622dcf",
+  "merge_sha": "1c4f8e0d5c07348fc4c001050df65f26e1bc4c06",
+  "verified_on_main_sha": "1c4f8e0d5c07348fc4c001050df65f26e1bc4c06",
   "updated_at": "2026-12-30",
   "tests_required": [
     "لكل بند اختبار فاشل قبل التغيير ناجح بعده (قاعدة الأمر 2)",
@@ -89,16 +89,16 @@
     {
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2026-12-30",
-      "actor": "zai-agent",
-      "reason": "PR #486 دُمج في main بدمج 88a2687b (أمر المالك اكتمل: CI أخضر على آخر commit ثم الدمج)."
+      "actor": "merge:pr-488",
+      "reason": "PR #488 دُمج في main (1c4f8e0d)."
     },
     {
       "status": "VERIFIED",
       "changed_at": "2026-12-30",
-      "actor": "zai-agent",
-      "reason": "CI على دمج main (88a2687b — workflow run 1742) نجح والتقرير والاختبارات في الشجرة — إغلاق توثيقي لإخلاء الملكية النشطة قبل مطالبة DOC-064/WS-262 لنفس المناطق."
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على الشجرة نفسها (دمجا PR #486 وPR #489 بعده خضران عليها)؛ بنمط db28d0d6."
     }
   ],
   "migration_baseline": false,
-  "next_action": "مغلق: PR #486 دُمج في main (88a2687b) وCI أخضر عليه (run 1742) — الإغلاق التوثيقي لإخلاء الملكية النشطة لمناطق مانج لفرع سباق الفلوس (DOC-064/WS-262)."
+  "next_action": "منجز — دُمج (PR #488) وثُبت على main."
 }

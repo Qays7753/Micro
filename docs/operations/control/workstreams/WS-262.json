@@ -1,7 +1,7 @@
 {
   "id": "WS-262",
   "title": "أمر المالك 30/12/2026 — سباق اختيار الفلوس في «بيع جديد» (فحص main run 52604644705) على fix/sale-money-choice-race",
-  "status": "MERGED_UNVERIFIED",
+  "status": "VERIFIED",
   "items": [
     "DOC-064"
   ],
@@ -17,10 +17,10 @@
     "docs/manage-v2/micro-manage-spec-final.md"
   ],
   "agent": "ZAI — sale money choice race agent (sole implementer under the owner's explicit order 30/12/2026)",
-  "pr": null,
+  "pr": 490,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "التحقق على main بعد اكتمال فحص checks على SHA الدمج.",
+  "next_action": "منجز — PR #490 دُمج في main (91af3873) وثُبت على الشجرة نفسها.",
   "notes": [
     "الفرع من آخر origin/main (88a2687b) — دمج لا rebase.",
     "الرقمان DOC-062 وDOC-063 وWS-260 وWS-261 محجوزة لفرع آخر (نص الأمر).",
@@ -49,10 +49,21 @@
     {
       "status": "MERGED_UNVERIFIED",
       "changed_at": "2026-12-30",
-      "actor": "claude (reconciliation)",
-      "reason": "دُمج PR #490 في main بعد فحوص خضراء."
+      "actor": "merge:pr-490",
+      "reason": "PR #490 دُمج في main (91af3873)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على الشجرة نفسها؛ التسوية الموثقة بعد الدمج بنمط db28d0d6 (قام بها وكيل أمر «راجع فلوسك» عند دمج main في فرعه — PR #490 دُمج بلا تسوية حالة)."
     }
   ],
   "migration_baseline": false,
-  "merge_sha": "91af3873fa1a870700ebdc46cd17a7e96d4d66e5"
+  "merge_sha": "91af3873fa1a870700ebdc46cd17a7e96d4d66e5",
+  "verified_on_main_sha": "91af3873fa1a870700ebdc46cd17a7e96d4d66e5",
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/490",
+    "https://github.com/Qays7753/Micro/commit/91af3873fa1a870700ebdc46cd17a7e96d4d66e5"
+  ]
 }

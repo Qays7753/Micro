@@ -1,0 +1,72 @@
+{
+  "id": "WS-261",
+  "title": "أمر المالك 29/12/2026 — «راجع فلوسك» (ر1 إلى ر6 بلا ترحيل) على feat/money-review",
+  "status": "IN_REVIEW",
+  "items": [
+    "DOC-063"
+  ],
+  "branch": "feat/money-review",
+  "base_sha": "1c4f8e0d5c07348fc4c001050df65f26e1bc4c06",
+  "areas": [
+    "apps/prototype-web/worker/application/manage/reviewMoneyRead.ts",
+    "apps/prototype-web/worker/application/manage/payScheduleOccurrences.ts",
+    "apps/prototype-web/worker/application/manage/reviewAnswerUndo.ts",
+    "apps/prototype-web/worker/api/manageV2Payments.ts",
+    "apps/prototype-web/client/src/application/manage/api/",
+    "apps/prototype-web/client/src/application/manage/returnFlow/returnFlowAnswers.ts",
+    "apps/prototype-web/client/src/application/manage/strings/",
+    "apps/prototype-web/client/src/pages/manage/MoneyReviewPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReturnOrdersPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReturnBalancesPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReturnConfirmPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/NowPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/ReconcilePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpDeliverPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpExpensePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/OpCollectPage.tsx",
+    "apps/prototype-web/client/src/app/MicroRouter.tsx",
+    "apps/prototype-web/client/src/app/navigation.ts",
+    "apps/prototype-web/client/src/app/navigationContract.ts",
+    "apps/prototype-web/client/src/application/diagnostics/routeTemplate.ts",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/money-review.md"
+  ],
+  "contracts": [
+    "docs/contracts/05-financial-p0-policies.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "agent": "ZAI — money-review agent (sole implementer under the owner's order 29/12/2026)",
+  "pr": 492,
+  "started_at": "2026-12-30",
+  "updated_at": "2026-12-30",
+  "next_action": "مراجعة الـPR #492 ودمجه ثم التحقق على main.",
+  "notes": [
+    "الفرع feat/money-review مبني على origin/main عند 1c4f8e0d (دمج PR #488) وفيه ملف الأمر نفسه.",
+    "الرقمان DOC-062 وWS-260 محجوزان لفرع آخر (نص الأمر).",
+    "بلا أي ترحيل وبلا محرك مالي جديد ولا نوع عملية أو قيد جديد ولا تغيير أي معادلة — كل جواب عملية قائمة اليوم.",
+    "لا دمج ولا لمس فرع آخر ولا حذف ملفات."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 29/12/2026: نطاق «راجع فلوسك» على feat/money-review مع بند المتابعة DOC-063 (WS-261؛ 260 محجوز لفرع آخر بنص الأمر)."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ البنود الستة بعد التحقق من بيئة Operations Control (validate.py وPRs المفتوحة وACTIVE-WORK)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "اكتمل أمر «راجع فلوسك» (ر1-ر6) على feat/money-review مع الإغلاق الكامل — PR #492 مفتوح إلى main."
+    }
+  ],
+  "migration_baseline": false
+}

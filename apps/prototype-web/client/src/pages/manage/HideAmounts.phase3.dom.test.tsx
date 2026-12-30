@@ -46,6 +46,9 @@ vi.mock("wouter", () => ({
   useSearch: () => "",
   /* أي معامل مسار (‎:id و‎:saleId و‎:operationId…) يعيد معرف الاختبار. */
   useParams: () => new Proxy({}, { get: () => "t1" }) as Record<string, string>,
+  /* ر6 (أمر «راجع فلوسك» 29/12/2026): صفحات العودة الثلاث صارت تحويلات
+   * Redirect صرفة — كعب فارغ يكفي لاختبار الإخفاء (لا مبالغ فيها). */
+  Redirect: () => null,
 }));
 
 vi.mock("@/app/useNetworkSession", () => {
@@ -245,6 +248,65 @@ const fixtures: Array<{ match: string; response: unknown }> = [
     response: { projectId: "p1", name: "ورشة الاختبار", openAbsence: null },
   },
   { match: "/api/manage-v2/reconciliations", response: { due: false, reconciliations: [] } },
+  /* ر4 (أمر «راجع فلوسك» 29/12/2026): قراءة المراجعة الواحدة — مبالغها
+   * معبّأة ليمر فحص الإخفاء على بطاقاتها كما بقية الأسطح. */
+  {
+    match: "/api/manage-v2/review-money",
+    response: {
+      today: "2026-12-30",
+      projectId: "p1",
+      lastReviewOn: "2026-12-28",
+      openAbsence: null,
+      overdueOrders: {
+        shown: true,
+        count: 1,
+        orders: [
+          {
+            saleId: "s1",
+            customerName: "سامي",
+            titleText: "3 × كيك",
+            firstLineDescription: "كيك",
+            plannedDeliveryOn: "2026-12-15",
+            paidTextReport: "5.000 د",
+            ofTextReport: "25.000 د",
+            paidTextDashboard: "5.000 د",
+            ofTextDashboard: "25.000 د",
+          },
+        ],
+      },
+      overduePayments: {
+        shown: true,
+        count: 1,
+        cards: [
+          {
+            kind: "single",
+            scheduleId: "sch1",
+            name: "كهرباء",
+            category: "utilities",
+            dueOn: "2026-12-20",
+            amountFils: 25_000,
+            amountText: "25.000 د",
+          },
+        ],
+      },
+      openDebts: {
+        shown: true,
+        count: 1,
+        debts: [
+          {
+            lineId: "l1",
+            direction: "to_me",
+            kind: "prior_receivable",
+            counterpartyName: "سامي",
+            originOn: "2026-11-01",
+            outstandingFils: 20_000,
+            outstandingText: "20.000 د",
+          },
+        ],
+      },
+      countCash: { shown: true, boxes: [{ kind: "cash" }], lastBoxKind: "cash" },
+    },
+  },
   { match: "/api/manage-v2/sale-rows", response: { sales: [saleRow] } },
   {
     match: "/api/manage-v2/orders-calendar",

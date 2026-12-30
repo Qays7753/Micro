@@ -466,6 +466,89 @@ export interface ExpenseOccurrenceSuggestion {
   } | null;
 }
 
+/** «راجع فلوسك» (أمر 29/12/2026 — ر1): القراءة الواحدة التي تجمع ما هو
+ *  مفتوح — بطاقة طلب فات موعده، وبطاقات الدفعات الفائتة (مفردة أو
+ *  مجموعة أو دين مؤرَّخ فات)، والديون المفتوحة بعد انقطاع فقط؛ المبالغ
+ *  ونصوصها من الخادم (R-23: لا حساب في الواجهة). */
+export type ReviewMoneyPaymentCard =
+  | {
+      kind: "single";
+      scheduleId: string;
+      name: string;
+      category: string;
+      dueOn: string;
+      amountFils: number;
+      amountText: string;
+    }
+  | {
+      kind: "group";
+      scheduleId: string;
+      name: string;
+      category: string;
+      missedCount: number;
+      missed: Array<{ dueOn: string; amountFils: number; amountText: string }>;
+      totalFils: number;
+      totalText: string;
+    }
+  | {
+      kind: "dated_debt";
+      lineId: string;
+      name: string;
+      debtKind: string;
+      dueOn: string;
+      amountFils: number;
+      amountText: string;
+    };
+
+export interface ReviewMoneyResponse {
+  today: string;
+  /** هوية المشروع — مفتاح تخزين جلسة إجابات هذه المراجعة (ر4). */
+  projectId: string;
+  /** آخر مطابقة محفوظة (ISO) — رأس «آخر مراجعة {التاريخ}»؛ null قبل أولها. */
+  lastReviewOn: string | null;
+  openAbsence: { startedOn: string; endedOn: string; daysSinceLastRecord: number } | null;
+  overdueOrders: {
+    shown: boolean;
+    count: number;
+    orders: Array<{
+      saleId: string;
+      customerName: string | null;
+      titleText: string;
+      firstLineDescription: string;
+      plannedDeliveryOn: string;
+      paidTextReport: string;
+      ofTextReport: string | null;
+      paidTextDashboard: string;
+      ofTextDashboard: string | null;
+    }>;
+  };
+  overduePayments: {
+    shown: boolean;
+    count: number;
+    cards: ReviewMoneyPaymentCard[];
+  };
+  openDebts: {
+    shown: boolean;
+    count: number;
+    debts: Array<{
+      lineId: string;
+      direction: "to_me" | "by_me";
+      kind: string;
+      counterpartyName: string | null;
+      originOn: string;
+      outstandingFils: number;
+      outstandingText: string;
+    }>;
+  };
+  /** الخطوة الأخيرة دائماً: العدّ صفحة /manage/reconcile القائمة؛
+   *  الصناديق الفعالة لاختيار الصندوق في الإجابات وC-02 لآخر صندوق. */
+  countCash: {
+    shown: true;
+    boxes: Array<{ kind: "cash" | "account" }>;
+    lastBoxKind: "cash" | "account" | null;
+  };
+}
+
 /** تفاصيل الطلب (M5.3 — P-21): الطلب وبنوده وتوصيله وسجله المالي. */
 export interface SaleDetailsResponse {
   sale: {
