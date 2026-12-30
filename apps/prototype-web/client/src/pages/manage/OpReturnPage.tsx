@@ -17,6 +17,7 @@ import {
   type BlockingOperation,
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import {
   fill,
   formatDateR21,
@@ -241,6 +242,8 @@ export default function OpReturnPage() {
           ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
         });
       }
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): المرتجع «تم الحفظ» وحدها بلا تراجع. */
+      announceSave({ text: "saved", target: backTo() });
       navigate(backTo());
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));

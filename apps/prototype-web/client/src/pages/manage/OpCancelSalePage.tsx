@@ -17,6 +17,7 @@ import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { BoxPicker, DateLine, type BoxKind } from "@/components/manage/opFormParts";
 import { t } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import {
@@ -139,6 +140,8 @@ export default function OpCancelSalePage() {
         ...(refundVisible && refund === "later" ? { refund: { mode: "later" } } : {}),
         ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
       });
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): إلغاء الطلب «تم الحفظ» وحدها. */
+      announceSave({ text: "saved", target: backTo() });
       navigate(backTo());
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));

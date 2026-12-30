@@ -35,6 +35,7 @@ import {
   updateSaleFields,
 } from "../application/manage/saleEdits.js";
 import { saveDeliveredSale } from "../application/manage/saveDeliveredSale.js";
+import { saleSaveUndo } from "../application/manage/saleSaveUndo.js";
 import { readOrdersCalendar } from "../application/manage/ordersCalendar.js";
 import { isValidLocalDate, localDateDayNumber } from "../../../../src/domain/shared/numeric.js";
 import {
@@ -176,6 +177,32 @@ export function registerManageV2SaleRoutes(router: ApiRouter): void {
         }
         return jsonResponse(outcome);
       } catch (error) {
+        toHttpError(error);
+      }
+    }),
+  );
+
+  // ت3 (أمر «تم الحفظ» 30/12/2026): «تراجع» عن بيع كامل بمعرّفات طلبات
+  // حفظه في معاملة واحدة خلال 60 ثانية؛ وبيع حساب آخر 404 (R-24).
+  router.post(
+    "api/manage-v2/sale-save-undo",
+    authedRoute(async (ctx, auth) => {
+      const { sql, projectId, body, createdByAccountId, today } = await projectWrite(ctx, auth);
+      try {
+        const outcome = await saleSaveUndo(sql, {
+          projectId,
+          createdByAccountId,
+          requestId: body.requestId,
+          today,
+          saleId: body.saleId,
+          requestIds: body.requestIds,
+          nowMs: Date.now() /* ساعة السيرفر — المجال بلا ساعة (س5). */,
+        });
+        if (outcome.outcome === "conflict") throw new HttpError(409, "conflict", { code: outcome.reason });
+        return jsonResponse(outcome);
+      } catch (error) {
+        if (error instanceof SaleNotFound)
+          throw new HttpError(404, "not_found", { surface: "manage_v2_sale" });
         toHttpError(error);
       }
     }),

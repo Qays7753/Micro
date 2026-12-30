@@ -45,6 +45,7 @@ import {
 } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import { withSavedOperations } from "@/application/manage/returnFlow";
+import { announceSave } from "@/application/manage";
 import {
   collectPayment,
   correctOperation,
@@ -128,6 +129,14 @@ export default function OpCollectPage() {
    * من صفحة السطر ?line=). */
   const [pickedLineId, setPickedLineId] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
+  /* تصحيح المالك (أمر «تم الحفظ»): رسالة «تم الحفظ» المؤجَّلة لشاشة «زيادة
+   * محصَّلة» — تُعلَن عند زر الإغلاق فيها كالمسار العادي. */
+  const [overpayNotice, setOverpayNotice] = useState<{
+    text: "saved";
+    undo: { type: "operations"; operationIds: string[] };
+    target: string;
+    silent?: boolean;
+  } | null>(null);
   /* س4 (أمر المالك 29/12/2026 — customer-debt-name): اسم دين الزبون في
    * وضع التصحيح — يظهر عند رفض الخادم E-NAME-REQUIRED-FOR-DEBT (التصحيح
    * إلى أقل أعاد ديناً على بيع مسلَّم بلا اسم) والتأكيد الثاني يرسله. */
@@ -520,6 +529,11 @@ export default function OpCollectPage() {
         });
         /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
          * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): التعديل «تم الحفظ» وحدها بلا تراجع. */
+        announceSave({
+          text: "saved",
+          target: `/manage/activity/${outcome.result.operationId}`,
+        });
         navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
         return;
       } else if (direction === "to_me") {
@@ -539,6 +553,12 @@ export default function OpCollectPage() {
         const data = outcome.result.data as ManageOperationMessages | undefined;
         if (data?.messages?.includes("S-OVERPAY-KEPT") === true) {
           setOverpayText(data.overpayKeptText ?? "");
+          setOverpayNotice({
+            text: "saved",
+            undo: { type: "operations", operationIds: [outcome.result.operationId] },
+            target: reconMode ? reconBackTo : backTo,
+            silent: reconMode,
+          });
           setStep("overpaid");
           setBusy(false);
           return;
@@ -557,6 +577,17 @@ export default function OpCollectPage() {
         });
         savedOperationIds = [outcome.result.operationId];
       }
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): رسالة الحفظ قبل الانتقال —
+       * التحصيل والسداد «تم الحفظ» مع «تراجع» (ت1) للعملية المفردة؛
+       * وحفظ المطابقة والرجوع للمراجعة بلا رسالة هنا (لها رسالتها). */
+      announceSave({
+        /* تصحيح المالك: السداد المفتوح من موعد دفع (review=1 وpay=1) نصه
+         * «سُجّل الدفع» لا «تم الحفظ» — أما التحصيل فـ«تم الحفظ». */
+        text: reviewMode && payLock ? "payment" : "saved",
+        undo: { type: "operations", operationIds: savedOperationIds },
+        target: reconMode ? reconBackTo : backTo,
+        silent: reconMode,
+      });
       /* أمر «راجع فلوسك» 29/12/2026 (ر4): جواب المراجعة (سداد دين مؤرَّخ)
        * يرجع إليها حاملاً معرّف العملية فتعرض رسالة «تراجع» (ر3). */
       navigate(withSavedOperations(reconMode ? reconBackTo : backTo, savedOperationIds, "payment"));
@@ -607,7 +638,15 @@ export default function OpCollectPage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
+          <Button
+            action="commit"
+            block
+            onClick={() => {
+              /* تصحيح المالك: الرسالة تُعلَن من زر الإغلاق هنا كالمسار العادي. */
+              if (overpayNotice !== null) announceSave(overpayNotice);
+              navigate(reconMode ? reconBackTo : backTo);
+            }}
+          >
             {t("a.ok")}
           </Button>
         </div>

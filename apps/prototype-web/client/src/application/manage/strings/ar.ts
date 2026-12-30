@@ -314,6 +314,8 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "r.overdue_group": "{name}: {n} دفعات فات موعدها",
   "a.undo": "تراجع",
   "r.payment_recorded": "سُجّل الدفع",
+  "a.saved": "تم الحفظ",
+  "a.undone": "تم التراجع",
   "l.total": "المجموع",
   "E-NO-LINES": "أضف بنداً واحداً على الأقل",
   "E-QTY": "الكمية يجب أن تكون أكبر من صفر",

@@ -9,6 +9,7 @@ import { useLocation, useParams, useSearch } from "wouter";
 import { Button, Notice } from "@/components/primitives";
 import { activityKindLabelOf } from "@/components/manage/ActivityRowView";
 import { t } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import { formatDateR21, manageErrorText } from "@/application/manage/presentation";
 import { ApiError } from "@/application/network";
 import { isNetworkFailure, undoDelivery } from "@/application/manage/api";
@@ -81,6 +82,8 @@ export default function OpUndoDeliveryPage() {
       await undoDelivery({ requestId: requestId.current, saleId });
       /* #42 (المرحلة 2-ج): بعد الحفظ ← صفحة الطلب دائماً (P-75) حتى مع
        * from؛ وزر «رجوع» وحده يعود إلى المصدر. */
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): تراجع التسليم «تم الحفظ» وحدها. */
+      announceSave({ text: "saved", target: `/manage/sale/${saleId}` });
       navigate(`/manage/sale/${saleId}`);
     } catch (error) {
       if (isNetworkFailure(error)) {
