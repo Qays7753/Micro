@@ -1,7 +1,7 @@
 {
   "id": "WS-261",
   "title": "أمر المالك 29/12/2026 — «راجع فلوسك» (ر1 إلى ر6 بلا ترحيل) على feat/money-review",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "items": [
     "DOC-063"
   ],
@@ -41,7 +41,7 @@
   "pr": 492,
   "started_at": "2026-12-30",
   "updated_at": "2026-12-30",
-  "next_action": "مراجعة الـPR #492 ودمجه ثم التحقق على main.",
+  "next_action": "منجز — PR #492 دُمج (beaeb0b1) وحُلّ التداخل مع مطالبة أمر «تم الحفظ»؛ يبقى فحص الاعتماديات (minimatch) عند وكيل آخر.",
   "notes": [
     "الفرع feat/money-review مبني على origin/main عند 1c4f8e0d (دمج PR #488) وفيه ملف الأمر نفسه.",
     "الرقمان DOC-062 وWS-260 محجوزان لفرع آخر (نص الأمر).",
@@ -66,7 +66,26 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتمل أمر «راجع فلوسك» (ر1-ر6) على feat/money-review مع الإغلاق الكامل — PR #492 مفتوح إلى main."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on save-undo CI)",
+      "reason": "PR #492 دُمج في main بـbeaeb0b1 (Merge pull request #492) والحالة كانت IN_REVIEW فتوقف المدقق في خطوة PR metadata وأبقت المطالبة نشطة تتداخل ميكانيكيًا مع مطالبة أمر «تم الحفظ» — تسوية موثقة بالانتقال القانوني (نص أمر save-undo: «إن وصلت قبله، سوّها بالانتقال القانوني»)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "التحقق على main عند SHA الدمج beaeb0b1: تشغيل main 52705039300 — كل خطواته خضراء (pnpm check وknip وغيرها) ما عدا خطوة فحص الاعتماديات (minimatch GHSA-p9q2-3w37-w9wr) التي يصلحها وكيل آخر بPR منفصل بنص أمر save-undo (قاعدة الإغلاق 3) — فشل خارجي معروف لا يخص كود هذا الأمر."
     }
   ],
-  "migration_baseline": false
+  "migration_baseline": false,
+  "merge_sha": "beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
+  "verified_on_main_sha": "beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/492",
+    "https://github.com/Qays7753/Micro/commit/beaeb0b1be88a9702b042f7cecf5aab1e5dcd700",
+    "https://github.com/Qays7753/Micro/actions/runs/52705039300"
+  ]
 }
