@@ -336,6 +336,9 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "a.edit_schedule": "عدّل",
   "a.stop_schedule": "أوقف الموعد",
   "d.stop_schedule_q": "أوقف «{name}»؟ لن تُضاف دفعات جديدة، وما دُفع يبقى كما هو.",
+  /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د4): اقتراح الموعد في
+   * نموذج المصروف (PS-11) — نص الأمر حرفياً. */
+  "d.occurrence_option": "هذا هو موعد: {name} {date}",
   "E-NO-LINES": "أضف بنداً واحداً على الأقل",
   "E-QTY": "الكمية يجب أن تكون أكبر من صفر",
   "E-AMOUNT": "المبلغ يجب أن يكون أكبر من صفر",

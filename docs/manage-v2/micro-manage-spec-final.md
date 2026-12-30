@@ -1016,26 +1016,27 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 
 > توسيع مؤرخ (30/12/2026 — أمر المالك «مواعيد الدفع» وربح الشهر، DOC-067): نصوص شاشة «مواعيد الدفع» (/manage/payment-dates) — النصوص من الأمر (د2) والمرجع (MICRO-FINANCE-UI-1.1 §3) كما هي.
 
-| Key                | Arabic                                                          |
-| ------------------ | --------------------------------------------------------------- |
-| s.payment_dates    | مواعيد الدفع                                                    |
-| f.due_until        | عليك حتى {date}                                                 |
-| f.remains_after    | يبقى بعدها                                                      |
-| f.missing_amount   | ينقصك {amount}                                                  |
-| g.overdue_dates    | فات موعدها                                                      |
-| g.this_week        | هذا الأسبوع                                                     |
-| g.later_this_month | لاحقاً هذا الشهر                                                |
-| g.next_month       | الشهر القادم                                                    |
-| f.every_month      | كل شهر                                                          |
-| a.add_schedule     | أضف موعداً                                                      |
-| e.no_payment_dates | لا مواعيد دفع. أضف الإيجار أو الكهرباء لتعرف كم يبقى معك بعدها. |
-| e.paid_all_month   | دفعت كل مواعيد هذا الشهر.                                       |
-| f.due_date         | تاريخ الدفع                                                     |
-| f.repeats_monthly  | يتكرر كل شهر                                                    |
-| E-DATE-REQUIRED    | أدخل تاريخ الدفعة                                               |
-| a.edit_schedule    | عدّل                                                            |
-| a.stop_schedule    | أوقف الموعد                                                     |
-| d.stop_schedule_q  | أوقف «{name}»؟ لن تُضاف دفعات جديدة، وما دُفع يبقى كما هو.      |
+| Key                 | Arabic                                                          |
+| ------------------- | --------------------------------------------------------------- |
+| s.payment_dates     | مواعيد الدفع                                                    |
+| f.due_until         | عليك حتى {date}                                                 |
+| f.remains_after     | يبقى بعدها                                                      |
+| f.missing_amount    | ينقصك {amount}                                                  |
+| g.overdue_dates     | فات موعدها                                                      |
+| g.this_week         | هذا الأسبوع                                                     |
+| g.later_this_month  | لاحقاً هذا الشهر                                                |
+| g.next_month        | الشهر القادم                                                    |
+| f.every_month       | كل شهر                                                          |
+| a.add_schedule      | أضف موعداً                                                      |
+| e.no_payment_dates  | لا مواعيد دفع. أضف الإيجار أو الكهرباء لتعرف كم يبقى معك بعدها. |
+| e.paid_all_month    | دفعت كل مواعيد هذا الشهر.                                       |
+| f.due_date          | تاريخ الدفع                                                     |
+| f.repeats_monthly   | يتكرر كل شهر                                                    |
+| E-DATE-REQUIRED     | أدخل تاريخ الدفعة                                               |
+| a.edit_schedule     | عدّل                                                            |
+| a.stop_schedule     | أوقف الموعد                                                     |
+| d.stop_schedule_q   | أوقف «{name}»؟ لن تُضاف دفعات جديدة، وما دُفع يبقى كما هو.      |
+| d.occurrence_option | هذا هو موعد: {name} {date}                                      |
 
 ## 11. Error messages (Arabic, use verbatim)
 

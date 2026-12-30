@@ -491,3 +491,61 @@ describe("د3 — تفاصيل الموعد وصف الدين", () => {
     expect(navigate).toHaveBeenCalledWith("/manage/balances/l1");
   });
 });
+
+describe("د4 — «دفعت» من الشاشة", () => {
+  it("موعد: يفتح نموذج المصروف بمعاملات الدفعة المفردة كما في شاشة المراجعة، وfrom هذه الشاشة", async () => {
+    datesApi.mockResolvedValue(datesWith({ rows: [rowWith()] }));
+    render(<PaymentDatesPage />);
+    await screen.findByTestId("payment-dates-header");
+    fireEvent.click(
+      screen
+        .getByTestId("payment-dates-row-s:sch1:2026-12-05")
+        .querySelector("button.micro-prim-button") as HTMLElement,
+    );
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/op/expense?review=1&schedule=sch1&dueOn=2026-12-05&amountFils=45000&category=utilities&from=%2F",
+    );
+  });
+
+  it("دين: يفتح نموذج السداد بمعاملات دين فات موعده", async () => {
+    datesApi.mockResolvedValue(
+      datesWith({
+        rows: [
+          rowWith({
+            source: "debt",
+            name: "مطبعة النور",
+            dueOn: "2026-12-28",
+            bucket: "later_this_month",
+            lineId: "l1",
+            kind: "supplier",
+            amountFils: 205_000,
+            amountText: "205.000 د",
+          }),
+        ],
+      }),
+    );
+    render(<PaymentDatesPage />);
+    await screen.findByTestId("payment-dates-header");
+    fireEvent.click(
+      screen.getByTestId("payment-dates-row-d:l1").querySelector("button.micro-prim-button") as HTMLElement,
+    );
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/op/collect?review=1&pay=1&line=l1&amountFils=205000&from=%2F",
+    );
+  });
+
+  it("from يحمل المصدر الداخلي: الرجوع بعد الحفظ إلى ما قبل الشاشة", async () => {
+    searchValue = "?from=%2Fmanage%2Fboxes";
+    datesApi.mockResolvedValue(datesWith({ rows: [rowWith()] }));
+    render(<PaymentDatesPage />);
+    await screen.findByTestId("payment-dates-header");
+    fireEvent.click(
+      screen
+        .getByTestId("payment-dates-row-s:sch1:2026-12-05")
+        .querySelector("button.micro-prim-button") as HTMLElement,
+    );
+    expect(navigate).toHaveBeenCalledWith(
+      "/manage/op/expense?review=1&schedule=sch1&dueOn=2026-12-05&amountFils=45000&category=utilities&from=%2Fmanage%2Fboxes",
+    );
+  });
+});

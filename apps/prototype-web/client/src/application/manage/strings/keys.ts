@@ -325,6 +325,9 @@ export const MANAGE_STRING_KEYS = [
   "a.edit_schedule",
   "a.stop_schedule",
   "d.stop_schedule_q",
+  /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د4): اقتراح الموعد في
+   * نموذج المصروف (PS-11) — نص الأمر حرفياً. */
+  "d.occurrence_option",
   "E-NO-LINES",
   "E-QTY",
   "E-AMOUNT",
