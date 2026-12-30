@@ -455,15 +455,16 @@ describe("د3 — تفاصيل الموعد وصف الدين", () => {
     expect(((await screen.findByTestId("payment-dates-sheet-date")) as HTMLInputElement).value).toBe(
       "2027-01-05",
     );
-    /* الحفظ يرسل التعديل بمعرّف الموعد وتاريخ القادمة. */
+    /* الحفظ بلا تغيير يرسل التعديل بمعرّف الموعد — وبلا firstDueOn وبلا
+     * repeat: ص3 (تصحيحات 30/12/2026) — التاريخ المعروض أقرب دفعة لا مرسى
+     * الموعد، فإرساله بلا أن غيّره المستخدم يعيد إرساء الشهري (موعد يوم 31
+     * يصير يوم 28). عُدِّل الاختبار من إرسالهما إلى عدم إرسالهما لهذا السبب. */
     fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
     await waitFor(() => expect(updateApi).toHaveBeenCalledTimes(1));
     expect(updateApi.mock.calls[0]?.[0]).toEqual({
       scheduleId: "schM",
       name: "إيجار المحل",
       amountFils: 250_000,
-      firstDueOn: "2027-01-05",
-      repeat: "monthly",
       category: "rent",
     });
   });
@@ -489,6 +490,109 @@ describe("د3 — تفاصيل الموعد وصف الدين", () => {
       screen.getByTestId("payment-dates-row-d:l1").querySelector(".micro-manage-row__title") as HTMLElement,
     );
     expect(navigate).toHaveBeenCalledWith("/manage/balances/l1");
+  });
+});
+
+describe("ص3 (تصحيحات 30/12/2026) — ورقة التعديل ترسل التاريخ والتكرار فقط إن تغيّرا", () => {
+  /** موعد شهري مرساه يوم 31: أقرب دفعة لم يفت موعدها 28/2 (فبراير) وبعدها 31/3. */
+  function monthlyOnDay31(): PaymentDatesResponse {
+    return datesWith({
+      header: headerWith({ today: "2027-02-10", monthEnd: "2027-02-28", monthEndText: "28/02/2027" }),
+      rows: [
+        rowWith({
+          name: "إيجار المحل",
+          dueOn: "2027-02-28",
+          bucket: "later_this_month",
+          scheduleId: "sch31",
+          repeat: "monthly",
+          category: "rent",
+          amountFils: 250_000,
+          amountText: "250.000 د",
+        }),
+        rowWith({
+          name: "إيجار المحل",
+          dueOn: "2027-03-31",
+          bucket: "next_month",
+          scheduleId: "sch31",
+          repeat: "monthly",
+          category: "rent",
+          amountFils: 250_000,
+          amountText: "250.000 د",
+        }),
+      ],
+    });
+  }
+
+  /** فتح ورقة التعديل من صف الموعد المذكور. */
+  async function openEditOf(response: PaymentDatesResponse, rowId: string) {
+    datesApi.mockResolvedValue(response);
+    render(<PaymentDatesPage />);
+    await screen.findByTestId("payment-dates-header");
+    fireEvent.click(screen.getByTestId(rowId).querySelector(".micro-manage-row__title") as HTMLElement);
+    await screen.findByTestId("payment-dates-details");
+    fireEvent.click(screen.getByTestId("payment-dates-details-edit"));
+    await screen.findByTestId("payment-dates-sheet-name");
+  }
+
+  async function save(): Promise<unknown> {
+    fireEvent.click(screen.getByRole("button", { name: MANAGE_STRINGS_AR["a.save"] }));
+    await waitFor(() => expect(updateApi).toHaveBeenCalledTimes(1));
+    return updateApi.mock.calls[0]?.[0];
+  }
+
+  it("موعد يوم 31 عُدّل اسمه وحده: لا يُرسل firstDueOn ولا repeat — فيبقى يوم 31 في مارس", async () => {
+    await openEditOf(monthlyOnDay31(), "payment-dates-row-s:sch31:2027-02-28");
+    /* الورقة تعرض أقرب دفعة (28/2) — وهي ليست مرسى الموعد (يوم 31). */
+    expect((screen.getByTestId("payment-dates-sheet-date") as HTMLInputElement).value).toBe("2027-02-28");
+    fireEvent.change(screen.getByTestId("payment-dates-sheet-name"), {
+      target: { value: "إيجار المحل الجديد" },
+    });
+    const call = await save();
+    expect(call).toEqual({
+      scheduleId: "sch31",
+      name: "إيجار المحل الجديد",
+      amountFils: 250_000,
+      category: "rent",
+    });
+    expect(call).not.toHaveProperty("firstDueOn");
+    expect(call).not.toHaveProperty("repeat");
+  });
+
+  it("تعديل المبلغ وحده لا يرسل أياً منهما", async () => {
+    await openEditOf(monthlyOnDay31(), "payment-dates-row-s:sch31:2027-02-28");
+    fireEvent.change(screen.getByTestId("payment-dates-sheet-amount"), { target: { value: "300" } });
+    const call = await save();
+    expect(call).toEqual({ scheduleId: "sch31", name: "إيجار المحل", amountFils: 300_000, category: "rent" });
+  });
+
+  it("تغيير التاريخ وحده يرسل firstDueOn دون repeat", async () => {
+    await openEditOf(monthlyOnDay31(), "payment-dates-row-s:sch31:2027-02-28");
+    fireEvent.change(screen.getByTestId("payment-dates-sheet-date"), { target: { value: "2027-03-01" } });
+    const call = await save();
+    expect(call).toEqual({
+      scheduleId: "sch31",
+      name: "إيجار المحل",
+      amountFils: 250_000,
+      firstDueOn: "2027-03-01",
+      category: "rent",
+    });
+    expect(call).not.toHaveProperty("repeat");
+  });
+
+  it("تغيير التكرار وحده يرسل repeat مع التاريخ المعروض — المرة الواحدة على التاريخ الذي رآه المستخدم لا مرسى الشهري القديم", async () => {
+    await openEditOf(monthlyOnDay31(), "payment-dates-row-s:sch31:2027-02-28");
+    fireEvent.click(
+      screen.getByTestId("payment-dates-sheet-repeat").querySelector("input") as HTMLInputElement,
+    );
+    const call = await save();
+    expect(call).toEqual({
+      scheduleId: "sch31",
+      name: "إيجار المحل",
+      amountFils: 250_000,
+      firstDueOn: "2027-02-28",
+      repeat: "none",
+      category: "rent",
+    });
   });
 });
 

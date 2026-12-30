@@ -176,12 +176,21 @@ function ScheduleSheet({
           category: category ?? "other",
         });
       } else {
+        /* ص3 (تصحيحات 30/12/2026): في وضع التعديل يُرسل firstDueOn فقط إن غيّره
+         * المستخدم وrepeat فقط إن تغيّر — تاريخ الورقة للشهري هو أقرب دفعة لم
+         * يفت موعدها لا مرسى الموعد، فإرساله دائماً كان يعيد إرساء الشهري عند
+         * تعديل الاسم أو المبلغ وحدهما (موعد يوم 31 وأقرب دفعة 28/2 يصير يوم
+         * 28 دائماً). وإن تغيّر التكرار أُرسل التاريخ المعروض معه: تحويل الشهري
+         * إلى مرة واحدة يجعل التاريخ الذي رآه المستخدم تاريخ الدفعة الواحدة،
+         * لا مرسى الشهري القديم الذي لم تعرضه الورقة. */
+        const dueOnChanged = dateText !== initial.dueOn;
+        const repeatChanged = repeat !== initial.repeat;
         await updatePaymentSchedule({
           scheduleId: initial.scheduleId,
           name: nameText.trim(),
           amountFils,
-          firstDueOn: dateText,
-          repeat: repeat ? "monthly" : "none",
+          ...(dueOnChanged || repeatChanged ? { firstDueOn: dateText } : {}),
+          ...(repeatChanged ? { repeat: repeat ? "monthly" : "none" } : {}),
           category: category ?? "other",
         });
       }
