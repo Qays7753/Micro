@@ -238,7 +238,15 @@ def check_github_workstream(work: dict[str, Any], errors: list[str], warnings: l
     except json.JSONDecodeError:
         warnings.append(f"{work['id']}: GitHub PR #{work['pr']} returned invalid JSON")
         return
-    if work.get("status") in ACTIVE_WORK_STATUSES and remote.get("merged_at"):
+    # MERGED_UNVERIFIED هو الحالة القانونية الوسيطة بعد دمج الـPR (التحقق على
+    # main يأتي بعده فقط عندما تخضرّ فحوص main): الـPR مدموج بالتعريف فلا
+    # يُبلَّغ عنه كمطالبة نشطة متقادمة. تبقى المطالبات النشطة الأخرى
+    # (CLAIMED/IN_PROGRESS/IN_REVIEW/BLOCKED) محجوبة عند دمج PRها.
+    if (
+        work.get("status") in ACTIVE_WORK_STATUSES
+        and work.get("status") != "MERGED_UNVERIFIED"
+        and remote.get("merged_at")
+    ):
         errors.append(f"{work['id']}: PR #{work['pr']} is merged while Workstream status is {work['status']}")
     if work.get("status") in ACTIVE_WORK_STATUSES and remote.get("head") != work.get("branch"):
         errors.append(f"{work['id']}: claimed branch {work.get('branch')} differs from PR #{work['pr']} head {remote.get('head')}")
