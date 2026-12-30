@@ -741,8 +741,12 @@ describe("R9 (R11 W1A-1 / D-07 — OD-10 house-pair ratchet on the full census)"
      * الأعطال تقرأ نسخة البناء من identity/buildIdentity (هدف معفى OD-10
      * بنمط حافة localDiagnosticsService نفسه)؛ 16/15/1 ← 17/16/1 إعادة
      * إرساء موثقة نفس-الـPR (صف الجرد مضاف في scripts/application-house-edges-census.json). */
-    expect(result.stats.houseEdges).toBe(17);
-    expect(result.stats.houseEdgesValue).toBe(16);
+    /* أمر «أبلغ عن مشكلة» (30/12/2026، DOC-069/WS-267): +1 حافة قيمة — باب
+     * التشخيص يصدّر نسخة البناء appIdentity لنموذج البلاغ (هدف معفى OD-10
+     * بنمط حافة crashReporter نفسه)؛ 17/16/1 ← 18/17/1 إعادة إرساء موثقة
+     * نفس-الـPR (صف الجرد مضاف في scripts/application-house-edges-census.json). */
+    expect(result.stats.houseEdges).toBe(18);
+    expect(result.stats.houseEdgesValue).toBe(17);
     expect(result.stats.houseEdgesType).toBe(1);
   });
 

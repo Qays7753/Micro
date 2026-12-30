@@ -103,6 +103,13 @@ import { getPushConfig, registerPushSubscription, removePushSubscription } from 
 /* ح3 (أمر pre-trial-hardening — 28/12/2026): مسارا أعطال الشاشات — الإرسال
  * للزائر والمسجل معاً، والقراءة للإدارة وحدها. */
 import { adminListClientCrashReports, reportClientCrash } from "./api/clientCrashes.ts";
+/* أمر «أبلغ عن مشكلة» (30/12/2026): مسارا بلاغات المستخدمين — الإرسال
+ * للمستخدم المسجل وحده، والقائمة والتعليم للإدارة وحدها. */
+import {
+  adminListProblemReports,
+  adminSetProblemReportHandled,
+  reportProblem,
+} from "./api/problemReports.ts";
 
 /** Resolve the session then run the handler with it (uniform auth guard). */
 export function withAuth(
@@ -575,6 +582,20 @@ export function buildRouter(): ApiRouter {
   router.get(
     "api/admin/errors",
     authedRoute((ctx, auth) => adminListClientCrashReports(ctx, auth)),
+  );
+  /* أمر «أبلغ عن مشكلة» (30/12/2026): الإرسال للمستخدم المسجل وحده،
+   * والقائمة والتعليم للإدارة وحدها. */
+  router.post(
+    "api/problem-reports",
+    authedRoute((ctx, auth) => reportProblem(ctx, auth)),
+  );
+  router.get(
+    "api/admin/problem-reports",
+    authedRoute((ctx, auth) => adminListProblemReports(ctx, auth)),
+  );
+  router.post(
+    "api/admin/problem-reports/:id/handled",
+    authedRoute((ctx, auth) => adminSetProblemReportHandled(ctx, auth)),
   );
   registerMarketV2Routes(router);
   registerDeliveryRoutes(router);

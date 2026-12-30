@@ -44,8 +44,8 @@
   "agent": "ZAI — server-batch agent (sole implementer under the owner's order 30/12/2026)",
   "pr": 498,
   "started_at": "2026-12-30",
-  "updated_at": "2026-12-31",
-  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #498).",
+  "updated_at": "2026-12-30",
+  "next_action": "منجز — PR #498 دُمج (4f6af2f5) وثُبت على main.",
   "notes": [
     "الفرع feat/server-batch موجود ومبني على main — لا فرع آخر.",
     "الرقمان DOC-069 وWS-267 محجوزان لفرع آخر (نص الأمر يخص DOC-070/WS-268).",
@@ -73,22 +73,22 @@
     },
     {
       "status": "MERGED_UNVERIFIED",
-      "changed_at": "2026-12-31",
-      "actor": "zai-agent",
-      "reason": "PR #498 دُمج في main عند 4f6af2f5 (2026-12-30) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — قاعدة الإغلاق 3 في الأمر؛ الدمج تم بلا تحديث حالة)."
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation while preparing PR #497)",
+      "reason": "PR #498 دُمج في main بـ4f6af2f5 والحالة بقيت IN_REVIEW (الدمج تم بلا تحديث حالة) — تسوية موثقة بالانتقال القانوني عند تجهيز PR #497 بأمر المالك 30/12/2026: سوِّ مطالبات الـPRs المدموجة."
     },
     {
       "status": "VERIFIED",
-      "changed_at": "2026-12-31",
+      "changed_at": "2026-12-30",
       "actor": "verify:main-ci",
-      "reason": "CI أخضر على main عند 4f6af2f5 (checks success — https://github.com/Qays7753/Micro/actions/runs/52829038844/job/163535980853) — الانتقال القانوني إلى VERIFIED بعد الدمج بنمط db28d0d6/7ffbbeaf."
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه 4f6af2f5 (run 52829038844 — كل وظائفه الست success) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "migration_baseline": false,
   "evidence": [
     "https://github.com/Qays7753/Micro/pull/498",
     "https://github.com/Qays7753/Micro/commit/4f6af2f52b645d5d6f18d8130815c7a45a233987",
-    "https://github.com/Qays7753/Micro/actions/runs/52829038844/job/163535980853 (فحص checks أخضر على main عند 4f6af2f5)"
+    "https://github.com/Qays7753/Micro/actions/runs/52829038844 (CI أخضر على main عند 4f6af2f5 — SHA الدمج نفسه: checks/الساتيك/الأجزاء الثلاثة كلها success)"
   ],
   "merge_sha": "4f6af2f52b645d5d6f18d8130815c7a45a233987",
   "verified_on_main_sha": "4f6af2f52b645d5d6f18d8130815c7a45a233987"

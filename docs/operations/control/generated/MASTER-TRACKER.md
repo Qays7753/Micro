@@ -2,7 +2,7 @@
 
 > مولّد آليًا من JSON. عدّل ملفات `items/*.json` و`workstreams/**/*.json` فقط.
 
-BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 93 · SUPERSEDED: 2
+BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 94 · SUPERSEDED: 2
 
 | ID | الحالة | التصنيف | Gate | الأولوية | المرحلة | العنوان | المالك | الطبقات | الاعتماديات |
 |---|---|---|---|---|---|---|---|---|---|
@@ -144,6 +144,7 @@ BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG
 | DOC-005 | VERIFIED | GOVERNANCE | NOT_APPLICABLE | P2 | documentation-hygiene | بنود سلطة وتوافق الجولة الثانية — OD-01/OD-06/OD-08a/OD-07 + أرشيفات محتكرة + دمج 02-by-tier | Product owner / Z AI coordination | documentation | — |
 | DOC-006 | VERIFIED | GOVERNANCE | NOT_APPLICABLE | P2 | r11-unified-followup-20261016 | D-12 / F-040 — إغلاق مصدر حقيقة Micro Standard بالدليل: تثبيت المرجع الحاكم بلا مصدر ثانٍ | Micro owner (Qays7753) | docs, governance, operations-control | REM-004 |
 | DOC-065 | VERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P2 | notifications-center-20261229 | أمر المالك 29/12/2026 (notifications-center): مركز إشعارات واحد — ش1 إلى ش5 على feat/notifications-center — PR واحد بلا دمج وبلا ترحيل | Qays7753 (owner order 29/12/2026) / ZAI (sole agent on the repo) | worker, client | — |
+| DOC-069 | VERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P2 | report-problem-20261230 | أمر المالك 30/12/2026 (report-problem): «أبلغ عن مشكلة» — ب1 إلى ب3 على feat/report-problem — PR واحد بلا دمج وبلا ترحيل على الإنتاج | Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo) | worker, client | — |
 | FIN-002 | VERIFIED | FIX_BEFORE_PILOT | DEPENDENCY_GATE_REQUIRED_BEFORE_PILOT | P2 | stage-3 | ميزانيات وأهداف بسيطة | Product owner / Manus coordination | Layer 3, domain, application, presentation | CTRL-001 |
 | FIN-006 | VERIFIED | FIX_BEFORE_PILOT | DEPENDENCY_GATE_REQUIRED_BEFORE_PILOT | P2 | stage-3 | ربحية المنتج بمعرف كتالوج ثابت | Product owner / Manus coordination | Layer 3, domain, application, presentation | OPS-004 |
 | FIN-007 | VERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P2 | stage-3 | مراجعة فترة مرنة | Product owner / Manus coordination | Layer 3, domain, application, presentation | FIN-003 |

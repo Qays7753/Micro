@@ -16,22 +16,22 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "4f6af2f52b645d5d6f18d8130815c7a45a233987",
+        "head": "200842fbd1d7312ed68785e7ad48ea28847562e6",
         "date": "2026-12-31",
-        "method": "إرساء ثلاثي من الشجرة المدموجة لأمر «البحث داخل الصفحات» (DOC-071/WS-269) بعد دمج origin/main 4f6af2f5 (PR #498 «دفعة السيرفر» — DOC-070) بmerge لا rebase عند 4f6af2f5 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): يحمل الإرساء تغييرَي الأمرين معاً فوق إرساء «دفعة السيرفر» — من أمر البحث: المكوّن المشترك SearchField وملف جذر التطبيق searchText.ts وحقول البحث في الصفحات الثلاث (مكوّن كسول 180→181)، ومن دفعة السيرفر المدموجة: شاشة الإعدادات والتطبيعات الجديدة — lazy 1344727→1346848 خاماً و408515→408748 gzipNorm، وprecache 2470407→2472876 محلياً و→2472966 ببيئتي الهوية (+90 كما هو)، وعامل الخدمة 34435→34435؛ المدخل ورفقاؤه كما كانا (223645/71048) والأعداد 181/2/115/237/3؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الشجرة المدموجة لأمر «البحث داخل الصفحات» (DOC-071/WS-269) بعد دمج origin/main 200842fb (PR #497 «أبلغ عن مشكلة» — DOC-069) بmerge لا rebase (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): يحمل إرساء «أبلغ عن مشكلة» فوق شجرة main السابقة مع تغييرات البحث المدموجة معه — lazy 1349351→1352574 خاماً و409348→410667 gzipNorm، وprecache 2477890→2481760 محلياً و→2481850 ببيئتي الهوية (+90 كما هو)، وعامل الخدمة 34385→34438، والمدخل 223856→223856 خاماً و71102→71102 gzip (نمو صغير من إرساء مكوّن البحث المشترك في كومة الإقلاع فوق شاشات البلاغ)؛ الأعداد 181/2/116/237/3؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
-        "initialRawTotal": 223645,
-        "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1346848,
-        "lazyGzipNormTotal": 408748,
-        "precacheBytesTotal": 2472876,
-        "swRuntimeRawTotal": 34435
+        "initialRawTotal": 223856,
+        "initialGzipNormTotal": 71102,
+        "lazyRawTotal": 1352574,
+        "lazyGzipNormTotal": 410667,
+        "precacheBytesTotal": 2481760,
+        "swRuntimeRawTotal": 34438
       },
       "counts": {
         "lazyJsCount": 181,
         "initialJsCount": 2,
-        "dynamicRootsCount": 115,
+        "dynamicRootsCount": 116,
         "precacheEntryCount": 237,
         "swRuntimeFileCount": 3
       },
@@ -44,22 +44,22 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "4f6af2f52b645d5d6f18d8130815c7a45a233987",
+        "head": "200842fbd1d7312ed68785e7ad48ea28847562e6",
         "date": "2026-12-31",
-        "method": "إرساء ثلاثي من الشجرة المدموجة لأمر «البحث داخل الصفحات» (DOC-071/WS-269) بعد دمج origin/main 4f6af2f5 (PR #498 «دفعة السيرفر» — DOC-070) بmerge لا rebase عند 4f6af2f5 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): يحمل الإرساء تغييرَي الأمرين معاً فوق إرساء «دفعة السيرفر» — من أمر البحث: المكوّن المشترك SearchField وملف جذر التطبيق searchText.ts وحقول البحث في الصفحات الثلاث (مكوّن كسول 180→181)، ومن دفعة السيرفر المدموجة: شاشة الإعدادات والتطبيعات الجديدة — lazy 1344727→1346848 خاماً و408515→408748 gzipNorm، وprecache 2470407→2472876 محلياً و→2472966 ببيئتي الهوية (+90 كما هو)، وعامل الخدمة 34435→34435؛ المدخل ورفقاؤه كما كانا (223645/71048) والأعداد 181/2/115/237/3؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الشجرة المدموجة لأمر «البحث داخل الصفحات» (DOC-071/WS-269) بعد دمج origin/main 200842fb (PR #497 «أبلغ عن مشكلة» — DOC-069) بmerge لا rebase (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): يحمل إرساء «أبلغ عن مشكلة» فوق شجرة main السابقة مع تغييرات البحث المدموجة معه — lazy 1349351→1352574 خاماً و409348→410667 gzipNorm، وprecache 2477890→2481760 محلياً و→2481850 ببيئتي الهوية (+90 كما هو)، وعامل الخدمة 34385→34438، والمدخل 223856→223856 خاماً و71102→71102 gzip (نمو صغير من إرساء مكوّن البحث المشترك في كومة الإقلاع فوق شاشات البلاغ)؛ الأعداد 181/2/116/237/3؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
-        "initialRawTotal": 223645,
-        "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1346848,
-        "lazyGzipNormTotal": 408748,
-        "precacheBytesTotal": 2472966,
-        "swRuntimeRawTotal": 34435
+        "initialRawTotal": 223856,
+        "initialGzipNormTotal": 71102,
+        "lazyRawTotal": 1352574,
+        "lazyGzipNormTotal": 410667,
+        "precacheBytesTotal": 2481850,
+        "swRuntimeRawTotal": 34438
       },
       "counts": {
         "lazyJsCount": 181,
         "initialJsCount": 2,
-        "dynamicRootsCount": 115,
+        "dynamicRootsCount": 116,
         "precacheEntryCount": 237,
         "swRuntimeFileCount": 3
       },
@@ -72,22 +72,22 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "4f6af2f52b645d5d6f18d8130815c7a45a233987",
+        "head": "200842fbd1d7312ed68785e7ad48ea28847562e6",
         "date": "2026-12-31",
-        "method": "إرساء ثلاثي من الشجرة المدموجة لأمر «البحث داخل الصفحات» (DOC-071/WS-269) بعد دمج origin/main 4f6af2f5 (PR #498 «دفعة السيرفر» — DOC-070) بmerge لا rebase عند 4f6af2f5 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): يحمل الإرساء تغييرَي الأمرين معاً فوق إرساء «دفعة السيرفر» — من أمر البحث: المكوّن المشترك SearchField وملف جذر التطبيق searchText.ts وحقول البحث في الصفحات الثلاث (مكوّن كسول 180→181)، ومن دفعة السيرفر المدموجة: شاشة الإعدادات والتطبيعات الجديدة — lazy 1344727→1346848 خاماً و408515→408748 gzipNorm، وprecache 2470407→2472876 محلياً و→2472966 ببيئتي الهوية (+90 كما هو)، وعامل الخدمة 34435→34435؛ المدخل ورفقاؤه كما كانا (223645/71048) والأعداد 181/2/115/237/3؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الشجرة المدموجة لأمر «البحث داخل الصفحات» (DOC-071/WS-269) بعد دمج origin/main 200842fb (PR #497 «أبلغ عن مشكلة» — DOC-069) بmerge لا rebase (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): يحمل إرساء «أبلغ عن مشكلة» فوق شجرة main السابقة مع تغييرات البحث المدموجة معه — lazy 1349351→1352574 خاماً و409348→410667 gzipNorm، وprecache 2477890→2481760 محلياً و→2481850 ببيئتي الهوية (+90 كما هو)، وعامل الخدمة 34385→34438، والمدخل 223856→223856 خاماً و71102→71102 gzip (نمو صغير من إرساء مكوّن البحث المشترك في كومة الإقلاع فوق شاشات البلاغ)؛ الأعداد 181/2/116/237/3؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
-        "initialRawTotal": 223645,
-        "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1346848,
-        "lazyGzipNormTotal": 408748,
-        "precacheBytesTotal": 2472966,
-        "swRuntimeRawTotal": 34435
+        "initialRawTotal": 223856,
+        "initialGzipNormTotal": 71102,
+        "lazyRawTotal": 1352574,
+        "lazyGzipNormTotal": 410667,
+        "precacheBytesTotal": 2481850,
+        "swRuntimeRawTotal": 34438
       },
       "counts": {
         "lazyJsCount": 181,
         "initialJsCount": 2,
-        "dynamicRootsCount": 115,
+        "dynamicRootsCount": 116,
         "precacheEntryCount": 237,
         "swRuntimeFileCount": 3
       },
