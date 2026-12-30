@@ -28,6 +28,10 @@ export interface SaleRow {
   title: string | null;
   titleText: string;
   firstLineDescription: string;
+  /** ش2 (أمر «البحث داخل الصفحات» 30/12/2026 — DOC-071): أوصاف كل بنود
+   *  الطلب بترتيبها — للبحث المحلي في «طلباتي» بلا طلب جديد (كل بيانات
+   *  الصفحة محمّلة). */
+  lineDescriptions: string[];
   plannedDeliveryOn: string;
   deliveredOn: string | null;
   tracked: boolean;
@@ -65,13 +69,23 @@ function paidIndicatorTexts(paidFils: number, ofFils: number | null) {
 export async function readSaleRows(sql: postgres.Sql, projectId: string, today: string): Promise<SaleRow[]> {
   const figures = await computeManageFigures(sql, projectId, today, "month");
 
-  // وصف أول بند لكل طلب (ترتيب الإنشاء) — قراءة عرض خالصة فوق الأشكال.
+  // أوصاف بنود كل طلب بترتيبها — قراءة عرض خالصة فوق الأشكال؛ أول بند
+  // للعرض كما كان (ترتيب الإنشاء) وكلها للبحث المحلي (ش2 — DOC-071).
   const lines = (await sql`
-    SELECT DISTINCT ON (sale_id) sale_id, description
+    SELECT sale_id, description
     FROM sale_line
     WHERE project_id = ${projectId}
     ORDER BY sale_id, position`) as Array<{ sale_id: string; description: string }>;
-  const firstLine = new Map(lines.map(l => [String(l.sale_id), String(l.description)]));
+  const descriptionsBySale = new Map<string, string[]>();
+  for (const line of lines) {
+    const key = String(line.sale_id);
+    const descriptions = descriptionsBySale.get(key) ?? [];
+    descriptions.push(String(line.description));
+    descriptionsBySale.set(key, descriptions);
+  }
+  const firstLine = new Map(
+    [...descriptionsBySale].map(([saleId, descriptions]) => [saleId, descriptions[0] ?? ""] as const),
+  );
 
   return figures.salesList.map(sale => ({
     id: sale.id,
@@ -83,6 +97,7 @@ export async function readSaleRows(sql: postgres.Sql, projectId: string, today: 
     title: sale.title,
     titleText: sale.titleText,
     firstLineDescription: firstLine.get(sale.id) ?? "",
+    lineDescriptions: descriptionsBySale.get(sale.id) ?? [],
     plannedDeliveryOn: sale.plannedDeliveryOn,
     deliveredOn: sale.deliveredOn,
     tracked: sale.tracked,

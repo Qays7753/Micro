@@ -144,6 +144,10 @@ function saleRow(overrides: Partial<SaleRow> = {}): SaleRow {
     paidTextDashboard: "10 د",
     ofTextDashboard: "36 د",
     fullAmountFils: 26_000,
+    /* ش2 (أمر «البحث داخل الصفحات»): الحقلان الجديدان في SaleRow (نق12
+     * رقم الطلب وأوصاف البنود) — قيم محايدة كما تصل من الخادم. */
+    orderNo: null,
+    lineDescriptions: [],
     ...overrides,
   };
 }
