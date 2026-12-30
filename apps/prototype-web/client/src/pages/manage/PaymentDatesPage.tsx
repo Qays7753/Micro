@@ -96,10 +96,11 @@ function rowKey(row: PaymentDatesRow): string {
   return row.source === "schedule" ? `s:${row.scheduleId}:${row.dueOn}` : `d:${row.lineId}`;
 }
 
-/** «دفعت» (د4): الموعد يفتح نموذج المصروف بمعاملات دفعة مفردة كما في
- * شاشة المراجعة، والدين يفتح نموذج السداد بمعاملات دين فات موعده — لا
- * يُسجَّل شيء قبل «حفظ» النموذج (L2)، وfrom هذه الشاشة فالرجوع إليها. */
-function paidTarget(pageFrom: string, row: PaymentDatesRow): string {
+/** «دفعت» (د4/د5): هدف مشترك لشاشة المواعيد و«مشروعي الآن» — الموعد يفتح
+ * نموذج المصروف بمعاملات دفعة مفردة كما في شاشة المراجعة، والدين يفتح
+ * نموذج السداد بمعاملات دين فات موعده — لا يُسجَّل شيء قبل «حفظ» النموذج
+ * (L2)، وfrom الصفحة فالرجوع إليها. */
+export function paidTarget(pageFrom: string, row: PaymentDatesRow): string {
   const from = encodeURIComponent(pageFrom);
   if (row.source === "schedule") {
     return `/manage/op/expense?review=1&schedule=${encodeURIComponent(row.scheduleId ?? "")}&dueOn=${row.dueOn}&amountFils=${row.amountFils}&category=${encodeURIComponent(row.category ?? "")}&from=${from}`;

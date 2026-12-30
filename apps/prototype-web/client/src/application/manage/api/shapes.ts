@@ -744,6 +744,9 @@ export interface BalanceLineDetails {
     outstandingText: string;
     overdue: boolean;
     saleId: string | null;
+    /** د5 (أمر «مواعيد الدفع» 30/12/2026): تاريخ استحقاق خط «عليك» —
+     *  تعيينه وتغييره وإزالته عبر setBalanceLineDueOn. */
+    dueOn: string | null;
   };
   movements: ActivityRow[];
 }

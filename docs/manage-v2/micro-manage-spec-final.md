@@ -1037,6 +1037,8 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | a.stop_schedule     | أوقف الموعد                                                     |
 | d.stop_schedule_q   | أوقف «{name}»؟ لن تُضاف دفعات جديدة، وما دُفع يبقى كما هو.      |
 | d.occurrence_option | هذا هو موعد: {name} {date}                                      |
+| a.set_due_date      | عيّن التاريخ                                                    |
+| a.remove_due_date   | إزالة التاريخ                                                   |
 
 ## 11. Error messages (Arabic, use verbatim)
 

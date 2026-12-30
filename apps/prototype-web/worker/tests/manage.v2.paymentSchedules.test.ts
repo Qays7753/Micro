@@ -59,6 +59,7 @@ import {
   updatePaymentSchedule,
 } from "../application/manage/paymentSchedules.js";
 import { readExpenseOccurrenceSuggestion, readPaymentDates } from "../application/manage/paymentDatesRead.js";
+import { readBalanceLineDetails } from "../application/manage/operationDetails.js";
 import { localDatePlusDays } from "../../../../src/domain/shared/numeric.js";
 import { ammanDateString } from "../clock.ts";
 import { assertLedgerCoreInvariants } from "../../../../src/domain/manage/invariants/index.js";
@@ -1054,6 +1055,75 @@ describe("أمر «مواعيد الدفع» 30/12/2026 — د2: الحقل ال
       /* موقوف قبل اليوم ليس موعداً قائماً — الحقل يعود false. */
       await stopPaymentSchedule(sql, { projectId: ctx.projectId, scheduleId, stoppedOn: TODAY });
       expect((await readPaymentDates(sql, ctx.projectId, TODAY)).hasSchedules).toBe(false);
+    });
+  });
+
+  describe("د5: تاريخ الدين من تفاصيله يدخل المواعيد بلا كتابة ثانية", () => {
+    it("دين مورّد أُعطي تاريخاً يظهر في «مواعيد الدفع»، وإزالته تخفيه", async () => {
+      const ctx = await newProject();
+      await withSql(async sql => {
+        await payExpense(sql, ctx, {
+          amountFils: 90_000,
+          category: "tools",
+          payment: { type: "credit" },
+          supplierName: "مورد الأدوات",
+          effectiveOn: "2026-12-20",
+        });
+        const lines = (await sql`
+          SELECT id FROM balance_line
+          WHERE project_id = ${ctx.projectId} AND direction = 'by_me' AND kind = 'supplier'`) as Array<{
+          id: string;
+        }>;
+        const lineId = String(lines[0]!.id);
+        /* بلا تاريخ: ليس في المواعيد (L8). */
+        expect((await readPaymentDates(sql, ctx.projectId, TODAY)).rows.some(r => r.lineId === lineId)).toBe(
+          false,
+        );
+        /* التعيين (من تفاصيل الخط — setBalanceLineDueOn): يظهر بلا كتابة ثانية. */
+        await setBalanceLineDueOn(sql, { projectId: ctx.projectId, lineId, dueOn: "2026-12-28" });
+        const withDue = await readPaymentDates(sql, ctx.projectId, TODAY);
+        expect(withDue.rows.find(r => r.lineId === lineId)).toMatchObject({
+          lineId,
+          dueOn: "2026-12-28",
+          amountFils: 90_000,
+          /* اليوم 24/12 والأسبوع حتى 31/12 — الدفعة داخل الأسبوع. */
+          bucket: "this_week",
+        });
+        /* الإزالة تخفيه — الدين يبقى في «لمين عليك» وحده. */
+        await setBalanceLineDueOn(sql, { projectId: ctx.projectId, lineId, dueOn: null });
+        expect((await readPaymentDates(sql, ctx.projectId, TODAY)).rows.some(r => r.lineId === lineId)).toBe(
+          false,
+        );
+        const figures = await computeManageFigures(sql, ctx.projectId, TODAY, "month");
+        expect(figures.balanceLines.find(l => l.id === lineId)?.outstandingFils).toBe(90_000);
+        const invariant = await ledgerState(sql, ctx.projectId);
+        assertLedgerCoreInvariants(invariant);
+      });
+    });
+
+    it("جواب تفاصيل الخط يحمل التاريخ المعيَّن ودلالته الرسمية", async () => {
+      const ctx = await newProject();
+      await withSql(async sql => {
+        await payExpense(sql, ctx, {
+          amountFils: 90_000,
+          category: "tools",
+          payment: { type: "credit" },
+          supplierName: "مورد الأدوات",
+          effectiveOn: "2026-12-20",
+        });
+        const lines = (await sql`
+          SELECT id FROM balance_line
+          WHERE project_id = ${ctx.projectId} AND direction = 'by_me' AND kind = 'supplier'`) as Array<{
+          id: string;
+        }>;
+        const lineId = String(lines[0]!.id);
+        await setBalanceLineDueOn(sql, { projectId: ctx.projectId, lineId, dueOn: "2026-12-28" });
+        const before = await readBalanceLineDetails(sql, ctx.projectId, lineId, TODAY);
+        expect(before.line.dueOn).toBe("2026-12-28");
+        await setBalanceLineDueOn(sql, { projectId: ctx.projectId, lineId, dueOn: null });
+        const after = await readBalanceLineDetails(sql, ctx.projectId, lineId, TODAY);
+        expect(after.line.dueOn).toBeNull();
+      });
     });
   });
 });

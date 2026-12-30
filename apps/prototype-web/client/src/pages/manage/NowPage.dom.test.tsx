@@ -53,6 +53,7 @@ vi.mock("@/application/manage/api", async importOriginal => {
     fetchManageFigures: vi.fn(),
     fetchReconciliationLog: vi.fn(),
     fetchManageSaleRows: vi.fn(),
+    fetchPaymentDates: vi.fn(),
   };
 });
 
@@ -60,6 +61,7 @@ const projectApi = vi.mocked(api.fetchManageProject);
 const figuresApi = vi.mocked(api.fetchManageFigures);
 const logApi = vi.mocked(api.fetchReconciliationLog);
 const rowsApi = vi.mocked(api.fetchManageSaleRows);
+const datesApi = vi.mocked(api.fetchPaymentDates);
 
 const filled = (key: keyof typeof MANAGE_STRINGS_AR, params: Record<string, string>) =>
   MANAGE_STRINGS_AR[key].replace(/\{(\w+)\}/g, (_, name) => params[name] ?? "");
@@ -168,6 +170,26 @@ beforeEach(() => {
   figuresApi.mockReset();
   logApi.mockReset();
   rowsApi.mockReset();
+  datesApi.mockReset();
+  datesApi.mockResolvedValue({
+    header: {
+      today: "2026-11-29",
+      monthEnd: "2026-11-30",
+      monthEndText: "30/11/2026",
+      balanceFils: 225_000,
+      balanceText: "225.000 د",
+      dueUntilMonthEndFils: 0,
+      dueUntilMonthEndText: "0.000 د",
+      remainsAfterFils: 225_000,
+      remainsAfterText: "225.000 د",
+      negative: false,
+      unknownBalance: false,
+    },
+    rows: [],
+    overdueScheduleGroups: [],
+    needsYou: [],
+    hasSchedules: false,
+  });
 });
 
 afterEach(cleanup);
@@ -529,5 +551,126 @@ describe("M5.2 — P-10 مشروعي الآن (UX P-10)", () => {
     render(<NowPage />);
     expect(await screen.findAllByText(MANAGE_STRINGS_AR["E-OFFLINE"])).not.toHaveLength(0);
     expect(navigate).not.toHaveBeenCalledWith("/manage/start");
+  });
+});
+
+describe("د5 (أمر «مواعيد الدفع» 30/12/2026) — المداخل وتاريخ الدين", () => {
+  it("زرّا البطاقة تحت الرصيد: «راجع فلوسك» و«مواعيد الدفع» — والبطاقة نفسها تفتح الصناديق", async () => {
+    await renderReady();
+    const buttons = screen.getByTestId("now-money-buttons");
+    expect(buttons.querySelectorAll("button")[0]?.textContent).toBe(MANAGE_STRINGS_AR["s.money_review"]);
+    expect(buttons.querySelectorAll("button")[1]?.textContent).toBe(MANAGE_STRINGS_AR["s.payment_dates"]);
+    fireEvent.click(buttons.querySelectorAll("button")[0]!);
+    expect(navigate).toHaveBeenCalledWith("/manage/review");
+    fireEvent.click(buttons.querySelectorAll("button")[1]!);
+    expect(navigate).toHaveBeenCalledWith("/manage/payment-dates");
+    /* البطاقة نفسها تبقى تفتح الصناديق. */
+    fireEvent.click(screen.getByText(filled("s.balance", { amount: "225 د" })));
+    expect(navigate).toHaveBeenCalledWith("/manage/boxes");
+  });
+
+  it("«يحتاجك»: حتى 3 صفوف بالاسم والتاريخ والمبلغ وزر «دفعت»، و«عرض الكل» عند الفائض", async () => {
+    datesApi.mockResolvedValue({
+      header: {
+        today: "2026-11-29",
+        monthEnd: "2026-11-30",
+        monthEndText: "30/11/2026",
+        balanceFils: 225_000,
+        balanceText: "225.000 د",
+        dueUntilMonthEndFils: 0,
+        dueUntilMonthEndText: "0.000 د",
+        remainsAfterFils: 225_000,
+        remainsAfterText: "225.000 د",
+        negative: false,
+        unknownBalance: false,
+      },
+      rows: [],
+      overdueScheduleGroups: [],
+      hasSchedules: true,
+      needsYou: [
+        {
+          source: "schedule",
+          name: "كهرباء",
+          dueOn: "2026-11-29",
+          amountFils: 45_000,
+          amountText: "45.000 د",
+          bucket: "this_week",
+          scheduleId: "s1",
+          repeat: "none",
+          category: "utilities",
+        },
+        {
+          source: "schedule",
+          name: "إيجار المحل",
+          dueOn: "2026-12-01",
+          amountFils: 250_000,
+          amountText: "250.000 د",
+          bucket: "later_this_month",
+          scheduleId: "s2",
+          repeat: "monthly",
+          category: "rent",
+        },
+        {
+          source: "schedule",
+          name: "اشتراك الأدوات",
+          dueOn: "2026-11-30",
+          amountFils: 30_000,
+          amountText: "30.000 د",
+          bucket: "this_week",
+          scheduleId: "s3",
+          repeat: "none",
+          category: "tools",
+        },
+        {
+          source: "schedule",
+          name: "الغاز",
+          dueOn: "2026-12-02",
+          amountFils: 20_000,
+          amountText: "20.000 د",
+          bucket: "later_this_month",
+          scheduleId: "s4",
+          repeat: "none",
+          category: "gas",
+        },
+      ],
+    });
+    await renderReady();
+    const section = await screen.findByTestId("now-needs-you");
+    expect(section.querySelector("h2")?.textContent).toBe(MANAGE_STRINGS_AR["s.payment_dates"]);
+    /* حتى 3 صفوف: الرابع لا يظهر، و«عرض الكل» إلى الشاشة. */
+    expect(screen.getByTestId("now-needs-you-s1")).toBeTruthy();
+    expect(screen.getByTestId("now-needs-you-s2")).toBeTruthy();
+    expect(screen.getByTestId("now-needs-you-s3")).toBeTruthy();
+    expect(screen.queryByTestId("now-needs-you-s4")).toBeNull();
+    expect(screen.getByText("29/11/2026")).toBeTruthy();
+    expect(screen.getByText("45.000 د")).toBeTruthy();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.view_all"]));
+    expect(navigate).toHaveBeenCalledWith("/manage/payment-dates");
+    /* «دفعت»: نموذج المصروف بمعاملات دفعته وfrom الرئيسية. */
+    fireEvent.click(
+      screen.getByTestId("now-needs-you-s1").querySelector("button.micro-prim-button") as HTMLElement,
+    );
+    expect(navigate).toHaveBeenLastCalledWith(
+      "/manage/op/expense?review=1&schedule=s1&dueOn=2026-11-29&amountFils=45000&category=utilities&from=%2F",
+    );
+  });
+
+  it("فشل قراءة «يحتاجك» وحده لا يُسقط الصفحة — القسم يختفي وحده", async () => {
+    datesApi.mockRejectedValue(new Error("E-NO"));
+    await renderReady();
+    expect(screen.getByText("مطبخ أم ليث")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("now-money-buttons")).toBeTruthy());
+    expect(screen.queryByTestId("now-needs-you")).toBeNull();
+  });
+
+  it("«يحتاجك» لا تظهر مع بطاقة العودة — المراجعة تسأل عنها", async () => {
+    datesApi.mockRejectedValue(new Error("must not be called with absence"));
+    await renderReady(
+      {},
+      { openAbsence: { startedOn: "2026-11-01", endedOn: "2026-11-10", daysSinceLastRecord: 5 } },
+    );
+    expect(screen.getByTestId("manage-return-card")).toBeTruthy();
+    expect(datesApi).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("now-needs-you")).toBeNull();
   });
 });

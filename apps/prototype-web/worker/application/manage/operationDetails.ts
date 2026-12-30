@@ -294,6 +294,9 @@ export interface BalanceLineDetails {
     outstandingText: string;
     overdue: boolean;
     saleId: string | null;
+    /** د5 (أمر «مواعيد الدفع» 30/12/2026): تاريخ استحقاق خط «عليك»
+     *  (§2.2) — عرضه وتعيينه وتغييره وإزالته في تفاصيل الخط. */
+    dueOn: string | null;
   };
   movements: ActivityRow[];
 }
@@ -312,8 +315,9 @@ export async function readBalanceLineDetails(
   /* ر2: العلامة نفسها تعمّ حركات هذا الخط — الدالة المشتركة نفسها. */
   const [marked, saleOfLine, movementRows] = await Promise.all([
     fetchWentNegativeMarks(sql, projectId),
-    sql`SELECT sale_id::text AS sale_id FROM balance_line WHERE project_id = ${projectId} AND id = ${lineId}` as unknown as Array<{
+    sql`SELECT sale_id::text AS sale_id, due_on::text AS due_on FROM balance_line WHERE project_id = ${projectId} AND id = ${lineId}` as unknown as Array<{
       sale_id: string | null;
+      due_on: string | null;
     }>,
     sql`
     SELECT DISTINCT ON (o.id) o.id, o.kind, o.effective_on::text AS effective_on, o.counterparty_name, o.note,
@@ -348,6 +352,7 @@ export async function readBalanceLineDetails(
       outstandingText: line.text,
       overdue: line.overdue,
       saleId: saleOfLine[0]?.sale_id ?? null,
+      dueOn: saleOfLine[0]?.due_on ?? null,
     },
     movements: movements.map(o => ({
       operationId: String(o.id),
