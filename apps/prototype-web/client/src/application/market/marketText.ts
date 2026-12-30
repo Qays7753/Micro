@@ -1,5 +1,5 @@
 /**
- * تطبيع النص العربي لسوق Micro v2 — التوأم العميلي الصافي للدالة نفسها في
+ * تطبيع النص العربي لسوق Micro v2 — التوأم العميلي للدالة نفسها في
  * `worker/domain/marketText.ts` (الموجة 0)، بنفس القواعد من الكونسبت §10.1
  * ومواصفة الشاشات M-16:
  * - أ إ آ ا حرف واحد، وكذلك ة ه، وكذلك ى ي.
@@ -8,53 +8,22 @@
  * - توحيد المسافات، والاسم اللاتيني lowercase (بحث المناطق §7.2).
  * - إضافة الموجة 8 (الخطوة 0، MK-06 منفّذ): التطبيع اللاتيني بلا مسافات
  *   ولا شرطات (normalizeLatinText) ومطابقة اسم المنطقة/المدينة عبره
- *   (areaNameMatches) — العربية كما هي واللاتينية للمطابقة وحدها.
- * يحتاجه العميل وحده لمطابقة الأقسام داخل M-16 قبل أي طلب شبكي (الأقسام
- * على الجهاز)، أما تطبيع البحث على الخادم فيبقى في مرمى الخادم نفسه.
- * القيمتان يجب أن تبقيا متطابقتين حرفياً — اختبار التوائم (marketText.twin)
- * يثبت ذلك على كل حالات الموجة 0 نفسها.
+ *   (areaNameMatches) — العربية كما هي واللاتينية للمطابقة وحده.
+ *
+ * أمر «البحث داخل الصفحات» (30/12/2026 — DOC-071، ش1): تعريف العميل لـ
+ * `normalizeArabicText` نُقل إلى ملف جذر التطبيق المشترك
+ * `../searchText.ts` (ملفات الجذر مشتركة بالتعريف في جرد R9) لأن حارس
+ * حدود الوحدات يمنع صفحات مانج من استيراد ملف بيت السوق مباشرة؛ وهذا
+ * الملف يعيد تصديره كما كان فلا تنكسر واجهته ولا تُكتب نسخة ثالثة من
+ * التطبيع. تحتاجه مطابقة الأقسام داخل M-16 قبل أي طلب شبكي (الأقسام على
+ * الجهاز)، أما تطبيع البحث على الخادم فيبقى في مرمى الخادم نفسه.
+ * القيمتان يجب أن تبقيا متطابقتين حرفيًا — اختبار التوائم
+ * (application/searchText.test.ts) يثبت ذلك على الحالات نفسها.
  */
 
-/** أرقام عربية-هندية (٠-٩) وممدودة (۰-۹) إلى لاتينية. */
-const ARABIC_DIGITS: Record<string, string> = {};
-for (let code = 0x0660; code <= 0x0669; code += 1) {
-  ARABIC_DIGITS[String.fromCharCode(code)] = String(code - 0x0660);
-}
-for (let code = 0x06f0; code <= 0x06f9; code += 1) {
-  ARABIC_DIGITS[String.fromCharCode(code)] = String(code - 0x06f0);
-}
+export { normalizeArabicText } from "../searchText";
 
-/** توحيد الحروف: الهمزات على الألف ألفاً، والتاء المربوطة هاءً، وألى ياءً. */
-const LETTER_UNIFICATION: Record<string, string> = {
-  "\u0623": "\u0627", // أ -> ا
-  "\u0625": "\u0627", // إ -> ا
-  "\u0622": "\u0627", // آ -> ا
-  "\u0671": "\u0627", // ٱ (ألف وصل) -> ا
-  "\u0629": "\u0647", // ة -> ه
-  "\u0649": "\u064a", // ى -> ي
-};
-
-/** تشكيل وتطويل وحروف صفرية العرض — تُحذف قبل توحيد المسافات. */
-const STRIP_PATTERN = /[\u064b-\u065f\u0670\u0640\u200b-\u200f\u2060\ufeff]/g;
-
-/**
- * Normalize a string for market search. Pure: no I/O, no locale services,
- * idempotent (normalize(normalize(x)) === normalize(x)).
- */
-export function normalizeArabicText(input: string): string {
-  if (typeof input !== "string" || input.length === 0) return "";
-  let text = input;
-  for (const [digit, latin] of Object.entries(ARABIC_DIGITS)) {
-    text = text.split(digit).join(latin);
-  }
-  text = text.replace(STRIP_PATTERN, "");
-  for (const [from, to] of Object.entries(LETTER_UNIFICATION)) {
-    text = text.split(from).join(to);
-  }
-  // Latin names like «khalda» must match «Khalda» (concept §7.2).
-  text = text.toLowerCase();
-  return text.replace(/\s+/g, " ").trim();
-}
+import { normalizeArabicText } from "../searchText";
 
 /**
  * تطبيع المباراة اللاتينية (الكونسبت §7.2 — الموجة 8 الخطوة 0): حروف

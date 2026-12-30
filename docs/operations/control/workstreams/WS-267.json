@@ -1,101 +1,102 @@
 {
- "id": "WS-267",
- "title": "أمر المالك 30/12/2026 — «أبلغ عن مشكلة» (ب1 إلى ب3 + ترحيل 0058) على feat/report-problem",
- "status": "VERIFIED",
- "items": [
-  "DOC-069"
- ],
- "branch": "feat/report-problem",
- "base_sha": "e2dcd95abc7cbaca496ae3e7910c13bc974b4748",
- "areas": [
-  "apps/prototype-web/worker/application/problemReports.ts",
-  "apps/prototype-web/worker/api/problemReports.ts",
-  "apps/prototype-web/worker/db/migrations-pg/0058_user_problem_report.sql",
-  "apps/prototype-web/worker/api/accountDelete.ts",
-  "apps/prototype-web/worker/http.ts",
-  "apps/prototype-web/worker/index.ts",
-  "apps/prototype-web/worker/routes.ts",
-  "apps/prototype-web/worker/tests/problemReports.test.ts",
-  "apps/prototype-web/client/src/application/diagnostics/problemReports.ts",
-  "apps/prototype-web/client/src/application/diagnostics/index.ts",
-  "apps/prototype-web/client/src/components/problemReports/ProblemReportForm.tsx",
-  "apps/prototype-web/client/src/components/problemReports/ProblemReportForm.dom.test.tsx",
-  "apps/prototype-web/client/src/components/settings/SettingsProblemReportEntry.tsx",
-  "apps/prototype-web/client/src/components/settings/SettingsProblemReportSection.tsx",
-  "apps/prototype-web/client/src/components/settings/SettingsProblemReportSection.dom.test.tsx",
-  "apps/prototype-web/client/src/components/ErrorBoundary.tsx",
-  "apps/prototype-web/client/src/components/ErrorBoundary.dom.test.tsx",
-  "apps/prototype-web/client/src/components/forms/UnsavedChangesGuard.tsx",
-  "apps/prototype-web/client/src/pages/Settings.tsx",
-  "apps/prototype-web/client/src/application/admin/problemReportsService.ts",
-  "apps/prototype-web/client/src/application/admin/index.ts",
-  "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.tsx",
-  "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.dom.test.tsx",
-  "apps/prototype-web/client/src/components/layout/AdminShell.tsx",
-  "apps/prototype-web/client/src/app/AdminRouter.tsx",
-  "apps/prototype-web/client/src/app/routeKnowledgeSync.test.ts",
-  "apps/prototype-web/scripts/db-migrate.expected.mjs",
-  "apps/prototype-web/scripts/db-migrate.test.mjs",
-  "apps/prototype-web/scripts/dryrun-0039-gate.test.mjs",
-  "apps/prototype-web/scripts/db-migrate.0046.name-unification.test.mjs",
-  "apps/prototype-web/worker/tests/migration.0028.part4c.schema.test.ts",
-  "apps/prototype-web/worker/tests/manage.dropRecord.test.ts",
-  "apps/prototype-web/client/src/pages/Privacy.tsx",
-  "docs/system/TRACKER.md",
-  "docs/system/reports/report-problem.md",
-  "docs/operations/control/workstreams/WS-267.json"
- ],
- "contracts": [
-  "docs/system/orders/report-problem-2026-12-30.md"
- ],
- "agent": "ZAI — report-problem agent (sole implementer under the owner's order 30/12/2026)",
- "pr": 497,
- "started_at": "2026-12-30",
- "updated_at": "2026-12-30",
- "next_action": "منجز — PR #497 دُمج (200842fb) وثُبت على main.",
- "notes": [
-  "الفرع feat/report-problem مبني على رأس feat/notifications-center عند e2dcd95a (PR #493) وفيه ملف الأمر نفسه.",
-  "الأرقام 066/067/068 و264/265/266 محجوزة لفروع أخرى (نص الأمر).",
-  "الترحيل 0058 ملف جديد وإضافة محضة — لا يُطبَّق على الإنتاج من هذا الفرع.",
-  "بلا حذف ملفات ولا git add -A ولا force-push ولا لمس فرع آخر.",
-  "الترحيل 0058 طُبّق على الإنتاج في 30/12/2026 بيد المالك قبل دمج PR #497 (أمر المالك عند تجهيز الـPR) — سجل الترحيلات عند 58."
- ],
- "status_history": [
-  {
-   "status": "CLAIMED",
-   "changed_at": "2026-12-30",
-   "actor": "zai-agent",
-   "reason": "أمر المالك 30/12/2026 (report-problem): أول رقم WS غير مستعمل بعد WS-266 — «أبلغ عن مشكلة» على feat/report-problem مع بند المتابعة DOC-069."
-  },
-  {
-   "status": "IN_PROGRESS",
-   "changed_at": "2026-12-30",
-   "actor": "zai-agent",
-   "reason": "بدء تنفيذ البنود الثلاثة على الفرع (ترحيل 0058 ومسارات الخادم ثم شاشة المستخدم ثم صفحة الإدارة)."
-  },
-  {
-   "status": "IN_REVIEW",
-   "changed_at": "2026-12-30",
-   "actor": "zai-agent",
-   "reason": "اكتمل الأمر بالفحوص والاختبارات — التسليم لمراجعة الـPR الواحد إلى main بلا دمج وبلا ترحيل على الإنتاج."
-  },
-  {
-   "status": "MERGED_UNVERIFIED",
-   "changed_at": "2026-12-30",
-   "actor": "zai-agent (reconciliation on whatsapp-share order)",
-   "reason": "PR #497 دُمج في main بـ200842fb والحالة كانت IN_REVIEW — تسوية موثقة بالانتقال القانوني (قاعدة الإغلاق 3 في أمر «تذكير الدين وملخص الطلب على واتساب»: ما سُوّي على main يُسوّى بالانتقال القانوني)."
-  },
-  {
-   "status": "VERIFIED",
-   "changed_at": "2026-12-30",
-   "actor": "verify:main-ci",
-   "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه 200842fb (run 52845710691) — التحقق على main موثق بمرجع الدمج والفحص."
-  }
- ],
- "migration_baseline": false,
- "merge_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
- "verified_on_main_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
- "evidence": [
-  "docs/system/reports/report-problem.md"
- ]
+  "id": "WS-267",
+  "title": "أمر المالك 30/12/2026 — «أبلغ عن مشكلة» (ب1 إلى ب3 + ترحيل 0058) على feat/report-problem",
+  "status": "VERIFIED",
+  "items": [
+    "DOC-069"
+  ],
+  "branch": "feat/report-problem",
+  "base_sha": "e2dcd95abc7cbaca496ae3e7910c13bc974b4748",
+  "areas": [
+    "apps/prototype-web/worker/application/problemReports.ts",
+    "apps/prototype-web/worker/api/problemReports.ts",
+    "apps/prototype-web/worker/db/migrations-pg/0058_user_problem_report.sql",
+    "apps/prototype-web/worker/api/accountDelete.ts",
+    "apps/prototype-web/worker/http.ts",
+    "apps/prototype-web/worker/index.ts",
+    "apps/prototype-web/worker/routes.ts",
+    "apps/prototype-web/worker/tests/problemReports.test.ts",
+    "apps/prototype-web/client/src/application/diagnostics/problemReports.ts",
+    "apps/prototype-web/client/src/application/diagnostics/index.ts",
+    "apps/prototype-web/client/src/components/problemReports/ProblemReportForm.tsx",
+    "apps/prototype-web/client/src/components/problemReports/ProblemReportForm.dom.test.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsProblemReportEntry.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsProblemReportSection.tsx",
+    "apps/prototype-web/client/src/components/settings/SettingsProblemReportSection.dom.test.tsx",
+    "apps/prototype-web/client/src/components/ErrorBoundary.tsx",
+    "apps/prototype-web/client/src/components/ErrorBoundary.dom.test.tsx",
+    "apps/prototype-web/client/src/components/forms/UnsavedChangesGuard.tsx",
+    "apps/prototype-web/client/src/pages/Settings.tsx",
+    "apps/prototype-web/client/src/application/admin/problemReportsService.ts",
+    "apps/prototype-web/client/src/application/admin/index.ts",
+    "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.tsx",
+    "apps/prototype-web/client/src/pages/admin/AdminProblemReportsPage.dom.test.tsx",
+    "apps/prototype-web/client/src/components/layout/AdminShell.tsx",
+    "apps/prototype-web/client/src/app/AdminRouter.tsx",
+    "apps/prototype-web/client/src/app/routeKnowledgeSync.test.ts",
+    "apps/prototype-web/scripts/db-migrate.expected.mjs",
+    "apps/prototype-web/scripts/db-migrate.test.mjs",
+    "apps/prototype-web/scripts/dryrun-0039-gate.test.mjs",
+    "apps/prototype-web/scripts/db-migrate.0046.name-unification.test.mjs",
+    "apps/prototype-web/worker/tests/migration.0028.part4c.schema.test.ts",
+    "apps/prototype-web/worker/tests/manage.dropRecord.test.ts",
+    "apps/prototype-web/client/src/pages/Privacy.tsx",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/report-problem.md",
+    "docs/operations/control/workstreams/WS-267.json"
+  ],
+  "contracts": [
+    "docs/system/orders/report-problem-2026-12-30.md"
+  ],
+  "agent": "ZAI — report-problem agent (sole implementer under the owner's order 30/12/2026)",
+  "pr": 497,
+  "started_at": "2026-12-30",
+  "updated_at": "2026-12-31",
+  "next_action": "لا عمل تنفيذي باقٍ — البند منجز ومتحقَّق على main (PR #497).",
+  "notes": [
+    "الفرع feat/report-problem مبني على رأس feat/notifications-center عند e2dcd95a (PR #493) وفيه ملف الأمر نفسه.",
+    "الأرقام 066/067/068 و264/265/266 محجوزة لفروع أخرى (نص الأمر).",
+    "الترحيل 0058 ملف جديد وإضافة محضة — لا يُطبَّق على الإنتاج من هذا الفرع.",
+    "بلا حذف ملفات ولا git add -A ولا force-push ولا لمس فرع آخر.",
+    "الترحيل 0058 طُبّق على الإنتاج في 30/12/2026 بيد المالك قبل دمج PR #497 (أمر المالك عند تجهيز الـPR) — سجل الترحيلات عند 58."
+  ],
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026 (report-problem): أول رقم WS غير مستعمل بعد WS-266 — «أبلغ عن مشكلة» على feat/report-problem مع بند المتابعة DOC-069."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ البنود الثلاثة على الفرع (ترحيل 0058 ومسارات الخادم ثم شاشة المستخدم ثم صفحة الإدارة)."
+    },
+    {
+      "status": "IN_REVIEW",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "اكتمل الأمر بالفحوص والاختبارات — التسليم لمراجعة الـPR الواحد إلى main بلا دمج وبلا ترحيل على الإنتاج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "zai-agent",
+      "reason": "PR #497 دُمج في main عند 200842fb (2026-12-31) والمطالبة بقيت IN_REVIEW — تسوية بالانتقال القانوني إلى MERGED_UNVERIFIED (قام بها وكيل أمر «البحث داخل الصفحات» DOC-071 عند دمج origin/main في فرعه — نص أمر التصحيحات 31/12/2026)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-31",
+      "actor": "verify:main-ci",
+      "reason": "CI أخضر على main عند 200842fb (checks success) — الانتقال القانوني إلى VERIFIED بعد الدمج بنمط db28d0d6/7ffbbeaf (نص أمر التصحيحات 31/12/2026)."
+    }
+  ],
+  "migration_baseline": false,
+  "merge_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
+  "verified_on_main_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
+  "evidence": [
+    "https://github.com/Qays7753/Micro/pull/497",
+    "https://github.com/Qays7753/Micro/commit/200842fbd1d7312ed68785e7ad48ea28847562e6"
+  ]
 }

@@ -58,6 +58,36 @@
   outline: 2px solid var(--vf-focus);
   outline-offset: 1px;
 }
+/* -- حقل البحث داخل الصفحات (أمر 30/12/2026 — DOC-071 ش4) -------------------- */
+.micro-manage-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.micro-manage-search__input {
+  flex: 1;
+  min-width: 0;
+}
+/* زر المسح الخاص يحل محل علامة المسح الأصلية للحقل (لا زرّان). */
+.micro-manage-search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+/* «امسح البحث»: مساحة لمس 44 على الأقل (فئة الزر القائمة 44×44). */
+.micro-manage-search__clear {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: var(--vf-text-body-size);
+  line-height: 1;
+}
+/* إعلان عدد النتائج لقارئ الشاشة (role=status) — ظاهر بلون ثانوي. */
+.micro-manage-search__status {
+  margin: 0;
+  color: var(--vf-ink-secondary);
+  font-size: var(--vf-text-label-size);
+  line-height: 1.4;
+}
 .micro-manage-field__error {
   display: flex;
   align-items: center;

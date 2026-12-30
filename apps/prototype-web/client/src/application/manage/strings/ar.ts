@@ -222,7 +222,7 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "t.settings": "الإعدادات",
   "t.archived_section": "المنتجات المؤرشفة",
   "t.description": "وصف نصي",
-  "t.search": "بحث بالاسم",
+  "t.search": "بحث",
   "t.filter_type": "النوع",
   "t.filter_period": "الفترة",
   "t.prepayments_group": "الدفعات المقدمة لطلبات قادمة",
@@ -317,6 +317,14 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "a.saved": "تم الحفظ",
   "a.undone": "تم التراجع",
   "l.total": "المجموع",
+  /* أمر «البحث داخل الصفحات» 30/12/2026 (DOC-071): نص «بحث» بدل «بحث بالاسم»
+   * عدّل أعلاه (t.search)؛ وهذا زر التبويب الآخر في «لمين عليك» — صيغة
+   * تجتنب صيغ الجمع (نص الأمر: زر باسم التبويب الآخر وعدد نتائجه). */
+  "a.search_other_tab": "{tab} — عدد النتائج: {n}",
+  /* ش4: زر المسح بإسمه من نص الأمر، وإعلان العدد لقارئ الشاشة بصيغة تجتنب
+   * صيغ الجمع. */
+  "a.clear_search": "امسح البحث",
+  "l.search_count": "عدد النتائج: {n}",
   /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د2): نصوص الشاشة. */
   "s.payment_dates": "مواعيد الدفع",
   "f.due_until": "عليك حتى {date}",

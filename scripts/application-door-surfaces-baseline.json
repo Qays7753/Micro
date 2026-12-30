@@ -846,6 +846,7 @@
     }
   },
   "rootFiles": [
-    "resultCodes.ts"
+    "resultCodes.ts",
+    "searchText.ts"
   ]
 }

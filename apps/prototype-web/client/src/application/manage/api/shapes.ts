@@ -350,6 +350,10 @@ export interface SaleRow {
   title: string | null;
   titleText: string;
   firstLineDescription: string;
+  /** ش2 (أمر «البحث داخل الصفحات» 30/12/2026 — DOC-071): رقم الطلب القصير
+   *  (نق12) وأوصاف كل بنوده بترتيبها — للبحث المحلي في «طلباتي» بلا طلب. */
+  orderNo: number | null;
+  lineDescriptions: string[];
   plannedDeliveryOn: string;
   deliveredOn: string | null;
   tracked: boolean;

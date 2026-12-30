@@ -64,6 +64,25 @@ export function normalizeLatinText(input: string): string {
   return normalizeArabicText(input).replace(/[\s-]+/g, "");
 }
 
+/**
+ * قاعدة المطابقة الواحدة للبحث داخل الصفحات (أمر المالك 30/12/2026 «البحث
+ * داخل الصفحات» ش1 — DOC-071): التطبيع للطرفين بهذه الدالة نفسها، ثم:
+ *  - نص من أكثر من كلمة: كل كلمة يجب أن توجد، بأي ترتيب، في أي حقل من
+ *    حقول الصف (الحقل الفارغ أو المجهول لا يطابق شيئاً — المجهول ليس صفراً).
+ *  - نص فارغ أو مسافات: كل الصفوف (true).
+ * التوأم العميلي في client/src/application/searchText.ts يعيد النتيجة نفسها
+ * (اختبار التوائم searchText.test.ts يثبت ذلك). نقية: بلا I/O ولا تخزين
+ * لنص البحث.
+ */
+export function matchesSearchText(query: string, fields: ReadonlyArray<string | null | undefined>): boolean {
+  const words = normalizeArabicText(query)
+    .split(" ")
+    .filter(word => word.length > 0);
+  if (words.length === 0) return true;
+  const haystacks = fields.map(field => normalizeArabicText(field ?? "")).filter(text => text.length > 0);
+  return words.every(word => haystacks.some(text => text.includes(word)));
+}
+
 /** سوق-11 (أمر المرحلة 1-ب): تحويل أرقام المدخل العربية-الهندية
  * (٠-٩ والفارسية ۰-۹) إلى لاتينية والفاصلة العشرية العربية (٫) إلى
  * نقطة — قبل أي تحقق رقمي في حفظ المسودة، فلا يُرفض «١٢.٥» وهو رقم

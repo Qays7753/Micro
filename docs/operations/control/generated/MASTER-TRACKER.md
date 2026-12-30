@@ -2,7 +2,7 @@
 
 > مولّد آليًا من JSON. عدّل ملفات `items/*.json` و`workstreams/**/*.json` فقط.
 
-BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 94 · SUPERSEDED: 2
+BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 6 · BACKLOG: 2 · REVIEW_REQUIRED: 6 · DEFERRED: 20 · VERIFIED: 94 · SUPERSEDED: 2
 
 | ID | الحالة | التصنيف | Gate | الأولوية | المرحلة | العنوان | المالك | الطبقات | الاعتماديات |
 |---|---|---|---|---|---|---|---|---|---|
@@ -42,6 +42,7 @@ BLOCKED: 3 · IN_PROGRESS: 7 · IN_REVIEW: 23 · MERGED_UNVERIFIED: 5 · BACKLOG
 | DOC-042 | MERGED_UNVERIFIED | HARDENING | NOT_APPLICABLE | P1 | pr386-ci-remediation-20261123 | PR #386 — إصلاح مهلة اختبار CI وعزل قراءة حالة PR بصلاحية محدودة | Qays (owner authorization) / Manus (sole CI writer and integrator) | ci, test-tooling, operations-control | — |
 | DOC-058 | MERGED_UNVERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | live-trial-round1-20261228 | أمر المالك 28/12/2026 (live-trial-round1): إصلاحات التجربة الحية الدفعة الأولى (8 بنود + الجزء الثاني) على fix/live-trial-round1 — PR واحد بلا دمج | Qays7753 (owner order 28/12/2026) / ZAI (sole agent on the repo) | domain, worker, client, scripts, documentation, operations-control | — |
 | DOC-060 | MERGED_UNVERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | manage-batch-a-20261228 | أمر المالك 28/12/2026 (manage-batch-a): منطق مانج قبل نقل الشاشات — نق11 ونق12 ونق1 ونق2 و3 ترحيلات على fix/manage-batch-a — PR واحد بلا دمج | Qays7753 (owner order 28/12/2026) / ZAI (sole agent on the repo) | domain, worker, client, migration, documentation, operations-control | — |
+| DOC-071 | MERGED_UNVERIFIED | BUILD_AFTER_EVIDENCE | EVIDENCE_RECONCILIATION_REQUIRED | P1 | page-search-20261230 | أمر المالك 30/12/2026 — البحث داخل الصفحات (ش1–ش4) على feat/page-search | Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo) | client, worker, documentation, operations-control | — |
 | OPS-011 | MERGED_UNVERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | pilot-login-gate-privacy-2026-12-01 | بوابة الدخول لأسطح مانج + صفحة الخصوصية العامة — الجزء 2 من البرومبت الموحّد قبل التجربة | ZAI — sole writer under the owner's unified prompt of 2026-12-01 (Part 2: بوابة الدخول + صفحة الخصوصية + تنظيف المعاينة + التوثيق + التسليم), branch fix/pilot-login-gate-privacy | client-app, pages, styles, tests | — |
 | OPS-012 | MERGED_UNVERIFIED | FIX_BEFORE_PILOT | NOT_APPLICABLE | P1 | db-migrate-tool-2026-12-01 | أداة التحديثات الدائمة db:migrate (الأمر الواحد) + تنظيف مفهوم المعاينة من المستودع + إغلاق APP-DEF-2 — الدفعة الأخيرة قبل تجربة المالك | ZAI — sole writer under the owner's unified prompt of 2026-12-01 (final batch: أداة db:migrate + تنظيف المعاينة + TRACKER + المواصفات + knip في check), branch fix/db-migrate-tool | scripts, tests, docs, config | — |
 | AUDIT-001 | BACKLOG | RELEASE_GATE | NOT_APPLICABLE | P1 | stage-9 | تدقيق مستقل نهائي قبل الـPilot | Product owner / Manus coordination | uat, audit, cross-layer | UAT-001 |
