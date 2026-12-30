@@ -5,16 +5,19 @@
  * مالية؛ نصّ الحمولة صغير من نصوص الكتالوج (title/body/url/tag).
  *
  * push: يعرض الإشعار بعنوان الحمولة وجسمها؛ بلا حمولة صالحة → النص العام
- * «لديك جديد في Micro» ويفتح /v2/notifications.
+ * «لديك جديد في Micro» ويفتح /notifications (ش5 — أمر مركز إشعارات واحد
+ * 29/12/2026: الرابط الاحتياطي المركز الواحد).
  *
  * notificationclick: يفتح الرابط في نافذة قائمة أو يركزها إن كانت مفتوحة
- * على المسار نفسه؛ لا تنقّل إلى الإشعارات أبدًا.
+ * على المسار نفسه؛ لا تنقّل إلى الإشعارات أبدًا. ش5: المقارنة المسار
+ * كاملًا مع معاملات الرابط — كان indexOf يُطابق /v2/notifications/setup
+ * خطأً عند رابط /v2/notifications.
  */
 (function () {
   "use strict";
 
   var FALLBACK_TITLE = "لديك جديد في Micro";
-  var FALLBACK_URL = "/v2/notifications";
+  var FALLBACK_URL = "/notifications";
 
   function payloadOf(event) {
     if (!event.data) return null;
@@ -42,6 +45,17 @@
     event.waitUntil(self.registration.showNotification(title, options));
   });
 
+  /** مسار النافذة كاملًا (pathname + search) — للمقارنة الحرفية بالرابط. */
+  function currentPathOf(client) {
+    if (typeof client.url !== "string") return null;
+    try {
+      var parsed = new URL(client.url);
+      return parsed.pathname + parsed.search;
+    } catch (error) {
+      return null;
+    }
+  }
+
   self.addEventListener("notificationclick", function (event) {
     event.notification.close();
     var data = event.notification.data;
@@ -50,7 +64,10 @@
       self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (windows) {
         for (var i = 0; i < windows.length; i += 1) {
           var client = windows[i];
-          if (typeof client.url === "string" && client.url.indexOf(url) !== -1) {
+          var path = currentPathOf(client);
+          /* المسار كاملًا مع المعاملات حرفيًا — /v2/notifications/setup
+           * لا تطابق /notifications ولا العكس (ش5). */
+          if (path !== null && path === url) {
             if (typeof client.focus === "function") return client.focus();
           }
         }

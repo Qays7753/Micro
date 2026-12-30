@@ -31,15 +31,6 @@ export interface DeliveryV2Project {
   createdAt: number;
 }
 
-export interface DeliveryNotification {
-  id: number;
-  type: string;
-  targetPath: string;
-  payload: Record<string, unknown> | null;
-  readAt: number | null;
-  createdAt: number;
-}
-
 /** حالة المفتاح والإعدادات — قراءة صادقة تعمل والمفتاح مغلق. */
 export async function fetchDeliveryV2State(signal?: AbortSignal): Promise<DeliveryV2State> {
   return apiFetch<DeliveryV2State>("/api/delivery-v2/state", { signal });
@@ -63,22 +54,11 @@ export async function createDeliveryV2Project(name: string): Promise<DeliveryV2P
   return body.project;
 }
 
-/** صندوق إشعارات المتصل (محدود بالخادم). */
-export async function fetchDeliveryNotifications(signal?: AbortSignal): Promise<DeliveryNotification[]> {
-  const body = await apiFetch<{ notifications: DeliveryNotification[] }>("/api/notifications", {
-    signal,
-  });
-  return body.notifications;
-}
-
-/** تعليم إشعارات مقروءة (ids محدودة). */
-export async function markDeliveryNotificationsRead(ids: number[]): Promise<void> {
-  await apiFetch(
-    "/api/notifications/read",
-    { method: "POST", body: JSON.stringify({ ids }) },
-    { idempotencyKey: newIdempotencyKey() },
-  );
-}
+/* ش5 (أمر مركز إشعارات واحد 29/12/2026): fetchDeliveryNotifications و
+ * markDeliveryNotificationsRead أُزالتا مع صيرورة /v2/notifications إحالة
+ * بديلة — القراءة والتعليم عبر المركز الواحد (ش1/ش2) في application/owner؛
+ * مسارا /api/notifications القديمان يبقيان على الخادم للنسخ القديمة.
+ */
 
 /** نتيجة إشعار التجربة (G-05): الحالة الصادقة لمحاولة Push. */
 export interface TestNotificationResult {

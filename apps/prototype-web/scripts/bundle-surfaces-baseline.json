@@ -16,23 +16,23 @@
   "environments": {
     "local": {
       "anchored": {
-        "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
+        "head": "403d7c5c5e99ed320e4bf1f936f5a3806e3a9ce1",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج main (91af3873 — PR #490 إصلاح سباق الفلوس) فوق الدمج الأول (cb1330e4) في feat/money-review عند رأس الدمج 2448d4f1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «راجع فلوسك» DOC-063 كما في الإرساء السابق (شظية 184 وجذر 114 ومدخل 240) مع انكماش طفيف من إصلاح السباق (lazy 1341182→1341082 خاماً و408685→408662 gzipNorm وprecache 2453393→2453293 محلياً و2453483→2453383 ببيئتي الهوية)؛ initial وswRuntime كما هما؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (beaeb0b1 — PR #492 «راجع فلوسك») في feat/notifications-center عند رأس الدمج 403d7c5c (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «مركز إشعارات واحد» ش1..ش5 (DOC-065/WS-263) — lazy 1336403 خاماً و406707 gzipNorm ب183 شظية و114 جذراً، وprecache 2447534 محلياً و2447624 ببيئتي الهوية (239 مدخلاً)، وinitial 223645/71048، وswRuntime 34531 — نمو swRuntime (+778) من معالج الدفع المحدَّث (مقارنة المسار كاملًا والرابط الجديد /notifications)، وانكماش lazy وprecache من حذف صفحات الإشعارات القديمة وخدماتها؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1341082,
-        "lazyGzipNormTotal": 408662,
-        "precacheBytesTotal": 2453293,
-        "swRuntimeRawTotal": 33753
+        "lazyRawTotal": 1336403,
+        "lazyGzipNormTotal": 406707,
+        "precacheBytesTotal": 2447534,
+        "swRuntimeRawTotal": 34531
       },
       "counts": {
-        "lazyJsCount": 184,
+        "lazyJsCount": 183,
         "initialJsCount": 2,
         "dynamicRootsCount": 114,
-        "precacheEntryCount": 240,
+        "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -44,23 +44,23 @@
     },
     "github-actions": {
       "anchored": {
-        "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
+        "head": "403d7c5c5e99ed320e4bf1f936f5a3806e3a9ce1",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج main (91af3873 — PR #490 إصلاح سباق الفلوس) فوق الدمج الأول (cb1330e4) في feat/money-review عند رأس الدمج 2448d4f1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «راجع فلوسك» DOC-063 كما في الإرساء السابق (شظية 184 وجذر 114 ومدخل 240) مع انكماش طفيف من إصلاح السباق (lazy 1341182→1341082 خاماً و408685→408662 gzipNorm وprecache 2453393→2453293 محلياً و2453483→2453383 ببيئتي الهوية)؛ initial وswRuntime كما هما؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (beaeb0b1 — PR #492 «راجع فلوسك») في feat/notifications-center عند رأس الدمج 403d7c5c (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «مركز إشعارات واحد» ش1..ش5 (DOC-065/WS-263) — lazy 1336403 خاماً و406707 gzipNorm ب183 شظية و114 جذراً، وprecache 2447534 محلياً و2447624 ببيئتي الهوية (239 مدخلاً)، وinitial 223645/71048، وswRuntime 34531 — نمو swRuntime (+778) من معالج الدفع المحدَّث (مقارنة المسار كاملًا والرابط الجديد /notifications)، وانكماش lazy وprecache من حذف صفحات الإشعارات القديمة وخدماتها؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1341082,
-        "lazyGzipNormTotal": 408662,
-        "precacheBytesTotal": 2453383,
-        "swRuntimeRawTotal": 33753
+        "lazyRawTotal": 1336403,
+        "lazyGzipNormTotal": 406707,
+        "precacheBytesTotal": 2447624,
+        "swRuntimeRawTotal": 34531
       },
       "counts": {
-        "lazyJsCount": 184,
+        "lazyJsCount": 183,
         "initialJsCount": 2,
         "dynamicRootsCount": 114,
-        "precacheEntryCount": 240,
+        "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
       "toolchain": {
@@ -72,23 +72,23 @@
     },
     "cloudflare-pages": {
       "anchored": {
-        "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
+        "head": "403d7c5c5e99ed320e4bf1f936f5a3806e3a9ce1",
         "date": "2026-12-30",
-        "method": "إرساء ثلاثي من الكود النهائي بعد دمج main (91af3873 — PR #490 إصلاح سباق الفلوس) فوق الدمج الأول (cb1330e4) في feat/money-review عند رأس الدمج 2448d4f1 (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «راجع فلوسك» DOC-063 كما في الإرساء السابق (شظية 184 وجذر 114 ومدخل 240) مع انكماش طفيف من إصلاح السباق (lazy 1341182→1341082 خاماً و408685→408662 gzipNorm وprecache 2453393→2453293 محلياً و2453483→2453383 ببيئتي الهوية)؛ initial وswRuntime كما هما؛ لا سقف ولا تسامح رُفع."
+        "method": "إرساء ثلاثي من الكود النهائي بعد دمج origin/main (beaeb0b1 — PR #492 «راجع فلوسك») في feat/notifications-center عند رأس الدمج 403d7c5c (بناء محلي طازج identity=null وبناءا هوية 40-hex محاكيان لبيئتي CI): قيم أمر «مركز إشعارات واحد» ش1..ش5 (DOC-065/WS-263) — lazy 1336403 خاماً و406707 gzipNorm ب183 شظية و114 جذراً، وprecache 2447534 محلياً و2447624 ببيئتي الهوية (239 مدخلاً)، وinitial 223645/71048، وswRuntime 34531 — نمو swRuntime (+778) من معالج الدفع المحدَّث (مقارنة المسار كاملًا والرابط الجديد /notifications)، وانكماش lazy وprecache من حذف صفحات الإشعارات القديمة وخدماتها؛ لا سقف ولا تسامح رُفع."
       },
       "measurements": {
         "initialRawTotal": 223645,
         "initialGzipNormTotal": 71048,
-        "lazyRawTotal": 1341082,
-        "lazyGzipNormTotal": 408662,
-        "precacheBytesTotal": 2453383,
-        "swRuntimeRawTotal": 33753
+        "lazyRawTotal": 1336403,
+        "lazyGzipNormTotal": 406707,
+        "precacheBytesTotal": 2447624,
+        "swRuntimeRawTotal": 34531
       },
       "counts": {
-        "lazyJsCount": 184,
+        "lazyJsCount": 183,
         "initialJsCount": 2,
         "dynamicRootsCount": 114,
-        "precacheEntryCount": 240,
+        "precacheEntryCount": 239,
         "swRuntimeFileCount": 3
       },
       "toolchain": {

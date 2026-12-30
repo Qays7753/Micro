@@ -275,7 +275,7 @@ describe("الموجة 8 الخطوة 5 — الوصولية: حقل البحث 
   /* أمر ما قبل الإطلاق 6.5 (SYS-58): الصفحات العامة تسجّل ملكية عنوانها
    * عبر claimPageTitle(location, …) كي لا تكتب القشرة فوقه —
    * الإدارة (إطارها المستقل خارج القشرة العامة) تبقى على document.title. */
-  it("كل شاشات السوق الإحدى عشرة تعيّن عنوانها من الكتالوج بملكية الصفحة — لا شاشة بلا عنوان", () => {
+  it("كل شاشات السوق العشر تعيّن عنوانها من الكتالوج بملكية الصفحة، ومركز التنبيهات القديم صار إحالة إلى المركز الواحد — لا شاشة بلا عنوان", () => {
     const titled: Array<[string, string]> = [
       ["client/src/pages/market/MarketHome.tsx", 'claimPageTitle(location, t("mk.doc.market"))'],
       ["client/src/pages/market/MarketCategories.tsx", 'claimPageTitle(location, t("mk.doc.categories"))'],
@@ -284,10 +284,11 @@ describe("الموجة 8 الخطوة 5 — الوصولية: حقل البحث 
       ["client/src/pages/market/MarketSearchResults.tsx", 'claimPageTitle(location, t("mk.doc.results"))'],
       ["client/src/pages/market/MarketListing.tsx", 'claimPageTitle(location, t("mk.doc.listing"))'],
       ["client/src/pages/market/MarketSaved.tsx", 'claimPageTitle(location, t("mk.m11.title") + " · Micro")'],
-      [
-        "client/src/pages/market/MarketNotifications.tsx",
-        'claimPageTitle(location, t("mk.doc.notifications"))',
-      ],
+      /* ش5 (أمر مركز إشعارات واحد 29/12/2026): مركز تنبيهات السوق
+       * القديم صار إحالة بديلة إلى المركز الواحد /notifications — لم يعد
+       * شاشة بعنوان خاص، وعنوان «الإشعارات» يعود الآن من تسمية الملاحة
+       * للمسار الواحد (navigation.ts) ويُثبت في OwnerNotifications.dom.test.tsx. */
+      ["client/src/pages/market/MarketNotifications.tsx", 'Redirect to="/notifications" replace'],
       ["client/src/pages/market/MarketMyListings.tsx", 'claimPageTitle(location, t("mk.doc.my_listings"))'],
       ["client/src/pages/market/MarketEditor.tsx", 'claimPageTitle(location, t("mk.doc.editor"))'],
       ["client/src/pages/admin/AdminMarketPage.tsx", 'document.title = t("mk.adm.doc_title")'],

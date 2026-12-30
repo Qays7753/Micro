@@ -6,7 +6,7 @@
  * مشتقات العرض النقية (التجميع والنصوص) في marketNotificationsView.ts.
  */
 
-import { apiFetch, newIdempotencyKey } from "@/application/network";
+import { apiFetch } from "@/application/network";
 
 /** نوع التنبيه — المجموعة المغلقة (الخادم). */
 export type MarketNotificationKindDto =
@@ -49,11 +49,8 @@ export function fetchMarketNotifications(
   );
 }
 
-/** POST /api/market/v2/notifications/read — الكل أو المحددة idempotent. */
-export function markMarketNotificationsRead(ids: number[] | null): Promise<{ marked: number }> {
-  return apiFetch<{ marked: number }>(
-    "/api/market/v2/notifications/read",
-    { method: "POST", body: JSON.stringify(ids === null ? {} : { ids }) },
-    { idempotencyKey: newIdempotencyKey() },
-  );
-}
+/* ش5 (أمر مركز إشعارات واحد 29/12/2026): markMarketNotificationsRead
+ * أُزالت — التعليم عبر المركز الواحد (ش2: /api/notifications/center/read)
+ * بعد صيرورة /market/notifications إحالة بديلة؛ مسار السوق القديم نفسه
+ * يبقى على الخادم للنسخ القديمة من التطبيق.
+ */

@@ -2,7 +2,8 @@
  * أمر ما قبل الإطلاق 5.2 (SYS-31/02/39) — اختبار معالج عامل الدفعات
  * (client/public/sw-push.js): يُقيَّم الملف كما هو على كائن self وهمي ثم
  * تُطلق الأحداث عليه — push يعرض الإشعار بنص الحمولة الصحيح (وبلا حمولة
- * النص العام «لديك جديد في Micro» يفتح /v2/notifications)، و
+ * النص العام «لديك جديد في Micro» يفتح /notifications — ش5 مركز
+ * الإشعارات الواحد)، و
  * notificationclick يفتح/يركز النافذة على الرابط. لا كاش ولا بيانات
  * مالية في الملف — يثبت الاختبار أنه لا يلمس واجهات التخزين أصلًا.
  */
@@ -46,7 +47,7 @@ function loadHandler(): FakeSelf {
       matchAll: () =>
         Promise.resolve([
           {
-            url: "https://micro.test/v2/notifications",
+            url: "https://micro.test/notifications",
             focus: () => {
               fake.focused = true;
               return Promise.resolve();
@@ -111,12 +112,14 @@ describe("أمر ما قبل الإطلاق 5.2 — معالج عامل الدف
     expect(fake.shown[0]!.options.data.url).toBe("/market");
   });
 
-  it("push بلا حمولة: النص العام «لديك جديد في Micro» و/‏v2/notifications", async () => {
+  it("push بلا حمولة: النص العام «لديك جديد في Micro» و/‏notifications", async () => {
     const fake = loadHandler();
     await Promise.all(firePush(fake, null));
     expect(fake.shown).toHaveLength(1);
     expect(fake.shown[0]!.title).toBe("لديك جديد في Micro");
-    expect(fake.shown[0]!.options.data.url).toBe("/v2/notifications");
+    /* ش5 (أمر مركز إشعارات واحد 29/12/2026): الرابط الاحتياطي صار
+     * المركز الواحد /notifications بدل /v2/notifications القديم. */
+    expect(fake.shown[0]!.options.data.url).toBe("/notifications");
   });
 
   it("push بحمولة غير صالحة (JSON يرمي) أو رابط غير نسبي: النص العام والرابط العام", async () => {
@@ -137,12 +140,13 @@ describe("أمر ما قبل الإطلاق 5.2 — معالج عامل الدف
       }),
     );
     expect(fake2.shown[0]!.title).toBe("عنوان");
-    expect(fake2.shown[0]!.options.data.url).toBe("/v2/notifications");
+    /* ش5: الرابط غير النسبي يردّ إلى الرابط العام للمركز الواحد. */
+    expect(fake2.shown[0]!.options.data.url).toBe("/notifications");
   });
 
   it("notificationclick: نافذة قائمة على الرابط تُركَّز ولا تُفتح جديدة", async () => {
     const fake = loadHandler();
-    const pending = fireClick(fake, "/v2/notifications");
+    const pending = fireClick(fake, "/notifications");
     await Promise.all(pending);
     expect(fake.focused).toBe(true);
     expect(fake.opened).toHaveLength(0);
@@ -150,7 +154,7 @@ describe("أمر ما قبل الإطلاق 5.2 — معالج عامل الدف
 
   it("notificationclick بلا نافذة مطابقة: يفتح نافذة على الرابط", async () => {
     const fake = loadHandler();
-    /* نافذة الوهمية الوحيدة على /v2/notifications — نطلب رابطًا آخر فلا تطابق. */
+    /* نافذة الوهمية الوحيدة على /notifications — نطلب رابطًا آخر فلا تطابق. */
     const pending = fireClick(fake, "/market");
     await Promise.all(pending);
     expect(fake.opened).toEqual(["/market"]);

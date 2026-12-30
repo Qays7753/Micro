@@ -397,7 +397,14 @@ export async function submitProfileEdit(
     {
       type: "dv2_a_driver_profile_edit",
       targetPath: adminProfileChangeTarget(changeId),
-      payload: { changeId, driverProfileId: row.id, driverNo: row.driverNo },
+      /* ش3 (أمر مركز إشعارات واحد 29/12/2026): الاسم في الحمولة — نص
+       * الإشعار «عدّل {الاسم} ملفه.» يُركّب منه بدل الرمز الخام. */
+      payload: {
+        changeId,
+        driverProfileId: row.id,
+        driverNo: row.driverNo,
+        displayName: profile?.displayName ?? null,
+      },
       idempotencyKey: `dv2-edit:${changeId}`,
     },
     now,

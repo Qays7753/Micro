@@ -10,3 +10,16 @@ export {
   isDeliveryOwnerActionType,
   ownerBellCounts,
 } from "./ownerNotifications";
+/* ش4 (أمر مركز إشعارات واحد 29/12/2026): خدمة المركز الواحدة عبر الباب —
+ * الصفحة والجرس يقرأان من ش1/ش2 لا من النداءَين القديمين. */
+export {
+  type NotificationCenterCountsDto,
+  type NotificationCenterPageDto,
+  type NotificationCenterReadInput,
+  type NotificationCenterRowDto,
+  fetchNotificationCenter,
+  fetchNotificationCenterCounts,
+  markNotificationCenterRead,
+  publishNotificationCenterCounts,
+  subscribeNotificationCenterCounts,
+} from "./ownerNotificationCenter";

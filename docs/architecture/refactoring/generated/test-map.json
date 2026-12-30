@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "2448d4f1efe05dac3c27b3b73d2a7c7d28f2ae4a",
+  "head": "ab3c52ad89fd936bb62ed72fed8156e6329d0212",
   "pages": {
     "total": 130,
     "map": {
@@ -710,6 +710,7 @@
       "pages/market/MarketNotifications.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/market/MarketNotifications.dom.test.tsx",
           "pages/market/market.wave6.dom.test.tsx",
           "pages/market/market.wave7.dom.test.tsx"
         ]

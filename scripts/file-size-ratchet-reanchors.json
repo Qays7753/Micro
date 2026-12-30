@@ -24957,6 +24957,158 @@
         "trigger": "PR #494 — فحص PR metadata وتسوية WS-261/DOC-063",
         "ocRef": "WS-261"
       }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-01",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/ar.ts",
+      "from": {
+        "nbLoc": 1338,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1523,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ش3: مفتاحا الجملتين البديلتين الصادقتين n.fallback_delivery وn.fallback_account (+6 فوق main@91af3873 1515 → 1521) وفوق آخر إرساء (1338) — نصوص الكتالوج مسؤولية شاشات لا منطق",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 3 في الأمر — إرساء أسطح الحزمة",
+        "ocRef": "WS-263"
+      }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-02",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/application/delivery/strings/keys.ts",
+      "from": {
+        "nbLoc": 1317,
+        "band": "SPLIT_NOW"
+      },
+      "to": {
+        "nbLoc": 1476,
+        "band": "SPLIT_NOW"
+      },
+      "reason": "ش3: مفتاحا الجملتين البديلتين ومفتاح رسالة فشل «علّم الكل» (v2.nc.mark_all_error بش4) (+7 فوق main@91af3873 1465 → 1472) وفوق آخر إرساء (1317)",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 3 في الأمر — إرساء أسطح الحزمة",
+        "ocRef": "WS-263"
+      }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-03",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/client/src/pages/delivery/notificationTexts.ts",
+      "from": {
+        "nbLoc": 219,
+        "band": "NORMAL"
+      },
+      "to": {
+        "nbLoc": 309,
+        "band": "NORMAL"
+      },
+      "reason": "ش3: قواعد الأنواع التسعة بمتغيراتها ووظيفة fallbackTitle والجملة البديلة للنوع بلا نص أو الحمولة الناقصة وإعلان displayName/driverNo في واجهة الحمولة (+42 فوق main@91af3873 267 → 309) وفوق آخر إرساء (219) — بلا مكونات جديدة الشكل (قاعدة 6)",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 3 في الأمر — إرساء أسطح الحزمة",
+        "ocRef": "WS-263"
+      }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-04",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/worker/application/delivery/driverAdminDrivers.ts",
+      "from": {
+        "nbLoc": 480,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 627,
+        "band": "WATCH"
+      },
+      "reason": "ش3: اسم السائق من v2_last_submitted_json في حمولة إشعارَي الإيقاف والوجهة /v2/bookings/{معرّف الحجز} (+15 فوق main@91af3873 610 → 627) وفوق آخر إرساء (480)",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 3 في الأمر — إرساء أسطح الحزمة",
+        "ocRef": "WS-263"
+      }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-05",
+      "date": "2026-12-30",
+      "path": "apps/prototype-web/worker/routes.ts",
+      "from": {
+        "nbLoc": 521,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 596,
+        "band": "WATCH"
+      },
+      "reason": "ش1/ش2: مسارات المركز الثلاثة على العامل (GET center وGET center/counts وPOST center/read) بحارس الإدارة وحد الكتابة (+64 فوق main@91af3873 532 → 596) وفوق آخر إرساء (521)",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 3 في الأمر — إرساء أسطح الحزمة",
+        "ocRef": "WS-263"
+      }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-06",
+      "date": "2026-12-30",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 584,
+        "band": "WATCH"
+      },
+      "reason": "ش4: صف جسم القراءة لخدمة المركز الواحدة ownerNotificationCenter.ts بتصنيفه المؤرخ في قائمة READ_LIKE_CORPUS_BASELINE (+27 فوق آخر إرساء) — نمط كل صف دخول موثق سابق في نفس القائمة",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 3 في الأمر — إرساء أسطح الحزمة",
+        "ocRef": "WS-263"
+      }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-07",
+      "date": "2026-12-30",
+      "path": "scripts/application-door-surfaces-baseline.json",
+      "from": {
+        "nbLoc": 786,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 832,
+        "band": "SPLIT_CANDIDATE"
+      },
+      "reason": "ش4/ش5: أسطح الأبواب الثلاثة بتوثيقها المؤرخ (توسيع owner بالتسعة وتقليل delivery/market الثلاثة) في أساس الحارس نفسه بنمط مق2 الموثق قبله — نمو بيانات السجل لا منطق، والصعود شريطياً بمدخل إرساء موثق في نفس الـPR",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 3 في الأمر — إرساء أسطح الحزمة",
+        "ocRef": "WS-263"
+      }
+    },
+    {
+      "id": "NOTIFY-CENTER-2026-12-30-08",
+      "date": "2026-12-30",
+      "path": "scripts/check-application-readwrite.mjs",
+      "from": {
+        "nbLoc": 557,
+        "band": "WATCH"
+      },
+      "to": {
+        "nbLoc": 590,
+        "band": "WATCH"
+      },
+      "reason": "دمج origin/main (beaeb0b1 — أمر «راجع فلوسك») فوق هذا الفرع: صفوف جسم القراءة لخدمة المركز الواحدة ownerNotificationCenter.ts من هذا الفرع ولجسر رجوع النماذج manage/returnFlow/formReturn.ts من main تجمعا في READ_LIKE_CORPUS_BASELINE — القيمة النهائية المقيسة 590 فوق أساس 557 (لا رفع سقف ولا تسامح).",
+      "authorization": {
+        "ownerReview": "أمر المالك 29/12/2026 (مركز إشعارات واحد — ش1..ش5، DOC-065)",
+        "trigger": "قسم الإغلاق 3 في الأمر — إرساء أسطح الحزمة",
+        "ocRef": "WS-263"
+      }
     }
   ]
 }

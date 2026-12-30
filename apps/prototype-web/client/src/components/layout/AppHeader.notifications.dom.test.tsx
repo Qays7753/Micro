@@ -1,8 +1,11 @@
 /** @vitest-environment jsdom */
 /**
- * 6.3 (SYS-42/45): جرس إشعارات المالك في الترويسة — للمسجّل حصراً؛ شارة
- * عدد غير المقروء الكلي (سوق + توصيل) وشارة «يتطلب إجراءك» منفصلة عنها؛
- * النقر يفتح المركز الموحّد. فشل أي مصدر يُسكت الجرس بلا رقم مخترع.
+ * ش4/ش5 — جرس إشعارات المالك في الترويسة (أمر مركز إشعارات واحد
+ * 29/12/2026): للجرس مسار counts وحده (ش1) بدل القائمتين المنفصلتين —
+ * للمسجّل حصراً؛ شارة عدد غير المقروء وشارة «يتطلب إجراءك» منفصلتان؛
+ * النقر يفتح المركز الواحد؛ فشل counts يُسكت الجرس بلا رقم مخترع.
+ * (الاختبار عدّله ش4 عمداً: كان يقرأ نداءَي السوق والتوصيل ويجمعهما
+ * محلياً عبر ownerBellCounts — والأمر نقل العدّين إلى الخادم.)
  */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,17 +37,12 @@ vi.mock("wouter", () => ({
   useParams: () => ({}),
 }));
 
-const marketMocks = vi.hoisted(() => ({ fetch: vi.fn() }));
-const deliveryMocks = vi.hoisted(() => ({ fetch: vi.fn() }));
+const ownerMocks = vi.hoisted(() => ({ fetchCounts: vi.fn() }));
 
-vi.mock("@/application/market", async importOriginal => {
-  const actual = await importOriginal<typeof import("@/application/market")>();
-  return { ...actual, fetchMarketNotifications: marketMocks.fetch };
-});
-
-vi.mock("@/application/delivery", async importOriginal => {
-  const actual = await importOriginal<typeof import("@/application/delivery")>();
-  return { ...actual, fetchDeliveryNotifications: deliveryMocks.fetch };
+/* الجرس يقرأ مسار counts وحده عبر باب بيت المالك — البقية وحدات حقيقية. */
+vi.mock("@/application/owner", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/owner")>();
+  return { ...actual, fetchNotificationCenterCounts: ownerMocks.fetchCounts };
 });
 
 function renderHeader(authenticated: boolean) {
@@ -63,55 +61,43 @@ function renderHeader(authenticated: boolean) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  ownerMocks.fetchCounts.mockResolvedValue({ unreadCount: 0, needsActionCount: 0 });
 });
 
-afterEach(() => cleanup());
+afterEach(cleanup);
 
-describe("6.3 — جرس إشعارات المالك في الترويسة", () => {
+describe("6.3 — جرس إشعارات المالك في الترويسة (ش4: counts وحده)", () => {
   it("المسجّل يرى الجرس؛ الزائر المحلي لا يراه إطلاقاً", async () => {
-    marketMocks.fetch.mockResolvedValue({ items: [], unreadCount: 0, needsAction: 0 });
-    deliveryMocks.fetch.mockResolvedValue([]);
     renderHeader(true);
     await waitFor(() => expect(screen.getByTestId("owner-notifications-bell")).toBeTruthy());
+    expect(ownerMocks.fetchCounts).toHaveBeenCalledTimes(1);
 
     cleanup();
     renderHeader(false);
     expect(screen.queryByTestId("owner-notifications-bell")).toBeNull();
+    expect(ownerMocks.fetchCounts).toHaveBeenCalledTimes(1);
   });
 
-  it("شارة العدد الكلي منفصلة عن شارة «يتطلب إجراءك» — كلتاهما لا تظهران عند الصفر", async () => {
-    marketMocks.fetch.mockResolvedValue({ items: [], unreadCount: 2, needsAction: 1 });
-    deliveryMocks.fetch.mockResolvedValue([
-      {
-        id: 1,
-        type: "dv2_o_proposal_received",
-        targetPath: "/v2/bookings/1",
-        payload: {},
-        readAt: null,
-        createdAt: 1,
-      },
-      {
-        id: 2,
-        type: "dv2_o_driver_confirmed",
-        targetPath: "/v2/bookings/2",
-        payload: {},
-        readAt: null,
-        createdAt: 2,
-      },
-    ]);
+  it("شارة العدد من مسار counts وحده ومنفصلة عن شارة «يتطلب إجراءك» — كلتاهما لا تظهران عند الصفر", async () => {
+    ownerMocks.fetchCounts.mockResolvedValue({ unreadCount: 4, needsActionCount: 2 });
     renderHeader(true);
-    /* العدد = 2 سوق + 2 توصيل = 4؛ الإجراء = 1 سوق (إعلانات) + 1 توصيل. */
     await waitFor(() => expect(screen.getByTestId("owner-notifications-count").textContent).toBe("4"));
     expect(screen.getByTestId("owner-notifications-action").textContent).toBe("يتطلب إجراءك");
     /* الشارتان عنصران منفصلان — الإجراء ليس رقم العدد. */
     expect(screen.getByTestId("owner-notifications-action")).not.toBe(
       screen.getByTestId("owner-notifications-count"),
     );
+
+    cleanup();
+    ownerMocks.fetchCounts.mockResolvedValue({ unreadCount: 0, needsActionCount: 0 });
+    renderHeader(true);
+    await waitFor(() => expect(screen.getByTestId("owner-notifications-bell")).toBeTruthy());
+    expect(screen.queryByTestId("owner-notifications-count")).toBeNull();
+    expect(screen.queryByTestId("owner-notifications-action")).toBeNull();
   });
 
   it("النقر يفتح المركز الموحّد /notifications — لا الإشعارات الإدارية ولا مركز مصدر واحد", async () => {
-    marketMocks.fetch.mockResolvedValue({ items: [], unreadCount: 1, needsAction: 0 });
-    deliveryMocks.fetch.mockResolvedValue([]);
+    ownerMocks.fetchCounts.mockResolvedValue({ unreadCount: 1, needsActionCount: 0 });
     const onNavigate = vi.fn();
     render(
       <ThemeProvider>
@@ -132,11 +118,8 @@ describe("6.3 — جرس إشعارات المالك في الترويسة", () 
     expect(onNavigate.mock.calls[0]?.[0]).toContain("returnTo=%2F");
   });
 
-  it("فشل مصدر واحد يُسكت الجرس — لا رقم جزئي يُقرأ اكتمالاً", async () => {
-    marketMocks.fetch.mockRejectedValue(new Error("network"));
-    deliveryMocks.fetch.mockResolvedValue([
-      { id: 1, type: "dv2_o_driver_confirmed", targetPath: "", payload: {}, readAt: null, createdAt: 1 },
-    ]);
+  it("فشل counts يُسكت الجرس — لا رقم جزئي ولا رقم مخترع", async () => {
+    ownerMocks.fetchCounts.mockRejectedValue(new Error("network"));
     renderHeader(true);
     await waitFor(() => expect(screen.getByTestId("owner-notifications-bell")).toBeTruthy());
     /* لا شارة عدد ولا شارة إجراء — قراءة صادقة لا رقم مخترع. */
