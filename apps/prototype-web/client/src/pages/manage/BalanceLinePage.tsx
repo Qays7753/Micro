@@ -18,7 +18,7 @@ import { Button, EmptyState, Notice } from "@/components/primitives";
 import { manageFormLink } from "@/components/manage/formLinks";
 import { ActivityRowView } from "@/components/manage/ActivityRowView";
 import { MessageSheet } from "@/components/manage/MessageSheet";
-import { buildDebtReminder } from "@/application/manage/whatsappMessage";
+import { buildDebtReminder } from "@/application/manage";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import { ageTextR19, formatDateR21, manageErrorText } from "@/application/manage/presentation";
 import { visibleMoneyText } from "@/lib/moneyVisibility";

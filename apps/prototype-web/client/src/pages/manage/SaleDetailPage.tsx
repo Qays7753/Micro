@@ -24,7 +24,7 @@ import { Button, EmptyState, Notice } from "@/components/primitives";
 import { OrderRow, saleStatusText } from "@/components/manage/OrderRow";
 import { manageFormLink } from "@/components/manage/formLinks";
 import { MessageSheet } from "@/components/manage/MessageSheet";
-import { buildSaleSummary } from "@/application/manage/whatsappMessage";
+import { buildSaleSummary } from "@/application/manage";
 import { t, type ManageStringKey } from "@/application/manage/strings";
 import {
   fill,

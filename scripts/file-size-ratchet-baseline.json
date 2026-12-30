@@ -170,6 +170,14 @@
       "nbLoc": 519,
       "band": "WATCH"
     },
+    "apps/prototype-web/client/src/application/manage/strings/ar.ts": {
+      "nbLoc": 418,
+      "band": "WATCH"
+    },
+    "apps/prototype-web/client/src/application/manage/strings/keys.ts": {
+      "nbLoc": 401,
+      "band": "WATCH"
+    },
     "apps/prototype-web/client/src/application/market/marketFilters.ts": {
       "nbLoc": 421,
       "band": "WATCH"
@@ -913,6 +921,10 @@
     "apps/prototype-web/worker/application/manage/readModel.ts": {
       "nbLoc": 842,
       "band": "SPLIT_CANDIDATE"
+    },
+    "apps/prototype-web/worker/application/manage/saleDetails.ts": {
+      "nbLoc": 410,
+      "band": "WATCH"
     },
     "apps/prototype-web/worker/authorization.ts": {
       "nbLoc": 391,
