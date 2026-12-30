@@ -588,6 +588,68 @@ export async function signOutAll(db: Db, ctx: RouteContext): Promise<Response> {
 }
 
 /**
+ * أمر دفعة السيرفر 30/12/2026 — س2: POST /api/auth/signout-others — «أخرج
+ * الأجهزة الأخرى كلها». بنفس حماية signout-all (command wrapper)، لكن
+ * **يبقي الهاتف الحالي داخلاً** (قرار المالك): في معاملة واحدة (دفعة
+ * D1 ذرّية) يُبطل كل جلسات الحساب إلا الحالية، ويحذف اشتراكات الإشعارات
+ * إلا `pushEndpoint` المرسل إن كان لهذا الحساب (بلا عنوان = تُحذف كلها،
+ * ويعيد هذا الهاتف تسجيل اشتراكه إن كان الإشعار مفعّلاً — في العميل)،
+ * ويسجل سطر تدقيق `signout_other_devices`. الجواب `{ok, revoked}` ولا
+ * أجهزة أخرى = `revoked: 0` بلا خطأ؛ والكوكي الحالي لا يتغير.
+ */
+export async function signOutOthers(db: Db, ctx: RouteContext): Promise<Response> {
+  const token = cookieToken(ctx.request);
+  const auth = await resolveSession(db, token, nowMs());
+  if (!auth) return errorResponse("unauthorized", 401);
+  /* جسم الطلب عبر الباب الموحّد المحدود — والقديم المتسامح نفسه: لا جسم
+   * أو جسم غير موضوعي = لا عنوان (تُحذف الاشتراكات كلها). */
+  let pushEndpoint: string | null = null;
+  try {
+    const text = await readBodyTextWithin(ctx.request, JSON_BODY_MAX_BYTES);
+    if (text.length > 0) {
+      const body = JSON.parse(text) as { pushEndpoint?: unknown };
+      if (typeof body.pushEndpoint === "string" && body.pushEndpoint.length > 0) {
+        pushEndpoint = body.pushEndpoint;
+      }
+    }
+  } catch {
+    pushEndpoint = null;
+  }
+  const now = nowMs();
+  /* معاملة واحدة: الإبطال (إلا الحالية) + حذف الاشتراكات (إلا عنوان هذا
+   * الهاتف) + سطر التدقيق — دفعة ذرّية واحدة، فأي فشل يرجع الثلاثة. */
+  const results = await db.batch([
+    db
+      .prepare(
+        "UPDATE network_session SET revoked_at = ? WHERE identity_id = ? AND revoked_at IS NULL AND token_hash <> ?",
+      )
+      .bind(now, auth.identityId, await sha256Hex(token ?? "")),
+    pushEndpoint === null
+      ? db.prepare("DELETE FROM web_push_subscription WHERE identity_id = ?").bind(auth.identityId)
+      : db
+          .prepare("DELETE FROM web_push_subscription WHERE identity_id = ? AND endpoint <> ?")
+          .bind(auth.identityId, pushEndpoint),
+    db
+      .prepare(
+        "INSERT INTO network_audit_event (actor_identity_id, action, object_type, object_id, result, created_at, meta_json) " +
+          "VALUES (?, 'signout_other_devices', 'network_session', ?, 'success', ?, ?)",
+      )
+      .bind(
+        auth.identityId,
+        auth.identityId,
+        now,
+        JSON.stringify({ ...(pushEndpoint === null ? {} : { keptPushEndpoint: true }) }),
+      ),
+  ]);
+  const revoked = Number(results[0]?.meta.changes ?? 0);
+  /* الكوكي الحالي لا يتغير — لا set-cookie في هذا الرد (خلافًا لـsignout-all). */
+  return new Response(JSON.stringify({ ok: true, revoked }), {
+    status: 200,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+}
+
+/**
  * أمر ما قبل الإطلاق 4.6 (SYS-22): DELETE /api/auth/sessions/:id — سحب جلسة
  * جهاز واحد. جلسات الهوية نفسها فقط (شرط identity_id داخل التحديث)؛
  * معرّف جلسة غير موجود أو لغيرك أو ملغاة سابقًا → 404 واحدة صادقة (لا
@@ -645,6 +707,7 @@ const SECURITY_LOG_ACTIONS: Record<string, "signin" | "signout" | "deleted"> = {
   signin_bootstrap_admin: "signin",
   signout: "signout",
   signout_all_devices: "signout",
+  signout_other_devices: "signout",
   session_revoked: "signout",
   account_deleted: "deleted",
 };
