@@ -901,7 +901,7 @@ Operations created by reconciliation answers keep their own kind (expense, withd
 | t.settings          | الإعدادات                                                                                              |
 | t.archived_section  | المنتجات المؤرشفة                                                                                      |
 | t.description       | وصف نصي                                                                                                |
-| t.search            | بحث بالاسم                                                                                             |
+| t.search            | بحث                                                                                                    |
 | t.filter_type       | النوع                                                                                                  |
 | t.filter_period     | الفترة                                                                                                 |
 | t.prepayments_group | الدفعات المقدمة لطلبات قادمة                                                                           |

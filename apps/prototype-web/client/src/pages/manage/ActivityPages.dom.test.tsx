@@ -851,3 +851,20 @@ describe("#18 (المرحلة 2-ج) — لا أسماء تقنية بتفاصي�
     }
   });
 });
+
+describe("أمر «البحث داخل الصفحات» ش1 — نص حقل «الحركات»", () => {
+  it("نص الحقل «بحث» بدل «بحث بالاسم»، ونص البحث يُرسل كما كُتب (التطبيع في الخادم)", async () => {
+    currentPath = "/manage/activity";
+    logApi.mockResolvedValue({ rows: [] });
+    const view = render(<ActivityPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-activity-search")).toBeTruthy());
+    const input = screen.getByTestId("manage-activity-search") as HTMLInputElement;
+    expect(input.placeholder).toBe("بحث");
+    expect(MANAGE_STRINGS_AR["t.search"]).toBe("بحث");
+    fireEvent.change(input, { target: { value: "١٢" } });
+    await new Promise(resolve => setTimeout(resolve, 450));
+    view.rerender(<ActivityPage />);
+    await waitFor(() => expect(logApi.mock.calls.some(call => call[0]?.search === "١٢")).toBe(true));
+    view.unmount();
+  });
+});

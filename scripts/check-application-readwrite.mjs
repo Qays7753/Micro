@@ -436,6 +436,13 @@ export const READ_LIKE_CORPUS_BASELINE = [
   "profile/strings/index.ts",
   "profile/strings/keys.ts",
   "resultCodes.ts",
+  /* أمر «البحث داخل الصفحات» ش1 (30/12/2026 — DOC-071/WS-269): ملف جذر
+   * التطبيق المشترك لتطبيع النص العربي وقاعدة المطابقة الواحدة (نُقل إليه
+   * تعريف العميل من market/marketText.ts لأن حارس R6/R9 يمنع صفحات مانج من
+   * استيراد ملف بيت السوق) — دوال نقيّة بلا I/O ولا حالة ولا أي كتابة
+   * تخزين، ولا يُحفظ نص البحث على الجهاز. صنّف في نفس الـPR وفق قاعدة
+   * D-04/R10A-F-019. */
+  "searchText.ts",
   "security/index.ts",
   "time/clock.ts",
   "time/index.ts",

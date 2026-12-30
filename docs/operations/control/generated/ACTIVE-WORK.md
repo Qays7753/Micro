@@ -20,4 +20,4 @@
 | WS-261 | MERGED_UNVERIFIED | `feat/money-review` | 492 | DOC-063 | التحقق على main بعد أن يخضرّ فحص checks على SHA الدمج beaeb0b1 — عندها فقط الانتقال إلى VERIFIED. |
 | WS-263 | IN_REVIEW | `feat/notifications-center` | — | DOC-065 | اكتملت البنود ش1..ش5 مع بند المتابعة DOC-065 والإغلاق الكامل (التوثيق والتقرير ودمج origin/main 91af3873 وتسوية WS-260 إلى VERIFIED والفحوص وإرساء أسطح الحزمة الثلاثي) — بانتظار مراجعة الـPR ودمجه ثم التحقق على main. |
 | WS-266 | IN_REVIEW | `feat/save-undo` | 495 | DOC-068 | مراجعة الـPR #495 ودمجه ثم التحقق على main. |
-| WS-269 | CLAIMED | `feat/page-search` | — | DOC-071 | تنفيذ ش1 ← ش2 ← ش3 ← ش4 بالترتيب ثم الإغلاق، ولكل بند اختباره وtypecheck وcommit/push. |
+| WS-269 | IN_PROGRESS | `feat/page-search` | — | DOC-071 | تنفيذ ش2 ← ش3 ← ش4 ثم الإغلاق، ولكل بند اختباره وtypecheck وcommit/push. |

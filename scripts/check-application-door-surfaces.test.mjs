@@ -109,7 +109,8 @@ describe("application door surfaces (R5/S2 — PC-3 exact value+type pin)", () =
      * بسطحه الحي (٥ قيم) في الأساس بنفس-الـPR؛ وبعد التصنيف في فحوص ما
      * قبل الـPR أعيدت تسمية قيمته الكاتبة (saveReturnFlowAnswers) فتحدث
      * الأساس بملاحظة مؤرخة؛ بلا أي تغيير في الحارس نفسه. 21 ← 22. */
-    expect(result.stats.rootFiles).toBe(1);
+    /* أمر «البحث داخل الصفحات» (30/12/2026، DOC-071/WS-269): +1 — ملف جذر التطبيق المشترك searchText.ts (تعريف تطبيع النص العربي المنقول من market/marketText.ts وقاعدة المطابقة الواحدة) سُجل في الأساس بنفس-الـPR؛ بلا أي تغيير في الحارس نفسه. 1 ← 2. */
+    expect(result.stats.rootFiles).toBe(2);
     expect(result.violations).toEqual([]);
   });
 

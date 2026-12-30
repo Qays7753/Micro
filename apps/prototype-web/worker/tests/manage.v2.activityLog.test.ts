@@ -70,7 +70,15 @@ async function newProject(boxes: SetupBoxSlot[] = [{ kind: "cash", opening: { op
 async function saleCreate(
   sql: postgres.Sql,
   ctx: Ctx,
-  input: { day: string; priceFils: number; planned: string; name?: string; deliver?: boolean },
+  input: {
+    day: string;
+    priceFils: number;
+    planned: string;
+    name?: string;
+    deliver?: boolean;
+    /** أمر «البحث داخل الصفحات» ش1: وصف البند (الافتراضي «بند» كما كان). */
+    description?: string;
+  },
 ): Promise<string> {
   const outcome = await runPlan(sql, () =>
     planSaleCreate({
@@ -78,7 +86,9 @@ async function saleCreate(
       createdByAccountId: ctx.owner,
       requestId: `m56-${crypto.randomUUID()}`,
       today: input.day,
-      lines: [{ description: "بند", quantityMilli: 1000, unitPriceFils: input.priceFils }],
+      lines: [
+        { description: input.description ?? "بند", quantityMilli: 1000, unitPriceFils: input.priceFils },
+      ],
       plannedDeliveryOn: input.planned,
       finalPriceFils: input.priceFils,
       customerName: input.name,
@@ -641,6 +651,188 @@ describe("#32/#14/#53 (المرحلة 2-ج) — سجل الحركات: الأس�
        * (2026-11-20). */
       expect(firstPos).toBeLessThan(oldPos);
       expect(oldPos).toBeLessThan(setupPos);
+    });
+  });
+});
+
+/* ── أمر «البحث داخل الصفحات» (30/12/2026 — DOC-071) ش1 ─────────────────── */
+
+describe("أمر «البحث داخل الصفحات» ش1 — قاعدة المطابقة الواحدة وبحث «الحركات»", () => {
+  /** مشروع بمخزون حركات متنوع: مصروف بملاحظة، وبيع اليوم نفسه باسم وبند
+   *  وملاحظة على تحصيله، وطلب بانتظار التسليم باسم آخر. */
+  async function searchFixture() {
+    const ctx = await newProject();
+    await withSql(async sql => {
+      await runPlan(sql, () =>
+        planExpense({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m56-${crypto.randomUUID()}`,
+          today: "2026-11-22",
+          amountFils: 7_000,
+          category: "gas",
+          payment: { type: "full" },
+          source: "cash",
+          note: "قربة غاز البيت",
+        }),
+      );
+      const saleId = await saleCreate(sql, ctx, {
+        day: "2026-11-24",
+        priceFils: 40_000,
+        planned: "2026-11-24",
+        name: "أحمد فاطمة",
+        description: "طاولة خشب",
+      });
+      await runPlan(sql, () =>
+        planDeliver({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m56-${crypto.randomUUID()}`,
+          today: "2026-11-24",
+          saleId,
+        }),
+      );
+      await runPlan(sql, () =>
+        planCollect({
+          projectId: ctx.projectId,
+          createdByAccountId: ctx.owner,
+          requestId: `m56-${crypto.randomUUID()}`,
+          today: "2026-11-24",
+          amountFils: 40_000,
+          box: "cash",
+          counterpartyName: "أحمد فاطمة",
+          note: "دفعة كاملة",
+        }),
+      );
+      await saleCreate(sql, ctx, {
+        day: "2026-11-25",
+        priceFils: 15_000,
+        planned: "2026-12-05",
+        name: "سامي",
+        description: "كرسي",
+      });
+    });
+    return ctx;
+  }
+
+  function kindsOf(rows: Awaited<ReturnType<typeof readActivityLog>>["rows"]): string[] {
+    return rows.map(row => (row.compound ? row.labelKey : row.kind));
+  }
+
+  it("«احمد» يجد «أحمد» و«فاطمه» يجد «فاطمة» — التطبيع للطرفين", async () => {
+    const ctx = await searchFixture();
+    await withSql(async sql => {
+      const byAhmad = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "احمد" });
+      expect(byAhmad.rows.length).toBeGreaterThan(0);
+      expect(byAhmad.rows.every(row => row.name === "أحمد فاطمة")).toBe(true);
+      const byFatima = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "فاطمه" });
+      expect(byFatima.rows.length).toBeGreaterThan(0);
+      expect(byFatima.rows.every(row => row.name === "أحمد فاطمة")).toBe(true);
+    });
+  });
+
+  it("نص من كلمتين بترتيب معكوس يجد الصف؛ وكلمة لا توجد في الصف تستبعده", async () => {
+    const ctx = await searchFixture();
+    await withSql(async sql => {
+      /* «فاطمة أحمد» بالترتيب المعكوس للاسم «أحمد فاطمة». */
+      const reversed = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "فاطمه احمد" });
+      expect(reversed.rows.length).toBeGreaterThan(0);
+      expect(reversed.rows.every(row => row.name === "أحمد فاطمة")).toBe(true);
+      /* الاسم + كلمة من بند الطلب: كل كلمة يجب أن توجد (في أي حقل). */
+      const nameAndItem = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "احمد كرسي" });
+      expect(nameAndItem.rows).toHaveLength(0);
+      const nameAndItemOk = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "احمد طاوله" });
+      expect(nameAndItemOk.rows.length).toBeGreaterThan(0);
+      /* كلمة وحيدة لا توجد في أي صف: لا صفوف. */
+      const none = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "محمد" });
+      expect(none.rows).toHaveLength(0);
+    });
+  });
+
+  it("نص فارغ أو مسافات يعيد كل الصفوف", async () => {
+    const ctx = await searchFixture();
+    await withSql(async sql => {
+      const all = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY);
+      const blank = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "   " });
+      expect(kindsOf(blank.rows)).toEqual(kindsOf(all.rows));
+      expect(all.rows.length).toBeGreaterThan(2);
+    });
+  });
+
+  it("كلمة من الملاحظة تجد الحركة: ملاحظة المصروف، وملاحظة تحصيل داخل الصف المجمّع", async () => {
+    const ctx = await searchFixture();
+    await withSql(async sql => {
+      /* ملاحظة مصروف مفرد. */
+      const byExpenseNote = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "قربه" });
+      expect(kindsOf(byExpenseNote.rows)).toEqual(["OP-EXPENSE"]);
+      /* الصف المجمّع يطابق إن طابق أي جزء منه: ملاحظة التحصيل. */
+      const byCollectNote = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "كامله" });
+      expect(kindsOf(byCollectNote.rows)).toEqual(["op.sale"]);
+      expect(byCollectNote.rows[0]?.compound).toBe(true);
+    });
+  });
+
+  it("اسم بند الطلب ورقم الطلب يجدان الصف؛ «١٢» يجد طلباً رقمه يحوي 12 فقط", async () => {
+    const ctx = await searchFixture();
+    await withSql(async sql => {
+      const byItem = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "خشب" });
+      expect(kindsOf(byItem.rows)).toEqual(["op.sale"]);
+      /* أرقام الطلب تبدأ من 1001 في مشروع جديد: الطلب الثاني 1002 (سامي)،
+       * والطلب الثاني عشر 1012 — «١٢» يجد الأخير وحده (1001..1011 لا تحويه). */
+      for (let index = 0; index < 9; index += 1) {
+        await saleCreate(sql, ctx, { day: "2026-11-26", priceFils: 1_000, planned: "2026-11-26" });
+      }
+      const twelfth = await saleCreate(sql, ctx, {
+        day: "2026-11-26",
+        priceFils: 1_000,
+        planned: "2026-11-26",
+        name: "صاحب الرقم",
+      });
+      const twelfthNo = (
+        await sql`SELECT order_no FROM sale WHERE id = ${twelfth} AND project_id = ${ctx.projectId}`
+      )[0]!.order_no;
+      expect(Number(twelfthNo)).toBe(1012);
+      const byDigits = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "١٢" });
+      expect(byDigits.rows).toHaveLength(1);
+      expect(byDigits.rows[0]?.saleId).toBe(twelfth);
+      expect(byDigits.rows[0]?.name).toBe("صاحب الرقم");
+      /* الرقم بالأرقام اللاتينية كذلك. */
+      const byLatinDigits = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "1012" });
+      expect(byLatinDigits.rows.map(row => row.saleId)).toEqual([twelfth]);
+      /* رقم الطلب الثاني ١٠٠٢ (طلب «سامي»). */
+      const second = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "١٠٠٢" });
+      expect(second.rows.every(row => row.name === "سامي")).toBe(true);
+      expect(second.rows.length).toBe(1);
+    });
+  });
+
+  it("الفلاتر والفترة مع البحث تعمل معاً كما اليوم", async () => {
+    const ctx = await searchFixture();
+    await withSql(async sql => {
+      /* البحث + فلتر النوع: المجمّع يجتاز المجموعتين كما كان. */
+      const sale = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, {
+        search: "احمد",
+        type: "op.sale",
+      });
+      expect(kindsOf(sale.rows)).toEqual(["op.sale"]);
+      const collect = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, {
+        search: "احمد",
+        type: "op.collect",
+      });
+      expect(kindsOf(collect.rows)).toEqual(["op.sale"]);
+      const deposit = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, {
+        search: "احمد",
+        type: "op.deposit",
+      });
+      expect(deposit.rows).toHaveLength(0);
+      /* البحث + الفترة: الأسبوع من 22/11 يبدأ 22/11 (الأحد) فيدخل 24/11. */
+      const week = await readActivityLog(sql, ctx.projectId, AMMAN_TODAY, { search: "احمد", period: "week" });
+      expect(week.rows.length).toBeGreaterThan(0);
+      const notInPeriod = await readActivityLog(sql, ctx.projectId, "2026-12-20", {
+        search: "احمد",
+        period: "week",
+      });
+      expect(notInPeriod.rows).toHaveLength(0);
     });
   });
 });
