@@ -6,7 +6,7 @@
  * NAV-001 (2026-09-16): ورقة «سجّل» العامة انتقلت إلى «مشروعي الآن» — أزرار
  * التسجيل السريع وورقة البيع/المصروف يملكها سطح الرئيسية، فلا زر مركزي ولا
  * نموذج تنقل مزدوج في القشرة. */
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation } from "wouter";
 import {
   driverNavigation,
@@ -26,6 +26,18 @@ import { BottomNav } from "@/components/layout/BottomNav";
 import { marketTabTarget } from "@/application/market";
 import { PwaInstallControl } from "@/pwa/PwaInstallControl";
 import { PwaRuntimeNotice } from "@/pwa/PwaRuntimeNotice";
+import { Button } from "@/components/primitives";
+import { isNetworkFailure, undoReviewAnswer, undoSaleSave } from "@/application/manage/api";
+import { manageErrorText } from "@/application/manage/presentation";
+import { t } from "@/application/manage/strings";
+import {
+  beginSaveNoticeUndo,
+  clearSaveNotice,
+  readSaveNotice,
+  resolveSaveNoticeUndo,
+  subscribeSaveNotice,
+  type SaveNoticeState,
+} from "@/application/manage";
 
 /* §4 بند ٥: مسارات عنوانها h1 هو نفسه تسمية التنقل — الترويسة تعرض الاسم وحده.
  * الموجة 1 (سوق Micro): شاشات التصفح M-01 إلى M-04 وM-16 تحمل مربعها h1
@@ -73,8 +85,111 @@ function receiveRouteFocus(element: HTMLElement | null): void {
   element?.focus({ preventScroll: true });
 }
 
+/* تصحيح المالك (أمر «تم الحفظ» مع «تراجع»): مسارات النماذج التي لا تظهر
+ * فيها رسالة الحفظ (/manage/op/* و/manage/balances/add-prior) — قد تغطي زر
+ * الحفظ، وإعادة تركيب main بعد «تراجع» تمسح ما كُتب فيها. */
+const SAVE_NOTICE_HIDDEN_ON_FORM = /^\/manage\/op(?:\/|$)|^\/manage\/balances\/add-prior(?:\/|$|\?|$)/;
+
+/* أمر «تم الحفظ» مع «تراجع» 30/12/2026 (ت2): رسالة واحدة لكل النماذج —
+ * مكوّن واحد في القشرة يقرأ مخزن الذاكرة (client/src/application/manage/
+ * saveNotice.ts) ويعرضها في الصفحة التي يرجع إليها المستخدم. لا تغطي
+ * الشريط السفلي (تعلو فوق ارتفاعه حيث يظهر) ولا زر الحفظ (النموذج قد
+ * أُغلق بالانتقال)، وrole="status" تعلنها لقارئ الشاشة، وزر «تراجع» زر
+ * حقيقي يعمل بلوحة المفاتيح. ضغطة واحدة بمعرّف ثابت: يتعطل أثناء التنفيذ
+ * ولا تختفي الرسالة قبل الجواب؛ النجاح يعرض «تم التراجع» ويعيد الصفحة
+ * الظاهرة قراءة أرقامها (إعادة تركيب main لا إعادة تحميل)، والفشل يعرض
+ * رسالة السيرفر أو الانقطاع ويبقي المحاولة بالمعرّف نفسه. */
+function SaveNoticeBar({
+  hasNav,
+  hiddenOnForm,
+  onUndone,
+}: {
+  hasNav: boolean;
+  hiddenOnForm: boolean;
+  onUndone: () => void;
+}) {
+  const notice = useSyncExternalStore(subscribeSaveNotice, readSaveNotice, readSaveNotice);
+  /* تصحيح المالك (أمر «تم الحفظ»): لا تظهر على مسارات النماذج — قد تغطي زر
+   * الحفظ، وإعادة تركيب main بعد «تراجع» تمسح ما كُتب. المؤقت يستمر في
+   * المخزن، فإن رجع المستخدم قبل انتهاء المهلة تظهر في الصفحة التي رجع
+   * إليها. */
+  if (notice === null || hiddenOnForm) return null;
+  const current: SaveNoticeState = notice;
+
+  const text =
+    current.phase === "undone"
+      ? t("a.undone")
+      : current.phase === "failed"
+        ? (current.error ?? "")
+        : current.text === "delivered"
+          ? t("a.deliver")
+          : current.text === "payment"
+            ? t("r.payment_recorded")
+            : t("a.saved");
+
+  async function onUndo(): Promise<void> {
+    await runSaveNoticeUndo(current, onUndone);
+  }
+
+  return (
+    <section
+      className="micro-save-notice"
+      data-testid="save-notice"
+      role="status"
+      data-has-nav={hasNav ? "true" : "false"}
+    >
+      <span className="micro-save-notice__text">{text}</span>
+      {current.undo !== null && current.phase !== "undone" ? (
+        <Button
+          action="quiet"
+          data-testid="save-notice-undo"
+          disabled={current.phase === "undoing"}
+          onClick={() => void onUndo()}
+        >
+          {t("a.undo")}
+        </Button>
+      ) : null}
+    </section>
+  );
+}
+
+/** تنفيذ «تراجع» مرة واحدة بالمعرّف الثابت: العمليات المفردة (ت1) عبر
+ *  review-answer-undo، والبيع الكامل (ت3) عبر sale-save-undo. النجاح يعيد
+ *  الصفحة الظاهرة قراءة أرقامها؛ والفشل يبقي الرسالة والمحاولة ممكنة. */
+async function runSaveNoticeUndo(notice: SaveNoticeState, onUndone: () => void): Promise<void> {
+  const { requestId } = notice;
+  if (!beginSaveNoticeUndo(requestId)) return;
+  try {
+    if (notice.undo?.type === "operations") {
+      await undoReviewAnswer({ requestId, operationIds: notice.undo.operationIds });
+    } else if (notice.undo !== null) {
+      await undoSaleSave({
+        requestId,
+        saleId: notice.undo.saleId,
+        requestIds: notice.undo.requestIds,
+      });
+    }
+    resolveSaveNoticeUndo(requestId, { ok: true });
+    onUndone();
+  } catch (error) {
+    resolveSaveNoticeUndo(requestId, {
+      ok: false,
+      error: isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error),
+    });
+  }
+}
+
 function ShellContent({ location, children }: { location: string; children: ReactNode }) {
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  /* ت2 (أمر «تم الحفظ» مع «تراجع»): عدّد إعادة التركيب — بعد «تراجع» ناجح
+   * يعاد تركيب main فتقرأ الصفحة الظاهرة أرقامها من جديد بلا إعادة تحميل
+   * (لا صفحة تُلمس ولا قراءة تُستحدث هنا: التركيب نفسه يقرأ عند ولادته).
+   * تصحيح المالك: في مسارات النماذج لا إعادة تركيب (تمسح ما كُتب)، ولا
+   * تظهر الرسالة أصلاً هناك؛ والمرجع يُقرأ حين يكتمل «تراجع» لا حين يبدأ. */
+  const [remountToken, setRemountToken] = useState(0);
+  const noticeHiddenOnForm = SAVE_NOTICE_HIDDEN_ON_FORM.test(pathnameOnly(location));
+  const noticeHiddenOnFormRef = useRef(noticeHiddenOnForm);
+  noticeHiddenOnFormRef.current = noticeHiddenOnForm;
   const requestNavigation = useUnsavedChangesNavigation();
   /* EX-D19/EX-D21 (Phase B): جلسة قشرية واحدة تخدم القشرة — بند بوابة
    * السائق لحاملي الدور، ومدخل Ask Micro داخل ترويسة السائق المستقلة. */
@@ -207,6 +322,12 @@ function ShellContent({ location, children }: { location: string; children: Reac
   useEffect(() => {
     document.title = shellDocumentTitleFor(pathname);
   }, [pathname]);
+  /* ت2 (أمر «تم الحفظ» مع «تراجع»): الرسالة تُمسح عند الخروج من الحساب —
+   * حالة الذاكرة وحدها ولا تُحفظ في الهاتف ولا تظهر بعد إعادة التحميل. */
+  const signedOut = session.authenticated === false;
+  useEffect(() => {
+    if (signedOut) clearSaveNotice();
+  }, [signedOut]);
   /* الجزء 4ب (08/12/2026 — ملحق م.2 وإزالة القديم): فرع بوابة السائق v1
    * المستقلة (/driver بترويستها micro-driver-shell-header) سقط كاملاً مع
    * مساره المحذوف — /driver صار إحالة لحظية إلى /v2/driver/requests.
@@ -251,7 +372,7 @@ function ShellContent({ location, children }: { location: string; children: Reac
       <main
         className="micro-main"
         data-route-kind={routeKind}
-        key={location}
+        key={`${location}|${remountToken}`}
         ref={receiveRouteFocus}
         tabIndex={-1}
       >
@@ -259,6 +380,16 @@ function ShellContent({ location, children }: { location: string; children: Reac
         <PwaRuntimeNotice />
         {children}
       </main>
+      {/* ت2 (أمر «تم الحفظ» مع «تراجع»): رسالة الحفظ وزر «تراجع» — خارج main
+          فلا يعاد تركيبها مع الصفحة، وتعلو فوق الشريط السفلي حيث يظهر. */}
+      <SaveNoticeBar
+        hasNav={showGlobalChrome}
+        hiddenOnForm={noticeHiddenOnForm}
+        onUndone={() => {
+          if (noticeHiddenOnFormRef.current) return;
+          setRemountToken(token => token + 1);
+        }}
+      />
       {showGlobalChrome ? (
         /* سوق-48 (أمر باقي السوق): سطر السوق وحده — المنطق في
          * application/market/marketTabReturn.ts. */

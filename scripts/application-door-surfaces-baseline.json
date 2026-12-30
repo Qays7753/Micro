@@ -353,6 +353,7 @@
         "transferBetweenBoxes",
         "undoDelivery",
         "undoReviewAnswer",
+        "undoSaleSave",
         "updatePaymentSchedule",
         "updateSaleFields",
         "writeOffLine"
@@ -821,6 +822,24 @@
         "TransferPreview",
         "TransferSummary"
       ]
+    },
+    "manage": {
+      "value": [
+        "SAVE_NOTICE_MS",
+        "announceSave",
+        "beginSaveNoticeUndo",
+        "clearSaveNotice",
+        "readSaveNotice",
+        "resolveSaveNoticeUndo",
+        "subscribeSaveNotice"
+      ],
+      "type": [
+        "SaveNoticePhase",
+        "SaveNoticeState",
+        "SaveNoticeText",
+        "SaveNoticeUndo"
+      ],
+      "wildcards": []
     }
   },
   "rootFiles": [

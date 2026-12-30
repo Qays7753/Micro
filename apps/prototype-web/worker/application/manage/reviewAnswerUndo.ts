@@ -1,7 +1,11 @@
 /**
  * أمر «راجع فلوسك» 29/12/2026 — ر3 («تراجع» عن جواب): الفعل الواحد في
- * السيرفر الذي يستقبل العمليات التي أنشأها جواب واحد، ويعكسها كلها في
+ * السيرفر الذي يستقبل العمليات التي أنشأها طلب واحد، ويعكسها كلها في
  * معاملة واحدة، بالمخططات القائمة (undoDelivery وcancelOperation).
+ *
+ * أمر «تم الحفظ» مع «تراجع» 30/12/2026 — ت1: لم يبق الفعل لجواب المراجعة
+ * وحده؛ فاتسع UNDOABLE_KINDS إلى العمليات المفردة الأربع (إيداع المالك
+ * وسحبه والتحويل والدفعة المقدمة) بكل الشروط القائمة كما هي.
  *
  * لماذا: «تراجع» يجب أن يعيد كل شيء كما كان، دفعة واحدة — اليوم
  * undo-delivery يعيد الطلب لكنه يُبقي المقبوض دفعة مقدمة (يحوّلها Q4)،
@@ -26,6 +30,8 @@
  * الفعل المركّب يُفحص حارس الاسم المشترك في نهاية المعاملة كلها بلقطة
  * بدايتها (بعد undoDelivery صار الطلب مجدولاً فلا دين على مسلَّم بلا
  * اسم) — نفس دلالة الحارس في المسار المفرد، بلا أي تغيير على س5.
+ *
+ * ت3 («تراجع» عن بيع كامل) في saleSaveUndo.ts — يشاركه undoShared.ts.
  */
 import type postgres from "postgres";
 import { epochMsOf } from "../../../../../src/domain/shared/index.js";
@@ -43,10 +49,20 @@ import {
   requestHashOfBasis,
   storeReservedResponse,
 } from "./operationHandler.ts";
+import { activeRefsOfOperations, laterToucherExists, operationIdsOfStoredResponse } from "./undoShared.ts";
 
-/** أنواع جواب المراجعة المقبولة حصراً (نص الأمر) — إلغاء الطلب نهائي
- *  (OP-CANCEL-SALE) لا «تراجع» عنه، وأي نوع آخر ليس من جواب مراجعة. */
-const UNDOABLE_KINDS: readonly string[] = ["OP-DELIVER", "OP-COLLECT", "OP-PAY", "OP-EXPENSE"];
+/** الأنواع المقبولة حصراً للعكس: عمليات جواب المراجعة الأربع + العمليات
+ *  المفردة الأربع من ت1. إلغاء الطلب نهائي (OP-CANCEL-SALE) لا تراجع عنه. */
+const UNDOABLE_KINDS: readonly string[] = [
+  "OP-DELIVER",
+  "OP-COLLECT",
+  "OP-PAY",
+  "OP-EXPENSE",
+  "OP-OWNER-DEPOSIT",
+  "OP-OWNER-WITHDRAWAL",
+  "OP-TRANSFER",
+  "OP-PREPAYMENT",
+];
 
 /** مدى البحث عن حجز جواب الطلب (المفتاح) — أوسع قليلاً من مهلة الستين
  *  ثانية ليلتقط الأجوبة عند حدودها قبل رفض المهلة نفسها. */
@@ -100,83 +116,6 @@ function validatedOperationIds(input: ReviewAnswerUndoInput): string[] {
     seen.add(id);
   }
   return [...seen];
-}
-
-/** معرّفات العمليات التي خزّنها جواب طلب واحد — من جسم الرد المخزون في
- *  حجز idempotency نفسه (عملية مفردة، أو رفيق تسليم، أو فعل مركّب). */
-function operationIdsOfStoredResponse(body: unknown): string[] {
-  if (typeof body !== "string" || body.length === 0) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return [];
-  }
-  if (parsed === null || typeof parsed !== "object") return [];
-  const record = parsed as {
-    operationId?: unknown;
-    operations?: unknown;
-    data?: { companion?: { operationId?: unknown } };
-  };
-  const ids: string[] = [];
-  if (typeof record.operationId === "string") ids.push(record.operationId);
-  const companion = record.data?.companion?.operationId;
-  if (typeof companion === "string") ids.push(companion);
-  if (Array.isArray(record.operations)) {
-    for (const op of record.operations) {
-      const id = (op as { operationId?: unknown }).operationId;
-      if (typeof id === "string") ids.push(id);
-    }
-  }
-  return ids;
-}
-
-/** فحص التماس (شرط الأمر الرابع): لا عملية فعّالة أخرى أحدث من الجواب
- *  لمست بيعه أو دينه أو دفعته — البيع والسطر وترحيلات AR/AP/REV/PRE. */
-async function laterToucherExists(
-  tx: postgres.TransactionSql<Record<string, unknown>>,
-  input: {
-    projectId: string;
-    operationIds: string[];
-    maxCreatedAtMs: number;
-    saleIds: string[];
-    lineIds: string[];
-    refs: string[];
-  },
-): Promise<boolean> {
-  const { projectId, operationIds, maxCreatedAtMs, saleIds, lineIds, refs } = input;
-  const after = new Date(maxCreatedAtMs);
-  if (saleIds.length > 0) {
-    const bySale = await tx`
-      SELECT o.id FROM operation o
-      WHERE o.project_id = ${projectId} AND o.status = 'active'
-        AND o.id NOT IN ${tx(operationIds)} AND o.created_at > ${after}
-        AND o.sale_id IN ${tx(saleIds)}
-      LIMIT 1`;
-    if (bySale.length > 0) return true;
-  }
-  if (lineIds.length > 0) {
-    const byLine = await tx`
-      SELECT o.id FROM operation o
-      WHERE o.project_id = ${projectId} AND o.status = 'active'
-        AND o.id NOT IN ${tx(operationIds)} AND o.created_at > ${after}
-        AND o.balance_line_id IN ${tx(lineIds)}
-      LIMIT 1`;
-    if (byLine.length > 0) return true;
-  }
-  if (refs.length > 0) {
-    const byRef = await tx`
-      SELECT o.id FROM operation o
-      JOIN ledger_entry e ON e.operation_id = o.id
-      JOIN ledger_posting p ON p.entry_id = e.id
-      WHERE o.project_id = ${projectId} AND o.status = 'active'
-        AND o.id NOT IN ${tx(operationIds)} AND o.created_at > ${after}
-        AND p.ref_id IN ${tx(refs)}
-        AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)
-      LIMIT 1`;
-    if (byRef.length > 0) return true;
-  }
-  return false;
 }
 
 /** الفعل الواحد: معاملة واحدة (قفل المشروع ← حجز المفتاح ← الفحوص ←
@@ -277,22 +216,13 @@ export async function reviewAnswerUndo(
     const lineIds = [
       ...new Set(setOperations.map(op => op.balanceLineId).filter(id => id !== null)),
     ] as string[];
-    const refsRows = (await tx`
-      SELECT DISTINCT p.ref_id AS ref
-      FROM ledger_posting p
-      JOIN ledger_entry e ON e.id = p.entry_id
-      WHERE e.project_id = ${ctx.projectId} AND e.operation_id IN ${tx(operationIds)}
-        AND p.account IN ('AR', 'AP', 'REV', 'PRE') AND p.ref_id IS NOT NULL
-        AND NOT EXISTS (SELECT 1 FROM ledger_entry r WHERE r.reverses_entry_id = e.id)`) as Array<{
-      ref: string;
-    }>;
     const touched = await laterToucherExists(tx, {
       projectId: ctx.projectId,
       operationIds,
       maxCreatedAtMs,
       saleIds,
       lineIds,
-      refs: [...new Set(refsRows.map(row => String(row.ref)))],
+      refs: await activeRefsOfOperations(tx, ctx.projectId, operationIds),
     });
     if (touched) reject("E-UNDO-ANSWER-BLOCKED");
 
@@ -332,11 +262,12 @@ export async function reviewAnswerUndo(
     }
 
     /* الإلغاءات: تحصيل رفيق تسليم (الحارس مؤجل إلى نهاية الفعل)، ثم
-     * بقية العمليات كلٌّ بحارسه كاملاً (إعفاء س5 للتحصيل كما هو). */
+     * بقية العمليات كلٌّ بحارسه (إعفاء س5 للتحصيل كما هو). ت1: كل نوع
+     * غير التسليم يُلغى بالمخطط القائم نفسه (CANCELLABLE_KINDS هناك). */
     const earlyCancels: LoadedOperation[] = [];
     const lateCancels: LoadedOperation[] = [];
     for (const op of byId.values()) {
-      if (op.kind !== "OP-COLLECT" && op.kind !== "OP-PAY" && op.kind !== "OP-EXPENSE") continue;
+      if (op.kind === "OP-DELIVER") continue;
       if (op.kind === "OP-COLLECT" && op.saleId !== null && deliverSaleIds.has(op.saleId)) {
         earlyCancels.push(op);
       } else {

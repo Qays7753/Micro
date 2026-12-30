@@ -22,6 +22,7 @@ import {
   type BlockingOperation,
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import { manageErrorText } from "@/application/manage/presentation";
 import { cancelOperation, isNetworkFailure, manageErrorCode } from "@/application/manage/api";
 
@@ -72,6 +73,8 @@ export default function OpCancelOperationPage() {
         operationId,
         ...(customerName.trim().length > 0 ? { customerName: customerName.trim() } : {}),
       });
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): إلغاء العملية «تم الحفظ» وحدها. */
+      announceSave({ text: "saved", target: backTo() });
       navigate(backTo());
     } catch (error) {
       if (isNetworkFailure(error)) {

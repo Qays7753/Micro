@@ -22,6 +22,7 @@ import {
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { announceSave } from "@/application/manage";
 import { visibleMoneyText } from "@/lib/moneyVisibility";
 import { todayInAmman } from "@/application/time";
 import {
@@ -181,13 +182,21 @@ export default function OpPrepaymentPage() {
             ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
           },
         });
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): التعديل «تم الحفظ» وحدها بلا تراجع. */
+        announceSave({ text: "saved", target: backTo });
       } else {
-        await recordPrepayment({
+        const outcome = await recordPrepayment({
           requestId: requestId.current,
           saleId,
           amountFils: amount,
           box,
           ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
+        });
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم الحفظ» مع «تراجع» (ت1). */
+        announceSave({
+          text: "saved",
+          undo: { type: "operations", operationIds: [outcome.result.operationId] },
+          target: backTo,
         });
       }
       navigate(backTo);

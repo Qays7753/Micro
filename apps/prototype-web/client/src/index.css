@@ -799,6 +799,36 @@ textarea:disabled,
 .micro-app[data-keyboard-open="true"] .micro-bottom-nav {
   display: none;
 }
+/* أمر «تم الحفظ» مع «تراجع» 30/12/2026 (ت2): رسالة نجاح الحفظ — ثابتة
+ * تعلو فوق الشريط السفلي حيث يظهر (فلا تغطيه) وفوق المسافة الآمنة حيث لا
+ * شريط؛ ولا تغطي زر الحفظ (النموذج يُغلق بالانتقال قبل ظهورها). */
+.micro-save-notice {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: min(100%, 640px);
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  box-shadow: var(--elevation-2);
+  backdrop-filter: blur(18px);
+}
+.micro-save-notice[data-has-nav="true"] {
+  bottom: calc(var(--vf-nav-height-min) + env(safe-area-inset-bottom) + var(--space-2));
+}
+.micro-save-notice__text {
+  color: var(--color-text-primary);
+  font-size: var(--vf-text-label-size);
+  font-weight: 500;
+}
 .micro-bottom-nav {
   position: fixed;
   z-index: 30;

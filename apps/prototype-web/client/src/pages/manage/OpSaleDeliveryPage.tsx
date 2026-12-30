@@ -21,6 +21,7 @@ import {
 } from "@/components/manage/CorrectionRefusedView";
 import { t } from "@/application/manage/strings";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
+import { announceSave } from "@/application/manage";
 import { todayInAmman } from "@/application/time";
 import {
   addSaleDeliveryCost,
@@ -187,6 +188,9 @@ export default function OpSaleDeliveryPage() {
           ...(dateText.length > 0 ? { effectiveOn: dateText } : {}),
         });
       }
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): تكلفة التوصيل «تم الحفظ» وحدها
+       * بلا تراجع (جدول الرسائل — نص الأمر). */
+      announceSave({ text: "saved", target: backTo });
       navigate(backTo);
     } catch (error) {
       setFormError(isNetworkFailure(error) ? t("E-OFFLINE") : manageErrorText(error));
