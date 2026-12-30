@@ -129,6 +129,14 @@ export default function OpCollectPage() {
    * من صفحة السطر ?line=). */
   const [pickedLineId, setPickedLineId] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
+  /* تصحيح المالك (أمر «تم الحفظ»): رسالة «تم الحفظ» المؤجَّلة لشاشة «زيادة
+   * محصَّلة» — تُعلَن عند زر الإغلاق فيها كالمسار العادي. */
+  const [overpayNotice, setOverpayNotice] = useState<{
+    text: "saved";
+    undo: { type: "operations"; operationIds: string[] };
+    target: string;
+    silent?: boolean;
+  } | null>(null);
   /* س4 (أمر المالك 29/12/2026 — customer-debt-name): اسم دين الزبون في
    * وضع التصحيح — يظهر عند رفض الخادم E-NAME-REQUIRED-FOR-DEBT (التصحيح
    * إلى أقل أعاد ديناً على بيع مسلَّم بلا اسم) والتأكيد الثاني يرسله. */
@@ -545,6 +553,12 @@ export default function OpCollectPage() {
         const data = outcome.result.data as ManageOperationMessages | undefined;
         if (data?.messages?.includes("S-OVERPAY-KEPT") === true) {
           setOverpayText(data.overpayKeptText ?? "");
+          setOverpayNotice({
+            text: "saved",
+            undo: { type: "operations", operationIds: [outcome.result.operationId] },
+            target: reconMode ? reconBackTo : backTo,
+            silent: reconMode,
+          });
           setStep("overpaid");
           setBusy(false);
           return;
@@ -622,7 +636,15 @@ export default function OpCollectPage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
+          <Button
+            action="commit"
+            block
+            onClick={() => {
+              /* تصحيح المالك: الرسالة تُعلَن من زر الإغلاق هنا كالمسار العادي. */
+              if (overpayNotice !== null) announceSave(overpayNotice);
+              navigate(reconMode ? reconBackTo : backTo);
+            }}
+          >
             {t("a.ok")}
           </Button>
         </div>

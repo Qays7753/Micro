@@ -184,6 +184,15 @@ export default function OpSalePage() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [overpayText, setOverpayText] = useState<string | null>(null);
+  /* تصحيح المالك (أمر «تم الحفظ»): رسالة الحفظ المؤجَّلة لشاشة «زيادة
+   * محصَّلة» — تُعلَن عند ضغط زر الإغلاق فيها بنفس النص و«تراجع» المسار
+   * العادي (لا رسالة تظهر قبلها). */
+  const [overpayNotice, setOverpayNotice] = useState<{
+    text: "saved" | "delivered";
+    undo: { type: "sale"; saleId: string; requestIds: string[] };
+    target: string;
+    silent?: boolean;
+  } | null>(null);
   const [formResetToken, setFormResetToken] = useState(0);
   /* مشتقات مبكرة (قبل الإرجاعات الشرطية — تخدم اشتقاق سؤال الفلوس
    * وأثر مفتاح التتبع أدناه). isFuture/effectivePriceFils/hasPrice نفسها
@@ -550,6 +559,12 @@ export default function OpSalePage() {
          * مسطَّح في نتيجته). */
         if (outcome.result.messages?.includes("S-OVERPAY-KEPT") === true) {
           setOverpayText(outcome.result.overpayKeptText ?? "");
+          setOverpayNotice({
+            text: "delivered",
+            undo: { type: "sale", saleId: outcome.result.saleId, requestIds: [requestIds.current.sale] },
+            target: reconMode ? reconBackTo : backTo,
+            silent: reconMode,
+          });
           setStep("overpaid");
           setBusy(false);
           return;
@@ -622,6 +637,12 @@ export default function OpSalePage() {
        * التسليم والتحصيل وتكلفة التوصيل كلها مسجَّلة قبل الرسالة. */
       if (overpayKeptText !== null) {
         setOverpayText(overpayKeptText);
+        setOverpayNotice({
+          text: "saved",
+          undo: { type: "sale", saleId, requestIds: saveRequestIds },
+          target: reconMode ? reconBackTo : backTo,
+          silent: reconMode,
+        });
         setStep("overpaid");
         setBusy(false);
         return;
@@ -708,7 +729,16 @@ export default function OpSalePage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
+          <Button
+            action="commit"
+            block
+            onClick={() => {
+              /* تصحيح المالك: الرسالة تُعلَن من زر الإغلاق هنا — بنفس النص
+               * و«تراجع» المسار العادي وباستثناء المطابقة والمراجعة نفسه. */
+              if (overpayNotice !== null) announceSave(overpayNotice);
+              navigate(reconMode ? reconBackTo : backTo);
+            }}
+          >
             {t("a.ok")}
           </Button>
         </div>

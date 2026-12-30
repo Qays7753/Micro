@@ -518,6 +518,86 @@ describe("ت2 — الصف الثاني: «تراجع» عن بيع أو طلب 
   });
 });
 
+describe("تصحيح المالك — شاشة «زيادة محصَّلة» تعلن الرسالة عند الإغلاق", () => {
+  it("OpSalePage: «حفظ وتم التسليم» بزيادة محصَّلة — لا رسالة قبل الإغلاق ثم «تم التسليم» مع «تراجع» البيع", async () => {
+    saveDeliveredApi.mockResolvedValue({
+      outcome: "applied",
+      result: {
+        saleId: "sale-1",
+        orderNo: 1001,
+        operations: [{ operationId: "op-create", kind: "OP-SALE-CREATE" }],
+        deliver: { status: "completed" },
+        messages: ["S-OVERPAY-KEPT"],
+        overpayKeptText: "بقي 5.000 د",
+      },
+    });
+    render(<OpSalePage />);
+    await pickFirstProduct();
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-final-price") as HTMLInputElement).value).toBe("25.000"),
+    );
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-sale-money-full") as HTMLInputElement).checked).toBe(true),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.deliver_now"]));
+    await waitFor(() => expect(screen.getByTestId("manage-sale-overpaid")).toBeTruthy());
+    /* قبل الإغلاق لا رسالة — الشاشة نفسها هي الإشارة. */
+    expect(readSaveNotice()).toBeNull();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
+    const notice = readSaveNotice();
+    expect(notice!.text).toBe("delivered");
+    expect(notice!.undo).toEqual({
+      type: "sale",
+      saleId: "sale-1",
+      requestIds: [saveDeliveredApi.mock.calls[0]![0].requestId],
+    });
+  });
+
+  it("OpDeliverPage: تسليم بزيادة محصَّلة — «تم التسليم» مع «تراجع» عند الإغلاق", async () => {
+    paramsValue = { saleId: "sale-x" };
+    deliverApi.mockResolvedValue(
+      applied("OP-DELIVER", {
+        companion: {
+          operationId: "op-companion",
+          messages: ["S-OVERPAY-KEPT"],
+          overpayKeptText: "بقي 3.000 د",
+        },
+      }),
+    );
+    render(<OpDeliverPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-money-full")).toBeTruthy());
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.confirm"]));
+    await waitFor(() => expect(screen.getByTestId("manage-deliver-overpaid")).toBeTruthy());
+    expect(readSaveNotice()).toBeNull();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
+    const notice = readSaveNotice();
+    expect(notice!.text).toBe("delivered");
+    expect(notice!.undo).toEqual({ type: "operations", operationIds: ["op-OP-DELIVER", "op-companion"] });
+  });
+
+  it("OpCollectPage: تحصيل بزيادة محصَّلة — «تم الحفظ» مع «تراجع» عند الإغلاق", async () => {
+    collectApi.mockResolvedValue(
+      applied("OP-COLLECT", {
+        messages: ["S-OVERPAY-KEPT"],
+        overpayKeptText: "بقي 2.000 د",
+      }),
+    );
+    render(<OpCollectPage />);
+    await waitFor(() => expect(screen.getByTestId("manage-collect-name")).toBeTruthy());
+    fireEvent.click(screen.getByText("سامي"));
+    await waitFor(() =>
+      expect((screen.getByTestId("manage-collect-amount") as HTMLInputElement).value).toBe("30.000"),
+    );
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.save"]));
+    await waitFor(() => expect(screen.getByTestId("manage-collect-overpaid")).toBeTruthy());
+    expect(readSaveNotice()).toBeNull();
+    fireEvent.click(screen.getByText(MANAGE_STRINGS_AR["a.ok"]));
+    const notice = readSaveNotice();
+    expect(notice!.text).toBe("saved");
+    expect(notice!.undo).toEqual({ type: "operations", operationIds: ["op-OP-COLLECT"] });
+  });
+});
+
 describe("ت2 — الصف الثالث: «تم الحفظ» وحدها بلا تراجع", () => {
   it("مرتجع: «تم الحفظ» وحدها", async () => {
     paramsValue = { saleId: "sale-x" };

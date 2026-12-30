@@ -80,6 +80,13 @@ export default function OpDeliverPage() {
   const [box, setBox] = useState<BoxKind>("cash");
   const [formError, setFormError] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
+  /* تصحيح المالك (أمر «تم الحفظ»): رسالة «تم التسليم» المؤجَّلة لشاشة
+   * «زيادة محصَّلة» — تُعلَن عند زر الإغلاق فيها كالمسار العادي. */
+  const [overpayNotice, setOverpayNotice] = useState<{
+    text: "delivered";
+    undo: { type: "operations"; operationIds: string[] };
+    target: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `deliver-${Math.random()}`);
   const [formResetToken, setFormResetToken] = useState(0);
@@ -228,6 +235,16 @@ export default function OpDeliverPage() {
       const companion = (result.result.data as { companion?: ManageCompanionData } | undefined)?.companion;
       if (companion?.messages?.includes("S-OVERPAY-KEPT") === true) {
         setOverpayText(companion.overpayKeptText ?? "");
+        setOverpayNotice({
+          text: "delivered",
+          undo: {
+            type: "operations",
+            operationIds: [result.result.operationId, companion.operationId].filter(
+              (id): id is string => typeof id === "string",
+            ),
+          },
+          target: backTo(),
+        });
         setStep("overpaid");
         setBusy(false);
         return;
@@ -308,7 +325,15 @@ export default function OpDeliverPage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => navigate(backTo())}>
+          <Button
+            action="commit"
+            block
+            onClick={() => {
+              /* تصحيح المالك: الرسالة تُعلَن من زر الإغلاق هنا كالمسار العادي. */
+              if (overpayNotice !== null) announceSave(overpayNotice);
+              navigate(backTo());
+            }}
+          >
             {t("a.ok")}
           </Button>
         </div>
