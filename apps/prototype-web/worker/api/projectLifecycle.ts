@@ -144,6 +144,9 @@ export async function exportProject(ctx: RouteContext, auth: AuthenticatedContex
            * يرفض الاستيراد المظروف كمعطوب (الهضم يمر على العائلات كلها). */
           paymentSchedules: envelope.paymentSchedules,
           paymentOccurrences: envelope.paymentOccurrences,
+          /* أمر «المكونات المحفوظة» (31/12/2026): عائلة الجدول الجديد داخل
+           * مادة النقل — رحلة التصدير والاستيراد الكاملة تمر عليها. */
+          savedComponents: envelope.savedComponents,
         },
       });
     } catch (error) {
