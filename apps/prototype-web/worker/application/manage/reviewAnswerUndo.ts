@@ -1,7 +1,13 @@
 /**
  * أمر «راجع فلوسك» 29/12/2026 — ر3 («تراجع» عن جواب): الفعل الواحد في
- * السيرفر الذي يستقبل العمليات التي أنشأها جواب واحد، ويعكسها كلها في
+ * السيرفر الذي يستقبل العمليات التي أنشأها طلب واحد، ويعكسها كلها في
  * معاملة واحدة، بالمخططات القائمة (undoDelivery وcancelOperation).
+ *
+ * أمر «تم الحفظ» مع «تراجع» 30/12/2026 — ت1: لم يعد الفعل لجواب المراجعة
+ * وحده؛ رسالة «تم الحفظ» بعد كل نموذج تستعمله للعمليات المفردة، فاتسع
+ * UNDOABLE_KINDS إلى العمليات المفردة الأربع (OP-OWNER-DEPOSIT و
+ * OP-OWNER-WITHDRAWAL وOP-TRANSFER وOP-PREPAYMENT). كل الشروط القائمة
+ * كما هي: طلب واحد، و60 ثانية بساعة السيرفر، ولا حركة أحدث، وحارس الاسم.
  *
  * لماذا: «تراجع» يجب أن يعيد كل شيء كما كان، دفعة واحدة — اليوم
  * undo-delivery يعيد الطلب لكنه يُبقي المقبوض دفعة مقدمة (يحوّلها Q4)،
@@ -26,6 +32,9 @@
  * الفعل المركّب يُفحص حارس الاسم المشترك في نهاية المعاملة كلها بلقطة
  * بدايتها (بعد undoDelivery صار الطلب مجدولاً فلا دين على مسلَّم بلا
  * اسم) — نفس دلالة الحارس في المسار المفرد، بلا أي تغيير على س5.
+ *
+ * ت3 («تراجع» عن بيع أو طلب كامل) في saleSaveUndo.ts — يشاركه الفحص
+ * المشترك (undoShared.ts) ولا ينسخه.
  */
 import type postgres from "postgres";
 import { epochMsOf } from "../../../../../src/domain/shared/index.js";
@@ -44,9 +53,20 @@ import {
   storeReservedResponse,
 } from "./operationHandler.ts";
 
-/** أنواع جواب المراجعة المقبولة حصراً (نص الأمر) — إلغاء الطلب نهائي
- *  (OP-CANCEL-SALE) لا «تراجع» عنه، وأي نوع آخر ليس من جواب مراجعة. */
-const UNDOABLE_KINDS: readonly string[] = ["OP-DELIVER", "OP-COLLECT", "OP-PAY", "OP-EXPENSE"];
+/** الأنواع المقبولة حصراً للعكس (نص الأمرين): عمليات جواب المراجعة
+ *  الأربع (تسليم وتحصيل وسداد ومصروف) + العمليات المفردة الأربع من ت1
+ *  (إيداع المالك وسحبه والتحويل والدفعة المقدمة). إلغاء الطلب نهائي
+ *  (OP-CANCEL-SALE) لا «تراجع» عنه، وأي نوع آخر ليس من عمليات الحفظ. */
+const UNDOABLE_KINDS: readonly string[] = [
+  "OP-DELIVER",
+  "OP-COLLECT",
+  "OP-PAY",
+  "OP-EXPENSE",
+  "OP-OWNER-DEPOSIT",
+  "OP-OWNER-WITHDRAWAL",
+  "OP-TRANSFER",
+  "OP-PREPAYMENT",
+];
 
 /** مدى البحث عن حجز جواب الطلب (المفتاح) — أوسع قليلاً من مهلة الستين
  *  ثانية ليلتقط الأجوبة عند حدودها قبل رفض المهلة نفسها. */
@@ -332,11 +352,13 @@ export async function reviewAnswerUndo(
     }
 
     /* الإلغاءات: تحصيل رفيق تسليم (الحارس مؤجل إلى نهاية الفعل)، ثم
-     * بقية العمليات كلٌّ بحارسه كاملاً (إعفاء س5 للتحصيل كما هو). */
+     * بقية العمليات كلٌّ بحارسه كاملاً (إعفاء س5 للتحصيل كما هو). ت1:
+     * كل نوع غير التسليم يُلغى بالمخطط القائم نفسه (planCancelOperation —
+     * الأنواع الأربعة الجديدة كلها من CANCELLABLE_KINDS هناك). */
     const earlyCancels: LoadedOperation[] = [];
     const lateCancels: LoadedOperation[] = [];
     for (const op of byId.values()) {
-      if (op.kind !== "OP-COLLECT" && op.kind !== "OP-PAY" && op.kind !== "OP-EXPENSE") continue;
+      if (op.kind === "OP-DELIVER") continue;
       if (op.kind === "OP-COLLECT" && op.saleId !== null && deliverSaleIds.has(op.saleId)) {
         earlyCancels.push(op);
       } else {
