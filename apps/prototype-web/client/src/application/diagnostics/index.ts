@@ -19,3 +19,9 @@ export { routeTemplateFor } from "./routeTemplate";
  * يستوردها من هذا الباب (STR-615)؛ التسجيل المحلي نفسه لم يمس. */
 export { installCrashReportListeners, reportClientCrash } from "./crashReporter";
 export type { CrashReportCode } from "./crashReporter";
+
+/* أمر «أبلغ عن مشكلة» (30/12/2026): إرسال بلاغ المستخدم إلى الخادم —
+ * وحدة منفصلة عن أعطال الشاشات (لا حصة مشتركة ولا بصمات). المستهلكان:
+ * نموذج الإعدادات وشاشة العطل (ErrorBoundary). */
+export { submitProblemReport } from "./problemReports";
+export type { ProblemReportInput } from "./problemReports";

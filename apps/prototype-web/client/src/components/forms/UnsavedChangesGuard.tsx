@@ -199,6 +199,20 @@ export function useUnsavedChangesGuard(guard: UnsavedGuardRegistration) {
   return context.requestNavigation;
 }
 
+/**
+ * تسجيل حارس المغادرة عند توفر المزوّد فقط — لنماذج تُعرض في سياقات بلا
+ * مزوّد (مثل شاشة العطل: ErrorBoundary فوق القشرة). في غياب المزوّد لا
+ * حارسَ ولا رمي؛ حارس beforeunload المستقل يبقى في النموذج نفسه.
+ */
+export function useUnsavedChangesGuardIfAvailable(guard: UnsavedGuardRegistration) {
+  const context = useContext(UnsavedChangesContext);
+  const registerGuard = context?.registerGuard;
+  useEffect(() => {
+    if (registerGuard === undefined) return;
+    return registerGuard(guard);
+  }, [guard.isDirty, guard.onSave, registerGuard]);
+}
+
 export function useUnsavedChangesNavigation() {
   const context = useContext(UnsavedChangesContext);
   if (!context) throw new Error("useUnsavedChangesNavigation must be used inside UnsavedChangesProvider");

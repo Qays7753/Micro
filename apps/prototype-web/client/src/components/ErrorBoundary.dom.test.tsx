@@ -5,11 +5,20 @@
  * Trace ولا تفاصيل داخلية، ويستقبل التركيز، وزر إعادة الفتح يستدعي إعادة
  * التحميل. المجموعة ٥ أضافت العقد المعتمد: حادثة واحدة بمعرّف آمن تُخزن
  * محليًا في حلقة محدودة — بلا أسماء أو مبالغ أو كائن الاستثناء أبدًا. */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { localDiagnostics } from "@/application/diagnostics/localDiagnosticsService";
+import { ApiError } from "@/application/network";
+
+/* أمر «أبلغ عن مشكلة» (30/12/2026): نحجب الإرسال وحده — بقية وحدة التشخيص
+ * الحقيقية (localDiagnostics وrouteTemplateFor) تبقى كما هي. */
+const submitProblemReportMock = vi.hoisted(() => vi.fn());
+vi.mock("@/application/diagnostics", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/application/diagnostics")>();
+  return { ...actual, submitProblemReport: submitProblemReportMock };
+});
 
 function Bomb(): React.ReactElement {
   throw new Error("خطأ داخلي حساس: 42.000 د من بيانات زبون");
@@ -194,6 +203,42 @@ describe("ErrorBoundary fallback — safe, private, focused recovery", () => {
     const entries = localDiagnostics.list();
     expect(entries).toHaveLength(1);
     expect(entries[0]?.errorCode).toBe("render_crash");
+    consoleError.mockRestore();
+  });
+
+  /* أمر «أبلغ عن مشكلة» (30/12/2026): الزر الثانوي بعد «إعادة الفتح» —
+   * يفتح النموذج ويرسل بشاشة السقوط الملتقطة، وإن تعذّر الإرسال يبقى
+   * «إعادة الفتح» عاملاً. */
+  it("زر «أبلغ عن مشكلة» يفتح النموذج ويرسل بشاشة السقوط — و«إعادة الفتح» يبقى عاملاً عند فشل الإرسال", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    Object.defineProperty(window, "location", {
+      value: { ...window.location, pathname: "/market", reload: reloadSpy },
+      configurable: true,
+      writable: true,
+    });
+    submitProblemReportMock.mockRejectedValueOnce(
+      new ApiError(503, {
+        code: "problem_reports_unavailable",
+        message: "تعذّر إرسال البلاغ الآن — لم تُطبّق ترقية قاعدة البيانات بعد.",
+      }),
+    );
+    render(
+      <ErrorBoundary>
+        <Bomb />
+      </ErrorBoundary>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "أبلغ عن مشكلة" }));
+    fireEvent.change(screen.getByTestId("problem-report-text"), {
+      target: { value: "الشاشة سقطت كاملة" },
+    });
+    fireEvent.click(screen.getByTestId("problem-report-submit"));
+    expect(await screen.findByTestId("problem-report-error")).toBeTruthy();
+    expect(submitProblemReportMock).toHaveBeenCalledWith(
+      expect.objectContaining({ screen: "/market", text: "الشاشة سقطت كاملة" }),
+    );
+    /* «إعادة الفتح» يبقى عاملاً بعد فشل الإرسال. */
+    fireEvent.click(screen.getByRole("button", { name: "إعادة الفتح" }));
+    expect(reloadSpy).toHaveBeenCalledTimes(1);
     consoleError.mockRestore();
   });
 });
