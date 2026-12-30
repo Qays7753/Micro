@@ -314,6 +314,8 @@ export const MANAGE_STRINGS_AR: Readonly<Record<ManageStringKey, string>> = {
   "r.overdue_group": "{name}: {n} دفعات فات موعدها",
   "a.undo": "تراجع",
   "r.payment_recorded": "سُجّل الدفع",
+  "a.saved": "تم الحفظ",
+  "a.undone": "تم التراجع",
   "l.total": "المجموع",
   /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د2): نصوص الشاشة. */
   "s.payment_dates": "مواعيد الدفع",

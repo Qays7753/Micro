@@ -43,6 +43,7 @@ import {
   type SaleDetailsResponse,
 } from "@/application/manage/api";
 import { withSavedOperations } from "@/application/manage/returnFlow";
+import { announceSave } from "@/application/manage";
 
 type MoneyChoice = "full" | "part" | "none";
 type Step = "form" | "shortfall" | "overpaid";
@@ -79,6 +80,13 @@ export default function OpDeliverPage() {
   const [box, setBox] = useState<BoxKind>("cash");
   const [formError, setFormError] = useState<string | null>(null);
   const [overpayText, setOverpayText] = useState<string | null>(null);
+  /* تصحيح المالك (أمر «تم الحفظ»): رسالة «تم التسليم» المؤجَّلة لشاشة
+   * «زيادة محصَّلة» — تُعلَن عند زر الإغلاق فيها كالمسار العادي. */
+  const [overpayNotice, setOverpayNotice] = useState<{
+    text: "delivered";
+    undo: { type: "operations"; operationIds: string[] };
+    target: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const requestId = useRef(globalThis.crypto?.randomUUID() ?? `deliver-${Math.random()}`);
   const [formResetToken, setFormResetToken] = useState(0);
@@ -227,21 +235,34 @@ export default function OpDeliverPage() {
       const companion = (result.result.data as { companion?: ManageCompanionData } | undefined)?.companion;
       if (companion?.messages?.includes("S-OVERPAY-KEPT") === true) {
         setOverpayText(companion.overpayKeptText ?? "");
+        setOverpayNotice({
+          text: "delivered",
+          undo: {
+            type: "operations",
+            operationIds: [result.result.operationId, companion.operationId].filter(
+              (id): id is string => typeof id === "string",
+            ),
+          },
+          target: backTo(),
+        });
         setStep("overpaid");
         setBusy(false);
         return;
       }
-      /* أمر «راجع فلوسك» 29/12/2026 (ر4): جواب المراجعة يرجع إليها حاملاً
-       * معرّفي التسليم ورفيقه (إن وُجد) فتعرض رسالة «تراجع» (ر3). */
-      navigate(
-        withSavedOperations(
-          backTo(),
-          [result.result.operationId, companion?.operationId].filter(
-            (id): id is string => typeof id === "string",
-          ),
-          "deliver",
-        ),
+      const deliverOperationIds = [result.result.operationId, companion?.operationId].filter(
+        (id): id is string => typeof id === "string",
       );
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): «تم التسليم» مع «تراجع» (ت1) عن
+       * التسليم ورفيقه؛ والرجوع إلى شاشة المراجعة بلا رسالة هنا (لها
+       * رسالتها الخاصة — مصدر الحقيقة isReviewReturnPath). */
+      announceSave({
+        text: "delivered",
+        undo: { type: "operations", operationIds: deliverOperationIds },
+        target: backTo(),
+      });
+      /* أمر «راجع فلوسك» 29/12/2026 (ر4): جواب المراجعة يرجع إليها حاملاً
+       * معرَّفي التسليم ورفيقه (إن وُجد) فتعرض رسالة «تراجع» (ر3). */
+      navigate(withSavedOperations(backTo(), deliverOperationIds, "deliver"));
     } catch (error) {
       /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (قراره بعد كل الكتابات)
        * — يظهر الحقل والرسالة عنده ويبقى كل ما كُتب؛ التأكيد الثاني
@@ -304,7 +325,15 @@ export default function OpDeliverPage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => navigate(backTo())}>
+          <Button
+            action="commit"
+            block
+            onClick={() => {
+              /* تصحيح المالك: الرسالة تُعلَن من زر الإغلاق هنا كالمسار العادي. */
+              if (overpayNotice !== null) announceSave(overpayNotice);
+              navigate(backTo());
+            }}
+          >
             {t("a.ok")}
           </Button>
         </div>

@@ -16,6 +16,7 @@ import { useFormDirty } from "@/components/forms/useFormDirty";
 import { Button, Notice } from "@/components/primitives";
 import { AmountField } from "@/components/manage/AmountField";
 import { t } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import { jodInputText, manageErrorText, parseJodInputToFils } from "@/application/manage/presentation";
 import {
   correctPrice,
@@ -124,6 +125,8 @@ export default function OpPriceCorrectionPage() {
       });
       /* #42 (المرحلة 2-ج): بعد الحفظ ← صفحة الطلب دائماً (P-76) حتى مع
        * from؛ وزر «رجوع» وحده يعود إلى المصدر. */
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): تصحيح السعر «تم الحفظ» وحدها. */
+      announceSave({ text: "saved", target: `/manage/sale/${saleId}` });
       navigate(`/manage/sale/${saleId}`);
     } catch (error) {
       /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT → الحقل في الشاشة نفسها

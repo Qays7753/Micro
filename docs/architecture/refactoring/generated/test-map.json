@@ -1,6 +1,6 @@
 {
   "generator": "scripts/generate-test-map.mjs",
-  "head": "8d261813778201156bd1b34a3565e8ce21e5c8e0",
+  "head": "ca2227369ed0359b15e6430914402fba1f77b763",
   "pages": {
     "total": 131,
     "map": {
@@ -409,7 +409,8 @@
         "kind": "direct",
         "evidence": [
           "pages/manage/ActivityPages.dom.test.tsx",
-          "pages/manage/OpForms.dom.test.tsx"
+          "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpForms.saveNotice.dom.test.tsx"
         ]
       },
       "pages/manage/BalanceLinePage.tsx": {
@@ -485,6 +486,7 @@
       "pages/manage/OpCancelOperationPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx",
           "pages/manage/manage.debtName.screens.dom.test.tsx"
         ]
@@ -492,6 +494,7 @@
       "pages/manage/OpCancelSalePage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx"
         ]
       },
@@ -501,6 +504,7 @@
           "pages/manage/OpCollectPage.phase2b.dom.test.tsx",
           "pages/manage/OpCollectPage.shortfall.dom.test.tsx",
           "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx",
           "pages/manage/manage.debtName.screens.dom.test.tsx",
           "pages/manage/manage.liveTrial.beforeUnload.dom.test.tsx"
@@ -509,6 +513,7 @@
       "pages/manage/OpDeliverPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpSaleMoneyChoiceRace.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx",
           "pages/manage/manage.debtName.screens.dom.test.tsx"
@@ -518,24 +523,28 @@
         "kind": "direct",
         "evidence": [
           "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/manage.liveTrial.beforeUnload.dom.test.tsx"
         ]
       },
       "pages/manage/OpOwnerPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpForms.dom.test.tsx"
+          "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpForms.saveNotice.dom.test.tsx"
         ]
       },
       "pages/manage/OpPrepaymentPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpForms.dom.test.tsx"
+          "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpForms.saveNotice.dom.test.tsx"
         ]
       },
       "pages/manage/OpPriceCorrectionPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx",
           "pages/manage/manage.debtName.screens.dom.test.tsx"
         ]
@@ -544,18 +553,21 @@
         "kind": "direct",
         "evidence": [
           "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx"
         ]
       },
       "pages/manage/OpSaleDeliveryPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpForms.dom.test.tsx"
+          "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpForms.saveNotice.dom.test.tsx"
         ]
       },
       "pages/manage/OpSalePage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpSaleForm.dom.test.tsx",
           "pages/manage/OpSaleMoneyChoiceRace.dom.test.tsx",
           "pages/manage/manage.debtName.screens.dom.test.tsx"
@@ -564,18 +576,21 @@
       "pages/manage/OpTrackerHidePage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx"
         ]
       },
       "pages/manage/OpTransferPage.tsx": {
         "kind": "direct",
         "evidence": [
-          "pages/manage/OpForms.dom.test.tsx"
+          "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpForms.saveNotice.dom.test.tsx"
         ]
       },
       "pages/manage/OpUndoDeliveryPage.tsx": {
         "kind": "direct",
         "evidence": [
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx"
         ]
       },
@@ -583,6 +598,7 @@
         "kind": "direct",
         "evidence": [
           "pages/manage/OpForms.dom.test.tsx",
+          "pages/manage/OpForms.saveNotice.dom.test.tsx",
           "pages/manage/OpWindows.dom.test.tsx"
         ]
       },

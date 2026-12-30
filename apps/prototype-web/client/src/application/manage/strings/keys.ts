@@ -302,6 +302,8 @@ export const MANAGE_STRING_KEYS = [
   "r.overdue_group",
   "a.undo",
   "r.payment_recorded",
+  "a.saved",
+  "a.undone",
   "l.total",
   /* أمر «مواعيد الدفع» 30/12/2026 (DOC-067، د2): نصوص الشاشة — من
    * الأمر والمرجع MICRO-FINANCE-UI-1.1 §3 كما هي. */

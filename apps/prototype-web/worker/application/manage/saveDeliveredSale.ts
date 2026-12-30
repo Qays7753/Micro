@@ -159,6 +159,15 @@ export async function saveDeliveredSale(
     });
     const deliverResult = await applyManageOperationInTx(tx, deliverPlan.write, optionsOfPlan(deliverPlan));
     operations.push({ operationId: deliverResult.operationId, kind: deliverResult.kind });
+    /* أمر «تم الحفظ» مع «تراجع» 30/12/2026 (ت3): رفيق القبض الفوري عملية
+     * أنشأها هذا الحفظ في المعاملة نفسها، فيُسجَّل معرّفها في الرد ليصف
+     * أثر الطلب كله — بدليله يستطيع «تراجع» البيع (saleSaveUndo) إثبات
+     * أن كل عملية فعّالة على البيع من الحفظ نفسه بمطابقة حجز التكرار. */
+    const companionId = (deliverResult.data as { companion?: { operationId?: unknown } } | undefined)
+      ?.companion?.operationId;
+    if (typeof companionId === "string") {
+      operations.push({ operationId: companionId, kind: "OP-COLLECT" });
+    }
     const deliverData = deliverResult.data as
       | {
           status?: unknown;

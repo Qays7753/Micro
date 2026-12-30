@@ -37,6 +37,7 @@ import {
 } from "@/components/manage/opFormParts";
 import { NameField } from "@/components/manage/NameField";
 import { t } from "@/application/manage/strings";
+import { announceSave } from "@/application/manage";
 import { normalizeAsciiNumericInput } from "@/application/input";
 import {
   fill,
@@ -183,6 +184,15 @@ export default function OpSalePage() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [overpayText, setOverpayText] = useState<string | null>(null);
+  /* تصحيح المالك (أمر «تم الحفظ»): رسالة الحفظ المؤجَّلة لشاشة «زيادة
+   * محصَّلة» — تُعلَن عند ضغط زر الإغلاق فيها بنفس النص و«تراجع» المسار
+   * العادي (لا رسالة تظهر قبلها). */
+  const [overpayNotice, setOverpayNotice] = useState<{
+    text: "saved" | "delivered";
+    undo: { type: "sale"; saleId: string; requestIds: string[] };
+    target: string;
+    silent?: boolean;
+  } | null>(null);
   const [formResetToken, setFormResetToken] = useState(0);
   /* مشتقات مبكرة (قبل الإرجاعات الشرطية — تخدم اشتقاق سؤال الفلوس
    * وأثر مفتاح التتبع أدناه). isFuture/effectivePriceFils/hasPrice نفسها
@@ -472,6 +482,9 @@ export default function OpSalePage() {
     setNameError(null);
     /* #46: الخطوة الجارية بعد الإنشاء — تُضبط قبل كل طلب لاحق. */
     let stepAfterCreation: "deliver" | "prepayment" | "delivery-cost" | null = null;
+    /* أمر «تم الحفظ» مع «تراجع» (ت3): معرّفات طلبات هذا الحفظ — تُرسل مع
+     * «تراجع» فيطابقها السيرفر مع حجوزات manage_v2_idempotency. */
+    const saveRequestIds: string[] = [requestIds.current.sale];
     /* ن4 (المرحلة 2-ج): نص الزيادة المحصَّلة يُحفظ محلياً — الشاشة تعرض
      * بعد خطوة تكلفة التوصيل لا قبلها، فلا تسقط التكلفة برسالة الزيادة. */
     let overpayKeptText: string | null = null;
@@ -495,6 +508,8 @@ export default function OpSalePage() {
                 lines: apiLines,
               }),
         });
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): تعديل الطلب «تم الحفظ» وحدها. */
+        announceSave({ text: "saved", target: `/manage/sale/${editSaleId}` });
         navigate(`/manage/sale/${editSaleId}`);
         return;
       }
@@ -544,10 +559,24 @@ export default function OpSalePage() {
          * مسطَّح في نتيجته). */
         if (outcome.result.messages?.includes("S-OVERPAY-KEPT") === true) {
           setOverpayText(outcome.result.overpayKeptText ?? "");
+          setOverpayNotice({
+            text: "delivered",
+            undo: { type: "sale", saleId: outcome.result.saleId, requestIds: [requestIds.current.sale] },
+            target: reconMode ? reconBackTo : backTo,
+            silent: reconMode,
+          });
           setStep("overpaid");
           setBusy(false);
           return;
         }
+        /* أمر «تم الحفظ» مع «تراجع» (ت2/ت3): «تم التسليم» مع «تراجع» عن
+         * البيع كاملًا بمعرّف طلب الحفظ الواحد؛ والرجوع للمراجعة بلا رسالة. */
+        announceSave({
+          text: "delivered",
+          undo: { type: "sale", saleId: outcome.result.saleId, requestIds: [requestIds.current.sale] },
+          target: reconMode ? reconBackTo : backTo,
+          silent: reconMode,
+        });
         navigate(reconMode ? reconBackTo : backTo);
         return;
       }
@@ -583,6 +612,7 @@ export default function OpSalePage() {
             box,
             ...(isFuture && paymentDate.length > 0 ? { effectiveOn: paymentDate } : {}),
           });
+          saveRequestIds.push(requestIds.current.money);
         }
       }
 
@@ -599,6 +629,7 @@ export default function OpSalePage() {
             amountFils: deliveryFils,
             source: resolveSource({ twoBoxes, personal: deliveryPersonal, source: deliverySource }),
           });
+          saveRequestIds.push(requestIds.current.delivery);
         }
       }
       stepAfterCreation = null;
@@ -606,10 +637,25 @@ export default function OpSalePage() {
        * التسليم والتحصيل وتكلفة التوصيل كلها مسجَّلة قبل الرسالة. */
       if (overpayKeptText !== null) {
         setOverpayText(overpayKeptText);
+        setOverpayNotice({
+          text: "saved",
+          undo: { type: "sale", saleId, requestIds: saveRequestIds },
+          target: reconMode ? reconBackTo : backTo,
+          silent: reconMode,
+        });
         setStep("overpaid");
         setBusy(false);
         return;
       }
+      /* أمر «تم الحفظ» مع «تراجع» (ت2/ت3): «تم الحفظ» مع «تراجع» عن البيع
+       * كاملًا — والشاشة ترسل معرّفات طلباتها (حتى 3: إنشاء ودفعة مقدمة
+       * وتكلفة توصيل) فيطابقها السيرفر مع حجوزات التكرار. */
+      announceSave({
+        text: "saved",
+        undo: { type: "sale", saleId, requestIds: saveRequestIds },
+        target: reconMode ? reconBackTo : backTo,
+        silent: reconMode,
+      });
       navigate(reconMode ? reconBackTo : backTo);
     } catch (error) {
       /* س4: رفض الخادم E-NAME-REQUIRED-FOR-DEBT (قراره بعد كل الكتابات —
@@ -683,7 +729,16 @@ export default function OpSalePage() {
           </p>
         </div>
         <div className="micro-manage-sheet__save">
-          <Button action="commit" block onClick={() => navigate(reconMode ? reconBackTo : backTo)}>
+          <Button
+            action="commit"
+            block
+            onClick={() => {
+              /* تصحيح المالك: الرسالة تُعلَن من زر الإغلاق هنا — بنفس النص
+               * و«تراجع» المسار العادي وباستثناء المطابقة والمراجعة نفسه. */
+              if (overpayNotice !== null) announceSave(overpayNotice);
+              navigate(reconMode ? reconBackTo : backTo);
+            }}
+          >
             {t("a.ok")}
           </Button>
         </div>

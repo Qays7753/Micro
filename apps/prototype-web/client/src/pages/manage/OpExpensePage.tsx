@@ -32,6 +32,7 @@ import {
 } from "@/application/manage/presentation";
 import { todayInAmman } from "@/application/time";
 import { withSavedOperations } from "@/application/manage/returnFlow";
+import { announceSave } from "@/application/manage";
 import {
   correctOperation,
   fetchExpenseOccurrenceSuggestion,
@@ -344,6 +345,11 @@ export default function OpExpensePage() {
         });
         /* #50 (المرحلة 2-أ): بعد التعديل تظهر العملية الجديدة غير ملغاة —
          * لا صفحة الأصل «الملغاة»، والرجوع لا يعيد نموذج التعديل (replace). */
+        /* أمر «تم الحفظ» مع «تراجع» (ت2): التعديل «تم الحفظ» وحدها بلا تراجع. */
+        announceSave({
+          text: "saved",
+          target: `/manage/activity/${outcome.result.operationId}`,
+        });
         navigate(`/manage/activity/${outcome.result.operationId}`, { replace: true });
         return;
       }
@@ -357,6 +363,15 @@ export default function OpExpensePage() {
           : suggestionEligible && useSuggestion && suggestion !== null
             ? { paymentOccurrence: { scheduleId: suggestion.scheduleId, dueOn: suggestion.dueOn } }
             : {}),
+      });
+      /* أمر «تم الحفظ» مع «تراجع» (ت2): رسالة الحفظ قبل الانتقال —
+       * «سُجّل الدفع» للمصروف المربوط بموعد دفع، و«تراجع» (ت1) للعملية
+       * المفردة؛ وحفظ المطابقة والرجوع للمراجعة بلا رسالة هنا. */
+      announceSave({
+        text: reviewMode && reviewScheduleId !== null && reviewDueOn !== null ? "payment" : "saved",
+        undo: { type: "operations", operationIds: [outcome.result.operationId] },
+        target: reconMode ? reconBackTo : backTo,
+        silent: reconMode,
       });
       navigate(
         withSavedOperations(reconMode ? reconBackTo : backTo, [outcome.result.operationId], "payment"),
