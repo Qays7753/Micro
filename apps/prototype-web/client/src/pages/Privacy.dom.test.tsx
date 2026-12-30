@@ -46,7 +46,9 @@ describe("Privacy — صفحة الخصوصية مسار عام", () => {
         "إذا تعطلت شاشة، يصلنا نوع العطل واسم الشاشة ونسخة التطبيق. لا يصلنا اسمك ولا مبالغك ولا ما كتبته.",
       ),
     ).toBeTruthy();
-    expect(screen.getByText("آخر تحديث: 29 ديسمبر 2026.")).toBeTruthy();
+    /* أمر «أبلغ عن مشكلة» (30/12/2026): أُضيفت جملة ما يُحفظ من البلاغ ومتى
+     * يُحذف، فتقدّم تاريخ آخر تحديث إلى 30 ديسمبر 2026. */
+    expect(screen.getByText("آخر تحديث: 30 ديسمبر 2026.")).toBeTruthy();
     /* إيميل التواصل بأمر المالك — رابط بريد باتجاه LTR. */
     const mail = screen.getByRole("link", { name: "qays.khalid.1992@gmail.com" });
     expect(mail.getAttribute("href")).toBe("mailto:qays.khalid.1992@gmail.com");
