@@ -7,7 +7,7 @@
   "classification": "BUILD_AFTER_EVIDENCE",
   "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
   "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole agent on the repo)",
-  "status": "IN_REVIEW",
+  "status": "VERIFIED",
   "summary": "تنفيذ أمر المالك docs/system/orders/report-problem-2026-12-30.md بالترتيب ب1←ب2←ب3: ترحيل محض 0058_user_problem_report ومسارات POST /api/problem-reports (للمستخدم المسجل وحده، 5/ساعة، تكرار المعرّف لا ينشئ بلاغاً ثانياً، 503 واضحاً عند غياب الجدول) وGET/POST /api/admin/problem-reports (غير المعالج أولاً ثم الأحدث، 50 في الصفحة، تعليم والتراجع) وحذف البلاغات مع الحساب واستبقاء 90 يوماً؛ شاشة المستخدم: سطر «أبلغ عن مشكلة» في الإعدادات للمسجل وحده ونموذج نص بعدّاد وزر ثانوي في شاشة العطل يرسل بشاشة السقوط؛ وصفحة الإدارة /admin/problem-reports وبند «بلاغات المستخدمين» بجانب «الأعطال».",
   "root_cause": "الأعطال تصل الإدارة وحدها (client_crash_report)، لكن ما لا يُسقط الشاشة لا يصل أحداً: زر لا يعمل أو رقم غريب أو جملة غير مفهومة، ولا طريق للمستخدم ليقول ذلك من داخل التطبيق.",
   "source": {
@@ -74,8 +74,8 @@
     "DOC-065"
   ],
   "owner_decision": "",
-  "merge_sha": "",
-  "verified_on_main_sha": "",
+  "merge_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
+  "verified_on_main_sha": "200842fbd1d7312ed68785e7ad48ea28847562e6",
   "updated_at": "2026-12-30",
   "status_history": [
     {
@@ -95,6 +95,18 @@
       "changed_at": "2026-12-30",
       "actor": "zai-agent",
       "reason": "اكتملت البنود الثلاثة بالفحوص والاختبارات المكتوبة قبل التغيير، وPR واحد إلى main بانتظار المراجعة — بلا دمج وبلا ترحيل على الإنتاج."
+    },
+    {
+      "status": "MERGED_UNVERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent (reconciliation on whatsapp-share order)",
+      "reason": "PR #497 دُمج في main بـ200842fb والحالة كانت IN_REVIEW — تسوية موثقة بالانتقال القانوني (قاعدة الإغلاق 3 في أمر «تذكير الدين وملخص الطلب على واتساب»: ما سُوّي على main يُسوّى بالانتقال القانوني)."
+    },
+    {
+      "status": "VERIFIED",
+      "changed_at": "2026-12-30",
+      "actor": "verify:main-ci",
+      "reason": "تشغيل checks على main أخضر على SHA الدمج نفسه 200842fb (run 52845710691) — التحقق على main موثق بمرجع الدمج والفحص."
     }
   ],
   "tests_required": [
@@ -111,5 +123,5 @@
     "client"
   ],
   "migration_baseline": false,
-  "next_action": "مراجعة الـPR الواحد إلى main ودمجه بعد تطبيق الترحيل 0058 على الإنتاج بيد المالك — لا دمج من الوكيل."
+  "next_action": "منجز — PR #497 دُمج (200842fb) وثُبت على main."
 }

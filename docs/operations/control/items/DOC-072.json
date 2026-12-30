@@ -1,0 +1,94 @@
+{
+  "id": "DOC-072",
+  "title": "أمر المالك 30/12/2026 (whatsapp-share): «تذكير الدين وملخص الطلب على واتساب» — و1 إلى و3 على feat/whatsapp-share — PR واحد بلا دمج وبلا ترحيل",
+  "type": "FEATURE",
+  "priority": "P1",
+  "stage": "whatsapp-share-20261230",
+  "classification": "BUILD_AFTER_EVIDENCE",
+  "gate_classification": "EVIDENCE_RECONCILIATION_REQUIRED",
+  "owner": "Qays7753 (owner order 30/12/2026) / ZAI (sole implementer under the order)",
+  "status": "IN_PROGRESS",
+  "summary": "تنفيذ أمر المالك docs/system/orders/whatsapp-share-2026-12-30.md بالترتيب و1←و2←و3: ورقة رسالة واحدة مشتركة (حقل نص قابل للتعديل لهذه المرة، «افتح واتساب» رابط wa.me حقيقي، «مشاركة أخرى» عبر navigator.share حيث يُدعم، «انسخ النص» بحالة role=status، الأزرار معطّلة للنص الفارغ، والمبالغ المخفية تُظهر إشعاراً وزر «اعرض الرسالة» ولا تُرسل «•••» أبداً)؛ وزر «ذكّره» على الدين «لك» ذي المتبقي الأكبر من صفر برسالة تذكير من نص الخادم؛ وإجراء «شارك الملخص» في قائمة ⋯ لكل طلب غير ملغى بنص سطر سطر من حقول مسموحة وحدها، مع حقل قراءة واحد جديد في تفاصيل الطلب (الباقي بالفلس وبالنص من وحدة القراءة المالية القائمة).",
+  "root_cause": "لا طريق لصاحب المشروع ليذكّر زبوناً بدين أو يرسل له ملخص طلبه: لا نص جاهز ولا زر مشاركة في تفاصيل الدين ولا في تفاصيل الطلب.",
+  "source": {
+    "report": "docs/system/orders/whatsapp-share-2026-12-30.md",
+    "discovered_at_sha": "615b07cf",
+    "evidence": [
+      "docs/system/orders/whatsapp-share-2026-12-30.md",
+      "docs/system/reports/whatsapp-share.md"
+    ]
+  },
+  "acceptance": [
+    "و1: اختبار DOM لكل سطر (الحقل، رابط wa.me بترميز صحيح، مشاركة أخرى، النسخ وحالته، الأزرار معطّلة للنص الفارغ، إخفاء المبالغ، التركيز وEscape)؛ ونص فيه سطر جديد و& و# وعربي يصل كما هو بعد فك الترميز.",
+    "و2: دين «عليك» أو مسدد: لا زر؛ دين 50 حُصّل منه 20: الرسالة فيها 30؛ ولكل حالة حذف اختبار (بلا اسم، بلا طلب، عنوان فارغ).",
+    "و3: نص بلا تكلفة ولا ربح ولا ملاحظة ولا تكلفة توصيل ولا صندوق ولا روابط؛ طلب بلا سعر وبدفعة مقدمة ومُسلَّم بدين وشُطب جزء من دينه؛ «الباقي» يطابق صفحة الدين؛ طلب ملغى لا إجراء.",
+    "لا إرسال تلقائي ولا قيد مالي ولا حالة «تم التذكير»؛ لا رقم زبون؛ النص لا يُحفظ؛ PR واحد إلى main وCI أخضر على آخر commit."
+  ],
+  "areas": [
+    "apps/prototype-web/client/src/components/manage/MessageSheet.tsx",
+    "apps/prototype-web/client/src/components/manage/MessageSheet.dom.test.tsx",
+    "apps/prototype-web/client/src/application/manage/whatsappMessage.ts",
+    "apps/prototype-web/client/src/application/manage/whatsappMessage.test.ts",
+    "apps/prototype-web/client/src/application/manage/strings/keys.ts",
+    "apps/prototype-web/client/src/application/manage/strings/ar.ts",
+    "apps/prototype-web/client/src/lib/moneyVisibility.ts",
+    "apps/prototype-web/client/src/pages/manage/BalanceLinePage.tsx",
+    "apps/prototype-web/client/src/pages/manage/BalanceLinePage.dom.test.tsx",
+    "apps/prototype-web/client/src/pages/manage/SaleDetailPage.tsx",
+    "apps/prototype-web/client/src/pages/manage/SaleDetailPage.dom.test.tsx",
+    "apps/prototype-web/client/src/application/manage/api/shapes.ts",
+    "apps/prototype-web/client/src/styles/manage.css",
+    "apps/prototype-web/worker/application/manage/saleDetails.ts",
+    "apps/prototype-web/worker/tests/manage.v2.saleDetails.test.ts",
+    "scripts/check-a11y-dialog-surfaces.mjs",
+    "scripts/file-size-ratchet-reanchors.json",
+    "apps/prototype-web/scripts/bundle-surfaces-baseline.json",
+    "docs/manage-v2/micro-manage-spec-final.md",
+    "docs/manage-v2/TRACKER.md",
+    "docs/system/TRACKER.md",
+    "docs/system/reports/whatsapp-share.md"
+  ],
+  "contracts": [
+    "docs/system/orders/whatsapp-share-2026-12-30.md",
+    "docs/manage-v2/micro-manage-spec-final.md"
+  ],
+  "evidence": [
+    "docs/system/orders/whatsapp-share-2026-12-30.md",
+    "docs/system/reports/whatsapp-share.md"
+  ],
+  "dependencies": [],
+  "related_items": [
+    "DOC-067"
+  ],
+  "owner_decision": "",
+  "merge_sha": "",
+  "verified_on_main_sha": "",
+  "updated_at": "2026-12-30",
+  "status_history": [
+    {
+      "status": "CLAIMED",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "أمر المالك 30/12/2026 (واتساب): بند المتابعة DOC-072 ومطالبة WS-270؛ الأرقام قبلهما محجوزة لفروع أخرى."
+    },
+    {
+      "status": "IN_PROGRESS",
+      "changed_at": "2026-12-30",
+      "actor": "zai-agent",
+      "reason": "بدء تنفيذ و1 (الورقة المشتركة) ثم و2 («ذكّره») ثم و3 («شارك الملخص») على الفرع."
+    }
+  ],
+  "tests_required": [
+    "لكل بند اختبار يفشل قبل التغيير وينجح بعده ثم typecheck ثم commit وpush فوري (قاعدة الأمر 2)",
+    "اختبارات البند فقط محلياً — الفيصل CI على آخر commit",
+    "نص الرسالتين يظهر كما هو في اختبارات DOM ومنسّق البناء النقي"
+  ],
+  "layers": [
+    "worker",
+    "client",
+    "documentation",
+    "operations-control"
+  ],
+  "migration_baseline": false,
+  "next_action": "تنفيذ و1←و2←و3 ثم الإغلاق وPR واحد إلى main — لا دمج من الوكيل."
+}
